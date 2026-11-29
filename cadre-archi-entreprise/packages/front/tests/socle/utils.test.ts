@@ -164,3 +164,50 @@ describe('markdown', () => {
     expect(avec).toEqual(['components/socle/Markdown.vue'])
   })
 })
+
+describe('cibleDeconnexion', () => {
+  it('accepte un chemin du site ou une URL https, sinon retombe sur l\'accueil', async () => {
+    const { cibleDeconnexion } = await import('~/utils/session')
+    expect(cibleDeconnexion({ redirection: '/' })).toBe('/')
+    expect(cibleDeconnexion({ redirection: '/flash' })).toBe('/flash')
+    expect(cibleDeconnexion({ redirection: 'https://login.microsoftonline.com/x/oauth2/v2.0/logout?a=1' })).toBe('https://login.microsoftonline.com/x/oauth2/v2.0/logout?a=1')
+    for (const mauvais of [undefined, null, {}, { redirection: '' }, { redirection: '//evil.example' }, { redirection: '/\\evil' }, { redirection: 'javascript:alert(1)' }, { redirection: 'http://evil.example' }, { redirection: 12 }, { redirection: '/\t/evil.example' }, { redirection: '/\n/evil.example' }, { redirection: ' //evil.example' }, { redirection: 'data:text/html,x' }, { redirection: 'https:\\\\evil' }]) {
+      expect(cibleDeconnexion(mauvais)).toBe('/')
+    }
+  })
+})
+
+describe('terminerSession', () => {
+  const faux = (reponses: Array<unknown | Error>) => {
+    const appels: { url: string; options?: { method?: string; headers?: Record<string, string> } }[] = []
+    const f = (async (url: string, options?: { method?: string; headers?: Record<string, string> }) => {
+      appels.push({ url, options })
+      const r = reponses.shift()
+      if (r instanceof Error) throw r
+      return r
+    }) as never
+    return { f, appels }
+  }
+  const erreur = (statusCode: number) => Object.assign(new Error('x'), { statusCode })
+
+  it('envoie le jeton CSRF et suit la destination du BFF', async () => {
+    const { f, appels } = faux([{ connecte: true, csrf: 'jeton-1' }, { redirection: 'https://idp.exemple.test/logout' }])
+    const { terminerSession } = await import('~/utils/session')
+    expect(await terminerSession(f)).toEqual({ cible: 'https://idp.exemple.test/logout' })
+    expect(appels[1]).toMatchObject({ url: '/auth/deconnexion', options: { method: 'POST', headers: { 'x-csrf-token': 'jeton-1' } } })
+  })
+
+  it('session déjà expirée (pas de jeton, ou 401) : accueil, sans erreur', async () => {
+    const { terminerSession } = await import('~/utils/session')
+    const sansJeton = faux([{ connecte: false }, { redirection: '/' }])
+    expect(await terminerSession(sansJeton.f)).toEqual({ cible: '/' })
+    expect(sansJeton.appels[1]?.options?.headers).toEqual({})
+    expect(await terminerSession(faux([{ csrf: 'j' }, erreur(401)]).f)).toEqual({ cible: '/' })
+  })
+
+  it('403 (CSRF, origine) ou réseau coupé : l\'erreur est relancée, la session n\'est pas donnée pour terminée', async () => {
+    const { terminerSession } = await import('~/utils/session')
+    await expect(terminerSession(faux([{ csrf: 'j' }, erreur(403)]).f)).rejects.toThrow()
+    await expect(terminerSession(faux([new Error('réseau')]).f)).rejects.toThrow()
+  })
+})

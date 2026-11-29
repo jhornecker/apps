@@ -6,7 +6,44 @@ import type { ElementFil } from '~/utils/menu'
 /** Barre haute : fil d'Ariane et titre, recherche globale, thème, utilisateur et rôle. */
 defineProps<{ titre: string; fil?: readonly ElementFil[] }>()
 const { t } = useI18n()
-const { etat } = useSession()
+const { etat, deconnecter } = useSession()
+const ouvert = ref(false)
+const conteneur = ref<HTMLElement | null>(null)
+const occupe = ref(false)
+const fermer = (): void => {
+  ouvert.value = false
+}
+const surClicExterieur = (e: MouseEvent): void => {
+  if (ouvert.value && conteneur.value !== null && !conteneur.value.contains(e.target as Node)) fermer()
+}
+const surTouche = (e: KeyboardEvent): void => {
+  if (e.key === 'Escape' && ouvert.value) {
+    fermer()
+    ;(conteneur.value?.querySelector('button.compte') as HTMLElement | null)?.focus()
+  }
+}
+onMounted(() => {
+  document.addEventListener('click', surClicExterieur)
+  document.addEventListener('keydown', surTouche)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('click', surClicExterieur)
+  document.removeEventListener('keydown', surTouche)
+})
+const echec = ref(false)
+const seDeconnecter = async (): Promise<void> => {
+  occupe.value = true
+  echec.value = false
+  try {
+    await deconnecter()
+  } catch {
+    // La session n'a pas pu être terminée : on le dit, le bouton redevient actif.
+    echec.value = true
+    occupe.value = false
+  }
+}
+const route = useRoute()
+watch(() => route.path, fermer)
 const initiales = computed(() =>
   (etat.value.nom ?? '')
     .split(/\s+/)
@@ -49,21 +86,69 @@ const roleLibelle = computed(() => {
     </div>
     <RechercheGlobale />
     <BasculeTheme />
-    <div class="utilisateur">
+    <div
+      ref="conteneur"
+      class="utilisateur"
+    >
       <template v-if="etat.connecte">
-        <span class="qui">
-          <span class="nom">{{ etat.nom ?? t('socle.session.inconnu') }}</span>
+        <button
+          type="button"
+          class="compte"
+          aria-controls="menu-compte"
+          :aria-expanded="ouvert"
+          :aria-label="t('socle.session.compte', { nom: etat.nom ?? t('socle.session.inconnu') })"
+          @click="ouvert = !ouvert"
+        >
+          <span class="qui">
+            <span class="nom">{{ etat.nom ?? t('socle.session.inconnu') }}</span>
+            <span
+              v-if="roleLibelle"
+              class="role"
+            >{{ roleLibelle }}</span>
+          </span>
           <span
+            class="avatar"
+            aria-hidden="true"
+          >{{ initiales }}</span>
+        </button>
+        <div
+          v-if="ouvert"
+          id="menu-compte"
+          class="menu-compte"
+          role="group"
+          :aria-label="t('socle.session.menu')"
+        >
+          <p class="menu-nom">
+            {{ etat.nom ?? t('socle.session.inconnu') }}
+          </p>
+          <p
             v-if="roleLibelle"
-            class="role"
-          >{{ roleLibelle }}</span>
-        </span>
-        <span
-          class="avatar"
-          role="img"
-          :aria-label="t('socle.session.compte', { nom: etat.nom ?? '' })"
-        >{{ initiales }}</span>
+            class="menu-role"
+          >
+            {{ roleLibelle }}
+          </p>
+          <button
+            type="button"
+            class="deconnexion"
+            :disabled="occupe"
+            @click="seDeconnecter"
+          >
+            {{ t('socle.session.deconnecter') }}
+          </button>
+          <p
+            v-if="echec"
+            class="menu-echec"
+            role="alert"
+          >
+            {{ t('socle.session.echec') }}
+          </p>
+        </div>
       </template>
+      <a
+        v-else-if="etat.chargee"
+        class="connexion"
+        href="/auth/connexion"
+      >{{ t('socle.session.connecter') }}</a>
     </div>
   </header>
 </template>
@@ -82,7 +167,21 @@ const roleLibelle = computed(() => {
 .fil { color: var(--texte-secondaire); white-space: nowrap; }
 .fil a { color: inherit; text-decoration: none; }
 .titre { margin: 0; font-size: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.utilisateur { display: flex; align-items: center; gap: 0.6rem; }
+.utilisateur { position: relative; display: flex; align-items: center; gap: 0.6rem; }
+.compte { display: flex; align-items: center; gap: 0.6rem; background: none; border: 0; padding: 0.25rem; border-radius: 0.5rem; cursor: pointer; color: inherit; font: inherit; }
+.compte:focus-visible, .connexion:focus-visible, .deconnexion:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
+.menu-compte {
+  position: absolute; top: calc(100% + 0.4rem); right: 0; z-index: 20; min-width: 14rem; display: grid; gap: 0.35rem;
+  padding: 0.9rem 1rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: 0.5rem;
+}
+.menu-nom { margin: 0; font-weight: 600; }
+.menu-echec { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
+.menu-role { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
+.deconnexion, .connexion {
+  margin-top: 0.4rem; padding: 0.45rem 0.9rem; border-radius: 0.375rem; border: 1px solid var(--bordure); background: var(--surface);
+  color: inherit; font: inherit; cursor: pointer; text-align: center; text-decoration: none;
+}
+.connexion { margin-top: 0; background: var(--couleur-accent); color: var(--couleur-sur-accent); border-color: transparent; }
 .qui { display: grid; text-align: right; line-height: 1.2; }
 .role { font-size: 0.8125rem; color: var(--texte-secondaire); }
 .avatar {
