@@ -1,0 +1,41 @@
+import { ROLES, type Role } from '@cadre/domaine'
+
+const TOUS: readonly Role[] = ROLES
+const ARCHITECTE: readonly Role[] = ['architecte']
+const ARCHITECTE_PORTEUR: readonly Role[] = ['architecte', 'porteur']
+const DECIDEUR: readonly Role[] = ['decideur']
+
+/**
+ * Matrice action → rôles (spec, Navigation générale › Rôles). Une action = un use case.
+ * Les commandes de la spec non encore implémentées y figurent déjà : leur use case n'aura qu'à appeler `autoriser`.
+ * Hypothèses : `Reindexer` et `restaurerVersion` sont réservés à l'architecte ; un décideur décide, il ne rédige pas.
+ */
+export const PERMISSIONS = {
+  // Lecture : tout rôle reconnu
+  listerVersions: TOUS,
+  comparerVersions: TOUS,
+  // Administration
+  reindexer: ARCHITECTE,
+  restaurerVersion: ARCHITECTE,
+  // Initiatives
+  creerInitiative: ARCHITECTE_PORTEUR,
+  joindreDocument: ARCHITECTE_PORTEUR,
+  repondreQualification: ARCHITECTE_PORTEUR,
+  lierInitiative: ARCHITECTE,
+  evaluerRegle: ARCHITECTE,
+  classerInitiative: ARCHITECTE,
+  changerEtapeInitiative: ARCHITECTE,
+  // ADR
+  redigerBrouillonAdr: ARCHITECTE,
+  proposerAdr: ARCHITECTE,
+  inscrireAdrARevue: ARCHITECTE,
+  deciderAdr: DECIDEUR,
+  remplacerAdr: ARCHITECTE,
+  // Non-conformités
+  ouvrirNc: ARCHITECTE,
+  accepterNcParDerogation: DECIDEUR,
+  rattacherNcAGap: ARCHITECTE,
+  leverNc: ARCHITECTE,
+} as const satisfies Readonly<Record<string, readonly Role[]>>
+
+export type Action = keyof typeof PERMISSIONS

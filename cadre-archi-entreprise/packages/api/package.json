@@ -13,8 +13,10 @@
   },
   "dependencies": {
     "@cadre/adaptateur-configuration": "workspace:*",
+    "@cadre/adaptateur-identite": "workspace:*",
     "@cadre/application": "workspace:*",
     "@cadre/domaine": "workspace:*",
+    "@fastify/rate-limit": "11.3.0",
     "fastify": "^5.12.8"
   },
   "devDependencies": {

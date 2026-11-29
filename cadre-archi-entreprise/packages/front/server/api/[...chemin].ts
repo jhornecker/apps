@@ -5,6 +5,11 @@ import { construireEntetesAmont, urlAmont } from '../bff/proxy'
 export default defineEventHandler(async (event) => {
   const bff = useBff()
   const req = versRequeteBff(event)
+  const refus = await bff.controlerEcriture(req)
+  if (refus !== undefined) {
+    setResponseStatus(event, refus.statut)
+    return refus.corps
+  }
   const acces = await bff.jetonPourApi(req)
   if (acces === undefined) {
     setResponseStatus(event, 401)

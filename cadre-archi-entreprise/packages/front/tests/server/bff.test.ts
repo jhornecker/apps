@@ -94,7 +94,8 @@ describe('session et déconnexion', () => {
 
   it('détruit la session et pointe vers la fin de session de l\'IdP', async () => {
     const { bff, cookies, magasin } = await connecter()
-    const r = await bff.deconnexion(requete('/auth/deconnexion', cookies, 'POST'))
+    const csrf = ((await bff.session(requete('/auth/session', cookies))).corps as { csrf: string }).csrf
+    const r = await bff.deconnexion(requete('/auth/deconnexion', cookies, 'POST', { 'x-csrf-token': csrf }))
     expect(r.corps).toEqual({ redirection: 'https://idp.exemple.test/logout' })
     expect(r.cookies[0]).toContain('Max-Age=0')
     expect(magasin.taille).toBe(0)
