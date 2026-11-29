@@ -10,6 +10,7 @@ const resume = (l: LotImport): ResumeLot => ({
   valides: l.objets.filter((o) => o.statut === 'valide').length,
   rejetes: l.objets.filter((o) => o.statut === 'rejete').length,
   fusionnes: l.objets.filter((o) => o.statut === 'fusionne').length,
+  arbitres: l.objets.filter((o) => o.statut === 'arbitre').length,
   avecErreurs: l.objets.filter((o) => o.statut === 'a_revoir' && o.erreurs.length > 0).length,
   avecDoublons: l.objets.filter((o) => o.statut === 'a_revoir' && o.doublons.length > 0).length,
 })

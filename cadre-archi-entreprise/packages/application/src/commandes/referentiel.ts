@@ -17,6 +17,7 @@ import {
 } from '@cadre/domaine'
 import { charger, creer, creerAvecId, enEcriture, enregistrer, preparer, prochainId, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import type { DepotObjets } from '../ports/depot-objets.ts'
 
 /**
  * Garde les champs de la liste blanche qui sont fournis : « non fourni » ne veut jamais dire « effacer », et un appelant
@@ -33,6 +34,13 @@ const CHAMPS_APPLICATION = [
 
 /** Code d'ID de chaque famille de règles : `REG-DON-01`. */
 export const CODE_FAMILLE = { donnees: 'DON', integration: 'INT', build: 'BLD', saas: 'SAAS', code: 'COD', securite: 'SEC' } as const satisfies Record<Regle['famille'], string>
+
+/** Prochain ID d'une règle : `REG-<code famille>-NN`, numéro suivant le plus grand de la famille. */
+export const prochainIdRegle = async (depot: DepotObjets, famille: Regle['famille']): Promise<string> => {
+  let max = 0
+  for (const r of await depot.lister('regle')) if (r.type === 'regle' && r.famille === famille) max = Math.max(max, Number(/(\d+)$/.exec(r.id)?.[1] ?? 0))
+  return `REG-${CODE_FAMILLE[famille]}-${String(max + 1).padStart(2, '0')}`
+}
 
 export type ChampsRegle = {
   titre: string
@@ -55,10 +63,7 @@ export const creerRegle =
     if (!acces.ok) return acces
     const auteur = acces.valeur.id
     return enEcriture(async () => {
-      const code = CODE_FAMILLE[entree.famille]
-      let max = 0
-      for (const r of await deps.depot.lister('regle')) if (r.type === 'regle' && r.famille === entree.famille) max = Math.max(max, Number(/(\d+)$/.exec(r.id)?.[1] ?? 0))
-      const id = `REG-${code}-${String(max + 1).padStart(2, '0')}`
+      const id = await prochainIdRegle(deps.depot, entree.famille)
       const ecrit = await creerAvecId(
         deps,
         id,

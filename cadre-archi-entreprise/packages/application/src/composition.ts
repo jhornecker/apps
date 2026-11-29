@@ -24,7 +24,7 @@ import { reindexer } from './commandes/reindexer.ts'
 import { joindreDocument, telechargerPieceJointe } from './documents/pieces-jointes.ts'
 import { comparerVersions, listerVersions, restaurerVersion } from './historique/usecases.ts'
 import {
-  corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes, type DepsImport,
+  arbitrerObjetImporteParAdr, corrigerObjetImporte, extraireDepuisDocuments, fusionnerObjetImporte, importerDocuments, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes, type DepsImport,
 } from './commandes/import.ts'
 import { listerLotsImport, lireLotImport, obtenirGabarit } from './requetes/import.ts'
 import {
@@ -100,6 +100,8 @@ export const composerUseCases = (deps: DepsApplication) => {
     // Import par gabarits
     obtenirGabarit: obtenirGabarit(deps),
     importerDocuments: importerDocuments(deps),
+    extraireDepuisDocuments: extraireDepuisDocuments(deps),
+    arbitrerObjetImporteParAdr: arbitrerObjetImporteParAdr(deps),
     listerLotsImport: listerLotsImport(deps),
     lireLotImport: lireLotImport(deps),
     corrigerObjetImporte: corrigerObjetImporte(deps),

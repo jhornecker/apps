@@ -1,7 +1,7 @@
 import type { Result } from '@cadre/domaine'
 
-/** Les deux usages MVP de l'IA (conventions/ia.md). Le prompt de chaque usage est un fichier versionné de l'adaptateur. */
-export const USAGES_ASSISTANT = ['qualification', 'brouillon_adr'] as const
+/** Les usages de l'IA : deux au MVP (conventions/ia.md), l'extraction d'objets depuis des documents au lot 2. Le prompt de chaque usage est un fichier versionné de l'adaptateur. */
+export const USAGES_ASSISTANT = ['qualification', 'brouillon_adr', 'extraction'] as const
 export type UsageAssistant = (typeof USAGES_ASSISTANT)[number]
 
 /** Une donnée fournie au modèle : toujours délimitée, jamais une instruction. */

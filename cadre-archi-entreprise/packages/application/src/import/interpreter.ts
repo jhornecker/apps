@@ -4,13 +4,25 @@ import {
 import { CODE_FAMILLE } from '../commandes/referentiel.ts'
 import { feuilleDeType, type Colonne } from './gabarits.ts'
 
+/** Lien vers un autre objet du même lot (`#ia:3`), résolu à l'intégration vers l'ID alloué à la cible. */
+export type RefInterne = {
+  readonly colonne: string
+  readonly cle: string
+  readonly type: Lien['type']
+  readonly attributs: Readonly<Record<string, string>>
+}
+
 export type Interprete = {
   readonly id: string
   /** Champs de l'objet fournis (typés), sans les liens ni l'ID. */
   readonly champs: Record<string, unknown>
   readonly liens: readonly Lien[]
+  /** Liens vers des objets du lot (jamais dans `liens` : leur cible n'a pas encore d'ID). */
+  readonly refs: readonly RefInterne[]
   readonly erreurs: readonly ErreurLigne[]
 }
+
+export const REF_INTERNE = /^#([a-z]+:\d+)$/
 
 const CODE_NEUTRE = /^[a-z][a-z0-9_]*$/
 const separer = (v: string): string[] => v.split(';').map((s) => s.trim()).filter((s) => s !== '')
@@ -61,16 +73,38 @@ export const construire = (
   base: { creeLe: string; creePar: string; modifieLe: string; modifiePar: string } = PLACEHOLDER,
 ): object => ({ ...DEFAUTS[type](champs), ...champs, id, type, liens, ...base })
 
-/** Lit les cellules (texte) d'un objet préparé : erreurs par colonne, champs typés, liens. N'écrit rien et ne lit rien. */
-export const interpreter = (type: TypeImportable, brut: Readonly<Record<string, string>>): Interprete => {
+/**
+ * Lit les cellules (texte) d'un objet préparé : erreurs par colonne, champs typés, liens. N'écrit rien et ne lit rien.
+ * `idAttribue` : l'objet vient de l'assistant et n'a pas d'ID (il le reçoit à l'intégration) : la colonne `id` est ignorée.
+ */
+export const interpreter = (type: TypeImportable, brut: Readonly<Record<string, string>>, options: { idAttribue?: boolean } = {}): Interprete => {
+  const idAttribue = options.idAttribue === true
   const feuille = feuilleDeType(type)
   const erreurs: ErreurLigne[] = []
   const champs: Record<string, unknown> = {}
   const liens: Lien[] = []
+  const refs: RefInterne[] = []
   for (const c of feuille.colonnes) {
+    if (idAttribue && c.cle === 'id') continue
     const texte = (brut[c.cle] ?? '').trim()
     if (texte === '') {
       if (c.obligatoire) erreurs.push({ colonne: c.cle, code: 'requis' })
+      continue
+    }
+    if (c.lien !== undefined && (c.genre === 'id' || c.genre === 'ids')) {
+      // Valeurs d'une colonne de lien : ID du référentiel, ou (objets de l'assistant) référence `#cle` vers un objet du lot.
+      const valeurs = c.genre === 'id' ? [texte] : separer(texte)
+      const schema = schemaIdDuType(c.lien.cible)
+      const ids: string[] = []
+      let valide = true
+      for (const v of valeurs) {
+        const m = idAttribue ? REF_INTERNE.exec(v) : null
+        if (m?.[1] !== undefined) refs.push({ colonne: c.cle, cle: m[1], type: c.lien.type, attributs: c.lien.attributs })
+        else if (schema.safeParse(v).success) ids.push(v)
+        else valide = false
+      }
+      if (!valide) erreurs.push({ colonne: c.cle, code: 'id_invalide' })
+      else for (const cible of ids) liens.push({ type: c.lien.type, cible, ...c.lien.attributs } as Lien)
       continue
     }
     const lu = lireColonne(c, texte, type)
@@ -83,10 +117,10 @@ export const interpreter = (type: TypeImportable, brut: Readonly<Record<string, 
       for (const cible of lu.valeur as string[]) liens.push({ type: c.lien.type, cible, ...c.lien.attributs } as Lien)
     } else champs[c.cle] = lu.valeur
   }
-  const id = (brut['id'] ?? '').trim()
+  const id = idAttribue ? '' : (brut['id'] ?? '').trim()
   // Cohérence de l'ID d'une règle avec sa famille (`REG-DON-01` ↔ `donnees`).
   const famille = champs['famille']
-  if (type === 'regle' && typeof famille === 'string' && !erreurs.some((e) => e.colonne === 'id' || e.colonne === 'famille')) {
+  if (type === 'regle' && !idAttribue && typeof famille === 'string' && !erreurs.some((e) => e.colonne === 'id' || e.colonne === 'famille')) {
     const code = CODE_FAMILLE[famille as keyof typeof CODE_FAMILLE]
     if (!id.startsWith(`REG-${code}-`)) erreurs.push({ colonne: 'id', code: 'id_famille_incoherente' })
   }
@@ -100,5 +134,5 @@ export const interpreter = (type: TypeImportable, brut: Readonly<Record<string, 
       erreurs.push({ colonne, code: 'valeur_invalide' })
     }
   }
-  return { id, champs, liens, erreurs }
+  return { id, champs, liens, refs, erreurs }
 }
