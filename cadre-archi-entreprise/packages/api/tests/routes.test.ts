@@ -254,6 +254,16 @@ describe('requêtes par l\'API', () => {
     expect((await get('/objets/G-01')).json().entrants).toMatchObject([{ source: { id: 'INI-001' }, lien: { type: 'vise' } }])
   })
 
+  it('historique d\'un objet : versions validées, ID invalide en 400, objet inconnu en 404', async () => {
+    expect((await post('ajouterCommentaire', { id: 'INI-001', texte: 'Une remarque' })).statusCode).toBe(200)
+    const r = await get('/objets/INI-001/versions')
+    expect(r.statusCode).toBe(200)
+    expect(r.json().length).toBeGreaterThanOrEqual(1)
+    expect(r.json()[0]).toMatchObject({ id: 'INI-001', horsApplication: false })
+    expect((await get('/objets/..%2Fx/versions')).statusCode).toBe(400)
+    expect((await get('/objets/INI-999/versions')).statusCode).toBe(404)
+  })
+
   it('liste filtrée, filtre inconnu en 400, type inconnu en 400, objet inconnu en 404', async () => {
     expect((await get('/objets?type=initiative&categorie=evolution')).json()).toHaveLength(1)
     expect((await get('/objets?type=initiative&categorie=tactique')).json()).toHaveLength(0)

@@ -1,0 +1,114 @@
+{
+  "categorie": {
+    "nouveau_produit": "Nouveau produit",
+    "evolution": "Évolution",
+    "remplacement": "Remplacement",
+    "tactique": "Tactique"
+  },
+  "classement": {
+    "cible": "Classement : cible",
+    "transitoire": "Classement : transitoire",
+    "tactique": "Classement : tactique",
+    "hors_trajectoire": "Hors trajectoire"
+  },
+  "famille": {
+    "donnees": "Données",
+    "integration": "Intégration",
+    "build": "Build",
+    "saas": "SaaS",
+    "code": "Code",
+    "securite": "Sécurité"
+  },
+  "niveau": {
+    "principe": "Principe",
+    "urbanisme": "Urbanisme",
+    "standard_technique": "Standard technique"
+  },
+  "force": {
+    "obligatoire": "Obligatoire",
+    "recommandee": "Recommandée"
+  },
+  "verification": {
+    "code": "Code",
+    "flux": "Flux",
+    "entretien": "Entretien"
+  },
+  "origine": {
+    "architecte": "Architecte",
+    "adr": "ADR",
+    "sdsi": "SDSI",
+    "initiative": "Initiative"
+  },
+  "priorite": {
+    "basse": "Basse",
+    "moyenne": "Moyenne",
+    "haute": "Haute"
+  },
+  "criticite": {
+    "basse": "Basse",
+    "moyenne": "Moyenne",
+    "haute": "Haute"
+  },
+  "gravite": {
+    "mineure": "Mineure",
+    "moyenne": "Moyenne",
+    "majeure": "Majeure"
+  },
+  "source": {
+    "instruction": "Instruction",
+    "audit": "Audit",
+    "edb": "Expression de besoin",
+    "etude_opportunite": "Étude d'opportunité",
+    "saisie": "Saisie"
+  },
+  "instance": {
+    "design_authority": "Design authority",
+    "comite_architecture": "Comité d'architecture",
+    "revue_technique": "Revue technique"
+  },
+  "nature": {
+    "developpement": "Développement",
+    "progiciel": "Progiciel",
+    "saas": "SaaS"
+  },
+  "hebergement": {
+    "on_premise": "Sur site",
+    "cloud": "Cloud",
+    "saas": "SaaS"
+  },
+  "time": {
+    "tolerate": "Tolérer",
+    "invest": "Investir",
+    "migrate": "Migrer",
+    "eliminate": "Éliminer"
+  },
+  "lien_niveau": {
+    "reduit": "Réduit",
+    "contribue": "Contribue"
+  },
+  "lien_nature": {
+    "cree": "Crée",
+    "modifie": "Modifie",
+    "decommissionne": "Décommissionne"
+  },
+  "lien_evaluation": {
+    "conforme": "Conforme",
+    "ecart": "Écart",
+    "a_confirmer": "À confirmer"
+  },
+  "lien_issue": {
+    "accepte": "Accepté",
+    "refuse": "Refusé",
+    "reporte": "Reporté",
+    "complement_demande": "Complément demandé"
+  },
+  "lien_action": {
+    "cree": "Crée",
+    "modifie": "Modifie",
+    "deroge": "Déroge"
+  },
+  "lien_champ": {
+    "time": "Classement TIME",
+    "statut": "Statut"
+  }
+}

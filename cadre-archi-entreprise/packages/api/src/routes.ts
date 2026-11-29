@@ -16,7 +16,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
 import { limiteStricte } from './limite.ts'
-import { SortieAdrEnAttente, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieResumes } from './sorties.ts'
+import { SortieAdrEnAttente, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieResumes, SortieVersions } from './sorties.ts'
 
 export type DepsRoutes = Omit<DepsApplication, 'identite'>
 
@@ -189,6 +189,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   }), sortieObjet, (c, e) => c.mettreAJourApplication(e))
 
   // Requêtes
+  lecture(serveur, deps, '/objets/:id/versions', z.object({ id: Id }), SortieVersions, (c, e) => c.listerVersions(e))
   lecture(serveur, deps, '/objets/:id', z.object({ id: Id }), SortieFiche, (c, e) => c.lireFiche(e))
   lecture(serveur, deps, '/objets', z.object({ type: TypeObjet, statut: optionnel(z.string()), enjeu: optionnel(EnjId) }).catchall(z.string()), SortieListe, (c, e) => {
     const { type, statut, enjeu, ...filtres } = e

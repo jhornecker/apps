@@ -1,0 +1,62 @@
+import type { TypeObjet } from '~/composables/useI18nStatut'
+
+/** Forme de la réponse de `GET /objets/:id` (LireFiche) telle que le front la lit : le contrat complet est côté API. */
+export type ResumeApi = { id: string; type: TypeObjet; titre: string; statut: string }
+export type LienApi = { type: string; cible: string } & Record<string, unknown>
+export type CommentaireApi = { auteur: string; date: string; source: string; texte: string }
+export type PieceJointeApi = { nom: string; chemin: string; type?: string; ajoutePar: string; date: string }
+export type ObjetApi = {
+  id: string
+  type: TypeObjet
+  titre: string
+  statut: string
+  corps?: string
+  commentaires?: readonly CommentaireApi[]
+  piecesJointes?: readonly PieceJointeApi[]
+} & Record<string, unknown>
+export type FicheApi = {
+  objet: ObjetApi
+  sortants: readonly { lien: LienApi; cible: ResumeApi | null }[]
+  entrants: readonly { source: ResumeApi; lien: LienApi }[]
+}
+export type VersionApi = { id: string; ref: string; date: string; auteur: string; horsApplication: boolean }
+
+/** Façon d'afficher une valeur : l'affichage traduit les codes et formate dates et nombres (Intl). */
+export type FormatChamp = 'texte' | 'code' | 'date' | 'nombre' | 'echeance' | 'liste' | 'note5' | 'note10' | 'oui_non'
+
+/** Un champ à afficher : `cle` dans l'objet (ou dans le lien) ; `code` = espace de traduction des codes neutres. */
+export type ChampConfig = { cle: string; format: FormatChamp; code?: string }
+
+/** Une section de liens : quel type de lien, dans quel sens, vers quels types, avec quelles colonnes d'attributs de lien. */
+export type SectionConfig = {
+  cle: string
+  sens: 'sortant' | 'entrant'
+  type: string
+  cibles?: readonly TypeObjet[]
+  colonnes?: readonly ChampConfig[]
+}
+
+export type ConfigFiche = {
+  bandeau: readonly ChampConfig[]
+  attributs: readonly ChampConfig[]
+  sections: readonly SectionConfig[]
+}
+
+export type Valeur = string | number | boolean | null | undefined | readonly string[]
+export type ChampVue = ChampConfig & { valeur: Valeur }
+export type LigneLienVue = { id: string; type: TypeObjet | undefined; titre: string | null; statut: string | null; champs: readonly ChampVue[] }
+export type SectionVue = { cle: string; sens: 'sortant' | 'entrant'; colonnes: readonly ChampConfig[]; lignes: readonly LigneLienVue[] }
+export type GroupeCiteVue = { type: TypeObjet; lignes: readonly LigneLienVue[] }
+export type FicheVue = {
+  id: string
+  type: TypeObjet
+  titre: string
+  statut: string
+  bandeau: readonly ChampVue[]
+  attributs: readonly ChampVue[]
+  corps: string | null
+  sections: readonly SectionVue[]
+  citePar: readonly GroupeCiteVue[]
+  commentaires: readonly CommentaireApi[]
+  piecesJointes: readonly PieceJointeApi[]
+}

@@ -1,0 +1,40 @@
+import type { ChampVue } from './types'
+
+/** Dépendances d'affichage (vue-i18n et Intl), injectées pour que le formatage reste testable sans composant. */
+export type OutilsFormat = {
+  t: (cle: string, params?: Record<string, unknown>) => string
+  te: (cle: string) => boolean
+  date: (iso: string) => string
+  echeance: (v: string | number) => string
+  nombre: (n: number) => string
+}
+
+/** Texte affiché d'un champ : codes neutres traduits (code inconnu : le code lui-même), dates et nombres formatés. */
+export const formaterChamp = (c: ChampVue, o: OutilsFormat): string => {
+  const v = c.valeur
+  if (v === undefined || v === null || v === '') return ''
+  const code = (x: string): string => {
+    const cle = `code.${c.code ?? c.cle}.${x}`
+    return o.te(cle) ? o.t(cle) : x
+  }
+  switch (c.format) {
+    case 'liste':
+      return Array.isArray(v) ? v.join(', ') : String(v)
+    case 'code':
+      return code(String(v))
+    case 'date':
+      return o.date(String(v))
+    case 'echeance':
+      return typeof v === 'string' || typeof v === 'number' ? o.echeance(v) : ''
+    case 'nombre':
+      return typeof v === 'number' ? o.nombre(v) : String(v)
+    case 'note5':
+      return o.t('fiche.note', { n: String(v), max: 5 })
+    case 'note10':
+      return o.t('fiche.note', { n: String(v), max: 10 })
+    case 'oui_non':
+      return o.t(v === true ? 'fiche.oui' : 'fiche.non')
+    case 'texte':
+      return String(v)
+  }
+}
