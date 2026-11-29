@@ -1,4 +1,4 @@
-import { err, ok, type Objet, type ObjetId, type Result } from '@cadre/domaine'
+import { err, ok, Objet, type ObjetId, type Result } from '@cadre/domaine'
 import type { DepotObjets, ErreurStockage, Version } from '../ports/depot-objets.ts'
 import type { Horloge } from '../ports/horloge.ts'
 import type { Index } from '../ports/index-objets.ts'
@@ -35,7 +35,9 @@ export const restaurerVersion =
   async (entree: { id: ObjetId; ref: string; auteur: string }): Promise<Result<Objet, ErreurStockage>> => {
     const version = await deps.depot.lireVersion(entree.id, entree.ref)
     if (!version.ok) return version
-    const restauree = { ...version.valeur, modifieLe: deps.horloge.aujourdhui(), modifiePar: entree.auteur } as Objet
+    const valide = Objet.safeParse({ ...version.valeur, modifieLe: deps.horloge.aujourdhui(), modifiePar: entree.auteur })
+    if (!valide.success) return err({ code: 'fichier_invalide', id: entree.id, detail: valide.error.message })
+    const restauree = valide.data
     const ecrit = await deps.depot.ecrire(restauree, entree.auteur)
     if (ecrit.ok) await deps.index.indexer(ecrit.valeur)
     return ecrit

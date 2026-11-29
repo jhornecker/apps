@@ -22,6 +22,8 @@ const existe = async (chemin: string): Promise<boolean> => lstat(chemin).then(()
 const estFichier = async (chemin: string): Promise<boolean> => lstat(chemin).then((i) => i.isFile(), () => false)
 
 export class DepotFichiers implements DepotObjets {
+  /** Verrou par ID : écritures de l'outil et prise en compte des modifications externes ne s'entremêlent jamais. */
+  readonly #verrous = new Map<string, Promise<unknown>>()
   readonly #racine: string
   readonly #horloge: Horloge
   readonly #disque: OperationsDisque
@@ -30,6 +32,18 @@ export class DepotFichiers implements DepotObjets {
     this.#racine = racine
     this.#horloge = horloge
     this.#disque = { rename, ...disque }
+  }
+
+  async #verrouille<T>(id: string, tache: () => Promise<T>): Promise<T> {
+    const precedente = this.#verrous.get(id) ?? Promise.resolve()
+    const suite = precedente.then(tache, tache)
+    const queue = suite.catch(() => undefined)
+    this.#verrous.set(id, queue)
+    try {
+      return await suite
+    } finally {
+      if (this.#verrous.get(id) === queue) this.#verrous.delete(id)
+    }
   }
 
   async lire(id: ObjetId): Promise<Result<Objet, ErreurStockage>> {
@@ -60,23 +74,31 @@ export class DepotFichiers implements DepotObjets {
     return { objets, anomalies }
   }
 
-  async ecrire(objet: Objet, auteur: string): Promise<Result<Objet, ErreurStockage>> {
+  ecrire(objet: Objet, auteur: string): Promise<Result<Objet, ErreurStockage>> {
+    return this.#verrouille(objet.id, () => this.#ecrire(objet, auteur))
+  }
+
+  async #ecrire(objet: Objet, auteur: string): Promise<Result<Objet, ErreurStockage>> {
     const chemin = cheminObjet(this.#racine, objet.id)
     if (chemin === null) return err({ code: 'chemin_hors_racine', id: objet.id })
     const texte = serialiser(objet)
-    await this.enregistrerModificationExterne(objet.id)
+    await this.#reconcilier(objet.id)
     await this.#archiver(objet.id, chemin, auteur)
     await this.#ecrireAtomique(objet.id, chemin, texte)
     return ok(objet)
   }
 
-  async supprimer(id: ObjetId, auteur: string): Promise<Result<void, ErreurStockage>> {
+  supprimer(id: ObjetId, auteur: string): Promise<Result<void, ErreurStockage>> {
+    return this.#verrouille(id, () => this.#supprimer(id, auteur))
+  }
+
+  async #supprimer(id: ObjetId, auteur: string): Promise<Result<void, ErreurStockage>> {
     const chemin = cheminObjet(this.#racine, id)
     const corbeille = cheminCorbeille(this.#racine, id)
     if (chemin === null || corbeille === null) return err({ code: 'chemin_hors_racine', id })
     if (!(await existe(chemin))) return err({ code: 'objet_introuvable', id })
     if (!(await estFichier(chemin))) return err({ code: 'chemin_hors_racine', id })
-    await this.enregistrerModificationExterne(id)
+    await this.#reconcilier(id)
     await this.#archiver(id, chemin, auteur)
     await mkdir(dirname(corbeille), { recursive: true })
     await this.#disque.rename(chemin, corbeille)
@@ -85,7 +107,11 @@ export class DepotFichiers implements DepotObjets {
     return ok(undefined)
   }
 
-  async enregistrerModificationExterne(id: ObjetId): Promise<boolean> {
+  enregistrerModificationExterne(id: ObjetId): Promise<boolean> {
+    return this.#verrouille(id, () => this.#reconcilier(id))
+  }
+
+  async #reconcilier(id: ObjetId): Promise<boolean> {
     const chemin = cheminObjet(this.#racine, id)
     const courante = this.#cheminCourante(id)
     if (chemin === null || courante === null || !(await estFichier(chemin))) return false
@@ -98,8 +124,7 @@ export class DepotFichiers implements DepotObjets {
       await this.#copier(id, connu, x.ok ? x.valeur.modifiePar : INCONNU, false)
     }
     await this.#copier(id, contenu, INCONNU, true)
-    await mkdir(dirname(courante), { recursive: true })
-    await writeFile(courante, contenu, 'utf8')
+    await this.#ecrireCourante(courante, contenu)
     return true
   }
 
@@ -147,6 +172,23 @@ export class DepotFichiers implements DepotObjets {
     return dossier === null ? null : join(dossier, COURANTE)
   }
 
+  /** Écrit la copie « dernière écriture » sans jamais suivre un lien symbolique (dossiers et fichier). */
+  async #ecrireCourante(courante: string, texte: string): Promise<void> {
+    const dossier = dirname(courante)
+    for (const d of [dirname(dossier), dossier]) {
+      const info = await lstat(d).catch(() => null)
+      if (info?.isSymbolicLink()) throw new Error('historique invalide : lien symbolique')
+    }
+    await mkdir(dossier, { recursive: true })
+    const temporaire = join(dossier, `.${randomBytes(6).toString('hex')}.tmp`)
+    try {
+      await writeFile(temporaire, texte, { encoding: 'utf8', flag: 'wx' })
+      await rename(temporaire, courante)
+    } finally {
+      await rm(temporaire, { force: true })
+    }
+  }
+
   /** Copie la version courante dans l'historique, sauf si l'entrée la plus récente a déjà ce contenu. */
   async #archiver(id: string, chemin: string, auteur: string): Promise<void> {
     if (!(await estFichier(chemin))) return
@@ -156,6 +198,9 @@ export class DepotFichiers implements DepotObjets {
   async #copier(id: string, contenu: string, auteur: string, horsApplication: boolean, sansDoublon = false): Promise<void> {
     const dossier = cheminHistorique(this.#racine, id)
     if (dossier === null) return
+    for (const d of [dirname(dossier), dossier]) {
+      if ((await lstat(d).catch(() => null))?.isSymbolicLink()) throw new Error('historique invalide : lien symbolique')
+    }
     await mkdir(dossier, { recursive: true })
     if (sansDoublon) {
       const noms = (await readdir(dossier)).filter((n) => NOM_VERSION.test(n.slice(0, -3)) && n.endsWith('.md')).sort()
@@ -183,16 +228,13 @@ export class DepotFichiers implements DepotObjets {
         await f.close()
       }
       // La copie « dernière écriture » précède le rename : l'observateur ne prend jamais une écriture de l'application pour une modification externe.
-      if (courante !== null) {
-        await mkdir(dirname(courante), { recursive: true })
-        await writeFile(courante, texte, 'utf8')
-      }
+      if (courante !== null) await this.#ecrireCourante(courante, texte)
       await this.#disque.rename(temporaire, chemin)
     } catch (e) {
       await rm(temporaire, { force: true })
       if (courante !== null) {
         if (ancienne === null) await rm(courante, { force: true })
-        else await writeFile(courante, ancienne, 'utf8')
+        else await this.#ecrireCourante(courante, ancienne)
       }
       throw e
     }

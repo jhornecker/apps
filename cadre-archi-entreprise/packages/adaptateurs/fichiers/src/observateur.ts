@@ -1,6 +1,6 @@
 import { basename } from 'node:path'
 import chokidar, { type FSWatcher } from 'chokidar'
-import { ObjetId } from '@cadre/domaine'
+import { ObjetId, TYPES_OBJET } from '@cadre/domaine'
 import type { Index } from '@cadre/application'
 import type { DepotFichiers } from './depot-fichiers.ts'
 import { DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
@@ -22,6 +22,7 @@ export class ObservateurFichiers {
   readonly #options: OptionsObservateur
   readonly #anomalies = new Map<string, string>()
   #watcher: FSWatcher | null = null
+  #demarrage: Promise<void> | null = null
   #file: Promise<void> = Promise.resolve()
 
   constructor(options: OptionsObservateur) {
@@ -33,15 +34,19 @@ export class ObservateurFichiers {
     return [...this.#anomalies].map(([id, detail]) => ({ id, detail }))
   }
 
-  async demarrer(): Promise<void> {
-    if (this.#watcher) return
+  demarrer(): Promise<void> {
+    this.#demarrage ??= this.#demarrer()
+    return this.#demarrage
+  }
+
+  async #demarrer(): Promise<void> {
     const { racine, depot, stabiliteMs = 100 } = this.#options
-    for (const id of await depot.reconcilierTout()) this.#enfiler(() => this.#prendreEnCompte(id))
     const dossiers = Object.values(DOSSIER_PAR_TYPE)
       .map((d) => sousRacine(racine, d))
       .filter((d): d is string => d !== null)
     const watcher = chokidar.watch(dossiers, {
       ignoreInitial: true,
+      followSymlinks: false,
       ignored: (chemin) => basename(chemin).startsWith('.'),
       awaitWriteFinish: { stabilityThreshold: stabiliteMs, pollInterval: 25 },
     })
@@ -57,11 +62,19 @@ export class ObservateurFichiers {
     watcher.on('error', (e) => this.#options.surErreur?.(e))
     this.#watcher = watcher
     await new Promise<void>((resolu) => watcher.once('ready', () => resolu()))
+    // Après `ready` : une modification survenue pendant le démarrage est vue par l'un ou l'autre, jamais perdue.
+    for (const id of await depot.reconcilierTout()) this.#enfiler(() => this.#prendreEnCompte(id))
+    for (const type of TYPES_OBJET) {
+      const { anomalies } = await depot.listerAvecAnomalies(type)
+      for (const a of anomalies) this.#signaler(a.id, a.detail)
+    }
   }
 
   async arreter(): Promise<void> {
+    await this.#demarrage?.catch(() => undefined)
     const watcher = this.#watcher
     this.#watcher = null
+    this.#demarrage = null
     await watcher?.close()
     await this.#file
   }
@@ -93,10 +106,14 @@ export class ObservateurFichiers {
       await this.#retirer(id)
     } else {
       const detail = r.erreur.code === 'fichier_invalide' ? r.erreur.detail : r.erreur.code
-      this.#anomalies.set(id, detail)
       await index.retirer(id)
-      this.#options.surAnomalie?.({ id, detail })
+      this.#signaler(id, detail)
     }
+  }
+
+  #signaler(id: string, detail: string): void {
+    this.#anomalies.set(id, detail)
+    this.#options.surAnomalie?.({ id, detail })
   }
 
   async #retirer(id: ObjetId): Promise<void> {

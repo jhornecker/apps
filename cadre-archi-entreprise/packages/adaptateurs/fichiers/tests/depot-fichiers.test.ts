@@ -204,3 +204,29 @@ describe('modifications hors application', () => {
     expect(await casse.enregistrerModificationExterne(gap().id)).toBe(false)
   })
 })
+
+describe('concurrence et historique piégé', () => {
+  it('des écritures et détections simultanées ne produisent aucun faux « hors application »', async () => {
+    const racine = await nouvelleRacine()
+    const horloge = new HorlogeFixe()
+    const depot = new DepotFichiers(racine, horloge)
+    await Promise.all(
+      Array.from({ length: 20 }, (_, i) => [
+        depot.ecrire(gap(`Titre ${i}`), 'a.durand'),
+        depot.enregistrerModificationExterne(gap().id),
+      ]).flat(),
+    )
+    expect((await depot.versions(gap().id)).filter((v) => v.horsApplication)).toEqual([])
+    expect(await depot.reconcilierTout()).toEqual([])
+  })
+
+  it('refuse d\'écrire dans un historique qui est un lien symbolique', async () => {
+    const racine = await nouvelleRacine()
+    const dehors = await nouvelleRacine()
+    await mkdir(join(racine, '_historique'))
+    await symlink(dehors, join(racine, '_historique', 'G-03'))
+    const depot = new DepotFichiers(racine, new HorlogeFixe())
+    await expect(depot.ecrire(gap(), 'a.durand')).rejects.toThrow('lien symbolique')
+    expect(await readdir(dehors)).toEqual([])
+  })
+})
