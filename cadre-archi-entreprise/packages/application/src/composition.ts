@@ -13,6 +13,7 @@ import { lireFiche } from './requetes/fiche.ts'
 import { listerObjets } from './requetes/lister.ts'
 import { matriceGaps } from './requetes/matrice-gaps.ts'
 import { rechercher } from './requetes/rechercher.ts'
+import { chercherReferences } from './requetes/references.ts'
 import { reindexer } from './commandes/reindexer.ts'
 import { joindreDocument, telechargerPieceJointe } from './documents/pieces-jointes.ts'
 import { comparerVersions, listerVersions, restaurerVersion } from './historique/usecases.ts'
@@ -81,6 +82,7 @@ export const composerUseCases = (deps: DepsApplication) => {
     matriceGaps: matriceGaps(deps),
     adrEnAttente: adrEnAttente(deps),
     rechercher: rechercher(deps),
+    chercherReferences: chercherReferences(deps),
     // Import par gabarits
     obtenirGabarit: obtenirGabarit(deps),
     importerDocuments: importerDocuments(deps),

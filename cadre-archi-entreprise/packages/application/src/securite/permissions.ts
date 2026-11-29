@@ -19,6 +19,7 @@ export const PERMISSIONS = {
   lireFiche: TOUS,
   listerObjets: TOUS,
   rechercher: TOUS,
+  chercherReferences: TOUS,
   flash: TOUS,
   matriceGaps: TOUS,
   adrEnAttente: TOUS,

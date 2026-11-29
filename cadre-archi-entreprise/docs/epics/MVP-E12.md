@@ -1,0 +1,66 @@
+# Spec d'epic — MVP-E12 · Édition et saisie liée au référentiel
+
+**Branche d'epic** : `epic/MVP-E12-edition-et-saisie-liee` (depuis `develop-cadre`)
+
+**Origine** : retours d'usage sur les écrans d'E08. Les objets ne se modifient qu'à la création ou par import ; les champs qui désignent un autre objet demandent un ID tapé de mémoire (« Règle (ID) ») ; la matrice des gaps n'affiche que des IDs ; on inscrit un ADR à une revue en connaissant son identifiant alors que la revue porte la date.
+
+**Objectif** : (1) toute saisie d'un objet lié est une **recherche libre à autocomplétion** sur le référentiel ; (2) on n'affiche pas un ID seul quand son libellé est connu ; (3) tous les objets se modifient à la main, par un formulaire généré depuis une liste blanche de champs modifiables.
+
+**Epic itératif.** Chaque lot livre une amélioration validée seule. De nouvelles features de correction s'ajoutent à la fin du backlog au fil des retours (voir « Backlog itératif »). Chaque lot a son audit ; les principes qui se dégagent sont reportés dans les conventions (`docs/conventions/front-nuxt.md`, section « Saisie et affichage des objets liés »).
+
+**Chaîne** : F01, F02 : dev-front (+ une requête dans l'API) → audit ; F03 : refinement → dev → audit ; F04 : refinement → architecte-lld → dev-back → audit (commandes et sécurité : LLD exigé) ; F05 : dev-front → audit.
+
+## Lotissement
+
+| Lot | Branche | Features | Pourquoi ensemble |
+| --- | --- | --- | --- |
+| L1 | `lot/MVP-E12-L1` | F01 Recherche à autocomplétion · F02 Libellés lisibles | Le composant de F01 et le libellé de F02 sont les deux briques d'affichage et de saisie des objets liés ; la matrice et les formulaires les utilisent aussitôt |
+| L2 | `lot/MVP-E12-L2` | F03 Inscription par date | S'appuie sur F01 ; touche la fiche ADR et la fiche revue |
+| L3 | `lot/MVP-E12-L3` | F04 Commandes de modification | Back seul : use cases, liste blanche par type, sécurité ; LLD avant le code |
+| L4 | `lot/MVP-E12-L4` | F05 Formulaire de modification | Front seul, généré depuis la liste blanche de F04 |
+
+## Principes (repris dans les conventions)
+
+1. **Un champ qui désigne un objet est une recherche libre à autocomplétion**, jamais un ID à taper ni une liste fermée. Il ne propose que les types attendus. La valeur envoyée est l'ID.
+2. **On n'affiche pas un ID seul quand son libellé est connu** : « INI-006 · Référentiel client unique ». Le libellé vient de la donnée de l'écran ; jamais une requête par cellule.
+3. **Le champ qui porte l'information est celui que l'utilisateur connaît** : une revue se retrouve par sa date (c'est elle qui la porte), pas par son identifiant.
+4. **Modifier = les mêmes champs, en édition.** Ce qui est modifiable est décrit **une fois**, par type, dans une liste blanche côté serveur ; le formulaire et le contrôle en dérivent. Ne sont jamais modifiables : ID, type, auteur et dates, historique, liens (commandes dédiées), statut (transitions du cycle de vie).
+5. **Un test interdit le retour en arrière** : aucune configuration de formulaire ne contient plus de champ « ID à taper » pour un objet existant.
+
+## Décisions techniques
+
+| Sujet | Choix |
+| --- | --- |
+| Requête | `ChercherReferences { texte, types, statuts?, limite }` → `ResumeReference[]` (`id`, `type`, `titre`, `statut`, `date` pour une revue). Rôle : tout rôle reconnu. Route `GET /references`. Distincte de `Rechercher` (plein texte, tous types) : types obligatoires, classement par pertinence d'ID et de libellé, saisie vide acceptée (les premiers objets du type, les prochaines dates pour les revues), plafond de 20. Lit l'index seulement |
+| Classement | ID exact, ID commençant par la saisie, libellé commençant par la saisie, ID ou libellé contenant la saisie, puis ordre alphabétique des ID. Casse et accents ignorés. Une revue se retrouve aussi par sa date (`2026-12`, `2026-12-03`) |
+| Composant | `ReferenceRecherche.vue` (`components/socle/`), pattern combobox ARIA (`role="combobox"`, `listbox`, `aria-activedescendant`), flèches, Entrée, Échap, saisie temporisée (200 ms), résultats tardifs ignorés, résultat mis en cache pour la durée de la page. Valeur du modèle : l'ID, ou vide tant qu'aucune suggestion n'est retenue. Un ID saisi en entier et reconnu est retenu à la sortie du champ |
+| Configuration des formulaires | `ChampForm` gagne `kind: 'reference'` avec `types` (et `statuts` au besoin). `kind: 'id'` ne subsiste que pour l'identifiant d'un objet **à créer**. `FormulaireCommande` rend `ReferenceRecherche` pour `reference` ; `construireCorps` envoie l'ID |
+| Libellés | `IdLink` gagne `titre` : « ID · libellé » (libellé coupé, infobulle complète). La matrice des gaps affiche le libellé de chaque initiative en colonne (deux lignes). Les écrans dont les données portent déjà le libellé l'affichent ; un résolveur de libellés par lot est au backlog itératif |
+| Inscription par date (L2) | Le champ de F01 sur la fiche ADR propose les revues à venir (`planifiee`, `ordre_du_jour_valide`) avec date et instance ; depuis une revue, ajout d'un ADR proposé à l'ordre du jour. La commande `InscrireADRARevue` ne change pas |
+| Modification (L3, L4) | Liste blanche par type dans le domaine (`champsModifiables`, une source), une commande `Modifier<Type>` par type construite dessus, historique conservé, rôles contrôlés dans le use case. À détailler dans le LLD de F04 avant tout code |
+
+## Hypothèses à valider
+
+1. **Index suffisant** : la recherche liste les objets d'un type depuis l'index et filtre en mémoire ; vrai pour des centaines d'objets par type, à revoir au-delà.
+2. **Pas de saisie libre sans suggestion** : une valeur non retenue n'est pas envoyée. Un utilisateur qui connaît l'ID gagne du temps en le tapant en entier.
+3. **Libellé de revue = date + instance** : un titre libre de revue n'est pas affiché dans la suggestion.
+4. **Édition des liens** (ajouter ou retirer un `vise`, `touche`…) reste sur ses commandes dédiées ; F05 ne les modifie pas.
+
+## Backlog itératif (à compléter au fil des retours)
+
+- Résolveur de libellés par lot (`GET /libelles?ids=`) pour les listes et les liens qui ne portent que des IDs.
+- Création à la volée : « Aucune règle ne correspond — créer » depuis le champ de recherche.
+- Édition des liens par le même champ de recherche (ajout, retrait) directement sur la fiche.
+- Recherche de personnes (porteur, décideur) quand l'annuaire de l'IdP sera exposé.
+
+## Critères de sortie de l'epic
+- [ ] Aucun formulaire ne demande plus un ID existant à taper à la main (test)
+- [ ] La matrice des gaps affiche le libellé de chaque initiative
+- [ ] Un ADR s'inscrit à une revue en la retrouvant par sa date
+- [ ] Tous les types se modifient par un formulaire généré depuis la liste blanche ; un champ non modifiable est refusé par le serveur
+- [ ] `pnpm verifier` passe ; audit indépendant de chaque lot « fusion possible »
+
+## Bilan du lot L1 (F01 · recherche à autocomplétion, F02 · libellés lisibles)
+- `pnpm verifier` : 1 282 tests, 0 violation. **API** : `ChercherReferences` (requête, tout rôle reconnu) et `GET /references` (types obligatoires, statuts et limite facultatifs, 20 résultats au plus ; classement ID exact › ID qui commence › libellé qui commence › date de revue › contient ; casse et accents ignorés ; une revue se retrouve par `2026-12`, `3 décembre`, `décembre 2026` ou son instance). **Front** : `ReferenceRecherche` (combobox ARIA, suggestions « ID · libellé · statut », date et instance pour une revue), `useReferences` (saisie temporisée, réponse périmée ignorée, cache), `ChampForm.kind: 'reference'`. Les onze champs « ID à taper » des formulaires (viser un gap, évaluer une règle, ouvrir une NC, inscrire et décider en revue, remplacer un ADR, rattacher un gap, déroger, fusionner un import…) passent à la recherche ; seul l'identifiant d'un objet **à créer** (application) reste saisi, et un test l'impose. `IdLink` accepte un `titre` : la matrice des gaps affiche le libellé de chaque initiative en colonne.
+- **Vérifié dans Chromium** (page d'essai temporaire, API simulée) : Entrée retient la suggestion sans envoyer le formulaire, Échap ferme la liste sans fermer le dialogue, un ID saisi en entier est retenu à la sortie du champ, la liste n'est pas coupée par le dialogue, 0 erreur CSP.
+- **Non vérifié** : le parcours complet avec un vrai IdP et la vraie API ; le rendu de la matrice avec les seeds dans un navigateur connecté. **Lot non audité.**

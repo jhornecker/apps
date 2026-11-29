@@ -373,3 +373,20 @@ describe('routes des sorties pptx', () => {
     expect(JSON.stringify(fiche.json())).not.toContain('decision-ADR-001.pptx')
   })
 })
+
+describe('route des références (recherche à autocomplétion)', () => {
+  it('rend ID, libellé, statut ; une revue porte sa date ; types obligatoires, 400 sinon', async () => {
+    await post('creerRegle', { famille: 'saas', titre: 'Clause de réversibilité', niveau: 'principe', force: 'obligatoire', verification: 'entretien', critere: 'x' })
+    await post('planifierRevue', { instance: 'design_authority', date: '2026-12-03', dureeMin: 60 })
+    const get = (url: string, qui: keyof typeof UTILISATEURS = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
+    const regles = await get('/references?texte=revers&types=regle')
+    expect(regles.statusCode).toBe(200)
+    expect(regles.json()).toEqual([expect.objectContaining({ id: 'REG-SAAS-01', titre: 'Clause de réversibilité', type: 'regle' })])
+    const revues = await get('/references?texte=3%20d%C3%A9cembre&types=revue&statuts=planifiee,ordre_du_jour_valide')
+    expect(revues.json()).toEqual([expect.objectContaining({ id: 'REV-2026-01', date: '2026-12-03', instance: 'design_authority' })])
+    expect((await get('/references?texte=x')).statusCode).toBe(400)
+    expect((await get('/references?texte=x&types=inconnu')).statusCode).toBe(400)
+    expect((await get('/references?texte=x&types=regle&limite=99')).statusCode).toBe(400)
+    expect((await get('/references?texte=revers&types=regle', 'lecteur')).statusCode).toBe(200)
+  })
+})

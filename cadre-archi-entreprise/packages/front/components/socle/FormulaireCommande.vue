@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { construireCorps, lireErreurApi, type ActionConfig, type Saisie } from '~/utils/actions'
+import ReferenceRecherche from './ReferenceRecherche.vue'
 
 /**
  * Formulaire d'une commande décrite par configuration, dans un dialogue natif (focus piégé, Échap). Il fabrique le
@@ -98,6 +99,16 @@ const valider = async (): Promise<void> => {
             {{ libelleOption(c.espace, o) }}
           </option>
         </select>
+        <ReferenceRecherche
+          v-else-if="c.kind === 'reference' && c.types"
+          :id="`f-${nom(c.cle)}`"
+          :model-value="String(saisie[c.cle] ?? '')"
+          :types="c.types"
+          :statuts="c.statuts"
+          :invalide="Boolean(erreursChamp[c.cle])"
+          :decrit="erreursChamp[c.cle] ? `e-${nom(c.cle)}` : undefined"
+          @update:model-value="(v: string) => (saisie[c.cle] = v)"
+        />
         <input
           v-else-if="c.kind === 'booleen'"
           :id="`f-${nom(c.cle)}`"

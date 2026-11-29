@@ -97,9 +97,12 @@ const alertes = computed(() => matrice.value?.alertes)
                 v-for="i in matrice.initiatives"
                 :key="i.id"
                 scope="col"
-                :title="i.titre"
+                class="colonne-initiative"
               >
-                <IdLink :id="i.id" />
+                <IdLink
+                  :id="i.id"
+                  :titre="i.titre"
+                />
               </th>
             </tr>
           </thead>
@@ -171,6 +174,8 @@ const alertes = computed(() => matrice.value?.alertes)
 table { border-collapse: collapse; min-width: 100%; }
 th, td { padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--bordure); text-align: left; }
 thead th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--texte-secondaire); }
+/* Colonne d'initiative : ID + libellé lisible (pas de majuscules forcées sur un libellé). */
+thead th.colonne-initiative { text-transform: none; letter-spacing: 0; vertical-align: bottom; min-width: 8rem; }
 .groupe th { background: var(--surface-douce); font-weight: 600; }
 tbody th[scope='row'] { font-weight: 400; }
 .cellule { text-align: center; }

@@ -2,14 +2,34 @@
 import { computed } from 'vue'
 import { estId, lienFiche } from '~/utils/ids'
 
-/** Tout ID cité est un lien vers sa fiche. Un texte qui n'est pas un ID reste du texte (jamais un lien mort). */
-const props = defineProps<{ id: string }>()
+/**
+ * Tout ID cité est un lien vers sa fiche. Un texte qui n'est pas un ID reste du texte (jamais un lien mort).
+ * `titre` : le libellé de l'objet, quand l'écran le connaît (on n'affiche pas un ID seul s'il a un libellé) ; il passe sur
+ * deux lignes au plus, et l'infobulle le donne en entier.
+ */
+const props = defineProps<{ id: string; titre?: string | undefined }>()
 const valide = computed(() => estId(props.id))
 </script>
 
 <template>
+  <span
+    v-if="titre"
+    class="ref"
+    :title="`${id} · ${titre}`"
+  >
+    <NuxtLink
+      v-if="valide"
+      :to="lienFiche(id)"
+      class="id-link"
+    >{{ id }}</NuxtLink>
+    <span
+      v-else
+      class="id-texte"
+    >{{ id }}</span>
+    <span class="id-libelle">{{ titre }}</span>
+  </span>
   <NuxtLink
-    v-if="valide"
+    v-else-if="valide"
     :to="lienFiche(id)"
     class="id-link"
   >{{ id }}</NuxtLink>
@@ -20,6 +40,19 @@ const valide = computed(() => estId(props.id))
 </template>
 
 <style scoped>
+.ref { display: inline-grid; gap: 0.2rem; justify-items: start; max-width: 11rem; }
+.id-libelle {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  font-weight: 400;
+  color: var(--texte);
+}
 .id-link,
 .id-texte {
   font-family: var(--police-mono);

@@ -1,5 +1,5 @@
-import type { Fiche, Flash, GroupeAdrEnAttente, LigneListe, MatriceGaps, ResumeObjet, Version } from '@cadre/application'
-import { AdrId, EnjId, GapId, IniId, Lien, Objet, ObjetId, QUESTIONS_QUALIFICATION, TypeObjet } from '@cadre/domaine'
+import type { Fiche, Flash, GroupeAdrEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
+import { AdrId, DateIso, EnjId, GapId, IniId, Lien, Objet, ObjetId, QUESTIONS_QUALIFICATION, TypeObjet } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -9,6 +9,11 @@ import { z } from 'zod'
 const Resume = z.object({ id: ObjetId, type: TypeObjet, titre: z.string(), statut: z.string() }) satisfies z.ZodType<ResumeObjet>
 
 export const SortieResumes = z.array(Resume)
+
+/** Suggestion d'un champ de recherche d'objet lié : `date` et `instance` pour une revue seulement. */
+export const SortieReferences = z.array(
+  Resume.extend({ date: DateIso.optional(), instance: z.string().optional() }),
+) satisfies z.ZodType<readonly ResumeReference[]>
 
 export const SortieFiche = z.object({
   objet: Objet,
