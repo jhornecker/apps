@@ -1,6 +1,6 @@
 import { nouveauNonce, injecterNonce, politiqueCsp } from '../bff/securite'
 
-/** Pages HTML : un nonce par réponse pour les blocs en ligne de Nuxt, CSP ajustée en conséquence (sauf en développement). */
+/** Pages HTML : un nonce par réponse pour les blocs en ligne de Nuxt, CSP ajustée en conséquence (sauf en développement : la CSP de développement est posée par le middleware de sécurité). */
 export default defineNitroPlugin((nitro) => {
   if (import.meta.dev) return
   nitro.hooks.hook('render:response', (reponse) => {

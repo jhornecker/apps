@@ -20,11 +20,29 @@ export const politiqueCsp = (nonce?: string): string => {
   return [`script-src 'self'${n}`, `style-src 'self'${n}`, ...SOURCES_FERMEES].join('; ')
 }
 
+/**
+ * CSP du seul serveur de développement (`nuxt dev`) : Vite et Nuxt y injectent des scripts et des styles en ligne
+ * (état `window.__NUXT__`, rechargement à chaud par WebSocket) que la CSP stricte bloque, et l'application ne se monte pas.
+ * Jamais utilisée dans un build de production : l'appelant la réserve à `import.meta.dev`.
+ */
+export const politiqueCspDeveloppement = (): string =>
+  [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self' ws: wss:",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "frame-ancestors 'none'",
+  ].join('; ')
+
 export const nouveauNonce = (): string => randomBytes(16).toString('base64')
 
 /** En-têtes posés sur toutes les réponses. Aucun `Access-Control-*` : CORS est fermé (même origine via le BFF). */
-export const enTetesSecurite = (securise: boolean): Record<string, string> => ({
-  'content-security-policy': politiqueCsp(),
+export const enTetesSecurite = (securise: boolean, developpement = false): Record<string, string> => ({
+  'content-security-policy': developpement ? politiqueCspDeveloppement() : politiqueCsp(),
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'same-origin',
   'x-frame-options': 'DENY',
