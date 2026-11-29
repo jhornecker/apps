@@ -18,6 +18,8 @@
     "ouvrir_nc": "Ouvrir une non-conformité",
     "proposer": "Proposer l'ADR",
     "inscrire": "Inscrire à une revue",
+    "generer_slide": "Générer la slide de décision",
+    "generer_pack": "Générer le pack de la séance",
     "decider": "Décider",
     "remplacer": "Remplacer",
     "lever": "Lever la non-conformité",

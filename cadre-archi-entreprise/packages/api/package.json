@@ -16,6 +16,7 @@
     "@cadre/adaptateur-configuration": "workspace:*",
     "@cadre/adaptateur-fichiers": "workspace:*",
     "@cadre/adaptateur-identite": "workspace:*",
+    "@cadre/adaptateur-rendu": "workspace:*",
     "@cadre/adaptateur-sqlite": "workspace:*",
     "@cadre/adaptateur-xlsx": "workspace:*",
     "@cadre/application": "workspace:*",

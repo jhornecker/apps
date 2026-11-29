@@ -127,6 +127,8 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     id: AdrId, revue: RevId, ordre: optionnel(z.number().int().min(1)), dureeMin: optionnel(z.number().int().min(1)),
   }), sortieObjet, (c, e) => c.inscrireAdrARevue(e))
   commande(serveur, deps, 'deciderAdr', strict({ id: AdrId, revue: RevId, issue: IssueDecision, dateRevue: optionnel(DateIso) }), sortieObjet, (c, e) => c.deciderAdr(e))
+  commande(serveur, deps, 'genererSlideDecision', strict({ id: AdrId }), PieceJointe, (c, e) => c.genererSlideDecision({ adr: e.id }))
+  commande(serveur, deps, 'genererPackRevue', strict({ id: RevId }), PieceJointe, (c, e) => c.genererPackRevue({ revue: e.id }))
   commande(serveur, deps, 'remplacerAdr', strict({ id: AdrId, remplacePar: AdrId }), sortieObjet, (c, e) => c.remplacerAdr(e))
 
   // Revues d'architecture

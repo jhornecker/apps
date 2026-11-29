@@ -83,8 +83,8 @@ describe('construireCorps', () => {
 
 describe('visibilité', () => {
   it('selon le rôle et l’état : proposer un brouillon, décider un ADR proposé', () => {
-    expect(actionsVisibles('adr', obj('adr', 'brouillon'), ['architecte']).map((a) => a.cle)).toEqual(['proposer'])
-    expect(actionsVisibles('adr', obj('adr', 'propose'), ['architecte']).map((a) => a.cle)).toEqual(['inscrire'])
+    expect(actionsVisibles('adr', obj('adr', 'brouillon'), ['architecte']).map((a) => a.cle)).toEqual(['proposer', 'generer_slide'])
+    expect(actionsVisibles('adr', obj('adr', 'propose'), ['architecte']).map((a) => a.cle)).toEqual(['inscrire', 'generer_slide'])
     expect(actionsVisibles('adr', obj('adr', 'propose'), ['decideur']).map((a) => a.cle)).toEqual(['decider'])
     expect(actionsVisibles('adr', obj('adr', 'propose'), ['lecteur'])).toEqual([])
   })

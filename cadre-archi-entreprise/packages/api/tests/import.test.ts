@@ -1,4 +1,4 @@
-import { DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, ZonePreparationMemoire, type Utilisateur } from '@cadre/application'
+import { DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, type Utilisateur } from '@cadre/application'
 import { classeurVersXlsx, FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { LotImport } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
@@ -22,7 +22,7 @@ beforeEach(async () => {
   serveur = await creerServeur({
     authentifier: async (j) => UTILISATEURS[j],
     application: {
-      depot, index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(),
+      depot, index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(),
       preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), gabarits: new FabriqueGabaritsXlsx(), tailleMaxImport: 50_000,
     },
   })

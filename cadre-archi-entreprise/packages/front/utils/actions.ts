@@ -55,6 +55,7 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
     { cle: 'proposer', commande: 'proposerAdr', roles: ARCH, champs: [], visible: (o) => o.statut === 'brouillon' },
     { cle: 'inscrire', commande: 'inscrireAdrARevue', roles: ARCH, champs: [requis({ cle: 'revue', kind: 'id', exemple: 'REV-2026-12' }), { cle: 'ordre', kind: 'nombre' }, { cle: 'dureeMin', kind: 'nombre' }], visible: (o) => o.statut === 'propose' },
     { cle: 'decider', commande: 'deciderAdr', roles: ['decideur'], champs: [requis({ cle: 'revue', kind: 'id', exemple: 'REV-2026-12' }), choix('issue', 'lien_issue', ['accepte', 'refuse', 'reporte', 'complement_demande']), { cle: 'dateRevue', kind: 'date' }], visible: (o) => o.statut === 'propose' || o.statut === 'accepte' },
+    { cle: 'generer_slide', commande: 'genererSlideDecision', roles: ARCH, champs: [] },
     { cle: 'remplacer', commande: 'remplacerAdr', roles: ARCH, champs: [requis({ cle: 'remplacePar', kind: 'id', exemple: 'ADR-001' })], visible: (o) => o.statut === 'accepte' },
   ],
   nc: [
@@ -70,7 +71,7 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
   ],
   enjeu: [],
   gap: [],
-  revue: [],
+  revue: [{ cle: 'generer_pack', commande: 'genererPackRevue', roles: ARCH, champs: [] }],
 }
 
 /** Créations proposées par les listes (une par rubrique). `champId` absent : rien n'est imposé. */

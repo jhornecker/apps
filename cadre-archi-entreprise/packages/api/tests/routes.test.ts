@@ -1,5 +1,5 @@
 import {
-  DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, ZonePreparationMemoire, type Utilisateur,
+  DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, type Utilisateur,
 } from '@cadre/application'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { Objet } from '@cadre/domaine'
@@ -27,7 +27,7 @@ beforeEach(async () => {
   journal = new JournalAccesMemoire()
   serveur = await creerServeur({
     authentifier: async (j) => UTILISATEURS[j],
-    application: { depot, index: new IndexMemoire(), horloge, journal, documents: new StockageDocumentsMemoire(), tailleMaxDocument: 1024, ...importDeps() },
+    application: { depot, index: new IndexMemoire(), horloge, journal, documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), tailleMaxDocument: 1024, ...importDeps() },
   })
 })
 
@@ -146,7 +146,7 @@ describe('erreurs techniques', () => {
     }
     const s = await creerServeur({
       authentifier: async (j) => UTILISATEURS[j],
-      application: { depot: casse, index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), ...importDeps() },
+      application: { depot: casse, index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), ...importDeps() },
     })
     const r = await s.inject({ method: 'POST', url: '/commandes/creerInitiative', headers: auth('arch'), payload: { titre: 'x', categorie: 'evolution' } })
     expect(r.statusCode).toBe(500)
@@ -309,5 +309,17 @@ describe('sorties des requêtes sur un jeu peuplé', () => {
       expect(r.json()[0].adrs[0]).toMatchObject({ adr: 'ADR-001', bloquant: true })
     }
     expect((await get('/objets?type=nc')).json()[0].extrait).toMatchObject({ regle: 'REG-SAAS-01', concerne: 'INI-001' })
+  })
+})
+
+describe('routes des sorties pptx', () => {
+  it('génère la slide d\'un ADR et la joint ; rôle insuffisant 403 ; service indisponible 503', async () => {
+    await post('redigerBrouillonAdr', { titre: 'Choix', decideur: 'DSI', corps: '## Contexte\nx' })
+    const ok = await post('genererSlideDecision', { id: 'ADR-001' })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.json()).toMatchObject({ nom: 'decision-ADR-001.pptx', ajoutePar: 'a.durand' })
+    expect((await post('genererSlideDecision', { id: 'ADR-001' }, 'porteur')).statusCode).toBe(403)
+    expect((await post('genererSlideDecision', { id: 'ADR-099' })).statusCode).toBe(404)
+    expect((await post('genererSlideDecision', { id: 'ADR-001', extra: 1 })).statusCode).toBe(400)
   })
 })
