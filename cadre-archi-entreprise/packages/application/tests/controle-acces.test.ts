@@ -1,4 +1,4 @@
-import { ROLES, type IniId, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
+import { ROLES, type Objet, type RevId, type IniId, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { gap } from '../src/contrats/index.ts'
 import { objets } from './outils.ts'
@@ -20,6 +20,7 @@ import {
   StockageDocumentsMemoire,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
+  cloreRevue, deciderAdr, inscrireAdrARevue, planifierRevue, proposerAdr, proposerOrdreDuJour, redigerBrouillonAdr, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
 const ID = gap().id as ObjetId
@@ -39,8 +40,30 @@ const base = async (identite: Identite, journal: JournalAccesMemoire) => {
   return { depot, index, horloge, identite, journal, documents: new StockageDocumentsMemoire() }
 }
 const INI = objets.initiative().id as IniId
+const REV = objets.revue().id as RevId
+
+/** Base de test plus les objets donnés. */
+const avec = async (i: Identite, j: JournalAccesMemoire, ...objetsDeTest: Objet[]) => {
+  const d = await base(i, j)
+  for (const o of objetsDeTest) {
+    await d.depot.ecrire(o, 'x')
+    await d.index.indexer(o)
+  }
+  return d
+}
 
 const USECASES: Readonly<Record<string, Lanceur>> = {
+  redigerBrouillonAdr: async (i, j) => redigerBrouillonAdr(await base(i, j))({ titre: 'x', decideur: 'DSI' }),
+  proposerAdr: async (i, j) => proposerAdr(await avec(i, j, objets.adr({ corps: 'x' })))({ id: 'ADR-001' as never }),
+  inscrireAdrARevue: async (i, j) => inscrireAdrARevue(await avec(i, j, objets.adr({ statut: 'propose' }), objets.revue()))({ id: 'ADR-001' as never, revue: REV }),
+  deciderAdr: async (i, j) =>
+    deciderAdr(await avec(i, j, objets.adr({ statut: 'propose', liens: [{ type: 'inscrit_a', cible: REV, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide' })))({ id: 'ADR-001' as never, revue: REV, issue: 'accepte' }),
+  remplacerAdr: async (i, j) =>
+    remplacerAdr(await avec(i, j, objets.adr({ statut: 'accepte' }), objets.adr({ id: 'ADR-002', statut: 'accepte' })))({ id: 'ADR-001' as never, remplacePar: 'ADR-002' as never }),
+  planifierRevue: async (i, j) => planifierRevue(await base(i, j))({ instance: 'design_authority', date: '2026-12-03', dureeMin: 60 }),
+  proposerOrdreDuJour: async (i, j) => proposerOrdreDuJour(await avec(i, j, objets.revue()))({ revue: REV }),
+  validerOrdreDuJour: async (i, j) => validerOrdreDuJour(await avec(i, j, objets.revue()))({ revue: REV, sujets: [] }),
+  cloreRevue: async (i, j) => cloreRevue(await avec(i, j, objets.revue({ statut: 'ordre_du_jour_valide' })))({ revue: REV, actions: [] }),
   ajouterCommentaire: async (i, j) => ajouterCommentaire(await base(i, j))({ id: INI, texte: 'ok' }),
   telechargerPieceJointe: async (i, j) => {
     const d = await base(i, j)

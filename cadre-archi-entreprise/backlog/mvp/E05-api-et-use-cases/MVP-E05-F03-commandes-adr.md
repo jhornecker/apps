@@ -13,10 +13,10 @@ En tant qu'architecte, je veux rédiger, proposer, inscrire en revue et faire d�
 
 ## Critères d'acceptation
 
-- [ ] ProposerADR, InscrireADRARevue, DeciderADR, RemplacerADR
-- [ ] Attributs bloquant et requis_avant sur le lien decide_pour
-- [ ] Issue portée par le lien inscrit_a
-- [ ] Un ADR accepté qui agit sur une règle crée une nouvelle version de la règle
+- [x] ProposerADR, InscrireADRARevue, DeciderADR, RemplacerADR
+- [x] Attributs bloquant et requis_avant sur le lien decide_pour
+- [x] Issue portée par le lien inscrit_a
+- [x] Un ADR accepté qui agit sur une règle crée une nouvelle version de la règle
 
 ## Règles métier
 

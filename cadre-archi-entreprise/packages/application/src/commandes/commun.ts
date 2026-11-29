@@ -17,7 +17,7 @@ import type { DepotObjets, ErreurStockage } from '../ports/depot-objets.ts'
 import type { Horloge } from '../ports/horloge.ts'
 import type { Index } from '../ports/index-objets.ts'
 import type { DepsSecurite } from '../securite/autoriser.ts'
-import { avecVerrou } from './verrou.ts'
+import { avecVerrou, enEcriture } from './verrou.ts'
 
 export type ErreurCommande = ErreurMetier | ErreurStockage
 
@@ -91,7 +91,7 @@ export const creer = (
   construire: (id: string) => object,
   auteur: string,
 ): Promise<Result<Objet, ErreurCommande>> =>
-  avecVerrou(`creation:${type}`, async () => {
+  enEcriture(async () => {
     const id = await prochainId(deps.depot, type)
     return creerAvecId(deps, id, construire(id), auteur)
   })
@@ -104,4 +104,26 @@ export const creerAvecId = async (deps: DepsEcriture, id: string, candidat: obje
   return enregistrer(deps, candidat, auteur)
 }
 
-export { avecVerrou }
+export { avecVerrou, enEcriture }
+
+/** Lit un objet, applique `modifier`, l'enregistre : la séquence entière est exclusive. À n'appeler qu'au plus haut niveau. */
+export const modifier = <T extends TypeObjet>(
+  deps: DepsEcriture,
+  type: T,
+  id: string,
+  auteur: string,
+  transformer: (o: ObjetDuType<T>) => Result<object, ErreurCommande>,
+): Promise<Result<Objet, ErreurCommande>> =>
+  enEcriture(async () => {
+    const lu = await charger(deps.depot, id, type)
+    if (!lu.ok) return lu
+    const nouveau = transformer(lu.valeur)
+    return nouveau.ok ? enregistrer(deps, nouveau.valeur, auteur) : nouveau
+  })
+
+/** Prochain numéro de revue de l'année : `REV-AAAA-NN` (séquence dans l'année). */
+export const prochainIdRevue = async (depot: DepotObjets, annee: string): Promise<string> => {
+  let max = 0
+  for (const o of await depot.lister('revue')) if (o.id.startsWith(`REV-${annee}-`)) max = Math.max(max, Number(NOMBRE.exec(o.id)?.[1] ?? 0))
+  return `REV-${annee}-${String(max + 1).padStart(2, '0')}`
+}
