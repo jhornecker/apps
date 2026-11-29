@@ -8,8 +8,8 @@ export const InstanceRevue = z.enum(['design_authority', 'comite_architecture', 
 export const StatutAction = z.enum(['a_faire', 'fait', 'abandonne'])
 
 export const ActionRevue = z.strictObject({
-  libelle: z.string().trim().min(1),
-  responsable: z.string().trim().min(1),
+  libelle: z.string().trim().min(1).max(4000),
+  responsable: z.string().trim().min(1).max(200),
   echeance: DateIso,
   statut: StatutAction,
 })

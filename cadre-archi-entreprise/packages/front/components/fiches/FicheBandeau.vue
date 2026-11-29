@@ -4,7 +4,7 @@ import type { FicheVue } from '~/utils/fiches/types'
 import PastilleChamp from './PastilleChamp.vue'
 
 /** Bandeau de fiche : type, ID, statut et pastilles décrites par la configuration du type. */
-defineProps<{ fiche: FicheVue }>()
+defineProps<{ fiche: FicheVue; /** Pendant la modification de la fiche, les pastilles sont de simples pastilles : un changement relu serait écrasé à l'enregistrement. */ figee?: boolean }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const formater = useFormatChamp()
@@ -18,7 +18,7 @@ const formater = useFormatChamp()
       :id="fiche.id"
       :type="fiche.type"
       :statut="fiche.statut"
-      :atteignables="fiche.statutsAtteignables"
+      :atteignables="figee ? [] : fiche.statutsAtteignables"
       :empreinte="fiche.empreinte"
       @change="emit('change')"
     />
@@ -27,7 +27,7 @@ const formater = useFormatChamp()
       :key="c.cle"
       :type="fiche.type"
       :objet="fiche.brut"
-      :modifiable="fiche.modifiable"
+      :modifiable="figee ? [] : fiche.modifiable"
       :empreinte="fiche.empreinte"
       :cle="c.cle"
       :code="c.code"

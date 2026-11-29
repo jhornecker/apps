@@ -32,6 +32,7 @@ const enLigne = computed(() => genre.value === 'texte' || genre.value === 'nombr
 const edition = ref(false)
 const saisie = ref('')
 const erreur = ref('')
+const envoi = ref(false)
 const champ = ref<HTMLInputElement | null>(null)
 const bouton = ref<HTMLButtonElement | null>(null)
 
@@ -50,7 +51,7 @@ const fermer = async (): Promise<void> => {
 }
 const enregistrer = async (): Promise<void> => {
   const d = descripteur.value
-  if (d === undefined || !edition.value) return
+  if (d === undefined || !edition.value || envoi.value) return
   const { corps, erreurs, vide } = construireModification(props.type, [d], { [props.cle]: saisie.value }, props.objet)
   if (erreurs.length > 0) {
     erreur.value = t(`edition.erreur.${erreurs[0]?.code ?? 'requis'}`)
@@ -60,6 +61,7 @@ const enregistrer = async (): Promise<void> => {
     await fermer()
     return
   }
+  envoi.value = true
   try {
     await api.ecrire(`commandes/${commandeEdition(props.type).commande}`, 'POST', corps)
     edition.value = false
@@ -68,6 +70,8 @@ const enregistrer = async (): Promise<void> => {
     const err = lireErreurApi(e)
     const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
     erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
+  } finally {
+    envoi.value = false
   }
 }
 const clavier = (e: KeyboardEvent): void => {

@@ -65,11 +65,17 @@ const choisir = async (vers: string): Promise<void> => {
     :erreur="erreur"
     @choisi="demander"
   />
-  <FormulaireCommande
+  <!-- Le dialogue vit dans une cellule de tableau « ouvrable » : ses clics ne doivent pas atteindre la ligne (ils ouvriraient la fiche). -->
+  <span
     v-if="motif"
-    :action="motif"
-    :id-objet="id"
-    @fait="motifDonne"
-    @ferme="motif = undefined"
-  />
+    @click.stop
+    @keydown.stop
+  >
+    <FormulaireCommande
+      :action="motif"
+      :id-objet="id"
+      @fait="motifDonne"
+      @ferme="motif = undefined"
+    />
+  </span>
 </template>

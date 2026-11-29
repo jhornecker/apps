@@ -84,6 +84,7 @@ const type = computed(() => typeDeId(id.value))
   >
     <FicheBandeau
       :fiche="fiche"
+      :figee="edition"
       @change="charger"
     />
     <ActionsFiche

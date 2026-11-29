@@ -171,7 +171,8 @@ const CLASSEMENTS = ['cible', 'transitoire', 'tactique', 'hors_trajectoire'] as 
  */
 export const pastilleModifiable = (type: TypeObjet, cle: string, modifiable: readonly string[], architecte: boolean): PastilleModifiable | undefined => {
   if (type === 'initiative' && cle === 'classement') {
-    return architecte
+    // Le classement n'est modifiable que si l'initiative l'est (état non final) : `modifiable` vide = fiche figée ou en lecture seule.
+    return architecte && modifiable.length > 0
       ? { options: CLASSEMENTS, espace: 'classement', ecrire: (o, valeur) => ({ commande: 'classerInitiative', corps: { id: o.id, classement: valeur } }) }
       : undefined
   }

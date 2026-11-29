@@ -77,6 +77,8 @@ export const modifierObjet =
       if (entree.empreinte !== undefined && entree.empreinte !== empreinteObjet(objet)) return err({ code: 'conflit_modification', id: objet.id })
 
       const fusion = { ...objet, ...entree.champs }
+      // Un ADR proposé ou décidé garde son texte (même règle que `proposerAdr`) : on ne le vide pas par la modification.
+      if (objet.type === 'adr' && objet.statut !== 'brouillon' && typeof entree.champs['corps'] === 'string' && entree.champs['corps'].trim() === '') return err(validation('corps', 'adr_sans_texte'))
       const prepare = await preparer(deps, fusion, utilisateur.id)
       if (!prepare.ok) return prepare
       // Sans changement réel (comparaison après normalisation par le schéma) : rien n'est écrit, pas même une version d'historique.

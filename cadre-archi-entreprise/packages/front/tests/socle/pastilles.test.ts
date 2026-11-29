@@ -16,9 +16,10 @@ describe('pastilles de bandeau modifiables', () => {
     expect(pastilleModifiable('initiative', 'completude', ['categorie'], true)).toBeUndefined()
   })
   it('classement : commande dédiée, architecte seulement', () => {
-    const p = pastilleModifiable('initiative', 'classement', [], true)
+    const p = pastilleModifiable('initiative', 'classement', ['categorie'], true)
     expect(p?.ecrire(objet, 'tactique', null)).toEqual({ commande: 'classerInitiative', corps: { id: 'INI-007', classement: 'tactique' } })
     expect(pastilleModifiable('initiative', 'classement', ['categorie'], false)).toBeUndefined()
+    expect(pastilleModifiable('initiative', 'classement', [], true)).toBeUndefined()
   })
   it('règle : niveau et force par la commande dédiée (champs à plat)', () => {
     const p = pastilleModifiable('regle', 'force', ['force'], true)

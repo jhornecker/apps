@@ -1,5 +1,5 @@
 import {
-  err, estModifiable, lienGerable, liensGerablesDansEtat, liensGerablesDuType, ok, typeDepuisId,
+  compareDatesIso, err, estModifiable, lienGerable, liensGerablesDansEtat, liensGerablesDuType, ok, typeDepuisId,
   type AdrId, type IniId, type Lien, type LienGerable, type Objet, type ObjetId, type Result,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
@@ -63,12 +63,19 @@ export const gererLien =
         if (existant === undefined) return err(validation('lien.cible', 'lien_introuvable'))
         // Une issue posée en revue est la trace d'une décision : on ne désinscrit pas.
         if (existant.type === 'inscrit_a' && (existant.issue ?? null) !== null) return err(validation('lien.cible', 'lien_decision_prise'))
+        // Comme `desinscrireAdr` : on ne retire une inscription que d'une revue encore ouverte.
+        if (existant.type === 'inscrit_a') {
+          const revue = await deps.depot.lire(existant.cible)
+          if (revue.ok && revue.valeur.statut !== 'planifiee' && revue.valeur.statut !== 'ordre_du_jour_valide') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
+        }
         liens = objet.liens.filter((l) => cle(l) !== cle(entree.lien))
       } else {
         if (entree.lien.cible === objet.id) return err(validation('lien.cible', 'lien_vers_soi_meme'))
         // Un lien `modifie` dit ce que l'ADR change : sans valeur, il n'apprend rien (les fichiers antérieurs peuvent n'en pas avoir).
         if (entree.lien.type === 'modifie' && (entree.lien.valeur ?? null) === null) return err(validation('lien.valeur', 'requis'))
         if (entree.lien.type === 'inscrit_a') {
+          // Comme `inscrireAdrARevue` : seul un ADR proposé s'inscrit.
+          if (objet.statut !== 'propose') return err({ code: 'etat_incompatible', id: objet.id, statut: objet.statut })
           const revue = await deps.depot.lire(entree.lien.cible)
           if (!revue.ok) return err({ code: 'objet_introuvable', id: entree.lien.cible })
           if (revue.valeur.statut !== REVUE_OUVERTE) return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
@@ -80,6 +87,7 @@ export const gererLien =
           if (!initiative.ok) return err({ code: 'objet_introuvable', id: entree.lien.cible })
           if (initiative.valeur.statut === 'cloturee' || initiative.valeur.statut === 'abandonnee') return err({ code: 'etat_incompatible', id: initiative.valeur.id, statut: initiative.valeur.statut })
         }
+        if (entree.lien.type === 'accepte' && compareDatesIso(entree.lien.dateRevue, deps.horloge.aujourdhui()) <= 0) return err(validation('lien.dateRevue', 'date_revue_passee'))
         if (entree.lien.type === 'accepte') {
           const nc = await deps.depot.lire(entree.lien.cible)
           if (!nc.ok) return err({ code: 'objet_introuvable', id: entree.lien.cible })

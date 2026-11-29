@@ -183,7 +183,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     sujets: z.array(strict({ id: z.union([AdrId, IniId]), ordre: z.number().int().min(1), dureeMin: optionnel(z.number().int().min(1)) })),
   }), z.object({ revue: Objet, adrNonPrets: z.array(AdrId) }), (c, e) => c.validerOrdreDuJour(e))
   commande(serveur, deps, 'cloreRevue', strict({
-    revue: RevId, actions: z.array(ActionRevue), compteRendu: optionnel(z.string()),
+    revue: RevId, actions: z.array(ActionRevue).max(100), compteRendu: optionnel(z.string().max(100_000)),
   }), sortieObjet, (c, e) => c.cloreRevue(e))
 
   const actionRevue = ActionRevue
@@ -193,7 +193,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     strict({ revue: RevId, operation: z.literal('retirer'), index: z.number().int().min(0) }),
   ]), sortieObjet, (c, e) => c.gererActionRevue(e))
 
-  commande(serveur, deps, 'redigerCompteRendu', strict({ revue: RevId, compteRendu: z.string() }), sortieObjet, (c, e) => c.redigerCompteRendu(e))
+  commande(serveur, deps, 'redigerCompteRendu', strict({ revue: RevId, compteRendu: z.string().max(100_000) }), sortieObjet, (c, e) => c.redigerCompteRendu(e))
 
   // Non-conformités
   commande(serveur, deps, 'ouvrirNc', strict({

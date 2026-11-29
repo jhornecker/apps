@@ -41,6 +41,13 @@ export const redigerBrouillonAdr =
     const auteur = acces.valeur.id
     const liens: Lien[] = []
     if (entree.initiative !== undefined) {
+      // Un ADR bloquant non tranché ne peut viser une initiative déjà décidée (même règle que `gererLien`).
+      if (entree.initiative.bloquant) {
+        const ini = await deps.depot.lire(entree.initiative.id)
+        if (ini.ok && ['decidee', 'en_realisation', 'cloturee'].includes(ini.valeur.statut)) {
+          return err({ code: 'adr_bloquant_non_tranche', initiative: entree.initiative.id, adrs: [] })
+        }
+      }
       liens.push({ type: 'decide_pour', cible: entree.initiative.id, bloquant: entree.initiative.bloquant, requisAvant: entree.initiative.requisAvant ?? null })
     }
     for (const r of entree.regles ?? []) liens.push({ type: 'agit_sur', cible: r.regle, action: r.action })
@@ -154,6 +161,7 @@ export const deciderAdr =
     const reportee = issue === 'reporte' || issue === 'complement_demande'
     const nouvelles = entree.taches ?? []
     if (reportee && nouvelles.length === 0) return err(validation('taches', 'taches_requises'))
+    if (!reportee && nouvelles.length > 0) return err(validation('taches', 'taches_non_attendues'))
     if (entree.revue === undefined && issue === 'reporte') return err(validation('issue', 'report_hors_seance'))
     return enEcriture(async () => {
       const adr = await charger(deps.depot, entree.id, 'adr')
@@ -187,6 +195,9 @@ export const deciderAdr =
           liens = liens.map((l) => (l.type === 'accepte' ? { ...l, dateRevue: nouvelle } : l))
         }
       }
+
+      // Une dérogation acceptée doit avoir une date de revue dans le futur (comme `accepterNcParDerogation`), même quand elle vient du lien préparé.
+      if (issue === 'accepte' && liens.some((l) => l.type === 'accepte' && compareDatesIso(l.dateRevue, dateSeance) <= 0)) return err(validation('dateRevue', 'date_revue_passee'))
 
       // Règles à faire évoluer : toutes lues et validées avant la première écriture.
       const regles: Regle[] = []

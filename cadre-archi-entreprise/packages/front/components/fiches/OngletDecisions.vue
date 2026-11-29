@@ -76,9 +76,14 @@ const erreur = (e: unknown): void => {
   message.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
 }
 /** Passer à « fait » ou « à faire » : sur place ; abandonner demande le motif (dialogue). */
-const changerStatut = async (x: TacheAdrApi, vers: string): Promise<void> => {
+const changerStatut = async (x: TacheAdrApi, vers: string, champ: HTMLSelectElement): Promise<void> => {
   message.value = ''
+  // Le select ne montre que ce qui est enregistré : on le remet tant que le serveur n'a pas accepté (abandon en attente de motif, refus).
+  const remettre = (): void => {
+    champ.value = x.statut
+  }
   if (vers === 'abandonnee') {
+    remettre()
     formulaire.value = configTache('abandonner', x)
     return
   }
@@ -86,6 +91,7 @@ const changerStatut = async (x: TacheAdrApi, vers: string): Promise<void> => {
     await api.ecrire('commandes/gererTacheAdr', 'POST', corpsStatutTache(props.fiche.id, x.id, vers))
     emit('change')
   } catch (e) {
+    remettre()
     erreur(e)
   }
 }
@@ -134,7 +140,7 @@ const changerStatut = async (x: TacheAdrApi, vers: string): Promise<void> => {
           v-if="peutGerer"
           :value="ligne['statut']"
           :aria-label="t('fiche.decisions.tache_statut_libelle', { id: String(ligne['id']) })"
-          @change="changerStatut(ligne['tache'] as TacheAdrApi, ($event.target as HTMLSelectElement).value)"
+          @change="changerStatut(ligne['tache'] as TacheAdrApi, ($event.target as HTMLSelectElement).value, $event.target as HTMLSelectElement)"
         >
           <option
             v-for="o in ['todo', 'done', 'abandonnee']"

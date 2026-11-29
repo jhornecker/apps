@@ -40,11 +40,12 @@ const codesStatut = computed<string[]>(() => {
 })
 let courante = 0
 
-const charger = async (): Promise<void> => {
+/** `silencieux` : après une modification sur place, la liste se relit sans repasser par « chargement » (le tri, le filtre et le focus du tableau sont gardés). */
+const charger = async (silencieux = false): Promise<void> => {
   const c = config.value
   if (!c) return
   const numero = ++courante
-  etat.value = 'chargement'
+  if (silencieux !== true || etat.value !== 'pret') etat.value = 'chargement'
   const q = new URLSearchParams({ type: c.type })
   if (statut.value) q.set('statut', statut.value)
   for (const [cle, valeur] of Object.entries(filtres.value)) if (valeur.trim() !== '') q.set(cle, valeur.trim())
@@ -57,12 +58,12 @@ const charger = async (): Promise<void> => {
     if (numero === courante) etat.value = 'erreur'
   }
 }
-onMounted(charger)
+onMounted(() => charger())
 watch(() => props.rubrique, () => {
   statut.value = ''
   filtres.value = filtresVides()
 })
-watch([statut, filtres, () => props.rubrique], charger, { deep: true })
+watch([statut, filtres, () => props.rubrique], () => charger(), { deep: true })
 
 const formater = (c: ChampVue): string => formaterChamp(c, { t, te, date, echeance, nombre })
 const colonnes = computed<Colonne[]>(() => [
@@ -176,7 +177,7 @@ const cree = async (resultat: unknown): Promise<void> => {
           cle="titre"
           :libelle="String(valeur ?? '')"
           :valeur="String(valeur ?? '')"
-          @change="charger"
+          @change="charger(true)"
         />
       </template>
       <template
@@ -192,7 +193,7 @@ const cree = async (resultat: unknown): Promise<void> => {
           :code="c.code"
           :libelle="String(valeur ?? '')"
           :valeur="ligne[`brut_${c.cle}`] as never"
-          @change="charger"
+          @change="charger(true)"
         />
       </template>
       <template #cell-statutTexte="{ ligne }">
@@ -201,7 +202,7 @@ const cree = async (resultat: unknown): Promise<void> => {
           :type="ligne['type'] as never"
           :statut="String(ligne['statut'])"
           :atteignables="ligne['atteignables'] as readonly string[]"
-          @change="charger"
+          @change="charger(true)"
         />
       </template>
     </Tableau>

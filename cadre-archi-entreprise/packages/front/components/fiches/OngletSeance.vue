@@ -93,12 +93,13 @@ const colonnesActions = computed(() => [
 ])
 const lignesActions = computed(() => actionsSuivi.value.map((a, rang) => ({ rang, libelle: a.libelle, responsable: a.responsable, echeance: a.echeance, statut: a.statut, action: a })))
 /** Changer le statut d'une action se fait sur place, sans dialogue : c'est le geste le plus fréquent. */
-const changerStatut = async (i: number, a: ActionSuivi, statut: string): Promise<void> => {
+const changerStatut = async (i: number, a: ActionSuivi, statut: string, champ: HTMLSelectElement): Promise<void> => {
   message.value = ''
   try {
     await api.ecrire('commandes/gererActionRevue', 'POST', { revue: props.fiche.id, operation: 'modifier', index: i, action: { ...a, statut } })
     emit('change')
   } catch (e) {
+    champ.value = a.statut
     erreur(e)
   }
 }
@@ -110,6 +111,7 @@ const ouvrirCr = (): void => {
   crEdition.value = true
 }
 const enregistrerCr = async (): Promise<void> => {
+  if (occupe.value) return
   occupe.value = true
   message.value = ''
   try {
@@ -323,7 +325,7 @@ const decider = (adr: string): void => {
           v-if="peutGerer"
           :value="ligne['statut']"
           :aria-label="t('seance.statut_action_libelle', { libelle: String(ligne['libelle']) })"
-          @change="changerStatut(Number(ligne['rang']), ligne['action'] as ActionSuivi, ($event.target as HTMLSelectElement).value)"
+          @change="changerStatut(Number(ligne['rang']), ligne['action'] as ActionSuivi, ($event.target as HTMLSelectElement).value, $event.target as HTMLSelectElement)"
         >
           <option
             v-for="o in ['a_faire', 'fait', 'abandonne']"

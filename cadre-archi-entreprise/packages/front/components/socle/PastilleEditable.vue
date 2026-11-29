@@ -60,7 +60,7 @@ const choisir = (valeur: string): void => emit('choisi', valeur)
       aria-haspopup="menu"
       :aria-expanded="ouvert"
       :aria-label="etiquette"
-      @click.stop="ouvert = !ouvert"
+      @click="ouvert = !ouvert"
     >
       <Pill
         :type="type"

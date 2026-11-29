@@ -183,6 +183,7 @@ const instance = (code: string): string => (te(`choix.instance.${code}`) ? t(`ch
         :id="id"
         ref="champ"
         type="text"
+        maxlength="100"
         role="combobox"
         autocomplete="off"
         spellcheck="false"

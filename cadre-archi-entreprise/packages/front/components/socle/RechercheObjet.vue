@@ -75,6 +75,7 @@ const ajouter = (r: Reference): void => {
       ref="champ"
       v-model="saisie"
       type="search"
+      maxlength="100"
       autocomplete="off"
       :placeholder="t('socle.recherche.champ')"
       @input="saisir(saisie)"

@@ -48,6 +48,8 @@ export const gererTacheAdr =
             ...(entree.tache.echeance === undefined ? {} : { echeance: entree.tache.echeance }),
           }
         } else {
+          // Une tâche faite ou abandonnée est définitive (son motif, son auteur et sa date restent) : on en ajoute une nouvelle si besoin.
+          if (cible.statut !== 'todo') return err({ code: 'etat_incompatible', id: adr.id, statut: cible.statut })
           const motif = (entree.motif ?? '').trim()
           if (entree.statut === 'abandonnee' && motif === '') return err(validation('motif', 'motif_requis'))
           if (motif.length > MOTIF_MAX) return err(validation('motif', 'trop_long'))

@@ -47,6 +47,14 @@ export const changerStatut =
       if (!passage.ok) return passage
       // Un ADR n'est proposé qu'avec un texte (même règle que `proposerAdr`).
       if (objet.type === 'adr' && entree.vers === 'propose' && objet.corps.trim() === '') return err(validation('corps', 'adr_sans_texte'))
+      if (objet.type === 'adr' && entree.vers === 'deprecie') {
+        // Déprécier un ADR qui accepte une NC la laisserait « acceptée » sans ADR acceptant : on le refuse tant qu'elle en dépend.
+        for (const l of objet.liens) {
+          if (l.type !== 'accepte') continue
+          const nc = await deps.depot.lire(l.cible)
+          if (nc.ok && nc.valeur.statut === 'acceptee') return err(validation('statut', 'nc_acceptee_dependante'))
+        }
+      }
       if (objet.type === 'adr') {
         const motif = motifRequisPourAdr(objet.statut, entree.vers) ? motifValide(entree.motif) : ok((entree.motif ?? '').trim())
         if (!motif.ok) return motif
