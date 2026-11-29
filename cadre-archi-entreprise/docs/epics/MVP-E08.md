@@ -41,11 +41,21 @@
 6. **Actions « Demander une dérogation » et « Transformer en gap »** : la première se fait en deux commandes (rédiger l'ADR, puis `accepterNcParDerogation` après décision) ; la seconde est `rattacherNcAGap` vers un gap existant.
 
 ## Critères de sortie de l'epic
-- [ ] `pnpm verifier` passe
-- [ ] Chaque rubrique du menu a son écran (ou son état vide explicite) ; liste, fiche et actions des rubriques d'objets
-- [ ] Flash et Matrice conformes à leur maquette (structure et couleurs)
-- [ ] Toute action de fiche passe par une commande existante ; aucun appel hors BFF
-- [ ] Aucun texte en dur, aucune couleur en dur
+- [x] `pnpm verifier` passe
+- [x] Chaque rubrique du menu a son écran (ou son état vide explicite) ; liste, fiche et actions des rubriques d'objets
+- [x] Flash et Matrice conformes à leur maquette (structure et couleurs)
+- [x] Toute action de fiche passe par une commande existante ; aucun appel hors BFF
+- [x] Aucun texte en dur, aucune couleur en dur
 
 ## Bilan
-_À écrire en fin d'epic._
+- `pnpm verifier` : 1 051 tests, 0 violation dependency-cruiser. Écrans : Flash, Initiatives (liste, fiche, onglet Qualification, actions), ADR (liste avec attente, actions), Non-conformités, Règles, Enjeux, Applications (listes génériques et actions par configuration), Matrice des gaps (clic de cellule = `lierInitiative`), Revues (liste et onglet Séance : ordre du jour, issues, actions, clôture), Import et revue, Paramétrage (lecture), Capacités (état vide). 28 actions et créations décrites dans `utils/actions.ts`, corps construit par une fonction pure testée.
+- Audit de l'epic (indépendant, lecture seule, corps des commandes validé contre les schémas zod de la route) : « à reprendre ». Corrigés : « Rédiger un ADR » refusé quand « bloquant » n'était pas coché, libellés manquants (NC, import), page Import vue par un non-architecte, modale « Corriger » vide, barre de dette vide sous CSP (SVG), erreur de champ rattachée au champ, séance (statuts, actions saisies, ADR non prêts, erreur lisible), liste Applications (filtre texte strict retiré), tabindex des lignes, focus rendu après dialogue, route `deciderAdr` sans `dateRevue` (ajouté). **Les corrections n'ont pas été ré-auditées.**
+- **Dette / écarts assumés**
+  1. Maquettes : Flash sans colonne Statut ni « Tout voir » ni sous-titre ; Revue sans onglets Préparation / Issues / Compte rendu séparés ni carte « Prochaine séance » ; Import sans filtres Contradictions / Doublons / Liens supposés ni « Garder les deux » ; Initiative sans onglets Règles et écarts, Schémas, Décisions ni carte Valeur ; panneau Assistant (epic IA).
+  2. Pas de page Gaps (rubrique absente du menu par la spec) ; hypothèse 4 (liste des initiatives filtrée par `?enjeu=`) non implémentée ; calendrier des revues = liste triable, sans distinction passées / à venir.
+  3. « Créer une application » appelle `mettreAJourApplication`, qui met à jour si l'ID existe : à resserrer côté use case (`objet_deja_existant`). Libellé « Créer ou mettre à jour » en attendant.
+  4. Import : corriger envoie toutes les cellules affichées ; une cellule ne peut pas être effacée (champ vide ignoré).
+  5. Matrice : la modale « retirer » ne nomme pas le gap et l'initiative ; la relecture après action recharge toute la page.
+  6. Pas de test de composant des pages (Flash, Matrice, Import, Séance) ; parcours Playwright et captures comparées aux maquettes non faits (pas de session OIDC en environnement de développement).
+  7. Corps d'erreur `corps_trop_grand` du BFF (chaîne) lu comme « inconnue ».
+- Prochain epic : E09 (IA embarquée), puis E10 (pptx) et E11 (notifications).

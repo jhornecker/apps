@@ -24,6 +24,15 @@ describe('configuration des actions', () => {
     }
     expect(manquants).toEqual([])
   })
+  it('chaque colonne de liste et chaque filtre a un libellé (clés dynamiques non couvertes par le test des t(…) littéraux)', () => {
+    const champ = (fr['fiche']?.['champ'] ?? {}) as Record<string, string>
+    const manquants: string[] = []
+    for (const [r, l] of Object.entries(LISTES)) {
+      for (const c of l.colonnes) if (!champ[c.cle]) manquants.push(`${r} colonne ${c.cle}`)
+      for (const f of l.filtres) if (!champ[f.cle]) manquants.push(`${r} filtre ${f.cle}`)
+    }
+    expect(manquants).toEqual([])
+  })
   it('les clés d’action sont uniques et chaque commande existe dans la matrice des rôles de l’API', () => {
     expect(new Set(tous.map((a) => a.cle)).size).toBe(tous.length)
   })
@@ -48,6 +57,10 @@ describe('construireCorps', () => {
     const rediger = ACTIONS.initiative.find((a) => a.cle === 'rediger_adr') as ActionConfig
     const { corps } = construireCorps(rediger, { titre: 'T', decideur: 'DSI', 'initiative.bloquant': true }, 'INI-009')
     expect(corps).toEqual({ titre: 'T', decideur: 'DSI', initiative: { bloquant: true, id: 'INI-009' } })
+  })
+  it('rédiger un ADR depuis une initiative : « bloquant » est toujours envoyé (booléen exigé par la route), même décoché', () => {
+    const rediger = ACTIONS.initiative.find((a) => a.cle === 'rediger_adr') as ActionConfig
+    expect(construireCorps(rediger, { titre: 'T', decideur: 'DSI' }, 'INI-009').corps).toEqual({ titre: 'T', decideur: 'DSI', initiative: { bloquant: false, id: 'INI-009' } })
   })
   it('nombres convertis, nombre invalide signalé', () => {
     const inscrire = ACTIONS.adr.find((a) => a.cle === 'inscrire') as ActionConfig

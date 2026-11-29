@@ -152,6 +152,7 @@ const cree = async (resultat: unknown): Promise<void> => {
       :lignes="donnees"
       cle-ligne="id"
       filtrable
+      ouvrable
       @ouvrir="ouvrir"
     >
       <template #cell-id="{ valeur }">

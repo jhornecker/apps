@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { construireCorps, lireErreurApi, type ActionConfig, type Saisie } from '~/utils/actions'
 
@@ -12,7 +12,9 @@ const emit = defineEmits<{ fait: [resultat: unknown]; ferme: [] }>()
 const { t, te } = useI18n()
 const api = useApi()
 const dialogue = ref<HTMLDialogElement | null>(null)
-const saisie = ref<Record<string, string | boolean | undefined>>({})
+/** Valeurs initiales : la valeur actuelle quand elle est fournie, sinon vide (un `choix` affiche « Choisir… »). */
+const saisie = ref<Record<string, string | boolean | undefined>>(Object.fromEntries(props.action.champs.map((c) => [c.cle, c.kind === 'booleen' ? false : (c.defaut ?? '')])))
+const precedent = typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null)
 const erreursChamp = ref<Record<string, string>>({})
 const message = ref('')
 const envoi = ref(false)
@@ -25,6 +27,11 @@ const libelleChamp = (cle: string): string => {
 }
 
 onMounted(() => dialogue.value?.showModal())
+// Le focus revient au déclencheur à la fermeture, qu'elle vienne d'Échap, d'Annuler ou d'un succès.
+onBeforeUnmount(() => {
+  if (dialogue.value?.open) dialogue.value.close()
+  precedent?.focus()
+})
 
 const libelleOption = (espace: string, code: string): string => (te(`choix.${espace}.${code}`) ? t(`choix.${espace}.${code}`) : code)
 
@@ -40,7 +47,10 @@ const valider = async (): Promise<void> => {
   } catch (e) {
     const err = lireErreurApi(e)
     const cle = `erreur.${err.code}`
-    message.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
+    const fautif = err.chemin === undefined ? undefined : props.action.champs.find((c) => err.chemin === c.cle || err.chemin?.startsWith(`${c.cle}.`))
+    // Erreur de champ : message sous le champ fautif ; sinon message général avec le champ libellé.
+    if (fautif) erreursChamp.value = { [fautif.cle]: te(cle) ? t(cle, { champ: libelleChamp(fautif.cle) }) : t('erreur.generique') }
+    else message.value = te(cle) ? t(cle, { champ: err.chemin === undefined ? '' : libelleChamp(err.chemin) }) : t('erreur.generique')
   } finally {
     envoi.value = false
   }

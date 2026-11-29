@@ -177,6 +177,8 @@ tbody th[scope='row'] { font-weight: 400; }
 .case { width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid var(--bordure); background: var(--surface); cursor: pointer; padding: 0; }
 .case:disabled { cursor: default; }
 .n-reduit { background: var(--statut-conforme); border-color: var(--statut-conforme); }
+.n-reduit::after { content: '●'; color: var(--couleur-sur-statut); }
+.n-contribue::after { content: '◐'; color: color-mix(in srgb, var(--statut-attente) 60%, var(--texte)); }
 .n-contribue { background: color-mix(in srgb, var(--statut-attente) 35%, var(--surface)); border-color: var(--statut-attente); }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

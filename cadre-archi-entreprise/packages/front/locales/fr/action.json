@@ -31,10 +31,12 @@
     "creer_regle": "Nouvelle règle",
     "creer_enjeu": "Nouvel enjeu",
     "creer_gap": "Nouveau gap",
-    "creer_application": "Nouvelle application",
+    "creer_application": "Créer ou mettre à jour une application",
     "planifier_revue": "Planifier une revue",
     "matrice_ajouter": "Viser ce gap avec l'initiative",
-    "matrice_retirer": "Retirer ce lien de la matrice"
+    "matrice_retirer": "Retirer ce lien de la matrice",
+    "import_corriger": "Corriger l'objet importé",
+    "import_fusionner": "Fusionner avec un objet existant"
   },
   "champ": {
     "vers": "Nouvelle étape",
@@ -84,7 +86,8 @@
     "enjeu": "Enjeu (ID)",
     "id": "ID",
     "instance": "Instance",
-    "date": "Date"
+    "date": "Date",
+    "avec": "Fusionner avec (ID)"
   },
   "aide": {}
 }

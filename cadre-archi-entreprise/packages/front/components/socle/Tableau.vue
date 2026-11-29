@@ -20,6 +20,8 @@ const props = defineProps<{
   lignes: readonly Ligne[]
   cleLigne: string
   filtrable?: boolean
+  /** Les lignes s'ouvrent (clic, Entrée, Espace) : sans cela, elles ne sont pas atteignables au clavier. */
+  ouvrable?: boolean
   /** Tri initial. */
   triInitial?: { cle: string; sens: Sens }
 }>()
@@ -99,7 +101,7 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
           v-for="(l, i) in affichees"
           :key="String(l[cleLigne] ?? i)"
           class="ligne"
-          tabindex="0"
+          :tabindex="ouvrable ? 0 : undefined"
           @click="ouvrirLigne($event, l)"
           @keydown.enter="ouvrirLigne($event, l)"
           @keydown.space="ouvrirLigne($event, l)"

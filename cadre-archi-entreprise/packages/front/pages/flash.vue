@@ -40,6 +40,8 @@ const colonnes = computed<Colonne[]>(() => [
   { cle: 'attenteJours', libelle: t('flash.colonne.attente') },
 ])
 const pourcentage = (c: { couverts: number; total: number }): number => (c.total === 0 ? 0 : c.couverts / c.total)
+/** Part d'un segment de la barre de dette, en pourcentage de la largeur (attribut SVG : aucune style en ligne, la CSP l'interdit). */
+const part = (n: number): number => (totalDette.value === 0 ? 0 : (n / totalDette.value) * 100)
 const totalDette = computed(() => (flash.value ? flash.value.dette.assumee + flash.value.dette.subie + flash.value.dette.enResorption : 0))
 </script>
 
@@ -140,24 +142,35 @@ const totalDette = computed(() => (flash.value ? flash.value.dette.assumee + fla
           </ul>
         </Carte>
         <Carte :titre="t('flash.dette')">
-          <div
+          <svg
             class="barre"
             role="img"
             :aria-label="t('flash.dette')"
+            viewBox="0 0 100 4"
+            preserveAspectRatio="none"
           >
-            <span
-              class="seg assumee"
-              :style="{ flexGrow: flash.dette.assumee }"
+            <rect
+              class="assumee"
+              x="0"
+              y="0"
+              height="4"
+              :width="part(flash.dette.assumee)"
             />
-            <span
-              class="seg subie"
-              :style="{ flexGrow: flash.dette.subie }"
+            <rect
+              class="subie"
+              y="0"
+              height="4"
+              :x="part(flash.dette.assumee)"
+              :width="part(flash.dette.subie)"
             />
-            <span
-              class="seg resorption"
-              :style="{ flexGrow: flash.dette.enResorption }"
+            <rect
+              class="resorption"
+              y="0"
+              height="4"
+              :x="part(flash.dette.assumee) + part(flash.dette.subie)"
+              :width="part(flash.dette.enResorption)"
             />
-          </div>
+          </svg>
           <p
             v-if="totalDette === 0"
             class="vide"
@@ -201,11 +214,10 @@ const totalDette = computed(() => (flash.value ? flash.value.dette.assumee + fla
 .titre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .note { color: var(--texte-secondaire); }
 meter { width: 100%; }
-.barre { display: flex; height: 0.8rem; border-radius: 999px; overflow: hidden; background: var(--bordure); }
-.seg { display: block; flex-basis: 0; }
-.assumee { background: var(--statut-derogation); }
-.subie { background: var(--statut-ecart); }
-.resorption { background: var(--statut-conforme); }
+.barre { display: block; width: 100%; height: 0.8rem; border-radius: 999px; background: var(--bordure); }
+.assumee { fill: var(--statut-derogation); }
+.subie { fill: var(--statut-ecart); }
+.resorption { fill: var(--statut-conforme); }
 .legende { list-style: none; margin: 0.9rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
 .vide { color: var(--texte-secondaire); }
 @media (max-width: 1100px) { .grille { grid-template-columns: minmax(0, 1fr); } }

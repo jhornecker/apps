@@ -90,7 +90,9 @@
     "dateRevue": "Date de revue",
     "statut": "Statut",
     "titre": "Titre",
-    "id": "ID"
+    "id": "ID",
+    "regle": "Règle violée",
+    "concerne": "Objet concerné"
   },
   "section": {
     "sortant_vise": "Gaps visés",

@@ -16,5 +16,10 @@
   "objet_deja_existant": "Un objet porte déjà cet ID.",
   "piece_jointe_refusee": "Le document est refusé (type ou taille).",
   "import_refuse": "Le fichier d'import est refusé.",
-  "inconnue": "L'opération a été refusée par le serveur."
+  "inconnue": "L'opération a été refusée par le serveur.",
+  "date_revue_requise": "Une dérogation maintenue exige une nouvelle date de revue.",
+  "date_revue_passee": "La date de revue doit être postérieure.",
+  "adr_sans_issue": "Chaque ADR inscrit doit avoir une issue avant la clôture.",
+  "version_introuvable": "Cette version n'existe pas.",
+  "fichier_invalide": "Le fichier de l'objet est illisible."
 }

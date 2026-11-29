@@ -18,6 +18,8 @@ export type ChampForm = {
   espace?: string
   /** Exemple d'ID attendu, en aide à la saisie. */
   exemple?: string
+  /** Valeur initiale (correction d'un import : la valeur actuelle). */
+  defaut?: string
 }
 
 export type ActionConfig = {
@@ -46,13 +48,13 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
     { cle: 'viser_gap', commande: 'lierInitiative', roles: ARCH, constantes: { action: 'ajouter', 'lien.type': 'vise' }, champs: [requis({ cle: 'lien.cible', kind: 'id', exemple: 'G-01' }), choix('lien.niveau', 'lien_niveau', ['reduit', 'contribue'])] },
     { cle: 'toucher_application', commande: 'lierInitiative', roles: ARCH, constantes: { action: 'ajouter', 'lien.type': 'touche' }, champs: [requis({ cle: 'lien.cible', kind: 'id', exemple: 'APP-001' }), choix('lien.nature', 'lien_nature', ['cree', 'modifie', 'decommissionne'])] },
     { cle: 'evaluer_regle', commande: 'evaluerRegle', roles: ARCH, champs: [requis({ cle: 'regle', kind: 'id', exemple: 'REG-DON-01' }), choix('evaluation', 'lien_evaluation', ['conforme', 'ecart', 'a_confirmer'])] },
-    { cle: 'rediger_adr', commande: 'redigerBrouillonAdr', roles: ARCH, champId: 'initiative.id', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'texte' }), { cle: 'corps', kind: 'long' }, { cle: 'initiative.bloquant', kind: 'booleen' }, { cle: 'initiative.requisAvant', kind: 'texte', exemple: 'REV-2026-12' }] },
+    { cle: 'rediger_adr', commande: 'redigerBrouillonAdr', roles: ARCH, champId: 'initiative.id', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'texte' }), { cle: 'corps', kind: 'long' }, { cle: 'initiative.bloquant', kind: 'booleen', requis: true }, { cle: 'initiative.requisAvant', kind: 'texte', exemple: 'REV-2026-12' }] },
     { cle: 'ouvrir_nc', commande: 'ouvrirNc', roles: ARCH, champId: 'concerne', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'regle', kind: 'id', exemple: 'REG-DON-01' }), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit'])] },
   ],
   adr: [
     { cle: 'proposer', commande: 'proposerAdr', roles: ARCH, champs: [], visible: (o) => o.statut === 'brouillon' },
     { cle: 'inscrire', commande: 'inscrireAdrARevue', roles: ARCH, champs: [requis({ cle: 'revue', kind: 'id', exemple: 'REV-2026-12' }), { cle: 'ordre', kind: 'nombre' }, { cle: 'dureeMin', kind: 'nombre' }], visible: (o) => o.statut === 'propose' },
-    { cle: 'decider', commande: 'deciderAdr', roles: ['decideur'], champs: [requis({ cle: 'revue', kind: 'id', exemple: 'REV-2026-12' }), choix('issue', 'lien_issue', ['accepte', 'refuse', 'reporte', 'complement_demande'])], visible: (o) => o.statut === 'propose' || o.statut === 'accepte' },
+    { cle: 'decider', commande: 'deciderAdr', roles: ['decideur'], champs: [requis({ cle: 'revue', kind: 'id', exemple: 'REV-2026-12' }), choix('issue', 'lien_issue', ['accepte', 'refuse', 'reporte', 'complement_demande']), { cle: 'dateRevue', kind: 'date' }], visible: (o) => o.statut === 'propose' || o.statut === 'accepte' },
     { cle: 'remplacer', commande: 'remplacerAdr', roles: ARCH, champs: [requis({ cle: 'remplacePar', kind: 'id', exemple: 'ADR-001' })], visible: (o) => o.statut === 'accepte' },
   ],
   nc: [

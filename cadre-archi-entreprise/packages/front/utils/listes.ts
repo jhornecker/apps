@@ -29,7 +29,7 @@ export const LISTES: Readonly<Record<string, ListeConfig>> = {
   applications: {
     type: 'application',
     colonnes: [texte('domaine'), code('time'), code('criticite')],
-    filtres: [{ cle: 'domaine', kind: 'texte' }, { cle: 'time', kind: 'code', espace: 'time', options: ['tolerate', 'invest', 'migrate', 'eliminate'] }],
+    filtres: [{ cle: 'time', kind: 'code', espace: 'time', options: ['tolerate', 'invest', 'migrate', 'eliminate'] }],
   },
   revues: { type: 'revue', colonnes: [code('instance'), { cle: 'date', format: 'date' }], filtres: [] },
 }

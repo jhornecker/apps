@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi, type ActionConfig } from '~/utils/actions'
+import { estId } from '~/utils/ids'
 import type { FicheVue } from '~/utils/fiches/types'
 
 /**
@@ -23,11 +24,24 @@ const occupe = ref(false)
 const decision = ref<{ config: ActionConfig; idObjet: string } | undefined>(undefined)
 const inscrits = computed(() => props.fiche.sections.find((s) => s.cle === 'entrant_inscrit_a_adr')?.lignes ?? [])
 const cloturee = computed(() => props.fiche.statut === 'close')
+/** Statuts de la séance : l'ordre du jour se valide avant la séance ; on décide et on clôt une fois l'ordre du jour validé. */
+const odjValide = computed(() => props.fiche.statut === 'ordre_du_jour_valide' || props.fiche.statut === 'tenue')
+const nonPrets = ref<readonly string[]>([])
+type Action = { libelle: string; responsable: string; echeance: string; statut: 'a_faire' }
+const nouvelles = ref<Action[]>([])
+const brouillonAction = ref({ libelle: '', responsable: '', echeance: '' })
+const ajouterAction = (): void => {
+  const b = brouillonAction.value
+  if (b.libelle.trim() === '' || b.responsable.trim() === '' || b.echeance === '') return
+  nouvelles.value.push({ libelle: b.libelle.trim(), responsable: b.responsable.trim(), echeance: b.echeance, statut: 'a_faire' })
+  brouillonAction.value = { libelle: '', responsable: '', echeance: '' }
+}
 const peutGerer = computed(() => aRole('architecte'))
 const peutDecider = computed(() => aRole('decideur'))
 const erreur = (e: unknown): void => {
-  const code = lireErreurApi(e).code
-  message.value = te(`erreur.${code}`) ? t(`erreur.${code}`, { champ: '' }) : t('erreur.generique')
+  const err = lireErreurApi(e)
+  const detail = err.chemin?.split('.').find((m) => estId(m)) ?? err.chemin ?? ''
+  message.value = te(`erreur.${err.code}`) ? t(`erreur.${err.code}`, { champ: detail }) : t('erreur.generique')
 }
 
 const proposer = async (): Promise<void> => {
@@ -48,7 +62,8 @@ const valider = async (): Promise<void> => {
   occupe.value = true
   message.value = ''
   try {
-    await api.ecrire('commandes/validerOrdreDuJour', 'POST', { revue: props.fiche.id, sujets })
+    const r = await api.ecrire<{ adrNonPrets: string[] }>('commandes/validerOrdreDuJour', 'POST', { revue: props.fiche.id, sujets })
+    nonPrets.value = r.adrNonPrets
     propositions.value = []
     emit('change')
   } catch (e) {
@@ -61,7 +76,7 @@ const clore = async (): Promise<void> => {
   occupe.value = true
   message.value = ''
   try {
-    await api.ecrire('commandes/cloreRevue', 'POST', { revue: props.fiche.id, actions: [], ...(compteRendu.value.trim() ? { compteRendu: compteRendu.value.trim() } : {}) })
+    await api.ecrire('commandes/cloreRevue', 'POST', { revue: props.fiche.id, actions: nouvelles.value, ...(compteRendu.value.trim() ? { compteRendu: compteRendu.value.trim() } : {}) })
     emit('change')
   } catch (e) {
     erreur(e)
@@ -93,6 +108,18 @@ const decider = (adr: string): void => {
       >
         {{ t('seance.odj_valide') }}
       </p>
+      <p
+        v-if="nonPrets.length > 0"
+        class="erreur"
+        role="status"
+      >
+        {{ t('seance.non_prets') }}
+        <IdLink
+          v-for="a in nonPrets"
+          :id="a"
+          :key="a"
+        />
+      </p>
       <EtatVide
         v-if="inscrits.length === 0 && propositions.length === 0"
         :titre="t('seance.odj_vide')"
@@ -118,7 +145,7 @@ const decider = (adr: string): void => {
             class="issue"
           >{{ t(`code.lien_issue.${l.champs.find((c) => c.cle === 'issue')?.valeur}`) }}</span>
           <button
-            v-else-if="peutDecider && !cloturee"
+            v-else-if="peutDecider && props.fiche.statut === 'ordre_du_jour_valide'"
             type="button"
             @click="decider(l.id)"
           >
@@ -189,7 +216,7 @@ const decider = (adr: string): void => {
       </ul>
     </Carte>
     <Carte
-      v-if="fiche.corps || (peutGerer && !cloturee)"
+      v-if="fiche.corps || (peutGerer && odjValide && !cloturee)"
       :titre="t('seance.compte_rendu')"
     >
       <Markdown
@@ -197,9 +224,43 @@ const decider = (adr: string): void => {
         :source="fiche.corps"
       />
       <div
-        v-if="peutGerer && !cloturee"
+        v-if="peutGerer && odjValide && !cloturee"
         class="cloture"
       >
+        <fieldset class="nouvelle">
+          <legend>{{ t('seance.nouvelle_action') }}</legend>
+          <ul v-if="nouvelles.length > 0">
+            <li
+              v-for="(a, i) in nouvelles"
+              :key="i"
+            >
+              {{ a.libelle }} · {{ a.responsable }} · {{ a.echeance }}
+            </li>
+          </ul>
+          <input
+            v-model="brouillonAction.libelle"
+            type="text"
+            :placeholder="t('seance.action_libelle')"
+            :aria-label="t('seance.action_libelle')"
+          >
+          <input
+            v-model="brouillonAction.responsable"
+            type="text"
+            :placeholder="t('seance.action_responsable')"
+            :aria-label="t('seance.action_responsable')"
+          >
+          <input
+            v-model="brouillonAction.echeance"
+            type="date"
+            :aria-label="t('seance.action_echeance')"
+          >
+          <button
+            type="button"
+            @click="ajouterAction"
+          >
+            {{ t('seance.ajouter_action') }}
+          </button>
+        </fieldset>
         <label>
           <span class="visuel-cache">{{ t('seance.compte_rendu') }}</span>
           <textarea
@@ -237,6 +298,8 @@ const decider = (adr: string): void => {
 h3 { margin: 1rem 0 0.4rem; font-size: 0.95rem; }
 .propositions ul { list-style: none; padding: 0; }
 textarea { font: inherit; width: 100%; padding: 0.5rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+.nouvelle { display: grid; gap: 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: 0.75rem; width: 100%; }
+.nouvelle input { font: inherit; padding: 0.35rem 0.55rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .cloture { display: grid; gap: 0.6rem; justify-items: start; margin-top: 0.75rem; }
 button { font: inherit; padding: 0.4rem 1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; margin-top: 0.5rem; }
 button:disabled { opacity: 0.55; cursor: not-allowed; }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Colonne } from '~/components/socle/Tableau.vue'
 import { lireErreurApi, type ActionConfig } from '~/utils/actions'
@@ -17,7 +17,7 @@ const GABARITS = ['regles', 'gaps-enjeux', 'initiatives', 'applications'] as con
 
 const { t, te } = useI18n()
 const { date } = useFormat()
-const { aRole } = useSession()
+const { aRole, etat: session } = useSession()
 const api = useApi()
 const lots = ref<readonly Resume[]>([])
 const lot = ref<Lot | undefined>(undefined)
@@ -48,7 +48,7 @@ const messageErreur = (e: unknown): string => {
   if (code.code === 'import_refuse') return t('import.refuse')
   return te(`erreur.${code.code}`) ? t(`erreur.${code.code}`, { champ: code.chemin ?? '' }) : t('erreur.generique')
 }
-onMounted(chargerLots)
+watch(peut, (v) => { if (v) void chargerLots() }, { immediate: true })
 
 const base64 = (octets: Uint8Array): string => {
   let s = ''
@@ -99,7 +99,7 @@ const corriger = (o: Objet): void => {
       commande: 'corrigerObjetImporte',
       roles: ['architecte'],
       constantes: { lot: lot.value.id, cle: o.cle },
-      champs: (o.erreurs.length > 0 ? o.erreurs.map((e) => e.colonne) : Object.keys(o.brut)).map((c) => ({ cle: `corrections.${c}`, kind: 'texte' as const })),
+      champs: (o.erreurs.length > 0 ? [...new Set(o.erreurs.map((e) => e.colonne))] : Object.keys(o.brut)).map((c) => ({ cle: `corrections.${c}`, kind: 'texte' as const, defaut: o.brut[c] ?? '' })),
     },
   }
 }
@@ -128,15 +128,15 @@ const objetDe = (cle: unknown): Objet | undefined => lot.value?.objets.find((o) 
 </script>
 
 <template>
-  <Chargement v-if="etat === 'chargement'" />
-  <Erreur
-    v-else-if="etat === 'erreur'"
-    @reessayer="chargerLots"
-  />
+  <Chargement v-if="!session.chargee || (peut && etat === 'chargement')" />
   <EtatVide
     v-else-if="!peut"
     :titre="t('import.reserve_titre')"
     :texte="t('import.reserve_texte')"
+  />
+  <Erreur
+    v-else-if="etat === 'erreur'"
+    @reessayer="chargerLots"
   />
   <div
     v-else
