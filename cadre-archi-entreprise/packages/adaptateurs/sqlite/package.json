@@ -11,6 +11,10 @@
   },
   "dependencies": {
     "@cadre/application": "workspace:*",
-    "@cadre/domaine": "workspace:*"
+    "@cadre/domaine": "workspace:*",
+    "better-sqlite3": "13.2.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "7.6.13"
   }
 }
