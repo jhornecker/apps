@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { Adr } from './adr.ts'
 import { Application } from './application.ts'
+import { Capacite } from './capacite.ts'
 import { Enjeu } from './enjeu.ts'
 import { Gap } from './gap.ts'
 import { Initiative } from './initiative.ts'
@@ -12,6 +13,7 @@ import type { TypeObjet } from '../id.ts'
 export * from './commun.ts'
 export * from './regle.ts'
 export * from './enjeu.ts'
+export * from './capacite.ts'
 export * from './gap.ts'
 export * from './application.ts'
 export * from './initiative.ts'
@@ -20,12 +22,13 @@ export * from './revue.ts'
 export * from './nc.ts'
 
 /** Un objet du référentiel, discriminé sur `type`. */
-export const Objet = z.discriminatedUnion('type', [Regle, Enjeu, Gap, Application, Initiative, Adr, Revue, Nc])
+export const Objet = z.discriminatedUnion('type', [Regle, Enjeu, Capacite, Gap, Application, Initiative, Adr, Revue, Nc])
 export type Objet = z.infer<typeof Objet>
 
 export const SCHEMA_PAR_TYPE = {
   regle: Regle,
   enjeu: Enjeu,
+  capacite: Capacite,
   gap: Gap,
   application: Application,
   initiative: Initiative,

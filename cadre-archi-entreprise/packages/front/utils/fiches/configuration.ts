@@ -14,8 +14,9 @@ const annee = (cle: string): ChampConfig => ({ cle, format: 'annee' })
 const lien = (cle: string, espace: string): ChampConfig => ({ cle, format: 'code', code: espace })
 const oui = (cle: string): ChampConfig => ({ cle, format: 'oui_non' })
 
-const sortant = (type: string, cibles: readonly TypeObjet[], colonnes: readonly ChampConfig[] = []): SectionConfig => ({
-  cle: `sortant_${type}`, sens: 'sortant', type, cibles, colonnes,
+/** `cle` : à préciser quand un même type de lien a des listes distinctes sur un objet (libellés `fiche.section.<cle>`). */
+const sortant = (type: string, cibles: readonly TypeObjet[], colonnes: readonly ChampConfig[] = [], cle = `sortant_${type}`): SectionConfig => ({
+  cle, sens: 'sortant', type, cibles, colonnes,
 })
 const entrant = (type: string, cibles: readonly TypeObjet[], colonnes: readonly ChampConfig[] = []): SectionConfig => ({
   cle: `entrant_${type}_${cibles.join('_')}`, sens: 'entrant', type, cibles, colonnes,
@@ -61,14 +62,23 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
   enjeu: {
     bandeau: [code('origine')],
     attributs: [texte('porteur'), texte('indicateur'), annee('horizon')],
-    sections: [entrant('sert', ['gap'])],
+    sections: [entrant('sert', ['gap']), sortant('vise', ['capacite'], [], 'sortant_vise_capacite')],
+  },
+  capacite: {
+    bandeau: [code('niveau', 'niveau_capacite'), code('criticite')],
+    attributs: [texte('responsableMetier'), { cle: 'maturiteActuelle', format: 'note5' }, { cle: 'maturiteCible', format: 'note5' }],
+    sections: [
+      entrant('sert', ['application'], [lien('couverture', 'lien_couverture')]),
+      entrant('vise', ['enjeu']),
+      entrant('porte_sur', ['gap']),
+    ],
   },
   gap: {
     bandeau: [code('priorite')],
     attributs: [texte('etatActuel'), texte('etatCible')],
     sections: [
       sortant('sert', ['enjeu']),
-      sortant('porte_sur', ['application']),
+      sortant('porte_sur', ['application', 'capacite']),
       entrant('vise', ['initiative'], [lien('niveau', 'lien_niveau')]),
       entrant('remediee_par', ['nc']),
     ],
@@ -80,6 +90,7 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
       { cle: 'stack', format: 'liste' }, annee('finSupport'), { cle: 'adequationFonctionnelle', format: 'note5' }, { cle: 'santeTechnique', format: 'note5' },
     ],
     sections: [
+      sortant('sert', ['capacite'], [lien('couverture', 'lien_couverture')], 'sortant_sert_capacite'),
       entrant('touche', ['initiative'], [lien('nature', 'lien_nature')]),
       entrant('porte_sur', ['gap']),
       entrant('concerne', ['nc']),

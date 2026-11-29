@@ -11,6 +11,7 @@ export const CHAMPS_MODIFIABLES = {
   adr: ['titre', 'decideur', 'tags', 'corps'],
   gap: ['titre', 'priorite', 'etatActuel', 'etatCible', 'tags', 'corps'],
   enjeu: ['titre', 'origine', 'porteur', 'indicateur', 'horizon', 'tags', 'corps'],
+  capacite: ['titre', 'responsableMetier', 'maturiteActuelle', 'maturiteCible', 'criticite', 'tags', 'corps'],
   nc: ['titre', 'gravite', 'source', 'responsable', 'echeance', 'tags', 'corps'],
   revue: ['titre', 'instance', 'date', 'dureeMin', 'membres', 'tags', 'corps'],
   // Commandes dédiées (`modifierRegle`, `mettreAJourApplication`) ; listés ici pour que le formulaire ait une seule source.
@@ -28,6 +29,7 @@ export const STATUTS_MODIFIABLES = {
   adr: ['brouillon', 'propose', 'accepte', 'refuse', 'remplace', 'deprecie'],
   gap: ['ouvert', 'couvert'],
   enjeu: ['propose', 'valide'],
+  capacite: ['active'],
   nc: ['ouverte', 'en_remediation'],
   revue: ['planifiee', 'ordre_du_jour_valide'],
   regle: ['brouillon', 'active'],

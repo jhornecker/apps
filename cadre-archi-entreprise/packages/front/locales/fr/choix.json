@@ -149,5 +149,14 @@
     "todo": "À faire",
     "done": "Fait",
     "abandonnee": "Abandonnée"
+  },
+  "niveau_capacite": {
+    "domaine": "Domaine",
+    "capacite": "Capacité",
+    "sous_capacite": "Sous-capacité"
+  },
+  "lien_couverture": {
+    "totale": "Totale",
+    "partielle": "Partielle"
   }
 }

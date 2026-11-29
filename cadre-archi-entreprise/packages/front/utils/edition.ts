@@ -41,6 +41,10 @@ export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>
   adr: [texte('titre', true), texte('decideur', true), TAGS, CORPS],
   gap: [texte('titre', true), choix('priorite', 'priorite', ['basse', 'moyenne', 'haute']), long('etatActuel', true), long('etatCible', true), TAGS, CORPS],
   enjeu: [texte('titre', true), choix('origine', 'origine_enjeu', ['sdsi', 'initiative']), texte('porteur'), texte('indicateur'), nombre('horizon'), TAGS, CORPS],
+  capacite: [
+    texte('titre', true), texte('responsableMetier'), nombre('maturiteActuelle'), nombre('maturiteCible'),
+    choix('criticite', 'criticite', ['basse', 'moyenne', 'haute'], false), TAGS, CORPS,
+  ],
   nc: [
     texte('titre', true), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit']),
     texte('responsable'), date('echeance'), TAGS, CORPS,

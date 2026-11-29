@@ -5,6 +5,9 @@ import { ADR, EXEMPLES, GAP, INITIATIVE } from './fixtures/exemples.ts'
 /** Oracle indépendant : le tableau « Types de liens » de docs/spec.md, restreint aux huit types du MVP. */
 const SPEC: ReadonlyArray<readonly [TypeObjet, string, TypeObjet]> = [
   ['gap', 'sert', 'enjeu'],
+  ['gap', 'porte_sur', 'capacite'],
+  ['enjeu', 'vise', 'capacite'],
+  ['application', 'sert', 'capacite'],
   ['gap', 'porte_sur', 'application'],
   ['initiative', 'vise', 'gap'],
   ['initiative', 'touche', 'application'],
@@ -23,12 +26,12 @@ const SPEC: ReadonlyArray<readonly [TypeObjet, string, TypeObjet]> = [
 ]
 
 const ID_PAR_TYPE: Record<TypeObjet, string> = {
-  regle: 'REG-SAAS-02', enjeu: 'ENJ-02', gap: 'G-03', application: 'APP-030', initiative: 'INI-009', adr: 'ADR-034', revue: 'REV-2026-12', nc: 'NC-014',
+  regle: 'REG-SAAS-02', enjeu: 'ENJ-02', capacite: 'CAP-05', gap: 'G-03', application: 'APP-030', initiative: 'INI-009', adr: 'ADR-034', revue: 'REV-2026-12', nc: 'NC-014',
 }
 
 /** Attributs minimaux valides de chaque type de lien. */
 const ATTRIBUTS: Record<string, Record<string, unknown>> = {
-  sert: {}, porte_sur: {}, vise: { niveau: 'reduit' }, touche: { nature: 'cree' }, evaluee_sur: { evaluation: 'ecart' },
+  sert: { couverture: 'totale' }, porte_sur: {}, vise: { niveau: 'reduit' }, touche: { nature: 'cree' }, evaluee_sur: { evaluation: 'ecart' },
   decide_pour: { bloquant: true }, inscrit_a: {}, agit_sur: { action: 'cree' }, modifie: { champ: 'time' },
   accepte: { dateRevue: '2027-06-01' }, remplace: {}, viole: {}, concerne: {}, remediee_par: {}, traite: { sujet: 'information' },
 }
@@ -36,8 +39,8 @@ const ATTRIBUTS: Record<string, Record<string, unknown>> = {
 const lien = (type: string, cible: string): Lien => Lien.parse({ type, cible, ...ATTRIBUTS[type] })
 
 describe('table des couples', () => {
-  it('reprend exactement les 16 couples de la spec', () => {
-    expect(COUPLES).toHaveLength(16)
+  it('reprend exactement les 19 couples de la spec', () => {
+    expect(COUPLES).toHaveLength(19)
     expect([...COUPLES].map((c) => c.join('|')).sort()).toEqual(SPEC.map((c) => c.join('|')).sort())
   })
 
@@ -46,7 +49,7 @@ describe('table des couples', () => {
     expect(TYPES_LIEN).toHaveLength(15)
   })
 
-  it('n’autorise que les couples de la spec : 8 sources × 15 liens × 8 cibles', () => {
+  it('n’autorise que les couples de la spec : 9 sources × 15 liens × 9 cibles', () => {
     let autorises = 0
     for (const source of TYPES_OBJET) {
       for (const type of TYPES_LIEN) {
@@ -62,13 +65,14 @@ describe('table des couples', () => {
         }
       }
     }
-    expect(autorises).toBe(16)
+    expect(autorises).toBe(19)
   })
 
   it('liste les liens qu’un type peut déclarer', () => {
     expect(liensDeclarablesPar('adr').map(([, l]) => l).sort()).toEqual(['accepte', 'agit_sur', 'decide_pour', 'inscrit_a', 'modifie', 'remplace'])
     expect(liensDeclarablesPar('regle')).toEqual([])
-    expect(liensDeclarablesPar('enjeu')).toEqual([])
+    expect(liensDeclarablesPar('enjeu')).toEqual([['enjeu', 'vise', 'capacite']])
+    expect(liensDeclarablesPar('capacite')).toEqual([])
   })
 })
 
@@ -127,5 +131,38 @@ describe('sens inverse (liens entrants)', () => {
   it('une cible sans lien entrant n’en a aucun', () => {
     expect(liensEntrants([gap, ini, adr], gap.id)).toEqual([{ source: 'INI-009', sourceType: 'initiative', lien: ini.liens[0] }])
     expect(liensEntrants([], gap.id)).toEqual([])
+  })
+})
+
+describe('liens des capacités : attributs par couple', () => {
+  const objet = (type: 'application' | 'enjeu' | 'gap' | 'initiative', liens: unknown[]) =>
+    SCHEMA_PAR_TYPE[type].parse({ ...EXEMPLES[type], liens })
+
+  it('application sert capacité : la couverture est requise', () => {
+    expect(erreursLiens(objet('application', [{ type: 'sert', cible: 'CAP-05', couverture: 'partielle' }]))).toEqual([])
+    expect(erreursLiens(objet('application', [{ type: 'sert', cible: 'CAP-05' }]))).toEqual([{ code: 'validation', chemin: 'lien.couverture', detail: 'requis' }])
+  })
+
+  it('gap sert enjeu : la couverture est interdite, son absence reste valide', () => {
+    expect(erreursLiens(objet('gap', [{ type: 'sert', cible: 'ENJ-02' }]))).toEqual([])
+    expect(erreursLiens(objet('gap', [{ type: 'sert', cible: 'ENJ-02', couverture: 'totale' }]))).toEqual([{ code: 'validation', chemin: 'lien.couverture', detail: 'interdit' }])
+  })
+
+  it('enjeu vise capacité : pas de niveau ; initiative vise gap : niveau requis', () => {
+    expect(erreursLiens(objet('enjeu', [{ type: 'vise', cible: 'CAP-05' }]))).toEqual([])
+    expect(erreursLiens(objet('enjeu', [{ type: 'vise', cible: 'CAP-05', niveau: 'reduit' }]))).toEqual([{ code: 'validation', chemin: 'lien.niveau', detail: 'interdit' }])
+    expect(erreursLiens(objet('initiative', [{ type: 'vise', cible: 'G-03' }]))).toEqual([{ code: 'validation', chemin: 'lien.niveau', detail: 'requis' }])
+  })
+
+  it('gap porte sur une capacité ; une initiative ne vise pas une capacité', () => {
+    expect(erreursLiens(objet('gap', [{ type: 'porte_sur', cible: 'CAP-05' }]))).toEqual([])
+    expect(erreursLiens(objet('initiative', [{ type: 'vise', cible: 'CAP-05', niveau: 'reduit' }]))).toEqual([
+      { code: 'lien_couple_interdit', source: 'initiative', lien: 'vise', cible: 'CAP-05' },
+    ])
+  })
+
+  it('les liens d’avant les capacités se relisent à l’identique', () => {
+    expect(Lien.parse({ type: 'vise', cible: 'G-03', niveau: 'reduit' })).toEqual({ type: 'vise', cible: 'G-03', niveau: 'reduit' })
+    expect(Lien.parse({ type: 'sert', cible: 'ENJ-02' })).toEqual({ type: 'sert', cible: 'ENJ-02', couverture: null })
   })
 })

@@ -3,7 +3,7 @@
 ## Référentiel : un répertoire de fichiers `.md`
 
 - Un fichier par objet : en-tête YAML (front matter) + corps markdown.
-- Un dossier par type : `initiatives/`, `adr/`, `regles/`, `gaps/`, `enjeux/`, `applications/`, `nc/`, `revues/` (lot 2 : `capacites/`).
+- Un dossier par type : `initiatives/`, `adr/`, `regles/`, `gaps/`, `enjeux/`, `capacites/`, `applications/`, `nc/`, `revues/`.
 - `documents/<ID>/` pour les pièces jointes, `parametrage/` pour schémas d'affichage, thèmes, notifications, prompts.
 - **Pas de Git** dans le référentiel.
 

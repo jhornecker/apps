@@ -4,6 +4,7 @@ import type { TypeObjet } from './id.ts'
 import type { z } from 'zod'
 import { StatutAdr } from './objets/adr.ts'
 import { StatutApplication } from './objets/application.ts'
+import { StatutCapacite } from './objets/capacite.ts'
 import { StatutEnjeu } from './objets/enjeu.ts'
 import { StatutGap } from './objets/gap.ts'
 import { StatutInitiative } from './objets/initiative.ts'
@@ -16,6 +17,7 @@ type Statut<T extends TypeObjet> = z.infer<(typeof SCHEMA_STATUT)[T]>
 const SCHEMA_STATUT = {
   regle: StatutRegle,
   enjeu: StatutEnjeu,
+  capacite: StatutCapacite,
   gap: StatutGap,
   application: StatutApplication,
   initiative: StatutInitiative,
@@ -43,6 +45,10 @@ export const TRANSITIONS = {
     propose: ['valide', 'abandonne'],
     valide: ['abandonne'],
     abandonne: [],
+  },
+  capacite: {
+    active: ['retiree'],
+    retiree: [],
   },
   gap: {
     ouvert: ['couvert', 'abandonne'],

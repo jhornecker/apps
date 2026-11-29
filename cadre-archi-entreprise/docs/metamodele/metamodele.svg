@@ -2,9 +2,12 @@
 <defs><marker id="fleche" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5b6475"/></marker></defs>
 <rect width="100%" height="100%" fill="#f7f8fa"/>
 <text x="60" y="36" font-size="28" font-weight="700" fill="#1d2433">Métamodèle de Cadre</text>
-<text x="420" y="36" font-size="16" fill="#5b6475">8 types d'objets · cycles de vie · liens typés (le lien est porté par l'objet source ; attributs sous le nom du lien)</text>
+<text x="420" y="36" font-size="16" fill="#5b6475">9 types d'objets · cycles de vie · liens typés (le lien est porté par l'objet source ; attributs sous le nom du lien)</text>
 <path d="M 205 330 Q 217 272 205 214" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 370 376 Q 793 365 1180 192" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
+<path d="M 370 339 Q 521 304 646 214" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
+<path d="M 370 142 Q 505 169 640 142" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
+<path d="M 1180 150 Q 1075 127 970 146" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 205 620 Q 217 559 205 498" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 370 635 Q 711 305 1180 235" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 370 685 Q 784 658 1180 533" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
@@ -28,6 +31,16 @@
   <text x="58" y="142" font-size="15" fill="#5b6475" font-family="ui-monospace, Menlo, monospace">ENJ-nn</text>
   <text x="58" y="168" font-size="13" font-weight="700" fill="#5b6475" letter-spacing="0.06em">CYCLE DE VIE</text>
   <text x="58" y="190" font-size="15" fill="#1d2433">Proposé › Validé › Abandonné</text>
+</g>
+<g>
+  <rect x="640" y="70" width="330" height="144" rx="16" fill="#ffffff" stroke="#2f7d6d" stroke-width="3"/>
+  <rect x="640" y="70" width="330" height="46" rx="16" fill="#2f7d6d"/>
+  <rect x="640" y="100" width="330" height="16" fill="#2f7d6d"/>
+  <text x="658" y="101" font-size="22" font-weight="700" fill="#ffffff">Capacité métier</text>
+  <text x="954" y="100" font-size="14" text-anchor="end" fill="#ffffff" opacity="0.9">Cible</text>
+  <text x="658" y="142" font-size="15" fill="#5b6475" font-family="ui-monospace, Menlo, monospace">CAP-nn</text>
+  <text x="658" y="168" font-size="13" font-weight="700" fill="#5b6475" letter-spacing="0.06em">CYCLE DE VIE</text>
+  <text x="658" y="190" font-size="15" fill="#1d2433">Active › Retirée</text>
 </g>
 <g>
   <rect x="40" y="330" width="330" height="168" rx="16" fill="#ffffff" stroke="#2f7d6d" stroke-width="3"/>
@@ -108,8 +121,11 @@
   <text x="1198" y="960" font-size="15" fill="#1d2433">Ouverte › Acceptée</text>
   <text x="1198" y="982" font-size="15" fill="#1d2433">En remédiation › Levée</text>
 </g>
-<g><rect x="179" y="257" width="63" height="30" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="211" y="277" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">sert</text></g>
+<g><rect x="161" y="248" width="100" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="211" y="268" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">sert</text><text x="211" y="286" text-anchor="middle" font-size="13" fill="#5b6475">couverture</text></g>
 <g><rect x="730" y="310" width="109" height="30" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="784" y="330" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">porte_sur</text></g>
+<g><rect x="460" y="275" width="109" height="30" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="514" y="295" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">porte_sur</text></g>
+<g><rect x="470" y="132" width="70" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="505" y="152" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">vise</text><text x="505" y="170" text-anchor="middle" font-size="13" fill="#5b6475">niveau</text></g>
+<g><rect x="1025" y="114" width="100" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="1075" y="134" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">sert</text><text x="1075" y="152" text-anchor="middle" font-size="13" fill="#5b6475">couverture</text></g>
 <g><rect x="176" y="535" width="70" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="211" y="555" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">vise</text><text x="211" y="573" text-anchor="middle" font-size="13" fill="#5b6475">niveau</text></g>
 <g><rect x="702" y="346" width="81" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="743" y="366" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">touche</text><text x="743" y="384" text-anchor="middle" font-size="13" fill="#5b6475">nature</text></g>
 <g><rect x="594" y="630" width="127" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="658" y="650" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">evaluee_sur</text><text x="658" y="668" text-anchor="middle" font-size="13" fill="#5b6475">evaluation</text></g>

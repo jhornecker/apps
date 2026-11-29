@@ -8,7 +8,7 @@ import {
   type UseCases,
 } from '@cadre/application'
 import {
-  ActionRevue, AdrId, AppId, Commentaire, DateIso, EnjId, FamilleRegle, ForceRegle, GapId, GraviteNc, HebergementApplication, InstanceRevue, IniId,
+  ActionRevue, AdrId, AppId, CapId, NiveauCapacite, Commentaire, DateIso, EnjId, FamilleRegle, ForceRegle, GapId, GraviteNc, HebergementApplication, InstanceRevue, IniId,
   IssueDecision, Lien, NatureApplication, NcId, NiveauRegle, OrigineEnjeu, PrioriteGap, RequisAvant, RevId, SourceNc, StatutApplication, StatutRegle,
   ClassementTime, Criticite, VerificationRegle, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
   RegId, StatutInitiative, CategorieInitiative, TypeObjet, ClassementInitiative, Echeance, Valeur, SourceReponse,
@@ -226,6 +226,10 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     titre: z.string(), origine: OrigineEnjeu, porteur: optionnel(z.string()), indicateur: optionnel(z.string()),
     horizon: optionnel(z.number().int()), corps: optionnel(z.string()),
   }), sortieObjet, (c, e) => c.creerEnjeu(e))
+  commande(serveur, deps, 'creerCapacite', strict({
+    titre: z.string(), niveau: NiveauCapacite, parent: optionnel(CapId), responsableMetier: optionnel(z.string()),
+    maturiteActuelle: optionnel(z.number().int()), maturiteCible: optionnel(z.number().int()), criticite: optionnel(Criticite), corps: optionnel(z.string()),
+  }), sortieObjet, (c, e) => c.creerCapacite(e))
   const texteOuNull = optionnel(z.string().nullable())
   const note = optionnel(z.number().int().nullable())
   commande(serveur, deps, 'mettreAJourApplication', strict({

@@ -24,15 +24,16 @@ export const LIENS_GERABLES = {
   ],
   gap: [
     { lien: 'sert', cibles: ['enjeu'] },
-    { lien: 'porte_sur', cibles: ['application'] },
+    { lien: 'porte_sur', cibles: ['application', 'capacite'] },
   ],
   nc: [
     { lien: 'viole', cibles: ['regle'] },
     { lien: 'concerne', cibles: ['initiative', 'application'] },
   ],
-  enjeu: [],
+  enjeu: [{ lien: 'vise', cibles: ['capacite'] }],
+  capacite: [],
   regle: [],
-  application: [],
+  application: [{ lien: 'sert', cibles: ['capacite'] }],
   // La revue gère sa liste d'initiatives traitées ; les ADR inscrits se gèrent depuis la revue par `inscrireAdrARevue` et `desinscrireAdr`.
   revue: [{ lien: 'traite', cibles: ['initiative'] }],
 } as const satisfies Record<TypeObjet, ReadonlyArray<{ lien: Lien['type']; cibles: readonly TypeObjet[] }>>
