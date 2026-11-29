@@ -3,10 +3,12 @@ import {
   DepotObjetsMemoire,
   HorlogeFixe,
   IdentiteMemoire,
+  FabriqueGabaritsMemoire,
   IndexMemoire,
   JournalAccesMemoire,
+  LecteurClasseurMemoire,
+  ZonePreparationMemoire,
   StockageDocumentsMemoire,
-  type DepsEcriture,
 } from '../src/index.ts'
 
 const communs = { tags: [], creeLe: '2026-11-20', creePar: 'a.durand', modifieLe: '2026-11-28', modifiePar: 'a.durand' }
@@ -43,12 +45,13 @@ export const monde = (roles: readonly Role[] = ['architecte'], id = 'a.durand') 
   const journal = new JournalAccesMemoire()
   const documents = new StockageDocumentsMemoire()
   const identite = IdentiteMemoire.avecRoles(id, ...roles)
-  const deps: DepsEcriture & { documents: StockageDocumentsMemoire } = { depot, index, horloge, journal, identite, documents }
+  const preparation = new ZonePreparationMemoire()
+  const deps = { depot, index, horloge, journal, identite, documents, preparation, lecteur: new LecteurClasseurMemoire(), gabarits: new FabriqueGabaritsMemoire() }
   const poser = async (...liste: Objet[]): Promise<void> => {
     for (const o of liste) {
       await depot.ecrire(o, 'a.durand')
       await index.indexer(o)
     }
   }
-  return { deps, depot, index, journal, horloge, documents, identite, poser }
+  return { deps, depot, index, journal, horloge, documents, identite, poser, preparation }
 }

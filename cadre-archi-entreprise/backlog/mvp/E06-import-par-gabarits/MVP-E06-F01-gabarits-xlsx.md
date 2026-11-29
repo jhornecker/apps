@@ -13,9 +13,9 @@ En tant qu'architecte, je veux des gabarits xlsx documentés pour chaque type im
 
 ## Critères d'acceptation
 
-- [ ] Un gabarit par type : règles, gaps + enjeux, initiatives, applications
-- [ ] Colonnes alignées sur les schémas, codes neutres listés
-- [ ] Gabarits rangés par langue
+- [x] Un gabarit par type : règles, gaps + enjeux, initiatives, applications
+- [x] Colonnes alignées sur les schémas, codes neutres listés
+- [x] Gabarits rangés par langue
 
 ## Règles métier
 
@@ -31,6 +31,6 @@ _Aucune pour l'instant._
 
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/MVP-E06-F01.md`) si la chaîne le prévoit
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] LLD validé (`docs/lld/MVP-E06-F01.md`) si la chaîne le prévoit
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
 - [ ] Audit : fusion possible

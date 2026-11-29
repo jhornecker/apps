@@ -28,7 +28,7 @@ const CHAMPS_APPLICATION = [
 ] as const
 
 /** Code d'ID de chaque famille de règles : `REG-DON-01`. */
-const CODE_FAMILLE = { donnees: 'DON', integration: 'INT', build: 'BLD', saas: 'SAAS', code: 'COD', securite: 'SEC' } as const satisfies Record<Regle['famille'], string>
+export const CODE_FAMILLE = { donnees: 'DON', integration: 'INT', build: 'BLD', saas: 'SAAS', code: 'COD', securite: 'SEC' } as const satisfies Record<Regle['famille'], string>
 
 export type ChampsRegle = {
   titre: string

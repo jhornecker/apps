@@ -9,11 +9,13 @@ import {
   IssueDecision, Lien, NatureApplication, NcId, NiveauRegle, OrigineEnjeu, PrioriteGap, RequisAvant, RevId, SourceNc, StatutApplication, StatutRegle,
   ClassementTime, Criticite, VerificationRegle, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
   RegId, StatutInitiative, CategorieInitiative, TypeObjet, ClassementInitiative, Echeance, Valeur, SourceReponse,
+  LotImport, ObjetPrepare, ResumeLot,
   type Result,
 } from '@cadre/domaine'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
+import { limiteStricte } from './limite.ts'
 import { SortieAdrEnAttente, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieResumes } from './sorties.ts'
 
 export type DepsRoutes = Omit<DepsApplication, 'identite'>
@@ -48,7 +50,7 @@ const commande = <E extends Schema, S>(
   entree: E,
   sortie: z.ZodType<S>,
   appeler: (cas: UseCases, e: z.infer<E>) => Promise<Result<unknown, ErreurCommande>>,
-  options: { bodyLimit?: number } = {},
+  options: { bodyLimit?: number; config?: object } = {},
 ): void => {
   serveur.post(`/commandes/${nom}`, { ...options }, async (req, reponse) => {
     const lu = entree.safeParse(req.body)
@@ -219,5 +221,38 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   }), sortieObjet, (c, e) => c.classerInitiative(e))
   commande(serveur, deps, 'changerEtapeInitiative', strict({ id: IniId, vers: StatutInitiative }), sortieObjet, (c, e) => c.changerEtapeInitiative(e))
   commande(serveur, deps, 'renseignerValeur', strict({ id: IniId, valeur }), sortieObjet, (c, e) => c.renseignerValeur(e))
+
+  // Import par gabarits (architecte) : le dépôt est limité plus strictement que le reste de l'API
+  const tailleImport = deps.tailleMaxImport ?? 10 * 1024 * 1024
+  commande(
+    serveur, deps, 'importerDocuments',
+    strict({ nom: z.string().max(255), contenuBase64: z.string() }),
+    LotImport,
+    (c, e) => c.importerDocuments({ nom: e.nom, contenu: new Uint8Array(Buffer.from(e.contenuBase64, 'base64')) }),
+    { bodyLimit: Math.ceil(tailleImport * 1.4) + 4096, config: limiteStricte(5, 60_000) },
+  )
+  const cleLot = strict({ lot: z.string().max(32), cle: z.string().max(64) })
+  commande(serveur, deps, 'corrigerObjetImporte', strict({
+    lot: z.string().max(32), cle: z.string().max(64), corrections: z.record(z.string().max(64), z.string().max(20_000)),
+  }), ObjetPrepare, (c, e) => c.corrigerObjetImporte(e))
+  commande(serveur, deps, 'validerObjetImporte', cleLot, ObjetPrepare, (c, e) => c.validerObjetImporte(e))
+  commande(serveur, deps, 'validerObjetsImportes', strict({ lot: z.string().max(32), cles: z.array(z.string().max(64)).max(5000) }), z.object({
+    integres: z.array(z.string()),
+    refuses: z.array(z.object({ cle: z.string(), erreur: z.looseObject({ code: z.string() }) })),
+  }), (c, e) => c.validerObjetsImportes(e))
+  commande(serveur, deps, 'rejeterObjetImporte', cleLot, ObjetPrepare, (c, e) => c.rejeterObjetImporte(e))
+  commande(serveur, deps, 'fusionnerObjetImporte', strict({ lot: z.string().max(32), cle: z.string().max(64), avec: z.string().max(32) }), ObjetPrepare, (c, e) => c.fusionnerObjetImporte(e))
+  lecture(serveur, deps, '/import/lots', z.object({}), z.array(ResumeLot), (c) => c.listerLotsImport())
+  lecture(serveur, deps, '/import/lots/:lot', z.object({ lot: z.string().max(32) }), LotImport, (c, e) => c.lireLotImport(e))
+  serveur.get('/gabarits/:gabarit', async (req, reponse) => {
+    const lu = z.object({ gabarit: z.string().max(32), langue: z.string().max(8).optional() }).safeParse({ ...(req.query as object), ...(req.params as object) })
+    if (!lu.success) return reponse.code(400).send({ erreur: { code: 'validation', chemin: 'requete', detail: 'invalide' } })
+    const r = await composerUseCases({ ...deps, identite: req.identite }).obtenirGabarit(lu.data)
+    if (!r.ok) return reponse.code(statutHttp(r.erreur)).send(corpsErreur(r.erreur))
+    return reponse
+      .header('content-disposition', `attachment; filename="${r.valeur.nom}"`)
+      .header('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      .send(Buffer.from(r.valeur.contenu))
+  })
 
 }

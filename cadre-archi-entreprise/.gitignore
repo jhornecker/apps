@@ -14,3 +14,4 @@ __pycache__/
 .venv/
 referentiel-local/
 !outillage/tests/fixtures/depcruise/node_modules/
+gabarits/

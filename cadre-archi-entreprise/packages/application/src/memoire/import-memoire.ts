@@ -1,0 +1,31 @@
+import { err, ok, type ErreurMetier, type Result } from '@cadre/domaine'
+import { GABARITS, type Langue, type NomGabarit } from '../import/gabarits.ts'
+import type { Classeur, FabriqueGabarits, LecteurClasseur } from '../ports/import.ts'
+
+/** Lecteur de test : le « fichier » est le classeur lui-même, en JSON (`octetsDe`). Tout autre contenu est refusé. */
+/** JSON en ASCII pur (les caractères hors ASCII sont échappés) : octets = codes de caractères. */
+const versOctets = (valeur: unknown): Uint8Array =>
+  Uint8Array.from(JSON.stringify(valeur).replace(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`), (c) => c.charCodeAt(0))
+
+export class LecteurClasseurMemoire implements LecteurClasseur {
+  static octetsDe(classeur: Classeur): Uint8Array {
+    return versOctets(classeur)
+  }
+
+  lire(octets: Uint8Array): Result<Classeur, ErreurMetier> {
+    try {
+      const lu = JSON.parse(String.fromCharCode(...octets)) as Classeur
+      return Array.isArray(lu.feuilles) ? ok(lu) : err({ code: 'import_refuse', raison: 'format' })
+    } catch {
+      return err({ code: 'import_refuse', raison: 'format' })
+    }
+  }
+}
+
+/** Fabrique de test : un gabarit = ses feuilles et leurs clés de colonnes, en JSON. */
+export class FabriqueGabaritsMemoire implements FabriqueGabarits {
+  produire(nom: NomGabarit, langue: Langue): Uint8Array {
+    const feuilles = GABARITS[nom].map((f) => ({ nom: f.nom, lignes: [f.colonnes.map((c) => c.cle)] }))
+    return versOctets({ langue, feuilles })
+  }
+}

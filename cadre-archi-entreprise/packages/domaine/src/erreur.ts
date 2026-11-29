@@ -1,5 +1,16 @@
 import type { AdrId, IniId, NcId, TypeObjet } from './id.ts'
 
+export type RaisonImportRefuse =
+  | 'format'
+  | 'macros'
+  | 'formule'
+  | 'liens_externes'
+  | 'taille'
+  | 'structure'
+  | 'gabarit_inconnu'
+  | 'colonne_manquante'
+  | 'colonne_inconnue'
+
 /**
  * Erreurs métier : codes neutres et paramètres, jamais de libellé (les textes sont dans les fichiers de langue).
  * Elles sont **retournées** (`Result`), jamais levées.
@@ -19,6 +30,14 @@ export type ErreurMetier =
   | { readonly code: 'initiative_transitoire_sans_echeance'; readonly initiative: IniId }
   | { readonly code: 'objet_deja_existant'; readonly id: string }
   | { readonly code: 'piece_jointe_refusee'; readonly raison: 'type' | 'taille' | 'vide' | 'nom' }
+  /** Fichier d'import refusé : `feuille`, `ligne` et `colonne` situent le problème quand il y en a un. */
+  | {
+      readonly code: 'import_refuse'
+      readonly raison: RaisonImportRefuse
+      readonly feuille?: string
+      readonly ligne?: number
+      readonly colonne?: string
+    }
   /** L'objet est dans un état qui ne permet pas la commande (statut final, issue déjà donnée…). */
   | { readonly code: 'etat_incompatible'; readonly id: string; readonly statut: string }
 

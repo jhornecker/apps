@@ -9,13 +9,15 @@
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/main.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\""
+    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/main.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "gabarits": "tsx src/gabarits-cli.ts"
   },
   "dependencies": {
     "@cadre/adaptateur-configuration": "workspace:*",
     "@cadre/adaptateur-fichiers": "workspace:*",
     "@cadre/adaptateur-identite": "workspace:*",
     "@cadre/adaptateur-sqlite": "workspace:*",
+    "@cadre/adaptateur-xlsx": "workspace:*",
     "@cadre/application": "workspace:*",
     "@cadre/domaine": "workspace:*",
     "@fastify/rate-limit": "11.3.0",

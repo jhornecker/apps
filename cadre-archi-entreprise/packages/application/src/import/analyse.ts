@@ -1,0 +1,123 @@
+import { err, ok, type ErreurMetier, type ObjetPrepare, type Result, type TypeImportable, type TypeObjet } from '@cadre/domaine'
+import type { DepotObjets } from '../ports/depot-objets.ts'
+import type { Cellule, Classeur } from '../ports/import.ts'
+import { FEUILLES, type FeuilleGabarit } from './gabarits.ts'
+import { interpreter } from './interpreter.ts'
+
+export const MAX_LIGNES = 5000
+
+/** Titre comparable : sans casse, accents ni ponctuation. */
+export const normaliser = (titre: string): string =>
+  titre.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '')
+
+/** Objets du référentiel qui servent à repérer doublons et cibles de liens. */
+export type Existants = ReadonlyMap<string, { readonly type: TypeObjet; readonly titre: string; readonly norme: string }>
+
+export const lireExistants = async (depot: DepotObjets): Promise<Existants> => {
+  const m = new Map<string, { type: TypeObjet; titre: string; norme: string }>()
+  for (const type of ['regle', 'enjeu', 'gap', 'application', 'initiative'] as const) {
+    for (const o of await depot.lister(type)) m.set(o.id, { type: o.type, titre: o.titre, norme: normaliser(o.titre) })
+  }
+  return m
+}
+
+const enTexte = (c: Cellule | undefined): string => (c === null || c === undefined ? '' : typeof c === 'string' ? c.trim() : String(c))
+
+/** Index du lot (ID et titres normalisés) : évite de comparer chaque ligne à toutes les autres. */
+export type ContexteLot = {
+  readonly parId: ReadonlyMap<string, readonly string[]>
+  readonly parTitre: ReadonlyMap<string, ReadonlyArray<{ cle: string; type: TypeImportable; id: string }>>
+}
+
+export const contexteLot = (objets: ReadonlyArray<Pick<ObjetPrepare, 'cle' | 'type' | 'brut'>>): ContexteLot => {
+  const parId = new Map<string, string[]>()
+  const parTitre = new Map<string, Array<{ cle: string; type: TypeImportable; id: string }>>()
+  for (const o of objets) {
+    const id = (o.brut['id'] ?? '').trim()
+    if (id !== '') parId.set(id, [...(parId.get(id) ?? []), o.cle])
+    const t = normaliser(o.brut['titre'] ?? '')
+    if (t !== '') parTitre.set(t, [...(parTitre.get(t) ?? []), { cle: o.cle, type: o.type, id }])
+  }
+  return { parId, parTitre }
+}
+
+/**
+ * Évalue un objet préparé : erreurs de cellules, liens vers des objets inconnus, doublons. Le contexte du lot contient
+ * aussi l'objet évalué (`cle`), que l'on écarte.
+ */
+export const evaluer = (
+  cle: string,
+  type: TypeImportable,
+  brut: Readonly<Record<string, string>>,
+  lot: ContexteLot,
+  existants: Existants,
+): Pick<ObjetPrepare, 'id' | 'erreurs' | 'doublons'> => {
+  const lu = interpreter(type, brut)
+  const erreurs = [...lu.erreurs]
+  for (const lien of lu.liens) {
+    const colonne = FEUILLES.find((f) => f.type === type)?.colonnes.find((c) => c.lien?.type === lien.type)?.cle ?? ''
+    if (!existants.has(lien.cible) && !lot.parId.has(lien.cible) && !erreurs.some((e) => e.colonne === colonne)) {
+      erreurs.push({ colonne, code: 'lien_cible_inconnue' })
+    }
+  }
+  const doublons: ObjetPrepare['doublons'] = []
+  if (lu.id !== '') {
+    for (const autre of lot.parId.get(lu.id) ?? []) if (autre !== cle) doublons.push({ nature: 'id_fichier', avec: autre })
+    if (existants.has(lu.id)) doublons.push({ nature: 'id_referentiel', avec: lu.id })
+  }
+  const titre = normaliser(brut['titre'] ?? '')
+  if (titre !== '') {
+    for (const a of lot.parTitre.get(titre) ?? []) if (a.cle !== cle && a.type === type && a.id !== lu.id) doublons.push({ nature: 'titre_proche', avec: a.cle })
+    for (const [id, o] of existants) if (o.type === type && id !== lu.id && o.norme === titre) doublons.push({ nature: 'titre_proche', avec: id })
+  }
+  return { id: lu.id, erreurs, doublons }
+}
+
+/** Lignes de données d'une feuille : en-têtes (ligne 1), libellés (ligne 2, ignorés), données dès la ligne 3. */
+const lireFeuille = (
+  feuille: FeuilleGabarit,
+  lignes: ReadonlyArray<readonly Cellule[]>,
+  nom: string,
+): Result<Array<{ ligne: number; brut: Record<string, string> }>, ErreurMetier> => {
+  const entetes = (lignes[0] ?? []).map(enTexte)
+  const connues = new Set(feuille.colonnes.map((c) => c.cle))
+  for (const e of entetes) if (e !== '' && !connues.has(e)) return err({ code: 'import_refuse', raison: 'colonne_inconnue', feuille: nom, colonne: e.slice(0, 64) })
+  if (new Set(entetes.filter((e) => e !== '')).size !== entetes.filter((e) => e !== '').length) return err({ code: 'import_refuse', raison: 'structure', feuille: nom })
+  for (const c of feuille.colonnes) {
+    if (c.obligatoire && !entetes.includes(c.cle)) return err({ code: 'import_refuse', raison: 'colonne_manquante', feuille: nom, colonne: c.cle })
+  }
+  const donnees: Array<{ ligne: number; brut: Record<string, string> }> = []
+  for (let i = 2; i < lignes.length; i++) {
+    const cellules = lignes[i] ?? []
+    const brut: Record<string, string> = {}
+    entetes.forEach((e, j) => {
+      if (e !== '') brut[e] = enTexte(cellules[j])
+    })
+    if (Object.values(brut).every((v) => v === '')) continue
+    donnees.push({ ligne: i + 1, brut })
+  }
+  if (donnees.length > MAX_LIGNES) return err({ code: 'import_refuse', raison: 'taille', feuille: nom })
+  return ok(donnees)
+}
+
+/** Prépare les objets d'un classeur : rien n'est écrit, tout est évalué (erreurs, doublons, liens). */
+export const preparerObjets = (classeur: Classeur, existants: Existants): Result<ObjetPrepare[], ErreurMetier> => {
+  const objets: ObjetPrepare[] = []
+  let connue = false
+  for (const feuille of FEUILLES) {
+    const trouvee = classeur.feuilles.find((f) => f.nom === feuille.nom)
+    if (trouvee === undefined) continue
+    connue = true
+    const lues = lireFeuille(feuille, trouvee.lignes, feuille.nom)
+    if (!lues.ok) return lues
+    for (const { ligne, brut } of lues.valeur) {
+      objets.push({
+        cle: `${feuille.nom}:${String(ligne)}`, type: feuille.type, feuille: feuille.nom, ligne, id: (brut['id'] ?? '').trim(),
+        statut: 'a_revoir', brut, erreurs: [], doublons: [], integreAvec: null,
+      })
+    }
+  }
+  if (!connue) return err({ code: 'import_refuse', raison: 'gabarit_inconnu' })
+  const lot = contexteLot(objets)
+  return ok(objets.map((o) => ({ ...o, ...evaluer(o.cle, o.type, o.brut, lot, existants) })))
+}

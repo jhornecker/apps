@@ -1,0 +1,58 @@
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { LotId, type LotImport } from '@cadre/domaine'
+import { ZonePreparationMemoire } from '@cadre/application'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { ZonePreparationFichiers } from '../src/index.ts'
+
+const lot = (id: string): LotImport => ({
+  id: LotId.parse(id), fichier: 'x.xlsx', auteur: 'a.durand', deposeLe: '2026-11-29',
+  objets: [{ cle: 'regles:3', type: 'regle', feuille: 'regles', ligne: 3, id: 'REG-DON-01', statut: 'a_revoir', brut: { id: 'REG-DON-01', titre: 'é' }, erreurs: [], doublons: [], integreAvec: null }],
+})
+
+let dossier: string
+beforeEach(async () => {
+  dossier = await mkdtemp(join(tmpdir(), 'cadre-prep-'))
+})
+afterEach(async () => {
+  await rm(dossier, { recursive: true, force: true })
+})
+
+/** Même suite pour la zone en mémoire et la zone fichiers (contrat du port). */
+const contrat = (nom: string, fabrique: () => ZonePreparationFichiers | ZonePreparationMemoire) =>
+  describe(`ZonePreparation · ${nom}`, () => {
+    it('écrit, relit à l\'identique, remplace et liste', async () => {
+      const zone = fabrique()
+      expect(await zone.lire(LotId.parse('IMP-2026-001'))).toBeUndefined()
+      await zone.ecrire(lot('IMP-2026-001'))
+      await zone.ecrire(lot('IMP-2026-002'))
+      expect(await zone.lire(LotId.parse('IMP-2026-001'))).toEqual(lot('IMP-2026-001'))
+      await zone.ecrire({ ...lot('IMP-2026-001'), fichier: 'y.xlsx' })
+      expect((await zone.lire(LotId.parse('IMP-2026-001')))?.fichier).toBe('y.xlsx')
+      expect((await zone.lister()).map((l) => l.id).sort()).toEqual(['IMP-2026-001', 'IMP-2026-002'])
+    })
+  })
+
+contrat('mémoire', () => new ZonePreparationMemoire())
+describe('ZonePreparationFichiers', () => {
+  contrat('fichiers', () => new ZonePreparationFichiers(dossier))
+
+  it('crée le dossier, écrit de façon atomique (aucun fichier temporaire restant) et refuse un lot invalide', async () => {
+    const zone = new ZonePreparationFichiers(join(dossier, 'sous', 'preparation'))
+    await zone.ecrire(lot('IMP-2026-001'))
+    expect(await readdir(join(dossier, 'sous', 'preparation'))).toEqual(['IMP-2026-001.json'])
+    await expect(zone.ecrire({ ...lot('IMP-2026-001'), auteur: '' })).rejects.toThrow()
+  })
+
+  it('ignore un fichier corrompu, un nom inattendu ou un ID hors motif, sans jamais sortir du dossier', async () => {
+    const zone = new ZonePreparationFichiers(dossier)
+    await zone.ecrire(lot('IMP-2026-001'))
+    await writeFile(join(dossier, 'IMP-2026-002.json'), '{pas du json')
+    await writeFile(join(dossier, 'IMP-2026-003.json'), JSON.stringify({ id: 'IMP-2026-003' }))
+    await writeFile(join(dossier, 'autre.json'), '{}')
+    expect((await zone.lister()).map((l) => l.id)).toEqual(['IMP-2026-001'])
+    expect(await zone.lire(LotId.parse('IMP-2026-002'))).toBeUndefined()
+    expect(await zone.lire('../../etc/passwd' as never)).toBeUndefined()
+  })
+})

@@ -20,12 +20,17 @@ export const urlAmont = (apiUrl: string, chemin: string, recherche: string): URL
 }
 
 export const LIMITE_CORPS = 1_048_576
-/** Seule commande qui porte un fichier : base64 dans du JSON. */
+/** Commandes qui portent un fichier : base64 dans du JSON. */
 export const CHEMIN_DEPOT_DOCUMENT = 'commandes/joindreDocument'
+export const CHEMIN_DEPOT_IMPORT = 'commandes/importerDocuments'
 
 /** Taille maximale du corps relayé : 1 Mo, sauf le dépôt d'un document (taille du fichier en base64 + enveloppe JSON, comme l'API). */
-export const limiteCorps = (chemin: string, tailleMaxDocument: number): number =>
-  chemin.split('/').filter((s) => s !== '').join('/') === CHEMIN_DEPOT_DOCUMENT ? Math.ceil(tailleMaxDocument * 1.4) + 4096 : LIMITE_CORPS
+export const limiteCorps = (chemin: string, tailleMaxDocument: number, tailleMaxImport: number = tailleMaxDocument): number => {
+  const normalise = chemin.split('/').filter((s) => s !== '').join('/')
+  if (normalise === CHEMIN_DEPOT_DOCUMENT) return Math.ceil(tailleMaxDocument * 1.4) + 4096
+  // Dépôt d'un classeur d'import : même enveloppe base64 que les pièces jointes, avec sa propre taille maximale.
+  return normalise === CHEMIN_DEPOT_IMPORT ? Math.ceil(tailleMaxImport * 1.4) + 4096 : LIMITE_CORPS
+}
 
 /** `Content-Disposition` de l'API, relayé seulement s'il force le téléchargement : le navigateur n'affiche jamais une pièce jointe. */
 export const enteteTelechargement = (valeur: string | null): string | undefined =>

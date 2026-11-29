@@ -14,6 +14,8 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'chemin_hors_racine':
     case 'piece_jointe_refusee':
       return erreur.code === 'piece_jointe_refusee' && erreur.raison === 'taille' ? 413 : 400
+    case 'import_refuse':
+      return erreur.raison === 'taille' ? 413 : 422
     case 'objet_deja_existant':
     case 'etat_incompatible':
       return 409

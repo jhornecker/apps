@@ -49,6 +49,16 @@ export const PERMISSIONS = {
   creerGap: ARCHITECTE,
   creerEnjeu: ARCHITECTE,
   mettreAJourApplication: ARCHITECTE,
+  // Import par gabarits : réservé à l'architecte (spec : « valider l'import »)
+  obtenirGabarit: ARCHITECTE,
+  importerDocuments: ARCHITECTE,
+  listerLotsImport: ARCHITECTE,
+  lireLotImport: ARCHITECTE,
+  corrigerObjetImporte: ARCHITECTE,
+  validerObjetImporte: ARCHITECTE,
+  validerObjetsImportes: ARCHITECTE,
+  rejeterObjetImporte: ARCHITECTE,
+  fusionnerObjetImporte: ARCHITECTE,
   // Revues
   planifierRevue: ARCHITECTE,
   proposerOrdreDuJour: ARCHITECTE,
