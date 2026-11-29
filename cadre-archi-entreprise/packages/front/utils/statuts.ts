@@ -1,0 +1,30 @@
+import type { TypeObjet } from '~/composables/useI18nStatut'
+
+/** Les cinq couleurs de statut de la spec : identiques dans tous les thèmes. */
+export type CouleurStatut = 'conforme' | 'attente' | 'ecart' | 'derogation' | 'brouillon'
+
+/** Couleur de chaque code neutre de statut. Un code absent (ou un type inconnu) est gris. */
+const COULEURS: Record<TypeObjet, Record<string, CouleurStatut>> = {
+  regle: { brouillon: 'brouillon', active: 'conforme', retiree: 'brouillon' },
+  enjeu: { propose: 'attente', valide: 'conforme', abandonne: 'brouillon' },
+  gap: { ouvert: 'ecart', couvert: 'conforme', resorbe: 'conforme', abandonne: 'brouillon' },
+  application: { actuelle: 'conforme', cible: 'attente', a_decommissionner: 'derogation', decommissionnee: 'brouillon' },
+  initiative: {
+    brouillon: 'brouillon',
+    en_qualification: 'attente',
+    en_instruction: 'attente',
+    en_arbitrage: 'attente',
+    decidee: 'conforme',
+    en_realisation: 'conforme',
+    cloturee: 'conforme',
+    abandonnee: 'brouillon',
+  },
+  adr: { brouillon: 'brouillon', propose: 'attente', accepte: 'conforme', refuse: 'ecart', remplace: 'brouillon', deprecie: 'brouillon' },
+  revue: { planifiee: 'attente', ordre_du_jour_valide: 'attente', tenue: 'conforme', close: 'conforme' },
+  nc: { ouverte: 'ecart', acceptee: 'derogation', en_remediation: 'attente', levee: 'conforme' },
+}
+
+export const couleurStatut = (type: TypeObjet, code: string): CouleurStatut => COULEURS[type]?.[code] ?? 'brouillon'
+
+/** Pour le test de couverture : les codes de statut connus de chaque type. */
+export const codesStatut = (type: TypeObjet): readonly string[] => Object.keys(COULEURS[type])

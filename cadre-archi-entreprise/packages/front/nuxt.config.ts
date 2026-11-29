@@ -2,7 +2,9 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
   devtools: { enabled: false },
   telemetry: false,
-  css: ['~/assets/themes/clair.css'],
+  // Composants du socle utilisables sans préfixe de dossier : <Pill>, <IdLink>…
+  components: [{ path: '~/components/socle', pathPrefix: false }, '~/components'],
+  css: ['~/assets/themes/clair.css', '~/assets/themes/ardoise.css', '~/assets/themes/sombre.css', '~/assets/themes/chaud.css'],
   app: { head: { htmlAttrs: { lang: 'fr' } } },
   typescript: { strict: true, typeCheck: false },
   runtimeConfig: {

@@ -1,0 +1,155 @@
+// @vitest-environment node
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import { messages } from '~/i18n/messages'
+import { calculerBadges } from '~/utils/badges'
+import { decouperIds, estId, lienFiche, typeDeId } from '~/utils/ids'
+import { RUBRIQUES, rubriqueDeRoute } from '~/utils/menu'
+import { codesStatut, couleurStatut } from '~/utils/statuts'
+import { filtrerLignes, trierLignes } from '~/utils/tableau'
+import { basculerSombre, THEMES, themeValide } from '~/utils/themes'
+import type { TypeObjet } from '~/composables/useI18nStatut'
+
+const racine = fileURLToPath(new URL('../..', import.meta.url))
+const TYPES: TypeObjet[] = ['regle', 'enjeu', 'gap', 'application', 'initiative', 'adr', 'revue', 'nc']
+
+describe('thèmes', () => {
+  it('une valeur hors liste retombe sur le clair', () => {
+    expect(themeValide('sombre')).toBe('sombre')
+    expect(themeValide('violet')).toBe('clair')
+    expect(themeValide(undefined)).toBe('clair')
+    expect(themeValide('</style>')).toBe('clair')
+  })
+  it('la bascule va du sombre au clair et de tout autre thème au sombre', () => {
+    expect(basculerSombre('clair')).toBe('sombre')
+    expect(basculerSombre('chaud')).toBe('sombre')
+    expect(basculerSombre('sombre')).toBe('clair')
+  })
+  it('chaque thème a son fichier ; seul le clair définit les couleurs de statut', () => {
+    const dossier = join(racine, 'assets/themes')
+    expect(readdirSync(dossier).sort()).toEqual(THEMES.map((t) => `${t}.css`).sort())
+    for (const theme of THEMES) {
+      const css = readFileSync(join(dossier, `${theme}.css`), 'utf8')
+      if (theme === 'clair') expect(css).toMatch(/--statut-conforme:/)
+      else {
+        expect(css, theme).not.toMatch(/--statut-/)
+        expect(css, theme).toContain(`:root[data-theme='${theme}']`)
+      }
+    }
+  })
+  it('les quatre thèmes définissent les mêmes variables de base', () => {
+    const base = ['--fond', '--surface', '--texte', '--texte-secondaire', '--couleur-accent', '--bordure']
+    for (const theme of THEMES) {
+      const css = readFileSync(join(racine, 'assets/themes', `${theme}.css`), 'utf8')
+      for (const v of base) expect(css, `${theme} ${v}`).toContain(`${v}:`)
+    }
+  })
+  it('aucune couleur en dur (hex, rgb, hsl) dans les composants du socle ni dans la mise en page', () => {
+    const fichiers = [...readdirSync(join(racine, 'components/socle')).map((f) => join('components/socle', f)), 'layouts/default.vue', 'error.vue']
+    for (const f of fichiers) {
+      const source = readFileSync(join(racine, f), 'utf8')
+      expect(source.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/g) ?? [], f).toEqual([])
+    }
+  })
+})
+
+describe('statuts', () => {
+  it('tous les codes traduits ont une couleur, et inversement', () => {
+    for (const type of TYPES) {
+      const traduits = Object.keys((messages['fr']?.['statut'] as Record<string, Record<string, string>>)[type] ?? {}).sort()
+      expect([...codesStatut(type)].sort(), type).toEqual(traduits)
+    }
+  })
+  it('les couleurs de la spec : accepté vert, en attente orange, écart rouge, dérogation violet, brouillon gris', () => {
+    expect(couleurStatut('adr', 'accepte')).toBe('conforme')
+    expect(couleurStatut('adr', 'propose')).toBe('attente')
+    expect(couleurStatut('nc', 'ouverte')).toBe('ecart')
+    expect(couleurStatut('nc', 'acceptee')).toBe('derogation')
+    expect(couleurStatut('adr', 'brouillon')).toBe('brouillon')
+  })
+  it('un code inconnu est gris', () => {
+    expect(couleurStatut('adr', 'inconnu')).toBe('brouillon')
+  })
+})
+
+describe('ID', () => {
+  it.each(['INI-009', 'ADR-034', 'REG-DON-01', 'REG-SAAS-02', 'G-03', 'ENJ-02', 'APP-012', 'REV-2026-12', 'NC-014'])('%s est un ID', (id) => {
+    expect(estId(id)).toBe(true)
+    expect(typeDeId(id)).toBeDefined()
+  })
+  it.each(['INI-9', 'ini-009', 'INI-009 ', '../etc', 'INI-009/../x', 'CAP-04', ''])('%j n’en est pas un', (id) => {
+    expect(estId(id)).toBe(false)
+  })
+  it('lienFiche encode l’ID', () => {
+    expect(lienFiche('INI-009')).toBe('/fiches/INI-009')
+    expect(lienFiche('a/b')).toBe('/fiches/a%2Fb')
+  })
+  it('découpe un texte en morceaux, ID entiers seulement', () => {
+    expect(decouperIds('Voir INI-009 et REG-SAAS-02, pas XINI-009 ni INI-0091x')).toEqual([
+      { texte: 'Voir ', id: false },
+      { texte: 'INI-009', id: true },
+      { texte: ' et ', id: false },
+      { texte: 'REG-SAAS-02', id: true },
+      { texte: ', pas XINI-009 ni INI-0091x', id: false },
+    ])
+  })
+})
+
+describe('menu', () => {
+  it('toutes les rubriques ont un libellé, une route unique, et la spec est respectée (10 + 2)', () => {
+    const libelles = messages['fr']?.['navigation'] as Record<string, string>
+    for (const r of RUBRIQUES) expect(libelles[r.cle], r.cle).toBeTruthy()
+    expect(new Set(RUBRIQUES.map((r) => r.route)).size).toBe(RUBRIQUES.length)
+    expect(RUBRIQUES.filter((r) => r.groupe === 'principal')).toHaveLength(10)
+    expect(RUBRIQUES.filter((r) => r.groupe === 'configuration').map((r) => r.cle)).toEqual(['import', 'parametrage'])
+  })
+  it('retrouve la rubrique d’une route, sous-pages comprises', () => {
+    expect(rubriqueDeRoute('/initiatives')?.cle).toBe('initiatives')
+    expect(rubriqueDeRoute('/initiatives/INI-009')?.cle).toBe('initiatives')
+    expect(rubriqueDeRoute('/initiativesX')).toBeUndefined()
+  })
+})
+
+describe('badges', () => {
+  const flash = { indicateurs: { initiativesEnInstruction: 14, decisionsAArbitrer: { total: 6, plusDe30Jours: 2 }, ncOuvertes: { total: 0 } } }
+  it('calcule les badges depuis les requêtes existantes ; zéro = pas de badge ; ADR > 30 j en alerte', () => {
+    expect(calculerBadges({ flash, matrice: { alertes: { gapsSansInitiative: ['G-01', 'G-02'] } }, reglesActives: new Array(64).fill(0) })).toEqual({
+      initiativesEnInstruction: { valeur: 14, alerte: false },
+      adrEnAttente: { valeur: 6, alerte: true },
+      gapsSansInitiative: { valeur: 2, alerte: false },
+      reglesActives: { valeur: 64, alerte: false },
+    })
+  })
+  it('ADR en attente tous récents : pas d’alerte ; source absente : pas de badge', () => {
+    const b = calculerBadges({ flash: { indicateurs: { ...flash.indicateurs, decisionsAArbitrer: { total: 3, plusDe30Jours: 0 } } } })
+    expect(b.adrEnAttente).toEqual({ valeur: 3, alerte: false })
+    expect(b.gapsSansInitiative).toBeUndefined()
+    expect(b.reglesActives).toBeUndefined()
+  })
+})
+
+describe('tableau', () => {
+  const lignes = [
+    { id: 'a', titre: 'Écran 10', n: 3 },
+    { id: 'b', titre: 'écran 2', n: null },
+    { id: 'c', titre: 'Zèbre', n: 1 },
+  ]
+  it('trie avec ordre naturel, sans casse, vides en dernier dans les deux sens', () => {
+    expect(trierLignes(lignes, 'titre', 'asc').map((l) => l.id)).toEqual(['b', 'a', 'c'])
+    expect(trierLignes(lignes, 'n', 'asc').map((l) => l.id)).toEqual(['c', 'a', 'b'])
+    expect(trierLignes(lignes, 'n', 'desc').map((l) => l.id)).toEqual(['a', 'c', 'b'])
+  })
+  it('le tri est stable et ne modifie pas l’entrée', () => {
+    const copie = [...lignes]
+    trierLignes(lignes, 'titre', 'desc')
+    expect(lignes).toEqual(copie)
+  })
+  it('filtre sans casse ni accents sur les colonnes données', () => {
+    expect(filtrerLignes(lignes, 'ECRAN', ['titre']).map((l) => l.id)).toEqual(['a', 'b'])
+    expect(filtrerLignes(lignes, 'zebre', ['titre']).map((l) => l.id)).toEqual(['c'])
+    expect(filtrerLignes(lignes, '  ', ['titre'])).toHaveLength(3)
+    expect(filtrerLignes(lignes, '3', ['titre'])).toHaveLength(0)
+  })
+})

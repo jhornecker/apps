@@ -1,0 +1,10 @@
+/* Thème chaud : crème et terre cuite. Ne redéfinit jamais les couleurs de statut. */
+:root[data-theme='chaud'] {
+  --fond: #faf5ee;
+  --surface: #fffdf9;
+  --surface-douce: #f4e8d8;
+  --texte: #2b2118;
+  --texte-secondaire: #6a5846;
+  --couleur-accent: #b04a1f;
+  --bordure: #e8dccb;
+}
