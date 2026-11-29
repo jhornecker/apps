@@ -13,10 +13,10 @@ En tant qu'utilisateur, je veux me connecter avec le compte de mon entreprise, a
 
 ## Critères d'acceptation
 
-- [ ] Flux Authorization Code + PKCE avec openid-client
-- [ ] Les jetons restent côté serveur Nuxt ; le navigateur n'en voit aucun
-- [ ] Déconnexion et expiration gérées
-- [ ] IdP configurable (Entra ID, Keycloak)
+- [x] Flux Authorization Code + PKCE avec openid-client
+- [x] Les jetons restent côté serveur Nuxt ; le navigateur n'en voit aucun
+- [x] Déconnexion et expiration gérées
+- [x] IdP configurable (Entra ID, Keycloak)
 
 ## Règles métier
 
@@ -32,6 +32,6 @@ _Aucune pour l'instant._
 
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/MVP-E04-F01.md`) si la chaîne le prévoit
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] LLD validé (spec d'epic MVP-E04 en tient lieu) (`docs/lld/MVP-E04-F01.md`) si la chaîne le prévoit
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible

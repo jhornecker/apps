@@ -5,6 +5,11 @@ import { construireEntetesAmont, urlAmont } from '../bff/proxy'
 export default defineEventHandler(async (event) => {
   const bff = useBff()
   const req = versRequeteBff(event)
+  const refus = await bff.controlerEcriture(req)
+  if (refus !== undefined) {
+    setResponseStatus(event, refus.statut)
+    return refus.corps
+  }
   const acces = await bff.jetonPourApi(req)
   if (acces === undefined) {
     setResponseStatus(event, 401)
@@ -15,13 +20,24 @@ export default defineEventHandler(async (event) => {
     setResponseStatus(event, 400)
     return { erreur: 'chemin_invalide' }
   }
+  const LIMITE = 1_048_576
+  if (Number(req.entete('content-length') ?? 0) > LIMITE) {
+    setResponseStatus(event, 413)
+    return { erreur: 'corps_trop_grand' }
+  }
   const corps = ['GET', 'HEAD'].includes(event.method) ? undefined : await readRawBody(event, false)
+  if (corps !== undefined && corps.length > LIMITE) {
+    setResponseStatus(event, 413)
+    return { erreur: 'corps_trop_grand' }
+  }
   const reponse = await fetch(cible, {
     method: event.method,
     headers: construireEntetesAmont(req.entete, acces.jeton),
     ...(corps !== undefined ? { body: new Uint8Array(corps) } : {}),
     redirect: 'manual',
+    signal: AbortSignal.timeout(30_000),
   })
+  if (reponse.status === 401) await bff.terminerSession(req)
   setResponseStatus(event, reponse.status)
   setResponseHeader(event, 'cache-control', 'no-store')
   const type = reponse.headers.get('content-type')

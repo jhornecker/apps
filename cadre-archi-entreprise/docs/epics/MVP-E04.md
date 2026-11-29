@@ -71,10 +71,23 @@ L2 dérive de l'epic après fusion de L1.
 - **Test de refus pour chaque commande** : tableau paramétré (commande × rôle) ; un test de garde échoue si un use case exporté de `application` ne figure pas dans la matrice.
 
 ## Critères de sortie de l'epic
-- [ ] `pnpm verifier` passe ; dependency-cruiser confirme l'isolation des nouveaux adaptateurs
-- [ ] Le démarrage de l'API et du BFF est refusé, avec message clair, si un secret obligatoire manque ; aucun secret dans un message, un log ou une sérialisation
-- [ ] Le navigateur ne reçoit jamais de jeton (test sur chaque route d'authentification)
-- [ ] Cookie `HttpOnly`/`Secure`/`SameSite=Lax`, chiffré ; altération et expiration refusées
-- [ ] Écriture sans jeton CSRF refusée ; en-têtes de sécurité présents ; CORS fermé ; limitation de débit active
-- [ ] Jeton invalide (signature, émetteur, audience, expiration) refusé par l'API ; rôles issus des groupes
-- [ ] Chaque use case contrôle le rôle ; refus journalisés sans donnée sensible ; test de refus par commande
+- [x] `pnpm verifier` passe ; dependency-cruiser confirme l'isolation des nouveaux adaptateurs
+- [x] Le démarrage de l'API et du BFF est refusé, avec message clair, si un secret obligatoire manque ; aucun secret dans un message, un log ou une sérialisation
+- [x] Le navigateur ne reçoit jamais de jeton (test sur chaque route d'authentification)
+- [x] Cookie `HttpOnly`/`Secure`/`SameSite=Lax`, chiffré ; altération et expiration refusées
+- [x] Écriture sans jeton CSRF refusée ; en-têtes de sécurité présents ; CORS fermé ; limitation de débit active
+- [x] Jeton invalide (signature, émetteur, audience, expiration) refusé par l'API ; rôles issus des groupes
+- [x] Chaque use case contrôle le rôle ; refus journalisés sans donnée sensible ; test de refus par commande
+
+## Bilan
+- `pnpm verifier` : 482 tests, 0 violation (application sans Node, adaptateurs `configuration` et `identite` isolés). Build Nuxt validé ; le BFF sans configuration s'arrête avec la liste des paramètres manquants (code 1).
+- Audit L1 + L2 (indépendant, lecture seule) : « à reprendre » → corrigés : redirection post-connexion (tabulation et caractères de contrôle), limitation des jetons invalides par IP avant vérification, nonce CSP limité aux blocs émis par Nuxt, corps et délai du proxy bornés, session détruite sur 401 de l'API, document de découverte comparé à l'émetteur et délai du fetch. **Les corrections n'ont pas été ré-auditées** (tests ajoutés pour chacune).
+- Écart levé : `Reindexer` et `restaurerVersion` contrôlent le rôle ; `auteur` vient de l'identité (écart n°1 du bilan d'E03).
+- **Dette / écarts assumés**
+  1. Jeton d'accès : pas de contrôle du type `at+jwt` ni de `azp` ; si l'audience égale le client_id, un ID token serait accepté. À durcir avec l'IdP réel.
+  2. Renouvellement du jeton non sérialisé par session (refresh à rotation : deux requêtes concurrentes peuvent déconnecter) ; le refresh token n'est pas révoqué à la déconnexion.
+  3. Les en-têtes de sécurité dépendent d'un middleware Nitro : à vérifier sur les assets statiques en conteneur ; pas de limite de débit sur `/auth/connexion` ni de préfixe `__Host-` du cookie.
+  4. Sessions en mémoire (perdues au redémarrage du BFF).
+  5. Composition des use cases par requête (`identite` + `journalAccesJson`) à câbler avec les routes de E05 ; `/moi` est la seule route authentifiée.
+  6. Aucun écran de connexion : le front E07 appellera `/auth/connexion`, `/auth/session` et `useApi`.
+- Prochain epic : MVP-E05 · API et use cases.

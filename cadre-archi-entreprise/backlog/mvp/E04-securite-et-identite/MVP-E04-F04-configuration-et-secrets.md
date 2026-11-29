@@ -13,10 +13,10 @@ En tant qu'administrateur, je veux que les secrets soient lus depuis l'environne
 
 ## Critères d'acceptation
 
-- [ ] Port Configuration, adaptateur variables d'environnement
-- [ ] Démarrage refusé si un secret obligatoire manque, avec un message clair
-- [ ] Aucun secret dans les logs
-- [ ] Point d'extension prêt pour un vault
+- [x] Port Configuration, adaptateur variables d'environnement
+- [x] Démarrage refusé si un secret obligatoire manque, avec un message clair
+- [x] Aucun secret dans les logs
+- [x] Point d'extension prêt pour un vault
 
 ## Règles métier
 
@@ -32,6 +32,6 @@ _Aucune pour l'instant._
 
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/MVP-E04-F04.md`) si la chaîne le prévoit
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] LLD validé (spec d'epic MVP-E04 en tient lieu) (`docs/lld/MVP-E04-F04.md`) si la chaîne le prévoit
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible
