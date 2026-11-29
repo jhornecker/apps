@@ -13,10 +13,11 @@ export type Reference = {
 /** « INI-006 · Référentiel client unique » : on n'affiche pas un ID seul quand son libellé est connu. */
 export const etiquette = (r: Pick<Reference, 'id' | 'titre'>): string => (r.titre === '' ? r.id : `${r.id} · ${r.titre}`)
 
-export const urlReferences = (texte: string, types: readonly TypeObjet[], statuts?: readonly string[], limite?: number): string => {
+export const urlReferences = (texte: string, types: readonly TypeObjet[], statuts?: readonly string[], limite?: number, pour?: 'ordre_du_jour'): string => {
   const p = new URLSearchParams({ texte, types: types.join(',') })
   if (statuts !== undefined && statuts.length > 0) p.set('statuts', statuts.join(','))
   if (limite !== undefined) p.set('limite', String(limite))
+  if (pour !== undefined) p.set('pour', pour)
   return `references?${p.toString()}`
 }
 

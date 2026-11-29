@@ -5,12 +5,14 @@ import { lireErreurApi, type ActionConfig } from '~/utils/actions'
 import { estId, typeDeId } from '~/utils/ids'
 import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
 import type { FicheVue } from '~/utils/fiches/types'
+import type { Reference } from '~/utils/references'
+import { configActionRevue, corpsRetraitAction, type ActionSuivi } from '~/utils/revues'
 
 /**
  * Fiche séance : ordre du jour (proposé automatiquement, l'architecte retient et valide), ADR inscrits avec leur issue,
  * clôture avec actions et compte rendu. Les règles (ordre, ADR requis, issues) restent dans les commandes.
  */
-type Sujet = { type: 'adr' | 'initiative'; id: string; raisons: string[]; attenteJours?: number; reports: number; signale: boolean }
+type Sujet = { type: 'adr' | 'initiative'; id: string; titre: string; raisons: string[]; attenteJours?: number; reports: number; signale: boolean }
 const props = defineProps<{ fiche: FicheVue }>()
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
@@ -40,20 +42,36 @@ const ajouterAction = (): void => {
 const peutGerer = computed(() => aRole('architecte'))
 /** Sujet ajouté à la main par recherche (ADR ou initiative) : il rejoint la liste proposée, coché, avant validation. */
 const ajout = ref('')
-watch(ajout, (id) => {
-  if (id === '') return
-  const type = typeDeId(id)
-  if ((type === 'adr' || type === 'initiative') && !propositions.value.some((s) => s.id === id)) {
-    propositions.value = [...propositions.value, { type, id, raisons: ['ajout_manuel'], reports: 0, signale: false }]
-    retenus.value = { ...retenus.value, [id]: true }
+const ajoute = (r: Reference): void => {
+  const type = typeDeId(r.id)
+  if ((type === 'adr' || type === 'initiative') && !propositions.value.some((s) => s.id === r.id)) {
+    propositions.value = [...propositions.value, { type, id: r.id, titre: r.titre, raisons: ['ajout_manuel'], reports: 0, signale: false }]
+    retenus.value = { ...retenus.value, [r.id]: true }
   }
-  ajout.value = ''
+}
+watch(ajout, (id) => {
+  if (id !== '') ajout.value = ''
 })
+/** Actions de suivi : ajout, modification et suppression à tout moment (revue close comprise). */
+const actionsSuivi = computed(() => (Array.isArray(props.fiche.brut['actions']) ? (props.fiche.brut['actions'] as ActionSuivi[]) : []))
+const edition = ref<{ config: ActionConfig } | undefined>(undefined)
+const supprimer = async (index: number): Promise<void> => {
+  message.value = ''
+  try {
+    await api.ecrire('commandes/gererActionRevue', 'POST', corpsRetraitAction(props.fiche.id, index))
+    emit('change')
+  } catch (e) {
+    erreur(e)
+  }
+}
 const peutDecider = computed(() => aRole('decideur'))
 const erreur = (e: unknown): void => {
   const err = lireErreurApi(e)
   const detail = err.chemin?.split('.').find((m) => estId(m)) ?? err.chemin ?? ''
-  message.value = te(`erreur.${err.code}`) ? t(`erreur.${err.code}`, { champ: detail }) : t('erreur.generique')
+  const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
+  const texte = te(cle) ? t(cle, { champ: detail }) : t('erreur.generique')
+  // L'objet refusé est nommé : « ADR-001 : … », pour savoir quoi décocher.
+  message.value = err.id !== undefined ? `${err.id} : ${texte}` : texte
 }
 
 const proposer = async (): Promise<void> => {
@@ -172,6 +190,8 @@ const decider = (adr: string): void => {
             id="seance-ajout"
             v-model="ajout"
             :types="['adr', 'initiative']"
+            pour="ordre_du_jour"
+            @selectionne="ajoute"
           />
         </div>
         <div
@@ -189,7 +209,10 @@ const decider = (adr: string): void => {
                   v-model="retenus[s.id]"
                   type="checkbox"
                 >
-                <IdLink :id="s.id" />
+                <IdLink
+                  :id="s.id"
+                  :titre="s.titre"
+                />
                 {{ s.raisons.map((r) => t(`seance.raison.${r}`)).join(', ') }}
                 <Pill
                   v-if="s.signale"
@@ -218,20 +241,51 @@ const decider = (adr: string): void => {
       </template>
     </Carte>
     <Carte :titre="t('seance.actions')">
+      <template
+        v-if="peutGerer"
+        #action
+      >
+        <button
+          type="button"
+          class="btn-action"
+          @click="edition = { config: configActionRevue('ajouter') }"
+        >
+          {{ t('seance.action_ajouter') }}
+        </button>
+      </template>
       <EtatVide
-        v-if="!Array.isArray(fiche.brut['actions']) || fiche.brut['actions'].length === 0"
+        v-if="actionsSuivi.length === 0"
         :titre="t('seance.aucune_action')"
         :texte="''"
       />
       <ul
         v-else
-        class="liste"
+        class="liste actions-suivi"
       >
         <li
-          v-for="(a, i) in (fiche.brut['actions'] as { libelle: string; responsable: string; echeance: string; statut: string }[])"
+          v-for="(a, i) in actionsSuivi"
           :key="i"
         >
-          {{ a.libelle }} · {{ a.responsable }} · {{ a.echeance }}
+          <span>{{ a.libelle }} · {{ a.responsable }} · {{ a.echeance }}</span>
+          <span class="statut-action">{{ te(`code.statut_action.${a.statut}`) ? t(`code.statut_action.${a.statut}`) : a.statut }}</span>
+          <template v-if="peutGerer">
+            <button
+              type="button"
+              class="btn-action"
+              :aria-label="t('seance.action_modifier_libelle', { libelle: a.libelle })"
+              @click="edition = { config: configActionRevue('modifier', a, i) }"
+            >
+              {{ t('seance.action_modifier') }}
+            </button>
+            <button
+              type="button"
+              class="btn-action"
+              :aria-label="t('seance.action_supprimer_libelle', { libelle: a.libelle })"
+              @click="supprimer(i)"
+            >
+              {{ t('seance.action_supprimer') }}
+            </button>
+          </template>
         </li>
       </ul>
     </Carte>
@@ -299,6 +353,13 @@ const decider = (adr: string): void => {
       </div>
     </Carte>
     <FormulaireCommande
+      v-if="edition"
+      :action="edition.config"
+      :id-objet="fiche.id"
+      @fait="edition = undefined; emit('change')"
+      @ferme="edition = undefined"
+    />
+    <FormulaireCommande
       v-if="decision"
       :action="decision.config"
       :id-objet="decision.idObjet"
@@ -313,6 +374,10 @@ const decider = (adr: string): void => {
 .erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 .info { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
 .sujets, .liste, ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.6rem; }
+.actions-suivi { list-style: none; padding: 0; }
+.actions-suivi li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.statut-action { color: var(--texte-secondaire); }
+.btn-action { margin-top: 0; padding: 0.15rem 0.7rem; }
 .sujets li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .issue { font-weight: 600; }
 h3 { margin: 1rem 0 0.4rem; font-size: 0.95rem; }

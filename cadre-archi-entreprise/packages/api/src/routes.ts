@@ -162,7 +162,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'proposerOrdreDuJour', strict({ revue: RevId }), z.object({
     revue: RevId,
     sujets: z.array(z.object({
-      type: z.enum(['adr', 'initiative']), id: z.string(), raisons: z.array(z.enum(['requis_avant', 'propose_ancien', 'derogation_echue', 'nc_majeure'])),
+      type: z.enum(['adr', 'initiative']), id: z.string(), titre: z.string(), raisons: z.array(z.enum(['requis_avant', 'propose_ancien', 'derogation_echue', 'nc_majeure'])),
       statut: z.string().optional(), attenteJours: z.number().optional(), reports: z.number(), signale: z.boolean(), references: z.array(z.string()),
     })),
   }), (c, e) => c.proposerOrdreDuJour(e))
@@ -173,6 +173,13 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'cloreRevue', strict({
     revue: RevId, actions: z.array(ActionRevue), compteRendu: optionnel(z.string()),
   }), sortieObjet, (c, e) => c.cloreRevue(e))
+
+  const actionRevue = ActionRevue
+  commande(serveur, deps, 'gererActionRevue', z.union([
+    strict({ revue: RevId, operation: z.literal('ajouter'), action: actionRevue }),
+    strict({ revue: RevId, operation: z.literal('modifier'), index: z.number().int().min(0), action: actionRevue }),
+    strict({ revue: RevId, operation: z.literal('retirer'), index: z.number().int().min(0) }),
+  ]), sortieObjet, (c, e) => c.gererActionRevue(e))
 
   // Non-conformités
   commande(serveur, deps, 'ouvrirNc', strict({
@@ -231,8 +238,9 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     types: liste(8).pipe(z.array(TypeObjet).min(1)),
     statuts: liste(10).optional(),
     limite: z.coerce.number().int().min(1).max(20).optional(),
+    pour: z.literal('ordre_du_jour').optional(),
   }), SortieReferences, (c, e) => c.chercherReferences({
-    texte: e.texte, types: e.types, ...(e.statuts === undefined ? {} : { statuts: e.statuts }), ...(e.limite === undefined ? {} : { limite: e.limite }),
+    texte: e.texte, types: e.types, ...(e.statuts === undefined ? {} : { statuts: e.statuts }), ...(e.limite === undefined ? {} : { limite: e.limite }), ...(e.pour === undefined ? {} : { pour: e.pour }),
   }))
   lecture(serveur, deps, '/recherche', z.object({ texte: z.string() }), SortieResumes, (c, e) => c.rechercher(e))
 

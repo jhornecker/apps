@@ -160,16 +160,17 @@ export const creationVisible = (rubrique: string, roles: readonly string[]): Act
   return c !== undefined && c.roles.some((r) => roles.includes(r)) ? c : undefined
 }
 
-export type ErreurApi = { statut: number | undefined; code: string; chemin: string | undefined; detail?: string | undefined }
+export type ErreurApi = { statut: number | undefined; code: string; chemin: string | undefined; detail?: string | undefined; id?: string | undefined }
 
 /** Lit l'erreur d'un appel (FetchError) : code neutre du corps `{ erreur: { code, chemin? } }`, sinon `inconnue`. */
 export const lireErreurApi = (e: unknown): ErreurApi => {
-  const x = e as { statusCode?: number; status?: number; data?: { erreur?: { code?: unknown; chemin?: unknown; detail?: unknown } } } | null
+  const x = e as { statusCode?: number; status?: number; data?: { erreur?: { code?: unknown; chemin?: unknown; detail?: unknown; id?: unknown } } } | null
   const corps = x?.data?.erreur
   return {
     statut: x?.statusCode ?? x?.status,
     code: typeof corps?.code === 'string' ? corps.code : 'inconnue',
     detail: typeof corps?.detail === 'string' ? corps.detail : undefined,
+    id: typeof corps?.id === 'string' ? corps.id : undefined,
     chemin: typeof corps?.chemin === 'string' && corps.chemin !== '' ? corps.chemin : undefined,
   }
 }

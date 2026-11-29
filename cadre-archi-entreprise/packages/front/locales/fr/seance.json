@@ -26,5 +26,11 @@
   "action_responsable": "Responsable",
   "action_echeance": "Échéance",
   "ajouter_action": "Ajouter l'action",
-  "ajouter_sujet": "Ajouter un sujet à l'ordre du jour (ADR ou initiative)"
+  "ajouter_sujet": "Ajouter un sujet à l'ordre du jour (ADR ou initiative)",
+  "action_modifier": "Modifier",
+  "action_supprimer": "Supprimer",
+  "action_modifier_libelle": "Modifier l'action {libelle}",
+  "action_supprimer_libelle": "Supprimer l'action {libelle}",
+  "action_ajouter": "Ajouter",
+  "action_erreur": "L'action n'a pas pu être supprimée."
 }

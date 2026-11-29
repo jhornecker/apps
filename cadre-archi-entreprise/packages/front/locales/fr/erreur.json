@@ -42,7 +42,8 @@
     "lien_introuvable": "Ce lien n'existe plus.",
     "lien_decision_prise": "Une décision est déjà prise en revue : l'inscription ne peut plus être retirée.",
     "lien_vers_soi_meme": "Un objet ne peut pas être lié à lui-même.",
-    "requis": "Ce champ est obligatoire."
+    "requis": "Ce champ est obligatoire.",
+    "action_introuvable": "Cette action n'existe plus : rechargez la fiche."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",

@@ -7,6 +7,7 @@ import EtatVide from '~/components/socle/EtatVide.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { creerI18n } from '~/i18n/options'
+import { configActionRevue, corpsRetraitAction } from '~/utils/revues'
 import { ACTIONS, actionsVisibles, construireCorps, type ActionConfig } from '~/utils/actions'
 import type { ObjetApi } from '~/utils/fiches/types'
 
@@ -55,9 +56,53 @@ describe('séance : ajouter un sujet par recherche', () => {
     const ligne = w.find('.propositions li')
     expect(ligne.exists()).toBe(true)
     expect(ligne.text()).toContain('ADR-002')
+    expect(ligne.text()).toContain('Remplacer l\'ERP')
     expect(ligne.text()).toContain('ajouté à la main')
     expect((ligne.find('input[type="checkbox"]').element as HTMLInputElement).checked).toBe(true)
     expect(w.text()).toContain('Valider l\'ordre du jour')
+    w.unmount()
+  })
+})
+
+describe('séance : refus nommé et actions de suivi', () => {
+  let ecrire: ReturnType<typeof vi.fn>
+  beforeEach(() => {
+    ecrire = vi.fn(async () => ({}))
+    vi.stubGlobal('computed', computed)
+    vi.stubGlobal('useSession', () => ({ aRole: (r: string) => r === 'architecte' }))
+    vi.stubGlobal('useApi', () => ({ lire: async () => [], ecrire }))
+    vi.stubGlobal('watch', watch)
+    vi.stubGlobal('ref', ref)
+  })
+  afterEach(() => { vi.unstubAllGlobals() })
+  const fiche = (actions: unknown[], statut = 'close') => ({ id: 'REV-2026-09', type: 'revue', statut, titre: 'DA', brut: { actions }, sections: [], onglets: [] }) as never
+
+  it('le formulaire d\'action : ajout vide, modification pré-remplie et désignée par son rang', () => {
+    const ajout = configActionRevue('ajouter')
+    expect(construireCorps(ajout, { 'action.libelle': 'Note', 'action.responsable': 'm.martin', 'action.echeance': '2027-01-15', 'action.statut': 'a_faire' }, 'REV-2026-09').corps).toEqual({
+      revue: 'REV-2026-09', operation: 'ajouter', action: { libelle: 'Note', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' },
+    })
+    const modif = configActionRevue('modifier', { libelle: 'Note', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' }, 2)
+    expect(modif.champs.map((c) => c.defaut)).toEqual(['Note', 'm.martin', '2027-01-15', 'a_faire'])
+    expect(modif.constantes).toEqual({ operation: 'modifier', index: 2 })
+    expect(corpsRetraitAction('REV-2026-09', 1)).toEqual({ revue: 'REV-2026-09', operation: 'retirer', index: 1 })
+  })
+  it('chaque action a ses boutons Modifier et Supprimer, même sur une revue close ; supprimer appelle la commande', async () => {
+    const w = mount(OngletSeance, { props: { fiche: fiche([{ libelle: 'Note', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' }]) }, global, attachTo: document.body })
+    expect(w.find('.actions-suivi').text()).toContain('À faire')
+    expect(w.find('[aria-label="Modifier l\'action Note"]').exists()).toBe(true)
+    await w.find('[aria-label="Supprimer l\'action Note"]').trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/gererActionRevue', 'POST', { revue: 'REV-2026-09', operation: 'retirer', index: 0 })
+    expect(w.emitted('change')).toHaveLength(1)
+    w.unmount()
+  })
+  it('un refus de la validation nomme l\'objet fautif', async () => {
+    ecrire.mockRejectedValueOnce({ statusCode: 409, data: { erreur: { code: 'etat_incompatible', id: 'ADR-001', statut: 'accepte' } } })
+    const w = mount(OngletSeance, { props: { fiche: fiche([], 'planifiee') }, global, attachTo: document.body })
+    await w.findAll('button').find((b) => b.text().includes('Proposer'))?.trigger('click')
+    await flushPromises()
+    expect(w.find('[role="alert"]').text()).toContain('ADR-001')
     w.unmount()
   })
 })

@@ -19,14 +19,16 @@ const props = defineProps<{
   statuts?: readonly string[] | undefined
   /** Valeurs littérales proposées en plus des objets (`fin_instruction`), retenues telles quelles. */
   fixes?: readonly string[] | undefined
+  /** `ordre_du_jour` : seulement ce qui peut être mis à l'ordre du jour d'une revue (le serveur filtre). */
+  pour?: 'ordre_du_jour' | undefined
   /** `id` de l'`input`, pour que le `<label for>` du formulaire le désigne. */
   id: string
   invalide?: boolean
   decrit?: string | undefined
 }>()
-const emit = defineEmits<{ 'update:modelValue': [id: string] }>()
+const emit = defineEmits<{ 'update:modelValue': [id: string]; selectionne: [objet: Reference] }>()
 const { t, te, d } = useI18n()
-const { suggestions, etat, actif, chercher, saisir, arreter } = useReferences(useApi().lire, () => ({ types: props.types, statuts: props.statuts }))
+const { suggestions, etat, actif, chercher, saisir, arreter } = useReferences(useApi().lire, () => ({ types: props.types, statuts: props.statuts, pour: props.pour }))
 
 const base = useId()
 const liste = `${base}-liste`
@@ -113,6 +115,7 @@ const choisir = (r: Choix): void => {
   arreter()
   actif.value = -1
   emit('update:modelValue', r.id)
+  if (r.fixe !== true) emit('selectionne', r)
 }
 const effacer = async (): Promise<void> => {
   retenu.value = undefined

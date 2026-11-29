@@ -53,7 +53,9 @@
     "lier_sert": "Lier un enjeu",
     "lier_porte_sur": "Lier une application",
     "lier_viole": "Lier une règle violée",
-    "lier_concerne": "Lier un objet concerné"
+    "lier_concerne": "Lier un objet concerné",
+    "ajouter_action_revue": "Ajouter une action",
+    "modifier_action_revue": "Modifier l'action"
   },
   "champ": {
     "vers": "Nouvelle étape",
@@ -106,7 +108,11 @@
     "date": "Date",
     "avec": "Fusionner avec (ID)",
     "bloquant": "Bloquant pour l'initiative",
-    "requisAvant": "Requis avant (revue, fin_instruction ou date)"
+    "requisAvant": "Requis avant (revue, fin_instruction ou date)",
+    "action_libelle": "Action",
+    "action_responsable": "Responsable",
+    "action_echeance": "Échéance",
+    "action_statut": "Statut"
   },
   "aide": {},
   "adr_genere": "Brouillon d'ADR rédigé par l'assistant : à relire et à valider.",

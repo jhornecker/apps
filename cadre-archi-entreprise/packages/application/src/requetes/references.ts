@@ -1,5 +1,5 @@
 import { err, ok, TYPES_OBJET, type DateIso, type Result, type TypeObjet } from '@cadre/domaine'
-import { validation, type ErreurCommande } from '../commandes/commun.ts'
+import { estDecidable, validation, type ErreurCommande } from '../commandes/commun.ts'
 import type { ResumeObjet } from '../ports/index-objets.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { DepsRequete } from './commun.ts'
@@ -50,6 +50,8 @@ export const chercherReferences =
     types: readonly TypeObjet[]
     statuts?: readonly string[]
     limite?: number
+    /** `ordre_du_jour` : ne propose que ce qu'on peut mettre à l'ordre du jour d'une revue (ADR décidables, initiatives non closes). */
+    pour?: 'ordre_du_jour' | undefined
   }): Promise<Result<readonly ResumeReference[], ErreurCommande>> => {
     const acces = autoriser(deps, 'chercherReferences')
     if (!acces.ok) return acces
@@ -58,6 +60,7 @@ export const chercherReferences =
     if (entree.types.length === 0 || entree.types.length > TYPES_OBJET.length || new Set(entree.types).size !== entree.types.length) {
       return err(validation('types', 'types_invalides'))
     }
+    if (entree.pour === 'ordre_du_jour' && entree.types.some((t) => t !== 'adr' && t !== 'initiative')) return err(validation('types', 'types_invalides'))
     const limite = Math.min(Math.max(entree.limite ?? REFERENCES_DEFAUT, 1), REFERENCES_MAX)
     const statuts = entree.statuts === undefined || entree.statuts.length === 0 ? undefined : new Set(entree.statuts)
     const q = normaliser(texte)
@@ -67,6 +70,13 @@ export const chercherReferences =
     for (const type of entree.types) {
       for (const r of await deps.index.lister(type)) {
         if (statuts !== undefined && !statuts.has(r.statut)) continue
+        if (entree.pour === 'ordre_du_jour') {
+          if (type === 'initiative' && (r.statut === 'cloturee' || r.statut === 'abandonnee')) continue
+          if (type === 'adr') {
+            const adr = await deps.index.lire(r.id)
+            if (adr?.type !== 'adr' || !estDecidable(adr)) continue
+          }
+        }
         let resume: ResumeReference = r
         let autres: string[] = []
         if (type === 'revue') {

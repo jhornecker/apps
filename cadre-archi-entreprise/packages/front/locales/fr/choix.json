@@ -139,5 +139,10 @@
     "cible": "Cible",
     "a_decommissionner": "À décommissionner",
     "decommissionnee": "Décommissionnée"
+  },
+  "statut_action": {
+    "a_faire": "À faire",
+    "fait": "Fait",
+    "abandonne": "Abandonnée"
   }
 }
