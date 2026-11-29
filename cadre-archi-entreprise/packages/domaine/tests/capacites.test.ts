@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CapId, erreurParent, estModifiable, champsModifiables, lienGerable } from '../src/index.ts'
 
-const parent = (niveau: 'domaine' | 'capacite' | 'sous_capacite', statut: 'active' | 'retiree' = 'active') => ({ niveau, statut })
+const parent = (niveau: 'domaine' | 'capacite' | 'sous_capacite', statut: 'active' | 'retiree' = 'active') => ({ id: 'CAP-01' as CapId, niveau, statut })
 const validation = (detail: string) => ({ code: 'validation', chemin: 'parent', detail })
 
 describe('CapId', () => {
@@ -25,7 +25,7 @@ describe('arborescence des capacités', () => {
     expect(erreurParent('sous_capacite', parent('sous_capacite'))).toEqual(validation('parent_niveau'))
   })
   it('un parent retiré est refusé', () => {
-    expect(erreurParent('capacite', parent('domaine', 'retiree'))).toEqual({ code: 'etat_incompatible', id: 'parent', statut: 'retiree' })
+    expect(erreurParent('capacite', parent('domaine', 'retiree'))).toEqual({ code: 'etat_incompatible', id: 'CAP-01', statut: 'retiree' })
   })
 })
 

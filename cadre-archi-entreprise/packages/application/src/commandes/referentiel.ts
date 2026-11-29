@@ -243,7 +243,7 @@ export const creerCapacite =
     if (!acces.ok) return acces
     const auteur = acces.valeur.id
     return enEcriture(async () => {
-      let parent: Pick<Capacite, 'niveau' | 'statut'> | null = null
+      let parent: Pick<Capacite, 'id' | 'niveau' | 'statut'> | null = null
       if (entree.parent !== undefined) {
         if (typeDepuisId(entree.parent) !== 'capacite') return err(validation('parent', 'parent_niveau'))
         const lu = await charger(deps.depot, entree.parent, 'capacite')
