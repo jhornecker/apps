@@ -36,5 +36,13 @@
   "source_aide": "Éléments et relations en JSON. Les applications se désignent par leur ID ; le niveau, le titre et la date sont gérés par l'outil.",
   "enregistrer_source": "Enregistrer et redessiner",
   "telecharger_pptx": "Télécharger le pptx",
-  "telecharger_source": "Télécharger la source"
+  "telecharger_source": "Télécharger la source",
+  "dossier": {
+    "titre": "Dossier d'architecture",
+    "aide": "Génère une photographie datée et versionnée de l'initiative : faits du référentiel, schémas C1 et C2, narration rédigée par l'assistant (brouillon à relire). Chaque génération ajoute une version.",
+    "generer_pptx": "Générer en pptx",
+    "generer_docx": "Générer en Word",
+    "genere": "Version {version} générée : {nom}. Elle figure dans la liste des documents.",
+    "degrade": "L'assistant n'est pas disponible : la narration est faite des faits mis en forme, à compléter."
+  }
 }

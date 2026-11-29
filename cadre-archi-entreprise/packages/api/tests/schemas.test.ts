@@ -65,3 +65,21 @@ describe('schémas C1 et C2 (API)', () => {
     expect((await get('/schemas/INI-001/c1')).json()).toEqual({ schema: null })
   })
 })
+
+describe('dossier d\'architecture (API)', () => {
+  it('génère une photographie versionnée, dégradée sans assistant ; 400, 403, 404, 503', async () => {
+    const { post, rendu } = await demarrer()
+    const r = await post('genererDossier', { initiative: 'INI-001', format: 'docx' })
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({ degrade: true, version: 1, piece: { nom: 'dossier-INI-001-v1.docx' } })
+    expect((await post('genererDossier', { initiative: 'INI-001', format: 'docx' })).json()).toMatchObject({ version: 2 })
+    expect(rendu.dossiers).toHaveLength(2)
+    for (const corps of [{ initiative: 'INI-001', format: 'pdf' }, { initiative: '../x', format: 'pptx' }, { initiative: 'INI-001', format: 'pptx', extra: 1 }]) {
+      expect((await post('genererDossier', corps)).statusCode, JSON.stringify(corps)).toBe(400)
+    }
+    expect((await post('genererDossier', { initiative: 'INI-001', format: 'pptx' }, 'porteur')).statusCode).toBe(403)
+    expect((await post('genererDossier', { initiative: 'INI-099', format: 'pptx' })).statusCode).toBe(404)
+    rendu.erreur = { code: 'rendu_indisponible' }
+    expect((await post('genererDossier', { initiative: 'INI-001', format: 'pptx' })).statusCode).toBe(503)
+  })
+})

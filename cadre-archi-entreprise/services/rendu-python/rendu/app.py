@@ -2,11 +2,12 @@
 
 from fastapi import FastAPI, Response
 
-from . import schemas, slides
+from . import dossier, schemas, slides
 from .libelles import LANGUES
-from .modeles import DemandePackRevue, DemandeSchema, DemandeSlideDecision
+from .modeles import DemandeDossier, DemandePackRevue, DemandeSchema, DemandeSlideDecision
 
 PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 app = FastAPI(title="cadre-rendu", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -35,3 +36,12 @@ def pack_revue(demande: DemandePackRevue) -> Response:
 @app.post("/rendu/schema")
 def schema(demande: DemandeSchema) -> Response:
     return _langue_connue(demande.langue) or Response(content=schemas.schema_pptx(demande), media_type=PPTX)
+
+
+@app.post("/rendu/dossier")
+def rendu_dossier(demande: DemandeDossier) -> Response:
+    if (refus := _langue_connue(demande.langue)) is not None:
+        return refus
+    if demande.format == "docx":
+        return Response(content=dossier.dossier_docx(demande), media_type=DOCX)
+    return Response(content=dossier.dossier_pptx(demande), media_type=PPTX)

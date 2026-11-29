@@ -172,3 +172,97 @@ def test_schema_entrees_refusees() -> None:
     assert client.post("/rendu/schema", json={**base, "disposition": {**DISPOSITION, "noeuds": [_noeud("../x", "externe", 0, 0)]}}).status_code == 422
     assert client.post("/rendu/schema", json={**base, "disposition": {**DISPOSITION, "noeuds": [_noeud(f"n{i}", "externe", 0, 0) for i in range(41)]}}).status_code == 422
     assert client.post("/rendu/schema", json={**base, "disposition": {**DISPOSITION, "noeuds": [{**_noeud("a", "inconnu", 0, 0)}]}}).status_code == 422
+
+
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+DOSSIER = {
+    "format": "pptx",
+    "initiative": {"id": "INI-009", "titre": "Portail distributeur – souscription en ligne", "categorie": "nouveau_produit", "statut": "en_instruction", "classement": "cible", "echeance": "T3 2027", "sponsor": "Direction commerciale", "porteur": "a.durand", "completude": 8},
+    "photographie": {"date": "2026-11-29", "version": 2},
+    "narration_par_ia": True,
+    "narration": {
+        "synthese": "Le portail remplace les formulaires PDF.\n- Gain de temps\n- Plus de volume",
+        "contexte": "**Enjeu** : distribution et partenaires.",
+        "solution": "Un portail SaaS adossé au référentiel client.",
+        "risques": "Une règle est en écart : clause de réversibilité.",
+        "recommandation": "Décider l'ADR-034 en revue.",
+    },
+    "qualification": [{"question": "enjeu", "reponse": "Distribution"}],
+    "valeur": {"cout": {"build": 420000, "run_annuel": 60000, "devise": "EUR"}, "nature": ["productivite"], "valeur_attendue": "-35 % de temps", "horizon_mois": 18},
+    "enjeux": [{"id": "ENJ-02", "titre": "Distribution et partenaires"}],
+    "gaps": [{"id": "G-03", "titre": "Souscription manuelle", "niveau": "reduit", "priorite": "haute"}],
+    "applications": [{"id": "APP-001", "titre": "Gestion des contrats", "nature": "progiciel", "hebergement": "on_premise", "time": None, "effet": "modifie"}],
+    "regles": [{"id": "REG-SAAS-02", "titre": "Réversibilité SaaS", "force": "obligatoire", "evaluation": "ecart"}],
+    "non_conformites": [{"id": "NC-014", "titre": "Pas de clause", "gravite": "majeure", "statut": "ouverte"}],
+    "adrs": [{"id": "ADR-034", "titre": "SaaS ou développement", "statut": "propose", "decideur": "DSI"}],
+    "schemas": [{"niveau": "c1", "titre": "C1 · Portail", "disposition": DISPOSITION}],
+}
+
+
+def test_dossier_pptx_garde_photographie_sections_et_schema() -> None:
+    r = client.post("/rendu/dossier", json=DOSSIER)
+    assert r.status_code == 200 and r.headers["content-type"] == PPTX
+    tout = "\n".join(textes(r.content))
+    for attendu in [
+        "Dossier d'architecture · INI-009", "Photographie du 2026-11-29 · version 2", "En instruction", "complétude 8/10", "brouillon à relire",
+        "Synthèse", "• Gain de temps", "Contexte et enjeux", "ENJ-02", "G-03", "Réduit", "Haute", "Solution", "Gestion des contrats", "Modifiée", "On-premise",
+        "C1 · Portail", "Règles et évaluation", "Écart", "Obligatoire", "NC-014", "Majeure", "Ouverte", "Écarts et risques",
+        "420 000 EUR en build", "Productivité", "Décisions (ADR)", "ADR-034", "Proposé", "Recommandation", "Qualification", "Distribution",
+    ]:
+        assert attendu in tout, attendu
+    prs = Presentation(BytesIO(r.content))
+    assert any(f.name == "element-s" for s in prs.slides for f in s.shapes)  # le schéma est redessiné en formes natives
+
+
+def test_dossier_pptx_pagine_les_listes_et_coupe_les_narrations_longues() -> None:
+    corps = {**DOSSIER, "regles": [{"id": "REG-SAAS-02", "titre": f"Règle {i}", "force": "obligatoire", "evaluation": "conforme"} for i in range(25)], "narration": {**DOSSIER["narration"], "contexte": "\n".join(f"- ligne {i} " + "x" * 60 for i in range(40))}}
+    prs = Presentation(BytesIO(client.post("/rendu/dossier", json=corps).content))
+    titres = [s.shapes.title.text for s in prs.slides if s.shapes.title is not None]
+    assert titres.count("Règles et évaluation") == 1 and titres.count("Règles et évaluation (suite)") == 2
+    assert sum(t.startswith("Contexte et enjeux") for t in titres) >= 3
+    tout = "\n".join(textes(client.post("/rendu/dossier", json=corps).content))
+    assert "ligne 39" in tout  # rien n'est tronqué : on continue sur la diapositive suivante
+
+
+def test_dossier_sans_fait_affiche_aucun() -> None:
+    vide = {**DOSSIER, "narration_par_ia": False, "enjeux": [], "gaps": [], "applications": [], "regles": [], "non_conformites": [], "adrs": [], "schemas": [], "qualification": [], "valeur": {}}
+    tout = "\n".join(textes(client.post("/rendu/dossier", json=vide).content))
+    assert "Aucun" in tout and "non rédigée par l'assistant" in tout
+
+
+def test_dossier_docx_titres_tableaux_et_schema_en_image() -> None:
+    from docx import Document
+
+    r = client.post("/rendu/dossier", json={**DOSSIER, "format": "docx"})
+    assert r.status_code == 200 and r.headers["content-type"] == DOCX
+    doc = Document(BytesIO(r.content))
+    titres = [p.text for p in doc.paragraphs if p.style.name.startswith("Heading") or p.style.name == "Title"]
+    assert titres[0] == "Dossier d'architecture · INI-009"
+    assert {"Synthèse", "Contexte et enjeux", "Solution", "Règles et évaluation", "Écarts et risques", "Recommandation"} <= set(titres)
+    corps = "\n".join(p.text for p in doc.paragraphs)
+    assert "Photographie du 2026-11-29 · version 2" in corps and "Gain de temps" in corps
+    cellules = [c.text for t in doc.tables for row in t.rows for c in row.cells]
+    assert "REG-SAAS-02" in cellules and "Écart" in cellules and "ADR-034" in cellules
+    assert len(doc.inline_shapes) == 1  # le schéma est inséré en PNG
+    assert any(rel.reltype.endswith("/image") for rel in doc.part.rels.values())
+
+
+def test_png_schema_valide() -> None:
+    from PIL import Image
+
+    from rendu.dessin_png import png_schema
+    from rendu.modeles import Disposition
+
+    png = png_schema(Disposition.model_validate({**DISPOSITION, "perimetre": {"x": 300, "y": 60, "l": 360, "h": 180}}), "fr")
+    image = Image.open(BytesIO(png))
+    assert image.format == "PNG" and image.size[0] > 800
+
+
+def test_dossier_entrees_refusees() -> None:
+    assert client.post("/rendu/dossier", json={**DOSSIER, "format": "pdf"}).status_code == 422
+    assert client.post("/rendu/dossier", json={**DOSSIER, "inconnu": 1}).status_code == 422
+    assert client.post("/rendu/dossier", json={**DOSSIER, "langue": "xx"}).status_code == 422
+    assert client.post("/rendu/dossier", json={**DOSSIER, "photographie": {"date": "2026-11-29", "version": 100}}).status_code == 422
+    assert client.post("/rendu/dossier", json={**DOSSIER, "narration": {**DOSSIER["narration"], "synthese": "x" * 6001}}).status_code == 422
+    assert client.post("/rendu/dossier", json={**DOSSIER, "initiative": {**DOSSIER["initiative"], "id": "n'importe"}}).status_code == 422
+    assert client.post("/rendu/dossier", json={**DOSSIER, "regles": [DOSSIER["regles"][0]] * 101}).status_code == 422

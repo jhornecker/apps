@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import GenererDossier from '~/components/fiches/GenererDossier.vue'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import { EXTENSIONS_ACCEPTEES, extensionDe, familleDe } from '~/utils/depot'
 import type { PieceJointeApi } from '~/utils/fiches/types'
@@ -19,6 +20,7 @@ const refus = ref<string[]>([])
 const enCours = ref(false)
 let compteur = 0
 const peutJoindre = computed(() => aRole('architecte', 'porteur'))
+const peutGenererDossier = computed(() => props.id.startsWith('INI-') && aRole('architecte'))
 const lien = (chemin: string): string => `/api/objets/${encodeURIComponent(props.id)}/documents?chemin=${encodeURIComponent(chemin)}`
 
 const octetsVersBase64 = (octets: Uint8Array): string => {
@@ -60,6 +62,11 @@ const masquer = (cle: number): void => {
 
 <template>
   <div class="documents">
+    <GenererDossier
+      v-if="peutGenererDossier"
+      :id="id"
+      @change="emit('change')"
+    />
     <EtatVide
       v-if="pieces.length === 0"
       :titre="t('fiche.documents.aucun_titre')"
