@@ -92,7 +92,8 @@
     "titre": "Titre",
     "id": "ID",
     "regle": "Règle violée",
-    "concerne": "Objet concerné"
+    "concerne": "Objet concerné",
+    "valeur": "Valeur"
   },
   "section": {
     "sortant_vise": "Gaps visés",

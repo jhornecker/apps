@@ -106,6 +106,17 @@ describe('GererLien', () => {
   })
 })
 
+describe('GererLien › modifie', () => {
+  it('un lien modifie porte la valeur fixée pour le champ ; sans valeur ou hors du champ, il est refusé', async () => {
+    const m = monde(); await m.poser(objets.adr(), objets.application())
+    expect(await lien(m, 'ADR-001', 'ajouter', { type: 'modifie', cible: 'APP-001', champ: 'time' })).toMatchObject({ ok: false, erreur: { chemin: 'lien.valeur', detail: 'requis' } })
+    expect(await lien(m, 'ADR-001', 'ajouter', { type: 'modifie', cible: 'APP-001', champ: 'time', valeur: 'cible' })).toMatchObject({ ok: false, erreur: { detail: 'valeur_invalide' } })
+    expect(await lien(m, 'ADR-001', 'ajouter', { type: 'modifie', cible: 'APP-001', champ: 'statut', valeur: 'migrate' })).toMatchObject({ ok: false, erreur: { detail: 'valeur_invalide' } })
+    expect((await lien(m, 'ADR-001', 'ajouter', { type: 'modifie', cible: 'APP-001', champ: 'time', valeur: 'migrate' })).ok).toBe(true)
+    expect(await liens(m, 'ADR-001')).toContainEqual({ type: 'modifie', cible: 'APP-001', champ: 'time', valeur: 'migrate' })
+  })
+})
+
 describe('LireFiche › liensGerables', () => {
   it('rend les liens gérables selon le rôle et l\'état', async () => {
     const a = monde(); await a.poser(objets.initiative(), objets.adr({ statut: 'accepte' }))

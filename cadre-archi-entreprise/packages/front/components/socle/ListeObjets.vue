@@ -114,7 +114,7 @@ const cree = async (resultat: unknown): Promise<void> => {
             v-model="filtres[f.cle]"
           >
             <option value="">
-              {{ t(`fiche.champ.${f.cle}`) }}
+              {{ te(`liste.tous.${f.cle}`) ? t(`liste.tous.${f.cle}`) : t(`fiche.champ.${f.cle}`) }}
             </option>
             <option
               v-for="o in f.options"

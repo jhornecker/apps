@@ -66,6 +66,8 @@ export const gererLien =
         liens = objet.liens.filter((l) => cle(l) !== cle(entree.lien))
       } else {
         if (entree.lien.cible === objet.id) return err(validation('lien.cible', 'lien_vers_soi_meme'))
+        // Un lien `modifie` dit ce que l'ADR change : sans valeur, il n'apprend rien (les fichiers antérieurs peuvent n'en pas avoir).
+        if (entree.lien.type === 'modifie' && (entree.lien.valeur ?? null) === null) return err(validation('lien.valeur', 'requis'))
         if (entree.lien.type === 'inscrit_a') {
           const revue = await deps.depot.lire(entree.lien.cible)
           if (!revue.ok) return err({ code: 'objet_introuvable', id: entree.lien.cible })

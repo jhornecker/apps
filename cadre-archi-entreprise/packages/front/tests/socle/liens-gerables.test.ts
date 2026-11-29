@@ -66,6 +66,16 @@ describe('listes de liens gérables (configuration)', () => {
   })
 })
 
+describe('lien modifie : champ et valeur', () => {
+  it('la valeur est saisie en même temps que le champ, et affichée dans la liste', () => {
+    expect(actionAjoutLien('modifie', ['application']).champs.map((c) => c.cle)).toEqual(['lien.cible', 'lien.champ', 'lien.valeur'])
+    const adrApi = construireFiche({ objet: { id: 'ADR-001', type: 'adr', titre: 'x', statut: 'propose' }, sortants: [{ lien: { type: 'modifie', cible: 'APP-001', champ: 'time', valeur: 'migrate' }, cible: null }], entrants: [] })
+    const s = adrApi.sections.find((x) => x.cle === 'sortant_modifie')
+    expect(s?.colonnes.map((c) => c.cle)).toEqual(['champ', 'valeur'])
+    expect(s?.lignes[0]?.champs.map((c) => c.valeur)).toEqual(['time', 'migrate'])
+  })
+})
+
 describe('SectionLiens gérable', () => {
   let ecrire: ReturnType<typeof vi.fn>
   beforeEach(() => {

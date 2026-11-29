@@ -316,7 +316,7 @@ Neuf types : `enjeu` (ENJ), `capacite` (CAP), `application` (APP), `gap` (G), `i
 | ADR | `decide_pour` | Initiative | bloquant, requis\_avant | adr |
 | ADR | `inscrit_a` | Revue | ordre, durée, issue : accepté, refusé, reporté | adr |
 | ADR | `agit_sur` | Règle | action : crée, modifie, déroge | adr |
-| ADR | `modifie` | Application | champ modifié (classement TIME, état) | adr |
+| ADR | `modifie` | Application | champ modifié (classement TIME, état) et valeur fixée (`docs/adr/ADR-PROJET-lien-modifie-valeur.md`) | adr |
 | ADR | `accepte` | NC | date de revue | adr |
 | ADR | `remplace` | ADR | — | adr |
 | NC | `viole` | Règle | — | nc |

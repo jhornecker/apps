@@ -103,3 +103,8 @@
 - `pnpm verifier` : 1 400 tests, 0 violation.
 - **Non vérifié** : le parcours dans un navigateur connecté à la vraie API ; **lot non audité**.
 - **Limites assumées** : les listes « Cité par » (entrantes) ne se gèrent pas ; pas de retrait groupé ; pas de confirmation avant un retrait (le lien se rajoute par la même liste, l'historique garde la version précédente).
+
+## Retours d'usage sur L7
+- **Lien `modifie` : la valeur, pas seulement le champ** — la liste « Applications modifiées » n'affichait que « Classement TIME » / « Statut ». Le lien porte désormais `valeur` (classement TIME ou statut d'application, vérifiée contre le champ), saisie à l'ajout et affichée dans une colonne « Valeur » (ADR et application). Schéma de lien modifié : `docs/adr/ADR-PROJET-lien-modifie-valeur.md`, spec et `typage.md` alignés, seeds régénérés. Les liens sans valeur (fichiers antérieurs) restent lisibles, cellule vide.
+- **Filtres des listes** : l'option vide d'un filtre à choix se lit « Toutes les familles », « Toutes les catégories », « Toutes les gravités », « Tous les classements TIME » (plus le nom du champ seul) ; un test impose cette mention à tout nouveau filtre.
+- `pnpm verifier` : 1 402 tests, 0 violation. Non vérifié dans un navigateur.

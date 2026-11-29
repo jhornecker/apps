@@ -36,7 +36,13 @@
     "champ_non_modifiable": "Ce champ ne peut pas être modifié.",
     "trop_long": "Le texte est trop long.",
     "aucun_champ": "Aucune modification à enregistrer.",
-    "modifier_par_commande_dediee": "Cet objet se modifie par une autre commande."
+    "modifier_par_commande_dediee": "Cet objet se modifie par une autre commande.",
+    "valeur_invalide": "Cette valeur ne correspond pas au champ choisi.",
+    "lien_non_gerable": "Ce lien ne se gère pas ici : utilisez l'action dédiée.",
+    "lien_introuvable": "Ce lien n'existe plus.",
+    "lien_decision_prise": "Une décision est déjà prise en revue : l'inscription ne peut plus être retirée.",
+    "lien_vers_soi_meme": "Un objet ne peut pas être lié à lui-même.",
+    "requis": "Ce champ est obligatoire."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",

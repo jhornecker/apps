@@ -30,7 +30,8 @@ export const Lien = z.discriminatedUnion('type', [
     issue: IssueDecision.nullable().default(null),
   }),
   lien('agit_sur', { action: z.enum(['cree', 'modifie', 'deroge']) }),
-  lien('modifie', { champ: z.enum(['time', 'statut']) }),
+  // `valeur` : la valeur que l'ADR fixe pour ce champ de l'application (classement TIME ou statut). Nulle pour les fichiers antérieurs.
+  lien('modifie', { champ: z.enum(['time', 'statut']), valeur: z.string().min(1).nullable().default(null) }),
   lien('accepte', { dateRevue: DateIso }),
   lien('remplace', {}),
   lien('viole', {}),

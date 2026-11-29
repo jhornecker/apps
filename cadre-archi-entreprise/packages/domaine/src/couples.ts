@@ -3,6 +3,7 @@ import type { ErreurMetier } from './erreur.ts'
 import { typeDepuisId, type ObjetId, type TypeObjet } from './id.ts'
 import type { Lien } from './liens.ts'
 import type { Objet } from './objets/index.ts'
+import { ClassementTime, StatutApplication } from './objets/application.ts'
 
 /**
  * Couples (type source, lien, type cible) autorisés au MVP : la table de `docs/spec.md › Types de liens`
@@ -47,6 +48,10 @@ export const verifierLien = (sourceType: TypeObjet, lien: Lien): Result<Lien, Er
   return ok(lien)
 }
 
+/** La valeur d'un lien `modifie` doit appartenir au champ visé : un classement TIME ou un statut d'application. */
+export const valeurModifieValide = (champ: 'time' | 'statut', valeur: string): boolean =>
+  (champ === 'time' ? ClassementTime : StatutApplication).safeParse(valeur).success
+
 /** Toutes les violations des liens d'un objet : couple interdit, lien vers soi-même, lien en double. */
 export const erreursLiens = (objet: Pick<Objet, 'id' | 'type' | 'liens'>): readonly ErreurMetier[] => {
   const erreurs: ErreurMetier[] = []
@@ -55,6 +60,9 @@ export const erreursLiens = (objet: Pick<Objet, 'id' | 'type' | 'liens'>): reado
     const verdict = verifierLien(objet.type, lien)
     if (!verdict.ok) erreurs.push(verdict.erreur)
     if (lien.cible === objet.id) erreurs.push({ code: 'lien_vers_soi_meme', lien: lien.type, cible: lien.cible })
+    if (lien.type === 'modifie' && lien.valeur !== null && !valeurModifieValide(lien.champ, lien.valeur)) {
+      erreurs.push({ code: 'validation', chemin: 'lien.valeur', detail: 'valeur_invalide' })
+    }
     const cle = `${lien.type}>${lien.cible}`
     if (vus.has(cle)) erreurs.push({ code: 'lien_en_double', lien: lien.type, cible: lien.cible })
     vus.add(cle)

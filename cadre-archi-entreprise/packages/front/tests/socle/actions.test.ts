@@ -29,7 +29,11 @@ describe('configuration des actions', () => {
     const manquants: string[] = []
     for (const [r, l] of Object.entries(LISTES)) {
       for (const c of l.colonnes) if (!champ[c.cle]) manquants.push(`${r} colonne ${c.cle}`)
-      for (const f of l.filtres) if (!champ[f.cle]) manquants.push(`${r} filtre ${f.cle}`)
+      for (const f of l.filtres) {
+        if (!champ[f.cle]) manquants.push(`${r} filtre ${f.cle}`)
+        // Un filtre à choix a sa mention « Toutes les … » pour l'option vide (jamais le nom du champ seul).
+        if (f.kind === 'code' && !((fr['liste']?.['tous'] ?? {}) as Record<string, string>)[f.cle]) manquants.push(`${r} option vide ${f.cle}`)
+      }
     }
     expect(manquants).toEqual([])
   })

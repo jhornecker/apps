@@ -60,7 +60,7 @@ export const COUPLES = [
 ] as const
 ```
 
-Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'contribue'`, `decide_pour` → `bloquant`, `requis_avant`…). Un lien hors table est rejeté par le domaine.
+Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'contribue'`, `decide_pour` → `bloquant`, `requis_avant`, `modifie` → `champ` + `valeur`…). Un lien hors table est rejeté par le domaine.
 
 ## Dates et nombres
 
