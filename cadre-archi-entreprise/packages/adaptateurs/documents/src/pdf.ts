@@ -8,6 +8,11 @@ export const LIMITES_PDF = { octetsParFlux: 5 * 1024 * 1024, octetsTotal: 40 * 1
 
 const latin1 = new TextDecoder('latin1')
 
+/**
+ * Décompresse un flux zlib par tranches de 4 Ko : une tranche ne peut gonfler qu'à ~4 Mo, donc une bombe est arrêtée au
+ * plafond (et non après avoir tout décompressé).
+ */
+const TRANCHE = 4096
 const decompresser = (donnees: Uint8Array): Uint8Array | undefined => {
   const morceaux: Uint8Array[] = []
   let taille = 0
@@ -18,7 +23,7 @@ const decompresser = (donnees: Uint8Array): Uint8Array | undefined => {
     else morceaux.push(morceau)
   })
   try {
-    z.push(donnees, true)
+    for (let o = 0; o < donnees.length && !depasse; o += TRANCHE) z.push(donnees.subarray(o, o + TRANCHE), o + TRANCHE >= donnees.length)
   } catch {
     return undefined
   }

@@ -1,5 +1,5 @@
 import {
-  err, ok, AdrId as SchemaAdrId, LotId as SchemaLotId, schemaIdDuType, typeDepuisId, verifierTransition, TYPES_IMPORTABLES,
+  err, FamilleRegle, ok, AdrId as SchemaAdrId, LotId as SchemaLotId, schemaIdDuType, typeDepuisId, verifierTransition, TYPES_IMPORTABLES,
   type DocumentVerse, type ErreurMetier, type Lien, type LotImport, type ObjetId, type ObjetPrepare, type Result, type TypeImportable,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
@@ -164,8 +164,8 @@ const integrer = async (
     const etiquette = etiquetteReprise(lot, objet)
     const deja = (await deps.depot.lister(objet.type)).find((o) => o.creePar === auteur && o.tags.includes(etiquette))
     if (deja !== undefined) return marquer(deja.id)
-    const famille = lu.champs['famille']
-    id = objet.type === 'regle' ? await prochainIdRegle(deps.depot, famille as 'donnees') : await prochainId(deps.depot, objet.type)
+    // La famille a été validée par `interpreter` (code d'énumération) : `parse` ne peut pas échouer ici.
+    id = objet.type === 'regle' ? await prochainIdRegle(deps.depot, FamilleRegle.parse(lu.champs['famille'])) : await prochainId(deps.depot, objet.type)
     const origine = objet.source === null ? '' : ` depuis « ${objet.source.document} » (${objet.source.repere})`
     champs = {
       ...lu.champs,
