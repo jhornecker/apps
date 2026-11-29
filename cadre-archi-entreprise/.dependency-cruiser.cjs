@@ -1,0 +1,72 @@
+/**
+ * Règles de dépendances hexagonales (docs/conventions/architecture.md).
+ * Les chemins sont relatifs à la racine du projet (ou au `baseDir` des tests d'outillage).
+ */
+/** @type {import('dependency-cruiser').IConfiguration} */
+module.exports = {
+  forbidden: [
+    {
+      name: 'domaine-pur',
+      comment: 'Le domaine ne dépend que de lui-même (et de zod).',
+      severity: 'error',
+      from: { path: '^packages/domaine/', pathNot: '^packages/domaine/tests/' },
+      to: { pathNot: ['^packages/domaine/', 'node_modules/zod/'] },
+    },
+    {
+      name: 'application-sans-infra',
+      comment: 'L’application ne dépend que du domaine : ni adaptateurs, ni api, ni front, ni Node.',
+      severity: 'error',
+      from: { path: '^packages/application/' },
+      to: { path: ['^packages/adaptateurs/', '^packages/api/', '^packages/front/'] },
+    },
+    {
+      name: 'application-sans-node',
+      severity: 'error',
+      from: { path: '^packages/application/', pathNot: '^packages/application/tests/' },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
+      name: 'adaptateurs-isoles',
+      comment: 'Un adaptateur ne dépend ni d’un autre adaptateur, ni de l’api, ni du front.',
+      severity: 'error',
+      from: { path: '^packages/adaptateurs/([^/]+)/' },
+      to: { path: '^packages/(adaptateurs|api|front)/', pathNot: '^packages/adaptateurs/$1/' },
+    },
+    {
+      name: 'api-sans-front',
+      severity: 'error',
+      from: { path: '^packages/api/' },
+      to: { path: '^packages/front/' },
+    },
+    {
+      name: 'front-sans-domaine',
+      comment: 'Le front ne connaît que les contrats d’API, jamais le domaine ni les adaptateurs.',
+      severity: 'error',
+      from: { path: '^packages/front/' },
+      to: { path: ['^packages/(domaine|application|adaptateurs|api)/', '^@cadre/(domaine|application|adaptateur-|api)'] },
+    },
+    {
+      name: 'module-introuvable',
+      comment: 'Un import non résolu échappe aux règles : on le refuse (hors alias Nuxt ~/ et #).',
+      severity: 'error',
+      from: {},
+      to: { couldNotResolve: true, pathNot: ['^~/', '^#'] },
+    },
+    {
+      name: 'pas-de-cycle',
+      severity: 'error',
+      from: {},
+      to: { circular: true },
+    },
+  ],
+  options: {
+    doNotFollow: { path: 'node_modules' },
+    exclude: { path: ['(^|/)\\.nuxt/', '(^|/)\\.output/', '(^|/)dist/', '^outillage/tests/fixtures/'] },
+    tsPreCompilationDeps: true,
+    enhancedResolveOptions: {
+      exportsFields: ['exports'],
+      conditionNames: ['import', 'types', 'default'],
+      extensions: ['.ts', '.js', '.vue', '.json'],
+    },
+  },
+}
