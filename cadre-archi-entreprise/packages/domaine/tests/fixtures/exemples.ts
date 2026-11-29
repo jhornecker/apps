@@ -1,0 +1,180 @@
+/**
+ * Exemples de la section « Schémas YAML du MVP » de docs/spec.md, tels que l'adaptateur `fichiers`
+ * les remettra au domaine (clés en camelCase, dates en chaînes, valeurs en codes neutres).
+ */
+const communs = {
+  tags: [],
+  creeLe: '2026-11-20',
+  creePar: 'a.durand',
+  modifieLe: '2026-11-28',
+  modifiePar: 'a.durand',
+} as const
+
+export const REGLE = {
+  ...communs,
+  id: 'REG-DON-01',
+  type: 'regle',
+  titre: 'Toute donnée client est maîtrisée par le référentiel client',
+  statut: 'active',
+  famille: 'donnees',
+  niveau: 'principe',
+  force: 'obligatoire',
+  verification: 'flux',
+  critere: "L'initiative crée-t-elle ou copie-t-elle des données client hors référentiel ?",
+  applicabilite: ['donnees_client', 'build', 'saas'],
+  source: 'SDSI cible, slide 14',
+  origine: 'architecte',
+  version: 3,
+}
+
+export const ENJEU = {
+  ...communs,
+  id: 'ENJ-02',
+  type: 'enjeu',
+  titre: 'Distribution et partenaires',
+  statut: 'valide',
+  origine: 'sdsi',
+  porteur: 'Direction distribution',
+  indicateur: '70 % des souscriptions distributeur en ligne',
+  horizon: 2028,
+}
+
+export const GAP = {
+  ...communs,
+  id: 'G-03',
+  type: 'gap',
+  titre: 'Souscription distributeur manuelle',
+  statut: 'ouvert',
+  priorite: 'haute',
+  etatActuel: 'Formulaires PDF ressaisis en gestion',
+  etatCible: 'Souscription en ligne, intégrée à la gestion Vie',
+  liens: [
+    { type: 'sert', cible: 'ENJ-02' },
+    { type: 'porte_sur', cible: 'APP-030' },
+  ],
+}
+
+export const APPLICATION = {
+  ...communs,
+  id: 'APP-007',
+  type: 'application',
+  titre: 'Rentes',
+  statut: 'actuelle',
+  domaine: 'contrats',
+  responsableMetier: 'Direction Rentes',
+  responsableIt: 'p.martin',
+  nature: 'developpement',
+  editeur: null,
+  version: null,
+  stack: ['cobol', 'db2'],
+  hebergement: 'on_premise',
+  finSupport: 2027,
+  time: 'migrate',
+  timeJustification: 'Fonctionnellement juste, dépendante de deux sachants',
+  criticite: 'haute',
+  adequationFonctionnelle: 4,
+  santeTechnique: 2,
+}
+
+export const INITIATIVE = {
+  ...communs,
+  id: 'INI-009',
+  type: 'initiative',
+  titre: 'Portail distributeur – souscription en ligne',
+  statut: 'en_instruction',
+  categorie: 'nouveau_produit',
+  classement: 'cible',
+  classementEcheance: null,
+  sponsor: 'Direction commerciale',
+  porteur: 'c.leroy',
+  echeance: '2027-T3',
+  qualification: {
+    enjeu: { reponse: '...', source: 'edb', valide: true },
+    sponsor: { reponse: '...', source: 'edb', valide: true },
+    nature: { reponse: '...', source: 'saisie', valide: true },
+    perimetre: { reponse: '...', source: 'edb', valide: true },
+    donnees: { reponse: '...', source: 'edb', valide: true },
+    utilisateurs: { reponse: '...', source: 'edb', valide: true },
+    realisation: { reponse: '...', source: 'etude_opportunite', valide: true },
+    integrations: { reponse: '...', source: 'saisie', valide: false },
+    contraintes: { reponse: '...', source: 'edb', valide: true },
+    dureeDeVie: { reponse: null },
+  },
+  completude: 8,
+  valeur: {
+    cout: { build: 420000, runAnnuel: 60000, devise: 'EUR' },
+    nature: ['productivite', 'croissance'],
+    valeurAttendue: '−35 % de temps de souscription, +8 % de volume distributeurs',
+    horizonMois: 18,
+  },
+  liens: [
+    { type: 'vise', cible: 'G-03', niveau: 'reduit' },
+    { type: 'vise', cible: 'G-01', niveau: 'contribue' },
+    { type: 'touche', cible: 'APP-030', nature: 'decommissionne' },
+    { type: 'evaluee_sur', cible: 'REG-SAAS-02', evaluation: 'ecart' },
+  ],
+}
+
+export const ADR = {
+  ...communs,
+  id: 'ADR-034',
+  type: 'adr',
+  titre: 'Portail distributeur – SaaS ou développement',
+  statut: 'propose',
+  decideur: 'DSI',
+  dateDecision: null,
+  generePar: 'assistant',
+  validePar: 'a.durand',
+  liens: [
+    { type: 'decide_pour', cible: 'INI-009', bloquant: true, requisAvant: 'REV-2026-12' },
+    { type: 'inscrit_a', cible: 'REV-2026-12', ordre: 1, dureeMin: 20, issue: null },
+    { type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' },
+    { type: 'accepte', cible: 'NC-014', dateRevue: '2027-06-01' },
+  ],
+  corps: '## Contexte\n\n## Options\n\n## Décision\n\n## Conséquences\n',
+}
+
+export const REVUE = {
+  ...communs,
+  id: 'REV-2026-12',
+  type: 'revue',
+  titre: 'Design authority de décembre',
+  statut: 'tenue',
+  instance: 'design_authority',
+  date: '2026-12-03',
+  dureeMin: 90,
+  membres: ['DSI', 'RSSI', 'architectes', 'directrice_transfo_metier'],
+  ordreDuJourValideLe: '2026-11-26',
+  packEnvoyeLe: '2026-11-26',
+  actions: [
+    { libelle: 'Chiffrer la reprise des données client', responsable: 'chef_projet_data', echeance: '2026-12-15', statut: 'a_faire' },
+  ],
+  liens: [{ type: 'traite', cible: 'INI-019', sujet: 'information' }],
+}
+
+export const NC = {
+  ...communs,
+  id: 'NC-014',
+  type: 'nc',
+  titre: 'Pas de plan de réversibilité pour le SaaS du portail',
+  statut: 'acceptee',
+  gravite: 'majeure',
+  source: 'instruction',
+  responsable: 'a.durand',
+  echeance: '2027-06-01',
+  liens: [
+    { type: 'viole', cible: 'REG-SAAS-02' },
+    { type: 'concerne', cible: 'INI-009' },
+  ],
+}
+
+export const EXEMPLES = {
+  regle: REGLE,
+  enjeu: ENJEU,
+  gap: GAP,
+  application: APPLICATION,
+  initiative: INITIATIVE,
+  adr: ADR,
+  revue: REVUE,
+  nc: NC,
+} as const
