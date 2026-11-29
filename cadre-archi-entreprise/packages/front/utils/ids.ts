@@ -7,6 +7,7 @@ const MOTIFS: readonly (readonly [TypeObjet, string])[] = [
   ['regle', 'REG-[A-Z]+-\\d{2,}'],
   ['gap', 'G-\\d{2,}'],
   ['enjeu', 'ENJ-\\d{2,}'],
+  ['capacite', 'CAP-\\d{2,}'],
   ['application', 'APP-\\d{3,}'],
   ['revue', 'REV-\\d{4}-\\d{2}'],
   ['nc', 'NC-\\d{3,}'],

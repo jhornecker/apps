@@ -36,7 +36,7 @@ describe('jeu de données de démonstration (seeds)', () => {
       const [genere, versionne] = [await lireTout(sortie), await lireTout(SEEDS)]
       expect(Object.keys(genere).sort()).toEqual(Object.keys(versionne).sort())
       expect(genere).toEqual(versionne)
-      expect(Object.keys(versionne)).toHaveLength(80)
+      expect(Object.keys(versionne)).toHaveLength(90)
     } finally {
       await rm(sortie, { recursive: true, force: true })
     }
@@ -73,6 +73,10 @@ describe('jeu de données de démonstration (seeds)', () => {
       expect(JSON.stringify(fiche.json())).toContain('Remplacer l\'ERP par un progiciel SaaS')
       expect((await get('/flash')).statusCode).toBe(200)
       expect((await get('/matrice-gaps')).statusCode).toBe(200)
+      const carte = await get('/carte-capacites')
+      expect(carte.statusCode).toBe(200)
+      expect(carte.json().total).toBe(6)
+      expect(carte.json().alertes.sansApplication.map((a: { id: string }) => a.id)).toEqual(['CAP-09'])
       expect((await get('/adr-en-attente?groupe=enjeu')).statusCode).toBe(200)
     } finally {
       await rm(racine, { recursive: true, force: true })

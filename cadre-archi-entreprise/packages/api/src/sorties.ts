@@ -1,5 +1,5 @@
-import type { Fiche, Flash, GroupeAdrEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
-import { AdrId, DateIso, EnjId, GapId, IniId, Lien, Objet, ObjetId, QUESTIONS_QUALIFICATION, TYPES_LIEN, TypeObjet } from '@cadre/domaine'
+import type { CarteCapacites, Fiche, Flash, GroupeAdrEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
+import { AdrId, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, Objet, ObjetId, QUESTIONS_QUALIFICATION, TYPES_LIEN, TypeObjet } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -58,6 +58,22 @@ export const SortieMatrice = z.object({
   initiatives: z.array(z.object({ id: IniId, titre: z.string(), statut: z.string() })),
   alertes: z.object({ gapsSansInitiative: z.array(GapId), initiativesSansGap: z.array(IniId), gapsSurcharges: z.array(GapId) }),
 }) satisfies z.ZodType<MatriceGaps>
+
+export const SortieCarteCapacites = z.object({
+  total: z.number(),
+  domaines: z.array(z.object({
+    id: CapId, titre: z.string(),
+    capacites: z.array(z.object({
+      id: CapId, titre: z.string(), criticite: Criticite.nullable(), nbApplications: z.number(), nbSousCapacites: z.number(),
+      couverture: z.enum(COUVERTURES_CAPACITE), time: ClassementTime.nullable(), gapsOuverts: z.number(),
+    })),
+  })),
+  alertes: z.object({
+    sansApplication: z.array(z.object({ id: CapId, titre: z.string(), gapsSansInitiative: z.array(GapId) })),
+    redondances: z.array(z.object({ id: CapId, titre: z.string(), nbApplications: z.number() })),
+    criticiteARisque: z.array(z.object({ id: CapId, titre: z.string(), applications: z.array(z.object({ id: AppId, titre: z.string(), time: ClassementTime.nullable() })) })),
+  }),
+}) satisfies z.ZodType<CarteCapacites>
 
 export const SortieAdrEnAttente = z.array(z.object({
   cle: z.string().nullable(),

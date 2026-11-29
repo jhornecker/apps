@@ -8,7 +8,7 @@ import {
   type UseCases,
 } from '@cadre/application'
 import {
-  ActionRevue, AdrId, AppId, Commentaire, DateIso, EnjId, FamilleRegle, ForceRegle, GapId, GraviteNc, HebergementApplication, InstanceRevue, IniId,
+  ActionRevue, AdrId, AppId, CapId, NiveauCapacite, Commentaire, DateIso, EnjId, FamilleRegle, ForceRegle, GapId, GraviteNc, HebergementApplication, InstanceRevue, IniId,
   IssueDecision, Lien, NatureApplication, NcId, NiveauRegle, OrigineEnjeu, PrioriteGap, RequisAvant, RevId, SourceNc, StatutApplication, StatutRegle,
   ClassementTime, Criticite, VerificationRegle, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
   RegId, StatutInitiative, CategorieInitiative, TypeObjet, ClassementInitiative, Echeance, Valeur, SourceReponse,
@@ -20,7 +20,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
 import { limiteStricte } from './limite.ts'
-import { SortieAdrEnAttente, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieAdrEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -226,6 +226,10 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     titre: z.string(), origine: OrigineEnjeu, porteur: optionnel(z.string()), indicateur: optionnel(z.string()),
     horizon: optionnel(z.number().int()), corps: optionnel(z.string()),
   }), sortieObjet, (c, e) => c.creerEnjeu(e))
+  commande(serveur, deps, 'creerCapacite', strict({
+    titre: z.string(), niveau: NiveauCapacite, parent: optionnel(CapId), responsableMetier: optionnel(z.string()),
+    maturiteActuelle: optionnel(z.number().int()), maturiteCible: optionnel(z.number().int()), criticite: optionnel(Criticite), corps: optionnel(z.string()),
+  }), sortieObjet, (c, e) => c.creerCapacite(e))
   const texteOuNull = optionnel(z.string().nullable())
   const note = optionnel(z.number().int().nullable())
   commande(serveur, deps, 'mettreAJourApplication', strict({
@@ -243,6 +247,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     return c.listerObjets({ type, statut, enjeu, filtres })
   })
   lecture(serveur, deps, '/flash', z.object({}), SortieFlash, (c) => c.flash())
+  lecture(serveur, deps, '/carte-capacites', z.object({}), SortieCarteCapacites, (c) => c.carteCapacites())
   lecture(serveur, deps, '/matrice-gaps', z.object({}), SortieMatrice, (c) => c.matriceGaps())
   lecture(serveur, deps, '/adr-en-attente', z.object({ groupe: z.enum(['enjeu', 'revue']) }), SortieAdrEnAttente, (c, e) => c.adrEnAttente(e))
   // Suggestions d'un champ de recherche d'objet lié : types obligatoires (`types=regle,gap`), statuts facultatifs, 20 résultats au plus.

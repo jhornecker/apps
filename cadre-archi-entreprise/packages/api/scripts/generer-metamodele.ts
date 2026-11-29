@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { COUPLES, Lien, TRANSITIONS, type TypeObjet } from '@cadre/domaine'
+import { COUPLES, Lien, TRANSITIONS, TYPES_OBJET, type TypeObjet } from '@cadre/domaine'
 
 const racine = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const lire = (f: string): Record<string, Record<string, string>> => JSON.parse(readFileSync(join(racine, 'packages/front/locales/fr', f), 'utf8')) as Record<string, Record<string, string>>
@@ -20,6 +20,7 @@ type Noeud = { x: number; y: number; couleur: string; famille: string; id: strin
 const L = 330
 const NOEUDS: Record<TypeObjet, Noeud> = {
   enjeu: { x: 40, y: 70, couleur: '#2f7d6d', famille: 'Cible', id: 'ENJ-nn' },
+  capacite: { x: 640, y: 70, couleur: '#2f7d6d', famille: 'Cible', id: 'CAP-nn' },
   gap: { x: 40, y: 330, couleur: '#2f7d6d', famille: 'Cible', id: 'G-nn' },
   initiative: { x: 40, y: 620, couleur: '#2f5bea', famille: 'Démarche', id: 'INI-nnn' },
   revue: { x: 40, y: 990, couleur: '#b9770e', famille: 'Démarche', id: 'REV-AAAA-nn' },
@@ -121,11 +122,11 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${LARGEUR}" height="
 <defs><marker id="fleche" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5b6475"/></marker></defs>
 <rect width="100%" height="100%" fill="#f7f8fa"/>
 <text x="60" y="36" font-size="28" font-weight="700" fill="#1d2433">Métamodèle de Cadre</text>
-<text x="420" y="36" font-size="16" fill="#5b6475">8 types d'objets · cycles de vie · liens typés (le lien est porté par l'objet source ; attributs sous le nom du lien)</text>
+<text x="420" y="36" font-size="16" fill="#5b6475">${TYPES_OBJET.length} types d'objets · cycles de vie · liens typés (le lien est porté par l'objet source ; attributs sous le nom du lien)</text>
 ${aretes.join('\n')}
 ${parties.join('\n')}
 ${etiquettes.join('\n')}
 </svg>
 `
 writeFileSync(join(racine, 'docs/metamodele/metamodele.svg'), svg)
-console.log(`métamodèle écrit : ${COUPLES.length} couples de liens, 8 types`)
+console.log(`métamodèle écrit : ${COUPLES.length} couples de liens, ${TYPES_OBJET.length} types`)

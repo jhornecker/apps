@@ -153,3 +153,16 @@ describe('SectionLiens gérable', () => {
     expect(w.find('.btn-lien').exists()).toBe(false)
   })
 })
+
+describe('liens des capacités (formulaires)', () => {
+  it('un enjeu vise une capacité sans niveau ; une application la sert avec sa couverture', () => {
+    expect(actionAjoutLien('vise', ['capacite']).champs.map((c) => c.cle)).toEqual(['lien.cible'])
+    expect(actionAjoutLien('vise', ['gap']).champs.map((c) => c.cle)).toEqual(['lien.cible', 'lien.niveau'])
+    expect(actionAjoutLien('sert', ['capacite']).champs.map((c) => c.cle)).toEqual(['lien.cible', 'lien.couverture'])
+    expect(actionAjoutLien('sert', ['enjeu']).champs.map((c) => c.cle)).toEqual(['lien.cible'])
+  })
+  it('les options de couverture ont leur libellé', () => {
+    const choix = fr['choix'] as Record<string, Record<string, string>>
+    for (const o of ['totale', 'partielle']) expect(choix['lien_couverture']?.[o]).toMatch(/\S/)
+  })
+})

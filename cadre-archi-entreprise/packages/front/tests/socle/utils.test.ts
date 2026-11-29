@@ -75,11 +75,11 @@ describe('statuts', () => {
 })
 
 describe('ID', () => {
-  it.each(['INI-009', 'ADR-034', 'REG-DON-01', 'REG-SAAS-02', 'G-03', 'ENJ-02', 'APP-012', 'REV-2026-12', 'NC-014'])('%s est un ID', (id) => {
+  it.each(['INI-009', 'ADR-034', 'REG-DON-01', 'REG-SAAS-02', 'G-03', 'ENJ-02', 'CAP-04', 'APP-012', 'REV-2026-12', 'NC-014'])('%s est un ID', (id) => {
     expect(estId(id)).toBe(true)
     expect(typeDeId(id)).toBeDefined()
   })
-  it.each(['INI-9', 'ini-009', 'INI-009 ', '../etc', 'INI-009/../x', 'CAP-04', ''])('%j n’en est pas un', (id) => {
+  it.each(['INI-9', 'ini-009', 'INI-009 ', '../etc', 'INI-009/../x', 'CAP-4', ''])('%j n’en est pas un', (id) => {
     expect(estId(id)).toBe(false)
   })
   it('lienFiche encode l’ID', () => {

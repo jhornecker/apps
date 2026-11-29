@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { StatutAdr, StatutApplication, StatutEnjeu, StatutGap, StatutInitiative, StatutNc, StatutRegle, StatutRevue, TYPES_OBJET, type TypeObjet } from '@cadre/domaine'
+import { StatutAdr, StatutApplication, StatutCapacite, StatutEnjeu, StatutGap, StatutInitiative, StatutNc, StatutRegle, StatutRevue, TYPES_OBJET, type TypeObjet } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 
 /**
@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest'
 const STATUTS = {
   regle: StatutRegle,
   enjeu: StatutEnjeu,
+  capacite: StatutCapacite,
   gap: StatutGap,
   application: StatutApplication,
   initiative: StatutInitiative,
@@ -23,7 +24,7 @@ const libelles = JSON.parse(
 ) as Record<string, Record<string, string>>
 
 describe('libellés de statut ↔ énumérations du domaine', () => {
-  it('couvre exactement les huit types', () => {
+  it('couvre exactement les neuf types', () => {
     expect(Object.keys(libelles).sort()).toEqual([...TYPES_OBJET].sort())
   })
 

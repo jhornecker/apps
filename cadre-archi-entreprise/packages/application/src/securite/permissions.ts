@@ -23,6 +23,7 @@ export const PERMISSIONS = {
   chercherReferences: TOUS,
   flash: TOUS,
   matriceGaps: TOUS,
+  carteCapacites: TOUS,
   adrEnAttente: TOUS,
   // Administration
   reindexer: ARCHITECTE,
@@ -57,6 +58,7 @@ export const PERMISSIONS = {
   modifierRegle: ARCHITECTE,
   creerGap: ARCHITECTE,
   creerEnjeu: ARCHITECTE,
+  creerCapacite: ARCHITECTE,
   mettreAJourApplication: ARCHITECTE,
   // Import par gabarits : réservé à l'architecte (spec : « valider l'import »)
   obtenirGabarit: ARCHITECTE,

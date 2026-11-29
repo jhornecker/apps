@@ -77,6 +77,7 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
   application: [
   ],
   enjeu: [],
+  capacite: [],
   gap: [],
   revue: [
     // L'inscription d'un ADR se fait par le « + » de la liste « ADR inscrits » (`utils/liens.ts`), plus par un bouton en tête de fiche.
@@ -91,6 +92,7 @@ export const CREATIONS: Readonly<Record<string, ActionConfig>> = {
   nc: { cle: 'creer_nc', commande: 'ouvrirNc', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'regle', kind: 'reference', types: ['regle'] }), requis({ cle: 'concerne', kind: 'reference', types: ['initiative', 'application'] }), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit']), { cle: 'responsable', kind: 'texte' }, { cle: 'echeance', kind: 'date' }] },
   regle: { cle: 'creer_regle', commande: 'creerRegle', roles: ARCH, champs: [choix('famille', 'famille', ['donnees', 'integration', 'build', 'saas', 'code', 'securite']), requis({ cle: 'titre', kind: 'texte' }), choix('niveau', 'niveau', ['principe', 'urbanisme', 'standard_technique']), choix('force', 'force', ['obligatoire', 'recommandee']), choix('verification', 'verification', ['code', 'flux', 'entretien']), requis({ cle: 'critere', kind: 'long' })] },
   enjeu: { cle: 'creer_enjeu', commande: 'creerEnjeu', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('origine', 'origine_enjeu', ['sdsi', 'initiative']), { cle: 'porteur', kind: 'texte' }, { cle: 'indicateur', kind: 'texte' }, { cle: 'horizon', kind: 'nombre' }] },
+  capacite: { cle: 'creer_capacite', commande: 'creerCapacite', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('niveau', 'niveau_capacite', ['domaine', 'capacite', 'sous_capacite']), { cle: 'parent', kind: 'reference', types: ['capacite'] }, { cle: 'responsableMetier', kind: 'texte' }] },
   gap: { cle: 'creer_gap', commande: 'creerGap', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('priorite', 'priorite', ['basse', 'moyenne', 'haute']), requis({ cle: 'etatActuel', kind: 'long' }), requis({ cle: 'etatCible', kind: 'long' }), { cle: 'enjeu', kind: 'reference', types: ['enjeu'] }] },
   application: { cle: 'creer_application', commande: 'mettreAJourApplication', roles: ARCH, champs: [requis({ cle: 'id', kind: 'id', exemple: 'APP-001' }), requis({ cle: 'titre', kind: 'texte' }), { cle: 'domaine', kind: 'texte' }] },
   revue: { cle: 'planifier_revue', commande: 'planifierRevue', roles: ARCH, champs: [choix('instance', 'instance', ['design_authority', 'comite_architecture', 'revue_technique']), requis({ cle: 'date', kind: 'date' }), requis({ cle: 'dureeMin', kind: 'nombre' })] },

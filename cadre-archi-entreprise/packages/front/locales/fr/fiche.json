@@ -24,7 +24,8 @@
     "initiative": "Initiative",
     "adr": "Décision (ADR)",
     "revue": "Revue d'architecture",
-    "nc": "Non-conformité"
+    "nc": "Non-conformité",
+    "capacite": "Capacité métier"
   },
   "type_pluriel": {
     "regle": "Règles",
@@ -34,7 +35,8 @@
     "initiative": "Initiatives",
     "adr": "Décisions (ADR)",
     "revue": "Revues d'architecture",
-    "nc": "Non-conformités"
+    "nc": "Non-conformités",
+    "capacite": "Capacités métier"
   },
   "champ": {
     "categorie": "Catégorie",
@@ -95,7 +97,10 @@
     "regle": "Règle violée",
     "concerne": "Objet concerné",
     "valeur": "Valeur",
-    "modification": "Modification"
+    "modification": "Modification",
+    "maturiteActuelle": "Maturité actuelle",
+    "maturiteCible": "Maturité cible",
+    "couverture": "Couverture"
   },
   "section": {
     "sortant_vise": "Gaps visés",
@@ -116,11 +121,11 @@
     "entrant_agit_sur_adr": "ADR qui agissent sur cette règle",
     "entrant_sert_gap": "Gaps rattachés à cet enjeu",
     "sortant_sert": "Enjeux servis",
-    "sortant_porte_sur": "Applications concernées",
+    "sortant_porte_sur": "Applications et capacités concernées",
     "entrant_vise_initiative": "Initiatives qui visent ce gap",
     "entrant_remediee_par_nc": "Non-conformités remédiées par ce gap",
     "entrant_touche_initiative": "Initiatives qui touchent cette application",
-    "entrant_porte_sur_gap": "Gaps qui portent sur cette application",
+    "entrant_porte_sur_gap": "Gaps qui y portent",
     "entrant_modifie_adr": "ADR qui modifient cette application",
     "sortant_viole": "Règles violées",
     "sortant_concerne": "Concerne",
@@ -130,7 +135,11 @@
     "entrant_inscrit_a_adr": "ADR inscrits",
     "inconnue": "Liens ({type})",
     "aucun": "Aucun lien.",
-    "introuvable": "objet introuvable"
+    "introuvable": "objet introuvable",
+    "sortant_vise_capacite": "Capacités visées",
+    "sortant_sert_capacite": "Capacités servies",
+    "entrant_sert_application": "Applications qui la servent",
+    "entrant_vise_enjeu": "Enjeux qui la visent"
   },
   "cite_par": {
     "titre": "Autres objets liés",

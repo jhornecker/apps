@@ -12,7 +12,10 @@ cree_le: 2026-02-02
 cree_par: a.durand
 modifie_le: 2026-09-14
 modifie_par: a.durand
-liens: []
+liens:
+  - type: vise
+    cible: CAP-05
+    niveau: null
 commentaires: []
 pieces_jointes: []
 ---

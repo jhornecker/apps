@@ -3,11 +3,11 @@ import { statutsDe, TRANSITIONS, transitionsPossibles, TYPES_OBJET, verifierTran
 
 /** Statut initial de chaque type, pour vérifier que tous les statuts sont atteignables. */
 const INITIAL: Record<TypeObjet, string> = {
-  regle: 'brouillon', enjeu: 'propose', gap: 'ouvert', application: 'cible', initiative: 'brouillon', adr: 'brouillon', revue: 'planifiee', nc: 'ouverte',
+  regle: 'brouillon', enjeu: 'propose', capacite: 'active', gap: 'ouvert', application: 'cible', initiative: 'brouillon', adr: 'brouillon', revue: 'planifiee', nc: 'ouverte',
 }
 
 const FINAUX: Record<TypeObjet, readonly string[]> = {
-  regle: ['retiree'], enjeu: ['abandonne'], gap: ['resorbe', 'abandonne'], application: ['decommissionnee'],
+  regle: ['retiree'], enjeu: ['abandonne'], capacite: ['retiree'], gap: ['resorbe', 'abandonne'], application: ['decommissionnee'],
   initiative: ['cloturee', 'abandonnee'], adr: ['refuse', 'remplace', 'deprecie'], revue: ['close'], nc: ['levee'],
 }
 

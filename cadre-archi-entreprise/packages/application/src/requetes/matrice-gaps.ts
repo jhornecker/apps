@@ -44,7 +44,7 @@ export const matriceGaps =
 
     const cellulesDe = (gap: GapId): Record<string, CelluleMatrice> => {
       const cellules: Record<string, CelluleMatrice> = {}
-      for (const i of colonnes) for (const l of i.liens) if (l.type === 'vise' && l.cible === gap) cellules[i.id] = l.niveau
+      for (const i of colonnes) for (const l of i.liens) if (l.type === 'vise' && l.cible === gap && l.niveau !== null) cellules[i.id] = l.niveau
       return cellules
     }
 

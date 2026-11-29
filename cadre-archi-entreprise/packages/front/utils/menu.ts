@@ -25,7 +25,7 @@ export const RUBRIQUES: readonly Rubrique[] = [
 
 /** Rubrique d'un type d'objet (pour le fil d'Ariane d'une fiche). */
 const RUBRIQUE_PAR_TYPE: Readonly<Record<string, string>> = {
-  initiative: 'initiatives', adr: 'adr', regle: 'regles', enjeu: 'enjeux', gap: 'matrice_gaps', application: 'applications', nc: 'nc', revue: 'revues',
+  initiative: 'initiatives', adr: 'adr', regle: 'regles', enjeu: 'enjeux', capacite: 'capacites', gap: 'matrice_gaps', application: 'applications', nc: 'nc', revue: 'revues',
 }
 export const rubriqueDeType = (type: string): Rubrique | undefined => RUBRIQUES.find((r) => r.cle === RUBRIQUE_PAR_TYPE[type])
 

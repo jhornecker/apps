@@ -43,15 +43,15 @@
     "inscrire_adr": "Inscrire un ADR à l'ordre du jour",
     "changer_statut_regle": "Changer le statut",
     "changer_statut_application": "Changer le statut",
-    "lier_vise": "Viser un gap",
+    "lier_vise": "Viser un gap ou une capacité",
     "lier_touche": "Toucher une application",
     "lier_evaluee_sur": "Évaluer une règle",
     "lier_decide_pour": "Lier une initiative décidée",
     "lier_inscrit_a": "Inscrire à une revue",
     "lier_agit_sur": "Viser une règle",
     "lier_modifie": "Lier une application modifiée",
-    "lier_sert": "Lier un enjeu",
-    "lier_porte_sur": "Lier une application",
+    "lier_sert": "Lier un enjeu ou une capacité",
+    "lier_porte_sur": "Lier une application ou une capacité",
     "lier_viole": "Lier une règle violée",
     "lier_concerne": "Lier un objet concerné",
     "ajouter_action_revue": "Ajouter une action",
@@ -62,7 +62,8 @@
     "ajouter_tache": "Ajouter une tâche d'instruction",
     "modifier_tache": "Modifier la tâche",
     "abandonner_tache": "Abandonner la tâche",
-    "lier_accepte": "Ajouter une non-conformité acceptée"
+    "lier_accepte": "Ajouter une non-conformité acceptée",
+    "creer_capacite": "Nouvelle capacité"
   },
   "champ": {
     "vers": "Nouvelle étape",
@@ -124,7 +125,8 @@
     "tache_libelle": "Tâche d'instruction",
     "tache_responsable": "Responsable",
     "tache_echeance": "Échéance",
-    "tache_statut": "Statut"
+    "tache_statut": "Statut",
+    "parent": "Capacité parente"
   },
   "aide": {},
   "adr_genere": "Brouillon d'ADR rédigé par l'assistant : à relire et à valider.",
@@ -134,7 +136,7 @@
       "id": "ADR à inscrire"
     },
     "lier_vise": {
-      "lien_cible": "Gap à viser"
+      "lien_cible": "Gap ou capacité à viser"
     },
     "lier_touche": {
       "lien_cible": "Application touchée"
@@ -155,10 +157,10 @@
       "lien_cible": "Application modifiée"
     },
     "lier_sert": {
-      "lien_cible": "Enjeu servi"
+      "lien_cible": "Enjeu ou capacité servi"
     },
     "lier_porte_sur": {
-      "lien_cible": "Application concernée"
+      "lien_cible": "Application ou capacité concernée"
     },
     "lier_viole": {
       "lien_cible": "Règle violée"

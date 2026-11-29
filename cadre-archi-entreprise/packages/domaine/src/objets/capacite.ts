@@ -1,0 +1,25 @@
+import { z } from 'zod'
+import { CapId } from '../id.ts'
+import { Criticite } from './application.ts'
+import { champsCommuns } from './commun.ts'
+
+export const StatutCapacite = z.enum(['active', 'retiree'])
+/** Arborescence de la spec : domaine, capacité, sous-capacité. */
+export const NiveauCapacite = z.enum(['domaine', 'capacite', 'sous_capacite'])
+
+const noteSurCinq = z.number().int().min(1).max(5).nullable().default(null)
+
+export const Capacite = z.strictObject({
+  id: CapId,
+  type: z.literal('capacite'),
+  statut: StatutCapacite,
+  niveau: NiveauCapacite,
+  /** `null` pour un domaine ; sinon la capacité de niveau immédiatement supérieur. Fixé à la création. */
+  parent: CapId.nullable().default(null),
+  responsableMetier: z.string().trim().min(1).nullable().default(null),
+  maturiteActuelle: noteSurCinq,
+  maturiteCible: noteSurCinq,
+  criticite: Criticite.nullable().default(null),
+  ...champsCommuns,
+})
+export type Capacite = z.infer<typeof Capacite>

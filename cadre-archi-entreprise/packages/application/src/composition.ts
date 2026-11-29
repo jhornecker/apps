@@ -6,7 +6,7 @@ import {
 import { deciderAdr, desinscrireAdr, inscrireAdrARevue, proposerAdr, redigerBrouillonAdr, remplacerAdr } from './commandes/adr.ts'
 import { cloreRevue, gererActionRevue, planifierRevue, redigerCompteRendu, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/revues.ts'
 import { accepterNcParDerogation, leverNc, ouvrirNc, rattacherNcAGap } from './commandes/non-conformites.ts'
-import { creerEnjeu, creerGap, creerRegle, mettreAJourApplication, modifierRegle } from './commandes/referentiel.ts'
+import { creerCapacite, creerEnjeu, creerGap, creerRegle, mettreAJourApplication, modifierRegle } from './commandes/referentiel.ts'
 import { modifierObjet } from './commandes/modifier-objet.ts'
 import { gererLien } from './commandes/gerer-lien.ts'
 import { changerStatut } from './commandes/changer-statut.ts'
@@ -15,6 +15,7 @@ import { adrEnAttente } from './requetes/adr-en-attente.ts'
 import { flash } from './requetes/flash.ts'
 import { lireFiche } from './requetes/fiche.ts'
 import { listerObjets } from './requetes/lister.ts'
+import { carteCapacites } from './requetes/carte-capacites.ts'
 import { matriceGaps } from './requetes/matrice-gaps.ts'
 import { rechercher } from './requetes/rechercher.ts'
 import { chercherReferences } from './requetes/references.ts'
@@ -83,12 +84,14 @@ export const composerUseCases = (deps: DepsApplication) => {
     modifierRegle: modifierRegle(deps),
     creerGap: creerGap(deps),
     creerEnjeu: creerEnjeu(deps),
+    creerCapacite: creerCapacite(deps),
     mettreAJourApplication: mettreAJourApplication(deps),
     // Requêtes (lecture seule sur l'index)
     lireFiche: lireFiche(deps),
     listerObjets: listerObjets(deps),
     flash: flash(deps),
     matriceGaps: matriceGaps(deps),
+    carteCapacites: carteCapacites(deps),
     adrEnAttente: adrEnAttente(deps),
     rechercher: rechercher(deps),
     chercherReferences: chercherReferences(deps),

@@ -33,3 +33,6 @@ export const Application = z.strictObject({
   ...champsCommuns,
 })
 export type Application = z.infer<typeof Application>
+
+export type StatutApplication = z.infer<typeof StatutApplication>
+export type ClassementTime = z.infer<typeof ClassementTime>

@@ -12,6 +12,7 @@ const INTERDITS_DIRECTS: Readonly<Record<TypeObjet, readonly string[] | 'tous'>>
   initiative: [],
   regle: [],
   enjeu: [],
+  capacite: [],
   gap: [],
   application: [],
   adr: ['accepte', 'refuse', 'remplace'],
