@@ -152,6 +152,15 @@ importers:
         specifier: 7.6.13
         version: 7.6.13
 
+  packages/adaptateurs/transcriptions:
+    dependencies:
+      '@cadre/application':
+        specifier: workspace:*
+        version: link:../../application
+      '@cadre/domaine':
+        specifier: workspace:*
+        version: link:../../domaine
+
   packages/adaptateurs/xlsx:
     dependencies:
       '@cadre/application':
@@ -190,6 +199,9 @@ importers:
       '@cadre/adaptateur-sqlite':
         specifier: workspace:*
         version: link:../adaptateurs/sqlite
+      '@cadre/adaptateur-transcriptions':
+        specifier: workspace:*
+        version: link:../adaptateurs/transcriptions
       '@cadre/adaptateur-xlsx':
         specifier: workspace:*
         version: link:../adaptateurs/xlsx

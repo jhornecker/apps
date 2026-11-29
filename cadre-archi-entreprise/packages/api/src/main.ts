@@ -8,6 +8,7 @@ import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notification'
 import { RenduDocumentsHttp } from '@cadre/adaptateur-rendu'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
+import { creerSourcesTranscriptions } from '@cadre/adaptateur-transcriptions'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
@@ -34,6 +35,9 @@ try {
   const notification = (await creerNotification(source).catch((e: unknown) => {
     throw new ErreurDemarrage(e instanceof Error ? e.message : 'Configuration des notifications invalide.')
   })) ?? new NotificationAucune()
+  const transcriptions = await creerSourcesTranscriptions(source).catch((e: unknown) => {
+    throw new ErreurDemarrage(e instanceof Error ? e.message : 'Configuration des transcriptions invalide.')
+  })
   const parametrage = new ParametrageNotificationsFichiers(configuration.racineReferentiel)
   const application = {
     depot,
@@ -51,6 +55,8 @@ try {
     // IA : sans fournisseur configuré, `assistant.actif` est faux et tout passe en mode dégradé.
     assistant: await creerAssistant(source),
     traces: new JournalIaFichier(configuration.fichierTracesIa),
+    transcriptions: transcriptions.sources,
+    fournisseurDefaut: transcriptions.defaut,
     notification,
     parametrage,
     envois: parametrage,
