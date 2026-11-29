@@ -1,6 +1,7 @@
 import type { Identite, JournalAcces, Utilisateur } from '@cadre/application'
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import rateLimit from '@fastify/rate-limit'
+import { enregistrerRoutes, type DepsRoutes } from './routes.ts'
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -14,6 +15,8 @@ export type OptionsServeur = {
   readonly authentifier?: (jeton: string) => Promise<Utilisateur | undefined>
   readonly debit?: { readonly max: number; readonly fenetreMs: number }
   readonly hsts?: boolean
+  /** Adaptateurs des use cases : sans eux, seules `/sante` et `/moi` existent. */
+  readonly application?: DepsRoutes
 }
 
 /** Routes sans jeton : sonde de santé du conteneur uniquement. */
@@ -108,5 +111,6 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
     const u = req.identite.utilisateur()
     return { id: u?.id ?? null, roles: u?.roles ?? [] }
   })
+  if (options.application !== undefined) enregistrerRoutes(serveur, options.application)
   return serveur
 }

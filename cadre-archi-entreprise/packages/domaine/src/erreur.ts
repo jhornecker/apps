@@ -17,5 +17,9 @@ export type ErreurMetier =
   | { readonly code: 'nc_acceptee_sans_adr'; readonly nc: NcId }
   | { readonly code: 'nc_remediation_sans_gap'; readonly nc: NcId }
   | { readonly code: 'initiative_transitoire_sans_echeance'; readonly initiative: IniId }
+  | { readonly code: 'objet_deja_existant'; readonly id: string }
+  | { readonly code: 'piece_jointe_refusee'; readonly raison: 'type' | 'taille' | 'vide' | 'nom' }
+  /** L'objet est dans un état qui ne permet pas la commande (statut final, issue déjà donnée…). */
+  | { readonly code: 'etat_incompatible'; readonly id: string; readonly statut: string }
 
 export type CodeErreur = ErreurMetier['code']

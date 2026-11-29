@@ -5,6 +5,10 @@ export type ConfigurationApi = {
   readonly hote: string
   readonly port: number
   readonly racineReferentiel: string
+  /** Fichier de l'index SQLite (dérivé, jetable, hors du référentiel). */
+  readonly fichierIndex: string
+  /** Taille maximale d'une pièce jointe, en octets. */
+  readonly tailleMaxDocument: number
   readonly oidc: { readonly emetteur: string; readonly audience: string; readonly claimGroupes: string }
   /** Identifiants de groupes de l'IdP, par rôle. */
   readonly groupes: Readonly<Record<Role, readonly string[]>>
@@ -38,6 +42,8 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     { nom: 'CADRE_API_HOTE', defaut: '127.0.0.1' },
     { nom: 'CADRE_API_PORT', defaut: '4000', valider: entierEntre(1, 65535) },
     { nom: 'CADRE_REFERENTIEL', defaut: './referentiel-local' },
+    { nom: 'CADRE_INDEX', defaut: './index-local/index.db' },
+    { nom: 'CADRE_DOCUMENTS_TAILLE_MAX', defaut: String(20 * 1024 * 1024), valider: entierEntre(1, 200 * 1024 * 1024) },
     { nom: 'CADRE_OIDC_ISSUER', obligatoire: true, valider: urlSure },
     { nom: 'CADRE_OIDC_AUDIENCE', obligatoire: true },
     { nom: 'CADRE_OIDC_CLAIM_GROUPES', defaut: 'groups' },
@@ -51,6 +57,8 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     hote: p.texte('CADRE_API_HOTE'),
     port: Number(p.texte('CADRE_API_PORT')),
     racineReferentiel: p.texte('CADRE_REFERENTIEL'),
+    fichierIndex: p.texte('CADRE_INDEX'),
+    tailleMaxDocument: Number(p.texte('CADRE_DOCUMENTS_TAILLE_MAX')),
     oidc: {
       emetteur: p.texte('CADRE_OIDC_ISSUER'),
       audience: p.texte('CADRE_OIDC_AUDIENCE'),

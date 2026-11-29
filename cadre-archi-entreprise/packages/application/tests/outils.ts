@@ -1,0 +1,54 @@
+import { Objet, type Role } from '@cadre/domaine'
+import {
+  DepotObjetsMemoire,
+  HorlogeFixe,
+  IdentiteMemoire,
+  IndexMemoire,
+  JournalAccesMemoire,
+  StockageDocumentsMemoire,
+  type DepsEcriture,
+} from '../src/index.ts'
+
+const communs = { tags: [], creeLe: '2026-11-20', creePar: 'a.durand', modifieLe: '2026-11-28', modifiePar: 'a.durand' }
+
+/** Objets fictifs valides ; chaque fabrique accepte des surcharges. */
+export const objets = {
+  initiative: (surcharge: object = {}) =>
+    Objet.parse({ ...communs, id: 'INI-001', type: 'initiative', statut: 'brouillon', categorie: 'evolution', titre: 'Portail distributeur', ...surcharge }),
+  regle: (surcharge: object = {}) =>
+    Objet.parse({
+      ...communs, id: 'REG-SAAS-02', type: 'regle', statut: 'active', famille: 'saas', niveau: 'standard_technique',
+      force: 'obligatoire', verification: 'entretien', critere: 'Clause de réversibilité', origine: 'architecte', titre: 'Réversibilité SaaS', ...surcharge,
+    }),
+  application: (surcharge: object = {}) =>
+    Objet.parse({ ...communs, id: 'APP-001', type: 'application', statut: 'actuelle', nature: 'progiciel', hebergement: 'on_premise', criticite: 'haute', titre: 'Gestion des contrats', ...surcharge }),
+  adr: (surcharge: object = {}) =>
+    Objet.parse({ ...communs, id: 'ADR-001', type: 'adr', statut: 'brouillon', decideur: 'DSI', titre: 'Choix du SaaS', ...surcharge }),
+  revue: (surcharge: object = {}) =>
+    Objet.parse({ ...communs, id: 'REV-2026-12', type: 'revue', statut: 'planifiee', instance: 'design_authority', date: '2026-12-03', dureeMin: 90, titre: 'Design authority de décembre', ...surcharge }),
+  nc: (surcharge: object = {}) =>
+    Objet.parse({
+      ...communs, id: 'NC-001', type: 'nc', statut: 'ouverte', gravite: 'majeure', source: 'instruction', titre: 'Pas de clause de réversibilité',
+      liens: [{ type: 'viole', cible: 'REG-SAAS-02' }, { type: 'concerne', cible: 'INI-001' }], ...surcharge,
+    }),
+}
+
+export type Monde = ReturnType<typeof monde>
+
+/** Adaptateurs en mémoire, utilisateur courant avec les rôles donnés. */
+export const monde = (roles: readonly Role[] = ['architecte'], id = 'a.durand') => {
+  const horloge = new HorlogeFixe()
+  const depot = new DepotObjetsMemoire(horloge)
+  const index = new IndexMemoire()
+  const journal = new JournalAccesMemoire()
+  const documents = new StockageDocumentsMemoire()
+  const identite = IdentiteMemoire.avecRoles(id, ...roles)
+  const deps: DepsEcriture & { documents: StockageDocumentsMemoire } = { depot, index, horloge, journal, identite, documents }
+  const poser = async (...liste: Objet[]): Promise<void> => {
+    for (const o of liste) {
+      await depot.ecrire(o, 'a.durand')
+      await index.indexer(o)
+    }
+  }
+  return { deps, depot, index, journal, horloge, documents, identite, poser }
+}

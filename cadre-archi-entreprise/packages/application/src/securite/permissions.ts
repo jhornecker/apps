@@ -3,6 +3,7 @@ import { ROLES, type Role } from '@cadre/domaine'
 const TOUS: readonly Role[] = ROLES
 const ARCHITECTE: readonly Role[] = ['architecte']
 const ARCHITECTE_PORTEUR: readonly Role[] = ['architecte', 'porteur']
+const SAUF_LECTEUR: readonly Role[] = ['architecte', 'decideur', 'porteur']
 const DECIDEUR: readonly Role[] = ['decideur']
 
 /**
@@ -17,7 +18,11 @@ export const PERMISSIONS = {
   // Administration
   reindexer: ARCHITECTE,
   restaurerVersion: ARCHITECTE,
+  // Commentaires et pièces jointes : lire un document est une lecture ; commenter est ouvert à tout rôle sauf lecteur
+  ajouterCommentaire: SAUF_LECTEUR,
+  telechargerPieceJointe: TOUS,
   // Initiatives
+  renseignerValeur: ARCHITECTE_PORTEUR,
   creerInitiative: ARCHITECTE_PORTEUR,
   joindreDocument: ARCHITECTE_PORTEUR,
   repondreQualification: ARCHITECTE_PORTEUR,
