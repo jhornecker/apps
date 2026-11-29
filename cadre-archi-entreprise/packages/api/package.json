@@ -24,6 +24,7 @@
     "@cadre/adaptateur-notification": "workspace:*",
     "@cadre/adaptateur-rendu": "workspace:*",
     "@cadre/adaptateur-sqlite": "workspace:*",
+    "@cadre/adaptateur-transcriptions": "workspace:*",
     "@cadre/adaptateur-xlsx": "workspace:*",
     "@cadre/application": "workspace:*",
     "@cadre/domaine": "workspace:*",

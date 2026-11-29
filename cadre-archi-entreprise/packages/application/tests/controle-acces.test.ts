@@ -27,6 +27,7 @@ import {
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
   genererBrouillonAdr, qualifierDepuisEdb, genererSchema, regenererSchema, lireSchema, genererDossier,
+  importerTranscription, lireFournisseursTranscription, SourceTranscriptionsMemoire, lireTranscriptionRevue, lireInvitationRevue,
   cloreRevue, gererActionRevue, redigerCompteRendu, gererTacheAdr, changerStatut, deciderAdr, desinscrireAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, proposerAdr, proposerOrdreDuJour, redigerBrouillonAdr, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
@@ -143,6 +144,10 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   regenererSchema: async (i, j) => regenererSchema(await base(i, j))({ initiative: INI, niveau: 'c1', contenu: { elements: [{ cle: 's', nom: 'S', type: 'systeme', description: '', application: null }], relations: [] } }),
   lireSchema: async (i, j) => lireSchema(await base(i, j))({ initiative: INI, niveau: 'c1' }),
   genererDossier: async (i, j) => genererDossier(await base(i, j))({ initiative: INI, format: 'pptx' }),
+  importerTranscription: async (i, j) => importerTranscription({ ...(await avec(i, j, objets.revue({ statut: 'ordre_du_jour_valide' }))), transcriptions: { manuel: new SourceTranscriptionsMemoire('manuel', { reference: 'r', intervenants: [], segments: [{ locuteur: 'A', debut: null, texte: 'x' }] }) } })({ revue: REV, fournisseur: 'manuel', fichier: { nom: 'x.txt', contenu: new Uint8Array([65]) } }),
+  lireTranscriptionRevue: async (i, j) => lireTranscriptionRevue(await avec(i, j, objets.revue()))({ revue: REV }),
+  lireFournisseursTranscription: async (i, j) => lireFournisseursTranscription(await base(i, j))(),
+  lireInvitationRevue: async (i, j) => lireInvitationRevue({ ...(await avec(i, j, objets.revue())), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' } })({ revue: REV }),
   genererSlideDecision: async (i, j) => genererSlideDecision(await avec(i, j, objets.adr()))({ adr: 'ADR-001' as never }),
   genererPackRevue: async (i, j) => genererPackRevue(await avec(i, j, objets.revue()))({ revue: REV }),
   planifierRevue: async (i, j) => planifierRevue(await base(i, j))({ instance: 'design_authority', date: '2026-12-03', dureeMin: 60 }),
@@ -192,7 +197,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
 }
 
 /** Fonctions exportées qui ne sont pas des use cases. */
-const AIDES = new Set(['donneesExtraction', 'schemaExtraction', 'verifierSortie', 'signauxDeLiens', 'signauxMisAJour', 'colonnesExtraites', 'prochainIdRegle', 'composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot', 'champsModifiablesPour', 'liensGerablesPour', 'statutsAtteignablesPour', 'avecStatutsAtteignables', 'motifRequisPourAdr', 'motifValide', 'evenementAdr', 'prochaineTache', 'tachesDeDecision', 'tachesOuvertes', 'roleSurObjet', 'contenuStable', 'empreinteObjet', 'lireSource', 'nomPptxSchema', 'nomSourceSchema', 'sourceVersMarkdown', 'sourceDepuisMarkdown', 'versOctets', 'versTexte', 'ancrerApplications', 'idsApplications', 'verifierContenu', 'squelette', 'donneesSchema', 'joindrePiecesGenerees', 'rassemblerFaits', 'donneesNarration', 'narrationDegradee', 'lignesDeFaits', 'nomDossier', 'versionSuivante'])
+const AIDES = new Set(['donneesExtraction', 'schemaExtraction', 'verifierSortie', 'signauxDeLiens', 'signauxMisAJour', 'colonnesExtraites', 'prochainIdRegle', 'composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot', 'champsModifiablesPour', 'liensGerablesPour', 'statutsAtteignablesPour', 'avecStatutsAtteignables', 'motifRequisPourAdr', 'motifValide', 'evenementAdr', 'prochaineTache', 'tachesDeDecision', 'tachesOuvertes', 'roleSurObjet', 'contenuStable', 'empreinteObjet', 'lireSource', 'nomPptxSchema', 'nomSourceSchema', 'sourceVersMarkdown', 'sourceDepuisMarkdown', 'versOctets', 'versTexte', 'ancrerApplications', 'idsApplications', 'verifierContenu', 'squelette', 'donneesSchema', 'joindrePiecesGenerees', 'rassemblerFaits', 'donneesNarration', 'narrationDegradee', 'lignesDeFaits', 'nomDossier', 'versionSuivante', 'empreinteTexte', 'lireVtt', 'lireTexte', 'lireTranscriptionTexte', 'nettoyer', 'nomTranscription', 'transcriptionVersMarkdown', 'transcriptionDepuisMarkdown', 'empreinteTranscription', 'mentionEnregistrement', 'texteInvitation', 'lireTranscription'])
 
 describe('contrôle d\'accès dans chaque use case', () => {
   it('garde : chaque use case exporté est déclaré dans la matrice et dans ce test', () => {

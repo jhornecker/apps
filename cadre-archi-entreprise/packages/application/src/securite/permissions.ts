@@ -101,6 +101,11 @@ export const PERMISSIONS = {
   cloreRevue: ARCHITECTE,
   gererActionRevue: ARCHITECTE,
   redigerCompteRendu: ARCHITECTE,
+  // Transcription des revues (L2-E05) : l'architecte importe ; l'architecte et le décideur lisent
+  importerTranscription: ARCHITECTE,
+  lireTranscriptionRevue: ARCHITECTE_DECIDEUR,
+  lireInvitationRevue: ARCHITECTE,
+  lireFournisseursTranscription: ARCHITECTE,
   // Non-conformités
   ouvrirNc: ARCHITECTE,
   accepterNcParDerogation: DECIDEUR,

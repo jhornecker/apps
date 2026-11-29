@@ -49,6 +49,7 @@ describe('séance : ajouter un sujet par recherche', () => {
     HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
     vi.stubGlobal('computed', computed)
     vi.stubGlobal('useSession', () => ({ aRole: (r: string) => r === 'architecte' }))
+    vi.stubGlobal('useFormat', () => ({ date: (d: string) => d }))
     vi.stubGlobal('useApi', () => ({
       lire: async () => [{ id: 'ADR-002', type: 'adr', titre: 'Remplacer l\'ERP', statut: 'propose' }],
       ecrire: vi.fn(async () => ({ revue: {}, adrNonPrets: [] })),
@@ -89,6 +90,7 @@ describe('séance : refus nommé et actions de suivi', () => {
     ecrire = vi.fn(async () => ({}))
     vi.stubGlobal('computed', computed)
     vi.stubGlobal('useSession', () => ({ aRole: (r: string) => r === 'architecte' }))
+    vi.stubGlobal('useFormat', () => ({ date: (d: string) => d }))
     vi.stubGlobal('useApi', () => ({ lire: async () => [], ecrire }))
     vi.stubGlobal('useI18nStatut', () => ({ libelleStatut: (_t: string, s: string) => s }))
     vi.stubGlobal('watch', watch)

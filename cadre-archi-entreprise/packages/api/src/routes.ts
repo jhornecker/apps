@@ -1,5 +1,6 @@
 import {
   composerUseCases,
+  FICHIER_TRANSCRIPTION_MAX,
   FORMATS_DOSSIER,
   MAX_CARACTERES,
   MAX_DOCUMENTS,
@@ -13,7 +14,7 @@ import {
   IssueDecision, Lien, NatureApplication, NcId, NiveauRegle, OrigineEnjeu, PrioriteGap, RequisAvant, RevId, SourceNc, StatutApplication, StatutRegle,
   ClassementTime, Criticite, VerificationRegle, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
   RegId, StatutInitiative, CategorieInitiative, TypeObjet, ClassementInitiative, Echeance, Valeur, SourceReponse,
-  ContenuSchema, Disposition, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
+  ContenuSchema, Disposition, FournisseurTranscription, Transcription, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
   type Result,
   ok,
   TYPES_LIEN,
@@ -364,6 +365,40 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     z.object({ degrade: z.boolean(), version: z.number().int().min(1), piece: PieceJointe }),
     (c, e) => c.genererDossier(e),
     { config: limiteStricte(10, 60_000) },
+  )
+  // Transcription des revues (L2-E05) : le fichier ou la réunion vient de l'architecte, le contenu reste une donnée non fiable
+  commande(
+    serveur, deps, 'importerTranscription',
+    strict({
+      revue: RevId, fournisseur: FournisseurTranscription, reunion: optionnel(z.string().max(2048)),
+      fichier: optionnel(strict({ nom: z.string().max(255), contenuBase64: z.string() })),
+    }),
+    z.object({
+      piece: PieceJointe,
+      transcription: z.object({
+        fournisseur: FournisseurTranscription, reference: z.string(), importeLe: DateIso, importePar: z.string(), intervenants: z.array(z.string()),
+        nombreSegments: z.number().int(), empreinte: z.string(),
+      }),
+    }),
+    (c, e) => c.importerTranscription({
+      revue: e.revue, fournisseur: e.fournisseur, ...(e.reunion === undefined ? {} : { reunion: e.reunion }),
+      ...(e.fichier === undefined ? {} : { fichier: { nom: e.fichier.nom, contenu: new Uint8Array(Buffer.from(e.fichier.contenuBase64, 'base64')) } }),
+    }),
+    { bodyLimit: Math.ceil(FICHIER_TRANSCRIPTION_MAX * 1.4) + 4096, config: limiteStricte(10, 60_000) },
+  )
+  lecture(
+    serveur, deps, '/revues/:revue/transcription', strict({ revue: RevId }),
+    z.object({ vue: z.object({ transcription: Transcription, piece: PieceJointe, empreinte: z.string() }).nullable() }),
+    async (c, e) => {
+      const r = await c.lireTranscriptionRevue(e)
+      return r.ok ? ok({ vue: r.valeur }) : r
+    },
+  )
+  lecture(serveur, deps, '/revues/:revue/invitation', strict({ revue: RevId }), z.object({ sujet: z.string(), texte: z.string() }), (c, e) => c.lireInvitationRevue(e))
+  lecture(
+    serveur, deps, '/transcriptions/fournisseurs', strict({}),
+    z.object({ fournisseurs: z.array(FournisseurTranscription), defaut: FournisseurTranscription }),
+    (c) => c.lireFournisseursTranscription(),
   )
   const cleLot = strict({ lot: z.string().max(32), cle: z.string().max(64) })
   commande(serveur, deps, 'corrigerObjetImporte', strict({
