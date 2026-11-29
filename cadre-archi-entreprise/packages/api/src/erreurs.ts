@@ -1,0 +1,36 @@
+import type { ErreurCommande } from '@cadre/application'
+
+/** Traduction unique des erreurs métier et de stockage en statuts HTTP ; le corps reprend le code neutre et ses paramètres. */
+export const statutHttp = (erreur: ErreurCommande): number => {
+  switch (erreur.code) {
+    case 'non_authentifie':
+      return 401
+    case 'non_autorise':
+      return 403
+    case 'objet_introuvable':
+    case 'version_introuvable':
+      return 404
+    case 'validation':
+    case 'chemin_hors_racine':
+    case 'piece_jointe_refusee':
+      return erreur.code === 'piece_jointe_refusee' && erreur.raison === 'taille' ? 413 : 400
+    case 'objet_deja_existant':
+    case 'etat_incompatible':
+      return 409
+    case 'fichier_invalide':
+      return 500
+    case 'transition_interdite':
+    case 'lien_couple_interdit':
+    case 'lien_vers_soi_meme':
+    case 'lien_en_double':
+    case 'adr_bloquant_non_tranche':
+    case 'nc_acceptee_sans_adr':
+    case 'nc_remediation_sans_gap':
+    case 'initiative_transitoire_sans_echeance':
+      return 422
+  }
+}
+
+/** Corps d'erreur : jamais de détail technique pour un fichier invalide (le chemin disque ne sort pas). */
+export const corpsErreur = (erreur: ErreurCommande): { erreur: unknown } =>
+  erreur.code === 'fichier_invalide' ? { erreur: { code: 'fichier_invalide', id: erreur.id } } : { erreur }

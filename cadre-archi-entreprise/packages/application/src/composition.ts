@@ -1,0 +1,41 @@
+import type { DepsEcriture } from './commandes/commun.ts'
+import { ajouterCommentaire } from './commandes/ajouter-commentaire.ts'
+import {
+  changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle, lierInitiative, renseignerValeur, repondreQualification,
+} from './commandes/initiatives.ts'
+import { reindexer } from './commandes/reindexer.ts'
+import { joindreDocument, telechargerPieceJointe } from './documents/pieces-jointes.ts'
+import { comparerVersions, listerVersions, restaurerVersion } from './historique/usecases.ts'
+import type { StockageDocuments } from './ports/stockage-documents.ts'
+
+/** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
+export type DepsApplication = DepsEcriture & { documents: StockageDocuments; tailleMaxDocument?: number }
+
+/**
+ * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
+ * l'identité de la requête est dans `deps`, donc chaque use case contrôle le rôle de son appelant.
+ */
+export const composerUseCases = (deps: DepsApplication) => {
+  const documents = { ...deps, ...(deps.tailleMaxDocument === undefined ? {} : { tailleMax: deps.tailleMaxDocument }) }
+  return {
+    // Administration et historique
+    reindexer: reindexer(deps),
+    listerVersions: listerVersions(deps),
+    comparerVersions: comparerVersions(deps),
+    restaurerVersion: restaurerVersion(deps),
+    // Commentaires et pièces jointes
+    ajouterCommentaire: ajouterCommentaire(deps),
+    joindreDocument: joindreDocument(documents),
+    telechargerPieceJointe: telechargerPieceJointe(deps),
+    // Initiatives
+    creerInitiative: creerInitiative(deps),
+    repondreQualification: repondreQualification(deps),
+    lierInitiative: lierInitiative(deps),
+    evaluerRegle: evaluerRegle(deps),
+    classerInitiative: classerInitiative(deps),
+    changerEtapeInitiative: changerEtapeInitiative(deps),
+    renseignerValeur: renseignerValeur(deps),
+  }
+}
+
+export type UseCases = ReturnType<typeof composerUseCases>

@@ -13,9 +13,9 @@ En tant que porteur ou architecte, je veux créer, qualifier, lier, évaluer et 
 
 ## Critères d'acceptation
 
-- [ ] CreerInitiative, RepondreQualification, LierInitiative, EvaluerRegle, ClasserInitiative, ChangerEtapeInitiative, JoindreDocument
-- [ ] Valeur (coût, nature, valeur attendue, horizon) saisissable
-- [ ] ChangerEtapeInitiative refuse le passage si un ADR bloquant n'est pas tranché
+- [x] CreerInitiative, RepondreQualification, LierInitiative, EvaluerRegle, ClasserInitiative, ChangerEtapeInitiative, JoindreDocument
+- [x] Valeur (coût, nature, valeur attendue, horizon) saisissable
+- [x] ChangerEtapeInitiative refuse le passage si un ADR bloquant n'est pas tranché
 
 ## Règles métier
 
