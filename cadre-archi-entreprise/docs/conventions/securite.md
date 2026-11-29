@@ -22,7 +22,7 @@
 - **Markdown** : rendu avec `markdown-it` en `html: false`, puis assaini (DOMPurify côté client ou `sanitize-html` côté serveur). Aucun `v-html` sur du contenu non assaini.
 - **Pièces jointes** : liste blanche de types (docx, pptx, xlsx, pdf, md, png, jpg), taille maximale paramétrable, nom de fichier régénéré, stockage hors de toute racine web, téléchargement avec `Content-Disposition: attachment`.
 - **Import xlsx** : lecture en mode données seules (pas de formules évaluées, pas de macros).
-- En-têtes HTTP : CSP stricte, HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, CORS fermé (même origine via le BFF).
+- En-têtes HTTP : CSP stricte (nonce par réponse en production ; **seul `nuxt dev`** assouplit `script-src`, `style-src`, `img-src`, `font-src` et `connect-src`, sous `import.meta.dev`, constante de build), HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, CORS fermé (même origine via le BFF).
 - Limitation de débit sur l'API, plus stricte sur les appels LLM et l'import.
 
 ## Secrets

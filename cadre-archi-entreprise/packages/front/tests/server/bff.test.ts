@@ -28,6 +28,17 @@ describe('connexion OIDC', () => {
     journal.mockRestore()
   })
 
+  it('cause journalisée contrainte : code sûr ou « inconnue » (erreur non-Error, code objet ou trop long, rien qui plante)', async () => {
+    const journal = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    for (const jete of [undefined, null, 'texte', { code: { x: 1 } }, { code: 'A'.repeat(200) }, { code: 'a b <script>' }]) {
+      const { bff } = monter(fauxOidc({ demarrer: async () => { throw jete } }))
+      const r = await bff.connexion(requete('/auth/connexion'))
+      expect(r.entetes['location']).toBe('/connexion-impossible')
+    }
+    for (const appel of journal.mock.calls) expect(JSON.parse(String(appel[0]))).toEqual({ evenement: 'connexion_impossible', cause: 'inconnue' })
+    journal.mockRestore()
+  })
+
   it('redirige vers l\'IdP avec un cookie d\'état scellé, sans rien en clair', async () => {
     const { bff } = monter()
     const r = await bff.connexion(requete('/auth/connexion'))

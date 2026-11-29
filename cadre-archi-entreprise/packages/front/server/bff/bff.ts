@@ -34,6 +34,12 @@ export type DepsBff = {
 }
 
 /** Redirection interne uniquement : un chemin absolu du site, jamais une URL ni `//hote` (anti open-redirect). */
+/** Cause journalisable d'un échec : un code du type `OAUTH_HTTP_REQUEST_FORBIDDEN` ou le nom de l'erreur, jamais un message. */
+const causeSure = (e: unknown): string => {
+  const brut = typeof e === 'object' && e !== null ? ((e as { code?: unknown }).code ?? (e as { name?: unknown }).name) : undefined
+  return typeof brut === 'string' && /^[A-Za-z0-9_]{1,64}$/.test(brut) ? brut : 'inconnue'
+}
+
 export const redirectionSure = (brut: string | null | undefined): string => {
   if (brut === undefined || brut === null || !/^\/(?![/\\])/.test(brut)) return '/'
   // Aucun caractère de contrôle (tabulation, CR, LF, NUL…) ni antislash : le navigateur les retire ou les convertit.
@@ -113,7 +119,7 @@ export const creerBff = (deps: DepsBff) => {
         demarrage = await oidc.demarrer()
       } catch (e) {
         // IdP injoignable, émetteur ou client mal configuré : une page dédiée, jamais la page d'erreur de Nuxt (qui relancerait la connexion).
-        console.error(JSON.stringify({ evenement: 'connexion_impossible', cause: (e as { code?: unknown }).code ?? (e as Error).name }))
+        console.error(JSON.stringify({ evenement: 'connexion_impossible', cause: causeSure(e) }))
         return redirection('/connexion-impossible')
       }
       const { url, etat } = demarrage

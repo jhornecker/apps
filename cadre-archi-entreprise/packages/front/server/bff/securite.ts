@@ -23,20 +23,22 @@ export const politiqueCsp = (nonce?: string): string => {
 /**
  * CSP du seul serveur de développement (`nuxt dev`) : Vite et Nuxt y injectent des scripts et des styles en ligne
  * (état `window.__NUXT__`, rechargement à chaud par WebSocket) que la CSP stricte bloque, et l'application ne se monte pas.
- * Jamais utilisée dans un build de production : l'appelant la réserve à `import.meta.dev`.
+ * Seuls `script-src`, `style-src`, `img-src`, `font-src` et `connect-src` changent. Jamais utilisée dans un build de
+ * production : l'appelant la réserve à `import.meta.dev`.
  */
-export const politiqueCspDeveloppement = (): string =>
-  [
-    "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "font-src 'self' data:",
-    "connect-src 'self' ws: wss:",
-    "object-src 'none'",
-    "base-uri 'none'",
-    "frame-ancestors 'none'",
-  ].join('; ')
+export const politiqueCspDeveloppement = (): string => {
+  const assouplies: Record<string, string> = {
+    'script-src': "script-src 'self' 'unsafe-inline'",
+    'style-src': "style-src 'self' 'unsafe-inline'",
+    'img-src': "img-src 'self' data: blob:",
+    'font-src': "font-src 'self' data:",
+    // Rechargement à chaud : WebSocket vers la machine locale seulement.
+    'connect-src': "connect-src 'self' ws://localhost:* ws://127.0.0.1:*",
+  }
+  // Toutes les autres directives (default-src, object-src, base-uri, form-action, frame-ancestors) restent celles de la production.
+  const fermees = SOURCES_FERMEES.filter((d) => !(d.split(' ')[0] as string in assouplies))
+  return [...Object.values(assouplies), ...fermees].join('; ')
+}
 
 export const nouveauNonce = (): string => randomBytes(16).toString('base64')
 
