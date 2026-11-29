@@ -83,13 +83,15 @@ describe('en-têtes', () => {
     expect(Object.keys(h).filter((k) => k.startsWith('access-control-'))).toEqual([])
     expect(enTetesSecurite(false)['strict-transport-security']).toBeUndefined()
   })
-  it('met le nonce sur les blocs en ligne seulement', () => {
-    const html = '<script type="module" src="/a.js"></script><script>x=1</script><style>a{}</style><script type="application/json" id="d">{}</script>'
+  it('met le nonce sur les seuls blocs émis par Nuxt, pas sur un script injecté', () => {
+    const html =
+      '<head><script type="module" src="/a.js"></script><script>window.__NUXT__={}</script><style>a{}</style></head>' +
+      '<body><script>alert(1)</script><style>b{}</style><script>window.__NUXT__.x=1</script></body>'
     const r = injecterNonce(html, 'N0')
     expect(r).toContain('<script type="module" src="/a.js">')
-    expect(r).toContain('<script nonce="N0">x=1')
-    expect(r).toContain('<style nonce="N0">')
-    expect(r).toContain('<script nonce="N0" type="application/json" id="d">')
+    expect(r).toContain('<script nonce="N0">window.__NUXT__={}')
+    expect(r).toContain('<style nonce="N0">a{}')
+    expect(r).toContain('<script>alert(1)</script><style>b{}</style>')
     expect(politiqueCsp('N0')).toContain("script-src 'self' 'nonce-N0'")
   })
 })

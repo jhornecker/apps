@@ -34,8 +34,15 @@ export type DepsBff = {
 }
 
 /** Redirection interne uniquement : un chemin absolu du site, jamais une URL ni `//hote` (anti open-redirect). */
-export const redirectionSure = (brut: string | null | undefined): string =>
-  brut !== undefined && brut !== null && /^\/(?![/\\])[^\r\n\\]*$/.test(brut) ? brut : '/'
+export const redirectionSure = (brut: string | null | undefined): string => {
+  if (brut === undefined || brut === null || !/^\/(?![/\\])/.test(brut)) return '/'
+  // Aucun caractère de contrôle (tabulation, CR, LF, NUL…) ni antislash : le navigateur les retire ou les convertit.
+  for (const c of brut) {
+    const code = c.codePointAt(0) ?? 0
+    if (code < 0x20 || code === 0x7f || c === '\\') return '/'
+  }
+  return brut
+}
 
 const SANS_CACHE = { 'cache-control': 'no-store' } as const
 const json = (statut: number, corps: unknown, cookies: readonly string[] = []): ReponseBff => ({
@@ -87,6 +94,12 @@ export const creerBff = (deps: DepsBff) => {
     sessionDe,
 
     /** Contrôle d'une requête d'écriture vers l'API : 401 sans session, 403 sans origine ni jeton CSRF valides. */
+    /** Détruit la session (l'API a refusé le jeton : révoqué ou invalide). */
+    async terminerSession(req: RequeteBff): Promise<void> {
+      const s = await sessionDe(req)
+      if (s !== undefined) await magasin.supprimer(s.id)
+    },
+
     async controlerEcriture(req: RequeteBff): Promise<ReponseBff | undefined> {
       const s = await sessionDe(req)
       if (s === undefined) return json(401, { erreur: 'non_authentifie' })

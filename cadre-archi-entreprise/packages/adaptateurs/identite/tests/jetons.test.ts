@@ -62,6 +62,11 @@ describe('vérification des jetons', () => {
     expect(await verifier('pas-un-jeton')).toBeUndefined()
   })
 
+  it('refuse un document de découverte dont l\'émetteur diffère', async () => {
+    const v = creerVerificateurJetons(CONFIG, { fetchJson: async () => ({ issuer: 'https://evil.test', jwks_uri: 'https://evil.test/jwks' }) })
+    expect(await v(await signer({}))).toBeUndefined()
+  })
+
   it('découvre le JWKS de l\'émetteur ; un IdP injoignable donne un refus, pas une exception', async () => {
     const v = creerVerificateurJetons(CONFIG, { fetchJson: async () => { throw new Error('réseau') } })
     expect(await v(await signer({}))).toBeUndefined()

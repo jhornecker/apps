@@ -34,11 +34,18 @@ export const enTetesSecurite = (securise: boolean): Record<string, string> => ({
   ...(securise ? { 'strict-transport-security': 'max-age=31536000; includeSubDomains' } : {}),
 })
 
-/** Ajoute le nonce aux blocs `<script>` et `<style>` en ligne (ceux sans `src`). */
-export const injecterNonce = (html: string, nonce: string): string =>
-  html.replace(/<(script|style)(?![^>]*\snonce=)((?:\s[^>]*)?)>/g, (m, balise: string, attrs: string) =>
-    /\ssrc=/.test(attrs) ? m : `<${balise} nonce="${nonce}"${attrs}>`,
-  )
+/**
+ * Ajoute le nonce aux seuls blocs en ligne émis par Nuxt : le script d'état `window.__NUXT__` et les `<style>` du `<head>`.
+ * Jamais de nonce « global » : un script injecté dans le corps (contenu rendu) resterait bloqué par la CSP.
+ */
+export const injecterNonce = (html: string, nonce: string): string => {
+  const finTete = html.indexOf('</head>')
+  const tete = finTete === -1 ? html : html.slice(0, finTete)
+  const corps = finTete === -1 ? '' : html.slice(finTete)
+  const nonceTete = tete.replace(/<style(?![^>]*\snonce=)([^>]*)>/g, `<style nonce="${nonce}"$1>`)
+  const nonceScript = (h: string): string => h.replace(/<script>(?=\s*window\.__NUXT__)/g, `<script nonce="${nonce}">`)
+  return nonceScript(nonceTete) + nonceScript(corps)
+}
 
 export const METHODES_SURES = ['GET', 'HEAD', 'OPTIONS'] as const
 

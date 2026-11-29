@@ -36,18 +36,43 @@ export const journalAccesJson = (ecrire: (ligne: string) => void = (l) => consol
   refus: (refus) => ecrire(JSON.stringify({ evenement: 'acces_refuse', ...refus })),
 })
 
+const compteurEchecs = (max: number, fenetreMs: number) => {
+  const parIp = new Map<string, { n: number; fin: number }>()
+  return {
+    bloque: (ip: string): boolean => {
+      const e = parIp.get(ip)
+      return e !== undefined && e.fin > Date.now() && e.n >= max
+    },
+    /** Compte un échec ; vrai si la limite est atteinte. */
+    depasse: (ip: string): boolean => {
+      const maintenant = Date.now()
+      const e = parIp.get(ip)
+      const courant = e !== undefined && e.fin > maintenant ? e : { n: 0, fin: maintenant + fenetreMs }
+      courant.n += 1
+      parIp.set(ip, courant)
+      if (parIp.size > 10_000) for (const [k, v] of parIp) if (v.fin <= maintenant) parIp.delete(k)
+      return courant.n > max
+    },
+  }
+}
+
 export const creerServeur = async (options: OptionsServeur = {}): Promise<FastifyInstance> => {
   // Pas de logs de requêtes : ils porteraient les en-têtes (jeton) en cas de mise au point.
   const serveur = Fastify({ logger: false, bodyLimit: 1_048_576 })
 
+  // Les refus d'authentification sont comptés par IP, avant toute vérification coûteuse : sinon des jetons forgés
+  // (hors limite par utilisateur) pourraient saturer le CPU et l'IdP.
+  const echecs = compteurEchecs(options.debit?.max ?? 300, options.debit?.fenetreMs ?? 60_000)
   serveur.decorateRequest('identite', undefined as unknown as Identite)
   serveur.addHook('onRequest', async (req, reponse) => {
     req.identite = AUCUNE_IDENTITE
     const chemin = req.url.split('?')[0] ?? ''
     if (ROUTES_PUBLIQUES.has(chemin)) return
+    if (echecs.bloque(req.ip)) return reponse.code(429).send({ erreur: 'trop_de_requetes' })
     const jeton = jetonBearer(req)
     const utilisateur = jeton === undefined || options.authentifier === undefined ? undefined : await options.authentifier(jeton)
     if (utilisateur === undefined) {
+      if (echecs.depasse(req.ip)) return reponse.code(429).send({ erreur: 'trop_de_requetes' })
       return reponse.code(401).header('www-authenticate', 'Bearer').send({ erreur: 'non_authentifie' })
     }
     req.identite = { utilisateur: () => utilisateur }

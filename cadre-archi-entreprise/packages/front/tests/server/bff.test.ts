@@ -70,6 +70,8 @@ describe('redirectionSure', () => {
     ['/\\evil.test', '/'],
     ['javascript:alert(1)', '/'],
     ['/a\r\nSet-Cookie: x=1', '/'],
+    ['/\t/evil.test', '/'],
+    ['/\u0000x', '/'],
     [null, '/'],
   ])('%s → %s', (entree, attendu) => {
     expect(redirectionSure(entree)).toBe(attendu)

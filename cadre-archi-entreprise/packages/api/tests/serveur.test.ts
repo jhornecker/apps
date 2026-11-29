@@ -94,6 +94,18 @@ describe('limitation de débit', () => {
   })
 })
 
+describe('jetons invalides', () => {
+  it('sont limités par IP avant toute vérification', async () => {
+    let verifications = 0
+    const serveur = await creerServeur({ authentifier: async () => { verifications += 1; return undefined }, debit: { max: 3, fenetreMs: 60_000 } })
+    const codes: number[] = []
+    for (let i = 0; i < 8; i += 1) codes.push((await serveur.inject({ method: 'GET', url: '/moi', headers: bearer(`forge${String(i)}`) })).statusCode)
+    expect(codes.slice(0, 3)).toEqual([401, 401, 401])
+    expect(codes.slice(4)).toEqual([429, 429, 429, 429])
+    expect(verifications).toBeLessThanOrEqual(4)
+  })
+})
+
 describe('journal des refus', () => {
   it('écrit une ligne JSON sans donnée sensible', () => {
     const lignes: string[] = []

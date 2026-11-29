@@ -32,8 +32,10 @@ export const creerVerificateurJetons = (
   const cles = (): Promise<JWTVerifyGetKey> => {
     if (options.cles !== undefined) return Promise.resolve(options.cles)
     jwks ??= (async () => {
-      const lire = options.fetchJson ?? (async (url: string) => (await fetch(url)).json() as Promise<unknown>)
-      const doc = (await lire(`${config.emetteur.replace(/\/+$/, '')}/.well-known/openid-configuration`)) as { jwks_uri?: unknown }
+      const lire = options.fetchJson ?? (async (url: string) => (await fetch(url, { signal: AbortSignal.timeout(5000) })).json() as Promise<unknown>)
+      const emetteur = config.emetteur.replace(/\/+$/, '')
+      const doc = (await lire(`${emetteur}/.well-known/openid-configuration`)) as { jwks_uri?: unknown; issuer?: unknown }
+      if (typeof doc.issuer !== 'string' || doc.issuer.replace(/\/+$/, '') !== emetteur) throw new Error('émetteur inattendu')
       if (typeof doc.jwks_uri !== 'string') throw new Error('jwks_uri absent')
       return createRemoteJWKSet(new URL(doc.jwks_uri))
     })().catch((e: unknown) => {
