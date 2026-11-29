@@ -109,7 +109,7 @@ describe('disque', () => {
     expect(await depot.supprimer(gap().id, 'a.durand')).toEqual({ ok: false, erreur: { code: 'chemin_hors_racine', id: 'G-03' } })
     await depot.ecrire(gap(), 'a.durand')
     expect(await readFile(secret, 'utf8')).toBe('contenu hors référentiel')
-    await expect(readdir(join(racine, '_historique', 'G-03'))).rejects.toThrow()
+    expect(await depot.versions(gap().id)).toEqual([])
   })
 
   it('ignore un fichier invalide dans lister et le signale dans les anomalies', async () => {
@@ -130,7 +130,7 @@ describe('disque', () => {
     const depot = new DepotFichiers(racine, new HorlogeFixe('2026-11-29T10:00:00.000Z'))
     await depot.ecrire(gap('A'), 'a.durand')
     await depot.ecrire(gap('B'), '../évil/x')
-    expect(await readdir(join(racine, '_historique', 'G-03'))).toEqual(['2026-11-29T10-00-00.000Z-..__vil_x.md'])
+    expect((await readdir(join(racine, '_historique', 'G-03'))).filter((n) => n.endsWith('.md'))).toEqual(['2026-11-29T10-00-00.000Z-..__vil_x.md'])
   })
 
   it('range l\'objet supprimé dans _corbeille', async () => {
@@ -140,5 +140,67 @@ describe('disque', () => {
     await depot.supprimer(gap().id, 'a.durand')
     expect(await readdir(join(racine, '_corbeille', 'gaps'))).toEqual(['G-03.md'])
     expect(await readdir(join(racine, 'gaps'))).toEqual([])
+  })
+})
+
+describe('modifications hors application', () => {
+  const edite = (racine: string, o = gap()) => join(racine, 'gaps', `${o.id}.md`)
+
+  it('marque la modification d\'un fichier et conserve la dernière version de l\'application', async () => {
+    const racine = await nouvelleRacine()
+    const horloge = new HorlogeFixe()
+    const depot = new DepotFichiers(racine, horloge)
+    await depot.ecrire(gap('Écrit par l\'outil'), 'a.durand')
+    horloge.avancer()
+    await writeFile(edite(racine), serialiser(gap('Édité à la main')))
+    expect(await depot.enregistrerModificationExterne(gap().id)).toBe(true)
+    expect(await depot.enregistrerModificationExterne(gap().id)).toBe(false)
+    const versions = await depot.versions(gap().id)
+    expect(versions.map((v) => v.horsApplication)).toEqual([false, true])
+    expect(versions[0]).toMatchObject({ auteur: 'a.durand' })
+    const [app, hors] = await Promise.all(versions.map((v) => depot.lireVersion(gap().id, v.ref)))
+    expect(app?.ok && app.valeur.titre).toBe('Écrit par l\'outil')
+    expect(hors?.ok && hors.valeur.titre).toBe('Édité à la main')
+  })
+
+  it('n\'ajoute pas de doublon quand l\'outil réécrit après une modification externe', async () => {
+    const racine = await nouvelleRacine()
+    const horloge = new HorlogeFixe()
+    const depot = new DepotFichiers(racine, horloge)
+    await depot.ecrire(gap('V1'), 'a.durand')
+    horloge.avancer()
+    await writeFile(edite(racine), serialiser(gap('V2 externe')))
+    horloge.avancer()
+    await depot.ecrire(gap('V3'), 'b.martin')
+    const versions = await depot.versions(gap().id)
+    expect(versions.map((v) => v.horsApplication)).toEqual([false, true])
+    expect(versions).toHaveLength(2)
+  })
+
+  it('signale en hors application la modification détectée lors d\'une écriture', async () => {
+    const racine = await nouvelleRacine()
+    const depot = new DepotFichiers(racine, new HorlogeFixe())
+    await depot.ecrire(gap('V1'), 'a.durand')
+    await writeFile(edite(racine), serialiser(gap('V2 externe')))
+    await depot.supprimer(gap().id, 'b.martin')
+    expect((await depot.versions(gap().id)).some((v) => v.horsApplication)).toBe(true)
+  })
+
+  it('marque un fichier créé à la main', async () => {
+    const racine = await nouvelleRacine()
+    const depot = new DepotFichiers(racine, new HorlogeFixe())
+    await mkdir(join(racine, 'gaps'))
+    await writeFile(edite(racine), serialiser(gap()))
+    expect(await depot.reconcilierTout()).toEqual(['G-03'])
+    expect(await depot.reconcilierTout()).toEqual([])
+    expect((await depot.versions(gap().id)).map((v) => v.horsApplication)).toEqual([true])
+  })
+
+  it('une écriture de l\'outil dont le rename échoue n\'est pas prise pour une modification externe', async () => {
+    const racine = await nouvelleRacine()
+    await new DepotFichiers(racine, new HorlogeFixe()).ecrire(gap('Ancien'), 'a.durand')
+    const casse = new DepotFichiers(racine, new HorlogeFixe(), { rename: async () => { throw new Error('panne') } })
+    await expect(casse.ecrire(gap('Nouveau'), 'a.durand')).rejects.toThrow('panne')
+    expect(await casse.enregistrerModificationExterne(gap().id)).toBe(false)
   })
 })
