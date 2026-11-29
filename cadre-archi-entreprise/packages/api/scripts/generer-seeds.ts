@@ -25,6 +25,40 @@ const comm = (auteur: string, date: string, texte: string) => ({ auteur, date, s
 const brut: Record<string, unknown>[] = []
 const ajouter = (o: Record<string, unknown>): void => void brut.push(o)
 
+// --- Capacités métier -------------------------------------------------------------------------------------------------------
+type NiveauCap = 'domaine' | 'capacite' | 'sous_capacite'
+// [id, titre, niveau, parent, maturité actuelle, maturité cible, criticité]
+const CAPACITES: [string, string, NiveauCap, string | null, number | null, number | null, 'basse' | 'moyenne' | 'haute' | null][] = [
+  ['CAP-01', 'Relation client', 'domaine', null, null, null, null],
+  ['CAP-02', 'Vente et distribution', 'domaine', null, null, null, null],
+  ['CAP-03', 'Pilotage et support', 'domaine', null, null, null, null],
+  ['CAP-04', 'Connaissance client', 'capacite', 'CAP-01', 2, 4, 'haute'],
+  ['CAP-05', 'Gestion des commandes', 'capacite', 'CAP-02', 3, 4, 'haute'],
+  ['CAP-06', 'Prise de commande en libre-service', 'capacite', 'CAP-02', 1, 3, 'moyenne'],
+  ['CAP-07', 'Facturation', 'capacite', 'CAP-03', 3, 4, 'haute'],
+  ['CAP-08', 'Gestion des contrats', 'capacite', 'CAP-03', 3, 3, 'moyenne'],
+  ['CAP-09', 'Gestion documentaire', 'capacite', 'CAP-03', 2, 3, 'basse'],
+  ['CAP-10', 'Archivage légal', 'sous_capacite', 'CAP-09', 1, 3, null],
+]
+// Applications qui servent la capacité (couverture : totale ou partielle).
+const SERVIE_PAR: Record<string, [string, 'totale' | 'partielle'][]> = {
+  'CAP-04': [['APP-003', 'totale'], ['APP-001', 'totale']],
+  'CAP-05': [['APP-001', 'totale']],
+  'CAP-06': [['APP-002', 'partielle']],
+  'CAP-07': [['APP-006', 'totale']],
+  'CAP-08': [['APP-007', 'totale']],
+  'CAP-09': [['APP-010', 'totale']],
+}
+const GAPS_SUR_CAPACITE: Record<string, string[]> = { 'G-01': ['CAP-04'], 'G-03': ['CAP-07'], 'G-04': ['CAP-05'], 'G-05': ['CAP-06'], 'G-09': ['CAP-09'] }
+const ENJEUX_VISANT: Record<string, string[]> = { 'ENJ-04': ['CAP-04'], 'ENJ-03': ['CAP-06'], 'ENJ-08': ['CAP-07'], 'ENJ-02': ['CAP-05'] }
+for (const [id, titre, niveau, parent, maturiteActuelle, maturiteCible, criticite] of CAPACITES) {
+  ajouter({
+    ...commun('2026-03-02', ARCHI, '2026-10-20'), id, type: 'capacite', titre, statut: 'active', niveau, parent, maturiteActuelle, maturiteCible, criticite,
+    responsableMetier: niveau === 'domaine' ? null : [PORTEUR.commerce, PORTEUR.finance, PORTEUR.ops][Number(id.slice(-2)) % 3],
+    corps: `## Description\n\n${titre}, reprise de la carte des capacités existante.\n`,
+  })
+}
+
 // --- Enjeux -----------------------------------------------------------------------------------------------------------------
 const ENJEUX: [string, string, 'sdsi' | 'initiative', 'valide' | 'propose', string, string, number][] = [
   ['ENJ-01', 'Fiabiliser la chaîne commande-livraison', 'sdsi', 'valide', PORTEUR.ops, 'Commandes livrées à l\'heure ≥ 95 %', 2027],
@@ -41,6 +75,7 @@ const ENJEUX: [string, string, 'sdsi' | 'initiative', 'valide' | 'propose', stri
 for (const [id, titre, origine, statut, porteur, indicateur, horizon] of ENJEUX) {
   ajouter({
     ...commun('2026-02-02', ARCHI, '2026-09-14'), id, type: 'enjeu', titre, origine, statut, porteur, indicateur, horizon,
+    liens: (ENJEUX_VISANT[id] ?? []).map((cible) => ({ type: 'vise', cible })),
     corps: `## Pourquoi\n\n${titre}. Enjeu repris du schéma directeur et suivi par ${porteur}.\n\n## Indicateur\n\n${indicateur}.\n`,
   })
 }
@@ -63,6 +98,7 @@ const APPS: [string, string, string, Nature, Heberg, string, string | null, stri
 APPS.forEach(([id, titre, statut, nature, hebergement, domaine, editeur, version, criticite, time, finSupport, stack], i) => {
   ajouter({
     ...commun('2026-01-12', ARCHI, '2026-10-02'), id, type: 'application', titre, statut, nature, hebergement, domaine, editeur, version, criticite, time,
+    liens: Object.entries(SERVIE_PAR).flatMap(([cap, apps]) => apps.filter(([a]) => a === id).map(([, couverture]) => ({ type: 'sert', cible: cap, couverture }))),
     finSupport, stack, responsableMetier: [PORTEUR.commerce, PORTEUR.finance, PORTEUR.ops][i % 3], responsableIt: PORTEUR.si,
     timeJustification: time === null ? null : `Classement ${time} retenu avec les responsables lors de la revue annuelle du portefeuille.`,
     adequationFonctionnelle: 2 + (i % 4), santeTechnique: 1 + ((i * 2) % 5),
@@ -108,7 +144,7 @@ const GAPS: [string, string, 'ouvert' | 'couvert' | 'resorbe', 'basse' | 'moyenn
 for (const [id, titre, statut, priorite, etatActuel, etatCible, enjeu, apps] of GAPS) {
   ajouter({
     ...commun('2026-02-10', ARCHI, '2026-10-05'), id, type: 'gap', titre, statut, priorite, etatActuel, etatCible,
-    liens: [{ type: 'sert', cible: enjeu }, ...apps.map((a) => ({ type: 'porte_sur', cible: a }))],
+    liens: [{ type: 'sert', cible: enjeu }, ...apps.map((a) => ({ type: 'porte_sur', cible: a })), ...(GAPS_SUR_CAPACITE[id] ?? []).map((c) => ({ type: 'porte_sur', cible: c }))],
     corps: `## Constat\n\n${etatActuel}.\n\n## Cible\n\n${etatCible}.\n`,
   })
 }

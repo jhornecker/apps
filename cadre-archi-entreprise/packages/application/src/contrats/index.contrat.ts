@@ -34,13 +34,13 @@ export const contratIndex = (nom: string, creer: FabriqueIndex): void => {
     })
 
     it('donne les liens sortants d\'un objet', async () => {
-      expect(await index.liensSortants(gap().id)).toEqual([{ type: 'sert', cible: 'ENJ-02' }])
+      expect(await index.liensSortants(gap().id)).toEqual([{ type: 'sert', cible: 'ENJ-02', couverture: null }])
       expect(await index.liensSortants(enjeu().id)).toEqual([])
     })
 
     it('donne les liens entrants, déduits des sources', async () => {
       const entrants = await index.liensEntrants(enjeu().id)
-      expect(entrants).toEqual([{ source: 'G-03', sourceType: 'gap', lien: { type: 'sert', cible: 'ENJ-02' } }])
+      expect(entrants).toEqual([{ source: 'G-03', sourceType: 'gap', lien: { type: 'sert', cible: 'ENJ-02', couverture: null } }])
     })
 
     it('liste par type, avec filtre de statut', async () => {

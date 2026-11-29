@@ -73,6 +73,8 @@ export const gererLien =
         if (entree.lien.cible === objet.id) return err(validation('lien.cible', 'lien_vers_soi_meme'))
         // Un lien `modifie` dit ce que l'ADR change : sans valeur, il n'apprend rien (les fichiers antérieurs peuvent n'en pas avoir).
         if (entree.lien.type === 'modifie' && (entree.lien.valeur ?? null) === null) return err(validation('lien.valeur', 'requis'))
+        // Une application dit comment elle sert une capacité : sans couverture, le lien n'apprend rien.
+        if (entree.lien.type === 'sert' && type === 'application' && (entree.lien.couverture ?? null) === null) return err(validation('lien.couverture', 'requis'))
         if (entree.lien.type === 'inscrit_a') {
           // Comme `inscrireAdrARevue` : seul un ADR proposé s'inscrit.
           if (objet.statut !== 'propose') return err({ code: 'etat_incompatible', id: objet.id, statut: objet.statut })

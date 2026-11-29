@@ -7,6 +7,7 @@ export const DOSSIER_PAR_TYPE = {
   regle: 'regles',
   gap: 'gaps',
   enjeu: 'enjeux',
+  capacite: 'capacites',
   application: 'applications',
   nc: 'nc',
   revue: 'revues',

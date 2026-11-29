@@ -28,6 +28,12 @@ export const ATTRIBUTS_LIEN: Readonly<Record<string, readonly ChampForm[]>> = {
   inscrit_a: [{ cle: 'lien.ordre', kind: 'nombre' }, { cle: 'lien.dureeMin', kind: 'nombre' }],
 }
 
+/** Attributs propres à un couple (type de lien, type de cible) quand ils diffèrent de ceux du type de lien : `enjeu vise capacité` n'a pas de niveau, `application sert capacité` a une couverture. */
+const ATTRIBUTS_PAR_CIBLE: Readonly<Record<string, readonly ChampForm[]>> = {
+  'vise>capacite': [],
+  'sert>capacite': [choix('lien.couverture', 'lien_couverture', ['totale', 'partielle'])],
+}
+
 /** Attributs imposés (jamais saisis) : une revue « traite » une initiative à titre d'information. */
 const CONSTANTES_LIEN: Readonly<Record<string, Readonly<Record<string, unknown>>>> = { traite: { 'lien.sujet': 'information' } }
 
@@ -41,7 +47,7 @@ export const actionAjoutLien = (lien: string, cibles: readonly TypeObjet[]): Act
   constantes: { action: 'ajouter', 'lien.type': lien, ...(CONSTANTES_LIEN[lien] ?? {}) },
   champs: [
     { cle: 'lien.cible', kind: 'reference', requis: true, types: cibles, ...(STATUTS_CIBLE[lien] === undefined ? {} : { statuts: STATUTS_CIBLE[lien] }) },
-    ...(ATTRIBUTS_LIEN[lien] ?? []),
+    ...(ATTRIBUTS_PAR_CIBLE[`${lien}>${cibles[0] ?? ''}`] ?? ATTRIBUTS_LIEN[lien] ?? []),
   ],
 })
 

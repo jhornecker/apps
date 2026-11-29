@@ -7,11 +7,14 @@ import { ClassementTime, StatutApplication } from './objets/application.ts'
 
 /**
  * Couples (type source, lien, type cible) autorisés au MVP : la table de `docs/spec.md › Types de liens`
- * (hors capacités, du lot 2). Un lien hors table est rejeté par le domaine.
+ * et celle des capacités (lot 2). Un lien hors table est rejeté par le domaine.
  */
 export const COUPLES = [
   ['gap', 'sert', 'enjeu'],
   ['gap', 'porte_sur', 'application'],
+  ['gap', 'porte_sur', 'capacite'],
+  ['enjeu', 'vise', 'capacite'],
+  ['application', 'sert', 'capacite'],
   ['initiative', 'vise', 'gap'],
   ['initiative', 'touche', 'application'],
   ['initiative', 'evaluee_sur', 'regle'],
@@ -52,6 +55,22 @@ export const verifierLien = (sourceType: TypeObjet, lien: Lien): Result<Lien, Er
 export const valeurModifieValide = (champ: 'time' | 'statut', valeur: string): boolean =>
   (champ === 'time' ? ClassementTime : StatutApplication).safeParse(valeur).success
 
+/** Attributs facultatifs au schéma, requis ou interdits selon le couple (ADR projet « liens des capacités »). */
+const erreursAttributs = (sourceType: TypeObjet, lien: Lien): readonly ErreurMetier[] => {
+  const err1 = (chemin: string, detail: 'requis' | 'interdit'): ErreurMetier => ({ code: 'validation', chemin, detail })
+  if (lien.type === 'vise') {
+    const requis = sourceType === 'initiative'
+    if (requis && lien.niveau === null) return [err1('lien.niveau', 'requis')]
+    if (!requis && lien.niveau !== null) return [err1('lien.niveau', 'interdit')]
+  }
+  if (lien.type === 'sert') {
+    const requis = sourceType === 'application'
+    if (requis && lien.couverture === null) return [err1('lien.couverture', 'requis')]
+    if (!requis && lien.couverture !== null) return [err1('lien.couverture', 'interdit')]
+  }
+  return []
+}
+
 /** Toutes les violations des liens d'un objet : couple interdit, lien vers soi-même, lien en double. */
 export const erreursLiens = (objet: Pick<Objet, 'id' | 'type' | 'liens'>): readonly ErreurMetier[] => {
   const erreurs: ErreurMetier[] = []
@@ -63,6 +82,7 @@ export const erreursLiens = (objet: Pick<Objet, 'id' | 'type' | 'liens'>): reado
     if (lien.type === 'modifie' && lien.valeur !== null && !valeurModifieValide(lien.champ, lien.valeur)) {
       erreurs.push({ code: 'validation', chemin: 'lien.valeur', detail: 'valeur_invalide' })
     }
+    erreurs.push(...erreursAttributs(objet.type, lien))
     const cle = `${lien.type}>${lien.cible}`
     if (vus.has(cle)) erreurs.push({ code: 'lien_en_double', lien: lien.type, cible: lien.cible })
     vus.add(cle)

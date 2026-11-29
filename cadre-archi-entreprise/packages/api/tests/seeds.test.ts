@@ -36,7 +36,7 @@ describe('jeu de données de démonstration (seeds)', () => {
       const [genere, versionne] = [await lireTout(sortie), await lireTout(SEEDS)]
       expect(Object.keys(genere).sort()).toEqual(Object.keys(versionne).sort())
       expect(genere).toEqual(versionne)
-      expect(Object.keys(versionne)).toHaveLength(80)
+      expect(Object.keys(versionne)).toHaveLength(90)
     } finally {
       await rm(sortie, { recursive: true, force: true })
     }

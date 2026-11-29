@@ -18,9 +18,11 @@ export const IssueDecision = z.enum(['accepte', 'refuse', 'reporte', 'complement
 export type IssueDecision = z.infer<typeof IssueDecision>
 
 export const Lien = z.discriminatedUnion('type', [
-  lien('sert', {}),
+  // `couverture` : requise pour `application sert capacite`, nulle pour `gap sert enjeu` (ADR projet « liens des capacités »).
+  lien('sert', { couverture: z.enum(['totale', 'partielle']).nullable().default(null) }),
   lien('porte_sur', {}),
-  lien('vise', { niveau: z.enum(['reduit', 'contribue']) }),
+  // `niveau` : requis pour `initiative vise gap`, nul pour `enjeu vise capacite`.
+  lien('vise', { niveau: z.enum(['reduit', 'contribue']).nullable().default(null) }),
   lien('touche', { nature: z.enum(['cree', 'modifie', 'decommissionne']) }),
   lien('evaluee_sur', { evaluation: z.enum(['conforme', 'ecart', 'a_confirmer']) }),
   lien('decide_pour', { bloquant: z.boolean(), requisAvant: RequisAvant.nullable().default(null) }),

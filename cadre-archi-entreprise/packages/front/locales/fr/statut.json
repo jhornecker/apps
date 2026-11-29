@@ -1,5 +1,6 @@
 {
   "regle": { "brouillon": "Brouillon", "active": "Active", "retiree": "Retirée" },
+  "capacite": { "active": "Active", "retiree": "Retirée" },
   "enjeu": { "propose": "Proposé", "valide": "Validé", "abandonne": "Abandonné" },
   "gap": { "ouvert": "Ouvert", "couvert": "Couvert", "resorbe": "Résorbé", "abandonne": "Abandonné" },
   "application": {

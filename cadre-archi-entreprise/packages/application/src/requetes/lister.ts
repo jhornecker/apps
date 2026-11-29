@@ -12,6 +12,7 @@ export const COLONNES_LISTE = {
   nc: ['gravite', 'source', 'responsable', 'echeance', 'regle', 'concerne'],
   regle: ['famille', 'niveau', 'force', 'verification', 'version'],
   gap: ['priorite'],
+  capacite: ['niveau', 'parent', 'responsableMetier', 'criticite'],
   enjeu: ['origine', 'porteur', 'indicateur', 'horizon'],
   application: ['domaine', 'time', 'criticite'],
   revue: ['instance', 'date'],

@@ -27,6 +27,20 @@ export const REGLE = {
   version: 3,
 }
 
+export const CAPACITE = {
+  ...communs,
+  id: 'CAP-05',
+  type: 'capacite',
+  titre: 'Souscription',
+  statut: 'active',
+  niveau: 'capacite',
+  parent: 'CAP-02',
+  responsableMetier: 'Direction distribution',
+  maturiteActuelle: 2,
+  maturiteCible: 4,
+  criticite: 'haute',
+}
+
 export const ENJEU = {
   ...communs,
   id: 'ENJ-02',
@@ -171,6 +185,7 @@ export const NC = {
 export const EXEMPLES = {
   regle: REGLE,
   enjeu: ENJEU,
+  capacite: CAPACITE,
   gap: GAP,
   application: APPLICATION,
   initiative: INITIATIVE,

@@ -1,8 +1,12 @@
 import {
+  erreurParent,
   err,
   ok,
+  typeDepuisId,
   verifierTransition,
   type Application,
+  type Capacite,
+  type CapId,
   type AppId,
   type Enjeu,
   type EnjId,
@@ -11,7 +15,7 @@ import {
   type RegId,
   type Result,
 } from '@cadre/domaine'
-import { charger, creer, creerAvecId, enEcriture, enregistrer, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { charger, creer, creerAvecId, enEcriture, enregistrer, preparer, prochainId, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 
 /**
@@ -216,5 +220,51 @@ export const mettreAJourApplication =
       }
       const ecrit = await enregistrer(deps, { ...app.valeur, ...modifs }, auteur)
       return ecrit.ok ? ok(ecrit.valeur as Application) : ecrit
+    })
+  }
+
+export type EntreeCreerCapacite = {
+  titre: string
+  niveau: Capacite['niveau']
+  /** Obligatoire pour une capacité et une sous-capacité, interdit pour un domaine. */
+  parent?: CapId | undefined
+  responsableMetier?: string | undefined
+  maturiteActuelle?: number | undefined
+  maturiteCible?: number | undefined
+  criticite?: Capacite['criticite'] | undefined
+  corps?: string | undefined
+}
+
+/** Crée une capacité active ; l'arborescence (domaine › capacité › sous-capacité) est vérifiée contre son parent. */
+export const creerCapacite =
+  (deps: DepsEcriture) =>
+  async (entree: EntreeCreerCapacite): Promise<Result<Capacite, ErreurCommande>> => {
+    const acces = autoriser(deps, 'creerCapacite')
+    if (!acces.ok) return acces
+    const auteur = acces.valeur.id
+    return enEcriture(async () => {
+      let parent: Pick<Capacite, 'niveau' | 'statut'> | null = null
+      if (entree.parent !== undefined) {
+        if (typeDepuisId(entree.parent) !== 'capacite') return err(validation('parent', 'parent_niveau'))
+        const lu = await charger(deps.depot, entree.parent, 'capacite')
+        if (!lu.ok) return lu
+        parent = lu.valeur
+      }
+      const erreur = erreurParent(entree.niveau, parent)
+      if (erreur !== null) return err(erreur)
+      // `creer` prend lui-même le verrou d'écriture (pas de réentrance) : on dérive l'ID ici, dans l'exclusivité déjà prise.
+      const id = await prochainId(deps.depot, 'capacite')
+      const ecrit = await creerAvecId(
+        deps,
+        id,
+        {
+          id, type: 'capacite', statut: 'active', niveau: entree.niveau, parent: entree.parent ?? null, titre: entree.titre,
+          responsableMetier: entree.responsableMetier ?? null, maturiteActuelle: entree.maturiteActuelle ?? null,
+          maturiteCible: entree.maturiteCible ?? null, criticite: entree.criticite ?? null, corps: entree.corps ?? '',
+          creeLe: deps.horloge.aujourdhui(), creePar: auteur,
+        },
+        auteur,
+      )
+      return ecrit.ok ? ok(ecrit.valeur as Capacite) : ecrit
     })
   }

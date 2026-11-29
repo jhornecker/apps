@@ -6,6 +6,7 @@ export type CouleurStatut = 'conforme' | 'attente' | 'ecart' | 'derogation' | 'b
 /** Couleur de chaque code neutre de statut. Un code absent (ou un type inconnu) est gris. */
 const COULEURS: Record<TypeObjet, Record<string, CouleurStatut>> = {
   regle: { brouillon: 'brouillon', active: 'conforme', retiree: 'brouillon' },
+  capacite: { active: 'conforme', retiree: 'brouillon' },
   enjeu: { propose: 'attente', valide: 'conforme', abandonne: 'brouillon' },
   gap: { ouvert: 'ecart', couvert: 'conforme', resorbe: 'conforme', abandonne: 'brouillon' },
   application: { actuelle: 'conforme', cible: 'attente', a_decommissionner: 'derogation', decommissionnee: 'brouillon' },

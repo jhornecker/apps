@@ -28,6 +28,12 @@ export const objets = {
     }),
   application: (surcharge: object = {}) =>
     Objet.parse({ ...communs, id: 'APP-001', type: 'application', statut: 'actuelle', nature: 'progiciel', hebergement: 'on_premise', criticite: 'haute', titre: 'Gestion des contrats', ...surcharge }),
+  capacite: (surcharge: object = {}) =>
+    Objet.parse({ ...communs, id: 'CAP-01', type: 'capacite', statut: 'active', niveau: 'domaine', titre: 'Relation client', ...surcharge }),
+  enjeu: (surcharge: object = {}) =>
+    Objet.parse({ ...communs, id: 'ENJ-02', type: 'enjeu', statut: 'valide', origine: 'sdsi', titre: 'Distribution et partenaires', ...surcharge }),
+  gap: (surcharge: object = {}) =>
+    Objet.parse({ ...communs, id: 'G-03', type: 'gap', statut: 'ouvert', priorite: 'haute', etatActuel: 'a', etatCible: 'b', titre: 'Souscription manuelle', ...surcharge }),
   adr: (surcharge: object = {}) =>
     Objet.parse({ ...communs, id: 'ADR-001', type: 'adr', statut: 'brouillon', decideur: 'DSI', titre: 'Choix du SaaS', ...surcharge }),
   revue: (surcharge: object = {}) =>

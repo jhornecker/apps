@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AdrId, AppId, EnjId, GapId, IniId, NcId, ObjetId, PREFIXE_PAR_TYPE, RegId, RevId, TYPES_OBJET, typeDepuisId } from '../src/index.ts'
+import { AdrId, AppId, CapId, EnjId, GapId, IniId, NcId, ObjetId, PREFIXE_PAR_TYPE, RegId, RevId, TYPES_OBJET, typeDepuisId } from '../src/index.ts'
 
 const VALIDES = [
   [IniId, 'INI-009'], [IniId, 'INI-1234'],
@@ -7,6 +7,7 @@ const VALIDES = [
   [RegId, 'REG-DON-01'], [RegId, 'REG-SAAS-02'],
   [GapId, 'G-03'], [GapId, 'G-123'],
   [EnjId, 'ENJ-02'],
+  [CapId, 'CAP-05'],
   [AppId, 'APP-007'],
   [RevId, 'REV-2026-12'],
   [NcId, 'NC-014'],
@@ -20,7 +21,7 @@ describe('ID typés', () => {
   })
 
   it.each(INVALIDES)('refuse « %s » pour tous les types', (valeur) => {
-    for (const schema of [IniId, AdrId, RegId, GapId, EnjId, AppId, RevId, NcId]) {
+    for (const schema of [IniId, AdrId, RegId, GapId, EnjId, CapId, AppId, RevId, NcId]) {
       expect(schema.safeParse(valeur).success, `${schema.constructor.name} ${JSON.stringify(valeur)}`).toBe(false)
     }
   })
@@ -49,9 +50,9 @@ describe('ID typés', () => {
     expect(typeDepuisId('INI-009/..')).toBeNull()
   })
 
-  it('couvre les huit types, chacun avec un préfixe distinct', () => {
-    expect(TYPES_OBJET).toHaveLength(8)
-    expect(new Set(Object.values(PREFIXE_PAR_TYPE)).size).toBe(8)
+  it('couvre les neuf types, chacun avec un préfixe distinct', () => {
+    expect(TYPES_OBJET).toHaveLength(9)
+    expect(new Set(Object.values(PREFIXE_PAR_TYPE)).size).toBe(9)
   })
 })
 

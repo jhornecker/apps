@@ -13,7 +13,7 @@ export const gap = (titre = 'Souscription distributeur manuelle', corps = 'Formu
   Objet.parse({
     ...communs, id: 'G-03', type: 'gap', titre, statut: 'ouvert', priorite: 'haute',
     etatActuel: 'Formulaires PDF ressaisis en gestion', etatCible: 'Souscription en ligne', corps,
-    liens: [{ type: 'sert', cible: 'ENJ-02' }],
+    liens: [{ type: 'sert', cible: 'ENJ-02', couverture: null }],
   })
 
 /** Initiative riche : liens à attributs, commentaires, pièce jointe, corps multiligne (relecture fidèle par l'index). */
