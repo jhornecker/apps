@@ -12,7 +12,7 @@ import {
   IssueDecision, Lien, NatureApplication, NcId, NiveauRegle, OrigineEnjeu, PrioriteGap, RequisAvant, RevId, SourceNc, StatutApplication, StatutRegle,
   ClassementTime, Criticite, VerificationRegle, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
   RegId, StatutInitiative, CategorieInitiative, TypeObjet, ClassementInitiative, Echeance, Valeur, SourceReponse,
-  LotImport, ObjetPrepare, ResumeLot, PreferencesNotifications, ReglagesNotifications,
+  LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
   type Result,
   TYPES_LIEN,
 } from '@cadre/domaine'
@@ -320,6 +320,17 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     (c, e) => c.genererBrouillonAdr(e),
     { config: limiteStricte(10, 60_000) },
   )
+  // Import de documents par l'assistant (L2-E03) : jusqu'à 5 documents dans un corps plafonné, appel IA donc limite stricte
+  commande(
+    serveur, deps, 'extraireDepuisDocuments',
+    strict({
+      documents: z.array(strict({ nom: z.string().max(255), contenuBase64: z.string() })).min(1).max(MAX_DOCUMENTS),
+      types: optionnel(z.array(z.enum(TYPES_IMPORTABLES)).max(TYPES_IMPORTABLES.length)),
+    }),
+    z.object({ degrade: z.boolean(), lot: LotImport.nullable() }),
+    (c, e) => c.extraireDepuisDocuments({ documents: e.documents.map((d) => ({ nom: d.nom, contenu: new Uint8Array(Buffer.from(d.contenuBase64, 'base64')) })), ...(e.types === undefined ? {} : { types: e.types }) }),
+    { bodyLimit: Math.ceil(tailleImport * 1.4) + 4096 * MAX_DOCUMENTS, config: limiteStricte(5, 60_000) },
+  )
   const cleLot = strict({ lot: z.string().max(32), cle: z.string().max(64) })
   commande(serveur, deps, 'corrigerObjetImporte', strict({
     lot: z.string().max(32), cle: z.string().max(64), corrections: z.record(z.string().max(64), z.string().max(20_000)),
@@ -330,6 +341,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     refuses: z.array(z.object({ cle: z.string(), erreur: z.looseObject({ code: z.string() }) })),
   }), (c, e) => c.validerObjetsImportes(e))
   commande(serveur, deps, 'rejeterObjetImporte', cleLot, ObjetPrepare, (c, e) => c.rejeterObjetImporte(e))
+  commande(serveur, deps, 'arbitrerObjetImporteParAdr', strict({ lot: z.string().max(32), cle: z.string().max(64), decideur: z.string().max(200), titre: optionnel(z.string().max(300)) }), ObjetPrepare, (c, e) => c.arbitrerObjetImporteParAdr({ lot: e.lot, cle: e.cle, decideur: e.decideur, ...(e.titre === undefined ? {} : { titre: e.titre }) }))
   commande(serveur, deps, 'fusionnerObjetImporte', strict({ lot: z.string().max(32), cle: z.string().max(64), avec: z.string().max(32) }), ObjetPrepare, (c, e) => c.fusionnerObjetImporte(e))
   lecture(serveur, deps, '/import/lots', z.object({}), z.array(ResumeLot), (c) => c.listerLotsImport())
   lecture(serveur, deps, '/import/lots/:lot', z.object({ lot: z.string().max(32) }), LotImport, (c, e) => c.lireLotImport(e))

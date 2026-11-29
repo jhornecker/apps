@@ -1,5 +1,6 @@
 import { DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, type Utilisateur } from '@cadre/application'
 import { classeurVersXlsx, FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
+import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { LotImport } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -23,7 +24,7 @@ beforeEach(async () => {
     authentifier: async (j) => UTILISATEURS[j],
     application: {
       depot, index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(),
-      preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), gabarits: new FabriqueGabaritsXlsx(), tailleMaxImport: 50_000,
+      preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(), tailleMaxImport: 50_000,
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
     },
   })

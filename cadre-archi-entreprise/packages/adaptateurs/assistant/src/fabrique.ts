@@ -1,4 +1,4 @@
-import type { Assistant, Configuration, UsageAssistant } from '@cadre/application'
+import { USAGES_ASSISTANT, type Assistant, type Configuration, type UsageAssistant } from '@cadre/application'
 import { AssistantAnthropic } from './anthropic.ts'
 import { AssistantAucun } from './aucun.ts'
 import { DELAI_DEFAUT_MS, type Fetch } from './http.ts'
@@ -33,8 +33,7 @@ export const creerAssistant = async (configuration: Configuration, options: { fe
   if (modele === undefined || !urlSure(url)) return new AssistantAucun()
   const delaiMs = delai !== undefined && Number.isInteger(Number(delai)) && Number(delai) > 0 ? Number(delai) : DELAI_DEFAUT_MS
   const langue = options.langue ?? 'fr'
-  const usages: UsageAssistant[] = ['qualification', 'brouillon_adr']
-  const prompts = Object.fromEntries(usages.map((u) => [u, chargerPrompt(langue, u)])) as Record<UsageAssistant, ReturnType<typeof chargerPrompt>>
+  const prompts = Object.fromEntries(USAGES_ASSISTANT.map((u) => [u, chargerPrompt(langue, u)])) as Record<UsageAssistant, ReturnType<typeof chargerPrompt>>
   const fetcher = options.fetch ?? (fetch as unknown as Fetch)
   if (fournisseur === 'anthropic') {
     return cle === undefined ? new AssistantAucun() : new AssistantAnthropic({ url, modele, cle, delaiMs, fetch: fetcher, prompts })
