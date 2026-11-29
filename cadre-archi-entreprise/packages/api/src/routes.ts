@@ -20,7 +20,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
 import { limiteStricte } from './limite.ts'
-import { SortieAdrEnAttente, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieAdrEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -247,6 +247,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     return c.listerObjets({ type, statut, enjeu, filtres })
   })
   lecture(serveur, deps, '/flash', z.object({}), SortieFlash, (c) => c.flash())
+  lecture(serveur, deps, '/carte-capacites', z.object({}), SortieCarteCapacites, (c) => c.carteCapacites())
   lecture(serveur, deps, '/matrice-gaps', z.object({}), SortieMatrice, (c) => c.matriceGaps())
   lecture(serveur, deps, '/adr-en-attente', z.object({ groupe: z.enum(['enjeu', 'revue']) }), SortieAdrEnAttente, (c, e) => c.adrEnAttente(e))
   // Suggestions d'un champ de recherche d'objet lié : types obligatoires (`types=regle,gap`), statuts facultatifs, 20 résultats au plus.

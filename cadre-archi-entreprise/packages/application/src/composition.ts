@@ -15,6 +15,7 @@ import { adrEnAttente } from './requetes/adr-en-attente.ts'
 import { flash } from './requetes/flash.ts'
 import { lireFiche } from './requetes/fiche.ts'
 import { listerObjets } from './requetes/lister.ts'
+import { carteCapacites } from './requetes/carte-capacites.ts'
 import { matriceGaps } from './requetes/matrice-gaps.ts'
 import { rechercher } from './requetes/rechercher.ts'
 import { chercherReferences } from './requetes/references.ts'
@@ -90,6 +91,7 @@ export const composerUseCases = (deps: DepsApplication) => {
     listerObjets: listerObjets(deps),
     flash: flash(deps),
     matriceGaps: matriceGaps(deps),
+    carteCapacites: carteCapacites(deps),
     adrEnAttente: adrEnAttente(deps),
     rechercher: rechercher(deps),
     chercherReferences: chercherReferences(deps),

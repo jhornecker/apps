@@ -23,6 +23,7 @@ export const PERMISSIONS = {
   chercherReferences: TOUS,
   flash: TOUS,
   matriceGaps: TOUS,
+  carteCapacites: TOUS,
   adrEnAttente: TOUS,
   // Administration
   reindexer: ARCHITECTE,
