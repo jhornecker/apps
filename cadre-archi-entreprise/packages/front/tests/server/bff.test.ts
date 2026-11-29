@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { COOKIE_SESSION, redirectionSure } from '../../server/bff/bff'
 import { construireEntetesAmont, enteteTelechargement, limiteCorps, urlAmont } from '../../server/bff/proxy'
 import { fauxOidc, JETONS, monter, requete } from './outils'
@@ -15,6 +15,19 @@ const tout = (r: { statut: number; entetes: Record<string, string>; cookies: rea
   JSON.stringify(r)
 
 describe('connexion OIDC', () => {
+  it('IdP injoignable ou mal configuré : page dédiée sans cookie ni détail, jamais une erreur qui relancerait la connexion', async () => {
+    const journal = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { bff } = monter(fauxOidc({ demarrer: async () => { throw Object.assign(new Error('https://idp/secret-interne'), { code: 'OAUTH_HTTP_REQUEST_FORBIDDEN' }) } }))
+    const r = await bff.connexion(requete('/auth/connexion'))
+    expect(r.statut).toBe(302)
+    expect(r.entetes['location']).toBe('/connexion-impossible')
+    expect(r.cookies).toEqual([])
+    const ligne = String(journal.mock.calls[0]?.[0])
+    expect(ligne).toContain('OAUTH_HTTP_REQUEST_FORBIDDEN')
+    expect(ligne).not.toContain('secret-interne')
+    journal.mockRestore()
+  })
+
   it('redirige vers l\'IdP avec un cookie d\'état scellé, sans rien en clair', async () => {
     const { bff } = monter()
     const r = await bff.connexion(requete('/auth/connexion'))

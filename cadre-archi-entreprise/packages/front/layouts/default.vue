@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { rubriqueDeRoute } from '~/utils/menu'
+import { peutRedirigerVersConnexion } from '~/utils/session'
 
 /**
  * Trois zones fixes (spec) : menu latéral, barre haute, contenu. À droite, `#panneau-assistant` est la cible de
@@ -22,13 +23,39 @@ const fil = computed(() => ecran.value.fil ?? [])
 // Titre du document (WCAG 2.4.2) : écran puis nom de l'application.
 useHead({ title: titre, titleTemplate: (page) => (page && page !== nomApp ? `${page} · ${nomApp}` : nomApp) })
 
+const CLE_TENTATIVE = 'cadre_tentative_connexion'
+const connexionEnEchec = ref(false)
+const lireTentative = (): number | null => {
+  try {
+    const v = sessionStorage.getItem(CLE_TENTATIVE)
+    return v === null ? null : Number(v)
+  } catch {
+    return null
+  }
+}
+const noterTentative = (v: number | null): void => {
+  try {
+    if (v === null) sessionStorage.removeItem(CLE_TENTATIVE)
+    else sessionStorage.setItem(CLE_TENTATIVE, String(v))
+  } catch {
+    // Stockage indisponible (navigation privée) : pas de garde-fou, la redirection reste possible.
+  }
+}
+
 onMounted(async () => {
   await charger()
   // Sans session, il n'y a rien à montrer : on passe par la connexion (BFF), pas par un menu aux badges en 401.
   if (!etat.value.connecte) {
+    // Deux redirections en quelques secondes : la connexion échoue et revient ici. On s'arrête et on le dit, au lieu de boucler.
+    if (!peutRedirigerVersConnexion(lireTentative(), Date.now())) {
+      connexionEnEchec.value = true
+      return
+    }
+    noterTentative(Date.now())
     await navigateTo('/auth/connexion', { external: true })
     return
   }
+  noterTentative(null)
   await recharger()
 })
 // Une navigation peut avoir changé les compteurs (un ADR décidé, une NC levée) : on les relit.
@@ -55,7 +82,17 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
           class="contenu"
           tabindex="-1"
         >
-          <slot />
+          <Carte v-if="connexionEnEchec">
+            <EtatVide
+              :titre="t('navigation.connexion_impossible')"
+              :texte="t('navigation.connexion_impossible_texte')"
+            >
+              <template #action>
+                <a href="/auth/connexion">{{ t('navigation.reessayer_connexion') }}</a>
+              </template>
+            </EtatVide>
+          </Carte>
+          <slot v-else />
         </main>
         <aside
           id="panneau-assistant"

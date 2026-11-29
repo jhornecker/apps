@@ -39,3 +39,10 @@ export const terminerSession = async (fetcher: Fetcher): Promise<{ cible: string
     throw e
   }
 }
+
+/** Fenêtre pendant laquelle une seconde redirection automatique vers la connexion est un signe de boucle. */
+export const FENETRE_BOUCLE_MS = 20_000
+
+/** Vrai si l'on peut rediriger vers la connexion : la dernière tentative remonte à plus d'une fenêtre (ou n'existe pas). */
+export const peutRedirigerVersConnexion = (derniereTentativeMs: number | null, maintenantMs: number): boolean =>
+  derniereTentativeMs === null || !Number.isFinite(derniereTentativeMs) || maintenantMs - derniereTentativeMs >= FENETRE_BOUCLE_MS || maintenantMs < derniereTentativeMs

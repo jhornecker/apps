@@ -211,3 +211,15 @@ describe('terminerSession', () => {
     await expect(terminerSession(faux([new Error('réseau')]).f)).rejects.toThrow()
   })
 })
+
+describe('peutRedirigerVersConnexion', () => {
+  it('première fois ou tentative ancienne : oui ; deux redirections rapprochées : non (boucle)', async () => {
+    const { peutRedirigerVersConnexion, FENETRE_BOUCLE_MS } = await import('~/utils/session')
+    const now = 1_000_000
+    expect(peutRedirigerVersConnexion(null, now)).toBe(true)
+    expect(peutRedirigerVersConnexion(now - FENETRE_BOUCLE_MS, now)).toBe(true)
+    expect(peutRedirigerVersConnexion(now - 2_000, now)).toBe(false)
+    expect(peutRedirigerVersConnexion(now + 5_000, now)).toBe(true) // horloge reculée : on ne bloque pas à vie
+    expect(peutRedirigerVersConnexion(Number.NaN, now)).toBe(true)
+  })
+})

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { COOKIE_SESSION } from '../../server/bff/bff'
 import { desceller, sceller } from '../../server/bff/cookie'
-import { csrfValide, enTetesSecurite, injecterNonce, politiqueCsp } from '../../server/bff/securite'
+import { csrfValide, enTetesSecurite, injecterNonce, politiqueCsp, politiqueCspDeveloppement } from '../../server/bff/securite'
 import { CONFIG, monter, requete } from './outils'
 
 const connecte = async () => {
@@ -93,5 +93,25 @@ describe('en-têtes', () => {
     expect(r).toContain('<style nonce="N0">a{}')
     expect(r).toContain('<script>alert(1)</script><style>b{}</style>')
     expect(politiqueCsp('N0')).toContain("script-src 'self' 'nonce-N0'")
+  })
+})
+
+describe('CSP en développement', () => {
+  it('assouplit script et style en ligne pour nuxt dev, et rien d\'autre ; la production reste stricte', () => {
+    const dev = enTetesSecurite(false, true)['content-security-policy'] ?? ''
+    expect(dev).toContain("script-src 'self' 'unsafe-inline' 'unsafe-eval'")
+    expect(dev).toContain("style-src 'self' 'unsafe-inline'")
+    expect(dev).toContain("connect-src 'self' ws: wss:")
+    for (const garde of ["object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "default-src 'self'"]) expect(dev).toContain(garde)
+    const prod = enTetesSecurite(true)['content-security-policy'] ?? ''
+    expect(prod).not.toContain('unsafe-inline')
+    expect(prod).not.toContain('unsafe-eval')
+    expect(enTetesSecurite(true, false)['content-security-policy']).toBe(politiqueCsp())
+  })
+
+  it('les autres en-têtes ne changent pas en développement', () => {
+    const sansCsp = (h: Record<string, string>) => Object.fromEntries(Object.entries(h).filter(([k]) => k !== 'content-security-policy'))
+    expect(sansCsp(enTetesSecurite(true, true))).toEqual(sansCsp(enTetesSecurite(true, false)))
+    expect(politiqueCspDeveloppement()).not.toContain('nonce')
   })
 })

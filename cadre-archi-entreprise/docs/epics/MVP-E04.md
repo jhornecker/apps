@@ -91,3 +91,8 @@ L2 dérive de l'epic après fusion de L1.
   5. Composition des use cases par requête (`identite` + `journalAccesJson`) à câbler avec les routes de E05 ; `/moi` est la seule route authentifiée.
   6. Aucun écran de connexion : le front E07 appellera `/auth/connexion`, `/auth/session` et `useApi`.
 - Prochain epic : MVP-E05 · API et use cases.
+
+## Lot L3 (correctifs de démarrage du front, ajoutés après la fusion de l'epic)
+- **F05 · CSP en développement** : `nuxt dev` injecte des scripts et styles en ligne (état `window.__NUXT__`, Vite) que la CSP stricte bloquait : l'application ne se montait pas (« Cannot create proxy with a non-object »). Le middleware de sécurité pose en développement une CSP assouplie (`script-src` et `style-src` avec `'unsafe-inline'`, `connect-src` avec `ws:`), uniquement sous `import.meta.dev` ; la production garde la CSP à nonce, testée inchangée.
+- **F06 · Connexion en échec sans boucle** : quand l'IdP était injoignable, `/auth/connexion` répondait 500, la page d'erreur de Nuxt se rendait avec le layout principal, qui relançait la connexion, et ainsi de suite. Le BFF redirige maintenant vers `/connexion-impossible` (journal : code d'erreur seul) et le layout s'arrête après une tentative en moins de 20 s.
+- Vérifié dans Chromium contre `nuxt dev` avec un IdP volontairement injoignable : 0 erreur CSP, l'application se monte, atterrit sur « Connexion impossible » et ne boucle plus. **Non vérifié** : le parcours complet avec un vrai IdP (Entra).
