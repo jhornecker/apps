@@ -24,6 +24,7 @@ export const PERMISSIONS = {
   flash: TOUS,
   matriceGaps: TOUS,
   carteCapacites: TOUS,
+  matriceTime: TOUS,
   adrEnAttente: TOUS,
   // Administration
   reindexer: ARCHITECTE,
