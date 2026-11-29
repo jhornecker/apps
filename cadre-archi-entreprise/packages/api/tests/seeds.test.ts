@@ -77,6 +77,9 @@ describe('jeu de données de démonstration (seeds)', () => {
       expect(carte.statusCode).toBe(200)
       expect(carte.json().total).toBe(6)
       expect(carte.json().alertes.sansApplication.map((a: { id: string }) => a.id)).toEqual(['CAP-09'])
+      const time = await get('/matrice-time')
+      expect(time.statusCode).toBe(200)
+      expect(time.json().total).toBeGreaterThan(0)
       expect((await get('/adr-en-attente?groupe=enjeu')).statusCode).toBe(200)
     } finally {
       await rm(racine, { recursive: true, force: true })
