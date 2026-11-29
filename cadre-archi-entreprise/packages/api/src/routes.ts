@@ -14,7 +14,7 @@ import {
   IssueDecision, Lien, NatureApplication, NcId, NiveauRegle, OrigineEnjeu, PrioriteGap, RequisAvant, RevId, SourceNc, StatutApplication, StatutRegle,
   ClassementTime, Criticite, VerificationRegle, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
   RegId, StatutInitiative, CategorieInitiative, TypeObjet, ClassementInitiative, Echeance, Valeur, SourceReponse,
-  ContenuSchema, Disposition, FournisseurTranscription, Transcription, PropositionsRevue, TacheProposee, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
+  ComparablesProposes, ContenuSchema, Disposition, Jurisprudence, FournisseurTranscription, Transcription, PropositionsRevue, TacheProposee, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
   type Result,
   ok,
   TYPES_LIEN,
@@ -452,6 +452,13 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
       ignores: z.array(z.object({ objet: Id, segments: z.array(z.number().int()) })),
     }),
     (c, e) => c.importerCommentaires({ revue: e.revue, commentaires: e.commentaires.map((x) => ({ objet: x.objet, segments: x.segments, ...(x.note === undefined ? {} : { note: x.note }) })) }),
+  )
+  // Jurisprudence (L2-E06) : lecture ouverte, proposition de l'assistant réservée à l'architecte (limite stricte)
+  lecture(serveur, deps, '/jurisprudence/:id', strict({ id: Id }), Jurisprudence, (c, e) => c.lireJurisprudence(e))
+  commande(
+    serveur, deps, 'proposerDecisionsComparables', strict({ initiative: IniId }), ComparablesProposes,
+    (c, e) => c.proposerDecisionsComparables(e),
+    { config: limiteStricte(10, 60_000) },
   )
   const cleLot = strict({ lot: z.string().max(32), cle: z.string().max(64) })
   commande(serveur, deps, 'corrigerObjetImporte', strict({

@@ -105,7 +105,8 @@
   "lien_action": {
     "cree": "Crée",
     "modifie": "Modifie",
-    "deroge": "Déroge"
+    "deroge": "Déroge",
+    "applique": "Applique"
   },
   "lien_champ": {
     "time": "Classement TIME",
@@ -139,5 +140,11 @@
   "lien_couverture": {
     "totale": "Totale",
     "partielle": "Partielle"
+  },
+  "raison_comparable": {
+    "regle_ecart": "Règle en écart commune",
+    "application": "Application commune",
+    "gap": "Gap commun",
+    "categorie": "Même catégorie"
   }
 }
