@@ -1,0 +1,57 @@
+# Spec d'epic — MVP-E07 · Front : socle
+
+**Branche d'epic** : `epic/MVP-E07-front-socle` (depuis `develop-cadre`)
+
+**Objectif** : poser le socle commun du front avant les écrans (E08) : mise en page et thèmes (F01), composants partagés (F02), fiche générique pilotée par une configuration d'affichage par type (F03). Aucun écran de rubrique ici : la liste et la fiche propres à chaque rubrique sont celles d'E08 ; E07 livre ce qu'elles assembleront.
+**Chaîne** : écrans = maquette + schéma tiennent lieu de LLD (workflow) ; la spec d'epic tient lieu de LLD pour F01 à F03. dev-front → audit en fin de lot.
+
+## Lotissement
+
+| Lot | Branche | Features | Pourquoi ensemble |
+| --- | --- | --- | --- |
+| L1 | `lot/MVP-E07-L1` | F01 Mise en page et thème · F02 Composants du socle | F02 s'écrit dans la mise en page de F01 (variables de thème, pastilles, tableaux) ; audit commun du visuel |
+| L2 | `lot/MVP-E07-L2` | F03 Fiche générique et configuration d'affichage | Seule feature qui touche l'API (route d'historique) et la sécurité du rendu markdown ; audit à part |
+
+## Décisions techniques
+
+| Sujet | Choix |
+| --- | --- |
+| Mise en page | `layouts/default.vue` : menu latéral (`AppMenu`), barre haute (`AppTopbar`), zone de contenu, emplacement à droite pour le panneau assistant (vide jusqu'à l'epic IA, `<slot name="assistant">`). Page sans session : la page de connexion n'a pas de menu (layout `nu`) |
+| Menu | Rubriques décrites dans `utils/menu.ts` (clé de route, clé i18n, groupe principal ou configuration, source du badge) : aucun libellé en dur. En pied : fournisseur LLM et état de l'index, affichés « — » tant que l'API n'expose pas ces informations (hypothèse 3) |
+| Badges | Un composable `useBadges` agrège des requêtes existantes (`/flash`, `/matrice-gaps`, `/objets?type=regle&statut=active`). Une erreur ou un 403 sur une source masque le badge, jamais la page. Rouge quand la règle de la spec le dit (ADR en attente > 30 j) |
+| Thèmes | `assets/themes/{clair,ardoise,sombre,chaud}.css` : mêmes variables (`--fond`, `--surface`, `--texte`, `--texte-secondaire`, `--couleur-accent`, `--bordure`, plus rayons, ombres, polices), redéfinies par `:root[data-theme='…']`. `clair` est `:root`, sans attribut. Les couleurs de statut sont **dans `clair.css` seul**, sur `:root`, jamais redéfinies : identiques partout. Les fonds de pastille sont des mélanges (`color-mix`) de la couleur de statut avec `--surface`, pour garder le contraste AA dans tous les thèmes |
+| Préférence de thème | Par utilisateur : cookie `cadre_theme` (valeur dans une liste fermée, lue côté serveur au rendu pour éviter le flash, `SameSite=Lax`, un an). Pas de stockage serveur au MVP (hypothèse 1). Une valeur inconnue retombe sur `clair` |
+| Recherche globale | Champ de la barre haute branché sur `GET /recherche?texte=` ; saisie temporisée (250 ms), 2 caractères minimum, résultats `ResumeObjet` dans un panneau (liste de `IdLink` et `Pill`), navigation au clavier, `Échap` ferme. Un ID exact saisi mène directement à sa fiche |
+| Session | `useSession` : `GET /auth/session` (nom, connecté) + `GET /api/moi` (rôles). Utilisateur et rôle dans la barre haute ; initiales dans la pastille d'avatar. Le front ne décide aucun droit : il masque ce que les rôles n'autorisent pas (le contrôle reste dans les use cases) |
+| Fil d'Ariane | Déclaré par la page : `definePageMeta({ fil: [...] })` pour les rubriques ; la fiche fournit l'ID et le titre de l'objet |
+| Composants du socle | `components/socle/` : `Pill` (code neutre de statut → classe de couleur, libellé via `useI18nStatut`), `IdLink`, `Carte`, `Onglets` (ARIA tablist, flèches), `Tableau` (colonnes déclarées, tri, filtre texte, ligne cliquable au clavier), `EtatVide`, `Chargement`, `Erreur` (avec « Réessayer »), `Historique`. Chacun est un composant sans appel réseau : les données arrivent par props |
+| Couleur d'un statut | Table `utils/statuts.ts` : (type, code) → `conforme` (vert) / `attente` (orange) / `ecart` (rouge) / `derogation` (violet) / `brouillon` (gris). Un code absent de la table : gris. Test : tous les codes de `statut.*.json` sont couverts |
+| IdLink | Reconnaît un ID par son motif (`utils/ids.ts`, motifs identiques à ceux du domaine, un test les compare à `ObjetId`) et mène à `/fiches/<ID>` (fiche générique, F03) ; E08 ajoutera les routes de rubrique et `lienFiche` les prendra en charge au même endroit. Un texte qui n'est pas un ID reste du texte |
+| Fiche générique | Page `pages/fiches/[id].vue` ← `GET /objets/:id` (`LireFiche` : objet, sortants, entrants). La configuration (`utils/fiches/configuration.ts`) décrit par type : champs du bandeau, onglets, sections de liens (type de lien, sens, colonnes, ordre), attributs affichés. Aucune relation codée à la main dans un composant ; un type sans configuration retombe sur une configuration par défaut (bandeau + tous les liens groupés par type) |
+| Onglets communs | Commentaires (lecture et ajout, rôle ≠ lecteur), Documents (liste, téléchargement `attachment` via le proxy, dépôt pour architecte et porteur), Historique (versions de l'objet) |
+| Historique | Ajout d'une route `GET /objets/:id/versions` (`ListerVersions` existe et n'est pas exposé) ; sortie validée par zod, liée au type du use case |
+| Markdown | `utils/markdown.ts` : `markdown-it` en `html: false`, puis `sanitize-html` à liste blanche (titres, listes, tableaux, code, liens relatifs `/fiches/…` et `https:`, `rel="noopener noreferrer"`). Les ID cités dans le texte deviennent des liens vers leur fiche avant l'assainissement. Un seul composant `Markdown`, qui est le seul endroit où `v-html` est autorisé (règle ESLint `vue/no-v-html` désactivée sur ce fichier seul) |
+| i18n | Un fichier par rubrique dans `locales/fr/` (`menu`, `theme`, `recherche`, `socle`, `fiche`) ; un test existant vérifie que chaque clé littérale existe ; un test ajouté interdit un texte en dur (hors `.vue` de test) dans les `<template>` du socle |
+| Tests | Composants du socle en Vitest + Vue Test Utils (happy-dom) ; logique pure en tests unitaires (`utils/`, composables avec client d'API factice) ; `pnpm verifier` à chaque lot. Playwright : un parcours de rendu des thèmes et des fiches arrive avec E08 (aucun écran de rubrique ici) ; l'audit compare à la main les captures Playwright de la mise en page et d'une fiche aux maquettes 01 et 03 |
+
+## Hypothèses à valider
+
+1. **Le thème est une préférence du navigateur de l'utilisateur** (cookie), pas un réglage stocké côté serveur : « par utilisateur » est tenu tant qu'il utilise le même navigateur. Un réglage serveur demanderait une commande et un schéma (epic Paramétrage).
+2. **Rubriques sans écran.** Tant qu'E08 n'a pas livré ses pages, les entrées du menu pointent vers des routes qui rendent un état vide « bientôt » ; le menu est complet dès maintenant parce que le badge et la navigation sont testables sans l'écran.
+3. **Pied de menu.** Le fournisseur LLM actif et l'état de l'index ne sont exposés par aucune route (le port `Assistant` arrive avec E09) : le pied affiche des tirets. Une route `GET /etat` est à ajouter avec E09 et E08 (Paramétrage).
+4. **Badges non disponibles.** « Jours avant la prochaine séance » (Revues), « enjeux sans indicateur », « capacités sans application » et « objets à revoir » (Import) n'ont pas de requête dédiée : ils sont masqués. Les quatre autres (initiatives en instruction, gaps sans initiative, ADR en attente, NC ouvertes, règles actives) sont servis par les requêtes existantes.
+5. **Mise en page fidèle, pas pixel-parfaite.** Les maquettes sont des PNG : on reprend la structure, la typographie, les espacements et les couleurs relevés, pas une mesure au pixel. Les captures de l'audit servent à repérer les écarts visibles.
+6. **Capacités métier** (lot 2) : l'entrée de menu existe (spec), mais n'a pas d'objet à afficher au MVP ; elle mène à l'état vide.
+7. **Liens vers les fiches** : `/fiches/<ID>` est la seule route de fiche jusqu'à E08.
+
+## Critères de sortie de l'epic
+- [ ] `pnpm verifier` passe
+- [ ] Menu, barre haute et zone de contenu conformes aux maquettes 01 et 03 (structure, badges, états)
+- [ ] Quatre thèmes ; couleurs de statut identiques dans les quatre (test sur les fichiers CSS) ; bascule sombre mémorisée
+- [ ] Recherche globale branchée sur `Rechercher`
+- [ ] Pill, IdLink, Tableau, EtatVide, Chargement et Erreur utilisés par la fiche (aucune duplication)
+- [ ] Une fiche de chaque type s'affiche depuis la configuration, avec « cité par », commentaires, documents et historique
+- [ ] Aucun `v-html` hors du composant `Markdown` ; aucun texte en dur ; aucune couleur en dur dans un composant
+
+## Bilan
+_À écrire en fin d'epic._
