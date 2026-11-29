@@ -1,4 +1,48 @@
 {
-  "titre": "Capacités métier : lot 2",
-  "texte": "La carte des capacités arrive au lot 2 ; elle sera reprise du pptx existant et passera par l'écran Import et revue."
+  "total": "{n} capacité | {n} capacités",
+  "colorer_par": "Colorer par",
+  "mode": {
+    "couverture": "Couverture applicative",
+    "time": "Classement TIME",
+    "gaps": "Gaps ouverts"
+  },
+  "legende_titre": "Légende",
+  "legende": {
+    "couverture": {
+      "couverte": "couverte",
+      "partielle": "partielle",
+      "sans_application": "sans application",
+      "redondante": "redondante"
+    },
+    "time": {
+      "invest": "Investir",
+      "tolerate": "Tolérer",
+      "migrate": "Migrer",
+      "eliminate": "Éliminer",
+      "aucun": "sans classement"
+    },
+    "gaps": {
+      "aucun": "aucun gap ouvert",
+      "un": "un gap ouvert",
+      "plusieurs": "plusieurs gaps ouverts"
+    }
+  },
+  "applis": "{n} applis",
+  "gaps_ouverts": "{n} gap ouvert | {n} gaps ouverts",
+  "sans_classement": "sans classement",
+  "domaine_vide": "Aucune capacité dans ce domaine.",
+  "alertes": "Alertes de la carte",
+  "alerte": {
+    "sans_application": "Sans application",
+    "redondances": "Redondances",
+    "risque": "Criticité à risque",
+    "aucune": "Aucune alerte.",
+    "n_applications": ": {n} applications",
+    "gap_sans_initiative": "{capacite} est aussi concernée par le gap sans initiative :",
+    "critique_servie_par": ", critique, servie uniquement par",
+    "classee": "classée"
+  },
+  "vide_titre": "Aucune capacité métier",
+  "vide_texte": "Créez les domaines et les capacités de la carte ; l'import depuis le pptx existant viendra avec l'écran d'import du lot 2.",
+  "erreur": "La carte des capacités n'a pas pu être chargée."
 }
