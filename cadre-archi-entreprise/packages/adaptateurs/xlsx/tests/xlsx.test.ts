@@ -135,3 +135,46 @@ describe('lecture sûre : données seules', () => {
     expect(lecteur.lire(fichier('<row r="1"><c r="A1" t="s"><v>9</v></c></row>'))).toMatchObject({ ok: false, erreur: { raison: 'structure' } })
   })
 })
+
+describe('durcissement (audit)', () => {
+  it('une bombe de décompression est arrêtée au plafond avec la raison « taille » et une mémoire bornée', () => {
+    const avant = process.memoryUsage().rss
+    const bombe = zipSync({ 'xl/worksheets/sheet1.xml': new Uint8Array(300 * 1024 * 1024) }, { level: 9 })
+    const base = process.memoryUsage().rss
+    const debut = Date.now()
+    expect(lecteur.lire(bombe)).toEqual({ ok: false, erreur: { code: 'import_refuse', raison: 'taille' } })
+    expect(Date.now() - debut).toBeLessThan(5000)
+    // Sans plafond en flux, 300 Mo décompressés d'un coup : on exige bien moins.
+    expect(process.memoryUsage().rss - base).toBeLessThan(250 * 1024 * 1024)
+    expect(avant).toBeGreaterThan(0)
+  })
+
+  it('un mot d\'attribut démesuré ne bloque pas la boucle d\'événements (pas de ReDoS)', () => {
+    const piege = `<worksheet ${NS}><sheetData><row r="1"><c r="A1" ${'a'.repeat(7000)}/></row></sheetData></worksheet>`
+    const debut = Date.now()
+    lecteur.lire(fichier('', { extra: { 'xl/worksheets/sheet1.xml': piege } }))
+    expect(Date.now() - debut).toBeLessThan(500)
+    const gros = `<worksheet ${NS}><sheetData><row r="1"><c r="A1" ${'a'.repeat(200_000)}/></row></sheetData></worksheet>`
+    const t = Date.now()
+    expect(lecteur.lire(fichier('', { extra: { 'xl/worksheets/sheet1.xml': gros } }))).toMatchObject({ ok: false })
+    expect(Date.now() - t).toBeLessThan(500)
+  })
+
+  it('refuse un arbre XML aux éléments démesurés', () => {
+    const cellules = '<c/>'.repeat(700_000)
+    expect(lecteur.lire(fichier(`<row r="1">${cellules}</row>`))).toMatchObject({ ok: false })
+  })
+
+  it('un nom de feuille démesuré est tronqué dans l\'erreur', () => {
+    const nom = 'x'.repeat(5000)
+    const classeur = `<workbook ${NS} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${nom}" sheetId="1" r:id="rId9"/></sheets></workbook>`
+    const r = lecteur.lire(fichier('', { classeur }))
+    expect(r).toMatchObject({ ok: false, erreur: { raison: 'structure' } })
+    expect(JSON.stringify(r).length).toBeLessThan(300)
+  })
+
+  it('décode les séquences _xHHHH_ d\'Excel dans les chaînes', () => {
+    const r = lecteur.lire(fichier('<row r="1"><c r="A1" t="s"><v>0</v></c></row>', { partages: '<si><t>ligne1_x000D_\nligne2</t></si>' }))
+    expect(r).toMatchObject({ ok: true, valeur: { feuilles: [{ lignes: [['ligne1\r\nligne2']] }] } })
+  })
+})

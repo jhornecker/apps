@@ -81,12 +81,14 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
 
   // Aucun message d'exception ne sort : ni chemin disque, ni détail technique. Les erreurs connues de Fastify
   // gardent le format `{ erreur: { code } }` des autres réponses.
-  serveur.setErrorHandler((erreur, _req, reponse) => {
+  serveur.setErrorHandler((erreur, req, reponse) => {
     const code = (erreur as { code?: string }).code
     // Limitation de débit : le plugin signale un 429 que l'on conserve.
     if ((erreur as { statusCode?: number }).statusCode === 429) return reponse.code(429).send({ erreur: 'trop_de_requetes' })
     if (code === 'FST_ERR_CTP_BODY_TOO_LARGE') {
-      return reponse.code(413).send({ erreur: { code: 'piece_jointe_refusee', raison: 'taille' } })
+      // Même corps de réponse que le plafond du use case, selon la route : pièce jointe ou classeur d'import.
+      const code = req.url.startsWith('/commandes/importerDocuments') ? { code: 'import_refuse', raison: 'taille' } : { code: 'piece_jointe_refusee', raison: 'taille' }
+      return reponse.code(413).send({ erreur: code })
     }
     if (code?.startsWith('FST_ERR_CTP_') === true) {
       return reponse.code(400).send({ erreur: { code: 'validation', chemin: 'corps', detail: 'corps_invalide' } })

@@ -82,6 +82,7 @@ const lireFeuille = (
   const entetes = (lignes[0] ?? []).map(enTexte)
   const connues = new Set(feuille.colonnes.map((c) => c.cle))
   for (const e of entetes) if (e !== '' && !connues.has(e)) return err({ code: 'import_refuse', raison: 'colonne_inconnue', feuille: nom, colonne: e.slice(0, 64) })
+  if (new Set(entetes.filter((e) => e !== '')).size !== entetes.filter((e) => e !== '').length) return err({ code: 'import_refuse', raison: 'structure', feuille: nom })
   for (const c of feuille.colonnes) {
     if (c.obligatoire && !entetes.includes(c.cle)) return err({ code: 'import_refuse', raison: 'colonne_manquante', feuille: nom, colonne: c.cle })
   }

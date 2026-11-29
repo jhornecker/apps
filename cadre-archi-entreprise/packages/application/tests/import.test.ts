@@ -333,3 +333,55 @@ describe('requêtes', () => {
     expect(await obtenirGabarit(m.deps)({ gabarit: 'regles', langue: 'de' })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'langue' } })
   })
 })
+
+describe('durcissement (audit)', () => {
+  it('fusion : refuse une règle retirée, une initiative close, et une ligne dont l\'ID n\'est pas celui de la cible', async () => {
+    const m = monde()
+    await m.poser(objets.regle({ statut: 'retiree' }), objets.regle({ id: 'REG-DON-01', famille: 'donnees', titre: 'Autre' }), objets.initiative({ statut: 'cloturee' }))
+    const lot = await deposer(m,
+      feuille('regles', REGLES, regle('REG-SAAS-02', 'Nouveau', { famille: 'saas' }), regle('REG-SAAS-02', 'Famille changée', { famille: 'saas' })),
+      feuille('initiatives', INITIATIVES, ['INI-001', 'Titre changé', 'evolution', null, null, null, null]),
+    )
+    const fusionner = (cle: string, avec: string) => fusionnerObjetImporte(m.deps)({ lot: lot.id, cle, avec })
+    expect(await fusionner('regles:3', 'REG-SAAS-02')).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible', statut: 'retiree' } })
+    expect(await fusionner('regles:4', 'REG-DON-01')).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'id', detail: 'id_different' } })
+    expect(await fusionner('initiatives:3', 'INI-001')).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible', statut: 'cloturee' } })
+    expect(await m.depot.lire('REG-DON-01' as never)).toMatchObject({ valeur: { famille: 'donnees', titre: 'Autre' } })
+  })
+
+  it('un lot illisible n\'est jamais écrasé : la numérotation vient des ID présents, pas des lots lisibles', async () => {
+    const m = monde()
+    // Un lot IMP-2026-001 existe sur disque mais n'est pas lisible : il figure dans les identifiants, pas dans la liste.
+    const deps = { ...m.deps, preparation: {
+      lire: (id: never) => m.preparation.lire(id),
+      lister: async () => [],
+      identifiants: async () => ['IMP-2026-001'],
+      creer: (lot: never) => m.preparation.creer(lot),
+      ecrire: (lot: never) => m.preparation.ecrire(lot),
+    } }
+    const r = await importerDocuments(deps)({ nom: 'x.xlsx', contenu: fichier(feuille('regles', REGLES, regle('REG-DON-01', 'A'))) })
+    expect(r.ok && r.valeur.id).toBe('IMP-2026-002')
+  })
+
+  it('reprise : si l\'écriture du lot échoue après celle de l\'objet, la validation suivante reconnaît l\'objet déjà intégré', async () => {
+    const m = monde()
+    const lot = await deposer(m, feuille('regles', REGLES, regle('REG-DON-01', 'A')))
+    const ecrire = m.preparation.ecrire.bind(m.preparation)
+    m.preparation.ecrire = async () => {
+      throw new Error('ENOSPC')
+    }
+    await expect(validerObjetImporte(m.deps)({ lot: lot.id, cle: 'regles:3' })).rejects.toThrow('ENOSPC')
+    expect((await m.depot.lire('REG-DON-01' as never)).ok).toBe(true)
+    m.preparation.ecrire = ecrire
+    expect(await validerObjetImporte(m.deps)({ lot: lot.id, cle: 'regles:3' })).toMatchObject({ ok: true, valeur: { statut: 'valide', integreAvec: 'REG-DON-01' } })
+    // Un autre contenu sous le même ID reste refusé.
+    const autre = await deposer(m, feuille('regles', REGLES, regle('REG-DON-01', 'Différent')))
+    expect(await validerObjetImporte(m.deps)({ lot: autre.id, cle: 'regles:3' })).toMatchObject({ ok: false, erreur: { code: 'objet_deja_existant' } })
+  })
+
+  it('refuse un en-tête dupliqué', async () => {
+    const m = monde()
+    const r = await importerDocuments(m.deps)({ nom: 'x.xlsx', contenu: fichier(feuille('regles', [...REGLES, 'titre'], [...regle('REG-DON-01', 'A'), 'B'])) })
+    expect(r).toEqual({ ok: false, erreur: { code: 'import_refuse', raison: 'structure', feuille: 'regles' } })
+  })
+})

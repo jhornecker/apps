@@ -7,7 +7,7 @@ import type { FabriqueGabarits, LecteurClasseur, ZonePreparation } from '../port
 import { contexteLot, evaluer, lireExistants, preparerObjets, MAX_LIGNES } from '../import/analyse.ts'
 import { feuilleDeType } from '../import/gabarits.ts'
 import { construire, interpreter } from '../import/interpreter.ts'
-import { charger, creerAvecId, enEcriture, preparer, enregistrer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { charger, creerAvecId, enEcriture, preparer, enregistrer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
 export const TAILLE_MAX_IMPORT = 10 * 1024 * 1024
 
@@ -42,7 +42,8 @@ const remplacer = (lot: LotImport, objet: ObjetPrepare): LotImport => ({ ...lot,
 
 const prochainIdLot = async (zone: ZonePreparation, annee: string): Promise<string> => {
   let max = 0
-  for (const l of await zone.lister()) if (l.id.startsWith(`IMP-${annee}-`)) max = Math.max(max, Number(/(\d+)$/.exec(l.id)?.[1] ?? 0))
+  // Les ID viennent des noms (lots illisibles compris) : un lot corrompu n'est jamais réutilisé ni écrasé.
+  for (const id of await zone.identifiants()) if (id.startsWith(`IMP-${annee}-`)) max = Math.max(max, Number(/(\d+)$/.exec(id)?.[1] ?? 0))
   return `IMP-${annee}-${String(max + 1).padStart(3, '0')}`
 }
 
@@ -69,7 +70,7 @@ export const importerDocuments =
       const aujourdhui = deps.horloge.aujourdhui()
       const id = SchemaLotId.parse(await prochainIdLot(deps.preparation, aujourdhui.slice(0, 4)))
       const lot: LotImport = { id, fichier, auteur, deposeLe: aujourdhui, objets: objets.valeur }
-      await deps.preparation.ecrire(lot)
+      await deps.preparation.creer(lot)
       return ok(lot)
     })
   }
@@ -107,20 +108,31 @@ const ERREUR_INTEGRATION = (erreurs: readonly ObjetPrepare['erreurs'][number][])
   return premiere === undefined ? undefined : validation(premiere.colonne, premiere.code)
 }
 
-/** Intègre un objet préparé dans le référentiel. À appeler sous le verrou d'écriture. */
-const integrer = async (deps: DepsImport, lot: LotImport, objet: ObjetPrepare, auteur: string): Promise<Result<LotImport, ErreurCommande>> => {
+const stable = (o: object): string => JSON.stringify({ ...o, modifieLe: '', modifiePar: '' })
+
+/**
+ * Intègre un objet préparé dans le référentiel. À appeler sous le verrou d'écriture. Reprise : si l'objet existe déjà,
+ * à l'identique et de la même main (l'écriture du lot a échoué après la sienne), il est simplement marqué intégré.
+ */
+const integrer = async (
+  deps: DepsImport, lot: LotImport, objet: ObjetPrepare, auteur: string, persister = true,
+): Promise<Result<LotImport, ErreurCommande>> => {
   const etat = aRevoir(lot, objet)
   if (!etat.ok) return etat
   const lu = interpreter(objet.type, objet.brut)
   const refus = ERREUR_INTEGRATION(lu.erreurs)
   if (refus !== undefined) return err(refus)
   const aujourdhui = deps.horloge.aujourdhui()
-  const ecrit = await creerAvecId(
-    deps, lu.id, construire(objet.type, lu.id, lu.champs, lu.liens, { creeLe: aujourdhui, creePar: auteur, modifieLe: aujourdhui, modifiePar: auteur }), auteur,
-  )
+  const candidat = construire(objet.type, lu.id, lu.champs, lu.liens, { creeLe: aujourdhui, creePar: auteur, modifieLe: aujourdhui, modifiePar: auteur })
+  let ecrit = await creerAvecId(deps, lu.id, candidat, auteur)
+  if (!ecrit.ok && ecrit.erreur.code === 'objet_deja_existant') {
+    const existant = await deps.depot.lire(lu.id as ObjetId)
+    const prepare = await preparer(deps, candidat, auteur)
+    if (existant.ok && prepare.ok && existant.valeur.creePar === auteur && stable(existant.valeur) === stable(prepare.valeur)) ecrit = ok(existant.valeur)
+  }
   if (!ecrit.ok) return ecrit
   const suite = remplacer(lot, { ...objet, statut: 'valide', integreAvec: ecrit.valeur.id })
-  await deps.preparation.ecrire(suite)
+  if (persister) await deps.preparation.ecrire(suite)
   return ok(suite)
 }
 
@@ -164,12 +176,15 @@ export const validerObjetsImportes =
       const refuses: Array<{ cle: string; erreur: ErreurCommande }> = inconnues.map((cle) => ({ cle, erreur: { code: 'objet_introuvable', id: `${lot.id}/${cle}` } }))
       for (const o of demandes.sort((a, b) => ordre(a.type) - ordre(b.type) || a.ligne - b.ligne)) {
         const courant = lot.objets.find((x) => x.cle === o.cle) ?? o
-        const suite = await integrer(deps, lot, courant, acces.valeur.id)
+        const suite = await integrer(deps, lot, courant, acces.valeur.id, false)
         if (suite.ok) {
           lot = suite.valeur
           integres.push(o.cle)
+          // Le lot est réécrit par paquets, pas à chaque objet : une reprise après panne est idempotente (voir `integrer`).
+          if (integres.length % 100 === 0) await deps.preparation.ecrire(lot)
         } else refuses.push({ cle: o.cle, erreur: suite.erreur })
       }
+      if (integres.length > 0) await deps.preparation.ecrire(lot)
       return ok({ integres, refuses })
     })
   }
@@ -193,8 +208,6 @@ export const rejeterObjetImporte =
     })
   }
 
-const stable = (o: object): string => JSON.stringify({ ...o, modifieLe: '', modifiePar: '' })
-
 /**
  * Fusionne un objet préparé dans un objet existant du même type : les champs renseignés dans le fichier remplacent
  * ceux de l'objet, les autres restent ; les liens manquants sont ajoutés, aucun n'est retiré. Une règle modifiée gagne une version.
@@ -217,11 +230,16 @@ export const fusionnerObjetImporte =
       }
       const lu = interpreter(objet.valeur.type, objet.valeur.brut)
       // Une cellule vide laisse le champ de l'objet existant en l'état : « requis » ne s'applique pas à une fusion.
-      const refus = ERREUR_INTEGRATION(lu.erreurs.filter((e) => e.colonne !== 'id' && e.code !== 'requis'))
+      const refus = ERREUR_INTEGRATION(lu.erreurs.filter((e) => e.code !== 'requis'))
       if (refus !== undefined) return err(refus)
       const existant = await charger(deps.depot, entree.avec, objet.valeur.type)
       if (!existant.ok) return existant
       const cible = existant.valeur
+      // Mêmes verrous que les commandes directes : une règle retirée, une initiative close ou abandonnée ne se modifient plus.
+      const final = cible.type === 'regle' ? refuserSiFinal(cible, ['retiree']) : cible.type === 'initiative' ? refuserSiFinal(cible, ['cloturee', 'abandonnee']) : ok(null)
+      if (!final.ok) return final
+      // La ligne du fichier désigne l'objet qu'elle fusionne : un autre ID (donc une autre famille de règle) est refusé.
+      if (lu.id !== cible.id) return err(validation('id', 'id_different'))
       if (typeof lu.champs['statut'] === 'string' && lu.champs['statut'] !== cible.statut) {
         const passage = verifierTransition(cible.type, cible.statut, lu.champs['statut'])
         if (!passage.ok) return passage

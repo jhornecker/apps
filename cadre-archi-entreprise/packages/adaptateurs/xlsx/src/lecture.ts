@@ -12,9 +12,12 @@ class Refus extends Error {
   }
 }
 const refuser = (raison: RaisonImportRefuse, extra: { feuille?: string; ligne?: number; colonne?: string } = {}): never => {
-  throw new Refus({ code: 'import_refuse', raison, ...extra })
+  // Un nom venu du fichier ne ressort jamais en entier dans une erreur.
+  const borne = extra.feuille === undefined ? extra : { ...extra, feuille: extra.feuille.slice(0, 64) }
+  throw new Refus({ code: 'import_refuse', raison, ...borne })
 }
 
+const TRANCHE = 4096
 const SIGNATURE_ZIP = [0x50, 0x4b, 0x03, 0x04]
 
 /** Parties utiles : on ne décompresse que celles-ci. */
@@ -26,19 +29,26 @@ const extraire = (octets: Uint8Array): { noms: string[]; parties: Map<string, st
   const flux = new Unzip()
   flux.register(UnzipInflate)
   let total = 0
+  // Les refus se posent par drapeau : lever dans un rappel de fflate corrompt son état interne.
+  let refus: RaisonImportRefuse | undefined
   flux.onfile = (f) => {
     noms.push(f.name)
-    if (noms.length > 2000) refuser('structure')
-    if (!UTILE.test(f.name)) return
+    if (noms.length > 2000) refus ??= 'structure'
+    if (refus !== undefined || !UTILE.test(f.name)) return
     const morceaux: Uint8Array[] = []
     let taille = 0
     f.ondata = (e, morceau, fin) => {
-      if (e !== null) throw new Refus({ code: 'import_refuse', raison: 'format' })
+      if (refus !== undefined) return
+      if (e !== null) {
+        refus = 'format'
+        return
+      }
       taille += morceau.length
       total += morceau.length
       if (taille > LIMITES.octetsParPartie || total > LIMITES.octetsDecompresses) {
+        refus = 'taille'
         f.terminate()
-        refuser('taille')
+        return
       }
       morceaux.push(morceau)
       if (fin) {
@@ -53,7 +63,9 @@ const extraire = (octets: Uint8Array): { noms: string[]; parties: Map<string, st
     }
     f.start()
   }
-  flux.push(octets, true)
+  // Par tranches : fflate décompresse ce qu'on lui pousse, donc une bombe est arrêtée au plafond, pas après coup.
+  for (let o = 0; o < octets.length && refus === undefined; o += TRANCHE) flux.push(octets.subarray(o, o + TRANCHE), o + TRANCHE >= octets.length)
+  if (refus !== undefined) return refuser(refus)
   return { noms, parties }
 }
 
@@ -62,8 +74,11 @@ const colonneDe = (ref: string): number => {
   for (const c of /^[A-Z]+/.exec(ref)?.[0] ?? '') n = n * 26 + (c.charCodeAt(0) - 64)
   return n - 1
 }
+/** Excel écrit les caractères de contrôle en `_xHHHH_` (retour chariot : `_x000D_`). */
+const sansEchappement = (t: string): string => t.replace(/_x([0-9A-Fa-f]{4})_/g, (_, h: string) => String.fromCharCode(parseInt(h, 16)))
+
 const texteDe = (e: Element): string => {
-  if (e.nom === 't') return e.texte
+  if (e.nom === 't') return sansEchappement(e.texte)
   if (e.nom === 'rPh' || e.nom === 'phoneticPr') return ''
   return e.enfants.map(texteDe).join('')
 }

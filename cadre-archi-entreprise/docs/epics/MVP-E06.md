@@ -44,9 +44,22 @@
 8. **Corriger** n'est pas dans la liste des commandes de la spec ; c'est l'une des actions de revue (« accepter, corriger, fusionner, rejeter ») et c'est elle qui rend les erreurs réparables sans redéposer le fichier.
 
 ## Critères de sortie de l'epic
-- [ ] `pnpm verifier` passe
-- [ ] Les quatre gabarits sont produits en français, relus par le lecteur sans perte (aller-retour testé), colonnes alignées sur les schémas (test de dérive)
-- [ ] Un fichier avec formule, macros, lien externe, bombe de décompression ou entité XML est refusé sans rien écrire
-- [ ] Après `ImporterDocuments`, le référentiel est inchangé ; seuls les objets validés y entrent
-- [ ] Erreurs par ligne et doublons d'ID signalés ; chaque commande refuse tout rôle autre qu'architecte (test de garde)
-- [ ] Aucune logique métier dans une route
+- [x] `pnpm verifier` passe
+- [x] Les quatre gabarits sont produits en français, relus par le lecteur sans perte (aller-retour testé), colonnes alignées sur les schémas (test de dérive)
+- [x] Un fichier avec formule, macros, lien externe, bombe de décompression ou entité XML est refusé sans rien écrire
+- [x] Après `ImporterDocuments`, le référentiel est inchangé ; seuls les objets validés y entrent
+- [x] Erreurs par ligne et doublons d'ID signalés ; chaque commande refuse tout rôle autre qu'architecte (test de garde)
+- [x] Aucune logique métier dans une route
+
+## Bilan
+- `pnpm verifier` : 950 tests (832 à la fin d'E05), 0 violation dependency-cruiser. 9 use cases d'import (3 requêtes, 6 commandes) composés par requête et exposés chacun par une route ; garde de rôle : tous réservés à l'architecte, vérifiés par le test de garde existant. Nouveau paquet `@cadre/adaptateur-xlsx` (dépendance unique : `fflate`), nouveau port `ZonePreparation` (mémoire et fichiers), `pnpm gabarits` écrit les gabarits sous `gabarits/<langue>/`.
+- Audit L1 (indépendant, lecture seule) : « à reprendre ». Corrigés, avec un test chacun : bombe de décompression non plafonnée en mémoire (le zip est maintenant poussé par tranches de 4 Ko et arrêté au plafond, raison `taille` / 413), ReDoS quadratique sur les attributs XML (analyseur linéaire, balises bornées), amplification mémoire de l'arbre XML (600 000 éléments au plus), fusion qui contournait règles retirées, initiatives closes et cohérence ID↔famille, lot corrompu écrasé par la numérotation (ID lus depuis les noms de fichiers, création en `wx`, erreurs disque non avalées), intégration non idempotente après un échec d'écriture du lot, en-tête dupliqué, nom de feuille reflété sans limite, séquences `_xHHHH_`, code d'erreur du dépassement de corps. **Les corrections n'ont pas été ré-auditées.**
+- **Dette / écarts assumés**
+  1. `CorrigerObjetImporte` relit tout le référentiel et réévalue tout le lot à chaque cellule corrigée ; `ValiderObjetsImportes` réécrit le lot par paquets de 100, le tout sous le verrou d'écriture global. Acceptable aux volumes du MVP (5 000 lignes), à indexer au-delà.
+  2. La ligne 2 d'une feuille est toujours prise pour la ligne de libellés (gabarit) : un fichier qui n'en vient pas perd sa première ligne de données. À signaler dans l'écran Import.
+  3. Le BFF lit le corps entier avant de contrôler la taille quand `Content-Length` est absent (défaut préexistant des pièces jointes, aggravé ici par un plafond de 14 Mo) ; à traiter avec le BFF.
+  4. Zone de préparation sans purge ; un lot illisible est ignoré par `lister` (et jamais réutilisé) sans être signalé à l'architecte : à journaliser avec l'observateur.
+  5. Lecture sans index des cellules typées : les nombres de cellules au format texte et les dates saisies comme texte passent tels quels ; seules les dates de cellule (format date) sont converties.
+  6. Les liens des initiatives importées ont un niveau et une nature par défaut (`contribue`, `modifie`), à valider avec le client.
+  7. Hors de l'epic : « arbitrer par ADR », filtres « contradictions » et « liens supposés » complets, import par IA de pptx, docx, pdf et md.
+- Prochain epic : E07 (socle du front), qui porte aussi l'écran Import et revue de l'epic Écrans.

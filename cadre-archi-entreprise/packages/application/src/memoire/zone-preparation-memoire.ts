@@ -15,6 +15,15 @@ export class ZonePreparationMemoire implements ZonePreparation {
     return [...this.#lots.values()].map((l) => copie(l))
   }
 
+  async identifiants(): Promise<readonly string[]> {
+    return [...this.#lots.keys()]
+  }
+
+  async creer(lot: LotImport): Promise<void> {
+    if (this.#lots.has(lot.id)) throw new Error('lot_existant')
+    this.#lots.set(lot.id, copie(lot))
+  }
+
   async ecrire(lot: LotImport): Promise<void> {
     this.#lots.set(lot.id, copie(lot))
   }

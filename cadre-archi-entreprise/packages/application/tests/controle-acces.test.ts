@@ -61,9 +61,13 @@ const CLASSEUR_REGLE = LecteurClasseurMemoire.octetsDe({
 })
 
 /** Un lot déposé par un architecte ; les dépendances retournées portent l'identité à éprouver. */
-const avecLot = async (i: Identite, j: JournalAccesMemoire) => {
+const CLASSEUR_REGLE_EXISTANTE = LecteurClasseurMemoire.octetsDe({
+  feuilles: [{ nom: 'regles', lignes: [['id', 'titre', 'famille', 'niveau', 'force', 'verification', 'critere'], [], ['REG-SAAS-02', 'Réversibilité SaaS', 'saas', 'principe', 'recommandee', 'code', 'Autre critère']] }],
+})
+
+const avecLot = async (i: Identite, j: JournalAccesMemoire, contenu = CLASSEUR_REGLE) => {
   const d = await base(i, j)
-  const depose = await importerDocuments({ ...d, identite: IdentiteMemoire.avecRoles('arch', 'architecte'), journal: new JournalAccesMemoire() })({ nom: 'x.xlsx', contenu: CLASSEUR_REGLE })
+  const depose = await importerDocuments({ ...d, identite: IdentiteMemoire.avecRoles('arch', 'architecte'), journal: new JournalAccesMemoire() })({ nom: 'x.xlsx', contenu })
   if (!depose.ok) throw new Error('lot de test')
   return { deps: d, lot: depose.valeur.id as string }
 }
@@ -77,7 +81,10 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   validerObjetImporte: async (i, j) => { const d = await avecLot(i, j); return validerObjetImporte(d.deps)({ lot: d.lot, cle: 'regles:3' }) },
   validerObjetsImportes: async (i, j) => { const d = await avecLot(i, j); return validerObjetsImportes(d.deps)({ lot: d.lot, cles: ['regles:3'] }) },
   rejeterObjetImporte: async (i, j) => { const d = await avecLot(i, j); return rejeterObjetImporte(d.deps)({ lot: d.lot, cle: 'regles:3' }) },
-  fusionnerObjetImporte: async (i, j) => { const d = await avecLot(i, j); return fusionnerObjetImporte(d.deps)({ lot: d.lot, cle: 'regles:3', avec: 'REG-SAAS-02' }) },
+  fusionnerObjetImporte: async (i, j) => {
+    const d = await avecLot(i, j, CLASSEUR_REGLE_EXISTANTE)
+    return fusionnerObjetImporte(d.deps)({ lot: d.lot, cle: 'regles:3', avec: 'REG-SAAS-02' })
+  },
   ouvrirNc: async (i, j) => ouvrirNc(await base(i, j))({ titre: 'x', regle: 'REG-SAAS-02' as never, concerne: INI, gravite: 'mineure', source: 'audit' }),
   accepterNcParDerogation: async (i, j) =>
     accepterNcParDerogation(await avec(i, j, objets.nc(), objets.adr({ statut: 'accepte', liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' }] })))({ nc: 'NC-001' as never, adr: 'ADR-001' as never, dateRevue: '2027-01-01' }),

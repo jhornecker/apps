@@ -4,6 +4,9 @@ export type Element = { readonly nom: string; readonly attrs: Readonly<Record<st
 export class ErreurXml extends Error {}
 
 const PROFONDEUR_MAX = 64
+/** Une partie XML légitime reste loin de ces bornes ; au-delà, l'arbre mémoire exploserait. */
+const ELEMENTS_MAX = 600_000
+const BALISE_MAX = 8192
 const ENTITES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
 
 export const decoder = (s: string): string =>
@@ -17,13 +20,32 @@ export const decoder = (s: string): string =>
 
 const local = (nom: string): string => nom.slice(nom.indexOf(':') + 1)
 
-const ATTR = /([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
+/** Attributs d'une balise, par balayage linéaire (pas de motif à retour arrière). */
+const lireAttributs = (corps: string): Record<string, string> => {
+  const attrs: Record<string, string> = {}
+  let i = 0
+  while (i < corps.length) {
+    const eg = corps.indexOf('=', i)
+    if (eg === -1) break
+    const nom = corps.slice(i, eg).trim()
+    let d = eg + 1
+    while (d < corps.length && /\s/.test(corps[d] as string)) d++
+    const quote = corps[d]
+    if (quote !== '"' && quote !== "'") throw new ErreurXml('attribut')
+    const f = corps.indexOf(quote, d + 1)
+    if (f === -1 || !/^[\w:.-]+$/.test(nom)) throw new ErreurXml('attribut')
+    attrs[local(nom)] = decoder(corps.slice(d + 1, f))
+    i = f + 1
+  }
+  return attrs
+}
 
 export const analyserXml = (xml: string): Element => {
   if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw new ErreurXml('doctype')
   const racine: Element = { nom: '#racine', attrs: {}, enfants: [], texte: '' }
   const pile: Element[] = [racine]
   let i = 0
+  let elements = 0
   while (i < xml.length) {
     const lt = xml.indexOf('<', i)
     const courant = pile[pile.length - 1] as Element
@@ -51,15 +73,16 @@ export const analyserXml = (xml: string): Element => {
     } else {
       const fin = xml.indexOf('>', lt + 1)
       if (fin === -1) throw new ErreurXml('ouverture')
+      if (fin - lt > BALISE_MAX) throw new ErreurXml('balise')
       let corps = xml.slice(lt + 1, fin)
       const auto = corps.endsWith('/')
       if (auto) corps = corps.slice(0, -1)
       const espace = corps.search(/\s/)
       const nom = local(espace === -1 ? corps : corps.slice(0, espace))
       if (nom === '') throw new ErreurXml('nom')
-      const attrs: Record<string, string> = {}
-      if (espace !== -1) for (const m of corps.slice(espace).matchAll(ATTR)) attrs[local(m[1] as string)] = decoder((m[2] ?? m[3]) as string)
+      const attrs = espace === -1 ? {} : lireAttributs(corps.slice(espace))
       const element: Element = { nom, attrs, enfants: [], texte: '' }
+      if (++elements > ELEMENTS_MAX) throw new ErreurXml('elements')
       courant.enfants.push(element)
       if (!auto) {
         if (pile.length >= PROFONDEUR_MAX) throw new ErreurXml('profondeur')

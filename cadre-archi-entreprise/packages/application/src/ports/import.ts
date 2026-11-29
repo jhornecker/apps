@@ -19,7 +19,12 @@ export interface FabriqueGabarits {
 /** Zone de préparation : lots d'import en attente de revue, hors du référentiel (ni indexés, ni historisés). */
 export interface ZonePreparation {
   lire(id: LotId): Promise<LotImport | undefined>
+  /** Lots lisibles ; un lot illisible n'y figure pas, mais son ID reste dans `identifiants`. */
   lister(): Promise<readonly LotImport[]>
-  /** Crée ou remplace un lot. */
+  /** Tous les ID de lots présents, lisibles ou non : la numérotation ne reprend jamais celui d'un lot corrompu. */
+  identifiants(): Promise<readonly string[]>
+  /** Crée un nouveau lot ; lève une exception si l'ID existe déjà (jamais d'écrasement). */
+  creer(lot: LotImport): Promise<void>
+  /** Remplace un lot existant. */
   ecrire(lot: LotImport): Promise<void>
 }
