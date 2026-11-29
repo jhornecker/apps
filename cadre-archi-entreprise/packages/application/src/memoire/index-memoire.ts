@@ -19,6 +19,10 @@ export class IndexMemoire implements Index {
     for (const o of objets) this.#objets.set(o.id, o)
   }
 
+  async lire(id: ObjetId): Promise<Objet | undefined> {
+    return this.#objets.get(id)
+  }
+
   async liensSortants(id: ObjetId): Promise<readonly Lien[]> {
     return this.#objets.get(id)?.liens ?? []
   }

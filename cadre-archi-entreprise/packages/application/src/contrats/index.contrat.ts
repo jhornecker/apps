@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Objet } from '@cadre/domaine'
 import type { Index } from '../ports/index-objets.ts'
-import { enjeu, gap } from './objets-test.ts'
+import { enjeu, gap, initiativeRiche } from './objets-test.ts'
 
 export type FabriqueIndex = () => Promise<{ index: Index; nettoyer?: () => Promise<void> }>
 
@@ -16,6 +16,21 @@ export const contratIndex = (nom: string, creer: FabriqueIndex): void => {
       await index.indexer(enjeu())
       await index.indexer(gap())
       return async () => f.nettoyer?.()
+    })
+
+    it('relit un objet complet (en-tête, liens, corps) ou rien', async () => {
+      expect(await index.lire(gap().id)).toEqual(gap())
+      expect(await index.lire(enjeu().id)).toEqual(enjeu())
+      expect(await index.lire('G-99' as never)).toBeUndefined()
+    })
+
+    it('relit à l\'identique une initiative riche (liens à attributs, commentaires, pièces jointes, corps multiligne)', async () => {
+      await index.indexer(initiativeRiche())
+      expect(await index.lire(initiativeRiche().id)).toEqual(initiativeRiche())
+      // Réindexer un objet ne mélange pas son corps avec celui d'un autre.
+      await index.indexer(gap('Autre titre', 'Autre corps'))
+      expect((await index.lire(initiativeRiche().id))?.corps).toBe(initiativeRiche().corps)
+      expect((await index.lire(gap().id))?.corps).toBe('Autre corps')
     })
 
     it('donne les liens sortants d\'un objet', async () => {

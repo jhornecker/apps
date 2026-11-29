@@ -130,7 +130,7 @@ describe('aucune logique métier dans les routes', () => {
     const { readFile } = await import('node:fs/promises')
     const source = await readFile(new URL('../src/routes.ts', import.meta.url), 'utf8')
     const imports = [...source.matchAll(/from '([^']+)'/g)].map((m) => m[1])
-    for (const i of imports) expect(['@cadre/application', '@cadre/domaine', 'fastify', 'zod', './erreurs.ts'], String(i)).toContain(i)
+    for (const i of imports) expect(['@cadre/application', '@cadre/domaine', 'fastify', 'zod', './erreurs.ts', './sorties.ts'], String(i)).toContain(i)
   })
 })
 
@@ -197,5 +197,104 @@ describe('ADR et revues par l\'API', () => {
     await post('proposerAdr', { id: 'ADR-001' })
     const r = await post('remplacerAdr', { id: 'ADR-001', remplacePar: 'ADR-001' })
     expect(r.statusCode).toBe(422)
+  })
+})
+
+const get = (url: string, qui: keyof typeof UTILISATEURS = 'lecteur') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
+
+describe('NC et référentiel par l\'API', () => {
+  const regle = { famille: 'saas', titre: 'Réversibilité', niveau: 'standard_technique', force: 'obligatoire', verification: 'entretien', critere: 'Clause' }
+
+  it('règle, initiative, NC, gap, remédiation, levée', async () => {
+    expect((await post('creerRegle', regle)).json()).toMatchObject({ id: 'REG-SAAS-01', version: 1, origine: 'architecte' })
+    await post('creerInitiative', { titre: 'Portail', categorie: 'evolution' })
+    const nc = await post('ouvrirNc', { titre: 'Pas de clause', regle: 'REG-SAAS-01', concerne: 'INI-001', gravite: 'majeure', source: 'instruction' })
+    expect(nc.json()).toMatchObject({ id: 'NC-001', statut: 'ouverte' })
+    await post('creerEnjeu', { titre: 'Distribution', origine: 'sdsi' })
+    await post('creerGap', { titre: 'Souscription', priorite: 'haute', etatActuel: 'a', etatCible: 'b', enjeu: 'ENJ-01' })
+    expect((await post('rattacherNcAGap', { nc: 'NC-001', gap: 'G-01' })).json().statut).toBe('en_remediation')
+    expect((await post('leverNc', { nc: 'NC-001' })).json().statut).toBe('levee')
+    expect((await post('leverNc', { nc: 'NC-001' })).statusCode).toBe(409)
+    expect((await post('modifierRegle', { id: 'REG-SAAS-01', critere: 'Autre' })).json().version).toBe(2)
+  })
+
+  it('dérogation : réservée au décideur', async () => {
+    await post('creerRegle', regle)
+    await post('creerInitiative', { titre: 'Portail', categorie: 'evolution' })
+    await post('ouvrirNc', { titre: 'x', regle: 'REG-SAAS-01', concerne: 'INI-001', gravite: 'mineure', source: 'audit' })
+    expect((await post('accepterNcParDerogation', { nc: 'NC-001', adr: 'ADR-001', dateRevue: '2027-01-01' })).statusCode).toBe(403)
+    expect((await post('accepterNcParDerogation', { nc: 'NC-001', adr: 'ADR-001', dateRevue: '2027-01-01' }, 'decideur')).statusCode).toBe(404)
+  })
+
+  it('met à jour une application et refuse les champs inconnus ou hors bornes', async () => {
+    const cree = await post('mettreAJourApplication', { id: 'APP-001', titre: 'CRM', statut: 'actuelle', nature: 'saas', hebergement: 'saas', criticite: 'haute', time: 'invest' })
+    expect(cree.json()).toMatchObject({ id: 'APP-001', time: 'invest' })
+    expect((await post('mettreAJourApplication', { id: 'APP-001', couleur: 'rouge' })).statusCode).toBe(400)
+    expect((await post('mettreAJourApplication', { id: 'APP-001', finSupport: 1900 })).statusCode).toBe(400)
+  })
+})
+
+describe('requêtes par l\'API', () => {
+  beforeEach(async () => {
+    await post('creerEnjeu', { titre: 'Distribution', origine: 'sdsi' })
+    await post('creerGap', { titre: 'Souscription manuelle', priorite: 'haute', etatActuel: 'a', etatCible: 'b', enjeu: 'ENJ-01', corps: 'ressaisie' })
+    await post('creerInitiative', { titre: 'Portail distributeur', categorie: 'evolution' })
+    await post('lierInitiative', { id: 'INI-001', action: 'ajouter', lien: { type: 'vise', cible: 'G-01', niveau: 'reduit' } })
+  })
+
+  it('tout rôle reconnu lit ; sortie conforme au schéma (jamais sortie_invalide)', async () => {
+    for (const url of ['/flash', '/matrice-gaps', '/adr-en-attente?groupe=enjeu', '/objets/INI-001', '/objets?type=initiative', '/recherche?texte=portail']) {
+      const r = await get(url)
+      expect(r.statusCode, url).toBe(200)
+    }
+    expect((await get('/matrice-gaps')).json().groupes[0].gaps[0]).toMatchObject({ id: 'G-01', couverture: 'couvert', cellules: { 'INI-001': 'reduit' } })
+    expect((await get('/objets/G-01')).json().entrants).toMatchObject([{ source: { id: 'INI-001' }, lien: { type: 'vise' } }])
+  })
+
+  it('liste filtrée, filtre inconnu en 400, type inconnu en 400, objet inconnu en 404', async () => {
+    expect((await get('/objets?type=initiative&categorie=evolution')).json()).toHaveLength(1)
+    expect((await get('/objets?type=initiative&categorie=tactique')).json()).toHaveLength(0)
+    expect((await get('/objets?type=initiative&enjeu=ENJ-01')).json()).toHaveLength(1)
+    expect((await get('/objets?type=initiative&corps=x')).statusCode).toBe(400)
+    expect((await get('/objets?type=secret')).statusCode).toBe(400)
+    expect((await get('/objets/G-99')).statusCode).toBe(404)
+    expect((await get('/objets/..%2F..%2Fetc')).statusCode).toBe(400)
+    expect((await get('/recherche?texte=a')).statusCode).toBe(400)
+    expect((await get('/adr-en-attente?groupe=autre')).statusCode).toBe(400)
+  })
+
+  it('refuse sans jeton', async () => {
+    expect((await serveur.inject({ method: 'GET', url: '/flash' })).statusCode).toBe(401)
+  })
+})
+
+describe('sorties des requêtes sur un jeu peuplé', () => {
+  it('Flash, matrice et ADR en attente valident leur schéma avec de vraies données (jamais sortie_invalide)', async () => {
+    await post('creerEnjeu', { titre: 'Distribution', origine: 'sdsi' })
+    await post('creerGap', { titre: 'Souscription', priorite: 'haute', etatActuel: 'a', etatCible: 'b', enjeu: 'ENJ-01' })
+    await post('creerInitiative', { titre: 'Portail', categorie: 'evolution' })
+    await post('lierInitiative', { id: 'INI-001', action: 'ajouter', lien: { type: 'vise', cible: 'G-01', niveau: 'contribue' } })
+    await post('repondreQualification', { id: 'INI-001', question: 'enjeu', reponse: 'x', valide: true })
+    await post('creerRegle', { famille: 'saas', titre: 'R', niveau: 'principe', force: 'recommandee', verification: 'code', critere: 'c' })
+    await post('ouvrirNc', { titre: 'NC', regle: 'REG-SAAS-01', concerne: 'INI-001', gravite: 'majeure', source: 'audit' })
+    await post('redigerBrouillonAdr', { titre: 'ADR', decideur: 'DSI', corps: 'x', initiative: { id: 'INI-001', bloquant: true, requisAvant: '2026-12-31' } })
+    await post('proposerAdr', { id: 'ADR-001' })
+    const flash = await get('/flash')
+    expect(flash.statusCode).toBe(200)
+    expect(flash.json()).toMatchObject({
+      indicateurs: { ncOuvertes: { total: 1, majeures: 1 }, decisionsAArbitrer: { total: 1 } },
+      aArbitrer: [{ adr: 'ADR-001', initiative: 'INI-001', bloquant: true, requisAvant: '2026-12-31' }],
+      initiativesIncompletes: [{ id: 'INI-001', completude: 1 }],
+      dette: { subie: 1 },
+    })
+    const matrice = await get('/matrice-gaps')
+    expect(matrice.statusCode).toBe(200)
+    expect(matrice.json().groupes[0].gaps[0]).toMatchObject({ couverture: 'partiel' })
+    for (const groupe of ['enjeu', 'revue']) {
+      const r = await get(`/adr-en-attente?groupe=${groupe}`)
+      expect(r.statusCode, groupe).toBe(200)
+      expect(r.json()[0].adrs[0]).toMatchObject({ adr: 'ADR-001', bloquant: true })
+    }
+    expect((await get('/objets?type=nc')).json()[0].extrait).toMatchObject({ regle: 'REG-SAAS-01', concerne: 'INI-001' })
   })
 })

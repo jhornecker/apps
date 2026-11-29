@@ -15,7 +15,7 @@ import {
   type Result,
 } from '@cadre/domaine'
 import { charger, creerAvecId, ecrireObjet, enEcriture, enregistrer, estDecidable, preparer, prochainIdRevue, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
-import type { DepotObjets } from '../ports/depot-objets.ts'
+import { dateProposition } from '../historique/proposition.ts'
 import { autoriser } from '../securite/autoriser.ts'
 
 export type EntreePlanifierRevue = {
@@ -69,22 +69,6 @@ export type SujetPropose = {
 
 const JOUR_MS = 86_400_000
 const joursEntre = (a: DateIso, b: DateIso): number => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / JOUR_MS))
-
-/**
- * Date à laquelle l'ADR est devenu « proposé » : début de la série ininterrompue de versions proposées, retrouvée dans
- * l'historique. Commenter, inscrire ou reporter ne la remet pas à zéro (contrairement à `modifieLe`).
- */
-const dateProposition = async (depot: DepotObjets, adr: Adr): Promise<DateIso> => {
-  const versions = [...(await depot.versions(adr.id))].sort((a, b) => a.date.localeCompare(b.date))
-  let debut = adr.modifieLe
-  for (let i = versions.length - 1; i >= 0; i -= 1) {
-    const ref = versions[i]?.ref
-    const v = ref === undefined ? undefined : await depot.lireVersion(adr.id, ref)
-    if (v === undefined || !v.ok || v.valeur.type !== 'adr' || v.valeur.statut !== 'propose') break
-    debut = v.valeur.modifieLe
-  }
-  return debut
-}
 
 /**
  * Propose les sujets de l'ordre du jour, sans rien écrire :

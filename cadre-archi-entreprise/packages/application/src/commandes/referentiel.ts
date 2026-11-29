@@ -1,0 +1,220 @@
+import {
+  err,
+  ok,
+  verifierTransition,
+  type Application,
+  type AppId,
+  type Enjeu,
+  type EnjId,
+  type Gap,
+  type Regle,
+  type RegId,
+  type Result,
+} from '@cadre/domaine'
+import { charger, creer, creerAvecId, enEcriture, enregistrer, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { autoriser } from '../securite/autoriser.ts'
+
+/**
+ * Garde les champs de la liste blanche qui sont fournis : « non fourni » ne veut jamais dire « effacer », et un appelant
+ * ne pose ni `version`, ni `origine`, ni `liens`, ni auteur par ce chemin.
+ */
+const fournis = <T extends object>(champs: T, autorises: readonly string[]): Partial<T> =>
+  Object.fromEntries(Object.entries(champs).filter(([cle, v]) => v !== undefined && autorises.includes(cle))) as Partial<T>
+
+const CHAMPS_REGLE = ['statut', 'titre', 'niveau', 'force', 'verification', 'critere', 'applicabilite', 'source', 'corps'] as const
+const CHAMPS_APPLICATION = [
+  'titre', 'statut', 'domaine', 'responsableMetier', 'responsableIt', 'nature', 'editeur', 'version', 'stack', 'hebergement', 'finSupport',
+  'time', 'timeJustification', 'criticite', 'adequationFonctionnelle', 'santeTechnique', 'corps',
+] as const
+
+/** Code d'ID de chaque famille de règles : `REG-DON-01`. */
+const CODE_FAMILLE = { donnees: 'DON', integration: 'INT', build: 'BLD', saas: 'SAAS', code: 'COD', securite: 'SEC' } as const satisfies Record<Regle['famille'], string>
+
+export type ChampsRegle = {
+  titre: string
+  niveau: Regle['niveau']
+  force: Regle['force']
+  verification: Regle['verification']
+  critere: string
+  applicabilite?: readonly string[] | undefined
+  source?: string | null | undefined
+  corps?: string | undefined
+}
+
+export type EntreeCreerRegle = ChampsRegle & { famille: Regle['famille']; statut?: 'brouillon' | 'active' | undefined }
+
+/** Crée une règle directement (origine architecte, version 1) ; active par défaut. */
+export const creerRegle =
+  (deps: DepsEcriture) =>
+  async (entree: EntreeCreerRegle): Promise<Result<Regle, ErreurCommande>> => {
+    const acces = autoriser(deps, 'creerRegle')
+    if (!acces.ok) return acces
+    const auteur = acces.valeur.id
+    return enEcriture(async () => {
+      const code = CODE_FAMILLE[entree.famille]
+      let max = 0
+      for (const r of await deps.depot.lister('regle')) if (r.type === 'regle' && r.famille === entree.famille) max = Math.max(max, Number(/(\d+)$/.exec(r.id)?.[1] ?? 0))
+      const id = `REG-${code}-${String(max + 1).padStart(2, '0')}`
+      const ecrit = await creerAvecId(
+        deps,
+        id,
+        {
+          id, type: 'regle', statut: entree.statut ?? 'active', famille: entree.famille, niveau: entree.niveau, force: entree.force,
+          verification: entree.verification, critere: entree.critere, applicabilite: entree.applicabilite ?? [], source: entree.source ?? null,
+          origine: 'architecte', version: 1, titre: entree.titre, corps: entree.corps ?? '', creeLe: deps.horloge.aujourdhui(), creePar: auteur,
+        },
+        auteur,
+      )
+      return ecrit.ok ? ok(ecrit.valeur as Regle) : ecrit
+    })
+  }
+
+export type EntreeModifierRegle = { id: RegId; statut?: Regle['statut'] | undefined } & Partial<{ [K in keyof ChampsRegle]: ChampsRegle[K] | undefined }>
+
+/**
+ * Modifie une règle directement (architecte) : la version augmente et l'origine redevient « architecte » si quelque
+ * chose change (un changement de statut en est un) ; sans changement, rien n'est écrit, pas même une version d'historique. Une règle retirée ne se modifie plus. La version écrite par un ADR
+ * accepté est posée à la décision (`deciderAdr`).
+ */
+export const modifierRegle =
+  (deps: DepsEcriture) =>
+  async (entree: EntreeModifierRegle): Promise<Result<Regle, ErreurCommande>> => {
+    const acces = autoriser(deps, 'modifierRegle', entree.id)
+    if (!acces.ok) return acces
+    const auteur = acces.valeur.id
+    const { id, ...champs } = entree
+    const modifs = fournis(champs, CHAMPS_REGLE)
+    if (Object.keys(modifs).length === 0) return err(validation('', 'aucun_champ'))
+    return enEcriture(async () => {
+      const lue = await charger(deps.depot, id, 'regle')
+      if (!lue.ok) return lue
+      const regle = lue.valeur
+      if (regle.statut === 'retiree') return err({ code: 'etat_incompatible', id: regle.id, statut: regle.statut })
+      if (modifs.statut !== undefined) {
+        const passage = verifierTransition('regle', regle.statut, modifs.statut)
+        if (!passage.ok) return passage
+      }
+      // Comparaison après normalisation par le schéma (espaces de bord…) : seul un vrai changement fait une version.
+      const sansChangement = await preparer(deps, { ...regle, ...modifs }, auteur)
+      if (!sansChangement.ok) return sansChangement
+      const stable = (o: object) => JSON.stringify({ ...o, modifieLe: '', modifiePar: '' })
+      if (stable(sansChangement.valeur) === stable(regle)) return ok(regle)
+      const ecrit = await enregistrer(deps, { ...regle, ...modifs, version: regle.version + 1, origine: 'architecte' }, auteur)
+      return ecrit.ok ? ok(ecrit.valeur as Regle) : ecrit
+    })
+  }
+
+export type EntreeCreerGap = {
+  titre: string
+  priorite: Gap['priorite']
+  etatActuel: string
+  etatCible: string
+  enjeu?: EnjId | undefined
+  applications?: readonly AppId[] | undefined
+  corps?: string | undefined
+}
+
+/** Crée un gap ouvert, lié à son enjeu (`sert`) et aux applications concernées (`porte_sur`). */
+export const creerGap =
+  (deps: DepsEcriture) =>
+  async (entree: EntreeCreerGap): Promise<Result<Gap, ErreurCommande>> => {
+    const acces = autoriser(deps, 'creerGap')
+    if (!acces.ok) return acces
+    const auteur = acces.valeur.id
+    const ecrit = await creer(
+      deps,
+      'gap',
+      (id) => ({
+        id, type: 'gap', statut: 'ouvert', titre: entree.titre, priorite: entree.priorite, etatActuel: entree.etatActuel, etatCible: entree.etatCible,
+        corps: entree.corps ?? '',
+        liens: [
+          ...(entree.enjeu === undefined ? [] : [{ type: 'sert', cible: entree.enjeu }]),
+          ...(entree.applications ?? []).map((cible) => ({ type: 'porte_sur', cible })),
+        ],
+        creeLe: deps.horloge.aujourdhui(), creePar: auteur,
+      }),
+      auteur,
+    )
+    return ecrit.ok ? ok(ecrit.valeur as Gap) : ecrit
+  }
+
+export type EntreeCreerEnjeu = {
+  titre: string
+  origine: Enjeu['origine']
+  porteur?: string | undefined
+  indicateur?: string | undefined
+  horizon?: number | undefined
+  corps?: string | undefined
+}
+
+/** Crée un enjeu : validé d'emblée s'il vient du SDSI, proposé s'il est remonté par une initiative. */
+export const creerEnjeu =
+  (deps: DepsEcriture) =>
+  async (entree: EntreeCreerEnjeu): Promise<Result<Enjeu, ErreurCommande>> => {
+    const acces = autoriser(deps, 'creerEnjeu')
+    if (!acces.ok) return acces
+    const auteur = acces.valeur.id
+    const ecrit = await creer(
+      deps,
+      'enjeu',
+      (id) => ({
+        id, type: 'enjeu', statut: entree.origine === 'sdsi' ? 'valide' : 'propose', origine: entree.origine, titre: entree.titre,
+        porteur: entree.porteur ?? null, indicateur: entree.indicateur ?? null, horizon: entree.horizon ?? null, corps: entree.corps ?? '',
+        creeLe: deps.horloge.aujourdhui(), creePar: auteur,
+      }),
+      auteur,
+    )
+    return ecrit.ok ? ok(ecrit.valeur as Enjeu) : ecrit
+  }
+
+/** Champs d'une application que la commande peut poser ; l'ID, les liens et les dates sont gérés par le système. */
+export type ChampsApplication = {
+  titre?: string | undefined
+  statut?: Application['statut'] | undefined
+  domaine?: string | null | undefined
+  responsableMetier?: string | null | undefined
+  responsableIt?: string | null | undefined
+  nature?: Application['nature'] | undefined
+  editeur?: string | null | undefined
+  version?: string | null | undefined
+  stack?: readonly string[] | undefined
+  hebergement?: Application['hebergement'] | undefined
+  finSupport?: number | null | undefined
+  /** Classement TIME : simple champ au MVP. */
+  time?: Application['time'] | undefined
+  timeJustification?: string | null | undefined
+  criticite?: Application['criticite'] | undefined
+  adequationFonctionnelle?: number | null | undefined
+  santeTechnique?: number | null | undefined
+  corps?: string | undefined
+}
+
+/**
+ * Met à jour une application, ou la crée si l'ID n'existe pas encore (les champs obligatoires doivent alors être fournis :
+ * titre, statut, nature, hébergement, criticité). Un champ non fourni reste inchangé ; `null` efface un champ facultatif.
+ */
+export const mettreAJourApplication =
+  (deps: DepsEcriture) =>
+  async (entree: { id: AppId } & ChampsApplication): Promise<Result<Application, ErreurCommande>> => {
+    const acces = autoriser(deps, 'mettreAJourApplication', entree.id)
+    if (!acces.ok) return acces
+    const auteur = acces.valeur.id
+    const { id, ...champs } = entree
+    const modifs = fournis(champs, CHAMPS_APPLICATION)
+    return enEcriture(async () => {
+      const existante = await deps.depot.lire(id)
+      if (!existante.ok) {
+        if (existante.erreur.code !== 'objet_introuvable') return existante
+        const cree = await creerAvecId(deps, id, { ...modifs, id, type: 'application', creeLe: deps.horloge.aujourdhui(), creePar: auteur }, auteur)
+        return cree.ok ? ok(cree.valeur as Application) : cree
+      }
+      const app = await charger(deps.depot, id, 'application')
+      if (!app.ok) return app
+      if (modifs.statut !== undefined) {
+        const passage = verifierTransition('application', app.valeur.statut, modifs.statut)
+        if (!passage.ok) return passage
+      }
+      const ecrit = await enregistrer(deps, { ...app.valeur, ...modifs }, auteur)
+      return ecrit.ok ? ok(ecrit.valeur as Application) : ecrit
+    })
+  }

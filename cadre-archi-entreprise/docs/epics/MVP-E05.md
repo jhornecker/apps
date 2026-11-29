@@ -40,11 +40,30 @@
 11. Toute écriture du référentiel est exclusive (verrou unique du processus) : une commande qui touche plusieurs objets ne s'entrelace jamais avec une autre. Un déploiement à plusieurs instances d'API demandera un verrou partagé.
 12. Les requêtes ne lisent que l'index (CQRS léger) ; les commandes lisent le dépôt.
 
+13. `AccepterNCParDerogation` s'appuie sur un ADR déjà accepté par le décideur : elle pose le lien `accepte` (date de revue obligatoire, postérieure à aujourd'hui) et passe la NC à acceptée. L'ADR doit déroger (`agit_sur` / `deroge`) à la règle violée par la NC. « Demander une dérogation » (créer l'ADR proposé depuis la NC) n'est pas une commande de la spec : l'architecte rédige l'ADR (`RedigerBrouillonADR`).
+14. `ModifierRegle` direct (architecte) incrémente la version et remet l'origine à `architecte` ; la version née d'un ADR accepté est posée à la décision. Le contenu d'une règle changé « par un ADR » passe donc par deux écritures (ADR décidé, puis `ModifierRegle`) : à resserrer si le client veut une seule version.
+15. `MettreAJourApplication` crée l'application si l'ID n'existe pas (la source d'applications fichiers du lot 3 n'existe pas encore) ; un champ non fourni reste inchangé, `null` l'efface.
+16. `CreerEnjeu` : validé d'emblée s'il vient du SDSI, proposé s'il est remonté par une initiative (aucune commande de validation dans la spec : à ajouter avec l'écran Enjeux).
+17. Requêtes : lecture dans l'index (`Index.lire` ajouté au port, adaptateurs mémoire et SQLite, suite de contrat). Seule l'ancienneté des ADR lit aussi l'historique du dépôt. `LireFiche` rend tous les voisins directs ; la configuration d'affichage (sections, libellés) est appliquée par le client (paramétrage hors de cet epic). Couverture des gaps (Flash et matrice, même calcul) : gaps ouverts ou couverts réduits par au moins une initiative non abandonnée (une initiative clôturée compte). Un gap résorbé reste dans la matrice sans alerte « sans initiative ». `ListerObjets` ne porte pas encore les colonnes issues de croisements (nombre d'initiatives évaluées d'une règle, gaps liés d'un enjeu) ; ni pagination ni plafond (volumes MVP) ; les objets illisibles dans l'index sont ignorés sans signal (à journaliser avec l'observateur).
+
 ## Critères de sortie de l'epic
-- [ ] `pnpm verifier` passe
-- [ ] Chaque commande et requête de la spec (hors lots 2 et 3) a un use case, une route, un test en mémoire et un test de refus par rôle
-- [ ] Entrées et sorties validées par zod ; erreurs métier traduites de façon cohérente
-- [ ] Aucune logique métier dans une route (test : la route n'importe que `application`)
+- [x] `pnpm verifier` passe
+- [x] Chaque commande et requête de la spec (hors lots 2 et 3) a un use case, une route, un test en mémoire et un test de refus par rôle
+- [x] Entrées et sorties validées par zod ; erreurs métier traduites de façon cohérente
+- [x] Aucune logique métier dans une route (test : la route n'importe que `application`)
 
 ## Bilan
-_À écrire en fin d'epic._
+- `pnpm verifier` : 832 tests (482 à la fin d'E04), 0 violation dependency-cruiser. 41 use cases (commandes et requêtes) composés par requête (`composerUseCases`), une route HTTP chacun (`POST /commandes/<usecase>`, `GET` pour les requêtes), entrées `strictObject` zod, sorties validées, erreurs traduites en un seul endroit (`erreurs.ts`). Test de garde : tout use case exporté figure dans la matrice des rôles et dans le test de refus (non authentifié, sans rôle, chaque rôle).
+- Audits L1, L2 et L3 (indépendants, lecture seule) : « à reprendre » les trois fois, tous les points corrigés avec un test chacun. Principaux : numérotation concurrente qui écrasait des objets (verrou d'écriture unique), mises à jour perdues, fuite de message dans les 500, atomicité de `DeciderADR`, ADR non décidables, dérogations sans date de revue, ancienneté des ADR remise à zéro par un commentaire, `ModifierRegle` qui archivait une version sans changement, Flash et matrice qui comptaient autrement les initiatives clôturées, lecture FTS en O(N²). **Les corrections n'ont pas été ré-auditées.**
+- Défauts d'intégration trouvés hors audit : le proxy BFF plafonnait tout corps à 1 Mo (une pièce jointe de plus de 750 Ko aurait été refusée) et ne relayait pas `Content-Disposition` (le téléchargement aurait pu s'afficher dans le navigateur). Corrigés ; `NUXT_DOCUMENTS_TAILLE_MAX` doit rester égal à `CADRE_DOCUMENTS_TAILLE_MAX`.
+- Dette dite en E04 levée : composition des use cases par requête câblée (dette n°5) ; `/moi` n'est plus la seule route authentifiée.
+- **Dette / écarts assumés**
+  1. Exclusivité d'écriture limitée au processus : une seconde instance d'API demande un verrou partagé. Les commandes multi-objets (décision d'un ADR et règles, ordre du jour) valident tout avant la première écriture, mais une panne technique entre deux écritures laisse un état partiel.
+  2. Le décideur d'un ADR n'est pas comparé à l'utilisateur ; un utilisateur architecte et décideur peut tout faire seul (séparation à trancher avec le client).
+  3. Pas de pagination ni de plafond SQL sur `ListerObjets` et `Rechercher` ; les objets illisibles dans l'index sont ignorés sans signal ; colonnes croisées des listes (initiatives évaluées d'une règle, gaps liés d'un enjeu) absentes ; la configuration d'affichage de `LireFiche` reste à écrire (paramétrage).
+  4. Une règle modifiée « par un ADR » prend deux versions (décision, puis `ModifierRegle`) ; aucune commande ne valide un enjeu proposé ni ne crée l'ADR de dérogation depuis une NC ; les actions de revue ne sont pas reportées sur les fiches ; l'ordre des initiatives d'une séance n'est pas conservé (le lien `traite` n'a pas d'attribut).
+  5. Pièces jointes : type contrôlé par l'extension, pas par les octets ; dépôt en JSON base64 (un tiers de plus en volume) ; fichier orphelin possible si le processus s'arrête entre le dépôt et l'écriture de l'objet.
+  6. Schémas de sortie liés au type du use case dans un seul sens (`satisfies`) : un champ retiré du type ne casse pas la compilation ; un test sur jeu peuplé attrape la dérive.
+  7. `MettreAJourApplication` crée une application inconnue (faute de frappe sur l'ID = application fantôme) ; l'index SQLite passe en version de schéma 2 (reconstruit au démarrage).
+  8. Aucune route de requête n'est paginée ; l'API n'expose pas encore `Jurisprudence` ni les commandes de lots 2 et 3 (import, livrables, thème, connecteur).
+- Prochain epic : à définir (E06 : socle du front, ou rendu et livrables).

@@ -13,9 +13,9 @@ En tant qu'architecte, je veux gérer les NC, règles, gaps, enjeux et applicati
 
 ## Critères d'acceptation
 
-- [ ] OuvrirNC, AccepterNCParDerogation, RattacherNCAGap, LeverNC
-- [ ] CreerRegle, ModifierRegle (par un architecte ou un ADR)
-- [ ] CreerGap, CreerEnjeu, MettreAJourApplication (dont TIME en simple champ)
+- [x] OuvrirNC, AccepterNCParDerogation, RattacherNCAGap, LeverNC
+- [x] CreerRegle, ModifierRegle (par un architecte ou un ADR)
+- [x] CreerGap, CreerEnjeu, MettreAJourApplication (dont TIME en simple champ)
 
 ## Règles métier
 

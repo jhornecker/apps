@@ -13,10 +13,10 @@ En tant qu'utilisateur, je veux des listes, des fiches et des vues de pilotage, 
 
 ## Critères d'acceptation
 
-- [ ] LireFiche (objet + voisins selon la configuration d'affichage)
-- [ ] ListerObjets avec filtres
-- [ ] Flash, MatriceGaps, AdrEnAttente, Rechercher
-- [ ] Requêtes en lecture seule sur l'index
+- [x] LireFiche (objet + voisins selon la configuration d'affichage)
+- [x] ListerObjets avec filtres
+- [x] Flash, MatriceGaps, AdrEnAttente, Rechercher
+- [x] Requêtes en lecture seule sur l'index
 
 ## Règles métier
 

@@ -15,3 +15,14 @@ export const gap = (titre = 'Souscription distributeur manuelle', corps = 'Formu
     etatActuel: 'Formulaires PDF ressaisis en gestion', etatCible: 'Souscription en ligne', corps,
     liens: [{ type: 'sert', cible: 'ENJ-02' }],
   })
+
+/** Initiative riche : liens à attributs, commentaires, pièce jointe, corps multiligne (relecture fidèle par l'index). */
+export const initiativeRiche = () =>
+  Objet.parse({
+    ...communs, id: 'INI-009', type: 'initiative', titre: 'Portail distributeur', statut: 'en_instruction', categorie: 'evolution',
+    corps: '## Contexte\n\nPremière ligne\nSeconde ligne',
+    liens: [{ type: 'vise', cible: 'G-03', niveau: 'reduit' }, { type: 'touche', cible: 'APP-001', nature: 'cree' }],
+    commentaires: [{ auteur: 'a.durand', date: '2026-11-28', source: 'manuel', texte: 'À vérifier' }],
+    piecesJointes: [{ nom: 'edb.pdf', chemin: 'documents/INI-009/edb.pdf', type: 'application/pdf', ajoutePar: 'a.durand', date: '2026-11-20' }],
+    valeur: { cout: { build: 1000, runAnnuel: 100, devise: 'EUR' }, nature: ['gain_financier'], horizonMois: 12 },
+  })
