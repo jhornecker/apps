@@ -1,4 +1,4 @@
-import type { CarteCapacites, Fiche, Flash, GroupeAdrEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
+import type { CarteCapacites, MatriceTime, Fiche, Flash, GroupeAdrEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
 import { AdrId, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, Objet, ObjetId, QUESTIONS_QUALIFICATION, TYPES_LIEN, TypeObjet } from '@cadre/domaine'
 import { z } from 'zod'
 
@@ -74,6 +74,14 @@ export const SortieCarteCapacites = z.object({
     criticiteARisque: z.array(z.object({ id: CapId, titre: z.string(), applications: z.array(z.object({ id: AppId, titre: z.string(), time: ClassementTime.nullable() })) })),
   }),
 }) satisfies z.ZodType<CarteCapacites>
+
+const note = z.number().nullable()
+const PointTime = z.object({ id: AppId, titre: z.string(), adequationFonctionnelle: note, santeTechnique: note, ecart: z.boolean() })
+export const SortieMatriceTime = z.object({
+  total: z.number(),
+  quadrants: z.object({ migrate: z.array(PointTime), invest: z.array(PointTime), eliminate: z.array(PointTime), tolerate: z.array(PointTime) }),
+  nonClassees: z.array(PointTime),
+}) satisfies z.ZodType<MatriceTime>
 
 export const SortieAdrEnAttente = z.array(z.object({
   cle: z.string().nullable(),
