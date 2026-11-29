@@ -113,4 +113,4 @@
 - `pnpm verifier` : 1 416 tests, 0 violation. Non vérifié dans un navigateur.
 - **Refonte ergonomique de l'onglet Séance** (retour d'usage) : bouton « + » (composant `BoutonPlus`) qui ouvre un **écran de recherche** (`RechercheSujet`, résultats visibles « ID · libellé · statut », ajout de plusieurs sujets sans refermer) à la place du champ en ligne ; carte **Actions** en tableau (action, responsable, échéance, statut **modifiable sur place**, Modifier, Supprimer, « + » pour ajouter) ; **compte rendu** rendu en markdown avec « Modifier » (`ZoneMarkdown` : Écrire / Aperçu, pleine largeur, grandit avec le texte, redimensionnable, Ctrl/Cmd+Entrée) et commande `RedigerCompteRendu` (architecte, tout état de revue, corps plafonné) ; la clôture ne porte plus que le bouton « Clore la revue ».
 - **Filtres de liste** : l'option « Toutes les … » est désormais **sélectionnée par défaut** (les filtres démarraient sans valeur, donc sans option sélectionnée) ; test de non-régression.
-- `pnpm verifier` : 1 424 tests, 0 violation. Non vérifié dans un navigateur.
+- `pnpm verifier` : 1 427 tests, 0 violation, lint sans avertissement. Non vérifié dans un navigateur.

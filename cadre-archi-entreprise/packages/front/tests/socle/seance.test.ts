@@ -1,3 +1,4 @@
+/* eslint-disable vue/one-component-per-file -- composants factices de test */
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, ref, watch } from 'vue'
@@ -12,6 +13,7 @@ import { ACTIONS, actionsVisibles, construireCorps, type ActionConfig } from '~/
 import type { ObjetApi } from '~/utils/fiches/types'
 
 const NuxtLink = defineComponent({ props: { to: { type: String, required: true } }, setup: (p, { slots }) => () => h('a', { href: p.to }, slots['default']?.()) })
+const MarkdownFactice = defineComponent({ props: { source: { type: String, default: '' } }, setup: (p) => () => h('div', { class: 'md' }, p.source) })
 const global = { plugins: [creerI18n()], stubs: { NuxtLink }, components: { Carte, EtatVide, IdLink, Pill } }
 
 describe('inscrire un ADR depuis la revue', () => {
@@ -122,7 +124,7 @@ describe('séance : refus nommé et actions de suivi', () => {
   })
   it('compte rendu : rendu en markdown, « Modifier » ouvre la zone écrire/aperçu, « Enregistrer » appelle la commande', async () => {
     const f = { ...(fiche([]) as object), corps: '## Décisions\n- ok' } as never
-    const w = mount(OngletSeance, { props: { fiche: f }, global: { ...global, components: { ...global.components, Markdown: defineComponent({ props: ['source'], setup: (p) => () => h('div', { class: 'md' }, p.source) }) } }, attachTo: document.body })
+    const w = mount(OngletSeance, { props: { fiche: f }, global: { ...global, components: { ...global.components, Markdown: MarkdownFactice } }, attachTo: document.body })
     expect(w.find('.md').text()).toContain('Décisions')
     await w.findAll('button').find((b) => b.text() === 'Modifier')?.trigger('click')
     const zone = w.find('#compte-rendu')
