@@ -13,7 +13,7 @@ En tant qu'architecte, je veux modifier à la main les champs d'un objet après 
 
 ## Critères d'acceptation
 
-- [ ] Une commande de modification par type (initiative, ADR, gap, enjeu, non-conformité, revue ; règle et application existent déjà), validée par le schéma du type
+- [ ] Une commande générique `ModifierObjet` (initiative, ADR, gap, enjeu, non-conformité, revue ; règle et application gardent leurs commandes), validée par le schéma du type
 - [ ] Les champs **non modifiables** sont fixés par une liste blanche par type : ID, type, auteur et dates de création et de modification, historique, liens (gérés par leurs commandes dédiées), statut (géré par les transitions du cycle de vie)
 - [ ] Chaque modification passe par l'historique (version précédente conservée) et met l'index à jour
 - [ ] Rôle contrôlé dans chaque use case ; un porteur ne modifie que ses initiatives ; un ADR décidé n'est plus modifiable que pour ses commentaires

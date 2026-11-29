@@ -1,0 +1,70 @@
+import {
+  err, estModifiable, champsModifiables, Objet, ok, TYPES_A_COMMANDE_DEDIEE, typeDepuisId, type ObjetId, type Result, type TypeObjet,
+} from '@cadre/domaine'
+import { autoriser } from '../securite/autoriser.ts'
+import type { Utilisateur } from '../ports/identite.ts'
+import { charger, enEcriture, enregistrer, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+
+/** Plafond du corps markdown d'un objet, en caractères. */
+export const CORPS_MAX = 100_000
+
+/**
+ * Qui peut modifier cet objet : l'architecte, toujours ; un porteur, seulement ses initiatives (il en est le `porteur` ou le
+ * créateur). Les autres rôles ne modifient rien par cette commande.
+ */
+const roleSurObjet = (objet: Objet, utilisateur: Utilisateur): boolean => {
+  if (utilisateur.roles.includes('architecte')) return true
+  return utilisateur.roles.includes('porteur') && objet.type === 'initiative' && (objet.porteur === utilisateur.id || objet.creePar === utilisateur.id)
+}
+
+/**
+ * Champs modifiables **pour cet utilisateur et dans l'état actuel** de l'objet : vide si rien n'est permis (rôle,
+ * propriété, statut final, type à commande dédiée). Pure ; partagée avec `LireFiche`, qui la rend au front.
+ */
+export const champsModifiablesPour = (objet: Objet, utilisateur: Utilisateur): readonly string[] =>
+  TYPES_A_COMMANDE_DEDIEE.includes(objet.type) || !estModifiable(objet.type, objet.statut) || !roleSurObjet(objet, utilisateur)
+    ? []
+    : champsModifiables(objet.type)
+
+/** Normalisé par le schéma puis comparé sans les champs posés par le serveur : seul un vrai changement fait une version. */
+const stable = (o: Objet): string => JSON.stringify({ ...o, modifieLe: '', modifiePar: '' })
+
+/**
+ * Modifie à la main les champs d'un objet, dans la limite de la liste blanche de son type. Rien n'est écrit si un champ
+ * n'est pas modifiable ou si une valeur est invalide ; sans changement réel, l'objet est rendu tel quel (pas de version
+ * d'historique). Le type vient de l'ID, jamais de l'entrée.
+ */
+export const modifierObjet =
+  (deps: DepsEcriture) =>
+  async (entree: { id: ObjetId; champs: Readonly<Record<string, unknown>> }): Promise<Result<Objet, ErreurCommande>> => {
+    const acces = autoriser(deps, 'modifierObjet', entree.id)
+    if (!acces.ok) return acces
+    const utilisateur = acces.valeur
+    const type: TypeObjet | null = typeDepuisId(entree.id)
+    if (type === null) return err(validation('id', 'id_invalide'))
+    if (TYPES_A_COMMANDE_DEDIEE.includes(type)) return err(validation('type', 'modifier_par_commande_dediee'))
+
+    const noms = Object.keys(entree.champs)
+    if (noms.length === 0) return err(validation('', 'aucun_champ'))
+    const permis = new Set(champsModifiables(type))
+    for (const nom of noms) if (!permis.has(nom)) return err(validation(nom, 'champ_non_modifiable'))
+    const corps = entree.champs['corps']
+    if (typeof corps === 'string' && corps.length > CORPS_MAX) return err(validation('corps', 'trop_long'))
+
+    return enEcriture(async () => {
+      const lu = await charger(deps.depot, entree.id, type)
+      if (!lu.ok) return lu
+      const objet = lu.valeur as Objet
+      if (!roleSurObjet(objet, utilisateur)) {
+        deps.journal.refus({ utilisateur: utilisateur.id, usecase: 'modifierObjet', raison: 'role_insuffisant', objet: entree.id })
+        return err({ code: 'non_autorise', usecase: 'modifierObjet' })
+      }
+      if (!estModifiable(type, objet.statut)) return err({ code: 'etat_incompatible', id: objet.id, statut: objet.statut })
+
+      const fusion = { ...objet, ...entree.champs }
+      const prepare = await preparer(deps, fusion, utilisateur.id)
+      if (!prepare.ok) return prepare
+      if (stable(prepare.valeur) === stable(Objet.parse(objet))) return ok(objet)
+      return enregistrer(deps, fusion, utilisateur.id)
+    })
+  }
