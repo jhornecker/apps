@@ -55,7 +55,9 @@
     "lier_viole": "Lier une règle violée",
     "lier_concerne": "Lier un objet concerné",
     "ajouter_action_revue": "Ajouter une action",
-    "modifier_action_revue": "Modifier l'action"
+    "modifier_action_revue": "Modifier l'action",
+    "lier_traite": "Ajouter une initiative traitée",
+    "lier_inscrit_a_adr": "Ajouter un ADR à l'ordre du jour"
   },
   "champ": {
     "vers": "Nouvelle étape",
@@ -153,6 +155,12 @@
     },
     "lier_concerne": {
       "lien_cible": "Initiative ou application concernée"
+    },
+    "lier_traite": {
+      "lien_cible": "Initiative traitée"
+    },
+    "lier_inscrit_a_adr": {
+      "id": "ADR à inscrire"
     }
   },
   "lien": {

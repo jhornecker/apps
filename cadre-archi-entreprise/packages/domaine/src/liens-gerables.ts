@@ -7,7 +7,7 @@ import type { Lien } from './liens.ts'
  * `GererLien`, la fiche et l'écran en dérivent.
  *
  * Restent hors de cette liste, car ils portent un effet de bord et ont leur commande dédiée : `accepte` (dérogation d'une NC),
- * `remplace` (remplacement d'un ADR), `remediee_par` (rattachement d'une NC à un gap), `traite` (ordre du jour d'une revue).
+ * `remplace` (remplacement d'un ADR) et `remediee_par` (rattachement d'une NC à un gap).
  */
 export const LIENS_GERABLES = {
   initiative: [
@@ -32,7 +32,8 @@ export const LIENS_GERABLES = {
   enjeu: [],
   regle: [],
   application: [],
-  revue: [],
+  // La revue gère sa liste d'initiatives traitées ; les ADR inscrits se gèrent depuis la revue par `inscrireAdrARevue` et `desinscrireAdr`.
+  revue: [{ lien: 'traite', cibles: ['initiative'] }],
 } as const satisfies Record<TypeObjet, ReadonlyArray<{ lien: Lien['type']; cibles: readonly TypeObjet[] }>>
 
 export type LienGerable = { readonly lien: Lien['type']; readonly cibles: readonly TypeObjet[] }

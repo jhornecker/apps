@@ -42,6 +42,7 @@ export const PERMISSIONS = {
   redigerBrouillonAdr: ARCHITECTE,
   proposerAdr: ARCHITECTE,
   inscrireAdrARevue: ARCHITECTE,
+  desinscrireAdr: ARCHITECTE,
   deciderAdr: DECIDEUR,
   remplacerAdr: ARCHITECTE,
   // Sorties pptx (sans IA)

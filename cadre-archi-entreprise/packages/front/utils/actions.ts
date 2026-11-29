@@ -83,8 +83,7 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
   enjeu: [],
   gap: [],
   revue: [
-    // Depuis la revue : on retrouve l'ADR à inscrire par son identifiant ou son libellé (seuls les ADR proposés sont inscriptibles).
-    { cle: 'inscrire_adr', commande: 'inscrireAdrARevue', roles: ARCH, champId: 'revue', champs: [requis({ cle: 'id', kind: 'reference', types: ['adr'], statuts: ['propose'] }), { cle: 'ordre', kind: 'nombre' }, { cle: 'dureeMin', kind: 'nombre' }], visible: (o) => o.statut === 'planifiee' || o.statut === 'ordre_du_jour_valide' },
+    // L'inscription d'un ADR se fait par le « + » de la liste « ADR inscrits » (`utils/liens.ts`), plus par un bouton en tête de fiche.
     { cle: 'generer_pack', commande: 'genererPackRevue', roles: ARCH, champs: [] },
   ],
 }

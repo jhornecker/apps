@@ -1,6 +1,6 @@
 import type { ObjetId, RevId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
-import { CORPS_MAX, chercherReferences, gererActionRevue, proposerOrdreDuJour, redigerCompteRendu } from '../src/index.ts'
+import { CORPS_MAX, chercherReferences, desinscrireAdr, gererActionRevue, gererLien, inscrireAdrARevue, proposerOrdreDuJour, redigerCompteRendu } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
 const REV = 'REV-2026-12' as RevId
@@ -64,5 +64,25 @@ describe('RedigerCompteRendu', () => {
     expect(await redigerCompteRendu(m.deps)({ revue: REV, compteRendu: 'x'.repeat(CORPS_MAX + 1) })).toMatchObject({ ok: false, erreur: { detail: 'trop_long' } })
     const p = monde(['porteur']); await p.poser(objets.revue())
     expect(await redigerCompteRendu(p.deps)({ revue: REV, compteRendu: 'x' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+  })
+})
+
+describe('inscription depuis la revue (le lien est porté par l\'ADR)', () => {
+  it('inscrire puis désinscrire un ADR depuis la revue ; refus après une issue ou une fois la revue tenue', async () => {
+    const m = monde(); await m.poser(objets.revue(), objets.adr({ statut: 'propose' }))
+    expect((await inscrireAdrARevue(m.deps)({ id: 'ADR-001' as never, revue: REV })).ok).toBe(true)
+    expect((await desinscrireAdr(m.deps)({ adr: 'ADR-001' as never, revue: REV })).ok).toBe(true)
+    expect(await desinscrireAdr(m.deps)({ adr: 'ADR-001' as never, revue: REV })).toMatchObject({ ok: false, erreur: { detail: 'lien_introuvable' } })
+    const d = monde(); await d.poser(objets.revue({ statut: 'ordre_du_jour_valide' }), objets.adr({ statut: 'propose', liens: [{ type: 'inscrit_a', cible: 'REV-2026-12', ordre: 1, dureeMin: null, issue: 'reporte' }] }))
+    expect(await desinscrireAdr(d.deps)({ adr: 'ADR-001' as never, revue: REV })).toMatchObject({ ok: false, erreur: { detail: 'lien_decision_prise' } })
+    const c = monde(); await c.poser(objets.revue({ statut: 'close' }), objets.adr({ statut: 'propose', liens: [{ type: 'inscrit_a', cible: 'REV-2026-12', ordre: 1, dureeMin: null, issue: null }] }))
+    expect(await desinscrireAdr(c.deps)({ adr: 'ADR-001' as never, revue: REV })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+  })
+  it('la revue gère ses initiatives traitées (ajout, retrait) ; une initiative close est refusée', async () => {
+    const m = monde(); await m.poser(objets.revue(), objets.initiative(), objets.initiative({ id: 'INI-002', statut: 'cloturee' }))
+    const l = (action: 'ajouter' | 'retirer', cible: string) => gererLien(m.deps)({ id: REV as unknown as ObjetId, action, lien: { type: 'traite', cible, sujet: 'information' } as never })
+    expect((await l('ajouter', 'INI-001')).ok).toBe(true)
+    expect(await l('ajouter', 'INI-002')).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    expect((await l('retirer', 'INI-001')).ok).toBe(true)
   })
 })

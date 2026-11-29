@@ -52,7 +52,7 @@ export type Valeur = string | number | boolean | null | undefined | readonly str
 export type ChampVue = ChampConfig & { valeur: Valeur }
 export type LigneLienVue = { id: string; type: TypeObjet | undefined; titre: string | null; statut: string | null; champs: readonly ChampVue[] }
 /** `gerable` : la liste peut recevoir et perdre des liens (type de lien et types de cibles admis). Seules les listes sortantes le sont. */
-export type SectionVue = { cle: string; sens: 'sortant' | 'entrant'; colonnes: readonly ChampConfig[]; lignes: readonly LigneLienVue[]; gerable?: { lien: string; cibles: readonly TypeObjet[] } }
+export type SectionVue = { cle: string; sens: 'sortant' | 'entrant'; colonnes: readonly ChampConfig[]; lignes: readonly LigneLienVue[]; gerable?: { lien: string; cibles: readonly TypeObjet[]; inverse?: boolean } }
 export type GroupeCiteVue = { type: TypeObjet; lignes: readonly LigneLienVue[] }
 export type FicheVue = {
   id: string

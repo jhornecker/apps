@@ -92,6 +92,31 @@ export const inscrireAdrARevue =
     })
   }
 
+export type EntreeDesinscrireAdr = { revue: RevId; adr: AdrId }
+
+/**
+ * Retire un ADR de l'ordre du jour d'une revue (le lien est porté par l'ADR : l'utilisateur n'a pas à le savoir). Possible tant que
+ * la séance n'est ni tenue ni close, et tant qu'aucune issue n'a été posée.
+ */
+export const desinscrireAdr =
+  (deps: DepsEcriture) =>
+  async (entree: EntreeDesinscrireAdr): Promise<Result<Adr, ErreurCommande>> => {
+    const acces = autoriser(deps, 'desinscrireAdr', entree.adr)
+    if (!acces.ok) return acces
+    return enEcriture(async () => {
+      const revue = await charger(deps.depot, entree.revue, 'revue')
+      if (!revue.ok) return revue
+      if (revue.valeur.statut !== 'planifiee' && revue.valeur.statut !== 'ordre_du_jour_valide') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
+      const adr = await charger(deps.depot, entree.adr, 'adr')
+      if (!adr.ok) return adr
+      const inscription = adr.valeur.liens.find((l) => l.type === 'inscrit_a' && l.cible === entree.revue)
+      if (inscription === undefined) return err(validation('adr', 'lien_introuvable'))
+      if (inscription.type === 'inscrit_a' && (inscription.issue ?? null) !== null) return err(validation('adr', 'lien_decision_prise'))
+      const ecrit = await enregistrer(deps, { ...adr.valeur, liens: sansLienVers(adr.valeur.liens, 'inscrit_a', entree.revue) }, acces.valeur.id)
+      return ecrit.ok ? ok(ecrit.valeur as Adr) : ecrit
+    })
+  }
+
 export type EntreeDeciderAdr = {
   id: AdrId
   revue: RevId

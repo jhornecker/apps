@@ -75,6 +75,11 @@ export const gererLien =
           // L'issue ne se pose que par la décision en revue : jamais par cette commande.
           if ((entree.lien.issue ?? null) !== null) return err(validation('lien.issue', 'champ_non_modifiable'))
         }
+        if (entree.lien.type === 'traite') {
+          const initiative = await deps.depot.lire(entree.lien.cible)
+          if (!initiative.ok) return err({ code: 'objet_introuvable', id: entree.lien.cible })
+          if (initiative.valeur.statut === 'cloturee' || initiative.valeur.statut === 'abandonnee') return err({ code: 'etat_incompatible', id: initiative.valeur.id, statut: initiative.valeur.statut })
+        }
         // Règle de cohérence côté initiative : un ADR bloquant non tranché ne peut viser une initiative déjà décidée.
         if (entree.lien.type === 'decide_pour' && entree.lien.bloquant && type === 'adr' && ['brouillon', 'propose'].includes(objet.statut)) {
           const initiative = await deps.depot.lire(entree.lien.cible)

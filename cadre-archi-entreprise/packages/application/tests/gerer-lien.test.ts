@@ -14,7 +14,7 @@ describe('LIENS_GERABLES', () => {
   })
   it('les liens à effet de bord restent à leurs commandes dédiées', () => {
     const tous = Object.values(LIENS_GERABLES).flat().map((l) => l.lien as string)
-    for (const l of ['accepte', 'remplace', 'remediee_par', 'traite']) expect(tous).not.toContain(l)
+    for (const l of ['accepte', 'remplace', 'remediee_par']) expect(tous).not.toContain(l)
   })
 })
 

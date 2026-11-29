@@ -1,6 +1,7 @@
 import { configurationDe } from './configuration'
 import type { ChampConfig, ChampVue, FicheApi, FicheVue, GroupeCiteVue, LigneLienVue, LienApi, ResumeApi, SectionConfig, SectionVue, Valeur } from './types'
 import { typeDeId } from '~/utils/ids'
+import { LISTES_INVERSES } from '~/utils/liens'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 
 const valeurDe = (source: Readonly<Record<string, unknown>>, cle: string): Valeur => {
@@ -37,6 +38,13 @@ const gerables = (s: SectionConfig, fiche: FicheApi): { lien: string; cibles: re
 }
 
 /**
+ * Liste dont le lien est porté par l'autre objet (ADR inscrits d'une revue) : gérable dès que l'utilisateur peut gérer cet objet
+ * dans son état actuel (le serveur annonce `liensGerables` non vide) ; le serveur revalide chaque écriture.
+ */
+const inverse = (s: SectionConfig, fiche: FicheApi): { lien: string; cibles: readonly TypeObjet[]; inverse: true } | undefined =>
+  s.sens === 'entrant' && s.cle in LISTES_INVERSES && (fiche.liensGerables?.length ?? 0) > 0 ? { lien: s.type, cibles: s.cibles ?? [], inverse: true } : undefined
+
+/**
  * Modèle d'affichage d'une fiche : applique la configuration du type à la réponse de `LireFiche`. Pure, sans Vue :
  * c'est ici que se décide ce qui est affiché. Les liens entrants détaillés par une section « cité par » de la
  * configuration y restent ; tous les autres vont dans le groupe générique « cité par » : aucun lien entrant n'est perdu.
@@ -50,7 +58,7 @@ export const construireFiche = (fiche: FicheApi): FicheVue => {
       s.sens === 'sortant'
         ? fiche.sortants.filter((x) => correspond(s, x.lien, x.cible?.type ?? typeDeId(x.lien.cible))).map((x) => ligne(x.cible, x.lien.cible, x.lien, colonnes))
         : fiche.entrants.filter((x) => correspond(s, x.lien, x.source.type)).map((x) => ligne(x.source, x.source.id, x.lien, colonnes))
-    const gerable = s.sens === 'sortant' ? gerables(s, fiche) : undefined
+    const gerable = s.sens === 'sortant' ? gerables(s, fiche) : inverse(s, fiche)
     return { cle: s.cle, sens: s.sens, colonnes, lignes, ...(gerable === undefined ? {} : { gerable }) }
   })
   // Liens sortants hors configuration : section par défaut par type de lien (un type sans configuration n'est jamais muet).

@@ -9,27 +9,36 @@ import IdLink from '~/components/socle/IdLink.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { creerI18n } from '~/i18n/options'
 import { configActionRevue, corpsRetraitAction } from '~/utils/revues'
-import { ACTIONS, actionsVisibles, construireCorps, type ActionConfig } from '~/utils/actions'
+import { actionsVisibles, construireCorps, type ActionConfig } from '~/utils/actions'
+import { construireFiche } from '~/utils/fiches/construire'
+import { LISTES_INVERSES } from '~/utils/liens'
 import type { ObjetApi } from '~/utils/fiches/types'
 
 const NuxtLink = defineComponent({ props: { to: { type: String, required: true } }, setup: (p, { slots }) => () => h('a', { href: p.to }, slots['default']?.()) })
 const MarkdownFactice = defineComponent({ props: { source: { type: String, default: '' } }, setup: (p) => () => h('div', { class: 'md' }, p.source) })
 const global = { plugins: [creerI18n()], stubs: { NuxtLink }, components: { Carte, EtatVide, IdLink, Pill } }
 
-describe('inscrire un ADR depuis la revue', () => {
-  const inscrire = ACTIONS.revue.find((a) => a.cle === 'inscrire_adr') as ActionConfig
-  const revue = (statut: string) => ({ id: 'REV-2026-09', statut }) as ObjetApi
-
-  it('recherche d\'ADR proposés ; la revue de la fiche est imposée, jamais saisie', () => {
-    expect(inscrire.champs.find((c) => c.cle === 'id')).toMatchObject({ kind: 'reference', types: ['adr'], statuts: ['propose'], requis: true })
-    expect(construireCorps(inscrire, { id: 'adr-002' }, 'REV-2026-09').corps).toEqual({ id: 'ADR-002', revue: 'REV-2026-09' })
+describe('revue : listes « + » (initiatives traitées, ADR inscrits)', () => {
+  it('plus de bouton « Inscrire un ADR » en tête de fiche : l\'inscription passe par le « + » de la liste', () => {
+    const revue = { id: 'REV-2026-09', type: 'revue', titre: 'DA', statut: 'planifiee' } as ObjetApi
+    expect(actionsVisibles('revue', revue, ['architecte']).map((a) => a.cle)).not.toContain('inscrire_adr')
   })
-  it('proposée tant que la revue n\'est ni tenue ni close, et à l\'architecte seulement', () => {
-    expect(actionsVisibles('revue', revue('planifiee'), ['architecte']).map((a) => a.cle)).toContain('inscrire_adr')
-    expect(actionsVisibles('revue', revue('ordre_du_jour_valide'), ['architecte']).map((a) => a.cle)).toContain('inscrire_adr')
-    expect(actionsVisibles('revue', revue('close'), ['architecte']).map((a) => a.cle)).not.toContain('inscrire_adr')
-    expect(actionsVisibles('revue', revue('tenue'), ['architecte']).map((a) => a.cle)).not.toContain('inscrire_adr')
-    expect(actionsVisibles('revue', revue('planifiee'), ['porteur', 'lecteur']).map((a) => a.cle)).not.toContain('inscrire_adr')
+  it('« ADR inscrits » : recherche d\'ADR proposés, revue imposée par la fiche ; retrait côté ADR, sans que l\'utilisateur le sache', () => {
+    const l = LISTES_INVERSES['entrant_inscrit_a_adr']
+    expect(l?.ajout.champs[0]).toMatchObject({ cle: 'id', kind: 'reference', types: ['adr'], statuts: ['propose'], requis: true })
+    expect(construireCorps(l?.ajout as ActionConfig, { id: 'adr-002' }, 'REV-2026-09').corps).toEqual({ id: 'ADR-002', revue: 'REV-2026-09' })
+    expect(l?.commandeRetrait).toBe('desinscrireAdr')
+    expect(l?.corpsRetrait('REV-2026-09', 'ADR-002')).toEqual({ revue: 'REV-2026-09', adr: 'ADR-002' })
+  })
+  it('la liste est gérable sur la fiche d\'une revue dès que le serveur annonce des liens gérables, sans passer par « Modifier »', () => {
+    const api = (liensGerables: { lien: string; cibles: ['initiative'] }[]) => construireFiche({ objet: { id: 'REV-2026-09', type: 'revue', titre: 'DA', statut: 'planifiee', date: '2026-12-03' }, sortants: [], entrants: [], liensGerables })
+    const sections = (f: ReturnType<typeof api>) => Object.fromEntries(f.sections.map((s) => [s.cle, s.gerable]))
+    const ouvert = sections(api([{ lien: 'traite', cibles: ['initiative'] }]))
+    expect(ouvert['sortant_traite']).toEqual({ lien: 'traite', cibles: ['initiative'] })
+    expect(ouvert['entrant_inscrit_a_adr']).toMatchObject({ inverse: true })
+    const ferme = sections(api([]))
+    expect(ferme['sortant_traite']).toBeUndefined()
+    expect(ferme['entrant_inscrit_a_adr']).toBeUndefined()
   })
 })
 

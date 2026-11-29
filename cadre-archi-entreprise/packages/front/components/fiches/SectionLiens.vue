@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { Colonne } from '~/components/socle/Tableau.vue'
 import { lireErreurApi } from '~/utils/actions'
 import type { LigneLienVue, SectionVue } from '~/utils/fiches/types'
-import { actionAjoutLien, corpsRetraitLien } from '~/utils/liens'
+import { actionAjoutLien, corpsRetraitLien, LISTES_INVERSES } from '~/utils/liens'
 
 /**
  * Une section de liens de la configuration : un tableau (ID, titre, statut, attributs du lien) dans une carte. Quand le serveur
@@ -17,7 +17,8 @@ const api = useApi()
 const ajout = ref(false)
 const erreur = ref('')
 const retrait = ref<string | undefined>(undefined)
-const action = computed(() => (props.section.gerable ? actionAjoutLien(props.section.gerable.lien, props.section.gerable.cibles) : undefined))
+const inverse = computed(() => (props.section.gerable?.inverse ? LISTES_INVERSES[props.section.cle] : undefined))
+const action = computed(() => (inverse.value ? inverse.value.ajout : props.section.gerable ? actionAjoutLien(props.section.gerable.lien, props.section.gerable.cibles) : undefined))
 const gerable = computed(() => props.section.gerable !== undefined && props.idObjet !== undefined)
 
 const retirer = async (cible: string): Promise<void> => {
@@ -25,7 +26,8 @@ const retirer = async (cible: string): Promise<void> => {
   retrait.value = cible
   erreur.value = ''
   try {
-    await api.ecrire('commandes/gererLien', 'POST', corpsRetraitLien(props.idObjet, props.section.gerable.lien, cible))
+    if (inverse.value) await api.ecrire(`commandes/${inverse.value.commandeRetrait}`, 'POST', inverse.value.corpsRetrait(props.idObjet, cible))
+    else await api.ecrire('commandes/gererLien', 'POST', corpsRetraitLien(props.idObjet, props.section.gerable.lien, cible))
     emit('change')
   } catch (e) {
     const err = lireErreurApi(e)
@@ -115,6 +117,7 @@ const lignes = computed(() =>
         #cell-retirer="{ ligne }"
       >
         <button
+          v-if="!ligne['c_issue']"
           type="button"
           class="btn-lien btn-retirer"
           :aria-label="t('action.lien.retirer_libelle', { id: String(ligne['id']) })"

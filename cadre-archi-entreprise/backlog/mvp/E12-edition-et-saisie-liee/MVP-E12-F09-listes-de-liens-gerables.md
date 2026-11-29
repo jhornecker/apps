@@ -29,7 +29,8 @@ En tant qu'architecte (ou porteur, sur ses initiatives), je veux ajouter et reti
 | ADR | Non-conformités acceptées (`accepte`) | NC | date de revue | **non** : `accepterNcParDerogation` (effet sur la NC) |
 | ADR | Remplace (`remplace`) | ADR | — | **non** : `remplacerAdr` (effet sur l'ancien ADR) |
 | NC | Remédiée par (`remediee_par`) | gap | — | **non** : `rattacherNcAGap` (statut de la NC) |
-| Revue | Initiatives traitées (`traite`) | initiative | sujet | **non** : ordre du jour de la séance |
+| Revue | Initiatives traitées (`traite`) | initiative | sujet (imposé) | oui, tant que la revue n'est ni tenue ni close |
+| Revue | ADR inscrits (lien `inscrit_a` porté par l'ADR) | ADR proposé | — | oui, depuis la revue (`inscrireAdrARevue`, `desinscrireAdr`) |
 | tous | listes « Cité par » (liens entrants) | — | — | **non** : le lien est déclaré par la source ; on le gère depuis la fiche source |
 | Règle, enjeu, application | (aucun lien sortant) | — | — | sans objet |
 

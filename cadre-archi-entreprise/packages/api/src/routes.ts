@@ -138,6 +138,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     regles: optionnel(z.array(strict({ regle: RegId, action: z.enum(['cree', 'modifie', 'deroge']) }))),
   }), sortieObjet, (c, e) => c.redigerBrouillonAdr(e))
   commande(serveur, deps, 'proposerAdr', strict({ id: AdrId }), sortieObjet, (c, e) => c.proposerAdr(e))
+  commande(serveur, deps, 'desinscrireAdr', strict({ revue: RevId, adr: AdrId }), sortieObjet, (c, e) => c.desinscrireAdr(e))
   commande(serveur, deps, 'inscrireAdrARevue', strict({
     id: AdrId, revue: RevId, ordre: optionnel(z.number().int().min(1)), dureeMin: optionnel(z.number().int().min(1)),
   }), sortieObjet, (c, e) => c.inscrireAdrARevue(e))
