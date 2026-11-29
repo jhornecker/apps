@@ -29,7 +29,8 @@ export const adrEnAttente =
     const acces = autoriser(deps, 'adrEnAttente')
     if (!acces.ok) return acces
     const jour = deps.horloge.aujourdhui()
-    const [adrs, initiatives, gaps] = await Promise.all([tous(deps.index, 'adr'), tous(deps.index, 'initiative'), tous(deps.index, 'gap')])
+    const [adrs, initiatives, gaps, revues] = await Promise.all([tous(deps.index, 'adr'), tous(deps.index, 'initiative'), tous(deps.index, 'gap'), tous(deps.index, 'revue')])
+    const revueClose = new Set(revues.filter((r) => r.statut === 'close').map((r) => r.id as string))
     const enjeuxDeGap = new Map(gaps.map((g) => [g.id as string, g.liens.filter((l) => l.type === 'sert').map((l) => l.cible as string)]))
     const enjeuxDeIni = new Map(
       initiatives.map((i) => [i.id as string, [...new Set(i.liens.flatMap((l) => (l.type === 'vise' ? (enjeuxDeGap.get(l.cible) ?? []) : [])))]]),
@@ -51,8 +52,13 @@ export const adrEnAttente =
         const enjeux = ligne.initiative === null ? [] : (enjeuxDeIni.get(ligne.initiative) ?? [])
         cles = enjeux.length > 0 ? enjeux : [null]
       } else {
-        const revue = ligne.requisAvant !== null && typeDepuisId(ligne.requisAvant) === 'revue' ? ligne.requisAvant : adr.liens.find((l) => l.type === 'inscrit_a')?.cible
-        cles = [revue ?? null]
+        const inscrites = adr.liens.filter((l) => l.type === 'inscrit_a').map((l) => l.cible as string)
+        // Échéance de revue, sinon la dernière revue où l'ADR est inscrit et qui n'est pas close (un ADR reporté repart à la suivante).
+        const revue =
+          ligne.requisAvant !== null && typeDepuisId(ligne.requisAvant) === 'revue'
+            ? ligne.requisAvant
+            : (inscrites.filter((r) => !revueClose.has(r)).at(-1) ?? null)
+        cles = [revue]
       }
       for (const cle of cles) groupes.set(cle, [...(groupes.get(cle) ?? []), ligne])
     }

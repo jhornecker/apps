@@ -1,4 +1,5 @@
 import {
+  compareDatesIso,
   err,
   ok,
   typeDepuisId,
@@ -79,9 +80,15 @@ export const accepterNcParDerogation =
       if (adr.valeur.statut !== 'accepte') return err({ code: 'etat_incompatible', id: adr.valeur.id, statut: adr.valeur.statut })
       const passage = verifierTransition('nc', nc.valeur.statut, 'acceptee')
       if (!passage.ok) return passage
+      // Une dérogation ne vaut que pour la règle qu'elle déroge : l'ADR doit agir sur la règle violée par la NC.
+      const violees = nc.valeur.liens.filter((l) => l.type === 'viole').map((l) => l.cible)
+      if (!adr.valeur.liens.some((l) => l.type === 'agit_sur' && l.action === 'deroge' && violees.includes(l.cible))) {
+        return err(validation('adr', 'adr_ne_deroge_pas_a_la_regle'))
+      }
       const existant = adr.valeur.liens.find((l) => l.type === 'accepte' && l.cible === entree.nc)
       const dateRevue = entree.dateRevue ?? (existant?.type === 'accepte' ? existant.dateRevue : undefined)
       if (dateRevue === undefined) return err(validation('dateRevue', 'date_revue_requise'))
+      if (compareDatesIso(dateRevue, deps.horloge.aujourdhui()) <= 0) return err(validation('dateRevue', 'date_revue_passee'))
       const autres: Lien[] = adr.valeur.liens.filter((l) => l !== existant)
       // L'ADR est enregistré d'abord : la cohérence de la NC acceptée en dépend.
       const adrPrepare = await preparer(deps, { ...adr.valeur, liens: [...autres, { type: 'accepte', cible: entree.nc, dateRevue }] }, auteur)
@@ -99,6 +106,9 @@ export const rattacherNcAGap =
   async (entree: { nc: NcId; gap: GapId }): Promise<Result<Nc, ErreurCommande>> => {
     const acces = autoriser(deps, 'rattacherNcAGap', entree.nc)
     if (!acces.ok) return acces
+    const cible = await charger(deps.depot, entree.gap, 'gap')
+    if (!cible.ok) return cible
+    if (cible.valeur.statut === 'resorbe' || cible.valeur.statut === 'abandonne') return err({ code: 'etat_incompatible', id: cible.valeur.id, statut: cible.valeur.statut })
     const r = await modifier(deps, 'nc', entree.nc, acces.valeur.id, (nc) => {
       const passage = verifierTransition('nc', nc.statut, 'en_remediation')
       if (!passage.ok) return passage

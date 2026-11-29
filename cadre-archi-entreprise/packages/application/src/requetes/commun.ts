@@ -11,9 +11,9 @@ import type { DepsSecurite } from '../securite/autoriser.ts'
 export type DepsRequete = { index: Index; depot: DepotObjets; horloge: Horloge } & DepsSecurite
 
 /** Tous les objets d'un type, relus dans l'index. */
-export const tous = async <T extends TypeObjet>(index: Index, type: T): Promise<readonly ObjetDuType<T>[]> => {
+export const tous = async <T extends TypeObjet>(index: Index, type: T, statut?: string): Promise<readonly ObjetDuType<T>[]> => {
   const objets: ObjetDuType<T>[] = []
-  for (const r of await index.lister(type)) {
+  for (const r of await index.lister(type, statut === undefined ? {} : { statut })) {
     const o = await index.lire(r.id)
     if (o?.type === type) objets.push(o as ObjetDuType<T>)
   }

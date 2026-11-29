@@ -152,3 +152,61 @@ describe('Flash', () => {
   })
 })
 
+
+describe('audit L3', () => {
+  it('listerObjets : clés exotiques refusées, valeur vide non confondue avec « null », colonnes de liens des NC', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(objets.regle(), objets.initiative(), objets.nc({ responsable: null }))
+    for (const cle of ['__proto__', 'constructor', 'toString', 'liens']) {
+      expect(await listerObjets(m.deps)({ type: 'nc', filtres: { [cle]: 'x' } }), cle).toMatchObject({ ok: false, erreur: { detail: 'filtre_inconnu' } })
+    }
+    expect((await listerObjets(m.deps)({ type: 'nc', filtres: { responsable: 'null' } })).ok && (await listerObjets(m.deps)({ type: 'nc', filtres: { responsable: 'null' } }))).toMatchObject({ valeur: [] })
+    const nc = await listerObjets(m.deps)({ type: 'nc' })
+    expect(nc.ok && nc.valeur[0]?.extrait).toMatchObject({ regle: 'REG-SAAS-02', concerne: 'INI-001', gravite: 'majeure' })
+  })
+
+  it('Flash et Matrice comptent pareil une initiative clôturée (couverture) mais pas une abandonnée', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(
+      gapDe('G-01'), gapDe('G-02'), gapDe('G-06', [], { statut: 'resorbe' }),
+      objets.initiative({ id: 'INI-001', statut: 'cloturee', liens: [lien('G-01', 'reduit')] }),
+      objets.initiative({ id: 'INI-002', statut: 'abandonnee', liens: [lien('G-02', 'reduit')] }),
+    )
+    const f = await flash(m.deps)()
+    const mat = await matriceGaps(m.deps)()
+    expect(f.ok && f.valeur.indicateurs.couvertureGaps).toEqual({ couverts: 1, total: 2 })
+    const couvertures = mat.ok ? mat.valeur.groupes.flatMap((g) => g.gaps.map((x) => [x.id, x.couverture])) : []
+    expect(couvertures).toEqual([['G-01', 'couvert'], ['G-02', 'aucune'], ['G-06', 'aucune']])
+    expect(mat.ok && mat.valeur.alertes.gapsSansInitiative).toEqual(['G-02'])
+    expect(mat.ok && mat.valeur.initiatives.map((i) => i.id)).toEqual(['INI-001'])
+  })
+
+  it('Matrice : une initiative qui ne vise qu\'un gap abandonné est signalée sans gap', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(gapDe('G-01', [], { statut: 'abandonne' }), objets.initiative({ liens: [lien('G-01', 'reduit')] }))
+    const r = await matriceGaps(m.deps)()
+    expect(r.ok && r.valeur.alertes.initiativesSansGap).toEqual(['INI-001'])
+  })
+
+  it('AdrEnAttente par revue : un ADR reporté repart dans la dernière revue non close', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(
+      objets.revue({ id: 'REV-2026-10', statut: 'close' }), objets.revue({ id: 'REV-2026-11', statut: 'planifiee' }),
+      objets.adr({ statut: 'propose', liens: [{ type: 'inscrit_a', cible: 'REV-2026-10', issue: 'reporte' }, { type: 'inscrit_a', cible: 'REV-2026-11', issue: null }] }),
+    )
+    const r = await adrEnAttente(m.deps)({ groupe: 'revue' })
+    expect(r.ok && r.valeur.map((g) => g.cle)).toEqual(['REV-2026-11'])
+  })
+
+  it('Flash : dette en NC (une dérogation sur deux NC compte deux), gap résorbé = résorption', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(
+      objets.regle(), objets.initiative(), gapDe('G-05', [], { statut: 'resorbe' }),
+      objets.nc({ id: 'NC-001', statut: 'acceptee' }), objets.nc({ id: 'NC-002', statut: 'acceptee' }),
+      objets.nc({ id: 'NC-003', statut: 'en_remediation', liens: [{ type: 'viole', cible: 'REG-SAAS-02' }, { type: 'concerne', cible: 'INI-001' }, { type: 'remediee_par', cible: 'G-05' }] }),
+      objets.adr({ statut: 'accepte', liens: [{ type: 'accepte', cible: 'NC-001', dateRevue: '2027-01-01' }, { type: 'accepte', cible: 'NC-002', dateRevue: '2027-01-01' }] }),
+    )
+    const f = await flash(m.deps)()
+    expect(f.ok && f.valeur.dette).toEqual({ assumee: 2, subie: 0, enResorption: 1 })
+  })
+})

@@ -267,3 +267,34 @@ describe('requêtes par l\'API', () => {
     expect((await serveur.inject({ method: 'GET', url: '/flash' })).statusCode).toBe(401)
   })
 })
+
+describe('sorties des requêtes sur un jeu peuplé', () => {
+  it('Flash, matrice et ADR en attente valident leur schéma avec de vraies données (jamais sortie_invalide)', async () => {
+    await post('creerEnjeu', { titre: 'Distribution', origine: 'sdsi' })
+    await post('creerGap', { titre: 'Souscription', priorite: 'haute', etatActuel: 'a', etatCible: 'b', enjeu: 'ENJ-01' })
+    await post('creerInitiative', { titre: 'Portail', categorie: 'evolution' })
+    await post('lierInitiative', { id: 'INI-001', action: 'ajouter', lien: { type: 'vise', cible: 'G-01', niveau: 'contribue' } })
+    await post('repondreQualification', { id: 'INI-001', question: 'enjeu', reponse: 'x', valide: true })
+    await post('creerRegle', { famille: 'saas', titre: 'R', niveau: 'principe', force: 'recommandee', verification: 'code', critere: 'c' })
+    await post('ouvrirNc', { titre: 'NC', regle: 'REG-SAAS-01', concerne: 'INI-001', gravite: 'majeure', source: 'audit' })
+    await post('redigerBrouillonAdr', { titre: 'ADR', decideur: 'DSI', corps: 'x', initiative: { id: 'INI-001', bloquant: true, requisAvant: '2026-12-31' } })
+    await post('proposerAdr', { id: 'ADR-001' })
+    const flash = await get('/flash')
+    expect(flash.statusCode).toBe(200)
+    expect(flash.json()).toMatchObject({
+      indicateurs: { ncOuvertes: { total: 1, majeures: 1 }, decisionsAArbitrer: { total: 1 } },
+      aArbitrer: [{ adr: 'ADR-001', initiative: 'INI-001', bloquant: true, requisAvant: '2026-12-31' }],
+      initiativesIncompletes: [{ id: 'INI-001', completude: 1 }],
+      dette: { subie: 1 },
+    })
+    const matrice = await get('/matrice-gaps')
+    expect(matrice.statusCode).toBe(200)
+    expect(matrice.json().groupes[0].gaps[0]).toMatchObject({ couverture: 'partiel' })
+    for (const groupe of ['enjeu', 'revue']) {
+      const r = await get(`/adr-en-attente?groupe=${groupe}`)
+      expect(r.statusCode, groupe).toBe(200)
+      expect(r.json()[0].adrs[0]).toMatchObject({ adr: 'ADR-001', bloquant: true })
+    }
+    expect((await get('/objets?type=nc')).json()[0].extrait).toMatchObject({ regle: 'REG-SAAS-01', concerne: 'INI-001' })
+  })
+})

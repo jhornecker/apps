@@ -11,12 +11,21 @@ import {
   type RegId,
   type Result,
 } from '@cadre/domaine'
-import { charger, creer, creerAvecId, enEcriture, enregistrer, modifier, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { charger, creer, creerAvecId, enEcriture, enregistrer, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 
-/** Retire les champs absents : « non fourni » ne veut jamais dire « effacer ». */
-const fournis = <T extends object>(champs: T): Partial<T> =>
-  Object.fromEntries(Object.entries(champs).filter(([, v]) => v !== undefined)) as Partial<T>
+/**
+ * Garde les champs de la liste blanche qui sont fournis : « non fourni » ne veut jamais dire « effacer », et un appelant
+ * ne pose ni `version`, ni `origine`, ni `liens`, ni auteur par ce chemin.
+ */
+const fournis = <T extends object>(champs: T, autorises: readonly string[]): Partial<T> =>
+  Object.fromEntries(Object.entries(champs).filter(([cle, v]) => v !== undefined && autorises.includes(cle))) as Partial<T>
+
+const CHAMPS_REGLE = ['statut', 'titre', 'niveau', 'force', 'verification', 'critere', 'applicabilite', 'source', 'corps'] as const
+const CHAMPS_APPLICATION = [
+  'titre', 'statut', 'domaine', 'responsableMetier', 'responsableIt', 'nature', 'editeur', 'version', 'stack', 'hebergement', 'finSupport',
+  'time', 'timeJustification', 'criticite', 'adequationFonctionnelle', 'santeTechnique', 'corps',
+] as const
 
 /** Code d'ID de chaque famille de règles : `REG-DON-01`. */
 const CODE_FAMILLE = { donnees: 'DON', integration: 'INT', build: 'BLD', saas: 'SAAS', code: 'COD', securite: 'SEC' } as const satisfies Record<Regle['famille'], string>
@@ -64,7 +73,7 @@ export type EntreeModifierRegle = { id: RegId; statut?: Regle['statut'] | undefi
 
 /**
  * Modifie une règle directement (architecte) : la version augmente et l'origine redevient « architecte » si quelque
- * chose change ; sans changement, rien n'est écrit. Une règle retirée ne se modifie plus. La version écrite par un ADR
+ * chose change (un changement de statut en est un) ; sans changement, rien n'est écrit, pas même une version d'historique. Une règle retirée ne se modifie plus. La version écrite par un ADR
  * accepté est posée à la décision (`deciderAdr`).
  */
 export const modifierRegle =
@@ -72,20 +81,27 @@ export const modifierRegle =
   async (entree: EntreeModifierRegle): Promise<Result<Regle, ErreurCommande>> => {
     const acces = autoriser(deps, 'modifierRegle', entree.id)
     if (!acces.ok) return acces
+    const auteur = acces.valeur.id
     const { id, ...champs } = entree
-    const modifs = fournis(champs)
+    const modifs = fournis(champs, CHAMPS_REGLE)
     if (Object.keys(modifs).length === 0) return err(validation('', 'aucun_champ'))
-    const r = await modifier(deps, 'regle', id, acces.valeur.id, (regle) => {
+    return enEcriture(async () => {
+      const lue = await charger(deps.depot, id, 'regle')
+      if (!lue.ok) return lue
+      const regle = lue.valeur
       if (regle.statut === 'retiree') return err({ code: 'etat_incompatible', id: regle.id, statut: regle.statut })
       if (modifs.statut !== undefined) {
         const passage = verifierTransition('regle', regle.statut, modifs.statut)
         if (!passage.ok) return passage
       }
-      const apres = { ...regle, ...modifs }
-      const change = JSON.stringify(apres) !== JSON.stringify(regle)
-      return ok(change ? { ...apres, version: regle.version + 1, origine: 'architecte' } : regle)
+      // Comparaison après normalisation par le schéma (espaces de bord…) : seul un vrai changement fait une version.
+      const sansChangement = await preparer(deps, { ...regle, ...modifs }, auteur)
+      if (!sansChangement.ok) return sansChangement
+      const stable = (o: object) => JSON.stringify({ ...o, modifieLe: '', modifiePar: '' })
+      if (stable(sansChangement.valeur) === stable(regle)) return ok(regle)
+      const ecrit = await enregistrer(deps, { ...regle, ...modifs, version: regle.version + 1, origine: 'architecte' }, auteur)
+      return ecrit.ok ? ok(ecrit.valeur as Regle) : ecrit
     })
-    return r.ok ? ok(r.valeur as Regle) : r
   }
 
 export type EntreeCreerGap = {
@@ -184,7 +200,7 @@ export const mettreAJourApplication =
     if (!acces.ok) return acces
     const auteur = acces.valeur.id
     const { id, ...champs } = entree
-    const modifs = fournis(champs)
+    const modifs = fournis(champs, CHAMPS_APPLICATION)
     return enEcriture(async () => {
       const existante = await deps.depot.lire(id)
       if (!existante.ok) {

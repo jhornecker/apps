@@ -8,7 +8,7 @@ import { estType, resume, tous, type DepsRequete } from './commun.ts'
 export const COLONNES_LISTE = {
   initiative: ['sponsor', 'categorie', 'classement', 'echeance', 'completude'],
   adr: ['decideur', 'dateDecision'],
-  nc: ['gravite', 'source', 'responsable', 'echeance'],
+  nc: ['gravite', 'source', 'responsable', 'echeance', 'regle', 'concerne'],
   regle: ['famille', 'niveau', 'force', 'verification', 'version'],
   gap: ['priorite'],
   enjeu: ['origine', 'porteur', 'indicateur', 'horizon'],
@@ -28,7 +28,11 @@ export type EntreeListerObjets = {
 }
 
 const extraire = (o: Objet): LigneListe['extrait'] => {
-  const brut: Record<string, unknown> = { ...o }
+  // Colonnes tirées des liens : règle violée et objet concerné d'une NC.
+  const brut: Record<string, unknown> = {
+    ...o,
+    ...(o.type === 'nc' ? { regle: o.liens.find((l) => l.type === 'viole')?.cible, concerne: o.liens.find((l) => l.type === 'concerne')?.cible } : {}),
+  }
   const sortie: Record<string, string | number | null> = {}
   for (const cle of COLONNES_LISTE[o.type] as readonly string[]) {
     const v = brut[cle]
@@ -60,11 +64,10 @@ export const listerObjets =
     }
 
     const lignes: LigneListe[] = []
-    for (const o of await tous(deps.index, entree.type)) {
-      if (entree.statut !== undefined && o.statut !== entree.statut) continue
+    for (const o of await tous(deps.index, entree.type, entree.statut)) {
       if (retenus !== undefined && !retenus.has(o.id)) continue
       const extrait = extraire(o)
-      if (Object.entries(entree.filtres ?? {}).some(([cle, valeur]) => String(extrait[cle]) !== valeur)) continue
+      if (Object.entries(entree.filtres ?? {}).some(([cle, valeur]) => extrait[cle] === null || String(extrait[cle]) !== valeur)) continue
       lignes.push({ ...resume(o), extrait })
     }
     return ok(lignes)

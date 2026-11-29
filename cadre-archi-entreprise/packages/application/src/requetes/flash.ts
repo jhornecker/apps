@@ -27,13 +27,15 @@ export type Flash = {
     reports: number
   }[]
   initiativesIncompletes: readonly { id: IniId; titre: string; completude: number; questionsManquantes: readonly QuestionQualification[] }[]
-  /** Dette d'architecture : assumée (dérogations acceptées), subie (NC ouvertes), en résorption (NC rattachée à un gap couvert). */
+  /** Dette d'architecture, en NC : assumée (acceptées par dérogation), subie (ouvertes), en résorption (rattachées à un gap couvert ou résorbé). */
   dette: { assumee: number; subie: number; enResorption: number }
   /** ADR reportés au moins deux fois, avec le nombre de séances passées sans décision. */
   sujetsReportes: readonly { adr: AdrId; titre: string; reports: number }[]
 }
 
 const FINALES = ['cloturee', 'abandonnee']
+/** Une initiative clôturée a réalisé sa couverture : seule l'abandon la retire du calcul (comme dans la matrice). */
+const ABANDONNEE = 'abandonnee'
 
 /** Accueil : ce qui attend une action avant la prochaine design authority. Lecture seule, depuis l'index. */
 export const flash =
@@ -65,7 +67,7 @@ export const flash =
     const echues = derogations.filter((a) => a.liens.some((l) => l.type === 'accepte' && compareDatesIso(l.dateRevue, jour) < 0 && statutNc.get(l.cible) !== 'levee'))
     const ouvertes = ncs.filter((n) => n.statut === 'ouverte')
 
-    const actives = new Set(initiatives.filter((i) => !FINALES.includes(i.statut)).map((i) => i.id as string))
+    const actives = new Set(initiatives.filter((i) => i.statut !== ABANDONNEE).map((i) => i.id as string))
     const reduits = new Set<GapId>()
     for (const i of initiatives) {
       if (!actives.has(i.id)) continue
@@ -91,9 +93,9 @@ export const flash =
           questionsManquantes: QUESTIONS_QUALIFICATION.filter((q) => !(i.qualification[q].valide && i.qualification[q].reponse !== null)),
         })),
       dette: {
-        assumee: derogations.filter((a) => a.liens.some((l) => l.type === 'accepte' && statutNc.get(l.cible) === 'acceptee')).length,
+        assumee: ncs.filter((n) => n.statut === 'acceptee').length,
         subie: ouvertes.length,
-        enResorption: ncs.filter((n) => n.statut === 'en_remediation' && n.liens.some((l) => l.type === 'remediee_par' && statutGap.get(l.cible) === 'couvert')).length,
+        enResorption: ncs.filter((n) => n.statut === 'en_remediation' && n.liens.some((l) => l.type === 'remediee_par' && (statutGap.get(l.cible) === 'couvert' || statutGap.get(l.cible) === 'resorbe'))).length,
       },
       sujetsReportes: aArbitrer.filter((a) => a.reports >= 2).map((a) => ({ adr: a.adr, titre: a.titre, reports: a.reports })),
     })

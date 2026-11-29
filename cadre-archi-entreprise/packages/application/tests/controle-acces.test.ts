@@ -57,7 +57,7 @@ const avec = async (i: Identite, j: JournalAccesMemoire, ...objetsDeTest: Objet[
 const USECASES: Readonly<Record<string, Lanceur>> = {
   ouvrirNc: async (i, j) => ouvrirNc(await base(i, j))({ titre: 'x', regle: 'REG-SAAS-02' as never, concerne: INI, gravite: 'mineure', source: 'audit' }),
   accepterNcParDerogation: async (i, j) =>
-    accepterNcParDerogation(await avec(i, j, objets.nc(), objets.adr({ statut: 'accepte' })))({ nc: 'NC-001' as never, adr: 'ADR-001' as never, dateRevue: '2027-01-01' }),
+    accepterNcParDerogation(await avec(i, j, objets.nc(), objets.adr({ statut: 'accepte', liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' }] })))({ nc: 'NC-001' as never, adr: 'ADR-001' as never, dateRevue: '2027-01-01' }),
   rattacherNcAGap: async (i, j) => rattacherNcAGap(await avec(i, j, objets.nc()))({ nc: 'NC-001' as never, gap: 'G-03' as never }),
   leverNc: async (i, j) => leverNc(await avec(i, j, objets.nc()))({ nc: 'NC-001' as never }),
   creerRegle: async (i, j) => creerRegle(await base(i, j))({ famille: 'saas', titre: 'x', niveau: 'principe', force: 'recommandee', verification: 'code', critere: 'x' }),

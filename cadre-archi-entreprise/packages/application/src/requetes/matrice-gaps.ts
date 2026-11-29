@@ -55,7 +55,8 @@ export const matriceGaps =
       const cellules = cellulesDe(g.id)
       const niveaux = Object.values(cellules)
       const couverture: CouvertureGap = niveaux.includes('reduit') ? 'couvert' : niveaux.length > 0 ? 'partiel' : 'aucune'
-      if (niveaux.length === 0) sansInitiative.push(g.id)
+      // Un gap résorbé n'attend plus d'initiative : il reste visible, sans alerte.
+      if (niveaux.length === 0 && g.statut !== 'resorbe') sansInitiative.push(g.id)
       if (niveaux.length > SEUIL_RECOUVREMENT) surcharges.push(g.id)
       const sert = g.liens.find((l) => l.type === 'sert')?.cible ?? null
       const cle = sert !== null && titreEnjeu.has(sert) ? sert : null
@@ -66,13 +67,14 @@ export const matriceGaps =
       .sort(([a], [b]) => (a === null ? 1 : b === null ? -1 : a.localeCompare(b)))
       .map(([cle, lignes]) => ({ enjeu: cle === null ? null : { id: cle as EnjId, titre: titreEnjeu.get(cle) ?? cle }, gaps: lignes }))
 
-    const visesParUneInitiativeActive = (i: (typeof colonnes)[number]): boolean => i.liens.some((l) => l.type === 'vise')
+    const idsSuivis = new Set(gapsSuivis.map((g) => g.id as string))
+    const visaitUnGapSuivi = (i: (typeof colonnes)[number]): boolean => i.liens.some((l) => l.type === 'vise' && idsSuivis.has(l.cible))
     return ok({
       groupes,
       initiatives: colonnes.map((i) => ({ id: i.id, titre: i.titre, statut: i.statut })),
       alertes: {
         gapsSansInitiative: sansInitiative,
-        initiativesSansGap: colonnes.filter((i) => i.statut !== 'cloturee' && !visesParUneInitiativeActive(i)).map((i) => i.id),
+        initiativesSansGap: colonnes.filter((i) => i.statut !== 'cloturee' && !visaitUnGapSuivi(i)).map((i) => i.id),
         gapsSurcharges: surcharges,
       },
     })

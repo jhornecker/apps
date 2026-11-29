@@ -1,5 +1,5 @@
 import { getRouterParam, readRawBody, setResponseHeader, setResponseStatus } from 'h3'
-import { construireEntetesAmont, urlAmont } from '../bff/proxy'
+import { construireEntetesAmont, enteteTelechargement, limiteCorps, urlAmont } from '../bff/proxy'
 
 /** Proxy BFF → API : l'API n'est jamais jointe par le navigateur ; le jeton d'accès est ajouté ici. */
 export default defineEventHandler(async (event) => {
@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
     setResponseStatus(event, 400)
     return { erreur: 'chemin_invalide' }
   }
-  const LIMITE = 1_048_576
+  const LIMITE = limiteCorps(getRouterParam(event, 'chemin') ?? '', useRuntimeConfig().documentsTailleMax)
   if (Number(req.entete('content-length') ?? 0) > LIMITE) {
     setResponseStatus(event, 413)
     return { erreur: 'corps_trop_grand' }
@@ -42,5 +42,7 @@ export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'cache-control', 'no-store')
   const type = reponse.headers.get('content-type')
   if (type !== null) setResponseHeader(event, 'content-type', type)
+  const telechargement = enteteTelechargement(reponse.headers.get('content-disposition'))
+  if (telechargement !== undefined) setResponseHeader(event, 'content-disposition', telechargement)
   return new Uint8Array(await reponse.arrayBuffer())
 })
