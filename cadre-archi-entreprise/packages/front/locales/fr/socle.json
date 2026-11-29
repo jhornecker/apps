@@ -16,7 +16,10 @@
   },
   "session": {
     "compte": "Compte de {nom}",
-    "inconnu": "Utilisateur"
+    "inconnu": "Utilisateur",
+    "menu": "Compte",
+    "deconnecter": "Se déconnecter",
+    "connecter": "Se connecter"
   },
   "role": {
     "architecte": "Architecte",

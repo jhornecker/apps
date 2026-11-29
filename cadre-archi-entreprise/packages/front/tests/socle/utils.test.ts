@@ -164,3 +164,15 @@ describe('markdown', () => {
     expect(avec).toEqual(['components/socle/Markdown.vue'])
   })
 })
+
+describe('cibleDeconnexion', () => {
+  it('accepte un chemin du site ou une URL https, sinon retombe sur l\'accueil', async () => {
+    const { cibleDeconnexion } = await import('~/utils/session')
+    expect(cibleDeconnexion({ redirection: '/' })).toBe('/')
+    expect(cibleDeconnexion({ redirection: '/flash' })).toBe('/flash')
+    expect(cibleDeconnexion({ redirection: 'https://login.microsoftonline.com/x/oauth2/v2.0/logout?a=1' })).toBe('https://login.microsoftonline.com/x/oauth2/v2.0/logout?a=1')
+    for (const mauvais of [undefined, null, {}, { redirection: '' }, { redirection: '//evil.example' }, { redirection: '/\\evil' }, { redirection: 'javascript:alert(1)' }, { redirection: 'http://evil.example' }, { redirection: 12 }]) {
+      expect(cibleDeconnexion(mauvais)).toBe('/')
+    }
+  })
+})
