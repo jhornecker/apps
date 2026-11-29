@@ -1,0 +1,24 @@
+import { err, ok, type Result } from '@cadre/domaine'
+import type { DonneesAdr, DonneesPackRevue, ErreurRendu, RenduDocuments } from '../ports/rendu-documents.ts'
+
+const octets = (texte: string): Uint8Array => Uint8Array.from(texte, (c) => c.charCodeAt(0))
+
+/** Rendu pour les tests : mémorise les données reçues, rend des octets reconnaissables ou une erreur programmée. */
+export class RenduFactice implements RenduDocuments {
+  readonly slides: { adr: DonneesAdr }[] = []
+  readonly packs: DonneesPackRevue[] = []
+  erreur: ErreurRendu | undefined
+  #n = 0
+
+  async slideDecision(donnees: { adr: DonneesAdr }): Promise<Result<Uint8Array, ErreurRendu>> {
+    if (this.erreur !== undefined) return err(this.erreur)
+    this.slides.push(donnees)
+    return ok(octets(`slide-${String(++this.#n)}`))
+  }
+
+  async packRevue(donnees: DonneesPackRevue): Promise<Result<Uint8Array, ErreurRendu>> {
+    if (this.erreur !== undefined) return err(this.erreur)
+    this.packs.push(donnees)
+    return ok(octets(`pack-${String(++this.#n)}`))
+  }
+}

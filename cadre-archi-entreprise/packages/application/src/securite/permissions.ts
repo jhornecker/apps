@@ -43,6 +43,9 @@ export const PERMISSIONS = {
   inscrireAdrARevue: ARCHITECTE,
   deciderAdr: DECIDEUR,
   remplacerAdr: ARCHITECTE,
+  // Sorties pptx (sans IA)
+  genererSlideDecision: ARCHITECTE,
+  genererPackRevue: ARCHITECTE,
   // IA embarquée : propose, ne décide pas
   qualifierDepuisEdb: ARCHITECTE_PORTEUR,
   genererBrouillonAdr: ARCHITECTE,

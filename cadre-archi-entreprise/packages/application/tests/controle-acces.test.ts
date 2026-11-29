@@ -17,7 +17,7 @@ import {
   restaurerVersion,
   type Action,
   type Identite,
-  StockageDocumentsMemoire,
+  StockageDocumentsMemoire, RenduFactice,
   FabriqueGabaritsMemoire, LecteurClasseurMemoire, ZonePreparationMemoire,
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, listerLotsImport, obtenirGabarit, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
@@ -25,7 +25,7 @@ import {
   accepterNcParDerogation, adrEnAttente, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher,
   genererBrouillonAdr, qualifierDepuisEdb,
-  cloreRevue, deciderAdr, inscrireAdrARevue, planifierRevue, proposerAdr, proposerOrdreDuJour, redigerBrouillonAdr, remplacerAdr, validerOrdreDuJour,
+  cloreRevue, deciderAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, proposerAdr, proposerOrdreDuJour, redigerBrouillonAdr, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
 const ID = gap().id as ObjetId
@@ -42,7 +42,7 @@ const base = async (identite: Identite, journal: JournalAccesMemoire) => {
     await depot.ecrire(o, 'x')
     await index.indexer(o)
   }
-  return { depot, index, horloge, identite, journal, documents: new StockageDocumentsMemoire(), preparation: new ZonePreparationMemoire(), lecteur: new LecteurClasseurMemoire(), gabarits: new FabriqueGabaritsMemoire() }
+  return { depot, index, horloge, identite, journal, documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), preparation: new ZonePreparationMemoire(), lecteur: new LecteurClasseurMemoire(), gabarits: new FabriqueGabaritsMemoire() }
 }
 const INI = objets.initiative().id as IniId
 const REV = objets.revue().id as RevId
@@ -112,6 +112,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
     deciderAdr(await avec(i, j, objets.adr({ statut: 'propose', liens: [{ type: 'inscrit_a', cible: REV, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide' })))({ id: 'ADR-001' as never, revue: REV, issue: 'accepte' }),
   remplacerAdr: async (i, j) =>
     remplacerAdr(await avec(i, j, objets.adr({ statut: 'accepte' }), objets.adr({ id: 'ADR-002', statut: 'accepte' })))({ id: 'ADR-001' as never, remplacePar: 'ADR-002' as never }),
+  genererSlideDecision: async (i, j) => genererSlideDecision(await avec(i, j, objets.adr()))({ adr: 'ADR-001' as never }),
+  genererPackRevue: async (i, j) => genererPackRevue(await avec(i, j, objets.revue()))({ revue: REV }),
   planifierRevue: async (i, j) => planifierRevue(await base(i, j))({ instance: 'design_authority', date: '2026-12-03', dureeMin: 60 }),
   proposerOrdreDuJour: async (i, j) => proposerOrdreDuJour(await avec(i, j, objets.revue()))({ revue: REV }),
   validerOrdreDuJour: async (i, j) => validerOrdreDuJour(await avec(i, j, objets.revue()))({ revue: REV, sujets: [] }),

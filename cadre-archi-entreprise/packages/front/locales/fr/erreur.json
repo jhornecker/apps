@@ -15,6 +15,8 @@
   "initiative_transitoire_sans_echeance": "Une initiative transitoire exige une échéance.",
   "objet_deja_existant": "Un objet porte déjà cet ID.",
   "piece_jointe_refusee": "Le document est refusé (type ou taille).",
+  "rendu_indisponible": "Le service de génération pptx est indisponible. Réessayez dans un instant.",
+  "rendu_refuse": "Le service de génération pptx a refusé la demande.",
   "import_refuse": "Le fichier d'import est refusé.",
   "inconnue": "L'opération a été refusée par le serveur.",
   "date_revue_requise": "Une dérogation maintenue exige une nouvelle date de revue.",

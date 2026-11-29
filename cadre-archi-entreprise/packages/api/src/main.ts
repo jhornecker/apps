@@ -4,6 +4,7 @@ import { creerAssistant, JournalIaFichier } from '@cadre/adaptateur-assistant'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
 import { DepotFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
+import { RenduDocumentsHttp } from '@cadre/adaptateur-rendu'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { TYPES_OBJET, type Objet } from '@cadre/domaine'
@@ -38,6 +39,7 @@ try {
       horloge: horlogeSysteme,
       journal: journalAccesJson(),
       documents: new StockageDocumentsFichiers(configuration.racineReferentiel),
+      rendu: new RenduDocumentsHttp({ url: configuration.rendu.url, delaiMs: configuration.rendu.delaiMs, langue: configuration.rendu.langue, client: configuration.rendu.client }),
       tailleMaxDocument: configuration.tailleMaxDocument,
       preparation: new ZonePreparationFichiers(configuration.dossierPreparation),
       lecteur: new LecteurXlsx(),

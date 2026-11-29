@@ -29,6 +29,9 @@ export type ErreurMetier =
   | { readonly code: 'nc_remediation_sans_gap'; readonly nc: NcId }
   | { readonly code: 'initiative_transitoire_sans_echeance'; readonly initiative: IniId }
   | { readonly code: 'objet_deja_existant'; readonly id: string }
+  /** Service de rendu : absent (réseau, délai) ou entrée refusée. */
+  | { readonly code: 'rendu_indisponible' }
+  | { readonly code: 'rendu_refuse' }
   | { readonly code: 'piece_jointe_refusee'; readonly raison: 'type' | 'taille' | 'vide' | 'nom' }
   /** Fichier d'import refusé : `feuille`, `ligne` et `colonne` situent le problème quand il y en a un. */
   | {

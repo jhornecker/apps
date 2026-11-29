@@ -20,11 +20,13 @@ import {
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes, type DepsImport,
 } from './commandes/import.ts'
 import { listerLotsImport, lireLotImport, obtenirGabarit } from './requetes/import.ts'
+import { genererPackRevue, genererSlideDecision } from './commandes/rendu.ts'
 import { genererBrouillonAdr, qualifierDepuisEdb, type DepsAssistant } from './commandes/assistant.ts'
+import type { RenduDocuments } from './ports/rendu-documents.ts'
 import type { StockageDocuments } from './ports/stockage-documents.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & { documents: StockageDocuments; tailleMaxDocument?: number }
+export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number }
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
@@ -86,6 +88,9 @@ export const composerUseCases = (deps: DepsApplication) => {
     validerObjetsImportes: validerObjetsImportes(deps),
     rejeterObjetImporte: rejeterObjetImporte(deps),
     fusionnerObjetImporte: fusionnerObjetImporte(deps),
+    // Sorties pptx
+    genererSlideDecision: genererSlideDecision(deps),
+    genererPackRevue: genererPackRevue(deps),
     // Revues d'architecture
     planifierRevue: planifierRevue(deps),
     proposerOrdreDuJour: proposerOrdreDuJour(deps),

@@ -159,6 +159,9 @@ importers:
       '@cadre/adaptateur-identite':
         specifier: workspace:*
         version: link:../adaptateurs/identite
+      '@cadre/adaptateur-rendu':
+        specifier: workspace:*
+        version: link:../adaptateurs/rendu
       '@cadre/adaptateur-sqlite':
         specifier: workspace:*
         version: link:../adaptateurs/sqlite

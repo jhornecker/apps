@@ -15,6 +15,8 @@ export type ConfigurationApi = {
   readonly tailleMaxImport: number
   /** Taille maximale d'une pièce jointe, en octets. */
   readonly tailleMaxDocument: number
+  /** Service de rendu pptx (réseau interne). */
+  readonly rendu: { readonly url: string; readonly delaiMs: number; readonly langue: string; readonly client: string }
   readonly oidc: { readonly emetteur: string; readonly audience: string; readonly claimGroupes: string }
   /** Identifiants de groupes de l'IdP, par rôle. */
   readonly groupes: Readonly<Record<Role, readonly string[]>>
@@ -53,6 +55,22 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     { nom: 'CADRE_TRACES_IA', defaut: './traces-local/ia.jsonl' },
     { nom: 'CADRE_IMPORT_TAILLE_MAX', defaut: String(10 * 1024 * 1024), valider: entierEntre(1, 50 * 1024 * 1024) },
     { nom: 'CADRE_DOCUMENTS_TAILLE_MAX', defaut: String(20 * 1024 * 1024), valider: entierEntre(1, 200 * 1024 * 1024) },
+    // Réseau interne : http est permis, mais jamais d'identifiants dans l'URL.
+    {
+      nom: 'CADRE_RENDU_URL',
+      defaut: 'http://127.0.0.1:8000',
+      valider: (v: string) => {
+        try {
+          const u = new URL(v)
+          return (u.protocol === 'http:' || u.protocol === 'https:') && u.username === '' && u.password === '' ? undefined : 'URL http(s) sans identifiants attendue'
+        } catch {
+          return 'URL attendue'
+        }
+      },
+    },
+    { nom: 'CADRE_RENDU_DELAI_MS', defaut: '30000', valider: entierEntre(1000, 300000) },
+    { nom: 'CADRE_RENDU_LANGUE', defaut: 'fr', valider: (v: string) => (/^[a-z0-9_-]{1,32}$/.test(v) ? undefined : 'code attendu') },
+    { nom: 'CADRE_RENDU_CLIENT', defaut: 'defaut', valider: (v: string) => (/^[a-z0-9_-]{1,32}$/.test(v) ? undefined : 'code attendu') },
     { nom: 'CADRE_OIDC_ISSUER', obligatoire: true, valider: urlSure },
     { nom: 'CADRE_OIDC_AUDIENCE', obligatoire: true },
     { nom: 'CADRE_OIDC_CLAIM_GROUPES', defaut: 'groups' },
@@ -71,6 +89,7 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     fichierTracesIa: p.texte('CADRE_TRACES_IA'),
     tailleMaxImport: Number(p.texte('CADRE_IMPORT_TAILLE_MAX')),
     tailleMaxDocument: Number(p.texte('CADRE_DOCUMENTS_TAILLE_MAX')),
+    rendu: { url: p.texte('CADRE_RENDU_URL'), delaiMs: Number(p.texte('CADRE_RENDU_DELAI_MS')), langue: p.texte('CADRE_RENDU_LANGUE'), client: p.texte('CADRE_RENDU_CLIENT') },
     oidc: {
       emetteur: p.texte('CADRE_OIDC_ISSUER'),
       audience: p.texte('CADRE_OIDC_AUDIENCE'),
