@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, ref } from 'vue'
 import SectionLiens from '~/components/fiches/SectionLiens.vue'
 import Carte from '~/components/socle/Carte.vue'
+import EtatVide from '~/components/socle/EtatVide.vue'
 import Tableau from '~/components/socle/Tableau.vue'
 import { creerI18n } from '~/i18n/options'
 import { messages } from '~/i18n/messages'
@@ -82,21 +83,41 @@ describe('SectionLiens gérable', () => {
   let ecrire: ReturnType<typeof vi.fn>
   beforeEach(() => {
     ecrire = vi.fn(async () => ({}))
-    vi.stubGlobal('useApi', () => ({ lire: vi.fn(async () => []), ecrire }))
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
+    vi.stubGlobal('useApi', () => ({ lire: vi.fn(async () => [{ id: 'REG-SAAS-03', type: 'regle', titre: 'Autre règle', statut: 'active' }]), ecrire }))
     vi.stubGlobal('useFormatChamp', () => (c: { valeur: unknown }) => String(c.valeur ?? ''))
     vi.stubGlobal('useI18nStatut', () => ({ libelleStatut: (_t: string, s: string) => s }))
     vi.stubGlobal('computed', computed)
     vi.stubGlobal('ref', ref)
   })
   afterEach(() => { vi.unstubAllGlobals() })
-  const global = { plugins: [creerI18n()], components: { Carte, Tableau }, stubs: { IdLink: { props: ['id'], template: '<a>{{ id }}</a>' }, Pill: true, TexteAvecIds: true, FormulaireCommande: { props: ['action', 'idObjet'], emits: ['fait', 'ferme'], template: '<div class="formulaire-stub">{{ action.cle }}</div>' } } }
+  const global = { plugins: [creerI18n()], components: { Carte, EtatVide, Tableau }, stubs: { IdLink: { props: ['id'], template: '<a>{{ id }}</a>' }, Pill: true, TexteAvecIds: true, FormulaireCommande: { props: ['action', 'idObjet'], emits: ['fait', 'ferme'], template: '<div class="formulaire-stub">{{ action.cle }}</div>' } } }
   const section = (gerable: boolean) => construireFiche(adr(gerable ? GERABLES : undefined)).sections.find((s) => s.cle === 'sortant_agit_sur') ?? { cle: '', sens: 'sortant' as const, colonnes: [], lignes: [] }
 
-  it('liste gérable : « Ajouter » ouvre le formulaire du lien, chaque ligne a son « Retirer »', async () => {
-    const w = mount(SectionLiens, { props: { section: section(true), idObjet: 'ADR-001' }, global })
+  it('liste gérable : le « + » ouvre l\'écran de recherche commun, puis le formulaire des seuls attributs ; chaque ligne a son « Retirer »', async () => {
+    const w = mount(SectionLiens, { props: { section: section(true), idObjet: 'ADR-001' }, global, attachTo: document.body })
     expect(w.find('.btn-retirer').attributes('aria-label')).toBe('Retirer REG-SAAS-02 de la liste')
     await w.find('.carte-action button').trigger('click')
+    await flushPromises()
+    expect(document.querySelector('dialog h2')?.textContent).toBe('Viser une règle')
+    ;(document.querySelector('.resultats button') as HTMLButtonElement).click()
+    await flushPromises()
     expect(w.find('.formulaire-stub').text()).toBe('lier_agit_sur')
+    w.unmount()
+  })
+  it('un lien sans attribut part directement après le choix dans la recherche (aucun formulaire)', async () => {
+    const gap = { objet: { id: 'G-01', type: 'gap', titre: 'g', statut: 'ouvert' }, sortants: [], entrants: [], liensGerables: [{ lien: 'sert', cibles: ['enjeu'] }] } as never
+    const s = construireFiche(gap).sections.find((x) => x.cle === 'sortant_sert') ?? { cle: '', sens: 'sortant' as const, colonnes: [], lignes: [] }
+    const w = mount(SectionLiens, { props: { section: s, idObjet: 'G-01' }, global, attachTo: document.body })
+    await w.find('.carte-action button').trigger('click')
+    await flushPromises()
+    ;(document.querySelector('.resultats button') as HTMLButtonElement).click()
+    await flushPromises()
+    expect(w.find('.formulaire-stub').exists()).toBe(false)
+    expect(ecrire).toHaveBeenCalledWith('commandes/gererLien', 'POST', { id: 'G-01', action: 'ajouter', lien: { type: 'sert', cible: 'REG-SAAS-03' } })
+    expect(w.emitted('change')).toHaveLength(1)
+    w.unmount()
   })
   it('retirer appelle gererLien avec type et cible, puis demande de relire la fiche', async () => {
     const w = mount(SectionLiens, { props: { section: section(true), idObjet: 'ADR-001' }, global })

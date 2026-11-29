@@ -109,7 +109,7 @@ describe('séance : refus nommé et actions de suivi', () => {
   })
   it('chaque action a ses boutons Modifier et Supprimer, même sur une revue close ; supprimer appelle la commande', async () => {
     const w = mount(OngletSeance, { props: { fiche: fiche([{ libelle: 'Note', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' }]) }, global, attachTo: document.body })
-    expect(w.find('.actions-suivi').text()).toContain('Note')
+    expect(w.text()).toContain('Note')
     expect((w.find('select').element as HTMLSelectElement).value).toBe('a_faire')
     expect(w.find('[aria-label="Modifier l\'action Note"]').exists()).toBe(true)
     await w.find('[aria-label="Supprimer l\'action Note"]').trigger('click')
@@ -128,7 +128,7 @@ describe('séance : refus nommé et actions de suivi', () => {
   })
   it('le statut d\'une action se change sur place, sans dialogue', async () => {
     const w = mount(OngletSeance, { props: { fiche: fiche([{ libelle: 'Note', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' }]) }, global, attachTo: document.body })
-    await w.find('.actions-suivi select').setValue('fait')
+    await w.find('select[aria-label="Statut de l\'action Note"]').setValue('fait')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/gererActionRevue', 'POST', { revue: 'REV-2026-09', operation: 'modifier', index: 0, action: { libelle: 'Note', responsable: 'm.martin', echeance: '2027-01-15', statut: 'fait' } })
     w.unmount()
@@ -150,7 +150,7 @@ describe('séance : refus nommé et actions de suivi', () => {
     const ligne = (id: string, issue: string | null) => ({ id, type: 'adr', titre: `Titre ${id}`, statut: 'propose', champs: [{ cle: 'ordre', format: 'nombre', valeur: 1 }, { cle: 'issue', format: 'code', code: 'lien_issue', valeur: issue }] })
     const f = { id: 'REV-2026-09', type: 'revue', statut: 'planifiee', titre: 'DA', brut: {}, sections: [{ cle: 'entrant_inscrit_a_adr', sens: 'entrant', colonnes: [], lignes: [ligne('ADR-002', null), ligne('ADR-006', 'reporte')] }], onglets: [] } as never
     const w = mount(OngletSeance, { props: { fiche: f }, global, attachTo: document.body })
-    const lignes = w.findAll('.tableau-odj tbody tr')
+    const lignes = w.findAll('tbody tr')
     expect(lignes).toHaveLength(2)
     expect(lignes[0]?.text()).toContain('Titre ADR-002')
     expect(lignes[1]?.text()).toContain('Reporté')

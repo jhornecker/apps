@@ -2,11 +2,12 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Colonne } from '~/components/socle/Tableau.vue'
-import BoutonPlus from '~/components/socle/BoutonPlus.vue'
+import ListeGeree from '~/components/socle/ListeGeree.vue'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
 import { lireErreurApi } from '~/utils/actions'
 import type { LigneLienVue, SectionVue } from '~/utils/fiches/types'
-import { actionAjoutLien, corpsRetraitLien, LISTES_INVERSES, optionsAttributLien } from '~/utils/liens'
+import { construireCorps, type ActionConfig } from '~/utils/actions'
+import { actionAjoutLien, avecCible, champCible, corpsRetraitLien, LISTES_INVERSES, optionsAttributLien } from '~/utils/liens'
 import CelluleLien from './CelluleLien.vue'
 
 /**
@@ -17,7 +18,7 @@ import CelluleLien from './CelluleLien.vue'
 const props = defineProps<{ section: SectionVue; idObjet?: string }>()
 const emit = defineEmits<{ change: [] }>()
 const api = useApi()
-const ajout = ref(false)
+const formulaire = ref<ActionConfig | undefined>(undefined)
 const erreur = ref('')
 const retrait = ref<string | undefined>(undefined)
 const inverse = computed(() => (props.section.gerable?.inverse ? LISTES_INVERSES[props.section.cle] : undefined))
@@ -44,9 +45,35 @@ const retirer = async (cible: string): Promise<void> => {
     retrait.value = undefined
   }
 }
-const ajoute = (): void => {
-  ajout.value = false
+const termine = (): void => {
+  formulaire.value = undefined
   emit('change')
+}
+/** Le « + » ouvre l'écran de recherche commun, sur les types et statuts de la cible de l'action. */
+const ajoutConfig = computed(() => {
+  const a = action.value
+  const c = a === undefined ? undefined : champCible(a)
+  if (!gerable.value || a === undefined || c?.types === undefined) return undefined
+  return { libelle: t('action.lien.ajouter'), recherche: { titre: te(`action.titre.${a.cle}`) ? t(`action.titre.${a.cle}`) : a.cle, types: c.types, statuts: c.statuts } }
+})
+/** Cible choisie : la commande part directement si le lien n'a pas d'attribut à saisir, sinon le formulaire ne demande que les attributs. */
+const apresChoix = async (cible: { id: string }): Promise<void> => {
+  const a = action.value
+  if (a === undefined || props.idObjet === undefined) return
+  erreur.value = ''
+  const reduite = avecCible(a, cible.id)
+  if (reduite.champs.length > 0) {
+    formulaire.value = reduite
+    return
+  }
+  try {
+    await api.ecrire(`commandes/${reduite.commande}`, 'POST', construireCorps(reduite, {}, props.idObjet).corps)
+    emit('change')
+  } catch (e) {
+    const err = lireErreurApi(e)
+    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
+    erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
+  }
 }
 const { t, te } = useI18n()
 const formater = useFormatChamp()
@@ -61,7 +88,6 @@ const colonnes = computed<Colonne[]>(() => [
   { cle: 'titre', libelle: t('fiche.champ.titre') },
   { cle: 'statut', libelle: t('fiche.champ.statut'), texte: (l) => String(l['statutTexte'] ?? '') },
   ...props.section.colonnes.map((c) => ({ cle: `c_${c.cle}`, libelle: t(`fiche.champ.${c.cle}`) })),
-  ...(gerable.value ? [{ cle: 'retirer', libelle: t('action.lien.colonne_actions') }] : []),
 ])
 const lignes = computed(() =>
   props.section.lignes.map((l: LigneLienVue) => ({
@@ -78,93 +104,82 @@ const lignes = computed(() =>
 </script>
 
 <template>
-  <Carte :titre="titre">
-    <template
-      v-if="gerable"
-      #action
-    >
-      <BoutonPlus
-        :libelle="t('action.lien.ajouter')"
-        @click="ajout = true"
+  <ListeGeree
+    :titre="titre"
+    :colonnes="colonnes"
+    :lignes="lignes"
+    cle-ligne="id"
+    :ajout="ajoutConfig"
+    :vide="{ titre: t('fiche.section.aucun') }"
+    :deja-pris="lignes.map((l) => l.id)"
+    @choisi="apresChoix"
+  >
+    <template #avant>
+      <p
+        v-if="erreur"
+        class="erreur"
+        role="alert"
+      >
+        {{ erreur }}
+      </p>
+      <FormulaireCommande
+        v-if="formulaire"
+        :action="formulaire"
+        :id-objet="idObjet"
+        @fait="termine"
+        @ferme="formulaire = undefined"
       />
     </template>
-    <p
-      v-if="erreur"
-      class="erreur"
-      role="alert"
+    <template #cell-id="{ valeur }">
+      <IdLink :id="String(valeur)" />
+    </template>
+    <template
+      v-for="c in section.colonnes.filter((x) => x.format === 'texte')"
+      :key="c.cle"
+      #[`cell-c_${c.cle}`]="{ valeur }"
     >
-      {{ erreur }}
-    </p>
-    <FormulaireCommande
-      v-if="ajout && action"
-      :action="action"
-      :id-objet="idObjet"
-      @fait="ajoute"
-      @ferme="ajout = false"
-    />
-    <Tableau
-      v-if="lignes.length > 0"
-      :colonnes="colonnes"
-      :lignes="lignes"
-      cle-ligne="id"
+      <TexteAvecIds :texte="String(valeur ?? '')" />
+    </template>
+    <template
+      v-for="c in colonnesEditables"
+      :key="`ed-${c.cle}`"
+      #[`cell-c_${c.cle}`]="{ ligne, valeur }"
     >
-      <template #cell-id="{ valeur }">
-        <IdLink :id="String(valeur)" />
-      </template>
-      <template
-        v-for="c in section.colonnes.filter((x) => x.format === 'texte')"
-        :key="c.cle"
-        #[`cell-c_${c.cle}`]="{ valeur }"
-      >
-        <TexteAvecIds :texte="String(valeur ?? '')" />
-      </template>
-      <template
-        v-for="c in colonnesEditables"
-        :key="`ed-${c.cle}`"
-        #[`cell-c_${c.cle}`]="{ ligne, valeur }"
-      >
-        <CelluleLien
-          :id-objet="String(idObjet)"
-          :lien="ligne['lien'] as never"
-          :attribut="c.cle"
-          :libelle="String(valeur ?? '')"
-          :code="c.code ?? c.cle"
-          @change="emit('change')"
-        />
-      </template>
-      <template
-        v-if="gerable"
-        #cell-retirer="{ ligne }"
-      >
-        <button
-          v-if="!ligne['c_issue']"
-          type="button"
-          class="btn-lien btn-retirer"
-          :aria-label="t('action.lien.retirer_libelle', { id: String(ligne['id']) })"
-          :disabled="retrait !== undefined"
-          @click="retirer(String(ligne['id']))"
-        >
-          {{ t('action.lien.retirer') }}
-        </button>
-      </template>
-      <template #cell-statut="{ ligne }">
-        <MenuStatut
-          v-if="ligne['statut'] && ligne['type']"
-          :id="String(ligne['id'])"
-          :type="ligne['type'] as never"
-          :statut="String(ligne['statut'])"
-          :atteignables="ligne['atteignables'] as readonly string[]"
-          @change="emit('change')"
-        />
-      </template>
-    </Tableau>
-    <p
-      v-else
-      class="aucun"
+      <CelluleLien
+        :id-objet="String(idObjet)"
+        :lien="ligne['lien'] as never"
+        :attribut="c.cle"
+        :libelle="String(valeur ?? '')"
+        :code="c.code ?? c.cle"
+        @change="emit('change')"
+      />
+    </template>
+    <template #cell-statut="{ ligne }">
+      <MenuStatut
+        v-if="ligne['statut'] && ligne['type']"
+        :id="String(ligne['id'])"
+        :type="ligne['type'] as never"
+        :statut="String(ligne['statut'])"
+        :atteignables="ligne['atteignables'] as readonly string[]"
+        @change="emit('change')"
+      />
+    </template>
+    <template
+      v-if="gerable"
+      #gestes="{ ligne }"
     >
-      {{ t('fiche.section.aucun') }}
-    </p>
-  </Carte>
+      <button
+        v-if="!ligne['c_issue']"
+        type="button"
+        class="btn-lien btn-retirer"
+        :aria-label="t('action.lien.retirer_libelle', { id: String(ligne['id']) })"
+        :disabled="retrait !== undefined"
+        @click="retirer(String(ligne['id']))"
+      >
+        {{ t('action.lien.retirer') }}
+      </button>
+    </template>
+  </ListeGeree>
 </template>
 
 <style scoped>

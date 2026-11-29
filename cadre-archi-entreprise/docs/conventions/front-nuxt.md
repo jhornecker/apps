@@ -47,6 +47,21 @@ packages/front/
 - **Une liste de liens sortants se gère sur place** : « Ajouter » (cible par `ReferenceRecherche`, attributs du lien dans le même dialogue) et « Retirer » par ligne. Le serveur annonce ce qui est gérable (`liensGerables`) ; le front n'affiche les boutons que pour ces listes, le serveur revalide. Les liens à effet de bord gardent leur action dédiée.
 - Ajouter un type de lien gérable = une entrée dans `LIENS_GERABLES` (domaine) et ses attributs dans `utils/liens.ts` ; un test vérifie les textes.
 
+## Composants communs des listes et des pastilles (E12)
+
+Une liste d'objets, un ajout, un statut : **un seul composant chacun**, piloté par configuration. On n'en recode pas un par écran.
+
+| Besoin | Composant | Configuré par |
+| --- | --- | --- |
+| Une liste avec « + » et gestes par ligne | `ListeGeree` (carte + `Tableau` + `BoutonPlus` + recherche) | `ajout` (absent = lecture seule), `colonnes`, slots `cell-*` et `gestes` |
+| Chercher l'objet à ajouter | `RechercheObjet` (écran ouvert par tout « + », résultats visibles) | types, statuts, `pour`, `multiple` |
+| Les listes de liens d'une fiche | `SectionLiens` (sur `ListeGeree`) | `utils/fiches/configuration.ts`, `LIENS_GERABLES` (serveur), `utils/liens.ts` |
+| Un statut ou une valeur énumérée cliquable | `PastilleEditable` ← `MenuStatut`, `PastilleChamp`, `CelluleLien` | `statutsAtteignables` / `modifiable` annoncés par le serveur |
+| Une cellule de tableau modifiable | `CelluleChamp` (choix : pastille ; texte, nombre, date : saisie sur place) | `modifiable` de la ligne, descripteurs de `utils/edition.ts` |
+| Un formulaire de commande | `FormulaireCommande` | `ActionConfig` (`utils/actions.ts`) |
+
+Règles : un « + » n'apparaît que si l'utilisateur peut ajouter (le serveur l'annonce) ; toute pastille de statut ou de valeur est une `PastilleEditable` — modifiable si le serveur le dit, simple pastille sinon ; aucune liste n'a son propre bouton « Ajouter » ni son propre champ de recherche.
+
 ## Saisie de texte et dépôt de fichiers (E12)
 
 - **Une zone de texte occupe la largeur de son conteneur**, grandit avec le contenu (bornée, puis défile) et reste redimensionnable en hauteur ; `Ctrl/Cmd+Entrée` envoie un commentaire. La hauteur se règle par le CSSOM, jamais par un attribut `style` en ligne (CSP).

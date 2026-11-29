@@ -80,3 +80,15 @@ export const corpsMiseAJourLien = (idObjet: string, lien: Readonly<Record<string
   action: 'ajouter',
   lien: { ...lien, [attribut]: valeur === 'oui' ? true : valeur === 'non' ? false : valeur },
 })
+
+/** Le champ « cible » d'une action d'ajout : le premier champ qui désigne un objet existant (recherche). */
+export const champCible = (action: ActionConfig): ChampForm | undefined => action.champs.find((c) => c.kind === 'reference')
+
+/**
+ * L'action une fois la cible choisie dans l'écran de recherche : le champ cible disparaît du formulaire et devient une valeur
+ * imposée. Plus aucun champ à saisir : la commande part directement ; sinon le formulaire ne demande que les attributs.
+ */
+export const avecCible = (action: ActionConfig, cible: string): ActionConfig => {
+  const c = champCible(action)
+  return c === undefined ? action : { ...action, champs: action.champs.filter((x) => x !== c), constantes: { ...(action.constantes ?? {}), [c.cle]: cible } }
+}

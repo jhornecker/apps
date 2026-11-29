@@ -49,5 +49,12 @@
   "cellule": {
     "modifier": "Modifier",
     "vide": "—"
+  },
+  "recherche": {
+    "champ": "Rechercher",
+    "ajoute": "Ajouté",
+    "ajouter": "Ajouter",
+    "aucun": "Aucun objet ne correspond.",
+    "fermer": "Fermer"
   }
 }

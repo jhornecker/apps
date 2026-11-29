@@ -6,9 +6,8 @@ import { estId, typeDeId } from '~/utils/ids'
 import type { FicheVue } from '~/utils/fiches/types'
 import type { Reference } from '~/utils/references'
 import { configActionRevue, corpsRetraitAction, type ActionSuivi } from '~/utils/revues'
-import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
-import RechercheSujet from '~/components/fiches/RechercheSujet.vue'
+import ListeGeree from '~/components/socle/ListeGeree.vue'
 import ZoneMarkdown from '~/components/socle/ZoneMarkdown.vue'
 
 /**
@@ -38,7 +37,6 @@ const colonnesInscrits = computed(() => [
   { cle: 'titre', libelle: t('fiche.champ.titre') },
   { cle: 'statut', libelle: t('fiche.champ.statut') },
   { cle: 'issueTexte', libelle: t('fiche.champ.issue') },
-  { cle: 'gestes', libelle: t('action.actions') },
 ])
 const lignesInscrits = computed(() =>
   inscrits.value.map((l) => {
@@ -74,7 +72,8 @@ const retirerInscrit = async (adr: string): Promise<void> => {
 }
 const peutGerer = computed(() => aRole('architecte'))
 /** Écran de recherche (bouton +) : un sujet choisi rejoint la liste proposée, coché, avant validation. */
-const recherche = ref(false)
+/** L'écran de recherche commun, réglé pour l'ordre du jour : ADR décidables et initiatives actives, plusieurs ajouts de suite. */
+const rechercheSujet = { titre: t('seance.ajouter_sujet_titre'), aide: t('seance.ajouter_sujet_aide'), types: ['adr', 'initiative'] as const, pour: 'ordre_du_jour' as const, multiple: true }
 const ajoute = (r: Reference): void => {
   const type = typeDeId(r.id)
   if ((type === 'adr' || type === 'initiative') && !propositions.value.some((x) => x.id === r.id)) {
@@ -85,6 +84,13 @@ const ajoute = (r: Reference): void => {
 /** Actions de suivi : ajout, modification et suppression à tout moment (revue close comprise). */
 const actionsSuivi = computed(() => (Array.isArray(props.fiche.brut['actions']) ? (props.fiche.brut['actions'] as ActionSuivi[]) : []))
 const edition = ref<{ config: ActionConfig } | undefined>(undefined)
+const colonnesActions = computed(() => [
+  { cle: 'libelle', libelle: t('seance.col_action') },
+  { cle: 'responsable', libelle: t('seance.col_responsable') },
+  { cle: 'echeance', libelle: t('seance.col_echeance') },
+  { cle: 'statut', libelle: t('seance.col_statut') },
+])
+const lignesActions = computed(() => actionsSuivi.value.map((a, rang) => ({ rang, libelle: a.libelle, responsable: a.responsable, echeance: a.echeance, statut: a.statut, action: a })))
 /** Changer le statut d'une action se fait sur place, sans dialogue : c'est le geste le plus fréquent. */
 const changerStatut = async (i: number, a: ActionSuivi, statut: string): Promise<void> => {
   message.value = ''
@@ -191,83 +197,72 @@ const decider = (adr: string): void => {
     >
       {{ message }}
     </p>
-    <Carte :titre="t('seance.odj')">
-      <template
-        v-if="peutGerer && !cloturee"
-        #action
-      >
-        <BoutonPlus
-          :libelle="t('seance.ajouter_sujet_bouton')"
-          @click="recherche = true"
+    <ListeGeree
+      :titre="t('seance.odj')"
+      :colonnes="colonnesInscrits"
+      :lignes="lignesInscrits"
+      cle-ligne="id"
+      :ajout="peutGerer && !cloturee ? { libelle: t('seance.ajouter_sujet_bouton'), recherche: rechercheSujet } : undefined"
+      :vide="propositions.length === 0 ? { titre: t('seance.odj_vide'), texte: t('seance.odj_vide_texte') } : undefined"
+      :deja-pris="[...inscrits.map((l) => l.id), ...propositions.map((x) => x.id)]"
+      @choisi="ajoute"
+    >
+      <template #avant>
+        <p
+          v-if="fiche.brut['ordreDuJourValideLe']"
+          class="info"
+        >
+          {{ t('seance.odj_valide') }}
+        </p>
+        <p
+          v-if="nonPrets.length > 0"
+          class="erreur"
+          role="status"
+        >
+          {{ t('seance.non_prets') }}
+          <IdLink
+            v-for="a in nonPrets"
+            :id="a"
+            :key="a"
+          />
+        </p>
+      </template>
+      <template #cell-id="{ valeur }">
+        <IdLink :id="String(valeur)" />
+      </template>
+      <template #cell-statut="{ ligne }">
+        <MenuStatut
+          v-if="ligne['statut'] && ligne['type']"
+          :id="String(ligne['id'])"
+          :type="ligne['type'] as never"
+          :statut="String(ligne['statut'])"
+          :atteignables="ligne['atteignables'] as readonly string[]"
+          @change="emit('change')"
         />
       </template>
-      <p
-        v-if="fiche.brut['ordreDuJourValideLe']"
-        class="info"
-      >
-        {{ t('seance.odj_valide') }}
-      </p>
-      <p
-        v-if="nonPrets.length > 0"
-        class="erreur"
-        role="status"
-      >
-        {{ t('seance.non_prets') }}
-        <IdLink
-          v-for="a in nonPrets"
-          :id="a"
-          :key="a"
-        />
-      </p>
-      <EtatVide
-        v-if="inscrits.length === 0 && propositions.length === 0"
-        :titre="t('seance.odj_vide')"
-        :texte="t('seance.odj_vide_texte')"
-      />
-      <Tableau
-        v-if="inscrits.length > 0"
-        class="tableau-odj"
-        :colonnes="colonnesInscrits"
-        :lignes="lignesInscrits"
-        cle-ligne="id"
-      >
-        <template #cell-id="{ valeur }">
-          <IdLink :id="String(valeur)" />
-        </template>
-        <template #cell-statut="{ ligne }">
-          <MenuStatut
-            v-if="ligne['statut'] && ligne['type']"
-            :id="String(ligne['id'])"
-            :type="ligne['type'] as never"
-            :statut="String(ligne['statut'])"
-            :atteignables="ligne['atteignables'] as readonly string[]"
-            @change="emit('change')"
-          />
-        </template>
-        <template #cell-issueTexte="{ valeur }">
-          <span class="issue">{{ valeur }}</span>
-        </template>
-        <template #cell-gestes="{ ligne }">
-          <button
-            v-if="!ligne['issue'] && peutDecider && fiche.statut === 'ordre_du_jour_valide'"
-            type="button"
-            class="discret"
-            @click="decider(String(ligne['id']))"
-          >
-            {{ t('seance.decider') }}
-          </button>
-          <button
-            v-if="!ligne['issue'] && peutGerer && !cloturee && fiche.statut !== 'tenue'"
-            type="button"
-            class="discret danger"
-            :aria-label="t('seance.retirer_sujet', { id: String(ligne['id']) })"
-            :disabled="occupe"
-            @click="retirerInscrit(String(ligne['id']))"
-          >
-            {{ t('seance.action_supprimer') }}
-          </button>
-        </template>
-      </Tableau>
+      <template #cell-issueTexte="{ valeur }">
+        <span class="issue">{{ valeur }}</span>
+      </template>
+      <template #gestes="{ ligne }">
+        <button
+          v-if="!ligne['issue'] && peutDecider && fiche.statut === 'ordre_du_jour_valide'"
+          type="button"
+          class="discret"
+          @click="decider(String(ligne['id']))"
+        >
+          {{ t('seance.decider') }}
+        </button>
+        <button
+          v-if="!ligne['issue'] && peutGerer && !cloturee && fiche.statut !== 'tenue'"
+          type="button"
+          class="discret danger"
+          :aria-label="t('seance.retirer_sujet', { id: String(ligne['id']) })"
+          :disabled="occupe"
+          @click="retirerInscrit(String(ligne['id']))"
+        >
+          {{ t('seance.action_supprimer') }}
+        </button>
+      </template>
       <template v-if="peutGerer && !cloturee">
         <div
           v-if="propositions.length > 0"
@@ -315,104 +310,57 @@ const decider = (adr: string): void => {
           {{ t('seance.proposer_odj') }}
         </button>
       </template>
-    </Carte>
-    <Carte :titre="t('seance.actions')">
+    </ListeGeree>
+    <ListeGeree
+      :titre="t('seance.actions')"
+      :colonnes="colonnesActions"
+      :lignes="lignesActions"
+      cle-ligne="rang"
+      :ajout="peutGerer ? { libelle: t('seance.action_ajouter') } : undefined"
+      :vide="{ titre: t('seance.aucune_action'), texte: t('seance.actions_aide') }"
+      @ajouter="edition = { config: configActionRevue('ajouter') }"
+    >
+      <template #cell-statut="{ ligne }">
+        <select
+          v-if="peutGerer"
+          :value="ligne['statut']"
+          :aria-label="t('seance.statut_action_libelle', { libelle: String(ligne['libelle']) })"
+          @change="changerStatut(Number(ligne['rang']), ligne['action'] as ActionSuivi, ($event.target as HTMLSelectElement).value)"
+        >
+          <option
+            v-for="o in ['a_faire', 'fait', 'abandonne']"
+            :key="o"
+            :value="o"
+          >
+            {{ t(`choix.statut_action.${o}`) }}
+          </option>
+        </select>
+        <template v-else>
+          {{ te(`code.statut_action.${ligne['statut']}`) ? t(`code.statut_action.${ligne['statut']}`) : ligne['statut'] }}
+        </template>
+      </template>
       <template
         v-if="peutGerer"
-        #action
+        #gestes="{ ligne }"
       >
-        <BoutonPlus
-          :libelle="t('seance.action_ajouter')"
-          @click="edition = { config: configActionRevue('ajouter') }"
-        />
+        <button
+          type="button"
+          class="discret"
+          :aria-label="t('seance.action_modifier_libelle', { libelle: String(ligne['libelle']) })"
+          @click="edition = { config: configActionRevue('modifier', ligne['action'] as ActionSuivi, Number(ligne['rang'])) }"
+        >
+          {{ t('seance.action_modifier') }}
+        </button>
+        <button
+          type="button"
+          class="discret danger"
+          :aria-label="t('seance.action_supprimer_libelle', { libelle: String(ligne['libelle']) })"
+          @click="supprimer(Number(ligne['rang']))"
+        >
+          {{ t('seance.action_supprimer') }}
+        </button>
       </template>
-      <EtatVide
-        v-if="actionsSuivi.length === 0"
-        :titre="t('seance.aucune_action')"
-        :texte="t('seance.actions_aide')"
-      />
-      <table
-        v-else
-        class="actions-suivi"
-      >
-        <thead>
-          <tr>
-            <th scope="col">
-              {{ t('seance.col_action') }}
-            </th>
-            <th scope="col">
-              {{ t('seance.col_responsable') }}
-            </th>
-            <th scope="col">
-              {{ t('seance.col_echeance') }}
-            </th>
-            <th scope="col">
-              {{ t('seance.col_statut') }}
-            </th>
-            <th
-              v-if="peutGerer"
-              scope="col"
-              class="visuel-cache"
-            >
-              {{ t('action.actions') }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="(a, i) in actionsSuivi"
-            :key="i"
-            :class="{ termine: a.statut !== 'a_faire' }"
-          >
-            <td class="libelle">
-              {{ a.libelle }}
-            </td>
-            <td>{{ a.responsable }}</td>
-            <td>{{ a.echeance }}</td>
-            <td>
-              <select
-                v-if="peutGerer"
-                :value="a.statut"
-                :aria-label="t('seance.statut_action_libelle', { libelle: a.libelle })"
-                @change="changerStatut(i, a, ($event.target as HTMLSelectElement).value)"
-              >
-                <option
-                  v-for="o in ['a_faire', 'fait', 'abandonne']"
-                  :key="o"
-                  :value="o"
-                >
-                  {{ t(`choix.statut_action.${o}`) }}
-                </option>
-              </select>
-              <template v-else>
-                {{ te(`code.statut_action.${a.statut}`) ? t(`code.statut_action.${a.statut}`) : a.statut }}
-              </template>
-            </td>
-            <td
-              v-if="peutGerer"
-              class="gestes"
-            >
-              <button
-                type="button"
-                class="discret"
-                :aria-label="t('seance.action_modifier_libelle', { libelle: a.libelle })"
-                @click="edition = { config: configActionRevue('modifier', a, i) }"
-              >
-                {{ t('seance.action_modifier') }}
-              </button>
-              <button
-                type="button"
-                class="discret danger"
-                :aria-label="t('seance.action_supprimer_libelle', { libelle: a.libelle })"
-                @click="supprimer(i)"
-              >
-                {{ t('seance.action_supprimer') }}
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </Carte>
+    </ListeGeree>
     <Carte :titre="t('seance.compte_rendu')">
       <template
         v-if="peutGerer && !crEdition"
@@ -483,12 +431,6 @@ const decider = (adr: string): void => {
       :id-objet="fiche.id"
       @fait="edition = undefined; emit('change')"
       @ferme="edition = undefined"
-    />
-    <RechercheSujet
-      v-if="recherche"
-      :deja-pris="[...inscrits.map((l) => l.id), ...propositions.map((x) => x.id)]"
-      @ajoute="ajoute"
-      @ferme="recherche = false"
     />
     <FormulaireCommande
       v-if="decision"

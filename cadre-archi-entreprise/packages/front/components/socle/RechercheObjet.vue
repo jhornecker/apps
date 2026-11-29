@@ -2,21 +2,30 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useReferences } from '~/composables/useReferences'
+import type { TypeObjet } from '~/composables/useI18nStatut'
 import type { Reference } from '~/utils/references'
 
 /**
- * Écran de recherche des sujets de l'ordre du jour : un champ de recherche et, dessous, les résultats toujours visibles
- * (« ID · libellé · statut »). On ajoute autant de sujets qu'on veut sans refermer ; le serveur ne propose que ce qui est
- * inscriptible (ADR décidables, initiatives actives).
+ * Écran de recherche ouvert par tout « + » : un champ et, dessous, les résultats toujours visibles (« ID · libellé · statut »).
+ * Un seul composant pour toutes les listes ; ce qui change (types, statuts, filtre `pour`, titre) vient de la configuration.
+ * `multiple` : on ajoute autant d'objets qu'on veut sans refermer ; sinon le choix referme l'écran.
  */
-const props = defineProps<{ dejaPris: readonly string[] }>()
-const emit = defineEmits<{ ajoute: [sujet: Reference]; ferme: [] }>()
+const props = defineProps<{
+  titre: string
+  aide?: string | undefined
+  types: readonly TypeObjet[]
+  statuts?: readonly string[] | undefined
+  pour?: 'ordre_du_jour' | undefined
+  dejaPris: readonly string[]
+  multiple?: boolean
+}>()
+const emit = defineEmits<{ choisi: [objet: Reference]; ferme: [] }>()
 const { t } = useI18n()
 const dialogue = ref<HTMLDialogElement | null>(null)
 const champ = ref<HTMLInputElement | null>(null)
 const saisie = ref('')
 const ajoutes = ref<readonly string[]>([])
-const { suggestions, etat, saisir, chercher, arreter } = useReferences(useApi().lire, () => ({ types: ['adr', 'initiative'], pour: 'ordre_du_jour' as const }))
+const { suggestions, etat, saisir, chercher, arreter } = useReferences(useApi().lire, () => ({ types: props.types, statuts: props.statuts, pour: props.pour }))
 const precedent = typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null)
 
 onMounted(() => {
@@ -33,7 +42,8 @@ const pris = (id: string): boolean => props.dejaPris.includes(id) || ajoutes.val
 const ajouter = (r: Reference): void => {
   if (pris(r.id)) return
   ajoutes.value = [...ajoutes.value, r.id]
-  emit('ajoute', r)
+  emit('choisi', r)
+  if (props.multiple !== true) dialogue.value?.close()
 }
 </script>
 
@@ -41,27 +51,30 @@ const ajouter = (r: Reference): void => {
   <dialog
     ref="dialogue"
     class="dialogue"
-    aria-labelledby="dlg-sujet"
+    aria-labelledby="dlg-recherche"
     @close="emit('ferme')"
     @cancel="emit('ferme')"
   >
-    <h2 id="dlg-sujet">
-      {{ t('seance.ajouter_sujet_titre') }}
+    <h2 id="dlg-recherche">
+      {{ titre }}
     </h2>
-    <p class="aide">
-      {{ t('seance.ajouter_sujet_aide') }}
+    <p
+      v-if="aide"
+      class="aide"
+    >
+      {{ aide }}
     </p>
     <label
-      for="recherche-sujet"
+      for="recherche-objet"
       class="visuel-cache"
-    >{{ t('seance.ajouter_sujet_champ') }}</label>
+    >{{ t('socle.recherche.champ') }}</label>
     <input
-      id="recherche-sujet"
+      id="recherche-objet"
       ref="champ"
       v-model="saisie"
       type="search"
       autocomplete="off"
-      :placeholder="t('seance.ajouter_sujet_champ')"
+      :placeholder="t('socle.recherche.champ')"
       @input="saisir(saisie)"
     >
     <p
@@ -89,15 +102,15 @@ const ajouter = (r: Reference): void => {
         <span
           v-if="pris(r.id)"
           class="pris"
-        >{{ t('seance.sujet_ajoute') }}</span>
+        >{{ t('socle.recherche.ajoute') }}</span>
         <button
           v-else
           type="button"
           class="ajouter"
-          :aria-label="`${t('seance.sujet_ajouter')} ${r.id}`"
+          :aria-label="`${t('socle.recherche.ajouter')} ${r.id}`"
           @click="ajouter(r)"
         >
-          {{ t('seance.sujet_ajouter') }}
+          {{ t('socle.recherche.ajouter') }}
         </button>
       </li>
     </ul>
@@ -105,7 +118,7 @@ const ajouter = (r: Reference): void => {
       v-else-if="etat === 'repos'"
       class="aide"
     >
-      {{ t('seance.sujet_aucun') }}
+      {{ t('socle.recherche.aucun') }}
     </p>
     <div class="boutons">
       <button
@@ -113,7 +126,7 @@ const ajouter = (r: Reference): void => {
         class="secondaire"
         @click="dialogue?.close()"
       >
-        {{ t('seance.fermer') }}
+        {{ t('socle.recherche.fermer') }}
       </button>
     </div>
   </dialog>
