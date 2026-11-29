@@ -1,11 +1,44 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Colonne } from '~/components/socle/Tableau.vue'
+import { lireErreurApi } from '~/utils/actions'
 import type { LigneLienVue, SectionVue } from '~/utils/fiches/types'
+import { actionAjoutLien, corpsRetraitLien } from '~/utils/liens'
 
-/** Une section de liens de la configuration : un tableau (ID, titre, statut, attributs du lien) dans une carte. */
-const props = defineProps<{ section: SectionVue }>()
+/**
+ * Une section de liens de la configuration : un tableau (ID, titre, statut, attributs du lien) dans une carte. Quand le serveur
+ * annonce la liste gérable (`section.gerable`), on y ajoute un lien par recherche libre et on en retire chaque ligne ; le serveur
+ * reste l'autorité (rôle, état, cohérence) et `change` demande à l'écran de relire la fiche.
+ */
+const props = defineProps<{ section: SectionVue; idObjet?: string }>()
+const emit = defineEmits<{ change: [] }>()
+const api = useApi()
+const ajout = ref(false)
+const erreur = ref('')
+const retrait = ref<string | undefined>(undefined)
+const action = computed(() => (props.section.gerable ? actionAjoutLien(props.section.gerable.lien, props.section.gerable.cibles) : undefined))
+const gerable = computed(() => props.section.gerable !== undefined && props.idObjet !== undefined)
+
+const retirer = async (cible: string): Promise<void> => {
+  if (!props.section.gerable || props.idObjet === undefined || retrait.value !== undefined) return
+  retrait.value = cible
+  erreur.value = ''
+  try {
+    await api.ecrire('commandes/gererLien', 'POST', corpsRetraitLien(props.idObjet, props.section.gerable.lien, cible))
+    emit('change')
+  } catch (e) {
+    const err = lireErreurApi(e)
+    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
+    erreur.value = te(cle) ? t(cle, { champ: '' }) : t('action.lien.erreur_retrait')
+  } finally {
+    retrait.value = undefined
+  }
+}
+const ajoute = (): void => {
+  ajout.value = false
+  emit('change')
+}
 const { t, te } = useI18n()
 const formater = useFormatChamp()
 const { libelleStatut } = useI18nStatut()
@@ -19,6 +52,7 @@ const colonnes = computed<Colonne[]>(() => [
   { cle: 'titre', libelle: t('fiche.champ.titre') },
   { cle: 'statut', libelle: t('fiche.champ.statut'), texte: (l) => String(l['statutTexte'] ?? '') },
   ...props.section.colonnes.map((c) => ({ cle: `c_${c.cle}`, libelle: t(`fiche.champ.${c.cle}`) })),
+  ...(gerable.value ? [{ cle: 'retirer', libelle: t('action.lien.colonne_actions') }] : []),
 ])
 const lignes = computed(() =>
   props.section.lignes.map((l: LigneLienVue) => ({
@@ -34,6 +68,32 @@ const lignes = computed(() =>
 
 <template>
   <Carte :titre="titre">
+    <template
+      v-if="gerable"
+      #action
+    >
+      <button
+        type="button"
+        class="btn-lien"
+        @click="ajout = true"
+      >
+        {{ t('action.lien.ajouter') }}
+      </button>
+    </template>
+    <p
+      v-if="erreur"
+      class="erreur"
+      role="alert"
+    >
+      {{ erreur }}
+    </p>
+    <FormulaireCommande
+      v-if="ajout && action"
+      :action="action"
+      :id-objet="idObjet"
+      @fait="ajoute"
+      @ferme="ajout = false"
+    />
     <Tableau
       v-if="lignes.length > 0"
       :colonnes="colonnes"
@@ -49,6 +109,20 @@ const lignes = computed(() =>
         #[`cell-c_${c.cle}`]="{ valeur }"
       >
         <TexteAvecIds :texte="String(valeur ?? '')" />
+      </template>
+      <template
+        v-if="gerable"
+        #cell-retirer="{ ligne }"
+      >
+        <button
+          type="button"
+          class="btn-lien btn-retirer"
+          :aria-label="t('action.lien.retirer_libelle', { id: String(ligne['id']) })"
+          :disabled="retrait !== undefined"
+          @click="retirer(String(ligne['id']))"
+        >
+          {{ t('action.lien.retirer') }}
+        </button>
       </template>
       <template #cell-statut="{ ligne }">
         <Pill
@@ -69,4 +143,16 @@ const lignes = computed(() =>
 
 <style scoped>
 .aucun { margin: 0; color: var(--texte-secondaire); }
+.erreur { margin: 0 0 0.5rem; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.875rem; }
+.btn-lien {
+  background: none;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-petit);
+  color: var(--couleur-accent);
+  cursor: pointer;
+  font: inherit;
+  padding: 0.125rem 0.625rem;
+}
+.btn-lien:hover:not(:disabled) { background: var(--surface-douce); }
+.btn-lien:disabled { cursor: default; opacity: 0.6; }
 </style>

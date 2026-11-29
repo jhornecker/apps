@@ -1,5 +1,5 @@
 import type { Fiche, Flash, GroupeAdrEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
-import { AdrId, DateIso, EnjId, GapId, IniId, Lien, Objet, ObjetId, QUESTIONS_QUALIFICATION, TypeObjet } from '@cadre/domaine'
+import { AdrId, DateIso, EnjId, GapId, IniId, Lien, Objet, ObjetId, QUESTIONS_QUALIFICATION, TYPES_LIEN, TypeObjet } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -20,6 +20,7 @@ export const SortieFiche = z.object({
   sortants: z.array(z.object({ lien: Lien, cible: Resume.nullable() })),
   entrants: z.array(z.object({ source: Resume, lien: Lien })),
   modifiable: z.array(z.string()),
+  liensGerables: z.array(z.object({ lien: z.enum(TYPES_LIEN), cibles: z.array(TypeObjet) })),
   empreinte: z.string(),
 }) satisfies z.ZodType<Fiche>
 

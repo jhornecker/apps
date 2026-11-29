@@ -14,6 +14,7 @@ import {
   RegId, StatutInitiative, CategorieInitiative, TypeObjet, ClassementInitiative, Echeance, Valeur, SourceReponse,
   LotImport, ObjetPrepare, ResumeLot, PreferencesNotifications, ReglagesNotifications,
   type Result,
+  TYPES_LIEN,
 } from '@cadre/domaine'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { z } from 'zod'
@@ -99,6 +100,11 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'reindexer', strict({}), z.object({ objets: z.number() }), (c) => c.reindexer())
 
   // Modification à la main : champs validés par la liste blanche du type et le schéma, dans le use case
+  const cibleLien = z.strictObject({ type: z.enum(TYPES_LIEN), cible: Id })
+  commande(serveur, deps, 'gererLien', z.union([
+    strict({ id: Id, action: z.literal('ajouter'), lien: Lien, empreinte: optionnel(z.string().max(32)) }),
+    strict({ id: Id, action: z.literal('retirer'), lien: cibleLien, empreinte: optionnel(z.string().max(32)) }),
+  ]), sortieObjet, (c, e) => c.gererLien(e.action === 'ajouter' ? { id: e.id, action: 'ajouter', lien: e.lien, ...(e.empreinte === undefined ? {} : { empreinte: e.empreinte }) } : { id: e.id, action: 'retirer', lien: e.lien, ...(e.empreinte === undefined ? {} : { empreinte: e.empreinte }) }))
   commande(serveur, deps, 'modifierObjet', strict({ id: Id, champs: z.record(z.string().max(64), z.unknown()), empreinte: optionnel(z.string().max(32)) }), sortieObjet, (c, e) => c.modifierObjet({ id: e.id, champs: e.champs, ...(e.empreinte === undefined ? {} : { empreinte: e.empreinte }) }))
 
   // Commentaires et pièces jointes

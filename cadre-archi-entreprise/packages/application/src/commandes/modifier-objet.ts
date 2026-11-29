@@ -16,7 +16,7 @@ export const CORPS_MAX = 100_000
 /** États d'une initiative où son porteur peut encore la modifier : après l'arbitrage, seul l'architecte intervient. */
 const ETATS_PORTEUR: readonly string[] = ['brouillon', 'en_qualification', 'en_instruction']
 
-const roleSurObjet = (objet: Objet, utilisateur: Utilisateur): boolean => {
+export const roleSurObjet = (objet: Objet, utilisateur: Utilisateur): boolean => {
   if (utilisateur.roles.includes('architecte')) return true
   return (
     utilisateur.roles.includes('porteur') &&

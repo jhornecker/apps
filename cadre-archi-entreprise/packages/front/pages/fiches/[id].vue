@@ -136,6 +136,8 @@ const type = computed(() => typeDeId(id.value))
           v-for="s in fiche.sections"
           :key="s.cle"
           :section="s"
+          :id-objet="fiche.id"
+          @change="charger"
         />
         <CitePar :groupes="fiche.citePar" />
       </div>

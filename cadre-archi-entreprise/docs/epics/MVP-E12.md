@@ -20,6 +20,7 @@
 | L4 | `lot/MVP-E12-L4` | F05 Formulaire de modification | Front seul, généré depuis la liste blanche de F04 |
 | L5 | `lot/MVP-E12-L5` | Corrections de l'audit | — |
 | L6 | `lot/MVP-E12-L6` | F06 ADR modifiable après décision · F07 Saisie de commentaire · F08 Dépôt de documents | Retours d'usage regroupés (traités d'un seul tenant) : une règle de modification et deux composants de saisie |
+| L7 | `lot/MVP-E12-L7` | F09 Listes de liens gérables | Toutes les listes de liens des fiches s'ajoutent et se retirent par la recherche de F01 ; une commande générique bornée par une politique du domaine |
 
 ## Principes (repris dans les conventions)
 
@@ -52,7 +53,8 @@
 
 - Résolveur de libellés par lot (`GET /libelles?ids=`) pour les listes et les liens qui ne portent que des IDs.
 - Création à la volée : « Aucune règle ne correspond — créer » depuis le champ de recherche.
-- Édition des liens par le même champ de recherche (ajout, retrait) directement sur la fiche.
+- ~~Édition des liens par le même champ de recherche~~ : fait en L7 (F09).
+- Gérer aussi les listes « Cité par » (liens entrants) depuis la fiche cible, en écrivant dans la source.
 - Recherche de personnes (porteur, décideur) quand l'annuaire de l'IdP sera exposé.
 
 ## Critères de sortie de l'epic
@@ -93,3 +95,11 @@
 - `pnpm verifier` et tests ajoutés (domaine, application, composants). **Lot non audité** (audit demandé après tous les lots).
 - **Vérifié dans Chromium** (vraie page de fiche, API et session simulées) : « Modifier » proposé sur un ADR accepté avec titre, étiquettes et description mais sans décideur ; zone de commentaire pleine largeur qui grandit (76 → 208 px) ; `Ctrl+Entrée` envoie ; input natif masqué ; pastilles de type ; dépôt d'un `.docx` valide avec un `.exe` refusé. Ce contrôle a fait trouver un défaut que les tests unitaires manquaient : un fichier valide déposé avec un refusé **effaçait le message de refus** (ordre des événements) ; corrigé, avec un test du cas mixte.
 - **Non vérifié** : le dépôt par un vrai glisser-déposer de la souris (simulé par l'`input`), l'envoi réel vers l'API, le rendu sous les autres thèmes.
+
+## Lot L7 (F09 · listes de liens gérables)
+- **Politique du domaine** (`LIENS_GERABLES`, `liens-gerables.ts`) : par type source, les liens ajoutables et retirables à la main et leurs types de cibles (inventaire complet dans la feature F09). Un test garantit qu'ils sont tous des couples autorisés et que `accepte`, `remplace`, `remediee_par` et `traite` (effets de bord) n'y figurent pas. Un ADR n'a de liens à gérer que brouillon ou proposé.
+- **Commande `GererLien { id, action: 'ajouter' | 'retirer', lien, empreinte? }`** (rôles : architecte, porteur sur ses initiatives ; contrôle dans le use case, refus journalisé) : refuse un lien hors politique (`lien_non_gerable`), un objet en état non modifiable, un lien vers soi ou vers un objet inexistant, un retrait de lien absent ; inscription : revue planifiée seulement, issue jamais posée ici, pas de désinscription après une issue ; un ADR bloquant non tranché ne vise pas une initiative déjà décidée ; ajouter une cible déjà liée remplace ses attributs ; sans changement réel, aucune version d'historique. Pour `retirer`, type et cible suffisent. `LireFiche` rend `liensGerables` (même calcul que le serveur à l'écriture, `liensGerablesPour`). API : `POST /commandes/gererLien`.
+- **Front** : `SectionLiens` affiche « Ajouter » (dialogue du formulaire par configuration, cible par `ReferenceRecherche`, attributs du lien dérivés de `utils/liens.ts`) et « Retirer » par ligne, uniquement pour les listes que le serveur annonce ; un refus s'affiche sous le titre ; la fiche est relue après chaque changement.
+- `pnpm verifier` : 1 400 tests, 0 violation.
+- **Non vérifié** : le parcours dans un navigateur connecté à la vraie API ; **lot non audité**.
+- **Limites assumées** : les listes « Cité par » (entrantes) ne se gèrent pas ; pas de retrait groupé ; pas de confirmation avant un retrait (le lien se rajoute par la même liste, l'historique garde la version précédente).
