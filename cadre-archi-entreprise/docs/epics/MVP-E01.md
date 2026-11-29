@@ -58,8 +58,15 @@ L2 dérive de l'epic après fusion de L1.
 - Lockfile obligatoire : échec explicite s'il est absent.
 
 ## Critères de sortie de l'epic
-- [ ] `pnpm verifier` passe à la racine du projet
-- [ ] `pnpm audit --audit-level high` ne remonte rien
-- [ ] pytest du service de rendu passe
-- [ ] Images construites, stack démarrée, volume persistant vérifié (si Docker disponible)
-- [ ] Features E01 cochées dans le backlog
+- [x] `pnpm verifier` passe à la racine du projet
+- [x] `pnpm audit --audit-level high` ne remonte rien
+- [x] pytest du service de rendu passe
+- [x] Images construites, stack démarrée, volume persistant vérifié (si Docker disponible)
+- [x] Features E01 cochées dans le backlog
+
+## Bilan
+- Vérifié localement : `pnpm verifier` (27 tests, 0 violation de dépendances), `pnpm audit --audit-level high` propre, pytest (2 tests), stack Docker démarrée (3 conteneurs sains), volume persistant après `down`/`up`, api et rendu non publiés, rendu sans accès sortant, utilisateurs non root.
+- Non vérifié : l'exécution du workflow GitHub Actions (premier passage au push).
+- Vitest monté en 4+ pour corriger `tinypool` (critique) ; à réévaluer si un plugin se plaint.
+- Build Docker derrière un proxy : secret optionnel `ca` (voir `docker-compose` et les Dockerfiles).
+- Prochain epic : MVP-E02 · Domaine (séquence : F01 → F02 → F03 → F04).
