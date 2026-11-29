@@ -1,0 +1,51 @@
+{
+  "gabarits": "Gabarits xlsx",
+  "gabarits_aide": "Téléchargez le gabarit, remplissez-le, puis déposez-le ci-contre.",
+  "gabarit": {
+    "regles": "Règles",
+    "gaps-enjeux": "Enjeux et gaps",
+    "initiatives": "Plan projets (initiatives)",
+    "applications": "Applications"
+  },
+  "depot": "Dépôt",
+  "depot_aide": "Un classeur .xlsx issu d'un gabarit. Rien n'entre dans le référentiel avant votre validation.",
+  "choisir": "Choisir un classeur .xlsx",
+  "envoi": "Envoi…",
+  "refuse": "Le fichier est refusé (format, macros, formules, taille ou structure).",
+  "lots": "Lots déposés",
+  "aucun_lot": "Aucun lot",
+  "aucun_lot_texte": "Déposez un classeur pour préparer un import.",
+  "a_revoir": "{n} à revoir",
+  "revue": "Revue du lot {lot}",
+  "valider_tout": "Valider les objets sans erreur",
+  "ligne": "Ligne",
+  "type": "Type",
+  "problemes": "Points à revoir",
+  "valider": "Valider",
+  "corriger": "Corriger",
+  "fusionner": "Fusionner",
+  "rejeter": "Rejeter",
+  "reserve_titre": "Réservé aux architectes",
+  "reserve_texte": "L'import et sa revue sont réservés au rôle architecte.",
+  "statut": {
+    "a_revoir": "À revoir",
+    "valide": "Validé",
+    "rejete": "Rejeté",
+    "fusionne": "Fusionné"
+  },
+  "erreur": {
+    "requis": "obligatoire",
+    "code_inconnu": "code inconnu",
+    "nombre_invalide": "nombre invalide",
+    "date_invalide": "date invalide",
+    "id_invalide": "ID invalide",
+    "valeur_invalide": "valeur invalide",
+    "id_famille_incoherente": "ID incohérent avec la famille",
+    "lien_cible_inconnue": "cible du lien inconnue"
+  },
+  "doublon": {
+    "id_fichier": "ID en double dans le fichier",
+    "id_referentiel": "ID déjà dans le référentiel",
+    "titre_proche": "titre proche"
+  }
+}

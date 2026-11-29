@@ -1,0 +1,28 @@
+{
+  "odj": "Ordre du jour",
+  "odj_valide": "Ordre du jour validé.",
+  "odj_vide": "Aucun sujet inscrit",
+  "odj_vide_texte": "Proposez un ordre du jour : l'outil suggère les sujets, vous décidez.",
+  "propositions": "Sujets proposés",
+  "proposer_odj": "Proposer l'ordre du jour",
+  "valider_odj": "Valider l'ordre du jour",
+  "decider": "Décider",
+  "signale": "non prêt",
+  "actions": "Actions",
+  "aucune_action": "Aucune action enregistrée.",
+  "compte_rendu": "Compte rendu",
+  "compte_rendu_aide": "Compte rendu de la séance (markdown)",
+  "clore": "Clore la revue",
+  "raison": {
+    "requis_avant": "ADR requis avant cette revue",
+    "propose_ancien": "ADR proposé de longue date",
+    "derogation_echue": "dérogation échue",
+    "nc_majeure": "non-conformité majeure"
+  },
+  "non_prets": "ADR requis pour cette revue mais pas prêts :",
+  "nouvelle_action": "Actions décidées en séance",
+  "action_libelle": "Action",
+  "action_responsable": "Responsable",
+  "action_echeance": "Échéance",
+  "ajouter_action": "Ajouter l'action"
+}

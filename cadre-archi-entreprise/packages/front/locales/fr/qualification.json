@@ -1,0 +1,21 @@
+{
+  "titre": "Qualification ({n}/10 validées)",
+  "aide": "La complétude est indicative : elle ne bloque aucun passage d'étape.",
+  "reponse": "Réponse",
+  "source": "Source",
+  "valide": "Validée",
+  "enregistrer": "Enregistrer",
+  "sans_reponse": "Pas de réponse.",
+  "question": {
+    "enjeu": "Quel enjeu l'initiative sert-elle ?",
+    "sponsor": "Qui la sponsorise ?",
+    "nature": "Quelle est la nature du besoin ?",
+    "perimetre": "Quel est le périmètre ?",
+    "donnees": "Quelles données sont manipulées ?",
+    "utilisateurs": "Qui sont les utilisateurs ?",
+    "realisation": "Comment sera-t-elle réalisée (build, achat, SaaS) ?",
+    "integrations": "Avec quels systèmes s'intègre-t-elle ?",
+    "contraintes": "Quelles contraintes (sécurité, réglementaire, délais) ?",
+    "dureeDeVie": "Quelle durée de vie attendue ?"
+  }
+}

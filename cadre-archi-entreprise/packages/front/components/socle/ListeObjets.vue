@@ -1,0 +1,183 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { Colonne } from '~/components/socle/Tableau.vue'
+import { messages } from '~/i18n/messages'
+import { creationVisible } from '~/utils/actions'
+import { formaterChamp } from '~/utils/fiches/format'
+import type { ChampVue, ResumeApi } from '~/utils/fiches/types'
+import { lienFiche } from '~/utils/ids'
+import { LISTES } from '~/utils/listes'
+
+/** Liste d'une rubrique, pilotée par `utils/listes.ts` : filtres, tableau triable, création, ouverture de la fiche. */
+type Ligne = ResumeApi & { extrait: Record<string, string | number | null> }
+const props = defineProps<{
+  rubrique: string
+  /** Colonnes calculées par la page (ex. attente d'un ADR), par ID d'objet. */
+  supplements?: { colonnes: readonly { cle: string; libelle: string }[]; valeurs: Readonly<Record<string, Readonly<Record<string, string>>>> }
+}>()
+const { t, te } = useI18n()
+const { date, echeance, nombre } = useFormat()
+const { libelleStatut } = useI18nStatut()
+const { etat: session } = useSession()
+const api = useApi()
+
+const config = computed(() => LISTES[props.rubrique])
+const lignes = ref<readonly Ligne[]>([])
+const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
+const filtres = ref<Record<string, string>>({})
+const statut = ref('')
+const creer = ref(false)
+const creation = computed(() => (config.value ? creationVisible(config.value.type, session.value.roles) : undefined))
+const codesStatut = computed<string[]>(() => {
+  const statuts = (messages['fr']?.['statut'] ?? {}) as Record<string, Record<string, string>>
+  return Object.keys(statuts[config.value?.type ?? ''] ?? {})
+})
+let courante = 0
+
+const charger = async (): Promise<void> => {
+  const c = config.value
+  if (!c) return
+  const numero = ++courante
+  etat.value = 'chargement'
+  const q = new URLSearchParams({ type: c.type })
+  if (statut.value) q.set('statut', statut.value)
+  for (const [cle, valeur] of Object.entries(filtres.value)) if (valeur.trim() !== '') q.set(cle, valeur.trim())
+  try {
+    const r = await api.lire<Ligne[]>(`objets?${q.toString()}`)
+    if (numero !== courante) return
+    lignes.value = r
+    etat.value = 'pret'
+  } catch {
+    if (numero === courante) etat.value = 'erreur'
+  }
+}
+onMounted(charger)
+watch([statut, filtres, () => props.rubrique], charger, { deep: true })
+
+const formater = (c: ChampVue): string => formaterChamp(c, { t, te, date, echeance, nombre })
+const colonnes = computed<Colonne[]>(() => [
+  { cle: 'id', libelle: t('fiche.champ.id') },
+  { cle: 'titre', libelle: t('fiche.champ.titre') },
+  ...(config.value?.colonnes ?? []).map((c) => ({ cle: c.cle, libelle: t(`fiche.champ.${c.cle}`) })),
+  ...(props.supplements?.colonnes ?? []),
+  { cle: 'statutTexte', libelle: t('fiche.champ.statut') },
+])
+const donnees = computed(() =>
+  lignes.value.map((l) => ({
+    id: l.id,
+    titre: l.titre,
+    type: l.type,
+    statut: l.statut,
+    statutTexte: libelleStatut(l.type, l.statut),
+    ...Object.fromEntries((props.supplements?.colonnes ?? []).map((c) => [c.cle, props.supplements?.valeurs[l.id]?.[c.cle] ?? ''])),
+    ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [c.cle, formater({ ...c, valeur: l.extrait[c.cle] ?? undefined })])),
+  })),
+)
+const ouvrir = async (l: Readonly<Record<string, unknown>>): Promise<void> => {
+  await navigateTo(lienFiche(String(l['id'])))
+}
+const cree = async (resultat: unknown): Promise<void> => {
+  creer.value = false
+  const id = (resultat as { id?: unknown } | null)?.id
+  if (typeof id === 'string') await navigateTo(lienFiche(id))
+  else await charger()
+}
+</script>
+
+<template>
+  <Carte v-if="config">
+    <div class="barre">
+      <div class="filtres">
+        <label>
+          <span class="visuel-cache">{{ t('fiche.champ.statut') }}</span>
+          <select v-model="statut">
+            <option value="">
+              {{ t('liste.tous_statuts') }}
+            </option>
+            <option
+              v-for="s in codesStatut"
+              :key="s"
+              :value="s"
+            >
+              {{ libelleStatut(config.type, s) }}
+            </option>
+          </select>
+        </label>
+        <label
+          v-for="f in config.filtres"
+          :key="f.cle"
+        >
+          <span class="visuel-cache">{{ t(`fiche.champ.${f.cle}`) }}</span>
+          <select
+            v-if="f.kind === 'code'"
+            v-model="filtres[f.cle]"
+          >
+            <option value="">
+              {{ t(`fiche.champ.${f.cle}`) }}
+            </option>
+            <option
+              v-for="o in f.options"
+              :key="o"
+              :value="o"
+            >
+              {{ te(`choix.${f.espace}.${o}`) ? t(`choix.${f.espace}.${o}`) : o }}
+            </option>
+          </select>
+          <input
+            v-else
+            v-model="filtres[f.cle]"
+            type="search"
+            :placeholder="t(`fiche.champ.${f.cle}`)"
+          >
+        </label>
+      </div>
+      <button
+        v-if="creation"
+        type="button"
+        class="creer"
+        @click="creer = true"
+      >
+        {{ t(`action.titre.${creation.cle}`) }}
+      </button>
+    </div>
+    <Chargement v-if="etat === 'chargement'" />
+    <Erreur
+      v-else-if="etat === 'erreur'"
+      @reessayer="charger"
+    />
+    <Tableau
+      v-else
+      :colonnes="colonnes"
+      :lignes="donnees"
+      cle-ligne="id"
+      filtrable
+      ouvrable
+      @ouvrir="ouvrir"
+    >
+      <template #cell-id="{ valeur }">
+        <IdLink :id="String(valeur)" />
+      </template>
+      <template #cell-statutTexte="{ ligne }">
+        <Pill
+          :type="ligne['type'] as never"
+          :code="String(ligne['statut'])"
+        />
+      </template>
+    </Tableau>
+    <FormulaireCommande
+      v-if="creer && creation"
+      :action="creation"
+      @fait="cree"
+      @ferme="creer = false"
+    />
+  </Carte>
+</template>
+
+<style scoped>
+.barre { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+.filtres { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+select, input[type='search'] { font: inherit; padding: 0.4rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+.creer { font: inherit; padding: 0.45rem 1.1rem; border: 0; border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
+.visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>

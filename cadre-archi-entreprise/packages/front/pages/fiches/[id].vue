@@ -48,6 +48,8 @@ watch(id, () => {
 
 const onglets = computed(() => [
   { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
+  ...(fiche.value?.type === 'initiative' ? [{ cle: 'qualification', libelle: t('fiche.onglet.qualification') }] : []),
+  ...(fiche.value?.type === 'revue' ? [{ cle: 'seance', libelle: t('fiche.onglet.seance') }] : []),
   { cle: 'commentaires', libelle: t('fiche.onglet.commentaires'), compteur: fiche.value?.commentaires.length ?? 0 },
   { cle: 'documents', libelle: t('fiche.onglet.documents'), compteur: fiche.value?.piecesJointes.length ?? 0 },
   { cle: 'historique', libelle: t('fiche.onglet.historique') },
@@ -77,6 +79,10 @@ const type = computed(() => typeDeId(id.value))
     :data-type="type"
   >
     <FicheBandeau :fiche="fiche" />
+    <ActionsFiche
+      :objet="fiche.brut"
+      @change="charger"
+    />
     <Onglets
       v-model="onglet"
       :onglets="onglets"
@@ -121,6 +127,18 @@ const type = computed(() => typeDeId(id.value))
         />
         <CitePar :groupes="fiche.citePar" />
       </div>
+      <OngletSeance
+        v-else-if="onglet === 'seance'"
+        :fiche="fiche"
+        @change="charger"
+      />
+      <OngletQualification
+        v-else-if="onglet === 'qualification'"
+        :id="fiche.id"
+        :qualification="(fiche.brut['qualification'] ?? {}) as never"
+        :completude="Number(fiche.brut['completude'] ?? 0)"
+        @change="charger"
+      />
       <OngletCommentaires
         v-else-if="onglet === 'commentaires'"
         :id="fiche.id"

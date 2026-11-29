@@ -1,0 +1,169 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { construireCorps, lireErreurApi, type ActionConfig, type Saisie } from '~/utils/actions'
+
+/**
+ * Formulaire d'une commande décrite par configuration, dans un dialogue natif (focus piégé, Échap). Il fabrique le
+ * corps, appelle la commande par le BFF et rend le résultat à l'appelant ; la validation qui fait foi est côté serveur.
+ */
+const props = defineProps<{ action: ActionConfig; idObjet?: string }>()
+const emit = defineEmits<{ fait: [resultat: unknown]; ferme: [] }>()
+const { t, te } = useI18n()
+const api = useApi()
+const dialogue = ref<HTMLDialogElement | null>(null)
+/** Valeurs initiales : la valeur actuelle quand elle est fournie, sinon vide (un `choix` affiche « Choisir… »). */
+const saisie = ref<Record<string, string | boolean | undefined>>(Object.fromEntries(props.action.champs.map((c) => [c.cle, c.kind === 'booleen' ? false : (c.defaut ?? '')])))
+const precedent = typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null)
+const erreursChamp = ref<Record<string, string>>({})
+const message = ref('')
+const envoi = ref(false)
+const nom = (cle: string): string => cle.replaceAll('.', '_')
+/** Libellé d'un champ : `action.champ.*`, sinon le libellé du champ d'objet (`fiche.champ.*`), sinon la clé. */
+const libelleChamp = (cle: string): string => {
+  const dernier = cle.split('.').pop() ?? cle
+  if (te(`action.champ.${nom(cle)}`)) return t(`action.champ.${nom(cle)}`)
+  return te(`fiche.champ.${dernier}`) ? t(`fiche.champ.${dernier}`) : dernier
+}
+
+onMounted(() => dialogue.value?.showModal())
+// Le focus revient au déclencheur à la fermeture, qu'elle vienne d'Échap, d'Annuler ou d'un succès.
+onBeforeUnmount(() => {
+  if (dialogue.value?.open) dialogue.value.close()
+  precedent?.focus()
+})
+
+const libelleOption = (espace: string, code: string): string => (te(`choix.${espace}.${code}`) ? t(`choix.${espace}.${code}`) : code)
+
+const valider = async (): Promise<void> => {
+  if (envoi.value) return
+  const { corps, erreurs } = construireCorps(props.action, saisie.value as Saisie, props.idObjet)
+  erreursChamp.value = Object.fromEntries(erreurs.map((e) => [e.cle, t(`action.${e.code}`)]))
+  if (erreurs.length > 0) return
+  envoi.value = true
+  message.value = ''
+  try {
+    emit('fait', await api.ecrire<unknown>(`commandes/${props.action.commande}`, 'POST', corps))
+  } catch (e) {
+    const err = lireErreurApi(e)
+    const cle = `erreur.${err.code}`
+    const fautif = err.chemin === undefined ? undefined : props.action.champs.find((c) => err.chemin === c.cle || err.chemin?.startsWith(`${c.cle}.`))
+    // Erreur de champ : message sous le champ fautif ; sinon message général avec le champ libellé.
+    if (fautif) erreursChamp.value = { [fautif.cle]: te(cle) ? t(cle, { champ: libelleChamp(fautif.cle) }) : t('erreur.generique') }
+    else message.value = te(cle) ? t(cle, { champ: err.chemin === undefined ? '' : libelleChamp(err.chemin) }) : t('erreur.generique')
+  } finally {
+    envoi.value = false
+  }
+}
+</script>
+
+<template>
+  <dialog
+    ref="dialogue"
+    class="dialogue"
+    :aria-labelledby="`dlg-${action.cle}`"
+    @close="emit('ferme')"
+    @cancel="emit('ferme')"
+  >
+    <form
+      method="dialog"
+      novalidate
+      @submit.prevent="valider"
+    >
+      <h2 :id="`dlg-${action.cle}`">
+        {{ te(`action.titre.${action.cle}`) ? t(`action.titre.${action.cle}`) : action.cle }}
+      </h2>
+      <div
+        v-for="c in action.champs"
+        :key="c.cle"
+        class="champ"
+      >
+        <label :for="`f-${nom(c.cle)}`">
+          {{ libelleChamp(c.cle) }}<span v-if="c.requis"> *</span>
+        </label>
+        <select
+          v-if="c.kind === 'choix' && c.options && c.espace"
+          :id="`f-${nom(c.cle)}`"
+          v-model="saisie[c.cle]"
+        >
+          <option value="">
+            {{ t('action.choisir') }}
+          </option>
+          <option
+            v-for="o in c.options"
+            :key="o"
+            :value="o"
+          >
+            {{ libelleOption(c.espace, o) }}
+          </option>
+        </select>
+        <input
+          v-else-if="c.kind === 'booleen'"
+          :id="`f-${nom(c.cle)}`"
+          v-model="saisie[c.cle]"
+          type="checkbox"
+        >
+        <textarea
+          v-else-if="c.kind === 'long'"
+          :id="`f-${nom(c.cle)}`"
+          v-model="saisie[c.cle] as string"
+          rows="4"
+        />
+        <input
+          v-else
+          :id="`f-${nom(c.cle)}`"
+          v-model="saisie[c.cle] as string"
+          :type="c.kind === 'date' ? 'date' : 'text'"
+          :inputmode="c.kind === 'nombre' ? 'numeric' : undefined"
+          :placeholder="c.exemple"
+          :aria-invalid="erreursChamp[c.cle] ? 'true' : undefined"
+          :aria-describedby="erreursChamp[c.cle] ? `e-${nom(c.cle)}` : undefined"
+        >
+        <p
+          v-if="erreursChamp[c.cle]"
+          :id="`e-${nom(c.cle)}`"
+          class="erreur"
+        >
+          {{ erreursChamp[c.cle] }}
+        </p>
+      </div>
+      <p
+        v-if="message"
+        class="erreur"
+        role="alert"
+      >
+        {{ message }}
+      </p>
+      <div class="boutons">
+        <button
+          type="button"
+          class="secondaire"
+          @click="dialogue?.close()"
+        >
+          {{ t('action.annuler') }}
+        </button>
+        <button
+          type="submit"
+          :disabled="envoi"
+        >
+          {{ envoi ? t('action.envoi') : t('action.valider') }}
+        </button>
+      </div>
+    </form>
+  </dialog>
+</template>
+
+<style scoped>
+.dialogue { width: min(32rem, 92vw); padding: 1.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
+.dialogue::backdrop { background: color-mix(in srgb, var(--texte) 45%, transparent); }
+h2 { margin: 0 0 1rem; font-size: 1.15rem; }
+.champ { display: grid; gap: 0.3rem; margin-bottom: 0.9rem; }
+label { font-weight: 600; font-size: 0.9rem; }
+input[type='text'], input[type='date'], select, textarea { font: inherit; padding: 0.45rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+input[type='checkbox'] { justify-self: start; }
+.erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.875rem; }
+.boutons { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1rem; }
+button { font: inherit; padding: 0.45rem 1.1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
+button.secondaire { background: var(--surface); color: var(--couleur-accent); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+</style>
