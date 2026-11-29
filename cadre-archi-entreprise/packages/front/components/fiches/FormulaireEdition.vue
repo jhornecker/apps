@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi } from '~/utils/actions'
 import { champsEnEdition, commandeEdition, construireModification, racineDe, valeurInitiale, type ChampEdition } from '~/utils/edition'
@@ -20,7 +20,8 @@ const champs = computed(() => champsEnEdition(props.fiche.type, props.fiche.modi
 const saisie = ref<Record<string, string>>(Object.fromEntries(champs.value.map((c) => [c.cle, valeurInitiale(props.fiche.brut, c.cle)])))
 const erreurs = ref<Record<string, string>>({})
 const message = ref('')
-const conflit = ref<{ auteur: string; date: string } | undefined>(undefined)
+/** `auteur` et `date` seulement quand la détection par date les connaît (commandes dédiées) ; sinon message générique. */
+const conflit = ref<{ auteur?: string; date?: string } | undefined>(undefined)
 const envoi = ref(false)
 const racine = ref<HTMLElement | null>(null)
 
@@ -51,17 +52,23 @@ const enregistrer = async (forcer = false): Promise<void> => {
   if (envoi.value) return
   message.value = ''
   conflit.value = undefined
-  const { corps, erreurs: erreursLocales, vide } = construireModification(props.fiche.type, champs.value, saisie.value, props.fiche.brut)
+  const { corps, erreurs: erreursLocales, vide } = construireModification(props.fiche.type, champs.value, saisie.value, props.fiche.brut, forcer ? null : props.fiche.empreinte)
   erreurs.value = Object.fromEntries(erreursLocales.map((e) => [e.cle, t(`edition.erreur.${e.code}`)]))
-  if (erreursLocales.length > 0) return
+  if (erreursLocales.length > 0) {
+    // Le focus va au premier champ en erreur : l'utilisateur de clavier ou de lecteur d'écran n'a pas à le chercher.
+    await nextTick()
+    racine.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    return
+  }
   if (vide) {
     message.value = t('edition.aucune_modification')
     return
   }
   envoi.value = true
   try {
-    if (!forcer) {
-      // Modification concurrente : granularité du jour (`modifieLe` est une date), sans verrou ; rien n'est perdu, l'autre version reste dans l'historique.
+    // modifierObjet : le serveur compare l'empreinte du contenu (exacte). Les commandes dédiées (règle, application) n'en ont pas :
+    // on compare la date et l'auteur de dernière modification (au jour près), au mieux.
+    if (!forcer && commandeEdition(props.fiche.type).aplati) {
       const frais = (await api.lire<FicheApi>(`objets/${encodeURIComponent(props.fiche.id)}`)).objet
       if (frais['modifieLe'] !== props.fiche.brut['modifieLe'] || frais['modifiePar'] !== props.fiche.brut['modifiePar']) {
         conflit.value = { auteur: String(frais['modifiePar'] ?? ''), date: date(String(frais['modifieLe'] ?? '')) }
@@ -71,6 +78,10 @@ const enregistrer = async (forcer = false): Promise<void> => {
     await api.ecrire(`commandes/${commandeEdition(props.fiche.type).commande}`, 'POST', corps)
     emit('enregistre')
   } catch (e) {
+    if (lireErreurApi(e).code === 'conflit_modification') {
+      conflit.value = {}
+      return
+    }
     const m = messageErreur(e)
     if (m.cle === undefined) message.value = m.texte
     else erreurs.value = { [m.cle]: m.texte }
@@ -173,7 +184,7 @@ const enregistrer = async (forcer = false): Promise<void> => {
         class="conflit"
         role="alert"
       >
-        <p>{{ t('edition.conflit', { auteur: conflit.auteur, date: conflit.date }) }}</p>
+        <p>{{ conflit.auteur ? t('edition.conflit', { auteur: conflit.auteur, date: conflit.date ?? '' }) : t('edition.conflit_generique') }}</p>
         <button
           type="button"
           class="secondaire"

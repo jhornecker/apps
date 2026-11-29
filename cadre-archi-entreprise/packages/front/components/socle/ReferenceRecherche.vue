@@ -17,6 +17,8 @@ const props = defineProps<{
   modelValue: string
   types: readonly TypeObjet[]
   statuts?: readonly string[] | undefined
+  /** Valeurs littérales proposées en plus des objets (`fin_instruction`), retenues telles quelles. */
+  fixes?: readonly string[] | undefined
   /** `id` de l'`input`, pour que le `<label for>` du formulaire le désigne. */
   id: string
   invalide?: boolean
@@ -30,22 +32,43 @@ const base = useId()
 const liste = `${base}-liste`
 const option = (i: number): string => `${base}-opt-${String(i)}`
 const texte = ref('')
-const retenu = ref<Reference | undefined>(undefined)
+const retenu = ref<Choix | undefined>(undefined)
 const ouvert = ref(false)
 const conteneur = ref<HTMLElement | null>(null)
 const champ = ref<HTMLInputElement | null>(null)
 
-const aucun = computed(() => etat.value === 'repos' && suggestions.value.length === 0)
+type Choix = Reference & { fixe?: true }
+const normaliser = (v: string): string => v.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
+const libelleFixe = (v: string): string => (te(`reference.fixe.${v}`) ? t(`reference.fixe.${v}`) : v)
+/** Valeurs fixes qui correspondent à la saisie : proposées d'emblée, sans attendre le serveur. */
+const fixesVisibles = computed<readonly Choix[]>(() => {
+  const q = normaliser(texte.value)
+  return (props.fixes ?? [])
+    .filter((v) => q === '' || normaliser(libelleFixe(v)).includes(q) || normaliser(v).includes(q))
+    .map((v) => ({ id: v, type: props.types[0] ?? 'revue', titre: libelleFixe(v), statut: '', fixe: true as const }))
+})
+const aucun = computed(() => etat.value === 'repos' && suggestions.value.length === 0 && fixesVisibles.value.length === 0)
 const message = computed(() => {
   if (etat.value === 'attente' || etat.value === 'chargement') return t('reference.chargement')
   if (etat.value === 'erreur') return t('reference.erreur')
   if (aucun.value) return texte.value.trim() === '' ? t('reference.aide') : t('reference.aucun', { texte: texte.value.trim() })
   return ''
 })
-const affichables = computed(() => (etat.value === 'repos' ? suggestions.value : []))
+const affichables = computed<readonly Choix[]>(() => [...fixesVisibles.value, ...(etat.value === 'repos' ? suggestions.value : [])])
+/** Annonce vocale : nombre de suggestions quand la liste est prête, sinon le message (chargement, erreur, aucun résultat). */
+const annonce = computed(() => {
+  if (!ouvert.value) return ''
+  if (message.value !== '') return message.value
+  return t('reference.nb_suggestions', { n: affichables.value.length }, affichables.value.length)
+})
 
 /** Valeur initiale (correction d'un objet, valeur par défaut) : on retrouve son libellé par une recherche sur l'ID exact. */
 const resoudre = async (id: string): Promise<void> => {
+  if (props.fixes?.includes(id)) {
+    retenu.value = { id, type: props.types[0] ?? 'revue', titre: libelleFixe(id), statut: '', fixe: true }
+    texte.value = libelleFixe(id)
+    return
+  }
   texte.value = id
   await chercher(id)
   const trouve = suggestionExacte(id, suggestions.value)
@@ -83,9 +106,9 @@ const ouvrir = (): void => {
   // Saisie vide : on propose les premiers objets du type ; sinon on garde les suggestions de la saisie courante.
   if (retenu.value === undefined && suggestions.value.length === 0) void chercher(texte.value)
 }
-const choisir = (r: Reference): void => {
+const choisir = (r: Choix): void => {
   retenu.value = r
-  texte.value = etiquette(r)
+  texte.value = r.fixe === true ? r.titre : etiquette(r)
   ouvert.value = false
   arreter()
   actif.value = -1
@@ -180,6 +203,13 @@ const instance = (code: string): string => (te(`choix.instance.${code}`) ? t(`ch
         @click="effacer"
       />
     </div>
+    <p
+      class="visuel-cache"
+      role="status"
+      aria-live="polite"
+    >
+      {{ annonce }}
+    </p>
     <div
       v-show="ouvert"
       class="panneau"
@@ -201,9 +231,13 @@ const instance = (code: string): string => (te(`choix.instance.${code}`) ? t(`ch
           @mousemove="actif = i"
         >
           <span class="ligne">
-            <span class="id">{{ s.id }}</span>
+            <span
+              v-if="!s.fixe"
+              class="id"
+            >{{ s.id }}</span>
             <span class="titre">{{ s.titre }}</span>
             <Pill
+              v-if="!s.fixe"
               :type="s.type"
               :code="s.statut"
             />
@@ -217,7 +251,6 @@ const instance = (code: string): string => (te(`choix.instance.${code}`) ? t(`ch
       <p
         v-if="message"
         class="message"
-        role="status"
       >
         {{ message }}
       </p>
@@ -243,5 +276,6 @@ li.actif { background: var(--surface-douce); }
 .id { font-family: var(--police-mono); font-size: 0.85em; color: var(--texte-secondaire); white-space: nowrap; }
 .titre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .complement { font-size: 0.8125rem; color: var(--texte-secondaire); }
+.visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
 .message { margin: 0; padding: 0.5rem 0.65rem; color: var(--texte-secondaire); font-size: 0.875rem; }
 </style>

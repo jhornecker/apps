@@ -61,6 +61,7 @@ export const chercherReferences =
     const limite = Math.min(Math.max(entree.limite ?? REFERENCES_DEFAUT, 1), REFERENCES_MAX)
     const statuts = entree.statuts === undefined || entree.statuts.length === 0 ? undefined : new Set(entree.statuts)
     const q = normaliser(texte)
+    const aujourdhui = deps.horloge.aujourdhui()
 
     const candidats: Candidat[] = []
     for (const type of entree.types) {
@@ -88,10 +89,14 @@ export const chercherReferences =
           })
     classes.sort((a, b) => {
       if (a.r !== b.r) return a.r - b.r
-      // Revues : la plus proche dans le temps d'abord ; sinon ordre des ID.
+      // Revues : les prochaines d'abord (à partir d'aujourd'hui), puis les passées de la plus récente à la plus ancienne ; sinon ordre des ID.
       const da = a.c.resume.date
       const db = b.c.resume.date
-      if (da !== undefined && db !== undefined && da !== db) return da < db ? -1 : 1
+      if (da !== undefined && db !== undefined && da !== db) {
+        const [aVenir, bVenir] = [da >= aujourdhui, db >= aujourdhui]
+        if (aVenir !== bVenir) return aVenir ? -1 : 1
+        return aVenir ? (da < db ? -1 : 1) : da < db ? 1 : -1
+      }
       return a.c.id.localeCompare(b.c.id)
     })
     return ok(classes.slice(0, limite).map((x) => x.c.resume))

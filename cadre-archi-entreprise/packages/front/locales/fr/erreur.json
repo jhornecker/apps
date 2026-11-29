@@ -39,5 +39,6 @@
     "modifier_par_commande_dediee": "Cet objet se modifie par une autre commande."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
-  "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez."
+  "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",
+  "conflit_modification": "Cet objet a été modifié depuis l'ouverture de ce formulaire."
 }

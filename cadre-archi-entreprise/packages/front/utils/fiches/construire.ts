@@ -77,5 +77,6 @@ export const construireFiche = (fiche: FicheApi): FicheVue => {
     piecesJointes: objet.piecesJointes ?? [],
     brut: objet,
     modifiable: fiche.modifiable ?? [],
+    empreinte: fiche.empreinte ?? null,
   }
 }

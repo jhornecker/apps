@@ -22,6 +22,20 @@ const chercher = async (m: Monde, entree: Parameters<ReturnType<typeof chercherR
   return r.valeur.map((x) => x.id as string)
 }
 
+describe('ChercherReferences : revues sans saisie', () => {
+  it('les prochaines d\'abord à partir d\'aujourd\'hui (29 novembre 2026), puis les passées de la plus récente à la plus ancienne', async () => {
+    const m = monde()
+    await m.poser(
+      objets.revue({ id: 'REV-2026-01', date: '2026-02-05', statut: 'tenue' }),
+      objets.revue({ id: 'REV-2026-08', date: '2026-10-08', statut: 'tenue' }),
+      objets.revue({ id: 'REV-2026-09', date: '2026-12-03' }),
+      objets.revue({ id: 'REV-2027-01', date: '2027-01-14', statut: 'planifiee' }),
+    )
+    expect(await chercher(m, { texte: '', types: ['revue'] })).toEqual(['REV-2026-09', 'REV-2027-01', 'REV-2026-08', 'REV-2026-01'])
+    expect(await chercher(m, { texte: '', types: ['revue'], limite: 2 })).toEqual(['REV-2026-09', 'REV-2027-01'])
+  })
+})
+
 describe('ChercherReferences', () => {
   it('trouve par morceau d\'ID, par libellé, sans tenir compte de la casse ni des accents', async () => {
     const m = monde(); await peupler(m)

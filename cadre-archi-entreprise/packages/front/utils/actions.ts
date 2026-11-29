@@ -25,6 +25,8 @@ export type ChampForm = {
   types?: readonly TypeObjet[]
   /** `reference` : statuts proposés (tous si absent), p. ex. les revues à venir. */
   statuts?: readonly string[]
+  /** `reference` : valeurs littérales proposées en plus des objets (`fin_instruction`), envoyées telles quelles. */
+  fixes?: readonly string[]
   /** Valeur initiale (correction d'un import : la valeur actuelle). */
   defaut?: string
 }
@@ -55,8 +57,8 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
     { cle: 'viser_gap', commande: 'lierInitiative', roles: ARCH, constantes: { action: 'ajouter', 'lien.type': 'vise' }, champs: [requis({ cle: 'lien.cible', kind: 'reference', types: ['gap'] }), choix('lien.niveau', 'lien_niveau', ['reduit', 'contribue'])] },
     { cle: 'toucher_application', commande: 'lierInitiative', roles: ARCH, constantes: { action: 'ajouter', 'lien.type': 'touche' }, champs: [requis({ cle: 'lien.cible', kind: 'reference', types: ['application'] }), choix('lien.nature', 'lien_nature', ['cree', 'modifie', 'decommissionne'])] },
     { cle: 'evaluer_regle', commande: 'evaluerRegle', roles: ARCH, champs: [requis({ cle: 'regle', kind: 'reference', types: ['regle'] }), choix('evaluation', 'lien_evaluation', ['conforme', 'ecart', 'a_confirmer'])] },
-    { cle: 'rediger_adr', commande: 'redigerBrouillonAdr', roles: ARCH, champId: 'initiative.id', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'texte' }), { cle: 'corps', kind: 'long' }, { cle: 'initiative.bloquant', kind: 'booleen', requis: true }, { cle: 'initiative.requisAvant', kind: 'texte', exemple: 'REV-2026-12' }] },
-    { cle: 'rediger_adr_assistant', commande: 'genererBrouillonAdr', roles: ARCH, champId: 'initiative', champs: [requis({ cle: 'decideur', kind: 'texte' }), { cle: 'titre', kind: 'texte' }, { cle: 'bloquant', kind: 'booleen', requis: true }, { cle: 'requisAvant', kind: 'texte', exemple: 'REV-2026-12' }] },
+    { cle: 'rediger_adr', commande: 'redigerBrouillonAdr', roles: ARCH, champId: 'initiative.id', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'texte' }), { cle: 'corps', kind: 'long' }, { cle: 'initiative.bloquant', kind: 'booleen', requis: true }, { cle: 'initiative.requisAvant', kind: 'reference', types: ['revue'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] }] },
+    { cle: 'rediger_adr_assistant', commande: 'genererBrouillonAdr', roles: ARCH, champId: 'initiative', champs: [requis({ cle: 'decideur', kind: 'texte' }), { cle: 'titre', kind: 'texte' }, { cle: 'bloquant', kind: 'booleen', requis: true }, { cle: 'requisAvant', kind: 'reference', types: ['revue'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] }] },
     { cle: 'ouvrir_nc', commande: 'ouvrirNc', roles: ARCH, champId: 'concerne', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'regle', kind: 'reference', types: ['regle'] }), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit'])] },
   ],
   adr: [
@@ -140,7 +142,8 @@ export const construireCorps = (action: ActionConfig, saisie: Saisie, idObjet?: 
     } else if (c.kind === 'liste') {
       poser(corps, c.cle, texte.split(',').map((x) => x.trim()).filter(Boolean))
     } else {
-      poser(corps, c.cle, c.kind === 'id' || c.kind === 'reference' ? texte.toUpperCase() : texte)
+      // Un ID est en majuscules ; une valeur fixe (`fin_instruction`) reste telle quelle.
+      poser(corps, c.cle, c.kind === 'id' || (c.kind === 'reference' && !(c.fixes ?? []).includes(texte)) ? texte.toUpperCase() : texte)
     }
   }
   for (const [cle, valeur] of Object.entries(action.constantes ?? {})) poser(corps, cle, valeur)

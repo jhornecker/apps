@@ -18,6 +18,7 @@ export const statutHttp = (erreur: ErreurCommande): number => {
       return erreur.raison === 'taille' ? 413 : 422
     case 'objet_deja_existant':
     case 'etat_incompatible':
+    case 'conflit_modification':
       return 409
     case 'fichier_invalide':
       return 500

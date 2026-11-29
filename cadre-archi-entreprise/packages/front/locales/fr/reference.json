@@ -6,5 +6,8 @@
   "effacer": "Effacer la sélection",
   "suggestions": "Suggestions",
   "nb_suggestions": "{n} suggestion | {n} suggestions",
-  "choisir_dans_la_liste": "Choisissez une suggestion de la liste."
+  "choisir_dans_la_liste": "Choisissez une suggestion de la liste.",
+  "fixe": {
+    "fin_instruction": "À la fin de l'instruction"
+  }
 }

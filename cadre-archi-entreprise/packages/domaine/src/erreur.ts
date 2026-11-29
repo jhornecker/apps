@@ -46,5 +46,7 @@ export type ErreurMetier =
     }
   /** L'objet est dans un état qui ne permet pas la commande (statut final, issue déjà donnée…). */
   | { readonly code: 'etat_incompatible'; readonly id: string; readonly statut: string }
+  /** L'objet a changé depuis la lecture qui a servi à la modification (empreinte du contenu différente). */
+  | { readonly code: 'conflit_modification'; readonly id: string }
 
 export type CodeErreur = ErreurMetier['code']

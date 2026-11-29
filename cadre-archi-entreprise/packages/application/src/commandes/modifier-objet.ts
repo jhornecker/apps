@@ -1,20 +1,29 @@
 import {
-  err, estModifiable, champsModifiables, Objet, ok, TYPES_A_COMMANDE_DEDIEE, typeDepuisId, type ObjetId, type Result, type TypeObjet,
+  err, estModifiable, champsModifiables, ok, TYPES_A_COMMANDE_DEDIEE, typeDepuisId, type Objet, type ObjetId, type Result, type TypeObjet,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
+import { contenuStable, empreinteObjet } from './empreinte.ts'
 import { charger, enEcriture, enregistrer, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
 /** Plafond du corps markdown d'un objet, en caractères. */
 export const CORPS_MAX = 100_000
 
 /**
- * Qui peut modifier cet objet : l'architecte, toujours ; un porteur, seulement ses initiatives (il en est le `porteur` ou le
- * créateur). Les autres rôles ne modifient rien par cette commande.
+* Qui peut modifier cet objet : l'architecte, toujours ; un porteur, seulement ses initiatives (il en est le `porteur` ou le
+ * créateur) tant qu'elles sont en brouillon, qualification ou instruction. Les autres rôles ne modifient rien par cette commande.
  */
+/** États d'une initiative où son porteur peut encore la modifier : après l'arbitrage, seul l'architecte intervient. */
+const ETATS_PORTEUR: readonly string[] = ['brouillon', 'en_qualification', 'en_instruction']
+
 const roleSurObjet = (objet: Objet, utilisateur: Utilisateur): boolean => {
   if (utilisateur.roles.includes('architecte')) return true
-  return utilisateur.roles.includes('porteur') && objet.type === 'initiative' && (objet.porteur === utilisateur.id || objet.creePar === utilisateur.id)
+  return (
+    utilisateur.roles.includes('porteur') &&
+    objet.type === 'initiative' &&
+    ETATS_PORTEUR.includes(objet.statut) &&
+    (objet.porteur === utilisateur.id || objet.creePar === utilisateur.id)
+  )
 }
 
 /**
@@ -25,8 +34,6 @@ const roleSurObjet = (objet: Objet, utilisateur: Utilisateur): boolean => {
 export const champsModifiablesPour = (objet: Objet, utilisateur: Utilisateur): readonly string[] =>
   !estModifiable(objet.type, objet.statut) || !roleSurObjet(objet, utilisateur) ? [] : champsModifiables(objet.type)
 
-/** Normalisé par le schéma puis comparé sans les champs posés par le serveur : seul un vrai changement fait une version. */
-const stable = (o: Objet): string => JSON.stringify({ ...o, modifieLe: '', modifiePar: '' })
 
 /**
  * Modifie à la main les champs d'un objet, dans la limite de la liste blanche de son type. Rien n'est écrit si un champ
@@ -35,7 +42,12 @@ const stable = (o: Objet): string => JSON.stringify({ ...o, modifieLe: '', modif
  */
 export const modifierObjet =
   (deps: DepsEcriture) =>
-  async (entree: { id: ObjetId; champs: Readonly<Record<string, unknown>> }): Promise<Result<Objet, ErreurCommande>> => {
+  async (entree: {
+    id: ObjetId
+    champs: Readonly<Record<string, unknown>>
+    /** Empreinte lue avec la fiche : si l'objet a changé depuis, la modification est refusée (`conflit_modification`). */
+    empreinte?: string | undefined
+  }): Promise<Result<Objet, ErreurCommande>> => {
     const acces = autoriser(deps, 'modifierObjet', entree.id)
     if (!acces.ok) return acces
     const utilisateur = acces.valeur
@@ -59,11 +71,13 @@ export const modifierObjet =
         return err({ code: 'non_autorise', usecase: 'modifierObjet' })
       }
       if (!estModifiable(type, objet.statut)) return err({ code: 'etat_incompatible', id: objet.id, statut: objet.statut })
+      if (entree.empreinte !== undefined && entree.empreinte !== empreinteObjet(objet)) return err({ code: 'conflit_modification', id: objet.id })
 
       const fusion = { ...objet, ...entree.champs }
       const prepare = await preparer(deps, fusion, utilisateur.id)
       if (!prepare.ok) return prepare
-      if (stable(prepare.valeur) === stable(Objet.parse(objet))) return ok(objet)
+      // Sans changement réel (comparaison après normalisation par le schéma) : rien n'est écrit, pas même une version d'historique.
+      if (contenuStable(prepare.valeur) === contenuStable(objet)) return ok(objet)
       return enregistrer(deps, fusion, utilisateur.id)
     })
   }

@@ -1,6 +1,7 @@
 import { err, ok, type Lien, type LienEntrant, type Objet, type ObjetId, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { ResumeObjet } from '../ports/index-objets.ts'
+import { empreinteObjet } from '../commandes/empreinte.ts'
 import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { resume, type DepsRequete } from './commun.ts'
@@ -13,6 +14,8 @@ export type Fiche = {
   entrants: readonly { source: ResumeObjet; lien: LienEntrant['lien'] }[]
   /** Champs que **cet utilisateur** peut modifier **dans l'état actuel** de l'objet (vide : lecture seule). Le serveur revalide à l'écriture. */
   modifiable: readonly string[]
+  /** Empreinte du contenu, à renvoyer à `ModifierObjet` pour détecter une modification concurrente. */
+  empreinte: string
 }
 
 /**
@@ -36,5 +39,5 @@ export const lireFiche =
       const source = await deps.index.lire(e.source)
       if (source !== undefined) entrants.push({ source: resume(source), lien: e.lien })
     }
-    return ok({ objet, sortants, entrants, modifiable: champsModifiablesPour(objet, acces.valeur) })
+    return ok({ objet, sortants, entrants, modifiable: champsModifiablesPour(objet, acces.valeur), empreinte: empreinteObjet(objet) })
   }
