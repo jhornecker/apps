@@ -79,7 +79,11 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
   ],
   enjeu: [],
   gap: [],
-  revue: [{ cle: 'generer_pack', commande: 'genererPackRevue', roles: ARCH, champs: [] }],
+  revue: [
+    // Depuis la revue : on retrouve l'ADR à inscrire par son identifiant ou son libellé (seuls les ADR proposés sont inscriptibles).
+    { cle: 'inscrire_adr', commande: 'inscrireAdrARevue', roles: ARCH, champId: 'revue', champs: [requis({ cle: 'id', kind: 'reference', types: ['adr'], statuts: ['propose'] }), { cle: 'ordre', kind: 'nombre' }, { cle: 'dureeMin', kind: 'nombre' }], visible: (o) => o.statut === 'planifiee' || o.statut === 'ordre_du_jour_valide' },
+    { cle: 'generer_pack', commande: 'genererPackRevue', roles: ARCH, champs: [] },
+  ],
 }
 
 /** Créations proposées par les listes (une par rubrique). `champId` absent : rien n'est imposé. */
