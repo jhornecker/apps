@@ -1,6 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CarteTranscription from '~/components/fiches/CarteTranscription.vue'
+import PropositionsTranscription from '~/components/fiches/PropositionsTranscription.vue'
+import IdLink from '~/components/socle/IdLink.vue'
 import Carte from '~/components/socle/Carte.vue'
 import { creerI18n } from '~/i18n/options'
 import { base64 } from '~/utils/base64'
@@ -111,5 +113,122 @@ describe('utilitaires', () => {
     expect(base64(new Uint8Array(100_000).fill(65)).length).toBeGreaterThan(130_000)
     expect(limiteCorps('commandes/importerTranscription', 20 * 1024 * 1024)).toBeGreaterThan(5 * 1024 * 1024)
     expect(limiteCorps('commandes/autre', 20 * 1024 * 1024)).toBe(1_048_576)
+  })
+})
+
+const PROPOSITIONS = {
+  vue: {
+    obsolete: false,
+    propositions: {
+      modele: 'modele-test', versionPrompt: '1',
+      issues: [
+        { adr: 'ADR-001', issue: 'accepte', citation: { segment: 2, extrait: "Nous acceptons <img src=x onerror=alert(1)>" }, motif: 'Décision <b>claire</b>', statut: 'propose', issueRetenue: null, taches: [], commentaire: '' },
+        { adr: 'ADR-002', issue: 'reporte', citation: { segment: 3, extrait: 'il manque l\'étude' }, motif: 'Report', statut: 'retenue', issueRetenue: 'reporte', taches: [], commentaire: '' },
+      ],
+      actions: [{ libelle: 'Envoyer le compte rendu', responsable: '', echeance: null, citation: { segment: 4, extrait: 'enverra' }, statut: 'propose' }],
+    },
+  },
+}
+const monterPropositions = (statut = 'ordre_du_jour_valide') =>
+  mount(PropositionsTranscription, { props: { revue: 'REV-2026-12', statut }, global: { plugins: [creerI18n()], components: { Carte, IdLink }, stubs: { NuxtLink: { template: '<a><slot /></a>' } } } })
+
+describe('PropositionsTranscription', () => {
+  beforeEach(() => { reponses['revues/REV-2026-12/propositions'] = PROPOSITIONS })
+
+  it('affiche issues citées et actions ; le contenu du modèle et de la transcription n\'est jamais du HTML', async () => {
+    const w = monterPropositions()
+    await flushPromises()
+    expect(w.text()).toContain('Accepté')
+    expect(w.text()).toContain('Segment 2 : « Nous acceptons <img src=x onerror=alert(1)> »')
+    expect(w.text()).toContain('Décision <b>claire</b>')
+    expect(w.find('img').exists()).toBe(false)
+    expect(w.find('b').exists()).toBe(false)
+    expect((w.findAll('tbody')[1]?.find('input').element as HTMLInputElement).value).toBe('Envoyer le compte rendu')
+  })
+
+  it('l\'architecte retient une issue (corrigée) avec sa tâche, puis une action avec responsable et échéance', async () => {
+    const w = monterPropositions()
+    await flushPromises()
+    reponses['commandes/validerPropositionsRevue'] = { propositions: {}, actionsAjoutees: 1 }
+    const select = w.findAll('select')[0]
+    await select?.setValue('complement_demande')
+    const champs = w.findAll('tbody tr')[0]?.findAll('input[type="text"],input[type="date"]') ?? []
+    await champs[0]?.setValue('Sous réserve')
+    await champs[1]?.setValue('Fournir le chiffrage')
+    await champs[2]?.setValue('b.durand')
+    await champs[3]?.setValue('2027-01-15')
+    await w.findAll('button').find((b) => b.text() === 'Retenir')?.trigger('click')
+    await flushPromises()
+    expect(appels[0]).toEqual({ url: 'commandes/validerPropositionsRevue', corps: {
+      revue: 'REV-2026-12', actions: [],
+      issues: [{ adr: 'ADR-001', decision: 'retenir', issue: 'complement_demande', commentaire: 'Sous réserve', taches: [{ libelle: 'Fournir le chiffrage', responsable: 'b.durand', echeance: '2027-01-15' }] }],
+    } })
+    appels.length = 0
+    const action = w.findAll('tbody')[1]?.findAll('input') ?? []
+    await action[1]?.setValue('Dominique')
+    await action[2]?.setValue('2026-12-10')
+    await w.findAll('tbody')[1]?.findAll('button').find((b) => b.text() === 'Retenir')?.trigger('click')
+    await flushPromises()
+    expect(appels[0]?.corps).toEqual({ revue: 'REV-2026-12', issues: [], actions: [{ index: 0, decision: 'retenir', libelle: 'Envoyer le compte rendu', responsable: 'Dominique', echeance: '2026-12-10' }] })
+    expect(w.text()).toContain('1 action ajoutée à la revue.')
+  })
+
+  it('« Commenter l\'ADR avec ce passage » importe le segment cité', async () => {
+    const w = monterPropositions()
+    await flushPromises()
+    reponses['commandes/importerCommentaires'] = { importes: [{}], ignores: [] }
+    await w.findAll('button').find((b) => b.text() === 'Commenter l\'ADR avec ce passage')?.trigger('click')
+    await flushPromises()
+    expect(appels[0]).toEqual({ url: 'commandes/importerCommentaires', corps: { revue: 'REV-2026-12', commentaires: [{ objet: 'ADR-001', segments: [2] }] } })
+    expect(w.text()).toContain('Commentaire ajouté.')
+  })
+
+  it('le décideur applique les issues retenues, sans pouvoir retenir ; l\'architecte ne peut pas appliquer', async () => {
+    roles = ['decideur']
+    const w = monterPropositions()
+    await flushPromises()
+    expect(w.findAll('button').some((b) => b.text() === 'Retenir')).toBe(false)
+    reponses['commandes/appliquerIssuesRetenues'] = { appliquees: ['ADR-002'], refusees: [{ adr: 'ADR-001' }] }
+    await w.findAll('button').find((b) => b.text() === 'Appliquer les issues retenues')?.trigger('click')
+    await flushPromises()
+    expect(appels[0]).toEqual({ url: 'commandes/appliquerIssuesRetenues', corps: { revue: 'REV-2026-12' } })
+    expect(w.text()).toContain('1 issue appliquée.')
+    expect(w.text()).toContain('ADR-001 : l\'issue n\'a pas pu être appliquée.')
+    roles = ['architecte']
+    const a = monterPropositions()
+    await flushPromises()
+    expect(a.findAll('button').some((b) => b.text() === 'Appliquer les issues retenues')).toBe(false)
+  })
+
+  it('propositions obsolètes : alerte et pas de décision ; mode dégradé annoncé ; erreur traduite', async () => {
+    reponses['revues/REV-2026-12/propositions'] = { vue: { ...PROPOSITIONS.vue, obsolete: true } }
+    const w = monterPropositions()
+    await flushPromises()
+    expect(w.find('[role="alert"]').text()).toContain('relancez les propositions')
+    expect(w.findAll('button').some((b) => b.text() === 'Retenir')).toBe(false)
+    reponses['revues/REV-2026-12/propositions'] = { vue: null }
+    reponses['commandes/proposerIssuesDepuisTranscription'] = { degrade: true, propositions: null }
+    const d = monterPropositions()
+    await flushPromises()
+    await d.findAll('button').find((b) => b.text() === 'Proposer avec l\'assistant')?.trigger('click')
+    await flushPromises()
+    expect(d.text()).toContain('L\'assistant n\'est pas disponible')
+    reponses['commandes/proposerIssuesDepuisTranscription'] = Object.assign(new Error('x'), { statusCode: 400, data: { erreur: { code: 'validation', chemin: 'propositions', detail: 'transcription_absente' } } })
+    await d.findAll('button').find((b) => b.text() === 'Proposer avec l\'assistant')?.trigger('click')
+    await flushPromises()
+    expect(d.find('[role="alert"]').text()).toContain('Importez d\'abord la transcription')
+  })
+})
+
+describe('import de passages en commentaires', () => {
+  it('cocher des segments, choisir l\'objet, importer ; au plus 5 segments cochés', async () => {
+    reponses['revues/REV-2026-12/transcription'] = { vue: { ...VUE, transcription: { ...VUE.transcription, segments: Array.from({ length: 7 }, (_, i) => ({ locuteur: 'A', debut: null, texte: `Texte ${String(i)}` })) } } }
+    const w = monter()
+    await flushPromises()
+    await w.findAll('button').find((b) => b.text() === 'Voir le texte')?.trigger('click')
+    const cases = w.findAll('input[type="checkbox"]')
+    for (const c of cases.slice(0, 5)) await c.setValue(true)
+    expect(cases.slice(5).every((c) => (c.element as HTMLInputElement).disabled)).toBe(true)
+    expect(w.text()).toContain('Importer des passages en commentaires')
   })
 })

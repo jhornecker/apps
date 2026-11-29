@@ -2,12 +2,13 @@ import type { UsageAssistant } from '@cadre/application'
 import brouillonAdrFr from '../prompts/fr/brouillon_adr.md'
 import dossierFr from '../prompts/fr/dossier.md'
 import extractionFr from '../prompts/fr/extraction.md'
+import transcriptionFr from '../prompts/fr/transcription.md'
 import schemaFr from '../prompts/fr/schema.md'
 import qualificationFr from '../prompts/fr/qualification.md'
 
 /** Les fichiers de prompts sont embarqués à la compilation (importés comme texte) : l'image de l'API n'en lit aucun sur disque. */
 const PROMPTS: Readonly<Record<string, Readonly<Record<UsageAssistant, string>>>> = {
-  fr: { qualification: qualificationFr, brouillon_adr: brouillonAdrFr, extraction: extractionFr, schema: schemaFr, dossier: dossierFr },
+  fr: { qualification: qualificationFr, brouillon_adr: brouillonAdrFr, extraction: extractionFr, schema: schemaFr, dossier: dossierFr, transcription: transcriptionFr },
 }
 
 export type Prompt = { readonly version: string; readonly texte: string }

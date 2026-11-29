@@ -35,6 +35,9 @@ import { genererBrouillonAdr, qualifierDepuisEdb, type DepsAssistant } from './c
 import { genererSchema, regenererSchema } from './commandes/schemas.ts'
 import { genererDossier } from './commandes/dossier.ts'
 import { importerTranscription, type DepsTranscriptions } from './commandes/transcription.ts'
+import { appliquerIssuesRetenues, proposerIssuesDepuisTranscription, validerPropositionsRevue } from './commandes/transcription-propositions.ts'
+import { importerCommentaires } from './commandes/commentaires-importes.ts'
+import { lirePropositionsRevue } from './requetes/propositions.ts'
 import { lireFournisseursTranscription, lireTranscriptionRevue } from './requetes/transcription.ts'
 import { lireInvitationRevue } from './requetes/invitation.ts'
 import { lireSchema } from './requetes/schema.ts'
@@ -143,6 +146,11 @@ export const composerUseCases = (deps: DepsApplication) => {
     lireTranscriptionRevue: lireTranscriptionRevue(deps),
     lireInvitationRevue: lireInvitationRevue(deps),
     lireFournisseursTranscription: lireFournisseursTranscription(deps),
+    proposerIssuesDepuisTranscription: proposerIssuesDepuisTranscription(deps),
+    validerPropositionsRevue: validerPropositionsRevue(deps),
+    appliquerIssuesRetenues: appliquerIssuesRetenues(deps),
+    lirePropositionsRevue: lirePropositionsRevue(deps),
+    importerCommentaires: importerCommentaires(deps),
   }
 }
 

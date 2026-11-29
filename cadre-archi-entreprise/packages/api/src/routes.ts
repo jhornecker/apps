@@ -14,7 +14,7 @@ import {
   IssueDecision, Lien, NatureApplication, NcId, NiveauRegle, OrigineEnjeu, PrioriteGap, RequisAvant, RevId, SourceNc, StatutApplication, StatutRegle,
   ClassementTime, Criticite, VerificationRegle, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
   RegId, StatutInitiative, CategorieInitiative, TypeObjet, ClassementInitiative, Echeance, Valeur, SourceReponse,
-  ContenuSchema, Disposition, FournisseurTranscription, Transcription, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
+  ContenuSchema, Disposition, FournisseurTranscription, Transcription, PropositionsRevue, TacheProposee, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
   type Result,
   ok,
   TYPES_LIEN,
@@ -399,6 +399,59 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     serveur, deps, '/transcriptions/fournisseurs', strict({}),
     z.object({ fournisseurs: z.array(FournisseurTranscription), defaut: FournisseurTranscription }),
     (c) => c.lireFournisseursTranscription(),
+  )
+  // Issues et actions proposées par l'assistant (L2-E05-F02) : l'architecte propose et valide, le décideur applique
+  const vueErreurs = z.looseObject({ code: z.string() })
+  commande(
+    serveur, deps, 'proposerIssuesDepuisTranscription', strict({ revue: RevId }),
+    z.object({ degrade: z.boolean(), propositions: PropositionsRevue.nullable() }),
+    (c, e) => c.proposerIssuesDepuisTranscription(e),
+    { config: limiteStricte(10, 60_000) },
+  )
+  commande(
+    serveur, deps, 'validerPropositionsRevue',
+    strict({
+      revue: RevId,
+      issues: z.array(strict({
+        adr: AdrId, decision: z.enum(['retenir', 'ecarter']), issue: optionnel(IssueDecision), taches: optionnel(z.array(TacheProposee).max(5)), commentaire: optionnel(z.string().max(1000)),
+      })).max(100),
+      actions: z.array(strict({
+        index: z.number().int().min(0).max(99), decision: z.enum(['retenir', 'ecarter']), libelle: optionnel(z.string().max(1000)),
+        responsable: optionnel(z.string().max(200)), echeance: optionnel(z.string().max(10)),
+      })).max(100),
+    }),
+    z.object({ propositions: PropositionsRevue, actionsAjoutees: z.number().int() }),
+    (c, e) => c.validerPropositionsRevue({
+      revue: e.revue,
+      issues: e.issues.map((i) => ({ adr: i.adr, decision: i.decision, ...(i.issue === undefined ? {} : { issue: i.issue }), ...(i.taches === undefined ? {} : { taches: i.taches }), ...(i.commentaire === undefined ? {} : { commentaire: i.commentaire }) })),
+      actions: e.actions.map((a) => ({ index: a.index, decision: a.decision, ...(a.libelle === undefined ? {} : { libelle: a.libelle }), ...(a.responsable === undefined ? {} : { responsable: a.responsable }), ...(a.echeance === undefined ? {} : { echeance: a.echeance }) })),
+    }),
+  )
+  commande(
+    serveur, deps, 'appliquerIssuesRetenues', strict({ revue: RevId }),
+    z.object({ appliquees: z.array(AdrId), refusees: z.array(z.object({ adr: AdrId, erreur: vueErreurs })) }),
+    (c, e) => c.appliquerIssuesRetenues(e),
+  )
+  lecture(
+    serveur, deps, '/revues/:revue/propositions', strict({ revue: RevId }),
+    z.object({ vue: z.object({ propositions: PropositionsRevue, piece: PieceJointe, obsolete: z.boolean() }).nullable() }),
+    async (c, e) => {
+      const r = await c.lirePropositionsRevue(e)
+      return r.ok ? ok({ vue: r.valeur }) : r
+    },
+  )
+  // Passages de la transcription importés en commentaires (L2-E05-F03)
+  commande(
+    serveur, deps, 'importerCommentaires',
+    strict({
+      revue: RevId,
+      commentaires: z.array(strict({ objet: Id, segments: z.array(z.number().int().min(1).max(20_000)).min(1).max(5), note: optionnel(z.string().max(500)) })).min(1).max(20),
+    }),
+    z.object({
+      importes: z.array(z.object({ objet: Id, segments: z.array(z.number().int()) })),
+      ignores: z.array(z.object({ objet: Id, segments: z.array(z.number().int()) })),
+    }),
+    (c, e) => c.importerCommentaires({ revue: e.revue, commentaires: e.commentaires.map((x) => ({ objet: x.objet, segments: x.segments, ...(x.note === undefined ? {} : { note: x.note }) })) }),
   )
   const cleLot = strict({ lot: z.string().max(32), cle: z.string().max(64) })
   commande(serveur, deps, 'corrigerObjetImporte', strict({

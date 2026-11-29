@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi } from '~/utils/actions'
 import { base64 } from '~/utils/base64'
+import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import Carte from '~/components/socle/Carte.vue'
 
@@ -33,6 +34,35 @@ const occupe = ref(false)
 const erreur = ref('')
 const info = ref('')
 const texteVisible = ref(false)
+/** Import de passages en commentaires (L2-E05-F03) : segments cochés, objet concerné, note. */
+const MAX_SEGMENTS_COMMENTAIRE = 5
+const cochesSegments = ref<number[]>([])
+const objetCommentaire = ref('')
+const noteCommentaire = ref('')
+const basculer = (n: number): void => {
+  cochesSegments.value = cochesSegments.value.includes(n) ? cochesSegments.value.filter((x) => x !== n) : [...cochesSegments.value, n]
+}
+const peutCommenter = computed(() => aRole('architecte') && cochesSegments.value.length > 0 && cochesSegments.value.length <= MAX_SEGMENTS_COMMENTAIRE && objetCommentaire.value !== '')
+const commenter = async (): Promise<void> => {
+  if (occupe.value || !peutCommenter.value) return
+  occupe.value = true
+  erreur.value = ''
+  info.value = ''
+  try {
+    const r = await api.ecrire<{ ignores: unknown[] }>('commandes/importerCommentaires', 'POST', {
+      revue: props.revue,
+      commentaires: [{ objet: objetCommentaire.value, segments: cochesSegments.value, ...(noteCommentaire.value.trim() === '' ? {} : { note: noteCommentaire.value.trim() }) }],
+    })
+    info.value = r.ignores.length > 0 ? t('transcription.commentaires.doublon') : t('transcription.commentaires.ok')
+    cochesSegments.value = []
+    noteCommentaire.value = ''
+    emit('change')
+  } catch (e) {
+    erreur.value = message(e)
+  } finally {
+    occupe.value = false
+  }
+}
 
 const peutImporter = computed(() => aRole('architecte') && props.statut !== 'planifiee')
 const segmentsAffiches = computed(() => vue.value?.transcription.segments.slice(0, MAX_AFFICHES) ?? [])
@@ -120,6 +150,7 @@ const copier = async (): Promise<void> => {
       >
         <thead>
           <tr>
+            <th v-if="peutImporter" />
             <th>{{ t('transcription.col_numero') }}</th>
             <th>{{ t('transcription.col_debut') }}</th>
             <th>{{ t('transcription.col_locuteur') }}</th>
@@ -131,6 +162,15 @@ const copier = async (): Promise<void> => {
             v-for="(s, i) in segmentsAffiches"
             :key="i"
           >
+            <td v-if="peutImporter">
+              <input
+                type="checkbox"
+                :checked="cochesSegments.includes(i + 1)"
+                :disabled="occupe || (!cochesSegments.includes(i + 1) && cochesSegments.length >= MAX_SEGMENTS_COMMENTAIRE)"
+                :aria-label="t('transcription.commentaires.choisir', { n: i + 1 })"
+                @change="basculer(i + 1)"
+              >
+            </td>
             <td>{{ i + 1 }}</td>
             <td>{{ s.debut ?? '' }}</td>
             <td>{{ s.locuteur }}</td>
@@ -138,6 +178,36 @@ const copier = async (): Promise<void> => {
           </tr>
         </tbody>
       </table>
+      <form
+        v-if="texteVisible && peutImporter"
+        class="import"
+        @submit.prevent="commenter"
+      >
+        <h3>{{ t('transcription.commentaires.titre') }}</h3>
+        <p class="aide">
+          {{ t('transcription.commentaires.aide') }}
+        </p>
+        <label for="commentaire-objet">{{ t('transcription.commentaires.objet') }}</label>
+        <ReferenceRecherche
+          id="commentaire-objet"
+          v-model="objetCommentaire"
+          :types="['adr', 'initiative']"
+        />
+        <label>
+          {{ t('transcription.commentaires.note') }}
+          <input
+            v-model="noteCommentaire"
+            type="text"
+            maxlength="500"
+          >
+        </label>
+        <button
+          type="submit"
+          :disabled="occupe || !peutCommenter"
+        >
+          {{ t('transcription.commentaires.importer') }}
+        </button>
+      </form>
       <p
         v-if="texteVisible && vue.transcription.segments.length > MAX_AFFICHES"
         class="aide"
@@ -253,6 +323,7 @@ input, select { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--
 .erreur { margin: 0.75rem 0 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 .info { margin: 0.75rem 0 0; }
 .invitation { margin-top: 1.25rem; }
+h3 { margin: 1rem 0 0.4rem; font-size: 0.95rem; }
 .invitation h3 { margin: 0 0 0.4rem; font-size: 0.95rem; }
 pre { white-space: pre-wrap; margin: 0 0 0.6rem; padding: 0.6rem 0.75rem; background: var(--surface-secondaire, var(--surface)); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); font: inherit; }
 button { font: inherit; padding: 0.4rem 1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }

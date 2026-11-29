@@ -9,6 +9,7 @@ import { configDecision } from '~/utils/decision'
 import { configActionRevue, corpsRetraitAction, type ActionSuivi } from '~/utils/revues'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
 import ListeGeree from '~/components/socle/ListeGeree.vue'
+import PropositionsTranscription from '~/components/fiches/PropositionsTranscription.vue'
 import CarteTranscription from '~/components/fiches/CarteTranscription.vue'
 import ZoneMarkdown from '~/components/socle/ZoneMarkdown.vue'
 
@@ -428,6 +429,12 @@ const decider = (adr: string): void => {
     </Carte>
     <CarteTranscription
       v-if="aRole('architecte') || (aRole('decideur') && fiche.statut !== 'planifiee')"
+      :revue="fiche.id"
+      :statut="fiche.statut"
+      @change="emit('change')"
+    />
+    <PropositionsTranscription
+      v-if="(aRole('architecte') || aRole('decideur')) && fiche.statut !== 'planifiee'"
       :revue="fiche.id"
       :statut="fiche.statut"
       @change="emit('change')"
