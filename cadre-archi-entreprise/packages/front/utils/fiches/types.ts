@@ -20,6 +20,8 @@ export type FicheApi = {
   entrants: readonly { source: ResumeApi; lien: LienApi }[]
   /** Champs que l'utilisateur peut modifier maintenant (liste blanche du serveur) ; vide ou absent : lecture seule. */
   modifiable?: readonly string[]
+  /** Liens que l'utilisateur peut ajouter ou retirer maintenant (type de lien, types de cibles) ; vide ou absent : listes en lecture seule. */
+  liensGerables?: readonly { lien: string; cibles: readonly TypeObjet[] }[]
   /** Empreinte du contenu, renvoyée à `modifierObjet` pour détecter une modification concurrente. */
   empreinte?: string
 }
@@ -49,7 +51,8 @@ export type ConfigFiche = {
 export type Valeur = string | number | boolean | null | undefined | readonly string[]
 export type ChampVue = ChampConfig & { valeur: Valeur }
 export type LigneLienVue = { id: string; type: TypeObjet | undefined; titre: string | null; statut: string | null; champs: readonly ChampVue[] }
-export type SectionVue = { cle: string; sens: 'sortant' | 'entrant'; colonnes: readonly ChampConfig[]; lignes: readonly LigneLienVue[] }
+/** `gerable` : la liste peut recevoir et perdre des liens (type de lien et types de cibles admis). Seules les listes sortantes le sont. */
+export type SectionVue = { cle: string; sens: 'sortant' | 'entrant'; colonnes: readonly ChampConfig[]; lignes: readonly LigneLienVue[]; gerable?: { lien: string; cibles: readonly TypeObjet[] } }
 export type GroupeCiteVue = { type: TypeObjet; lignes: readonly LigneLienVue[] }
 export type FicheVue = {
   id: string

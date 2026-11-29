@@ -42,7 +42,18 @@
     "import_fusionner": "Fusionner avec un objet existant",
     "inscrire_adr": "Inscrire un ADR à l'ordre du jour",
     "changer_statut_regle": "Changer le statut",
-    "changer_statut_application": "Changer le statut"
+    "changer_statut_application": "Changer le statut",
+    "lier_vise": "Viser un gap",
+    "lier_touche": "Toucher une application",
+    "lier_evaluee_sur": "Évaluer une règle",
+    "lier_decide_pour": "Lier une initiative décidée",
+    "lier_inscrit_a": "Inscrire à une revue",
+    "lier_agit_sur": "Viser une règle",
+    "lier_modifie": "Lier une application modifiée",
+    "lier_sert": "Lier un enjeu",
+    "lier_porte_sur": "Lier une application",
+    "lier_viole": "Lier une règle violée",
+    "lier_concerne": "Lier un objet concerné"
   },
   "champ": {
     "vers": "Nouvelle étape",
@@ -103,6 +114,46 @@
   "libelle": {
     "inscrire_adr": {
       "id": "ADR à inscrire"
+    },
+    "lier_vise": {
+      "lien_cible": "Gap à viser"
+    },
+    "lier_touche": {
+      "lien_cible": "Application touchée"
+    },
+    "lier_evaluee_sur": {
+      "lien_cible": "Règle évaluée"
+    },
+    "lier_decide_pour": {
+      "lien_cible": "Initiative décidée"
+    },
+    "lier_inscrit_a": {
+      "lien_cible": "Revue"
+    },
+    "lier_agit_sur": {
+      "lien_cible": "Règle visée"
+    },
+    "lier_modifie": {
+      "lien_cible": "Application modifiée"
+    },
+    "lier_sert": {
+      "lien_cible": "Enjeu servi"
+    },
+    "lier_porte_sur": {
+      "lien_cible": "Application concernée"
+    },
+    "lier_viole": {
+      "lien_cible": "Règle violée"
+    },
+    "lier_concerne": {
+      "lien_cible": "Initiative ou application concernée"
     }
+  },
+  "lien": {
+    "ajouter": "Ajouter",
+    "retirer": "Retirer",
+    "retirer_libelle": "Retirer {id} de la liste",
+    "colonne_actions": "Actions",
+    "erreur_retrait": "Le lien n’a pas pu être retiré."
   }
 }

@@ -28,6 +28,14 @@ const ligne = (cible: ResumeApi | null, id: string, lien: LienApi, colonnes: rea
 const correspond = (s: SectionConfig, lien: LienApi, type: TypeObjet | undefined): boolean =>
   lien.type === s.type && (s.cibles === undefined || (type !== undefined && s.cibles.includes(type)))
 
+/** Ce que l'utilisateur peut gérer dans cette section : le lien annoncé par le serveur, restreint aux cibles que la section affiche. */
+const gerables = (s: SectionConfig, fiche: FicheApi): { lien: string; cibles: readonly TypeObjet[] } | undefined => {
+  const annonce = fiche.liensGerables?.find((l) => l.lien === s.type)
+  if (annonce === undefined) return undefined
+  const cibles = annonce.cibles.filter((c) => s.cibles === undefined || s.cibles.includes(c))
+  return cibles.length === 0 ? undefined : { lien: annonce.lien, cibles }
+}
+
 /**
  * Modèle d'affichage d'une fiche : applique la configuration du type à la réponse de `LireFiche`. Pure, sans Vue :
  * c'est ici que se décide ce qui est affiché. Les liens entrants détaillés par une section « cité par » de la
@@ -42,7 +50,8 @@ export const construireFiche = (fiche: FicheApi): FicheVue => {
       s.sens === 'sortant'
         ? fiche.sortants.filter((x) => correspond(s, x.lien, x.cible?.type ?? typeDeId(x.lien.cible))).map((x) => ligne(x.cible, x.lien.cible, x.lien, colonnes))
         : fiche.entrants.filter((x) => correspond(s, x.lien, x.source.type)).map((x) => ligne(x.source, x.source.id, x.lien, colonnes))
-    return { cle: s.cle, sens: s.sens, colonnes, lignes }
+    const gerable = s.sens === 'sortant' ? gerables(s, fiche) : undefined
+    return { cle: s.cle, sens: s.sens, colonnes, lignes, ...(gerable === undefined ? {} : { gerable }) }
   })
   // Liens sortants hors configuration : section par défaut par type de lien (un type sans configuration n'est jamais muet).
   const connus = new Set(config.sections.filter((s) => s.sens === 'sortant').map((s) => s.type))

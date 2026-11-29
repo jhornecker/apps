@@ -42,6 +42,11 @@ packages/front/
 - **Modifier = les mêmes champs, en édition.** Ce qui est modifiable est décrit une seule fois, par type, côté serveur (liste blanche) ; le formulaire en dérive. Ne sont jamais modifiables : ID, type, auteur et dates, historique, liens, statut.
 - Un test interdit tout retour d'un champ « ID à taper » pour un objet existant dans la configuration des formulaires.
 
+## Listes de liens d'une fiche (E12)
+
+- **Une liste de liens sortants se gère sur place** : « Ajouter » (cible par `ReferenceRecherche`, attributs du lien dans le même dialogue) et « Retirer » par ligne. Le serveur annonce ce qui est gérable (`liensGerables`) ; le front n'affiche les boutons que pour ces listes, le serveur revalide. Les liens à effet de bord gardent leur action dédiée.
+- Ajouter un type de lien gérable = une entrée dans `LIENS_GERABLES` (domaine) et ses attributs dans `utils/liens.ts` ; un test vérifie les textes.
+
 ## Saisie de texte et dépôt de fichiers (E12)
 
 - **Une zone de texte occupe la largeur de son conteneur**, grandit avec le contenu (bornée, puis défile) et reste redimensionnable en hauteur ; `Ctrl/Cmd+Entrée` envoie un commentaire. La hauteur se règle par le CSSOM, jamais par un attribut `style` en ligne (CSP).

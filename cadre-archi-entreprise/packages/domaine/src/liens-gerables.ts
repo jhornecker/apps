@@ -1,0 +1,50 @@
+import type { TypeObjet } from './id.ts'
+import type { Lien } from './liens.ts'
+
+/**
+ * Liens qu'on peut **ajouter et retirer à la main** depuis la fiche de l'objet source, par type source : type de lien et types
+ * de cibles admis (toujours un sous-ensemble de `COUPLES`). C'est l'unique description de ce qui se gère ; la commande
+ * `GererLien`, la fiche et l'écran en dérivent.
+ *
+ * Restent hors de cette liste, car ils portent un effet de bord et ont leur commande dédiée : `accepte` (dérogation d'une NC),
+ * `remplace` (remplacement d'un ADR), `remediee_par` (rattachement d'une NC à un gap), `traite` (ordre du jour d'une revue).
+ */
+export const LIENS_GERABLES = {
+  initiative: [
+    { lien: 'vise', cibles: ['gap'] },
+    { lien: 'touche', cibles: ['application'] },
+    { lien: 'evaluee_sur', cibles: ['regle'] },
+  ],
+  adr: [
+    { lien: 'decide_pour', cibles: ['initiative'] },
+    { lien: 'inscrit_a', cibles: ['revue'] },
+    { lien: 'agit_sur', cibles: ['regle'] },
+    { lien: 'modifie', cibles: ['application'] },
+  ],
+  gap: [
+    { lien: 'sert', cibles: ['enjeu'] },
+    { lien: 'porte_sur', cibles: ['application'] },
+  ],
+  nc: [
+    { lien: 'viole', cibles: ['regle'] },
+    { lien: 'concerne', cibles: ['initiative', 'application'] },
+  ],
+  enjeu: [],
+  regle: [],
+  application: [],
+  revue: [],
+} as const satisfies Record<TypeObjet, ReadonlyArray<{ lien: Lien['type']; cibles: readonly TypeObjet[] }>>
+
+export type LienGerable = { readonly lien: Lien['type']; readonly cibles: readonly TypeObjet[] }
+
+/** Un ADR n'a de liens à gérer que tant qu'il n'est pas décidé : ensuite, ses liens sont la trace de la décision. */
+const STATUTS_ADR_LIENS: readonly string[] = ['brouillon', 'propose']
+
+export const liensGerablesDuType = (type: TypeObjet): readonly LienGerable[] => LIENS_GERABLES[type]
+
+/** Le lien est-il gérable à la main pour ce type source et ce type de cible ? */
+export const lienGerable = (source: TypeObjet, lien: Lien['type'], cible: TypeObjet): boolean =>
+  LIENS_GERABLES[source].some((l) => l.lien === lien && (l.cibles as readonly TypeObjet[]).includes(cible))
+
+/** Les liens d'un objet se gèrent-ils dans cet état ? (L'état modifiable lui-même est contrôlé à part, par `estModifiable`.) */
+export const liensGerablesDansEtat = (type: TypeObjet, statut: string): boolean => type !== 'adr' || STATUTS_ADR_LIENS.includes(statut)
