@@ -10,5 +10,7 @@ export default defineNuxtConfig({
     apiUrl: 'http://127.0.0.1:4000',
     // Taille maximale d'une pièce jointe (octets), alignée sur CADRE_DOCUMENTS_TAILLE_MAX de l'API : plafond du corps relayé pour le dépôt.
     documentsTailleMax: 20 * 1024 * 1024,
+    // Taille maximale d'un classeur d'import (octets), alignée sur CADRE_IMPORT_TAILLE_MAX de l'API.
+    importTailleMax: 10 * 1024 * 1024,
   },
 })

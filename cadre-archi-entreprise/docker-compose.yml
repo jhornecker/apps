@@ -14,6 +14,7 @@ services:
     image: cadre/api:local
     environment:
       CADRE_REFERENTIEL: /data/referentiel
+      CADRE_PREPARATION: /data/preparation
       CADRE_OIDC_ISSUER: ${CADRE_OIDC_ISSUER:?à renseigner dans .env}
       CADRE_OIDC_AUDIENCE: ${CADRE_OIDC_AUDIENCE:?à renseigner dans .env}
       CADRE_GROUPES_ARCHITECTE: ${CADRE_GROUPES_ARCHITECTE:-}
@@ -23,6 +24,7 @@ services:
       CADRE_RENDU_URL: http://rendu-python:8000
     volumes:
       - referentiel:/data/referentiel
+      - preparation:/data/preparation
     networks: [interne]
     depends_on:
       rendu-python: { condition: service_healthy }
@@ -56,6 +58,9 @@ services:
 volumes:
   referentiel:
     name: cadre_referentiel
+  # Zone de préparation de l'import : hors du référentiel (ni indexée, ni historisée).
+  preparation:
+    name: cadre_preparation
 
 networks:
   interne:

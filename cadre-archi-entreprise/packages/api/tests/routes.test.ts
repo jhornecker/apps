@@ -1,10 +1,13 @@
 import {
-  DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, type Utilisateur,
+  DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, ZonePreparationMemoire, type Utilisateur,
 } from '@cadre/application'
+import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { Objet } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { creerServeur } from '../src/index.ts'
+
+const importDeps = () => ({ preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), gabarits: new FabriqueGabaritsXlsx() })
 
 const UTILISATEURS: Record<string, Utilisateur> = {
   arch: { id: 'a.durand', roles: ['architecte'] },
@@ -24,7 +27,7 @@ beforeEach(async () => {
   journal = new JournalAccesMemoire()
   serveur = await creerServeur({
     authentifier: async (j) => UTILISATEURS[j],
-    application: { depot, index: new IndexMemoire(), horloge, journal, documents: new StockageDocumentsMemoire(), tailleMaxDocument: 1024 },
+    application: { depot, index: new IndexMemoire(), horloge, journal, documents: new StockageDocumentsMemoire(), tailleMaxDocument: 1024, ...importDeps() },
   })
 })
 
@@ -130,7 +133,7 @@ describe('aucune logique métier dans les routes', () => {
     const { readFile } = await import('node:fs/promises')
     const source = await readFile(new URL('../src/routes.ts', import.meta.url), 'utf8')
     const imports = [...source.matchAll(/from '([^']+)'/g)].map((m) => m[1])
-    for (const i of imports) expect(['@cadre/application', '@cadre/domaine', 'fastify', 'zod', './erreurs.ts', './sorties.ts'], String(i)).toContain(i)
+    for (const i of imports) expect(['@cadre/application', '@cadre/domaine', 'fastify', 'zod', './erreurs.ts', './limite.ts', './sorties.ts'], String(i)).toContain(i)
   })
 })
 
@@ -143,7 +146,7 @@ describe('erreurs techniques', () => {
     }
     const s = await creerServeur({
       authentifier: async (j) => UTILISATEURS[j],
-      application: { depot: casse, index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire() },
+      application: { depot: casse, index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), ...importDeps() },
     })
     const r = await s.inject({ method: 'POST', url: '/commandes/creerInitiative', headers: auth('arch'), payload: { titre: 'x', categorie: 'evolution' } })
     expect(r.statusCode).toBe(500)

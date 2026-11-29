@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
     setResponseStatus(event, 400)
     return { erreur: 'chemin_invalide' }
   }
-  const LIMITE = limiteCorps(getRouterParam(event, 'chemin') ?? '', useRuntimeConfig().documentsTailleMax)
+  const LIMITE = limiteCorps(getRouterParam(event, 'chemin') ?? '', useRuntimeConfig().documentsTailleMax, useRuntimeConfig().importTailleMax)
   if (Number(req.entete('content-length') ?? 0) > LIMITE) {
     setResponseStatus(event, 413)
     return { erreur: 'corps_trop_grand' }

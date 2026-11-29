@@ -18,6 +18,8 @@ import {
   type Action,
   type Identite,
   StockageDocumentsMemoire,
+  FabriqueGabaritsMemoire, LecteurClasseurMemoire, ZonePreparationMemoire,
+  corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, listerLotsImport, obtenirGabarit, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
   accepterNcParDerogation, adrEnAttente, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
@@ -39,7 +41,7 @@ const base = async (identite: Identite, journal: JournalAccesMemoire) => {
     await depot.ecrire(o, 'x')
     await index.indexer(o)
   }
-  return { depot, index, horloge, identite, journal, documents: new StockageDocumentsMemoire() }
+  return { depot, index, horloge, identite, journal, documents: new StockageDocumentsMemoire(), preparation: new ZonePreparationMemoire(), lecteur: new LecteurClasseurMemoire(), gabarits: new FabriqueGabaritsMemoire() }
 }
 const INI = objets.initiative().id as IniId
 const REV = objets.revue().id as RevId
@@ -54,7 +56,35 @@ const avec = async (i: Identite, j: JournalAccesMemoire, ...objetsDeTest: Objet[
   return d
 }
 
+const CLASSEUR_REGLE = LecteurClasseurMemoire.octetsDe({
+  feuilles: [{ nom: 'regles', lignes: [['id', 'titre', 'famille', 'niveau', 'force', 'verification', 'critere'], [], ['REG-SAAS-09', 'Test', 'saas', 'principe', 'recommandee', 'code', 'Un critère']] }],
+})
+
+/** Un lot déposé par un architecte ; les dépendances retournées portent l'identité à éprouver. */
+const CLASSEUR_REGLE_EXISTANTE = LecteurClasseurMemoire.octetsDe({
+  feuilles: [{ nom: 'regles', lignes: [['id', 'titre', 'famille', 'niveau', 'force', 'verification', 'critere'], [], ['REG-SAAS-02', 'Réversibilité SaaS', 'saas', 'principe', 'recommandee', 'code', 'Autre critère']] }],
+})
+
+const avecLot = async (i: Identite, j: JournalAccesMemoire, contenu = CLASSEUR_REGLE) => {
+  const d = await base(i, j)
+  const depose = await importerDocuments({ ...d, identite: IdentiteMemoire.avecRoles('arch', 'architecte'), journal: new JournalAccesMemoire() })({ nom: 'x.xlsx', contenu })
+  if (!depose.ok) throw new Error('lot de test')
+  return { deps: d, lot: depose.valeur.id as string }
+}
+
 const USECASES: Readonly<Record<string, Lanceur>> = {
+  obtenirGabarit: async (i, j) => obtenirGabarit(await base(i, j))({ gabarit: 'regles' }),
+  importerDocuments: async (i, j) => importerDocuments(await base(i, j))({ nom: 'x.xlsx', contenu: CLASSEUR_REGLE }),
+  listerLotsImport: async (i, j) => listerLotsImport(await base(i, j))(),
+  lireLotImport: async (i, j) => { const d = await avecLot(i, j); return lireLotImport(d.deps)({ lot: d.lot }) },
+  corrigerObjetImporte: async (i, j) => { const d = await avecLot(i, j); return corrigerObjetImporte(d.deps)({ lot: d.lot, cle: 'regles:3', corrections: {} }) },
+  validerObjetImporte: async (i, j) => { const d = await avecLot(i, j); return validerObjetImporte(d.deps)({ lot: d.lot, cle: 'regles:3' }) },
+  validerObjetsImportes: async (i, j) => { const d = await avecLot(i, j); return validerObjetsImportes(d.deps)({ lot: d.lot, cles: ['regles:3'] }) },
+  rejeterObjetImporte: async (i, j) => { const d = await avecLot(i, j); return rejeterObjetImporte(d.deps)({ lot: d.lot, cle: 'regles:3' }) },
+  fusionnerObjetImporte: async (i, j) => {
+    const d = await avecLot(i, j, CLASSEUR_REGLE_EXISTANTE)
+    return fusionnerObjetImporte(d.deps)({ lot: d.lot, cle: 'regles:3', avec: 'REG-SAAS-02' })
+  },
   ouvrirNc: async (i, j) => ouvrirNc(await base(i, j))({ titre: 'x', regle: 'REG-SAAS-02' as never, concerne: INI, gravite: 'mineure', source: 'audit' }),
   accepterNcParDerogation: async (i, j) =>
     accepterNcParDerogation(await avec(i, j, objets.nc(), objets.adr({ statut: 'accepte', liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' }] })))({ nc: 'NC-001' as never, adr: 'ADR-001' as never, dateRevue: '2027-01-01' }),
@@ -124,7 +154,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
 }
 
 /** Fonctions exportées qui ne sont pas des use cases. */
-const AIDES = new Set(['composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration'])
+const AIDES = new Set(['composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot'])
 
 describe('contrôle d\'accès dans chaque use case', () => {
   it('garde : chaque use case exporté est déclaré dans la matrice et dans ce test', () => {

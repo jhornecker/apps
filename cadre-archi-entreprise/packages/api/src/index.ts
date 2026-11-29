@@ -1,5 +1,6 @@
 export { creerServeur } from './serveur.ts'
 export { lireConfiguration, ErreurDemarrage, type ConfigurationApi } from './configuration.ts'
-export { limiteStricte, journalAccesJson, type OptionsServeur } from './serveur.ts'
+export { limiteStricte } from './limite.ts'
+export { journalAccesJson, type OptionsServeur } from './serveur.ts'
 export { enregistrerRoutes, type DepsRoutes } from './routes.ts'
 export { statutHttp, corpsErreur } from './erreurs.ts'
