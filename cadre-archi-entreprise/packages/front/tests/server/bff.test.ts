@@ -159,6 +159,9 @@ describe('proxy : corps et téléchargements', () => {
     expect(limiteCorps('/commandes/joindreDocument/', MAX)).toBe(limiteCorps('commandes/joindreDocument', MAX))
     expect(limiteCorps('commandes/joindreDocument/../creerInitiative', MAX)).toBe(1_048_576)
     expect(limiteCorps('objets/INI-001/documents', MAX)).toBe(1_048_576)
+    // L'import a sa propre taille maximale.
+    expect(limiteCorps('commandes/importerDocuments', MAX, 1000)).toBeLessThan(10_000)
+    expect(limiteCorps('commandes/importerDocuments', 1000, MAX)).toBeGreaterThan(MAX * 1.33)
   })
   it('ne relaie Content-Disposition que pour un téléchargement', () => {
     expect(enteteTelechargement('attachment; filename="a.pdf"')).toBe('attachment; filename="a.pdf"')

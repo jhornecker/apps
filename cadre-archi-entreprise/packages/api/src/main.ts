@@ -1,9 +1,10 @@
 import { mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
-import { DepotFichiers, StockageDocumentsFichiers } from '@cadre/adaptateur-fichiers'
+import { DepotFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
+import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
 import { horlogeSysteme } from './horloge.ts'
@@ -36,6 +37,10 @@ try {
       journal: journalAccesJson(),
       documents: new StockageDocumentsFichiers(configuration.racineReferentiel),
       tailleMaxDocument: configuration.tailleMaxDocument,
+      preparation: new ZonePreparationFichiers(configuration.dossierPreparation),
+      lecteur: new LecteurXlsx(),
+      gabarits: new FabriqueGabaritsXlsx(),
+      tailleMaxImport: configuration.tailleMaxImport,
     },
   })
   await serveur.listen({ host: configuration.hote, port: configuration.port })

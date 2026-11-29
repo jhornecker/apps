@@ -13,11 +13,11 @@ En tant qu'architecte, je veux importer un gabarit, voir les objets proposés, l
 
 ## Critères d'acceptation
 
-- [ ] Lecture en mode données seules (pas de formules, pas de macros)
-- [ ] Zone de préparation : rien n'est écrit avant validation
-- [ ] Erreurs de validation affichées par ligne
-- [ ] Doublons d'ID signalés
-- [ ] Intégration des objets validés uniquement
+- [x] Lecture en mode données seules (pas de formules, pas de macros)
+- [x] Zone de préparation : rien n'est écrit avant validation
+- [x] Erreurs de validation affichées par ligne
+- [x] Doublons d'ID signalés
+- [x] Intégration des objets validés uniquement
 
 ## Règles métier
 
@@ -33,6 +33,6 @@ _Aucune pour l'instant._
 
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/MVP-E06-F02.md`) si la chaîne le prévoit
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] LLD validé (`docs/lld/MVP-E06-F02.md`) si la chaîne le prévoit
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
 - [ ] Audit : fusion possible

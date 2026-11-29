@@ -7,6 +7,10 @@ export type ConfigurationApi = {
   readonly racineReferentiel: string
   /** Fichier de l'index SQLite (dérivé, jetable, hors du référentiel). */
   readonly fichierIndex: string
+  /** Dossier de la zone de préparation de l'import (hors du référentiel). */
+  readonly dossierPreparation: string
+  /** Taille maximale d'un classeur d'import, en octets. */
+  readonly tailleMaxImport: number
   /** Taille maximale d'une pièce jointe, en octets. */
   readonly tailleMaxDocument: number
   readonly oidc: { readonly emetteur: string; readonly audience: string; readonly claimGroupes: string }
@@ -43,6 +47,8 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     { nom: 'CADRE_API_PORT', defaut: '4000', valider: entierEntre(1, 65535) },
     { nom: 'CADRE_REFERENTIEL', defaut: './referentiel-local' },
     { nom: 'CADRE_INDEX', defaut: './index-local/index.db' },
+    { nom: 'CADRE_PREPARATION', defaut: './preparation-local' },
+    { nom: 'CADRE_IMPORT_TAILLE_MAX', defaut: String(10 * 1024 * 1024), valider: entierEntre(1, 50 * 1024 * 1024) },
     { nom: 'CADRE_DOCUMENTS_TAILLE_MAX', defaut: String(20 * 1024 * 1024), valider: entierEntre(1, 200 * 1024 * 1024) },
     { nom: 'CADRE_OIDC_ISSUER', obligatoire: true, valider: urlSure },
     { nom: 'CADRE_OIDC_AUDIENCE', obligatoire: true },
@@ -58,6 +64,8 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     port: Number(p.texte('CADRE_API_PORT')),
     racineReferentiel: p.texte('CADRE_REFERENTIEL'),
     fichierIndex: p.texte('CADRE_INDEX'),
+    dossierPreparation: p.texte('CADRE_PREPARATION'),
+    tailleMaxImport: Number(p.texte('CADRE_IMPORT_TAILLE_MAX')),
     tailleMaxDocument: Number(p.texte('CADRE_DOCUMENTS_TAILLE_MAX')),
     oidc: {
       emetteur: p.texte('CADRE_OIDC_ISSUER'),

@@ -1,0 +1,122 @@
+import { strToU8, zipSync } from 'fflate'
+import { GABARITS, type Classeur, type Colonne, type FabriqueGabarits, type FeuilleGabarit, type Langue, type NomGabarit } from '@cadre/application'
+import { fr } from './langues/fr.ts'
+import type { LangueGabarit } from './langues/types.ts'
+import { echapper, lettres } from './xml.ts'
+
+const LANGUES: Readonly<Record<Langue, LangueGabarit>> = { fr }
+const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+const LIGNES_VALIDEES = 1002
+
+const S_ENTETE = 1
+const S_LIBELLE = 2
+const S_TEXTE = 3
+const S_DONNEES = 4
+const S_TITRE = 5
+
+const cellule = (col: number, ligne: number, texte: string, style = 0): string =>
+  `<c r="${lettres(col)}${String(ligne)}" t="inlineStr" s="${String(style)}"><is><t xml:space="preserve">${echapper(texte)}</t></is></c>`
+
+const lignesXml = (lignes: ReadonlyArray<ReadonlyArray<readonly [string, number]>>): string =>
+  lignes.map((cells, i) => `<row r="${String(i + 1)}">${cells.map(([t, s], j) => (t === '' ? '' : cellule(j, i + 1, t, s))).join('')}</row>`).join('')
+
+const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet ${NS}><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF666666"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDE6F3"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>`
+
+const libelleDe = (l: LangueGabarit, f: FeuilleGabarit, c: Colonne): readonly [string, string] => l.colonnes[`${f.nom}.${c.cle}`] ?? [c.cle, '']
+const codesDe = (l: LangueGabarit, c: Colonne): string =>
+  (c.valeurs ?? []).map((v) => `${v} : ${l.codes[`${c.cle}.${v}`] ?? v}`).join(' ; ')
+
+const feuilleDonnees = (l: LangueGabarit, f: FeuilleGabarit): string => {
+  const cles = f.colonnes.map((c) => [c.cle, S_ENTETE] as const)
+  const libelles = f.colonnes.map((c) => [`${libelleDe(l, f, c)[0]}${c.obligatoire ? ' *' : ''}`, S_LIBELLE] as const)
+  const cols = f.colonnes
+    .map((c, i) => `<col min="${String(i + 1)}" max="${String(i + 1)}" width="${c.genre === 'texte' && c.cle === 'corps' ? 40 : 22}" style="${String(S_DONNEES)}" customWidth="1"/>`)
+    .join('')
+  const validations = f.colonnes.flatMap((c, i) => {
+    const liste = c.genre === 'code' ? (c.valeurs ?? []).join(',') : ''
+    return liste !== '' && liste.length <= 250
+      ? [`<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${lettres(i)}3:${lettres(i)}${String(LIGNES_VALIDEES)}"><formula1>"${echapper(liste)}"</formula1></dataValidation>`]
+      : []
+  })
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet ${NS}><sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${lignesXml([cles, libelles])}</sheetData>${
+    validations.length === 0 ? '' : `<dataValidations count="${String(validations.length)}">${validations.join('')}</dataValidations>`
+  }</worksheet>`
+}
+
+const feuilleAide = (l: LangueGabarit, feuilles: readonly FeuilleGabarit[]): string => {
+  const lignes: Array<Array<readonly [string, number]>> = [[[l.aide.titre, S_TITRE]], ...l.aide.instructions.map((t) => [[t, S_TEXTE]] as Array<readonly [string, number]>), []]
+  for (const f of feuilles) {
+    lignes.push([[`${f.nom} — ${l.feuilles[f.nom] ?? f.nom}`, S_ENTETE]])
+    lignes.push(l.aide.entetes.map((t) => [t, S_ENTETE] as const))
+    for (const c of f.colonnes) {
+      const [libelle, aide] = libelleDe(l, f, c)
+      lignes.push([[c.cle, 0], [libelle, S_TEXTE], [c.obligatoire ? l.aide.oui : l.aide.non, 0], [aide, S_TEXTE], [codesDe(l, c), S_TEXTE]])
+    }
+    lignes.push([])
+  }
+  const largeurs = [24, 28, 12, 60, 70].map((w, i) => `<col min="${String(i + 1)}" max="${String(i + 1)}" width="${String(w)}" customWidth="1"/>`).join('')
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet ${NS}><cols>${largeurs}</cols><sheetData>${lignesXml(lignes)}</sheetData></worksheet>`
+}
+
+/** Assemble un classeur à partir du XML de ses feuilles (la première est la feuille d'aide ou la première feuille). */
+const empaqueter = (feuilles: ReadonlyArray<{ nom: string; xml: string }>): Uint8Array => {
+  const parties: Record<string, Uint8Array> = {
+    '[Content_Types].xml': strToU8(
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${feuilles
+        .map((_, i) => `<Override PartName="/xl/worksheets/sheet${String(i + 1)}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`)
+        .join('')}</Types>`,
+    ),
+    '_rels/.rels': strToU8(
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    ),
+    'xl/workbook.xml': strToU8(
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook ${NS} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${feuilles
+        .map((f, i) => `<sheet name="${echapper(f.nom)}" sheetId="${String(i + 1)}" r:id="rId${String(i + 1)}"/>`)
+        .join('')}</sheets></workbook>`,
+    ),
+    'xl/_rels/workbook.xml.rels': strToU8(
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${feuilles
+        .map((_, i) => `<Relationship Id="rId${String(i + 1)}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${String(i + 1)}.xml"/>`)
+        .join('')}<Relationship Id="rId${String(feuilles.length + 1)}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    ),
+    'xl/styles.xml': strToU8(STYLES),
+  }
+  feuilles.forEach((f, i) => {
+    parties[`xl/worksheets/sheet${String(i + 1)}.xml`] = strToU8(f.xml)
+  })
+  return zipSync(parties)
+}
+
+/** Écrit les gabarits xlsx : une feuille d'aide puis les feuilles de données (clés en ligne 1, libellés en ligne 2). */
+export class FabriqueGabaritsXlsx implements FabriqueGabarits {
+  produire(nom: NomGabarit, langue: Langue): Uint8Array {
+    const l = LANGUES[langue]
+    const feuilles = GABARITS[nom] as readonly FeuilleGabarit[]
+    return empaqueter([{ nom: l.aide.feuille, xml: feuilleAide(l, feuilles) }, ...feuilles.map((f) => ({ nom: f.nom, xml: feuilleDonnees(l, f) }))])
+  }
+}
+
+/** Écrit un classeur quelconque (cellules texte, nombre ou booléen) : sert aux tests et aux exports futurs. */
+export const classeurVersXlsx = (classeur: Classeur): Uint8Array =>
+  empaqueter(
+    classeur.feuilles.map((f) => ({
+      nom: f.nom,
+      xml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${NS}><sheetData>${f.lignes
+        .map(
+          (cells, i) =>
+            `<row r="${String(i + 1)}">${cells
+              .map((v, j) => {
+                if (v === null) return ''
+                const ref = `${lettres(j)}${String(i + 1)}`
+                if (typeof v === 'number') return `<c r="${ref}"><v>${String(v)}</v></c>`
+                if (typeof v === 'boolean') return `<c r="${ref}" t="b"><v>${v ? '1' : '0'}</v></c>`
+                return cellule(j, i + 1, v)
+              })
+              .join('')}</row>`,
+        )
+        .join('')}</sheetData></worksheet>`,
+    })),
+  )

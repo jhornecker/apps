@@ -16,10 +16,14 @@ import { rechercher } from './requetes/rechercher.ts'
 import { reindexer } from './commandes/reindexer.ts'
 import { joindreDocument, telechargerPieceJointe } from './documents/pieces-jointes.ts'
 import { comparerVersions, listerVersions, restaurerVersion } from './historique/usecases.ts'
+import {
+  corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes, type DepsImport,
+} from './commandes/import.ts'
+import { listerLotsImport, lireLotImport, obtenirGabarit } from './requetes/import.ts'
 import type { StockageDocuments } from './ports/stockage-documents.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & { documents: StockageDocuments; tailleMaxDocument?: number }
+export type DepsApplication = DepsEcriture & DepsImport & { documents: StockageDocuments; tailleMaxDocument?: number }
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
@@ -68,6 +72,16 @@ export const composerUseCases = (deps: DepsApplication) => {
     matriceGaps: matriceGaps(deps),
     adrEnAttente: adrEnAttente(deps),
     rechercher: rechercher(deps),
+    // Import par gabarits
+    obtenirGabarit: obtenirGabarit(deps),
+    importerDocuments: importerDocuments(deps),
+    listerLotsImport: listerLotsImport(deps),
+    lireLotImport: lireLotImport(deps),
+    corrigerObjetImporte: corrigerObjetImporte(deps),
+    validerObjetImporte: validerObjetImporte(deps),
+    validerObjetsImportes: validerObjetsImportes(deps),
+    rejeterObjetImporte: rejeterObjetImporte(deps),
+    fusionnerObjetImporte: fusionnerObjetImporte(deps),
     // Revues d'architecture
     planifierRevue: planifierRevue(deps),
     proposerOrdreDuJour: proposerOrdreDuJour(deps),

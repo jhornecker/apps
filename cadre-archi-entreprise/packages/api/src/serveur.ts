@@ -1,6 +1,7 @@
 import type { Identite, JournalAcces, Utilisateur } from '@cadre/application'
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import rateLimit from '@fastify/rate-limit'
+import { limiteStricte } from './limite.ts'
 import { enregistrerRoutes, type DepsRoutes } from './routes.ts'
 
 declare module 'fastify' {
@@ -24,10 +25,7 @@ const ROUTES_PUBLIQUES: ReadonlySet<string> = new Set(['/sante'])
 
 const AUCUNE_IDENTITE: Identite = { utilisateur: () => undefined }
 
-/** Limite plus stricte à poser sur une route coûteuse (LLM, import) : `{ config: limiteStricte(5, 60_000) }`. */
-export const limiteStricte = (max: number, fenetreMs: number): { rateLimit: { max: number; timeWindow: number } } => ({
-  rateLimit: { max, timeWindow: fenetreMs },
-})
+export { limiteStricte }
 
 const jetonBearer = (req: FastifyRequest): string | undefined => {
   const m = /^Bearer ([A-Za-z0-9._~+/-]+=*)$/.exec(req.headers.authorization ?? '')
