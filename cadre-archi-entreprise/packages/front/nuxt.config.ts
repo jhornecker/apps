@@ -8,5 +8,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     // Adresse interne de l'API, utilisée uniquement par le BFF (serveur Nuxt).
     apiUrl: 'http://127.0.0.1:4000',
+    // Taille maximale d'une pièce jointe (octets), alignée sur CADRE_DOCUMENTS_TAILLE_MAX de l'API : plafond du corps relayé pour le dépôt.
+    documentsTailleMax: 20 * 1024 * 1024,
   },
 })

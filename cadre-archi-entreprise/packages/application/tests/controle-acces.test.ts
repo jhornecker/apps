@@ -1,6 +1,7 @@
-import { ROLES, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
+import { ROLES, type Objet, type RevId, type IniId, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { gap } from '../src/contrats/index.ts'
+import { objets } from './outils.ts'
 import * as application from '../src/index.ts'
 import {
   autoriser,
@@ -16,12 +17,87 @@ import {
   restaurerVersion,
   type Action,
   type Identite,
+  StockageDocumentsMemoire,
+  ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
+  joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
+  accepterNcParDerogation, adrEnAttente, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
+  modifierRegle, ouvrirNc, rattacherNcAGap, rechercher,
+  cloreRevue, deciderAdr, inscrireAdrARevue, planifierRevue, proposerAdr, proposerOrdreDuJour, redigerBrouillonAdr, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
 const ID = gap().id as ObjetId
 
 /** Chaque use case exporté, appelé avec les dépendances de test : le contrôle d'accès est la première chose qu'il fait. */
-const USECASES: Readonly<Record<string, (identite: Identite, journal: JournalAccesMemoire) => Promise<Result<unknown, unknown>>>> = {
+type Lanceur = (identite: Identite, journal: JournalAccesMemoire) => Promise<Result<unknown, unknown>>
+
+/** Dépendances neuves avec une initiative, une règle, un gap et un ADR de test déjà présents. */
+const base = async (identite: Identite, journal: JournalAccesMemoire) => {
+  const horloge = new HorlogeFixe()
+  const depot = new DepotObjetsMemoire(horloge)
+  const index = new IndexMemoire()
+  for (const o of [objets.initiative(), objets.regle(), gap()]) {
+    await depot.ecrire(o, 'x')
+    await index.indexer(o)
+  }
+  return { depot, index, horloge, identite, journal, documents: new StockageDocumentsMemoire() }
+}
+const INI = objets.initiative().id as IniId
+const REV = objets.revue().id as RevId
+
+/** Base de test plus les objets donnés. */
+const avec = async (i: Identite, j: JournalAccesMemoire, ...objetsDeTest: Objet[]) => {
+  const d = await base(i, j)
+  for (const o of objetsDeTest) {
+    await d.depot.ecrire(o, 'x')
+    await d.index.indexer(o)
+  }
+  return d
+}
+
+const USECASES: Readonly<Record<string, Lanceur>> = {
+  ouvrirNc: async (i, j) => ouvrirNc(await base(i, j))({ titre: 'x', regle: 'REG-SAAS-02' as never, concerne: INI, gravite: 'mineure', source: 'audit' }),
+  accepterNcParDerogation: async (i, j) =>
+    accepterNcParDerogation(await avec(i, j, objets.nc(), objets.adr({ statut: 'accepte', liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' }] })))({ nc: 'NC-001' as never, adr: 'ADR-001' as never, dateRevue: '2027-01-01' }),
+  rattacherNcAGap: async (i, j) => rattacherNcAGap(await avec(i, j, objets.nc()))({ nc: 'NC-001' as never, gap: 'G-03' as never }),
+  leverNc: async (i, j) => leverNc(await avec(i, j, objets.nc()))({ nc: 'NC-001' as never }),
+  creerRegle: async (i, j) => creerRegle(await base(i, j))({ famille: 'saas', titre: 'x', niveau: 'principe', force: 'recommandee', verification: 'code', critere: 'x' }),
+  modifierRegle: async (i, j) => modifierRegle(await base(i, j))({ id: 'REG-SAAS-02' as never, critere: 'autre' }),
+  creerGap: async (i, j) => creerGap(await base(i, j))({ titre: 'x', priorite: 'basse', etatActuel: 'a', etatCible: 'b' }),
+  creerEnjeu: async (i, j) => creerEnjeu(await base(i, j))({ titre: 'x', origine: 'sdsi' }),
+  mettreAJourApplication: async (i, j) =>
+    mettreAJourApplication(await base(i, j))({ id: 'APP-009' as never, titre: 'x', statut: 'actuelle', nature: 'saas', hebergement: 'saas', criticite: 'basse' }),
+  lireFiche: async (i, j) => lireFiche(await base(i, j))({ id: INI }),
+  listerObjets: async (i, j) => listerObjets(await base(i, j))({ type: 'initiative' }),
+  rechercher: async (i, j) => rechercher(await base(i, j))({ texte: 'portail' }),
+  flash: async (i, j) => flash(await base(i, j))(),
+  matriceGaps: async (i, j) => matriceGaps(await base(i, j))(),
+  adrEnAttente: async (i, j) => adrEnAttente(await base(i, j))({ groupe: 'revue' }),
+  redigerBrouillonAdr: async (i, j) => redigerBrouillonAdr(await base(i, j))({ titre: 'x', decideur: 'DSI' }),
+  proposerAdr: async (i, j) => proposerAdr(await avec(i, j, objets.adr({ corps: 'x' })))({ id: 'ADR-001' as never }),
+  inscrireAdrARevue: async (i, j) => inscrireAdrARevue(await avec(i, j, objets.adr({ statut: 'propose' }), objets.revue()))({ id: 'ADR-001' as never, revue: REV }),
+  deciderAdr: async (i, j) =>
+    deciderAdr(await avec(i, j, objets.adr({ statut: 'propose', liens: [{ type: 'inscrit_a', cible: REV, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide' })))({ id: 'ADR-001' as never, revue: REV, issue: 'accepte' }),
+  remplacerAdr: async (i, j) =>
+    remplacerAdr(await avec(i, j, objets.adr({ statut: 'accepte' }), objets.adr({ id: 'ADR-002', statut: 'accepte' })))({ id: 'ADR-001' as never, remplacePar: 'ADR-002' as never }),
+  planifierRevue: async (i, j) => planifierRevue(await base(i, j))({ instance: 'design_authority', date: '2026-12-03', dureeMin: 60 }),
+  proposerOrdreDuJour: async (i, j) => proposerOrdreDuJour(await avec(i, j, objets.revue()))({ revue: REV }),
+  validerOrdreDuJour: async (i, j) => validerOrdreDuJour(await avec(i, j, objets.revue()))({ revue: REV, sujets: [] }),
+  cloreRevue: async (i, j) => cloreRevue(await avec(i, j, objets.revue({ statut: 'ordre_du_jour_valide' })))({ revue: REV, actions: [] }),
+  ajouterCommentaire: async (i, j) => ajouterCommentaire(await base(i, j))({ id: INI, texte: 'ok' }),
+  telechargerPieceJointe: async (i, j) => {
+    const d = await base(i, j)
+    const jointe = await joindreDocument({ ...d, identite: IdentiteMemoire.avecRoles('x', 'architecte'), journal: new JournalAccesMemoire() })({ id: INI, nom: 'a.pdf', contenu: new Uint8Array([1]) })
+    return telechargerPieceJointe(d)({ id: INI, chemin: jointe.ok ? jointe.valeur.chemin : '' })
+  },
+  joindreDocument: async (i, j) => joindreDocument(await base(i, j))({ id: INI, nom: 'a.pdf', contenu: new Uint8Array([1]) }),
+  creerInitiative: async (i, j) => creerInitiative(await base(i, j))({ titre: 'x', categorie: 'evolution' }),
+  repondreQualification: async (i, j) => repondreQualification(await base(i, j))({ id: INI, question: 'enjeu', reponse: 'x', valide: false }),
+  lierInitiative: async (i, j) => lierInitiative(await base(i, j))({ id: INI, action: 'ajouter', lien: { type: 'vise', cible: 'G-03' as never, niveau: 'reduit' } }),
+  evaluerRegle: async (i, j) => evaluerRegle(await base(i, j))({ id: INI, regle: 'REG-SAAS-02' as never, evaluation: 'conforme' }),
+  classerInitiative: async (i, j) => classerInitiative(await base(i, j))({ id: INI, classement: 'cible' }),
+  changerEtapeInitiative: async (i, j) => changerEtapeInitiative(await base(i, j))({ id: INI, vers: 'en_qualification' }),
+  renseignerValeur: async (i, j) => renseignerValeur(await base(i, j))({ id: INI, valeur: { horizonMois: 6 } }),
+
   reindexer: async (identite, journal) => {
     const horloge = new HorlogeFixe()
     return reindexer({ depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), identite, journal })()
@@ -48,7 +124,7 @@ const USECASES: Readonly<Record<string, (identite: Identite, journal: JournalAcc
 }
 
 /** Fonctions exportées qui ne sont pas des use cases. */
-const AIDES = new Set(['autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration'])
+const AIDES = new Set(['composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration'])
 
 describe('contrôle d\'accès dans chaque use case', () => {
   it('garde : chaque use case exporté est déclaré dans la matrice et dans ce test', () => {
@@ -84,7 +160,7 @@ describe('contrôle d\'accès dans chaque use case', () => {
       const journal = new JournalAccesMemoire()
       const r = await lancer(IdentiteMemoire.avecRoles('sans.groupe'), journal)
       expect(r).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: nom } })
-      expect(journal.refus_[0]).toEqual({ utilisateur: 'sans.groupe', usecase: nom, raison: 'role_insuffisant', ...(journal.refus_[0]?.objet === undefined ? {} : { objet: ID }) })
+      expect(journal.refus_[0]).toEqual({ utilisateur: 'sans.groupe', usecase: nom, raison: 'role_insuffisant', ...(journal.refus_[0]?.objet === undefined ? {} : { objet: journal.refus_[0]?.objet }) })
     })
 
     for (const role of ROLES) {

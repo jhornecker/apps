@@ -1,0 +1,56 @@
+import type { Fiche, Flash, GroupeAdrEnAttente, LigneListe, MatriceGaps, ResumeObjet } from '@cadre/application'
+import { AdrId, EnjId, GapId, IniId, Lien, Objet, ObjetId, QUESTIONS_QUALIFICATION, TypeObjet } from '@cadre/domaine'
+import { z } from 'zod'
+
+/**
+ * Schémas de sortie des requêtes. Chacun est lié au type du use case par `satisfies z.ZodType<…>` : si le type
+ * change, la compilation échoue ici plutôt que le client ne reçoive une forme inattendue.
+ */
+const Resume = z.object({ id: ObjetId, type: TypeObjet, titre: z.string(), statut: z.string() }) satisfies z.ZodType<ResumeObjet>
+
+export const SortieResumes = z.array(Resume)
+
+export const SortieFiche = z.object({
+  objet: Objet,
+  sortants: z.array(z.object({ lien: Lien, cible: Resume.nullable() })),
+  entrants: z.array(z.object({ source: Resume, lien: Lien })),
+}) satisfies z.ZodType<Fiche>
+
+export const SortieListe = z.array(Resume.extend({ extrait: z.record(z.string(), z.union([z.string(), z.number(), z.null()])) })) satisfies z.ZodType<readonly LigneListe[]>
+
+export const SortieFlash = z.object({
+  indicateurs: z.object({
+    initiativesEnInstruction: z.number(),
+    decisionsAArbitrer: z.object({ total: z.number(), plusDe30Jours: z.number() }),
+    revuesDerogationEchues: z.number(),
+    ncOuvertes: z.object({ total: z.number(), majeures: z.number() }),
+    couvertureGaps: z.object({ couverts: z.number(), total: z.number() }),
+  }),
+  aArbitrer: z.array(z.object({
+    adr: AdrId, titre: z.string(), attenteJours: z.number(), initiative: IniId.nullable(), bloquant: z.boolean(),
+    requisAvant: z.string().nullable(), reports: z.number(),
+  })),
+  initiativesIncompletes: z.array(z.object({ id: IniId, titre: z.string(), completude: z.number(), questionsManquantes: z.array(z.enum(QUESTIONS_QUALIFICATION)) })),
+  dette: z.object({ assumee: z.number(), subie: z.number(), enResorption: z.number() }),
+  sujetsReportes: z.array(z.object({ adr: AdrId, titre: z.string(), reports: z.number() })),
+}) satisfies z.ZodType<Flash>
+
+export const SortieMatrice = z.object({
+  groupes: z.array(z.object({
+    enjeu: z.object({ id: EnjId, titre: z.string() }).nullable(),
+    gaps: z.array(z.object({
+      id: GapId, titre: z.string(), statut: z.string(), priorite: z.string(),
+      couverture: z.enum(['couvert', 'partiel', 'aucune']),
+      cellules: z.record(z.string(), z.enum(['reduit', 'contribue'])),
+    })),
+  })),
+  initiatives: z.array(z.object({ id: IniId, titre: z.string(), statut: z.string() })),
+  alertes: z.object({ gapsSansInitiative: z.array(GapId), initiativesSansGap: z.array(IniId), gapsSurcharges: z.array(GapId) }),
+}) satisfies z.ZodType<MatriceGaps>
+
+export const SortieAdrEnAttente = z.array(z.object({
+  cle: z.string().nullable(),
+  adrs: z.array(z.object({
+    adr: AdrId, titre: z.string(), attenteJours: z.number(), initiative: IniId.nullable(), bloquant: z.boolean(), requisAvant: z.string().nullable(),
+  })),
+})) satisfies z.ZodType<readonly GroupeAdrEnAttente[]>

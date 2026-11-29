@@ -1,0 +1,147 @@
+import {
+  err,
+  ok,
+  Objet,
+  schemaIdDuType,
+  typeDepuisId,
+  verifierCoherence,
+  PREFIXE_PAR_TYPE,
+  type Adr,
+  type ErreurMetier,
+  type ObjetDuType,
+  type ObjetId,
+  type Result,
+  type TypeObjet,
+} from '@cadre/domaine'
+import type { DepotObjets, ErreurStockage } from '../ports/depot-objets.ts'
+import type { Horloge } from '../ports/horloge.ts'
+import type { Index } from '../ports/index-objets.ts'
+import type { DepsSecurite } from '../securite/autoriser.ts'
+import { avecVerrou, enEcriture } from './verrou.ts'
+
+export type ErreurCommande = ErreurMetier | ErreurStockage
+
+/** Dépendances d'une commande : écrit dans le dépôt, met l'index à jour, contrôle l'accès. */
+export type DepsEcriture = { depot: DepotObjets; index: Index; horloge: Horloge } & DepsSecurite
+
+export const validation = (chemin: string, detail: string): ErreurMetier => ({ code: 'validation', chemin, detail })
+
+/** Lit un objet du type attendu ; l'ID est validé par son motif avant toute lecture. */
+export const charger = async <T extends TypeObjet>(
+  depot: DepotObjets,
+  id: string,
+  type: T,
+): Promise<Result<ObjetDuType<T>, ErreurCommande>> => {
+  const valide = schemaIdDuType(type).safeParse(id)
+  if (!valide.success) return err(validation('id', 'id_invalide'))
+  const lu = await depot.lire(valide.data as ObjetId)
+  if (!lu.ok) return lu
+  return lu.valeur.type === type ? ok(lu.valeur as ObjetDuType<T>) : err({ code: 'objet_introuvable', id })
+}
+
+/** ADR du référentiel, pour les règles de cohérence (initiative décidée, NC acceptée). */
+export const adrsCourants = async (depot: DepotObjets): Promise<readonly Adr[]> =>
+  (await depot.lister('adr')).filter((o): o is Adr => o.type === 'adr')
+
+/**
+ * Valide un objet sans rien écrire : schéma zod, cohérence du domaine (avec les ADR courants), liens vers des objets
+ * existants. `modifieLe` et `modifiePar` viennent de l'horloge et de l'identité, jamais de l'appelant.
+ */
+export const preparer = async (deps: DepsEcriture, candidat: object, auteur: string): Promise<Result<Objet, ErreurCommande>> => {
+  const lu = Objet.safeParse({ ...candidat, modifieLe: deps.horloge.aujourdhui(), modifiePar: auteur })
+  if (!lu.success) {
+    const [probleme] = lu.error.issues
+    return err(validation(probleme?.path.join('.') ?? '', probleme?.message ?? 'invalide'))
+  }
+  const objet = lu.data
+  const coherent = verifierCoherence(objet, { adrs: await adrsCourants(deps.depot) })
+  if (!coherent.ok) return coherent
+  for (const lien of objet.liens) {
+    const cible = await deps.depot.lire(lien.cible)
+    if (!cible.ok) return err({ code: 'objet_introuvable', id: lien.cible })
+  }
+  return ok(objet)
+}
+
+/** Écrit un objet déjà préparé, puis met l'index à jour. */
+export const ecrireObjet = async (deps: DepsEcriture, objet: Objet, auteur: string): Promise<Result<Objet, ErreurCommande>> => {
+  const ecrit = await deps.depot.ecrire(objet, auteur)
+  if (ecrit.ok) await deps.index.indexer(ecrit.valeur)
+  return ecrit
+}
+
+/** Enregistre un objet : `preparer` puis `ecrireObjet`. */
+export const enregistrer = async (deps: DepsEcriture, candidat: object, auteur: string): Promise<Result<Objet, ErreurCommande>> => {
+  const prepare = await preparer(deps, candidat, auteur)
+  return prepare.ok ? ecrireObjet(deps, prepare.valeur, auteur) : prepare
+}
+
+/**
+ * Un ADR dont l'issue peut être posée en revue : proposé, ou accepté au titre d'une dérogation (lien `accepte`) dont la
+ * date de revue est échue. Les autres (refusés, remplacés, dépréciés, brouillons) ne le sont jamais.
+ */
+export const estDecidable = (adr: Adr): boolean =>
+  adr.statut === 'propose' || (adr.statut === 'accepte' && adr.liens.some((l) => l.type === 'accepte'))
+
+const NOMBRE = /(\d+)$/
+
+/** Prochain ID d'un type : plus grand numéro existant + 1, au gabarit `<préfixe>-<n>` (largeur du motif d'ID). */
+export const prochainId = async (depot: DepotObjets, type: Exclude<TypeObjet, 'revue' | 'regle'>): Promise<string> => {
+  let max = 0
+  for (const o of await depot.lister(type)) max = Math.max(max, Number(NOMBRE.exec(o.id)?.[1] ?? 0))
+  const largeur = type === 'gap' || type === 'enjeu' ? 2 : 3
+  return `${PREFIXE_PAR_TYPE[type]}-${String(max + 1).padStart(largeur, '0')}`
+}
+
+export const typeDe = (id: string): TypeObjet | null => typeDepuisId(id)
+
+/** Statuts finals d'une initiative : plus aucune modification. */
+export const refuserSiFinal = (objet: { id: string; statut: string }, finals: readonly string[]): Result<null, ErreurMetier> =>
+  finals.includes(objet.statut) ? err({ code: 'etat_incompatible', id: objet.id, statut: objet.statut }) : ok(null)
+
+/**
+ * Crée un objet avec le prochain ID de son type, en exclusivité : deux créations simultanées n'obtiennent jamais
+ * le même ID, et un ID déjà pris n'est jamais écrasé.
+ */
+export const creer = (
+  deps: DepsEcriture,
+  type: Exclude<TypeObjet, 'revue' | 'regle'>,
+  construire: (id: string) => object,
+  auteur: string,
+): Promise<Result<Objet, ErreurCommande>> =>
+  enEcriture(async () => {
+    const id = await prochainId(deps.depot, type)
+    return creerAvecId(deps, id, construire(id), auteur)
+  })
+
+/** Écrit un nouvel objet sous un ID choisi ; refuse s'il existe déjà (jamais d'écrasement). */
+export const creerAvecId = async (deps: DepsEcriture, id: string, candidat: object, auteur: string): Promise<Result<Objet, ErreurCommande>> => {
+  const type = typeDepuisId(id)
+  if (type === null) return err(validation('id', 'id_invalide'))
+  if ((await deps.depot.lire(id as ObjetId)).ok) return err({ code: 'objet_deja_existant', id })
+  return enregistrer(deps, candidat, auteur)
+}
+
+export { avecVerrou, enEcriture }
+
+/** Lit un objet, applique `modifier`, l'enregistre : la séquence entière est exclusive. À n'appeler qu'au plus haut niveau. */
+export const modifier = <T extends TypeObjet>(
+  deps: DepsEcriture,
+  type: T,
+  id: string,
+  auteur: string,
+  transformer: (o: ObjetDuType<T>) => Result<object, ErreurCommande>,
+): Promise<Result<Objet, ErreurCommande>> =>
+  enEcriture(async () => {
+    const lu = await charger(deps.depot, id, type)
+    if (!lu.ok) return lu
+    const nouveau = transformer(lu.valeur)
+    return nouveau.ok ? enregistrer(deps, nouveau.valeur, auteur) : nouveau
+  })
+
+/** Prochain numéro de revue de l'année : `REV-AAAA-NN` (séquence dans l'année). */
+export const prochainIdRevue = async (depot: DepotObjets, annee: string): Promise<string> => {
+  let max = 0
+  for (const o of await depot.lister('revue')) if (o.id.startsWith(`REV-${annee}-`)) max = Math.max(max, Number(NOMBRE.exec(o.id)?.[1] ?? 0))
+  return `REV-${annee}-${String(max + 1).padStart(2, '0')}`
+}

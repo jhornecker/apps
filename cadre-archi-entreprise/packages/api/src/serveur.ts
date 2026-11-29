@@ -1,6 +1,7 @@
 import type { Identite, JournalAcces, Utilisateur } from '@cadre/application'
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import rateLimit from '@fastify/rate-limit'
+import { enregistrerRoutes, type DepsRoutes } from './routes.ts'
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -14,6 +15,8 @@ export type OptionsServeur = {
   readonly authentifier?: (jeton: string) => Promise<Utilisateur | undefined>
   readonly debit?: { readonly max: number; readonly fenetreMs: number }
   readonly hsts?: boolean
+  /** Adaptateurs des use cases : sans eux, seules `/sante` et `/moi` existent. */
+  readonly application?: DepsRoutes
 }
 
 /** Routes sans jeton : sonde de santé du conteneur uniquement. */
@@ -78,6 +81,21 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
     req.identite = { utilisateur: () => utilisateur }
   })
 
+  // Aucun message d'exception ne sort : ni chemin disque, ni détail technique. Les erreurs connues de Fastify
+  // gardent le format `{ erreur: { code } }` des autres réponses.
+  serveur.setErrorHandler((erreur, _req, reponse) => {
+    const code = (erreur as { code?: string }).code
+    // Limitation de débit : le plugin signale un 429 que l'on conserve.
+    if ((erreur as { statusCode?: number }).statusCode === 429) return reponse.code(429).send({ erreur: 'trop_de_requetes' })
+    if (code === 'FST_ERR_CTP_BODY_TOO_LARGE') {
+      return reponse.code(413).send({ erreur: { code: 'piece_jointe_refusee', raison: 'taille' } })
+    }
+    if (code?.startsWith('FST_ERR_CTP_') === true) {
+      return reponse.code(400).send({ erreur: { code: 'validation', chemin: 'corps', detail: 'corps_invalide' } })
+    }
+    return reponse.code(500).send({ erreur: { code: 'erreur_interne' } })
+  })
+
   // CORS fermé : aucun plugin CORS, donc aucun `Access-Control-*`. L'API n'est jointe que par le BFF.
   serveur.addHook('onSend', async (_req, reponse, charge) => {
     reponse.headers({
@@ -108,5 +126,6 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
     const u = req.identite.utilisateur()
     return { id: u?.id ?? null, roles: u?.roles ?? [] }
   })
+  if (options.application !== undefined) enregistrerRoutes(serveur, options.application)
   return serveur
 }

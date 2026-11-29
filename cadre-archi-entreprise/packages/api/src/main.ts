@@ -1,10 +1,26 @@
+import { mkdir } from 'node:fs/promises'
+import { dirname } from 'node:path'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
+import { DepotFichiers, StockageDocumentsFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
+import { IndexSqlite } from '@cadre/adaptateur-sqlite'
+import { TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
-import { creerServeur } from './serveur.ts'
+import { horlogeSysteme } from './horloge.ts'
+import { creerServeur, journalAccesJson } from './serveur.ts'
 
 try {
   const configuration = await lireConfiguration(new ConfigurationComposee([new ConfigurationEnv(process.env)]))
+
+  // Composition des adaptateurs : c'est le seul endroit qui les connaît.
+  const depot = new DepotFichiers(configuration.racineReferentiel, horlogeSysteme)
+  await mkdir(dirname(configuration.fichierIndex), { recursive: true })
+  const index = new IndexSqlite({ base: configuration.fichierIndex })
+  // L'index est dérivé : il est reconstruit à chaque démarrage depuis les fichiers.
+  const objets: Objet[] = []
+  for (const type of TYPES_OBJET) objets.push(...(await depot.lister(type)))
+  await index.reconstruire(objets)
+
   const serveur = await creerServeur({
     authentifier: creerVerificateurJetons({
       emetteur: configuration.oidc.emetteur,
@@ -13,6 +29,14 @@ try {
       groupes: configuration.groupes,
     }),
     debit: configuration.debit,
+    application: {
+      depot,
+      index,
+      horloge: horlogeSysteme,
+      journal: journalAccesJson(),
+      documents: new StockageDocumentsFichiers(configuration.racineReferentiel),
+      tailleMaxDocument: configuration.tailleMaxDocument,
+    },
   })
   await serveur.listen({ host: configuration.hote, port: configuration.port })
   console.info(`api Cadre à l'écoute sur ${configuration.hote}:${String(configuration.port)}`)

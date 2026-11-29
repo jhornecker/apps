@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { COOKIE_SESSION, redirectionSure } from '../../server/bff/bff'
-import { construireEntetesAmont, urlAmont } from '../../server/bff/proxy'
+import { construireEntetesAmont, enteteTelechargement, limiteCorps, urlAmont } from '../../server/bff/proxy'
 import { fauxOidc, JETONS, monter, requete } from './outils'
 
 const connecter = async (retour = '/initiatives') => {
@@ -148,5 +148,23 @@ describe('proxy vers l\'API', () => {
     expect(urlAmont('http://api:4000', 'initiatives/INI-001', '?a=1')?.href).toBe('http://api:4000/initiatives/INI-001?a=1')
     expect(urlAmont('http://api:4000', '../secret', '')).toBeUndefined()
     expect(urlAmont('http://api:4000', 'a/%2e%2e/b', '')).toBeUndefined()
+  })
+})
+
+describe('proxy : corps et téléchargements', () => {
+  it('plafonne à 1 Mo, sauf le dépôt d\'un document qui suit la taille maximale (base64 compris)', () => {
+    const MAX = 20 * 1024 * 1024
+    expect(limiteCorps('commandes/creerInitiative', MAX)).toBe(1_048_576)
+    expect(limiteCorps('commandes/joindreDocument', MAX)).toBeGreaterThan(MAX * 1.33)
+    expect(limiteCorps('/commandes/joindreDocument/', MAX)).toBe(limiteCorps('commandes/joindreDocument', MAX))
+    expect(limiteCorps('commandes/joindreDocument/../creerInitiative', MAX)).toBe(1_048_576)
+    expect(limiteCorps('objets/INI-001/documents', MAX)).toBe(1_048_576)
+  })
+  it('ne relaie Content-Disposition que pour un téléchargement', () => {
+    expect(enteteTelechargement('attachment; filename="a.pdf"')).toBe('attachment; filename="a.pdf"')
+    expect(enteteTelechargement('ATTACHMENT')).toBe('ATTACHMENT')
+    expect(enteteTelechargement('inline; filename="a.pdf"')).toBeUndefined()
+    expect(enteteTelechargement('attachmentx')).toBeUndefined()
+    expect(enteteTelechargement(null)).toBeUndefined()
   })
 })

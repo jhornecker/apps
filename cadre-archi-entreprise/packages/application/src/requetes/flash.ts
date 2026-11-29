@@ -1,0 +1,103 @@
+import { compareDatesIso, ok, QUESTIONS_QUALIFICATION, type AdrId, type DateIso, type GapId, type IniId, type QuestionQualification, type Result } from '@cadre/domaine'
+import type { ErreurCommande } from '../commandes/commun.ts'
+import { dateProposition } from '../historique/proposition.ts'
+import { autoriser } from '../securite/autoriser.ts'
+import { joursEntre, tous, type DepsRequete } from './commun.ts'
+
+export const SEUIL_ATTENTE_JOURS = 30
+
+export type Flash = {
+  indicateurs: {
+    initiativesEnInstruction: number
+    decisionsAArbitrer: { total: number; plusDe30Jours: number }
+    /** Dérogations dont la date de revue est passée et dont la NC n'est pas levée. */
+    revuesDerogationEchues: number
+    ncOuvertes: { total: number; majeures: number }
+    /** Gaps ouverts ou couverts réduits par au moins une initiative active, sur l'ensemble de ces gaps. */
+    couvertureGaps: { couverts: number; total: number }
+  }
+  /** ADR proposés, les plus anciens d'abord. */
+  aArbitrer: readonly {
+    adr: AdrId
+    titre: string
+    attenteJours: number
+    initiative: IniId | null
+    bloquant: boolean
+    requisAvant: string | null
+    reports: number
+  }[]
+  initiativesIncompletes: readonly { id: IniId; titre: string; completude: number; questionsManquantes: readonly QuestionQualification[] }[]
+  /** Dette d'architecture, en NC : assumée (acceptées par dérogation), subie (ouvertes), en résorption (rattachées à un gap couvert ou résorbé). */
+  dette: { assumee: number; subie: number; enResorption: number }
+  /** ADR reportés au moins deux fois, avec le nombre de séances passées sans décision. */
+  sujetsReportes: readonly { adr: AdrId; titre: string; reports: number }[]
+}
+
+const FINALES = ['cloturee', 'abandonnee']
+/** Une initiative clôturée a réalisé sa couverture : seule l'abandon la retire du calcul (comme dans la matrice). */
+const ABANDONNEE = 'abandonnee'
+
+/** Accueil : ce qui attend une action avant la prochaine design authority. Lecture seule, depuis l'index. */
+export const flash =
+  (deps: DepsRequete) =>
+  async (): Promise<Result<Flash, ErreurCommande>> => {
+    const acces = autoriser(deps, 'flash')
+    if (!acces.ok) return acces
+    const jour: DateIso = deps.horloge.aujourdhui()
+    const [initiatives, adrs, ncs, gaps] = await Promise.all([tous(deps.index, 'initiative'), tous(deps.index, 'adr'), tous(deps.index, 'nc'), tous(deps.index, 'gap')])
+    const statutNc = new Map(ncs.map((n) => [n.id as string, n.statut]))
+    const statutGap = new Map(gaps.map((g) => [g.id as string, g.statut]))
+
+    const aArbitrer = []
+    for (const adr of adrs.filter((a) => a.statut === 'propose')) {
+      const decide = adr.liens.find((l) => l.type === 'decide_pour')
+      aArbitrer.push({
+        adr: adr.id,
+        titre: adr.titre,
+        attenteJours: joursEntre(await dateProposition(deps.depot, adr), jour),
+        initiative: decide?.type === 'decide_pour' ? (decide.cible as IniId) : null,
+        bloquant: decide?.type === 'decide_pour' ? decide.bloquant : false,
+        requisAvant: decide?.type === 'decide_pour' ? decide.requisAvant : null,
+        reports: adr.liens.filter((l) => l.type === 'inscrit_a' && l.issue === 'reporte').length,
+      })
+    }
+    aArbitrer.sort((a, b) => b.attenteJours - a.attenteJours || a.adr.localeCompare(b.adr))
+
+    const derogations = adrs.filter((a) => a.statut === 'accepte' && a.liens.some((l) => l.type === 'accepte'))
+    const echues = derogations.filter((a) => a.liens.some((l) => l.type === 'accepte' && compareDatesIso(l.dateRevue, jour) < 0 && statutNc.get(l.cible) !== 'levee'))
+    const ouvertes = ncs.filter((n) => n.statut === 'ouverte')
+
+    const actives = new Set(initiatives.filter((i) => i.statut !== ABANDONNEE).map((i) => i.id as string))
+    const reduits = new Set<GapId>()
+    for (const i of initiatives) {
+      if (!actives.has(i.id)) continue
+      for (const l of i.liens) if (l.type === 'vise' && l.niveau === 'reduit') reduits.add(l.cible as GapId)
+    }
+    const suivis = gaps.filter((g) => g.statut === 'ouvert' || g.statut === 'couvert')
+
+    return ok({
+      indicateurs: {
+        initiativesEnInstruction: initiatives.filter((i) => i.statut === 'en_instruction').length,
+        decisionsAArbitrer: { total: aArbitrer.length, plusDe30Jours: aArbitrer.filter((a) => a.attenteJours > SEUIL_ATTENTE_JOURS).length },
+        revuesDerogationEchues: echues.length,
+        ncOuvertes: { total: ouvertes.length, majeures: ouvertes.filter((n) => n.gravite === 'majeure').length },
+        couvertureGaps: { couverts: suivis.filter((g) => reduits.has(g.id)).length, total: suivis.length },
+      },
+      aArbitrer,
+      initiativesIncompletes: initiatives
+        .filter((i) => !FINALES.includes(i.statut) && i.completude < QUESTIONS_QUALIFICATION.length)
+        .map((i) => ({
+          id: i.id,
+          titre: i.titre,
+          completude: i.completude,
+          questionsManquantes: QUESTIONS_QUALIFICATION.filter((q) => !(i.qualification[q].valide && i.qualification[q].reponse !== null)),
+        })),
+      dette: {
+        assumee: ncs.filter((n) => n.statut === 'acceptee').length,
+        subie: ouvertes.length,
+        enResorption: ncs.filter((n) => n.statut === 'en_remediation' && n.liens.some((l) => l.type === 'remediee_par' && (statutGap.get(l.cible) === 'couvert' || statutGap.get(l.cible) === 'resorbe'))).length,
+      },
+      sujetsReportes: aArbitrer.filter((a) => a.reports >= 2).map((a) => ({ adr: a.adr, titre: a.titre, reports: a.reports })),
+    })
+  }
+

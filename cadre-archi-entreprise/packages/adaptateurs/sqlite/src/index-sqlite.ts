@@ -1,8 +1,8 @@
 import Database from 'better-sqlite3'
-import type { Lien, LienEntrant, Objet, ObjetId, TypeObjet } from '@cadre/domaine'
+import { Objet as SchemaObjet, type Lien, type LienEntrant, type Objet, type ObjetId, type TypeObjet } from '@cadre/domaine'
 import type { FiltreListe, Index, ResumeObjet } from '@cadre/application'
 
-const VERSION_SCHEMA = 1
+const VERSION_SCHEMA = 2
 
 const SCHEMA = `
 CREATE TABLE objets (id TEXT PRIMARY KEY, type TEXT NOT NULL, data BLOB NOT NULL, path TEXT NOT NULL, maj TEXT NOT NULL);
@@ -63,6 +63,16 @@ export class IndexSqlite implements Index {
     })()
   }
 
+  async lire(id: ObjetId): Promise<Objet | undefined> {
+    const ligne = this.#db.prepare('SELECT json(data) AS entete FROM objets WHERE id = ?').get(id) as { entete: string } | undefined
+    if (ligne === undefined) return undefined
+    const corps = this.#db.prepare('SELECT corps FROM recherche WHERE rowid = (SELECT rowid FROM objets WHERE id = ?)').get(id) as { corps: string } | undefined
+    const liens = await this.liensSortants(id)
+    // Un index abîmé ne produit pas un objet invalide : il est traité comme absent (la commande Reindexer le reconstruit).
+    const lu = SchemaObjet.safeParse({ ...(JSON.parse(ligne.entete) as object), liens, corps: corps?.corps ?? '' })
+    return lu.success ? lu.data : undefined
+  }
+
   async liensSortants(id: ObjetId): Promise<readonly Lien[]> {
     const lignes = this.#db
       .prepare('SELECT type, cible, json(data) AS attributs FROM liens WHERE source = ? ORDER BY rowid')
@@ -113,20 +123,21 @@ export class IndexSqlite implements Index {
 
   #supprimer(id: string): void {
     this.#db.prepare('DELETE FROM liens WHERE source = ?').run(id)
-    this.#db.prepare('DELETE FROM recherche WHERE id = ?').run(id)
+    this.#db.prepare('DELETE FROM recherche WHERE rowid = (SELECT rowid FROM objets WHERE id = ?)').run(id)
     this.#db.prepare('DELETE FROM objets WHERE id = ?').run(id)
   }
 
   #inserer(objet: Objet): void {
     const { liens, corps, ...entete } = objet
     this.#supprimer(objet.id)
-    this.#db
+    const { lastInsertRowid } = this.#db
       .prepare('INSERT INTO objets (id, type, data, path, maj) VALUES (?, ?, jsonb(?), ?, ?)')
       .run(objet.id, objet.type, JSON.stringify(entete), this.#cheminDe(objet), objet.modifieLe)
     const lien = this.#db.prepare('INSERT OR REPLACE INTO liens (source, cible, type, data) VALUES (?, ?, ?, jsonb(?))')
     for (const { type, cible, ...attributs } of liens) {
       lien.run(objet.id, cible, type, Object.keys(attributs).length === 0 ? null : JSON.stringify(attributs))
     }
-    this.#db.prepare('INSERT INTO recherche (id, titre, corps) VALUES (?, ?, ?)').run(objet.id, objet.titre, corps)
+    // Même rowid que la ligne de `objets` : relire le corps d'un objet n'est plus un balayage de la table de recherche.
+    this.#db.prepare('INSERT INTO recherche (rowid, id, titre, corps) VALUES (?, ?, ?, ?)').run(lastInsertRowid, objet.id, objet.titre, corps)
   }
 }

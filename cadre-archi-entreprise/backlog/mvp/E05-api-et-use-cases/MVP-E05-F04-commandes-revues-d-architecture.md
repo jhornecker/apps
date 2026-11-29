@@ -13,10 +13,10 @@ En tant qu'architecte, je veux planifier une revue, proposer et valider l'ordre 
 
 ## Critères d'acceptation
 
-- [ ] PlanifierRevue, ProposerOrdreDuJour, ValiderOrdreDuJour, CloreRevue
-- [ ] Ordre du jour proposé : ADR requis avant la revue, dérogations échues, NC majeures
-- [ ] Actions saisies avec responsable et échéance
-- [ ] Un sujet reporté deux fois est signalé
+- [x] PlanifierRevue, ProposerOrdreDuJour, ValiderOrdreDuJour, CloreRevue
+- [x] Ordre du jour proposé : ADR requis avant la revue, dérogations échues, NC majeures
+- [x] Actions saisies avec responsable et échéance
+- [x] Un sujet reporté deux fois est signalé
 
 ## Règles métier
 
