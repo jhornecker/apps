@@ -1,2 +1,1 @@
-/** Adaptateur « sqlite » : implémenté dans les features dédiées du backlog. */
-export const ADAPTATEUR = 'sqlite' as const
+export { IndexSqlite, type OptionsIndexSqlite } from './index-sqlite.ts'
