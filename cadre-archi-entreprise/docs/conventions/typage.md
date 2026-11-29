@@ -1,0 +1,79 @@
+# Typage des objets
+
+## Une seule source de vérité par type
+
+Chaque type d'objet (`regle`, `enjeu`, `gap`, `initiative`, `application`, `adr`, `revue`, `nc`) est défini **une seule fois**, par un schéma zod dans `packages/domaine/objets/<type>.ts`. On en dérive :
+
+- le type TypeScript (`z.infer`) ;
+- la validation à la lecture des fichiers YAML (adaptateur `fichiers`) ;
+- le schéma JSON (`z.toJSONSchema`) qui alimente les formulaires du front et le paramétrage.
+
+**Interdit** : déclarer un type ou une interface à la main à côté de son schéma, ou dupliquer un schéma dans le front.
+
+Les schémas suivent exactement la section « Schémas YAML du MVP » de `docs/spec.md`.
+
+## ID typés (branded types)
+
+```ts
+const id = <P extends string>(prefixe: P, motif: RegExp) =>
+  z.string().regex(motif).brand<P>()
+
+export const IniId = id('INI', /^INI-\d{3,}$/)
+export const AdrId = id('ADR', /^ADR-\d{3,}$/)
+export const RegId = id('REG', /^REG-[A-Z]+-\d{2,}$/)
+export const GapId = id('G', /^G-\d{2,}$/)
+export const EnjId = id('ENJ', /^ENJ-\d{2,}$/)
+export const AppId = id('APP', /^APP-\d{3,}$/)
+export const RevId = id('REV', /^REV-\d{4}-\d{2}$/)
+export const NcId  = id('NC', /^NC-\d{3,}$/)
+export type IniId = z.infer<typeof IniId>
+```
+
+Le compilateur refuse de passer un `AdrId` là où un `IniId` est attendu. Les motifs d'ID servent aussi à la sécurité (aucun ID ne peut contenir `/` ou `..`).
+
+## Énumérations
+
+- Unions de littéraux égales aux **codes neutres** des YAML : `z.enum(['brouillon', 'propose', 'accepte', 'refuse', 'remplace', 'deprecie'])`.
+- Jamais de libellé dans le domaine : les libellés sont dans les fichiers de langue (`statut.adr.propose`).
+- Pas d'`enum` TypeScript.
+
+## Liens typés
+
+```ts
+export const COUPLES = [
+  ['gap', 'sert', 'enjeu'],
+  ['gap', 'porte_sur', 'application'],
+  ['initiative', 'vise', 'gap'],
+  ['initiative', 'touche', 'application'],
+  ['initiative', 'evaluee_sur', 'regle'],
+  ['adr', 'decide_pour', 'initiative'],
+  ['adr', 'inscrit_a', 'revue'],
+  ['adr', 'agit_sur', 'regle'],
+  ['adr', 'modifie', 'application'],
+  ['adr', 'accepte', 'nc'],
+  ['adr', 'remplace', 'adr'],
+  ['nc', 'viole', 'regle'],
+  ['nc', 'concerne', 'initiative'],
+  ['nc', 'concerne', 'application'],
+  ['nc', 'remediee_par', 'gap'],
+  ['revue', 'traite', 'initiative'],
+] as const
+```
+
+Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'contribue'`, `decide_pour` → `bloquant`, `requis_avant`…). Un lien hors table est rejeté par le domaine.
+
+## Dates et nombres
+
+- Dates en **chaînes ISO** (`'2026-12-03'`), jamais en objets `Date` dans le domaine ni dans les fichiers. Le parseur YAML est configuré pour ne pas convertir les dates (`yaml` avec `schema: 'core'` ou équivalent).
+- Montants en nombres entiers dans l'unité indiquée (`devise: EUR`).
+
+## Vocabulaire
+
+- **Métier en français**, identique aux YAML : `initiative`, `regle`, `requisAvant`, `deciderAdr`.
+- **Technique en anglais standard** : `repository`, `handler`, `middleware`.
+- Champs YAML en `snake_case`, propriétés TypeScript en `camelCase` ; la conversion est faite une seule fois, dans l'adaptateur `fichiers`.
+
+## Interdits
+
+- `any`, `as unknown as`, `// @ts-ignore` (sauf justification écrite dans le code et validée en audit).
+- `!` (non-null assertion) dans le domaine et l'application.

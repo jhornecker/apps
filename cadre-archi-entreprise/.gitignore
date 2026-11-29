@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.output/
+.nuxt/
+.data/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.exemple
+secrets/
+__pycache__/
+.pytest_cache/
+.venv/
+referentiel-local/

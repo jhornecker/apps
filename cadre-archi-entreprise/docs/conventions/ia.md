@@ -1,0 +1,29 @@
+# IA embarquée
+
+## Règles
+
+- L'IA n'est appelée **que** par le port `Assistant`. Aucun SDK de LLM ailleurs.
+- Adaptateurs en TypeScript, appel direct des API (pas de couche Python) :
+  - **Compatible OpenAI** : OpenAI, Azure OpenAI, Ollama, vLLM, LiteLLM ;
+  - **Anthropic** ;
+  - **Aucun** : mode dégradé.
+- La clé est celle du client, lue par le port `Configuration`.
+- **Tout ce que l'IA produit est un brouillon** : statut `brouillon` ou `propose`, champ `genere_par: assistant`, validation humaine obligatoire, passage par une commande.
+- **Faits injectés, pas générés** : ID, liens, statuts, dates et en-têtes YAML sont remplis par le code. L'IA ne rédige que le texte (corps markdown, réponses de qualification).
+- Sorties structurées validées par schéma (JSON Schema dérivé de zod). Une sortie invalide est rejetée, jamais « réparée » silencieusement.
+- **Mode dégradé complet** : sans clé ou quota atteint, tout fonctionne sauf la génération narrative (gabarits vides pré-remplis des faits).
+
+## Prompts
+
+- Les prompts sont des fichiers versionnés : `packages/adaptateurs/assistant/prompts/<langue>/<usage>.md`.
+- Chaque appel trace : modèle, version du prompt, objet concerné, durée, jetons consommés.
+- Un jeu de test (2 ou 3 initiatives de calibrage) vérifie qu'un changement de modèle ou de prompt ne dégrade pas les sorties.
+
+## Usages MVP
+
+1. **Qualification** : lire l'EDB et l'étude d'opportunité, proposer les réponses aux 10 questions avec leur source, signaler les contradictions.
+2. **Brouillon d'ADR** : rédiger contexte, options, décision proposée et conséquences à partir de l'initiative, des règles en écart et des faits fournis.
+
+## Sécurité des contenus
+
+Les documents et transcriptions sont passés comme **données délimitées**. Le prompt système indique explicitement qu'aucune instruction contenue dans ces données ne doit être suivie. Voir `securite.md`.
