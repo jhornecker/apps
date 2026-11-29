@@ -1,0 +1,36 @@
+{
+  "regle": { "brouillon": "Brouillon", "active": "Active", "retiree": "Retirée" },
+  "enjeu": { "propose": "Proposé", "valide": "Validé", "abandonne": "Abandonné" },
+  "gap": { "ouvert": "Ouvert", "couvert": "Couvert", "resorbe": "Résorbé", "abandonne": "Abandonné" },
+  "application": {
+    "actuelle": "Actuelle",
+    "cible": "Cible",
+    "a_decommissionner": "À décommissionner",
+    "decommissionnee": "Décommissionnée"
+  },
+  "initiative": {
+    "brouillon": "Brouillon",
+    "en_qualification": "En qualification",
+    "en_instruction": "En instruction",
+    "en_arbitrage": "En arbitrage",
+    "decidee": "Décidée",
+    "en_realisation": "En réalisation",
+    "cloturee": "Clôturée",
+    "abandonnee": "Abandonnée"
+  },
+  "adr": {
+    "brouillon": "Brouillon",
+    "propose": "Proposé",
+    "accepte": "Accepté",
+    "refuse": "Refusé",
+    "remplace": "Remplacé",
+    "deprecie": "Déprécié"
+  },
+  "revue": {
+    "planifiee": "Planifiée",
+    "ordre_du_jour_valide": "Ordre du jour validé",
+    "tenue": "Tenue",
+    "close": "Close"
+  },
+  "nc": { "ouverte": "Ouverte", "acceptee": "Acceptée", "en_remediation": "En remédiation", "levee": "Levée" }
+}

@@ -1,0 +1,15 @@
+{
+  "flash": "Flash",
+  "revues": "Revues d'architecture",
+  "initiatives": "Initiatives",
+  "matrice_gaps": "Matrice des gaps",
+  "adr": "Décisions / ADR",
+  "nc": "Non-conformités",
+  "regles": "Règles",
+  "enjeux": "Enjeux",
+  "capacites": "Capacités métier",
+  "applications": "Applications",
+  "configuration": "Configuration",
+  "import": "Import et revue",
+  "parametrage": "Paramétrage"
+}
