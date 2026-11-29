@@ -11,7 +11,11 @@ const { t } = useI18n()
 const { etat } = useSession()
 const actions = computed(() => actionsVisibles(props.objet.type, props.objet, etat.value.roles))
 const ouverte = ref<ActionConfig | undefined>(undefined)
-const fait = (): void => {
+/** Résultat de « Rédiger un ADR avec l'assistant » : l'ADR créé, et si le gabarit a remplacé la rédaction. */
+const retour = ref<{ id: string; degrade: boolean } | undefined>(undefined)
+const fait = (resultat?: unknown): void => {
+  const r = resultat as { adr?: { id?: unknown }; degrade?: unknown } | undefined
+  retour.value = typeof r?.adr?.id === 'string' ? { id: r.adr.id, degrade: r.degrade === true } : undefined
   ouverte.value = undefined
   emit('change')
 }
@@ -40,11 +44,20 @@ const fait = (): void => {
       @fait="fait"
       @ferme="ouverte = undefined"
     />
+    <p
+      v-if="retour"
+      role="status"
+      class="retour"
+    >
+      {{ t(retour.degrade ? 'action.adr_gabarit' : 'action.adr_genere') }}
+      <IdLink :id="retour.id" />
+    </p>
   </div>
 </template>
 
 <style scoped>
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.retour { flex-basis: 100%; margin: 0; color: var(--texte-secondaire); }
 button { font: inherit; padding: 0.35rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 button:hover { border-color: var(--couleur-accent); color: var(--couleur-accent); }
 </style>

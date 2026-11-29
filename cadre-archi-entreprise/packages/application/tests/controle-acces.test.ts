@@ -24,6 +24,7 @@ import {
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
   accepterNcParDerogation, adrEnAttente, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher,
+  genererBrouillonAdr, qualifierDepuisEdb,
   cloreRevue, deciderAdr, inscrireAdrARevue, planifierRevue, proposerAdr, proposerOrdreDuJour, redigerBrouillonAdr, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
@@ -102,6 +103,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   flash: async (i, j) => flash(await base(i, j))(),
   matriceGaps: async (i, j) => matriceGaps(await base(i, j))(),
   adrEnAttente: async (i, j) => adrEnAttente(await base(i, j))({ groupe: 'revue' }),
+  qualifierDepuisEdb: async (i, j) => qualifierDepuisEdb(await base(i, j))({ id: INI, documents: [{ nom: 'e.md', nature: 'edb', texte: 'x' }] }),
+  genererBrouillonAdr: async (i, j) => genererBrouillonAdr(await base(i, j))({ initiative: INI, decideur: 'DSI', bloquant: false }),
   redigerBrouillonAdr: async (i, j) => redigerBrouillonAdr(await base(i, j))({ titre: 'x', decideur: 'DSI' }),
   proposerAdr: async (i, j) => proposerAdr(await avec(i, j, objets.adr({ corps: 'x' })))({ id: 'ADR-001' as never }),
   inscrireAdrARevue: async (i, j) => inscrireAdrARevue(await avec(i, j, objets.adr({ statut: 'propose' }), objets.revue()))({ id: 'ADR-001' as never, revue: REV }),

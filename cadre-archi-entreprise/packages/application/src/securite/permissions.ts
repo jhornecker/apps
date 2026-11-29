@@ -43,6 +43,9 @@ export const PERMISSIONS = {
   inscrireAdrARevue: ARCHITECTE,
   deciderAdr: DECIDEUR,
   remplacerAdr: ARCHITECTE,
+  // IA embarquée : propose, ne décide pas
+  qualifierDepuisEdb: ARCHITECTE_PORTEUR,
+  genererBrouillonAdr: ARCHITECTE,
   // Référentiel
   creerRegle: ARCHITECTE,
   modifierRegle: ARCHITECTE,
