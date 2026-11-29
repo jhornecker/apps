@@ -34,8 +34,11 @@
 5. `RedigerBrouillonADR` crée un brouillon saisi à la main ; la rédaction par l'assistant arrive avec l'epic IA. `ProposerADR` exige un corps non vide.
 6. `ProposerOrdreDuJour` ne modifie rien : il retourne les sujets (ADR requis avant la revue, ADR proposés du plus ancien au plus récent, dérogations échues, initiatives portant une NC majeure). L'ancienneté d'un ADR proposé se mesure depuis sa dernière modification. `ValiderOrdreDuJour` fait foi : il inscrit les ADR retenus, désinscrit les autres et lie les initiatives (`traite`, sans ordre).
 7. `DeciderADR` exige une revue à l'ordre du jour validé ; sur une dérogation échue (ADR déjà accepté), l'issue est tracée sur le lien sans changer le statut. `CloreRevue` exige une issue pour chaque ADR inscrit, et fait passer la séance par `tenue` puis `close`.
-8. Toute écriture du référentiel est exclusive (verrou unique du processus) : une commande qui touche plusieurs objets ne s'entrelace jamais avec une autre. Un déploiement à plusieurs instances d'API demandera un verrou partagé.
-9. Les requêtes ne lisent que l'index (CQRS léger) ; les commandes lisent le dépôt.
+8. Le décideur d'un ADR (`decideur`, texte libre) n'est pas comparé à l'utilisateur qui décide : tout utilisateur de rôle `decideur` peut trancher tout ADR, et un utilisateur à la fois architecte et décideur peut rédiger, proposer et décider seul. Séparation des tâches à trancher avec le client.
+9. `DeciderADR` : seuls les ADR proposés, ou acceptés au titre d'une dérogation (lien `accepte`), reçoivent une issue. Accepter un ADR qui déroge exige un lien `accepte` (date de revue) ; maintenir une dérogation échue exige une nouvelle `dateRevue` postérieure à la séance. Les écritures (ADR puis règles) sont préparées et validées avant la première ; seule une panne technique peut en laisser une moitié.
+10. L'ancienneté d'un ADR proposé se mesure depuis son passage à `propose` (retrouvé dans l'historique). `ProposerOrdreDuJour` retient aussi les ADR requis avant une revue passée, une date échue, ou la fin d'instruction d'une initiative en instruction ou en arbitrage ; les ADR reportés deux fois passent en tête.
+11. Toute écriture du référentiel est exclusive (verrou unique du processus) : une commande qui touche plusieurs objets ne s'entrelace jamais avec une autre. Un déploiement à plusieurs instances d'API demandera un verrou partagé.
+12. Les requêtes ne lisent que l'index (CQRS léger) ; les commandes lisent le dépôt.
 
 ## Critères de sortie de l'epic
 - [ ] `pnpm verifier` passe

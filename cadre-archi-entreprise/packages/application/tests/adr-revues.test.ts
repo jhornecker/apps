@@ -4,7 +4,7 @@ import {
   cloreRevue, creerInitiative, deciderAdr, inscrireAdrARevue, planifierRevue, proposerAdr, proposerOrdreDuJour,
   redigerBrouillonAdr, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
-import { IdentiteMemoire } from '../src/index.ts'
+import { ajouterCommentaire, IdentiteMemoire } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
 const INI = 'INI-001' as IniId
@@ -180,7 +180,7 @@ describe('RemplacerAdr', () => {
     expect(await remplacerAdr(m.deps)({ id: ADR, remplacePar: 'ADR-002' as AdrId })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
     expect(await remplacerAdr(m.deps)({ id: ADR, remplacePar: ADR })).toMatchObject({ ok: false, erreur: { code: 'lien_vers_soi_meme' } })
     await m.poser(objets.adr({ id: 'ADR-003', statut: 'brouillon' }), objets.adr({ id: 'ADR-004', statut: 'accepte' }))
-    expect(await remplacerAdr(m.deps)({ id: 'ADR-003' as AdrId, remplacePar: 'ADR-004' as AdrId })).toMatchObject({ ok: false, erreur: { code: 'transition_interdite' } })
+    expect(await remplacerAdr(m.deps)({ id: 'ADR-003' as AdrId, remplacePar: 'ADR-004' as AdrId })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
   })
 })
 
@@ -300,5 +300,134 @@ describe('parcours complet', () => {
     await deciderAdr(m.deps)({ id: ADR, revue: rev, issue: 'accepte' })
     await cloreRevue(m.deps)({ revue: rev, actions: [] })
     expect(await changerEtapeInitiative(m.deps)({ id: INI, vers: 'decidee' })).toMatchObject({ ok: true })
+  })
+})
+
+describe('DeciderAdr : audit', () => {
+  it('ne laisse rien d\'écrit si une règle visée est retirée ou introuvable', async () => {
+    const m = monde(['decideur'])
+    await seance(m, { liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'modifie' }] })
+    await m.poser(objets.regle({ statut: 'retiree' }))
+    expect(await deciderAdr(m.deps)({ id: ADR, revue: REV, issue: 'accepte' })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    const adr = await m.depot.lire(ADR)
+    expect(adr.ok && adr.valeur).toMatchObject({ statut: 'propose', dateDecision: null })
+    expect(adr.ok && adr.valeur.liens.find((l) => l.type === 'inscrit_a')).toMatchObject({ issue: null })
+    // L'ADR n'est pas écrit non plus quand une règle est introuvable.
+    const m2 = monde(['decideur'])
+    await m2.poser(objets.adr({ statut: 'propose', liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'modifie' }, { type: 'inscrit_a', cible: REV, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide' }))
+    expect(await deciderAdr(m2.deps)({ id: ADR, revue: REV, issue: 'accepte' })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    expect(await m2.depot.versions(ADR)).toHaveLength(0)
+  })
+
+  it('refuse toute issue sur un ADR qui n\'est plus décidable (refusé, remplacé)', async () => {
+    for (const statut of ['refuse', 'remplace', 'deprecie', 'brouillon', 'accepte'] as const) {
+      const m = monde(['decideur'])
+      await m.poser(objets.adr({ statut, liens: [{ type: 'inscrit_a', cible: REV, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide' }))
+      expect(await deciderAdr(m.deps)({ id: ADR, revue: REV, issue: 'reporte' }), statut).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    }
+  })
+
+  it('une dérogation exige une date de revue à l\'acceptation, et une nouvelle date pour être maintenue', async () => {
+    const sans = monde(['decideur'])
+    await seance(sans, { liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' }] })
+    expect(await deciderAdr(sans.deps)({ id: ADR, revue: REV, issue: 'accepte' })).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'derogation_sans_date_revue' } })
+
+    const maintenue = monde(['decideur'])
+    await maintenue.poser(objets.nc())
+    await maintenue.poser(objets.adr({
+      id: 'ADR-005', statut: 'accepte', liens: [{ type: 'accepte', cible: 'NC-001', dateRevue: '2026-12-01' }, { type: 'inscrit_a', cible: REV, issue: null }],
+    }), objets.revue({ statut: 'ordre_du_jour_valide' }))
+    const id = 'ADR-005' as AdrId
+    expect(await deciderAdr(maintenue.deps)({ id, revue: REV, issue: 'accepte' })).toMatchObject({ ok: false, erreur: { detail: 'date_revue_requise' } })
+    expect(await deciderAdr(maintenue.deps)({ id, revue: REV, issue: 'accepte', dateRevue: '2026-12-03' })).toMatchObject({ ok: false, erreur: { detail: 'date_revue_passee' } })
+    const r = await deciderAdr(maintenue.deps)({ id, revue: REV, issue: 'accepte', dateRevue: '2027-06-30' })
+    expect(r.ok && r.valeur.liens.find((l) => l.type === 'accepte')).toMatchObject({ dateRevue: '2027-06-30' })
+    expect(r.ok && r.valeur.statut).toBe('accepte')
+  })
+
+  it('deux décisions simultanées : une seule aboutit', async () => {
+    const m = monde(['decideur'])
+    await seance(m)
+    const [a, b] = await Promise.all([deciderAdr(m.deps)({ id: ADR, revue: REV, issue: 'accepte' }), deciderAdr(m.deps)({ id: ADR, revue: REV, issue: 'refuse' })])
+    expect([a.ok, b.ok].filter(Boolean)).toHaveLength(1)
+  })
+})
+
+describe('Revues : audit', () => {
+  it('l\'ancienneté d\'un ADR proposé ne repart pas à zéro après un commentaire ; les ADR reportés deux fois passent devant', async () => {
+    const m = monde(['architecte'])
+    await m.poser(objets.revue(), objets.revue({ id: 'REV-2026-10', statut: 'close' }), objets.revue({ id: 'REV-2026-11', statut: 'close' }))
+    await m.poser(objets.adr({ id: 'ADR-001', statut: 'brouillon', corps: 'x' }))
+    await proposerAdr(m.deps)({ id: ADR })
+    m.horloge.avancer(10 * 86_400)
+    await ajouterCommentaire(m.deps)({ id: ADR, texte: 'remarque' })
+    await m.poser(objets.adr({
+      id: 'ADR-002', statut: 'propose', modifieLe: '2026-11-28',
+      liens: [{ type: 'inscrit_a', cible: 'REV-2026-10', issue: 'reporte' }, { type: 'inscrit_a', cible: 'REV-2026-11', issue: 'reporte' }],
+    }))
+    const r = await proposerOrdreDuJour(m.deps)({ revue: REV })
+    const sujets = r.ok ? r.valeur.sujets : []
+    expect(sujets.map((s) => s.id)).toEqual(['ADR-002', 'ADR-001'])
+    expect(sujets[1]?.attenteJours).toBe(10)
+  })
+
+  it('remonte les ADR requis avant une date échue, une revue passée ou la fin d\'instruction', async () => {
+    const m = monde()
+    const lien = (requisAvant: string, cible = INI) => [{ type: 'decide_pour', cible, bloquant: false, requisAvant }]
+    await m.poser(
+      objets.initiative({ statut: 'en_instruction' }), objets.revue({ date: '2026-12-03' }), objets.revue({ id: 'REV-2026-01', date: '2026-10-01', statut: 'close' }),
+      objets.adr({ id: 'ADR-001', statut: 'brouillon', liens: lien('2026-12-01') }),
+      objets.adr({ id: 'ADR-002', statut: 'brouillon', liens: lien('REV-2026-01') }),
+      objets.adr({ id: 'ADR-003', statut: 'brouillon', liens: lien('fin_instruction') }),
+      objets.adr({ id: 'ADR-004', statut: 'brouillon', liens: lien('2027-01-01') }),
+      objets.adr({ id: 'ADR-005', statut: 'brouillon', liens: lien('REV-2027-03') }),
+    )
+    const r = await proposerOrdreDuJour(m.deps)({ revue: REV })
+    expect((r.ok ? r.valeur.sujets : []).map((s) => s.id)).toEqual(['ADR-001', 'ADR-002', 'ADR-003'])
+  })
+
+  it('ne remonte pas une NC acceptée, une initiative terminée ni une dérogation dont la NC est levée', async () => {
+    const m = monde()
+    await m.poser(
+      objets.initiative({ id: 'INI-001' }), objets.initiative({ id: 'INI-002', statut: 'abandonnee' }), objets.regle(), objets.revue(),
+      objets.nc({ id: 'NC-001', statut: 'acceptee', gravite: 'majeure' }),
+      objets.nc({ id: 'NC-002', gravite: 'majeure', liens: [{ type: 'viole', cible: 'REG-SAAS-02' }, { type: 'concerne', cible: 'INI-002' }] }),
+      objets.nc({ id: 'NC-003', statut: 'levee', gravite: 'mineure' }),
+      objets.adr({ statut: 'accepte', liens: [{ type: 'accepte', cible: 'NC-003', dateRevue: '2026-11-01' }] }),
+    )
+    const r = await proposerOrdreDuJour(m.deps)({ revue: REV })
+    expect(r.ok && r.valeur.sujets).toEqual([])
+  })
+
+  it('validerOrdreDuJour : ordre en double, initiative terminée, ADR non décidable ; aucune écriture partielle', async () => {
+    const m = monde()
+    await m.poser(
+      objets.revue(), objets.initiative({ statut: 'cloturee' }), objets.adr({ id: 'ADR-001', statut: 'propose', corps: 'x' }),
+      objets.adr({ id: 'ADR-002', statut: 'propose', liens: [{ type: 'decide_pour', cible: 'INI-077', bloquant: false }] }),
+      objets.adr({ id: 'ADR-003', statut: 'accepte' }),
+    )
+    const a = 'ADR-001' as AdrId
+    expect(await validerOrdreDuJour(m.deps)({ revue: REV, sujets: [{ id: a, ordre: 1 }, { id: 'ADR-002' as AdrId, ordre: 1 }] })).toMatchObject({ ok: false, erreur: { detail: 'ordre_en_double' } })
+    expect(await validerOrdreDuJour(m.deps)({ revue: REV, sujets: [{ id: INI, ordre: 1 }] })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    expect(await validerOrdreDuJour(m.deps)({ revue: REV, sujets: [{ id: 'ADR-003' as AdrId, ordre: 1 }] })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    // ADR-002 porte un lien cassé : sa préparation échoue avant que ADR-001 ne soit inscrit.
+    expect(await validerOrdreDuJour(m.deps)({ revue: REV, sujets: [{ id: a, ordre: 1 }, { id: 'ADR-002' as AdrId, ordre: 2 }] })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    const lu = await m.depot.lire(a)
+    expect(lu.ok && lu.valeur.liens).toEqual([])
+    const revue = await m.depot.lire(REV)
+    expect(revue.ok && revue.valeur.statut).toBe('planifiee')
+  })
+
+  it('cloreRevue : un ADR refusé depuis son inscription n\'exige plus d\'issue', async () => {
+    const m = monde()
+    await m.poser(objets.revue({ statut: 'ordre_du_jour_valide' }), objets.adr({ statut: 'refuse', liens: [{ type: 'inscrit_a', cible: REV, issue: null }] }))
+    expect((await cloreRevue(m.deps)({ revue: REV, actions: [] })).ok).toBe(true)
+  })
+
+  it('remplacerAdr : refuse un ancien déjà remplacé ; inscrireAdrARevue : refuse une revue inconnue', async () => {
+    const m = monde()
+    await m.poser(objets.adr({ statut: 'remplace' }), objets.adr({ id: 'ADR-002', statut: 'accepte' }), objets.adr({ id: 'ADR-003', statut: 'propose' }))
+    expect(await remplacerAdr(m.deps)({ id: ADR, remplacePar: 'ADR-002' as AdrId })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    expect(await inscrireAdrARevue(m.deps)({ id: 'ADR-003' as AdrId, revue: 'REV-2026-99' as RevId })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
   })
 })

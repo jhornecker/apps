@@ -1,9 +1,11 @@
 import {
+  compareDatesIso,
   err,
   ok,
   verifierTransition,
   type Adr,
   type AdrId,
+  type DateIso,
   type IniId,
   type IssueDecision,
   type Lien,
@@ -13,7 +15,7 @@ import {
   type Regle,
   type Result,
 } from '@cadre/domaine'
-import { charger, creer, enEcriture, enregistrer, modifier, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { charger, creer, ecrireObjet, enEcriture, enregistrer, estDecidable, modifier, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 
 type LienInscription = Extract<Lien, { type: 'inscrit_a' }>
@@ -76,23 +78,34 @@ export const inscrireAdrARevue =
   async (entree: EntreeInscrireAdrARevue): Promise<Result<Adr, ErreurCommande>> => {
     const acces = autoriser(deps, 'inscrireAdrARevue', entree.id)
     if (!acces.ok) return acces
-    const revue = await charger(deps.depot, entree.revue, 'revue')
-    if (!revue.ok) return revue
-    if (revue.valeur.statut !== 'planifiee') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
-    const r = await modifier(deps, 'adr', entree.id, acces.valeur.id, (adr) => {
-      if (adr.statut !== 'propose') return err({ code: 'etat_incompatible', id: adr.id, statut: adr.statut })
+    // Revue et ADR sont lus et écrits dans la même exclusivité : pas d'inscription dans une séance validée entre-temps.
+    return enEcriture(async () => {
+      const revue = await charger(deps.depot, entree.revue, 'revue')
+      if (!revue.ok) return revue
+      if (revue.valeur.statut !== 'planifiee') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
+      const adr = await charger(deps.depot, entree.id, 'adr')
+      if (!adr.ok) return adr
+      if (adr.valeur.statut !== 'propose') return err({ code: 'etat_incompatible', id: adr.valeur.id, statut: adr.valeur.statut })
       const lien: LienInscription = { type: 'inscrit_a', cible: entree.revue, ordre: entree.ordre ?? null, dureeMin: entree.dureeMin ?? null, issue: null }
-      return ok({ ...adr, liens: [...sansLienVers(adr.liens, 'inscrit_a', entree.revue), lien] })
+      const ecrit = await enregistrer(deps, { ...adr.valeur, liens: [...sansLienVers(adr.valeur.liens, 'inscrit_a', entree.revue), lien] }, acces.valeur.id)
+      return ecrit.ok ? ok(ecrit.valeur as Adr) : ecrit
     })
-    return r.ok ? ok(r.valeur as Adr) : r
   }
 
-export type EntreeDeciderAdr = { id: AdrId; revue: RevId; issue: IssueDecision }
+export type EntreeDeciderAdr = {
+  id: AdrId
+  revue: RevId
+  issue: IssueDecision
+  /** Nouvelle date de revue d'une dérogation maintenue (obligatoire pour la maintenir, postérieure à la séance). */
+  dateRevue?: DateIso | undefined
+}
 
 /**
  * Pose l'issue d'un ADR inscrit à une revue dont l'ordre du jour est validé. `accepte` et `refuse` changent le statut ;
- * `reporte` et `complement_demande` le laissent proposé. Un ADR accepté qui agit sur une règle (création ou
- * modification) en fait naître une nouvelle version. Réservé au décideur.
+ * `reporte` et `complement_demande` le laissent en l'état. Seuls les ADR décidables (proposés, ou acceptés en dérogation)
+ * reçoivent une issue. Accepter une dérogation exige une date de revue ; la maintenir en exige une nouvelle.
+ * Un ADR accepté qui agit sur une règle (création ou modification) en fait naître une nouvelle version.
+ * Tout est validé avant la première écriture ; réservé au décideur.
  */
 export const deciderAdr =
   (deps: DepsEcriture) =>
@@ -109,19 +122,35 @@ export const deciderAdr =
       const inscription = adr.valeur.liens.find((l): l is LienInscription => l.type === 'inscrit_a' && l.cible === entree.revue)
       if (inscription === undefined) return err({ code: 'objet_introuvable', id: entree.revue })
       if (inscription.issue !== null) return err({ code: 'etat_incompatible', id: adr.valeur.id, statut: inscription.issue })
+      if (!estDecidable(adr.valeur)) return err({ code: 'etat_incompatible', id: adr.valeur.id, statut: adr.valeur.statut })
 
       const issue = entree.issue
       const vers = issue === 'accepte' ? 'accepte' : issue === 'refuse' ? 'refuse' : adr.valeur.statut
       const passage = verifierTransition('adr', adr.valeur.statut, vers)
       if (!passage.ok) return passage
 
-      // Règles à faire évoluer : lues avant toute écriture, pour ne rien écrire si l'une est introuvable.
+      // Dérogation : l'ADR qui déroge doit porter la date de revue (lien `accepte`) ; la maintenir demande une nouvelle date.
+      let liens = adr.valeur.liens.map((l) => (l === inscription ? { ...inscription, issue } : l))
+      const derogue = adr.valeur.liens.some((l) => l.type === 'agit_sur' && l.action === 'deroge')
+      const porteDateRevue = adr.valeur.liens.some((l) => l.type === 'accepte')
+      if (issue === 'accepte' && (derogue || porteDateRevue)) {
+        if (!porteDateRevue) return err(validation('liens', 'derogation_sans_date_revue'))
+        if (adr.valeur.statut === 'accepte' && entree.dateRevue === undefined) return err(validation('dateRevue', 'date_revue_requise'))
+        if (entree.dateRevue !== undefined) {
+          const nouvelle = entree.dateRevue
+          if (compareDatesIso(nouvelle, revue.valeur.date) <= 0) return err(validation('dateRevue', 'date_revue_passee'))
+          liens = liens.map((l) => (l.type === 'accepte' ? { ...l, dateRevue: nouvelle } : l))
+        }
+      }
+
+      // Règles à faire évoluer : toutes lues et validées avant la première écriture.
       const regles: Regle[] = []
       if (issue === 'accepte' && adr.valeur.statut === 'propose') {
         for (const l of adr.valeur.liens) {
           if (l.type !== 'agit_sur' || l.action === 'deroge') continue
           const regle = await charger(deps.depot, l.cible, 'regle')
           if (!regle.ok) return regle
+          if (regle.valeur.statut === 'retiree') return err({ code: 'etat_incompatible', id: regle.valeur.id, statut: regle.valeur.statut })
           regles.push({
             ...regle.valeur,
             version: regle.valeur.version + 1,
@@ -130,19 +159,22 @@ export const deciderAdr =
           })
         }
       }
-
-      const liens = adr.valeur.liens.map((l) => (l === inscription ? { ...inscription, issue } : l))
-      const decide = await enregistrer(
-        deps,
-        { ...adr.valeur, statut: vers, liens, ...(vers !== adr.valeur.statut ? { dateDecision: deps.horloge.aujourdhui() } : {}) },
-        decideur,
-      )
+      const decide = await preparer(deps, { ...adr.valeur, statut: vers, liens, ...(vers !== adr.valeur.statut ? { dateDecision: deps.horloge.aujourdhui() } : {}) }, decideur)
       if (!decide.ok) return decide
+      const preparees = []
       for (const regle of regles) {
-        const ecrite = await enregistrer(deps, regle, decideur)
+        const p = await preparer(deps, regle, decideur)
+        if (!p.ok) return p
+        preparees.push(p.valeur)
+      }
+      // Les écritures ne peuvent plus échouer que par panne technique (exception).
+      const ecrit = await ecrireObjet(deps, decide.valeur, decideur)
+      if (!ecrit.ok) return ecrit
+      for (const regle of preparees) {
+        const ecrite = await ecrireObjet(deps, regle, decideur)
         if (!ecrite.ok) return ecrite
       }
-      return ok(decide.valeur as Adr)
+      return ok(ecrit.valeur as Adr)
     })
   }
 
@@ -162,8 +194,7 @@ export const remplacerAdr =
       const nouveau = await charger(deps.depot, entree.remplacePar, 'adr')
       if (!nouveau.ok) return nouveau
       if (nouveau.valeur.statut !== 'accepte') return err({ code: 'etat_incompatible', id: nouveau.valeur.id, statut: nouveau.valeur.statut })
-      const passage = verifierTransition('adr', ancien.valeur.statut, 'remplace')
-      if (!passage.ok) return passage
+      if (ancien.valeur.statut !== 'accepte') return err({ code: 'etat_incompatible', id: ancien.valeur.id, statut: ancien.valeur.statut })
       const lie = await enregistrer(
         deps,
         { ...nouveau.valeur, liens: [...sansLienVers(nouveau.valeur.liens, 'remplace', entree.id), { type: 'remplace', cible: entree.id }] },

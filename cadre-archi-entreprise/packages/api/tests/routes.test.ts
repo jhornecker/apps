@@ -169,7 +169,7 @@ describe('ADR et revues par l\'API', () => {
     expect(revue.json().id).toBe('REV-2026-01')
 
     const propose = await post('proposerOrdreDuJour', { revue: 'REV-2026-01' })
-    expect(propose.json().sujets).toMatchObject([{ id: 'ADR-001', raisons: ['propose_ancien'], signale: false }])
+    expect(propose.json().sujets).toMatchObject([{ id: 'ADR-001', raisons: ['requis_avant', 'propose_ancien'], signale: false }])
     const valide = await post('validerOrdreDuJour', { revue: 'REV-2026-01', sujets: [{ id: 'ADR-001', ordre: 1 }] })
     expect(valide.json()).toMatchObject({ revue: { statut: 'ordre_du_jour_valide' }, adrNonPrets: [] })
 

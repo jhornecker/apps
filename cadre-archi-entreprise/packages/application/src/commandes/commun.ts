@@ -44,10 +44,10 @@ export const adrsCourants = async (depot: DepotObjets): Promise<readonly Adr[]> 
   (await depot.lister('adr')).filter((o): o is Adr => o.type === 'adr')
 
 /**
- * Enregistre un objet : schéma zod, cohérence du domaine (avec les ADR courants), liens vers des objets existants,
- * puis écriture et indexation. `modifieLe` et `modifiePar` viennent de l'horloge et de l'identité, jamais de l'appelant.
+ * Valide un objet sans rien écrire : schéma zod, cohérence du domaine (avec les ADR courants), liens vers des objets
+ * existants. `modifieLe` et `modifiePar` viennent de l'horloge et de l'identité, jamais de l'appelant.
  */
-export const enregistrer = async (deps: DepsEcriture, candidat: object, auteur: string): Promise<Result<Objet, ErreurCommande>> => {
+export const preparer = async (deps: DepsEcriture, candidat: object, auteur: string): Promise<Result<Objet, ErreurCommande>> => {
   const lu = Objet.safeParse({ ...candidat, modifieLe: deps.horloge.aujourdhui(), modifiePar: auteur })
   if (!lu.success) {
     const [probleme] = lu.error.issues
@@ -60,10 +60,28 @@ export const enregistrer = async (deps: DepsEcriture, candidat: object, auteur: 
     const cible = await deps.depot.lire(lien.cible)
     if (!cible.ok) return err({ code: 'objet_introuvable', id: lien.cible })
   }
+  return ok(objet)
+}
+
+/** Écrit un objet déjà préparé, puis met l'index à jour. */
+export const ecrireObjet = async (deps: DepsEcriture, objet: Objet, auteur: string): Promise<Result<Objet, ErreurCommande>> => {
   const ecrit = await deps.depot.ecrire(objet, auteur)
   if (ecrit.ok) await deps.index.indexer(ecrit.valeur)
   return ecrit
 }
+
+/** Enregistre un objet : `preparer` puis `ecrireObjet`. */
+export const enregistrer = async (deps: DepsEcriture, candidat: object, auteur: string): Promise<Result<Objet, ErreurCommande>> => {
+  const prepare = await preparer(deps, candidat, auteur)
+  return prepare.ok ? ecrireObjet(deps, prepare.valeur, auteur) : prepare
+}
+
+/**
+ * Un ADR dont l'issue peut être posée en revue : proposé, ou accepté au titre d'une dérogation (lien `accepte`) dont la
+ * date de revue est échue. Les autres (refusés, remplacés, dépréciés, brouillons) ne le sont jamais.
+ */
+export const estDecidable = (adr: Adr): boolean =>
+  adr.statut === 'propose' || (adr.statut === 'accepte' && adr.liens.some((l) => l.type === 'accepte'))
 
 const NOMBRE = /(\d+)$/
 

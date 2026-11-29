@@ -5,6 +5,7 @@ import {
   typeDepuisId,
   verifierTransition,
   type ActionRevue,
+  type Adr,
   type AdrId,
   type DateIso,
   type IniId,
@@ -13,7 +14,8 @@ import {
   type RevId,
   type Result,
 } from '@cadre/domaine'
-import { charger, creerAvecId, enEcriture, enregistrer, prochainIdRevue, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { charger, creerAvecId, ecrireObjet, enEcriture, enregistrer, estDecidable, preparer, prochainIdRevue, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import type { DepotObjets } from '../ports/depot-objets.ts'
 import { autoriser } from '../securite/autoriser.ts'
 
 export type EntreePlanifierRevue = {
@@ -69,8 +71,29 @@ const JOUR_MS = 86_400_000
 const joursEntre = (a: DateIso, b: DateIso): number => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / JOUR_MS))
 
 /**
- * Propose les sujets de l'ordre du jour, sans rien écrire : ADR requis avant cette revue (même non prêts), ADR proposés
- * du plus ancien au plus récent, dérogations échues, initiatives portant une NC majeure ouverte. L'architecte choisit.
+ * Date à laquelle l'ADR est devenu « proposé » : début de la série ininterrompue de versions proposées, retrouvée dans
+ * l'historique. Commenter, inscrire ou reporter ne la remet pas à zéro (contrairement à `modifieLe`).
+ */
+const dateProposition = async (depot: DepotObjets, adr: Adr): Promise<DateIso> => {
+  const versions = [...(await depot.versions(adr.id))].sort((a, b) => a.date.localeCompare(b.date))
+  let debut = adr.modifieLe
+  for (let i = versions.length - 1; i >= 0; i -= 1) {
+    const ref = versions[i]?.ref
+    const v = ref === undefined ? undefined : await depot.lireVersion(adr.id, ref)
+    if (v === undefined || !v.ok || v.valeur.type !== 'adr' || v.valeur.statut !== 'propose') break
+    debut = v.valeur.modifieLe
+  }
+  return debut
+}
+
+/**
+ * Propose les sujets de l'ordre du jour, sans rien écrire :
+ * - ADR requis avant cette revue, avant une revue passée (donc dépassée sans décision), avant une date échue, ou avant
+ *   la fin de l'instruction d'une initiative encore en instruction ou en arbitrage — même s'ils ne sont pas prêts ;
+ * - ADR proposés, signalés (reportés au moins deux fois) d'abord, puis du plus ancien au plus récent ;
+ * - dérogations échues dont la NC n'est pas levée ;
+ * - initiatives actives portant une NC majeure ouverte.
+ * L'architecte choisit ; un ADR déjà inscrit à une autre revue planifiée n'est pas écarté.
  */
 export const proposerOrdreDuJour =
   (deps: DepsEcriture) =>
@@ -81,6 +104,11 @@ export const proposerOrdreDuJour =
     if (!revue.ok) return revue
     if (revue.valeur.statut !== 'planifiee') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
     const jour = deps.horloge.aujourdhui()
+    const dateRevue = revue.valeur.date
+    const dateDeRevue = new Map((await deps.depot.lister('revue')).map((r) => [r.id as string, r.type === 'revue' ? r.date : dateRevue]))
+    const statutInitiative = new Map((await deps.depot.lister('initiative')).map((i) => [i.id as string, i.statut]))
+    const statutNc = new Map((await deps.depot.lister('nc')).map((n) => [n.id as string, n.statut]))
+
     const sujets = new Map<string, { sujet: SujetPropose; raisons: Set<RaisonSujet>; refs: Set<string> }>()
     const noter = (base: Omit<SujetPropose, 'raisons' | 'references'>, raison: RaisonSujet, reference?: string): void => {
       const courant = sujets.get(base.id) ?? { sujet: { ...base, raisons: [], references: [] }, raisons: new Set<RaisonSujet>(), refs: new Set<string>() }
@@ -88,31 +116,40 @@ export const proposerOrdreDuJour =
       if (reference !== undefined) courant.refs.add(reference)
       sujets.set(base.id, courant)
     }
+    const requisAvant = (adr: Adr): boolean =>
+      adr.liens.some((l) => {
+        if (l.type !== 'decide_pour' || l.requisAvant === null) return false
+        if (l.requisAvant === 'fin_instruction') {
+          const s = statutInitiative.get(l.cible)
+          return s === 'en_instruction' || s === 'en_arbitrage'
+        }
+        const revueCible = dateDeRevue.get(l.requisAvant)
+        if (revueCible !== undefined) return l.requisAvant === revue.valeur.id || compareDatesIso(revueCible, dateRevue) < 0
+        return compareDatesIso(l.requisAvant as DateIso, dateRevue) <= 0
+      })
 
-    const adrs = await deps.depot.lister('adr')
-    for (const adr of adrs) {
+    for (const adr of await deps.depot.lister('adr')) {
       if (adr.type !== 'adr') continue
       const reports = adr.liens.filter((l) => l.type === 'inscrit_a' && l.issue === 'reporte').length
-      const base = {
-        type: 'adr' as const, id: adr.id, statut: adr.statut, reports, signale: reports >= 2,
-        attenteJours: joursEntre(adr.modifieLe, jour),
-      }
-      const requis = adr.liens.some((l) => l.type === 'decide_pour' && l.requisAvant === revue.valeur.id)
-      if (requis && (adr.statut === 'brouillon' || adr.statut === 'propose')) noter(base, 'requis_avant')
-      if (adr.statut === 'propose') noter(base, 'propose_ancien')
-      const echue = adr.statut === 'accepte' && adr.liens.some((l) => l.type === 'accepte' && compareDatesIso(l.dateRevue, revue.valeur.date) <= 0)
+      const base = { type: 'adr' as const, id: adr.id, statut: adr.statut, reports, signale: reports >= 2 }
+      const enCours = adr.statut === 'brouillon' || adr.statut === 'propose'
+      if (enCours && requisAvant(adr)) noter(base, 'requis_avant')
+      if (adr.statut === 'propose') noter({ ...base, attenteJours: joursEntre(await dateProposition(deps.depot, adr), jour) }, 'propose_ancien')
+      const echue = adr.statut === 'accepte' && adr.liens.some((l) => l.type === 'accepte' && compareDatesIso(l.dateRevue, dateRevue) <= 0 && statutNc.get(l.cible) !== 'levee')
       if (echue) noter(base, 'derogation_echue')
     }
     for (const nc of await deps.depot.lister('nc')) {
-      if (nc.type !== 'nc' || nc.gravite !== 'majeure' || nc.statut === 'levee') continue
+      if (nc.type !== 'nc' || nc.gravite !== 'majeure' || nc.statut !== 'ouverte') continue
       for (const l of nc.liens) {
-        if (l.type === 'concerne' && typeDepuisId(l.cible) === 'initiative') noter({ type: 'initiative', id: l.cible, reports: 0, signale: false }, 'nc_majeure', nc.id)
+        const statut = l.type === 'concerne' ? statutInitiative.get(l.cible) : undefined
+        if (statut === undefined || statut === 'cloturee' || statut === 'abandonnee') continue
+        noter({ type: 'initiative', id: l.cible, reports: 0, signale: false }, 'nc_majeure', nc.id)
       }
     }
 
     const liste = [...sujets.values()].map(({ sujet, raisons, refs }) => ({ ...sujet, raisons: [...raisons], references: [...refs] }))
-    // Plus anciens d'abord ; les initiatives (sans attente) à la suite.
-    liste.sort((a, b) => (b.attenteJours ?? -1) - (a.attenteJours ?? -1) || a.id.localeCompare(b.id))
+    // Signalés d'abord, puis du plus ancien au plus récent ; les initiatives (sans attente) à la suite.
+    liste.sort((a, b) => Number(b.signale) - Number(a.signale) || (b.attenteJours ?? -1) - (a.attenteJours ?? -1) || a.id.localeCompare(b.id))
     return ok({ revue: revue.valeur.id, sujets: liste })
   }
 
@@ -138,19 +175,23 @@ export const validerOrdreDuJour =
 
       const retenus = new Map(entree.sujets.map((s) => [s.id as string, s]))
       if (retenus.size !== entree.sujets.length) return err(validation('sujets', 'sujet_en_double'))
+      if (new Set(entree.sujets.map((s) => s.ordre)).size !== entree.sujets.length) return err(validation('sujets', 'ordre_en_double'))
       const initiatives: IniId[] = []
       for (const s of entree.sujets) {
         const type = typeDepuisId(s.id)
         if (type !== 'adr' && type !== 'initiative') return err(validation('sujets', 'sujet_invalide'))
         const lu = await deps.depot.lire(s.id)
         if (!lu.ok) return err({ code: 'objet_introuvable', id: s.id })
-        if (lu.valeur.type === 'adr' && lu.valeur.statut !== 'propose' && lu.valeur.statut !== 'accepte') {
+        if (lu.valeur.type === 'adr' && !estDecidable(lu.valeur)) return err({ code: 'etat_incompatible', id: lu.valeur.id, statut: lu.valeur.statut })
+        if (lu.valeur.type === 'initiative' && (lu.valeur.statut === 'cloturee' || lu.valeur.statut === 'abandonnee')) {
           return err({ code: 'etat_incompatible', id: lu.valeur.id, statut: lu.valeur.statut })
         }
         if (type === 'initiative') initiatives.push(s.id as IniId)
       }
 
+      // Tout est préparé (schéma, cohérence) avant la première écriture : un refus ne laisse aucune inscription à moitié faite.
       const adrNonPrets: AdrId[] = []
+      const aEcrire = []
       for (const adr of await deps.depot.lister('adr')) {
         if (adr.type !== 'adr') continue
         const inscrit = adr.liens.find((l) => l.type === 'inscrit_a' && l.cible === revue.valeur.id)
@@ -162,17 +203,15 @@ export const validerOrdreDuJour =
           retenu === undefined
             ? autres
             : [...autres, { type: 'inscrit_a', cible: revue.valeur.id, ordre: retenu.ordre, dureeMin: retenu.dureeMin ?? null, issue: null }]
-        const ecrit = await enregistrer(deps, { ...adr, liens }, auteur)
-        if (!ecrit.ok) return ecrit
+        const prepare = await preparer(deps, { ...adr, liens }, auteur)
+        if (!prepare.ok) return prepare
+        aEcrire.push(prepare.valeur)
       }
-
       const liensRevue: Lien[] = [...revue.valeur.liens.filter((l) => l.type !== 'traite'), ...initiatives.map((cible) => ({ type: 'traite' as const, cible, sujet: 'information' as const }))]
-      const validee = await enregistrer(
-        deps,
-        { ...revue.valeur, statut: 'ordre_du_jour_valide', ordreDuJourValideLe: deps.horloge.aujourdhui(), liens: liensRevue },
-        auteur,
-      )
-      return validee.ok ? ok({ revue: validee.valeur as Revue, adrNonPrets }) : validee
+      const validee = await preparer(deps, { ...revue.valeur, statut: 'ordre_du_jour_valide', ordreDuJourValideLe: deps.horloge.aujourdhui(), liens: liensRevue }, auteur)
+      if (!validee.ok) return validee
+      for (const objet of [...aEcrire, validee.valeur]) await ecrireObjet(deps, objet, auteur)
+      return ok({ revue: validee.valeur as Revue, adrNonPrets })
     })
   }
 
@@ -196,7 +235,8 @@ export const cloreRevue =
       }
       for (const adr of await deps.depot.lister('adr')) {
         if (adr.type !== 'adr') continue
-        if (adr.liens.some((l) => l.type === 'inscrit_a' && l.cible === revue.valeur.id && l.issue === null)) {
+        // Un ADR devenu non décidable depuis son inscription (refusé, remplacé…) n'a plus besoin d'issue.
+        if (estDecidable(adr) && adr.liens.some((l) => l.type === 'inscrit_a' && l.cible === revue.valeur.id && l.issue === null)) {
           return err(validation(`adr.${adr.id}`, 'adr_sans_issue'))
         }
       }
