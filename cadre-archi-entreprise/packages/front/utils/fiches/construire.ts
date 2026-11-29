@@ -75,5 +75,6 @@ export const construireFiche = (fiche: FicheApi): FicheVue => {
     citePar: groupes,
     commentaires: objet.commentaires ?? [],
     piecesJointes: objet.piecesJointes ?? [],
+    brut: objet,
   }
 }

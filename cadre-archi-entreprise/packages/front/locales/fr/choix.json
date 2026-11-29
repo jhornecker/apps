@@ -1,0 +1,114 @@
+{
+  "statut_initiative": {
+    "brouillon": "Brouillon",
+    "en_qualification": "En qualification",
+    "en_instruction": "En instruction",
+    "en_arbitrage": "En arbitrage",
+    "decidee": "Décidée",
+    "en_realisation": "En réalisation",
+    "cloturee": "Clôturée",
+    "abandonnee": "Abandonnée"
+  },
+  "statut_regle": {
+    "brouillon": "Brouillon",
+    "active": "Active",
+    "retiree": "Retirée"
+  },
+  "statut_application": {
+    "actuelle": "Actuelle",
+    "cible": "Cible",
+    "a_decommissionner": "À décommissionner",
+    "decommissionnee": "Décommissionnée"
+  },
+  "classement_choix": {
+    "cible": "Cible",
+    "transitoire": "Transitoire",
+    "tactique": "Tactique",
+    "hors_trajectoire": "Hors trajectoire"
+  },
+  "origine_enjeu": {
+    "sdsi": "SDSI",
+    "initiative": "Initiative"
+  },
+  "categorie": {
+    "nouveau_produit": "Nouveau produit",
+    "evolution": "Évolution",
+    "remplacement": "Remplacement",
+    "tactique": "Tactique"
+  },
+  "gravite": {
+    "mineure": "Mineure",
+    "moyenne": "Moyenne",
+    "majeure": "Majeure"
+  },
+  "source": {
+    "instruction": "Instruction",
+    "audit": "Audit",
+    "edb": "Expression de besoin",
+    "etude_opportunite": "Étude d'opportunité",
+    "saisie": "Saisie"
+  },
+  "famille": {
+    "donnees": "Données",
+    "integration": "Intégration",
+    "build": "Build",
+    "saas": "SaaS",
+    "code": "Code",
+    "securite": "Sécurité"
+  },
+  "niveau": {
+    "principe": "Principe",
+    "urbanisme": "Urbanisme",
+    "standard_technique": "Standard technique"
+  },
+  "force": {
+    "obligatoire": "Obligatoire",
+    "recommandee": "Recommandée"
+  },
+  "verification": {
+    "code": "Code",
+    "flux": "Flux",
+    "entretien": "Entretien"
+  },
+  "priorite": {
+    "basse": "Basse",
+    "moyenne": "Moyenne",
+    "haute": "Haute"
+  },
+  "criticite": {
+    "basse": "Basse",
+    "moyenne": "Moyenne",
+    "haute": "Haute"
+  },
+  "instance": {
+    "design_authority": "Design authority",
+    "comite_architecture": "Comité d'architecture",
+    "revue_technique": "Revue technique"
+  },
+  "time": {
+    "tolerate": "Tolérer",
+    "invest": "Investir",
+    "migrate": "Migrer",
+    "eliminate": "Éliminer"
+  },
+  "lien_niveau": {
+    "reduit": "Réduit",
+    "contribue": "Contribue"
+  },
+  "lien_nature": {
+    "cree": "Crée",
+    "modifie": "Modifie",
+    "decommissionne": "Décommissionne"
+  },
+  "lien_evaluation": {
+    "conforme": "Conforme",
+    "ecart": "Écart",
+    "a_confirmer": "À confirmer"
+  },
+  "lien_issue": {
+    "accepte": "Accepté",
+    "refuse": "Refusé",
+    "reporte": "Reporté",
+    "complement_demande": "Complément demandé"
+  }
+}

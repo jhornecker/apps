@@ -59,4 +59,6 @@ export type FicheVue = {
   citePar: readonly GroupeCiteVue[]
   commentaires: readonly CommentaireApi[]
   piecesJointes: readonly PieceJointeApi[]
+  /** Objet tel que reçu (champs propres au type, pour les onglets spécifiques). */
+  brut: ObjetApi
 }
