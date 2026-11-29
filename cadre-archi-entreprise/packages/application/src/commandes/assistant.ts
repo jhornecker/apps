@@ -34,14 +34,24 @@ const appeler = async <S extends z.ZodType>(
 ): Promise<Result<{ sortie: z.infer<S>; reponse: ReponseAssistant }, ErreurAssistant | ErreurCommande>> => {
   const debut = maintenant()
   const assistant = deps.assistant as Assistant
-  const r = await assistant.completer({ ...demande, schemaSortie: z.toJSONSchema(schema) as Record<string, unknown> })
+  let r: Result<ReponseAssistant, ErreurAssistant>
+  try {
+    r = await assistant.completer({ ...demande, schemaSortie: z.toJSONSchema(schema) as Record<string, unknown> })
+  } catch {
+    // Un adaptateur qui lève (hors Result) est une indisponibilité : mode dégradé, appel tracé.
+    r = err({ code: 'assistant_indisponible' })
+  }
   const duree = maintenant() - debut
   const tracer = async (statut: StatutAppelIa, reponse?: ReponseAssistant): Promise<void> => {
-    await deps.traces?.tracer({
-      date: deps.horloge.aujourdhui(), utilisateur, usage: demande.usage, objet: demande.objet,
-      modele: reponse?.modele ?? null, versionPrompt: reponse?.versionPrompt ?? null, dureeMs: duree,
-      jetonsEntree: reponse?.jetonsEntree ?? 0, jetonsSortie: reponse?.jetonsSortie ?? 0, statut,
-    })
+    try {
+      await deps.traces?.tracer({
+        date: deps.horloge.aujourdhui(), utilisateur, usage: demande.usage, objet: demande.objet,
+        modele: reponse?.modele ?? null, versionPrompt: reponse?.versionPrompt ?? null, dureeMs: duree,
+        jetonsEntree: reponse?.jetonsEntree ?? 0, jetonsSortie: reponse?.jetonsSortie ?? 0, statut,
+      })
+    } catch {
+      // La trace est un journal : son échec (disque plein) ne doit pas perdre un appel déjà payé ni couper le flux.
+    }
   }
   if (!r.ok) {
     await tracer(r.erreur.code === 'assistant_indisponible' ? 'indisponible' : r.erreur.code === 'quota_atteint' ? 'quota' : 'erreur')

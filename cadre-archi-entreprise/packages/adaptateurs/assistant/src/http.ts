@@ -1,7 +1,7 @@
 import { err, ok, type Result } from '@cadre/domaine'
 import type { ErreurAssistant } from '@cadre/application'
 
-export type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal: AbortSignal }) => Promise<{ status: number; ok: boolean; json(): Promise<unknown> }>
+export type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal: AbortSignal; redirect: 'error' }) => Promise<{ status: number; ok: boolean; json(): Promise<unknown> }>
 
 export const DELAI_DEFAUT_MS = 60_000
 
@@ -23,6 +23,8 @@ export const posterJson = async (
       headers: { 'content-type': 'application/json', ...entetes },
       body: JSON.stringify(corps),
       signal: AbortSignal.timeout(delaiMs),
+      // Une redirection ne doit jamais emporter la clé vers un autre hôte (ni viser une cible interne).
+      redirect: 'error',
     })
   } catch {
     return err({ code: 'assistant_indisponible' })

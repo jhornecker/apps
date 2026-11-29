@@ -60,6 +60,17 @@ describe('QualifierDepuisEdb', () => {
     }
   })
 
+  it('une panne de trace ou un adaptateur qui lève ne coupe pas le flux', async () => {
+    const { m, deps } = avec(new AssistantFactice([sortieQualif()]))
+    await m.poser(objets.initiative())
+    const casse = { tracer: async () => { throw new Error('ENOSPC /data/traces') } }
+    const r = await qualifierDepuisEdb({ ...deps, traces: casse })({ id: INI, documents: [DOC] })
+    expect(r).toMatchObject({ ok: true, valeur: { degrade: false } })
+    const leve = { actif: true, completer: async () => { throw new Error('boum') } }
+    const d = await qualifierDepuisEdb({ ...deps, assistant: leve })({ id: INI, documents: [DOC] })
+    expect(d).toMatchObject({ ok: true, valeur: { degrade: true } })
+  })
+
   it('remonte un refus du fournisseur sans détail', async () => {
     const { m, deps } = avec(new AssistantFactice([{ code: 'assistant_erreur', statut: 500 }]))
     await m.poser(objets.initiative())

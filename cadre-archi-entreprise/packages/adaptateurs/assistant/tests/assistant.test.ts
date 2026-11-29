@@ -17,6 +17,7 @@ type Appel = { url: string; headers: Record<string, string>; corps: { [k: string
 const simule = (reponse: { status?: number; corps?: unknown; lever?: boolean }) => {
   const appels: Appel[] = []
   const f: Fetch = async (url, init) => {
+    expect(init.redirect).toBe('error')
     appels.push({ url, headers: init.headers, corps: JSON.parse(init.body) as Appel['corps'] })
     if (reponse.lever === true) throw new Error(`réseau ${CLE}`)
     const status = reponse.status ?? 200
@@ -45,6 +46,13 @@ describe.each(Object.entries(FOURNISSEURS))('contrat Assistant : %s', (_nom, f) 
     expect(a.actif).toBe(true)
     expect(await a.completer(DEMANDE)).toEqual({ ok: true, valeur: { contenu: '{"a":1}', modele: expect.stringMatching(/-x$/), versionPrompt: '1', jetonsEntree: 12, jetonsSortie: 7 } })
     expect(c.appels[0]?.url.endsWith(f.chemin)).toBe(true)
+  })
+
+  it('n\'envoie que l\'en-tête d\'authentification du fournisseur (api-key seulement pour Azure)', async () => {
+    const c = creer({ corps: f.ok })
+    await (await c.assistant).completer(DEMANDE)
+    const noms = Object.keys(c.appels[0]?.headers ?? {})
+    expect(noms.filter((n) => ['authorization', 'api-key', 'x-api-key'].includes(n))).toHaveLength(1)
   })
 
   it('envoie les données délimitées et le schéma, sans jamais les mêler au prompt système', async () => {
@@ -115,5 +123,14 @@ describe('JournalIaFichier', () => {
     await j.tracer({ ...trace, statut: 'quota' })
     const lignes = (await readFile(chemin, 'utf8')).trim().split('\n').map((l: string) => JSON.parse(l) as unknown)
     expect(lignes).toEqual([trace, { ...trace, statut: 'quota' }])
+  })
+})
+
+describe('URL du fournisseur', () => {
+  it('refuse les identifiants dans l\'URL : repli sur le mode dégradé', async () => {
+    const a = await creerAssistant(new ConfigurationMemoire({
+      CADRE_ASSISTANT_FOURNISSEUR: 'openai', CADRE_ASSISTANT_CLE: CLE, CADRE_ASSISTANT_MODELE: 'm', CADRE_ASSISTANT_URL: 'https://u:p@passerelle.exemple.fr/v1',
+    }))
+    expect(a.actif).toBe(false)
   })
 })

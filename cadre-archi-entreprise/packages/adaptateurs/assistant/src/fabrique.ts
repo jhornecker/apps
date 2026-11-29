@@ -11,6 +11,8 @@ const URL_ANTHROPIC = 'https://api.anthropic.com'
 const urlSure = (v: string): boolean => {
   try {
     const u = new URL(v)
+    // Jamais d'identifiants dans l'URL : ils partiraient dans les journaux de tout intermédiaire.
+    if (u.username !== '' || u.password !== '') return false
     return u.protocol === 'https:' || (['localhost', '127.0.0.1'].includes(u.hostname) && u.protocol === 'http:')
   } catch {
     return false

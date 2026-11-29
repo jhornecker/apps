@@ -29,7 +29,7 @@ export class AssistantCompatibleOpenAi implements Assistant {
     const r = await posterJson(
       this.o.fetch,
       `${this.o.url.replace(/\/+$/, '')}/chat/completions`,
-      this.o.cle === undefined ? {} : { authorization: `Bearer ${this.o.cle}`, 'api-key': this.o.cle },
+      enteteCle(this.o.url, this.o.cle),
       {
         model: this.o.modele,
         messages: [
@@ -49,4 +49,16 @@ export class AssistantCompatibleOpenAi implements Assistant {
       jetonsEntree: lu.data.usage?.prompt_tokens ?? 0, jetonsSortie: lu.data.usage?.completion_tokens ?? 0,
     })
   }
+}
+
+/** `Authorization: Bearer` pour OpenAI et les passerelles compatibles ; `api-key` seulement pour Azure OpenAI. */
+const enteteCle = (url: string, cle: string | undefined): Record<string, string> => {
+  if (cle === undefined) return {}
+  let azure = false
+  try {
+    azure = new URL(url).hostname.endsWith('.openai.azure.com')
+  } catch {
+    azure = false
+  }
+  return azure ? { 'api-key': cle } : { authorization: `Bearer ${cle}` }
 }
