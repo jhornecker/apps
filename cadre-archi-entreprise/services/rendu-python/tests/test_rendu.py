@@ -87,3 +87,33 @@ def test_entrees_refusees() -> None:
 
 def test_gabarit_client_inconnu_replie_sur_embarque() -> None:
     assert client.post("/rendu/slide-decision", json={"adr": ADR, "client": "acme"}).status_code == 200
+
+
+def test_adr_sans_initiative_et_code_inconnu_affiche_tel_quel() -> None:
+    adr = {**ADR, "statut": "code_inconnu"}
+    adr.pop("initiative")
+    r = client.post("/rendu/slide-decision", json={"adr": adr})
+    assert r.status_code == 200
+    assert "code_inconnu" in "\n".join(textes(r.content))
+
+
+def test_puces_courtes_nombreuses_coupees_en_hauteur() -> None:
+    options = "\n".join(f"- p{i}" for i in range(40))
+    r = client.post("/rendu/slide-decision", json={"adr": {**ADR, "options": options}})
+    tout = "\n".join(textes(r.content))
+    assert "p7" in tout and "p20" not in tout
+
+
+def test_limites_du_contrat() -> None:
+    assert client.post("/rendu/slide-decision", json={"adr": {**ADR, "contexte": "x" * 20000}}).status_code == 200
+    assert client.post("/rendu/slide-decision", json={"adr": {**ADR, "contexte": "x" * 20001}}).status_code == 422
+    sujets = [{"ordre": i + 1, "id": "ADR-001", "type": "adr", "titre": "t"} for i in range(101)]
+    corps = {"revue": {"id": "REV-2026-12", "titre": "DA", "instance": "design_authority", "date": "2026-12-03", "duree_min": 60}, "sujets": sujets}
+    assert client.post("/rendu/pack-revue", json=corps).status_code == 422
+
+
+def test_ordre_du_jour_pagine_au_dela_de_14_sujets() -> None:
+    sujets = [{"ordre": i + 1, "id": "ADR-001", "type": "adr", "titre": f"sujet {i}"} for i in range(30)]
+    corps = {"revue": {"id": "REV-2026-12", "titre": "DA", "instance": "design_authority", "date": "2026-12-03", "duree_min": 60}, "sujets": sujets}
+    prs = Presentation(BytesIO(client.post("/rendu/pack-revue", json=corps).content))
+    assert len(prs.slides) == 1 + 3

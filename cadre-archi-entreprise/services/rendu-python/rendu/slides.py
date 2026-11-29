@@ -17,11 +17,12 @@ ENCRE = RGBColor(0x1F, 0x29, 0x37)
 DISCRET = RGBColor(0x6B, 0x72, 0x80)
 ACCENT = RGBColor(0x1D, 0x4E, 0x89)
 MAX_BLOC = 700
+MAX_LIGNES_BLOC = 8
 MAX_LIGNES_ODJ = 14
 CM = 360000
 
 
-def reduire(texte: str, maximum: int = MAX_BLOC) -> list[str]:
+def reduire(texte: str, maximum: int = MAX_BLOC, max_lignes: int | None = None) -> list[str]:
     """Markdown réduit en lignes de texte (puces `• `), coupé avec « … » au-delà du maximum."""
     lignes: list[str] = []
     for brute in texte.splitlines():
@@ -31,6 +32,10 @@ def reduire(texte: str, maximum: int = MAX_BLOC) -> list[str]:
         ligne = re.sub(r"[*_`]{1,3}([^*_`]+)[*_`]{1,3}", r"\1", ligne)
         if ligne:
             lignes.append(ligne)
+    if max_lignes is not None and len(lignes) > max_lignes:
+        # Trop de lignes pour la zone : on coupe aussi en hauteur, sinon des puces courtes déborderaient sur le bloc suivant.
+        lignes = lignes[:max_lignes]
+        lignes[-1] = lignes[-1].rstrip() + "…"
     sortie: list[str] = []
     total = 0
     for ligne in lignes:
@@ -57,9 +62,19 @@ def _zone(slide: Slide, x: int, y: int, w: int, h: int, lignes: list[str], taill
             run.font.color.rgb = couleur
 
 
+def prs_largeur(slide: Slide) -> int:
+    return int(slide.part.package.presentation_part.presentation.slide_width)
+
+
 def _titre(slide: Slide, texte: str) -> None:
-    if slide.shapes.title is not None:
-        slide.shapes.title.text = texte
+    titre = slide.shapes.title
+    if titre is not None:
+        titre.text = texte
+        # Zone et corps bornés : le titre par défaut (44 pt) descendrait sur le bandeau et déborderait s'il est long.
+        titre.left, titre.top, titre.width, titre.height = Emu(int(1.2 * CM)), Emu(int(0.6 * CM)), Emu(prs_largeur(slide) - int(2.4 * CM)), Emu(int(2.4 * CM))
+        for p in titre.text_frame.paragraphs:
+            for run in p.runs:
+                run.font.size = Pt(24)
 
 
 def _nouvelle(prs: Prs, titre: str) -> Slide:
@@ -82,7 +97,7 @@ def _slide_adr(prs: Prs, adr: Adr, langue: str) -> None:
         x = marge + (i % 2) * (colonne + marge)
         y = int(4.6 * CM) + (i // 2) * int(5.3 * CM)
         _zone(slide, x, y, colonne, int(0.9 * CM), [t(code)], 14, ACCENT, gras=True)
-        lignes = reduire(texte) or [t("non_renseigne")]
+        lignes = reduire(texte, max_lignes=MAX_LIGNES_BLOC) or [t("non_renseigne")]
         _zone(slide, x, y + int(0.9 * CM), colonne, int(4.2 * CM), lignes, 11)
     regles = [f"{r.id} — {r.titre}" for r in adr.regles_en_ecart] or [t("aucune_regle")]
     pied = f"{t('regles_en_ecart')} : " + " ; ".join(regles)

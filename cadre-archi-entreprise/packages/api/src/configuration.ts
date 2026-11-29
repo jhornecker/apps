@@ -55,7 +55,19 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     { nom: 'CADRE_TRACES_IA', defaut: './traces-local/ia.jsonl' },
     { nom: 'CADRE_IMPORT_TAILLE_MAX', defaut: String(10 * 1024 * 1024), valider: entierEntre(1, 50 * 1024 * 1024) },
     { nom: 'CADRE_DOCUMENTS_TAILLE_MAX', defaut: String(20 * 1024 * 1024), valider: entierEntre(1, 200 * 1024 * 1024) },
-    { nom: 'CADRE_RENDU_URL', defaut: 'http://127.0.0.1:8000' },
+    // Réseau interne : http est permis, mais jamais d'identifiants dans l'URL.
+    {
+      nom: 'CADRE_RENDU_URL',
+      defaut: 'http://127.0.0.1:8000',
+      valider: (v: string) => {
+        try {
+          const u = new URL(v)
+          return (u.protocol === 'http:' || u.protocol === 'https:') && u.username === '' && u.password === '' ? undefined : 'URL http(s) sans identifiants attendue'
+        } catch {
+          return 'URL attendue'
+        }
+      },
+    },
     { nom: 'CADRE_RENDU_DELAI_MS', defaut: '30000', valider: entierEntre(1000, 300000) },
     { nom: 'CADRE_RENDU_LANGUE', defaut: 'fr', valider: (v: string) => (/^[a-z0-9_-]{1,32}$/.test(v) ? undefined : 'code attendu') },
     { nom: 'CADRE_RENDU_CLIENT', defaut: 'defaut', valider: (v: string) => (/^[a-z0-9_-]{1,32}$/.test(v) ? undefined : 'code attendu') },

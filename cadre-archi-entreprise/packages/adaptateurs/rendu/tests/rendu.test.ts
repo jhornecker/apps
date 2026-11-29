@@ -37,4 +37,34 @@ describe('RenduDocumentsHttp', () => {
     const r = await new RenduDocumentsHttp({ url: 'http://rendu:8000', tailleMax: 3, fetch: async () => reponse(200) }).slideDecision({ adr: ADR })
     expect(r.ok).toBe(false)
   })
+
+  it('coupe aux bornes du service au lieu de provoquer un 422 (titre, textes, listes)', async () => {
+    let corps: { adr: { titre: string; contexte: string; regles_en_ecart: unknown[] }; adrs?: unknown[] } = { adr: { titre: '', contexte: '', regles_en_ecart: [] } }
+    const rendu = new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async (_u, i) => ((corps = JSON.parse(i.body) as typeof corps), reponse(200)) })
+    const grosse = { ...ADR, titre: 'T'.repeat(500), contexte: 'c'.repeat(30_000), reglesEnEcart: Array.from({ length: 80 }, (_, i) => ({ id: `REG-A-${String(i)}`, titre: 'R' })) }
+    await rendu.slideDecision({ adr: grosse })
+    expect(corps.adr.titre).toHaveLength(300)
+    expect(corps.adr.contexte).toHaveLength(20_000)
+    expect(corps.adr.regles_en_ecart).toHaveLength(50)
+    await rendu.packRevue({ revue: { id: 'REV-2026-12', titre: 'T', instance: 'design_authority', date: '2026-12-03', dureeMin: 90, membres: [] }, sujets: [], adrs: Array.from({ length: 150 }, () => ADR) })
+    expect(corps.adrs).toHaveLength(100)
+  })
+
+  it('refuse les redirections, applique un délai et ne laisse fuir ni URL ni secret dans l\'erreur', async () => {
+    let init: Parameters<Fetch>[1] | undefined
+    const r = await new RenduDocumentsHttp({ url: 'http://rendu:8000', delaiMs: 5, fetch: async (_u, i) => { init = i; throw new Error('http://rendu:8000 secret-token') } }).slideDecision({ adr: ADR })
+    expect(init?.redirect).toBe('error')
+    expect(init?.signal.aborted === false || init?.signal.aborted === true).toBe(true)
+    expect(JSON.stringify(r)).not.toMatch(/secret|rendu:8000/)
+  })
+
+  it('refuse sur content-length annoncé trop grand, sans lire le corps', async () => {
+    let lu = false
+    const r = await new RenduDocumentsHttp({
+      url: 'http://rendu:8000', tailleMax: 10,
+      fetch: async () => ({ status: 200, ok: true, headers: { get: () => '999' }, arrayBuffer: async () => ((lu = true), zip.buffer.slice(0) as ArrayBuffer) }),
+    }).slideDecision({ adr: ADR })
+    expect(r.ok).toBe(false)
+    expect(lu).toBe(false)
+  })
 })

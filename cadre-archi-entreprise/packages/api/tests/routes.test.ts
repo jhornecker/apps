@@ -20,14 +20,16 @@ const auth = (j: keyof typeof UTILISATEURS) => ({ authorization: `Bearer ${j}` }
 let serveur: FastifyInstance
 let depot: DepotObjetsMemoire
 let journal: JournalAccesMemoire
+let rendu: RenduFactice
 
 beforeEach(async () => {
   const horloge = new HorlogeFixe()
   depot = new DepotObjetsMemoire(horloge)
   journal = new JournalAccesMemoire()
+  rendu = new RenduFactice()
   serveur = await creerServeur({
     authentifier: async (j) => UTILISATEURS[j],
-    application: { depot, index: new IndexMemoire(), horloge, journal, documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), tailleMaxDocument: 1024, ...importDeps() },
+    application: { depot, index: new IndexMemoire(), horloge, journal, documents: new StockageDocumentsMemoire(), rendu, tailleMaxDocument: 1024, ...importDeps() },
   })
 })
 
@@ -321,5 +323,17 @@ describe('routes des sorties pptx', () => {
     expect((await post('genererSlideDecision', { id: 'ADR-001' }, 'porteur')).statusCode).toBe(403)
     expect((await post('genererSlideDecision', { id: 'ADR-099' })).statusCode).toBe(404)
     expect((await post('genererSlideDecision', { id: 'ADR-001', extra: 1 })).statusCode).toBe(400)
+  })
+
+  it('service de rendu absent ou refusant : 503 / 502, aucune pièce jointe écrite (slide et pack)', async () => {
+    await post('redigerBrouillonAdr', { titre: 'Choix', decideur: 'DSI' })
+    await post('planifierRevue', { instance: 'design_authority', date: '2026-12-03', dureeMin: 60 })
+    for (const [erreur, statut] of [[{ code: 'rendu_indisponible' }, 503], [{ code: 'rendu_refuse' }, 502]] as const) {
+      rendu.erreur = erreur
+      expect((await post('genererSlideDecision', { id: 'ADR-001' })).statusCode).toBe(statut)
+      expect((await post('genererPackRevue', { id: 'REV-2026-01' })).statusCode).toBe(statut)
+    }
+    const fiche = await serveur.inject({ method: 'GET', url: '/objets/ADR-001', headers: auth('arch') })
+    expect(JSON.stringify(fiche.json())).not.toContain('decision-ADR-001.pptx')
   })
 })

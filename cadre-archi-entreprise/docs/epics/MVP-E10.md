@@ -47,7 +47,7 @@
 
 ## Bilan
 - `pnpm verifier` : 1 081 tests, 0 violation dependency-cruiser ; pytest : 9 tests (ouvrent les pptx générés). Livré en un lot (L1) : port `RenduDocuments` + `RenduFactice`, adaptateur `RenduDocumentsHttp`, service Python (`/rendu/slide-decision`, `/rendu/pack-revue`, gabarit embarqué, libellés `fr`), commandes `GenererSlideDecision` et `GenererPackRevue`, deux routes, deux actions de fiche (ADR, revue), erreurs `rendu_indisponible` (503) et `rendu_refuse` (502).
-- **Audit indépendant non fait** : relecture par l'auteur seulement ; à passer avant de pousser.
+- **Audit indépendant fait** : fusion possible après corrections, appliquées : l'adaptateur coupe aux bornes du service (titre 300, texte 20 000, listes 100, règles 50) au lieu de provoquer un 422 opaque ; blocs d'ADR bornés aussi en hauteur (8 lignes) et titre de slide repositionné en 24 pt ; redirections refusées ; plafond de taille contrôlé sur `content-length` avant lecture ; `CADRE_RENDU_URL` validée (http(s), sans identifiants) ; tests ajoutés (503/502 de route pour slide et pack, bornes, délai et non-fuite, pagination de l'ordre du jour, ADR sans initiative). Restent : rendu jamais vu en image (PowerPoint ou LibreOffice), plafond de 20 Mo non appliqué à la jointure, remplacement par nom écrasant un fichier déposé à la main, règles en écart coupées à 400 caractères, test de l'échec d'écriture après dépôt.
 - **Dette / écarts assumés**
   1. Gabarit client réel absent (hypothèse 1) : rendu non éprouvé sur une charte ; le pptx n'a pas été ouvert dans PowerPoint ni rendu en image (seulement relu par python-pptx).
   2. Mise en page fixe : texte coupé à 700 caractères par bloc, 14 sujets par slide d'ordre du jour.
