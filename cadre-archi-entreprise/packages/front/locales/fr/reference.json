@@ -1,0 +1,10 @@
+{
+  "aide": "Tapez un identifiant ou un mot du libellé.",
+  "chargement": "Recherche…",
+  "erreur": "La recherche a échoué. Réessayez.",
+  "aucun": "Aucun objet ne correspond à « {texte} ».",
+  "effacer": "Effacer la sélection",
+  "suggestions": "Suggestions",
+  "nb_suggestions": "{n} suggestion | {n} suggestions",
+  "choisir_dans_la_liste": "Choisissez une suggestion de la liste."
+}

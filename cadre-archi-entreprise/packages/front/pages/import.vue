@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Colonne } from '~/components/socle/Tableau.vue'
+import type { TypeObjet } from '~/composables/useI18nStatut'
 import { lireErreurApi, type ActionConfig } from '~/utils/actions'
 
 /**
@@ -105,7 +106,7 @@ const corriger = (o: Objet): void => {
 }
 const fusionner = (o: Objet): void => {
   if (!lot.value) return
-  action.value = { config: { cle: 'import_fusionner', commande: 'fusionnerObjetImporte', roles: ['architecte'], constantes: { lot: lot.value.id, cle: o.cle }, champs: [{ cle: 'avec', kind: 'id', requis: true }] } }
+  action.value = { config: { cle: 'import_fusionner', commande: 'fusionnerObjetImporte', roles: ['architecte'], constantes: { lot: lot.value.id, cle: o.cle }, champs: [{ cle: 'avec', kind: 'reference', types: [o.type as TypeObjet], requis: true }] } }
 }
 
 const colonnes = computed<Colonne[]>(() => [

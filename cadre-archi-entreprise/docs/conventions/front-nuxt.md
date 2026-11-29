@@ -34,6 +34,14 @@ packages/front/
 - Contenu markdown : rendu assaini uniquement (voir `securite.md`), jamais de `v-html` brut.
 - Accessibilité : contrastes AA, navigation au clavier, libellés sur les contrôles.
 
+## Saisie et affichage des objets liés (E12)
+
+- **Un champ qui désigne un objet du référentiel est une recherche libre à autocomplétion** (`ReferenceRecherche`) : on tape un morceau d'ID ou de libellé, des suggestions « ID · libellé · statut » apparaissent, on en retient une. Jamais un ID à taper de mémoire, jamais une liste déroulante fermée. Le champ ne propose que les types attendus ; la valeur envoyée est l'ID.
+- **On n'affiche pas un ID seul quand son libellé est connu** : « INI-006 · Référentiel client unique » (`IdLink` avec `titre`). Le libellé vient de la donnée de l'écran, jamais d'une requête par cellule.
+- **Le champ montré est celui que l'utilisateur connaît** : une revue se retrouve par sa date, pas par son identifiant.
+- **Modifier = les mêmes champs, en édition.** Ce qui est modifiable est décrit une seule fois, par type, côté serveur (liste blanche) ; le formulaire en dérive. Ne sont jamais modifiables : ID, type, auteur et dates, historique, liens, statut.
+- Un test interdit tout retour d'un champ « ID à taper » pour un objet existant dans la configuration des formulaires.
+
 ## Tests front
 
 - Composants du socle : tests unitaires (Vitest + Vue Test Utils).
