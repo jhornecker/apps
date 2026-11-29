@@ -65,3 +65,18 @@ export const LISTES_INVERSES: Readonly<Record<string, ListeInverse>> = {
     corpsRetrait: (revue, adr) => ({ revue, adr }),
   },
 }
+
+/** Valeurs proposées pour un attribut de lien énuméré ou booléen (cellule de liste de liens), ou `undefined` si l'attribut ne se choisit pas dans une liste. */
+export const optionsAttributLien = (lien: string, attribut: string): { options: readonly string[]; espace: string } | undefined => {
+  const c = (ATTRIBUTS_LIEN[lien] ?? []).find((x) => x.cle === `lien.${attribut}`)
+  if (c === undefined) return undefined
+  if (c.kind === 'choix' && c.options !== undefined) return { options: c.options, espace: c.espace ?? attribut }
+  return c.kind === 'booleen' ? { options: ['oui', 'non'], espace: 'oui_non' } : undefined
+}
+
+/** Corps de `gererLien` qui remplace un attribut d'un lien existant (la cible déjà liée voit ses attributs mis à jour). */
+export const corpsMiseAJourLien = (idObjet: string, lien: Readonly<Record<string, unknown>>, attribut: string, valeur: string): Record<string, unknown> => ({
+  id: idObjet,
+  action: 'ajouter',
+  lien: { ...lien, [attribut]: valeur === 'oui' ? true : valeur === 'non' ? false : valeur },
+})

@@ -6,7 +6,8 @@ import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
 import { lireErreurApi } from '~/utils/actions'
 import type { LigneLienVue, SectionVue } from '~/utils/fiches/types'
-import { actionAjoutLien, corpsRetraitLien, LISTES_INVERSES } from '~/utils/liens'
+import { actionAjoutLien, corpsRetraitLien, LISTES_INVERSES, optionsAttributLien } from '~/utils/liens'
+import CelluleLien from './CelluleLien.vue'
 
 /**
  * Une section de liens de la configuration : un tableau (ID, titre, statut, attributs du lien) dans une carte. Quand le serveur
@@ -23,6 +24,10 @@ const inverse = computed(() => (props.section.gerable?.inverse ? LISTES_INVERSES
 const action = computed(() => (inverse.value ? inverse.value.ajout : props.section.gerable ? actionAjoutLien(props.section.gerable.lien, props.section.gerable.cibles) : undefined))
 const gerable = computed(() => props.section.gerable !== undefined && props.idObjet !== undefined)
 
+/** Colonnes d'attributs énumérés ou booléens d'une liste gérable : ce sont des cellules à changer d'un clic (jamais celles d'une liste inverse ou en lecture seule). */
+const colonnesEditables = computed(() =>
+  gerable.value && !inverse.value ? props.section.colonnes.filter((c) => (c.format === 'code' || c.format === 'oui_non') && optionsAttributLien(props.section.gerable?.lien ?? '', c.cle) !== undefined) : [],
+)
 const retirer = async (cible: string): Promise<void> => {
   if (!props.section.gerable || props.idObjet === undefined || retrait.value !== undefined) return
   retrait.value = cible
@@ -64,6 +69,7 @@ const lignes = computed(() =>
     titre: l.titre ?? t('fiche.section.introuvable'),
     statut: l.statut,
     atteignables: l.atteignables,
+    lien: l.lien,
     type: l.type,
     statutTexte: l.statut && l.type ? libelleStatut(l.type, l.statut) : '',
     ...Object.fromEntries(l.champs.map((c) => [`c_${c.cle}`, formater(c)])),
@@ -111,6 +117,20 @@ const lignes = computed(() =>
         #[`cell-c_${c.cle}`]="{ valeur }"
       >
         <TexteAvecIds :texte="String(valeur ?? '')" />
+      </template>
+      <template
+        v-for="c in colonnesEditables"
+        :key="`ed-${c.cle}`"
+        #[`cell-c_${c.cle}`]="{ ligne, valeur }"
+      >
+        <CelluleLien
+          :id-objet="String(idObjet)"
+          :lien="ligne['lien'] as never"
+          :attribut="c.cle"
+          :libelle="String(valeur ?? '')"
+          :code="c.code ?? c.cle"
+          @change="emit('change')"
+        />
       </template>
       <template
         v-if="gerable"

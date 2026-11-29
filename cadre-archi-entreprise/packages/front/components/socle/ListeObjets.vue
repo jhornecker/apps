@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Colonne } from '~/components/socle/Tableau.vue'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
+import CelluleChamp from '~/components/socle/CelluleChamp.vue'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
 import { messages } from '~/i18n/messages'
 import { creationVisible } from '~/utils/actions'
@@ -79,6 +80,9 @@ const donnees = computed(() =>
     statut: l.statut,
     statutTexte: libelleStatut(l.type, l.statut),
     atteignables: l.statutsAtteignables ?? [],
+    modifiable: l.modifiable ?? [],
+    objet: { id: l.id, type: l.type, titre: l.titre, statut: l.statut, ...l.extrait },
+    ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [`brut_${c.cle}`, l.extrait[c.cle] ?? null])),
     ...Object.fromEntries((props.supplements?.colonnes ?? []).map((c) => [c.cle, props.supplements?.valeurs[l.id]?.[c.cle] ?? ''])),
     ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [c.cle, formater({ ...c, valeur: l.extrait[c.cle] ?? undefined })])),
   })),
@@ -163,6 +167,33 @@ const cree = async (resultat: unknown): Promise<void> => {
     >
       <template #cell-id="{ valeur }">
         <IdLink :id="String(valeur)" />
+      </template>
+      <template #cell-titre="{ ligne, valeur }">
+        <CelluleChamp
+          :type="ligne['type'] as never"
+          :objet="ligne['objet'] as never"
+          :modifiable="ligne['modifiable'] as readonly string[]"
+          cle="titre"
+          :libelle="String(valeur ?? '')"
+          :valeur="String(valeur ?? '')"
+          @change="charger"
+        />
+      </template>
+      <template
+        v-for="c in config?.colonnes ?? []"
+        :key="c.cle"
+        #[`cell-${c.cle}`]="{ ligne, valeur }"
+      >
+        <CelluleChamp
+          :type="ligne['type'] as never"
+          :objet="ligne['objet'] as never"
+          :modifiable="ligne['modifiable'] as readonly string[]"
+          :cle="c.cle"
+          :code="c.code"
+          :libelle="String(valeur ?? '')"
+          :valeur="ligne[`brut_${c.cle}`] as never"
+          @change="charger"
+        />
       </template>
       <template #cell-statutTexte="{ ligne }">
         <MenuStatut

@@ -1,7 +1,7 @@
 import type { TypeObjet } from '~/composables/useI18nStatut'
 
 /** Forme de la réponse de `GET /objets/:id` (LireFiche) telle que le front la lit : le contrat complet est côté API. */
-export type ResumeApi = { id: string; type: TypeObjet; titre: string; statut: string; /** Statuts choisissables d'un clic sur la pastille (vide ou absent : non modifiable). */ statutsAtteignables?: readonly string[] }
+export type ResumeApi = { id: string; type: TypeObjet; titre: string; statut: string; /** Statuts choisissables d'un clic sur la pastille (vide ou absent : non modifiable). */ statutsAtteignables?: readonly string[]; /** Champs modifiables sur place par cet utilisateur (listes). */ modifiable?: readonly string[] }
 export type LienApi = { type: string; cible: string } & Record<string, unknown>
 export type CommentaireApi = { auteur: string; date: string; source: string; texte: string }
 export type PieceJointeApi = { nom: string; chemin: string; type?: string; ajoutePar: string; date: string }
@@ -52,7 +52,7 @@ export type ConfigFiche = {
 
 export type Valeur = string | number | boolean | null | undefined | readonly string[]
 export type ChampVue = ChampConfig & { valeur: Valeur }
-export type LigneLienVue = { id: string; type: TypeObjet | undefined; titre: string | null; statut: string | null; atteignables: readonly string[]; champs: readonly ChampVue[] }
+export type LigneLienVue = { id: string; type: TypeObjet | undefined; titre: string | null; statut: string | null; atteignables: readonly string[]; /** Le lien tel que le serveur le porte (tous ses attributs), pour le mettre à jour sur place. */ lien: LienApi; champs: readonly ChampVue[] }
 /** `gerable` : la liste peut recevoir et perdre des liens (type de lien et types de cibles admis). Seules les listes sortantes le sont. */
 export type SectionVue = { cle: string; sens: 'sortant' | 'entrant'; colonnes: readonly ChampConfig[]; lignes: readonly LigneLienVue[]; gerable?: { lien: string; cibles: readonly TypeObjet[]; inverse?: boolean } }
 export type GroupeCiteVue = { type: TypeObjet; lignes: readonly LigneLienVue[] }

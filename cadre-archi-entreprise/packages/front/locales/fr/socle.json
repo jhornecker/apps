@@ -45,5 +45,9 @@
   "pastille": {
     "changer": "Modifier la valeur",
     "menu": "Valeurs disponibles"
+  },
+  "cellule": {
+    "modifier": "Modifier",
+    "vide": "—"
   }
 }

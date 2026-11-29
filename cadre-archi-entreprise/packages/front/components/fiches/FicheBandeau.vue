@@ -25,8 +25,12 @@ const formater = useFormatChamp()
     <PastilleChamp
       v-for="c in fiche.bandeau"
       :key="c.cle"
-      :fiche="fiche"
-      :champ="c"
+      :type="fiche.type"
+      :objet="fiche.brut"
+      :modifiable="fiche.modifiable"
+      :empreinte="fiche.empreinte"
+      :cle="c.cle"
+      :code="c.code"
       :libelle="c.format === 'note10' ? t('fiche.bandeau_champ', { champ: t(`fiche.champ.${c.cle}`), valeur: formater(c) }) : formater(c)"
       @change="emit('change')"
     />
