@@ -63,6 +63,12 @@ importers:
         specifier: workspace:*
         version: link:../../domaine
 
+  packages/adaptateurs/configuration:
+    dependencies:
+      '@cadre/application':
+        specifier: workspace:*
+        version: link:../../application
+
   packages/adaptateurs/fichiers:
     dependencies:
       '@cadre/application':
@@ -114,6 +120,9 @@ importers:
 
   packages/api:
     dependencies:
+      '@cadre/adaptateur-configuration':
+        specifier: workspace:*
+        version: link:../adaptateurs/configuration
       '@cadre/application':
         specifier: workspace:*
         version: link:../application
@@ -145,9 +154,15 @@ importers:
 
   packages/front:
     dependencies:
+      h3:
+        specifier: 1.15.11
+        version: 1.15.11
       nuxt:
         specifier: ^3.21.11
         version: 3.21.11(@oxc-project/types@0.143.0)(@types/node@22.20.7)(@vue/compiler-sfc@3.5.46)(acorn@8.19.0)(bare-buffer@3.7.3)(better-sqlite3@13.2.0)(cac@6.7.14)(commander@14.0.3)(confbox@0.3.2)(db0@0.3.4(better-sqlite3@13.2.0))(dotenv@17.4.2)(esbuild@0.28.2)(eslint@9.39.5(jiti@2.7.0))(giget@3.3.1)(magicast@0.5.5)(optionator@0.9.4)(rollup-plugin-visualizer@7.3.0(rollup@4.69.0))(rollup@4.69.0)(srvx@0.11.22)(terser@5.51.4)(tsx@4.23.15)(typescript@5.9.3)(vite@7.3.8(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vue-tsc@3.3.14(typescript@5.9.3))(yaml@2.9.1)
+      openid-client:
+        specifier: 6.9.1
+        version: 6.9.1
       vue:
         specifier: ^3.5.46
         version: 3.5.46(typescript@5.9.3)
@@ -2624,6 +2639,9 @@ packages:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
 
+  jose@6.2.18:
+    resolution: {integrity: sha512-doV4thUwgkrycJH4yLeqwTGIIZphHl+pk7CPReuMIhYhncmgzdko85MaCG4YQFTxqMFr1/oEH32tZuKKovcDEg==}
+
   js-beautify@2.0.3:
     resolution: {integrity: sha512-cyFbh3tkPhknnTD/0bLf0T0yy2ZIbqL05mttzbt4y1Zfr7NxqXQZ62dkBLKs3oHH/lpjmDRAnciJiSUyOy8XwQ==}
     engines: {node: '>=14'}
@@ -2934,6 +2952,9 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
+  oauth4webapi@3.8.9:
+    resolution: {integrity: sha512-gyn4jpaxyYFm1epl3mwqc1sFShLjT9eq/63JW+Nvk286Lz6FC72pVv/SyhJHxo+sQiHEcjIHs4TtFKX/+Md07A==}
+
   obug@2.2.1:
     resolution: {integrity: sha512-XrsrhT5sybtKI6wakr2SPOlGZWWYbUXZ7a0jT8/QOeAPau+1X/bSegNe5YR75oJmEZQbKningirmGOEJCIk61Q==}
     engines: {node: '>=12.20.0'}
@@ -2967,6 +2988,9 @@ packages:
   open@11.0.4:
     resolution: {integrity: sha512-++Zlftm0kVLPmzC06t6epuWmcRMDbI4z5P3NNX979WA/k23+NtSOynEGzsVfZwguKw2mi5umVgnBlJQMwRz4Pg==}
     engines: {node: '>=20'}
+
+  openid-client@6.9.1:
+    resolution: {integrity: sha512-wysSRjtNRRpu1S/HCVaQ7LRPSNc42lhS1szB1SihVTcA2kAarpzKyvAd+sjFX41ky7iDblGerORC8ASwpt3zqA==}
 
   optionator@0.9.4:
     resolution: {integrity: sha512-6IpQ7mKUxRcZNLIObR0hz7lxsapSSIYNZJwXPGeF0mTVqGKFIXj1DQcMoT22S3ROcLyY/rz0PWaWZ9ayWmad9g==}
@@ -6871,6 +6895,8 @@ snapshots:
 
   jiti@2.7.0: {}
 
+  jose@6.2.18: {}
+
   js-beautify@2.0.3:
     dependencies:
       config-chain: 1.1.13
@@ -7374,6 +7400,8 @@ snapshots:
       pathe: 2.0.3
       tinyexec: 1.4.0
 
+  oauth4webapi@3.8.9: {}
+
   obug@2.2.1: {}
 
   obug@3.0.0: {}
@@ -7406,6 +7434,11 @@ snapshots:
       is-inside-container: 1.0.0
       powershell-utils: 0.2.1
       wsl-utils: 1.0.1
+
+  openid-client@6.9.1:
+    dependencies:
+      jose: 6.2.18
+      oauth4webapi: 3.8.9
 
   optionator@0.9.4:
     dependencies:

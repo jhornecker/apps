@@ -1,0 +1,165 @@
+import { randomBytes } from 'node:crypto'
+import type { ConfigurationBff } from './config'
+import { desceller, effacerCookie, sceller, serialiserCookie } from './cookie'
+import type { ClientOidc, EtatConnexion } from './oidc'
+import type { MagasinSessions, Session } from './sessions'
+
+export const COOKIE_SESSION = 'cadre_session'
+export const COOKIE_CONNEXION = 'cadre_connexion'
+const DUREE_CONNEXION_S = 600
+/** Marge avant échéance du jeton d'accès sous laquelle on le renouvelle. */
+const MARGE_RENOUVELLEMENT_S = 30
+
+/** Requête vue par le BFF, indépendante de Nitro (testable sans serveur). */
+export type RequeteBff = {
+  readonly methode: string
+  readonly url: URL
+  cookie(nom: string): string | undefined
+  entete(nom: string): string | undefined
+}
+
+export type ReponseBff = {
+  readonly statut: number
+  readonly entetes: Readonly<Record<string, string>>
+  readonly cookies: readonly string[]
+  readonly corps?: unknown
+}
+
+export type DepsBff = {
+  readonly config: ConfigurationBff
+  readonly oidc: ClientOidc
+  readonly magasin: MagasinSessions
+  readonly maintenantS: () => number
+}
+
+/** Redirection interne uniquement : un chemin absolu du site, jamais une URL ni `//hote` (anti open-redirect). */
+export const redirectionSure = (brut: string | null | undefined): string =>
+  brut !== undefined && brut !== null && /^\/(?![/\\])[^\r\n\\]*$/.test(brut) ? brut : '/'
+
+const SANS_CACHE = { 'cache-control': 'no-store' } as const
+const json = (statut: number, corps: unknown, cookies: readonly string[] = []): ReponseBff => ({
+  statut,
+  entetes: { ...SANS_CACHE, 'content-type': 'application/json' },
+  cookies,
+  corps,
+})
+const redirection = (location: string, cookies: readonly string[] = []): ReponseBff => ({
+  statut: 302,
+  entetes: { ...SANS_CACHE, location },
+  cookies,
+})
+
+export type Bff = ReturnType<typeof creerBff>
+
+export const creerBff = (deps: DepsBff) => {
+  const { config, oidc, magasin, maintenantS } = deps
+  const optSession = { securise: config.securise, path: '/' }
+  const optConnexion = { securise: config.securise, path: '/auth' }
+
+  /** Session valide du cookie, sinon `undefined` (cookie altéré, expiré, session inconnue). */
+  const sessionDe = async (req: RequeteBff): Promise<Session | undefined> => {
+    const valeur = req.cookie(COOKIE_SESSION)
+    if (valeur === undefined) return undefined
+    const charge = desceller(COOKIE_SESSION, valeur, config.cleSession, maintenantS())
+    if (charge === undefined || typeof charge['sid'] !== 'string') return undefined
+    const s = await magasin.lire(charge['sid'])
+    if (s === undefined) return undefined
+    if (s.expireS <= maintenantS()) {
+      await magasin.supprimer(s.id)
+      return undefined
+    }
+    return s
+  }
+
+  return {
+    sessionDe,
+
+    /** Démarre la connexion : état PKCE dans un cookie scellé de courte durée, puis redirection vers l'IdP. */
+    async connexion(req: RequeteBff): Promise<ReponseBff> {
+      const { url, etat } = await oidc.demarrer()
+      const retour = redirectionSure(req.url.searchParams.get('retour'))
+      const charge = { ...etat, retour, exp: maintenantS() + DUREE_CONNEXION_S }
+      const cookie = serialiserCookie(COOKIE_CONNEXION, sceller(COOKIE_CONNEXION, charge, config.cleSession), {
+        ...optConnexion,
+        maxAgeS: DUREE_CONNEXION_S,
+      })
+      return redirection(url, [cookie])
+    },
+
+    /** Retour de l'IdP : échange du code, création d'une **nouvelle** session (pas de fixation), redirection interne. */
+    async retour(req: RequeteBff): Promise<ReponseBff> {
+      const effacerConnexion = effacerCookie(COOKIE_CONNEXION, optConnexion)
+      const brut = req.cookie(COOKIE_CONNEXION)
+      const charge = brut === undefined ? undefined : desceller(COOKIE_CONNEXION, brut, config.cleSession, maintenantS())
+      if (
+        charge === undefined ||
+        typeof charge['state'] !== 'string' ||
+        typeof charge['nonce'] !== 'string' ||
+        typeof charge['verifier'] !== 'string'
+      ) {
+        return json(400, { erreur: 'connexion_invalide' }, [effacerConnexion])
+      }
+      const etat: EtatConnexion = { state: charge['state'], nonce: charge['nonce'], verifier: charge['verifier'] }
+      let jetons
+      try {
+        jetons = await oidc.echanger(req.url, etat)
+      } catch {
+        return json(401, { erreur: 'connexion_refusee' }, [effacerConnexion])
+      }
+      const ancienne = await sessionDe(req)
+      if (ancienne !== undefined) await magasin.supprimer(ancienne.id)
+      const id = randomBytes(32).toString('base64url')
+      const expireS = maintenantS() + config.dureeSessionS
+      await magasin.ecrire({
+        id,
+        jetons,
+        utilisateur: { sub: jetons.sub, nom: jetons.nom },
+        csrf: randomBytes(32).toString('base64url'),
+        expireS,
+      })
+      const cookie = serialiserCookie(COOKIE_SESSION, sceller(COOKIE_SESSION, { sid: id, exp: expireS }, config.cleSession), {
+        ...optSession,
+        maxAgeS: config.dureeSessionS,
+      })
+      return redirection(redirectionSure(typeof charge['retour'] === 'string' ? charge['retour'] : undefined), [cookie, effacerConnexion])
+    },
+
+    /** Détruit la session ici et indique où terminer la session de l'IdP (jamais de jeton dans la réponse). */
+    async deconnexion(req: RequeteBff): Promise<ReponseBff> {
+      const s = await sessionDe(req)
+      if (s !== undefined) await magasin.supprimer(s.id)
+      const ailleurs = await oidc.urlDeconnexion(s?.jetons.idToken)
+      return json(200, { redirection: ailleurs ?? '/' }, [effacerCookie(COOKIE_SESSION, optSession)])
+    },
+
+    /** État de connexion pour le front : nom d'affichage et jeton CSRF, jamais de jeton OIDC. */
+    async session(req: RequeteBff): Promise<ReponseBff> {
+      const s = await sessionDe(req)
+      if (s === undefined) return json(200, { connecte: false })
+      return json(200, { connecte: true, utilisateur: { nom: s.utilisateur.nom }, csrf: s.csrf })
+    },
+
+    /**
+     * Jeton d'accès à présenter à l'API, renouvelé s'il est près d'échoir.
+     * Session absente, expirée ou renouvellement impossible : `undefined` (la session est alors détruite).
+     */
+    async jetonPourApi(req: RequeteBff): Promise<{ readonly jeton: string; readonly session: Session } | undefined> {
+      const s = await sessionDe(req)
+      if (s === undefined) return undefined
+      if (s.jetons.expireS - MARGE_RENOUVELLEMENT_S > maintenantS()) return { jeton: s.jetons.accessToken, session: s }
+      if (s.jetons.refreshToken === undefined) {
+        await magasin.supprimer(s.id)
+        return undefined
+      }
+      try {
+        const neufs = await oidc.renouveler(s.jetons.refreshToken)
+        const renouvelee: Session = { ...s, jetons: { ...neufs, sub: s.utilisateur.sub, nom: s.utilisateur.nom } }
+        await magasin.ecrire(renouvelee)
+        return { jeton: neufs.accessToken, session: renouvelee }
+      } catch {
+        await magasin.supprimer(s.id)
+        return undefined
+      }
+    },
+  }
+}

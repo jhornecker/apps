@@ -1,18 +1,67 @@
-/** Configuration minimale du socle ; le port `Configuration` complet arrive avec MVP-E04-F04. */
+import { decrireErreurConfiguration, lireParametres, type Configuration } from '@cadre/application'
+import { ROLES, type Role } from '@cadre/domaine'
+
 export type ConfigurationApi = {
   readonly hote: string
   readonly port: number
   readonly racineReferentiel: string
+  readonly oidc: { readonly emetteur: string; readonly audience: string; readonly claimGroupes: string }
+  /** Identifiants de groupes de l'IdP, par rôle. */
+  readonly groupes: Readonly<Record<Role, readonly string[]>>
+  readonly debit: { readonly max: number; readonly fenetreMs: number }
 }
 
-export const lireConfiguration = (env: Readonly<Record<string, string | undefined>>): ConfigurationApi => {
-  const port = Number(env['CADRE_API_PORT'] ?? '4000')
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error('CADRE_API_PORT invalide')
+/** Erreur de démarrage : message lisible, aucune valeur de paramètre. */
+export class ErreurDemarrage extends Error {}
+
+const entierEntre = (min: number, max: number) => (v: string) => {
+  const n = Number(v)
+  return Number.isInteger(n) && n >= min && n <= max ? undefined : `entier entre ${String(min)} et ${String(max)} attendu`
+}
+
+const urlSure = (v: string): string | undefined => {
+  try {
+    const u = new URL(v)
+    const local = u.hostname === 'localhost' || u.hostname === '127.0.0.1'
+    return u.protocol === 'https:' || (local && u.protocol === 'http:') ? undefined : 'URL https attendue'
+  } catch {
+    return 'URL attendue'
   }
+}
+
+const liste = (v: string | undefined): readonly string[] =>
+  (v ?? '').split(',').map((g) => g.trim()).filter((g) => g !== '')
+
+/** Lit la configuration via le port ; refuse le démarrage (exception) si un paramètre manque ou est invalide. */
+export const lireConfiguration = async (source: Configuration): Promise<ConfigurationApi> => {
+  const r = await lireParametres(source, [
+    { nom: 'CADRE_API_HOTE', defaut: '127.0.0.1' },
+    { nom: 'CADRE_API_PORT', defaut: '4000', valider: entierEntre(1, 65535) },
+    { nom: 'CADRE_REFERENTIEL', defaut: './referentiel-local' },
+    { nom: 'CADRE_OIDC_ISSUER', obligatoire: true, valider: urlSure },
+    { nom: 'CADRE_OIDC_AUDIENCE', obligatoire: true },
+    { nom: 'CADRE_OIDC_CLAIM_GROUPES', defaut: 'groups' },
+    ...ROLES.map((role) => ({ nom: `CADRE_GROUPES_${role.toUpperCase()}` })),
+    { nom: 'CADRE_DEBIT_MAX', defaut: '300', valider: entierEntre(1, 100000) },
+    { nom: 'CADRE_DEBIT_FENETRE_S', defaut: '60', valider: entierEntre(1, 3600) },
+  ])
+  if (!r.ok) throw new ErreurDemarrage(decrireErreurConfiguration(r.erreur))
+  const p = r.valeur
   return {
-    hote: env['CADRE_API_HOTE'] ?? '127.0.0.1',
-    port,
-    racineReferentiel: env['CADRE_REFERENTIEL'] ?? './referentiel-local',
+    hote: p.texte('CADRE_API_HOTE'),
+    port: Number(p.texte('CADRE_API_PORT')),
+    racineReferentiel: p.texte('CADRE_REFERENTIEL'),
+    oidc: {
+      emetteur: p.texte('CADRE_OIDC_ISSUER'),
+      audience: p.texte('CADRE_OIDC_AUDIENCE'),
+      claimGroupes: p.texte('CADRE_OIDC_CLAIM_GROUPES'),
+    },
+    groupes: {
+      architecte: liste(p.optionnel('CADRE_GROUPES_ARCHITECTE')),
+      decideur: liste(p.optionnel('CADRE_GROUPES_DECIDEUR')),
+      porteur: liste(p.optionnel('CADRE_GROUPES_PORTEUR')),
+      lecteur: liste(p.optionnel('CADRE_GROUPES_LECTEUR')),
+    },
+    debit: { max: Number(p.texte('CADRE_DEBIT_MAX')), fenetreMs: Number(p.texte('CADRE_DEBIT_FENETRE_S')) * 1000 },
   }
 }
