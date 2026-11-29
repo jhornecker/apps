@@ -11,7 +11,7 @@ Une **seule commande générique** `ModifierObjet { id, champs }`, pilotée par 
 | Type | Champs modifiables | États où l'objet est modifiable | Jamais par cette commande |
 | --- | --- | --- | --- |
 | initiative | titre, tags, categorie, sponsor, porteur, echeance, valeur, corps | tous sauf `cloturee`, `abandonnee` | statut (étapes), classement (`classerInitiative`), qualification et complétude (`repondreQualification`) |
-| adr | titre, decideur, tags, corps | `brouillon`, `propose` | statut et dates de décision (`proposerAdr`, `deciderAdr`), `generePar`, `validePar` |
+| adr | titre, decideur, tags, corps | tous ; **décidé** (accepté, refusé, remplacé, déprécié) : `titre`, `tags`, `corps` seulement (F06) | statut et dates de décision (`proposerAdr`, `deciderAdr`), `generePar`, `validePar` |
 | gap | titre, priorite, etatActuel, etatCible, tags, corps | `ouvert`, `couvert` | statut |
 | enjeu | titre, origine, porteur, indicateur, horizon, tags, corps | `propose`, `valide` | statut |
 | nc | titre, gravite, source, responsable, echeance, tags, corps | `ouverte`, `en_remediation` | statut (`leverNc`…), liens `remediee_par` et `accepte` |

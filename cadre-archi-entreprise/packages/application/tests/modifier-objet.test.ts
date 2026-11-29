@@ -28,7 +28,6 @@ describe('ModifierObjet', () => {
 
   it('refuse un objet en état final ou décidé, pour chaque type', async () => {
     const cas: [string, () => ReturnType<typeof objets.adr>][] = [
-      ['ADR-001', () => objets.adr({ statut: 'accepte' })],
       ['INI-001', () => objets.initiative({ statut: 'cloturee' })],
       ['NC-001', () => objets.nc({ statut: 'levee' })],
       ['REV-2026-12', () => objets.revue({ statut: 'close' })],
@@ -36,6 +35,26 @@ describe('ModifierObjet', () => {
     for (const [id, fabrique] of cas) {
       const m = monde(); await m.poser(fabrique())
       expect(await modifier(m, id, { titre: 'Autre' }), id).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    }
+  })
+
+  it('un ADR décidé reste modifiable pour son texte (titre, étiquettes, description), pas pour son décideur ; l\'historique garde la version précédente', async () => {
+    for (const statut of ['accepte', 'refuse', 'remplace', 'deprecie']) {
+      const m = monde(); await m.poser(objets.adr({ statut, titre: 'Choix du SaaS', corps: 'Avant', decideur: 'DSI' }))
+      const avant = (await m.depot.versions('ADR-001' as ObjetId)).length
+      const ok = await modifier(m, 'ADR-001', { titre: 'Choix du SaaS (précisé)', corps: 'Après', tags: ['saas'] })
+      expect(ok.ok, statut).toBe(true)
+      expect((await relu(m, 'ADR-001')).valeur, statut).toMatchObject({ titre: 'Choix du SaaS (précisé)', corps: 'Après', tags: ['saas'], statut, decideur: 'DSI' })
+      expect((await m.depot.versions('ADR-001' as ObjetId)).length, statut).toBe(avant + 1)
+      expect(await modifier(m, 'ADR-001', { decideur: 'Autre' }), statut).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'decideur', detail: 'champ_non_modifiable' } })
+      expect(await modifier(m, 'ADR-001', { statut: 'propose' }), statut).toMatchObject({ ok: false, erreur: { detail: 'champ_non_modifiable' } })
+    }
+  })
+
+  it('un ADR en brouillon ou proposé : tous ses champs, décideur compris', async () => {
+    for (const statut of ['brouillon', 'propose']) {
+      const m = monde(); await m.poser(objets.adr({ statut }))
+      expect((await modifier(m, 'ADR-001', { decideur: 'c.bernard', titre: 'x' })).ok, statut).toBe(true)
     }
   })
 
@@ -181,7 +200,8 @@ describe('champs modifiables (liste blanche) et LireFiche', () => {
     const ini = await lireFiche(m.deps)({ id: INI })
     expect(ini.ok && ini.valeur.modifiable).toContain('titre')
     const adr = await lireFiche(m.deps)({ id: 'ADR-001' as ObjetId })
-    expect(adr.ok && adr.valeur.modifiable).toEqual([])
+    // Un ADR accepté : le texte seulement, jamais le décideur.
+    expect(adr.ok && adr.valeur.modifiable).toEqual(['titre', 'tags', 'corps'])
     const lecteur = monde(['lecteur']); await lecteur.poser(objets.initiative())
     const l = await lireFiche(lecteur.deps)({ id: INI })
     expect(l.ok && l.valeur.modifiable).toEqual([])

@@ -42,6 +42,12 @@ packages/front/
 - **Modifier = les mêmes champs, en édition.** Ce qui est modifiable est décrit une seule fois, par type, côté serveur (liste blanche) ; le formulaire en dérive. Ne sont jamais modifiables : ID, type, auteur et dates, historique, liens, statut.
 - Un test interdit tout retour d'un champ « ID à taper » pour un objet existant dans la configuration des formulaires.
 
+## Saisie de texte et dépôt de fichiers (E12)
+
+- **Une zone de texte occupe la largeur de son conteneur**, grandit avec le contenu (bornée, puis défile) et reste redimensionnable en hauteur ; `Ctrl/Cmd+Entrée` envoie un commentaire. La hauteur se règle par le CSSOM, jamais par un attribut `style` en ligne (CSP).
+- **Jamais l'`<input type="file">` natif brut** : on utilise `ZoneDepot` (glisser-déposer ou « parcourir »). L'`input` reste dans le DOM, masqué visuellement, pour garder le clavier et le focus. Le type est vérifié tout de suite, le serveur reste l'autorité sur le type et la taille.
+- **Une personne se montre par son avatar** (initiales) à côté de son nom.
+
 ## Tests front
 
 - Composants du socle : tests unitaires (Vitest + Vue Test Utils).
