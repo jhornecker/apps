@@ -43,7 +43,7 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
       sortant('decide_pour', ['initiative'], [oui('bloquant'), texte('requisAvant')]),
       sortant('inscrit_a', ['revue'], [nombre('ordre'), lien('issue', 'lien_issue')]),
       sortant('agit_sur', ['regle'], [lien('action', 'lien_action')]),
-      sortant('modifie', ['application'], [lien('champ', 'lien_champ')]),
+      sortant('modifie', ['application'], [{ cle: 'modification', format: 'modification' }]),
       sortant('accepte', ['nc'], [date('dateRevue')]),
       sortant('remplace', ['adr']),
       entrant('remplace', ['adr']),
@@ -83,7 +83,7 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
       entrant('touche', ['initiative'], [lien('nature', 'lien_nature')]),
       entrant('porte_sur', ['gap']),
       entrant('concerne', ['nc']),
-      entrant('modifie', ['adr'], [lien('champ', 'lien_champ')]),
+      entrant('modifie', ['adr'], [{ cle: 'modification', format: 'modification' }]),
     ],
   },
   nc: {

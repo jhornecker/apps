@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { construireCorps, lireErreurApi, type ActionConfig, type Saisie } from '~/utils/actions'
+import { champVisible, construireCorps, lireErreurApi, type ActionConfig, type ChampForm, type Saisie } from '~/utils/actions'
+import ReferenceRecherche from './ReferenceRecherche.vue'
 
 /**
  * Formulaire d'une commande décrite par configuration, dans un dialogue natif (focus piégé, Échap). Il fabrique le
@@ -19,9 +20,12 @@ const erreursChamp = ref<Record<string, string>>({})
 const message = ref('')
 const envoi = ref(false)
 const nom = (cle: string): string => cle.replaceAll('.', '_')
-/** Libellé d'un champ : `action.champ.*`, sinon le libellé du champ d'objet (`fiche.champ.*`), sinon la clé. */
+/** Libellé d'un champ : propre à l'action, sinon `action.champ.*`, sinon le libellé du champ d'objet (`fiche.champ.*`), sinon la clé. */
 const libelleChamp = (cle: string): string => {
   const dernier = cle.split('.').pop() ?? cle
+  // Libellé propre à l'action (`action.libelle.<action>.<champ>`) : « ADR à inscrire » plutôt que le générique « ID ».
+  const propre = `action.libelle.${props.action.cle}.${nom(cle)}`
+  if (te(propre)) return t(propre)
   if (te(`action.champ.${nom(cle)}`)) return t(`action.champ.${nom(cle)}`)
   return te(`fiche.champ.${dernier}`) ? t(`fiche.champ.${dernier}`) : dernier
 }
@@ -32,6 +36,15 @@ onBeforeUnmount(() => {
   if (dialogue.value?.open) dialogue.value.close()
   precedent?.focus()
 })
+
+/** Options d'un `choix` : fixes, ou — s'il dépend d'un autre champ — celles du champ déjà choisi (aucune tant qu'il ne l'est pas). */
+const optionsDe = (c: ChampForm): readonly string[] =>
+  c.dependDe === undefined ? (c.options ?? []) : (c.dependDe.options[String(saisie.value[c.dependDe.cle] ?? '')] ?? [])
+// Changer le champ dont dépend un choix efface la valeur choisie : elle ne correspondrait plus.
+for (const c of props.action.champs) {
+  const parent = c.dependDe?.cle
+  if (parent !== undefined) watch(() => saisie.value[parent], () => { saisie.value[c.cle] = '' })
+}
 
 const libelleOption = (espace: string, code: string): string => (te(`choix.${espace}.${code}`) ? t(`choix.${espace}.${code}`) : code)
 
@@ -75,7 +88,7 @@ const valider = async (): Promise<void> => {
         {{ te(`action.titre.${action.cle}`) ? t(`action.titre.${action.cle}`) : action.cle }}
       </h2>
       <div
-        v-for="c in action.champs"
+        v-for="c in action.champs.filter((x) => champVisible(x, saisie as Saisie))"
         :key="c.cle"
         class="champ"
       >
@@ -83,7 +96,7 @@ const valider = async (): Promise<void> => {
           {{ libelleChamp(c.cle) }}<span v-if="c.requis"> *</span>
         </label>
         <select
-          v-if="c.kind === 'choix' && c.options && c.espace"
+          v-if="c.kind === 'choix' && (c.options || c.dependDe) && c.espace"
           :id="`f-${nom(c.cle)}`"
           v-model="saisie[c.cle]"
         >
@@ -91,13 +104,24 @@ const valider = async (): Promise<void> => {
             {{ t('action.choisir') }}
           </option>
           <option
-            v-for="o in c.options"
+            v-for="o in optionsDe(c)"
             :key="o"
             :value="o"
           >
             {{ libelleOption(c.espace, o) }}
           </option>
         </select>
+        <ReferenceRecherche
+          v-else-if="c.kind === 'reference' && c.types"
+          :id="`f-${nom(c.cle)}`"
+          :model-value="String(saisie[c.cle] ?? '')"
+          :types="c.types"
+          :statuts="c.statuts"
+          :fixes="c.fixes"
+          :invalide="Boolean(erreursChamp[c.cle])"
+          :decrit="erreursChamp[c.cle] ? `e-${nom(c.cle)}` : undefined"
+          @update:model-value="(v: string) => (saisie[c.cle] = v)"
+        />
         <input
           v-else-if="c.kind === 'booleen'"
           :id="`f-${nom(c.cle)}`"

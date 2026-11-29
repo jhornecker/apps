@@ -28,5 +28,33 @@
     "porteur": "Porteur d'initiative",
     "lecteur": "Lecteur"
   },
-  "fil": "Fil d'Ariane"
+  "fil": "Fil d'Ariane",
+  "markdown": {
+    "ecrire": "Écrire",
+    "apercu": "Aperçu",
+    "onglets": "Mode de saisie",
+    "vide": "Rien à prévisualiser.",
+    "aide": "Markdown : titres, listes, liens."
+  },
+  "bouton_plus": "Ajouter",
+  "statut": {
+    "changer": "Changer le statut",
+    "menu": "Statuts disponibles",
+    "choisir": "Passer à {statut}"
+  },
+  "pastille": {
+    "changer": "Modifier la valeur",
+    "menu": "Valeurs disponibles"
+  },
+  "cellule": {
+    "modifier": "Modifier",
+    "vide": "—"
+  },
+  "recherche": {
+    "champ": "Rechercher",
+    "ajoute": "Ajouté",
+    "ajouter": "Ajouter",
+    "aucun": "Aucun objet ne correspond.",
+    "fermer": "Fermer"
+  }
 }

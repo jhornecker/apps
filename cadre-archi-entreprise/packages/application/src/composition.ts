@@ -3,16 +3,21 @@ import { ajouterCommentaire } from './commandes/ajouter-commentaire.ts'
 import {
   changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle, lierInitiative, renseignerValeur, repondreQualification,
 } from './commandes/initiatives.ts'
-import { deciderAdr, inscrireAdrARevue, proposerAdr, redigerBrouillonAdr, remplacerAdr } from './commandes/adr.ts'
-import { cloreRevue, planifierRevue, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/revues.ts'
+import { deciderAdr, desinscrireAdr, inscrireAdrARevue, proposerAdr, redigerBrouillonAdr, remplacerAdr } from './commandes/adr.ts'
+import { cloreRevue, gererActionRevue, planifierRevue, redigerCompteRendu, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/revues.ts'
 import { accepterNcParDerogation, leverNc, ouvrirNc, rattacherNcAGap } from './commandes/non-conformites.ts'
 import { creerEnjeu, creerGap, creerRegle, mettreAJourApplication, modifierRegle } from './commandes/referentiel.ts'
+import { modifierObjet } from './commandes/modifier-objet.ts'
+import { gererLien } from './commandes/gerer-lien.ts'
+import { changerStatut } from './commandes/changer-statut.ts'
+import { gererTacheAdr } from './commandes/taches-adr.ts'
 import { adrEnAttente } from './requetes/adr-en-attente.ts'
 import { flash } from './requetes/flash.ts'
 import { lireFiche } from './requetes/fiche.ts'
 import { listerObjets } from './requetes/lister.ts'
 import { matriceGaps } from './requetes/matrice-gaps.ts'
 import { rechercher } from './requetes/rechercher.ts'
+import { chercherReferences } from './requetes/references.ts'
 import { reindexer } from './commandes/reindexer.ts'
 import { joindreDocument, telechargerPieceJointe } from './documents/pieces-jointes.ts'
 import { comparerVersions, listerVersions, restaurerVersion } from './historique/usecases.ts'
@@ -59,11 +64,16 @@ export const composerUseCases = (deps: DepsApplication) => {
     redigerBrouillonAdr: redigerBrouillonAdr(deps),
     proposerAdr: proposerAdr(deps),
     inscrireAdrARevue: inscrireAdrARevue(deps),
+    desinscrireAdr: desinscrireAdr(deps),
     deciderAdr: deciderAdr(deps),
     remplacerAdr: remplacerAdr(deps),
     // IA embarquée
     qualifierDepuisEdb: qualifierDepuisEdb(deps),
     genererBrouillonAdr: genererBrouillonAdr(deps),
+    modifierObjet: modifierObjet(deps),
+    gererLien: gererLien(deps),
+    changerStatut: changerStatut(deps),
+    gererTacheAdr: gererTacheAdr(deps),
     // Non-conformités et référentiel
     ouvrirNc: ouvrirNc(deps),
     accepterNcParDerogation: accepterNcParDerogation(deps),
@@ -81,6 +91,7 @@ export const composerUseCases = (deps: DepsApplication) => {
     matriceGaps: matriceGaps(deps),
     adrEnAttente: adrEnAttente(deps),
     rechercher: rechercher(deps),
+    chercherReferences: chercherReferences(deps),
     // Import par gabarits
     obtenirGabarit: obtenirGabarit(deps),
     importerDocuments: importerDocuments(deps),
@@ -105,6 +116,8 @@ export const composerUseCases = (deps: DepsApplication) => {
     proposerOrdreDuJour: proposerOrdreDuJour(deps),
     validerOrdreDuJour: validerOrdreDuJour(deps),
     cloreRevue: cloreRevue(deps),
+    gererActionRevue: gererActionRevue(deps),
+    redigerCompteRendu: redigerCompteRendu(deps),
   }
 }
 

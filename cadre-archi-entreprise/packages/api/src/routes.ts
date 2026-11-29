@@ -14,12 +14,13 @@ import {
   RegId, StatutInitiative, CategorieInitiative, TypeObjet, ClassementInitiative, Echeance, Valeur, SourceReponse,
   LotImport, ObjetPrepare, ResumeLot, PreferencesNotifications, ReglagesNotifications,
   type Result,
+  TYPES_LIEN,
 } from '@cadre/domaine'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
 import { limiteStricte } from './limite.ts'
-import { SortieAdrEnAttente, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieAdrEnAttente, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -98,6 +99,15 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   // Administration et historique
   commande(serveur, deps, 'reindexer', strict({}), z.object({ objets: z.number() }), (c) => c.reindexer())
 
+  // Modification à la main : champs validés par la liste blanche du type et le schéma, dans le use case
+  const cibleLien = z.strictObject({ type: z.enum(TYPES_LIEN), cible: Id })
+  commande(serveur, deps, 'changerStatut', strict({ id: Id, vers: z.string().max(40), empreinte: optionnel(z.string().max(32)), motif: optionnel(z.string().max(4000)) }), sortieObjet, (c, e) => c.changerStatut({ id: e.id, vers: e.vers, ...(e.empreinte === undefined ? {} : { empreinte: e.empreinte }), ...(e.motif === undefined ? {} : { motif: e.motif }) }))
+  commande(serveur, deps, 'gererLien', z.union([
+    strict({ id: Id, action: z.literal('ajouter'), lien: Lien, empreinte: optionnel(z.string().max(32)) }),
+    strict({ id: Id, action: z.literal('retirer'), lien: cibleLien, empreinte: optionnel(z.string().max(32)) }),
+  ]), sortieObjet, (c, e) => c.gererLien(e.action === 'ajouter' ? { id: e.id, action: 'ajouter', lien: e.lien, ...(e.empreinte === undefined ? {} : { empreinte: e.empreinte }) } : { id: e.id, action: 'retirer', lien: e.lien, ...(e.empreinte === undefined ? {} : { empreinte: e.empreinte }) }))
+  commande(serveur, deps, 'modifierObjet', strict({ id: Id, champs: z.record(z.string().max(64), z.unknown()), empreinte: optionnel(z.string().max(32)) }), sortieObjet, (c, e) => c.modifierObjet({ id: e.id, champs: e.champs, ...(e.empreinte === undefined ? {} : { empreinte: e.empreinte }) }))
+
   // Commentaires et pièces jointes
   commande(serveur, deps, 'ajouterCommentaire', strict({ id: Id, texte: z.string() }), Commentaire, (c, e) => c.ajouterCommentaire(e))
   commande(
@@ -128,11 +138,22 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     initiative: optionnel(strict({ id: IniId, bloquant: z.boolean(), requisAvant: optionnel(RequisAvant) })),
     regles: optionnel(z.array(strict({ regle: RegId, action: z.enum(['cree', 'modifie', 'deroge']) }))),
   }), sortieObjet, (c, e) => c.redigerBrouillonAdr(e))
-  commande(serveur, deps, 'proposerAdr', strict({ id: AdrId }), sortieObjet, (c, e) => c.proposerAdr(e))
+  commande(serveur, deps, 'proposerAdr', strict({ id: AdrId, motif: optionnel(z.string().max(4000)) }), sortieObjet, (c, e) => c.proposerAdr(e))
+  commande(serveur, deps, 'desinscrireAdr', strict({ revue: RevId, adr: AdrId }), sortieObjet, (c, e) => c.desinscrireAdr(e))
   commande(serveur, deps, 'inscrireAdrARevue', strict({
     id: AdrId, revue: RevId, ordre: optionnel(z.number().int().min(1)), dureeMin: optionnel(z.number().int().min(1)),
   }), sortieObjet, (c, e) => c.inscrireAdrARevue(e))
-  commande(serveur, deps, 'deciderAdr', strict({ id: AdrId, revue: RevId, issue: IssueDecision, dateRevue: optionnel(DateIso) }), sortieObjet, (c, e) => c.deciderAdr(e))
+  const tacheNouvelle = strict({ libelle: z.string().max(4000), responsable: z.string().max(200), echeance: DateIso })
+  commande(serveur, deps, 'deciderAdr', strict({
+    id: AdrId, revue: optionnel(RevId), issue: IssueDecision, motif: z.string().max(4000), dateRevue: optionnel(DateIso), taches: optionnel(z.array(tacheNouvelle).max(20)),
+  }), sortieObjet, (c, e) => c.deciderAdr({
+    id: e.id, issue: e.issue, motif: e.motif, ...(e.revue === undefined ? {} : { revue: e.revue }), ...(e.dateRevue === undefined ? {} : { dateRevue: e.dateRevue }), ...(e.taches === undefined ? {} : { taches: e.taches }),
+  }))
+  commande(serveur, deps, 'gererTacheAdr', z.union([
+    strict({ adr: AdrId, operation: z.literal('ajouter'), tache: tacheNouvelle }),
+    strict({ adr: AdrId, operation: z.literal('modifier'), id: z.string().max(10), tache: strict({ libelle: optionnel(z.string().max(4000)), responsable: optionnel(z.string().max(200)), echeance: optionnel(DateIso) }) }),
+    strict({ adr: AdrId, operation: z.literal('statut'), id: z.string().max(10), statut: z.enum(['todo', 'abandonnee', 'done']), motif: optionnel(z.string().max(4000)) }),
+  ]), sortieObjet, (c, e) => c.gererTacheAdr(e as never))
   commande(serveur, deps, 'genererSlideDecision', strict({ id: AdrId }), PieceJointe, (c, e) => c.genererSlideDecision({ adr: e.id }))
   commande(serveur, deps, 'genererPackRevue', strict({ id: RevId }), PieceJointe, (c, e) => c.genererPackRevue({ revue: e.id }))
   commande(serveur, deps, 'remplacerAdr', strict({ id: AdrId, remplacePar: AdrId }), sortieObjet, (c, e) => c.remplacerAdr(e))
@@ -153,7 +174,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'proposerOrdreDuJour', strict({ revue: RevId }), z.object({
     revue: RevId,
     sujets: z.array(z.object({
-      type: z.enum(['adr', 'initiative']), id: z.string(), raisons: z.array(z.enum(['requis_avant', 'propose_ancien', 'derogation_echue', 'nc_majeure'])),
+      type: z.enum(['adr', 'initiative']), id: z.string(), titre: z.string(), raisons: z.array(z.enum(['requis_avant', 'propose_ancien', 'derogation_echue', 'nc_majeure', 'reporte_precedent'])), tachesOuvertes: z.number(),
       statut: z.string().optional(), attenteJours: z.number().optional(), reports: z.number(), signale: z.boolean(), references: z.array(z.string()),
     })),
   }), (c, e) => c.proposerOrdreDuJour(e))
@@ -162,8 +183,17 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     sujets: z.array(strict({ id: z.union([AdrId, IniId]), ordre: z.number().int().min(1), dureeMin: optionnel(z.number().int().min(1)) })),
   }), z.object({ revue: Objet, adrNonPrets: z.array(AdrId) }), (c, e) => c.validerOrdreDuJour(e))
   commande(serveur, deps, 'cloreRevue', strict({
-    revue: RevId, actions: z.array(ActionRevue), compteRendu: optionnel(z.string()),
+    revue: RevId, actions: z.array(ActionRevue).max(100), compteRendu: optionnel(z.string().max(100_000)),
   }), sortieObjet, (c, e) => c.cloreRevue(e))
+
+  const actionRevue = ActionRevue
+  commande(serveur, deps, 'gererActionRevue', z.union([
+    strict({ revue: RevId, operation: z.literal('ajouter'), action: actionRevue }),
+    strict({ revue: RevId, operation: z.literal('modifier'), index: z.number().int().min(0), action: actionRevue }),
+    strict({ revue: RevId, operation: z.literal('retirer'), index: z.number().int().min(0) }),
+  ]), sortieObjet, (c, e) => c.gererActionRevue(e))
+
+  commande(serveur, deps, 'redigerCompteRendu', strict({ revue: RevId, compteRendu: z.string().max(100_000) }), sortieObjet, (c, e) => c.redigerCompteRendu(e))
 
   // Non-conformités
   commande(serveur, deps, 'ouvrirNc', strict({
@@ -215,6 +245,17 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   lecture(serveur, deps, '/flash', z.object({}), SortieFlash, (c) => c.flash())
   lecture(serveur, deps, '/matrice-gaps', z.object({}), SortieMatrice, (c) => c.matriceGaps())
   lecture(serveur, deps, '/adr-en-attente', z.object({ groupe: z.enum(['enjeu', 'revue']) }), SortieAdrEnAttente, (c, e) => c.adrEnAttente(e))
+  // Suggestions d'un champ de recherche d'objet lié : types obligatoires (`types=regle,gap`), statuts facultatifs, 20 résultats au plus.
+  const liste = (max: number) => z.string().max(200).transform((v) => v.split(',').map((x) => x.trim()).filter((x) => x !== '')).pipe(z.array(z.string()).max(max))
+  lecture(serveur, deps, '/references', z.object({
+    texte: z.string().max(100).default(''),
+    types: liste(8).pipe(z.array(TypeObjet).min(1)),
+    statuts: liste(10).optional(),
+    limite: z.coerce.number().int().min(1).max(20).optional(),
+    pour: z.literal('ordre_du_jour').optional(),
+  }), SortieReferences, (c, e) => c.chercherReferences({
+    texte: e.texte, types: e.types, ...(e.statuts === undefined ? {} : { statuts: e.statuts }), ...(e.limite === undefined ? {} : { limite: e.limite }), ...(e.pour === undefined ? {} : { pour: e.pour }),
+  }))
   lecture(serveur, deps, '/recherche', z.object({ texte: z.string() }), SortieResumes, (c, e) => c.rechercher(e))
 
   // Initiatives

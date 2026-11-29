@@ -13,6 +13,8 @@ const id = computed(() => String(route.params['id']))
 const etat = ref<'chargement' | 'introuvable' | 'refuse' | 'erreur' | 'pret'>('chargement')
 const fiche = ref<FicheVue | undefined>(undefined)
 const onglet = ref('synthese')
+/** Mode modification : la synthèse passe en saisie, seuls les champs modifiables pour cet utilisateur sont éditables. */
+const edition = ref(false)
 const formater = useFormatChamp()
 
 const charger = async (): Promise<void> => {
@@ -43,6 +45,7 @@ onMounted(charger)
 watch(id, () => {
   etat.value = 'chargement'
   onglet.value = 'synthese'
+  edition.value = false
   void charger()
 })
 
@@ -50,6 +53,7 @@ const onglets = computed(() => [
   { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
   ...(fiche.value?.type === 'initiative' ? [{ cle: 'qualification', libelle: t('fiche.onglet.qualification') }] : []),
   ...(fiche.value?.type === 'revue' ? [{ cle: 'seance', libelle: t('fiche.onglet.seance') }] : []),
+  ...(fiche.value?.type === 'adr' ? [{ cle: 'decisions', libelle: t('fiche.onglet.decisions'), compteur: (Array.isArray(fiche.value.brut['taches']) ? (fiche.value.brut['taches'] as { statut: string }[]).filter((x) => x.statut === 'todo').length : 0) }] : []),
   { cle: 'commentaires', libelle: t('fiche.onglet.commentaires'), compteur: fiche.value?.commentaires.length ?? 0 },
   { cle: 'documents', libelle: t('fiche.onglet.documents'), compteur: fiche.value?.piecesJointes.length ?? 0 },
   { cle: 'historique', libelle: t('fiche.onglet.historique') },
@@ -78,10 +82,17 @@ const type = computed(() => typeDeId(id.value))
     class="fiche"
     :data-type="type"
   >
-    <FicheBandeau :fiche="fiche" />
+    <FicheBandeau
+      :fiche="fiche"
+      :figee="edition"
+      @change="charger"
+    />
     <ActionsFiche
       :objet="fiche.brut"
+      :modifiable="fiche.modifiable"
+      :en-edition="edition"
       @change="charger"
+      @modifier="edition = true; onglet = 'synthese'"
     />
     <Onglets
       v-model="onglet"
@@ -92,8 +103,14 @@ const type = computed(() => typeDeId(id.value))
         v-if="onglet === 'synthese'"
         class="synthese"
       >
+        <FormulaireEdition
+          v-if="edition"
+          :fiche="fiche"
+          @annule="edition = false"
+          @enregistre="edition = false; charger()"
+        />
         <Carte
-          v-if="fiche.attributs.length > 0"
+          v-if="!edition && fiche.attributs.length > 0"
           :titre="t('fiche.synthese.attributs')"
         >
           <dl class="attributs">
@@ -115,7 +132,7 @@ const type = computed(() => typeDeId(id.value))
           </dl>
         </Carte>
         <Carte
-          v-if="fiche.corps"
+          v-if="!edition && fiche.corps"
           :titre="t('fiche.synthese.corps')"
         >
           <Markdown :source="fiche.corps" />
@@ -124,9 +141,19 @@ const type = computed(() => typeDeId(id.value))
           v-for="s in fiche.sections"
           :key="s.cle"
           :section="s"
+          :id-objet="fiche.id"
+          @change="charger"
         />
-        <CitePar :groupes="fiche.citePar" />
+        <CitePar
+          :groupes="fiche.citePar"
+          @change="charger"
+        />
       </div>
+      <OngletDecisions
+        v-else-if="onglet === 'decisions'"
+        :fiche="fiche"
+        @change="charger"
+      />
       <OngletSeance
         v-else-if="onglet === 'seance'"
         :fiche="fiche"

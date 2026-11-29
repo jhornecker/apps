@@ -5,6 +5,7 @@ const ARCHITECTE: readonly Role[] = ['architecte']
 const ARCHITECTE_PORTEUR: readonly Role[] = ['architecte', 'porteur']
 const SAUF_LECTEUR: readonly Role[] = ['architecte', 'decideur', 'porteur']
 const DECIDEUR: readonly Role[] = ['decideur']
+const ARCHITECTE_DECIDEUR: readonly Role[] = ['architecte', 'decideur']
 
 /**
  * Matrice action → rôles (spec, Navigation générale › Rôles). Une action = un use case.
@@ -19,6 +20,7 @@ export const PERMISSIONS = {
   lireFiche: TOUS,
   listerObjets: TOUS,
   rechercher: TOUS,
+  chercherReferences: TOUS,
   flash: TOUS,
   matriceGaps: TOUS,
   adrEnAttente: TOUS,
@@ -41,6 +43,7 @@ export const PERMISSIONS = {
   redigerBrouillonAdr: ARCHITECTE,
   proposerAdr: ARCHITECTE,
   inscrireAdrARevue: ARCHITECTE,
+  desinscrireAdr: ARCHITECTE,
   deciderAdr: DECIDEUR,
   remplacerAdr: ARCHITECTE,
   // Sorties pptx (sans IA)
@@ -71,11 +74,21 @@ export const PERMISSIONS = {
   configurerNotifications: ARCHITECTE,
   lirePreferencesNotifications: TOUS,
   definirPreferencesNotifications: TOUS,
+  // Modification à la main : l'architecte partout, le porteur sur ses initiatives (contrôlé dans le use case)
+  modifierObjet: ARCHITECTE_PORTEUR,
+  // Listes de liens d'une fiche : mêmes rôles que la modification (le porteur, sur ses initiatives seulement)
+  gererLien: ARCHITECTE_PORTEUR,
+  // Changement de statut d'un clic sur la fiche (statuts directs seulement ; décisions, dérogations et séance ont leurs commandes)
+  changerStatut: ARCHITECTE,
+  // Tâches d'instruction complémentaire d'un ADR (hors séance comme après un report)
+  gererTacheAdr: ARCHITECTE_DECIDEUR,
   // Revues
   planifierRevue: ARCHITECTE,
   proposerOrdreDuJour: ARCHITECTE,
   validerOrdreDuJour: ARCHITECTE,
   cloreRevue: ARCHITECTE,
+  gererActionRevue: ARCHITECTE,
+  redigerCompteRendu: ARCHITECTE,
   // Non-conformités
   ouvrirNc: ARCHITECTE,
   accepterNcParDerogation: DECIDEUR,

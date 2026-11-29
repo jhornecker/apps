@@ -32,8 +32,29 @@
     "nombre_documents_invalide": "Fournissez entre 1 et 5 documents.",
     "documents_trop_longs": "Les documents dépassent 200 000 caractères au total.",
     "document_vide": "Un document est vide.",
-    "journal_envois_illisible": "Le journal d'envoi des alertes est illisible : aucun mail n'a été envoyé. Vérifiez le dossier parametrage du référentiel."
+    "journal_envois_illisible": "Le journal d'envoi des alertes est illisible : aucun mail n'a été envoyé. Vérifiez le dossier parametrage du référentiel.",
+    "champ_non_modifiable": "Ce champ ne peut pas être modifié.",
+    "trop_long": "Le texte est trop long.",
+    "aucun_champ": "Aucune modification à enregistrer.",
+    "modifier_par_commande_dediee": "Cet objet se modifie par une autre commande.",
+    "valeur_invalide": "Cette valeur ne correspond pas au champ choisi.",
+    "lien_non_gerable": "Ce lien ne se gère pas ici : utilisez l'action dédiée.",
+    "lien_introuvable": "Ce lien n'existe plus.",
+    "lien_decision_prise": "Une décision est déjà prise en revue : l'inscription ne peut plus être retirée.",
+    "lien_vers_soi_meme": "Un objet ne peut pas être lié à lui-même.",
+    "requis": "Ce champ est obligatoire.",
+    "action_introuvable": "Cette action n'existe plus : rechargez la fiche.",
+    "statut_non_direct": "Ce statut ne se choisit pas ici : il passe par une décision, une dérogation ou la séance.",
+    "adr_sans_texte": "Rédigez le texte de l'ADR avant de le proposer.",
+    "motif_requis": "Le motif est obligatoire : dites pourquoi.",
+    "taches_requises": "Un report ou un complément demandé exige au moins une tâche d'instruction.",
+    "report_hors_seance": "Un report ne se décide qu'en séance ; hors séance, demandez un complément ou décidez.",
+    "tache_introuvable": "Cette tâche n'existe plus : rechargez la fiche.",
+    "date_revue_requise": "Maintenir la dérogation exige une nouvelle date de revue.",
+    "derogation_sans_date_revue": "Cet ADR déroge à une règle : il doit d'abord porter la non-conformité acceptée avec sa date de revue (liste « Non-conformités acceptées »).",
+    "date_revue_passee": "La date de revue doit être postérieure à la séance."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
-  "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez."
+  "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",
+  "conflit_modification": "Cet objet a été modifié depuis l'ouverture de ce formulaire."
 }

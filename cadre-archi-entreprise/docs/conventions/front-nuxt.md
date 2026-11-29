@@ -34,6 +34,40 @@ packages/front/
 - Contenu markdown : rendu assaini uniquement (voir `securite.md`), jamais de `v-html` brut.
 - Accessibilité : contrastes AA, navigation au clavier, libellés sur les contrôles.
 
+## Saisie et affichage des objets liés (E12)
+
+- **Un champ qui désigne un objet du référentiel est une recherche libre à autocomplétion** (`ReferenceRecherche`) : on tape un morceau d'ID ou de libellé, des suggestions « ID · libellé · statut » apparaissent, on en retient une. Jamais un ID à taper de mémoire, jamais une liste déroulante fermée. Le champ ne propose que les types attendus ; la valeur envoyée est l'ID.
+- **On n'affiche pas un ID seul quand son libellé est connu** : « INI-006 · Référentiel client unique » (`IdLink` avec `titre`). Le libellé vient de la donnée de l'écran, jamais d'une requête par cellule.
+- **Le champ montré est celui que l'utilisateur connaît** : une revue se retrouve par sa date, pas par son identifiant.
+- **Modifier = les mêmes champs, en édition.** Ce qui est modifiable est décrit une seule fois, par type, côté serveur (liste blanche) ; le formulaire en dérive. Ne sont jamais modifiables : ID, type, auteur et dates, historique, liens, statut.
+- Un test interdit tout retour d'un champ « ID à taper » pour un objet existant dans la configuration des formulaires.
+
+## Listes de liens d'une fiche (E12)
+
+- **Une liste de liens sortants se gère sur place** : « Ajouter » (cible par `ReferenceRecherche`, attributs du lien dans le même dialogue) et « Retirer » par ligne. Le serveur annonce ce qui est gérable (`liensGerables`) ; le front n'affiche les boutons que pour ces listes, le serveur revalide. Les liens à effet de bord gardent leur action dédiée.
+- Ajouter un type de lien gérable = une entrée dans `LIENS_GERABLES` (domaine) et ses attributs dans `utils/liens.ts` ; un test vérifie les textes.
+
+## Composants communs des listes et des pastilles (E12)
+
+Une liste d'objets, un ajout, un statut : **un seul composant chacun**, piloté par configuration. On n'en recode pas un par écran.
+
+| Besoin | Composant | Configuré par |
+| --- | --- | --- |
+| Une liste avec « + » et gestes par ligne | `ListeGeree` (carte + `Tableau` + `BoutonPlus` + recherche) | `ajout` (absent = lecture seule), `colonnes`, slots `cell-*` et `gestes` |
+| Chercher l'objet à ajouter | `RechercheObjet` (écran ouvert par tout « + », résultats visibles) | types, statuts, `pour`, `multiple` |
+| Les listes de liens d'une fiche | `SectionLiens` (sur `ListeGeree`) | `utils/fiches/configuration.ts`, `LIENS_GERABLES` (serveur), `utils/liens.ts` |
+| Un statut ou une valeur énumérée cliquable | `PastilleEditable` ← `MenuStatut`, `PastilleChamp`, `CelluleLien` | `statutsAtteignables` / `modifiable` annoncés par le serveur |
+| Une cellule de tableau modifiable | `CelluleChamp` (choix : pastille ; texte, nombre, date : saisie sur place) | `modifiable` de la ligne, descripteurs de `utils/edition.ts` |
+| Un formulaire de commande | `FormulaireCommande` | `ActionConfig` (`utils/actions.ts`) |
+
+Règles : un « + » n'apparaît que si l'utilisateur peut ajouter (le serveur l'annonce) ; toute pastille de statut ou de valeur est une `PastilleEditable` — modifiable si le serveur le dit, simple pastille sinon ; aucune liste n'a son propre bouton « Ajouter » ni son propre champ de recherche.
+
+## Saisie de texte et dépôt de fichiers (E12)
+
+- **Une zone de texte occupe la largeur de son conteneur**, grandit avec le contenu (bornée, puis défile) et reste redimensionnable en hauteur ; `Ctrl/Cmd+Entrée` envoie un commentaire. La hauteur se règle par le CSSOM, jamais par un attribut `style` en ligne (CSP).
+- **Jamais l'`<input type="file">` natif brut** : on utilise `ZoneDepot` (glisser-déposer ou « parcourir »). L'`input` reste dans le DOM, masqué visuellement, pour garder le clavier et le focus. Le type est vérifié tout de suite, le serveur reste l'autorité sur le type et la taille.
+- **Une personne se montre par son avatar** (initiales) à côté de son nom.
+
 ## Tests front
 
 - Composants du socle : tests unitaires (Vitest + Vue Test Utils).

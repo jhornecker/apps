@@ -45,7 +45,17 @@ export const restaurerVersion =
     if (!version.ok) return version
     const valide = Objet.safeParse({ ...version.valeur, modifieLe: deps.horloge.aujourdhui(), modifiePar: auteur })
     if (!valide.success) return err({ code: 'fichier_invalide', id: entree.id, detail: valide.error.message })
-    const restauree = valide.data
+    let restauree = valide.data
+    // Un ADR garde sa traçabilité : restaurer une version antérieure ne doit pas effacer les décisions, les tâches ni qui a validé.
+    // L'état restauré est repris, la trace et les tâches courantes sont conservées, et la restauration est tracée.
+    if (restauree.type === 'adr') {
+      const courant = await deps.depot.lire(entree.id)
+      if (courant.ok && courant.valeur.type === 'adr') {
+        const adr = courant.valeur
+        const evt = { date: deps.horloge.aujourdhui(), auteur, nature: 'transition' as const, issue: null, de: adr.statut, vers: restauree.statut, revue: null, motif: `Version restaurée (${entree.ref})` }
+        restauree = { ...restauree, trace: [...adr.trace, evt], taches: adr.taches, validePar: adr.validePar }
+      }
+    }
     const ecrit = await deps.depot.ecrire(restauree, auteur)
     if (ecrit.ok) await deps.index.indexer(ecrit.valeur)
     return ecrit

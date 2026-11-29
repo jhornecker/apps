@@ -1,5 +1,5 @@
-import type { Fiche, Flash, GroupeAdrEnAttente, LigneListe, MatriceGaps, ResumeObjet, Version } from '@cadre/application'
-import { AdrId, EnjId, GapId, IniId, Lien, Objet, ObjetId, QUESTIONS_QUALIFICATION, TypeObjet } from '@cadre/domaine'
+import type { Fiche, Flash, GroupeAdrEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
+import { AdrId, DateIso, EnjId, GapId, IniId, Lien, Objet, ObjetId, QUESTIONS_QUALIFICATION, TYPES_LIEN, TypeObjet } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -8,15 +8,26 @@ import { z } from 'zod'
  */
 const Resume = z.object({ id: ObjetId, type: TypeObjet, titre: z.string(), statut: z.string() }) satisfies z.ZodType<ResumeObjet>
 
+const ResumeModifiable = Resume.extend({ statutsAtteignables: z.array(z.string()) })
+
 export const SortieResumes = z.array(Resume)
+
+/** Suggestion d'un champ de recherche d'objet lié : `date` et `instance` pour une revue seulement. */
+export const SortieReferences = z.array(
+  Resume.extend({ date: DateIso.optional(), instance: z.string().optional() }),
+) satisfies z.ZodType<readonly ResumeReference[]>
 
 export const SortieFiche = z.object({
   objet: Objet,
-  sortants: z.array(z.object({ lien: Lien, cible: Resume.nullable() })),
-  entrants: z.array(z.object({ source: Resume, lien: Lien })),
+  sortants: z.array(z.object({ lien: Lien, cible: ResumeModifiable.nullable() })),
+  entrants: z.array(z.object({ source: ResumeModifiable, lien: Lien })),
+  modifiable: z.array(z.string()),
+  statutsAtteignables: z.array(z.string()),
+  liensGerables: z.array(z.object({ lien: z.enum(TYPES_LIEN), cibles: z.array(TypeObjet) })),
+  empreinte: z.string(),
 }) satisfies z.ZodType<Fiche>
 
-export const SortieListe = z.array(Resume.extend({ extrait: z.record(z.string(), z.union([z.string(), z.number(), z.null()])) })) satisfies z.ZodType<readonly LigneListe[]>
+export const SortieListe = z.array(ResumeModifiable.extend({ modifiable: z.array(z.string()) }).extend({ extrait: z.record(z.string(), z.union([z.string(), z.number(), z.null()])) })) satisfies z.ZodType<readonly LigneListe[]>
 
 export const SortieFlash = z.object({
   indicateurs: z.object({

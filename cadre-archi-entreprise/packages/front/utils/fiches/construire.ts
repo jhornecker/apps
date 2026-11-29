@@ -1,9 +1,12 @@
 import { configurationDe } from './configuration'
 import type { ChampConfig, ChampVue, FicheApi, FicheVue, GroupeCiteVue, LigneLienVue, LienApi, ResumeApi, SectionConfig, SectionVue, Valeur } from './types'
 import { typeDeId } from '~/utils/ids'
+import { LISTES_INVERSES } from '~/utils/liens'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 
 const valeurDe = (source: Readonly<Record<string, unknown>>, cle: string): Valeur => {
+  // Colonne composée d'un lien `modifie` : champ et valeur ensemble.
+  if (cle === 'modification') return `${String(source['champ'] ?? '')}|${typeof source['valeur'] === 'string' ? source['valeur'] : ''}`
   const v = source[cle]
   if (v === null || v === undefined) return undefined
   if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return v
@@ -21,12 +24,29 @@ const ligne = (cible: ResumeApi | null, id: string, lien: LienApi, colonnes: rea
   type: cible?.type ?? typeDeId(id),
   titre: cible?.titre ?? null,
   statut: cible?.statut ?? null,
+  atteignables: cible?.statutsAtteignables ?? [],
+  lien,
   // Les colonnes d'attributs de lien gardent leurs vides : la cellule reste alignée.
   champs: champs(colonnes, lien, true),
 })
 
 const correspond = (s: SectionConfig, lien: LienApi, type: TypeObjet | undefined): boolean =>
   lien.type === s.type && (s.cibles === undefined || (type !== undefined && s.cibles.includes(type)))
+
+/** Ce que l'utilisateur peut gérer dans cette section : le lien annoncé par le serveur, restreint aux cibles que la section affiche. */
+const gerables = (s: SectionConfig, fiche: FicheApi): { lien: string; cibles: readonly TypeObjet[] } | undefined => {
+  const annonce = fiche.liensGerables?.find((l) => l.lien === s.type)
+  if (annonce === undefined) return undefined
+  const cibles = annonce.cibles.filter((c) => s.cibles === undefined || s.cibles.includes(c))
+  return cibles.length === 0 ? undefined : { lien: annonce.lien, cibles }
+}
+
+/**
+ * Liste dont le lien est porté par l'autre objet (ADR inscrits d'une revue) : gérable dès que l'utilisateur peut gérer cet objet
+ * dans son état actuel (le serveur annonce `liensGerables` non vide) ; le serveur revalide chaque écriture.
+ */
+const inverse = (s: SectionConfig, fiche: FicheApi): { lien: string; cibles: readonly TypeObjet[]; inverse: true } | undefined =>
+  s.sens === 'entrant' && s.cle in LISTES_INVERSES && (fiche.liensGerables?.length ?? 0) > 0 ? { lien: s.type, cibles: s.cibles ?? [], inverse: true } : undefined
 
 /**
  * Modèle d'affichage d'une fiche : applique la configuration du type à la réponse de `LireFiche`. Pure, sans Vue :
@@ -42,7 +62,8 @@ export const construireFiche = (fiche: FicheApi): FicheVue => {
       s.sens === 'sortant'
         ? fiche.sortants.filter((x) => correspond(s, x.lien, x.cible?.type ?? typeDeId(x.lien.cible))).map((x) => ligne(x.cible, x.lien.cible, x.lien, colonnes))
         : fiche.entrants.filter((x) => correspond(s, x.lien, x.source.type)).map((x) => ligne(x.source, x.source.id, x.lien, colonnes))
-    return { cle: s.cle, sens: s.sens, colonnes, lignes }
+    const gerable = s.sens === 'sortant' ? gerables(s, fiche) : inverse(s, fiche)
+    return { cle: s.cle, sens: s.sens, colonnes, lignes, ...(gerable === undefined ? {} : { gerable }) }
   })
   // Liens sortants hors configuration : section par défaut par type de lien (un type sans configuration n'est jamais muet).
   const connus = new Set(config.sections.filter((s) => s.sens === 'sortant').map((s) => s.type))
@@ -76,5 +97,8 @@ export const construireFiche = (fiche: FicheApi): FicheVue => {
     commentaires: objet.commentaires ?? [],
     piecesJointes: objet.piecesJointes ?? [],
     brut: objet,
+    modifiable: fiche.modifiable ?? [],
+    statutsAtteignables: fiche.statutsAtteignables ?? [],
+    empreinte: fiche.empreinte ?? null,
   }
 }

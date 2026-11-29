@@ -2,14 +2,20 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi, type ActionConfig } from '~/utils/actions'
-import { estId } from '~/utils/ids'
+import { estId, typeDeId } from '~/utils/ids'
 import type { FicheVue } from '~/utils/fiches/types'
+import type { Reference } from '~/utils/references'
+import { configDecision } from '~/utils/decision'
+import { configActionRevue, corpsRetraitAction, type ActionSuivi } from '~/utils/revues'
+import MenuStatut from '~/components/socle/MenuStatut.vue'
+import ListeGeree from '~/components/socle/ListeGeree.vue'
+import ZoneMarkdown from '~/components/socle/ZoneMarkdown.vue'
 
 /**
  * Fiche séance : ordre du jour (proposé automatiquement, l'architecte retient et valide), ADR inscrits avec leur issue,
  * clôture avec actions et compte rendu. Les règles (ordre, ADR requis, issues) restent dans les commandes.
  */
-type Sujet = { type: 'adr' | 'initiative'; id: string; raisons: string[]; attenteJours?: number; reports: number; signale: boolean }
+type Sujet = { type: 'adr' | 'initiative'; id: string; titre: string; raisons: string[]; attenteJours?: number; reports: number; signale: boolean }
 const props = defineProps<{ fiche: FicheVue }>()
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
@@ -18,7 +24,6 @@ const api = useApi()
 
 const propositions = ref<readonly Sujet[]>([])
 const retenus = ref<Record<string, boolean>>({})
-const compteRendu = ref('')
 const message = ref('')
 const occupe = ref(false)
 const decision = ref<{ config: ActionConfig; idObjet: string } | undefined>(undefined)
@@ -27,21 +32,115 @@ const cloturee = computed(() => props.fiche.statut === 'close')
 /** Statuts de la séance : l'ordre du jour se valide avant la séance ; on décide et on clôt une fois l'ordre du jour validé. */
 const odjValide = computed(() => props.fiche.statut === 'ordre_du_jour_valide' || props.fiche.statut === 'tenue')
 const nonPrets = ref<readonly string[]>([])
-type Action = { libelle: string; responsable: string; echeance: string; statut: 'a_faire' }
-const nouvelles = ref<Action[]>([])
-const brouillonAction = ref({ libelle: '', responsable: '', echeance: '' })
-const ajouterAction = (): void => {
-  const b = brouillonAction.value
-  if (b.libelle.trim() === '' || b.responsable.trim() === '' || b.echeance === '') return
-  nouvelles.value.push({ libelle: b.libelle.trim(), responsable: b.responsable.trim(), echeance: b.echeance, statut: 'a_faire' })
-  brouillonAction.value = { libelle: '', responsable: '', echeance: '' }
+const colonnesInscrits = computed(() => [
+  { cle: 'ordre', libelle: t('fiche.champ.ordre') },
+  { cle: 'id', libelle: t('fiche.champ.id') },
+  { cle: 'titre', libelle: t('fiche.champ.titre') },
+  { cle: 'statut', libelle: t('fiche.champ.statut') },
+  { cle: 'issueTexte', libelle: t('fiche.champ.issue') },
+])
+const lignesInscrits = computed(() =>
+  inscrits.value.map((l) => {
+    const issue = l.champs.find((c) => c.cle === 'issue')?.valeur
+    return {
+      id: l.id, titre: l.titre ?? '', statut: l.statut, atteignables: l.atteignables, type: l.type, ordre: l.champs.find((c) => c.cle === 'ordre')?.valeur ?? '',
+      issue: typeof issue === 'string' ? issue : '', issueTexte: typeof issue === 'string' && issue !== '' ? t(`code.lien_issue.${issue}`) : '', gestes: '',
+    }
+  }),
+)
+const colonnesPropositions = computed(() => [
+  { cle: 'retenu', libelle: t('seance.retenir') },
+  { cle: 'id', libelle: t('fiche.champ.id') },
+  { cle: 'titre', libelle: t('fiche.champ.titre') },
+  { cle: 'raisons', libelle: t('seance.raisons') },
+  { cle: 'signal', libelle: '' },
+])
+const lignesPropositions = computed(() =>
+  propositions.value.map((p) => ({ id: p.id, titre: p.titre, raisons: p.raisons.map((r) => t(`seance.raison.${r}`)).join(', '), signale: p.signale, retenu: '', signal: '' })),
+)
+/** Retirer un ADR de l'ordre du jour : le lien est porté par l'ADR, l'utilisateur n'a pas à le savoir. */
+const retirerInscrit = async (adr: string): Promise<void> => {
+  occupe.value = true
+  message.value = ''
+  try {
+    await api.ecrire('commandes/desinscrireAdr', 'POST', { revue: props.fiche.id, adr })
+    emit('change')
+  } catch (e) {
+    erreur(e)
+  } finally {
+    occupe.value = false
+  }
 }
 const peutGerer = computed(() => aRole('architecte'))
+/** Écran de recherche (bouton +) : un sujet choisi rejoint la liste proposée, coché, avant validation. */
+/** L'écran de recherche commun, réglé pour l'ordre du jour : ADR décidables et initiatives actives, plusieurs ajouts de suite. */
+const rechercheSujet = { titre: t('seance.ajouter_sujet_titre'), aide: t('seance.ajouter_sujet_aide'), types: ['adr', 'initiative'] as const, pour: 'ordre_du_jour' as const, multiple: true }
+const ajoute = (r: Reference): void => {
+  const type = typeDeId(r.id)
+  if ((type === 'adr' || type === 'initiative') && !propositions.value.some((x) => x.id === r.id)) {
+    propositions.value = [...propositions.value, { type, id: r.id, titre: r.titre, raisons: ['ajout_manuel'], reports: 0, signale: false }]
+    retenus.value = { ...retenus.value, [r.id]: true }
+  }
+}
+/** Actions de suivi : ajout, modification et suppression à tout moment (revue close comprise). */
+const actionsSuivi = computed(() => (Array.isArray(props.fiche.brut['actions']) ? (props.fiche.brut['actions'] as ActionSuivi[]) : []))
+const edition = ref<{ config: ActionConfig } | undefined>(undefined)
+const colonnesActions = computed(() => [
+  { cle: 'libelle', libelle: t('seance.col_action') },
+  { cle: 'responsable', libelle: t('seance.col_responsable') },
+  { cle: 'echeance', libelle: t('seance.col_echeance') },
+  { cle: 'statut', libelle: t('seance.col_statut') },
+])
+const lignesActions = computed(() => actionsSuivi.value.map((a, rang) => ({ rang, libelle: a.libelle, responsable: a.responsable, echeance: a.echeance, statut: a.statut, action: a })))
+/** Changer le statut d'une action se fait sur place, sans dialogue : c'est le geste le plus fréquent. */
+const changerStatut = async (i: number, a: ActionSuivi, statut: string, champ: HTMLSelectElement): Promise<void> => {
+  message.value = ''
+  try {
+    await api.ecrire('commandes/gererActionRevue', 'POST', { revue: props.fiche.id, operation: 'modifier', index: i, action: { ...a, statut } })
+    emit('change')
+  } catch (e) {
+    champ.value = a.statut
+    erreur(e)
+  }
+}
+/** Compte rendu : lecture rendue en markdown ; « Modifier » ouvre la zone d'écriture (écrire / aperçu). */
+const crEdition = ref(false)
+const crTexte = ref('')
+const ouvrirCr = (): void => {
+  crTexte.value = props.fiche.corps ?? ''
+  crEdition.value = true
+}
+const enregistrerCr = async (): Promise<void> => {
+  if (occupe.value) return
+  occupe.value = true
+  message.value = ''
+  try {
+    await api.ecrire('commandes/redigerCompteRendu', 'POST', { revue: props.fiche.id, compteRendu: crTexte.value })
+    crEdition.value = false
+    emit('change')
+  } catch (e) {
+    erreur(e)
+  } finally {
+    occupe.value = false
+  }
+}
+const supprimer = async (index: number): Promise<void> => {
+  message.value = ''
+  try {
+    await api.ecrire('commandes/gererActionRevue', 'POST', corpsRetraitAction(props.fiche.id, index))
+    emit('change')
+  } catch (e) {
+    erreur(e)
+  }
+}
 const peutDecider = computed(() => aRole('decideur'))
 const erreur = (e: unknown): void => {
   const err = lireErreurApi(e)
   const detail = err.chemin?.split('.').find((m) => estId(m)) ?? err.chemin ?? ''
-  message.value = te(`erreur.${err.code}`) ? t(`erreur.${err.code}`, { champ: detail }) : t('erreur.generique')
+  const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
+  const texte = te(cle) ? t(cle, { champ: detail }) : t('erreur.generique')
+  // L'objet refusé est nommé : « ADR-001 : … », pour savoir quoi décocher.
+  message.value = err.id !== undefined ? `${err.id} : ${texte}` : texte
 }
 
 const proposer = async (): Promise<void> => {
@@ -76,7 +175,7 @@ const clore = async (): Promise<void> => {
   occupe.value = true
   message.value = ''
   try {
-    await api.ecrire('commandes/cloreRevue', 'POST', { revue: props.fiche.id, actions: nouvelles.value, ...(compteRendu.value.trim() ? { compteRendu: compteRendu.value.trim() } : {}) })
+    await api.ecrire('commandes/cloreRevue', 'POST', { revue: props.fiche.id, actions: [] })
     emit('change')
   } catch (e) {
     erreur(e)
@@ -85,10 +184,7 @@ const clore = async (): Promise<void> => {
   }
 }
 const decider = (adr: string): void => {
-  decision.value = {
-    idObjet: adr,
-    config: { cle: 'decider', commande: 'deciderAdr', roles: ['decideur'], constantes: { revue: props.fiche.id }, champs: [{ cle: 'issue', kind: 'choix', espace: 'lien_issue', options: ['accepte', 'refuse', 'reporte', 'complement_demande'], requis: true }] },
-  }
+  decision.value = { idObjet: adr, config: configDecision(props.fiche.id) }
 }
 </script>
 
@@ -101,84 +197,102 @@ const decider = (adr: string): void => {
     >
       {{ message }}
     </p>
-    <Carte :titre="t('seance.odj')">
-      <p
-        v-if="fiche.brut['ordreDuJourValideLe']"
-        class="info"
-      >
-        {{ t('seance.odj_valide') }}
-      </p>
-      <p
-        v-if="nonPrets.length > 0"
-        class="erreur"
-        role="status"
-      >
-        {{ t('seance.non_prets') }}
-        <IdLink
-          v-for="a in nonPrets"
-          :id="a"
-          :key="a"
-        />
-      </p>
-      <EtatVide
-        v-if="inscrits.length === 0 && propositions.length === 0"
-        :titre="t('seance.odj_vide')"
-        :texte="t('seance.odj_vide_texte')"
-      />
-      <ol
-        v-if="inscrits.length > 0"
-        class="sujets"
-      >
-        <li
-          v-for="l in inscrits"
-          :key="l.id"
+    <ListeGeree
+      :titre="t('seance.odj')"
+      :colonnes="colonnesInscrits"
+      :lignes="lignesInscrits"
+      cle-ligne="id"
+      :ajout="peutGerer && !cloturee ? { libelle: t('seance.ajouter_sujet_bouton'), recherche: rechercheSujet } : undefined"
+      :vide="propositions.length === 0 ? { titre: t('seance.odj_vide'), texte: t('seance.odj_vide_texte') } : undefined"
+      :deja-pris="[...inscrits.map((l) => l.id), ...propositions.map((x) => x.id)]"
+      @choisi="ajoute"
+    >
+      <template #avant>
+        <p
+          v-if="fiche.brut['ordreDuJourValideLe']"
+          class="info"
         >
-          <IdLink :id="l.id" />
-          <span>{{ l.titre }}</span>
-          <Pill
-            v-if="l.statut && l.type"
-            :type="l.type"
-            :code="l.statut"
+          {{ t('seance.odj_valide') }}
+        </p>
+        <p
+          v-if="nonPrets.length > 0"
+          class="erreur"
+          role="status"
+        >
+          {{ t('seance.non_prets') }}
+          <IdLink
+            v-for="a in nonPrets"
+            :id="a"
+            :key="a"
           />
-          <span
-            v-if="l.champs.find((c) => c.cle === 'issue')?.valeur"
-            class="issue"
-          >{{ t(`code.lien_issue.${l.champs.find((c) => c.cle === 'issue')?.valeur}`) }}</span>
-          <button
-            v-else-if="peutDecider && props.fiche.statut === 'ordre_du_jour_valide'"
-            type="button"
-            @click="decider(l.id)"
-          >
-            {{ t('seance.decider') }}
-          </button>
-        </li>
-      </ol>
+        </p>
+      </template>
+      <template #cell-id="{ valeur }">
+        <IdLink :id="String(valeur)" />
+      </template>
+      <template #cell-statut="{ ligne }">
+        <MenuStatut
+          v-if="ligne['statut'] && ligne['type']"
+          :id="String(ligne['id'])"
+          :type="ligne['type'] as never"
+          :statut="String(ligne['statut'])"
+          :atteignables="ligne['atteignables'] as readonly string[]"
+          @change="emit('change')"
+        />
+      </template>
+      <template #cell-issueTexte="{ valeur }">
+        <span class="issue">{{ valeur }}</span>
+      </template>
+      <template #gestes="{ ligne }">
+        <button
+          v-if="!ligne['issue'] && peutDecider && fiche.statut === 'ordre_du_jour_valide'"
+          type="button"
+          class="discret"
+          @click="decider(String(ligne['id']))"
+        >
+          {{ t('seance.decider') }}
+        </button>
+        <button
+          v-if="!ligne['issue'] && peutGerer && !cloturee && fiche.statut !== 'tenue'"
+          type="button"
+          class="discret danger"
+          :aria-label="t('seance.retirer_sujet', { id: String(ligne['id']) })"
+          :disabled="occupe"
+          @click="retirerInscrit(String(ligne['id']))"
+        >
+          {{ t('seance.action_supprimer') }}
+        </button>
+      </template>
       <template v-if="peutGerer && !cloturee">
         <div
           v-if="propositions.length > 0"
           class="propositions"
         >
           <h3>{{ t('seance.propositions') }}</h3>
-          <ul>
-            <li
-              v-for="s in propositions"
-              :key="s.id"
-            >
-              <label>
-                <input
-                  v-model="retenus[s.id]"
-                  type="checkbox"
-                >
-                <IdLink :id="s.id" />
-                {{ s.raisons.map((r) => t(`seance.raison.${r}`)).join(', ') }}
-                <Pill
-                  v-if="s.signale"
-                  :libelle="t('seance.signale')"
-                  couleur="ecart"
-                />
-              </label>
-            </li>
-          </ul>
+          <Tableau
+            class="tableau-odj"
+            :colonnes="colonnesPropositions"
+            :lignes="lignesPropositions"
+            cle-ligne="id"
+          >
+            <template #cell-retenu="{ ligne }">
+              <input
+                v-model="retenus[String(ligne['id'])]"
+                type="checkbox"
+                :aria-label="t('seance.retenir_sujet', { id: String(ligne['id']) })"
+              >
+            </template>
+            <template #cell-id="{ valeur }">
+              <IdLink :id="String(valeur)" />
+            </template>
+            <template #cell-signal="{ ligne }">
+              <Pill
+                v-if="ligne['signale']"
+                :libelle="t('seance.signale')"
+                couleur="ecart"
+              />
+            </template>
+          </Tableau>
           <button
             type="button"
             :disabled="occupe"
@@ -196,79 +310,112 @@ const decider = (adr: string): void => {
           {{ t('seance.proposer_odj') }}
         </button>
       </template>
-    </Carte>
-    <Carte :titre="t('seance.actions')">
-      <EtatVide
-        v-if="!Array.isArray(fiche.brut['actions']) || fiche.brut['actions'].length === 0"
-        :titre="t('seance.aucune_action')"
-        :texte="''"
-      />
-      <ul
-        v-else
-        class="liste"
-      >
-        <li
-          v-for="(a, i) in (fiche.brut['actions'] as { libelle: string; responsable: string; echeance: string; statut: string }[])"
-          :key="i"
-        >
-          {{ a.libelle }} · {{ a.responsable }} · {{ a.echeance }}
-        </li>
-      </ul>
-    </Carte>
-    <Carte
-      v-if="fiche.corps || (peutGerer && odjValide && !cloturee)"
-      :titre="t('seance.compte_rendu')"
+    </ListeGeree>
+    <ListeGeree
+      :titre="t('seance.actions')"
+      :colonnes="colonnesActions"
+      :lignes="lignesActions"
+      cle-ligne="rang"
+      :ajout="peutGerer ? { libelle: t('seance.action_ajouter') } : undefined"
+      :vide="{ titre: t('seance.aucune_action'), texte: t('seance.actions_aide') }"
+      @ajouter="edition = { config: configActionRevue('ajouter') }"
     >
+      <template #cell-statut="{ ligne }">
+        <select
+          v-if="peutGerer"
+          :value="ligne['statut']"
+          :aria-label="t('seance.statut_action_libelle', { libelle: String(ligne['libelle']) })"
+          @change="changerStatut(Number(ligne['rang']), ligne['action'] as ActionSuivi, ($event.target as HTMLSelectElement).value, $event.target as HTMLSelectElement)"
+        >
+          <option
+            v-for="o in ['a_faire', 'fait', 'abandonne']"
+            :key="o"
+            :value="o"
+          >
+            {{ t(`choix.statut_action.${o}`) }}
+          </option>
+        </select>
+        <template v-else>
+          {{ te(`code.statut_action.${ligne['statut']}`) ? t(`code.statut_action.${ligne['statut']}`) : ligne['statut'] }}
+        </template>
+      </template>
+      <template
+        v-if="peutGerer"
+        #gestes="{ ligne }"
+      >
+        <button
+          type="button"
+          class="discret"
+          :aria-label="t('seance.action_modifier_libelle', { libelle: String(ligne['libelle']) })"
+          @click="edition = { config: configActionRevue('modifier', ligne['action'] as ActionSuivi, Number(ligne['rang'])) }"
+        >
+          {{ t('seance.action_modifier') }}
+        </button>
+        <button
+          type="button"
+          class="discret danger"
+          :aria-label="t('seance.action_supprimer_libelle', { libelle: String(ligne['libelle']) })"
+          @click="supprimer(Number(ligne['rang']))"
+        >
+          {{ t('seance.action_supprimer') }}
+        </button>
+      </template>
+    </ListeGeree>
+    <Carte :titre="t('seance.compte_rendu')">
+      <template
+        v-if="peutGerer && !crEdition"
+        #action
+      >
+        <button
+          type="button"
+          class="discret"
+          @click="ouvrirCr"
+        >
+          {{ t('seance.modifier_cr') }}
+        </button>
+      </template>
+      <div
+        v-if="crEdition"
+        class="cr-edition"
+      >
+        <ZoneMarkdown
+          id="compte-rendu"
+          v-model="crTexte"
+          :libelle="t('seance.compte_rendu')"
+          :placeholder="t('seance.compte_rendu_aide')"
+          @envoyer="enregistrerCr"
+        />
+        <div class="gestes-cr">
+          <button
+            type="button"
+            :disabled="occupe"
+            @click="enregistrerCr"
+          >
+            {{ t('seance.enregistrer_cr') }}
+          </button>
+          <button
+            type="button"
+            class="discret"
+            @click="crEdition = false"
+          >
+            {{ t('seance.annuler_cr') }}
+          </button>
+        </div>
+      </div>
       <Markdown
-        v-if="fiche.corps"
+        v-else-if="fiche.corps"
         :source="fiche.corps"
       />
+      <p
+        v-else
+        class="info"
+      >
+        {{ t('seance.cr_vide') }}
+      </p>
       <div
         v-if="peutGerer && odjValide && !cloturee"
         class="cloture"
       >
-        <fieldset class="nouvelle">
-          <legend>{{ t('seance.nouvelle_action') }}</legend>
-          <ul v-if="nouvelles.length > 0">
-            <li
-              v-for="(a, i) in nouvelles"
-              :key="i"
-            >
-              {{ a.libelle }} · {{ a.responsable }} · {{ a.echeance }}
-            </li>
-          </ul>
-          <input
-            v-model="brouillonAction.libelle"
-            type="text"
-            :placeholder="t('seance.action_libelle')"
-            :aria-label="t('seance.action_libelle')"
-          >
-          <input
-            v-model="brouillonAction.responsable"
-            type="text"
-            :placeholder="t('seance.action_responsable')"
-            :aria-label="t('seance.action_responsable')"
-          >
-          <input
-            v-model="brouillonAction.echeance"
-            type="date"
-            :aria-label="t('seance.action_echeance')"
-          >
-          <button
-            type="button"
-            @click="ajouterAction"
-          >
-            {{ t('seance.ajouter_action') }}
-          </button>
-        </fieldset>
-        <label>
-          <span class="visuel-cache">{{ t('seance.compte_rendu') }}</span>
-          <textarea
-            v-model="compteRendu"
-            rows="5"
-            :placeholder="t('seance.compte_rendu_aide')"
-          />
-        </label>
         <button
           type="button"
           :disabled="occupe"
@@ -278,6 +425,13 @@ const decider = (adr: string): void => {
         </button>
       </div>
     </Carte>
+    <FormulaireCommande
+      v-if="edition"
+      :action="edition.config"
+      :id-objet="fiche.id"
+      @fait="edition = undefined; emit('change')"
+      @ferme="edition = undefined"
+    />
     <FormulaireCommande
       v-if="decision"
       :action="decision.config"
@@ -292,16 +446,25 @@ const decider = (adr: string): void => {
 .seance { display: grid; gap: 1.25rem; }
 .erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 .info { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
-.sujets, .liste, ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.6rem; }
+.tableau-odj { margin-bottom: 0.75rem; }
+.sujets, ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.6rem; }
 .sujets li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .issue { font-weight: 600; }
 h3 { margin: 1rem 0 0.4rem; font-size: 0.95rem; }
 .propositions ul { list-style: none; padding: 0; }
-textarea { font: inherit; width: 100%; padding: 0.5rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-.nouvelle { display: grid; gap: 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: 0.75rem; width: 100%; }
-.nouvelle input { font: inherit; padding: 0.35rem 0.55rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-.cloture { display: grid; gap: 0.6rem; justify-items: start; margin-top: 0.75rem; }
-button { font: inherit; padding: 0.4rem 1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; margin-top: 0.5rem; }
+.cloture { display: flex; margin-top: 1rem; }
+.cr-edition { display: grid; gap: 0.75rem; }
+.gestes-cr { display: flex; gap: 0.6rem; }
+.actions-suivi { width: 100%; border-collapse: collapse; }
+.actions-suivi th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); padding: 0.35rem 0.5rem; }
+.actions-suivi td { padding: 0.55rem 0.5rem; border-top: 1px solid var(--bordure); vertical-align: middle; }
+.actions-suivi .libelle { font-weight: 600; width: 40%; }
+.actions-suivi tr.termine .libelle { font-weight: 400; color: var(--texte-secondaire); text-decoration: line-through; }
+.gestes { white-space: nowrap; text-align: right; }
+select { font: inherit; padding: 0.25rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+button { font: inherit; padding: 0.4rem 1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
+button.discret { background: var(--surface); color: var(--couleur-accent); padding: 0.2rem 0.7rem; }
+button.danger { border-color: color-mix(in srgb, var(--statut-ecart) 60%, var(--bordure)); color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

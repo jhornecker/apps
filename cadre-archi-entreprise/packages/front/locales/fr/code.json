@@ -110,5 +110,25 @@
   "lien_champ": {
     "time": "Classement TIME",
     "statut": "Statut"
+  },
+  "lien_valeur": {
+    "tolerate": "Tolérer",
+    "invest": "Investir",
+    "migrate": "Migrer",
+    "eliminate": "Éliminer",
+    "actuelle": "Actuelle",
+    "cible": "Cible",
+    "a_decommissionner": "À décommissionner",
+    "decommissionnee": "Décommissionnée"
+  },
+  "statut_action": {
+    "a_faire": "À faire",
+    "fait": "Fait",
+    "abandonne": "Abandonnée"
+  },
+  "statut_tache": {
+    "todo": "À faire",
+    "done": "Fait",
+    "abandonnee": "Abandonnée"
   }
 }

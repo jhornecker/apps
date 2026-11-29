@@ -2,6 +2,9 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Colonne } from '~/components/socle/Tableau.vue'
+import BoutonPlus from '~/components/socle/BoutonPlus.vue'
+import CelluleChamp from '~/components/socle/CelluleChamp.vue'
+import MenuStatut from '~/components/socle/MenuStatut.vue'
 import { messages } from '~/i18n/messages'
 import { creationVisible } from '~/utils/actions'
 import { formaterChamp } from '~/utils/fiches/format'
@@ -25,7 +28,9 @@ const api = useApi()
 const config = computed(() => LISTES[props.rubrique])
 const lignes = ref<readonly Ligne[]>([])
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
-const filtres = ref<Record<string, string>>({})
+/** Chaque filtre démarre à « tous » (valeur vide) : l'option « Toutes les … » est sélectionnée d'emblée. */
+const filtresVides = (): Record<string, string> => Object.fromEntries((LISTES[props.rubrique]?.filtres ?? []).map((f) => [f.cle, '']))
+const filtres = ref<Record<string, string>>(filtresVides())
 const statut = ref('')
 const creer = ref(false)
 const creation = computed(() => (config.value ? creationVisible(config.value.type, session.value.roles) : undefined))
@@ -35,11 +40,12 @@ const codesStatut = computed<string[]>(() => {
 })
 let courante = 0
 
-const charger = async (): Promise<void> => {
+/** `silencieux` : après une modification sur place, la liste se relit sans repasser par « chargement » (le tri, le filtre et le focus du tableau sont gardés). */
+const charger = async (silencieux = false): Promise<void> => {
   const c = config.value
   if (!c) return
   const numero = ++courante
-  etat.value = 'chargement'
+  if (silencieux !== true || etat.value !== 'pret') etat.value = 'chargement'
   const q = new URLSearchParams({ type: c.type })
   if (statut.value) q.set('statut', statut.value)
   for (const [cle, valeur] of Object.entries(filtres.value)) if (valeur.trim() !== '') q.set(cle, valeur.trim())
@@ -52,8 +58,12 @@ const charger = async (): Promise<void> => {
     if (numero === courante) etat.value = 'erreur'
   }
 }
-onMounted(charger)
-watch([statut, filtres, () => props.rubrique], charger, { deep: true })
+onMounted(() => charger())
+watch(() => props.rubrique, () => {
+  statut.value = ''
+  filtres.value = filtresVides()
+})
+watch([statut, filtres, () => props.rubrique], () => charger(), { deep: true })
 
 const formater = (c: ChampVue): string => formaterChamp(c, { t, te, date, echeance, nombre })
 const colonnes = computed<Colonne[]>(() => [
@@ -70,6 +80,10 @@ const donnees = computed(() =>
     type: l.type,
     statut: l.statut,
     statutTexte: libelleStatut(l.type, l.statut),
+    atteignables: l.statutsAtteignables ?? [],
+    modifiable: l.modifiable ?? [],
+    objet: { id: l.id, type: l.type, titre: l.titre, statut: l.statut, ...l.extrait },
+    ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [`brut_${c.cle}`, l.extrait[c.cle] ?? null])),
     ...Object.fromEntries((props.supplements?.colonnes ?? []).map((c) => [c.cle, props.supplements?.valeurs[l.id]?.[c.cle] ?? ''])),
     ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [c.cle, formater({ ...c, valeur: l.extrait[c.cle] ?? undefined })])),
   })),
@@ -114,7 +128,7 @@ const cree = async (resultat: unknown): Promise<void> => {
             v-model="filtres[f.cle]"
           >
             <option value="">
-              {{ t(`fiche.champ.${f.cle}`) }}
+              {{ te(`liste.tous.${f.cle}`) ? t(`liste.tous.${f.cle}`) : t(`fiche.champ.${f.cle}`) }}
             </option>
             <option
               v-for="o in f.options"
@@ -132,14 +146,11 @@ const cree = async (resultat: unknown): Promise<void> => {
           >
         </label>
       </div>
-      <button
+      <BoutonPlus
         v-if="creation"
-        type="button"
-        class="creer"
+        :libelle="t(`action.titre.${creation.cle}`)"
         @click="creer = true"
-      >
-        {{ t(`action.titre.${creation.cle}`) }}
-      </button>
+      />
     </div>
     <Chargement v-if="etat === 'chargement'" />
     <Erreur
@@ -158,10 +169,40 @@ const cree = async (resultat: unknown): Promise<void> => {
       <template #cell-id="{ valeur }">
         <IdLink :id="String(valeur)" />
       </template>
-      <template #cell-statutTexte="{ ligne }">
-        <Pill
+      <template #cell-titre="{ ligne, valeur }">
+        <CelluleChamp
           :type="ligne['type'] as never"
-          :code="String(ligne['statut'])"
+          :objet="ligne['objet'] as never"
+          :modifiable="ligne['modifiable'] as readonly string[]"
+          cle="titre"
+          :libelle="String(valeur ?? '')"
+          :valeur="String(valeur ?? '')"
+          @change="charger(true)"
+        />
+      </template>
+      <template
+        v-for="c in config?.colonnes ?? []"
+        :key="c.cle"
+        #[`cell-${c.cle}`]="{ ligne, valeur }"
+      >
+        <CelluleChamp
+          :type="ligne['type'] as never"
+          :objet="ligne['objet'] as never"
+          :modifiable="ligne['modifiable'] as readonly string[]"
+          :cle="c.cle"
+          :code="c.code"
+          :libelle="String(valeur ?? '')"
+          :valeur="ligne[`brut_${c.cle}`] as never"
+          @change="charger(true)"
+        />
+      </template>
+      <template #cell-statutTexte="{ ligne }">
+        <MenuStatut
+          :id="String(ligne['id'])"
+          :type="ligne['type'] as never"
+          :statut="String(ligne['statut'])"
+          :atteignables="ligne['atteignables'] as readonly string[]"
+          @change="charger(true)"
         />
       </template>
     </Tableau>
@@ -178,6 +219,5 @@ const cree = async (resultat: unknown): Promise<void> => {
 .barre { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
 .filtres { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 select, input[type='search'] { font: inherit; padding: 0.4rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-.creer { font: inherit; padding: 0.45rem 1.1rem; border: 0; border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

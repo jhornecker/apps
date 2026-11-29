@@ -1,0 +1,164 @@
+/* eslint-disable vue/one-component-per-file -- composants factices de test */
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed, defineComponent, h, ref, watch } from 'vue'
+import OngletSeance from '~/components/fiches/OngletSeance.vue'
+import Carte from '~/components/socle/Carte.vue'
+import EtatVide from '~/components/socle/EtatVide.vue'
+import IdLink from '~/components/socle/IdLink.vue'
+import Pill from '~/components/socle/Pill.vue'
+import Tableau from '~/components/socle/Tableau.vue'
+import { creerI18n } from '~/i18n/options'
+import { configActionRevue, corpsRetraitAction } from '~/utils/revues'
+import { actionsVisibles, construireCorps, type ActionConfig } from '~/utils/actions'
+import { construireFiche } from '~/utils/fiches/construire'
+import { LISTES_INVERSES } from '~/utils/liens'
+import type { ObjetApi } from '~/utils/fiches/types'
+
+const NuxtLink = defineComponent({ props: { to: { type: String, required: true } }, setup: (p, { slots }) => () => h('a', { href: p.to }, slots['default']?.()) })
+const MarkdownFactice = defineComponent({ props: { source: { type: String, default: '' } }, setup: (p) => () => h('div', { class: 'md' }, p.source) })
+const global = { plugins: [creerI18n()], stubs: { NuxtLink }, components: { Carte, EtatVide, IdLink, Pill, Tableau } }
+
+describe('revue : listes « + » (initiatives traitées, ADR inscrits)', () => {
+  it('plus de bouton « Inscrire un ADR » en tête de fiche : l\'inscription passe par le « + » de la liste', () => {
+    const revue = { id: 'REV-2026-09', type: 'revue', titre: 'DA', statut: 'planifiee' } as ObjetApi
+    expect(actionsVisibles('revue', revue, ['architecte']).map((a) => a.cle)).not.toContain('inscrire_adr')
+  })
+  it('« ADR inscrits » : recherche d\'ADR proposés, revue imposée par la fiche ; retrait côté ADR, sans que l\'utilisateur le sache', () => {
+    const l = LISTES_INVERSES['entrant_inscrit_a_adr']
+    expect(l?.ajout.champs[0]).toMatchObject({ cle: 'id', kind: 'reference', types: ['adr'], statuts: ['propose'], requis: true })
+    expect(construireCorps(l?.ajout as ActionConfig, { id: 'adr-002' }, 'REV-2026-09').corps).toEqual({ id: 'ADR-002', revue: 'REV-2026-09' })
+    expect(l?.commandeRetrait).toBe('desinscrireAdr')
+    expect(l?.corpsRetrait('REV-2026-09', 'ADR-002')).toEqual({ revue: 'REV-2026-09', adr: 'ADR-002' })
+  })
+  it('la liste est gérable sur la fiche d\'une revue dès que le serveur annonce des liens gérables, sans passer par « Modifier »', () => {
+    const api = (liensGerables: { lien: string; cibles: ['initiative'] }[]) => construireFiche({ objet: { id: 'REV-2026-09', type: 'revue', titre: 'DA', statut: 'planifiee', date: '2026-12-03' }, sortants: [], entrants: [], liensGerables })
+    const sections = (f: ReturnType<typeof api>) => Object.fromEntries(f.sections.map((s) => [s.cle, s.gerable]))
+    const ouvert = sections(api([{ lien: 'traite', cibles: ['initiative'] }]))
+    expect(ouvert['sortant_traite']).toEqual({ lien: 'traite', cibles: ['initiative'] })
+    expect(ouvert['entrant_inscrit_a_adr']).toMatchObject({ inverse: true })
+    const ferme = sections(api([]))
+    expect(ferme['sortant_traite']).toBeUndefined()
+    expect(ferme['entrant_inscrit_a_adr']).toBeUndefined()
+  })
+})
+
+describe('séance : ajouter un sujet par recherche', () => {
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
+    vi.stubGlobal('computed', computed)
+    vi.stubGlobal('useSession', () => ({ aRole: (r: string) => r === 'architecte' }))
+    vi.stubGlobal('useApi', () => ({
+      lire: async () => [{ id: 'ADR-002', type: 'adr', titre: 'Remplacer l\'ERP', statut: 'propose' }],
+      ecrire: vi.fn(async () => ({ revue: {}, adrNonPrets: [] })),
+    }))
+    vi.stubGlobal('watch', watch)
+    vi.stubGlobal('ref', ref)
+  })
+  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
+  const fiche = { id: 'REV-2026-09', type: 'revue', statut: 'planifiee', titre: 'DA', brut: {}, sections: [], onglets: [] } as never
+
+  it('le bouton + ouvre l\'écran de recherche : résultats visibles, « Ajouter » place le sujet coché dans la liste avec son libellé', async () => {
+    vi.useFakeTimers()
+    const w = mount(OngletSeance, { props: { fiche }, global, attachTo: document.body })
+    await w.find('[aria-label="Ajouter un sujet"]').trigger('click')
+    await vi.advanceTimersByTimeAsync(300)
+    await flushPromises()
+    const resultat = document.querySelector('.resultats li')
+    expect(resultat?.textContent).toContain('ADR-002')
+    expect(resultat?.textContent).toContain('Remplacer l\'ERP')
+    ;(document.querySelector('.resultats button') as HTMLButtonElement).click()
+    await flushPromises()
+    const ligne = w.find('.propositions tbody tr')
+    expect(ligne.text()).toContain('ADR-002')
+    expect(ligne.text()).toContain('Remplacer l\'ERP')
+    expect(ligne.text()).toContain('ajouté à la main')
+    expect((ligne.find('input[type="checkbox"]').element as HTMLInputElement).checked).toBe(true)
+    expect(document.querySelector('.resultats')?.textContent).toContain('Ajouté')
+    expect(w.text()).toContain('Valider l\'ordre du jour')
+    w.unmount()
+  })
+})
+
+describe('séance : refus nommé et actions de suivi', () => {
+  let ecrire: ReturnType<typeof vi.fn>
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
+    ecrire = vi.fn(async () => ({}))
+    vi.stubGlobal('computed', computed)
+    vi.stubGlobal('useSession', () => ({ aRole: (r: string) => r === 'architecte' }))
+    vi.stubGlobal('useApi', () => ({ lire: async () => [], ecrire }))
+    vi.stubGlobal('useI18nStatut', () => ({ libelleStatut: (_t: string, s: string) => s }))
+    vi.stubGlobal('watch', watch)
+    vi.stubGlobal('ref', ref)
+  })
+  afterEach(() => { vi.unstubAllGlobals() })
+  const fiche = (actions: unknown[], statut = 'close') => ({ id: 'REV-2026-09', type: 'revue', statut, titre: 'DA', brut: { actions }, sections: [], onglets: [] }) as never
+
+  it('le formulaire d\'action : ajout vide, modification pré-remplie et désignée par son rang', () => {
+    const ajout = configActionRevue('ajouter')
+    expect(construireCorps(ajout, { 'action.libelle': 'Note', 'action.responsable': 'm.martin', 'action.echeance': '2027-01-15', 'action.statut': 'a_faire' }, 'REV-2026-09').corps).toEqual({
+      revue: 'REV-2026-09', operation: 'ajouter', action: { libelle: 'Note', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' },
+    })
+    const modif = configActionRevue('modifier', { libelle: 'Note', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' }, 2)
+    expect(modif.champs.map((c) => c.defaut)).toEqual(['Note', 'm.martin', '2027-01-15', 'a_faire'])
+    expect(modif.constantes).toEqual({ operation: 'modifier', index: 2 })
+    expect(corpsRetraitAction('REV-2026-09', 1)).toEqual({ revue: 'REV-2026-09', operation: 'retirer', index: 1 })
+  })
+  it('chaque action a ses boutons Modifier et Supprimer, même sur une revue close ; supprimer appelle la commande', async () => {
+    const w = mount(OngletSeance, { props: { fiche: fiche([{ libelle: 'Note', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' }]) }, global, attachTo: document.body })
+    expect(w.text()).toContain('Note')
+    expect((w.find('select').element as HTMLSelectElement).value).toBe('a_faire')
+    expect(w.find('[aria-label="Modifier l\'action Note"]').exists()).toBe(true)
+    await w.find('[aria-label="Supprimer l\'action Note"]').trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/gererActionRevue', 'POST', { revue: 'REV-2026-09', operation: 'retirer', index: 0 })
+    expect(w.emitted('change')).toHaveLength(1)
+    w.unmount()
+  })
+  it('un refus de la validation nomme l\'objet fautif', async () => {
+    ecrire.mockRejectedValueOnce({ statusCode: 409, data: { erreur: { code: 'etat_incompatible', id: 'ADR-001', statut: 'accepte' } } })
+    const w = mount(OngletSeance, { props: { fiche: fiche([], 'planifiee') }, global, attachTo: document.body })
+    await w.findAll('button').find((b) => b.text().includes('Proposer'))?.trigger('click')
+    await flushPromises()
+    expect(w.find('[role="alert"]').text()).toContain('ADR-001')
+    w.unmount()
+  })
+  it('le statut d\'une action se change sur place, sans dialogue', async () => {
+    const w = mount(OngletSeance, { props: { fiche: fiche([{ libelle: 'Note', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' }]) }, global, attachTo: document.body })
+    await w.find('select[aria-label="Statut de l\'action Note"]').setValue('fait')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/gererActionRevue', 'POST', { revue: 'REV-2026-09', operation: 'modifier', index: 0, action: { libelle: 'Note', responsable: 'm.martin', echeance: '2027-01-15', statut: 'fait' } })
+    w.unmount()
+  })
+  it('compte rendu : rendu en markdown, « Modifier » ouvre la zone écrire/aperçu, « Enregistrer » appelle la commande', async () => {
+    const f = { ...(fiche([]) as object), corps: '## Décisions\n- ok' } as never
+    const w = mount(OngletSeance, { props: { fiche: f }, global: { ...global, components: { ...global.components, Markdown: MarkdownFactice } }, attachTo: document.body })
+    expect(w.find('.md').text()).toContain('Décisions')
+    await w.findAll('button').find((b) => b.text() === 'Modifier')?.trigger('click')
+    const zone = w.find('#compte-rendu')
+    expect((zone.element as HTMLTextAreaElement).value).toBe('## Décisions\n- ok')
+    await zone.setValue('## Décisions\n- ok\n- suite')
+    await w.findAll('button').find((b) => b.text() === 'Enregistrer')?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/redigerCompteRendu', 'POST', { revue: 'REV-2026-09', compteRendu: '## Décisions\n- ok\n- suite' })
+    w.unmount()
+  })
+  it('ordre du jour en tableau : ordre, ID, titre, statut, issue ; « Supprimer » désinscrit l\'ADR (sans issue posée)', async () => {
+    const ligne = (id: string, issue: string | null) => ({ id, type: 'adr', titre: `Titre ${id}`, statut: 'propose', champs: [{ cle: 'ordre', format: 'nombre', valeur: 1 }, { cle: 'issue', format: 'code', code: 'lien_issue', valeur: issue }] })
+    const f = { id: 'REV-2026-09', type: 'revue', statut: 'planifiee', titre: 'DA', brut: {}, sections: [{ cle: 'entrant_inscrit_a_adr', sens: 'entrant', colonnes: [], lignes: [ligne('ADR-002', null), ligne('ADR-006', 'reporte')] }], onglets: [] } as never
+    const w = mount(OngletSeance, { props: { fiche: f }, global, attachTo: document.body })
+    const lignes = w.findAll('tbody tr')
+    expect(lignes).toHaveLength(2)
+    expect(lignes[0]?.text()).toContain('Titre ADR-002')
+    expect(lignes[1]?.text()).toContain('Reporté')
+    expect(lignes[1]?.find('button').exists()).toBe(false)
+    await w.find('[aria-label="Retirer ADR-002 de la liste"]').trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/desinscrireAdr', 'POST', { revue: 'REV-2026-09', adr: 'ADR-002' })
+    w.unmount()
+  })
+})
+

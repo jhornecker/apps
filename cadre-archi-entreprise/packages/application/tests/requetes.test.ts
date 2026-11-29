@@ -13,7 +13,7 @@ describe('LireFiche', () => {
     await m.poser(enjeu(), gap(), objets.initiative({ liens: [{ type: 'vise', cible: 'G-03', niveau: 'reduit' }] }))
     const r = await lireFiche(m.deps)({ id: 'G-03' as ObjetId })
     expect(r.ok && r.valeur.objet.id).toBe('G-03')
-    expect(r.ok && r.valeur.sortants).toEqual([{ lien: { type: 'sert', cible: 'ENJ-02' }, cible: { id: 'ENJ-02', type: 'enjeu', titre: enjeu().titre, statut: 'valide' } }])
+    expect(r.ok && r.valeur.sortants).toEqual([{ lien: { type: 'sert', cible: 'ENJ-02' }, cible: { id: 'ENJ-02', type: 'enjeu', titre: enjeu().titre, statut: 'valide', statutsAtteignables: [] } }])
     expect(r.ok && r.valeur.entrants.map((e) => [e.source.id, e.lien.type])).toEqual([['INI-001', 'vise']])
     const orpheline = monde(['lecteur'])
     await orpheline.poser(gap())

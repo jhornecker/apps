@@ -39,7 +39,30 @@
     "matrice_ajouter": "Viser ce gap avec l'initiative",
     "matrice_retirer": "Retirer ce lien de la matrice",
     "import_corriger": "Corriger l'objet importé",
-    "import_fusionner": "Fusionner avec un objet existant"
+    "import_fusionner": "Fusionner avec un objet existant",
+    "inscrire_adr": "Inscrire un ADR à l'ordre du jour",
+    "changer_statut_regle": "Changer le statut",
+    "changer_statut_application": "Changer le statut",
+    "lier_vise": "Viser un gap",
+    "lier_touche": "Toucher une application",
+    "lier_evaluee_sur": "Évaluer une règle",
+    "lier_decide_pour": "Lier une initiative décidée",
+    "lier_inscrit_a": "Inscrire à une revue",
+    "lier_agit_sur": "Viser une règle",
+    "lier_modifie": "Lier une application modifiée",
+    "lier_sert": "Lier un enjeu",
+    "lier_porte_sur": "Lier une application",
+    "lier_viole": "Lier une règle violée",
+    "lier_concerne": "Lier un objet concerné",
+    "ajouter_action_revue": "Ajouter une action",
+    "modifier_action_revue": "Modifier l'action",
+    "lier_traite": "Ajouter une initiative traitée",
+    "lier_inscrit_a_adr": "Ajouter un ADR à l'ordre du jour",
+    "motif_statut": "Changer le statut",
+    "ajouter_tache": "Ajouter une tâche d'instruction",
+    "modifier_tache": "Modifier la tâche",
+    "abandonner_tache": "Abandonner la tâche",
+    "lier_accepte": "Ajouter une non-conformité acceptée"
   },
   "champ": {
     "vers": "Nouvelle étape",
@@ -92,9 +115,85 @@
     "date": "Date",
     "avec": "Fusionner avec (ID)",
     "bloquant": "Bloquant pour l'initiative",
-    "requisAvant": "Requis avant (revue, fin_instruction ou date)"
+    "requisAvant": "Requis avant (revue, fin_instruction ou date)",
+    "action_libelle": "Action",
+    "action_responsable": "Responsable",
+    "action_echeance": "Échéance",
+    "action_statut": "Statut",
+    "motif": "Motif",
+    "tache_libelle": "Tâche d'instruction",
+    "tache_responsable": "Responsable",
+    "tache_echeance": "Échéance",
+    "tache_statut": "Statut"
   },
   "aide": {},
   "adr_genere": "Brouillon d'ADR rédigé par l'assistant : à relire et à valider.",
-  "adr_gabarit": "Assistant indisponible : ADR créé avec le gabarit, sections à écrire."
+  "adr_gabarit": "Assistant indisponible : ADR créé avec le gabarit, sections à écrire.",
+  "libelle": {
+    "inscrire_adr": {
+      "id": "ADR à inscrire"
+    },
+    "lier_vise": {
+      "lien_cible": "Gap à viser"
+    },
+    "lier_touche": {
+      "lien_cible": "Application touchée"
+    },
+    "lier_evaluee_sur": {
+      "lien_cible": "Règle évaluée"
+    },
+    "lier_decide_pour": {
+      "lien_cible": "Initiative décidée"
+    },
+    "lier_inscrit_a": {
+      "lien_cible": "Revue"
+    },
+    "lier_agit_sur": {
+      "lien_cible": "Règle visée"
+    },
+    "lier_modifie": {
+      "lien_cible": "Application modifiée"
+    },
+    "lier_sert": {
+      "lien_cible": "Enjeu servi"
+    },
+    "lier_porte_sur": {
+      "lien_cible": "Application concernée"
+    },
+    "lier_viole": {
+      "lien_cible": "Règle violée"
+    },
+    "lier_concerne": {
+      "lien_cible": "Initiative ou application concernée"
+    },
+    "lier_traite": {
+      "lien_cible": "Initiative traitée"
+    },
+    "lier_inscrit_a_adr": {
+      "id": "ADR à inscrire"
+    },
+    "decider": {
+      "revue": "Revue (vide : décision hors séance)",
+      "dateRevue": "Nouvelle date de revue de la dérogation",
+      "motif": "Motif de la décision"
+    },
+    "motif_statut": {
+      "motif": "Motif du changement de statut"
+    },
+    "abandonner_tache": {
+      "motif": "Motif de l'abandon"
+    },
+    "lier_accepte": {
+      "lien_cible": "Non-conformité acceptée",
+      "lien_dateRevue": "Date de revue de la dérogation"
+    }
+  },
+  "lien": {
+    "ajouter": "Ajouter",
+    "retirer": "Retirer",
+    "retirer_libelle": "Retirer {id} de la liste",
+    "colonne_actions": "Actions",
+    "erreur_retrait": "Le lien n’a pas pu être retiré.",
+    "creer": "Créer : {objet}"
+  }
 }

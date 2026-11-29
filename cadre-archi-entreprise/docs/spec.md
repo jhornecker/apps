@@ -316,7 +316,7 @@ Neuf types : `enjeu` (ENJ), `capacite` (CAP), `application` (APP), `gap` (G), `i
 | ADR | `decide_pour` | Initiative | bloquant, requis\_avant | adr |
 | ADR | `inscrit_a` | Revue | ordre, durée, issue : accepté, refusé, reporté | adr |
 | ADR | `agit_sur` | Règle | action : crée, modifie, déroge | adr |
-| ADR | `modifie` | Application | champ modifié (classement TIME, état) | adr |
+| ADR | `modifie` | Application | champ modifié (classement TIME, état) et valeur fixée (`docs/adr/ADR-PROJET-lien-modifie-valeur.md`) | adr |
 | ADR | `accepte` | NC | date de revue | adr |
 | ADR | `remplace` | ADR | — | adr |
 | NC | `viole` | Règle | — | nc |
@@ -513,7 +513,13 @@ statut: propose             # brouillon | propose | accepte | refuse | remplace 
 decideur: DSI
 date_decision: null
 genere_par: assistant       # assistant | null ; trace du modèle et du prompt dans l'historique
-valide_par: a.durand
+valide_par: a.durand        # posé à l'acceptation ou au refus : l'utilisateur qui a décidé
+trace:                      # chaque issue et transition (ADR projet « traçabilité et tâches »)
+  - { date: 2026-12-03, auteur: c.bernard, nature: issue, issue: accepte, de: propose, vers: accepte, revue: REV-2026-12, motif: "…" }
+                            # revue : ID | null (= hors séance) ; nature : issue | transition
+taches:                     # instruction complémentaire (report, complément demandé, ou hors séance)
+  - { id: T-01, libelle: "…", responsable: k.leroy, echeance: 2026-12-10, statut: todo, revue: null, issue: null }
+                            # statut : todo | done | abandonnee ; abandon : motif obligatoire
 liens:
   - { type: decide_pour, cible: INI-009, bloquant: true, requis_avant: REV-2026-12 }
                             # requis_avant : ID de revue | fin_instruction | date

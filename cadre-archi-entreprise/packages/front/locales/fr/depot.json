@@ -1,0 +1,16 @@
+{
+  "titre": "Glissez vos fichiers ici",
+  "ou": "ou",
+  "parcourir": "parcourir mes fichiers",
+  "lacher": "Relâchez pour déposer",
+  "formats": "Formats acceptés : {formats}",
+  "refuses": "Type non accepté : {noms}",
+  "etat": {
+    "attente": "En attente",
+    "envoi": "Envoi…",
+    "ok": "Ajouté",
+    "erreur": "Échec (type ou taille refusés)"
+  },
+  "retirer": "Masquer",
+  "envois": "Envois en cours"
+}

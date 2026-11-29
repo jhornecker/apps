@@ -1,15 +1,30 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { actionsVisibles, type ActionConfig } from '~/utils/actions'
 import type { ObjetApi } from '~/utils/fiches/types'
 
 /** Actions du haut de fiche (modifier, changer d'état…) : celles que le rôle et l'état de l'objet permettent. */
-const props = defineProps<{ objet: ObjetApi }>()
-const emit = defineEmits<{ change: [] }>()
+const props = defineProps<{ objet: ObjetApi; modifiable?: readonly string[]; enEdition?: boolean }>()
+const emit = defineEmits<{ change: []; modifier: [] }>()
 const { t } = useI18n()
 const { etat } = useSession()
 const actions = computed(() => actionsVisibles(props.objet.type, props.objet, etat.value.roles))
+/** « Modifier » : proposé quand le serveur annonce au moins un champ modifiable pour cet utilisateur et cet état. */
+/** Pendant la modification, les autres actions (changer d'étape…) rechargeraient la fiche sous un formulaire ouvert : on les masque. */
+const visibles = computed(() => (props.enEdition === true ? [] : actions.value))
+const boutonModifier = ref<HTMLButtonElement | null>(null)
+// Fin de l'édition (enregistrée ou annulée) : le focus revient au bouton « Modifier », d'où l'on est parti.
+watch(
+  () => props.enEdition,
+  async (maintenant, avant) => {
+    if (avant === true && maintenant !== true) {
+      await nextTick()
+      boutonModifier.value?.focus()
+    }
+  },
+)
+const peutModifier = computed(() => (props.modifiable?.length ?? 0) > 0 && props.enEdition !== true)
 const ouverte = ref<ActionConfig | undefined>(undefined)
 /** Résultat de « Rédiger un ADR avec l'assistant » : l'ADR créé, et si le gabarit a remplacé la rédaction. */
 const retour = ref<{ id: string; degrade: boolean } | undefined>(undefined)
@@ -23,13 +38,22 @@ const fait = (resultat?: unknown): void => {
 
 <template>
   <div
-    v-if="actions.length > 0"
+    v-if="visibles.length > 0 || peutModifier"
     class="actions"
     role="group"
     :aria-label="t('action.actions')"
   >
     <button
-      v-for="a in actions"
+      v-if="peutModifier"
+      ref="boutonModifier"
+      type="button"
+      class="modifier"
+      @click="emit('modifier')"
+    >
+      {{ t('edition.bouton') }}
+    </button>
+    <button
+      v-for="a in visibles"
       :key="a.cle"
       type="button"
       @click="ouverte = a"

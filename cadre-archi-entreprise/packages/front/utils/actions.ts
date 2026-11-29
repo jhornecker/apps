@@ -1,12 +1,16 @@
 import type { ObjetApi } from '~/utils/fiches/types'
 import type { TypeObjet } from '~/composables/useI18nStatut'
+import { configDecision } from '~/utils/decision'
 
 /**
  * Actions de fiche et créations de liste, décrites par configuration : quelle commande, quels champs, quelles valeurs
  * imposées, quels rôles, dans quel état. Le front masque ; le contrôle des rôles et des états reste dans les use cases.
  */
 export type Role = 'architecte' | 'decideur' | 'porteur' | 'lecteur'
-export type KindChamp = 'texte' | 'long' | 'choix' | 'nombre' | 'date' | 'booleen' | 'id' | 'liste'
+/**
+ * `reference` : désigne un objet **existant** du référentiel, par une recherche libre à autocomplétion (jamais un ID tapé de
+ * mémoire). `id` : l'identifiant d'un objet **à créer** (saisi). */
+export type KindChamp = 'texte' | 'long' | 'choix' | 'nombre' | 'date' | 'booleen' | 'id' | 'reference' | 'liste'
 
 export type ChampForm = {
   /** Chemin pointé dans le corps de la commande (`lien.cible`). */
@@ -16,8 +20,18 @@ export type ChampForm = {
   /** Options d'un `choix` (codes neutres) ; libellés dans `choix.<espace>.<code>`. */
   options?: readonly string[]
   espace?: string
-  /** Exemple d'ID attendu, en aide à la saisie. */
+  /** Exemple d'ID attendu, en aide à la saisie (`id`). */
   exemple?: string
+  /** `reference` : types d'objets proposés (au moins un). */
+  types?: readonly TypeObjet[]
+  /** `reference` : statuts proposés (tous si absent), p. ex. les revues à venir. */
+  statuts?: readonly string[]
+  /** `reference` : valeurs littérales proposées en plus des objets (`fin_instruction`), envoyées telles quelles. */
+  fixes?: readonly string[]
+  /** Champ affiché (et pris en compte) seulement si un autre champ du formulaire a l'une de ces valeurs : p. ex. les tâches d'un report. */
+  visibleSi?: { cle: string; valeurs: readonly string[] }
+  /** `choix` dont les options dépendent d'un autre champ du formulaire (`cle`) : p. ex. la valeur d'un classement ou d'un statut selon le champ visé. */
+  dependDe?: { cle: string; options: Readonly<Record<string, readonly string[]>> }
   /** Valeur initiale (correction d'un import : la valeur actuelle). */
   defaut?: string
 }
@@ -32,57 +46,52 @@ export type ActionConfig = {
   /** Chemin qui reçoit l'ID de l'objet de la fiche (défaut `id`). */
   champId?: string
   visible?: (objet: ObjetApi) => boolean
+  /** Dernière mise en forme du corps avant l'envoi (p. ex. une tâche saisie en un bloc devient une liste). */
+  transformer?: (corps: Record<string, unknown>) => Record<string, unknown>
 }
 
 const ARCH: readonly Role[] = ['architecte']
 const ARCH_PORTEUR: readonly Role[] = ['architecte', 'porteur']
-const STATUTS_INITIATIVE = ['brouillon', 'en_qualification', 'en_instruction', 'en_arbitrage', 'decidee', 'en_realisation', 'cloturee', 'abandonnee'] as const
 
 const requis = (c: ChampForm): ChampForm => ({ ...c, requis: true })
 const choix = (cle: string, espace: string, options: readonly string[], r = true): ChampForm => ({ cle, kind: 'choix', espace, options, ...(r ? { requis: true } : {}) })
 
 export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
   initiative: [
-    { cle: 'changer_etape', commande: 'changerEtapeInitiative', roles: ARCH, champs: [choix('vers', 'statut_initiative', STATUTS_INITIATIVE)] },
-    { cle: 'classer', commande: 'classerInitiative', roles: ARCH, champs: [choix('classement', 'classement_choix', ['cible', 'transitoire', 'tactique', 'hors_trajectoire']), { cle: 'echeance', kind: 'texte', exemple: '2027-T3' }] },
-    { cle: 'viser_gap', commande: 'lierInitiative', roles: ARCH, constantes: { action: 'ajouter', 'lien.type': 'vise' }, champs: [requis({ cle: 'lien.cible', kind: 'id', exemple: 'G-01' }), choix('lien.niveau', 'lien_niveau', ['reduit', 'contribue'])] },
-    { cle: 'toucher_application', commande: 'lierInitiative', roles: ARCH, constantes: { action: 'ajouter', 'lien.type': 'touche' }, champs: [requis({ cle: 'lien.cible', kind: 'id', exemple: 'APP-001' }), choix('lien.nature', 'lien_nature', ['cree', 'modifie', 'decommissionne'])] },
-    { cle: 'evaluer_regle', commande: 'evaluerRegle', roles: ARCH, champs: [requis({ cle: 'regle', kind: 'id', exemple: 'REG-DON-01' }), choix('evaluation', 'lien_evaluation', ['conforme', 'ecart', 'a_confirmer'])] },
-    { cle: 'rediger_adr', commande: 'redigerBrouillonAdr', roles: ARCH, champId: 'initiative.id', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'texte' }), { cle: 'corps', kind: 'long' }, { cle: 'initiative.bloquant', kind: 'booleen', requis: true }, { cle: 'initiative.requisAvant', kind: 'texte', exemple: 'REV-2026-12' }] },
-    { cle: 'rediger_adr_assistant', commande: 'genererBrouillonAdr', roles: ARCH, champId: 'initiative', champs: [requis({ cle: 'decideur', kind: 'texte' }), { cle: 'titre', kind: 'texte' }, { cle: 'bloquant', kind: 'booleen', requis: true }, { cle: 'requisAvant', kind: 'texte', exemple: 'REV-2026-12' }] },
-    { cle: 'ouvrir_nc', commande: 'ouvrirNc', roles: ARCH, champId: 'concerne', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'regle', kind: 'id', exemple: 'REG-DON-01' }), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit'])] },
+    { cle: 'rediger_adr', commande: 'redigerBrouillonAdr', roles: ARCH, champId: 'initiative.id', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'texte' }), { cle: 'corps', kind: 'long' }, { cle: 'initiative.bloquant', kind: 'booleen', requis: true }, { cle: 'initiative.requisAvant', kind: 'reference', types: ['revue'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] }] },
+    { cle: 'rediger_adr_assistant', commande: 'genererBrouillonAdr', roles: ARCH, champId: 'initiative', champs: [requis({ cle: 'decideur', kind: 'texte' }), { cle: 'titre', kind: 'texte' }, { cle: 'bloquant', kind: 'booleen', requis: true }, { cle: 'requisAvant', kind: 'reference', types: ['revue'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] }] },
+    { cle: 'ouvrir_nc', commande: 'ouvrirNc', roles: ARCH, champId: 'concerne', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'regle', kind: 'reference', types: ['regle'] }), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit'])] },
   ],
   adr: [
-    { cle: 'proposer', commande: 'proposerAdr', roles: ARCH, champs: [], visible: (o) => o.statut === 'brouillon' },
-    { cle: 'inscrire', commande: 'inscrireAdrARevue', roles: ARCH, champs: [requis({ cle: 'revue', kind: 'id', exemple: 'REV-2026-12' }), { cle: 'ordre', kind: 'nombre' }, { cle: 'dureeMin', kind: 'nombre' }], visible: (o) => o.statut === 'propose' },
-    { cle: 'decider', commande: 'deciderAdr', roles: ['decideur'], champs: [requis({ cle: 'revue', kind: 'id', exemple: 'REV-2026-12' }), choix('issue', 'lien_issue', ['accepte', 'refuse', 'reporte', 'complement_demande']), { cle: 'dateRevue', kind: 'date' }], visible: (o) => o.statut === 'propose' || o.statut === 'accepte' },
+    // Décision : par la configuration commune (`utils/decision.ts`), en séance depuis l'ordre du jour ou hors séance depuis la fiche.
+    { ...configDecision(), champs: [{ cle: 'revue', kind: 'reference', types: ['revue'], statuts: ['ordre_du_jour_valide'] }, ...configDecision().champs.map((c) => (c.cle === 'issue' ? { ...c, options: ['accepte', 'refuse', 'reporte', 'complement_demande'] } : c))], visible: (o) => o.statut === 'propose' || o.statut === 'accepte' },
     { cle: 'generer_slide', commande: 'genererSlideDecision', roles: ARCH, champs: [] },
-    { cle: 'remplacer', commande: 'remplacerAdr', roles: ARCH, champs: [requis({ cle: 'remplacePar', kind: 'id', exemple: 'ADR-001' })], visible: (o) => o.statut === 'accepte' },
+    { cle: 'remplacer', commande: 'remplacerAdr', roles: ARCH, champs: [requis({ cle: 'remplacePar', kind: 'reference', types: ['adr'] })], visible: (o) => o.statut === 'accepte' },
   ],
   nc: [
-    { cle: 'lever', commande: 'leverNc', roles: ARCH, champId: 'nc', champs: [], visible: (o) => o.statut !== 'levee' },
-    { cle: 'rattacher_gap', commande: 'rattacherNcAGap', roles: ARCH, champId: 'nc', champs: [requis({ cle: 'gap', kind: 'id', exemple: 'G-01' })], visible: (o) => o.statut !== 'levee' },
-    { cle: 'deroger', commande: 'accepterNcParDerogation', roles: ['decideur'], champId: 'nc', champs: [requis({ cle: 'adr', kind: 'id', exemple: 'ADR-001' }), { cle: 'dateRevue', kind: 'date' }], visible: (o) => o.statut === 'ouverte' },
+    { cle: 'rattacher_gap', commande: 'rattacherNcAGap', roles: ARCH, champId: 'nc', champs: [requis({ cle: 'gap', kind: 'reference', types: ['gap'] })], visible: (o) => o.statut !== 'levee' },
+    { cle: 'deroger', commande: 'accepterNcParDerogation', roles: ['decideur'], champId: 'nc', champs: [requis({ cle: 'adr', kind: 'reference', types: ['adr'] }), { cle: 'dateRevue', kind: 'date' }], visible: (o) => o.statut === 'ouverte' },
   ],
   regle: [
-    { cle: 'modifier', commande: 'modifierRegle', roles: ARCH, champs: [choix('statut', 'statut_regle', ['brouillon', 'active', 'retiree'], false), { cle: 'titre', kind: 'texte' }, choix('force', 'force', ['obligatoire', 'recommandee'], false), { cle: 'critere', kind: 'long' }] },
   ],
   application: [
-    { cle: 'mettre_a_jour', commande: 'mettreAJourApplication', roles: ARCH, champs: [choix('statut', 'statut_application', ['actuelle', 'cible', 'a_decommissionner', 'decommissionnee'], false), choix('time', 'time', ['tolerate', 'invest', 'migrate', 'eliminate'], false), { cle: 'timeJustification', kind: 'long' }, choix('criticite', 'criticite', ['basse', 'moyenne', 'haute'], false), { cle: 'domaine', kind: 'texte' }, { cle: 'responsableMetier', kind: 'texte' }] },
   ],
   enjeu: [],
   gap: [],
-  revue: [{ cle: 'generer_pack', commande: 'genererPackRevue', roles: ARCH, champs: [] }],
+  revue: [
+    // L'inscription d'un ADR se fait par le « + » de la liste « ADR inscrits » (`utils/liens.ts`), plus par un bouton en tête de fiche.
+    { cle: 'generer_pack', commande: 'genererPackRevue', roles: ARCH, champs: [] },
+  ],
 }
 
 /** Créations proposées par les listes (une par rubrique). `champId` absent : rien n'est imposé. */
 export const CREATIONS: Readonly<Record<string, ActionConfig>> = {
   initiative: { cle: 'creer_initiative', commande: 'creerInitiative', roles: ARCH_PORTEUR, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('categorie', 'categorie', ['nouveau_produit', 'evolution', 'remplacement', 'tactique'])] },
   adr: { cle: 'creer_adr', commande: 'redigerBrouillonAdr', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'texte' }), { cle: 'corps', kind: 'long' }] },
-  nc: { cle: 'creer_nc', commande: 'ouvrirNc', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'regle', kind: 'id', exemple: 'REG-DON-01' }), requis({ cle: 'concerne', kind: 'id', exemple: 'INI-001' }), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit']), { cle: 'responsable', kind: 'texte' }, { cle: 'echeance', kind: 'date' }] },
+  nc: { cle: 'creer_nc', commande: 'ouvrirNc', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'regle', kind: 'reference', types: ['regle'] }), requis({ cle: 'concerne', kind: 'reference', types: ['initiative', 'application'] }), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit']), { cle: 'responsable', kind: 'texte' }, { cle: 'echeance', kind: 'date' }] },
   regle: { cle: 'creer_regle', commande: 'creerRegle', roles: ARCH, champs: [choix('famille', 'famille', ['donnees', 'integration', 'build', 'saas', 'code', 'securite']), requis({ cle: 'titre', kind: 'texte' }), choix('niveau', 'niveau', ['principe', 'urbanisme', 'standard_technique']), choix('force', 'force', ['obligatoire', 'recommandee']), choix('verification', 'verification', ['code', 'flux', 'entretien']), requis({ cle: 'critere', kind: 'long' })] },
   enjeu: { cle: 'creer_enjeu', commande: 'creerEnjeu', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('origine', 'origine_enjeu', ['sdsi', 'initiative']), { cle: 'porteur', kind: 'texte' }, { cle: 'indicateur', kind: 'texte' }, { cle: 'horizon', kind: 'nombre' }] },
-  gap: { cle: 'creer_gap', commande: 'creerGap', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('priorite', 'priorite', ['basse', 'moyenne', 'haute']), requis({ cle: 'etatActuel', kind: 'long' }), requis({ cle: 'etatCible', kind: 'long' }), { cle: 'enjeu', kind: 'id', exemple: 'ENJ-01' }] },
+  gap: { cle: 'creer_gap', commande: 'creerGap', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('priorite', 'priorite', ['basse', 'moyenne', 'haute']), requis({ cle: 'etatActuel', kind: 'long' }), requis({ cle: 'etatCible', kind: 'long' }), { cle: 'enjeu', kind: 'reference', types: ['enjeu'] }] },
   application: { cle: 'creer_application', commande: 'mettreAJourApplication', roles: ARCH, champs: [requis({ cle: 'id', kind: 'id', exemple: 'APP-001' }), requis({ cle: 'titre', kind: 'texte' }), { cle: 'domaine', kind: 'texte' }] },
   revue: { cle: 'planifier_revue', commande: 'planifierRevue', roles: ARCH, champs: [choix('instance', 'instance', ['design_authority', 'comite_architecture', 'revue_technique']), requis({ cle: 'date', kind: 'date' }), requis({ cle: 'dureeMin', kind: 'nombre' })] },
 }
@@ -102,6 +111,9 @@ const poser = (cible: Record<string, unknown>, chemin: string, valeur: unknown):
   if (dernier !== undefined) noeud[dernier] = valeur
 }
 
+/** Un champ conditionné (`visibleSi`) n'existe que si l'autre champ a la valeur attendue. */
+export const champVisible = (c: ChampForm, saisie: Saisie): boolean => c.visibleSi === undefined || c.visibleSi.valeurs.includes(String(saisie[c.visibleSi.cle] ?? ''))
+
 /**
  * Corps de la commande depuis la saisie : champs vides ignorés (sauf requis), nombres, listes et booléens convertis,
  * constantes et ID de l'objet posés. Pure : aucun appel réseau, la validation faisant foi reste celle du serveur.
@@ -110,6 +122,7 @@ export const construireCorps = (action: ActionConfig, saisie: Saisie, idObjet?: 
   const corps: Record<string, unknown> = {}
   const erreurs: ErreurSaisie[] = []
   for (const c of action.champs) {
+    if (!champVisible(c, saisie)) continue
     const brut = saisie[c.cle]
     if (c.kind === 'booleen') {
       if (brut === true) poser(corps, c.cle, true)
@@ -128,12 +141,13 @@ export const construireCorps = (action: ActionConfig, saisie: Saisie, idObjet?: 
     } else if (c.kind === 'liste') {
       poser(corps, c.cle, texte.split(',').map((x) => x.trim()).filter(Boolean))
     } else {
-      poser(corps, c.cle, c.kind === 'id' ? texte.toUpperCase() : texte)
+      // Un ID est en majuscules ; une valeur fixe (`fin_instruction`) reste telle quelle.
+      poser(corps, c.cle, c.kind === 'id' || (c.kind === 'reference' && !(c.fixes ?? []).includes(texte)) ? texte.toUpperCase() : texte)
     }
   }
   for (const [cle, valeur] of Object.entries(action.constantes ?? {})) poser(corps, cle, valeur)
   if (idObjet !== undefined) poser(corps, action.champId ?? 'id', idObjet)
-  return { corps, erreurs }
+  return { corps: action.transformer ? action.transformer(corps) : corps, erreurs }
 }
 
 /** Actions visibles pour cet objet et ces rôles (le serveur refuse de toute façon ce qui n'est pas permis). */
@@ -145,16 +159,17 @@ export const creationVisible = (rubrique: string, roles: readonly string[]): Act
   return c !== undefined && c.roles.some((r) => roles.includes(r)) ? c : undefined
 }
 
-export type ErreurApi = { statut: number | undefined; code: string; chemin: string | undefined; detail?: string | undefined }
+export type ErreurApi = { statut: number | undefined; code: string; chemin: string | undefined; detail?: string | undefined; id?: string | undefined }
 
 /** Lit l'erreur d'un appel (FetchError) : code neutre du corps `{ erreur: { code, chemin? } }`, sinon `inconnue`. */
 export const lireErreurApi = (e: unknown): ErreurApi => {
-  const x = e as { statusCode?: number; status?: number; data?: { erreur?: { code?: unknown; chemin?: unknown; detail?: unknown } } } | null
+  const x = e as { statusCode?: number; status?: number; data?: { erreur?: { code?: unknown; chemin?: unknown; detail?: unknown; id?: unknown } } } | null
   const corps = x?.data?.erreur
   return {
     statut: x?.statusCode ?? x?.status,
     code: typeof corps?.code === 'string' ? corps.code : 'inconnue',
     detail: typeof corps?.detail === 'string' ? corps.detail : undefined,
+    id: typeof corps?.id === 'string' ? corps.id : undefined,
     chemin: typeof corps?.chemin === 'string' && corps.chemin !== '' ? corps.chemin : undefined,
   }
 }
