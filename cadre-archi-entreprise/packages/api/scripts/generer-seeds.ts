@@ -1,0 +1,275 @@
+/**
+ * Génère le jeu de données fictif de démonstration (`seeds/referentiel/`) : une dizaine d'objets par type, cohérents entre eux
+ * (liens, cycles de vie, règles de cohérence du domaine). Entreprise imaginaire : « Distrinova », distributeur d'équipements.
+ *
+ * Usage : `pnpm seeds:generer` (depuis la racine). Les fichiers sont écrits par le sérialiseur du dépôt, donc relisibles par
+ * l'application telle quelle. Le script échoue, sans rien écrire, si une règle du domaine est violée.
+ */
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { DOSSIER_PAR_TYPE, serialiser } from '@cadre/adaptateur-fichiers'
+import { avecCompletude, erreursCoherence, Objet, QUESTIONS_QUALIFICATION, type Adr } from '@cadre/domaine'
+
+// `CADRE_SEEDS_SORTIE` : dossier de sortie alternatif (le test de non-dérive régénère ailleurs que dans le dépôt).
+const SORTIE = process.env['CADRE_SEEDS_SORTIE'] ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../../seeds/referentiel')
+
+// Personnes fictives (identifiants de l'IdP, `prenom.nom`).
+const ARCHI = 'a.durand'
+const PORTEUR = { commerce: 'm.martin', si: 'k.leroy', finance: 'l.petit', ops: 'j.roux' }
+const DECIDEUR = 'c.bernard'
+
+const commun = (creeLe: string, creePar: string, modifieLe = creeLe) => ({ tags: [] as string[], creeLe, creePar, modifieLe, modifiePar: creePar })
+const comm = (auteur: string, date: string, texte: string) => ({ auteur, date, source: 'manuel' as const, texte })
+
+const brut: Record<string, unknown>[] = []
+const ajouter = (o: Record<string, unknown>): void => void brut.push(o)
+
+// --- Enjeux -----------------------------------------------------------------------------------------------------------------
+const ENJEUX: [string, string, 'sdsi' | 'initiative', 'valide' | 'propose', string, string, number][] = [
+  ['ENJ-01', 'Fiabiliser la chaîne commande-livraison', 'sdsi', 'valide', PORTEUR.ops, 'Commandes livrées à l\'heure ≥ 95 %', 2027],
+  ['ENJ-02', 'Réduire la dette applicative on-premise', 'sdsi', 'valide', PORTEUR.si, 'Part des applications on-premise < 30 %', 2028],
+  ['ENJ-03', 'Ouvrir un portail self-service aux distributeurs', 'sdsi', 'valide', PORTEUR.commerce, 'Commandes passées en libre-service ≥ 60 %', 2027],
+  ['ENJ-04', 'Unifier la donnée client', 'sdsi', 'valide', PORTEUR.commerce, 'Un seul identifiant client dans tous les SI', 2028],
+  ['ENJ-05', 'Réduire de 15 % le coût de run du SI', 'sdsi', 'valide', PORTEUR.finance, 'Coût de run annuel (M€)', 2027],
+  ['ENJ-06', 'Renforcer la cybersécurité des accès', 'sdsi', 'valide', PORTEUR.si, 'Applications derrière le SSO = 100 %', 2027],
+  ['ENJ-07', 'Industrialiser l\'intégration entre applications', 'initiative', 'valide', PORTEUR.si, 'Flux point à point recensés', 2027],
+  ['ENJ-08', 'Se conformer à la facturation électronique', 'sdsi', 'valide', PORTEUR.finance, 'Factures émises au format réglementaire', 2027],
+  ['ENJ-09', 'Améliorer l\'expérience des commerciaux terrain', 'initiative', 'propose', PORTEUR.commerce, 'Note de satisfaction des utilisateurs', 2027],
+  ['ENJ-10', 'Préparer l\'adoption de l\'IA générative', 'initiative', 'propose', PORTEUR.si, 'Cas d\'usage cadrés et approuvés', 2028],
+]
+for (const [id, titre, origine, statut, porteur, indicateur, horizon] of ENJEUX) {
+  ajouter({
+    ...commun('2026-02-02', ARCHI, '2026-09-14'), id, type: 'enjeu', titre, origine, statut, porteur, indicateur, horizon,
+    corps: `## Pourquoi\n\n${titre}. Enjeu repris du schéma directeur et suivi par ${porteur}.\n\n## Indicateur\n\n${indicateur}.\n`,
+  })
+}
+
+// --- Applications -----------------------------------------------------------------------------------------------------------
+type Nature = 'developpement' | 'progiciel' | 'saas'
+type Heberg = 'on_premise' | 'cloud' | 'saas'
+const APPS: [string, string, string, Nature, Heberg, string, string | null, string | null, 'basse' | 'moyenne' | 'haute', string | null, number | null, string[]][] = [
+  ['APP-001', 'ERP gestion commerciale', 'actuelle', 'progiciel', 'on_premise', 'Ventes', 'MaxiGest', '9.2', 'haute', 'migrate', 2028, ['java', 'oracle']],
+  ['APP-002', 'Portail distributeurs', 'actuelle', 'developpement', 'cloud', 'Ventes', null, '3.1', 'haute', 'invest', null, ['vue', 'node', 'postgresql']],
+  ['APP-003', 'CRM ventes', 'actuelle', 'saas', 'saas', 'Ventes', 'Relatio', null, 'moyenne', 'tolerate', null, []],
+  ['APP-004', 'Plateforme d\'échanges (bus)', 'cible', 'developpement', 'cloud', 'Intégration', null, null, 'haute', 'invest', null, ['kafka', 'kubernetes']],
+  ['APP-005', 'Entrepôt de données', 'actuelle', 'progiciel', 'cloud', 'Pilotage', 'DataNord', '5.0', 'moyenne', 'invest', null, ['sql']],
+  ['APP-006', 'Facturation clients', 'a_decommissionner', 'developpement', 'on_premise', 'Finance', null, '2.4', 'haute', 'eliminate', 2027, ['cobol', 'db2']],
+  ['APP-007', 'Gestion des contrats', 'actuelle', 'progiciel', 'on_premise', 'Juridique', 'ContratPlus', '7.5', 'moyenne', 'migrate', 2027, ['dotnet']],
+  ['APP-008', 'Annuaire et SSO', 'actuelle', 'saas', 'saas', 'Sécurité', 'IdentiaCloud', null, 'haute', 'tolerate', null, []],
+  ['APP-009', 'Application mobile terrain', 'actuelle', 'developpement', 'cloud', 'Ventes', null, '1.8', 'moyenne', 'invest', null, ['flutter']],
+  ['APP-010', 'GED documentaire', 'decommissionnee', 'progiciel', 'on_premise', 'Support', 'DocuSafe', '4.1', 'basse', 'eliminate', 2025, ['java']],
+]
+APPS.forEach(([id, titre, statut, nature, hebergement, domaine, editeur, version, criticite, time, finSupport, stack], i) => {
+  ajouter({
+    ...commun('2026-01-12', ARCHI, '2026-10-02'), id, type: 'application', titre, statut, nature, hebergement, domaine, editeur, version, criticite, time,
+    finSupport, stack, responsableMetier: [PORTEUR.commerce, PORTEUR.finance, PORTEUR.ops][i % 3], responsableIt: PORTEUR.si,
+    timeJustification: time === null ? null : `Classement ${time} retenu avec les responsables lors de la revue annuelle du portefeuille.`,
+    adequationFonctionnelle: 2 + (i % 4), santeTechnique: 1 + ((i * 2) % 5),
+    corps: `## Description\n\n${titre}, domaine ${domaine}.\n`,
+  })
+})
+
+// --- Règles -----------------------------------------------------------------------------------------------------------------
+type FamilleRegle = 'donnees' | 'integration' | 'build' | 'saas' | 'code' | 'securite'
+const REGLES: [string, string, 'active' | 'brouillon', FamilleRegle, 'principe' | 'urbanisme' | 'standard_technique', 'obligatoire' | 'recommandee', 'code' | 'flux' | 'entretien', string, string[]][] = [
+  ['REG-DON-01', 'Un référentiel maître par donnée', 'active', 'donnees', 'principe', 'obligatoire', 'entretien', 'Chaque donnée a un seul système maître identifié', ['nouveau_produit', 'evolution']],
+  ['REG-DON-02', 'Données personnelles hébergées dans l\'UE', 'active', 'donnees', 'standard_technique', 'obligatoire', 'entretien', 'Hébergement et sous-traitants situés dans l\'Union européenne', ['nouveau_produit', 'remplacement']],
+  ['REG-INT-01', 'Pas d\'intégration point à point', 'active', 'integration', 'urbanisme', 'obligatoire', 'flux', 'Tout échange passe par la plateforme d\'échanges', ['nouveau_produit', 'evolution', 'remplacement']],
+  ['REG-INT-02', 'Toute API est décrite en OpenAPI', 'active', 'integration', 'standard_technique', 'recommandee', 'code', 'Une spécification OpenAPI versionnée accompagne chaque API', ['nouveau_produit', 'evolution']],
+  ['REG-SAAS-01', 'SSO obligatoire pour tout SaaS', 'active', 'saas', 'standard_technique', 'obligatoire', 'entretien', 'L\'authentification passe par l\'annuaire d\'entreprise', ['nouveau_produit', 'remplacement', 'evolution']],
+  ['REG-SAAS-02', 'Clause de réversibilité', 'active', 'saas', 'principe', 'obligatoire', 'entretien', 'Le contrat prévoit la restitution des données dans un format ouvert', ['nouveau_produit', 'remplacement']],
+  ['REG-SEC-01', 'Chiffrement des données en transit', 'active', 'securite', 'standard_technique', 'obligatoire', 'flux', 'TLS 1.2 minimum sur tous les flux', ['nouveau_produit', 'evolution', 'remplacement', 'tactique']],
+  ['REG-SEC-02', 'Journalisation centralisée des accès', 'active', 'securite', 'standard_technique', 'recommandee', 'code', 'Les accès sont journalisés dans le collecteur central', ['nouveau_produit', 'evolution']],
+  ['REG-COD-01', 'Revue de code et tests automatisés', 'brouillon', 'code', 'standard_technique', 'recommandee', 'code', 'Aucune livraison sans revue de code ni tests automatisés', ['nouveau_produit', 'evolution']],
+  ['REG-BLD-01', 'Chaîne CI/CD standard', 'active', 'build', 'standard_technique', 'recommandee', 'code', 'Les builds passent par la chaîne d\'intégration continue commune', ['nouveau_produit', 'evolution']],
+]
+for (const [id, titre, statut, famille, niveau, force, verification, critere, applicabilite] of REGLES) {
+  ajouter({
+    ...commun('2026-01-20', ARCHI, '2026-06-01'), id, type: 'regle', titre, statut, famille, niveau, force, verification, critere, applicabilite,
+    origine: 'architecte', version: 1, source: 'Cadre d\'architecture Distrinova 2026',
+    corps: `## Énoncé\n\n${critere}.\n\n## Justification\n\nCette règle vise à limiter la dette d'architecture sur le périmètre ${famille}.\n`,
+  })
+}
+
+// --- Gaps -------------------------------------------------------------------------------------------------------------------
+const GAPS: [string, string, 'ouvert' | 'couvert' | 'resorbe', 'basse' | 'moyenne' | 'haute', string, string, string, string[]][] = [
+  ['G-01', 'Pas de référentiel client unique', 'ouvert', 'haute', 'Trois bases clients non réconciliées', 'Un référentiel client maître alimente tous les SI', 'ENJ-04', ['APP-001', 'APP-003']],
+  ['G-02', 'Intégrations point à point', 'ouvert', 'haute', 'Une trentaine de flux directs entre applications', 'Tous les flux transitent par la plateforme d\'échanges', 'ENJ-07', ['APP-001', 'APP-004']],
+  ['G-03', 'Facturation non conforme à la facturation électronique', 'ouvert', 'haute', 'Factures PDF sans format structuré', 'Factures émises au format structuré réglementaire', 'ENJ-08', ['APP-006']],
+  ['G-04', 'ERP proche de la fin de support', 'ouvert', 'haute', 'ERP 9.2 supporté jusqu\'en 2028', 'ERP remplacé avant la fin de support', 'ENJ-02', ['APP-001']],
+  ['G-05', 'Aucun portail self-service', 'ouvert', 'moyenne', 'Commandes par mail et téléphone', 'Commandes passées en libre-service', 'ENJ-03', ['APP-002']],
+  ['G-06', 'Supervision de bout en bout incomplète', 'ouvert', 'moyenne', 'Supervision par application, sans vue globale', 'Tableau de bord unique de la chaîne', 'ENJ-01', ['APP-005']],
+  ['G-07', 'Authentification non unifiée', 'couvert', 'haute', 'Comptes locaux sur plusieurs SaaS', 'SSO sur 100 % des applications', 'ENJ-06', ['APP-008']],
+  ['G-08', 'Licences CRM sous-utilisées', 'resorbe', 'basse', '30 % de licences inutilisées', 'Licences ajustées au besoin réel', 'ENJ-05', ['APP-003']],
+  ['G-09', 'Données de pilotage dispersées', 'ouvert', 'moyenne', 'Tableaux de bord construits dans des tableurs', 'Un entrepôt unique alimente le pilotage', 'ENJ-04', ['APP-005']],
+  ['G-10', 'Aucun cadre d\'usage de l\'IA', 'ouvert', 'basse', 'Usages individuels non encadrés', 'Charte et cas d\'usage approuvés', 'ENJ-10', []],
+]
+for (const [id, titre, statut, priorite, etatActuel, etatCible, enjeu, apps] of GAPS) {
+  ajouter({
+    ...commun('2026-02-10', ARCHI, '2026-10-05'), id, type: 'gap', titre, statut, priorite, etatActuel, etatCible,
+    liens: [{ type: 'sert', cible: enjeu }, ...apps.map((a) => ({ type: 'porte_sur', cible: a }))],
+    corps: `## Constat\n\n${etatActuel}.\n\n## Cible\n\n${etatCible}.\n`,
+  })
+}
+
+// --- Initiatives ------------------------------------------------------------------------------------------------------------
+const QUESTIONS_TEXTES: Record<(typeof QUESTIONS_QUALIFICATION)[number], string> = {
+  enjeu: 'Répond à un enjeu validé du schéma directeur.',
+  sponsor: 'Sponsor identifié, budget inscrit au plan.',
+  nature: 'Projet de transformation avec une part de développement spécifique.',
+  perimetre: 'Périmètre limité à la France, deux métiers concernés.',
+  donnees: 'Données clients et commandes, dont des données personnelles.',
+  utilisateurs: 'Environ 300 utilisateurs internes et 120 distributeurs.',
+  realisation: 'Réalisation par une équipe interne appuyée par un intégrateur.',
+  integrations: 'Intégrations avec l\'ERP, le CRM et l\'annuaire.',
+  contraintes: 'Mise en production avant la clôture comptable.',
+  dureeDeVie: 'Durée de vie attendue : 7 ans.',
+}
+const qualification = (valides: number, source: 'edb' | 'etude_opportunite' | 'saisie' = 'edb') =>
+  Object.fromEntries(
+    QUESTIONS_QUALIFICATION.map((q, i) => [q, i < valides ? { reponse: QUESTIONS_TEXTES[q], source, valide: true } : i < valides + 2 ? { reponse: QUESTIONS_TEXTES[q], source, valide: false } : { reponse: null, valide: false }]),
+  )
+
+type Evaluation = 'conforme' | 'ecart' | 'a_confirmer'
+type IniDef = {
+  id: string; titre: string; statut: string; categorie: string; classement: string | null; classementEcheance?: string; porteur: string; sponsor: string
+  echeance: string | null; valides: number; vise: [string, 'reduit' | 'contribue'][]; touche: [string, 'cree' | 'modifie' | 'decommissionne'][]
+  regles: [string, Evaluation][]; valeur?: Record<string, unknown>; corps: string
+}
+const INITIATIVES: IniDef[] = [
+  { id: 'INI-001', titre: 'Portail self-service distributeurs', statut: 'en_instruction', categorie: 'nouveau_produit', classement: 'cible', porteur: PORTEUR.commerce, sponsor: 'Direction commerciale', echeance: '2027-T2', valides: 8, vise: [['G-05', 'reduit']], touche: [['APP-002', 'modifie']], regles: [['REG-INT-01', 'conforme'], ['REG-SAAS-01', 'a_confirmer']], valeur: { cout: { build: 450000, runAnnuel: 60000, devise: 'EUR' }, nature: ['croissance', 'productivite'], valeurAttendue: 'Réduction de 40 % des saisies de commandes', horizonMois: 24 }, corps: '## Besoin\n\nPermettre aux distributeurs de commander, suivre et facturer sans passer par le service ADV.\n' },
+  { id: 'INI-002', titre: 'Remplacement de l\'ERP commercial', statut: 'en_arbitrage', categorie: 'remplacement', classement: 'transitoire', classementEcheance: '2028', porteur: PORTEUR.si, sponsor: 'Direction générale', echeance: '2028', valides: 10, vise: [['G-04', 'reduit'], ['G-01', 'contribue']], touche: [['APP-001', 'decommissionne'], ['APP-003', 'modifie']], regles: [['REG-SAAS-02', 'ecart'], ['REG-DON-01', 'conforme'], ['REG-DON-02', 'a_confirmer']], valeur: { cout: { build: 2400000, runAnnuel: 380000, devise: 'EUR' }, nature: ['cout_evite', 'risque_reduit'], valeurAttendue: 'Fin du risque d\'arrêt de support en 2028', horizonMois: 36 }, corps: '## Besoin\n\nL\'ERP actuel sort du support en 2028. Deux options sont instruites : progiciel SaaS ou évolution de l\'existant.\n' },
+  { id: 'INI-003', titre: 'Bus d\'événements d\'entreprise', statut: 'decidee', categorie: 'nouveau_produit', classement: 'cible', porteur: PORTEUR.si, sponsor: 'DSI', echeance: '2027-T1', valides: 10, vise: [['G-02', 'reduit']], touche: [['APP-004', 'cree']], regles: [['REG-INT-01', 'conforme'], ['REG-SEC-01', 'conforme']], valeur: { cout: { build: 600000, runAnnuel: 90000, devise: 'EUR' }, nature: ['productivite', 'risque_reduit'], valeurAttendue: 'Disparition des flux point à point critiques', horizonMois: 18 }, corps: '## Besoin\n\nMettre en place la plateforme d\'échanges d\'événements prévue par le schéma directeur.\n' },
+  { id: 'INI-004', titre: 'Facturation électronique', statut: 'en_realisation', categorie: 'evolution', classement: 'transitoire', classementEcheance: '2027', porteur: PORTEUR.finance, sponsor: 'Direction financière', echeance: '2027-T1', valides: 9, vise: [['G-03', 'reduit']], touche: [['APP-006', 'modifie']], regles: [['REG-INT-02', 'ecart'], ['REG-SEC-01', 'conforme']], valeur: { nature: ['reglementaire'], valeurAttendue: 'Conformité à l\'échéance réglementaire', horizonMois: 12 }, corps: '## Besoin\n\nÉmettre les factures clients au format structuré imposé par la réglementation.\n' },
+  { id: 'INI-005', titre: 'SSO sur les applications SaaS', statut: 'cloturee', categorie: 'evolution', classement: 'cible', porteur: PORTEUR.si, sponsor: 'RSSI', echeance: '2026-T3', valides: 10, vise: [['G-07', 'reduit']], touche: [['APP-003', 'modifie'], ['APP-008', 'modifie']], regles: [['REG-SAAS-01', 'conforme']], valeur: { nature: ['risque_reduit'], valeurAttendue: '100 % des SaaS derrière le SSO', horizonMois: 9 }, corps: '## Résultat\n\nTous les SaaS du périmètre sont fédérés à l\'annuaire.\n' },
+  { id: 'INI-006', titre: 'Référentiel client unique', statut: 'en_qualification', categorie: 'nouveau_produit', classement: null, porteur: PORTEUR.commerce, sponsor: 'Direction commerciale', echeance: '2028', valides: 4, vise: [['G-01', 'reduit']], touche: [['APP-001', 'modifie'], ['APP-003', 'modifie']], regles: [['REG-DON-01', 'a_confirmer'], ['REG-DON-02', 'a_confirmer']], corps: '## Besoin\n\nCréer un référentiel maître des clients partagé par tous les systèmes.\n' },
+  { id: 'INI-007', titre: 'Entrepôt de données cloud', statut: 'en_instruction', categorie: 'nouveau_produit', classement: 'cible', porteur: PORTEUR.finance, sponsor: 'Direction financière', echeance: '2027-T3', valides: 6, vise: [['G-09', 'reduit'], ['G-06', 'contribue']], touche: [['APP-005', 'modifie']], regles: [['REG-DON-01', 'conforme']], valeur: { cout: { build: 320000, runAnnuel: 70000, devise: 'EUR' }, nature: ['productivite'], horizonMois: 18 }, corps: '## Besoin\n\nRemplacer les tableaux de bord sur tableur par un entrepôt de données cloud.\n' },
+  { id: 'INI-008', titre: 'Application mobile terrain v2', statut: 'brouillon', categorie: 'evolution', classement: null, porteur: PORTEUR.commerce, sponsor: 'Direction commerciale', echeance: null, valides: 0, vise: [], touche: [['APP-009', 'modifie']], regles: [], corps: '## Besoin\n\nRefondre l\'application des commerciaux terrain (hors ligne, prise de commande).\n' },
+  { id: 'INI-009', titre: 'Optimisation des licences CRM', statut: 'abandonnee', categorie: 'tactique', classement: 'tactique', porteur: PORTEUR.finance, sponsor: 'Direction financière', echeance: null, valides: 3, vise: [['G-08', 'contribue']], touche: [['APP-003', 'modifie']], regles: [], corps: '## Décision\n\nAbandonnée : le sujet a été traité dans le cadre du renouvellement du contrat.\n' },
+  { id: 'INI-010', titre: 'Assistant IA pour le support', statut: 'brouillon', categorie: 'nouveau_produit', classement: 'hors_trajectoire', porteur: PORTEUR.si, sponsor: 'Direction du support', echeance: null, valides: 1, vise: [['G-10', 'contribue']], touche: [], regles: [['REG-DON-02', 'a_confirmer']], corps: '## Besoin\n\nExpérimenter un assistant IA pour répondre aux demandes de niveau 1.\n' },
+]
+for (const d of INITIATIVES) {
+  ajouter({
+    ...commun('2026-03-02', d.porteur, '2026-11-20'), id: d.id, type: 'initiative', titre: d.titre, statut: d.statut, categorie: d.categorie,
+    classement: d.classement, ...(d.classementEcheance === undefined ? {} : { classementEcheance: d.classementEcheance }),
+    sponsor: d.sponsor, porteur: d.porteur, echeance: d.echeance, qualification: qualification(d.valides),
+    valeur: d.valeur ?? {}, corps: d.corps,
+    liens: [
+      ...d.vise.map(([cible, niveau]) => ({ type: 'vise', cible, niveau })),
+      ...d.touche.map(([cible, nature]) => ({ type: 'touche', cible, nature })),
+      ...d.regles.map(([cible, evaluation]) => ({ type: 'evaluee_sur', cible, evaluation })),
+    ],
+    commentaires: d.id === 'INI-002' ? [comm(ARCHI, '2026-11-12', 'Deux options à comparer avant l\'arbitrage : progiciel SaaS ou évolution de l\'existant.'), comm(DECIDEUR, '2026-11-18', 'Merci de chiffrer le coût de sortie du SaaS avant la revue.')] : [],
+  })
+}
+
+// --- Revues -----------------------------------------------------------------------------------------------------------------
+type Action = { libelle: string; responsable: string; echeance: string; statut: 'a_faire' | 'fait' | 'abandonne' }
+type RevDef = { id: string; date: string; statut: 'close' | 'ordre_du_jour_valide' | 'planifiee'; instance: 'design_authority' | 'comite_architecture' | 'revue_technique'; duree: number; traite: string[]; actions: Action[] }
+const MEMBRES = [ARCHI, DECIDEUR, PORTEUR.si, PORTEUR.commerce]
+const REVUES: RevDef[] = [
+  { id: 'REV-2026-01', date: '2026-02-05', statut: 'close', instance: 'design_authority', duree: 90, traite: ['INI-005'], actions: [{ libelle: 'Cadrer le périmètre du SSO', responsable: PORTEUR.si, echeance: '2026-02-28', statut: 'fait' }] },
+  { id: 'REV-2026-02', date: '2026-03-12', statut: 'close', instance: 'design_authority', duree: 90, traite: ['INI-003'], actions: [] },
+  { id: 'REV-2026-03', date: '2026-04-09', statut: 'close', instance: 'comite_architecture', duree: 60, traite: [], actions: [{ libelle: 'Publier le cadre d\'architecture 2026', responsable: ARCHI, echeance: '2026-04-30', statut: 'fait' }] },
+  { id: 'REV-2026-04', date: '2026-05-14', statut: 'close', instance: 'design_authority', duree: 90, traite: ['INI-003'], actions: [{ libelle: 'Lancer l\'appel d\'offres du bus d\'événements', responsable: PORTEUR.si, echeance: '2026-06-15', statut: 'fait' }] },
+  { id: 'REV-2026-05', date: '2026-06-11', statut: 'close', instance: 'revue_technique', duree: 60, traite: [], actions: [] },
+  { id: 'REV-2026-06', date: '2026-07-09', statut: 'close', instance: 'design_authority', duree: 90, traite: ['INI-005'], actions: [{ libelle: 'Migrer les trois derniers SaaS vers le SSO', responsable: PORTEUR.si, echeance: '2026-09-30', statut: 'fait' }] },
+  { id: 'REV-2026-07', date: '2026-09-10', statut: 'close', instance: 'design_authority', duree: 90, traite: ['INI-004'], actions: [{ libelle: 'Valider le format de facture avec le prestataire', responsable: PORTEUR.finance, echeance: '2026-10-15', statut: 'fait' }] },
+  { id: 'REV-2026-08', date: '2026-10-08', statut: 'close', instance: 'design_authority', duree: 90, traite: ['INI-004', 'INI-007'], actions: [{ libelle: 'Documenter l\'API de facturation en OpenAPI', responsable: PORTEUR.finance, echeance: '2026-11-30', statut: 'a_faire' }, { libelle: 'Comparer deux offres d\'entrepôt de données', responsable: PORTEUR.finance, echeance: '2026-10-31', statut: 'fait' }] },
+  { id: 'REV-2026-09', date: '2026-12-03', statut: 'ordre_du_jour_valide', instance: 'design_authority', duree: 120, traite: ['INI-002'], actions: [] },
+  { id: 'REV-2027-01', date: '2027-01-14', statut: 'planifiee', instance: 'design_authority', duree: 90, traite: ['INI-006'], actions: [] },
+]
+for (const r of REVUES) {
+  const futur = r.statut !== 'close'
+  ajouter({
+    ...commun('2026-01-15', ARCHI, r.statut === 'close' ? r.date : '2026-11-25'), id: r.id, type: 'revue', titre: `${r.instance === 'design_authority' ? 'Design authority' : r.instance === 'comite_architecture' ? 'Comité d\'architecture' : 'Revue technique'} du ${r.date}`,
+    statut: r.statut, instance: r.instance, date: r.date, dureeMin: r.duree, membres: MEMBRES,
+    ordreDuJourValideLe: r.statut === 'planifiee' ? null : futur ? '2026-11-26' : r.date,
+    packEnvoyeLe: r.statut === 'close' ? r.date : null, actions: r.actions,
+    liens: r.traite.map((cible) => ({ type: 'traite', cible, sujet: 'information' })),
+    corps: r.statut === 'close' ? `## Compte rendu\n\nRevue tenue le ${r.date}. Décisions et actions consignées ci-dessus.\n` : '',
+  })
+}
+
+// --- ADR --------------------------------------------------------------------------------------------------------------------
+const section = (contexte: string, options: string, decision: string, consequences: string) =>
+  `## Contexte\n\n${contexte}\n\n## Options\n\n${options}\n\n## Décision\n\n${decision}\n\n## Conséquences\n\n${consequences}\n`
+type AdrDef = {
+  id: string; titre: string; statut: string; initiative: string; bloquant: boolean; requisAvant: string | null
+  revue?: [string, number, number, string | null]; regles?: [string, 'cree' | 'modifie' | 'deroge'][]; apps?: [string, 'time' | 'statut'][]
+  accepte?: [string, string]; remplace?: string; dateDecision?: string; corps: string
+}
+const ADRS: AdrDef[] = [
+  { id: 'ADR-001', titre: 'Retenir Kafka comme bus d\'événements', statut: 'accepte', initiative: 'INI-003', bloquant: true, requisAvant: 'REV-2026-04', revue: ['REV-2026-04', 1, 20, 'accepte'], regles: [['REG-INT-01', 'modifie']], apps: [['APP-004', 'statut']], dateDecision: '2026-05-14', corps: section('Les flux point à point se multiplient et fragilisent la chaîne de commande.', '- Kafka\n- RabbitMQ\n- Bus d\'un éditeur', 'Retenir Kafka, hébergé dans le cloud de l\'entreprise.', 'Formation des équipes ; exploitation par une équipe plateforme.') },
+  { id: 'ADR-002', titre: 'Remplacer l\'ERP par un progiciel SaaS', statut: 'propose', initiative: 'INI-002', bloquant: true, requisAvant: 'REV-2026-09', revue: ['REV-2026-09', 1, 45, null], apps: [['APP-001', 'time']], corps: section('L\'ERP actuel sort du support en 2028.', '- Progiciel SaaS\n- Évolution de l\'ERP existant\n- Développement spécifique', 'Retenir un progiciel SaaS, sous réserve de la clause de réversibilité.', 'Coût de migration élevé ; dépendance à l\'éditeur à encadrer par contrat.') },
+  { id: 'ADR-003', titre: 'Dérogation à la réversibilité pour l\'ERP SaaS', statut: 'brouillon', initiative: 'INI-002', bloquant: false, requisAvant: 'REV-2026-09', regles: [['REG-SAAS-02', 'deroge']], corps: section('L\'éditeur pressenti refuse la restitution des données dans un format ouvert.', '- Refuser la dérogation\n- Accepter avec un plan de sortie documenté', '_À rédiger._', '_À rédiger._') },
+  { id: 'ADR-004', titre: 'Choix de l\'annuaire d\'identité pour le SSO', statut: 'accepte', initiative: 'INI-005', bloquant: true, requisAvant: 'REV-2026-01', revue: ['REV-2026-01', 1, 25, 'accepte'], apps: [['APP-008', 'statut']], dateDecision: '2026-02-05', corps: section('Plusieurs SaaS gèrent leurs propres comptes.', '- Annuaire cloud\n- Annuaire sur site fédéré', 'Retenir l\'annuaire cloud avec fédération OIDC.', 'Une seule source d\'identité ; dépendance à la disponibilité du service.') },
+  { id: 'ADR-005', titre: 'Adopter le format de facture Factur-X', statut: 'accepte', initiative: 'INI-004', bloquant: false, requisAvant: 'REV-2026-07', revue: ['REV-2026-07', 1, 30, 'accepte'], dateDecision: '2026-09-10', corps: section('Le format structuré doit être choisi avec le prestataire de transmission.', '- Factur-X\n- UBL', 'Adopter Factur-X.', 'Génération du PDF structuré dans la facturation existante.') },
+  { id: 'ADR-006', titre: 'Héberger les données client dans l\'UE', statut: 'propose', initiative: 'INI-006', bloquant: false, requisAvant: 'fin_instruction', revue: ['REV-2027-01', 1, 30, null], regles: [['REG-DON-02', 'modifie']], corps: section('Le référentiel client contiendra des données personnelles.', '- Cloud européen qualifié\n- Hébergement sur site', 'Héberger dans un cloud européen qualifié.', 'Choix limité de fournisseurs ; conformité simplifiée.') },
+  { id: 'ADR-007', titre: 'Entrepôt de données sur une offre propriétaire A', statut: 'remplace', initiative: 'INI-007', bloquant: false, requisAvant: null, revue: ['REV-2026-08', 2, 20, 'accepte'], dateDecision: '2026-10-08', corps: section('Premier choix d\'entrepôt, retenu sur le prix.', '- Offre A\n- Offre B', 'Retenir l\'offre A.', 'Remplacé par ADR-008 après analyse du coût de sortie.') },
+  { id: 'ADR-008', titre: 'Entrepôt de données sur une offre ouverte B', statut: 'accepte', initiative: 'INI-007', bloquant: false, requisAvant: null, remplace: 'ADR-007', dateDecision: '2026-10-08', corps: section('Le coût de sortie de l\'offre A est jugé trop élevé.', '- Offre B (formats ouverts)\n- Statu quo', 'Retenir l\'offre B.', 'Migration des premiers jeux de données au premier trimestre.') },
+  { id: 'ADR-009', titre: 'Dérogation temporaire : facturation sans description OpenAPI', statut: 'accepte', initiative: 'INI-004', bloquant: false, requisAvant: null, revue: ['REV-2026-08', 1, 15, 'accepte'], regles: [['REG-INT-02', 'deroge']], accepte: ['NC-004', '2027-03-01'], dateDecision: '2026-10-08', corps: section('L\'API de facturation date d\'avant la règle et sera retirée.', '- Documenter maintenant\n- Déroger jusqu\'à la refonte', 'Déroger jusqu\'au 1er mars 2027.', 'À revoir à l\'échéance ; l\'action de documentation reste suivie.') },
+  { id: 'ADR-010', titre: 'Cadre d\'usage de l\'IA générative', statut: 'brouillon', initiative: 'INI-010', bloquant: false, requisAvant: null, regles: [['REG-DON-02', 'modifie']], corps: section('Des usages individuels apparaissent sans cadre.', '- Charte d\'usage\n- Interdiction', '_À rédiger._', '_À rédiger._') },
+]
+for (const d of ADRS) {
+  ajouter({
+    ...commun('2026-04-20', ARCHI, d.dateDecision ?? '2026-11-24'), id: d.id, type: 'adr', titre: d.titre, statut: d.statut, decideur: DECIDEUR,
+    dateDecision: d.dateDecision ?? null, validePar: d.statut === 'accepte' ? DECIDEUR : null,
+    liens: [
+      { type: 'decide_pour', cible: d.initiative, bloquant: d.bloquant, requisAvant: d.requisAvant },
+      ...(d.revue === undefined ? [] : [{ type: 'inscrit_a', cible: d.revue[0], ordre: d.revue[1], dureeMin: d.revue[2], issue: d.revue[3] }]),
+      ...(d.regles ?? []).map(([cible, action]) => ({ type: 'agit_sur', cible, action })),
+      ...(d.apps ?? []).map(([cible, champ]) => ({ type: 'modifie', cible, champ })),
+      ...(d.accepte === undefined ? [] : [{ type: 'accepte', cible: d.accepte[0], dateRevue: d.accepte[1] }]),
+      ...(d.remplace === undefined ? [] : [{ type: 'remplace', cible: d.remplace }]),
+    ],
+    corps: d.corps,
+  })
+}
+
+// --- Non-conformités --------------------------------------------------------------------------------------------------------
+const NCS: [string, string, 'ouverte' | 'acceptee' | 'en_remediation' | 'levee', 'mineure' | 'moyenne' | 'majeure', 'instruction' | 'audit', string, string, string | null, string | null][] = [
+  ['NC-001', 'Pas de clause de réversibilité dans le projet d\'ERP SaaS', 'ouverte', 'majeure', 'instruction', 'REG-SAAS-02', 'INI-002', null, '2026-12-15'],
+  ['NC-002', 'Accès à l\'ERP non journalisés', 'ouverte', 'moyenne', 'audit', 'REG-SEC-02', 'APP-001', null, '2027-01-31'],
+  ['NC-003', 'Flux directs entre l\'ERP et le portail', 'en_remediation', 'moyenne', 'audit', 'REG-INT-01', 'APP-001', 'G-02', '2027-06-30'],
+  ['NC-004', 'API de facturation sans description OpenAPI', 'acceptee', 'mineure', 'instruction', 'REG-INT-02', 'INI-004', null, '2027-03-01'],
+  ['NC-005', 'Compte local sur le CRM', 'levee', 'mineure', 'audit', 'REG-SAAS-01', 'APP-003', null, null],
+  ['NC-006', 'Sous-traitant du référentiel client hors UE', 'ouverte', 'mineure', 'instruction', 'REG-DON-02', 'INI-006', null, '2027-02-15'],
+  ['NC-007', 'Flux de facturation non chiffrés', 'en_remediation', 'majeure', 'audit', 'REG-SEC-01', 'APP-006', 'G-03', '2027-03-31'],
+  ['NC-008', 'Application mobile livrée sans tests automatisés', 'ouverte', 'moyenne', 'audit', 'REG-COD-01', 'APP-009', null, '2027-04-30'],
+  ['NC-009', 'Deux systèmes maîtres pour les données de pilotage', 'levee', 'moyenne', 'instruction', 'REG-DON-01', 'APP-005', null, null],
+  ['NC-010', 'Flux point à point vers la gestion des contrats', 'ouverte', 'majeure', 'audit', 'REG-INT-01', 'APP-007', null, '2027-05-31'],
+]
+for (const [id, titre, statut, gravite, source, regle, concerne, gap, echeance] of NCS) {
+  ajouter({
+    ...commun('2026-08-18', ARCHI, '2026-11-10'), id, type: 'nc', titre, statut, gravite, source, responsable: PORTEUR.si, echeance,
+    liens: [{ type: 'viole', cible: regle }, { type: 'concerne', cible: concerne }, ...(gap === null ? [] : [{ type: 'remediee_par', cible: gap }])],
+    corps: `## Constat\n\n${titre}.\n\n## Règle concernée\n\n${regle}.\n`,
+  })
+}
+
+// --- Validation puis écriture -----------------------------------------------------------------------------------------------
+const objets = brut.map((o) => {
+  const lu = Objet.safeParse(o.type === 'initiative' ? avecCompletude(Objet.parse(o) as never) : o)
+  if (!lu.success) throw new Error(`${String(o['id'])} invalide : ${JSON.stringify(lu.error.issues[0])}`)
+  return lu.data
+})
+const ids = new Set(objets.map((o) => o.id))
+if (ids.size !== objets.length) throw new Error('identifiants en double')
+const adrs = objets.filter((o): o is Adr => o.type === 'adr')
+const problemes: string[] = []
+for (const o of objets) {
+  for (const l of o.liens) if (!ids.has(l.cible)) problemes.push(`${o.id} → ${l.cible} : cible absente`)
+  for (const e of erreursCoherence(o, { adrs })) problemes.push(`${o.id} : ${JSON.stringify(e)}`)
+}
+if (problemes.length > 0) throw new Error(`jeu incohérent :\n${problemes.join('\n')}`)
+
+rmSync(SORTIE, { recursive: true, force: true })
+for (const o of objets) {
+  const dossier = join(SORTIE, DOSSIER_PAR_TYPE[o.type])
+  mkdirSync(dossier, { recursive: true })
+  writeFileSync(join(dossier, `${o.id}.md`), serialiser(o), 'utf8')
+}
+const parType = Object.entries(Object.groupBy(objets, (o) => o.type)).map(([t, l]) => `${t} ${String(l?.length)}`)
+console.info(`${String(objets.length)} objets écrits dans ${SORTIE} (${parType.join(', ')})`)

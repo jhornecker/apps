@@ -10,6 +10,22 @@ x-durcissement: &durcissement
   restart: unless-stopped
 
 services:
+  # Jeu de données fictif de démonstration, copié dans le volume du référentiel au premier démarrage seulement (jamais
+  # d'écrasement). Pas de réseau. En production : CADRE_SEEDS=0 (le référentiel réel ne doit pas recevoir de données fictives).
+  seeds:
+    <<: *durcissement
+    build: { context: ., dockerfile: packages/api/Dockerfile }
+    image: cadre/api:local
+    restart: 'no'
+    network_mode: none
+    healthcheck: { disable: true }
+    entrypoint: ['sh', '/seeds/appliquer.sh', '/seeds/referentiel', '/data/referentiel']
+    environment:
+      CADRE_SEEDS: ${CADRE_SEEDS:-1}
+    volumes:
+      - ./seeds:/seeds:ro
+      - referentiel:/data/referentiel
+
   api:
     <<: *durcissement
     build: { context: ., dockerfile: packages/api/Dockerfile }
@@ -54,6 +70,7 @@ services:
     networks: [interne, public]
     depends_on:
       rendu-python: { condition: service_healthy }
+      seeds: { condition: service_completed_successfully }
 
   front:
     <<: *durcissement
