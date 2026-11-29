@@ -23,5 +23,8 @@
   "page_introuvable": "Cette page n'existe pas.",
   "aller_au_contenu": "Aller au contenu",
   "page_introuvable_texte": "L'adresse demandée n'existe pas ou n'est plus disponible.",
-  "retour_accueil": "Retour à l'accueil"
+  "retour_accueil": "Retour à l'accueil",
+  "connexion_impossible": "Connexion impossible",
+  "connexion_impossible_texte": "Le service d'identité n'a pas répondu ou refuse la connexion. Vérifiez la configuration OIDC du serveur (émetteur, identifiant client, secret) puis réessayez.",
+  "reessayer_connexion": "Réessayer la connexion"
 }

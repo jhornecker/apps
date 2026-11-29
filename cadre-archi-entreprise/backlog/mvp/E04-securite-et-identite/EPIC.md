@@ -10,3 +10,5 @@ Connexion OIDC derrière un BFF, session sécurisée, rôles contrôlés dans le
 | MVP-E04-F02 | Session, CSRF et en-têtes | MVP-E04-F01 | non |
 | MVP-E04-F03 | Rôles et contrôle d'accès | MVP-E04-F01, MVP-E02-F04 | non |
 | MVP-E04-F04 | Configuration et secrets | MVP-E01-F01 | oui |
+| MVP-E04-F05 | CSP en développement | MVP-E04-F02 | non |
+| MVP-E04-F06 | Connexion en échec sans boucle | MVP-E04-F01, MVP-E07-F01 | non |

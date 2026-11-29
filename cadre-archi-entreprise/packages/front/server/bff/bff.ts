@@ -108,7 +108,15 @@ export const creerBff = (deps: DepsBff) => {
 
     /** Démarre la connexion : état PKCE dans un cookie scellé de courte durée, puis redirection vers l'IdP. */
     async connexion(req: RequeteBff): Promise<ReponseBff> {
-      const { url, etat } = await oidc.demarrer()
+      let demarrage
+      try {
+        demarrage = await oidc.demarrer()
+      } catch (e) {
+        // IdP injoignable, émetteur ou client mal configuré : une page dédiée, jamais la page d'erreur de Nuxt (qui relancerait la connexion).
+        console.error(JSON.stringify({ evenement: 'connexion_impossible', cause: (e as { code?: unknown }).code ?? (e as Error).name }))
+        return redirection('/connexion-impossible')
+      }
+      const { url, etat } = demarrage
       const retour = redirectionSure(req.url.searchParams.get('retour'))
       const charge = { ...etat, retour, exp: maintenantS() + DUREE_CONNEXION_S }
       const cookie = serialiserCookie(COOKIE_CONNEXION, sceller(COOKIE_CONNEXION, charge, config.cleSession), {
