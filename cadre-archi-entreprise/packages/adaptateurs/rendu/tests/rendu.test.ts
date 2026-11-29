@@ -32,6 +32,24 @@ describe('RenduDocumentsHttp', () => {
     expect(String(vu?.corps['titre']).length).toBe(300)
   })
 
+  it('poste le dossier en snake_case, listes bornées et textes coupés', async () => {
+    let vu: { url: string; corps: Record<string, unknown> } | undefined
+    const rendu = new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async (url, i) => ((vu = { url, corps: JSON.parse(i.body) as Record<string, unknown> }), reponse(200)) })
+    const dossier = {
+      initiative: { id: 'INI-001', titre: 'T', categorie: 'evolution', statut: 'brouillon', classement: null, echeance: null, sponsor: null, porteur: null, completude: 2 },
+      photographie: { date: '2026-11-29', version: 3 }, narrationParIa: true,
+      narration: { synthese: 'x'.repeat(7000), contexte: 'c', solution: 's', risques: 'r', recommandation: 'q' },
+      qualification: [], valeur: { cout: { build: 1, runAnnuel: 2, devise: 'EUR' }, nature: [], valeurAttendue: null, horizonMois: 12 },
+      enjeux: [], gaps: [], applications: [], regles: Array.from({ length: 150 }, (_, k) => ({ id: `REG-A-${String(k + 10)}`, titre: 'R', force: 'obligatoire', evaluation: 'ecart' })),
+      nonConformites: [], adrs: [], schemas: [],
+    }
+    expect(await rendu.dossier({ format: 'docx', dossier })).toEqual({ ok: true, valeur: zip })
+    expect(vu?.url).toBe('http://rendu:8000/rendu/dossier')
+    expect(vu?.corps).toMatchObject({ format: 'docx', narration_par_ia: true, photographie: { version: 3 }, valeur: { cout: { run_annuel: 2 }, horizon_mois: 12 } })
+    expect((vu?.corps['regles'] as unknown[]).length).toBe(100)
+    expect(String((vu?.corps['narration'] as { synthese: string }).synthese).length).toBe(6000)
+  })
+
   it.each([
     ['réseau coupé', () => Promise.reject(new Error('http://secret')), 'rendu_indisponible'],
     ['503', async () => reponse(503), 'rendu_indisponible'],

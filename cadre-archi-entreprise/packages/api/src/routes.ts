@@ -1,5 +1,6 @@
 import {
   composerUseCases,
+  FORMATS_DOSSIER,
   MAX_CARACTERES,
   MAX_DOCUMENTS,
   NATURES_DOCUMENT,
@@ -355,6 +356,14 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
       const r = await c.lireSchema(e)
       return r.ok ? ok({ schema: r.valeur }) : r
     },
+  )
+  // Dossier d'architecture complet (L2-E04-F02) : photographie versionnée, narration par l'assistant
+  commande(
+    serveur, deps, 'genererDossier',
+    strict({ initiative: IniId, format: z.enum(FORMATS_DOSSIER) }),
+    z.object({ degrade: z.boolean(), version: z.number().int().min(1), piece: PieceJointe }),
+    (c, e) => c.genererDossier(e),
+    { config: limiteStricte(10, 60_000) },
   )
   const cleLot = strict({ lot: z.string().max(32), cle: z.string().max(64) })
   commande(serveur, deps, 'corrigerObjetImporte', strict({

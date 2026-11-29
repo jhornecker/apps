@@ -55,6 +55,8 @@ export const PERMISSIONS = {
   genererSchema: ARCHITECTE,
   regenererSchema: ARCHITECTE,
   lireSchema: TOUS,
+  // Dossier d'architecture complet (L2-E04-F02) : photographie versionnée, narration par l'assistant
+  genererDossier: ARCHITECTE,
   // IA embarquée : propose, ne décide pas
   qualifierDepuisEdb: ARCHITECTE_PORTEUR,
   genererBrouillonAdr: ARCHITECTE,

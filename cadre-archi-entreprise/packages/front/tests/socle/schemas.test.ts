@@ -137,3 +137,26 @@ describe('OngletSchemas', () => {
   })
 })
 
+
+import GenererDossier from '~/components/fiches/GenererDossier.vue'
+
+describe('GenererDossier', () => {
+  const monterD = () => mount(GenererDossier, { props: { id: 'INI-001' }, global: { plugins: [creerI18n()], components: { Carte } } })
+  it('génère un format, annonce la version, signale le dégradé et prévient la fiche', async () => {
+    reponses['commandes/genererDossier'] = { degrade: true, version: 2, piece: { nom: 'dossier-INI-001-v2.docx' } }
+    const w = monterD()
+    await w.findAll('button').find((b) => b.text() === 'Générer en Word')?.trigger('click')
+    await flushPromises()
+    expect(appels).toEqual([{ url: 'commandes/genererDossier', corps: { initiative: 'INI-001', format: 'docx' } }])
+    expect(w.text()).toContain('Version 2 générée : dossier-INI-001-v2.docx')
+    expect(w.text()).toContain('faits mis en forme')
+    expect(w.emitted('change')).toHaveLength(1)
+  })
+  it('affiche l\'erreur traduite', async () => {
+    reponses['commandes/genererDossier'] = Object.assign(new Error('x'), { statusCode: 422, data: { erreur: { code: 'validation', detail: 'trop_de_versions' } } })
+    const w = monterD()
+    await w.findAll('button')[0]?.trigger('click')
+    await flushPromises()
+    expect(w.find('[role="alert"]').text()).toContain('99 versions')
+  })
+})

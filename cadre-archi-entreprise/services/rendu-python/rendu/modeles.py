@@ -125,3 +125,105 @@ class DemandeSchema(Gabarit):
     niveau: Literal["c1", "c2"]
     titre: Titre
     disposition: Disposition
+
+
+Narr = Annotated[str, StringConstraints(max_length=6000)]
+Court = Annotated[str, StringConstraints(max_length=2000)]
+
+
+class DossierInitiative(Strict):
+    id: Id
+    titre: Titre
+    categorie: Code
+    statut: Code
+    classement: Code | None = None
+    echeance: Annotated[str, StringConstraints(max_length=20)] | None = None
+    sponsor: Titre | None = None
+    porteur: Titre | None = None
+    completude: int = Field(ge=0, le=10)
+
+
+class Photographie(Strict):
+    date: Date
+    version: int = Field(ge=1, le=99)
+
+
+class Narration(Strict):
+    synthese: Narr
+    contexte: Narr
+    solution: Narr
+    risques: Narr
+    recommandation: Narr
+
+
+class Reponse(Strict):
+    question: Code
+    reponse: Court
+
+
+class Cout(Strict):
+    build: int = Field(ge=0)
+    run_annuel: int = Field(ge=0)
+    devise: Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
+
+
+class DossierValeur(Strict):
+    cout: Cout | None = None
+    nature: list[Code] = Field(default_factory=list, max_length=20)
+    valeur_attendue: Court | None = None
+    horizon_mois: int | None = Field(default=None, ge=1)
+
+
+class RefTitre(Strict):
+    id: Id
+    titre: Titre
+
+
+class DossierGap(RefTitre):
+    niveau: Code | None = None
+    priorite: Code
+
+
+class DossierApplication(RefTitre):
+    nature: Code
+    hebergement: Code
+    time: Code | None = None
+    effet: Code
+
+
+class DossierRegle(RefTitre):
+    force: Code
+    evaluation: Code
+
+
+class DossierNc(RefTitre):
+    gravite: Code
+    statut: Code
+
+
+class DossierAdr(RefTitre):
+    statut: Code
+    decideur: Titre
+
+
+class DossierSchema(Strict):
+    niveau: Literal["c1", "c2"]
+    titre: Titre
+    disposition: Disposition
+
+
+class DemandeDossier(Gabarit):
+    format: Literal["pptx", "docx"]
+    initiative: DossierInitiative
+    photographie: Photographie
+    narration_par_ia: bool
+    narration: Narration
+    qualification: list[Reponse] = Field(default_factory=list, max_length=20)
+    valeur: DossierValeur
+    enjeux: list[RefTitre] = Field(default_factory=list, max_length=100)
+    gaps: list[DossierGap] = Field(default_factory=list, max_length=100)
+    applications: list[DossierApplication] = Field(default_factory=list, max_length=100)
+    regles: list[DossierRegle] = Field(default_factory=list, max_length=100)
+    non_conformites: list[DossierNc] = Field(default_factory=list, max_length=100)
+    adrs: list[DossierAdr] = Field(default_factory=list, max_length=100)
+    schemas: list[DossierSchema] = Field(default_factory=list, max_length=2)
