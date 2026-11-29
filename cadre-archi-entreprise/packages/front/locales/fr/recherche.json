@@ -1,0 +1,8 @@
+{
+  "etiquette": "Recherche globale",
+  "placeholder": "Rechercher une initiative, une règle, un ID…",
+  "aucun": "Aucun résultat pour « {texte} ».",
+  "chargement": "Recherche en cours…",
+  "erreur": "La recherche a échoué. Réessayez dans un instant.",
+  "aide": "Saisissez au moins {n} caractères."
+}

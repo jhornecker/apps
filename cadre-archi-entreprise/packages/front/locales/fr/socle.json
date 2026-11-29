@@ -1,0 +1,30 @@
+{
+  "reessayer": "Réessayer",
+  "vide_titre": "Rien à afficher",
+  "vide_texte": "Aucun élément ne correspond pour l'instant.",
+  "chargement": "Chargement…",
+  "erreur_titre": "Une erreur est survenue",
+  "erreur_texte": "Impossible de charger ces informations. Réessayez dans un instant.",
+  "tableau": {
+    "filtre": "Filtrer le tableau",
+    "filtre_placeholder": "Filtrer…",
+    "tri_croissant": "Trié par ordre croissant",
+    "tri_decroissant": "Trié par ordre décroissant",
+    "trier": "Trier par {colonne}",
+    "aucun_resultat": "Aucune ligne ne correspond au filtre « {filtre} ».",
+    "lignes": "{n} ligne | {n} lignes"
+  },
+  "session": {
+    "connexion": "Se connecter",
+    "deconnexion": "Se déconnecter",
+    "compte": "Compte de {nom}",
+    "inconnu": "Utilisateur"
+  },
+  "role": {
+    "architecte": "Architecte",
+    "decideur": "Décideur",
+    "porteur": "Porteur d'initiative",
+    "lecteur": "Lecteur"
+  },
+  "fil": "Fil d'Ariane"
+}
