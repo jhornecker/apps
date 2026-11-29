@@ -40,7 +40,9 @@
     "matrice_retirer": "Retirer ce lien de la matrice",
     "import_corriger": "Corriger l'objet importé",
     "import_fusionner": "Fusionner avec un objet existant",
-    "inscrire_adr": "Inscrire un ADR à l'ordre du jour"
+    "inscrire_adr": "Inscrire un ADR à l'ordre du jour",
+    "changer_statut_regle": "Changer le statut",
+    "changer_statut_application": "Changer le statut"
   },
   "champ": {
     "vers": "Nouvelle étape",

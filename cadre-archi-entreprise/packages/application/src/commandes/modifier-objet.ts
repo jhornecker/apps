@@ -19,12 +19,11 @@ const roleSurObjet = (objet: Objet, utilisateur: Utilisateur): boolean => {
 
 /**
  * Champs modifiables **pour cet utilisateur et dans l'état actuel** de l'objet : vide si rien n'est permis (rôle,
- * propriété, statut final, type à commande dédiée). Pure ; partagée avec `LireFiche`, qui la rend au front.
+ * propriété, statut final). Pure ; partagée avec `LireFiche`, qui la rend au front. Pour `regle` et `application`, la liste est
+ * celle du formulaire : l'écriture passe par leurs commandes dédiées, qui contrôlent le rôle (architecte).
  */
 export const champsModifiablesPour = (objet: Objet, utilisateur: Utilisateur): readonly string[] =>
-  TYPES_A_COMMANDE_DEDIEE.includes(objet.type) || !estModifiable(objet.type, objet.statut) || !roleSurObjet(objet, utilisateur)
-    ? []
-    : champsModifiables(objet.type)
+  !estModifiable(objet.type, objet.statut) || !roleSurObjet(objet, utilisateur) ? [] : champsModifiables(objet.type)
 
 /** Normalisé par le schéma puis comparé sans les champs posés par le serveur : seul un vrai changement fait une version. */
 const stable = (o: Objet): string => JSON.stringify({ ...o, modifieLe: '', modifiePar: '' })

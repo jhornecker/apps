@@ -1,0 +1,222 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { lireErreurApi } from '~/utils/actions'
+import { champsEnEdition, commandeEdition, construireModification, racineDe, valeurInitiale, type ChampEdition } from '~/utils/edition'
+import type { FicheApi, FicheVue } from '~/utils/fiches/types'
+
+/**
+ * Modification sur place d'une fiche : les champs que le serveur annonce modifiables passent en saisie, tous les autres
+ * (identifiant, statut, auteur, dates) restent en lecture. Le formulaire est généré depuis des descripteurs ; seul ce qui a
+ * changé est envoyé. La validation qui fait foi est celle du serveur.
+ */
+const props = defineProps<{ fiche: FicheVue }>()
+const emit = defineEmits<{ enregistre: []; annule: [] }>()
+const { t, te } = useI18n()
+const { date } = useFormat()
+const api = useApi()
+
+const champs = computed(() => champsEnEdition(props.fiche.type, props.fiche.modifiable))
+const saisie = ref<Record<string, string>>(Object.fromEntries(champs.value.map((c) => [c.cle, valeurInitiale(props.fiche.brut, c.cle)])))
+const erreurs = ref<Record<string, string>>({})
+const message = ref('')
+const conflit = ref<{ auteur: string; date: string } | undefined>(undefined)
+const envoi = ref(false)
+const racine = ref<HTMLElement | null>(null)
+
+const nom = (cle: string): string => cle.replaceAll('.', '_')
+const id = (c: ChampEdition): string => `e-${nom(c.cle)}`
+const libelle = (c: ChampEdition): string => {
+  if (te(`edition.champ.${nom(c.cle)}`)) return t(`edition.champ.${nom(c.cle)}`)
+  return te(`fiche.champ.${c.cle}`) ? t(`fiche.champ.${c.cle}`) : c.cle
+}
+const option = (espace: string, code: string): string => (te(`choix.${espace}.${code}`) ? t(`choix.${espace}.${code}`) : code)
+const figes = computed(() => (['id', 'statut', 'creePar', 'creeLe', 'modifiePar', 'modifieLe'] as const).map((cle) => ({ cle, valeur: String(props.fiche.brut[cle] ?? '') })).filter((f) => f.valeur !== ''))
+const affichageFige = (cle: string, valeur: string): string => (cle === 'creeLe' || cle === 'modifieLe' ? date(valeur) : cle === 'statut' ? (te(`statut.${props.fiche.type}.${valeur}`) ? t(`statut.${props.fiche.type}.${valeur}`) : valeur) : valeur)
+
+onMounted(() => {
+  const premier = racine.value?.querySelector<HTMLElement>('input, select, textarea')
+  premier?.focus()
+})
+
+const messageErreur = (e: unknown): { cle?: string; texte: string } => {
+  const err = lireErreurApi(e)
+  const champ = err.chemin === undefined ? undefined : champs.value.find((c) => err.chemin === c.cle || err.chemin?.startsWith(`${c.cle}.`) || err.chemin === racineDe(c))
+  const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
+  const libelleChamp = champ === undefined ? (err.chemin ?? '') : libelle(champ)
+  return { ...(champ === undefined ? {} : { cle: champ.cle }), texte: te(cle) ? t(cle, { champ: libelleChamp }) : t('erreur.generique') }
+}
+
+const enregistrer = async (forcer = false): Promise<void> => {
+  if (envoi.value) return
+  message.value = ''
+  conflit.value = undefined
+  const { corps, erreurs: erreursLocales, vide } = construireModification(props.fiche.type, champs.value, saisie.value, props.fiche.brut)
+  erreurs.value = Object.fromEntries(erreursLocales.map((e) => [e.cle, t(`edition.erreur.${e.code}`)]))
+  if (erreursLocales.length > 0) return
+  if (vide) {
+    message.value = t('edition.aucune_modification')
+    return
+  }
+  envoi.value = true
+  try {
+    if (!forcer) {
+      // Modification concurrente : granularité du jour (`modifieLe` est une date), sans verrou ; rien n'est perdu, l'autre version reste dans l'historique.
+      const frais = (await api.lire<FicheApi>(`objets/${encodeURIComponent(props.fiche.id)}`)).objet
+      if (frais['modifieLe'] !== props.fiche.brut['modifieLe'] || frais['modifiePar'] !== props.fiche.brut['modifiePar']) {
+        conflit.value = { auteur: String(frais['modifiePar'] ?? ''), date: date(String(frais['modifieLe'] ?? '')) }
+        return
+      }
+    }
+    await api.ecrire(`commandes/${commandeEdition(props.fiche.type).commande}`, 'POST', corps)
+    emit('enregistre')
+  } catch (e) {
+    const m = messageErreur(e)
+    if (m.cle === undefined) message.value = m.texte
+    else erreurs.value = { [m.cle]: m.texte }
+  } finally {
+    envoi.value = false
+  }
+}
+</script>
+
+<template>
+  <Carte :titre="t('edition.titre')">
+    <form
+      ref="racine"
+      class="edition"
+      novalidate
+      @submit.prevent="enregistrer(false)"
+    >
+      <dl class="figes">
+        <template
+          v-for="f in figes"
+          :key="f.cle"
+        >
+          <dt>{{ t(`edition.fige.${f.cle}`) }}</dt>
+          <dd :title="t('edition.non_modifiable')">
+            {{ affichageFige(f.cle, f.valeur) }}
+          </dd>
+        </template>
+      </dl>
+
+      <div
+        v-for="c in champs"
+        :key="c.cle"
+        class="champ"
+      >
+        <label :for="id(c)">{{ libelle(c) }}<span v-if="c.requis"> *</span></label>
+        <select
+          v-if="c.kind === 'choix' && c.options && c.espace"
+          :id="id(c)"
+          v-model="saisie[c.cle]"
+          :aria-invalid="erreurs[c.cle] ? 'true' : undefined"
+          :aria-describedby="erreurs[c.cle] ? `${id(c)}-erreur` : undefined"
+        >
+          <option
+            v-if="c.nullable"
+            value=""
+          >
+            {{ t('edition.choisir') }}
+          </option>
+          <option
+            v-for="o in c.options"
+            :key="o"
+            :value="o"
+          >
+            {{ option(c.espace, o) }}
+          </option>
+        </select>
+        <textarea
+          v-else-if="c.kind === 'long'"
+          :id="id(c)"
+          v-model="saisie[c.cle]"
+          :rows="c.cle === 'corps' ? 10 : 4"
+          :aria-invalid="erreurs[c.cle] ? 'true' : undefined"
+          :aria-describedby="erreurs[c.cle] ? `${id(c)}-erreur` : undefined"
+        />
+        <input
+          v-else
+          :id="id(c)"
+          v-model="saisie[c.cle]"
+          :type="c.kind === 'date' ? 'date' : 'text'"
+          :inputmode="c.kind === 'nombre' ? 'decimal' : undefined"
+          :placeholder="c.exemple"
+          :aria-invalid="erreurs[c.cle] ? 'true' : undefined"
+          :aria-describedby="erreurs[c.cle] ? `${id(c)}-erreur` : c.kind === 'liste' ? `${id(c)}-aide` : undefined"
+        >
+        <p
+          v-if="c.kind === 'liste'"
+          :id="`${id(c)}-aide`"
+          class="aide"
+        >
+          {{ t('edition.aide_liste') }}
+        </p>
+        <p
+          v-if="erreurs[c.cle]"
+          :id="`${id(c)}-erreur`"
+          class="erreur"
+        >
+          {{ erreurs[c.cle] }}
+        </p>
+      </div>
+
+      <p
+        v-if="message"
+        class="erreur"
+        role="alert"
+      >
+        {{ message }}
+      </p>
+      <div
+        v-if="conflit"
+        class="conflit"
+        role="alert"
+      >
+        <p>{{ t('edition.conflit', { auteur: conflit.auteur, date: conflit.date }) }}</p>
+        <button
+          type="button"
+          class="secondaire"
+          :disabled="envoi"
+          @click="enregistrer(true)"
+        >
+          {{ t('edition.enregistrer_quand_meme') }}
+        </button>
+      </div>
+      <div class="boutons">
+        <button
+          type="button"
+          class="secondaire"
+          @click="emit('annule')"
+        >
+          {{ t('edition.annuler') }}
+        </button>
+        <button
+          type="submit"
+          :disabled="envoi"
+        >
+          {{ envoi ? t('edition.envoi') : t('edition.enregistrer') }}
+        </button>
+      </div>
+    </form>
+  </Carte>
+</template>
+
+<style scoped>
+.edition { display: grid; gap: 1rem; }
+.figes { display: grid; grid-template-columns: minmax(8rem, 12rem) 1fr; gap: 0.35rem 1.5rem; margin: 0; padding-bottom: 0.75rem; border-bottom: 1px solid var(--bordure); }
+.figes dt { color: var(--texte-secondaire); }
+.figes dd { margin: 0; color: var(--texte-secondaire); overflow-wrap: anywhere; }
+.champ { display: grid; gap: 0.3rem; }
+label { font-weight: 600; font-size: 0.9rem; }
+input[type='text'], input[type='date'], select, textarea { font: inherit; padding: 0.45rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: var(--statut-ecart); }
+.aide { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
+.erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.875rem; }
+.conflit { display: grid; gap: 0.5rem; padding: 0.75rem 1rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); }
+.conflit p { margin: 0; }
+.boutons { display: flex; justify-content: flex-end; gap: 0.6rem; }
+button { font: inherit; padding: 0.45rem 1.1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
+button.secondaire { background: var(--surface); color: var(--couleur-accent); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+</style>

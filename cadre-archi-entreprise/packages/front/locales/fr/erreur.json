@@ -32,7 +32,11 @@
     "nombre_documents_invalide": "Fournissez entre 1 et 5 documents.",
     "documents_trop_longs": "Les documents dépassent 200 000 caractères au total.",
     "document_vide": "Un document est vide.",
-    "journal_envois_illisible": "Le journal d'envoi des alertes est illisible : aucun mail n'a été envoyé. Vérifiez le dossier parametrage du référentiel."
+    "journal_envois_illisible": "Le journal d'envoi des alertes est illisible : aucun mail n'a été envoyé. Vérifiez le dossier parametrage du référentiel.",
+    "champ_non_modifiable": "Ce champ ne peut pas être modifié.",
+    "trop_long": "Le texte est trop long.",
+    "aucun_champ": "Aucune modification à enregistrer.",
+    "modifier_par_commande_dediee": "Cet objet se modifie par une autre commande."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez."

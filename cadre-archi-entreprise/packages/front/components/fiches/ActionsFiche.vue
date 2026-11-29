@@ -5,11 +5,13 @@ import { actionsVisibles, type ActionConfig } from '~/utils/actions'
 import type { ObjetApi } from '~/utils/fiches/types'
 
 /** Actions du haut de fiche (modifier, changer d'état…) : celles que le rôle et l'état de l'objet permettent. */
-const props = defineProps<{ objet: ObjetApi }>()
-const emit = defineEmits<{ change: [] }>()
+const props = defineProps<{ objet: ObjetApi; modifiable?: readonly string[]; enEdition?: boolean }>()
+const emit = defineEmits<{ change: []; modifier: [] }>()
 const { t } = useI18n()
 const { etat } = useSession()
 const actions = computed(() => actionsVisibles(props.objet.type, props.objet, etat.value.roles))
+/** « Modifier » : proposé quand le serveur annonce au moins un champ modifiable pour cet utilisateur et cet état. */
+const peutModifier = computed(() => (props.modifiable?.length ?? 0) > 0 && props.enEdition !== true)
 const ouverte = ref<ActionConfig | undefined>(undefined)
 /** Résultat de « Rédiger un ADR avec l'assistant » : l'ADR créé, et si le gabarit a remplacé la rédaction. */
 const retour = ref<{ id: string; degrade: boolean } | undefined>(undefined)
@@ -23,11 +25,19 @@ const fait = (resultat?: unknown): void => {
 
 <template>
   <div
-    v-if="actions.length > 0"
+    v-if="actions.length > 0 || peutModifier"
     class="actions"
     role="group"
     :aria-label="t('action.actions')"
   >
+    <button
+      v-if="peutModifier"
+      type="button"
+      class="modifier"
+      @click="emit('modifier')"
+    >
+      {{ t('edition.bouton') }}
+    </button>
     <button
       v-for="a in actions"
       :key="a.cle"

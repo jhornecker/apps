@@ -13,6 +13,8 @@ const id = computed(() => String(route.params['id']))
 const etat = ref<'chargement' | 'introuvable' | 'refuse' | 'erreur' | 'pret'>('chargement')
 const fiche = ref<FicheVue | undefined>(undefined)
 const onglet = ref('synthese')
+/** Mode modification : la synthèse passe en saisie, seuls les champs modifiables pour cet utilisateur sont éditables. */
+const edition = ref(false)
 const formater = useFormatChamp()
 
 const charger = async (): Promise<void> => {
@@ -43,6 +45,7 @@ onMounted(charger)
 watch(id, () => {
   etat.value = 'chargement'
   onglet.value = 'synthese'
+  edition.value = false
   void charger()
 })
 
@@ -81,7 +84,10 @@ const type = computed(() => typeDeId(id.value))
     <FicheBandeau :fiche="fiche" />
     <ActionsFiche
       :objet="fiche.brut"
+      :modifiable="fiche.modifiable"
+      :en-edition="edition"
       @change="charger"
+      @modifier="edition = true; onglet = 'synthese'"
     />
     <Onglets
       v-model="onglet"
@@ -92,8 +98,14 @@ const type = computed(() => typeDeId(id.value))
         v-if="onglet === 'synthese'"
         class="synthese"
       >
+        <FormulaireEdition
+          v-if="edition"
+          :fiche="fiche"
+          @annule="edition = false"
+          @enregistre="edition = false; charger()"
+        />
         <Carte
-          v-if="fiche.attributs.length > 0"
+          v-if="!edition && fiche.attributs.length > 0"
           :titre="t('fiche.synthese.attributs')"
         >
           <dl class="attributs">
@@ -115,7 +127,7 @@ const type = computed(() => typeDeId(id.value))
           </dl>
         </Carte>
         <Carte
-          v-if="fiche.corps"
+          v-if="!edition && fiche.corps"
           :titre="t('fiche.synthese.corps')"
         >
           <Markdown :source="fiche.corps" />
