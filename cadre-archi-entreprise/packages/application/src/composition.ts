@@ -20,10 +20,11 @@ import {
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes, type DepsImport,
 } from './commandes/import.ts'
 import { listerLotsImport, lireLotImport, obtenirGabarit } from './requetes/import.ts'
+import { genererBrouillonAdr, qualifierDepuisEdb, type DepsAssistant } from './commandes/assistant.ts'
 import type { StockageDocuments } from './ports/stockage-documents.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & DepsImport & { documents: StockageDocuments; tailleMaxDocument?: number }
+export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & { documents: StockageDocuments; tailleMaxDocument?: number }
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
@@ -55,6 +56,9 @@ export const composerUseCases = (deps: DepsApplication) => {
     inscrireAdrARevue: inscrireAdrARevue(deps),
     deciderAdr: deciderAdr(deps),
     remplacerAdr: remplacerAdr(deps),
+    // IA embarquée
+    qualifierDepuisEdb: qualifierDepuisEdb(deps),
+    genererBrouillonAdr: genererBrouillonAdr(deps),
     // Non-conformités et référentiel
     ouvrirNc: ouvrirNc(deps),
     accepterNcParDerogation: accepterNcParDerogation(deps),

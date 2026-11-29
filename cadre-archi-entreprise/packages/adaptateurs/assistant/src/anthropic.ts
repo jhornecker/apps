@@ -1,0 +1,51 @@
+import { err, ok, type Result } from '@cadre/domaine'
+import type { Assistant, DemandeAssistant, ErreurAssistant, ReponseAssistant } from '@cadre/application'
+import { z } from 'zod'
+import { posterJson, DELAI_DEFAUT_MS, type Fetch } from './http.ts'
+import { delimiter, type Prompt } from './prompts.ts'
+
+const Reponse = z.object({
+  model: z.string().optional(),
+  content: z.array(z.object({ type: z.string(), text: z.string().optional() })),
+  usage: z.object({ input_tokens: z.number(), output_tokens: z.number() }).optional(),
+})
+
+export type OptionsAnthropic = {
+  readonly url: string
+  readonly modele: string
+  readonly cle: string
+  readonly delaiMs?: number | undefined
+  readonly maxJetons?: number | undefined
+  readonly fetch: Fetch
+  readonly prompts: Readonly<Record<DemandeAssistant['usage'], Prompt>>
+}
+
+/** Anthropic : `POST <url>/v1/messages`. Le schéma de sortie est donné dans le prompt système. */
+export class AssistantAnthropic implements Assistant {
+  readonly actif = true
+  constructor(private readonly o: OptionsAnthropic) {}
+
+  async completer(demande: DemandeAssistant): Promise<Result<ReponseAssistant, ErreurAssistant>> {
+    const prompt = this.o.prompts[demande.usage]
+    const r = await posterJson(
+      this.o.fetch,
+      `${this.o.url.replace(/\/+$/, '')}/v1/messages`,
+      { 'x-api-key': this.o.cle, 'anthropic-version': '2023-06-01' },
+      {
+        model: this.o.modele,
+        max_tokens: this.o.maxJetons ?? 4096,
+        system: `${prompt.texte}\n\nSchéma JSON de la sortie :\n${JSON.stringify(demande.schemaSortie)}`,
+        messages: [{ role: 'user', content: delimiter(demande.donnees) }],
+      },
+      this.o.delaiMs ?? DELAI_DEFAUT_MS,
+    )
+    if (!r.ok) return r
+    const lu = Reponse.safeParse(r.valeur)
+    const texte = lu.success ? lu.data.content.find((c) => c.type === 'text')?.text : undefined
+    if (!lu.success || texte === undefined) return err({ code: 'assistant_erreur' })
+    return ok({
+      contenu: texte, modele: lu.data.model ?? this.o.modele, versionPrompt: prompt.version,
+      jetonsEntree: lu.data.usage?.input_tokens ?? 0, jetonsSortie: lu.data.usage?.output_tokens ?? 0,
+    })
+  }
+}

@@ -37,12 +37,23 @@
 6. **Sortie invalide d'une qualification ou d'un ADR** : l'appel est rejeté en entier (aucune écriture) ; l'utilisateur peut relancer.
 
 ## Critères de sortie de l'epic
-- [ ] `pnpm verifier` passe
-- [ ] Aucun appel de LLM hors du port ; aucun SDK
-- [ ] Sortie validée par schéma ; sortie invalide rejetée sans écriture
-- [ ] Chaque appel tracé (modèle, version de prompt, objet, durée, jetons), sans contenu ni clé
-- [ ] Mode dégradé complet : sans clé, qualification annoncée indisponible et brouillon d'ADR en gabarit
-- [ ] Une réponse validée par un humain n'est jamais écrasée ; tout ce que produit l'IA est non validé ou en brouillon
+- [x] `pnpm verifier` passe
+- [x] Aucun appel de LLM hors du port ; aucun SDK
+- [x] Sortie validée par schéma ; sortie invalide rejetée sans écriture
+- [x] Chaque appel tracé (modèle, version de prompt, objet, durée, jetons), sans contenu ni clé
+- [x] Mode dégradé complet : sans clé, qualification annoncée indisponible et brouillon d'ADR en gabarit
+- [x] Une réponse validée par un humain n'est jamais écrasée ; tout ce que produit l'IA est non validé ou en brouillon
 
 ## Bilan
-_À écrire en fin d'epic._
+- `pnpm verifier` : 1 098 tests, 0 violation dependency-cruiser. Livré en un seul lot (L1) : port `Assistant` + `JournalIa` (application), `AssistantCompatibleOpenAi`, `AssistantAnthropic`, `AssistantAucun`, `JournalIaFichier` et fabrique `creerAssistant` (adaptateur `assistant`, prompts `fr` versionnés embarqués à la compilation), commandes `QualifierDepuisEdb` et `GenererBrouillonAdr`, deux routes (corps plafonné, 413, limite stricte 10/min), action « Rédiger un ADR avec l'assistant » et section « Proposer des réponses depuis un document » de l'onglet Qualification, avec annonce du mode dégradé.
+- Tests : use cases avec `AssistantFactice` (réponses validées, non validées préservées, sortie invalide rejetée sans écriture, dégradé indisponible/quota/inactif, rôles) ; contrat des deux adaptateurs avec `fetch` simulé (statuts, délai, clé absente des erreurs, données délimitées) ; routes de l'API.
+- Corrigé en cours de route : verrou d'écriture imbriqué dans `qualifierDepuisEdb` (interblocage) ; prompts lus sur disque, introuvables dans le bundle de l'API (désormais importés comme texte, `--loader:.md=text`).
+- **Audit indépendant non fait** : seule une relecture par l'auteur a eu lieu ; à passer avant de pousser.
+- **Dette / écarts assumés**
+  1. **Réseau de l'API** : dans `docker-compose.yml`, l'API est sur le réseau `interne` sans accès sortant. Un fournisseur public (OpenAI, Anthropic) n'est donc joignable qu'après ajout d'un réseau de sortie ou d'un relais ; un serveur local (Ollama, vLLM) sur `interne` fonctionne tel quel. Décision de déploiement laissée à l'exploitant.
+  2. Jeu de calibrage réel absent (hypothèse 5) : prompts non éprouvés sur de vrais documents ni sur de vrais modèles ; les adaptateurs n'ont été testés que contre un `fetch` simulé, jamais contre un fournisseur réel.
+  3. Texte collé seulement (hypothèse 2) ; pas de réessai (hypothèse 4) ; une seule langue de prompt.
+  4. Anthropic : le schéma est donné dans le prompt système et la sortie n'est pas contrainte ; un modèle qui entoure son JSON de texte voit sa sortie rejetée (`sortie_assistant_invalide`), jamais réparée.
+  5. Les traces ne sont pas consultables dans l'application (fichier JSONL seulement) ; pas de rotation.
+  6. Pas de test de composant ni de parcours Playwright pour les deux écrans IA.
+- Prochain epic : E10 (sorties pptx), puis E11 (notifications).

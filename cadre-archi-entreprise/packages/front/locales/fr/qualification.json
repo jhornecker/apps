@@ -17,5 +17,18 @@
     "integrations": "Avec quels systèmes s'intègre-t-elle ?",
     "contraintes": "Quelles contraintes (sécurité, réglementaire, délais) ?",
     "dureeDeVie": "Quelle durée de vie attendue ?"
+  },
+  "assistant": {
+    "titre": "Proposer des réponses depuis un document",
+    "aide": "Collez le texte d'une expression de besoin ou d'une étude d'opportunité. L'assistant propose des réponses, non validées, avec leur source ; une réponse déjà validée n'est jamais remplacée.",
+    "nature": "Nature du document",
+    "nom": "Nom du document",
+    "texte": "Texte du document",
+    "proposer": "Proposer des réponses",
+    "degrade": "L'assistant n'est pas disponible : aucune réponse n'a été proposée, vous pouvez répondre à la main.",
+    "resultat": "{n} réponse(s) proposée(s), à relire et à valider.",
+    "ignorees": "{n} question(s) déjà validée(s) n'ont pas été modifiées.",
+    "contradictions": "Contradictions signalées :",
+    "extrait": "{source} : « {extrait} »"
   }
 }

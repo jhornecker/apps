@@ -49,6 +49,7 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
     { cle: 'toucher_application', commande: 'lierInitiative', roles: ARCH, constantes: { action: 'ajouter', 'lien.type': 'touche' }, champs: [requis({ cle: 'lien.cible', kind: 'id', exemple: 'APP-001' }), choix('lien.nature', 'lien_nature', ['cree', 'modifie', 'decommissionne'])] },
     { cle: 'evaluer_regle', commande: 'evaluerRegle', roles: ARCH, champs: [requis({ cle: 'regle', kind: 'id', exemple: 'REG-DON-01' }), choix('evaluation', 'lien_evaluation', ['conforme', 'ecart', 'a_confirmer'])] },
     { cle: 'rediger_adr', commande: 'redigerBrouillonAdr', roles: ARCH, champId: 'initiative.id', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'texte' }), { cle: 'corps', kind: 'long' }, { cle: 'initiative.bloquant', kind: 'booleen', requis: true }, { cle: 'initiative.requisAvant', kind: 'texte', exemple: 'REV-2026-12' }] },
+    { cle: 'rediger_adr_assistant', commande: 'genererBrouillonAdr', roles: ARCH, champId: 'initiative', champs: [requis({ cle: 'decideur', kind: 'texte' }), { cle: 'titre', kind: 'texte' }, { cle: 'bloquant', kind: 'booleen', requis: true }, { cle: 'requisAvant', kind: 'texte', exemple: 'REV-2026-12' }] },
     { cle: 'ouvrir_nc', commande: 'ouvrirNc', roles: ARCH, champId: 'concerne', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'regle', kind: 'id', exemple: 'REG-DON-01' }), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit'])] },
   ],
   adr: [
@@ -143,15 +144,16 @@ export const creationVisible = (rubrique: string, roles: readonly string[]): Act
   return c !== undefined && c.roles.some((r) => roles.includes(r)) ? c : undefined
 }
 
-export type ErreurApi = { statut: number | undefined; code: string; chemin: string | undefined }
+export type ErreurApi = { statut: number | undefined; code: string; chemin: string | undefined; detail?: string | undefined }
 
 /** Lit l'erreur d'un appel (FetchError) : code neutre du corps `{ erreur: { code, chemin? } }`, sinon `inconnue`. */
 export const lireErreurApi = (e: unknown): ErreurApi => {
-  const x = e as { statusCode?: number; status?: number; data?: { erreur?: { code?: unknown; chemin?: unknown } } } | null
+  const x = e as { statusCode?: number; status?: number; data?: { erreur?: { code?: unknown; chemin?: unknown; detail?: unknown } } } | null
   const corps = x?.data?.erreur
   return {
     statut: x?.statusCode ?? x?.status,
     code: typeof corps?.code === 'string' ? corps.code : 'inconnue',
+    detail: typeof corps?.detail === 'string' ? corps.detail : undefined,
     chemin: typeof corps?.chemin === 'string' && corps.chemin !== '' ? corps.chemin : undefined,
   }
 }

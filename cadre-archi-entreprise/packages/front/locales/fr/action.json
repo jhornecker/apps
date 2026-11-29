@@ -15,6 +15,7 @@
     "toucher_application": "Toucher une application",
     "evaluer_regle": "Évaluer une règle",
     "rediger_adr": "Rédiger un ADR",
+    "rediger_adr_assistant": "Rédiger un ADR avec l'assistant",
     "ouvrir_nc": "Ouvrir une non-conformité",
     "proposer": "Proposer l'ADR",
     "inscrire": "Inscrire à une revue",
@@ -87,7 +88,11 @@
     "id": "ID",
     "instance": "Instance",
     "date": "Date",
-    "avec": "Fusionner avec (ID)"
+    "avec": "Fusionner avec (ID)",
+    "bloquant": "Bloquant pour l'initiative",
+    "requisAvant": "Requis avant (revue, fin_instruction ou date)"
   },
-  "aide": {}
+  "aide": {},
+  "adr_genere": "Brouillon d'ADR rédigé par l'assistant : à relire et à valider.",
+  "adr_gabarit": "Assistant indisponible : ADR créé avec le gabarit, sections à écrire."
 }
