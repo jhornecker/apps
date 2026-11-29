@@ -1,3 +1,5 @@
+import { terminerSession } from '~/utils/session'
+
 export type Role = 'architecte' | 'decideur' | 'porteur' | 'lecteur'
 type EtatSession = { chargee: boolean; connecte: boolean; nom: string | null; roles: readonly string[] }
 
@@ -18,6 +20,13 @@ export const useSession = () => {
       etat.value = { chargee: true, connecte: false, nom: null, roles: [] }
     }
   }
+  /** Termine la session (BFF, puis IdP si indiqué). Relance l'erreur si la session n'a pas pu être terminée : l'état reste inchangé. */
+  const deconnecter = async (): Promise<void> => {
+    const { cible } = await terminerSession($fetch as never)
+    api.oublier()
+    etat.value = { chargee: true, connecte: false, nom: null, roles: [] }
+    await navigateTo(cible, { external: true })
+  }
   const aRole = (...roles: Role[]): boolean => roles.some((r) => etat.value.roles.includes(r))
-  return { etat, charger, aRole }
+  return { etat, charger, deconnecter, aRole }
 }
