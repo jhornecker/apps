@@ -20,9 +20,12 @@ const erreursChamp = ref<Record<string, string>>({})
 const message = ref('')
 const envoi = ref(false)
 const nom = (cle: string): string => cle.replaceAll('.', '_')
-/** Libellé d'un champ : `action.champ.*`, sinon le libellé du champ d'objet (`fiche.champ.*`), sinon la clé. */
+/** Libellé d'un champ : propre à l'action, sinon `action.champ.*`, sinon le libellé du champ d'objet (`fiche.champ.*`), sinon la clé. */
 const libelleChamp = (cle: string): string => {
   const dernier = cle.split('.').pop() ?? cle
+  // Libellé propre à l'action (`action.libelle.<action>.<champ>`) : « ADR à inscrire » plutôt que le générique « ID ».
+  const propre = `action.libelle.${props.action.cle}.${nom(cle)}`
+  if (te(propre)) return t(propre)
   if (te(`action.champ.${nom(cle)}`)) return t(`action.champ.${nom(cle)}`)
   return te(`fiche.champ.${dernier}`) ? t(`fiche.champ.${dernier}`) : dernier
 }

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi, type ActionConfig } from '~/utils/actions'
-import { estId } from '~/utils/ids'
+import { estId, typeDeId } from '~/utils/ids'
+import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
 import type { FicheVue } from '~/utils/fiches/types'
 
 /**
@@ -37,6 +38,17 @@ const ajouterAction = (): void => {
   brouillonAction.value = { libelle: '', responsable: '', echeance: '' }
 }
 const peutGerer = computed(() => aRole('architecte'))
+/** Sujet ajouté à la main par recherche (ADR ou initiative) : il rejoint la liste proposée, coché, avant validation. */
+const ajout = ref('')
+watch(ajout, (id) => {
+  if (id === '') return
+  const type = typeDeId(id)
+  if ((type === 'adr' || type === 'initiative') && !propositions.value.some((s) => s.id === id)) {
+    propositions.value = [...propositions.value, { type, id, raisons: ['ajout_manuel'], reports: 0, signale: false }]
+    retenus.value = { ...retenus.value, [id]: true }
+  }
+  ajout.value = ''
+})
 const peutDecider = computed(() => aRole('decideur'))
 const erreur = (e: unknown): void => {
   const err = lireErreurApi(e)
@@ -154,6 +166,14 @@ const decider = (adr: string): void => {
         </li>
       </ol>
       <template v-if="peutGerer && !cloturee">
+        <div class="ajout">
+          <label for="seance-ajout">{{ t('seance.ajouter_sujet') }}</label>
+          <ReferenceRecherche
+            id="seance-ajout"
+            v-model="ajout"
+            :types="['adr', 'initiative']"
+          />
+        </div>
         <div
           v-if="propositions.length > 0"
           class="propositions"

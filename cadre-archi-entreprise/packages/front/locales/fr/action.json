@@ -39,7 +39,8 @@
     "matrice_ajouter": "Viser ce gap avec l'initiative",
     "matrice_retirer": "Retirer ce lien de la matrice",
     "import_corriger": "Corriger l'objet importé",
-    "import_fusionner": "Fusionner avec un objet existant"
+    "import_fusionner": "Fusionner avec un objet existant",
+    "inscrire_adr": "Inscrire un ADR à l'ordre du jour"
   },
   "champ": {
     "vers": "Nouvelle étape",
@@ -96,5 +97,10 @@
   },
   "aide": {},
   "adr_genere": "Brouillon d'ADR rédigé par l'assistant : à relire et à valider.",
-  "adr_gabarit": "Assistant indisponible : ADR créé avec le gabarit, sections à écrire."
+  "adr_gabarit": "Assistant indisponible : ADR créé avec le gabarit, sections à écrire.",
+  "libelle": {
+    "inscrire_adr": {
+      "id": "ADR à inscrire"
+    }
+  }
 }
