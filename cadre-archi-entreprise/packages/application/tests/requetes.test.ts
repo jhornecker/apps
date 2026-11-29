@@ -1,0 +1,154 @@
+import { Objet, type AdrId, type EnjId, type ObjetId } from '@cadre/domaine'
+import { describe, expect, it } from 'vitest'
+import { adrEnAttente, flash, lireFiche, listerObjets, matriceGaps, proposerAdr, rechercher } from '../src/index.ts'
+import { enjeu, gap } from '../src/contrats/index.ts'
+import { monde, objets } from './outils.ts'
+
+const gapDe = (id: string, liens: object[] = [], surcharge: object = {}) => Objet.parse({ ...gap(), id, titre: `Gap ${id}`, liens, ...surcharge })
+const lien = (cible: string, niveau: 'reduit' | 'contribue') => ({ type: 'vise', cible, niveau })
+
+describe('LireFiche', () => {
+  it('rend l\'objet, les voisins sortants (cible absente = null) et entrants', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(enjeu(), gap(), objets.initiative({ liens: [{ type: 'vise', cible: 'G-03', niveau: 'reduit' }] }))
+    const r = await lireFiche(m.deps)({ id: 'G-03' as ObjetId })
+    expect(r.ok && r.valeur.objet.id).toBe('G-03')
+    expect(r.ok && r.valeur.sortants).toEqual([{ lien: { type: 'sert', cible: 'ENJ-02' }, cible: { id: 'ENJ-02', type: 'enjeu', titre: enjeu().titre, statut: 'valide' } }])
+    expect(r.ok && r.valeur.entrants.map((e) => [e.source.id, e.lien.type])).toEqual([['INI-001', 'vise']])
+    const orpheline = monde(['lecteur'])
+    await orpheline.poser(gap())
+    const o = await lireFiche(orpheline.deps)({ id: 'G-03' as ObjetId })
+    expect(o.ok && o.valeur.sortants[0]?.cible).toBeNull()
+  })
+  it('introuvable', async () => {
+    expect(await lireFiche(monde(['lecteur']).deps)({ id: 'G-99' as ObjetId })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+  })
+})
+
+describe('ListerObjets', () => {
+  it('liste un type avec ses colonnes, filtre par statut et par colonne', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(
+      objets.initiative({ id: 'INI-001', categorie: 'evolution', sponsor: 'DSI' }),
+      objets.initiative({ id: 'INI-002', categorie: 'tactique', statut: 'en_instruction' }),
+    )
+    const tout = await listerObjets(m.deps)({ type: 'initiative' })
+    expect(tout.ok && tout.valeur.map((l) => [l.id, l.extrait.categorie, l.extrait.sponsor])).toEqual([['INI-001', 'evolution', 'DSI'], ['INI-002', 'tactique', null]])
+    expect((await listerObjets(m.deps)({ type: 'initiative', statut: 'en_instruction' })).ok && (await listerObjets(m.deps)({ type: 'initiative', statut: 'en_instruction' }))).toMatchObject({ valeur: [{ id: 'INI-002' }] })
+    const filtre = await listerObjets(m.deps)({ type: 'initiative', filtres: { categorie: 'tactique' } })
+    expect(filtre.ok && filtre.valeur.map((l) => l.id)).toEqual(['INI-002'])
+  })
+  it('filtre par enjeu (gaps qui le servent, initiatives qui les visent)', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(enjeu(), gap(), objets.initiative({ id: 'INI-001', liens: [lien('G-03', 'reduit')] }), objets.initiative({ id: 'INI-002' }))
+    const ini = await listerObjets(m.deps)({ type: 'initiative', enjeu: 'ENJ-02' as EnjId })
+    expect(ini.ok && ini.valeur.map((l) => l.id)).toEqual(['INI-001'])
+    const gaps = await listerObjets(m.deps)({ type: 'gap', enjeu: 'ENJ-02' as EnjId })
+    expect(gaps.ok && gaps.valeur.map((l) => l.id)).toEqual(['G-03'])
+  })
+  it('refuse un filtre inconnu (pas d\'injection de champ), un type inconnu et un filtre enjeu hors périmètre', async () => {
+    const m = monde(['lecteur'])
+    expect(await listerObjets(m.deps)({ type: 'initiative', filtres: { corps: 'x' } })).toMatchObject({ ok: false, erreur: { detail: 'filtre_inconnu' } })
+    expect(await listerObjets(m.deps)({ type: 'secret' as never })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    expect(await listerObjets(m.deps)({ type: 'adr', enjeu: 'ENJ-02' as EnjId })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+  })
+})
+
+describe('Rechercher', () => {
+  it('cherche dans titre et corps, borne l\'entrée', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(gap('Souscription manuelle', 'ressaisie des formulaires'))
+    const r = await rechercher(m.deps)({ texte: 'ressaisie' })
+    expect(r.ok && r.valeur.map((x) => x.id)).toEqual(['G-03'])
+    expect(await rechercher(m.deps)({ texte: ' a ' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    expect(await rechercher(m.deps)({ texte: 'x'.repeat(201) })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+  })
+})
+
+describe('MatriceGaps', () => {
+  it('couverture, cellules, groupes par enjeu et alertes', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(
+      enjeu(), objets.initiative({ id: 'INI-005', statut: 'abandonnee', liens: [lien('G-01', 'reduit')] }), objets.initiative({ id: 'INI-006' }),
+      gapDe('G-01', [{ type: 'sert', cible: 'ENJ-02' }]), gapDe('G-02', [{ type: 'sert', cible: 'ENJ-02' }]), gapDe('G-03'), gapDe('G-04', [], { statut: 'abandonne' }),
+    )
+    await m.poser(objets.initiative({ id: 'INI-001', liens: [lien('G-01', 'reduit'), lien('G-02', 'contribue')] }))
+    await m.poser(...['INI-002', 'INI-003', 'INI-004'].map((id) => objets.initiative({ id, liens: [lien('G-02', 'contribue')] })))
+    const r = await matriceGaps(m.deps)()
+    const matrice = r.ok ? r.valeur : undefined
+    expect(matrice?.groupes.map((g) => [g.enjeu?.id ?? null, g.gaps.map((x) => [x.id, x.couverture])])).toEqual([
+      ['ENJ-02', [['G-01', 'couvert'], ['G-02', 'partiel']]],
+      [null, [['G-03', 'aucune']]],
+    ])
+    expect(matrice?.groupes[0]?.gaps[1]?.cellules).toEqual({ 'INI-001': 'contribue', 'INI-002': 'contribue', 'INI-003': 'contribue', 'INI-004': 'contribue' })
+    expect(matrice?.alertes).toEqual({ gapsSansInitiative: ['G-03'], initiativesSansGap: ['INI-006'], gapsSurcharges: ['G-02'] })
+    expect(matrice?.initiatives.map((i) => i.id)).not.toContain('INI-005')
+  })
+})
+
+describe('AdrEnAttente', () => {
+  it('liste les ADR proposés du plus ancien au plus récent, groupés par revue puis par enjeu', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(
+      enjeu(), gap(), objets.initiative({ liens: [lien('G-03', 'reduit')] }), objets.revue(),
+      objets.adr({ id: 'ADR-001', statut: 'propose', modifieLe: '2026-11-20', liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: true, requisAvant: 'REV-2026-12' }] }),
+      objets.adr({ id: 'ADR-002', statut: 'propose', modifieLe: '2026-10-01', liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: false }] }),
+      objets.adr({ id: 'ADR-003', statut: 'brouillon' }),
+      objets.adr({ id: 'ADR-004', statut: 'propose', modifieLe: '2026-11-01' }),
+    )
+    const parRevue = await adrEnAttente(m.deps)({ groupe: 'revue' })
+    expect(parRevue.ok && parRevue.valeur.map((g) => [g.cle, g.adrs.map((a) => a.adr)])).toEqual([['REV-2026-12', ['ADR-001']], [null, ['ADR-002', 'ADR-004']]])
+    const parEnjeu = await adrEnAttente(m.deps)({ groupe: 'enjeu' })
+    expect(parEnjeu.ok && parEnjeu.valeur.map((g) => [g.cle, g.adrs.map((a) => [a.adr, a.attenteJours, a.bloquant])])).toEqual([
+      ['ENJ-02', [['ADR-002', 59, false], ['ADR-001', 9, true]]],
+      [null, [['ADR-004', 28, false]]],
+    ])
+  })
+  it('l\'ancienneté part du passage à « proposé », pas du dernier commentaire', async () => {
+    const m = monde(['architecte'])
+    await m.poser(objets.adr({ corps: 'x' }))
+    await proposerAdr(m.deps)({ id: 'ADR-001' as AdrId })
+    m.horloge.avancer(5 * 86_400)
+    const { ajouterCommentaire } = await import('../src/index.ts')
+    await ajouterCommentaire(m.deps)({ id: 'ADR-001' as ObjetId, texte: 'remarque' })
+    const r = await adrEnAttente(m.deps)({ groupe: 'revue' })
+    expect(r.ok && r.valeur[0]?.adrs[0]?.attenteJours).toBe(5)
+  })
+})
+
+describe('Flash', () => {
+  it('indicateurs, ADR à arbitrer, incomplètes, dette, sujets reportés', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(
+      objets.regle(), enjeu(), gap(),
+      objets.initiative({ id: 'INI-001', statut: 'en_instruction', liens: [lien('G-03', 'reduit')], completude: 1, qualification: { enjeu: { reponse: 'x', valide: true } } }),
+      objets.initiative({ id: 'INI-002', statut: 'abandonnee' }),
+      objets.adr({ id: 'ADR-001', statut: 'propose', modifieLe: '2026-10-01', liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: true }, { type: 'inscrit_a', cible: 'REV-2026-10', issue: 'reporte' }, { type: 'inscrit_a', cible: 'REV-2026-11', issue: 'reporte' }] }),
+      objets.adr({ id: 'ADR-002', statut: 'propose', modifieLe: '2026-11-25' }),
+      objets.adr({ id: 'ADR-003', statut: 'accepte', liens: [{ type: 'accepte', cible: 'NC-002', dateRevue: '2026-11-01' }] }),
+      objets.revue({ id: 'REV-2026-10', statut: 'close' }), objets.revue({ id: 'REV-2026-11', statut: 'close' }),
+      objets.nc({ id: 'NC-001', gravite: 'majeure' }),
+      objets.nc({ id: 'NC-002', statut: 'acceptee', gravite: 'mineure' }),
+      objets.nc({ id: 'NC-003', statut: 'en_remediation', gravite: 'mineure', liens: [{ type: 'viole', cible: 'REG-SAAS-02' }, { type: 'concerne', cible: 'INI-001' }, { type: 'remediee_par', cible: 'G-05' }] }),
+      gapDe('G-05', [], { statut: 'couvert' }),
+    )
+    const r = await flash(m.deps)()
+    const f = r.ok ? r.valeur : undefined
+    expect(f?.indicateurs).toEqual({
+      initiativesEnInstruction: 1,
+      decisionsAArbitrer: { total: 2, plusDe30Jours: 1 },
+      revuesDerogationEchues: 1,
+      ncOuvertes: { total: 1, majeures: 1 },
+      couvertureGaps: { couverts: 1, total: 2 },
+    })
+    expect(f?.aArbitrer.map((a) => [a.adr, a.attenteJours, a.initiative, a.bloquant, a.reports])).toEqual([['ADR-001', 59, 'INI-001', true, 2], ['ADR-002', 4, null, false, 0]])
+    expect(f?.initiativesIncompletes.map((i) => [i.id, i.completude, i.questionsManquantes.length])).toEqual([['INI-001', 1, 9]])
+    expect(f?.dette).toEqual({ assumee: 1, subie: 1, enResorption: 1 })
+    expect(f?.sujetsReportes).toEqual([{ adr: 'ADR-001', titre: 'Choix du SaaS', reports: 2 }])
+  })
+  it('à vide : tout à zéro, rien ne plante', async () => {
+    const r = await flash(monde(['lecteur']).deps)()
+    expect(r.ok && r.valeur.indicateurs.couvertureGaps).toEqual({ couverts: 0, total: 0 })
+  })
+})
+

@@ -20,6 +20,8 @@ import {
   StockageDocumentsMemoire,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
+  accepterNcParDerogation, adrEnAttente, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
+  modifierRegle, ouvrirNc, rattacherNcAGap, rechercher,
   cloreRevue, deciderAdr, inscrireAdrARevue, planifierRevue, proposerAdr, proposerOrdreDuJour, redigerBrouillonAdr, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
@@ -53,6 +55,23 @@ const avec = async (i: Identite, j: JournalAccesMemoire, ...objetsDeTest: Objet[
 }
 
 const USECASES: Readonly<Record<string, Lanceur>> = {
+  ouvrirNc: async (i, j) => ouvrirNc(await base(i, j))({ titre: 'x', regle: 'REG-SAAS-02' as never, concerne: INI, gravite: 'mineure', source: 'audit' }),
+  accepterNcParDerogation: async (i, j) =>
+    accepterNcParDerogation(await avec(i, j, objets.nc(), objets.adr({ statut: 'accepte' })))({ nc: 'NC-001' as never, adr: 'ADR-001' as never, dateRevue: '2027-01-01' }),
+  rattacherNcAGap: async (i, j) => rattacherNcAGap(await avec(i, j, objets.nc()))({ nc: 'NC-001' as never, gap: 'G-03' as never }),
+  leverNc: async (i, j) => leverNc(await avec(i, j, objets.nc()))({ nc: 'NC-001' as never }),
+  creerRegle: async (i, j) => creerRegle(await base(i, j))({ famille: 'saas', titre: 'x', niveau: 'principe', force: 'recommandee', verification: 'code', critere: 'x' }),
+  modifierRegle: async (i, j) => modifierRegle(await base(i, j))({ id: 'REG-SAAS-02' as never, critere: 'autre' }),
+  creerGap: async (i, j) => creerGap(await base(i, j))({ titre: 'x', priorite: 'basse', etatActuel: 'a', etatCible: 'b' }),
+  creerEnjeu: async (i, j) => creerEnjeu(await base(i, j))({ titre: 'x', origine: 'sdsi' }),
+  mettreAJourApplication: async (i, j) =>
+    mettreAJourApplication(await base(i, j))({ id: 'APP-009' as never, titre: 'x', statut: 'actuelle', nature: 'saas', hebergement: 'saas', criticite: 'basse' }),
+  lireFiche: async (i, j) => lireFiche(await base(i, j))({ id: INI }),
+  listerObjets: async (i, j) => listerObjets(await base(i, j))({ type: 'initiative' }),
+  rechercher: async (i, j) => rechercher(await base(i, j))({ texte: 'portail' }),
+  flash: async (i, j) => flash(await base(i, j))(),
+  matriceGaps: async (i, j) => matriceGaps(await base(i, j))(),
+  adrEnAttente: async (i, j) => adrEnAttente(await base(i, j))({ groupe: 'revue' }),
   redigerBrouillonAdr: async (i, j) => redigerBrouillonAdr(await base(i, j))({ titre: 'x', decideur: 'DSI' }),
   proposerAdr: async (i, j) => proposerAdr(await avec(i, j, objets.adr({ corps: 'x' })))({ id: 'ADR-001' as never }),
   inscrireAdrARevue: async (i, j) => inscrireAdrARevue(await avec(i, j, objets.adr({ statut: 'propose' }), objets.revue()))({ id: 'ADR-001' as never, revue: REV }),

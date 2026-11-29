@@ -1,0 +1,37 @@
+import { err, ok, type Lien, type LienEntrant, type Objet, type ObjetId, type Result } from '@cadre/domaine'
+import type { ErreurCommande } from '../commandes/commun.ts'
+import type { ResumeObjet } from '../ports/index-objets.ts'
+import { autoriser } from '../securite/autoriser.ts'
+import { resume, type DepsRequete } from './commun.ts'
+
+export type Fiche = {
+  objet: Objet
+  /** Liens déclarés par l'objet, avec un résumé de leur cible (`null` si elle n'existe plus). */
+  sortants: readonly { lien: Lien; cible: ResumeObjet | null }[]
+  /** Liens déclarés par d'autres objets vers celui-ci (sens inverse, déduit de l'index). */
+  entrants: readonly { source: ResumeObjet; lien: LienEntrant['lien'] }[]
+}
+
+/**
+ * Objet et voisins directs. Les sections affichées (quels liens, quel ordre, quels libellés) relèvent de la
+ * configuration d'affichage, appliquée par le client : la requête rend tous les voisins.
+ */
+export const lireFiche =
+  (deps: DepsRequete) =>
+  async (entree: { id: ObjetId }): Promise<Result<Fiche, ErreurCommande>> => {
+    const acces = autoriser(deps, 'lireFiche', entree.id)
+    if (!acces.ok) return acces
+    const objet = await deps.index.lire(entree.id)
+    if (objet === undefined) return err({ code: 'objet_introuvable', id: entree.id })
+    const sortants = []
+    for (const lien of objet.liens) {
+      const cible = await deps.index.lire(lien.cible)
+      sortants.push({ lien, cible: cible === undefined ? null : resume(cible) })
+    }
+    const entrants = []
+    for (const e of await deps.index.liensEntrants(entree.id)) {
+      const source = await deps.index.lire(e.source)
+      if (source !== undefined) entrants.push({ source: resume(source), lien: e.lien })
+    }
+    return ok({ objet, sortants, entrants })
+  }

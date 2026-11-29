@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3'
-import type { Lien, LienEntrant, Objet, ObjetId, TypeObjet } from '@cadre/domaine'
+import { Objet as SchemaObjet, type Lien, type LienEntrant, type Objet, type ObjetId, type TypeObjet } from '@cadre/domaine'
 import type { FiltreListe, Index, ResumeObjet } from '@cadre/application'
 
 const VERSION_SCHEMA = 1
@@ -61,6 +61,16 @@ export class IndexSqlite implements Index {
       this.#db.exec('DELETE FROM liens; DELETE FROM objets; DELETE FROM recherche;')
       for (const o of objets) this.#inserer(o)
     })()
+  }
+
+  async lire(id: ObjetId): Promise<Objet | undefined> {
+    const ligne = this.#db.prepare('SELECT json(data) AS entete FROM objets WHERE id = ?').get(id) as { entete: string } | undefined
+    if (ligne === undefined) return undefined
+    const corps = this.#db.prepare('SELECT corps FROM recherche WHERE id = ?').get(id) as { corps: string } | undefined
+    const liens = await this.liensSortants(id)
+    // Un index abîmé ne produit pas un objet invalide : il est traité comme absent (la commande Reindexer le reconstruit).
+    const lu = SchemaObjet.safeParse({ ...(JSON.parse(ligne.entete) as object), liens, corps: corps?.corps ?? '' })
+    return lu.success ? lu.data : undefined
   }
 
   async liensSortants(id: ObjetId): Promise<readonly Lien[]> {

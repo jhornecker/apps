@@ -18,6 +18,12 @@ export const contratIndex = (nom: string, creer: FabriqueIndex): void => {
       return async () => f.nettoyer?.()
     })
 
+    it('relit un objet complet (en-tête, liens, corps) ou rien', async () => {
+      expect(await index.lire(gap().id)).toEqual(gap())
+      expect(await index.lire(enjeu().id)).toEqual(enjeu())
+      expect(await index.lire('G-99' as never)).toBeUndefined()
+    })
+
     it('donne les liens sortants d\'un objet', async () => {
       expect(await index.liensSortants(gap().id)).toEqual([{ type: 'sert', cible: 'ENJ-02' }])
       expect(await index.liensSortants(enjeu().id)).toEqual([])

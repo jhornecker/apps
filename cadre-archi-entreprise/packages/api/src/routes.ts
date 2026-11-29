@@ -5,13 +5,16 @@ import {
   type UseCases,
 } from '@cadre/application'
 import {
-  ActionRevue, AdrId, Commentaire, DateIso, InstanceRevue, IniId, IssueDecision, Lien, RequisAvant, RevId, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
-  RegId, StatutInitiative, CategorieInitiative, ClassementInitiative, Echeance, Valeur, SourceReponse,
+  ActionRevue, AdrId, AppId, Commentaire, DateIso, EnjId, FamilleRegle, ForceRegle, GapId, GraviteNc, HebergementApplication, InstanceRevue, IniId,
+  IssueDecision, Lien, NatureApplication, NcId, NiveauRegle, OrigineEnjeu, PrioriteGap, RequisAvant, RevId, SourceNc, StatutApplication, StatutRegle,
+  ClassementTime, Criticite, VerificationRegle, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
+  RegId, StatutInitiative, CategorieInitiative, TypeObjet, ClassementInitiative, Echeance, Valeur, SourceReponse,
   type Result,
 } from '@cadre/domaine'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
+import { SortieAdrEnAttente, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieResumes } from './sorties.ts'
 
 export type DepsRoutes = Omit<DepsApplication, 'identite'>
 
@@ -49,6 +52,26 @@ const commande = <E extends Schema, S>(
 ): void => {
   serveur.post(`/commandes/${nom}`, { ...options }, async (req, reponse) => {
     const lu = entree.safeParse(req.body)
+    if (!lu.success) {
+      const [p] = lu.error.issues
+      return reponse.code(400).send({ erreur: { code: 'validation', chemin: p?.path.join('.') ?? '', detail: p?.message ?? 'invalide' } })
+    }
+    const cas = composerUseCases({ ...deps, identite: req.identite })
+    return repondre(reponse, await appeler(cas, lu.data as z.infer<E>), sortie)
+  })
+}
+
+/** Une route GET par requête : paramètres de chemin et de requête validés par zod, puis use case, puis sortie validée. */
+const lecture = <E extends Schema, S>(
+  serveur: FastifyInstance,
+  deps: DepsRoutes,
+  chemin: string,
+  entree: E,
+  sortie: z.ZodType<S>,
+  appeler: (cas: UseCases, e: z.infer<E>) => Promise<Result<unknown, ErreurCommande>>,
+): void => {
+  serveur.get(chemin, async (req, reponse) => {
+    const lu = entree.safeParse({ ...(req.query as object), ...(req.params as object) })
     if (!lu.success) {
       const [p] = lu.error.issues
       return reponse.code(400).send({ erreur: { code: 'validation', chemin: p?.path.join('.') ?? '', detail: p?.message ?? 'invalide' } })
@@ -122,6 +145,57 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'cloreRevue', strict({
     revue: RevId, actions: z.array(ActionRevue), compteRendu: optionnel(z.string()),
   }), sortieObjet, (c, e) => c.cloreRevue(e))
+
+  // Non-conformités
+  commande(serveur, deps, 'ouvrirNc', strict({
+    titre: z.string(), regle: RegId, concerne: z.union([IniId, AppId]), gravite: GraviteNc, source: SourceNc,
+    responsable: optionnel(z.string()), echeance: optionnel(DateIso), corps: optionnel(z.string()),
+  }), sortieObjet, (c, e) => c.ouvrirNc(e))
+  commande(serveur, deps, 'accepterNcParDerogation', strict({ nc: NcId, adr: AdrId, dateRevue: optionnel(DateIso) }), sortieObjet, (c, e) => c.accepterNcParDerogation(e))
+  commande(serveur, deps, 'rattacherNcAGap', strict({ nc: NcId, gap: GapId }), sortieObjet, (c, e) => c.rattacherNcAGap(e))
+  commande(serveur, deps, 'leverNc', strict({ nc: NcId }), sortieObjet, (c, e) => c.leverNc(e))
+
+  // Référentiel
+  const champsRegle = {
+    titre: z.string(), niveau: NiveauRegle, force: ForceRegle, verification: VerificationRegle, critere: z.string(),
+    applicabilite: z.array(z.string().regex(/^[a-z][a-z0-9_]*$/)), source: z.string().nullable(), corps: z.string(),
+  }
+  commande(serveur, deps, 'creerRegle', strict({
+    famille: FamilleRegle, statut: optionnel(z.enum(['brouillon', 'active'])),
+    ...champsRegle, applicabilite: optionnel(champsRegle.applicabilite), source: optionnel(champsRegle.source), corps: optionnel(champsRegle.corps),
+  }), sortieObjet, (c, e) => c.creerRegle(e))
+  commande(serveur, deps, 'modifierRegle', strict({
+    id: RegId, statut: optionnel(StatutRegle),
+    titre: optionnel(champsRegle.titre), niveau: optionnel(NiveauRegle), force: optionnel(ForceRegle), verification: optionnel(VerificationRegle),
+    critere: optionnel(champsRegle.critere), applicabilite: optionnel(champsRegle.applicabilite), source: optionnel(champsRegle.source), corps: optionnel(champsRegle.corps),
+  }), sortieObjet, (c, e) => c.modifierRegle(e))
+  commande(serveur, deps, 'creerGap', strict({
+    titre: z.string(), priorite: PrioriteGap, etatActuel: z.string(), etatCible: z.string(),
+    enjeu: optionnel(EnjId), applications: optionnel(z.array(AppId)), corps: optionnel(z.string()),
+  }), sortieObjet, (c, e) => c.creerGap(e))
+  commande(serveur, deps, 'creerEnjeu', strict({
+    titre: z.string(), origine: OrigineEnjeu, porteur: optionnel(z.string()), indicateur: optionnel(z.string()),
+    horizon: optionnel(z.number().int()), corps: optionnel(z.string()),
+  }), sortieObjet, (c, e) => c.creerEnjeu(e))
+  const texteOuNull = optionnel(z.string().nullable())
+  const note = optionnel(z.number().int().nullable())
+  commande(serveur, deps, 'mettreAJourApplication', strict({
+    id: AppId, titre: optionnel(z.string()), statut: optionnel(StatutApplication), domaine: texteOuNull, responsableMetier: texteOuNull,
+    responsableIt: texteOuNull, nature: optionnel(NatureApplication), editeur: texteOuNull, version: texteOuNull, stack: optionnel(z.array(z.string())),
+    hebergement: optionnel(HebergementApplication), finSupport: note, time: optionnel(ClassementTime.nullable()), timeJustification: texteOuNull,
+    criticite: optionnel(Criticite), adequationFonctionnelle: note, santeTechnique: note, corps: optionnel(z.string()),
+  }), sortieObjet, (c, e) => c.mettreAJourApplication(e))
+
+  // Requêtes
+  lecture(serveur, deps, '/objets/:id', z.object({ id: Id }), SortieFiche, (c, e) => c.lireFiche(e))
+  lecture(serveur, deps, '/objets', z.object({ type: TypeObjet, statut: optionnel(z.string()), enjeu: optionnel(EnjId) }).catchall(z.string()), SortieListe, (c, e) => {
+    const { type, statut, enjeu, ...filtres } = e
+    return c.listerObjets({ type, statut, enjeu, filtres })
+  })
+  lecture(serveur, deps, '/flash', z.object({}), SortieFlash, (c) => c.flash())
+  lecture(serveur, deps, '/matrice-gaps', z.object({}), SortieMatrice, (c) => c.matriceGaps())
+  lecture(serveur, deps, '/adr-en-attente', z.object({ groupe: z.enum(['enjeu', 'revue']) }), SortieAdrEnAttente, (c, e) => c.adrEnAttente(e))
+  lecture(serveur, deps, '/recherche', z.object({ texte: z.string() }), SortieResumes, (c, e) => c.rechercher(e))
 
   // Initiatives
   const valeur = Valeur.partial()

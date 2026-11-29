@@ -15,6 +15,13 @@ export const PERMISSIONS = {
   // Lecture : tout rôle reconnu
   listerVersions: TOUS,
   comparerVersions: TOUS,
+  // Requêtes et vues de pilotage
+  lireFiche: TOUS,
+  listerObjets: TOUS,
+  rechercher: TOUS,
+  flash: TOUS,
+  matriceGaps: TOUS,
+  adrEnAttente: TOUS,
   // Administration
   reindexer: ARCHITECTE,
   restaurerVersion: ARCHITECTE,
@@ -36,6 +43,12 @@ export const PERMISSIONS = {
   inscrireAdrARevue: ARCHITECTE,
   deciderAdr: DECIDEUR,
   remplacerAdr: ARCHITECTE,
+  // Référentiel
+  creerRegle: ARCHITECTE,
+  modifierRegle: ARCHITECTE,
+  creerGap: ARCHITECTE,
+  creerEnjeu: ARCHITECTE,
+  mettreAJourApplication: ARCHITECTE,
   // Revues
   planifierRevue: ARCHITECTE,
   proposerOrdreDuJour: ARCHITECTE,

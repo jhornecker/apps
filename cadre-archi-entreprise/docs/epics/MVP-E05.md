@@ -40,6 +40,12 @@
 11. Toute écriture du référentiel est exclusive (verrou unique du processus) : une commande qui touche plusieurs objets ne s'entrelace jamais avec une autre. Un déploiement à plusieurs instances d'API demandera un verrou partagé.
 12. Les requêtes ne lisent que l'index (CQRS léger) ; les commandes lisent le dépôt.
 
+10. `AccepterNCParDerogation` s'appuie sur un ADR déjà accepté par le décideur : elle pose le lien `accepte` (date de revue obligatoire) et passe la NC à acceptée. « Demander une dérogation » (créer l'ADR proposé depuis la NC) n'est pas une commande de la spec : l'architecte rédige l'ADR (`RedigerBrouillonADR`).
+11. `ModifierRegle` direct (architecte) incrémente la version et remet l'origine à `architecte` ; la version née d'un ADR accepté est posée à la décision. Le contenu d'une règle changé « par un ADR » passe donc par deux écritures (ADR décidé, puis `ModifierRegle`) : à resserrer si le client veut une seule version.
+12. `MettreAJourApplication` crée l'application si l'ID n'existe pas (la source d'applications fichiers du lot 3 n'existe pas encore) ; un champ non fourni reste inchangé, `null` l'efface.
+13. `CreerEnjeu` : validé d'emblée s'il vient du SDSI, proposé s'il est remonté par une initiative (aucune commande de validation dans la spec : à ajouter avec l'écran Enjeux).
+14. Requêtes : lecture dans l'index (`Index.lire` ajouté au port, adaptateurs mémoire et SQLite, suite de contrat). Seule l'ancienneté des ADR lit aussi l'historique du dépôt. `LireFiche` rend tous les voisins directs ; la configuration d'affichage (sections, libellés) est appliquée par le client (paramétrage hors de cet epic). Couverture des gaps du Flash : gaps ouverts ou couverts réduits par au moins une initiative active.
+
 ## Critères de sortie de l'epic
 - [ ] `pnpm verifier` passe
 - [ ] Chaque commande et requête de la spec (hors lots 2 et 3) a un use case, une route, un test en mémoire et un test de refus par rôle

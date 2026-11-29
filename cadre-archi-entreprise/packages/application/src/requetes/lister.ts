@@ -1,0 +1,71 @@
+import { err, ok, type EnjId, type Objet, type Result, type TypeObjet } from '@cadre/domaine'
+import { validation, type ErreurCommande } from '../commandes/commun.ts'
+import type { ResumeObjet } from '../ports/index-objets.ts'
+import { autoriser } from '../securite/autoriser.ts'
+import { estType, resume, tous, type DepsRequete } from './commun.ts'
+
+/** Colonnes de liste de chaque type (spec, Écrans) : seules ces clés peuvent servir de filtre. */
+export const COLONNES_LISTE = {
+  initiative: ['sponsor', 'categorie', 'classement', 'echeance', 'completude'],
+  adr: ['decideur', 'dateDecision'],
+  nc: ['gravite', 'source', 'responsable', 'echeance'],
+  regle: ['famille', 'niveau', 'force', 'verification', 'version'],
+  gap: ['priorite'],
+  enjeu: ['origine', 'porteur', 'indicateur', 'horizon'],
+  application: ['domaine', 'time', 'criticite'],
+  revue: ['instance', 'date'],
+} as const satisfies Record<TypeObjet, readonly string[]>
+
+export type LigneListe = ResumeObjet & { extrait: Readonly<Record<string, string | number | null>> }
+
+export type EntreeListerObjets = {
+  type: TypeObjet
+  statut?: string | undefined
+  /** Égalité sur une colonne de liste du type (ex. `categorie`, `domaine`). */
+  filtres?: Readonly<Record<string, string>> | undefined
+  /** Initiatives et gaps liés à cet enjeu (un gap le sert ; une initiative vise un de ses gaps). */
+  enjeu?: EnjId | undefined
+}
+
+const extraire = (o: Objet): LigneListe['extrait'] => {
+  const brut: Record<string, unknown> = { ...o }
+  const sortie: Record<string, string | number | null> = {}
+  for (const cle of COLONNES_LISTE[o.type] as readonly string[]) {
+    const v = brut[cle]
+    sortie[cle] = typeof v === 'string' || typeof v === 'number' ? v : null
+  }
+  return sortie
+}
+
+/** Liste d'un type avec filtres, lue dans l'index. */
+export const listerObjets =
+  (deps: DepsRequete) =>
+  async (entree: EntreeListerObjets): Promise<Result<readonly LigneListe[], ErreurCommande>> => {
+    const acces = autoriser(deps, 'listerObjets')
+    if (!acces.ok) return acces
+    if (!estType(entree.type)) return err(validation('type', 'type_inconnu'))
+    const autorises: readonly string[] = COLONNES_LISTE[entree.type]
+    for (const cle of Object.keys(entree.filtres ?? {})) if (!autorises.includes(cle)) return err(validation(`filtres.${cle}`, 'filtre_inconnu'))
+    if (entree.enjeu !== undefined && entree.type !== 'gap' && entree.type !== 'initiative') return err(validation('enjeu', 'filtre_inconnu'))
+
+    let retenus: ReadonlySet<string> | undefined
+    if (entree.enjeu !== undefined) {
+      const gaps = new Set((await deps.index.liensEntrants(entree.enjeu)).filter((e) => e.sourceType === 'gap' && e.lien.type === 'sert').map((e) => e.source as string))
+      if (entree.type === 'gap') retenus = gaps
+      else {
+        const initiatives = new Set<string>()
+        for (const g of gaps) for (const e of await deps.index.liensEntrants(g as never)) if (e.sourceType === 'initiative' && e.lien.type === 'vise') initiatives.add(e.source)
+        retenus = initiatives
+      }
+    }
+
+    const lignes: LigneListe[] = []
+    for (const o of await tous(deps.index, entree.type)) {
+      if (entree.statut !== undefined && o.statut !== entree.statut) continue
+      if (retenus !== undefined && !retenus.has(o.id)) continue
+      const extrait = extraire(o)
+      if (Object.entries(entree.filtres ?? {}).some(([cle, valeur]) => String(extrait[cle]) !== valeur)) continue
+      lignes.push({ ...resume(o), extrait })
+    }
+    return ok(lignes)
+  }

@@ -5,6 +5,14 @@ import {
 } from './commandes/initiatives.ts'
 import { deciderAdr, inscrireAdrARevue, proposerAdr, redigerBrouillonAdr, remplacerAdr } from './commandes/adr.ts'
 import { cloreRevue, planifierRevue, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/revues.ts'
+import { accepterNcParDerogation, leverNc, ouvrirNc, rattacherNcAGap } from './commandes/non-conformites.ts'
+import { creerEnjeu, creerGap, creerRegle, mettreAJourApplication, modifierRegle } from './commandes/referentiel.ts'
+import { adrEnAttente } from './requetes/adr-en-attente.ts'
+import { flash } from './requetes/flash.ts'
+import { lireFiche } from './requetes/fiche.ts'
+import { listerObjets } from './requetes/lister.ts'
+import { matriceGaps } from './requetes/matrice-gaps.ts'
+import { rechercher } from './requetes/rechercher.ts'
 import { reindexer } from './commandes/reindexer.ts'
 import { joindreDocument, telechargerPieceJointe } from './documents/pieces-jointes.ts'
 import { comparerVersions, listerVersions, restaurerVersion } from './historique/usecases.ts'
@@ -43,6 +51,23 @@ export const composerUseCases = (deps: DepsApplication) => {
     inscrireAdrARevue: inscrireAdrARevue(deps),
     deciderAdr: deciderAdr(deps),
     remplacerAdr: remplacerAdr(deps),
+    // Non-conformités et référentiel
+    ouvrirNc: ouvrirNc(deps),
+    accepterNcParDerogation: accepterNcParDerogation(deps),
+    rattacherNcAGap: rattacherNcAGap(deps),
+    leverNc: leverNc(deps),
+    creerRegle: creerRegle(deps),
+    modifierRegle: modifierRegle(deps),
+    creerGap: creerGap(deps),
+    creerEnjeu: creerEnjeu(deps),
+    mettreAJourApplication: mettreAJourApplication(deps),
+    // Requêtes (lecture seule sur l'index)
+    lireFiche: lireFiche(deps),
+    listerObjets: listerObjets(deps),
+    flash: flash(deps),
+    matriceGaps: matriceGaps(deps),
+    adrEnAttente: adrEnAttente(deps),
+    rechercher: rechercher(deps),
     // Revues d'architecture
     planifierRevue: planifierRevue(deps),
     proposerOrdreDuJour: proposerOrdreDuJour(deps),
