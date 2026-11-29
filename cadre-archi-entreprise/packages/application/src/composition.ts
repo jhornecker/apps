@@ -7,6 +7,7 @@ import { deciderAdr, inscrireAdrARevue, proposerAdr, redigerBrouillonAdr, rempla
 import { cloreRevue, planifierRevue, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/revues.ts'
 import { accepterNcParDerogation, leverNc, ouvrirNc, rattacherNcAGap } from './commandes/non-conformites.ts'
 import { creerEnjeu, creerGap, creerRegle, mettreAJourApplication, modifierRegle } from './commandes/referentiel.ts'
+import { modifierObjet } from './commandes/modifier-objet.ts'
 import { adrEnAttente } from './requetes/adr-en-attente.ts'
 import { flash } from './requetes/flash.ts'
 import { lireFiche } from './requetes/fiche.ts'
@@ -65,6 +66,7 @@ export const composerUseCases = (deps: DepsApplication) => {
     // IA embarquée
     qualifierDepuisEdb: qualifierDepuisEdb(deps),
     genererBrouillonAdr: genererBrouillonAdr(deps),
+    modifierObjet: modifierObjet(deps),
     // Non-conformités et référentiel
     ouvrirNc: ouvrirNc(deps),
     accepterNcParDerogation: accepterNcParDerogation(deps),

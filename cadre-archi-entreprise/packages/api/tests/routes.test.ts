@@ -390,3 +390,42 @@ describe('route des références (recherche à autocomplétion)', () => {
     expect((await get('/references?texte=revers&types=regle', 'lecteur')).statusCode).toBe(200)
   })
 })
+
+describe('route de modification à la main', () => {
+  const get = (url: string, qui: keyof typeof UTILISATEURS = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
+
+  it('modifie un champ autorisé ; un champ interdit ou une valeur invalide donne 400 sans rien écrire', async () => {
+    await post('creerInitiative', { titre: 'Portail', categorie: 'evolution' })
+    const ok = await post('modifierObjet', { id: 'INI-001', champs: { titre: 'Portail v2', sponsor: 'Direction commerciale' } })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.json()).toMatchObject({ id: 'INI-001', titre: 'Portail v2', sponsor: 'Direction commerciale', modifiePar: 'a.durand' })
+    for (const champs of [{ statut: 'decidee' }, { liens: [] }, { id: 'INI-002' }, { creePar: 'x' }]) {
+      const r = await post('modifierObjet', { id: 'INI-001', champs })
+      expect(r.statusCode, JSON.stringify(champs)).toBe(400)
+      expect(r.json()).toMatchObject({ erreur: { code: 'validation', detail: 'champ_non_modifiable' } })
+    }
+    expect((await post('modifierObjet', { id: 'INI-001', champs: { titre: '  ' } })).statusCode).toBe(400)
+    expect((await post('modifierObjet', { id: 'INI-001', champs: {} })).statusCode).toBe(400)
+    expect((await get('/objets/INI-001')).json().objet.titre).toBe('Portail v2')
+  })
+
+  it('porteur : sa propre initiative oui, celle d\'un autre 403 ; décideur et lecteur 403 ; objet inconnu 404', async () => {
+    await post('creerInitiative', { titre: 'À moi', categorie: 'evolution' }, 'porteur')
+    await post('creerInitiative', { titre: 'À un autre', categorie: 'evolution', porteur: 'k.leroy' })
+    expect((await post('modifierObjet', { id: 'INI-001', champs: { titre: 'Mon titre' } }, 'porteur')).statusCode).toBe(200)
+    expect((await post('modifierObjet', { id: 'INI-002', champs: { titre: 'Pas le mien' } }, 'porteur')).statusCode).toBe(403)
+    expect((await post('modifierObjet', { id: 'INI-001', champs: { titre: 'x' } }, 'decideur')).statusCode).toBe(403)
+    expect((await post('modifierObjet', { id: 'INI-001', champs: { titre: 'x' } }, 'lecteur')).statusCode).toBe(403)
+    expect((await post('modifierObjet', { id: 'INI-099', champs: { titre: 'x' } })).statusCode).toBe(404)
+    expect((await get('/objets/INI-002')).json().objet.titre).toBe('À un autre')
+  })
+
+  it('la fiche dit ce que l\'utilisateur peut modifier maintenant', async () => {
+    await post('creerInitiative', { titre: 'À moi', categorie: 'evolution' }, 'porteur')
+    await post('creerInitiative', { titre: 'À un autre', categorie: 'evolution', porteur: 'k.leroy' })
+    expect((await get('/objets/INI-001', 'porteur')).json().modifiable).toContain('titre')
+    expect((await get('/objets/INI-002', 'porteur')).json().modifiable).toEqual([])
+    expect((await get('/objets/INI-001', 'lecteur')).json().modifiable).toEqual([])
+    expect((await get('/objets/INI-001', 'arch')).json().modifiable).toEqual(expect.arrayContaining(['titre', 'corps', 'valeur']))
+  })
+})

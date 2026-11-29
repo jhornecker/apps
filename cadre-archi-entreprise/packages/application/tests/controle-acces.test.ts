@@ -23,7 +23,7 @@ import {
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
   accepterNcParDerogation, adrEnAttente, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
-  modifierRegle, ouvrirNc, rattacherNcAGap, rechercher, chercherReferences,
+  modifierRegle, ouvrirNc, rattacherNcAGap, rechercher, chercherReferences, modifierObjet,
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
   genererBrouillonAdr, qualifierDepuisEdb,
@@ -115,6 +115,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lireFiche: async (i, j) => lireFiche(await base(i, j))({ id: INI }),
   listerObjets: async (i, j) => listerObjets(await base(i, j))({ type: 'initiative' }),
   rechercher: async (i, j) => rechercher(await base(i, j))({ texte: 'portail' }),
+  // Un porteur ne modifie que ses initiatives : l'objet de test est celui de l'utilisateur éprouvé.
+  modifierObjet: async (i, j) => modifierObjet(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, champs: { titre: 'Autre titre' } }),
   chercherReferences: async (i, j) => chercherReferences(await base(i, j))({ texte: 'port', types: ['initiative'] }),
   flash: async (i, j) => flash(await base(i, j))(),
   matriceGaps: async (i, j) => matriceGaps(await base(i, j))(),
@@ -175,7 +177,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
 }
 
 /** Fonctions exportées qui ne sont pas des use cases. */
-const AIDES = new Set(['composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot'])
+const AIDES = new Set(['composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot', 'champsModifiablesPour'])
 
 describe('contrôle d\'accès dans chaque use case', () => {
   it('garde : chaque use case exporté est déclaré dans la matrice et dans ce test', () => {

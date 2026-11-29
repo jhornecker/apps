@@ -72,6 +72,8 @@ export const PERMISSIONS = {
   configurerNotifications: ARCHITECTE,
   lirePreferencesNotifications: TOUS,
   definirPreferencesNotifications: TOUS,
+  // Modification à la main : l'architecte partout, le porteur sur ses initiatives (contrôlé dans le use case)
+  modifierObjet: ARCHITECTE_PORTEUR,
   // Revues
   planifierRevue: ARCHITECTE,
   proposerOrdreDuJour: ARCHITECTE,
