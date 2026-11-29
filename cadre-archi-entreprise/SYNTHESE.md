@@ -50,7 +50,7 @@ Le positionnement retenu : **une logique d'animation, pas de cartographie**. L'o
 ## 5. Le périmètre
 
 - **MVP** : règles, enjeux, gaps, initiatives, applications, ADR, revues, NC manuelles ; import par gabarits xlsx ; pptx de revue et de décision ; IA limitée à la qualification et au brouillon d'ADR ; trois notifications ; **soin visuel exigé**.
-- **Lot 2** : capacités et carte, vue TIME, import par IA, C1/C2 et dossier complet, transcription, jurisprudence.
+- **Lot 2** : capacités et carte, vue TIME, import par IA, C1/C2 et dossier complet, transcription, jurisprudence (réalisé : bilan dans `docs/epics/LOT2-BILAN.md`).
 - **Lot 3** : MCP, LeanIX, Confluence/OneDrive, thèmes client, traduction anglaise.
 
 ## 6. Le marché

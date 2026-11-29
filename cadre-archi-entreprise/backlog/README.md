@@ -1,7 +1,7 @@
 # Backlog
 
 - `mvp/` : 11 epics, 46 features. Le MVP couvre la boucle de décision : instruire une initiative, la faire trancher en revue, tracer.
-- `lot2/` : 6 epics, 11 features. Enrichir : capacités, vue TIME, import par IA, C1/C2 et dossier complet, transcription, jurisprudence.
+- `lot2/` : 6 epics, 11 features, **réalisés** (bilan : `docs/epics/LOT2-BILAN.md`). Enrichir : capacités, vue TIME, import par IA, C1/C2 et dossier complet, transcription, jurisprudence.
 - Lot 3 (non découpé) : serveur MCP, LeanIX et autres sources d'applications, Confluence et OneDrive, thèmes client, traduction anglaise.
 
 Chaque epic a un `EPIC.md` (objectif, ordonnancement, tableau des features). Chaque feature a son fichier, que l'agent `refinement` complète avant le LLD.
