@@ -26,6 +26,11 @@ export interface DepotObjets {
   ecrire(objet: Objet, auteur: string): Promise<Result<Objet, ErreurStockage>>
   /** Suppression logique : l'objet n'est plus lisible ni listé, son historique reste. */
   supprimer(id: ObjetId, auteur: string): Promise<Result<void, ErreurStockage>>
+  /**
+   * Prend en compte une modification faite directement dans les fichiers : l'historique la marque
+   * « hors application ». `true` si une modification a été enregistrée.
+   */
+  enregistrerModificationExterne(id: ObjetId): Promise<boolean>
   versions(id: ObjetId): Promise<readonly Version[]>
   lireVersion(id: ObjetId, ref: string): Promise<Result<Objet, ErreurStockage>>
 }

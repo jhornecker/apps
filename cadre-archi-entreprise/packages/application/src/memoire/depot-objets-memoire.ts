@@ -35,6 +35,10 @@ export class DepotObjetsMemoire implements DepotObjets {
     return ok(undefined)
   }
 
+  async enregistrerModificationExterne(): Promise<boolean> {
+    return false
+  }
+
   async versions(id: ObjetId): Promise<readonly Version[]> {
     return (this.#historique.get(id) ?? []).map((e) => e.version)
   }

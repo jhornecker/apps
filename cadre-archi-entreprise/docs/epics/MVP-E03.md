@@ -32,7 +32,7 @@ L2 dérive de l'epic après fusion de L1. Étape 0 (avant L1, sur la branche d'e
 | Historique | `_historique/<ID>/<date ISO>-<utilisateur>.md` ; la date est tirée de `Horloge` (fixe en test) ; version « hors application » marquée par un suffixe de nom (`-hors-application`) |
 | SQLite | `better-sqlite3`, SQLite ≥ 3.45 (JSONB) ; schéma de `stockage.md` à l'identique ; base en mémoire en test, fichier en production |
 | Index | Jetable : reconstruction complète au démarrage et par `Reindexer`, cible < 2 s pour 1 000 objets (test de performance sur objets fictifs générés) |
-| Observateur | `chokidar`, avec stabilisation d'écriture (`awaitWriteFinish`) ; les écritures de l'application sont ignorées par un jeu d'empreintes pour ne pas être comptées « hors application » |
+| Observateur | `chokidar` (`awaitWriteFinish`, `followSymlinks: false`) ; une écriture de l'application n'est pas « hors application » parce que la copie `_historique/<ID>/_courante` (dernière écriture de l'outil, posée avant le `rename`) est comparée au fichier, sous verrou par ID. Remplace le jeu d'empreintes prévu |
 | Erreurs | `ErreurStockage` dans `application` (domaine inchangé) : codes sans libellé `objet_introuvable`, `fichier_invalide`, `chemin_hors_racine`, `version_introuvable` ; libellés dans les fichiers de langue |
 | Dépendances | `adaptateur-fichiers` et `adaptateur-sqlite` n'importent que `application`, `domaine` et leurs bibliothèques ; aucun import entre adaptateurs (la composition est dans `api`) |
 
@@ -73,13 +73,25 @@ L2 dérive de l'epic après fusion de L1. Étape 0 (avant L1, sur la branche d'e
 - Écritures propres à l'application ignorées.
 
 ## Critères de sortie de l'epic
-- [ ] `pnpm verifier` passe ; dependency-cruiser confirme l'isolation des deux adaptateurs
-- [ ] Les deux ports ont leurs adaptateurs réels et en mémoire, passant la même suite de contrat
-- [ ] Les huit exemples de la spec font l'aller-retour fichier sans perte (ordre des clés stable)
-- [ ] Écriture atomique et confinement des chemins testés (cas hostiles inclus)
-- [ ] Reconstruction de l'index de 1 000 objets en moins de 2 s
-- [ ] Modification hors application détectée, indexée et marquée dans l'historique en moins de 2 s
-- [ ] Un fichier invalide ne bloque ni le démarrage ni l'observateur
+- [x] `pnpm verifier` passe ; dependency-cruiser confirme l'isolation des deux adaptateurs
+- [x] Les deux ports ont leurs adaptateurs réels et en mémoire, passant la même suite de contrat
+- [x] Les huit exemples de la spec font l'aller-retour fichier sans perte (ordre des clés stable)
+- [x] Écriture atomique et confinement des chemins testés (cas hostiles inclus)
+- [x] Reconstruction de l'index de 1 000 objets en moins de 2 s
+- [x] Modification hors application détectée, indexée et marquée dans l'historique en moins de 2 s
+- [x] Un fichier invalide ne bloque ni le démarrage ni l'observateur
 
 ## Bilan
-_À remplir à la clôture._
+- `pnpm verifier` : 390 tests, 0 violation (domaine pur, adaptateurs isolés, application sans Node).
+- Ports `DepotObjets` et `Index` : adaptateurs en mémoire, fichiers et SQLite passent les mêmes suites de contrat.
+- Reconstruction de 1 000 objets en base mémoire : bien sous 2 s (test). Observateur : création, modification, suppression visibles dans l'index en moins de 2 s (tests, 5 exécutions stables).
+- Audits : L1 « fusion possible » (lien symbolique à l'archivage corrigé, versions épinglées) ; L2 « à reprendre » → verrou par ID, liens symboliques refusés dans l'historique, démarrage de l'observateur sans course, cast retiré.
+- **Dette / écarts assumés**
+  1. Aucun contrôle de rôle dans `Reindexer` et `restaurerVersion` : le port `Identite` n'existe pas encore. À brancher avec l'epic d'authentification ; `auteur` est aujourd'hui une chaîne fournie par l'appelant.
+  2. Premier démarrage sur un référentiel existant sans `_courante` : chaque fichier est archivé une fois « hors application » (migration).
+  3. Suppression physique (corbeille) à définir plus tard.
+  4. La comparaison de versions est en O(n·m) sans plafond de taille de corps.
+  5. Les dossiers de types eux-mêmes ne sont pas vérifiés contre les liens symboliques (la racine est sous contrôle de l'administrateur).
+  6. Le port `Index` ne porte pas encore les vues nommées (Flash, matrice des gaps, ADR en attente) : epics suivants.
+  7. Composition (api) : `DepotFichiers`, `IndexSqlite` (avec `cheminDe`), `ObservateurFichiers` et `reindexer` restent à câbler au démarrage.
+- Prochain epic : MVP-E04 · Sécurité et identité (port `Identite`, rôles, qui lève les écarts 1).

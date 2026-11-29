@@ -74,6 +74,13 @@ export const contratDepotObjets = (nom: string, creer: FabriqueDepot): void => {
       expect((await depot.lireVersion(gap().id, versions[0]?.ref ?? '')).ok).toBe(true)
     })
 
+    it('ne signale aucune modification externe quand rien n\'a changé hors application', async () => {
+      expect(await depot.enregistrerModificationExterne(gap().id)).toBe(false)
+      await depot.ecrire(gap(), 'a.durand')
+      expect(await depot.enregistrerModificationExterne(gap().id)).toBe(false)
+      expect(await depot.versions(gap().id)).toEqual([])
+    })
+
     it('refuse de supprimer un objet absent', async () => {
       const r = await depot.supprimer(gap().id, 'a.durand')
       expect(r).toEqual({ ok: false, erreur: { code: 'objet_introuvable', id: 'G-03' } })
