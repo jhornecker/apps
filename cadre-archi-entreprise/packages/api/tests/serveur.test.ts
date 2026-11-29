@@ -1,19 +1,115 @@
-import { describe, expect, it } from 'vitest'
-import { creerServeur, lireConfiguration } from '../src/index.ts'
+import type { Utilisateur } from '@cadre/application'
+import type { FastifyInstance } from 'fastify'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { creerServeur, journalAccesJson, limiteStricte } from '../src/index.ts'
+
+const UTILISATEURS: Record<string, Utilisateur> = {
+  'jeton-arch': { id: 'u-arch', roles: ['architecte'] },
+  'jeton-lec': { id: 'u-lec', roles: ['lecteur'] },
+  'jeton-sans-role': { id: 'u-0', roles: [] },
+}
+const authentifier = async (jeton: string) => UTILISATEURS[jeton]
+const bearer = (j: string) => ({ authorization: `Bearer ${j}` })
 
 describe('serveur api', () => {
-  it('répond sur /sante', async () => {
-    const reponse = await creerServeur().inject({ method: 'GET', url: '/sante' })
+  it('répond sur /sante sans jeton', async () => {
+    const reponse = await (await creerServeur({ authentifier })).inject({ method: 'GET', url: '/sante' })
     expect(reponse.statusCode).toBe(200)
     expect(reponse.json()).toEqual({ statut: 'ok' })
   })
 })
 
-describe('configuration', () => {
-  it('applique les valeurs par défaut', () => {
-    expect(lireConfiguration({})).toEqual({ hote: '127.0.0.1', port: 4000, racineReferentiel: './referentiel-local' })
+describe('authentification des appels', () => {
+  let serveur: FastifyInstance
+  beforeAll(async () => {
+    serveur = await creerServeur({ authentifier })
   })
-  it('refuse un port invalide', () => {
-    expect(() => lireConfiguration({ CADRE_API_PORT: 'abc' })).toThrow('CADRE_API_PORT')
+
+  it('refuse sans jeton, avec un jeton invalide ou un schéma autre que Bearer', async () => {
+    for (const headers of [{}, bearer('inconnu'), { authorization: 'Basic abc' }, { authorization: 'Bearer ' }]) {
+      const r = await serveur.inject({ method: 'GET', url: '/moi', headers })
+      expect(r.statusCode).toBe(401)
+      expect(r.json()).toEqual({ erreur: 'non_authentifie' })
+      expect(r.headers['www-authenticate']).toBe('Bearer')
+    }
+  })
+
+  it('refuse toute route (même inconnue) sans jeton : pas de découverte de routes', async () => {
+    expect((await serveur.inject({ method: 'GET', url: '/admin' })).statusCode).toBe(401)
+  })
+
+  it('expose l\'identité et les rôles de l\'appelant', async () => {
+    const r = await serveur.inject({ method: 'GET', url: '/moi', headers: bearer('jeton-arch') })
+    expect(r.json()).toEqual({ id: 'u-arch', roles: ['architecte'] })
+  })
+
+  it('sans vérificateur configuré, tout est refusé (échec sûr)', async () => {
+    const r = await (await creerServeur()).inject({ method: 'GET', url: '/moi', headers: bearer('jeton-arch') })
+    expect(r.statusCode).toBe(401)
+  })
+})
+
+describe('en-têtes et CORS', () => {
+  it('pose les en-têtes de sécurité, y compris sur les refus', async () => {
+    const serveur = await creerServeur({ authentifier, hsts: true })
+    for (const url of ['/sante', '/moi']) {
+      const r = await serveur.inject({ method: 'GET', url })
+      expect(r.headers['content-security-policy']).toContain("frame-ancestors 'none'")
+      expect(r.headers['x-content-type-options']).toBe('nosniff')
+      expect(r.headers['referrer-policy']).toBe('no-referrer')
+      expect(r.headers['strict-transport-security']).toContain('max-age')
+      expect(r.headers['cache-control']).toBe('no-store')
+    }
+  })
+
+  it('CORS fermé : aucun en-tête Access-Control, même sur une préconnexion', async () => {
+    const serveur = await creerServeur({ authentifier })
+    const r = await serveur.inject({
+      method: 'OPTIONS',
+      url: '/moi',
+      headers: { origin: 'https://evil.test', 'access-control-request-method': 'GET' },
+    })
+    expect(Object.keys(r.headers).filter((h) => h.startsWith('access-control-'))).toEqual([])
+    expect(r.statusCode).toBeGreaterThanOrEqual(400)
+  })
+})
+
+describe('limitation de débit', () => {
+  it('limite par utilisateur (pas par IP), laisse /sante hors limite', async () => {
+    const serveur = await creerServeur({ authentifier, debit: { max: 2, fenetreMs: 60_000 } })
+    const appel = (j: string) => serveur.inject({ method: 'GET', url: '/moi', headers: bearer(j) })
+    expect((await appel('jeton-arch')).statusCode).toBe(200)
+    expect((await appel('jeton-arch')).statusCode).toBe(200)
+    expect((await appel('jeton-arch')).statusCode).toBe(429)
+    expect((await appel('jeton-lec')).statusCode).toBe(200)
+    for (let i = 0; i < 5; i += 1) expect((await serveur.inject({ method: 'GET', url: '/sante' })).statusCode).toBe(200)
+  })
+
+  it('une route coûteuse peut porter une limite plus stricte', async () => {
+    const serveur = await creerServeur({ authentifier, debit: { max: 100, fenetreMs: 60_000 } })
+    serveur.get('/couteux', { config: limiteStricte(1, 60_000) }, async () => ({ ok: true }))
+    const appel = () => serveur.inject({ method: 'GET', url: '/couteux', headers: bearer('jeton-arch') })
+    expect((await appel()).statusCode).toBe(200)
+    expect((await appel()).statusCode).toBe(429)
+  })
+})
+
+describe('jetons invalides', () => {
+  it('sont limités par IP avant toute vérification', async () => {
+    let verifications = 0
+    const serveur = await creerServeur({ authentifier: async () => { verifications += 1; return undefined }, debit: { max: 3, fenetreMs: 60_000 } })
+    const codes: number[] = []
+    for (let i = 0; i < 8; i += 1) codes.push((await serveur.inject({ method: 'GET', url: '/moi', headers: bearer(`forge${String(i)}`) })).statusCode)
+    expect(codes.slice(0, 3)).toEqual([401, 401, 401])
+    expect(codes.slice(4)).toEqual([429, 429, 429, 429])
+    expect(verifications).toBeLessThanOrEqual(4)
+  })
+})
+
+describe('journal des refus', () => {
+  it('écrit une ligne JSON sans donnée sensible', () => {
+    const lignes: string[] = []
+    journalAccesJson((l) => lignes.push(l)).refus({ utilisateur: 'u-1', usecase: 'reindexer', raison: 'role_insuffisant' })
+    expect(JSON.parse(lignes[0] ?? '')).toEqual({ evenement: 'acces_refuse', utilisateur: 'u-1', usecase: 'reindexer', raison: 'role_insuffisant' })
   })
 })

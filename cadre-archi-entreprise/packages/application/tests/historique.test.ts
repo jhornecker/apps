@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { comparerObjets, comparerVersions, COURANTE, DepotObjetsMemoire, differenceLignes, HorlogeFixe, IndexMemoire, listerVersions, restaurerVersion } from '../src/index.ts'
+import { comparerObjets, comparerVersions, COURANTE, DepotObjetsMemoire, differenceLignes, HorlogeFixe, IdentiteMemoire, IndexMemoire, JournalAccesMemoire, listerVersions, restaurerVersion } from '../src/index.ts'
 import { gap } from '../src/contrats/index.ts'
+
+const securite = { identite: IdentiteMemoire.avecRoles('c.petit', 'architecte'), journal: new JournalAccesMemoire() }
 
 const monde = async () => {
   const horloge = new HorlogeFixe()
@@ -37,17 +39,17 @@ describe('comparaison', () => {
 describe('use cases d\'historique', () => {
   it('liste les versions, compare une version à la courante', async () => {
     const { depot } = await monde()
-    const versions = await listerVersions({ depot })({ id: gap().id })
+    const versions = await listerVersions({ depot, ...securite })({ id: gap().id })
     expect(versions.ok && versions.valeur).toHaveLength(1)
     const ref = versions.ok ? (versions.valeur[0]?.ref ?? '') : ''
-    const c = await comparerVersions({ depot })({ id: gap().id, refA: ref, refB: COURANTE })
+    const c = await comparerVersions({ depot, ...securite })({ id: gap().id, refA: ref, refB: COURANTE })
     expect(c.ok && c.valeur.champs.map((x) => x.champ)).toEqual(['titre'])
   })
 
   it('refuse un objet ou une version inconnus', async () => {
     const { depot } = await monde()
-    expect((await listerVersions({ depot })({ id: 'G-99' as never })).ok).toBe(false)
-    const c = await comparerVersions({ depot })({ id: gap().id, refA: 'x', refB: COURANTE })
+    expect((await listerVersions({ depot, ...securite })({ id: 'G-99' as never })).ok).toBe(false)
+    const c = await comparerVersions({ depot, ...securite })({ id: gap().id, refA: 'x', refB: COURANTE })
     expect(c).toEqual({ ok: false, erreur: { code: 'version_introuvable', id: 'G-03', ref: 'x' } })
   })
 
@@ -55,7 +57,7 @@ describe('use cases d\'historique', () => {
     const { depot, index, horloge } = await monde()
     const ref = (await depot.versions(gap().id))[0]?.ref ?? ''
     horloge.avancer()
-    const r = await restaurerVersion({ depot, index, horloge })({ id: gap().id, ref, auteur: 'c.petit' })
+    const r = await restaurerVersion({ depot, index, horloge, ...securite })({ id: gap().id, ref })
     expect(r.ok && r.valeur.titre).toBe('Titre 1')
     expect(r.ok && r.valeur.modifiePar).toBe('c.petit')
     const courant = await depot.lire(gap().id)
@@ -66,7 +68,7 @@ describe('use cases d\'historique', () => {
 
   it('restaurer une version inconnue ne change rien', async () => {
     const { depot, index, horloge } = await monde()
-    const r = await restaurerVersion({ depot, index, horloge })({ id: gap().id, ref: 'x', auteur: 'c.petit' })
+    const r = await restaurerVersion({ depot, index, horloge, ...securite })({ id: gap().id, ref: 'x' })
     expect(r.ok).toBe(false)
     expect(await depot.versions(gap().id)).toHaveLength(1)
   })

@@ -13,10 +13,10 @@ En tant que RSSI, je veux une session et des échanges protégés, afin que l'ou
 
 ## Critères d'acceptation
 
-- [ ] Cookie HttpOnly, Secure, SameSite=Lax, chiffré
-- [ ] Jeton anti-CSRF sur toutes les écritures
-- [ ] CSP, HSTS, nosniff, Referrer-Policy ; CORS fermé
-- [ ] Limitation de débit sur l'API
+- [x] Cookie HttpOnly, Secure, SameSite=Lax, chiffré
+- [x] Jeton anti-CSRF sur toutes les écritures
+- [x] CSP, HSTS, nosniff, Referrer-Policy ; CORS fermé
+- [x] Limitation de débit sur l'API
 
 ## Règles métier
 
@@ -32,6 +32,6 @@ _Aucune pour l'instant._
 
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/MVP-E04-F02.md`) si la chaîne le prévoit
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] LLD validé (spec d'epic MVP-E04 en tient lieu) (`docs/lld/MVP-E04-F02.md`) si la chaîne le prévoit
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible

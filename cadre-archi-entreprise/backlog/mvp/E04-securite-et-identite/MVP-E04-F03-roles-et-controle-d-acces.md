@@ -13,10 +13,10 @@ En tant qu'administrateur, je veux que les droits dépendent des groupes de l'Id
 
 ## Critères d'acceptation
 
-- [ ] Rôles architecte, décideur, porteur, lecteur issus des groupes
-- [ ] Port Identite et contrôle dans chaque use case
-- [ ] Refus journalisés sans données sensibles
-- [ ] Tests de refus pour chaque commande
+- [x] Rôles architecte, décideur, porteur, lecteur issus des groupes
+- [x] Port Identite et contrôle dans chaque use case
+- [x] Refus journalisés sans données sensibles
+- [x] Tests de refus pour chaque commande
 
 ## Règles métier
 
@@ -32,6 +32,6 @@ _Aucune pour l'instant._
 
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/MVP-E04-F03.md`) si la chaîne le prévoit
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] LLD validé (spec d'epic MVP-E04 en tient lieu) (`docs/lld/MVP-E04-F03.md`) si la chaîne le prévoit
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible

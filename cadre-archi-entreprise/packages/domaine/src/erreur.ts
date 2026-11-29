@@ -7,6 +7,7 @@ import type { AdrId, IniId, NcId, TypeObjet } from './id.ts'
 export type ErreurMetier =
   | { readonly code: 'validation'; readonly chemin: string; readonly detail: string }
   | { readonly code: 'objet_introuvable'; readonly id: string }
+  | { readonly code: 'non_authentifie' }
   | { readonly code: 'non_autorise'; readonly usecase: string }
   | { readonly code: 'transition_interdite'; readonly type: TypeObjet; readonly de: string; readonly vers: string }
   | { readonly code: 'lien_couple_interdit'; readonly source: TypeObjet; readonly lien: string; readonly cible: string }

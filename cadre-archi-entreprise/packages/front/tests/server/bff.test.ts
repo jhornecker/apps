@@ -1,0 +1,152 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import { COOKIE_SESSION, redirectionSure } from '../../server/bff/bff'
+import { construireEntetesAmont, urlAmont } from '../../server/bff/proxy'
+import { fauxOidc, JETONS, monter, requete } from './outils'
+
+const connecter = async (retour = '/initiatives') => {
+  const ctx = monter()
+  const debut = await ctx.bff.connexion(requete(`/auth/connexion?retour=${encodeURIComponent(retour)}`))
+  const fin = await ctx.bff.retour(requete('/auth/retour?code=abc&state=s1', debut.cookies))
+  return { ...ctx, debut, fin, cookies: fin.cookies }
+}
+
+const tout = (r: { statut: number; entetes: Record<string, string>; cookies: readonly string[]; corps?: unknown }): string =>
+  JSON.stringify(r)
+
+describe('connexion OIDC', () => {
+  it('redirige vers l\'IdP avec un cookie d\'état scellé, sans rien en clair', async () => {
+    const { bff } = monter()
+    const r = await bff.connexion(requete('/auth/connexion'))
+    expect(r.statut).toBe(302)
+    expect(r.entetes['location']).toBe('https://idp.exemple.test/auth?x=1')
+    const cookie = r.cookies[0] ?? ''
+    expect(cookie).toMatch(/^cadre_connexion=/)
+    expect(cookie).toContain('HttpOnly')
+    expect(cookie).not.toContain('verifier-secret-xyz')
+  })
+
+  it('crée une session, redirige vers l\'URL demandée et ne laisse sortir aucun jeton', async () => {
+    const { debut, fin, oidc } = await connecter('/initiatives')
+    expect(fin.statut).toBe(302)
+    expect(fin.entetes['location']).toBe('/initiatives')
+    expect(oidc.appels).toContain('echanger:s1')
+    for (const r of [debut, fin]) {
+      for (const secret of [JETONS.accessToken, JETONS.refreshToken ?? '', JETONS.idToken ?? '']) {
+        expect(tout(r)).not.toContain(secret)
+      }
+    }
+    const session = fin.cookies.find((c) => c.startsWith(`${COOKIE_SESSION}=`)) ?? ''
+    expect(session).toMatch(/HttpOnly/)
+    expect(session).toMatch(/Secure/)
+    expect(session).toMatch(/SameSite=Lax/)
+  })
+
+  it('refuse un retour sans cookie d\'état, ou dont l\'échange échoue', async () => {
+    const { bff } = monter()
+    expect((await bff.retour(requete('/auth/retour?code=x&state=s1'))).statut).toBe(400)
+    const ctx = monter(fauxOidc({ echanger: async () => { throw new Error('state invalide') } }))
+    const debut = await ctx.bff.connexion(requete('/auth/connexion'))
+    const r = await ctx.bff.retour(requete('/auth/retour?code=x&state=faux', debut.cookies))
+    expect(r.statut).toBe(401)
+    expect(r.cookies.join()).not.toContain('cadre_session=')
+  })
+
+  it('remplace la session à la reconnexion (pas de fixation)', async () => {
+    const ctx = await connecter()
+    const avant = ctx.magasin.taille
+    const debut = await ctx.bff.connexion(requete('/auth/connexion'))
+    await ctx.bff.retour(requete('/auth/retour?code=abc&state=s1', [...ctx.cookies, ...debut.cookies]))
+    expect(avant).toBe(1)
+    expect(ctx.magasin.taille).toBe(1)
+  })
+})
+
+describe('redirectionSure', () => {
+  it.each([
+    ['/initiatives/INI-001?x=1', '/initiatives/INI-001?x=1'],
+    ['//evil.test', '/'],
+    ['https://evil.test', '/'],
+    ['/\\evil.test', '/'],
+    ['javascript:alert(1)', '/'],
+    ['/a\r\nSet-Cookie: x=1', '/'],
+    ['/\t/evil.test', '/'],
+    ['/\u0000x', '/'],
+    [null, '/'],
+  ])('%s → %s', (entree, attendu) => {
+    expect(redirectionSure(entree)).toBe(attendu)
+  })
+})
+
+describe('session et déconnexion', () => {
+  it('expose le nom et le jeton CSRF, jamais un jeton OIDC', async () => {
+    const { bff, cookies } = await connecter()
+    const r = await bff.session(requete('/auth/session', cookies))
+    expect(r.corps).toMatchObject({ connecte: true, utilisateur: { nom: 'Alice Test' } })
+    expect(r.entetes['cache-control']).toBe('no-store')
+    expect(tout(r)).not.toContain('TOKEN')
+    expect((await bff.session(requete('/auth/session'))).corps).toEqual({ connecte: false })
+  })
+
+  it('expire la session à son échéance', async () => {
+    const { bff, cookies, t } = await connecter()
+    t.s += 3601
+    expect((await bff.session(requete('/auth/session', cookies))).corps).toEqual({ connecte: false })
+  })
+
+  it('détruit la session et pointe vers la fin de session de l\'IdP', async () => {
+    const { bff, cookies, magasin } = await connecter()
+    const csrf = ((await bff.session(requete('/auth/session', cookies))).corps as { csrf: string }).csrf
+    const r = await bff.deconnexion(requete('/auth/deconnexion', cookies, 'POST', { 'x-csrf-token': csrf }))
+    expect(r.corps).toEqual({ redirection: 'https://idp.exemple.test/logout' })
+    expect(r.cookies[0]).toContain('Max-Age=0')
+    expect(magasin.taille).toBe(0)
+    expect(await bff.jetonPourApi(requete('/x', cookies))).toBeUndefined()
+  })
+
+  it('ignore un cookie altéré', async () => {
+    const { bff, cookies } = await connecter()
+    const faux = cookies.map((c) => c.replace(/cadre_session=(.)/, (_m, p: string) => `cadre_session=${p === 'A' ? 'B' : 'A'}`))
+    expect(await bff.jetonPourApi(requete('/x', faux))).toBeUndefined()
+  })
+})
+
+describe('jeton pour l\'API', () => {
+  it('rend le jeton d\'accès tant qu\'il est valable', async () => {
+    const { bff, cookies } = await connecter()
+    expect((await bff.jetonPourApi(requete('/x', cookies)))?.jeton).toBe(JETONS.accessToken)
+  })
+
+  it('renouvelle un jeton proche de l\'échéance', async () => {
+    const { bff, cookies, t, oidc } = await connecter()
+    t.s = 1290
+    expect((await bff.jetonPourApi(requete('/x', cookies)))?.jeton).toBe('ACCESS-RENOUVELE')
+    expect(oidc.appels).toContain('renouveler')
+  })
+
+  it('détruit la session si le renouvellement échoue', async () => {
+    const ctx = monter(fauxOidc({ renouveler: async () => { throw new Error('refresh expiré') } }))
+    const debut = await ctx.bff.connexion(requete('/auth/connexion'))
+    const fin = await ctx.bff.retour(requete('/auth/retour?code=a&state=s1', debut.cookies))
+    ctx.t.s = 1290
+    expect(await ctx.bff.jetonPourApi(requete('/x', fin.cookies))).toBeUndefined()
+    expect(ctx.magasin.taille).toBe(0)
+  })
+})
+
+describe('proxy vers l\'API', () => {
+  it('ne relaie ni Cookie ni Authorization entrants, et ajoute le jeton', () => {
+    const entrants: Record<string, string> = { cookie: 'cadre_session=x', authorization: 'Bearer pirate', accept: 'application/json', origin: 'https://x' }
+    const h = construireEntetesAmont((n) => entrants[n], 'JETON')
+    expect(h.get('authorization')).toBe('Bearer JETON')
+    expect(h.get('cookie')).toBeNull()
+    expect(h.get('origin')).toBeNull()
+    expect(h.get('accept')).toBe('application/json')
+  })
+
+  it('refuse la remontée de chemin', () => {
+    expect(urlAmont('http://api:4000', 'initiatives/INI-001', '?a=1')?.href).toBe('http://api:4000/initiatives/INI-001?a=1')
+    expect(urlAmont('http://api:4000', '../secret', '')).toBeUndefined()
+    expect(urlAmont('http://api:4000', 'a/%2e%2e/b', '')).toBeUndefined()
+  })
+})
