@@ -1,0 +1,35 @@
+import { z } from 'zod'
+import { AppId } from '../id.ts'
+import { champsCommuns } from './commun.ts'
+
+export const StatutApplication = z.enum(['actuelle', 'cible', 'a_decommissionner', 'decommissionnee'])
+export const NatureApplication = z.enum(['developpement', 'progiciel', 'saas'])
+export const HebergementApplication = z.enum(['on_premise', 'cloud', 'saas'])
+export const ClassementTime = z.enum(['tolerate', 'invest', 'migrate', 'eliminate'])
+export const Criticite = z.enum(['basse', 'moyenne', 'haute'])
+
+const texteOuNull = z.string().trim().min(1).nullable().default(null)
+const noteSurCinq = z.number().int().min(1).max(5).nullable().default(null)
+
+export const Application = z.strictObject({
+  id: AppId,
+  type: z.literal('application'),
+  statut: StatutApplication,
+  domaine: texteOuNull,
+  responsableMetier: texteOuNull,
+  responsableIt: texteOuNull,
+  nature: NatureApplication,
+  editeur: texteOuNull,
+  version: texteOuNull,
+  stack: z.array(z.string().min(1)).default([]),
+  hebergement: HebergementApplication,
+  finSupport: z.number().int().min(2000).max(2100).nullable().default(null),
+  /** Classement TIME : simple champ au MVP (la vue 2x2 arrive au lot 2). */
+  time: ClassementTime.nullable().default(null),
+  timeJustification: texteOuNull,
+  criticite: Criticite,
+  adequationFonctionnelle: noteSurCinq,
+  santeTechnique: noteSurCinq,
+  ...champsCommuns,
+})
+export type Application = z.infer<typeof Application>

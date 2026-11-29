@@ -65,4 +65,4 @@
 - [ ] Toutes les paires de la table `COUPLES` sont testées dans les deux sens (autorisé / interdit)
 - [ ] Chaque transition possible de chaque type est testée (autorisée ou refusée)
 - [ ] Les quatre règles de cohérence et la non-obligation de la complétude sont testées
-- [ ] Le test i18n du front est rebranché sur les énumérations du domaine ou la dette est notée
+- [x] Le test i18n est rebranché sur les énumérations du domaine (`outillage/tests/i18n-domaine.test.ts`)

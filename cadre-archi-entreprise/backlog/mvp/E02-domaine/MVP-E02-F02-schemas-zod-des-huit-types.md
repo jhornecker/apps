@@ -13,18 +13,25 @@ En tant que développeur, je veux un schéma zod par type d'objet conforme aux s
 
 ## Critères d'acceptation
 
-- [ ] Un schéma par type : regle, enjeu, gap, initiative, application, adr, revue, nc
-- [ ] Les champs, énumérations et valeurs par défaut correspondent à la spec
-- [ ] Types dérivés par z.infer, schémas JSON dérivés par z.toJSONSchema
-- [ ] Les exemples YAML de la spec sont valides ; des exemples volontairement faux sont rejetés
+- [x] Un schéma par type : regle, enjeu, gap, initiative, application, adr, revue, nc
+- [x] Les champs, énumérations et valeurs par défaut correspondent à la spec
+- [x] Types dérivés par z.infer, schémas JSON dérivés par z.toJSONSchema
+- [x] Les exemples YAML de la spec sont valides ; des exemples volontairement faux sont rejetés
 
 ## Règles métier
 
-_À compléter par l'agent refinement (avec la section de spec citée)._
+- Spec d'epic `docs/epics/MVP-E02.md` (lot L1) ; hypothèses à valider listées dans la spec d'epic.
+- Un schéma par type dans `packages/domaine/src/objets/`, `z.strictObject` ; clés en camelCase (conversion YAML → TS dans l'adaptateur `fichiers`).
+- `Objet` : union discriminée sur `type` ; `schemaJsonDuType` : schéma JSON dérivé de zod pour les formulaires.
+- Les exemples de la section « Schémas YAML du MVP » sont les fixtures valides (`tests/fixtures/exemples.ts`).
 
 ## Cas limites
 
-_À compléter par l'agent refinement._
+- Champ inconnu : rejeté (faute de frappe détectée).
+- Initiative `brouillon` : seule la `categorie` est obligatoire hors champs communs ; la qualification reçoit dix réponses vides par défaut.
+- `completude` est stockée mais calculée (E02-F04) ; une valeur hors 0 à 10 est refusée.
+- Pièce jointe : chemin sous `documents/` uniquement, sans `..`, `.`, `//`, `\` ni chemin absolu.
+- Un lien porte exactement les attributs de son type : un attribut d'un autre lien est refusé.
 
 ## Questions ouvertes
 
@@ -32,6 +39,6 @@ _Aucune pour l'instant._
 
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/MVP-E02-F02.md`) si la chaîne le prévoit
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] LLD validé (`docs/lld/MVP-E02-F02.md`) si la chaîne le prévoit
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible

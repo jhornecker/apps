@@ -1,0 +1,40 @@
+import { z } from 'zod'
+import { Adr } from './adr.ts'
+import { Application } from './application.ts'
+import { Enjeu } from './enjeu.ts'
+import { Gap } from './gap.ts'
+import { Initiative } from './initiative.ts'
+import { Nc } from './nc.ts'
+import { Regle } from './regle.ts'
+import { Revue } from './revue.ts'
+import type { TypeObjet } from '../id.ts'
+
+export * from './commun.ts'
+export * from './regle.ts'
+export * from './enjeu.ts'
+export * from './gap.ts'
+export * from './application.ts'
+export * from './initiative.ts'
+export * from './adr.ts'
+export * from './revue.ts'
+export * from './nc.ts'
+
+/** Un objet du référentiel, discriminé sur `type`. */
+export const Objet = z.discriminatedUnion('type', [Regle, Enjeu, Gap, Application, Initiative, Adr, Revue, Nc])
+export type Objet = z.infer<typeof Objet>
+
+export const SCHEMA_PAR_TYPE = {
+  regle: Regle,
+  enjeu: Enjeu,
+  gap: Gap,
+  application: Application,
+  initiative: Initiative,
+  adr: Adr,
+  revue: Revue,
+  nc: Nc,
+} as const satisfies Record<TypeObjet, z.ZodType>
+
+export type ObjetDuType<T extends TypeObjet> = Extract<Objet, { type: T }>
+
+/** Schéma JSON d'un type (formulaires du front, paramétrage). Les valeurs par défaut sont lues en entrée. */
+export const schemaJsonDuType = (type: TypeObjet) => z.toJSONSchema(SCHEMA_PAR_TYPE[type], { io: 'input' })

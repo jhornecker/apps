@@ -1,0 +1,44 @@
+import { z } from 'zod'
+import { ObjetId, RevId } from './id.ts'
+import { DateIso } from './temps.ts'
+
+/**
+ * Liens typés : un schéma d'attributs par type de lien (union discriminée sur `type`).
+ * Le couple (type source, lien, type cible) est vérifié à part : voir `couples.ts`.
+ * Un lien est déclaré dans l'objet source uniquement.
+ */
+const lien = <T extends string, S extends z.ZodRawShape>(type: T, attributs: S) =>
+  z.strictObject({ type: z.literal(type), cible: ObjetId, ...attributs })
+
+/** Échéance d'un ADR requis : ID de revue, fin d'instruction, ou date. */
+export const RequisAvant = z.union([RevId, z.literal('fin_instruction'), DateIso])
+export type RequisAvant = z.infer<typeof RequisAvant>
+
+export const IssueDecision = z.enum(['accepte', 'refuse', 'reporte', 'complement_demande'])
+export type IssueDecision = z.infer<typeof IssueDecision>
+
+export const Lien = z.discriminatedUnion('type', [
+  lien('sert', {}),
+  lien('porte_sur', {}),
+  lien('vise', { niveau: z.enum(['reduit', 'contribue']) }),
+  lien('touche', { nature: z.enum(['cree', 'modifie', 'decommissionne']) }),
+  lien('evaluee_sur', { evaluation: z.enum(['conforme', 'ecart', 'a_confirmer']) }),
+  lien('decide_pour', { bloquant: z.boolean(), requisAvant: RequisAvant.nullable().default(null) }),
+  lien('inscrit_a', {
+    ordre: z.number().int().min(1).nullable().default(null),
+    dureeMin: z.number().int().min(1).nullable().default(null),
+    issue: IssueDecision.nullable().default(null),
+  }),
+  lien('agit_sur', { action: z.enum(['cree', 'modifie', 'deroge']) }),
+  lien('modifie', { champ: z.enum(['time', 'statut']) }),
+  lien('accepte', { dateRevue: DateIso }),
+  lien('remplace', {}),
+  lien('viole', {}),
+  lien('concerne', {}),
+  lien('remediee_par', {}),
+  lien('traite', { sujet: z.literal('information') }),
+])
+export type Lien = z.infer<typeof Lien>
+
+export const TYPES_LIEN = Lien.options.map((o) => o.shape.type.value)
+export type TypeLien = Lien['type']
