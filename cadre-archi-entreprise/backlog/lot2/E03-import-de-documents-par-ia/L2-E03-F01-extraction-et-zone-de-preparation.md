@@ -13,9 +13,9 @@ En tant qu'architecte, je veux déposer pptx, docx, pdf, md et obtenir des objet
 
 ## Critères d'acceptation
 
-- [ ] Objets proposés en zone de préparation
-- [ ] Signaux de l'agent : doublon, contradiction, lien supposé
-- [ ] Arbitrage par ADR depuis la revue d'import
+- [x] Objets proposés en zone de préparation
+- [x] Signaux de l'agent : doublon, contradiction, lien supposé
+- [x] Arbitrage par ADR depuis la revue d'import
 
 Précisés (Étant donné / Quand / Alors) :
 
@@ -73,6 +73,6 @@ Toutes tranchées par l'hypothèse la plus prudente (voir « Hypothèses à vali
 
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/L2-E03-F01.md`) si la chaîne le prévoit
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] LLD validé (`docs/lld/L2-E03-F01.md`) si la chaîne le prévoit
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible
