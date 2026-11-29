@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate'
-import { FEUILLES, GABARITS, NOMS_GABARITS, LANGUES, type Classeur } from '@cadre/application'
+import { FEUILLES_XLSX, GABARITS, NOMS_GABARITS, LANGUES, type Classeur } from '@cadre/application'
 import { describe, expect, it } from 'vitest'
 import { classeurVersXlsx, FabriqueGabaritsXlsx, gabaritFr, LecteurXlsx } from '../src/index.ts'
 
@@ -50,11 +50,11 @@ describe('lecture : aller-retour avec l\'écriture', () => {
 
 describe('gabarits : colonnes et libellés alignés sur les schémas', () => {
   it('chaque colonne et chaque code a son libellé, et aucun libellé n\'est orphelin', () => {
-    const colonnes = FEUILLES.flatMap((f) => f.colonnes.map((c) => `${f.nom}.${c.cle}`))
+    const colonnes = FEUILLES_XLSX.flatMap((f) => f.colonnes.map((c) => `${f.nom}.${c.cle}`))
     expect(Object.keys(gabaritFr.colonnes).sort()).toEqual(colonnes.sort())
-    const codes = new Set(FEUILLES.flatMap((f) => f.colonnes.flatMap((c) => (c.valeurs ?? []).map((v) => `${c.cle}.${v}`))))
+    const codes = new Set(FEUILLES_XLSX.flatMap((f) => f.colonnes.flatMap((c) => (c.valeurs ?? []).map((v) => `${c.cle}.${v}`))))
     expect(Object.keys(gabaritFr.codes).sort()).toEqual([...codes].sort())
-    for (const f of FEUILLES) expect(gabaritFr.feuilles[f.nom], f.nom).toMatch(/\S/)
+    for (const f of FEUILLES_XLSX) expect(gabaritFr.feuilles[f.nom], f.nom).toMatch(/\S/)
   })
 
   it('il y a une langue par code de langue déclaré', () => {

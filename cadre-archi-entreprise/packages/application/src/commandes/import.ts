@@ -1,14 +1,14 @@
 import {
-  err, FamilleRegle, ok, AdrId as SchemaAdrId, LotId as SchemaLotId, schemaIdDuType, typeDepuisId, verifierTransition, TYPES_IMPORTABLES,
-  type DocumentVerse, type ErreurMetier, type Lien, type LotImport, type ObjetId, type ObjetPrepare, type Result, type TypeImportable,
+  err, erreurParent, FamilleRegle, ok, AdrId as SchemaAdrId, LotId as SchemaLotId, schemaIdDuType, typeDepuisId, verifierTransition, TYPES_IMPORTABLES,
+  type Capacite, type DocumentVerse, type ErreurMetier, type Lien, type LotImport, type ObjetId, type ObjetPrepare, type Result, type TypeImportable,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import type { FabriqueGabarits, LecteurClasseur, ZonePreparation } from '../ports/import.ts'
 import type { LecteurDocuments } from '../ports/documents.ts'
 import { contexteLot, evaluer, lireExistants, preparerObjets, MAX_LIGNES } from '../import/analyse.ts'
-import { donneesExtraction, schemaExtraction, signauxDeLiens, signauxMisAJour, STATUTS_ASSISTANT, verifierSortie, type DocumentNomme } from '../import/extraction.ts'
+import { donneesExtraction, schemaExtraction, signauxDeLiens, signauxMisAJour, STATUTS_ASSISTANT, TYPES_EXTRACTION_PAR_DEFAUT, verifierSortie, type DocumentNomme } from '../import/extraction.ts'
 import { feuilleDeType } from '../import/gabarits.ts'
-import { construire, interpreter, type RefInterne } from '../import/interpreter.ts'
+import { construire, interpreter, type RefChamp, type RefInterne } from '../import/interpreter.ts'
 import { actif, appeler, enErreurCommande, ouvreDegrade, type DepsAssistant } from './appel-assistant.ts'
 import { MAX_CARACTERES, MAX_DOCUMENTS } from './assistant.ts'
 import { charger, creerAvecId, enEcriture, preparer, prochainId, enregistrer, refuserSiFinal, validation, type ErreurCommande } from './commun.ts'
@@ -26,6 +26,7 @@ export type DepsImport = DepsAssistant & {
 }
 
 const CLE = /^[a-z]+:\d+$/
+const NIVEAUX_CAPACITE: readonly string[] = ['domaine', 'capacite', 'sous_capacite']
 
 const nomAssaini = (nom: string): string => (nom.split(/[\\/]/).pop() ?? '').replace(/[^\w.\- ()]/g, '_').slice(0, 120)
 
@@ -132,6 +133,31 @@ const resoudreRefs = (lot: LotImport, refs: readonly RefInterne[]): Result<Lien[
   return ok(liens)
 }
 
+/** Résout les références internes portées par un champ (`parent` d'une capacité) : la cible doit être déjà intégrée. */
+const resoudreChamps = (lot: LotImport, refs: readonly RefChamp[]): Result<Record<string, string>, ErreurMetier> => {
+  const champs: Record<string, string> = {}
+  for (const r of refs) {
+    const cible = lot.objets.find((o) => o.cle === r.cle)
+    if (cible === undefined || cible.integreAvec === null || (cible.statut !== 'valide' && cible.statut !== 'fusionne')) return err(validation(r.colonne, 'reference_non_integree'))
+    champs[r.colonne] = cible.integreAvec
+  }
+  return ok(champs)
+}
+
+/** Arborescence d'une capacité (domaine › capacité › sous-capacité) contrôlée contre son parent, comme à `creerCapacite`. */
+const verifierArborescence = async (deps: DepsImport, champs: Record<string, unknown>): Promise<Result<null, ErreurCommande>> => {
+  const niveau = champs['niveau'] as Capacite['niveau']
+  const idParent = champs['parent']
+  let parent: Capacite | null = null
+  if (typeof idParent === 'string') {
+    const lu = await charger(deps.depot, idParent, 'capacite')
+    if (!lu.ok) return lu
+    parent = lu.valeur
+  }
+  const erreur = erreurParent(niveau, parent)
+  return erreur === null ? ok(null) : err(erreur)
+}
+
 /** Étiquette de reprise : retrouve l'objet déjà créé par une intégration dont l'écriture du lot a échoué. */
 const etiquetteReprise = (lot: LotImport, objet: ObjetPrepare): string => `${lot.id}/${objet.cle}`
 
@@ -152,6 +178,8 @@ const integrer = async (
   if (refus !== undefined) return err(refus)
   const refs = resoudreRefs(lot, lu.refs)
   if (!refs.ok) return refs
+  const refsChamps = resoudreChamps(lot, lu.refsChamps)
+  if (!refsChamps.ok) return refsChamps
   const aujourdhui = deps.horloge.aujourdhui()
   const marquer = async (id: ObjetId): Promise<Result<LotImport, ErreurCommande>> => {
     const suite = remplacer(lot, { ...objet, statut: 'valide', integreAvec: id })
@@ -159,7 +187,11 @@ const integrer = async (
     return ok(suite)
   }
   let id = lu.id
-  let champs = lu.champs
+  let champs: Record<string, unknown> = { ...lu.champs, ...refsChamps.valeur }
+  if (objet.type === 'capacite') {
+    const arbre = await verifierArborescence(deps, champs)
+    if (!arbre.ok) return arbre
+  }
   if (assistant) {
     const etiquette = etiquetteReprise(lot, objet)
     const deja = (await deps.depot.lister(objet.type)).find((o) => o.creePar === auteur && o.tags.includes(etiquette))
@@ -168,7 +200,7 @@ const integrer = async (
     id = objet.type === 'regle' ? await prochainIdRegle(deps.depot, FamilleRegle.parse(lu.champs['famille'])) : await prochainId(deps.depot, objet.type)
     const origine = objet.source === null ? '' : ` depuis « ${objet.source.document} » (${objet.source.repere})`
     champs = {
-      ...lu.champs,
+      ...champs,
       statut: STATUTS_ASSISTANT[objet.type],
       tags: ['import-ia', etiquette],
       commentaires: [{ auteur: 'assistant', date: aujourdhui, source: 'manuel', texte: `Proposé par l'assistant${origine}, lot ${lot.id}.` }],
@@ -219,11 +251,13 @@ export const validerObjetsImportes =
       if (!chargee.ok) return chargee
       let lot = chargee.valeur
       const ordre = (t: TypeImportable): number => TYPES_IMPORTABLES.indexOf(t)
+      // Capacités : domaine avant capacité avant sous-capacité, quel que soit l'ordre des lignes (le parent est intégré d'abord).
+      const profondeur = (o: ObjetPrepare): number => (o.type === 'capacite' ? NIVEAUX_CAPACITE.indexOf(o.brut['niveau'] ?? '') : 0)
       const demandes = [...new Set(entree.cles)].flatMap((cle) => lot.objets.filter((o) => o.cle === cle))
       const inconnues = [...new Set(entree.cles)].filter((cle) => !lot.objets.some((o) => o.cle === cle))
       const integres: string[] = []
       const refuses: Array<{ cle: string; erreur: ErreurCommande }> = inconnues.map((cle) => ({ cle, erreur: { code: 'objet_introuvable', id: `${lot.id}/${cle}` } }))
-      for (const o of demandes.sort((a, b) => ordre(a.type) - ordre(b.type) || a.ligne - b.ligne)) {
+      for (const o of demandes.sort((a, b) => ordre(a.type) - ordre(b.type) || profondeur(a) - profondeur(b) || a.ligne - b.ligne)) {
         const courant = lot.objets.find((x) => x.cle === o.cle) ?? o
         const suite = await integrer(deps, lot, courant, acces.valeur.id, false)
         if (suite.ok) {
@@ -292,6 +326,11 @@ export const fusionnerObjetImporte =
       if (!assistant && lu.id !== cible.id) return err(validation('id', 'id_different'))
       const refs = resoudreRefs(lot.valeur, lu.refs)
       if (!refs.ok) return refs
+      // Une capacité garde sa place dans l'arborescence : niveau et parent ne se changent pas par fusion (hypothèse 3 de L2-E01).
+      if (cible.type === 'capacite') {
+        if (lu.refsChamps.length > 0 || (lu.champs['parent'] !== undefined && lu.champs['parent'] !== cible.parent)) return err(validation('parent', 'parent_non_modifiable'))
+        if (lu.champs['niveau'] !== undefined && lu.champs['niveau'] !== cible.niveau) return err(validation('niveau', 'niveau_non_modifiable'))
+      }
       if (typeof lu.champs['statut'] === 'string' && lu.champs['statut'] !== cible.statut) {
         const passage = verifierTransition(cible.type, cible.statut, lu.champs['statut'])
         if (!passage.ok) return passage
@@ -339,7 +378,7 @@ export const extraireDepuisDocuments =
     if (!acces.ok) return acces
     if (entree.documents.length === 0) return err({ code: 'import_refuse', raison: 'structure' })
     if (entree.documents.length > MAX_DOCUMENTS) return err({ code: 'import_refuse', raison: 'trop_de_documents' })
-    const types = entree.types === undefined || entree.types.length === 0 ? TYPES_IMPORTABLES : [...new Set(entree.types)]
+    const types = entree.types === undefined || entree.types.length === 0 ? TYPES_EXTRACTION_PAR_DEFAUT : [...new Set(entree.types)]
     if (!types.every((t) => (TYPES_IMPORTABLES as readonly string[]).includes(t))) return err(validation('types', 'type_invalide'))
     if (entree.documents.some((d) => d.contenu.byteLength === 0 || !EXTENSION_DOCUMENT.test(nomAssaini(d.nom)))) return err({ code: 'import_refuse', raison: 'format' })
     if (entree.documents.reduce((n, d) => n + d.contenu.byteLength, 0) > (deps.tailleMaxImport ?? TAILLE_MAX_IMPORT)) return err({ code: 'import_refuse', raison: 'taille' })
