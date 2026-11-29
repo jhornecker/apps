@@ -12,6 +12,9 @@ export type RefInterne = {
   readonly attributs: Readonly<Record<string, string>>
 }
 
+/** Référence interne portée par un champ (le parent d'une capacité) : résolue vers l'ID alloué à la cible. */
+export type RefChamp = { readonly colonne: string; readonly cle: string }
+
 export type Interprete = {
   readonly id: string
   /** Champs de l'objet fournis (typés), sans les liens ni l'ID. */
@@ -19,6 +22,8 @@ export type Interprete = {
   readonly liens: readonly Lien[]
   /** Liens vers des objets du lot (jamais dans `liens` : leur cible n'a pas encore d'ID). */
   readonly refs: readonly RefInterne[]
+  /** Références internes portées par un champ (jamais dans `champs` : la cible n'a pas encore d'ID). */
+  readonly refsChamps: readonly RefChamp[]
   readonly erreurs: readonly ErreurLigne[]
 }
 
@@ -44,6 +49,8 @@ const lireColonne = (c: Colonne, texte: string, type: TypeImportable): { valeur?
       return { valeur: separer(texte) }
     case 'echeance':
       return Echeance.safeParse(texte).success ? { valeur: texte } : { erreur: 'date_invalide' }
+    case 'ref':
+      return schemaIdDuType(type).safeParse(texte).success ? { valeur: texte } : { erreur: 'id_invalide' }
     case 'id':
     case 'ids': {
       const schema = schemaIdDuType(c.lien?.cible ?? type)
@@ -59,6 +66,7 @@ const DEFAUTS = {
   enjeu: (champs: Record<string, unknown>) => ({ statut: champs['origine'] === 'sdsi' ? 'valide' : 'propose' }),
   gap: () => ({ statut: 'ouvert' }),
   application: () => ({ statut: 'actuelle' }),
+  capacite: () => ({ statut: 'active' }),
   initiative: () => ({ statut: 'brouillon' }),
 } as const satisfies Record<TypeImportable, (champs: Record<string, unknown>) => object>
 
@@ -84,12 +92,21 @@ export const interpreter = (type: TypeImportable, brut: Readonly<Record<string, 
   const champs: Record<string, unknown> = {}
   const liens: Lien[] = []
   const refs: RefInterne[] = []
+  const refsChamps: RefChamp[] = []
   for (const c of feuille.colonnes) {
     if (idAttribue && c.cle === 'id') continue
     const texte = (brut[c.cle] ?? '').trim()
     if (texte === '') {
       if (c.obligatoire) erreurs.push({ colonne: c.cle, code: 'requis' })
       continue
+    }
+    if (c.genre === 'ref' && idAttribue) {
+      // Parent désigné par la clé d'un autre objet du lot (`#ia:3`) : résolu à l'intégration, après celle de la cible.
+      const m = REF_INTERNE.exec(texte)
+      if (m?.[1] !== undefined) {
+        refsChamps.push({ colonne: c.cle, cle: m[1] })
+        continue
+      }
     }
     if (c.lien !== undefined && (c.genre === 'id' || c.genre === 'ids')) {
       // Valeurs d'une colonne de lien : ID du référentiel, ou (objets de l'assistant) référence `#cle` vers un objet du lot.
@@ -134,5 +151,11 @@ export const interpreter = (type: TypeImportable, brut: Readonly<Record<string, 
       erreurs.push({ colonne, code: 'valeur_invalide' })
     }
   }
-  return { id, champs, liens, refs, erreurs }
+  // Hiérarchie d'une capacité lisible dans les cellules : un domaine n'a pas de parent, les autres niveaux en ont un.
+  if (type === 'capacite' && !erreurs.some((e) => e.colonne === 'niveau' || e.colonne === 'parent')) {
+    const aParent = typeof champs['parent'] === 'string' || refsChamps.length > 0
+    if (champs['niveau'] === 'domaine' && aParent) erreurs.push({ colonne: 'parent', code: 'valeur_invalide' })
+    if (champs['niveau'] !== undefined && champs['niveau'] !== 'domaine' && !aParent) erreurs.push({ colonne: 'parent', code: 'requis' })
+  }
+  return { id, champs, liens, refs, refsChamps, erreurs }
 }

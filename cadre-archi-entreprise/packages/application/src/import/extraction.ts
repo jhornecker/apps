@@ -8,13 +8,15 @@ import { feuilleDeType } from './gabarits.ts'
 /** Plafonds : taille de la réponse de l'assistant et du référentiel qu'on lui montre. */
 export const MAX_OBJETS_EXTRAITS = 300
 export const MAX_REFERENTIEL_MONTRE = 600
+/** Types proposés quand l'appelant n'en précise pas : les capacités se demandent explicitement (`types: ['capacite']`, L2-E01-F02). */
+export const TYPES_EXTRACTION_PAR_DEFAUT: readonly TypeImportable[] = TYPES_IMPORTABLES.filter((t) => t !== 'capacite')
 
 /** Colonnes qu'un modèle peut remplir : jamais l'ID ni le statut, posés par le code. */
 const RESERVEES = ['id', 'statut']
 export const colonnesExtraites = (type: TypeImportable): readonly string[] => feuilleDeType(type).colonnes.map((c) => c.cle).filter((c) => !RESERVEES.includes(c))
 
 /** Statuts posés à l'intégration d'un objet de l'assistant : brouillon ou proposé quand le type en a un. */
-export const STATUTS_ASSISTANT = { regle: 'brouillon', enjeu: 'propose', initiative: 'brouillon', gap: 'ouvert', application: 'actuelle' } as const satisfies Record<TypeImportable, string>
+export const STATUTS_ASSISTANT = { regle: 'brouillon', enjeu: 'propose', initiative: 'brouillon', gap: 'ouvert', application: 'actuelle', capacite: 'active' } as const satisfies Record<TypeImportable, string>
 
 /** JSON Schema et validation de la sortie du modèle (une réponse qui n'y est pas conforme est rejetée telle quelle). */
 export const SortieExtraction = z.strictObject({

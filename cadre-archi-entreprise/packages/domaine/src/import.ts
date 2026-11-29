@@ -8,7 +8,7 @@ export const LotId = z.string().regex(/^IMP-\d{4}-\d{3,}$/).brand<'IMP'>()
 export type LotId = z.infer<typeof LotId>
 
 /** Types d'objets qu'un gabarit xlsx sait importer. */
-export const TYPES_IMPORTABLES = ['regle', 'enjeu', 'application', 'gap', 'initiative'] as const
+export const TYPES_IMPORTABLES = ['regle', 'enjeu', 'application', 'gap', 'initiative', 'capacite'] as const
 export const TypeImportable = z.enum(TYPES_IMPORTABLES)
 export type TypeImportable = z.infer<typeof TypeImportable>
 

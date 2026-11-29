@@ -1,6 +1,6 @@
 import {
   ClassementInitiative, ClassementTime, CategorieInitiative, Criticite, FamilleRegle, ForceRegle, HebergementApplication, NatureApplication,
-  NiveauRegle, OrigineEnjeu, PrioriteGap, StatutApplication, StatutEnjeu, StatutGap, StatutInitiative, VerificationRegle,
+  NiveauCapacite, NiveauRegle, OrigineEnjeu, PrioriteGap, StatutApplication, StatutEnjeu, StatutGap, StatutInitiative, VerificationRegle,
   type Lien, type TypeImportable, type TypeObjet,
 } from '@cadre/domaine'
 
@@ -8,7 +8,9 @@ import {
  * Description unique des gabarits : elle produit les fichiers, lit les fichiers déposés et valide leurs cellules.
  * Les clés de colonne sont les noms de champs des schémas du domaine ; les codes autorisés viennent de leurs énumérations.
  */
-export type Genre = 'texte' | 'entier' | 'code' | 'codes' | 'textes' | 'echeance' | 'id' | 'ids'
+export type Genre = 'texte' | 'entier' | 'code' | 'codes' | 'textes' | 'echeance' | 'id' | 'ids' | 'ref'
+// `ref` : ID d'un objet du même type porté par un champ (non par un lien), p. ex. le parent d'une capacité ;
+// un objet de l'assistant peut aussi y mettre une référence interne `#ia:N` (voir `interpreter`).
 
 export type Colonne = {
   readonly cle: string
@@ -76,7 +78,22 @@ const applications: FeuilleGabarit = {
   ],
 }
 
-export const FEUILLES: readonly FeuilleGabarit[] = [regles, enjeux, gaps, initiatives, applications]
+const capacites: FeuilleGabarit = {
+  nom: 'capacites',
+  type: 'capacite',
+  colonnes: [
+    col('id', 'id', true), col('titre', 'texte', true), code('niveau', NiveauCapacite.options, true), col('parent', 'ref'),
+    col('responsableMetier', 'texte'), col('maturiteActuelle', 'entier'), col('maturiteCible', 'entier'), code('criticite', Criticite.options),
+    col('corps', 'texte'),
+  ],
+}
+
+export const FEUILLES: readonly FeuilleGabarit[] = [regles, enjeux, gaps, initiatives, applications, capacites]
+/**
+ * Feuilles d'un classeur xlsx : les capacités n'y figurent pas (elles s'importent depuis un document par l'assistant,
+ * L2-E01-F02 ; pas de gabarit xlsx à télécharger).
+ */
+export const FEUILLES_XLSX: readonly FeuilleGabarit[] = FEUILLES.filter((f) => f.type !== 'capacite')
 export const feuilleDeType = (type: TypeImportable): FeuilleGabarit => FEUILLES.find((f) => f.type === type) ?? regles
 
 /** Un fichier de gabarit : ses feuilles de données (la feuille d'aide est ajoutée par l'adaptateur de format). */
