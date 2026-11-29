@@ -1,0 +1,7 @@
+packages:
+  - packages/*
+  - packages/adaptateurs/*
+  - outillage
+onlyBuiltDependencies:
+  - esbuild
+  - '@parcel/watcher'
