@@ -34,6 +34,9 @@
 3. **Sources de qualification** : `edb`, `etude_opportunite`, `saisie` (les trois de la spec).
 4. **Champs optionnels d'une initiative** : seuls `categorie` est obligatoire hors statut ; sponsor, porteur, échéance, classement et valeur sont `null` tant que non renseignés (une initiative `brouillon` est incomplète par nature).
 5. **Enjeu** : `indicateur`, `porteur` et `horizon` peuvent être `null` (le menu prévoit « enjeux sans indicateur »).
+6. **ADR « non tranché »** : la règle de la spec dit « ADR bloquant `propose` » ; le domaine bloque aussi sur `brouillon` (un ADR bloquant pas encore proposé n'est pas tranché non plus). `accepte`, `refuse`, `remplace` et `deprecie` ne bloquent pas.
+7. **Rester sur le même statut** n'est pas une transition : accepté. Un statut inconnu est toujours refusé.
+8. **Liens** : un lien vers soi-même et deux liens identiques (même type, même cible) sont refusés ; la clé de l'index est (source, cible, type).
 
 ## Lot L1 — détail
 
@@ -60,9 +63,17 @@
 - `calculerCompletude` : indicatif, ne bloque jamais.
 
 ## Critères de sortie de l'epic
-- [ ] `pnpm verifier` passe ; dependency-cruiser confirme que le domaine n'importe que zod
-- [ ] Les huit exemples YAML de la spec sont valides ; les cas faux sont rejetés
-- [ ] Toutes les paires de la table `COUPLES` sont testées dans les deux sens (autorisé / interdit)
-- [ ] Chaque transition possible de chaque type est testée (autorisée ou refusée)
-- [ ] Les quatre règles de cohérence et la non-obligation de la complétude sont testées
+- [x] `pnpm verifier` passe ; dependency-cruiser confirme que le domaine n'importe que zod
+- [x] Les huit exemples YAML de la spec sont valides ; les cas faux sont rejetés
+- [x] Toutes les paires de la table `COUPLES` sont testées dans les deux sens (autorisé / interdit)
+- [x] Chaque transition possible de chaque type est testée (autorisée ou refusée)
+- [x] Les quatre règles de cohérence et la non-obligation de la complétude sont testées
 - [x] Le test i18n est rebranché sur les énumérations du domaine (`outillage/tests/i18n-domaine.test.ts`)
+
+## Bilan
+- `pnpm verifier` : 311 tests, 0 violation (le domaine n'importe que zod et lui-même).
+- Les 8 exemples de la spec sont valides ; 25 cas faux et les 48 contrôles « champ obligatoire » sont rejetés.
+- Les 8 × 15 × 8 = 960 combinaisons (type source, lien, type cible) sont testées contre un oracle indépendant de la table : 16 autorisées, 944 refusées.
+- Chaque paire de statuts de chaque type est testée (autorisée ou refusée), ainsi que l'atteignabilité et les statuts finaux.
+- Dette : les huit hypothèses ci-dessus sont à valider (transitions surtout) ; la conversion snake_case → camelCase est à faire dans l'adaptateur `fichiers` (E03-F01).
+- Prochain epic : MVP-E03 · Stockage et index.
