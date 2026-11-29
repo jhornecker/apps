@@ -88,7 +88,7 @@
     "echeance_requise": "Renseignez l'échéance de l'action.",
     "action_invalide": "L'action est invalide (libellé, responsable ou échéance).",
     "adr_hors_ordre_du_jour": "L'assistant a cité un ADR hors de l'ordre du jour : rien n'a été écrit.",
-    "adr_en_double": "L'assistant a proposé deux issues pour un même ADR : rien n'a été écrit.",
+    "adr_en_double": "L'assistant a cité deux fois la même décision : rien n'a été retenu, relancez la demande.",
     "citation_introuvable": "L'assistant a cité un passage absent de la transcription : rien n'a été écrit.",
     "echeance_invalide": "L'assistant a proposé une échéance invalide : rien n'a été écrit.",
     "action_vide": "L'assistant a proposé une action vide : rien n'a été écrit.",
@@ -96,7 +96,9 @@
     "objet_hors_revue": "Cet objet n'est pas concerné par la revue (ADR inscrit ou initiative traitée).",
     "segments_invalides": "Choisissez entre 1 et 5 segments distincts.",
     "segment_inconnu": "Un segment choisi n'existe pas.",
-    "note_trop_longue": "La note dépasse 500 caractères."
+    "note_trop_longue": "La note dépasse 500 caractères.",
+    "adr_hors_candidats": "L'assistant a cité une décision qui n'était pas proposée : rien n'a été retenu, relancez la demande.",
+    "type_non_pris_en_charge": "La jurisprudence n'existe que pour une règle, une décision ou une initiative."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",

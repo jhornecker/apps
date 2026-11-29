@@ -40,6 +40,8 @@ import { importerCommentaires } from './commandes/commentaires-importes.ts'
 import { lirePropositionsRevue } from './requetes/propositions.ts'
 import { lireFournisseursTranscription, lireTranscriptionRevue } from './requetes/transcription.ts'
 import { lireInvitationRevue } from './requetes/invitation.ts'
+import { lireJurisprudence } from './requetes/jurisprudence.ts'
+import { proposerDecisionsComparables } from './commandes/jurisprudence-assistant.ts'
 import { lireSchema } from './requetes/schema.ts'
 import type { FournisseurTranscription } from '@cadre/domaine'
 import type { RenduDocuments } from './ports/rendu-documents.ts'
@@ -151,6 +153,9 @@ export const composerUseCases = (deps: DepsApplication) => {
     appliquerIssuesRetenues: appliquerIssuesRetenues(deps),
     lirePropositionsRevue: lirePropositionsRevue(deps),
     importerCommentaires: importerCommentaires(deps),
+    // Jurisprudence
+    lireJurisprudence: lireJurisprudence(deps),
+    proposerDecisionsComparables: proposerDecisionsComparables(deps),
   }
 }
 
