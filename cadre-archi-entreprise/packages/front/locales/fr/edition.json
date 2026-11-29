@@ -1,0 +1,35 @@
+{
+  "titre": "Modifier",
+  "enregistrer": "Enregistrer",
+  "annuler": "Annuler",
+  "envoi": "Enregistrement…",
+  "bouton": "Modifier",
+  "non_modifiable": "Non modifiable",
+  "aide_liste": "Valeurs séparées par des virgules.",
+  "choisir": "Choisir…",
+  "aucune_modification": "Aucune modification à enregistrer.",
+  "conflit": "Cet objet a été modifié par {auteur} le {date} depuis l'ouverture de ce formulaire. Enregistrer remplace ces changements ; leur version reste dans l'historique.",
+  "enregistrer_quand_meme": "Enregistrer quand même",
+  "fige": {
+    "id": "Identifiant",
+    "statut": "Statut",
+    "creePar": "Créé par",
+    "creeLe": "Créé le",
+    "modifiePar": "Modifié par",
+    "modifieLe": "Modifié le"
+  },
+  "champ": {
+    "tags": "Étiquettes",
+    "corps": "Description",
+    "valeur_valeurAttendue": "Valeur attendue",
+    "valeur_horizonMois": "Horizon (mois)",
+    "valeur_cout_build": "Coût de construction",
+    "valeur_cout_runAnnuel": "Coût annuel de fonctionnement",
+    "valeur_cout_devise": "Devise du coût"
+  },
+  "erreur": {
+    "requis": "Ce champ est obligatoire.",
+    "nombre_invalide": "Saisissez un nombre.",
+    "cout_incomplet": "Renseignez les trois champs du coût, ou videz-les tous."
+  }
+}

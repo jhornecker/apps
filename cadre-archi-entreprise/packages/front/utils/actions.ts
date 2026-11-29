@@ -72,10 +72,11 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
     { cle: 'deroger', commande: 'accepterNcParDerogation', roles: ['decideur'], champId: 'nc', champs: [requis({ cle: 'adr', kind: 'reference', types: ['adr'] }), { cle: 'dateRevue', kind: 'date' }], visible: (o) => o.statut === 'ouverte' },
   ],
   regle: [
-    { cle: 'modifier', commande: 'modifierRegle', roles: ARCH, champs: [choix('statut', 'statut_regle', ['brouillon', 'active', 'retiree'], false), { cle: 'titre', kind: 'texte' }, choix('force', 'force', ['obligatoire', 'recommandee'], false), { cle: 'critere', kind: 'long' }] },
+    // Le reste de la règle se modifie par le formulaire commun (« Modifier ») ; ici, seul le changement d'état.
+    { cle: 'changer_statut_regle', commande: 'modifierRegle', roles: ARCH, champs: [choix('statut', 'statut_regle', ['brouillon', 'active', 'retiree'])] },
   ],
   application: [
-    { cle: 'mettre_a_jour', commande: 'mettreAJourApplication', roles: ARCH, champs: [choix('statut', 'statut_application', ['actuelle', 'cible', 'a_decommissionner', 'decommissionnee'], false), choix('time', 'time', ['tolerate', 'invest', 'migrate', 'eliminate'], false), { cle: 'timeJustification', kind: 'long' }, choix('criticite', 'criticite', ['basse', 'moyenne', 'haute'], false), { cle: 'domaine', kind: 'texte' }, { cle: 'responsableMetier', kind: 'texte' }] },
+    { cle: 'changer_statut_application', commande: 'mettreAJourApplication', roles: ARCH, champs: [choix('statut', 'statut_application', ['actuelle', 'cible', 'a_decommissionner', 'decommissionnee'])] },
   ],
   enjeu: [],
   gap: [],

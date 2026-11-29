@@ -110,5 +110,15 @@
     "refuse": "Refusé",
     "reporte": "Reporté",
     "complement_demande": "Complément demandé"
+  },
+  "nature_application": {
+    "developpement": "Développement spécifique",
+    "progiciel": "Progiciel",
+    "saas": "SaaS"
+  },
+  "hebergement": {
+    "on_premise": "Sur site",
+    "cloud": "Cloud",
+    "saas": "SaaS"
   }
 }

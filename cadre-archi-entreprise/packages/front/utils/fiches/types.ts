@@ -18,6 +18,8 @@ export type FicheApi = {
   objet: ObjetApi
   sortants: readonly { lien: LienApi; cible: ResumeApi | null }[]
   entrants: readonly { source: ResumeApi; lien: LienApi }[]
+  /** Champs que l'utilisateur peut modifier maintenant (liste blanche du serveur) ; vide ou absent : lecture seule. */
+  modifiable?: readonly string[]
 }
 export type VersionApi = { id: string; ref: string; date: string; auteur: string; horsApplication: boolean }
 
@@ -61,4 +63,5 @@ export type FicheVue = {
   piecesJointes: readonly PieceJointeApi[]
   /** Objet tel que reçu (champs propres au type, pour les onglets spécifiques). */
   brut: ObjetApi
+  modifiable: readonly string[]
 }

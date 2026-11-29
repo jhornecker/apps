@@ -1,0 +1,151 @@
+import type { TypeObjet } from '~/composables/useI18nStatut'
+import type { ChampForm } from '~/utils/actions'
+import type { ObjetApi } from '~/utils/fiches/types'
+
+/**
+ * Formulaire de modification des fiches. Le serveur dit **quels champs** sont modifiables pour cet utilisateur et cet état
+ * (`modifiable` dans la fiche, issu de la liste blanche du domaine) ; ce module dit **comment les saisir** (widget, options).
+ * Un champ modifiable sans descripteur n'est pas affiché ; un descripteur absent de `modifiable` non plus.
+ */
+export type ChampEdition = ChampForm & {
+  /** Vidé, le champ passe à `null` (champ facultatif). Sans cela, vide = erreur « requis ». */
+  nullable?: boolean
+  /** Champ du serveur dont ce descripteur dépend (`valeur` pour `valeur.cout.build`). Défaut : la clé. */
+  racine?: string
+}
+
+const texte = (cle: string, requis = false): ChampEdition => (requis ? { cle, kind: 'texte', requis: true } : { cle, kind: 'texte', nullable: true })
+const long = (cle: string, requis = false): ChampEdition => (requis ? { cle, kind: 'long', requis: true } : { cle, kind: 'long', nullable: true })
+const nombre = (cle: string, requis = false): ChampEdition => (requis ? { cle, kind: 'nombre', requis: true } : { cle, kind: 'nombre', nullable: true })
+const date = (cle: string, requis = false): ChampEdition => (requis ? { cle, kind: 'date', requis: true } : { cle, kind: 'date', nullable: true })
+const liste = (cle: string): ChampEdition => ({ cle, kind: 'liste' })
+const choix = (cle: string, espace: string, options: readonly string[], requis = true): ChampEdition =>
+  requis ? { cle, kind: 'choix', espace, options, requis: true } : { cle, kind: 'choix', espace, options, nullable: true }
+const sous = (cle: string, c: ChampEdition): ChampEdition => ({ ...c, cle, racine: 'valeur' })
+
+const TAGS = liste('tags')
+const CORPS = long('corps')
+
+/** Descripteurs par type, dans l'ordre d'affichage. */
+export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>> = {
+  initiative: [
+    texte('titre', true), choix('categorie', 'categorie', ['nouveau_produit', 'evolution', 'remplacement', 'tactique']), texte('sponsor'), texte('porteur'),
+    { ...texte('echeance'), exemple: '2027-T3' }, TAGS,
+    sous('valeur.valeurAttendue', long('valeur.valeurAttendue')), sous('valeur.horizonMois', nombre('valeur.horizonMois')),
+    sous('valeur.cout.build', nombre('valeur.cout.build')), sous('valeur.cout.runAnnuel', nombre('valeur.cout.runAnnuel')),
+    { ...sous('valeur.cout.devise', texte('valeur.cout.devise')), exemple: 'EUR' },
+    CORPS,
+  ],
+  adr: [texte('titre', true), texte('decideur', true), TAGS, CORPS],
+  gap: [texte('titre', true), choix('priorite', 'priorite', ['basse', 'moyenne', 'haute']), long('etatActuel', true), long('etatCible', true), TAGS, CORPS],
+  enjeu: [texte('titre', true), choix('origine', 'origine_enjeu', ['sdsi', 'initiative']), texte('porteur'), texte('indicateur'), nombre('horizon'), TAGS, CORPS],
+  nc: [
+    texte('titre', true), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit']),
+    texte('responsable'), date('echeance'), TAGS, CORPS,
+  ],
+  revue: [
+    texte('titre', true), choix('instance', 'instance', ['design_authority', 'comite_architecture', 'revue_technique']), date('date', true),
+    nombre('dureeMin', true), liste('membres'), TAGS, CORPS,
+  ],
+  regle: [
+    texte('titre', true), choix('niveau', 'niveau', ['principe', 'urbanisme', 'standard_technique']), choix('force', 'force', ['obligatoire', 'recommandee']),
+    choix('verification', 'verification', ['code', 'flux', 'entretien']), long('critere', true), liste('applicabilite'), texte('source'), CORPS,
+  ],
+  application: [
+    texte('titre', true), texte('domaine'), texte('responsableMetier'), texte('responsableIt'),
+    choix('nature', 'nature_application', ['developpement', 'progiciel', 'saas']), texte('editeur'), texte('version'), liste('stack'),
+    choix('hebergement', 'hebergement', ['on_premise', 'cloud', 'saas']), nombre('finSupport'),
+    choix('time', 'time', ['tolerate', 'invest', 'migrate', 'eliminate'], false), long('timeJustification'),
+    choix('criticite', 'criticite', ['basse', 'moyenne', 'haute']), nombre('adequationFonctionnelle'), nombre('santeTechnique'), CORPS,
+  ],
+}
+
+export const racineDe = (c: ChampEdition): string => c.racine ?? c.cle
+
+/** Champs à afficher en saisie : décrits **et** annoncés modifiables par le serveur, dans l'ordre des descripteurs. */
+export const champsEnEdition = (type: TypeObjet, modifiable: readonly string[]): readonly ChampEdition[] =>
+  CHAMPS_EDITION[type].filter((c) => modifiable.includes(racineDe(c)))
+
+/** Commande qui écrit la modification : `modifierObjet { id, champs }`, ou la commande dédiée (champs à plat) pour règle et application. */
+export const commandeEdition = (type: TypeObjet): { commande: string; aplati: boolean } =>
+  type === 'regle' ? { commande: 'modifierRegle', aplati: true } : type === 'application' ? { commande: 'mettreAJourApplication', aplati: true } : { commande: 'modifierObjet', aplati: false }
+
+const lire = (objet: Record<string, unknown>, chemin: string): unknown =>
+  chemin.split('.').reduce<unknown>((n, m) => (typeof n === 'object' && n !== null ? (n as Record<string, unknown>)[m] : undefined), objet)
+
+/** Valeur d'un champ telle qu'elle se saisit : liste séparée par des virgules, nombre en texte, null en vide. */
+export const valeurInitiale = (objet: ObjetApi, cle: string): string => {
+  const v = lire(objet, cle)
+  if (v === null || v === undefined) return ''
+  if (Array.isArray(v)) return v.join(', ')
+  return String(v)
+}
+
+export type SaisieEdition = Readonly<Record<string, string>>
+export type ErreurEdition = { cle: string; code: 'requis' | 'nombre_invalide' | 'cout_incomplet' }
+
+const convertir = (c: ChampEdition, brut: string): { valeur: unknown } | { code: ErreurEdition['code'] } => {
+  const t = brut.trim()
+  if (c.kind === 'liste') return { valeur: t === '' ? [] : t.split(',').map((x) => x.trim()).filter((x) => x !== '') }
+  if (t === '') return c.nullable === true ? { valeur: null } : { code: 'requis' }
+  if (c.kind === 'nombre') {
+    const n = Number(t)
+    return Number.isFinite(n) ? { valeur: n } : { code: 'nombre_invalide' }
+  }
+  return { valeur: t }
+}
+
+/**
+ * Corps de la commande de modification : **seulement ce qui a changé**. `valeur` (initiative) est reconstruite à partir de
+ * la valeur actuelle, car le serveur remplace l'objet en entier : ce qu'on n'édite pas (nature…) ne doit pas disparaître.
+ * Pure : la validation qui fait foi est celle du serveur.
+ */
+export const construireModification = (
+  type: TypeObjet,
+  champs: readonly ChampEdition[],
+  saisie: SaisieEdition,
+  objet: ObjetApi,
+): { corps: Record<string, unknown>; erreurs: ErreurEdition[]; vide: boolean } => {
+  const modifs: Record<string, unknown> = {}
+  const erreurs: ErreurEdition[] = []
+  const changes = champs.filter((c) => (saisie[c.cle] ?? '').trim() !== valeurInitiale(objet, c.cle).trim())
+
+  for (const c of changes.filter((x) => racineDe(x) !== 'valeur')) {
+    const r = convertir(c, saisie[c.cle] ?? '')
+    if ('code' in r) erreurs.push({ cle: c.cle, code: r.code })
+    else modifs[c.cle] = r.valeur
+  }
+
+  const sousChamps = changes.filter((x) => racineDe(x) === 'valeur')
+  if (sousChamps.length > 0) {
+    const valeur: Record<string, unknown> = { ...((objet['valeur'] as Record<string, unknown> | undefined) ?? {}) }
+    for (const c of sousChamps.filter((x) => !x.cle.startsWith('valeur.cout.'))) {
+      const r = convertir(c, saisie[c.cle] ?? '')
+      if ('code' in r) erreurs.push({ cle: c.cle, code: r.code })
+      else valeur[c.cle.slice('valeur.'.length)] = r.valeur
+    }
+    if (sousChamps.some((x) => x.cle.startsWith('valeur.cout.'))) {
+      const parties = ['build', 'runAnnuel', 'devise'].map((k) => [k, (saisie[`valeur.cout.${k}`] ?? '').trim()] as const)
+      const remplies = parties.filter(([, v]) => v !== '')
+      if (remplies.length === 0) {
+        valeur['cout'] = null
+      } else if (remplies.length < parties.length) {
+        // Un coût se saisit en entier (build, run annuel, devise) : on signale ce qui manque.
+        for (const [k, v] of parties) {
+          if (v === '') erreurs.push({ cle: `valeur.cout.${k}`, code: 'cout_incomplet' })
+        }
+      } else {
+        const [b, r, d] = parties.map(([, v]) => v) as [string, string, string]
+        const [nb, nr] = [Number(b), Number(r)]
+        if (!Number.isFinite(nb)) erreurs.push({ cle: 'valeur.cout.build', code: 'nombre_invalide' })
+        if (!Number.isFinite(nr)) erreurs.push({ cle: 'valeur.cout.runAnnuel', code: 'nombre_invalide' })
+        valeur['cout'] = { build: nb, runAnnuel: nr, devise: d.toUpperCase() }
+      }
+    }
+    modifs['valeur'] = valeur
+  }
+
+  const { aplati } = commandeEdition(type)
+  const corps = aplati ? { id: objet.id, ...modifs } : { id: objet.id, champs: modifs }
+  return { corps, erreurs, vide: Object.keys(modifs).length === 0 && erreurs.length === 0 }
+}

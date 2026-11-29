@@ -115,7 +115,11 @@ describe('champs modifiables (liste blanche) et LireFiche', () => {
     expect(champsModifiablesPour(ini, { id: 'k.leroy', roles: ['porteur'] })).toEqual([])
     expect(champsModifiablesPour(ini, { id: 'd', roles: ['decideur'] })).toEqual([])
     expect(champsModifiablesPour(objets.initiative({ statut: 'cloturee' }), { id: 'a.durand', roles: ['architecte'] })).toEqual([])
-    expect(champsModifiablesPour(objets.regle(), { id: 'a.durand', roles: ['architecte'] })).toEqual([])
+    // Règle et application : commandes dédiées à l'écriture, mais le formulaire a la même source de champs.
+    expect(champsModifiablesPour(objets.regle(), { id: 'a.durand', roles: ['architecte'] })).toContain('critere')
+    expect(champsModifiablesPour(objets.application(), { id: 'a.durand', roles: ['architecte'] })).toContain('time')
+    expect(champsModifiablesPour(objets.regle(), { id: 'm.martin', roles: ['porteur'] })).toEqual([])
+    expect(champsModifiablesPour(objets.regle({ statut: 'retiree' }), { id: 'a.durand', roles: ['architecte'] })).toEqual([])
   })
 
   it('LireFiche rend `modifiable` pour l\'utilisateur et l\'état de l\'objet', async () => {
