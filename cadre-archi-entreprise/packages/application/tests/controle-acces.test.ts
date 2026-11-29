@@ -26,7 +26,7 @@ import {
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher, chercherReferences, modifierObjet, gererLien,
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
-  genererBrouillonAdr, qualifierDepuisEdb,
+  genererBrouillonAdr, qualifierDepuisEdb, genererSchema, regenererSchema, lireSchema, genererDossier,
   cloreRevue, gererActionRevue, redigerCompteRendu, gererTacheAdr, changerStatut, deciderAdr, desinscrireAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, proposerAdr, proposerOrdreDuJour, redigerBrouillonAdr, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
@@ -139,6 +139,10 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
     deciderAdr(await avec(i, j, objets.adr({ statut: 'propose', liens: [{ type: 'inscrit_a', cible: REV, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide' })))({ id: 'ADR-001' as never, revue: REV, issue: 'accepte', motif: 'Validé' }),
   remplacerAdr: async (i, j) =>
     remplacerAdr(await avec(i, j, objets.adr({ statut: 'accepte' }), objets.adr({ id: 'ADR-002', statut: 'accepte' })))({ id: 'ADR-001' as never, remplacePar: 'ADR-002' as never }),
+  genererSchema: async (i, j) => genererSchema(await base(i, j))({ initiative: INI, niveau: 'c1' }),
+  regenererSchema: async (i, j) => regenererSchema(await base(i, j))({ initiative: INI, niveau: 'c1', contenu: { elements: [{ cle: 's', nom: 'S', type: 'systeme', description: '', application: null }], relations: [] } }),
+  lireSchema: async (i, j) => lireSchema(await base(i, j))({ initiative: INI, niveau: 'c1' }),
+  genererDossier: async (i, j) => genererDossier(await base(i, j))({ initiative: INI, format: 'pptx' }),
   genererSlideDecision: async (i, j) => genererSlideDecision(await avec(i, j, objets.adr()))({ adr: 'ADR-001' as never }),
   genererPackRevue: async (i, j) => genererPackRevue(await avec(i, j, objets.revue()))({ revue: REV }),
   planifierRevue: async (i, j) => planifierRevue(await base(i, j))({ instance: 'design_authority', date: '2026-12-03', dureeMin: 60 }),
@@ -188,7 +192,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
 }
 
 /** Fonctions exportées qui ne sont pas des use cases. */
-const AIDES = new Set(['donneesExtraction', 'schemaExtraction', 'verifierSortie', 'signauxDeLiens', 'signauxMisAJour', 'colonnesExtraites', 'prochainIdRegle', 'composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot', 'champsModifiablesPour', 'liensGerablesPour', 'statutsAtteignablesPour', 'avecStatutsAtteignables', 'motifRequisPourAdr', 'motifValide', 'evenementAdr', 'prochaineTache', 'tachesDeDecision', 'tachesOuvertes', 'roleSurObjet', 'contenuStable', 'empreinteObjet'])
+const AIDES = new Set(['donneesExtraction', 'schemaExtraction', 'verifierSortie', 'signauxDeLiens', 'signauxMisAJour', 'colonnesExtraites', 'prochainIdRegle', 'composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot', 'champsModifiablesPour', 'liensGerablesPour', 'statutsAtteignablesPour', 'avecStatutsAtteignables', 'motifRequisPourAdr', 'motifValide', 'evenementAdr', 'prochaineTache', 'tachesDeDecision', 'tachesOuvertes', 'roleSurObjet', 'contenuStable', 'empreinteObjet', 'lireSource', 'nomPptxSchema', 'nomSourceSchema', 'sourceVersMarkdown', 'sourceDepuisMarkdown', 'versOctets', 'versTexte', 'ancrerApplications', 'idsApplications', 'verifierContenu', 'squelette', 'donneesSchema', 'joindrePiecesGenerees', 'rassemblerFaits', 'donneesNarration', 'narrationDegradee', 'lignesDeFaits', 'nomDossier', 'versionSuivante'])
 
 describe('contrôle d\'accès dans chaque use case', () => {
   it('garde : chaque use case exporté est déclaré dans la matrice et dans ce test', () => {

@@ -1,5 +1,6 @@
 import {
   composerUseCases,
+  FORMATS_DOSSIER,
   MAX_CARACTERES,
   MAX_DOCUMENTS,
   NATURES_DOCUMENT,
@@ -12,8 +13,9 @@ import {
   IssueDecision, Lien, NatureApplication, NcId, NiveauRegle, OrigineEnjeu, PrioriteGap, RequisAvant, RevId, SourceNc, StatutApplication, StatutRegle,
   ClassementTime, Criticite, VerificationRegle, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
   RegId, StatutInitiative, CategorieInitiative, TypeObjet, ClassementInitiative, Echeance, Valeur, SourceReponse,
-  LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
+  ContenuSchema, Disposition, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
   type Result,
+  ok,
   TYPES_LIEN,
 } from '@cadre/domaine'
 import type { FastifyInstance, FastifyReply } from 'fastify'
@@ -330,6 +332,38 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     z.object({ degrade: z.boolean(), lot: LotImport.nullable() }),
     (c, e) => c.extraireDepuisDocuments({ documents: e.documents.map((d) => ({ nom: d.nom, contenu: new Uint8Array(Buffer.from(d.contenuBase64, 'base64')) })), ...(e.types === undefined ? {} : { types: e.types }) }),
     { bodyLimit: Math.ceil(tailleImport * 1.4) + 4096 * MAX_DOCUMENTS, config: limiteStricte(5, 60_000) },
+  )
+  // Schémas C1 et C2 (L2-E04) : l'assistant propose la structure, le service dessine ; générer est coûteux, donc limité
+  const sortieSchema = z.object({ degrade: z.boolean(), source: SourceSchema, pieces: z.array(PieceJointe) })
+  commande(
+    serveur, deps, 'genererSchema',
+    strict({ initiative: IniId, niveau: NiveauSchema, precision: optionnel(z.string().max(1000)) }),
+    sortieSchema,
+    (c, e) => c.genererSchema({ initiative: e.initiative, niveau: e.niveau, ...(e.precision === undefined ? {} : { precision: e.precision }) }),
+    { config: limiteStricte(10, 60_000) },
+  )
+  commande(
+    serveur, deps, 'regenererSchema',
+    strict({ initiative: IniId, niveau: NiveauSchema, contenu: optionnel(ContenuSchema) }),
+    sortieSchema,
+    (c, e) => c.regenererSchema({ initiative: e.initiative, niveau: e.niveau, ...(e.contenu === undefined ? {} : { contenu: e.contenu }) }),
+    { bodyLimit: 256 * 1024, config: limiteStricte(20, 60_000) },
+  )
+  lecture(
+    serveur, deps, '/schemas/:initiative/:niveau', strict({ initiative: IniId, niveau: NiveauSchema }),
+    z.object({ schema: z.object({ source: SourceSchema, disposition: Disposition, pptx: PieceJointe.nullable(), fichierSource: PieceJointe }).nullable() }),
+    async (c, e) => {
+      const r = await c.lireSchema(e)
+      return r.ok ? ok({ schema: r.valeur }) : r
+    },
+  )
+  // Dossier d'architecture complet (L2-E04-F02) : photographie versionnée, narration par l'assistant
+  commande(
+    serveur, deps, 'genererDossier',
+    strict({ initiative: IniId, format: z.enum(FORMATS_DOSSIER) }),
+    z.object({ degrade: z.boolean(), version: z.number().int().min(1), piece: PieceJointe }),
+    (c, e) => c.genererDossier(e),
+    { config: limiteStricte(10, 60_000) },
   )
   const cleLot = strict({ lot: z.string().max(32), cle: z.string().max(64) })
   commande(serveur, deps, 'corrigerObjetImporte', strict({

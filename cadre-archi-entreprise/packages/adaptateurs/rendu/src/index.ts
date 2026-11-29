@@ -1,5 +1,5 @@
 import { err, ok, type Result } from '@cadre/domaine'
-import type { DonneesAdr, DonneesPackRevue, ErreurRendu, RenduDocuments } from '@cadre/application'
+import type { DonneesAdr, DonneesPackRevue, DonneesDossier, DonneesSchema, FormatDossier, ErreurRendu, RenduDocuments } from '@cadre/application'
 
 export const ADAPTATEUR = 'rendu' as const
 
@@ -30,6 +30,7 @@ const TITRE_MAX = 300
 const TEXTE_MAX = 20_000
 const LISTE_MAX = 100
 const REGLES_MAX = 50
+const NARRATION_MAX = 6000
 const couper = (texte: string, max: number): string => (texte.length > max ? `${texte.slice(0, max - 1)}…` : texte)
 
 const adr = (a: DonneesAdr) => ({
@@ -53,6 +54,34 @@ export class RenduDocumentsHttp implements RenduDocuments {
 
   slideDecision(donnees: { adr: DonneesAdr }): Promise<Result<Uint8Array, ErreurRendu>> {
     return this.#poster('/rendu/slide-decision', { adr: adr(donnees.adr) })
+  }
+
+  /** La disposition vient du domaine (bornes déjà respectées par le schéma) : le service ne fait que la dessiner. */
+  schema(d: DonneesSchema): Promise<Result<Uint8Array, ErreurRendu>> {
+    return this.#poster('/rendu/schema', { niveau: d.niveau, titre: couper(d.titre, TITRE_MAX), disposition: d.disposition })
+  }
+
+  /** Faits et textes du dossier : coupés aux bornes du service (le texte complet reste dans la fiche). */
+  dossier(d: { readonly format: FormatDossier; readonly dossier: DonneesDossier }): Promise<Result<Uint8Array, ErreurRendu>> {
+    const x = d.dossier
+    const t = (v: string): string => couper(v, TITRE_MAX)
+    const n = x.narration
+    return this.#poster('/rendu/dossier', {
+      format: d.format,
+      initiative: { ...x.initiative, titre: t(x.initiative.titre) },
+      photographie: x.photographie,
+      narration_par_ia: x.narrationParIa,
+      narration: { synthese: couper(n.synthese, NARRATION_MAX), contexte: couper(n.contexte, NARRATION_MAX), solution: couper(n.solution, NARRATION_MAX), risques: couper(n.risques, NARRATION_MAX), recommandation: couper(n.recommandation, NARRATION_MAX) },
+      qualification: x.qualification.slice(0, 20).map((q) => ({ question: q.question, reponse: couper(q.reponse, 2000) })),
+      valeur: { cout: x.valeur.cout === null ? null : { build: x.valeur.cout.build, run_annuel: x.valeur.cout.runAnnuel, devise: x.valeur.cout.devise }, nature: x.valeur.nature.slice(0, 20), valeur_attendue: x.valeur.valeurAttendue === null ? null : couper(x.valeur.valeurAttendue, 2000), horizon_mois: x.valeur.horizonMois },
+      enjeux: x.enjeux.slice(0, LISTE_MAX).map((e) => ({ id: e.id, titre: t(e.titre) })),
+      gaps: x.gaps.slice(0, LISTE_MAX).map((g) => ({ id: g.id, titre: t(g.titre), niveau: g.niveau, priorite: g.priorite })),
+      applications: x.applications.slice(0, LISTE_MAX).map((a) => ({ id: a.id, titre: t(a.titre), nature: a.nature, hebergement: a.hebergement, time: a.time, effet: a.effet })),
+      regles: x.regles.slice(0, LISTE_MAX).map((r) => ({ id: r.id, titre: t(r.titre), force: r.force, evaluation: r.evaluation })),
+      non_conformites: x.nonConformites.slice(0, LISTE_MAX).map((c) => ({ id: c.id, titre: t(c.titre), gravite: c.gravite, statut: c.statut })),
+      adrs: x.adrs.slice(0, LISTE_MAX).map((a) => ({ id: a.id, titre: t(a.titre), statut: a.statut, decideur: t(a.decideur) })),
+      schemas: x.schemas.slice(0, 2).map((s) => ({ niveau: s.niveau, titre: t(s.titre), disposition: s.disposition })),
+    })
   }
 
   packRevue(d: DonneesPackRevue): Promise<Result<Uint8Array, ErreurRendu>> {

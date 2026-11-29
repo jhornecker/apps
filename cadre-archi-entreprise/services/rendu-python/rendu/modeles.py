@@ -1,6 +1,6 @@
 """Contrats d'entrée du service : tout est borné, rien d'inconnu n'est accepté."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -66,3 +66,164 @@ class DemandePackRevue(Gabarit):
     revue: Revue
     sujets: list[Sujet] = Field(default_factory=list, max_length=100)
     adrs: list[Adr] = Field(default_factory=list, max_length=100)
+
+
+Cle = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,31}$")]
+Coord = Annotated[int, Field(ge=0, le=20000)]
+TypeElement = Literal["personne", "systeme", "externe", "application", "base", "composant"]
+
+
+class Noeud(Strict):
+    cle: Cle
+    nom: Annotated[str, StringConstraints(max_length=80)]
+    type: TypeElement
+    description: Annotated[str, StringConstraints(max_length=240)] = ""
+    interne: bool
+    x: Coord
+    y: Coord
+    l: Annotated[int, Field(ge=1, le=2000)]
+    h: Annotated[int, Field(ge=1, le=2000)]
+
+
+class Point(Strict):
+    x: Coord
+    y: Coord
+
+
+class Lien(Strict):
+    de: Cle
+    vers: Cle
+    libelle: Annotated[str, StringConstraints(max_length=80)]
+    technologie: Annotated[str, StringConstraints(max_length=60)] = ""
+    x1: Coord
+    y1: Coord
+    x2: Coord
+    y2: Coord
+    via: "Point | None" = None
+    lx: Coord
+    ly: Coord
+
+
+class Perimetre(Strict):
+    x: Coord
+    y: Coord
+    l: Coord
+    h: Coord
+
+
+class Disposition(Strict):
+    """Géométrie calculée par le domaine : le service ne fait que la dessiner."""
+
+    largeur: Annotated[int, Field(ge=1, le=20000)]
+    hauteur: Annotated[int, Field(ge=1, le=20000)]
+    noeuds: list[Noeud] = Field(default_factory=list, max_length=40)
+    perimetre: Perimetre | None = None
+    liens: list[Lien] = Field(default_factory=list, max_length=80)
+
+
+class DemandeSchema(Gabarit):
+    niveau: Literal["c1", "c2"]
+    titre: Titre
+    disposition: Disposition
+
+
+Narr = Annotated[str, StringConstraints(max_length=6000)]
+Court = Annotated[str, StringConstraints(max_length=2000)]
+
+
+class DossierInitiative(Strict):
+    id: Id
+    titre: Titre
+    categorie: Code
+    statut: Code
+    classement: Code | None = None
+    echeance: Annotated[str, StringConstraints(max_length=20)] | None = None
+    sponsor: Titre | None = None
+    porteur: Titre | None = None
+    completude: int = Field(ge=0, le=10)
+
+
+class Photographie(Strict):
+    date: Date
+    version: int = Field(ge=1, le=99)
+
+
+class Narration(Strict):
+    synthese: Narr
+    contexte: Narr
+    solution: Narr
+    risques: Narr
+    recommandation: Narr
+
+
+class Reponse(Strict):
+    question: Code
+    reponse: Court
+
+
+class Cout(Strict):
+    build: int = Field(ge=0)
+    run_annuel: int = Field(ge=0)
+    devise: Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
+
+
+class DossierValeur(Strict):
+    cout: Cout | None = None
+    nature: list[Code] = Field(default_factory=list, max_length=20)
+    valeur_attendue: Court | None = None
+    horizon_mois: int | None = Field(default=None, ge=1)
+
+
+class RefTitre(Strict):
+    id: Id
+    titre: Titre
+
+
+class DossierGap(RefTitre):
+    niveau: Code | None = None
+    priorite: Code
+
+
+class DossierApplication(RefTitre):
+    nature: Code
+    hebergement: Code
+    time: Code | None = None
+    effet: Code
+
+
+class DossierRegle(RefTitre):
+    force: Code
+    evaluation: Code
+
+
+class DossierNc(RefTitre):
+    gravite: Code
+    statut: Code
+
+
+class DossierAdr(RefTitre):
+    statut: Code
+    decideur: Titre
+
+
+class DossierSchema(Strict):
+    niveau: Literal["c1", "c2"]
+    titre: Titre
+    disposition: Disposition
+
+
+class DemandeDossier(Gabarit):
+    format: Literal["pptx", "docx"]
+    initiative: DossierInitiative
+    photographie: Photographie
+    narration_par_ia: bool
+    narration: Narration
+    qualification: list[Reponse] = Field(default_factory=list, max_length=20)
+    valeur: DossierValeur
+    enjeux: list[RefTitre] = Field(default_factory=list, max_length=100)
+    gaps: list[DossierGap] = Field(default_factory=list, max_length=100)
+    applications: list[DossierApplication] = Field(default_factory=list, max_length=100)
+    regles: list[DossierRegle] = Field(default_factory=list, max_length=100)
+    non_conformites: list[DossierNc] = Field(default_factory=list, max_length=100)
+    adrs: list[DossierAdr] = Field(default_factory=list, max_length=100)
+    schemas: list[DossierSchema] = Field(default_factory=list, max_length=2)

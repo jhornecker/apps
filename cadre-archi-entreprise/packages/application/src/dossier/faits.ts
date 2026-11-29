@@ -1,0 +1,60 @@
+import { disposer, QUESTIONS_QUALIFICATION, type Adr, type Application, type Gap, type Initiative, type Nc, type Regle } from '@cadre/domaine'
+import { lireSource } from '../commandes/schemas.ts'
+import type { DepsSchemas } from '../commandes/schemas.ts'
+import type { DonneesDossier } from '../ports/rendu-documents.ts'
+
+/** Faits d'un dossier : tout vient du dépôt, rien n'est écrit par l'assistant. Un lien cassé est ignoré. */
+export const rassemblerFaits = async (
+  deps: DepsSchemas,
+  i: Initiative,
+  photographie: DonneesDossier['photographie'],
+): Promise<Omit<DonneesDossier, 'narration' | 'narrationParIa'>> => {
+  const gaps: Gap[] = []
+  const niveaux = new Map<string, string | null>()
+  const applications: { app: Application; effet: string }[] = []
+  const regles: { regle: Regle; evaluation: string }[] = []
+  for (const l of i.liens) {
+    const o = await deps.depot.lire(l.cible)
+    if (!o.ok) continue
+    if (l.type === 'vise' && o.valeur.type === 'gap') {
+      gaps.push(o.valeur)
+      niveaux.set(o.valeur.id, l.niveau)
+    } else if (l.type === 'touche' && o.valeur.type === 'application') applications.push({ app: o.valeur, effet: l.nature })
+    else if (l.type === 'evaluee_sur' && o.valeur.type === 'regle') regles.push({ regle: o.valeur, evaluation: l.evaluation })
+  }
+  // Enjeux : ceux que les gaps visés servent.
+  const enjeux = new Map<string, string>()
+  for (const g of gaps) {
+    for (const l of g.liens) {
+      if (l.type !== 'sert') continue
+      const e = await deps.depot.lire(l.cible)
+      if (e.ok && e.valeur.type === 'enjeu') enjeux.set(e.valeur.id, e.valeur.titre)
+    }
+  }
+  const adrs = (await deps.depot.lister('adr')).filter((a): a is Adr => a.type === 'adr' && a.liens.some((l) => l.type === 'decide_pour' && l.cible === i.id))
+  const ncs = (await deps.depot.lister('nc')).filter((n): n is Nc => n.type === 'nc' && n.liens.some((l) => l.type === 'concerne' && l.cible === i.id))
+  const schemas: DonneesDossier['schemas'][number][] = []
+  for (const niveau of ['c1', 'c2'] as const) {
+    const s = await lireSource(deps, i, niveau)
+    if (s.ok) schemas.push({ niveau, titre: s.valeur.titre, disposition: disposer(s.valeur) })
+  }
+  return {
+    initiative: {
+      id: i.id, titre: i.titre, categorie: i.categorie, statut: i.statut, classement: i.classement, echeance: i.echeance, sponsor: i.sponsor, porteur: i.porteur, completude: i.completude,
+    },
+    photographie,
+    // Seules les réponses validées par un humain entrent dans le dossier (hypothèse 9).
+    qualification: QUESTIONS_QUALIFICATION.flatMap((q) => {
+      const r = i.qualification[q]
+      return r.valide && r.reponse !== null ? [{ question: q, reponse: r.reponse }] : []
+    }),
+    valeur: { cout: i.valeur.cout, nature: i.valeur.nature, valeurAttendue: i.valeur.valeurAttendue, horizonMois: i.valeur.horizonMois },
+    enjeux: [...enjeux].map(([id, titre]) => ({ id, titre })),
+    gaps: gaps.map((g) => ({ id: g.id, titre: g.titre, niveau: niveaux.get(g.id) ?? null, priorite: g.priorite })),
+    applications: applications.map(({ app, effet }) => ({ id: app.id, titre: app.titre, nature: app.nature, hebergement: app.hebergement, time: app.time, effet })),
+    regles: regles.map(({ regle, evaluation }) => ({ id: regle.id, titre: regle.titre, force: regle.force, evaluation })),
+    nonConformites: ncs.map((n) => ({ id: n.id, titre: n.titre, gravite: n.gravite, statut: n.statut })),
+    adrs: adrs.map((a) => ({ id: a.id, titre: a.titre, statut: a.statut, decideur: a.decideur })),
+    schemas,
+  }
+}

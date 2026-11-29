@@ -51,6 +51,12 @@ export const PERMISSIONS = {
   // Sorties pptx (sans IA)
   genererSlideDecision: ARCHITECTE,
   genererPackRevue: ARCHITECTE,
+  // Schémas C1 et C2 (L2-E04) : l'assistant propose la structure, l'architecte génère et régénère ; la lecture est ouverte
+  genererSchema: ARCHITECTE,
+  regenererSchema: ARCHITECTE,
+  lireSchema: TOUS,
+  // Dossier d'architecture complet (L2-E04-F02) : photographie versionnée, narration par l'assistant
+  genererDossier: ARCHITECTE,
   // IA embarquée : propose, ne décide pas
   qualifierDepuisEdb: ARCHITECTE_PORTEUR,
   genererBrouillonAdr: ARCHITECTE,
