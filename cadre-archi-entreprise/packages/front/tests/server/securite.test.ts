@@ -99,10 +99,14 @@ describe('en-têtes', () => {
 describe('CSP en développement', () => {
   it('assouplit script et style en ligne pour nuxt dev, et rien d\'autre ; la production reste stricte', () => {
     const dev = enTetesSecurite(false, true)['content-security-policy'] ?? ''
-    expect(dev).toContain("script-src 'self' 'unsafe-inline' 'unsafe-eval'")
+    expect(dev).toContain("script-src 'self' 'unsafe-inline'")
+    expect(dev).not.toContain('unsafe-eval')
     expect(dev).toContain("style-src 'self' 'unsafe-inline'")
-    expect(dev).toContain("connect-src 'self' ws: wss:")
-    for (const garde of ["object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "default-src 'self'"]) expect(dev).toContain(garde)
+    expect(dev).toContain("connect-src 'self' ws://localhost:* ws://127.0.0.1:*")
+    for (const garde of ["object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "default-src 'self'", "form-action 'self'"]) expect(dev).toContain(garde)
+    // Hors des cinq directives assouplies, la CSP de développement est celle de la production, directive par directive.
+    const reste = (csp: string) => csp.split('; ').filter((d) => !/^(script|style|img|font|connect)-src /.test(d)).sort()
+    expect(reste(dev)).toEqual(reste(politiqueCsp()))
     const prod = enTetesSecurite(true)['content-security-policy'] ?? ''
     expect(prod).not.toContain('unsafe-inline')
     expect(prod).not.toContain('unsafe-eval')
@@ -113,5 +117,10 @@ describe('CSP en développement', () => {
     const sansCsp = (h: Record<string, string>) => Object.fromEntries(Object.entries(h).filter(([k]) => k !== 'content-security-policy'))
     expect(sansCsp(enTetesSecurite(true, true))).toEqual(sansCsp(enTetesSecurite(true, false)))
     expect(politiqueCspDeveloppement()).not.toContain('nonce')
+  })
+
+  it('production : aucune assouplissement ; la CSP de développement n\'est jamais produite sans le drapeau', () => {
+    expect(enTetesSecurite(true)['content-security-policy']).not.toMatch(/ws:|unsafe-/)
+    expect(enTetesSecurite(false)['content-security-policy']).toBe(politiqueCsp())
   })
 })
