@@ -106,6 +106,13 @@ export const PERMISSIONS = {
   lireTranscriptionRevue: ARCHITECTE_DECIDEUR,
   lireInvitationRevue: ARCHITECTE,
   lireFournisseursTranscription: ARCHITECTE,
+  // Issues et actions proposées par l'assistant : l'architecte propose et valide, le décideur applique les issues (deciderAdr)
+  proposerIssuesDepuisTranscription: ARCHITECTE,
+  validerPropositionsRevue: ARCHITECTE,
+  appliquerIssuesRetenues: DECIDEUR,
+  lirePropositionsRevue: ARCHITECTE_DECIDEUR,
+  // Passages de la transcription importés en commentaires des objets de la revue (L2-E05-F03)
+  importerCommentaires: ARCHITECTE,
   // Non-conformités
   ouvrirNc: ARCHITECTE,
   accepterNcParDerogation: DECIDEUR,
