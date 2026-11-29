@@ -21,5 +21,7 @@
   "pied_index": "Index : {valeur}",
   "pied_inconnu": "—",
   "page_introuvable": "Cette page n'existe pas.",
-  "aller_au_contenu": "Aller au contenu"
+  "aller_au_contenu": "Aller au contenu",
+  "page_introuvable_texte": "L'adresse demandée n'existe pas ou n'est plus disponible.",
+  "retour_accueil": "Retour à l'accueil"
 }

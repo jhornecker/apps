@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { useId } from 'vue'
+import { computed, useId } from 'vue'
 /** Onglets ARIA (tablist) : flèches, Début et Fin déplacent la sélection. Le contenu est dans le slot de l'onglet actif. */
 export type Onglet = { cle: string; libelle: string; compteur?: number }
 const props = defineProps<{ onglets: readonly Onglet[]; modelValue: string; etiquette: string }>()
 const emit = defineEmits<{ 'update:modelValue': [cle: string] }>()
 const base = useId()
+/** Onglet qui porte le focus par défaut : le courant, sinon le premier (valeur inconnue). */
+const actifCle = computed(() => (props.onglets.some((o) => o.cle === props.modelValue) ? props.modelValue : props.onglets[0]?.cle))
 
 const aller = (indice: number): void => {
   const n = props.onglets.length
@@ -40,7 +42,7 @@ const toucher = (e: KeyboardEvent, indice: number): void => {
         :class="{ actif: o.cle === modelValue }"
         :aria-selected="o.cle === modelValue"
         :aria-controls="`${base}-panneau`"
-        :tabindex="o.cle === modelValue ? 0 : -1"
+        :tabindex="o.cle === (actifCle) ? 0 : -1"
         @click="emit('update:modelValue', o.cle)"
         @keydown="toucher($event, i)"
       >

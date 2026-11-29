@@ -46,11 +46,11 @@ describe('thèmes', () => {
       for (const v of base) expect(css, `${theme} ${v}`).toContain(`${v}:`)
     }
   })
-  it("aucune couleur en dur dans les composants du socle (hors blanc du badge d'alerte)", () => {
-    const dossier = join(racine, 'components/socle')
-    for (const f of readdirSync(dossier)) {
-      const source = readFileSync(join(dossier, f), 'utf8').replace(/\.badge\.alerte[^}]*}/, '')
-      expect(source.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [], f).toEqual([])
+  it('aucune couleur en dur (hex, rgb, hsl) dans les composants du socle ni dans la mise en page', () => {
+    const fichiers = [...readdirSync(join(racine, 'components/socle')).map((f) => join('components/socle', f)), 'layouts/default.vue', 'error.vue']
+    for (const f of fichiers) {
+      const source = readFileSync(join(racine, f), 'utf8')
+      expect(source.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/g) ?? [], f).toEqual([])
     }
   })
 })

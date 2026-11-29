@@ -8,7 +8,7 @@ import IdLink from '~/components/socle/IdLink.vue'
 import Onglets from '~/components/socle/Onglets.vue'
 import Pill from '~/components/socle/Pill.vue'
 import Tableau from '~/components/socle/Tableau.vue'
-import { RECHERCHE_DELAI_MS, useRecherche } from '~/composables/useRecherche'
+import { deplacer, RECHERCHE_DELAI_MS, useRecherche } from '~/composables/useRecherche'
 import { creerI18n } from '~/i18n/options'
 
 const NuxtLink = defineComponent({ props: { to: { type: String, required: true } }, setup: (p, { slots }) => () => h('a', { href: p.to }, slots['default']?.()) })
@@ -152,5 +152,59 @@ describe('useRecherche', () => {
     expect(r.destination()).toBe('/fiches/INI-009')
     r.texte.value = 'portail'
     expect(r.destination()).toBeUndefined()
+  })
+})
+
+describe('useRecherche : clavier et péremption', () => {
+  it('les flèches bouclent, et ArrowUp depuis « aucun » va au dernier', () => {
+    expect(deplacer(-1, 3, 'bas')).toBe(0)
+    expect(deplacer(2, 3, 'bas')).toBe(0)
+    expect(deplacer(-1, 3, 'haut')).toBe(2)
+    expect(deplacer(0, 3, 'haut')).toBe(2)
+    expect(deplacer(-1, 0, 'bas')).toBe(-1)
+  })
+  it('modifier la saisie invalide la sélection et la réponse déjà partie', async () => {
+    let repondre: ((v: unknown) => void) | undefined
+    const r = useRecherche(<T,>() => new Promise<T>((ok) => { repondre = ok as (v: unknown) => void }))
+    const attente = r.chercher('portail')
+    r.actif.value = 1
+    r.saisir('port')
+    expect(r.actif.value).toBe(-1)
+    expect(r.etat.value).toBe('attente')
+    repondre?.([{ id: 'INI-001', type: 'initiative', titre: 'périmé', statut: 'brouillon' }])
+    await attente
+    expect(r.resultats.value).toEqual([])
+  })
+})
+
+describe('Tableau : libellés, liens et clavier', () => {
+  const colonnes = [
+    { cle: 'id', libelle: 'ID' },
+    { cle: 'statut', libelle: 'Statut', texte: (l: Record<string, unknown>) => (l['statut'] === 'en_arbitrage' ? 'En arbitrage' : String(l['statut'])) },
+    { cle: 'x', libelle: 'X', tri: false },
+  ]
+  const lignes = [{ id: 'A', statut: 'en_arbitrage', x: '' }, { id: 'B', statut: 'brouillon', x: '' }]
+  it('filtre et trie sur le texte affiché, pas sur le code', async () => {
+    const w = mount(Tableau, { props: { colonnes, lignes, cleLigne: 'id', filtrable: true }, global })
+    await w.find('input').setValue('arbitrage')
+    expect(w.findAll('tbody tr')).toHaveLength(1)
+  })
+  it('un clic sur un lien de la ligne ne l’ouvre pas en plus ; l’espace l’ouvre', async () => {
+    const w = mount(Tableau, { props: { colonnes, lignes, cleLigne: 'id' }, global, slots: { 'cell-id': '<template #default="{ valeur }"><a href="#">{{ valeur }}</a></template>' } })
+    await w.find('tbody a').trigger('click')
+    expect(w.emitted('ouvrir')).toBeUndefined()
+    await w.find('tbody tr').trigger('keydown.space')
+    expect(w.emitted('ouvrir')).toHaveLength(1)
+  })
+  it('seules les colonnes triables portent aria-sort', () => {
+    const w = mount(Tableau, { props: { colonnes, lignes, cleLigne: 'id' }, global })
+    expect(w.findAll('th').map((t) => t.attributes('aria-sort'))).toEqual(['none', 'none', undefined])
+  })
+})
+
+describe('Onglets : valeur inconnue', () => {
+  it('le premier onglet reste atteignable au clavier', () => {
+    const w = mount(Onglets, { props: { onglets: [{ cle: 'a', libelle: 'A' }, { cle: 'b', libelle: 'B' }], modelValue: 'zzz', etiquette: 'S' }, global })
+    expect(w.findAll('[role=tab]').map((t) => t.attributes('tabindex'))).toEqual(['0', '-1'])
   })
 })

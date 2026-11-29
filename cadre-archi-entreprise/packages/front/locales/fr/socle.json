@@ -15,8 +15,6 @@
     "lignes": "{n} ligne | {n} lignes"
   },
   "session": {
-    "connexion": "Se connecter",
-    "deconnexion": "Se déconnecter",
     "compte": "Compte de {nom}",
     "inconnu": "Utilisateur"
   },

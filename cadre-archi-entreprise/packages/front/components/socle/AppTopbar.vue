@@ -15,9 +15,11 @@ const initiales = computed(() =>
     .map((m) => m.charAt(0).toUpperCase())
     .join(''),
 )
+/** Rôle le plus élevé (l'ordre des groupes de l'IdP n'est pas garanti). */
+const ROLES = ['architecte', 'decideur', 'porteur', 'lecteur'] as const
 const roleLibelle = computed(() => {
-  const r = etat.value.roles[0]
-  return r !== undefined && ['architecte', 'decideur', 'porteur', 'lecteur'].includes(r) ? t(`socle.role.${r}`) : ''
+  const r = ROLES.find((x) => etat.value.roles.includes(x))
+  return r ? t(`socle.role.${r}`) : ''
 })
 </script>
 
@@ -62,10 +64,6 @@ const roleLibelle = computed(() => {
           :aria-label="t('socle.session.compte', { nom: etat.nom ?? '' })"
         >{{ initiales }}</span>
       </template>
-      <a
-        v-else-if="etat.chargee"
-        href="/auth/connexion"
-      >{{ t('socle.session.connexion') }}</a>
     </div>
   </header>
 </template>

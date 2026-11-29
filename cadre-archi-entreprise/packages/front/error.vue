@@ -2,18 +2,25 @@
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-defineProps<{ error: { statusCode: number } }>()
 const retour = (): Promise<void> => clearError({ redirect: '/' })
 </script>
 
 <template>
   <NuxtLayout>
     <Carte>
-      <Erreur
+      <EtatVide
         :titre="t('navigation.page_introuvable')"
-        :texte="''"
-        @reessayer="retour"
-      />
+        :texte="t('navigation.page_introuvable_texte')"
+      >
+        <template #action>
+          <button
+            type="button"
+            @click="retour"
+          >
+            {{ t('navigation.retour_accueil') }}
+          </button>
+        </template>
+      </EtatVide>
     </Carte>
   </NuxtLayout>
 </template>

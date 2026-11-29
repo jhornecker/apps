@@ -9,6 +9,8 @@
   --couleur-sur-accent: #ffffff;
   --bordure: #e3e6ec;
   --ombre: 0 1px 2px rgb(16 24 40 / 6%);
+  --ombre-panneau: 0 8px 24px rgb(16 24 40 / 14%);
+  --couleur-sur-statut: #ffffff;
   --rayon: 10px;
   --rayon-petit: 6px;
   --police: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -18,7 +20,7 @@
   /* Couleurs de statut : définies ici seulement, identiques dans tous les thèmes (spec : « couleur fixe partout »). */
   --statut-conforme: #1f9d55;
   --statut-attente: #e08a00;
-  --statut-ecart: #d64545;
+  --statut-ecart: #c93c3c;
   --statut-derogation: #7c4dce;
   --statut-brouillon: #8a93a3;
 }

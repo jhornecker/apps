@@ -35,7 +35,7 @@ const texte = computed(() => props.libelle ?? (props.type && props.code ? libell
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
-  color: color-mix(in srgb, var(--pill-couleur) 62%, var(--texte));
+  color: color-mix(in srgb, var(--pill-couleur) 50%, var(--texte));
   background: color-mix(in srgb, var(--pill-couleur) 16%, var(--surface));
 }
 .pill--conforme { --pill-couleur: var(--statut-conforme); }

@@ -1,18 +1,28 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RECHERCHE_MIN } from '~/composables/useRecherche'
+import { deplacer, RECHERCHE_MIN } from '~/composables/useRecherche'
 import { lienFiche } from '~/utils/ids'
 
-/** Recherche globale de la barre haute, branchée sur Rechercher. Flèches pour parcourir, Entrée pour ouvrir, Échap pour fermer. */
+/**
+ * Recherche globale de la barre haute, branchée sur Rechercher. Combobox ARIA : flèches pour parcourir, Entrée pour
+ * ouvrir, Échap ou sortie du champ pour fermer. Les messages (aide, chargement, erreur) sont hors de la liste.
+ */
 const { t } = useI18n()
-const { texte, resultats, etat, saisir, vider, destination } = useRecherche(useApi().lire)
+const { texte, resultats, etat, actif, saisir, vider, destination } = useRecherche(useApi().lire)
 const ouvert = ref(false)
-const actif = ref(-1)
+const conteneur = ref<HTMLElement | null>(null)
 const base = useId()
-
-watch(resultats, () => {
-  actif.value = -1
+const assezLong = computed(() => texte.value.trim().length >= RECHERCHE_MIN)
+const aDesResultats = computed(() => assezLong.value && etat.value === 'repos' && resultats.value.length > 0)
+/** Le panneau est rendu dès qu'il y a une saisie ; `aria-expanded` suit le rendu réel. */
+const visible = computed(() => ouvert.value && texte.value.trim().length > 0)
+const message = computed(() => {
+  if (!assezLong.value) return t('recherche.aide', { n: RECHERCHE_MIN })
+  if (etat.value === 'attente' || etat.value === 'chargement') return t('recherche.chargement')
+  if (etat.value === 'erreur') return t('recherche.erreur')
+  return resultats.value.length === 0 ? t('recherche.aucun', { texte: texte.value.trim() }) : ''
 })
+
 const aller = async (chemin: string): Promise<void> => {
   ouvert.value = false
   vider()
@@ -26,24 +36,28 @@ const clavier = async (e: KeyboardEvent): Promise<void> => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault()
     ouvert.value = true
-    const n = resultats.value.length
-    if (n > 0) actif.value = (actif.value + (e.key === 'ArrowDown' ? 1 : -1) + n) % n
+    if (aDesResultats.value) actif.value = deplacer(actif.value, resultats.value.length, e.key === 'ArrowDown' ? 'bas' : 'haut')
     return
   }
   if (e.key === 'Enter') {
-    const choisi = resultats.value[actif.value]
+    // Un résultat n'est ouvrable que s'il correspond à la saisie courante (pas pendant l'attente ni le chargement).
+    const choisi = aDesResultats.value ? resultats.value[actif.value] : undefined
     const direct = destination()
     if (choisi) await aller(lienFiche(choisi.id))
     else if (direct) await aller(direct)
   }
 }
-const lien = (id: string): string => lienFiche(id)
+const sortie = (e: FocusEvent): void => {
+  if (!conteneur.value?.contains(e.relatedTarget as Node | null)) ouvert.value = false
+}
 </script>
 
 <template>
   <div
+    ref="conteneur"
     class="recherche"
     role="search"
+    @focusout="sortie"
   >
     <label class="champ">
       <span class="visuel-cache">{{ t('recherche.etiquette') }}</span>
@@ -51,52 +65,34 @@ const lien = (id: string): string => lienFiche(id)
         type="search"
         role="combobox"
         autocomplete="off"
+        aria-autocomplete="list"
         :value="texte"
         :placeholder="t('recherche.placeholder')"
-        :aria-expanded="ouvert"
-        :aria-controls="`${base}-liste`"
-        :aria-activedescendant="actif >= 0 ? `${base}-${actif}` : undefined"
+        :aria-expanded="visible && aDesResultats"
+        :aria-controls="aDesResultats ? `${base}-liste` : undefined"
+        :aria-activedescendant="visible && actif >= 0 ? `${base}-${actif}` : undefined"
         @input="saisir(($event.target as HTMLInputElement).value); ouvert = true"
         @focus="ouvert = true"
         @keydown="clavier"
       >
     </label>
     <div
-      v-if="ouvert && texte.trim().length > 0"
-      :id="`${base}-liste`"
+      v-if="visible"
       class="panneau"
-      role="listbox"
-      :aria-label="t('recherche.etiquette')"
     >
       <p
-        v-if="texte.trim().length < RECHERCHE_MIN"
-        class="info"
-      >
-        {{ t('recherche.aide', { n: RECHERCHE_MIN }) }}
-      </p>
-      <p
-        v-else-if="etat === 'chargement'"
+        v-if="message"
         class="info"
         role="status"
       >
-        {{ t('recherche.chargement') }}
-      </p>
-      <p
-        v-else-if="etat === 'erreur'"
-        class="info"
-        role="alert"
-      >
-        {{ t('recherche.erreur') }}
-      </p>
-      <p
-        v-else-if="resultats.length === 0"
-        class="info"
-      >
-        {{ t('recherche.aucun', { texte: texte.trim() }) }}
+        {{ message }}
       </p>
       <ul
-        v-else
+        v-if="aDesResultats"
+        :id="`${base}-liste`"
         class="liste"
+        role="listbox"
+        :aria-label="t('recherche.etiquette')"
       >
         <li
           v-for="(r, i) in resultats"
@@ -107,11 +103,12 @@ const lien = (id: string): string => lienFiche(id)
           :class="{ actif: i === actif }"
         >
           <NuxtLink
-            :to="lien(r.id)"
+            :to="lienFiche(r.id)"
             class="resultat"
+            tabindex="-1"
             @click="ouvert = false; vider()"
           >
-            <IdLink :id="r.id" />
+            <span class="id">{{ r.id }}</span>
             <span class="titre">{{ r.titre }}</span>
             <Pill
               :type="r.type"
@@ -148,7 +145,7 @@ input {
   background: var(--surface);
   border: 1px solid var(--bordure);
   border-radius: var(--rayon);
-  box-shadow: 0 8px 24px rgb(16 24 40 / 14%);
+  box-shadow: var(--ombre-panneau);
 }
 .info { margin: 0; padding: 0.9rem 1rem; color: var(--texte-secondaire); }
 .liste { list-style: none; margin: 0; padding: 0.25rem; }
@@ -161,6 +158,13 @@ input {
   border-radius: var(--rayon-petit);
   color: var(--texte);
   text-decoration: none;
+}
+.id {
+  font-family: var(--police-mono);
+  font-size: 0.875rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: var(--rayon-petit);
+  background: var(--surface-douce);
 }
 .actif .resultat, .resultat:hover { background: var(--surface-douce); }
 .titre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

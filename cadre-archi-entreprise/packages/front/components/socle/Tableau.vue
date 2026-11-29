@@ -7,7 +7,14 @@ import { filtrerLignes, trierLignes, type Ligne, type Sens } from '~/utils/table
  * Tableau triable et filtrable. Les données arrivent par props (aucun appel réseau). Chaque cellule se personnalise
  * par le slot `cell-<cle>` (Pill, IdLink…) ; sinon la valeur est affichée telle quelle.
  */
-export type Colonne = { cle: string; libelle: string; tri?: boolean; filtre?: boolean }
+export type Colonne = {
+  cle: string
+  libelle: string
+  tri?: boolean
+  filtre?: boolean
+  /** Texte affiché pour la ligne (libellé traduit d'un statut…) : le tri et le filtre portent dessus, pas sur le code brut. */
+  texte?: (ligne: Ligne) => string
+}
 const props = defineProps<{
   colonnes: readonly Colonne[]
   lignes: readonly Ligne[]
@@ -22,16 +29,28 @@ const { t } = useI18n()
 const tri = ref<{ cle: string; sens: Sens } | undefined>(props.triInitial)
 const filtre = ref('')
 const clesFiltre = computed(() => props.colonnes.filter((c) => c.filtre !== false).map((c) => c.cle))
+const LIGNE = '__ligne'
+/** Lignes préparées : chaque colonne porte sa valeur d'affichage, sur laquelle on trie et on filtre. */
+const preparees = computed(() =>
+  props.lignes.map((l) => ({ ...Object.fromEntries(props.colonnes.map((c) => [c.cle, c.texte ? c.texte(l) : l[c.cle]])), [LIGNE]: l })),
+)
 const affichees = computed(() => {
-  const filtrees = filtrerLignes(props.lignes, filtre.value, clesFiltre.value)
-  return tri.value ? trierLignes(filtrees, tri.value.cle, tri.value.sens) : filtrees
+  const filtrees = filtrerLignes(preparees.value, filtre.value, clesFiltre.value)
+  const triees = tri.value ? trierLignes(filtrees, tri.value.cle, tri.value.sens) : filtrees
+  return triees.map((p) => p[LIGNE] as Ligne)
 })
+/** Un clic ou une touche sur un lien, un bouton ou un champ de la ligne reste à cet élément : la ligne ne s'ouvre pas en plus. */
+const ouvrirLigne = (e: Event, l: Ligne): void => {
+  if ((e.target as HTMLElement | null)?.closest('a, button, input, select, textarea')) return
+  if (e instanceof KeyboardEvent && e.key === ' ') e.preventDefault()
+  emit('ouvrir', l)
+}
 const trier = (c: Colonne): void => {
   if (c.tri === false) return
   tri.value = tri.value?.cle === c.cle && tri.value.sens === 'asc' ? { cle: c.cle, sens: 'desc' } : { cle: c.cle, sens: 'asc' }
 }
-const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' =>
-  tri.value?.cle === c.cle ? (tri.value.sens === 'asc' ? 'ascending' : 'descending') : 'none'
+const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =>
+  c.tri === false ? undefined : tri.value?.cle === c.cle ? (tri.value.sens === 'asc' ? 'ascending' : 'descending') : 'none'
 </script>
 
 <template>
@@ -77,12 +96,13 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' =>
       </thead>
       <tbody>
         <tr
-          v-for="l in affichees"
-          :key="String(l[cleLigne])"
+          v-for="(l, i) in affichees"
+          :key="String(l[cleLigne] ?? i)"
           class="ligne"
           tabindex="0"
-          @click="emit('ouvrir', l)"
-          @keydown.enter="emit('ouvrir', l)"
+          @click="ouvrirLigne($event, l)"
+          @keydown.enter="ouvrirLigne($event, l)"
+          @keydown.space="ouvrirLigne($event, l)"
         >
           <td
             v-for="c in colonnes"
@@ -99,6 +119,13 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' =>
         </tr>
       </tbody>
     </table>
+    <p
+      v-if="filtre.trim() !== '' && affichees.length > 0"
+      class="visuel-cache"
+      role="status"
+    >
+      {{ t('socle.tableau.lignes', affichees.length) }}
+    </p>
     <EtatVide v-if="lignes.length === 0" />
     <EtatVide
       v-else-if="affichees.length === 0"

@@ -105,7 +105,7 @@ const badgeDe = (r: Rubrique) => (r.badge ? badges.value[r.badge] : undefined)
   color: var(--texte-secondaire);
   background: var(--fond);
 }
-.badge.alerte { background: var(--statut-ecart); color: #fff; font-weight: 600; }
+.badge.alerte { background: var(--statut-ecart); color: var(--couleur-sur-statut); font-weight: 600; }
 .titre-groupe {
   margin: 1.5rem 0 0.5rem;
   padding: 1rem 0.75rem 0;
