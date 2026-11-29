@@ -1,0 +1,69 @@
+import { mount } from '@vue/test-utils'
+import { defineComponent, h } from 'vue'
+import { describe, expect, it } from 'vitest'
+import { useFormat } from '~/composables/useFormat'
+import { useI18nStatut } from '~/composables/useI18nStatut'
+import { creerI18n } from '~/i18n/options'
+import { dateIsoVersDate, lireEcheance } from '~/utils/dates'
+
+const avecI18n = <T>(fn: () => T): T => {
+  let resultat: T | undefined
+  mount(defineComponent({ setup: () => { resultat = fn(); return () => h('div') } }), {
+    global: { plugins: [creerI18n()] },
+  })
+  if (resultat === undefined) throw new Error('composable non exécuté')
+  return resultat
+}
+
+const espaces = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ')
+
+describe('dates ISO', () => {
+  it('lit une date seule en date locale, sans décalage de fuseau', () => {
+    const date = dateIsoVersDate('2026-12-03')
+    expect(date?.getDate()).toBe(3)
+    expect(date?.getMonth()).toBe(11)
+  })
+  it('refuse une date impossible ou un texte libre', () => {
+    expect(dateIsoVersDate('2026-02-30')).toBeNull()
+    expect(dateIsoVersDate('demain')).toBeNull()
+  })
+  it('reconnaît les trois formes d’échéance', () => {
+    expect(lireEcheance(2027)).toEqual({ nature: 'annee', annee: 2027 })
+    expect(lireEcheance('2027-T3')).toEqual({ nature: 'trimestre', annee: 2027, trimestre: 3 })
+    expect(lireEcheance('2027-09-30')?.nature).toBe('jour')
+    expect(lireEcheance('2027-T5')).toBeNull()
+  })
+})
+
+describe('useFormat (fr)', () => {
+  const f = avecI18n(useFormat)
+
+  it('formate les dates selon la langue', () => {
+    expect(f.date('2026-12-03')).toBe('03/12/2026')
+    expect(f.date('2026-12-03', 'long')).toBe('3 décembre 2026')
+    expect(f.date('pas une date')).toBe('pas une date')
+    expect(f.date(null)).toBe('')
+  })
+
+  it('formate nombres, montants et pourcentages', () => {
+    expect(espaces(f.nombre(420000))).toBe('420 000')
+    expect(espaces(f.nombre(420000, 'montant'))).toBe('420 000 €')
+    expect(espaces(f.nombre(0.35, 'pourcentage'))).toBe('35 %')
+    expect(f.nombre(undefined)).toBe('')
+  })
+
+  it('formate les échéances', () => {
+    expect(f.echeance('2027-T3')).toBe('T3 2027')
+    expect(f.echeance(2028)).toBe('2028')
+    expect(f.echeance('2027-09-30')).toBe('30/09/2027')
+    expect(f.echeance('bientôt')).toBe('bientôt')
+  })
+})
+
+describe('useI18nStatut', () => {
+  const { libelleStatut } = avecI18n(useI18nStatut)
+  it('traduit un code neutre et retombe sur le code s’il est inconnu', () => {
+    expect(libelleStatut('initiative', 'en_instruction')).toBe('En instruction')
+    expect(libelleStatut('adr', 'inconnu')).toBe('inconnu')
+  })
+})

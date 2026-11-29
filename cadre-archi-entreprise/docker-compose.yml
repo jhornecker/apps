@@ -1,0 +1,49 @@
+# Stack Cadre : seul le front (BFF) est joignable depuis l'extérieur.
+# api et rendu-python ne sont que sur le réseau interne (sans accès sortant).
+x-durcissement: &durcissement
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  tmpfs: ['/tmp']
+  restart: unless-stopped
+
+services:
+  api:
+    <<: *durcissement
+    build: { context: ., dockerfile: packages/api/Dockerfile }
+    image: cadre/api:local
+    environment:
+      CADRE_REFERENTIEL: /data/referentiel
+      CADRE_RENDU_URL: http://rendu-python:8000
+    volumes:
+      - referentiel:/data/referentiel
+    networks: [interne]
+    depends_on:
+      rendu-python: { condition: service_healthy }
+
+  front:
+    <<: *durcissement
+    build: { context: ., dockerfile: packages/front/Dockerfile }
+    image: cadre/front:local
+    environment:
+      NUXT_API_URL: http://api:4000
+    ports:
+      - '${CADRE_PORT:-3000}:3000'
+    networks: [public, interne]
+    depends_on:
+      api: { condition: service_healthy }
+
+  rendu-python:
+    <<: *durcissement
+    build: { context: services/rendu-python }
+    image: cadre/rendu-python:local
+    networks: [interne]
+
+volumes:
+  referentiel:
+    name: cadre_referentiel
+
+networks:
+  interne:
+    internal: true
+  public: {}

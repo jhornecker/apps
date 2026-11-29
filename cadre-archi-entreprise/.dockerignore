@@ -1,0 +1,15 @@
+**/node_modules
+**/.nuxt
+**/.output
+**/dist
+**/.venv
+**/__pycache__
+**/.pytest_cache
+docs
+backlog
+outillage
+.claude
+.env
+.env.*
+secrets
+referentiel-local

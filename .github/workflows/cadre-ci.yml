@@ -1,0 +1,67 @@
+name: cadre-ci
+
+on:
+  push:
+    branches: [develop-cadre, 'epic/**', 'lot/**']
+    paths: ['cadre-archi-entreprise/**', '.github/workflows/cadre-ci.yml']
+  pull_request:
+    paths: ['cadre-archi-entreprise/**', '.github/workflows/cadre-ci.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cadre-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: cadre-archi-entreprise
+
+jobs:
+  verifications:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lockfile obligatoire
+        run: test -f pnpm-lock.yaml || { echo "::error::pnpm-lock.yaml est obligatoire"; exit 1; }
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: cadre-archi-entreprise/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: cadre-archi-entreprise/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm depcruise
+      - name: Audit des dépendances (échec dès une vulnérabilité haute)
+        run: pnpm audit --audit-level high
+
+  rendu-python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: cadre-archi-entreprise/services/rendu-python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: cadre-archi-entreprise/services/rendu-python/requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [verifications, rendu-python]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build

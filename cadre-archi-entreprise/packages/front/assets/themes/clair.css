@@ -1,0 +1,19 @@
+/* Thème clair (défaut). Les composants n'utilisent que ces variables. */
+:root {
+  --fond: #f7f8fa;
+  --surface: #ffffff;
+  --texte: #1d2433;
+  --texte-secondaire: #5b6475;
+  --couleur-accent: #2f5bea;
+  --bordure: #e3e6ec;
+  /* Couleurs de statut : identiques dans tous les thèmes. */
+  --statut-conforme: #1f9d55;
+  --statut-attente: #e08a00;
+  --statut-ecart: #d64545;
+  --statut-derogation: #7c4dce;
+  --statut-brouillon: #8a93a3;
+}
+body {
+  margin: 0;
+  background: var(--fond);
+}

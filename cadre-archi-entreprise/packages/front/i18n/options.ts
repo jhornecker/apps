@@ -1,0 +1,32 @@
+import { createI18n, type I18nOptions } from 'vue-i18n'
+import { LANGUE_PAR_DEFAUT, messages } from './messages'
+
+/** Formats Intl nommés : les composants ne passent jamais d'options de format en dur. */
+export const datetimeFormats = {
+  fr: {
+    court: { day: '2-digit', month: '2-digit', year: 'numeric' },
+    long: { day: 'numeric', month: 'long', year: 'numeric' },
+    mois: { month: 'long', year: 'numeric' },
+  },
+} satisfies I18nOptions['datetimeFormats']
+
+export const numberFormats = {
+  fr: {
+    entier: { maximumFractionDigits: 0 },
+    decimal: { minimumFractionDigits: 0, maximumFractionDigits: 2 },
+    montant: { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 },
+    pourcentage: { style: 'percent', maximumFractionDigits: 0 },
+  },
+} satisfies I18nOptions['numberFormats']
+
+export const creerI18n = () =>
+  createI18n({
+    legacy: false,
+    locale: LANGUE_PAR_DEFAUT,
+    fallbackLocale: LANGUE_PAR_DEFAUT,
+    messages,
+    datetimeFormats,
+    numberFormats,
+    missingWarn: import.meta.dev === true,
+    fallbackWarn: false,
+  })

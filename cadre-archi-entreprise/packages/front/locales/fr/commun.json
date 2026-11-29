@@ -1,0 +1,16 @@
+{
+  "application": {
+    "nom": "Cadre",
+    "accroche": "Animer la démarche d'architecture : instruire, décider, tracer."
+  },
+  "accueil": {
+    "titre": "Bienvenue dans Cadre",
+    "socle": "Socle technique en place. Les écrans arrivent avec les epics suivants.",
+    "date_du_jour": "Nous sommes le {date}."
+  },
+  "etat": {
+    "chargement": "Chargement…",
+    "vide": "Rien à afficher pour l'instant.",
+    "erreur": "Une erreur est survenue. Réessayez dans un instant."
+  }
+}

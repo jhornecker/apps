@@ -13,3 +13,4 @@ __pycache__/
 .pytest_cache/
 .venv/
 referentiel-local/
+!outillage/tests/fixtures/depcruise/node_modules/
