@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CapId, erreurParent, estModifiable, champsModifiables, lienGerable } from '../src/index.ts'
+import { CapId, champsModifiables, classementLePlusSevere, couvertureCapacite, critiqueARisque, erreurParent, estModifiable, lienGerable, servantes } from '../src/index.ts'
 
 const parent = (niveau: 'domaine' | 'capacite' | 'sous_capacite', statut: 'active' | 'retiree' = 'active') => ({ id: 'CAP-01' as CapId, niveau, statut })
 const validation = (detail: string) => ({ code: 'validation', chemin: 'parent', detail })
@@ -44,5 +44,34 @@ describe('capacité : modification et liens à la main', () => {
     expect(lienGerable('gap', 'porte_sur', 'capacite')).toBe(true)
     expect(lienGerable('application', 'sert', 'capacite')).toBe(true)
     expect(lienGerable('capacite', 'sert', 'capacite')).toBe(false)
+  })
+})
+
+describe('couverture et risque d’une capacité', () => {
+  const app = (couverture: 'totale' | 'partielle' | null, time: 'tolerate' | 'invest' | 'migrate' | 'eliminate' | null = null, statut: 'actuelle' | 'decommissionnee' = 'actuelle') => ({ statut, time, couverture })
+  it('sans application, partielle, redondante, couverte', () => {
+    expect(couvertureCapacite([])).toBe('sans_application')
+    expect(couvertureCapacite([app('partielle')])).toBe('partielle')
+    expect(couvertureCapacite([app(null)])).toBe('partielle')
+    expect(couvertureCapacite([app('partielle'), app('partielle')])).toBe('partielle')
+    expect(couvertureCapacite([app('totale'), app('partielle')])).toBe('redondante')
+    expect(couvertureCapacite([app('totale'), app('totale')])).toBe('redondante')
+    expect(couvertureCapacite([app('totale')])).toBe('couverte')
+  })
+  it('une application décommissionnée ne sert plus', () => {
+    expect(servantes([app('totale', null, 'decommissionnee'), app('totale')])).toHaveLength(1)
+  })
+  it('classement le plus sévère', () => {
+    expect(classementLePlusSevere([])).toBeNull()
+    expect(classementLePlusSevere([app('totale')])).toBeNull()
+    expect(classementLePlusSevere([app('totale', 'invest'), app('totale', 'migrate')])).toBe('migrate')
+    expect(classementLePlusSevere([app('totale', 'tolerate'), app('totale', 'eliminate')])).toBe('eliminate')
+  })
+  it('critique à risque : haute, servie, et uniquement par des applications à éliminer', () => {
+    expect(critiqueARisque('haute', [app('totale', 'eliminate')])).toBe(true)
+    expect(critiqueARisque('haute', [app('totale', 'eliminate'), app('totale', 'invest')])).toBe(false)
+    expect(critiqueARisque('haute', [])).toBe(false)
+    expect(critiqueARisque('moyenne', [app('totale', 'eliminate')])).toBe(false)
+    expect(critiqueARisque(null, [app('totale', 'eliminate')])).toBe(false)
   })
 })
