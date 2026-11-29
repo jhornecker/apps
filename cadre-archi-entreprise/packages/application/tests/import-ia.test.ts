@@ -140,7 +140,7 @@ describe('ExtraireDepuisDocuments', () => {
     expect(await lance([fichier()], {}, { ...deps, tailleMaxImport: 10 })).toMatchObject({ ok: false, erreur: { raison: 'taille' } })
     expect(await lance([{ nom: 'x.md', contenu: new Uint8Array([1, 2, 3]) }])).toMatchObject({ ok: false, erreur: { raison: 'format' } })
     expect(await lance([fichier('x.md', { format: 'md', passages: [{ repere: 'a', texte: 'x'.repeat(MAX_CARACTERES + 1) }] })])).toMatchObject({ ok: false, erreur: { raison: 'trop_long' } })
-    expect(await lance([fichier()], { types: ['capacite'] })).toMatchObject({ ok: false, erreur: { detail: 'type_invalide' } })
+    expect(await lance([fichier()], { types: ['adr'] })).toMatchObject({ ok: false, erreur: { detail: 'type_invalide' } })
   })
 
   it('le nom du fichier est assaini', async () => {

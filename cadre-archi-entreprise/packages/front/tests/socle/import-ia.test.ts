@@ -194,6 +194,16 @@ describe('page Import et revue', () => {
     expect(w.text()).toContain('Revue du lot IMP-2026-001')
   })
 
+  it('capacités : la case demande à l\'assistant des capacités seulement ; sans case, aucun type n\'est envoyé', async () => {
+    ecrire.mockResolvedValue({ degrade: false, lot: LOT })
+    const w = await monter()
+    expect(w.text()).toContain('arborescence des capacités métier')
+    await w.find('input[type=checkbox]').setValue(true)
+    w.findComponent(ZoneDepot).vm.$emit('fichiers', [new File(['# Capacités'], 'capacites.pptx')])
+    await flushPromises()
+    expect(ecrire.mock.calls[0]?.[2]).toMatchObject({ types: ['capacite'] })
+  })
+
   it('dépose un classeur xlsx seul par le circuit des gabarits ; refuse un mélange sans envoi', async () => {
     ecrire.mockResolvedValue({ ...LOT, documents: [] })
     const w = await monter()

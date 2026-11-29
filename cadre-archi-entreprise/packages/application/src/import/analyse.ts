@@ -1,7 +1,7 @@
-import { err, ok, type ErreurMetier, type ObjetPrepare, type Result, type TypeImportable, type TypeObjet } from '@cadre/domaine'
+import { err, erreurParent, NiveauCapacite, ok, type Capacite, type ErreurMetier, type ObjetPrepare, type Result, type TypeImportable, type TypeObjet } from '@cadre/domaine'
 import type { DepotObjets } from '../ports/depot-objets.ts'
 import type { Cellule, Classeur } from '../ports/import.ts'
-import { FEUILLES, type FeuilleGabarit } from './gabarits.ts'
+import { FEUILLES, FEUILLES_XLSX, type FeuilleGabarit } from './gabarits.ts'
 import { interpreter } from './interpreter.ts'
 
 export const MAX_LIGNES = 5000
@@ -15,7 +15,7 @@ export type Existants = ReadonlyMap<string, { readonly type: TypeObjet; readonly
 
 export const lireExistants = async (depot: DepotObjets): Promise<Existants> => {
   const m = new Map<string, { type: TypeObjet; titre: string; norme: string }>()
-  for (const type of ['regle', 'enjeu', 'gap', 'application', 'initiative'] as const) {
+  for (const type of ['regle', 'enjeu', 'gap', 'application', 'initiative', 'capacite'] as const) {
     for (const o of await depot.lister(type)) m.set(o.id, { type: o.type, titre: o.titre, norme: normaliser(o.titre) })
   }
   return m
@@ -27,6 +27,8 @@ const enTexte = (c: Cellule | undefined): string => (c === null || c === undefin
 export type ContexteLot = {
   /** Clés des objets du lot : cibles possibles des références internes (`#ia:3`). */
   readonly cles: ReadonlySet<string>
+  /** Niveau (cellule) des capacités du lot, par clé : contrôle de l'arborescence avant intégration. */
+  readonly niveaux: ReadonlyMap<string, string>
   readonly parId: ReadonlyMap<string, readonly string[]>
   readonly parTitre: ReadonlyMap<string, ReadonlyArray<{ cle: string; type: TypeImportable; id: string }>>
 }
@@ -40,7 +42,8 @@ export const contexteLot = (objets: ReadonlyArray<Pick<ObjetPrepare, 'cle' | 'ty
     const t = normaliser(o.brut['titre'] ?? '')
     if (t !== '') parTitre.set(t, [...(parTitre.get(t) ?? []), { cle: o.cle, type: o.type, id }])
   }
-  return { cles: new Set(objets.map((o) => o.cle)), parId, parTitre }
+  const niveaux = new Map(objets.filter((o) => o.type === 'capacite').map((o) => [o.cle, (o.brut['niveau'] ?? '').trim()] as const))
+  return { cles: new Set(objets.map((o) => o.cle)), niveaux, parId, parTitre }
 }
 
 /**
@@ -60,6 +63,23 @@ export const evaluer = (
   // Référence interne : l'objet visé doit exister dans le lot (et ne pas être l'objet lui-même).
   for (const ref of lu.refs) {
     if ((!lot.cles.has(ref.cle) || ref.cle === cle) && !erreurs.some((e) => e.colonne === ref.colonne)) erreurs.push({ colonne: ref.colonne, code: 'lien_cible_inconnue' })
+  }
+  for (const ref of lu.refsChamps) {
+    if ((!lot.cles.has(ref.cle) || ref.cle === cle) && !erreurs.some((e) => e.colonne === ref.colonne)) erreurs.push({ colonne: ref.colonne, code: 'lien_cible_inconnue' })
+  }
+  // Parent désigné dans le lot : son niveau doit convenir (même règle pure que `creerCapacite`), avant toute validation.
+  const niveau = NiveauCapacite.safeParse(lu.champs['niveau'])
+  for (const ref of lu.refsChamps) {
+    const niveauParent = NiveauCapacite.safeParse(lot.niveaux.get(ref.cle))
+    if (niveau.success && niveauParent.success && !erreurs.some((e) => e.colonne === ref.colonne)) {
+      const parentFictif = { id: 'CAP-00' as Capacite['id'], niveau: niveauParent.data, statut: 'active' as const }
+      if (erreurParent(niveau.data, parentFictif) !== null) erreurs.push({ colonne: ref.colonne, code: 'valeur_invalide' })
+    }
+  }
+  // Parent d'une capacité donné par son ID : il doit exister dans le référentiel (ou dans le lot, objet de gabarit).
+  const parent = lu.champs['parent']
+  if (typeof parent === 'string' && !existants.has(parent) && !lot.parId.has(parent) && !erreurs.some((e) => e.colonne === 'parent')) {
+    erreurs.push({ colonne: 'parent', code: 'lien_cible_inconnue' })
   }
   for (const lien of lu.liens) {
     const colonne = FEUILLES.find((f) => f.type === type)?.colonnes.find((c) => c.lien?.type === lien.type)?.cle ?? ''
@@ -111,7 +131,7 @@ const lireFeuille = (
 export const preparerObjets = (classeur: Classeur, existants: Existants): Result<ObjetPrepare[], ErreurMetier> => {
   const objets: ObjetPrepare[] = []
   let connue = false
-  for (const feuille of FEUILLES) {
+  for (const feuille of FEUILLES_XLSX) {
     const trouvee = classeur.feuilles.find((f) => f.nom === feuille.nom)
     if (trouvee === undefined) continue
     connue = true

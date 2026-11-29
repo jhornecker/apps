@@ -28,6 +28,8 @@ const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const message = ref('')
 const info = ref('')
 const occupe = ref(false)
+/** Les documents déposés décrivent l'arborescence des capacités métier : l'assistant ne propose alors que des capacités (L2-E01-F02). */
+const capacites = ref(false)
 const filtre = ref<FiltreImport>('tous')
 const action = ref<{ config: ActionConfig } | undefined>(undefined)
 const peut = computed(() => aRole('architecte'))
@@ -80,7 +82,7 @@ const deposer = async (fichiers: File[]): Promise<void> => {
       const [f] = fichiers
       lot.value = await api.ecrire<LotApi>('commandes/importerDocuments', 'POST', await encoder(f as File))
     } else {
-      const r = await api.ecrire<{ degrade: boolean; lot: LotApi | null }>('commandes/extraireDepuisDocuments', 'POST', { documents: await Promise.all(fichiers.map(encoder)) })
+      const r = await api.ecrire<{ degrade: boolean; lot: LotApi | null }>('commandes/extraireDepuisDocuments', 'POST', { documents: await Promise.all(fichiers.map(encoder)), ...(capacites.value ? { types: ['capacite'] } : {}) })
       if (r.degrade || r.lot === null) info.value = t('import.degrade')
       else {
         lot.value = r.lot
@@ -208,6 +210,14 @@ const bilan = computed(() => ({
         <p class="aide">
           {{ occupe ? t('import.envoi') : t('import.depot_aide') }}
         </p>
+        <label class="option">
+          <input
+            v-model="capacites"
+            type="checkbox"
+            :disabled="occupe"
+          >
+          {{ t('import.depot_capacites') }}
+        </label>
         <Carte :titre="t('import.lots')">
           <EtatVide
             v-if="lots.length === 0"
@@ -444,6 +454,7 @@ const bilan = computed(() => ({
 .gauche { display: grid; gap: 1rem; min-width: 0; }
 .droite { min-width: 0; }
 @media (max-width: 62rem) { .colonnes { grid-template-columns: minmax(0, 1fr); } }
+.option { display: flex; gap: 0.5rem; align-items: center; margin: 0 0 0.75rem; font-size: 0.875rem; }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.875rem; }
 .trace { margin: 0.75rem 0 0; color: var(--texte-secondaire); font-size: 0.8125rem; }
 .erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
