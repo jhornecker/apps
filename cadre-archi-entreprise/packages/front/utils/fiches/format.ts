@@ -28,6 +28,8 @@ export const formaterChamp = (c: ChampVue, o: OutilsFormat): string => {
       return typeof v === 'string' || typeof v === 'number' ? o.echeance(v) : ''
     case 'nombre':
       return typeof v === 'number' ? o.nombre(v) : String(v)
+    case 'annee':
+      return String(v) // une année n'est pas un nombre : pas de séparateur de milliers (« 2027 », jamais « 2 027 »)
     case 'note5':
       return o.t('fiche.note', { n: String(v), max: 5 })
     case 'note10':

@@ -43,20 +43,25 @@ md.core.ruler.push('ids_cites', (state) => {
 
 const OPTIONS: sanitizeHtml.IOptions = {
   allowedTags: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'br', 'hr', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'em', 'strong', 's', 'a', 'table', 'thead', 'tbody', 'tr', 'th', 'td'],
-  allowedAttributes: { a: ['href', 'rel', 'title'] },
+  allowedAttributes: { a: ['href', 'rel'] },
   // Relatif (fiches) et https seulement : ni javascript:, ni data:, ni http: en clair.
-  allowedSchemes: ['https', 'mailto'],
+  allowedSchemes: ['https'],
   allowProtocolRelative: false,
-  transformTags: { a: (tag, attribs) => ({ tagName: tag, attribs: { ...attribs, rel: 'noopener noreferrer' } }) },
+  // Lien refusé : on garde le texte rédigé (l'élément devient un `span`, hors liste blanche, donc retiré sans son contenu perdu).
+  transformTags: {
+    a: (tag, attribs): sanitizeHtml.Tag => {
+      const href = attribs['href'] ?? ''
+      const attributs: Record<string, string> = autorise(href) ? { href, rel: 'noopener noreferrer' } : {}
+      return { tagName: autorise(href) ? tag : 'span', attribs: attributs }
+    },
+  },
 }
 
-/** Chemin relatif sûr : commence par un seul `/` (jamais `//`, qui serait un lien vers un autre site). */
-const relatifSur = (href: string): boolean => href.startsWith('/') && !href.startsWith('//') && !href.includes('\\')
+/** Seuls sont permis : une fiche (`/fiches/<ID>`, écrite par la règle des ID) et un site en https. Le reste (autre chemin, mailto, ancre…) perd son lien. */
+const FICHE = /^\/fiches\/[A-Za-z0-9%-]+$/
+const autorise = (href: string): boolean => FICHE.test(href) || /^https:\/\/[^\s\\]+$/i.test(href)
 
 export const rendreMarkdown = (source: string): string => {
   const brut = md.render(source)
-  return sanitizeHtml(brut, {
-    ...OPTIONS,
-    exclusiveFilter: (f) => f.tag === 'a' && f.attribs['href'] !== undefined && !/^(https:|mailto:)/i.test(f.attribs['href']) && !relatifSur(f.attribs['href']),
-  })
+  return sanitizeHtml(brut, OPTIONS)
 }

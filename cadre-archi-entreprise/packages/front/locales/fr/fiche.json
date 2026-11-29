@@ -161,5 +161,6 @@
     "hors_application": "modifié hors application",
     "version": "Version du {date}",
     "par": "par {auteur}"
-  }
+  },
+  "bandeau_champ": "{champ} : {valeur}"
 }

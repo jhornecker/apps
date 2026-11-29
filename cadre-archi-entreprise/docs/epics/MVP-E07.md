@@ -31,7 +31,7 @@
 | Onglets communs | Commentaires (lecture et ajout, rôle ≠ lecteur), Documents (liste, téléchargement `attachment` via le proxy, dépôt pour architecte et porteur), Historique (versions de l'objet) |
 | Historique | Ajout d'une route `GET /objets/:id/versions` (`ListerVersions` existe et n'est pas exposé) ; sortie validée par zod, liée au type du use case |
 | Markdown | `utils/markdown.ts` : `markdown-it` en `html: false`, puis `sanitize-html` à liste blanche (titres, listes, tableaux, code, liens relatifs `/fiches/…` et `https:`, `rel="noopener noreferrer"`). Les ID cités dans le texte deviennent des liens vers leur fiche avant l'assainissement (`decouperIds`, `TexteAvecIds` pour le texte brut : c'est F03 qui rend « tout ID cité » en texte). Un seul composant `Markdown`, qui est le seul endroit où `v-html` est autorisé (règle ESLint `vue/no-v-html` désactivée sur ce fichier seul) |
-| i18n | Un fichier par rubrique dans `locales/fr/` (`menu`, `theme`, `recherche`, `socle`, `fiche`) ; un test existant vérifie que chaque clé littérale existe ; un test ajouté interdit un texte en dur (hors `.vue` de test) dans les `<template>` du socle |
+| i18n | Un fichier par rubrique dans `locales/fr/` (`menu`, `theme`, `recherche`, `socle`, `fiche`) ; un test existant vérifie que chaque clé littérale existe ; la règle ESLint `vue/no-bare-strings-in-template` (déjà en place) interdit un texte en dur dans les `<template>` |
 | Tests | Composants du socle en Vitest + Vue Test Utils (happy-dom) ; logique pure en tests unitaires (`utils/`, composables avec client d'API factice) ; `pnpm verifier` à chaque lot. Playwright : un parcours de rendu des thèmes et des fiches arrive avec E08 (aucun écran de rubrique ici) ; l'audit compare à la main les captures Playwright de la mise en page et d'une fiche aux maquettes 01 et 03 |
 
 ## Hypothèses à valider
@@ -45,13 +45,23 @@
 7. **Liens vers les fiches** : `/fiches/<ID>` est la seule route de fiche jusqu'à E08.
 
 ## Critères de sortie de l'epic
-- [ ] `pnpm verifier` passe
-- [ ] Menu, barre haute et zone de contenu conformes aux maquettes 01 et 03 (structure, badges, états)
-- [ ] Quatre thèmes ; couleurs de statut identiques dans les quatre (test sur les fichiers CSS) ; bascule sombre mémorisée
-- [ ] Recherche globale branchée sur `Rechercher`
-- [ ] Pill, IdLink, Tableau, EtatVide, Chargement et Erreur utilisés par la fiche (aucune duplication)
-- [ ] Une fiche de chaque type s'affiche depuis la configuration, avec « cité par », commentaires, documents et historique
-- [ ] Aucun `v-html` hors du composant `Markdown` ; aucun texte en dur ; aucune couleur en dur dans un composant
+- [x] `pnpm verifier` passe
+- [x] Menu, barre haute et zone de contenu conformes aux maquettes 01 et 03 (structure, badges, états)
+- [x] Quatre thèmes ; couleurs de statut identiques dans les quatre (test sur les fichiers CSS) ; bascule sombre mémorisée
+- [x] Recherche globale branchée sur `Rechercher`
+- [x] Pill, IdLink, Tableau, EtatVide, Chargement et Erreur utilisés par la fiche (aucune duplication)
+- [x] Une fiche de chaque type s'affiche depuis la configuration, avec « cité par », commentaires, documents et historique
+- [x] Aucun `v-html` hors du composant `Markdown` ; aucun texte en dur ; aucune couleur en dur dans un composant
 
 ## Bilan
-_À écrire en fin d'epic._
+- `pnpm verifier` : 1 034 tests (950 à la fin d'E06), 0 violation dependency-cruiser. Front : mise en page (menu, barre haute, cible `#panneau-assistant`), quatre thèmes (clair, ardoise, sombre, chaud) avec statuts identiques, bascule sombre par cookie, recherche globale (combobox ARIA), huit composants du socle, fiche générique `/fiches/<ID>` pilotée par `utils/fiches/configuration.ts` (huit types), rendu markdown assaini (`markdown-it` + `sanitize-html`), route API `GET /objets/:id/versions`.
+- Audits L1 « à reprendre » et L2 « fusion possible » (indépendants, lecture seule). Corrigés : contrastes AA (pastille « attente », badge d'alerte, rouge d'écart assombri), couleurs et ombres en variables, recherche (liens imbriqués, fermeture au blur, ARIA, flèche haut, résultats périmés), tableau (tri sur le texte affiché, clic sur un lien de ligne, `aria-sort`), titre du document, redirection sans session ; L2 : course de requêtes sur la fiche, années sans séparateur, liens refusés gardant leur texte, seuls `/fiches/<ID>` et https autorisés, historique du plus récent au plus ancien. **Les corrections n'ont pas été ré-auditées.**
+- **Dette / écarts assumés**
+  1. Capture visuelle comparée aux maquettes faite à la main sur la mise en page seule (build de production, sans session) ; pas de Playwright de parcours (arrive avec E08).
+  2. Badges Revues (J-x), enjeux sans indicateur, capacités sans application et objets à revoir : masqués (pas de requête dédiée). Pied de menu (LLM, index) : tirets.
+  3. Le thème est une préférence du navigateur (cookie), pas du compte.
+  4. Pas de tests de composants pour `RechercheGlobale`, `AppMenu`, la page fiche et ses onglets (logique extraite et testée : `useRecherche`, `construireFiche`, `formaterChamp`).
+  5. Les éléments propres à une rubrique de la maquette 03 (onglets Qualification, Règles et écarts, Schémas, Décisions, cartes Valeur et Contexte C1, pastille « ADR en attente », barre de complétude) sont à ajouter par E08.
+  6. Un rechargement échoué après un ajout de commentaire ou de document remplace la fiche par l'état d'erreur ; 413 et type refusé partagent un message.
+  7. Aucune route `/etat` (fournisseur LLM, index) ; panneau assistant : cible seulement.
+- Prochain epic : E08 (écrans).

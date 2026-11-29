@@ -16,12 +16,16 @@ const onglet = ref('synthese')
 const formater = useFormatChamp()
 
 const charger = async (): Promise<void> => {
-  if (!estId(id.value)) {
+  const demande = id.value
+  if (!estId(demande)) {
     etat.value = 'introuvable'
     return
   }
   try {
-    fiche.value = construireFiche(await api.lire<FicheApi>(`objets/${encodeURIComponent(id.value)}`))
+    const lue = construireFiche(await api.lire<FicheApi>(`objets/${encodeURIComponent(demande)}`))
+    // Réponse périmée (navigation vers un autre objet entre-temps) : on l'ignore, la fiche affichée doit être celle de l'URL.
+    if (demande !== id.value) return
+    fiche.value = lue
     etat.value = 'pret'
     const r = rubriqueDeType(fiche.value.type)
     definirEcran({
@@ -29,6 +33,8 @@ const charger = async (): Promise<void> => {
       fil: [...(r ? [{ libelle: t(`navigation.${r.cle}`), to: r.route }] : []), { libelle: fiche.value.id }],
     })
   } catch (e) {
+    if (demande !== id.value) return
+    definirEcran({ titre: demande, fil: [{ libelle: demande }] })
     const statut = (e as { statusCode?: number; status?: number }).statusCode ?? (e as { status?: number }).status
     etat.value = statut === 404 ? 'introuvable' : statut === 403 ? 'refuse' : 'erreur'
   }

@@ -19,7 +19,7 @@ const formater = useFormatChamp()
     <Pill
       v-for="c in fiche.bandeau"
       :key="c.cle"
-      :libelle="c.format === 'note10' ? `${t(`fiche.champ.${c.cle}`)} : ${formater(c)}` : formater(c)"
+      :libelle="c.format === 'note10' ? t('fiche.bandeau_champ', { champ: t(`fiche.champ.${c.cle}`), valeur: formater(c) }) : formater(c)"
       couleur="brouillon"
     />
   </div>

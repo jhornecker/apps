@@ -8,6 +8,7 @@ import type { LigneLienVue, SectionVue } from '~/utils/fiches/types'
 const props = defineProps<{ section: SectionVue }>()
 const { t, te } = useI18n()
 const formater = useFormatChamp()
+const { libelleStatut } = useI18nStatut()
 
 const titre = computed(() => {
   const cle = `fiche.section.${props.section.cle}`
@@ -25,7 +26,7 @@ const lignes = computed(() =>
     titre: l.titre ?? t('fiche.section.introuvable'),
     statut: l.statut,
     type: l.type,
-    statutTexte: l.statut && l.type ? t(`statut.${l.type}.${l.statut}`) : '',
+    statutTexte: l.statut && l.type ? libelleStatut(l.type, l.statut) : '',
     ...Object.fromEntries(l.champs.map((c) => [`c_${c.cle}`, formater(c)])),
   })),
 )
@@ -41,6 +42,13 @@ const lignes = computed(() =>
     >
       <template #cell-id="{ valeur }">
         <IdLink :id="String(valeur)" />
+      </template>
+      <template
+        v-for="c in section.colonnes.filter((x) => x.format === 'texte')"
+        :key="c.cle"
+        #[`cell-c_${c.cle}`]="{ valeur }"
+      >
+        <TexteAvecIds :texte="String(valeur ?? '')" />
       </template>
       <template #cell-statut="{ ligne }">
         <Pill

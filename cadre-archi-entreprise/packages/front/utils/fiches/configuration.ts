@@ -10,6 +10,7 @@ const code = (cle: string, espace: string = cle): ChampConfig => ({ cle, format:
 const texte = (cle: string): ChampConfig => ({ cle, format: 'texte' })
 const date = (cle: string): ChampConfig => ({ cle, format: 'date' })
 const nombre = (cle: string): ChampConfig => ({ cle, format: 'nombre' })
+const annee = (cle: string): ChampConfig => ({ cle, format: 'annee' })
 const lien = (cle: string, espace: string): ChampConfig => ({ cle, format: 'code', code: espace })
 const oui = (cle: string): ChampConfig => ({ cle, format: 'oui_non' })
 
@@ -59,7 +60,7 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
   },
   enjeu: {
     bandeau: [code('origine')],
-    attributs: [texte('porteur'), texte('indicateur'), nombre('horizon')],
+    attributs: [texte('porteur'), texte('indicateur'), annee('horizon')],
     sections: [entrant('sert', ['gap'])],
   },
   gap: {
@@ -76,7 +77,7 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
     bandeau: [code('nature'), code('hebergement'), code('time'), code('criticite')],
     attributs: [
       texte('domaine'), texte('responsableMetier'), texte('responsableIt'), texte('editeur'), texte('version'),
-      { cle: 'stack', format: 'liste' }, nombre('finSupport'), { cle: 'adequationFonctionnelle', format: 'note5' }, { cle: 'santeTechnique', format: 'note5' },
+      { cle: 'stack', format: 'liste' }, annee('finSupport'), { cle: 'adequationFonctionnelle', format: 'note5' }, { cle: 'santeTechnique', format: 'note5' },
     ],
     sections: [
       entrant('touche', ['initiative'], [lien('nature', 'lien_nature')]),

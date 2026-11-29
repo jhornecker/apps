@@ -122,6 +122,7 @@ describe('formatage des champs', () => {
     expect(f('date', '2026-11-28')).toBe('date:2026-11-28')
     expect(f('nombre', 3)).toBe('n:3')
     expect(f('echeance', '2027-T3')).toBe('ech:2027-T3')
+    expect(f('annee', 2027)).toBe('2027')
     expect(f('texte', undefined)).toBe('')
   })
 })
@@ -138,6 +139,13 @@ describe('markdown assaini', () => {
     const h = rendreMarkdown('<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>\n\n<iframe src="//evil"></iframe>')
     expect(h).not.toMatch(/<script|<img|<iframe|onerror=(?!.*&)/)
     expect(h).toContain('&lt;script&gt;')
+  })
+  it('un lien refusé garde son texte (jamais un paragraphe vide)', () => {
+    for (const md of ['[doc](http://intranet)', '[doc](#ancre)', '[doc](./rel)', '[doc](tel:123)', '[doc](/api/commandes/x)', '[doc](/auth/connexion)', '[doc](mailto:a@b.fr)']) {
+      const h = rendreMarkdown(md)
+      expect(h, md).toContain('doc')
+      expect(h, md).not.toMatch(/href=/)
+    }
   })
   it.each(['[x](javascript:alert(1))', '[x](JaVaScRiPt:alert(1))', '[x](data:text/html;base64,PHNjcmlwdD4=)', '[x](vbscript:msgbox)', '[x](//evil.example/x)', '[x](http://insecure.example)', '[x](\\\\evil)'])('lien dangereux %s : aucun href', (md) => {
     expect(rendreMarkdown(md)).not.toMatch(/href=/)

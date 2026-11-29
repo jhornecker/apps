@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { VersionApi } from '~/utils/fiches/types'
 
 /** Liste des versions enregistrées d'un objet (présentation seule : les données arrivent par props). */
-defineProps<{ versions: readonly VersionApi[] }>()
+const props = defineProps<{ versions: readonly VersionApi[] }>()
+/** L'API rend les versions de la plus ancienne à la plus récente ; on affiche la plus récente d'abord. */
+const recentes = computed(() => [...props.versions].reverse())
 const { t } = useI18n()
 const { date } = useFormat()
 </script>
@@ -19,7 +22,7 @@ const { date } = useFormat()
     class="versions"
   >
     <li
-      v-for="v in versions"
+      v-for="v in recentes"
       :key="v.ref"
     >
       <span class="quand">{{ t('fiche.historique.version', { date: date(v.date.slice(0, 10), 'long') }) }}</span>

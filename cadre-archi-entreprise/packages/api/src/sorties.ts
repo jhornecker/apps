@@ -55,5 +55,5 @@ export const SortieAdrEnAttente = z.array(z.object({
   })),
 })) satisfies z.ZodType<readonly GroupeAdrEnAttente[]>
 
-/** Historique d'un objet : versions enregistrées, de la plus récente à la plus ancienne (ordre du dépôt). */
+/** Historique d'un objet : versions enregistrées, de la plus ancienne à la plus récente (ordre du dépôt ; l'affichage inverse). */
 export const SortieVersions = z.array(z.object({ id: ObjetId, ref: z.string(), date: z.string(), auteur: z.string(), horsApplication: z.boolean() })) satisfies z.ZodType<readonly Version[]>
