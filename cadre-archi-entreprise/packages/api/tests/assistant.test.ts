@@ -1,5 +1,5 @@
 import {
-  AssistantFactice, DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalIaMemoire, RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, type Utilisateur,
+  AssistantFactice, DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, JournalIaMemoire, NotificationMemoire, ParametrageNotificationsMemoire, RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, type Utilisateur,
 } from '@cadre/application'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { Objet } from '@cadre/domaine'
@@ -26,6 +26,7 @@ const demarrer = async (assistant?: AssistantFactice) => {
     application: {
       depot, index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(),
       preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), gabarits: new FabriqueGabaritsXlsx(), assistant, traces, rendu: new RenduFactice(),
+      notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
     },
   })
   const post = (usecase: string, payload: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: payload as object })

@@ -29,6 +29,9 @@ export type ErreurMetier =
   | { readonly code: 'nc_remediation_sans_gap'; readonly nc: NcId }
   | { readonly code: 'initiative_transitoire_sans_echeance'; readonly initiative: IniId }
   | { readonly code: 'objet_deja_existant'; readonly id: string }
+  /** Envoi de mail : service absent (réseau, délai, authentification) ou message refusé. */
+  | { readonly code: 'notification_indisponible' }
+  | { readonly code: 'notification_refusee' }
   /** Service de rendu : absent (réseau, délai) ou entrée refusée. */
   | { readonly code: 'rendu_indisponible' }
   | { readonly code: 'rendu_refuse' }

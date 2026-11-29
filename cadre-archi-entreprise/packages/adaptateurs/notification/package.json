@@ -11,6 +11,10 @@
   },
   "dependencies": {
     "@cadre/application": "workspace:*",
-    "@cadre/domaine": "workspace:*"
+    "@cadre/domaine": "workspace:*",
+    "nodemailer": "^7.0.13"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "^8.0.2"
   }
 }

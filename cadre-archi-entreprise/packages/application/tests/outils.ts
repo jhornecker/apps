@@ -9,6 +9,9 @@ import {
   LecteurClasseurMemoire,
   ZonePreparationMemoire,
   StockageDocumentsMemoire,
+  JournalEnvoisMemoire,
+  NotificationMemoire,
+  ParametrageNotificationsMemoire,
   RenduFactice,
 } from '../src/index.ts'
 
@@ -47,13 +50,20 @@ export const monde = (roles: readonly Role[] = ['architecte'], id = 'a.durand') 
   const documents = new StockageDocumentsMemoire()
   const identite = IdentiteMemoire.avecRoles(id, ...roles)
   const preparation = new ZonePreparationMemoire()
+  const notification = new NotificationMemoire()
+  const parametrage = new ParametrageNotificationsMemoire()
+  const envois = new JournalEnvoisMemoire()
+  const courrier = { lienBase: 'https://cadre.exemple.fr', langue: 'fr' }
   const rendu = new RenduFactice()
-  const deps = { rendu, depot, index, horloge, journal, identite, documents, preparation, lecteur: new LecteurClasseurMemoire(), gabarits: new FabriqueGabaritsMemoire() }
+  const deps = {
+    rendu, depot, index, horloge, journal, identite, documents, preparation, lecteur: new LecteurClasseurMemoire(), gabarits: new FabriqueGabaritsMemoire(),
+    notification, parametrage, envois, courrier,
+  }
   const poser = async (...liste: Objet[]): Promise<void> => {
     for (const o of liste) {
       await depot.ecrire(o, 'a.durand')
       await index.indexer(o)
     }
   }
-  return { deps, depot, index, journal, horloge, documents, identite, poser, preparation, rendu }
+  return { deps, depot, index, journal, horloge, documents, identite, poser, preparation, rendu, notification, parametrage, envois }
 }

@@ -24,6 +24,8 @@ import {
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
   accepterNcParDerogation, adrEnAttente, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher,
+  configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
+  JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
   genererBrouillonAdr, qualifierDepuisEdb,
   cloreRevue, deciderAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, proposerAdr, proposerOrdreDuJour, redigerBrouillonAdr, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
@@ -73,7 +75,20 @@ const avecLot = async (i: Identite, j: JournalAccesMemoire, contenu = CLASSEUR_R
   return { deps: d, lot: depose.valeur.id as string }
 }
 
+const notifs = async (i: Identite, j: JournalAccesMemoire) => ({
+  ...(await base(i, j)),
+  notification: new NotificationMemoire(),
+  parametrage: new ParametrageNotificationsMemoire(),
+  envois: new JournalEnvoisMemoire(),
+  courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
+})
+
 const USECASES: Readonly<Record<string, Lanceur>> = {
+  envoyerAlertes: async (i, j) => envoyerAlertes(await notifs(i, j))(),
+  lireReglagesNotifications: async (i, j) => lireReglagesNotifications(await notifs(i, j))(),
+  configurerNotifications: async (i, j) => configurerNotifications(await notifs(i, j))({}),
+  lirePreferencesNotifications: async (i, j) => lirePreferencesNotifications(await notifs(i, j))(),
+  definirPreferencesNotifications: async (i, j) => definirPreferencesNotifications(await notifs(i, j))({}),
   obtenirGabarit: async (i, j) => obtenirGabarit(await base(i, j))({ gabarit: 'regles' }),
   importerDocuments: async (i, j) => importerDocuments(await base(i, j))({ nom: 'x.xlsx', contenu: CLASSEUR_REGLE }),
   listerLotsImport: async (i, j) => listerLotsImport(await base(i, j))(),
