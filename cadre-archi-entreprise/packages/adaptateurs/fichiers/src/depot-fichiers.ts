@@ -17,6 +17,8 @@ const NOM_VERSION = /^(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.\d{3}Z)-(.+?)(?:~(\d
 
 const assainir = (auteur: string): string => auteur.replace(/[^A-Za-z0-9._-]/g, '_') || '_'
 const existe = async (chemin: string): Promise<boolean> => lstat(chemin).then(() => true, () => false)
+/** Fichier ordinaire : un lien symbolique n'en est pas un (il n'est jamais suivi ni copié). */
+const estFichier = async (chemin: string): Promise<boolean> => lstat(chemin).then((i) => i.isFile(), () => false)
 
 export class DepotFichiers implements DepotObjets {
   readonly #racine: string
@@ -71,6 +73,7 @@ export class DepotFichiers implements DepotObjets {
     const corbeille = cheminCorbeille(this.#racine, id)
     if (chemin === null || corbeille === null) return err({ code: 'chemin_hors_racine', id })
     if (!(await existe(chemin))) return err({ code: 'objet_introuvable', id })
+    if (!(await estFichier(chemin))) return err({ code: 'chemin_hors_racine', id })
     await this.#archiver(id, chemin, auteur)
     await mkdir(dirname(corbeille), { recursive: true })
     await this.#disque.rename(chemin, corbeille)
@@ -104,7 +107,7 @@ export class DepotFichiers implements DepotObjets {
 
   /** Copie la version courante dans l'historique (avant écriture ou suppression). */
   async #archiver(id: string, chemin: string, auteur: string, horsApplication = false): Promise<void> {
-    if (!(await existe(chemin))) return
+    if (!(await estFichier(chemin))) return
     const dossier = cheminHistorique(this.#racine, id)
     if (dossier === null) return
     await mkdir(dossier, { recursive: true })

@@ -102,12 +102,12 @@ importers:
         specifier: workspace:*
         version: link:../../domaine
       better-sqlite3:
-        specifier: ^13.2.0
+        specifier: 13.2.0
         version: 13.2.0
     devDependencies:
       '@types/better-sqlite3':
-        specifier: ^9.6.0
-        version: 9.6.0
+        specifier: 7.6.13
+        version: 7.6.13
 
   packages/api:
     dependencies:
@@ -1316,8 +1316,8 @@ packages:
   '@speed-highlight/core@1.2.24':
     resolution: {integrity: sha512-qeW2e1l78afw8VhRPfPQ1Gjj+KU5XFQ/OFV5ti6eTa9bruO7mJyZtA4vw0ofqmA3tKCkROE9xLk3VZoeRc98nw==}
 
-  '@types/better-sqlite3@9.6.0':
-    resolution: {integrity: sha512-ZEEwBSgMu7GYJOynoagg5X9JbxfL6dTJDsgViJIqh67jV44kyOr9RXfmFjLK5rzC4MWssP06t9hu/JwGDnUbCg==}
+  '@types/better-sqlite3@7.6.13':
+    resolution: {integrity: sha512-NMv9ASNARoKksWtsq/SHakpYAYnhBrQgGD8zkLYk/jaK8jUGn08CfEdTRgYhMypUQAfzSP8W6gNLe0q19/t4VA==}
 
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
@@ -5460,7 +5460,7 @@ snapshots:
 
   '@speed-highlight/core@1.2.24': {}
 
-  '@types/better-sqlite3@9.6.0':
+  '@types/better-sqlite3@7.6.13':
     dependencies:
       '@types/node': 22.20.7
 

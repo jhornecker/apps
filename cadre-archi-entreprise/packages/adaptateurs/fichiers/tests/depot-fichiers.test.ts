@@ -99,6 +99,19 @@ describe('disque', () => {
     expect(await depot.lire(gap().id)).toEqual({ ok: false, erreur: { code: 'chemin_hors_racine', id: 'G-03' } })
   })
 
+  it('n\'archive jamais le contenu d\'un lien symbolique, à l\'écriture comme à la suppression', async () => {
+    const racine = await nouvelleRacine()
+    await mkdir(join(racine, 'gaps'))
+    const secret = join(racine, 'secret.txt')
+    await writeFile(secret, 'contenu hors référentiel')
+    await symlink(secret, join(racine, 'gaps', 'G-03.md'))
+    const depot = new DepotFichiers(racine, new HorlogeFixe())
+    expect(await depot.supprimer(gap().id, 'a.durand')).toEqual({ ok: false, erreur: { code: 'chemin_hors_racine', id: 'G-03' } })
+    await depot.ecrire(gap(), 'a.durand')
+    expect(await readFile(secret, 'utf8')).toBe('contenu hors référentiel')
+    await expect(readdir(join(racine, '_historique', 'G-03'))).rejects.toThrow()
+  })
+
   it('ignore un fichier invalide dans lister et le signale dans les anomalies', async () => {
     const racine = await nouvelleRacine()
     const depot = new DepotFichiers(racine, new HorlogeFixe())
