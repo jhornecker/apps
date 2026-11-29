@@ -13,9 +13,9 @@ En tant qu'utilisateur, je veux commenter un objet et y joindre des documents, a
 
 ## Critères d'acceptation
 
-- [ ] AjouterCommentaire (stocké dans l'objet)
-- [ ] JoindreDocument : types en liste blanche, taille max, nom régénéré
-- [ ] Téléchargement en Content-Disposition attachment
+- [x] AjouterCommentaire (stocké dans l'objet)
+- [x] JoindreDocument : types en liste blanche, taille max, nom régénéré
+- [x] Téléchargement en Content-Disposition attachment
 
 ## Règles métier
 

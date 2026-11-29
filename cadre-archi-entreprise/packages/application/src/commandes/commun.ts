@@ -17,6 +17,7 @@ import type { DepotObjets, ErreurStockage } from '../ports/depot-objets.ts'
 import type { Horloge } from '../ports/horloge.ts'
 import type { Index } from '../ports/index-objets.ts'
 import type { DepsSecurite } from '../securite/autoriser.ts'
+import { avecVerrou } from './verrou.ts'
 
 export type ErreurCommande = ErreurMetier | ErreurStockage
 
@@ -79,3 +80,28 @@ export const typeDe = (id: string): TypeObjet | null => typeDepuisId(id)
 /** Statuts finals d'une initiative : plus aucune modification. */
 export const refuserSiFinal = (objet: { id: string; statut: string }, finals: readonly string[]): Result<null, ErreurMetier> =>
   finals.includes(objet.statut) ? err({ code: 'etat_incompatible', id: objet.id, statut: objet.statut }) : ok(null)
+
+/**
+ * Crée un objet avec le prochain ID de son type, en exclusivité : deux créations simultanées n'obtiennent jamais
+ * le même ID, et un ID déjà pris n'est jamais écrasé.
+ */
+export const creer = (
+  deps: DepsEcriture,
+  type: Exclude<TypeObjet, 'revue' | 'regle'>,
+  construire: (id: string) => object,
+  auteur: string,
+): Promise<Result<Objet, ErreurCommande>> =>
+  avecVerrou(`creation:${type}`, async () => {
+    const id = await prochainId(deps.depot, type)
+    return creerAvecId(deps, id, construire(id), auteur)
+  })
+
+/** Écrit un nouvel objet sous un ID choisi ; refuse s'il existe déjà (jamais d'écrasement). */
+export const creerAvecId = async (deps: DepsEcriture, id: string, candidat: object, auteur: string): Promise<Result<Objet, ErreurCommande>> => {
+  const type = typeDepuisId(id)
+  if (type === null) return err(validation('id', 'id_invalide'))
+  if ((await deps.depot.lire(id as ObjetId)).ok) return err({ code: 'objet_deja_existant', id })
+  return enregistrer(deps, candidat, auteur)
+}
+
+export { avecVerrou }

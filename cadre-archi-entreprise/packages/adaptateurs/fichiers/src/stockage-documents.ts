@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { ObjetId as SchemaObjetId, type ObjetId } from '@cadre/domaine'
 import type { StockageDocuments } from '@cadre/application'
 import { sousRacine } from './chemins.ts'
@@ -25,6 +25,12 @@ export class StockageDocumentsFichiers implements StockageDocuments {
     const nom = `${randomUUID()}${extension}`
     await writeFile(`${dossier}/${nom}`, contenu, { flag: 'wx' })
     return `documents/${id}/${nom}`
+  }
+
+  async supprimer(chemin: string): Promise<void> {
+    const complet = CHEMIN.test(chemin) ? sousRacine(this.#racine, ...chemin.split('/')) : null
+    const info = complet === null ? undefined : await lstat(complet).catch(() => undefined)
+    if (complet !== null && info?.isFile() === true) await rm(complet, { force: true })
   }
 
   async lire(chemin: string): Promise<Uint8Array | undefined> {

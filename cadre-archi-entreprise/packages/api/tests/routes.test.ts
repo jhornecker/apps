@@ -111,6 +111,11 @@ describe('commentaires et pièces jointes', () => {
     expect(mauvais.json().erreur).toEqual({ code: 'piece_jointe_refusee', raison: 'type' })
     const gros = await post('joindreDocument', { id: 'INI-001', nom: 'x.pdf', contenuBase64: Buffer.alloc(2048).toString('base64') })
     expect(gros.statusCode).toBe(413)
+    expect(gros.json().erreur).toEqual({ code: 'piece_jointe_refusee', raison: 'taille' })
+    // Au-dessus du plafond de corps de la route : refusé avant d'être lu, avec le même format d'erreur.
+    const enorme = await post('joindreDocument', { id: 'INI-001', nom: 'x.pdf', contenuBase64: Buffer.alloc(20_000).toString('base64') })
+    expect(enorme.statusCode).toBe(413)
+    expect(enorme.json().erreur).toEqual({ code: 'piece_jointe_refusee', raison: 'taille' })
   })
 
   it('refuse de télécharger un chemin qui n\'est pas une pièce de l\'objet', async () => {
@@ -125,5 +130,29 @@ describe('aucune logique métier dans les routes', () => {
     const source = await readFile(new URL('../src/routes.ts', import.meta.url), 'utf8')
     const imports = [...source.matchAll(/from '([^']+)'/g)].map((m) => m[1])
     for (const i of imports) expect(['@cadre/application', '@cadre/domaine', 'fastify', 'zod', './erreurs.ts'], String(i)).toContain(i)
+  })
+})
+
+describe('erreurs techniques', () => {
+  it('une panne du dépôt donne un 500 sans message ni chemin', async () => {
+    const horloge = new HorlogeFixe()
+    const casse = new DepotObjetsMemoire(horloge)
+    casse.lister = async () => {
+      throw new Error('ENOSPC: /var/referentiel/initiatives/secret.md')
+    }
+    const s = await creerServeur({
+      authentifier: async (j) => UTILISATEURS[j],
+      application: { depot: casse, index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire() },
+    })
+    const r = await s.inject({ method: 'POST', url: '/commandes/creerInitiative', headers: auth('arch'), payload: { titre: 'x', categorie: 'evolution' } })
+    expect(r.statusCode).toBe(500)
+    expect(r.json()).toEqual({ erreur: { code: 'erreur_interne' } })
+    expect(r.body).not.toContain('referentiel')
+  })
+
+  it('un corps JSON invalide donne un 400 au format commun', async () => {
+    const r = await serveur.inject({ method: 'POST', url: '/commandes/creerInitiative', headers: { ...auth('arch'), 'content-type': 'application/json' }, payload: '{pas du json' })
+    expect(r.statusCode).toBe(400)
+    expect(r.json().erreur.code).toBe('validation')
   })
 })

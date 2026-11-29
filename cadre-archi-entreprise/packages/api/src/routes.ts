@@ -5,7 +5,7 @@ import {
   type UseCases,
 } from '@cadre/application'
 import {
-  AdrId, Commentaire, EnjId, GapId, IniId, Lien, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
+  Commentaire, IniId, Lien, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
   RegId, StatutInitiative, CategorieInitiative, ClassementInitiative, Echeance, Valeur, SourceReponse,
   type Result,
 } from '@cadre/domaine'
@@ -59,7 +59,6 @@ const commande = <E extends Schema, S>(
 }
 
 const Id = ObjetId
-const Texte = z.string().trim().min(1)
 
 export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): void => {
   const tailleMax = deps.tailleMaxDocument ?? 20 * 1024 * 1024
@@ -69,7 +68,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'reindexer', strict({}), z.object({ objets: z.number() }), (c) => c.reindexer())
 
   // Commentaires et pièces jointes
-  commande(serveur, deps, 'ajouterCommentaire', strict({ id: Id, texte: z.string() }), Commentaire, (c, e) => c.ajouterCommentaire(e), {})
+  commande(serveur, deps, 'ajouterCommentaire', strict({ id: Id, texte: z.string() }), Commentaire, (c, e) => c.ajouterCommentaire(e))
   commande(
     serveur, deps, 'joindreDocument',
     strict({ id: Id, nom: z.string().max(255), contenuBase64: z.string() }),
@@ -115,5 +114,4 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'changerEtapeInitiative', strict({ id: IniId, vers: StatutInitiative }), sortieObjet, (c, e) => c.changerEtapeInitiative(e))
   commande(serveur, deps, 'renseignerValeur', strict({ id: IniId, valeur }), sortieObjet, (c, e) => c.renseignerValeur(e))
 
-  void [AdrId, EnjId, GapId, Texte]
 }

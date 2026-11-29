@@ -13,10 +13,10 @@ En tant que développeur, je veux une API Fastify ou Hono où chaque route appel
 
 ## Critères d'acceptation
 
-- [ ] Composition des adaptateurs au démarrage
-- [ ] Validation zod des entrées et sorties
-- [ ] Vérification du jeton d'accès sur chaque appel
-- [ ] Erreurs métier traduites en réponses HTTP cohérentes
+- [x] Composition des adaptateurs au démarrage
+- [x] Validation zod des entrées et sorties
+- [x] Vérification du jeton d'accès sur chaque appel
+- [x] Erreurs métier traduites en réponses HTTP cohérentes
 
 ## Règles métier
 

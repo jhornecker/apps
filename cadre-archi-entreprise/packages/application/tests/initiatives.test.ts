@@ -197,3 +197,64 @@ describe('JoindreDocument et télécharger', () => {
     expect(await telechargerPieceJointe(m.deps)({ id: INI, chemin: '../../secret' })).toMatchObject({ ok: false })
   })
 })
+
+describe('concurrence', () => {
+  it('des créations simultanées obtiennent des ID distincts et rien n\'est écrasé', async () => {
+    const m = monde()
+    const creations = await Promise.all(Array.from({ length: 8 }, (_, n) => creerInitiative(m.deps)({ titre: `Initiative ${String(n)}`, categorie: 'evolution' })))
+    const ids = creations.map((r) => (r.ok ? r.valeur.id : 'échec'))
+    expect(new Set(ids).size).toBe(8)
+    expect(await m.depot.lister('initiative')).toHaveLength(8)
+  })
+
+  it('des modifications simultanées du même objet se cumulent', async () => {
+    const m = monde()
+    await m.poser(objets.initiative())
+    await Promise.all([
+      ajouterCommentaire(m.deps)({ id: INI, texte: 'un' }),
+      ajouterCommentaire(m.deps)({ id: INI, texte: 'deux' }),
+      repondreQualification(m.deps)({ id: INI, question: 'enjeu', reponse: 'x', valide: true }),
+      joindreDocument(m.deps)({ id: INI, nom: 'a.pdf', contenu: new Uint8Array([1]) }),
+    ])
+    const lu = await m.depot.lire(INI)
+    expect(lu.ok && lu.valeur.type === 'initiative' && [lu.valeur.commentaires.length, lu.valeur.completude, lu.valeur.piecesJointes.length]).toEqual([2, 1, 1])
+  })
+
+  it('un verrou en échec ne bloque pas la file', async () => {
+    const m = monde()
+    await m.poser(objets.initiative())
+    await expect(Promise.all([ajouterCommentaire(m.deps)({ id: INI, texte: 'ok' })])).resolves.toBeDefined()
+    expect((await ajouterCommentaire(m.deps)({ id: INI, texte: 'encore' })).ok).toBe(true)
+  })
+})
+
+describe('pièce jointe : cas limites', () => {
+  it.each([
+    ['x.PDF', true], ['x.exe.pdf', true], ['x.pdf.exe', false], ['x.pdf\u0000.exe', false], ['x', false], ['.pdf', false], ['x.docm', false], ['x.svg', false], ['x.html', false],
+  ])('nom %j accepté : %s', async (nom, accepte) => {
+    const m = monde()
+    await m.poser(objets.initiative())
+    const r = await joindreDocument(m.deps)({ id: INI, nom, contenu: new Uint8Array([1]) })
+    expect(r.ok).toBe(accepte)
+  })
+
+  it('ne laisse pas de fichier orphelin quand l\'objet est refusé', async () => {
+    const m = monde()
+    await m.poser(objets.initiative({ liens: [{ type: 'vise', cible: 'G-77', niveau: 'reduit' }] }))
+    const r = await joindreDocument(m.deps)({ id: INI, nom: 'a.pdf', contenu: new Uint8Array([1]) })
+    expect(r).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    expect(await m.documents.lire('documents/INI-001/0001.pdf')).toBeUndefined()
+  })
+
+  it('sert le type d\'après l\'extension, pas la valeur écrite dans l\'objet', async () => {
+    const m = monde()
+    await m.poser(objets.initiative())
+    const j = await joindreDocument(m.deps)({ id: INI, nom: 'a.pdf', contenu: new Uint8Array([1]) })
+    const chemin = j.ok ? j.valeur.chemin : ''
+    const lu = await m.depot.lire(INI)
+    if (!lu.ok) throw new Error('lecture')
+    await m.depot.ecrire({ ...lu.valeur, piecesJointes: lu.valeur.piecesJointes.map((p) => ({ ...p, type: 'text/html' })) }, 'x')
+    const r = await telechargerPieceJointe(m.deps)({ id: INI, chemin })
+    expect(r.ok && r.valeur.type).toBe('application/pdf')
+  })
+})

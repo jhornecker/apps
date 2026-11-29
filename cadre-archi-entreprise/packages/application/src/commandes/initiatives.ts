@@ -13,7 +13,7 @@ import {
   type Reponse,
   type Result,
 } from '@cadre/domaine'
-import { adrsCourants, charger, enregistrer, prochainId, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { adrsCourants, avecVerrou, charger, creer, enregistrer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 
 type Statut = Initiative['statut']
@@ -26,14 +26,16 @@ const modifierInitiative = async (
   auteur: string,
   modifier: (i: Initiative) => Result<Initiative, ErreurCommande>,
 ): Promise<Result<Initiative, ErreurCommande>> => {
-  const lue = await charger(deps.depot, id, 'initiative')
-  if (!lue.ok) return lue
-  const final = refuserSiFinal(lue.valeur, FINALS)
-  if (!final.ok) return final
-  const modifiee = modifier(lue.valeur)
-  if (!modifiee.ok) return modifiee
-  const ecrit = await enregistrer(deps, avecCompletude(modifiee.valeur), auteur)
-  return ecrit.ok ? ok(ecrit.valeur as Initiative) : ecrit
+  return avecVerrou(id, async () => {
+    const lue = await charger(deps.depot, id, 'initiative')
+    if (!lue.ok) return lue
+    const final = refuserSiFinal(lue.valeur, FINALS)
+    if (!final.ok) return final
+    const modifiee = modifier(lue.valeur)
+    if (!modifiee.ok) return modifiee
+    const ecrit = await enregistrer(deps, avecCompletude(modifiee.valeur), auteur)
+    return ecrit.ok ? ok(ecrit.valeur as Initiative) : ecrit
+  })
 }
 
 /** Champs de valeur à poser ; un champ absent (ou `undefined`) reste inchangé. */
@@ -63,10 +65,11 @@ export const creerInitiative =
     if (!acces.ok) return acces
     const auteur = acces.valeur.id
     const jour = deps.horloge.aujourdhui()
-    const ecrit = await enregistrer(
+    const ecrit = await creer(
       deps,
-      {
-        id: await prochainId(deps.depot, 'initiative'),
+      'initiative',
+      (id) => ({
+        id,
         type: 'initiative',
         statut: 'brouillon',
         titre: entree.titre,
@@ -80,7 +83,7 @@ export const creerInitiative =
         qualification: {},
         creeLe: jour,
         creePar: auteur,
-      },
+      }),
       auteur,
     )
     return ecrit.ok ? ok(ecrit.valeur as Initiative) : ecrit

@@ -1,8 +1,7 @@
-import { err, ok, type ErreurMetier, type ObjetId, type PieceJointe, type Result } from '@cadre/domaine'
-import { charger, enregistrer, validation, type DepsEcriture, type ErreurCommande } from '../commandes/commun.ts'
+import { err, ok, ObjetId as SchemaObjetId, typeDepuisId, type ErreurMetier, type ObjetId, type PieceJointe, type Result } from '@cadre/domaine'
+import { avecVerrou, charger, enregistrer, validation, type DepsEcriture, type ErreurCommande } from '../commandes/commun.ts'
 import type { StockageDocuments } from '../ports/stockage-documents.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import { ObjetId as SchemaObjetId, typeDepuisId } from '@cadre/domaine'
 
 /** Liste blanche des pièces jointes : extension → type de contenu. */
 export const TYPES_AUTORISES: Readonly<Record<string, string>> = {
@@ -44,12 +43,19 @@ export const joindreDocument =
     if (entree.contenu.byteLength > (deps.tailleMax ?? TAILLE_MAX_PAR_DEFAUT)) return err({ code: 'piece_jointe_refusee', raison: 'taille' })
     const objetType = SchemaObjetId.safeParse(entree.id).success ? typeDepuisId(entree.id) : null
     if (objetType === null) return err(validation('id', 'id_invalide'))
-    const objet = await charger(deps.depot, entree.id, objetType)
-    if (!objet.ok) return objet
-    const chemin = await deps.documents.deposer(entree.id, extension, entree.contenu)
-    const piece: PieceJointe = { nom, chemin, type, ajoutePar: acces.valeur.id, date: deps.horloge.aujourdhui() }
-    const ecrit = await enregistrer(deps, { ...objet.valeur, piecesJointes: [...objet.valeur.piecesJointes, piece] }, acces.valeur.id)
-    return ecrit.ok ? ok(piece) : ecrit
+    return avecVerrou(entree.id, async () => {
+      const objet = await charger(deps.depot, entree.id, objetType)
+      if (!objet.ok) return objet
+      const chemin = await deps.documents.deposer(entree.id, extension, entree.contenu)
+      const piece: PieceJointe = { nom, chemin, type, ajoutePar: acces.valeur.id, date: deps.horloge.aujourdhui() }
+      const ecrit = await enregistrer(deps, { ...objet.valeur, piecesJointes: [...objet.valeur.piecesJointes, piece] }, acces.valeur.id)
+      if (!ecrit.ok) {
+        // Pas de fichier orphelin : le dépôt a refusé l'objet, le fichier déposé part avec.
+        await deps.documents.supprimer(chemin)
+        return ecrit
+      }
+      return ok(piece)
+    })
   }
 
 export type DepsTelechargement = Pick<DepsDocuments, 'depot' | 'documents' | 'identite' | 'journal'>
@@ -66,8 +72,9 @@ export const telechargerPieceJointe =
     const lu = await deps.depot.lire(entree.id)
     if (!lu.ok) return lu
     const piece = lu.valeur.piecesJointes.find((p) => p.chemin === entree.chemin)
-    if (piece === undefined) return err({ code: 'objet_introuvable', id: entree.chemin })
+    if (piece === undefined) return err({ code: 'objet_introuvable', id: entree.id })
     const contenu = await deps.documents.lire(piece.chemin)
-    if (contenu === undefined) return err({ code: 'objet_introuvable', id: entree.chemin })
-    return ok({ nom: piece.nom, type: piece.type ?? 'application/octet-stream', contenu })
+    if (contenu === undefined) return err({ code: 'objet_introuvable', id: entree.id })
+    // Le type vient de l'extension du chemin, pas du fichier markdown (modifiable à la main).
+    return ok({ nom: piece.nom, type: TYPES_AUTORISES[extensionDe(piece.chemin)] ?? 'application/octet-stream', contenu })
   }
