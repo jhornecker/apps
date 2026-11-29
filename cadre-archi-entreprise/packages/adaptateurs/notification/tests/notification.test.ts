@@ -41,6 +41,7 @@ describe('NotificationGraph', () => {
 
   it('classe les erreurs : 400 refusé, 5xx / réseau / jeton refusé indisponible', async () => {
     expect(await graph(faux([JETON, { status: 400 }]).f).envoyer(MAIL)).toEqual({ ok: false, erreur: { code: 'notification_refusee' } })
+    expect(await graph(faux([JETON, { status: 404 }]).f).envoyer(MAIL)).toEqual({ ok: false, erreur: { code: 'notification_indisponible' } })
     expect(await graph(faux([JETON, { status: 503 }]).f).envoyer(MAIL)).toEqual({ ok: false, erreur: { code: 'notification_indisponible' } })
     expect(await graph(faux([JETON, 'reseau']).f).envoyer(MAIL)).toEqual({ ok: false, erreur: { code: 'notification_indisponible' } })
     expect(await graph(faux([{ status: 401 }]).f).envoyer(MAIL)).toEqual({ ok: false, erreur: { code: 'notification_indisponible' } })

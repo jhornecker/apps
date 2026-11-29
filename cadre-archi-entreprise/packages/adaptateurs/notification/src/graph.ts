@@ -77,8 +77,8 @@ export class NotificationGraph implements Notification {
         this.#jeton = undefined
         return this.envoyer(mail, true)
       }
-      // 400 : message ou adresse refusés ; 401, 403, 429, 5xx : service ou droits indisponibles, à rejouer plus tard.
-      return err({ code: reponse.status === 400 || reponse.status === 404 ? 'notification_refusee' : 'notification_indisponible' })
+      // 400 : message ou adresse refusés ; 401, 403, 404 (boîte expéditrice inconnue : configuration), 429, 5xx : service ou droits indisponibles, à rejouer plus tard.
+      return err({ code: reponse.status === 400 ? 'notification_refusee' : 'notification_indisponible' })
     } catch {
       return err({ code: 'notification_indisponible' })
     }

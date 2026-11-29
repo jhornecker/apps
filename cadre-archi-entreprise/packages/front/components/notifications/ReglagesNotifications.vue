@@ -31,10 +31,12 @@ const annuaire = ref('')
 const etat = ref<'chargement' | 'pret' | 'erreur'>('chargement')
 const message = ref('')
 const occupe = ref(false)
+const erreurMessage = ref(false)
 
 const erreur = (e: unknown): string => {
-  const { code, chemin } = lireErreurApi(e)
-  return te(`erreur.${code}`) ? t(`erreur.${code}`, { champ: chemin ?? '' }) : t('erreur.generique')
+  const { code, chemin, detail } = lireErreurApi(e)
+  const cle = detail !== undefined && te(`erreur.detail.${detail}`) ? `erreur.detail.${detail}` : `erreur.${code}`
+  return te(cle) ? t(cle, { champ: chemin ?? '' }) : t('erreur.generique')
 }
 const charger = (r: Reglages): void => {
   reglages.value = r
@@ -56,16 +58,19 @@ const enregistrer = async (): Promise<void> => {
   const lu = lireAnnuaire(annuaire.value)
   if ('ligneInvalide' in lu) {
     message.value = t('notifications.annuaire_invalide', { ligne: lu.ligneInvalide })
+    erreurMessage.value = true
     return
   }
   occupe.value = true
   message.value = ''
+  erreurMessage.value = false
   try {
     const domaine = reglages.value.domaineMail?.trim() ?? ''
     charger(await api.ecrire<Reglages>('commandes/configurerNotifications', 'POST', { ...reglages.value, domaineMail: domaine === '' ? null : domaine, annuaire: lu.entrees }))
     message.value = t('notifications.enregistre')
   } catch (e) {
     message.value = erreur(e)
+    erreurMessage.value = true
   } finally {
     occupe.value = false
   }
@@ -73,13 +78,16 @@ const enregistrer = async (): Promise<void> => {
 const envoyer = async (): Promise<void> => {
   occupe.value = true
   message.value = ''
+  erreurMessage.value = false
   try {
     const b = await api.ecrire<Bilan>('commandes/envoyerAlertes', 'POST', {})
+    erreurMessage.value = b.interrompu
     message.value = b.interrompu
       ? t('notifications.interrompu')
       : t('notifications.bilan', { envoyees: b.alertesEnvoyees, resumes: b.resumesEnvoyes, coupes: b.coupes, sans: b.sansAdresse.length, echecs: b.echecs })
   } catch (e) {
     message.value = erreur(e)
+    erreurMessage.value = true
   } finally {
     occupe.value = false
   }
@@ -133,8 +141,12 @@ const envoyer = async (): Promise<void> => {
             max="10"
           >
         </label>
-        <div class="roles">
-          <span>{{ t('notifications.destinataires') }}</span>
+        <div
+          class="roles"
+          role="group"
+          :aria-label="t('notifications.destinataires')"
+        >
+          <span aria-hidden="true">{{ t('notifications.destinataires') }}</span>
           <label
             v-for="role in ROLES"
             :key="role"
@@ -207,7 +219,7 @@ const envoyer = async (): Promise<void> => {
       </div>
       <p
         v-if="message"
-        role="status"
+        :role="erreurMessage ? 'alert' : 'status'"
       >
         {{ message }}
       </p>

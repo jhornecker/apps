@@ -48,16 +48,24 @@ export const evaluerAlertes = async (
     const base = { revue: revue.id as string, dateRevue: revue.date, jours }
     const cle = (regle: RegleAlerte, objet: string): string => `${regle}|${objet}|${revue.id}|${revue.date}`
 
-    // ADR « requis avant » cette revue, ou déjà inscrits à son ordre du jour.
-    const adrsDeLaRevue = adrs.filter((a) =>
-      a.liens.some((l) => (l.type === 'decide_pour' && l.requisAvant === revue.id) || (l.type === 'inscrit_a' && l.cible === revue.id)),
+    // ADR « requis avant » cette revue, ou déjà inscrits à son ordre du jour, et encore à trancher : un ADR décidé
+    // ne justifie ni « revue proche » ni « dossier incomplet ».
+    const adrsDeLaRevue = adrs.filter(
+      (a) =>
+        STATUTS_ADR_ATTENDU.has(a.statut) &&
+        a.liens.some((l) => (l.type === 'decide_pour' && l.requisAvant === revue.id) || (l.type === 'inscrit_a' && l.cible === revue.id)),
     )
+    /** Initiative visée par l'ADR : le lien `decide_pour` qui exige cette revue, à défaut le premier. */
+    const initiativeDe = (a: (typeof adrs)[number]) => {
+      const liens = a.liens.filter((l) => l.type === 'decide_pour')
+      const lien = liens.find((l) => l.requisAvant === revue.id) ?? liens[0]
+      return lien === undefined ? undefined : initiativeParId.get(lien.cible)
+    }
 
     const r1 = reglages.adrAvantRevue
     if (r1.actif && jours <= r1.delaiJours) {
       for (const adr of adrsDeLaRevue) {
-        const lien = adr.liens.find((l) => l.type === 'decide_pour')
-        if (lien?.type !== 'decide_pour' || lien.requisAvant !== revue.id || !STATUTS_ADR_ATTENDU.has(adr.statut)) continue
+        if (!adr.liens.some((l) => l.type === 'decide_pour' && l.requisAvant === revue.id)) continue
         alertes.push({
           ...base,
           regle: 'adr_avant_revue',
@@ -67,7 +75,7 @@ export const evaluerAlertes = async (
           destinataires: resoudre(r1.destinataires, {
             architecte: architectes,
             decideur: [adr.decideur],
-            porteur: [initiativeParId.get(lien.cible)?.porteur],
+            porteur: [initiativeDe(adr)?.porteur],
             membre: revue.membres,
           }),
         })
@@ -85,10 +93,7 @@ export const evaluerAlertes = async (
         destinataires: resoudre(r2.destinataires, {
           architecte: architectes,
           decideur: adrsDeLaRevue.map((a) => a.decideur),
-          porteur: adrsDeLaRevue.map((a) => {
-            const lien = a.liens.find((l) => l.type === 'decide_pour')
-            return lien?.type === 'decide_pour' ? initiativeParId.get(lien.cible)?.porteur : undefined
-          }),
+          porteur: adrsDeLaRevue.map((a) => initiativeDe(a)?.porteur),
           membre: revue.membres,
         }),
       })
@@ -98,8 +103,7 @@ export const evaluerAlertes = async (
     if (r3.actif && jours <= r3.delaiJours) {
       const vus = new Set<string>()
       for (const adr of adrsDeLaRevue) {
-        const lien = adr.liens.find((l) => l.type === 'decide_pour')
-        const ini = lien?.type === 'decide_pour' ? initiativeParId.get(lien.cible) : undefined
+        const ini = initiativeDe(adr)
         if (ini === undefined || vus.has(ini.id) || STATUTS_INITIATIVE_FERMES.has(ini.statut) || ini.completude >= r3.seuil) continue
         vus.add(ini.id)
         alertes.push({

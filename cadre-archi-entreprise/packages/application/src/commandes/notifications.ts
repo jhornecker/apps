@@ -42,13 +42,16 @@ export type BilanEnvoi = {
   readonly interrompu: boolean
 }
 
-const MOTIF_ID = /^[A-Za-z0-9._-]{1,64}$/
+// Identifiant sûr pour former une adresse : pas de point en tête ou en queue, pas de points consécutifs.
+const MOTIF_ID = /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/
+const EST_ADRESSE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/
 
 /** Adresse d'un identifiant de l'IdP : annuaire d'abord, sinon `id@domaine`. */
 const adresseDe = (reglages: Reglages, id: string): string | undefined => {
   const entree = reglages.annuaire.find((e) => e.id === id)
   if (entree !== undefined) return entree.email
-  return reglages.domaineMail !== null && MOTIF_ID.test(id) ? `${id}@${reglages.domaineMail}` : undefined
+  if (EST_ADRESSE.test(id)) return id
+  return reglages.domaineMail !== null && id.length <= 64 && MOTIF_ID.test(id) ? `${id}@${reglages.domaineMail}` : undefined
 }
 
 const jourDeSemaine = (jour: DateIso): number => {
@@ -68,6 +71,34 @@ export const envoyerAlertes =
   async (): Promise<Result<BilanEnvoi, ErreurCommande>> => {
     const acces = autoriser(deps, 'envoyerAlertes')
     if (!acces.ok) return acces
+    // Un seul passage à la fois dans le processus (route « maintenant », planificateur, double clic) : sinon deux
+    // passages liraient le journal avant que l'un ait marqué ses envois, et le même mail partirait deux fois.
+    const precedent = verrou
+    let liberer: () => void = () => undefined
+    verrou = new Promise<void>((resolve) => (liberer = resolve))
+    await precedent
+    try {
+      return await passer(deps)
+    } finally {
+      liberer()
+    }
+  }
+
+/** Fin du passage en cours (chaîne de promesses : les passages s'enchaînent dans l'ordre d'arrivée). */
+let verrou: Promise<void> = Promise.resolve()
+/** Envois réussis dont le marquage a échoué (disque) : retenus ici pour ne pas renvoyer en boucle avant la reprise du journal. */
+const nonMarques = new Set<string>()
+
+const passer = async (deps: DepsNotifications): Promise<Result<BilanEnvoi, ErreurCommande>> => {
+  try {
+    return await passerSansGarde(deps)
+  } catch {
+    // Journal d'envoi illisible (fichier corrompu, disque) : aucun envoi n'est tenté, l'architecte reçoit un motif explicite.
+    return err(validation('notifications', 'journal_envois_illisible'))
+  }
+}
+
+const passerSansGarde = async (deps: DepsNotifications): Promise<Result<BilanEnvoi, ErreurCommande>> => {
     const [reglages, preferences] = await Promise.all([deps.parametrage.lireReglages(), deps.parametrage.lirePreferences()])
     const jour = deps.horloge.aujourdhui()
     const architectes = reglages.annuaire.filter((e) => e.roles.includes('architecte')).map((e) => e.id)
@@ -84,6 +115,22 @@ export const envoyerAlertes =
     let echecs = 0
     let interrompu = false
     const sansAdresse = new Set<string>()
+    /** Marque des envois ; si le journal est inaccessible, retient les clés en mémoire et arrête le passage. */
+    const marquer = async (cles: readonly string[]): Promise<boolean> => {
+      try {
+        await deps.envois.marquer(cles, jour)
+        for (const c of cles) nonMarques.delete(c)
+        return true
+      } catch {
+        for (const c of cles) nonMarques.add(c)
+        return false
+      }
+    }
+    const dejaEnvoyees = async (cles: readonly string[]): Promise<ReadonlySet<string>> => {
+      const lues = new Set(await deps.envois.dejaEnvoyees(cles))
+      for (const c of cles) if (nonMarques.has(c)) lues.add(c)
+      return lues
+    }
 
     for (const [destinataire, siennes] of [...parDestinataire.entries()].sort(([a], [b]) => a.localeCompare(b))) {
       if (interrompu) break
@@ -98,33 +145,23 @@ export const envoyerAlertes =
         continue
       }
       const enResume = resume && choix.mode === 'hebdomadaire'
-      if (enResume) {
-        if (!jourDuResume) continue
-        const cle = `resume|${destinataire}|${jour}`
-        if ((await deps.envois.dejaEnvoyees([cle])).has(cle)) continue
-        const mail = mailResume(deps.courrier.langue, siennes.map(ligne), deps.courrier.lienBase)
-        const envoi = await deps.notification.envoyer({ destinataire: adresse, ...mail })
-        if (envoi.ok) {
-          await deps.envois.marquer([cle], jour)
-          resumesEnvoyes += 1
-        } else {
-          echecs += 1
-          interrompu = envoi.erreur.code === 'notification_indisponible'
-        }
-        continue
-      }
-      const cles = siennes.map((a) => `${a.cle}|${destinataire}`)
-      const deja = await deps.envois.dejaEnvoyees(cles)
-      const nouvelles = siennes.filter((_, i) => !deja.has(cles[i] as string))
+      if (enResume && !jourDuResume) continue
+      const cles = enResume ? [`resume|${destinataire}|${jour}`] : siennes.map((a) => `${a.cle}|${destinataire}`)
+      const deja = await dejaEnvoyees(cles)
+      const nouvelles = enResume ? (deja.size > 0 ? [] : siennes) : siennes.filter((_, i) => !deja.has(cles[i] as string))
       if (nouvelles.length === 0) continue
-      const mail = mailAlertes(deps.courrier.langue, nouvelles.map(ligne), deps.courrier.lienBase)
+      const mail = (enResume ? mailResume : mailAlertes)(deps.courrier.langue, nouvelles.map(ligne), deps.courrier.lienBase)
       const envoi = await deps.notification.envoyer({ destinataire: adresse, ...mail })
+      const aMarquer = enResume ? cles : nouvelles.map((a) => `${a.cle}|${destinataire}`)
       if (envoi.ok) {
-        await deps.envois.marquer(nouvelles.map((a) => `${a.cle}|${destinataire}`), jour)
-        alertesEnvoyees += 1
+        if (!(await marquer(aMarquer))) interrompu = true
+        if (enResume) resumesEnvoyes += 1
+        else alertesEnvoyees += 1
       } else {
         echecs += 1
-        interrompu = envoi.erreur.code === 'notification_indisponible'
+        if (envoi.erreur.code === 'notification_indisponible') interrompu = true
+        // Message ou adresse refusés : le rejouer à chaque passage ne changerait rien, on le marque (et on le compte).
+        else if (!(await marquer(aMarquer))) interrompu = true
       }
     }
     return ok({ alertes: alertes.length, alertesEnvoyees, resumesEnvoyes, sansAdresse: [...sansAdresse].sort(), coupes, echecs, interrompu })

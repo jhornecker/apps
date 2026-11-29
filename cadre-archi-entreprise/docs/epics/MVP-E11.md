@@ -48,8 +48,8 @@
 - [x] Échec d'envoi rejoué, pas de doublon
 
 ## Bilan
-- `pnpm verifier` : 1 115 tests, 0 violation dependency-cruiser. Livré en un lot (L1) : port `Notification` et doubles en mémoire, domaine `notifications.ts`, évaluation des règles, gabarits `fr`, 5 use cases, adaptateurs Graph/SMTP/Aucune, stockage fichiers (réglages, préférences, journal d'envoi), planificateur, 5 routes, deux cartes du Paramétrage.
-- **Audit indépendant non fait** : à passer avant de pousser (prévu avec E09 et E10).
+- `pnpm verifier` : 1 210 tests, 0 violation dependency-cruiser. Livré en un lot (L1) : port `Notification` et doubles en mémoire, domaine `notifications.ts`, évaluation des règles, gabarits `fr`, 5 use cases, adaptateurs Graph/SMTP/Aucune, stockage fichiers (réglages, préférences, journal d'envoi), planificateur, 5 routes, deux cartes du Paramétrage.
+- **Audit indépendant fait** : fusion possible après corrections, appliquées : lien `decide_pour` choisi par `requisAvant` (et plus le premier), ADR déjà tranchés exclus de « revue proche » et « dossier incomplet », verrou de processus entre route, planificateur et double clic, marquage du journal protégé (clés retenues en mémoire, passage arrêté), journal illisible signalé (`journal_envois_illisible`), adresse refusée marquée au lieu d'être rejouée, identifiants mal formés refusés (`a..b`) et adresses complètes acceptées, 404 Graph classé indisponible, erreurs de l'écran en `role=alert`, groupe des destinataires étiqueté ; 12 tests ajoutés. Restent : refus d'adresse jamais ré-essayé (compté seulement), écran muet sur la cause en mode `aucun`, journal relu à chaque destinataire, caractères de direction (U+202E) non filtrés dans les titres.
 - **Dette / écarts assumés**
   1. Aucun envoi réel essayé (hypothèse 7) ; pas de test de parcours Playwright des cartes.
   2. Annuaire saisi en texte, sans import ni lien avec l'IdP.

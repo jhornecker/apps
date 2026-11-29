@@ -31,6 +31,7 @@
     "assistant_erreur": "Le fournisseur de l'assistant a refusé la demande : rien n'a été écrit.",
     "nombre_documents_invalide": "Fournissez entre 1 et 5 documents.",
     "documents_trop_longs": "Les documents dépassent 200 000 caractères au total.",
-    "document_vide": "Un document est vide."
+    "document_vide": "Un document est vide.",
+    "journal_envois_illisible": "Le journal d'envoi des alertes est illisible : aucun mail n'a été envoyé. Vérifiez le dossier parametrage du référentiel."
   }
 }

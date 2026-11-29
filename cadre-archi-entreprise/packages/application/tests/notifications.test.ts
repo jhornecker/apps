@@ -137,6 +137,124 @@ describe('EnvoyerAlertes', () => {
   })
 })
 
+describe('EnvoyerAlertes : exactitude des règles', () => {
+  const sans = { revueProche: { actif: false }, dossierIncomplet: { actif: false } }
+
+  it('ADR lié à deux initiatives : le lien qui exige la revue décide du porteur et de l\'alerte', async () => {
+    const m = monde()
+    await m.poser(
+      objets.initiative({ id: 'INI-001', porteur: 'm.martin' }),
+      objets.initiative({ id: 'INI-002', porteur: 'k.leroy' }),
+      objets.revue(),
+      objets.adr({
+        liens: [
+          { type: 'decide_pour', cible: 'INI-001', bloquant: false, requisAvant: null },
+          { type: 'decide_pour', cible: 'INI-002', bloquant: false, requisAvant: 'REV-2026-12' },
+        ],
+      }),
+    )
+    await m.parametrage.ecrireReglages(reglages({ ...sans, domaineMail: 'client.fr', adrAvantRevue: { actif: true, delaiJours: 7, destinataires: ['porteur'] } }) as never)
+    await lancer(m)
+    expect(mailA(m, 'k.leroy@client.fr')).toHaveLength(1)
+    expect(mailA(m, 'm.martin@client.fr')).toHaveLength(0)
+  })
+
+  it('un ADR déjà tranché ne déclenche ni « revue proche » ni « dossier incomplet »', async () => {
+    const m = monde()
+    await dossier(m, { statut: 'accepte' }, { completude: 0 })
+    await m.parametrage.ecrireReglages(reglages({ adrAvantRevue: { actif: false }, revueProche: { actif: true, delaiJours: 4, destinataires: ['decideur'] }, dossierIncomplet: { actif: true, delaiJours: 5, seuil: 7, destinataires: ['porteur'] } }) as never)
+    expect((await lancer(m)).alertes).toBe(1) // la revue elle-même, mais personne n'est alerté pour l'ADR tranché
+    expect(mailA(m, 'dsi@client.fr')).toHaveLength(0)
+    expect(mailA(m, 'm.martin@client.fr')).toHaveLength(0)
+  })
+
+  it('bornes : J-X exact alerte, J-X-1 non ; revue passée ou close sans alerte ; initiative close ignorée', async () => {
+    const m = monde()
+    await dossier(m, {}, { completude: 0 })
+    await m.parametrage.ecrireReglages(reglages({ ...sans, adrAvantRevue: { actif: true, delaiJours: 4, destinataires: ['decideur'] } }) as never)
+    expect((await lancer(m)).alertes).toBe(1)
+    await m.parametrage.ecrireReglages(reglages({ ...sans, adrAvantRevue: { actif: true, delaiJours: 3, destinataires: ['decideur'] } }) as never)
+    expect((await lancer(m)).alertes).toBe(0)
+    const passee = monde()
+    await dossier(passee)
+    await passee.poser(objets.revue({ date: '2026-11-20', membres: ['k.leroy'] }))
+    expect((await lancer(passee)).alertes).toBe(0)
+    const close = monde()
+    await dossier(close)
+    await close.poser(objets.revue({ statut: 'close', membres: ['k.leroy'] }))
+    expect((await lancer(close)).alertes).toBe(0)
+    const fermee = monde()
+    await dossier(fermee, {}, { completude: 0, statut: 'abandonnee' })
+    await fermee.parametrage.ecrireReglages(reglages({ adrAvantRevue: { actif: false }, revueProche: { actif: false } }) as never)
+    expect((await lancer(fermee)).alertes).toBe(0)
+  })
+
+  it('ADR seulement inscrit (sans requis avant) : pas d\'alerte « ADR attendu »', async () => {
+    const m = monde()
+    await dossier(m, { liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: false, requisAvant: null }, { type: 'inscrit_a', cible: 'REV-2026-12', ordre: 1 }] })
+    await m.parametrage.ecrireReglages(reglages(sans) as never)
+    expect((await lancer(m)).alertes).toBe(0)
+  })
+
+  it('mode hebdomadaire sans résumé activé : traité comme immédiat', async () => {
+    const m = monde()
+    await dossier(m)
+    await m.parametrage.ecrirePreference('m.martin', { alertes: true, mode: 'hebdomadaire' })
+    await lancer(m)
+    expect(mailA(m, 'm.martin@client.fr')).toHaveLength(1)
+  })
+
+  it('adresse refusée : comptée, marquée (pas de rejeu infini), les autres destinataires continuent', async () => {
+    const m = monde()
+    await dossier(m)
+    const envoyer = m.notification.envoyer.bind(m.notification)
+    m.notification.envoyer = async (mail) => (mail.destinataire === 'dsi@client.fr' ? { ok: false, erreur: { code: 'notification_refusee' } } : envoyer(mail))
+    const premier = await lancer(m)
+    expect(premier.echecs).toBe(1)
+    expect(premier.interrompu).toBe(false)
+    expect(mailA(m, 'm.martin@client.fr')).toHaveLength(1)
+    expect((await lancer(m)).echecs).toBe(0)
+  })
+
+  it('adresse issue d\'un identifiant : refuse « a..b », accepte une adresse déjà complète', async () => {
+    const m = monde()
+    await m.poser(objets.initiative({ porteur: 'a..b' }), objets.revue(), objets.adr({ decideur: 'd.dsi@client.fr', liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: false, requisAvant: 'REV-2026-12' }] }))
+    await m.parametrage.ecrireReglages(reglages({ domaineMail: 'client.fr', revueProche: { actif: false }, dossierIncomplet: { actif: false } }) as never)
+    const bilan = await lancer(m)
+    expect(bilan.sansAdresse).toContain('a..b')
+    expect(mailA(m, 'd.dsi@client.fr')).toHaveLength(1)
+  })
+
+  it('passages simultanés : chaque mail ne part qu\'une fois', async () => {
+    const m = monde()
+    await dossier(m)
+    await Promise.all([lancer(m), lancer(m), lancer(m)])
+    const parDest = new Map<string, number>()
+    for (const x of m.notification.envoyes) parDest.set(x.destinataire, (parDest.get(x.destinataire) ?? 0) + 1)
+    expect([...parDest.values()].every((n) => n === 1)).toBe(true)
+  })
+
+  it('journal d\'envoi qui ne se marque plus : le mail n\'est pas renvoyé en boucle, le passage s\'arrête', async () => {
+    const m = monde()
+    await dossier(m)
+    m.envois.marquer = async () => { throw new Error('ENOSPC') }
+    const premier = await lancer(m)
+    expect(premier.interrompu).toBe(true)
+    const avant = m.notification.envoyes.length
+    await lancer(m)
+    expect(m.notification.envoyes.length).toBeLessThanOrEqual(avant + 1)
+  })
+
+  it('journal illisible : erreur explicite, aucun envoi', async () => {
+    const m = monde()
+    await dossier(m)
+    m.envois.dejaEnvoyees = async () => { throw new Error('JSON') }
+    const r = await envoyerAlertes(m.deps)()
+    expect(r).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'journal_envois_illisible' } })
+    expect(m.notification.envoyes).toHaveLength(0)
+  })
+})
+
 describe('Réglages et préférences', () => {
   it('l\'architecte configure ; entrée invalide ou doublon refusés ; les autres rôles ne lisent pas', async () => {
     const m = monde()

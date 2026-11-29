@@ -11,10 +11,12 @@ const prefs = ref<Preferences>({ alertes: true, mode: 'immediat' })
 const etat = ref<'chargement' | 'pret' | 'erreur'>('chargement')
 const message = ref('')
 const occupe = ref(false)
+const erreurMessage = ref(false)
 
 const erreur = (e: unknown): string => {
-  const { code } = lireErreurApi(e)
-  return te(`erreur.${code}`) ? t(`erreur.${code}`, { champ: '' }) : t('erreur.generique')
+  const { code, detail } = lireErreurApi(e)
+  const cle = detail !== undefined && te(`erreur.detail.${detail}`) ? `erreur.detail.${detail}` : `erreur.${code}`
+  return te(cle) ? t(cle, { champ: '' }) : t('erreur.generique')
 }
 onMounted(async () => {
   try {
@@ -27,11 +29,13 @@ onMounted(async () => {
 const enregistrer = async (): Promise<void> => {
   occupe.value = true
   message.value = ''
+  erreurMessage.value = false
   try {
     prefs.value = await api.ecrire<Preferences>('commandes/definirPreferencesNotifications', 'POST', prefs.value)
     message.value = t('notifications.preferences_enregistre')
   } catch (e) {
     message.value = erreur(e)
+    erreurMessage.value = true
   } finally {
     occupe.value = false
   }
@@ -82,7 +86,7 @@ const enregistrer = async (): Promise<void> => {
       </div>
       <p
         v-if="message"
-        role="status"
+        :role="erreurMessage ? 'alert' : 'status'"
       >
         {{ message }}
       </p>
