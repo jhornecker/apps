@@ -1,0 +1,107 @@
+import { err, ok, type Result } from './result.ts'
+import type { ErreurMetier } from './erreur.ts'
+import type { TypeObjet } from './id.ts'
+import type { z } from 'zod'
+import { StatutAdr } from './objets/adr.ts'
+import { StatutApplication } from './objets/application.ts'
+import { StatutEnjeu } from './objets/enjeu.ts'
+import { StatutGap } from './objets/gap.ts'
+import { StatutInitiative } from './objets/initiative.ts'
+import { StatutNc } from './objets/nc.ts'
+import { StatutRegle } from './objets/regle.ts'
+import { StatutRevue } from './objets/revue.ts'
+
+type Statut<T extends TypeObjet> = z.infer<(typeof SCHEMA_STATUT)[T]>
+
+const SCHEMA_STATUT = {
+  regle: StatutRegle,
+  enjeu: StatutEnjeu,
+  gap: StatutGap,
+  application: StatutApplication,
+  initiative: StatutInitiative,
+  adr: StatutAdr,
+  revue: StatutRevue,
+  nc: StatutNc,
+} as const satisfies Record<TypeObjet, z.ZodType>
+
+export type StatutDe<T extends TypeObjet> = Statut<T>
+
+/** Transitions de chaque statut : le compilateur impose d'écrire une ligne par statut de chaque type. */
+type Table = { readonly [T in TypeObjet]: { readonly [S in Statut<T>]: readonly Statut<T>[] } }
+
+/**
+ * Cycles de vie. Toute transition absente est refusée ; un statut sans issue est final.
+ * Les statuts viennent de `docs/spec.md` ; les transitions sont proposées (voir hypothèses de `docs/epics/MVP-E02.md`).
+ */
+export const TRANSITIONS = {
+  regle: {
+    brouillon: ['active', 'retiree'],
+    active: ['retiree'],
+    retiree: [],
+  },
+  enjeu: {
+    propose: ['valide', 'abandonne'],
+    valide: ['abandonne'],
+    abandonne: [],
+  },
+  gap: {
+    ouvert: ['couvert', 'abandonne'],
+    couvert: ['resorbe', 'ouvert', 'abandonne'],
+    resorbe: [],
+    abandonne: [],
+  },
+  application: {
+    cible: ['actuelle'],
+    actuelle: ['a_decommissionner'],
+    a_decommissionner: ['decommissionnee', 'actuelle'],
+    decommissionnee: [],
+  },
+  initiative: {
+    brouillon: ['en_qualification', 'abandonnee'],
+    en_qualification: ['en_instruction', 'abandonnee'],
+    en_instruction: ['en_arbitrage', 'abandonnee'],
+    en_arbitrage: ['decidee', 'en_instruction', 'abandonnee'],
+    decidee: ['en_realisation', 'abandonnee'],
+    en_realisation: ['cloturee', 'abandonnee'],
+    cloturee: [],
+    abandonnee: [],
+  },
+  adr: {
+    brouillon: ['propose'],
+    propose: ['accepte', 'refuse', 'brouillon'],
+    accepte: ['remplace', 'deprecie'],
+    refuse: [],
+    remplace: [],
+    deprecie: [],
+  },
+  revue: {
+    planifiee: ['ordre_du_jour_valide'],
+    ordre_du_jour_valide: ['tenue', 'planifiee'],
+    tenue: ['close'],
+    close: [],
+  },
+  nc: {
+    ouverte: ['acceptee', 'en_remediation', 'levee'],
+    acceptee: ['en_remediation', 'levee', 'ouverte'],
+    en_remediation: ['levee', 'ouverte'],
+    levee: [],
+  },
+} as const satisfies Table
+
+const TABLE_PAR_TYPE: Readonly<Record<TypeObjet, Readonly<Record<string, readonly string[]>>>> = TRANSITIONS
+
+/** Tous les statuts d'un type, dans l'ordre de la spec. */
+export const statutsDe = (type: TypeObjet): readonly string[] => SCHEMA_STATUT[type].options
+
+/** Statuts atteignables depuis `de` (vide pour un statut final ou inconnu). */
+export const transitionsPossibles = (type: TypeObjet, de: string): readonly string[] => TABLE_PAR_TYPE[type][de] ?? []
+
+/**
+ * Autorise un changement de statut. Rester sur le même statut n'est pas une transition : c'est accepté
+ * (enregistrer une modification n'est pas changer d'étape). Tout autre passage non listé est refusé,
+ * y compris vers un statut qui n'existe pas pour ce type.
+ */
+export const verifierTransition = (type: TypeObjet, de: string, vers: string): Result<string, ErreurMetier> => {
+  if (de === vers && statutsDe(type).includes(de)) return ok(vers)
+  return transitionsPossibles(type, de).includes(vers) ? ok(vers) : err({ code: 'transition_interdite', type, de, vers })
+}
