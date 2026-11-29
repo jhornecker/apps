@@ -1,0 +1,244 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { lireErreurApi, type ActionConfig } from '~/utils/actions'
+import type { FicheVue } from '~/utils/fiches/types'
+
+/**
+ * Fiche séance : ordre du jour (proposé automatiquement, l'architecte retient et valide), ADR inscrits avec leur issue,
+ * clôture avec actions et compte rendu. Les règles (ordre, ADR requis, issues) restent dans les commandes.
+ */
+type Sujet = { type: 'adr' | 'initiative'; id: string; raisons: string[]; attenteJours?: number; reports: number; signale: boolean }
+const props = defineProps<{ fiche: FicheVue }>()
+const emit = defineEmits<{ change: [] }>()
+const { t, te } = useI18n()
+const { aRole } = useSession()
+const api = useApi()
+
+const propositions = ref<readonly Sujet[]>([])
+const retenus = ref<Record<string, boolean>>({})
+const compteRendu = ref('')
+const message = ref('')
+const occupe = ref(false)
+const decision = ref<{ config: ActionConfig; idObjet: string } | undefined>(undefined)
+const inscrits = computed(() => props.fiche.sections.find((s) => s.cle === 'entrant_inscrit_a_adr')?.lignes ?? [])
+const cloturee = computed(() => props.fiche.statut === 'close')
+const peutGerer = computed(() => aRole('architecte'))
+const peutDecider = computed(() => aRole('decideur'))
+const erreur = (e: unknown): void => {
+  const code = lireErreurApi(e).code
+  message.value = te(`erreur.${code}`) ? t(`erreur.${code}`, { champ: '' }) : t('erreur.generique')
+}
+
+const proposer = async (): Promise<void> => {
+  occupe.value = true
+  message.value = ''
+  try {
+    const r = await api.ecrire<{ sujets: Sujet[] }>('commandes/proposerOrdreDuJour', 'POST', { revue: props.fiche.id })
+    propositions.value = r.sujets
+    retenus.value = Object.fromEntries(r.sujets.map((s) => [s.id, true]))
+  } catch (e) {
+    erreur(e)
+  } finally {
+    occupe.value = false
+  }
+}
+const valider = async (): Promise<void> => {
+  const sujets = propositions.value.filter((s) => retenus.value[s.id]).map((s, i) => ({ id: s.id, ordre: i + 1 }))
+  occupe.value = true
+  message.value = ''
+  try {
+    await api.ecrire('commandes/validerOrdreDuJour', 'POST', { revue: props.fiche.id, sujets })
+    propositions.value = []
+    emit('change')
+  } catch (e) {
+    erreur(e)
+  } finally {
+    occupe.value = false
+  }
+}
+const clore = async (): Promise<void> => {
+  occupe.value = true
+  message.value = ''
+  try {
+    await api.ecrire('commandes/cloreRevue', 'POST', { revue: props.fiche.id, actions: [], ...(compteRendu.value.trim() ? { compteRendu: compteRendu.value.trim() } : {}) })
+    emit('change')
+  } catch (e) {
+    erreur(e)
+  } finally {
+    occupe.value = false
+  }
+}
+const decider = (adr: string): void => {
+  decision.value = {
+    idObjet: adr,
+    config: { cle: 'decider', commande: 'deciderAdr', roles: ['decideur'], constantes: { revue: props.fiche.id }, champs: [{ cle: 'issue', kind: 'choix', espace: 'lien_issue', options: ['accepte', 'refuse', 'reporte', 'complement_demande'], requis: true }] },
+  }
+}
+</script>
+
+<template>
+  <div class="seance">
+    <p
+      v-if="message"
+      role="alert"
+      class="erreur"
+    >
+      {{ message }}
+    </p>
+    <Carte :titre="t('seance.odj')">
+      <p
+        v-if="fiche.brut['ordreDuJourValideLe']"
+        class="info"
+      >
+        {{ t('seance.odj_valide') }}
+      </p>
+      <EtatVide
+        v-if="inscrits.length === 0 && propositions.length === 0"
+        :titre="t('seance.odj_vide')"
+        :texte="t('seance.odj_vide_texte')"
+      />
+      <ol
+        v-if="inscrits.length > 0"
+        class="sujets"
+      >
+        <li
+          v-for="l in inscrits"
+          :key="l.id"
+        >
+          <IdLink :id="l.id" />
+          <span>{{ l.titre }}</span>
+          <Pill
+            v-if="l.statut && l.type"
+            :type="l.type"
+            :code="l.statut"
+          />
+          <span
+            v-if="l.champs.find((c) => c.cle === 'issue')?.valeur"
+            class="issue"
+          >{{ t(`code.lien_issue.${l.champs.find((c) => c.cle === 'issue')?.valeur}`) }}</span>
+          <button
+            v-else-if="peutDecider && !cloturee"
+            type="button"
+            @click="decider(l.id)"
+          >
+            {{ t('seance.decider') }}
+          </button>
+        </li>
+      </ol>
+      <template v-if="peutGerer && !cloturee">
+        <div
+          v-if="propositions.length > 0"
+          class="propositions"
+        >
+          <h3>{{ t('seance.propositions') }}</h3>
+          <ul>
+            <li
+              v-for="s in propositions"
+              :key="s.id"
+            >
+              <label>
+                <input
+                  v-model="retenus[s.id]"
+                  type="checkbox"
+                >
+                <IdLink :id="s.id" />
+                {{ s.raisons.map((r) => t(`seance.raison.${r}`)).join(', ') }}
+                <Pill
+                  v-if="s.signale"
+                  :libelle="t('seance.signale')"
+                  couleur="ecart"
+                />
+              </label>
+            </li>
+          </ul>
+          <button
+            type="button"
+            :disabled="occupe"
+            @click="valider"
+          >
+            {{ t('seance.valider_odj') }}
+          </button>
+        </div>
+        <button
+          v-else
+          type="button"
+          :disabled="occupe"
+          @click="proposer"
+        >
+          {{ t('seance.proposer_odj') }}
+        </button>
+      </template>
+    </Carte>
+    <Carte :titre="t('seance.actions')">
+      <EtatVide
+        v-if="!Array.isArray(fiche.brut['actions']) || fiche.brut['actions'].length === 0"
+        :titre="t('seance.aucune_action')"
+        :texte="''"
+      />
+      <ul
+        v-else
+        class="liste"
+      >
+        <li
+          v-for="(a, i) in (fiche.brut['actions'] as { libelle: string; responsable: string; echeance: string; statut: string }[])"
+          :key="i"
+        >
+          {{ a.libelle }} · {{ a.responsable }} · {{ a.echeance }}
+        </li>
+      </ul>
+    </Carte>
+    <Carte
+      v-if="fiche.corps || (peutGerer && !cloturee)"
+      :titre="t('seance.compte_rendu')"
+    >
+      <Markdown
+        v-if="fiche.corps"
+        :source="fiche.corps"
+      />
+      <div
+        v-if="peutGerer && !cloturee"
+        class="cloture"
+      >
+        <label>
+          <span class="visuel-cache">{{ t('seance.compte_rendu') }}</span>
+          <textarea
+            v-model="compteRendu"
+            rows="5"
+            :placeholder="t('seance.compte_rendu_aide')"
+          />
+        </label>
+        <button
+          type="button"
+          :disabled="occupe"
+          @click="clore"
+        >
+          {{ t('seance.clore') }}
+        </button>
+      </div>
+    </Carte>
+    <FormulaireCommande
+      v-if="decision"
+      :action="decision.config"
+      :id-objet="decision.idObjet"
+      @fait="decision = undefined; emit('change')"
+      @ferme="decision = undefined"
+    />
+  </div>
+</template>
+
+<style scoped>
+.seance { display: grid; gap: 1.25rem; }
+.erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
+.info { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
+.sujets, .liste, ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.6rem; }
+.sujets li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.issue { font-weight: 600; }
+h3 { margin: 1rem 0 0.4rem; font-size: 0.95rem; }
+.propositions ul { list-style: none; padding: 0; }
+textarea { font: inherit; width: 100%; padding: 0.5rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+.cloture { display: grid; gap: 0.6rem; justify-items: start; margin-top: 0.75rem; }
+button { font: inherit; padding: 0.4rem 1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; margin-top: 0.5rem; }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+.visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>

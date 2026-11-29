@@ -1,0 +1,182 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { ActionConfig } from '~/utils/actions'
+
+/** Matrice des gaps (`GET /matrice-gaps`) : gaps en lignes groupés par enjeu, initiatives en colonnes, cellules réduit / contribue. */
+type Niveau = 'reduit' | 'contribue'
+type Matrice = {
+  groupes: { enjeu: { id: string; titre: string } | null; gaps: { id: string; titre: string; statut: string; priorite: string; couverture: 'couvert' | 'partiel' | 'aucune'; cellules: Record<string, Niveau> }[] }[]
+  initiatives: { id: string; titre: string; statut: string }[]
+  alertes: { gapsSansInitiative: string[]; initiativesSansGap: string[]; gapsSurcharges: string[] }
+}
+const { t } = useI18n()
+const api = useApi()
+const { aRole } = useSession()
+const matrice = ref<Matrice | undefined>(undefined)
+const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
+const action = ref<{ config: ActionConfig; idObjet: string } | undefined>(undefined)
+const peutLier = computed(() => aRole('architecte'))
+
+const charger = async (): Promise<void> => {
+  etat.value = 'chargement'
+  try {
+    matrice.value = await api.lire<Matrice>('matrice-gaps')
+    etat.value = 'pret'
+  } catch {
+    etat.value = 'erreur'
+  }
+}
+onMounted(charger)
+
+/** Clic sur une cellule : cellule vide → viser (choix du niveau) ; cellule remplie → retirer le lien. */
+const cliquer = (initiative: string, gap: string, niveau: Niveau | undefined): void => {
+  if (!peutLier.value) return
+  action.value = niveau
+    ? { idObjet: initiative, config: { cle: 'matrice_retirer', commande: 'lierInitiative', roles: ['architecte'], champs: [], constantes: { action: 'retirer', 'lien.type': 'vise', 'lien.cible': gap, 'lien.niveau': niveau } } }
+    : { idObjet: initiative, config: { cle: 'matrice_ajouter', commande: 'lierInitiative', roles: ['architecte'], champs: [{ cle: 'lien.niveau', kind: 'choix', espace: 'lien_niveau', options: ['reduit', 'contribue'], requis: true }], constantes: { action: 'ajouter', 'lien.type': 'vise', 'lien.cible': gap } } }
+}
+const apresAction = (): void => {
+  action.value = undefined
+  void charger()
+}
+const alertes = computed(() => matrice.value?.alertes)
+</script>
+
+<template>
+  <Chargement v-if="etat === 'chargement'" />
+  <Erreur
+    v-else-if="etat === 'erreur' || !matrice"
+    @reessayer="charger"
+  />
+  <div
+    v-else
+    class="matrice"
+  >
+    <div
+      class="alertes"
+      role="group"
+      :aria-label="t('matrice.alertes')"
+    >
+      <Pill
+        :libelle="t('matrice.sans_initiative', { n: alertes?.gapsSansInitiative.length ?? 0 })"
+        :couleur="(alertes?.gapsSansInitiative.length ?? 0) > 0 ? 'ecart' : 'conforme'"
+      />
+      <Pill
+        :libelle="t('matrice.initiatives_sans_gap', { n: alertes?.initiativesSansGap.length ?? 0 })"
+        :couleur="(alertes?.initiativesSansGap.length ?? 0) > 0 ? 'attente' : 'conforme'"
+      />
+      <Pill
+        :libelle="t('matrice.surcharges', { n: alertes?.gapsSurcharges.length ?? 0 })"
+        :couleur="(alertes?.gapsSurcharges.length ?? 0) > 0 ? 'attente' : 'conforme'"
+      />
+    </div>
+    <Carte>
+      <EtatVide
+        v-if="matrice.groupes.length === 0"
+        :titre="t('matrice.vide_titre')"
+        :texte="t('matrice.vide_texte')"
+      />
+      <div
+        v-else
+        class="defilement"
+      >
+        <table>
+          <caption class="visuel-cache">
+            {{ t('matrice.titre') }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                {{ t('matrice.gap') }}
+              </th>
+              <th scope="col">
+                {{ t('matrice.couverture') }}
+              </th>
+              <th
+                v-for="i in matrice.initiatives"
+                :key="i.id"
+                scope="col"
+                :title="i.titre"
+              >
+                <IdLink :id="i.id" />
+              </th>
+            </tr>
+          </thead>
+          <template
+            v-for="g in matrice.groupes"
+            :key="g.enjeu?.id ?? 'sans'"
+          >
+            <tbody>
+              <tr class="groupe">
+                <th
+                  :colspan="matrice.initiatives.length + 2"
+                  scope="colgroup"
+                >
+                  <template v-if="g.enjeu">
+                    <IdLink :id="g.enjeu.id" /> {{ g.enjeu.titre }}
+                  </template>
+                  <template v-else>
+                    {{ t('matrice.sans_enjeu') }}
+                  </template>
+                </th>
+              </tr>
+              <tr
+                v-for="gap in g.gaps"
+                :key="gap.id"
+              >
+                <th scope="row">
+                  <IdLink :id="gap.id" /> {{ gap.titre }}
+                </th>
+                <td>
+                  <Pill
+                    :libelle="t(`matrice.couverture_${gap.couverture}`)"
+                    :couleur="gap.couverture === 'couvert' ? 'conforme' : gap.couverture === 'partiel' ? 'attente' : 'ecart'"
+                  />
+                </td>
+                <td
+                  v-for="i in matrice.initiatives"
+                  :key="i.id"
+                  class="cellule"
+                >
+                  <button
+                    type="button"
+                    class="case"
+                    :class="gap.cellules[i.id] ? `n-${gap.cellules[i.id]}` : 'n-vide'"
+                    :disabled="!peutLier"
+                    :aria-label="t('matrice.cellule', { gap: gap.id, initiative: i.id, niveau: gap.cellules[i.id] ? t(`code.lien_niveau.${gap.cellules[i.id]}`) : t('matrice.aucun_lien') })"
+                    @click="cliquer(i.id, gap.id, gap.cellules[i.id])"
+                  />
+                </td>
+              </tr>
+            </tbody>
+          </template>
+        </table>
+      </div>
+    </Carte>
+    <FormulaireCommande
+      v-if="action"
+      :action="action.config"
+      :id-objet="action.idObjet"
+      @fait="apresAction"
+      @ferme="action = undefined"
+    />
+  </div>
+</template>
+
+<style scoped>
+.matrice { display: grid; gap: 1.25rem; }
+.alertes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.defilement { overflow-x: auto; }
+table { border-collapse: collapse; min-width: 100%; }
+th, td { padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--bordure); text-align: left; }
+thead th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--texte-secondaire); }
+.groupe th { background: var(--surface-douce); font-weight: 600; }
+tbody th[scope='row'] { font-weight: 400; }
+.cellule { text-align: center; }
+.case { width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid var(--bordure); background: var(--surface); cursor: pointer; padding: 0; }
+.case:disabled { cursor: default; }
+.n-reduit { background: var(--statut-conforme); border-color: var(--statut-conforme); }
+.n-contribue { background: color-mix(in srgb, var(--statut-attente) 35%, var(--surface)); border-color: var(--statut-attente); }
+.visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>
