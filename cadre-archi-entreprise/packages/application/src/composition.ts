@@ -16,6 +16,7 @@ import { flash } from './requetes/flash.ts'
 import { lireFiche } from './requetes/fiche.ts'
 import { listerObjets } from './requetes/lister.ts'
 import { carteCapacites } from './requetes/carte-capacites.ts'
+import { matriceTime } from './requetes/matrice-time.ts'
 import { matriceGaps } from './requetes/matrice-gaps.ts'
 import { rechercher } from './requetes/rechercher.ts'
 import { chercherReferences } from './requetes/references.ts'
@@ -23,7 +24,7 @@ import { reindexer } from './commandes/reindexer.ts'
 import { joindreDocument, telechargerPieceJointe } from './documents/pieces-jointes.ts'
 import { comparerVersions, listerVersions, restaurerVersion } from './historique/usecases.ts'
 import {
-  corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes, type DepsImport,
+  arbitrerObjetImporteParAdr, corrigerObjetImporte, extraireDepuisDocuments, fusionnerObjetImporte, importerDocuments, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes, type DepsImport,
 } from './commandes/import.ts'
 import { listerLotsImport, lireLotImport, obtenirGabarit } from './requetes/import.ts'
 import {
@@ -92,12 +93,15 @@ export const composerUseCases = (deps: DepsApplication) => {
     flash: flash(deps),
     matriceGaps: matriceGaps(deps),
     carteCapacites: carteCapacites(deps),
+    matriceTime: matriceTime(deps),
     adrEnAttente: adrEnAttente(deps),
     rechercher: rechercher(deps),
     chercherReferences: chercherReferences(deps),
     // Import par gabarits
     obtenirGabarit: obtenirGabarit(deps),
     importerDocuments: importerDocuments(deps),
+    extraireDepuisDocuments: extraireDepuisDocuments(deps),
+    arbitrerObjetImporteParAdr: arbitrerObjetImporteParAdr(deps),
     listerLotsImport: listerLotsImport(deps),
     lireLotImport: lireLotImport(deps),
     corrigerObjetImporte: corrigerObjetImporte(deps),

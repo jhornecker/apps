@@ -8,7 +8,7 @@
     "applications": "Applications"
   },
   "depot": "Dépôt",
-  "depot_aide": "Un classeur .xlsx issu d'un gabarit. Rien n'entre dans le référentiel avant votre validation.",
+  "depot_aide": "Documents (.pptx, .docx, .pdf, .md) : l'assistant propose des objets. Ou un classeur .xlsx de gabarit, sans IA. Rien n'entre dans le référentiel avant votre acceptation.",
   "choisir": "Choisir un classeur .xlsx",
   "envoi": "Envoi…",
   "refuse": "Le fichier est refusé (format, macros, formules, taille ou structure).",
@@ -31,7 +31,8 @@
     "a_revoir": "À revoir",
     "valide": "Validé",
     "rejete": "Rejeté",
-    "fusionne": "Fusionné"
+    "fusionne": "Fusionné",
+    "arbitre": "À arbitrer"
   },
   "erreur": {
     "requis": "obligatoire",
@@ -47,5 +48,61 @@
     "id_fichier": "ID en double dans le fichier",
     "id_referentiel": "ID déjà dans le référentiel",
     "titre_proche": "titre proche"
+  },
+  "depot_melange": "Un classeur xlsx se dépose seul, séparément des documents.",
+  "depot_trop": "Cinq documents au plus par dépôt.",
+  "degrade": "L'assistant n'est pas disponible : aucun objet n'a été proposé. Utilisez les gabarits xlsx, qui fonctionnent sans IA.",
+  "sortie_invalide": "L'assistant a rendu une réponse que le contrôle a rejetée : rien n'a été proposé. Relancez le dépôt.",
+  "refus": {
+    "format": "Le document est refusé : format ou contenu non pris en charge.",
+    "macros": "Le document contient des macros : il est refusé.",
+    "taille": "Le dépôt est trop volumineux.",
+    "structure": "Le document est refusé : structure invalide ou piégée.",
+    "illisible": "Aucun texte exploitable dans le document (scanné, chiffré ou polices spéciales).",
+    "trop_de_documents": "Cinq documents au plus par dépôt.",
+    "trop_long": "Le texte des documents est trop long : déposez-les en plusieurs fois."
+  },
+  "documents": "Documents versés",
+  "aucun_document": "Aucun document",
+  "aucun_document_texte": "Choisissez un lot pour voir ses documents.",
+  "document": {
+    "analyse": "Analysé",
+    "gabarit": "Gabarit · direct"
+  },
+  "trace": "Proposé par {modele} (prompt v{version})",
+  "proposes": "Objets proposés",
+  "aucun_objet": "Aucun objet",
+  "aucun_objet_texte": "Les objets d'un lot apparaissent ici.",
+  "aucun_objet_propose": "L'assistant n'a proposé aucun objet pour ce lot.",
+  "bilan": "{valides} validés · {aRevoir} à revoir · {arbitres} à arbitrer",
+  "revue_titre": "Revue avant intégration",
+  "choisir_lot": "Aucun lot ouvert",
+  "choisir_lot_texte": "Déposez des documents ou ouvrez un lot pour le revoir.",
+  "accepter_sans_alerte": "Tout accepter (sans alerte)",
+  "filtres": "Filtrer les objets par signal",
+  "filtre": {
+    "tous": "Tous {n}",
+    "contradiction": "Contradictions {n}",
+    "doublon": "Doublons {n}",
+    "lien_suppose": "Liens supposés {n}"
+  },
+  "objet": "Objet proposé",
+  "source": "Source",
+  "signal_agent": "Signal de l'agent",
+  "accepter": "Accepter",
+  "arbitrer": "Arbitrer → ADR",
+  "signal": {
+    "doublon": "Doublon",
+    "contradiction": "Contradiction",
+    "lien_suppose": "Lien supposé",
+    "erreur": "Erreur",
+    "proche_de": "proche de",
+    "avec": "avec"
+  },
+  "lien": {
+    "vise": "vise",
+    "touche": "touche",
+    "sert": "sert",
+    "porte_sur": "porte sur"
   }
 }

@@ -18,6 +18,7 @@
   "dependencies": {
     "@cadre/adaptateur-assistant": "workspace:*",
     "@cadre/adaptateur-configuration": "workspace:*",
+    "@cadre/adaptateur-documents": "workspace:*",
     "@cadre/adaptateur-fichiers": "workspace:*",
     "@cadre/adaptateur-identite": "workspace:*",
     "@cadre/adaptateur-notification": "workspace:*",

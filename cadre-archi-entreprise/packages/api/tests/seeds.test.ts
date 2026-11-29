@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { DepotFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
+import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import {
   HorlogeFixe, JournalAccesMemoire, JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, RenduFactice, type Utilisateur,
 } from '@cadre/application'
@@ -57,7 +58,7 @@ describe('jeu de données de démonstration (seeds)', () => {
         authentifier: async (j) => utilisateurs[j],
         application: {
           depot, index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsFichiers(racine),
-          preparation: new ZonePreparationFichiers(join(racine, '..', 'prep-seeds')), lecteur: new LecteurXlsx(), gabarits: new FabriqueGabaritsXlsx(),
+          preparation: new ZonePreparationFichiers(join(racine, '..', 'prep-seeds')), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
           rendu: new RenduFactice(), notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(),
           envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple', langue: 'fr' },
         },
@@ -77,6 +78,9 @@ describe('jeu de données de démonstration (seeds)', () => {
       expect(carte.statusCode).toBe(200)
       expect(carte.json().total).toBe(6)
       expect(carte.json().alertes.sansApplication.map((a: { id: string }) => a.id)).toEqual(['CAP-09'])
+      const time = await get('/matrice-time')
+      expect(time.statusCode).toBe(200)
+      expect(time.json().total).toBeGreaterThan(0)
       expect((await get('/adr-en-attente?groupe=enjeu')).statusCode).toBe(200)
     } finally {
       await rm(racine, { recursive: true, force: true })

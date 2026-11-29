@@ -12,7 +12,7 @@ import {
   IssueDecision, Lien, NatureApplication, NcId, NiveauRegle, OrigineEnjeu, PrioriteGap, RequisAvant, RevId, SourceNc, StatutApplication, StatutRegle,
   ClassementTime, Criticite, VerificationRegle, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
   RegId, StatutInitiative, CategorieInitiative, TypeObjet, ClassementInitiative, Echeance, Valeur, SourceReponse,
-  LotImport, ObjetPrepare, ResumeLot, PreferencesNotifications, ReglagesNotifications,
+  LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
   type Result,
   TYPES_LIEN,
 } from '@cadre/domaine'
@@ -20,7 +20,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
 import { limiteStricte } from './limite.ts'
-import { SortieAdrEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieAdrEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -248,6 +248,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   })
   lecture(serveur, deps, '/flash', z.object({}), SortieFlash, (c) => c.flash())
   lecture(serveur, deps, '/carte-capacites', z.object({}), SortieCarteCapacites, (c) => c.carteCapacites())
+  lecture(serveur, deps, '/matrice-time', z.object({}), SortieMatriceTime, (c) => c.matriceTime())
   lecture(serveur, deps, '/matrice-gaps', z.object({}), SortieMatrice, (c) => c.matriceGaps())
   lecture(serveur, deps, '/adr-en-attente', z.object({ groupe: z.enum(['enjeu', 'revue']) }), SortieAdrEnAttente, (c, e) => c.adrEnAttente(e))
   // Suggestions d'un champ de recherche d'objet lié : types obligatoires (`types=regle,gap`), statuts facultatifs, 20 résultats au plus.
@@ -319,6 +320,17 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     (c, e) => c.genererBrouillonAdr(e),
     { config: limiteStricte(10, 60_000) },
   )
+  // Import de documents par l'assistant (L2-E03) : jusqu'à 5 documents dans un corps plafonné, appel IA donc limite stricte
+  commande(
+    serveur, deps, 'extraireDepuisDocuments',
+    strict({
+      documents: z.array(strict({ nom: z.string().max(255), contenuBase64: z.string() })).min(1).max(MAX_DOCUMENTS),
+      types: optionnel(z.array(z.enum(TYPES_IMPORTABLES)).max(TYPES_IMPORTABLES.length)),
+    }),
+    z.object({ degrade: z.boolean(), lot: LotImport.nullable() }),
+    (c, e) => c.extraireDepuisDocuments({ documents: e.documents.map((d) => ({ nom: d.nom, contenu: new Uint8Array(Buffer.from(d.contenuBase64, 'base64')) })), ...(e.types === undefined ? {} : { types: e.types }) }),
+    { bodyLimit: Math.ceil(tailleImport * 1.4) + 4096 * MAX_DOCUMENTS, config: limiteStricte(5, 60_000) },
+  )
   const cleLot = strict({ lot: z.string().max(32), cle: z.string().max(64) })
   commande(serveur, deps, 'corrigerObjetImporte', strict({
     lot: z.string().max(32), cle: z.string().max(64), corrections: z.record(z.string().max(64), z.string().max(20_000)),
@@ -329,6 +341,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     refuses: z.array(z.object({ cle: z.string(), erreur: z.looseObject({ code: z.string() }) })),
   }), (c, e) => c.validerObjetsImportes(e))
   commande(serveur, deps, 'rejeterObjetImporte', cleLot, ObjetPrepare, (c, e) => c.rejeterObjetImporte(e))
+  commande(serveur, deps, 'arbitrerObjetImporteParAdr', strict({ lot: z.string().max(32), cle: z.string().max(64), decideur: z.string().max(200), titre: optionnel(z.string().max(300)) }), ObjetPrepare, (c, e) => c.arbitrerObjetImporteParAdr({ lot: e.lot, cle: e.cle, decideur: e.decideur, ...(e.titre === undefined ? {} : { titre: e.titre }) }))
   commande(serveur, deps, 'fusionnerObjetImporte', strict({ lot: z.string().max(32), cle: z.string().max(64), avec: z.string().max(32) }), ObjetPrepare, (c, e) => c.fusionnerObjetImporte(e))
   lecture(serveur, deps, '/import/lots', z.object({}), z.array(ResumeLot), (c) => c.listerLotsImport())
   lecture(serveur, deps, '/import/lots/:lot', z.object({ lot: z.string().max(32) }), LotImport, (c, e) => c.lireLotImport(e))
