@@ -32,14 +32,17 @@ champsModifiablesPour(objet, utilisateur) → readonly string[]      (pure, part
 
 1. `autoriser(deps, 'modifierObjet', id)` : architecte et porteur.
 2. Le type vient de l'ID (jamais de l'entrée) ; `regle` et `application` → `validation('type', 'modifier_par_commande_dediee')`.
-3. En exclusivité (`enEcriture`) : lecture de l'objet ; **rôle sur cet objet** : l'architecte modifie tout ; un porteur ne modifie qu'une initiative dont il est le `porteur` ou le `creePar`, sinon refus `non_autorise` **journalisé** ; décideur et lecteur : refusés par la matrice.
+3. En exclusivité (`enEcriture`) : lecture de l'objet ; **rôle sur cet objet** : l'architecte modifie tout ; un porteur ne modifie qu'une initiative dont il est le `porteur` ou le `creePar`, **tant qu'elle est en brouillon, en qualification ou en instruction** (après l'arbitrage, seul l'architecte), sinon refus `non_autorise` **journalisé** ; décideur et lecteur : refusés par la matrice.
 4. État : hors des états modifiables → `etat_incompatible`.
 5. Champs : `champs` vide → `aucun_champ` ; un champ hors liste blanche → `validation(<champ>, 'champ_non_modifiable')` (rien n'est écrit, aucun champ n'est ignoré en silence) ; `corps` plafonné à 100 000 caractères.
 6. Fusion sur l'objet lu, puis `preparer` : schéma zod du type (valeurs, nullabilité, longueurs), cohérence du domaine, liens existants. `modifieLe` et `modifiePar` viennent de l'horloge et de l'identité.
+6 bis. **Conflit** : si `empreinte` est fournie et diffère de l'empreinte du contenu actuel (`empreinteObjet`, hachage du contenu hors `modifieLe` et `modifiePar`), refus `conflit_modification` (409), rien n'est écrit. Absente, la modification passe (dernière écriture gagnante, l'autre version reste dans l'historique).
 7. **Sans changement réel** (comparaison après normalisation par le schéma) : l'objet est rendu tel quel, **aucune version d'historique** n'est écrite.
 8. Sinon écriture par le dépôt (version précédente copiée dans l'historique) et mise à jour de l'index.
 
 ## Lecture (`LireFiche`)
+
+`Fiche.empreinte: string` : empreinte du contenu, à renvoyer à `ModifierObjet`.
 
 `Fiche.modifiable: readonly string[]` : les champs modifiables **pour cet utilisateur et dans l'état actuel de l'objet** (vide si rien n'est permis). Le front n'affiche le mode édition que si la liste n'est pas vide et n'y met que ces champs ; le serveur revalide tout à l'écriture.
 

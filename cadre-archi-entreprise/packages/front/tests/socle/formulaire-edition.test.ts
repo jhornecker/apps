@@ -16,7 +16,7 @@ const ficheApi = (extra: Record<string, unknown> = {}, modifiable: string[] = ['
     id: 'INI-001', type: 'initiative', titre: 'Portail', statut: 'brouillon', categorie: 'evolution', sponsor: null, porteur: 'm.martin', tags: ['a'], corps: 'Texte',
     creePar: 'a.durand', creeLe: '2026-11-20', modifiePar: 'a.durand', modifieLe: '2026-11-28', ...extra,
   },
-  sortants: [], entrants: [], modifiable,
+  sortants: [], entrants: [], modifiable, empreinte: 'emp-1',
 })
 const fiche = (...args: Parameters<typeof ficheApi>): FicheVue => construireFiche(ficheApi(...args))
 
@@ -55,7 +55,7 @@ describe('FormulaireEdition', () => {
     await w.find('#e-tags').setValue('a, b')
     await w.find('form').trigger('submit')
     await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/modifierObjet', 'POST', { id: 'INI-001', champs: { titre: 'Portail v2', tags: ['a', 'b'] } })
+    expect(ecrire).toHaveBeenCalledWith('commandes/modifierObjet', 'POST', { id: 'INI-001', champs: { titre: 'Portail v2', tags: ['a', 'b'] }, empreinte: 'emp-1' })
     expect(w.emitted('enregistre')).toHaveLength(1)
     w.unmount()
   })
@@ -78,6 +78,7 @@ describe('FormulaireEdition', () => {
     expect(w.find('#e-titre-erreur').text()).toBe('Ce champ est obligatoire.')
     expect(w.find('#e-titre').attributes('aria-invalid')).toBe('true')
     expect(w.find('#e-titre').attributes('aria-describedby')).toBe('e-titre-erreur')
+    expect(document.activeElement).toBe(w.find('#e-titre').element)
     w.unmount()
   })
 
@@ -93,18 +94,41 @@ describe('FormulaireEdition', () => {
     w.unmount()
   })
 
-  it('modification concurrente : message avec l\'auteur, rien n\'est écrit ; « Enregistrer quand même » écrit', async () => {
-    lire.mockResolvedValueOnce(ficheApi({ modifiePar: 'k.leroy', modifieLe: '2026-11-29' }))
+  it('modification concurrente (modifierObjet) : le serveur refuse par l\'empreinte, message, rien de perdu ; « Enregistrer quand même » réécrit sans empreinte', async () => {
+    ecrire.mockRejectedValueOnce({ statusCode: 409, data: { erreur: { code: 'conflit_modification', id: 'INI-001' } } })
     const w = monter(fiche())
     await w.find('#e-titre').setValue('Ma version')
     await w.find('form').trigger('submit')
     await flushPromises()
-    expect(ecrire).not.toHaveBeenCalled()
-    expect(w.find('.conflit').text()).toContain('k.leroy')
+    expect(lire).not.toHaveBeenCalled()
+    expect(w.find('.conflit').text()).toContain('modifié par quelqu\'un d\'autre')
+    expect(w.emitted('enregistre')).toBeUndefined()
+    expect((w.find('#e-titre').element as HTMLInputElement).value).toBe('Ma version')
     await w.find('.conflit button').trigger('click')
     await flushPromises()
-    expect(ecrire).toHaveBeenCalledTimes(1)
+    expect(ecrire).toHaveBeenLastCalledWith('commandes/modifierObjet', 'POST', { id: 'INI-001', champs: { titre: 'Ma version' } })
     expect(w.emitted('enregistre')).toHaveLength(1)
+    w.unmount()
+  })
+
+  it('règle (commande dédiée, sans empreinte) : conflit détecté par la date et l\'auteur, avec le nom de l\'auteur', async () => {
+    const regle = (extra: Record<string, unknown> = {}): FicheApi => ({ objet: { id: 'REG-SAAS-02', type: 'regle', titre: 'Clause', statut: 'active', niveau: 'principe', force: 'obligatoire', verification: 'entretien', critere: 'x', applicabilite: [], source: null, corps: '', creePar: 'a', creeLe: '2026-01-01', modifiePar: 'a', modifieLe: '2026-01-02', ...extra }, sortants: [], entrants: [], modifiable: ['titre'], empreinte: 'e' })
+    lire.mockResolvedValueOnce(regle({ modifiePar: 'k.leroy', modifieLe: '2026-01-05' }))
+    const w = monter(construireFiche(regle()))
+    await w.find('#e-titre').setValue('Nouvelle clause')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(ecrire).not.toHaveBeenCalled()
+    expect(w.find('.conflit').text()).toContain('k.leroy')
+    w.unmount()
+  })
+
+  it('la description peut être vidée (envoyée comme texte vide, jamais null)', async () => {
+    const w = monter(fiche({}, ['titre', 'corps']))
+    await w.find('#e-corps').setValue('')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/modifierObjet', 'POST', { id: 'INI-001', champs: { corps: '' }, empreinte: 'emp-1' })
     w.unmount()
   })
 
@@ -145,6 +169,16 @@ describe('bouton « Modifier » de la fiche', () => {
     expect(monterActions([]).find('button.modifier').exists()).toBe(false)
     expect(monterActions(undefined).find('button.modifier').exists()).toBe(false)
     expect(monterActions(['titre'], true).find('button.modifier').exists()).toBe(false)
+  })
+  it('pendant l\'édition les autres actions disparaissent ; à la fin, le focus revient sur « Modifier »', async () => {
+    const w = mount(ActionsFiche, { props: { objet: fiche().brut, modifiable: ['titre'], enEdition: false }, global: { ...global, stubs: { ...global.stubs, FormulaireCommande: true, IdLink: true } }, attachTo: document.body })
+    expect(w.findAll('button').length).toBeGreaterThan(1)
+    await w.setProps({ enEdition: true })
+    expect(w.findAll('button')).toHaveLength(0)
+    await w.setProps({ enEdition: false })
+    await flushPromises()
+    expect(document.activeElement).toBe(w.find('button.modifier').element)
+    w.unmount()
   })
   it('le clic demande le mode édition', async () => {
     const w = monterActions(['titre'])

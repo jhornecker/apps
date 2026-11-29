@@ -45,6 +45,19 @@ describe('valeurInitiale', () => {
 
 describe('construireModification', () => {
   const champs = champsEnEdition('initiative', TOUT_INI)
+  it('la description vidée part comme texte vide (le schéma refuse null) ; les listes sont sans doublons', () => {
+    const o = ini()
+    const r = construireModification('initiative', champs, { ...toutesSaisies(o), corps: '', tags: 'a, b, a,  b ,c' }, o)
+    expect(r.corps['champs']).toEqual({ corps: '', tags: ['a', 'b', 'c'] })
+  })
+  it('modifierObjet reçoit l\'empreinte lue avec la fiche ; jamais les commandes dédiées', () => {
+    const o = ini()
+    expect(construireModification('initiative', champs, { ...toutesSaisies(o), titre: 'X' }, o, 'emp-1').corps).toMatchObject({ empreinte: 'emp-1' })
+    expect(construireModification('initiative', champs, { ...toutesSaisies(o), titre: 'X' }, o, null).corps).not.toHaveProperty('empreinte')
+    const regle: ObjetApi = { id: 'REG-SAAS-02', type: 'regle', titre: 'Clause', statut: 'active', niveau: 'principe', force: 'obligatoire', verification: 'entretien', critere: 'x', applicabilite: [], source: null, corps: '' }
+    const c = champsEnEdition('regle', ['titre'])
+    expect(construireModification('regle', c, { titre: 'Autre' }, regle, 'emp-1').corps).toEqual({ id: 'REG-SAAS-02', titre: 'Autre' })
+  })
   it('rien de changé : vide, aucun appel à faire', () => {
     const o = ini()
     expect(construireModification('initiative', champs, toutesSaisies(o), o)).toMatchObject({ vide: true, erreurs: [] })

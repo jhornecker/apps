@@ -20,6 +20,7 @@ export const SortieFiche = z.object({
   sortants: z.array(z.object({ lien: Lien, cible: Resume.nullable() })),
   entrants: z.array(z.object({ source: Resume, lien: Lien })),
   modifiable: z.array(z.string()),
+  empreinte: z.string(),
 }) satisfies z.ZodType<Fiche>
 
 export const SortieListe = z.array(Resume.extend({ extrait: z.record(z.string(), z.union([z.string(), z.number(), z.null()])) })) satisfies z.ZodType<readonly LigneListe[]>

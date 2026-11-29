@@ -1,6 +1,6 @@
 import { CHAMPS_MODIFIABLES, STATUTS_MODIFIABLES, type IniId, type ObjetId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
-import { champsModifiablesPour, CORPS_MAX, lireFiche, modifierObjet } from '../src/index.ts'
+import { champsModifiablesPour, CORPS_MAX, empreinteObjet, lireFiche, modifierObjet } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
 const INI = 'INI-001' as IniId
@@ -10,10 +10,11 @@ const relu = async (m: Monde, id: string) => (await m.depot.lire(id as ObjetId))
 describe('ModifierObjet', () => {
   it('modifie les champs autorisés, met à jour l\'index, pose l\'auteur et la date, garde l\'historique', async () => {
     const m = monde(); await m.poser(objets.initiative({ porteur: 'm.martin' }))
+    const avantVersions = (await m.depot.versions(INI)).length
     const r = await modifier(m, 'INI-001', { titre: 'Portail distributeurs v2', sponsor: 'Direction commerciale', tags: ['portail'] })
     expect(r.ok && r.valeur).toMatchObject({ titre: 'Portail distributeurs v2', sponsor: 'Direction commerciale', tags: ['portail'], modifiePar: 'a.durand', modifieLe: '2026-11-29' })
     expect((await m.index.lire(INI))?.titre).toBe('Portail distributeurs v2')
-    expect((await m.depot.versions(INI)).length).toBeGreaterThan(0)
+    expect((await m.depot.versions(INI)).length).toBe(avantVersions + 1)
   })
 
   it('refuse tout champ hors liste blanche, sans rien écrire ni ignorer en silence', async () => {
@@ -98,6 +99,59 @@ describe('ModifierObjet', () => {
     const m = monde()
     expect(await modifier(m, 'INI-099', { titre: 'x' })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
     expect(await modifier(m, '../etc/passwd', { titre: 'x' })).toMatchObject({ ok: false })
+  })
+})
+
+describe('ModifierObjet : conflit, états du porteur, entrées hostiles', () => {
+  it('empreinte périmée : refus conflit_modification, rien n\'est écrit ; empreinte à jour ou absente : accepté', async () => {
+    const m = monde(); await m.poser(objets.initiative({ titre: 'Portail' }))
+    const lue = await lireFiche(m.deps)({ id: INI })
+    const empreinte = lue.ok ? lue.valeur.empreinte : ''
+    expect(empreinte).not.toBe('')
+    // Un autre utilisateur modifie entre-temps (même jour, même auteur : la date ne le verrait pas).
+    expect((await modifier(m, 'INI-001', { sponsor: 'Autre' })).ok).toBe(true)
+    const refus = await modifierObjet(m.deps)({ id: INI, champs: { titre: 'Ma version' }, empreinte })
+    expect(refus).toMatchObject({ ok: false, erreur: { code: 'conflit_modification', id: 'INI-001' } })
+    expect((await relu(m, 'INI-001')).valeur['titre']).toBe('Portail')
+    const fraiche = await lireFiche(m.deps)({ id: INI })
+    expect((await modifierObjet(m.deps)({ id: INI, champs: { titre: 'Ma version' }, empreinte: fraiche.ok ? fraiche.valeur.empreinte : '' })).ok).toBe(true)
+    expect((await modifier(m, 'INI-001', { titre: 'Sans empreinte' })).ok).toBe(true)
+  })
+
+  it('l\'empreinte suit le contenu, pas la date ni l\'auteur de la dernière écriture', () => {
+    const a = objets.initiative({ titre: 'X' })
+    expect(empreinteObjet(a)).toBe(empreinteObjet({ ...a, modifieLe: '2030-01-01', modifiePar: 'autre' }))
+    expect(empreinteObjet(a)).not.toBe(empreinteObjet({ ...a, titre: 'Y' }))
+  })
+
+  it('un porteur ne modifie plus son initiative après l\'arbitrage : en_arbitrage, décidée, en réalisation, clôturée refusés', async () => {
+    for (const statut of ['en_arbitrage', 'decidee', 'en_realisation', 'cloturee', 'abandonnee']) {
+      const m = monde(['porteur'], 'm.martin'); await m.poser(objets.initiative({ porteur: 'm.martin', statut }))
+      expect((await modifier(m, 'INI-001', { titre: 'x' })).ok, statut).toBe(false)
+      expect(champsModifiablesPour(objets.initiative({ porteur: 'm.martin', statut }), { id: 'm.martin', roles: ['porteur'] }), statut).toEqual([])
+    }
+    for (const statut of ['brouillon', 'en_qualification', 'en_instruction']) {
+      const m = monde(['porteur'], 'm.martin'); await m.poser(objets.initiative({ porteur: 'm.martin', statut }))
+      expect((await modifier(m, 'INI-001', { titre: 'x' })).ok, statut).toBe(true)
+    }
+    // L'architecte, lui, modifie une initiative décidée.
+    const archi = monde(); await archi.poser(objets.initiative({ statut: 'decidee' }))
+    expect((await modifier(archi, 'INI-001', { titre: 'x' })).ok).toBe(true)
+  })
+
+  it('entrées hostiles : clés dangereuses, valeur imbriquée inconnue, mauvais type, rien n\'est écrit', async () => {
+    const m = monde(); await m.poser(objets.initiative(), objets.adr())
+    const hostile = JSON.parse('{"__proto__": {"statut": "decidee"}}') as Record<string, unknown>
+    for (const champs of [hostile, { constructor: 'x' }, { 'titre ': 'x' }, { Titre: 'x' }, { valeur: { inconnu: 1 } }, { valeur: { cout: { build: 1 } } }, { tags: 'pas-une-liste' }, { titre: { a: 1 } }, { titre: 42 }]) {
+      expect((await modifier(m, 'INI-001', champs)).ok, JSON.stringify(champs)).toBe(false)
+    }
+    expect((await relu(m, 'INI-001')).valeur).toMatchObject({ titre: 'Portail distributeur', statut: 'brouillon' })
+  })
+
+  it('une liste vidée devient [] ; la description (corps) peut être vidée', async () => {
+    const m = monde(); await m.poser(objets.adr({ corps: 'Texte', tags: ['a'] }))
+    expect((await modifier(m, 'ADR-001', { corps: '', tags: [] })).ok).toBe(true)
+    expect((await relu(m, 'ADR-001')).valeur).toMatchObject({ corps: '', tags: [] })
   })
 })
 

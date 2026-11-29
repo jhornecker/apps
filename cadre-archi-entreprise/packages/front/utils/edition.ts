@@ -10,6 +10,8 @@ import type { ObjetApi } from '~/utils/fiches/types'
 export type ChampEdition = ChampForm & {
   /** Vidé, le champ passe à `null` (champ facultatif). Sans cela, vide = erreur « requis ». */
   nullable?: boolean
+  /** Vidé, le champ envoie `''` (et non `null`) : texte obligatoire côté schéma mais qui peut être vide (la description). */
+  videEnChaine?: boolean
   /** Champ du serveur dont ce descripteur dépend (`valeur` pour `valeur.cout.build`). Défaut : la clé. */
   racine?: string
 }
@@ -24,7 +26,7 @@ const choix = (cle: string, espace: string, options: readonly string[], requis =
 const sous = (cle: string, c: ChampEdition): ChampEdition => ({ ...c, cle, racine: 'valeur' })
 
 const TAGS = liste('tags')
-const CORPS = long('corps')
+const CORPS: ChampEdition = { ...long('corps'), nullable: false, videEnChaine: true }
 
 /** Descripteurs par type, dans l'ordre d'affichage. */
 export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>> = {
@@ -86,8 +88,9 @@ export type ErreurEdition = { cle: string; code: 'requis' | 'nombre_invalide' | 
 
 const convertir = (c: ChampEdition, brut: string): { valeur: unknown } | { code: ErreurEdition['code'] } => {
   const t = brut.trim()
-  if (c.kind === 'liste') return { valeur: t === '' ? [] : t.split(',').map((x) => x.trim()).filter((x) => x !== '') }
-  if (t === '') return c.nullable === true ? { valeur: null } : { code: 'requis' }
+  // Liste : sans éléments vides ni doublons (le schéma accepte les doublons, ils n'ont aucun sens pour des étiquettes ou des membres).
+  if (c.kind === 'liste') return { valeur: t === '' ? [] : [...new Set(t.split(',').map((x) => x.trim()).filter((x) => x !== ''))] }
+  if (t === '') return c.videEnChaine === true ? { valeur: '' } : c.nullable === true ? { valeur: null } : { code: 'requis' }
   if (c.kind === 'nombre') {
     const n = Number(t)
     return Number.isFinite(n) ? { valeur: n } : { code: 'nombre_invalide' }
@@ -105,6 +108,7 @@ export const construireModification = (
   champs: readonly ChampEdition[],
   saisie: SaisieEdition,
   objet: ObjetApi,
+  empreinte?: string | null,
 ): { corps: Record<string, unknown>; erreurs: ErreurEdition[]; vide: boolean } => {
   const modifs: Record<string, unknown> = {}
   const erreurs: ErreurEdition[] = []
@@ -146,6 +150,7 @@ export const construireModification = (
   }
 
   const { aplati } = commandeEdition(type)
-  const corps = aplati ? { id: objet.id, ...modifs } : { id: objet.id, champs: modifs }
+  // modifierObjet détecte la modification concurrente par l'empreinte lue avec la fiche ; les commandes dédiées n'en ont pas.
+  const corps = aplati ? { id: objet.id, ...modifs } : { id: objet.id, champs: modifs, ...(empreinte ? { empreinte } : {}) }
   return { corps, erreurs, vide: Object.keys(modifs).length === 0 && erreurs.length === 0 }
 }

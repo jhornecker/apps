@@ -428,4 +428,32 @@ describe('route de modification à la main', () => {
     expect((await get('/objets/INI-001', 'lecteur')).json().modifiable).toEqual([])
     expect((await get('/objets/INI-001', 'arch')).json().modifiable).toEqual(expect.arrayContaining(['titre', 'corps', 'valeur']))
   })
+
+  it('empreinte périmée : 409 conflit_modification, rien d\'écrit ; la fiche rend l\'empreinte à jour', async () => {
+    await post('creerInitiative', { titre: 'Portail', categorie: 'evolution' })
+    const avant = (await get('/objets/INI-001')).json()
+    expect(typeof avant.empreinte).toBe('string')
+    await post('modifierObjet', { id: 'INI-001', champs: { sponsor: 'Quelqu\'un d\'autre' } })
+    const refus = await post('modifierObjet', { id: 'INI-001', champs: { titre: 'Ma version' }, empreinte: avant.empreinte })
+    expect(refus.statusCode).toBe(409)
+    expect(refus.json()).toMatchObject({ erreur: { code: 'conflit_modification', id: 'INI-001' } })
+    const apres = (await get('/objets/INI-001')).json()
+    expect(apres.objet.titre).toBe('Portail')
+    expect(apres.empreinte).not.toBe(avant.empreinte)
+    expect((await post('modifierObjet', { id: 'INI-001', champs: { titre: 'Ma version' }, empreinte: apres.empreinte })).statusCode).toBe(200)
+  })
+
+  it('JSON hostile : clé __proto__, valeur imbriquée inconnue, mauvais type → 400, objet inchangé', async () => {
+    await post('creerInitiative', { titre: 'Portail', categorie: 'evolution' })
+    const brut = (corps: string) => serveur.inject({ method: 'POST', url: '/commandes/modifierObjet', headers: { ...auth('arch'), 'content-type': 'application/json' }, payload: corps })
+    for (const corps of [
+      '{"id":"INI-001","champs":{"__proto__":{"statut":"decidee"}}}',
+      '{"id":"INI-001","champs":{"valeur":{"inconnu":1}}}',
+      '{"id":"INI-001","champs":{"tags":"x"}}',
+      '{"id":"INI-001","champs":{"titre":{"a":1}}}',
+      '{"id":"INI-001","champs":{"titre":"ok"},"statut":"decidee"}',
+    ]) expect((await brut(corps)).statusCode, corps).toBe(400)
+    const fiche = (await get('/objets/INI-001')).json()
+    expect(fiche.objet).toMatchObject({ titre: 'Portail', statut: 'brouillon' })
+  })
 })

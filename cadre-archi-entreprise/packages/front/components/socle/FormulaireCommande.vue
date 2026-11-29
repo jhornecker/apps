@@ -108,6 +108,7 @@ const valider = async (): Promise<void> => {
           :model-value="String(saisie[c.cle] ?? '')"
           :types="c.types"
           :statuts="c.statuts"
+          :fixes="c.fixes"
           :invalide="Boolean(erreursChamp[c.cle])"
           :decrit="erreursChamp[c.cle] ? `e-${nom(c.cle)}` : undefined"
           @update:model-value="(v: string) => (saisie[c.cle] = v)"
