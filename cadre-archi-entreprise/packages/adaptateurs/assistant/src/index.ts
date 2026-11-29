@@ -1,2 +1,7 @@
-/** Adaptateur « assistant » : implémenté dans les features dédiées du backlog. */
-export const ADAPTATEUR = 'assistant' as const
+export { AssistantAnthropic } from './anthropic.ts'
+export { AssistantAucun } from './aucun.ts'
+export { creerAssistant } from './fabrique.ts'
+export type { Fetch } from './http.ts'
+export { JournalIaFichier } from './journal.ts'
+export { AssistantCompatibleOpenAi } from './openai.ts'
+export { chargerPrompt, delimiter } from './prompts.ts'

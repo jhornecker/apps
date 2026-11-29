@@ -22,9 +22,17 @@ services:
       CADRE_GROUPES_PORTEUR: ${CADRE_GROUPES_PORTEUR:-}
       CADRE_GROUPES_LECTEUR: ${CADRE_GROUPES_LECTEUR:-}
       CADRE_RENDU_URL: http://rendu-python:8000
+      # IA embarquée : sans fournisseur (`aucun`, défaut) tout fonctionne en mode dégradé. Clé lue dans .env, jamais écrite ici.
+      CADRE_ASSISTANT_FOURNISSEUR: ${CADRE_ASSISTANT_FOURNISSEUR:-aucun}
+      CADRE_ASSISTANT_CLE: ${CADRE_ASSISTANT_CLE:-}
+      CADRE_ASSISTANT_URL: ${CADRE_ASSISTANT_URL:-}
+      CADRE_ASSISTANT_MODELE: ${CADRE_ASSISTANT_MODELE:-}
+      CADRE_ASSISTANT_DELAI_MS: ${CADRE_ASSISTANT_DELAI_MS:-}
+      CADRE_TRACES_IA: /data/traces/ia.jsonl
     volumes:
       - referentiel:/data/referentiel
       - preparation:/data/preparation
+      - traces:/data/traces
     networks: [interne]
     depends_on:
       rendu-python: { condition: service_healthy }
@@ -61,6 +69,9 @@ volumes:
   # Zone de préparation de l'import : hors du référentiel (ni indexée, ni historisée).
   preparation:
     name: cadre_preparation
+  # Traces des appels IA (modèle, version de prompt, durée, jetons : jamais de contenu) : hors du référentiel.
+  traces:
+    name: cadre_traces
 
 networks:
   interne:

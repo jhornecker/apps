@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@cadre/application": "workspace:*",
-    "@cadre/domaine": "workspace:*"
+    "@cadre/domaine": "workspace:*",
+    "zod": "^4.6.7"
   }
 }
