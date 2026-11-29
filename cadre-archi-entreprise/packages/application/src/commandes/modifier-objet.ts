@@ -1,5 +1,5 @@
 import {
-  err, estModifiable, champsModifiables, ok, TYPES_A_COMMANDE_DEDIEE, typeDepuisId, type Objet, type ObjetId, type Result, type TypeObjet,
+  err, champsModifiables, champsModifiablesDansEtat, estModifiable, ok, TYPES_A_COMMANDE_DEDIEE, typeDepuisId, type Objet, type ObjetId, type Result, type TypeObjet,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -32,7 +32,7 @@ const roleSurObjet = (objet: Objet, utilisateur: Utilisateur): boolean => {
  * celle du formulaire : l'écriture passe par leurs commandes dédiées, qui contrôlent le rôle (architecte).
  */
 export const champsModifiablesPour = (objet: Objet, utilisateur: Utilisateur): readonly string[] =>
-  !estModifiable(objet.type, objet.statut) || !roleSurObjet(objet, utilisateur) ? [] : champsModifiables(objet.type)
+  !roleSurObjet(objet, utilisateur) ? [] : champsModifiablesDansEtat(objet.type, objet.statut)
 
 
 /**
@@ -71,6 +71,9 @@ export const modifierObjet =
         return err({ code: 'non_autorise', usecase: 'modifierObjet' })
       }
       if (!estModifiable(type, objet.statut)) return err({ code: 'etat_incompatible', id: objet.id, statut: objet.statut })
+      // Un ADR décidé : le texte seulement. Un champ interdit dans cet état est refusé comme un champ hors liste blanche.
+      const permisIci = new Set(champsModifiablesDansEtat(type, objet.statut))
+      for (const nom of noms) if (!permisIci.has(nom)) return err(validation(nom, 'champ_non_modifiable'))
       if (entree.empreinte !== undefined && entree.empreinte !== empreinteObjet(objet)) return err({ code: 'conflit_modification', id: objet.id })
 
       const fusion = { ...objet, ...entree.champs }

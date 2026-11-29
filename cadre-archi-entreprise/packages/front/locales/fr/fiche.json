@@ -145,7 +145,10 @@
     "envoi": "Envoi…",
     "erreur": "Le commentaire n'a pas pu être ajouté. Vérifiez votre saisie et réessayez.",
     "source_manuel": "saisi à la main",
-    "source_revue": "issu de la revue {revue}"
+    "source_revue": "issu de la revue {revue}",
+    "astuce": "Ctrl + Entrée pour envoyer",
+    "avatar": "Commentaire de {auteur}",
+    "compteur": "{n} commentaire | {n} commentaires"
   },
   "documents": {
     "aucun_titre": "Aucun document",
