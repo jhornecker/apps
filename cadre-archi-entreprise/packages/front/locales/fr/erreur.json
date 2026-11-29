@@ -33,5 +33,7 @@
     "documents_trop_longs": "Les documents dépassent 200 000 caractères au total.",
     "document_vide": "Un document est vide.",
     "journal_envois_illisible": "Le journal d'envoi des alertes est illisible : aucun mail n'a été envoyé. Vérifiez le dossier parametrage du référentiel."
-  }
+  },
+  "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
+  "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez."
 }

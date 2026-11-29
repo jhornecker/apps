@@ -1,5 +1,7 @@
-# Stack Cadre : seul le front (BFF) est joignable depuis l'extérieur.
-# api et rendu-python ne sont que sur le réseau interne (sans accès sortant).
+# Stack Cadre : seul le front (BFF) est joignable depuis l'extérieur (seul port publié).
+# rendu-python n'est que sur le réseau interne, sans accès sortant.
+# L'api n'a aucun port publié mais doit pouvoir sortir : clés de signature de l'IdP (vérification des jetons), fournisseur
+# d'IA, Microsoft Graph ou SMTP. Sur le seul réseau interne, aucune connexion ne pourrait être validée.
 x-durcissement: &durcissement
   read_only: true
   cap_drop: [ALL]
@@ -17,6 +19,7 @@ services:
       CADRE_PREPARATION: /data/preparation
       CADRE_OIDC_ISSUER: ${CADRE_OIDC_ISSUER:?à renseigner dans .env}
       CADRE_OIDC_AUDIENCE: ${CADRE_OIDC_AUDIENCE:?à renseigner dans .env}
+      CADRE_OIDC_CLAIM_GROUPES: ${CADRE_OIDC_CLAIM_GROUPES:-groups}
       CADRE_GROUPES_ARCHITECTE: ${CADRE_GROUPES_ARCHITECTE:-}
       CADRE_GROUPES_DECIDEUR: ${CADRE_GROUPES_DECIDEUR:-}
       CADRE_GROUPES_PORTEUR: ${CADRE_GROUPES_PORTEUR:-}
@@ -29,11 +32,26 @@ services:
       CADRE_ASSISTANT_MODELE: ${CADRE_ASSISTANT_MODELE:-}
       CADRE_ASSISTANT_DELAI_MS: ${CADRE_ASSISTANT_DELAI_MS:-}
       CADRE_TRACES_IA: /data/traces/ia.jsonl
+      # Notifications par mail : sans mode (`aucun`, défaut), aucun envoi et pas de planificateur. Secrets lus dans .env.
+      CADRE_URL_PUBLIQUE: ${CADRE_URL_PUBLIQUE:?à renseigner dans .env}
+      CADRE_NOTIFICATION_MODE: ${CADRE_NOTIFICATION_MODE:-aucun}
+      CADRE_NOTIFICATION_EXPEDITEUR: ${CADRE_NOTIFICATION_EXPEDITEUR:-}
+      CADRE_NOTIFICATIONS_LANGUE: ${CADRE_NOTIFICATIONS_LANGUE:-fr}
+      CADRE_NOTIFICATIONS_INTERVALLE_MIN: ${CADRE_NOTIFICATIONS_INTERVALLE_MIN:-60}
+      CADRE_GRAPH_TENANT: ${CADRE_GRAPH_TENANT:-}
+      CADRE_GRAPH_CLIENT_ID: ${CADRE_GRAPH_CLIENT_ID:-}
+      CADRE_GRAPH_CLIENT_SECRET: ${CADRE_GRAPH_CLIENT_SECRET:-}
+      CADRE_SMTP_HOTE: ${CADRE_SMTP_HOTE:-}
+      CADRE_SMTP_PORT: ${CADRE_SMTP_PORT:-}
+      CADRE_SMTP_TLS_IMPLICITE: ${CADRE_SMTP_TLS_IMPLICITE:-}
+      CADRE_SMTP_UTILISATEUR: ${CADRE_SMTP_UTILISATEUR:-}
+      CADRE_SMTP_MOT_DE_PASSE: ${CADRE_SMTP_MOT_DE_PASSE:-}
     volumes:
       - referentiel:/data/referentiel
       - preparation:/data/preparation
       - traces:/data/traces
-    networks: [interne]
+    # Sortie nécessaire (IdP, IA, mails) ; aucun port publié : l'api reste injoignable de l'extérieur.
+    networks: [interne, public]
     depends_on:
       rendu-python: { condition: service_healthy }
 

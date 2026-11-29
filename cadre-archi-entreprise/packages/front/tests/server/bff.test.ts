@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { COOKIE_SESSION, diagnosticEchange, redirectionSure } from '../../server/bff/bff'
-import { construireEntetesAmont, enteteTelechargement, limiteCorps, urlAmont } from '../../server/bff/proxy'
+import { construireEntetesAmont, enteteTelechargement, erreurAmont, limiteCorps, urlAmont } from '../../server/bff/proxy'
 import { fauxOidc, JETONS, monter, requete } from './outils'
 
 const connecter = async (retour = '/initiatives') => {
@@ -215,5 +215,19 @@ describe('proxy : corps et téléchargements', () => {
     expect(enteteTelechargement('inline; filename="a.pdf"')).toBeUndefined()
     expect(enteteTelechargement('attachmentx')).toBeUndefined()
     expect(enteteTelechargement(null)).toBeUndefined()
+  })
+})
+
+describe('erreurAmont (API injoignable)', () => {
+  it('API arrêtée : 502 api_indisponible avec le code réseau seulement', () => {
+    const e = Object.assign(new TypeError('fetch failed http://127.0.0.1:4000/secret'), { cause: Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:4000'), { code: 'ECONNREFUSED' }) })
+    expect(erreurAmont(e)).toEqual({ statut: 502, code: 'api_indisponible', cause: 'ECONNREFUSED' })
+  })
+  it('délai dépassé : 504 api_delai', () => {
+    expect(erreurAmont(Object.assign(new Error('x'), { name: 'TimeoutError' }))).toEqual({ statut: 504, code: 'api_delai', cause: 'TimeoutError' })
+  })
+  it('valeurs inattendues : 502, cause « inconnue » ou nom sûr, jamais un message', () => {
+    for (const x of [undefined, null, 'texte', 3, { cause: { code: 'a b <x>' } }]) expect(erreurAmont(x)).toEqual({ statut: 502, code: 'api_indisponible', cause: 'inconnue' })
+    expect(JSON.stringify(erreurAmont(new TypeError('http://secret')))).not.toContain('secret')
   })
 })
