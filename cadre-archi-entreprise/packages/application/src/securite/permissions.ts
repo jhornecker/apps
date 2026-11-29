@@ -64,6 +64,9 @@ export const PERMISSIONS = {
   // Import par gabarits : réservé à l'architecte (spec : « valider l'import »)
   obtenirGabarit: ARCHITECTE,
   importerDocuments: ARCHITECTE,
+  // Import par documents (IA) : l'assistant propose, l'architecte valide ; l'arbitrage crée un ADR brouillon
+  extraireDepuisDocuments: ARCHITECTE,
+  arbitrerObjetImporteParAdr: ARCHITECTE,
   listerLotsImport: ARCHITECTE,
   lireLotImport: ARCHITECTE,
   corrigerObjetImporte: ARCHITECTE,

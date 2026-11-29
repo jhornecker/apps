@@ -18,7 +18,7 @@ import {
   type Action,
   type Identite,
   StockageDocumentsMemoire, RenduFactice,
-  FabriqueGabaritsMemoire, LecteurClasseurMemoire, ZonePreparationMemoire,
+  FabriqueGabaritsMemoire, LecteurClasseurMemoire, LecteurDocumentsMemoire, ZonePreparationMemoire, AssistantFactice, extraireDepuisDocuments, arbitrerObjetImporteParAdr,
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, listerLotsImport, obtenirGabarit, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
@@ -44,7 +44,7 @@ const base = async (identite: Identite, journal: JournalAccesMemoire) => {
     await depot.ecrire(o, 'x')
     await index.indexer(o)
   }
-  return { depot, index, horloge, identite, journal, documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), preparation: new ZonePreparationMemoire(), lecteur: new LecteurClasseurMemoire(), gabarits: new FabriqueGabaritsMemoire() }
+  return { depot, index, horloge, identite, journal, documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), preparation: new ZonePreparationMemoire(), lecteur: new LecteurClasseurMemoire(), lecteurDocuments: new LecteurDocumentsMemoire(), gabarits: new FabriqueGabaritsMemoire() }
 }
 const INI = objets.initiative().id as IniId
 const REV = objets.revue().id as RevId
@@ -91,6 +91,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   definirPreferencesNotifications: async (i, j) => definirPreferencesNotifications(await notifs(i, j))({}),
   obtenirGabarit: async (i, j) => obtenirGabarit(await base(i, j))({ gabarit: 'regles' }),
   importerDocuments: async (i, j) => importerDocuments(await base(i, j))({ nom: 'x.xlsx', contenu: CLASSEUR_REGLE }),
+  extraireDepuisDocuments: async (i, j) => extraireDepuisDocuments({ ...(await base(i, j)), assistant: new AssistantFactice() })({ documents: [{ nom: 'x.md', contenu: LecteurDocumentsMemoire.octetsDe({ format: 'md', passages: [{ repere: '§ A', texte: 'x' }] }) }] }),
+  arbitrerObjetImporteParAdr: async (i, j) => { const d = await avecLot(i, j); return arbitrerObjetImporteParAdr(d.deps)({ lot: d.lot, cle: 'regles:3', decideur: 'DSI' }) },
   listerLotsImport: async (i, j) => listerLotsImport(await base(i, j))(),
   lireLotImport: async (i, j) => { const d = await avecLot(i, j); return lireLotImport(d.deps)({ lot: d.lot }) },
   corrigerObjetImporte: async (i, j) => { const d = await avecLot(i, j); return corrigerObjetImporte(d.deps)({ lot: d.lot, cle: 'regles:3', corrections: {} }) },
@@ -186,7 +188,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
 }
 
 /** Fonctions exportées qui ne sont pas des use cases. */
-const AIDES = new Set(['composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot', 'champsModifiablesPour', 'liensGerablesPour', 'statutsAtteignablesPour', 'avecStatutsAtteignables', 'motifRequisPourAdr', 'motifValide', 'evenementAdr', 'prochaineTache', 'tachesDeDecision', 'tachesOuvertes', 'roleSurObjet', 'contenuStable', 'empreinteObjet'])
+const AIDES = new Set(['donneesExtraction', 'schemaExtraction', 'verifierSortie', 'signauxDeLiens', 'signauxMisAJour', 'colonnesExtraites', 'prochainIdRegle', 'composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot', 'champsModifiablesPour', 'liensGerablesPour', 'statutsAtteignablesPour', 'avecStatutsAtteignables', 'motifRequisPourAdr', 'motifValide', 'evenementAdr', 'prochaineTache', 'tachesDeDecision', 'tachesOuvertes', 'roleSurObjet', 'contenuStable', 'empreinteObjet'])
 
 describe('contrôle d\'accès dans chaque use case', () => {
   it('garde : chaque use case exporté est déclaré dans la matrice et dans ce test', () => {

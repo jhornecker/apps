@@ -1,20 +1,27 @@
 import {
-  err, ok, LotId as SchemaLotId, schemaIdDuType, typeDepuisId, verifierTransition, TYPES_IMPORTABLES,
-  type ErreurMetier, type LotImport, type ObjetId, type ObjetPrepare, type Result, type TypeImportable,
+  err, FamilleRegle, ok, AdrId as SchemaAdrId, LotId as SchemaLotId, schemaIdDuType, typeDepuisId, verifierTransition, TYPES_IMPORTABLES,
+  type DocumentVerse, type ErreurMetier, type Lien, type LotImport, type ObjetId, type ObjetPrepare, type Result, type TypeImportable,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import type { FabriqueGabarits, LecteurClasseur, ZonePreparation } from '../ports/import.ts'
+import type { LecteurDocuments } from '../ports/documents.ts'
 import { contexteLot, evaluer, lireExistants, preparerObjets, MAX_LIGNES } from '../import/analyse.ts'
+import { donneesExtraction, schemaExtraction, signauxDeLiens, signauxMisAJour, STATUTS_ASSISTANT, verifierSortie, type DocumentNomme } from '../import/extraction.ts'
 import { feuilleDeType } from '../import/gabarits.ts'
-import { construire, interpreter } from '../import/interpreter.ts'
-import { charger, creerAvecId, enEcriture, preparer, enregistrer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { construire, interpreter, type RefInterne } from '../import/interpreter.ts'
+import { actif, appeler, enErreurCommande, ouvreDegrade, type DepsAssistant } from './appel-assistant.ts'
+import { MAX_CARACTERES, MAX_DOCUMENTS } from './assistant.ts'
+import { charger, creerAvecId, enEcriture, preparer, prochainId, enregistrer, refuserSiFinal, validation, type ErreurCommande } from './commun.ts'
+import { prochainIdRegle } from './referentiel.ts'
 
 export const TAILLE_MAX_IMPORT = 10 * 1024 * 1024
 
-export type DepsImport = DepsEcriture & {
+export type DepsImport = DepsAssistant & {
   preparation: ZonePreparation
   lecteur: LecteurClasseur
   gabarits: FabriqueGabarits
+  /** Lecteur de documents (pptx, docx, pdf, md) pour l'extraction par l'assistant. */
+  lecteurDocuments: LecteurDocuments
   tailleMaxImport?: number
 }
 
@@ -69,7 +76,7 @@ export const importerDocuments =
     return enEcriture(async () => {
       const aujourdhui = deps.horloge.aujourdhui()
       const id = SchemaLotId.parse(await prochainIdLot(deps.preparation, aujourdhui.slice(0, 4)))
-      const lot: LotImport = { id, fichier, auteur, deposeLe: aujourdhui, objets: objets.valeur }
+      const lot: LotImport = { id, fichier, auteur, deposeLe: aujourdhui, objets: objets.valeur, documents: [{ nom: fichier.slice(0, 120), format: 'xlsx', caracteres: 0 }], modele: null, versionPrompt: null }
       await deps.preparation.creer(lot)
       return ok(lot)
     })
@@ -88,7 +95,9 @@ export const corrigerObjetImporte =
       if (!trouve.ok) return trouve
       const objet = aRevoir(lot.valeur, trouve.valeur)
       if (!objet.ok) return objet
-      const colonnes = new Set(feuilleDeType(objet.valeur.type).colonnes.map((c) => c.cle))
+      // Un objet de l'assistant n'a ni ID ni statut à corriger : ils sont posés par le code.
+      const reservees = objet.valeur.origine === 'assistant' ? ['id', 'statut'] : []
+      const colonnes = new Set(feuilleDeType(objet.valeur.type).colonnes.map((c) => c.cle).filter((c) => !reservees.includes(c)))
       for (const [colonne, valeur] of Object.entries(entree.corrections)) {
         if (!colonnes.has(colonne)) return err(validation(`corrections.${colonne}`, 'colonne_inconnue'))
         if (valeur.length > 20_000) return err(validation(`corrections.${colonne}`, 'trop_long'))
@@ -97,7 +106,9 @@ export const corrigerObjetImporte =
       const objets = lot.valeur.objets.map((o) => (o.cle === corrige.cle ? corrige : o))
       const contexte = contexteLot(objets)
       const existants = await lireExistants(deps.depot)
-      const reevalues = objets.map((o) => (o.statut === 'a_revoir' ? { ...o, ...evaluer(o.cle, o.type, o.brut, contexte, existants) } : o))
+      const reevalues = objets.map((o) =>
+        o.statut === 'a_revoir' ? { ...o, ...evaluer(o.cle, o.type, o.brut, contexte, existants, o.origine), ...(o.origine === 'assistant' ? { signaux: signauxMisAJour(o) } : {}) } : o,
+      )
       await deps.preparation.ecrire({ ...lot.valeur, objets: reevalues })
       return ok(reevalues.find((o) => o.cle === corrige.cle) ?? corrige)
     })
@@ -110,30 +121,68 @@ const ERREUR_INTEGRATION = (erreurs: readonly ObjetPrepare['erreurs'][number][])
 
 const stable = (o: object): string => JSON.stringify({ ...o, modifieLe: '', modifiePar: '' })
 
+/** Résout les références internes (`#ia:3`) : la cible doit être déjà intégrée (validée ou fusionnée). */
+const resoudreRefs = (lot: LotImport, refs: readonly RefInterne[]): Result<Lien[], ErreurMetier> => {
+  const liens: Lien[] = []
+  for (const r of refs) {
+    const cible = lot.objets.find((o) => o.cle === r.cle)
+    if (cible === undefined || cible.integreAvec === null || (cible.statut !== 'valide' && cible.statut !== 'fusionne')) return err(validation(r.colonne, 'reference_non_integree'))
+    liens.push({ type: r.type, cible: cible.integreAvec, ...r.attributs } as Lien)
+  }
+  return ok(liens)
+}
+
+/** Étiquette de reprise : retrouve l'objet déjà créé par une intégration dont l'écriture du lot a échoué. */
+const etiquetteReprise = (lot: LotImport, objet: ObjetPrepare): string => `${lot.id}/${objet.cle}`
+
 /**
  * Intègre un objet préparé dans le référentiel. À appeler sous le verrou d'écriture. Reprise : si l'objet existe déjà,
  * à l'identique et de la même main (l'écriture du lot a échoué après la sienne), il est simplement marqué intégré.
+ * Objet de l'assistant : l'ID est alloué ici (prochain ID libre), le statut est brouillon ou proposé quand le type en a un,
+ * l'objet porte l'étiquette `import-ia` et un commentaire d'auteur `assistant` ; la reprise se fait par l'étiquette du lot.
  */
 const integrer = async (
   deps: DepsImport, lot: LotImport, objet: ObjetPrepare, auteur: string, persister = true,
 ): Promise<Result<LotImport, ErreurCommande>> => {
   const etat = aRevoir(lot, objet)
   if (!etat.ok) return etat
-  const lu = interpreter(objet.type, objet.brut)
+  const assistant = objet.origine === 'assistant'
+  const lu = interpreter(objet.type, objet.brut, { idAttribue: assistant })
   const refus = ERREUR_INTEGRATION(lu.erreurs)
   if (refus !== undefined) return err(refus)
+  const refs = resoudreRefs(lot, lu.refs)
+  if (!refs.ok) return refs
   const aujourdhui = deps.horloge.aujourdhui()
-  const candidat = construire(objet.type, lu.id, lu.champs, lu.liens, { creeLe: aujourdhui, creePar: auteur, modifieLe: aujourdhui, modifiePar: auteur })
-  let ecrit = await creerAvecId(deps, lu.id, candidat, auteur)
-  if (!ecrit.ok && ecrit.erreur.code === 'objet_deja_existant') {
-    const existant = await deps.depot.lire(lu.id as ObjetId)
+  const marquer = async (id: ObjetId): Promise<Result<LotImport, ErreurCommande>> => {
+    const suite = remplacer(lot, { ...objet, statut: 'valide', integreAvec: id })
+    if (persister) await deps.preparation.ecrire(suite)
+    return ok(suite)
+  }
+  let id = lu.id
+  let champs = lu.champs
+  if (assistant) {
+    const etiquette = etiquetteReprise(lot, objet)
+    const deja = (await deps.depot.lister(objet.type)).find((o) => o.creePar === auteur && o.tags.includes(etiquette))
+    if (deja !== undefined) return marquer(deja.id)
+    // La famille a été validée par `interpreter` (code d'énumération) : `parse` ne peut pas échouer ici.
+    id = objet.type === 'regle' ? await prochainIdRegle(deps.depot, FamilleRegle.parse(lu.champs['famille'])) : await prochainId(deps.depot, objet.type)
+    const origine = objet.source === null ? '' : ` depuis « ${objet.source.document} » (${objet.source.repere})`
+    champs = {
+      ...lu.champs,
+      statut: STATUTS_ASSISTANT[objet.type],
+      tags: ['import-ia', etiquette],
+      commentaires: [{ auteur: 'assistant', date: aujourdhui, source: 'manuel', texte: `Proposé par l'assistant${origine}, lot ${lot.id}.` }],
+    }
+  }
+  const candidat = construire(objet.type, id, champs, [...lu.liens, ...refs.valeur], { creeLe: aujourdhui, creePar: auteur, modifieLe: aujourdhui, modifiePar: auteur })
+  let ecrit = await creerAvecId(deps, id, candidat, auteur)
+  if (!assistant && !ecrit.ok && ecrit.erreur.code === 'objet_deja_existant') {
+    const existant = await deps.depot.lire(id as ObjetId)
     const prepare = await preparer(deps, candidat, auteur)
     if (existant.ok && prepare.ok && existant.valeur.creePar === auteur && stable(existant.valeur) === stable(prepare.valeur)) ecrit = ok(existant.valeur)
   }
   if (!ecrit.ok) return ecrit
-  const suite = remplacer(lot, { ...objet, statut: 'valide', integreAvec: ecrit.valeur.id })
-  if (persister) await deps.preparation.ecrire(suite)
-  return ok(suite)
+  return marquer(ecrit.valeur.id)
 }
 
 /** Valide un objet préparé : il entre dans le référentiel (jamais en écrasant un objet existant). */
@@ -228,7 +277,8 @@ export const fusionnerObjetImporte =
       if (!schemaIdDuType(objet.valeur.type).safeParse(entree.avec).success || typeDepuisId(entree.avec) !== objet.valeur.type) {
         return err(validation('avec', 'type_different'))
       }
-      const lu = interpreter(objet.valeur.type, objet.valeur.brut)
+      const assistant = objet.valeur.origine === 'assistant'
+      const lu = interpreter(objet.valeur.type, objet.valeur.brut, { idAttribue: assistant })
       // Une cellule vide laisse le champ de l'objet existant en l'état : « requis » ne s'applique pas à une fusion.
       const refus = ERREUR_INTEGRATION(lu.erreurs.filter((e) => e.code !== 'requis'))
       if (refus !== undefined) return err(refus)
@@ -239,12 +289,14 @@ export const fusionnerObjetImporte =
       const final = cible.type === 'regle' ? refuserSiFinal(cible, ['retiree']) : cible.type === 'initiative' ? refuserSiFinal(cible, ['cloturee', 'abandonnee']) : ok(null)
       if (!final.ok) return final
       // La ligne du fichier désigne l'objet qu'elle fusionne : un autre ID (donc une autre famille de règle) est refusé.
-      if (lu.id !== cible.id) return err(validation('id', 'id_different'))
+      if (!assistant && lu.id !== cible.id) return err(validation('id', 'id_different'))
+      const refs = resoudreRefs(lot.valeur, lu.refs)
+      if (!refs.ok) return refs
       if (typeof lu.champs['statut'] === 'string' && lu.champs['statut'] !== cible.statut) {
         const passage = verifierTransition(cible.type, cible.statut, lu.champs['statut'])
         if (!passage.ok) return passage
       }
-      const liens = [...cible.liens, ...lu.liens.filter((n) => !cible.liens.some((l) => l.type === n.type && l.cible === n.cible))]
+      const liens = [...cible.liens, ...[...lu.liens, ...refs.valeur].filter((n) => !cible.liens.some((l) => l.type === n.type && l.cible === n.cible))]
       const fusion = { ...cible, ...lu.champs, liens }
       const essai = await preparer(deps, fusion, auteur)
       if (!essai.ok) return essai
@@ -256,5 +308,124 @@ export const fusionnerObjetImporte =
       const fusionne = { ...objet.valeur, statut: 'fusionne' as const, integreAvec: entree.avec as ObjetId }
       await deps.preparation.ecrire(remplacer(lot.valeur, fusionne))
       return ok(fusionne)
+    })
+  }
+
+// --- L2-E03 · Extraction par l'assistant et arbitrage par ADR ----------------------------------------------------------
+
+const EXTENSION_DOCUMENT = /\.(pptx|docx|pdf|md)$/i
+
+export type EntreeExtraction = {
+  documents: ReadonlyArray<{ nom: string; contenu: Uint8Array }>
+  /** Types d'objets à proposer (défaut : tous ceux des gabarits). */
+  types?: readonly TypeImportable[] | undefined
+}
+export type ResultatExtraction = {
+  /** `true` : pas d'assistant utilisable, aucun lot n'a été créé (les gabarits xlsx restent disponibles). */
+  degrade: boolean
+  lot: LotImport | null
+}
+
+/**
+ * Dépose 1 à 5 documents (pptx, docx, pdf, md) : lecture du texte par le port `LecteurDocuments`, extraction par le port
+ * `Assistant` (usage `extraction`, documents et référentiel en données délimitées), vérification de la sortie par le code,
+ * puis création d'un lot en zone de préparation. N'écrit RIEN dans le référentiel. Les ID, statuts et liens vers l'existant
+ * ne viennent jamais du modèle : les ID sont alloués à l'intégration, les liens supposés sont vérifiés par `evaluer`.
+ */
+export const extraireDepuisDocuments =
+  (deps: DepsImport) =>
+  async (entree: EntreeExtraction): Promise<Result<ResultatExtraction, ErreurCommande>> => {
+    const acces = autoriser(deps, 'extraireDepuisDocuments')
+    if (!acces.ok) return acces
+    if (entree.documents.length === 0) return err({ code: 'import_refuse', raison: 'structure' })
+    if (entree.documents.length > MAX_DOCUMENTS) return err({ code: 'import_refuse', raison: 'trop_de_documents' })
+    const types = entree.types === undefined || entree.types.length === 0 ? TYPES_IMPORTABLES : [...new Set(entree.types)]
+    if (!types.every((t) => (TYPES_IMPORTABLES as readonly string[]).includes(t))) return err(validation('types', 'type_invalide'))
+    if (entree.documents.some((d) => d.contenu.byteLength === 0 || !EXTENSION_DOCUMENT.test(nomAssaini(d.nom)))) return err({ code: 'import_refuse', raison: 'format' })
+    if (entree.documents.reduce((n, d) => n + d.contenu.byteLength, 0) > (deps.tailleMaxImport ?? TAILLE_MAX_IMPORT)) return err({ code: 'import_refuse', raison: 'taille' })
+
+    const documents: DocumentNomme[] = []
+    for (const d of entree.documents) {
+      const nom = nomAssaini(d.nom)
+      const lu = deps.lecteurDocuments.lire({ nom, octets: d.contenu })
+      if (!lu.ok) return lu
+      documents.push({ ...lu.valeur, nom })
+    }
+    const verses: DocumentVerse[] = documents.map((d) => ({ nom: d.nom.slice(0, 120), format: d.format, caracteres: d.passages.reduce((n, p) => n + p.texte.length, 0) }))
+    if (verses.reduce((n, d) => n + d.caracteres, 0) > MAX_CARACTERES) return err({ code: 'import_refuse', raison: 'trop_long' })
+    if (!actif(deps)) return ok({ degrade: true, lot: null })
+
+    const existants = await lireExistants(deps.depot)
+    const contexte = { types, existants, documents }
+    const annee = deps.horloge.aujourdhui().slice(0, 4)
+    // ID de lot annoncé à la trace avant l'appel (qui peut durer) ; l'ID définitif est pris sous le verrou, après.
+    const r = await appeler(deps, acces.valeur.id, { usage: 'extraction', objet: await prochainIdLot(deps.preparation, annee), donnees: donneesExtraction(documents, existants, types) }, schemaExtraction(contexte))
+    if (!r.ok) return ouvreDegrade(r.erreur) ? ok({ degrade: true, lot: null }) : err(enErreurCommande(r.erreur))
+    const verifie = verifierSortie(r.valeur.sortie, contexte)
+    if (!verifie.ok) return verifie
+
+    const lotContexte = contexteLot(verifie.valeur)
+    const objets = verifie.valeur.map((o) => {
+      const e = evaluer(o.cle, o.type, o.brut, lotContexte, existants, 'assistant')
+      return { ...o, ...e, signaux: [...o.signaux, ...signauxDeLiens(o.type, o.brut)] }
+    })
+    return enEcriture(async () => {
+      const id = SchemaLotId.parse(await prochainIdLot(deps.preparation, annee))
+      const lot: LotImport = {
+        id, fichier: verses.map((d) => d.nom).join(', ').slice(0, 240), auteur: acces.valeur.id, deposeLe: deps.horloge.aujourdhui(), objets,
+        documents: verses, modele: r.valeur.reponse.modele.slice(0, 120), versionPrompt: r.valeur.reponse.versionPrompt.slice(0, 20),
+      }
+      await deps.preparation.creer(lot)
+      return ok({ degrade: false, lot })
+    })
+  }
+
+/** Corps de l'ADR d'arbitrage : écrit par le code ; le texte du document n'y figure que cité (extrait en citation, sur une ligne). */
+const corpsArbitrage = (lot: LotImport, objet: ObjetPrepare): string => {
+  const ligne = (t: string): string => t.replace(/\s+/g, ' ').trim()
+  const titre = ligne(objet.brut['titre'] ?? objet.cle)
+  const source = objet.source === null ? '' : `Source : « ${ligne(objet.source.document)} », ${ligne(objet.source.repere)}.\n\n> ${ligne(objet.source.extrait)}\n\n`
+  const signaux = objet.signaux.length === 0
+    ? '_Aucun signal._'
+    : objet.signaux.map((s) => `- ${s.nature}${s.avec.length > 0 ? ` : ${s.avec.join(', ')}` : ''}${s.detail === '' ? '' : ` — ${ligne(s.detail)}`}`).join('\n')
+  return `## Contexte\nObjet proposé à l'import (${objet.type}) : ${titre}. Lot ${lot.id}.\n\n${source}## Signaux de l'agent\n${signaux}\n\n## Options\n_À compléter._\n\n## Décision\n_À compléter._\n\n## Conséquences\n_À compléter._\n`
+}
+
+/**
+ * Arbitre un objet proposé par un ADR : un brouillon d'ADR est créé (lien `agit_sur` vers chaque règle contredite), l'objet
+ * passe `arbitre` et garde la référence de l'ADR. Rien n'entre dans le référentiel : l'ADR suit son circuit.
+ */
+export const arbitrerObjetImporteParAdr =
+  (deps: DepsImport) =>
+  async (entree: { lot: string; cle: string; decideur: string; titre?: string | undefined }): Promise<Result<ObjetPrepare, ErreurCommande>> => {
+    const acces = autoriser(deps, 'arbitrerObjetImporteParAdr', entree.lot)
+    if (!acces.ok) return acces
+    const decideur = entree.decideur.trim()
+    if (decideur === '' || decideur.length > 200) return err(validation('decideur', 'requis'))
+    if ((entree.titre ?? '').length > 300) return err(validation('titre', 'trop_long'))
+    const auteur = acces.valeur.id
+    return enEcriture(async () => {
+      const lot = await chargerLot(deps, entree.lot)
+      if (!lot.ok) return lot
+      const trouve = trouver(lot.valeur, entree.cle)
+      if (!trouve.ok) return trouve
+      const objet = aRevoir(lot.valeur, trouve.valeur)
+      if (!objet.ok) return objet
+      const regles = [...new Set(objet.valeur.signaux.filter((s) => s.nature === 'contradiction').flatMap((s) => s.avec))].filter((id) => typeDepuisId(id) === 'regle')
+      const id = await prochainId(deps.depot, 'adr')
+      const titre = (entree.titre ?? '').trim() || `Arbitrage de l'import : ${(objet.valeur.brut['titre'] ?? objet.valeur.cle).replace(/\s+/g, ' ').slice(0, 200)}`
+      const aujourdhui = deps.horloge.aujourdhui()
+      const ecrit = await creerAvecId(
+        deps, id,
+        {
+          id, type: 'adr', statut: 'brouillon', titre, decideur, corps: corpsArbitrage(lot.valeur, objet.valeur), generePar: objet.valeur.origine === 'assistant' ? 'assistant' : null,
+          liens: regles.map((cible) => ({ type: 'agit_sur', cible, action: 'modifie' })), creeLe: aujourdhui, creePar: auteur,
+        },
+        auteur,
+      )
+      if (!ecrit.ok) return ecrit
+      const arbitre = { ...objet.valeur, statut: 'arbitre' as const, adr: SchemaAdrId.parse(id) }
+      await deps.preparation.ecrire(remplacer(lot.valeur, arbitre))
+      return ok(arbitre)
     })
   }

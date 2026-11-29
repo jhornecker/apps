@@ -3,6 +3,7 @@ import {
   StockageDocumentsMemoire, ZonePreparationMemoire,
 } from '@cadre/application'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
+import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { demarrerPlanificateur } from '../src/planificateur.ts'
 
@@ -12,7 +13,7 @@ const deps = () => {
   const horloge = new HorlogeFixe()
   return {
     depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(),
-    preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), gabarits: new FabriqueGabaritsXlsx(),
+    preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
     rendu: new RenduFactice(), notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(),
     courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
   }

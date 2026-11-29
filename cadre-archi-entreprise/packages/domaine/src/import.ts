@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { DateIso } from './temps.ts'
-import { ObjetId } from './id.ts'
+import { AdrId, ObjetId } from './id.ts'
 import { Personne } from './objets/commun.ts'
 
 /** Lot d'import : `IMP-AAAA-NNN` (numéro d'ordre dans l'année du dépôt). */
@@ -29,8 +29,27 @@ export const NATURES_DOUBLON = ['id_fichier', 'id_referentiel', 'titre_proche'] 
 export const Doublon = z.strictObject({ nature: z.enum(NATURES_DOUBLON), avec: z.string() })
 export type Doublon = z.infer<typeof Doublon>
 
-export const StatutObjetPrepare = z.enum(['a_revoir', 'valide', 'rejete', 'fusionne'])
+/** `arbitre` : l'objet n'entre pas dans le référentiel, un ADR (brouillon) tranchera. */
+export const StatutObjetPrepare = z.enum(['a_revoir', 'valide', 'rejete', 'fusionne', 'arbitre'])
 export type StatutObjetPrepare = z.infer<typeof StatutObjetPrepare>
+
+export const NATURES_SIGNAL = ['doublon', 'contradiction', 'lien_suppose'] as const
+/** Signal de l'agent. `avec` : ID d'objets du référentiel, vérifiés par le code (jamais pris tels quels du modèle). */
+export const Signal = z.strictObject({
+  nature: z.enum(NATURES_SIGNAL),
+  avec: z.array(z.string().max(64)).max(20),
+  detail: z.string().max(500).default(''),
+})
+export type Signal = z.infer<typeof Signal>
+
+/** Passage du document d'où vient un objet proposé. Texte non fiable : toujours affiché échappé. */
+export const SourceObjet = z.strictObject({ document: z.string().max(120), repere: z.string().max(120), extrait: z.string().max(600) })
+export type SourceObjet = z.infer<typeof SourceObjet>
+
+export const ORIGINES_OBJET = ['gabarit', 'assistant'] as const
+export const FORMATS_DOCUMENT = ['pptx', 'docx', 'pdf', 'md', 'xlsx'] as const
+export const DocumentVerse = z.strictObject({ nom: z.string().max(120), format: z.enum(FORMATS_DOCUMENT), caracteres: z.number().int().min(0) })
+export type DocumentVerse = z.infer<typeof DocumentVerse>
 
 /** Cellules normalisées en texte (listes séparées par `;`) : seule forme relue, corrigée et réinterprétée. */
 export const ObjetPrepare = z.strictObject({
@@ -46,6 +65,12 @@ export const ObjetPrepare = z.strictObject({
   doublons: z.array(Doublon),
   /** Objet du référentiel créé ou mis à jour par la validation ou la fusion. */
   integreAvec: ObjetId.nullable().default(null),
+  /** `assistant` : objet proposé par l'IA (sans ID : il le reçoit à l'intégration). Les lots d'avant l'extraction sont `gabarit`. */
+  origine: z.enum(ORIGINES_OBJET).default('gabarit'),
+  source: SourceObjet.nullable().default(null),
+  signaux: z.array(Signal).default([]),
+  /** ADR de l'arbitrage (statut `arbitre`). */
+  adr: AdrId.nullable().default(null),
 })
 export type ObjetPrepare = z.infer<typeof ObjetPrepare>
 
@@ -55,6 +80,10 @@ export const LotImport = z.strictObject({
   auteur: Personne,
   deposeLe: DateIso,
   objets: z.array(ObjetPrepare),
+  documents: z.array(DocumentVerse).default([]),
+  /** Trace de l'extraction : modèle et version du prompt (la trace complète est dans le journal IA). */
+  modele: z.string().max(120).nullable().default(null),
+  versionPrompt: z.string().max(20).nullable().default(null),
 })
 export type LotImport = z.infer<typeof LotImport>
 
@@ -68,6 +97,7 @@ export const ResumeLot = z.strictObject({
   valides: z.number().int(),
   rejetes: z.number().int(),
   fusionnes: z.number().int(),
+  arbitres: z.number().int().default(0),
   avecErreurs: z.number().int(),
   avecDoublons: z.number().int(),
 })
