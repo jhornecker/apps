@@ -30,10 +30,20 @@ onBeforeUnmount(() => {
   document.removeEventListener('click', surClicExterieur)
   document.removeEventListener('keydown', surTouche)
 })
+const echec = ref(false)
 const seDeconnecter = async (): Promise<void> => {
   occupe.value = true
-  await deconnecter()
+  echec.value = false
+  try {
+    await deconnecter()
+  } catch {
+    // La session n'a pas pu être terminée : on le dit, le bouton redevient actif.
+    echec.value = true
+    occupe.value = false
+  }
 }
+const route = useRoute()
+watch(() => route.path, fermer)
 const initiales = computed(() =>
   (etat.value.nom ?? '')
     .split(/\s+/)
@@ -84,9 +94,9 @@ const roleLibelle = computed(() => {
         <button
           type="button"
           class="compte"
-          aria-haspopup="true"
+          aria-controls="menu-compte"
           :aria-expanded="ouvert"
-          :aria-label="t('socle.session.compte', { nom: etat.nom ?? '' })"
+          :aria-label="t('socle.session.compte', { nom: etat.nom ?? t('socle.session.inconnu') })"
           @click="ouvert = !ouvert"
         >
           <span class="qui">
@@ -103,6 +113,7 @@ const roleLibelle = computed(() => {
         </button>
         <div
           v-if="ouvert"
+          id="menu-compte"
           class="menu-compte"
           role="group"
           :aria-label="t('socle.session.menu')"
@@ -124,6 +135,13 @@ const roleLibelle = computed(() => {
           >
             {{ t('socle.session.deconnecter') }}
           </button>
+          <p
+            v-if="echec"
+            class="menu-echec"
+            role="alert"
+          >
+            {{ t('socle.session.echec') }}
+          </p>
         </div>
       </template>
       <a
@@ -157,6 +175,7 @@ const roleLibelle = computed(() => {
   padding: 0.9rem 1rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: 0.5rem;
 }
 .menu-nom { margin: 0; font-weight: 600; }
+.menu-echec { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .menu-role { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .deconnexion, .connexion {
   margin-top: 0.4rem; padding: 0.45rem 0.9rem; border-radius: 0.375rem; border: 1px solid var(--bordure); background: var(--surface);

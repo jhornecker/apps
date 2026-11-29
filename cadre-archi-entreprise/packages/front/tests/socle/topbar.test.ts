@@ -1,13 +1,14 @@
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppTopbar from '~/components/socle/AppTopbar.vue'
 import { creerI18n } from '~/i18n/options'
 
 /** Le composant s'appuie sur les auto-imports de Nuxt (vue, composables) : on les fournit à la main. */
 type Etat = { chargee: boolean; connecte: boolean; nom: string | null; roles: string[] }
 const etat = ref<Etat>({ chargee: true, connecte: true, nom: 'Anne Durand', roles: ['decideur', 'lecteur'] })
-const deconnecter = vi.fn(async () => undefined)
+const deconnecter = vi.fn<() => Promise<void>>(async () => undefined)
+const chemin = ref('/flash')
 const Vide = { render: () => null }
 const NuxtLink = defineComponent({ props: { to: { type: String, required: true } }, setup: (p, { slots }) => () => slots['default']?.() ?? p.to })
 const global = { plugins: [creerI18n()], stubs: { NuxtLink, RechercheGlobale: Vide, BasculeTheme: Vide } }
@@ -17,9 +18,13 @@ beforeEach(() => {
   vi.stubGlobal('ref', ref)
   vi.stubGlobal('onMounted', onMounted)
   vi.stubGlobal('onBeforeUnmount', onBeforeUnmount)
+  vi.stubGlobal('watch', watch)
+  vi.stubGlobal('useRoute', () => ({ get path() { return chemin.value } }))
   vi.stubGlobal('useSession', () => ({ etat, deconnecter }))
   etat.value = { chargee: true, connecte: true, nom: 'Anne Durand', roles: ['decideur', 'lecteur'] }
-  deconnecter.mockClear()
+  deconnecter.mockReset()
+  deconnecter.mockResolvedValue(undefined)
+  chemin.value = '/flash'
 })
 
 describe('AppTopbar : connexion et menu utilisateur', () => {
@@ -55,6 +60,40 @@ describe('AppTopbar : connexion et menu utilisateur', () => {
     document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await w.vm.$nextTick()
     expect(w.find('.menu-compte').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('retire le focus sur le bouton après Échap, ferme à la navigation, retire ses écouteurs au démontage', async () => {
+    const w = mount(AppTopbar, { props: { titre: 'Flash' }, global, attachTo: document.body })
+    await w.find('button.compte').trigger('click')
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await w.vm.$nextTick()
+    expect(document.activeElement).toBe(w.find('button.compte').element)
+    await w.find('button.compte').trigger('click')
+    chemin.value = '/adr'
+    await w.vm.$nextTick()
+    expect(w.find('.menu-compte').exists()).toBe(false)
+    await w.find('button.compte').trigger('click')
+    w.unmount()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(document.querySelector('.menu-compte')).toBeNull()
+  })
+
+  it('échec de la déconnexion : message d\'alerte et bouton réactivé', async () => {
+    deconnecter.mockRejectedValueOnce(new Error('403'))
+    const w = mount(AppTopbar, { props: { titre: 'Flash' }, global, attachTo: document.body })
+    await w.find('button.compte').trigger('click')
+    await w.find('button.deconnexion').trigger('click')
+    await w.vm.$nextTick()
+    expect(w.find('[role="alert"]').text()).toContain('La déconnexion a échoué')
+    expect(w.find('button.deconnexion').attributes('disabled')).toBeUndefined()
+    w.unmount()
+  })
+
+  it('nom absent : libellé accessible « Utilisateur », pas « Compte de »', () => {
+    etat.value = { chargee: true, connecte: true, nom: null, roles: [] }
+    const w = mount(AppTopbar, { props: { titre: 'Flash' }, global, attachTo: document.body })
+    expect(w.find('button.compte').attributes('aria-label')).toBe('Compte de Utilisateur')
     w.unmount()
   })
 

@@ -1,4 +1,4 @@
-import { cibleDeconnexion } from '~/utils/session'
+import { terminerSession } from '~/utils/session'
 
 export type Role = 'architecte' | 'decideur' | 'porteur' | 'lecteur'
 type EtatSession = { chargee: boolean; connecte: boolean; nom: string | null; roles: readonly string[] }
@@ -20,16 +20,9 @@ export const useSession = () => {
       etat.value = { chargee: true, connecte: false, nom: null, roles: [] }
     }
   }
-  /** Termine la session ici (jeton CSRF du BFF), puis chez l'IdP si le BFF l'indique. */
+  /** Termine la session (BFF, puis IdP si indiqué). Relance l'erreur si la session n'a pas pu être terminée : l'état reste inchangé. */
   const deconnecter = async (): Promise<void> => {
-    let cible = '/'
-    try {
-      const { csrf } = await $fetch<{ csrf?: string }>('/auth/session')
-      const r = await $fetch<unknown>('/auth/deconnexion', { method: 'POST', headers: csrf === undefined ? {} : { 'x-csrf-token': csrf } })
-      cible = cibleDeconnexion(r)
-    } catch {
-      // Session déjà perdue ou BFF injoignable : on repart de l'accueil, qui relance la connexion.
-    }
+    const { cible } = await terminerSession($fetch as never)
     api.oublier()
     etat.value = { chargee: true, connecte: false, nom: null, roles: [] }
     await navigateTo(cible, { external: true })

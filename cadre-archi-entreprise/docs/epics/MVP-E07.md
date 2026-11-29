@@ -66,3 +66,8 @@
   6. Un rechargement échoué après un ajout de commentaire ou de document remplace la fiche par l'état d'erreur ; 413 et type refusé partagent un message.
   7. Aucune route `/etat` (fournisseur LLM, index) ; panneau assistant : cible seulement.
 - Prochain epic : E08 (écrans).
+
+## Bilan du lot L3 (F04 · Connexion et menu utilisateur)
+- `pnpm verifier` : 1 222 tests, 0 violation. Menu du compte dans la barre haute (nom, rôle, avatar, « Se déconnecter ») et lien « Se connecter » quand la session est perdue.
+- **Audit indépendant fait** : fusion possible après corrections, appliquées : `cibleDeconnexion` refuse tabulations, retours à la ligne, espaces de bord et antislash (`/\t/hote` aurait été lu `//hote`) ; `--couleur-sur-accent` défini dans les thèmes ardoise et chaud (avatar et bouton illisibles sinon) ; une déconnexion qui échoue (403, réseau) n'est plus présentée comme réussie : l'état est conservé et une alerte s'affiche, seul un 401 (session déjà expirée) repart sur l'accueil ; `aria-haspopup` remplacé par `aria-controls`, menu fermé à la navigation, libellé accessible « Utilisateur » sans nom ; `terminerSession` extraite et testée (jeton CSRF, 401, 403, réseau).
+- **Restent** : le lien « Se connecter » n'emporte pas `retour` (cohérent avec le layout, qui redirige sans `retour`) ; pas de fermeture quand le focus quitte le menu ; la maquette 01 ne montre ni nom ni rôle (écart toléré, pas de maquette du menu) ; menu jamais vu dans un navigateur réel (aucun IdP disponible dans la session) ; si le BFF est en panne, le layout peut boucler sur la connexion (antérieur à F04).

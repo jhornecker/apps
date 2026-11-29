@@ -19,7 +19,8 @@
     "inconnu": "Utilisateur",
     "menu": "Compte",
     "deconnecter": "Se déconnecter",
-    "connecter": "Se connecter"
+    "connecter": "Se connecter",
+    "echec": "La déconnexion a échoué : votre session est peut-être encore active. Réessayez."
   },
   "role": {
     "architecte": "Architecte",
