@@ -101,6 +101,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
 
   // Modification à la main : champs validés par la liste blanche du type et le schéma, dans le use case
   const cibleLien = z.strictObject({ type: z.enum(TYPES_LIEN), cible: Id })
+  commande(serveur, deps, 'changerStatut', strict({ id: Id, vers: z.string().max(40), empreinte: optionnel(z.string().max(32)) }), sortieObjet, (c, e) => c.changerStatut({ id: e.id, vers: e.vers, ...(e.empreinte === undefined ? {} : { empreinte: e.empreinte }) }))
   commande(serveur, deps, 'gererLien', z.union([
     strict({ id: Id, action: z.literal('ajouter'), lien: Lien, empreinte: optionnel(z.string().max(32)) }),
     strict({ id: Id, action: z.literal('retirer'), lien: cibleLien, empreinte: optionnel(z.string().max(32)) }),

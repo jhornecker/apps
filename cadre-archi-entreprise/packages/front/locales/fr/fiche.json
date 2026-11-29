@@ -93,7 +93,8 @@
     "id": "ID",
     "regle": "Règle violée",
     "concerne": "Objet concerné",
-    "valeur": "Valeur"
+    "valeur": "Valeur",
+    "modification": "Modification"
   },
   "section": {
     "sortant_vise": "Gaps visés",
@@ -170,5 +171,6 @@
     "version": "Version du {date}",
     "par": "par {auteur}"
   },
-  "bandeau_champ": "{champ} : {valeur}"
+  "bandeau_champ": "{champ} : {valeur}",
+  "valeur_manquante": "valeur non renseignée"
 }

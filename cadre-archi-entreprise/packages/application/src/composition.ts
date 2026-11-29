@@ -9,6 +9,7 @@ import { accepterNcParDerogation, leverNc, ouvrirNc, rattacherNcAGap } from './c
 import { creerEnjeu, creerGap, creerRegle, mettreAJourApplication, modifierRegle } from './commandes/referentiel.ts'
 import { modifierObjet } from './commandes/modifier-objet.ts'
 import { gererLien } from './commandes/gerer-lien.ts'
+import { changerStatut } from './commandes/changer-statut.ts'
 import { adrEnAttente } from './requetes/adr-en-attente.ts'
 import { flash } from './requetes/flash.ts'
 import { lireFiche } from './requetes/fiche.ts'
@@ -70,6 +71,7 @@ export const composerUseCases = (deps: DepsApplication) => {
     genererBrouillonAdr: genererBrouillonAdr(deps),
     modifierObjet: modifierObjet(deps),
     gererLien: gererLien(deps),
+    changerStatut: changerStatut(deps),
     // Non-conformités et référentiel
     ouvrirNc: ouvrirNc(deps),
     accepterNcParDerogation: accepterNcParDerogation(deps),

@@ -18,8 +18,8 @@ export const ATTRIBUTS_LIEN: Readonly<Record<string, readonly ChampForm[]>> = {
   touche: [choix('lien.nature', 'lien_nature', ['cree', 'modifie', 'decommissionne'])],
   evaluee_sur: [choix('lien.evaluation', 'lien_evaluation', ['conforme', 'ecart', 'a_confirmer'])],
   agit_sur: [choix('lien.action', 'lien_action', ['cree', 'modifie', 'deroge'])],
-  // Le serveur vérifie que la valeur appartient au champ (classement TIME ou statut d'application) ; les codes des deux listes sont disjoints.
-  modifie: [choix('lien.champ', 'lien_champ', ['time', 'statut']), choix('lien.valeur', 'lien_valeur', ['tolerate', 'invest', 'migrate', 'eliminate', 'actuelle', 'cible', 'a_decommissionner', 'decommissionnee'])],
+  // La valeur proposée dépend du champ choisi : classement TIME (matrice) ou statut d'application. Le serveur revérifie.
+  modifie: [choix('lien.champ', 'lien_champ', ['time', 'statut']), { cle: 'lien.valeur', kind: 'choix', espace: 'lien_valeur', requis: true, dependDe: { cle: 'lien.champ', options: { time: ['tolerate', 'invest', 'migrate', 'eliminate'], statut: ['actuelle', 'cible', 'a_decommissionner', 'decommissionnee'] } } }],
   decide_pour: [
     { cle: 'lien.bloquant', kind: 'booleen', requis: true },
     { cle: 'lien.requisAvant', kind: 'reference', types: ['revue'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] },

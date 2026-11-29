@@ -36,5 +36,10 @@
     "vide": "Rien à prévisualiser.",
     "aide": "Markdown : titres, listes, liens."
   },
-  "bouton_plus": "Ajouter"
+  "bouton_plus": "Ajouter",
+  "statut": {
+    "changer": "Changer le statut",
+    "menu": "Statuts disponibles",
+    "choisir": "Passer à {statut}"
+  }
 }

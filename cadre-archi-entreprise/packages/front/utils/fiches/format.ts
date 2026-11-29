@@ -36,6 +36,14 @@ export const formaterChamp = (c: ChampVue, o: OutilsFormat): string => {
       return o.t('fiche.note', { n: String(v), max: 10 })
     case 'oui_non':
       return o.t(v === true ? 'fiche.oui' : 'fiche.non')
+    case 'modification': {
+      // « Classement TIME : Migrer » : ce que l'ADR change et la valeur qu'il fixe (une valeur absente, fichier ancien, est dite).
+      const [champ = '', valeur = ''] = String(v).split('|')
+      const nom = o.te(`code.lien_champ.${champ}`) ? o.t(`code.lien_champ.${champ}`) : champ
+      const cle = `code.lien_valeur.${valeur}`
+      const val = valeur === '' ? o.t('fiche.valeur_manquante') : o.te(cle) ? o.t(cle) : valeur
+      return `${nom} : ${val}`
+    }
     case 'texte':
       return String(v)
   }

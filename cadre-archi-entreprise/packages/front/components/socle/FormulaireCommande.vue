@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { construireCorps, lireErreurApi, type ActionConfig, type Saisie } from '~/utils/actions'
+import { construireCorps, lireErreurApi, type ActionConfig, type ChampForm, type Saisie } from '~/utils/actions'
 import ReferenceRecherche from './ReferenceRecherche.vue'
 
 /**
@@ -36,6 +36,15 @@ onBeforeUnmount(() => {
   if (dialogue.value?.open) dialogue.value.close()
   precedent?.focus()
 })
+
+/** Options d'un `choix` : fixes, ou — s'il dépend d'un autre champ — celles du champ déjà choisi (aucune tant qu'il ne l'est pas). */
+const optionsDe = (c: ChampForm): readonly string[] =>
+  c.dependDe === undefined ? (c.options ?? []) : (c.dependDe.options[String(saisie.value[c.dependDe.cle] ?? '')] ?? [])
+// Changer le champ dont dépend un choix efface la valeur choisie : elle ne correspondrait plus.
+for (const c of props.action.champs) {
+  const parent = c.dependDe?.cle
+  if (parent !== undefined) watch(() => saisie.value[parent], () => { saisie.value[c.cle] = '' })
+}
 
 const libelleOption = (espace: string, code: string): string => (te(`choix.${espace}.${code}`) ? t(`choix.${espace}.${code}`) : code)
 
@@ -87,7 +96,7 @@ const valider = async (): Promise<void> => {
           {{ libelleChamp(c.cle) }}<span v-if="c.requis"> *</span>
         </label>
         <select
-          v-if="c.kind === 'choix' && c.options && c.espace"
+          v-if="c.kind === 'choix' && (c.options || c.dependDe) && c.espace"
           :id="`f-${nom(c.cle)}`"
           v-model="saisie[c.cle]"
         >
@@ -95,7 +104,7 @@ const valider = async (): Promise<void> => {
             {{ t('action.choisir') }}
           </option>
           <option
-            v-for="o in c.options"
+            v-for="o in optionsDe(c)"
             :key="o"
             :value="o"
           >

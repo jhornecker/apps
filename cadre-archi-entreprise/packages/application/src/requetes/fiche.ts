@@ -2,6 +2,7 @@ import { err, ok, type Lien, type LienGerable, type LienEntrant, type Objet, typ
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { ResumeObjet } from '../ports/index-objets.ts'
 import { empreinteObjet } from '../commandes/empreinte.ts'
+import { statutsAtteignablesPour } from '../commandes/changer-statut.ts'
 import { liensGerablesPour } from '../commandes/gerer-lien.ts'
 import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -17,6 +18,8 @@ export type Fiche = {
   modifiable: readonly string[]
   /** Liens que **cet utilisateur** peut ajouter ou retirer **dans l'état actuel** (type de lien et types de cibles) ; vide : listes en lecture seule. */
   liensGerables: readonly LienGerable[]
+  /** Statuts que **cet utilisateur** peut choisir d'un clic sur le statut (vide : pas de menu). Le serveur revalide la transition et la cohérence. */
+  statutsAtteignables: readonly string[]
   /** Empreinte du contenu, à renvoyer à `ModifierObjet` pour détecter une modification concurrente. */
   empreinte: string
 }
@@ -42,5 +45,5 @@ export const lireFiche =
       const source = await deps.index.lire(e.source)
       if (source !== undefined) entrants.push({ source: resume(source), lien: e.lien })
     }
-    return ok({ objet, sortants, entrants, modifiable: champsModifiablesPour(objet, acces.valeur), liensGerables: liensGerablesPour(objet, acces.valeur), empreinte: empreinteObjet(objet) })
+    return ok({ objet, sortants, entrants, modifiable: champsModifiablesPour(objet, acces.valeur), liensGerables: liensGerablesPour(objet, acces.valeur), statutsAtteignables: statutsAtteignablesPour(objet, acces.valeur), empreinte: empreinteObjet(objet) })
   }

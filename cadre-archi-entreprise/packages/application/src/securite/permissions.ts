@@ -77,6 +77,8 @@ export const PERMISSIONS = {
   modifierObjet: ARCHITECTE_PORTEUR,
   // Listes de liens d'une fiche : mêmes rôles que la modification (le porteur, sur ses initiatives seulement)
   gererLien: ARCHITECTE_PORTEUR,
+  // Changement de statut d'un clic sur la fiche (statuts directs seulement ; décisions, dérogations et séance ont leurs commandes)
+  changerStatut: ARCHITECTE,
   // Revues
   planifierRevue: ARCHITECTE,
   proposerOrdreDuJour: ARCHITECTE,

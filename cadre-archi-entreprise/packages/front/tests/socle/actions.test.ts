@@ -72,8 +72,8 @@ describe('construireCorps', () => {
     expect(construireCorps(inscrire, { revue: 'REV-2026-12', ordre: 'x' }, 'ADR-001').erreurs).toEqual([{ cle: 'ordre', code: 'nombre_invalide' }])
   })
   it('l’ID de l’objet va dans le champ prévu (NC : `nc`)', () => {
-    const lever = ACTIONS.nc.find((a) => a.cle === 'lever') as ActionConfig
-    expect(construireCorps(lever, {}, 'NC-014').corps).toEqual({ nc: 'NC-014' })
+    const rattacher = ACTIONS.nc.find((a) => a.cle === 'rattacher_gap') as ActionConfig
+    expect(construireCorps(rattacher, { gap: 'g-01' }, 'NC-014').corps).toEqual({ nc: 'NC-014', gap: 'G-01' })
   })
   it('une saisie ne peut pas écraser l’ID ni les constantes', () => {
     const { corps } = construireCorps(viser, { 'lien.cible': 'G-01', 'lien.niveau': 'reduit', id: 'INI-666', action: 'retirer' } as never, 'INI-009')
@@ -86,8 +86,9 @@ describe('construireCorps', () => {
 })
 
 describe('visibilité', () => {
-  it('selon le rôle et l’état : proposer un brouillon, décider un ADR proposé', () => {
-    expect(actionsVisibles('adr', obj('adr', 'brouillon'), ['architecte']).map((a) => a.cle)).toEqual(['proposer', 'generer_slide'])
+  it('selon le rôle et l’état : décider un ADR proposé', () => {
+    // Proposer un brouillon se fait d'un clic sur son statut (`changerStatut`), plus par un bouton.
+    expect(actionsVisibles('adr', obj('adr', 'brouillon'), ['architecte']).map((a) => a.cle)).toEqual(['generer_slide'])
     expect(actionsVisibles('adr', obj('adr', 'propose'), ['architecte']).map((a) => a.cle)).toEqual(['inscrire', 'generer_slide'])
     expect(actionsVisibles('adr', obj('adr', 'propose'), ['decideur']).map((a) => a.cle)).toEqual(['decider'])
     expect(actionsVisibles('adr', obj('adr', 'propose'), ['lecteur'])).toEqual([])

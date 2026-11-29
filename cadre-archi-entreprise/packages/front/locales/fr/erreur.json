@@ -43,7 +43,9 @@
     "lien_decision_prise": "Une décision est déjà prise en revue : l'inscription ne peut plus être retirée.",
     "lien_vers_soi_meme": "Un objet ne peut pas être lié à lui-même.",
     "requis": "Ce champ est obligatoire.",
-    "action_introuvable": "Cette action n'existe plus : rechargez la fiche."
+    "action_introuvable": "Cette action n'existe plus : rechargez la fiche.",
+    "statut_non_direct": "Ce statut ne se choisit pas ici : il passe par une décision, une dérogation ou la séance.",
+    "adr_sans_texte": "Rédigez le texte de l'ADR avant de le proposer."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",

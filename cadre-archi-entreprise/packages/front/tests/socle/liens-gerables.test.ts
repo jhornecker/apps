@@ -69,10 +69,12 @@ describe('listes de liens gérables (configuration)', () => {
 describe('lien modifie : champ et valeur', () => {
   it('la valeur est saisie en même temps que le champ, et affichée dans la liste', () => {
     expect(actionAjoutLien('modifie', ['application']).champs.map((c) => c.cle)).toEqual(['lien.cible', 'lien.champ', 'lien.valeur'])
+    // La valeur proposée dépend du champ : matrice TIME ou statut d'application.
+    expect(actionAjoutLien('modifie', ['application']).champs[2]?.dependDe).toEqual({ cle: 'lien.champ', options: { time: ['tolerate', 'invest', 'migrate', 'eliminate'], statut: ['actuelle', 'cible', 'a_decommissionner', 'decommissionnee'] } })
     const adrApi = construireFiche({ objet: { id: 'ADR-001', type: 'adr', titre: 'x', statut: 'propose' }, sortants: [{ lien: { type: 'modifie', cible: 'APP-001', champ: 'time', valeur: 'migrate' }, cible: null }], entrants: [] })
     const s = adrApi.sections.find((x) => x.cle === 'sortant_modifie')
-    expect(s?.colonnes.map((c) => c.cle)).toEqual(['champ', 'valeur'])
-    expect(s?.lignes[0]?.champs.map((c) => c.valeur)).toEqual(['time', 'migrate'])
+    expect(s?.colonnes.map((c) => c.cle)).toEqual(['modification'])
+    expect(s?.lignes[0]?.champs.map((c) => c.valeur)).toEqual(['time|migrate'])
   })
 })
 

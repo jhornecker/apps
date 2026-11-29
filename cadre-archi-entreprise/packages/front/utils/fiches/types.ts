@@ -20,6 +20,8 @@ export type FicheApi = {
   entrants: readonly { source: ResumeApi; lien: LienApi }[]
   /** Champs que l'utilisateur peut modifier maintenant (liste blanche du serveur) ; vide ou absent : lecture seule. */
   modifiable?: readonly string[]
+  /** Statuts que l'utilisateur peut choisir d'un clic sur le statut ; vide ou absent : pas de menu. */
+  statutsAtteignables?: readonly string[]
   /** Liens que l'utilisateur peut ajouter ou retirer maintenant (type de lien, types de cibles) ; vide ou absent : listes en lecture seule. */
   liensGerables?: readonly { lien: string; cibles: readonly TypeObjet[] }[]
   /** Empreinte du contenu, renvoyée à `modifierObjet` pour détecter une modification concurrente. */
@@ -28,7 +30,7 @@ export type FicheApi = {
 export type VersionApi = { id: string; ref: string; date: string; auteur: string; horsApplication: boolean }
 
 /** Façon d'afficher une valeur : l'affichage traduit les codes et formate dates et nombres (Intl). */
-export type FormatChamp = 'texte' | 'code' | 'date' | 'nombre' | 'annee' | 'echeance' | 'liste' | 'note5' | 'note10' | 'oui_non'
+export type FormatChamp = 'texte' | 'code' | 'date' | 'nombre' | 'annee' | 'echeance' | 'liste' | 'note5' | 'note10' | 'oui_non' | 'modification'
 
 /** Un champ à afficher : `cle` dans l'objet (ou dans le lien) ; `code` = espace de traduction des codes neutres. */
 export type ChampConfig = { cle: string; format: FormatChamp; code?: string }
@@ -55,6 +57,7 @@ export type LigneLienVue = { id: string; type: TypeObjet | undefined; titre: str
 export type SectionVue = { cle: string; sens: 'sortant' | 'entrant'; colonnes: readonly ChampConfig[]; lignes: readonly LigneLienVue[]; gerable?: { lien: string; cibles: readonly TypeObjet[]; inverse?: boolean } }
 export type GroupeCiteVue = { type: TypeObjet; lignes: readonly LigneLienVue[] }
 export type FicheVue = {
+  statutsAtteignables: readonly string[]
   id: string
   type: TypeObjet
   titre: string

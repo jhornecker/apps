@@ -81,7 +81,10 @@ const type = computed(() => typeDeId(id.value))
     class="fiche"
     :data-type="type"
   >
-    <FicheBandeau :fiche="fiche" />
+    <FicheBandeau
+      :fiche="fiche"
+      @change="charger"
+    />
     <ActionsFiche
       :objet="fiche.brut"
       :modifiable="fiche.modifiable"

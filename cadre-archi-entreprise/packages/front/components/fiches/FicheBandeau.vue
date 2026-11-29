@@ -4,6 +4,7 @@ import type { FicheVue } from '~/utils/fiches/types'
 
 /** Bandeau de fiche : type, ID, statut et pastilles décrites par la configuration du type. */
 defineProps<{ fiche: FicheVue }>()
+const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const formater = useFormatChamp()
 </script>
@@ -12,9 +13,13 @@ const formater = useFormatChamp()
   <div class="bandeau">
     <span class="type">{{ t(`fiche.type.${fiche.type}`) }}</span>
     <IdLink :id="fiche.id" />
-    <Pill
+    <MenuStatut
+      :id="fiche.id"
       :type="fiche.type"
-      :code="fiche.statut"
+      :statut="fiche.statut"
+      :atteignables="fiche.statutsAtteignables"
+      :empreinte="fiche.empreinte"
+      @change="emit('change')"
     />
     <Pill
       v-for="c in fiche.bandeau"

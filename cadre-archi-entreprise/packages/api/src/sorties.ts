@@ -20,6 +20,7 @@ export const SortieFiche = z.object({
   sortants: z.array(z.object({ lien: Lien, cible: Resume.nullable() })),
   entrants: z.array(z.object({ source: Resume, lien: Lien })),
   modifiable: z.array(z.string()),
+  statutsAtteignables: z.array(z.string()),
   liensGerables: z.array(z.object({ lien: z.enum(TYPES_LIEN), cibles: z.array(TypeObjet) })),
   empreinte: z.string(),
 }) satisfies z.ZodType<Fiche>

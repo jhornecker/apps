@@ -5,6 +5,8 @@ import { LISTES_INVERSES } from '~/utils/liens'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 
 const valeurDe = (source: Readonly<Record<string, unknown>>, cle: string): Valeur => {
+  // Colonne composée d'un lien `modifie` : champ et valeur ensemble.
+  if (cle === 'modification') return `${String(source['champ'] ?? '')}|${typeof source['valeur'] === 'string' ? source['valeur'] : ''}`
   const v = source[cle]
   if (v === null || v === undefined) return undefined
   if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return v
@@ -94,6 +96,7 @@ export const construireFiche = (fiche: FicheApi): FicheVue => {
     piecesJointes: objet.piecesJointes ?? [],
     brut: objet,
     modifiable: fiche.modifiable ?? [],
+    statutsAtteignables: fiche.statutsAtteignables ?? [],
     empreinte: fiche.empreinte ?? null,
   }
 }

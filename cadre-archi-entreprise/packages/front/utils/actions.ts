@@ -27,6 +27,8 @@ export type ChampForm = {
   statuts?: readonly string[]
   /** `reference` : valeurs littérales proposées en plus des objets (`fin_instruction`), envoyées telles quelles. */
   fixes?: readonly string[]
+  /** `choix` dont les options dépendent d'un autre champ du formulaire (`cle`) : p. ex. la valeur d'un classement ou d'un statut selon le champ visé. */
+  dependDe?: { cle: string; options: Readonly<Record<string, readonly string[]>> }
   /** Valeur initiale (correction d'un import : la valeur actuelle). */
   defaut?: string
 }
@@ -45,14 +47,12 @@ export type ActionConfig = {
 
 const ARCH: readonly Role[] = ['architecte']
 const ARCH_PORTEUR: readonly Role[] = ['architecte', 'porteur']
-const STATUTS_INITIATIVE = ['brouillon', 'en_qualification', 'en_instruction', 'en_arbitrage', 'decidee', 'en_realisation', 'cloturee', 'abandonnee'] as const
 
 const requis = (c: ChampForm): ChampForm => ({ ...c, requis: true })
 const choix = (cle: string, espace: string, options: readonly string[], r = true): ChampForm => ({ cle, kind: 'choix', espace, options, ...(r ? { requis: true } : {}) })
 
 export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
   initiative: [
-    { cle: 'changer_etape', commande: 'changerEtapeInitiative', roles: ARCH, champs: [choix('vers', 'statut_initiative', STATUTS_INITIATIVE)] },
     { cle: 'classer', commande: 'classerInitiative', roles: ARCH, champs: [choix('classement', 'classement_choix', ['cible', 'transitoire', 'tactique', 'hors_trajectoire']), { cle: 'echeance', kind: 'texte', exemple: '2027-T3' }] },
     { cle: 'viser_gap', commande: 'lierInitiative', roles: ARCH, constantes: { action: 'ajouter', 'lien.type': 'vise' }, champs: [requis({ cle: 'lien.cible', kind: 'reference', types: ['gap'] }), choix('lien.niveau', 'lien_niveau', ['reduit', 'contribue'])] },
     { cle: 'toucher_application', commande: 'lierInitiative', roles: ARCH, constantes: { action: 'ajouter', 'lien.type': 'touche' }, champs: [requis({ cle: 'lien.cible', kind: 'reference', types: ['application'] }), choix('lien.nature', 'lien_nature', ['cree', 'modifie', 'decommissionne'])] },
@@ -62,23 +62,18 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
     { cle: 'ouvrir_nc', commande: 'ouvrirNc', roles: ARCH, champId: 'concerne', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'regle', kind: 'reference', types: ['regle'] }), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit'])] },
   ],
   adr: [
-    { cle: 'proposer', commande: 'proposerAdr', roles: ARCH, champs: [], visible: (o) => o.statut === 'brouillon' },
     { cle: 'inscrire', commande: 'inscrireAdrARevue', roles: ARCH, champs: [requis({ cle: 'revue', kind: 'reference', types: ['revue'], statuts: ['planifiee', 'ordre_du_jour_valide'] }), { cle: 'ordre', kind: 'nombre' }, { cle: 'dureeMin', kind: 'nombre' }], visible: (o) => o.statut === 'propose' },
     { cle: 'decider', commande: 'deciderAdr', roles: ['decideur'], champs: [requis({ cle: 'revue', kind: 'reference', types: ['revue'], statuts: ['planifiee', 'ordre_du_jour_valide', 'tenue'] }), choix('issue', 'lien_issue', ['accepte', 'refuse', 'reporte', 'complement_demande']), { cle: 'dateRevue', kind: 'date' }], visible: (o) => o.statut === 'propose' || o.statut === 'accepte' },
     { cle: 'generer_slide', commande: 'genererSlideDecision', roles: ARCH, champs: [] },
     { cle: 'remplacer', commande: 'remplacerAdr', roles: ARCH, champs: [requis({ cle: 'remplacePar', kind: 'reference', types: ['adr'] })], visible: (o) => o.statut === 'accepte' },
   ],
   nc: [
-    { cle: 'lever', commande: 'leverNc', roles: ARCH, champId: 'nc', champs: [], visible: (o) => o.statut !== 'levee' },
     { cle: 'rattacher_gap', commande: 'rattacherNcAGap', roles: ARCH, champId: 'nc', champs: [requis({ cle: 'gap', kind: 'reference', types: ['gap'] })], visible: (o) => o.statut !== 'levee' },
     { cle: 'deroger', commande: 'accepterNcParDerogation', roles: ['decideur'], champId: 'nc', champs: [requis({ cle: 'adr', kind: 'reference', types: ['adr'] }), { cle: 'dateRevue', kind: 'date' }], visible: (o) => o.statut === 'ouverte' },
   ],
   regle: [
-    // Le reste de la règle se modifie par le formulaire commun (« Modifier ») ; ici, seul le changement d'état.
-    { cle: 'changer_statut_regle', commande: 'modifierRegle', roles: ARCH, champs: [choix('statut', 'statut_regle', ['brouillon', 'active', 'retiree'])] },
   ],
   application: [
-    { cle: 'changer_statut_application', commande: 'mettreAJourApplication', roles: ARCH, champs: [choix('statut', 'statut_application', ['actuelle', 'cible', 'a_decommissionner', 'decommissionnee'])] },
   ],
   enjeu: [],
   gap: [],
