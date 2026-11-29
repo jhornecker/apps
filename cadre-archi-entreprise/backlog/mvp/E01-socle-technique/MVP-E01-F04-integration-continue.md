@@ -13,17 +13,20 @@ En tant que développeur, je veux que chaque branche passe lint, typecheck, test
 
 ## Critères d'acceptation
 
-- [ ] Pipeline CI exécutant les 5 vérifications
-- [ ] Échec bloquant sur une vulnérabilité haute
-- [ ] Le lockfile est obligatoire
+- [x] Pipeline CI exécutant les 5 vérifications
+- [x] Échec bloquant sur une vulnérabilité haute
+- [x] Le lockfile est obligatoire
 
 ## Règles métier
 
-_À compléter par l'agent refinement (avec la section de spec citée)._
+- Spec d'epic `docs/epics/MVP-E01.md` (lot L2).
+- Workflow `.github/workflows/cadre-ci.yml` : `verifications` (lockfile, lint, typecheck, test, depcruise, `pnpm audit --audit-level high`), `rendu-python` (pytest), `images` (`docker compose build`).
 
 ## Cas limites
 
-_À compléter par l'agent refinement._
+- Lockfile absent : échec explicite avant toute installation ; `pnpm install --frozen-lockfile` échoue s'il diverge du `package.json`.
+- Les vulnérabilités basses et modérées ne bloquent pas ; hautes et critiques bloquent (Vitest monté pour corriger `tinypool`).
+- Le workflow n'a pas pu être exécuté sur GitHub dans cette session : validé localement commande par commande.
 
 ## Questions ouvertes
 
@@ -31,6 +34,6 @@ _Aucune pour l'instant._
 
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/MVP-E01-F04.md`) si la chaîne le prévoit
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] LLD validé (`docs/lld/MVP-E01-F04.md`) si la chaîne le prévoit
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible
