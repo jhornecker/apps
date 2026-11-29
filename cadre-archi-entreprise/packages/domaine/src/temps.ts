@@ -1,0 +1,25 @@
+import { z } from 'zod'
+
+const estDateReelle = (annee: number, mois: number, jour: number): boolean => {
+  const date = new Date(Date.UTC(annee, mois - 1, jour))
+  return date.getUTCFullYear() === annee && date.getUTCMonth() === mois - 1 && date.getUTCDate() === jour
+}
+
+/** Date ISO `AAAA-MM-JJ`, calendrier vérifié (le 30 février est refusé). Jamais d'objet `Date` dans le domaine. */
+export const DateIso = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((v) => estDateReelle(Number(v.slice(0, 4)), Number(v.slice(5, 7)), Number(v.slice(8, 10))), {
+    message: 'date_inexistante',
+  })
+export type DateIso = z.infer<typeof DateIso>
+
+/** Échéance d'initiative : `2027`, `2027-T3` ou `2027-09-30`. */
+export const Echeance = z.string().regex(/^\d{4}(-T[1-4]|-\d{2}-\d{2})?$/).refine(
+  (v) => v.length !== 10 || DateIso.safeParse(v).success,
+  { message: 'date_inexistante' },
+)
+export type Echeance = z.infer<typeof Echeance>
+
+/** Compare deux dates ISO (ordre lexicographique = ordre chronologique). */
+export const compareDatesIso = (a: DateIso, b: DateIso): number => (a < b ? -1 : a > b ? 1 : 0)
