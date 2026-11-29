@@ -1,7 +1,8 @@
 {
   "application": {
     "nom": "Cadre",
-    "accroche": "Animer la démarche d'architecture : instruire, décider, tracer."
+    "accroche": "Animer la démarche d'architecture : instruire, décider, tracer.",
+    "sous_titre": "Animation d'architecture"
   },
   "accueil": {
     "titre": "Bienvenue dans Cadre",

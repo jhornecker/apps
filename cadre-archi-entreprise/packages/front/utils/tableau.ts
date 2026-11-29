@@ -1,0 +1,33 @@
+export type Sens = 'asc' | 'desc'
+export type Ligne = Readonly<Record<string, unknown>>
+
+const collateur = new Intl.Collator('fr', { numeric: true, sensitivity: 'base' })
+
+const comparer = (a: unknown, b: unknown): number => {
+  const vide = (v: unknown) => v === null || v === undefined || v === ''
+  if (vide(a) || vide(b)) return vide(a) === vide(b) ? 0 : vide(a) ? 1 : -1 // les vides toujours en dernier
+  if (typeof a === 'number' && typeof b === 'number') return a - b
+  return collateur.compare(String(a), String(b))
+}
+
+/** Tri stable sur une colonne ; les valeurs vides restent en bas quel que soit le sens. */
+export const trierLignes = <L extends Ligne>(lignes: readonly L[], cle: string, sens: Sens): L[] =>
+  lignes
+    .map((l, i) => [l, i] as const)
+    .sort(([a, i], [b, j]) => {
+      const va = a[cle]
+      const vb = b[cle]
+      const videA = va === null || va === undefined || va === ''
+      const videB = vb === null || vb === undefined || vb === ''
+      if (videA || videB) return comparer(va, vb) || i - j
+      return (sens === 'asc' ? 1 : -1) * comparer(va, vb) || i - j
+    })
+    .map(([l]) => l)
+
+/** Filtre texte (sans casse ni accents) sur les colonnes données. */
+export const filtrerLignes = <L extends Ligne>(lignes: readonly L[], filtre: string, cles: readonly string[]): L[] => {
+  const normaliser = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  const f = normaliser(filtre.trim())
+  if (f === '') return [...lignes]
+  return lignes.filter((l) => cles.some((c) => normaliser(String(l[c] ?? '')).includes(f)))
+}

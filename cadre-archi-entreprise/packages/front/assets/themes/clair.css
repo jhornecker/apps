@@ -1,19 +1,45 @@
-/* Thème clair (défaut). Les composants n'utilisent que ces variables. */
+/* Thème clair (défaut). Les composants n'utilisent que ces variables, jamais une couleur en dur. */
 :root {
   --fond: #f7f8fa;
   --surface: #ffffff;
+  --surface-douce: #eef1fb;
   --texte: #1d2433;
   --texte-secondaire: #5b6475;
   --couleur-accent: #2f5bea;
+  --couleur-sur-accent: #ffffff;
   --bordure: #e3e6ec;
-  /* Couleurs de statut : identiques dans tous les thèmes. */
+  --ombre: 0 1px 2px rgb(16 24 40 / 6%);
+  --ombre-panneau: 0 8px 24px rgb(16 24 40 / 14%);
+  --couleur-sur-statut: #ffffff;
+  --rayon: 10px;
+  --rayon-petit: 6px;
+  --police: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --police-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Consolas, monospace;
+  --menu-largeur: 15rem;
+  --barre-hauteur: 4rem;
+  /* Couleurs de statut : définies ici seulement, identiques dans tous les thèmes (spec : « couleur fixe partout »). */
   --statut-conforme: #1f9d55;
   --statut-attente: #e08a00;
-  --statut-ecart: #d64545;
+  --statut-ecart: #c93c3c;
   --statut-derogation: #7c4dce;
   --statut-brouillon: #8a93a3;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 body {
   margin: 0;
   background: var(--fond);
+  color: var(--texte);
+  font-family: var(--police);
+  line-height: 1.45;
+}
+a {
+  color: var(--couleur-accent);
+}
+:focus-visible {
+  outline: 2px solid var(--couleur-accent);
+  outline-offset: 2px;
 }

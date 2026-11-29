@@ -11,5 +11,17 @@
   "applications": "Applications",
   "configuration": "Configuration",
   "import": "Import et revue",
-  "parametrage": "Paramétrage"
+  "parametrage": "Paramétrage",
+  "menu": "Menu principal",
+  "bientot_titre": "Cet écran arrive bientôt",
+  "bientot_texte": "La rubrique « {rubrique} » est au menu ; son écran est livré avec l'epic Écrans.",
+  "badge_alerte": "{n} en attente, dont certains depuis plus de 30 jours",
+  "badge": "{n}",
+  "pied_llm": "LLM : {valeur}",
+  "pied_index": "Index : {valeur}",
+  "pied_inconnu": "—",
+  "page_introuvable": "Cette page n'existe pas.",
+  "aller_au_contenu": "Aller au contenu",
+  "page_introuvable_texte": "L'adresse demandée n'existe pas ou n'est plus disponible.",
+  "retour_accueil": "Retour à l'accueil"
 }

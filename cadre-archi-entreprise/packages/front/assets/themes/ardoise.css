@@ -1,0 +1,10 @@
+/* Thème ardoise : gris-bleu sobre. Ne redéfinit jamais les couleurs de statut. */
+:root[data-theme='ardoise'] {
+  --fond: #e9edf2;
+  --surface: #f6f8fa;
+  --surface-douce: #dde4ee;
+  --texte: #1b2430;
+  --texte-secondaire: #4a5668;
+  --couleur-accent: #2d4f8a;
+  --bordure: #cdd5e0;
+}

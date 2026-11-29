@@ -1,0 +1,14 @@
+/* Thème sombre. Ne redéfinit jamais les couleurs de statut. */
+:root[data-theme='sombre'] {
+  --fond: #12151c;
+  --surface: #1b2029;
+  --surface-douce: #252c3a;
+  --texte: #e8ebf2;
+  --texte-secondaire: #a3adbf;
+  --couleur-accent: #7da2ff;
+  --couleur-sur-accent: #0e1320;
+  --bordure: #2c3443;
+  --ombre: 0 1px 2px rgb(0 0 0 / 40%);
+  --ombre-panneau: 0 8px 24px rgb(0 0 0 / 50%);
+  color-scheme: dark;
+}
