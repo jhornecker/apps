@@ -13,6 +13,8 @@ export type ConfigurationApi = {
   readonly tailleMaxImport: number
   /** Taille maximale d'une pièce jointe, en octets. */
   readonly tailleMaxDocument: number
+  /** Alertes par mail : URL publique de Cadre (liens des mails), langue des gabarits, passage du planificateur. */
+  readonly notifications: { readonly lienBase: string; readonly langue: string; readonly intervalleMin: number }
   readonly oidc: { readonly emetteur: string; readonly audience: string; readonly claimGroupes: string }
   /** Identifiants de groupes de l'IdP, par rôle. */
   readonly groupes: Readonly<Record<Role, readonly string[]>>
@@ -50,6 +52,10 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     { nom: 'CADRE_PREPARATION', defaut: './preparation-local' },
     { nom: 'CADRE_IMPORT_TAILLE_MAX', defaut: String(10 * 1024 * 1024), valider: entierEntre(1, 50 * 1024 * 1024) },
     { nom: 'CADRE_DOCUMENTS_TAILLE_MAX', defaut: String(20 * 1024 * 1024), valider: entierEntre(1, 200 * 1024 * 1024) },
+    { nom: 'CADRE_URL_PUBLIQUE', defaut: 'http://localhost:3000', valider: urlSure },
+    { nom: 'CADRE_NOTIFICATIONS_LANGUE', defaut: 'fr', valider: (v: string) => (/^[a-z]{2}$/.test(v) ? undefined : 'code de langue attendu') },
+    // 0 : pas de planificateur (l'envoi reste possible à la demande)
+    { nom: 'CADRE_NOTIFICATIONS_INTERVALLE_MIN', defaut: '60', valider: entierEntre(0, 1440) },
     { nom: 'CADRE_OIDC_ISSUER', obligatoire: true, valider: urlSure },
     { nom: 'CADRE_OIDC_AUDIENCE', obligatoire: true },
     { nom: 'CADRE_OIDC_CLAIM_GROUPES', defaut: 'groups' },
@@ -67,6 +73,11 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     dossierPreparation: p.texte('CADRE_PREPARATION'),
     tailleMaxImport: Number(p.texte('CADRE_IMPORT_TAILLE_MAX')),
     tailleMaxDocument: Number(p.texte('CADRE_DOCUMENTS_TAILLE_MAX')),
+    notifications: {
+      lienBase: p.texte('CADRE_URL_PUBLIQUE').replace(/\/+$/, ''),
+      langue: p.texte('CADRE_NOTIFICATIONS_LANGUE'),
+      intervalleMin: Number(p.texte('CADRE_NOTIFICATIONS_INTERVALLE_MIN')),
+    },
     oidc: {
       emetteur: p.texte('CADRE_OIDC_ISSUER'),
       audience: p.texte('CADRE_OIDC_AUDIENCE'),

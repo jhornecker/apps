@@ -8,7 +8,8 @@ import { THEMES } from '~/utils/themes'
  */
 const { t } = useI18n()
 const { theme } = useTheme()
-const SECTIONS = ['categories', 'questions', 'gravites', 'gabarits', 'llm', 'connecteurs', 'utilisateurs', 'notifications'] as const
+const { aRole } = useSession()
+const SECTIONS = ['categories', 'questions', 'gravites', 'gabarits', 'llm', 'connecteurs', 'utilisateurs'] as const
 </script>
 
 <template>
@@ -34,6 +35,8 @@ const SECTIONS = ['categories', 'questions', 'gravites', 'gabarits', 'llm', 'con
         </li>
       </ul>
     </Carte>
+    <ReglagesNotifications v-if="aRole('architecte')" />
+    <PreferencesNotifications />
     <Carte
       v-for="s in SECTIONS"
       :key="s"

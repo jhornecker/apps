@@ -1,0 +1,51 @@
+{
+  "reglages_titre": "Règles d'alerte",
+  "reglages_aide": "Les alertes partent par mail, avec le titre et le lien de l'objet seulement. Une alerte n'est envoyée qu'une fois par destinataire.",
+  "regle": {
+    "adr_avant_revue": "ADR attendu avant une revue",
+    "revue_proche": "Revue à venir",
+    "dossier_incomplet": "Dossier toujours incomplet"
+  },
+  "actif": "Active",
+  "delai": "Délai (jours avant la revue)",
+  "seuil": "Complétude minimale (sur 10)",
+  "destinataires": "Destinataires",
+  "role": {
+    "architecte": "Architectes",
+    "decideur": "Décideurs",
+    "porteur": "Porteurs",
+    "membre": "Membres de la revue"
+  },
+  "resume_titre": "Résumé hebdomadaire",
+  "resume_actif": "Proposer le résumé hebdomadaire",
+  "resume_jour": "Jour d'envoi",
+  "jour": {
+    "1": "Lundi",
+    "2": "Mardi",
+    "3": "Mercredi",
+    "4": "Jeudi",
+    "5": "Vendredi",
+    "6": "Samedi",
+    "7": "Dimanche"
+  },
+  "adresses_titre": "Adresses",
+  "domaine": "Domaine de messagerie des identifiants absents de l'annuaire (ex. client.fr)",
+  "annuaire": "Annuaire : une ligne par personne, « identifiant ; adresse ; rôles » (rôles facultatifs, séparés par des virgules)",
+  "enregistrer": "Enregistrer les règles",
+  "enregistre": "Règles enregistrées.",
+  "annuaire_invalide": "Ligne d'annuaire invalide : {ligne}",
+  "chargement_echec": "Impossible de charger les règles.",
+  "envoyer": "Envoyer les alertes maintenant",
+  "bilan": "{envoyees} mail(s) d'alerte, {resumes} résumé(s) ; {coupes} destinataire(s) ont coupé leurs alertes ; {sans} sans adresse ; {echecs} échec(s).",
+  "interrompu": "L'envoi s'est arrêté : le service de mail est indisponible. Les alertes restantes partiront au prochain passage.",
+  "preferences_titre": "Mes alertes",
+  "preferences_aide": "Choisissez de recevoir les alertes qui vous concernent, ou de les couper.",
+  "preferences_alertes": "Recevoir les alertes par mail",
+  "preferences_mode": "Fréquence",
+  "mode": {
+    "immediat": "Dès qu'une alerte se déclenche",
+    "hebdomadaire": "Un résumé par semaine (si activé)"
+  },
+  "preferences_enregistre": "Préférences enregistrées.",
+  "preferences_enregistrer": "Enregistrer mes préférences"
+}

@@ -20,10 +20,13 @@ import {
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes, type DepsImport,
 } from './commandes/import.ts'
 import { listerLotsImport, lireLotImport, obtenirGabarit } from './requetes/import.ts'
+import {
+  configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications, type DepsNotifications,
+} from './commandes/notifications.ts'
 import type { StockageDocuments } from './ports/stockage-documents.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & DepsImport & { documents: StockageDocuments; tailleMaxDocument?: number }
+export type DepsApplication = DepsEcriture & DepsImport & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { documents: StockageDocuments; tailleMaxDocument?: number }
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
@@ -82,6 +85,12 @@ export const composerUseCases = (deps: DepsApplication) => {
     validerObjetsImportes: validerObjetsImportes(deps),
     rejeterObjetImporte: rejeterObjetImporte(deps),
     fusionnerObjetImporte: fusionnerObjetImporte(deps),
+    // Notifications
+    envoyerAlertes: envoyerAlertes(deps),
+    lireReglagesNotifications: lireReglagesNotifications(deps),
+    configurerNotifications: configurerNotifications(deps),
+    lirePreferencesNotifications: lirePreferencesNotifications(deps),
+    definirPreferencesNotifications: definirPreferencesNotifications(deps),
     // Revues d'architecture
     planifierRevue: planifierRevue(deps),
     proposerOrdreDuJour: proposerOrdreDuJour(deps),

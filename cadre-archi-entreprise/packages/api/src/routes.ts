@@ -9,7 +9,7 @@ import {
   IssueDecision, Lien, NatureApplication, NcId, NiveauRegle, OrigineEnjeu, PrioriteGap, RequisAvant, RevId, SourceNc, StatutApplication, StatutRegle,
   ClassementTime, Criticite, VerificationRegle, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
   RegId, StatutInitiative, CategorieInitiative, TypeObjet, ClassementInitiative, Echeance, Valeur, SourceReponse,
-  LotImport, ObjetPrepare, ResumeLot,
+  LotImport, ObjetPrepare, ResumeLot, PreferencesNotifications, ReglagesNotifications,
   type Result,
 } from '@cadre/domaine'
 import type { FastifyInstance, FastifyReply } from 'fastify'
@@ -128,6 +128,15 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   }), sortieObjet, (c, e) => c.inscrireAdrARevue(e))
   commande(serveur, deps, 'deciderAdr', strict({ id: AdrId, revue: RevId, issue: IssueDecision, dateRevue: optionnel(DateIso) }), sortieObjet, (c, e) => c.deciderAdr(e))
   commande(serveur, deps, 'remplacerAdr', strict({ id: AdrId, remplacePar: AdrId }), sortieObjet, (c, e) => c.remplacerAdr(e))
+
+  // Notifications (architecte ; préférences : tout rôle)
+  commande(serveur, deps, 'envoyerAlertes', strict({}), z.object({
+    alertes: z.number(), alertesEnvoyees: z.number(), resumesEnvoyes: z.number(), sansAdresse: z.array(z.string()), coupes: z.number(), echecs: z.number(), interrompu: z.boolean(),
+  }), (c) => c.envoyerAlertes())
+  commande(serveur, deps, 'configurerNotifications', ReglagesNotifications, ReglagesNotifications, (c, e) => c.configurerNotifications(e))
+  commande(serveur, deps, 'definirPreferencesNotifications', PreferencesNotifications, PreferencesNotifications, (c, e) => c.definirPreferencesNotifications(e))
+  lecture(serveur, deps, '/notifications/reglages', z.object({}), ReglagesNotifications, (c) => c.lireReglagesNotifications())
+  lecture(serveur, deps, '/notifications/preferences', z.object({}), PreferencesNotifications, (c) => c.lirePreferencesNotifications())
 
   // Revues d'architecture
   commande(serveur, deps, 'planifierRevue', strict({

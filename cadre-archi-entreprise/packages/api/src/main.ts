@@ -1,13 +1,15 @@
 import { mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
-import { DepotFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
+import { DepotFichiers, ParametrageNotificationsFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
+import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notification'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
 import { horlogeSysteme } from './horloge.ts'
+import { demarrerPlanificateur } from './planificateur.ts'
 import { creerServeur, journalAccesJson } from './serveur.ts'
 
 try {
@@ -22,27 +24,41 @@ try {
   for (const type of TYPES_OBJET) objets.push(...(await depot.lister(type)))
   await index.reconstruire(objets)
 
+  const sourceConfiguration = new ConfigurationComposee([new ConfigurationEnv(process.env)])
+  const notification = (await creerNotification(sourceConfiguration).catch((e: unknown) => {
+    throw new ErreurDemarrage(e instanceof Error ? e.message : 'Configuration des notifications invalide.')
+  })) ?? new NotificationAucune()
+  const parametrage = new ParametrageNotificationsFichiers(configuration.racineReferentiel)
+  const application = {
+    depot,
+    index,
+    horloge: horlogeSysteme,
+    journal: journalAccesJson(),
+    documents: new StockageDocumentsFichiers(configuration.racineReferentiel),
+    tailleMaxDocument: configuration.tailleMaxDocument,
+    preparation: new ZonePreparationFichiers(configuration.dossierPreparation),
+    lecteur: new LecteurXlsx(),
+    gabarits: new FabriqueGabaritsXlsx(),
+    tailleMaxImport: configuration.tailleMaxImport,
+    notification,
+    parametrage,
+    envois: parametrage,
+    courrier: { lienBase: configuration.notifications.lienBase, langue: configuration.notifications.langue },
+  }
   const serveur = await creerServeur({
     authentifier: creerVerificateurJetons({
-      emetteur: configuration.oidc.emetteur,
-      audience: configuration.oidc.audience,
-      claimGroupes: configuration.oidc.claimGroupes,
-      groupes: configuration.groupes,
+    emetteur: configuration.oidc.emetteur,
+    audience: configuration.oidc.audience,
+    claimGroupes: configuration.oidc.claimGroupes,
+    groupes: configuration.groupes,
     }),
     debit: configuration.debit,
-    application: {
-      depot,
-      index,
-      horloge: horlogeSysteme,
-      journal: journalAccesJson(),
-      documents: new StockageDocumentsFichiers(configuration.racineReferentiel),
-      tailleMaxDocument: configuration.tailleMaxDocument,
-      preparation: new ZonePreparationFichiers(configuration.dossierPreparation),
-      lecteur: new LecteurXlsx(),
-      gabarits: new FabriqueGabaritsXlsx(),
-      tailleMaxImport: configuration.tailleMaxImport,
-    },
+    application,
   })
+  // Sans mode d'envoi configuré, le planificateur n'a rien à faire.
+  if (!(notification instanceof NotificationAucune)) {
+    demarrerPlanificateur({ intervalleMin: configuration.notifications.intervalleMin, deps: application })
+  }
   await serveur.listen({ host: configuration.hote, port: configuration.port })
   console.info(`api Cadre à l'écoute sur ${configuration.hote}:${String(configuration.port)}`)
 } catch (e) {

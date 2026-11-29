@@ -59,6 +59,12 @@ export const PERMISSIONS = {
   validerObjetsImportes: ARCHITECTE,
   rejeterObjetImporte: ARCHITECTE,
   fusionnerObjetImporte: ARCHITECTE,
+  // Notifications : réglages et envoi à l'architecte ; le choix personnel est ouvert à tout rôle reconnu
+  envoyerAlertes: ARCHITECTE,
+  lireReglagesNotifications: ARCHITECTE,
+  configurerNotifications: ARCHITECTE,
+  lirePreferencesNotifications: TOUS,
+  definirPreferencesNotifications: TOUS,
   // Revues
   planifierRevue: ARCHITECTE,
   proposerOrdreDuJour: ARCHITECTE,

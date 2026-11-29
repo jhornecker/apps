@@ -1,5 +1,6 @@
 import {
   DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, ZonePreparationMemoire, type Utilisateur,
+  JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
 } from '@cadre/application'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { Objet } from '@cadre/domaine'
@@ -7,7 +8,11 @@ import type { FastifyInstance } from 'fastify'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { creerServeur } from '../src/index.ts'
 
-const importDeps = () => ({ preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), gabarits: new FabriqueGabaritsXlsx() })
+const importDeps = () => ({
+  preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), gabarits: new FabriqueGabaritsXlsx(),
+  notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(),
+  courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
+})
 
 const UTILISATEURS: Record<string, Utilisateur> = {
   arch: { id: 'a.durand', roles: ['architecte'] },
@@ -309,5 +314,36 @@ describe('sorties des requêtes sur un jeu peuplé', () => {
       expect(r.json()[0].adrs[0]).toMatchObject({ adr: 'ADR-001', bloquant: true })
     }
     expect((await get('/objets?type=nc')).json()[0].extrait).toMatchObject({ regle: 'REG-SAAS-01', concerne: 'INI-001' })
+  })
+})
+
+describe('routes des notifications', () => {
+  it('l\'architecte lit et configure les réglages ; un porteur est refusé', async () => {
+    const lu = await serveur.inject({ method: 'GET', url: '/notifications/reglages', headers: auth('arch') })
+    expect(lu.statusCode).toBe(200)
+    const ecrit = await post('configurerNotifications', { ...(lu.json() as object), domaineMail: 'client.fr' })
+    expect(ecrit.statusCode).toBe(200)
+    expect(ecrit.json().domaineMail).toBe('client.fr')
+    expect((await serveur.inject({ method: 'GET', url: '/notifications/reglages', headers: auth('porteur') })).statusCode).toBe(403)
+    expect((await post('configurerNotifications', lu.json(), 'porteur')).statusCode).toBe(403)
+  })
+
+  it('refuse un réglage invalide (400) et un champ inconnu', async () => {
+    expect((await post('configurerNotifications', { adrAvantRevue: { delaiJours: 0 } })).statusCode).toBe(400)
+    expect((await post('configurerNotifications', { inconnu: 1 })).statusCode).toBe(400)
+  })
+
+  it('tout rôle règle ses préférences', async () => {
+    const r = await post('definirPreferencesNotifications', { alertes: false, mode: 'hebdomadaire' }, 'lecteur')
+    expect(r.statusCode).toBe(200)
+    const lu = await serveur.inject({ method: 'GET', url: '/notifications/preferences', headers: auth('lecteur') })
+    expect(lu.json()).toEqual({ alertes: false, mode: 'hebdomadaire' })
+  })
+
+  it('envoyerAlertes : bilan pour l\'architecte, 403 pour les autres', async () => {
+    const r = await post('envoyerAlertes', {})
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({ alertes: 0, echecs: 0, interrompu: false })
+    expect((await post('envoyerAlertes', {}, 'decideur')).statusCode).toBe(403)
   })
 })

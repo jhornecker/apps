@@ -21,6 +21,10 @@ export const statutHttp = (erreur: ErreurCommande): number => {
       return 409
     case 'fichier_invalide':
       return 500
+    case 'notification_indisponible':
+      return 503
+    case 'notification_refusee':
+      return 502
     case 'transition_interdite':
     case 'lien_couple_interdit':
     case 'lien_vers_soi_meme':

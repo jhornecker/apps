@@ -1,4 +1,4 @@
-import { DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, ZonePreparationMemoire, type Utilisateur } from '@cadre/application'
+import { DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, ZonePreparationMemoire, JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, type Utilisateur } from '@cadre/application'
 import { classeurVersXlsx, FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { LotImport } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
@@ -24,6 +24,7 @@ beforeEach(async () => {
     application: {
       depot, index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(),
       preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), gabarits: new FabriqueGabaritsXlsx(), tailleMaxImport: 50_000,
+      notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
     },
   })
 })

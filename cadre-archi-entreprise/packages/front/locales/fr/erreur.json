@@ -21,5 +21,7 @@
   "date_revue_passee": "La date de revue doit être postérieure.",
   "adr_sans_issue": "Chaque ADR inscrit doit avoir une issue avant la clôture.",
   "version_introuvable": "Cette version n'existe pas.",
-  "fichier_invalide": "Le fichier de l'objet est illisible."
+  "fichier_invalide": "Le fichier de l'objet est illisible.",
+  "notification_indisponible": "Le service de mail est indisponible. Réessayez plus tard.",
+  "notification_refusee": "Le service de mail a refusé le message."
 }
