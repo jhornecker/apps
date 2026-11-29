@@ -15,3 +15,10 @@ export const avecVerrou = async <T>(cle: string, tache: () => Promise<T>): Promi
     if (FILES.get(cle) === queue) FILES.delete(cle)
   }
 }
+
+/**
+ * Exclusivité de toute écriture du référentiel. Certaines commandes modifient plusieurs objets (décision d'un ADR et
+ * règles qu'il touche, validation d'un ordre du jour) : un verrou unique évite tout entrelacement, sans risque
+ * d'interblocage. Pas de réentrance : une commande ne l'appelle qu'une fois, au plus haut niveau.
+ */
+export const enEcriture = <T>(tache: () => Promise<T>): Promise<T> => avecVerrou('ecritures', tache)

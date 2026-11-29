@@ -23,15 +23,22 @@
 | Routes | `POST /commandes/<usecase>` pour chaque commande (corps JSON validé par zod), `GET` pour les requêtes. Une table `ROUTES` (nom, méthode, schéma d'entrée) ; la route n'appelle que le use case composé pour la requête (`composer(deps, identite)`) |
 | Sortie | Les objets sont renvoyés tels quels (schémas zod du domaine) ; aucune donnée d'authentification |
 | Pièces jointes | Port `StockageDocuments` (déposer, lire), adaptateur mémoire et adaptateur fichiers (`documents/<ID>/<nom régénéré>`). Liste blanche docx, pptx, xlsx, pdf, md, png, jpg ; taille max paramétrable (`CADRE_DOCUMENTS_TAILLE_MAX`, 20 Mo) ; nom = UUID + extension ; téléchargement en `Content-Disposition: attachment` |
-| Numérotation | `INI-NNN`, `ADR-NNN`, `NC-NNN` (max + 1), `G-NN`, `ENJ-NN`, `APP-NNN`, `REG-<FAM>-NN` (DON, INT, BLD, SAAS, COD, SEC), `REV-AAAA-MM` |
+| Numérotation | `INI-NNN`, `ADR-NNN`, `NC-NNN` (max + 1), `G-NN`, `ENJ-NN`, `APP-NNN`, `REG-<FAM>-NN` (DON, INT, BLD, SAAS, COD, SEC), `REV-AAAA-NN` (numéro d'ordre de la séance dans l'année de sa date) |
 
 ## Hypothèses à valider
 
-1. `REV-AAAA-MM` encode le mois de la séance : une seconde séance dans le même mois est refusée (`objet_deja_existant`) tant que le motif d'ID du domaine n'admet que deux chiffres.
+1. `REV-AAAA-NN` : `NN` est le numéro d'ordre de la séance dans l'année (l'exemple `REV-2026-12` de la spec n'est alors pas un mois). Plusieurs instances par mois restent possibles.
 2. Commenter est permis à tout rôle sauf `lecteur`. Joindre un document : architecte et porteur (matrice existante).
 3. `DeciderADR` : l'issue `reporte` ou `complement_demande` laisse l'ADR `propose` et se note sur le lien `inscrit_a` ; `accepte`/`refuse` change son statut. Un ADR reporté deux fois est signalé (F04).
 4. Un ADR accepté qui `agit_sur` une règle incrémente `version` de la règle et pose `origine: adr`.
-5. Les requêtes ne lisent que l'index (CQRS léger) ; les commandes lisent le dépôt.
+5. `RedigerBrouillonADR` crée un brouillon saisi à la main ; la rédaction par l'assistant arrive avec l'epic IA. `ProposerADR` exige un corps non vide.
+6. `ProposerOrdreDuJour` ne modifie rien : il retourne les sujets (ADR requis avant la revue, ADR proposés du plus ancien au plus récent, dérogations échues, initiatives portant une NC majeure). L'ancienneté d'un ADR proposé se mesure depuis sa dernière modification. `ValiderOrdreDuJour` fait foi : il inscrit les ADR retenus, désinscrit les autres et lie les initiatives (`traite`, sans ordre).
+7. `DeciderADR` exige une revue à l'ordre du jour validé ; sur une dérogation échue (ADR déjà accepté), l'issue est tracée sur le lien sans changer le statut. `CloreRevue` exige une issue pour chaque ADR inscrit, et fait passer la séance par `tenue` puis `close`.
+8. Le décideur d'un ADR (`decideur`, texte libre) n'est pas comparé à l'utilisateur qui décide : tout utilisateur de rôle `decideur` peut trancher tout ADR, et un utilisateur à la fois architecte et décideur peut rédiger, proposer et décider seul. Séparation des tâches à trancher avec le client.
+9. `DeciderADR` : seuls les ADR proposés, ou acceptés au titre d'une dérogation (lien `accepte`), reçoivent une issue. Accepter un ADR qui déroge exige un lien `accepte` (date de revue) ; maintenir une dérogation échue exige une nouvelle `dateRevue` postérieure à la séance. Les écritures (ADR puis règles) sont préparées et validées avant la première ; seule une panne technique peut en laisser une moitié.
+10. L'ancienneté d'un ADR proposé se mesure depuis son passage à `propose` (retrouvé dans l'historique). `ProposerOrdreDuJour` retient aussi les ADR requis avant une revue passée, une date échue, ou la fin d'instruction d'une initiative en instruction ou en arbitrage ; les ADR reportés deux fois passent en tête.
+11. Toute écriture du référentiel est exclusive (verrou unique du processus) : une commande qui touche plusieurs objets ne s'entrelace jamais avec une autre. Un déploiement à plusieurs instances d'API demandera un verrou partagé.
+12. Les requêtes ne lisent que l'index (CQRS léger) ; les commandes lisent le dépôt.
 
 ## Critères de sortie de l'epic
 - [ ] `pnpm verifier` passe

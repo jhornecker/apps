@@ -13,7 +13,7 @@ import {
   type Reponse,
   type Result,
 } from '@cadre/domaine'
-import { adrsCourants, avecVerrou, charger, creer, enregistrer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { adrsCourants, enEcriture, charger, creer, enregistrer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 
 type Statut = Initiative['statut']
@@ -26,7 +26,7 @@ const modifierInitiative = async (
   auteur: string,
   modifier: (i: Initiative) => Result<Initiative, ErreurCommande>,
 ): Promise<Result<Initiative, ErreurCommande>> => {
-  return avecVerrou(id, async () => {
+  return enEcriture(async () => {
     const lue = await charger(deps.depot, id, 'initiative')
     if (!lue.ok) return lue
     const final = refuserSiFinal(lue.valeur, FINALS)

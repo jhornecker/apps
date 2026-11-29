@@ -10,6 +10,7 @@ const UTILISATEURS: Record<string, Utilisateur> = {
   arch: { id: 'a.durand', roles: ['architecte'] },
   porteur: { id: 'p.martin', roles: ['porteur'] },
   lecteur: { id: 'l.petit', roles: ['lecteur'] },
+  decideur: { id: 'd.dsi', roles: ['decideur'] },
 }
 const auth = (j: keyof typeof UTILISATEURS) => ({ authorization: `Bearer ${j}` })
 
@@ -154,5 +155,47 @@ describe('erreurs techniques', () => {
     const r = await serveur.inject({ method: 'POST', url: '/commandes/creerInitiative', headers: { ...auth('arch'), 'content-type': 'application/json' }, payload: '{pas du json' })
     expect(r.statusCode).toBe(400)
     expect(r.json().erreur.code).toBe('validation')
+  })
+})
+
+describe('ADR et revues par l\'API', () => {
+  it('parcours : rédiger, proposer, planifier, valider l\'ordre du jour, décider (décideur seul), clore', async () => {
+    await post('creerInitiative', { titre: 'Portail', categorie: 'evolution' })
+    for (const vers of ['en_qualification', 'en_instruction', 'en_arbitrage']) await post('changerEtapeInitiative', { id: 'INI-001', vers })
+    const adr = await post('redigerBrouillonAdr', { titre: 'SaaS', decideur: 'DSI', corps: 'Contexte', initiative: { id: 'INI-001', bloquant: true, requisAvant: 'fin_instruction' } })
+    expect(adr.statusCode).toBe(200)
+    expect((await post('proposerAdr', { id: 'ADR-001' })).json().statut).toBe('propose')
+    const revue = await post('planifierRevue', { instance: 'design_authority', date: '2026-12-03', dureeMin: 60 })
+    expect(revue.json().id).toBe('REV-2026-01')
+
+    const propose = await post('proposerOrdreDuJour', { revue: 'REV-2026-01' })
+    expect(propose.json().sujets).toMatchObject([{ id: 'ADR-001', raisons: ['requis_avant', 'propose_ancien'], signale: false }])
+    const valide = await post('validerOrdreDuJour', { revue: 'REV-2026-01', sujets: [{ id: 'ADR-001', ordre: 1 }] })
+    expect(valide.json()).toMatchObject({ revue: { statut: 'ordre_du_jour_valide' }, adrNonPrets: [] })
+
+    // L'architecte ne décide pas ; le décideur oui.
+    expect((await post('deciderAdr', { id: 'ADR-001', revue: 'REV-2026-01', issue: 'accepte' })).statusCode).toBe(403)
+    const decide = await post('deciderAdr', { id: 'ADR-001', revue: 'REV-2026-01', issue: 'accepte' }, 'decideur')
+    expect(decide.json()).toMatchObject({ statut: 'accepte', modifiePar: 'd.dsi' })
+    expect((await post('deciderAdr', { id: 'ADR-001', revue: 'REV-2026-01', issue: 'refuse' }, 'decideur')).statusCode).toBe(409)
+
+    const clos = await post('cloreRevue', { revue: 'REV-2026-01', actions: [{ libelle: 'Chiffrer', responsable: 'p.martin', echeance: '2026-12-20', statut: 'a_faire' }] })
+    expect(clos.json()).toMatchObject({ statut: 'close' })
+    expect((await post('cloreRevue', { revue: 'REV-2026-01', actions: [] })).statusCode).toBe(409)
+  })
+
+  it('valide les entrées : issue inconnue, date impossible, champ imposé', async () => {
+    expect((await post('deciderAdr', { id: 'ADR-001', revue: 'REV-2026-01', issue: 'peut-etre' }, 'decideur')).statusCode).toBe(400)
+    expect((await post('planifierRevue', { instance: 'design_authority', date: '2026-02-30', dureeMin: 60 })).statusCode).toBe(400)
+    expect((await post('planifierRevue', { instance: 'design_authority', date: '2026-12-03', dureeMin: 60, statut: 'close' })).statusCode).toBe(400)
+    expect((await post('proposerAdr', { id: 'INI-001' })).statusCode).toBe(400)
+  })
+
+  it('traduit les erreurs : 404 objet inconnu, 422 règle du domaine', async () => {
+    expect((await post('proposerAdr', { id: 'ADR-099' })).statusCode).toBe(404)
+    await post('redigerBrouillonAdr', { titre: 'x', decideur: 'DSI', corps: 'x' })
+    await post('proposerAdr', { id: 'ADR-001' })
+    const r = await post('remplacerAdr', { id: 'ADR-001', remplacePar: 'ADR-001' })
+    expect(r.statusCode).toBe(422)
   })
 })

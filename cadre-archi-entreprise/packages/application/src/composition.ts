@@ -3,6 +3,8 @@ import { ajouterCommentaire } from './commandes/ajouter-commentaire.ts'
 import {
   changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle, lierInitiative, renseignerValeur, repondreQualification,
 } from './commandes/initiatives.ts'
+import { deciderAdr, inscrireAdrARevue, proposerAdr, redigerBrouillonAdr, remplacerAdr } from './commandes/adr.ts'
+import { cloreRevue, planifierRevue, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/revues.ts'
 import { reindexer } from './commandes/reindexer.ts'
 import { joindreDocument, telechargerPieceJointe } from './documents/pieces-jointes.ts'
 import { comparerVersions, listerVersions, restaurerVersion } from './historique/usecases.ts'
@@ -35,6 +37,17 @@ export const composerUseCases = (deps: DepsApplication) => {
     classerInitiative: classerInitiative(deps),
     changerEtapeInitiative: changerEtapeInitiative(deps),
     renseignerValeur: renseignerValeur(deps),
+    // ADR
+    redigerBrouillonAdr: redigerBrouillonAdr(deps),
+    proposerAdr: proposerAdr(deps),
+    inscrireAdrARevue: inscrireAdrARevue(deps),
+    deciderAdr: deciderAdr(deps),
+    remplacerAdr: remplacerAdr(deps),
+    // Revues d'architecture
+    planifierRevue: planifierRevue(deps),
+    proposerOrdreDuJour: proposerOrdreDuJour(deps),
+    validerOrdreDuJour: validerOrdreDuJour(deps),
+    cloreRevue: cloreRevue(deps),
   }
 }
 

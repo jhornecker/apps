@@ -1,5 +1,5 @@
 import { err, ok, ObjetId as SchemaObjetId, typeDepuisId, type ErreurMetier, type ObjetId, type PieceJointe, type Result } from '@cadre/domaine'
-import { avecVerrou, charger, enregistrer, validation, type DepsEcriture, type ErreurCommande } from '../commandes/commun.ts'
+import { enEcriture, charger, enregistrer, validation, type DepsEcriture, type ErreurCommande } from '../commandes/commun.ts'
 import type { StockageDocuments } from '../ports/stockage-documents.ts'
 import { autoriser } from '../securite/autoriser.ts'
 
@@ -43,7 +43,7 @@ export const joindreDocument =
     if (entree.contenu.byteLength > (deps.tailleMax ?? TAILLE_MAX_PAR_DEFAUT)) return err({ code: 'piece_jointe_refusee', raison: 'taille' })
     const objetType = SchemaObjetId.safeParse(entree.id).success ? typeDepuisId(entree.id) : null
     if (objetType === null) return err(validation('id', 'id_invalide'))
-    return avecVerrou(entree.id, async () => {
+    return enEcriture(async () => {
       const objet = await charger(deps.depot, entree.id, objetType)
       if (!objet.ok) return objet
       const chemin = await deps.documents.deposer(entree.id, extension, entree.contenu)

@@ -36,6 +36,11 @@ export const PERMISSIONS = {
   inscrireAdrARevue: ARCHITECTE,
   deciderAdr: DECIDEUR,
   remplacerAdr: ARCHITECTE,
+  // Revues
+  planifierRevue: ARCHITECTE,
+  proposerOrdreDuJour: ARCHITECTE,
+  validerOrdreDuJour: ARCHITECTE,
+  cloreRevue: ARCHITECTE,
   // Non-conformités
   ouvrirNc: ARCHITECTE,
   accepterNcParDerogation: DECIDEUR,

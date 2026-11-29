@@ -5,7 +5,7 @@ import {
   type UseCases,
 } from '@cadre/application'
 import {
-  Commentaire, IniId, Lien, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
+  ActionRevue, AdrId, Commentaire, DateIso, InstanceRevue, IniId, IssueDecision, Lien, RequisAvant, RevId, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
   RegId, StatutInitiative, CategorieInitiative, ClassementInitiative, Echeance, Valeur, SourceReponse,
   type Result,
 } from '@cadre/domaine'
@@ -90,6 +90,38 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
       .header('content-type', r.valeur.type)
       .send(Buffer.from(r.valeur.contenu))
   })
+
+  // ADR
+  commande(serveur, deps, 'redigerBrouillonAdr', strict({
+    titre: z.string(), decideur: z.string(), corps: optionnel(z.string()),
+    initiative: optionnel(strict({ id: IniId, bloquant: z.boolean(), requisAvant: optionnel(RequisAvant) })),
+    regles: optionnel(z.array(strict({ regle: RegId, action: z.enum(['cree', 'modifie', 'deroge']) }))),
+  }), sortieObjet, (c, e) => c.redigerBrouillonAdr(e))
+  commande(serveur, deps, 'proposerAdr', strict({ id: AdrId }), sortieObjet, (c, e) => c.proposerAdr(e))
+  commande(serveur, deps, 'inscrireAdrARevue', strict({
+    id: AdrId, revue: RevId, ordre: optionnel(z.number().int().min(1)), dureeMin: optionnel(z.number().int().min(1)),
+  }), sortieObjet, (c, e) => c.inscrireAdrARevue(e))
+  commande(serveur, deps, 'deciderAdr', strict({ id: AdrId, revue: RevId, issue: IssueDecision }), sortieObjet, (c, e) => c.deciderAdr(e))
+  commande(serveur, deps, 'remplacerAdr', strict({ id: AdrId, remplacePar: AdrId }), sortieObjet, (c, e) => c.remplacerAdr(e))
+
+  // Revues d'architecture
+  commande(serveur, deps, 'planifierRevue', strict({
+    instance: InstanceRevue, date: DateIso, dureeMin: z.number().int().min(1), membres: optionnel(z.array(z.string())), titre: optionnel(z.string()),
+  }), sortieObjet, (c, e) => c.planifierRevue(e))
+  commande(serveur, deps, 'proposerOrdreDuJour', strict({ revue: RevId }), z.object({
+    revue: RevId,
+    sujets: z.array(z.object({
+      type: z.enum(['adr', 'initiative']), id: z.string(), raisons: z.array(z.enum(['requis_avant', 'propose_ancien', 'derogation_echue', 'nc_majeure'])),
+      statut: z.string().optional(), attenteJours: z.number().optional(), reports: z.number(), signale: z.boolean(), references: z.array(z.string()),
+    })),
+  }), (c, e) => c.proposerOrdreDuJour(e))
+  commande(serveur, deps, 'validerOrdreDuJour', strict({
+    revue: RevId,
+    sujets: z.array(strict({ id: z.union([AdrId, IniId]), ordre: z.number().int().min(1), dureeMin: optionnel(z.number().int().min(1)) })),
+  }), z.object({ revue: Objet, adrNonPrets: z.array(AdrId) }), (c, e) => c.validerOrdreDuJour(e))
+  commande(serveur, deps, 'cloreRevue', strict({
+    revue: RevId, actions: z.array(ActionRevue), compteRendu: optionnel(z.string()),
+  }), sortieObjet, (c, e) => c.cloreRevue(e))
 
   // Initiatives
   const valeur = Valeur.partial()
