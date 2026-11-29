@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest'
+import { RenduDocumentsHttp, type Fetch } from '../src/index.ts'
+
+const ADR = { id: 'ADR-001', titre: 'T', statut: 'propose', decideur: 'D', contexte: 'c', options: 'o', decision: 'd', consequences: 'q', reglesEnEcart: [{ id: 'REG-A-01', titre: 'R' }] }
+const zip = new Uint8Array([0x50, 0x4b, 3, 4])
+const reponse = (status: number, octets: Uint8Array = zip): Awaited<ReturnType<Fetch>> => ({ status, ok: status < 400, arrayBuffer: async () => octets.buffer.slice(0) as ArrayBuffer })
+
+describe('RenduDocumentsHttp', () => {
+  it('poste la slide en snake_case avec langue et client, et rend les octets', async () => {
+    const vus: { url: string; corps: Record<string, unknown> }[] = []
+    const rendu = new RenduDocumentsHttp({ url: 'http://rendu:8000/', client: 'acme', fetch: async (url, init) => (vus.push({ url, corps: JSON.parse(init.body) as Record<string, unknown> }), reponse(200)) })
+    const r = await rendu.slideDecision({ adr: ADR })
+    expect(r).toEqual({ ok: true, valeur: zip })
+    expect(vus[0]?.url).toBe('http://rendu:8000/rendu/slide-decision')
+    expect(vus[0]?.corps).toMatchObject({ langue: 'fr', client: 'acme', adr: { regles_en_ecart: [{ id: 'REG-A-01' }], initiative: null } })
+  })
+
+  it('poste le pack avec durées et statuts neutres', async () => {
+    let corps: Record<string, unknown> = {}
+    const rendu = new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async (_u, i) => ((corps = JSON.parse(i.body) as Record<string, unknown>), reponse(200)) })
+    await rendu.packRevue({ revue: { id: 'REV-2026-12', titre: 'T', instance: 'design_authority', date: '2026-12-03', dureeMin: 90, membres: ['A'] }, sujets: [{ ordre: 1, id: 'ADR-001', type: 'adr', titre: 'T', dureeMin: 20 }], adrs: [ADR] })
+    expect(corps).toMatchObject({ revue: { duree_min: 90 }, sujets: [{ duree_min: 20, decideur: null }] })
+  })
+
+  it.each([
+    ['réseau coupé', () => Promise.reject(new Error('http://secret')), 'rendu_indisponible'],
+    ['503', async () => reponse(503), 'rendu_indisponible'],
+    ['422', async () => reponse(422), 'rendu_refuse'],
+    ['500', async () => reponse(500), 'rendu_refuse'],
+    ['réponse qui n\'est pas un pptx', async () => reponse(200, new Uint8Array([1, 2, 3])), 'rendu_refuse'],
+  ])('%s', async (_nom, f, code) => {
+    const r = await new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: f }).slideDecision({ adr: ADR })
+    expect(r).toEqual({ ok: false, erreur: { code } })
+  })
+
+  it('refuse une réponse trop grosse', async () => {
+    const r = await new RenduDocumentsHttp({ url: 'http://rendu:8000', tailleMax: 3, fetch: async () => reponse(200) }).slideDecision({ adr: ADR })
+    expect(r.ok).toBe(false)
+  })
+
+  it('coupe aux bornes du service au lieu de provoquer un 422 (titre, textes, listes)', async () => {
+    let corps: { adr: { titre: string; contexte: string; regles_en_ecart: unknown[] }; adrs?: unknown[] } = { adr: { titre: '', contexte: '', regles_en_ecart: [] } }
+    const rendu = new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async (_u, i) => ((corps = JSON.parse(i.body) as typeof corps), reponse(200)) })
+    const grosse = { ...ADR, titre: 'T'.repeat(500), contexte: 'c'.repeat(30_000), reglesEnEcart: Array.from({ length: 80 }, (_, i) => ({ id: `REG-A-${String(i)}`, titre: 'R' })) }
+    await rendu.slideDecision({ adr: grosse })
+    expect(corps.adr.titre).toHaveLength(300)
+    expect(corps.adr.contexte).toHaveLength(20_000)
+    expect(corps.adr.regles_en_ecart).toHaveLength(50)
+    await rendu.packRevue({ revue: { id: 'REV-2026-12', titre: 'T', instance: 'design_authority', date: '2026-12-03', dureeMin: 90, membres: [] }, sujets: [], adrs: Array.from({ length: 150 }, () => ADR) })
+    expect(corps.adrs).toHaveLength(100)
+  })
+
+  it('refuse les redirections, applique un délai et ne laisse fuir ni URL ni secret dans l\'erreur', async () => {
+    let init: Parameters<Fetch>[1] | undefined
+    const r = await new RenduDocumentsHttp({ url: 'http://rendu:8000', delaiMs: 5, fetch: async (_u, i) => { init = i; throw new Error('http://rendu:8000 secret-token') } }).slideDecision({ adr: ADR })
+    expect(init?.redirect).toBe('error')
+    expect(init?.signal.aborted === false || init?.signal.aborted === true).toBe(true)
+    expect(JSON.stringify(r)).not.toMatch(/secret|rendu:8000/)
+  })
+
+  it('refuse sur content-length annoncé trop grand, sans lire le corps', async () => {
+    let lu = false
+    const r = await new RenduDocumentsHttp({
+      url: 'http://rendu:8000', tailleMax: 10,
+      fetch: async () => ({ status: 200, ok: true, headers: { get: () => '999' }, arrayBuffer: async () => ((lu = true), zip.buffer.slice(0) as ArrayBuffer) }),
+    }).slideDecision({ adr: ADR })
+    expect(r.ok).toBe(false)
+    expect(lu).toBe(false)
+  })
+})

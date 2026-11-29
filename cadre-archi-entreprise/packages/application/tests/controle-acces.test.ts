@@ -17,16 +17,17 @@ import {
   restaurerVersion,
   type Action,
   type Identite,
-  StockageDocumentsMemoire,
+  StockageDocumentsMemoire, RenduFactice,
   FabriqueGabaritsMemoire, LecteurClasseurMemoire, ZonePreparationMemoire,
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, listerLotsImport, obtenirGabarit, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
   accepterNcParDerogation, adrEnAttente, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher,
-  cloreRevue, deciderAdr, inscrireAdrARevue, planifierRevue, proposerAdr, proposerOrdreDuJour, redigerBrouillonAdr, remplacerAdr, validerOrdreDuJour,
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
+  genererBrouillonAdr, qualifierDepuisEdb,
+  cloreRevue, deciderAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, proposerAdr, proposerOrdreDuJour, redigerBrouillonAdr, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
 const ID = gap().id as ObjetId
@@ -43,7 +44,7 @@ const base = async (identite: Identite, journal: JournalAccesMemoire) => {
     await depot.ecrire(o, 'x')
     await index.indexer(o)
   }
-  return { depot, index, horloge, identite, journal, documents: new StockageDocumentsMemoire(), preparation: new ZonePreparationMemoire(), lecteur: new LecteurClasseurMemoire(), gabarits: new FabriqueGabaritsMemoire() }
+  return { depot, index, horloge, identite, journal, documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), preparation: new ZonePreparationMemoire(), lecteur: new LecteurClasseurMemoire(), gabarits: new FabriqueGabaritsMemoire() }
 }
 const INI = objets.initiative().id as IniId
 const REV = objets.revue().id as RevId
@@ -117,6 +118,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   flash: async (i, j) => flash(await base(i, j))(),
   matriceGaps: async (i, j) => matriceGaps(await base(i, j))(),
   adrEnAttente: async (i, j) => adrEnAttente(await base(i, j))({ groupe: 'revue' }),
+  qualifierDepuisEdb: async (i, j) => qualifierDepuisEdb(await base(i, j))({ id: INI, documents: [{ nom: 'e.md', nature: 'edb', texte: 'x' }] }),
+  genererBrouillonAdr: async (i, j) => genererBrouillonAdr(await base(i, j))({ initiative: INI, decideur: 'DSI', bloquant: false }),
   redigerBrouillonAdr: async (i, j) => redigerBrouillonAdr(await base(i, j))({ titre: 'x', decideur: 'DSI' }),
   proposerAdr: async (i, j) => proposerAdr(await avec(i, j, objets.adr({ corps: 'x' })))({ id: 'ADR-001' as never }),
   inscrireAdrARevue: async (i, j) => inscrireAdrARevue(await avec(i, j, objets.adr({ statut: 'propose' }), objets.revue()))({ id: 'ADR-001' as never, revue: REV }),
@@ -124,6 +127,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
     deciderAdr(await avec(i, j, objets.adr({ statut: 'propose', liens: [{ type: 'inscrit_a', cible: REV, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide' })))({ id: 'ADR-001' as never, revue: REV, issue: 'accepte' }),
   remplacerAdr: async (i, j) =>
     remplacerAdr(await avec(i, j, objets.adr({ statut: 'accepte' }), objets.adr({ id: 'ADR-002', statut: 'accepte' })))({ id: 'ADR-001' as never, remplacePar: 'ADR-002' as never }),
+  genererSlideDecision: async (i, j) => genererSlideDecision(await avec(i, j, objets.adr()))({ adr: 'ADR-001' as never }),
+  genererPackRevue: async (i, j) => genererPackRevue(await avec(i, j, objets.revue()))({ revue: REV }),
   planifierRevue: async (i, j) => planifierRevue(await base(i, j))({ instance: 'design_authority', date: '2026-12-03', dureeMin: 60 }),
   proposerOrdreDuJour: async (i, j) => proposerOrdreDuJour(await avec(i, j, objets.revue()))({ revue: REV }),
   validerOrdreDuJour: async (i, j) => validerOrdreDuJour(await avec(i, j, objets.revue()))({ revue: REV, sujets: [] }),

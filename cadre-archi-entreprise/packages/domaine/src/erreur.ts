@@ -32,6 +32,9 @@ export type ErreurMetier =
   /** Envoi de mail : service absent (réseau, délai, authentification) ou message refusé. */
   | { readonly code: 'notification_indisponible' }
   | { readonly code: 'notification_refusee' }
+  /** Service de rendu : absent (réseau, délai) ou entrée refusée. */
+  | { readonly code: 'rendu_indisponible' }
+  | { readonly code: 'rendu_refuse' }
   | { readonly code: 'piece_jointe_refusee'; readonly raison: 'type' | 'taille' | 'vide' | 'nom' }
   /** Fichier d'import refusé : `feuille`, `ligne` et `colonne` situent le problème quand il y en a un. */
   | {

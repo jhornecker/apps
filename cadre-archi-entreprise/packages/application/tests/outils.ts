@@ -12,6 +12,7 @@ import {
   JournalEnvoisMemoire,
   NotificationMemoire,
   ParametrageNotificationsMemoire,
+  RenduFactice,
 } from '../src/index.ts'
 
 const communs = { tags: [], creeLe: '2026-11-20', creePar: 'a.durand', modifieLe: '2026-11-28', modifiePar: 'a.durand' }
@@ -53,8 +54,9 @@ export const monde = (roles: readonly Role[] = ['architecte'], id = 'a.durand') 
   const parametrage = new ParametrageNotificationsMemoire()
   const envois = new JournalEnvoisMemoire()
   const courrier = { lienBase: 'https://cadre.exemple.fr', langue: 'fr' }
+  const rendu = new RenduFactice()
   const deps = {
-    depot, index, horloge, journal, identite, documents, preparation, lecteur: new LecteurClasseurMemoire(), gabarits: new FabriqueGabaritsMemoire(),
+    rendu, depot, index, horloge, journal, identite, documents, preparation, lecteur: new LecteurClasseurMemoire(), gabarits: new FabriqueGabaritsMemoire(),
     notification, parametrage, envois, courrier,
   }
   const poser = async (...liste: Objet[]): Promise<void> => {
@@ -63,5 +65,5 @@ export const monde = (roles: readonly Role[] = ['architecte'], id = 'a.durand') 
       await index.indexer(o)
     }
   }
-  return { deps, depot, index, journal, horloge, documents, identite, poser, preparation, notification, parametrage, envois }
+  return { deps, depot, index, journal, horloge, documents, identite, poser, preparation, rendu, notification, parametrage, envois }
 }

@@ -1,9 +1,11 @@
 import { mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
+import { creerAssistant, JournalIaFichier } from '@cadre/adaptateur-assistant'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
 import { DepotFichiers, ParametrageNotificationsFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notification'
+import { RenduDocumentsHttp } from '@cadre/adaptateur-rendu'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { TYPES_OBJET, type Objet } from '@cadre/domaine'
@@ -13,7 +15,8 @@ import { demarrerPlanificateur } from './planificateur.ts'
 import { creerServeur, journalAccesJson } from './serveur.ts'
 
 try {
-  const configuration = await lireConfiguration(new ConfigurationComposee([new ConfigurationEnv(process.env)]))
+  const source = new ConfigurationComposee([new ConfigurationEnv(process.env)])
+  const configuration = await lireConfiguration(source)
 
   // Composition des adaptateurs : c'est le seul endroit qui les connaît.
   const depot = new DepotFichiers(configuration.racineReferentiel, horlogeSysteme)
@@ -24,8 +27,7 @@ try {
   for (const type of TYPES_OBJET) objets.push(...(await depot.lister(type)))
   await index.reconstruire(objets)
 
-  const sourceConfiguration = new ConfigurationComposee([new ConfigurationEnv(process.env)])
-  const notification = (await creerNotification(sourceConfiguration).catch((e: unknown) => {
+  const notification = (await creerNotification(source).catch((e: unknown) => {
     throw new ErreurDemarrage(e instanceof Error ? e.message : 'Configuration des notifications invalide.')
   })) ?? new NotificationAucune()
   const parametrage = new ParametrageNotificationsFichiers(configuration.racineReferentiel)
@@ -40,6 +42,10 @@ try {
     lecteur: new LecteurXlsx(),
     gabarits: new FabriqueGabaritsXlsx(),
     tailleMaxImport: configuration.tailleMaxImport,
+    rendu: new RenduDocumentsHttp({ url: configuration.rendu.url, delaiMs: configuration.rendu.delaiMs, langue: configuration.rendu.langue, client: configuration.rendu.client }),
+    // IA : sans fournisseur configuré, `assistant.actif` est faux et tout passe en mode dégradé.
+    assistant: await creerAssistant(source),
+    traces: new JournalIaFichier(configuration.fichierTracesIa),
     notification,
     parametrage,
     envois: parametrage,

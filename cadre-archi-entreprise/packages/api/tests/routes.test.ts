@@ -1,5 +1,5 @@
 import {
-  DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, ZonePreparationMemoire, type Utilisateur,
+  DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, type Utilisateur,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
 } from '@cadre/application'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
@@ -25,14 +25,16 @@ const auth = (j: keyof typeof UTILISATEURS) => ({ authorization: `Bearer ${j}` }
 let serveur: FastifyInstance
 let depot: DepotObjetsMemoire
 let journal: JournalAccesMemoire
+let rendu: RenduFactice
 
 beforeEach(async () => {
   const horloge = new HorlogeFixe()
   depot = new DepotObjetsMemoire(horloge)
   journal = new JournalAccesMemoire()
+  rendu = new RenduFactice()
   serveur = await creerServeur({
     authentifier: async (j) => UTILISATEURS[j],
-    application: { depot, index: new IndexMemoire(), horloge, journal, documents: new StockageDocumentsMemoire(), tailleMaxDocument: 1024, ...importDeps() },
+    application: { depot, index: new IndexMemoire(), horloge, journal, documents: new StockageDocumentsMemoire(), rendu, tailleMaxDocument: 1024, ...importDeps() },
   })
 })
 
@@ -151,7 +153,7 @@ describe('erreurs techniques', () => {
     }
     const s = await creerServeur({
       authentifier: async (j) => UTILISATEURS[j],
-      application: { depot: casse, index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), ...importDeps() },
+      application: { depot: casse, index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), ...importDeps() },
     })
     const r = await s.inject({ method: 'POST', url: '/commandes/creerInitiative', headers: auth('arch'), payload: { titre: 'x', categorie: 'evolution' } })
     expect(r.statusCode).toBe(500)
@@ -345,5 +347,29 @@ describe('routes des notifications', () => {
     expect(r.statusCode).toBe(200)
     expect(r.json()).toMatchObject({ alertes: 0, echecs: 0, interrompu: false })
     expect((await post('envoyerAlertes', {}, 'decideur')).statusCode).toBe(403)
+  })
+})
+
+describe('routes des sorties pptx', () => {
+  it('génère la slide d\'un ADR et la joint ; rôle insuffisant 403 ; service indisponible 503', async () => {
+    await post('redigerBrouillonAdr', { titre: 'Choix', decideur: 'DSI', corps: '## Contexte\nx' })
+    const ok = await post('genererSlideDecision', { id: 'ADR-001' })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.json()).toMatchObject({ nom: 'decision-ADR-001.pptx', ajoutePar: 'a.durand' })
+    expect((await post('genererSlideDecision', { id: 'ADR-001' }, 'porteur')).statusCode).toBe(403)
+    expect((await post('genererSlideDecision', { id: 'ADR-099' })).statusCode).toBe(404)
+    expect((await post('genererSlideDecision', { id: 'ADR-001', extra: 1 })).statusCode).toBe(400)
+  })
+
+  it('service de rendu absent ou refusant : 503 / 502, aucune pièce jointe écrite (slide et pack)', async () => {
+    await post('redigerBrouillonAdr', { titre: 'Choix', decideur: 'DSI' })
+    await post('planifierRevue', { instance: 'design_authority', date: '2026-12-03', dureeMin: 60 })
+    for (const [erreur, statut] of [[{ code: 'rendu_indisponible' }, 503], [{ code: 'rendu_refuse' }, 502]] as const) {
+      rendu.erreur = erreur
+      expect((await post('genererSlideDecision', { id: 'ADR-001' })).statusCode).toBe(statut)
+      expect((await post('genererPackRevue', { id: 'REV-2026-01' })).statusCode).toBe(statut)
+    }
+    const fiche = await serveur.inject({ method: 'GET', url: '/objets/ADR-001', headers: auth('arch') })
+    expect(JSON.stringify(fiche.json())).not.toContain('decision-ADR-001.pptx')
   })
 })

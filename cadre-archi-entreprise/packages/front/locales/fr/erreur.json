@@ -15,6 +15,8 @@
   "initiative_transitoire_sans_echeance": "Une initiative transitoire exige une échéance.",
   "objet_deja_existant": "Un objet porte déjà cet ID.",
   "piece_jointe_refusee": "Le document est refusé (type ou taille).",
+  "rendu_indisponible": "Le service de génération pptx est indisponible. Réessayez dans un instant.",
+  "rendu_refuse": "Le service de génération pptx a refusé la demande.",
   "import_refuse": "Le fichier d'import est refusé.",
   "inconnue": "L'opération a été refusée par le serveur.",
   "date_revue_requise": "Une dérogation maintenue exige une nouvelle date de revue.",
@@ -23,5 +25,12 @@
   "version_introuvable": "Cette version n'existe pas.",
   "fichier_invalide": "Le fichier de l'objet est illisible.",
   "notification_indisponible": "Le service de mail est indisponible. Réessayez plus tard.",
-  "notification_refusee": "Le service de mail a refusé le message."
+  "notification_refusee": "Le service de mail a refusé le message.",
+  "detail": {
+    "sortie_assistant_invalide": "L'assistant a rendu une réponse inutilisable : rien n'a été écrit, relancez la demande.",
+    "assistant_erreur": "Le fournisseur de l'assistant a refusé la demande : rien n'a été écrit.",
+    "nombre_documents_invalide": "Fournissez entre 1 et 5 documents.",
+    "documents_trop_longs": "Les documents dépassent 200 000 caractères au total.",
+    "document_vide": "Un document est vide."
+  }
 }

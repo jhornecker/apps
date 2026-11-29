@@ -23,10 +23,13 @@ import { listerLotsImport, lireLotImport, obtenirGabarit } from './requetes/impo
 import {
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications, type DepsNotifications,
 } from './commandes/notifications.ts'
+import { genererPackRevue, genererSlideDecision } from './commandes/rendu.ts'
+import { genererBrouillonAdr, qualifierDepuisEdb, type DepsAssistant } from './commandes/assistant.ts'
+import type { RenduDocuments } from './ports/rendu-documents.ts'
 import type { StockageDocuments } from './ports/stockage-documents.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & DepsImport & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { documents: StockageDocuments; tailleMaxDocument?: number }
+export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number }
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
@@ -58,6 +61,9 @@ export const composerUseCases = (deps: DepsApplication) => {
     inscrireAdrARevue: inscrireAdrARevue(deps),
     deciderAdr: deciderAdr(deps),
     remplacerAdr: remplacerAdr(deps),
+    // IA embarquée
+    qualifierDepuisEdb: qualifierDepuisEdb(deps),
+    genererBrouillonAdr: genererBrouillonAdr(deps),
     // Non-conformités et référentiel
     ouvrirNc: ouvrirNc(deps),
     accepterNcParDerogation: accepterNcParDerogation(deps),
@@ -91,6 +97,9 @@ export const composerUseCases = (deps: DepsApplication) => {
     configurerNotifications: configurerNotifications(deps),
     lirePreferencesNotifications: lirePreferencesNotifications(deps),
     definirPreferencesNotifications: definirPreferencesNotifications(deps),
+    // Sorties pptx
+    genererSlideDecision: genererSlideDecision(deps),
+    genererPackRevue: genererPackRevue(deps),
     // Revues d'architecture
     planifierRevue: planifierRevue(deps),
     proposerOrdreDuJour: proposerOrdreDuJour(deps),

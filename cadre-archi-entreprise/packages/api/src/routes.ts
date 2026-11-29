@@ -1,5 +1,8 @@
 import {
   composerUseCases,
+  MAX_CARACTERES,
+  MAX_DOCUMENTS,
+  NATURES_DOCUMENT,
   type DepsApplication,
   type ErreurCommande,
   type UseCases,
@@ -17,6 +20,9 @@ import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
 import { limiteStricte } from './limite.ts'
 import { SortieAdrEnAttente, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieResumes, SortieVersions } from './sorties.ts'
+
+/** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
+export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
 
 export type DepsRoutes = Omit<DepsApplication, 'identite'>
 
@@ -127,6 +133,8 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     id: AdrId, revue: RevId, ordre: optionnel(z.number().int().min(1)), dureeMin: optionnel(z.number().int().min(1)),
   }), sortieObjet, (c, e) => c.inscrireAdrARevue(e))
   commande(serveur, deps, 'deciderAdr', strict({ id: AdrId, revue: RevId, issue: IssueDecision, dateRevue: optionnel(DateIso) }), sortieObjet, (c, e) => c.deciderAdr(e))
+  commande(serveur, deps, 'genererSlideDecision', strict({ id: AdrId }), PieceJointe, (c, e) => c.genererSlideDecision({ adr: e.id }))
+  commande(serveur, deps, 'genererPackRevue', strict({ id: RevId }), PieceJointe, (c, e) => c.genererPackRevue({ revue: e.id }))
   commande(serveur, deps, 'remplacerAdr', strict({ id: AdrId, remplacePar: AdrId }), sortieObjet, (c, e) => c.remplacerAdr(e))
 
   // Notifications (architecte ; préférences : tout rôle)
@@ -240,6 +248,30 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     LotImport,
     (c, e) => c.importerDocuments({ nom: e.nom, contenu: new Uint8Array(Buffer.from(e.contenuBase64, 'base64')) }),
     { bodyLimit: Math.ceil(tailleImport * 1.4) + 4096, config: limiteStricte(5, 60_000) },
+  )
+
+  // IA embarquée : appels coûteux, donc limités plus strictement ; le corps est plafonné (413 au-delà).
+  commande(
+    serveur, deps, 'qualifierDepuisEdb',
+    strict({
+      id: IniId,
+      documents: z.array(strict({ nom: z.string().max(255), nature: z.enum(NATURES_DOCUMENT), texte: z.string().max(MAX_CARACTERES) })).max(MAX_DOCUMENTS),
+    }),
+    z.object({
+      degrade: z.boolean(),
+      appliquees: z.array(z.object({ question: z.enum(QUESTIONS_QUALIFICATION), source: z.enum(NATURES_DOCUMENT), extrait: z.string() })),
+      ignorees: z.array(z.enum(QUESTIONS_QUALIFICATION)),
+      contradictions: z.array(z.object({ question: z.enum(QUESTIONS_QUALIFICATION), detail: z.string() })),
+    }),
+    (c, e) => c.qualifierDepuisEdb(e),
+    { bodyLimit: CORPS_MAX_IA, config: limiteStricte(10, 60_000) },
+  )
+  commande(
+    serveur, deps, 'genererBrouillonAdr',
+    strict({ initiative: IniId, decideur: z.string().max(200), titre: optionnel(z.string().max(300)), bloquant: z.boolean(), requisAvant: optionnel(RequisAvant) }),
+    z.object({ adr: Objet, degrade: z.boolean() }),
+    (c, e) => c.genererBrouillonAdr(e),
+    { config: limiteStricte(10, 60_000) },
   )
   const cleLot = strict({ lot: z.string().max(32), cle: z.string().max(64) })
   commande(serveur, deps, 'corrigerObjetImporte', strict({

@@ -17,6 +17,31 @@ const brouillons = ref<Record<string, { reponse: string; source: string; valide:
 const erreur = ref('')
 const enCours = ref('')
 
+// Proposition par l'assistant : le texte d'un document collé, jamais une pièce jointe (hypothèse 2 de l'epic).
+type Resultat = { degrade: boolean; appliquees: { question: string; source: string; extrait: string }[]; ignorees: string[]; contradictions: { question: string; detail: string }[] }
+const NATURES = ['edb', 'etude_opportunite'] as const
+const doc = ref({ nom: '', nature: 'edb' as (typeof NATURES)[number], texte: '' })
+const resultat = ref<Resultat | undefined>(undefined)
+const erreurAssistant = ref('')
+const proposition = ref(false)
+const proposer = async (): Promise<void> => {
+  if (proposition.value || doc.value.texte.trim() === '') return
+  proposition.value = true
+  erreurAssistant.value = ''
+  resultat.value = undefined
+  try {
+    const nom = doc.value.nom.trim() === '' ? t(`code.source.${doc.value.nature}`) : doc.value.nom.trim()
+    resultat.value = await api.ecrire<Resultat>('commandes/qualifierDepuisEdb', 'POST', { id: props.id, documents: [{ nom, nature: doc.value.nature, texte: doc.value.texte }] })
+    if (!resultat.value.degrade) emit('change')
+  } catch (e) {
+    const err = lireErreurApi(e)
+    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
+    erreurAssistant.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
+  } finally {
+    proposition.value = false
+  }
+}
+
 const courant = (q: string) => {
   const r = props.qualification[q]
   return (brouillons.value[q] ??= { reponse: r?.reponse ?? '', source: r?.source ?? 'saisie', valide: r?.valide ?? false })
@@ -49,6 +74,95 @@ const enregistrer = async (q: string): Promise<void> => {
     >
       {{ erreur }}
     </p>
+    <section
+      v-if="peutRepondre"
+      class="assistant"
+      :aria-label="t('qualification.assistant.titre')"
+    >
+      <h3>{{ t('qualification.assistant.titre') }}</h3>
+      <p class="aide">
+        {{ t('qualification.assistant.aide') }}
+      </p>
+      <div class="ligne">
+        <label>
+          {{ t('qualification.assistant.nature') }}
+          <select v-model="doc.nature">
+            <option
+              v-for="n in NATURES"
+              :key="n"
+              :value="n"
+            >
+              {{ t(`code.source.${n}`) }}
+            </option>
+          </select>
+        </label>
+        <label>
+          {{ t('qualification.assistant.nom') }}
+          <input
+            v-model="doc.nom"
+            type="text"
+            maxlength="255"
+          >
+        </label>
+      </div>
+      <label>
+        <span class="visuel-cache">{{ t('qualification.assistant.texte') }}</span>
+        <textarea
+          v-model="doc.texte"
+          rows="6"
+          maxlength="200000"
+          :placeholder="t('qualification.assistant.texte')"
+        />
+      </label>
+      <button
+        type="button"
+        :disabled="proposition || doc.texte.trim() === ''"
+        @click="proposer"
+      >
+        {{ proposition ? t('action.envoi') : t('qualification.assistant.proposer') }}
+      </button>
+      <p
+        v-if="erreurAssistant"
+        role="alert"
+        class="erreur"
+      >
+        {{ erreurAssistant }}
+      </p>
+      <div
+        v-if="resultat"
+        role="status"
+      >
+        <p v-if="resultat.degrade">
+          {{ t('qualification.assistant.degrade') }}
+        </p>
+        <template v-else>
+          <p>{{ t('qualification.assistant.resultat', { n: resultat.appliquees.length }) }}</p>
+          <ul>
+            <li
+              v-for="a in resultat.appliquees"
+              :key="a.question"
+            >
+              <strong>{{ t(`qualification.question.${a.question}`) }}</strong>
+              — {{ t('qualification.assistant.extrait', { source: t(`code.source.${a.source}`), extrait: a.extrait }) }}
+            </li>
+          </ul>
+          <p v-if="resultat.ignorees.length > 0">
+            {{ t('qualification.assistant.ignorees', { n: resultat.ignorees.length }) }}
+          </p>
+          <template v-if="resultat.contradictions.length > 0">
+            <p>{{ t('qualification.assistant.contradictions') }}</p>
+            <ul>
+              <li
+                v-for="c in resultat.contradictions"
+                :key="c.question"
+              >
+                <strong>{{ t(`qualification.question.${c.question}`) }}</strong> — {{ c.detail }}
+              </li>
+            </ul>
+          </template>
+        </template>
+      </div>
+    </section>
     <ol class="questions">
       <li
         v-for="q in QUESTIONS"
@@ -108,6 +222,9 @@ const enregistrer = async (q: string): Promise<void> => {
 <style scoped>
 .aide { margin: 0 0 1rem; color: var(--texte-secondaire); }
 .erreur { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
+.assistant { display: grid; gap: 0.6rem; margin: 0 0 1.5rem; padding: 1rem; border: 1px dashed var(--bordure); border-radius: var(--rayon-petit); }
+.assistant h3 { margin: 0; }
+input[type='text'] { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .questions { margin: 0; padding-left: 1.2rem; display: grid; gap: 1.1rem; }
 h3 { margin: 0 0 0.4rem; font-size: 0.95rem; }
 textarea { font: inherit; width: 100%; padding: 0.45rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
