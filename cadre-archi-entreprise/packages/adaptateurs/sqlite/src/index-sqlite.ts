@@ -1,0 +1,132 @@
+import Database from 'better-sqlite3'
+import type { Lien, LienEntrant, Objet, ObjetId, TypeObjet } from '@cadre/domaine'
+import type { FiltreListe, Index, ResumeObjet } from '@cadre/application'
+
+const VERSION_SCHEMA = 1
+
+const SCHEMA = `
+CREATE TABLE objets (id TEXT PRIMARY KEY, type TEXT NOT NULL, data BLOB NOT NULL, path TEXT NOT NULL, maj TEXT NOT NULL);
+CREATE TABLE liens (source TEXT NOT NULL, cible TEXT NOT NULL, type TEXT NOT NULL, data BLOB, PRIMARY KEY (source, cible, type));
+CREATE INDEX liens_cible ON liens(cible, type);
+ALTER TABLE objets ADD COLUMN statut TEXT GENERATED ALWAYS AS (data ->> '$.statut') VIRTUAL;
+CREATE INDEX objets_type_statut ON objets(type, statut);
+CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
+`
+
+type LigneResume = { id: string; type: string; titre: string; statut: string }
+type LigneLien = { type: string; cible: string; attributs: string | null; source?: string; sourceType?: string }
+
+const versResume = (l: LigneResume): ResumeObjet => ({ id: l.id as ObjetId, type: l.type as TypeObjet, titre: l.titre, statut: l.statut })
+
+const versLien = (l: LigneLien): Lien => ({ type: l.type, cible: l.cible, ...(l.attributs === null ? {} : (JSON.parse(l.attributs) as object)) }) as Lien
+
+/** Requête FTS5 sûre : chaque mot est cité (préfixe), l'utilisateur ne peut pas injecter de syntaxe. */
+const requeteFts = (texte: string): string | null => {
+  const mots = texte.split(/\s+/).filter(Boolean)
+  return mots.length === 0 ? null : mots.map((m) => `"${m.replace(/"/g, '""')}"*`).join(' ')
+}
+
+export type OptionsIndexSqlite = {
+  /** Chemin du fichier SQLite, ou `:memory:`. */
+  readonly base: string
+  /** Chemin du fichier de l'objet, fourni par la composition. */
+  readonly cheminDe?: (objet: Objet) => string
+}
+
+export class IndexSqlite implements Index {
+  readonly #db: Database.Database
+  readonly #cheminDe: (objet: Objet) => string
+
+  constructor({ base, cheminDe }: OptionsIndexSqlite) {
+    this.#cheminDe = cheminDe ?? ((o) => `${o.type}/${o.id}.md`)
+    this.#db = new Database(base)
+    this.#db.pragma('journal_mode = WAL')
+    this.#preparer()
+  }
+
+  fermer(): void {
+    this.#db.close()
+  }
+
+  async indexer(objet: Objet): Promise<void> {
+    this.#db.transaction(() => this.#inserer(objet))()
+  }
+
+  async retirer(id: ObjetId): Promise<void> {
+    this.#db.transaction(() => this.#supprimer(id))()
+  }
+
+  async reconstruire(objets: Iterable<Objet>): Promise<void> {
+    this.#db.transaction(() => {
+      this.#db.exec('DELETE FROM liens; DELETE FROM objets; DELETE FROM recherche;')
+      for (const o of objets) this.#inserer(o)
+    })()
+  }
+
+  async liensSortants(id: ObjetId): Promise<readonly Lien[]> {
+    const lignes = this.#db
+      .prepare('SELECT type, cible, json(data) AS attributs FROM liens WHERE source = ? ORDER BY rowid')
+      .all(id) as LigneLien[]
+    return lignes.map(versLien)
+  }
+
+  async liensEntrants(id: ObjetId): Promise<readonly LienEntrant[]> {
+    const lignes = this.#db
+      .prepare(
+        `SELECT l.source AS source, o.type AS sourceType, l.type AS type, l.cible AS cible, json(l.data) AS attributs
+         FROM liens l JOIN objets o ON o.id = l.source WHERE l.cible = ? ORDER BY l.source, l.type`,
+      )
+      .all(id) as LigneLien[]
+    return lignes.map((l) => ({ source: l.source as ObjetId, sourceType: l.sourceType as TypeObjet, lien: versLien(l) }))
+  }
+
+  async lister(type: TypeObjet, filtre: FiltreListe = {}): Promise<readonly ResumeObjet[]> {
+    const lignes =
+      filtre.statut === undefined
+        ? this.#db.prepare("SELECT id, type, data ->> '$.titre' AS titre, statut FROM objets WHERE type = ? ORDER BY id").all(type)
+        : this.#db
+            .prepare("SELECT id, type, data ->> '$.titre' AS titre, statut FROM objets WHERE type = ? AND statut = ? ORDER BY id")
+            .all(type, filtre.statut)
+    return (lignes as LigneResume[]).map(versResume)
+  }
+
+  async rechercher(texte: string): Promise<readonly ResumeObjet[]> {
+    const requete = requeteFts(texte)
+    if (requete === null) return []
+    const lignes = this.#db
+      .prepare(
+        `SELECT o.id AS id, o.type AS type, o.data ->> '$.titre' AS titre, o.statut AS statut
+         FROM recherche r JOIN objets o ON o.id = r.id WHERE recherche MATCH ? ORDER BY rank, o.id`,
+      )
+      .all(requete) as LigneResume[]
+    return lignes.map(versResume)
+  }
+
+  #preparer(): void {
+    const version = this.#db.pragma('user_version', { simple: true }) as number
+    if (version === VERSION_SCHEMA) return
+    // Index jetable : un schéma différent est supprimé puis reconstruit depuis les fichiers.
+    this.#db.exec('DROP TABLE IF EXISTS recherche; DROP TABLE IF EXISTS liens; DROP TABLE IF EXISTS objets;')
+    this.#db.exec(SCHEMA)
+    this.#db.pragma(`user_version = ${VERSION_SCHEMA}`)
+  }
+
+  #supprimer(id: string): void {
+    this.#db.prepare('DELETE FROM liens WHERE source = ?').run(id)
+    this.#db.prepare('DELETE FROM recherche WHERE id = ?').run(id)
+    this.#db.prepare('DELETE FROM objets WHERE id = ?').run(id)
+  }
+
+  #inserer(objet: Objet): void {
+    const { liens, corps, ...entete } = objet
+    this.#supprimer(objet.id)
+    this.#db
+      .prepare('INSERT INTO objets (id, type, data, path, maj) VALUES (?, ?, jsonb(?), ?, ?)')
+      .run(objet.id, objet.type, JSON.stringify(entete), this.#cheminDe(objet), objet.modifieLe)
+    const lien = this.#db.prepare('INSERT OR REPLACE INTO liens (source, cible, type, data) VALUES (?, ?, ?, jsonb(?))')
+    for (const { type, cible, ...attributs } of liens) {
+      lien.run(objet.id, cible, type, Object.keys(attributs).length === 0 ? null : JSON.stringify(attributs))
+    }
+    this.#db.prepare('INSERT INTO recherche (id, titre, corps) VALUES (?, ?, ?)').run(objet.id, objet.titre, corps)
+  }
+}
