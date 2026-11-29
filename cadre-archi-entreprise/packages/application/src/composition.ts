@@ -4,7 +4,7 @@ import {
   changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle, lierInitiative, renseignerValeur, repondreQualification,
 } from './commandes/initiatives.ts'
 import { deciderAdr, inscrireAdrARevue, proposerAdr, redigerBrouillonAdr, remplacerAdr } from './commandes/adr.ts'
-import { cloreRevue, gererActionRevue, planifierRevue, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/revues.ts'
+import { cloreRevue, gererActionRevue, planifierRevue, redigerCompteRendu, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/revues.ts'
 import { accepterNcParDerogation, leverNc, ouvrirNc, rattacherNcAGap } from './commandes/non-conformites.ts'
 import { creerEnjeu, creerGap, creerRegle, mettreAJourApplication, modifierRegle } from './commandes/referentiel.ts'
 import { modifierObjet } from './commandes/modifier-objet.ts'
@@ -112,6 +112,7 @@ export const composerUseCases = (deps: DepsApplication) => {
     validerOrdreDuJour: validerOrdreDuJour(deps),
     cloreRevue: cloreRevue(deps),
     gererActionRevue: gererActionRevue(deps),
+    redigerCompteRendu: redigerCompteRendu(deps),
   }
 }
 

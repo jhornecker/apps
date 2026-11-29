@@ -82,6 +82,7 @@ export const PERMISSIONS = {
   validerOrdreDuJour: ARCHITECTE,
   cloreRevue: ARCHITECTE,
   gererActionRevue: ARCHITECTE,
+  redigerCompteRendu: ARCHITECTE,
   // Non-conformités
   ouvrirNc: ARCHITECTE,
   accepterNcParDerogation: DECIDEUR,

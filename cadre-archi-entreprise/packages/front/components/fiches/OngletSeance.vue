@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi, type ActionConfig } from '~/utils/actions'
 import { estId, typeDeId } from '~/utils/ids'
-import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
 import type { FicheVue } from '~/utils/fiches/types'
 import type { Reference } from '~/utils/references'
 import { configActionRevue, corpsRetraitAction, type ActionSuivi } from '~/utils/revues'
+import BoutonPlus from '~/components/socle/BoutonPlus.vue'
+import RechercheSujet from '~/components/fiches/RechercheSujet.vue'
+import ZoneMarkdown from '~/components/socle/ZoneMarkdown.vue'
 
 /**
  * Fiche séance : ordre du jour (proposé automatiquement, l'architecte retient et valide), ADR inscrits avec leur issue,
@@ -21,7 +23,6 @@ const api = useApi()
 
 const propositions = ref<readonly Sujet[]>([])
 const retenus = ref<Record<string, boolean>>({})
-const compteRendu = ref('')
 const message = ref('')
 const occupe = ref(false)
 const decision = ref<{ config: ActionConfig; idObjet: string } | undefined>(undefined)
@@ -30,31 +31,49 @@ const cloturee = computed(() => props.fiche.statut === 'close')
 /** Statuts de la séance : l'ordre du jour se valide avant la séance ; on décide et on clôt une fois l'ordre du jour validé. */
 const odjValide = computed(() => props.fiche.statut === 'ordre_du_jour_valide' || props.fiche.statut === 'tenue')
 const nonPrets = ref<readonly string[]>([])
-type Action = { libelle: string; responsable: string; echeance: string; statut: 'a_faire' }
-const nouvelles = ref<Action[]>([])
-const brouillonAction = ref({ libelle: '', responsable: '', echeance: '' })
-const ajouterAction = (): void => {
-  const b = brouillonAction.value
-  if (b.libelle.trim() === '' || b.responsable.trim() === '' || b.echeance === '') return
-  nouvelles.value.push({ libelle: b.libelle.trim(), responsable: b.responsable.trim(), echeance: b.echeance, statut: 'a_faire' })
-  brouillonAction.value = { libelle: '', responsable: '', echeance: '' }
-}
 const peutGerer = computed(() => aRole('architecte'))
-/** Sujet ajouté à la main par recherche (ADR ou initiative) : il rejoint la liste proposée, coché, avant validation. */
-const ajout = ref('')
+/** Écran de recherche (bouton +) : un sujet choisi rejoint la liste proposée, coché, avant validation. */
+const recherche = ref(false)
 const ajoute = (r: Reference): void => {
   const type = typeDeId(r.id)
-  if ((type === 'adr' || type === 'initiative') && !propositions.value.some((s) => s.id === r.id)) {
+  if ((type === 'adr' || type === 'initiative') && !propositions.value.some((x) => x.id === r.id)) {
     propositions.value = [...propositions.value, { type, id: r.id, titre: r.titre, raisons: ['ajout_manuel'], reports: 0, signale: false }]
     retenus.value = { ...retenus.value, [r.id]: true }
   }
 }
-watch(ajout, (id) => {
-  if (id !== '') ajout.value = ''
-})
 /** Actions de suivi : ajout, modification et suppression à tout moment (revue close comprise). */
 const actionsSuivi = computed(() => (Array.isArray(props.fiche.brut['actions']) ? (props.fiche.brut['actions'] as ActionSuivi[]) : []))
 const edition = ref<{ config: ActionConfig } | undefined>(undefined)
+/** Changer le statut d'une action se fait sur place, sans dialogue : c'est le geste le plus fréquent. */
+const changerStatut = async (i: number, a: ActionSuivi, statut: string): Promise<void> => {
+  message.value = ''
+  try {
+    await api.ecrire('commandes/gererActionRevue', 'POST', { revue: props.fiche.id, operation: 'modifier', index: i, action: { ...a, statut } })
+    emit('change')
+  } catch (e) {
+    erreur(e)
+  }
+}
+/** Compte rendu : lecture rendue en markdown ; « Modifier » ouvre la zone d'écriture (écrire / aperçu). */
+const crEdition = ref(false)
+const crTexte = ref('')
+const ouvrirCr = (): void => {
+  crTexte.value = props.fiche.corps ?? ''
+  crEdition.value = true
+}
+const enregistrerCr = async (): Promise<void> => {
+  occupe.value = true
+  message.value = ''
+  try {
+    await api.ecrire('commandes/redigerCompteRendu', 'POST', { revue: props.fiche.id, compteRendu: crTexte.value })
+    crEdition.value = false
+    emit('change')
+  } catch (e) {
+    erreur(e)
+  } finally {
+    occupe.value = false
+  }
+}
 const supprimer = async (index: number): Promise<void> => {
   message.value = ''
   try {
@@ -106,7 +125,7 @@ const clore = async (): Promise<void> => {
   occupe.value = true
   message.value = ''
   try {
-    await api.ecrire('commandes/cloreRevue', 'POST', { revue: props.fiche.id, actions: nouvelles.value, ...(compteRendu.value.trim() ? { compteRendu: compteRendu.value.trim() } : {}) })
+    await api.ecrire('commandes/cloreRevue', 'POST', { revue: props.fiche.id, actions: [] })
     emit('change')
   } catch (e) {
     erreur(e)
@@ -132,6 +151,15 @@ const decider = (adr: string): void => {
       {{ message }}
     </p>
     <Carte :titre="t('seance.odj')">
+      <template
+        v-if="peutGerer && !cloturee"
+        #action
+      >
+        <BoutonPlus
+          :libelle="t('seance.ajouter_sujet_bouton')"
+          @click="recherche = true"
+        />
+      </template>
       <p
         v-if="fiche.brut['ordreDuJourValideLe']"
         class="info"
@@ -184,16 +212,6 @@ const decider = (adr: string): void => {
         </li>
       </ol>
       <template v-if="peutGerer && !cloturee">
-        <div class="ajout">
-          <label for="seance-ajout">{{ t('seance.ajouter_sujet') }}</label>
-          <ReferenceRecherche
-            id="seance-ajout"
-            v-model="ajout"
-            :types="['adr', 'initiative']"
-            pour="ordre_du_jour"
-            @selectionne="ajoute"
-          />
-        </div>
         <div
           v-if="propositions.length > 0"
           class="propositions"
@@ -245,104 +263,153 @@ const decider = (adr: string): void => {
         v-if="peutGerer"
         #action
       >
-        <button
-          type="button"
-          class="btn-action"
+        <BoutonPlus
+          :libelle="t('seance.action_ajouter')"
           @click="edition = { config: configActionRevue('ajouter') }"
-        >
-          {{ t('seance.action_ajouter') }}
-        </button>
+        />
       </template>
       <EtatVide
         v-if="actionsSuivi.length === 0"
         :titre="t('seance.aucune_action')"
-        :texte="''"
+        :texte="t('seance.actions_aide')"
       />
-      <ul
+      <table
         v-else
-        class="liste actions-suivi"
+        class="actions-suivi"
       >
-        <li
-          v-for="(a, i) in actionsSuivi"
-          :key="i"
-        >
-          <span>{{ a.libelle }} · {{ a.responsable }} · {{ a.echeance }}</span>
-          <span class="statut-action">{{ te(`code.statut_action.${a.statut}`) ? t(`code.statut_action.${a.statut}`) : a.statut }}</span>
-          <template v-if="peutGerer">
-            <button
-              type="button"
-              class="btn-action"
-              :aria-label="t('seance.action_modifier_libelle', { libelle: a.libelle })"
-              @click="edition = { config: configActionRevue('modifier', a, i) }"
+        <thead>
+          <tr>
+            <th scope="col">
+              {{ t('seance.col_action') }}
+            </th>
+            <th scope="col">
+              {{ t('seance.col_responsable') }}
+            </th>
+            <th scope="col">
+              {{ t('seance.col_echeance') }}
+            </th>
+            <th scope="col">
+              {{ t('seance.col_statut') }}
+            </th>
+            <th
+              v-if="peutGerer"
+              scope="col"
+              class="visuel-cache"
             >
-              {{ t('seance.action_modifier') }}
-            </button>
-            <button
-              type="button"
-              class="btn-action"
-              :aria-label="t('seance.action_supprimer_libelle', { libelle: a.libelle })"
-              @click="supprimer(i)"
+              {{ t('action.actions') }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="(a, i) in actionsSuivi"
+            :key="i"
+            :class="{ termine: a.statut !== 'a_faire' }"
+          >
+            <td class="libelle">
+              {{ a.libelle }}
+            </td>
+            <td>{{ a.responsable }}</td>
+            <td>{{ a.echeance }}</td>
+            <td>
+              <select
+                v-if="peutGerer"
+                :value="a.statut"
+                :aria-label="t('seance.statut_action_libelle', { libelle: a.libelle })"
+                @change="changerStatut(i, a, ($event.target as HTMLSelectElement).value)"
+              >
+                <option
+                  v-for="o in ['a_faire', 'fait', 'abandonne']"
+                  :key="o"
+                  :value="o"
+                >
+                  {{ t(`choix.statut_action.${o}`) }}
+                </option>
+              </select>
+              <template v-else>
+                {{ te(`code.statut_action.${a.statut}`) ? t(`code.statut_action.${a.statut}`) : a.statut }}
+              </template>
+            </td>
+            <td
+              v-if="peutGerer"
+              class="gestes"
             >
-              {{ t('seance.action_supprimer') }}
-            </button>
-          </template>
-        </li>
-      </ul>
+              <button
+                type="button"
+                class="discret"
+                :aria-label="t('seance.action_modifier_libelle', { libelle: a.libelle })"
+                @click="edition = { config: configActionRevue('modifier', a, i) }"
+              >
+                {{ t('seance.action_modifier') }}
+              </button>
+              <button
+                type="button"
+                class="discret danger"
+                :aria-label="t('seance.action_supprimer_libelle', { libelle: a.libelle })"
+                @click="supprimer(i)"
+              >
+                {{ t('seance.action_supprimer') }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </Carte>
-    <Carte
-      v-if="fiche.corps || (peutGerer && odjValide && !cloturee)"
-      :titre="t('seance.compte_rendu')"
-    >
+    <Carte :titre="t('seance.compte_rendu')">
+      <template
+        v-if="peutGerer && !crEdition"
+        #action
+      >
+        <button
+          type="button"
+          class="discret"
+          @click="ouvrirCr"
+        >
+          {{ t('seance.modifier_cr') }}
+        </button>
+      </template>
+      <div
+        v-if="crEdition"
+        class="cr-edition"
+      >
+        <ZoneMarkdown
+          id="compte-rendu"
+          v-model="crTexte"
+          :libelle="t('seance.compte_rendu')"
+          :placeholder="t('seance.compte_rendu_aide')"
+          @envoyer="enregistrerCr"
+        />
+        <div class="gestes-cr">
+          <button
+            type="button"
+            :disabled="occupe"
+            @click="enregistrerCr"
+          >
+            {{ t('seance.enregistrer_cr') }}
+          </button>
+          <button
+            type="button"
+            class="discret"
+            @click="crEdition = false"
+          >
+            {{ t('seance.annuler_cr') }}
+          </button>
+        </div>
+      </div>
       <Markdown
-        v-if="fiche.corps"
+        v-else-if="fiche.corps"
         :source="fiche.corps"
       />
+      <p
+        v-else
+        class="info"
+      >
+        {{ t('seance.cr_vide') }}
+      </p>
       <div
         v-if="peutGerer && odjValide && !cloturee"
         class="cloture"
       >
-        <fieldset class="nouvelle">
-          <legend>{{ t('seance.nouvelle_action') }}</legend>
-          <ul v-if="nouvelles.length > 0">
-            <li
-              v-for="(a, i) in nouvelles"
-              :key="i"
-            >
-              {{ a.libelle }} · {{ a.responsable }} · {{ a.echeance }}
-            </li>
-          </ul>
-          <input
-            v-model="brouillonAction.libelle"
-            type="text"
-            :placeholder="t('seance.action_libelle')"
-            :aria-label="t('seance.action_libelle')"
-          >
-          <input
-            v-model="brouillonAction.responsable"
-            type="text"
-            :placeholder="t('seance.action_responsable')"
-            :aria-label="t('seance.action_responsable')"
-          >
-          <input
-            v-model="brouillonAction.echeance"
-            type="date"
-            :aria-label="t('seance.action_echeance')"
-          >
-          <button
-            type="button"
-            @click="ajouterAction"
-          >
-            {{ t('seance.ajouter_action') }}
-          </button>
-        </fieldset>
-        <label>
-          <span class="visuel-cache">{{ t('seance.compte_rendu') }}</span>
-          <textarea
-            v-model="compteRendu"
-            rows="5"
-            :placeholder="t('seance.compte_rendu_aide')"
-          />
-        </label>
         <button
           type="button"
           :disabled="occupe"
@@ -359,6 +426,12 @@ const decider = (adr: string): void => {
       @fait="edition = undefined; emit('change')"
       @ferme="edition = undefined"
     />
+    <RechercheSujet
+      v-if="recherche"
+      :deja-pris="[...inscrits.map((l) => l.id), ...propositions.map((x) => x.id)]"
+      @ajoute="ajoute"
+      @ferme="recherche = false"
+    />
     <FormulaireCommande
       v-if="decision"
       :action="decision.config"
@@ -373,20 +446,24 @@ const decider = (adr: string): void => {
 .seance { display: grid; gap: 1.25rem; }
 .erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 .info { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
-.sujets, .liste, ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.6rem; }
-.actions-suivi { list-style: none; padding: 0; }
-.actions-suivi li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
-.statut-action { color: var(--texte-secondaire); }
-.btn-action { margin-top: 0; padding: 0.15rem 0.7rem; }
+.sujets, ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.6rem; }
 .sujets li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .issue { font-weight: 600; }
 h3 { margin: 1rem 0 0.4rem; font-size: 0.95rem; }
 .propositions ul { list-style: none; padding: 0; }
-textarea { font: inherit; width: 100%; padding: 0.5rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-.nouvelle { display: grid; gap: 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: 0.75rem; width: 100%; }
-.nouvelle input { font: inherit; padding: 0.35rem 0.55rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-.cloture { display: grid; gap: 0.6rem; justify-items: start; margin-top: 0.75rem; }
-button { font: inherit; padding: 0.4rem 1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; margin-top: 0.5rem; }
+.cloture { display: flex; margin-top: 1rem; }
+.cr-edition { display: grid; gap: 0.75rem; }
+.gestes-cr { display: flex; gap: 0.6rem; }
+.actions-suivi { width: 100%; border-collapse: collapse; }
+.actions-suivi th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); padding: 0.35rem 0.5rem; }
+.actions-suivi td { padding: 0.55rem 0.5rem; border-top: 1px solid var(--bordure); vertical-align: middle; }
+.actions-suivi .libelle { font-weight: 600; width: 40%; }
+.actions-suivi tr.termine .libelle { font-weight: 400; color: var(--texte-secondaire); text-decoration: line-through; }
+.gestes { white-space: nowrap; text-align: right; }
+select { font: inherit; padding: 0.25rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+button { font: inherit; padding: 0.4rem 1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
+button.discret { background: var(--surface); color: var(--couleur-accent); padding: 0.2rem 0.7rem; }
+button.danger { border-color: color-mix(in srgb, var(--statut-ecart) 60%, var(--bordure)); color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

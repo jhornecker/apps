@@ -27,7 +27,7 @@ import {
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
   genererBrouillonAdr, qualifierDepuisEdb,
-  cloreRevue, gererActionRevue, deciderAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, proposerAdr, proposerOrdreDuJour, redigerBrouillonAdr, remplacerAdr, validerOrdreDuJour,
+  cloreRevue, gererActionRevue, redigerCompteRendu, deciderAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, proposerAdr, proposerOrdreDuJour, redigerBrouillonAdr, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
 const ID = gap().id as ObjetId
@@ -137,6 +137,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   proposerOrdreDuJour: async (i, j) => proposerOrdreDuJour(await avec(i, j, objets.revue()))({ revue: REV }),
   validerOrdreDuJour: async (i, j) => validerOrdreDuJour(await avec(i, j, objets.revue()))({ revue: REV, sujets: [] }),
   gererActionRevue: async (i, j) => gererActionRevue(await avec(i, j, objets.revue()))({ revue: REV, operation: 'ajouter', action: { libelle: 'Suivre', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' } }),
+  redigerCompteRendu: async (i, j) => redigerCompteRendu(await avec(i, j, objets.revue()))({ revue: REV, compteRendu: '## Décisions' }),
   cloreRevue: async (i, j) => cloreRevue(await avec(i, j, objets.revue({ statut: 'ordre_du_jour_valide' })))({ revue: REV, actions: [] }),
   ajouterCommentaire: async (i, j) => ajouterCommentaire(await base(i, j))({ id: INI, texte: 'ok' }),
   telechargerPieceJointe: async (i, j) => {

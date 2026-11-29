@@ -25,7 +25,9 @@ const api = useApi()
 const config = computed(() => LISTES[props.rubrique])
 const lignes = ref<readonly Ligne[]>([])
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
-const filtres = ref<Record<string, string>>({})
+/** Chaque filtre démarre à « tous » (valeur vide) : l'option « Toutes les … » est sélectionnée d'emblée. */
+const filtresVides = (): Record<string, string> => Object.fromEntries((LISTES[props.rubrique]?.filtres ?? []).map((f) => [f.cle, '']))
+const filtres = ref<Record<string, string>>(filtresVides())
 const statut = ref('')
 const creer = ref(false)
 const creation = computed(() => (config.value ? creationVisible(config.value.type, session.value.roles) : undefined))
@@ -53,6 +55,10 @@ const charger = async (): Promise<void> => {
   }
 }
 onMounted(charger)
+watch(() => props.rubrique, () => {
+  statut.value = ''
+  filtres.value = filtresVides()
+})
 watch([statut, filtres, () => props.rubrique], charger, { deep: true })
 
 const formater = (c: ChampVue): string => formaterChamp(c, { t, te, date, echeance, nombre })

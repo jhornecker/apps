@@ -181,6 +181,8 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     strict({ revue: RevId, operation: z.literal('retirer'), index: z.number().int().min(0) }),
   ]), sortieObjet, (c, e) => c.gererActionRevue(e))
 
+  commande(serveur, deps, 'redigerCompteRendu', strict({ revue: RevId, compteRendu: z.string() }), sortieObjet, (c, e) => c.redigerCompteRendu(e))
+
   // Non-conformités
   commande(serveur, deps, 'ouvrirNc', strict({
     titre: z.string(), regle: RegId, concerne: z.union([IniId, AppId]), gravite: GraviteNc, source: SourceNc,

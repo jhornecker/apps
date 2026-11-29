@@ -28,5 +28,13 @@
     "porteur": "Porteur d'initiative",
     "lecteur": "Lecteur"
   },
-  "fil": "Fil d'Ariane"
+  "fil": "Fil d'Ariane",
+  "markdown": {
+    "ecrire": "Écrire",
+    "apercu": "Aperçu",
+    "onglets": "Mode de saisie",
+    "vide": "Rien à prévisualiser.",
+    "aide": "Markdown : titres, listes, liens."
+  },
+  "bouton_plus": "Ajouter"
 }

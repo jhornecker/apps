@@ -1,6 +1,6 @@
 import type { ObjetId, RevId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
-import { chercherReferences, gererActionRevue, proposerOrdreDuJour } from '../src/index.ts'
+import { CORPS_MAX, chercherReferences, gererActionRevue, proposerOrdreDuJour, redigerCompteRendu } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
 const REV = 'REV-2026-12' as RevId
@@ -47,5 +47,22 @@ describe('ChercherReferences › pour l\'ordre du jour', () => {
     const m = monde(); await m.poser(objets.revue(), objets.adr({ statut: 'propose', titre: 'Choix du SaaS' }))
     const r = await proposerOrdreDuJour(m.deps)({ revue: REV })
     expect(r.ok && r.valeur.sujets.map((s) => s.titre)).toEqual(['Choix du SaaS'])
+  })
+})
+
+describe('RedigerCompteRendu', () => {
+  it('écrit le compte rendu, même sur une revue close, et ne crée pas de version sans changement', async () => {
+    const m = monde(); await m.poser(objets.revue({ statut: 'close' }))
+    expect((await redigerCompteRendu(m.deps)({ revue: REV, compteRendu: '## Décisions\n- ok' })).ok).toBe(true)
+    const avant = (await m.depot.versions(REV as unknown as ObjetId)).length
+    expect((await redigerCompteRendu(m.deps)({ revue: REV, compteRendu: '## Décisions\n- ok' })).ok).toBe(true)
+    expect((await m.depot.versions(REV as unknown as ObjetId)).length).toBe(avant)
+    expect(((await m.depot.lire(REV as unknown as ObjetId)) as unknown as { valeur: { corps: string } }).valeur.corps).toBe('## Décisions\n- ok')
+  })
+  it('plafonné, et réservé à l\'architecte', async () => {
+    const m = monde(); await m.poser(objets.revue())
+    expect(await redigerCompteRendu(m.deps)({ revue: REV, compteRendu: 'x'.repeat(CORPS_MAX + 1) })).toMatchObject({ ok: false, erreur: { detail: 'trop_long' } })
+    const p = monde(['porteur']); await p.poser(objets.revue())
+    expect(await redigerCompteRendu(p.deps)({ revue: REV, compteRendu: 'x' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
   })
 })

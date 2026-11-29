@@ -14,6 +14,7 @@ import {
   type RevId,
   type Result,
 } from '@cadre/domaine'
+import { CORPS_MAX } from './modifier-objet.ts'
 import { charger, creerAvecId, ecrireObjet, enEcriture, enregistrer, estDecidable, preparer, prochainIdRevue, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { dateProposition } from '../historique/proposition.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -273,6 +274,26 @@ export const gererActionRevue =
       if (!prepare.ok) return prepare
       if (JSON.stringify(prepare.valeur.type === 'revue' ? prepare.valeur.actions : []) === JSON.stringify(actuelles)) return ok(revue.valeur)
       const ecrit = await ecrireObjet(deps, prepare.valeur, auteur)
+      return ecrit.ok ? ok(ecrit.valeur as Revue) : ecrit
+    })
+  }
+
+/**
+ * Rédige ou corrige le compte rendu (corps markdown) d'une revue, à tout moment, revue close comprise : on corrige un compte
+ * rendu après la séance. Plafonné comme tout corps ; sans changement réel, rien n'est écrit.
+ */
+export const redigerCompteRendu =
+  (deps: DepsEcriture) =>
+  async (entree: { revue: RevId; compteRendu: string }): Promise<Result<Revue, ErreurCommande>> => {
+    const acces = autoriser(deps, 'redigerCompteRendu', entree.revue)
+    if (!acces.ok) return acces
+    const auteur = acces.valeur.id
+    if (entree.compteRendu.length > CORPS_MAX) return err(validation('compteRendu', 'trop_long'))
+    return enEcriture(async () => {
+      const revue = await charger(deps.depot, entree.revue, 'revue')
+      if (!revue.ok) return revue
+      if ((revue.valeur.corps ?? '') === entree.compteRendu) return ok(revue.valeur)
+      const ecrit = await enregistrer(deps, { ...revue.valeur, corps: entree.compteRendu }, auteur)
       return ecrit.ok ? ok(ecrit.valeur as Revue) : ecrit
     })
   }

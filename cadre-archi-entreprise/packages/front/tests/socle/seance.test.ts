@@ -33,6 +33,8 @@ describe('inscrire un ADR depuis la revue', () => {
 
 describe('séance : ajouter un sujet par recherche', () => {
   beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
     vi.stubGlobal('computed', computed)
     vi.stubGlobal('useSession', () => ({ aRole: (r: string) => r === 'architecte' }))
     vi.stubGlobal('useApi', () => ({
@@ -45,20 +47,23 @@ describe('séance : ajouter un sujet par recherche', () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
   const fiche = { id: 'REV-2026-09', type: 'revue', statut: 'planifiee', titre: 'DA', brut: {}, sections: [], onglets: [] } as never
 
-  it('un sujet retrouvé par sa recherche rejoint la liste, coché, avec la mention « ajouté à la main »', async () => {
+  it('le bouton + ouvre l\'écran de recherche : résultats visibles, « Ajouter » place le sujet coché dans la liste avec son libellé', async () => {
     vi.useFakeTimers()
     const w = mount(OngletSeance, { props: { fiche }, global, attachTo: document.body })
-    await w.find('#seance-ajout').setValue('adr-002')
+    await w.find('[aria-label="Ajouter un sujet"]').trigger('click')
     await vi.advanceTimersByTimeAsync(300)
     await flushPromises()
-    await w.find('[role="option"]').trigger('click')
+    const resultat = document.querySelector('.resultats li')
+    expect(resultat?.textContent).toContain('ADR-002')
+    expect(resultat?.textContent).toContain('Remplacer l\'ERP')
+    ;(document.querySelector('.resultats button') as HTMLButtonElement).click()
     await flushPromises()
     const ligne = w.find('.propositions li')
-    expect(ligne.exists()).toBe(true)
     expect(ligne.text()).toContain('ADR-002')
     expect(ligne.text()).toContain('Remplacer l\'ERP')
     expect(ligne.text()).toContain('ajouté à la main')
     expect((ligne.find('input[type="checkbox"]').element as HTMLInputElement).checked).toBe(true)
+    expect(document.querySelector('.resultats')?.textContent).toContain('Ajouté')
     expect(w.text()).toContain('Valider l\'ordre du jour')
     w.unmount()
   })
@@ -67,6 +72,8 @@ describe('séance : ajouter un sujet par recherche', () => {
 describe('séance : refus nommé et actions de suivi', () => {
   let ecrire: ReturnType<typeof vi.fn>
   beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
     ecrire = vi.fn(async () => ({}))
     vi.stubGlobal('computed', computed)
     vi.stubGlobal('useSession', () => ({ aRole: (r: string) => r === 'architecte' }))
@@ -89,7 +96,8 @@ describe('séance : refus nommé et actions de suivi', () => {
   })
   it('chaque action a ses boutons Modifier et Supprimer, même sur une revue close ; supprimer appelle la commande', async () => {
     const w = mount(OngletSeance, { props: { fiche: fiche([{ libelle: 'Note', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' }]) }, global, attachTo: document.body })
-    expect(w.find('.actions-suivi').text()).toContain('À faire')
+    expect(w.find('.actions-suivi').text()).toContain('Note')
+    expect((w.find('select').element as HTMLSelectElement).value).toBe('a_faire')
     expect(w.find('[aria-label="Modifier l\'action Note"]').exists()).toBe(true)
     await w.find('[aria-label="Supprimer l\'action Note"]').trigger('click')
     await flushPromises()
@@ -103,6 +111,26 @@ describe('séance : refus nommé et actions de suivi', () => {
     await w.findAll('button').find((b) => b.text().includes('Proposer'))?.trigger('click')
     await flushPromises()
     expect(w.find('[role="alert"]').text()).toContain('ADR-001')
+    w.unmount()
+  })
+  it('le statut d\'une action se change sur place, sans dialogue', async () => {
+    const w = mount(OngletSeance, { props: { fiche: fiche([{ libelle: 'Note', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' }]) }, global, attachTo: document.body })
+    await w.find('.actions-suivi select').setValue('fait')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/gererActionRevue', 'POST', { revue: 'REV-2026-09', operation: 'modifier', index: 0, action: { libelle: 'Note', responsable: 'm.martin', echeance: '2027-01-15', statut: 'fait' } })
+    w.unmount()
+  })
+  it('compte rendu : rendu en markdown, « Modifier » ouvre la zone écrire/aperçu, « Enregistrer » appelle la commande', async () => {
+    const f = { ...(fiche([]) as object), corps: '## Décisions\n- ok' } as never
+    const w = mount(OngletSeance, { props: { fiche: f }, global: { ...global, components: { ...global.components, Markdown: defineComponent({ props: ['source'], setup: (p) => () => h('div', { class: 'md' }, p.source) }) } }, attachTo: document.body })
+    expect(w.find('.md').text()).toContain('Décisions')
+    await w.findAll('button').find((b) => b.text() === 'Modifier')?.trigger('click')
+    const zone = w.find('#compte-rendu')
+    expect((zone.element as HTMLTextAreaElement).value).toBe('## Décisions\n- ok')
+    await zone.setValue('## Décisions\n- ok\n- suite')
+    await w.findAll('button').find((b) => b.text() === 'Enregistrer')?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/redigerCompteRendu', 'POST', { revue: 'REV-2026-09', compteRendu: '## Décisions\n- ok\n- suite' })
     w.unmount()
   })
 })
