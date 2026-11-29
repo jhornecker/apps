@@ -1,0 +1,18 @@
+# Métamodèle de Cadre
+
+`metamodele.png` (et `metamodele.svg`) : les 8 types d'objets, leurs cycles de vie et les 16 liens typés (le lien est porté par l'objet source).
+
+Le schéma est **généré depuis le domaine** (couples de liens, attributs des liens, statuts) : on ne le dessine pas à la main.
+
+```bash
+pnpm metamodele:generer   # réécrit metamodele.svg
+```
+
+Le PNG se rend depuis le SVG (Chromium, facteur d'échelle 2) :
+
+```js
+const { chromium } = require('playwright')
+// page 1550 × 1230, deviceScaleFactor 2, goto('file://…/docs/metamodele/metamodele.svg'), screenshot('metamodele.png')
+```
+
+Idée suivante (non faite) : un onglet « Métamodèle » dans l'application qui explique le modèle, avec ce schéma.
