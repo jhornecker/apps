@@ -1,0 +1,17 @@
+{
+  "titre": "Matrice des gaps",
+  "alertes": "Alertes de trajectoire",
+  "gap": "Gap",
+  "couverture": "Couverture",
+  "sans_enjeu": "Sans enjeu",
+  "sans_initiative": "{n} gaps sans initiative",
+  "initiatives_sans_gap": "{n} initiatives sans gap",
+  "surcharges": "{n} gaps touchés par plus de 3 initiatives",
+  "couverture_couvert": "Couvert",
+  "couverture_partiel": "Partiel",
+  "couverture_aucune": "Aucune initiative",
+  "cellule": "Gap {gap}, initiative {initiative} : {niveau}",
+  "aucun_lien": "aucun lien",
+  "vide_titre": "Aucun gap",
+  "vide_texte": "Créez des gaps et reliez-les à des enjeux pour construire la trajectoire."
+}

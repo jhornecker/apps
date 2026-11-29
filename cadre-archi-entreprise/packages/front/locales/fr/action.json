@@ -32,7 +32,9 @@
     "creer_enjeu": "Nouvel enjeu",
     "creer_gap": "Nouveau gap",
     "creer_application": "Nouvelle application",
-    "planifier_revue": "Planifier une revue"
+    "planifier_revue": "Planifier une revue",
+    "matrice_ajouter": "Viser ce gap avec l'initiative",
+    "matrice_retirer": "Retirer ce lien de la matrice"
   },
   "champ": {
     "vers": "Nouvelle étape",

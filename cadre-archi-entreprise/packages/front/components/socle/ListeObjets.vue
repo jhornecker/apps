@@ -11,7 +11,11 @@ import { LISTES } from '~/utils/listes'
 
 /** Liste d'une rubrique, pilotée par `utils/listes.ts` : filtres, tableau triable, création, ouverture de la fiche. */
 type Ligne = ResumeApi & { extrait: Record<string, string | number | null> }
-const props = defineProps<{ rubrique: string }>()
+const props = defineProps<{
+  rubrique: string
+  /** Colonnes calculées par la page (ex. attente d'un ADR), par ID d'objet. */
+  supplements?: { colonnes: readonly { cle: string; libelle: string }[]; valeurs: Readonly<Record<string, Readonly<Record<string, string>>>> }
+}>()
 const { t, te } = useI18n()
 const { date, echeance, nombre } = useFormat()
 const { libelleStatut } = useI18nStatut()
@@ -56,6 +60,7 @@ const colonnes = computed<Colonne[]>(() => [
   { cle: 'id', libelle: t('fiche.champ.id') },
   { cle: 'titre', libelle: t('fiche.champ.titre') },
   ...(config.value?.colonnes ?? []).map((c) => ({ cle: c.cle, libelle: t(`fiche.champ.${c.cle}`) })),
+  ...(props.supplements?.colonnes ?? []),
   { cle: 'statutTexte', libelle: t('fiche.champ.statut') },
 ])
 const donnees = computed(() =>
@@ -65,6 +70,7 @@ const donnees = computed(() =>
     type: l.type,
     statut: l.statut,
     statutTexte: libelleStatut(l.type, l.statut),
+    ...Object.fromEntries((props.supplements?.colonnes ?? []).map((c) => [c.cle, props.supplements?.valeurs[l.id]?.[c.cle] ?? ''])),
     ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [c.cle, formater({ ...c, valeur: l.extrait[c.cle] ?? undefined })])),
   })),
 )
