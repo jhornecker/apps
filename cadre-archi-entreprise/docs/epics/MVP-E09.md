@@ -57,3 +57,7 @@
   5. Les traces ne sont pas consultables dans l'application (fichier JSONL seulement) ; pas de rotation.
   6. Pas de test de composant ni de parcours Playwright pour les deux écrans IA.
 - Prochain epic : E10 (sorties pptx), puis E11 (notifications).
+
+## Correctif de démarrage (découvert après la fusion, lot MVP-E04-L4)
+- **L'API ne démarrait pas sous `pnpm dev`** : les prompts de l'assistant sont des fichiers `.md` importés comme texte. Le build de production (`esbuild --loader:.md=text`) et Vitest savent le faire, mais Node, via `tsx`, plante à l'import (`ERR_UNKNOWN_FILE_EXTENSION ".md"`). Aucun test ne lançait l'API sous Node : le défaut a traversé l'audit d'E09, E10 et E11. Correctif : un chargeur Node de développement (`packages/api/dev/md-texte*.mjs`) enregistré par le script `dev`, et un test (`tests/demarrage.test.ts`) qui lance un vrai processus Node, avec et sans le chargeur. Au passage, le script `dev` de l'API lit `../../.env` s'il existe (sans écraser les variables déjà exportées).
+- Leçon : un test de démarrage sous Node manquait à la définition de terminé des epics qui ajoutent un adaptateur.

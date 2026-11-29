@@ -1,6 +1,6 @@
 import { exportJWK, generateKeyPair, SignJWT, createLocalJWKSet, type CryptoKey, type JWK } from 'jose'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { creerVerificateurJetons, IdentiteOidc, rolesDepuisGroupes, type ConfigurationJetons } from '../src/index.ts'
+import { creerVerificateurJetons, IdentiteOidc, rolesDepuisGroupes, type ConfigurationJetons, type DiagnosticJeton } from '../src/index.ts'
 
 const CONFIG: ConfigurationJetons = {
   emetteur: 'https://idp.exemple.test/realms/cadre',
@@ -82,5 +82,53 @@ describe('rôles depuis les groupes', () => {
   it('IdentiteOidc expose l\'utilisateur vérifié', () => {
     expect(new IdentiteOidc({ id: 'u', roles: [] }).utilisateur()).toEqual({ id: 'u', roles: [] })
     expect(new IdentiteOidc(undefined).utilisateur()).toBeUndefined()
+  })
+})
+
+describe('diagnostic des jetons (développement)', () => {
+  const avecDiagnostic = async () => {
+    const vus: DiagnosticJeton[] = []
+    const paire = await generateKeyPair('RS256')
+    const jwk: JWK = { ...(await exportJWK(paire.publicKey)), kid: 'k1', alg: 'RS256', use: 'sig' }
+    const v = creerVerificateurJetons(CONFIG, { cles: createLocalJWKSet({ keys: [jwk] }), diagnostic: (d) => vus.push(d) })
+    return { v, vus, cle: paire.privateKey }
+  }
+
+  it('mauvaise audience : la raison, la revendication en cause et ce qui était attendu, sans le jeton', async () => {
+    const { v, vus, cle: k } = await avecDiagnostic()
+    const jeton = await signer({ groups: ['g-arch'], oid: 'o-1', ver: '2.0', scp: 'access_as_user', nom: 'Anne Durand', email: 'a@x.fr' }, { aud: 'autre-api', cle: k })
+    expect(await v(jeton)).toBeUndefined()
+    const d = vus[0]
+    expect(d).toMatchObject({ resultat: 'refuse', raison: 'ERR_JWT_CLAIM_VALIDATION_FAILED', revendicationEnCause: 'aud', attendu: { aud: 'cadre-api', iss: CONFIG.emetteur, revendicationDesRoles: 'groups' } })
+    expect(d?.revendications).toMatchObject({ aud: 'autre-api', oid: 'o-1', ver: '2.0', scp: 'access_as_user', groups: ['g-arch'] })
+    expect(d?.enTete).toMatchObject({ alg: 'RS256', kid: 'k1' })
+    const sortie = JSON.stringify(d)
+    expect(sortie).not.toContain(jeton.split('.')[2] as string)
+    expect(sortie).not.toContain('Anne Durand')
+    expect(sortie).not.toContain('a@x.fr')
+  })
+
+  it('jeton accepté sans rôle : le diagnostic montre la valeur lue dans la revendication des rôles', async () => {
+    const { v, vus, cle: k } = await avecDiagnostic()
+    expect(await v(await signer({ groups: ['inconnu'] }, { cle: k }))).toEqual({ id: 'u-1', roles: [] })
+    expect(vus[0]).toMatchObject({ resultat: 'accepte', roles: [], revendications: { groups: ['inconnu'] } })
+  })
+
+  it('jeton expiré, signature fausse, texte quelconque : raison distincte, rien ne plante', async () => {
+    const { v, vus, cle: k } = await avecDiagnostic()
+    await v(await signer({}, { exp: Math.floor(Date.now() / 1000) - 600, cle: k }))
+    await v(await signer({}, { cle: autre }))
+    await v('pas un jeton')
+    expect(vus.map((d) => d.raison)).toEqual(['ERR_JWT_EXPIRED', 'ERR_JWS_SIGNATURE_VERIFICATION_FAILED', 'ERR_JWS_INVALID'])
+    expect(vus[0]?.revendications).toMatchObject({ exp_iso: expect.any(String) })
+    expect(vus[2]?.revendications).toBeUndefined()
+  })
+
+  it('un diagnostic qui lève ne change pas la décision ; sans diagnostic, comportement inchangé', async () => {
+    const paire = await generateKeyPair('RS256')
+    const jwk: JWK = { ...(await exportJWK(paire.publicKey)), kid: 'k1', alg: 'RS256', use: 'sig' }
+    const v = creerVerificateurJetons(CONFIG, { cles: createLocalJWKSet({ keys: [jwk] }), diagnostic: () => { throw new Error('boum') } })
+    expect(await v(await signer({ groups: ['g-lec'] }, { cle: paire.privateKey }))).toEqual({ id: 'u-1', roles: ['lecteur'] })
+    expect(await v(await signer({}, { aud: 'x', cle: paire.privateKey }))).toBeUndefined()
   })
 })

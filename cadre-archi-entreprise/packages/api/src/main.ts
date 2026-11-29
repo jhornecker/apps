@@ -14,6 +14,9 @@ import { horlogeSysteme } from './horloge.ts'
 import { demarrerPlanificateur } from './planificateur.ts'
 import { creerServeur, journalAccesJson } from './serveur.ts'
 
+/** Interrupteur de développement : `CADRE_DEBUG_JETON=1`, ignoré en production. */
+const diagnosticJetonActif = (): boolean => process.env['CADRE_DEBUG_JETON'] === '1' && process.env['NODE_ENV'] !== 'production'
+
 try {
   const source = new ConfigurationComposee([new ConfigurationEnv(process.env)])
   const configuration = await lireConfiguration(source)
@@ -52,12 +55,17 @@ try {
     courrier: { lienBase: configuration.notifications.lienBase, langue: configuration.notifications.langue },
   }
   const serveur = await creerServeur({
-    authentifier: creerVerificateurJetons({
-    emetteur: configuration.oidc.emetteur,
-    audience: configuration.oidc.audience,
-    claimGroupes: configuration.oidc.claimGroupes,
-    groupes: configuration.groupes,
-    }),
+    authentifier: creerVerificateurJetons(
+      {
+        emetteur: configuration.oidc.emetteur,
+        audience: configuration.oidc.audience,
+        claimGroupes: configuration.oidc.claimGroupes,
+        groupes: configuration.groupes,
+      },
+      // Diagnostic des jetons : revendications décodées et raison du refus, jamais le jeton. Développement seulement :
+      // sans effet dès que NODE_ENV=production (l'image Docker le fixe).
+      { ...(diagnosticJetonActif() ? { diagnostic: (d) => console.warn(JSON.stringify({ evenement: 'diagnostic_jeton', ...d })) } : {}) },
+    ),
     debit: configuration.debit,
     application,
   })

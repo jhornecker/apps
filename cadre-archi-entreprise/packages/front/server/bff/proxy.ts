@@ -35,3 +35,15 @@ export const limiteCorps = (chemin: string, tailleMaxDocument: number, tailleMax
 /** `Content-Disposition` de l'API, relayé seulement s'il force le téléchargement : le navigateur n'affiche jamais une pièce jointe. */
 export const enteteTelechargement = (valeur: string | null): string | undefined =>
   valeur !== null && /^attachment(;|$)/i.test(valeur) ? valeur : undefined
+
+/**
+ * Échec du `fetch` vers l'API : 504 sur délai dépassé, 502 sinon (API arrêtée, mauvais port, réseau). Le journal ne garde
+ * qu'un code (`ECONNREFUSED`, `TimeoutError`…), jamais l'URL ni le message.
+ */
+export const erreurAmont = (e: unknown): { statut: 502 | 504; code: 'api_indisponible' | 'api_delai'; cause: string } => {
+  const nom = typeof e === 'object' && e !== null ? (e as { name?: unknown }).name : undefined
+  const interne = typeof e === 'object' && e !== null ? (e as { cause?: unknown }).cause : undefined
+  const brut = typeof interne === 'object' && interne !== null ? (interne as { code?: unknown }).code : undefined
+  const cause = typeof brut === 'string' && /^[A-Z0-9_]{1,64}$/.test(brut) ? brut : typeof nom === 'string' && /^[A-Za-z]{1,64}$/.test(nom) ? nom : 'inconnue'
+  return cause === 'TimeoutError' || cause === 'AbortError' ? { statut: 504, code: 'api_delai', cause } : { statut: 502, code: 'api_indisponible', cause }
+}

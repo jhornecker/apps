@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
-import { COOKIE_SESSION, redirectionSure } from '../../server/bff/bff'
-import { construireEntetesAmont, enteteTelechargement, limiteCorps, urlAmont } from '../../server/bff/proxy'
+import { COOKIE_SESSION, diagnosticEchange, redirectionSure } from '../../server/bff/bff'
+import { construireEntetesAmont, enteteTelechargement, erreurAmont, limiteCorps, urlAmont } from '../../server/bff/proxy'
 import { fauxOidc, JETONS, monter, requete } from './outils'
 
 const connecter = async (retour = '/initiatives') => {
@@ -37,6 +37,28 @@ describe('connexion OIDC', () => {
     }
     for (const appel of journal.mock.calls) expect(JSON.parse(String(appel[0]))).toEqual({ evenement: 'connexion_impossible', cause: 'inconnue' })
     journal.mockRestore()
+  })
+
+  it('échec de l\'échange du code : journal avec les seuls codes OAuth et AADSTS, jamais le message ni le secret', async () => {
+    const journal = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const erreur = Object.assign(new Error('secret=Byb8Q-xxx https://login/…'), {
+      code: 'OAUTH_RESPONSE_BODY_ERROR', error: 'invalid_client', error_description: "AADSTS7000215: Invalid client secret provided. Trace ID: abc secret=Byb8Q-xxx",
+    })
+    const ctx = monter(fauxOidc({ echanger: async () => { throw erreur } }))
+    const debut = await ctx.bff.connexion(requete('/auth/connexion'))
+    const r = await ctx.bff.retour(requete('/auth/retour?code=x&state=s1', debut.cookies))
+    expect(r.statut).toBe(401)
+    const ligne = String(journal.mock.calls.at(-1)?.[0])
+    expect(JSON.parse(ligne)).toEqual({ evenement: 'connexion_refusee', cause: 'OAUTH_RESPONSE_BODY_ERROR', erreur: 'invalid_client', aadsts: 'AADSTS7000215' })
+    expect(ligne).not.toMatch(/Byb8Q|Trace|login/)
+    journal.mockRestore()
+  })
+
+  it('diagnosticEchange : valeurs inattendues ramenées à « inconnue », rien ne plante', () => {
+    for (const x of [undefined, null, 'texte', 42, { code: { a: 1 } }, { code: 'a b' }, { error: 'Invalid Client', error_description: 12 }]) {
+      expect(diagnosticEchange(x)).toEqual({ cause: 'inconnue' })
+    }
+    expect(diagnosticEchange({ name: 'TypeError' })).toEqual({ cause: 'TypeError' })
   })
 
   it('redirige vers l\'IdP avec un cookie d\'état scellé, sans rien en clair', async () => {
@@ -193,5 +215,19 @@ describe('proxy : corps et téléchargements', () => {
     expect(enteteTelechargement('inline; filename="a.pdf"')).toBeUndefined()
     expect(enteteTelechargement('attachmentx')).toBeUndefined()
     expect(enteteTelechargement(null)).toBeUndefined()
+  })
+})
+
+describe('erreurAmont (API injoignable)', () => {
+  it('API arrêtée : 502 api_indisponible avec le code réseau seulement', () => {
+    const e = Object.assign(new TypeError('fetch failed http://127.0.0.1:4000/secret'), { cause: Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:4000'), { code: 'ECONNREFUSED' }) })
+    expect(erreurAmont(e)).toEqual({ statut: 502, code: 'api_indisponible', cause: 'ECONNREFUSED' })
+  })
+  it('délai dépassé : 504 api_delai', () => {
+    expect(erreurAmont(Object.assign(new Error('x'), { name: 'TimeoutError' }))).toEqual({ statut: 504, code: 'api_delai', cause: 'TimeoutError' })
+  })
+  it('valeurs inattendues : 502, cause « inconnue » ou nom sûr, jamais un message', () => {
+    for (const x of [undefined, null, 'texte', 3, { cause: { code: 'a b <x>' } }]) expect(erreurAmont(x)).toEqual({ statut: 502, code: 'api_indisponible', cause: 'inconnue' })
+    expect(JSON.stringify(erreurAmont(new TypeError('http://secret')))).not.toContain('secret')
   })
 })
