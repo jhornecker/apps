@@ -22,6 +22,16 @@ describe('RenduDocumentsHttp', () => {
     expect(corps).toMatchObject({ revue: { duree_min: 90 }, sujets: [{ duree_min: 20, decideur: null }] })
   })
 
+  it('poste le schéma : niveau, titre coupé et disposition telle quelle', async () => {
+    let vu: { url: string; corps: Record<string, unknown> } | undefined
+    const rendu = new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async (url, i) => ((vu = { url, corps: JSON.parse(i.body) as Record<string, unknown> }), reponse(200)) })
+    const disposition = { largeur: 400, hauteur: 200, noeuds: [], perimetre: null, liens: [] }
+    expect(await rendu.schema({ niveau: 'c2', titre: 'x'.repeat(400), disposition })).toEqual({ ok: true, valeur: zip })
+    expect(vu?.url).toBe('http://rendu:8000/rendu/schema')
+    expect(vu?.corps).toMatchObject({ langue: 'fr', niveau: 'c2', disposition })
+    expect(String(vu?.corps['titre']).length).toBe(300)
+  })
+
   it.each([
     ['réseau coupé', () => Promise.reject(new Error('http://secret')), 'rendu_indisponible'],
     ['503', async () => reponse(503), 'rendu_indisponible'],

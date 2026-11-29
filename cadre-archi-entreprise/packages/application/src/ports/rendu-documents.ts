@@ -1,4 +1,4 @@
-import type { Result } from '@cadre/domaine'
+import type { Disposition, NiveauSchema, Result } from '@cadre/domaine'
 
 /** `rendu_indisponible` : service absent, réseau, délai. `rendu_refuse` : entrée refusée ou erreur du service. */
 export type ErreurRendu = { readonly code: 'rendu_indisponible' } | { readonly code: 'rendu_refuse' }
@@ -38,8 +38,12 @@ export type DonneesPackRevue = {
   readonly adrs: readonly DonneesAdr[]
 }
 
-/** Génération de livrables à partir de gabarits, sans IA. Le contenu rendu est un fichier pptx. */
+/** Schéma C1 ou C2 déjà disposé par le domaine : le service ne fait que dessiner (formes pptx natives). */
+export type DonneesSchema = { readonly niveau: NiveauSchema; readonly titre: string; readonly disposition: Disposition }
+
+/** Génération de livrables à partir de gabarits, sans IA. Le contenu rendu est un fichier pptx (ou docx pour un dossier). */
 export interface RenduDocuments {
+  schema(donnees: DonneesSchema): Promise<Result<Uint8Array, ErreurRendu>>
   slideDecision(donnees: { readonly adr: DonneesAdr }): Promise<Result<Uint8Array, ErreurRendu>>
   packRevue(donnees: DonneesPackRevue): Promise<Result<Uint8Array, ErreurRendu>>
 }

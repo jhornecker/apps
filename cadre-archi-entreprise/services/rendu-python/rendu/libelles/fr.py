@@ -12,6 +12,14 @@ LIBELLES: dict[str, dict[str, str]] = {
         "comite_architecture": "Comité d'architecture",
         "revue_technique": "Revue technique",
     },
+    "type_element": {
+        "personne": "Personne",
+        "systeme": "Système étudié",
+        "externe": "Système externe",
+        "application": "Application",
+        "base": "Base de données",
+        "composant": "Composant",
+    },
     "type_sujet": {"adr": "Décision", "initiative": "Information"},
     "texte": {
         "contexte": "Contexte",
@@ -34,5 +42,6 @@ LIBELLES: dict[str, dict[str, str]] = {
         "date": "Date",
         "non_renseigne": "À compléter",
         "pack_de_revue": "Pack de revue",
+        "perimetre": "Système étudié",
     },
 }

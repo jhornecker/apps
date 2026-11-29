@@ -2,9 +2,9 @@
 
 from fastapi import FastAPI, Response
 
-from . import slides
+from . import schemas, slides
 from .libelles import LANGUES
-from .modeles import DemandePackRevue, DemandeSlideDecision
+from .modeles import DemandePackRevue, DemandeSchema, DemandeSlideDecision
 
 PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 
@@ -30,3 +30,8 @@ def slide_decision(demande: DemandeSlideDecision) -> Response:
 @app.post("/rendu/pack-revue")
 def pack_revue(demande: DemandePackRevue) -> Response:
     return _langue_connue(demande.langue) or Response(content=slides.pack_revue(demande), media_type=PPTX)
+
+
+@app.post("/rendu/schema")
+def schema(demande: DemandeSchema) -> Response:
+    return _langue_connue(demande.langue) or Response(content=schemas.schema_pptx(demande), media_type=PPTX)

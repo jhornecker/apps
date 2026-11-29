@@ -51,7 +51,7 @@ watch(id, () => {
 
 const onglets = computed(() => [
   { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
-  ...(fiche.value?.type === 'initiative' ? [{ cle: 'qualification', libelle: t('fiche.onglet.qualification') }] : []),
+  ...(fiche.value?.type === 'initiative' ? [{ cle: 'qualification', libelle: t('fiche.onglet.qualification') }, { cle: 'schemas', libelle: t('fiche.onglet.schemas') }] : []),
   ...(fiche.value?.type === 'revue' ? [{ cle: 'seance', libelle: t('fiche.onglet.seance') }] : []),
   ...(fiche.value?.type === 'adr' ? [{ cle: 'decisions', libelle: t('fiche.onglet.decisions'), compteur: (Array.isArray(fiche.value.brut['taches']) ? (fiche.value.brut['taches'] as { statut: string }[]).filter((x) => x.statut === 'todo').length : 0) }] : []),
   { cle: 'commentaires', libelle: t('fiche.onglet.commentaires'), compteur: fiche.value?.commentaires.length ?? 0 },
@@ -137,6 +137,11 @@ const type = computed(() => typeDeId(id.value))
         >
           <Markdown :source="fiche.corps" />
         </Carte>
+        <CarteContexteC1
+          v-if="!edition && fiche.type === 'initiative'"
+          :id="fiche.id"
+          @ouvrir="onglet = 'schemas'"
+        />
         <SectionLiens
           v-for="s in fiche.sections"
           :key="s.cle"
@@ -157,6 +162,11 @@ const type = computed(() => typeDeId(id.value))
       <OngletSeance
         v-else-if="onglet === 'seance'"
         :fiche="fiche"
+        @change="charger"
+      />
+      <OngletSchemas
+        v-else-if="onglet === 'schemas'"
+        :id="fiche.id"
         @change="charger"
       />
       <OngletQualification
