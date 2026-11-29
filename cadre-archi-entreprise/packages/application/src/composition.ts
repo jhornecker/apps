@@ -32,6 +32,8 @@ import {
 } from './commandes/notifications.ts'
 import { genererPackRevue, genererSlideDecision } from './commandes/rendu.ts'
 import { genererBrouillonAdr, qualifierDepuisEdb, type DepsAssistant } from './commandes/assistant.ts'
+import { genererSchema, regenererSchema } from './commandes/schemas.ts'
+import { lireSchema } from './requetes/schema.ts'
 import type { RenduDocuments } from './ports/rendu-documents.ts'
 import type { StockageDocuments } from './ports/stockage-documents.ts'
 
@@ -118,6 +120,10 @@ export const composerUseCases = (deps: DepsApplication) => {
     // Sorties pptx
     genererSlideDecision: genererSlideDecision(deps),
     genererPackRevue: genererPackRevue(deps),
+    // Schémas C1 et C2
+    genererSchema: genererSchema(deps),
+    regenererSchema: regenererSchema(deps),
+    lireSchema: lireSchema(deps),
     // Revues d'architecture
     planifierRevue: planifierRevue(deps),
     proposerOrdreDuJour: proposerOrdreDuJour(deps),

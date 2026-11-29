@@ -1,5 +1,5 @@
 import { err, ok, type Result } from '@cadre/domaine'
-import type { DonneesAdr, DonneesPackRevue, ErreurRendu, RenduDocuments } from '../ports/rendu-documents.ts'
+import type { DonneesAdr, DonneesSchema, DonneesPackRevue, ErreurRendu, RenduDocuments } from '../ports/rendu-documents.ts'
 
 const octets = (texte: string): Uint8Array => Uint8Array.from(texte, (c) => c.charCodeAt(0))
 
@@ -7,6 +7,7 @@ const octets = (texte: string): Uint8Array => Uint8Array.from(texte, (c) => c.ch
 export class RenduFactice implements RenduDocuments {
   readonly slides: { adr: DonneesAdr }[] = []
   readonly packs: DonneesPackRevue[] = []
+  readonly schemas: DonneesSchema[] = []
   erreur: ErreurRendu | undefined
   #n = 0
 
@@ -14,6 +15,12 @@ export class RenduFactice implements RenduDocuments {
     if (this.erreur !== undefined) return err(this.erreur)
     this.slides.push(donnees)
     return ok(octets(`slide-${String(++this.#n)}`))
+  }
+
+  async schema(donnees: DonneesSchema): Promise<Result<Uint8Array, ErreurRendu>> {
+    if (this.erreur !== undefined) return err(this.erreur)
+    this.schemas.push(donnees)
+    return ok(octets(`schema-${String(++this.#n)}`))
   }
 
   async packRevue(donnees: DonneesPackRevue): Promise<Result<Uint8Array, ErreurRendu>> {

@@ -1,5 +1,5 @@
 import { err, ok, type Result } from '@cadre/domaine'
-import type { DonneesAdr, DonneesPackRevue, ErreurRendu, RenduDocuments } from '@cadre/application'
+import type { DonneesAdr, DonneesPackRevue, DonneesSchema, ErreurRendu, RenduDocuments } from '@cadre/application'
 
 export const ADAPTATEUR = 'rendu' as const
 
@@ -53,6 +53,11 @@ export class RenduDocumentsHttp implements RenduDocuments {
 
   slideDecision(donnees: { adr: DonneesAdr }): Promise<Result<Uint8Array, ErreurRendu>> {
     return this.#poster('/rendu/slide-decision', { adr: adr(donnees.adr) })
+  }
+
+  /** La disposition vient du domaine (bornes déjà respectées par le schéma) : le service ne fait que la dessiner. */
+  schema(d: DonneesSchema): Promise<Result<Uint8Array, ErreurRendu>> {
+    return this.#poster('/rendu/schema', { niveau: d.niveau, titre: couper(d.titre, TITRE_MAX), disposition: d.disposition })
   }
 
   packRevue(d: DonneesPackRevue): Promise<Result<Uint8Array, ErreurRendu>> {
