@@ -1,0 +1,212 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { Colonne } from '~/components/socle/Tableau.vue'
+
+/** Flash : qu'est-ce qui attend une action avant la prochaine design authority ? (`GET /flash`, maquette 01). */
+type Flash = {
+  indicateurs: {
+    initiativesEnInstruction: number
+    decisionsAArbitrer: { total: number; plusDe30Jours: number }
+    revuesDerogationEchues: number
+    ncOuvertes: { total: number; majeures: number }
+    couvertureGaps: { couverts: number; total: number }
+  }
+  aArbitrer: { adr: string; titre: string; attenteJours: number; initiative: string | null; bloquant: boolean; requisAvant: string | null; reports: number }[]
+  initiativesIncompletes: { id: string; titre: string; completude: number; questionsManquantes: string[] }[]
+  dette: { assumee: number; subie: number; enResorption: number }
+}
+const { t } = useI18n()
+const { nombre } = useFormat()
+const api = useApi()
+const flash = ref<Flash | undefined>(undefined)
+const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
+
+const charger = async (): Promise<void> => {
+  etat.value = 'chargement'
+  try {
+    flash.value = await api.lire<Flash>('flash')
+    etat.value = 'pret'
+  } catch {
+    etat.value = 'erreur'
+  }
+}
+onMounted(charger)
+
+const colonnes = computed<Colonne[]>(() => [
+  { cle: 'adr', libelle: t('flash.colonne.adr') },
+  { cle: 'titre', libelle: t('flash.colonne.decision') },
+  { cle: 'initiative', libelle: t('flash.colonne.initiative') },
+  { cle: 'attenteJours', libelle: t('flash.colonne.attente') },
+])
+const pourcentage = (c: { couverts: number; total: number }): number => (c.total === 0 ? 0 : c.couverts / c.total)
+const totalDette = computed(() => (flash.value ? flash.value.dette.assumee + flash.value.dette.subie + flash.value.dette.enResorption : 0))
+</script>
+
+<template>
+  <Chargement v-if="etat === 'chargement'" />
+  <Erreur
+    v-else-if="etat === 'erreur' || !flash"
+    @reessayer="charger"
+  />
+  <div
+    v-else
+    class="flash"
+  >
+    <div class="tuiles">
+      <Indicateur
+        :libelle="t('flash.indicateur.instruction')"
+        :valeur="nombre(flash.indicateurs.initiativesEnInstruction)"
+      />
+      <Indicateur
+        :libelle="t('flash.indicateur.arbitrer')"
+        :valeur="nombre(flash.indicateurs.decisionsAArbitrer.total)"
+        :precision="t('flash.indicateur.arbitrer_precision', { n: flash.indicateurs.decisionsAArbitrer.plusDe30Jours })"
+        couleur="attente"
+      />
+      <Indicateur
+        :libelle="t('flash.indicateur.echues')"
+        :valeur="nombre(flash.indicateurs.revuesDerogationEchues)"
+        :precision="t('flash.indicateur.echues_precision')"
+        couleur="ecart"
+      />
+      <Indicateur
+        :libelle="t('flash.indicateur.nc')"
+        :valeur="nombre(flash.indicateurs.ncOuvertes.total)"
+        :precision="t('flash.indicateur.nc_precision', { n: flash.indicateurs.ncOuvertes.majeures })"
+      />
+      <Indicateur
+        :libelle="t('flash.indicateur.couverture')"
+        :valeur="t('flash.pourcentage', { n: Math.round(pourcentage(flash.indicateurs.couvertureGaps) * 100) })"
+        :precision="t('flash.indicateur.couverture_precision', { n: flash.indicateurs.couvertureGaps.total - flash.indicateurs.couvertureGaps.couverts })"
+        couleur="conforme"
+      />
+    </div>
+    <div class="grille">
+      <Carte :titre="t('flash.arbitrer')">
+        <template #action>
+          <NuxtLink to="/revues">
+            {{ t('flash.preparer_odj') }}
+          </NuxtLink>
+        </template>
+        <Tableau
+          :colonnes="colonnes"
+          :lignes="flash.aArbitrer"
+          cle-ligne="adr"
+          :tri-initial="{ cle: 'attenteJours', sens: 'desc' }"
+        >
+          <template #cell-adr="{ valeur }">
+            <IdLink :id="String(valeur)" />
+          </template>
+          <template #cell-initiative="{ valeur }">
+            <IdLink
+              v-if="valeur"
+              :id="String(valeur)"
+            />
+            <span v-else>{{ t('flash.transverse') }}</span>
+          </template>
+          <template #cell-attenteJours="{ valeur, ligne }">
+            <span :class="{ retard: Number(valeur) > 30 }">{{ t('flash.jours', { n: valeur }) }}</span>
+            <Pill
+              v-if="Number(ligne['reports']) >= 2"
+              :libelle="t('flash.reports', { n: ligne['reports'] as number })"
+              couleur="ecart"
+            />
+          </template>
+        </Tableau>
+      </Carte>
+      <div class="colonne">
+        <Carte :titre="t('flash.incompletes')">
+          <EtatVide
+            v-if="flash.initiativesIncompletes.length === 0"
+            :titre="t('flash.aucune_incomplete')"
+            :texte="''"
+          />
+          <ul class="incompletes">
+            <li
+              v-for="i in flash.initiativesIncompletes"
+              :key="i.id"
+            >
+              <IdLink :id="i.id" />
+              <span class="titre">{{ i.titre }}</span>
+              <meter
+                min="0"
+                max="10"
+                :value="i.completude"
+                :aria-label="t('flash.completude', { n: i.completude })"
+              />
+              <span class="note">{{ t('fiche.note', { n: i.completude, max: 10 }) }}</span>
+            </li>
+          </ul>
+        </Carte>
+        <Carte :titre="t('flash.dette')">
+          <div
+            class="barre"
+            role="img"
+            :aria-label="t('flash.dette')"
+          >
+            <span
+              class="seg assumee"
+              :style="{ flexGrow: flash.dette.assumee }"
+            />
+            <span
+              class="seg subie"
+              :style="{ flexGrow: flash.dette.subie }"
+            />
+            <span
+              class="seg resorption"
+              :style="{ flexGrow: flash.dette.enResorption }"
+            />
+          </div>
+          <p
+            v-if="totalDette === 0"
+            class="vide"
+          >
+            {{ t('flash.dette_vide') }}
+          </p>
+          <ul class="legende">
+            <li>
+              <Pill
+                :libelle="String(flash.dette.assumee)"
+                couleur="derogation"
+              /> {{ t('flash.dette_assumee') }}
+            </li>
+            <li>
+              <Pill
+                :libelle="String(flash.dette.subie)"
+                couleur="ecart"
+              /> {{ t('flash.dette_subie') }}
+            </li>
+            <li>
+              <Pill
+                :libelle="String(flash.dette.enResorption)"
+                couleur="conforme"
+              /> {{ t('flash.dette_resorption') }}
+            </li>
+          </ul>
+        </Carte>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.flash { display: grid; gap: 1.5rem; }
+.tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; }
+.grille { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.colonne { display: grid; gap: 1.5rem; }
+.retard { color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); font-weight: 600; }
+.incompletes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.incompletes li { display: grid; grid-template-columns: auto 1fr 5rem auto; gap: 0.6rem; align-items: center; }
+.titre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note { color: var(--texte-secondaire); }
+meter { width: 100%; }
+.barre { display: flex; height: 0.8rem; border-radius: 999px; overflow: hidden; background: var(--bordure); }
+.seg { display: block; flex-basis: 0; }
+.assumee { background: var(--statut-derogation); }
+.subie { background: var(--statut-ecart); }
+.resorption { background: var(--statut-conforme); }
+.legende { list-style: none; margin: 0.9rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
+.vide { color: var(--texte-secondaire); }
+@media (max-width: 1100px) { .grille { grid-template-columns: minmax(0, 1fr); } }
+</style>

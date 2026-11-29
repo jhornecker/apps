@@ -1,0 +1,33 @@
+{
+  "indicateur": {
+    "instruction": "Initiatives en instruction",
+    "arbitrer": "Décisions à arbitrer",
+    "arbitrer_precision": "dont {n} en attente > 30 j",
+    "echues": "Revues de dérogation échues",
+    "echues_precision": "à reconduire ou lever",
+    "nc": "Non-conformités ouvertes",
+    "nc_precision": "{n} majeures",
+    "couverture": "Couverture des gaps",
+    "couverture_precision": "{n} gaps sans initiative"
+  },
+  "pourcentage": "{n} %",
+  "arbitrer": "À arbitrer en design authority",
+  "preparer_odj": "Préparer l'ordre du jour →",
+  "colonne": {
+    "adr": "ADR",
+    "decision": "Décision",
+    "initiative": "Initiative",
+    "attente": "Attente"
+  },
+  "transverse": "Cadre",
+  "jours": "{n} j",
+  "reports": "reporté {n} fois",
+  "incompletes": "Initiatives incomplètes",
+  "aucune_incomplete": "Toutes les initiatives sont complètes.",
+  "completude": "Complétude {n} sur 10",
+  "dette": "Dette d'architecture",
+  "dette_vide": "Aucune dette enregistrée.",
+  "dette_assumee": "assumée (dérogations)",
+  "dette_subie": "subie (NC ouvertes)",
+  "dette_resorption": "en résorption"
+}
