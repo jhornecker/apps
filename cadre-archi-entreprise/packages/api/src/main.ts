@@ -1,5 +1,6 @@
 import { mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
+import { creerAssistant, JournalIaFichier } from '@cadre/adaptateur-assistant'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
 import { DepotFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
@@ -12,7 +13,8 @@ import { horlogeSysteme } from './horloge.ts'
 import { creerServeur, journalAccesJson } from './serveur.ts'
 
 try {
-  const configuration = await lireConfiguration(new ConfigurationComposee([new ConfigurationEnv(process.env)]))
+  const source = new ConfigurationComposee([new ConfigurationEnv(process.env)])
+  const configuration = await lireConfiguration(source)
 
   // Composition des adaptateurs : c'est le seul endroit qui les connaît.
   const depot = new DepotFichiers(configuration.racineReferentiel, horlogeSysteme)
@@ -43,6 +45,9 @@ try {
       lecteur: new LecteurXlsx(),
       gabarits: new FabriqueGabaritsXlsx(),
       tailleMaxImport: configuration.tailleMaxImport,
+      // IA : sans fournisseur configuré, `assistant.actif` est faux et tout passe en mode dégradé.
+      assistant: await creerAssistant(source),
+      traces: new JournalIaFichier(configuration.fichierTracesIa),
     },
   })
   await serveur.listen({ host: configuration.hote, port: configuration.port })

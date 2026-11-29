@@ -9,6 +9,8 @@ export type ConfigurationApi = {
   readonly fichierIndex: string
   /** Dossier de la zone de préparation de l'import (hors du référentiel). */
   readonly dossierPreparation: string
+  /** Traces JSONL des appels IA (hors du référentiel). */
+  readonly fichierTracesIa: string
   /** Taille maximale d'un classeur d'import, en octets. */
   readonly tailleMaxImport: number
   /** Taille maximale d'une pièce jointe, en octets. */
@@ -50,6 +52,7 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     { nom: 'CADRE_REFERENTIEL', defaut: './referentiel-local' },
     { nom: 'CADRE_INDEX', defaut: './index-local/index.db' },
     { nom: 'CADRE_PREPARATION', defaut: './preparation-local' },
+    { nom: 'CADRE_TRACES_IA', defaut: './traces-local/ia.jsonl' },
     { nom: 'CADRE_IMPORT_TAILLE_MAX', defaut: String(10 * 1024 * 1024), valider: entierEntre(1, 50 * 1024 * 1024) },
     { nom: 'CADRE_DOCUMENTS_TAILLE_MAX', defaut: String(20 * 1024 * 1024), valider: entierEntre(1, 200 * 1024 * 1024) },
     { nom: 'CADRE_RENDU_URL', defaut: 'http://127.0.0.1:8000' },
@@ -71,6 +74,7 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     racineReferentiel: p.texte('CADRE_REFERENTIEL'),
     fichierIndex: p.texte('CADRE_INDEX'),
     dossierPreparation: p.texte('CADRE_PREPARATION'),
+    fichierTracesIa: p.texte('CADRE_TRACES_IA'),
     tailleMaxImport: Number(p.texte('CADRE_IMPORT_TAILLE_MAX')),
     tailleMaxDocument: Number(p.texte('CADRE_DOCUMENTS_TAILLE_MAX')),
     rendu: { url: p.texte('CADRE_RENDU_URL'), delaiMs: Number(p.texte('CADRE_RENDU_DELAI_MS')), langue: p.texte('CADRE_RENDU_LANGUE'), client: p.texte('CADRE_RENDU_CLIENT') },

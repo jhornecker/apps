@@ -1,0 +1,57 @@
+import type { Result } from '@cadre/domaine'
+
+/** Les deux usages MVP de l'IA (conventions/ia.md). Le prompt de chaque usage est un fichier versionné de l'adaptateur. */
+export const USAGES_ASSISTANT = ['qualification', 'brouillon_adr'] as const
+export type UsageAssistant = (typeof USAGES_ASSISTANT)[number]
+
+/** Une donnée fournie au modèle : toujours délimitée, jamais une instruction. */
+export type DonneeAssistant = { readonly nom: string; readonly contenu: string }
+
+export type DemandeAssistant = {
+  readonly usage: UsageAssistant
+  /** ID de l'objet concerné (pour la trace). */
+  readonly objet: string
+  readonly donnees: readonly DonneeAssistant[]
+  /** JSON Schema de la sortie attendue (dérivé de zod). */
+  readonly schemaSortie: Readonly<Record<string, unknown>>
+}
+
+export type ReponseAssistant = {
+  /** Texte brut de la réponse : le use case le valide par schéma, il n'est jamais « réparé ». */
+  readonly contenu: string
+  readonly modele: string
+  readonly versionPrompt: string
+  readonly jetonsEntree: number
+  readonly jetonsSortie: number
+}
+
+export type ErreurAssistant =
+  | { readonly code: 'assistant_indisponible' }
+  | { readonly code: 'quota_atteint' }
+  | { readonly code: 'assistant_erreur'; readonly statut?: number }
+
+/** Seul point d'accès à un LLM. `actif: false` : mode dégradé (aucun appel n'est tenté). */
+export interface Assistant {
+  readonly actif: boolean
+  completer(demande: DemandeAssistant): Promise<Result<ReponseAssistant, ErreurAssistant>>
+}
+
+export type StatutAppelIa = 'ok' | 'indisponible' | 'quota' | 'erreur' | 'sortie_invalide'
+
+/** Trace d'un appel : modèle, version du prompt, objet, durée, jetons. Jamais le contenu des prompts ni des réponses, jamais la clé. */
+export type TraceAppelIa = {
+  readonly date: string
+  readonly utilisateur: string
+  readonly usage: UsageAssistant
+  readonly objet: string
+  readonly modele: string | null
+  readonly versionPrompt: string | null
+  readonly dureeMs: number
+  readonly jetonsEntree: number
+  readonly jetonsSortie: number
+  readonly statut: StatutAppelIa
+}
+
+export interface JournalIa {
+  tracer(trace: TraceAppelIa): Promise<void>
+}

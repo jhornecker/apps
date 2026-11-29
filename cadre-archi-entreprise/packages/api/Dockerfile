@@ -15,7 +15,7 @@ FROM node:22-alpine
 ENV NODE_ENV=production CADRE_API_HOTE=0.0.0.0 CADRE_API_PORT=4000 CADRE_REFERENTIEL=/data/referentiel
 WORKDIR /app
 COPY --from=build /src/packages/api/dist/main.mjs ./main.mjs
-RUN mkdir -p /data/referentiel && chown node:node /data/referentiel
+RUN mkdir -p /data/referentiel /data/traces && chown node:node /data/referentiel /data/traces
 USER node
 EXPOSE 4000
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 \

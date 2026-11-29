@@ -23,5 +23,12 @@
   "date_revue_passee": "La date de revue doit être postérieure.",
   "adr_sans_issue": "Chaque ADR inscrit doit avoir une issue avant la clôture.",
   "version_introuvable": "Cette version n'existe pas.",
-  "fichier_invalide": "Le fichier de l'objet est illisible."
+  "fichier_invalide": "Le fichier de l'objet est illisible.",
+  "detail": {
+    "sortie_assistant_invalide": "L'assistant a rendu une réponse inutilisable : rien n'a été écrit, relancez la demande.",
+    "assistant_erreur": "Le fournisseur de l'assistant a refusé la demande : rien n'a été écrit.",
+    "nombre_documents_invalide": "Fournissez entre 1 et 5 documents.",
+    "documents_trop_longs": "Les documents dépassent 200 000 caractères au total.",
+    "document_vide": "Un document est vide."
+  }
 }
