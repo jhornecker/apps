@@ -15,7 +15,7 @@ L2 dérive de l'epic après fusion de L1. Étape 0 (avant L1, sur la branche d'e
 
 ## Étape 0 — Ports (séquence)
 
-- `DepotObjets` : `lire(id)`, `ecrire(objet, auteur)`, `supprimer(id)`, `lister(type)`, `versions(id)`, `lireVersion(id, version)`. Entrées et sorties typées par le domaine, erreurs retournées en `Result`.
+- `DepotObjets` : `lire(id)`, `ecrire(objet, auteur)`, `supprimer(id, auteur)` (logique), `lister(type)`, `versions(id)`, `lireVersion(id, version)`. Entrées et sorties typées par le domaine, erreurs retournées en `Result`.
 - `Index` : `indexer(objet)`, `retirer(id)`, `reconstruire(objets)`, `liensSortants(id)`, `liensEntrants(id)`, `lister(type, filtre)`, `rechercher(texte)`. `liensEntrants` implémente le `liensEntrants` du domaine (E02-F03).
 - Suites de test de **contrat** par port, passées par l'adaptateur réel et par l'adaptateur en mémoire (`DepotObjetsMemoire`, `IndexMemoire`).
 - Les ports vivent dans `packages/application`, sans import Node.
@@ -33,14 +33,14 @@ L2 dérive de l'epic après fusion de L1. Étape 0 (avant L1, sur la branche d'e
 | SQLite | `better-sqlite3`, SQLite ≥ 3.45 (JSONB) ; schéma de `stockage.md` à l'identique ; base en mémoire en test, fichier en production |
 | Index | Jetable : reconstruction complète au démarrage et par `Reindexer`, cible < 2 s pour 1 000 objets (test de performance sur objets fictifs générés) |
 | Observateur | `chokidar`, avec stabilisation d'écriture (`awaitWriteFinish`) ; les écritures de l'application sont ignorées par un jeu d'empreintes pour ne pas être comptées « hors application » |
-| Erreurs | Codes d'erreur sans libellé (`fichier_invalide`, `objet_introuvable`, `chemin_hors_racine`…) ajoutés à `ErreurMetier` ou à un type d'erreur technique du port, libellés dans les fichiers de langue |
+| Erreurs | `ErreurStockage` dans `application` (domaine inchangé) : codes sans libellé `objet_introuvable`, `fichier_invalide`, `chemin_hors_racine`, `version_introuvable` ; libellés dans les fichiers de langue |
 | Dépendances | `adaptateur-fichiers` et `adaptateur-sqlite` n'importent que `application`, `domaine` et leurs bibliothèques ; aucun import entre adaptateurs (la composition est dans `api`) |
 
 ## Hypothèses à valider (la spec ne les tranche pas)
 
-1. **Écritures simultanées** : dernière gagne ; l'autre version est conservée dans l'historique. Pas de verrou, pas de détection de conflit en MVP.
+1. **Écritures simultanées** (validé) : dernière arrivée gagne, comme avec une base de données ; l'autre version est conservée dans l'historique. Pas de verrou, pas de détection de conflit en MVP.
 2. **Utilisateur dans le nom d'historique** : identifiant de l'`Identite`, assaini (lettres, chiffres, `.`, `-`, `_`) ; tout autre caractère devient `_`.
-3. **Suppression** : l'objet courant est déplacé dans l'historique (version finale), pas effacé. À confirmer : la spec ne définit pas de commande de suppression en MVP.
+3. **Suppression** (validé : logique) : l'objet est déplacé dans `_corbeille/<dossier du type>/<ID>.md`, retiré de l'index, et son historique reste lisible ; recréer le même ID est permis. La suppression physique est reportée (hors epic).
 4. **Restauration** : crée une nouvelle version (écriture normale) ; ne rejoue pas les règles de cohérence cross-objets, seulement le schéma du type.
 5. **Comparaison de deux versions** : différence champ par champ sur l'en-tête, puis différence ligne à ligne sur le corps ; pas de rendu visuel dans cette epic (front, plus tard).
 6. **Fichier invalide au démarrage** : ignoré par l'index, signalé dans une liste d'anomalies lisible par l'API ; jamais bloquant.
