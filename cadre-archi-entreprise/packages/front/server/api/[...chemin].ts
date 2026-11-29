@@ -1,5 +1,5 @@
 import { getRouterParam, readRawBody, setResponseHeader, setResponseStatus } from 'h3'
-import { construireEntetesAmont, enteteTelechargement, limiteCorps, urlAmont } from '../bff/proxy'
+import { construireEntetesAmont, enteteTelechargement, erreurAmont, limiteCorps, urlAmont } from '../bff/proxy'
 
 /** Proxy BFF → API : l'API n'est jamais jointe par le navigateur ; le jeton d'accès est ajouté ici. */
 export default defineEventHandler(async (event) => {
@@ -30,13 +30,22 @@ export default defineEventHandler(async (event) => {
     setResponseStatus(event, 413)
     return { erreur: 'corps_trop_grand' }
   }
-  const reponse = await fetch(cible, {
-    method: event.method,
-    headers: construireEntetesAmont(req.entete, acces.jeton),
-    ...(corps !== undefined ? { body: new Uint8Array(corps) } : {}),
-    redirect: 'manual',
-    signal: AbortSignal.timeout(30_000),
-  })
+  let reponse: Response
+  try {
+    reponse = await fetch(cible, {
+      method: event.method,
+      headers: construireEntetesAmont(req.entete, acces.jeton),
+      ...(corps !== undefined ? { body: new Uint8Array(corps) } : {}),
+      redirect: 'manual',
+      signal: AbortSignal.timeout(30_000),
+    })
+  } catch (e) {
+    // API arrêtée, mauvais port ou délai : une réponse claire au front, pas une exception non gérée.
+    const panne = erreurAmont(e)
+    console.error(JSON.stringify({ evenement: panne.code, cause: panne.cause }))
+    setResponseStatus(event, panne.statut)
+    return { erreur: { code: panne.code } }
+  }
   if (reponse.status === 401) await bff.terminerSession(req)
   setResponseStatus(event, reponse.status)
   setResponseHeader(event, 'cache-control', 'no-store')

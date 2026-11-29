@@ -40,6 +40,20 @@ const causeSure = (e: unknown): string => {
   return typeof brut === 'string' && /^[A-Za-z0-9_]{1,64}$/.test(brut) ? brut : 'inconnue'
 }
 
+/**
+ * Diagnostic d'un échec d'échange du code, pour le journal serveur : codes seulement, jamais de message brut.
+ * `erreur` est le code OAuth (`invalid_client`, `invalid_grant`, `invalid_scope`…), `aadsts` le code Microsoft
+ * (`AADSTS7000215` : secret client invalide ; `AADSTS50011` : URI de redirection inconnue ; `AADSTS70011` : scope invalide).
+ */
+export const diagnosticEchange = (e: unknown): { cause: string; erreur?: string; aadsts?: string } => {
+  const x = typeof e === 'object' && e !== null ? (e as { code?: unknown; name?: unknown; error?: unknown; error_description?: unknown }) : {}
+  const brut = x.code ?? x.name
+  const cause = typeof brut === 'string' && /^[A-Za-z0-9_]{1,64}$/.test(brut) ? brut : 'inconnue'
+  const erreur = typeof x.error === 'string' && /^[a-z_]{1,64}$/.test(x.error) ? x.error : undefined
+  const aadsts = typeof x.error_description === 'string' ? /AADSTS\d{4,8}/.exec(x.error_description)?.[0] : undefined
+  return { cause, ...(erreur === undefined ? {} : { erreur }), ...(aadsts === undefined ? {} : { aadsts }) }
+}
+
 export const redirectionSure = (brut: string | null | undefined): string => {
   if (brut === undefined || brut === null || !/^\/(?![/\\])/.test(brut)) return '/'
   // Aucun caractère de contrôle (tabulation, CR, LF, NUL…) ni antislash : le navigateur les retire ou les convertit.
@@ -149,7 +163,9 @@ export const creerBff = (deps: DepsBff) => {
       let jetons
       try {
         jetons = await oidc.echanger(req.url, etat)
-      } catch {
+      } catch (e) {
+        // Sans cette ligne, un secret erroné, une URI de redirection inconnue ou un scope refusé sont indiscernables.
+        console.error(JSON.stringify({ evenement: 'connexion_refusee', ...diagnosticEchange(e) }))
         return json(401, { erreur: 'connexion_refusee' }, [effacerConnexion])
       }
       const ancienne = await sessionDe(req)
