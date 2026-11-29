@@ -27,7 +27,7 @@ import {
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
   genererBrouillonAdr, qualifierDepuisEdb,
-  cloreRevue, gererActionRevue, redigerCompteRendu, changerStatut, deciderAdr, desinscrireAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, proposerAdr, proposerOrdreDuJour, redigerBrouillonAdr, remplacerAdr, validerOrdreDuJour,
+  cloreRevue, gererActionRevue, redigerCompteRendu, gererTacheAdr, changerStatut, deciderAdr, desinscrireAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, proposerAdr, proposerOrdreDuJour, redigerBrouillonAdr, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
 const ID = gap().id as ObjetId
@@ -117,6 +117,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   rechercher: async (i, j) => rechercher(await base(i, j))({ texte: 'portail' }),
   // Un porteur ne modifie que ses initiatives : l'objet de test est celui de l'utilisateur éprouvé.
   modifierObjet: async (i, j) => modifierObjet(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, champs: { titre: 'Autre titre' } }),
+  gererTacheAdr: async (i, j) => gererTacheAdr(await avec(i, j, objets.adr({ statut: 'propose' })))({ adr: 'ADR-001' as never, operation: 'ajouter', tache: { libelle: 'Étudier', responsable: 'm.martin', echeance: '2027-01-15' } }),
   changerStatut: async (i, j) => changerStatut(await avec(i, j, objets.initiative()))({ id: INI, vers: 'en_qualification' }),
   gererLien: async (i, j) => gererLien(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, action: 'ajouter', lien: { type: 'vise', cible: 'G-03' as never, niveau: 'reduit' } }),
   chercherReferences: async (i, j) => chercherReferences(await base(i, j))({ texte: 'port', types: ['initiative'] }),
@@ -130,7 +131,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   desinscrireAdr: async (i, j) => desinscrireAdr(await avec(i, j, objets.adr({ statut: 'propose', liens: [{ type: 'inscrit_a', cible: 'REV-2026-12', ordre: null, dureeMin: null, issue: null }] }), objets.revue()))({ adr: 'ADR-001' as never, revue: REV }),
   inscrireAdrARevue: async (i, j) => inscrireAdrARevue(await avec(i, j, objets.adr({ statut: 'propose' }), objets.revue()))({ id: 'ADR-001' as never, revue: REV }),
   deciderAdr: async (i, j) =>
-    deciderAdr(await avec(i, j, objets.adr({ statut: 'propose', liens: [{ type: 'inscrit_a', cible: REV, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide' })))({ id: 'ADR-001' as never, revue: REV, issue: 'accepte' }),
+    deciderAdr(await avec(i, j, objets.adr({ statut: 'propose', liens: [{ type: 'inscrit_a', cible: REV, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide' })))({ id: 'ADR-001' as never, revue: REV, issue: 'accepte', motif: 'Validé' }),
   remplacerAdr: async (i, j) =>
     remplacerAdr(await avec(i, j, objets.adr({ statut: 'accepte' }), objets.adr({ id: 'ADR-002', statut: 'accepte' })))({ id: 'ADR-001' as never, remplacePar: 'ADR-002' as never }),
   genererSlideDecision: async (i, j) => genererSlideDecision(await avec(i, j, objets.adr()))({ adr: 'ADR-001' as never }),
@@ -182,7 +183,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
 }
 
 /** Fonctions exportées qui ne sont pas des use cases. */
-const AIDES = new Set(['composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot', 'champsModifiablesPour', 'liensGerablesPour', 'statutsAtteignablesPour', 'avecStatutsAtteignables', 'roleSurObjet', 'contenuStable', 'empreinteObjet'])
+const AIDES = new Set(['composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot', 'champsModifiablesPour', 'liensGerablesPour', 'statutsAtteignablesPour', 'avecStatutsAtteignables', 'motifRequisPourAdr', 'motifValide', 'evenementAdr', 'prochaineTache', 'tachesDeDecision', 'tachesOuvertes', 'roleSurObjet', 'contenuStable', 'empreinteObjet'])
 
 describe('contrôle d\'accès dans chaque use case', () => {
   it('garde : chaque use case exporté est déclaré dans la matrice et dans ce test', () => {

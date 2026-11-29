@@ -1,8 +1,9 @@
-import { err, statutsDirects, typeDepuisId, verifierPassageInitiative, verifierTransition, type Initiative, type Objet, type ObjetId, type Result } from '@cadre/domaine'
+import { err, ok, statutsDirects, typeDepuisId, verifierPassageInitiative, verifierTransition, type Adr, type Initiative, type Objet, type ObjetId, type Result } from '@cadre/domaine'
 import type { ResumeObjet } from '../ports/index-objets.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { empreinteObjet } from './empreinte.ts'
+import { evenementAdr, motifValide } from './trace-adr.ts'
 import { adrsCourants, charger, enEcriture, enregistrer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
 /** Statuts que **cet utilisateur** peut choisir d'un clic sur cet objet, dans son état actuel (architecte seulement). Pure ; rendue par `LireFiche`. */
@@ -16,7 +17,10 @@ export const avecStatutsAtteignables = (r: ResumeObjet, utilisateur: Utilisateur
   statutsAtteignables: utilisateur.roles.includes('architecte') ? statutsDirects(r.type, r.statut) : [],
 })
 
-export type EntreeChangerStatut = { id: ObjetId; vers: string; empreinte?: string | undefined }
+export type EntreeChangerStatut = { id: ObjetId; vers: string; empreinte?: string | undefined; /** Obligatoire pour un ADR qui revient en brouillon ou est déprécié ; tracé dans l'ADR. */ motif?: string | undefined }
+
+/** Transitions d'ADR qui exigent un motif (elles défont ou retirent une décision). */
+export const motifRequisPourAdr = (de: string, vers: string): boolean => (de === 'propose' && vers === 'brouillon') || (de === 'accepte' && vers === 'deprecie')
 
 /**
  * Change le statut d'un objet vers l'un de ses statuts directs (`statutsDirects`) : transition du cycle de vie, règles de
@@ -43,6 +47,12 @@ export const changerStatut =
       if (!passage.ok) return passage
       // Un ADR n'est proposé qu'avec un texte (même règle que `proposerAdr`).
       if (objet.type === 'adr' && entree.vers === 'propose' && objet.corps.trim() === '') return err(validation('corps', 'adr_sans_texte'))
+      if (objet.type === 'adr') {
+        const motif = motifRequisPourAdr(objet.statut, entree.vers) ? motifValide(entree.motif) : ok((entree.motif ?? '').trim())
+        if (!motif.ok) return motif
+        const evt = evenementAdr(objet, { date: deps.horloge.aujourdhui(), auteur: acces.valeur.id }, { nature: 'transition', vers: entree.vers as Adr['statut'], motif: motif.valeur })
+        return enregistrer(deps, { ...objet, statut: entree.vers, trace: [...objet.trace, evt] }, acces.valeur.id)
+      }
       return enregistrer(deps, { ...objet, statut: entree.vers }, acces.valeur.id)
     })
   }

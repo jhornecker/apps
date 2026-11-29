@@ -49,7 +49,7 @@ export const planifierRevue =
     })
   }
 
-export type RaisonSujet = 'requis_avant' | 'propose_ancien' | 'derogation_echue' | 'nc_majeure'
+export type RaisonSujet = 'requis_avant' | 'propose_ancien' | 'derogation_echue' | 'nc_majeure' | 'reporte_precedent'
 
 /** Un sujet proposé pour l'ordre du jour. */
 export type SujetPropose = {
@@ -64,6 +64,8 @@ export type SujetPropose = {
   attenteJours?: number
   /** Nombre de fois où l'ADR a déjà été reporté. */
   reports: number
+  /** Tâches d'instruction complémentaire encore à faire (ADR reporté ou complément demandé) : à regarder avant de le remettre à l'ordre du jour. */
+  tachesOuvertes: number
   /** Reporté au moins deux fois : à signaler. */
   signale: boolean
   /** Objets d'origine (NC majeures pour une initiative). */
@@ -120,9 +122,12 @@ export const proposerOrdreDuJour =
     for (const adr of await deps.depot.lister('adr')) {
       if (adr.type !== 'adr') continue
       const reports = adr.liens.filter((l) => l.type === 'inscrit_a' && l.issue === 'reporte').length
-      const base = { type: 'adr' as const, id: adr.id, titre: adr.titre, statut: adr.statut, reports, signale: reports >= 2 }
+      const base = { type: 'adr' as const, id: adr.id, titre: adr.titre, statut: adr.statut, reports, signale: reports >= 2, tachesOuvertes: adr.taches.filter((t) => t.statut === 'todo').length }
       const enCours = adr.statut === 'brouillon' || adr.statut === 'propose'
       if (enCours && requisAvant(adr)) noter(base, 'requis_avant')
+      const derniere = adr.liens.filter((l): l is Extract<Lien, { type: 'inscrit_a' }> => l.type === 'inscrit_a' && l.issue !== null).at(-1)
+      // Un ADR reporté ou en attente de complément revient à l'ordre du jour suivant : on le dit.
+      if (enCours && (derniere?.issue === 'reporte' || derniere?.issue === 'complement_demande')) noter(base, 'reporte_precedent')
       if (adr.statut === 'propose') noter({ ...base, attenteJours: joursEntre(await dateProposition(deps.depot, adr), jour) }, 'propose_ancien')
       const echue = adr.statut === 'accepte' && adr.liens.some((l) => l.type === 'accepte' && compareDatesIso(l.dateRevue, dateRevue) <= 0 && statutNc.get(l.cible) !== 'levee')
       if (echue) noter(base, 'derogation_echue')
@@ -132,7 +137,7 @@ export const proposerOrdreDuJour =
       for (const l of nc.liens) {
         const statut = l.type === 'concerne' ? statutInitiative.get(l.cible) : undefined
         if (statut === undefined || statut === 'cloturee' || statut === 'abandonnee') continue
-        noter({ type: 'initiative', id: l.cible, titre: titreInitiative.get(l.cible) ?? '', reports: 0, signale: false }, 'nc_majeure', nc.id)
+        noter({ type: 'initiative', id: l.cible, titre: titreInitiative.get(l.cible) ?? '', reports: 0, signale: false, tachesOuvertes: 0 }, 'nc_majeure', nc.id)
       }
     }
 

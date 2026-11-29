@@ -15,4 +15,6 @@ const { chromium } = require('playwright')
 // page 1550 × 1230, deviceScaleFactor 2, goto('file://…/docs/metamodele/metamodele.svg'), screenshot('metamodele.png')
 ```
 
+Diagramme des statuts d'un ADR : `statuts-adr.png` (généré depuis le domaine, `pnpm adr:diagramme`).
+
 Idée suivante (non faite) : un onglet « Métamodèle » dans l'application qui explique le modèle, avec ce schéma.

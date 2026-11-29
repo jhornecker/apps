@@ -14,7 +14,7 @@ describe('LIENS_GERABLES', () => {
   })
   it('les liens à effet de bord restent à leurs commandes dédiées', () => {
     const tous = Object.values(LIENS_GERABLES).flat().map((l) => l.lien as string)
-    for (const l of ['accepte', 'remplace', 'remediee_par']) expect(tous).not.toContain(l)
+    for (const l of ['remplace', 'remediee_par']) expect(tous).not.toContain(l)
   })
 })
 
@@ -31,7 +31,7 @@ describe('GererLien', () => {
 
   it('refuse un lien non gérable (effet de bord) ou un couple interdit, sans rien écrire', async () => {
     const m = monde(); await m.poser(objets.adr(), objets.nc({ id: 'NC-002' }), objets.initiative())
-    expect(await lien(m, 'ADR-001', 'ajouter', { type: 'accepte', cible: 'NC-002', dateRevue: '2027-01-01' })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'lien.type', detail: 'lien_non_gerable' } })
+    expect(await lien(m, 'ADR-001', 'ajouter', { type: 'remplace', cible: 'ADR-002' })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'lien.type', detail: 'lien_non_gerable' } })
     expect(await lien(m, 'ADR-001', 'ajouter', { type: 'agit_sur', cible: 'INI-001', action: 'cree' })).toMatchObject({ ok: false, erreur: { detail: 'lien_non_gerable' } })
     expect(await liens(m, 'ADR-001')).toEqual([])
   })
@@ -103,6 +103,18 @@ describe('GererLien', () => {
     const avant = (await m.depot.versions('INI-001' as ObjetId)).length
     expect((await lien(m, 'INI-001', 'ajouter', { type: 'touche', cible: 'APP-001', nature: 'cree' })).ok).toBe(true)
     expect((await m.depot.versions('INI-001' as ObjetId)).length).toBe(avant)
+  })
+})
+
+describe('GererLien › accepte (non-conformités acceptées par dérogation)', () => {
+  it('un ADR en préparation liste les NC qu\'il accepte, avec la date de revue ; une NC levée est refusée ; un ADR décidé ne le peut plus', async () => {
+    const m = monde(); await m.poser(objets.adr({ statut: 'propose' }), objets.nc(), objets.nc({ id: 'NC-002', statut: 'levee' }), objets.regle(), objets.initiative())
+    expect((await lien(m, 'ADR-001', 'ajouter', { type: 'accepte', cible: 'NC-001', dateRevue: '2027-06-30' })).ok).toBe(true)
+    expect(await liens(m, 'ADR-001')).toContainEqual({ type: 'accepte', cible: 'NC-001', dateRevue: '2027-06-30' })
+    expect(await lien(m, 'ADR-001', 'ajouter', { type: 'accepte', cible: 'NC-002', dateRevue: '2027-06-30' })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    expect((await lien(m, 'ADR-001', 'retirer', { type: 'accepte', cible: 'NC-001' })).ok).toBe(true)
+    const d = monde(); await d.poser(objets.adr({ statut: 'accepte' }), objets.nc())
+    expect(await lien(d, 'ADR-001', 'ajouter', { type: 'accepte', cible: 'NC-001', dateRevue: '2027-06-30' })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
   })
 })
 

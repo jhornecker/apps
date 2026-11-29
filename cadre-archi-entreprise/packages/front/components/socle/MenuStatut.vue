@@ -2,7 +2,9 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { TypeObjet } from '~/composables/useI18nStatut'
-import { lireErreurApi } from '~/utils/actions'
+import FormulaireCommande from '~/components/socle/FormulaireCommande.vue'
+import { lireErreurApi, type ActionConfig } from '~/utils/actions'
+import { configMotifStatut, motifRequisPourStatut } from '~/utils/decision'
 import PastilleEditable from './PastilleEditable.vue'
 
 /**
@@ -18,6 +20,19 @@ const api = useApi()
 const envoi = ref(false)
 const erreur = ref('')
 const pastille = ref<InstanceType<typeof PastilleEditable> | null>(null)
+
+/** Transition qui défait ou retire une décision (ADR) : le statut ne change qu'avec un motif, demandé dans un dialogue. */
+const motif = ref<ActionConfig | undefined>(undefined)
+const demander = (vers: string): void => {
+  if (motifRequisPourStatut(props.type, props.statut, vers)) {
+    motif.value = configMotifStatut(vers)
+    pastille.value?.fermer()
+  } else void choisir(vers)
+}
+const motifDonne = (): void => {
+  motif.value = undefined
+  emit('change')
+}
 
 const choisir = async (vers: string): Promise<void> => {
   if (envoi.value) return
@@ -48,6 +63,13 @@ const choisir = async (vers: string): Promise<void> => {
     :menu="t('socle.statut.menu')"
     :occupe="envoi"
     :erreur="erreur"
-    @choisi="choisir"
+    @choisi="demander"
+  />
+  <FormulaireCommande
+    v-if="motif"
+    :action="motif"
+    :id-objet="id"
+    @fait="motifDonne"
+    @ferme="motif = undefined"
   />
 </template>

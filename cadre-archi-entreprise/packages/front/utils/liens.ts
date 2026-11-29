@@ -14,6 +14,7 @@ export const ATTRIBUTS_LIEN: Readonly<Record<string, readonly ChampForm[]>> = {
   viole: [],
   concerne: [],
   traite: [],
+  accepte: [{ cle: 'lien.dateRevue', kind: 'date', requis: true }],
   vise: [choix('lien.niveau', 'lien_niveau', ['reduit', 'contribue'])],
   touche: [choix('lien.nature', 'lien_nature', ['cree', 'modifie', 'decommissionne'])],
   evaluee_sur: [choix('lien.evaluation', 'lien_evaluation', ['conforme', 'ecart', 'a_confirmer'])],

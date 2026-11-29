@@ -6,8 +6,7 @@ import type { Lien } from './liens.ts'
  * de cibles admis (toujours un sous-ensemble de `COUPLES`). C'est l'unique description de ce qui se gère ; la commande
  * `GererLien`, la fiche et l'écran en dérivent.
  *
- * Restent hors de cette liste, car ils portent un effet de bord et ont leur commande dédiée : `accepte` (dérogation d'une NC),
- * `remplace` (remplacement d'un ADR) et `remediee_par` (rattachement d'une NC à un gap).
+ * Restent hors de cette liste, car ils portent un effet de bord et ont leur commande dédiée : `remplace` (remplacement d'un ADR) et `remediee_par` (rattachement d'une NC à un gap).
  */
 export const LIENS_GERABLES = {
   initiative: [
@@ -20,6 +19,8 @@ export const LIENS_GERABLES = {
     { lien: 'inscrit_a', cibles: ['revue'] },
     { lien: 'agit_sur', cibles: ['regle'] },
     { lien: 'modifie', cibles: ['application'] },
+    // Les non-conformités qu'il accepte par dérogation (avec la date de revue) : on les prépare tant que l'ADR n'est pas décidé.
+    { lien: 'accepte', cibles: ['nc'] },
   ],
   gap: [
     { lien: 'sert', cibles: ['enjeu'] },

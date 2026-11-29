@@ -45,7 +45,14 @@
     "requis": "Ce champ est obligatoire.",
     "action_introuvable": "Cette action n'existe plus : rechargez la fiche.",
     "statut_non_direct": "Ce statut ne se choisit pas ici : il passe par une décision, une dérogation ou la séance.",
-    "adr_sans_texte": "Rédigez le texte de l'ADR avant de le proposer."
+    "adr_sans_texte": "Rédigez le texte de l'ADR avant de le proposer.",
+    "motif_requis": "Le motif est obligatoire : dites pourquoi.",
+    "taches_requises": "Un report ou un complément demandé exige au moins une tâche d'instruction.",
+    "report_hors_seance": "Un report ne se décide qu'en séance ; hors séance, demandez un complément ou décidez.",
+    "tache_introuvable": "Cette tâche n'existe plus : rechargez la fiche.",
+    "date_revue_requise": "Maintenir la dérogation exige une nouvelle date de revue.",
+    "derogation_sans_date_revue": "Cet ADR déroge à une règle : il doit d'abord porter la non-conformité acceptée avec sa date de revue (liste « Non-conformités acceptées »).",
+    "date_revue_passee": "La date de revue doit être postérieure à la séance."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",

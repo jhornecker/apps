@@ -10,6 +10,7 @@ import { creerEnjeu, creerGap, creerRegle, mettreAJourApplication, modifierRegle
 import { modifierObjet } from './commandes/modifier-objet.ts'
 import { gererLien } from './commandes/gerer-lien.ts'
 import { changerStatut } from './commandes/changer-statut.ts'
+import { gererTacheAdr } from './commandes/taches-adr.ts'
 import { adrEnAttente } from './requetes/adr-en-attente.ts'
 import { flash } from './requetes/flash.ts'
 import { lireFiche } from './requetes/fiche.ts'
@@ -72,6 +73,7 @@ export const composerUseCases = (deps: DepsApplication) => {
     modifierObjet: modifierObjet(deps),
     gererLien: gererLien(deps),
     changerStatut: changerStatut(deps),
+    gererTacheAdr: gererTacheAdr(deps),
     // Non-conformités et référentiel
     ouvrirNc: ouvrirNc(deps),
     accepterNcParDerogation: accepterNcParDerogation(deps),

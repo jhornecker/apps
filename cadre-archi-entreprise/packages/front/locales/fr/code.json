@@ -125,5 +125,10 @@
     "a_faire": "À faire",
     "fait": "Fait",
     "abandonne": "Abandonnée"
+  },
+  "statut_tache": {
+    "todo": "À faire",
+    "done": "Fait",
+    "abandonnee": "Abandonnée"
   }
 }

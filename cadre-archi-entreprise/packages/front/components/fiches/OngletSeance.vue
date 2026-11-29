@@ -5,6 +5,7 @@ import { lireErreurApi, type ActionConfig } from '~/utils/actions'
 import { estId, typeDeId } from '~/utils/ids'
 import type { FicheVue } from '~/utils/fiches/types'
 import type { Reference } from '~/utils/references'
+import { configDecision } from '~/utils/decision'
 import { configActionRevue, corpsRetraitAction, type ActionSuivi } from '~/utils/revues'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
 import ListeGeree from '~/components/socle/ListeGeree.vue'
@@ -181,10 +182,7 @@ const clore = async (): Promise<void> => {
   }
 }
 const decider = (adr: string): void => {
-  decision.value = {
-    idObjet: adr,
-    config: { cle: 'decider', commande: 'deciderAdr', roles: ['decideur'], constantes: { revue: props.fiche.id }, champs: [{ cle: 'issue', kind: 'choix', espace: 'lien_issue', options: ['accepte', 'refuse', 'reporte', 'complement_demande'], requis: true }] },
-  }
+  decision.value = { idObjet: adr, config: configDecision(props.fiche.id) }
 }
 </script>
 

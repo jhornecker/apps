@@ -15,6 +15,7 @@ import {
   type Regle,
   type Result,
 } from '@cadre/domaine'
+import { evenementAdr, motifValide, MOTIF_MAX, tachesDeDecision, type NouvelleTache } from './trace-adr.ts'
 import { charger, creer, ecrireObjet, enEcriture, enregistrer, estDecidable, modifier, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 
@@ -55,17 +56,20 @@ export const redigerBrouillonAdr =
     return ecrit.ok ? ok(ecrit.valeur as Adr) : ecrit
   }
 
-/** Propose l'ADR à la décision : brouillon → proposé. Un ADR sans texte n'est pas proposable. */
+/** Propose l'ADR à la décision : brouillon → proposé. Un ADR sans texte n'est pas proposable. La transition est tracée (motif facultatif). */
 export const proposerAdr =
   (deps: DepsEcriture) =>
-  async (entree: { id: AdrId }): Promise<Result<Adr, ErreurCommande>> => {
+  async (entree: { id: AdrId; motif?: string | undefined }): Promise<Result<Adr, ErreurCommande>> => {
     const acces = autoriser(deps, 'proposerAdr', entree.id)
     if (!acces.ok) return acces
-    const r = await modifier(deps, 'adr', entree.id, acces.valeur.id, (adr) => {
+    const auteur = acces.valeur.id
+    const motif = (entree.motif ?? '').trim()
+    if (motif.length > MOTIF_MAX) return err(validation('motif', 'trop_long'))
+    const r = await modifier(deps, 'adr', entree.id, auteur, (adr) => {
       const passage = verifierTransition('adr', adr.statut, 'propose')
       if (!passage.ok) return passage
       if (adr.corps.trim() === '') return err(validation('corps', 'adr_sans_texte'))
-      return ok({ ...adr, statut: 'propose' })
+      return ok({ ...adr, statut: 'propose', trace: [...adr.trace, evenementAdr(adr, { date: deps.horloge.aujourdhui(), auteur }, { nature: 'transition', vers: 'propose', motif })] })
     })
     return r.ok ? ok(r.valeur as Adr) : r
   }
@@ -119,18 +123,24 @@ export const desinscrireAdr =
 
 export type EntreeDeciderAdr = {
   id: AdrId
-  revue: RevId
+  /** Revue dont l'ordre du jour est validé ; **absente : décision hors séance** (accepte, refuse ou complément seulement). */
+  revue?: RevId | undefined
   issue: IssueDecision
+  /** Pourquoi : obligatoire pour toute issue, tracé avec l'auteur, la date et la revue. */
+  motif: string
   /** Nouvelle date de revue d'une dérogation maintenue (obligatoire pour la maintenir, postérieure à la séance). */
   dateRevue?: DateIso | undefined
+  /** Tâches d'instruction complémentaire : **au moins une** quand la décision est reportée ou qu'un complément est demandé. */
+  taches?: readonly NouvelleTache[] | undefined
 }
 
 /**
- * Pose l'issue d'un ADR inscrit à une revue dont l'ordre du jour est validé. `accepte` et `refuse` changent le statut ;
- * `reporte` et `complement_demande` le laissent en l'état. Seuls les ADR décidables (proposés, ou acceptés en dérogation)
- * reçoivent une issue. Accepter une dérogation exige une date de revue ; la maintenir en exige une nouvelle.
- * Un ADR accepté qui agit sur une règle (création ou modification) en fait naître une nouvelle version.
- * Tout est validé avant la première écriture ; réservé au décideur.
+ * Pose l'issue d'un ADR, en séance (revue à l'ordre du jour validé) ou hors séance. `accepte` et `refuse` changent le statut
+ * et renseignent `validePar` ; `reporte` et `complement_demande` le laissent en l'état et **exigent des tâches** d'instruction.
+ * Le motif est obligatoire ; l'issue, l'auteur, la date, la revue (ou « hors séance ») et le motif sont tracés dans l'ADR.
+ * Seuls les ADR décidables (proposés, ou acceptés en dérogation) reçoivent une issue. Accepter une dérogation exige une date de
+ * revue ; la maintenir en exige une nouvelle. Un ADR accepté qui agit sur une règle (création ou modification) en fait naître
+ * une nouvelle version. Tout est validé avant la première écriture ; réservé au décideur.
  */
 export const deciderAdr =
   (deps: DepsEcriture) =>
@@ -138,24 +148,34 @@ export const deciderAdr =
     const acces = autoriser(deps, 'deciderAdr', entree.id)
     if (!acces.ok) return acces
     const decideur = acces.valeur.id
+    const motif = motifValide(entree.motif)
+    if (!motif.ok) return motif
+    const issue = entree.issue
+    const reportee = issue === 'reporte' || issue === 'complement_demande'
+    const nouvelles = entree.taches ?? []
+    if (reportee && nouvelles.length === 0) return err(validation('taches', 'taches_requises'))
+    if (entree.revue === undefined && issue === 'reporte') return err(validation('issue', 'report_hors_seance'))
     return enEcriture(async () => {
       const adr = await charger(deps.depot, entree.id, 'adr')
       if (!adr.ok) return adr
-      const revue = await charger(deps.depot, entree.revue, 'revue')
-      if (!revue.ok) return revue
-      if (revue.valeur.statut !== 'ordre_du_jour_valide') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
-      const inscription = adr.valeur.liens.find((l): l is LienInscription => l.type === 'inscrit_a' && l.cible === entree.revue)
-      if (inscription === undefined) return err({ code: 'objet_introuvable', id: entree.revue })
-      if (inscription.issue !== null) return err({ code: 'etat_incompatible', id: adr.valeur.id, statut: inscription.issue })
+      const revue = entree.revue === undefined ? undefined : await charger(deps.depot, entree.revue, 'revue')
+      if (revue !== undefined && !revue.ok) return revue
+      if (revue !== undefined && revue.ok && revue.valeur.statut !== 'ordre_du_jour_valide') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
+      const inscription = entree.revue === undefined ? undefined : adr.valeur.liens.find((l): l is LienInscription => l.type === 'inscrit_a' && l.cible === entree.revue)
+      if (entree.revue !== undefined) {
+        if (inscription === undefined) return err({ code: 'objet_introuvable', id: entree.revue })
+        if (inscription.issue !== null) return err({ code: 'etat_incompatible', id: adr.valeur.id, statut: inscription.issue })
+      }
       if (!estDecidable(adr.valeur)) return err({ code: 'etat_incompatible', id: adr.valeur.id, statut: adr.valeur.statut })
 
-      const issue = entree.issue
       const vers = issue === 'accepte' ? 'accepte' : issue === 'refuse' ? 'refuse' : adr.valeur.statut
       const passage = verifierTransition('adr', adr.valeur.statut, vers)
       if (!passage.ok) return passage
+      const aujourdhui = deps.horloge.aujourdhui()
+      const dateSeance = revue !== undefined && revue.ok ? revue.valeur.date : aujourdhui
 
       // Dérogation : l'ADR qui déroge doit porter la date de revue (lien `accepte`) ; la maintenir demande une nouvelle date.
-      let liens = adr.valeur.liens.map((l) => (l === inscription ? { ...inscription, issue } : l))
+      let liens = adr.valeur.liens.map((l) => (inscription !== undefined && l === inscription ? { ...inscription, issue } : l))
       const derogue = adr.valeur.liens.some((l) => l.type === 'agit_sur' && l.action === 'deroge')
       const porteDateRevue = adr.valeur.liens.some((l) => l.type === 'accepte')
       if (issue === 'accepte' && (derogue || porteDateRevue)) {
@@ -163,7 +183,7 @@ export const deciderAdr =
         if (adr.valeur.statut === 'accepte' && entree.dateRevue === undefined) return err(validation('dateRevue', 'date_revue_requise'))
         if (entree.dateRevue !== undefined) {
           const nouvelle = entree.dateRevue
-          if (compareDatesIso(nouvelle, revue.valeur.date) <= 0) return err(validation('dateRevue', 'date_revue_passee'))
+          if (compareDatesIso(nouvelle, dateSeance) <= 0) return err(validation('dateRevue', 'date_revue_passee'))
           liens = liens.map((l) => (l.type === 'accepte' ? { ...l, dateRevue: nouvelle } : l))
         }
       }
@@ -184,7 +204,16 @@ export const deciderAdr =
           })
         }
       }
-      const decide = await preparer(deps, { ...adr.valeur, statut: vers, liens, ...(vers !== adr.valeur.statut ? { dateDecision: deps.horloge.aujourdhui() } : {}) }, decideur)
+      const contexte = { date: aujourdhui, auteur: decideur }
+      const nature = { nature: 'issue' as const, vers, issue, revue: entree.revue ?? null, motif: motif.valeur }
+      const decide = await preparer(deps, {
+        ...adr.valeur,
+        statut: vers,
+        liens,
+        trace: [...adr.valeur.trace, evenementAdr(adr.valeur, contexte, nature)],
+        taches: tachesDeDecision(adr.valeur.taches, nouvelles, { ...contexte, revue: entree.revue ?? null, issue }),
+        ...(vers !== adr.valeur.statut ? { dateDecision: aujourdhui, validePar: decideur } : {}),
+      }, decideur)
       if (!decide.ok) return decide
       const preparees = []
       for (const regle of regles) {
@@ -226,7 +255,7 @@ export const remplacerAdr =
         auteur,
       )
       if (!lie.ok) return lie
-      const remplace = await enregistrer(deps, { ...ancien.valeur, statut: 'remplace' }, auteur)
+      const remplace = await enregistrer(deps, { ...ancien.valeur, statut: 'remplace', trace: [...ancien.valeur.trace, evenementAdr(ancien.valeur, { date: deps.horloge.aujourdhui(), auteur }, { nature: 'transition', vers: 'remplace', motif: `Remplacé par ${entree.remplacePar}` })] }, auteur)
       return remplace.ok ? ok(remplace.valeur as Adr) : remplace
     })
   }

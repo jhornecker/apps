@@ -1,5 +1,6 @@
 import type { ObjetApi } from '~/utils/fiches/types'
 import type { TypeObjet } from '~/composables/useI18nStatut'
+import { configDecision } from '~/utils/decision'
 
 /**
  * Actions de fiche et créations de liste, décrites par configuration : quelle commande, quels champs, quelles valeurs
@@ -27,6 +28,8 @@ export type ChampForm = {
   statuts?: readonly string[]
   /** `reference` : valeurs littérales proposées en plus des objets (`fin_instruction`), envoyées telles quelles. */
   fixes?: readonly string[]
+  /** Champ affiché (et pris en compte) seulement si un autre champ du formulaire a l'une de ces valeurs : p. ex. les tâches d'un report. */
+  visibleSi?: { cle: string; valeurs: readonly string[] }
   /** `choix` dont les options dépendent d'un autre champ du formulaire (`cle`) : p. ex. la valeur d'un classement ou d'un statut selon le champ visé. */
   dependDe?: { cle: string; options: Readonly<Record<string, readonly string[]>> }
   /** Valeur initiale (correction d'un import : la valeur actuelle). */
@@ -43,6 +46,8 @@ export type ActionConfig = {
   /** Chemin qui reçoit l'ID de l'objet de la fiche (défaut `id`). */
   champId?: string
   visible?: (objet: ObjetApi) => boolean
+  /** Dernière mise en forme du corps avant l'envoi (p. ex. une tâche saisie en un bloc devient une liste). */
+  transformer?: (corps: Record<string, unknown>) => Record<string, unknown>
 }
 
 const ARCH: readonly Role[] = ['architecte']
@@ -58,7 +63,8 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
     { cle: 'ouvrir_nc', commande: 'ouvrirNc', roles: ARCH, champId: 'concerne', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'regle', kind: 'reference', types: ['regle'] }), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit'])] },
   ],
   adr: [
-    { cle: 'decider', commande: 'deciderAdr', roles: ['decideur'], champs: [requis({ cle: 'revue', kind: 'reference', types: ['revue'], statuts: ['planifiee', 'ordre_du_jour_valide', 'tenue'] }), choix('issue', 'lien_issue', ['accepte', 'refuse', 'reporte', 'complement_demande']), { cle: 'dateRevue', kind: 'date' }], visible: (o) => o.statut === 'propose' || o.statut === 'accepte' },
+    // Décision : par la configuration commune (`utils/decision.ts`), en séance depuis l'ordre du jour ou hors séance depuis la fiche.
+    { ...configDecision(), champs: [{ cle: 'revue', kind: 'reference', types: ['revue'], statuts: ['ordre_du_jour_valide'] }, ...configDecision().champs.map((c) => (c.cle === 'issue' ? { ...c, options: ['accepte', 'refuse', 'reporte', 'complement_demande'] } : c))], visible: (o) => o.statut === 'propose' || o.statut === 'accepte' },
     { cle: 'generer_slide', commande: 'genererSlideDecision', roles: ARCH, champs: [] },
     { cle: 'remplacer', commande: 'remplacerAdr', roles: ARCH, champs: [requis({ cle: 'remplacePar', kind: 'reference', types: ['adr'] })], visible: (o) => o.statut === 'accepte' },
   ],
@@ -105,6 +111,9 @@ const poser = (cible: Record<string, unknown>, chemin: string, valeur: unknown):
   if (dernier !== undefined) noeud[dernier] = valeur
 }
 
+/** Un champ conditionné (`visibleSi`) n'existe que si l'autre champ a la valeur attendue. */
+export const champVisible = (c: ChampForm, saisie: Saisie): boolean => c.visibleSi === undefined || c.visibleSi.valeurs.includes(String(saisie[c.visibleSi.cle] ?? ''))
+
 /**
  * Corps de la commande depuis la saisie : champs vides ignorés (sauf requis), nombres, listes et booléens convertis,
  * constantes et ID de l'objet posés. Pure : aucun appel réseau, la validation faisant foi reste celle du serveur.
@@ -113,6 +122,7 @@ export const construireCorps = (action: ActionConfig, saisie: Saisie, idObjet?: 
   const corps: Record<string, unknown> = {}
   const erreurs: ErreurSaisie[] = []
   for (const c of action.champs) {
+    if (!champVisible(c, saisie)) continue
     const brut = saisie[c.cle]
     if (c.kind === 'booleen') {
       if (brut === true) poser(corps, c.cle, true)
@@ -137,7 +147,7 @@ export const construireCorps = (action: ActionConfig, saisie: Saisie, idObjet?: 
   }
   for (const [cle, valeur] of Object.entries(action.constantes ?? {})) poser(corps, cle, valeur)
   if (idObjet !== undefined) poser(corps, action.champId ?? 'id', idObjet)
-  return { corps, erreurs }
+  return { corps: action.transformer ? action.transformer(corps) : corps, erreurs }
 }
 
 /** Actions visibles pour cet objet et ces rôles (le serveur refuse de toute façon ce qui n'est pas permis). */

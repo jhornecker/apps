@@ -16,7 +16,8 @@
     "gabarits": "pnpm --filter @cadre/api gabarits",
     "seeds": "sh seeds/appliquer.sh seeds/referentiel \"${CADRE_REFERENTIEL:-packages/api/referentiel-local}\"",
     "seeds:generer": "pnpm --filter @cadre/api seeds:generer",
-    "metamodele:generer": "pnpm --filter @cadre/api metamodele:generer"
+    "metamodele:generer": "pnpm --filter @cadre/api metamodele:generer",
+    "adr:diagramme": "pnpm --filter @cadre/api adr:diagramme"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

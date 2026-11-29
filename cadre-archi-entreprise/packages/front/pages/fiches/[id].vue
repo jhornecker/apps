@@ -53,6 +53,7 @@ const onglets = computed(() => [
   { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
   ...(fiche.value?.type === 'initiative' ? [{ cle: 'qualification', libelle: t('fiche.onglet.qualification') }] : []),
   ...(fiche.value?.type === 'revue' ? [{ cle: 'seance', libelle: t('fiche.onglet.seance') }] : []),
+  ...(fiche.value?.type === 'adr' ? [{ cle: 'decisions', libelle: t('fiche.onglet.decisions'), compteur: (Array.isArray(fiche.value.brut['taches']) ? (fiche.value.brut['taches'] as { statut: string }[]).filter((x) => x.statut === 'todo').length : 0) }] : []),
   { cle: 'commentaires', libelle: t('fiche.onglet.commentaires'), compteur: fiche.value?.commentaires.length ?? 0 },
   { cle: 'documents', libelle: t('fiche.onglet.documents'), compteur: fiche.value?.piecesJointes.length ?? 0 },
   { cle: 'historique', libelle: t('fiche.onglet.historique') },
@@ -147,6 +148,11 @@ const type = computed(() => typeDeId(id.value))
           @change="charger"
         />
       </div>
+      <OngletDecisions
+        v-else-if="onglet === 'decisions'"
+        :fiche="fiche"
+        @change="charger"
+      />
       <OngletSeance
         v-else-if="onglet === 'seance'"
         :fiche="fiche"

@@ -86,6 +86,7 @@ describe('SectionLiens gérable', () => {
     HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
     HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
     vi.stubGlobal('useApi', () => ({ lire: vi.fn(async () => [{ id: 'REG-SAAS-03', type: 'regle', titre: 'Autre règle', statut: 'active' }]), ecrire }))
+    vi.stubGlobal('useSession', () => ({ etat: ref({ roles: ['architecte'] }) }))
     vi.stubGlobal('useFormatChamp', () => (c: { valeur: unknown }) => String(c.valeur ?? ''))
     vi.stubGlobal('useI18nStatut', () => ({ libelleStatut: (_t: string, s: string) => s }))
     vi.stubGlobal('computed', computed)
@@ -133,6 +134,19 @@ describe('SectionLiens gérable', () => {
     await flushPromises()
     expect(w.find('[role="alert"]').exists()).toBe(true)
     expect(w.emitted('change')).toBeUndefined()
+  })
+  it('dans l\'ADR, « Non-conformités acceptées » : le « + » propose de créer une non-conformité, qui est ajoutée avec la date de revue', async () => {
+    const adrApi = { objet: { id: 'ADR-001', type: 'adr', titre: 'x', statut: 'propose' }, sortants: [], entrants: [], liensGerables: [{ lien: 'accepte', cibles: ['nc'] }] } as never
+    const s = construireFiche(adrApi).sections.find((x) => x.cle === 'sortant_accepte') ?? { cle: '', sens: 'sortant' as const, colonnes: [], lignes: [] }
+    expect(s.gerable).toEqual({ lien: 'accepte', cibles: ['nc'] })
+    const w = mount(SectionLiens, { props: { section: s, idObjet: 'ADR-001' }, global, attachTo: document.body })
+    await w.find('.carte-action button').trigger('click')
+    await flushPromises()
+    expect(document.querySelector('dialog button.creer')?.textContent).toContain('Nouvelle non-conformité')
+    ;(document.querySelector('.resultats button') as HTMLButtonElement).click()
+    await flushPromises()
+    expect(w.find('.formulaire-stub').text()).toBe('lier_accepte')
+    w.unmount()
   })
   it('liste en lecture seule : ni « Ajouter » ni « Retirer »', () => {
     const w = mount(SectionLiens, { props: { section: section(false), idObjet: 'ADR-001' }, global })

@@ -6,7 +6,7 @@ import ListeGeree from '~/components/socle/ListeGeree.vue'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
 import { lireErreurApi } from '~/utils/actions'
 import type { LigneLienVue, SectionVue } from '~/utils/fiches/types'
-import { construireCorps, type ActionConfig } from '~/utils/actions'
+import { construireCorps, creationVisible, type ActionConfig } from '~/utils/actions'
 import { actionAjoutLien, avecCible, champCible, corpsRetraitLien, LISTES_INVERSES, optionsAttributLien } from '~/utils/liens'
 import CelluleLien from './CelluleLien.vue'
 
@@ -18,6 +18,7 @@ import CelluleLien from './CelluleLien.vue'
 const props = defineProps<{ section: SectionVue; idObjet?: string }>()
 const emit = defineEmits<{ change: [] }>()
 const api = useApi()
+const { etat: session } = useSession()
 const formulaire = ref<ActionConfig | undefined>(undefined)
 const erreur = ref('')
 const retrait = ref<string | undefined>(undefined)
@@ -54,7 +55,12 @@ const ajoutConfig = computed(() => {
   const a = action.value
   const c = a === undefined ? undefined : champCible(a)
   if (!gerable.value || a === undefined || c?.types === undefined) return undefined
-  return { libelle: t('action.lien.ajouter'), recherche: { titre: te(`action.titre.${a.cle}`) ? t(`action.titre.${a.cle}`) : a.cle, types: c.types, statuts: c.statuts } }
+  // Créer l'objet à lier s'il n'existe pas : une création par type de cible que l'utilisateur a le droit de créer.
+  const creations = c.types.flatMap((type) => {
+    const cr = creationVisible(type, session.value.roles)
+    return cr === undefined ? [] : [{ libelle: t(`action.titre.${cr.cle}`), action: cr }]
+  })
+  return { libelle: t('action.lien.ajouter'), recherche: { titre: te(`action.titre.${a.cle}`) ? t(`action.titre.${a.cle}`) : a.cle, types: c.types, statuts: c.statuts, creations } }
 })
 /** Cible choisie : la commande part directement si le lien n'a pas d'attribut à saisir, sinon le formulaire ne demande que les attributs. */
 const apresChoix = async (cible: { id: string }): Promise<void> => {

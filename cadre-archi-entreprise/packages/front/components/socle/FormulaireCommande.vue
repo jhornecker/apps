@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { construireCorps, lireErreurApi, type ActionConfig, type ChampForm, type Saisie } from '~/utils/actions'
+import { champVisible, construireCorps, lireErreurApi, type ActionConfig, type ChampForm, type Saisie } from '~/utils/actions'
 import ReferenceRecherche from './ReferenceRecherche.vue'
 
 /**
@@ -88,7 +88,7 @@ const valider = async (): Promise<void> => {
         {{ te(`action.titre.${action.cle}`) ? t(`action.titre.${action.cle}`) : action.cle }}
       </h2>
       <div
-        v-for="c in action.champs"
+        v-for="c in action.champs.filter((x) => champVisible(x, saisie as Saisie))"
         :key="c.cle"
         class="champ"
       >

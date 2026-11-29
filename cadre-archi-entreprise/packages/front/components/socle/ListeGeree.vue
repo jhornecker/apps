@@ -5,6 +5,8 @@ import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import RechercheObjet from '~/components/socle/RechercheObjet.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import type { TypeObjet } from '~/composables/useI18nStatut'
+import FormulaireCommande from '~/components/socle/FormulaireCommande.vue'
+import type { ActionConfig } from '~/utils/actions'
 import type { Reference } from '~/utils/references'
 
 /**
@@ -22,6 +24,8 @@ export type RechercheListe = {
   pour?: 'ordre_du_jour' | undefined
   /** Ajouter plusieurs objets sans refermer l'écran de recherche. */
   multiple?: boolean
+  /** Créer l'objet à ajouter quand il n'existe pas : un formulaire de création, puis l'objet créé est ajouté comme s'il avait été choisi. */
+  creations?: readonly { libelle: string; action: ActionConfig }[]
 }
 const props = defineProps<{
   titre: string
@@ -39,6 +43,14 @@ const emit = defineEmits<{ choisi: [objet: Reference]; ajouter: [] }>()
 const { t } = useI18n()
 const slots = useSlots()
 const recherche = ref(false)
+const creation = ref<ActionConfig | undefined>(undefined)
+/** L'objet créé : il est ajouté comme s'il avait été choisi dans la recherche. */
+const cree = (resultat: unknown): void => {
+  creation.value = undefined
+  recherche.value = false
+  const o = resultat as { id?: unknown; type?: unknown; titre?: unknown; statut?: unknown } | null
+  if (typeof o?.id === 'string') emit('choisi', { id: o.id, type: o.type as never, titre: typeof o.titre === 'string' ? o.titre : '', statut: typeof o.statut === 'string' ? o.statut : '' })
+}
 const cellules = computed(() => Object.keys(slots).filter((n) => n.startsWith('cell-')))
 const toutesColonnes = computed<readonly Colonne[]>(() => [...props.colonnes, ...(slots['gestes'] ? [{ cle: 'gestes', libelle: t('action.actions'), tri: false, filtre: false }] : [])])
 const plus = (): void => {
@@ -101,9 +113,17 @@ const plus = (): void => {
       :statuts="ajout.recherche.statuts"
       :pour="ajout.recherche.pour"
       :multiple="ajout.recherche.multiple"
+      :creations="ajout.recherche.creations"
       :deja-pris="dejaPris ?? []"
       @choisi="(o) => emit('choisi', o)"
+      @creer="(i) => (creation = ajout?.recherche?.creations?.[i]?.action)"
       @ferme="recherche = false"
+    />
+    <FormulaireCommande
+      v-if="creation"
+      :action="creation"
+      @fait="cree"
+      @ferme="creation = undefined"
     />
   </Carte>
 </template>

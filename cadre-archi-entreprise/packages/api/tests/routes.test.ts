@@ -184,10 +184,10 @@ describe('ADR et revues par l\'API', () => {
     expect(valide.json()).toMatchObject({ revue: { statut: 'ordre_du_jour_valide' }, adrNonPrets: [] })
 
     // L'architecte ne décide pas ; le décideur oui.
-    expect((await post('deciderAdr', { id: 'ADR-001', revue: 'REV-2026-01', issue: 'accepte' })).statusCode).toBe(403)
-    const decide = await post('deciderAdr', { id: 'ADR-001', revue: 'REV-2026-01', issue: 'accepte' }, 'decideur')
+    expect((await post('deciderAdr', { id: 'ADR-001', revue: 'REV-2026-01', issue: 'accepte', motif: 'Validé' })).statusCode).toBe(403)
+    const decide = await post('deciderAdr', { id: 'ADR-001', revue: 'REV-2026-01', issue: 'accepte', motif: 'Validé' }, 'decideur')
     expect(decide.json()).toMatchObject({ statut: 'accepte', modifiePar: 'd.dsi' })
-    expect((await post('deciderAdr', { id: 'ADR-001', revue: 'REV-2026-01', issue: 'refuse' }, 'decideur')).statusCode).toBe(409)
+    expect((await post('deciderAdr', { id: 'ADR-001', revue: 'REV-2026-01', issue: 'refuse', motif: 'Refusé' }, 'decideur')).statusCode).toBe(409)
 
     const clos = await post('cloreRevue', { revue: 'REV-2026-01', actions: [{ libelle: 'Chiffrer', responsable: 'p.martin', echeance: '2026-12-20', statut: 'a_faire' }] })
     expect(clos.json()).toMatchObject({ statut: 'close' })

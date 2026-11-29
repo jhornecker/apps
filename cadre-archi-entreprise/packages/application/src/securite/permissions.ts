@@ -5,6 +5,7 @@ const ARCHITECTE: readonly Role[] = ['architecte']
 const ARCHITECTE_PORTEUR: readonly Role[] = ['architecte', 'porteur']
 const SAUF_LECTEUR: readonly Role[] = ['architecte', 'decideur', 'porteur']
 const DECIDEUR: readonly Role[] = ['decideur']
+const ARCHITECTE_DECIDEUR: readonly Role[] = ['architecte', 'decideur']
 
 /**
  * Matrice action → rôles (spec, Navigation générale › Rôles). Une action = un use case.
@@ -79,6 +80,8 @@ export const PERMISSIONS = {
   gererLien: ARCHITECTE_PORTEUR,
   // Changement de statut d'un clic sur la fiche (statuts directs seulement ; décisions, dérogations et séance ont leurs commandes)
   changerStatut: ARCHITECTE,
+  // Tâches d'instruction complémentaire d'un ADR (hors séance comme après un report)
+  gererTacheAdr: ARCHITECTE_DECIDEUR,
   // Revues
   planifierRevue: ARCHITECTE,
   proposerOrdreDuJour: ARCHITECTE,

@@ -13,7 +13,8 @@
     "documents": "Documents",
     "historique": "Historique",
     "qualification": "Qualification",
-    "seance": "Séance"
+    "seance": "Séance",
+    "decisions": "Décisions"
   },
   "type": {
     "regle": "Règle",
@@ -172,5 +173,35 @@
     "par": "par {auteur}"
   },
   "bandeau_champ": "{champ} : {valeur}",
-  "valeur_manquante": "valeur non renseignée"
+  "valeur_manquante": "valeur non renseignée",
+  "decisions": {
+    "trace_titre": "Décisions et transitions",
+    "trace_vide_titre": "Aucune décision tracée",
+    "trace_vide_texte": "Chaque issue et chaque changement d'état de l'ADR, avec son motif, apparaîtra ici.",
+    "col_date": "Date",
+    "col_auteur": "Auteur",
+    "col_nature": "Nature",
+    "col_changement": "Changement",
+    "col_origine": "Origine",
+    "col_motif": "Motif",
+    "hors_seance": "Hors séance",
+    "en_seance": "Séance {revue}",
+    "issue_nature": "Décision : {issue}",
+    "transition_nature": "Transition",
+    "taches_titre": "Tâches d'instruction",
+    "taches_vide_titre": "Aucune tâche",
+    "taches_vide_texte": "Un report ou un complément demandé crée des tâches ; on peut aussi en ajouter à tout moment, hors séance.",
+    "tache_ajouter": "Ajouter une tâche",
+    "tache_id": "Tâche",
+    "col_tache": "À faire",
+    "col_responsable": "Responsable",
+    "col_echeance": "Échéance",
+    "col_statut": "Statut",
+    "tache_modifier": "Modifier",
+    "tache_modifier_libelle": "Modifier la tâche {id}",
+    "tache_statut_libelle": "Statut de la tâche {id}",
+    "tache_cloturee": "{statut} le {date} par {auteur}",
+    "tache_motif": "Motif : {motif}",
+    "validePar": "Décision validée par {auteur}"
+  }
 }
