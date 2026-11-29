@@ -1,0 +1,39 @@
+{
+  "themes": "Thèmes",
+  "themes_aide": "Le thème est propre à votre navigateur. Les couleurs de statut restent identiques dans tous les thèmes.",
+  "deploiement": "Réglé au déploiement",
+  "section": {
+    "categories": {
+      "titre": "Catégories et règles déclenchées",
+      "texte": "Catégories d'initiatives et règles applicables par catégorie."
+    },
+    "questions": {
+      "titre": "Questions de qualification",
+      "texte": "Les dix questions de qualification et le seuil indicatif de complétude."
+    },
+    "gravites": {
+      "titre": "Gravités et délais",
+      "texte": "Niveaux de gravité des non-conformités et délais de revue par défaut."
+    },
+    "gabarits": {
+      "titre": "Gabarits de documents",
+      "texte": "Gabarits pptx et docx aux couleurs de la charte."
+    },
+    "llm": {
+      "titre": "Fournisseur LLM",
+      "texte": "Fournisseur, clé et suivi de consommation : variables d'environnement du déploiement."
+    },
+    "connecteurs": {
+      "titre": "Connecteurs",
+      "texte": "LeanIX, Confluence, OneDrive ou SharePoint, transcriptions, envoi de mails."
+    },
+    "utilisateurs": {
+      "titre": "Utilisateurs et rôles",
+      "texte": "Les rôles viennent des groupes de l'annuaire d'entreprise (OIDC)."
+    },
+    "notifications": {
+      "titre": "Notifications",
+      "texte": "Règles d'alerte par mail, délais, destinataires par rôle et résumé hebdomadaire."
+    }
+  }
+}

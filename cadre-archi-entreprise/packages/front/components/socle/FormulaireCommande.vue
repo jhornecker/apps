@@ -17,6 +17,12 @@ const erreursChamp = ref<Record<string, string>>({})
 const message = ref('')
 const envoi = ref(false)
 const nom = (cle: string): string => cle.replaceAll('.', '_')
+/** Libellé d'un champ : `action.champ.*`, sinon le libellé du champ d'objet (`fiche.champ.*`), sinon la clé. */
+const libelleChamp = (cle: string): string => {
+  const dernier = cle.split('.').pop() ?? cle
+  if (te(`action.champ.${nom(cle)}`)) return t(`action.champ.${nom(cle)}`)
+  return te(`fiche.champ.${dernier}`) ? t(`fiche.champ.${dernier}`) : dernier
+}
 
 onMounted(() => dialogue.value?.showModal())
 
@@ -55,7 +61,7 @@ const valider = async (): Promise<void> => {
       @submit.prevent="valider"
     >
       <h2 :id="`dlg-${action.cle}`">
-        {{ t(`action.titre.${action.cle}`) }}
+        {{ te(`action.titre.${action.cle}`) ? t(`action.titre.${action.cle}`) : action.cle }}
       </h2>
       <div
         v-for="c in action.champs"
@@ -63,7 +69,7 @@ const valider = async (): Promise<void> => {
         class="champ"
       >
         <label :for="`f-${nom(c.cle)}`">
-          {{ t(`action.champ.${nom(c.cle)}`) }}<span v-if="c.requis"> *</span>
+          {{ libelleChamp(c.cle) }}<span v-if="c.requis"> *</span>
         </label>
         <select
           v-if="c.kind === 'choix' && c.options && c.espace"
