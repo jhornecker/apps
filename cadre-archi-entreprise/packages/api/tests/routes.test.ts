@@ -3,13 +3,14 @@ import {
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
 } from '@cadre/application'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
+import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { Objet } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { creerServeur } from '../src/index.ts'
 
 const importDeps = () => ({
-  preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), gabarits: new FabriqueGabaritsXlsx(),
+  preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
   notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(),
   courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
 })

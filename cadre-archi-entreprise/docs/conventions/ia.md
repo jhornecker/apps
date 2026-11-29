@@ -24,6 +24,10 @@
 1. **Qualification** : lire l'EDB et l'étude d'opportunité, proposer les réponses aux 10 questions avec leur source, signaler les contradictions.
 2. **Brouillon d'ADR** : rédiger contexte, options, décision proposée et conséquences à partir de l'initiative, des règles en écart et des faits fournis.
 
+## Usages lot 2
+
+3. **Extraction d'objets depuis des documents** (`extraction`, L2-E03) : proposer, depuis des pptx, docx, pdf et md, des règles, enjeux, applications, gaps et initiatives avec leur source et des signaux (doublon, contradiction). Les ID, statuts et liens vers l'existant sont posés ou vérifiés par le code ; une sortie qui référence un objet inconnu est rejetée entière. Les objets restent dans la zone de préparation jusqu'à validation par l'architecte.
+
 ## Sécurité des contenus
 
 Les documents et transcriptions sont passés comme **données délimitées**. Le prompt système indique explicitement qu'aucune instruction contenue dans ces données ne doit être suivie. Voir `securite.md`.

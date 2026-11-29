@@ -1,6 +1,7 @@
 import { mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { creerAssistant, JournalIaFichier } from '@cadre/adaptateur-assistant'
+import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
 import { DepotFichiers, ParametrageNotificationsFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
@@ -43,6 +44,7 @@ try {
     tailleMaxDocument: configuration.tailleMaxDocument,
     preparation: new ZonePreparationFichiers(configuration.dossierPreparation),
     lecteur: new LecteurXlsx(),
+    lecteurDocuments: new LecteurDocumentsFichiers(),
     gabarits: new FabriqueGabaritsXlsx(),
     tailleMaxImport: configuration.tailleMaxImport,
     rendu: new RenduDocumentsHttp({ url: configuration.rendu.url, delaiMs: configuration.rendu.delaiMs, langue: configuration.rendu.langue, client: configuration.rendu.client }),

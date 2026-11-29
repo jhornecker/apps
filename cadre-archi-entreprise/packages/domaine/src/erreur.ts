@@ -10,6 +10,10 @@ export type RaisonImportRefuse =
   | 'gabarit_inconnu'
   | 'colonne_manquante'
   | 'colonne_inconnue'
+  /** Documents : aucun texte exploitable (scanné, chiffré), trop de documents, texte total trop long. */
+  | 'illisible'
+  | 'trop_de_documents'
+  | 'trop_long'
 
 /**
  * Erreurs métier : codes neutres et paramètres, jamais de libellé (les textes sont dans les fichiers de langue).

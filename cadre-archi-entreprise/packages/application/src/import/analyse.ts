@@ -25,6 +25,8 @@ const enTexte = (c: Cellule | undefined): string => (c === null || c === undefin
 
 /** Index du lot (ID et titres normalisés) : évite de comparer chaque ligne à toutes les autres. */
 export type ContexteLot = {
+  /** Clés des objets du lot : cibles possibles des références internes (`#ia:3`). */
+  readonly cles: ReadonlySet<string>
   readonly parId: ReadonlyMap<string, readonly string[]>
   readonly parTitre: ReadonlyMap<string, ReadonlyArray<{ cle: string; type: TypeImportable; id: string }>>
 }
@@ -38,7 +40,7 @@ export const contexteLot = (objets: ReadonlyArray<Pick<ObjetPrepare, 'cle' | 'ty
     const t = normaliser(o.brut['titre'] ?? '')
     if (t !== '') parTitre.set(t, [...(parTitre.get(t) ?? []), { cle: o.cle, type: o.type, id }])
   }
-  return { parId, parTitre }
+  return { cles: new Set(objets.map((o) => o.cle)), parId, parTitre }
 }
 
 /**
@@ -51,9 +53,14 @@ export const evaluer = (
   brut: Readonly<Record<string, string>>,
   lot: ContexteLot,
   existants: Existants,
+  origine: ObjetPrepare['origine'] = 'gabarit',
 ): Pick<ObjetPrepare, 'id' | 'erreurs' | 'doublons'> => {
-  const lu = interpreter(type, brut)
+  const lu = interpreter(type, brut, { idAttribue: origine === 'assistant' })
   const erreurs = [...lu.erreurs]
+  // Référence interne : l'objet visé doit exister dans le lot (et ne pas être l'objet lui-même).
+  for (const ref of lu.refs) {
+    if ((!lot.cles.has(ref.cle) || ref.cle === cle) && !erreurs.some((e) => e.colonne === ref.colonne)) erreurs.push({ colonne: ref.colonne, code: 'lien_cible_inconnue' })
+  }
   for (const lien of lu.liens) {
     const colonne = FEUILLES.find((f) => f.type === type)?.colonnes.find((c) => c.lien?.type === lien.type)?.cle ?? ''
     if (!existants.has(lien.cible) && !lot.parId.has(lien.cible) && !erreurs.some((e) => e.colonne === colonne)) {
@@ -67,7 +74,7 @@ export const evaluer = (
   }
   const titre = normaliser(brut['titre'] ?? '')
   if (titre !== '') {
-    for (const a of lot.parTitre.get(titre) ?? []) if (a.cle !== cle && a.type === type && a.id !== lu.id) doublons.push({ nature: 'titre_proche', avec: a.cle })
+    for (const a of lot.parTitre.get(titre) ?? []) if (a.cle !== cle && a.type === type && (a.id !== lu.id || lu.id === '')) doublons.push({ nature: 'titre_proche', avec: a.cle })
     for (const [id, o] of existants) if (o.type === type && id !== lu.id && o.norme === titre) doublons.push({ nature: 'titre_proche', avec: id })
   }
   return { id: lu.id, erreurs, doublons }
@@ -114,6 +121,7 @@ export const preparerObjets = (classeur: Classeur, existants: Existants): Result
       objets.push({
         cle: `${feuille.nom}:${String(ligne)}`, type: feuille.type, feuille: feuille.nom, ligne, id: (brut['id'] ?? '').trim(),
         statut: 'a_revoir', brut, erreurs: [], doublons: [], integreAvec: null,
+        origine: 'gabarit', source: null, signaux: [], adr: null,
       })
     }
   }

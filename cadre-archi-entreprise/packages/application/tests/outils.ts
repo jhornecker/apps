@@ -7,6 +7,7 @@ import {
   IndexMemoire,
   JournalAccesMemoire,
   LecteurClasseurMemoire,
+  LecteurDocumentsMemoire,
   ZonePreparationMemoire,
   StockageDocumentsMemoire,
   JournalEnvoisMemoire,
@@ -62,7 +63,7 @@ export const monde = (roles: readonly Role[] = ['architecte'], id = 'a.durand') 
   const courrier = { lienBase: 'https://cadre.exemple.fr', langue: 'fr' }
   const rendu = new RenduFactice()
   const deps = {
-    rendu, depot, index, horloge, journal, identite, documents, preparation, lecteur: new LecteurClasseurMemoire(), gabarits: new FabriqueGabaritsMemoire(),
+    rendu, depot, index, horloge, journal, identite, documents, preparation, lecteur: new LecteurClasseurMemoire(), lecteurDocuments: new LecteurDocumentsMemoire(), gabarits: new FabriqueGabaritsMemoire(),
     notification, parametrage, envois, courrier,
   }
   const poser = async (...liste: Objet[]): Promise<void> => {

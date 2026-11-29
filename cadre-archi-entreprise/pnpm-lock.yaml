@@ -72,6 +72,18 @@ importers:
         specifier: workspace:*
         version: link:../../application
 
+  packages/adaptateurs/documents:
+    dependencies:
+      '@cadre/application':
+        specifier: workspace:*
+        version: link:../../application
+      '@cadre/domaine':
+        specifier: workspace:*
+        version: link:../../domaine
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
+
   packages/adaptateurs/fichiers:
     dependencies:
       '@cadre/application':
@@ -160,6 +172,9 @@ importers:
       '@cadre/adaptateur-configuration':
         specifier: workspace:*
         version: link:../adaptateurs/configuration
+      '@cadre/adaptateur-documents':
+        specifier: workspace:*
+        version: link:../adaptateurs/documents
       '@cadre/adaptateur-fichiers':
         specifier: workspace:*
         version: link:../adaptateurs/fichiers

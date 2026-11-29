@@ -14,6 +14,7 @@ cadre/
       sqlite/         Index
       assistant/      un sous-dossier par fournisseur LLM
       rendu/          client HTTP du service Python
+      documents/      lot 2 : lecture du texte de pptx, docx, pdf, md
       applications/   SourceApplications : fichiers (lot 3 : leanix-mcp)
       transcriptions/ lot 2 : teams, plaud-mcp, manuel
       notification/   graph, smtp
@@ -59,6 +60,7 @@ forbidden: [
 | `Index` | Liens entrants/sortants, listes, vues nommées, recherche | SQLite |
 | `Assistant` | Extraire, qualifier, rédiger | Compatible OpenAI (Azure OpenAI, Ollama…), Anthropic, aucun |
 | `RenduDocuments` | Générer pptx / docx | Service Python |
+| `LecteurDocuments` | Lire le texte de pptx, docx, pdf, md déposés (lot 2, import par IA) | Fichiers (`adaptateurs/documents`) |
 | `SourceApplications` | Lister et lire les applications | Fichiers |
 | `Notification` | Alertes mail, résumé hebdo | Microsoft Graph, SMTP |
 | `Identite` | Utilisateur courant et rôles | OIDC (via BFF) |
