@@ -1,4 +1,5 @@
 import { err, statutsDirects, typeDepuisId, verifierPassageInitiative, verifierTransition, type Initiative, type Objet, type ObjetId, type Result } from '@cadre/domaine'
+import type { ResumeObjet } from '../ports/index-objets.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { empreinteObjet } from './empreinte.ts'
@@ -7,6 +8,13 @@ import { adrsCourants, charger, enEcriture, enregistrer, validation, type DepsEc
 /** Statuts que **cet utilisateur** peut choisir d'un clic sur cet objet, dans son état actuel (architecte seulement). Pure ; rendue par `LireFiche`. */
 export const statutsAtteignablesPour = (objet: Objet, utilisateur: Utilisateur): readonly string[] =>
   utilisateur.roles.includes('architecte') ? statutsDirects(objet.type, objet.statut) : []
+
+/** Un résumé d'objet (liste, cible ou source d'un lien) avec les statuts que cet utilisateur peut choisir d'un clic sur sa pastille. */
+export type ResumeModifiable = ResumeObjet & { readonly statutsAtteignables: readonly string[] }
+export const avecStatutsAtteignables = (r: ResumeObjet, utilisateur: Utilisateur): ResumeModifiable => ({
+  ...r,
+  statutsAtteignables: utilisateur.roles.includes('architecte') ? statutsDirects(r.type, r.statut) : [],
+})
 
 export type EntreeChangerStatut = { id: ObjetId; vers: string; empreinte?: string | undefined }
 

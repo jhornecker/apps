@@ -7,6 +7,7 @@ import { REFERENCES_DELAI_MS, useReferences } from '~/composables/useReferences'
 import { creerI18n } from '~/i18n/options'
 import { ACTIONS, CREATIONS, construireCorps, type ActionConfig } from '~/utils/actions'
 import { estId } from '~/utils/ids'
+import { actionAjoutLien } from '~/utils/liens'
 import { etiquette, suggestionExacte, urlReferences, type Reference } from '~/utils/references'
 
 const NuxtLink = defineComponent({ props: { to: { type: String, required: true } }, setup: (p, { slots }) => () => h('a', { href: p.to }, slots['default']?.()) })
@@ -242,12 +243,8 @@ describe('configuration des formulaires', () => {
   it('chaque champ `reference` déclare au moins un type d\'objet', () => {
     for (const a of toutes) for (const c of a.champs.filter((x) => x.kind === 'reference')) expect(c.types?.length, `${a.cle}.${c.cle}`).toBeGreaterThan(0)
   })
-  it('les revues proposées pour inscrire un ADR sont celles à venir', () => {
-    const inscrire = ACTIONS.adr.find((a) => a.cle === 'inscrire')
-    expect(inscrire?.champs.find((c) => c.cle === 'revue')?.statuts).toEqual(['planifiee', 'ordre_du_jour_valide'])
-  })
   it('l\'ID retenu part en majuscules dans le corps de la commande', () => {
-    const viser = ACTIONS.initiative.find((a) => a.cle === 'viser_gap') as ActionConfig
+    const viser = actionAjoutLien('vise', ['gap'])
     expect(construireCorps(viser, { 'lien.cible': 'g-05', 'lien.niveau': 'reduit' }, 'INI-006').corps).toMatchObject({ lien: { cible: 'G-05' } })
   })
 })

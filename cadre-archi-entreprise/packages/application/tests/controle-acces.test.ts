@@ -182,7 +182,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
 }
 
 /** Fonctions exportées qui ne sont pas des use cases. */
-const AIDES = new Set(['composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot', 'champsModifiablesPour', 'liensGerablesPour', 'statutsAtteignablesPour', 'roleSurObjet', 'contenuStable', 'empreinteObjet'])
+const AIDES = new Set(['composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot', 'champsModifiablesPour', 'liensGerablesPour', 'statutsAtteignablesPour', 'avecStatutsAtteignables', 'roleSurObjet', 'contenuStable', 'empreinteObjet'])
 
 describe('contrôle d\'accès dans chaque use case', () => {
   it('garde : chaque use case exporté est déclaré dans la matrice et dans ce test', () => {

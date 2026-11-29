@@ -1,6 +1,6 @@
 import { err, ok, type EnjId, type Objet, type Result, type TypeObjet } from '@cadre/domaine'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
-import type { ResumeObjet } from '../ports/index-objets.ts'
+import { avecStatutsAtteignables, type ResumeModifiable } from '../commandes/changer-statut.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { estType, resume, tous, type DepsRequete } from './commun.ts'
 
@@ -16,7 +16,7 @@ export const COLONNES_LISTE = {
   revue: ['instance', 'date'],
 } as const satisfies Record<TypeObjet, readonly string[]>
 
-export type LigneListe = ResumeObjet & { extrait: Readonly<Record<string, string | number | null>> }
+export type LigneListe = ResumeModifiable & { extrait: Readonly<Record<string, string | number | null>> }
 
 export type EntreeListerObjets = {
   type: TypeObjet
@@ -68,7 +68,7 @@ export const listerObjets =
       if (retenus !== undefined && !retenus.has(o.id)) continue
       const extrait = extraire(o)
       if (Object.entries(entree.filtres ?? {}).some(([cle, valeur]) => extrait[cle] === null || String(extrait[cle]) !== valeur)) continue
-      lignes.push({ ...resume(o), extrait })
+      lignes.push({ ...avecStatutsAtteignables(resume(o), acces.valeur), extrait })
     }
     return ok(lignes)
   }

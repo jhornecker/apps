@@ -154,3 +154,35 @@ export const construireModification = (
   const corps = aplati ? { id: objet.id, ...modifs } : { id: objet.id, champs: modifs, ...(empreinte ? { empreinte } : {}) }
   return { corps, erreurs, vide: Object.keys(modifs).length === 0 && erreurs.length === 0 }
 }
+
+/** Une pastille du bandeau qu'on peut changer d'un clic : valeurs proposées et façon de les écrire. */
+export type PastilleModifiable = {
+  options: readonly string[]
+  /** Espace de traduction des codes (`code.<espace>.<valeur>`). */
+  espace: string
+  ecrire: (objet: ObjetApi, valeur: string, empreinte: string | null) => { commande: string; corps: Record<string, unknown> }
+}
+
+const CLASSEMENTS = ['cible', 'transitoire', 'tactique', 'hors_trajectoire'] as const
+
+/**
+ * Pastille de bandeau modifiable : un champ à choix que le serveur annonce modifiable (même descripteur que le formulaire de
+ * modification), ou le classement d'une initiative (commande dédiée, architecte). `undefined` : simple pastille.
+ */
+export const pastilleModifiable = (type: TypeObjet, cle: string, modifiable: readonly string[], architecte: boolean): PastilleModifiable | undefined => {
+  if (type === 'initiative' && cle === 'classement') {
+    return architecte
+      ? { options: CLASSEMENTS, espace: 'classement', ecrire: (o, valeur) => ({ commande: 'classerInitiative', corps: { id: o.id, classement: valeur } }) }
+      : undefined
+  }
+  const d = CHAMPS_EDITION[type].find((c) => c.cle === cle && c.kind === 'choix' && c.options !== undefined)
+  if (d === undefined || !modifiable.includes(racineDe(d))) return undefined
+  return {
+    options: d.options ?? [],
+    espace: d.espace ?? cle,
+    ecrire: (objet, valeur, empreinte) => {
+      const { corps } = construireModification(type, [d], { [cle]: valeur }, objet, empreinte)
+      return { commande: commandeEdition(type).commande, corps }
+    },
+  }
+}

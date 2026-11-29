@@ -2,6 +2,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Colonne } from '~/components/socle/Tableau.vue'
+import BoutonPlus from '~/components/socle/BoutonPlus.vue'
+import MenuStatut from '~/components/socle/MenuStatut.vue'
 import { messages } from '~/i18n/messages'
 import { creationVisible } from '~/utils/actions'
 import { formaterChamp } from '~/utils/fiches/format'
@@ -76,6 +78,7 @@ const donnees = computed(() =>
     type: l.type,
     statut: l.statut,
     statutTexte: libelleStatut(l.type, l.statut),
+    atteignables: l.statutsAtteignables ?? [],
     ...Object.fromEntries((props.supplements?.colonnes ?? []).map((c) => [c.cle, props.supplements?.valeurs[l.id]?.[c.cle] ?? ''])),
     ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [c.cle, formater({ ...c, valeur: l.extrait[c.cle] ?? undefined })])),
   })),
@@ -138,14 +141,11 @@ const cree = async (resultat: unknown): Promise<void> => {
           >
         </label>
       </div>
-      <button
+      <BoutonPlus
         v-if="creation"
-        type="button"
-        class="creer"
+        :libelle="t(`action.titre.${creation.cle}`)"
         @click="creer = true"
-      >
-        {{ t(`action.titre.${creation.cle}`) }}
-      </button>
+      />
     </div>
     <Chargement v-if="etat === 'chargement'" />
     <Erreur
@@ -165,9 +165,12 @@ const cree = async (resultat: unknown): Promise<void> => {
         <IdLink :id="String(valeur)" />
       </template>
       <template #cell-statutTexte="{ ligne }">
-        <Pill
+        <MenuStatut
+          :id="String(ligne['id'])"
           :type="ligne['type'] as never"
-          :code="String(ligne['statut'])"
+          :statut="String(ligne['statut'])"
+          :atteignables="ligne['atteignables'] as readonly string[]"
+          @change="charger"
         />
       </template>
     </Tableau>
@@ -184,6 +187,5 @@ const cree = async (resultat: unknown): Promise<void> => {
 .barre { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
 .filtres { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 select, input[type='search'] { font: inherit; padding: 0.4rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-.creer { font: inherit; padding: 0.45rem 1.1rem; border: 0; border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

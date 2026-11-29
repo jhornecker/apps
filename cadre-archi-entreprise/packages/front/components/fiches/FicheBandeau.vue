@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import type { FicheVue } from '~/utils/fiches/types'
+import PastilleChamp from './PastilleChamp.vue'
 
 /** Bandeau de fiche : type, ID, statut et pastilles décrites par la configuration du type. */
 defineProps<{ fiche: FicheVue }>()
@@ -21,11 +22,13 @@ const formater = useFormatChamp()
       :empreinte="fiche.empreinte"
       @change="emit('change')"
     />
-    <Pill
+    <PastilleChamp
       v-for="c in fiche.bandeau"
       :key="c.cle"
+      :fiche="fiche"
+      :champ="c"
       :libelle="c.format === 'note10' ? t('fiche.bandeau_champ', { champ: t(`fiche.champ.${c.cle}`), valeur: formater(c) }) : formater(c)"
-      couleur="brouillon"
+      @change="emit('change')"
     />
   </div>
 </template>

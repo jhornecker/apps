@@ -7,6 +7,7 @@ import type { FicheVue } from '~/utils/fiches/types'
 import type { Reference } from '~/utils/references'
 import { configActionRevue, corpsRetraitAction, type ActionSuivi } from '~/utils/revues'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
+import MenuStatut from '~/components/socle/MenuStatut.vue'
 import RechercheSujet from '~/components/fiches/RechercheSujet.vue'
 import ZoneMarkdown from '~/components/socle/ZoneMarkdown.vue'
 
@@ -43,7 +44,7 @@ const lignesInscrits = computed(() =>
   inscrits.value.map((l) => {
     const issue = l.champs.find((c) => c.cle === 'issue')?.valeur
     return {
-      id: l.id, titre: l.titre ?? '', statut: l.statut, type: l.type, ordre: l.champs.find((c) => c.cle === 'ordre')?.valeur ?? '',
+      id: l.id, titre: l.titre ?? '', statut: l.statut, atteignables: l.atteignables, type: l.type, ordre: l.champs.find((c) => c.cle === 'ordre')?.valeur ?? '',
       issue: typeof issue === 'string' ? issue : '', issueTexte: typeof issue === 'string' && issue !== '' ? t(`code.lien_issue.${issue}`) : '', gestes: '',
     }
   }),
@@ -234,10 +235,13 @@ const decider = (adr: string): void => {
           <IdLink :id="String(valeur)" />
         </template>
         <template #cell-statut="{ ligne }">
-          <Pill
+          <MenuStatut
             v-if="ligne['statut'] && ligne['type']"
+            :id="String(ligne['id'])"
             :type="ligne['type'] as never"
-            :code="String(ligne['statut'])"
+            :statut="String(ligne['statut'])"
+            :atteignables="ligne['atteignables'] as readonly string[]"
+            @change="emit('change')"
           />
         </template>
         <template #cell-issueTexte="{ valeur }">

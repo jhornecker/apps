@@ -24,6 +24,7 @@ const ligne = (cible: ResumeApi | null, id: string, lien: LienApi, colonnes: rea
   type: cible?.type ?? typeDeId(id),
   titre: cible?.titre ?? null,
   statut: cible?.statut ?? null,
+  atteignables: cible?.statutsAtteignables ?? [],
   // Les colonnes d'attributs de lien gardent leurs vides : la cellule reste alignée.
   champs: champs(colonnes, lien, true),
 })

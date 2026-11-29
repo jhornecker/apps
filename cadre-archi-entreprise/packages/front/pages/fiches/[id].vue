@@ -142,7 +142,10 @@ const type = computed(() => typeDeId(id.value))
           :id-objet="fiche.id"
           @change="charger"
         />
-        <CitePar :groupes="fiche.citePar" />
+        <CitePar
+          :groupes="fiche.citePar"
+          @change="charger"
+        />
       </div>
       <OngletSeance
         v-else-if="onglet === 'seance'"

@@ -58,3 +58,17 @@ describe('ChangerStatut', () => {
     expect(fl.ok && fl.valeur.statutsAtteignables).toEqual([])
   })
 })
+
+describe('résumés annotés (pastilles modifiables dans les listes et les liens)', () => {
+  it('listerObjets et les liens d\'une fiche annoncent les statuts atteignables selon le rôle', async () => {
+    const { listerObjets } = await import('../src/index.ts')
+    const a = monde(); await a.poser(objets.initiative({ statut: 'brouillon' }), objets.nc())
+    const liste = await listerObjets(a.deps)({ type: 'initiative' })
+    expect(liste.ok && liste.valeur[0]?.statutsAtteignables).toEqual(['en_qualification', 'abandonnee'])
+    const f = await lireFiche(a.deps)({ id: 'NC-001' as never })
+    expect(f.ok && f.valeur.sortants.find((s) => s.cible?.id === 'INI-001')?.cible?.statutsAtteignables).toEqual(['en_qualification', 'abandonnee'])
+    const l = monde(['lecteur']); await l.poser(objets.initiative())
+    const ll = await listerObjets(l.deps)({ type: 'initiative' })
+    expect(ll.ok && ll.valeur[0]?.statutsAtteignables).toEqual([])
+  })
+})

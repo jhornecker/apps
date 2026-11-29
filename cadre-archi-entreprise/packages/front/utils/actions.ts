@@ -53,16 +53,11 @@ const choix = (cle: string, espace: string, options: readonly string[], r = true
 
 export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
   initiative: [
-    { cle: 'classer', commande: 'classerInitiative', roles: ARCH, champs: [choix('classement', 'classement_choix', ['cible', 'transitoire', 'tactique', 'hors_trajectoire']), { cle: 'echeance', kind: 'texte', exemple: '2027-T3' }] },
-    { cle: 'viser_gap', commande: 'lierInitiative', roles: ARCH, constantes: { action: 'ajouter', 'lien.type': 'vise' }, champs: [requis({ cle: 'lien.cible', kind: 'reference', types: ['gap'] }), choix('lien.niveau', 'lien_niveau', ['reduit', 'contribue'])] },
-    { cle: 'toucher_application', commande: 'lierInitiative', roles: ARCH, constantes: { action: 'ajouter', 'lien.type': 'touche' }, champs: [requis({ cle: 'lien.cible', kind: 'reference', types: ['application'] }), choix('lien.nature', 'lien_nature', ['cree', 'modifie', 'decommissionne'])] },
-    { cle: 'evaluer_regle', commande: 'evaluerRegle', roles: ARCH, champs: [requis({ cle: 'regle', kind: 'reference', types: ['regle'] }), choix('evaluation', 'lien_evaluation', ['conforme', 'ecart', 'a_confirmer'])] },
     { cle: 'rediger_adr', commande: 'redigerBrouillonAdr', roles: ARCH, champId: 'initiative.id', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'texte' }), { cle: 'corps', kind: 'long' }, { cle: 'initiative.bloquant', kind: 'booleen', requis: true }, { cle: 'initiative.requisAvant', kind: 'reference', types: ['revue'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] }] },
     { cle: 'rediger_adr_assistant', commande: 'genererBrouillonAdr', roles: ARCH, champId: 'initiative', champs: [requis({ cle: 'decideur', kind: 'texte' }), { cle: 'titre', kind: 'texte' }, { cle: 'bloquant', kind: 'booleen', requis: true }, { cle: 'requisAvant', kind: 'reference', types: ['revue'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] }] },
     { cle: 'ouvrir_nc', commande: 'ouvrirNc', roles: ARCH, champId: 'concerne', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'regle', kind: 'reference', types: ['regle'] }), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit'])] },
   ],
   adr: [
-    { cle: 'inscrire', commande: 'inscrireAdrARevue', roles: ARCH, champs: [requis({ cle: 'revue', kind: 'reference', types: ['revue'], statuts: ['planifiee', 'ordre_du_jour_valide'] }), { cle: 'ordre', kind: 'nombre' }, { cle: 'dureeMin', kind: 'nombre' }], visible: (o) => o.statut === 'propose' },
     { cle: 'decider', commande: 'deciderAdr', roles: ['decideur'], champs: [requis({ cle: 'revue', kind: 'reference', types: ['revue'], statuts: ['planifiee', 'ordre_du_jour_valide', 'tenue'] }), choix('issue', 'lien_issue', ['accepte', 'refuse', 'reporte', 'complement_demande']), { cle: 'dateRevue', kind: 'date' }], visible: (o) => o.statut === 'propose' || o.statut === 'accepte' },
     { cle: 'generer_slide', commande: 'genererSlideDecision', roles: ARCH, champs: [] },
     { cle: 'remplacer', commande: 'remplacerAdr', roles: ARCH, champs: [requis({ cle: 'remplacePar', kind: 'reference', types: ['adr'] })], visible: (o) => o.statut === 'accepte' },

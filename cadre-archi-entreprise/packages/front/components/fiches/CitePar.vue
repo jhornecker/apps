@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import MenuStatut from '~/components/socle/MenuStatut.vue'
 import type { GroupeCiteVue } from '~/utils/fiches/types'
 
 /** « Cité par » : les liens entrants que la configuration ne détaille pas, groupés par type de source. */
 defineProps<{ groupes: readonly GroupeCiteVue[] }>()
+const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 </script>
 
@@ -28,10 +30,13 @@ const { t } = useI18n()
         >
           <IdLink :id="l.id" />
           <span>{{ l.titre }}</span>
-          <Pill
+          <MenuStatut
             v-if="l.statut && l.type"
+            :id="l.id"
             :type="l.type"
-            :code="l.statut"
+            :statut="l.statut"
+            :atteignables="l.atteignables"
+            @change="emit('change')"
           />
         </li>
       </ul>

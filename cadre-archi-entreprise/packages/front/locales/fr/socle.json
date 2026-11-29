@@ -41,5 +41,9 @@
     "changer": "Changer le statut",
     "menu": "Statuts disponibles",
     "choisir": "Passer à {statut}"
+  },
+  "pastille": {
+    "changer": "Modifier la valeur",
+    "menu": "Valeurs disponibles"
   }
 }

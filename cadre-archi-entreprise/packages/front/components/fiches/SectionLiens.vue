@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Colonne } from '~/components/socle/Tableau.vue'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
+import MenuStatut from '~/components/socle/MenuStatut.vue'
 import { lireErreurApi } from '~/utils/actions'
 import type { LigneLienVue, SectionVue } from '~/utils/fiches/types'
 import { actionAjoutLien, corpsRetraitLien, LISTES_INVERSES } from '~/utils/liens'
@@ -62,6 +63,7 @@ const lignes = computed(() =>
     id: l.id,
     titre: l.titre ?? t('fiche.section.introuvable'),
     statut: l.statut,
+    atteignables: l.atteignables,
     type: l.type,
     statutTexte: l.statut && l.type ? libelleStatut(l.type, l.statut) : '',
     ...Object.fromEntries(l.champs.map((c) => [`c_${c.cle}`, formater(c)])),
@@ -126,10 +128,13 @@ const lignes = computed(() =>
         </button>
       </template>
       <template #cell-statut="{ ligne }">
-        <Pill
+        <MenuStatut
           v-if="ligne['statut'] && ligne['type']"
+          :id="String(ligne['id'])"
           :type="ligne['type'] as never"
-          :code="String(ligne['statut'])"
+          :statut="String(ligne['statut'])"
+          :atteignables="ligne['atteignables'] as readonly string[]"
+          @change="emit('change')"
         />
       </template>
     </Tableau>

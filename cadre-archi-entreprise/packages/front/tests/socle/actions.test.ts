@@ -46,7 +46,7 @@ describe('configuration des actions', () => {
 })
 
 describe('construireCorps', () => {
-  const viser = ACTIONS.initiative.find((a) => a.cle === 'viser_gap') as ActionConfig
+  const viser: ActionConfig = { cle: 'viser_gap', commande: 'lierInitiative', roles: ['architecte'], constantes: { action: 'ajouter', 'lien.type': 'vise' }, champs: [{ cle: 'lien.cible', kind: 'reference', types: ['gap'], requis: true }, { cle: 'lien.niveau', kind: 'choix', espace: 'lien_niveau', options: ['reduit', 'contribue'], requis: true }] }
   it('chemins pointés, constantes et ID de l’objet', () => {
     const { corps, erreurs } = construireCorps(viser, { 'lien.cible': ' g-01 ', 'lien.niveau': 'reduit' }, 'INI-009')
     expect(erreurs).toEqual([])
@@ -67,7 +67,7 @@ describe('construireCorps', () => {
     expect(construireCorps(rediger, { titre: 'T', decideur: 'DSI' }, 'INI-009').corps).toEqual({ titre: 'T', decideur: 'DSI', initiative: { bloquant: false, id: 'INI-009' } })
   })
   it('nombres convertis, nombre invalide signalé', () => {
-    const inscrire = ACTIONS.adr.find((a) => a.cle === 'inscrire') as ActionConfig
+    const inscrire: ActionConfig = { cle: 'inscrire', commande: 'inscrireAdrARevue', roles: ['architecte'], champs: [{ cle: 'revue', kind: 'reference', types: ['revue'], requis: true }, { cle: 'ordre', kind: 'nombre' }, { cle: 'dureeMin', kind: 'nombre' }] }
     expect(construireCorps(inscrire, { revue: 'rev-2026-12', ordre: '2' }, 'ADR-001').corps).toEqual({ id: 'ADR-001', revue: 'REV-2026-12', ordre: 2 })
     expect(construireCorps(inscrire, { revue: 'REV-2026-12', ordre: 'x' }, 'ADR-001').erreurs).toEqual([{ cle: 'ordre', code: 'nombre_invalide' }])
   })
@@ -89,7 +89,7 @@ describe('visibilité', () => {
   it('selon le rôle et l’état : décider un ADR proposé', () => {
     // Proposer un brouillon se fait d'un clic sur son statut (`changerStatut`), plus par un bouton.
     expect(actionsVisibles('adr', obj('adr', 'brouillon'), ['architecte']).map((a) => a.cle)).toEqual(['generer_slide'])
-    expect(actionsVisibles('adr', obj('adr', 'propose'), ['architecte']).map((a) => a.cle)).toEqual(['inscrire', 'generer_slide'])
+    expect(actionsVisibles('adr', obj('adr', 'propose'), ['architecte']).map((a) => a.cle)).toEqual(['generer_slide'])
     expect(actionsVisibles('adr', obj('adr', 'propose'), ['decideur']).map((a) => a.cle)).toEqual(['decider'])
     expect(actionsVisibles('adr', obj('adr', 'propose'), ['lecteur'])).toEqual([])
   })

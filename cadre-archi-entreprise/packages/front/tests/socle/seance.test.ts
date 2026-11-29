@@ -90,6 +90,7 @@ describe('séance : refus nommé et actions de suivi', () => {
     vi.stubGlobal('computed', computed)
     vi.stubGlobal('useSession', () => ({ aRole: (r: string) => r === 'architecte' }))
     vi.stubGlobal('useApi', () => ({ lire: async () => [], ecrire }))
+    vi.stubGlobal('useI18nStatut', () => ({ libelleStatut: (_t: string, s: string) => s }))
     vi.stubGlobal('watch', watch)
     vi.stubGlobal('ref', ref)
   })
