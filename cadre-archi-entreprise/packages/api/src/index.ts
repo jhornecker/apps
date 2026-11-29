@@ -1,2 +1,2 @@
 export { creerServeur } from './serveur.ts'
-export { lireConfiguration, type ConfigurationApi } from './configuration.ts'
+export { lireConfiguration, ErreurDemarrage, type ConfigurationApi } from './configuration.ts'

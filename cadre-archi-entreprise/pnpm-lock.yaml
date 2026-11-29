@@ -63,6 +63,12 @@ importers:
         specifier: workspace:*
         version: link:../../domaine
 
+  packages/adaptateurs/configuration:
+    dependencies:
+      '@cadre/application':
+        specifier: workspace:*
+        version: link:../../application
+
   packages/adaptateurs/fichiers:
     dependencies:
       '@cadre/application':
@@ -114,6 +120,9 @@ importers:
 
   packages/api:
     dependencies:
+      '@cadre/adaptateur-configuration':
+        specifier: workspace:*
+        version: link:../adaptateurs/configuration
       '@cadre/application':
         specifier: workspace:*
         version: link:../application

@@ -14,6 +14,12 @@ services:
     image: cadre/api:local
     environment:
       CADRE_REFERENTIEL: /data/referentiel
+      CADRE_OIDC_ISSUER: ${CADRE_OIDC_ISSUER:?à renseigner dans .env}
+      CADRE_OIDC_AUDIENCE: ${CADRE_OIDC_AUDIENCE:?à renseigner dans .env}
+      CADRE_GROUPES_ARCHITECTE: ${CADRE_GROUPES_ARCHITECTE:-}
+      CADRE_GROUPES_DECIDEUR: ${CADRE_GROUPES_DECIDEUR:-}
+      CADRE_GROUPES_PORTEUR: ${CADRE_GROUPES_PORTEUR:-}
+      CADRE_GROUPES_LECTEUR: ${CADRE_GROUPES_LECTEUR:-}
       CADRE_RENDU_URL: http://rendu-python:8000
     volumes:
       - referentiel:/data/referentiel
@@ -27,6 +33,14 @@ services:
     image: cadre/front:local
     environment:
       NUXT_API_URL: http://api:4000
+      # Secrets et réglages du BFF : lus dans .env (hors dépôt), jamais écrits ici.
+      CADRE_URL_PUBLIQUE: ${CADRE_URL_PUBLIQUE:?à renseigner dans .env}
+      CADRE_OIDC_ISSUER: ${CADRE_OIDC_ISSUER:?à renseigner dans .env}
+      CADRE_OIDC_CLIENT_ID: ${CADRE_OIDC_CLIENT_ID:?à renseigner dans .env}
+      CADRE_OIDC_CLIENT_SECRET: ${CADRE_OIDC_CLIENT_SECRET:?à renseigner dans .env}
+      CADRE_OIDC_SCOPES: ${CADRE_OIDC_SCOPES:-openid profile email}
+      CADRE_SESSION_CLE: ${CADRE_SESSION_CLE:?à renseigner dans .env}
+      CADRE_SESSION_DUREE: ${CADRE_SESSION_DUREE:-28800}
     ports:
       - '${CADRE_PORT:-3000}:3000'
     networks: [public, interne]
