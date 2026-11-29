@@ -39,6 +39,10 @@ export type ErreurMetier =
   /** Service de rendu : absent (réseau, délai) ou entrée refusée. */
   | { readonly code: 'rendu_indisponible' }
   | { readonly code: 'rendu_refuse' }
+  /** Source de transcriptions : service absent ou non configuré, réunion introuvable, demande refusée. */
+  | { readonly code: 'transcription_indisponible' }
+  | { readonly code: 'transcription_introuvable' }
+  | { readonly code: 'transcription_refusee' }
   | { readonly code: 'piece_jointe_refusee'; readonly raison: 'type' | 'taille' | 'vide' | 'nom' }
   /** Fichier d'import refusé : `feuille`, `ligne` et `colonne` situent le problème quand il y en a un. */
   | {

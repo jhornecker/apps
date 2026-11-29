@@ -34,12 +34,19 @@ import { genererPackRevue, genererSlideDecision } from './commandes/rendu.ts'
 import { genererBrouillonAdr, qualifierDepuisEdb, type DepsAssistant } from './commandes/assistant.ts'
 import { genererSchema, regenererSchema } from './commandes/schemas.ts'
 import { genererDossier } from './commandes/dossier.ts'
+import { importerTranscription, type DepsTranscriptions } from './commandes/transcription.ts'
+import { appliquerIssuesRetenues, proposerIssuesDepuisTranscription, validerPropositionsRevue } from './commandes/transcription-propositions.ts'
+import { importerCommentaires } from './commandes/commentaires-importes.ts'
+import { lirePropositionsRevue } from './requetes/propositions.ts'
+import { lireFournisseursTranscription, lireTranscriptionRevue } from './requetes/transcription.ts'
+import { lireInvitationRevue } from './requetes/invitation.ts'
 import { lireSchema } from './requetes/schema.ts'
+import type { FournisseurTranscription } from '@cadre/domaine'
 import type { RenduDocuments } from './ports/rendu-documents.ts'
 import type { StockageDocuments } from './ports/stockage-documents.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number }
+export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription }
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
@@ -134,6 +141,16 @@ export const composerUseCases = (deps: DepsApplication) => {
     cloreRevue: cloreRevue(deps),
     gererActionRevue: gererActionRevue(deps),
     redigerCompteRendu: redigerCompteRendu(deps),
+    // Transcription des revues
+    importerTranscription: importerTranscription(deps),
+    lireTranscriptionRevue: lireTranscriptionRevue(deps),
+    lireInvitationRevue: lireInvitationRevue(deps),
+    lireFournisseursTranscription: lireFournisseursTranscription(deps),
+    proposerIssuesDepuisTranscription: proposerIssuesDepuisTranscription(deps),
+    validerPropositionsRevue: validerPropositionsRevue(deps),
+    appliquerIssuesRetenues: appliquerIssuesRetenues(deps),
+    lirePropositionsRevue: lirePropositionsRevue(deps),
+    importerCommentaires: importerCommentaires(deps),
   }
 }
 

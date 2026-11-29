@@ -25,6 +25,9 @@ export const CHEMIN_DEPOT_DOCUMENT = 'commandes/joindreDocument'
 export const CHEMIN_DEPOT_IMPORT = 'commandes/importerDocuments'
 /** Extraction par l'assistant : jusqu'à 5 documents (base64) dans un seul corps, de taille totale plafonnée comme un classeur. */
 export const CHEMIN_EXTRACTION_DOCUMENTS = 'commandes/extraireDepuisDocuments'
+/** Dépôt d'une transcription (fichier de 5 Mo au plus, base64 dans du JSON) : même plafond que l'API. */
+export const CHEMIN_DEPOT_TRANSCRIPTION = 'commandes/importerTranscription'
+const TAILLE_MAX_TRANSCRIPTION = 5 * 1024 * 1024
 
 /** Taille maximale du corps relayé : 1 Mo, sauf le dépôt d'un document (taille du fichier en base64 + enveloppe JSON, comme l'API). */
 export const limiteCorps = (chemin: string, tailleMaxDocument: number, tailleMaxImport: number = tailleMaxDocument): number => {
@@ -32,6 +35,7 @@ export const limiteCorps = (chemin: string, tailleMaxDocument: number, tailleMax
   if (normalise === CHEMIN_DEPOT_DOCUMENT) return Math.ceil(tailleMaxDocument * 1.4) + 4096
   // Dépôt d'un classeur d'import : même enveloppe base64 que les pièces jointes, avec sa propre taille maximale.
   if (normalise === CHEMIN_EXTRACTION_DOCUMENTS) return Math.ceil(tailleMaxImport * 1.4) + 4096 * 5
+  if (normalise === CHEMIN_DEPOT_TRANSCRIPTION) return Math.ceil(TAILLE_MAX_TRANSCRIPTION * 1.4) + 4096
   return normalise === CHEMIN_DEPOT_IMPORT ? Math.ceil(tailleMaxImport * 1.4) + 4096 : LIMITE_CORPS
 }
 

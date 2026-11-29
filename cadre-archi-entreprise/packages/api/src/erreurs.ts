@@ -23,7 +23,12 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'fichier_invalide':
       return 500
     case 'notification_indisponible':
+    case 'transcription_indisponible':
       return 503
+    case 'transcription_introuvable':
+      return 404
+    case 'transcription_refusee':
+      return 422
     case 'notification_refusee':
     case 'rendu_indisponible':
       return 503

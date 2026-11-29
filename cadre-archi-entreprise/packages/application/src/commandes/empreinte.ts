@@ -14,6 +14,9 @@ const cyrb53 = (texte: string): string => {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16)
 }
 
+/** Hachage d'un texte (détection de changement). */
+export const empreinteTexte = (texte: string): string => cyrb53(texte)
+
 /** Contenu de l'objet sans ce que pose le serveur à chaque écriture (`modifieLe`, `modifiePar`). */
 export const contenuStable = (objet: Objet): string => JSON.stringify({ ...objet, modifieLe: '', modifiePar: '' })
 
