@@ -7,6 +7,7 @@ import Carte from '~/components/socle/Carte.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import Pill from '~/components/socle/Pill.vue'
+import Tableau from '~/components/socle/Tableau.vue'
 import { creerI18n } from '~/i18n/options'
 import { configActionRevue, corpsRetraitAction } from '~/utils/revues'
 import { actionsVisibles, construireCorps, type ActionConfig } from '~/utils/actions'
@@ -16,7 +17,7 @@ import type { ObjetApi } from '~/utils/fiches/types'
 
 const NuxtLink = defineComponent({ props: { to: { type: String, required: true } }, setup: (p, { slots }) => () => h('a', { href: p.to }, slots['default']?.()) })
 const MarkdownFactice = defineComponent({ props: { source: { type: String, default: '' } }, setup: (p) => () => h('div', { class: 'md' }, p.source) })
-const global = { plugins: [creerI18n()], stubs: { NuxtLink }, components: { Carte, EtatVide, IdLink, Pill } }
+const global = { plugins: [creerI18n()], stubs: { NuxtLink }, components: { Carte, EtatVide, IdLink, Pill, Tableau } }
 
 describe('revue : listes « + » (initiatives traitées, ADR inscrits)', () => {
   it('plus de bouton « Inscrire un ADR » en tête de fiche : l\'inscription passe par le « + » de la liste', () => {
@@ -69,7 +70,7 @@ describe('séance : ajouter un sujet par recherche', () => {
     expect(resultat?.textContent).toContain('Remplacer l\'ERP')
     ;(document.querySelector('.resultats button') as HTMLButtonElement).click()
     await flushPromises()
-    const ligne = w.find('.propositions li')
+    const ligne = w.find('.propositions tbody tr')
     expect(ligne.text()).toContain('ADR-002')
     expect(ligne.text()).toContain('Remplacer l\'ERP')
     expect(ligne.text()).toContain('ajouté à la main')
@@ -144,4 +145,19 @@ describe('séance : refus nommé et actions de suivi', () => {
     expect(ecrire).toHaveBeenCalledWith('commandes/redigerCompteRendu', 'POST', { revue: 'REV-2026-09', compteRendu: '## Décisions\n- ok\n- suite' })
     w.unmount()
   })
+  it('ordre du jour en tableau : ordre, ID, titre, statut, issue ; « Supprimer » désinscrit l\'ADR (sans issue posée)', async () => {
+    const ligne = (id: string, issue: string | null) => ({ id, type: 'adr', titre: `Titre ${id}`, statut: 'propose', champs: [{ cle: 'ordre', format: 'nombre', valeur: 1 }, { cle: 'issue', format: 'code', code: 'lien_issue', valeur: issue }] })
+    const f = { id: 'REV-2026-09', type: 'revue', statut: 'planifiee', titre: 'DA', brut: {}, sections: [{ cle: 'entrant_inscrit_a_adr', sens: 'entrant', colonnes: [], lignes: [ligne('ADR-002', null), ligne('ADR-006', 'reporte')] }], onglets: [] } as never
+    const w = mount(OngletSeance, { props: { fiche: f }, global, attachTo: document.body })
+    const lignes = w.findAll('.tableau-odj tbody tr')
+    expect(lignes).toHaveLength(2)
+    expect(lignes[0]?.text()).toContain('Titre ADR-002')
+    expect(lignes[1]?.text()).toContain('Reporté')
+    expect(lignes[1]?.find('button').exists()).toBe(false)
+    await w.find('[aria-label="Retirer ADR-002 de la liste"]').trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/desinscrireAdr', 'POST', { revue: 'REV-2026-09', adr: 'ADR-002' })
+    w.unmount()
+  })
 })
+

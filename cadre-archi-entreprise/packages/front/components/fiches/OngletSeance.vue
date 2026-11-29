@@ -31,6 +31,46 @@ const cloturee = computed(() => props.fiche.statut === 'close')
 /** Statuts de la séance : l'ordre du jour se valide avant la séance ; on décide et on clôt une fois l'ordre du jour validé. */
 const odjValide = computed(() => props.fiche.statut === 'ordre_du_jour_valide' || props.fiche.statut === 'tenue')
 const nonPrets = ref<readonly string[]>([])
+const colonnesInscrits = computed(() => [
+  { cle: 'ordre', libelle: t('fiche.champ.ordre') },
+  { cle: 'id', libelle: t('fiche.champ.id') },
+  { cle: 'titre', libelle: t('fiche.champ.titre') },
+  { cle: 'statut', libelle: t('fiche.champ.statut') },
+  { cle: 'issueTexte', libelle: t('fiche.champ.issue') },
+  { cle: 'gestes', libelle: t('action.actions') },
+])
+const lignesInscrits = computed(() =>
+  inscrits.value.map((l) => {
+    const issue = l.champs.find((c) => c.cle === 'issue')?.valeur
+    return {
+      id: l.id, titre: l.titre ?? '', statut: l.statut, type: l.type, ordre: l.champs.find((c) => c.cle === 'ordre')?.valeur ?? '',
+      issue: typeof issue === 'string' ? issue : '', issueTexte: typeof issue === 'string' && issue !== '' ? t(`code.lien_issue.${issue}`) : '', gestes: '',
+    }
+  }),
+)
+const colonnesPropositions = computed(() => [
+  { cle: 'retenu', libelle: t('seance.retenir') },
+  { cle: 'id', libelle: t('fiche.champ.id') },
+  { cle: 'titre', libelle: t('fiche.champ.titre') },
+  { cle: 'raisons', libelle: t('seance.raisons') },
+  { cle: 'signal', libelle: '' },
+])
+const lignesPropositions = computed(() =>
+  propositions.value.map((p) => ({ id: p.id, titre: p.titre, raisons: p.raisons.map((r) => t(`seance.raison.${r}`)).join(', '), signale: p.signale, retenu: '', signal: '' })),
+)
+/** Retirer un ADR de l'ordre du jour : le lien est porté par l'ADR, l'utilisateur n'a pas à le savoir. */
+const retirerInscrit = async (adr: string): Promise<void> => {
+  occupe.value = true
+  message.value = ''
+  try {
+    await api.ecrire('commandes/desinscrireAdr', 'POST', { revue: props.fiche.id, adr })
+    emit('change')
+  } catch (e) {
+    erreur(e)
+  } finally {
+    occupe.value = false
+  }
+}
 const peutGerer = computed(() => aRole('architecte'))
 /** Écran de recherche (bouton +) : un sujet choisi rejoint la liste proposée, coché, avant validation. */
 const recherche = ref(false)
@@ -183,63 +223,77 @@ const decider = (adr: string): void => {
         :titre="t('seance.odj_vide')"
         :texte="t('seance.odj_vide_texte')"
       />
-      <ol
+      <Tableau
         v-if="inscrits.length > 0"
-        class="sujets"
+        class="tableau-odj"
+        :colonnes="colonnesInscrits"
+        :lignes="lignesInscrits"
+        cle-ligne="id"
       >
-        <li
-          v-for="l in inscrits"
-          :key="l.id"
-        >
-          <IdLink :id="l.id" />
-          <span>{{ l.titre }}</span>
+        <template #cell-id="{ valeur }">
+          <IdLink :id="String(valeur)" />
+        </template>
+        <template #cell-statut="{ ligne }">
           <Pill
-            v-if="l.statut && l.type"
-            :type="l.type"
-            :code="l.statut"
+            v-if="ligne['statut'] && ligne['type']"
+            :type="ligne['type'] as never"
+            :code="String(ligne['statut'])"
           />
-          <span
-            v-if="l.champs.find((c) => c.cle === 'issue')?.valeur"
-            class="issue"
-          >{{ t(`code.lien_issue.${l.champs.find((c) => c.cle === 'issue')?.valeur}`) }}</span>
+        </template>
+        <template #cell-issueTexte="{ valeur }">
+          <span class="issue">{{ valeur }}</span>
+        </template>
+        <template #cell-gestes="{ ligne }">
           <button
-            v-else-if="peutDecider && props.fiche.statut === 'ordre_du_jour_valide'"
+            v-if="!ligne['issue'] && peutDecider && fiche.statut === 'ordre_du_jour_valide'"
             type="button"
-            @click="decider(l.id)"
+            class="discret"
+            @click="decider(String(ligne['id']))"
           >
             {{ t('seance.decider') }}
           </button>
-        </li>
-      </ol>
+          <button
+            v-if="!ligne['issue'] && peutGerer && !cloturee && fiche.statut !== 'tenue'"
+            type="button"
+            class="discret danger"
+            :aria-label="t('seance.retirer_sujet', { id: String(ligne['id']) })"
+            :disabled="occupe"
+            @click="retirerInscrit(String(ligne['id']))"
+          >
+            {{ t('seance.action_supprimer') }}
+          </button>
+        </template>
+      </Tableau>
       <template v-if="peutGerer && !cloturee">
         <div
           v-if="propositions.length > 0"
           class="propositions"
         >
           <h3>{{ t('seance.propositions') }}</h3>
-          <ul>
-            <li
-              v-for="s in propositions"
-              :key="s.id"
-            >
-              <label>
-                <input
-                  v-model="retenus[s.id]"
-                  type="checkbox"
-                >
-                <IdLink
-                  :id="s.id"
-                  :titre="s.titre"
-                />
-                {{ s.raisons.map((r) => t(`seance.raison.${r}`)).join(', ') }}
-                <Pill
-                  v-if="s.signale"
-                  :libelle="t('seance.signale')"
-                  couleur="ecart"
-                />
-              </label>
-            </li>
-          </ul>
+          <Tableau
+            class="tableau-odj"
+            :colonnes="colonnesPropositions"
+            :lignes="lignesPropositions"
+            cle-ligne="id"
+          >
+            <template #cell-retenu="{ ligne }">
+              <input
+                v-model="retenus[String(ligne['id'])]"
+                type="checkbox"
+                :aria-label="t('seance.retenir_sujet', { id: String(ligne['id']) })"
+              >
+            </template>
+            <template #cell-id="{ valeur }">
+              <IdLink :id="String(valeur)" />
+            </template>
+            <template #cell-signal="{ ligne }">
+              <Pill
+                v-if="ligne['signale']"
+                :libelle="t('seance.signale')"
+                couleur="ecart"
+              />
+            </template>
+          </Tableau>
           <button
             type="button"
             :disabled="occupe"
@@ -446,6 +500,7 @@ const decider = (adr: string): void => {
 .seance { display: grid; gap: 1.25rem; }
 .erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 .info { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
+.tableau-odj { margin-bottom: 0.75rem; }
 .sujets, ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.6rem; }
 .sujets li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .issue { font-weight: 600; }

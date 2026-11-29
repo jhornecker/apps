@@ -52,5 +52,8 @@
   "cr_vide": "Pas encore de compte rendu.",
   "cr_erreur": "Le compte rendu n'a pas pu être enregistré.",
   "statut_action_libelle": "Statut de l'action {libelle}",
-  "actions_aide": "Les actions décidées en séance : on les suit jusqu'à « Fait »."
+  "actions_aide": "Les actions décidées en séance : on les suit jusqu'à « Fait ».",
+  "retenir": "Retenir",
+  "raisons": "Pourquoi",
+  "retenir_sujet": "Retenir {id} à l'ordre du jour"
 }

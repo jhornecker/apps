@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Colonne } from '~/components/socle/Tableau.vue'
+import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import { lireErreurApi } from '~/utils/actions'
 import type { LigneLienVue, SectionVue } from '~/utils/fiches/types'
 import { actionAjoutLien, corpsRetraitLien, LISTES_INVERSES } from '~/utils/liens'
@@ -74,13 +75,10 @@ const lignes = computed(() =>
       v-if="gerable"
       #action
     >
-      <button
-        type="button"
-        class="btn-lien"
+      <BoutonPlus
+        :libelle="t('action.lien.ajouter')"
         @click="ajout = true"
-      >
-        {{ t('action.lien.ajouter') }}
-      </button>
+      />
     </template>
     <p
       v-if="erreur"
