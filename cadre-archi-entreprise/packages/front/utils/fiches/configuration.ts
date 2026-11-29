@@ -1,0 +1,106 @@
+import type { ChampConfig, ConfigFiche, SectionConfig } from './types'
+import type { TypeObjet } from '~/composables/useI18nStatut'
+
+/**
+ * Configuration d'affichage par type d'objet : bandeau, attributs, sections de liens. Les écrans n'ont aucune relation
+ * codée à la main : ajouter une section, c'est ajouter une ligne ici (et son libellé dans `locales/fr/fiche.json`).
+ * Un type absent retombe sur `CONFIGURATION_PAR_DEFAUT`.
+ */
+const code = (cle: string, espace: string = cle): ChampConfig => ({ cle, format: 'code', code: espace })
+const texte = (cle: string): ChampConfig => ({ cle, format: 'texte' })
+const date = (cle: string): ChampConfig => ({ cle, format: 'date' })
+const nombre = (cle: string): ChampConfig => ({ cle, format: 'nombre' })
+const annee = (cle: string): ChampConfig => ({ cle, format: 'annee' })
+const lien = (cle: string, espace: string): ChampConfig => ({ cle, format: 'code', code: espace })
+const oui = (cle: string): ChampConfig => ({ cle, format: 'oui_non' })
+
+const sortant = (type: string, cibles: readonly TypeObjet[], colonnes: readonly ChampConfig[] = []): SectionConfig => ({
+  cle: `sortant_${type}`, sens: 'sortant', type, cibles, colonnes,
+})
+const entrant = (type: string, cibles: readonly TypeObjet[], colonnes: readonly ChampConfig[] = []): SectionConfig => ({
+  cle: `entrant_${type}_${cibles.join('_')}`, sens: 'entrant', type, cibles, colonnes,
+})
+
+export const CONFIGURATION_PAR_DEFAUT: ConfigFiche = { bandeau: [], attributs: [], sections: [] }
+
+export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
+  initiative: {
+    bandeau: [code('categorie'), code('classement'), { cle: 'completude', format: 'note10' }],
+    attributs: [texte('sponsor'), texte('porteur'), { cle: 'echeance', format: 'echeance' }, { cle: 'classementEcheance', format: 'echeance' }],
+    sections: [
+      sortant('vise', ['gap'], [lien('niveau', 'lien_niveau')]),
+      sortant('touche', ['application'], [lien('nature', 'lien_nature')]),
+      sortant('evaluee_sur', ['regle'], [lien('evaluation', 'lien_evaluation')]),
+      entrant('decide_pour', ['adr'], [oui('bloquant'), texte('requisAvant')]),
+      entrant('concerne', ['nc']),
+      entrant('traite', ['revue']),
+    ],
+  },
+  adr: {
+    bandeau: [],
+    attributs: [texte('decideur'), date('dateDecision'), texte('validePar')],
+    sections: [
+      sortant('decide_pour', ['initiative'], [oui('bloquant'), texte('requisAvant')]),
+      sortant('inscrit_a', ['revue'], [nombre('ordre'), lien('issue', 'lien_issue')]),
+      sortant('agit_sur', ['regle'], [lien('action', 'lien_action')]),
+      sortant('modifie', ['application'], [lien('champ', 'lien_champ')]),
+      sortant('accepte', ['nc'], [date('dateRevue')]),
+      sortant('remplace', ['adr']),
+      entrant('remplace', ['adr']),
+    ],
+  },
+  regle: {
+    bandeau: [code('famille'), code('niveau'), code('force')],
+    attributs: [code('verification'), texte('critere'), { cle: 'applicabilite', format: 'liste' }, texte('source'), code('origine'), nombre('version')],
+    sections: [
+      entrant('evaluee_sur', ['initiative'], [lien('evaluation', 'lien_evaluation')]),
+      entrant('viole', ['nc']),
+      entrant('agit_sur', ['adr'], [lien('action', 'lien_action')]),
+    ],
+  },
+  enjeu: {
+    bandeau: [code('origine')],
+    attributs: [texte('porteur'), texte('indicateur'), annee('horizon')],
+    sections: [entrant('sert', ['gap'])],
+  },
+  gap: {
+    bandeau: [code('priorite')],
+    attributs: [texte('etatActuel'), texte('etatCible')],
+    sections: [
+      sortant('sert', ['enjeu']),
+      sortant('porte_sur', ['application']),
+      entrant('vise', ['initiative'], [lien('niveau', 'lien_niveau')]),
+      entrant('remediee_par', ['nc']),
+    ],
+  },
+  application: {
+    bandeau: [code('nature'), code('hebergement'), code('time'), code('criticite')],
+    attributs: [
+      texte('domaine'), texte('responsableMetier'), texte('responsableIt'), texte('editeur'), texte('version'),
+      { cle: 'stack', format: 'liste' }, annee('finSupport'), { cle: 'adequationFonctionnelle', format: 'note5' }, { cle: 'santeTechnique', format: 'note5' },
+    ],
+    sections: [
+      entrant('touche', ['initiative'], [lien('nature', 'lien_nature')]),
+      entrant('porte_sur', ['gap']),
+      entrant('concerne', ['nc']),
+      entrant('modifie', ['adr'], [lien('champ', 'lien_champ')]),
+    ],
+  },
+  nc: {
+    bandeau: [code('gravite'), code('source')],
+    attributs: [texte('responsable'), date('echeance')],
+    sections: [
+      sortant('viole', ['regle']),
+      sortant('concerne', ['initiative', 'application']),
+      sortant('remediee_par', ['gap']),
+      entrant('accepte', ['adr'], [date('dateRevue')]),
+    ],
+  },
+  revue: {
+    bandeau: [code('instance')],
+    attributs: [date('date'), nombre('dureeMin'), { cle: 'membres', format: 'liste' }, date('ordreDuJourValideLe'), date('packEnvoyeLe')],
+    sections: [sortant('traite', ['initiative']), entrant('inscrit_a', ['adr'], [nombre('ordre'), lien('issue', 'lien_issue')])],
+  },
+}
+
+export const configurationDe = (type: string): ConfigFiche => (CONFIGURATIONS as Record<string, ConfigFiche | undefined>)[type] ?? CONFIGURATION_PAR_DEFAUT

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -151,5 +151,16 @@ describe('tableau', () => {
     expect(filtrerLignes(lignes, 'zebre', ['titre']).map((l) => l.id)).toEqual(['c'])
     expect(filtrerLignes(lignes, '  ', ['titre'])).toHaveLength(3)
     expect(filtrerLignes(lignes, '3', ['titre'])).toHaveLength(0)
+  })
+})
+
+describe('markdown', () => {
+  it('v-html n’apparaît que dans le composant Markdown', () => {
+    const fichiers = (d: string): string[] => readdirSync(d).flatMap((n) => {
+      const c = join(d, n)
+      return statSync(c).isDirectory() ? (n === 'node_modules' || n === '.nuxt' || n === '.output' ? [] : fichiers(c)) : /\.vue$/.test(n) ? [c] : []
+    })
+    const avec = fichiers(racine).filter((f) => /v-html/.test(readFileSync(f, 'utf8'))).map((f) => f.slice(racine.length))
+    expect(avec).toEqual(['components/socle/Markdown.vue'])
   })
 })

@@ -1,4 +1,4 @@
-import type { Fiche, Flash, GroupeAdrEnAttente, LigneListe, MatriceGaps, ResumeObjet } from '@cadre/application'
+import type { Fiche, Flash, GroupeAdrEnAttente, LigneListe, MatriceGaps, ResumeObjet, Version } from '@cadre/application'
 import { AdrId, EnjId, GapId, IniId, Lien, Objet, ObjetId, QUESTIONS_QUALIFICATION, TypeObjet } from '@cadre/domaine'
 import { z } from 'zod'
 
@@ -54,3 +54,6 @@ export const SortieAdrEnAttente = z.array(z.object({
     adr: AdrId, titre: z.string(), attenteJours: z.number(), initiative: IniId.nullable(), bloquant: z.boolean(), requisAvant: z.string().nullable(),
   })),
 })) satisfies z.ZodType<readonly GroupeAdrEnAttente[]>
+
+/** Historique d'un objet : versions enregistrées, de la plus ancienne à la plus récente (ordre du dépôt ; l'affichage inverse). */
+export const SortieVersions = z.array(z.object({ id: ObjetId, ref: z.string(), date: z.string(), auteur: z.string(), horsApplication: z.boolean() })) satisfies z.ZodType<readonly Version[]>
