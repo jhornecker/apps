@@ -14,6 +14,31 @@ const { t } = useI18n()
     role="group"
     :aria-label="t('capacites.alertes')"
   >
+    <Carte
+      v-if="alertes.orphelines.length > 0"
+      data-test="alerte-orphelines"
+    >
+      <div class="alerte-tete">
+        <h3 class="alerte-titre">
+          {{ t('capacites.alerte.orphelines') }}
+        </h3>
+        <Pill
+          :libelle="String(alertes.orphelines.length)"
+          couleur="attente"
+        />
+      </div>
+      <p class="alerte-liste">
+        <template
+          v-for="(a, i) in alertes.orphelines"
+          :key="a.id"
+        >
+          <span v-if="i > 0"> · </span>
+          <NuxtLink :to="lienFiche(a.id)">
+            {{ a.titre }}
+          </NuxtLink>
+        </template>
+      </p>
+    </Carte>
     <Carte>
       <div class="alerte-tete">
         <h3 class="alerte-titre">

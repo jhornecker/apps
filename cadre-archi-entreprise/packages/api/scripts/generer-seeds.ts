@@ -26,7 +26,7 @@ const brut: Record<string, unknown>[] = []
 const ajouter = (o: Record<string, unknown>): void => void brut.push(o)
 
 // --- Capacités métier (carte d'urbanisme POS : zone fonctionnelle > quartier > îlot > capacité métier) ---------------------------
-// Jeu fictif sur le thème de l'assurance : 3 zones, 6 quartiers, 12 îlots, 25 capacités métier.
+// Jeu fictif sur le thème de l'assurance : 3 zones, 6 quartiers, 12 îlots, 25 capacités métier, plus 3 orphelines (CAP-47 à CAP-49).
 type NiveauCap = 'zone' | 'quartier' | 'ilot' | 'capacite_metier'
 type Criticite = 'basse' | 'moyenne' | 'haute'
 const LIBELLE_NIVEAU: Record<NiveauCap, string> = { zone: 'zone fonctionnelle', quartier: 'quartier', ilot: 'îlot', capacite_metier: 'capacité métier' }
@@ -78,6 +78,10 @@ const CAPACITES: [string, string, NiveauCap, string | null, number | null, numbe
   ['CAP-44', 'Lutter contre le blanchiment et le financement du terrorisme', 'capacite_metier', 'CAP-21', 2, 4, 'haute'],
   ['CAP-45', 'Gérer les consentements', 'capacite_metier', 'CAP-21', 2, 4, 'moyenne'],
   ['CAP-46', 'Suivre les risques opérationnels', 'capacite_metier', 'CAP-21', 1, 3, 'moyenne'],
+  // Orphelines (ADR projet `capacites-orphelines`) : un quartier sans zone, un îlot sans quartier avec sa capacité métier rattachée.
+  ['CAP-47', 'Bancassurance et partenariats', 'quartier', null, 1, 3, 'moyenne'],
+  ['CAP-48', 'Animation des partenaires bancaires', 'ilot', null, 1, 3, 'moyenne'],
+  ['CAP-49', 'Suivre les commissions des partenaires', 'capacite_metier', 'CAP-48', 1, 3, 'basse'],
 ]
 // Applications qui servent la capacité (couverture : totale ou partielle). Couleurs de la carte, par couverture : couverte (CAP-22),
 // partielle (CAP-23, qui compte aussi comme redondance : deux servantes), redondante (CAP-24, CAP-30, CAP-38), sans application (CAP-27, CAP-33, CAP-41 par une servante décommissionnée,
@@ -105,6 +109,7 @@ const SERVIE_PAR: Record<string, [string, 'totale' | 'partielle'][]> = {
   'CAP-44': [['APP-005', 'partielle']],
   'CAP-45': [['APP-003', 'partielle']],
   'CAP-46': [['APP-005', 'partielle']],
+  'CAP-49': [['APP-003', 'partielle']],
 }
 const GAPS_SUR_CAPACITE: Record<string, string[]> = {
   'G-01': ['CAP-24'], 'G-02': ['CAP-34'], 'G-03': ['CAP-37'], 'G-04': ['CAP-30'], 'G-05': ['CAP-26', 'CAP-27'], 'G-06': ['CAP-34'], 'G-09': ['CAP-39', 'CAP-46'],

@@ -15,7 +15,10 @@ export const Capacite = z.strictObject({
   type: z.literal('capacite'),
   statut: StatutCapacite,
   niveau: NiveauCapacite,
-  /** `null` pour une zone ; sinon la capacité du niveau immédiatement supérieur. Fixé à la création. */
+  /**
+   * `null` pour une zone ; sinon la capacité du niveau immédiatement supérieur, fixée à la création. Facultatif dans le schéma stocké :
+   * hors zone, `null` désigne une orpheline (parent supprimé, sans cascade ; ADR `ADR-PROJET-capacites-orphelines`).
+   */
   parent: CapId.nullable().default(null),
   responsableMetier: z.string().trim().min(1).nullable().default(null),
   maturiteActuelle: noteSurCinq,

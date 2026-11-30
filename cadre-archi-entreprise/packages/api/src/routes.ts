@@ -172,6 +172,9 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     titre: z.string(), niveau: NiveauCapacite, parent: optionnel(CapId), responsableMetier: optionnel(z.string()),
     maturiteActuelle: optionnel(z.number().int()), maturiteCible: optionnel(z.number().int()), criticite: optionnel(Criticite), corps: optionnel(z.string()),
   }), sortieObjet, (c, e) => c.creerCapacite(e))
+  // Capacités orphelines (ADR projet) : suppression sans cascade, rattachement d'une orpheline
+  commande(serveur, deps, 'supprimerCapacite', strict({ id: CapId }), z.object({ id: CapId, enfantsDetaches: z.array(CapId) }), (c, e) => c.supprimerCapacite(e))
+  commande(serveur, deps, 'rattacherCapacite', strict({ id: CapId, parent: CapId }), sortieObjet, (c, e) => c.rattacherCapacite(e))
   const texteOuNull = optionnel(z.string().nullable())
   const note = optionnel(z.number().int().nullable())
   commande(serveur, deps, 'mettreAJourApplication', strict({

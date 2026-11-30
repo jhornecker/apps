@@ -1,5 +1,5 @@
 import {
-  classementLePlusSevere, couvertureCapacite, critiqueARisque, ok, servantes,
+  classementLePlusSevere, couvertureCapacite, critiqueARisque, estOrpheline, ok, servantes,
   type AppId, type Application, type CapId, type Capacite, type ClassementTime, type CouvertureCapacite, type GapId, type Result,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -19,6 +19,11 @@ export type NoeudCapacite = {
   /** Gaps `ouvert` qui portent sur la capacité ou l'un de ses descendants actifs. */
   gapsOuverts: number
 }
+/**
+ * Une orpheline (capacité hors zone sans parent, ADR projet `capacites-orphelines`) et son sous-arbre actif : ses enfants
+ * restent attachés à elle, à tous les niveaux. Couverture agrégée comme ailleurs.
+ */
+export type NoeudOrphelin = NoeudCapacite & { niveau: Capacite['niveau']; statut: Capacite['statut']; enfants: readonly NoeudOrphelin[] }
 export type IlotCarte = NoeudCapacite & { capacitesMetier: readonly NoeudCapacite[] }
 export type QuartierCarte = NoeudCapacite & { ilots: readonly IlotCarte[] }
 export type ZoneCarte = NoeudCapacite & { quartiers: readonly QuartierCarte[] }
@@ -30,7 +35,11 @@ export type CarteCapacites = {
   /** Nombre de capacités actives affichées sur la carte, par niveau. */
   totaux: { zones: number; quartiers: number; ilots: number; capacitesMetier: number }
   zones: readonly ZoneCarte[]
+  /** Orphelines actives et leurs sous-arbres, triées par niveau (quartier, îlot, capacité métier) puis titre. Hors des agrégats des zones, comptées dans les totaux. */
+  orphelines: readonly NoeudOrphelin[]
   alertes: {
+    /** Capacités orphelines (racines de sous-arbre) : leur nombre est la longueur de la liste. */
+    orphelines: readonly { id: CapId; titre: string; niveau: Capacite['niveau'] }[]
     /** Capacités sans application, avec leurs gaps ouverts que nulle initiative ne vise. */
     sansApplication: readonly { id: CapId; titre: string; niveau: NiveauAlerte; gapsSansInitiative: readonly GapId[] }[]
     redondances: readonly { id: CapId; titre: string; niveau: NiveauAlerte; nbApplications: number }[]
@@ -128,12 +137,26 @@ export const carteCapacites =
       zones.push({ ...noeud(z, false), quartiers })
     }
     const ilots = zones.flatMap((z) => z.quartiers.flatMap((q) => q.ilots))
+
+    // Orphelines : hors des zones, donc hors de leurs agrégats ; jamais unité d'alerte de couverture (l'alerte dédiée les signale).
+    const ORDRE_NIVEAU: readonly Capacite['niveau'][] = ['zone', 'quartier', 'ilot', 'capacite_metier']
+    const parTitre = (a: Capacite, b: Capacite): number => a.titre.localeCompare(b.titre, 'fr') || parId(a, b)
+    const sousArbre = (c: Capacite): NoeudOrphelin => ({
+      ...noeud(c, false), niveau: c.niveau, statut: c.statut, enfants: (enfantsDe.get(c.id) ?? []).slice().sort(parTitre).map(sousArbre),
+    })
+    const racines = capacites.filter(estOrpheline).sort((a, b) => ORDRE_NIVEAU.indexOf(a.niveau) - ORDRE_NIVEAU.indexOf(b.niveau) || parTitre(a, b))
+    const orphelines = racines.map(sousArbre)
+    const compter = (niveau: Capacite['niveau']): number => racines.reduce((n, r) => n + famille(r).filter((c) => c.niveau === niveau).length, 0)
+
     return ok({
       totaux: {
-        zones: zones.length, quartiers: zones.reduce((n, z) => n + z.quartiers.length, 0), ilots: ilots.length,
-        capacitesMetier: ilots.reduce((n, i) => n + i.capacitesMetier.length, 0),
+        zones: zones.length,
+        quartiers: zones.reduce((n, z) => n + z.quartiers.length, 0) + compter('quartier'),
+        ilots: ilots.length + compter('ilot'),
+        capacitesMetier: ilots.reduce((n, i) => n + i.capacitesMetier.length, 0) + compter('capacite_metier'),
       },
       zones,
-      alertes: { sansApplication, redondances, criticiteARisque },
+      orphelines,
+      alertes: { orphelines: racines.map(({ id, titre, niveau }) => ({ id, titre, niveau })), sansApplication, redondances, criticiteARisque },
     })
   }

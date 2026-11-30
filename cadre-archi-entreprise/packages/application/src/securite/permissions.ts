@@ -69,6 +69,9 @@ export const PERMISSIONS = {
   creerGap: ARCHITECTE,
   creerEnjeu: ARCHITECTE,
   creerCapacite: ARCHITECTE,
+  // Capacités orphelines (ADR projet) : suppression sans cascade, rattachement d'une orpheline
+  supprimerCapacite: ARCHITECTE,
+  rattacherCapacite: ARCHITECTE,
   mettreAJourApplication: ARCHITECTE,
   creerApplication: ARCHITECTE,
   // Import par gabarits : réservé à l'architecte (spec : « valider l'import »)

@@ -37,7 +37,7 @@ describe('jeu de données de démonstration (seeds)', () => {
       const [genere, versionne] = [await lireTout(sortie), await lireTout(SEEDS)]
       expect(Object.keys(genere).sort()).toEqual(Object.keys(versionne).sort())
       expect(genere).toEqual(versionne)
-      expect(Object.keys(versionne)).toHaveLength(126)
+      expect(Object.keys(versionne)).toHaveLength(129)
     } finally {
       await rm(sortie, { recursive: true, force: true })
     }
@@ -67,7 +67,7 @@ describe('jeu de données de démonstration (seeds)', () => {
       for (const type of TYPES_OBJET) {
         const r = await get(`/objets?type=${type}`)
         expect(r.statusCode, type).toBe(200)
-        expect(r.json(), type).toHaveLength(type === 'capacite' ? 46 : 10)
+        expect(r.json(), type).toHaveLength(type === 'capacite' ? 49 : 10)
       }
       const fiche = await get('/objets/ADR-002')
       expect(fiche.statusCode).toBe(200)
@@ -79,9 +79,13 @@ describe('jeu de données de démonstration (seeds)', () => {
       const c = carte.json() as {
         totaux: Record<string, number>
         zones: { id: string; quartiers: { id: string; ilots: { id: string; capacitesMetier: { id: string; couverture: string; time: string | null; gapsOuverts: number }[] }[] }[] }[]
-        alertes: Record<'sansApplication' | 'redondances' | 'criticiteARisque', { id: string; niveau: string }[]>
+        orphelines: { id: string; niveau: string; enfants: { id: string; enfants: { id: string }[] }[] }[]
+        alertes: Record<'orphelines' | 'sansApplication' | 'redondances' | 'criticiteARisque', { id: string; niveau: string }[]>
       }
-      expect(c.totaux).toEqual({ zones: 3, quartiers: 6, ilots: 12, capacitesMetier: 25 })
+      // 3 zones, 6 quartiers, 12 îlots, 25 capacités métier rattachés, plus 3 orphelines (un quartier, un îlot et sa capacité métier)
+      expect(c.totaux).toEqual({ zones: 3, quartiers: 7, ilots: 13, capacitesMetier: 26 })
+      expect(c.orphelines.map((o) => [o.id, o.niveau, o.enfants.map((e) => e.id)])).toEqual([['CAP-47', 'quartier', []], ['CAP-48', 'ilot', ['CAP-49']]])
+      expect(c.alertes.orphelines.map((a) => a.id)).toEqual(['CAP-47', 'CAP-48'])
       expect(c.zones.map((z) => [z.id, z.quartiers.length])).toEqual([['CAP-01', 2], ['CAP-02', 2], ['CAP-03', 2]])
       expect(c.alertes.sansApplication.map((a) => [a.id, a.niveau])).toEqual([
         ['CAP-27', 'capacite_metier'], ['CAP-13', 'ilot'], ['CAP-33', 'capacite_metier'], ['CAP-41', 'capacite_metier'], ['CAP-42', 'capacite_metier'],

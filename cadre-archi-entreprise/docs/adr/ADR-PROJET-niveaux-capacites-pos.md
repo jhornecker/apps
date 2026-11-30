@@ -3,6 +3,8 @@
 **Statut** : accepté (décision de l'utilisateur, 30 novembre 2026)  
 **Contexte** : le type `capacite` avait trois niveaux (`domaine`, `capacite`, `sous_capacite`), tirés de la spec. Le vocabulaire réel de la carte « POS » de l'entreprise (urbanisme du SI) est : **zone fonctionnelle > quartier > îlot (aussi appelé macro-capacité) > capacité métier (aussi appelée fonction)**.
 
+> **Révision du 30 novembre 2026** : le parent peut devenir absent après suppression d'un parent (capacité orpheline, sans cascade) ; il reste obligatoire à la création. Voir `ADR-PROJET-capacites-orphelines.md`.
+
 **Décision** (prise par l'utilisateur, non rediscutée) : passer à quatre niveaux et repartir de zéro.
 
 - `niveau` vaut `zone`, `quartier`, `ilot` ou `capacite_metier` (codes neutres, `snake_case`). Il remplace entièrement `domaine`, `capacite` et `sous_capacite` : aucun alias, aucune compatibilité, aucune migration. Un fichier portant un ancien niveau est refusé par le schéma.

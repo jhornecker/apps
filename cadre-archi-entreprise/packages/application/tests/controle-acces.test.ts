@@ -23,7 +23,7 @@ import {
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, listerLotsImport, obtenirGabarit, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
-  accepterNcParDerogation, adrEnAttente, carteCapacites, matriceTime, creerCapacite, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
+  accepterNcParDerogation, adrEnAttente, carteCapacites, matriceTime, creerCapacite, supprimerCapacite, rattacherCapacite, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher, chercherReferences, modifierObjet, gererLien,
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
@@ -126,6 +126,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   modifierRegle: async (i, j) => modifierRegle(await base(i, j))({ id: 'REG-SAAS-02' as never, critere: 'autre' }),
   creerGap: async (i, j) => creerGap(await base(i, j))({ titre: 'x', priorite: 'basse', etatActuel: 'a', etatCible: 'b' }),
   creerCapacite: async (i, j) => creerCapacite(await base(i, j))({ titre: 'x', niveau: 'zone' }),
+  supprimerCapacite: async (i, j) => supprimerCapacite(await avec(i, j, objets.capacite()))({ id: 'CAP-01' as never }),
+  rattacherCapacite: async (i, j) => rattacherCapacite(await avec(i, j, objets.capacite(), objets.capacite({ id: 'CAP-02', niveau: 'quartier' })))({ id: 'CAP-02' as never, parent: 'CAP-01' as never }),
   creerEnjeu: async (i, j) => creerEnjeu(await base(i, j))({ titre: 'x', origine: 'sdsi' }),
   mettreAJourApplication: async (i, j) =>
     mettreAJourApplication(await base(i, j))({ id: 'APP-009' as never, titre: 'x', statut: 'actuelle', nature: 'saas', hebergement: 'saas', criticite: 'basse' }),

@@ -54,6 +54,8 @@ export type ErreurMetier =
     }
   /** L'objet est dans un état qui ne permet pas la commande (statut final, issue déjà donnée…). */
   | { readonly code: 'etat_incompatible'; readonly id: string; readonly statut: string }
+  /** Suppression refusée : des objets pointent encore vers la capacité (`references` : source, type de la source, nom du lien). */
+  | { readonly code: 'capacite_referencee'; readonly id: string; readonly references: readonly { readonly id: string; readonly type: TypeObjet; readonly lien: string }[] }
   /** L'objet a changé depuis la lecture qui a servi à la modification (empreinte du contenu différente). */
   | { readonly code: 'conflit_modification'; readonly id: string }
 

@@ -25,10 +25,15 @@ export type IlotCarte = CelluleCarte & { capacitesMetier: CelluleCarte[] }
 export type QuartierCarte = CelluleCarte & { ilots: IlotCarte[] }
 export type ZoneCarte = CelluleCarte & { quartiers: QuartierCarte[] }
 export type NiveauAlerte = 'ilot' | 'capacite_metier'
+/** Orpheline (capacité hors zone sans parent) et son sous-arbre actif ; couverture agrégée comme ailleurs. */
+export type NoeudOrphelinApi = CelluleCarte & { niveau: NiveauCapacite; statut: string; enfants: NoeudOrphelinApi[] }
 export type CarteApi = {
   totaux: { zones: number; quartiers: number; ilots: number; capacitesMetier: number }
   zones: ZoneCarte[]
+  /** Triées par niveau puis titre. */
+  orphelines: NoeudOrphelinApi[]
   alertes: {
+    orphelines: { id: string; titre: string; niveau: NiveauCapacite }[]
     sansApplication: { id: string; titre: string; niveau: NiveauAlerte; gapsSansInitiative: string[] }[]
     redondances: { id: string; titre: string; niveau: NiveauAlerte; nbApplications: number }[]
     criticiteARisque: { id: string; titre: string; niveau: NiveauAlerte; applications: { id: string; titre: string; time: CodeTime | null }[] }[]
@@ -72,3 +77,16 @@ export const LEGENDES: Readonly<Record<ModeCouleur, readonly { cle: string; coul
   ],
   gaps: [{ cle: 'aucun', couleur: 'conforme' }, { cle: 'un', couleur: 'attente' }, { cle: 'plusieurs', couleur: 'ecart' }],
 }
+
+/** Seul l'architecte supprime ou rattache une capacité (le serveur contrôle le rôle : le front ne fait que masquer). */
+export const peutGererCapacites = (roles: readonly string[]): boolean => roles.includes('architecte')
+
+/** Une capacité (donnée brute de fiche) est orpheline : hors zone et sans parent. */
+export const estOrphelineBrute = (objet: Readonly<Record<string, unknown>>): boolean =>
+  objet.niveau !== 'zone' && NIVEAUX.some((n) => n === objet.niveau) && (objet.parent === null || objet.parent === undefined)
+
+/** Niveau du parent attendu pour rattacher une orpheline de ce niveau ; `null` pour une zone (jamais orpheline). */
+export const niveauParentAttendu = (niveau: NiveauCapacite): NiveauCapacite | null => NIVEAU_PARENT[niveau]
+
+/** Ce qu'une suppression fait de ses enfants directs, pour le dialogue de confirmation. */
+export type CibleSuppression = { id: string; titre: string; niveau: NiveauCapacite; /** Enfants directs ; absent : le dialogue le lit sur la fiche. */ nbEnfants?: number | undefined }

@@ -2,6 +2,10 @@
 import { useI18n } from 'vue-i18n'
 import { construireFiche } from '~/utils/fiches/construire'
 import type { FicheApi, FicheVue } from '~/utils/fiches/types'
+import EnfantsCapacite from '~/components/fiches/EnfantsCapacite.vue'
+import GestesCapacite from '~/components/fiches/GestesCapacite.vue'
+import { estOrphelineBrute } from '~/utils/capacites'
+import { niveauCapacite, niveauEnfant, type ParentCapacite } from '~/utils/capacites-ajout'
 import { estId, lienFiche, typeDeId } from '~/utils/ids'
 import { rubriqueDeType } from '~/utils/menu'
 
@@ -35,6 +39,8 @@ const charger = async (): Promise<void> => {
       fil: [
         ...(r ? [{ libelle: t(`navigation.${r.cle}`), to: r.route }] : []),
         // Capacité : zone > quartier > îlot, chacun menant à sa fiche.
+        // Orpheline : pas d'ancêtre, le fil passe par le bloc « Capacités orphelines » de la carte.
+        ...(fiche.value.type === 'capacite' && estOrphelineBrute(fiche.value.brut) ? [{ libelle: t('capacites.orphelines.fil'), to: '/capacites#orphelines' }] : []),
         ...(fiche.value.hierarchie?.ancetres ?? []).map((a) => ({ libelle: a.titre, to: lienFiche(a.id) })),
         { libelle: fiche.value.id },
       ],
@@ -53,6 +59,15 @@ watch(id, () => {
   edition.value = false
   void charger()
 })
+
+/** Capacité de la fiche (niveau lu de la donnée) : sert de parent au « + » de la liste des enfants. */
+const parentCapacite = computed<ParentCapacite | undefined>(() => {
+  const f = fiche.value
+  const niveau = niveauCapacite(f?.brut['niveau'])
+  return f === undefined || f.type !== 'capacite' || niveau === undefined ? undefined : { id: f.id, titre: f.titre, niveau }
+})
+/** Une capacité métier n'a pas d'enfants possibles : pas de section ; les autres niveaux ont toujours la leur, vide ou non. */
+const enfantsVisibles = computed(() => parentCapacite.value !== undefined && niveauEnfant(parentCapacite.value.niveau) !== null)
 
 const onglets = computed(() => [
   { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
@@ -98,6 +113,13 @@ const type = computed(() => typeDeId(id.value))
       :en-edition="edition"
       @change="charger"
       @modifier="edition = true; onglet = 'synthese'"
+    />
+    <GestesCapacite
+      v-if="!edition && parentCapacite"
+      :capacite="{ ...parentCapacite, parent: fiche.brut['parent'] }"
+      :nb-enfants="fiche.hierarchie?.enfants.length ?? 0"
+      @change="charger"
+      @supprimee="navigateTo('/capacites')"
     />
     <Onglets
       v-model="onglet"
@@ -147,26 +169,12 @@ const type = computed(() => typeDeId(id.value))
           :id="fiche.id"
           @ouvrir="onglet = 'schemas'"
         />
-        <Carte
-          v-if="!edition && fiche.hierarchie && fiche.hierarchie.enfants.length > 0"
-          :titre="t('fiche.hierarchie.enfants')"
-        >
-          <ul
-            class="enfants"
-            data-test="enfants"
-          >
-            <li
-              v-for="e in fiche.hierarchie.enfants"
-              :key="e.id"
-            >
-              <IdLink
-                :id="e.id"
-                :titre="e.titre"
-              />
-              <span class="enfant-niveau">{{ t(`code.niveau_capacite.${e.niveau}`) }}</span>
-            </li>
-          </ul>
-        </Carte>
+        <EnfantsCapacite
+          v-if="!edition && enfantsVisibles && parentCapacite"
+          :parent="parentCapacite"
+          :enfants="fiche.hierarchie?.enfants ?? []"
+          @change="charger"
+        />
         <SectionLiens
           v-for="s in fiche.sections"
           :key="s.cle"
@@ -230,8 +238,6 @@ const type = computed(() => typeDeId(id.value))
 </template>
 
 <style scoped>
-.enfants { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
-.enfant-niveau { margin-left: 0.5rem; color: var(--texte-secondaire); font-size: 0.8125rem; }
 .fiche { display: grid; gap: 1.25rem; }
 .synthese { display: grid; gap: 1.25rem; }
 .attributs { display: grid; grid-template-columns: minmax(10rem, 14rem) 1fr; gap: 0.5rem 1.5rem; margin: 0; }

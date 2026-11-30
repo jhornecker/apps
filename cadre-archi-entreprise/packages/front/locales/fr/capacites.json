@@ -56,9 +56,58 @@
     "niveau": {
       "ilot": "îlot",
       "capacite_metier": "capacité métier"
-    }
+    },
+    "orphelines": "Capacités orphelines"
   },
   "vide_titre": "Aucune capacité métier",
   "vide_texte": "Créez d'abord une zone fonctionnelle, puis ses quartiers, ses îlots et leurs capacités métier ; l'import par l'assistant peut aussi proposer cette arborescence à partir d'un document.",
-  "erreur": "La carte des capacités n'a pas pu être chargée."
+  "erreur": "La carte des capacités n'a pas pu être chargée.",
+  "ajouter": {
+    "quartier": "Ajouter un quartier",
+    "ilot": "Ajouter un îlot",
+    "capacite_metier": "Ajouter une capacité métier"
+  },
+  "ajouter_a": {
+    "quartier": "Ajouter un quartier à {titre}",
+    "ilot": "Ajouter un îlot à {titre}",
+    "capacite_metier": "Ajouter une capacité métier à {titre}"
+  },
+  "enfants_vide": {
+    "zone": "Aucun quartier dans cette zone",
+    "quartier": "Aucun îlot dans ce quartier",
+    "ilot": "Aucune capacité métier dans cet îlot"
+  },
+  "orphelines": {
+    "titre": "Capacités orphelines",
+    "explication": "Une capacité orpheline n'a plus de parent : son parent a été supprimé. Elle garde ses enfants, ses liens et son statut. Rattachez-la à un parent du niveau au-dessus, ou supprimez-la.",
+    "enfants": "{n} enfant direct | {n} enfants directs",
+    "pastille": "Orpheline",
+    "fil": "Capacités orphelines",
+    "fiche_aide": "Cette capacité n'a pas de parent : rattachez-la à un parent du niveau au-dessus."
+  },
+  "supprimer": {
+    "bouton": "Supprimer",
+    "libelle_de": "Supprimer {titre}",
+    "titre": "Supprimer {id} · {titre} ?",
+    "definitive": "La capacité est supprimée du référentiel (sa dernière version reste dans l'historique). Ce n'est pas un retrait : pour seulement la retirer, changez son statut.",
+    "aucun_enfant": "Elle n'a aucun enfant direct.",
+    "enfants": "{n} enfant direct deviendra orphelin (il garde ses enfants, ses liens et son statut). | {n} enfants directs deviendront orphelins (ils gardent leurs enfants, leurs liens et leur statut).",
+    "confirmer": "Supprimer",
+    "bloque": "Suppression impossible : {n} objet référence encore cette capacité. | Suppression impossible : {n} objets référencent encore cette capacité.",
+    "retirer_liens": "Retirez d'abord ces liens, puis recommencez.",
+    "lien": {
+      "vise": "vise cette capacité",
+      "porte_sur": "porte sur cette capacité",
+      "sert": "sert cette capacité"
+    }
+  },
+  "rattacher": {
+    "bouton": "Rattacher à…",
+    "libelle_de": "Rattacher {titre} à un parent",
+    "titre": "Rattacher {id} · {titre}",
+    "aide": "Choisissez un parent actif de niveau « {niveau} ». Les enfants de cette capacité restent attachés à elle.",
+    "choisir": "Choisissez un parent dans la liste.",
+    "confirmer": "Rattacher"
+  },
+  "gestes": "Supprimer ou rattacher cette capacité"
 }

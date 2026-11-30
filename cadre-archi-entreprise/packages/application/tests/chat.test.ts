@@ -230,8 +230,20 @@ describe('registre d\'outils', () => {
   })
 
   it('aucun outil du registre n\'écrit : tous sont des lectures (aucune action de création ou de modification)', () => {
-    const ecritures = ['creer', 'modifier', 'changer', 'decider', 'supprimer', 'valider', 'rejeter', 'lier', 'gerer', 'importer', 'joindre', 'ouvrir', 'lever', 'proposer', 'inscrire', 'redig', 'generer', 'remplacer', 'planifier', 'clore', 'reindexer', 'restaurer', 'envoyer', 'configurer']
+    const ecritures = ['creer', 'modifier', 'changer', 'decider', 'supprimer', 'valider', 'rejeter', 'lier', 'gerer', 'importer', 'joindre', 'ouvrir', 'lever', 'proposer', 'inscrire', 'redig', 'generer', 'remplacer', 'planifier', 'clore', 'reindexer', 'restaurer', 'envoyer', 'configurer', 'rattacher']
     for (const o of outilsDisponibles(['architecte'])) expect(ecritures.some((e) => o.action.toLowerCase().startsWith(e))).toBe(false)
+  })
+
+  it('la carte (lecture) expose les orphelines, sans outil de suppression ni de rattachement dans le chat', async () => {
+    const c = demarrer()
+    await c.m.poser(objets.capacite(), objets.capacite({ id: 'CAP-02', niveau: 'quartier', parent: null, titre: 'Quartier orphelin' }))
+    const registre = creerRegistre(c.cas as unknown as CasOutils)
+    const r = await registre.executer('carte_capacites', {})
+    expect(r.ok).toBe(true)
+    expect(JSON.parse(r.contenu)).toMatchObject({ donnee: { orphelines: [{ id: 'CAP-02', niveau: 'quartier' }], alertes: { orphelines: [{ id: 'CAP-02' }] } } })
+    const noms = outilsDisponibles(['architecte']).map((o) => o.action)
+    expect(noms).not.toContain('supprimerCapacite')
+    expect(noms).not.toContain('rattacherCapacite')
   })
 
   it('valide l\'entrée, plafonne la sortie et ne lève jamais', async () => {

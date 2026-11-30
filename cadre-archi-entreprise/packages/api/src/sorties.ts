@@ -1,4 +1,4 @@
-import type { CarteCapacites, MatriceTime, Fiche, Flash, GroupeAdrEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
+import type { CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeAdrEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
 import { AdrId, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet } from '@cadre/domaine'
 import { z } from 'zod'
 
@@ -67,14 +67,17 @@ const NoeudCarte = z.object({
   couverture: z.enum(COUVERTURES_CAPACITE), time: ClassementTime.nullable(), gapsOuverts: z.number(),
 })
 const NiveauAlerte = z.enum(['ilot', 'capacite_metier'])
+const NoeudOrphelin: z.ZodType<NoeudOrphelinCarte> = z.lazy(() => NoeudCarte.extend({ niveau: NiveauCapacite, statut: StatutCapacite, enfants: z.array(NoeudOrphelin) }))
 export const SortieCarteCapacites = z.object({
   totaux: z.object({ zones: z.number(), quartiers: z.number(), ilots: z.number(), capacitesMetier: z.number() }),
+  orphelines: z.array(NoeudOrphelin),
   zones: z.array(NoeudCarte.extend({
     quartiers: z.array(NoeudCarte.extend({
       ilots: z.array(NoeudCarte.extend({ capacitesMetier: z.array(NoeudCarte) })),
     })),
   })),
   alertes: z.object({
+    orphelines: z.array(z.object({ id: CapId, titre: z.string(), niveau: NiveauCapacite })),
     sansApplication: z.array(z.object({ id: CapId, titre: z.string(), niveau: NiveauAlerte, gapsSansInitiative: z.array(GapId) })),
     redondances: z.array(z.object({ id: CapId, titre: z.string(), niveau: NiveauAlerte, nbApplications: z.number() })),
     criticiteARisque: z.array(z.object({ id: CapId, titre: z.string(), niveau: NiveauAlerte, applications: z.array(z.object({ id: AppId, titre: z.string(), time: ClassementTime.nullable() })) })),
