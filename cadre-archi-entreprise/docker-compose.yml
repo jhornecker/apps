@@ -88,6 +88,44 @@ services:
       rendu-python: { condition: service_healthy }
       seeds: { condition: service_completed_successfully }
 
+  # Serveur MCP (L3-E01-F04) : OPTIONNEL, absent de `docker compose up` (profil `mcp`). Pour l'activer :
+  #   1. renseigner dans .env CADRE_MCP_AUDIENCE (distincte de CADRE_OIDC_AUDIENCE) et CADRE_MCP_URL (URL publique du point d'accès,
+  #      https, ex. https://cadre.exemple.fr/mcp) ; CADRE_OIDC_ISSUER et les groupes sont ceux de l'API ;
+  #   2. `docker compose --profile mcp up -d` ;
+  #   3. publier le port (ci-dessous, commenté) ou le router par votre reverse proxy HTTPS : rien n'est publié par défaut.
+  # Sans audience ou sans URL, le conteneur écrit `mcp_inactif` (avec la raison) et s'arrête sans erreur. Lecture seule : le
+  # référentiel est monté en lecture seule, aucun outil d'écriture n'existe. Voir docs/mcp.md.
+  mcp:
+    <<: *durcissement
+    profiles: [mcp]
+    restart: on-failure
+    build: { context: ., dockerfile: packages/mcp/Dockerfile }
+    image: cadre/mcp:local
+    environment:
+      CADRE_MCP_AUDIENCE: ${CADRE_MCP_AUDIENCE:-}
+      CADRE_MCP_URL: ${CADRE_MCP_URL:-}
+      CADRE_MCP_SCOPES: ${CADRE_MCP_SCOPES:-}
+      CADRE_MCP_ORIGINES: ${CADRE_MCP_ORIGINES:-}
+      CADRE_MCP_DEBIT_MAX: ${CADRE_MCP_DEBIT_MAX:-60}
+      CADRE_MCP_DEBIT_FENETRE_S: ${CADRE_MCP_DEBIT_FENETRE_S:-60}
+      CADRE_MCP_REINDEX_S: ${CADRE_MCP_REINDEX_S:-60}
+      # Même IdP et mêmes groupes que l'API ; l'audience de l'API ne sert qu'à vérifier que celle du MCP en est distincte.
+      CADRE_OIDC_ISSUER: ${CADRE_OIDC_ISSUER:-}
+      CADRE_OIDC_AUDIENCE: ${CADRE_OIDC_AUDIENCE:-}
+      CADRE_OIDC_CLAIM_GROUPES: ${CADRE_OIDC_CLAIM_GROUPES:-groups}
+      CADRE_GROUPES_ARCHITECTE: ${CADRE_GROUPES_ARCHITECTE:-}
+      CADRE_GROUPES_DECIDEUR: ${CADRE_GROUPES_DECIDEUR:-}
+      CADRE_GROUPES_PORTEUR: ${CADRE_GROUPES_PORTEUR:-}
+      CADRE_GROUPES_LECTEUR: ${CADRE_GROUPES_LECTEUR:-}
+    volumes:
+      - referentiel:/data/referentiel:ro
+    # Sortie nécessaire : clés de signature de l'IdP (vérification des jetons). Aucun port publié par défaut.
+    networks: [interne, public]
+    # ports:
+    #   - '127.0.0.1:4100:4100'
+    depends_on:
+      seeds: { condition: service_completed_successfully }
+
   front:
     <<: *durcissement
     build: { context: ., dockerfile: packages/front/Dockerfile }

@@ -13,12 +13,12 @@ En tant qu'utilisateur d'un assistant tiers (Copilot, Claude, tout client MCP), 
 
 ## Critères d'acceptation
 
-- [ ] Nouveau paquet `packages/mcp` (adaptateur entrant, comme `api`) : serveur MCP en HTTP (transport « Streamable HTTP », JSON-RPC 2.0 : `initialize`, `tools/list`, `tools/call`)
-- [ ] Outils = ceux du **registre d'outils de F01** marqués `mcp` et du périmètre `initiatives` ou `adr` : aucun outil réécrit, aucune règle métier dans le paquet
-- [ ] Authentification par jeton OAuth bearer de l'IdP (même vérificateur que l'API) ; chaque appel s'exécute avec l'identité et le rôle du porteur du jeton
-- [ ] Lecture seule : aucun outil d'écriture ni `proposer_creation`
-- [ ] Contenu des fiches rendu en données délimitées ; plafonds de taille, limitation de débit, journal sans contenu
-- [ ] Extensible : ajouter un périmètre = marquer des outils du registre, pas de code de protocole
+- [x] Nouveau paquet `packages/mcp` (adaptateur entrant, comme `api`) : serveur MCP en HTTP (transport « Streamable HTTP », JSON-RPC 2.0 : `initialize`, `tools/list`, `tools/call`)
+- [x] Outils = ceux du **registre d'outils de F01** marqués `mcp` et du périmètre `initiatives` ou `adr` : aucun outil réécrit, aucune règle métier dans le paquet
+- [x] Authentification par jeton OAuth bearer de l'IdP (même vérificateur que l'API) ; chaque appel s'exécute avec l'identité et le rôle du porteur du jeton
+- [x] Lecture seule : aucun outil d'écriture ni `proposer_creation`
+- [x] Contenu des fiches rendu en données délimitées ; plafonds de taille, limitation de débit, journal sans contenu
+- [x] Extensible : ajouter un périmètre = marquer des outils du registre, pas de code de protocole
 
 Précisés :
 
@@ -47,6 +47,6 @@ Voir `docs/lld/L3-E01-F04.md` › À valider (protocole écrit à la main ou SDK
 
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/L3-E01-F04.md`)
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] LLD validé (`docs/lld/L3-E01-F04.md`)
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible
