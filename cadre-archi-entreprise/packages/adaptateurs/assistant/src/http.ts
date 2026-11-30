@@ -30,10 +30,21 @@ export const posterJson = async (
     return err({ code: 'assistant_indisponible' })
   }
   if (reponse.status === 429) return err({ code: 'quota_atteint' })
-  if (!reponse.ok) return err({ code: 'assistant_erreur', statut: reponse.status })
+  if (!reponse.ok) {
+    // Raison annoncée par le fournisseur (type et message court d'erreur), pour le journal seulement : jamais renvoyée à l'écran.
+    let raison: string | undefined
+    try {
+      const corpsErreur = (await reponse.json()) as { error?: { type?: unknown; message?: unknown } }
+      const { type, message } = corpsErreur.error ?? {}
+      if (typeof type === 'string' || typeof message === 'string') raison = `${typeof type === 'string' ? type : ''} ${typeof message === 'string' ? message : ''}`.trim().slice(0, 200)
+    } catch {
+      raison = undefined
+    }
+    return err({ code: 'assistant_erreur', statut: reponse.status, ...(raison === undefined ? {} : { raison }) })
+  }
   try {
     return ok(await reponse.json())
   } catch {
-    return err({ code: 'assistant_erreur', statut: reponse.status })
+    return err({ code: 'assistant_erreur', statut: reponse.status, raison: 'reponse_illisible' })
   }
 }

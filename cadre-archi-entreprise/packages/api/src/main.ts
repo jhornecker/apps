@@ -55,6 +55,7 @@ try {
     // IA : sans fournisseur configuré, `assistant.actif` est faux et tout passe en mode dégradé.
     assistant: await creerAssistant(source, { journaliser: (l) => console.warn(l) }),
     traces: new JournalIaFichier(configuration.fichierTracesIa),
+    diagnostic: (e: Readonly<Record<string, string | number | boolean>>) => console.warn(JSON.stringify(e)),
     transcriptions: transcriptions.sources,
     fournisseurDefaut: transcriptions.defaut,
     notification,

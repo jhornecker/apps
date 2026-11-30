@@ -7,6 +7,7 @@ import { delimiter, type Prompt } from './prompts.ts'
 const Reponse = z.object({
   model: z.string().optional(),
   content: z.array(z.object({ type: z.string(), text: z.string().optional() })),
+  stop_reason: z.string().nullish(),
   usage: z.object({ input_tokens: z.number(), output_tokens: z.number() }).optional(),
 })
 
@@ -45,10 +46,12 @@ export class AssistantAnthropic implements Assistant {
     if (!r.ok) return r
     const lu = Reponse.safeParse(r.valeur)
     const texte = lu.success ? lu.data.content.find((c) => c.type === 'text')?.text : undefined
-    if (!lu.success || texte === undefined) return err({ code: 'assistant_erreur' })
+    if (!lu.success) return err({ code: 'assistant_erreur', raison: 'reponse_illisible' })
+    if (texte === undefined) return err({ code: 'assistant_erreur', raison: lu.data.stop_reason === 'max_tokens' ? 'tronquee_sans_texte' : `sans_texte_${lu.data.stop_reason ?? 'inconnu'}` })
     return ok({
       contenu: texte, modele: lu.data.model ?? this.o.modele, versionPrompt: prompt.version,
       jetonsEntree: lu.data.usage?.input_tokens ?? 0, jetonsSortie: lu.data.usage?.output_tokens ?? 0,
+      ...(lu.data.stop_reason === undefined || lu.data.stop_reason === null ? {} : { arret: lu.data.stop_reason }),
     })
   }
 }

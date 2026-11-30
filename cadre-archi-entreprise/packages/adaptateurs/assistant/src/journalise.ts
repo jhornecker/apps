@@ -20,8 +20,8 @@ export class AssistantJournalise implements Assistant {
   async completer(demande: DemandeAssistant): Promise<Result<ReponseAssistant, ErreurAssistant>> {
     const r = await this.interne.completer(demande)
     if (!r.ok && this.interne.actif) {
-      const e = r.erreur as { code: string; statut?: number }
-      this.journaliser(JSON.stringify({ evenement: 'assistant_echec', usage: demande.usage, code: e.code, ...(e.statut !== undefined ? { statut: e.statut } : {}) }))
+      const e = r.erreur as { code: string; statut?: number; raison?: string }
+      this.journaliser(JSON.stringify({ evenement: 'assistant_echec', usage: demande.usage, code: e.code, ...(e.statut !== undefined ? { statut: e.statut } : {}), ...(e.raison !== undefined ? { raison: e.raison } : {}) }))
     }
     return r
   }

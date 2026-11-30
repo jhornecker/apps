@@ -3,7 +3,10 @@ import { z } from 'zod'
 import type { Assistant, DemandeAssistant, ErreurAssistant, JournalIa, ReponseAssistant, StatutAppelIa } from '../ports/assistant.ts'
 import { validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
-export type DepsAssistant = DepsEcriture & { assistant?: Assistant | undefined; traces?: JournalIa | undefined }
+/** Ligne de diagnostic (journal d'exploitation) : des faits mesurés, jamais un contenu de prompt ou de réponse. */
+export type Diagnostic = (evenement: Readonly<Record<string, string | number | boolean>>) => void
+
+export type DepsAssistant = DepsEcriture & { assistant?: Assistant | undefined; traces?: JournalIa | undefined; diagnostic?: Diagnostic | undefined }
 
 const maintenant = (): number => Date.now()
 
@@ -27,6 +30,18 @@ export const appeler = async <S extends z.ZodType>(
     r = err({ code: 'assistant_indisponible' })
   }
   const duree = maintenant() - debut
+  const dire = (statut: string, plus: Record<string, string | number | boolean> = {}): void => {
+    try {
+      deps.diagnostic?.({
+        evenement: 'assistant_appel', usage: demande.usage, objet: demande.objet, statut, dureeMs: duree,
+        caracteresEntree: demande.donnees.reduce((n, d) => n + d.contenu.length, 0),
+        ...(r.ok ? { modele: r.valeur.modele, jetonsEntree: r.valeur.jetonsEntree, jetonsSortie: r.valeur.jetonsSortie, caracteresReponse: r.valeur.contenu.length, ...(r.valeur.arret === undefined ? {} : { arret: r.valeur.arret }) } : {}),
+        ...plus,
+      })
+    } catch {
+      // Le diagnostic ne doit jamais couper un appel.
+    }
+  }
   const tracer = async (statut: StatutAppelIa, reponse?: ReponseAssistant): Promise<void> => {
     try {
       await deps.traces?.tracer({
@@ -40,6 +55,7 @@ export const appeler = async <S extends z.ZodType>(
   }
   if (!r.ok) {
     await tracer(r.erreur.code === 'assistant_indisponible' ? 'indisponible' : r.erreur.code === 'quota_atteint' ? 'quota' : 'erreur')
+    dire(r.erreur.code)
     return r
   }
   let brut: unknown
@@ -47,14 +63,19 @@ export const appeler = async <S extends z.ZodType>(
     brut = JSON.parse(r.valeur.contenu)
   } catch {
     await tracer('sortie_invalide', r.valeur)
+    const fin = r.valeur.contenu.trimEnd().slice(-1)
+    dire('sortie_invalide', { raison: 'json_illisible', finitParAccolade: fin === '}', commenceParAccolade: r.valeur.contenu.trimStart().startsWith('{') })
     return err(validation('sortie', 'sortie_assistant_invalide'))
   }
   const lu = schema.safeParse(brut)
   if (!lu.success) {
     await tracer('sortie_invalide', r.valeur)
+    const [p] = lu.error.issues
+    dire('sortie_invalide', { raison: 'schema_non_conforme', chemin: (p?.path ?? []).join('.').slice(0, 120), regle: p?.code ?? '' })
     return err(validation('sortie', 'sortie_assistant_invalide'))
   }
   await tracer('ok', r.valeur)
+  dire('ok')
   return ok({ sortie: lu.data, reponse: r.valeur })
 }
 

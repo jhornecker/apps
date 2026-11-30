@@ -73,7 +73,7 @@ describe.each(Object.entries(FOURNISSEURS))('contrat Assistant : %s', (_nom, f) 
     [{ status: 429 }, { code: 'quota_atteint' }],
     [{ status: 401 }, { code: 'assistant_erreur', statut: 401 }],
     [{ status: 500 }, { code: 'assistant_erreur', statut: 500 }],
-    [{ corps: { inattendu: true } }, { code: 'assistant_erreur' }],
+    [{ corps: { inattendu: true } }, { code: 'assistant_erreur', raison: 'reponse_illisible' }],
   ])('traduit %j en erreur du port, sans la clé', async (reponse, erreur) => {
     const r = await (await creer(reponse).assistant).completer(DEMANDE)
     expect(r).toEqual({ ok: false, erreur })
