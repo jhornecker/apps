@@ -1,0 +1,114 @@
+import { mkdir, readFile, stat } from 'node:fs/promises'
+import { basename } from 'node:path'
+import chokidar, { type FSWatcher } from 'chokidar'
+import { PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, ParametragePortefeuilles } from '@cadre/domaine'
+import type { EtatParametragePortefeuilles, LecteurParametragePortefeuilles } from '@cadre/application'
+import { parse, YAMLParseError } from 'yaml'
+import { versCamelCase } from './casse.ts'
+import { sousRacine } from './chemins.ts'
+
+const NOM = 'portefeuilles.yaml'
+/** Un paramétrage de portefeuilles est court : au-delà, le fichier est refusé (jamais lu en entier). */
+const TAILLE_MAX = 256 * 1024
+
+export type OptionsParametragePortefeuilles = {
+  /** Délai de stabilité d'un fichier avant relecture (ms). */
+  readonly stabiliteMs?: number
+  readonly surErreur?: (erreur: unknown) => void
+}
+
+/**
+ * `parametrage/portefeuilles.yaml` : portefeuilles et origines. Le chemin dérive de la racine, jamais d'une saisie.
+ * Un fichier invalide ne casse rien : le dernier paramétrage valide reste servi et `erreur` décrit le problème (chemin et code,
+ * jamais le contenu). Sans `demarrer()`, chaque lecture relit le fichier ; après, un observateur recharge à chaud.
+ * Les clés de l'extension Capacité sont tolérées et ignorées (le schéma ne les retient pas).
+ */
+export class ParametragePortefeuillesFichiers implements LecteurParametragePortefeuilles {
+  readonly #racine: string
+  readonly #options: OptionsParametragePortefeuilles
+  #dernierValide: ParametragePortefeuilles | null = null
+  #cache: EtatParametragePortefeuilles | null = null
+  #watcher: FSWatcher | null = null
+  #file: Promise<void> = Promise.resolve()
+
+  constructor(racine: string, options: OptionsParametragePortefeuilles = {}) {
+    this.#racine = racine
+    this.#options = options
+  }
+
+  async lire(): Promise<EtatParametragePortefeuilles> {
+    if (this.#watcher === null || this.#cache === null) await this.#charger()
+    return this.#cache ?? { parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, erreur: null, source: 'defaut' }
+  }
+
+  /** Charge puis surveille le fichier : toute modification est prise en compte sans redémarrage. */
+  async demarrer(): Promise<void> {
+    if (this.#watcher !== null) return
+    const dossier = sousRacine(this.#racine, 'parametrage')
+    if (dossier === null) throw new Error('chemin_refuse')
+    await mkdir(dossier, { recursive: true })
+    await this.#charger()
+    const watcher = chokidar.watch(dossier, {
+      ignoreInitial: true,
+      followSymlinks: false,
+      depth: 0,
+      awaitWriteFinish: { stabilityThreshold: this.#options.stabiliteMs ?? 100, pollInterval: 25 },
+    })
+    const surFichier = (chemin: string): void => {
+      if (basename(chemin) === NOM) this.#file = this.#file.then(() => this.#charger()).catch((e: unknown) => this.#options.surErreur?.(e))
+    }
+    watcher.on('add', surFichier).on('change', surFichier).on('unlink', surFichier)
+    watcher.on('error', (e) => this.#options.surErreur?.(e))
+    this.#watcher = watcher
+    await new Promise<void>((resolu) => watcher.once('ready', () => resolu()))
+    // Une modification survenue pendant le démarrage du watcher n'est jamais perdue.
+    await this.#charger()
+  }
+
+  /** Résolu quand les rechargements déjà déclenchés sont terminés (utile aux tests). */
+  async attendre(): Promise<void> {
+    await this.#file
+  }
+
+  async arreter(): Promise<void> {
+    const watcher = this.#watcher
+    this.#watcher = null
+    await watcher?.close()
+    await this.#file
+  }
+
+  async #charger(): Promise<void> {
+    const chemin = sousRacine(this.#racine, 'parametrage', NOM)
+    if (chemin === null) throw new Error('chemin_refuse')
+    let texte: string
+    try {
+      if ((await stat(chemin)).size > TAILLE_MAX) return this.#echec('fichier_trop_gros')
+      texte = await readFile(chemin, 'utf8')
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e
+      // Fichier absent (ou supprimé) : retour au défaut, sans erreur.
+      this.#dernierValide = null
+      this.#cache = { parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, erreur: null, source: 'defaut' }
+      return
+    }
+    let brut: unknown
+    try {
+      brut = parse(texte, { schema: 'core' })
+    } catch (e) {
+      return this.#echec(e instanceof YAMLParseError ? `yaml_invalide:${e.linePos?.[0]?.line ?? 0}` : 'yaml_invalide')
+    }
+    const lu = ParametragePortefeuilles.safeParse(brut === null || brut === undefined ? {} : versCamelCase(brut))
+    if (!lu.success) {
+      const probleme = lu.error.issues[0]
+      return this.#echec(`${probleme?.path.join('.') ?? ''} : ${probleme?.message ?? 'invalide'}`)
+    }
+    this.#dernierValide = lu.data
+    this.#cache = { parametrage: lu.data, erreur: null, source: 'fichier' }
+  }
+
+  #echec(erreur: string): void {
+    this.#cache = this.#dernierValide === null
+      ? { parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, erreur, source: 'defaut' }
+      : { parametrage: this.#dernierValide, erreur, source: 'fichier' }
+  }
+}

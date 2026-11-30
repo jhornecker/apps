@@ -1,5 +1,5 @@
 import type { CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeAdrEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
-import { AdrId, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet } from '@cadre/domaine'
+import { AdrId, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -101,3 +101,14 @@ export const SortieAdrEnAttente = z.array(z.object({
 
 /** Historique d'un objet : versions enregistrées, de la plus ancienne à la plus récente (ordre du dépôt ; l'affichage inverse). */
 export const SortieVersions = z.array(z.object({ id: ObjetId, ref: z.string(), date: z.string(), auteur: z.string(), horsApplication: z.boolean() })) satisfies z.ZodType<readonly Version[]>
+
+export const SortiePortefeuilles = z.object({
+  origines: z.array(CodeParametre),
+  portefeuilles: z.array(Portefeuille),
+  unitePlanification: z.literal('trimestre'),
+  horizonMois: z.number().int(),
+  erreur: z.string().nullable(),
+  source: z.enum(['fichier', 'defaut']),
+})
+
+export const SortieLots = z.array(z.object({ id: LotIniId, parent: IniId, titre: z.string(), statut: StatutLot }))

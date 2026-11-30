@@ -27,7 +27,7 @@ describe('champs en édition', () => {
     for (const t of ['initiative', 'adr', 'gap', 'enjeu', 'nc', 'revue'] as const) expect(commandeEdition(t)).toEqual({ commande: 'modifierObjet', aplati: false })
   })
   it('chaque champ à choix déclare des options et un espace de traduction', () => {
-    for (const champs of Object.values(CHAMPS_EDITION)) for (const c of champs.filter((x) => x.kind === 'choix')) expect(c.options?.length && c.espace, c.cle).toBeTruthy()
+    for (const champs of Object.values(CHAMPS_EDITION)) for (const c of champs.filter((x) => x.kind === 'choix')) expect((c.parametre !== undefined || c.options?.length) && c.espace, c.cle).toBeTruthy()
   })
 })
 

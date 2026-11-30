@@ -101,7 +101,9 @@
     "modification": "Modification",
     "maturiteActuelle": "Maturité actuelle",
     "maturiteCible": "Maturité cible",
-    "couverture": "Couverture"
+    "couverture": "Couverture",
+    "portefeuille": "Portefeuille",
+    "dateSouhaitee": "Date souhaitée"
   },
   "section": {
     "sortant_vise": "Gaps visés",

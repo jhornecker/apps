@@ -33,7 +33,7 @@ export type FicheApi = {
 export type VersionApi = { id: string; ref: string; date: string; auteur: string; horsApplication: boolean }
 
 /** Façon d'afficher une valeur : l'affichage traduit les codes et formate dates et nombres (Intl). */
-export type FormatChamp = 'texte' | 'code' | 'date' | 'nombre' | 'annee' | 'echeance' | 'liste' | 'note5' | 'note10' | 'oui_non' | 'modification'
+export type FormatChamp = 'texte' | 'code' | 'date' | 'nombre' | 'annee' | 'echeance' | 'liste' | 'note5' | 'note10' | 'oui_non' | 'modification' | 'portefeuille' | 'origine'
 
 /** Un champ à afficher : `cle` dans l'objet (ou dans le lien) ; `code` = espace de traduction des codes neutres. */
 export type ChampConfig = { cle: string; format: FormatChamp; code?: string }

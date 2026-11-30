@@ -23,6 +23,7 @@ import {
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, listerLotsImport, obtenirGabarit, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
+  rattacherInitiative, lirePortefeuilles, alertesInitiative, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
   accepterNcParDerogation, adrEnAttente, carteCapacites, matriceTime, creerCapacite, supprimerCapacite, rattacherCapacite, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher, chercherReferences, modifierObjet, gererLien,
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
@@ -199,6 +200,14 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   classerInitiative: async (i, j) => classerInitiative(await base(i, j))({ id: INI, classement: 'cible' }),
   changerEtapeInitiative: async (i, j) => changerEtapeInitiative(await base(i, j))({ id: INI, vers: 'en_qualification' }),
   renseignerValeur: async (i, j) => renseignerValeur(await base(i, j))({ id: INI, valeur: { horizonMois: 6 } }),
+  rattacherInitiative: async (i, j) => rattacherInitiative(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, portefeuille: 'digital' }),
+  lirePortefeuilles: async (i, j) => lirePortefeuilles(await base(i, j))(),
+  alertesInitiative: async (i, j) => alertesInitiative(await base(i, j))({ id: INI }),
+  ajouterLot: async (i, j) => ajouterLot(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ initiative: INI, titre: 'Lot' }),
+  modifierLot: async (i, j) => modifierLot(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', lots: [{ id: 'INI-001-L1', titre: 'Lot', statut: 'a_planifier' }], compteurLots: 1 })))({ lot: 'INI-001-L1' as never, titre: 'x' }),
+  changerStatutLot: async (i, j) => changerStatutLot(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', lots: [{ id: 'INI-001-L1', titre: 'Lot', statut: 'a_planifier' }], compteurLots: 1 })))({ lot: 'INI-001-L1' as never, vers: 'planifie' }),
+  supprimerLot: async (i, j) => supprimerLot(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', lots: [{ id: 'INI-001-L1', titre: 'Lot', statut: 'a_planifier' }], compteurLots: 1 })))({ lot: 'INI-001-L1' as never }),
+  listerLots: async (i, j) => listerLots(await base(i, j))(),
 
   // Chat assistant (L3-E01) : une conversation du propriétaire existe déjà quand le use case la vise
   lireEtatChat: async (i, j) => lireEtatChat({ ...(await base(i, j)), conversations: new DepotConversationsMemoire() })(),

@@ -1,0 +1,188 @@
+import { mkdtemp, mkdir, rm, unlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import { HorlogeFixe, IndexMemoire } from '@cadre/application'
+import { DepotFichiers, ParametragePortefeuillesFichiers, analyser, serialiser } from '../src/index.ts'
+
+const nettoyages: Array<() => Promise<void>> = []
+afterEach(async () => {
+  await Promise.all(nettoyages.splice(0).map((f) => f()))
+})
+
+const VALIDE = `origines: [metier, technique]
+unite_planification: trimestre
+horizon_mois: 24
+portefeuilles:
+  - code: digital
+    libelle: Digital
+    proprietaire: Directeur digital
+    instance: INS-01
+    plafond_p1: 5
+`
+
+const racine = async (contenu?: string): Promise<string> => {
+  const r = await mkdtemp(join(tmpdir(), 'cadre-pf-'))
+  nettoyages.push(() => rm(r, { recursive: true, force: true }))
+  if (contenu !== undefined) {
+    await mkdir(join(r, 'parametrage'), { recursive: true })
+    await writeFile(join(r, 'parametrage', 'portefeuilles.yaml'), contenu)
+  }
+  return r
+}
+
+const attendreQue = async (condition: () => Promise<boolean>, delaiMs = 3000): Promise<void> => {
+  const debut = performance.now()
+  while (performance.now() - debut < delaiMs) {
+    if (await condition()) return
+    await new Promise((r) => setTimeout(r, 25))
+  }
+  throw new Error('délai dépassé')
+}
+
+describe('ParametragePortefeuillesFichiers', () => {
+  it('lit portefeuilles et origines, clés en snake_case converties', async () => {
+    const p = new ParametragePortefeuillesFichiers(await racine(VALIDE))
+    const etat = await p.lire()
+    expect(etat).toMatchObject({ erreur: null, source: 'fichier' })
+    expect(etat.parametrage.origines).toEqual(['metier', 'technique'])
+    expect(etat.parametrage.portefeuilles).toEqual([{ code: 'digital', libelle: 'Digital', proprietaire: 'Directeur digital', instance: 'INS-01', plafondP1: 5 }])
+  })
+
+  it('sans fichier : défaut (cinq origines, aucun portefeuille), sans erreur', async () => {
+    const p = new ParametragePortefeuillesFichiers(await racine())
+    expect(await p.lire()).toMatchObject({ erreur: null, source: 'defaut', parametrage: { portefeuilles: [], origines: expect.arrayContaining(['metier', 'reglementaire']) } })
+  })
+
+  it('un fichier vide donne le défaut ; les champs de l\'extension Capacité sont acceptés et ignorés', async () => {
+    expect(await new ParametragePortefeuillesFichiers(await racine('# rien\n')).lire()).toMatchObject({ erreur: null, source: 'fichier', parametrage: { portefeuilles: [] } })
+    const capacite = `parametres_caf: { dev_nominal: 3, dev_max: 5 }
+tailles_jh: { XS: 20, S: 60 }
+equipes_transverses:
+  - { code: archi, capacite_j_trimestre: 110 }
+portes:
+  A: { libelle: Opportunité }
+portefeuilles:
+  - code: digital
+    libelle: Digital
+    enveloppe_squads: 3
+    gabarits:
+      - { code: squad_digital, nominal: { lead: 1, dev: 3 }, cout_annuel: 900000 }
+`
+    const etat = await new ParametragePortefeuillesFichiers(await racine(capacite)).lire()
+    expect(etat.erreur).toBeNull()
+    expect(JSON.stringify(etat)).not.toMatch(/squad|gabarit|caf|transverse/i)
+  })
+
+  it('un YAML cassé ou un schéma invalide : défaut sans fichier précédent, erreur décrite sans le contenu', async () => {
+    const casse = await new ParametragePortefeuillesFichiers(await racine('origines: [a\n  : :\n')).lire()
+    expect(casse).toMatchObject({ source: 'defaut' })
+    expect(casse.erreur).toMatch(/^yaml_invalide/)
+    const invalide = await new ParametragePortefeuillesFichiers(await racine('portefeuilles:\n  - code: Digital\n    libelle: secret-interne\n')).lire()
+    expect(invalide.erreur).toMatch(/^portefeuilles\.0\.code/)
+    expect(invalide.erreur).not.toContain('secret-interne')
+    const doublon = await new ParametragePortefeuillesFichiers(await racine('portefeuilles:\n  - { code: a, libelle: A }\n  - { code: a, libelle: B }\n')).lire()
+    expect(doublon.erreur).toMatch(/code_en_double/)
+  })
+
+  it('refuse un fichier trop gros sans le lire', async () => {
+    const p = new ParametragePortefeuillesFichiers(await racine(`# ${'x'.repeat(300 * 1024)}\n`))
+    expect((await p.lire()).erreur).toBe('fichier_trop_gros')
+  })
+
+  it('relit le fichier à chaque lecture tant que le watcher n\'est pas démarré', async () => {
+    const r = await racine(VALIDE)
+    const p = new ParametragePortefeuillesFichiers(r)
+    expect((await p.lire()).parametrage.portefeuilles).toHaveLength(1)
+    await writeFile(join(r, 'parametrage', 'portefeuilles.yaml'), 'portefeuilles: []\n')
+    expect((await p.lire()).parametrage.portefeuilles).toHaveLength(0)
+  })
+
+  it('recharge à chaud (watcher) ; un fichier devenu invalide garde le dernier valide ; sa suppression rend le défaut', async () => {
+    const r = await racine(VALIDE)
+    const p = new ParametragePortefeuillesFichiers(r, { stabiliteMs: 50 })
+    await p.demarrer()
+    nettoyages.push(() => p.arreter())
+    expect((await p.lire()).parametrage.portefeuilles.map((x) => x.code)).toEqual(['digital'])
+
+    const chemin = join(r, 'parametrage', 'portefeuilles.yaml')
+    await writeFile(chemin, 'portefeuilles:\n  - { code: finance, libelle: Finance }\n')
+    await attendreQue(async () => (await p.lire()).parametrage.portefeuilles[0]?.code === 'finance')
+
+    await writeFile(chemin, 'portefeuilles: [ {{ cassé\n')
+    await attendreQue(async () => (await p.lire()).erreur !== null)
+    expect((await p.lire()).parametrage.portefeuilles.map((x) => x.code)).toEqual(['finance'])
+
+    await writeFile(chemin, VALIDE)
+    await attendreQue(async () => (await p.lire()).erreur === null && (await p.lire()).parametrage.portefeuilles[0]?.code === 'digital')
+
+    await unlink(chemin)
+    await attendreQue(async () => (await p.lire()).source === 'defaut')
+    expect((await p.lire()).parametrage.portefeuilles).toEqual([])
+  })
+
+  it('démarre même si le dossier parametrage n\'existe pas encore, et voit le fichier créé ensuite', async () => {
+    const r = await racine()
+    const p = new ParametragePortefeuillesFichiers(r, { stabiliteMs: 50 })
+    await p.demarrer()
+    nettoyages.push(() => p.arreter())
+    await writeFile(join(r, 'parametrage', 'portefeuilles.yaml'), VALIDE)
+    await attendreQue(async () => (await p.lire()).source === 'fichier')
+  })
+})
+
+describe('lecture tolérante des initiatives d\'avant le lot 4', () => {
+  const entete = (extra: string): string => `---
+id: INI-001
+type: initiative
+statut: brouillon
+categorie: evolution
+titre: Portail
+tags: []
+cree_le: 2026-11-20
+cree_par: a.durand
+modifie_le: 2026-11-28
+modifie_par: a.durand
+${extra}---
+Corps
+`
+
+  it('lit un fichier sans les nouveaux champs avec leurs défauts', () => {
+    const r = analyser(entete(''))
+    expect(r.ok && r.valeur).toMatchObject({ portefeuille: null, origine: null, dateSouhaitee: null, lots: [], compteurLots: 0 })
+  })
+
+  it('lit roadmaps (liste ou texte) : la première valeur valide donne l\'origine, le portefeuille reste à saisir', () => {
+    const liste = analyser(entete('roadmaps: [metier, archi]\n'))
+    expect(liste.ok && liste.valeur).toMatchObject({ origine: 'metier', portefeuille: null })
+    expect(liste.ok && Object.keys(liste.valeur)).not.toContain('roadmaps')
+    const texte = analyser(entete('roadmaps: Technique\n'))
+    expect(texte.ok && texte.valeur).toMatchObject({ origine: 'technique' })
+    const vide = analyser(entete('roadmaps: []\n'))
+    expect(vide.ok && vide.valeur).toMatchObject({ origine: null })
+  })
+
+  it('l\'origine explicite l\'emporte sur roadmaps ; roadmaps n\'est jamais réécrit', () => {
+    const r = analyser(entete('roadmaps: [metier]\norigine: technique\n'))
+    expect(r.ok && r.valeur).toMatchObject({ origine: 'technique' })
+    expect(serialiser(r.ok ? r.valeur : (null as never))).not.toContain('roadmaps')
+  })
+
+  it('aller-retour d\'une initiative avec portefeuille, origine, date souhaitée et lots', async () => {
+    const racineDepot = await racine()
+    const depot = new DepotFichiers(racineDepot, new HorlogeFixe())
+    const index = new IndexMemoire()
+    const { initiativeAvecLots } = await import('@cadre/application/contrats')
+    const objet = initiativeAvecLots()
+    const texte = serialiser(objet)
+    expect(texte).toContain('portefeuille: digital')
+    expect(texte).toContain('date_souhaitee: 2027-T3')
+    expect(texte).toContain('compteur_lots: 2')
+    expect(texte).toContain('id: INI-009-L1')
+    const relu = analyser(texte)
+    expect(relu.ok && relu.valeur).toEqual(objet)
+    await depot.ecrire(objet, 'a.durand')
+    await index.indexer(objet)
+    expect(await depot.lire(objet.id)).toEqual({ ok: true, valeur: objet })
+  })
+})
