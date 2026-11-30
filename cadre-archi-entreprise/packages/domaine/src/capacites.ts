@@ -22,6 +22,30 @@ export const erreurParent = (niveau: NiveauCap, parent: Pick<Capacite, 'id' | 'n
   return null
 }
 
+/** Niveau attendu du parent d'un niveau (`null` pour une zone). Source unique de l'arborescence POS. */
+export const niveauParentAttendu = (niveau: NiveauCap): NiveauCap | null => NIVEAU_PARENT[niveau]
+
+/**
+ * Une orpheline est une capacité qui n'est pas une zone et n'a pas (ou plus) de parent : état dérivé, jamais stocké.
+ * Une zone n'est jamais orpheline. Voir `docs/adr/ADR-PROJET-capacites-orphelines.md`.
+ */
+export const estOrpheline = (c: Pick<Capacite, 'niveau' | 'parent'>): boolean => c.niveau !== 'zone' && c.parent === null
+
+/**
+ * Rattachement d'une orpheline à un parent : la capacité doit être orpheline, le parent actif et du niveau immédiatement
+ * supérieur, et ne pas descendre de la capacité (cycle). `descendants` : les ID de tous les descendants de la capacité.
+ * Codes : `deja_rattachee`, `parent_niveau`, `parent_cycle` (chemin `parent`) ; `etat_incompatible` pour un parent inactif.
+ */
+export const erreurRattachement = (
+  capacite: Pick<Capacite, 'id' | 'niveau' | 'parent'>,
+  parent: Pick<Capacite, 'id' | 'niveau' | 'statut'>,
+  descendants: ReadonlySet<string>,
+): ErreurMetier | null => {
+  if (!estOrpheline(capacite)) return validation('deja_rattachee')
+  if (parent.id === capacite.id || descendants.has(parent.id)) return validation('parent_cycle')
+  return erreurParent(capacite.niveau, parent)
+}
+
 /** Couverture applicative d'une capacité (vue carte, spec Écrans › 9). */
 export const COUVERTURES_CAPACITE = ['couverte', 'partielle', 'sans_application', 'redondante'] as const
 export type CouvertureCapacite = (typeof COUVERTURES_CAPACITE)[number]

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CapId, NiveauCapacite, champsModifiables, classementLePlusSevere, couvertureCapacite, critiqueARisque, erreurParent, estModifiable, lienGerable, servantes } from '../src/index.ts'
+import { Capacite, CapId, NiveauCapacite, champsModifiables, erreurRattachement, estOrpheline, niveauParentAttendu, classementLePlusSevere, couvertureCapacite, critiqueARisque, erreurParent, estModifiable, lienGerable, servantes } from '../src/index.ts'
 
 const NIVEAUX = NiveauCapacite.options
 const parent = (niveau: NiveauCapacite, statut: 'active' | 'retiree' = 'active') => ({ id: 'CAP-01' as CapId, niveau, statut })
@@ -83,5 +83,36 @@ describe('couverture et risque d’une capacité', () => {
     expect(critiqueARisque('haute', [])).toBe(false)
     expect(critiqueARisque('moyenne', [app('totale', 'eliminate')])).toBe(false)
     expect(critiqueARisque(null, [app('totale', 'eliminate')])).toBe(false)
+  })
+})
+
+describe('capacités orphelines', () => {
+  const cap = (niveau: NiveauCapacite, parentId: string | null) => ({ id: 'CAP-10' as CapId, niveau, parent: parentId as CapId | null })
+  it('le schéma stocké admet un quartier, un îlot et une capacité métier sans parent', () => {
+    const base = { type: 'capacite', statut: 'active', titre: 'x', tags: [], creeLe: '2026-11-20', creePar: 'a', modifieLe: '2026-11-20', modifiePar: 'a' }
+    for (const niveau of ['quartier', 'ilot', 'capacite_metier']) {
+      const lu = Capacite.parse({ ...base, id: 'CAP-10', niveau })
+      expect(lu.parent).toBeNull()
+      expect(estOrpheline(lu)).toBe(true)
+    }
+  })
+  it('une zone n’est jamais orpheline ; une capacité avec parent non plus', () => {
+    expect(estOrpheline(cap('zone', null))).toBe(false)
+    expect(estOrpheline(cap('quartier', 'CAP-01'))).toBe(false)
+    expect(estOrpheline(cap('ilot', null))).toBe(true)
+  })
+  it('niveauParentAttendu suit l’arborescence POS', () => {
+    expect(NIVEAUX.map(niveauParentAttendu)).toEqual([null, 'zone', 'quartier', 'ilot'])
+  })
+  it('erreurRattachement : valide, mauvais niveau, cycle, déjà rattachée, parent retiré', () => {
+    const quartier = cap('quartier', null)
+    const p = (niveau: NiveauCapacite, statut: 'active' | 'retiree' = 'active', id = 'CAP-01') => ({ id: id as CapId, niveau, statut })
+    expect(erreurRattachement(quartier, p('zone'), new Set())).toBeNull()
+    expect(erreurRattachement(quartier, p('ilot'), new Set())).toEqual(validation('parent_niveau'))
+    expect(erreurRattachement(quartier, p('zone', 'active', 'CAP-20'), new Set(['CAP-20']))).toEqual(validation('parent_cycle'))
+    expect(erreurRattachement(quartier, p('zone', 'active', 'CAP-10'), new Set())).toEqual(validation('parent_cycle'))
+    expect(erreurRattachement(cap('quartier', 'CAP-01'), p('zone'), new Set())).toEqual(validation('deja_rattachee'))
+    expect(erreurRattachement(cap('zone', null), p('zone'), new Set())).toEqual(validation('deja_rattachee'))
+    expect(erreurRattachement(quartier, p('zone', 'retiree'), new Set())).toEqual({ code: 'etat_incompatible', id: 'CAP-01', statut: 'retiree' })
   })
 })
