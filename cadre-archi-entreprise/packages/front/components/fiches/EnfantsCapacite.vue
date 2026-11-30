@@ -6,9 +6,10 @@ import IdLink from '~/components/socle/IdLink.vue'
 import ListeGeree from '~/components/socle/ListeGeree.vue'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
 import type { Colonne } from '~/components/socle/Tableau.vue'
+import BoutonSupprimerCapacite from '~/components/capacites/BoutonSupprimerCapacite.vue'
 import { creationVisible, type ActionConfig } from '~/utils/actions'
-import type { ResumeCapacite } from '~/utils/capacites'
-import { actionAjoutEnfant, niveauEnfant, type ParentCapacite } from '~/utils/capacites-ajout'
+import { peutGererCapacites, type ResumeCapacite } from '~/utils/capacites'
+import { actionAjoutEnfant, niveauCapacite, niveauEnfant, type ParentCapacite } from '~/utils/capacites-ajout'
 
 /**
  * Contenu d'une capacité (ses enfants directs) dans la liste commune `ListeGeree`. Le « + » n'existe que si l'utilisateur peut
@@ -20,6 +21,8 @@ const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { etat: session } = useSession()
 const formulaire = ref<ActionConfig | undefined>(undefined)
+/** « Supprimer » par ligne : l'architecte seulement. */
+const gestion = computed(() => peutGererCapacites(session.value.roles))
 
 const enfant = computed(() => niveauEnfant(props.parent.niveau))
 const creation = computed(() => (enfant.value === null ? undefined : creationVisible('capacite', session.value.roles)))
@@ -61,6 +64,15 @@ const termine = (): void => {
     </template>
     <template #cell-niveau="{ valeur }">
       {{ t(`code.niveau_capacite.${String(valeur)}`) }}
+    </template>
+    <template
+      v-if="gestion"
+      #gestes="{ ligne }"
+    >
+      <BoutonSupprimerCapacite
+        :cible="{ id: String(ligne['id']), titre: String(ligne['titre']), niveau: niveauCapacite(ligne['niveau']) ?? 'capacite_metier' }"
+        @supprimee="emit('change')"
+      />
     </template>
     <template #cell-statut="{ ligne }">
       <MenuStatut

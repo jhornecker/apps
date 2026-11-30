@@ -16,6 +16,8 @@ const props = defineProps<{
   types: readonly TypeObjet[]
   statuts?: readonly string[] | undefined
   pour?: 'ordre_du_jour' | undefined
+  /** Capacités : niveaux proposés. */
+  niveaux?: readonly string[] | undefined
   dejaPris: readonly string[]
   multiple?: boolean
   /** Créations proposées sous les résultats (« Créer : Nouvelle non-conformité ») : on crée l'objet puis on l'ajoute. */
@@ -27,7 +29,7 @@ const dialogue = ref<HTMLDialogElement | null>(null)
 const champ = ref<HTMLInputElement | null>(null)
 const saisie = ref('')
 const ajoutes = ref<readonly string[]>([])
-const { suggestions, etat, saisir, chercher, arreter } = useReferences(useApi().lire, () => ({ types: props.types, statuts: props.statuts, pour: props.pour }))
+const { suggestions, etat, saisir, chercher, arreter } = useReferences(useApi().lire, () => ({ types: props.types, statuts: props.statuts, pour: props.pour, niveaux: props.niveaux }))
 const precedent = typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null)
 
 onMounted(() => {

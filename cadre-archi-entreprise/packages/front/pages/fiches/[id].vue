@@ -3,6 +3,8 @@ import { useI18n } from 'vue-i18n'
 import { construireFiche } from '~/utils/fiches/construire'
 import type { FicheApi, FicheVue } from '~/utils/fiches/types'
 import EnfantsCapacite from '~/components/fiches/EnfantsCapacite.vue'
+import GestesCapacite from '~/components/fiches/GestesCapacite.vue'
+import { estOrphelineBrute } from '~/utils/capacites'
 import { niveauCapacite, niveauEnfant, type ParentCapacite } from '~/utils/capacites-ajout'
 import { estId, lienFiche, typeDeId } from '~/utils/ids'
 import { rubriqueDeType } from '~/utils/menu'
@@ -37,6 +39,8 @@ const charger = async (): Promise<void> => {
       fil: [
         ...(r ? [{ libelle: t(`navigation.${r.cle}`), to: r.route }] : []),
         // Capacité : zone > quartier > îlot, chacun menant à sa fiche.
+        // Orpheline : pas d'ancêtre, le fil passe par le bloc « Capacités orphelines » de la carte.
+        ...(fiche.value.type === 'capacite' && estOrphelineBrute(fiche.value.brut) ? [{ libelle: t('capacites.orphelines.fil'), to: '/capacites#orphelines' }] : []),
         ...(fiche.value.hierarchie?.ancetres ?? []).map((a) => ({ libelle: a.titre, to: lienFiche(a.id) })),
         { libelle: fiche.value.id },
       ],
@@ -109,6 +113,13 @@ const type = computed(() => typeDeId(id.value))
       :en-edition="edition"
       @change="charger"
       @modifier="edition = true; onglet = 'synthese'"
+    />
+    <GestesCapacite
+      v-if="!edition && parentCapacite"
+      :capacite="{ ...parentCapacite, parent: fiche.brut['parent'] }"
+      :nb-enfants="fiche.hierarchie?.enfants.length ?? 0"
+      @change="charger"
+      @supprimee="navigateTo('/capacites')"
     />
     <Onglets
       v-model="onglet"

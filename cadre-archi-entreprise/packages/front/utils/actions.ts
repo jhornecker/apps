@@ -180,11 +180,25 @@ export const creationVisible = (rubrique: string, roles: readonly string[]): Act
   return c !== undefined && c.roles.some((r) => roles.includes(r)) ? c : undefined
 }
 
-export type ErreurApi = { statut: number | undefined; code: string; chemin: string | undefined; detail?: string | undefined; id?: string | undefined; raison?: string | undefined }
+/** Objet qui référence encore une capacité (`capacite_referencee`) : de quoi afficher un lien cliquable. */
+export type ReferenceBloquante = { id: string; type: string; lien: string }
+export type ErreurApi = {
+  statut: number | undefined; code: string; chemin: string | undefined; detail?: string | undefined; id?: string | undefined; raison?: string | undefined
+  /** Objets bloquants d'une suppression refusée (`capacite_referencee`). */
+  references?: readonly ReferenceBloquante[] | undefined
+}
+
+const lireReferences = (v: unknown): readonly ReferenceBloquante[] | undefined =>
+  Array.isArray(v)
+    ? v.flatMap((r: unknown) => {
+        const x = r as { id?: unknown; type?: unknown; lien?: unknown } | null
+        return typeof x?.id === 'string' ? [{ id: x.id, type: typeof x.type === 'string' ? x.type : '', lien: typeof x.lien === 'string' ? x.lien : '' }] : []
+      })
+    : undefined
 
 /** Lit l'erreur d'un appel (FetchError) : code neutre du corps `{ erreur: { code, chemin? } }`, sinon `inconnue`. */
 export const lireErreurApi = (e: unknown): ErreurApi => {
-  const x = e as { statusCode?: number; status?: number; data?: { erreur?: { code?: unknown; chemin?: unknown; detail?: unknown; id?: unknown; raison?: unknown } } } | null
+  const x = e as { statusCode?: number; status?: number; data?: { erreur?: { code?: unknown; chemin?: unknown; detail?: unknown; id?: unknown; raison?: unknown; references?: unknown } } } | null
   const corps = x?.data?.erreur
   return {
     statut: x?.statusCode ?? x?.status,
@@ -192,6 +206,7 @@ export const lireErreurApi = (e: unknown): ErreurApi => {
     detail: typeof corps?.detail === 'string' ? corps.detail : undefined,
     id: typeof corps?.id === 'string' ? corps.id : undefined,
     raison: typeof corps?.raison === 'string' ? corps.raison : undefined,
+    references: lireReferences(corps?.references),
     chemin: typeof corps?.chemin === 'string' && corps.chemin !== '' ? corps.chemin : undefined,
   }
 }

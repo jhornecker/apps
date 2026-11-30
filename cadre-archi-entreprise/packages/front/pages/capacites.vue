@@ -2,10 +2,11 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AlertesCapacites from '~/components/capacites/AlertesCapacites.vue'
+import BlocOrphelines from '~/components/capacites/BlocOrphelines.vue'
 import CarteCapacites from '~/components/capacites/CarteCapacites.vue'
 import { creationVisible, type ActionConfig } from '~/utils/actions'
 import { actionAjoutEnfant, type ParentCapacite } from '~/utils/capacites-ajout'
-import { LEGENDES, MODES, type CarteApi, type ModeCouleur } from '~/utils/capacites'
+import { LEGENDES, MODES, peutGererCapacites, type CarteApi, type ModeCouleur } from '~/utils/capacites'
 
 /** Carte des capacités métier (`GET /carte-capacites`, maquette 09) : zones imbriquées (quartiers, îlots, capacités métier), coloration au choix, trois alertes. */
 const { t } = useI18n()
@@ -23,6 +24,8 @@ const totaux = computed(() => {
 /** Formulaire de création ouvert (zone par le « + » global, sinon préremplie sous un bloc de la carte). */
 const formulaire = ref<ActionConfig | undefined>(undefined)
 const creation = computed(() => creationVisible('capacite', session.value.roles))
+/** Supprimer et rattacher : l'architecte seulement (le serveur revérifie). */
+const gestion = computed(() => peutGererCapacites(session.value.roles))
 
 const charger = async (): Promise<void> => {
   etat.value = 'chargement'
@@ -51,7 +54,7 @@ const cree = (): void => {
     v-else
     class="capacites"
   >
-    <Carte v-if="carte.zones.length === 0">
+    <Carte v-if="carte.zones.length === 0 && carte.orphelines.length === 0">
       <EtatVide
         :titre="t('capacites.vide_titre')"
         :texte="t('capacites.vide_texte')"
@@ -112,7 +115,15 @@ const cree = (): void => {
         :carte="carte"
         :mode="mode"
         :peut-creer="creation !== undefined"
+        :peut-supprimer="gestion"
         @ajouter="ajouterSous"
+        @supprimee="charger"
+      />
+      <BlocOrphelines
+        v-if="carte.orphelines.length > 0"
+        :orphelines="carte.orphelines"
+        :peut-gerer="gestion"
+        @change="charger"
       />
       <AlertesCapacites :alertes="carte.alertes" />
     </template>

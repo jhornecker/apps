@@ -61,7 +61,9 @@ const CARTE: CarteApi = {
     },
     { ...C('CAP-03', 'Zone vide', 0, 'sans_application', null, 0), quartiers: [] },
   ],
+  orphelines: [],
   alertes: {
+    orphelines: [],
     sansApplication: [{ id: 'CAP-27', titre: 'Déclarer un sinistre en ligne', niveau: 'capacite_metier', gapsSansInitiative: ['G-04'] }],
     redondances: [{ id: 'CAP-22', titre: 'Qualifier un prospect', niveau: 'capacite_metier', nbApplications: 3 }],
     criticiteARisque: [{ id: 'CAP-33', titre: 'Verser une rente', niveau: 'capacite_metier', applications: [{ id: 'APP-007', titre: 'Contrats', time: 'eliminate' }] }],
@@ -205,7 +207,7 @@ describe('AlertesCapacites', () => {
     )
   })
   it('sans alerte, chaque carte le dit', () => {
-    const w = mount(AlertesCapacites, { props: { alertes: { sansApplication: [], redondances: [], criticiteARisque: [] } }, global: global() })
+    const w = mount(AlertesCapacites, { props: { alertes: { orphelines: [], sansApplication: [], redondances: [], criticiteARisque: [] } }, global: global() })
     expect(w.text().match(/Aucune alerte\./g)).toHaveLength(3)
   })
 })
@@ -240,7 +242,7 @@ describe('page Capacités métier', () => {
     expect(w.find('a.cellule').classes()).toContain('cellule--attente')
   })
   it('état vide explicite quand aucune capacité n’existe', async () => {
-    const w = monter(async () => ({ ...CARTE, totaux: { zones: 0, quartiers: 0, ilots: 0, capacitesMetier: 0 }, zones: [], alertes: { sansApplication: [], redondances: [], criticiteARisque: [] } }))
+    const w = monter(async () => ({ ...CARTE, totaux: { zones: 0, quartiers: 0, ilots: 0, capacitesMetier: 0 }, zones: [], orphelines: [], alertes: { orphelines: [], sansApplication: [], redondances: [], criticiteARisque: [] } }))
     await flushPromises()
     expect(w.text()).toContain('Aucune capacité métier')
   })
