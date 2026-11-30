@@ -1,0 +1,104 @@
+{
+  "onglet": "Lots",
+  "titre": "Lots de l'initiative",
+  "vide": "Cette initiative n'a pas de lot : elle est traitée comme un lot unique (implicite). Ajouter un premier lot le transforme en L1.",
+  "implicite_note": "Lot implicite : la période, l'état et l'avancement ci-dessous sont ceux de l'initiative entière.",
+  "consolidation": {
+    "titre": "Consolidation (calculée)",
+    "etape": "Étape de l'initiative",
+    "etat": "État d'exécution",
+    "avancement": "Avancement",
+    "periode": "Période",
+    "alerte": "Pire alerte",
+    "periode_vide": "Aucune période : aucun lot n'est placé dans un scénario.",
+    "alerte_aucune": "Aucune alerte"
+  },
+  "avancement": "{livres} sur {total} lots livrés",
+  "avancement_vide": "Aucun lot à livrer",
+  "periode_valeur": "{debut} → {fin}",
+  "etat": {
+    "non_demarree": "Non démarrée",
+    "en_cours": "En cours",
+    "livree": "Livrée"
+  },
+  "alerte": {
+    "orange": "Alerte orange",
+    "rouge": "Alerte rouge",
+    "lot_en_cours_avant_porte_b": "En cours avant la porte B"
+  },
+  "statut": {
+    "a_planifier": "À planifier",
+    "planifie": "Planifié",
+    "en_cours": "En cours",
+    "livre": "Livré",
+    "abandonne": "Abandonné"
+  },
+  "colonne": {
+    "id": "ID",
+    "titre": "Titre",
+    "statut": "Statut",
+    "livrables": "Livrables",
+    "dependances": "Dépend de",
+    "periode": "Période",
+    "actions": "Actions"
+  },
+  "frise": {
+    "titre": "Frise des lots",
+    "vide": "Aucun lot à représenter."
+  },
+  "action": {
+    "ajouter": "Ajouter un lot",
+    "modifier": "Modifier",
+    "supprimer": "Supprimer",
+    "changer_statut": "Changer le statut du lot",
+    "menu": "Statuts atteignables",
+    "confirmer_suppression": "Supprimer le lot {id} ? Son ID ne sera jamais réattribué."
+  },
+  "formulaire": {
+    "titre_ajout": "Nouveau lot",
+    "titre_modif": "Modifier le lot {id}",
+    "titre": "Titre",
+    "livrables": "Livrables",
+    "enregistrer": "Enregistrer",
+    "annuler": "Annuler",
+    "dependances": "Dépendances",
+    "dependance_ajouter": "Ajouter une dépendance",
+    "dependance_initiative": "Initiative dont dépend le lot",
+    "dependance_cible": "Cible",
+    "dependance_entiere": "L'initiative entière (son dernier lot)",
+    "dependance_nature": "Nature",
+    "dependance_criticite": "Criticité",
+    "dependance_justification": "Justification",
+    "dependance_retirer": "Retirer la dépendance vers {cible}",
+    "dependance_valider": "Ajouter",
+    "applications": "Applications touchées",
+    "application_ajouter": "Application touchée",
+    "application_nature": "Nature de l'intervention",
+    "application_retirer": "Retirer le lien vers {cible}",
+    "croix": "×"
+  },
+  "nature": {
+    "fin_debut": "Fin → début",
+    "debut_debut": "Début → début",
+    "livrable": "Livrable",
+    "cree": "Crée",
+    "modifie": "Modifie",
+    "decommissionne": "Décommissionne"
+  },
+  "criticite": {
+    "bloquante": "Bloquante",
+    "souhaitable": "Souhaitable"
+  },
+  "interrupteur": {
+    "etiquette": "Niveau d'affichage",
+    "initiatives": "Initiatives",
+    "lots": "Lots"
+  },
+  "liste": {
+    "vide": "Aucun lot pour l'instant.",
+    "parent": "Initiative"
+  },
+  "erreur": {
+    "chargement": "Les lots n'ont pas pu être chargés."
+  }
+}

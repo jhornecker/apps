@@ -107,3 +107,24 @@ describe('lots', () => {
     expect((await get('/lots?statut=inconnu')).statusCode).toBe(400)
   })
 })
+
+describe('lecture consolidée des lots (F03)', () => {
+  it('GET /objets/:id/lots rend lots, cycle atteignable et consolidation calculée, à tout rôle', async () => {
+    await post('creerInitiative', { titre: 'Portail', categorie: 'evolution' })
+    await post('ajouterLot', { initiative: 'INI-001', titre: 'A' })
+    await post('ajouterLot', { initiative: 'INI-001', titre: 'B' })
+    await post('changerStatutLot', { lot: 'INI-001-L1', vers: 'planifie' })
+    await post('changerStatutLot', { lot: 'INI-001-L1', vers: 'en_cours' })
+    const r = await get('/objets/INI-001/lots', 'lecteur')
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({
+      initiative: 'INI-001', modifiable: false,
+      consolidation: { etat: 'en_cours', avancement: { livres: 0, total: 2 }, periode: null, alerte: null, implicite: false },
+    })
+    expect(r.json().lots[0]).toMatchObject({ id: 'INI-001-L1', statut: 'en_cours', statutsAtteignables: ['livre', 'abandonne'], supprimable: false, periode: null })
+    expect((await get('/objets/INI-001/lots', 'arch')).json().modifiable).toBe(true)
+    expect((await get('/objets/INI-099/lots')).statusCode).toBe(404)
+    expect((await get('/objets/ADR-001/lots')).statusCode).toBe(400)
+    expect((await serveur.inject({ method: 'GET', url: '/objets/INI-001/lots' })).statusCode).toBe(401)
+  })
+})

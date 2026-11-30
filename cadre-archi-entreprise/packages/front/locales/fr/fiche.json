@@ -15,7 +15,8 @@
     "qualification": "Qualification",
     "schemas": "Schémas",
     "seance": "Séance",
-    "decisions": "Décisions"
+    "decisions": "Décisions",
+    "lots": "Lots"
   },
   "type": {
     "regle": "Règle",

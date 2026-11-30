@@ -1,0 +1,92 @@
+import { z } from 'zod'
+import type { IniId } from './id.ts'
+import { statutLotImplicite, type LotInitiative, type StatutLot } from './lots.ts'
+
+/** Trimestre `AAAA-Tn` : l'unité de planification (le paramétrage ne connaît que le trimestre). */
+export const Trimestre = z.string().regex(/^\d{4}-T[1-4]$/)
+export type Trimestre = z.infer<typeof Trimestre>
+
+/** Placement d'un lot dans le scénario affiché : début et durée en trimestres (spec, « Scénario, composition, cliché »). */
+export const Placement = z.strictObject({ debut: Trimestre, duree: z.number().int().min(1).max(40) })
+export type Placement = z.infer<typeof Placement>
+
+export type Periode = { readonly debut: Trimestre; readonly fin: Trimestre }
+
+const indexDe = (t: Trimestre): number => Number(t.slice(0, 4)) * 4 + Number(t.slice(6)) - 1
+const trimestreDe = (i: number): Trimestre => `${String(Math.floor(i / 4))}-T${String((i % 4) + 1)}`
+
+/** Dernier trimestre occupé par un placement (inclus) : un placement d'un trimestre finit le trimestre où il commence. */
+export const periodeDe = (p: Placement): Periode => ({ debut: p.debut, fin: trimestreDe(indexDe(p.debut) + p.duree - 1) })
+
+export const NIVEAUX_ALERTE = ['orange', 'rouge'] as const
+export type NiveauAlerte = (typeof NIVEAUX_ALERTE)[number]
+
+/** La pire alerte : rouge avant orange ; `null` sans alerte. */
+export const pireAlerte = (niveaux: readonly (NiveauAlerte | null | undefined)[]): NiveauAlerte | null => {
+  let pire: NiveauAlerte | null = null
+  for (const n of niveaux) if (n !== null && n !== undefined && (pire === null || NIVEAUX_ALERTE.indexOf(n) > NIVEAUX_ALERTE.indexOf(pire))) pire = n
+  return pire
+}
+
+export const ETATS_EXECUTION = ['non_demarree', 'en_cours', 'livree'] as const
+export type EtatExecution = (typeof ETATS_EXECUTION)[number]
+
+/** Initiative vue par la consolidation : seuls ces champs comptent. */
+export type InitiativeConsolidable = { readonly id: IniId; readonly statut: string; readonly lots: readonly LotInitiative[] }
+
+/** Ce que la consolidation reçoit du scénario affiché et des contrôles (dépendances, adhérences, portes). */
+export type ContexteConsolidation = {
+  /** Placements du scénario affiché, par ID de lot (par ID d'initiative pour le lot implicite). Vide avant L4-E08 : aucune période. */
+  readonly placements?: Readonly<Record<string, Placement>>
+  /** Alerte la plus grave de chaque lot (calculée ailleurs), par ID de lot (ID de l'initiative pour le lot implicite). */
+  readonly alertes?: Readonly<Record<string, NiveauAlerte>>
+}
+
+export type LotConsolide = {
+  /** `null` pour le lot implicite d'une initiative sans lot. */
+  readonly id: string | null
+  readonly statut: StatutLot
+  readonly implicite: boolean
+  readonly periode: Periode | null
+  readonly alerte: NiveauAlerte | null
+}
+
+export type Consolidation = {
+  readonly lots: readonly LotConsolide[]
+  /** L'initiative n'a aucun lot : un lot implicite unique tient lieu (RG-LOT-02). */
+  readonly implicite: boolean
+  readonly periode: Periode | null
+  readonly avancement: { readonly livres: number; readonly total: number }
+  readonly etat: EtatExecution
+  readonly alerte: NiveauAlerte | null
+}
+
+/**
+ * RG-LOT-04 : période, avancement, état d'exécution et pire alerte de l'initiative, **calculés** (jamais saisis) sur ses lots non
+ * abandonnés, dans le scénario affiché. Sans lot, le lot implicite unique (RG-LOT-02) porte l'étape de l'initiative.
+ * - période : du début le plus tôt à la fin la plus tardive des lots placés (aucune période sans placement) ;
+ * - avancement : lots livrés sur lots non abandonnés ;
+ * - état : `non_demarree` si aucun lot en cours ou livré ; `livree` si tous les lots non abandonnés sont livrés ; `en_cours` sinon ;
+ * - alerte : la pire des alertes des lots non abandonnés.
+ */
+export const consoliderInitiative = (initiative: InitiativeConsolidable, contexte: ContexteConsolidation = {}): Consolidation => {
+  const placements = contexte.placements ?? {}
+  const alertes = contexte.alertes ?? {}
+  const implicite = initiative.lots.length === 0
+  const sources: { id: string | null; cle: string; statut: StatutLot }[] = implicite
+    ? [{ id: null, cle: initiative.id, statut: statutLotImplicite(initiative.statut) }]
+    : initiative.lots.map((l) => ({ id: l.id, cle: l.id, statut: l.statut }))
+  const lots: LotConsolide[] = sources.map((s) => {
+    const placement = placements[s.cle]
+    return { id: s.id, statut: s.statut, implicite, periode: placement === undefined ? null : periodeDe(placement), alerte: alertes[s.cle] ?? null }
+  })
+  const actifs = lots.filter((l) => l.statut !== 'abandonne')
+  const livres = actifs.filter((l) => l.statut === 'livre').length
+  const periodes = actifs.flatMap((l) => (l.periode === null ? [] : [l.periode]))
+  const periode: Periode | null = periodes.length === 0
+    ? null
+    : { debut: periodes.map((p) => p.debut).reduce((a, b) => (indexDe(a) <= indexDe(b) ? a : b)), fin: periodes.map((p) => p.fin).reduce((a, b) => (indexDe(a) >= indexDe(b) ? a : b)) }
+  const demarre = actifs.some((l) => l.statut === 'en_cours' || l.statut === 'livre')
+  const etat: EtatExecution = actifs.length > 0 && livres === actifs.length ? 'livree' : demarre ? 'en_cours' : 'non_demarree'
+  return { lots, implicite, periode, avancement: { livres, total: actifs.length }, etat, alerte: pireAlerte(actifs.map((l) => l.alerte)) }
+}

@@ -53,6 +53,7 @@ export const PERMISSIONS = {
   changerStatutLot: ARCHITECTE_PORTEUR,
   supprimerLot: ARCHITECTE_PORTEUR,
   listerLots: TOUS,
+  lireLotsInitiative: TOUS,
   // ADR
   redigerBrouillonAdr: ARCHITECTE,
   proposerAdr: ARCHITECTE,
