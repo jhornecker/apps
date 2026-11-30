@@ -1,0 +1,247 @@
+import { ConvId, err, ok, type AppelOutil, type BlocChat, type Conversation, type Instant, type MessageChat, type Result, type Role } from '@cadre/domaine'
+import { construireContexte } from '../chat/contexte.ts'
+import type { DepsChat } from '../chat/deps.ts'
+import { LIMITES_CHAT } from '../chat/limites.ts'
+import { definitionModele, plafonnerResultat, type Registre } from '../chat/registre.ts'
+import type { OutilChat, SortieOutilChat } from '../chat/outils-chat.ts'
+import type { ResultatOutilModele } from '../ports/conversation.ts'
+import { autoriser } from '../securite/autoriser.ts'
+import { PERMISSIONS } from '../securite/permissions.ts'
+import { ouvreDegrade } from './appel-assistant.ts'
+import { appelerTour } from './appel-conversation.ts'
+import { validation, type ErreurCommande } from './commun.ts'
+import { avecVerrou } from './verrou.ts'
+
+export type { DepsChat }
+
+const indisponible = (): ErreurCommande => validation('chat', 'non_configure')
+
+const cleVerrou = (id: string): string => `chat:${id}`
+
+/** Relit la conversation sous le verrou de conversation, applique `f`, écrit : aucune écriture ne se perd entre le tour en cours, un dépôt ou une confirmation. */
+export const majConversation = async (
+  deps: DepsChat, proprietaire: string, id: string, f: (c: Conversation) => Result<Conversation, ErreurCommande>,
+): Promise<Result<Conversation, ErreurCommande>> => {
+  const depot = deps.conversations
+  if (depot === undefined) return err(indisponible())
+  return avecVerrou(cleVerrou(id), async () => {
+    const lue = await depot.lire(proprietaire, id)
+    if (lue === undefined) return err({ code: 'objet_introuvable', id })
+    const suite = f(lue)
+    if (!suite.ok) return suite
+    await depot.ecrire(suite.valeur)
+    return suite
+  })
+}
+
+/** Un tour est « en cours » tant que son début est récent : au-delà, il est considéré comme mort (reprise). */
+export const tourEnCours = (c: Conversation, maintenant: Instant): boolean =>
+  c.enCours !== null && Date.parse(maintenant) - Date.parse(c.enCours) < LIMITES_CHAT.tourPerimeMin * 60_000
+
+const instantMoinsJours = (maintenant: Instant, jours: number): Instant => new Date(Date.parse(maintenant) - jours * 86_400_000).toISOString()
+
+/** Crée une conversation vide pour l'utilisateur ; purge au passage les conversations expirées. */
+export const creerConversation =
+  (deps: DepsChat) =>
+  async (): Promise<Result<Conversation, ErreurCommande>> => {
+    const acces = autoriser(deps, 'creerConversation')
+    if (!acces.ok) return acces
+    const depot = deps.conversations
+    if (depot === undefined) return err(indisponible())
+    const maintenant = deps.horloge.maintenant()
+    await depot.purger(instantMoinsJours(maintenant, deps.chat?.conservationJours ?? LIMITES_CHAT.conservationJours))
+    if ((await depot.lister(acces.valeur.id)).length >= LIMITES_CHAT.conversations) return err(validation('conversation', 'trop_de_conversations'))
+    return ok(await depot.creer(acces.valeur.id, maintenant))
+  }
+
+/** Supprime la conversation de l'utilisateur et ses fichiers ; celle d'un autre est « introuvable ». */
+export const supprimerConversation =
+  (deps: DepsChat) =>
+  async (entree: { id: string }): Promise<Result<null, ErreurCommande>> => {
+    const acces = autoriser(deps, 'supprimerConversation', entree.id)
+    if (!acces.ok) return acces
+    const id = ConvId.safeParse(entree.id)
+    if (!id.success) return err(validation('id', 'id_invalide'))
+    const depot = deps.conversations
+    if (depot === undefined) return err(indisponible())
+    const supprimee = await avecVerrou(cleVerrou(id.data), () => depot.supprimer(acces.valeur.id, id.data))
+    return supprimee ? ok(null) : err({ code: 'objet_introuvable', id: entree.id })
+  }
+
+// --- Envoyer un message -----------------------------------------------------------------------------------------
+
+/** Événements du flux de réponse : jamais le contenu d'un outil, seulement son nom et son état. */
+export type EvenementChat =
+  | { readonly type: 'debut'; readonly conversation: string }
+  | { readonly type: 'outil'; readonly nom: string; readonly statut: 'en_cours' | 'ok' | 'erreur' | 'refuse' }
+  | { readonly type: 'texte'; readonly fragment: string }
+  | { readonly type: 'question'; readonly question: string; readonly choix: readonly string[] }
+  | { readonly type: 'proposition'; readonly proposition: string }
+  | { readonly type: 'fin'; readonly degrade: boolean }
+  | { readonly type: 'erreur'; readonly code: string }
+export type Emetteur = (evenement: EvenementChat) => void
+
+export type TourPret = { executer(emettre: Emetteur): Promise<{ degrade: boolean }> }
+
+const titreDe = (texte: string): string => texte.replace(/\s+/g, ' ').trim().slice(0, 60)
+
+/** Arguments d'un appel gardés dans la conversation : plafonnés (ils viennent du modèle). */
+const appelStocke = (a: { id: string; nom: string; entree: unknown }): AppelOutil => {
+  let brut = ''
+  try {
+    brut = JSON.stringify(a.entree) ?? ''
+  } catch {
+    brut = ''
+  }
+  return { id: a.id.slice(0, 80), nom: a.nom.slice(0, 64), entree: brut.length > 4000 ? { tronque: true } : (a.entree ?? null) }
+}
+
+const erreurOutil = (code: string): SortieOutilChat => ({ contenu: JSON.stringify({ ok: false, erreur: { code } }), erreur: true })
+
+/**
+ * Envoie un message de l'utilisateur et mène le tour de l'assistant : appels du modèle et exécution des outils, jusqu'à une réponse
+ * finale. **En deux temps** : `envoyerMessage` contrôle tout (rôle, propriétaire, plafonds, verrou de tour) et enregistre le message ;
+ * `executer` mène le tour en émettant des événements. L'appelant peut ainsi répondre en JSON classique à une erreur avant le flux.
+ * Le tour va toujours à son terme et est enregistré à chaque étape, même si plus personne n'écoute (reprise).
+ */
+export const envoyerMessage =
+  (deps: DepsChat, ressources: { registre: Registre; extras?: readonly OutilChat[] }) =>
+  async (entree: { conversation: string; texte: string }): Promise<Result<TourPret, ErreurCommande>> => {
+    const acces = autoriser(deps, 'envoyerMessage', entree.conversation)
+    if (!acces.ok) return acces
+    const utilisateur = acces.valeur
+    const depot = deps.conversations
+    if (depot === undefined) return err(indisponible())
+    const id = ConvId.safeParse(entree.conversation)
+    if (!id.success) return err(validation('conversation', 'id_invalide'))
+    const texte = entree.texte.trim()
+    if (texte === '') return err(validation('texte', 'vide'))
+    if (texte.length > LIMITES_CHAT.messageCaracteres) return err(validation('texte', 'trop_long'))
+    if ((await depot.lire(utilisateur.id, id.data)) === undefined) return err({ code: 'objet_introuvable', id: entree.conversation })
+
+    if (deps.conversationnel?.actif !== true) {
+      return ok({ executer: async (emettre) => { emettre({ type: 'fin', degrade: true }); return { degrade: true } } })
+    }
+    const maintenant = deps.horloge.maintenant()
+    const posee = await majConversation(deps, utilisateur.id, id.data, (c) => {
+      if (tourEnCours(c, maintenant)) return err({ code: 'etat_incompatible', id: c.id, statut: 'tour_en_cours' })
+      if (c.messages.filter((m) => m.role === 'utilisateur').length >= LIMITES_CHAT.messagesUtilisateur) return err(validation('conversation', 'trop_de_messages'))
+      return ok({
+        ...c, enCours: maintenant, modifieLe: maintenant, titre: c.titre === '' ? titreDe(texte) : c.titre,
+        messages: [...c.messages, { role: 'utilisateur', date: maintenant, texte, fichiers: [] }],
+      })
+    })
+    if (!posee.ok) return posee
+
+    return ok({
+      executer: async (emettre) => {
+        const dire: Emetteur = (e) => {
+          try {
+            emettre(e)
+          } catch {
+            // Le client est parti : le tour continue, son résultat est enregistré.
+          }
+        }
+        return mener(deps, ressources, utilisateur, posee.valeur, dire)
+      },
+    })
+  }
+
+const mener = async (
+  deps: DepsChat, ressources: { registre: Registre; extras?: readonly OutilChat[] },
+  utilisateur: { id: string; roles: readonly Role[] }, depart: Conversation, dire: Emetteur,
+): Promise<{ degrade: boolean }> => {
+  const { registre } = ressources
+  const extras = (ressources.extras ?? []).filter((o) => PERMISSIONS[o.action].some((r) => utilisateur.roles.includes(r)))
+  let conv = depart
+  let degrade = false
+  const maj = async (f: (c: Conversation) => Conversation): Promise<void> => {
+    const r = await majConversation(deps, utilisateur.id, conv.id, (c) => ok(f(c)))
+    if (r.ok) conv = r.valeur
+  }
+  dire({ type: 'debut', conversation: conv.id })
+  try {
+    let appelsTotal = 0
+    let donneesLues = conv.fichiers.length > 0
+    for (let tour = 1; ; tour++) {
+      if (tour > LIMITES_CHAT.toursModele) {
+        dire({ type: 'erreur', code: 'plafond_atteint' })
+        break
+      }
+      const definitions = [...registre.definitions(utilisateur.roles), ...extras.map(definitionModele)]
+      const contexte = construireContexte({
+        conversation: conv, date: deps.horloge.aujourdhui(), roles: utilisateur.roles,
+        outilsCaracteres: JSON.stringify(definitions).length, limiteJetons: deps.chat?.contexteJetons,
+      })
+      const r = await appelerTour(deps, utilisateur.id, { objet: conv.id, donnees: contexte.donnees, messages: contexte.messages, outils: definitions })
+      if (!r.ok) {
+        if (ouvreDegrade(r.erreur)) {
+          degrade = true
+          break
+        }
+        dire({ type: 'erreur', code: r.erreur.code === 'assistant_erreur' ? `assistant_erreur${r.erreur.statut === undefined ? '' : `_http_${String(r.erreur.statut)}`}` : r.erreur.code })
+        break
+      }
+      const t = r.valeur
+      const date = deps.horloge.maintenant()
+      const texte = t.texte.slice(0, 20_000)
+      if (texte.trim() !== '') dire({ type: 'texte', fragment: texte })
+      if (t.arret !== 'outils' || t.appels.length === 0) {
+        await maj((c) => ({ ...c, messages: [...c.messages, { role: 'assistant', date, texte, appels: [], blocs: [], coupee: t.arret === 'longueur' }] }))
+        break
+      }
+
+      const resultats: ResultatOutilModele[] = []
+      const blocs: BlocChat[] = []
+      const transformations: ((c: Conversation) => Conversation)[] = []
+      let arreter = false
+      for (const appel of t.appels) {
+        if (appelsTotal >= LIMITES_CHAT.appelsOutils) {
+          resultats.push({ appel: appel.id, nom: appel.nom, contenu: erreurOutil('plafond_appels').contenu, erreur: true })
+          continue
+        }
+        appelsTotal++
+        dire({ type: 'outil', nom: appel.nom, statut: 'en_cours' })
+        const debut = Date.now()
+        let sortie: SortieOutilChat
+        let refus = false
+        const extra = extras.find((o) => o.nom === appel.nom)
+        if (appel.illisible === true) sortie = erreurOutil('entree_illisible')
+        else if (extra !== undefined) {
+          const lu = extra.entree.safeParse(appel.entree)
+          sortie = lu.success
+            ? await extra.executer({ deps, utilisateur: { id: utilisateur.id, roles: utilisateur.roles }, conversation: conv, donneesLues }, lu.data).catch(() => erreurOutil('erreur_interne'))
+            : erreurOutil('entree_invalide')
+        } else {
+          const o = await registre.executer(appel.nom, appel.entree)
+          refus = o.code === 'non_autorise'
+          sortie = { contenu: o.contenu, erreur: !o.ok }
+          if (o.ok) donneesLues = true
+        }
+        const contenu = plafonnerResultat(sortie.contenu)
+        resultats.push({ appel: appel.id, nom: appel.nom, contenu, erreur: sortie.erreur })
+        const statut = refus ? 'refuse' : sortie.erreur ? 'erreur' : 'ok'
+        try {
+          deps.diagnostic?.({ evenement: 'chat_outil', outil: appel.nom, dureeMs: Date.now() - debut, statut })
+        } catch {
+          // Le diagnostic ne coupe jamais un tour.
+        }
+        dire({ type: 'outil', nom: appel.nom, statut })
+        for (const b of sortie.blocs ?? []) blocs.push(b)
+        if (sortie.transformer !== undefined) transformations.push(sortie.transformer)
+        if (sortie.arreter === true) arreter = true
+      }
+      const assistant: MessageChat = { role: 'assistant', date, texte, appels: t.appels.map(appelStocke), blocs, coupee: false }
+      const outils: MessageChat = { role: 'outils', date, resultats: resultats.map((x) => ({ appel: x.appel.slice(0, 80), nom: x.nom.slice(0, 64), contenu: x.contenu, erreur: x.erreur })) }
+      await maj((c) => transformations.reduce((acc, f) => f(acc), { ...c, messages: [...c.messages, assistant, outils] }))
+      for (const b of blocs) dire(b.type === 'question' ? { type: 'question', question: b.question, choix: b.choix } : { type: 'proposition', proposition: b.proposition })
+      if (arreter) break
+    }
+  } catch {
+    dire({ type: 'erreur', code: 'erreur_interne' })
+  } finally {
+    await maj((c) => ({ ...c, enCours: null, modifieLe: deps.horloge.maintenant() }))
+    dire({ type: 'fin', degrade })
+  }
+  return { degrade }
+}

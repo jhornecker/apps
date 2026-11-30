@@ -50,6 +50,10 @@ services:
       CADRE_ASSISTANT_MAX_JETONS: ${CADRE_ASSISTANT_MAX_JETONS:-}
       CADRE_ASSISTANT_REFLEXION: ${CADRE_ASSISTANT_REFLEXION:-}
       CADRE_TRACES_IA: /data/traces/ia.jsonl
+      # Chat assistant (L3-E01) : conversations par utilisateur, hors du référentiel ; budget de contexte et conservation réglables.
+      CADRE_CONVERSATIONS: /data/conversations
+      CADRE_CHAT_CONTEXTE_JETONS: ${CADRE_CHAT_CONTEXTE_JETONS:-24000}
+      CADRE_CHAT_CONSERVATION_JOURS: ${CADRE_CHAT_CONSERVATION_JOURS:-30}
       # Notifications par mail : sans mode (`aucun`, défaut), aucun envoi et pas de planificateur. Secrets lus dans .env.
       CADRE_URL_PUBLIQUE: ${CADRE_URL_PUBLIQUE:?à renseigner dans .env}
       CADRE_NOTIFICATION_MODE: ${CADRE_NOTIFICATION_MODE:-aucun}
@@ -77,6 +81,7 @@ services:
       - referentiel:/data/referentiel
       - preparation:/data/preparation
       - traces:/data/traces
+      - conversations:/data/conversations
     # Sortie nécessaire (IdP, IA, mails) ; aucun port publié : l'api reste injoignable de l'extérieur.
     networks: [interne, public]
     depends_on:
@@ -118,6 +123,9 @@ volumes:
   # Traces des appels IA (modèle, version de prompt, durée, jetons : jamais de contenu) : hors du référentiel.
   traces:
     name: cadre_traces
+  # Conversations du chat assistant : un dossier par utilisateur, jamais partagées, purgées après CADRE_CHAT_CONSERVATION_JOURS.
+  conversations:
+    name: cadre_conversations
 
 networks:
   interne:

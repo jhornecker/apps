@@ -1,9 +1,9 @@
 import { mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { creerAssistant, JournalIaFichier } from '@cadre/adaptateur-assistant'
-import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
+import { creerAssistant, creerConversationnel, JournalIaFichier } from '@cadre/adaptateur-assistant'
+import { creerBaseConnaissance, LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
-import { DepotFichiers, ParametrageNotificationsFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
+import { AleatoireSysteme, DepotConversationsFichiers, DepotFichiers, ParametrageNotificationsFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notification'
 import { RenduDocumentsHttp } from '@cadre/adaptateur-rendu'
@@ -38,6 +38,14 @@ try {
   const transcriptions = await creerSourcesTranscriptions(source).catch((e: unknown) => {
     throw new ErreurDemarrage(e instanceof Error ? e.message : 'Configuration des transcriptions invalide.')
   })
+  const conversations = new DepotConversationsFichiers(configuration.dossierConversations)
+  // Conservation : purge au démarrage, puis chaque jour (et à chaque création de conversation, voir `creerConversation`).
+  const purger = (): void => {
+    const avant = new Date(Date.now() - configuration.chat.conservationJours * 86_400_000).toISOString()
+    conversations.purger(avant).catch(() => console.warn(JSON.stringify({ evenement: 'purge_conversations_echec' })))
+  }
+  purger()
+  setInterval(purger, 86_400_000).unref()
   const parametrage = new ParametrageNotificationsFichiers(configuration.racineReferentiel)
   const application = {
     depot,
@@ -55,6 +63,12 @@ try {
     // IA : sans fournisseur configuré, `assistant.actif` est faux et tout passe en mode dégradé.
     assistant: await creerAssistant(source, { journaliser: (l) => console.warn(l) }),
     traces: new JournalIaFichier(configuration.fichierTracesIa),
+    // Chat assistant (L3-E01) : même fournisseur et mêmes réglages que `assistant`, conversations par utilisateur hors du référentiel.
+    conversationnel: await creerConversationnel(source, { journaliser: (l) => console.warn(l) }),
+    conversations,
+    connaissance: creerBaseConnaissance(),
+    aleatoire: new AleatoireSysteme(),
+    chat: configuration.chat,
     diagnostic: (e: Readonly<Record<string, string | number | boolean>>) => console.warn(JSON.stringify(e)),
     transcriptions: transcriptions.sources,
     fournisseurDefaut: transcriptions.defaut,

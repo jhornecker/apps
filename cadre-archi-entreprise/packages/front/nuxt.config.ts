@@ -3,7 +3,7 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   telemetry: false,
   // Composants du socle utilisables sans préfixe de dossier : <Pill>, <IdLink>…
-  components: [{ path: '~/components/socle', pathPrefix: false }, { path: '~/components/fiches', pathPrefix: false }, '~/components'],
+  components: [{ path: '~/components/socle', pathPrefix: false }, { path: '~/components/fiches', pathPrefix: false }, { path: '~/components/chat', pathPrefix: false }, '~/components'],
   css: ['~/assets/themes/clair.css', '~/assets/themes/ardoise.css', '~/assets/themes/sombre.css', '~/assets/themes/chaud.css'],
   app: { head: { htmlAttrs: { lang: 'fr' } } },
   typescript: { strict: true, typeCheck: false },
@@ -18,5 +18,7 @@ export default defineNuxtConfig({
     // Surchargeables par NUXT_DELAI_API_MS et NUXT_DELAI_COMMANDES_MS. Le délai des commandes doit rester supérieur à CADRE_ASSISTANT_DELAI_MS.
     delaiApiMs: 30_000,
     delaiCommandesMs: 300_000,
+    // Flux du chat assistant (POST /api/chat/messages) : durée maximale d'un tour complet (plusieurs tours de modèle et outils), surchargeable par NUXT_DELAI_CHAT_MS.
+    delaiChatMs: 600_000,
   },
 })

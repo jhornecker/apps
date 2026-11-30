@@ -54,3 +54,15 @@ export const erreurAmont = (e: unknown): { statut: 502 | 504; code: 'api_indispo
   const cause = typeof brut === 'string' && /^[A-Z0-9_]{1,64}$/.test(brut) ? brut : typeof nom === 'string' && /^[A-Za-z]{1,64}$/.test(nom) ? nom : 'inconnue'
   return cause === 'TimeoutError' || cause === 'AbortError' ? { statut: 504, code: 'api_delai', cause } : { statut: 502, code: 'api_indisponible', cause }
 }
+
+/**
+ * Chemin du chat qui répond en **flux** (Server-Sent Events) : `POST /api/chat/messages`. C'est le seul relayé sans mise en
+ * mémoire tampon de la réponse ; tout le reste du BFF garde la réponse entière (contrôles de session, de CSRF et de taille inchangés).
+ */
+export const CHEMIN_CHAT_FLUX = 'chat/messages'
+
+export const estFlux = (methode: string, chemin: string): boolean =>
+  methode === 'POST' && chemin.split('/').filter((s) => s !== '').join('/') === CHEMIN_CHAT_FLUX
+
+/** La réponse amont est bien un flux d'événements : seulement alors elle est relayée par morceaux, sinon c'est une réponse JSON classique (erreur). */
+export const reponseEstFlux = (statut: number, type: string | null): boolean => statut === 200 && type !== null && /^text\/event-stream(;|$)/i.test(type)

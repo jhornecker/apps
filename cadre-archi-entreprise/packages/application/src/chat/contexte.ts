@@ -1,0 +1,126 @@
+import type { Conversation, DateIso, FichierChat, MessageChat } from '@cadre/domaine'
+import type { DonneeAssistant } from '../ports/assistant.ts'
+import type { MessageModele } from '../ports/conversation.ts'
+import { delimiter } from '../securite/delimiter.ts'
+import { LIMITES_CHAT } from './limites.ts'
+
+/**
+ * Contexte d'un tour de modèle : blocs de données (contexte de l'application, fichiers déposés) puis historique converti,
+ * le tout sous un budget de jetons. Fonctions pures, testées sans adaptateur.
+ *
+ * Stratégie (documentée dans `docs/epics/L3-E01.md`) : consigne et blocs fixes d'abord, fichiers ensuite (au plus la moitié du
+ * budget), puis l'historique du plus récent au plus ancien ; les échanges anciens sont **omis** par échanges entiers (jamais
+ * coupés au milieu d'un appel d'outil) avec une note ; les résultats d'outils des échanges antérieurs au dernier sont omis.
+ */
+
+export const estimerJetons = (caracteres: number): number => Math.ceil(caracteres / LIMITES_CHAT.caracteresParJeton)
+
+const MARQUE_TRONQUE = '\n[… texte tronqué]'
+const coupe = (s: string, max: number): string => (s.length > max ? `${s.slice(0, Math.max(0, max - MARQUE_TRONQUE.length))}${MARQUE_TRONQUE}` : s)
+
+/** Un fichier déposé : `[repere] texte` par passage, plafonné. Le contenu est une donnée non fiable, délimitée par l'appelant. */
+export const texteFichier = (f: FichierChat, max: number): string =>
+  coupe(f.passages.map((p) => `[${p.repere}] ${p.texte}`).join('\n\n'), max)
+
+/** Message de résultat d'outil tel que le modèle le voit : dans un bloc de données délimité. */
+export const resultatDelimite = (nom: string, contenu: string): string => delimiter([{ nom: `resultat_${nom}`, contenu }])
+
+const OMIS = '[résultat ancien omis]'
+
+type Echange = { messages: readonly MessageChat[] }
+
+/** Découpe l'historique en échanges : chacun commence par un message de l'utilisateur. */
+const echanges = (messages: readonly MessageChat[]): Echange[] => {
+  const sortie: MessageChat[][] = []
+  for (const m of messages) {
+    if (m.role === 'utilisateur' || sortie.length === 0) sortie.push([m])
+    else sortie[sortie.length - 1]?.push(m)
+  }
+  return sortie.map((messages) => ({ messages }))
+}
+
+const tailleMessage = (m: MessageChat): number =>
+  m.role === 'utilisateur' ? m.texte.length : m.role === 'assistant' ? m.texte.length + JSON.stringify(m.appels).length : m.resultats.reduce((n, r) => n + r.contenu.length + 40, 0)
+
+const versModele = (m: MessageChat, resultatsOmis: boolean, budgetResultat?: Set<string>): MessageModele =>
+  m.role === 'utilisateur'
+    ? { role: 'utilisateur', contenu: m.texte }
+    : m.role === 'assistant'
+      ? { role: 'assistant', contenu: m.texte, appels: m.appels.map((a) => ({ id: a.id, nom: a.nom, entree: a.entree })) }
+      : {
+          role: 'outils',
+          resultats: m.resultats.map((r) => ({
+            appel: r.appel, nom: r.nom, erreur: r.erreur,
+            contenu: resultatsOmis || budgetResultat?.has(r.appel) === true ? resultatDelimite(r.nom, OMIS) : resultatDelimite(r.nom, r.contenu),
+          })),
+        }
+
+export type ContexteModele = {
+  readonly donnees: readonly DonneeAssistant[]
+  readonly messages: readonly MessageModele[]
+  /** Échanges anciens retranchés pour tenir dans le budget. */
+  readonly omis: number
+}
+
+/**
+ * Construit le contexte du prochain tour. `texteContexte` est le bloc de contexte de l'application (date, rôle, types créables) :
+ * du texte écrit par le code, pas une donnée utilisateur.
+ */
+export const construireContexte = (entree: {
+  conversation: Conversation
+  date: DateIso
+  roles: readonly string[]
+  outilsCaracteres: number
+  limiteJetons?: number | undefined
+  complement?: string | undefined
+}): ContexteModele => {
+  const budgetCaracteres = (entree.limiteJetons ?? LIMITES_CHAT.contexteJetons) * LIMITES_CHAT.caracteresParJeton
+  const c = entree.conversation
+
+  // Fichiers : au plus la moitié du budget, répartie entre eux, plafonnée par fichier.
+  const parFichier = c.fichiers.length === 0 ? 0 : Math.min(LIMITES_CHAT.fichierContexte, Math.floor((budgetCaracteres * LIMITES_CHAT.partFichiers) / c.fichiers.length))
+  const blocsFichiers: DonneeAssistant[] = c.fichiers.map((f, i) => ({ nom: `fichier_${String(i + 1)}`, contenu: `${f.id} · ${f.nom}\n${texteFichier(f, parFichier)}` }))
+
+  const parEchange = echanges(c.messages)
+  const fixe = entree.outilsCaracteres + blocsFichiers.reduce((n, b) => n + b.contenu.length, 0) + 600 + (entree.complement?.length ?? 0)
+  let utilise = fixe
+  const gardes: Echange[] = []
+  for (let i = parEchange.length - 1; i >= 0; i--) {
+    const e = parEchange[i]
+    if (e === undefined) continue
+    const taille = e.messages.reduce((n, m) => n + tailleMessage(m), 0)
+    // Le dernier échange (le message en cours) est toujours gardé.
+    if (gardes.length > 0 && utilise + taille > budgetCaracteres) break
+    gardes.unshift(e)
+    utilise += taille
+  }
+  const omis = parEchange.length - gardes.length
+
+  // Dans l'échange en cours, des résultats d'outils trop gros sont omis, du plus ancien au plus récent, jusqu'à tenir.
+  const dernier = gardes[gardes.length - 1]
+  const omisDansDernier = new Set<string>()
+  if (dernier !== undefined) {
+    for (const m of dernier.messages) {
+      if (m.role !== 'outils') continue
+      for (const r of m.resultats) {
+        if (utilise <= budgetCaracteres) break
+        utilise -= r.contenu.length
+        omisDansDernier.add(r.appel)
+      }
+    }
+  }
+
+  const messages: MessageModele[] = []
+  gardes.forEach((e, i) => {
+    const ancien = i < gardes.length - 1
+    for (const m of e.messages) messages.push(versModele(m, ancien, i === gardes.length - 1 ? omisDansDernier : undefined))
+  })
+
+  const contexte = [
+    `Date du jour : ${entree.date}.`,
+    `Rôle(s) de l'utilisateur : ${entree.roles.join(', ')}.`,
+    ...(omis > 0 ? [`${String(omis)} échange(s) plus anciens de la conversation ont été omis pour tenir dans le contexte : si besoin, demande à l'utilisateur de rappeler ce qui manque.`] : []),
+    ...(entree.complement === undefined ? [] : [entree.complement]),
+  ].join('\n')
+  return { donnees: [{ nom: 'contexte', contenu: contexte }, ...blocsFichiers], messages, omis }
+}
