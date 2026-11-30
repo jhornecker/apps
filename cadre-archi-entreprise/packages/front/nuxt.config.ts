@@ -14,5 +14,9 @@ export default defineNuxtConfig({
     documentsTailleMax: 20 * 1024 * 1024,
     // Taille maximale d'un classeur d'import (octets), alignée sur CADRE_IMPORT_TAILLE_MAX de l'API.
     importTailleMax: 10 * 1024 * 1024,
+    // Délai maximal d'une requête relayée à l'API (ms) ; les commandes (POST /commandes/*) peuvent appeler l'assistant : délai plus long.
+    // Surchargeables par NUXT_DELAI_API_MS et NUXT_DELAI_COMMANDES_MS. Le délai des commandes doit rester supérieur à CADRE_ASSISTANT_DELAI_MS.
+    delaiApiMs: 30_000,
+    delaiCommandesMs: 300_000,
   },
 })

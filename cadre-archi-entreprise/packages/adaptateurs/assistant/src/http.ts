@@ -3,7 +3,8 @@ import type { ErreurAssistant } from '@cadre/application'
 
 export type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal: AbortSignal; redirect: 'error' }) => Promise<{ status: number; ok: boolean; json(): Promise<unknown> }>
 
-export const DELAI_DEFAUT_MS = 60_000
+/** Extraction d'une grande carte : plusieurs minutes possibles. Doit rester inférieur au délai des commandes du BFF (300 s). */
+export const DELAI_DEFAUT_MS = 240_000
 
 /**
  * POST JSON avec délai maximal. Aucune erreur ne porte l'URL, les en-têtes ni le corps (la clé n'en sort jamais) :

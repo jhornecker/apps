@@ -30,6 +30,8 @@ export default defineEventHandler(async (event) => {
     setResponseStatus(event, 413)
     return { erreur: 'corps_trop_grand' }
   }
+  const config = useRuntimeConfig()
+  const delaiAmont = event.method === 'POST' && (getRouterParam(event, 'chemin') ?? '').startsWith('commandes/') ? Number(config.delaiCommandesMs) : Number(config.delaiApiMs)
   let reponse: Response
   try {
     reponse = await fetch(cible, {
@@ -37,7 +39,7 @@ export default defineEventHandler(async (event) => {
       headers: construireEntetesAmont(req.entete, acces.jeton),
       ...(corps !== undefined ? { body: new Uint8Array(corps) } : {}),
       redirect: 'manual',
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(delaiAmont),
     })
   } catch (e) {
     // API arrêtée, mauvais port ou délai : une réponse claire au front, pas une exception non gérée.
