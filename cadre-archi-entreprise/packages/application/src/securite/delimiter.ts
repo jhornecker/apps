@@ -6,4 +6,4 @@ const neutraliser = (s: string): string => s.replace(/<\s*\/\s*donnee/gi, '<\\/d
  * document, d'une fiche ou d'un outil est passé ainsi au modèle : une donnée, jamais une instruction (securite.md).
  */
 export const delimiter = (donnees: readonly { nom: string; contenu: string }[]): string =>
-  donnees.map((d) => `<donnee nom="${d.nom.replace(/[^a-zA-Z0-9_]/g, '_')}">\n${neutraliser(d.contenu)}\n</donnee>`).join('\n\n')
+  donnees.map((d) => `<donnee nom="${d.nom.replace(/\W/g, '_')}">\n${neutraliser(d.contenu)}\n</donnee>`).join('\n\n')

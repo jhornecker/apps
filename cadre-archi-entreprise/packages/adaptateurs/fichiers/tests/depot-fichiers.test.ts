@@ -133,6 +133,17 @@ describe('disque', () => {
     expect((await readdir(join(racine, '_historique', 'G-03'))).filter((n) => n.endsWith('.md'))).toEqual(['2026-11-29T10-00-00.000Z-..__vil_x.md'])
   })
 
+  it('suffixe ~2, ~3… les versions écrites au même instant par le même auteur', async () => {
+    const racine = await nouvelleRacine()
+    const depot = new DepotFichiers(racine, new HorlogeFixe('2026-11-29T10:00:00.000Z'))
+    await depot.ecrire(gap('A'), 'a.durand')
+    await depot.ecrire(gap('B'), 'a.durand')
+    await depot.ecrire(gap('C'), 'a.durand')
+    await depot.ecrire(gap('D'), 'a.durand')
+    const noms = (await readdir(join(racine, '_historique', 'G-03'))).filter((n) => n.endsWith('.md')).sort()
+    expect(noms).toEqual(['2026-11-29T10-00-00.000Z-a.durand.md', '2026-11-29T10-00-00.000Z-a.durand~2.md', '2026-11-29T10-00-00.000Z-a.durand~3.md'])
+  })
+
   it('range l\'objet supprimé dans _corbeille', async () => {
     const racine = await nouvelleRacine()
     const depot = new DepotFichiers(racine, new HorlogeFixe())

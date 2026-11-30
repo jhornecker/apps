@@ -12,18 +12,21 @@ export type Narration = DonneesDossier['narration']
 export type FaitsDossier = Omit<DonneesDossier, 'narration' | 'narrationParIa'>
 
 const AFAIRE = '_À compléter._'
+/** Fragment « <préfixe> <valeur> » quand la valeur est renseignée, vide sinon. */
+const facultatif = (prefixe: string, valeur: string | number | null): string => (valeur === null ? '' : `${prefixe} ${String(valeur)}`)
+
 const liste = (l: readonly string[]): string => l.map((x) => `- ${x}`).join('\n')
 
 /** Faits en texte, un par ligne, pour le modèle (données délimitées) et pour la narration du mode dégradé. */
 export const lignesDeFaits = (f: FaitsDossier): string[] => {
   const i = f.initiative
   return [
-    `Initiative ${i.id} : ${i.titre} (catégorie ${i.categorie}, statut ${i.statut}${i.classement === null ? '' : `, classement ${i.classement}`}, complétude ${String(i.completude)}/10${i.echeance === null ? '' : `, échéance ${i.echeance}`})`,
+    `Initiative ${i.id} : ${i.titre} (catégorie ${i.categorie}, statut ${i.statut}${facultatif(', classement', i.classement)}, complétude ${String(i.completude)}/10${facultatif(', échéance', i.echeance)})`,
     ...(i.sponsor === null ? [] : [`Sponsor : ${i.sponsor}`]),
     ...f.qualification.map((q) => `Qualification — ${q.question} : ${q.reponse}`),
     ...f.enjeux.map((e) => `Enjeu ${e.id} : ${e.titre}`),
-    ...f.gaps.map((g) => `Gap visé ${g.id} : ${g.titre} (priorité ${g.priorite}${g.niveau === null ? '' : `, ${g.niveau}`})`),
-    ...f.applications.map((a) => `Application ${a.effet} ${a.id} : ${a.titre} (${a.nature}, ${a.hebergement}${a.time === null ? '' : `, TIME ${a.time}`})`),
+    ...f.gaps.map((g) => `Gap visé ${g.id} : ${g.titre} (priorité ${g.priorite}${facultatif(',', g.niveau)})`),
+    ...f.applications.map((a) => `Application ${a.effet} ${a.id} : ${a.titre} (${a.nature}, ${a.hebergement}${facultatif(', TIME', a.time)})`),
     ...f.regles.map((r) => `Règle ${r.id} : ${r.titre} (${r.force}) évaluée ${r.evaluation}`),
     ...f.nonConformites.map((n) => `Non-conformité ${n.id} : ${n.titre} (${n.gravite}, ${n.statut})`),
     ...f.adrs.map((a) => `ADR ${a.id} : ${a.titre} (${a.statut}, décideur ${a.decideur})`),

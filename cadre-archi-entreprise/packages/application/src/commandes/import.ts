@@ -28,6 +28,11 @@ export type DepsImport = DepsAssistant & {
 const CLE = /^[a-z]+:\d+$/
 const NIVEAUX_CAPACITE: readonly string[] = NiveauCapacite.options
 
+const objetsDeCle = (objets: readonly ObjetPrepare[], cle: string): ObjetPrepare[] => objets.filter((o) => o.cle === cle)
+/** Liens candidats absents de la liste existante (même type et même cible). */
+const liensNouveaux = <L extends { type: string; cible: string }>(existants: readonly { type: string; cible: string }[], candidats: readonly L[]): L[] =>
+  candidats.filter((n) => !existants.some((l) => l.type === n.type && l.cible === n.cible))
+
 const nomAssaini = (nom: string): string => (nom.split(/[\\/]/).pop() ?? '').replace(/[^\w.\- ()]/g, '_').slice(0, 120)
 
 const chargerLot = async (deps: DepsImport, id: string): Promise<Result<LotImport, ErreurCommande>> => {
@@ -253,8 +258,8 @@ export const validerObjetsImportes =
       const ordre = (t: TypeImportable): number => TYPES_IMPORTABLES.indexOf(t)
       // Capacités : zone, puis quartier, puis îlot, puis capacité métier, quel que soit l'ordre des lignes (le parent est intégré d'abord).
       const profondeur = (o: ObjetPrepare): number => (o.type === 'capacite' ? NIVEAUX_CAPACITE.indexOf(o.brut['niveau'] ?? '') : 0)
-      const demandes = [...new Set(entree.cles)].flatMap((cle) => lot.objets.filter((o) => o.cle === cle))
-      const inconnues = [...new Set(entree.cles)].filter((cle) => !lot.objets.some((o) => o.cle === cle))
+      const demandes = [...new Set(entree.cles)].flatMap((cle) => objetsDeCle(lot.objets, cle))
+      const inconnues = [...new Set(entree.cles)].filter((cle) => objetsDeCle(lot.objets, cle).length === 0)
       const integres: string[] = []
       const refuses: Array<{ cle: string; erreur: ErreurCommande }> = inconnues.map((cle) => ({ cle, erreur: { code: 'objet_introuvable', id: `${lot.id}/${cle}` } }))
       for (const o of demandes.sort((a, b) => ordre(a.type) - ordre(b.type) || profondeur(a) - profondeur(b) || a.ligne - b.ligne)) {
@@ -335,7 +340,7 @@ export const fusionnerObjetImporte =
         const passage = verifierTransition(cible.type, cible.statut, lu.champs['statut'])
         if (!passage.ok) return passage
       }
-      const liens = [...cible.liens, ...[...lu.liens, ...refs.valeur].filter((n) => !cible.liens.some((l) => l.type === n.type && l.cible === n.cible))]
+      const liens = [...cible.liens, ...liensNouveaux(cible.liens, [...lu.liens, ...refs.valeur])]
       const fusion = { ...cible, ...lu.champs, liens }
       const essai = await preparer(deps, fusion, auteur)
       if (!essai.ok) return essai
@@ -426,7 +431,11 @@ const corpsArbitrage = (lot: LotImport, objet: ObjetPrepare): string => {
   const source = objet.source === null ? '' : `Source : « ${ligne(objet.source.document)} », ${ligne(objet.source.repere)}.\n\n> ${ligne(objet.source.extrait)}\n\n`
   const signaux = objet.signaux.length === 0
     ? '_Aucun signal._'
-    : objet.signaux.map((s) => `- ${s.nature}${s.avec.length > 0 ? ` : ${s.avec.join(', ')}` : ''}${s.detail === '' ? '' : ` — ${ligne(s.detail)}`}`).join('\n')
+    : objet.signaux.map((s) => {
+      const avec = s.avec.length > 0 ? ` : ${s.avec.join(', ')}` : ''
+      const detail = s.detail === '' ? '' : ` — ${ligne(s.detail)}`
+      return `- ${s.nature}${avec}${detail}`
+    }).join('\n')
   return `## Contexte\nObjet proposé à l'import (${objet.type}) : ${titre}. Lot ${lot.id}.\n\n${source}## Signaux de l'agent\n${signaux}\n\n## Options\n_À compléter._\n\n## Décision\n_À compléter._\n\n## Conséquences\n_À compléter._\n`
 }
 

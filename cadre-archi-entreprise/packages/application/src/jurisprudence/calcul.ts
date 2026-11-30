@@ -103,13 +103,17 @@ export const donneesJurisprudence = (
 ): DonneeAssistant[] => {
   const cibles = (type: string): string => ini.liens.filter((l) => l.type === type).map((l) => l.cible).join(', ') || '(aucun)'
   const ecarts = reglesEnEcart(ini)
+  const ecartsEnTexte = ecarts.map((r) => {
+    const titreRegle = nettoyer(regles.get(r) ?? '').slice(0, MAX_TITRE)
+    return `${r} ${titreRegle}`.trim()
+  }).join(' ; ')
   return [
     { nom: 'consigne', contenu: JSON.stringify({ maximum: MAX_COMPARABLES_PROPOSES, candidats: liste.length }) },
     {
       nom: 'initiative',
       contenu: [
         `${ini.id} · ${nettoyer(ini.titre).slice(0, MAX_TITRE)}`, `categorie : ${ini.categorie}`,
-        `regles_en_ecart : ${ecarts.length === 0 ? '(aucune)' : ecarts.map((r) => `${r} ${nettoyer(regles.get(r) ?? '').slice(0, MAX_TITRE)}`.trim()).join(' ; ')}`,
+        `regles_en_ecart : ${ecarts.length === 0 ? '(aucune)' : ecartsEnTexte}`,
         `applications : ${cibles('touche')}`, `gaps : ${cibles('vise')}`,
       ].join('\n'),
     },
@@ -117,7 +121,8 @@ export const donneesJurisprudence = (
       nom: 'decisions',
       contenu: liste.length === 0 ? '(aucune décision candidate)' : liste.map((c) => {
         const corps = nettoyer(adrs.get(c.adr)?.corps ?? '').slice(0, MAX_EXTRAIT_CORPS)
-        return `${c.adr} · ${c.statut} · ${c.dateDecision ?? 'sans date'} · ${nettoyer(c.titre).slice(0, MAX_TITRE)} · raisons : ${c.raisons.map((r) => `${r.code}=${r.ref}`).join(',') || 'aucune'} · extrait : ${corps}`
+        const raisons = c.raisons.map((r) => `${r.code}=${r.ref}`).join(',') || 'aucune'
+        return `${c.adr} · ${c.statut} · ${c.dateDecision ?? 'sans date'} · ${nettoyer(c.titre).slice(0, MAX_TITRE)} · raisons : ${raisons} · extrait : ${corps}`
       }).join('\n'),
     },
   ]

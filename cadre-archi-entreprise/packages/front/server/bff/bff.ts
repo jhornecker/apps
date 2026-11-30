@@ -37,7 +37,7 @@ export type DepsBff = {
 /** Cause journalisable d'un échec : un code du type `OAUTH_HTTP_REQUEST_FORBIDDEN` ou le nom de l'erreur, jamais un message. */
 const causeSure = (e: unknown): string => {
   const brut = typeof e === 'object' && e !== null ? ((e as { code?: unknown }).code ?? (e as { name?: unknown }).name) : undefined
-  return typeof brut === 'string' && /^[A-Za-z0-9_]{1,64}$/.test(brut) ? brut : 'inconnue'
+  return typeof brut === 'string' && /^\w{1,64}$/.test(brut) ? brut : 'inconnue'
 }
 
 /**
@@ -48,7 +48,7 @@ const causeSure = (e: unknown): string => {
 export const diagnosticEchange = (e: unknown): { cause: string; erreur?: string; aadsts?: string } => {
   const x = typeof e === 'object' && e !== null ? (e as { code?: unknown; name?: unknown; error?: unknown; error_description?: unknown }) : {}
   const brut = x.code ?? x.name
-  const cause = typeof brut === 'string' && /^[A-Za-z0-9_]{1,64}$/.test(brut) ? brut : 'inconnue'
+  const cause = typeof brut === 'string' && /^\w{1,64}$/.test(brut) ? brut : 'inconnue'
   const erreur = typeof x.error === 'string' && /^[a-z_]{1,64}$/.test(x.error) ? x.error : undefined
   const aadsts = typeof x.error_description === 'string' ? /AADSTS\d{4,8}/.exec(x.error_description)?.[0] : undefined
   return { cause, ...(erreur === undefined ? {} : { erreur }), ...(aadsts === undefined ? {} : { aadsts }) }

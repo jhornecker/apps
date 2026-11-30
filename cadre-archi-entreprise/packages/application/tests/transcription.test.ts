@@ -49,6 +49,25 @@ describe('lecture des formats', () => {
       ] },
     })
   })
+  it('VTT : balises retirées, voix cherchée en tête de cue, entrées pathologiques en temps borné (non-régression ReDoS)', () => {
+    const nominal = lireVtt('WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n<v.fort Alice>Bonjour <i>tout</i> le monde <b>!</v>\n')
+    expect(nominal).toMatchObject({ ok: true, valeur: { segments: [{ locuteur: 'Alice', texte: 'Bonjour tout le monde !' }] } })
+    const sansFermante = lireVtt('00:00:01.000 --> 00:00:02.000\n<v Bob>a < b et c\n')
+    expect(sansFermante).toMatchObject({ ok: true, valeur: { segments: [{ locuteur: 'Bob', texte: 'a < b et c' }] } })
+    const entete = '00:00:01.000 --> 00:00:02.000\n'
+    for (const piege of ['<'.repeat(100_000), '<v '.repeat(30_000), `>${'<v.'.repeat(30_000)}`, `<v${' '.repeat(100_000)}`]) {
+      const debut = Date.now()
+      lireVtt(`${entete}${piege}\n`)
+      expect(Date.now() - debut).toBeLessThan(1000)
+    }
+    const debut = Date.now()
+    expect(lireTranscriptionTexte('\n'.repeat(200_000)).ok).toBe(false)
+    expect(lireTranscriptionTexte(`${' '.repeat(100_000)}x`).ok).toBe(true)
+    expect(Date.now() - debut).toBeLessThan(1000)
+  })
+  it('détecte un VTT sans en-tête à sa ligne de cue', () => {
+    expect(lireTranscriptionTexte('Note\n\n00:00:01.000 --> 00:00:02.000\n<v Alice>Salut</v>\n')).toMatchObject({ ok: true, valeur: { segments: [{ locuteur: 'Alice' }] } })
+  })
   it('texte : « Nom : texte », horodatage, continuation, titres et gras ignorés', () => {
     const r = lireTexte('# Séance\n[00:00:03] **Alice** : Bonjour\nsuite de la phrase\nBob: OK pour moi\n')
     expect(r).toEqual({

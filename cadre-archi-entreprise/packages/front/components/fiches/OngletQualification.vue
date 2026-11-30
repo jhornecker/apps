@@ -44,7 +44,11 @@ const proposer = async (): Promise<void> => {
 
 const courant = (q: string) => {
   const r = props.qualification[q]
-  return (brouillons.value[q] ??= { reponse: r?.reponse ?? '', source: r?.source ?? 'saisie', valide: r?.valide ?? false })
+  const existant = brouillons.value[q]
+  if (existant !== undefined) return existant
+  const cree = { reponse: r?.reponse ?? '', source: r?.source ?? 'saisie', valide: r?.valide ?? false }
+  brouillons.value[q] = cree
+  return cree
 }
 const enregistrer = async (q: string): Promise<void> => {
   const b = courant(q)

@@ -95,6 +95,23 @@ describe('markdown', () => {
     ] } })
   })
 
+  it('reconnaît les titres de 1 à 6 dièses, avec ou sans dièses de fermeture et espaces de fin', () => {
+    const r = lire('t.md', strToU8('# Un  \n###### Six ###\n####### Sept\n#Collé\nLigne\n## Fin #'))
+    expect(r).toMatchObject({ ok: true, valeur: { passages: [
+      { repere: '§ Un', texte: '# Un' },
+      { repere: '§ Six', texte: '###### Six ###\n####### Sept\n#Collé\nLigne' },
+      { repere: '§ Fin', texte: '## Fin #' },
+    ] } })
+  })
+
+  it('une ligne de titre pathologique reste en temps linéaire (non-régression ReDoS)', () => {
+    for (const piege of [`# a${' '.repeat(100_000)}b`, `# a${'# '.repeat(50_000)}b`, `#${' #'.repeat(50_000)}`, `# ${'a '.repeat(50_000)}\t`]) {
+      const debut = Date.now()
+      expect(lire('piege.md', strToU8(piege)).ok).toBe(true)
+      expect(Date.now() - debut).toBeLessThan(1000)
+    }
+  })
+
   it('refuse un octet nul, un UTF-8 invalide, un fichier vide ou blanc', () => {
     expect(lire('a.md', new Uint8Array([0x61, 0, 0x62]))).toMatchObject({ ok: false, erreur: { raison: 'format' } })
     expect(lire('a.md', new Uint8Array([0xff, 0xfe, 0x41]))).toMatchObject({ ok: false, erreur: { raison: 'format' } })

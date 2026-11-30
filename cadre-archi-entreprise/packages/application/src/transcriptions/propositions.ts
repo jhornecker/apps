@@ -31,7 +31,13 @@ export const donneesTranscription = (
   { nom: 'consigne', contenu: JSON.stringify({ issues: ['accepte', 'refuse', 'reporte', 'complement_demande'], format_echeance: 'AAAA-MM-JJ ou null', segments: transcription.segments.length }) },
   { nom: 'ordre_du_jour', contenu: adrs.length === 0 ? '(aucun ADR sans issue)' : adrs.map((a) => `${a.id} · ${nettoyer(a.titre).slice(0, 160)}`).join('\n') },
   { nom: 'intervenants', contenu: transcription.intervenants.length === 0 ? '(inconnus)' : transcription.intervenants.join('\n') },
-  { nom: 'transcription', contenu: transcription.segments.map((s, i) => `[${String(i + 1)}] ${s.locuteur === '' ? '?' : s.locuteur}${s.debut === null ? '' : ` (${s.debut})`} : ${s.texte}`).join('\n') },
+  {
+    nom: 'transcription',
+    contenu: transcription.segments.map((s, i) => {
+      const debut = s.debut === null ? '' : ` (${s.debut})`
+      return `[${String(i + 1)}] ${s.locuteur === '' ? '?' : s.locuteur}${debut} : ${s.texte}`
+    }).join('\n'),
+  },
 ]
 
 /** Comparaison d'un extrait au segment : sans casse, apostrophes unifiées, espaces normalisés. */

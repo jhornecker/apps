@@ -20,16 +20,19 @@ const { t } = useI18n()
 
 const aRisque = computed(() => new Set(props.carte.alertes.criticiteARisque.map((a) => a.id)))
 
+const libelleTime = (time: string): string => t(`code.time.${time}`)
+const libelleGaps = (c: CelluleCarte): string => t(`capacites.legende.gaps.${niveauGaps(c.gapsOuverts)}`)
+const libelleCouverture = (c: CelluleCarte): string => t(`capacites.legende.couverture.${c.couverture}`)
 const mention = (c: CelluleCarte): string => {
-  if (props.mode === 'time') return c.time === null ? t('capacites.sans_classement') : `${c.nbApplications} · ${t(`code.time.${c.time}`)}`
+  if (props.mode === 'time') return c.time === null ? t('capacites.sans_classement') : `${c.nbApplications} · ${libelleTime(c.time)}`
   if (props.mode === 'gaps') return t('capacites.gaps_ouverts', { n: c.gapsOuverts }, c.gapsOuverts)
   if (c.couverture === 'redondante') return t('capacites.applis', { n: c.nbApplications })
-  return aRisque.value.has(c.id) && c.time !== null ? `${c.nbApplications} · ${t(`code.time.${c.time}`)}` : String(c.nbApplications)
+  return aRisque.value.has(c.id) && c.time !== null ? `${c.nbApplications} · ${libelleTime(c.time)}` : String(c.nbApplications)
 }
 const description = (c: CelluleCarte): string => {
-  if (props.mode === 'time') return `${c.titre} : ${c.time === null ? t('capacites.sans_classement') : t(`code.time.${c.time}`)}`
-  if (props.mode === 'gaps') return `${c.titre} : ${t(`capacites.legende.gaps.${niveauGaps(c.gapsOuverts)}`)}`
-  return `${c.titre} : ${t(`capacites.legende.couverture.${c.couverture}`)}`
+  if (props.mode === 'time') return `${c.titre} : ${c.time === null ? t('capacites.sans_classement') : libelleTime(c.time)}`
+  if (props.mode === 'gaps') return `${c.titre} : ${libelleGaps(c)}`
+  return `${c.titre} : ${libelleCouverture(c)}`
 }
 const classe = (c: CelluleCarte): string => `cellule--${couleurCellule(props.mode, c)}`
 /** « + » d'un bloc : libellé accessible précisant le parent, infobulle courte. */

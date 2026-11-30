@@ -27,6 +27,16 @@ describe('GenererSlideDecision', () => {
     if (r.ok) expect(await m.documents.lire(r.valeur.chemin)).toBeDefined()
   })
 
+  it('les titres de section tolèrent espaces et fins de ligne ; un titre pathologique reste en temps linéaire (non-régression ReDoS)', async () => {
+    const m = monde()
+    const corps = `##  Contexte  \r\nTexte A\r\n## Décision\nRetenir A.\n## Piège${' '.repeat(100_000)}x\nfin\n##\nsans titre\n`
+    await m.poser(objets.adr({ corps }))
+    const debut = Date.now()
+    await genererSlideDecision({ ...m.deps, rendu: m.rendu })({ adr: ADR })
+    expect(Date.now() - debut).toBeLessThan(1000)
+    expect(m.rendu.slides[0]?.adr).toMatchObject({ contexte: 'Texte A', decision: 'Retenir A.' })
+  })
+
   it('régénérer remplace la pièce jointe et supprime l\'ancien fichier', async () => {
     const m = monde()
     await m.poser(objets.adr({ corps: CORPS }))

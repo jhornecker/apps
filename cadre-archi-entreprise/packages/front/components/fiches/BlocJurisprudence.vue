@@ -78,7 +78,10 @@ const colonnesComparables = computed(() => [
 const lignesComparables = computed(() =>
   (vue.value?.comparables ?? []).map((c) => ({
     ...c, date: date(c.dateDecision),
-    pourquoi: c.raisons.map((r) => (r.code === 'categorie' ? t('code.raison_comparable.categorie') : `${t(`code.raison_comparable.${r.code}`)} (${r.ref})`)).join(' · '),
+    pourquoi: c.raisons.map((r) => {
+      const raison = t(`code.raison_comparable.${r.code}`)
+      return r.code === 'categorie' ? raison : `${raison} (${r.ref})`
+    }).join(' · '),
   })),
 )
 const colonnesProposees = computed(() => [

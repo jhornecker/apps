@@ -10,7 +10,10 @@ export type FaitsSchema = {
 }
 
 const couper = (t: string, max: number): string => (t.length > max ? `${t.slice(0, max - 1)}…` : t)
-const ligneApp = (a: Application): string => `${a.id} : ${a.titre} (${a.nature}, ${a.hebergement}${a.stack.length > 0 ? `, ${a.stack.join('/')}` : ''})`
+const ligneApp = (a: Application): string => {
+  const stack = a.stack.length > 0 ? `, ${a.stack.join('/')}` : ''
+  return `${a.id} : ${a.titre} (${a.nature}, ${a.hebergement}${stack})`
+}
 
 const CONSIGNES: Readonly<Record<NiveauSchema, string>> = {
   c1: 'Niveau C1 (contexte) : exactement UN élément de type "systeme" (le système étudié, celui de l\'initiative) ; autour de lui, les personnes ("personne") et les systèmes voisins ("externe"). Aucun conteneur.',
@@ -68,7 +71,10 @@ export const verifierContenu = (niveau: NiveauSchema, contenu: Contenu): Result<
 export const squelette = (niveau: NiveauSchema, faits: FaitsSchema): Contenu => {
   const utilisateurs: ElementSchema = { cle: 'utilisateurs', nom: 'Utilisateurs', type: 'personne', description: '', application: null }
   const cle = (n: number): string => `app_${String(n + 1)}`
-  const decrit = (a: Application): string => couper(`${a.nature} · ${a.hebergement}${a.stack.length > 0 ? ` · ${a.stack.join(', ')}` : ''}`, 240)
+  const decrit = (a: Application): string => {
+    const stack = a.stack.length > 0 ? ` · ${a.stack.join(', ')}` : ''
+    return couper(`${a.nature} · ${a.hebergement}${stack}`, 240)
+  }
   const apps = faits.applications.slice(0, 30)
   if (niveau === 'c1') {
     const elements: ElementSchema[] = [
