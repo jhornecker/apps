@@ -3,6 +3,10 @@
 - `mvp/` : 11 epics, 46 features. Le MVP couvre la boucle de décision : instruire une initiative, la faire trancher en revue, tracer.
 - `lot2/` : 6 epics, 11 features, **réalisés** (bilan : `docs/epics/LOT2-BILAN.md`). Enrichir : capacités, vue TIME, import par IA, C1/C2 et dossier complet, transcription, jurisprudence.
 - `lot3/` : 1 epic, 4 features, réalisé (en attente de fusion dans `develop-cadre`). **L3-E01 Assistant IA** (spec : `docs/epics/L3-E01.md`) : chat assistant en bas de l'application (F01 socle conversationnel, F02 dépôt de fichiers, F03 création d'objets par conversation avec synthèse et confirmation), puis F04 premier serveur MCP sur les initiatives et les ADR (en lecture seule). F01 à F04 réalisées.
+- `lot4/` : 10 epics, 30 features. **Roadmap** (spec : `docs/spec-roadmap.md`, maquettes `docs/maquettes/roadmap/`) : portefeuilles et lots, dépendances, adhérences, planification, priorisation, réversibilité, décisions et instances, scénarios, roadmap, validation (portes A et B). Ordre : L4-E01 → L4-E07 → L4-E08 → L4-E10 → L4-E02 et L4-E03 → L4-E04 → L4-E09 → L4-E05 et L4-E06.
+- `lot5/` : 2 epics, 7 features. L5-E01 extension Capacité (CAF en squads, verdict, recrutement, lissage, équipes transverses), L5-E02 observabilité.
+- `lot6/` : 1 epic, 1 feature. L6-E01 comptage des contributeurs pour la licence.
+- Correspondance avec la numérotation de la spec 2 d'origine : E12 à E21 → L4-E01 à L4-E10, L2-E07 → L5-E01, L2-E08 → L5-E02, L3-E01 → L6-E01.
 - Lot 3 (suite, non découpé) : LeanIX et autres sources d'applications, Confluence et OneDrive, thèmes client, traduction anglaise, extension du serveur MCP.
 
 Chaque epic a un `EPIC.md` (objectif, ordonnancement, tableau des features). Chaque feature a son fichier, que l'agent `refinement` complète avant le LLD.
@@ -22,6 +26,6 @@ Le domaine et les ports se font en séquence ; les adaptateurs et les écrans se
 
 ## Conventions
 
-- ID de feature : `MVP-E02-F03`, `L2-E05-F01`.
+- ID de feature : `MVP-E02-F03`, `L2-E05-F01`, `L4-E01-F02`.
 - Une feature n'est terminée qu'après un audit « fusion possible ».
 - Toute nouvelle question de périmètre va dans « Questions ouvertes » de la feature, jamais tranchée par un agent.
