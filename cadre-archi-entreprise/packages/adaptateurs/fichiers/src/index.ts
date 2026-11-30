@@ -6,3 +6,4 @@ export { ObservateurFichiers, type AnomalieFichier, type OptionsObservateur } fr
 export { StockageDocumentsFichiers } from './stockage-documents.ts'
 export { ZonePreparationFichiers } from './zone-preparation.ts'
 export { ParametrageNotificationsFichiers } from './parametrage-notifications.ts'
+export { DepotConversationsFichiers, AleatoireSysteme } from './conversations.ts'

@@ -70,6 +70,7 @@ export const PERMISSIONS = {
   creerEnjeu: ARCHITECTE,
   creerCapacite: ARCHITECTE,
   mettreAJourApplication: ARCHITECTE,
+  creerApplication: ARCHITECTE,
   // Import par gabarits : réservé à l'architecte (spec : « valider l'import »)
   obtenirGabarit: ARCHITECTE,
   importerDocuments: ARCHITECTE,
@@ -83,6 +84,20 @@ export const PERMISSIONS = {
   validerObjetsImportes: ARCHITECTE,
   rejeterObjetImporte: ARCHITECTE,
   fusionnerObjetImporte: ARCHITECTE,
+  // Chat assistant (L3-E01) : tout rôle reconnu converse ; les outils et les commandes de création appliquent leurs propres rôles
+  lireEtatChat: TOUS,
+  creerConversation: TOUS,
+  listerConversations: TOUS,
+  lireConversation: TOUS,
+  supprimerConversation: TOUS,
+  envoyerMessage: TOUS,
+  consulterConnaissance: TOUS,
+  // Fichiers déposés dans le chat (F02) : contribuer, pas seulement lire
+  deposerFichierChat: SAUF_LECTEUR,
+  // Création par conversation (F03) : le modèle propose, l'humain confirme ; les commandes de création appliquent leurs propres rôles
+  confirmerProposition: ARCHITECTE_PORTEUR,
+  annulerProposition: ARCHITECTE_PORTEUR,
+  modifierProposition: ARCHITECTE_PORTEUR,
   // Notifications : réglages et envoi à l'architecte ; le choix personnel est ouvert à tout rôle reconnu
   envoyerAlertes: ARCHITECTE,
   lireReglagesNotifications: ARCHITECTE,

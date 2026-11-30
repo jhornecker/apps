@@ -1,0 +1,296 @@
+import { computed, ref } from 'vue'
+import { base64 } from '~/utils/base64'
+import {
+  creerAnalyseurSse, ecrireEtatPanneau, lireEtatPanneau,
+  type BlocChat, type ConversationVueApi, type EtatChatApi, type EvenementFlux, type MessageVueApi, type ResumeConversationApi,
+} from '~/utils/chat'
+
+/** Ce dont la session a besoin : lecture, écriture JSON, écriture en flux (SSE) et stockage du navigateur. Injectés : testable sans Nuxt. */
+export type OutilsChat = {
+  lire: <T>(chemin: string) => Promise<T>
+  ecrire: <T>(chemin: string, methode: 'POST', corps?: unknown) => Promise<T>
+  flux: (chemin: string, corps: unknown, signal?: AbortSignal) => Promise<Response>
+  stockage?: Storage | undefined
+  /** Pause entre deux relectures lors d'une reprise (remplaçable en test). */
+  pause?: (ms: number) => Promise<void>
+}
+
+const CODES_CONNUS = new Set([
+  'plafond_atteint', 'connexion_perdue', 'erreur_interne', 'tour_en_cours', 'trop_de_messages', 'trop_de_conversations', 'vide', 'trop_long', 'non_autorise', 'non_authentifie',
+  'objet_introuvable', 'assistant_erreur', 'format', 'taille', 'illisible', 'trop_de_documents', 'trop_long_fichier', 'jeton_invalide', 'valeur_invalide', 'etat_incompatible', 'fichier_refuse', 'trop_de_requetes', 'non_configure', 'reponse_coupee', 'api_indisponible', 'api_delai',
+])
+
+/** Clé de traduction d'un code d'erreur du serveur ou du flux (`assistant_erreur_http_401` devient `assistant_erreur`). */
+export const cleErreurChat = (code: string): string => {
+  const base = code.startsWith('assistant_erreur') ? 'assistant_erreur' : code
+  return `chat.erreur.${CODES_CONNUS.has(base) ? base : 'inconnue'}`
+}
+
+/** Code lisible d'une erreur de `$fetch` (corps JSON de l'API dans `data`) : la raison d'un fichier refusé, le détail d'une validation, sinon le code. */
+export const codeDeErreurFetch = (e: unknown): string => {
+  const corps = (e as { data?: { erreur?: unknown } } | null)?.data?.erreur
+  if (typeof corps === 'string') return corps === 'trop_de_requetes' ? 'trop_de_requetes' : 'erreur_interne'
+  const x = (corps ?? {}) as { code?: unknown; raison?: unknown; detail?: unknown }
+  if (x.code === 'import_refuse' && typeof x.raison === 'string') return x.raison === 'trop_long' ? 'trop_long_fichier' : x.raison
+  if (x.code === 'validation' && typeof x.detail === 'string') return x.detail
+  return typeof x.code === 'string' ? x.code : 'erreur_interne'
+}
+
+/** Code lisible d'une réponse d'erreur de l'API (corps JSON `{ erreur: … }`) ; `erreur_interne` si le corps est illisible. */
+export const codeDeReponse = async (r: Response): Promise<string> => {
+  try {
+    const c = (await r.json()) as { erreur?: unknown }
+    if (typeof c.erreur === 'string') return c.erreur === 'trop_de_requetes' ? 'trop_de_requetes' : 'erreur_interne'
+    const e = (c.erreur ?? {}) as { code?: unknown; detail?: unknown; statut?: unknown }
+    if (e.code === 'etat_incompatible' && e.statut === 'tour_en_cours') return 'tour_en_cours'
+    if (e.code === 'validation' && typeof e.detail === 'string') return e.detail
+    return typeof e.code === 'string' ? e.code : 'erreur_interne'
+  } catch {
+    return r.status === 429 ? 'trop_de_requetes' : 'erreur_interne'
+  }
+}
+
+/**
+ * Session du chat : état partagé du panneau (ouvert ou réduit, conversations, tour en cours) et ses actions. Le serveur est la
+ * source de vérité : à la fin d'un tour, la conversation est relue ; les messages « locaux » ne servent qu'à montrer le flux.
+ */
+export const creerSessionChat = (outils: OutilsChat) => {
+  const pause = outils.pause ?? ((ms: number) => new Promise<void>((ok) => setTimeout(ok, ms)))
+  const etat = ref<EtatChatApi | null>(null)
+  const ouvert = ref(false)
+  const vue = ref<'conversation' | 'historique'>('conversation')
+  const conversations = ref<readonly ResumeConversationApi[]>([])
+  const courante = ref<ConversationVueApi | null>(null)
+  /** Messages du tour en cours, pas encore relus du serveur. */
+  const locaux = ref<readonly MessageVueApi[]>([])
+  const enCours = ref(false)
+  const outil = ref<string | null>(null)
+  const erreur = ref<string | null>(null)
+  const degrade = ref(false)
+  const chargement = ref(false)
+  let controleur: AbortController | undefined
+
+  const messages = computed<readonly MessageVueApi[]>(() => [...(courante.value?.messages ?? []), ...locaux.value])
+  const actif = computed(() => etat.value?.actif === true)
+
+  const memoriser = (): void => ecrireEtatPanneau(outils.stockage, { ouvert: ouvert.value, conversation: courante.value?.id ?? null })
+
+  const chargerEtat = async (): Promise<void> => {
+    try {
+      etat.value = await outils.lire<EtatChatApi>('chat/etat')
+    } catch {
+      etat.value = { actif: false, limites: { messageCaracteres: 4000, messagesUtilisateur: 60, fichiers: 3, conversations: 50 } }
+    }
+  }
+  const listerConversations = async (): Promise<void> => {
+    try {
+      conversations.value = await outils.lire<ResumeConversationApi[]>('chat/conversations')
+    } catch {
+      conversations.value = []
+    }
+  }
+  const recharger = async (): Promise<void> => {
+    if (courante.value === null) return
+    try {
+      courante.value = await outils.lire<ConversationVueApi>(`chat/conversations/${courante.value.id}`)
+    } catch {
+      erreur.value = 'erreur_interne'
+    }
+  }
+
+  const choisir = async (id: string): Promise<void> => {
+    chargement.value = true
+    erreur.value = null
+    locaux.value = []
+    try {
+      courante.value = await outils.lire<ConversationVueApi>(`chat/conversations/${id}`)
+      vue.value = 'conversation'
+    } catch {
+      courante.value = null
+      erreur.value = 'objet_introuvable'
+    } finally {
+      chargement.value = false
+      memoriser()
+    }
+  }
+
+  const nouvelle = async (): Promise<void> => {
+    erreur.value = null
+    locaux.value = []
+    degrade.value = false
+    try {
+      const c = await outils.ecrire<{ id: string }>('commandes/creerConversation', 'POST', {})
+      await choisir(c.id)
+      await listerConversations()
+    } catch {
+      erreur.value = 'erreur_interne'
+    }
+  }
+
+  const supprimer = async (id: string): Promise<void> => {
+    try {
+      await outils.ecrire('commandes/supprimerConversation', 'POST', { id })
+      if (courante.value?.id === id) {
+        courante.value = null
+        memoriser()
+      }
+      await listerConversations()
+    } catch {
+      erreur.value = 'erreur_interne'
+    }
+  }
+
+  /** Reprise : le navigateur a perdu le flux, le serveur mène le tour à son terme ; on relit jusqu'à ce qu'il soit fini. */
+  const reprendre = async (): Promise<void> => {
+    for (let i = 0; i < 60; i++) {
+      await recharger()
+      if (courante.value?.enCours !== true) return
+      await pause(3000)
+    }
+  }
+
+  const appliquer = (e: EvenementFlux, vus: string[]): void => {
+    if (e.type === 'outil') {
+      if (e.statut === 'en_cours') outil.value = e.nom
+      else {
+        outil.value = null
+        if (!vus.includes(e.nom)) vus.push(e.nom)
+      }
+    } else if (e.type === 'texte') {
+      locaux.value = [...locaux.value, { role: 'assistant', date: new Date().toISOString(), texte: e.fragment, outils: [...vus], blocs: [], coupee: false }]
+      vus.length = 0
+    } else if (e.type === 'question' || e.type === 'proposition') {
+      const bloc: BlocChat = e.type === 'question' ? { type: 'question', question: e.question, choix: e.choix } : { type: 'proposition', proposition: e.proposition }
+      const dernier = locaux.value[locaux.value.length - 1]
+      if (dernier?.role === 'assistant') locaux.value = [...locaux.value.slice(0, -1), { ...dernier, blocs: [...dernier.blocs, bloc] }]
+      else locaux.value = [...locaux.value, { role: 'assistant', date: new Date().toISOString(), texte: '', outils: [...vus], blocs: [bloc], coupee: false }]
+    } else if (e.type === 'erreur') erreur.value = e.code
+    else if (e.type === 'fin') degrade.value = e.degrade
+  }
+
+  const envoyer = async (texte: string): Promise<void> => {
+    const t = texte.trim()
+    if (t === '' || enCours.value || !actif.value) return
+    erreur.value = null
+    degrade.value = false
+    if (courante.value === null) await nouvelle()
+    const conversation = courante.value
+    if (conversation === null) return
+    enCours.value = true
+    locaux.value = [{ role: 'utilisateur', date: new Date().toISOString(), texte: t, fichiers: [] }]
+    controleur = new AbortController()
+    const vus: string[] = []
+    try {
+      const r = await outils.flux('chat/messages', { conversation: conversation.id, texte: t }, controleur.signal)
+      if (!r.ok) {
+        erreur.value = await codeDeReponse(r)
+        locaux.value = []
+        return
+      }
+      const analyse = creerAnalyseurSse()
+      if (r.body === null) for (const e of analyse(await r.text() + '\n\n')) appliquer(e, vus)
+      else {
+        const lecteur = r.body.getReader()
+        const decodeur = new TextDecoder()
+        for (;;) {
+          const lu = await lecteur.read()
+          if (lu.done) break
+          for (const e of analyse(decodeur.decode(lu.value, { stream: true }))) appliquer(e, vus)
+        }
+      }
+    } catch {
+      if (controleur.signal.aborted) return
+      erreur.value = 'connexion_perdue'
+      enCours.value = false
+      await reprendre()
+    } finally {
+      enCours.value = false
+      outil.value = null
+    }
+    locaux.value = []
+    await recharger()
+    await listerConversations()
+    memoriser()
+  }
+
+  const annuler = (): void => controleur?.abort()
+
+  /** Fichiers déposés : un par un (le serveur plafonne le nombre et la taille) ; la conversation est relue après chaque dépôt. */
+  const deposant = ref(false)
+  const deposer = async (fichiers: readonly File[]): Promise<void> => {
+    erreur.value = null
+    if (courante.value === null) await nouvelle()
+    const id = courante.value?.id
+    if (id === undefined) return
+    deposant.value = true
+    try {
+      for (const f of fichiers) {
+        try {
+          await outils.ecrire('commandes/deposerFichierChat', 'POST', { conversation: id, nom: f.name, contenuBase64: base64(new Uint8Array(await f.arrayBuffer())) })
+        } catch (e) {
+          erreur.value = codeDeErreurFetch(e)
+          break
+        }
+      }
+    } finally {
+      deposant.value = false
+      await recharger()
+    }
+  }
+
+  /** Une proposition en cours de traitement côté client (confirmation, annulation, enregistrement), pour désactiver ses boutons. */
+  const occupees = ref<readonly string[]>([])
+  const agirSurProposition = async (id: string, commande: string, corps: Record<string, unknown>): Promise<boolean> => {
+    if (courante.value === null || occupees.value.includes(id)) return false
+    erreur.value = null
+    occupees.value = [...occupees.value, id]
+    try {
+      await outils.ecrire(`commandes/${commande}`, 'POST', { conversation: courante.value.id, proposition: id, ...corps })
+      return true
+    } catch (e) {
+      erreur.value = codeDeErreurFetch(e)
+      return false
+    } finally {
+      occupees.value = occupees.value.filter((x) => x !== id)
+      await recharger()
+    }
+  }
+  const confirmer = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, 'confirmerProposition', { jeton })
+  const annulerProposition = (id: string): Promise<boolean> => agirSurProposition(id, 'annulerProposition', {})
+  const modifierProposition = (id: string, jeton: string, modifications: readonly { cle: string; champs: Record<string, string | number | null> }[]): Promise<boolean> =>
+    agirSurProposition(id, 'modifierProposition', { jeton, modifications })
+
+  const ouvrir = async (): Promise<void> => {
+    ouvert.value = true
+    memoriser()
+    if (etat.value === null) await chargerEtat()
+    await listerConversations()
+    if (courante.value === null && conversations.value[0] !== undefined) await choisir(conversations.value[0].id)
+  }
+  const fermer = (): void => {
+    ouvert.value = false
+    memoriser()
+  }
+  const basculer = async (): Promise<void> => (ouvert.value ? fermer() : ouvrir())
+
+  /** À appeler une fois côté navigateur : relit l'état mémorisé (ouvert, dernière conversation) et le serveur. */
+  const initialiser = async (): Promise<void> => {
+    const memo = lireEtatPanneau(outils.stockage)
+    await chargerEtat()
+    if (memo.ouvert) {
+      ouvert.value = true
+      await listerConversations()
+      if (memo.conversation !== null && conversations.value.some((c) => c.id === memo.conversation)) await choisir(memo.conversation)
+      else if (conversations.value[0] !== undefined) await choisir(conversations.value[0].id)
+      if (courante.value?.enCours === true) void reprendre()
+    }
+  }
+
+  return {
+    etat, actif, ouvert, vue, conversations, courante, messages, enCours, outil, erreur, degrade, chargement,
+    deposant, deposer, occupees, confirmer, annulerProposition, modifierProposition,
+    initialiser, ouvrir, fermer, basculer, nouvelle, choisir, supprimer, envoyer, annuler, recharger, reprendre, listerConversations,
+  }
+}
+
+export type SessionChat = ReturnType<typeof creerSessionChat>

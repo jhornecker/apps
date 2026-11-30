@@ -5,7 +5,12 @@
 **/.venv
 **/__pycache__
 **/.pytest_cache
-docs
+# La spécification et le métamodèle sont empaquetés à la construction (base de connaissance de l'assistant).
+docs/*
+!docs/spec.md
+!docs/metamodele
+docs/metamodele/*
+!docs/metamodele/README.md
 backlog
 outillage
 .claude

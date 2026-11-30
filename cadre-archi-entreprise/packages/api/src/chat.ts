@@ -1,0 +1,131 @@
+import { composerUseCases, LIMITES_CHAT, type ConversationVue, type EvenementChat } from '@cadre/application'
+import { BlocChat, ConvId, FichierChat, Instant, Proposition, ResumeConversation, ok } from '@cadre/domaine'
+import type { FastifyInstance } from 'fastify'
+import { z } from 'zod'
+import { corpsErreur, statutHttp } from './erreurs.ts'
+import { limiteStricte } from './limite.ts'
+import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
+
+/** Cadence des commentaires `: ping` qui gardent la connexion vivante entre deux tours du modèle (proxies, délais d'inactivité). */
+export const PING_MS = 15_000
+
+const strict = z.strictObject
+
+const SortieConversation = z.object({
+  id: z.string(),
+  titre: z.string(),
+  creeLe: Instant,
+  modifieLe: Instant,
+  enCours: z.boolean(),
+  messages: z.array(z.discriminatedUnion('role', [
+    z.object({ role: z.literal('utilisateur'), date: Instant, texte: z.string(), fichiers: z.array(z.string()) }),
+    z.object({ role: z.literal('assistant'), date: Instant, texte: z.string(), outils: z.array(z.string()), blocs: z.array(BlocChat), coupee: z.boolean() }),
+  ])),
+  fichiers: z.array(FichierChat.omit({ passages: true })),
+  propositions: z.array(Proposition.omit({ jeton: true, objets: true }).extend({ jeton: z.string().nullable() })),
+}) satisfies z.ZodType<ConversationVue>
+
+const SortieEtat = z.object({
+  actif: z.boolean(),
+  limites: z.object({ messageCaracteres: z.number(), messagesUtilisateur: z.number(), fichiers: z.number(), conversations: z.number() }),
+})
+
+const EntreeMessage = strict({ conversation: ConvId, texte: z.string().max(LIMITES_CHAT.messageCaracteres * 4) })
+
+/** Ligne d'un événement du flux : type puis données JSON (jamais le contenu d'un outil, voir `EvenementChat`). */
+export const formaterEvenement = (e: EvenementChat): string => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`
+
+/**
+ * Routes du chat (L3-E01). Les lectures et commandes passent par les helpers communs ; l'envoi d'un message répond en **flux
+ * SSE** : tout contrôle (rôle, propriétaire, plafonds, verrou de tour) se fait AVANT le flux et rend un statut HTTP classique ;
+ * ensuite le tour est mené jusqu'au bout, même si le client se déconnecte (le résultat est enregistré, reprise par la lecture
+ * de la conversation).
+ */
+export const enregistrerRoutesChat = (serveur: FastifyInstance, deps: DepsRoutes): void => {
+  lecture(serveur, deps, '/chat/etat', strict({}), SortieEtat, (c) => c.lireEtatChat())
+  lecture(serveur, deps, '/chat/conversations', strict({}), z.array(ResumeConversation), (c) => c.listerConversations())
+  lecture(serveur, deps, '/chat/conversations/:id', strict({ id: ConvId }), SortieConversation, (c, e) => c.lireConversation(e))
+  commande(
+    serveur, deps, 'creerConversation', strict({}),
+    z.object({ id: ConvId, titre: z.string(), creeLe: Instant, modifieLe: Instant }),
+    async (c) => {
+      const r = await c.creerConversation()
+      return r.ok ? ok({ id: r.valeur.id, titre: r.valeur.titre, creeLe: r.valeur.creeLe, modifieLe: r.valeur.modifieLe }) : r
+    },
+    { config: limiteStricte(20, 60_000) },
+  )
+  commande(serveur, deps, 'supprimerConversation', strict({ id: ConvId }), z.object({}), async (c, e) => {
+    const r = await c.supprimerConversation(e)
+    return r.ok ? ok({}) : r
+  })
+
+  // Fichiers déposés (F02) : corps plafonné comme un classeur d'import, limite stricte
+  const tailleImport = deps.tailleMaxImport ?? 10 * 1024 * 1024
+  commande(
+    serveur, deps, 'deposerFichierChat',
+    strict({ conversation: ConvId, nom: z.string().max(255), contenuBase64: z.string() }),
+    FichierChat.omit({ passages: true }),
+    (c, e) => c.deposerFichierChat({ conversation: e.conversation, nom: e.nom, contenu: new Uint8Array(Buffer.from(e.contenuBase64, 'base64')) }),
+    { bodyLimit: Math.ceil(tailleImport * 1.4) + 4096, config: limiteStricte(10, 60_000) },
+  )
+  // Création par conversation (F03) : seul ce clic exécute les commandes de création
+  const SortieProposition = Proposition.omit({ jeton: true, objets: true }).extend({ jeton: z.string().nullable() })
+  commande(
+    serveur, deps, 'confirmerProposition', strict({ conversation: ConvId, proposition: z.string().max(10), jeton: z.string().max(64) }), SortieProposition,
+    (c, e) => c.confirmerProposition(e), { config: limiteStricte(20, 60_000) },
+  )
+  commande(serveur, deps, 'annulerProposition', strict({ conversation: ConvId, proposition: z.string().max(10) }), SortieProposition, (c, e) => c.annulerProposition(e))
+  commande(
+    serveur, deps, 'modifierProposition',
+    strict({
+      conversation: ConvId, proposition: z.string().max(10), jeton: z.string().max(64),
+      modifications: z.array(strict({ cle: z.string().max(4), champs: z.record(z.string().max(64), z.union([z.string().max(20_000), z.number(), z.boolean(), z.null()])) })).max(10),
+    }),
+    SortieProposition, (c, e) => c.modifierProposition(e), { bodyLimit: 256 * 1024, config: limiteStricte(30, 60_000) },
+  )
+
+  serveur.post('/chat/messages', { bodyLimit: 64 * 1024, config: limiteStricte(20, 60_000) }, async (req, reponse) => {
+    const lu = EntreeMessage.safeParse(req.body)
+    if (!lu.success) {
+      const [p] = lu.error.issues
+      return reponse.code(400).send({ erreur: { code: 'validation', chemin: p?.path.join('.') ?? '', detail: p?.message ?? 'invalide' } })
+    }
+    const pret = await composerUseCases({ ...deps, identite: req.identite }).envoyerMessage(lu.data)
+    if (!pret.ok) {
+      reponse.code(statutHttp(pret.erreur))
+      console.warn(JSON.stringify({ evenement: 'commande_refusee', route: '/chat/messages', statut: reponse.statusCode, code: pret.erreur.code }))
+      return reponse.send(corpsErreur(pret.erreur))
+    }
+    // Le flux : `hijack` rend la main sur la réponse brute (les en-têtes de sécurité du serveur sont posés ici à la main).
+    reponse.hijack()
+    const brut = reponse.raw
+    brut.writeHead(200, {
+      'content-type': 'text/event-stream; charset=utf-8',
+      'cache-control': 'no-store, no-transform',
+      'x-accel-buffering': 'no',
+      'x-content-type-options': 'nosniff',
+      'referrer-policy': 'no-referrer',
+      'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+    })
+    let ouvert = true
+    brut.on('close', () => { ouvert = false })
+    const ecrire = (morceau: string): void => {
+      if (!ouvert) return
+      try {
+        brut.write(morceau)
+      } catch {
+        ouvert = false
+      }
+    }
+    const ping = setInterval(() => ecrire(': ping\n\n'), PING_MS)
+    try {
+      await pret.valeur.executer((e) => ecrire(formaterEvenement(e)))
+    } catch {
+      ecrire(formaterEvenement({ type: 'erreur', code: 'erreur_interne' }))
+    } finally {
+      clearInterval(ping)
+      if (ouvert) brut.end()
+    }
+    return reponse
+  })
+}

@@ -4,9 +4,8 @@ import { rubriqueDeRoute } from '~/utils/menu'
 import { peutRedirigerVersConnexion } from '~/utils/session'
 
 /**
- * Trois zones fixes (spec) : menu latéral, barre haute, contenu. À droite, `#panneau-assistant` est la cible de
- * téléportation du panneau assistant (epic IA) : vide, il ne prend aucune place. La page fournit titre et fil
- * d'Ariane par `definirEcran`.
+ * Trois zones fixes (spec) : menu latéral, barre haute, contenu. Le panneau de chat assistant (L3-E01) est ancré en bas de
+ * tous les écrans ; sa session vit avec ce layout. La page fournit titre et fil d'Ariane par `definirEcran`.
  */
 const { t } = useI18n()
 const route = useRoute()
@@ -15,6 +14,7 @@ const { recharger } = useBadges()
 const { theme } = useTheme()
 const ecran = useEcran()
 const nomApp = t('commun.application.nom')
+fournirChat()
 
 useHead({ htmlAttrs: { 'data-theme': theme } })
 const rubrique = computed(() => rubriqueDeRoute(route.path))
@@ -94,12 +94,9 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
           </Carte>
           <slot v-else />
         </main>
-        <aside
-          id="panneau-assistant"
-          class="assistant"
-        />
       </div>
     </div>
+    <PanneauChat v-if="etat.connecte" />
   </div>
 </template>
 
@@ -108,9 +105,7 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
 .cote { position: sticky; top: 0; height: 100vh; }
 .centre { display: flex; flex-direction: column; min-width: 0; }
 .zone { display: flex; flex: 1; min-width: 0; }
-.assistant { width: 22rem; border-left: 1px solid var(--bordure); background: var(--surface); }
-.assistant:empty { display: none; }
-.contenu { flex: 1; min-width: 0; padding: 1.75rem 2rem 3rem; }
+.contenu { flex: 1; min-width: 0; padding: 1.75rem 2rem 5rem; }
 .saut { position: absolute; left: -999px; }
 .saut:focus { left: 0.5rem; top: 0.5rem; z-index: 20; background: var(--surface); padding: 0.4rem 0.8rem; }
 @media (max-width: 900px) {

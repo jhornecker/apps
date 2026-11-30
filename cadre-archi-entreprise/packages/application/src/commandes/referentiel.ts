@@ -273,3 +273,29 @@ export const creerCapacite =
       return ecrit.ok ? ok(ecrit.valeur as Capacite) : ecrit
     })
   }
+
+export type EntreeCreerApplication = ChampsApplication & {
+  titre: string
+  nature: Application['nature']
+  hebergement: Application['hebergement']
+  criticite: NonNullable<Application['criticite']>
+  /** `actuelle` par défaut ; `cible` pour une application visée. */
+  statut?: 'actuelle' | 'cible' | undefined
+}
+
+/** Crée une application sous le prochain ID libre (alloué par le code, jamais choisi par l'appelant). */
+export const creerApplication =
+  (deps: DepsEcriture) =>
+  async (entree: EntreeCreerApplication): Promise<Result<Application, ErreurCommande>> => {
+    const acces = autoriser(deps, 'creerApplication')
+    if (!acces.ok) return acces
+    const auteur = acces.valeur.id
+    const champs = fournis(entree, CHAMPS_APPLICATION)
+    const ecrit = await creer(
+      deps,
+      'application',
+      (id) => ({ ...champs, statut: entree.statut ?? 'actuelle', id, type: 'application', creeLe: deps.horloge.aujourdhui(), creePar: auteur }),
+      auteur,
+    )
+    return ecrit.ok ? ok(ecrit.valeur as Application) : ecrit
+  }

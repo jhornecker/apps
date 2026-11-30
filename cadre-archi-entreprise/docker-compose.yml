@@ -50,6 +50,10 @@ services:
       CADRE_ASSISTANT_MAX_JETONS: ${CADRE_ASSISTANT_MAX_JETONS:-}
       CADRE_ASSISTANT_REFLEXION: ${CADRE_ASSISTANT_REFLEXION:-}
       CADRE_TRACES_IA: /data/traces/ia.jsonl
+      # Chat assistant (L3-E01) : conversations par utilisateur, hors du référentiel ; budget de contexte et conservation réglables.
+      CADRE_CONVERSATIONS: /data/conversations
+      CADRE_CHAT_CONTEXTE_JETONS: ${CADRE_CHAT_CONTEXTE_JETONS:-24000}
+      CADRE_CHAT_CONSERVATION_JOURS: ${CADRE_CHAT_CONSERVATION_JOURS:-30}
       # Notifications par mail : sans mode (`aucun`, défaut), aucun envoi et pas de planificateur. Secrets lus dans .env.
       CADRE_URL_PUBLIQUE: ${CADRE_URL_PUBLIQUE:?à renseigner dans .env}
       CADRE_NOTIFICATION_MODE: ${CADRE_NOTIFICATION_MODE:-aucun}
@@ -77,10 +81,49 @@ services:
       - referentiel:/data/referentiel
       - preparation:/data/preparation
       - traces:/data/traces
+      - conversations:/data/conversations
     # Sortie nécessaire (IdP, IA, mails) ; aucun port publié : l'api reste injoignable de l'extérieur.
     networks: [interne, public]
     depends_on:
       rendu-python: { condition: service_healthy }
+      seeds: { condition: service_completed_successfully }
+
+  # Serveur MCP (L3-E01-F04) : OPTIONNEL, absent de `docker compose up` (profil `mcp`). Pour l'activer :
+  #   1. renseigner dans .env CADRE_MCP_AUDIENCE (distincte de CADRE_OIDC_AUDIENCE) et CADRE_MCP_URL (URL publique du point d'accès,
+  #      https, ex. https://cadre.exemple.fr/mcp) ; CADRE_OIDC_ISSUER et les groupes sont ceux de l'API ;
+  #   2. `docker compose --profile mcp up -d` ;
+  #   3. publier le port (ci-dessous, commenté) ou le router par votre reverse proxy HTTPS : rien n'est publié par défaut.
+  # Sans audience ou sans URL, le conteneur écrit `mcp_inactif` (avec la raison) et s'arrête sans erreur. Lecture seule : le
+  # référentiel est monté en lecture seule, aucun outil d'écriture n'existe. Voir docs/mcp.md.
+  mcp:
+    <<: *durcissement
+    profiles: [mcp]
+    restart: on-failure
+    build: { context: ., dockerfile: packages/mcp/Dockerfile }
+    image: cadre/mcp:local
+    environment:
+      CADRE_MCP_AUDIENCE: ${CADRE_MCP_AUDIENCE:-}
+      CADRE_MCP_URL: ${CADRE_MCP_URL:-}
+      CADRE_MCP_SCOPES: ${CADRE_MCP_SCOPES:-}
+      CADRE_MCP_ORIGINES: ${CADRE_MCP_ORIGINES:-}
+      CADRE_MCP_DEBIT_MAX: ${CADRE_MCP_DEBIT_MAX:-60}
+      CADRE_MCP_DEBIT_FENETRE_S: ${CADRE_MCP_DEBIT_FENETRE_S:-60}
+      CADRE_MCP_REINDEX_S: ${CADRE_MCP_REINDEX_S:-60}
+      # Même IdP et mêmes groupes que l'API ; l'audience de l'API ne sert qu'à vérifier que celle du MCP en est distincte.
+      CADRE_OIDC_ISSUER: ${CADRE_OIDC_ISSUER:-}
+      CADRE_OIDC_AUDIENCE: ${CADRE_OIDC_AUDIENCE:-}
+      CADRE_OIDC_CLAIM_GROUPES: ${CADRE_OIDC_CLAIM_GROUPES:-groups}
+      CADRE_GROUPES_ARCHITECTE: ${CADRE_GROUPES_ARCHITECTE:-}
+      CADRE_GROUPES_DECIDEUR: ${CADRE_GROUPES_DECIDEUR:-}
+      CADRE_GROUPES_PORTEUR: ${CADRE_GROUPES_PORTEUR:-}
+      CADRE_GROUPES_LECTEUR: ${CADRE_GROUPES_LECTEUR:-}
+    volumes:
+      - referentiel:/data/referentiel:ro
+    # Sortie nécessaire : clés de signature de l'IdP (vérification des jetons). Aucun port publié par défaut.
+    networks: [interne, public]
+    # ports:
+    #   - '127.0.0.1:4100:4100'
+    depends_on:
       seeds: { condition: service_completed_successfully }
 
   front:
@@ -118,6 +161,9 @@ volumes:
   # Traces des appels IA (modèle, version de prompt, durée, jetons : jamais de contenu) : hors du référentiel.
   traces:
     name: cadre_traces
+  # Conversations du chat assistant : un dossier par utilisateur, jamais partagées, purgées après CADRE_CHAT_CONSERVATION_JOURS.
+  conversations:
+    name: cadre_conversations
 
 networks:
   interne:

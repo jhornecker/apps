@@ -17,7 +17,7 @@ module.exports = {
       comment: 'L’application ne dépend que du domaine : ni adaptateurs, ni api, ni front, ni Node.',
       severity: 'error',
       from: { path: '^packages/application/' },
-      to: { path: ['^packages/adaptateurs/', '^packages/api/', '^packages/front/'] },
+      to: { path: ['^packages/adaptateurs/', '^packages/api/', '^packages/mcp/', '^packages/front/'] },
     },
     {
       name: 'application-sans-node',
@@ -27,10 +27,10 @@ module.exports = {
     },
     {
       name: 'adaptateurs-isoles',
-      comment: 'Un adaptateur ne dépend ni d’un autre adaptateur, ni de l’api, ni du front.',
+      comment: 'Un adaptateur ne dépend ni d’un autre adaptateur, ni de l’api, ni du serveur MCP, ni du front.',
       severity: 'error',
       from: { path: '^packages/adaptateurs/([^/]+)/' },
-      to: { path: '^packages/(adaptateurs|api|front)/', pathNot: '^packages/adaptateurs/$1/' },
+      to: { path: '^packages/(adaptateurs|api|mcp|front)/', pathNot: '^packages/adaptateurs/$1/' },
     },
     {
       name: 'api-sans-front',
@@ -39,11 +39,25 @@ module.exports = {
       to: { path: '^packages/front/' },
     },
     {
+      name: 'mcp-sans-front',
+      comment: 'Le serveur MCP est un adaptateur entrant, comme l’api : il ne connaît ni le front ni l’api.',
+      severity: 'error',
+      from: { path: '^packages/mcp/' },
+      to: { path: ['^packages/front/', '^packages/api/'] },
+    },
+    {
+      name: 'api-sans-mcp',
+      comment: 'Deux adaptateurs entrants ne se connaissent pas : ils partagent l’application.',
+      severity: 'error',
+      from: { path: '^packages/api/' },
+      to: { path: '^packages/mcp/' },
+    },
+    {
       name: 'front-sans-domaine',
       comment: 'Le front ne connaît que les contrats d’API, jamais le domaine ni les adaptateurs.',
       severity: 'error',
       from: { path: '^packages/front/' },
-      to: { path: ['^packages/(domaine|application|adaptateurs|api)/', '^@cadre/(domaine|application|adaptateur-|api)'] },
+      to: { path: ['^packages/(domaine|application|adaptateurs|api|mcp)/', '^@cadre/(domaine|application|adaptateur-|api|mcp)'] },
     },
     {
       name: 'module-introuvable',

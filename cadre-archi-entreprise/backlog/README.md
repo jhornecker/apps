@@ -2,7 +2,8 @@
 
 - `mvp/` : 11 epics, 46 features. Le MVP couvre la boucle de décision : instruire une initiative, la faire trancher en revue, tracer.
 - `lot2/` : 6 epics, 11 features, **réalisés** (bilan : `docs/epics/LOT2-BILAN.md`). Enrichir : capacités, vue TIME, import par IA, C1/C2 et dossier complet, transcription, jurisprudence.
-- Lot 3 (non découpé) : serveur MCP, LeanIX et autres sources d'applications, Confluence et OneDrive, thèmes client, traduction anglaise.
+- `lot3/` : 1 epic, 4 features, réalisé (en attente de fusion dans `develop-cadre`). **L3-E01 Assistant IA** (spec : `docs/epics/L3-E01.md`) : chat assistant en bas de l'application (F01 socle conversationnel, F02 dépôt de fichiers, F03 création d'objets par conversation avec synthèse et confirmation), puis F04 premier serveur MCP sur les initiatives et les ADR (en lecture seule). F01 à F04 réalisées.
+- Lot 3 (suite, non découpé) : LeanIX et autres sources d'applications, Confluence et OneDrive, thèmes client, traduction anglaise, extension du serveur MCP.
 
 Chaque epic a un `EPIC.md` (objectif, ordonnancement, tableau des features). Chaque feature a son fichier, que l'agent `refinement` complète avant le LLD.
 

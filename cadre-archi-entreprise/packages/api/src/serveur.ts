@@ -87,9 +87,11 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
     if ((erreur as { statusCode?: number }).statusCode === 429) return reponse.code(429).send({ erreur: 'trop_de_requetes' })
     if (code === 'FST_ERR_CTP_BODY_TOO_LARGE') {
       // Même corps de réponse que le plafond du use case, selon la route : pièce jointe ou classeur d'import.
-      const code = req.url.startsWith('/commandes/importerDocuments') || req.url.startsWith('/commandes/extraireDepuisDocuments') || req.url.startsWith('/commandes/importerTranscription')
+      const code = req.url.startsWith('/commandes/importerDocuments') || req.url.startsWith('/commandes/extraireDepuisDocuments') || req.url.startsWith('/commandes/deposerFichierChat') || req.url.startsWith('/commandes/importerTranscription')
         ? { code: 'import_refuse', raison: 'taille' }
-        : req.url.startsWith('/commandes/qualifierDepuisEdb')
+        : req.url.startsWith('/chat/messages')
+          ? { code: 'validation', chemin: 'texte', detail: 'trop_long' }
+          : req.url.startsWith('/commandes/qualifierDepuisEdb')
           ? { code: 'validation', chemin: 'documents', detail: 'documents_trop_longs' }
           : { code: 'piece_jointe_refusee', raison: 'taille' }
       return reponse.code(413).send({ erreur: code })

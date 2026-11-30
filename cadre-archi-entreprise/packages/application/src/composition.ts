@@ -6,7 +6,7 @@ import {
 import { deciderAdr, desinscrireAdr, inscrireAdrARevue, proposerAdr, redigerBrouillonAdr, remplacerAdr } from './commandes/adr.ts'
 import { cloreRevue, gererActionRevue, planifierRevue, redigerCompteRendu, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/revues.ts'
 import { accepterNcParDerogation, leverNc, ouvrirNc, rattacherNcAGap } from './commandes/non-conformites.ts'
-import { creerCapacite, creerEnjeu, creerGap, creerRegle, mettreAJourApplication, modifierRegle } from './commandes/referentiel.ts'
+import { creerApplication, creerCapacite, creerEnjeu, creerGap, creerRegle, mettreAJourApplication, modifierRegle } from './commandes/referentiel.ts'
 import { modifierObjet } from './commandes/modifier-objet.ts'
 import { gererLien } from './commandes/gerer-lien.ts'
 import { changerStatut } from './commandes/changer-statut.ts'
@@ -43,18 +43,47 @@ import { lireInvitationRevue } from './requetes/invitation.ts'
 import { lireJurisprudence } from './requetes/jurisprudence.ts'
 import { proposerDecisionsComparables } from './commandes/jurisprudence-assistant.ts'
 import { lireSchema } from './requetes/schema.ts'
+import { creerRegistre } from './chat/registre.ts'
+import type { DepsChat } from './chat/deps.ts'
+import { creerConversation, envoyerMessage, supprimerConversation } from './commandes/chat.ts'
+import { deposerFichierChat } from './commandes/chat-fichier.ts'
+import { annulerProposition, confirmerProposition, modifierProposition } from './commandes/chat-proposition.ts'
+import { OUTILS_CREATION } from './chat/outils-creation.ts'
+import { lireConversation, lireEtatChat, listerConversations } from './requetes/chat.ts'
+import { consulterConnaissance } from './requetes/connaissance.ts'
+import type { BaseConnaissance } from './ports/connaissance.ts'
 import type { FournisseurTranscription } from '@cadre/domaine'
 import type { RenduDocuments } from './ports/rendu-documents.ts'
 import type { StockageDocuments } from './ports/stockage-documents.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription }
+export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription }
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
  * l'identité de la requête est dans `deps`, donc chaque use case contrôle le rôle de son appelant.
  */
 export const composerUseCases = (deps: DepsApplication) => {
+  const base = composerBase(deps)
+  // Le registre d'outils du chat s'appuie sur les use cases composés pour **cette** identité : même rôle, même contrôle d'accès.
+  const registre = creerRegistre(base)
+  return {
+    ...base,
+    // Chat assistant (L3-E01)
+    lireEtatChat: lireEtatChat(deps),
+    creerConversation: creerConversation(deps),
+    listerConversations: listerConversations(deps),
+    lireConversation: lireConversation(deps),
+    supprimerConversation: supprimerConversation(deps),
+    envoyerMessage: envoyerMessage(deps, { registre, extras: OUTILS_CREATION }),
+    deposerFichierChat: deposerFichierChat(deps),
+    confirmerProposition: confirmerProposition(deps, base),
+    annulerProposition: annulerProposition(deps),
+    modifierProposition: modifierProposition(deps),
+  }
+}
+
+const composerBase = (deps: DepsApplication) => {
   const documents = { ...deps, ...(deps.tailleMaxDocument === undefined ? {} : { tailleMax: deps.tailleMaxDocument }) }
   return {
     // Administration et historique
@@ -99,6 +128,7 @@ export const composerUseCases = (deps: DepsApplication) => {
     creerEnjeu: creerEnjeu(deps),
     creerCapacite: creerCapacite(deps),
     mettreAJourApplication: mettreAJourApplication(deps),
+    creerApplication: creerApplication(deps),
     // Requêtes (lecture seule sur l'index)
     lireFiche: lireFiche(deps),
     listerObjets: listerObjets(deps),
@@ -155,8 +185,12 @@ export const composerUseCases = (deps: DepsApplication) => {
     importerCommentaires: importerCommentaires(deps),
     // Jurisprudence
     lireJurisprudence: lireJurisprudence(deps),
+    consulterConnaissance: consulterConnaissance(deps),
     proposerDecisionsComparables: proposerDecisionsComparables(deps),
   }
 }
 
 export type UseCases = ReturnType<typeof composerUseCases>
+/** Use cases hors chat : ce que le registre d'outils appelle. */
+type CasBase = ReturnType<typeof composerBase>
+export type { CasBase }
