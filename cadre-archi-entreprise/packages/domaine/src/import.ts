@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { DateIso } from './temps.ts'
 import { AdrId, ObjetId } from './id.ts'
+import { LotIniId as IdLotInitiative } from './lots.ts'
 import { Personne } from './objets/commun.ts'
 
 /** Lot d'import : `IMP-AAAA-NNN` (numéro d'ordre dans l'année du dépôt). */
@@ -11,6 +12,14 @@ export type LotId = z.infer<typeof LotId>
 export const TYPES_IMPORTABLES = ['regle', 'enjeu', 'application', 'gap', 'initiative', 'capacite'] as const
 export const TypeImportable = z.enum(TYPES_IMPORTABLES)
 export type TypeImportable = z.infer<typeof TypeImportable>
+
+/**
+ * Types qu'un classeur xlsx prépare : les objets importables et le **lot d'initiative** (feuille `lots`, L4-E01-F04). Un lot n'est pas
+ * un objet du référentiel : il entre dans le fichier de son initiative, avec un ID attribué par l'outil. L'assistant ne l'extrait jamais.
+ */
+export const TYPES_PREPARES = [...TYPES_IMPORTABLES, 'lot'] as const
+export const TypePrepare = z.enum(TYPES_PREPARES)
+export type TypePrepare = z.infer<typeof TypePrepare>
 
 export const CODES_ERREUR_LIGNE = [
   'requis',
@@ -55,7 +64,7 @@ export type DocumentVerse = z.infer<typeof DocumentVerse>
 export const ObjetPrepare = z.strictObject({
   /** `feuille:ligne` : la ligne du fichier. */
   cle: z.string().regex(/^[a-z]+:\d+$/),
-  type: TypeImportable,
+  type: TypePrepare,
   feuille: z.string(),
   ligne: z.number().int().min(1),
   id: z.string(),
@@ -64,7 +73,7 @@ export const ObjetPrepare = z.strictObject({
   erreurs: z.array(ErreurLigne),
   doublons: z.array(Doublon),
   /** Objet du référentiel créé ou mis à jour par la validation ou la fusion. */
-  integreAvec: ObjetId.nullable().default(null),
+  integreAvec: z.union([ObjetId, IdLotInitiative]).nullable().default(null),
   /** `assistant` : objet proposé par l'IA (sans ID : il le reçoit à l'intégration). Les lots d'avant l'extraction sont `gabarit`. */
   origine: z.enum(ORIGINES_OBJET).default('gabarit'),
   source: SourceObjet.nullable().default(null),

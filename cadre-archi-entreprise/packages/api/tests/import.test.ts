@@ -130,3 +130,38 @@ describe('ecrireGabarits : gabarits rangés par langue', () => {
     }
   })
 })
+
+describe('import des portefeuilles, origines et lots (L4-E01-F04)', () => {
+  const INI = ['id', 'titre', 'categorie', 'portefeuille', 'origine', 'dateSouhaitee']
+  const LOTS = ['initiative', 'titre', 'statut', 'livrables', 'dependDe', 'applications']
+  const classeur = (...lignesLots: Array<ReadonlyArray<string | null>>) =>
+    Buffer.from(classeurVersXlsx({
+      feuilles: [
+        { nom: 'initiatives', lignes: [INI, INI.map(() => 'libellé'), ['INI-010', 'Portail', 'evolution', 'digital', 'metier', '2027-T3'], ['INI-011', 'Autre', 'evolution', 'data', 'metier', null]] },
+        { nom: 'lots', lignes: [LOTS, LOTS.map(() => 'libellé'), ...lignesLots] },
+      ],
+    })).toString('base64')
+
+  it('dépose le classeur, valide initiatives et lots, et attribue les ID de lots', async () => {
+    const r = await deposer(classeur(['INI-010', 'Souscription', null, 'Parcours', null, null], ['INI-010', 'Suivi', 'planifie', null, null, null]), 'projets.xlsx')
+    expect(r.statusCode).toBe(200)
+    const lot = LotImport.parse(r.json())
+    expect(lot.objets.map((o) => [o.cle, o.type, o.erreurs])).toEqual([
+      ['initiatives:3', 'initiative', []],
+      ['initiatives:4', 'initiative', []],
+      ['lots:3', 'lot', []],
+      ['lots:4', 'lot', []],
+    ])
+    const v = await post('validerObjetsImportes', { lot: lot.id, cles: lot.objets.map((o) => o.cle) })
+    expect(v.statusCode).toBe(200)
+    expect(v.json()).toMatchObject({ refuses: [] })
+    const fiche = await serveur.inject({ method: 'GET', url: '/objets/INI-010', headers: auth('arch') })
+    expect(fiche.json().objet.lots.map((l: { id: string }) => l.id)).toEqual(['INI-010-L1', 'INI-010-L2'])
+    const lots = await serveur.inject({ method: 'GET', url: '/lots', headers: auth('arch') })
+    expect(lots.json()).toHaveLength(2)
+  })
+
+  it('un porteur ne dépose pas : réservé à l\'architecte (403)', async () => {
+    expect((await deposer(classeur(), 'projets.xlsx', 'porteur')).statusCode).toBe(403)
+  })
+})

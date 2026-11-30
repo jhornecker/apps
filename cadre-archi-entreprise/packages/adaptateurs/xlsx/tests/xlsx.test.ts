@@ -178,3 +178,24 @@ describe('durcissement (audit)', () => {
     expect(r).toMatchObject({ ok: true, valeur: { feuilles: [{ lignes: [['ligne1\r\nligne2']] }] } })
   })
 })
+
+describe('gabarit des initiatives (L4-E01-F04)', () => {
+  const lu = lecteur.lire(new FabriqueGabaritsXlsx().produire('initiatives', 'fr'))
+  const feuilles = lu.ok ? lu.valeur.feuilles : []
+
+  it('porte portefeuille, origine et date souhaitée, et une feuille « lots » sans colonne d\'ID (attribué par l\'outil)', () => {
+    const initiatives = feuilles.find((f) => f.nom === 'initiatives')
+    expect(initiatives?.lignes[0]).toEqual(expect.arrayContaining(['portefeuille', 'origine', 'dateSouhaitee']))
+    const lots = feuilles.find((f) => f.nom === 'lots')
+    expect(lots?.lignes[0]).toEqual(['initiative', 'titre', 'statut', 'livrables', 'dependDe', 'applications'])
+    expect(lots?.lignes[0]).not.toContain('id')
+  })
+
+  it('la feuille d\'aide décrit les nouvelles colonnes et dit qu\'un code inconnu est signalé', () => {
+    const aide = JSON.stringify(feuilles[0]?.lignes)
+    expect(aide).toContain('Portefeuille')
+    expect(aide).toContain('signalé à la revue')
+    expect(aide).toContain('2027-T3')
+    expect(aide).toContain('attribué par l’outil')
+  })
+})

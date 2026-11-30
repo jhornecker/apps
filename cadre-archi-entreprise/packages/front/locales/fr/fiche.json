@@ -27,7 +27,8 @@
     "adr": "Décision (ADR)",
     "revue": "Revue d'architecture",
     "nc": "Non-conformité",
-    "capacite": "Capacité métier"
+    "capacite": "Capacité métier",
+    "lot": "Lot"
   },
   "type_pluriel": {
     "regle": "Règles",
@@ -38,7 +39,8 @@
     "adr": "Décisions (ADR)",
     "revue": "Revues d'architecture",
     "nc": "Non-conformités",
-    "capacite": "Capacités métier"
+    "capacite": "Capacités métier",
+    "lot": "Lots"
   },
   "champ": {
     "categorie": "Catégorie",

@@ -3,6 +3,7 @@ import {
   type IniId, type Initiative, type LotInitiative, type Result, type StatutLot,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
+import type { Utilisateur } from '../ports/identite.ts'
 import type { Action } from '../securite/permissions.ts'
 import { charger, ecrireObjet, enEcriture, preparer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { roleSurObjet } from './modifier-objet.ts'
@@ -65,6 +66,33 @@ const verifierCibles = async (deps: DepsEcriture, avant: Initiative, initiative:
 }
 
 const lotEntree = LienLot.array().max(50)
+
+/** Saisie d'un lot nouveau : le statut n'est fourni que par l'import (reprise d'un projet en cours) ; sinon il vient de l'initiative. */
+export type SaisieLot = { titre: string; livrables?: string | null | undefined; liens?: readonly LienLot[] | undefined; statut?: StatutLot | undefined }
+
+/**
+ * Ajoute un lot à une initiative **sous le verrou d'écriture déjà tenu** par l'appelant (l'import, qui valide plusieurs objets d'un
+ * coup) : mêmes règles que `ajouterLot` (ID outillé, cibles de liens vérifiées, initiative non finale), sans contrôle de rôle
+ * propre (l'appelant l'a fait). Rend l'initiative écrite et l'ID attribué.
+ */
+export const ajouterLotSousVerrou = async (
+  deps: DepsEcriture, utilisateur: Utilisateur, id: IniId, saisie: SaisieLot,
+): Promise<Result<{ initiative: Initiative; lot: LotIniId }, ErreurCommande>> => {
+  const lue = await charger(deps.depot, id, 'initiative')
+  if (!lue.ok) return lue
+  const final = refuserSiFinal(lue.valeur, FINALS)
+  if (!final.ok) return final
+  const i = lue.valeur
+  const lot: LotInitiative = {
+    id: idLotSuivant(i), titre: saisie.titre, statut: saisie.statut ?? statutInitialLot(i), livrables: saisie.livrables ?? null, liens: [...(saisie.liens ?? [])],
+  }
+  const prepare = await preparer(deps, { ...i, lots: [...i.lots, lot], compteurLots: i.compteurLots + 1 }, utilisateur.id)
+  if (!prepare.ok) return prepare
+  const verifies = await verifierCibles(deps, i, prepare.valeur as Initiative)
+  if (!verifies.ok) return verifies
+  const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id)
+  return ecrit.ok ? ok({ initiative: ecrit.valeur as Initiative, lot: lot.id }) : ecrit
+}
 
 export type EntreeAjouterLot = { initiative: IniId; titre: string; livrables?: string | null | undefined; liens?: readonly unknown[] | undefined }
 
