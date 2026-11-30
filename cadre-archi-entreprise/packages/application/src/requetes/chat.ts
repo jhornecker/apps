@@ -55,6 +55,12 @@ export type ConversationVue = {
   readonly propositions: readonly PropositionVue[]
 }
 
+/** Proposition telle que le client l'affiche : sans les objets bruts ; le jeton n'est rendu que tant qu'elle peut être confirmée. */
+export const vueProposition = (p: Proposition): PropositionVue => ({
+  id: p.id, creeLe: p.creeLe, expireLe: p.expireLe, statut: p.statut, fondeeSurDonnees: p.fondeeSurDonnees, synthese: p.synthese, resultat: p.resultat, erreur: p.erreur,
+  jeton: p.statut === 'en_attente' ? p.jeton : null,
+})
+
 export const lireConversation =
   (deps: DepsChat) =>
   async (entree: { id: string }): Promise<Result<ConversationVue, ErreurCommande>> => {
@@ -73,9 +79,6 @@ export const lireConversation =
       id: c.id, titre: c.titre, creeLe: c.creeLe, modifieLe: c.modifieLe, enCours: tourEnCours(c, deps.horloge.maintenant()), messages,
       fichiers: c.fichiers.map((f) => ({ id: f.id, nom: f.nom, format: f.format, taille: f.taille, caracteres: f.caracteres, deposeLe: f.deposeLe })),
       // Le jeton n'est rendu qu'à son propriétaire et seulement tant que la proposition peut encore être confirmée.
-      propositions: c.propositions.map((p) => ({
-        id: p.id, creeLe: p.creeLe, expireLe: p.expireLe, statut: p.statut, fondeeSurDonnees: p.fondeeSurDonnees, synthese: p.synthese, resultat: p.resultat, erreur: p.erreur,
-        jeton: p.statut === 'en_attente' ? p.jeton : null,
-      })),
+      propositions: c.propositions.map(vueProposition),
     })
   }

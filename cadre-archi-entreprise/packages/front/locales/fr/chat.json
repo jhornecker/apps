@@ -74,6 +74,104 @@
     "api_indisponible": "Le serveur ne répond pas. Réessayez dans un instant.",
     "api_delai": "Le serveur met trop de temps à répondre. Réessayez dans un instant.",
     "erreur_interne": "Une erreur est survenue. Réessayez dans un instant.",
-    "inconnue": "Une erreur est survenue. Réessayez dans un instant."
+    "inconnue": "Une erreur est survenue. Réessayez dans un instant.",
+    "format": "Ce type de fichier n'est pas accepté (pptx, docx, pdf ou md seulement).",
+    "taille": "Le fichier est trop volumineux.",
+    "illisible": "Le fichier est illisible ou ne contient pas de texte.",
+    "trop_de_documents": "Trois fichiers au plus par conversation.",
+    "trop_long_fichier": "Le texte du fichier est trop long.",
+    "jeton_invalide": "Cette proposition n'est plus valable : demandez-en une nouvelle.",
+    "valeur_invalide": "Une valeur est refusée : vérifiez les champs.",
+    "etat_incompatible": "Cette proposition n'est plus en attente (déjà traitée, remplacée ou expirée).",
+    "fichier_refuse": "Le fichier a été refusé."
+  },
+  "depot": {
+    "titre": "Fichiers de la conversation",
+    "aide": "Déposez un pptx, docx, pdf ou md : l'assistant s'en sert comme source, sans l'ajouter au référentiel. Il n'est joint à un objet que si vous confirmez sa création.",
+    "ajouter": "Joindre un fichier",
+    "envoi": "Envoi du fichier…",
+    "un": "1 fichier",
+    "n": "{n} fichiers",
+    "caracteres": "{n} caractères",
+    "retirer": "Masquer la zone de dépôt",
+    "masquer": "Masquer",
+    "afficher": "Fichiers"
+  },
+  "question": {
+    "titre": "L'assistant demande une précision",
+    "autre": "Répondre autrement : écrivez votre réponse ci-dessous.",
+    "repondue": "Répondu"
+  },
+  "synthese": {
+    "titre": "Synthèse avant création",
+    "aide": "Rien n'est créé tant que vous n'avez pas confirmé.",
+    "objets": "{n} objet(s) à créer",
+    "champs": "Champs",
+    "liens": "Liens",
+    "defauts": "Posé par le système",
+    "avertissements": "À vérifier",
+    "confirmer": "Confirmer la création",
+    "modifier": "Modifier",
+    "annuler": "Annuler",
+    "enregistrer": "Enregistrer les modifications",
+    "abandonner": "Annuler les modifications",
+    "en_cours": "Création en cours…",
+    "expire": "Valable jusqu'à {heure}",
+    "etat": {
+      "en_attente": "En attente de confirmation",
+      "en_cours": "Création en cours",
+      "executee": "Créé",
+      "echec": "Échec partiel",
+      "annulee": "Annulée",
+      "remplacee": "Remplacée par une proposition plus récente",
+      "expiree": "Expirée : demandez une nouvelle proposition"
+    },
+    "crees": "Objets créés",
+    "erreur_titre": "La création s'est arrêtée",
+    "erreur_aucun": "Rien n'a été créé.",
+    "obligatoire": "obligatoire",
+    "vide": "non renseigné",
+    "modifier_libelle": "Modifier le champ {champ}",
+    "defaut": {
+      "statut": "Statut initial",
+      "etiquette": "Étiquette",
+      "createur": "Créateur",
+      "identifiant": "Identifiant",
+      "pieces_jointes": "Fichiers joints"
+    },
+    "avertissement": {
+      "titre_existant": "Un objet de même titre existe déjà : {detail}",
+      "fondee_sur_donnees": "Proposition fondée sur des fichiers ou des données lues : relisez-la avec attention.",
+      "objet_a_valider": "Un enjeu créé ici est « proposé » : il reste à valider.",
+      "fichier_indisponible": "Fichier {detail} indisponible : il ne sera pas joint.",
+      "fichier_refuse": "Un fichier n'a pas pu être joint à l'objet."
+    },
+    "erreur_code": {
+      "adr_bloquant_non_tranche": "Un ADR bloquant ne peut pas viser une initiative déjà décidée.",
+      "non_autorise": "Votre rôle ne permet pas cette création.",
+      "validation": "Une valeur est refusée par les règles de l'application.",
+      "objet_introuvable": "Un objet référencé n'existe plus.",
+      "inconnue": "La commande de création a refusé la demande."
+    },
+    "lien": {
+      "sert": "sert",
+      "porte_sur": "porte sur",
+      "vise": "vise",
+      "touche": "touche",
+      "evaluee_sur": "évaluée sur",
+      "decide_pour": "décide pour",
+      "agit_sur": "agit sur",
+      "modifie": "modifie",
+      "accepte": "accepte",
+      "viole": "viole",
+      "concerne": "concerne",
+      "traite": "traite",
+      "enjeu": "Enjeu",
+      "applications": "Applications",
+      "parent": "Parent",
+      "initiative": "Initiative",
+      "regle": "Règle",
+      "regles": "Règles"
+    }
   }
 }

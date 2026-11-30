@@ -18,7 +18,7 @@ import {
   type Action,
   type Identite,
   StockageDocumentsMemoire, RenduFactice,
-  ConnaissanceMemoire, DepotConversationsMemoire, consulterConnaissance, creerConversation, lireConversation, lireEtatChat, listerConversations, supprimerConversation,
+  AleatoireFixe, ConnaissanceMemoire, DepotConversationsMemoire, consulterConnaissance, creerApplication, deposerFichierChat, creerConversation, lireConversation, lireEtatChat, listerConversations, supprimerConversation,
   FabriqueGabaritsMemoire, LecteurClasseurMemoire, LecteurDocumentsMemoire, ZonePreparationMemoire, AssistantFactice, extraireDepuisDocuments, arbitrerObjetImporteParAdr,
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, listerLotsImport, obtenirGabarit, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
@@ -219,6 +219,15 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
     const cas = application.composerUseCases({ ...deps, notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'x', langue: 'fr' } })
     return cas.envoyerMessage({ conversation: c.id, texte: 'Bonjour' })
   },
+  creerApplication: async (i, j) => creerApplication(await base(i, j))({ titre: 'CRM', nature: 'saas', hebergement: 'saas', criticite: 'haute' }),
+  deposerFichierChat: async (i, j) => {
+    const conversations = new DepotConversationsMemoire()
+    const c = await conversations.creer(i.utilisateur()?.id ?? 'u', '2026-11-30T10:00:00.000Z')
+    return deposerFichierChat({ ...(await base(i, j)), conversations })({ conversation: c.id, nom: 'a.md', contenu: LecteurDocumentsMemoire.octetsDe({ format: 'md', passages: [{ repere: 'p', texte: 'texte' }] }) })
+  },
+  confirmerProposition: async (i, j) => (await avecProposition(i, j)).cas.confirmerProposition({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON }),
+  annulerProposition: async (i, j) => (await avecProposition(i, j)).cas.annulerProposition({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1' }),
+  modifierProposition: async (i, j) => (await avecProposition(i, j)).cas.modifierProposition({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON, modifications: [] }),
   consulterConnaissance: async (i, j) => consulterConnaissance({ ...(await base(i, j)), connaissance: new ConnaissanceMemoire() })({ question: 'initiative' }),
 
   reindexer: async (identite, journal) => {
@@ -246,8 +255,27 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   },
 }
 
+const JETON = 'a'.repeat(48)
+/** Une conversation du propriétaire avec une proposition d'initiative en attente. */
+const avecProposition = Object.assign(
+  async (i: Identite, j: JournalAccesMemoire) => {
+    const conversations = new DepotConversationsMemoire()
+    const c = await conversations.creer(i.utilisateur()?.id ?? 'u', '2026-11-29T10:00:00.000Z')
+    const objet = { cle: 'o1', type: 'initiative' as const, champs: { titre: 'Portail', categorie: 'evolution' }, liens: [], fichiers: [] }
+    await conversations.ecrire({
+      ...c, propositions: [{ id: 'PRO-1', jeton: JETON, creeLe: '2026-11-29T10:00:00.000Z', expireLe: '2027-01-01T00:00:00.000Z', statut: 'en_attente', fondeeSurDonnees: false, objets: [objet], synthese: [], resultat: [], erreur: null }],
+    })
+    ultime = c.id
+    const d = await base(i, j)
+    const cas = application.composerUseCases({ ...d, conversations, aleatoire: new AleatoireFixe(), notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'x', langue: 'fr' } })
+    return { cas }
+  },
+  { derniere: async () => ({ conv: ultime }) },
+)
+let ultime = ''
+
 /** Fonctions exportées qui ne sont pas des use cases. */
-const AIDES = new Set(['donneesExtraction', 'schemaExtraction', 'verifierSortie', 'signauxDeLiens', 'signauxMisAJour', 'colonnesExtraites', 'prochainIdRegle', 'composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot', 'champsModifiablesPour', 'liensGerablesPour', 'statutsAtteignablesPour', 'avecStatutsAtteignables', 'motifRequisPourAdr', 'motifValide', 'evenementAdr', 'prochaineTache', 'tachesDeDecision', 'tachesOuvertes', 'roleSurObjet', 'contenuStable', 'empreinteObjet', 'lireSource', 'nomPptxSchema', 'nomSourceSchema', 'sourceVersMarkdown', 'sourceDepuisMarkdown', 'versOctets', 'versTexte', 'ancrerApplications', 'idsApplications', 'verifierContenu', 'squelette', 'donneesSchema', 'joindrePiecesGenerees', 'rassemblerFaits', 'donneesNarration', 'narrationDegradee', 'lignesDeFaits', 'nomDossier', 'versionSuivante', 'empreinteTexte', 'lireVtt', 'lireTexte', 'lireTranscriptionTexte', 'nettoyer', 'nomTranscription', 'transcriptionVersMarkdown', 'transcriptionDepuisMarkdown', 'empreinteTranscription', 'mentionEnregistrement', 'texteInvitation', 'lireTranscription', 'lirePropositions', 'reperePassage', 'texteCommentaireImporte', 'donneesTranscription', 'verifierSortieTranscription', 'motifTrace', 'nomPropositions', 'propositionsVersMarkdown', 'propositionsDepuisMarkdown', 'estDecision', 'decisionsDeRegle', 'plafonner', 'reglesEnEcart', 'comparablesPour', 'candidats', 'donneesJurisprudence', 'verifierSortieJurisprudence', 'delimiter', 'estimerJetons', 'construireContexte', 'texteFichier', 'resultatDelimite', 'creerRegistre', 'outilsDisponibles', 'definitionModele', 'plafonnerResultat', 'appelerTour', 'majConversation', 'tourEnCours', 'contratDepotConversations'])
+const AIDES = new Set(['donneesExtraction', 'schemaExtraction', 'verifierSortie', 'signauxDeLiens', 'signauxMisAJour', 'colonnesExtraites', 'prochainIdRegle', 'composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot', 'champsModifiablesPour', 'liensGerablesPour', 'statutsAtteignablesPour', 'avecStatutsAtteignables', 'motifRequisPourAdr', 'motifValide', 'evenementAdr', 'prochaineTache', 'tachesDeDecision', 'tachesOuvertes', 'roleSurObjet', 'contenuStable', 'empreinteObjet', 'lireSource', 'nomPptxSchema', 'nomSourceSchema', 'sourceVersMarkdown', 'sourceDepuisMarkdown', 'versOctets', 'versTexte', 'ancrerApplications', 'idsApplications', 'verifierContenu', 'squelette', 'donneesSchema', 'joindrePiecesGenerees', 'rassemblerFaits', 'donneesNarration', 'narrationDegradee', 'lignesDeFaits', 'nomDossier', 'versionSuivante', 'empreinteTexte', 'lireVtt', 'lireTexte', 'lireTranscriptionTexte', 'nettoyer', 'nomTranscription', 'transcriptionVersMarkdown', 'transcriptionDepuisMarkdown', 'empreinteTranscription', 'mentionEnregistrement', 'texteInvitation', 'lireTranscription', 'lirePropositions', 'reperePassage', 'texteCommentaireImporte', 'donneesTranscription', 'verifierSortieTranscription', 'motifTrace', 'nomPropositions', 'propositionsVersMarkdown', 'propositionsDepuisMarkdown', 'estDecision', 'decisionsDeRegle', 'plafonner', 'reglesEnEcart', 'comparablesPour', 'candidats', 'donneesJurisprudence', 'verifierSortieJurisprudence', 'delimiter', 'estimerJetons', 'construireContexte', 'texteFichier', 'resultatDelimite', 'creerRegistre', 'outilsDisponibles', 'definitionModele', 'plafonnerResultat', 'appelerTour', 'majConversation', 'tourEnCours', 'contratDepotConversations', 'creerObjet', 'estRef', 'ordreExecution', 'resoudre', 'decrireType', 'resumeTypesCreables', 'verifierProposition', 'synthetiser', 'construireProposition', 'vueProposition', 'decrireTypeOutil'])
 
 describe('contrôle d\'accès dans chaque use case', () => {
   it('garde : chaque use case exporté est déclaré dans la matrice et dans ce test', () => {

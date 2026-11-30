@@ -1,6 +1,6 @@
 import {
   AssistantFactice, ConnaissanceMemoire, DepotConversationsMemoire, DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, JournalIaMemoire, NotificationMemoire,
-  ParametrageNotificationsMemoire, RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, type TourScripte, type Utilisateur,
+  AleatoireFixe, ParametrageNotificationsMemoire, RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire, type TourScripte, type Utilisateur,
 } from '@cadre/application'
 import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
@@ -28,13 +28,13 @@ const demarrer = async (tours: readonly (TourScripte | { code: "assistant_indisp
       depot, index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(),
       preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(), assistant, traces, rendu: new RenduFactice(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
-      conversationnel: assistant, conversations, connaissance: new ConnaissanceMemoire(),
+      conversationnel: assistant, conversations, connaissance: new ConnaissanceMemoire(), aleatoire: new AleatoireFixe(),
     },
   })
   const post = (url: string, payload: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url, headers: auth(qui), payload: payload as object })
   const get = (url: string, qui = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
   const creer = async (qui = 'arch'): Promise<string> => (await post('/commandes/creerConversation', {}, qui)).json<{ id: string }>().id
-  return { post, get, creer, serveur, traces, conversations }
+  return { post, get, creer, serveur, traces, conversations, depot }
 }
 
 const evenements = (corps: string): { type: string; [k: string]: unknown }[] =>
@@ -131,5 +131,70 @@ describe('POST /chat/messages (flux SSE)', () => {
     expect(evenements(r.body).map((e) => e.type)).toEqual(['debut', 'erreur', 'fin'])
     expect(r.body).not.toContain('secret interne')
     expect((await a.get(`/chat/conversations/${id}`)).json()).toMatchObject({ enCours: false })
+  })
+})
+
+const MD = Buffer.from('# Cible\n\nLe portail partenaires est une initiative.\n').toString('base64')
+const PROPOSE = { objets: [{ cle: 'o1', type: 'initiative', champs: { titre: 'Portail partenaires', categorie: 'evolution' } }] }
+
+describe('POST /commandes/deposerFichierChat', () => {
+  it('dépose un fichier md (architecte), le refuse à un lecteur, à un autre utilisateur, hors liste et mal formé', async () => {
+    const a = await demarrer()
+    const id = await a.creer()
+    const ok = await a.post('/commandes/deposerFichierChat', { conversation: id, nom: 'cible.md', contenuBase64: MD })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.json()).toMatchObject({ id: 'F1', nom: 'cible.md', format: 'md' })
+    expect(JSON.stringify(ok.json())).not.toContain('portail')
+    expect((await a.post('/commandes/deposerFichierChat', { conversation: id, nom: 'x.exe', contenuBase64: MD })).statusCode).toBe(422)
+    expect((await a.post('/commandes/deposerFichierChat', { conversation: id, nom: 'cible.md', contenuBase64: MD }, 'lecteur')).statusCode).toBe(403)
+    expect((await a.post('/commandes/deposerFichierChat', { conversation: id, nom: 'cible.md', contenuBase64: MD }, 'autre')).statusCode).toBe(404)
+    expect((await a.post('/commandes/deposerFichierChat', { conversation: '../x', nom: 'a.md', contenuBase64: MD })).statusCode).toBe(400)
+    expect((await a.post('/commandes/deposerFichierChat', { conversation: id, nom: 'a.md' })).statusCode).toBe(400)
+  })
+})
+
+describe('création par conversation (routes)', () => {
+  const proposer = async () => {
+    const a = await demarrer([{ appels: [{ nom: 'proposer_creation', entree: PROPOSE }] }])
+    const id = await a.creer()
+    await a.post('/chat/messages', { conversation: id, texte: 'Crée une initiative' })
+    const vue = (await a.get(`/chat/conversations/${id}`)).json<{ propositions: { id: string; jeton: string }[] }>()
+    return { a, id, p: vue.propositions[0] }
+  }
+  it('la proposition n\'écrit rien ; la confirmation crée avec l\'identité de l\'utilisateur ; une rejouée est refusée', async () => {
+    const { a, id, p } = await proposer()
+    expect(p?.jeton).toMatch(/^[0-9a-f]{48}$/)
+    expect(await a.depot.lister('initiative')).toEqual([])
+    const c = { conversation: id, proposition: 'PRO-1', jeton: p?.jeton }
+    const r = await a.post('/commandes/confirmerProposition', c)
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({ statut: 'executee', jeton: null, resultat: [{ cle: 'o1', id: 'INI-001' }] })
+    expect((await a.depot.lister('initiative'))[0]).toMatchObject({ creePar: 'a.durand', tags: ['chat-ia'] })
+    expect((await a.post('/commandes/confirmerProposition', c)).statusCode).toBe(409)
+  })
+  it('refuse : lecteur (403), autre utilisateur (404), mauvais jeton (400), corps invalide (400)', async () => {
+    const { a, id, p } = await proposer()
+    const c = { conversation: id, proposition: 'PRO-1', jeton: p?.jeton }
+    expect((await a.post('/commandes/confirmerProposition', c, 'lecteur')).statusCode).toBe(403)
+    expect((await a.post('/commandes/confirmerProposition', c, 'autre')).statusCode).toBe(404)
+    expect((await a.post('/commandes/confirmerProposition', { ...c, jeton: 'f'.repeat(48) })).statusCode).toBe(400)
+    expect((await a.post('/commandes/confirmerProposition', { ...c, extra: 1 })).statusCode).toBe(400)
+    expect(await a.depot.lister('initiative')).toEqual([])
+  })
+  it('annule, et modifie avec un nouveau jeton', async () => {
+    const { a, id, p } = await proposer()
+    const m = await a.post('/commandes/modifierProposition', { conversation: id, proposition: 'PRO-1', jeton: p?.jeton, modifications: [{ cle: 'o1', champs: { titre: 'Autre titre' } }] })
+    expect(m.statusCode).toBe(200)
+    expect(m.json<{ jeton: string }>().jeton).not.toBe(p?.jeton)
+    expect((await a.post('/commandes/confirmerProposition', { conversation: id, proposition: 'PRO-1', jeton: p?.jeton })).statusCode).toBe(400)
+    const x = await a.post('/commandes/annulerProposition', { conversation: id, proposition: 'PRO-1' })
+    expect(x.json()).toMatchObject({ statut: 'annulee', jeton: null })
+  })
+  it('le jeton n\'est rendu qu\'à son propriétaire et seulement tant que la proposition est en attente', async () => {
+    const { a, id, p } = await proposer()
+    await a.post('/commandes/confirmerProposition', { conversation: id, proposition: 'PRO-1', jeton: p?.jeton })
+    const vue = (await a.get(`/chat/conversations/${id}`)).json<{ propositions: { jeton: string | null }[] }>()
+    expect(vue.propositions[0]?.jeton).toBeNull()
+    expect((await a.get(`/chat/conversations/${id}`, 'autre')).statusCode).toBe(404)
   })
 })
