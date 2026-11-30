@@ -2,7 +2,7 @@
 id: CAP-03
 type: capacite
 statut: active
-niveau: domaine
+niveau: zone
 parent: null
 responsable_metier: null
 maturite_actuelle: null
@@ -20,4 +20,4 @@ pieces_jointes: []
 ---
 ## Description
 
-Pilotage et support, reprise de la carte des capacités existante.
+Pilotage et support (zone fonctionnelle) : exemple fictif de la carte des capacités.

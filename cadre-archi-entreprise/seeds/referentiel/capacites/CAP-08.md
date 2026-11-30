@@ -2,13 +2,13 @@
 id: CAP-08
 type: capacite
 statut: active
-niveau: capacite
+niveau: quartier
 parent: CAP-03
 responsable_metier: j.roux
-maturite_actuelle: 3
-maturite_cible: 3
-criticite: moyenne
-titre: Gestion des contrats
+maturite_actuelle: null
+maturite_cible: null
+criticite: null
+titre: Finance et comptabilité
 tags: []
 cree_le: 2026-03-02
 cree_par: a.durand
@@ -20,4 +20,4 @@ pieces_jointes: []
 ---
 ## Description
 
-Gestion des contrats, reprise de la carte des capacités existante.
+Finance et comptabilité (quartier) : exemple fictif de la carte des capacités.

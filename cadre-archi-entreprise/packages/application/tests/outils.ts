@@ -30,7 +30,7 @@ export const objets = {
   application: (surcharge: object = {}) =>
     Objet.parse({ ...communs, id: 'APP-001', type: 'application', statut: 'actuelle', nature: 'progiciel', hebergement: 'on_premise', criticite: 'haute', titre: 'Gestion des contrats', ...surcharge }),
   capacite: (surcharge: object = {}) =>
-    Objet.parse({ ...communs, id: 'CAP-01', type: 'capacite', statut: 'active', niveau: 'domaine', titre: 'Relation client', ...surcharge }),
+    Objet.parse({ ...communs, id: 'CAP-01', type: 'capacite', statut: 'active', niveau: 'zone', titre: 'Frontaux et distribution', ...surcharge }),
   enjeu: (surcharge: object = {}) =>
     Objet.parse({ ...communs, id: 'ENJ-02', type: 'enjeu', statut: 'valide', origine: 'sdsi', titre: 'Distribution et partenaires', ...surcharge }),
   gap: (surcharge: object = {}) =>

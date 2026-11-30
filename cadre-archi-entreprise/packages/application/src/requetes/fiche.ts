@@ -1,11 +1,19 @@
-import { err, ok, type Lien, type LienGerable, type LienEntrant, type Objet, type ObjetId, type Result } from '@cadre/domaine'
+import { err, ok, type CapId, type Capacite, type Lien, type LienGerable, type LienEntrant, type Objet, type ObjetId, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { empreinteObjet } from '../commandes/empreinte.ts'
 import { avecStatutsAtteignables, statutsAtteignablesPour, type ResumeModifiable } from '../commandes/changer-statut.ts'
 import { liensGerablesPour } from '../commandes/gerer-lien.ts'
 import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import { resume, type DepsRequete } from './commun.ts'
+import { resume, tous, type DepsRequete } from './commun.ts'
+
+/** Une capacité vue depuis la fiche d'une autre : de quoi la nommer et y mener. */
+export type ResumeCapacite = { id: CapId; titre: string; niveau: Capacite['niveau']; statut: Capacite['statut'] }
+
+/** Place d'une capacité dans l'arborescence POS : ses ancêtres (de la zone au parent direct) et ses enfants directs. */
+export type HierarchieCapacite = { ancetres: readonly ResumeCapacite[]; enfants: readonly ResumeCapacite[] }
+
+const resumeCapacite = (c: Capacite): ResumeCapacite => ({ id: c.id, titre: c.titre, niveau: c.niveau, statut: c.statut })
 
 export type Fiche = {
   objet: Objet
@@ -19,8 +27,24 @@ export type Fiche = {
   liensGerables: readonly LienGerable[]
   /** Statuts que **cet utilisateur** peut choisir d'un clic sur le statut (vide : pas de menu). Le serveur revalide la transition et la cohérence. */
   statutsAtteignables: readonly string[]
+  /** Place dans l'arborescence POS, pour une capacité seulement (`null` pour les autres types). */
+  hierarchie: HierarchieCapacite | null
   /** Empreinte du contenu, à renvoyer à `ModifierObjet` pour détecter une modification concurrente. */
   empreinte: string
+}
+
+/** Ancêtres (remontés par `parent`, bornés contre un cycle de fichiers corrompus) et enfants directs, par ID. */
+const hierarchieDe = async (deps: DepsRequete, capacite: Capacite): Promise<HierarchieCapacite> => {
+  const ancetres: ResumeCapacite[] = []
+  let courant = capacite.parent
+  while (courant !== null && ancetres.length < 4) {
+    const lu = await deps.index.lire(courant)
+    if (lu?.type !== 'capacite') break
+    ancetres.unshift(resumeCapacite(lu))
+    courant = lu.parent
+  }
+  const enfants = (await tous(deps.index, 'capacite')).filter((c) => c.parent === capacite.id).sort((a, b) => a.id.localeCompare(b.id)).map(resumeCapacite)
+  return { ancetres, enfants }
 }
 
 /**
@@ -44,5 +68,6 @@ export const lireFiche =
       const source = await deps.index.lire(e.source)
       if (source !== undefined) entrants.push({ source: avecStatutsAtteignables(resume(source), acces.valeur), lien: e.lien })
     }
-    return ok({ objet, sortants, entrants, modifiable: champsModifiablesPour(objet, acces.valeur), liensGerables: liensGerablesPour(objet, acces.valeur), statutsAtteignables: statutsAtteignablesPour(objet, acces.valeur), empreinte: empreinteObjet(objet) })
+    const hierarchie = objet.type === 'capacite' ? await hierarchieDe(deps, objet) : null
+    return ok({ objet, sortants, entrants, modifiable: champsModifiablesPour(objet, acces.valeur), liensGerables: liensGerablesPour(objet, acces.valeur), statutsAtteignables: statutsAtteignablesPour(objet, acces.valeur), hierarchie, empreinte: empreinteObjet(objet) })
   }

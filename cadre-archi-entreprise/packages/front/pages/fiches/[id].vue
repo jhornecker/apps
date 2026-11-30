@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { construireFiche } from '~/utils/fiches/construire'
 import type { FicheApi, FicheVue } from '~/utils/fiches/types'
-import { estId, typeDeId } from '~/utils/ids'
+import { estId, lienFiche, typeDeId } from '~/utils/ids'
 import { rubriqueDeType } from '~/utils/menu'
 
 /** Fiche générique : le contenu vient de la configuration d'affichage du type, jamais d'un écran codé à la main. */
@@ -32,7 +32,12 @@ const charger = async (): Promise<void> => {
     const r = rubriqueDeType(fiche.value.type)
     definirEcran({
       titre: `${fiche.value.id} · ${fiche.value.titre}`,
-      fil: [...(r ? [{ libelle: t(`navigation.${r.cle}`), to: r.route }] : []), { libelle: fiche.value.id }],
+      fil: [
+        ...(r ? [{ libelle: t(`navigation.${r.cle}`), to: r.route }] : []),
+        // Capacité : zone > quartier > îlot, chacun menant à sa fiche.
+        ...(fiche.value.hierarchie?.ancetres ?? []).map((a) => ({ libelle: a.titre, to: lienFiche(a.id) })),
+        { libelle: fiche.value.id },
+      ],
     })
   } catch (e) {
     if (demande !== id.value) return
@@ -142,6 +147,26 @@ const type = computed(() => typeDeId(id.value))
           :id="fiche.id"
           @ouvrir="onglet = 'schemas'"
         />
+        <Carte
+          v-if="!edition && fiche.hierarchie && fiche.hierarchie.enfants.length > 0"
+          :titre="t('fiche.hierarchie.enfants')"
+        >
+          <ul
+            class="enfants"
+            data-test="enfants"
+          >
+            <li
+              v-for="e in fiche.hierarchie.enfants"
+              :key="e.id"
+            >
+              <IdLink
+                :id="e.id"
+                :titre="e.titre"
+              />
+              <span class="enfant-niveau">{{ t(`code.niveau_capacite.${e.niveau}`) }}</span>
+            </li>
+          </ul>
+        </Carte>
         <SectionLiens
           v-for="s in fiche.sections"
           :key="s.cle"
@@ -205,6 +230,8 @@ const type = computed(() => typeDeId(id.value))
 </template>
 
 <style scoped>
+.enfants { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.enfant-niveau { margin-left: 0.5rem; color: var(--texte-secondaire); font-size: 0.8125rem; }
 .fiche { display: grid; gap: 1.25rem; }
 .synthese { display: grid; gap: 1.25rem; }
 .attributs { display: grid; grid-template-columns: minmax(10rem, 14rem) 1fr; gap: 0.5rem 1.5rem; margin: 0; }

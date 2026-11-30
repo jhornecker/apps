@@ -38,6 +38,7 @@ const messageErreur = (e: unknown): string => {
   const code = lireErreurApi(e)
   if (code.code === 'import_refuse') return te(`import.refus.${String(code.raison ?? '')}`) ? t(`import.refus.${String(code.raison)}`) : t('import.refuse')
   if (code.code === 'validation' && code.detail === 'sortie_assistant_invalide') return t('import.sortie_invalide')
+  if (code.code === 'validation' && code.detail?.startsWith('assistant_erreur') === true) return t('import.assistant_erreur', { detail: code.detail })
   return te(`erreur.${code.code}`) ? t(`erreur.${code.code}`, { champ: code.chemin ?? '' }) : t('erreur.generique')
 }
 const chargerLots = async (): Promise<void> => {

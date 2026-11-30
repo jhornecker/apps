@@ -151,11 +151,11 @@ export const interpreter = (type: TypeImportable, brut: Readonly<Record<string, 
       erreurs.push({ colonne, code: 'valeur_invalide' })
     }
   }
-  // Hiérarchie d'une capacité lisible dans les cellules : un domaine n'a pas de parent, les autres niveaux en ont un.
+  // Hiérarchie d'une capacité lisible dans les cellules : une zone n'a pas de parent, les autres niveaux en ont un.
   if (type === 'capacite' && !erreurs.some((e) => e.colonne === 'niveau' || e.colonne === 'parent')) {
     const aParent = typeof champs['parent'] === 'string' || refsChamps.length > 0
-    if (champs['niveau'] === 'domaine' && aParent) erreurs.push({ colonne: 'parent', code: 'valeur_invalide' })
-    if (champs['niveau'] !== undefined && champs['niveau'] !== 'domaine' && !aParent) erreurs.push({ colonne: 'parent', code: 'requis' })
+    if (champs['niveau'] === 'zone' && aParent) erreurs.push({ colonne: 'parent', code: 'valeur_invalide' })
+    if (champs['niveau'] !== undefined && champs['niveau'] !== 'zone' && !aParent) erreurs.push({ colonne: 'parent', code: 'requis' })
   }
   return { id, champs, liens, refs, refsChamps, erreurs }
 }

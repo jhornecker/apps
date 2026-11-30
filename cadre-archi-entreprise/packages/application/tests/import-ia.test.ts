@@ -114,11 +114,11 @@ describe('ExtraireDepuisDocuments', () => {
     expect(await m.preparation.lister()).toEqual([])
   })
 
-  it('une autre erreur du fournisseur remonte, sans détail', async () => {
+  it('une autre erreur du fournisseur remonte, avec son seul statut HTTP', async () => {
     const { deps } = avec([])
     const m = monde()
     const r = await extraireDepuisDocuments({ ...m.deps, assistant: new AssistantFactice([{ code: 'assistant_erreur', statut: 500 }]), traces: deps.traces })({ documents: [fichier()] })
-    expect(r).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'assistant', detail: 'assistant_erreur' } })
+    expect(r).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'assistant', detail: 'assistant_erreur_http_500' } })
   })
 
   it('refuse les rôles autres que l\'architecte et journalise', async () => {

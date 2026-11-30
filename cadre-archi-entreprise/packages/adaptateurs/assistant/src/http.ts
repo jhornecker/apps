@@ -3,7 +3,8 @@ import type { ErreurAssistant } from '@cadre/application'
 
 export type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal: AbortSignal; redirect: 'error' }) => Promise<{ status: number; ok: boolean; json(): Promise<unknown> }>
 
-export const DELAI_DEFAUT_MS = 60_000
+/** Extraction d'une grande carte : plusieurs minutes possibles. Doit rester inférieur au délai des commandes du BFF (300 s). */
+export const DELAI_DEFAUT_MS = 240_000
 
 /**
  * POST JSON avec délai maximal. Aucune erreur ne porte l'URL, les en-têtes ni le corps (la clé n'en sort jamais) :
@@ -30,10 +31,21 @@ export const posterJson = async (
     return err({ code: 'assistant_indisponible' })
   }
   if (reponse.status === 429) return err({ code: 'quota_atteint' })
-  if (!reponse.ok) return err({ code: 'assistant_erreur', statut: reponse.status })
+  if (!reponse.ok) {
+    // Raison annoncée par le fournisseur (type et message court d'erreur), pour le journal seulement : jamais renvoyée à l'écran.
+    let raison: string | undefined
+    try {
+      const corpsErreur = (await reponse.json()) as { error?: { type?: unknown; message?: unknown } }
+      const { type, message } = corpsErreur.error ?? {}
+      if (typeof type === 'string' || typeof message === 'string') raison = `${typeof type === 'string' ? type : ''} ${typeof message === 'string' ? message : ''}`.trim().slice(0, 200)
+    } catch {
+      raison = undefined
+    }
+    return err({ code: 'assistant_erreur', statut: reponse.status, ...(raison === undefined ? {} : { raison }) })
+  }
   try {
     return ok(await reponse.json())
   } catch {
-    return err({ code: 'assistant_erreur', statut: reponse.status })
+    return err({ code: 'assistant_erreur', statut: reponse.status, raison: 'reponse_illisible' })
   }
 }

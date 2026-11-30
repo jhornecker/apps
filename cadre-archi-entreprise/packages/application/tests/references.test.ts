@@ -103,3 +103,22 @@ describe('ChercherReferences', () => {
     }
   })
 })
+
+describe('ChercherReferences : parent d\'une capacité, filtré sur le niveau attendu', () => {
+  it('ne propose que les capacités du niveau demandé (et actives si les statuts le demandent)', async () => {
+    const m = monde()
+    await m.poser(
+      objets.capacite({ id: 'CAP-01', titre: 'Zone A' }),
+      objets.capacite({ id: 'CAP-02', titre: 'Zone retirée', statut: 'retiree' }),
+      objets.capacite({ id: 'CAP-03', titre: 'Quartier A', niveau: 'quartier', parent: 'CAP-01' }),
+      objets.capacite({ id: 'CAP-04', titre: 'Îlot A', niveau: 'ilot', parent: 'CAP-03' }),
+      objets.capacite({ id: 'CAP-05', titre: 'Capacité A', niveau: 'capacite_metier', parent: 'CAP-04' }),
+    )
+    expect(await chercher(m, { texte: '', types: ['capacite'] })).toEqual(['CAP-01', 'CAP-02', 'CAP-03', 'CAP-04', 'CAP-05'])
+    expect(await chercher(m, { texte: '', types: ['capacite'], niveaux: ['zone'] })).toEqual(['CAP-01', 'CAP-02'])
+    expect(await chercher(m, { texte: '', types: ['capacite'], niveaux: ['zone'], statuts: ['active'] })).toEqual(['CAP-01'])
+    expect(await chercher(m, { texte: 'a', types: ['capacite'], niveaux: ['quartier'] })).toEqual(['CAP-03'])
+    expect(await chercher(m, { texte: '', types: ['capacite'], niveaux: ['ilot'] })).toEqual(['CAP-04'])
+    expect(await chercher(m, { texte: '', types: ['capacite'], niveaux: ['capacite_metier'] })).toEqual(['CAP-05'])
+  })
+})

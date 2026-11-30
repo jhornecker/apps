@@ -9,7 +9,7 @@
   },
   "depot": "Dépôt",
   "depot_aide": "Documents (.pptx, .docx, .pdf, .md) : l'assistant propose des objets. Ou un classeur .xlsx de gabarit, sans IA. Rien n'entre dans le référentiel avant votre acceptation.",
-  "depot_capacites": "Ces documents décrivent l'arborescence des capacités métier (domaines, capacités, sous-capacités) : l'assistant ne propose que des capacités.",
+  "depot_capacites": "Ces documents décrivent l'arborescence des capacités métier (zones fonctionnelles, quartiers, îlots, capacités métier) : l'assistant ne propose que des capacités.",
   "choisir": "Choisir un classeur .xlsx",
   "envoi": "Envoi…",
   "refuse": "Le fichier est refusé (format, macros, formules, taille ou structure).",
@@ -54,6 +54,7 @@
   "depot_trop": "Cinq documents au plus par dépôt.",
   "degrade": "L'assistant n'est pas disponible : aucun objet n'a été proposé. Utilisez les gabarits xlsx, qui fonctionnent sans IA.",
   "sortie_invalide": "L'assistant a rendu une réponse que le contrôle a rejetée : rien n'a été proposé. Relancez le dépôt.",
+  "assistant_erreur": "Le fournisseur de l'assistant a refusé ou mal répondu à l'appel ({detail}). Le détail est dans le journal de l'API (`assistant_echec`).",
   "refus": {
     "format": "Le document est refusé : format ou contenu non pris en charge.",
     "macros": "Le document contient des macros : il est refusé.",

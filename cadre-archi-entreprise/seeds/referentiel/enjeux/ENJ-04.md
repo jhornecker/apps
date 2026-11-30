@@ -14,7 +14,10 @@ modifie_le: 2026-09-14
 modifie_par: a.durand
 liens:
   - type: vise
-    cible: CAP-04
+    cible: CAP-11
+    niveau: null
+  - type: vise
+    cible: CAP-24
     niveau: null
 commentaires: []
 pieces_jointes: []

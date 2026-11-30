@@ -6,41 +6,57 @@ import { monde, objets } from './outils.ts'
 const ID = (v: string) => v as ObjetId
 
 describe('CreerCapacite', () => {
-  it('crée un domaine puis une capacité et une sous-capacité, avec des ID successifs', async () => {
+  it('crée une zone, un quartier, un îlot puis une capacité métier, avec des ID successifs', async () => {
     const m = monde()
-    const d = await creerCapacite(m.deps)({ titre: 'Relation client', niveau: 'domaine' })
-    expect(d.ok && d.valeur).toMatchObject({ id: 'CAP-01', statut: 'active', niveau: 'domaine', parent: null })
-    const c = await creerCapacite(m.deps)({ titre: 'Connaissance client', niveau: 'capacite', parent: 'CAP-01' as never, criticite: 'haute', maturiteActuelle: 2, maturiteCible: 4 })
-    expect(c.ok && c.valeur).toMatchObject({ id: 'CAP-02', parent: 'CAP-01', criticite: 'haute', maturiteCible: 4 })
-    const s = await creerCapacite(m.deps)({ titre: 'Segmentation', niveau: 'sous_capacite', parent: 'CAP-02' as never })
-    expect(s.ok && s.valeur.id).toBe('CAP-03')
-    const lue = await m.depot.lire('CAP-03' as never)
+    const z = await creerCapacite(m.deps)({ titre: 'Frontaux et distribution', niveau: 'zone' })
+    expect(z.ok && z.valeur).toMatchObject({ id: 'CAP-01', statut: 'active', niveau: 'zone', parent: null })
+    const q = await creerCapacite(m.deps)({ titre: 'Relation et connaissance client', niveau: 'quartier', parent: 'CAP-01' as never })
+    expect(q.ok && q.valeur).toMatchObject({ id: 'CAP-02', niveau: 'quartier', parent: 'CAP-01' })
+    const i = await creerCapacite(m.deps)({ titre: 'Gestion de la prospection', niveau: 'ilot', parent: 'CAP-02' as never, criticite: 'haute', maturiteActuelle: 2, maturiteCible: 4 })
+    expect(i.ok && i.valeur).toMatchObject({ id: 'CAP-03', parent: 'CAP-02', criticite: 'haute', maturiteCible: 4 })
+    const c = await creerCapacite(m.deps)({ titre: 'Qualifier un prospect', niveau: 'capacite_metier', parent: 'CAP-03' as never })
+    expect(c.ok && c.valeur).toMatchObject({ id: 'CAP-04', niveau: 'capacite_metier', parent: 'CAP-03' })
+    const lue = await m.depot.lire('CAP-04' as never)
     expect(lue.ok && lue.valeur.type).toBe('capacite')
   })
 
-  it('refuse un parent mal placé, manquant, inattendu, introuvable ou retiré', async () => {
+  it('refuse un parent mal placé, manquant, inattendu, introuvable ou retiré, à chaque niveau', async () => {
     const m = monde()
-    await m.poser(objets.capacite(), objets.capacite({ id: 'CAP-02', niveau: 'capacite', parent: 'CAP-01' }), objets.capacite({ id: 'CAP-03', statut: 'retiree' }))
+    await m.poser(
+      objets.capacite(), objets.capacite({ id: 'CAP-02', niveau: 'quartier', parent: 'CAP-01' }), objets.capacite({ id: 'CAP-03', niveau: 'ilot', parent: 'CAP-02' }),
+      objets.capacite({ id: 'CAP-04', niveau: 'capacite_metier', parent: 'CAP-03' }), objets.capacite({ id: 'CAP-05', statut: 'retiree' }),
+    )
     const refus = (e: Parameters<ReturnType<typeof creerCapacite>>[0]) => creerCapacite(m.deps)(e)
-    expect(await refus({ titre: 'x', niveau: 'sous_capacite', parent: 'CAP-01' as never })).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'parent_niveau' } })
-    expect(await refus({ titre: 'x', niveau: 'capacite' })).toMatchObject({ ok: false, erreur: { detail: 'parent_requis' } })
-    expect(await refus({ titre: 'x', niveau: 'domaine', parent: 'CAP-01' as never })).toMatchObject({ ok: false, erreur: { detail: 'parent_interdit' } })
-    expect(await refus({ titre: 'x', niveau: 'capacite', parent: 'CAP-99' as never })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
-    expect(await refus({ titre: 'x', niveau: 'capacite', parent: 'ENJ-02' as never })).toMatchObject({ ok: false, erreur: { detail: 'parent_niveau' } })
-    expect(await refus({ titre: 'x', niveau: 'capacite', parent: 'CAP-03' as never })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    const niveau = { code: 'validation', detail: 'parent_niveau' }
+    // zone : aucun parent
+    expect(await refus({ titre: 'x', niveau: 'zone', parent: 'CAP-01' as never })).toMatchObject({ ok: false, erreur: { detail: 'parent_interdit' } })
+    // quartier : une zone
+    expect(await refus({ titre: 'x', niveau: 'quartier' })).toMatchObject({ ok: false, erreur: { detail: 'parent_requis' } })
+    expect(await refus({ titre: 'x', niveau: 'quartier', parent: 'CAP-02' as never })).toMatchObject({ ok: false, erreur: niveau })
+    // îlot : un quartier
+    expect(await refus({ titre: 'x', niveau: 'ilot' })).toMatchObject({ ok: false, erreur: { detail: 'parent_requis' } })
+    expect(await refus({ titre: 'x', niveau: 'ilot', parent: 'CAP-01' as never })).toMatchObject({ ok: false, erreur: niveau })
+    // capacité métier : un îlot
+    expect(await refus({ titre: 'x', niveau: 'capacite_metier' })).toMatchObject({ ok: false, erreur: { detail: 'parent_requis' } })
+    expect(await refus({ titre: 'x', niveau: 'capacite_metier', parent: 'CAP-02' as never })).toMatchObject({ ok: false, erreur: niveau })
+    expect(await refus({ titre: 'x', niveau: 'capacite_metier', parent: 'CAP-04' as never })).toMatchObject({ ok: false, erreur: niveau })
+    // parent introuvable, d'un autre type, retiré
+    expect(await refus({ titre: 'x', niveau: 'quartier', parent: 'CAP-99' as never })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    expect(await refus({ titre: 'x', niveau: 'quartier', parent: 'ENJ-02' as never })).toMatchObject({ ok: false, erreur: niveau })
+    expect(await refus({ titre: 'x', niveau: 'quartier', parent: 'CAP-05' as never })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
   })
 
   it('refuse un titre vide et une maturité hors de 1 à 5, sans rien écrire', async () => {
     const m = monde()
-    expect((await creerCapacite(m.deps)({ titre: '  ', niveau: 'domaine' })).ok).toBe(false)
-    expect((await creerCapacite(m.deps)({ titre: 'x', niveau: 'domaine', maturiteActuelle: 6 })).ok).toBe(false)
+    expect((await creerCapacite(m.deps)({ titre: '  ', niveau: 'zone' })).ok).toBe(false)
+    expect((await creerCapacite(m.deps)({ titre: 'x', niveau: 'zone', maturiteActuelle: 6 })).ok).toBe(false)
     expect(await m.depot.lister('capacite')).toEqual([])
   })
 
   it('est réservé à l’architecte', async () => {
     for (const role of ['decideur', 'porteur', 'lecteur'] as const) {
       const m = monde([role])
-      expect(await creerCapacite(m.deps)({ titre: 'x', niveau: 'domaine' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+      expect(await creerCapacite(m.deps)({ titre: 'x', niveau: 'zone' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
     }
   })
 })
@@ -74,7 +90,7 @@ describe('liens et modification d’une capacité', () => {
 
   it('se modifie par la liste blanche, jamais le niveau ni le parent', async () => {
     const m = monde()
-    await m.poser(objets.capacite({ niveau: 'capacite', parent: 'CAP-09' }))
+    await m.poser(objets.capacite({ niveau: 'quartier', parent: 'CAP-09' }))
     const ok = await modifierObjet(m.deps)({ id: ID('CAP-01'), champs: { titre: 'Autre libellé', maturiteCible: 5, criticite: 'haute' } })
     expect(ok.ok && ok.valeur).toMatchObject({ titre: 'Autre libellé', maturiteCible: 5, criticite: 'haute' })
     for (const champ of ['parent', 'niveau', 'statut', 'liens']) {
@@ -84,8 +100,8 @@ describe('liens et modification d’une capacité', () => {
 
   it('se liste avec ses colonnes', async () => {
     const m = monde()
-    await m.poser(objets.capacite(), objets.capacite({ id: 'CAP-02', niveau: 'capacite', parent: 'CAP-01', criticite: 'haute' }))
-    const r = await listerObjets(m.deps)({ type: 'capacite', filtres: { niveau: 'capacite' } })
-    expect(r.ok && r.valeur.map((l) => [l.id, l.extrait])).toEqual([['CAP-02', { niveau: 'capacite', parent: 'CAP-01', responsableMetier: null, criticite: 'haute' }]])
+    await m.poser(objets.capacite(), objets.capacite({ id: 'CAP-02', niveau: 'quartier', parent: 'CAP-01', criticite: 'haute' }))
+    const r = await listerObjets(m.deps)({ type: 'capacite', filtres: { niveau: 'quartier' } })
+    expect(r.ok && r.valeur.map((l) => [l.id, l.extrait])).toEqual([['CAP-02', { niveau: 'quartier', parent: 'CAP-01', responsableMetier: null, criticite: 'haute' }]])
   })
 })

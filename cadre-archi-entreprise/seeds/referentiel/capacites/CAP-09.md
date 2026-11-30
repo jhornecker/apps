@@ -2,13 +2,13 @@
 id: CAP-09
 type: capacite
 statut: active
-niveau: capacite
+niveau: quartier
 parent: CAP-03
 responsable_metier: m.martin
-maturite_actuelle: 2
-maturite_cible: 3
-criticite: basse
-titre: Gestion documentaire
+maturite_actuelle: null
+maturite_cible: null
+criticite: null
+titre: Données, documents et conformité
 tags: []
 cree_le: 2026-03-02
 cree_par: a.durand
@@ -20,4 +20,4 @@ pieces_jointes: []
 ---
 ## Description
 
-Gestion documentaire, reprise de la carte des capacités existante.
+Données, documents et conformité (quartier) : exemple fictif de la carte des capacités.

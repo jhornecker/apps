@@ -43,7 +43,7 @@ export class AssistantCompatibleOpenAi implements Assistant {
     if (!r.ok) return r
     const lu = Reponse.safeParse(r.valeur)
     const contenu = lu.success ? lu.data.choices[0]?.message.content : null
-    if (!lu.success || contenu === null || contenu === undefined) return err({ code: 'assistant_erreur' })
+    if (!lu.success || contenu === null || contenu === undefined) return err({ code: 'assistant_erreur', raison: lu.success ? 'sans_contenu' : 'reponse_illisible' })
     return ok({
       contenu, modele: lu.data.model ?? this.o.modele, versionPrompt: prompt.version,
       jetonsEntree: lu.data.usage?.prompt_tokens ?? 0, jetonsSortie: lu.data.usage?.completion_tokens ?? 0,

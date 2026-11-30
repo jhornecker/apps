@@ -2,13 +2,13 @@
 id: CAP-01
 type: capacite
 statut: active
-niveau: domaine
+niveau: zone
 parent: null
 responsable_metier: null
 maturite_actuelle: null
 maturite_cible: null
 criticite: null
-titre: Relation client
+titre: Frontaux et distribution
 tags: []
 cree_le: 2026-03-02
 cree_par: a.durand
@@ -20,4 +20,4 @@ pieces_jointes: []
 ---
 ## Description
 
-Relation client, reprise de la carte des capacités existante.
+Frontaux et distribution (zone fonctionnelle) : exemple fictif de la carte des capacités.

@@ -1,4 +1,4 @@
-import { err, ok, TYPES_OBJET, type DateIso, type Result, type TypeObjet } from '@cadre/domaine'
+import { err, ok, TYPES_OBJET, type DateIso, type NiveauCapacite, type Result, type TypeObjet } from '@cadre/domaine'
 import { estDecidable, validation, type ErreurCommande } from '../commandes/commun.ts'
 import type { ResumeObjet } from '../ports/index-objets.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -50,6 +50,8 @@ export const chercherReferences =
     types: readonly TypeObjet[]
     statuts?: readonly string[]
     limite?: number
+    /** Capacités seulement : ne propose que ces niveaux (le parent attendu d'une nouvelle capacité). Sans effet sur les autres types. */
+    niveaux?: readonly NiveauCapacite[]
     /** `ordre_du_jour` : ne propose que ce qu'on peut mettre à l'ordre du jour d'une revue (ADR décidables, initiatives non closes). */
     pour?: 'ordre_du_jour' | undefined
   }): Promise<Result<readonly ResumeReference[], ErreurCommande>> => {
@@ -70,6 +72,10 @@ export const chercherReferences =
     for (const type of entree.types) {
       for (const r of await deps.index.lister(type)) {
         if (statuts !== undefined && !statuts.has(r.statut)) continue
+        if (type === 'capacite' && entree.niveaux !== undefined) {
+          const capacite = await deps.index.lire(r.id)
+          if (capacite?.type !== 'capacite' || !entree.niveaux.includes(capacite.niveau)) continue
+        }
         if (entree.pour === 'ordre_du_jour') {
           if (type === 'initiative' && (r.statut === 'cloturee' || r.statut === 'abandonnee')) continue
           if (type === 'adr') {

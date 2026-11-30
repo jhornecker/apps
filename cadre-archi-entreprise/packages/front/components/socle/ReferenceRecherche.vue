@@ -19,6 +19,8 @@ const props = defineProps<{
   statuts?: readonly string[] | undefined
   /** Valeurs littérales proposées en plus des objets (`fin_instruction`), retenues telles quelles. */
   fixes?: readonly string[] | undefined
+  /** Capacités : niveaux proposés (le parent attendu d'une nouvelle capacité) ; un changement de niveaux vide la recherche. */
+  niveaux?: readonly string[] | undefined
   /** `ordre_du_jour` : seulement ce qui peut être mis à l'ordre du jour d'une revue (le serveur filtre). */
   pour?: 'ordre_du_jour' | undefined
   /** `id` de l'`input`, pour que le `<label for>` du formulaire le désigne. */
@@ -28,7 +30,9 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ 'update:modelValue': [id: string]; selectionne: [objet: Reference] }>()
 const { t, te, d } = useI18n()
-const { suggestions, etat, actif, chercher, saisir, arreter } = useReferences(useApi().lire, () => ({ types: props.types, statuts: props.statuts, pour: props.pour }))
+const { suggestions, etat, actif, chercher, saisir, arreter } = useReferences(useApi().lire, () => ({ types: props.types, statuts: props.statuts, pour: props.pour, niveaux: props.niveaux }))
+// Les niveaux proposés changent (le parent d'un autre niveau est attendu) : les suggestions déjà reçues ne conviennent plus.
+watch(() => props.niveaux?.join(','), () => { suggestions.value = []; arreter() })
 
 const base = useId()
 const liste = `${base}-liste`

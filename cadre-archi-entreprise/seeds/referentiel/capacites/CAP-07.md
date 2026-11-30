@@ -2,13 +2,13 @@
 id: CAP-07
 type: capacite
 statut: active
-niveau: capacite
-parent: CAP-03
+niveau: quartier
+parent: CAP-02
 responsable_metier: l.petit
-maturite_actuelle: 3
-maturite_cible: 4
-criticite: haute
-titre: Facturation
+maturite_actuelle: null
+maturite_cible: null
+criticite: null
+titre: Sinistres et prestations
 tags: []
 cree_le: 2026-03-02
 cree_par: a.durand
@@ -20,4 +20,4 @@ pieces_jointes: []
 ---
 ## Description
 
-Facturation, reprise de la carte des capacités existante.
+Sinistres et prestations (quartier) : exemple fictif de la carte des capacités.

@@ -33,6 +33,13 @@ export type DepsRoutes = Omit<DepsApplication, 'identite'>
 const sortieObjet = Objet
 const optionnel = <T extends z.ZodType>(s: T) => s.optional()
 
+/** Ligne de journal d'un refus : route, code et raison seulement (jamais le corps de la requête, ni un contenu de document). */
+const journaliserRefus = (reponse: FastifyReply, evenement: string, erreur: unknown): void => {
+  const e = (typeof erreur === 'object' && erreur !== null ? erreur : {}) as Record<string, unknown>
+  const champs = Object.fromEntries(['code', 'raison', 'chemin', 'detail'].flatMap((k) => (typeof e[k] === 'string' ? [[k, e[k]]] : [])))
+  console.warn(JSON.stringify({ evenement, route: reponse.request.url.split('?')[0], statut: reponse.statusCode, ...champs }))
+}
+
 /** Réponse commune : succès validé par le schéma de sortie, ou erreur traduite. */
 const repondre = async <S>(
   reponse: FastifyReply,
@@ -40,10 +47,19 @@ const repondre = async <S>(
   sortie: z.ZodType<S>,
   succes = 200,
 ): Promise<FastifyReply> => {
-  if (!resultat.ok) return reponse.code(statutHttp(resultat.erreur)).send(corpsErreur(resultat.erreur))
+  if (!resultat.ok) {
+    const statut = statutHttp(resultat.erreur)
+    reponse.code(statut)
+    journaliserRefus(reponse, 'commande_refusee', resultat.erreur)
+    return reponse.send(corpsErreur(resultat.erreur))
+  }
   const valide = sortie.safeParse(resultat.valeur)
   // Une sortie hors schéma est un défaut du serveur : rien n'en sort.
-  if (!valide.success) return reponse.code(500).send({ erreur: { code: 'sortie_invalide' } })
+  if (!valide.success) {
+    reponse.code(500)
+    journaliserRefus(reponse, 'sortie_invalide', { code: 'sortie_invalide' })
+    return reponse.send({ erreur: { code: 'sortie_invalide' } })
+  }
   return reponse.code(succes).send(valide.data)
 }
 
@@ -261,9 +277,10 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     types: liste(8).pipe(z.array(TypeObjet).min(1)),
     statuts: liste(10).optional(),
     limite: z.coerce.number().int().min(1).max(20).optional(),
+    niveaux: liste(4).pipe(z.array(NiveauCapacite)).optional(),
     pour: z.literal('ordre_du_jour').optional(),
   }), SortieReferences, (c, e) => c.chercherReferences({
-    texte: e.texte, types: e.types, ...(e.statuts === undefined ? {} : { statuts: e.statuts }), ...(e.limite === undefined ? {} : { limite: e.limite }), ...(e.pour === undefined ? {} : { pour: e.pour }),
+    texte: e.texte, types: e.types, ...(e.statuts === undefined ? {} : { statuts: e.statuts }), ...(e.limite === undefined ? {} : { limite: e.limite }), ...(e.niveaux === undefined ? {} : { niveaux: e.niveaux }), ...(e.pour === undefined ? {} : { pour: e.pour }),
   }))
   lecture(serveur, deps, '/recherche', z.object({ texte: z.string() }), SortieResumes, (c, e) => c.rechercher(e))
 

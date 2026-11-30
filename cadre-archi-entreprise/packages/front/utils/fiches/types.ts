@@ -1,4 +1,5 @@
 import type { TypeObjet } from '~/composables/useI18nStatut'
+import type { HierarchieApi } from '~/utils/capacites'
 
 /** Forme de la réponse de `GET /objets/:id` (LireFiche) telle que le front la lit : le contrat complet est côté API. */
 export type ResumeApi = { id: string; type: TypeObjet; titre: string; statut: string; /** Statuts choisissables d'un clic sur la pastille (vide ou absent : non modifiable). */ statutsAtteignables?: readonly string[]; /** Champs modifiables sur place par cet utilisateur (listes). */ modifiable?: readonly string[] }
@@ -24,6 +25,8 @@ export type FicheApi = {
   statutsAtteignables?: readonly string[]
   /** Liens que l'utilisateur peut ajouter ou retirer maintenant (type de lien, types de cibles) ; vide ou absent : listes en lecture seule. */
   liensGerables?: readonly { lien: string; cibles: readonly TypeObjet[] }[]
+  /** Place d'une capacité dans l'arborescence POS ; `null` pour les autres types. */
+  hierarchie?: HierarchieApi | null
   /** Empreinte du contenu, renvoyée à `modifierObjet` pour détecter une modification concurrente. */
   empreinte?: string
 }
@@ -73,4 +76,6 @@ export type FicheVue = {
   brut: ObjetApi
   modifiable: readonly string[]
   empreinte: string | null
+  /** Ancêtres et enfants d'une capacité ; `null` pour les autres types. */
+  hierarchie: HierarchieApi | null
 }

@@ -4,7 +4,7 @@ import { urlReferences, type Reference } from '~/utils/references'
 
 export const REFERENCES_DELAI_MS = 200
 
-export type CibleReferences = { readonly types: readonly TypeObjet[]; readonly statuts?: readonly string[] | undefined; readonly pour?: 'ordre_du_jour' | undefined }
+export type CibleReferences = { readonly types: readonly TypeObjet[]; readonly statuts?: readonly string[] | undefined; readonly pour?: 'ordre_du_jour' | undefined; readonly niveaux?: readonly string[] | undefined }
 
 /**
  * Suggestions d'un champ de recherche d'objet lié. Saisie temporisée ; la réponse d'une frappe périmée est ignorée ;
@@ -22,9 +22,9 @@ export const useReferences = (lire: <T>(chemin: string) => Promise<T>, cible: ()
 
   const chercher = async (saisie: string): Promise<void> => {
     const numero = ++courante
-    const { types, statuts, pour } = cible()
+    const { types, statuts, pour, niveaux } = cible()
     const texte = saisie.trim()
-    const cle = `${types.join(',')}|${(statuts ?? []).join(',')}|${pour ?? ''}|${texte.toLowerCase()}`
+    const cle = `${types.join(',')}|${(statuts ?? []).join(',')}|${pour ?? ''}|${(niveaux ?? []).join(',')}|${texte.toLowerCase()}`
     actif.value = -1
     const connu = cache.get(cle)
     if (connu !== undefined) {
@@ -34,7 +34,7 @@ export const useReferences = (lire: <T>(chemin: string) => Promise<T>, cible: ()
     }
     etat.value = 'chargement'
     try {
-      const r = await lire<Reference[]>(urlReferences(texte, types, statuts, undefined, pour))
+      const r = await lire<Reference[]>(urlReferences(texte, types, statuts, undefined, pour, niveaux))
       if (numero !== courante) return
       cache.set(cle, r)
       suggestions.value = r

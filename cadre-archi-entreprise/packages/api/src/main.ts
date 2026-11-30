@@ -53,8 +53,9 @@ try {
     tailleMaxImport: configuration.tailleMaxImport,
     rendu: new RenduDocumentsHttp({ url: configuration.rendu.url, delaiMs: configuration.rendu.delaiMs, langue: configuration.rendu.langue, client: configuration.rendu.client }),
     // IA : sans fournisseur configuré, `assistant.actif` est faux et tout passe en mode dégradé.
-    assistant: await creerAssistant(source),
+    assistant: await creerAssistant(source, { journaliser: (l) => console.warn(l) }),
     traces: new JournalIaFichier(configuration.fichierTracesIa),
+    diagnostic: (e: Readonly<Record<string, string | number | boolean>>) => console.warn(JSON.stringify(e)),
     transcriptions: transcriptions.sources,
     fournisseurDefaut: transcriptions.defaut,
     notification,

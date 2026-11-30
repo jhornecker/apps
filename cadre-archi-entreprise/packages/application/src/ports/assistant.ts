@@ -23,12 +23,14 @@ export type ReponseAssistant = {
   readonly versionPrompt: string
   readonly jetonsEntree: number
   readonly jetonsSortie: number
+  /** Raison d'arrêt annoncée par le fournisseur (`end_turn`, `max_tokens`…), pour le diagnostic. */
+  readonly arret?: string
 }
 
 export type ErreurAssistant =
   | { readonly code: 'assistant_indisponible' }
   | { readonly code: 'quota_atteint' }
-  | { readonly code: 'assistant_erreur'; readonly statut?: number }
+  | { readonly code: 'assistant_erreur'; readonly statut?: number; readonly raison?: string }
 
 /** Seul point d'accès à un LLM. `actif: false` : mode dégradé (aucun appel n'est tenté). */
 export interface Assistant {

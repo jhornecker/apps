@@ -22,6 +22,10 @@ const envoi = ref(false)
 const nom = (cle: string): string => cle.replaceAll('.', '_')
 /** Libellé d'un champ : propre à l'action, sinon `action.champ.*`, sinon le libellé du champ d'objet (`fiche.champ.*`), sinon la clé. */
 const libelleChamp = (cle: string): string => {
+  // Parent d'une capacité : « Quartier parent » plutôt qu'un générique, selon le niveau choisi.
+  const dependant = props.action.champs.find((c) => c.cle === cle && c.niveauParent !== undefined)
+  const attendu = dependant?.niveauParent?.parNiveau[String(saisie.value[dependant.niveauParent.cle] ?? '')]
+  if (attendu !== undefined && te(`action.parent_attendu.${attendu}`)) return t(`action.parent_attendu.${attendu}`)
   const dernier = cle.split('.').pop() ?? cle
   // Libellé propre à l'action (`action.libelle.<action>.<champ>`) : « ADR à inscrire » plutôt que le générique « ID ».
   const propre = `action.libelle.${props.action.cle}.${nom(cle)}`
@@ -44,6 +48,17 @@ const optionsDe = (c: ChampForm): readonly string[] =>
 for (const c of props.action.champs) {
   const parent = c.dependDe?.cle
   if (parent !== undefined) watch(() => saisie.value[parent], () => { saisie.value[c.cle] = '' })
+}
+
+// Même principe pour un parent de capacité : changer le niveau efface le parent retenu, qui n'aurait plus le bon niveau.
+for (const c of props.action.champs) {
+  const niveau = c.niveauParent?.cle
+  if (niveau !== undefined) watch(() => saisie.value[niveau], () => { saisie.value[c.cle] = '' })
+}
+/** Niveau de capacité que doit avoir l'objet désigné par ce champ, selon le champ dont il dépend ; absent : pas de filtre. */
+const niveauxDe = (c: ChampForm): readonly string[] | undefined => {
+  const attendu = c.niveauParent?.parNiveau[String(saisie.value[c.niveauParent.cle] ?? '')]
+  return attendu === undefined ? undefined : [attendu]
 }
 
 const libelleOption = (espace: string, code: string): string => (te(`choix.${espace}.${code}`) ? t(`choix.${espace}.${code}`) : code)
@@ -117,6 +132,7 @@ const valider = async (): Promise<void> => {
           :model-value="String(saisie[c.cle] ?? '')"
           :types="c.types"
           :statuts="c.statuts"
+          :niveaux="niveauxDe(c)"
           :fixes="c.fixes"
           :invalide="Boolean(erreursChamp[c.cle])"
           :decrit="erreursChamp[c.cle] ? `e-${nom(c.cle)}` : undefined"

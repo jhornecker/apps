@@ -7,8 +7,12 @@ import { delimiter, type Prompt } from './prompts.ts'
 const Reponse = z.object({
   model: z.string().optional(),
   content: z.array(z.object({ type: z.string(), text: z.string().optional() })),
+  stop_reason: z.string().nullish(),
   usage: z.object({ input_tokens: z.number(), output_tokens: z.number() }).optional(),
 })
+
+/** Réponse structurée longue (carte de capacités) et modèles qui « réfléchissent » : 4096 était trop court. */
+export const MAX_JETONS_DEFAUT = 16_000
 
 export type OptionsAnthropic = {
   readonly url: string
@@ -16,6 +20,8 @@ export type OptionsAnthropic = {
   readonly cle: string
   readonly delaiMs?: number | undefined
   readonly maxJetons?: number | undefined
+  /** Désactive la réflexion interne du modèle (`thinking: disabled`) : plus de jetons pour la réponse, plus rapide. */
+  readonly sansReflexion?: boolean | undefined
   readonly fetch: Fetch
   readonly prompts: Readonly<Record<DemandeAssistant['usage'], Prompt>>
 }
@@ -33,7 +39,8 @@ export class AssistantAnthropic implements Assistant {
       { 'x-api-key': this.o.cle, 'anthropic-version': '2023-06-01' },
       {
         model: this.o.modele,
-        max_tokens: this.o.maxJetons ?? 4096,
+        max_tokens: this.o.maxJetons ?? MAX_JETONS_DEFAUT,
+        ...(this.o.sansReflexion === true ? { thinking: { type: 'disabled' } } : {}),
         system: `${prompt.texte}\n\nSchéma JSON de la sortie :\n${JSON.stringify(demande.schemaSortie)}`,
         messages: [{ role: 'user', content: delimiter(demande.donnees) }],
       },
@@ -42,10 +49,12 @@ export class AssistantAnthropic implements Assistant {
     if (!r.ok) return r
     const lu = Reponse.safeParse(r.valeur)
     const texte = lu.success ? lu.data.content.find((c) => c.type === 'text')?.text : undefined
-    if (!lu.success || texte === undefined) return err({ code: 'assistant_erreur' })
+    if (!lu.success) return err({ code: 'assistant_erreur', raison: 'reponse_illisible' })
+    if (texte === undefined) return err({ code: 'assistant_erreur', raison: lu.data.stop_reason === 'max_tokens' ? 'tronquee_sans_texte' : `sans_texte_${lu.data.stop_reason ?? 'inconnu'}` })
     return ok({
       contenu: texte, modele: lu.data.model ?? this.o.modele, versionPrompt: prompt.version,
       jetonsEntree: lu.data.usage?.input_tokens ?? 0, jetonsSortie: lu.data.usage?.output_tokens ?? 0,
+      ...(lu.data.stop_reason === undefined || lu.data.stop_reason === null ? {} : { arret: lu.data.stop_reason }),
     })
   }
 }

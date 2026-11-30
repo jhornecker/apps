@@ -6,42 +6,52 @@ import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, type DepsRequete } from './commun.ts'
 
-export type CelluleCapacite = {
+/** Ce que la carte dit d'une capacité, à tout niveau : calculé sur elle-même et sur tout ce qu'elle contient. */
+export type NoeudCapacite = {
   id: CapId
   titre: string
   criticite: Capacite['criticite']
-  /** Applications qui servent la capacité ou l'une de ses sous-capacités (décommissionnées exclues). */
+  /** Applications qui servent la capacité ou l'un de ses descendants actifs (décommissionnées exclues). */
   nbApplications: number
-  nbSousCapacites: number
   couverture: CouvertureCapacite
   /** Classement TIME le plus sévère des applications servantes ; `null` si aucune n'est classée. */
   time: ClassementTime | null
-  /** Gaps `ouvert` qui portent sur la capacité ou l'une de ses sous-capacités. */
+  /** Gaps `ouvert` qui portent sur la capacité ou l'un de ses descendants actifs. */
   gapsOuverts: number
 }
+export type IlotCarte = NoeudCapacite & { capacitesMetier: readonly NoeudCapacite[] }
+export type QuartierCarte = NoeudCapacite & { ilots: readonly IlotCarte[] }
+export type ZoneCarte = NoeudCapacite & { quartiers: readonly QuartierCarte[] }
+
+/** Niveau d'une capacité signalée par une alerte : l'unité d'une alerte est la capacité métier, ou l'îlot qui n'en a aucune. */
+export type NiveauAlerte = Extract<Capacite['niveau'], 'ilot' | 'capacite_metier'>
 
 export type CarteCapacites = {
-  /** Nombre de capacités (hors domaines) affichées sur la carte. */
-  total: number
-  domaines: readonly { id: CapId; titre: string; capacites: readonly CelluleCapacite[] }[]
+  /** Nombre de capacités actives affichées sur la carte, par niveau. */
+  totaux: { zones: number; quartiers: number; ilots: number; capacitesMetier: number }
+  zones: readonly ZoneCarte[]
   alertes: {
     /** Capacités sans application, avec leurs gaps ouverts que nulle initiative ne vise. */
-    sansApplication: readonly { id: CapId; titre: string; gapsSansInitiative: readonly GapId[] }[]
-    redondances: readonly { id: CapId; titre: string; nbApplications: number }[]
-    criticiteARisque: readonly { id: CapId; titre: string; applications: readonly { id: AppId; titre: string; time: ClassementTime | null }[] }[]
+    sansApplication: readonly { id: CapId; titre: string; niveau: NiveauAlerte; gapsSansInitiative: readonly GapId[] }[]
+    redondances: readonly { id: CapId; titre: string; niveau: NiveauAlerte; nbApplications: number }[]
+    criticiteARisque: readonly { id: CapId; titre: string; niveau: NiveauAlerte; applications: readonly { id: AppId; titre: string; time: ClassementTime | null }[] }[]
   }
 }
 
 type Servante = { id: AppId; titre: string; statut: Application['statut']; time: ClassementTime | null; couverture: 'totale' | 'partielle' | null }
 
-/** Meilleure couverture d'une application qui sert une capacité par plusieurs de ses sous-capacités. */
+/** Meilleure couverture d'une application qui sert une capacité par plusieurs de ses descendants. */
 const meilleure = (a: 'totale' | 'partielle' | null, b: 'totale' | 'partielle' | null): 'totale' | 'partielle' | null =>
   a === 'totale' || b === 'totale' ? 'totale' : (a ?? b)
 
+const parId = (a: { id: string }, b: { id: string }): number => a.id.localeCompare(b.id)
+
 /**
- * Carte des capacités (spec, Écrans › 9) : les capacités actives groupées par domaine, avec couverture applicative,
- * classement TIME et gaps ouverts, et les trois alertes. Calculée à la demande depuis l'index ; les sous-capacités sont
- * regroupées dans leur capacité. Une capacité dont le domaine n'est pas actif n'est pas affichée.
+ * Carte des capacités (spec, Écrans › 9, niveaux POS) : les capacités actives imbriquées zone › quartier › îlot › capacité métier,
+ * avec couverture applicative, classement TIME et gaps ouverts, et les trois alertes. Calculée à la demande depuis l'index.
+ * Les applications et les gaps d'un niveau profond comptent pour leurs ancêtres. Une capacité dont un ancêtre n'est pas actif
+ * n'est pas affichée. Les alertes portent sur la capacité métier, ou sur l'îlot qui n'en a aucune : un îlot ne signale pas
+ * ce que disent déjà ses capacités métier.
  */
 export const carteCapacites =
   (deps: DepsRequete) =>
@@ -51,9 +61,11 @@ export const carteCapacites =
     const [capacites, applications, gaps, initiatives] = await Promise.all([
       tous(deps.index, 'capacite', 'active'), tous(deps.index, 'application'), tous(deps.index, 'gap', 'ouvert'), tous(deps.index, 'initiative'),
     ])
-    const parId = new Map(capacites.map((c) => [c.id as string, c]))
-    const domaines = capacites.filter((c) => c.niveau === 'domaine').sort((a, b) => a.id.localeCompare(b.id))
-    const sousDe = (id: string): readonly Capacite[] => capacites.filter((c) => c.niveau === 'sous_capacite' && c.parent === id)
+    const enfantsDe = new Map<string, Capacite[]>()
+    for (const c of capacites) if (c.parent !== null) enfantsDe.set(c.parent, [...(enfantsDe.get(c.parent) ?? []), c])
+    const fils = (id: string, niveau: Capacite['niveau']): Capacite[] => (enfantsDe.get(id) ?? []).filter((c) => c.niveau === niveau).sort(parId)
+    /** La capacité et tous ses descendants actifs. */
+    const famille = (c: Capacite): Capacite[] => [c, ...(enfantsDe.get(c.id) ?? []).flatMap(famille)]
 
     const servantesPar = new Map<string, Map<string, Servante>>()
     for (const app of applications) {
@@ -73,11 +85,12 @@ export const carteCapacites =
     const sansApplication: CarteCapacites['alertes']['sansApplication'][number][] = []
     const redondances: CarteCapacites['alertes']['redondances'][number][] = []
     const criticiteARisque: CarteCapacites['alertes']['criticiteARisque'][number][] = []
-    const cellule = (c: Capacite): CelluleCapacite => {
-      const familles = [c, ...sousDe(c.id)]
+
+    /** `unite` : la capacité est une unité d'alerte (capacité métier, ou îlot sans capacité métier). */
+    const noeud = (c: Capacite, unite: boolean): NoeudCapacite => {
       const agregees = new Map<string, Servante>()
       const gapsOuverts = new Set<GapId>()
-      for (const f of familles) {
+      for (const f of famille(c)) {
         for (const s of servantesPar.get(f.id)?.values() ?? []) {
           const deja = agregees.get(s.id)
           agregees.set(s.id, deja === undefined ? s : { ...s, couverture: meilleure(deja.couverture, s.couverture) })
@@ -86,23 +99,41 @@ export const carteCapacites =
       }
       const actives = servantes([...agregees.values()])
       const couverture = couvertureCapacite(actives)
-      if (couverture === 'sans_application') {
-        sansApplication.push({ id: c.id, titre: c.titre, gapsSansInitiative: [...gapsOuverts].filter((g) => !gapsVises.has(g)).sort() })
+      if (unite && (c.niveau === 'ilot' || c.niveau === 'capacite_metier')) {
+        const niveau = c.niveau
+        if (couverture === 'sans_application') {
+          sansApplication.push({ id: c.id, titre: c.titre, niveau, gapsSansInitiative: [...gapsOuverts].filter((g) => !gapsVises.has(g)).sort() })
+        }
+        if (actives.length >= 2) redondances.push({ id: c.id, titre: c.titre, niveau, nbApplications: actives.length })
+        if (critiqueARisque(c.criticite, actives)) {
+          criticiteARisque.push({ id: c.id, titre: c.titre, niveau, applications: actives.map(({ id, titre, time }) => ({ id, titre, time })) })
+        }
       }
-      if (actives.length >= 2) redondances.push({ id: c.id, titre: c.titre, nbApplications: actives.length })
-      if (critiqueARisque(c.criticite, actives)) {
-        criticiteARisque.push({ id: c.id, titre: c.titre, applications: actives.map(({ id, titre, time }) => ({ id, titre, time })) })
-      }
-      return {
-        id: c.id, titre: c.titre, criticite: c.criticite, nbApplications: actives.length, nbSousCapacites: familles.length - 1, couverture,
-        time: classementLePlusSevere(actives), gapsOuverts: gapsOuverts.size,
-      }
+      return { id: c.id, titre: c.titre, criticite: c.criticite, nbApplications: actives.length, couverture, time: classementLePlusSevere(actives), gapsOuverts: gapsOuverts.size }
     }
 
-    const sortie = domaines.map((d) => ({
-      id: d.id,
-      titre: d.titre,
-      capacites: capacites.filter((c) => c.niveau === 'capacite' && c.parent === d.id && parId.has(d.id)).sort((a, b) => a.id.localeCompare(b.id)).map(cellule),
-    }))
-    return ok({ total: sortie.reduce((n, d) => n + d.capacites.length, 0), domaines: sortie, alertes: { sansApplication, redondances, criticiteARisque } })
+    // Parcours dans l'ordre de la carte (zone, quartier, îlot, capacité métier) : les alertes sortent dans cet ordre.
+    const zones: ZoneCarte[] = []
+    for (const z of capacites.filter((c) => c.niveau === 'zone').sort(parId)) {
+      const quartiers: QuartierCarte[] = []
+      for (const q of fils(z.id, 'quartier')) {
+        const ilots: IlotCarte[] = []
+        for (const i of fils(q.id, 'ilot')) {
+          const metiers = fils(i.id, 'capacite_metier')
+          const cellule = noeud(i, metiers.length === 0)
+          ilots.push({ ...cellule, capacitesMetier: metiers.map((m) => noeud(m, true)) })
+        }
+        quartiers.push({ ...noeud(q, false), ilots })
+      }
+      zones.push({ ...noeud(z, false), quartiers })
+    }
+    const ilots = zones.flatMap((z) => z.quartiers.flatMap((q) => q.ilots))
+    return ok({
+      totaux: {
+        zones: zones.length, quartiers: zones.reduce((n, z) => n + z.quartiers.length, 0), ilots: ilots.length,
+        capacitesMetier: ilots.reduce((n, i) => n + i.capacitesMetier.length, 0),
+      },
+      zones,
+      alertes: { sansApplication, redondances, criticiteARisque },
+    })
   }

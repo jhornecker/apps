@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { couleurCellule, niveauGaps, type CarteApi, type CelluleCarte, type ModeCouleur } from '~/utils/capacites'
+import { couleurCellule, niveauGaps, SEUIL_REPLI, type CarteApi, type CelluleCarte, type ModeCouleur } from '~/utils/capacites'
 import { lienFiche } from '~/utils/ids'
 
 /**
- * Les domaines en colonnes, leurs capacités en cellules colorées selon le mode (maquette 09). Une cellule est un lien vers la
- * fiche de la capacité ; la couleur n'est jamais seule : le texte de la cellule dit la couverture, le classement ou les gaps.
+ * La carte POS (maquette 09) : chaque zone fonctionnelle est un bloc titré qui contient ses quartiers (blocs titrés),
+ * qui contiennent leurs îlots (cases colorées), dont les capacités métier sont listées sous l'îlot, repliées au-delà de
+ * quelques-unes. Un îlot et une capacité métier sont des liens vers leur fiche ; la couleur n'est jamais seule : le
+ * texte dit la couverture, le classement ou les gaps, et le nom accessible aussi.
  */
 const props = defineProps<{ carte: CarteApi; mode: ModeCouleur }>()
 const { t } = useI18n()
@@ -20,69 +22,144 @@ const mention = (c: CelluleCarte): string => {
   return aRisque.value.has(c.id) && c.time !== null ? `${c.nbApplications} · ${t(`code.time.${c.time}`)}` : String(c.nbApplications)
 }
 const description = (c: CelluleCarte): string => {
-  const base = t(`capacites.legende.couverture.${c.couverture}`)
   if (props.mode === 'time') return `${c.titre} : ${c.time === null ? t('capacites.sans_classement') : t(`code.time.${c.time}`)}`
   if (props.mode === 'gaps') return `${c.titre} : ${t(`capacites.legende.gaps.${niveauGaps(c.gapsOuverts)}`)}`
-  return `${c.titre} : ${base}`
+  return `${c.titre} : ${t(`capacites.legende.couverture.${c.couverture}`)}`
 }
+const classe = (c: CelluleCarte): string => `cellule--${couleurCellule(props.mode, c)}`
+const replie = (n: number): boolean => n > SEUIL_REPLI
 </script>
 
 <template>
-  <div class="domaines">
+  <div class="zones">
     <section
-      v-for="d in carte.domaines"
-      :key="d.id"
-      class="domaine"
-      :aria-label="d.titre"
+      v-for="z in carte.zones"
+      :key="z.id"
+      class="zone"
+      :aria-label="t('capacites.zone', { titre: z.titre })"
     >
-      <h3 class="domaine-titre">
-        {{ d.titre }}
+      <h3 class="zone-titre">
+        <NuxtLink :to="lienFiche(z.id)">
+          {{ z.titre }}
+        </NuxtLink>
       </h3>
-      <ul class="cellules">
-        <li
-          v-for="c in d.capacites"
-          :key="c.id"
+      <div class="quartiers">
+        <section
+          v-for="q in z.quartiers"
+          :key="q.id"
+          class="quartier"
+          :aria-label="t('capacites.quartier', { titre: q.titre })"
         >
-          <NuxtLink
-            :to="lienFiche(c.id)"
-            class="cellule"
-            :class="`cellule--${couleurCellule(mode, c)}`"
-            :title="description(c)"
-            :aria-label="description(c)"
-          >
-            <span class="cellule-titre">{{ c.titre }}</span>
-            <span class="cellule-mention">{{ mention(c) }}</span>
-          </NuxtLink>
-        </li>
-        <li
-          v-if="d.capacites.length === 0"
-          class="domaine-vide"
+          <h4 class="quartier-titre">
+            <NuxtLink :to="lienFiche(q.id)">
+              {{ q.titre }}
+            </NuxtLink>
+          </h4>
+          <ul class="ilots">
+            <li
+              v-for="i in q.ilots"
+              :key="i.id"
+              class="ilot"
+            >
+              <NuxtLink
+                :to="lienFiche(i.id)"
+                class="cellule cellule--ilot"
+                :class="classe(i)"
+                :title="description(i)"
+                :aria-label="description(i)"
+              >
+                <span class="cellule-titre">{{ i.titre }}</span>
+                <span class="cellule-mention">{{ mention(i) }}</span>
+              </NuxtLink>
+              <p
+                v-if="i.capacitesMetier.length === 0"
+                class="vide"
+              >
+                {{ t('capacites.ilot_vide') }}
+              </p>
+              <component
+                :is="replie(i.capacitesMetier.length) ? 'details' : 'div'"
+                v-else
+                class="metiers-bloc"
+              >
+                <summary
+                  v-if="replie(i.capacitesMetier.length)"
+                  class="metiers-resume"
+                >
+                  {{ t('capacites.plier', { n: i.capacitesMetier.length }, i.capacitesMetier.length) }}
+                </summary>
+                <ul
+                  class="metiers"
+                  :aria-label="t('capacites.contenu', { titre: i.titre })"
+                >
+                  <li
+                    v-for="m in i.capacitesMetier"
+                    :key="m.id"
+                  >
+                    <NuxtLink
+                      :to="lienFiche(m.id)"
+                      class="cellule cellule--metier"
+                      :class="classe(m)"
+                      :title="description(m)"
+                      :aria-label="description(m)"
+                    >
+                      <span class="cellule-titre">{{ m.titre }}</span>
+                      <span class="cellule-mention">{{ mention(m) }}</span>
+                    </NuxtLink>
+                  </li>
+                </ul>
+              </component>
+            </li>
+            <li
+              v-if="q.ilots.length === 0"
+              class="vide"
+            >
+              {{ t('capacites.quartier_vide') }}
+            </li>
+          </ul>
+        </section>
+        <p
+          v-if="z.quartiers.length === 0"
+          class="vide"
         >
-          {{ t('capacites.domaine_vide') }}
-        </li>
-      </ul>
+          {{ t('capacites.zone_vide') }}
+        </p>
+      </div>
     </section>
   </div>
 </template>
 
 <style scoped>
-.domaines { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; align-items: start; }
-.domaine { background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 1rem; }
-.domaine-titre { margin: 0 0 0.75rem; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--texte-secondaire); }
-.cellules { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.zones { display: grid; gap: 1.25rem; }
+.zone {
+  background: var(--surface-douce); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 0.75rem 1rem 1rem;
+}
+.zone-titre { margin: 0 0 0.75rem; font-size: 0.9375rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.zone-titre a, .quartier-titre a { color: inherit; text-decoration: none; }
+.zone-titre a:hover, .quartier-titre a:hover { text-decoration: underline; }
+.quartiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 0.875rem; align-items: start; }
+.quartier { background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.75rem; }
+.quartier-titre { margin: 0 0 0.625rem; font-size: 0.875rem; font-weight: 700; color: var(--texte-secondaire); }
+.ilots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: 0.625rem; align-items: start; }
+.ilot { display: grid; gap: 0.375rem; min-width: 0; }
 .cellule {
   --cellule-couleur: var(--statut-brouillon);
-  display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.7rem 0.8rem; border-radius: var(--rayon-petit);
-  text-decoration: none; font-weight: 600; font-size: 0.9375rem;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; text-decoration: none;
   color: color-mix(in srgb, var(--cellule-couleur) 50%, var(--texte));
   background: color-mix(in srgb, var(--cellule-couleur) 14%, var(--surface));
+  border-left: 4px solid var(--cellule-couleur); border-radius: var(--rayon-petit);
 }
 .cellule:hover { background: color-mix(in srgb, var(--cellule-couleur) 24%, var(--surface)); }
+.cellule--ilot { padding: 0.55rem 0.65rem; font-weight: 700; font-size: 0.9375rem; flex-direction: column; align-items: flex-start; gap: 0.1rem; }
+.cellule--metier { padding: 0.35rem 0.55rem; font-weight: 600; font-size: 0.8125rem; }
 .cellule--conforme { --cellule-couleur: var(--statut-conforme); }
 .cellule--attente { --cellule-couleur: var(--statut-attente); }
 .cellule--ecart { --cellule-couleur: var(--statut-ecart); }
 .cellule--derogation { --cellule-couleur: var(--statut-derogation); }
 .cellule--brouillon { --cellule-couleur: var(--statut-brouillon); }
-.cellule-mention { font-size: 0.8125rem; font-weight: 500; white-space: nowrap; }
-.domaine-vide { color: var(--texte-secondaire); font-size: 0.875rem; }
+.cellule-mention { font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
+.metiers { list-style: none; margin: 0; padding: 0 0 0 0.5rem; display: grid; gap: 0.25rem; }
+.metiers-resume { cursor: pointer; font-size: 0.8125rem; color: var(--texte-secondaire); padding: 0.1rem 0; }
+.metiers-bloc[open] > .metiers-resume { margin-bottom: 0.25rem; }
+.vide { margin: 0; color: var(--texte-secondaire); font-size: 0.8125rem; }
 </style>

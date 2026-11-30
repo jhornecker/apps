@@ -33,7 +33,7 @@ export const CAPACITE = {
   type: 'capacite',
   titre: 'Souscription',
   statut: 'active',
-  niveau: 'capacite',
+  niveau: 'ilot',
   parent: 'CAP-02',
   responsableMetier: 'Direction distribution',
   maturiteActuelle: 2,

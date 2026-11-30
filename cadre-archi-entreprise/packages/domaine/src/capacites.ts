@@ -5,13 +5,13 @@ import type { Capacite } from './objets/capacite.ts'
 type NiveauCap = Capacite['niveau']
 
 /** Niveau attendu du parent de chaque niveau (`null` : pas de parent). */
-const NIVEAU_PARENT: Readonly<Record<NiveauCap, NiveauCap | null>> = { domaine: null, capacite: 'domaine', sous_capacite: 'capacite' }
+const NIVEAU_PARENT: Readonly<Record<NiveauCap, NiveauCap | null>> = { zone: null, quartier: 'zone', ilot: 'quartier', capacite_metier: 'ilot' }
 
 const validation = (detail: string): ErreurMetier => ({ code: 'validation', chemin: 'parent', detail })
 
 /**
- * Arborescence des capacités : un domaine n'a pas de parent, une capacité a un domaine pour parent, une sous-capacité
- * a une capacité pour parent ; le parent est actif. `null` si la combinaison est valide.
+ * Arborescence POS des capacités : une zone n'a pas de parent, un quartier a une zone pour parent, un îlot un quartier,
+ * une capacité métier un îlot ; le parent est actif. `null` si la combinaison est valide.
  */
 export const erreurParent = (niveau: NiveauCap, parent: Pick<Capacite, 'id' | 'niveau' | 'statut'> | null): ErreurMetier | null => {
   const attendu = NIVEAU_PARENT[niveau]

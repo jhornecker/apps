@@ -2,13 +2,13 @@
 id: CAP-05
 type: capacite
 statut: active
-niveau: capacite
-parent: CAP-02
+niveau: quartier
+parent: CAP-01
 responsable_metier: j.roux
-maturite_actuelle: 3
-maturite_cible: 4
-criticite: haute
-titre: Gestion des commandes
+maturite_actuelle: null
+maturite_cible: null
+criticite: null
+titre: Distribution multicanale
 tags: []
 cree_le: 2026-03-02
 cree_par: a.durand
@@ -20,4 +20,4 @@ pieces_jointes: []
 ---
 ## Description
 
-Gestion des commandes, reprise de la carte des capacités existante.
+Distribution multicanale (quartier) : exemple fictif de la carte des capacités.

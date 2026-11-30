@@ -6,13 +6,19 @@ import CarteCapacites from '~/components/capacites/CarteCapacites.vue'
 import { creationVisible } from '~/utils/actions'
 import { LEGENDES, MODES, type CarteApi, type ModeCouleur } from '~/utils/capacites'
 
-/** Carte des capacités métier (`GET /carte-capacites`, maquette 09) : domaines en colonnes, coloration au choix, trois alertes. */
+/** Carte des capacités métier (`GET /carte-capacites`, maquette 09) : zones imbriquées (quartiers, îlots, capacités métier), coloration au choix, trois alertes. */
 const { t } = useI18n()
 const api = useApi()
 const { etat: session } = useSession()
 const carte = ref<CarteApi | undefined>(undefined)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const mode = ref<ModeCouleur>('couverture')
+const TOTAUX = ['zones', 'quartiers', 'ilots', 'capacites_metier'] as const
+const CLE_TOTAL = { zones: 'zones', quartiers: 'quartiers', ilots: 'ilots', capacites_metier: 'capacitesMetier' } as const
+const totaux = computed(() => {
+  const c = carte.value
+  return c === undefined ? '' : TOTAUX.map((n) => t(`capacites.total.${n}`, { n: c.totaux[CLE_TOTAL[n]] }, c.totaux[CLE_TOTAL[n]])).join(' · ')
+})
 const creer = ref(false)
 const creation = computed(() => creationVisible('capacite', session.value.roles))
 
@@ -42,7 +48,7 @@ const cree = (): void => {
     v-else
     class="capacites"
   >
-    <Carte v-if="carte.domaines.length === 0">
+    <Carte v-if="carte.zones.length === 0">
       <EtatVide
         :titre="t('capacites.vide_titre')"
         :texte="t('capacites.vide_texte')"
@@ -60,7 +66,7 @@ const cree = (): void => {
     </Carte>
     <template v-else>
       <div class="barre">
-        <span class="total">{{ t('capacites.total', { n: carte.total }, carte.total) }}</span>
+        <span class="total">{{ totaux }}</span>
         <div
           class="modes"
           role="group"

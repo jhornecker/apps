@@ -2,13 +2,13 @@
 id: CAP-04
 type: capacite
 statut: active
-niveau: capacite
+niveau: quartier
 parent: CAP-01
 responsable_metier: l.petit
-maturite_actuelle: 2
-maturite_cible: 4
-criticite: haute
-titre: Connaissance client
+maturite_actuelle: null
+maturite_cible: null
+criticite: null
+titre: Relation et connaissance client
 tags: []
 cree_le: 2026-03-02
 cree_par: a.durand
@@ -20,4 +20,4 @@ pieces_jointes: []
 ---
 ## Description
 
-Connaissance client, reprise de la carte des capacités existante.
+Relation et connaissance client (quartier) : exemple fictif de la carte des capacités.

@@ -118,7 +118,7 @@ describe('proposerDecisionsComparables', () => {
     const a = await monter(['architecte'], new AssistantFactice(['pas du json']))
     expect(await proposerDecisionsComparables(a.deps)({ initiative: INI })).toMatchObject({ ok: false, erreur: { detail: 'sortie_assistant_invalide' } })
     const b = await monter(['architecte'], new AssistantFactice([{ code: 'assistant_erreur', statut: 500 }]))
-    expect(await proposerDecisionsComparables(b.deps)({ initiative: INI })).toMatchObject({ ok: false, erreur: { detail: 'assistant_erreur' } })
+    expect(await proposerDecisionsComparables(b.deps)({ initiative: INI })).toMatchObject({ ok: false, erreur: { detail: 'assistant_erreur_http_500' } })
   })
 
   it('mode dégradé : sans assistant, indisponible ou quota', async () => {
