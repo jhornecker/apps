@@ -210,7 +210,11 @@ export class DepotFichiers implements DepotObjets {
     const base = `${this.#horloge.maintenant().replace(/:/g, '-')}-${assainir(auteur)}`
     const fin = horsApplication ? SUFFIXE_HORS_APPLICATION : ''
     let nom = `${base}${fin}.md`
-    for (let n = 2; await existe(join(dossier, nom)); n++) nom = `${base}~${n}${fin}.md`
+    let n = 2
+    while (await existe(join(dossier, nom))) {
+      nom = `${base}~${n}${fin}.md`
+      n += 1
+    }
     await writeFile(join(dossier, nom), contenu, { encoding: 'utf8', flag: 'wx' })
   }
 
