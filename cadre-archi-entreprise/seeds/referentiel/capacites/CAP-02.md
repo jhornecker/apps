@@ -2,13 +2,13 @@
 id: CAP-02
 type: capacite
 statut: active
-niveau: domaine
+niveau: zone
 parent: null
 responsable_metier: null
 maturite_actuelle: null
 maturite_cible: null
 criticite: null
-titre: Vente et distribution
+titre: Cœur d'assurance
 tags: []
 cree_le: 2026-03-02
 cree_par: a.durand
@@ -20,4 +20,4 @@ pieces_jointes: []
 ---
 ## Description
 
-Vente et distribution, reprise de la carte des capacités existante.
+Cœur d'assurance (zone fonctionnelle) : exemple fictif de la carte des capacités.

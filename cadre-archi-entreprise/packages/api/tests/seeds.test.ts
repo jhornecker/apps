@@ -37,7 +37,7 @@ describe('jeu de données de démonstration (seeds)', () => {
       const [genere, versionne] = [await lireTout(sortie), await lireTout(SEEDS)]
       expect(Object.keys(genere).sort()).toEqual(Object.keys(versionne).sort())
       expect(genere).toEqual(versionne)
-      expect(Object.keys(versionne)).toHaveLength(90)
+      expect(Object.keys(versionne)).toHaveLength(126)
     } finally {
       await rm(sortie, { recursive: true, force: true })
     }
@@ -67,7 +67,7 @@ describe('jeu de données de démonstration (seeds)', () => {
       for (const type of TYPES_OBJET) {
         const r = await get(`/objets?type=${type}`)
         expect(r.statusCode, type).toBe(200)
-        expect(r.json(), type).toHaveLength(10)
+        expect(r.json(), type).toHaveLength(type === 'capacite' ? 46 : 10)
       }
       const fiche = await get('/objets/ADR-002')
       expect(fiche.statusCode).toBe(200)
@@ -76,8 +76,26 @@ describe('jeu de données de démonstration (seeds)', () => {
       expect((await get('/matrice-gaps')).statusCode).toBe(200)
       const carte = await get('/carte-capacites')
       expect(carte.statusCode).toBe(200)
-      expect(carte.json().total).toBe(6)
-      expect(carte.json().alertes.sansApplication.map((a: { id: string }) => a.id)).toEqual(['CAP-09'])
+      const c = carte.json() as {
+        totaux: Record<string, number>
+        zones: { id: string; quartiers: { id: string; ilots: { id: string; capacitesMetier: { id: string; couverture: string; time: string | null; gapsOuverts: number }[] }[] }[] }[]
+        alertes: Record<'sansApplication' | 'redondances' | 'criticiteARisque', { id: string; niveau: string }[]>
+      }
+      expect(c.totaux).toEqual({ zones: 3, quartiers: 6, ilots: 12, capacitesMetier: 25 })
+      expect(c.zones.map((z) => [z.id, z.quartiers.length])).toEqual([['CAP-01', 2], ['CAP-02', 2], ['CAP-03', 2]])
+      expect(c.alertes.sansApplication.map((a) => [a.id, a.niveau])).toEqual([
+        ['CAP-27', 'capacite_metier'], ['CAP-13', 'ilot'], ['CAP-33', 'capacite_metier'], ['CAP-41', 'capacite_metier'], ['CAP-42', 'capacite_metier'],
+      ])
+      expect(c.alertes.redondances.map((a) => a.id)).toEqual(['CAP-23', 'CAP-24', 'CAP-30', 'CAP-38'])
+      expect(c.alertes.criticiteARisque.map((a) => a.id)).toEqual(['CAP-36', 'CAP-37'])
+      // chaque couleur de la carte est représentée : couverture, classement TIME, gaps ouverts (0, 1, 2 et plus)
+      const metiers = c.zones.flatMap((z) => z.quartiers.flatMap((q) => q.ilots.flatMap((i) => i.capacitesMetier)))
+      expect(new Set(metiers.map((m) => m.couverture))).toEqual(new Set(['couverte', 'partielle', 'sans_application', 'redondante']))
+      expect(new Set(metiers.map((m) => m.time))).toEqual(new Set(['invest', 'tolerate', 'migrate', 'eliminate', null]))
+      expect(new Set(metiers.map((m) => Math.min(m.gapsOuverts, 2)))).toEqual(new Set([0, 1, 2]))
+      const ficheCap = (await get('/objets/CAP-33')).json() as { hierarchie: { ancetres: { id: string }[]; enfants: unknown[] } }
+      expect(ficheCap.hierarchie.ancetres.map((a) => a.id)).toEqual(['CAP-02', 'CAP-07', 'CAP-16'])
+      expect(ficheCap.hierarchie.enfants).toEqual([])
       const time = await get('/matrice-time')
       expect(time.statusCode).toBe(200)
       expect(time.json().total).toBeGreaterThan(0)

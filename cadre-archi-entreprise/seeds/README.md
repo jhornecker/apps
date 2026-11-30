@@ -4,14 +4,14 @@ Entreprise imaginaire **Distrinova** (distributeur d'équipements). **Aucune don
 
 ## Contenu
 
-Dix objets de chaque type (80 au total), cohérents entre eux : liens valides, cycles de vie respectés, règles de cohérence du domaine vérifiées à la génération.
+Dix objets de chaque type, sauf les capacités (126 objets au total), cohérents entre eux : liens valides, cycles de vie respectés, règles de cohérence du domaine vérifiées à la génération.
 
 | Type | IDs | Ce qu'on y trouve |
 | --- | --- | --- |
 | Enjeux | `ENJ-01` à `ENJ-10` | enjeux du schéma directeur (validés et proposés) |
 | Applications | `APP-001` à `APP-010` | ERP, portail, CRM, bus, entrepôt… avec classement TIME, criticité, fin de support |
 | Règles | `REG-…` | familles données, intégration, SaaS, sécurité, code, build (une en brouillon) |
-| Capacités | `CAP-01` à `CAP-10` | 3 domaines, 6 capacités, 1 sous-capacité ; servies par des applications (couverture), visées par des enjeux, ciblées par des gaps |
+| Capacités | `CAP-01` à `CAP-46` | carte POS fictive (thème assurance) : 3 zones, 6 quartiers, 12 îlots, 25 capacités métier ; servies par des applications (couverture), visées par des enjeux, ciblées par des gaps ; chaque couleur et chaque alerte de la carte y est représentée |
 | Gaps | `G-01` à `G-10` | ouverts, couvert, résorbé ; liés à un enjeu et à des applications |
 | Initiatives | `INI-001` à `INI-010` | de brouillon à clôturée, complétude de 0 à 10, évaluations de règles (conforme, écart, à confirmer) |
 | ADR | `ADR-001` à `ADR-010` | brouillons, proposés, acceptés, un remplacé par un autre, une dérogation qui accepte une NC |

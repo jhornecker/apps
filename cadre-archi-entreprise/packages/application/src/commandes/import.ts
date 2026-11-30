@@ -1,5 +1,5 @@
 import {
-  err, erreurParent, FamilleRegle, ok, AdrId as SchemaAdrId, LotId as SchemaLotId, schemaIdDuType, typeDepuisId, verifierTransition, TYPES_IMPORTABLES,
+  err, erreurParent, FamilleRegle, NiveauCapacite, ok, AdrId as SchemaAdrId, LotId as SchemaLotId, schemaIdDuType, typeDepuisId, verifierTransition, TYPES_IMPORTABLES,
   type Capacite, type DocumentVerse, type ErreurMetier, type Lien, type LotImport, type ObjetId, type ObjetPrepare, type Result, type TypeImportable,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
@@ -26,7 +26,7 @@ export type DepsImport = DepsAssistant & {
 }
 
 const CLE = /^[a-z]+:\d+$/
-const NIVEAUX_CAPACITE: readonly string[] = ['domaine', 'capacite', 'sous_capacite']
+const NIVEAUX_CAPACITE: readonly string[] = NiveauCapacite.options
 
 const nomAssaini = (nom: string): string => (nom.split(/[\\/]/).pop() ?? '').replace(/[^\w.\- ()]/g, '_').slice(0, 120)
 
@@ -144,7 +144,7 @@ const resoudreChamps = (lot: LotImport, refs: readonly RefChamp[]): Result<Recor
   return ok(champs)
 }
 
-/** Arborescence d'une capacité (domaine › capacité › sous-capacité) contrôlée contre son parent, comme à `creerCapacite`. */
+/** Arborescence d'une capacité (zone › quartier › îlot › capacité métier) contrôlée contre son parent, comme à `creerCapacite`. */
 const verifierArborescence = async (deps: DepsImport, champs: Record<string, unknown>): Promise<Result<null, ErreurCommande>> => {
   const niveau = champs['niveau'] as Capacite['niveau']
   const idParent = champs['parent']
@@ -251,7 +251,7 @@ export const validerObjetsImportes =
       if (!chargee.ok) return chargee
       let lot = chargee.valeur
       const ordre = (t: TypeImportable): number => TYPES_IMPORTABLES.indexOf(t)
-      // Capacités : domaine avant capacité avant sous-capacité, quel que soit l'ordre des lignes (le parent est intégré d'abord).
+      // Capacités : zone, puis quartier, puis îlot, puis capacité métier, quel que soit l'ordre des lignes (le parent est intégré d'abord).
       const profondeur = (o: ObjetPrepare): number => (o.type === 'capacite' ? NIVEAUX_CAPACITE.indexOf(o.brut['niveau'] ?? '') : 0)
       const demandes = [...new Set(entree.cles)].flatMap((cle) => lot.objets.filter((o) => o.cle === cle))
       const inconnues = [...new Set(entree.cles)].filter((cle) => !lot.objets.some((o) => o.cle === cle))

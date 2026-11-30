@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { CapId, champsModifiables, classementLePlusSevere, couvertureCapacite, critiqueARisque, erreurParent, estModifiable, lienGerable, servantes } from '../src/index.ts'
+import { CapId, NiveauCapacite, champsModifiables, classementLePlusSevere, couvertureCapacite, critiqueARisque, erreurParent, estModifiable, lienGerable, servantes } from '../src/index.ts'
 
-const parent = (niveau: 'domaine' | 'capacite' | 'sous_capacite', statut: 'active' | 'retiree' = 'active') => ({ id: 'CAP-01' as CapId, niveau, statut })
+const NIVEAUX = NiveauCapacite.options
+const parent = (niveau: NiveauCapacite, statut: 'active' | 'retiree' = 'active') => ({ id: 'CAP-01' as CapId, niveau, statut })
 const validation = (detail: string) => ({ code: 'validation', chemin: 'parent', detail })
 
 describe('CapId', () => {
@@ -9,23 +10,32 @@ describe('CapId', () => {
   it.each(['CAP-1', 'CAP-01/../x', 'cap-01', 'CAP-0a'])('refuse %s', (v) => expect(CapId.safeParse(v).success).toBe(false))
 })
 
-describe('arborescence des capacités', () => {
-  it('un domaine n’a pas de parent', () => {
-    expect(erreurParent('domaine', null)).toBeNull()
-    expect(erreurParent('domaine', parent('domaine'))).toEqual(validation('parent_interdit'))
+describe('arborescence des capacités (zone > quartier > îlot > capacité métier)', () => {
+  it('les niveaux sont les quatre codes POS, sans alias', () => {
+    expect(NiveauCapacite.options).toEqual(['zone', 'quartier', 'ilot', 'capacite_metier'])
+    for (const ancien of ['domaine', 'capacite', 'sous_capacite']) expect(NiveauCapacite.safeParse(ancien).success).toBe(false)
   })
-  it('une capacité a un domaine pour parent', () => {
-    expect(erreurParent('capacite', parent('domaine'))).toBeNull()
-    expect(erreurParent('capacite', null)).toEqual(validation('parent_requis'))
-    expect(erreurParent('capacite', parent('capacite'))).toEqual(validation('parent_niveau'))
+  it('une zone n’a pas de parent', () => {
+    expect(erreurParent('zone', null)).toBeNull()
+    for (const n of NIVEAUX) expect(erreurParent('zone', parent(n))).toEqual(validation('parent_interdit'))
   })
-  it('une sous-capacité a une capacité pour parent', () => {
-    expect(erreurParent('sous_capacite', parent('capacite'))).toBeNull()
-    expect(erreurParent('sous_capacite', parent('domaine'))).toEqual(validation('parent_niveau'))
-    expect(erreurParent('sous_capacite', parent('sous_capacite'))).toEqual(validation('parent_niveau'))
+  it('un quartier a une zone pour parent', () => {
+    expect(erreurParent('quartier', parent('zone'))).toBeNull()
+    expect(erreurParent('quartier', null)).toEqual(validation('parent_requis'))
+    for (const n of ['quartier', 'ilot', 'capacite_metier'] as const) expect(erreurParent('quartier', parent(n))).toEqual(validation('parent_niveau'))
+  })
+  it('un îlot a un quartier pour parent', () => {
+    expect(erreurParent('ilot', parent('quartier'))).toBeNull()
+    expect(erreurParent('ilot', null)).toEqual(validation('parent_requis'))
+    for (const n of ['zone', 'ilot', 'capacite_metier'] as const) expect(erreurParent('ilot', parent(n))).toEqual(validation('parent_niveau'))
+  })
+  it('une capacité métier a un îlot pour parent', () => {
+    expect(erreurParent('capacite_metier', parent('ilot'))).toBeNull()
+    expect(erreurParent('capacite_metier', null)).toEqual(validation('parent_requis'))
+    for (const n of ['zone', 'quartier', 'capacite_metier'] as const) expect(erreurParent('capacite_metier', parent(n))).toEqual(validation('parent_niveau'))
   })
   it('un parent retiré est refusé', () => {
-    expect(erreurParent('capacite', parent('domaine', 'retiree'))).toEqual({ code: 'etat_incompatible', id: 'CAP-01', statut: 'retiree' })
+    expect(erreurParent('quartier', parent('zone', 'retiree'))).toEqual({ code: 'etat_incompatible', id: 'CAP-01', statut: 'retiree' })
   })
 })
 

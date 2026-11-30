@@ -231,7 +231,7 @@ export const mettreAJourApplication =
 export type EntreeCreerCapacite = {
   titre: string
   niveau: Capacite['niveau']
-  /** Obligatoire pour une capacité et une sous-capacité, interdit pour un domaine. */
+  /** Obligatoire pour un quartier, un îlot et une capacité métier (le niveau juste au-dessus), interdit pour une zone. */
   parent?: CapId | undefined
   responsableMetier?: string | undefined
   maturiteActuelle?: number | undefined
@@ -240,7 +240,7 @@ export type EntreeCreerCapacite = {
   corps?: string | undefined
 }
 
-/** Crée une capacité active ; l'arborescence (domaine › capacité › sous-capacité) est vérifiée contre son parent. */
+/** Crée une capacité active ; l'arborescence (zone › quartier › îlot › capacité métier) est vérifiée contre son parent. */
 export const creerCapacite =
   (deps: DepsEcriture) =>
   async (entree: EntreeCreerCapacite): Promise<Result<Capacite, ErreurCommande>> => {

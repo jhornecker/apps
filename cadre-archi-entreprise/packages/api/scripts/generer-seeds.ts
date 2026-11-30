@@ -25,37 +25,97 @@ const comm = (auteur: string, date: string, texte: string) => ({ auteur, date, s
 const brut: Record<string, unknown>[] = []
 const ajouter = (o: Record<string, unknown>): void => void brut.push(o)
 
-// --- Capacités métier -------------------------------------------------------------------------------------------------------
-type NiveauCap = 'domaine' | 'capacite' | 'sous_capacite'
+// --- Capacités métier (carte d'urbanisme POS : zone fonctionnelle > quartier > îlot > capacité métier) ---------------------------
+// Jeu fictif sur le thème de l'assurance : 3 zones, 6 quartiers, 12 îlots, 25 capacités métier.
+type NiveauCap = 'zone' | 'quartier' | 'ilot' | 'capacite_metier'
+type Criticite = 'basse' | 'moyenne' | 'haute'
+const LIBELLE_NIVEAU: Record<NiveauCap, string> = { zone: 'zone fonctionnelle', quartier: 'quartier', ilot: 'îlot', capacite_metier: 'capacité métier' }
 // [id, titre, niveau, parent, maturité actuelle, maturité cible, criticité]
-const CAPACITES: [string, string, NiveauCap, string | null, number | null, number | null, 'basse' | 'moyenne' | 'haute' | null][] = [
-  ['CAP-01', 'Relation client', 'domaine', null, null, null, null],
-  ['CAP-02', 'Vente et distribution', 'domaine', null, null, null, null],
-  ['CAP-03', 'Pilotage et support', 'domaine', null, null, null, null],
-  ['CAP-04', 'Connaissance client', 'capacite', 'CAP-01', 2, 4, 'haute'],
-  ['CAP-05', 'Gestion des commandes', 'capacite', 'CAP-02', 3, 4, 'haute'],
-  ['CAP-06', 'Prise de commande en libre-service', 'capacite', 'CAP-02', 1, 3, 'moyenne'],
-  ['CAP-07', 'Facturation', 'capacite', 'CAP-03', 3, 4, 'haute'],
-  ['CAP-08', 'Gestion des contrats', 'capacite', 'CAP-03', 3, 3, 'moyenne'],
-  ['CAP-09', 'Gestion documentaire', 'capacite', 'CAP-03', 2, 3, 'basse'],
-  ['CAP-10', 'Archivage légal', 'sous_capacite', 'CAP-09', 1, 3, null],
+const CAPACITES: [string, string, NiveauCap, string | null, number | null, number | null, Criticite | null][] = [
+  ['CAP-01', 'Frontaux et distribution', 'zone', null, null, null, null],
+  ['CAP-02', 'Cœur d\'assurance', 'zone', null, null, null, null],
+  ['CAP-03', 'Pilotage et support', 'zone', null, null, null, null],
+  ['CAP-04', 'Relation et connaissance client', 'quartier', 'CAP-01', null, null, null],
+  ['CAP-05', 'Distribution multicanale', 'quartier', 'CAP-01', null, null, null],
+  ['CAP-06', 'Souscription et contrats', 'quartier', 'CAP-02', null, null, null],
+  ['CAP-07', 'Sinistres et prestations', 'quartier', 'CAP-02', null, null, null],
+  ['CAP-08', 'Finance et comptabilité', 'quartier', 'CAP-03', null, null, null],
+  ['CAP-09', 'Données, documents et conformité', 'quartier', 'CAP-03', null, null, null],
+  ['CAP-10', 'Gestion de la prospection', 'ilot', 'CAP-04', 2, 4, 'moyenne'],
+  ['CAP-11', 'Connaissance du client', 'ilot', 'CAP-04', 2, 4, 'haute'],
+  ['CAP-12', 'Libre-service et espaces en ligne', 'ilot', 'CAP-05', 1, 3, 'moyenne'],
+  ['CAP-13', 'Animation des réseaux d\'intermédiaires', 'ilot', 'CAP-05', 2, 3, 'basse'],
+  ['CAP-14', 'Souscription', 'ilot', 'CAP-06', 3, 4, 'haute'],
+  ['CAP-15', 'Gestion des contrats', 'ilot', 'CAP-06', 3, 3, 'moyenne'],
+  ['CAP-16', 'Gestion des sinistres', 'ilot', 'CAP-07', 2, 4, 'haute'],
+  ['CAP-17', 'Prestations santé et prévoyance', 'ilot', 'CAP-07', 3, 4, 'haute'],
+  ['CAP-18', 'Facturation et encaissement', 'ilot', 'CAP-08', 3, 4, 'haute'],
+  ['CAP-19', 'Comptabilité et reporting réglementaire', 'ilot', 'CAP-08', 3, 4, 'moyenne'],
+  ['CAP-20', 'Gestion documentaire', 'ilot', 'CAP-09', 2, 3, 'basse'],
+  ['CAP-21', 'Conformité et maîtrise des risques', 'ilot', 'CAP-09', 2, 4, 'moyenne'],
+  ['CAP-22', 'Qualifier un prospect', 'capacite_metier', 'CAP-10', 3, 4, 'moyenne'],
+  ['CAP-23', 'Suivre une campagne commerciale', 'capacite_metier', 'CAP-10', 2, 4, 'basse'],
+  ['CAP-24', 'Maintenir la fiche client unique', 'capacite_metier', 'CAP-11', 2, 4, 'haute'],
+  ['CAP-25', 'Segmenter la clientèle', 'capacite_metier', 'CAP-11', 3, 4, 'moyenne'],
+  ['CAP-26', 'Ouvrir un espace client', 'capacite_metier', 'CAP-12', 1, 3, 'moyenne'],
+  ['CAP-27', 'Déclarer un sinistre en ligne', 'capacite_metier', 'CAP-12', 1, 4, 'moyenne'],
+  ['CAP-28', 'Consulter ses contrats en ligne', 'capacite_metier', 'CAP-12', 3, 3, 'basse'],
+  ['CAP-29', 'Tarifer un risque', 'capacite_metier', 'CAP-14', 3, 4, 'haute'],
+  ['CAP-30', 'Émettre un contrat', 'capacite_metier', 'CAP-14', 3, 4, 'haute'],
+  ['CAP-31', 'Modifier un contrat en cours de vie', 'capacite_metier', 'CAP-15', 2, 3, 'moyenne'],
+  ['CAP-32', 'Gérer les échéances et les résiliations', 'capacite_metier', 'CAP-15', 3, 3, 'moyenne'],
+  ['CAP-33', 'Enregistrer une déclaration de sinistre', 'capacite_metier', 'CAP-16', 2, 4, 'haute'],
+  ['CAP-34', 'Évaluer et indemniser un sinistre', 'capacite_metier', 'CAP-16', 2, 4, 'haute'],
+  ['CAP-35', 'Liquider une prestation santé', 'capacite_metier', 'CAP-17', 4, 4, 'moyenne'],
+  ['CAP-36', 'Verser une rente', 'capacite_metier', 'CAP-17', 3, 4, 'haute'],
+  ['CAP-37', 'Émettre un appel de cotisation', 'capacite_metier', 'CAP-18', 3, 4, 'haute'],
+  ['CAP-38', 'Encaisser une cotisation', 'capacite_metier', 'CAP-18', 3, 4, 'moyenne'],
+  ['CAP-39', 'Produire les états réglementaires', 'capacite_metier', 'CAP-19', 3, 4, 'moyenne'],
+  ['CAP-40', 'Clôturer les comptes', 'capacite_metier', 'CAP-19', 3, 3, 'moyenne'],
+  ['CAP-41', 'Archiver légalement un document', 'capacite_metier', 'CAP-20', 1, 3, 'basse'],
+  ['CAP-42', 'Numériser le courrier entrant', 'capacite_metier', 'CAP-20', 2, 3, 'basse'],
+  ['CAP-43', 'Générer les documents contractuels', 'capacite_metier', 'CAP-20', 3, 3, 'moyenne'],
+  ['CAP-44', 'Lutter contre le blanchiment et le financement du terrorisme', 'capacite_metier', 'CAP-21', 2, 4, 'haute'],
+  ['CAP-45', 'Gérer les consentements', 'capacite_metier', 'CAP-21', 2, 4, 'moyenne'],
+  ['CAP-46', 'Suivre les risques opérationnels', 'capacite_metier', 'CAP-21', 1, 3, 'moyenne'],
 ]
-// Applications qui servent la capacité (couverture : totale ou partielle).
+// Applications qui servent la capacité (couverture : totale ou partielle). Couleurs de la carte, par couverture : couverte (CAP-22),
+// partielle (CAP-23, qui compte aussi comme redondance : deux servantes), redondante (CAP-24, CAP-30, CAP-38), sans application (CAP-27, CAP-33, CAP-41 par une servante décommissionnée,
+// CAP-42, et l'îlot CAP-13 sans capacité métier). Criticité à risque : CAP-36 et CAP-37, servies uniquement par une application à éliminer.
 const SERVIE_PAR: Record<string, [string, 'totale' | 'partielle'][]> = {
-  'CAP-04': [['APP-003', 'totale'], ['APP-001', 'totale']],
-  'CAP-05': [['APP-001', 'totale']],
-  'CAP-06': [['APP-002', 'partielle']],
-  'CAP-07': [['APP-006', 'totale']],
-  'CAP-08': [['APP-007', 'totale']],
-  'CAP-09': [['APP-010', 'totale']],
+  'CAP-22': [['APP-003', 'totale']],
+  'CAP-23': [['APP-003', 'partielle'], ['APP-009', 'partielle']],
+  'CAP-24': [['APP-003', 'totale'], ['APP-001', 'totale']],
+  'CAP-25': [['APP-005', 'totale']],
+  'CAP-26': [['APP-002', 'partielle']],
+  'CAP-28': [['APP-002', 'totale']],
+  'CAP-29': [['APP-007', 'totale']],
+  'CAP-30': [['APP-007', 'totale'], ['APP-001', 'totale']],
+  'CAP-31': [['APP-007', 'partielle']],
+  'CAP-32': [['APP-007', 'totale']],
+  'CAP-34': [['APP-001', 'partielle']],
+  'CAP-35': [['APP-007', 'totale']],
+  'CAP-36': [['APP-006', 'totale']],
+  'CAP-37': [['APP-006', 'totale']],
+  'CAP-38': [['APP-006', 'totale'], ['APP-001', 'totale']],
+  'CAP-39': [['APP-005', 'totale']],
+  'CAP-40': [['APP-001', 'partielle']],
+  'CAP-41': [['APP-010', 'totale']],
+  'CAP-43': [['APP-007', 'partielle']],
+  'CAP-44': [['APP-005', 'partielle']],
+  'CAP-45': [['APP-003', 'partielle']],
+  'CAP-46': [['APP-005', 'partielle']],
 }
-const GAPS_SUR_CAPACITE: Record<string, string[]> = { 'G-01': ['CAP-04'], 'G-03': ['CAP-07'], 'G-04': ['CAP-05'], 'G-05': ['CAP-06'], 'G-09': ['CAP-09'] }
-const ENJEUX_VISANT: Record<string, string[]> = { 'ENJ-04': ['CAP-04'], 'ENJ-03': ['CAP-06'], 'ENJ-08': ['CAP-07'], 'ENJ-02': ['CAP-05'] }
+const GAPS_SUR_CAPACITE: Record<string, string[]> = {
+  'G-01': ['CAP-24'], 'G-02': ['CAP-34'], 'G-03': ['CAP-37'], 'G-04': ['CAP-30'], 'G-05': ['CAP-26', 'CAP-27'], 'G-06': ['CAP-34'], 'G-09': ['CAP-39', 'CAP-46'],
+}
+// Un enjeu vise une capacité à n'importe quel niveau.
+const ENJEUX_VISANT: Record<string, string[]> = { 'ENJ-04': ['CAP-11', 'CAP-24'], 'ENJ-03': ['CAP-12', 'CAP-26'], 'ENJ-08': ['CAP-18', 'CAP-37'], 'ENJ-02': ['CAP-14', 'CAP-30'] }
 for (const [id, titre, niveau, parent, maturiteActuelle, maturiteCible, criticite] of CAPACITES) {
   ajouter({
     ...commun('2026-03-02', ARCHI, '2026-10-20'), id, type: 'capacite', titre, statut: 'active', niveau, parent, maturiteActuelle, maturiteCible, criticite,
-    responsableMetier: niveau === 'domaine' ? null : [PORTEUR.commerce, PORTEUR.finance, PORTEUR.ops][Number(id.slice(-2)) % 3],
-    corps: `## Description\n\n${titre}, reprise de la carte des capacités existante.\n`,
+    responsableMetier: niveau === 'zone' ? null : [PORTEUR.commerce, PORTEUR.finance, PORTEUR.ops][Number(id.slice(-2)) % 3],
+    corps: `## Description\n\n${titre} (${LIBELLE_NIVEAU[niveau]}) : exemple fictif de la carte des capacités.\n`,
   })
 }
 

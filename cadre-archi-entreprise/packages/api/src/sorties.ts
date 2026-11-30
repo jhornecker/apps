@@ -1,5 +1,5 @@
 import type { CarteCapacites, MatriceTime, Fiche, Flash, GroupeAdrEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
-import { AdrId, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, Objet, ObjetId, QUESTIONS_QUALIFICATION, TYPES_LIEN, TypeObjet } from '@cadre/domaine'
+import { AdrId, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -17,6 +17,8 @@ export const SortieReferences = z.array(
   Resume.extend({ date: DateIso.optional(), instance: z.string().optional() }),
 ) satisfies z.ZodType<readonly ResumeReference[]>
 
+const ResumeCapacite = z.object({ id: CapId, titre: z.string(), niveau: NiveauCapacite, statut: StatutCapacite })
+
 export const SortieFiche = z.object({
   objet: Objet,
   sortants: z.array(z.object({ lien: Lien, cible: ResumeModifiable.nullable() })),
@@ -24,6 +26,7 @@ export const SortieFiche = z.object({
   modifiable: z.array(z.string()),
   statutsAtteignables: z.array(z.string()),
   liensGerables: z.array(z.object({ lien: z.enum(TYPES_LIEN), cibles: z.array(TypeObjet) })),
+  hierarchie: z.object({ ancetres: z.array(ResumeCapacite), enfants: z.array(ResumeCapacite) }).nullable(),
   empreinte: z.string(),
 }) satisfies z.ZodType<Fiche>
 
@@ -59,19 +62,22 @@ export const SortieMatrice = z.object({
   alertes: z.object({ gapsSansInitiative: z.array(GapId), initiativesSansGap: z.array(IniId), gapsSurcharges: z.array(GapId) }),
 }) satisfies z.ZodType<MatriceGaps>
 
+const NoeudCarte = z.object({
+  id: CapId, titre: z.string(), criticite: Criticite.nullable(), nbApplications: z.number(),
+  couverture: z.enum(COUVERTURES_CAPACITE), time: ClassementTime.nullable(), gapsOuverts: z.number(),
+})
+const NiveauAlerte = z.enum(['ilot', 'capacite_metier'])
 export const SortieCarteCapacites = z.object({
-  total: z.number(),
-  domaines: z.array(z.object({
-    id: CapId, titre: z.string(),
-    capacites: z.array(z.object({
-      id: CapId, titre: z.string(), criticite: Criticite.nullable(), nbApplications: z.number(), nbSousCapacites: z.number(),
-      couverture: z.enum(COUVERTURES_CAPACITE), time: ClassementTime.nullable(), gapsOuverts: z.number(),
+  totaux: z.object({ zones: z.number(), quartiers: z.number(), ilots: z.number(), capacitesMetier: z.number() }),
+  zones: z.array(NoeudCarte.extend({
+    quartiers: z.array(NoeudCarte.extend({
+      ilots: z.array(NoeudCarte.extend({ capacitesMetier: z.array(NoeudCarte) })),
     })),
   })),
   alertes: z.object({
-    sansApplication: z.array(z.object({ id: CapId, titre: z.string(), gapsSansInitiative: z.array(GapId) })),
-    redondances: z.array(z.object({ id: CapId, titre: z.string(), nbApplications: z.number() })),
-    criticiteARisque: z.array(z.object({ id: CapId, titre: z.string(), applications: z.array(z.object({ id: AppId, titre: z.string(), time: ClassementTime.nullable() })) })),
+    sansApplication: z.array(z.object({ id: CapId, titre: z.string(), niveau: NiveauAlerte, gapsSansInitiative: z.array(GapId) })),
+    redondances: z.array(z.object({ id: CapId, titre: z.string(), niveau: NiveauAlerte, nbApplications: z.number() })),
+    criticiteARisque: z.array(z.object({ id: CapId, titre: z.string(), niveau: NiveauAlerte, applications: z.array(z.object({ id: AppId, titre: z.string(), time: ClassementTime.nullable() })) })),
   }),
 }) satisfies z.ZodType<CarteCapacites>
 
