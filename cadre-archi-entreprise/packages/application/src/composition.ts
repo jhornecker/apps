@@ -6,6 +6,8 @@ import {
 import { deciderAdr, desinscrireAdr, inscrireAdrARevue, proposerAdr, redigerBrouillonAdr, remplacerAdr } from './commandes/adr.ts'
 import { cloreRevue, gererActionRevue, planifierRevue, redigerCompteRendu, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/revues.ts'
 import { accepterNcParDerogation, leverNc, ouvrirNc, rattacherNcAGap } from './commandes/non-conformites.ts'
+import { rattacherCapacite } from './commandes/rattacher-capacite.ts'
+import { supprimerCapacite } from './commandes/supprimer-capacite.ts'
 import { creerApplication, creerCapacite, creerEnjeu, creerGap, creerRegle, mettreAJourApplication, modifierRegle } from './commandes/referentiel.ts'
 import { modifierObjet } from './commandes/modifier-objet.ts'
 import { gererLien } from './commandes/gerer-lien.ts'
@@ -127,6 +129,8 @@ const composerBase = (deps: DepsApplication) => {
     creerGap: creerGap(deps),
     creerEnjeu: creerEnjeu(deps),
     creerCapacite: creerCapacite(deps),
+    supprimerCapacite: supprimerCapacite(deps),
+    rattacherCapacite: rattacherCapacite(deps),
     mettreAJourApplication: mettreAJourApplication(deps),
     creerApplication: creerApplication(deps),
     // Requêtes (lecture seule sur l'index)

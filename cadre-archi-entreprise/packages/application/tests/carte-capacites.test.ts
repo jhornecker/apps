@@ -105,6 +105,7 @@ describe('CarteCapacites : agrégation vers les ancêtres', () => {
 describe('CarteCapacites : alertes', () => {
   it('produit les trois alertes sur les capacités métier et sur les îlots sans capacité métier', async () => {
     expect((await carte()).alertes).toEqual({
+      orphelines: [],
       sansApplication: [{ id: 'CAP-32', titre: 'Ouvrir un espace client', niveau: 'capacite_metier', gapsSansInitiative: ['G-01'] }],
       redondances: [{ id: 'CAP-30', titre: 'Qualifier un prospect', niveau: 'capacite_metier', nbApplications: 2 }],
       criticiteARisque: [{ id: 'CAP-33', titre: 'Liquider une rente', niveau: 'capacite_metier', applications: [{ id: 'APP-004', titre: 'Appli APP-004', time: 'eliminate' }] }],
@@ -131,7 +132,7 @@ describe('CarteCapacites : alertes', () => {
 describe('CarteCapacites : cas limites', () => {
   it('une carte vide reste valide', async () => {
     const r = await carteCapacites(monde().deps)()
-    expect(r.ok && r.valeur).toEqual({ totaux: { zones: 0, quartiers: 0, ilots: 0, capacitesMetier: 0 }, zones: [], alertes: { sansApplication: [], redondances: [], criticiteARisque: [] } })
+    expect(r.ok && r.valeur).toEqual({ totaux: { zones: 0, quartiers: 0, ilots: 0, capacitesMetier: 0 }, zones: [], orphelines: [], alertes: { orphelines: [], sansApplication: [], redondances: [], criticiteARisque: [] } })
   })
   it('une zone sans quartier est affichée, vide', async () => {
     const m = monde()
@@ -140,5 +141,76 @@ describe('CarteCapacites : cas limites', () => {
   })
   it('est ouverte à tout rôle reconnu', async () => {
     for (const role of ['lecteur', 'porteur', 'decideur'] as const) expect((await carteCapacites(monde([role]).deps)()).ok).toBe(true)
+  })
+})
+
+describe('CarteCapacites : capacités orphelines', () => {
+  const avecOrphelines = async () => {
+    const m = await scene()
+    await m.poser(
+      cap('CAP-40', 'quartier', null, 'Quartier orphelin'),
+      cap('CAP-41', 'ilot', 'CAP-40', 'Îlot du quartier orphelin'),
+      cap('CAP-42', 'capacite_metier', 'CAP-41', 'Métier du quartier orphelin'),
+      cap('CAP-43', 'ilot', null, 'Îlot orphelin', { criticite: 'haute' }),
+      cap('CAP-44', 'capacite_metier', 'CAP-43', 'Métier de l’îlot orphelin'),
+      cap('CAP-45', 'capacite_metier', null, 'Alpha métier orphelin'),
+      cap('CAP-46', 'ilot', null, 'Îlot orphelin retiré', { statut: 'retiree' }),
+      cap('CAP-47', 'quartier', null, 'Aaa quartier orphelin'),
+      app('APP-010', [['CAP-44', 'totale']], { time: 'invest' }),
+      objets.gap({ id: 'G-10', liens: [{ type: 'porte_sur', cible: 'CAP-44' }] }),
+    )
+    return m
+  }
+
+  it('liste les orphelines actives avec leur sous-arbre, triées par niveau puis titre', async () => {
+    const c = await carte(await avecOrphelines())
+    expect(c.orphelines.map((o) => [o.id, o.niveau])).toEqual([
+      ['CAP-47', 'quartier'], ['CAP-40', 'quartier'], ['CAP-43', 'ilot'], ['CAP-45', 'capacite_metier'],
+    ])
+    const quartier = c.orphelines.find((o) => o.id === 'CAP-40')
+    expect(quartier).toMatchObject({ titre: 'Quartier orphelin', statut: 'active', couverture: 'sans_application', enfants: [{ id: 'CAP-41', enfants: [{ id: 'CAP-42', enfants: [] }] }] })
+    // Couverture agrégée du sous-arbre, comme ailleurs.
+    const ilot = c.orphelines.find((o) => o.id === 'CAP-43')
+    expect(ilot).toMatchObject({ nbApplications: 1, couverture: 'couverte', time: 'invest', gapsOuverts: 1, criticite: 'haute', enfants: [{ id: 'CAP-44', nbApplications: 1 }] })
+  })
+
+  it('ne compte pas les orphelines dans les agrégats des zones et garde la carte rattachée intacte', async () => {
+    const avant = await carte()
+    const apres = await carte(await avecOrphelines())
+    expect(apres.zones).toEqual(avant.zones)
+    expect(avant.orphelines).toEqual([])
+  })
+
+  it('les totaux comptent les orphelines et leurs descendants actifs', async () => {
+    const avant = (await carte()).totaux
+    const t = (await carte(await avecOrphelines())).totaux
+    expect(t).toEqual({ zones: avant.zones, quartiers: avant.quartiers + 2, ilots: avant.ilots + 2, capacitesMetier: avant.capacitesMetier + 3 })
+  })
+
+  it('l’alerte « capacités orphelines » liste les racines (nombre = longueur), sans toucher aux autres alertes', async () => {
+    const avant = await carte()
+    const c = await carte(await avecOrphelines())
+    expect(c.alertes.orphelines).toEqual([
+      { id: 'CAP-47', titre: 'Aaa quartier orphelin', niveau: 'quartier' }, { id: 'CAP-40', titre: 'Quartier orphelin', niveau: 'quartier' },
+      { id: 'CAP-43', titre: 'Îlot orphelin', niveau: 'ilot' }, { id: 'CAP-45', titre: 'Alpha métier orphelin', niveau: 'capacite_metier' },
+    ])
+    expect(c.alertes.sansApplication).toEqual(avant.alertes.sansApplication)
+    expect(c.alertes.redondances).toEqual(avant.alertes.redondances)
+    expect(c.alertes.criticiteARisque).toEqual(avant.alertes.criticiteARisque)
+    expect(avant.alertes.orphelines).toEqual([])
+  })
+
+  it('un sous-arbre d’orpheline retirée, ou un enfant retiré, n’apparaît pas', async () => {
+    const m = await avecOrphelines()
+    await m.poser(cap('CAP-48', 'capacite_metier', 'CAP-43', 'Métier retiré', { statut: 'retiree' }))
+    const c = await carte(m)
+    expect(c.orphelines.map((o) => o.id)).not.toContain('CAP-46')
+    expect(c.orphelines.find((o) => o.id === 'CAP-43')?.enfants.map((e) => e.id)).toEqual(['CAP-44'])
+  })
+
+  it('une zone sans parent n’est jamais orpheline', async () => {
+    const c = await carte()
+    expect(c.orphelines).toEqual([])
+    expect(c.alertes.orphelines).toEqual([])
   })
 })

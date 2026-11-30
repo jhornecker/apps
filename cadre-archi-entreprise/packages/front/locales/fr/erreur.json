@@ -6,6 +6,7 @@
   "objet_introuvable": "Un objet cité n'existe pas (vérifiez les ID saisis).",
   "transition_interdite": "Ce changement d'état n'est pas permis depuis l'état actuel.",
   "etat_incompatible": "L'objet n'est pas dans un état qui permet cette action.",
+  "capacite_referencee": "Cette capacité est encore référencée : retirez d'abord les liens qui y mènent.",
   "lien_couple_interdit": "Ce lien n'est pas permis entre ces deux types d'objets.",
   "lien_vers_soi_meme": "Un objet ne peut pas pointer vers lui-même.",
   "lien_en_double": "Ce lien existe déjà.",

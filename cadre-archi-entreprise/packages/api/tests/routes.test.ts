@@ -460,3 +460,49 @@ describe('route de modification à la main', () => {
     expect(fiche.objet).toMatchObject({ titre: 'Portail', statut: 'brouillon' })
   })
 })
+
+describe('capacités orphelines (routes)', () => {
+  const creerArbre = async () => {
+    await post('creerCapacite', { titre: 'Zone', niveau: 'zone' })
+    await post('creerCapacite', { titre: 'Quartier', niveau: 'quartier', parent: 'CAP-01' })
+    await post('creerCapacite', { titre: 'Îlot', niveau: 'ilot', parent: 'CAP-02' })
+    await post('creerCapacite', { titre: 'Autre zone', niveau: 'zone' })
+  }
+
+  it('supprimerCapacite : sans cascade, la carte rend l’orpheline et sa sortie est typée', async () => {
+    await creerArbre()
+    const r = await post('supprimerCapacite', { id: 'CAP-02' })
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toEqual({ id: 'CAP-02', enfantsDetaches: ['CAP-03'] })
+    const carte = (await get('/carte-capacites')).json()
+    expect(carte.orphelines.map((o: { id: string }) => o.id)).toEqual(['CAP-03'])
+    expect(carte.alertes.orphelines).toEqual([{ id: 'CAP-03', titre: 'Îlot', niveau: 'ilot' }])
+  })
+
+  it('supprimerCapacite : 409 capacite_referencee avec les sources, 403 pour un lecteur, 400 pour un ID invalide', async () => {
+    await creerArbre()
+    await post('creerEnjeu', { titre: 'Enjeu', origine: 'sdsi' })
+    expect((await post('gererLien', { id: 'ENJ-01', action: 'ajouter', lien: { type: 'vise', cible: 'CAP-02', niveau: null } })).statusCode).toBe(200)
+    const refus = await post('supprimerCapacite', { id: 'CAP-02' })
+    expect(refus.statusCode).toBe(409)
+    expect(refus.json()).toMatchObject({ erreur: { code: 'capacite_referencee', references: [{ id: 'ENJ-01', type: 'enjeu', lien: 'vise' }] } })
+    expect((await post('supprimerCapacite', { id: 'CAP-02' }, 'lecteur')).statusCode).toBe(403)
+    expect((await post('supprimerCapacite', { id: 'CAP-02/../x' })).statusCode).toBe(400)
+    expect((await post('supprimerCapacite', { id: 'CAP-02', cascade: true })).statusCode).toBe(400)
+  })
+
+  it('rattacherCapacite : rattache une orpheline, refuse un mauvais niveau et une capacité déjà rattachée', async () => {
+    await creerArbre()
+    await post('supprimerCapacite', { id: 'CAP-02' })
+    expect((await post('rattacherCapacite', { id: 'CAP-03', parent: 'CAP-04' })).statusCode).toBe(400)
+    const refus = await post('rattacherCapacite', { id: 'CAP-03', parent: 'CAP-01' })
+    expect(refus.json()).toMatchObject({ erreur: { code: 'validation', detail: 'parent_niveau' } })
+    await post('creerCapacite', { titre: 'Quartier B', niveau: 'quartier', parent: 'CAP-04' })
+    const ok = await post('rattacherCapacite', { id: 'CAP-03', parent: 'CAP-05' })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.json()).toMatchObject({ id: 'CAP-03', parent: 'CAP-05' })
+    expect((await post('rattacherCapacite', { id: 'CAP-03', parent: 'CAP-05' })).json()).toMatchObject({ erreur: { detail: 'deja_rattachee' } })
+    expect((await post('rattacherCapacite', { id: 'CAP-05', parent: 'CAP-01' }, 'porteur')).statusCode).toBe(403)
+  })
+})
+
