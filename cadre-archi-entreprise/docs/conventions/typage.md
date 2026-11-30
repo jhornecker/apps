@@ -35,6 +35,7 @@ Le compilateur refuse de passer un `AdrId` là où un `IniId` est attendu. Les m
 ## Énumérations
 
 - Unions de littéraux égales aux **codes neutres** des YAML : `z.enum(['brouillon', 'propose', 'accepte', 'refuse', 'remplace', 'deprecie'])`.
+- Exemple : `capacite.niveau` vaut `zone | quartier | ilot | capacite_metier` (ADR projet `ADR-PROJET-niveaux-capacites-pos.md`), libellés « Zone fonctionnelle », « Quartier », « Îlot », « Capacité métier » dans `locales/fr`.
 - Jamais de libellé dans le domaine : les libellés sont dans les fichiers de langue (`statut.adr.propose`).
 - Pas d'`enum` TypeScript.
 
