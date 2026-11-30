@@ -20,6 +20,8 @@ export type OptionsAnthropic = {
   readonly cle: string
   readonly delaiMs?: number | undefined
   readonly maxJetons?: number | undefined
+  /** Désactive la réflexion interne du modèle (`thinking: disabled`) : plus de jetons pour la réponse, plus rapide. */
+  readonly sansReflexion?: boolean | undefined
   readonly fetch: Fetch
   readonly prompts: Readonly<Record<DemandeAssistant['usage'], Prompt>>
 }
@@ -38,6 +40,7 @@ export class AssistantAnthropic implements Assistant {
       {
         model: this.o.modele,
         max_tokens: this.o.maxJetons ?? MAX_JETONS_DEFAUT,
+        ...(this.o.sansReflexion === true ? { thinking: { type: 'disabled' } } : {}),
         system: `${prompt.texte}\n\nSchéma JSON de la sortie :\n${JSON.stringify(demande.schemaSortie)}`,
         messages: [{ role: 'user', content: delimiter(demande.donnees) }],
       },

@@ -184,3 +184,15 @@ describe('journal de diagnostic', () => {
     expect(lignes.join('')).not.toContain(CLE)
   })
 })
+
+describe('réflexion du modèle', () => {
+  it('n\'envoie `thinking` que si la réflexion est désactivée par la configuration', async () => {
+    const base = { CADRE_ASSISTANT_FOURNISSEUR: 'anthropic', CADRE_ASSISTANT_CLE: CLE, CADRE_ASSISTANT_MODELE: 'm' }
+    const a = simule({ corps: {} })
+    await (await creerAssistant(new ConfigurationMemoire(base), { fetch: a.f })).completer(DEMANDE)
+    expect(a.appels[0]?.corps).not.toHaveProperty('thinking')
+    const b = simule({ corps: {} })
+    await (await creerAssistant(new ConfigurationMemoire({ ...base, CADRE_ASSISTANT_REFLEXION: 'desactivee' }), { fetch: b.f })).completer(DEMANDE)
+    expect(b.appels[0]?.corps['thinking']).toEqual({ type: 'disabled' })
+  })
+})

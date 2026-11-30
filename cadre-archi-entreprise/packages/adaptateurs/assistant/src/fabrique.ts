@@ -36,8 +36,8 @@ export const creerAssistant = async (configuration: Configuration, options: { fe
   }
   const fournisseur = (await configuration.lire('CADRE_ASSISTANT_FOURNISSEUR'))?.toLowerCase() ?? 'aucun'
   if (fournisseur !== 'openai' && fournisseur !== 'anthropic') return inactif(fournisseur === 'aucun' ? 'fournisseur_aucun' : 'fournisseur_inconnu')
-  const [cle, urlConfiguree, modele, delai, jetons] = await Promise.all(
-    ['CADRE_ASSISTANT_CLE', 'CADRE_ASSISTANT_URL', 'CADRE_ASSISTANT_MODELE', 'CADRE_ASSISTANT_DELAI_MS', 'CADRE_ASSISTANT_MAX_JETONS'].map((k) => configuration.lire(k)),
+  const [cle, urlConfiguree, modele, delai, jetons, reflexion] = await Promise.all(
+    ['CADRE_ASSISTANT_CLE', 'CADRE_ASSISTANT_URL', 'CADRE_ASSISTANT_MODELE', 'CADRE_ASSISTANT_DELAI_MS', 'CADRE_ASSISTANT_MAX_JETONS', 'CADRE_ASSISTANT_REFLEXION'].map((k) => configuration.lire(k)),
   )
   const url = urlConfiguree ?? (fournisseur === 'openai' ? URL_OPENAI : URL_ANTHROPIC)
   if (modele === undefined) return inactif('modele_absent')
@@ -48,7 +48,7 @@ export const creerAssistant = async (configuration: Configuration, options: { fe
   const prompts = Object.fromEntries(USAGES_ASSISTANT.map((u) => [u, chargerPrompt(langue, u)])) as Record<UsageAssistant, ReturnType<typeof chargerPrompt>>
   const fetcher = options.fetch ?? (fetch as unknown as Fetch)
   if (fournisseur === 'anthropic') {
-    return cle === undefined ? inactif('cle_absente') : actif(new AssistantAnthropic({ url, modele, cle, delaiMs, maxJetons, fetch: fetcher, prompts }), fournisseur, modele)
+    return cle === undefined ? inactif('cle_absente') : actif(new AssistantAnthropic({ url, modele, cle, delaiMs, maxJetons, sansReflexion: reflexion?.toLowerCase() === 'desactivee', fetch: fetcher, prompts }), fournisseur, modele)
   }
   // OpenAI exige une clé ; un serveur local (Ollama, vLLM) peut s'en passer.
   const local = urlConfiguree !== undefined
