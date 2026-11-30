@@ -10,6 +10,9 @@ const Reponse = z.object({
   usage: z.object({ input_tokens: z.number(), output_tokens: z.number() }).optional(),
 })
 
+/** Réponse structurée longue (carte de capacités) et modèles qui « réfléchissent » : 4096 était trop court. */
+export const MAX_JETONS_DEFAUT = 16_000
+
 export type OptionsAnthropic = {
   readonly url: string
   readonly modele: string
@@ -33,7 +36,7 @@ export class AssistantAnthropic implements Assistant {
       { 'x-api-key': this.o.cle, 'anthropic-version': '2023-06-01' },
       {
         model: this.o.modele,
-        max_tokens: this.o.maxJetons ?? 4096,
+        max_tokens: this.o.maxJetons ?? MAX_JETONS_DEFAUT,
         system: `${prompt.texte}\n\nSchéma JSON de la sortie :\n${JSON.stringify(demande.schemaSortie)}`,
         messages: [{ role: 'user', content: delimiter(demande.donnees) }],
       },

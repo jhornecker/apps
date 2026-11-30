@@ -47,6 +47,7 @@ services:
       CADRE_ASSISTANT_URL: ${CADRE_ASSISTANT_URL:-}
       CADRE_ASSISTANT_MODELE: ${CADRE_ASSISTANT_MODELE:-}
       CADRE_ASSISTANT_DELAI_MS: ${CADRE_ASSISTANT_DELAI_MS:-}
+      CADRE_ASSISTANT_MAX_JETONS: ${CADRE_ASSISTANT_MAX_JETONS:-}
       CADRE_TRACES_IA: /data/traces/ia.jsonl
       # Notifications par mail : sans mode (`aucun`, défaut), aucun envoi et pas de planificateur. Secrets lus dans .env.
       CADRE_URL_PUBLIQUE: ${CADRE_URL_PUBLIQUE:?à renseigner dans .env}
