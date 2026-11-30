@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
 } from '../src/index.ts'
+import { estAdresse } from '../src/notifications/adresse.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
 const reglages = (surcharge: object = {}) => ({
@@ -33,6 +34,18 @@ const lancer = async (m: Monde) => {
   return r.valeur
 }
 const mailA = (m: Monde, adresse: string) => m.notification.envoyes.filter((x) => x.destinataire === adresse)
+
+describe('estAdresse', () => {
+  it('accepte une adresse usuelle, refuse le reste, et reste en temps borné sur un identifiant démesuré (non-régression ReDoS)', () => {
+    expect(estAdresse('j.dupont@client.fr')).toBe(true)
+    expect(estAdresse('a@b.c')).toBe(true)
+    for (const refus of ['', 'sans-arobase', 'a@b', 'a b@c.fr', 'a@@b.fr', 'a@b.fr,c@d.fr', '<a@b.fr>']) expect(estAdresse(refus)).toBe(false)
+    const debut = Date.now()
+    expect(estAdresse(`a@${'a.'.repeat(100_000)} `)).toBe(false)
+    expect(estAdresse(`a@${'.'.repeat(200_000)}`)).toBe(false)
+    expect(Date.now() - debut).toBeLessThan(1000)
+  })
+})
 
 describe('EnvoyerAlertes', () => {
   it('ADR attendu avant la revue : décideur, porteur et architecte reçoivent titre et lien seulement', async () => {

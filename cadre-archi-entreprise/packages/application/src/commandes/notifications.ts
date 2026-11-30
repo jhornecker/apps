@@ -15,6 +15,7 @@ import type { Notification } from '../ports/notification.ts'
 import type { JournalEnvois, ParametrageNotifications } from '../ports/parametrage-notifications.ts'
 import type { DepsRequete } from '../requetes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { estAdresse } from '../notifications/adresse.ts'
 import { validation, type ErreurCommande } from './commun.ts'
 
 /** Ce que les use cases de notification ajoutent aux dépendances d'une requête. */
@@ -44,13 +45,12 @@ export type BilanEnvoi = {
 
 // Identifiant sûr pour former une adresse : pas de point en tête ou en queue, pas de points consécutifs.
 const MOTIF_ID = /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/
-const EST_ADRESSE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/
 
 /** Adresse d'un identifiant de l'IdP : annuaire d'abord, sinon `id@domaine`. */
 const adresseDe = (reglages: Reglages, id: string): string | undefined => {
   const entree = reglages.annuaire.find((e) => e.id === id)
   if (entree !== undefined) return entree.email
-  if (EST_ADRESSE.test(id)) return id
+  if (estAdresse(id)) return id
   return reglages.domaineMail !== null && id.length <= 64 && MOTIF_ID.test(id) ? `${id}@${reglages.domaineMail}` : undefined
 }
 

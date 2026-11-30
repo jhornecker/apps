@@ -18,10 +18,10 @@ const sections = (corps: string): Map<string, string> => {
     if (courante !== undefined) resultat.set(courante, lignes.join('\n').trim())
   }
   for (const ligne of corps.split('\n')) {
-    const titre = /^##\s+(.+?)\s*$/.exec(ligne)
-    if (titre?.[1] !== undefined) {
+    const titre = /^##\s/.test(ligne) ? ligne.slice(2).trim() : ''
+    if (titre !== '') {
       clore()
-      courante = titre[1].normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+      courante = titre.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
       lignes = []
     } else lignes.push(ligne)
   }

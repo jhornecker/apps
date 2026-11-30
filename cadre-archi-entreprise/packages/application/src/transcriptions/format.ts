@@ -44,6 +44,22 @@ class Collecte {
 }
 
 const horaire = (h: string | undefined, m: string, s: string): string => `${(h ?? '0').padStart(2, '0')}:${m}:${s}`
+/** La balise de voix ouvre le texte du cue : on ne la cherche que dans ses premiers caractères (temps borné sur un cue forgé). */
+const FENETRE_VOIX = 400
+
+/** Remplace chaque balise `<…>` par une espace (de `<` au premier `>` suivant), en un seul passage. */
+const retirerBalises = (texte: string): string => {
+  let sortie = ''
+  let depuis = 0
+  for (let ouvrante = texte.indexOf('<'); ouvrante !== -1; ouvrante = texte.indexOf('<', depuis)) {
+    const fermante = texte.indexOf('>', ouvrante + 1)
+    if (fermante === -1) break
+    sortie += `${texte.slice(depuis, ouvrante)} `
+    depuis = fermante + 1
+  }
+  return sortie + texte.slice(depuis)
+}
+
 const CUE = /^(?:(\d{1,2}):)?(\d{2}):(\d{2})[.,]\d{1,3}\s+-->\s+/
 
 /** WebVTT (export Teams) : `<v Nom>texte</v>` ; blocs d'en-tête, notes et identifiants de cue ignorés. */
@@ -57,8 +73,8 @@ export const lireVtt = (texte: string): Result<TexteLu, ErreurMetier> => {
     const corps: string[] = []
     while (++i < lignes.length && (lignes[i] ?? '').trim() !== '') corps.push(lignes[i] as string)
     const brut = corps.join(' ')
-    const locuteur = /<v(?:\.[^\s>]*)?\s+([^>]*)>/.exec(brut)?.[1] ?? ''
-    collecte.ajouter(decoder(locuteur), debut, decoder(brut.replace(/<[^>]*>/g, ' ')))
+    const locuteur = /<v(?:\.[^\s>]*)?\s+([^>]*)>/.exec(brut.slice(0, FENETRE_VOIX))?.[1] ?? ''
+    collecte.ajouter(decoder(locuteur), debut, decoder(retirerBalises(brut)))
     if (collecte.depasse) break
   }
   return collecte.resultat()
@@ -86,4 +102,4 @@ export const lireTexte = (texte: string): Result<TexteLu, ErreurMetier> => {
 
 /** Détecte WebVTT à son en-tête ou à ses lignes de cue, sinon lit du texte. */
 export const lireTranscriptionTexte = (texte: string): Result<TexteLu, ErreurMetier> =>
-  /^\uFEFF?WEBVTT/.test(texte) || /^\s*(?:\d{1,2}:)?\d{2}:\d{2}[.,]\d{1,3}\s+-->/m.test(texte) ? lireVtt(texte) : lireTexte(texte)
+  /^\uFEFF?WEBVTT/.test(texte) || /^[ \t]*(?:\d{1,2}:)?\d{2}:\d{2}[.,]\d{1,3}\s+-->/m.test(texte) ? lireVtt(texte) : lireTexte(texte)
