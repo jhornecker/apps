@@ -68,7 +68,7 @@ describe('GenererSchema', () => {
     }
     const { m, deps } = avec(new AssistantFactice([{ code: 'assistant_erreur', statut: 500 }]))
     await poserBase(m)
-    expect(await genererSchema(deps)({ initiative: INI, niveau: 'c2' })).toMatchObject({ ok: false, erreur: { detail: 'assistant_erreur' } })
+    expect(await genererSchema(deps)({ initiative: INI, niveau: 'c2' })).toMatchObject({ ok: false, erreur: { detail: 'assistant_erreur_http_500' } })
     expect(await pieces(m)).toEqual([])
   })
 

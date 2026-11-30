@@ -83,6 +83,13 @@ export const actif = (deps: DepsAssistant): boolean => deps.assistant?.actif ===
 
 /** Indisponibilité et quota ouvrent le mode dégradé ; tout autre échec du fournisseur est remonté (sans détail). */
 export const ouvreDegrade = (e: ErreurAssistant | ErreurCommande): boolean => e.code === 'assistant_indisponible' || e.code === 'quota_atteint'
+/**
+ * Détail visible de l'erreur du fournisseur : le statut HTTP et, seulement si c'est un code court (pas un texte libre du
+ * fournisseur), la raison. `assistant_erreur_http_401`, `assistant_erreur_tronquee_sans_texte`. Le message complet reste au journal.
+ */
+const detailAssistant = (e: Extract<ErreurAssistant, { code: 'assistant_erreur' }>): string =>
+  `assistant_erreur${e.statut === undefined ? '' : `_http_${String(e.statut)}`}${e.raison !== undefined && /^[a-z_0-9]{1,40}$/.test(e.raison) ? `_${e.raison}` : ''}`
+
 export const enErreurCommande = (e: ErreurAssistant | ErreurCommande): ErreurCommande =>
-  e.code === 'assistant_erreur' ? validation('assistant', 'assistant_erreur') : (e as ErreurCommande)
+  e.code === 'assistant_erreur' ? validation('assistant', detailAssistant(e)) : (e as ErreurCommande)
 
