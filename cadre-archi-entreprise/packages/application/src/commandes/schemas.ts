@@ -74,9 +74,8 @@ export const genererSchema =
     if (!initiative.ok) return initiative
     const faits = await faitsDe(deps, initiative.valeur)
 
-    let degrade = !actif(deps)
     let contenu: ContenuSchema | undefined
-    if (!degrade) {
+    if (actif(deps)) {
       const r = await appeler(deps, acces.valeur.id, { usage: 'schema', objet: entree.initiative, donnees: donneesSchema(niveau.data, faits, entree.precision) }, ContenuSchema)
       if (r.ok) {
         // Les applications citées existent dans le référentiel (une référence inconnue invalide toute la sortie).
@@ -91,8 +90,7 @@ export const genererSchema =
         const valide = verifierContenu(niveau.data, ancre.valeur)
         if (!valide.ok) return valide
         contenu = valide.valeur
-      } else if (ouvreDegrade(r.erreur)) degrade = true
-      else return err(enErreurCommande(r.erreur))
+      } else if (!ouvreDegrade(r.erreur)) return err(enErreurCommande(r.erreur)) // indisponibilité ou quota : le contenu reste indéfini (mode dégradé)
     }
     const source: SourceSchema = {
       niveau: niveau.data, titre: titreDe(niveau.data, initiative.valeur), origine: contenu === undefined ? 'faits' : 'assistant',
