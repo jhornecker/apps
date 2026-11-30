@@ -3,7 +3,6 @@ import {
   type Capacite, type DocumentVerse, type ErreurMetier, type Lien, type LotImport, type ObjetId, type ObjetPrepare, type Result, type TypeImportable, type TypePrepare,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
-import type { Utilisateur } from '../ports/identite.ts'
 import type { FabriqueGabarits, LecteurClasseur, ZonePreparation } from '../ports/import.ts'
 import type { LecteurDocuments } from '../ports/documents.ts'
 import { contexteLot, evaluer, lireExistants, preparerObjets, MAX_LIGNES } from '../import/analyse.ts'
@@ -191,8 +190,11 @@ const integrerLot = async (deps: DepsImport, lot: LotImport, objet: ObjetPrepare
     ...applications.map((cible) => LienLot.parse({ type: 'touche', cible, nature: 'modifie' })),
   ]
   const statut = StatutLot.safeParse(lu.champs['statut'])
+  // L'utilisateur de la requête, déjà contrôlé par `autoriser` : jamais une identité reconstruite.
+  const utilisateur = deps.identite.utilisateur()
+  if (utilisateur === undefined || utilisateur.id !== auteur) return err({ code: 'non_authentifie' })
   const ajoute = await ajouterLotSousVerrou(
-    deps, acteur(deps, auteur), IniId.parse(initiative),
+    deps, utilisateur, IniId.parse(initiative),
     { titre: String(lu.champs['titre']), livrables: typeof lu.champs['livrables'] === 'string' ? lu.champs['livrables'] : null, liens, ...(statut.success && lu.champs['statut'] !== undefined ? { statut: statut.data } : {}) },
   )
   if (!ajoute.ok) return ajoute
@@ -200,9 +202,6 @@ const integrerLot = async (deps: DepsImport, lot: LotImport, objet: ObjetPrepare
   await deps.preparation.ecrire(suite)
   return ok(suite)
 }
-
-/** L'utilisateur de la requête (l'auteur déjà contrôlé par `autoriser`) : jamais une identité reconstruite. */
-const acteur = (deps: DepsImport, auteur: string): Utilisateur => deps.identite.utilisateur() ?? { id: auteur, roles: ['architecte'] }
 
 /**
  * Intègre un objet préparé dans le référentiel. À appeler sous le verrou d'écriture. Reprise : si l'objet existe déjà,

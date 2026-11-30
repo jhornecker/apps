@@ -15,9 +15,9 @@ En tant qu'architecte, je veux importer portefeuille, origine, date souhaitée e
 
 ## Critères d'acceptation
 
-- [ ] Le gabarit xlsx gagne les colonnes `portefeuille`, `origine`, `date_souhaitee` et un onglet `lots`
-- [ ] Un code inconnu est signalé à la revue d'import (MVP-E06-F02), sans bloquer les autres lignes
-- [ ] Les lots importés reçoivent leurs ID par l'outil
+- [x] Le gabarit xlsx gagne les colonnes `portefeuille`, `origine`, `date_souhaitee` et un onglet `lots`
+- [x] Un code inconnu est signalé à la revue d'import (MVP-E06-F02), sans bloquer les autres lignes
+- [x] Les lots importés reçoivent leurs ID par l'outil
 
 ## Règles métier
 

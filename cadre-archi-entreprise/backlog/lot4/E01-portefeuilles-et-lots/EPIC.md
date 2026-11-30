@@ -3,6 +3,7 @@
 Rattacher chaque initiative à un portefeuille et à une origine, découper les initiatives en lots adressables, et livrer la commande de migration du référentiel MVP.
 
 **Périmètre** : Cœur  
+**État** : réalisé (lots L1 et L2), voir `docs/epics/L4-E01.md` (bilan)  
 **Ordonnancement** : Premier epic du lot 4 ; aucun autre epic du lot ne démarre avant L4-E01-F01 et F02.  
 **Spec** : `docs/spec-roadmap.md` (l'emporte sur `docs/spec.md` en cas d'écart) ; maquettes `docs/maquettes/roadmap/`.
 

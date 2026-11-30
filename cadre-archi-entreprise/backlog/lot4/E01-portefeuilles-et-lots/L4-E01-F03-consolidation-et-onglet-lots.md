@@ -15,11 +15,11 @@ En tant que lecteur, je veux voir sur l'initiative sa période, son avancement, 
 
 ## Critères d'acceptation
 
-- [ ] Période, avancement (lots livrés / lots non abandonnés), état d'exécution (`non_demarree`, `en_cours`, `livree`) et pire alerte calculés, jamais saisis, sur les lots non abandonnés du scénario affiché
-- [ ] Calcul en code pur dans le domaine, testé avec des jeux de lots
-- [ ] Onglet « Lots » de la fiche initiative : tableau éditable (titre, périodes, statut, dépendances, charge si extension Capacité) et mini-frise
-- [ ] Cycle de validation et état d'exécution affichés séparément
-- [ ] Interrupteur « initiatives / lots » disponible comme composant partagé pour les vues de pilotage
+- [x] Période, avancement (lots livrés / lots non abandonnés), état d'exécution (`non_demarree`, `en_cours`, `livree`) et pire alerte calculés, jamais saisis, sur les lots non abandonnés du scénario affiché
+- [x] Calcul en code pur dans le domaine, testé avec des jeux de lots
+- [x] Onglet « Lots » de la fiche initiative : tableau éditable (titre, périodes, statut, dépendances, charge si extension Capacité) et mini-frise
+- [x] Cycle de validation et état d'exécution affichés séparément
+- [x] Interrupteur « initiatives / lots » disponible comme composant partagé pour les vues de pilotage
 
 ## Règles métier
 
@@ -69,5 +69,5 @@ L4-E01-F02 (lots, index). Prépare L4-E02 (affichage « dépend de / requis par 
 
 ## Définition de terminé
 
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible

@@ -131,7 +131,7 @@ describe('import : feuille lots (ID attribués par l\'outil)', () => {
       feuille('lots', LOTS, lot('INI-010', 'Orphelin'), lot('INI-011', 'Bon lot')),
     )
     const r = await validerObjetsImportes(deps)({ lot: l.id, cles: l.objets.map((o) => o.cle) })
-    expect(r.ok && r.valeur.integres.sort()).toEqual(['initiatives:4', 'lots:4'])
+    expect(r.ok && [...r.valeur.integres].sort()).toEqual(['initiatives:4', 'lots:4'])
     expect(r.ok && r.valeur.refuses.map((x) => x.cle).sort()).toEqual(['initiatives:3', 'lots:3'])
     expect((await m.index.lots()).map((x) => x.id)).toEqual(['INI-011-L1'])
   })
