@@ -1,8 +1,9 @@
 import {
-  err, erreurParent, FamilleRegle, IniId, LienLot, NiveauCapacite, ok, StatutLot, AdrId as SchemaAdrId, LotId as SchemaLotId, schemaIdDuType, typeDepuisId, verifierTransition, TYPES_IMPORTABLES, TYPES_PREPARES,
+  err, erreurParent, FamilleRegle, IniId, LienLot, NiveauCapacite, ok, StatutLot, DecisionId as SchemaAdrId, LotId as SchemaLotId, schemaIdDuType, typeDepuisId, verifierTransition, TYPES_IMPORTABLES, TYPES_PREPARES,
   type Capacite, type DocumentVerse, type ErreurMetier, type Lien, type LotImport, type ObjetId, type ObjetPrepare, type Result, type TypeImportable, type TypePrepare,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
+import { typeDecisionPermis } from '../extensions.ts'
 import type { FabriqueGabarits, LecteurClasseur, ZonePreparation } from '../ports/import.ts'
 import type { LecteurDocuments } from '../ports/documents.ts'
 import { contexteLot, evaluer, lireExistants, preparerObjets, MAX_LIGNES } from '../import/analyse.ts'
@@ -502,13 +503,13 @@ export const arbitrerObjetImporteParAdr =
       if (!objet.ok) return objet
       if (objet.valeur.type === 'lot') return err(validation('type', 'lot_non_arbitrable'))
       const regles = [...new Set(objet.valeur.signaux.filter((s) => s.nature === 'contradiction').flatMap((s) => s.avec))].filter((id) => typeDepuisId(id) === 'regle')
-      const id = await prochainId(deps.depot, 'adr')
+      const id = await prochainId(deps.depot, 'decision')
       const titre = (entree.titre ?? '').trim() || `Arbitrage de l'import : ${(objet.valeur.brut['titre'] ?? objet.valeur.cle).replace(/\s+/g, ' ').slice(0, 200)}`
       const aujourdhui = deps.horloge.aujourdhui()
       const ecrit = await creerAvecId(
         deps, id,
         {
-          id, type: 'adr', statut: 'brouillon', titre, decideur, corps: corpsArbitrage(lot.valeur, objet.valeur), generePar: objet.valeur.origine === 'assistant' ? 'assistant' : null,
+          id, type: 'decision', typeDecision: typeDecisionPermis(deps, 'adr').ok ? 'adr' : 'arbitrage', statut: 'brouillon', titre, decideur, corps: corpsArbitrage(lot.valeur, objet.valeur), generePar: objet.valeur.origine === 'assistant' ? 'assistant' : null,
           liens: regles.map((cible) => ({ type: 'agit_sur', cible, action: 'modifie' })), creeLe: aujourdhui, creePar: auteur,
         },
         auteur,

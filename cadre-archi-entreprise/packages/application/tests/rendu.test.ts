@@ -1,10 +1,10 @@
-import type { AdrId, RevId } from '@cadre/domaine'
+import type { DecisionId, InstanceId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { genererPackRevue, genererSlideDecision } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
-const ADR = 'ADR-001' as AdrId
-const REV = 'REV-2026-12' as RevId
+const ADR = 'ADR-001' as DecisionId
+const REV = 'REV-2026-12' as InstanceId
 
 const CORPS = '## Contexte\nLe SaaS actuel est limité.\n\n## Options\n- A\n- B\n\n## Décision\nRetenir A.\n\n## Conséquences\nMigration.\n'
 
@@ -14,11 +14,11 @@ const initiativeEnEcart = () =>
 describe('GenererSlideDecision', () => {
   it('rassemble les faits (sections, initiative, règles en écart) et joint le pptx à l\'ADR', async () => {
     const m = monde()
-    await m.poser(initiativeEnEcart(), objets.regle(), objets.adr({ statut: 'propose', corps: CORPS, liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: false, requisAvant: null }] }))
+    await m.poser(initiativeEnEcart(), objets.regle(), objets.adr({ statut: 'soumise', corps: CORPS, liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: false, requisAvant: null }] }))
     const r = await genererSlideDecision({ ...m.deps, rendu: m.rendu })({ adr: ADR })
     expect(r).toMatchObject({ ok: true, valeur: { nom: 'decision-ADR-001.pptx', ajoutePar: 'a.durand' } })
     expect(m.rendu.slides[0]?.adr).toMatchObject({
-      id: ADR, statut: 'propose', decideur: 'DSI', initiative: 'INI-001 · Portail distributeur',
+      id: ADR, statut: 'soumise', decideur: 'DSI', initiative: 'INI-001 · Portail distributeur',
       contexte: 'Le SaaS actuel est limité.', options: '- A\n- B', decision: 'Retenir A.', consequences: 'Migration.',
       reglesEnEcart: [{ id: 'REG-SAAS-02', titre: 'Réversibilité SaaS' }],
     })
@@ -81,16 +81,16 @@ describe('GenererPackRevue', () => {
     await m.poser(
       initiativeEnEcart(), objets.regle(),
       objets.revue({ liens: [{ type: 'traite', cible: 'INI-001', sujet: 'information' }] }),
-      objets.adr({ id: 'ADR-001', statut: 'propose', corps: CORPS, liens: [inscrit('ADR-001', 2, null)] }),
-      objets.adr({ id: 'ADR-002', statut: 'propose', titre: 'Autre', corps: CORPS, liens: [inscrit('ADR-002', 1, 20), { type: 'decide_pour', cible: 'INI-001', bloquant: false, requisAvant: null }] }),
-      objets.adr({ id: 'ADR-003', statut: 'propose', titre: 'Non inscrit' }),
+      objets.adr({ id: 'ADR-001', statut: 'soumise', corps: CORPS, liens: [inscrit('ADR-001', 2, null)] }),
+      objets.adr({ id: 'ADR-002', statut: 'soumise', titre: 'Autre', corps: CORPS, liens: [inscrit('ADR-002', 1, 20), { type: 'decide_pour', cible: 'INI-001', bloquant: false, requisAvant: null }] }),
+      objets.adr({ id: 'ADR-003', statut: 'soumise', titre: 'Non inscrit' }),
     )
     const r = await genererPackRevue({ ...m.deps, rendu: m.rendu })({ revue: REV })
     expect(r).toMatchObject({ ok: true, valeur: { nom: 'pack-REV-2026-12.pptx' } })
     const pack = m.rendu.packs[0]
     expect(pack?.revue).toMatchObject({ id: REV, instance: 'design_authority', date: '2026-12-03', dureeMin: 90 })
-    expect(pack?.sujets.map((s) => [s.ordre, s.id, s.type])).toEqual([[1, 'ADR-002', 'adr'], [2, 'ADR-001', 'adr'], [3, 'INI-001', 'initiative']])
-    expect(pack?.sujets[0]).toMatchObject({ dureeMin: 20, decideur: 'DSI', statut: 'propose' })
+    expect(pack?.sujets.map((s) => [s.ordre, s.id, s.type])).toEqual([[1, 'ADR-002', 'decision'], [2, 'ADR-001', 'decision'], [3, 'INI-001', 'initiative']])
+    expect(pack?.sujets[0]).toMatchObject({ dureeMin: 20, decideur: 'DSI', statut: 'soumise' })
     expect(pack?.adrs.map((a) => a.id)).toEqual(['ADR-002', 'ADR-001'])
     expect(pack?.adrs[0]?.reglesEnEcart).toHaveLength(1)
     const lu = await m.depot.lire(REV)

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { AdrId, RevId } from './id.ts'
+import { DecisionId, InstanceId } from './id.ts'
 import { IssueDecision } from './liens.ts'
 import { DateIso } from './temps.ts'
 import { Personne } from './objets/commun.ts'
@@ -24,7 +24,7 @@ export const TacheProposee = z.strictObject({
 export type TacheProposee = z.infer<typeof TacheProposee>
 
 export const PropositionIssue = z.strictObject({
-  adr: AdrId,
+  adr: DecisionId,
   /** Issue proposée par l'assistant. */
   issue: IssueDecision,
   citation: Citation,
@@ -55,7 +55,7 @@ export type PropositionAction = z.infer<typeof PropositionAction>
  * et empreinte de la transcription analysée. Contrat de livrable (pièce jointe de la revue), pas un type d'objet.
  */
 export const PropositionsRevue = z.strictObject({
-  revue: RevId,
+  revue: InstanceId,
   origine: z.literal('assistant'),
   genereLe: DateIso,
   generePar: Personne,

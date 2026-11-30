@@ -1,4 +1,4 @@
-import { ROLES, type Objet, type RevId, type IniId, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
+import { ROLES, type Objet, type InstanceId, type IniId, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { gap } from '../src/contrats/index.ts'
 import { objets } from './outils.ts'
@@ -23,14 +23,14 @@ import {
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, listerLotsImport, obtenirGabarit, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
-  rattacherInitiative, lireLotsInitiative, lirePortefeuilles, alertesInitiative, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
-  accepterNcParDerogation, adrEnAttente, carteCapacites, matriceTime, creerCapacite, supprimerCapacite, rattacherCapacite, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
+  rattacherInitiative, lireLotsInitiative, lirePortefeuilles, alertesInitiative, lireAgenda, lireAlertesDecision, lireExtensions, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
+  accepterNcParDerogation, decisionsEnAttente, carteCapacites, matriceTime, creerCapacite, supprimerCapacite, rattacherCapacite, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher, chercherReferences, modifierObjet, gererLien,
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
   genererBrouillonAdr, qualifierDepuisEdb, genererSchema, regenererSchema, lireSchema, genererDossier,
   importerTranscription, importerCommentaires, lireJurisprudence, proposerDecisionsComparables, lireFournisseursTranscription, proposerIssuesDepuisTranscription, validerPropositionsRevue, appliquerIssuesRetenues, lirePropositionsRevue, SourceTranscriptionsMemoire, lireTranscriptionRevue, lireInvitationRevue,
-  cloreRevue, gererActionRevue, redigerCompteRendu, gererTacheAdr, changerStatut, deciderAdr, desinscrireAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, proposerAdr, proposerOrdreDuJour, redigerBrouillonAdr, remplacerAdr, validerOrdreDuJour,
+  cloreRevue, gererActionRevue, redigerCompteRendu, gererTacheAdr, changerStatut, deciderAdr, desinscrireAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, soumettreDecision, proposerOrdreDuJour, redigerBrouillonDecision, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
 const ID = gap().id as ObjetId
@@ -50,7 +50,7 @@ const base = async (identite: Identite, journal: JournalAccesMemoire) => {
   return { depot, index, horloge, identite, journal, documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), preparation: new ZonePreparationMemoire(), lecteur: new LecteurClasseurMemoire(), lecteurDocuments: new LecteurDocumentsMemoire(), gabarits: new FabriqueGabaritsMemoire() }
 }
 const INI = objets.initiative().id as IniId
-const REV = objets.revue().id as RevId
+const REV = objets.revue().id as InstanceId
 
 /** Base de test plus les objets donnés. */
 const avec = async (i: Identite, j: JournalAccesMemoire, ...objetsDeTest: Objet[]) => {
@@ -78,9 +78,9 @@ const avecLot = async (i: Identite, j: JournalAccesMemoire, contenu = CLASSEUR_R
   return { deps: d, lot: depose.valeur.id as string }
 }
 
-/** Revue séance tenue avec transcription et propositions déjà posées par un architecte ; les dépendances portent l'identité à éprouver. */
+/** Instance séance tenue avec transcription et propositions déjà posées par un architecte ; les dépendances portent l'identité à éprouver. */
 const avecPropositions = async (i: Identite, j: JournalAccesMemoire) => {
-  const d = await avec(i, j, objets.revue({ statut: 'ordre_du_jour_valide' }), objets.adr({ statut: 'propose', liens: [{ type: 'inscrit_a', cible: REV, ordre: 1, dureeMin: null, issue: null }] }))
+  const d = await avec(i, j, objets.revue({ statut: 'ordre_du_jour_valide' }), objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: REV, ordre: 1, dureeMin: null, issue: null }] }))
   const arch = { ...d, identite: IdentiteMemoire.avecRoles('arch', 'architecte'), journal: new JournalAccesMemoire() }
   const source = new SourceTranscriptionsMemoire('manuel', { reference: 'r', intervenants: [], segments: [{ locuteur: 'A', debut: null, texte: 'On accepte.' }] })
   const sortie = JSON.stringify({ issues: [{ adr: 'ADR-001', issue: 'accepte', segment: 1, extrait: 'On accepte', motif: 'm' }], actions: [] })
@@ -120,7 +120,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   },
   ouvrirNc: async (i, j) => ouvrirNc(await base(i, j))({ titre: 'x', regle: 'REG-SAAS-02' as never, concerne: INI, gravite: 'mineure', source: 'audit' }),
   accepterNcParDerogation: async (i, j) =>
-    accepterNcParDerogation(await avec(i, j, objets.nc(), objets.adr({ statut: 'accepte', liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' }] })))({ nc: 'NC-001' as never, adr: 'ADR-001' as never, dateRevue: '2027-01-01' }),
+    accepterNcParDerogation(await avec(i, j, objets.nc(), objets.adr({ statut: 'acceptee', liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' }] })))({ nc: 'NC-001' as never, adr: 'ADR-001' as never, dateRevue: '2027-01-01' }),
   rattacherNcAGap: async (i, j) => rattacherNcAGap(await avec(i, j, objets.nc()))({ nc: 'NC-001' as never, gap: 'G-03' as never }),
   leverNc: async (i, j) => leverNc(await avec(i, j, objets.nc()))({ nc: 'NC-001' as never }),
   creerRegle: async (i, j) => creerRegle(await base(i, j))({ famille: 'saas', titre: 'x', niveau: 'principe', force: 'recommandee', verification: 'code', critere: 'x' }),
@@ -137,7 +137,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   rechercher: async (i, j) => rechercher(await base(i, j))({ texte: 'portail' }),
   // Un porteur ne modifie que ses initiatives : l'objet de test est celui de l'utilisateur éprouvé.
   modifierObjet: async (i, j) => modifierObjet(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, champs: { titre: 'Autre titre' } }),
-  gererTacheAdr: async (i, j) => gererTacheAdr(await avec(i, j, objets.adr({ statut: 'propose' })))({ adr: 'ADR-001' as never, operation: 'ajouter', tache: { libelle: 'Étudier', responsable: 'm.martin', echeance: '2027-01-15' } }),
+  gererTacheAdr: async (i, j) => gererTacheAdr(await avec(i, j, objets.adr({ statut: 'soumise' })))({ adr: 'ADR-001' as never, operation: 'ajouter', tache: { libelle: 'Étudier', responsable: 'm.martin', echeance: '2027-01-15' } }),
   changerStatut: async (i, j) => changerStatut(await avec(i, j, objets.initiative()))({ id: INI, vers: 'en_qualification' }),
   gererLien: async (i, j) => gererLien(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, action: 'ajouter', lien: { type: 'vise', cible: 'G-03' as never, niveau: 'reduit' } }),
   chercherReferences: async (i, j) => chercherReferences(await base(i, j))({ texte: 'port', types: ['initiative'] }),
@@ -145,17 +145,17 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   carteCapacites: async (i, j) => carteCapacites(await base(i, j))(),
   matriceTime: async (i, j) => matriceTime(await base(i, j))(),
   matriceGaps: async (i, j) => matriceGaps(await base(i, j))(),
-  adrEnAttente: async (i, j) => adrEnAttente(await base(i, j))({ groupe: 'revue' }),
+  decisionsEnAttente: async (i, j) => decisionsEnAttente(await base(i, j))({ groupe: 'instance' }),
   qualifierDepuisEdb: async (i, j) => qualifierDepuisEdb(await base(i, j))({ id: INI, documents: [{ nom: 'e.md', nature: 'edb', texte: 'x' }] }),
   genererBrouillonAdr: async (i, j) => genererBrouillonAdr(await base(i, j))({ initiative: INI, decideur: 'DSI', bloquant: false }),
-  redigerBrouillonAdr: async (i, j) => redigerBrouillonAdr(await base(i, j))({ titre: 'x', decideur: 'DSI' }),
-  proposerAdr: async (i, j) => proposerAdr(await avec(i, j, objets.adr({ corps: 'x' })))({ id: 'ADR-001' as never }),
-  desinscrireAdr: async (i, j) => desinscrireAdr(await avec(i, j, objets.adr({ statut: 'propose', liens: [{ type: 'inscrit_a', cible: 'REV-2026-12', ordre: null, dureeMin: null, issue: null }] }), objets.revue()))({ adr: 'ADR-001' as never, revue: REV }),
-  inscrireAdrARevue: async (i, j) => inscrireAdrARevue(await avec(i, j, objets.adr({ statut: 'propose' }), objets.revue()))({ id: 'ADR-001' as never, revue: REV }),
+  redigerBrouillonDecision: async (i, j) => redigerBrouillonDecision(await base(i, j))({ titre: 'x', decideur: 'DSI' }),
+  soumettreDecision: async (i, j) => soumettreDecision(await avec(i, j, objets.adr({ corps: 'x' })))({ id: 'ADR-001' as never }),
+  desinscrireAdr: async (i, j) => desinscrireAdr(await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: 'REV-2026-12', ordre: null, dureeMin: null, issue: null }] }), objets.revue()))({ adr: 'ADR-001' as never, revue: REV }),
+  inscrireAdrARevue: async (i, j) => inscrireAdrARevue(await avec(i, j, objets.adr({ statut: 'soumise' }), objets.revue()))({ id: 'ADR-001' as never, revue: REV }),
   deciderAdr: async (i, j) =>
-    deciderAdr(await avec(i, j, objets.adr({ statut: 'propose', liens: [{ type: 'inscrit_a', cible: REV, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide' })))({ id: 'ADR-001' as never, revue: REV, issue: 'accepte', motif: 'Validé' }),
+    deciderAdr(await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: REV, issue: null }] }), objets.revue({ statut: 'ordre_du_jour_valide' })))({ id: 'ADR-001' as never, revue: REV, issue: 'accepte', motif: 'Validé' }),
   remplacerAdr: async (i, j) =>
-    remplacerAdr(await avec(i, j, objets.adr({ statut: 'accepte' }), objets.adr({ id: 'ADR-002', statut: 'accepte' })))({ id: 'ADR-001' as never, remplacePar: 'ADR-002' as never }),
+    remplacerAdr(await avec(i, j, objets.adr({ statut: 'acceptee' }), objets.adr({ id: 'ADR-002', statut: 'acceptee' })))({ id: 'ADR-001' as never, remplacePar: 'ADR-002' as never }),
   genererSchema: async (i, j) => genererSchema(await base(i, j))({ initiative: INI, niveau: 'c1' }),
   regenererSchema: async (i, j) => regenererSchema(await base(i, j))({ initiative: INI, niveau: 'c1', contenu: { elements: [{ cle: 's', nom: 'S', type: 'systeme', description: '', application: null }], relations: [] } }),
   lireSchema: async (i, j) => lireSchema(await base(i, j))({ initiative: INI, niveau: 'c1' }),
@@ -180,7 +180,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lireInvitationRevue: async (i, j) => lireInvitationRevue({ ...(await avec(i, j, objets.revue())), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' } })({ revue: REV }),
   genererSlideDecision: async (i, j) => genererSlideDecision(await avec(i, j, objets.adr()))({ adr: 'ADR-001' as never }),
   genererPackRevue: async (i, j) => genererPackRevue(await avec(i, j, objets.revue()))({ revue: REV }),
-  planifierRevue: async (i, j) => planifierRevue(await base(i, j))({ instance: 'design_authority', date: '2026-12-03', dureeMin: 60 }),
+  planifierRevue: async (i, j) => planifierRevue(await base(i, j))({ organe: 'design_authority', date: '2026-12-03', dureeMin: 60 }),
   proposerOrdreDuJour: async (i, j) => proposerOrdreDuJour(await avec(i, j, objets.revue()))({ revue: REV }),
   validerOrdreDuJour: async (i, j) => validerOrdreDuJour(await avec(i, j, objets.revue()))({ revue: REV, sujets: [] }),
   gererActionRevue: async (i, j) => gererActionRevue(await avec(i, j, objets.revue()))({ revue: REV, operation: 'ajouter', action: { libelle: 'Suivre', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' } }),
@@ -203,6 +203,9 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   rattacherInitiative: async (i, j) => rattacherInitiative(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, portefeuille: 'digital' }),
   lirePortefeuilles: async (i, j) => lirePortefeuilles(await base(i, j))(),
   alertesInitiative: async (i, j) => alertesInitiative(await base(i, j))({ id: INI }),
+  lireAgenda: async (i, j) => lireAgenda(await base(i, j))(),
+  lireExtensions: async (i, j) => lireExtensions(await base(i, j))(),
+  lireAlertesDecision: async (i, j) => lireAlertesDecision(await avec(i, j, objets.adr()))({ id: 'ADR-001' as never }),
   ajouterLot: async (i, j) => ajouterLot(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ initiative: INI, titre: 'Lot' }),
   modifierLot: async (i, j) => modifierLot(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', lots: [{ id: 'INI-001-L1', titre: 'Lot', statut: 'a_planifier' }], compteurLots: 1 })))({ lot: 'INI-001-L1' as never, titre: 'x' }),
   changerStatutLot: async (i, j) => changerStatutLot(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', lots: [{ id: 'INI-001-L1', titre: 'Lot', statut: 'a_planifier' }], compteurLots: 1 })))({ lot: 'INI-001-L1' as never, vers: 'planifie' }),
@@ -287,7 +290,7 @@ const avecProposition = Object.assign(
 let ultime = ''
 
 /** Fonctions exportées qui ne sont pas des use cases. */
-const AIDES = new Set(['ajouterLotSousVerrou', 'donneesExtraction', 'schemaExtraction', 'verifierSortie', 'signauxDeLiens', 'signauxMisAJour', 'colonnesExtraites', 'prochainIdRegle', 'composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot', 'champsModifiablesPour', 'liensGerablesPour', 'statutsAtteignablesPour', 'avecStatutsAtteignables', 'motifRequisPourAdr', 'motifValide', 'evenementAdr', 'prochaineTache', 'tachesDeDecision', 'tachesOuvertes', 'roleSurObjet', 'contenuStable', 'empreinteObjet', 'lireSource', 'nomPptxSchema', 'nomSourceSchema', 'sourceVersMarkdown', 'sourceDepuisMarkdown', 'versOctets', 'versTexte', 'ancrerApplications', 'idsApplications', 'verifierContenu', 'squelette', 'donneesSchema', 'joindrePiecesGenerees', 'rassemblerFaits', 'donneesNarration', 'narrationDegradee', 'lignesDeFaits', 'nomDossier', 'versionSuivante', 'empreinteTexte', 'lireVtt', 'lireTexte', 'lireTranscriptionTexte', 'nettoyer', 'nomTranscription', 'transcriptionVersMarkdown', 'transcriptionDepuisMarkdown', 'empreinteTranscription', 'mentionEnregistrement', 'texteInvitation', 'lireTranscription', 'lirePropositions', 'reperePassage', 'texteCommentaireImporte', 'donneesTranscription', 'verifierSortieTranscription', 'motifTrace', 'nomPropositions', 'propositionsVersMarkdown', 'propositionsDepuisMarkdown', 'estDecision', 'decisionsDeRegle', 'plafonner', 'reglesEnEcart', 'comparablesPour', 'candidats', 'donneesJurisprudence', 'verifierSortieJurisprudence', 'delimiter', 'estimerJetons', 'construireContexte', 'texteFichier', 'resultatDelimite', 'creerRegistre', 'outilsDisponibles', 'definitionModele', 'plafonnerResultat', 'appelerTour', 'majConversation', 'tourEnCours', 'contratDepotConversations', 'creerObjet', 'estRef', 'ordreExecution', 'resoudre', 'decrireType', 'resumeTypesCreables', 'verifierProposition', 'synthetiser', 'construireProposition', 'vueProposition', 'decrireTypeOutil'])
+const AIDES = new Set(['ajouterLotSousVerrou', 'donneesExtraction', 'schemaExtraction', 'verifierSortie', 'signauxDeLiens', 'signauxMisAJour', 'colonnesExtraites', 'prochainIdRegle', 'composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot', 'champsModifiablesPour', 'liensGerablesPour', 'statutsAtteignablesPour', 'avecStatutsAtteignables', 'motifRequisPourAdr', 'motifValide', 'evenementDecision', 'inscriptionProchaineSeance', 'extensionsActives', 'typeDecisionPermis', 'typeInstancePermis', 'prochainIdInstance', 'prochaineTache', 'tachesDeDecision', 'tachesOuvertes', 'roleSurObjet', 'contenuStable', 'empreinteObjet', 'lireSource', 'nomPptxSchema', 'nomSourceSchema', 'sourceVersMarkdown', 'sourceDepuisMarkdown', 'versOctets', 'versTexte', 'ancrerApplications', 'idsApplications', 'verifierContenu', 'squelette', 'donneesSchema', 'joindrePiecesGenerees', 'rassemblerFaits', 'donneesNarration', 'narrationDegradee', 'lignesDeFaits', 'nomDossier', 'versionSuivante', 'empreinteTexte', 'lireVtt', 'lireTexte', 'lireTranscriptionTexte', 'nettoyer', 'nomTranscription', 'transcriptionVersMarkdown', 'transcriptionDepuisMarkdown', 'empreinteTranscription', 'mentionEnregistrement', 'texteInvitation', 'lireTranscription', 'lirePropositions', 'reperePassage', 'texteCommentaireImporte', 'donneesTranscription', 'verifierSortieTranscription', 'motifTrace', 'nomPropositions', 'propositionsVersMarkdown', 'propositionsDepuisMarkdown', 'estDecision', 'decisionsDeRegle', 'plafonner', 'reglesEnEcart', 'comparablesPour', 'candidats', 'donneesJurisprudence', 'verifierSortieJurisprudence', 'delimiter', 'estimerJetons', 'construireContexte', 'texteFichier', 'resultatDelimite', 'creerRegistre', 'outilsDisponibles', 'definitionModele', 'plafonnerResultat', 'appelerTour', 'majConversation', 'tourEnCours', 'contratDepotConversations', 'creerObjet', 'estRef', 'ordreExecution', 'resoudre', 'decrireType', 'resumeTypesCreables', 'verifierProposition', 'synthetiser', 'construireProposition', 'vueProposition', 'decrireTypeOutil'])
 
 describe('contrôle d\'accès dans chaque use case', () => {
   it('garde : chaque use case exporté est déclaré dans la matrice et dans ce test', () => {

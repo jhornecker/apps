@@ -3,12 +3,12 @@ import { statutsDe, TRANSITIONS, transitionsPossibles, TYPES_OBJET, verifierTran
 
 /** Statut initial de chaque type, pour vérifier que tous les statuts sont atteignables. */
 const INITIAL: Record<TypeObjet, string> = {
-  regle: 'brouillon', enjeu: 'propose', capacite: 'active', gap: 'ouvert', application: 'cible', initiative: 'brouillon', adr: 'brouillon', revue: 'planifiee', nc: 'ouverte',
+  regle: 'brouillon', enjeu: 'propose', capacite: 'active', gap: 'ouvert', application: 'cible', initiative: 'brouillon', decision: 'brouillon', instance: 'planifiee', nc: 'ouverte',
 }
 
 const FINAUX: Record<TypeObjet, readonly string[]> = {
   regle: ['retiree'], enjeu: ['abandonne'], capacite: ['retiree'], gap: ['resorbe', 'abandonne'], application: ['decommissionnee'],
-  initiative: ['cloturee', 'abandonnee'], adr: ['refuse', 'remplace', 'deprecie'], revue: ['close'], nc: ['levee'],
+  initiative: ['cloturee', 'abandonnee'], decision: ['rejetee', 'remplacee', 'depreciee'], instance: ['close'], nc: ['levee'],
 }
 
 describe.each(TYPES_OBJET)('cycle de vie : %s', (type) => {
@@ -71,15 +71,15 @@ describe('transitions marquantes', () => {
     ['initiative', 'decidee', 'en_instruction'],
     ['initiative', 'cloturee', 'en_realisation'],
     ['initiative', 'abandonnee', 'brouillon'],
-    ['adr', 'brouillon', 'accepte'],
-    ['adr', 'accepte', 'propose'],
-    ['adr', 'refuse', 'accepte'],
-    ['adr', 'remplace', 'accepte'],
+    ['decision', 'brouillon', 'acceptee'],
+    ['decision', 'acceptee', 'soumise'],
+    ['decision', 'rejetee', 'acceptee'],
+    ['decision', 'remplacee', 'acceptee'],
     ['nc', 'levee', 'ouverte'],
     ['nc', 'ouverte', 'ouverte2'],
     ['regle', 'retiree', 'active'],
-    ['revue', 'close', 'tenue'],
-    ['revue', 'planifiee', 'tenue'],
+    ['instance', 'close', 'tenue'],
+    ['instance', 'planifiee', 'tenue'],
     ['gap', 'resorbe', 'ouvert'],
     ['enjeu', 'abandonne', 'valide'],
     ['application', 'decommissionnee', 'actuelle'],
@@ -88,12 +88,12 @@ describe('transitions marquantes', () => {
     ['initiative', 'en_arbitrage', 'decidee'],
     ['initiative', 'en_arbitrage', 'en_instruction'],
     ['initiative', 'en_realisation', 'abandonnee'],
-    ['adr', 'propose', 'accepte'],
-    ['adr', 'propose', 'refuse'],
-    ['adr', 'accepte', 'remplace'],
+    ['decision', 'soumise', 'acceptee'],
+    ['decision', 'soumise', 'rejetee'],
+    ['decision', 'acceptee', 'remplacee'],
     ['nc', 'acceptee', 'ouverte'],
     ['nc', 'en_remediation', 'levee'],
-    ['revue', 'tenue', 'close'],
+    ['instance', 'tenue', 'close'],
     ['application', 'a_decommissionner', 'decommissionnee'],
   ]
   it.each(refusees)('%s : %s → %s est refusé', (type, de, vers) => {

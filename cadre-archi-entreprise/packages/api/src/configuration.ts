@@ -1,5 +1,5 @@
 import { decrireErreurConfiguration, lireParametres, type Configuration } from '@cadre/application'
-import { ROLES, type Role } from '@cadre/domaine'
+import { EXTENSIONS, EXTENSIONS_PAR_DEFAUT, ROLES, type Extension, type Role } from '@cadre/domaine'
 
 export type ConfigurationApi = {
   readonly hote: string
@@ -27,6 +27,8 @@ export type ConfigurationApi = {
   /** Identifiants de groupes de l'IdP, par rôle. */
   readonly groupes: Readonly<Record<Role, readonly string[]>>
   readonly debit: { readonly max: number; readonly fenetreMs: number }
+  /** Extensions actives (RG-DEC-02) : `architecture` par défaut. Une extension inactive ne laisse aucune trace à l'écran. */
+  readonly extensions: readonly Extension[]
 }
 
 /** Erreur de démarrage : message lisible, aucune valeur de paramètre. */
@@ -88,6 +90,11 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     { nom: 'CADRE_OIDC_AUDIENCE', obligatoire: true },
     { nom: 'CADRE_OIDC_CLAIM_GROUPES', defaut: 'groups' },
     ...ROLES.map((role) => ({ nom: `CADRE_GROUPES_${role.toUpperCase()}` })),
+    {
+      nom: 'CADRE_EXTENSIONS',
+      defaut: EXTENSIONS_PAR_DEFAUT.join(','),
+      valider: (v: string) => (liste(v).every((e) => e === 'aucune' || (EXTENSIONS as readonly string[]).includes(e)) ? undefined : `extensions connues : ${EXTENSIONS.join(', ')} ; aucune : le cœur seul`),
+    },
     { nom: 'CADRE_DEBIT_MAX', defaut: '300', valider: entierEntre(1, 100000) },
     { nom: 'CADRE_DEBIT_FENETRE_S', defaut: '60', valider: entierEntre(1, 3600) },
   ])
@@ -122,5 +129,6 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
       lecteur: liste(p.optionnel('CADRE_GROUPES_LECTEUR')),
     },
     debit: { max: Number(p.texte('CADRE_DEBIT_MAX')), fenetreMs: Number(p.texte('CADRE_DEBIT_FENETRE_S')) * 1000 },
+    extensions: liste(p.texte('CADRE_EXTENSIONS')).filter((e): e is Extension => e !== 'aucune'),
   }
 }

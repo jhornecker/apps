@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ObjetId, RevId } from './id.ts'
+import { ObjetId, InstanceId } from './id.ts'
 import { DateIso } from './temps.ts'
 
 /**
@@ -11,7 +11,7 @@ const lien = <T extends string, S extends z.ZodRawShape>(type: T, attributs: S) 
   z.strictObject({ type: z.literal(type), cible: ObjetId, ...attributs })
 
 /** Échéance d'un ADR requis : ID de revue, fin d'instruction, ou date. */
-export const RequisAvant = z.union([RevId, z.literal('fin_instruction'), DateIso])
+export const RequisAvant = z.union([InstanceId, z.literal('fin_instruction'), DateIso])
 export type RequisAvant = z.infer<typeof RequisAvant>
 
 export const IssueDecision = z.enum(['accepte', 'refuse', 'reporte', 'complement_demande'])

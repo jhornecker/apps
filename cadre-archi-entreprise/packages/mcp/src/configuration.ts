@@ -1,5 +1,5 @@
 import { decrireErreurConfiguration, lireParametres, type Configuration } from '@cadre/application'
-import { ROLES, type Role } from '@cadre/domaine'
+import { EXTENSIONS, EXTENSIONS_PAR_DEFAUT, ROLES, type Extension, type Role } from '@cadre/domaine'
 
 export type ConfigurationMcp = {
   readonly hote: string
@@ -9,6 +9,8 @@ export type ConfigurationMcp = {
   readonly fichierIndex: string
   /** Intervalle de reconstruction de l'index, en secondes (fraîcheur des données face aux écritures de l'API). */
   readonly reindexationS: number
+  /** Extensions actives (même réglage que l'API) : une extension inactive ne laisse aucune trace dans les réponses. */
+  readonly extensions: readonly Extension[]
   /** URL publique du point d'accès MCP. */
   readonly url: string
   /** Audience attendue dans les jetons : **distincte** de celle de l'API. */
@@ -78,6 +80,7 @@ export const lireConfigurationMcp = async (source: Configuration): Promise<EtatM
     { nom: 'CADRE_REFERENTIEL', defaut: './referentiel-local' },
     { nom: 'CADRE_MCP_INDEX', defaut: './index-mcp-local/index.db' },
     { nom: 'CADRE_MCP_REINDEX_S', defaut: '60', valider: entierEntre(5, 86400) },
+    { nom: 'CADRE_EXTENSIONS', defaut: EXTENSIONS_PAR_DEFAUT.join(',') },
     { nom: 'CADRE_MCP_URL', obligatoire: true, valider: urlMcp },
     { nom: 'CADRE_MCP_AUDIENCE', obligatoire: true },
     { nom: 'CADRE_MCP_SCOPES', defaut: '' },
@@ -105,6 +108,7 @@ export const lireConfigurationMcp = async (source: Configuration): Promise<EtatM
       racineReferentiel: p.texte('CADRE_REFERENTIEL'),
       fichierIndex: p.texte('CADRE_MCP_INDEX'),
       reindexationS: Number(p.texte('CADRE_MCP_REINDEX_S')),
+      extensions: liste(p.texte('CADRE_EXTENSIONS')).filter((e): e is Extension => (EXTENSIONS as readonly string[]).includes(e)),
       url: p.texte('CADRE_MCP_URL'),
       audience: p.texte('CADRE_MCP_AUDIENCE'),
       emetteur: p.texte('CADRE_OIDC_ISSUER'),

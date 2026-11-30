@@ -1,15 +1,15 @@
 import {
-  AdrId, DateIso, err, IssueDecision, MAX_EXTRAIT, MAX_PROPOSITIONS, ok, PropositionsRevue,
-  type Citation, type ErreurMetier, type PropositionAction, type PropositionIssue, type RevId, type Result, type SegmentTranscription,
+  DecisionId, DateIso, err, IssueDecision, MAX_EXTRAIT, MAX_PROPOSITIONS, ok, PropositionsRevue,
+  type Citation, type ErreurMetier, type PropositionAction, type PropositionIssue, type InstanceId, type Result, type SegmentTranscription,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
-import { MOTIF_MAX } from '../commandes/trace-adr.ts'
+import { MOTIF_MAX } from '../commandes/trace-decision.ts'
 import type { DonneeAssistant } from '../ports/assistant.ts'
 import { versOctets, versTexte } from '../schemas/utf8.ts'
 import { nettoyer } from './format.ts'
 
-export const nomPropositions = (revue: RevId | string): string => `propositions-${revue}.md`
+export const nomPropositions = (revue: InstanceId | string): string => `propositions-${revue}.md`
 export const TAILLE_MAX_PIECE_PROPOSITIONS = 1_000_000
 
 /** Sortie du modèle : une proposition d'issue par ADR et les actions, chacune avec son passage cité. Rejetée telle quelle si elle n'y est pas conforme. */
@@ -64,7 +64,7 @@ export const verifierSortieTranscription = (
     return s !== undefined && extraitPresent(extrait, s.texte) ? { segment, extrait: nettoyer(extrait) } : undefined
   }
   for (const i of sortie.issues) {
-    const adr = AdrId.safeParse(i.adr)
+    const adr = DecisionId.safeParse(i.adr)
     if (!adr.success || !contexte.adrs.has(i.adr)) return refus('adr_hors_ordre_du_jour')
     if (vus.has(i.adr)) return refus('adr_en_double')
     vus.add(i.adr)
@@ -93,7 +93,7 @@ export const motifTrace = (revue: string, citation: Citation, commentaire: strin
 export const propositionsVersMarkdown = (p: PropositionsRevue): Uint8Array =>
   versOctets(`# Propositions de l'assistant pour ${p.revue}\n\nBrouillon généré par l'assistant : validation humaine obligatoire.\n\n\`\`\`json\n${JSON.stringify(p)}\n\`\`\`\n`)
 
-export const propositionsDepuisMarkdown = (octets: Uint8Array, revue: RevId | string): Result<PropositionsRevue, ErreurCommande> => {
+export const propositionsDepuisMarkdown = (octets: Uint8Array, revue: InstanceId | string): Result<PropositionsRevue, ErreurCommande> => {
   if (octets.byteLength > TAILLE_MAX_PIECE_PROPOSITIONS) return err(validation('propositions', 'propositions_invalides'))
   const bloc = /```json\n([\s\S]*?)\n```/.exec(versTexte(octets))
   if (bloc?.[1] === undefined) return err(validation('propositions', 'propositions_invalides'))

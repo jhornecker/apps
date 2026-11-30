@@ -15,7 +15,31 @@ export const serialiser = (objet: Objet): string => {
  * Lecture tolérante des fichiers d'avant le lot 4 : l'ancien champ `roadmaps` d'une initiative est retiré et, si `origine` est absent,
  * sa première valeur valide devient l'origine. Le fichier n'est pas réécrit ici : la commande de migration le fait, journalisée.
  */
+/** Statuts d'ADR du MVP → statuts de décision (ADR projet « ID, statuts et séances »). */
+const STATUT_DECISION_DU_MVP: Readonly<Record<string, string>> = { propose: 'soumise', accepte: 'acceptee', refuse: 'rejetee', remplace: 'remplacee', deprecie: 'depreciee' }
+const statutDecision = (v: unknown): unknown => (typeof v === 'string' ? (STATUT_DECISION_DU_MVP[v] ?? v) : v)
+
+/**
+ * Lecture tolérante des fichiers d'avant L4-E07 : un `type: adr` est une décision de type `adr` (statuts et trace migrés), un
+ * `type: revue` est une instance de type `revue_architecture` (l'ancien champ `instance` devient `organe`). Les ID sont conservés.
+ */
+export const decisionOuInstanceDuMvp = (entete: Record<string, unknown>): Record<string, unknown> => {
+  if (entete['type'] === 'adr') {
+    const trace = Array.isArray(entete['trace'])
+      ? entete['trace'].map((e: unknown) => (e !== null && typeof e === 'object' ? { ...(e as Record<string, unknown>), de: statutDecision((e as Record<string, unknown>)['de']), vers: statutDecision((e as Record<string, unknown>)['vers']) } : e))
+      : entete['trace']
+    return { ...entete, type: 'decision', typeDecision: entete['typeDecision'] ?? 'adr', statut: statutDecision(entete['statut']), ...(trace === undefined ? {} : { trace }) }
+  }
+  if (entete['type'] === 'revue') {
+    const { instance, ...reste } = entete
+    return { ...reste, type: 'instance', typeInstance: reste['typeInstance'] ?? 'revue_architecture', organe: reste['organe'] ?? instance ?? null }
+  }
+  return entete
+}
+
 const tolerer = (entete: Record<string, unknown>): Record<string, unknown> => {
+  const courant = decisionOuInstanceDuMvp(entete)
+  if (courant !== entete) return courant
   if (entete['type'] !== 'initiative' || !('roadmaps' in entete)) return entete
   const { roadmaps, ...reste } = entete
   const origine = origineDepuisRoadmaps(roadmaps)

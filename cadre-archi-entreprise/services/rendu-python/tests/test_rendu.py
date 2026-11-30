@@ -73,6 +73,18 @@ def test_pack_de_revue_titre_ordre_du_jour_et_slide_par_adr() -> None:
     assert tout.index("ADR-001 · Bus") < tout.index("INI-001 · Refonte")
 
 
+def test_pack_de_seance_avec_les_codes_du_registre_des_decisions() -> None:
+    corps = {
+        "revue": {"id": "INS-01", "titre": "Comité Digital", "instance": "comite_portefeuille", "date": "2026-12-10", "duree_min": 60},
+        "sujets": [{"ordre": 1, "id": "DEC-012", "type": "decision", "titre": "Arbitrage", "decideur": "DSI", "statut": "soumise"}],
+        "adrs": [{**ADR, "id": "DEC-012", "statut": "soumise"}],
+    }
+    r = client.post("/rendu/pack-revue", json=corps)
+    assert r.status_code == 200
+    tout = "\n".join(textes(r.content))
+    assert "Comité de portefeuille" in tout and "Soumise" in tout and "DEC-012" in tout
+
+
 def test_pack_sans_sujet() -> None:
     corps = {"revue": {"id": "REV-2026-12", "titre": "DA", "instance": "design_authority", "date": "2026-12-03", "duree_min": 60}}
     assert len(Presentation(BytesIO(client.post("/rendu/pack-revue", json=corps).content)).slides) == 2

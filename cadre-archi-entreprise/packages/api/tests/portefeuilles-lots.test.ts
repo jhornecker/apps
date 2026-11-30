@@ -44,7 +44,7 @@ describe('paramétrage des portefeuilles', () => {
       expect(r.statusCode).toBe(200)
       expect(r.json()).toEqual({
         origines: ['metier', 'technique'], unitePlanification: 'trimestre', horizonMois: 24, erreur: null, source: 'fichier',
-        portefeuilles: [{ code: 'digital', libelle: 'Digital', proprietaire: null, instance: null, plafondP1: 5 }],
+        portefeuilles: [{ code: 'digital', libelle: 'Digital', proprietaire: null, instance: null, plafondP1: 5, instanceLien: null }],
       })
     }
     expect((await serveur.inject({ method: 'GET', url: '/portefeuilles' })).statusCode).toBe(401)

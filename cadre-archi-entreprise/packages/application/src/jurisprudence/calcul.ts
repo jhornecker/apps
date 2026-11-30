@@ -1,6 +1,6 @@
 import {
   err, MAX_COMPARABLES, MAX_COMPARABLES_PROPOSES, MAX_DECISIONS_REGLE, ok, STATUTS_DECISION,
-  type Adr, type DecisionComparable, type DecisionJurisprudence, type ErreurMetier, type Initiative, type RaisonComparable, type Result,
+  type Decision, type DecisionComparable, type DecisionJurisprudence, type ErreurMetier, type Initiative, type RaisonComparable, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import type { DonneeAssistant } from '../ports/assistant.ts'
@@ -15,12 +15,12 @@ const MAX_TITRE = 160
 const MAX_EXTRAIT_CORPS = 400
 
 /** Un ADR rendu : ni brouillon ni proposé. */
-export const estDecision = (adr: Adr): boolean => (STATUTS_DECISION as readonly string[]).includes(adr.statut)
+export const estDecision = (adr: Decision): boolean => (STATUTS_DECISION as readonly string[]).includes(adr.statut)
 
 const parDate = (a: { dateDecision: string | null; adr: string }, b: { dateDecision: string | null; adr: string }): number =>
   a.dateDecision === b.dateDecision ? a.adr.localeCompare(b.adr) : a.dateDecision === null ? 1 : b.dateDecision === null ? -1 : b.dateDecision.localeCompare(a.dateDecision)
 
-const initiativeDe = (adr: Adr, initiatives: ReadonlyMap<string, Initiative>): { id: string | null; objet: Initiative | undefined } => {
+const initiativeDe = (adr: Decision, initiatives: ReadonlyMap<string, Initiative>): { id: string | null; objet: Initiative | undefined } => {
   const l = adr.liens.find((x) => x.type === 'decide_pour')
   return l === undefined ? { id: null, objet: undefined } : { id: l.cible, objet: initiatives.get(l.cible) }
 }
@@ -29,7 +29,7 @@ const initiativeDe = (adr: Adr, initiatives: ReadonlyMap<string, Initiative>): {
  * Décisions rendues sur une règle : l'ADR agit sur elle (`cree`, `modifie`, `deroge`) ou tranche une initiative évaluée sur
  * elle (`applique`). Une ligne par ADR, `agit_sur` l'emporte. Tri : date de décision décroissante (nulle en dernier), ID.
  */
-export const decisionsDeRegle = (regle: string, adrs: readonly Adr[], initiatives: ReadonlyMap<string, Initiative>, exclure: ReadonlySet<string> = new Set()): DecisionJurisprudence[] => {
+export const decisionsDeRegle = (regle: string, adrs: readonly Decision[], initiatives: ReadonlyMap<string, Initiative>, exclure: ReadonlySet<string> = new Set()): DecisionJurisprudence[] => {
   const lignes: DecisionJurisprudence[] = []
   for (const adr of adrs) {
     if (!estDecision(adr) || exclure.has(adr.id)) continue
@@ -59,7 +59,7 @@ export const reglesEnEcart = (ini: Initiative): string[] =>
  * Exclut les ADR qui décident pour l'initiative. `seuil` : score minimal retenu ; `max` : plafond.
  */
 export const comparablesPour = (
-  ini: Initiative, adrs: readonly Adr[], initiatives: ReadonlyMap<string, Initiative>, seuil = SEUIL_COMPARABLE, max = MAX_COMPARABLES,
+  ini: Initiative, adrs: readonly Decision[], initiatives: ReadonlyMap<string, Initiative>, seuil = SEUIL_COMPARABLE, max = MAX_COMPARABLES,
 ): DecisionComparable[] => {
   const regles = new Set(reglesEnEcart(ini))
   const cibles = (o: { liens: readonly { type: string; cible: string }[] }, type: string): string[] => o.liens.filter((l) => l.type === type).map((l) => l.cible)
@@ -88,7 +88,7 @@ export const comparablesPour = (
 }
 
 /** Candidats soumis à l'assistant : les mieux notés, sans seuil, puis les plus récents. */
-export const candidats = (ini: Initiative, adrs: readonly Adr[], initiatives: ReadonlyMap<string, Initiative>): DecisionComparable[] =>
+export const candidats = (ini: Initiative, adrs: readonly Decision[], initiatives: ReadonlyMap<string, Initiative>): DecisionComparable[] =>
   comparablesPour(ini, adrs, initiatives, 0, MAX_CANDIDATS)
 
 /** Sortie du modèle : au plus 5 ADR avec un motif. */
@@ -99,7 +99,7 @@ export type SortieJurisprudence = z.infer<typeof SortieJurisprudence>
 
 /** Blocs délimités : consigne, initiative, décisions candidates. Tout est donnée ; texte nettoyé et plafonné. */
 export const donneesJurisprudence = (
-  ini: Initiative, regles: ReadonlyMap<string, string>, liste: readonly DecisionComparable[], adrs: ReadonlyMap<string, Adr>,
+  ini: Initiative, regles: ReadonlyMap<string, string>, liste: readonly DecisionComparable[], adrs: ReadonlyMap<string, Decision>,
 ): DonneeAssistant[] => {
   const cibles = (type: string): string => ini.liens.filter((l) => l.type === type).map((l) => l.cible).join(', ') || '(aucun)'
   const ecarts = reglesEnEcart(ini)

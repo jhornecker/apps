@@ -25,7 +25,7 @@ const poserTout = async (m: ReturnType<typeof monde>) => {
         { type: 'evaluee_sur', cible: 'REG-SAAS-02', evaluation: 'ecart' },
       ],
     }),
-    objets.nc(), objets.adr({ statut: 'propose', liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: false, requisAvant: null }] }),
+    objets.nc(), objets.adr({ statut: 'soumise', liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: false, requisAvant: null }] }),
   )
 }
 const pieces = async (m: ReturnType<typeof monde>) => {
@@ -48,7 +48,7 @@ describe('GenererDossier', () => {
       photographie: { date: '2026-11-29', version: 1 }, narrationParIa: true,
       narration: { synthese: 'S', recommandation: 'Rec' },
       enjeux: [{ id: 'ENJ-02' }], gaps: [{ id: 'G-03', niveau: 'reduit' }], applications: [{ id: 'APP-001', effet: 'modifie' }],
-      regles: [{ id: 'REG-SAAS-02', evaluation: 'ecart' }], nonConformites: [{ id: 'NC-001' }], adrs: [{ id: 'ADR-001', statut: 'propose' }],
+      regles: [{ id: 'REG-SAAS-02', evaluation: 'ecart' }], nonConformites: [{ id: 'NC-001' }], adrs: [{ id: 'ADR-001', statut: 'soumise' }],
       valeur: { cout: { build: 420000 } },
     })
     // seule la réponse validée est reprise

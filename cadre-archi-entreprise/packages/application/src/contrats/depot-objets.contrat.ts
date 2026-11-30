@@ -32,7 +32,7 @@ export const contratDepotObjets = (nom: string, creer: FabriqueDepot): void => {
       await depot.ecrire(gap(), 'a.durand')
       await depot.ecrire(enjeu(), 'a.durand')
       expect((await depot.lister('gap')).map((o) => o.id)).toEqual(['G-03'])
-      expect(await depot.lister('adr')).toEqual([])
+      expect(await depot.lister('decision')).toEqual([])
     })
 
     it('la dernière écriture gagne et la précédente passe dans l\'historique', async () => {

@@ -1,0 +1,101 @@
+import { z } from 'zod'
+import { compareDatesIso, type DateIso } from './temps.ts'
+import type { Decision, TypeDecision } from './objets/decision.ts'
+import type { Instance, TypeInstance } from './objets/instance.ts'
+
+/** Extensions de Cadre. Le cœur ne dépend d'aucune ; une extension inactive ne laisse aucune trace (spec-roadmap › Périmètres produit). */
+export const EXTENSIONS = ['architecture'] as const
+export const Extension = z.enum(EXTENSIONS)
+export type Extension = z.infer<typeof Extension>
+
+/** Extensions actives par défaut : un référentiel du MVP est un référentiel d'architecture (ADR projet « ID, statuts et séances »). */
+export const EXTENSIONS_PAR_DEFAUT: readonly Extension[] = ['architecture']
+
+/** Types de décision qui n'existent qu'avec l'extension Architecture (RG-DEC-02). */
+export const TYPES_DECISION_ARCHITECTURE: readonly TypeDecision[] = ['adr']
+/** Types d'instance qui n'existent qu'avec l'extension Architecture (RG-DEC-02). */
+export const TYPES_INSTANCE_ARCHITECTURE: readonly TypeInstance[] = ['revue_architecture']
+
+const TOUS_TYPES_DECISION: readonly TypeDecision[] = ['priorisation', 'arbitrage', 'derogation', 'planification', 'porte', 'avis_architecture', 'adr']
+const TOUS_TYPES_INSTANCE: readonly TypeInstance[] = ['comite_portefeuille', 'comite_dsi', 'revue_architecture']
+
+export const typesDecisionDisponibles = (extensions: readonly Extension[]): readonly TypeDecision[] =>
+  extensions.includes('architecture') ? TOUS_TYPES_DECISION : TOUS_TYPES_DECISION.filter((t) => !TYPES_DECISION_ARCHITECTURE.includes(t))
+
+export const typesInstanceDisponibles = (extensions: readonly Extension[]): readonly TypeInstance[] =>
+  extensions.includes('architecture') ? TOUS_TYPES_INSTANCE : TOUS_TYPES_INSTANCE.filter((t) => !TYPES_INSTANCE_ARCHITECTURE.includes(t))
+
+/** L'objet est-il visible avec ces extensions ? Seules les décisions `adr` et les instances `revue_architecture` en dépendent. */
+export const objetVisible = (objet: { readonly type: string; readonly typeDecision?: string; readonly typeInstance?: string }, extensions: readonly Extension[]): boolean => {
+  if (extensions.includes('architecture')) return true
+  if (objet.type === 'decision') return objet.typeDecision === undefined || !(TYPES_DECISION_ARCHITECTURE as readonly string[]).includes(objet.typeDecision)
+  if (objet.type === 'instance') return objet.typeInstance === undefined || !(TYPES_INSTANCE_ARCHITECTURE as readonly string[]).includes(objet.typeInstance)
+  return true
+}
+
+/**
+ * Instance qui prend un type de décision par défaut (spec-roadmap › Registre, « Questions ouvertes » : élection par le comité du
+ * portefeuille ; porte A : comité du portefeuille, porte B : comité DSI — le défaut retient la porte B, la porte A se choisit).
+ */
+export const instanceParDefaut = (type: TypeDecision): TypeInstance => {
+  switch (type) {
+    case 'priorisation':
+    case 'arbitrage':
+    case 'derogation':
+    case 'planification':
+      return 'comite_portefeuille'
+    case 'porte':
+      return 'comite_dsi'
+    case 'avis_architecture':
+    case 'adr':
+      return 'revue_architecture'
+  }
+}
+
+/** Instance effective d'une décision : celle qu'elle porte, sinon le défaut de son type. */
+export const instanceDeDecision = (decision: Pick<Decision, 'typeDecision' | 'typeInstance'>): TypeInstance => decision.typeInstance ?? instanceParDefaut(decision.typeDecision)
+
+/** La séance appartient-elle à l'instance de la décision ? (même type d'instance ; portefeuille égal ou non précisé d'un côté) */
+export const seanceConvient = (decision: Pick<Decision, 'typeDecision' | 'typeInstance' | 'portefeuille'>, seance: Pick<Instance, 'typeInstance' | 'portefeuille'>): boolean =>
+  seance.typeInstance === instanceDeDecision(decision) && (decision.portefeuille === null || seance.portefeuille === null || decision.portefeuille === seance.portefeuille)
+
+type SeanceAgenda = Pick<Instance, 'id' | 'typeInstance' | 'portefeuille' | 'statut' | 'date'>
+
+/** Agenda d'une instance : ses séances triées par date puis par ID (ordre stable). */
+export const agendaInstance = <T extends SeanceAgenda>(seances: readonly T[], filtre: { readonly typeInstance: TypeInstance; readonly portefeuille?: string | null }): readonly T[] =>
+  seances
+    .filter((s) => s.typeInstance === filtre.typeInstance && (filtre.portefeuille == null || s.portefeuille === null || s.portefeuille === filtre.portefeuille))
+    .toSorted((a, b) => compareDatesIso(a.date, b.date) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+
+/**
+ * Prochaine séance d'une décision soumise : la première séance **planifiée** (l'ordre du jour n'est pas encore validé), datée
+ * d'aujourd'hui ou plus tard, de l'instance de la décision. `null` : aucune (l'alerte `aucune_seance_prevue` est levée, rien ne bloque).
+ */
+export const prochaineSeance = <T extends SeanceAgenda>(
+  decision: Pick<Decision, 'typeDecision' | 'typeInstance' | 'portefeuille'>,
+  seances: readonly T[],
+  aujourdhui: DateIso,
+): T | null =>
+  agendaInstance(
+    seances.filter((s) => s.statut === 'planifiee' && compareDatesIso(s.date, aujourdhui) >= 0 && seanceConvient(decision, s)),
+    { typeInstance: instanceDeDecision(decision) },
+  )[0] ?? null
+
+/** Alertes d'une décision, calculées à la lecture, jamais stockées ni bloquantes. */
+export const ALERTES_DECISION = ['aucune_seance_prevue', 'portefeuille_inconnu'] as const
+export type AlerteDecision = (typeof ALERTES_DECISION)[number]
+
+type ContexteAlertes = { readonly seances: readonly SeanceAgenda[]; readonly portefeuilles: readonly string[]; readonly aujourdhui: DateIso }
+
+export const alertesDecision = (
+  decision: Pick<Decision, 'typeDecision' | 'typeInstance' | 'portefeuille' | 'statut' | 'liens'>,
+  contexte: ContexteAlertes,
+): readonly AlerteDecision[] => {
+  const alertes: AlerteDecision[] = []
+  if (decision.portefeuille !== null && !contexte.portefeuilles.includes(decision.portefeuille)) alertes.push('portefeuille_inconnu')
+  // Soumise mais inscrite à aucune séance, alors qu'aucune séance à venir n'existe pour son instance.
+  if (decision.statut === 'soumise' && !decision.liens.some((l) => l.type === 'inscrit_a') && prochaineSeance(decision, contexte.seances, contexte.aujourdhui) === null) {
+    alertes.push('aucune_seance_prevue')
+  }
+  return alertes
+}

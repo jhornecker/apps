@@ -1,5 +1,5 @@
 /** Rubriques du menu latéral (spec : Navigation générale). Les libellés sont `navigation.<cle>`. */
-export type SourceBadge = 'initiativesEnInstruction' | 'gapsSansInitiative' | 'adrEnAttente' | 'ncOuvertes' | 'reglesActives'
+export type SourceBadge = 'initiativesEnInstruction' | 'gapsSansInitiative' | 'decisionsEnAttente' | 'ncOuvertes' | 'reglesActives'
 
 export type Rubrique = {
   readonly cle: string
@@ -13,7 +13,7 @@ export const RUBRIQUES: readonly Rubrique[] = [
   { cle: 'revues', route: '/revues', groupe: 'principal' },
   { cle: 'initiatives', route: '/initiatives', groupe: 'principal', badge: 'initiativesEnInstruction' },
   { cle: 'matrice_gaps', route: '/matrice-gaps', groupe: 'principal', badge: 'gapsSansInitiative' },
-  { cle: 'adr', route: '/adr', groupe: 'principal', badge: 'adrEnAttente' },
+  { cle: 'adr', route: '/adr', groupe: 'principal', badge: 'decisionsEnAttente' },
   { cle: 'nc', route: '/nc', groupe: 'principal', badge: 'ncOuvertes' },
   { cle: 'regles', route: '/regles', groupe: 'principal', badge: 'reglesActives' },
   { cle: 'enjeux', route: '/enjeux', groupe: 'principal' },

@@ -1,4 +1,4 @@
-import { Objet, type AdrId, type AppId, type GapId, type IniId, type NcId, type RegId } from '@cadre/domaine'
+import { Objet, type DecisionId, type AppId, type GapId, type IniId, type NcId, type RegId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
   accepterNcParDerogation, creerEnjeu, creerGap, creerRegle, leverNc, mettreAJourApplication, modifierRegle, ouvrirNc, rattacherNcAGap,
@@ -29,39 +29,39 @@ describe('OuvrirNC', () => {
 
 describe('AccepterNCParDerogation', () => {
   const DEROGE = { type: 'agit_sur', cible: REGLE, action: 'deroge' }
-  const scene = async (adrStatut: 'accepte' | 'propose' = 'accepte', liens: object[] = []) => {
+  const scene = async (adrStatut: 'acceptee' | 'soumise' = 'acceptee', liens: object[] = []) => {
     const m = monde(['decideur'])
     await m.poser(objets.regle(), objets.initiative(), objets.nc(), objets.adr({ statut: adrStatut, liens: [DEROGE, ...liens] }))
     return m
   }
   it('lie l\'ADR accepté à la NC (avec sa date de revue) et passe la NC à acceptée', async () => {
     const m = await scene()
-    const r = await accepterNcParDerogation(m.deps)({ nc: NC, adr: 'ADR-001' as AdrId, dateRevue: '2027-06-30' })
+    const r = await accepterNcParDerogation(m.deps)({ nc: NC, adr: 'ADR-001' as DecisionId, dateRevue: '2027-06-30' })
     expect(r.ok && r.valeur.statut).toBe('acceptee')
     const adr = await m.depot.lire('ADR-001' as never)
     expect(adr.ok && adr.valeur.liens).toEqual([DEROGE, { type: 'accepte', cible: NC, dateRevue: '2027-06-30' }])
   })
   it('exige une date de revue, sauf si l\'ADR la porte déjà', async () => {
     const sans = await scene()
-    expect(await accepterNcParDerogation(sans.deps)({ nc: NC, adr: 'ADR-001' as AdrId })).toMatchObject({ ok: false, erreur: { detail: 'date_revue_requise' } })
-    const avec = await scene('accepte', [{ type: 'accepte', cible: NC, dateRevue: '2027-01-01' }])
-    expect((await accepterNcParDerogation(avec.deps)({ nc: NC, adr: 'ADR-001' as AdrId })).ok).toBe(true)
+    expect(await accepterNcParDerogation(sans.deps)({ nc: NC, adr: 'ADR-001' as DecisionId })).toMatchObject({ ok: false, erreur: { detail: 'date_revue_requise' } })
+    const avec = await scene('acceptee', [{ type: 'accepte', cible: NC, dateRevue: '2027-01-01' }])
+    expect((await accepterNcParDerogation(avec.deps)({ nc: NC, adr: 'ADR-001' as DecisionId })).ok).toBe(true)
   })
   it('refuse un ADR qui ne déroge pas à la règle violée, et une date de revue passée', async () => {
     const m = monde(['decideur'])
-    await m.poser(objets.regle(), objets.initiative(), objets.nc(), objets.adr({ statut: 'accepte' }))
-    expect(await accepterNcParDerogation(m.deps)({ nc: NC, adr: 'ADR-001' as AdrId, dateRevue: '2027-01-01' })).toMatchObject({ ok: false, erreur: { detail: 'adr_ne_deroge_pas_a_la_regle' } })
+    await m.poser(objets.regle(), objets.initiative(), objets.nc(), objets.adr({ statut: 'acceptee' }))
+    expect(await accepterNcParDerogation(m.deps)({ nc: NC, adr: 'ADR-001' as DecisionId, dateRevue: '2027-01-01' })).toMatchObject({ ok: false, erreur: { detail: 'adr_ne_deroge_pas_a_la_regle' } })
     const s = await scene()
-    expect(await accepterNcParDerogation(s.deps)({ nc: NC, adr: 'ADR-001' as AdrId, dateRevue: '2026-11-29' })).toMatchObject({ ok: false, erreur: { detail: 'date_revue_passee' } })
+    expect(await accepterNcParDerogation(s.deps)({ nc: NC, adr: 'ADR-001' as DecisionId, dateRevue: '2026-11-29' })).toMatchObject({ ok: false, erreur: { detail: 'date_revue_passee' } })
     const nc = await s.depot.lire(NC)
     expect(nc.ok && nc.valeur.statut).toBe('ouverte')
   })
   it('refuse un ADR non accepté, et une NC déjà levée', async () => {
-    const m = await scene('propose')
-    expect(await accepterNcParDerogation(m.deps)({ nc: NC, adr: 'ADR-001' as AdrId, dateRevue: '2027-01-01' })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    const m = await scene('soumise')
+    expect(await accepterNcParDerogation(m.deps)({ nc: NC, adr: 'ADR-001' as DecisionId, dateRevue: '2027-01-01' })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
     const levee = monde(['decideur'])
-    await levee.poser(objets.regle(), objets.initiative(), objets.nc({ statut: 'levee' }), objets.adr({ statut: 'accepte' }))
-    expect(await accepterNcParDerogation(levee.deps)({ nc: NC, adr: 'ADR-001' as AdrId, dateRevue: '2027-01-01' })).toMatchObject({ ok: false, erreur: { code: 'transition_interdite' } })
+    await levee.poser(objets.regle(), objets.initiative(), objets.nc({ statut: 'levee' }), objets.adr({ statut: 'acceptee' }))
+    expect(await accepterNcParDerogation(levee.deps)({ nc: NC, adr: 'ADR-001' as DecisionId, dateRevue: '2027-01-01' })).toMatchObject({ ok: false, erreur: { code: 'transition_interdite' } })
   })
 })
 

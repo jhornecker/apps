@@ -1,6 +1,6 @@
 import {
   ActionRevue, err, IssueDecision, ok, PropositionsRevue, TacheProposee,
-  type Adr, type AdrId, type PieceJointe, type PropositionIssue, type RevId, type Result,
+  type Decision, type DecisionId, type PieceJointe, type PropositionIssue, type InstanceId, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { joindrePiecesGenerees } from '../documents/pieces-generees.ts'
@@ -10,14 +10,14 @@ import type { StockageDocuments } from '../ports/stockage-documents.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { donneesTranscription, motifTrace, nomPropositions, propositionsVersMarkdown, SortieTranscription, verifierSortieTranscription } from '../transcriptions/propositions.ts'
 import { actif, appeler, enErreurCommande, ouvreDegrade, type DepsAssistant } from './appel-assistant.ts'
-import { deciderAdr } from './adr.ts'
+import { deciderAdr } from './decisions.ts'
 import { charger, enEcriture, enregistrer, estDecidable, validation, type ErreurCommande } from './commun.ts'
 import { MAX_CARACTERES } from './assistant.ts'
 
 export type DepsPropositions = DepsAssistant & { documents: StockageDocuments }
 
-const joindre = async (deps: DepsPropositions, revue: RevId, p: PropositionsRevue, auteur: string): Promise<Result<PieceJointe, ErreurCommande>> => {
-  const r = await joindrePiecesGenerees(deps, revue, 'revue', [{ nom: nomPropositions(revue), extension: '.md', contenu: propositionsVersMarkdown(p) }], auteur)
+const joindre = async (deps: DepsPropositions, revue: InstanceId, p: PropositionsRevue, auteur: string): Promise<Result<PieceJointe, ErreurCommande>> => {
+  const r = await joindrePiecesGenerees(deps, revue, 'instance', [{ nom: nomPropositions(revue), extension: '.md', contenu: propositionsVersMarkdown(p) }], auteur)
   if (!r.ok) return r
   const piece = r.valeur[0]
   return piece === undefined ? err(validation('piece', 'piece_absente')) : ok(piece)
@@ -37,10 +37,10 @@ export type ResultatProposition = {
  */
 export const proposerIssuesDepuisTranscription =
   (deps: DepsPropositions) =>
-  async (entree: { revue: RevId }): Promise<Result<ResultatProposition, ErreurCommande>> => {
+  async (entree: { revue: InstanceId }): Promise<Result<ResultatProposition, ErreurCommande>> => {
     const acces = autoriser(deps, 'proposerIssuesDepuisTranscription', entree.revue)
     if (!acces.ok) return acces
-    const revue = await charger(deps.depot, entree.revue, 'revue')
+    const revue = await charger(deps.depot, entree.revue, 'instance')
     if (!revue.ok) return revue
     if (revue.valeur.statut === 'planifiee') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
     const transcription = await lireTranscription(deps, revue.valeur)
@@ -56,8 +56,8 @@ export const proposerIssuesDepuisTranscription =
     }
     if (!actif(deps)) return ok({ degrade: true, propositions: null })
 
-    const candidats = (await deps.depot.lister('adr')).filter(
-      (a): a is Adr => a.type === 'adr' && estDecidable(a) && a.liens.some((l) => l.type === 'inscrit_a' && l.cible === revue.valeur.id && l.issue === null),
+    const candidats = (await deps.depot.lister('decision')).filter(
+      (a): a is Decision => a.type === 'decision' && estDecidable(a) && a.liens.some((l) => l.type === 'inscrit_a' && l.cible === revue.valeur.id && l.issue === null),
     )
     const r = await appeler(
       deps, acces.valeur.id,
@@ -78,7 +78,7 @@ export const proposerIssuesDepuisTranscription =
   }
 
 export type DecisionIssue = {
-  adr: AdrId
+  adr: DecisionId
   decision: 'retenir' | 'ecarter'
   /** Issue retenue si elle diffère de la proposition. */
   issue?: z.infer<typeof IssueDecision> | undefined
@@ -92,7 +92,7 @@ export type DecisionAction = {
   responsable?: string | undefined
   echeance?: string | undefined
 }
-export type EntreeValiderPropositions = { revue: RevId; issues: readonly DecisionIssue[]; actions: readonly DecisionAction[] }
+export type EntreeValiderPropositions = { revue: InstanceId; issues: readonly DecisionIssue[]; actions: readonly DecisionAction[] }
 
 const Decisions = z.object({ taches: z.array(TacheProposee).max(5) })
 
@@ -106,7 +106,7 @@ export const validerPropositionsRevue =
   async (entree: EntreeValiderPropositions): Promise<Result<{ propositions: PropositionsRevue; actionsAjoutees: number }, ErreurCommande>> => {
     const acces = autoriser(deps, 'validerPropositionsRevue', entree.revue)
     if (!acces.ok) return acces
-    const revue = await charger(deps.depot, entree.revue, 'revue')
+    const revue = await charger(deps.depot, entree.revue, 'instance')
     if (!revue.ok) return revue
     const lue = await lirePropositions(deps, revue.valeur)
     if (!lue.ok) return lue
@@ -166,7 +166,7 @@ export const validerPropositionsRevue =
     let ajoutees = 0
     if (aAjouter.length > 0) {
       const ecrit = await enEcriture(async () => {
-        const fraiche = await charger(deps.depot, entree.revue, 'revue')
+        const fraiche = await charger(deps.depot, entree.revue, 'instance')
         if (!fraiche.ok) return fraiche
         const clef = (a: ActionRevue): string => JSON.stringify([a.libelle, a.responsable, a.echeance])
         const presentes = new Set(fraiche.valeur.actions.map(clef))
@@ -184,8 +184,8 @@ export const validerPropositionsRevue =
   }
 
 export type ResultatApplication = {
-  appliquees: readonly AdrId[]
-  refusees: readonly { adr: AdrId; erreur: ErreurCommande }[]
+  appliquees: readonly DecisionId[]
+  refusees: readonly { adr: DecisionId; erreur: ErreurCommande }[]
 }
 
 /**
@@ -195,10 +195,10 @@ export type ResultatApplication = {
  */
 export const appliquerIssuesRetenues =
   (deps: DepsPropositions) =>
-  async (entree: { revue: RevId }): Promise<Result<ResultatApplication, ErreurCommande>> => {
+  async (entree: { revue: InstanceId }): Promise<Result<ResultatApplication, ErreurCommande>> => {
     const acces = autoriser(deps, 'appliquerIssuesRetenues', entree.revue)
     if (!acces.ok) return acces
-    const revue = await charger(deps.depot, entree.revue, 'revue')
+    const revue = await charger(deps.depot, entree.revue, 'instance')
     if (!revue.ok) return revue
     if (revue.valeur.statut !== 'ordre_du_jour_valide') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
     const lue = await lirePropositions(deps, revue.valeur)
@@ -207,8 +207,8 @@ export const appliquerIssuesRetenues =
     if (lue.valeur.obsolete) return err(validation('propositions', 'propositions_obsoletes'))
     const courant = lue.valeur.propositions
 
-    const appliquees: AdrId[] = []
-    const refusees: { adr: AdrId; erreur: ErreurCommande }[] = []
+    const appliquees: DecisionId[] = []
+    const refusees: { adr: DecisionId; erreur: ErreurCommande }[] = []
     const issues = [...courant.issues]
     for (const [i, p] of courant.issues.entries()) {
       if (p.statut !== 'retenue' || p.issueRetenue === null) continue

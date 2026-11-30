@@ -1,10 +1,10 @@
 import { err, ok, type Result } from './result.ts'
 import { verifierTransition } from './cycles-de-vie.ts'
 import type { ErreurMetier } from './erreur.ts'
-import type { AdrId, NcId } from './id.ts'
+import type { DecisionId, NcId } from './id.ts'
 import { erreursLiens } from './couples.ts'
 import { erreursLots } from './lots.ts'
-import type { Adr } from './objets/adr.ts'
+import type { Decision } from './objets/decision.ts'
 import type { Objet } from './objets/index.ts'
 import type { Initiative, StatutInitiative } from './objets/initiative.ts'
 import type { Nc } from './objets/nc.ts'
@@ -13,21 +13,21 @@ import type { z } from 'zod'
 type StatutIni = z.infer<typeof StatutInitiative>
 
 /** ADR connus du domaine au moment du contrôle (fournis par l'index). */
-export type ContexteCoherence = { readonly adrs: readonly Adr[] }
+export type ContexteCoherence = { readonly adrs: readonly Decision[] }
 
-/** Un ADR bloquant est « tranché » dès qu'il n'est plus ni brouillon ni proposé. */
-const NON_TRANCHES = ['brouillon', 'propose'] as const
+/** Une décision bloquante est « tranchée » dès qu'elle n'est plus ni brouillon ni soumise. */
+const NON_TRANCHES = ['brouillon', 'soumise'] as const
 
 /** ADR bloquants liés à une initiative et pas encore tranchés. */
-export const adrBloquantsNonTranches = (initiative: Pick<Initiative, 'id'>, adrs: readonly Adr[]): readonly AdrId[] =>
+export const adrBloquantsNonTranches = (initiative: Pick<Initiative, 'id'>, adrs: readonly Decision[]): readonly DecisionId[] =>
   adrs
     .filter((adr) => (NON_TRANCHES as readonly string[]).includes(adr.statut))
     .filter((adr) => adr.liens.some((l) => l.type === 'decide_pour' && l.cible === initiative.id && l.bloquant))
     .map((adr) => adr.id)
 
 /** ADR accepté qui accepte cette NC par dérogation. */
-const adrAcceptantNc = (nc: Pick<Nc, 'id'>, adrs: readonly Adr[]): Adr | undefined =>
-  adrs.find((adr) => adr.statut === 'accepte' && adr.liens.some((l) => l.type === 'accepte' && l.cible === nc.id))
+const adrAcceptantNc = (nc: Pick<Nc, 'id'>, adrs: readonly Decision[]): Decision | undefined =>
+  adrs.find((adr) => adr.statut === 'acceptee' && adr.liens.some((l) => l.type === 'accepte' && l.cible === nc.id))
 
 const erreursInitiative = (initiative: Initiative, contexte: ContexteCoherence): ErreurMetier[] => {
   const erreurs: ErreurMetier[] = [...erreursLots(initiative)]

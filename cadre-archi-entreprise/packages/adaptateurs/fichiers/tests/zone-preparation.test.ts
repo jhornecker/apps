@@ -1,7 +1,7 @@
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { AdrId, LotId, type LotImport } from '@cadre/domaine'
+import { DecisionId, LotId, type LotImport } from '@cadre/domaine'
 import { ZonePreparationMemoire } from '@cadre/application'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ZonePreparationFichiers } from '../src/index.ts'
@@ -18,7 +18,7 @@ const lotIa = (id: string): LotImport => ({
   objets: [{
     cle: 'ia:1', type: 'regle', feuille: 'ia', ligne: 1, id: '', statut: 'arbitre', brut: { titre: 'Accès direct autorisé' }, erreurs: [], doublons: [], integreAvec: null,
     origine: 'assistant', source: { document: 'sdsi.pptx', repere: 'diapositive 6', extrait: 'é' },
-    signaux: [{ nature: 'contradiction', avec: ['REG-DON-04'], detail: 'inverse' }], adr: AdrId.parse('ADR-004'),
+    signaux: [{ nature: 'contradiction', avec: ['REG-DON-04'], detail: 'inverse' }], adr: DecisionId.parse('ADR-004'),
   }],
 })
 

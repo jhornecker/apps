@@ -1,5 +1,5 @@
 import {
-  AppId, CapId, CategorieInitiative, Criticite, DateIso, Echeance, EnjId, erreurParent, ForceRegle, FamilleRegle, GraviteNc, HebergementApplication, InstanceRevue,
+  AppId, CapId, CategorieInitiative, CodeParametre, TypeDecision, TypeInstance, Criticite, DateIso, Echeance, EnjId, erreurParent, ForceRegle, FamilleRegle, GraviteNc, HebergementApplication, OrganeInstance,
   IniId, Lien, lienGerable, NatureApplication, NiveauCapacite, NiveauRegle, PrioriteGap, RegId, RequisAvant, SourceNc, TYPES_OBJET, typeDepuisId,
   VerificationRegle, err,
   type Objet, type ObjetPropose, type Result, type SyntheseObjet, type TypeObjet,
@@ -9,8 +9,8 @@ import type { ErreurCommande } from '../commandes/commun.ts'
 import { validation } from '../commandes/commun.ts'
 import type { creerRegle, creerEnjeu, creerCapacite, creerGap, creerApplication } from '../commandes/referentiel.ts'
 import type { creerInitiative } from '../commandes/initiatives.ts'
-import type { redigerBrouillonAdr } from '../commandes/adr.ts'
-import type { planifierRevue } from '../commandes/revues.ts'
+import type { redigerBrouillonDecision } from '../commandes/decisions.ts'
+import type { planifierRevue } from '../commandes/seances.ts'
 import type { ouvrirNc } from '../commandes/non-conformites.ts'
 import type { gererLien } from '../commandes/gerer-lien.ts'
 import type { joindreDocument } from '../documents/pieces-jointes.ts'
@@ -32,7 +32,7 @@ export type CasCreation = {
   creerGap: ReturnType<typeof creerGap>
   creerApplication: ReturnType<typeof creerApplication>
   creerInitiative: ReturnType<typeof creerInitiative>
-  redigerBrouillonAdr: ReturnType<typeof redigerBrouillonAdr>
+  redigerBrouillonDecision: ReturnType<typeof redigerBrouillonDecision>
   planifierRevue: ReturnType<typeof planifierRevue>
   ouvrirNc: ReturnType<typeof ouvrirNc>
   gererLien: ReturnType<typeof gererLien>
@@ -66,11 +66,12 @@ const SCHEMAS = {
     domaine: court.optional(), responsableMetier: court.optional(), responsableIt: court.optional(), editeur: court.optional(), version: court.optional(),
     stack: z.array(z.string().max(80)).max(30).optional(), finSupport: z.number().int().optional(), corps: texte.optional(),
   }),
-  adr: o({
+  decision: o({
+    typeDecision: TypeDecision.optional(), typeInstance: TypeInstance.optional(), portefeuille: CodeParametre.optional(),
     titre: court, decideur: court, corps: texte.optional(), initiative: z.union([IniId, Ref]).optional(), bloquant: z.boolean().optional(), requisAvant: RequisAvant.optional(),
     regles: z.array(o({ regle: RegId, action: z.enum(['cree', 'modifie', 'deroge']) })).max(20).optional(),
   }),
-  revue: o({ instance: InstanceRevue, date: DateIso, dureeMin: z.number().int().min(1).max(1440), membres: z.array(z.string().max(200)).max(50).optional(), titre: court.optional() }),
+  instance: o({ typeInstance: TypeInstance, organe: OrganeInstance.optional(), portefeuille: CodeParametre.optional(), date: DateIso, dureeMin: z.number().int().min(1).max(1440), membres: z.array(z.string().max(200)).max(50).optional(), titre: court.optional() }),
   nc: o({
     titre: court, regle: z.union([RegId, Ref]), concerne: z.union([IniId, AppId, Ref]), gravite: GraviteNc, source: SourceNc,
     responsable: court.optional(), echeance: DateIso.optional(), corps: texte.optional(),
@@ -79,22 +80,22 @@ const SCHEMAS = {
 
 /** Champs qui portent un lien vers un autre objet : leur type de cible. Un `#oN` y est accepté et résolu à la création. */
 const REFERENCES: Record<TypeObjet, Readonly<Record<string, readonly TypeObjet[]>>> = {
-  regle: {}, enjeu: {}, application: {}, initiative: {}, revue: {},
+  regle: {}, enjeu: {}, application: {}, initiative: {}, instance: {},
   capacite: { parent: ['capacite'] },
   gap: { enjeu: ['enjeu'], applications: ['application'] },
-  adr: { initiative: ['initiative'] },
+  decision: { initiative: ['initiative'] },
   nc: { regle: ['regle'], concerne: ['initiative', 'application'] },
 }
 
 /** Rôles requis : l'action de la commande de création (la matrice reste la source). */
 export const ACTION_CREATION: Record<TypeObjet, Action> = {
   regle: 'creerRegle', enjeu: 'creerEnjeu', capacite: 'creerCapacite', gap: 'creerGap', application: 'creerApplication',
-  initiative: 'creerInitiative', adr: 'redigerBrouillonAdr', revue: 'planifierRevue', nc: 'ouvrirNc',
+  initiative: 'creerInitiative', decision: 'redigerBrouillonDecision', instance: 'planifierRevue', nc: 'ouvrirNc',
 }
 
 /** Statut que le code pose à la création (brouillon ou proposé quand le type en a un). */
 export const STATUT_POSE: Record<TypeObjet, string> = {
-  regle: 'brouillon', enjeu: 'propose', capacite: 'active', gap: 'ouvert', application: 'actuelle', initiative: 'brouillon', adr: 'brouillon', revue: 'planifiee', nc: 'ouverte',
+  regle: 'brouillon', enjeu: 'propose', capacite: 'active', gap: 'ouvert', application: 'actuelle', initiative: 'brouillon', decision: 'brouillon', instance: 'planifiee', nc: 'ouverte',
 }
 
 type Valeurs = Record<string, unknown>
@@ -114,8 +115,8 @@ export const creerObjet = (cas: CasCreation, type: TypeObjet, champs: Valeurs): 
     case 'gap': return lancer(SCHEMAS.gap, (c) => cas.creerGap({ ...c, enjeu: c.enjeu === undefined ? undefined : EnjId.parse(c.enjeu), applications: c.applications?.map((a) => AppId.parse(a)) }))(champs)
     case 'initiative': return lancer(SCHEMAS.initiative, (c) => cas.creerInitiative(c))(champs)
     case 'application': return lancer(SCHEMAS.application, (c) => cas.creerApplication(c))(champs)
-    case 'adr': return lancer(SCHEMAS.adr, ({ initiative, bloquant, requisAvant, ...c }) => cas.redigerBrouillonAdr({ ...c, ...(initiative === undefined ? {} : { initiative: { id: IniId.parse(initiative), bloquant: bloquant ?? false, requisAvant } }) }))(champs)
-    case 'revue': return lancer(SCHEMAS.revue, (c) => cas.planifierRevue(c))(champs)
+    case 'decision': return lancer(SCHEMAS.decision, ({ initiative, bloquant, requisAvant, ...c }) => cas.redigerBrouillonDecision({ ...c, ...(initiative === undefined ? {} : { initiative: { id: IniId.parse(initiative), bloquant: bloquant ?? false, requisAvant } }) }))(champs)
+    case 'instance': return lancer(SCHEMAS.instance, (c) => cas.planifierRevue(c))(champs)
     case 'nc': return lancer(SCHEMAS.nc, (c) => cas.ouvrirNc({ ...c, regle: RegId.parse(c.regle), concerne: typeof c.concerne === 'string' && c.concerne.startsWith('INI') ? IniId.parse(c.concerne) : AppId.parse(c.concerne) }))(champs)
   }
 }
@@ -152,7 +153,7 @@ export const resumeTypesCreables = (): string =>
 export type ErreurProposition = { code: string; chemin?: string; detail?: string; cle?: string }
 type DepsLecture = { depot: DepotObjets; index: Index }
 
-const PLACEHOLDER: Record<TypeObjet, string> = { regle: 'REG-XXX-99', enjeu: 'ENJ-99', capacite: 'CAP-99', gap: 'G-99', application: 'APP-999', initiative: 'INI-999', adr: 'ADR-999', revue: 'REV-2099-99', nc: 'NC-999' }
+const PLACEHOLDER: Record<TypeObjet, string> = { regle: 'REG-XXX-99', enjeu: 'ENJ-99', capacite: 'CAP-99', gap: 'G-99', application: 'APP-999', initiative: 'INI-999', decision: 'DEC-999', instance: 'INS-99', nc: 'NC-999' }
 const NIVEAUX = NiveauCapacite.options
 
 const valeurs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : typeof v === 'string' ? [v] : [])

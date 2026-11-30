@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { AdrId, AppId, CapId, EnjId, GapId, IniId, NcId, ObjetId, PREFIXE_PAR_TYPE, RegId, RevId, TYPES_OBJET, typeDepuisId } from '../src/index.ts'
+import { DecisionId, AppId, CapId, EnjId, GapId, IniId, NcId, ObjetId, PREFIXE_PAR_TYPE, RegId, InstanceId, TYPES_OBJET, typeDepuisId } from '../src/index.ts'
 
 const VALIDES = [
   [IniId, 'INI-009'], [IniId, 'INI-1234'],
-  [AdrId, 'ADR-034'],
+  [DecisionId, 'ADR-034'],
   [RegId, 'REG-DON-01'], [RegId, 'REG-SAAS-02'],
   [GapId, 'G-03'], [GapId, 'G-123'],
   [EnjId, 'ENJ-02'],
   [CapId, 'CAP-05'],
   [AppId, 'APP-007'],
-  [RevId, 'REV-2026-12'],
+  [InstanceId, 'REV-2026-12'],
   [NcId, 'NC-014'],
 ] as const
 
@@ -21,13 +21,13 @@ describe('ID typés', () => {
   })
 
   it.each(INVALIDES)('refuse « %s » pour tous les types', (valeur) => {
-    for (const schema of [IniId, AdrId, RegId, GapId, EnjId, CapId, AppId, RevId, NcId]) {
+    for (const schema of [IniId, DecisionId, RegId, GapId, EnjId, CapId, AppId, InstanceId, NcId]) {
       expect(schema.safeParse(valeur).success, `${schema.constructor.name} ${JSON.stringify(valeur)}`).toBe(false)
     }
   })
 
   it('refuse l’ID d’un autre type', () => {
-    expect(AdrId.safeParse('INI-009').success).toBe(false)
+    expect(DecisionId.safeParse('INI-009').success).toBe(false)
     expect(IniId.safeParse('ADR-034').success).toBe(false)
   })
 
@@ -44,7 +44,7 @@ describe('ID typés', () => {
     expect(typeDepuisId('INI-009')).toBe('initiative')
     expect(typeDepuisId('G-03')).toBe('gap')
     expect(typeDepuisId('REG-SAAS-02')).toBe('regle')
-    expect(typeDepuisId('REV-2026-12')).toBe('revue')
+    expect(typeDepuisId('REV-2026-12')).toBe('instance')
     expect(typeDepuisId('NC-014')).toBe('nc')
     expect(typeDepuisId('XXX-001')).toBeNull()
     expect(typeDepuisId('INI-009/..')).toBeNull()
@@ -61,7 +61,7 @@ describe('typage (compilation)', () => {
     const ini = IniId.parse('INI-009')
     const accepteIni = (valeur: typeof ini): string => valeur
     expect(accepteIni(ini)).toBe('INI-009')
-    // @ts-expect-error un AdrId n'est pas un IniId
-    accepteIni(AdrId.parse('ADR-034'))
+    // @ts-expect-error un DecisionId n'est pas un IniId
+    accepteIni(DecisionId.parse('ADR-034'))
   })
 })

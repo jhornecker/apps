@@ -1,5 +1,5 @@
 /**
- * Génère le diagramme des statuts d'un ADR (`docs/metamodele/statuts-adr.svg`) **depuis le domaine** : les transitions viennent
+ * Génère le diagramme des statuts d'une décision (`docs/metamodele/statuts-decision.svg`) **depuis le domaine** : les transitions viennent
  * de `TRANSITIONS.adr`, la nature de chaque transition (clic sur le statut, décision du décideur, commande dédiée) de
  * `statutsDirects`. Les libellés d'action sont les seuls textes écrits ici. Usage : `pnpm adr:diagramme`.
  */
@@ -9,30 +9,30 @@ import { fileURLToPath } from 'node:url'
 import { statutsDirects, TRANSITIONS } from '@cadre/domaine'
 
 const racine = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
-const statuts = (JSON.parse(readFileSync(join(racine, 'packages/front/locales/fr/statut.json'), 'utf8')) as { adr: Record<string, string> }).adr
+const statuts = (JSON.parse(readFileSync(join(racine, 'packages/front/locales/fr/statut.json'), 'utf8')) as { decision: Record<string, string> }).decision
 
 type Nature = 'clic' | 'decision' | 'commande'
 const COULEUR: Record<Nature, string> = { clic: '#2f5bea', decision: '#7c4dce', commande: '#b9770e' }
 type Noeud = { x: number; y: number; final?: boolean; note: string }
 const NOEUDS: Record<string, Noeud> = {
   brouillon: { x: 50, y: 360, note: 'rédaction' },
-  propose: { x: 560, y: 360, note: 'à décider' },
-  accepte: { x: 1060, y: 190, note: 'en vigueur' },
-  refuse: { x: 1060, y: 530, final: true, note: 'fin' },
-  remplace: { x: 1590, y: 100, final: true, note: 'fin' },
-  deprecie: { x: 1590, y: 360, final: true, note: 'fin' },
+  soumise: { x: 560, y: 360, note: 'à décider' },
+  acceptee: { x: 1060, y: 190, note: 'en vigueur' },
+  rejetee: { x: 1060, y: 530, final: true, note: 'fin' },
+  remplacee: { x: 1590, y: 100, final: true, note: 'fin' },
+  depreciee: { x: 1590, y: 360, final: true, note: 'fin' },
 }
 const L = 230
 const H = 92
 const TEXTES: Record<string, string[]> = {
-  'brouillon>propose': ['Proposer', 'texte requis'],
-  'propose>brouillon': ['Retour en brouillon', 'motif requis'],
-  'propose>accepte': ['Accepté', 'décideur · motif'],
-  'propose>refuse': ['Refusé', 'décideur · motif'],
-  'accepte>remplace': ['Remplacé', 'par un ADR accepté'],
-  'accepte>deprecie': ['Déprécié', 'motif requis'],
+  'brouillon>soumise': ['Soumettre', 'texte requis'],
+  'soumise>brouillon': ['Retour en brouillon', 'motif requis'],
+  'soumise>acceptee': ['Acceptée', 'décideur · motif'],
+  'soumise>rejetee': ['Rejetée', 'décideur · motif'],
+  'acceptee>remplacee': ['Remplacée', 'par une décision acceptée'],
+  'acceptee>depreciee': ['Dépréciée', 'motif requis'],
 }
-const BOMBE: Record<string, number> = { 'brouillon>propose': -0.5, 'propose>brouillon': -0.5, 'accepte>remplace': -0.05 }
+const BOMBE: Record<string, number> = { 'brouillon>soumise': -0.5, 'soumise>brouillon': -0.5, 'acceptee>remplacee': -0.05 }
 
 const echapper = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const noeud = (e: string): Noeud => NOEUDS[e] ?? { x: 0, y: 0, note: '' }
@@ -54,9 +54,9 @@ const pastille = (x: number, y: number, lignes: string[], couleur: string): stri
 
 const aretes: string[] = []
 const etiquettes: string[] = []
-for (const [de, cibles] of Object.entries(TRANSITIONS.adr) as [string, readonly string[]][]) {
+for (const [de, cibles] of Object.entries(TRANSITIONS.decision) as [string, readonly string[]][]) {
   for (const vers of cibles) {
-    const nature: Nature = statutsDirects('adr', de).includes(vers) ? 'clic' : vers === 'accepte' || vers === 'refuse' ? 'decision' : 'commande'
+    const nature: Nature = statutsDirects('decision', de).includes(vers) ? 'clic' : vers === 'acceptee' || vers === 'rejetee' ? 'decision' : 'commande'
     const cle = `${de}>${vers}`
     const a0 = bord(de, centre(vers))
     const b0 = bord(vers, centre(de))
@@ -108,5 +108,5 @@ ${etiquettes.join('\n')}
 ${legende}
 </svg>
 `
-writeFileSync(join(racine, 'docs/metamodele/statuts-adr.svg'), svg)
+writeFileSync(join(racine, 'docs/metamodele/statuts-decision.svg'), svg)
 console.log(`diagramme des statuts ADR écrit : ${Object.values(TRANSITIONS.adr).flat().length} transitions`)

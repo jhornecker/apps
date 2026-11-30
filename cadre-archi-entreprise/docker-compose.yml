@@ -41,6 +41,8 @@ services:
       CADRE_GROUPES_PORTEUR: ${CADRE_GROUPES_PORTEUR:-}
       CADRE_GROUPES_LECTEUR: ${CADRE_GROUPES_LECTEUR:-}
       CADRE_RENDU_URL: http://rendu-python:8000
+      # Extensions actives (liste de codes). `architecture` : type de décision ADR, revue d'architecture, enjeux, règles, gaps, capacités, NC.
+      CADRE_EXTENSIONS: ${CADRE_EXTENSIONS:-architecture}
       # IA embarquée : sans fournisseur (`aucun`, défaut) tout fonctionne en mode dégradé. Clé lue dans .env, jamais écrite ici.
       CADRE_ASSISTANT_FOURNISSEUR: ${CADRE_ASSISTANT_FOURNISSEUR:-aucun}
       CADRE_ASSISTANT_CLE: ${CADRE_ASSISTANT_CLE:-}
@@ -109,6 +111,7 @@ services:
       CADRE_MCP_DEBIT_MAX: ${CADRE_MCP_DEBIT_MAX:-60}
       CADRE_MCP_DEBIT_FENETRE_S: ${CADRE_MCP_DEBIT_FENETRE_S:-60}
       CADRE_MCP_REINDEX_S: ${CADRE_MCP_REINDEX_S:-60}
+      CADRE_EXTENSIONS: ${CADRE_EXTENSIONS:-architecture}
       # Même IdP et mêmes groupes que l'API ; l'audience de l'API ne sert qu'à vérifier que celle du MCP en est distincte.
       CADRE_OIDC_ISSUER: ${CADRE_OIDC_ISSUER:-}
       CADRE_OIDC_AUDIENCE: ${CADRE_OIDC_AUDIENCE:-}

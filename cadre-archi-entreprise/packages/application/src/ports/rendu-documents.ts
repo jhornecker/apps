@@ -29,7 +29,7 @@ export type DonneesPackRevue = {
   readonly sujets: readonly {
     readonly ordre: number
     readonly id: string
-    readonly type: 'adr' | 'initiative'
+    readonly type: 'decision' | 'initiative'
     readonly titre: string
     readonly dureeMin?: number | undefined
     readonly decideur?: string | undefined

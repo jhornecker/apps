@@ -3,7 +3,7 @@ import { dirname } from 'node:path'
 import { creerAssistant, creerConversationnel, JournalIaFichier } from '@cadre/adaptateur-assistant'
 import { creerBaseConnaissance, LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
-import { AleatoireSysteme, DepotConversationsFichiers, DepotFichiers, ParametrageNotificationsFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
+import { AleatoireSysteme, DepotConversationsFichiers, dossiersAMigrer, DepotFichiers, ParametrageNotificationsFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notification'
 import { RenduDocumentsHttp } from '@cadre/adaptateur-rendu'
@@ -27,6 +27,8 @@ try {
   const depot = new DepotFichiers(configuration.racineReferentiel, horlogeSysteme)
   await mkdir(dirname(configuration.fichierIndex), { recursive: true })
   const index = new IndexSqlite({ base: configuration.fichierIndex })
+  // Un référentiel d'avant le registre des décisions (`adr/`, `revues/`) n'est pas lu : `pnpm migrer` est requis (L4-E07).
+  for (const d of await dossiersAMigrer(configuration.racineReferentiel)) console.warn(JSON.stringify({ evenement: 'referentiel_a_migrer', dossier: d, commande: 'pnpm migrer' }))
   // L'index est dérivé : il est reconstruit à chaque démarrage depuis les fichiers.
   const objets: Objet[] = []
   for (const type of TYPES_OBJET) objets.push(...(await depot.lister(type)))
@@ -78,6 +80,7 @@ try {
     notification,
     parametrage,
     portefeuilles,
+    extensions: configuration.extensions,
     envois: parametrage,
     courrier: { lienBase: configuration.notifications.lienBase, langue: configuration.notifications.langue },
   }

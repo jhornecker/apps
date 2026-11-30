@@ -1,6 +1,12 @@
 LIBELLES: dict[str, dict[str, str]] = {
     "statut_adr": {
         "brouillon": "Brouillon",
+        # Statuts du registre des décisions (L4-E07) ; les codes d'avant le registre restent traduits.
+        "soumise": "Soumise",
+        "acceptee": "Acceptée",
+        "rejetee": "Rejetée",
+        "remplacee": "Remplacée",
+        "depreciee": "Dépréciée",
         "propose": "Proposé",
         "accepte": "Accepté",
         "refuse": "Refusé",
@@ -11,6 +17,10 @@ LIBELLES: dict[str, dict[str, str]] = {
         "design_authority": "Design authority",
         "comite_architecture": "Comité d'architecture",
         "revue_technique": "Revue technique",
+        # Types d'instance (L4-E07)
+        "comite_portefeuille": "Comité de portefeuille",
+        "comite_dsi": "Comité DSI",
+        "revue_architecture": "Revue d'architecture",
     },
     "type_element": {
         "personne": "Personne",

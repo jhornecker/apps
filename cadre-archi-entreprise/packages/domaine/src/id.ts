@@ -1,38 +1,40 @@
 import { z } from 'zod'
 
 /**
- * ID typés : le compilateur refuse de passer un `AdrId` là où un `IniId` est attendu.
+ * ID typés : le compilateur refuse de passer un `DecisionId` là où un `IniId` est attendu.
  * Les motifs sont ancrés et n'admettent ni `/` ni `.` : un ID valide ne peut pas sortir d'un répertoire.
  */
 const id = <P extends string>(prefixe: P, motif: RegExp) => z.string().regex(motif).brand<P>()
 
 export const IniId = id('INI', /^INI-\d{3,}$/)
-export const AdrId = id('ADR', /^ADR-\d{3,}$/)
+/** `DEC-NNN`, ou `ADR-NNN` : les ID des ADR d'avant le registre sont conservés (ADR projet « ID, statuts et séances »). */
+export const DecisionId = id('DEC', /^(?:DEC|ADR)-\d{3,}$/)
 export const RegId = id('REG', /^REG-[A-Z]+-\d{2,}$/)
 export const GapId = id('G', /^G-\d{2,}$/)
 export const EnjId = id('ENJ', /^ENJ-\d{2,}$/)
 export const CapId = id('CAP', /^CAP-\d{2,}$/)
 export const AppId = id('APP', /^APP-\d{3,}$/)
-export const RevId = id('REV', /^REV-\d{4}-\d{2}$/)
+/** `INS-NN`, ou `REV-AAAA-NN` : les ID des revues d'avant le registre sont conservés. */
+export const InstanceId = id('INS', /^(?:INS-\d{2,}|REV-\d{4}-\d{2})$/)
 export const NcId = id('NC', /^NC-\d{3,}$/)
 
 export type IniId = z.infer<typeof IniId>
-export type AdrId = z.infer<typeof AdrId>
+export type DecisionId = z.infer<typeof DecisionId>
 export type RegId = z.infer<typeof RegId>
 export type GapId = z.infer<typeof GapId>
 export type EnjId = z.infer<typeof EnjId>
 export type CapId = z.infer<typeof CapId>
 export type AppId = z.infer<typeof AppId>
-export type RevId = z.infer<typeof RevId>
+export type InstanceId = z.infer<typeof InstanceId>
 export type NcId = z.infer<typeof NcId>
 
-/** Les types d'objets, en codes neutres : les huit du MVP et `capacite` (lot 2). */
-export const TYPES_OBJET = ['regle', 'enjeu', 'capacite', 'gap', 'application', 'initiative', 'adr', 'revue', 'nc'] as const
+/** Les types d'objets, en codes neutres : ceux du MVP, `capacite` (lot 2), `decision` et `instance` (lot 4, ils remplacent `adr` et `revue`). */
+export const TYPES_OBJET = ['regle', 'enjeu', 'capacite', 'gap', 'application', 'initiative', 'decision', 'instance', 'nc'] as const
 export const TypeObjet = z.enum(TYPES_OBJET)
 export type TypeObjet = z.infer<typeof TypeObjet>
 
 /** Un ID d'objet quelconque. */
-export const ObjetId = z.union([IniId, AdrId, RegId, GapId, EnjId, CapId, AppId, RevId, NcId])
+export const ObjetId = z.union([IniId, DecisionId, RegId, GapId, EnjId, CapId, AppId, InstanceId, NcId])
 export type ObjetId = z.infer<typeof ObjetId>
 
 const SCHEMA_ID_PAR_TYPE = {
@@ -42,8 +44,8 @@ const SCHEMA_ID_PAR_TYPE = {
   gap: GapId,
   application: AppId,
   initiative: IniId,
-  adr: AdrId,
-  revue: RevId,
+  decision: DecisionId,
+  instance: InstanceId,
   nc: NcId,
 } as const satisfies Record<TypeObjet, z.ZodType>
 
@@ -57,8 +59,8 @@ export const PREFIXE_PAR_TYPE = {
   gap: 'G',
   application: 'APP',
   initiative: 'INI',
-  adr: 'ADR',
-  revue: 'REV',
+  decision: 'DEC',
+  instance: 'INS',
   nc: 'NC',
 } as const satisfies Record<TypeObjet, string>
 
@@ -71,3 +73,6 @@ export const typeDepuisId = (valeur: string): TypeObjet | null => {
 }
 
 export const schemaIdDuType = <T extends TypeObjet>(type: T): (typeof SCHEMA_ID_PAR_TYPE)[T] => SCHEMA_ID_PAR_TYPE[type]
+
+/** Motif (expression régulière, en texte) des ID d'un type : sert à restreindre un schéma JSON aux types d'un périmètre. */
+export const motifIdDuType = (type: TypeObjet): string => (z.toJSONSchema(SCHEMA_ID_PAR_TYPE[type]) as { pattern?: string }).pattern ?? ''

@@ -25,7 +25,7 @@ export const PERMISSIONS = {
   matriceGaps: TOUS,
   carteCapacites: TOUS,
   matriceTime: TOUS,
-  adrEnAttente: TOUS,
+  decisionsEnAttente: TOUS,
   // Jurisprudence (L2-E06) : lecture ouverte ; la proposition de l'assistant (appel LLM) est réservée à l'architecte
   lireJurisprudence: TOUS,
   proposerDecisionsComparables: ARCHITECTE,
@@ -48,6 +48,10 @@ export const PERMISSIONS = {
   rattacherInitiative: ARCHITECTE_PORTEUR,
   lirePortefeuilles: TOUS,
   alertesInitiative: TOUS,
+  // Registre des décisions et instances (L4-E07) : lecture ouverte
+  lireAlertesDecision: TOUS,
+  lireAgenda: TOUS,
+  lireExtensions: TOUS,
   ajouterLot: ARCHITECTE_PORTEUR,
   modifierLot: ARCHITECTE_PORTEUR,
   changerStatutLot: ARCHITECTE_PORTEUR,
@@ -55,8 +59,8 @@ export const PERMISSIONS = {
   listerLots: TOUS,
   lireLotsInitiative: TOUS,
   // ADR
-  redigerBrouillonAdr: ARCHITECTE,
-  proposerAdr: ARCHITECTE,
+  redigerBrouillonDecision: ARCHITECTE,
+  soumettreDecision: ARCHITECTE,
   inscrireAdrARevue: ARCHITECTE,
   desinscrireAdr: ARCHITECTE,
   deciderAdr: DECIDEUR,
