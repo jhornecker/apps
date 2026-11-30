@@ -36,6 +36,8 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'rendu_refuse':
       return 502
     case 'transition_interdite':
+    case 'transition_lot_interdite':
+    case 'lot_incoherent':
     case 'lien_couple_interdit':
     case 'lien_vers_soi_meme':
     case 'lien_en_double':

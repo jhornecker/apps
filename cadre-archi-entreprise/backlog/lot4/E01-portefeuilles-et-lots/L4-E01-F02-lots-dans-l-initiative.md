@@ -15,13 +15,13 @@ En tant que porteur ou architecte, je veux découper une initiative en lots adre
 
 ## Critères d'acceptation
 
-- [ ] Liste `lots` dans le fichier de l'initiative : `id`, `titre`, `statut`, `livrables`, `liens` (`touche`, `depend_de`)
-- [ ] ID `<ID initiative>-L<n>` attribué par l'outil, jamais réutilisé après suppression (compteur conservé dans l'initiative)
-- [ ] Index : chaque lot est un objet de type `lot` (parent = initiative), avec ses liens dans la table `liens`
-- [ ] Cycle de vie : `a_planifier` → `planifie` → `en_cours` → `livre` ; `abandonne` depuis tout statut sauf `livre` ; transitions refusées sinon
-- [ ] Initiative sans lot = lot implicite unique ; créer le premier lot transforme ce lot implicite en L1
-- [ ] Alerte (non bloquante) quand un lot passe `en_cours` alors que l'initiative n'a pas franchi la porte B (RG-LOT-03 ; active dès que L4-E10 est livré)
-- [ ] Les lots ne portent aucune période : le placement vit dans le scénario (L4-E08)
+- [x] Liste `lots` dans le fichier de l'initiative : `id`, `titre`, `statut`, `livrables`, `liens` (`touche`, `depend_de`)
+- [x] ID `<ID initiative>-L<n>` attribué par l'outil, jamais réutilisé après suppression (compteur conservé dans l'initiative)
+- [x] Index : chaque lot est un objet de type `lot` (parent = initiative), avec ses liens dans la table `liens`
+- [x] Cycle de vie : `a_planifier` → `planifie` → `en_cours` → `livre` ; `abandonne` depuis tout statut sauf `livre` ; transitions refusées sinon
+- [x] Initiative sans lot = lot implicite unique ; créer le premier lot transforme ce lot implicite en L1
+- [x] Alerte (non bloquante) quand un lot passe `en_cours` alors que l'initiative n'a pas franchi la porte B (RG-LOT-03 ; active dès que L4-E10 est livré)
+- [x] Les lots ne portent aucune période : le placement vit dans le scénario (L4-E08)
 
 ## Règles métier
 
@@ -38,19 +38,19 @@ En tant que porteur ou architecte, je veux découper une initiative en lots adre
 
 ## Critères d'acceptation
 
-- [ ] Étant donné INI-009 sans lot, quand l'architecte ajoute un lot « Souscription épargne », alors il reçoit l'ID `INI-009-L1`, statut `a_planifier`, et `compteurLots` vaut 1.
-- [ ] Étant donné INI-009-L1 et INI-009-L2 dont L2 supprimé, quand on ajoute un lot, alors il reçoit `INI-009-L3` (L2 n'est jamais réutilisé).
-- [ ] Étant donné un lot `a_planifier`, quand on le passe `planifie` puis `en_cours` puis `livre`, alors chaque transition réussit ; `a_planifier → en_cours` est refusé (`transition_interdite`).
-- [ ] Étant donné un lot `livre`, quand on l'abandonne, alors refus ; un lot `en_cours` s'abandonne.
-- [ ] Étant donné un lot `abandonne` ou `livre`, quand on tente tout changement de statut, alors refus.
-- [ ] Étant donné un lot `en_cours` sur une initiative dont la porte B est franchie ou inconnue, alors aucune alerte RG-LOT-03 ; si la porte B est connue et non franchie, alors l'alerte `lot_en_cours_avant_porte_b` est levée, sans blocage de l'écriture.
-- [ ] Étant donné une initiative `en_realisation` sans lot, quand on ajoute le premier lot, alors L1 est `en_cours` (lot implicite transformé).
-- [ ] Étant donné un lot avec `depend_de` vers `INI-041-L1` inexistant, alors l'écriture est refusée (`objet_introuvable`) ; vers un lot existant d'une autre initiative, acceptée.
-- [ ] Étant donné un lot qui dépend de lui-même, alors refus (`lien_vers_soi_meme`).
-- [ ] Étant donné l'index après ajout de lots, alors `lots({ initiative })` rend les lots avec parent, titre, statut ; `liensSortantsLot` rend leurs liens ; `rechercher` et `liensEntrants` ne rendent jamais de lot.
-- [ ] Étant donné un lot dont l'initiative est supprimée du dépôt puis réindexée, alors ses lignes d'index disparaissent.
-- [ ] Étant donné un porteur sur l'initiative d'un autre, alors `non_autorise` est journalisé ; un lecteur aussi.
-- [ ] Étant donné une suppression de lot `en_cours`, alors refus (`etat_incompatible`) ; `a_planifier` ou `abandonne` : accepté, compteur inchangé.
+- [x] Étant donné INI-009 sans lot, quand l'architecte ajoute un lot « Souscription épargne », alors il reçoit l'ID `INI-009-L1`, statut `a_planifier`, et `compteurLots` vaut 1.
+- [x] Étant donné INI-009-L1 et INI-009-L2 dont L2 supprimé, quand on ajoute un lot, alors il reçoit `INI-009-L3` (L2 n'est jamais réutilisé).
+- [x] Étant donné un lot `a_planifier`, quand on le passe `planifie` puis `en_cours` puis `livre`, alors chaque transition réussit ; `a_planifier → en_cours` est refusé (`transition_interdite`).
+- [x] Étant donné un lot `livre`, quand on l'abandonne, alors refus ; un lot `en_cours` s'abandonne.
+- [x] Étant donné un lot `abandonne` ou `livre`, quand on tente tout changement de statut, alors refus.
+- [x] Étant donné un lot `en_cours` sur une initiative dont la porte B est franchie ou inconnue, alors aucune alerte RG-LOT-03 ; si la porte B est connue et non franchie, alors l'alerte `lot_en_cours_avant_porte_b` est levée, sans blocage de l'écriture (fonction pure du domaine, testée ; son exposition à l'écran vient avec la lecture consolidée des lots, F03).
+- [x] Étant donné une initiative `en_realisation` sans lot, quand on ajoute le premier lot, alors L1 est `en_cours` (lot implicite transformé).
+- [x] Étant donné un lot avec `depend_de` vers `INI-041-L1` inexistant, alors l'écriture est refusée (`objet_introuvable`) ; vers un lot existant d'une autre initiative, acceptée.
+- [x] Étant donné un lot qui dépend de lui-même, alors refus (`lien_vers_soi_meme`).
+- [x] Étant donné l'index après ajout de lots, alors `lots({ initiative })` rend les lots avec parent, titre, statut ; `liensSortantsLot` rend leurs liens ; `rechercher` et `liensEntrants` ne rendent jamais de lot.
+- [x] Étant donné un lot dont l'initiative est supprimée du dépôt puis réindexée, alors ses lignes d'index disparaissent.
+- [x] Étant donné un porteur sur l'initiative d'un autre, alors `non_autorise` est journalisé ; un lecteur aussi.
+- [x] Étant donné une suppression de lot `en_cours`, alors refus (`etat_incompatible`) ; `a_planifier` ou `abandonne` : accepté, compteur inchangé.
 
 ## Cas limites
 
@@ -74,6 +74,6 @@ L4-E01-F01 (initiative étendue, index). Consommé par F03 (consolidation, ongle
 
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/L4-E01-F02.md`)
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] LLD validé (`docs/lld/L4-E01-F02.md`)
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible

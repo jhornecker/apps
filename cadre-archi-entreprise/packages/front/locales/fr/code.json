@@ -37,7 +37,12 @@
     "architecte": "Architecte",
     "adr": "ADR",
     "sdsi": "SDSI",
-    "initiative": "Initiative"
+    "initiative": "Initiative",
+    "metier": "Métier",
+    "architecture": "Architecture",
+    "technique": "Technique",
+    "modernisation": "Modernisation",
+    "reglementaire": "Réglementaire"
   },
   "priorite": {
     "basse": "Basse",

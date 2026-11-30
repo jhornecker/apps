@@ -237,6 +237,30 @@ type IniDef = {
   id: string; titre: string; statut: string; categorie: string; classement: string | null; classementEcheance?: string; porteur: string; sponsor: string
   echeance: string | null; valides: number; vise: [string, 'reduit' | 'contribue'][]; touche: [string, 'cree' | 'modifie' | 'decommissionne'][]
   regles: [string, Evaluation][]; valeur?: Record<string, unknown>; corps: string
+  /** Rattachement (L4-E01) : absent = « à rattacher » (alerte, jamais un blocage). */
+  portefeuille?: string; origine?: string; dateSouhaitee?: string
+  lots?: { titre: string; statut: string; livrables?: string; liens?: object[] }[]; compteurLots?: number
+}
+/** Rattachement et lots des initiatives de démonstration : trois portefeuilles, cinq origines, quelques lots avec dépendances. */
+const RATTACHEMENT: Record<string, Pick<IniDef, 'portefeuille' | 'origine' | 'dateSouhaitee' | 'lots' | 'compteurLots'>> = {
+  'INI-001': { portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2027-T2', compteurLots: 2, lots: [
+    { titre: 'Commande en ligne', statut: 'planifie', livrables: 'Parcours de commande, intégration ERP', liens: [{ type: 'touche', cible: 'APP-002', nature: 'modifie' }] },
+    { titre: 'Suivi et facturation', statut: 'a_planifier', livrables: 'Suivi des livraisons, factures en ligne', liens: [{ type: 'depend_de', cible: 'INI-001-L1', nature: 'fin_debut', criticite: 'bloquante', justification: 'Le suivi lit les commandes créées par le parcours' }] },
+  ] },
+  'INI-002': { portefeuille: 'socle', origine: 'modernisation', dateSouhaitee: '2028-T1' },
+  'INI-003': { portefeuille: 'socle', origine: 'architecture', dateSouhaitee: '2027-T1', compteurLots: 1, lots: [
+    { titre: 'Plateforme d\'événements', statut: 'planifie', livrables: 'Bus en production, catalogue d\'événements', liens: [{ type: 'touche', cible: 'APP-004', nature: 'cree' }] },
+  ] },
+  'INI-004': { portefeuille: 'finance', origine: 'reglementaire', dateSouhaitee: '2027-T1', compteurLots: 3, lots: [
+    { titre: 'Émission des factures structurées', statut: 'en_cours', livrables: 'Format Factur-X en émission' },
+    { titre: 'Réception des factures fournisseurs', statut: 'a_planifier', liens: [{ type: 'depend_de', cible: 'INI-004-L1', nature: 'debut_debut', criticite: 'souhaitable' }] },
+  ] },
+  'INI-005': { portefeuille: 'socle', origine: 'technique', dateSouhaitee: '2026-T3' },
+  'INI-006': { portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2028-T1' },
+  'INI-007': { portefeuille: 'finance', origine: 'modernisation', dateSouhaitee: '2027-T3' },
+  'INI-009': { portefeuille: 'finance', origine: 'technique' },
+  // INI-008 : à rattacher sur les deux axes ; INI-010 : origine seulement.
+  'INI-010': { origine: 'technique' },
 }
 const INITIATIVES: IniDef[] = [
   { id: 'INI-001', titre: 'Portail self-service distributeurs', statut: 'en_instruction', categorie: 'nouveau_produit', classement: 'cible', porteur: PORTEUR.commerce, sponsor: 'Direction commerciale', echeance: '2027-T2', valides: 8, vise: [['G-05', 'reduit']], touche: [['APP-002', 'modifie']], regles: [['REG-INT-01', 'conforme'], ['REG-SAAS-01', 'a_confirmer']], valeur: { cout: { build: 450000, runAnnuel: 60000, devise: 'EUR' }, nature: ['croissance', 'productivite'], valeurAttendue: 'Réduction de 40 % des saisies de commandes', horizonMois: 24 }, corps: '## Besoin\n\nPermettre aux distributeurs de commander, suivre et facturer sans passer par le service ADV.\n' },
@@ -250,12 +274,23 @@ const INITIATIVES: IniDef[] = [
   { id: 'INI-009', titre: 'Optimisation des licences CRM', statut: 'abandonnee', categorie: 'tactique', classement: 'tactique', porteur: PORTEUR.finance, sponsor: 'Direction financière', echeance: null, valides: 3, vise: [['G-08', 'contribue']], touche: [['APP-003', 'modifie']], regles: [], corps: '## Décision\n\nAbandonnée : le sujet a été traité dans le cadre du renouvellement du contrat.\n' },
   { id: 'INI-010', titre: 'Assistant IA pour le support', statut: 'brouillon', categorie: 'nouveau_produit', classement: 'hors_trajectoire', porteur: PORTEUR.si, sponsor: 'Direction du support', echeance: null, valides: 1, vise: [['G-10', 'contribue']], touche: [], regles: [['REG-DON-02', 'a_confirmer']], corps: '## Besoin\n\nExpérimenter un assistant IA pour répondre aux demandes de niveau 1.\n' },
 ]
+const rattachement = (id: string): Record<string, unknown> => {
+  const r = RATTACHEMENT[id]
+  if (r === undefined) return {}
+  return {
+    ...(r.portefeuille === undefined ? {} : { portefeuille: r.portefeuille }),
+    ...(r.origine === undefined ? {} : { origine: r.origine }),
+    ...(r.dateSouhaitee === undefined ? {} : { dateSouhaitee: r.dateSouhaitee }),
+    ...(r.lots === undefined ? {} : { lots: r.lots.map((l, i) => ({ id: `${id}-L${String(i + 1)}`, ...l })), compteurLots: r.compteurLots ?? r.lots.length }),
+  }
+}
 for (const d of INITIATIVES) {
   ajouter({
     ...commun('2026-03-02', d.porteur, '2026-11-20'), id: d.id, type: 'initiative', titre: d.titre, statut: d.statut, categorie: d.categorie,
     classement: d.classement, ...(d.classementEcheance === undefined ? {} : { classementEcheance: d.classementEcheance }),
     sponsor: d.sponsor, porteur: d.porteur, echeance: d.echeance, qualification: qualification(d.valides),
     valeur: d.valeur ?? {}, corps: d.corps,
+    ...rattachement(d.id),
     liens: [
       ...d.vise.map(([cible, niveau]) => ({ type: 'vise', cible, niveau })),
       ...d.touche.map(([cible, nature]) => ({ type: 'touche', cible, nature })),
@@ -382,5 +417,28 @@ for (const o of objets) {
   mkdirSync(dossier, { recursive: true })
   writeFileSync(join(dossier, `${o.id}.md`), serialiser(o), 'utf8')
 }
+// Paramétrage des portefeuilles et des origines (L4-E01-F01) : valeurs fictives ; les champs de l'extension Capacité sont acceptés et ignorés.
+mkdirSync(join(SORTIE, 'parametrage'), { recursive: true })
+writeFileSync(join(SORTIE, 'parametrage', 'portefeuilles.yaml'), `# Portefeuilles et origines de Distrinova (jeu fictif). Rechargé à chaud : aucune relance nécessaire.
+origines: [metier, architecture, technique, modernisation, reglementaire]
+unite_planification: trimestre
+horizon_mois: 24
+portefeuilles:
+  - code: digital
+    libelle: Digital
+    proprietaire: Directrice du digital
+    instance: INS-01
+    plafond_p1: 5
+  - code: finance
+    libelle: Finance
+    proprietaire: Directeur financier
+    instance: INS-02
+    plafond_p1: 3
+  - code: socle
+    libelle: Socle technique
+    proprietaire: DSI
+    instance: INS-03
+    plafond_p1: 4
+`, 'utf8')
 const parType = Object.entries(Object.groupBy(objets, (o) => o.type)).map(([t, l]) => `${t} ${String(l?.length)}`)
 console.info(`${String(objets.length)} objets écrits dans ${SORTIE} (${parType.join(', ')})`)

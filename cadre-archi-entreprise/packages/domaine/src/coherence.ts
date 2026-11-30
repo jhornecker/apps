@@ -3,6 +3,7 @@ import { verifierTransition } from './cycles-de-vie.ts'
 import type { ErreurMetier } from './erreur.ts'
 import type { AdrId, NcId } from './id.ts'
 import { erreursLiens } from './couples.ts'
+import { erreursLots } from './lots.ts'
 import type { Adr } from './objets/adr.ts'
 import type { Objet } from './objets/index.ts'
 import type { Initiative, StatutInitiative } from './objets/initiative.ts'
@@ -29,7 +30,7 @@ const adrAcceptantNc = (nc: Pick<Nc, 'id'>, adrs: readonly Adr[]): Adr | undefin
   adrs.find((adr) => adr.statut === 'accepte' && adr.liens.some((l) => l.type === 'accepte' && l.cible === nc.id))
 
 const erreursInitiative = (initiative: Initiative, contexte: ContexteCoherence): ErreurMetier[] => {
-  const erreurs: ErreurMetier[] = []
+  const erreurs: ErreurMetier[] = [...erreursLots(initiative)]
   if (initiative.classement === 'transitoire' && initiative.classementEcheance === null) {
     erreurs.push({ code: 'initiative_transitoire_sans_echeance', initiative: initiative.id })
   }

@@ -1,8 +1,8 @@
 import Database from 'better-sqlite3'
-import { Objet as SchemaObjet, type Lien, type LienEntrant, type Objet, type ObjetId, type TypeObjet } from '@cadre/domaine'
-import type { FiltreListe, Index, ResumeObjet } from '@cadre/application'
+import { LotInitiative, Objet as SchemaObjet, type IniId, type Lien, type LienEntrant, type LienLot, type LotIniId, type Objet, type ObjetId, type TypeObjet } from '@cadre/domaine'
+import type { FiltreListe, FiltreLots, Index, ResumeLotInitiative, ResumeObjet } from '@cadre/application'
 
-const VERSION_SCHEMA = 2
+const VERSION_SCHEMA = 3
 
 const SCHEMA = `
 CREATE TABLE objets (id TEXT PRIMARY KEY, type TEXT NOT NULL, data BLOB NOT NULL, path TEXT NOT NULL, maj TEXT NOT NULL);
@@ -84,7 +84,7 @@ export class IndexSqlite implements Index {
     const lignes = this.#db
       .prepare(
         `SELECT l.source AS source, o.type AS sourceType, l.type AS type, l.cible AS cible, json(l.data) AS attributs
-         FROM liens l JOIN objets o ON o.id = l.source WHERE l.cible = ? ORDER BY l.source, l.type`,
+         FROM liens l JOIN objets o ON o.id = l.source WHERE l.cible = ? AND o.type <> 'lot' ORDER BY l.source, l.type`,
       )
       .all(id) as LigneLien[]
     return lignes.map((l) => ({ source: l.source as ObjetId, sourceType: l.sourceType as TypeObjet, lien: versLien(l) }))
@@ -112,6 +112,40 @@ export class IndexSqlite implements Index {
     return lignes.map(versResume)
   }
 
+  async lots(filtre: FiltreLots = {}): Promise<readonly ResumeLotInitiative[]> {
+    const conditions = ["type = 'lot'"]
+    const valeurs: string[] = []
+    if (filtre.initiative !== undefined) {
+      conditions.push("data ->> '$.parent' = ?")
+      valeurs.push(filtre.initiative)
+    }
+    if (filtre.statut !== undefined) {
+      conditions.push('statut = ?')
+      valeurs.push(filtre.statut)
+    }
+    const lignes = this.#db
+      .prepare(`SELECT id, data ->> '$.parent' AS parent, data ->> '$.titre' AS titre, statut FROM objets WHERE ${conditions.join(' AND ')}`)
+      .all(...valeurs) as { id: string; parent: string; titre: string; statut: string }[]
+    return lignes
+      .map((l) => ({ id: l.id as LotIniId, parent: l.parent as IniId, titre: l.titre, statut: l.statut as ResumeLotInitiative['statut'] }))
+      .sort((a, b) => a.id.localeCompare(b.id, 'fr', { numeric: true }))
+  }
+
+  async lireLot(id: LotIniId): Promise<LotInitiative | undefined> {
+    const ligne = this.#db.prepare("SELECT json(data) AS entete FROM objets WHERE id = ? AND type = 'lot'").get(id) as { entete: string } | undefined
+    if (ligne === undefined) return undefined
+    const entete = JSON.parse(ligne.entete) as { titre: string; statut: string; livrables: string | null }
+    const liens = await this.liensSortantsLot(id)
+    // Comme pour les objets : un index abîmé donne « absent », la commande Reindexer le reconstruit.
+    const lu = LotInitiative.safeParse({ id, titre: entete.titre, statut: entete.statut, livrables: entete.livrables, liens })
+    return lu.success ? lu.data : undefined
+  }
+
+  async liensSortantsLot(id: LotIniId): Promise<readonly LienLot[]> {
+    const lignes = this.#db.prepare('SELECT type, cible, json(data) AS attributs FROM liens WHERE source = ? ORDER BY rowid').all(id) as LigneLien[]
+    return lignes.map((l) => ({ type: l.type, cible: l.cible, ...(l.attributs === null ? {} : (JSON.parse(l.attributs) as object)) }) as LienLot)
+  }
+
   #preparer(): void {
     const version = this.#db.pragma('user_version', { simple: true }) as number
     if (version === VERSION_SCHEMA) return
@@ -122,6 +156,9 @@ export class IndexSqlite implements Index {
   }
 
   #supprimer(id: string): void {
+    // Les lots sont dérivés de leur initiative : ils partent avec elle.
+    this.#db.prepare("DELETE FROM liens WHERE source IN (SELECT id FROM objets WHERE type = 'lot' AND data ->> '$.parent' = ?)").run(id)
+    this.#db.prepare("DELETE FROM objets WHERE type = 'lot' AND data ->> '$.parent' = ?").run(id)
     this.#db.prepare('DELETE FROM liens WHERE source = ?').run(id)
     this.#db.prepare('DELETE FROM recherche WHERE rowid = (SELECT rowid FROM objets WHERE id = ?)').run(id)
     this.#db.prepare('DELETE FROM objets WHERE id = ?').run(id)
@@ -139,5 +176,21 @@ export class IndexSqlite implements Index {
     }
     // Même rowid que la ligne de `objets` : relire le corps d'un objet n'est plus un balayage de la table de recherche.
     this.#db.prepare('INSERT INTO recherche (rowid, id, titre, corps) VALUES (?, ?, ?, ?)').run(lastInsertRowid, objet.id, objet.titre, corps)
+    if (objet.type === 'initiative') this.#insererLots(objet)
+  }
+
+  /** Un lot = une ligne de type `lot` (parent = initiative) et ses liens ; ni recherche, ni liens entrants. */
+  #insererLots(initiative: Extract<Objet, { type: 'initiative' }>): void {
+    const ligne = this.#db.prepare("INSERT INTO objets (id, type, data, path, maj) VALUES (?, 'lot', jsonb(?), ?, ?)")
+    const lien = this.#db.prepare('INSERT OR REPLACE INTO liens (source, cible, type, data) VALUES (?, ?, ?, jsonb(?))')
+    for (const lot of initiative.lots) {
+      ligne.run(
+        lot.id, JSON.stringify({ titre: lot.titre, statut: lot.statut, parent: initiative.id, livrables: lot.livrables }),
+        this.#cheminDe(initiative), initiative.modifieLe,
+      )
+      for (const { type, cible, ...attributs } of lot.liens) {
+        lien.run(lot.id, cible, type, Object.keys(attributs).length === 0 ? null : JSON.stringify(attributs))
+      }
+    }
   }
 }

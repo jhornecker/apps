@@ -1,0 +1,77 @@
+import { z } from 'zod'
+
+/**
+ * Code neutre d'un portefeuille ou d'une origine : `snake_case`, jamais de `/` ni de `.` (un code ne peut sortir d'aucun chemin).
+ * Le schéma de l'initiative ne vérifie que ce motif ; l'appartenance au paramétrage est une **alerte**, jamais un refus.
+ */
+export const CodeParametre = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)
+export type CodeParametre = z.infer<typeof CodeParametre>
+
+export const ORIGINES_PAR_DEFAUT = ['metier', 'architecture', 'technique', 'modernisation', 'reglementaire'] as const
+
+const texteCourt = z.string().trim().min(1).max(120)
+
+export const Portefeuille = z.object({
+  code: CodeParametre,
+  libelle: texteCourt,
+  proprietaire: texteCourt.nullable().default(null),
+  /** Instance qui arbitre (ID d'instance, résolu par L4-E07) ; texte libre ici. */
+  instance: z.string().trim().min(1).max(40).nullable().default(null),
+  plafondP1: z.number().int().min(0).nullable().default(null),
+})
+export type Portefeuille = z.infer<typeof Portefeuille>
+
+/**
+ * Paramétrage de `parametrage/portefeuilles.yaml`. Les clés de l'extension Capacité (`enveloppe_squads`, `gabarits`,
+ * `parametres_caf`, `equipes_transverses`, `portes`, `tailles_jh`…) sont tolérées et **ignorées** : ce schéma ne les retient pas.
+ */
+export const ParametragePortefeuilles = z
+  .object({
+    origines: z.array(CodeParametre).max(30).default([...ORIGINES_PAR_DEFAUT]),
+    unitePlanification: z.enum(['trimestre']).default('trimestre'),
+    horizonMois: z.number().int().min(1).max(120).default(24),
+    portefeuilles: z.array(Portefeuille).max(100).default([]),
+  })
+  .superRefine((p, ctx) => {
+    if (new Set(p.origines).size !== p.origines.length) ctx.addIssue({ code: 'custom', path: ['origines'], message: 'code_en_double' })
+    const codes = p.portefeuilles.map((x) => x.code)
+    if (new Set(codes).size !== codes.length) ctx.addIssue({ code: 'custom', path: ['portefeuilles'], message: 'code_en_double' })
+  })
+export type ParametragePortefeuilles = z.infer<typeof ParametragePortefeuilles>
+
+/** Paramétrage de repli (aucun fichier) : les origines illustratives, aucun portefeuille. */
+export const PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT: ParametragePortefeuilles = ParametragePortefeuilles.parse({})
+
+export const ALERTES_RATTACHEMENT = ['portefeuille_manquant', 'portefeuille_inconnu', 'origine_manquante', 'origine_inconnue'] as const
+export type AlerteRattachement = (typeof ALERTES_RATTACHEMENT)[number]
+
+/**
+ * RG-PF-01 : une initiative appartient à exactement un portefeuille et porte exactement une origine. L'écart est une alerte
+ * (jamais un refus d'écriture) : code absent (« à rattacher ») ou absent du paramétrage (« inconnu »).
+ */
+export const alertesRattachement = (
+  initiative: { readonly portefeuille: string | null; readonly origine: string | null },
+  parametrage: ParametragePortefeuilles,
+): readonly AlerteRattachement[] => {
+  const alertes: AlerteRattachement[] = []
+  if (initiative.portefeuille === null) alertes.push('portefeuille_manquant')
+  else if (!parametrage.portefeuilles.some((p) => p.code === initiative.portefeuille)) alertes.push('portefeuille_inconnu')
+  if (initiative.origine === null) alertes.push('origine_manquante')
+  else if (!parametrage.origines.includes(initiative.origine)) alertes.push('origine_inconnue')
+  return alertes
+}
+
+/**
+ * Lecture tolérante de l'ancien champ `roadmaps` du MVP (liste de codes ou texte) : la première valeur valide donne l'origine.
+ * `null` si rien d'exploitable.
+ */
+export const origineDepuisRoadmaps = (roadmaps: unknown): string | null => {
+  const candidats = Array.isArray(roadmaps) ? roadmaps : [roadmaps]
+  for (const c of candidats) {
+    if (typeof c !== 'string') continue
+    const normalise = c.trim().toLowerCase()
+    const r = CodeParametre.safeParse(normalise)
+    if (r.success) return r.data
+  }
+  return null
+}

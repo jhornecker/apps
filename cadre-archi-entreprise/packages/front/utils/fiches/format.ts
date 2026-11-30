@@ -7,6 +7,8 @@ export type OutilsFormat = {
   date: (iso: string) => string
   echeance: (v: string | number) => string
   nombre: (n: number) => string
+  /** Libellé d'un portefeuille paramétré (le code lui-même s'il n'y figure pas) ; absent : le code. */
+  portefeuille?: (code: string) => string
 }
 
 /** Texte affiché d'un champ : codes neutres traduits (code inconnu : le code lui-même), dates et nombres formatés. */
@@ -21,6 +23,10 @@ export const formaterChamp = (c: ChampVue, o: OutilsFormat): string => {
     case 'liste':
       return Array.isArray(v) ? v.join(', ') : String(v)
     case 'code':
+      return code(String(v))
+    case 'portefeuille':
+      return o.portefeuille?.(String(v)) ?? String(v)
+    case 'origine':
       return code(String(v))
     case 'date':
       return o.date(String(v))

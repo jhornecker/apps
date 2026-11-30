@@ -27,7 +27,10 @@ export const CONFIGURATION_PAR_DEFAUT: ConfigFiche = { bandeau: [], attributs: [
 export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
   initiative: {
     bandeau: [code('categorie'), code('classement'), { cle: 'completude', format: 'note10' }],
-    attributs: [texte('sponsor'), texte('porteur'), { cle: 'echeance', format: 'echeance' }, { cle: 'classementEcheance', format: 'echeance' }],
+    attributs: [
+      { cle: 'portefeuille', format: 'portefeuille' }, { cle: 'origine', format: 'origine' }, { cle: 'dateSouhaitee', format: 'echeance' },
+      texte('sponsor'), texte('porteur'), { cle: 'echeance', format: 'echeance' }, { cle: 'classementEcheance', format: 'echeance' },
+    ],
     sections: [
       sortant('vise', ['gap'], [lien('niveau', 'lien_niveau')]),
       sortant('touche', ['application'], [lien('nature', 'lien_nature')]),

@@ -4,7 +4,7 @@ Entreprise imaginaire **Distrinova** (distributeur d'équipements). **Aucune don
 
 ## Contenu
 
-Dix objets de chaque type, sauf les capacités (126 objets au total), cohérents entre eux : liens valides, cycles de vie respectés, règles de cohérence du domaine vérifiées à la génération.
+Dix objets de chaque type, sauf les capacités (129 objets au total, plus le fichier de paramétrage `parametrage/portefeuilles.yaml`), cohérents entre eux : liens valides, cycles de vie respectés, règles de cohérence du domaine vérifiées à la génération.
 
 | Type | IDs | Ce qu'on y trouve |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ Dix objets de chaque type, sauf les capacités (126 objets au total), cohérents
 | Règles | `REG-…` | familles données, intégration, SaaS, sécurité, code, build (une en brouillon) |
 | Capacités | `CAP-01` à `CAP-49` | carte POS fictive (thème assurance) : 3 zones, 6 quartiers, 12 îlots, 25 capacités métier, plus 3 orphelines (`CAP-47` à `CAP-49`, sans parent : bloc « Capacités orphelines ») ; servies par des applications (couverture), visées par des enjeux, ciblées par des gaps ; chaque couleur et chaque alerte de la carte y est représentée |
 | Gaps | `G-01` à `G-10` | ouverts, couvert, résorbé ; liés à un enjeu et à des applications |
-| Initiatives | `INI-001` à `INI-010` | de brouillon à clôturée, complétude de 0 à 10, évaluations de règles (conforme, écart, à confirmer) |
+| Initiatives | `INI-001` à `INI-010` | de brouillon à clôturée, complétude de 0 à 10, évaluations de règles (conforme, écart, à confirmer) ; trois portefeuilles (`digital`, `finance`, `socle`) et cinq origines ; `INI-008` à rattacher, `INI-010` sans portefeuille ; des lots (`INI-001-L1`, `INI-004-L1`…) avec dépendances, un compteur qui garde l'ID d'un lot supprimé (`INI-004`) |
 | ADR | `ADR-001` à `ADR-010` | brouillons, proposés, acceptés, un remplacé par un autre, une dérogation qui accepte une NC |
 | Non-conformités | `NC-001` à `NC-010` | ouvertes, acceptée par dérogation, en remédiation, levées |
 | Revues | `REV-2026-01` à `REV-2026-09`, `REV-2027-01` | huit closes avec actions, une dans quelques jours (**3 décembre 2026**), une planifiée |

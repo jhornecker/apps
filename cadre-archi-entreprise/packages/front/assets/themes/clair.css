@@ -23,6 +23,14 @@
   --statut-ecart: #c93c3c;
   --statut-derogation: #7c4dce;
   --statut-brouillon: #8a93a3;
+  /* Teintes d'origine des initiatives (L4-E01) : le rang de l'origine dans le paramétrage choisit la teinte ; 0 = neutre (inconnue). */
+  --origine-0: #8a93a3;
+  --origine-1: #2f5bea;
+  --origine-2: #0e8f8f;
+  --origine-3: #b5651d;
+  --origine-4: #c2338a;
+  --origine-5: #5b7f2b;
+  --origine-6: #6b5bd6;
 }
 *,
 *::before,

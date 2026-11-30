@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { construireFiche } from '~/utils/fiches/construire'
 import type { FicheApi, FicheVue } from '~/utils/fiches/types'
+import AlertesRattachement from '~/components/fiches/AlertesRattachement.vue'
 import EnfantsCapacite from '~/components/fiches/EnfantsCapacite.vue'
 import GestesCapacite from '~/components/fiches/GestesCapacite.vue'
 import { estOrphelineBrute } from '~/utils/capacites'
@@ -135,6 +136,11 @@ const type = computed(() => typeDeId(id.value))
           :fiche="fiche"
           @annule="edition = false"
           @enregistre="edition = false; charger()"
+        />
+        <AlertesRattachement
+          v-if="!edition && fiche.type === 'initiative'"
+          :id="fiche.id"
+          :empreinte="fiche.empreinte ?? undefined"
         />
         <Carte
           v-if="!edition && fiche.attributs.length > 0"

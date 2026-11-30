@@ -2,7 +2,11 @@ import type { ChampConfig } from '~/utils/fiches/types'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 
 /** Une liste de rubrique : le type, les colonnes de l'extrait de l'API (`COLONNES_LISTE`) et les filtres. */
-export type FiltreListe = { cle: string; kind: 'code'; espace: string; options: readonly string[] } | { cle: string; kind: 'texte' }
+export type FiltreListe =
+  | { cle: string; kind: 'code'; espace: string; options: readonly string[] }
+  | { cle: string; kind: 'texte' }
+  /** Options tirées du paramétrage (`GET /portefeuilles`) : les portefeuilles ou les origines. */
+  | { cle: string; kind: 'parametre'; source: 'portefeuilles' | 'origines' }
 export type ListeConfig = { type: TypeObjet; colonnes: readonly ChampConfig[]; filtres: readonly FiltreListe[] }
 
 const code = (cle: string, espace: string = cle): ChampConfig => ({ cle, format: 'code', code: espace })
@@ -11,8 +15,14 @@ const texte = (cle: string): ChampConfig => ({ cle, format: 'texte' })
 export const LISTES: Readonly<Record<string, ListeConfig>> = {
   initiatives: {
     type: 'initiative',
-    colonnes: [texte('sponsor'), code('categorie'), { cle: 'completude', format: 'note10' }, code('classement'), { cle: 'echeance', format: 'echeance' }],
-    filtres: [{ cle: 'categorie', kind: 'code', espace: 'categorie', options: ['nouveau_produit', 'evolution', 'remplacement', 'tactique'] }],
+    colonnes: [
+      { cle: 'portefeuille', format: 'portefeuille' }, { cle: 'origine', format: 'origine' }, texte('sponsor'), code('categorie'),
+      { cle: 'completude', format: 'note10' }, code('classement'), { cle: 'dateSouhaitee', format: 'echeance' }, { cle: 'echeance', format: 'echeance' },
+    ],
+    filtres: [
+      { cle: 'portefeuille', kind: 'parametre', source: 'portefeuilles' }, { cle: 'origine', kind: 'parametre', source: 'origines' },
+      { cle: 'categorie', kind: 'code', espace: 'categorie', options: ['nouveau_produit', 'evolution', 'remplacement', 'tactique'] },
+    ],
   },
   adr: { type: 'adr', colonnes: [texte('decideur'), { cle: 'dateDecision', format: 'date' }], filtres: [] },
   nc: {

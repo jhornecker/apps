@@ -17,6 +17,14 @@ const { date } = useFormat()
 const api = useApi()
 
 const champs = computed(() => champsEnEdition(props.fiche.type, props.fiche.modifiable))
+const { parametrage, charger: chargerParametrage } = useParametrage()
+/** Options d'un choix : figées (`options`) ou paramétrées ; la valeur actuelle reste proposée même si elle n'est plus au paramétrage (code inconnu). */
+const optionsDe = (c: ChampEdition): readonly string[] | undefined => {
+  if (c.parametre === undefined) return c.options
+  const codes = c.parametre === 'portefeuilles' ? parametrage.value.portefeuilles.map((p) => p.code) : parametrage.value.origines
+  const actuelle = valeurInitiale(props.fiche.brut, c.cle)
+  return actuelle === '' || codes.includes(actuelle) ? codes : [...codes, actuelle]
+}
 const saisie = ref<Record<string, string>>(Object.fromEntries(champs.value.map((c) => [c.cle, valeurInitiale(props.fiche.brut, c.cle)])))
 const erreurs = ref<Record<string, string>>({})
 const message = ref('')
@@ -31,11 +39,16 @@ const libelle = (c: ChampEdition): string => {
   if (te(`edition.champ.${nom(c.cle)}`)) return t(`edition.champ.${nom(c.cle)}`)
   return te(`fiche.champ.${c.cle}`) ? t(`fiche.champ.${c.cle}`) : c.cle
 }
-const option = (espace: string, code: string): string => (te(`choix.${espace}.${code}`) ? t(`choix.${espace}.${code}`) : code)
+const option = (espace: string, code: string): string => {
+  if (espace === 'portefeuille') return parametrage.value.portefeuilles.find((p) => p.code === code)?.libelle ?? code
+  if (espace === 'origine' && te(`code.origine.${code}`)) return t(`code.origine.${code}`)
+  return te(`choix.${espace}.${code}`) ? t(`choix.${espace}.${code}`) : code
+}
 const figes = computed(() => (['id', 'statut', 'creePar', 'creeLe', 'modifiePar', 'modifieLe'] as const).map((cle) => ({ cle, valeur: String(props.fiche.brut[cle] ?? '') })).filter((f) => f.valeur !== ''))
 const affichageFige = (cle: string, valeur: string): string => (cle === 'creeLe' || cle === 'modifieLe' ? date(valeur) : cle === 'statut' ? (te(`statut.${props.fiche.type}.${valeur}`) ? t(`statut.${props.fiche.type}.${valeur}`) : valeur) : valeur)
 
 onMounted(() => {
+  void chargerParametrage()
   const premier = racine.value?.querySelector<HTMLElement>('input, select, textarea')
   premier?.focus()
 })
@@ -118,7 +131,7 @@ const enregistrer = async (forcer = false): Promise<void> => {
       >
         <label :for="id(c)">{{ libelle(c) }}<span v-if="c.requis"> *</span></label>
         <select
-          v-if="c.kind === 'choix' && c.options && c.espace"
+          v-if="c.kind === 'choix' && optionsDe(c) && c.espace"
           :id="id(c)"
           v-model="saisie[c.cle]"
           :aria-invalid="erreurs[c.cle] ? 'true' : undefined"
@@ -131,7 +144,7 @@ const enregistrer = async (forcer = false): Promise<void> => {
             {{ t('edition.choisir') }}
           </option>
           <option
-            v-for="o in c.options"
+            v-for="o in optionsDe(c)"
             :key="o"
             :value="o"
           >

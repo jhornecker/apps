@@ -1,0 +1,20 @@
+# Portefeuilles et origines de Distrinova (jeu fictif). Rechargé à chaud : aucune relance nécessaire.
+origines: [metier, architecture, technique, modernisation, reglementaire]
+unite_planification: trimestre
+horizon_mois: 24
+portefeuilles:
+  - code: digital
+    libelle: Digital
+    proprietaire: Directrice du digital
+    instance: INS-01
+    plafond_p1: 5
+  - code: finance
+    libelle: Finance
+    proprietaire: Directeur financier
+    instance: INS-02
+    plafond_p1: 3
+  - code: socle
+    libelle: Socle technique
+    proprietaire: DSI
+    instance: INS-03
+    plafond_p1: 4

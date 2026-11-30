@@ -14,6 +14,7 @@ import {
   ComparablesProposes, ContenuSchema, Disposition, Jurisprudence, FournisseurTranscription, Transcription, PropositionsRevue, TacheProposee, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
   ok,
   TYPES_LIEN,
+  CodeParametre, DateSouhaitee, LienLot, LotIniId, StatutLot, ALERTES_RATTACHEMENT,
 } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -21,7 +22,7 @@ import { corpsErreur, statutHttp } from './erreurs.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import { enregistrerRoutesChat } from './chat.ts'
 import { limiteStricte } from './limite.ts'
-import { SortieAdrEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortiePortefeuilles, SortieLots, SortieAdrEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -49,6 +50,17 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     strict({ id: Id, action: z.literal('retirer'), lien: cibleLien, empreinte: optionnel(z.string().max(32)) }),
   ]), sortieObjet, (c, e) => c.gererLien(e.action === 'ajouter' ? { id: e.id, action: 'ajouter', lien: e.lien, ...(e.empreinte === undefined ? {} : { empreinte: e.empreinte }) } : { id: e.id, action: 'retirer', lien: e.lien, ...(e.empreinte === undefined ? {} : { empreinte: e.empreinte }) }))
   commande(serveur, deps, 'modifierObjet', strict({ id: Id, champs: z.record(z.string().max(64), z.unknown()), empreinte: optionnel(z.string().max(32)) }), sortieObjet, (c, e) => c.modifierObjet({ id: e.id, champs: e.champs, ...(e.empreinte === undefined ? {} : { empreinte: e.empreinte }) }))
+
+  // Portefeuilles, origines et lots (L4-E01)
+  const nul = <T extends z.ZodType>(x: T) => x.nullable().optional()
+  commande(serveur, deps, 'rattacherInitiative', strict({ id: IniId, portefeuille: nul(CodeParametre), origine: nul(CodeParametre), dateSouhaitee: nul(DateSouhaitee) }), sortieObjet, (c, e) => c.rattacherInitiative(e))
+  commande(serveur, deps, 'ajouterLot', strict({ initiative: IniId, titre: z.string().max(200), livrables: nul(z.string().max(2000)), liens: optionnel(z.array(LienLot).max(50)) }), sortieObjet, (c, e) => c.ajouterLot(e))
+  commande(serveur, deps, 'modifierLot', strict({ lot: LotIniId, titre: optionnel(z.string().max(200)), livrables: nul(z.string().max(2000)), liens: optionnel(z.array(LienLot).max(50)) }), sortieObjet, (c, e) => c.modifierLot(e))
+  commande(serveur, deps, 'changerStatutLot', strict({ lot: LotIniId, vers: StatutLot }), sortieObjet, (c, e) => c.changerStatutLot(e))
+  commande(serveur, deps, 'supprimerLot', strict({ lot: LotIniId }), sortieObjet, (c, e) => c.supprimerLot(e))
+  lecture(serveur, deps, '/portefeuilles', z.object({}), SortiePortefeuilles, (c) => c.lirePortefeuilles())
+  lecture(serveur, deps, '/objets/:id/alertes', z.object({ id: IniId }), z.object({ alertes: z.array(z.enum(ALERTES_RATTACHEMENT)) }), (c, e) => c.alertesInitiative(e))
+  lecture(serveur, deps, '/lots', z.object({ initiative: optionnel(IniId), statut: optionnel(StatutLot) }), SortieLots, (c, e) => c.listerLots(e))
 
   // Commentaires et pièces jointes
   commande(serveur, deps, 'ajouterCommentaire', strict({ id: Id, texte: z.string() }), Commentaire, (c, e) => c.ajouterCommentaire(e))
@@ -215,6 +227,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'creerInitiative', strict({
     titre: z.string(), categorie: CategorieInitiative,
     sponsor: optionnel(z.string()), porteur: optionnel(z.string()), echeance: optionnel(Echeance),
+    portefeuille: optionnel(CodeParametre), origine: optionnel(CodeParametre), dateSouhaitee: optionnel(DateSouhaitee),
     tags: optionnel(z.array(z.string())), corps: optionnel(z.string()), valeur: optionnel(valeur),
   }), sortieObjet, (c, e) => c.creerInitiative(e))
   commande(serveur, deps, 'repondreQualification', strict({

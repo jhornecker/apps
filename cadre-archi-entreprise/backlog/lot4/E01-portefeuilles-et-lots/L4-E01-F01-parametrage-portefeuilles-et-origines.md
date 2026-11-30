@@ -15,12 +15,12 @@ En tant qu'administrateur, je veux paramétrer les portefeuilles (code, libellé
 
 ## Critères d'acceptation
 
-- [ ] `parametrage/portefeuilles.yaml` lu, validé par un schéma zod, rechargé à chaud par le watcher
-- [ ] Champs `portefeuille`, `origine`, `date_souhaitee` (`AAAA-Tn`) ajoutés au schéma de l'initiative
-- [ ] Le champ `roadmaps` du MVP est remplacé par `origine` (lecture tolérante des anciens fichiers jusqu'à migration, voir L4-E01-F05)
-- [ ] Codes neutres, libellés traduits (vue-i18n) ; un code de portefeuille ou d'origine inconnu est signalé, jamais bloquant
-- [ ] Filtre portefeuille et origine dans la liste des initiatives ; l'origine colore la pastille
-- [ ] Les champs propres à l'extension Capacité (`enveloppe_squads`, gabarits) sont acceptés mais ignorés tant que l'extension est inactive
+- [x] `parametrage/portefeuilles.yaml` lu, validé par un schéma zod, rechargé à chaud par le watcher
+- [x] Champs `portefeuille`, `origine`, `date_souhaitee` (`AAAA-Tn`) ajoutés au schéma de l'initiative
+- [x] Le champ `roadmaps` du MVP est remplacé par `origine` (lecture tolérante des anciens fichiers jusqu'à migration, voir L4-E01-F05)
+- [x] Codes neutres, libellés traduits (vue-i18n) ; un code de portefeuille ou d'origine inconnu est signalé, jamais bloquant
+- [x] Filtre portefeuille et origine dans la liste des initiatives ; l'origine colore la pastille
+- [x] Les champs propres à l'extension Capacité (`enveloppe_squads`, gabarits) sont acceptés mais ignorés tant que l'extension est inactive
 
 ## Règles métier
 
@@ -39,18 +39,18 @@ Sections de `docs/spec-roadmap.md` citées entre crochets.
 
 ## Critères d'acceptation
 
-- [ ] Étant donné un `parametrage/portefeuilles.yaml` valide, quand l'API démarre, alors `GET /portefeuilles` rend origines et portefeuilles.
-- [ ] Étant donné un fichier modifié pendant l'exécution, quand le watcher le détecte, alors la lecture suivante rend le nouveau paramétrage sans redémarrage.
-- [ ] Étant donné un fichier au YAML cassé ou au schéma invalide, quand il est rechargé, alors le dernier paramétrage valide reste servi et `erreur` décrit le problème (aucune exception, aucun arrêt).
-- [ ] Étant donné un fichier absent, alors les cinq origines par défaut sont servies et aucun portefeuille.
-- [ ] Étant donné un fichier avec `enveloppe_squads` et `gabarits`, alors il est lu sans erreur et ces champs n'apparaissent dans aucune sortie.
-- [ ] Étant donné une initiative sans portefeuille, quand on lit ses alertes, alors `portefeuille_manquant` est levé ; idem `origine_manquante`. Aucune écriture n'est refusée pour cette raison.
-- [ ] Étant donné un code de portefeuille absent du paramétrage, quand l'architecte rattache l'initiative, alors l'écriture réussit et l'alerte `portefeuille_inconnu` est levée.
-- [ ] Étant donné une date souhaitée `2027-T5` ou `2027-03`, alors le rattachement est refusé (`validation`).
-- [ ] Étant donné un porteur, quand il rattache sa propre initiative en brouillon, alors c'est accepté ; sur l'initiative d'un autre, refus `non_autorise` journalisé ; un lecteur ou un décideur est refusé.
-- [ ] Étant donné une initiative déjà rattachée à `digital`, quand l'architecte la rattache à `finance`, alors l'écriture réussit et l'historique garde la version `digital`.
-- [ ] Étant donné la liste des initiatives, quand on filtre par portefeuille puis par origine, alors seules les initiatives correspondantes sont rendues ; le filtre `portefeuille` ou `origine` est accepté par `ListerObjets`.
-- [ ] Étant donné un ancien fichier avec `roadmaps: [metier]`, alors il se lit, `origine` vaut `metier` et `portefeuille` est nul.
+- [x] Étant donné un `parametrage/portefeuilles.yaml` valide, quand l'API démarre, alors `GET /portefeuilles` rend origines et portefeuilles.
+- [x] Étant donné un fichier modifié pendant l'exécution, quand le watcher le détecte, alors la lecture suivante rend le nouveau paramétrage sans redémarrage.
+- [x] Étant donné un fichier au YAML cassé ou au schéma invalide, quand il est rechargé, alors le dernier paramétrage valide reste servi et `erreur` décrit le problème (aucune exception, aucun arrêt).
+- [x] Étant donné un fichier absent, alors les cinq origines par défaut sont servies et aucun portefeuille.
+- [x] Étant donné un fichier avec `enveloppe_squads` et `gabarits`, alors il est lu sans erreur et ces champs n'apparaissent dans aucune sortie.
+- [x] Étant donné une initiative sans portefeuille, quand on lit ses alertes, alors `portefeuille_manquant` est levé ; idem `origine_manquante`. Aucune écriture n'est refusée pour cette raison.
+- [x] Étant donné un code de portefeuille absent du paramétrage, quand l'architecte rattache l'initiative, alors l'écriture réussit et l'alerte `portefeuille_inconnu` est levée.
+- [x] Étant donné une date souhaitée `2027-T5` ou `2027-03`, alors le rattachement est refusé (`validation`).
+- [x] Étant donné un porteur, quand il rattache sa propre initiative en brouillon, alors c'est accepté ; sur l'initiative d'un autre, refus `non_autorise` journalisé ; un lecteur ou un décideur est refusé.
+- [x] Étant donné une initiative déjà rattachée à `digital`, quand l'architecte la rattache à `finance`, alors l'écriture réussit et l'historique garde la version `digital`.
+- [x] Étant donné la liste des initiatives, quand on filtre par portefeuille puis par origine, alors seules les initiatives correspondantes sont rendues ; le filtre `portefeuille` ou `origine` est accepté par `ListerObjets`.
+- [x] Étant donné un ancien fichier avec `roadmaps: [metier]`, alors il se lit, `origine` vaut `metier` et `portefeuille` est nul.
 
 ## Cas limites
 
@@ -74,6 +74,6 @@ MVP (initiatives, `modifierObjet`, index). Aucune autre feature. Consommé par L
 
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/L4-E01-F01.md`)
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] LLD validé (`docs/lld/L4-E01-F01.md`)
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible

@@ -22,6 +22,7 @@ const stubsGlobaux = () => {
   vi.stubGlobal('useSession', () => ({ etat: ref({ roles: ['architecte'] }), aRole: () => true }))
   vi.stubGlobal('useFormatChamp', () => (c: { valeur: unknown }) => String(c.valeur ?? ''))
   vi.stubGlobal('computed', computed)
+  vi.stubGlobal('useParametrage', () => ({ parametrage: computed(() => ({ origines: ['metier', 'technique'], portefeuilles: [{ code: 'digital', libelle: 'Digital' }], erreur: null, source: 'fichier' })), charger: async () => undefined, libelle: (c: string) => c }))
   vi.stubGlobal('ref', ref)
 }
 

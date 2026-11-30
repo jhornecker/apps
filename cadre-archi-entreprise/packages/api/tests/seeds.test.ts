@@ -3,7 +3,7 @@ import { cp, mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DepotFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
+import { DepotFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
@@ -37,7 +37,7 @@ describe('jeu de données de démonstration (seeds)', () => {
       const [genere, versionne] = [await lireTout(sortie), await lireTout(SEEDS)]
       expect(Object.keys(genere).sort()).toEqual(Object.keys(versionne).sort())
       expect(genere).toEqual(versionne)
-      expect(Object.keys(versionne)).toHaveLength(129)
+      expect(Object.keys(versionne)).toHaveLength(130)
     } finally {
       await rm(sortie, { recursive: true, force: true })
     }
@@ -61,6 +61,7 @@ describe('jeu de données de démonstration (seeds)', () => {
           preparation: new ZonePreparationFichiers(join(racine, '..', 'prep-seeds')), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
           rendu: new RenduFactice(), notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(),
           envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple', langue: 'fr' },
+          portefeuilles: new ParametragePortefeuillesFichiers(racine),
         },
       })
       const get = (url: string) => serveur.inject({ method: 'GET', url, headers: { authorization: 'Bearer arch' } })
@@ -72,6 +73,17 @@ describe('jeu de données de démonstration (seeds)', () => {
       const fiche = await get('/objets/ADR-002')
       expect(fiche.statusCode).toBe(200)
       expect(JSON.stringify(fiche.json())).toContain('Remplacer l\'ERP par un progiciel SaaS')
+      // Portefeuilles, origines et lots (L4-E01) : paramétrage servi, rattachements et alertes « à rattacher », lots indexés
+      const pf = (await get('/portefeuilles')).json() as { origines: string[]; portefeuilles: { code: string }[]; erreur: string | null }
+      expect(pf.portefeuilles.map((p) => p.code)).toEqual(['digital', 'finance', 'socle'])
+      expect(pf.origines).toHaveLength(5)
+      expect(pf.erreur).toBeNull()
+      expect((await get('/objets/INI-008/alertes')).json()).toEqual({ alertes: ['portefeuille_manquant', 'origine_manquante'] })
+      expect((await get('/objets/INI-010/alertes')).json()).toEqual({ alertes: ['portefeuille_manquant'] })
+      expect((await get('/objets/INI-001/alertes')).json()).toEqual({ alertes: [] })
+      expect((await get('/objets?type=initiative&portefeuille=finance')).json().map((l: { id: string }) => l.id)).toEqual(['INI-004', 'INI-007', 'INI-009'])
+      expect((await get('/lots')).json().map((l: { id: string }) => l.id)).toEqual(['INI-001-L1', 'INI-001-L2', 'INI-003-L1', 'INI-004-L1', 'INI-004-L2'])
+      expect((await get('/lots?initiative=INI-004')).json()).toHaveLength(2)
       expect((await get('/flash')).statusCode).toBe(200)
       expect((await get('/matrice-gaps')).statusCode).toBe(200)
       const carte = await get('/carte-capacites')

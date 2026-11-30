@@ -10,6 +10,11 @@ import { rattacherCapacite } from './commandes/rattacher-capacite.ts'
 import { supprimerCapacite } from './commandes/supprimer-capacite.ts'
 import { creerApplication, creerCapacite, creerEnjeu, creerGap, creerRegle, mettreAJourApplication, modifierRegle } from './commandes/referentiel.ts'
 import { modifierObjet } from './commandes/modifier-objet.ts'
+import { rattacherInitiative } from './commandes/rattacher-initiative.ts'
+import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
+import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.ts'
+import { listerLots } from './requetes/lots.ts'
+import type { LecteurParametragePortefeuilles } from './ports/parametrage-portefeuilles.ts'
 import { gererLien } from './commandes/gerer-lien.ts'
 import { changerStatut } from './commandes/changer-statut.ts'
 import { gererTacheAdr } from './commandes/taches-adr.ts'
@@ -59,7 +64,7 @@ import type { RenduDocuments } from './ports/rendu-documents.ts'
 import type { StockageDocuments } from './ports/stockage-documents.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription }
+export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription }
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
@@ -105,6 +110,15 @@ const composerBase = (deps: DepsApplication) => {
     classerInitiative: classerInitiative(deps),
     changerEtapeInitiative: changerEtapeInitiative(deps),
     renseignerValeur: renseignerValeur(deps),
+    // Portefeuilles, origines et lots (L4-E01)
+    rattacherInitiative: rattacherInitiative(deps),
+    lirePortefeuilles: lirePortefeuilles(deps),
+    alertesInitiative: alertesInitiative(deps),
+    ajouterLot: ajouterLot(deps),
+    modifierLot: modifierLot(deps),
+    changerStatutLot: changerStatutLot(deps),
+    supprimerLot: supprimerLot(deps),
+    listerLots: listerLots(deps),
     // ADR
     redigerBrouillonAdr: redigerBrouillonAdr(deps),
     proposerAdr: proposerAdr(deps),

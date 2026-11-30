@@ -26,3 +26,15 @@ export const initiativeRiche = () =>
     piecesJointes: [{ nom: 'edb.pdf', chemin: 'documents/INI-009/edb.pdf', type: 'application/pdf', ajoutePar: 'a.durand', date: '2026-11-20' }],
     valeur: { cout: { build: 1000, runAnnuel: 100, devise: 'EUR' }, nature: ['gain_financier'], horizonMois: 12 },
   })
+
+/** Initiative portefeuille/origine avec deux lots (un lien `touche`, une dépendance), pour le contrat des lots indexés. */
+export const initiativeAvecLots = (surcharge: object = {}) =>
+  Objet.parse({
+    ...communs, id: 'INI-009', type: 'initiative', titre: 'Portail distributeur', statut: 'en_realisation', categorie: 'evolution',
+    portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2027-T3', compteurLots: 2,
+    lots: [
+      { id: 'INI-009-L1', titre: 'Souscription épargne', statut: 'en_cours', livrables: 'Parcours', liens: [{ type: 'touche', cible: 'APP-003', nature: 'modifie' }] },
+      { id: 'INI-009-L2', titre: 'Souscription prévoyance', statut: 'a_planifier', liens: [{ type: 'depend_de', cible: 'INI-009-L1', nature: 'fin_debut', criticite: 'bloquante', justification: 'Socle commun' }] },
+    ],
+    ...surcharge,
+  })
