@@ -289,6 +289,46 @@ importers:
         specifier: ^3.3.14
         version: 3.3.14(typescript@5.9.3)
 
+  packages/mcp:
+    dependencies:
+      '@cadre/adaptateur-configuration':
+        specifier: workspace:*
+        version: link:../adaptateurs/configuration
+      '@cadre/adaptateur-fichiers':
+        specifier: workspace:*
+        version: link:../adaptateurs/fichiers
+      '@cadre/adaptateur-identite':
+        specifier: workspace:*
+        version: link:../adaptateurs/identite
+      '@cadre/adaptateur-sqlite':
+        specifier: workspace:*
+        version: link:../adaptateurs/sqlite
+      '@cadre/application':
+        specifier: workspace:*
+        version: link:../application
+      '@cadre/domaine':
+        specifier: workspace:*
+        version: link:../domaine
+      '@fastify/rate-limit':
+        specifier: 11.3.0
+        version: 11.3.0
+      fastify:
+        specifier: ^5.12.8
+        version: 5.12.8
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      jose:
+        specifier: 6.2.18
+        version: 6.2.18
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+
 packages:
 
   '@babel/code-frame@7.29.7':
