@@ -1,4 +1,4 @@
-import { err, ok, type PieceJointe, type PropositionsRevue, type RevId, type Result } from '@cadre/domaine'
+import { err, ok, type PieceJointe, type PropositionsRevue, type InstanceId, type Result } from '@cadre/domaine'
 import { charger, validation, type DepsEcriture, type ErreurCommande } from '../commandes/commun.ts'
 import type { StockageDocuments } from '../ports/stockage-documents.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -31,9 +31,9 @@ export const lirePropositions = async (
 /** Requête : issues et actions proposées pour une revue, pour l'architecte et le décideur. */
 export const lirePropositionsRevue =
   (deps: DepsEcriture & { documents: StockageDocuments }) =>
-  async (entree: { revue: RevId }): Promise<Result<VuePropositions | null, ErreurCommande>> => {
+  async (entree: { revue: InstanceId }): Promise<Result<VuePropositions | null, ErreurCommande>> => {
     const acces = autoriser(deps, 'lirePropositionsRevue', entree.revue)
     if (!acces.ok) return acces
-    const revue = await charger(deps.depot, entree.revue, 'revue')
+    const revue = await charger(deps.depot, entree.revue, 'instance')
     return revue.ok ? lirePropositions(deps, revue.valeur) : revue
   }

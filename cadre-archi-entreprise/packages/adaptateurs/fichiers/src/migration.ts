@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import { lstat, mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises'
 import { parse } from 'yaml'
 import type { Horloge } from '@cadre/application'
-import { IniId } from '@cadre/domaine'
-import { sousRacine } from './chemins.ts'
+import { DecisionId, IniId, InstanceId } from '@cadre/domaine'
+import { cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
 import { DepotFichiers } from './depot-fichiers.ts'
 import { analyser } from './format.ts'
 
@@ -99,8 +99,133 @@ export const etapeInitiatives: EtapeMigration = {
   },
 }
 
-/** Étapes dans l'ordre d'exécution. L4-E07, L4-E08 et L4-E10 y ajoutent la leur (décisions et instances, scénarios « référence », cycle de validation). */
-export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeInitiatives]
+const existe = (chemin: string): Promise<boolean> => lstat(chemin).then(() => true, () => false)
+
+type DossierAMigrer = {
+  readonly ancien: string
+  readonly nouveau: string
+  readonly type: 'decision' | 'instance'
+  readonly typeAncien: 'adr' | 'revue'
+  readonly id: (nom: string) => string | null
+  readonly detail: string
+}
+
+const DOSSIERS_DECISIONS_ET_INSTANCES: readonly DossierAMigrer[] = [
+  { ancien: 'adr', nouveau: DOSSIER_PAR_TYPE.decision, type: 'decision', typeAncien: 'adr', id: (n) => (DecisionId.safeParse(n.replace(/\.md$/, '')).success ? n.replace(/\.md$/, '') : null), detail: 'adr_vers_decision' },
+  { ancien: 'revues', nouveau: DOSSIER_PAR_TYPE.instance, type: 'instance', typeAncien: 'revue', id: (n) => (InstanceId.safeParse(n.replace(/\.md$/, '')).success ? n.replace(/\.md$/, '') : null), detail: 'revue_vers_instance' },
+]
+
+const noms = async (dossier: string): Promise<string[]> =>
+  (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).filter((n) => n.endsWith('.md')).sort()
+
+/** Ce que la réécriture change dans l'en-tête d'un fichier du MVP, en codes neutres (jamais de contenu). */
+const detailReecriture = (brut: Record<string, unknown>): string => {
+  const parties = [`type:${String(brut['type'])}>${brut['type'] === 'adr' ? 'decision' : 'instance'}`]
+  if (brut['type'] === 'adr' && typeof brut['statut'] === 'string') parties.push(`statut:${brut['statut']}`)
+  if (brut['type'] === 'revue') parties.push('instance>organe')
+  return parties.join(' ')
+}
+
+/**
+ * L4-E07 : `adr/` → `decisions/` et `revues/` → `instances/`. Les ID sont conservés (`ADR-NNN`, `REV-AAAA-NN`) ; chaque fichier est
+ * **d'abord déplacé** (renommage atomique, rien n'est réécrit), puis **réécrit** au nouveau format par le dépôt (historique, auteur
+ * `migration` : l'état d'avant reste dans l'historique). Un plantage entre les deux est repris au passage suivant : les fichiers du
+ * nouveau dossier encore au format du MVP sont réécrits. Aucun fichier existant n'est écrasé ; l'ancien dossier vide est retiré.
+ */
+export const etapeDecisionsEtInstances: EtapeMigration = {
+  code: 'decisions_et_instances',
+  appliquer: async ({ racine, depot, aBlanc, auteur }) => {
+    const entrees: EntreeJournal[] = []
+    const etape = 'decisions_et_instances'
+    for (const d of DOSSIERS_DECISIONS_ET_INSTANCES) {
+      const ancien = sousRacine(racine, d.ancien)
+      const nouveau = sousRacine(racine, d.nouveau)
+      if (ancien === null || nouveau === null) throw new Error('chemin_refuse')
+      // 1. Déplacement des fichiers de l'ancien dossier.
+      for (const nom of await noms(ancien)) {
+        const id = d.id(nom)
+        if (id === null) continue
+        const source = sousRacine(racine, d.ancien, nom)
+        const cible = cheminObjet(racine, id)
+        if (source === null || cible === null) {
+          entrees.push({ etape, id, action: 'erreur', detail: 'chemin_refuse' })
+          continue
+        }
+        if (!(await lstat(source)).isFile()) {
+          entrees.push({ etape, id, action: 'erreur', detail: 'lien_symbolique' })
+          continue
+        }
+        const texte = await readFile(source, 'utf8')
+        const brut = entete(texte)
+        const lu = analyser(texte)
+        if (brut === null || !lu.ok || lu.valeur.type !== d.type) {
+          entrees.push({ etape, id, action: 'erreur', detail: brut === null ? 'en_tete_illisible' : 'schema_invalide' })
+          continue
+        }
+        if (await existe(cible)) {
+          entrees.push({ etape, id, action: 'erreur', detail: 'cible_existante' })
+          continue
+        }
+        if (!aBlanc) {
+          await mkdir(nouveau, { recursive: true })
+          await rename(source, cible)
+        }
+        entrees.push({ etape, id, action: 'renomme', detail: d.detail })
+        // À blanc, le fichier n'est pas déplacé : on dit tout de suite ce que la réécriture ferait.
+        if (aBlanc) entrees.push({ etape, id, action: 'modifie', detail: detailReecriture(brut) })
+      }
+      // 2. Réécriture au nouveau format des fichiers du nouveau dossier encore au format du MVP.
+      for (const nom of await noms(nouveau)) {
+        const id = d.id(nom)
+        const chemin = sousRacine(racine, d.nouveau, nom)
+        if (id === null || chemin === null || !(await lstat(chemin)).isFile()) continue
+        const texte = await readFile(chemin, 'utf8')
+        const brut = entete(texte)
+        if (brut === null || brut['type'] !== d.typeAncien) continue
+        const lu = analyser(texte)
+        if (!lu.ok) {
+          entrees.push({ etape, id, action: 'erreur', detail: 'schema_invalide' })
+          continue
+        }
+        if (!aBlanc) {
+          const ecrit = await depot.ecrire(lu.valeur, auteur)
+          if (!ecrit.ok) {
+            entrees.push({ etape, id, action: 'erreur', detail: ecrit.erreur.code })
+            continue
+          }
+        }
+        entrees.push({ etape, id, action: 'modifie', detail: detailReecriture(brut) })
+      }
+      // 3. L'ancien dossier, devenu vide, disparaît (jamais s'il reste quelque chose).
+      if (!aBlanc) await rmdir(ancien).catch(() => undefined)
+      // 4. Corbeille : le dossier de l'ancien type rejoint celui du nouveau (contenu laissé tel quel, jamais écrasé).
+      const corbeilleAncienne = sousRacine(racine, '_corbeille', d.ancien)
+      const corbeilleNouvelle = sousRacine(racine, '_corbeille', d.nouveau)
+      if (corbeilleAncienne !== null && corbeilleNouvelle !== null && (await existe(corbeilleAncienne))) {
+        const libre = !(await existe(corbeilleNouvelle))
+        if (libre && !aBlanc) await rename(corbeilleAncienne, corbeilleNouvelle)
+        entrees.push({ etape, id: `_corbeille/${d.ancien}`, action: libre ? 'renomme' : 'ignore', detail: libre ? 'dossier_corbeille' : 'cible_existante' })
+      }
+    }
+    return entrees
+  },
+}
+
+/**
+ * Dossiers d'avant le registre des décisions (`adr/`, `revues/`) qui contiennent encore des fichiers : ils ne sont plus lus, la
+ * migration est requise. Sert à avertir au démarrage (jamais à bloquer).
+ */
+export const dossiersAMigrer = async (racine: string): Promise<readonly string[]> => {
+  const restants: string[] = []
+  for (const d of DOSSIERS_DECISIONS_ET_INSTANCES) {
+    const dossier = sousRacine(racine, d.ancien)
+    if (dossier !== null && (await noms(dossier)).length > 0) restants.push(d.ancien)
+  }
+  return restants
+}
+
+/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances` ; L4-E08 et L4-E10 ajouteront la leur (scénarios « référence », cycle de validation). */
+export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeInitiatives, etapeDecisionsEtInstances]
 
 const resumer = (entrees: readonly EntreeJournal[]): Record<ActionJournal, number> =>
   Object.fromEntries(ACTIONS_JOURNAL.map((a) => [a, entrees.filter((e) => e.action === a).length])) as Record<ActionJournal, number>

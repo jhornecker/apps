@@ -25,16 +25,16 @@ const fiche: FicheApi = {
     { lien: { type: 'lien_inconnu', cible: 'ENJ-02' }, cible: r('ENJ-02', 'enjeu') },
   ],
   entrants: [
-    { source: r('ADR-034', 'adr', 'SaaS ou dév', 'propose'), lien: { type: 'decide_pour', cible: 'INI-009', bloquant: true, requisAvant: 'REV-2026-12' } },
+    { source: r('ADR-034', 'decision', 'SaaS ou dév', 'soumise'), lien: { type: 'decide_pour', cible: 'INI-009', bloquant: true, requisAvant: 'REV-2026-12' } },
     { source: r('NC-014', 'nc'), lien: { type: 'concerne', cible: 'INI-009' } },
-    { source: r('REV-2026-12', 'revue'), lien: { type: 'traite', cible: 'INI-009', sujet: 'information' } },
-    { source: r('ADR-040', 'adr'), lien: { type: 'remplace', cible: 'INI-009' } },
+    { source: r('REV-2026-12', 'instance'), lien: { type: 'traite', cible: 'INI-009', sujet: 'information' } },
+    { source: r('ADR-040', 'decision'), lien: { type: 'remplace', cible: 'INI-009' } },
   ],
 }
 
 describe('configuration d’affichage', () => {
   it('chaque type d’objet a sa configuration ; un type inconnu retombe sur la configuration par défaut', () => {
-    expect(Object.keys(CONFIGURATIONS).sort()).toEqual(['adr', 'application', 'capacite', 'enjeu', 'gap', 'initiative', 'nc', 'regle', 'revue'])
+    expect(Object.keys(CONFIGURATIONS).sort()).toEqual(['application', 'capacite', 'decision', 'enjeu', 'gap', 'initiative', 'instance', 'nc', 'regle'])
     expect(configurationDe('inconnu')).toEqual({ bandeau: [], attributs: [], sections: [] })
   })
   it('chaque section, chaque champ et chaque code ont un libellé (aucun texte manquant)', () => {
@@ -78,9 +78,9 @@ describe('construireFiche', () => {
     expect(v.sections.find((s) => s.cle === 'sortant_lien_inconnu')?.lignes).toHaveLength(1)
   })
   it('liens entrants : détaillés par section « cité par » configurée, le reste dans « cité par »', () => {
-    expect(v.sections.find((s) => s.cle === 'entrant_decide_pour_adr')?.lignes).toMatchObject([{ id: 'ADR-034', champs: [{ cle: 'bloquant', valeur: true }, { cle: 'requisAvant', valeur: 'REV-2026-12' }] }])
+    expect(v.sections.find((s) => s.cle === 'entrant_decide_pour_decision')?.lignes).toMatchObject([{ id: 'ADR-034', champs: [{ cle: 'bloquant', valeur: true }, { cle: 'requisAvant', valeur: 'REV-2026-12' }] }])
     expect(v.sections.find((s) => s.cle === 'entrant_concerne_nc')?.lignes).toHaveLength(1)
-    expect(v.citePar).toMatchObject([{ type: 'adr', lignes: [{ id: 'ADR-040' }] }])
+    expect(v.citePar).toMatchObject([{ type: 'decision', lignes: [{ id: 'ADR-040' }] }])
   })
   it('aucun lien entrant n’est perdu', () => {
     const detailles = v.sections.filter((s) => s.sens === 'entrant').flatMap((s) => s.lignes.map((l) => l.id))

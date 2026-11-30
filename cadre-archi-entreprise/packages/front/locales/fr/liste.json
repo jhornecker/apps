@@ -8,6 +8,8 @@
     "gravite": "Toutes les gravités",
     "time": "Tous les classements TIME",
     "portefeuille": "Tous les portefeuilles",
-    "origine": "Toutes les origines"
+    "origine": "Toutes les origines",
+    "typeDecision": "Tous les types de décision",
+    "typeInstance": "Toutes les instances"
   }
 }

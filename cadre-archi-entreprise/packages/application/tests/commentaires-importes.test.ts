@@ -1,9 +1,9 @@
-import type { ObjetId, RevId } from '@cadre/domaine'
+import type { ObjetId, InstanceId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { importerCommentaires, importerTranscription, reperePassage, SourceTranscriptionsMemoire, texteCommentaireImporte } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
-const REV = 'REV-2026-12' as RevId
+const REV = 'REV-2026-12' as InstanceId
 const SEGMENTS = [
   { locuteur: 'Alice', debut: '00:00:05', texte: 'Bonjour.' },
   { locuteur: 'Bob', debut: '00:02:10', texte: "Nous acceptons l'ADR-001." },
@@ -16,8 +16,8 @@ const installer = async (roles: Parameters<typeof monde>[0] = ['architecte']) =>
   const m = monde(roles)
   await m.poser(
     objets.revue({ statut: 'tenue', liens: [{ type: 'traite', cible: 'INI-001', sujet: 'information' }] }),
-    objets.adr({ id: 'ADR-001', statut: 'propose', liens: [{ type: 'inscrit_a', cible: REV, ordre: 1, dureeMin: null, issue: null }] }),
-    objets.adr({ id: 'ADR-002', statut: 'propose' }),
+    objets.adr({ id: 'ADR-001', statut: 'soumise', liens: [{ type: 'inscrit_a', cible: REV, ordre: 1, dureeMin: null, issue: null }] }),
+    objets.adr({ id: 'ADR-002', statut: 'soumise' }),
     objets.initiative(),
   )
   const deps = { ...m.deps, transcriptions: { manuel: new SourceTranscriptionsMemoire('manuel', { reference: 'r', intervenants: [], segments: SEGMENTS }) } }
@@ -77,7 +77,7 @@ describe('ImporterCommentaires', () => {
     const m = monde(['architecte'])
     await m.poser(objets.revue({ statut: 'tenue' }))
     expect(await importerCommentaires(m.deps)({ revue: REV, commentaires: [{ objet: obj('ADR-001'), segments: [1] }] })).toMatchObject({ ok: false, erreur: { detail: 'transcription_absente' } })
-    expect(await importerCommentaires(m.deps)({ revue: 'REV-2026-99' as RevId, commentaires: [{ objet: obj('ADR-001'), segments: [1] }] })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    expect(await importerCommentaires(m.deps)({ revue: 'REV-2026-99' as InstanceId, commentaires: [{ objet: obj('ADR-001'), segments: [1] }] })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
     for (const role of ['decideur', 'porteur', 'lecteur'] as const) {
       const x = await installer([role])
       expect(await importerCommentaires(x.deps)({ revue: REV, commentaires: [{ objet: obj('ADR-001'), segments: [1] }] }), role).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })

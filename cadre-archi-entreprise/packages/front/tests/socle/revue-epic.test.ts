@@ -99,7 +99,7 @@ describe('menu de statut : le dialogue de motif n\'atteint pas la ligne du table
   it('un clic dans le dialogue de motif ne remonte pas (la fiche ne s\'ouvre pas)', async () => {
     vi.stubGlobal('useApi', () => ({ ecrire: vi.fn() }))
     const ligne = vi.fn()
-    const w = mount({ components: { MenuStatut }, template: '<table><tbody><tr @click="ligne"><td><MenuStatut id="ADR-001" type="adr" statut="propose" :atteignables="[\'brouillon\']" /></td></tr></tbody></table>', methods: { ligne } }, { global: { plugins: [creerI18n()], components: { Pill }, stubs: { FormulaireCommande: { template: '<dialog class="dlg"><p class="corps">motif</p></dialog>' } } }, attachTo: document.body })
+    const w = mount({ components: { MenuStatut }, template: '<table><tbody><tr @click="ligne"><td><MenuStatut id="ADR-001" type="decision" statut="soumise" :atteignables="[\'brouillon\']" /></td></tr></tbody></table>', methods: { ligne } }, { global: { plugins: [creerI18n()], components: { Pill }, stubs: { FormulaireCommande: { template: '<dialog class="dlg"><p class="corps">motif</p></dialog>' } } }, attachTo: document.body })
     await w.find('button.declencheur').trigger('click')
     expect(ligne).toHaveBeenCalledTimes(1) // l'ouverture du menu remonte (le tableau l'ignore : c'est un bouton)
     await w.find('[role="menuitem"]').trigger('click')
@@ -115,7 +115,7 @@ describe('select de statut de tâche : la valeur affichée reste celle qui est e
   afterEach(() => { vi.unstubAllGlobals() })
   it('« abandonnée » (motif demandé) ne laisse pas le select sur une valeur non enregistrée', async () => {
     vi.stubGlobal('useApi', () => ({ ecrire: vi.fn() }))
-    const fiche = { id: 'ADR-002', type: 'adr', statut: 'propose', titre: 'x', sections: [], onglets: [], brut: { trace: [], taches: [{ id: 'T-01', libelle: 'Chiffrer', responsable: 'k', echeance: '2026-12-01', statut: 'todo', revue: null, issue: null, creeLe: '2026-10-20', creePar: 'c', clotureLe: null, cloturePar: null, motif: '' }] } } as never
+    const fiche = { id: 'ADR-002', type: 'decision', statut: 'soumise', titre: 'x', sections: [], onglets: [], brut: { trace: [], taches: [{ id: 'T-01', libelle: 'Chiffrer', responsable: 'k', echeance: '2026-12-01', statut: 'todo', revue: null, issue: null, creeLe: '2026-10-20', creePar: 'c', clotureLe: null, cloturePar: null, motif: '' }] } } as never
     const w = mount(OngletDecisions, { props: { fiche }, global: { plugins: [creerI18n()], components: { Carte, EtatVide, Tableau }, stubs: { FormulaireCommande: true } }, attachTo: document.body })
     const select = w.find('select[aria-label="Statut de la tâche T-01"]')
     await select.setValue('abandonnee')

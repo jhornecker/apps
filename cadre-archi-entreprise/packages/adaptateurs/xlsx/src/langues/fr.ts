@@ -98,7 +98,7 @@ export const fr: LangueGabarit = {
     'famille.code': 'Code', 'famille.securite': 'Sécurité',
     'niveau.principe': 'Principe', 'niveau.urbanisme': 'Urbanisme', 'niveau.standard_technique': 'Standard technique',
     'force.obligatoire': 'Obligatoire', 'force.recommandee': 'Recommandée',
-    'verification.code': 'Revue de code', 'verification.flux': 'Analyse des flux', 'verification.entretien': 'Entretien',
+    'verification.code': 'Instance de code', 'verification.flux': 'Analyse des flux', 'verification.entretien': 'Entretien',
     'statut.brouillon': 'Brouillon', 'statut.active': 'Active', 'statut.propose': 'Proposé', 'statut.valide': 'Validé',
     'statut.abandonne': 'Abandonné', 'statut.a_planifier': 'À planifier', 'statut.planifie': 'Planifié', 'statut.en_cours': 'En cours', 'statut.livre': 'Livré', 'statut.ouvert': 'Ouvert', 'statut.couvert': 'Couvert', 'statut.resorbe': 'Résorbé',
     'statut.en_qualification': 'En qualification', 'statut.en_instruction': 'En instruction', 'statut.en_arbitrage': 'En arbitrage',

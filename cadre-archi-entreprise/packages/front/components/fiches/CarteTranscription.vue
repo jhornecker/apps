@@ -76,12 +76,12 @@ const message = (e: unknown): string => {
 const charger = async (): Promise<void> => {
   erreur.value = ''
   try {
-    vue.value = (await api.lire<{ vue: Vue | null }>(`revues/${props.revue}/transcription`)).vue
+    vue.value = (await api.lire<{ vue: Vue | null }>(`instances/${props.revue}/transcription`)).vue
     if (aRole('architecte')) {
       const f = await api.lire<{ fournisseurs: Fournisseur[]; defaut: Fournisseur }>('transcriptions/fournisseurs')
       fournisseurs.value = f.fournisseurs
       fournisseur.value = f.defaut
-      invitation.value = await api.lire<{ sujet: string; texte: string }>(`revues/${props.revue}/invitation`)
+      invitation.value = await api.lire<{ sujet: string; texte: string }>(`instances/${props.revue}/invitation`)
     }
   } catch {
     erreur.value = t('transcription.erreur_chargement')
@@ -191,7 +191,7 @@ const copier = async (): Promise<void> => {
         <ReferenceRecherche
           id="commentaire-objet"
           v-model="objetCommentaire"
-          :types="['adr', 'initiative']"
+          :types="['decision', 'initiative']"
         />
         <label>
           {{ t('transcription.commentaires.note') }}

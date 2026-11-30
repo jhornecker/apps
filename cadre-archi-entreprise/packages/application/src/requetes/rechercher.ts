@@ -1,4 +1,5 @@
-import { err, ok, type Result } from '@cadre/domaine'
+import { err, objetVisible, ok, type Result } from '@cadre/domaine'
+import { extensionsActives } from '../extensions.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import type { ResumeObjet } from '../ports/index-objets.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -14,5 +15,17 @@ export const rechercher =
     if (!acces.ok) return acces
     const texte = entree.texte.trim()
     if (texte.length < 2 || texte.length > 200) return err(validation('texte', 'longueur_invalide'))
-    return ok((await deps.index.rechercher(texte)).slice(0, RESULTATS_MAX))
+    const trouves = await deps.index.rechercher(texte)
+    const extensions = extensionsActives(deps)
+    // Extension inactive : aucune trace des décisions `adr` et des instances `revue_architecture` (leurs données restent intactes).
+    if (extensions.includes('architecture')) return ok(trouves.slice(0, RESULTATS_MAX))
+    const visibles = []
+    for (const r of trouves) {
+      if (r.type === 'decision' || r.type === 'instance') {
+        const o = await deps.index.lire(r.id)
+        if (o !== null && !objetVisible(o as { type: string; typeDecision?: string; typeInstance?: string }, extensions)) continue
+      }
+      visibles.push(r)
+    }
+    return ok(visibles.slice(0, RESULTATS_MAX))
   }

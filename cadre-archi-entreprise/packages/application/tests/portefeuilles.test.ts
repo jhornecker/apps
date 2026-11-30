@@ -27,6 +27,23 @@ describe('LirePortefeuilles', () => {
     portefeuilles.invalider('portefeuilles.0.code')
     expect(await lirePortefeuilles(deps)()).toMatchObject({ valeur: { portefeuilles: [{ code: 'data' }], erreur: 'portefeuilles.0.code' } })
   })
+  it('résout l\'instance du portefeuille en lien vers l\'objet instance (L4-E07) ; texte libre ou ID inconnu : pas de lien', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(objets.revue({ id: 'INS-01', typeInstance: 'comite_portefeuille', organe: null, titre: 'Comité digital' }))
+    const portefeuilles = new ParametragePortefeuillesMemoire({
+      portefeuilles: [
+        { code: 'digital', libelle: 'Digital', instance: 'INS-01' }, { code: 'finance', libelle: 'Finance', instance: 'INS-09' },
+        { code: 'data', libelle: 'Data', instance: 'Comité data' }, { code: 'ops', libelle: 'Ops' },
+      ],
+    })
+    const r = await lirePortefeuilles({ ...m.deps, portefeuilles })()
+    expect(r.ok && r.valeur.portefeuilles.map((p) => p.instanceLien)).toEqual([{ id: 'INS-01', titre: 'Comité digital' }, null, null, null])
+    // revue d'architecture et extension inactive : aucune trace
+    await m.poser(objets.revue({ id: 'INS-02', titre: 'Revue' }))
+    const masque = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'Digital', instance: 'INS-02' }] })
+    const r2 = await lirePortefeuilles({ ...m.deps, portefeuilles: masque, extensions: [] })()
+    expect(r2.ok && r2.valeur.portefeuilles[0]?.instanceLien).toBeNull()
+  })
   it('n\'expose aucune notion de l\'extension Capacité', async () => {
     const m = monde(['lecteur'])
     const portefeuilles = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'Digital', enveloppeSquads: 3, gabarits: [{ code: 'x' }] }], parametresCaf: {} })

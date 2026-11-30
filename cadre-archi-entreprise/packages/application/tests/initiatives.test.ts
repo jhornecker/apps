@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Adr, Initiative, IniId, ObjetId, RegId } from '@cadre/domaine'
+import type { Decision, Initiative, IniId, ObjetId, RegId } from '@cadre/domaine'
 import {
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle, joindreDocument,
   lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
@@ -119,10 +119,10 @@ describe('ChangerEtapeInitiative', () => {
 
   it('refuse decidee tant qu\'un ADR bloquant n\'est pas tranché, puis l\'accepte', async () => {
     const m = monde()
-    const adr = (statut: Adr['statut']) => objets.adr({ statut, liens: [{ type: 'decide_pour', cible: INI, bloquant: true }] })
-    await m.poser(objets.initiative({ statut: 'en_arbitrage' }), adr('propose'))
+    const adr = (statut: Decision['statut']) => objets.adr({ statut, liens: [{ type: 'decide_pour', cible: INI, bloquant: true }] })
+    await m.poser(objets.initiative({ statut: 'en_arbitrage' }), adr('soumise'))
     expect(await changerEtapeInitiative(m.deps)({ id: INI, vers: 'decidee' })).toEqual({ ok: false, erreur: { code: 'adr_bloquant_non_tranche', initiative: INI, adrs: ['ADR-001'] } })
-    await m.poser(adr('accepte'))
+    await m.poser(adr('acceptee'))
     const r = await changerEtapeInitiative(m.deps)({ id: INI, vers: 'decidee' })
     expect(r.ok && r.valeur.statut).toBe('decidee')
   })

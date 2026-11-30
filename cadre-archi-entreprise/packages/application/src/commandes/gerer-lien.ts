@@ -1,6 +1,6 @@
 import {
   compareDatesIso, err, estModifiable, lienGerable, liensGerablesDansEtat, liensGerablesDuType, ok, typeDepuisId,
-  type AdrId, type IniId, type Lien, type LienGerable, type Objet, type ObjetId, type Result,
+  type DecisionId, type IniId, type Lien, type LienGerable, type Objet, type ObjetId, type Result,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -76,8 +76,8 @@ export const gererLien =
         // Une application dit comment elle sert une capacité : sans couverture, le lien n'apprend rien.
         if (entree.lien.type === 'sert' && type === 'application' && (entree.lien.couverture ?? null) === null) return err(validation('lien.couverture', 'requis'))
         if (entree.lien.type === 'inscrit_a') {
-          // Comme `inscrireAdrARevue` : seul un ADR proposé s'inscrit.
-          if (objet.statut !== 'propose') return err({ code: 'etat_incompatible', id: objet.id, statut: objet.statut })
+          // Comme `inscrireAdrARevue` : seule une décision soumise s'inscrit.
+          if (objet.statut !== 'soumise') return err({ code: 'etat_incompatible', id: objet.id, statut: objet.statut })
           const revue = await deps.depot.lire(entree.lien.cible)
           if (!revue.ok) return err({ code: 'objet_introuvable', id: entree.lien.cible })
           if (revue.valeur.statut !== REVUE_OUVERTE) return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
@@ -96,11 +96,11 @@ export const gererLien =
           if (nc.valeur.statut === 'levee') return err({ code: 'etat_incompatible', id: nc.valeur.id, statut: nc.valeur.statut })
         }
         // Règle de cohérence côté initiative : un ADR bloquant non tranché ne peut viser une initiative déjà décidée.
-        if (entree.lien.type === 'decide_pour' && entree.lien.bloquant && type === 'adr' && ['brouillon', 'propose'].includes(objet.statut)) {
+        if (entree.lien.type === 'decide_pour' && entree.lien.bloquant && type === 'decision' && ['brouillon', 'soumise'].includes(objet.statut)) {
           const initiative = await deps.depot.lire(entree.lien.cible)
           if (!initiative.ok) return err({ code: 'objet_introuvable', id: entree.lien.cible })
           if (['decidee', 'en_realisation', 'cloturee'].includes(initiative.valeur.statut))
-            return err({ code: 'adr_bloquant_non_tranche', initiative: initiative.valeur.id as IniId, adrs: [objet.id as AdrId] })
+            return err({ code: 'adr_bloquant_non_tranche', initiative: initiative.valeur.id as IniId, adrs: [objet.id as DecisionId] })
         }
         liens = existant === undefined ? [...objet.liens, entree.lien] : objet.liens.map((l) => (cle(l) === cle(entree.lien) ? entree.lien : l))
       }

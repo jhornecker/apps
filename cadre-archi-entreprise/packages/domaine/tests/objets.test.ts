@@ -28,13 +28,13 @@ describe('exemples de la spec', () => {
 
 describe('exemples volontairement faux', () => {
   const cas: ReadonlyArray<readonly [string, TypeObjet, Record<string, unknown>]> = [
-    ['statut hors liste', 'adr', { ...EXEMPLES.adr, statut: 'valide' }],
-    ['ID d’un autre type', 'adr', { ...EXEMPLES.adr, id: 'INI-009' }],
+    ['statut hors liste', 'decision', { ...EXEMPLES.decision, statut: 'valide' }],
+    ['ID d’un autre type', 'decision', { ...EXEMPLES.decision, id: 'INI-009' }],
     ['ID avec remontée de répertoire', 'initiative', { ...INITIATIVE, id: 'INI-009/../x' }],
-    ['type qui ne correspond pas au schéma', 'gap', { ...EXEMPLES.gap, type: 'adr' }],
+    ['type qui ne correspond pas au schéma', 'gap', { ...EXEMPLES.gap, type: 'decision' }],
     ['champ inconnu (faute de frappe)', 'nc', { ...EXEMPLES.nc, graviter: 'majeure' }],
     ['énumération inconnue', 'regle', { ...EXEMPLES.regle, famille: 'finance' }],
-    ['date inexistante', 'revue', { ...EXEMPLES.revue, date: '2026-02-30' }],
+    ['date inexistante', 'instance', { ...EXEMPLES.instance, date: '2026-02-30' }],
     ['date au format français', 'nc', { ...EXEMPLES.nc, echeance: '01/06/2027' }],
     ['objet Date au lieu d’une chaîne', 'nc', { ...EXEMPLES.nc, echeance: new Date('2027-06-01') }],
     ['note TIME hors de 1 à 5', 'application', { ...EXEMPLES.application, santeTechnique: 6 }],
@@ -53,10 +53,10 @@ describe('exemples volontairement faux', () => {
     ['couverture hors totale ou partielle', 'application', { ...EXEMPLES.application, liens: [{ type: 'sert', cible: 'CAP-05', couverture: 'moitie' }] }],
     ['lien avec attribut d’un autre lien', 'initiative', { ...INITIATIVE, liens: [{ type: 'vise', cible: 'G-03', niveau: 'reduit', bloquant: true }] }],
     ['lien de type inconnu', 'initiative', { ...INITIATIVE, liens: [{ type: 'aime', cible: 'G-03' }] }],
-    ['IA sans trace : generePar autre que assistant', 'adr', { ...EXEMPLES.adr, generePar: 'gpt' }],
+    ['IA sans trace : generePar autre que assistant', 'decision', { ...EXEMPLES.decision, generePar: 'gpt' }],
     ['version de règle à 0', 'regle', { ...EXEMPLES.regle, version: 0 }],
-    ['durée de revue nulle', 'revue', { ...EXEMPLES.revue, dureeMin: 0 }],
-    ['action de revue sans échéance', 'revue', { ...EXEMPLES.revue, actions: [{ libelle: 'x', responsable: 'y', statut: 'fait' }] }],
+    ['durée de revue nulle', 'instance', { ...EXEMPLES.instance, dureeMin: 0 }],
+    ['action de revue sans échéance', 'instance', { ...EXEMPLES.instance, actions: [{ libelle: 'x', responsable: 'y', statut: 'fait' }] }],
   ]
 
   it.each(cas)('rejette : %s', (_nom, type, objet) => {
@@ -147,8 +147,8 @@ describe('schémas JSON', () => {
   })
 
   it('porte les énumérations en codes neutres', () => {
-    const json = JSON.stringify(schemaJsonDuType('adr'))
-    expect(json).toContain('"propose"')
-    expect(json).toContain('"deprecie"')
+    const json = JSON.stringify(schemaJsonDuType('decision'))
+    expect(json).toContain('"soumise"')
+    expect(json).toContain('"depreciee"')
   })
 })

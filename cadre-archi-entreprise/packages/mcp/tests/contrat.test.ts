@@ -18,7 +18,7 @@ const monter = async () => {
   await a.poser(
     objets.initiative({ id: 'INI-001', titre: 'Portail distributeur', corps: 'Un portail pour les distributeurs.' }),
     objets.initiative({ id: 'INI-002', titre: 'Refonte du portail', categorie: 'tactique', statut: 'en_instruction' }),
-    objets.adr({ id: 'ADR-001', titre: 'Choix du SaaS', statut: 'propose', liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: true, requisAvant: null }] }),
+    objets.adr({ id: 'ADR-001', titre: 'Choix du SaaS', statut: 'soumise', liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: true, requisAvant: null }] }),
     objets.regle(),
     objets.gap(),
   )
@@ -47,11 +47,11 @@ describe('découverte : tools/list', () => {
     const a = await monter()
     const outils = (await a.avec(a.liste())).json<Rep>().result?.tools ?? []
     const schema = (nom: string) => JSON.stringify(outils.find((o) => o.name === nom)?.inputSchema)
-    expect(schema('lister_objets')).toContain('"enum":["initiative","adr"]')
-    expect(schema('chercher_references')).toContain('"enum":["initiative","adr"]')
+    expect(schema('lister_objets')).toContain('"enum":["initiative","decision"]')
+    expect(schema('chercher_references')).toContain('"enum":["initiative","decision"]')
     for (const nom of ['lire_fiche', 'lire_jurisprudence', 'lister_versions']) {
-      expect(schema(nom), nom).toContain('^INI-')
-      expect(schema(nom), nom).toContain('^ADR-')
+      expect(schema(nom), nom).toContain('INI-')
+      expect(schema(nom), nom).toContain('(?:DEC|ADR)-')
       expect(schema(nom), nom).not.toContain('^REG-')
       expect(schema(nom), nom).not.toContain('^APP-')
     }
@@ -72,7 +72,7 @@ describe('contrat de chaque outil exposé (adaptateurs en mémoire)', () => {
 
   it('chercher_references : par libellé, types restreints', async () => {
     const a = await monter()
-    const r = await a.appeler('chercher_references', { texte: 'saas', types: ['adr'] })
+    const r = await a.appeler('chercher_references', { texte: 'saas', types: ['decision'] })
     expect((donnee(r.result?.content[0]?.text, 'chercher_references') as { donnee: { id: string }[] }).donnee.map((x) => x.id)).toEqual(['ADR-001'])
     expect((await a.appeler('chercher_references', { texte: 'x', types: ['regle'] })).error?.code).toBe(-32602)
     expect((await a.appeler('chercher_references', { texte: 'x', types: [] })).error?.code).toBe(-32602)
@@ -113,7 +113,7 @@ describe('contrat de chaque outil exposé (adaptateurs en mémoire)', () => {
 
   it('adr_en_attente : ADR proposés groupés par revue ou par enjeu', async () => {
     const a = await monter()
-    const r = await a.appeler('adr_en_attente', { groupe: 'revue' })
+    const r = await a.appeler('adr_en_attente', { groupe: 'instance' })
     expect(r.result?.isError).toBe(false)
     expect(donnee(r.result?.content[0]?.text, 'adr_en_attente').ok).toBe(true)
     expect(JSON.stringify(r.result)).toContain('ADR-001')

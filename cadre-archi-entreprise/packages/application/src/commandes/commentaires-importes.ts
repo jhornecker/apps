@@ -1,4 +1,4 @@
-import { err, ObjetId as SchemaObjetId, ok, typeDepuisId, type Commentaire, type ObjetId, type RevId, type Result, type SegmentTranscription } from '@cadre/domaine'
+import { err, ObjetId as SchemaObjetId, ok, typeDepuisId, type Commentaire, type ObjetId, type InstanceId, type Result, type SegmentTranscription } from '@cadre/domaine'
 import { lireTranscription } from '../requetes/transcription.ts'
 import type { StockageDocuments } from '../ports/stockage-documents.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -11,7 +11,7 @@ export const NOTE_MAX = 500
 const EXTRAIT_MAX = 2000
 
 export type ImportCommentaire = { objet: ObjetId; segments: readonly number[]; note?: string | undefined }
-export type EntreeImporterCommentaires = { revue: RevId; commentaires: readonly ImportCommentaire[] }
+export type EntreeImporterCommentaires = { revue: InstanceId; commentaires: readonly ImportCommentaire[] }
 export type ResultatImportCommentaires = {
   importes: readonly { objet: ObjetId; segments: readonly number[] }[]
   /** Passage déjà importé sur le même objet pour cette revue : ignoré, pas de doublon. */
@@ -50,7 +50,7 @@ export const importerCommentaires =
     const acces = autoriser(deps, 'importerCommentaires', entree.revue)
     if (!acces.ok) return acces
     if (entree.commentaires.length === 0 || entree.commentaires.length > MAX_COMMENTAIRES_IMPORTES) return err(validation('commentaires', 'nombre_commentaires_invalide'))
-    const revue = await charger(deps.depot, entree.revue, 'revue')
+    const revue = await charger(deps.depot, entree.revue, 'instance')
     if (!revue.ok) return revue
     const lue = await lireTranscription(deps, revue.valeur)
     if (!lue.ok) return lue
@@ -59,8 +59,8 @@ export const importerCommentaires =
 
     // Objets concernés : ADR inscrits à la revue, initiatives qu'elle traite.
     const concernes = new Set<string>(revue.valeur.liens.filter((l) => l.type === 'traite').map((l) => l.cible))
-    for (const adr of await deps.depot.lister('adr')) {
-      if (adr.type === 'adr' && adr.liens.some((l) => l.type === 'inscrit_a' && l.cible === revue.valeur.id)) concernes.add(adr.id)
+    for (const adr of await deps.depot.lister('decision')) {
+      if (adr.type === 'decision' && adr.liens.some((l) => l.type === 'inscrit_a' && l.cible === revue.valeur.id)) concernes.add(adr.id)
     }
     const prets: { objet: ObjetId; segments: number[]; note: string }[] = []
     for (const [i, c] of entree.commentaires.entries()) {

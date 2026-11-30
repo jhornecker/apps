@@ -36,9 +36,9 @@ describe('formulaire de décision commun (séance et hors séance)', () => {
     expect(c.champs[0]?.options).toEqual(['accepte', 'refuse', 'complement_demande'])
   })
   it('un statut d\'ADR qui défait une décision exige un motif', () => {
-    expect(motifRequisPourStatut('adr', 'propose', 'brouillon')).toBe(true)
-    expect(motifRequisPourStatut('adr', 'accepte', 'deprecie')).toBe(true)
-    expect(motifRequisPourStatut('adr', 'brouillon', 'propose')).toBe(false)
+    expect(motifRequisPourStatut('decision', 'soumise', 'brouillon')).toBe(true)
+    expect(motifRequisPourStatut('decision', 'acceptee', 'depreciee')).toBe(true)
+    expect(motifRequisPourStatut('decision', 'brouillon', 'soumise')).toBe(false)
     expect(motifRequisPourStatut('initiative', 'brouillon', 'en_qualification')).toBe(false)
   })
 })
@@ -53,7 +53,7 @@ describe('MenuStatut : motif exigé', () => {
   afterEach(() => { vi.unstubAllGlobals() })
   const global = { plugins: [creerI18n()], components: { Pill }, stubs: { FormulaireCommande: FormulaireFactice } }
   it('retour en brouillon : un dialogue demande le motif, rien n\'est envoyé avant', async () => {
-    const w = mount(MenuStatut, { props: { id: 'ADR-001', type: 'adr', statut: 'propose', atteignables: ['brouillon'] }, global, attachTo: document.body })
+    const w = mount(MenuStatut, { props: { id: 'ADR-001', type: 'decision', statut: 'soumise', atteignables: ['brouillon'] }, global, attachTo: document.body })
     await w.find('button.declencheur').trigger('click')
     await w.find('[role="menuitem"]').trigger('click')
     expect(w.find('.formulaire-stub').text()).toBe('motif_statut')
@@ -61,11 +61,11 @@ describe('MenuStatut : motif exigé', () => {
     w.unmount()
   })
   it('proposer (sans motif exigé) : appel direct', async () => {
-    const w = mount(MenuStatut, { props: { id: 'ADR-001', type: 'adr', statut: 'brouillon', atteignables: ['propose'] }, global, attachTo: document.body })
+    const w = mount(MenuStatut, { props: { id: 'ADR-001', type: 'decision', statut: 'brouillon', atteignables: ['soumise'] }, global, attachTo: document.body })
     await w.find('button.declencheur').trigger('click')
     await w.find('[role="menuitem"]').trigger('click')
     await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/changerStatut', 'POST', { id: 'ADR-001', vers: 'propose' })
+    expect(ecrire).toHaveBeenCalledWith('commandes/changerStatut', 'POST', { id: 'ADR-001', vers: 'soumise' })
     w.unmount()
   })
 })
@@ -83,7 +83,7 @@ describe('onglet Décisions d\'un ADR', () => {
   afterEach(() => { vi.unstubAllGlobals() })
   const global = { plugins: [creerI18n()], components: { Carte, EtatVide, Tableau }, stubs: { FormulaireCommande: FormulaireFactice } }
   const fiche = {
-    id: 'ADR-002', type: 'adr', statut: 'propose', titre: 'x', sections: [], onglets: [],
+    id: 'ADR-002', type: 'decision', statut: 'soumise', titre: 'x', sections: [], onglets: [],
     brut: {
       validePar: 'c.bernard',
       trace: [

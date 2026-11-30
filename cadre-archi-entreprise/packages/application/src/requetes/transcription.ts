@@ -1,4 +1,4 @@
-import { err, ok, FOURNISSEURS_TRANSCRIPTION, type FournisseurTranscription, type PieceJointe, type RevId, type Result, type Transcription } from '@cadre/domaine'
+import { err, ok, FOURNISSEURS_TRANSCRIPTION, type FournisseurTranscription, type PieceJointe, type InstanceId, type Result, type Transcription } from '@cadre/domaine'
 import { charger, validation, type DepsEcriture, type ErreurCommande } from '../commandes/commun.ts'
 import type { SourcesTranscriptions } from '../ports/transcriptions.ts'
 import type { StockageDocuments } from '../ports/stockage-documents.ts'
@@ -23,10 +23,10 @@ export const lireTranscription = async (
 /** Requête : transcription d'une revue, pour l'architecte et le décideur. Une pièce illisible est une erreur, pas une absence. */
 export const lireTranscriptionRevue =
   (deps: DepsEcriture & { documents: StockageDocuments }) =>
-  async (entree: { revue: RevId }): Promise<Result<VueTranscription | null, ErreurCommande>> => {
+  async (entree: { revue: InstanceId }): Promise<Result<VueTranscription | null, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireTranscriptionRevue', entree.revue)
     if (!acces.ok) return acces
-    const revue = await charger(deps.depot, entree.revue, 'revue')
+    const revue = await charger(deps.depot, entree.revue, 'instance')
     return revue.ok ? lireTranscription(deps, revue.valeur) : revue
   }
 

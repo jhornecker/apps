@@ -12,21 +12,21 @@ const SPEC: ReadonlyArray<readonly [TypeObjet, string, TypeObjet]> = [
   ['initiative', 'vise', 'gap'],
   ['initiative', 'touche', 'application'],
   ['initiative', 'evaluee_sur', 'regle'],
-  ['adr', 'decide_pour', 'initiative'],
-  ['adr', 'inscrit_a', 'revue'],
-  ['adr', 'agit_sur', 'regle'],
-  ['adr', 'modifie', 'application'],
-  ['adr', 'accepte', 'nc'],
-  ['adr', 'remplace', 'adr'],
+  ['decision', 'decide_pour', 'initiative'],
+  ['decision', 'inscrit_a', 'instance'],
+  ['decision', 'agit_sur', 'regle'],
+  ['decision', 'modifie', 'application'],
+  ['decision', 'accepte', 'nc'],
+  ['decision', 'remplace', 'decision'],
   ['nc', 'viole', 'regle'],
   ['nc', 'concerne', 'initiative'],
   ['nc', 'concerne', 'application'],
   ['nc', 'remediee_par', 'gap'],
-  ['revue', 'traite', 'initiative'],
+  ['instance', 'traite', 'initiative'],
 ]
 
 const ID_PAR_TYPE: Record<TypeObjet, string> = {
-  regle: 'REG-SAAS-02', enjeu: 'ENJ-02', capacite: 'CAP-05', gap: 'G-03', application: 'APP-030', initiative: 'INI-009', adr: 'ADR-034', revue: 'REV-2026-12', nc: 'NC-014',
+  regle: 'REG-SAAS-02', enjeu: 'ENJ-02', capacite: 'CAP-05', gap: 'G-03', application: 'APP-030', initiative: 'INI-009', decision: 'ADR-034', instance: 'REV-2026-12', nc: 'NC-014',
 }
 
 /** Attributs minimaux valides de chaque type de lien. */
@@ -69,7 +69,7 @@ describe('table des couples', () => {
   })
 
   it('liste les liens qu’un type peut déclarer', () => {
-    expect(liensDeclarablesPar('adr').map(([, l]) => l).sort()).toEqual(['accepte', 'agit_sur', 'decide_pour', 'inscrit_a', 'modifie', 'remplace'])
+    expect(liensDeclarablesPar('decision').map(([, l]) => l).sort()).toEqual(['accepte', 'agit_sur', 'decide_pour', 'inscrit_a', 'modifie', 'remplace'])
     expect(liensDeclarablesPar('regle')).toEqual([])
     expect(liensDeclarablesPar('enjeu')).toEqual([['enjeu', 'vise', 'capacite']])
     expect(liensDeclarablesPar('capacite')).toEqual([])
@@ -94,7 +94,7 @@ describe('liens d’un objet', () => {
   })
 
   it('refuse un lien vers soi-même et un lien en double', () => {
-    const adr = SCHEMA_PAR_TYPE.adr.parse({
+    const adr = SCHEMA_PAR_TYPE.decision.parse({
       ...ADR,
       liens: [
         { type: 'remplace', cible: 'ADR-034' },
@@ -120,12 +120,12 @@ describe('liens d’un objet', () => {
 describe('sens inverse (liens entrants)', () => {
   const gap = SCHEMA_PAR_TYPE.gap.parse(GAP)
   const ini = SCHEMA_PAR_TYPE.initiative.parse(INITIATIVE)
-  const adr = SCHEMA_PAR_TYPE.adr.parse(ADR)
+  const adr = SCHEMA_PAR_TYPE.decision.parse(ADR)
 
   it('se déduit des objets sources, jamais d’un second fichier', () => {
     const entrants = liensEntrants([gap, ini, adr], ini.id)
     expect(entrants.map((e) => `${e.source}:${e.lien.type}`)).toEqual(['ADR-034:decide_pour'])
-    expect(entrants[0]?.sourceType).toBe('adr')
+    expect(entrants[0]?.sourceType).toBe('decision')
   })
 
   it('une cible sans lien entrant n’en a aucun', () => {

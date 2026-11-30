@@ -4,7 +4,7 @@ import {
   ok,
   typeDepuisId,
   verifierTransition,
-  type AdrId,
+  type DecisionId,
   type AppId,
   type DateIso,
   type GapId,
@@ -57,7 +57,7 @@ export const ouvrirNc =
 export type EntreeAccepterNcParDerogation = {
   nc: NcId
   /** ADR de dérogation, déjà accepté par le décideur. */
-  adr: AdrId
+  adr: DecisionId
   /** Date de revue de la dérogation : obligatoire si l'ADR ne la porte pas encore. */
   dateRevue?: DateIso | undefined
 }
@@ -75,15 +75,15 @@ export const accepterNcParDerogation =
     return enEcriture(async () => {
       const nc = await charger(deps.depot, entree.nc, 'nc')
       if (!nc.ok) return nc
-      const adr = await charger(deps.depot, entree.adr, 'adr')
+      const adr = await charger(deps.depot, entree.adr, 'decision')
       if (!adr.ok) return adr
-      if (adr.valeur.statut !== 'accepte') return err({ code: 'etat_incompatible', id: adr.valeur.id, statut: adr.valeur.statut })
+      if (adr.valeur.statut !== 'acceptee') return err({ code: 'etat_incompatible', id: adr.valeur.id, statut: adr.valeur.statut })
       const passage = verifierTransition('nc', nc.valeur.statut, 'acceptee')
       if (!passage.ok) return passage
       // Une dérogation ne vaut que pour la règle qu'elle déroge : l'ADR doit agir sur la règle violée par la NC.
       const violees = nc.valeur.liens.filter((l) => l.type === 'viole').map((l) => l.cible)
       if (!adr.valeur.liens.some((l) => l.type === 'agit_sur' && l.action === 'deroge' && violees.includes(l.cible))) {
-        return err(validation('adr', 'adr_ne_deroge_pas_a_la_regle'))
+        return err(validation('decision', 'adr_ne_deroge_pas_a_la_regle'))
       }
       const existant = adr.valeur.liens.find((l) => l.type === 'accepte' && l.cible === entree.nc)
       const dateRevue = entree.dateRevue ?? (existant?.type === 'accepte' ? existant.dateRevue : undefined)

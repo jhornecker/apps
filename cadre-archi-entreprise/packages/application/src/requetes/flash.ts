@@ -1,8 +1,8 @@
-import { compareDatesIso, ok, QUESTIONS_QUALIFICATION, type AdrId, type DateIso, type GapId, type IniId, type QuestionQualification, type Result } from '@cadre/domaine'
+import { compareDatesIso, ok, QUESTIONS_QUALIFICATION, type DecisionId, type DateIso, type GapId, type IniId, type QuestionQualification, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { dateProposition } from '../historique/proposition.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import { joursEntre, tous, type DepsRequete } from './commun.ts'
+import { joursEntre, tous, tousVisibles, type DepsRequete } from './commun.ts'
 
 export const SEUIL_ATTENTE_JOURS = 30
 
@@ -18,7 +18,7 @@ export type Flash = {
   }
   /** ADR proposés, les plus anciens d'abord. */
   aArbitrer: readonly {
-    adr: AdrId
+    adr: DecisionId
     titre: string
     attenteJours: number
     initiative: IniId | null
@@ -30,7 +30,7 @@ export type Flash = {
   /** Dette d'architecture, en NC : assumée (acceptées par dérogation), subie (ouvertes), en résorption (rattachées à un gap couvert ou résorbé). */
   dette: { assumee: number; subie: number; enResorption: number }
   /** ADR reportés au moins deux fois, avec le nombre de séances passées sans décision. */
-  sujetsReportes: readonly { adr: AdrId; titre: string; reports: number }[]
+  sujetsReportes: readonly { adr: DecisionId; titre: string; reports: number }[]
 }
 
 const FINALES = ['cloturee', 'abandonnee']
@@ -44,12 +44,12 @@ export const flash =
     const acces = autoriser(deps, 'flash')
     if (!acces.ok) return acces
     const jour: DateIso = deps.horloge.aujourdhui()
-    const [initiatives, adrs, ncs, gaps] = await Promise.all([tous(deps.index, 'initiative'), tous(deps.index, 'adr'), tous(deps.index, 'nc'), tous(deps.index, 'gap')])
+    const [initiatives, adrs, ncs, gaps] = await Promise.all([tous(deps.index, 'initiative'), tousVisibles(deps, 'decision'), tous(deps.index, 'nc'), tous(deps.index, 'gap')])
     const statutNc = new Map(ncs.map((n) => [n.id as string, n.statut]))
     const statutGap = new Map(gaps.map((g) => [g.id as string, g.statut]))
 
     const aArbitrer = []
-    for (const adr of adrs.filter((a) => a.statut === 'propose')) {
+    for (const adr of adrs.filter((a) => a.statut === 'soumise')) {
       const decide = adr.liens.find((l) => l.type === 'decide_pour')
       aArbitrer.push({
         adr: adr.id,
@@ -63,7 +63,7 @@ export const flash =
     }
     aArbitrer.sort((a, b) => b.attenteJours - a.attenteJours || a.adr.localeCompare(b.adr))
 
-    const derogations = adrs.filter((a) => a.statut === 'accepte' && a.liens.some((l) => l.type === 'accepte'))
+    const derogations = adrs.filter((a) => a.statut === 'acceptee' && a.liens.some((l) => l.type === 'accepte'))
     const echues = derogations.filter((a) => a.liens.some((l) => l.type === 'accepte' && compareDatesIso(l.dateRevue, jour) < 0 && statutNc.get(l.cible) !== 'levee'))
     const ouvertes = ncs.filter((n) => n.statut === 'ouverte')
 

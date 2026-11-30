@@ -50,28 +50,28 @@ describe('GererLien', () => {
   })
 
   it('ADR : liens gérables tant qu\'il n\'est pas décidé, plus ensuite', async () => {
-    for (const statut of ['brouillon', 'propose']) {
+    for (const statut of ['brouillon', 'soumise']) {
       const m = monde(); await m.poser(objets.adr({ statut }), objets.regle())
       expect((await lien(m, 'ADR-001', 'ajouter', { type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' })).ok, statut).toBe(true)
     }
-    for (const statut of ['accepte', 'refuse', 'remplace', 'deprecie']) {
+    for (const statut of ['acceptee', 'rejetee', 'remplacee', 'depreciee']) {
       const m = monde(); await m.poser(objets.adr({ statut }), objets.regle())
       expect(await lien(m, 'ADR-001', 'ajouter', { type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' }), statut).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
     }
   })
 
   it('ADR : une inscription à une revue ne se pose que sur une revue planifiée, sans issue ; une issue posée interdit la désinscription', async () => {
-    const m = monde(); await m.poser(objets.adr({ statut: 'propose' }), objets.revue(), objets.revue({ id: 'REV-2026-11', statut: 'ordre_du_jour_valide' }))
+    const m = monde(); await m.poser(objets.adr({ statut: 'soumise' }), objets.revue(), objets.revue({ id: 'REV-2026-11', statut: 'ordre_du_jour_valide' }))
     expect(await lien(m, 'ADR-001', 'ajouter', { type: 'inscrit_a', cible: 'REV-2026-11' })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
     expect(await lien(m, 'ADR-001', 'ajouter', { type: 'inscrit_a', cible: 'REV-2026-12', issue: 'accepte' })).toMatchObject({ ok: false, erreur: { detail: 'champ_non_modifiable' } })
     expect((await lien(m, 'ADR-001', 'ajouter', { type: 'inscrit_a', cible: 'REV-2026-12', ordre: 2 })).ok).toBe(true)
     expect((await lien(m, 'ADR-001', 'retirer', { type: 'inscrit_a', cible: 'REV-2026-12' })).ok).toBe(true)
-    const d = monde(); await d.poser(objets.adr({ statut: 'propose', liens: [{ type: 'inscrit_a', cible: 'REV-2026-12', ordre: 1, dureeMin: null, issue: 'reporte' }] }), objets.revue())
+    const d = monde(); await d.poser(objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: 'REV-2026-12', ordre: 1, dureeMin: null, issue: 'reporte' }] }), objets.revue())
     expect(await lien(d, 'ADR-001', 'retirer', { type: 'inscrit_a', cible: 'REV-2026-12' })).toMatchObject({ ok: false, erreur: { detail: 'lien_decision_prise' } })
   })
 
   it('les règles de cohérence s\'appliquent : un ADR bloquant proposé ne peut être lié à une initiative déjà décidée', async () => {
-    const m = monde(); await m.poser(objets.adr({ statut: 'propose' }), objets.initiative({ statut: 'decidee' }))
+    const m = monde(); await m.poser(objets.adr({ statut: 'soumise' }), objets.initiative({ statut: 'decidee' }))
     const r = await lien(m, 'ADR-001', 'ajouter', { type: 'decide_pour', cible: 'INI-001', bloquant: true, requisAvant: 'fin_instruction' })
     expect((await lien(m, 'ADR-001', 'ajouter', { type: 'decide_pour', cible: 'INI-001', bloquant: false, requisAvant: null })).ok).toBe(true)
     expect(r).toMatchObject({ ok: false, erreur: { code: 'adr_bloquant_non_tranche' } })
@@ -108,12 +108,12 @@ describe('GererLien', () => {
 
 describe('GererLien › accepte (non-conformités acceptées par dérogation)', () => {
   it('un ADR en préparation liste les NC qu\'il accepte, avec la date de revue ; une NC levée est refusée ; un ADR décidé ne le peut plus', async () => {
-    const m = monde(); await m.poser(objets.adr({ statut: 'propose' }), objets.nc(), objets.nc({ id: 'NC-002', statut: 'levee' }), objets.regle(), objets.initiative())
+    const m = monde(); await m.poser(objets.adr({ statut: 'soumise' }), objets.nc(), objets.nc({ id: 'NC-002', statut: 'levee' }), objets.regle(), objets.initiative())
     expect((await lien(m, 'ADR-001', 'ajouter', { type: 'accepte', cible: 'NC-001', dateRevue: '2027-06-30' })).ok).toBe(true)
     expect(await liens(m, 'ADR-001')).toContainEqual({ type: 'accepte', cible: 'NC-001', dateRevue: '2027-06-30' })
     expect(await lien(m, 'ADR-001', 'ajouter', { type: 'accepte', cible: 'NC-002', dateRevue: '2027-06-30' })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
     expect((await lien(m, 'ADR-001', 'retirer', { type: 'accepte', cible: 'NC-001' })).ok).toBe(true)
-    const d = monde(); await d.poser(objets.adr({ statut: 'accepte' }), objets.nc())
+    const d = monde(); await d.poser(objets.adr({ statut: 'acceptee' }), objets.nc())
     expect(await lien(d, 'ADR-001', 'ajouter', { type: 'accepte', cible: 'NC-001', dateRevue: '2027-06-30' })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
   })
 })
@@ -131,7 +131,7 @@ describe('GererLien › modifie', () => {
 
 describe('LireFiche › liensGerables', () => {
   it('rend les liens gérables selon le rôle et l\'état', async () => {
-    const a = monde(); await a.poser(objets.initiative(), objets.adr({ statut: 'accepte' }))
+    const a = monde(); await a.poser(objets.initiative(), objets.adr({ statut: 'acceptee' }))
     const f = await lireFiche(a.deps)({ id: 'INI-001' as never })
     expect(f.ok && f.valeur.liensGerables.map((l) => l.lien)).toEqual(['vise', 'touche', 'evaluee_sur'])
     const adrDecide = await lireFiche(a.deps)({ id: 'ADR-001' as never })

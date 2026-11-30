@@ -19,15 +19,15 @@
     "cloturee": "Clôturée",
     "abandonnee": "Abandonnée"
   },
-  "adr": {
+  "decision": {
     "brouillon": "Brouillon",
-    "propose": "Proposé",
-    "accepte": "Accepté",
-    "refuse": "Refusé",
-    "remplace": "Remplacé",
-    "deprecie": "Déprécié"
+    "soumise": "Soumise",
+    "acceptee": "Acceptée",
+    "rejetee": "Rejetée",
+    "remplacee": "Remplacée",
+    "depreciee": "Dépréciée"
   },
-  "revue": {
+  "instance": {
     "planifiee": "Planifiée",
     "ordre_du_jour_valide": "Ordre du jour validé",
     "tenue": "Tenue",

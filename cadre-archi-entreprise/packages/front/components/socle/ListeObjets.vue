@@ -26,6 +26,7 @@ const { libelleStatut } = useI18nStatut()
 const { etat: session } = useSession()
 const api = useApi()
 const { parametrage, charger: chargerParametrage, libelle: libellePortefeuille } = useParametrage()
+const { actives: extensions } = useExtensions()
 
 const config = computed(() => LISTES[props.rubrique])
 const lignes = ref<readonly Ligne[]>([])
@@ -35,7 +36,7 @@ const filtresVides = (): Record<string, string> => Object.fromEntries((LISTES[pr
 const filtres = ref<Record<string, string>>(filtresVides())
 const statut = ref('')
 const creer = ref(false)
-const creation = computed(() => (config.value ? creationVisible(config.value.type, session.value.roles) : undefined))
+const creation = computed(() => (config.value ? creationVisible(config.value.type, session.value.roles, extensions.value) : undefined))
 const codesStatut = computed<string[]>(() => {
   const statuts = (messages['fr']?.['statut'] ?? {}) as Record<string, Record<string, string>>
   return Object.keys(statuts[config.value?.type ?? ''] ?? {})
@@ -73,7 +74,7 @@ watch([statut, filtres, () => props.rubrique], () => charger(), { deep: true })
 const formater = (c: ChampVue): string => formaterChamp(c, { t, te, date, echeance, nombre, portefeuille: libellePortefeuille })
 /** Options d'un filtre : figées, ou tirées du paramétrage (portefeuilles ou origines). */
 const optionsFiltre = (f: FiltreListe): readonly { valeur: string; libelle: string }[] => {
-  if (f.kind === 'code') return f.options.map((o) => ({ valeur: o, libelle: te(`choix.${f.espace}.${o}`) ? t(`choix.${f.espace}.${o}`) : o }))
+  if (f.kind === 'code') return f.options.filter((o) => extensions.value.includes('architecture') || !(f.reservees ?? []).includes(o)).map((o) => ({ valeur: o, libelle: te(`choix.${f.espace}.${o}`) ? t(`choix.${f.espace}.${o}`) : o }))
   if (f.kind !== 'parametre') return []
   return f.source === 'portefeuilles'
     ? parametrage.value.portefeuilles.map((p) => ({ valeur: p.code, libelle: p.libelle }))

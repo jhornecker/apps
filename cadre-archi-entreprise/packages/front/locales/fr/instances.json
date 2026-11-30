@@ -1,0 +1,14 @@
+{
+  "agenda_titre": "Agenda des instances",
+  "agenda_vide_titre": "Aucune séance planifiée",
+  "agenda_vide_texte": "Planifiez une séance (comité de portefeuille, comité DSI, revue d'architecture) : une décision soumise y sera inscrite.",
+  "instance_du_portefeuille": "Instance du portefeuille :",
+  "prochaine": "Prochaine séance :",
+  "aucune_seance": "Aucune séance à venir : les décisions soumises ne seront inscrites nulle part.",
+  "alertes_titre": "Alertes de la décision",
+  "alerte": {
+    "aucune_seance_prevue": "Aucune séance à venir pour l'instance de cette décision : elle n'est inscrite nulle part.",
+    "portefeuille_inconnu": "Le portefeuille de cette décision n'existe pas dans le paramétrage."
+  },
+  "decisions_inscrites": "aucune décision | 1 décision | {n} décisions"
+}

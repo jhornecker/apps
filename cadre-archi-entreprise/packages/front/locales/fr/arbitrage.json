@@ -1,0 +1,20 @@
+{
+  "proposer": "Proposer un arbitrage",
+  "corps_vide": "Brouillon créé sans texte : rédigez-le avant de le soumettre.",
+  "titre": "Écart et options",
+  "options": "Options calculées",
+  "ecart": "Écart",
+  "ecart_inconnu": "non connu",
+  "jours": "{n} jour | {n} jours",
+  "nature": {
+    "dependance_non_tenue": "Dépendance non tenue",
+    "adherence_conflit": "Adhérence en conflit"
+  },
+  "option": {
+    "decaler": "Décaler",
+    "avancer": "Avancer",
+    "decouper": "Découper",
+    "abandonner": "Abandonner",
+    "deroger": "Assumer l'écart par une dérogation"
+  }
+}

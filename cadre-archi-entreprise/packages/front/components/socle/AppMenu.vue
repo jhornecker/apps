@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RUBRIQUES, type Rubrique } from '~/utils/menu'
+import { rubriquesVisibles, type Rubrique } from '~/utils/menu'
 
 /** Menu latéral : rubriques et badges de la spec ; en pied, l'état du LLM et de l'index (tirets tant qu'aucune route ne les expose). */
 const { t } = useI18n()
 const { badges } = useBadges()
+const { actives } = useExtensions()
 const route = useRoute()
-const groupe = (g: Rubrique['groupe']) => RUBRIQUES.filter((r) => r.groupe === g)
+const groupe = (g: Rubrique['groupe']) => rubriquesVisibles(actives.value).filter((r) => r.groupe === g)
 const actif = (r: Rubrique): boolean => route.path === r.route || route.path.startsWith(`${r.route}/`)
 const badgeDe = (r: Rubrique) => (r.badge ? badges.value[r.badge] : undefined)
 </script>
@@ -45,6 +46,32 @@ const badgeDe = (r: Rubrique) => (r.badge ? badges.value[r.badge] : undefined)
         </NuxtLink>
       </li>
     </ul>
+    <template v-if="groupe('extension').length > 0">
+      <p class="titre-groupe">
+        {{ t('navigation.extension_architecture') }}
+      </p>
+      <ul class="rubriques">
+        <li
+          v-for="r in groupe('extension')"
+          :key="r.cle"
+        >
+          <NuxtLink
+            :to="r.route"
+            class="entree"
+            :class="{ actif: actif(r) }"
+            :aria-current="actif(r) ? 'page' : undefined"
+          >
+            <span>{{ t(`navigation.${r.cle}`) }}</span>
+            <span
+              v-if="badgeDe(r)"
+              class="badge"
+              :class="{ alerte: badgeDe(r)?.alerte }"
+              :title="badgeDe(r)?.alerte ? t('navigation.badge_alerte', { n: badgeDe(r)?.valeur }) : undefined"
+            >{{ badgeDe(r)?.valeur }}</span>
+          </NuxtLink>
+        </li>
+      </ul>
+    </template>
     <p class="titre-groupe">
       {{ t('navigation.configuration') }}
     </p>

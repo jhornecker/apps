@@ -13,7 +13,7 @@ import { etiquette, suggestionExacte, urlReferences, type Reference } from '~/ut
 const NuxtLink = defineComponent({ props: { to: { type: String, required: true } }, setup: (p, { slots }) => () => h('a', { href: p.to }, slots['default']?.()) })
 const global = { plugins: [creerI18n()], stubs: { NuxtLink } }
 
-const R = (id: string, titre: string, extra: Partial<Reference> = {}): Reference => ({ id, type: id.startsWith('REG') ? 'regle' : 'revue', titre, statut: id.startsWith('REG') ? 'active' : 'planifiee', ...extra })
+const R = (id: string, titre: string, extra: Partial<Reference> = {}): Reference => ({ id, type: id.startsWith('REG') ? 'regle' : 'instance', titre, statut: id.startsWith('REG') ? 'active' : 'planifiee', ...extra })
 const REGLES = [R('REG-DON-01', 'Un référentiel maître par donnée'), R('REG-DON-02', 'Données hébergées dans l\'UE')]
 
 describe('utils des références', () => {
@@ -22,7 +22,7 @@ describe('utils des références', () => {
     expect(etiquette({ id: 'INI-006', titre: '' })).toBe('INI-006')
   })
   it('URL : types obligatoires, statuts et limite facultatifs, saisie encodée', () => {
-    expect(urlReferences('3 décembre', ['revue'], ['planifiee', 'ordre_du_jour_valide'], 8)).toBe('references?texte=3+d%C3%A9cembre&types=revue&statuts=planifiee%2Cordre_du_jour_valide&limite=8')
+    expect(urlReferences('3 décembre', ['instance'], ['planifiee', 'ordre_du_jour_valide'], 8)).toBe('references?texte=3+d%C3%A9cembre&types=instance&statuts=planifiee%2Cordre_du_jour_valide&limite=8')
     expect(urlReferences('', ['regle', 'gap'])).toBe('references?texte=&types=regle%2Cgap')
   })
   it('ID saisi en entier : reconnu sans tenir compte de la casse ; sinon rien', () => {
@@ -76,7 +76,7 @@ describe('useReferences', () => {
 
 describe('ReferenceRecherche', () => {
   beforeEach(() => {
-    vi.stubGlobal('useApi', () => ({ lire: async (chemin: string) => (chemin.includes('types=revue') ? REVUES : chemin.includes('texte=REG-DON-01') ? [REGLES[0]] : chemin.includes('texte=zzz') ? [] : REGLES) }))
+    vi.stubGlobal('useApi', () => ({ lire: async (chemin: string) => (chemin.includes('types=instance') ? REVUES : chemin.includes('texte=REG-DON-01') ? [REGLES[0]] : chemin.includes('texte=zzz') ? [] : REGLES) }))
   })
   afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
   const REVUES = [R('REV-2026-09', 'Revue de décembre', { date: '2026-12-03', instance: 'design_authority' })]
@@ -181,7 +181,7 @@ describe('ReferenceRecherche', () => {
 
   it('une revue se présente par sa date et son instance', async () => {
     vi.useFakeTimers()
-    const w = monter({ types: ['revue'], statuts: ['planifiee'] })
+    const w = monter({ types: ['instance'], statuts: ['planifiee'] })
     await taper(w, '3 décembre')
     expect(w.find('[role="option"]').text()).toContain('3 décembre 2026')
     expect(w.find('[role="option"]').text()).toContain('Design authority')
@@ -190,7 +190,7 @@ describe('ReferenceRecherche', () => {
 
   it('valeur fixe : « À la fin de l\'instruction » proposée avec les revues, retenue telle quelle (minuscules)', async () => {
     vi.useFakeTimers()
-    const w = monter({ types: ['revue'], fixes: ['fin_instruction'] })
+    const w = monter({ types: ['instance'], fixes: ['fin_instruction'] })
     await taper(w, 'fin')
     const options = w.findAll('[role="option"]')
     expect(options[0]?.text()).toBe('À la fin de l\'instruction')
@@ -203,7 +203,7 @@ describe('ReferenceRecherche', () => {
 
   it('valeur initiale fixe : retrouve son libellé sans appeler le serveur', async () => {
     vi.useFakeTimers()
-    const w = monter({ types: ['revue'], fixes: ['fin_instruction'], modelValue: 'fin_instruction' })
+    const w = monter({ types: ['instance'], fixes: ['fin_instruction'], modelValue: 'fin_instruction' })
     await flushPromises()
     expect((w.find('input').element as HTMLInputElement).value).toBe('À la fin de l\'instruction')
     w.unmount()
@@ -235,7 +235,7 @@ describe('configuration des formulaires', () => {
   it('« requis avant » : recherche de revue à venir, avec « fin d\'instruction » en valeur fixe', () => {
     const champs = [ACTIONS.initiative.find((a) => a.cle === 'rediger_adr'), ACTIONS.initiative.find((a) => a.cle === 'rediger_adr_assistant')].flatMap((a) => a?.champs.filter((c) => c.cle.endsWith('requisAvant')) ?? [])
     expect(champs).toHaveLength(2)
-    for (const c of champs) expect(c).toMatchObject({ kind: 'reference', types: ['revue'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] })
+    for (const c of champs) expect(c).toMatchObject({ kind: 'reference', types: ['instance'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] })
     const rediger = ACTIONS.initiative.find((a) => a.cle === 'rediger_adr') as ActionConfig
     expect(construireCorps(rediger, { titre: 'x', decideur: 'y', 'initiative.bloquant': true, 'initiative.requisAvant': 'fin_instruction' }, 'INI-001').corps).toMatchObject({ initiative: { requisAvant: 'fin_instruction' } })
     expect(construireCorps(rediger, { titre: 'x', decideur: 'y', 'initiative.bloquant': true, 'initiative.requisAvant': 'rev-2026-09' }, 'INI-001').corps).toMatchObject({ initiative: { requisAvant: 'REV-2026-09' } })

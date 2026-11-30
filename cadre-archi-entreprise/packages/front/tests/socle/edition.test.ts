@@ -24,7 +24,7 @@ describe('champs en édition', () => {
   it('règle et application passent par leur commande dédiée, à plat ; les autres par modifierObjet', () => {
     expect(commandeEdition('regle')).toEqual({ commande: 'modifierRegle', aplati: true })
     expect(commandeEdition('application')).toEqual({ commande: 'mettreAJourApplication', aplati: true })
-    for (const t of ['initiative', 'adr', 'gap', 'enjeu', 'nc', 'revue'] as const) expect(commandeEdition(t)).toEqual({ commande: 'modifierObjet', aplati: false })
+    for (const t of ['initiative', 'decision', 'gap', 'enjeu', 'nc', 'instance'] as const) expect(commandeEdition(t)).toEqual({ commande: 'modifierObjet', aplati: false })
   })
   it('chaque champ à choix déclare des options et un espace de traduction', () => {
     for (const champs of Object.values(CHAMPS_EDITION)) for (const c of champs.filter((x) => x.kind === 'choix')) expect((c.parametre !== undefined || c.options?.length) && c.espace, c.cle).toBeTruthy()
@@ -89,11 +89,11 @@ describe('construireModification', () => {
     expect(construireModification('initiative', champs, { ...base, 'valeur.cout.build': 'beaucoup' }, o).erreurs).toEqual([{ cle: 'valeur.cout.build', code: 'nombre_invalide' }])
   })
   it('un nombre invalide est une erreur ; une date reste une chaîne ISO', () => {
-    const rev: ObjetApi = { id: 'REV-2026-09', type: 'revue', titre: 'DA', statut: 'planifiee', instance: 'design_authority', date: '2026-12-03', dureeMin: 90, membres: ['a'], tags: [] }
-    const c = champsEnEdition('revue', ['date', 'dureeMin', 'membres'])
+    const rev: ObjetApi = { id: 'REV-2026-09', type: 'instance', titre: 'DA', statut: 'planifiee', organe: 'design_authority', date: '2026-12-03', dureeMin: 90, membres: ['a'], tags: [] }
+    const c = champsEnEdition('instance', ['date', 'dureeMin', 'membres'])
     const s = toutesSaisies(rev, c)
-    expect(construireModification('revue', c, { ...s, dureeMin: 'longtemps' }, rev).erreurs).toEqual([{ cle: 'dureeMin', code: 'nombre_invalide' }])
-    expect(construireModification('revue', c, { ...s, date: '2026-12-10', membres: 'a, b' }, rev).corps).toEqual({ id: 'REV-2026-09', champs: { date: '2026-12-10', membres: ['a', 'b'] } })
+    expect(construireModification('instance', c, { ...s, dureeMin: 'longtemps' }, rev).erreurs).toEqual([{ cle: 'dureeMin', code: 'nombre_invalide' }])
+    expect(construireModification('instance', c, { ...s, date: '2026-12-10', membres: 'a, b' }, rev).corps).toEqual({ id: 'REV-2026-09', champs: { date: '2026-12-10', membres: ['a', 'b'] } })
   })
   it('règle : corps à plat pour modifierRegle', () => {
     const r: ObjetApi = { id: 'REG-SAAS-02', type: 'regle', titre: 'Clause', statut: 'active', niveau: 'principe', force: 'obligatoire', verification: 'entretien', critere: 'x', applicabilite: ['saas'], source: null, corps: '' }

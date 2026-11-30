@@ -23,9 +23,9 @@ beforeEach(() => {
   appels.length = 0
   roles = ['architecte']
   reponses = {
-    'revues/REV-2026-12/transcription': { vue: null },
+    'instances/REV-2026-12/transcription': { vue: null },
     'transcriptions/fournisseurs': { fournisseurs: ['teams', 'manuel'], defaut: 'teams' },
-    'revues/REV-2026-12/invitation': { sujet: 'Invitation', texte: 'Cette séance est enregistrée et transcrite.' },
+    'instances/REV-2026-12/invitation': { sujet: 'Invitation', texte: 'Cette séance est enregistrée et transcrite.' },
   }
   vi.stubGlobal('useApi', () => ({
     lire: async (chemin: string) => {
@@ -68,7 +68,7 @@ describe('CarteTranscription', () => {
   })
 
   it('échappe le contenu d\'une transcription (aucun HTML interprété)', async () => {
-    reponses['revues/REV-2026-12/transcription'] = { vue: VUE }
+    reponses['instances/REV-2026-12/transcription'] = { vue: VUE }
     const w = monter()
     await flushPromises()
     await w.find('button.discret').trigger('click')
@@ -99,7 +99,7 @@ describe('CarteTranscription', () => {
 
   it('le décideur lit sans importer ni invitation', async () => {
     roles = ['decideur']
-    reponses['revues/REV-2026-12/transcription'] = { vue: VUE }
+    reponses['instances/REV-2026-12/transcription'] = { vue: VUE }
     const w = monter()
     await flushPromises()
     expect(w.find('form').exists()).toBe(false)
@@ -122,7 +122,7 @@ const PROPOSITIONS = {
     propositions: {
       modele: 'modele-test', versionPrompt: '1',
       issues: [
-        { adr: 'ADR-001', issue: 'accepte', citation: { segment: 2, extrait: "Nous acceptons <img src=x onerror=alert(1)>" }, motif: 'Décision <b>claire</b>', statut: 'propose', issueRetenue: null, taches: [], commentaire: '' },
+        { adr: 'ADR-001', issue: 'accepte', citation: { segment: 2, extrait: "Nous acceptons <img src=x onerror=alert(1)>" }, motif: 'Décision <b>claire</b>', statut: 'soumise', issueRetenue: null, taches: [], commentaire: '' },
         { adr: 'ADR-002', issue: 'reporte', citation: { segment: 3, extrait: 'il manque l\'étude' }, motif: 'Report', statut: 'retenue', issueRetenue: 'reporte', taches: [], commentaire: '' },
       ],
       actions: [{ libelle: 'Envoyer le compte rendu', responsable: '', echeance: null, citation: { segment: 4, extrait: 'enverra' }, statut: 'propose' }],
@@ -133,7 +133,7 @@ const monterPropositions = (statut = 'ordre_du_jour_valide') =>
   mount(PropositionsTranscription, { props: { revue: 'REV-2026-12', statut }, global: { plugins: [creerI18n()], components: { Carte, IdLink }, stubs: { NuxtLink: { template: '<a><slot /></a>' } } } })
 
 describe('PropositionsTranscription', () => {
-  beforeEach(() => { reponses['revues/REV-2026-12/propositions'] = PROPOSITIONS })
+  beforeEach(() => { reponses['instances/REV-2026-12/propositions'] = PROPOSITIONS })
 
   it('affiche issues citées et actions ; le contenu du modèle et de la transcription n\'est jamais du HTML', async () => {
     const w = monterPropositions()
@@ -201,12 +201,12 @@ describe('PropositionsTranscription', () => {
   })
 
   it('propositions obsolètes : alerte et pas de décision ; mode dégradé annoncé ; erreur traduite', async () => {
-    reponses['revues/REV-2026-12/propositions'] = { vue: { ...PROPOSITIONS.vue, obsolete: true } }
+    reponses['instances/REV-2026-12/propositions'] = { vue: { ...PROPOSITIONS.vue, obsolete: true } }
     const w = monterPropositions()
     await flushPromises()
     expect(w.find('[role="alert"]').text()).toContain('relancez les propositions')
     expect(w.findAll('button').some((b) => b.text() === 'Retenir')).toBe(false)
-    reponses['revues/REV-2026-12/propositions'] = { vue: null }
+    reponses['instances/REV-2026-12/propositions'] = { vue: null }
     reponses['commandes/proposerIssuesDepuisTranscription'] = { degrade: true, propositions: null }
     const d = monterPropositions()
     await flushPromises()
@@ -222,7 +222,7 @@ describe('PropositionsTranscription', () => {
 
 describe('import de passages en commentaires', () => {
   it('cocher des segments, choisir l\'objet, importer ; au plus 5 segments cochés', async () => {
-    reponses['revues/REV-2026-12/transcription'] = { vue: { ...VUE, transcription: { ...VUE.transcription, segments: Array.from({ length: 7 }, (_, i) => ({ locuteur: 'A', debut: null, texte: `Texte ${String(i)}` })) } } }
+    reponses['instances/REV-2026-12/transcription'] = { vue: { ...VUE, transcription: { ...VUE.transcription, segments: Array.from({ length: 7 }, (_, i) => ({ locuteur: 'A', debut: null, texte: `Texte ${String(i)}` })) } } }
     const w = monter()
     await flushPromises()
     await w.findAll('button').find((b) => b.text() === 'Voir le texte')?.trigger('click')

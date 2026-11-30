@@ -34,7 +34,7 @@ const LIBELLES: Readonly<Record<string, Libelles>> = {
     introResume: 'Voici ce qui demande votre attention cette semaine :',
     regle: {
       adr_avant_revue: (l) => `ADR attendu avant la revue ${l.revue} (${l.dateRevue}, ${jours(l.jours)})`,
-      revue_proche: (l) => `Revue ${l.revue} : ${l.dateRevue} (${jours(l.jours)})`,
+      revue_proche: (l) => `Instance ${l.revue} : ${l.dateRevue} (${jours(l.jours)})`,
       dossier_incomplet: (l) => `Dossier encore incomplet pour la revue ${l.revue} (${l.dateRevue}, ${jours(l.jours)})`,
     },
     pied: "Vous recevez ce message car vous êtes destinataire d'alertes Cadre. Vous pouvez les couper dans Paramétrage › Notifications.",

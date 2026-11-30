@@ -1,5 +1,5 @@
 import type { DateIso, DestinataireRole, RegleAlerte, ReglagesNotifications } from '@cadre/domaine'
-import { JOUR_MS, tous, type DepsRequete } from '../requetes/commun.ts'
+import { JOUR_MS, tous, tousVisibles, type DepsRequete } from '../requetes/commun.ts'
 
 /** Une alerte : un objet, la revue qui la motive, et les identifiants (IdP) de ceux qui doivent la recevoir. */
 export type Alerte = {
@@ -16,7 +16,7 @@ export type Alerte = {
 }
 
 const STATUTS_REVUE_A_VENIR: ReadonlySet<string> = new Set(['planifiee', 'ordre_du_jour_valide'])
-const STATUTS_ADR_ATTENDU: ReadonlySet<string> = new Set(['brouillon', 'propose'])
+const STATUTS_ADR_ATTENDU: ReadonlySet<string> = new Set(['brouillon', 'soumise'])
 const STATUTS_INITIATIVE_FERMES: ReadonlySet<string> = new Set(['cloturee', 'abandonnee'])
 
 const joursAvant = (jour: DateIso, date: DateIso): number => Math.round((Date.parse(date) - Date.parse(jour)) / JOUR_MS)
@@ -37,7 +37,7 @@ export const evaluerAlertes = async (
   jour: DateIso,
   architectes: readonly string[],
 ): Promise<readonly Alerte[]> => {
-  const [revues, adrs, initiatives] = await Promise.all([tous(deps.index, 'revue'), tous(deps.index, 'adr'), tous(deps.index, 'initiative')])
+  const [revues, adrs, initiatives] = await Promise.all([tousVisibles(deps, 'instance'), tousVisibles(deps, 'decision'), tous(deps.index, 'initiative')])
   const initiativeParId = new Map(initiatives.map((i) => [i.id as string, i]))
   const alertes: Alerte[] = []
 

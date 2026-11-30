@@ -16,7 +16,7 @@ const reglages = (surcharge: object = {}) => ({
   ...surcharge,
 })
 
-/** Revue dans 4 jours, ADR attendu (requis avant), initiative portée par m.martin. */
+/** Instance dans 4 jours, ADR attendu (requis avant), initiative portée par m.martin. */
 const dossier = async (m: Monde, adr: object = {}, ini: object = {}) => {
   await m.poser(
     objets.initiative({ porteur: 'm.martin', ...ini }),
@@ -64,7 +64,7 @@ describe('EnvoyerAlertes', () => {
 
   it('hors fenêtre ou ADR déjà décidé : pas d\'alerte ADR', async () => {
     const m = monde()
-    await dossier(m, { statut: 'accepte' })
+    await dossier(m, { statut: 'acceptee' })
     await m.parametrage.ecrireReglages(reglages({ revueProche: { actif: false }, dossierIncomplet: { actif: false } }) as never)
     expect((await lancer(m)).alertes).toBe(0)
     const m2 = monde()
@@ -174,7 +174,7 @@ describe('EnvoyerAlertes : exactitude des règles', () => {
 
   it('un ADR déjà tranché ne déclenche ni « revue proche » ni « dossier incomplet »', async () => {
     const m = monde()
-    await dossier(m, { statut: 'accepte' }, { completude: 0 })
+    await dossier(m, { statut: 'acceptee' }, { completude: 0 })
     await m.parametrage.ecrireReglages(reglages({ adrAvantRevue: { actif: false }, revueProche: { actif: true, delaiJours: 4, destinataires: ['decideur'] }, dossierIncomplet: { actif: true, delaiJours: 5, seuil: 7, destinataires: ['porteur'] } }) as never)
     expect((await lancer(m)).alertes).toBe(1) // la revue elle-même, mais personne n'est alerté pour l'ADR tranché
     expect(mailA(m, 'dsi@client.fr')).toHaveLength(0)

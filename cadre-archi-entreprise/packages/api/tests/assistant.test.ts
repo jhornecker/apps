@@ -71,7 +71,7 @@ describe('POST /commandes/genererBrouillonAdr', () => {
     const r = await post('genererBrouillonAdr', { initiative: 'INI-001', decideur: 'DSI', bloquant: true })
     expect(r.statusCode).toBe(200)
     expect(Objet.safeParse(r.json().adr).success).toBe(true)
-    expect(r.json()).toMatchObject({ degrade: false, adr: { id: 'ADR-001', statut: 'brouillon', generePar: 'assistant' } })
+    expect(r.json()).toMatchObject({ degrade: false, adr: { id: 'DEC-001', statut: 'brouillon', generePar: 'assistant' } })
   })
 
   it('crée le gabarit en mode dégradé et refuse un porteur', async () => {

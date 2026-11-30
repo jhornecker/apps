@@ -23,7 +23,7 @@ const formulaire = ref<ActionConfig | undefined>(undefined)
 const peutGerer = computed(() => aRole('architecte', 'decideur'))
 const trace = computed(() => (Array.isArray(props.fiche.brut['trace']) ? (props.fiche.brut['trace'] as EvenementAdrApi[]) : []))
 const taches = computed(() => (Array.isArray(props.fiche.brut['taches']) ? (props.fiche.brut['taches'] as TacheAdrApi[]) : []))
-const statut = (s: string): string => (te(`statut.adr.${s}`) ? t(`statut.adr.${s}`) : s)
+const statut = (s: string): string => (te(`statut.decision.${s}`) ? t(`statut.decision.${s}`) : s)
 const origine = (revue: string | null): string => (revue === null ? t('fiche.decisions.hors_seance') : t('fiche.decisions.en_seance', { revue }))
 
 const colonnesTrace = computed(() => [

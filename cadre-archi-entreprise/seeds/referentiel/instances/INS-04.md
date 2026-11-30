@@ -1,0 +1,27 @@
+---
+id: INS-04
+type: instance
+statut: planifiee
+type_instance: comite_dsi
+organe: null
+portefeuille: null
+date: 2027-01-21
+duree_min: 120
+membres:
+  - a.durand
+  - c.bernard
+  - k.leroy
+  - m.martin
+ordre_du_jour_valide_le: null
+pack_envoye_le: null
+actions: []
+titre: Comité DSI de janvier
+tags: []
+cree_le: 2026-10-01
+cree_par: a.durand
+modifie_le: 2026-11-25
+modifie_par: a.durand
+liens: []
+commentaires: []
+pieces_jointes: []
+---

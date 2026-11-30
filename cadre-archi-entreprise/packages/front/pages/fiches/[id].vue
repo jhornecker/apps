@@ -74,8 +74,8 @@ const enfantsVisibles = computed(() => parentCapacite.value !== undefined && niv
 const onglets = computed(() => [
   { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
   ...(fiche.value?.type === 'initiative' ? [{ cle: 'qualification', libelle: t('fiche.onglet.qualification') }, { cle: 'lots', libelle: t('fiche.onglet.lots'), compteur: Array.isArray(fiche.value.brut['lots']) ? fiche.value.brut['lots'].length : 0 }, { cle: 'schemas', libelle: t('fiche.onglet.schemas') }, { cle: 'decisions', libelle: t('fiche.onglet.decisions') }] : []),
-  ...(fiche.value?.type === 'revue' ? [{ cle: 'seance', libelle: t('fiche.onglet.seance') }] : []),
-  ...(fiche.value?.type === 'adr' ? [{ cle: 'decisions', libelle: t('fiche.onglet.decisions'), compteur: (Array.isArray(fiche.value.brut['taches']) ? (fiche.value.brut['taches'] as { statut: string }[]).filter((x) => x.statut === 'todo').length : 0) }] : []),
+  ...(fiche.value?.type === 'instance' ? [{ cle: 'seance', libelle: t('fiche.onglet.seance') }] : []),
+  ...(fiche.value?.type === 'decision' ? [{ cle: 'decisions', libelle: t('fiche.onglet.decisions'), compteur: (Array.isArray(fiche.value.brut['taches']) ? (fiche.value.brut['taches'] as { statut: string }[]).filter((x) => x.statut === 'todo').length : 0) }] : []),
   { cle: 'commentaires', libelle: t('fiche.onglet.commentaires'), compteur: fiche.value?.commentaires.length ?? 0 },
   { cle: 'documents', libelle: t('fiche.onglet.documents'), compteur: fiche.value?.piecesJointes.length ?? 0 },
   { cle: 'historique', libelle: t('fiche.onglet.historique') },
@@ -143,6 +143,15 @@ const type = computed(() => typeDeId(id.value))
           :id="fiche.id"
           :empreinte="fiche.empreinte ?? undefined"
         />
+        <AlertesDecision
+          v-if="!edition && fiche.type === 'decision'"
+          :id="fiche.id"
+          :empreinte="fiche.empreinte ?? undefined"
+        />
+        <BlocArbitrage
+          v-if="!edition && fiche.type === 'decision' && fiche.brut['arbitrage']"
+          :arbitrage="fiche.brut['arbitrage'] as never"
+        />
         <Carte
           v-if="!edition && fiche.attributs.length > 0"
           :titre="t('fiche.synthese.attributs')"
@@ -190,7 +199,7 @@ const type = computed(() => typeDeId(id.value))
           @change="charger"
         />
         <BlocJurisprudence
-          v-if="!edition && (fiche.type === 'regle' || fiche.type === 'adr')"
+          v-if="!edition && (fiche.type === 'regle' || fiche.type === 'decision')"
           :id="fiche.id"
         />
         <CitePar

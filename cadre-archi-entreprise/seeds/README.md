@@ -14,9 +14,9 @@ Dix objets de chaque type, sauf les capacités (129 objets au total, plus le fic
 | Capacités | `CAP-01` à `CAP-49` | carte POS fictive (thème assurance) : 3 zones, 6 quartiers, 12 îlots, 25 capacités métier, plus 3 orphelines (`CAP-47` à `CAP-49`, sans parent : bloc « Capacités orphelines ») ; servies par des applications (couverture), visées par des enjeux, ciblées par des gaps ; chaque couleur et chaque alerte de la carte y est représentée |
 | Gaps | `G-01` à `G-10` | ouverts, couvert, résorbé ; liés à un enjeu et à des applications |
 | Initiatives | `INI-001` à `INI-010` | de brouillon à clôturée, complétude de 0 à 10, évaluations de règles (conforme, écart, à confirmer) ; trois portefeuilles (`digital`, `finance`, `socle`) et cinq origines ; `INI-008` à rattacher, `INI-010` sans portefeuille ; des lots (`INI-001-L1`, `INI-004-L1`…) avec dépendances, un compteur qui garde l'ID d'un lot supprimé (`INI-004`) |
-| ADR | `ADR-001` à `ADR-010` | brouillons, proposés, acceptés, un remplacé par un autre, une dérogation qui accepte une NC |
+| Décisions | `ADR-001` à `ADR-010` (type `adr`, ID d'avant le registre), `DEC-011` (priorisation en brouillon), `DEC-012` (arbitrage soumis, inscrit au comité Digital, avec ses options calculées) | brouillons, soumises, acceptées, une remplacée par une autre, une dérogation qui accepte une NC |
 | Non-conformités | `NC-001` à `NC-010` | ouvertes, acceptée par dérogation, en remédiation, levées |
-| Revues | `REV-2026-01` à `REV-2026-09`, `REV-2027-01` | huit closes avec actions, une dans quelques jours (**3 décembre 2026**), une planifiée |
+| Instances | `INS-01` à `INS-04` (comités de portefeuille et comité DSI, instances des portefeuilles) ; revues d'architecture `REV-2026-01` à `REV-2026-09`, `REV-2027-01` | huit closes avec actions, une dans quelques jours (**3 décembre 2026**), une planifiée |
 
 Scénarios utiles à essayer :
 - **Arbitrage de l'ERP** (`INI-002`, `ADR-002`, `ADR-003`, `NC-001`) : un ADR proposé et un brouillon requis avant la revue du 3 décembre, une non-conformité majeure ouverte.

@@ -1,4 +1,4 @@
-import { err, ok, Transcription, FournisseurTranscription, type PieceJointe, type RevId, type Result } from '@cadre/domaine'
+import { err, ok, Transcription, FournisseurTranscription, type PieceJointe, type InstanceId, type Result } from '@cadre/domaine'
 import { joindrePiecesGenerees } from '../documents/pieces-generees.ts'
 import type { DemandeTranscription, SourcesTranscriptions } from '../ports/transcriptions.ts'
 import type { StockageDocuments } from '../ports/stockage-documents.ts'
@@ -13,7 +13,7 @@ export const REUNION_MAX = 2048
 export const FICHIER_TRANSCRIPTION_MAX = 5 * 1024 * 1024
 
 export type EntreeImporterTranscription = {
-  revue: RevId
+  revue: InstanceId
   fournisseur: FournisseurTranscription
   reunion?: string | undefined
   fichier?: { nom: string; contenu: Uint8Array } | undefined
@@ -52,7 +52,7 @@ export const importerTranscription =
       if (reunion === '' || reunion.length > REUNION_MAX) return err(validation('reunion', 'reunion_requise'))
       demande = { fournisseur: fournisseur.data, reunion }
     }
-    const revue = await charger(deps.depot, entree.revue, 'revue')
+    const revue = await charger(deps.depot, entree.revue, 'instance')
     if (!revue.ok) return revue
     if (revue.valeur.statut === 'planifiee') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
     const source = deps.transcriptions?.[fournisseur.data]
@@ -67,7 +67,7 @@ export const importerTranscription =
     if (!transcription.success) return err({ code: 'import_refuse', raison: 'illisible' })
 
     const jointes = await joindrePiecesGenerees(
-      deps, revue.valeur.id, 'revue',
+      deps, revue.valeur.id, 'instance',
       [{ nom: nomTranscription(revue.valeur.id), extension: '.md', contenu: transcriptionVersMarkdown(transcription.data) }],
       acces.valeur.id,
     )

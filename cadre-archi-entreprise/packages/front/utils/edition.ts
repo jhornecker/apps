@@ -42,7 +42,7 @@ export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>
     { ...sous('valeur.cout.devise', texte('valeur.cout.devise')), exemple: 'EUR' },
     CORPS,
   ],
-  adr: [texte('titre', true), texte('decideur', true), TAGS, CORPS],
+  decision: [texte('titre', true), texte('decideur', true), choix('typeInstance', 'type_instance', ['comite_portefeuille', 'comite_dsi', 'revue_architecture'], false), parametre('portefeuille', 'portefeuilles'), TAGS, CORPS],
   gap: [texte('titre', true), choix('priorite', 'priorite', ['basse', 'moyenne', 'haute']), long('etatActuel', true), long('etatCible', true), TAGS, CORPS],
   enjeu: [texte('titre', true), choix('origine', 'origine_enjeu', ['sdsi', 'initiative']), texte('porteur'), texte('indicateur'), nombre('horizon'), TAGS, CORPS],
   capacite: [
@@ -53,8 +53,9 @@ export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>
     texte('titre', true), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit']),
     texte('responsable'), date('echeance'), TAGS, CORPS,
   ],
-  revue: [
-    texte('titre', true), choix('instance', 'instance', ['design_authority', 'comite_architecture', 'revue_technique']), date('date', true),
+  instance: [
+    texte('titre', true), choix('typeInstance', 'type_instance', ['comite_portefeuille', 'comite_dsi', 'revue_architecture']), choix('organe', 'instance', ['design_authority', 'comite_architecture', 'revue_technique'], false),
+    parametre('portefeuille', 'portefeuilles'), date('date', true),
     nombre('dureeMin', true), liste('membres'), TAGS, CORPS,
   ],
   regle: [

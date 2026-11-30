@@ -1,5 +1,5 @@
 import type { Perimetre } from '@cadre/application'
-import { PREFIXE_PAR_TYPE, typeDepuisId, type TypeObjet } from '@cadre/domaine'
+import { motifIdDuType, typeDepuisId, type TypeObjet } from '@cadre/domaine'
 
 /**
  * Périmètre exposé par le serveur MCP. **Étendre le serveur à un autre type d'objet = ajouter une entrée ici** (un périmètre du
@@ -14,10 +14,10 @@ export type PerimetreMcp = {
   readonly exclus: readonly string[]
 }
 
-/** v1 (LLD L3-E01-F04) : initiatives et ADR, en lecture. `lire_schema` n'est pas dans la liste du LLD : exclu. */
+/** v1 (LLD L3-E01-F04) : initiatives et décisions, en lecture. `lire_schema` n'est pas dans la liste du LLD : exclu. */
 export const PERIMETRE_V1: PerimetreMcp = {
-  perimetres: ['initiatives', 'adr'],
-  types: ['initiative', 'adr'],
+  perimetres: ['initiatives', 'decisions'],
+  types: ['initiative', 'decision'],
   exclus: ['lire_schema'],
 }
 
@@ -89,11 +89,12 @@ export const restreindreSchema = (schema: Json, restriction: Restriction, types:
     if (items !== undefined && Array.isArray(items['enum'])) items['enum'] = items['enum'].filter(garder)
   } else if (restriction === 'id') {
     const p = objet(proprietes?.['id'])
-    const prefixes = types.map((t) => `^${PREFIXE_PAR_TYPE[t]}-`)
+    // Motif exact des ID de chaque type du périmètre (un type peut avoir plusieurs préfixes : `DEC-` et `ADR-` pour les décisions).
+    const motifs = types.map(motifIdDuType)
     if (p !== undefined && Array.isArray(p['anyOf'])) {
       p['anyOf'] = p['anyOf'].filter((s) => {
         const motif = objet(s)?.['pattern']
-        return typeof motif === 'string' && prefixes.some((pre) => motif.startsWith(pre))
+        return typeof motif === 'string' && motifs.includes(motif)
       })
     }
   }

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { Lien } from '../liens.ts'
-import { RevId } from '../id.ts'
+import { InstanceId } from '../id.ts'
 import { DateIso } from '../temps.ts'
 
 /** Identifiant de personne issu de l'IdP (`a.durand`) : texte non vide, sans espace de bord. */
@@ -12,7 +12,7 @@ export const Commentaire = z.strictObject({
   auteur: Personne,
   date: DateIso,
   /** `manuel`, ou l'ID de la revue dont la transcription est la source. */
-  source: z.union([z.literal('manuel'), RevId]),
+  source: z.union([z.literal('manuel'), InstanceId]),
   texte: texteNonVide,
 })
 export type Commentaire = z.infer<typeof Commentaire>

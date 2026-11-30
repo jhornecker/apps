@@ -64,6 +64,6 @@ describe('useI18nStatut', () => {
   const { libelleStatut } = avecI18n(useI18nStatut)
   it('traduit un code neutre et retombe sur le code s’il est inconnu', () => {
     expect(libelleStatut('initiative', 'en_instruction')).toBe('En instruction')
-    expect(libelleStatut('adr', 'inconnu')).toBe('inconnu')
+    expect(libelleStatut('decision', 'inconnu')).toBe('inconnu')
   })
 })

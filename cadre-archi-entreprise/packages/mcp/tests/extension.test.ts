@@ -29,7 +29,7 @@ describe('extension du périmètre : une entrée de configuration, pas de code',
   })
 
   it('ajouter un périmètre sans type n\'ouvre aucune donnée de plus (les types bornent les outils)', async () => {
-    const a = await demarrer({ perimetre: { perimetres: ['initiatives', 'adr', 'referentiel'], types: ['initiative', 'adr'], exclus: ['lire_schema'] } })
+    const a = await demarrer({ perimetre: { perimetres: ['initiatives', 'decisions', 'referentiel'], types: ['initiative', 'decision'], exclus: ['lire_schema'] } })
     await a.poser(objets.regle())
     expect((await a.avec(a.appel(1, 'lire_fiche', { id: 'REG-SAAS-02' }))).json<Rep>().error?.code).toBe(-32602)
   })

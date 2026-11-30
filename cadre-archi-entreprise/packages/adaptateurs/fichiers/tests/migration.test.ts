@@ -1,10 +1,10 @@
-import { cp, mkdtemp, mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, mkdir, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { HorlogeFixe } from '@cadre/application'
-import { ETAPES_MIGRATION, migrer, DepotFichiers } from '../src/index.ts'
+import { dossiersAMigrer, ETAPES_MIGRATION, migrer, DepotFichiers } from '../src/index.ts'
 
 const nettoyages: Array<() => Promise<void>> = []
 afterEach(async () => {
@@ -149,7 +149,7 @@ describe('migration : étape initiatives (L4-E01)', () => {
     nettoyages.push(() => rm(racine, { recursive: true, force: true }))
     const r = await migrer(racine, horloge())
     expect(r.entrees).toEqual([])
-    expect(ETAPES_MIGRATION.map((e) => e.code)).toEqual(['initiatives'])
+    expect(ETAPES_MIGRATION.map((e) => e.code)).toEqual(['initiatives', 'decisions_et_instances'])
     const autre = await migrer(racine, horloge(), { aBlanc: true, etapes: [{ code: 'test', appliquer: async () => [{ etape: 'test', id: 'X', action: 'renomme', detail: 'a>b' }] }] })
     expect(autre.resume.renomme).toBe(1)
   })
@@ -162,5 +162,202 @@ describe('migration : étape initiatives (L4-E01)', () => {
     expect(r.resume.modifie).toBe(0)
     expect(r.resume.ignore).toBe(10)
     expect(r.resume.a_saisir).toBe(2)
+  })
+})
+
+
+const ADR_MVP = (id: string, statut: string, extra = '') => `---
+id: ${id}
+type: adr
+statut: ${statut}
+decideur: DSI
+date_decision: null
+genere_par: null
+valide_par: null
+trace:
+  - date: 2026-10-01
+    auteur: c.bernard
+    nature: issue
+    issue: accepte
+    de: propose
+    vers: accepte
+    revue: REV-2026-09
+    motif: Conforme
+taches: []
+titre: Choix du SaaS ${id}
+tags: []
+cree_le: 2026-11-20
+cree_par: a.durand
+modifie_le: 2026-11-28
+modifie_par: a.durand
+liens:
+  - type: inscrit_a
+    cible: REV-2026-09
+    ordre: 1
+    duree_min: 20
+    issue: null
+${extra}---
+Corps de ${id}
+`
+const REVUE_MVP = (id: string) => `---
+id: ${id}
+type: revue
+statut: close
+instance: design_authority
+date: 2026-12-03
+duree_min: 90
+membres: [DSI]
+ordre_du_jour_valide_le: 2026-11-26
+pack_envoye_le: null
+actions: []
+titre: Design authority ${id}
+tags: []
+cree_le: 2026-11-20
+cree_par: a.durand
+modifie_le: 2026-11-28
+modifie_par: a.durand
+liens: []
+---
+Compte rendu de ${id}
+`
+
+const referentielMvp = async (): Promise<string> => {
+  const racine = await mkdtemp(join(tmpdir(), 'cadre-migration-'))
+  nettoyages.push(() => rm(racine, { recursive: true, force: true }))
+  await mkdir(join(racine, 'adr'), { recursive: true })
+  await mkdir(join(racine, 'revues'), { recursive: true })
+  await writeFile(join(racine, 'adr', 'ADR-001.md'), ADR_MVP('ADR-001', 'propose'))
+  await writeFile(join(racine, 'adr', 'ADR-002.md'), ADR_MVP('ADR-002', 'accepte'))
+  await writeFile(join(racine, 'revues', 'REV-2026-09.md'), REVUE_MVP('REV-2026-09'))
+  return racine
+}
+const existe = (chemin: string): Promise<boolean> => stat(chemin).then(() => true, () => false)
+
+describe('migration : étape decisions_et_instances (L4-E07)', () => {
+  it('déplace adr/ vers decisions/ et revues/ vers instances/, ID conservés, au nouveau format', async () => {
+    const racine = await referentielMvp()
+    const r = await migrer(racine, horloge(), { etapes: ETAPES_MIGRATION.filter((e) => e.code === 'decisions_et_instances') })
+    expect(r.entrees.filter((e) => e.action === 'erreur')).toEqual([])
+    expect(ids(r, 'renomme')).toEqual(['ADR-001', 'ADR-002', 'REV-2026-09'])
+    expect(ids(r, 'modifie')).toEqual(['ADR-001', 'ADR-002', 'REV-2026-09'])
+    expect(await existe(join(racine, 'adr'))).toBe(false)
+    expect(await existe(join(racine, 'revues'))).toBe(false)
+    const adr = await readFile(join(racine, 'decisions', 'ADR-001.md'), 'utf8')
+    expect(adr).toContain('type: decision')
+    expect(adr).toContain('type_decision: adr')
+    expect(adr).toContain('statut: soumise')
+    expect(adr).toContain('de: soumise')
+    expect(adr).toContain('vers: acceptee')
+    expect(adr).toContain('issue: accepte') // les codes d'issue ne changent pas
+    expect(adr).toContain('Corps de ADR-001')
+    expect(await readFile(join(racine, 'decisions', 'ADR-002.md'), 'utf8')).toContain('statut: acceptee')
+    const revue = await readFile(join(racine, 'instances', 'REV-2026-09.md'), 'utf8')
+    expect(revue).toContain('type: instance')
+    expect(revue).toContain('type_instance: revue_architecture')
+    expect(revue).toContain('organe: design_authority')
+    expect(revue).not.toMatch(/^instance:/m)
+    expect(revue).toContain('Compte rendu de REV-2026-09')
+  })
+
+  it('l\'objet migré est lu par le dépôt, son historique garde l\'état d\'avant, le journal est écrit', async () => {
+    const racine = await referentielMvp()
+    const r = await migrer(racine, horloge())
+    expect(r.fichierJournal).not.toBeNull()
+    const depot = new DepotFichiers(racine, horloge())
+    const lu = await depot.lire('ADR-001' as never)
+    expect(lu).toMatchObject({ ok: true, valeur: { type: 'decision', typeDecision: 'adr', statut: 'soumise' } })
+    expect((await depot.lister('decision')).map((o) => o.id)).toEqual(['ADR-001', 'ADR-002'])
+    expect((await depot.lister('instance')).map((o) => o.id)).toEqual(['REV-2026-09'])
+    const versions = await depot.versions('ADR-001' as never)
+    expect(versions).toHaveLength(1)
+    const ancienne = await depot.lireVersion('ADR-001' as never, versions[0]?.ref ?? '')
+    expect(ancienne).toMatchObject({ ok: true, valeur: { statut: 'soumise' } }) // relue au format tolérant
+    expect(await readFile(join(racine, '_historique', 'ADR-001', versions[0]?.ref + '.md'), 'utf8')).toContain('type: adr')
+  })
+
+  it('idempotent : un second passage ne trouve rien à faire', async () => {
+    const racine = await referentielMvp()
+    await migrer(racine, horloge())
+    const second = await migrer(racine, horloge())
+    expect(second.entrees).toEqual([])
+    expect(second.resume).toEqual({ modifie: 0, renomme: 0, ignore: 0, erreur: 0, a_saisir: 0 })
+  })
+
+  it('à blanc : rien n\'est écrit, ni déplacé, ni journalisé ; le rapport dit ce qui serait fait', async () => {
+    const racine = await referentielMvp()
+    const r = await migrer(racine, horloge(), { aBlanc: true })
+    expect(r.fichierJournal).toBeNull()
+    expect(ids(r, 'renomme')).toEqual(['ADR-001', 'ADR-002', 'REV-2026-09'])
+    expect(ids(r, 'modifie')).toEqual(['ADR-001', 'ADR-002', 'REV-2026-09'])
+    expect(await readFile(join(racine, 'adr', 'ADR-001.md'), 'utf8')).toContain('type: adr')
+    expect(await existe(join(racine, 'decisions'))).toBe(false)
+    expect(await existe(join(racine, '_historique'))).toBe(false)
+    expect(await existe(join(racine, '_migrations'))).toBe(false)
+  })
+
+  it('un fichier illisible est journalisé et laissé intact, les autres sont migrés ; la cible existante n\'est jamais écrasée', async () => {
+    const racine = await referentielMvp()
+    await writeFile(join(racine, 'adr', 'ADR-003.md'), 'pas un en-tête')
+    await mkdir(join(racine, 'decisions'), { recursive: true })
+    await writeFile(join(racine, 'decisions', 'ADR-002.md'), 'déjà là')
+    const r = await migrer(racine, horloge())
+    expect(r.entrees.filter((e) => e.action === 'erreur').map((e) => [e.id, e.detail])).toEqual([['ADR-002', 'cible_existante'], ['ADR-003', 'en_tete_illisible']])
+    expect(await readFile(join(racine, 'adr', 'ADR-003.md'), 'utf8')).toBe('pas un en-tête')
+    expect(await readFile(join(racine, 'adr', 'ADR-002.md'), 'utf8')).toContain('type: adr')
+    expect(await readFile(join(racine, 'decisions', 'ADR-002.md'), 'utf8')).toBe('déjà là')
+    expect(await readFile(join(racine, 'decisions', 'ADR-001.md'), 'utf8')).toContain('type: decision')
+    expect(await existe(join(racine, 'adr'))).toBe(true) // pas vide : il reste des fichiers
+  })
+
+  it('un lien symbolique n\'est jamais suivi', async () => {
+    const racine = await referentielMvp()
+    const dehors = await mkdtemp(join(tmpdir(), 'cadre-dehors-'))
+    nettoyages.push(() => rm(dehors, { recursive: true, force: true }))
+    await writeFile(join(dehors, 'secret.md'), ADR_MVP('ADR-009', 'propose'))
+    await symlink(join(dehors, 'secret.md'), join(racine, 'adr', 'ADR-009.md'))
+    const r = await migrer(racine, horloge())
+    expect(r.entrees.filter((e) => e.id === 'ADR-009')).toEqual([{ etape: 'decisions_et_instances', id: 'ADR-009', action: 'erreur', detail: 'lien_symbolique' }])
+    expect(await existe(join(racine, 'decisions', 'ADR-009.md'))).toBe(false)
+  })
+
+  it('reprend après un plantage entre le déplacement et la réécriture', async () => {
+    const racine = await referentielMvp()
+    await mkdir(join(racine, 'decisions'), { recursive: true })
+    await cp(join(racine, 'adr', 'ADR-001.md'), join(racine, 'decisions', 'ADR-001.md'))
+    await rm(join(racine, 'adr', 'ADR-001.md'))
+    const r = await migrer(racine, horloge())
+    expect(r.entrees.find((e) => e.id === 'ADR-001')).toMatchObject({ action: 'modifie' })
+    expect(await readFile(join(racine, 'decisions', 'ADR-001.md'), 'utf8')).toContain('type: decision')
+  })
+
+  it('la corbeille de l\'ancien type rejoint celle du nouveau, sans écraser', async () => {
+    const racine = await referentielMvp()
+    await mkdir(join(racine, '_corbeille', 'adr'), { recursive: true })
+    await writeFile(join(racine, '_corbeille', 'adr', 'ADR-099.md'), ADR_MVP('ADR-099', 'brouillon'))
+    const r = await migrer(racine, horloge())
+    expect(r.entrees.find((e) => e.id === '_corbeille/adr')).toMatchObject({ action: 'renomme' })
+    expect(await existe(join(racine, '_corbeille', 'decisions', 'ADR-099.md'))).toBe(true)
+    expect(await existe(join(racine, '_corbeille', 'adr'))).toBe(false)
+  })
+
+  it('le référentiel migré garde une trace de journal sans contenu', async () => {
+    const racine = await referentielMvp()
+    const r = await migrer(racine, horloge())
+    const journal = await readFile(r.fichierJournal ?? '', 'utf8')
+    expect(journal).not.toContain('Corps de')
+    expect(journal).toContain('adr_vers_decision')
+    expect(journal).toContain('revue_vers_instance')
+  })
+})
+
+describe('dossiersAMigrer : avertissement au démarrage', () => {
+  it('signale les anciens dossiers qui contiennent encore des fichiers, pas ceux qui sont vides ou absents', async () => {
+    const racine = await referentielMvp()
+    expect(await dossiersAMigrer(racine)).toEqual(['adr', 'revues'])
+    await migrer(racine, horloge())
+    expect(await dossiersAMigrer(racine)).toEqual([])
+    const vide = await mkdtemp(join(tmpdir(), 'cadre-migration-'))
+    nettoyages.push(() => rm(vide, { recursive: true, force: true }))
+    expect(await dossiersAMigrer(vide)).toEqual([])
   })
 })

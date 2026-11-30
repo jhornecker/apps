@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { DateIso } from './temps.ts'
-import { AdrId, ObjetId } from './id.ts'
+import { DecisionId, ObjetId } from './id.ts'
 import { LotIniId as IdLotInitiative } from './lots.ts'
 import { Personne } from './objets/commun.ts'
 
@@ -79,7 +79,7 @@ export const ObjetPrepare = z.strictObject({
   source: SourceObjet.nullable().default(null),
   signaux: z.array(Signal).default([]),
   /** ADR de l'arbitrage (statut `arbitre`). */
-  adr: AdrId.nullable().default(null),
+  adr: DecisionId.nullable().default(null),
 })
 export type ObjetPrepare = z.infer<typeof ObjetPrepare>
 

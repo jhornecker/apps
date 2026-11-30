@@ -11,9 +11,9 @@ const peupler = async (m: Monde) => {
     objets.initiative({ id: 'INI-001', titre: 'Portail distributeurs' }),
     objets.initiative({ id: 'INI-006', titre: 'Référentiel client unique' }),
     objets.application({ id: 'APP-001', titre: 'ERP gestion commerciale' }),
-    objets.revue({ id: 'REV-2026-09', date: '2026-12-03', instance: 'design_authority', titre: 'Revue de décembre' }),
-    objets.revue({ id: 'REV-2027-01', date: '2027-01-14', instance: 'comite_architecture', statut: 'planifiee', titre: 'Comité de janvier' }),
-    objets.revue({ id: 'REV-2026-08', date: '2026-10-08', instance: 'design_authority', statut: 'close', titre: 'Revue d\'octobre' }),
+    objets.revue({ id: 'REV-2026-09', date: '2026-12-03', organe: 'design_authority', titre: 'Instance de décembre' }),
+    objets.revue({ id: 'REV-2027-01', date: '2027-01-14', organe: 'comite_architecture', statut: 'planifiee', titre: 'Comité de janvier' }),
+    objets.revue({ id: 'REV-2026-08', date: '2026-10-08', organe: 'design_authority', statut: 'close', titre: 'Instance d\'octobre' }),
   )
 }
 const chercher = async (m: Monde, entree: Parameters<ReturnType<typeof chercherReferences>>[0]) => {
@@ -31,8 +31,8 @@ describe('ChercherReferences : revues sans saisie', () => {
       objets.revue({ id: 'REV-2026-09', date: '2026-12-03' }),
       objets.revue({ id: 'REV-2027-01', date: '2027-01-14', statut: 'planifiee' }),
     )
-    expect(await chercher(m, { texte: '', types: ['revue'] })).toEqual(['REV-2026-09', 'REV-2027-01', 'REV-2026-08', 'REV-2026-01'])
-    expect(await chercher(m, { texte: '', types: ['revue'], limite: 2 })).toEqual(['REV-2026-09', 'REV-2027-01'])
+    expect(await chercher(m, { texte: '', types: ['instance'] })).toEqual(['REV-2026-09', 'REV-2027-01', 'REV-2026-08', 'REV-2026-01'])
+    expect(await chercher(m, { texte: '', types: ['instance'], limite: 2 })).toEqual(['REV-2026-09', 'REV-2027-01'])
   })
 })
 
@@ -67,23 +67,23 @@ describe('ChercherReferences', () => {
   it('une revue se retrouve par sa date, écrite comme on la dit, et par son instance', async () => {
     const m = monde(); await peupler(m)
     for (const saisie of ['2026-12', '2026-12-03', '3 décembre', '3 decembre 2026', 'décembre', 'design']) {
-      const ids = await chercher(m, { texte: saisie, types: ['revue'], statuts: ['planifiee', 'ordre_du_jour_valide'] })
+      const ids = await chercher(m, { texte: saisie, types: ['instance'], statuts: ['planifiee', 'ordre_du_jour_valide'] })
       expect(ids, saisie).toContain('REV-2026-09')
       expect(ids, saisie).not.toContain('REV-2026-08')
     }
-    expect(await chercher(m, { texte: 'janvier', types: ['revue'] })).toEqual(['REV-2027-01'])
-    expect(await chercher(m, { texte: 'comite', types: ['revue'] })).toEqual(['REV-2027-01'])
+    expect(await chercher(m, { texte: 'janvier', types: ['instance'] })).toEqual(['REV-2027-01'])
+    expect(await chercher(m, { texte: 'comite', types: ['instance'] })).toEqual(['REV-2027-01'])
   })
 
   it('rend la date et l\'instance d\'une revue', async () => {
     const m = monde(); await peupler(m)
-    const r = await chercherReferences(m.deps)({ texte: 'REV-2026-09', types: ['revue'] })
-    expect(r.ok && r.valeur[0]).toMatchObject({ id: 'REV-2026-09', date: '2026-12-03', instance: 'design_authority', titre: 'Revue de décembre' })
+    const r = await chercherReferences(m.deps)({ texte: 'REV-2026-09', types: ['instance'] })
+    expect(r.ok && r.valeur[0]).toMatchObject({ id: 'REV-2026-09', date: '2026-12-03', instance: 'design_authority', titre: 'Instance de décembre' })
   })
 
   it('saisie vide : les premiers objets, revues dans l\'ordre des dates, plafond respecté', async () => {
     const m = monde(); await peupler(m)
-    expect(await chercher(m, { texte: '', types: ['revue'], statuts: ['planifiee', 'ordre_du_jour_valide'] })).toEqual(['REV-2026-09', 'REV-2027-01'])
+    expect(await chercher(m, { texte: '', types: ['instance'], statuts: ['planifiee', 'ordre_du_jour_valide'] })).toEqual(['REV-2026-09', 'REV-2027-01'])
     expect(await chercher(m, { texte: '', types: ['regle'], limite: 2 })).toEqual(['REG-DON-01', 'REG-DON-02'])
     await m.poser(...Array.from({ length: 30 }, (_, i) => objets.regle({ id: `REG-BLD-${String(i + 10)}`, titre: `Règle ${String(i)}` })))
     expect((await chercher(m, { texte: '', types: ['regle'], limite: 500 })).length).toBe(REFERENCES_MAX)

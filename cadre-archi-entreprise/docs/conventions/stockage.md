@@ -3,7 +3,7 @@
 ## Référentiel : un répertoire de fichiers `.md`
 
 - Un fichier par objet : en-tête YAML (front matter) + corps markdown.
-- Un dossier par type : `initiatives/`, `adr/`, `regles/`, `gaps/`, `enjeux/`, `capacites/`, `applications/`, `nc/`, `revues/`.
+- Un dossier par type : `initiatives/`, `decisions/`, `regles/`, `gaps/`, `enjeux/`, `capacites/`, `applications/`, `nc/`, `instances/` (avant L4-E07 : `adr/` et `revues/`, migrés par `pnpm migrer`, ID conservés ; voir `docs/adr/ADR-PROJET-id-decisions-et-instances.md`).
 - `documents/<ID>/` pour les pièces jointes, `parametrage/` pour schémas d'affichage, thèmes, notifications, prompts.
 - **Pas de Git** dans le référentiel.
 

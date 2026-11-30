@@ -2,7 +2,7 @@ import { err, ok, type Result } from './result.ts'
 import type { ErreurMetier } from './erreur.ts'
 import type { TypeObjet } from './id.ts'
 import type { z } from 'zod'
-import { StatutAdr } from './objets/adr.ts'
+import { StatutDecision } from './objets/decision.ts'
 import { StatutApplication } from './objets/application.ts'
 import { StatutCapacite } from './objets/capacite.ts'
 import { StatutEnjeu } from './objets/enjeu.ts'
@@ -10,7 +10,7 @@ import { StatutGap } from './objets/gap.ts'
 import { StatutInitiative } from './objets/initiative.ts'
 import { StatutNc } from './objets/nc.ts'
 import { StatutRegle } from './objets/regle.ts'
-import { StatutRevue } from './objets/revue.ts'
+import { StatutInstance } from './objets/instance.ts'
 
 type Statut<T extends TypeObjet> = z.infer<(typeof SCHEMA_STATUT)[T]>
 
@@ -21,8 +21,8 @@ const SCHEMA_STATUT = {
   gap: StatutGap,
   application: StatutApplication,
   initiative: StatutInitiative,
-  adr: StatutAdr,
-  revue: StatutRevue,
+  decision: StatutDecision,
+  instance: StatutInstance,
   nc: StatutNc,
 } as const satisfies Record<TypeObjet, z.ZodType>
 
@@ -72,15 +72,15 @@ export const TRANSITIONS = {
     cloturee: [],
     abandonnee: [],
   },
-  adr: {
-    brouillon: ['propose'],
-    propose: ['accepte', 'refuse', 'brouillon'],
-    accepte: ['remplace', 'deprecie'],
-    refuse: [],
-    remplace: [],
-    deprecie: [],
+  decision: {
+    brouillon: ['soumise'],
+    soumise: ['acceptee', 'rejetee', 'brouillon'],
+    acceptee: ['remplacee', 'depreciee'],
+    rejetee: [],
+    remplacee: [],
+    depreciee: [],
   },
-  revue: {
+  instance: {
     planifiee: ['ordre_du_jour_valide'],
     ordre_du_jour_valide: ['tenue', 'planifiee'],
     tenue: ['close'],

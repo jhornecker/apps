@@ -17,6 +17,14 @@ describe('configuration', () => {
     expect(c.oidc.claimGroupes).toBe('groups')
   })
 
+  it('extensions actives : architecture par défaut, liste paramétrable, code inconnu refusé', async () => {
+    expect((await lireConfiguration(new ConfigurationMemoire(valide))).extensions).toEqual(['architecture'])
+    expect((await lireConfiguration(new ConfigurationMemoire({ ...valide, CADRE_EXTENSIONS: 'aucune' }))).extensions).toEqual([])
+    const e = await lireConfiguration(new ConfigurationMemoire({ ...valide, CADRE_EXTENSIONS: 'architecture,magie' })).catch((x: unknown) => x)
+    expect(e).toBeInstanceOf(ErreurDemarrage)
+    expect((e as Error).message).toContain('CADRE_EXTENSIONS')
+  })
+
   it('refuse le démarrage avec la liste des paramètres manquants', async () => {
     const e = await lireConfiguration(new ConfigurationMemoire({})).catch((x: unknown) => x)
     expect(e).toBeInstanceOf(ErreurDemarrage)

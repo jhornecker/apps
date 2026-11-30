@@ -13,7 +13,7 @@ applicabilite:
 source: Cadre d'architecture Distrinova 2026
 origine: architecte
 version: 1
-titre: Revue de code et tests automatisés
+titre: Instance de code et tests automatisés
 tags: []
 cree_le: 2026-01-20
 cree_par: a.durand

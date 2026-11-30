@@ -4,7 +4,7 @@ import type { ErreurCommande } from '../commandes/commun.ts'
 import type { OutilModele } from '../ports/conversation.ts'
 import { PERMISSIONS, type Action } from '../securite/permissions.ts'
 import type { listerVersions } from '../historique/usecases.ts'
-import type { adrEnAttente } from '../requetes/adr-en-attente.ts'
+import type { decisionsEnAttente } from '../requetes/decisions-en-attente.ts'
 import type { carteCapacites } from '../requetes/carte-capacites.ts'
 import type { consulterConnaissance } from '../requetes/connaissance.ts'
 import type { lireFiche} from '../requetes/fiche.ts';
@@ -36,14 +36,14 @@ export type CasOutils = {
   matriceGaps: ReturnType<typeof matriceGaps>
   carteCapacites: ReturnType<typeof carteCapacites>
   matriceTime: ReturnType<typeof matriceTime>
-  adrEnAttente: ReturnType<typeof adrEnAttente>
+  decisionsEnAttente: ReturnType<typeof decisionsEnAttente>
   lireJurisprudence: ReturnType<typeof lireJurisprudence>
   lireSchema: ReturnType<typeof lireSchema>
   listerVersions: ReturnType<typeof listerVersions>
   consulterConnaissance: ReturnType<typeof consulterConnaissance>
 }
 
-export const PERIMETRES = ['initiatives', 'adr', 'referentiel', 'vues', 'connaissance'] as const
+export const PERIMETRES = ['initiatives', 'decisions', 'referentiel', 'vues', 'connaissance'] as const
 export type Perimetre = (typeof PERIMETRES)[number]
 
 export type OutilRegistre = {
@@ -85,7 +85,7 @@ const outil = <E extends z.ZodType>(d: Def<E>): OutilRegistre => ({
 
 const coupe = (s: string, max: number): string => (s.length > max ? `${s.slice(0, max)}…` : s)
 
-const REFS = ['initiatives', 'adr', 'referentiel'] as const satisfies readonly Perimetre[]
+const REFS = ['initiatives', 'decisions', 'referentiel'] as const satisfies readonly Perimetre[]
 
 /** Fiche allégée : l'essentiel de l'objet, ses liens avec le titre de leur cible, jamais les pièces jointes ni les jetons. */
 const projeterFiche = (f: Fiche): unknown => ({
@@ -149,7 +149,7 @@ const OUTILS: readonly OutilRegistre[] = [
     description: "Le Flash de l'accueil : initiatives en instruction, décisions à arbitrer, dérogations échues, non-conformités ouvertes, couverture des gaps, dette d'architecture, sujets reportés.",
     entree: vide,
     action: 'flash',
-    perimetres: ['vues', 'initiatives', 'adr'],
+    perimetres: ['vues', 'initiatives', 'decisions'],
     lancer: (c) => c.flash(),
   }),
   outil({
@@ -178,18 +178,18 @@ const OUTILS: readonly OutilRegistre[] = [
   }),
   outil({
     nom: 'adr_en_attente',
-    description: "Les ADR proposés qui attendent une décision, groupés par enjeu ou par revue, avec l'ancienneté et le caractère bloquant.",
-    entree: z.strictObject({ groupe: z.enum(['enjeu', 'revue']) }),
-    action: 'adrEnAttente',
-    perimetres: ['adr', 'vues'],
-    lancer: (c, e) => c.adrEnAttente(e),
+    description: "Les décisions soumises qui attendent une issue, groupées par enjeu ou par séance d'instance, avec l'ancienneté et le caractère bloquant.",
+    entree: z.strictObject({ groupe: z.enum(['enjeu', 'instance']) }),
+    action: 'decisionsEnAttente',
+    perimetres: ['decisions', 'vues'],
+    lancer: (c, e) => c.decisionsEnAttente(e),
   }),
   outil({
     nom: 'lire_jurisprudence',
     description: "La jurisprudence d'une règle, d'un ADR ou d'une initiative : décisions déjà rendues sur les mêmes règles, et décisions comparables.",
     entree: z.strictObject({ id: ObjetId }),
     action: 'lireJurisprudence',
-    perimetres: ['adr', 'initiatives'],
+    perimetres: ['decisions', 'initiatives'],
     lancer: (c, e) => c.lireJurisprudence(e),
   }),
   outil({

@@ -1,4 +1,4 @@
-import type { AdrId, IniId, NcId, TypeObjet } from './id.ts'
+import type { DecisionId, IniId, NcId, TypeObjet } from './id.ts'
 
 export type RaisonImportRefuse =
   | 'format'
@@ -31,11 +31,13 @@ export type ErreurMetier =
   | { readonly code: 'lien_couple_interdit'; readonly source: TypeObjet; readonly lien: string; readonly cible: string }
   | { readonly code: 'lien_vers_soi_meme'; readonly lien: string; readonly cible: string }
   | { readonly code: 'lien_en_double'; readonly lien: string; readonly cible: string }
-  | { readonly code: 'adr_bloquant_non_tranche'; readonly initiative: IniId; readonly adrs: readonly AdrId[] }
+  | { readonly code: 'adr_bloquant_non_tranche'; readonly initiative: IniId; readonly adrs: readonly DecisionId[] }
   | { readonly code: 'nc_acceptee_sans_adr'; readonly nc: NcId }
   | { readonly code: 'nc_remediation_sans_gap'; readonly nc: NcId }
   | { readonly code: 'initiative_transitoire_sans_echeance'; readonly initiative: IniId }
   | { readonly code: 'objet_deja_existant'; readonly id: string }
+  /** RG-DEC-02 : le type demandé n'existe qu'avec une extension inactive. */
+  | { readonly code: 'extension_inactive'; readonly extension: 'architecture' }
   /** Envoi de mail : service absent (réseau, délai, authentification) ou message refusé. */
   | { readonly code: 'notification_indisponible' }
   | { readonly code: 'notification_refusee' }

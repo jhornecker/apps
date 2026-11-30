@@ -39,7 +39,7 @@ describe('ModifierObjet', () => {
   })
 
   it('un ADR décidé reste modifiable pour son texte (titre, étiquettes, description), pas pour son décideur ; l\'historique garde la version précédente', async () => {
-    for (const statut of ['accepte', 'refuse', 'remplace', 'deprecie']) {
+    for (const statut of ['acceptee', 'rejetee', 'remplacee', 'depreciee']) {
       const m = monde(); await m.poser(objets.adr({ statut, titre: 'Choix du SaaS', corps: 'Avant', decideur: 'DSI' }))
       const avant = (await m.depot.versions('ADR-001' as ObjetId)).length
       const ok = await modifier(m, 'ADR-001', { titre: 'Choix du SaaS (précisé)', corps: 'Après', tags: ['saas'] })
@@ -47,12 +47,12 @@ describe('ModifierObjet', () => {
       expect((await relu(m, 'ADR-001')).valeur, statut).toMatchObject({ titre: 'Choix du SaaS (précisé)', corps: 'Après', tags: ['saas'], statut, decideur: 'DSI' })
       expect((await m.depot.versions('ADR-001' as ObjetId)).length, statut).toBe(avant + 1)
       expect(await modifier(m, 'ADR-001', { decideur: 'Autre' }), statut).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'decideur', detail: 'champ_non_modifiable' } })
-      expect(await modifier(m, 'ADR-001', { statut: 'propose' }), statut).toMatchObject({ ok: false, erreur: { detail: 'champ_non_modifiable' } })
+      expect(await modifier(m, 'ADR-001', { statut: 'soumise' }), statut).toMatchObject({ ok: false, erreur: { detail: 'champ_non_modifiable' } })
     }
   })
 
   it('un ADR en brouillon ou proposé : tous ses champs, décideur compris', async () => {
-    for (const statut of ['brouillon', 'propose']) {
+    for (const statut of ['brouillon', 'soumise']) {
       const m = monde(); await m.poser(objets.adr({ statut }))
       expect((await modifier(m, 'ADR-001', { decideur: 'c.bernard', titre: 'x' })).ok, statut).toBe(true)
     }
@@ -68,7 +68,7 @@ describe('ModifierObjet', () => {
     const m = monde(); await m.poser(objets.revue(), objets.initiative())
     expect((await modifier(m, 'INI-001', { titre: '   ' })).ok).toBe(false)
     expect((await modifier(m, 'REV-2026-12', { date: '2026-02-30' })).ok).toBe(false)
-    expect((await modifier(m, 'REV-2026-12', { instance: 'inconnue' })).ok).toBe(false)
+    expect((await modifier(m, 'REV-2026-12', { organe: 'inconnue' })).ok).toBe(false)
     expect((await modifier(m, 'INI-001', { categorie: 'nimporte' })).ok).toBe(false)
     expect((await relu(m, 'REV-2026-12')).valeur['date']).toBe('2026-12-03')
   })
@@ -196,7 +196,7 @@ describe('champs modifiables (liste blanche) et LireFiche', () => {
   })
 
   it('LireFiche rend `modifiable` pour l\'utilisateur et l\'état de l\'objet', async () => {
-    const m = monde(); await m.poser(objets.initiative(), objets.adr({ statut: 'accepte' }))
+    const m = monde(); await m.poser(objets.initiative(), objets.adr({ statut: 'acceptee' }))
     const ini = await lireFiche(m.deps)({ id: INI })
     expect(ini.ok && ini.valeur.modifiable).toContain('titre')
     const adr = await lireFiche(m.deps)({ id: 'ADR-001' as ObjetId })
