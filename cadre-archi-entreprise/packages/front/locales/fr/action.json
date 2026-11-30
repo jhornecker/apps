@@ -126,7 +126,12 @@
     "tache_responsable": "Responsable",
     "tache_echeance": "Échéance",
     "tache_statut": "Statut",
-    "parent": "Capacité parente"
+    "parent": "Parent"
+  },
+  "parent_attendu": {
+    "zone": "Zone fonctionnelle parente",
+    "quartier": "Quartier parent",
+    "ilot": "Îlot parent"
   },
   "aide": {},
   "adr_genere": "Brouillon d'ADR rédigé par l'assistant : à relire et à valider.",

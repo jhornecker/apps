@@ -277,9 +277,10 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     types: liste(8).pipe(z.array(TypeObjet).min(1)),
     statuts: liste(10).optional(),
     limite: z.coerce.number().int().min(1).max(20).optional(),
+    niveaux: liste(4).pipe(z.array(NiveauCapacite)).optional(),
     pour: z.literal('ordre_du_jour').optional(),
   }), SortieReferences, (c, e) => c.chercherReferences({
-    texte: e.texte, types: e.types, ...(e.statuts === undefined ? {} : { statuts: e.statuts }), ...(e.limite === undefined ? {} : { limite: e.limite }), ...(e.pour === undefined ? {} : { pour: e.pour }),
+    texte: e.texte, types: e.types, ...(e.statuts === undefined ? {} : { statuts: e.statuts }), ...(e.limite === undefined ? {} : { limite: e.limite }), ...(e.niveaux === undefined ? {} : { niveaux: e.niveaux }), ...(e.pour === undefined ? {} : { pour: e.pour }),
   }))
   lecture(serveur, deps, '/recherche', z.object({ texte: z.string() }), SortieResumes, (c, e) => c.rechercher(e))
 

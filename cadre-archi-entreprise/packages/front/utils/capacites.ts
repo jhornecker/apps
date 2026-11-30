@@ -5,25 +5,42 @@ export type ModeCouleur = 'couverture' | 'time' | 'gaps'
 export type Couverture = 'couverte' | 'partielle' | 'sans_application' | 'redondante'
 export type CodeTime = 'tolerate' | 'invest' | 'migrate' | 'eliminate'
 
+export type NiveauCapacite = 'zone' | 'quartier' | 'ilot' | 'capacite_metier'
+/** Les niveaux de la carte POS, du plus haut au plus bas. */
+export const NIVEAUX: readonly NiveauCapacite[] = ['zone', 'quartier', 'ilot', 'capacite_metier']
+/** Niveau attendu du parent de chaque niveau (`null` : pas de parent) ; le serveur applique la règle, le front la sert au formulaire. */
+export const NIVEAU_PARENT: Readonly<Record<NiveauCapacite, NiveauCapacite | null>> = { zone: null, quartier: 'zone', ilot: 'quartier', capacite_metier: 'ilot' }
+
+/** Ce que la carte dit d'une capacité à tout niveau : couverture, classement TIME et gaps, agrégés sur ce qu'elle contient. */
 export type CelluleCarte = {
   id: string
   titre: string
   criticite: string | null
   nbApplications: number
-  nbSousCapacites: number
   couverture: Couverture
   time: CodeTime | null
   gapsOuverts: number
 }
+export type IlotCarte = CelluleCarte & { capacitesMetier: CelluleCarte[] }
+export type QuartierCarte = CelluleCarte & { ilots: IlotCarte[] }
+export type ZoneCarte = CelluleCarte & { quartiers: QuartierCarte[] }
+export type NiveauAlerte = 'ilot' | 'capacite_metier'
 export type CarteApi = {
-  total: number
-  domaines: { id: string; titre: string; capacites: CelluleCarte[] }[]
+  totaux: { zones: number; quartiers: number; ilots: number; capacitesMetier: number }
+  zones: ZoneCarte[]
   alertes: {
-    sansApplication: { id: string; titre: string; gapsSansInitiative: string[] }[]
-    redondances: { id: string; titre: string; nbApplications: number }[]
-    criticiteARisque: { id: string; titre: string; applications: { id: string; titre: string; time: CodeTime | null }[] }[]
+    sansApplication: { id: string; titre: string; niveau: NiveauAlerte; gapsSansInitiative: string[] }[]
+    redondances: { id: string; titre: string; niveau: NiveauAlerte; nbApplications: number }[]
+    criticiteARisque: { id: string; titre: string; niveau: NiveauAlerte; applications: { id: string; titre: string; time: CodeTime | null }[] }[]
   }
 }
+
+/** Au-delà de ce nombre, les capacités métier d'un îlot sont repliées sous un bouton. */
+export const SEUIL_REPLI = 3
+
+/** Place d'une capacité dans l'arborescence (`hierarchie` de la fiche) : ancêtres de la zone au parent, enfants directs. */
+export type ResumeCapacite = { id: string; titre: string; niveau: NiveauCapacite; statut: string }
+export type HierarchieApi = { ancetres: ResumeCapacite[]; enfants: ResumeCapacite[] }
 
 export const MODES: readonly ModeCouleur[] = ['couverture', 'time', 'gaps']
 

@@ -9,7 +9,7 @@
   },
   "depot": "Dépôt",
   "depot_aide": "Documents (.pptx, .docx, .pdf, .md) : l'assistant propose des objets. Ou un classeur .xlsx de gabarit, sans IA. Rien n'entre dans le référentiel avant votre acceptation.",
-  "depot_capacites": "Ces documents décrivent l'arborescence des capacités métier (domaines, capacités, sous-capacités) : l'assistant ne propose que des capacités.",
+  "depot_capacites": "Ces documents décrivent l'arborescence des capacités métier (zones fonctionnelles, quartiers, îlots, capacités métier) : l'assistant ne propose que des capacités.",
   "choisir": "Choisir un classeur .xlsx",
   "envoi": "Envoi…",
   "refuse": "Le fichier est refusé (format, macros, formules, taille ou structure).",

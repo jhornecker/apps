@@ -213,5 +213,8 @@
     "tache_cloturee": "{statut} le {date} par {auteur}",
     "tache_motif": "Motif : {motif}",
     "validePar": "Décision validée par {auteur}"
+  },
+  "hierarchie": {
+    "enfants": "Contient"
   }
 }

@@ -388,6 +388,8 @@ describe('route des références (recherche à autocomplétion)', () => {
     expect((await get('/references?texte=x')).statusCode).toBe(400)
     expect((await get('/references?texte=x&types=inconnu')).statusCode).toBe(400)
     expect((await get('/references?texte=x&types=regle&limite=99')).statusCode).toBe(400)
+    expect((await get('/references?texte=x&types=capacite&niveaux=domaine')).statusCode).toBe(400)
+    expect((await get('/references?texte=&types=capacite&niveaux=zone,quartier&statuts=active')).statusCode).toBe(200)
     expect((await get('/references?texte=revers&types=regle', 'lecteur')).statusCode).toBe(200)
   })
 })

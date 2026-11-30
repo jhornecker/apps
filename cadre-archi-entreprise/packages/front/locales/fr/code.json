@@ -133,9 +133,10 @@
     "abandonnee": "Abandonnée"
   },
   "niveau_capacite": {
-    "domaine": "Domaine",
-    "capacite": "Capacité",
-    "sous_capacite": "Sous-capacité"
+    "zone": "Zone fonctionnelle",
+    "quartier": "Quartier",
+    "ilot": "Îlot",
+    "capacite_metier": "Capacité métier"
   },
   "lien_couverture": {
     "totale": "Totale",
