@@ -21,6 +21,7 @@ const { t } = useI18n()
 <template>
   <Carte
     id="orphelines"
+    class="bloc-orphelines"
     :titre="t('capacites.orphelines.titre')"
     data-test="orphelines"
   >
@@ -70,6 +71,7 @@ const { t } = useI18n()
 </template>
 
 <style scoped>
+.bloc-orphelines { margin-top: 1.25rem; }
 .explication { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.9375rem; }
 .racines { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
 .racine { padding: 0.6rem 0.75rem; border: 1px solid var(--bordure); border-left: 4px solid var(--statut-attente); border-radius: var(--rayon-petit); background: var(--surface); }

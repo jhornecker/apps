@@ -137,6 +137,8 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
 </template>
 
 <style scoped>
+/* Écran étroit : un tableau plus large que son conteneur défile dans la carte au lieu de la déborder. */
+.tableau { overflow-x: auto; }
 .filtre {
   display: block;
   margin-bottom: 0.75rem;
