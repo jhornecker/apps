@@ -161,3 +161,26 @@ describe('URL du fournisseur', () => {
     expect(a.actif).toBe(false)
   })
 })
+
+describe('journal de diagnostic', () => {
+  const config = (v: Record<string, string>) => new ConfigurationMemoire(v)
+
+  it('dit pourquoi l\'assistant est inactif, sans jamais écrire la clé', async () => {
+    const lignes: string[] = []
+    await creerAssistant(config({ CADRE_ASSISTANT_FOURNISSEUR: 'anthropic', CADRE_ASSISTANT_CLE: CLE }), { journaliser: (l) => lignes.push(l) })
+    expect(lignes).toEqual([JSON.stringify({ evenement: 'assistant_inactif', raison: 'modele_absent' })])
+    await creerAssistant(config({ CADRE_ASSISTANT_FOURNISSEUR: 'anthropic', CADRE_ASSISTANT_MODELE: 'm' }), { journaliser: (l) => lignes.push(l) })
+    expect(lignes[1]).toContain('cle_absente')
+    expect(lignes.join('')).not.toContain(CLE)
+  })
+
+  it('journalise le statut HTTP d\'un échec, sans clé ni contenu', async () => {
+    const lignes: string[] = []
+    const { f } = simule({ status: 401, corps: {} })
+    const a = await creerAssistant(config({ CADRE_ASSISTANT_FOURNISSEUR: 'anthropic', CADRE_ASSISTANT_CLE: CLE, CADRE_ASSISTANT_MODELE: 'm' }), { fetch: f, journaliser: (l) => lignes.push(l) })
+    await a.completer(DEMANDE)
+    expect(lignes[0]).toBe(JSON.stringify({ evenement: 'assistant_actif', fournisseur: 'anthropic', modele: 'm' }))
+    expect(lignes[1]).toBe(JSON.stringify({ evenement: 'assistant_echec', usage: 'qualification', code: 'assistant_erreur', statut: 401 }))
+    expect(lignes.join('')).not.toContain(CLE)
+  })
+})
