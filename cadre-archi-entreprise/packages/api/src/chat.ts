@@ -59,6 +59,31 @@ export const enregistrerRoutesChat = (serveur: FastifyInstance, deps: DepsRoutes
     return r.ok ? ok({}) : r
   })
 
+  // Fichiers déposés (F02) : corps plafonné comme un classeur d'import, limite stricte
+  const tailleImport = deps.tailleMaxImport ?? 10 * 1024 * 1024
+  commande(
+    serveur, deps, 'deposerFichierChat',
+    strict({ conversation: ConvId, nom: z.string().max(255), contenuBase64: z.string() }),
+    FichierChat.omit({ passages: true }),
+    (c, e) => c.deposerFichierChat({ conversation: e.conversation, nom: e.nom, contenu: new Uint8Array(Buffer.from(e.contenuBase64, 'base64')) }),
+    { bodyLimit: Math.ceil(tailleImport * 1.4) + 4096, config: limiteStricte(10, 60_000) },
+  )
+  // Création par conversation (F03) : seul ce clic exécute les commandes de création
+  const SortieProposition = Proposition.omit({ jeton: true, objets: true }).extend({ jeton: z.string().nullable() })
+  commande(
+    serveur, deps, 'confirmerProposition', strict({ conversation: ConvId, proposition: z.string().max(10), jeton: z.string().max(64) }), SortieProposition,
+    (c, e) => c.confirmerProposition(e), { config: limiteStricte(20, 60_000) },
+  )
+  commande(serveur, deps, 'annulerProposition', strict({ conversation: ConvId, proposition: z.string().max(10) }), SortieProposition, (c, e) => c.annulerProposition(e))
+  commande(
+    serveur, deps, 'modifierProposition',
+    strict({
+      conversation: ConvId, proposition: z.string().max(10), jeton: z.string().max(64),
+      modifications: z.array(strict({ cle: z.string().max(4), champs: z.record(z.string().max(64), z.union([z.string().max(20_000), z.number(), z.boolean(), z.null()])) })).max(10),
+    }),
+    SortieProposition, (c, e) => c.modifierProposition(e), { bodyLimit: 256 * 1024, config: limiteStricte(30, 60_000) },
+  )
+
   serveur.post('/chat/messages', { bodyLimit: 64 * 1024, config: limiteStricte(20, 60_000) }, async (req, reponse) => {
     const lu = EntreeMessage.safeParse(req.body)
     if (!lu.success) {

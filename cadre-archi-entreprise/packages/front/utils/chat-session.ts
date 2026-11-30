@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import { base64 } from '~/utils/base64'
 import {
   creerAnalyseurSse, ecrireEtatPanneau, lireEtatPanneau,
   type BlocChat, type ConversationVueApi, type EtatChatApi, type EvenementFlux, type MessageVueApi, type ResumeConversationApi,
@@ -16,13 +17,23 @@ export type OutilsChat = {
 
 const CODES_CONNUS = new Set([
   'plafond_atteint', 'connexion_perdue', 'erreur_interne', 'tour_en_cours', 'trop_de_messages', 'trop_de_conversations', 'vide', 'trop_long', 'non_autorise', 'non_authentifie',
-  'objet_introuvable', 'assistant_erreur', 'trop_de_requetes', 'non_configure', 'reponse_coupee', 'api_indisponible', 'api_delai',
+  'objet_introuvable', 'assistant_erreur', 'format', 'taille', 'illisible', 'trop_de_documents', 'trop_long_fichier', 'jeton_invalide', 'valeur_invalide', 'etat_incompatible', 'fichier_refuse', 'trop_de_requetes', 'non_configure', 'reponse_coupee', 'api_indisponible', 'api_delai',
 ])
 
 /** Clé de traduction d'un code d'erreur du serveur ou du flux (`assistant_erreur_http_401` devient `assistant_erreur`). */
 export const cleErreurChat = (code: string): string => {
   const base = code.startsWith('assistant_erreur') ? 'assistant_erreur' : code
   return `chat.erreur.${CODES_CONNUS.has(base) ? base : 'inconnue'}`
+}
+
+/** Code lisible d'une erreur de `$fetch` (corps JSON de l'API dans `data`) : la raison d'un fichier refusé, le détail d'une validation, sinon le code. */
+export const codeDeErreurFetch = (e: unknown): string => {
+  const corps = (e as { data?: { erreur?: unknown } } | null)?.data?.erreur
+  if (typeof corps === 'string') return corps === 'trop_de_requetes' ? 'trop_de_requetes' : 'erreur_interne'
+  const x = (corps ?? {}) as { code?: unknown; raison?: unknown; detail?: unknown }
+  if (x.code === 'import_refuse' && typeof x.raison === 'string') return x.raison === 'trop_long' ? 'trop_long_fichier' : x.raison
+  if (x.code === 'validation' && typeof x.detail === 'string') return x.detail
+  return typeof x.code === 'string' ? x.code : 'erreur_interne'
 }
 
 /** Code lisible d'une réponse d'erreur de l'API (corps JSON `{ erreur: … }`) ; `erreur_interne` si le corps est illisible. */
@@ -204,6 +215,51 @@ export const creerSessionChat = (outils: OutilsChat) => {
 
   const annuler = (): void => controleur?.abort()
 
+  /** Fichiers déposés : un par un (le serveur plafonne le nombre et la taille) ; la conversation est relue après chaque dépôt. */
+  const deposant = ref(false)
+  const deposer = async (fichiers: readonly File[]): Promise<void> => {
+    erreur.value = null
+    if (courante.value === null) await nouvelle()
+    const id = courante.value?.id
+    if (id === undefined) return
+    deposant.value = true
+    try {
+      for (const f of fichiers) {
+        try {
+          await outils.ecrire('commandes/deposerFichierChat', 'POST', { conversation: id, nom: f.name, contenuBase64: base64(new Uint8Array(await f.arrayBuffer())) })
+        } catch (e) {
+          erreur.value = codeDeErreurFetch(e)
+          break
+        }
+      }
+    } finally {
+      deposant.value = false
+      await recharger()
+    }
+  }
+
+  /** Une proposition en cours de traitement côté client (confirmation, annulation, enregistrement), pour désactiver ses boutons. */
+  const occupees = ref<readonly string[]>([])
+  const agirSurProposition = async (id: string, commande: string, corps: Record<string, unknown>): Promise<boolean> => {
+    if (courante.value === null || occupees.value.includes(id)) return false
+    erreur.value = null
+    occupees.value = [...occupees.value, id]
+    try {
+      await outils.ecrire(`commandes/${commande}`, 'POST', { conversation: courante.value.id, proposition: id, ...corps })
+      return true
+    } catch (e) {
+      erreur.value = codeDeErreurFetch(e)
+      return false
+    } finally {
+      occupees.value = occupees.value.filter((x) => x !== id)
+      await recharger()
+    }
+  }
+  const confirmer = (id: string, jeton: string): Promise<boolean> => agirSurProposition(id, 'confirmerProposition', { jeton })
+  const annulerProposition = (id: string): Promise<boolean> => agirSurProposition(id, 'annulerProposition', {})
+  const modifierProposition = (id: string, jeton: string, modifications: readonly { cle: string; champs: Record<string, string | number | null> }[]): Promise<boolean> =>
+    agirSurProposition(id, 'modifierProposition', { jeton, modifications })
+
   const ouvrir = async (): Promise<void> => {
     ouvert.value = true
     memoriser()
@@ -232,6 +288,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
 
   return {
     etat, actif, ouvert, vue, conversations, courante, messages, enCours, outil, erreur, degrade, chargement,
+    deposant, deposer, occupees, confirmer, annulerProposition, modifierProposition,
     initialiser, ouvrir, fermer, basculer, nouvelle, choisir, supprimer, envoyer, annuler, recharger, reprendre, listerConversations,
   }
 }

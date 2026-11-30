@@ -6,7 +6,7 @@ import {
 import { deciderAdr, desinscrireAdr, inscrireAdrARevue, proposerAdr, redigerBrouillonAdr, remplacerAdr } from './commandes/adr.ts'
 import { cloreRevue, gererActionRevue, planifierRevue, redigerCompteRendu, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/revues.ts'
 import { accepterNcParDerogation, leverNc, ouvrirNc, rattacherNcAGap } from './commandes/non-conformites.ts'
-import { creerCapacite, creerEnjeu, creerGap, creerRegle, mettreAJourApplication, modifierRegle } from './commandes/referentiel.ts'
+import { creerApplication, creerCapacite, creerEnjeu, creerGap, creerRegle, mettreAJourApplication, modifierRegle } from './commandes/referentiel.ts'
 import { modifierObjet } from './commandes/modifier-objet.ts'
 import { gererLien } from './commandes/gerer-lien.ts'
 import { changerStatut } from './commandes/changer-statut.ts'
@@ -46,6 +46,9 @@ import { lireSchema } from './requetes/schema.ts'
 import { creerRegistre } from './chat/registre.ts'
 import type { DepsChat } from './chat/deps.ts'
 import { creerConversation, envoyerMessage, supprimerConversation } from './commandes/chat.ts'
+import { deposerFichierChat } from './commandes/chat-fichier.ts'
+import { annulerProposition, confirmerProposition, modifierProposition } from './commandes/chat-proposition.ts'
+import { OUTILS_CREATION } from './chat/outils-creation.ts'
 import { lireConversation, lireEtatChat, listerConversations } from './requetes/chat.ts'
 import { consulterConnaissance } from './requetes/connaissance.ts'
 import type { BaseConnaissance } from './ports/connaissance.ts'
@@ -72,7 +75,11 @@ export const composerUseCases = (deps: DepsApplication) => {
     listerConversations: listerConversations(deps),
     lireConversation: lireConversation(deps),
     supprimerConversation: supprimerConversation(deps),
-    envoyerMessage: envoyerMessage(deps, { registre }),
+    envoyerMessage: envoyerMessage(deps, { registre, extras: OUTILS_CREATION }),
+    deposerFichierChat: deposerFichierChat(deps),
+    confirmerProposition: confirmerProposition(deps, base),
+    annulerProposition: annulerProposition(deps),
+    modifierProposition: modifierProposition(deps),
   }
 }
 
@@ -121,6 +128,7 @@ const composerBase = (deps: DepsApplication) => {
     creerEnjeu: creerEnjeu(deps),
     creerCapacite: creerCapacite(deps),
     mettreAJourApplication: mettreAJourApplication(deps),
+    creerApplication: creerApplication(deps),
     // Requêtes (lecture seule sur l'index)
     lireFiche: lireFiche(deps),
     listerObjets: listerObjets(deps),

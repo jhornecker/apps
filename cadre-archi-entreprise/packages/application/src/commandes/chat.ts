@@ -1,5 +1,6 @@
 import { ConvId, err, ok, type AppelOutil, type BlocChat, type Conversation, type Instant, type MessageChat, type Result, type Role } from '@cadre/domaine'
 import { construireContexte } from '../chat/contexte.ts'
+import { resumeTypesCreables } from '../chat/creation.ts'
 import type { DepsChat } from '../chat/deps.ts'
 import { LIMITES_CHAT } from '../chat/limites.ts'
 import { definitionModele, plafonnerResultat, type Registre } from '../chat/registre.ts'
@@ -172,6 +173,7 @@ const mener = async (
       const contexte = construireContexte({
         conversation: conv, date: deps.horloge.aujourdhui(), roles: utilisateur.roles,
         outilsCaracteres: JSON.stringify(definitions).length, limiteJetons: deps.chat?.contexteJetons,
+        complement: extras.some((o) => o.nom === 'proposer_creation') ? resumeTypesCreables() : undefined,
       })
       const r = await appelerTour(deps, utilisateur.id, { objet: conv.id, donnees: contexte.donnees, messages: contexte.messages, outils: definitions })
       if (!r.ok) {

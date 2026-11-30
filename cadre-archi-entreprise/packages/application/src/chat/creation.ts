@@ -1,0 +1,288 @@
+import {
+  AppId, CapId, CategorieInitiative, Criticite, DateIso, Echeance, EnjId, erreurParent, ForceRegle, FamilleRegle, GraviteNc, HebergementApplication, InstanceRevue,
+  IniId, Lien, lienGerable, NatureApplication, NiveauCapacite, NiveauRegle, PrioriteGap, RegId, RequisAvant, SourceNc, TYPES_OBJET, typeDepuisId,
+  VerificationRegle, err,
+  type Objet, type ObjetPropose, type Result, type SyntheseObjet, type TypeObjet,
+} from '@cadre/domaine'
+import { z } from 'zod'
+import type { ErreurCommande } from '../commandes/commun.ts'
+import { validation } from '../commandes/commun.ts'
+import type { creerRegle, creerEnjeu, creerCapacite, creerGap, creerApplication } from '../commandes/referentiel.ts'
+import type { creerInitiative } from '../commandes/initiatives.ts'
+import type { redigerBrouillonAdr } from '../commandes/adr.ts'
+import type { planifierRevue } from '../commandes/revues.ts'
+import type { ouvrirNc } from '../commandes/non-conformites.ts'
+import type { gererLien } from '../commandes/gerer-lien.ts'
+import type { joindreDocument } from '../documents/pieces-jointes.ts'
+import type { DepotObjets } from '../ports/depot-objets.ts'
+import type { Index } from '../ports/index-objets.ts'
+import type { Action } from '../securite/permissions.ts'
+
+/**
+ * Création d'objets par conversation (L3-E01-F03) : pour chacun des neuf types, la liste blanche de champs (schéma zod strict
+ * avec les énumérations du domaine), la commande de création existante appelée à la confirmation et le statut que le code pose.
+ * Le modèle ne fournit que du texte et des références : ID, statuts, créateur et dates sont posés par le code.
+ */
+
+/** Use cases appelés à la confirmation (structurel : la composition les fournit). */
+export type CasCreation = {
+  creerRegle: ReturnType<typeof creerRegle>
+  creerEnjeu: ReturnType<typeof creerEnjeu>
+  creerCapacite: ReturnType<typeof creerCapacite>
+  creerGap: ReturnType<typeof creerGap>
+  creerApplication: ReturnType<typeof creerApplication>
+  creerInitiative: ReturnType<typeof creerInitiative>
+  redigerBrouillonAdr: ReturnType<typeof redigerBrouillonAdr>
+  planifierRevue: ReturnType<typeof planifierRevue>
+  ouvrirNc: ReturnType<typeof ouvrirNc>
+  gererLien: ReturnType<typeof gererLien>
+  joindreDocument: ReturnType<typeof joindreDocument>
+}
+
+/** Référence interne à un autre objet de la proposition : `#o2`. */
+const Ref = z.string().regex(/^#o\d{1,2}$/)
+export const estRef = (v: unknown): v is string => typeof v === 'string' && Ref.safeParse(v).success
+
+const o = z.strictObject
+const texte = z.string().min(1).max(20_000)
+const court = z.string().min(1).max(500)
+
+const SCHEMAS = {
+  regle: o({
+    famille: FamilleRegle, titre: court, niveau: NiveauRegle, force: ForceRegle, verification: VerificationRegle, critere: texte,
+    applicabilite: z.array(z.string().regex(/^[a-z][a-z0-9_]*$/)).max(20).optional(), source: z.string().max(500).nullable().optional(), corps: texte.optional(),
+  }),
+  enjeu: o({ titre: court, origine: z.literal('initiative').optional(), porteur: court.optional(), indicateur: court.optional(), horizon: z.number().int().optional(), corps: texte.optional() }),
+  capacite: o({
+    titre: court, niveau: NiveauCapacite, parent: z.union([CapId, Ref]).optional(), responsableMetier: court.optional(),
+    maturiteActuelle: z.number().int().optional(), maturiteCible: z.number().int().optional(), criticite: Criticite.optional(), corps: texte.optional(),
+  }),
+  gap: o({
+    titre: court, priorite: PrioriteGap, etatActuel: texte, etatCible: texte, enjeu: z.union([EnjId, Ref]).optional(), applications: z.array(z.union([AppId, Ref])).max(20).optional(), corps: texte.optional(),
+  }),
+  initiative: o({ titre: court, categorie: CategorieInitiative, sponsor: court.optional(), porteur: court.optional(), echeance: Echeance.optional(), corps: texte.optional() }),
+  application: o({
+    titre: court, nature: NatureApplication, hebergement: HebergementApplication, criticite: Criticite, statut: z.enum(['actuelle', 'cible']).optional(),
+    domaine: court.optional(), responsableMetier: court.optional(), responsableIt: court.optional(), editeur: court.optional(), version: court.optional(),
+    stack: z.array(z.string().max(80)).max(30).optional(), finSupport: z.number().int().optional(), corps: texte.optional(),
+  }),
+  adr: o({
+    titre: court, decideur: court, corps: texte.optional(), initiative: z.union([IniId, Ref]).optional(), bloquant: z.boolean().optional(), requisAvant: RequisAvant.optional(),
+    regles: z.array(o({ regle: RegId, action: z.enum(['cree', 'modifie', 'deroge']) })).max(20).optional(),
+  }),
+  revue: o({ instance: InstanceRevue, date: DateIso, dureeMin: z.number().int().min(1).max(1440), membres: z.array(z.string().max(200)).max(50).optional(), titre: court.optional() }),
+  nc: o({
+    titre: court, regle: z.union([RegId, Ref]), concerne: z.union([IniId, AppId, Ref]), gravite: GraviteNc, source: SourceNc,
+    responsable: court.optional(), echeance: DateIso.optional(), corps: texte.optional(),
+  }),
+} as const satisfies Record<TypeObjet, z.ZodType>
+
+/** Champs qui portent un lien vers un autre objet : leur type de cible. Un `#oN` y est accepté et résolu à la création. */
+const REFERENCES: Record<TypeObjet, Readonly<Record<string, readonly TypeObjet[]>>> = {
+  regle: {}, enjeu: {}, application: {}, initiative: {}, revue: {},
+  capacite: { parent: ['capacite'] },
+  gap: { enjeu: ['enjeu'], applications: ['application'] },
+  adr: { initiative: ['initiative'] },
+  nc: { regle: ['regle'], concerne: ['initiative', 'application'] },
+}
+
+/** Rôles requis : l'action de la commande de création (la matrice reste la source). */
+export const ACTION_CREATION: Record<TypeObjet, Action> = {
+  regle: 'creerRegle', enjeu: 'creerEnjeu', capacite: 'creerCapacite', gap: 'creerGap', application: 'creerApplication',
+  initiative: 'creerInitiative', adr: 'redigerBrouillonAdr', revue: 'planifierRevue', nc: 'ouvrirNc',
+}
+
+/** Statut que le code pose à la création (brouillon ou proposé quand le type en a un). */
+export const STATUT_POSE: Record<TypeObjet, string> = {
+  regle: 'brouillon', enjeu: 'propose', capacite: 'active', gap: 'ouvert', application: 'actuelle', initiative: 'brouillon', adr: 'brouillon', revue: 'planifiee', nc: 'ouverte',
+}
+
+type Valeurs = Record<string, unknown>
+
+const lancer = <S extends z.ZodType>(schema: S, creer: (c: z.infer<S>) => Promise<Result<Objet, ErreurCommande>>) =>
+  (brut: Valeurs): Promise<Result<Objet, ErreurCommande>> => {
+    const lu = schema.safeParse(brut)
+    return lu.success ? creer(lu.data) : Promise.resolve(err(validation(String(lu.error.issues[0]?.path.join('.') ?? ''), 'valeur_invalide')))
+  }
+
+/** Appelle la commande de création du type avec des champs **résolus** (plus de `#oN`), revalidés ici. */
+export const creerObjet = (cas: CasCreation, type: TypeObjet, champs: Valeurs): Promise<Result<Objet, ErreurCommande>> => {
+  switch (type) {
+    case 'regle': return lancer(SCHEMAS.regle, (c) => cas.creerRegle({ ...c, statut: 'brouillon' }))(champs)
+    case 'enjeu': return lancer(SCHEMAS.enjeu, (c) => cas.creerEnjeu({ ...c, origine: 'initiative' }))(champs)
+    case 'capacite': return lancer(SCHEMAS.capacite, (c) => cas.creerCapacite({ ...c, parent: typeof c.parent === 'string' && CapId.safeParse(c.parent).success ? CapId.parse(c.parent) : undefined }))(champs)
+    case 'gap': return lancer(SCHEMAS.gap, (c) => cas.creerGap({ ...c, enjeu: c.enjeu === undefined ? undefined : EnjId.parse(c.enjeu), applications: c.applications?.map((a) => AppId.parse(a)) }))(champs)
+    case 'initiative': return lancer(SCHEMAS.initiative, (c) => cas.creerInitiative(c))(champs)
+    case 'application': return lancer(SCHEMAS.application, (c) => cas.creerApplication(c))(champs)
+    case 'adr': return lancer(SCHEMAS.adr, ({ initiative, bloquant, requisAvant, ...c }) => cas.redigerBrouillonAdr({ ...c, ...(initiative === undefined ? {} : { initiative: { id: IniId.parse(initiative), bloquant: bloquant ?? false, requisAvant } }) }))(champs)
+    case 'revue': return lancer(SCHEMAS.revue, (c) => cas.planifierRevue(c))(champs)
+    case 'nc': return lancer(SCHEMAS.nc, (c) => cas.ouvrirNc({ ...c, regle: RegId.parse(c.regle), concerne: typeof c.concerne === 'string' && c.concerne.startsWith('INI') ? IniId.parse(c.concerne) : AppId.parse(c.concerne) }))(champs)
+  }
+}
+
+// --- Description des champs (pour le modèle et pour la carte) ---------------------------------------------------
+
+type ChampDecrit = { nom: string; genre: SyntheseObjet['champs'][number]['genre']; obligatoire: boolean; choix?: string[] }
+const LONGS = new Set(['corps', 'critere', 'etatActuel', 'etatCible'])
+
+export const decrireType = (type: TypeObjet): ChampDecrit[] => {
+  const json = z.toJSONSchema(SCHEMAS[type], { io: 'input', unrepresentable: 'any' }) as { properties?: Record<string, Record<string, unknown>>; required?: string[] }
+  return Object.entries(json.properties ?? {}).map(([nom, p]) => {
+    const choix = (p['enum'] as string[] | undefined) ?? ((p['anyOf'] as Record<string, unknown>[] | undefined)?.find((x) => Array.isArray(x['enum']))?.['enum'] as string[] | undefined) ?? (p['const'] === undefined ? undefined : [String(p['const'])])
+    const genre: ChampDecrit['genre'] = choix !== undefined ? 'choix' : p['type'] === 'integer' || p['type'] === 'number' ? 'nombre' : p['type'] === 'array' ? 'liste' : LONGS.has(nom) ? 'texte_long' : 'texte'
+    return { nom, genre, obligatoire: json.required?.includes(nom) === true, ...(choix === undefined ? {} : { choix }) }
+  })
+}
+
+/** Résumé compact des champs de chaque type, donné au modèle dans le bloc de contexte (texte écrit par le code). */
+export const resumeTypesCreables = (): string =>
+  [
+    'Types créables par proposer_creation (champ* = obligatoire) ; ne jamais fournir id, statut, créateur ni dates (posés par le système) :',
+    ...TYPES_OBJET.map((t) => `- ${t} : ${decrireType(t).map((c) => `${c.nom}${c.obligatoire ? '*' : ''}${c.choix === undefined ? '' : `(${c.choix.join('|')})`}`).join(', ')}`),
+    'Références : un champ qui désigne un objet existant prend son identifiant ; pour désigner un objet créé dans la même proposition, écrire #o1, #o2… (la clé « cle » de cet objet). Liens supplémentaires : liens=[{type, cible, attributs}].',
+  ].join('\n')
+
+// --- Vérification d'un objet proposé -------------------------------------------------------------------------------
+
+export type ErreurProposition = { code: string; chemin?: string; detail?: string; cle?: string }
+type DepsLecture = { depot: DepotObjets; index: Index }
+
+const PLACEHOLDER: Record<TypeObjet, string> = { regle: 'REG-XXX-99', enjeu: 'ENJ-99', capacite: 'CAP-99', gap: 'G-99', application: 'APP-999', initiative: 'INI-999', adr: 'ADR-999', revue: 'REV-2099-99', nc: 'NC-999' }
+const NIVEAUX = NiveauCapacite.options
+
+const valeurs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : typeof v === 'string' ? [v] : [])
+
+/** Parcourt les références d'un objet : champs puis liens, avec le type de cible attendu. */
+const referencesDe = (obj: ObjetPropose): { chemin: string; valeur: string; types: readonly TypeObjet[] }[] => {
+  const sortie: { chemin: string; valeur: string; types: readonly TypeObjet[] }[] = []
+  for (const [champ, types] of Object.entries(REFERENCES[obj.type])) for (const v of valeurs(obj.champs[champ])) sortie.push({ chemin: champ, valeur: v, types })
+  obj.liens.forEach((l, i) => sortie.push({ chemin: `liens.${String(i)}`, valeur: l.cible, types: TYPES_OBJET }))
+  return sortie
+}
+
+export type Verification = { ok: true; avertissements: Map<string, { code: string; detail?: string }[]>; titres: Map<string, string> } | { ok: false; erreur: ErreurProposition }
+
+/**
+ * Valide une proposition **sans rien écrire** : champs en liste blanche et conformes au schéma, références existantes ou internes,
+ * couples de liens du domaine, arborescence des capacités, absence de cycle. Une erreur est rendue au modèle, pas « réparée ».
+ */
+export const verifierProposition = async (objets: readonly ObjetPropose[], deps: DepsLecture): Promise<Verification> => {
+  const refus = (erreur: ErreurProposition): Verification => ({ ok: false, erreur })
+  const parCle = new Map(objets.map((x) => [x.cle, x]))
+  if (parCle.size !== objets.length) return refus({ code: 'cle_en_double' })
+  const avertissements = new Map<string, { code: string; detail?: string }[]>()
+  const titres = new Map<string, string>()
+  for (const obj of objets) {
+    const pose = (code: string, detail?: string): void => { avertissements.set(obj.cle, [...(avertissements.get(obj.cle) ?? []), { code, ...(detail === undefined ? {} : { detail }) }]) }
+    const lu = SCHEMAS[obj.type].safeParse(obj.champs)
+    if (!lu.success) {
+      const [p] = lu.error.issues
+      const chemin = (p?.path ?? []).join('.')
+      const inconnu = p?.code === 'unrecognized_keys' ? (p as { keys?: string[] }).keys?.[0] : undefined
+      if (inconnu !== undefined) return refus({ code: 'champ_inconnu', chemin: inconnu, cle: obj.cle })
+      const manquant = p?.path.length === 1 && !(String(p.path[0]) in obj.champs)
+      return refus({ code: manquant ? 'champ_obligatoire_manquant' : 'valeur_invalide', chemin, cle: obj.cle })
+    }
+    titres.set(obj.cle, typeof obj.champs['titre'] === 'string' ? obj.champs['titre'] : `${obj.type} ${obj.cle}`)
+    for (const r of referencesDe(obj)) {
+      if (estRef(r.valeur)) {
+        const cible = parCle.get(r.valeur.slice(1))
+        if (cible === undefined || !r.types.includes(cible.type) || cible.cle === obj.cle) return refus({ code: 'reference_invalide', chemin: r.chemin, cle: obj.cle })
+      } else {
+        const type = typeDepuisId(r.valeur)
+        if (type === null || !r.types.includes(type)) return refus({ code: 'cible_type_invalide', chemin: r.chemin, cle: obj.cle })
+        const lue = await deps.depot.lire(r.valeur as never)
+        if (!lue.ok) return refus({ code: 'cible_inconnue', chemin: r.chemin, cle: obj.cle, detail: r.valeur })
+      }
+    }
+    for (const [i, l] of obj.liens.entries()) {
+      const typeCible = estRef(l.cible) ? parCle.get(l.cible.slice(1))?.type : typeDepuisId(l.cible) ?? undefined
+      if (typeCible === undefined) return refus({ code: estRef(l.cible) ? 'reference_invalide' : 'cible_inconnue', chemin: `liens.${String(i)}`, cle: obj.cle })
+      if (!lienGerable(obj.type, l.type, typeCible)) return refus({ code: 'lien_couple_interdit', chemin: `liens.${String(i)}`, cle: obj.cle, detail: `${obj.type} ${l.type} ${typeCible}` })
+      if (!estRef(l.cible) && !(await deps.depot.lire(l.cible as never)).ok) return refus({ code: 'cible_inconnue', chemin: `liens.${String(i)}`, cle: obj.cle, detail: l.cible })
+      if (!Lien.safeParse({ type: l.type, cible: PLACEHOLDER[typeCible], ...l.attributs }).success) return refus({ code: 'lien_attributs_invalides', chemin: `liens.${String(i)}`, cle: obj.cle })
+    }
+    if (obj.type === 'capacite') {
+      const parent = obj.champs['parent']
+      let niveauParent: string | undefined
+      if (typeof parent === 'string') niveauParent = estRef(parent) ? String(parCle.get(parent.slice(1))?.champs['niveau']) : (await deps.depot.lire(parent as never).then((r) => (r.ok && r.valeur.type === 'capacite' ? r.valeur.niveau : undefined)))
+      const niveau = NiveauCapacite.parse(obj.champs['niveau'])
+      const nv = NIVEAUX.find((n) => n === niveauParent)
+      const e = erreurParent(niveau, nv === undefined ? null : { id: CapId.parse('CAP-99'), niveau: nv, statut: 'active' })
+      if (e !== null) return refus({ code: 'parent_niveau', chemin: 'parent', cle: obj.cle })
+    }
+    const titre = typeof obj.champs['titre'] === 'string' ? obj.champs['titre'].trim().toLowerCase() : ''
+    if (titre !== '') {
+      const meme = (await deps.index.rechercher(titre)).find((r) => r.type === obj.type && r.titre.trim().toLowerCase() === titre)
+      if (meme !== undefined) pose('titre_existant', meme.id)
+    }
+    if (obj.type === 'enjeu') pose('objet_a_valider')
+  }
+  // Cycle de références internes entre champs : refusé.
+  if (ordreExecution(objets) === undefined) return refus({ code: 'reference_circulaire' })
+  return { ok: true, avertissements, titres }
+}
+
+/** Ordre de création : tri topologique des références internes des champs (cible avant source), stable ; `undefined` si cycle. */
+export const ordreExecution = (objets: readonly ObjetPropose[]): ObjetPropose[] | undefined => {
+  const fait = new Set<string>()
+  const ordre: ObjetPropose[] = []
+  const dependances = (obj: ObjetPropose): string[] =>
+    Object.keys(REFERENCES[obj.type]).flatMap((c) => valeurs(obj.champs[c]).filter(estRef).map((r) => r.slice(1)))
+  let restant = [...objets]
+  while (restant.length > 0) {
+    const pret = restant.filter((x) => dependances(x).every((d) => fait.has(d)))
+    if (pret.length === 0) return undefined
+    for (const x of pret) {
+      ordre.push(x)
+      fait.add(x.cle)
+    }
+    restant = restant.filter((x) => !fait.has(x.cle))
+  }
+  return ordre
+}
+
+/** Remplace les références internes d'un objet par les ID créés. */
+export const resoudre = (obj: ObjetPropose, ids: ReadonlyMap<string, string>): Valeurs => {
+  const champs: Valeurs = { ...obj.champs }
+  for (const champ of Object.keys(REFERENCES[obj.type])) {
+    const v = champs[champ]
+    if (Array.isArray(v)) champs[champ] = v.map((x) => (estRef(x) ? (ids.get(x.slice(1)) ?? x) : x))
+    else if (estRef(v)) champs[champ] = ids.get(v.slice(1)) ?? v
+  }
+  return champs
+}
+
+/** Carte de synthèse : tout ce que le code montre à l'humain avant confirmation (jamais un texte du modèle hors des champs eux-mêmes). */
+export const synthetiser = async (
+  objets: readonly ObjetPropose[], v: Extract<Verification, { ok: true }>, entrees: { depot: DepotObjets; utilisateur: string; fondee: boolean; fichiersConnus: ReadonlySet<string> },
+): Promise<SyntheseObjet[]> =>
+  Promise.all(objets.map(async (obj) => {
+    const decrit = decrireType(obj.type)
+    const champs = decrit.filter((c) => obj.champs[c.nom] !== undefined || c.obligatoire).map((c) => {
+      const brut = obj.champs[c.nom]
+      return { nom: c.nom, valeur: Array.isArray(brut) ? brut.map((x) => (typeof x === 'string' ? x : `${x.regle} (${x.action})`)).join(', ') : brut === null || brut === undefined ? '' : String(brut), genre: c.genre, ...(c.choix === undefined ? {} : { choix: c.choix }), obligatoire: c.obligatoire }
+    })
+    const liensChamps = Object.keys(REFERENCES[obj.type]).flatMap((c) => valeurs(obj.champs[c]).map((cible) => ({ type: c, cible })))
+    const tous = [...liensChamps, ...obj.liens.map((l) => ({ type: l.type, cible: l.cible }))]
+    const liens = await Promise.all(tous.map(async (l) => {
+      const titre = estRef(l.cible) ? (v.titres.get(l.cible.slice(1)) ?? null) : await deps_titre(entrees.depot, l.cible)
+      return { type: l.type, cible: l.cible, titre }
+    }))
+    const avertissements = [...(v.avertissements.get(obj.cle) ?? [])]
+    if (entrees.fondee) avertissements.push({ code: 'fondee_sur_donnees' })
+    for (const f of obj.fichiers) if (!entrees.fichiersConnus.has(f)) avertissements.push({ code: 'fichier_indisponible', detail: f })
+    const defauts = [
+      { nom: 'statut', valeur: obj.type === 'application' && obj.champs['statut'] === 'cible' ? 'cible' : STATUT_POSE[obj.type] },
+      { nom: 'etiquette', valeur: 'chat-ia' },
+      { nom: 'createur', valeur: entrees.utilisateur },
+      { nom: 'identifiant', valeur: 'alloué à la création' },
+      ...(obj.fichiers.length > 0 ? [{ nom: 'pieces_jointes', valeur: obj.fichiers.join(', ') }] : []),
+    ]
+    return { cle: obj.cle, type: obj.type, titre: v.titres.get(obj.cle) ?? obj.cle, champs, liens, defauts, avertissements }
+  }))
+
+const deps_titre = async (depot: DepotObjets, id: string): Promise<string | null> => {
+  const r = await depot.lire(id as never)
+  return r.ok ? r.valeur.titre : null
+}

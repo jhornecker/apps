@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { cleErreurChat } from '~/utils/chat-session'
-import { estRaccourciOuverture } from '~/utils/chat'
+import { estRaccourciOuverture, type PropositionVueApi } from '~/utils/chat'
 
 /**
  * Panneau de chat ancré en bas de tous les écrans : barre réduite par défaut, ouvrable au clavier (bouton, Ctrl/Cmd+J), état
@@ -20,6 +20,12 @@ const limite = computed(() => chat.etat.value?.limites.messageCaracteres ?? 4000
 const nonConfigure = computed(() => chat.etat.value !== null && !chat.actif.value)
 const titre = computed(() => (chat.courante.value === null || chat.courante.value.titre === '' ? t('chat.sans_titre') : chat.courante.value.titre))
 const SUGGESTIONS = ['adr', 'initiatives', 'time'] as const
+const { aRole } = useSession()
+const peutDeposer = computed(() => aRole('architecte', 'decideur', 'porteur'))
+const propositionDe = (id: string): PropositionVueApi[] => chat.courante.value?.propositions.filter((p) => p.id === id) ?? []
+const refusDepot = (noms: string[]): void => {
+  chat.erreur.value = noms.length > 0 ? 'format' : null
+}
 
 const defiler = async (): Promise<void> => {
   await nextTick()
@@ -157,7 +163,36 @@ onBeforeUnmount(() => window.removeEventListener('keydown', surTouche))
               v-for="(m, i) in chat.messages.value"
               :key="`${i}-${m.role}-${m.date}`"
               :message="m"
-            />
+            >
+              <template
+                v-if="m.role === 'assistant' && m.blocs.length > 0"
+                #blocs
+              >
+                <template
+                  v-for="(b, k) in m.blocs"
+                  :key="k"
+                >
+                  <CarteQuestion
+                    v-if="b.type === 'question'"
+                    :bloc="b"
+                    :repondue="i < chat.messages.value.length - 1"
+                    :desactive="chat.enCours.value || nonConfigure"
+                    @choisir="envoyer($event)"
+                  />
+                  <template v-else>
+                    <CarteSynthese
+                      v-for="p in propositionDe(b.proposition)"
+                      :key="p.id"
+                      :proposition="p"
+                      :occupe="chat.occupees.value.includes(p.id)"
+                      @confirmer="chat.confirmer(p.id, p.jeton ?? '')"
+                      @annuler="chat.annulerProposition(p.id)"
+                      @modifier="chat.modifierProposition(p.id, p.jeton ?? '', $event)"
+                    />
+                  </template>
+                </template>
+              </template>
+            </MessageChat>
             <p
               v-if="chat.enCours.value"
               class="attente"
@@ -199,6 +234,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', surTouche))
           <p>{{ t('chat.degrade_texte') }}</p>
         </div>
         <footer class="pied">
+          <FichiersChat
+            v-if="peutDeposer && !nonConfigure"
+            :fichiers="chat.courante.value?.fichiers ?? []"
+            :occupe="chat.deposant.value"
+            :max="chat.etat.value?.limites.fichiers ?? 3"
+            @deposer="chat.deposer($event)"
+            @refus="refusDepot($event)"
+          />
           <SaisieChat
             ref="saisie"
             v-model="brouillon"
