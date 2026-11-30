@@ -1,5 +1,5 @@
 import type { CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeAdrEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
-import { AdrId, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot } from '@cadre/domaine'
+import { AdrId, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -112,3 +112,22 @@ export const SortiePortefeuilles = z.object({
 })
 
 export const SortieLots = z.array(z.object({ id: LotIniId, parent: IniId, titre: z.string(), statut: StatutLot }))
+
+const PeriodeSortie = z.object({ debut: Trimestre, fin: Trimestre })
+export const SortieLotsInitiative = z.object({
+  initiative: IniId,
+  etape: z.string(),
+  modifiable: z.boolean(),
+  lots: z.array(z.object({
+    id: LotIniId, titre: z.string(), statut: StatutLot, livrables: z.string().nullable(), liens: z.array(LienLot),
+    statutsAtteignables: z.array(StatutLot), supprimable: z.boolean(), alertes: z.array(z.enum(ALERTES_LOT)), periode: PeriodeSortie.nullable(),
+  })),
+  consolidation: z.object({
+    lots: z.array(z.object({ id: z.string().nullable(), statut: StatutLot, implicite: z.boolean(), periode: PeriodeSortie.nullable(), alerte: z.enum(NIVEAUX_ALERTE).nullable() })),
+    implicite: z.boolean(),
+    periode: PeriodeSortie.nullable(),
+    avancement: z.object({ livres: z.number().int(), total: z.number().int() }),
+    etat: z.enum(ETATS_EXECUTION),
+    alerte: z.enum(NIVEAUX_ALERTE).nullable(),
+  }),
+})

@@ -14,6 +14,7 @@ import { rattacherInitiative } from './commandes/rattacher-initiative.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
 import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.ts'
 import { listerLots } from './requetes/lots.ts'
+import { lireLotsInitiative } from './requetes/lire-lots.ts'
 import type { LecteurParametragePortefeuilles } from './ports/parametrage-portefeuilles.ts'
 import { gererLien } from './commandes/gerer-lien.ts'
 import { changerStatut } from './commandes/changer-statut.ts'
@@ -119,6 +120,7 @@ const composerBase = (deps: DepsApplication) => {
     changerStatutLot: changerStatutLot(deps),
     supprimerLot: supprimerLot(deps),
     listerLots: listerLots(deps),
+    lireLotsInitiative: lireLotsInitiative(deps),
     // ADR
     redigerBrouillonAdr: redigerBrouillonAdr(deps),
     proposerAdr: proposerAdr(deps),

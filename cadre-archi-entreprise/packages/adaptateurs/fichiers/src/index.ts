@@ -8,3 +8,7 @@ export { ZonePreparationFichiers } from './zone-preparation.ts'
 export { ParametrageNotificationsFichiers } from './parametrage-notifications.ts'
 export { DepotConversationsFichiers, AleatoireSysteme } from './conversations.ts'
 export { ParametragePortefeuillesFichiers, type OptionsParametragePortefeuilles } from './parametrage-portefeuilles.ts'
+export {
+  ACTIONS_JOURNAL, ETAPES_MIGRATION, etapeInitiatives, migrer,
+  type ActionJournal, type ContexteMigration, type EntreeJournal, type EtapeMigration, type OptionsMigration, type RapportMigration,
+} from './migration.ts'

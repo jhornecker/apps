@@ -1,4 +1,4 @@
-import { err, ok, TYPES_IMPORTABLES, type ErreurMetier, type ObjetPrepare, type Result, type Signal, type TypeImportable } from '@cadre/domaine'
+import { err, ok, TYPES_IMPORTABLES, type ErreurMetier, type ObjetPrepare, type Result, type Signal, type TypeImportable, type TypePrepare } from '@cadre/domaine'
 import { z } from 'zod'
 import type { DocumentLu } from '../ports/documents.ts'
 import type { DonneeAssistant } from '../ports/assistant.ts'
@@ -88,7 +88,7 @@ export const verifierSortie = (
 }
 
 /** Signaux `lien_suppose` : un par colonne de lien renseignée, **dérivés par le code** (le modèle ne les déclare pas). */
-export const signauxDeLiens = (type: TypeImportable, brut: Readonly<Record<string, string>>): Signal[] => {
+export const signauxDeLiens = (type: TypePrepare, brut: Readonly<Record<string, string>>): Signal[] => {
   const signaux: Signal[] = []
   for (const c of feuilleDeType(type).colonnes) {
     if (c.lien === undefined) continue

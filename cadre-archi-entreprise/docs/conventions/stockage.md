@@ -14,6 +14,13 @@
 - Les fichiers modifiés hors application sont détectés par un observateur (`chokidar`) : l'index est mis à jour et l'historique marque la version « hors application ». En cas d'écritures simultanées, la dernière gagne ; l'autre reste dans l'historique.
 - L'ordre des clés YAML est stable (ordre du schéma) pour des fichiers lisibles et comparables.
 
+## Migration du référentiel
+
+- `pnpm migrer <répertoire> [--a-blanc] [--index <fichier>]` fait passer un référentiel existant au modèle courant : idempotente, écriture atomique avec historique par le dépôt, index reconstruit à la fin. `--a-blanc` liste les changements sans rien écrire.
+- Le journal de chaque passage est écrit dans `_migrations/<AAAA-MM-JJTHH-MM-SS>.json` (objets modifiés, renommés, ignorés, en erreur, à saisir ; jamais de contenu d'objet). `_migrations/` est ignoré par l'observateur et l'index.
+- Les étapes sont un tableau ordonné (`ETAPES_MIGRATION`) : chaque epic ajoute la sienne (L4-E01 : initiatives ; L4-E07 : décisions et instances ; L4-E08 : scénarios « référence » ; L4-E10 : cycle de validation).
+- À lancer API arrêtée : une écriture concurrente suit la règle « dernière gagnante, l'autre dans l'historique ».
+
 ## Liens, commentaires, pièces jointes
 
 - Les liens sont dans l'en-tête de l'objet **source**, sous `liens`.

@@ -1,0 +1,247 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed, onMounted, ref, watch } from 'vue'
+import FormulaireLot from '~/components/fiches/FormulaireLot.vue'
+import FriseLots from '~/components/fiches/FriseLots.vue'
+import OngletLots from '~/components/fiches/OngletLots.vue'
+import Carte from '~/components/socle/Carte.vue'
+import InterrupteurNiveau from '~/components/socle/InterrupteurNiveau.vue'
+import ListeLots from '~/components/socle/ListeLots.vue'
+import Pill from '~/components/socle/Pill.vue'
+import { creerI18n } from '~/i18n/options'
+import { couleurAlerte, couleurEtat, couleurStatutLot, dependances, estCibleLot, pourcentage, touches, type LotsInitiativeApi } from '~/utils/lots'
+
+const i18n = creerI18n()
+const lot = (n: number, statut: string, surcharge: object = {}) => ({
+  id: `INI-001-L${String(n)}`, titre: `Lot ${String(n)}`, statut, livrables: null, liens: [], statutsAtteignables: statut === 'a_planifier' ? ['planifie', 'abandonne'] : statut === 'en_cours' ? ['livre', 'abandonne'] : [],
+  supprimable: statut === 'a_planifier' || statut === 'abandonne', alertes: [], periode: null, ...surcharge,
+})
+const donnees = (surcharge: Partial<LotsInitiativeApi> = {}): LotsInitiativeApi => ({
+  initiative: 'INI-001', etape: 'en_instruction', modifiable: true,
+  lots: [lot(1, 'livre'), lot(2, 'en_cours', { liens: [{ type: 'depend_de', cible: 'INI-041-L1', nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null }, { type: 'touche', cible: 'APP-003', nature: 'modifie' }] }), lot(3, 'a_planifier')],
+  consolidation: {
+    lots: [], implicite: false, periode: null, avancement: { livres: 1, total: 3 }, etat: 'en_cours', alerte: null,
+  },
+  ...surcharge,
+})
+
+describe('utilitaires des lots', () => {
+  it('couleurs : statut de lot, état d\'exécution, alerte ; inconnu = neutre', () => {
+    expect(couleurStatutLot('livre')).toBe('conforme')
+    expect(couleurStatutLot('inconnu')).toBe('brouillon')
+    expect(couleurEtat('livree')).toBe('conforme')
+    expect(couleurEtat('en_cours')).toBe('attente')
+    expect(couleurAlerte('rouge')).toBe('ecart')
+    expect(couleurAlerte('orange')).toBe('attente')
+  })
+  it('pourcentage d\'avancement : 0 sans lot à livrer', () => {
+    expect(pourcentage({ livres: 1, total: 4 })).toBe(25)
+    expect(pourcentage({ livres: 0, total: 0 })).toBe(0)
+  })
+  it('sépare dépendances et applications touchées ; reconnaît une cible de lot', () => {
+    const l = donnees().lots[1]
+    expect(l && dependances(l).map((d) => d.cible)).toEqual(['INI-041-L1'])
+    expect(l && touches(l).map((d) => d.cible)).toEqual(['APP-003'])
+    expect(estCibleLot('INI-041-L1')).toBe(true)
+    expect(estCibleLot('INI-041')).toBe(false)
+  })
+})
+
+describe('InterrupteurNiveau', () => {
+  it('deux choix radio ; clic et flèches changent le niveau', async () => {
+    const w = mount(InterrupteurNiveau, { props: { modelValue: 'initiatives' }, global: { plugins: [i18n] } })
+    const radios = w.findAll('[role="radio"]')
+    expect(radios.map((r) => r.text())).toEqual(['Initiatives', 'Lots'])
+    expect(radios.map((r) => r.attributes('aria-checked'))).toEqual(['true', 'false'])
+    await radios[1]?.trigger('click')
+    expect(w.emitted('update:modelValue')?.[0]).toEqual(['lots'])
+    await radios[0]?.trigger('keydown', { key: 'ArrowRight' })
+    expect(w.emitted('update:modelValue')?.[1]).toEqual(['lots'])
+    await radios[0]?.trigger('keydown', { key: 'ArrowLeft' })
+    expect(w.emitted('update:modelValue')?.[2]).toEqual(['lots'])
+    expect(w.find('[role="radiogroup"]').attributes('aria-label')).toBe('Niveau d\'affichage')
+  })
+})
+
+describe('FriseLots', () => {
+  it('un segment par lot avec son numéro et son statut en texte', () => {
+    const w = mount(FriseLots, { props: { lots: donnees().lots }, global: { plugins: [i18n] } })
+    expect(w.findAll('li')).toHaveLength(3)
+    expect(w.findAll('li').map((l) => l.text())).toEqual(['L1Livré', 'L2En cours', 'L3À planifier'])
+  })
+  it('sans lot : message', () => {
+    expect(mount(FriseLots, { props: { lots: [] }, global: { plugins: [i18n] } }).text()).toContain('Aucun lot')
+  })
+})
+
+describe('OngletLots', () => {
+  const lire = vi.fn()
+  const ecrire = vi.fn(async () => ({}))
+  beforeEach(() => {
+    lire.mockReset()
+    ecrire.mockClear()
+    lire.mockResolvedValue(donnees())
+    vi.stubGlobal('useApi', () => ({ lire, ecrire }))
+    for (const [n, f] of Object.entries({ computed, onMounted, watch, ref })) vi.stubGlobal(n, f)
+  })
+  afterEach(() => { vi.unstubAllGlobals() })
+  const monter = () => mount(OngletLots, { props: { id: 'INI-001' }, global: { plugins: [i18n], components: { Carte, Pill }, stubs: { IdLink: { props: ['id'], template: '<a class="id">{{ id }}</a>' }, Chargement: true, Erreur: true, ReferenceRecherche: true } } })
+
+  it('affiche la consolidation calculée : étape, état, avancement, période vide, alerte', async () => {
+    const w = monter()
+    await flushPromises()
+    expect(lire).toHaveBeenCalledWith('objets/INI-001/lots')
+    const texte = w.text()
+    expect(texte).toContain('Étape de l\'initiative')
+    expect(texte).toContain('État d\'exécution')
+    expect(texte).toContain('En cours')
+    expect(texte).toContain('1 sur 3 lots livrés')
+    expect(texte).toContain('Aucune période')
+    expect(texte).toContain('Aucune alerte')
+    expect(w.find('progress').attributes('value')).toBe('1')
+  })
+  it('un tableau des lots avec statut, dépendances (initiative en lien, lot en code) et application touchée', async () => {
+    const w = monter()
+    await flushPromises()
+    const lignes = w.findAll('tbody tr')
+    expect(lignes).toHaveLength(3)
+    expect(lignes[1]?.text()).toContain('INI-001-L2')
+    expect(lignes[1]?.text()).toContain('INI-041-L1')
+    expect(lignes[1]?.text()).toContain('Bloquante')
+    expect(lignes[1]?.find('a.id').text()).toBe('APP-003')
+  })
+  it('affiche la période consolidée et celle de chaque lot quand un scénario les place', async () => {
+    lire.mockResolvedValue(donnees({
+      lots: [lot(1, 'planifie', { periode: { debut: '2027-T3', fin: '2027-T4' } })],
+      consolidation: { lots: [], implicite: false, periode: { debut: '2027-T3', fin: '2027-T4' }, avancement: { livres: 0, total: 1 }, etat: 'non_demarree', alerte: 'rouge' },
+    }))
+    const w = monter()
+    await flushPromises()
+    expect(w.text()).toContain('2027-T3 → 2027-T4')
+    expect(w.text()).toContain('Alerte rouge')
+    expect(w.text()).toContain('Non démarrée')
+  })
+  it('lot implicite : message et aucun tableau', async () => {
+    lire.mockResolvedValue(donnees({ lots: [], consolidation: { lots: [], implicite: true, periode: null, avancement: { livres: 0, total: 1 }, etat: 'non_demarree', alerte: null } }))
+    const w = monter()
+    await flushPromises()
+    expect(w.text()).toMatch(/lot implicite/i)
+    expect(w.find('table').exists()).toBe(false)
+    expect(w.text()).toContain('transforme')
+  })
+  it('ne propose ni ajout, ni modification, ni suppression en lecture seule', async () => {
+    lire.mockResolvedValue(donnees({ modifiable: false }))
+    const w = monter()
+    await flushPromises()
+    expect(w.find('button.plus').exists()).toBe(false)
+    expect(w.findAll('tbody button').filter((b) => ['Modifier', 'Supprimer'].includes(b.text()))).toHaveLength(0)
+    expect(w.text()).not.toContain('Actions')
+  })
+  it('fait avancer un lot par sa pastille (seuls les statuts atteignables) et relit', async () => {
+    const w = monter()
+    await flushPromises()
+    const declencheur = w.findAll('tbody tr')[2]?.find('button')
+    await declencheur?.trigger('click')
+    const choix = w.findAll('[role="menuitem"], [role="option"], li button').filter((b) => b.text() === 'Planifié')
+    expect(choix.length).toBeGreaterThan(0)
+    await choix[0]?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/changerStatutLot', 'POST', { lot: 'INI-001-L3', vers: 'planifie' })
+    expect(lire).toHaveBeenCalledTimes(2)
+  })
+  it('affiche l\'erreur du serveur sans perdre le tableau (transition refusée)', async () => {
+    ecrire.mockRejectedValueOnce({ data: { erreur: { code: 'transition_lot_interdite' } }, statusCode: 422 })
+    const w = monter()
+    await flushPromises()
+    const declencheur = w.findAll('tbody tr')[2]?.find('button')
+    await declencheur?.trigger('click')
+    await w.findAll('[role="menuitem"], [role="option"], li button').find((b) => b.text() === 'Planifié')?.trigger('click')
+    await flushPromises()
+    expect(w.find('[role="alert"]').exists()).toBe(true)
+    expect(w.findAll('tbody tr')).toHaveLength(3)
+  })
+  it('supprime un lot après confirmation seulement', async () => {
+    const confirm = vi.fn(() => false)
+    vi.stubGlobal('confirm', confirm)
+    const w = monter()
+    await flushPromises()
+    const supprimer = w.findAll('tbody tr')[2]?.findAll('button').find((b) => b.text() === 'Supprimer')
+    await supprimer?.trigger('click')
+    expect(ecrire).not.toHaveBeenCalled()
+    confirm.mockReturnValue(true)
+    await supprimer?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/supprimerLot', 'POST', { lot: 'INI-001-L3' })
+  })
+  it('n\'affiche aucune notion de charge ni de squad (extension Capacité inactive)', async () => {
+    const w = monter()
+    await flushPromises()
+    expect(w.text()).not.toMatch(/charge|squad|jh|capacité/i)
+  })
+})
+
+describe('FormulaireLot', () => {
+  const lire = vi.fn(async () => [{ id: 'INI-041-L1', titre: 'Socle ERP' }, { id: 'INI-001-L2', titre: 'Lui-même' }])
+  const ecrire = vi.fn(async () => ({}))
+  beforeEach(() => {
+    ecrire.mockClear()
+    vi.stubGlobal('useApi', () => ({ lire, ecrire }))
+    for (const [n, f] of Object.entries({ computed, ref, watch })) vi.stubGlobal(n, f)
+  })
+  afterEach(() => { vi.unstubAllGlobals() })
+  const Recherche = { props: ['modelValue', 'id', 'types'], emits: ['update:modelValue'], template: '<input :id="id" class="recherche" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)">' }
+  const monter = (props: object) => mount(FormulaireLot, { props: { initiative: 'INI-001', ...props }, global: { plugins: [i18n], stubs: { ReferenceRecherche: Recherche } } })
+
+  it('crée un lot : titre obligatoire, rien n\'est envoyé sans titre', async () => {
+    const w = monter({})
+    await w.find('form').trigger('submit')
+    expect(ecrire).not.toHaveBeenCalled()
+    expect(w.find('[role="alert"]').exists()).toBe(true)
+    await w.find('input[type="text"]').setValue('Souscription')
+    await w.find('textarea').setValue('Parcours')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/ajouterLot', 'POST', { initiative: 'INI-001', titre: 'Souscription', livrables: 'Parcours', liens: [] })
+    expect(w.emitted('fait')).toHaveLength(1)
+  })
+  it('ajoute une dépendance vers un lot d\'une autre initiative (le lot lui-même n\'est pas proposé)', async () => {
+    const w = monter({ lot: { id: 'INI-001-L2', titre: 'Lui-même', statut: 'a_planifier', livrables: null, liens: [], statutsAtteignables: [], supprimable: true, alertes: [], periode: null } })
+    await w.find('input.recherche').setValue('INI-041')
+    await flushPromises()
+    expect(lire).toHaveBeenCalledWith('lots?initiative=INI-041')
+    const options = w.findAll('select')[0]?.findAll('option').map((o) => o.text()) ?? []
+    expect(options.some((o) => o.includes('INI-041-L1'))).toBe(true)
+    expect(options.some((o) => o.includes('INI-001-L2'))).toBe(false)
+    await w.findAll('select')[0]?.setValue('INI-041-L1')
+    await w.findAll('button').find((b) => b.text() === 'Ajouter')?.trigger('click')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/modifierLot', 'POST', expect.objectContaining({
+      lot: 'INI-001-L2', liens: [{ type: 'depend_de', cible: 'INI-041-L1', nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null }],
+    }))
+  })
+  it('affiche le refus du serveur sans fermer le formulaire', async () => {
+    ecrire.mockRejectedValueOnce({ data: { erreur: { code: 'objet_introuvable' } }, statusCode: 404 })
+    const w = monter({})
+    await w.find('input[type="text"]').setValue('X')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(w.find('[role="alert"]').text()).toContain('n\'existe pas')
+    expect(w.emitted('fait')).toBeUndefined()
+  })
+})
+
+describe('ListeLots', () => {
+  beforeEach(() => {
+    vi.stubGlobal('useApi', () => ({ lire: async () => [{ id: 'INI-001-L1', parent: 'INI-001', titre: 'Commande en ligne', statut: 'planifie' }] }))
+    for (const [n, f] of Object.entries({ onMounted, ref })) vi.stubGlobal(n, f)
+  })
+  afterEach(() => { vi.unstubAllGlobals() })
+  it('liste les lots avec leur initiative et leur statut traduit', async () => {
+    const w = mount(ListeLots, { global: { plugins: [i18n], components: { Carte, Pill }, stubs: { IdLink: { props: ['id'], template: '<a>{{ id }}</a>' }, Chargement: true, Erreur: true } } })
+    await flushPromises()
+    expect(w.findAll('tbody tr')).toHaveLength(1)
+    expect(w.text()).toContain('Commande en ligne')
+    expect(w.text()).toContain('Planifié')
+  })
+})

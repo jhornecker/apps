@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest'
+import type { IniId } from '@cadre/domaine'
+import { changerStatutLot, lireLotsInitiative } from '../src/index.ts'
+import { monde, objets } from './outils.ts'
+
+const INI = 'INI-001' as IniId
+const lot = (n: number, statut = 'a_planifier', surcharge: object = {}) => ({ id: `INI-001-L${String(n)}`, titre: `Lot ${String(n)}`, statut, ...surcharge })
+
+describe('LireLotsInitiative (RG-LOT-04)', () => {
+  it('rend les lots, leur cycle atteignable et la consolidation calculée (jamais saisie)', async () => {
+    const m = monde()
+    await m.poser(objets.initiative({ statut: 'en_instruction', lots: [lot(1, 'livre'), lot(2, 'en_cours'), lot(3, 'a_planifier'), lot(4, 'abandonne')], compteurLots: 4 }))
+    const r = await lireLotsInitiative(m.deps)({ id: INI })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.valeur).toMatchObject({ initiative: INI, etape: 'en_instruction', modifiable: true })
+    expect(r.valeur.lots.map((l) => [l.id, l.statut, l.statutsAtteignables, l.supprimable])).toEqual([
+      ['INI-001-L1', 'livre', [], false],
+      ['INI-001-L2', 'en_cours', ['livre', 'abandonne'], false],
+      ['INI-001-L3', 'a_planifier', ['planifie', 'abandonne'], true],
+      ['INI-001-L4', 'abandonne', [], true],
+    ])
+    expect(r.valeur.consolidation).toMatchObject({ implicite: false, etat: 'en_cours', avancement: { livres: 1, total: 3 }, periode: null, alerte: null })
+  })
+  it('la consolidation suit les changements de statut des lots', async () => {
+    const m = monde()
+    await m.poser(objets.initiative({ lots: [lot(1, 'en_cours')], compteurLots: 1 }))
+    await changerStatutLot(m.deps)({ lot: 'INI-001-L1' as never, vers: 'livre' })
+    const r = await lireLotsInitiative(m.deps)({ id: INI })
+    expect(r.ok && r.valeur.consolidation).toMatchObject({ etat: 'livree', avancement: { livres: 1, total: 1 } })
+  })
+  it('une initiative sans lot : lot implicite, jamais d\'invention de période', async () => {
+    const m = monde()
+    await m.poser(objets.initiative({ statut: 'en_realisation' }))
+    const r = await lireLotsInitiative(m.deps)({ id: INI })
+    expect(r.ok && r.valeur.lots).toEqual([])
+    expect(r.ok && r.valeur.consolidation).toMatchObject({ implicite: true, etat: 'en_cours', avancement: { livres: 0, total: 1 }, periode: null })
+  })
+  it('modifiable : l\'architecte oui ; le porteur sur ses initiatives ; pas le lecteur, ni une initiative terminée', async () => {
+    const arch = monde()
+    await arch.poser(objets.initiative())
+    expect((await lireLotsInitiative(arch.deps)({ id: INI }))).toMatchObject({ valeur: { modifiable: true } })
+    const proprio = monde(['porteur'], 'p.martin')
+    await proprio.poser(objets.initiative({ porteur: 'p.martin' }))
+    expect((await lireLotsInitiative(proprio.deps)({ id: INI }))).toMatchObject({ valeur: { modifiable: true } })
+    const autre = monde(['porteur'], 'p.martin')
+    await autre.poser(objets.initiative({ porteur: 'l.petit', creePar: 'l.petit' }))
+    expect((await lireLotsInitiative(autre.deps)({ id: INI }))).toMatchObject({ valeur: { modifiable: false } })
+    const lecteur = monde(['lecteur'])
+    await lecteur.poser(objets.initiative())
+    expect((await lireLotsInitiative(lecteur.deps)({ id: INI }))).toMatchObject({ valeur: { modifiable: false } })
+    const fin = monde()
+    await fin.poser(objets.initiative({ statut: 'cloturee' }))
+    expect((await lireLotsInitiative(fin.deps)({ id: INI }))).toMatchObject({ valeur: { modifiable: false } })
+  })
+  it('initiative inconnue : introuvable ; aucune alerte RG-LOT-03 tant que la porte B est inconnue', async () => {
+    const m = monde()
+    expect(await lireLotsInitiative(m.deps)({ id: 'INI-099' as IniId })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    await m.poser(objets.initiative({ lots: [lot(1, 'en_cours')], compteurLots: 1 }))
+    const r = await lireLotsInitiative(m.deps)({ id: INI })
+    expect(r.ok && r.valeur.lots[0]?.alertes).toEqual([])
+    expect(r.ok && r.valeur.consolidation.alerte).toBeNull()
+  })
+})
