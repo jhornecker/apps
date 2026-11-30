@@ -41,7 +41,7 @@ describe('jeu de données de démonstration', () => {
     for (const type of TYPES_OBJET) {
       const { objets: lus, anomalies } = await depot.listerAvecAnomalies(type)
       expect(anomalies, type).toEqual([])
-      expect(lus.length, type).toBe(type === 'capacite' ? 46 : 10)
+      expect(lus.length, type).toBe(type === 'capacite' ? 49 : 10)
     }
   })
 
