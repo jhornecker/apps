@@ -11,6 +11,11 @@ import { construireFiche } from '~/utils/fiches/construire'
 import { creerI18n } from '~/i18n/options'
 import { messages } from '~/i18n/messages'
 import Page from '~/pages/capacites.vue'
+import EnfantsCapacite from '~/components/fiches/EnfantsCapacite.vue'
+import FormulaireCommande from '~/components/socle/FormulaireCommande.vue'
+import ListeGeree from '~/components/socle/ListeGeree.vue'
+import Tableau from '~/components/socle/Tableau.vue'
+import { actionAjoutEnfant, niveauCapacite, niveauEnfant } from '~/utils/capacites-ajout'
 import { CREATIONS, champVisible, construireCorps } from '~/utils/actions'
 import { urlReferences } from '~/utils/references'
 import { couleurCellule, LEGENDES, MODES, NIVEAUX, NIVEAU_PARENT, niveauGaps, type CarteApi, type CelluleCarte } from '~/utils/capacites'
@@ -100,9 +105,9 @@ describe('CarteCapacites', () => {
   it('imbrique les quatre notions : zone > quartier > îlot > capacités métier, chacun avec son titre', () => {
     const w = monter()
     expect(w.findAll('section.zone')).toHaveLength(3)
-    expect(w.findAll('section.zone > h3').map((h) => h.text())).toEqual(['Frontaux et distribution', 'Cœur d\'assurance', 'Zone vide'])
+    expect(w.findAll('section.zone h3').map((h) => h.text())).toEqual(['Frontaux et distribution', 'Cœur d\'assurance', 'Zone vide'])
     const z1 = w.findAll('section.zone')[0]
-    expect(z1?.findAll('section.quartier > h4').map((h) => h.text())).toEqual(['Relation client', 'Quartier sans îlot'])
+    expect(z1?.findAll('section.quartier h4').map((h) => h.text())).toEqual(['Relation client', 'Quartier sans îlot'])
     expect(z1?.findAll('a.cellule--ilot').map((a) => a.attributes('href'))).toEqual(['/fiches/CAP-10', '/fiches/CAP-12'])
     const ilot = z1?.findAll('li.ilot')[0]
     expect(ilot?.findAll('a.cellule--metier').map((a) => a.attributes('href'))).toEqual(['/fiches/CAP-22', '/fiches/CAP-23'])
@@ -110,8 +115,8 @@ describe('CarteCapacites', () => {
   })
   it('chaque titre de zone et de quartier mène à sa fiche', () => {
     const w = monter()
-    expect(w.find('section.zone > h3 a').attributes('href')).toBe('/fiches/CAP-01')
-    expect(w.find('section.quartier > h4 a').attributes('href')).toBe('/fiches/CAP-04')
+    expect(w.find('section.zone h3 a').attributes('href')).toBe('/fiches/CAP-01')
+    expect(w.find('section.quartier h4 a').attributes('href')).toBe('/fiches/CAP-04')
   })
   it('dit ce qui est vide : zone sans quartier, quartier sans îlot, îlot sans capacité métier', () => {
     const t = monter().text()
@@ -261,5 +266,119 @@ describe('fiche d\'une capacité : fil et enfants', () => {
     expect(cap.hierarchie?.ancetres.map((a) => a.niveau)).toEqual(['zone', 'quartier'])
     expect(cap.hierarchie?.enfants.map((e) => e.id)).toEqual(['CAP-22'])
     expect(construireFiche({ ...base, objet: { id: 'G-03', type: 'gap', titre: 'x', statut: 'ouvert' } }).hierarchie).toBeNull()
+  })
+})
+
+describe('ajout sous une capacité (utilitaire commun)', () => {
+  it('niveau enfant : zone > quartier > îlot > capacité métier, rien sous une capacité métier', () => {
+    expect(NIVEAUX.map(niveauEnfant)).toEqual(['quartier', 'ilot', 'capacite_metier', null])
+    expect(niveauCapacite('ilot')).toBe('ilot')
+    expect(niveauCapacite('autre')).toBeUndefined()
+  })
+  it('création prérempli : niveau enfant et parent verrouillés, le reste de l\'action est celui de la création', () => {
+    const a = actionAjoutEnfant({ id: 'CAP-04', titre: 'Relation client', niveau: 'quartier' })
+    expect(a?.commande).toBe('creerCapacite')
+    expect(a?.cle).toBe('creer_capacite')
+    expect(a?.champs.find((c) => c.cle === 'niveau')).toMatchObject({ defaut: 'ilot', verrouille: true })
+    expect(a?.champs.find((c) => c.cle === 'parent')).toMatchObject({ defaut: 'CAP-04', libelleDefaut: 'Relation client', verrouille: true })
+    expect(a?.champs.find((c) => c.cle === 'titre')?.verrouille).toBeUndefined()
+    expect(CREATIONS['capacite']?.champs.find((c) => c.cle === 'niveau')?.defaut).toBeUndefined()
+    expect(actionAjoutEnfant({ id: 'CAP-22', titre: 'x', niveau: 'capacite_metier' })).toBeUndefined()
+  })
+  it('le corps envoyé porte niveau et parent préremplis', () => {
+    const a = actionAjoutEnfant({ id: 'CAP-01', titre: 'Zone', niveau: 'zone' })
+    expect(a).toBeDefined()
+    if (a === undefined) return
+    expect(construireCorps(a, { titre: 'Nouveau', niveau: 'quartier', parent: 'CAP-01' }).corps).toEqual({ titre: 'Nouveau', niveau: 'quartier', parent: 'CAP-01' })
+  })
+})
+
+describe('fiche d\'une capacité : liste des enfants (ListeGeree)', () => {
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
+    vi.stubGlobal('computed', computed)
+    vi.stubGlobal('ref', ref)
+    vi.stubGlobal('useApi', () => ({ lire: async () => [], ecrire: async () => ({}) }))
+    vi.stubGlobal('useI18nStatut', () => ({ libelleStatut: (_t: string, s: string) => s }))
+  })
+  afterEach(() => { vi.unstubAllGlobals(); document.body.innerHTML = '' })
+  const enfants = [{ id: 'CAP-12', titre: 'Libre-service', niveau: 'ilot', statut: 'active' }] as const
+  const monter = (roles: string[], niveau: 'zone' | 'quartier' | 'ilot' | 'capacite_metier', lignes: readonly (typeof enfants[number])[] = enfants) => {
+    vi.stubGlobal('useSession', () => ({ etat: ref({ roles }), aRole: () => false }))
+    return mount(EnfantsCapacite, {
+      props: { parent: { id: 'CAP-04', titre: 'Relation client', niveau }, enfants: lignes },
+      global: { plugins: [creerI18n()], components: { Carte, EtatVide, ListeGeree, Tableau, FormulaireCommande }, stubs: { ...stubs, IdLink: true, MenuStatut: true } },
+      attachTo: document.body,
+    })
+  }
+  it('affiche les enfants dans la liste commune (ID, titre, niveau, statut)', () => {
+    const w = monter(['lecteur'], 'quartier')
+    expect(w.findAllComponents(ListeGeree)).toHaveLength(1)
+    expect(w.find('th').exists()).toBe(true)
+    expect(w.text()).toContain('Libre-service')
+    expect(w.text()).toContain('Îlot')
+    expect(w.findComponent({ name: 'MenuStatut' }).exists()).toBe(true)
+    w.unmount()
+  })
+  it('lecteur : aucun « + » ; architecte : « + » du niveau enfant', () => {
+    const lecteur = monter(['lecteur'], 'quartier')
+    expect(lecteur.find('.carte-action').exists()).toBe(false)
+    lecteur.unmount()
+    for (const [niveau, libelle] of [['zone', 'Ajouter un quartier'], ['quartier', 'Ajouter un îlot'], ['ilot', 'Ajouter une capacité métier']] as const) {
+      const w = monter(['architecte'], niveau)
+      expect(w.find(`[aria-label="${libelle}"]`).exists()).toBe(true)
+      w.unmount()
+    }
+  })
+  it('capacité métier : jamais de « + »', () => {
+    const w = monter(['architecte'], 'capacite_metier', [])
+    expect(w.find('[aria-label^="Ajouter"]').exists()).toBe(false)
+    w.unmount()
+  })
+  it('sans enfant : état vide, avec le « + » pour qui peut créer', () => {
+    const w = monter(['architecte'], 'ilot', [])
+    expect(w.text()).toContain('Aucune capacité métier dans cet îlot')
+    expect(w.find('[aria-label="Ajouter une capacité métier"]').exists()).toBe(true)
+    w.unmount()
+  })
+  it('le « + » ouvre la création prérempli (niveau et parent verrouillés) ; après création, `change` est annoncé', async () => {
+    const ecrire = vi.fn(async () => ({ id: 'CAP-40' }))
+    vi.stubGlobal('useApi', () => ({ lire: async () => [], ecrire }))
+    const w = monter(['architecte'], 'quartier')
+    await w.find('[aria-label="Ajouter un îlot"]').trigger('click')
+    const f = w.findComponent(FormulaireCommande)
+    expect(f.exists()).toBe(true)
+    const verrouilles = f.findAll('input.verrouille').map((i) => (i.element as HTMLInputElement).value)
+    expect(verrouilles).toEqual(['Îlot', 'CAP-04 · Relation client'])
+    await f.find('#f-titre').setValue('Nouvel îlot')
+    await f.find('form').trigger('submit')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/creerCapacite', 'POST', { titre: 'Nouvel îlot', niveau: 'ilot', parent: 'CAP-04' })
+    expect(w.emitted('change')).toHaveLength(1)
+    expect(w.findComponent(FormulaireCommande).exists()).toBe(false)
+    w.unmount()
+  })
+})
+
+describe('carte des capacités : « + » par bloc', () => {
+  const monter = (peutCreer: boolean) => mount(CarteCapacites, { props: { carte: CARTE, mode: 'couverture', peutCreer }, global: global() })
+  it('rôle lecteur (ou par défaut) : aucun « + »', () => {
+    expect(monter(false).findAll('button.plus')).toHaveLength(0)
+    expect(mount(CarteCapacites, { props: { carte: CARTE, mode: 'couverture' }, global: global() }).findAll('button.plus')).toHaveLength(0)
+  })
+  it('un « + » par zone, quartier et îlot (pas sur les capacités métier), au libellé précisant le parent', () => {
+    const w = monter(true)
+    // 3 zones + 3 quartiers + 4 îlots
+    expect(w.findAll('button.plus')).toHaveLength(10)
+    expect(w.find('section.zone[aria-label="Zone fonctionnelle Zone vide"] button.plus').attributes('aria-label')).toBe('Ajouter un quartier à Zone vide')
+    expect(w.find('section.quartier[aria-label="Quartier Relation client"] > .entete button.plus').attributes('aria-label')).toBe('Ajouter un îlot à Relation client')
+    expect(w.find('.ilot button.plus').attributes('aria-label')).toBe('Ajouter une capacité métier à Prospection')
+    expect(w.find('.ilot button.plus').attributes('title')).toBe('Ajouter une capacité métier')
+  })
+  it('annonce le parent du bloc cliqué', async () => {
+    const w = monter(true)
+    await w.find('section.quartier button.plus').trigger('click')
+    expect(w.emitted('ajouter')?.[0]).toEqual([{ id: 'CAP-04', titre: 'Relation client', niveau: 'quartier' }])
   })
 })

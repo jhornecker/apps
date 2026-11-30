@@ -3,7 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AlertesCapacites from '~/components/capacites/AlertesCapacites.vue'
 import CarteCapacites from '~/components/capacites/CarteCapacites.vue'
-import { creationVisible } from '~/utils/actions'
+import { creationVisible, type ActionConfig } from '~/utils/actions'
+import { actionAjoutEnfant, type ParentCapacite } from '~/utils/capacites-ajout'
 import { LEGENDES, MODES, type CarteApi, type ModeCouleur } from '~/utils/capacites'
 
 /** Carte des capacités métier (`GET /carte-capacites`, maquette 09) : zones imbriquées (quartiers, îlots, capacités métier), coloration au choix, trois alertes. */
@@ -19,7 +20,8 @@ const totaux = computed(() => {
   const c = carte.value
   return c === undefined ? '' : TOTAUX.map((n) => t(`capacites.total.${n}`, { n: c.totaux[CLE_TOTAL[n]] }, c.totaux[CLE_TOTAL[n]])).join(' · ')
 })
-const creer = ref(false)
+/** Formulaire de création ouvert (zone par le « + » global, sinon préremplie sous un bloc de la carte). */
+const formulaire = ref<ActionConfig | undefined>(undefined)
 const creation = computed(() => creationVisible('capacite', session.value.roles))
 
 const charger = async (): Promise<void> => {
@@ -32,8 +34,9 @@ const charger = async (): Promise<void> => {
   }
 }
 onMounted(charger)
+const ajouterSous = (parent: ParentCapacite): void => { formulaire.value = actionAjoutEnfant(parent) }
 const cree = (): void => {
-  creer.value = false
+  formulaire.value = undefined
   void charger()
 }
 </script>
@@ -59,7 +62,7 @@ const cree = (): void => {
         >
           <BoutonPlus
             :libelle="t(`action.titre.${creation.cle}`)"
-            @click="creer = true"
+            @click="formulaire = creation"
           />
         </template>
       </EtatVide>
@@ -102,20 +105,22 @@ const cree = (): void => {
         <BoutonPlus
           v-if="creation"
           :libelle="t(`action.titre.${creation.cle}`)"
-          @click="creer = true"
+          @click="formulaire = creation"
         />
       </div>
       <CarteCapacites
         :carte="carte"
         :mode="mode"
+        :peut-creer="creation !== undefined"
+        @ajouter="ajouterSous"
       />
       <AlertesCapacites :alertes="carte.alertes" />
     </template>
     <FormulaireCommande
-      v-if="creer && creation"
-      :action="creation"
+      v-if="formulaire"
+      :action="formulaire"
       @fait="cree"
-      @ferme="creer = false"
+      @ferme="formulaire = undefined"
     />
   </div>
 </template>
