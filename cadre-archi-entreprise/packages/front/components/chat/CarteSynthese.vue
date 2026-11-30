@@ -9,11 +9,12 @@ import { estId } from '~/utils/ids'
  * avertissements, calculés par le serveur. Confirmer / Modifier / Annuler : seul le clic de l'humain exécute la création.
  * Tout texte (titres, valeurs) est interpolé, donc échappé ; aucun HTML n'est interprété.
  */
+type ValeurChamp = string | number | null
 const props = defineProps<{ proposition: PropositionVueApi; occupe: boolean }>()
 const emit = defineEmits<{
   confirmer: []
   annuler: []
-  modifier: [modifications: { cle: string; champs: Record<string, string | number | null> }[]]
+  modifier: [modifications: { cle: string; champs: Record<string, ValeurChamp> }[]]
 }>()
 const { t, te } = useI18n()
 const edition = ref(false)

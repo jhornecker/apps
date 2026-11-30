@@ -47,10 +47,11 @@ export type CarteCapacites = {
   }
 }
 
-type Servante = { id: AppId; titre: string; statut: Application['statut']; time: ClassementTime | null; couverture: 'totale' | 'partielle' | null }
+type Couverture = 'totale' | 'partielle' | null
+type Servante = { id: AppId; titre: string; statut: Application['statut']; time: ClassementTime | null; couverture: Couverture }
 
 /** Meilleure couverture d'une application qui sert une capacité par plusieurs de ses descendants. */
-const meilleure = (a: 'totale' | 'partielle' | null, b: 'totale' | 'partielle' | null): 'totale' | 'partielle' | null =>
+const meilleure = (a: Couverture, b: Couverture): Couverture =>
   a === 'totale' || b === 'totale' ? 'totale' : (a ?? b)
 
 const parId = (a: { id: string }, b: { id: string }): number => a.id.localeCompare(b.id)
