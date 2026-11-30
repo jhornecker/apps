@@ -44,14 +44,14 @@ Le positionnement retenu : **une logique d'animation, pas de cartographie**. L'o
 | LLM | Adaptateurs TypeScript directs (compatible OpenAI, dont Ollama ; Anthropic) ; clé du client ; mode dégradé |
 | Transcriptions | Port dédié, Teams par défaut, Plaud MCP en option (lot 2) |
 | Notifications | Mail paramétrable (Graph ou SMTP) |
-| Conversationnel | Serveur MCP exposant les mêmes use cases (lot 3), consommable par Copilot ou Claude |
+| Conversationnel | Chat assistant intégré (L3-E01 : port conversationnel, registre d'outils, le modèle propose et l'humain confirme) ; serveur MCP exposant les mêmes outils (lot 3, L3-E01-F04), consommable par Copilot ou Claude |
 | Livraison | Docker compose, un volume pour le référentiel |
 
 ## 5. Le périmètre
 
 - **MVP** : règles, enjeux, gaps, initiatives, applications, ADR, revues, NC manuelles ; import par gabarits xlsx ; pptx de revue et de décision ; IA limitée à la qualification et au brouillon d'ADR ; trois notifications ; **soin visuel exigé**.
 - **Lot 2** : capacités et carte, vue TIME, import par IA, C1/C2 et dossier complet, transcription, jurisprudence (réalisé : bilan dans `docs/epics/LOT2-BILAN.md`).
-- **Lot 3** : MCP, LeanIX, Confluence/OneDrive, thèmes client, traduction anglaise.
+- **Lot 3** : MCP, LeanIX, Confluence/OneDrive, thèmes client, traduction anglaise. Premier epic engagé, **L3-E01 Assistant IA** : un chat ancré en bas de l'application, qui s'appuie sur le LLM (questions sur les données et sur l'appli par des outils de lecture, fichiers déposés, création de n'importe quel objet par conversation avec synthèse puis confirmation humaine : le modèle n'écrit jamais), puis un premier serveur MCP sur les initiatives et les ADR qui réutilise le même registre d'outils (spec : `docs/epics/L3-E01.md`).
 
 ## 6. Le marché
 
