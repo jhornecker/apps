@@ -7,7 +7,7 @@ import { LISTES } from '~/utils/listes'
 const fr = messages['fr'] as Record<string, Record<string, unknown>>
 const tous = [...Object.values(ACTIONS).flat(), ...Object.values(CREATIONS)]
 const nom = (cle: string) => cle.replaceAll('.', '_')
-const obj = (type: 'adr', statut: string) => ({ id: 'ADR-001', type, titre: 't', statut })
+const obj = (type: 'decision', statut: string) => ({ id: 'ADR-001', type, titre: 't', statut })
 
 describe('configuration des actions', () => {
   it('chaque action a son titre, chaque champ son libellé, chaque option son libellé', () => {
@@ -60,14 +60,14 @@ describe('construireCorps', () => {
   it('ID dans un champ imbriqué (rédiger un ADR depuis une initiative) et booléen', () => {
     const rediger = ACTIONS.initiative.find((a) => a.cle === 'rediger_adr') as ActionConfig
     const { corps } = construireCorps(rediger, { titre: 'T', decideur: 'DSI', 'initiative.bloquant': true }, 'INI-009')
-    expect(corps).toEqual({ titre: 'T', decideur: 'DSI', initiative: { bloquant: true, id: 'INI-009' } })
+    expect(corps).toEqual({ titre: 'T', decideur: 'DSI', typeDecision: 'adr', initiative: { bloquant: true, id: 'INI-009' } })
   })
   it('rédiger un ADR depuis une initiative : « bloquant » est toujours envoyé (booléen exigé par la route), même décoché', () => {
     const rediger = ACTIONS.initiative.find((a) => a.cle === 'rediger_adr') as ActionConfig
-    expect(construireCorps(rediger, { titre: 'T', decideur: 'DSI' }, 'INI-009').corps).toEqual({ titre: 'T', decideur: 'DSI', initiative: { bloquant: false, id: 'INI-009' } })
+    expect(construireCorps(rediger, { titre: 'T', decideur: 'DSI' }, 'INI-009').corps).toEqual({ titre: 'T', decideur: 'DSI', typeDecision: 'adr', initiative: { bloquant: false, id: 'INI-009' } })
   })
   it('nombres convertis, nombre invalide signalé', () => {
-    const inscrire: ActionConfig = { cle: 'inscrire', commande: 'inscrireAdrARevue', roles: ['architecte'], champs: [{ cle: 'revue', kind: 'reference', types: ['revue'], requis: true }, { cle: 'ordre', kind: 'nombre' }, { cle: 'dureeMin', kind: 'nombre' }] }
+    const inscrire: ActionConfig = { cle: 'inscrire', commande: 'inscrireAdrARevue', roles: ['architecte'], champs: [{ cle: 'revue', kind: 'reference', types: ['instance'], requis: true }, { cle: 'ordre', kind: 'nombre' }, { cle: 'dureeMin', kind: 'nombre' }] }
     expect(construireCorps(inscrire, { revue: 'rev-2026-12', ordre: '2' }, 'ADR-001').corps).toEqual({ id: 'ADR-001', revue: 'REV-2026-12', ordre: 2 })
     expect(construireCorps(inscrire, { revue: 'REV-2026-12', ordre: 'x' }, 'ADR-001').erreurs).toEqual([{ cle: 'ordre', code: 'nombre_invalide' }])
   })
@@ -88,10 +88,10 @@ describe('construireCorps', () => {
 describe('visibilité', () => {
   it('selon le rôle et l’état : décider un ADR proposé', () => {
     // Proposer un brouillon se fait d'un clic sur son statut (`changerStatut`), plus par un bouton.
-    expect(actionsVisibles('adr', obj('adr', 'brouillon'), ['architecte']).map((a) => a.cle)).toEqual(['generer_slide'])
-    expect(actionsVisibles('adr', obj('adr', 'propose'), ['architecte']).map((a) => a.cle)).toEqual(['generer_slide'])
-    expect(actionsVisibles('adr', obj('adr', 'propose'), ['decideur']).map((a) => a.cle)).toEqual(['decider'])
-    expect(actionsVisibles('adr', obj('adr', 'propose'), ['lecteur'])).toEqual([])
+    expect(actionsVisibles('decision', obj('decision', 'brouillon'), ['architecte']).map((a) => a.cle)).toEqual(['generer_slide'])
+    expect(actionsVisibles('decision', obj('decision', 'soumise'), ['architecte']).map((a) => a.cle)).toEqual(['generer_slide'])
+    expect(actionsVisibles('decision', obj('decision', 'soumise'), ['decideur']).map((a) => a.cle)).toEqual(['decider'])
+    expect(actionsVisibles('decision', obj('decision', 'soumise'), ['lecteur'])).toEqual([])
   })
   it('création : porteur pour une initiative, pas pour une règle', () => {
     expect(creationVisible('initiative', ['porteur'])?.commande).toBe('creerInitiative')

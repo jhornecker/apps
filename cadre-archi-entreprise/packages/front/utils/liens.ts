@@ -23,7 +23,7 @@ export const ATTRIBUTS_LIEN: Readonly<Record<string, readonly ChampForm[]>> = {
   modifie: [choix('lien.champ', 'lien_champ', ['time', 'statut']), { cle: 'lien.valeur', kind: 'choix', espace: 'lien_valeur', requis: true, dependDe: { cle: 'lien.champ', options: { time: ['tolerate', 'invest', 'migrate', 'eliminate'], statut: ['actuelle', 'cible', 'a_decommissionner', 'decommissionnee'] } } }],
   decide_pour: [
     { cle: 'lien.bloquant', kind: 'booleen', requis: true },
-    { cle: 'lien.requisAvant', kind: 'reference', types: ['revue'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] },
+    { cle: 'lien.requisAvant', kind: 'reference', types: ['instance'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] },
   ],
   inscrit_a: [{ cle: 'lien.ordre', kind: 'nombre' }, { cle: 'lien.dureeMin', kind: 'nombre' }],
 }
@@ -55,18 +55,18 @@ export const actionAjoutLien = (lien: string, cibles: readonly TypeObjet[]): Act
 export const corpsRetraitLien = (idObjet: string, lien: string, cible: string): Record<string, unknown> => ({ id: idObjet, action: 'retirer', lien: { type: lien, cible } })
 
 /**
- * Listes dont le lien est porté **par l'autre objet** : on ne demande pas à l'utilisateur de le savoir. Sur une revue, « ADR inscrits »
+ * Listes dont le lien est porté **par l'autre objet** : on ne demande pas à l'utilisateur de le savoir. Sur une séance, « Décisions inscrites »
  * s'ajoute et se retire comme les autres listes ; c'est l'ADR qui reçoit ou perd son lien d'inscription (commandes dédiées).
  */
 export type ListeInverse = { ajout: ActionConfig; commandeRetrait: string; corpsRetrait: (idObjet: string, cible: string) => Record<string, unknown> }
 export const LISTES_INVERSES: Readonly<Record<string, ListeInverse>> = {
-  entrant_inscrit_a_adr: {
+  entrant_inscrit_a_decision: {
     ajout: {
-      cle: 'lier_inscrit_a_adr',
+      cle: 'lier_inscrit_a_decision',
       commande: 'inscrireAdrARevue',
       roles: ['architecte'],
       champId: 'revue',
-      champs: [{ cle: 'id', kind: 'reference', requis: true, types: ['adr'], statuts: ['propose'] }],
+      champs: [{ cle: 'id', kind: 'reference', requis: true, types: ['decision'], statuts: ['soumise'] }],
     },
     commandeRetrait: 'desinscrireAdr',
     corpsRetrait: (revue, adr) => ({ revue, adr }),

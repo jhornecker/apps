@@ -14,16 +14,16 @@ import { construireCorps } from '~/utils/actions'
 
 const fr = messages['fr'] as Record<string, Record<string, unknown>>
 const adr = (liensGerables: FicheApi['liensGerables']): FicheApi => ({
-  objet: { id: 'ADR-001', type: 'adr', titre: 'Choix du SaaS', statut: 'propose' },
+  objet: { id: 'ADR-001', type: 'decision', titre: 'Choix du SaaS', statut: 'soumise' },
   sortants: [
     { lien: { type: 'agit_sur', cible: 'REG-SAAS-02', action: 'deroge' }, cible: { id: 'REG-SAAS-02', type: 'regle', titre: 'Réversibilité', statut: 'active' } },
-    { lien: { type: 'inscrit_a', cible: 'REV-2026-12', ordre: 1, dureeMin: null, issue: null }, cible: { id: 'REV-2026-12', type: 'revue', titre: 'DA décembre', statut: 'planifiee' } },
+    { lien: { type: 'inscrit_a', cible: 'REV-2026-12', ordre: 1, dureeMin: null, issue: null }, cible: { id: 'REV-2026-12', type: 'instance', titre: 'DA décembre', statut: 'planifiee' } },
   ],
   entrants: [],
   ...(liensGerables === undefined ? {} : { liensGerables }),
 })
 const GERABLES: NonNullable<FicheApi['liensGerables']> = [
-  { lien: 'decide_pour', cibles: ['initiative'] }, { lien: 'inscrit_a', cibles: ['revue'] }, { lien: 'agit_sur', cibles: ['regle'] }, { lien: 'modifie', cibles: ['application'] },
+  { lien: 'decide_pour', cibles: ['initiative'] }, { lien: 'inscrit_a', cibles: ['instance'] }, { lien: 'agit_sur', cibles: ['regle'] }, { lien: 'modifie', cibles: ['application'] },
 ]
 
 describe('listes de liens gérables (configuration)', () => {
@@ -62,7 +62,7 @@ describe('listes de liens gérables (configuration)', () => {
       id: 'ADR-001', action: 'ajouter', lien: { type: 'decide_pour', cible: 'INI-004', bloquant: true, requisAvant: 'fin_instruction' },
     })
     expect(construireCorps(a, { 'lien.cible': 'INI-004' }, 'ADR-001').corps).toMatchObject({ lien: { bloquant: false } })
-    expect(construireCorps(actionAjoutLien('inscrit_a', ['revue']), { 'lien.cible': 'REV-2026-12', 'lien.ordre': '2' }, 'ADR-001').corps).toMatchObject({ lien: { type: 'inscrit_a', cible: 'REV-2026-12', ordre: 2 } })
+    expect(construireCorps(actionAjoutLien('inscrit_a', ['instance']), { 'lien.cible': 'REV-2026-12', 'lien.ordre': '2' }, 'ADR-001').corps).toMatchObject({ lien: { type: 'inscrit_a', cible: 'REV-2026-12', ordre: 2 } })
     expect(corpsRetraitLien('ADR-001', 'agit_sur', 'REG-SAAS-02')).toEqual({ id: 'ADR-001', action: 'retirer', lien: { type: 'agit_sur', cible: 'REG-SAAS-02' } })
   })
 })
@@ -72,7 +72,7 @@ describe('lien modifie : champ et valeur', () => {
     expect(actionAjoutLien('modifie', ['application']).champs.map((c) => c.cle)).toEqual(['lien.cible', 'lien.champ', 'lien.valeur'])
     // La valeur proposée dépend du champ : matrice TIME ou statut d'application.
     expect(actionAjoutLien('modifie', ['application']).champs[2]?.dependDe).toEqual({ cle: 'lien.champ', options: { time: ['tolerate', 'invest', 'migrate', 'eliminate'], statut: ['actuelle', 'cible', 'a_decommissionner', 'decommissionnee'] } })
-    const adrApi = construireFiche({ objet: { id: 'ADR-001', type: 'adr', titre: 'x', statut: 'propose' }, sortants: [{ lien: { type: 'modifie', cible: 'APP-001', champ: 'time', valeur: 'migrate' }, cible: null }], entrants: [] })
+    const adrApi = construireFiche({ objet: { id: 'ADR-001', type: 'decision', titre: 'x', statut: 'soumise' }, sortants: [{ lien: { type: 'modifie', cible: 'APP-001', champ: 'time', valeur: 'migrate' }, cible: null }], entrants: [] })
     const s = adrApi.sections.find((x) => x.cle === 'sortant_modifie')
     expect(s?.colonnes.map((c) => c.cle)).toEqual(['modification'])
     expect(s?.lignes[0]?.champs.map((c) => c.valeur)).toEqual(['time|migrate'])
@@ -136,7 +136,7 @@ describe('SectionLiens gérable', () => {
     expect(w.emitted('change')).toBeUndefined()
   })
   it('dans l\'ADR, « Non-conformités acceptées » : le « + » propose de créer une non-conformité, qui est ajoutée avec la date de revue', async () => {
-    const adrApi = { objet: { id: 'ADR-001', type: 'adr', titre: 'x', statut: 'propose' }, sortants: [], entrants: [], liensGerables: [{ lien: 'accepte', cibles: ['nc'] }] } as never
+    const adrApi = { objet: { id: 'ADR-001', type: 'decision', titre: 'x', statut: 'soumise' }, sortants: [], entrants: [], liensGerables: [{ lien: 'accepte', cibles: ['nc'] }] } as never
     const s = construireFiche(adrApi).sections.find((x) => x.cle === 'sortant_accepte') ?? { cle: '', sens: 'sortant' as const, colonnes: [], lignes: [] }
     expect(s.gerable).toEqual({ lien: 'accepte', cibles: ['nc'] })
     const w = mount(SectionLiens, { props: { section: s, idObjet: 'ADR-001' }, global, attachTo: document.body })

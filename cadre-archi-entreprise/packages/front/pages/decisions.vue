@@ -2,14 +2,14 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-/** Décisions / ADR : la liste générique, plus l'attente en jours des ADR proposés (`GET /adr-en-attente`). */
+/** Décisions : la liste générique du registre (sept types), plus l'attente en jours des décisions soumises (`GET /decisions-en-attente`). */
 type Groupe = { cle: string | null; adrs: { adr: string; attenteJours: number; requisAvant: string | null }[] }
 const { t } = useI18n()
 const api = useApi()
 const groupes = ref<readonly Groupe[]>([])
 onMounted(async () => {
   try {
-    groupes.value = await api.lire<Groupe[]>('adr-en-attente?groupe=enjeu')
+    groupes.value = await api.lire<Groupe[]>('decisions-en-attente?groupe=enjeu')
   } catch {
     groupes.value = []
   }
@@ -24,7 +24,7 @@ const supplements = computed(() => ({
 
 <template>
   <ListeObjets
-    rubrique="adr"
+    rubrique="decisions"
     :supplements="supplements"
   />
 </template>

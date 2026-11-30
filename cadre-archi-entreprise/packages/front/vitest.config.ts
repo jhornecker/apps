@@ -5,5 +5,5 @@ import { defineProject } from 'vitest/config'
 export default defineProject({
   plugins: [vue()],
   resolve: { alias: { '~': fileURLToPath(new URL('./', import.meta.url)) } },
-  test: { name: 'front', environment: 'happy-dom', include: ['tests/**/*.test.ts'] },
+  test: { name: 'front', environment: 'happy-dom', include: ['tests/**/*.test.ts'], setupFiles: ['./tests/setup.ts'] },
 })

@@ -2,7 +2,7 @@
 
 ## Une seule source de vérité par type
 
-Chaque type d'objet (`regle`, `enjeu`, `capacite`, `gap`, `initiative`, `application`, `adr`, `revue`, `nc`) est défini **une seule fois**, par un schéma zod dans `packages/domaine/objets/<type>.ts`. On en dérive :
+Chaque type d'objet (`regle`, `enjeu`, `capacite`, `gap`, `initiative`, `application`, `decision`, `instance`, `nc`) est défini **une seule fois**, par un schéma zod dans `packages/domaine/objets/<type>.ts`. On en dérive :
 
 - le type TypeScript (`z.infer`) ;
 - la validation à la lecture des fichiers YAML (adaptateur `fichiers`) ;
@@ -19,7 +19,7 @@ const id = <P extends string>(prefixe: P, motif: RegExp) =>
   z.string().regex(motif).brand<P>()
 
 export const IniId = id('INI', /^INI-\d{3,}$/)
-export const AdrId = id('ADR', /^ADR-\d{3,}$/)
+export const DecisionId = id('DEC', /^(?:DEC|ADR)-\d{3,}$/)   // ADR-NNN : ID d'avant le registre, conservés
 export const RegId = id('REG', /^REG-[A-Z]+-\d{2,}$/)
 export const GapId = id('G', /^G-\d{2,}$/)
 export const EnjId = id('ENJ', /^ENJ-\d{2,}$/)
@@ -30,13 +30,13 @@ export const NcId  = id('NC', /^NC-\d{3,}$/)
 export type IniId = z.infer<typeof IniId>
 ```
 
-Le compilateur refuse de passer un `AdrId` là où un `IniId` est attendu. Les motifs d'ID servent aussi à la sécurité (aucun ID ne peut contenir `/` ou `..`).
+Le compilateur refuse de passer un `DecisionId` là où un `IniId` est attendu. Les motifs d'ID servent aussi à la sécurité (aucun ID ne peut contenir `/` ou `..`).
 
 ## Énumérations
 
 - Unions de littéraux égales aux **codes neutres** des YAML : `z.enum(['brouillon', 'propose', 'accepte', 'refuse', 'remplace', 'deprecie'])`.
 - Exemple : `capacite.niveau` vaut `zone | quartier | ilot | capacite_metier` (ADR projet `ADR-PROJET-niveaux-capacites-pos.md`), libellés « Zone fonctionnelle », « Quartier », « Îlot », « Capacité métier » dans `locales/fr`. `capacite.parent` est nullable : hors zone, l'absence de parent désigne une orpheline (état dérivé, `docs/adr/ADR-PROJET-capacites-orphelines.md`).
-- Jamais de libellé dans le domaine : les libellés sont dans les fichiers de langue (`statut.adr.propose`).
+- Jamais de libellé dans le domaine : les libellés sont dans les fichiers de langue (`statut.decision.soumise`).
 - Pas d'`enum` TypeScript.
 
 ## Liens typés
@@ -51,17 +51,17 @@ export const COUPLES = [
   ['initiative', 'vise', 'gap'],
   ['initiative', 'touche', 'application'],
   ['initiative', 'evaluee_sur', 'regle'],
-  ['adr', 'decide_pour', 'initiative'],
-  ['adr', 'inscrit_a', 'revue'],
-  ['adr', 'agit_sur', 'regle'],
-  ['adr', 'modifie', 'application'],
-  ['adr', 'accepte', 'nc'],
-  ['adr', 'remplace', 'adr'],
+  ['decision', 'decide_pour', 'initiative'],
+  ['decision', 'inscrit_a', 'instance'],
+  ['decision', 'agit_sur', 'regle'],
+  ['decision', 'modifie', 'application'],
+  ['decision', 'accepte', 'nc'],
+  ['decision', 'remplace', 'decision'],
   ['nc', 'viole', 'regle'],
   ['nc', 'concerne', 'initiative'],
   ['nc', 'concerne', 'application'],
   ['nc', 'remediee_par', 'gap'],
-  ['revue', 'traite', 'initiative'],
+  ['instance', 'traite', 'initiative'],
 ] as const
 ```
 

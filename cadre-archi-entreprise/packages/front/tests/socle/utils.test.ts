@@ -6,14 +6,14 @@ import { describe, expect, it } from 'vitest'
 import { messages } from '~/i18n/messages'
 import { calculerBadges } from '~/utils/badges'
 import { decouperIds, estId, lienFiche, typeDeId } from '~/utils/ids'
-import { RUBRIQUES, rubriqueDeRoute } from '~/utils/menu'
+import { RUBRIQUES, rubriqueDeRoute, rubriquesVisibles } from '~/utils/menu'
 import { codesStatut, couleurStatut } from '~/utils/statuts'
 import { filtrerLignes, trierLignes } from '~/utils/tableau'
 import { basculerSombre, THEMES, themeValide } from '~/utils/themes'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 
 const racine = fileURLToPath(new URL('../..', import.meta.url))
-const TYPES: TypeObjet[] = ['regle', 'enjeu', 'gap', 'application', 'initiative', 'adr', 'revue', 'nc']
+const TYPES: TypeObjet[] = ['regle', 'enjeu', 'gap', 'application', 'initiative', 'decision', 'instance', 'nc']
 
 describe('thèmes', () => {
   it('une valeur hors liste retombe sur le clair', () => {
@@ -63,14 +63,14 @@ describe('statuts', () => {
     }
   })
   it('les couleurs de la spec : accepté vert, en attente orange, écart rouge, dérogation violet, brouillon gris', () => {
-    expect(couleurStatut('adr', 'accepte')).toBe('conforme')
-    expect(couleurStatut('adr', 'propose')).toBe('attente')
+    expect(couleurStatut('decision', 'acceptee')).toBe('conforme')
+    expect(couleurStatut('decision', 'soumise')).toBe('attente')
     expect(couleurStatut('nc', 'ouverte')).toBe('ecart')
     expect(couleurStatut('nc', 'acceptee')).toBe('derogation')
-    expect(couleurStatut('adr', 'brouillon')).toBe('brouillon')
+    expect(couleurStatut('decision', 'brouillon')).toBe('brouillon')
   })
   it('un code inconnu est gris', () => {
-    expect(couleurStatut('adr', 'inconnu')).toBe('brouillon')
+    expect(couleurStatut('decision', 'inconnu')).toBe('brouillon')
   })
 })
 
@@ -98,12 +98,19 @@ describe('ID', () => {
 })
 
 describe('menu', () => {
-  it('toutes les rubriques ont un libellé, une route unique, et la spec est respectée (10 + 2)', () => {
+  it('toutes les rubriques ont un libellé, une route unique, et la spec est respectée (5 + 5 d\'extension + 2)', () => {
     const libelles = messages['fr']?.['navigation'] as Record<string, string>
     for (const r of RUBRIQUES) expect(libelles[r.cle], r.cle).toBeTruthy()
     expect(new Set(RUBRIQUES.map((r) => r.route)).size).toBe(RUBRIQUES.length)
-    expect(RUBRIQUES.filter((r) => r.groupe === 'principal')).toHaveLength(10)
+    // Spec-roadmap : Flash, …, Initiatives, …, Décisions, Instances, Applications ; les extensions en bas (Roadmap, Planification et Adhérences viennent avec leurs epics).
+    expect(RUBRIQUES.filter((r) => r.groupe === 'principal').map((r) => r.cle)).toEqual(['flash', 'initiatives', 'decisions', 'instances', 'applications'])
+    expect(RUBRIQUES.filter((r) => r.groupe === 'extension').map((r) => r.cle)).toEqual(['matrice_gaps', 'nc', 'regles', 'enjeux', 'capacites'])
+    expect(RUBRIQUES.filter((r) => r.groupe === 'extension').every((r) => r.extension === 'architecture')).toBe(true)
     expect(RUBRIQUES.filter((r) => r.groupe === 'configuration').map((r) => r.cle)).toEqual(['import', 'parametrage'])
+  })
+  it('extension Architecture inactive : ses rubriques disparaissent du menu, le cœur reste', () => {
+    expect(rubriquesVisibles([]).map((r) => r.cle)).toEqual(['flash', 'initiatives', 'decisions', 'instances', 'applications', 'import', 'parametrage'])
+    expect(rubriquesVisibles(['architecture'])).toHaveLength(RUBRIQUES.length)
   })
   it('retrouve la rubrique d’une route, sous-pages comprises', () => {
     expect(rubriqueDeRoute('/initiatives')?.cle).toBe('initiatives')

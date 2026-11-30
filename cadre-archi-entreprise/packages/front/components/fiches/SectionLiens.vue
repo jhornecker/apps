@@ -19,6 +19,7 @@ const props = defineProps<{ section: SectionVue; idObjet?: string }>()
 const emit = defineEmits<{ change: [] }>()
 const api = useApi()
 const { etat: session } = useSession()
+const { actives: extensions } = useExtensions()
 const formulaire = ref<ActionConfig | undefined>(undefined)
 const erreur = ref('')
 const retrait = ref<string | undefined>(undefined)
@@ -57,7 +58,7 @@ const ajoutConfig = computed(() => {
   if (!gerable.value || a === undefined || c?.types === undefined) return undefined
   // Créer l'objet à lier s'il n'existe pas : une création par type de cible que l'utilisateur a le droit de créer.
   const creations = c.types.flatMap((type) => {
-    const cr = creationVisible(type, session.value.roles)
+    const cr = creationVisible(type, session.value.roles, extensions.value)
     return cr === undefined ? [] : [{ libelle: t(`action.titre.${cr.cle}`), action: cr }]
   })
   return { libelle: t('action.lien.ajouter'), recherche: { titre: te(`action.titre.${a.cle}`) ? t(`action.titre.${a.cle}`) : a.cle, types: c.types, statuts: c.statuts, creations } }

@@ -30,7 +30,7 @@ export const configDecision = (revue?: string): ActionConfig => ({
 
 /** Transitions d'ADR qui défont ou retirent une décision : le statut ne change qu'avec un motif (le serveur l'exige aussi). */
 export const motifRequisPourStatut = (type: string, de: string, vers: string): boolean =>
-  type === 'adr' && ((de === 'propose' && vers === 'brouillon') || (de === 'accepte' && vers === 'deprecie'))
+  type === 'decision' && ((de === 'soumise' && vers === 'brouillon') || (de === 'acceptee' && vers === 'depreciee'))
 
 export const configMotifStatut = (vers: string): ActionConfig => ({
   cle: 'motif_statut',

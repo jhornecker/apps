@@ -109,4 +109,4 @@ ${legende}
 </svg>
 `
 writeFileSync(join(racine, 'docs/metamodele/statuts-decision.svg'), svg)
-console.log(`diagramme des statuts ADR écrit : ${Object.values(TRANSITIONS.adr).flat().length} transitions`)
+console.log(`diagramme des statuts de décision écrit : ${Object.values(TRANSITIONS.decision).flat().length} transitions`)
