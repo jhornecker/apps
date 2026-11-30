@@ -1,0 +1,94 @@
+import { err, ok, optionsArbitrage, type CodeParametre, type ContexteArbitrage, type Decision, type IniId, type NatureEcart, type Result } from '@cadre/domaine'
+import { z } from 'zod'
+import { autoriser } from '../securite/autoriser.ts'
+import { appeler, actif, type DepsAssistant } from './appel-assistant.ts'
+import { charger, creer, validation, type ErreurCommande } from './commun.ts'
+
+export type EntreeProposerArbitrage = {
+  nature: NatureEcart
+  /** Les deux initiatives en jeu : la dépendante (ou la première en conflit), puis la prérequise (ou la seconde). */
+  initiatives: readonly [IniId, IniId]
+  /** Écart en jours déjà calculé par l'alerte d'origine (dépendances, adhérences) ; absent : options sans durée. */
+  ecartJours?: number | null | undefined
+  portefeuille?: CodeParametre | null | undefined
+  /** Décideur attendu ; absent : l'instance par défaut du type de décision. */
+  decideur?: string | undefined
+}
+
+export type ResultatProposerArbitrage = {
+  decision: Decision
+  /** `redige` : le corps vient de l'assistant (brouillon à relire) ; `vide` : sans assistant ou en cas d'échec, le brouillon existe quand même. */
+  corps: 'redige' | 'vide'
+}
+
+const SortieArbitrage = z.object({
+  contexte: z.string().trim().min(1),
+  analyse: z.string().trim().min(1),
+  proposition: z.string().trim().min(1),
+})
+
+/** Corps d'un arbitrage rédigé : trois sections de titres fixes (écrits par le code, jamais par le modèle). */
+const corps = (s: z.infer<typeof SortieArbitrage>): string => `## Contexte\n${s.contexte}\n\n## Analyse des options\n${s.analyse}\n\n## Proposition\n${s.proposition}\n`
+
+/**
+ * « Proposer un arbitrage » depuis une alerte (correspondance non tenue, adhérence en conflit) : crée une décision `arbitrage` en
+ * **brouillon**, avec les deux initiatives (liens `decide_pour`), l'écart et les **options calculées par le code**. L'assistant ne
+ * rédige que le corps, en brouillon (`generePar: assistant`) ; sans assistant ou en échec, le corps est vide. Un humain complète
+ * puis soumet : l'IA ne soumet jamais. Rien ne bloque : l'échec de l'assistant ne refuse pas la création.
+ */
+export const proposerArbitrage =
+  (deps: DepsAssistant) =>
+  async (entree: EntreeProposerArbitrage): Promise<Result<ResultatProposerArbitrage, ErreurCommande>> => {
+    const acces = autoriser(deps, 'proposerArbitrage')
+    if (!acces.ok) return acces
+    const [a, b] = entree.initiatives
+    if (a === b) return err(validation('initiatives', 'initiatives_identiques'))
+    const premiere = await charger(deps.depot, a, 'initiative')
+    if (!premiere.ok) return premiere
+    const seconde = await charger(deps.depot, b, 'initiative')
+    if (!seconde.ok) return seconde
+
+    const ecartJours = entree.ecartJours === undefined || entree.ecartJours === null || entree.ecartJours < 1 ? null : Math.trunc(entree.ecartJours)
+    const options = optionsArbitrage(
+      entree.nature,
+      [
+        { id: premiere.valeur.id, statut: premiere.valeur.statut, nombreLots: premiere.valeur.lots.length },
+        { id: seconde.valeur.id, statut: seconde.valeur.statut, nombreLots: seconde.valeur.lots.length },
+      ],
+      ecartJours,
+    )
+    const arbitrage: ContexteArbitrage = { nature: entree.nature, ecartJours, options: [...options] }
+
+    // Faits posés par le code ; titres d'initiatives et corps sont des données non fiables, délimitées par l'adaptateur.
+    let texte = ''
+    let redige = false
+    if (actif(deps)) {
+      const faits = [
+        `Nature de l'écart : ${entree.nature}`,
+        `Écart (jours) : ${ecartJours === null ? 'inconnu' : String(ecartJours)}`,
+        `Initiative ${premiere.valeur.id} : ${premiere.valeur.titre} (statut ${premiere.valeur.statut}, ${String(premiere.valeur.lots.length)} lot(s))`,
+        `Initiative ${seconde.valeur.id} : ${seconde.valeur.titre} (statut ${seconde.valeur.statut}, ${String(seconde.valeur.lots.length)} lot(s))`,
+        ...options.map((o) => `Option calculée : ${o.code}${o.initiative === null ? '' : ` ${o.initiative}`}${o.jours === null ? '' : ` ${String(o.jours)} jours`}`),
+      ]
+      const r = await appeler(deps, acces.valeur.id, { usage: 'rediger_arbitrage', objet: `${a}+${b}`, donnees: [{ nom: 'faits', contenu: faits.join('\n') }] }, SortieArbitrage)
+      if (r.ok) {
+        texte = corps(r.valeur.sortie)
+        redige = true
+      }
+      // Assistant indisponible, quota atteint ou sortie invalide (jamais « réparée ») : le brouillon est créé quand même, corps vide.
+    }
+
+    const auteur = acces.valeur.id
+    const ecrit = await creer(
+      deps,
+      'decision',
+      (id) => ({
+        id, type: 'decision', typeDecision: 'arbitrage', statut: 'brouillon', titre: `Arbitrage ${a} / ${b}`,
+        decideur: entree.decideur?.trim() || 'comite_portefeuille', portefeuille: entree.portefeuille ?? null, corps: texte, arbitrage,
+        liens: [a, b].map((cible) => ({ type: 'decide_pour', cible, bloquant: false, requisAvant: null })),
+        generePar: redige ? 'assistant' : null, creeLe: deps.horloge.aujourdhui(), creePar: auteur,
+      }),
+      auteur,
+    )
+    return ecrit.ok ? ok({ decision: ecrit.valeur as Decision, corps: redige ? 'redige' : 'vide' }) : ecrit
+  }

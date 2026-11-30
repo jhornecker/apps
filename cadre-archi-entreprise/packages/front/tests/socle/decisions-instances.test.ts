@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, onMounted, ref, watch } from 'vue'
 import AgendaInstances from '~/components/fiches/AgendaInstances.vue'
 import AlertesDecision from '~/components/fiches/AlertesDecision.vue'
+import BlocArbitrage from '~/components/fiches/BlocArbitrage.vue'
+import BoutonProposerArbitrage from '~/components/fiches/BoutonProposerArbitrage.vue'
 import AppMenu from '~/components/socle/AppMenu.vue'
 import Carte from '~/components/socle/Carte.vue'
 import Chargement from '~/components/socle/Chargement.vue'
@@ -219,5 +221,47 @@ describe('useExtensions', () => {
     await e.charger()
     expect(e.actives.value).toEqual([])
     expect(lire).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('« Proposer un arbitrage » (F02)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const monter = (roles: string[], ecrire: (...a: unknown[]) => Promise<unknown>) => {
+    const navigateTo = vi.fn(async () => undefined)
+    vi.stubGlobal('useApi', () => ({ ecrire }))
+    vi.stubGlobal('useSession', () => ({ etat: ref({ roles }) }))
+    vi.stubGlobal('navigateTo', navigateTo)
+    const w = mount(BoutonProposerArbitrage, { props: { nature: 'dependance_non_tenue', initiatives: ['INI-001', 'INI-002'], ecartJours: 30, portefeuille: 'digital' }, global })
+    return { w, navigateTo }
+  }
+  it('un clic crée le brouillon avec l\'écart et les deux initiatives, puis ouvre sa fiche', async () => {
+    const ecrire = vi.fn(async () => ({ decision: { id: 'DEC-012' }, corps: 'redige' }))
+    const { w, navigateTo } = monter(['architecte'], ecrire)
+    await w.find('button').trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/proposerArbitrage', 'POST', { nature: 'dependance_non_tenue', initiatives: ['INI-001', 'INI-002'], ecartJours: 30, portefeuille: 'digital' })
+    expect(navigateTo).toHaveBeenCalledWith('/fiches/DEC-012')
+  })
+  it('réservé à l\'architecte : absent pour un lecteur', () => {
+    expect(monter(['lecteur'], vi.fn()).w.find('button').exists()).toBe(false)
+  })
+  it('refus du serveur : message traduit, pas de navigation', async () => {
+    const { w, navigateTo } = monter(['architecte'], async () => { throw { statusCode: 404, data: { erreur: { code: 'objet_introuvable' } } } })
+    await w.find('button').trigger('click')
+    await flushPromises()
+    expect(w.find('[role="alert"]').text()).toContain('n\'existe pas')
+    expect(navigateTo).not.toHaveBeenCalled()
+  })
+  it('le bloc de la fiche affiche l\'écart et les options calculées, avec un lien par initiative', () => {
+    const w = mount(BlocArbitrage, {
+      props: { arbitrage: { nature: 'dependance_non_tenue', ecartJours: 45, options: [{ code: 'decaler', initiative: 'INI-001', jours: 45 }, { code: 'deroger', initiative: null, jours: null }] } },
+      global,
+    })
+    expect(w.text()).toContain('Dépendance non tenue')
+    expect(w.text()).toContain('45 jours')
+    expect(w.findAll('li')).toHaveLength(2)
+    expect(w.findAll('li')[0]?.text()).toContain('Décaler · 45 jours')
+    expect(w.findAll('li')[0]?.find('a').attributes('href')).toBe('/fiches/INI-001')
+    expect(w.findAll('li')[1]?.find('a').exists()).toBe(false)
   })
 })

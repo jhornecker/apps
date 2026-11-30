@@ -14,7 +14,7 @@ import {
   ComparablesProposes, ContenuSchema, Disposition, Jurisprudence, FournisseurTranscription, Transcription, PropositionsRevue, TacheProposee, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
   ok,
   TYPES_LIEN,
-  CodeParametre, DateSouhaitee, LienLot, LotIniId, StatutLot, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, TypeDecision, TypeInstance,
+  CodeParametre, DateSouhaitee, LienLot, LotIniId, StatutLot, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance,
 } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -94,6 +94,10 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     initiative: optionnel(strict({ id: IniId, bloquant: z.boolean(), requisAvant: optionnel(RequisAvant) })),
     regles: optionnel(z.array(strict({ regle: RegId, action: z.enum(['cree', 'modifie', 'deroge']) }))),
   }), sortieObjet, (c, e) => c.redigerBrouillonDecision(e))
+  commande(serveur, deps, 'proposerArbitrage', strict({
+    nature: NatureEcart, initiatives: z.tuple([IniId, IniId]), ecartJours: z.number().int().min(1).max(100_000).nullable().optional(),
+    portefeuille: CodeParametre.nullable().optional(), decideur: optionnel(z.string().max(200)),
+  }), z.object({ decision: Objet, corps: z.enum(['redige', 'vide']) }), (c, e) => c.proposerArbitrage(e), { bodyLimit: 16 * 1024 })
   commande(serveur, deps, 'soumettreDecision', strict({ id: DecisionId, motif: optionnel(z.string().max(4000)) }), sortieObjet, (c, e) => c.soumettreDecision(e))
   commande(serveur, deps, 'desinscrireAdr', strict({ revue: InstanceId, adr: DecisionId }), sortieObjet, (c, e) => c.desinscrireAdr(e))
   commande(serveur, deps, 'inscrireAdrARevue', strict({

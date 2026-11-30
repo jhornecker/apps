@@ -15,8 +15,8 @@ En tant que lecteur d'une alerte, je veux créer en un clic un brouillon de déc
 
 ## Critères d'acceptation
 
-- [ ] Depuis une correspondance non tenue ou une adhérence en conflit : brouillon avec les deux initiatives, l'écart et les options calculées
-- [ ] L'IA rédige le corps ; un humain soumet ; sans IA, corps vide
+- [x] Depuis une correspondance non tenue ou une adhérence en conflit (cas d'usage `proposerArbitrage` et composant `BoutonProposerArbitrage` livrés ; montage sur les écrans d'alerte reporté à L4-E02-F03 et L4-E03-F03) : brouillon avec les deux initiatives, l'écart et les options calculées
+- [x] L'IA rédige le corps ; un humain soumet ; sans IA, corps vide
 
 ## Règles métier
 
@@ -52,5 +52,5 @@ Critères testables :
 
 ## Définition de terminé
 
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible

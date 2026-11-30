@@ -15,13 +15,13 @@ En tant qu'architecte ou propriétaire de portefeuille, je veux un registre uniq
 
 ## Critères d'acceptation
 
-- [ ] Type `decision` (ID `DEC-NNN`, dossier `decisions/`) avec `type` : `priorisation`, `arbitrage`, `derogation`, `planification`, `porte`, `avis_architecture`, `adr`
-- [ ] Type `instance` (ID `INS-NN`, dossier `instances/`) : comité de portefeuille, comité DSI, revue d'architecture ; agenda de séances
-- [ ] Renommage des schémas zod, routes, libellés, écrans ; les ADR deviennent des décisions de type `adr`, les revues des instances de type `revue_architecture` (étape de migration L4-E01-F05)
-- [ ] Cycle : brouillon → soumise → acceptee | rejetee ; remplacee si supplantée ; une décision acceptée ne se modifie plus (le texte reste éditable comme MVP-E12-F06, à confirmer)
-- [ ] Une décision soumise est inscrite à la prochaine séance de son instance
-- [ ] `adr` et `revue_architecture` n'existent qu'avec l'extension Architecture ; menu : Flash, Roadmap, Planification, Initiatives, Adhérences, Décisions, Instances, Applications, extensions en bas
-- [ ] Trace et tâches de l'ADR (ADR projet existant) conservées pour toutes les décisions
+- [x] Type `decision` (ID `DEC-NNN`, dossier `decisions/`) avec `type` : `priorisation`, `arbitrage`, `derogation`, `planification`, `porte`, `avis_architecture`, `adr`
+- [x] Type `instance` (ID `INS-NN`, dossier `instances/`) : comité de portefeuille, comité DSI, revue d'architecture ; agenda de séances
+- [x] Renommage des schémas zod, routes, libellés, écrans ; les ADR deviennent des décisions de type `adr`, les revues des instances de type `revue_architecture` (étape de migration L4-E01-F05)
+- [x] Cycle : brouillon → soumise → acceptee | rejetee ; remplacee si supplantée ; une décision acceptée ne se modifie plus (le texte reste éditable comme MVP-E12-F06, à confirmer)
+- [x] Une décision soumise est inscrite à la prochaine séance de son instance
+- [x] `adr` et `revue_architecture` n'existent qu'avec l'extension Architecture ; menu : Flash, Roadmap, Planification, Initiatives, Adhérences, Décisions, Instances, Applications, extensions en bas
+- [x] Trace et tâches de l'ADR (ADR projet existant) conservées pour toutes les décisions
 
 ## Règles métier
 
@@ -68,6 +68,6 @@ Critères testables (Étant donné / Quand / Alors) :
 
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/L4-E07-F01.md`)
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] LLD validé (`docs/lld/L4-E07-F01.md`)
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible

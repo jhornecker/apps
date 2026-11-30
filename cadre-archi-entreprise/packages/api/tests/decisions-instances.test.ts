@@ -87,3 +87,22 @@ describe('registre des décisions et instances (API)', () => {
 })
 
 const serveurSansJeton = async (get: (url: string, qui?: keyof typeof UTILISATEURS) => Promise<{ statusCode: number }>): Promise<{ statusCode: number }> => get('/agenda', 'inconnu' as never)
+
+describe('« Proposer un arbitrage » (API, L4-E07-F02)', () => {
+  it('crée le brouillon d\'arbitrage (corps vide sans assistant) ; validations et rôle', async () => {
+    const { post, get } = await demarrer()
+    await post('creerInitiative', { titre: 'Portail', categorie: 'evolution' })
+    await post('creerInitiative', { titre: 'ERP', categorie: 'evolution' })
+    const r = await post('proposerArbitrage', { nature: 'dependance_non_tenue', initiatives: ['INI-001', 'INI-002'], ecartJours: 30, portefeuille: 'digital' })
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({ corps: 'vide', decision: { id: 'DEC-001', typeDecision: 'arbitrage', statut: 'brouillon', arbitrage: { nature: 'dependance_non_tenue', ecartJours: 30 } } })
+    expect(r.json().decision.arbitrage.options.length).toBeGreaterThan(0)
+    expect((await get('/objets/DEC-001')).statusCode).toBe(200)
+    expect((await post('proposerArbitrage', { nature: 'inconnue', initiatives: ['INI-001', 'INI-002'] })).statusCode).toBe(400)
+    expect((await post('proposerArbitrage', { nature: 'adherence_conflit', initiatives: ['INI-001'] })).statusCode).toBe(400)
+    expect((await post('proposerArbitrage', { nature: 'adherence_conflit', initiatives: ['INI-001', 'INI-001'] })).statusCode).toBe(400)
+    expect((await post('proposerArbitrage', { nature: 'adherence_conflit', initiatives: ['INI-001', 'INI-002'], statut: 'acceptee' })).statusCode).toBe(400)
+    expect((await post('proposerArbitrage', { nature: 'adherence_conflit', initiatives: ['INI-001', 'INI-099'] })).statusCode).toBe(404)
+    expect((await post('proposerArbitrage', { nature: 'adherence_conflit', initiatives: ['INI-001', 'INI-002'] }, 'lecteur')).statusCode).toBe(403)
+  })
+})

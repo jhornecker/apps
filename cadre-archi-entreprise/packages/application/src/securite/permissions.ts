@@ -65,6 +65,7 @@ export const PERMISSIONS = {
   desinscrireAdr: ARCHITECTE,
   deciderAdr: DECIDEUR,
   remplacerAdr: ARCHITECTE,
+  proposerArbitrage: ARCHITECTE,
   // Sorties pptx (sans IA)
   genererSlideDecision: ARCHITECTE,
   genererPackRevue: ARCHITECTE,

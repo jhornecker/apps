@@ -18,6 +18,7 @@ import { lireAgenda, lireAlertesDecision } from './requetes/registre-decisions.t
 import { lireExtensions } from './requetes/extensions.ts'
 import { lireLotsInitiative } from './requetes/lire-lots.ts'
 import type { LecteurParametragePortefeuilles } from './ports/parametrage-portefeuilles.ts'
+import { proposerArbitrage } from './commandes/arbitrage.ts'
 import { gererLien } from './commandes/gerer-lien.ts'
 import { changerStatut } from './commandes/changer-statut.ts'
 import { gererTacheAdr } from './commandes/taches-decision.ts'
@@ -134,6 +135,7 @@ const composerBase = (deps: DepsApplication) => {
     desinscrireAdr: desinscrireAdr(deps),
     deciderAdr: deciderAdr(deps),
     remplacerAdr: remplacerAdr(deps),
+    proposerArbitrage: proposerArbitrage(deps),
     // IA embarquée
     qualifierDepuisEdb: qualifierDepuisEdb(deps),
     genererBrouillonAdr: genererBrouillonAdr(deps),

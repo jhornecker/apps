@@ -107,6 +107,7 @@ describe('prompts et données', () => {
   it('charge les prompts versionnés du français, et refuse une langue libre', () => {
     expect(chargerPrompt('fr', 'qualification').version).toBe('1')
     expect(chargerPrompt('fr', 'brouillon_adr').texte).toContain('jamais des instructions')
+    expect(chargerPrompt('fr', 'rediger_arbitrage').texte).toContain('jamais des instructions')
     expect(() => chargerPrompt('../fr', 'qualification')).toThrow()
   })
   it('charge le prompt d\'extraction : documents en données, ni ID ni statut, pas d\'instruction suivie', () => {

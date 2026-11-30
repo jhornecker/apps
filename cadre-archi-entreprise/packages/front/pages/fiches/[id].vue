@@ -148,6 +148,10 @@ const type = computed(() => typeDeId(id.value))
           :id="fiche.id"
           :empreinte="fiche.empreinte ?? undefined"
         />
+        <BlocArbitrage
+          v-if="!edition && fiche.type === 'decision' && fiche.brut['arbitrage']"
+          :arbitrage="fiche.brut['arbitrage'] as never"
+        />
         <Carte
           v-if="!edition && fiche.attributs.length > 0"
           :titre="t('fiche.synthese.attributs')"
