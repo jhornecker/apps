@@ -60,5 +60,20 @@
   },
   "vide_titre": "Aucune capacité métier",
   "vide_texte": "Créez d'abord une zone fonctionnelle, puis ses quartiers, ses îlots et leurs capacités métier ; l'import par l'assistant peut aussi proposer cette arborescence à partir d'un document.",
-  "erreur": "La carte des capacités n'a pas pu être chargée."
+  "erreur": "La carte des capacités n'a pas pu être chargée.",
+  "ajouter": {
+    "quartier": "Ajouter un quartier",
+    "ilot": "Ajouter un îlot",
+    "capacite_metier": "Ajouter une capacité métier"
+  },
+  "ajouter_a": {
+    "quartier": "Ajouter un quartier à {titre}",
+    "ilot": "Ajouter un îlot à {titre}",
+    "capacite_metier": "Ajouter une capacité métier à {titre}"
+  },
+  "enfants_vide": {
+    "zone": "Aucun quartier dans cette zone",
+    "quartier": "Aucun îlot dans ce quartier",
+    "ilot": "Aucune capacité métier dans cet îlot"
+  }
 }

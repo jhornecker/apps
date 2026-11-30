@@ -62,6 +62,12 @@ const niveauxDe = (c: ChampForm): readonly string[] | undefined => {
 }
 
 const libelleOption = (espace: string, code: string): string => (te(`choix.${espace}.${code}`) ? t(`choix.${espace}.${code}`) : code)
+/** Valeur d'un champ verrouillé, telle que l'utilisateur la connaît : le libellé du choix, ou « ID · libellé » d'un objet. */
+const valeurVerrouillee = (c: ChampForm): string => {
+  const v = String(saisie.value[c.cle] ?? '')
+  if (c.kind === 'choix' && c.espace) return libelleOption(c.espace, v)
+  return c.libelleDefaut ? `${v} · ${c.libelleDefaut}` : v
+}
 
 const valider = async (): Promise<void> => {
   if (envoi.value) return
@@ -110,8 +116,16 @@ const valider = async (): Promise<void> => {
         <label :for="`f-${nom(c.cle)}`">
           {{ libelleChamp(c.cle) }}<span v-if="c.requis"> *</span>
         </label>
+        <input
+          v-if="c.verrouille"
+          :id="`f-${nom(c.cle)}`"
+          class="verrouille"
+          type="text"
+          readonly
+          :value="valeurVerrouillee(c)"
+        >
         <select
-          v-if="c.kind === 'choix' && (c.options || c.dependDe) && c.espace"
+          v-else-if="c.kind === 'choix' && (c.options || c.dependDe) && c.espace"
           :id="`f-${nom(c.cle)}`"
           v-model="saisie[c.cle]"
         >
@@ -201,6 +215,7 @@ h2 { margin: 0 0 1rem; font-size: 1.15rem; }
 .champ { display: grid; gap: 0.3rem; margin-bottom: 0.9rem; }
 label { font-weight: 600; font-size: 0.9rem; }
 input[type='text'], input[type='date'], select, textarea { font: inherit; padding: 0.45rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+input.verrouille { background: var(--surface-douce); color: var(--texte); cursor: default; }
 input[type='checkbox'] { justify-self: start; }
 .erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.875rem; }
 .boutons { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1rem; }

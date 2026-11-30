@@ -40,6 +40,10 @@ export type ChampForm = {
   niveauParent?: { cle: string; parNiveau: Readonly<Record<string, string>> }
   /** Valeur initiale (correction d'un import : la valeur actuelle). */
   defaut?: string
+  /** Champ préréglé par l'écran qui ouvre le formulaire : affiché en lecture seule, valeur = `defaut`. */
+  verrouille?: boolean
+  /** `reference` verrouillée : libellé de l'objet désigné par `defaut` (affiché « ID · libellé »). */
+  libelleDefaut?: string
 }
 
 export type ActionConfig = {
