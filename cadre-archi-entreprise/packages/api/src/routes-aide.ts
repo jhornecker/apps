@@ -1,0 +1,84 @@
+import { composerUseCases, type DepsApplication, type ErreurCommande, type UseCases } from '@cadre/application'
+import type { Result } from '@cadre/domaine'
+import type { FastifyInstance, FastifyReply } from 'fastify'
+import type { z } from 'zod'
+import { corpsErreur, statutHttp } from './erreurs.ts'
+
+export type DepsRoutes = Omit<DepsApplication, 'identite'>
+
+/** Ligne de journal d'un refus : route, code et raison seulement (jamais le corps de la requête, ni un contenu de document). */
+export const journaliserRefus = (reponse: FastifyReply, evenement: string, erreur: unknown): void => {
+  const e = (typeof erreur === 'object' && erreur !== null ? erreur : {}) as Record<string, unknown>
+  const champs = Object.fromEntries(['code', 'raison', 'chemin', 'detail'].flatMap((k) => (typeof e[k] === 'string' ? [[k, e[k]]] : [])))
+  console.warn(JSON.stringify({ evenement, route: reponse.request.url.split('?')[0], statut: reponse.statusCode, ...champs }))
+}
+
+/** Réponse commune : succès validé par le schéma de sortie, ou erreur traduite. */
+export const repondre = async <S>(
+  reponse: FastifyReply,
+  resultat: Result<unknown, ErreurCommande>,
+  sortie: z.ZodType<S>,
+  succes = 200,
+): Promise<FastifyReply> => {
+  if (!resultat.ok) {
+    const statut = statutHttp(resultat.erreur)
+    reponse.code(statut)
+    journaliserRefus(reponse, 'commande_refusee', resultat.erreur)
+    return reponse.send(corpsErreur(resultat.erreur))
+  }
+  const valide = sortie.safeParse(resultat.valeur)
+  // Une sortie hors schéma est un défaut du serveur : rien n'en sort.
+  if (!valide.success) {
+    reponse.code(500)
+    journaliserRefus(reponse, 'sortie_invalide', { code: 'sortie_invalide' })
+    return reponse.send({ erreur: { code: 'sortie_invalide' } })
+  }
+  return reponse.code(succes).send(valide.data)
+}
+
+export type Schema = z.ZodType<unknown>
+
+/**
+ * Une route POST par commande : le corps est validé par zod, la route compose les use cases pour l'appelant
+ * (son identité), appelle le use case et traduit le résultat. Aucune règle métier ici.
+ */
+export const commande = <E extends Schema, S>(
+  serveur: FastifyInstance,
+  deps: DepsRoutes,
+  nom: keyof UseCases,
+  entree: E,
+  sortie: z.ZodType<S>,
+  appeler: (cas: UseCases, e: z.infer<E>) => Promise<Result<unknown, ErreurCommande>>,
+  options: { bodyLimit?: number; config?: object } = {},
+): void => {
+  serveur.post(`/commandes/${nom}`, { ...options }, async (req, reponse) => {
+    const lu = entree.safeParse(req.body)
+    if (!lu.success) {
+      const [p] = lu.error.issues
+      return reponse.code(400).send({ erreur: { code: 'validation', chemin: p?.path.join('.') ?? '', detail: p?.message ?? 'invalide' } })
+    }
+    const cas = composerUseCases({ ...deps, identite: req.identite })
+    return repondre(reponse, await appeler(cas, lu.data as z.infer<E>), sortie)
+  })
+}
+
+/** Une route GET par requête : paramètres de chemin et de requête validés par zod, puis use case, puis sortie validée. */
+export const lecture = <E extends Schema, S>(
+  serveur: FastifyInstance,
+  deps: DepsRoutes,
+  chemin: string,
+  entree: E,
+  sortie: z.ZodType<S>,
+  appeler: (cas: UseCases, e: z.infer<E>) => Promise<Result<unknown, ErreurCommande>>,
+): void => {
+  serveur.get(chemin, async (req, reponse) => {
+    const lu = entree.safeParse({ ...(req.query as object), ...(req.params as object) })
+    if (!lu.success) {
+      const [p] = lu.error.issues
+      return reponse.code(400).send({ erreur: { code: 'validation', chemin: p?.path.join('.') ?? '', detail: p?.message ?? 'invalide' } })
+    }
+    const cas = composerUseCases({ ...deps, identite: req.identite })
+    return repondre(reponse, await appeler(cas, lu.data as z.infer<E>), sortie)
+  })
+}
+

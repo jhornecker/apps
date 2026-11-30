@@ -235,3 +235,24 @@ describe('erreurAmont (API injoignable)', () => {
     expect(JSON.stringify(erreurAmont(new TypeError('http://secret')))).not.toContain('secret')
   })
 })
+
+describe('flux du chat (SSE)', () => {
+  it('seul POST chat/messages est relayé en flux', async () => {
+    const { estFlux, CHEMIN_CHAT_FLUX } = await import('../../server/bff/proxy')
+    expect(CHEMIN_CHAT_FLUX).toBe('chat/messages')
+    expect(estFlux('POST', 'chat/messages')).toBe(true)
+    expect(estFlux('POST', '/chat/messages/')).toBe(true)
+    expect(estFlux('GET', 'chat/messages')).toBe(false)
+    expect(estFlux('POST', 'chat/messages/autre')).toBe(false)
+    expect(estFlux('POST', 'commandes/creerConversation')).toBe(false)
+    expect(estFlux('POST', 'chat/conversations/CNV-0123456789ab')).toBe(false)
+  })
+
+  it('relaie par morceaux seulement un 200 text/event-stream ; une erreur JSON reste une réponse classique', async () => {
+    const { reponseEstFlux } = await import('../../server/bff/proxy')
+    expect(reponseEstFlux(200, 'text/event-stream; charset=utf-8')).toBe(true)
+    expect(reponseEstFlux(200, 'application/json')).toBe(false)
+    expect(reponseEstFlux(409, 'text/event-stream')).toBe(false)
+    expect(reponseEstFlux(200, null)).toBe(false)
+  })
+})

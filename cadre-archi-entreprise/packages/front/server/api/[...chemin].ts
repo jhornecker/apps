@@ -1,5 +1,5 @@
-import { getRouterParam, readRawBody, setResponseHeader, setResponseStatus } from 'h3'
-import { construireEntetesAmont, enteteTelechargement, erreurAmont, limiteCorps, urlAmont } from '../bff/proxy'
+import { getRouterParam, readRawBody, sendStream, setResponseHeader, setResponseStatus } from 'h3'
+import { construireEntetesAmont, enteteTelechargement, erreurAmont, estFlux, limiteCorps, reponseEstFlux, urlAmont } from '../bff/proxy'
 
 /** Proxy BFF → API : l'API n'est jamais jointe par le navigateur ; le jeton d'accès est ajouté ici. */
 export default defineEventHandler(async (event) => {
@@ -31,7 +31,12 @@ export default defineEventHandler(async (event) => {
     return { erreur: 'corps_trop_grand' }
   }
   const config = useRuntimeConfig()
-  const delaiAmont = event.method === 'POST' && (getRouterParam(event, 'chemin') ?? '').startsWith('commandes/') ? Number(config.delaiCommandesMs) : Number(config.delaiApiMs)
+  const flux = estFlux(event.method, getRouterParam(event, 'chemin') ?? '')
+  // Le chat répond en flux : il garde la connexion de longues minutes, avec son propre délai. Si le navigateur part, l'amont est abandonné
+  // côté BFF ; l'API, elle, mène le tour à terme et l'enregistre (reprise par la lecture de la conversation).
+  const client = new AbortController()
+  if (flux) event.node.res.on('close', () => { if (!event.node.res.writableFinished) client.abort() })
+  const delaiAmont = flux ? Number(config.delaiChatMs) : event.method === 'POST' && (getRouterParam(event, 'chemin') ?? '').startsWith('commandes/') ? Number(config.delaiCommandesMs) : Number(config.delaiApiMs)
   let reponse: Response
   try {
     reponse = await fetch(cible, {
@@ -39,7 +44,7 @@ export default defineEventHandler(async (event) => {
       headers: construireEntetesAmont(req.entete, acces.jeton),
       ...(corps !== undefined ? { body: new Uint8Array(corps) } : {}),
       redirect: 'manual',
-      signal: AbortSignal.timeout(delaiAmont),
+      signal: flux ? AbortSignal.any([AbortSignal.timeout(delaiAmont), client.signal]) : AbortSignal.timeout(delaiAmont),
     })
   } catch (e) {
     // API arrêtée, mauvais port ou délai : une réponse claire au front, pas une exception non gérée.
@@ -52,6 +57,12 @@ export default defineEventHandler(async (event) => {
   setResponseStatus(event, reponse.status)
   setResponseHeader(event, 'cache-control', 'no-store')
   const type = reponse.headers.get('content-type')
+  if (flux && reponse.body !== null && reponseEstFlux(reponse.status, type)) {
+    setResponseHeader(event, 'content-type', 'text/event-stream; charset=utf-8')
+    setResponseHeader(event, 'cache-control', 'no-store, no-transform')
+    setResponseHeader(event, 'x-accel-buffering', 'no')
+    return sendStream(event, reponse.body)
+  }
   if (type !== null) setResponseHeader(event, 'content-type', type)
   const telechargement = enteteTelechargement(reponse.headers.get('content-disposition'))
   if (telechargement !== undefined) setResponseHeader(event, 'content-disposition', telechargement)

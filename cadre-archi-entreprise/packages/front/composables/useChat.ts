@@ -1,0 +1,35 @@
+import { inject, provide } from 'vue'
+import { creerSessionChat, type SessionChat } from '~/utils/chat-session'
+
+const CLE = Symbol('chat')
+
+/** `localStorage` peut manquer ou lever (navigation privée, stockage bloqué) : l'état n'est alors simplement pas mémorisé. */
+const stockageSur = (): Storage | undefined => {
+  try {
+    return window.localStorage
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Crée la session du chat et la fournit aux composants du panneau. Appelé une fois par le layout : la session vit avec lui
+ * (aucun état partagé entre requêtes côté serveur, rien n'est chargé avant le montage dans le navigateur).
+ */
+export const fournirChat = (): SessionChat => {
+  const api = useApi()
+  const session = creerSessionChat({
+    lire: api.lire,
+    ecrire: (chemin, methode, corps) => api.ecrire(chemin, methode, corps),
+    flux: (chemin, corps, signal) => api.flux(chemin, corps, signal),
+    stockage: import.meta.client ? stockageSur() : undefined,
+  })
+  provide(CLE, session)
+  return session
+}
+
+export const useChat = (): SessionChat => {
+  const session = inject<SessionChat | undefined>(CLE, undefined)
+  if (session === undefined) throw new Error('chat_non_fourni')
+  return session
+}

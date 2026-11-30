@@ -1,0 +1,68 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { MessageVueApi } from '~/utils/chat'
+
+/**
+ * Un message du chat. Le texte de l'utilisateur est du texte brut (échappé, les ID cités deviennent des liens) ; celui de
+ * l'assistant passe par `Markdown` (markdown-it sans HTML, puis liste blanche) : aucun HTML brut ici.
+ */
+const props = defineProps<{ message: MessageVueApi }>()
+const { t } = useI18n()
+const assistant = computed(() => props.message.role === 'assistant')
+const outils = computed(() => (props.message.role === 'assistant' ? props.message.outils : []))
+const libelleOutils = computed(() => outils.value.map((o) => t(`chat.outils.${o}`, o)).join(', '))
+</script>
+
+<template>
+  <article
+    class="message"
+    :class="{ assistant, utilisateur: !assistant }"
+  >
+    <p class="auteur">
+      {{ assistant ? t('chat.assistant') : t('chat.vous') }}
+    </p>
+    <div class="bulle">
+      <template v-if="message.role === 'assistant'">
+        <Markdown
+          v-if="message.texte.trim() !== ''"
+          :source="message.texte"
+        />
+        <p
+          v-if="message.coupee"
+          class="coupee"
+        >
+          {{ t('chat.coupee') }}
+        </p>
+        <slot name="blocs" />
+      </template>
+      <TexteAvecIds
+        v-else
+        class="brut"
+        :texte="message.texte"
+      />
+    </div>
+    <p
+      v-if="outils.length > 0"
+      class="consulte"
+    >
+      {{ t('chat.consulte', { liste: libelleOutils }) }}
+    </p>
+  </article>
+</template>
+
+<style scoped>
+.message { display: grid; gap: 0.2rem; max-width: 100%; min-width: 0; }
+.message.utilisateur { justify-items: end; }
+.auteur { margin: 0; font-size: 0.75rem; color: var(--texte-secondaire); }
+.bulle { max-width: min(46rem, 100%); padding: 0.55rem 0.85rem; border-radius: var(--rayon); border: 1px solid var(--bordure); min-width: 0; overflow-wrap: anywhere; }
+.utilisateur .bulle { background: color-mix(in srgb, var(--couleur-accent) 12%, var(--surface)); border-color: color-mix(in srgb, var(--couleur-accent) 30%, var(--bordure)); }
+.assistant .bulle { background: var(--surface); }
+.brut { white-space: pre-wrap; }
+.bulle :deep(.markdown > :first-child) { margin-top: 0; }
+.bulle :deep(.markdown > :last-child) { margin-bottom: 0; }
+.bulle :deep(table) { display: block; overflow-x: auto; max-width: 100%; }
+.bulle :deep(a) { white-space: nowrap; }
+.coupee { margin: 0.5rem 0 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
+.consulte { margin: 0; font-size: 0.75rem; color: var(--texte-secondaire); }
+</style>

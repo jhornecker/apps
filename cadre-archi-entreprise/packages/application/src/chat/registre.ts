@@ -1,0 +1,287 @@
+import { NiveauSchema, ObjetId, TypeObjet, IniId, type Result, type Role } from '@cadre/domaine'
+import { z } from 'zod'
+import type { ErreurCommande } from '../commandes/commun.ts'
+import type { OutilModele } from '../ports/conversation.ts'
+import { PERMISSIONS, type Action } from '../securite/permissions.ts'
+import type { listerVersions } from '../historique/usecases.ts'
+import type { adrEnAttente } from '../requetes/adr-en-attente.ts'
+import type { carteCapacites } from '../requetes/carte-capacites.ts'
+import type { consulterConnaissance } from '../requetes/connaissance.ts'
+import type { lireFiche} from '../requetes/fiche.ts';
+import { type Fiche } from '../requetes/fiche.ts'
+import type { flash } from '../requetes/flash.ts'
+import type { lireJurisprudence } from '../requetes/jurisprudence.ts'
+import type { listerObjets} from '../requetes/lister.ts';
+import { type LigneListe } from '../requetes/lister.ts'
+import type { matriceGaps } from '../requetes/matrice-gaps.ts'
+import type { matriceTime } from '../requetes/matrice-time.ts'
+import type { chercherReferences } from '../requetes/references.ts'
+import type { rechercher } from '../requetes/rechercher.ts'
+import type { lireSchema } from '../requetes/schema.ts'
+import { LIMITES_CHAT } from './limites.ts'
+
+/**
+ * Registre d'outils métier (L3-E01) : **un seul** registre alimente les outils déclarés au LLM du chat et, en F04, le serveur MCP.
+ * Un outil = un use case existant ; ses rôles dérivent de la matrice de permissions (source unique) ; il s'exécute avec les
+ * use cases composés pour l'identité de la requête, donc avec le contrôle d'accès du use case (aucun contournement).
+ */
+
+/** Les use cases que le registre appelle (structurel : `composerUseCases` les fournit tous). */
+export type CasOutils = {
+  rechercher: ReturnType<typeof rechercher>
+  chercherReferences: ReturnType<typeof chercherReferences>
+  lireFiche: ReturnType<typeof lireFiche>
+  listerObjets: ReturnType<typeof listerObjets>
+  flash: ReturnType<typeof flash>
+  matriceGaps: ReturnType<typeof matriceGaps>
+  carteCapacites: ReturnType<typeof carteCapacites>
+  matriceTime: ReturnType<typeof matriceTime>
+  adrEnAttente: ReturnType<typeof adrEnAttente>
+  lireJurisprudence: ReturnType<typeof lireJurisprudence>
+  lireSchema: ReturnType<typeof lireSchema>
+  listerVersions: ReturnType<typeof listerVersions>
+  consulterConnaissance: ReturnType<typeof consulterConnaissance>
+}
+
+export const PERIMETRES = ['initiatives', 'adr', 'referentiel', 'vues', 'connaissance'] as const
+export type Perimetre = (typeof PERIMETRES)[number]
+
+export type OutilRegistre = {
+  readonly nom: string
+  readonly description: string
+  readonly entree: z.ZodType
+  readonly action: Action
+  /** Rôles qui peuvent appeler l'outil : dérivés de la matrice (`PERMISSIONS[action]`). */
+  readonly roles: readonly Role[]
+  readonly perimetres: readonly Perimetre[]
+  /** Exposable par le serveur MCP (F04) : lecture seule, sans effet de bord. */
+  readonly mcp: boolean
+  lancer(cas: CasOutils, entree: unknown): Promise<Result<unknown, ErreurCommande>>
+  projeter(valeur: unknown): unknown
+}
+
+type Def<E extends z.ZodType> = {
+  nom: string
+  description: string
+  entree: E
+  action: Action
+  perimetres: readonly Perimetre[]
+  lancer: (cas: CasOutils, entree: z.infer<E>) => Promise<Result<unknown, ErreurCommande>>
+  projeter?: (valeur: never) => unknown
+}
+
+const outil = <E extends z.ZodType>(d: Def<E>): OutilRegistre => ({
+  nom: d.nom,
+  description: d.description,
+  entree: d.entree,
+  action: d.action,
+  roles: PERMISSIONS[d.action],
+  perimetres: d.perimetres,
+  mcp: true,
+  // `entree` a été validée par `d.entree` avant l'appel (voir `executer`) : le type est celui du schéma.
+  lancer: (cas, entree) => d.lancer(cas, entree as z.infer<E>),
+  projeter: (valeur) => (d.projeter === undefined ? valeur : d.projeter(valeur as never)),
+})
+
+const coupe = (s: string, max: number): string => (s.length > max ? `${s.slice(0, max)}…` : s)
+
+const REFS = ['initiatives', 'adr', 'referentiel'] as const satisfies readonly Perimetre[]
+
+/** Fiche allégée : l'essentiel de l'objet, ses liens avec le titre de leur cible, jamais les pièces jointes ni les jetons. */
+const projeterFiche = (f: Fiche): unknown => ({
+  objet: {
+    ...f.objet,
+    corps: coupe(f.objet.corps, 4000),
+    commentaires: f.objet.commentaires.slice(-5).map((c) => ({ auteur: c.auteur, date: c.date, texte: coupe(c.texte, 500) })),
+    piecesJointes: f.objet.piecesJointes.map((p) => p.nom),
+  },
+  sortants: f.sortants.map((s) => ({ lien: s.lien, cible: s.cible === null ? null : { id: s.cible.id, type: s.cible.type, titre: s.cible.titre, statut: s.cible.statut } })),
+  entrants: f.entrants.map((e) => ({ source: { id: e.source.id, type: e.source.type, titre: e.source.titre, statut: e.source.statut }, lien: e.lien.type })),
+  hierarchie: f.hierarchie,
+})
+
+const LIGNES_MAX = 100
+const projeterListe = (lignes: readonly LigneListe[]): unknown => ({
+  total: lignes.length,
+  lignes: lignes.slice(0, LIGNES_MAX).map((l) => ({ id: l.id, type: l.type, titre: l.titre, statut: l.statut, ...l.extrait })),
+  ...(lignes.length > LIGNES_MAX ? { tronque: true } : {}),
+})
+
+const vide = z.strictObject({})
+
+const OUTILS: readonly OutilRegistre[] = [
+  outil({
+    nom: 'rechercher',
+    description: "Recherche plein texte (titre, corps, identifiant) dans tous les objets du référentiel. Rend au plus 50 résumés (id, type, titre, statut).",
+    entree: z.strictObject({ texte: z.string().min(2).max(200) }),
+    action: 'rechercher',
+    perimetres: REFS,
+    lancer: (c, e) => c.rechercher(e),
+  }),
+  outil({
+    nom: 'chercher_references',
+    description: "Retrouve des objets par morceau d'identifiant ou de libellé, pour un ou plusieurs types (ex. « portail » parmi les initiatives). Rend au plus 20 suggestions (id, type, titre, statut).",
+    entree: z.strictObject({ texte: z.string().max(100).default(''), types: z.array(TypeObjet).min(1).max(9), statuts: z.array(z.string().max(40)).max(10).optional(), limite: z.number().int().min(1).max(20).optional() }),
+    action: 'chercherReferences',
+    perimetres: REFS,
+    lancer: (c, e) => c.chercherReferences({ texte: e.texte, types: e.types, ...(e.statuts === undefined ? {} : { statuts: e.statuts }), ...(e.limite === undefined ? {} : { limite: e.limite }) }),
+  }),
+  outil({
+    nom: 'lire_fiche',
+    description: "Lit la fiche d'un objet par son identifiant (INI-009, ADR-004, REG-INT-03, G-03, ENJ-02, CAP-12, APP-001, REV-2026-03, NC-002) : champs, liens sortants et entrants avec le titre de leur cible, commentaires récents.",
+    entree: z.strictObject({ id: ObjetId }),
+    action: 'lireFiche',
+    perimetres: REFS,
+    lancer: (c, e) => c.lireFiche(e),
+    projeter: projeterFiche,
+  }),
+  outil({
+    nom: 'lister_objets',
+    description: "Liste les objets d'un type, éventuellement par statut ou par valeur d'une colonne de liste (ex. type adr, statut propose ; type initiative, filtres {categorie: \"evolution\"}). Rend id, titre, statut et les colonnes du type.",
+    entree: z.strictObject({ type: TypeObjet, statut: z.string().max(40).optional(), filtres: z.record(z.string().max(40), z.string().max(80)).optional() }),
+    action: 'listerObjets',
+    perimetres: REFS,
+    lancer: (c, e) => c.listerObjets({ type: e.type, statut: e.statut, filtres: e.filtres }),
+    projeter: projeterListe,
+  }),
+  outil({
+    nom: 'flash',
+    description: "Le Flash de l'accueil : initiatives en instruction, décisions à arbitrer, dérogations échues, non-conformités ouvertes, couverture des gaps, dette d'architecture, sujets reportés.",
+    entree: vide,
+    action: 'flash',
+    perimetres: ['vues', 'initiatives', 'adr'],
+    lancer: (c) => c.flash(),
+  }),
+  outil({
+    nom: 'matrice_gaps',
+    description: 'La matrice des gaps : gaps par enjeu, initiatives qui les visent, gaps sans initiative, initiatives sans gap, gaps surchargés.',
+    entree: vide,
+    action: 'matriceGaps',
+    perimetres: ['vues'],
+    lancer: (c) => c.matriceGaps(),
+  }),
+  outil({
+    nom: 'carte_capacites',
+    description: 'La carte des capacités métier en quatre niveaux (zone, quartier, îlot, capacité métier) avec applications, couverture, criticité et alertes.',
+    entree: vide,
+    action: 'carteCapacites',
+    perimetres: ['vues'],
+    lancer: (c) => c.carteCapacites(),
+  }),
+  outil({
+    nom: 'matrice_time',
+    description: 'La matrice TIME des applications (Tolerate, Invest, Migrate, Eliminate) selon adéquation fonctionnelle et santé technique.',
+    entree: vide,
+    action: 'matriceTime',
+    perimetres: ['vues'],
+    lancer: (c) => c.matriceTime(),
+  }),
+  outil({
+    nom: 'adr_en_attente',
+    description: "Les ADR proposés qui attendent une décision, groupés par enjeu ou par revue, avec l'ancienneté et le caractère bloquant.",
+    entree: z.strictObject({ groupe: z.enum(['enjeu', 'revue']) }),
+    action: 'adrEnAttente',
+    perimetres: ['adr', 'vues'],
+    lancer: (c, e) => c.adrEnAttente(e),
+  }),
+  outil({
+    nom: 'lire_jurisprudence',
+    description: "La jurisprudence d'une règle, d'un ADR ou d'une initiative : décisions déjà rendues sur les mêmes règles, et décisions comparables.",
+    entree: z.strictObject({ id: ObjetId }),
+    action: 'lireJurisprudence',
+    perimetres: ['adr', 'initiatives'],
+    lancer: (c, e) => c.lireJurisprudence(e),
+  }),
+  outil({
+    nom: 'lire_schema',
+    description: "Le schéma d'architecture C1 (contexte) ou C2 (conteneurs) conservé d'une initiative, ou null s'il n'a pas été généré.",
+    entree: z.strictObject({ initiative: IniId, niveau: NiveauSchema }),
+    action: 'lireSchema',
+    perimetres: ['initiatives'],
+    lancer: (c, e) => c.lireSchema(e),
+  }),
+  outil({
+    nom: 'lister_versions',
+    description: "L'historique des versions d'un objet (date, auteur, modification hors application).",
+    entree: z.strictObject({ id: ObjetId }),
+    action: 'listerVersions',
+    perimetres: REFS,
+    lancer: (c, e) => c.listerVersions(e),
+  }),
+  outil({
+    nom: 'consulter_connaissance',
+    description: "Cherche dans la documentation de l'application (spécification et métamodèle) pour répondre à une question sur son FONCTIONNEMENT : écrans, objets, statuts, règles, rôles. Rend des extraits avec leur source et leur section ; une liste vide veut dire que la documentation ne dit rien : réponds alors que tu ne sais pas.",
+    entree: z.strictObject({ question: z.string().min(3).max(300) }),
+    action: 'consulterConnaissance',
+    perimetres: ['connaissance'],
+    lancer: (c, e) => c.consulterConnaissance(e),
+  }),
+]
+
+/** Résultat d'un outil rendu au modèle : du JSON (jamais une instruction), plafonné. */
+export type ResultatOutil = { readonly ok: boolean; readonly contenu: string; readonly code: string | null }
+
+const MARQUE_TRONQUE = '…[résultat tronqué]'
+export const plafonnerResultat = (texte: string, max: number = LIMITES_CHAT.resultatOutil): string =>
+  texte.length > max ? `${texte.slice(0, max - MARQUE_TRONQUE.length)}${MARQUE_TRONQUE}` : texte
+
+/** Erreur métier réduite aux champs sans contenu : code et position, jamais un message libre ni un chemin disque. */
+const erreurVisible = (e: ErreurCommande): Record<string, unknown> => {
+  const brute = e as Record<string, unknown>
+  const visible: Record<string, unknown> = { code: e.code }
+  for (const cle of ['chemin', 'detail', 'usecase', 'raison', 'statut', 'id'] as const) {
+    const v = brute[cle]
+    if (typeof v === 'string' && e.code !== 'fichier_invalide') visible[cle] = v.slice(0, 200)
+  }
+  return visible
+}
+
+export type Registre = {
+  readonly outils: readonly OutilRegistre[]
+  /** Outils proposés au modèle (ou à un client MCP) pour ces rôles ; `filtre` restreint (périmètres, MCP). */
+  definitions(roles: readonly Role[], filtre?: { mcp?: boolean; perimetres?: readonly Perimetre[] }): readonly OutilModele[]
+  executer(nom: string, entree: unknown): Promise<ResultatOutil>
+}
+
+const schemaJson = (s: z.ZodType): Record<string, unknown> => {
+  const schema = z.toJSONSchema(s, { io: 'input', unrepresentable: 'any' }) as Record<string, unknown>
+  delete schema['$schema']
+  return schema
+}
+
+export const outilsDisponibles = (roles: readonly Role[], filtre: { mcp?: boolean; perimetres?: readonly Perimetre[] } = {}): readonly OutilRegistre[] =>
+  OUTILS.filter(
+    (o) =>
+      o.roles.some((r) => roles.includes(r)) &&
+      (filtre.mcp !== true || o.mcp) &&
+      (filtre.perimetres === undefined || o.perimetres.some((p) => filtre.perimetres?.includes(p) === true)),
+  )
+
+export const definitionModele = (o: Pick<OutilRegistre, 'nom' | 'description' | 'entree'>): OutilModele => ({ nom: o.nom, description: o.description, schemaEntree: schemaJson(o.entree) })
+
+/**
+ * Registre lié à des use cases composés pour **une identité** : `executer` valide l'entrée par zod, appelle le use case (qui
+ * contrôle le rôle), projette et plafonne la sortie. Toute erreur est une sortie d'outil, jamais une exception.
+ */
+export const creerRegistre = (cas: CasOutils): Registre => ({
+  outils: OUTILS,
+  definitions: (roles, filtre) => outilsDisponibles(roles, filtre).map(definitionModele),
+  executer: async (nom, brut) => {
+    const o = OUTILS.find((x) => x.nom === nom)
+    const erreur = (code: string, plus: Record<string, unknown> = {}): ResultatOutil => ({ ok: false, contenu: JSON.stringify({ ok: false, erreur: { code, ...plus } }), code })
+    if (o === undefined) return erreur('outil_inconnu')
+    const lu = o.entree.safeParse(brut)
+    if (!lu.success) {
+      const [p] = lu.error.issues
+      return erreur('entree_invalide', { chemin: (p?.path ?? []).join('.').slice(0, 80), detail: (p?.message ?? '').slice(0, 120) })
+    }
+    let r: Result<unknown, ErreurCommande>
+    try {
+      r = await o.lancer(cas, lu.data)
+    } catch {
+      return erreur('erreur_interne')
+    }
+    if (!r.ok) return { ok: false, contenu: plafonnerResultat(JSON.stringify({ ok: false, erreur: erreurVisible(r.erreur) })), code: r.erreur.code }
+    return { ok: true, contenu: plafonnerResultat(JSON.stringify({ ok: true, donnee: o.projeter(r.valeur) })), code: null }
+  },
+})

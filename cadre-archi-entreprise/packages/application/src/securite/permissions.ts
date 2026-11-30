@@ -83,6 +83,14 @@ export const PERMISSIONS = {
   validerObjetsImportes: ARCHITECTE,
   rejeterObjetImporte: ARCHITECTE,
   fusionnerObjetImporte: ARCHITECTE,
+  // Chat assistant (L3-E01) : tout rôle reconnu converse ; les outils et les commandes de création appliquent leurs propres rôles
+  lireEtatChat: TOUS,
+  creerConversation: TOUS,
+  listerConversations: TOUS,
+  lireConversation: TOUS,
+  supprimerConversation: TOUS,
+  envoyerMessage: TOUS,
+  consulterConnaissance: TOUS,
   // Notifications : réglages et envoi à l'architecte ; le choix personnel est ouvert à tout rôle reconnu
   envoyerAlertes: ARCHITECTE,
   lireReglagesNotifications: ARCHITECTE,

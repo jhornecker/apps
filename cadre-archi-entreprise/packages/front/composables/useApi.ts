@@ -1,7 +1,9 @@
 type Fetcher = <T>(url: string, options?: { method?: string; body?: unknown; headers?: Record<string, string> }) => Promise<T>
 
 /** Client de l'API via le BFF : ajoute le jeton CSRF aux écritures. Le navigateur ne manipule aucun jeton OIDC. */
-export const creerClientApi = (fetcher: Fetcher) => {
+type Brut = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) => Promise<Response>
+
+export const creerClientApi = (fetcher: Fetcher, brut: Brut = (url, init) => fetch(url, init)) => {
   let csrf: string | undefined
   const jetonCsrf = async (): Promise<string> => {
     if (csrf === undefined) {
@@ -15,6 +17,9 @@ export const creerClientApi = (fetcher: Fetcher) => {
     lire: <T>(chemin: string): Promise<T> => fetcher<T>(`/api/${chemin}`),
     ecrire: async <T>(chemin: string, methode: 'POST' | 'PUT' | 'PATCH' | 'DELETE', body?: unknown): Promise<T> =>
       fetcher<T>(`/api/${chemin}`, { method: methode, body, headers: { 'x-csrf-token': await jetonCsrf() } }),
+    /** Écriture dont la réponse est lue en flux (SSE) : le jeton CSRF est ajouté, la `Response` est rendue telle quelle. */
+    flux: async (chemin: string, body: unknown, signal?: AbortSignal): Promise<Response> =>
+      brut(`/api/${chemin}`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'text/event-stream', 'x-csrf-token': await jetonCsrf() }, body: JSON.stringify(body), ...(signal === undefined ? {} : { signal }) }),
     /** À appeler après une déconnexion ou un 401 : le jeton CSRF appartenait à l'ancienne session. */
     oublier: (): void => {
       csrf = undefined
