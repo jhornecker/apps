@@ -71,7 +71,7 @@ export const appelerOutil = async (registre: Registre, perimetre: PerimetreMcp, 
   const lu = outil.entree.safeParse(arguments_ ?? {})
   if (!lu.success) {
     const chemin = (lu.error.issues[0]?.path ?? []).join('.').slice(0, 80)
-    return { genre: 'protocole', code: -32602, message: `arguments invalides${chemin === '' ? '' : ` : ${chemin}`}`, statut: 'invalide' }
+    return { genre: 'protocole', code: -32602, message: chemin === '' ? 'arguments invalides' : `arguments invalides : ${chemin}`, statut: 'invalide' }
   }
   const restriction = RESTRICTIONS[outil.nom] ?? 'aucune'
   const hors = verifierRestriction(restriction, lu.data, perimetre.types)

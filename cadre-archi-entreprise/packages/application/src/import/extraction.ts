@@ -54,7 +54,10 @@ export const donneesExtraction = (documents: readonly DocumentNomme[], existants
   return [
     { nom: 'consigne', contenu: JSON.stringify(consigne) },
     { nom: 'referentiel', contenu: referentiel === '' ? '(vide)' : referentiel },
-    ...documents.map((d, i) => ({ nom: `document_${String(i + 1)}`, contenu: `Nom : ${d.nom}\n${d.passages.map((p) => `[${p.repere}] ${p.texte}`).join('\n')}` })),
+    ...documents.map((d, i) => {
+      const passages = d.passages.map((p) => `[${p.repere}] ${p.texte}`).join('\n')
+      return { nom: `document_${String(i + 1)}`, contenu: `Nom : ${d.nom}\n${passages}` }
+    }),
   ]
 }
 

@@ -21,8 +21,10 @@ export type ResultatImportCommentaires = {
 const horaire = (s: SegmentTranscription): string => (s.debut === null ? '' : ` (${s.debut})`)
 
 /** Repère en tête du commentaire : revue et segments d'origine. Sert aussi à reconnaître un passage déjà importé. */
-export const reperePassage = (revue: string, segments: readonly number[], premier: SegmentTranscription | undefined): string =>
-  `Transcription ${revue} · ${segments.length > 1 ? 'segments' : 'segment'} ${segments.join(', ')}${premier?.debut == null ? '' : ` · ${premier.debut}`}`
+export const reperePassage = (revue: string, segments: readonly number[], premier: SegmentTranscription | undefined): string => {
+  const debut = premier?.debut == null ? '' : ` · ${premier.debut}`
+  return `Transcription ${revue} · ${segments.length > 1 ? 'segments' : 'segment'} ${segments.join(', ')}${debut}`
+}
 
 /**
  * Texte d'un commentaire importé, **composé par le code** : repère (revue, segments, début), puis le passage de la

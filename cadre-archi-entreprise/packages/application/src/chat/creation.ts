@@ -134,11 +134,16 @@ export const decrireType = (type: TypeObjet): ChampDecrit[] => {
   })
 }
 
+const champEnTexte = (c: ChampDecrit): string => {
+  const choix = c.choix === undefined ? '' : `(${c.choix.join('|')})`
+  return `${c.nom}${c.obligatoire ? '*' : ''}${choix}`
+}
+
 /** Résumé compact des champs de chaque type, donné au modèle dans le bloc de contexte (texte écrit par le code). */
 export const resumeTypesCreables = (): string =>
   [
     'Types créables par proposer_creation (champ* = obligatoire) ; ne jamais fournir id, statut, créateur ni dates (posés par le système) :',
-    ...TYPES_OBJET.map((t) => `- ${t} : ${decrireType(t).map((c) => `${c.nom}${c.obligatoire ? '*' : ''}${c.choix === undefined ? '' : `(${c.choix.join('|')})`}`).join(', ')}`),
+    ...TYPES_OBJET.map((t) => `- ${t} : ${decrireType(t).map(champEnTexte).join(', ')}`),
     'Références : un champ qui désigne un objet existant prend son identifiant ; pour désigner un objet créé dans la même proposition, écrire #o1, #o2… (la clé « cle » de cet objet). Liens supplémentaires : liens=[{type, cible, attributs}].',
   ].join('\n')
 

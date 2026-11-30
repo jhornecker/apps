@@ -8,7 +8,7 @@ import type { OutilChat, SortieOutilChat } from '../chat/outils-chat.ts'
 import type { ResultatOutilModele } from '../ports/conversation.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { PERMISSIONS } from '../securite/permissions.ts'
-import { ouvreDegrade } from './appel-assistant.ts'
+import { ouvreDegrade, suffixeHttp } from './appel-assistant.ts'
 import { appelerTour } from './appel-conversation.ts'
 import { validation, type ErreurCommande } from './commun.ts'
 import { avecVerrou } from './verrou.ts'
@@ -181,7 +181,8 @@ const mener = async (
           degrade = true
           break
         }
-        dire({ type: 'erreur', code: r.erreur.code === 'assistant_erreur' ? `assistant_erreur${r.erreur.statut === undefined ? '' : `_http_${String(r.erreur.statut)}`}` : r.erreur.code })
+        const codeErreur = r.erreur.code === 'assistant_erreur' ? `assistant_erreur${suffixeHttp(r.erreur.statut)}` : r.erreur.code
+        dire({ type: 'erreur', code: codeErreur })
         break
       }
       const t = r.valeur

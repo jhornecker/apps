@@ -54,6 +54,12 @@ const colonnesTaches = computed(() => [
   { cle: 'origine', libelle: t('fiche.decisions.col_origine') },
   { cle: 'statut', libelle: t('fiche.decisions.col_statut') },
 ])
+/** Suivi d'une tâche clôturée : statut, date et auteur, puis le motif s'il existe. */
+const suiviTache = (x: TacheAdrApi, clotureLe: string): string => {
+  const statut = t(`code.statut_tache.${x.statut}`)
+  const cloture = t('fiche.decisions.tache_cloturee', { statut, date: date(clotureLe), auteur: x.cloturePar ?? '' })
+  return x.motif ? `${cloture} · ${t('fiche.decisions.tache_motif', { motif: x.motif })}` : cloture
+}
 const lignesTaches = computed(() =>
   taches.value.map((x) => ({
     id: x.id,
@@ -65,7 +71,7 @@ const lignesTaches = computed(() =>
     suivi:
       x.statut === 'todo' || x.clotureLe === null
         ? ''
-        : `${t('fiche.decisions.tache_cloturee', { statut: t(`code.statut_tache.${x.statut}`), date: date(x.clotureLe), auteur: x.cloturePar ?? '' })}${x.motif ? ` · ${t('fiche.decisions.tache_motif', { motif: x.motif })}` : ''}`,
+        : suiviTache(x, x.clotureLe),
     tache: x,
   })),
 )

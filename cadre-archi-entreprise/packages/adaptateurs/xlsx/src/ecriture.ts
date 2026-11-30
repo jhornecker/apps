@@ -25,7 +25,10 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 
 const libelleDe = (l: LangueGabarit, f: FeuilleGabarit, c: Colonne): readonly [string, string] => l.colonnes[`${f.nom}.${c.cle}`] ?? [c.cle, '']
 const codesDe = (l: LangueGabarit, c: Colonne): string =>
-  (c.valeurs ?? []).map((v) => `${v} : ${l.codes[`${c.cle}.${v}`] ?? v}`).join(' ; ')
+  (c.valeurs ?? []).map((v) => {
+    const libelle = l.codes[`${c.cle}.${v}`] ?? v
+    return `${v} : ${libelle}`
+  }).join(' ; ')
 
 const feuilleDonnees = (l: LangueGabarit, f: FeuilleGabarit): string => {
   const cles = f.colonnes.map((c) => [c.cle, S_ENTETE] as const)

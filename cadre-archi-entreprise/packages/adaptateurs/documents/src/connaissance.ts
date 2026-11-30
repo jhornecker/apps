@@ -79,7 +79,10 @@ const metamodeleGenere = (): string =>
   [
     '# Métamodèle (généré depuis le domaine)',
     '## Cycles de vie',
-    ...Object.entries(TRANSITIONS).map(([type, statuts]) => `- ${type} : ${Object.entries(statuts).map(([s, vers]) => `${s} → ${(vers as readonly string[]).join(' ou ') || 'final'}`).join(' ; ')}`),
+    ...Object.entries(TRANSITIONS).map(([type, statuts]) => {
+      const cycle = Object.entries(statuts).map(([s, vers]) => `${s} → ${(vers as readonly string[]).join(' ou ') || 'final'}`).join(' ; ')
+      return `- ${type} : ${cycle}`
+    }),
     '## Liens autorisés',
     ...COUPLES.map(([source, lien, cible]) => `- ${source} ${lien} ${cible}`),
   ].join('\n')

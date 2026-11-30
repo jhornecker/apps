@@ -426,7 +426,11 @@ const corpsArbitrage = (lot: LotImport, objet: ObjetPrepare): string => {
   const source = objet.source === null ? '' : `Source : « ${ligne(objet.source.document)} », ${ligne(objet.source.repere)}.\n\n> ${ligne(objet.source.extrait)}\n\n`
   const signaux = objet.signaux.length === 0
     ? '_Aucun signal._'
-    : objet.signaux.map((s) => `- ${s.nature}${s.avec.length > 0 ? ` : ${s.avec.join(', ')}` : ''}${s.detail === '' ? '' : ` — ${ligne(s.detail)}`}`).join('\n')
+    : objet.signaux.map((s) => {
+      const avec = s.avec.length > 0 ? ` : ${s.avec.join(', ')}` : ''
+      const detail = s.detail === '' ? '' : ` — ${ligne(s.detail)}`
+      return `- ${s.nature}${avec}${detail}`
+    }).join('\n')
   return `## Contexte\nObjet proposé à l'import (${objet.type}) : ${titre}. Lot ${lot.id}.\n\n${source}## Signaux de l'agent\n${signaux}\n\n## Options\n_À compléter._\n\n## Décision\n_À compléter._\n\n## Conséquences\n_À compléter._\n`
 }
 
