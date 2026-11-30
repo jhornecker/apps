@@ -159,9 +159,9 @@ const passerSansGarde = async (deps: DepsNotifications): Promise<Result<BilanEnv
         else alertesEnvoyees += 1
       } else {
         echecs += 1
-        if (envoi.erreur.code === 'notification_indisponible') interrompu = true
-        // Message ou adresse refusés : le rejouer à chaque passage ne changerait rien, on le marque (et on le compte).
-        else if (!(await marquer(aMarquer))) interrompu = true
+        // Service indisponible : on interrompt sans marquer. Message ou adresse refusés : le rejouer à chaque passage
+        // ne changerait rien, on le marque (et on le compte) ; on n'interrompt que si le marquage échoue.
+        if (envoi.erreur.code === 'notification_indisponible' || !(await marquer(aMarquer))) interrompu = true
       }
     }
     return ok({ alertes: alertes.length, alertesEnvoyees, resumesEnvoyes, sansAdresse: [...sansAdresse].sort(), coupes, echecs, interrompu })
