@@ -54,6 +54,7 @@ type Servante = { id: AppId; titre: string; statut: Application['statut']; time:
 const meilleure = (a: Couverture, b: Couverture): Couverture =>
   a === 'totale' || b === 'totale' ? 'totale' : (a ?? b)
 
+const nbAuNiveau = (capacites: readonly Capacite[], niveau: Capacite['niveau']): number => capacites.filter((c) => c.niveau === niveau).length
 const parId = (a: { id: string }, b: { id: string }): number => a.id.localeCompare(b.id)
 
 /**
@@ -147,7 +148,7 @@ export const carteCapacites =
     })
     const racines = capacites.filter(estOrpheline).sort((a, b) => ORDRE_NIVEAU.indexOf(a.niveau) - ORDRE_NIVEAU.indexOf(b.niveau) || parTitre(a, b))
     const orphelines = racines.map(sousArbre)
-    const compter = (niveau: Capacite['niveau']): number => racines.reduce((n, r) => n + famille(r).filter((c) => c.niveau === niveau).length, 0)
+    const compter = (niveau: Capacite['niveau']): number => racines.reduce((n, r) => n + nbAuNiveau(famille(r), niveau), 0)
 
     return ok({
       totaux: {

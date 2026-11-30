@@ -102,9 +102,10 @@ export const confirmerProposition =
     const p = trouver(prise, entree.proposition)
     if (p === undefined) return err({ code: 'objet_introuvable', id: entree.proposition })
     const fait = await executer(deps, cas, utilisateur, prise, p)
+    const avertissementsDe = (cle: string): { code: string }[] => (fait.avertissements.get(cle) ?? []).map((code) => ({ code }))
     const r2 = await majConversation(deps, utilisateur, id.data, (c) => {
       const courante = trouver(c, p.id) ?? p
-      const synthese = courante.synthese.map((s) => ({ ...s, avertissements: [...s.avertissements, ...(fait.avertissements.get(s.cle) ?? []).map((code) => ({ code }))] }))
+      const synthese = courante.synthese.map((s) => ({ ...s, avertissements: [...s.avertissements, ...avertissementsDe(s.cle)] }))
       return ok(remplacer(c, { ...courante, synthese, statut: fait.erreur === null ? 'executee' : 'echec', resultat: fait.resultat, erreur: fait.erreur }))
     })
     if (!r2.ok) return r2
