@@ -1,6 +1,6 @@
 import {
-  err, erreurParent, FamilleRegle, NiveauCapacite, ok, AdrId as SchemaAdrId, LotId as SchemaLotId, schemaIdDuType, typeDepuisId, verifierTransition, TYPES_IMPORTABLES,
-  type Capacite, type DocumentVerse, type ErreurMetier, type Lien, type LotImport, type ObjetId, type ObjetPrepare, type Result, type TypeImportable,
+  err, erreurParent, FamilleRegle, IniId, LienLot, NiveauCapacite, ok, StatutLot, AdrId as SchemaAdrId, LotId as SchemaLotId, schemaIdDuType, typeDepuisId, verifierTransition, TYPES_IMPORTABLES, TYPES_PREPARES,
+  type Capacite, type DocumentVerse, type ErreurMetier, type Lien, type LotImport, type ObjetId, type ObjetPrepare, type Result, type TypeImportable, type TypePrepare,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import type { FabriqueGabarits, LecteurClasseur, ZonePreparation } from '../ports/import.ts'
@@ -9,6 +9,8 @@ import { contexteLot, evaluer, lireExistants, preparerObjets, MAX_LIGNES } from 
 import { donneesExtraction, schemaExtraction, signauxDeLiens, signauxMisAJour, STATUTS_ASSISTANT, TYPES_EXTRACTION_PAR_DEFAUT, verifierSortie, type DocumentNomme } from '../import/extraction.ts'
 import { feuilleDeType } from '../import/gabarits.ts'
 import { construire, interpreter, type RefChamp, type RefInterne } from '../import/interpreter.ts'
+import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
+import { ajouterLotSousVerrou } from './lots.ts'
 import { actif, appeler, enErreurCommande, ouvreDegrade, type DepsAssistant } from './appel-assistant.ts'
 import { MAX_CARACTERES, MAX_DOCUMENTS } from './assistant.ts'
 import { charger, creerAvecId, enEcriture, preparer, prochainId, enregistrer, refuserSiFinal, validation, type ErreurCommande } from './commun.ts'
@@ -23,7 +25,11 @@ export type DepsImport = DepsAssistant & {
   /** Lecteur de documents (pptx, docx, pdf, md) pour l'extraction par l'assistant. */
   lecteurDocuments: LecteurDocuments
   tailleMaxImport?: number
+  /** Portefeuilles et origines paramétrés : sans lecteur, les codes de la feuille `initiatives` ne sont pas confrontés au paramétrage. */
+  portefeuilles?: LecteurParametragePortefeuilles | undefined
 }
+
+const lireParametrage = async (deps: DepsImport) => (await deps.portefeuilles?.lire())?.parametrage
 
 const CLE = /^[a-z]+:\d+$/
 const NIVEAUX_CAPACITE: readonly string[] = NiveauCapacite.options
@@ -75,7 +81,7 @@ export const importerDocuments =
     if (entree.contenu.byteLength > (deps.tailleMaxImport ?? TAILLE_MAX_IMPORT)) return err({ code: 'import_refuse', raison: 'taille' })
     const classeur = deps.lecteur.lire(entree.contenu)
     if (!classeur.ok) return classeur
-    const objets = preparerObjets(classeur.valeur, await lireExistants(deps.depot))
+    const objets = preparerObjets(classeur.valeur, await lireExistants(deps.depot), await lireParametrage(deps))
     if (!objets.ok) return objets
     if (objets.valeur.length === 0) return err({ code: 'import_refuse', raison: 'structure' })
     const auteur = acces.valeur.id
@@ -112,8 +118,9 @@ export const corrigerObjetImporte =
       const objets = lot.valeur.objets.map((o) => (o.cle === corrige.cle ? corrige : o))
       const contexte = contexteLot(objets)
       const existants = await lireExistants(deps.depot)
+      const parametrage = await lireParametrage(deps)
       const reevalues = objets.map((o) =>
-        o.statut === 'a_revoir' ? { ...o, ...evaluer(o.cle, o.type, o.brut, contexte, existants, o.origine), ...(o.origine === 'assistant' ? { signaux: signauxMisAJour(o) } : {}) } : o,
+        o.statut === 'a_revoir' ? { ...o, ...evaluer(o.cle, o.type, o.brut, contexte, existants, o.origine, parametrage), ...(o.origine === 'assistant' ? { signaux: signauxMisAJour(o) } : {}) } : o,
       )
       await deps.preparation.ecrire({ ...lot.valeur, objets: reevalues })
       return ok(reevalues.find((o) => o.cle === corrige.cle) ?? corrige)
@@ -167,6 +174,36 @@ const verifierArborescence = async (deps: DepsImport, champs: Record<string, unk
 const etiquetteReprise = (lot: LotImport, objet: ObjetPrepare): string => `${lot.id}/${objet.cle}`
 
 /**
+ * Intègre une ligne de la feuille `lots` : le lot est ajouté à son initiative avec un ID **attribué par l'outil** (`INI-NNN-Ln`, compteur
+ * de l'initiative), puis le lot du fichier est réécrit aussitôt (une reprise après panne ne crée pas de doublon). À appeler sous le verrou.
+ */
+const integrerLot = async (deps: DepsImport, lot: LotImport, objet: ObjetPrepare, auteur: string): Promise<Result<LotImport, ErreurCommande>> => {
+  const lu = interpreter('lot', objet.brut)
+  const refus = ERREUR_INTEGRATION(lu.erreurs)
+  if (refus !== undefined) return err(refus)
+  const initiative = lu.champs['initiative']
+  if (typeof initiative !== 'string') return err(validation('initiative', 'requis'))
+  const dependDe = Array.isArray(lu.champs['dependDe']) ? (lu.champs['dependDe'] as string[]) : []
+  const applications = Array.isArray(lu.champs['applications']) ? (lu.champs['applications'] as string[]) : []
+  const liens = [
+    ...dependDe.map((cible) => LienLot.parse({ type: 'depend_de', cible })),
+    ...applications.map((cible) => LienLot.parse({ type: 'touche', cible, nature: 'modifie' })),
+  ]
+  const statut = StatutLot.safeParse(lu.champs['statut'])
+  // L'utilisateur de la requête, déjà contrôlé par `autoriser` : jamais une identité reconstruite.
+  const utilisateur = deps.identite.utilisateur()
+  if (utilisateur === undefined || utilisateur.id !== auteur) return err({ code: 'non_authentifie' })
+  const ajoute = await ajouterLotSousVerrou(
+    deps, utilisateur, IniId.parse(initiative),
+    { titre: String(lu.champs['titre']), livrables: typeof lu.champs['livrables'] === 'string' ? lu.champs['livrables'] : null, liens, ...(statut.success && lu.champs['statut'] !== undefined ? { statut: statut.data } : {}) },
+  )
+  if (!ajoute.ok) return ajoute
+  const suite = remplacer(lot, { ...objet, statut: 'valide', integreAvec: ajoute.valeur.lot })
+  await deps.preparation.ecrire(suite)
+  return ok(suite)
+}
+
+/**
  * Intègre un objet préparé dans le référentiel. À appeler sous le verrou d'écriture. Reprise : si l'objet existe déjà,
  * à l'identique et de la même main (l'écriture du lot a échoué après la sienne), il est simplement marqué intégré.
  * Objet de l'assistant : l'ID est alloué ici (prochain ID libre), le statut est brouillon ou proposé quand le type en a un,
@@ -177,6 +214,7 @@ const integrer = async (
 ): Promise<Result<LotImport, ErreurCommande>> => {
   const etat = aRevoir(lot, objet)
   if (!etat.ok) return etat
+  if (objet.type === 'lot') return integrerLot(deps, lot, objet, auteur)
   const assistant = objet.origine === 'assistant'
   const lu = interpreter(objet.type, objet.brut, { idAttribue: assistant })
   const refus = ERREUR_INTEGRATION(lu.erreurs)
@@ -255,7 +293,8 @@ export const validerObjetsImportes =
       const chargee = await chargerLot(deps, entree.lot)
       if (!chargee.ok) return chargee
       let lot = chargee.valeur
-      const ordre = (t: TypeImportable): number => TYPES_IMPORTABLES.indexOf(t)
+      // Les lots passent après les initiatives (leur initiative peut venir du même fichier).
+      const ordre = (t: TypePrepare): number => TYPES_PREPARES.indexOf(t)
       // Capacités : zone, puis quartier, puis îlot, puis capacité métier, quel que soit l'ordre des lignes (le parent est intégré d'abord).
       const profondeur = (o: ObjetPrepare): number => (o.type === 'capacite' ? NIVEAUX_CAPACITE.indexOf(o.brut['niveau'] ?? '') : 0)
       const demandes = [...new Set(entree.cles)].flatMap((cle) => objetsDeCle(lot.objets, cle))
@@ -313,6 +352,8 @@ export const fusionnerObjetImporte =
       if (!trouve.ok) return trouve
       const objet = aRevoir(lot.valeur, trouve.valeur)
       if (!objet.ok) return objet
+      // Un lot a un ID attribué par l'outil et pas d'objet « existant » du même type : rien à fusionner.
+      if (objet.valeur.type === 'lot') return err(validation('type', 'lot_non_fusionnable'))
       if (!schemaIdDuType(objet.valeur.type).safeParse(entree.avec).success || typeDepuisId(entree.avec) !== objet.valeur.type) {
         return err(validation('avec', 'type_different'))
       }
@@ -459,6 +500,7 @@ export const arbitrerObjetImporteParAdr =
       if (!trouve.ok) return trouve
       const objet = aRevoir(lot.valeur, trouve.valeur)
       if (!objet.ok) return objet
+      if (objet.valeur.type === 'lot') return err(validation('type', 'lot_non_arbitrable'))
       const regles = [...new Set(objet.valeur.signaux.filter((s) => s.nature === 'contradiction').flatMap((s) => s.avec))].filter((id) => typeDepuisId(id) === 'regle')
       const id = await prochainId(deps.depot, 'adr')
       const titre = (entree.titre ?? '').trim() || `Arbitrage de l'import : ${(objet.valeur.brut['titre'] ?? objet.valeur.cle).replace(/\s+/g, ' ').slice(0, 200)}`

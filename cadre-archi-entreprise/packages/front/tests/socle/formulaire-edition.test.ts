@@ -29,6 +29,7 @@ beforeEach(() => {
   vi.stubGlobal('useFormat', () => ({ date: (d: string) => d }))
   vi.stubGlobal('useSession', () => ({ etat: ref({ roles: ['architecte'] }) }))
   vi.stubGlobal('computed', computed)
+  vi.stubGlobal('useParametrage', () => ({ parametrage: computed(() => ({ origines: ['metier', 'technique'], portefeuilles: [{ code: 'digital', libelle: 'Digital' }], erreur: null, source: 'fichier' })), charger: async () => undefined, libelle: (c: string) => c }))
 })
 afterEach(() => { vi.unstubAllGlobals() })
 const monter = (f: FicheVue) => mount(FormulaireEdition, { props: { fiche: f }, global, attachTo: document.body })

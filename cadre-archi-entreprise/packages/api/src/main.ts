@@ -3,7 +3,7 @@ import { dirname } from 'node:path'
 import { creerAssistant, creerConversationnel, JournalIaFichier } from '@cadre/adaptateur-assistant'
 import { creerBaseConnaissance, LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
-import { AleatoireSysteme, DepotConversationsFichiers, DepotFichiers, ParametrageNotificationsFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
+import { AleatoireSysteme, DepotConversationsFichiers, DepotFichiers, ParametrageNotificationsFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notification'
 import { RenduDocumentsHttp } from '@cadre/adaptateur-rendu'
@@ -47,6 +47,9 @@ try {
   purger()
   setInterval(purger, 86_400_000).unref()
   const parametrage = new ParametrageNotificationsFichiers(configuration.racineReferentiel)
+  // Portefeuilles et origines : rechargés à chaud ; un fichier invalide laisse en vigueur le dernier paramétrage valide.
+  const portefeuilles = new ParametragePortefeuillesFichiers(configuration.racineReferentiel, { surErreur: (e) => console.warn(JSON.stringify({ evenement: 'parametrage_portefeuilles_erreur', detail: e instanceof Error ? e.message : 'inconnue' })) })
+  await portefeuilles.demarrer()
   const application = {
     depot,
     index,
@@ -74,6 +77,7 @@ try {
     fournisseurDefaut: transcriptions.defaut,
     notification,
     parametrage,
+    portefeuilles,
     envois: parametrage,
     courrier: { lienBase: configuration.notifications.lienBase, langue: configuration.notifications.langue },
   }

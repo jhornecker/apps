@@ -52,6 +52,10 @@ export type EntreeCreerInitiative = {
   sponsor?: string | undefined
   porteur?: string | undefined
   echeance?: Echeance | undefined
+  /** Codes du paramétrage ; un code inconnu est enregistré et signalé, jamais refusé (L4-E01-F01). */
+  portefeuille?: string | undefined
+  origine?: string | undefined
+  dateSouhaitee?: string | undefined
   tags?: string[] | undefined
   corps?: string | undefined
   valeur?: ValeurPartielle | undefined
@@ -77,6 +81,9 @@ export const creerInitiative =
         sponsor: entree.sponsor ?? null,
         porteur: entree.porteur ?? auteur,
         echeance: entree.echeance ?? null,
+        portefeuille: entree.portefeuille ?? null,
+        origine: entree.origine ?? null,
+        dateSouhaitee: entree.dateSouhaitee ?? null,
         tags: entree.tags ?? [],
         corps: entree.corps ?? '',
         valeur: fusionnerValeur(Valeur.parse({}), entree.valeur ?? {}),

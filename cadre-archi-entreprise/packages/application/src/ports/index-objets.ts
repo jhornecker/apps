@@ -1,4 +1,4 @@
-import type { Lien, LienEntrant, Objet, ObjetId, TypeObjet } from '@cadre/domaine'
+import type { IniId, Lien, LienEntrant, LienLot, LotIniId, LotInitiative, Objet, ObjetId, StatutLot, TypeObjet } from '@cadre/domaine'
 
 export type ResumeObjet = {
   readonly id: ObjetId
@@ -8,6 +8,10 @@ export type ResumeObjet = {
 }
 
 export type FiltreListe = { readonly statut?: string }
+
+/** Lot d'initiative tel que l'index le liste (type `lot`, parent = initiative). */
+export type ResumeLotInitiative = { readonly id: LotIniId; readonly parent: IniId; readonly titre: string; readonly statut: StatutLot }
+export type FiltreLots = { readonly initiative?: IniId; readonly statut?: StatutLot }
 
 /** Index dérivé et jetable : jamais la source de vérité. */
 export interface Index {
@@ -21,4 +25,11 @@ export interface Index {
   liensEntrants(id: ObjetId): Promise<readonly LienEntrant[]>
   lister(type: TypeObjet, filtre?: FiltreListe): Promise<readonly ResumeObjet[]>
   rechercher(texte: string): Promise<readonly ResumeObjet[]>
+  /**
+   * Lots d'initiative, indexés comme des objets de type `lot` dérivés de leur initiative : indexer, retirer ou reconstruire une
+   * initiative remplace ses lots. `liensEntrants` et `rechercher` n'en exposent jamais (aucun consommateur existant n'en voit).
+   */
+  lots(filtre?: FiltreLots): Promise<readonly ResumeLotInitiative[]>
+  lireLot(id: LotIniId): Promise<LotInitiative | undefined>
+  liensSortantsLot(id: LotIniId): Promise<readonly LienLot[]>
 }

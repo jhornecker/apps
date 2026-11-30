@@ -1,0 +1,16 @@
+import type { ParametragePortefeuilles } from '@cadre/domaine'
+
+/**
+ * Paramétrage lu : celui du fichier quand il est valide, sinon le dernier valide, sinon le défaut.
+ * `erreur` décrit le problème d'un fichier invalide (code neutre et chemin, jamais le contenu).
+ */
+export type EtatParametragePortefeuilles = {
+  readonly parametrage: ParametragePortefeuilles
+  readonly erreur: string | null
+  readonly source: 'fichier' | 'defaut'
+}
+
+/** Lit `parametrage/portefeuilles.yaml` (portefeuilles et origines). Ne lève jamais pour un contenu invalide. */
+export interface LecteurParametragePortefeuilles {
+  lire(): Promise<EtatParametragePortefeuilles>
+}

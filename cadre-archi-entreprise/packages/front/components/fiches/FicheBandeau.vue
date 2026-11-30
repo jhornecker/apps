@@ -1,15 +1,20 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { estOrphelineBrute } from '~/utils/capacites'
 import type { FicheVue } from '~/utils/fiches/types'
 import PastilleChamp from './PastilleChamp.vue'
+import PastilleOrigine from '~/components/socle/PastilleOrigine.vue'
 
 /** Bandeau de fiche : type, ID, statut et pastilles décrites par la configuration du type. */
 const props = defineProps<{ fiche: FicheVue; /** Pendant la modification de la fiche, les pastilles sont de simples pastilles : un changement relu serait écrasé à l'enregistrement. */ figee?: boolean }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const formater = useFormatChamp()
+const { parametrage, charger: chargerParametrage } = useParametrage()
+onMounted(() => { void chargerParametrage() })
+/** Origine d'une initiative : sa pastille est colorée par le rang de l'origine dans le paramétrage. */
+const origine = computed(() => (props.fiche.type === 'initiative' && typeof props.fiche.brut['origine'] === 'string' ? props.fiche.brut['origine'] : null))
 /** Capacité hors zone sans parent : la pastille « Orpheline » la signale. */
 const orpheline = computed(() => props.fiche.type === 'capacite' && estOrphelineBrute(props.fiche.brut))
 </script>
@@ -31,6 +36,12 @@ const orpheline = computed(() => props.fiche.type === 'capacite' && estOrpheline
       :libelle="t('capacites.orphelines.pastille')"
       couleur="attente"
       data-test="pastille-orpheline"
+    />
+    <PastilleOrigine
+      v-if="origine"
+      :code="origine"
+      :origines="parametrage.origines"
+      data-test="pastille-origine"
     />
     <PastilleChamp
       v-for="c in fiche.bandeau"

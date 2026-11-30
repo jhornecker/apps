@@ -14,6 +14,8 @@ export type ChampEdition = ChampForm & {
   videEnChaine?: boolean
   /** Champ du serveur dont ce descripteur dépend (`valeur` pour `valeur.cout.build`). Défaut : la clé. */
   racine?: string
+  /** `choix` dont les options viennent du paramétrage (portefeuilles ou origines) et non d'une liste figée. */
+  parametre?: 'portefeuilles' | 'origines'
 }
 
 const texte = (cle: string, requis = false): ChampEdition => (requis ? { cle, kind: 'texte', requis: true } : { cle, kind: 'texte', nullable: true })
@@ -23,6 +25,7 @@ const date = (cle: string, requis = false): ChampEdition => (requis ? { cle, kin
 const liste = (cle: string): ChampEdition => ({ cle, kind: 'liste' })
 const choix = (cle: string, espace: string, options: readonly string[], requis = true): ChampEdition =>
   requis ? { cle, kind: 'choix', espace, options, requis: true } : { cle, kind: 'choix', espace, options, nullable: true }
+const parametre = (cle: string, source: 'portefeuilles' | 'origines'): ChampEdition => ({ cle, kind: 'choix', espace: cle, nullable: true, parametre: source })
 const sous = (cle: string, c: ChampEdition): ChampEdition => ({ ...c, cle, racine: 'valeur' })
 
 const TAGS = liste('tags')
@@ -32,7 +35,8 @@ const CORPS: ChampEdition = { ...long('corps'), nullable: false, videEnChaine: t
 export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>> = {
   initiative: [
     texte('titre', true), choix('categorie', 'categorie', ['nouveau_produit', 'evolution', 'remplacement', 'tactique']), texte('sponsor'), texte('porteur'),
-    { ...texte('echeance'), exemple: '2027-T3' }, TAGS,
+    { ...texte('echeance'), exemple: '2027-T3' }, parametre('portefeuille', 'portefeuilles'), parametre('origine', 'origines'),
+    { ...texte('dateSouhaitee'), exemple: '2027-T3' }, TAGS,
     sous('valeur.valeurAttendue', long('valeur.valeurAttendue')), sous('valeur.horizonMois', nombre('valeur.horizonMois')),
     sous('valeur.cout.build', nombre('valeur.cout.build')), sous('valeur.cout.runAnnuel', nombre('valeur.cout.runAnnuel')),
     { ...sous('valeur.cout.devise', texte('valeur.cout.devise')), exemple: 'EUR' },

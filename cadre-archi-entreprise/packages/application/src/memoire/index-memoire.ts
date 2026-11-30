@@ -1,5 +1,5 @@
-import { liensEntrants, type Lien, type LienEntrant, type Objet, type ObjetId, type TypeObjet } from '@cadre/domaine'
-import type { FiltreListe, Index, ResumeObjet } from '../ports/index-objets.ts'
+import { liensEntrants, type Lien, type LienEntrant, type LienLot, type LotIniId, type LotInitiative, type Objet, type ObjetId, type TypeObjet } from '@cadre/domaine'
+import type { FiltreListe, FiltreLots, Index, ResumeLotInitiative, ResumeObjet } from '../ports/index-objets.ts'
 
 const resume = (o: Objet): ResumeObjet => ({ id: o.id, type: o.type, titre: o.titre, statut: o.statut })
 
@@ -46,5 +46,29 @@ export class IndexMemoire implements Index {
         return mots.every((m) => base.includes(m))
       })
       .map(resume)
+  }
+
+  async lots(filtre: FiltreLots = {}): Promise<readonly ResumeLotInitiative[]> {
+    const lignes: ResumeLotInitiative[] = []
+    for (const o of this.#objets.values()) {
+      if (o.type !== 'initiative' || (filtre.initiative !== undefined && o.id !== filtre.initiative)) continue
+      for (const l of o.lots) {
+        if (filtre.statut === undefined || l.statut === filtre.statut) lignes.push({ id: l.id, parent: o.id, titre: l.titre, statut: l.statut })
+      }
+    }
+    return lignes.sort((a, b) => a.id.localeCompare(b.id, 'fr', { numeric: true }))
+  }
+
+  async lireLot(id: LotIniId): Promise<LotInitiative | undefined> {
+    for (const o of this.#objets.values()) {
+      if (o.type !== 'initiative') continue
+      const lot = o.lots.find((l) => l.id === id)
+      if (lot !== undefined) return lot
+    }
+    return undefined
+  }
+
+  async liensSortantsLot(id: LotIniId): Promise<readonly LienLot[]> {
+    return (await this.lireLot(id))?.liens ?? []
   }
 }

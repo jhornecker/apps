@@ -5,12 +5,13 @@ import type { Colonne } from '~/components/socle/Tableau.vue'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import CelluleChamp from '~/components/socle/CelluleChamp.vue'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
+import PastilleOrigine from '~/components/socle/PastilleOrigine.vue'
 import { messages } from '~/i18n/messages'
 import { creationVisible } from '~/utils/actions'
 import { formaterChamp } from '~/utils/fiches/format'
 import type { ChampVue, ResumeApi } from '~/utils/fiches/types'
 import { lienFiche } from '~/utils/ids'
-import { LISTES } from '~/utils/listes'
+import { LISTES, type FiltreListe } from '~/utils/listes'
 
 /** Liste d'une rubrique, pilotée par `utils/listes.ts` : filtres, tableau triable, création, ouverture de la fiche. */
 type Ligne = ResumeApi & { extrait: Record<string, string | number | null> }
@@ -24,6 +25,7 @@ const { date, echeance, nombre } = useFormat()
 const { libelleStatut } = useI18nStatut()
 const { etat: session } = useSession()
 const api = useApi()
+const { parametrage, charger: chargerParametrage, libelle: libellePortefeuille } = useParametrage()
 
 const config = computed(() => LISTES[props.rubrique])
 const lignes = ref<readonly Ligne[]>([])
@@ -58,14 +60,26 @@ const charger = async (silencieux = false): Promise<void> => {
     if (numero === courante) etat.value = 'erreur'
   }
 }
-onMounted(() => charger())
+onMounted(() => {
+  void chargerParametrage()
+  void charger()
+})
 watch(() => props.rubrique, () => {
   statut.value = ''
   filtres.value = filtresVides()
 })
 watch([statut, filtres, () => props.rubrique], () => charger(), { deep: true })
 
-const formater = (c: ChampVue): string => formaterChamp(c, { t, te, date, echeance, nombre })
+const formater = (c: ChampVue): string => formaterChamp(c, { t, te, date, echeance, nombre, portefeuille: libellePortefeuille })
+/** Options d'un filtre : figées, ou tirées du paramétrage (portefeuilles ou origines). */
+const optionsFiltre = (f: FiltreListe): readonly { valeur: string; libelle: string }[] => {
+  if (f.kind === 'code') return f.options.map((o) => ({ valeur: o, libelle: te(`choix.${f.espace}.${o}`) ? t(`choix.${f.espace}.${o}`) : o }))
+  if (f.kind !== 'parametre') return []
+  return f.source === 'portefeuilles'
+    ? parametrage.value.portefeuilles.map((p) => ({ valeur: p.code, libelle: p.libelle }))
+    : parametrage.value.origines.map((o) => ({ valeur: o, libelle: te(`code.origine.${o}`) ? t(`code.origine.${o}`) : o }))
+}
+const parametree = (cle: string): boolean => cle === 'portefeuille' || cle === 'origine'
 const colonnes = computed<Colonne[]>(() => [
   { cle: 'id', libelle: t('fiche.champ.id') },
   { cle: 'titre', libelle: t('fiche.champ.titre') },
@@ -101,6 +115,13 @@ const cree = async (resultat: unknown): Promise<void> => {
 
 <template>
   <Carte v-if="config">
+    <p
+      v-if="config.type === 'initiative' && parametrage.erreur"
+      class="alerte"
+      role="alert"
+    >
+      {{ t('portefeuilles.parametrage_invalide', { erreur: parametrage.erreur }) }}
+    </p>
     <div class="barre">
       <div class="filtres">
         <label>
@@ -124,18 +145,18 @@ const cree = async (resultat: unknown): Promise<void> => {
         >
           <span class="visuel-cache">{{ t(`fiche.champ.${f.cle}`) }}</span>
           <select
-            v-if="f.kind === 'code'"
+            v-if="f.kind === 'code' || f.kind === 'parametre'"
             v-model="filtres[f.cle]"
           >
             <option value="">
               {{ te(`liste.tous.${f.cle}`) ? t(`liste.tous.${f.cle}`) : t(`fiche.champ.${f.cle}`) }}
             </option>
             <option
-              v-for="o in f.options"
-              :key="o"
-              :value="o"
+              v-for="o in optionsFiltre(f)"
+              :key="o.valeur"
+              :value="o.valeur"
             >
-              {{ te(`choix.${f.espace}.${o}`) ? t(`choix.${f.espace}.${o}`) : o }}
+              {{ o.libelle }}
             </option>
           </select>
           <input
@@ -185,7 +206,14 @@ const cree = async (resultat: unknown): Promise<void> => {
         :key="c.cle"
         #[`cell-${c.cle}`]="{ ligne, valeur }"
       >
+        <PastilleOrigine
+          v-if="c.cle === 'origine' && ligne['brut_origine']"
+          :code="String(ligne['brut_origine'])"
+          :origines="parametrage.origines"
+        />
+        <span v-else-if="parametree(c.cle)">{{ valeur }}</span>
         <CelluleChamp
+          v-else
           :type="ligne['type'] as never"
           :objet="ligne['objet'] as never"
           :modifiable="ligne['modifiable'] as readonly string[]"
@@ -219,5 +247,6 @@ const cree = async (resultat: unknown): Promise<void> => {
 .barre { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
 .filtres { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 select, input[type='search'] { font: inherit; padding: 0.4rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+.alerte { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); color: color-mix(in srgb, var(--statut-attente) 60%, var(--texte)); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

@@ -1,0 +1,170 @@
+import {
+  err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, verifierTransitionLot,
+  type IniId, type Initiative, type LotInitiative, type Result, type StatutLot,
+} from '@cadre/domaine'
+import { autoriser } from '../securite/autoriser.ts'
+import type { Utilisateur } from '../ports/identite.ts'
+import type { Action } from '../securite/permissions.ts'
+import { charger, ecrireObjet, enEcriture, preparer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { roleSurObjet } from './modifier-objet.ts'
+import { typeDepuisId, type ObjetId } from '@cadre/domaine'
+
+const FINALS: readonly Initiative['statut'][] = ['cloturee', 'abandonnee']
+
+const initiativeDuLot = (id: LotIniId): IniId => id.slice(0, id.lastIndexOf('-L')) as IniId
+
+/**
+ * Garde commune des commandes de lots : rôle de la matrice, puis rôle sur l'initiative (architecte, ou porteur de ses initiatives en
+ * état modifiable), initiative non finale ; le tout exclusif (verrou d'écriture), `transformer` rend l'initiative modifiée.
+ */
+const modifierLots = async (
+  deps: DepsEcriture,
+  action: Action,
+  id: IniId,
+  transformer: (initiative: Initiative) => Promise<Result<Initiative, ErreurCommande>> | Result<Initiative, ErreurCommande>,
+): Promise<Result<Initiative, ErreurCommande>> => {
+  const acces = autoriser(deps, action, id)
+  if (!acces.ok) return acces
+  const utilisateur = acces.valeur
+  return enEcriture(async () => {
+    const lue = await charger(deps.depot, id, 'initiative')
+    if (!lue.ok) return lue
+    if (!roleSurObjet(lue.valeur, utilisateur)) {
+      deps.journal.refus({ utilisateur: utilisateur.id, usecase: action, raison: 'role_insuffisant', objet: id })
+      return err({ code: 'non_autorise', usecase: action })
+    }
+    const final = refuserSiFinal(lue.valeur, FINALS)
+    if (!final.ok) return final
+    const modifiee = await transformer(lue.valeur)
+    if (!modifiee.ok) return modifiee
+    const prepare = await preparer(deps, modifiee.valeur, utilisateur.id)
+    if (!prepare.ok) return prepare
+    const verifies = await verifierCibles(deps, lue.valeur, prepare.valeur as Initiative)
+    if (!verifies.ok) return verifies
+    const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id)
+    return ecrit.ok ? ok(ecrit.valeur as Initiative) : ecrit
+  })
+}
+
+/**
+ * Les cibles des liens **nouveaux ou modifiés** existent (application, initiative, lot) : une cible inconnue est refusée à l'écriture.
+ * Un lien ancien dont la cible a disparu depuis n'empêche rien (il sera signalé orphelin, L4-E02) : rien ne bloque une saisie.
+ */
+const verifierCibles = async (deps: DepsEcriture, avant: Initiative, initiative: Initiative): Promise<Result<null, ErreurCommande>> => {
+  for (const lot of initiative.lots) {
+    const anciens = new Set((avant.lots.find((l) => l.id === lot.id)?.liens ?? []).map((l) => JSON.stringify(l)))
+    for (const lien of lot.liens) {
+      if (anciens.has(JSON.stringify(lien))) continue
+      const cible: string = lien.cible
+      const existe = LotIniId.safeParse(cible).success
+        ? initiative.lots.some((l) => l.id === cible) || (await deps.index.lireLot(LotIniId.parse(cible))) !== undefined
+        : typeDepuisId(cible) !== null && (await deps.depot.lire(cible as ObjetId)).ok
+      if (!existe) return err({ code: 'objet_introuvable', id: cible })
+    }
+  }
+  return ok(null)
+}
+
+const lotEntree = LienLot.array().max(50)
+
+/** Saisie d'un lot nouveau : le statut n'est fourni que par l'import (reprise d'un projet en cours) ; sinon il vient de l'initiative. */
+export type SaisieLot = { titre: string; livrables?: string | null | undefined; liens?: readonly LienLot[] | undefined; statut?: StatutLot | undefined }
+
+/**
+ * Ajoute un lot à une initiative **sous le verrou d'écriture déjà tenu** par l'appelant (l'import, qui valide plusieurs objets d'un
+ * coup) : mêmes règles que `ajouterLot` (ID outillé, cibles de liens vérifiées, initiative non finale), sans contrôle de rôle
+ * propre (l'appelant l'a fait). Rend l'initiative écrite et l'ID attribué.
+ */
+export const ajouterLotSousVerrou = async (
+  deps: DepsEcriture, utilisateur: Utilisateur, id: IniId, saisie: SaisieLot,
+): Promise<Result<{ initiative: Initiative; lot: LotIniId }, ErreurCommande>> => {
+  const lue = await charger(deps.depot, id, 'initiative')
+  if (!lue.ok) return lue
+  const final = refuserSiFinal(lue.valeur, FINALS)
+  if (!final.ok) return final
+  const i = lue.valeur
+  const lot: LotInitiative = {
+    id: idLotSuivant(i), titre: saisie.titre, statut: saisie.statut ?? statutInitialLot(i), livrables: saisie.livrables ?? null, liens: [...(saisie.liens ?? [])],
+  }
+  const prepare = await preparer(deps, { ...i, lots: [...i.lots, lot], compteurLots: i.compteurLots + 1 }, utilisateur.id)
+  if (!prepare.ok) return prepare
+  const verifies = await verifierCibles(deps, i, prepare.valeur as Initiative)
+  if (!verifies.ok) return verifies
+  const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id)
+  return ecrit.ok ? ok({ initiative: ecrit.valeur as Initiative, lot: lot.id }) : ecrit
+}
+
+export type EntreeAjouterLot = { initiative: IniId; titre: string; livrables?: string | null | undefined; liens?: readonly unknown[] | undefined }
+
+/**
+ * Ajoute un lot : l'ID `<initiative>-L<n>` vient du compteur de l'initiative (jamais réutilisé). Le premier lot transforme le lot
+ * implicite en L1 et en reprend l'état d'exécution (RG-LOT-01, RG-LOT-02).
+ */
+export const ajouterLot =
+  (deps: DepsEcriture) =>
+  async (entree: EntreeAjouterLot): Promise<Result<Initiative, ErreurCommande>> => {
+    const liens = lotEntree.safeParse(entree.liens ?? [])
+    if (!liens.success) return err(validation('liens', 'invalide'))
+    return modifierLots(deps, 'ajouterLot', entree.initiative, (i) => {
+      const lot = { id: idLotSuivant(i), titre: entree.titre, statut: statutInitialLot(i), livrables: entree.livrables ?? null, liens: liens.data }
+      return ok({ ...i, lots: [...i.lots, lot], compteurLots: i.compteurLots + 1 } as Initiative)
+    })
+  }
+
+export type EntreeModifierLot = { lot: LotIniId; titre?: string | undefined; livrables?: string | null | undefined; liens?: readonly unknown[] | undefined }
+
+/** Modifie titre, livrables et liens d'un lot (un champ absent reste inchangé). Le statut passe par `changerStatutLot`. */
+export const modifierLot =
+  (deps: DepsEcriture) =>
+  async (entree: EntreeModifierLot): Promise<Result<Initiative, ErreurCommande>> => {
+    if (!LotIniId.safeParse(entree.lot).success) return err(validation('lot', 'id_invalide'))
+    if (entree.titre === undefined && entree.livrables === undefined && entree.liens === undefined) return err(validation('', 'aucun_champ'))
+    let liens: LienLot[] | undefined
+    if (entree.liens !== undefined) {
+      const l = lotEntree.safeParse(entree.liens)
+      if (!l.success) return err(validation('liens', 'invalide'))
+      liens = l.data
+    }
+    return modifierLots(deps, 'modifierLot', initiativeDuLot(entree.lot), (i) => {
+      const lot = i.lots.find((l) => l.id === entree.lot)
+      if (lot === undefined) return err({ code: 'objet_introuvable', id: entree.lot })
+      const modifie: LotInitiative = {
+        ...lot,
+        ...(entree.titre === undefined ? {} : { titre: entree.titre }),
+        ...(entree.livrables === undefined ? {} : { livrables: entree.livrables }),
+        ...(liens === undefined ? {} : { liens }),
+      }
+      return ok({ ...i, lots: i.lots.map((l) => (l.id === lot.id ? modifie : l)) })
+    })
+  }
+
+export type EntreeChangerStatutLot = { lot: LotIniId; vers: StatutLot }
+
+/** Fait avancer le lot dans son cycle de vie ; une transition hors cycle est refusée. L'alerte RG-LOT-03 est calculée à la lecture. */
+export const changerStatutLot =
+  (deps: DepsEcriture) =>
+  async (entree: EntreeChangerStatutLot): Promise<Result<Initiative, ErreurCommande>> => {
+    if (!LotIniId.safeParse(entree.lot).success) return err(validation('lot', 'id_invalide'))
+    return modifierLots(deps, 'changerStatutLot', initiativeDuLot(entree.lot), (i) => {
+      const lot = i.lots.find((l) => l.id === entree.lot)
+      if (lot === undefined) return err({ code: 'objet_introuvable', id: entree.lot })
+      const transition = verifierTransitionLot(lot, entree.vers)
+      if (!transition.ok) return transition
+      return ok({ ...i, lots: i.lots.map((l) => (l.id === lot.id ? { ...l, statut: transition.valeur } : l)) })
+    })
+  }
+
+export type EntreeSupprimerLot = { lot: LotIniId }
+
+/** Supprime un lot `a_planifier` ou `abandonne` ; le compteur est conservé : son ID n'est jamais réutilisé. */
+export const supprimerLot =
+  (deps: DepsEcriture) =>
+  async (entree: EntreeSupprimerLot): Promise<Result<Initiative, ErreurCommande>> => {
+    if (!LotIniId.safeParse(entree.lot).success) return err(validation('lot', 'id_invalide'))
+    return modifierLots(deps, 'supprimerLot', initiativeDuLot(entree.lot), (i) => {
+      const lot = i.lots.find((l) => l.id === entree.lot)
+      if (lot === undefined) return err({ code: 'objet_introuvable', id: entree.lot })
+      if (!suppressionLotPermise(lot)) return err({ code: 'etat_incompatible', id: lot.id, statut: lot.statut })
+      return ok({ ...i, lots: i.lots.filter((l) => l.id !== lot.id) })
+    })
+  }

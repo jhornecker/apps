@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Objet } from '@cadre/domaine'
 import type { Index } from '../ports/index-objets.ts'
-import { enjeu, gap, initiativeRiche } from './objets-test.ts'
+import { enjeu, gap, initiativeAvecLots, initiativeRiche } from './objets-test.ts'
 
 export type FabriqueIndex = () => Promise<{ index: Index; nettoyer?: () => Promise<void> }>
 
@@ -64,6 +64,53 @@ export const contratIndex = (nom: string, creer: FabriqueIndex): void => {
       expect((await index.rechercher('distribution')).map((r) => r.id)).toEqual(['ENJ-02'])
       expect((await index.rechercher('ressaisis')).map((r) => r.id)).toEqual(['G-03'])
       expect(await index.rechercher('introuvable')).toEqual([])
+    })
+
+    describe('lots d\'initiative (L4-E01-F02)', () => {
+      it('relit à l\'identique une initiative avec portefeuille, origine et lots', async () => {
+        await index.indexer(initiativeAvecLots())
+        expect(await index.lire('INI-009' as never)).toEqual(initiativeAvecLots())
+      })
+
+      it('indexe chaque lot (parent = initiative) avec ses liens, triés par numéro', async () => {
+        await index.indexer(initiativeAvecLots({ compteurLots: 10, lots: [
+          { id: 'INI-009-L10', titre: 'Dixième', statut: 'a_planifier' }, { id: 'INI-009-L2', titre: 'Deuxième', statut: 'livre' }, { id: 'INI-009-L1', titre: 'Premier', statut: 'en_cours', liens: [{ type: 'touche', cible: 'APP-003', nature: 'modifie' }] },
+        ] }))
+        expect((await index.lots()).map((l) => l.id)).toEqual(['INI-009-L1', 'INI-009-L2', 'INI-009-L10'])
+        expect(await index.lots({ initiative: 'INI-009' as never })).toHaveLength(3)
+        expect(await index.lots({ initiative: 'INI-010' as never })).toEqual([])
+        expect((await index.lots({ statut: 'livre' }))).toEqual([{ id: 'INI-009-L2', parent: 'INI-009', titre: 'Deuxième', statut: 'livre' }])
+        expect(await index.liensSortantsLot('INI-009-L1' as never)).toEqual([{ type: 'touche', cible: 'APP-003', nature: 'modifie' }])
+        expect((await index.lireLot('INI-009-L2' as never))?.titre).toBe('Deuxième')
+        expect(await index.lireLot('INI-009-L9' as never)).toBeUndefined()
+        expect(await index.liensSortantsLot('INI-009-L9' as never)).toEqual([])
+      })
+
+      it('réindexer l\'initiative remplace ses lots et leurs liens', async () => {
+        await index.indexer(initiativeAvecLots())
+        await index.indexer(initiativeAvecLots({ lots: [{ id: 'INI-009-L2', titre: 'Seul', statut: 'planifie' }] }))
+        expect((await index.lots()).map((l) => l.id)).toEqual(['INI-009-L2'])
+        expect(await index.liensSortantsLot('INI-009-L1' as never)).toEqual([])
+        expect(await index.liensSortantsLot('INI-009-L2' as never)).toEqual([])
+      })
+
+      it('retirer ou reconstruire sans l\'initiative retire ses lots', async () => {
+        await index.indexer(initiativeAvecLots())
+        await index.retirer('INI-009' as never)
+        expect(await index.lots()).toEqual([])
+        await index.indexer(initiativeAvecLots())
+        await index.reconstruire([enjeu()])
+        expect(await index.lots()).toEqual([])
+        expect(await index.lireLot('INI-009-L1' as never)).toBeUndefined()
+      })
+
+      it('un lot n\'apparaît ni dans les liens entrants, ni dans la recherche, ni dans les listes par type', async () => {
+        await index.indexer(initiativeAvecLots())
+        expect(await index.liensEntrants('APP-003' as never)).toEqual([])
+        expect(await index.liensEntrants('INI-009' as never)).toEqual([])
+        expect(await index.rechercher('prévoyance')).toEqual([])
+        expect((await index.lister('initiative')).map((r) => r.id)).toEqual(['INI-009'])
+      })
     })
 
     it('reconstruit entièrement : l\'ancien contenu disparaît', async () => {

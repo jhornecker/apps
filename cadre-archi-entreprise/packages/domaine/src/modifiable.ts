@@ -7,7 +7,7 @@ import type { TypeObjet } from './id.ts'
  * Le statut ne se change que par les transitions du cycle de vie, jamais par un champ libre.
  */
 export const CHAMPS_MODIFIABLES = {
-  initiative: ['titre', 'tags', 'categorie', 'sponsor', 'porteur', 'echeance', 'valeur', 'corps'],
+  initiative: ['titre', 'tags', 'categorie', 'sponsor', 'porteur', 'echeance', 'portefeuille', 'origine', 'dateSouhaitee', 'valeur', 'corps'],
   adr: ['titre', 'decideur', 'tags', 'corps'],
   gap: ['titre', 'priorite', 'etatActuel', 'etatCible', 'tags', 'corps'],
   enjeu: ['titre', 'origine', 'porteur', 'indicateur', 'horizon', 'tags', 'corps'],

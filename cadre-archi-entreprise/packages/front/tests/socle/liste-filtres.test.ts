@@ -9,6 +9,7 @@ describe('ListeObjets : filtres', () => {
   const lire = vi.fn(async () => [])
   beforeEach(() => {
     vi.stubGlobal('useApi', () => ({ lire }))
+    vi.stubGlobal('useParametrage', () => ({ parametrage: ref({ origines: [], portefeuilles: [], erreur: null, source: 'defaut' }), charger: async () => undefined, libelle: (c: string) => c }))
     vi.stubGlobal('useFormat', () => ({ date: String, echeance: String, nombre: String }))
     vi.stubGlobal('useI18nStatut', () => ({ libelleStatut: (_t: string, s: string) => s }))
     vi.stubGlobal('useSession', () => ({ etat: ref({ roles: ['architecte'] }) }))

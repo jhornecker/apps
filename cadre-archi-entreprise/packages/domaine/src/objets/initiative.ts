@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { IniId } from '../id.ts'
-import { Echeance } from '../temps.ts'
+import { DateSouhaitee, Echeance } from '../temps.ts'
+import { CodeParametre } from '../portefeuilles.ts'
+import { LotInitiative } from '../lots.ts'
 import { champsCommuns, Personne } from './commun.ts'
 
 export const StatutInitiative = z.enum([
@@ -95,10 +97,20 @@ export const Initiative = z.strictObject({
   sponsor: z.string().trim().min(1).nullable().default(null),
   porteur: Personne.nullable().default(null),
   echeance: Echeance.nullable().default(null),
+  /** Portefeuille (code du paramétrage) : un seul. Nul tant que l'initiative est « à rattacher » (jamais bloquant). */
+  portefeuille: CodeParametre.nullable().default(null),
+  /** Origine (code du paramétrage) : une seule. */
+  origine: CodeParametre.nullable().default(null),
+  /** Trimestre demandé (`2027-T3`), avant tout arbitrage. */
+  dateSouhaitee: DateSouhaitee.nullable().default(null),
   qualification: Qualification,
   /** Calculé (réponses validées sur 10), indicatif : ne bloque jamais un passage d'étape. */
   completude: z.number().int().min(0).max(10).default(0),
   valeur: Valeur.prefault({}),
+  /** Lots adressables (`INI-009-L1`), sans fichier propre. Aucune période : le placement vit dans le scénario. */
+  lots: z.array(LotInitiative).max(100).default([]),
+  /** Dernier numéro de lot attribué : jamais décrémenté, donc un ID supprimé n'est jamais réutilisé. */
+  compteurLots: z.number().int().min(0).default(0),
   ...champsCommuns,
 })
 export type Initiative = z.infer<typeof Initiative>

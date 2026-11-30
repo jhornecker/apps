@@ -25,6 +25,9 @@ export type ErreurMetier =
   | { readonly code: 'non_authentifie' }
   | { readonly code: 'non_autorise'; readonly usecase: string }
   | { readonly code: 'transition_interdite'; readonly type: TypeObjet; readonly de: string; readonly vers: string }
+  /** Lot d'initiative : transition refusée par son cycle de vie (`a_planifier → planifie → en_cours → livre`, `abandonne`). */
+  | { readonly code: 'transition_lot_interdite'; readonly lot: string; readonly de: string; readonly vers: string }
+  | { readonly code: 'lot_incoherent'; readonly initiative: IniId; readonly detail: string }
   | { readonly code: 'lien_couple_interdit'; readonly source: TypeObjet; readonly lien: string; readonly cible: string }
   | { readonly code: 'lien_vers_soi_meme'; readonly lien: string; readonly cible: string }
   | { readonly code: 'lien_en_double'; readonly lien: string; readonly cible: string }

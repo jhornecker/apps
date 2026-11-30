@@ -15,7 +15,8 @@
     "qualification": "Qualification",
     "schemas": "Schémas",
     "seance": "Séance",
-    "decisions": "Décisions"
+    "decisions": "Décisions",
+    "lots": "Lots"
   },
   "type": {
     "regle": "Règle",
@@ -26,7 +27,8 @@
     "adr": "Décision (ADR)",
     "revue": "Revue d'architecture",
     "nc": "Non-conformité",
-    "capacite": "Capacité métier"
+    "capacite": "Capacité métier",
+    "lot": "Lot"
   },
   "type_pluriel": {
     "regle": "Règles",
@@ -37,7 +39,8 @@
     "adr": "Décisions (ADR)",
     "revue": "Revues d'architecture",
     "nc": "Non-conformités",
-    "capacite": "Capacités métier"
+    "capacite": "Capacités métier",
+    "lot": "Lots"
   },
   "champ": {
     "categorie": "Catégorie",
@@ -101,7 +104,9 @@
     "modification": "Modification",
     "maturiteActuelle": "Maturité actuelle",
     "maturiteCible": "Maturité cible",
-    "couverture": "Couverture"
+    "couverture": "Couverture",
+    "portefeuille": "Portefeuille",
+    "dateSouhaitee": "Date souhaitée"
   },
   "section": {
     "sortant_vise": "Gaps visés",

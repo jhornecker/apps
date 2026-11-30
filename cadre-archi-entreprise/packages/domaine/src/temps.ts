@@ -23,3 +23,7 @@ export type Echeance = z.infer<typeof Echeance>
 
 /** Compare deux dates ISO (ordre lexicographique = ordre chronologique). */
 export const compareDatesIso = (a: DateIso, b: DateIso): number => (a < b ? -1 : a > b ? 1 : 0)
+
+/** Date souhaitée par le demandeur, avant tout arbitrage : `2027-T3` (trimestre). */
+export const DateSouhaitee = z.string().regex(/^\d{4}-T[1-4]$/)
+export type DateSouhaitee = z.infer<typeof DateSouhaitee>

@@ -44,6 +44,16 @@ export const PERMISSIONS = {
   evaluerRegle: ARCHITECTE,
   classerInitiative: ARCHITECTE,
   changerEtapeInitiative: ARCHITECTE,
+  // Portefeuilles et lots (L4-E01) : l'architecte partout, le porteur sur ses initiatives (contrôlé dans le use case) ; lecture ouverte
+  rattacherInitiative: ARCHITECTE_PORTEUR,
+  lirePortefeuilles: TOUS,
+  alertesInitiative: TOUS,
+  ajouterLot: ARCHITECTE_PORTEUR,
+  modifierLot: ARCHITECTE_PORTEUR,
+  changerStatutLot: ARCHITECTE_PORTEUR,
+  supprimerLot: ARCHITECTE_PORTEUR,
+  listerLots: TOUS,
+  lireLotsInitiative: TOUS,
   // ADR
   redigerBrouillonAdr: ARCHITECTE,
   proposerAdr: ARCHITECTE,

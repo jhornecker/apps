@@ -2,6 +2,8 @@
 import { useI18n } from 'vue-i18n'
 import { construireFiche } from '~/utils/fiches/construire'
 import type { FicheApi, FicheVue } from '~/utils/fiches/types'
+import OngletLots from '~/components/fiches/OngletLots.vue'
+import AlertesRattachement from '~/components/fiches/AlertesRattachement.vue'
 import EnfantsCapacite from '~/components/fiches/EnfantsCapacite.vue'
 import GestesCapacite from '~/components/fiches/GestesCapacite.vue'
 import { estOrphelineBrute } from '~/utils/capacites'
@@ -71,7 +73,7 @@ const enfantsVisibles = computed(() => parentCapacite.value !== undefined && niv
 
 const onglets = computed(() => [
   { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
-  ...(fiche.value?.type === 'initiative' ? [{ cle: 'qualification', libelle: t('fiche.onglet.qualification') }, { cle: 'schemas', libelle: t('fiche.onglet.schemas') }, { cle: 'decisions', libelle: t('fiche.onglet.decisions') }] : []),
+  ...(fiche.value?.type === 'initiative' ? [{ cle: 'qualification', libelle: t('fiche.onglet.qualification') }, { cle: 'lots', libelle: t('fiche.onglet.lots'), compteur: Array.isArray(fiche.value.brut['lots']) ? fiche.value.brut['lots'].length : 0 }, { cle: 'schemas', libelle: t('fiche.onglet.schemas') }, { cle: 'decisions', libelle: t('fiche.onglet.decisions') }] : []),
   ...(fiche.value?.type === 'revue' ? [{ cle: 'seance', libelle: t('fiche.onglet.seance') }] : []),
   ...(fiche.value?.type === 'adr' ? [{ cle: 'decisions', libelle: t('fiche.onglet.decisions'), compteur: (Array.isArray(fiche.value.brut['taches']) ? (fiche.value.brut['taches'] as { statut: string }[]).filter((x) => x.statut === 'todo').length : 0) }] : []),
   { cle: 'commentaires', libelle: t('fiche.onglet.commentaires'), compteur: fiche.value?.commentaires.length ?? 0 },
@@ -135,6 +137,11 @@ const type = computed(() => typeDeId(id.value))
           :fiche="fiche"
           @annule="edition = false"
           @enregistre="edition = false; charger()"
+        />
+        <AlertesRattachement
+          v-if="!edition && fiche.type === 'initiative'"
+          :id="fiche.id"
+          :empreinte="fiche.empreinte ?? undefined"
         />
         <Carte
           v-if="!edition && fiche.attributs.length > 0"
@@ -204,6 +211,10 @@ const type = computed(() => typeDeId(id.value))
         v-else-if="onglet === 'seance'"
         :fiche="fiche"
         @change="charger"
+      />
+      <OngletLots
+        v-else-if="onglet === 'lots'"
+        :id="fiche.id"
       />
       <OngletSchemas
         v-else-if="onglet === 'schemas'"

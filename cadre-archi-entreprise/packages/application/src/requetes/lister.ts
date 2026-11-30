@@ -7,7 +7,7 @@ import { estType, resume, tous, type DepsRequete } from './commun.ts'
 
 /** Colonnes de liste de chaque type (spec, Écrans) : seules ces clés peuvent servir de filtre. */
 export const COLONNES_LISTE = {
-  initiative: ['sponsor', 'categorie', 'classement', 'echeance', 'completude'],
+  initiative: ['sponsor', 'categorie', 'classement', 'echeance', 'completude', 'portefeuille', 'origine', 'dateSouhaitee'],
   adr: ['decideur', 'dateDecision'],
   nc: ['gravite', 'source', 'responsable', 'echeance', 'regle', 'concerne'],
   regle: ['famille', 'niveau', 'force', 'verification', 'version'],
