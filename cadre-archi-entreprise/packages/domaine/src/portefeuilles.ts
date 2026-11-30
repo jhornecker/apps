@@ -15,7 +15,7 @@ export const Portefeuille = z.object({
   code: CodeParametre,
   libelle: texteCourt,
   proprietaire: texteCourt.nullable().default(null),
-  /** Instance qui arbitre (ID d'instance, résolu par L4-E07) ; texte libre ici. */
+  /** Instance qui arbitre : un ID d'instance (`INS-NN`), résolu en lien à la lecture (`lirePortefeuilles`) ; tout autre texte est affiché tel quel. */
   instance: z.string().trim().min(1).max(40).nullable().default(null),
   plafondP1: z.number().int().min(0).nullable().default(null),
 })

@@ -3,13 +3,13 @@ import type { TypeObjet } from '~/composables/useI18nStatut'
 /** Motifs d'ID, identiques à ceux du domaine (`packages/domaine/src/id.ts`) ; le front n'importe pas le domaine. */
 const MOTIFS: readonly (readonly [TypeObjet, string])[] = [
   ['initiative', 'INI-\\d{3,}'],
-  ['adr', 'ADR-\\d{3,}'],
+  ['decision', '(?:DEC|ADR)-\\d{3,}'],
   ['regle', 'REG-[A-Z]+-\\d{2,}'],
   ['gap', 'G-\\d{2,}'],
   ['enjeu', 'ENJ-\\d{2,}'],
   ['capacite', 'CAP-\\d{2,}'],
   ['application', 'APP-\\d{3,}'],
-  ['revue', 'REV-\\d{4}-\\d{2}'],
+  ['instance', '(?:INS-\\d{2,}|REV-\\d{4}-\\d{2})'],
   ['nc', 'NC-\\d{3,}'],
 ]
 

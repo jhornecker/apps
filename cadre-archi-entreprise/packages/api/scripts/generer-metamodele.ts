@@ -23,8 +23,8 @@ const NOEUDS: Record<TypeObjet, Noeud> = {
   capacite: { x: 640, y: 70, couleur: '#2f7d6d', famille: 'Cible', id: 'CAP-nn' },
   gap: { x: 40, y: 330, couleur: '#2f7d6d', famille: 'Cible', id: 'G-nn' },
   initiative: { x: 40, y: 620, couleur: '#2f5bea', famille: 'Démarche', id: 'INI-nnn' },
-  revue: { x: 40, y: 990, couleur: '#b9770e', famille: 'Démarche', id: 'REV-AAAA-nn' },
-  adr: { x: 640, y: 780, couleur: '#2f5bea', famille: 'Démarche', id: 'ADR-nnn' },
+  instance: { x: 40, y: 990, couleur: '#b9770e', famille: 'Démarche', id: 'INS-nn' },
+  decision: { x: 640, y: 780, couleur: '#2f5bea', famille: 'Démarche', id: 'DEC-nnn' },
   application: { x: 1180, y: 70, couleur: '#2f7d6d', famille: 'Référentiel', id: 'APP-nnn' },
   regle: { x: 1180, y: 430, couleur: '#7c4dce', famille: 'Référentiel', id: 'REG-FAM-nn' },
   nc: { x: 1180, y: 840, couleur: '#c93c3c', famille: 'Démarche', id: 'NC-nnn' },
@@ -53,8 +53,8 @@ const bord = (t: TypeObjet, vers: { x: number; y: number }): { x: number; y: num
 }
 
 /** Réglages fins de la mise en page : sens et ampleur de la courbure, position de l'étiquette le long du lien (0 à 1). */
-const BOMBE: Record<string, number> = { 'initiative>application>touche': -1.6, 'adr>application>modifie': -1.2, 'nc>gap>remediee_par': 1.2, 'nc>initiative>concerne': 2.6, 'initiative>regle>evaluee_sur': 0.6 }
-const POSITION: Record<string, number> = { 'adr>nc>accepte': 0.5, 'nc>application>concerne': 0.32, 'adr>application>modifie': 0.62, 'nc>gap>remediee_par': 0.3, 'nc>initiative>concerne': 0.5, 'initiative>regle>evaluee_sur': 0.35, 'adr>initiative>decide_pour': 0.55, 'adr>revue>inscrit_a': 0.5 }
+const BOMBE: Record<string, number> = { 'initiative>application>touche': -1.6, 'decision>application>modifie': -1.2, 'nc>gap>remediee_par': 1.2, 'nc>initiative>concerne': 2.6, 'initiative>regle>evaluee_sur': 0.6 }
+const POSITION: Record<string, number> = { 'decision>nc>accepte': 0.5, 'nc>application>concerne': 0.32, 'decision>application>modifie': 0.62, 'nc>gap>remediee_par': 0.3, 'nc>initiative>concerne': 0.5, 'initiative>regle>evaluee_sur': 0.35, 'adr>initiative>decide_pour': 0.55, 'adr>revue>inscrit_a': 0.5 }
 
 const parties: string[] = []
 const aretes: string[] = []

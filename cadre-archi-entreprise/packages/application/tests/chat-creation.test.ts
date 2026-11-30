@@ -42,8 +42,8 @@ const CAS: Record<string, { objets: object[]; verifie: (o: Record<string, unknow
   gap: { objets: [{ cle: 'o1', type: 'gap', champs: { titre: 'Pas de réversibilité', priorite: 'haute', etatActuel: 'Aucune clause', etatCible: 'Clause systématique', enjeu: 'ENJ-02', applications: ['APP-001'] } }], verifie: (o) => { expect(o['id']).toMatch(/^G-\d{2}$/); expect(o['statut']).toBe('ouvert'); expect(JSON.stringify(o['liens'])).toContain('ENJ-02') } },
   initiative: { objets: [{ cle: 'o1', type: 'initiative', champs: { titre: 'Portail partenaires', categorie: 'evolution', sponsor: 'DSI' } }], verifie: (o) => { expect(o['id']).toMatch(/^INI-\d{3}$/); expect(o['statut']).toBe('brouillon'); expect(o['porteur']).toBe('a.durand') } },
   application: { objets: [{ cle: 'o1', type: 'application', champs: { titre: 'CRM', nature: 'saas', hebergement: 'saas', criticite: 'haute' } }], verifie: (o) => { expect(o['id']).toMatch(/^APP-\d{3}$/); expect(o['statut']).toBe('actuelle') } },
-  adr: { objets: [{ cle: 'o1', type: 'adr', champs: { titre: 'Choix du CRM', decideur: 'DSI', initiative: 'INI-001', bloquant: true, regles: [{ regle: 'REG-SAAS-02', action: 'deroge' }] } }], verifie: (o) => { expect(o['id']).toMatch(/^ADR-\d{3}$/); expect(o['statut']).toBe('brouillon'); expect(JSON.stringify(o['liens'])).toContain('REG-SAAS-02') } },
-  revue: { objets: [{ cle: 'o1', type: 'revue', champs: { instance: 'design_authority', date: '2026-12-17', dureeMin: 90 } }], verifie: (o) => { expect(o['id']).toBe('REV-2026-02'); expect(o['statut']).toBe('planifiee') } },
+  decision: { objets: [{ cle: 'o1', type: 'decision', champs: { titre: 'Choix du CRM', decideur: 'DSI', initiative: 'INI-001', bloquant: true, regles: [{ regle: 'REG-SAAS-02', action: 'deroge' }] } }], verifie: (o) => { expect(o['id']).toMatch(/^DEC-\d{3}$/); expect(o['statut']).toBe('brouillon'); expect(JSON.stringify(o['liens'])).toContain('REG-SAAS-02') } },
+  instance: { objets: [{ cle: 'o1', type: 'instance', champs: { typeInstance: 'revue_architecture', organe: 'design_authority', date: '2026-12-17', dureeMin: 90 } }], verifie: (o) => { expect(o['id']).toBe('INS-01'); expect(o['statut']).toBe('planifiee') } },
   nc: { objets: [{ cle: 'o1', type: 'nc', champs: { titre: 'Clause manquante', regle: 'REG-SAAS-02', concerne: 'INI-001', gravite: 'majeure', source: 'instruction' } }], verifie: (o) => { expect(o['id']).toMatch(/^NC-\d{3}$/); expect(o['statut']).toBe('ouverte') } },
 }
 
@@ -228,14 +228,14 @@ describe('plusieurs objets liés : une synthèse, un ordre contrôlé par le cod
   it('un échec en cours de route arrête l\'exécution : ce qui est créé reste, le jeton est consommé', async () => {
     const e = demarrer(['architecte'], [tour([
       { cle: 'o1', type: 'enjeu', champs: { titre: 'E' } },
-      { cle: 'o2', type: 'adr', champs: { titre: 'A', decideur: 'DSI', initiative: 'INI-002', bloquant: true } },
+      { cle: 'o2', type: 'decision', champs: { titre: 'A', decideur: 'DSI', initiative: 'INI-002', bloquant: true } },
     ])])
     await e.m.poser(objets.initiative({ id: 'INI-002', statut: 'decidee', classement: 'cible' }))
     const r = await proposer(e, [])
     const fait = val(await e.cas.confirmerProposition({ conversation: r.id, proposition: 'PRO-1', jeton: r.proposition?.jeton ?? '' }))
     expect(fait).toMatchObject({ statut: 'echec', erreur: { code: 'adr_bloquant_non_tranche', cle: 'o2' }, resultat: [{ cle: 'o1' }] })
     expect(await e.m.depot.lister('enjeu')).toHaveLength(1)
-    expect(await e.m.depot.lister('adr')).toEqual([])
+    expect(await e.m.depot.lister('decision')).toEqual([])
     expect(await e.cas.confirmerProposition({ conversation: r.id, proposition: 'PRO-1', jeton: r.proposition?.jeton ?? '' })).toMatchObject({ ok: false })
   })
   it('plafonne à dix objets', async () => {
@@ -294,7 +294,7 @@ describe('questions et description des types', () => {
     expect(contenu).toContain('priorite')
     expect(contenu).toContain('"obligatoire":true')
     const bloc = e.assistant.demandesTours[0]?.donnees[0]?.contenu ?? ''
-    for (const t of ['regle', 'enjeu', 'capacite', 'gap', 'application', 'initiative', 'adr', 'revue', 'nc']) expect(bloc).toContain(`- ${t} :`)
+    for (const t of ['regle', 'enjeu', 'capacite', 'gap', 'application', 'initiative', 'decision', 'instance', 'nc']) expect(bloc).toContain(`- ${t} :`)
     expect(resumeTypesCreables()).toContain('priorite*(basse|moyenne|haute)')
   })
 })

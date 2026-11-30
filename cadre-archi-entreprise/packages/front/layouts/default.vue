@@ -11,6 +11,7 @@ const { t } = useI18n()
 const route = useRoute()
 const { charger, etat } = useSession()
 const { recharger } = useBadges()
+const { charger: chargerExtensions } = useExtensions()
 const { theme } = useTheme()
 const ecran = useEcran()
 const nomApp = t('commun.application.nom')
@@ -56,6 +57,7 @@ onMounted(async () => {
     return
   }
   noterTentative(null)
+  await chargerExtensions()
   await recharger()
 })
 // Une navigation peut avoir changé les compteurs (un ADR décidé, une NC levée) : on les relit.

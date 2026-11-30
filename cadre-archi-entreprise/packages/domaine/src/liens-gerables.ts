@@ -14,9 +14,9 @@ export const LIENS_GERABLES = {
     { lien: 'touche', cibles: ['application'] },
     { lien: 'evaluee_sur', cibles: ['regle'] },
   ],
-  adr: [
+  decision: [
     { lien: 'decide_pour', cibles: ['initiative'] },
-    { lien: 'inscrit_a', cibles: ['revue'] },
+    { lien: 'inscrit_a', cibles: ['instance'] },
     { lien: 'agit_sur', cibles: ['regle'] },
     { lien: 'modifie', cibles: ['application'] },
     // Les non-conformités qu'il accepte par dérogation (avec la date de revue) : on les prépare tant que l'ADR n'est pas décidé.
@@ -34,14 +34,14 @@ export const LIENS_GERABLES = {
   capacite: [],
   regle: [],
   application: [{ lien: 'sert', cibles: ['capacite'] }],
-  // La revue gère sa liste d'initiatives traitées ; les ADR inscrits se gèrent depuis la revue par `inscrireAdrARevue` et `desinscrireAdr`.
-  revue: [{ lien: 'traite', cibles: ['initiative'] }],
+  // La revue gère sa liste d'initiatives traitées ; les décisions inscrites se gèrent depuis la séance par `inscrireAdrARevue` et `desinscrireAdr`.
+  instance: [{ lien: 'traite', cibles: ['initiative'] }],
 } as const satisfies Record<TypeObjet, ReadonlyArray<{ lien: Lien['type']; cibles: readonly TypeObjet[] }>>
 
 export type LienGerable = { readonly lien: Lien['type']; readonly cibles: readonly TypeObjet[] }
 
-/** Un ADR n'a de liens à gérer que tant qu'il n'est pas décidé : ensuite, ses liens sont la trace de la décision. */
-const STATUTS_ADR_LIENS: readonly string[] = ['brouillon', 'propose']
+/** Une décision n'a de liens à gérer que tant qu'il n'est pas décidé : ensuite, ses liens sont la trace de la décision. */
+const STATUTS_DECISION_LIENS: readonly string[] = ['brouillon', 'soumise']
 
 export const liensGerablesDuType = (type: TypeObjet): readonly LienGerable[] => LIENS_GERABLES[type]
 
@@ -50,4 +50,4 @@ export const lienGerable = (source: TypeObjet, lien: Lien['type'], cible: TypeOb
   LIENS_GERABLES[source].some((l) => l.lien === lien && (l.cibles as readonly TypeObjet[]).includes(cible))
 
 /** Les liens d'un objet se gèrent-ils dans cet état ? (L'état modifiable lui-même est contrôlé à part, par `estModifiable`.) */
-export const liensGerablesDansEtat = (type: TypeObjet, statut: string): boolean => type !== 'adr' || STATUTS_ADR_LIENS.includes(statut)
+export const liensGerablesDansEtat = (type: TypeObjet, statut: string): boolean => type !== 'decision' || STATUTS_DECISION_LIENS.includes(statut)

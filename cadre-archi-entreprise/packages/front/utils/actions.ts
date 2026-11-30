@@ -25,7 +25,9 @@ export type ChampForm = {
   exemple?: string
   /** `reference` : types d'objets proposés (au moins un). */
   types?: readonly TypeObjet[]
-  /** `reference` : statuts proposés (tous si absent), p. ex. les revues à venir. */
+  /** `choix` : options réservées à l'extension Architecture, retirées tant qu'elle est inactive (`appliquerExtensions`). */
+  reservees?: readonly string[]
+  /** `reference` : statuts proposés (tous si absent), p. ex. les séances à venir. */
   statuts?: readonly string[]
   /** `reference` : valeurs littérales proposées en plus des objets (`fin_instruction`), envoyées telles quelles. */
   fixes?: readonly string[]
@@ -55,12 +57,20 @@ export type ActionConfig = {
   constantes?: Readonly<Record<string, unknown>>
   /** Chemin qui reçoit l'ID de l'objet de la fiche (défaut `id`). */
   champId?: string
+  /** Action réservée à une extension : masquée tant qu'elle est inactive. */
+  extension?: 'architecture'
   visible?: (objet: ObjetApi) => boolean
   /** Dernière mise en forme du corps avant l'envoi (p. ex. une tâche saisie en un bloc devient une liste). */
   transformer?: (corps: Record<string, unknown>) => Record<string, unknown>
 }
 
 const ARCH: readonly Role[] = ['architecte']
+/** Types de décision et d'instance (codes du domaine) ; ceux de l'extension Architecture sont retirés tant qu'elle est inactive. */
+const TYPES_DECISION = ['priorisation', 'arbitrage', 'derogation', 'planification', 'porte', 'avis_architecture', 'adr'] as const
+const TYPES_DECISION_ARCHITECTURE = ['adr'] as const
+const TYPES_INSTANCE = ['comite_portefeuille', 'comite_dsi', 'revue_architecture'] as const
+const TYPES_INSTANCE_ARCHITECTURE = ['revue_architecture'] as const
+export const EXTENSIONS_TOUTES: readonly string[] = ['architecture']
 const ARCH_PORTEUR: readonly Role[] = ['architecte', 'porteur']
 
 const requis = (c: ChampForm): ChampForm => ({ ...c, requis: true })
@@ -77,19 +87,19 @@ const PARENT_PAR_NIVEAU: Readonly<Record<string, string>> = Object.fromEntries(
 
 export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
   initiative: [
-    { cle: 'rediger_adr', commande: 'redigerBrouillonAdr', roles: ARCH, champId: 'initiative.id', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'texte' }), { cle: 'corps', kind: 'long' }, { cle: 'initiative.bloquant', kind: 'booleen', requis: true }, { cle: 'initiative.requisAvant', kind: 'reference', types: ['revue'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] }] },
-    { cle: 'rediger_adr_assistant', commande: 'genererBrouillonAdr', roles: ARCH, champId: 'initiative', champs: [requis({ cle: 'decideur', kind: 'texte' }), { cle: 'titre', kind: 'texte' }, { cle: 'bloquant', kind: 'booleen', requis: true }, { cle: 'requisAvant', kind: 'reference', types: ['revue'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] }] },
+    { cle: 'rediger_adr', commande: 'redigerBrouillonDecision', roles: ARCH, extension: 'architecture', constantes: { typeDecision: 'adr' }, champId: 'initiative.id', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'texte' }), { cle: 'corps', kind: 'long' }, { cle: 'initiative.bloquant', kind: 'booleen', requis: true }, { cle: 'initiative.requisAvant', kind: 'reference', types: ['instance'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] }] },
+    { cle: 'rediger_adr_assistant', commande: 'genererBrouillonAdr', roles: ARCH, extension: 'architecture', champId: 'initiative', champs: [requis({ cle: 'decideur', kind: 'texte' }), { cle: 'titre', kind: 'texte' }, { cle: 'bloquant', kind: 'booleen', requis: true }, { cle: 'requisAvant', kind: 'reference', types: ['instance'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] }] },
     { cle: 'ouvrir_nc', commande: 'ouvrirNc', roles: ARCH, champId: 'concerne', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'regle', kind: 'reference', types: ['regle'] }), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit'])] },
   ],
-  adr: [
+  decision: [
     // Décision : par la configuration commune (`utils/decision.ts`), en séance depuis l'ordre du jour ou hors séance depuis la fiche.
-    { ...configDecision(), champs: [{ cle: 'revue', kind: 'reference', types: ['revue'], statuts: ['ordre_du_jour_valide'] }, ...configDecision().champs.map((c) => (c.cle === 'issue' ? { ...c, options: ['accepte', 'refuse', 'reporte', 'complement_demande'] } : c))], visible: (o) => o.statut === 'propose' || o.statut === 'accepte' },
+    { ...configDecision(), champs: [{ cle: 'revue', kind: 'reference', types: ['instance'], statuts: ['ordre_du_jour_valide'] }, ...configDecision().champs.map((c) => (c.cle === 'issue' ? { ...c, options: ['accepte', 'refuse', 'reporte', 'complement_demande'] } : c))], visible: (o) => o.statut === 'soumise' || o.statut === 'acceptee' },
     { cle: 'generer_slide', commande: 'genererSlideDecision', roles: ARCH, champs: [] },
-    { cle: 'remplacer', commande: 'remplacerAdr', roles: ARCH, champs: [requis({ cle: 'remplacePar', kind: 'reference', types: ['adr'] })], visible: (o) => o.statut === 'accepte' },
+    { cle: 'remplacer', commande: 'remplacerAdr', roles: ARCH, champs: [requis({ cle: 'remplacePar', kind: 'reference', types: ['decision'] })], visible: (o) => o.statut === 'acceptee' },
   ],
   nc: [
     { cle: 'rattacher_gap', commande: 'rattacherNcAGap', roles: ARCH, champId: 'nc', champs: [requis({ cle: 'gap', kind: 'reference', types: ['gap'] })], visible: (o) => o.statut !== 'levee' },
-    { cle: 'deroger', commande: 'accepterNcParDerogation', roles: ['decideur'], champId: 'nc', champs: [requis({ cle: 'adr', kind: 'reference', types: ['adr'] }), { cle: 'dateRevue', kind: 'date' }], visible: (o) => o.statut === 'ouverte' },
+    { cle: 'deroger', commande: 'accepterNcParDerogation', roles: ['decideur'], champId: 'nc', champs: [requis({ cle: 'adr', kind: 'reference', types: ['decision'] }), { cle: 'dateRevue', kind: 'date' }], visible: (o) => o.statut === 'ouverte' },
   ],
   regle: [
   ],
@@ -98,8 +108,8 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
   enjeu: [],
   capacite: [],
   gap: [],
-  revue: [
-    // L'inscription d'un ADR se fait par le « + » de la liste « ADR inscrits » (`utils/liens.ts`), plus par un bouton en tête de fiche.
+  instance: [
+    // L'inscription d'une décision se fait par le « + » de la liste « Décisions inscrites » (`utils/liens.ts`), plus par un bouton en tête de fiche.
     { cle: 'generer_pack', commande: 'genererPackRevue', roles: ARCH, champs: [] },
   ],
 }
@@ -107,14 +117,14 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
 /** Créations proposées par les listes (une par rubrique). `champId` absent : rien n'est imposé. */
 export const CREATIONS: Readonly<Record<string, ActionConfig>> = {
   initiative: { cle: 'creer_initiative', commande: 'creerInitiative', roles: ARCH_PORTEUR, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('categorie', 'categorie', ['nouveau_produit', 'evolution', 'remplacement', 'tactique'])] },
-  adr: { cle: 'creer_adr', commande: 'redigerBrouillonAdr', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'texte' }), { cle: 'corps', kind: 'long' }] },
+  decision: { cle: 'creer_decision', commande: 'redigerBrouillonDecision', roles: ARCH, champs: [{ ...choix('typeDecision', 'type_decision', TYPES_DECISION), reservees: TYPES_DECISION_ARCHITECTURE }, requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'texte' }), { cle: 'corps', kind: 'long' }] },
   nc: { cle: 'creer_nc', commande: 'ouvrirNc', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'regle', kind: 'reference', types: ['regle'] }), requis({ cle: 'concerne', kind: 'reference', types: ['initiative', 'application'] }), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit']), { cle: 'responsable', kind: 'texte' }, { cle: 'echeance', kind: 'date' }] },
   regle: { cle: 'creer_regle', commande: 'creerRegle', roles: ARCH, champs: [choix('famille', 'famille', ['donnees', 'integration', 'build', 'saas', 'code', 'securite']), requis({ cle: 'titre', kind: 'texte' }), choix('niveau', 'niveau', ['principe', 'urbanisme', 'standard_technique']), choix('force', 'force', ['obligatoire', 'recommandee']), choix('verification', 'verification', ['code', 'flux', 'entretien']), requis({ cle: 'critere', kind: 'long' })] },
   enjeu: { cle: 'creer_enjeu', commande: 'creerEnjeu', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('origine', 'origine_enjeu', ['sdsi', 'initiative']), { cle: 'porteur', kind: 'texte' }, { cle: 'indicateur', kind: 'texte' }, { cle: 'horizon', kind: 'nombre' }] },
   capacite: { cle: 'creer_capacite', commande: 'creerCapacite', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('niveau', 'niveau_capacite', NIVEAUX), { cle: 'parent', kind: 'reference', requis: true, types: ['capacite'], statuts: ['active'], visibleSi: { cle: 'niveau', valeurs: NIVEAUX_AVEC_PARENT }, niveauParent: { cle: 'niveau', parNiveau: PARENT_PAR_NIVEAU } }, { cle: 'responsableMetier', kind: 'texte' }] },
   gap: { cle: 'creer_gap', commande: 'creerGap', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('priorite', 'priorite', ['basse', 'moyenne', 'haute']), requis({ cle: 'etatActuel', kind: 'long' }), requis({ cle: 'etatCible', kind: 'long' }), { cle: 'enjeu', kind: 'reference', types: ['enjeu'] }] },
   application: { cle: 'creer_application', commande: 'mettreAJourApplication', roles: ARCH, champs: [requis({ cle: 'id', kind: 'id', exemple: 'APP-001' }), requis({ cle: 'titre', kind: 'texte' }), { cle: 'domaine', kind: 'texte' }] },
-  revue: { cle: 'planifier_revue', commande: 'planifierRevue', roles: ARCH, champs: [choix('instance', 'instance', ['design_authority', 'comite_architecture', 'revue_technique']), requis({ cle: 'date', kind: 'date' }), requis({ cle: 'dureeMin', kind: 'nombre' })] },
+  instance: { cle: 'planifier_revue', commande: 'planifierRevue', roles: ARCH, champs: [{ ...choix('typeInstance', 'type_instance', TYPES_INSTANCE), reservees: TYPES_INSTANCE_ARCHITECTURE }, choix('organe', 'instance', ['design_authority', 'comite_architecture', 'revue_technique'], false), requis({ cle: 'date', kind: 'date' }), requis({ cle: 'dureeMin', kind: 'nombre' })] },
 }
 
 export type Saisie = Readonly<Record<string, string | boolean | undefined>>
@@ -172,13 +182,17 @@ export const construireCorps = (action: ActionConfig, saisie: Saisie, idObjet?: 
 }
 
 /** Actions visibles pour cet objet et ces rôles (le serveur refuse de toute façon ce qui n'est pas permis). */
-export const actionsVisibles = (type: TypeObjet, objet: ObjetApi, roles: readonly string[]): readonly ActionConfig[] =>
-  ACTIONS[type].filter((a) => a.roles.some((r) => roles.includes(r)) && (a.visible?.(objet) ?? true))
+export const actionsVisibles = (type: TypeObjet, objet: ObjetApi, roles: readonly string[], extensions: readonly string[] = EXTENSIONS_TOUTES): readonly ActionConfig[] =>
+  ACTIONS[type].filter((a) => a.roles.some((r) => roles.includes(r)) && (a.visible?.(objet) ?? true) && (a.extension === undefined || extensions.includes(a.extension)))
 
-export const creationVisible = (rubrique: string, roles: readonly string[]): ActionConfig | undefined => {
+export const creationVisible = (rubrique: string, roles: readonly string[], extensions: readonly string[] = EXTENSIONS_TOUTES): ActionConfig | undefined => {
   const c = CREATIONS[rubrique]
-  return c !== undefined && c.roles.some((r) => roles.includes(r)) ? c : undefined
+  return c !== undefined && c.roles.some((r) => roles.includes(r)) ? appliquerExtensions(c, extensions) : undefined
 }
+
+/** Retire les options réservées à une extension inactive (le type de décision `adr`, la revue d'architecture). */
+export const appliquerExtensions = (action: ActionConfig, extensions: readonly string[]): ActionConfig =>
+  extensions.includes('architecture') ? action : { ...action, champs: action.champs.map((c) => (c.reservees === undefined || c.options === undefined ? c : { ...c, options: c.options.filter((o) => !c.reservees?.includes(o)) })) }
 
 /** Objet qui référence encore une capacité (`capacite_referencee`) : de quoi afficher un lien cliquable. */
 export type ReferenceBloquante = { id: string; type: string; lien: string }

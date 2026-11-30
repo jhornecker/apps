@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { Adr } from './adr.ts'
+import { Decision } from './decision.ts'
 import { Application } from './application.ts'
 import { Capacite } from './capacite.ts'
 import { Enjeu } from './enjeu.ts'
@@ -7,7 +7,7 @@ import { Gap } from './gap.ts'
 import { Initiative } from './initiative.ts'
 import { Nc } from './nc.ts'
 import { Regle } from './regle.ts'
-import { Revue } from './revue.ts'
+import { Instance } from './instance.ts'
 import type { TypeObjet } from '../id.ts'
 
 export * from './commun.ts'
@@ -17,12 +17,12 @@ export * from './capacite.ts'
 export * from './gap.ts'
 export * from './application.ts'
 export * from './initiative.ts'
-export * from './adr.ts'
-export * from './revue.ts'
+export * from './decision.ts'
+export * from './instance.ts'
 export * from './nc.ts'
 
 /** Un objet du référentiel, discriminé sur `type`. */
-export const Objet = z.discriminatedUnion('type', [Regle, Enjeu, Capacite, Gap, Application, Initiative, Adr, Revue, Nc])
+export const Objet = z.discriminatedUnion('type', [Regle, Enjeu, Capacite, Gap, Application, Initiative, Decision, Instance, Nc])
 export type Objet = z.infer<typeof Objet>
 
 export const SCHEMA_PAR_TYPE = {
@@ -32,8 +32,8 @@ export const SCHEMA_PAR_TYPE = {
   gap: Gap,
   application: Application,
   initiative: Initiative,
-  adr: Adr,
-  revue: Revue,
+  decision: Decision,
+  instance: Instance,
   nc: Nc,
 } as const satisfies Record<TypeObjet, z.ZodType>
 

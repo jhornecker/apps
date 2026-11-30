@@ -41,6 +41,7 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'lien_couple_interdit':
     case 'lien_vers_soi_meme':
     case 'lien_en_double':
+    case 'extension_inactive':
     case 'adr_bloquant_non_tranche':
     case 'nc_acceptee_sans_adr':
     case 'nc_remediation_sans_gap':

@@ -21,25 +21,25 @@ const global = { plugins: [creerI18n()], stubs: { NuxtLink }, components: { Cart
 
 describe('revue : listes « + » (initiatives traitées, ADR inscrits)', () => {
   it('plus de bouton « Inscrire un ADR » en tête de fiche : l\'inscription passe par le « + » de la liste', () => {
-    const revue = { id: 'REV-2026-09', type: 'revue', titre: 'DA', statut: 'planifiee' } as ObjetApi
-    expect(actionsVisibles('revue', revue, ['architecte']).map((a) => a.cle)).not.toContain('inscrire_adr')
+    const revue = { id: 'REV-2026-09', type: 'instance', titre: 'DA', statut: 'planifiee' } as ObjetApi
+    expect(actionsVisibles('instance', revue, ['architecte']).map((a) => a.cle)).not.toContain('inscrire_adr')
   })
   it('« ADR inscrits » : recherche d\'ADR proposés, revue imposée par la fiche ; retrait côté ADR, sans que l\'utilisateur le sache', () => {
-    const l = LISTES_INVERSES['entrant_inscrit_a_adr']
-    expect(l?.ajout.champs[0]).toMatchObject({ cle: 'id', kind: 'reference', types: ['adr'], statuts: ['propose'], requis: true })
+    const l = LISTES_INVERSES['entrant_inscrit_a_decision']
+    expect(l?.ajout.champs[0]).toMatchObject({ cle: 'id', kind: 'reference', types: ['decision'], statuts: ['soumise'], requis: true })
     expect(construireCorps(l?.ajout as ActionConfig, { id: 'adr-002' }, 'REV-2026-09').corps).toEqual({ id: 'ADR-002', revue: 'REV-2026-09' })
     expect(l?.commandeRetrait).toBe('desinscrireAdr')
     expect(l?.corpsRetrait('REV-2026-09', 'ADR-002')).toEqual({ revue: 'REV-2026-09', adr: 'ADR-002' })
   })
   it('la liste est gérable sur la fiche d\'une revue dès que le serveur annonce des liens gérables, sans passer par « Modifier »', () => {
-    const api = (liensGerables: { lien: string; cibles: ['initiative'] }[]) => construireFiche({ objet: { id: 'REV-2026-09', type: 'revue', titre: 'DA', statut: 'planifiee', date: '2026-12-03' }, sortants: [], entrants: [], liensGerables })
+    const api = (liensGerables: { lien: string; cibles: ['initiative'] }[]) => construireFiche({ objet: { id: 'REV-2026-09', type: 'instance', titre: 'DA', statut: 'planifiee', date: '2026-12-03' }, sortants: [], entrants: [], liensGerables })
     const sections = (f: ReturnType<typeof api>) => Object.fromEntries(f.sections.map((s) => [s.cle, s.gerable]))
     const ouvert = sections(api([{ lien: 'traite', cibles: ['initiative'] }]))
     expect(ouvert['sortant_traite']).toEqual({ lien: 'traite', cibles: ['initiative'] })
-    expect(ouvert['entrant_inscrit_a_adr']).toMatchObject({ inverse: true })
+    expect(ouvert['entrant_inscrit_a_decision']).toMatchObject({ inverse: true })
     const ferme = sections(api([]))
     expect(ferme['sortant_traite']).toBeUndefined()
-    expect(ferme['entrant_inscrit_a_adr']).toBeUndefined()
+    expect(ferme['entrant_inscrit_a_decision']).toBeUndefined()
   })
 })
 
@@ -51,14 +51,14 @@ describe('séance : ajouter un sujet par recherche', () => {
     vi.stubGlobal('useSession', () => ({ aRole: (r: string) => r === 'architecte' }))
     vi.stubGlobal('useFormat', () => ({ date: (d: string) => d }))
     vi.stubGlobal('useApi', () => ({
-      lire: async () => [{ id: 'ADR-002', type: 'adr', titre: 'Remplacer l\'ERP', statut: 'propose' }],
+      lire: async () => [{ id: 'ADR-002', type: 'decision', titre: 'Remplacer l\'ERP', statut: 'soumise' }],
       ecrire: vi.fn(async () => ({ revue: {}, adrNonPrets: [] })),
     }))
     vi.stubGlobal('watch', watch)
     vi.stubGlobal('ref', ref)
   })
   afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
-  const fiche = { id: 'REV-2026-09', type: 'revue', statut: 'planifiee', titre: 'DA', brut: {}, sections: [], onglets: [] } as never
+  const fiche = { id: 'REV-2026-09', type: 'instance', statut: 'planifiee', titre: 'DA', brut: {}, sections: [], onglets: [] } as never
 
   it('le bouton + ouvre l\'écran de recherche : résultats visibles, « Ajouter » place le sujet coché dans la liste avec son libellé', async () => {
     vi.useFakeTimers()
@@ -97,7 +97,7 @@ describe('séance : refus nommé et actions de suivi', () => {
     vi.stubGlobal('ref', ref)
   })
   afterEach(() => { vi.unstubAllGlobals() })
-  const fiche = (actions: unknown[], statut = 'close') => ({ id: 'REV-2026-09', type: 'revue', statut, titre: 'DA', brut: { actions }, sections: [], onglets: [] }) as never
+  const fiche = (actions: unknown[], statut = 'close') => ({ id: 'REV-2026-09', type: 'instance', statut, titre: 'DA', brut: { actions }, sections: [], onglets: [] }) as never
 
   it('le formulaire d\'action : ajout vide, modification pré-remplie et désignée par son rang', () => {
     const ajout = configActionRevue('ajouter')
@@ -121,7 +121,7 @@ describe('séance : refus nommé et actions de suivi', () => {
     w.unmount()
   })
   it('un refus de la validation nomme l\'objet fautif', async () => {
-    ecrire.mockRejectedValueOnce({ statusCode: 409, data: { erreur: { code: 'etat_incompatible', id: 'ADR-001', statut: 'accepte' } } })
+    ecrire.mockRejectedValueOnce({ statusCode: 409, data: { erreur: { code: 'etat_incompatible', id: 'ADR-001', statut: 'acceptee' } } })
     const w = mount(OngletSeance, { props: { fiche: fiche([], 'planifiee') }, global, attachTo: document.body })
     await w.findAll('button').find((b) => b.text().includes('Proposer'))?.trigger('click')
     await flushPromises()
@@ -149,8 +149,8 @@ describe('séance : refus nommé et actions de suivi', () => {
     w.unmount()
   })
   it('ordre du jour en tableau : ordre, ID, titre, statut, issue ; « Supprimer » désinscrit l\'ADR (sans issue posée)', async () => {
-    const ligne = (id: string, issue: string | null) => ({ id, type: 'adr', titre: `Titre ${id}`, statut: 'propose', champs: [{ cle: 'ordre', format: 'nombre', valeur: 1 }, { cle: 'issue', format: 'code', code: 'lien_issue', valeur: issue }] })
-    const f = { id: 'REV-2026-09', type: 'revue', statut: 'planifiee', titre: 'DA', brut: {}, sections: [{ cle: 'entrant_inscrit_a_adr', sens: 'entrant', colonnes: [], lignes: [ligne('ADR-002', null), ligne('ADR-006', 'reporte')] }], onglets: [] } as never
+    const ligne = (id: string, issue: string | null) => ({ id, type: 'decision', titre: `Titre ${id}`, statut: 'soumise', champs: [{ cle: 'ordre', format: 'nombre', valeur: 1 }, { cle: 'issue', format: 'code', code: 'lien_issue', valeur: issue }] })
+    const f = { id: 'REV-2026-09', type: 'instance', statut: 'planifiee', titre: 'DA', brut: {}, sections: [{ cle: 'entrant_inscrit_a_decision', sens: 'entrant', colonnes: [], lignes: [ligne('ADR-002', null), ligne('ADR-006', 'reporte')] }], onglets: [] } as never
     const w = mount(OngletSeance, { props: { fiche: f }, global, attachTo: document.body })
     const lignes = w.findAll('tbody tr')
     expect(lignes).toHaveLength(2)

@@ -11,7 +11,7 @@ describe('ListeGeree (composant commun des listes)', () => {
   beforeEach(() => {
     HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
     HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
-    vi.stubGlobal('useApi', () => ({ lire: async () => [{ id: 'ADR-002', type: 'adr', titre: 'Choix', statut: 'propose' }] }))
+    vi.stubGlobal('useApi', () => ({ lire: async () => [{ id: 'ADR-002', type: 'decision', titre: 'Choix', statut: 'soumise' }] }))
     vi.stubGlobal('computed', computed)
     vi.stubGlobal('ref', ref)
     vi.stubGlobal('useI18nStatut', () => ({ libelleStatut: (_t: string, s: string) => s }))
@@ -28,13 +28,13 @@ describe('ListeGeree (composant commun des listes)', () => {
     expect(ecriture.find('[aria-label="Ajouter un élément"]').exists()).toBe(true)
   })
   it('avec une recherche : le « + » ouvre l\'écran commun, un choix est annoncé et referme (sauf multiple)', async () => {
-    const w = mount(ListeGeree, { props: { titre: 'Liste', colonnes, lignes, cleLigne: 'id', ajout: { libelle: 'Ajouter', recherche: { titre: 'Chercher un ADR', types: ['adr'] } } }, global, attachTo: document.body })
+    const w = mount(ListeGeree, { props: { titre: 'Liste', colonnes, lignes, cleLigne: 'id', ajout: { libelle: 'Ajouter', recherche: { titre: 'Chercher un ADR', types: ['decision'] } } }, global, attachTo: document.body })
     await w.find('[aria-label="Ajouter"]').trigger('click')
     await flushPromises()
     expect(document.querySelector('dialog h2')?.textContent).toBe('Chercher un ADR')
     ;(document.querySelector('.resultats button') as HTMLButtonElement).click()
     await flushPromises()
-    expect(w.emitted('choisi')?.[0]).toEqual([{ id: 'ADR-002', type: 'adr', titre: 'Choix', statut: 'propose' }])
+    expect(w.emitted('choisi')?.[0]).toEqual([{ id: 'ADR-002', type: 'decision', titre: 'Choix', statut: 'soumise' }])
     expect(document.querySelector('dialog')?.hasAttribute('open')).toBe(false)
     w.unmount()
   })

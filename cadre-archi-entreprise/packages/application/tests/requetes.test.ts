@@ -1,6 +1,6 @@
-import { Objet, type AdrId, type EnjId, type ObjetId } from '@cadre/domaine'
+import { Objet, type DecisionId, type EnjId, type ObjetId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
-import { adrEnAttente, flash, lireFiche, listerObjets, matriceGaps, proposerAdr, rechercher } from '../src/index.ts'
+import { decisionsEnAttente, flash, lireFiche, listerObjets, matriceGaps, soumettreDecision, rechercher } from '../src/index.ts'
 import { enjeu, gap } from '../src/contrats/index.ts'
 import { monde, objets } from './outils.ts'
 
@@ -65,7 +65,7 @@ describe('ListerObjets', () => {
     const m = monde(['lecteur'])
     expect(await listerObjets(m.deps)({ type: 'initiative', filtres: { corps: 'x' } })).toMatchObject({ ok: false, erreur: { detail: 'filtre_inconnu' } })
     expect(await listerObjets(m.deps)({ type: 'secret' as never })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
-    expect(await listerObjets(m.deps)({ type: 'adr', enjeu: 'ENJ-02' as EnjId })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    expect(await listerObjets(m.deps)({ type: 'decision', enjeu: 'ENJ-02' as EnjId })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
   })
 })
 
@@ -101,19 +101,19 @@ describe('MatriceGaps', () => {
   })
 })
 
-describe('AdrEnAttente', () => {
+describe('DecisionsEnAttente', () => {
   it('liste les ADR proposés du plus ancien au plus récent, groupés par revue puis par enjeu', async () => {
     const m = monde(['lecteur'])
     await m.poser(
       enjeu(), gap(), objets.initiative({ liens: [lien('G-03', 'reduit')] }), objets.revue(),
-      objets.adr({ id: 'ADR-001', statut: 'propose', modifieLe: '2026-11-20', liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: true, requisAvant: 'REV-2026-12' }] }),
-      objets.adr({ id: 'ADR-002', statut: 'propose', modifieLe: '2026-10-01', liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: false }] }),
+      objets.adr({ id: 'ADR-001', statut: 'soumise', modifieLe: '2026-11-20', liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: true, requisAvant: 'REV-2026-12' }] }),
+      objets.adr({ id: 'ADR-002', statut: 'soumise', modifieLe: '2026-10-01', liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: false }] }),
       objets.adr({ id: 'ADR-003', statut: 'brouillon' }),
-      objets.adr({ id: 'ADR-004', statut: 'propose', modifieLe: '2026-11-01' }),
+      objets.adr({ id: 'ADR-004', statut: 'soumise', modifieLe: '2026-11-01' }),
     )
-    const parRevue = await adrEnAttente(m.deps)({ groupe: 'revue' })
+    const parRevue = await decisionsEnAttente(m.deps)({ groupe: 'instance' })
     expect(parRevue.ok && parRevue.valeur.map((g) => [g.cle, g.adrs.map((a) => a.adr)])).toEqual([['REV-2026-12', ['ADR-001']], [null, ['ADR-002', 'ADR-004']]])
-    const parEnjeu = await adrEnAttente(m.deps)({ groupe: 'enjeu' })
+    const parEnjeu = await decisionsEnAttente(m.deps)({ groupe: 'enjeu' })
     expect(parEnjeu.ok && parEnjeu.valeur.map((g) => [g.cle, g.adrs.map((a) => [a.adr, a.attenteJours, a.bloquant])])).toEqual([
       ['ENJ-02', [['ADR-002', 59, false], ['ADR-001', 9, true]]],
       [null, [['ADR-004', 28, false]]],
@@ -122,11 +122,11 @@ describe('AdrEnAttente', () => {
   it('l\'ancienneté part du passage à « proposé », pas du dernier commentaire', async () => {
     const m = monde(['architecte'])
     await m.poser(objets.adr({ corps: 'x' }))
-    await proposerAdr(m.deps)({ id: 'ADR-001' as AdrId })
+    await soumettreDecision(m.deps)({ id: 'ADR-001' as DecisionId })
     m.horloge.avancer(5 * 86_400)
     const { ajouterCommentaire } = await import('../src/index.ts')
     await ajouterCommentaire(m.deps)({ id: 'ADR-001' as ObjetId, texte: 'remarque' })
-    const r = await adrEnAttente(m.deps)({ groupe: 'revue' })
+    const r = await decisionsEnAttente(m.deps)({ groupe: 'instance' })
     expect(r.ok && r.valeur[0]?.adrs[0]?.attenteJours).toBe(5)
   })
 })
@@ -138,9 +138,9 @@ describe('Flash', () => {
       objets.regle(), enjeu(), gap(),
       objets.initiative({ id: 'INI-001', statut: 'en_instruction', liens: [lien('G-03', 'reduit')], completude: 1, qualification: { enjeu: { reponse: 'x', valide: true } } }),
       objets.initiative({ id: 'INI-002', statut: 'abandonnee' }),
-      objets.adr({ id: 'ADR-001', statut: 'propose', modifieLe: '2026-10-01', liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: true }, { type: 'inscrit_a', cible: 'REV-2026-10', issue: 'reporte' }, { type: 'inscrit_a', cible: 'REV-2026-11', issue: 'reporte' }] }),
-      objets.adr({ id: 'ADR-002', statut: 'propose', modifieLe: '2026-11-25' }),
-      objets.adr({ id: 'ADR-003', statut: 'accepte', liens: [{ type: 'accepte', cible: 'NC-002', dateRevue: '2026-11-01' }] }),
+      objets.adr({ id: 'ADR-001', statut: 'soumise', modifieLe: '2026-10-01', liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: true }, { type: 'inscrit_a', cible: 'REV-2026-10', issue: 'reporte' }, { type: 'inscrit_a', cible: 'REV-2026-11', issue: 'reporte' }] }),
+      objets.adr({ id: 'ADR-002', statut: 'soumise', modifieLe: '2026-11-25' }),
+      objets.adr({ id: 'ADR-003', statut: 'acceptee', liens: [{ type: 'accepte', cible: 'NC-002', dateRevue: '2026-11-01' }] }),
       objets.revue({ id: 'REV-2026-10', statut: 'close' }), objets.revue({ id: 'REV-2026-11', statut: 'close' }),
       objets.nc({ id: 'NC-001', gravite: 'majeure' }),
       objets.nc({ id: 'NC-002', statut: 'acceptee', gravite: 'mineure' }),
@@ -203,13 +203,13 @@ describe('audit L3', () => {
     expect(r.ok && r.valeur.alertes.initiativesSansGap).toEqual(['INI-001'])
   })
 
-  it('AdrEnAttente par revue : un ADR reporté repart dans la dernière revue non close', async () => {
+  it('DecisionsEnAttente par revue : un ADR reporté repart dans la dernière revue non close', async () => {
     const m = monde(['lecteur'])
     await m.poser(
       objets.revue({ id: 'REV-2026-10', statut: 'close' }), objets.revue({ id: 'REV-2026-11', statut: 'planifiee' }),
-      objets.adr({ statut: 'propose', liens: [{ type: 'inscrit_a', cible: 'REV-2026-10', issue: 'reporte' }, { type: 'inscrit_a', cible: 'REV-2026-11', issue: null }] }),
+      objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: 'REV-2026-10', issue: 'reporte' }, { type: 'inscrit_a', cible: 'REV-2026-11', issue: null }] }),
     )
-    const r = await adrEnAttente(m.deps)({ groupe: 'revue' })
+    const r = await decisionsEnAttente(m.deps)({ groupe: 'instance' })
     expect(r.ok && r.valeur.map((g) => g.cle)).toEqual(['REV-2026-11'])
   })
 
@@ -219,7 +219,7 @@ describe('audit L3', () => {
       objets.regle(), objets.initiative(), gapDe('G-05', [], { statut: 'resorbe' }),
       objets.nc({ id: 'NC-001', statut: 'acceptee' }), objets.nc({ id: 'NC-002', statut: 'acceptee' }),
       objets.nc({ id: 'NC-003', statut: 'en_remediation', liens: [{ type: 'viole', cible: 'REG-SAAS-02' }, { type: 'concerne', cible: 'INI-001' }, { type: 'remediee_par', cible: 'G-05' }] }),
-      objets.adr({ statut: 'accepte', liens: [{ type: 'accepte', cible: 'NC-001', dateRevue: '2027-01-01' }, { type: 'accepte', cible: 'NC-002', dateRevue: '2027-01-01' }] }),
+      objets.adr({ statut: 'acceptee', liens: [{ type: 'accepte', cible: 'NC-001', dateRevue: '2027-01-01' }, { type: 'accepte', cible: 'NC-002', dateRevue: '2027-01-01' }] }),
     )
     const f = await flash(m.deps)()
     expect(f.ok && f.valeur.dette).toEqual({ assumee: 2, subie: 0, enResorption: 1 })

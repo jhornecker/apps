@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { AdrId, IniId, ObjetId, RegId } from './id.ts'
-import { StatutAdr } from './objets/adr.ts'
+import { DecisionId, IniId, ObjetId, RegId } from './id.ts'
+import { StatutDecision } from './objets/decision.ts'
 import { DateIso } from './temps.ts'
 
 /** Plafonds d'une réponse de jurisprudence. */
@@ -9,16 +9,16 @@ export const MAX_COMPARABLES = 10
 export const MAX_REGLES_JURISPRUDENCE = 20
 export const MAX_COMPARABLES_PROPOSES = 5
 
-/** Statuts d'un ADR qui compte comme décision rendue (ni brouillon ni proposé). */
-export const STATUTS_DECISION = ['accepte', 'refuse', 'remplace', 'deprecie'] as const
+/** Statuts d'un ADR qui compte comme décision rendue (ni brouillon ni soumise). */
+export const STATUTS_DECISION = ['acceptee', 'rejetee', 'remplacee', 'depreciee'] as const
 
 export const RelationJurisprudence = z.enum(['cree', 'modifie', 'deroge', 'applique'])
 export type RelationJurisprudence = z.infer<typeof RelationJurisprudence>
 
 export const DecisionJurisprudence = z.strictObject({
-  adr: AdrId,
+  adr: DecisionId,
   titre: z.string(),
-  statut: StatutAdr,
+  statut: StatutDecision,
   dateDecision: DateIso.nullable(),
   relation: RelationJurisprudence,
   initiative: IniId.nullable(),
@@ -41,9 +41,9 @@ export const RaisonComparable = z.strictObject({
 export type RaisonComparable = z.infer<typeof RaisonComparable>
 
 export const DecisionComparable = z.strictObject({
-  adr: AdrId,
+  adr: DecisionId,
   titre: z.string(),
-  statut: StatutAdr,
+  statut: StatutDecision,
   dateDecision: DateIso.nullable(),
   initiative: IniId.nullable(),
   score: z.number().int().min(0),
@@ -52,7 +52,7 @@ export const DecisionComparable = z.strictObject({
 export type DecisionComparable = z.infer<typeof DecisionComparable>
 
 export const Jurisprudence = z.strictObject({
-  cible: z.strictObject({ type: z.enum(['regle', 'adr', 'initiative']), id: ObjetId }),
+  cible: z.strictObject({ type: z.enum(['regle', 'decision', 'initiative']), id: ObjetId }),
   regles: z.array(GroupeRegle).max(MAX_REGLES_JURISPRUDENCE),
   comparables: z.array(DecisionComparable).max(MAX_COMPARABLES),
 })
@@ -61,9 +61,9 @@ export type Jurisprudence = z.infer<typeof Jurisprudence>
 export const ComparablesProposes = z.strictObject({
   degrade: z.boolean(),
   propositions: z.array(z.strictObject({
-    adr: AdrId,
+    adr: DecisionId,
     titre: z.string(),
-    statut: StatutAdr,
+    statut: StatutDecision,
     dateDecision: DateIso.nullable(),
     motif: z.string(),
   })).max(MAX_COMPARABLES_PROPOSES),

@@ -90,7 +90,7 @@ describe('POST /chat/messages (flux SSE)', () => {
   })
 
   it('un lecteur converse avec ses droits : l\'outil s\'exécute pour lui', async () => {
-    const a = await demarrer([{ appels: [{ nom: 'lister_objets', entree: { type: 'adr' } }] }, { texte: 'Aucun.' }])
+    const a = await demarrer([{ appels: [{ nom: 'lister_objets', entree: { type: 'decision' } }] }, { texte: 'Aucun.' }])
     const id = await a.creer('lecteur')
     const r = await a.post('/chat/messages', { conversation: id, texte: 'Les ADR ?' }, 'lecteur')
     expect(evenements(r.body)).toContainEqual({ type: 'outil', nom: 'lister_objets', statut: 'ok' })

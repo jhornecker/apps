@@ -42,7 +42,7 @@ try {
     reindexer().catch(() => console.warn(JSON.stringify({ evenement: 'mcp_reindex_echec' })))
   }, c.reindexationS * 1000).unref()
 
-  const fabrique = fabriqueRegistre({ depot, index, horloge, journal: journalAcces })
+  const fabrique = fabriqueRegistre({ depot, index, horloge, journal: journalAcces, extensions: c.extensions })
   const serveur = await creerServeurMcp({
     // Même vérificateur que l'API, mais avec l'audience du MCP : un jeton émis pour l'API est refusé.
     authentifier: creerVerificateurJetons({ emetteur: c.emetteur, audience: c.audience, claimGroupes: c.claimGroupes, groupes: c.groupes }),

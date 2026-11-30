@@ -1,5 +1,5 @@
-import type { CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeAdrEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
-import { AdrId, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre } from '@cadre/domaine'
+import type { CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
+import { DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -41,12 +41,12 @@ export const SortieFlash = z.object({
     couvertureGaps: z.object({ couverts: z.number(), total: z.number() }),
   }),
   aArbitrer: z.array(z.object({
-    adr: AdrId, titre: z.string(), attenteJours: z.number(), initiative: IniId.nullable(), bloquant: z.boolean(),
+    adr: DecisionId, titre: z.string(), attenteJours: z.number(), initiative: IniId.nullable(), bloquant: z.boolean(),
     requisAvant: z.string().nullable(), reports: z.number(),
   })),
   initiativesIncompletes: z.array(z.object({ id: IniId, titre: z.string(), completude: z.number(), questionsManquantes: z.array(z.enum(QUESTIONS_QUALIFICATION)) })),
   dette: z.object({ assumee: z.number(), subie: z.number(), enResorption: z.number() }),
-  sujetsReportes: z.array(z.object({ adr: AdrId, titre: z.string(), reports: z.number() })),
+  sujetsReportes: z.array(z.object({ adr: DecisionId, titre: z.string(), reports: z.number() })),
 }) satisfies z.ZodType<Flash>
 
 export const SortieMatrice = z.object({
@@ -92,24 +92,32 @@ export const SortieMatriceTime = z.object({
   nonClassees: z.array(PointTime),
 }) satisfies z.ZodType<MatriceTime>
 
-export const SortieAdrEnAttente = z.array(z.object({
+export const SortieDecisionsEnAttente = z.array(z.object({
   cle: z.string().nullable(),
   adrs: z.array(z.object({
-    adr: AdrId, titre: z.string(), attenteJours: z.number(), initiative: IniId.nullable(), bloquant: z.boolean(), requisAvant: z.string().nullable(),
+    adr: DecisionId, titre: z.string(), attenteJours: z.number(), initiative: IniId.nullable(), bloquant: z.boolean(), requisAvant: z.string().nullable(),
   })),
-})) satisfies z.ZodType<readonly GroupeAdrEnAttente[]>
+})) satisfies z.ZodType<readonly GroupeDecisionsEnAttente[]>
 
 /** Historique d'un objet : versions enregistrées, de la plus ancienne à la plus récente (ordre du dépôt ; l'affichage inverse). */
 export const SortieVersions = z.array(z.object({ id: ObjetId, ref: z.string(), date: z.string(), auteur: z.string(), horsApplication: z.boolean() })) satisfies z.ZodType<readonly Version[]>
 
 export const SortiePortefeuilles = z.object({
   origines: z.array(CodeParametre),
-  portefeuilles: z.array(Portefeuille),
+  /** `instanceLien` : l'instance du portefeuille résolue en objet (ID et libellé) quand le texte du fichier est un ID connu (L4-E07). */
+  portefeuilles: z.array(Portefeuille.extend({ instanceLien: z.object({ id: InstanceId, titre: z.string() }).nullable() })),
   unitePlanification: z.literal('trimestre'),
   horizonMois: z.number().int(),
   erreur: z.string().nullable(),
   source: z.enum(['fichier', 'defaut']),
 })
+
+export const SortieAgenda = z.array(z.object({
+  typeInstance: TypeInstance,
+  portefeuille: CodeParametre.nullable(),
+  seances: z.array(z.object({ id: InstanceId, titre: z.string(), date: DateIso, statut: z.string(), dureeMin: z.number().int(), decisions: z.number().int() })),
+  prochaine: InstanceId.nullable(),
+}))
 
 export const SortieLots = z.array(z.object({ id: LotIniId, parent: IniId, titre: z.string(), statut: StatutLot }))
 

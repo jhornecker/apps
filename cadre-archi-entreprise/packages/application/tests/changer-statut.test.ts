@@ -8,10 +8,10 @@ const statut = async (m: ReturnType<typeof monde>, id: string) => ((await m.depo
 
 describe('statuts directs (domaine)', () => {
   it('les flux avec décideur, dérogation ou séance ne se choisissent pas d\'un clic', () => {
-    expect(statutsDirects('adr', 'propose')).toEqual(['brouillon'])
-    expect(statutsDirects('adr', 'accepte')).toEqual(['deprecie'])
+    expect(statutsDirects('decision', 'soumise')).toEqual(['brouillon'])
+    expect(statutsDirects('decision', 'acceptee')).toEqual(['depreciee'])
     expect(statutsDirects('nc', 'ouverte')).toEqual(['en_remediation', 'levee'])
-    expect(statutsDirects('revue', 'planifiee')).toEqual([])
+    expect(statutsDirects('instance', 'planifiee')).toEqual([])
     expect(statutsDirects('initiative', 'en_arbitrage')).toEqual(['decidee', 'en_instruction', 'abandonnee'])
     expect(statutsDirects('regle', 'active')).toEqual(['retiree'])
     expect(statutsDirects('gap', 'couvert')).toEqual(['resorbe', 'ouvert', 'abandonne'])
@@ -28,20 +28,20 @@ describe('ChangerStatut', () => {
     expect((await m.index.lire('INI-001' as ObjetId))?.statut).toBe('en_qualification')
   })
   it('refuse une transition hors cycle de vie ou hors statuts directs, sans rien écrire', async () => {
-    const m = monde(); await m.poser(objets.initiative({ statut: 'brouillon' }), objets.adr({ statut: 'propose' }), objets.revue())
+    const m = monde(); await m.poser(objets.initiative({ statut: 'brouillon' }), objets.adr({ statut: 'soumise' }), objets.revue())
     expect(await aller(m, 'INI-001', 'cloturee')).toMatchObject({ ok: false, erreur: { detail: 'statut_non_direct' } })
-    expect(await aller(m, 'ADR-001', 'accepte')).toMatchObject({ ok: false, erreur: { detail: 'statut_non_direct' } })
+    expect(await aller(m, 'ADR-001', 'acceptee')).toMatchObject({ ok: false, erreur: { detail: 'statut_non_direct' } })
     expect(await aller(m, 'REV-2026-12', 'ordre_du_jour_valide')).toMatchObject({ ok: false, erreur: { detail: 'statut_non_direct' } })
     expect(await statut(m, 'INI-001')).toBe('brouillon')
   })
   it('les règles de cohérence s\'appliquent : initiative décidée refusée tant qu\'un ADR bloquant n\'est pas tranché', async () => {
-    const m = monde(); await m.poser(objets.initiative({ statut: 'en_arbitrage' }), objets.adr({ statut: 'propose', liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: true, requisAvant: null }] }))
+    const m = monde(); await m.poser(objets.initiative({ statut: 'en_arbitrage' }), objets.adr({ statut: 'soumise', liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: true, requisAvant: null }] }))
     expect(await aller(m, 'INI-001', 'decidee')).toMatchObject({ ok: false, erreur: { code: 'adr_bloquant_non_tranche' } })
   })
   it('NC en remédiation sans gap refusée ; ADR sans texte non proposable', async () => {
     const m = monde(); await m.poser(objets.nc(), objets.adr({ corps: '  ' }))
     expect(await aller(m, 'NC-001', 'en_remediation')).toMatchObject({ ok: false, erreur: { code: 'nc_remediation_sans_gap' } })
-    expect(await aller(m, 'ADR-001', 'propose')).toMatchObject({ ok: false, erreur: { detail: 'adr_sans_texte' } })
+    expect(await aller(m, 'ADR-001', 'soumise')).toMatchObject({ ok: false, erreur: { detail: 'decision_sans_texte' } })
   })
   it('architecte seulement ; empreinte périmée refusée', async () => {
     const p = monde(['porteur'], 'm.martin'); await p.poser(objets.initiative({ porteur: 'm.martin' }))

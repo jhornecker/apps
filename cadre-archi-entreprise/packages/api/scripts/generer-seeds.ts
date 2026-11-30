@@ -9,7 +9,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DOSSIER_PAR_TYPE, serialiser } from '@cadre/adaptateur-fichiers'
-import { avecCompletude, erreursCoherence, Objet, QUESTIONS_QUALIFICATION, type Adr } from '@cadre/domaine'
+import { avecCompletude, erreursCoherence, Objet, QUESTIONS_QUALIFICATION, type Decision } from '@cadre/domaine'
 
 // `CADRE_SEEDS_SORTIE` : dossier de sortie alternatif (le test de non-dérive régénère ailleurs que dans le dépôt).
 const SORTIE = process.env['CADRE_SEEDS_SORTIE'] ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../../seeds/referentiel')
@@ -182,7 +182,7 @@ const REGLES: [string, string, 'active' | 'brouillon', FamilleRegle, 'principe' 
   ['REG-SAAS-02', 'Clause de réversibilité', 'active', 'saas', 'principe', 'obligatoire', 'entretien', 'Le contrat prévoit la restitution des données dans un format ouvert', ['nouveau_produit', 'remplacement']],
   ['REG-SEC-01', 'Chiffrement des données en transit', 'active', 'securite', 'standard_technique', 'obligatoire', 'flux', 'TLS 1.2 minimum sur tous les flux', ['nouveau_produit', 'evolution', 'remplacement', 'tactique']],
   ['REG-SEC-02', 'Journalisation centralisée des accès', 'active', 'securite', 'standard_technique', 'recommandee', 'code', 'Les accès sont journalisés dans le collecteur central', ['nouveau_produit', 'evolution']],
-  ['REG-COD-01', 'Revue de code et tests automatisés', 'brouillon', 'code', 'standard_technique', 'recommandee', 'code', 'Aucune livraison sans revue de code ni tests automatisés', ['nouveau_produit', 'evolution']],
+  ['REG-COD-01', 'Instance de code et tests automatisés', 'brouillon', 'code', 'standard_technique', 'recommandee', 'code', 'Aucune livraison sans revue de code ni tests automatisés', ['nouveau_produit', 'evolution']],
   ['REG-BLD-01', 'Chaîne CI/CD standard', 'active', 'build', 'standard_technique', 'recommandee', 'code', 'Les builds passent par la chaîne d\'intégration continue commune', ['nouveau_produit', 'evolution']],
 ]
 for (const [id, titre, statut, famille, niveau, force, verification, critere, applicabilite] of REGLES) {
@@ -319,8 +319,8 @@ const REVUES: RevDef[] = [
 for (const r of REVUES) {
   const futur = r.statut !== 'close'
   ajouter({
-    ...commun('2026-01-15', ARCHI, r.statut === 'close' ? r.date : '2026-11-25'), id: r.id, type: 'revue', titre: `${r.instance === 'design_authority' ? 'Design authority' : r.instance === 'comite_architecture' ? 'Comité d\'architecture' : 'Revue technique'} du ${r.date}`,
-    statut: r.statut, instance: r.instance, date: r.date, dureeMin: r.duree, membres: MEMBRES,
+    ...commun('2026-01-15', ARCHI, r.statut === 'close' ? r.date : '2026-11-25'), id: r.id, type: 'instance', titre: `${r.instance === 'design_authority' ? 'Design authority' : r.instance === 'comite_architecture' ? 'Comité d\'architecture' : 'Instance technique'} du ${r.date}`,
+    statut: r.statut, typeInstance: 'revue_architecture', organe: r.instance, portefeuille: null, date: r.date, dureeMin: r.duree, membres: MEMBRES,
     ordreDuJourValideLe: r.statut === 'planifiee' ? null : futur ? '2026-11-26' : r.date,
     packEnvoyeLe: r.statut === 'close' ? r.date : null, actions: r.actions,
     liens: r.traite.map((cible) => ({ type: 'traite', cible, sujet: 'information' })),
@@ -338,9 +338,11 @@ type AdrDef = {
   /** Trace et tâches supplémentaires (un complément demandé hors séance, par exemple). */
   extra?: { trace?: unknown[]; taches?: unknown[] }
 }
+/** Statuts des ADR du jeu (écrits au vocabulaire du MVP) → statuts de décision. */
+const STATUT_DECISION: Record<string, string> = { propose: 'soumise', accepte: 'acceptee', refuse: 'rejetee', remplace: 'remplacee', deprecie: 'depreciee' }
 const ADRS: AdrDef[] = [
   { id: 'ADR-001', titre: 'Retenir Kafka comme bus d\'événements', statut: 'accepte', initiative: 'INI-003', bloquant: true, requisAvant: 'REV-2026-04', revue: ['REV-2026-04', 1, 20, 'accepte'], regles: [['REG-INT-01', 'modifie']], apps: [['APP-004', 'statut', 'actuelle']], dateDecision: '2026-05-14', corps: section('Les flux point à point se multiplient et fragilisent la chaîne de commande.', '- Kafka\n- RabbitMQ\n- Bus d\'un éditeur', 'Retenir Kafka, hébergé dans le cloud de l\'entreprise.', 'Formation des équipes ; exploitation par une équipe plateforme.') },
-  { id: 'ADR-002', titre: 'Remplacer l\'ERP par un progiciel SaaS', statut: 'propose', initiative: 'INI-002', bloquant: true, requisAvant: 'REV-2026-09', revue: ['REV-2026-09', 1, 45, null], apps: [['APP-001', 'time', 'migrate']], extra: { trace: [{ date: '2026-10-20', auteur: DECIDEUR, nature: 'issue', issue: 'complement_demande', de: 'propose', vers: 'propose', revue: null, motif: 'Le chiffrage du run n\'est pas fourni : décision par écrit, en attente du complément.' }], taches: [{ id: 'T-01', libelle: 'Chiffrer le coût de run sur 5 ans (SaaS et évolution)', responsable: PORTEUR.si, echeance: '2026-12-01', statut: 'done', revue: null, issue: 'complement_demande', creeLe: '2026-10-20', creePar: DECIDEUR, clotureLe: '2026-11-18', cloturePar: PORTEUR.si, motif: '' }, { id: 'T-02', libelle: 'Obtenir l\'avis de la sécurité sur l\'hébergement de l\'éditeur', responsable: PORTEUR.ops, echeance: '2026-12-10', statut: 'todo', revue: null, issue: 'complement_demande', creeLe: '2026-10-20', creePar: DECIDEUR, clotureLe: null, cloturePar: null, motif: '' }, { id: 'T-03', libelle: 'Comparer avec une évolution de l\'ERP existant', responsable: PORTEUR.si, echeance: '2026-11-30', statut: 'abandonnee', revue: null, issue: null, creeLe: '2026-10-22', creePar: ARCHI, clotureLe: '2026-11-05', cloturePar: ARCHI, motif: 'Option déjà écartée en instruction.' }] }, corps: section('L\'ERP actuel sort du support en 2028.', '- Progiciel SaaS\n- Évolution de l\'ERP existant\n- Développement spécifique', 'Retenir un progiciel SaaS, sous réserve de la clause de réversibilité.', 'Coût de migration élevé ; dépendance à l\'éditeur à encadrer par contrat.') },
+  { id: 'ADR-002', titre: 'Remplacer l\'ERP par un progiciel SaaS', statut: 'propose', initiative: 'INI-002', bloquant: true, requisAvant: 'REV-2026-09', revue: ['REV-2026-09', 1, 45, null], apps: [['APP-001', 'time', 'migrate']], extra: { trace: [{ date: '2026-10-20', auteur: DECIDEUR, nature: 'issue', issue: 'complement_demande', de: 'soumise', vers: 'soumise', revue: null, motif: 'Le chiffrage du run n\'est pas fourni : décision par écrit, en attente du complément.' }], taches: [{ id: 'T-01', libelle: 'Chiffrer le coût de run sur 5 ans (SaaS et évolution)', responsable: PORTEUR.si, echeance: '2026-12-01', statut: 'done', revue: null, issue: 'complement_demande', creeLe: '2026-10-20', creePar: DECIDEUR, clotureLe: '2026-11-18', cloturePar: PORTEUR.si, motif: '' }, { id: 'T-02', libelle: 'Obtenir l\'avis de la sécurité sur l\'hébergement de l\'éditeur', responsable: PORTEUR.ops, echeance: '2026-12-10', statut: 'todo', revue: null, issue: 'complement_demande', creeLe: '2026-10-20', creePar: DECIDEUR, clotureLe: null, cloturePar: null, motif: '' }, { id: 'T-03', libelle: 'Comparer avec une évolution de l\'ERP existant', responsable: PORTEUR.si, echeance: '2026-11-30', statut: 'abandonnee', revue: null, issue: null, creeLe: '2026-10-22', creePar: ARCHI, clotureLe: '2026-11-05', cloturePar: ARCHI, motif: 'Option déjà écartée en instruction.' }] }, corps: section('L\'ERP actuel sort du support en 2028.', '- Progiciel SaaS\n- Évolution de l\'ERP existant\n- Développement spécifique', 'Retenir un progiciel SaaS, sous réserve de la clause de réversibilité.', 'Coût de migration élevé ; dépendance à l\'éditeur à encadrer par contrat.') },
   { id: 'ADR-003', titre: 'Dérogation à la réversibilité pour l\'ERP SaaS', statut: 'brouillon', initiative: 'INI-002', bloquant: false, requisAvant: 'REV-2026-09', regles: [['REG-SAAS-02', 'deroge']], corps: section('L\'éditeur pressenti refuse la restitution des données dans un format ouvert.', '- Refuser la dérogation\n- Accepter avec un plan de sortie documenté', '_À rédiger._', '_À rédiger._') },
   { id: 'ADR-004', titre: 'Choix de l\'annuaire d\'identité pour le SSO', statut: 'accepte', initiative: 'INI-005', bloquant: true, requisAvant: 'REV-2026-01', revue: ['REV-2026-01', 1, 25, 'accepte'], apps: [['APP-008', 'statut', 'actuelle']], dateDecision: '2026-02-05', corps: section('Plusieurs SaaS gèrent leurs propres comptes.', '- Annuaire cloud\n- Annuaire sur site fédéré', 'Retenir l\'annuaire cloud avec fédération OIDC.', 'Une seule source d\'identité ; dépendance à la disponibilité du service.') },
   { id: 'ADR-005', titre: 'Adopter le format de facture Factur-X', statut: 'accepte', initiative: 'INI-004', bloquant: false, requisAvant: 'REV-2026-07', revue: ['REV-2026-07', 1, 30, 'accepte'], dateDecision: '2026-09-10', corps: section('Le format structuré doit être choisi avec le prestataire de transmission.', '- Factur-X\n- UBL', 'Adopter Factur-X.', 'Génération du PDF structuré dans la facturation existante.') },
@@ -352,13 +354,14 @@ const ADRS: AdrDef[] = [
 ]
 for (const d of ADRS) {
   ajouter({
-    ...commun('2026-04-20', ARCHI, d.dateDecision ?? '2026-11-24'), id: d.id, type: 'adr', titre: d.titre, statut: d.statut, decideur: DECIDEUR,
+    ...commun('2026-04-20', ARCHI, d.dateDecision ?? '2026-11-24'), id: d.id, type: 'decision', typeDecision: 'adr', titre: d.titre, statut: STATUT_DECISION[d.statut] ?? d.statut, decideur: DECIDEUR,
+    typeInstance: null, portefeuille: null, arbitrage: null,
     dateDecision: d.dateDecision ?? null, validePar: d.statut === 'accepte' ? DECIDEUR : null,
     trace: [
       ...(d.statut === 'accepte' || d.statut === 'remplace'
-        ? [{ date: d.dateDecision ?? '2026-09-10', auteur: DECIDEUR, nature: 'issue', issue: 'accepte', de: 'propose', vers: 'accepte', revue: d.revue?.[0] ?? null, motif: d.revue === undefined ? 'Décision prise par écrit, hors séance.' : 'Conforme à la cible et aux règles en vigueur.' }]
+        ? [{ date: d.dateDecision ?? '2026-09-10', auteur: DECIDEUR, nature: 'issue', issue: 'accepte', de: 'soumise', vers: 'acceptee', revue: d.revue?.[0] ?? null, motif: d.revue === undefined ? 'Décision prise par écrit, hors séance.' : 'Conforme à la cible et aux règles en vigueur.' }]
         : []),
-      ...(d.statut === 'remplace' ? [{ date: d.dateDecision ?? '2026-10-08', auteur: ARCHI, nature: 'transition', issue: null, de: 'accepte', vers: 'remplace', revue: null, motif: 'Remplacé par ADR-008' }] : []),
+      ...(d.statut === 'remplace' ? [{ date: d.dateDecision ?? '2026-10-08', auteur: ARCHI, nature: 'transition', issue: null, de: 'acceptee', vers: 'remplacee', revue: null, motif: 'Remplacé par ADR-008' }] : []),
       ...((d.extra?.trace as object[] | undefined) ?? []),
     ],
     taches: d.extra?.taches ?? [],
@@ -373,6 +376,52 @@ for (const d of ADRS) {
     corps: d.corps,
   })
 }
+
+// --- Instances (comités) et décisions du registre (L4-E07) ------------------------------------------------------------------
+// Les comités sont les instances nommées par `parametrage/portefeuilles.yaml` (INS-01 à INS-03) ; les revues d'architecture
+// ci-dessus gardent leur ID d'avant le registre (`REV-AAAA-NN`), comme après la migration.
+const COMITES: { id: string; titre: string; typeInstance: 'comite_portefeuille' | 'comite_dsi'; portefeuille: string | null; date: string; statut: 'close' | 'planifiee'; duree: number }[] = [
+  { id: 'INS-01', titre: 'Comité du portefeuille Digital de décembre', typeInstance: 'comite_portefeuille', portefeuille: 'digital', date: '2026-12-10', statut: 'planifiee', duree: 90 },
+  { id: 'INS-02', titre: 'Comité du portefeuille Finance de novembre', typeInstance: 'comite_portefeuille', portefeuille: 'finance', date: '2026-11-05', statut: 'close', duree: 60 },
+  { id: 'INS-03', titre: 'Comité du portefeuille Socle technique de décembre', typeInstance: 'comite_portefeuille', portefeuille: 'socle', date: '2026-12-15', statut: 'planifiee', duree: 60 },
+  { id: 'INS-04', titre: 'Comité DSI de janvier', typeInstance: 'comite_dsi', portefeuille: null, date: '2027-01-21', statut: 'planifiee', duree: 120 },
+]
+for (const c of COMITES) {
+  ajouter({
+    ...commun('2026-10-01', ARCHI, c.statut === 'close' ? c.date : '2026-11-25'), id: c.id, type: 'instance', titre: c.titre, statut: c.statut,
+    typeInstance: c.typeInstance, organe: null, portefeuille: c.portefeuille, date: c.date, dureeMin: c.duree, membres: MEMBRES,
+    ordreDuJourValideLe: c.statut === 'close' ? c.date : null, packEnvoyeLe: null, actions: [], liens: [],
+    corps: c.statut === 'close' ? `## Compte rendu\n\nComité tenu le ${c.date}.\n` : '',
+  })
+}
+const decisionDuRegistre = (d: {
+  id: string; typeDecision: string; titre: string; statut: string; portefeuille: string | null; liens: unknown[]; corps: string; arbitrage?: unknown; trace?: unknown[]
+}) =>
+  ajouter({
+    ...commun('2026-11-20', ARCHI, '2026-11-27'), id: d.id, type: 'decision', typeDecision: d.typeDecision, titre: d.titre, statut: d.statut, decideur: DECIDEUR,
+    typeInstance: null, portefeuille: d.portefeuille, dateDecision: null, validePar: null, trace: d.trace ?? [], taches: [], arbitrage: d.arbitrage ?? null, liens: d.liens, corps: d.corps,
+  })
+decisionDuRegistre({
+  id: 'DEC-011', typeDecision: 'priorisation', titre: 'Classer les P1 du portefeuille Digital pour 2027', statut: 'brouillon', portefeuille: 'digital', liens: [],
+  corps: '## Contexte\n\nLe plafond de P1 du portefeuille est de cinq ; six initiatives le demandent.\n\n## Proposition\n\n_À rédiger._\n',
+})
+decisionDuRegistre({
+  id: 'DEC-012', typeDecision: 'arbitrage', titre: 'Arbitrer le conflit entre le remplacement de l\'ERP et le portail distributeur', statut: 'soumise', portefeuille: 'digital',
+  liens: [
+    { type: 'decide_pour', cible: 'INI-002', bloquant: false, requisAvant: null },
+    { type: 'decide_pour', cible: 'INI-001', bloquant: false, requisAvant: null },
+    { type: 'inscrit_a', cible: 'INS-01', ordre: 1, dureeMin: 30, issue: null },
+  ],
+  arbitrage: {
+    nature: 'dependance_non_tenue', ecartJours: 45,
+    options: [
+      { code: 'decaler', initiative: 'INI-001', jours: 45 }, { code: 'avancer', initiative: 'INI-002', jours: 45 },
+      { code: 'abandonner', initiative: 'INI-001', jours: null }, { code: 'abandonner', initiative: 'INI-002', jours: null }, { code: 'deroger', initiative: null, jours: null },
+    ],
+  },
+  corps: '## Contexte\n\nLe portail attend les contrats de l\'ERP, livrés quarante-cinq jours trop tard.\n\n## Options\n\nVoir les options calculées.\n',
+  trace: [{ date: '2026-11-27', auteur: ARCHI, nature: 'transition', issue: null, de: 'brouillon', vers: 'soumise', revue: null, motif: '' }],
+})
 
 // --- Non-conformités --------------------------------------------------------------------------------------------------------
 const NCS: [string, string, 'ouverte' | 'acceptee' | 'en_remediation' | 'levee', 'mineure' | 'moyenne' | 'majeure', 'instruction' | 'audit', string, string, string | null, string | null][] = [
@@ -403,7 +452,7 @@ const objets = brut.map((o) => {
 })
 const ids = new Set(objets.map((o) => o.id))
 if (ids.size !== objets.length) throw new Error('identifiants en double')
-const adrs = objets.filter((o): o is Adr => o.type === 'adr')
+const adrs = objets.filter((o): o is Decision => o.type === 'decision')
 const problemes: string[] = []
 for (const o of objets) {
   for (const l of o.liens) if (!ids.has(l.cible)) problemes.push(`${o.id} → ${l.cible} : cible absente`)

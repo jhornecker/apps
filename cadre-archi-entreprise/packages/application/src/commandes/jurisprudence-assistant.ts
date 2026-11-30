@@ -1,4 +1,4 @@
-import { err, ok, type ComparablesProposes, type IniId, type Initiative, type Adr, type Result } from '@cadre/domaine'
+import { err, ok, type ComparablesProposes, type IniId, type Initiative, type Decision, type Result } from '@cadre/domaine'
 import { candidats, donneesJurisprudence, SortieJurisprudence, verifierSortieJurisprudence } from '../jurisprudence/calcul.ts'
 import { tous } from '../requetes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -21,12 +21,12 @@ export const proposerDecisionsComparables =
     const degrade: ComparablesProposes = { degrade: true, propositions: [] }
     if (!actif(deps)) return ok(degrade)
 
-    const [adrs, initiatives, regles] = await Promise.all([tous(deps.index, 'adr'), tous(deps.index, 'initiative'), tous(deps.index, 'regle')])
+    const [adrs, initiatives, regles] = await Promise.all([tous(deps.index, 'decision'), tous(deps.index, 'initiative'), tous(deps.index, 'regle')])
     const parIni = new Map<string, Initiative>(initiatives.map((i) => [i.id as string, i]))
     const liste = candidats(initiative.valeur, adrs, parIni)
     if (liste.length === 0) return ok({ degrade: false, propositions: [] })
     const donnees = donneesJurisprudence(
-      initiative.valeur, new Map(regles.map((r) => [r.id as string, r.titre])), liste, new Map(adrs.map((a: Adr) => [a.id as string, a])),
+      initiative.valeur, new Map(regles.map((r) => [r.id as string, r.titre])), liste, new Map(adrs.map((a: Decision) => [a.id as string, a])),
     )
     const r = await appeler(deps, acces.valeur.id, { usage: 'jurisprudence', objet: entree.initiative, donnees }, SortieJurisprudence)
     if (!r.ok) return ouvreDegrade(r.erreur) ? ok(degrade) : err(enErreurCommande(r.erreur))

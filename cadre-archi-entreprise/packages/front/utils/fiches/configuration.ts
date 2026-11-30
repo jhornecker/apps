@@ -35,22 +35,22 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
       sortant('vise', ['gap'], [lien('niveau', 'lien_niveau')]),
       sortant('touche', ['application'], [lien('nature', 'lien_nature')]),
       sortant('evaluee_sur', ['regle'], [lien('evaluation', 'lien_evaluation')]),
-      entrant('decide_pour', ['adr'], [oui('bloquant'), texte('requisAvant')]),
+      entrant('decide_pour', ['decision'], [oui('bloquant'), texte('requisAvant')]),
       entrant('concerne', ['nc']),
-      entrant('traite', ['revue']),
+      entrant('traite', ['instance']),
     ],
   },
-  adr: {
-    bandeau: [],
-    attributs: [texte('decideur'), date('dateDecision'), texte('validePar')],
+  decision: {
+    bandeau: [code('typeDecision', 'type_decision')],
+    attributs: [texte('decideur'), code('typeInstance', 'type_instance'), { cle: 'portefeuille', format: 'portefeuille' }, date('dateDecision'), texte('validePar')],
     sections: [
       sortant('decide_pour', ['initiative'], [oui('bloquant'), texte('requisAvant')]),
-      sortant('inscrit_a', ['revue'], [nombre('ordre'), lien('issue', 'lien_issue')]),
+      sortant('inscrit_a', ['instance'], [nombre('ordre'), lien('issue', 'lien_issue')]),
       sortant('agit_sur', ['regle'], [lien('action', 'lien_action')]),
       sortant('modifie', ['application'], [{ cle: 'modification', format: 'modification' }]),
       sortant('accepte', ['nc'], [date('dateRevue')]),
-      sortant('remplace', ['adr']),
-      entrant('remplace', ['adr']),
+      sortant('remplace', ['decision']),
+      entrant('remplace', ['decision']),
     ],
   },
   regle: {
@@ -59,7 +59,7 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
     sections: [
       entrant('evaluee_sur', ['initiative'], [lien('evaluation', 'lien_evaluation')]),
       entrant('viole', ['nc']),
-      entrant('agit_sur', ['adr'], [lien('action', 'lien_action')]),
+      entrant('agit_sur', ['decision'], [lien('action', 'lien_action')]),
     ],
   },
   enjeu: {
@@ -97,7 +97,7 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
       entrant('touche', ['initiative'], [lien('nature', 'lien_nature')]),
       entrant('porte_sur', ['gap']),
       entrant('concerne', ['nc']),
-      entrant('modifie', ['adr'], [{ cle: 'modification', format: 'modification' }]),
+      entrant('modifie', ['decision'], [{ cle: 'modification', format: 'modification' }]),
     ],
   },
   nc: {
@@ -107,13 +107,13 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
       sortant('viole', ['regle']),
       sortant('concerne', ['initiative', 'application']),
       sortant('remediee_par', ['gap']),
-      entrant('accepte', ['adr'], [date('dateRevue')]),
+      entrant('accepte', ['decision'], [date('dateRevue')]),
     ],
   },
-  revue: {
-    bandeau: [code('instance')],
-    attributs: [date('date'), nombre('dureeMin'), { cle: 'membres', format: 'liste' }, date('ordreDuJourValideLe'), date('packEnvoyeLe')],
-    sections: [sortant('traite', ['initiative']), entrant('inscrit_a', ['adr'], [nombre('ordre'), lien('issue', 'lien_issue')])],
+  instance: {
+    bandeau: [code('typeInstance', 'type_instance'), code('organe', 'instance')],
+    attributs: [{ cle: 'portefeuille', format: 'portefeuille' }, date('date'), nombre('dureeMin'), { cle: 'membres', format: 'liste' }, date('ordreDuJourValideLe'), date('packEnvoyeLe')],
+    sections: [sortant('traite', ['initiative']), entrant('inscrit_a', ['decision'], [nombre('ordre'), lien('issue', 'lien_issue')])],
   },
 }
 

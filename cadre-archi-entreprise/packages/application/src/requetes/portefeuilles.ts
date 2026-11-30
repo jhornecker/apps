@@ -1,14 +1,29 @@
-import { alertesRattachement, err, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, type AlerteRattachement, type IniId, type Result } from '@cadre/domaine'
+import { alertesRattachement, err, InstanceId, objetVisible, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, type AlerteRattachement, type IniId, type Result } from '@cadre/domaine'
 import type { EtatParametragePortefeuilles, LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
+import { extensionsActives } from '../extensions.ts'
 import type { DepsRequete } from './commun.ts'
 
 export type DepsPortefeuilles = DepsRequete & { portefeuilles?: LecteurParametragePortefeuilles | undefined }
 
 const DEFAUT = async (): Promise<EtatParametragePortefeuilles> => ({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, erreur: null, source: 'defaut' })
 
-/** Paramétrage des portefeuilles et des origines (le fichier, le dernier valide ou le défaut). Aucun champ de l'extension Capacité. */
+/** Instance d'un portefeuille résolue en objet : son ID et son libellé. Texte libre, ID inconnu ou objet masqué : `null` (le texte reste affiché). */
+export type LienInstance = { readonly id: InstanceId; readonly titre: string }
+
+const resoudreInstance = async (deps: DepsPortefeuilles, valeur: string | null): Promise<LienInstance | null> => {
+  const id = InstanceId.safeParse(valeur)
+  if (!id.success) return null
+  const objet = await deps.index.lire(id.data)
+  if (objet?.type !== 'instance' || !objetVisible(objet, extensionsActives(deps))) return null
+  return { id: objet.id, titre: objet.titre }
+}
+
+/**
+ * Paramétrage des portefeuilles et des origines (le fichier, le dernier valide ou le défaut). Aucun champ de l'extension Capacité.
+ * L'instance d'un portefeuille (texte dans le fichier) est résolue en lien vers l'objet instance quand c'est un ID connu (L4-E07).
+ */
 export const lirePortefeuilles =
   (deps: DepsPortefeuilles) =>
   async () => {
@@ -18,7 +33,7 @@ export const lirePortefeuilles =
     const p = etat.parametrage
     return ok({
       origines: p.origines,
-      portefeuilles: p.portefeuilles,
+      portefeuilles: await Promise.all(p.portefeuilles.map(async (x) => ({ ...x, instanceLien: await resoudreInstance(deps, x.instance) }))),
       unitePlanification: p.unitePlanification,
       horizonMois: p.horizonMois,
       erreur: etat.erreur,

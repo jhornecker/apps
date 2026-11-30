@@ -3,14 +3,14 @@ import { ObjetId, typeDepuisId, type TypeObjet } from '@cadre/domaine'
 
 export const DOSSIER_PAR_TYPE = {
   initiative: 'initiatives',
-  adr: 'adr',
+  decision: 'decisions',
   regle: 'regles',
   gap: 'gaps',
   enjeu: 'enjeux',
   capacite: 'capacites',
   application: 'applications',
   nc: 'nc',
-  revue: 'revues',
+  instance: 'instances',
 } as const satisfies Record<TypeObjet, string>
 
 export const sousRacine = (racine: string, ...segments: string[]): string | null => {

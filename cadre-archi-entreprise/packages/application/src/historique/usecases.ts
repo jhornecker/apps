@@ -48,9 +48,9 @@ export const restaurerVersion =
     let restauree = valide.data
     // Un ADR garde sa traçabilité : restaurer une version antérieure ne doit pas effacer les décisions, les tâches ni qui a validé.
     // L'état restauré est repris, la trace et les tâches courantes sont conservées, et la restauration est tracée.
-    if (restauree.type === 'adr') {
+    if (restauree.type === 'decision') {
       const courant = await deps.depot.lire(entree.id)
-      if (courant.ok && courant.valeur.type === 'adr') {
+      if (courant.ok && courant.valeur.type === 'decision') {
         const adr = courant.valeur
         const evt = { date: deps.horloge.aujourdhui(), auteur, nature: 'transition' as const, issue: null, de: adr.statut, vers: restauree.statut, revue: null, motif: `Version restaurée (${entree.ref})` }
         restauree = { ...restauree, trace: [...adr.trace, evt], taches: adr.taches, validePar: adr.validePar }

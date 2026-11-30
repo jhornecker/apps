@@ -1,23 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import {
-  adrBloquantsNonTranches, Adr, avecCompletude, calculerCompletude, erreursCoherence, Initiative, Nc, verifierCoherence,
+  adrBloquantsNonTranches, Decision, avecCompletude, calculerCompletude, erreursCoherence, Initiative, Nc, verifierCoherence,
   verifierPassageInitiative, type ContexteCoherence,
 } from '../src/index.ts'
 import { ADR, INITIATIVE, NC } from './fixtures/exemples.ts'
 
 const initiative = (surcharge: Record<string, unknown> = {}): Initiative => Initiative.parse({ ...INITIATIVE, liens: [], ...surcharge })
-const adr = (id: string, statut: string, liens: unknown[]): Adr => Adr.parse({ ...ADR, id, statut, liens })
+const adr = (id: string, statut: string, liens: unknown[]): Decision => Decision.parse({ ...ADR, id, statut, liens })
 const nc = (surcharge: Record<string, unknown> = {}): Nc => Nc.parse({ ...NC, liens: [], ...surcharge })
 const bloquant = (cible = 'INI-009', bloque = true) => ({ type: 'decide_pour', cible, bloquant: bloque })
 
-const sans = (adrs: readonly Adr[]): ContexteCoherence => ({ adrs })
+const sans = (adrs: readonly Decision[]): ContexteCoherence => ({ adrs })
 const VIDE = sans([])
 
 describe('initiative non décidable avec un ADR bloquant non tranché', () => {
   const enArbitrage = initiative({ statut: 'en_arbitrage' })
 
   it('refuse decidee tant qu’un ADR bloquant est proposé', () => {
-    const verdict = verifierPassageInitiative(enArbitrage, 'decidee', sans([adr('ADR-034', 'propose', [bloquant()])]))
+    const verdict = verifierPassageInitiative(enArbitrage, 'decidee', sans([adr('ADR-034', 'soumise', [bloquant()])]))
     expect(verdict).toEqual({ ok: false, erreur: { code: 'adr_bloquant_non_tranche', initiative: 'INI-009', adrs: ['ADR-034'] } })
   })
 
@@ -26,37 +26,37 @@ describe('initiative non décidable avec un ADR bloquant non tranché', () => {
   })
 
   it('liste tous les ADR bloquants non tranchés', () => {
-    const contexte = sans([adr('ADR-034', 'propose', [bloquant()]), adr('ADR-035', 'brouillon', [bloquant()]), adr('ADR-036', 'accepte', [bloquant()])])
+    const contexte = sans([adr('ADR-034', 'soumise', [bloquant()]), adr('ADR-035', 'brouillon', [bloquant()]), adr('ADR-036', 'acceptee', [bloquant()])])
     expect(adrBloquantsNonTranches(enArbitrage, contexte.adrs)).toEqual(['ADR-034', 'ADR-035'])
   })
 
-  it.each(['accepte', 'refuse', 'remplace', 'deprecie'])('autorise decidee quand l’ADR bloquant est %s', (statut) => {
+  it.each(['acceptee', 'rejetee', 'remplacee', 'depreciee'])('autorise decidee quand l’ADR bloquant est %s', (statut) => {
     expect(verifierPassageInitiative(enArbitrage, 'decidee', sans([adr('ADR-034', statut, [bloquant()])]))).toEqual({ ok: true, valeur: 'decidee' })
   })
 
   it('un ADR non bloquant, ou lié à une autre initiative, ne bloque pas', () => {
-    expect(verifierPassageInitiative(enArbitrage, 'decidee', sans([adr('ADR-034', 'propose', [bloquant('INI-009', false)])])).ok).toBe(true)
-    expect(verifierPassageInitiative(enArbitrage, 'decidee', sans([adr('ADR-034', 'propose', [bloquant('INI-010')])])).ok).toBe(true)
+    expect(verifierPassageInitiative(enArbitrage, 'decidee', sans([adr('ADR-034', 'soumise', [bloquant('INI-009', false)])])).ok).toBe(true)
+    expect(verifierPassageInitiative(enArbitrage, 'decidee', sans([adr('ADR-034', 'soumise', [bloquant('INI-010')])])).ok).toBe(true)
     expect(verifierPassageInitiative(enArbitrage, 'decidee', VIDE).ok).toBe(true)
   })
 
   it('la transition interdite est signalée avant le verrou des ADR', () => {
-    const verdict = verifierPassageInitiative(initiative({ statut: 'en_instruction' }), 'decidee', sans([adr('ADR-034', 'propose', [bloquant()])]))
+    const verdict = verifierPassageInitiative(initiative({ statut: 'en_instruction' }), 'decidee', sans([adr('ADR-034', 'soumise', [bloquant()])]))
     expect(verdict).toEqual({ ok: false, erreur: { code: 'transition_interdite', type: 'initiative', de: 'en_instruction', vers: 'decidee' } })
   })
 
   it('le verrou ne s’applique qu’au passage en decidee', () => {
-    const contexte = sans([adr('ADR-034', 'propose', [bloquant()])])
+    const contexte = sans([adr('ADR-034', 'soumise', [bloquant()])])
     expect(verifierPassageInitiative(enArbitrage, 'en_instruction', contexte).ok).toBe(true)
     expect(verifierPassageInitiative(enArbitrage, 'abandonnee', contexte).ok).toBe(true)
   })
 
   it('une initiative enregistrée comme décidée avec un ADR bloquant proposé est incohérente', () => {
     const decidee = initiative({ statut: 'decidee' })
-    expect(erreursCoherence(decidee, sans([adr('ADR-034', 'propose', [bloquant()])]))).toEqual([
+    expect(erreursCoherence(decidee, sans([adr('ADR-034', 'soumise', [bloquant()])]))).toEqual([
       { code: 'adr_bloquant_non_tranche', initiative: 'INI-009', adrs: ['ADR-034'] },
     ])
-    expect(erreursCoherence(decidee, sans([adr('ADR-034', 'accepte', [bloquant()])]))).toEqual([])
+    expect(erreursCoherence(decidee, sans([adr('ADR-034', 'acceptee', [bloquant()])]))).toEqual([])
   })
 })
 
@@ -76,15 +76,15 @@ describe('non-conformité acceptée', () => {
   const accepteeParAdr = (statut: string, cible = 'NC-014') => adr('ADR-034', statut, [{ type: 'accepte', cible, dateRevue: '2027-06-01' }])
 
   it('exige un ADR accepté qui cible la NC', () => {
-    expect(erreursCoherence(nc({ statut: 'acceptee' }), sans([accepteeParAdr('accepte')]))).toEqual([])
+    expect(erreursCoherence(nc({ statut: 'acceptee' }), sans([accepteeParAdr('acceptee')]))).toEqual([])
   })
 
-  it.each(['brouillon', 'propose', 'refuse', 'remplace', 'deprecie'])('refuse si l’ADR est %s', (statut) => {
+  it.each(['brouillon', 'soumise', 'rejetee', 'remplacee', 'depreciee'])('refuse si l’ADR est %s', (statut) => {
     expect(erreursCoherence(nc({ statut: 'acceptee' }), sans([accepteeParAdr(statut)]))).toEqual([{ code: 'nc_acceptee_sans_adr', nc: 'NC-014' }])
   })
 
   it('refuse si l’ADR accepté cible une autre NC, ou s’il n’y a aucun ADR', () => {
-    expect(erreursCoherence(nc({ statut: 'acceptee' }), sans([accepteeParAdr('accepte', 'NC-099')])).map((e) => e.code)).toEqual(['nc_acceptee_sans_adr'])
+    expect(erreursCoherence(nc({ statut: 'acceptee' }), sans([accepteeParAdr('acceptee', 'NC-099')])).map((e) => e.code)).toEqual(['nc_acceptee_sans_adr'])
     expect(erreursCoherence(nc({ statut: 'acceptee' }), VIDE).map((e) => e.code)).toEqual(['nc_acceptee_sans_adr'])
   })
 
@@ -119,7 +119,7 @@ describe('contrôle global', () => {
   })
 
   it('les types sans règle propre ne remontent que leurs erreurs de liens', () => {
-    expect(erreursCoherence(adr('ADR-034', 'propose', [bloquant()]), VIDE)).toEqual([])
+    expect(erreursCoherence(adr('ADR-034', 'soumise', [bloquant()]), VIDE)).toEqual([])
   })
 })
 

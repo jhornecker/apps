@@ -1,8 +1,9 @@
-import { err, ok, TYPES_OBJET, type DateIso, type NiveauCapacite, type Result, type TypeObjet } from '@cadre/domaine'
+import { err, objetVisible, ok, TYPES_OBJET, type DateIso, type NiveauCapacite, type Result, type TypeObjet } from '@cadre/domaine'
 import { estDecidable, validation, type ErreurCommande } from '../commandes/commun.ts'
 import type { ResumeObjet } from '../ports/index-objets.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { DepsRequete } from './commun.ts'
+import { extensionsActives } from '../extensions.ts'
 
 export const REFERENCES_MAX = 20
 export const REFERENCES_DEFAUT = 10
@@ -62,7 +63,7 @@ export const chercherReferences =
     if (entree.types.length === 0 || entree.types.length > TYPES_OBJET.length || new Set(entree.types).size !== entree.types.length) {
       return err(validation('types', 'types_invalides'))
     }
-    if (entree.pour === 'ordre_du_jour' && entree.types.some((t) => t !== 'adr' && t !== 'initiative')) return err(validation('types', 'types_invalides'))
+    if (entree.pour === 'ordre_du_jour' && entree.types.some((t) => t !== 'decision' && t !== 'initiative')) return err(validation('types', 'types_invalides'))
     const limite = Math.min(Math.max(entree.limite ?? REFERENCES_DEFAUT, 1), REFERENCES_MAX)
     const statuts = entree.statuts === undefined || entree.statuts.length === 0 ? undefined : new Set(entree.statuts)
     const q = normaliser(texte)
@@ -72,24 +73,28 @@ export const chercherReferences =
     for (const type of entree.types) {
       for (const r of await deps.index.lister(type)) {
         if (statuts !== undefined && !statuts.has(r.statut)) continue
+        if ((type === 'decision' || type === 'instance') && !extensionsActives(deps).includes('architecture')) {
+          const o = await deps.index.lire(r.id)
+          if (o !== null && !objetVisible(o as { type: string; typeDecision?: string; typeInstance?: string }, extensionsActives(deps))) continue
+        }
         if (type === 'capacite' && entree.niveaux !== undefined) {
           const capacite = await deps.index.lire(r.id)
           if (capacite?.type !== 'capacite' || !entree.niveaux.includes(capacite.niveau)) continue
         }
         if (entree.pour === 'ordre_du_jour') {
           if (type === 'initiative' && (r.statut === 'cloturee' || r.statut === 'abandonnee')) continue
-          if (type === 'adr') {
+          if (type === 'decision') {
             const adr = await deps.index.lire(r.id)
-            if (adr?.type !== 'adr' || !estDecidable(adr)) continue
+            if (adr?.type !== 'decision' || !estDecidable(adr)) continue
           }
         }
         let resume: ResumeReference = r
         let autres: string[] = []
-        if (type === 'revue') {
+        if (type === 'instance') {
           const revue = await deps.index.lire(r.id)
-          if (revue?.type === 'revue') {
-            resume = { ...r, date: revue.date, instance: revue.instance }
-            autres = [...formesDeDate(revue.date), normaliser(revue.instance.replaceAll('_', ' '))]
+          if (revue?.type === 'instance') {
+            resume = { ...r, date: revue.date, instance: revue.organe ?? revue.typeInstance }
+            autres = [...formesDeDate(revue.date), normaliser((revue.organe ?? revue.typeInstance).replaceAll('_', ' '))]
           }
         }
         candidats.push({ resume, cle: normaliser(r.id), titre: normaliser(r.titre), id: r.id, autres })

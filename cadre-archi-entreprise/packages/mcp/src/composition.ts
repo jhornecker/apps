@@ -3,6 +3,7 @@ import {
   ParametrageNotificationsMemoire, RenduFactice, StockageDocumentsMemoire, ZonePreparationMemoire,
   type DepotObjets, type DepsApplication, type Horloge, type Identite, type Index, type JournalAcces, type Registre,
 } from '@cadre/application'
+import type { Extension } from '@cadre/domaine'
 import { DepotLectureSeule } from './depot-lecture-seule.ts'
 
 /**
@@ -13,7 +14,7 @@ import { DepotLectureSeule } from './depot-lecture-seule.ts'
  * seule, index, horloge, journal des refus) ; les autres sont des adaptateurs **inertes** (en mémoire, jamais joints à l'extérieur) :
  * le registre ne lance que des use cases de lecture, qui ne les touchent pas.
  */
-export const fabriqueRegistre = (base: { depot: DepotObjets; index: Index; horloge: Horloge; journal: JournalAcces }) => {
+export const fabriqueRegistre = (base: { depot: DepotObjets; index: Index; horloge: Horloge; journal: JournalAcces; extensions?: readonly Extension[] | undefined }) => {
   const inertes = {
     documents: new StockageDocumentsMemoire(),
     preparation: new ZonePreparationMemoire(),
@@ -28,7 +29,7 @@ export const fabriqueRegistre = (base: { depot: DepotObjets; index: Index; horlo
   }
   const depot = new DepotLectureSeule(base.depot)
   return (identite: Identite): Registre => {
-    const deps: DepsApplication = { ...inertes, depot, index: base.index, horloge: base.horloge, journal: base.journal, identite }
+    const deps: DepsApplication = { ...inertes, depot, index: base.index, horloge: base.horloge, journal: base.journal, identite, extensions: base.extensions }
     return creerRegistre(composerUseCases(deps))
   }
 }

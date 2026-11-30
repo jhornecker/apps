@@ -33,13 +33,13 @@ describe('format', () => {
   })
 
   it('écrit des clés snake_case dans l\'ordre du schéma, dates en texte', () => {
-    const texte = serialiser(Objet.parse(EXEMPLES.adr))
+    const texte = serialiser(Objet.parse(EXEMPLES.decision))
     expect(texte).toContain('cree_le: 2026-11-20')
     expect(texte).toContain('requis_avant: REV-2026-12')
     expect(texte).not.toMatch(/creeLe|requisAvant/)
     const cles = [...texte.matchAll(/^([a-z_]+):/gm)].map((m) => m[1])
     expect(cles.indexOf('titre')).toBeLessThan(cles.indexOf('cree_le'))
-    expect(serialiser(Objet.parse(EXEMPLES.adr))).toBe(texte)
+    expect(serialiser(Objet.parse(EXEMPLES.decision))).toBe(texte)
   })
 
   it('sépare l\'en-tête et le corps, même vide', () => {

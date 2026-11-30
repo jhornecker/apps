@@ -1,4 +1,4 @@
-import { ok, type Adr, type AdrId, type Objet, type PieceJointe, type Result, type Revue, type RevId } from '@cadre/domaine'
+import { ok, type Decision, type DecisionId, type Objet, type PieceJointe, type Result, type Instance, type InstanceId } from '@cadre/domaine'
 import { charger, enEcriture, enregistrer, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { TYPES_AUTORISES } from '../documents/pieces-jointes.ts'
 import type { DonneesAdr, DonneesPackRevue, RenduDocuments } from '../ports/rendu-documents.ts'
@@ -30,7 +30,7 @@ const sections = (corps: string): Map<string, string> => {
 }
 
 /** Faits d'un ADR : sections du corps, initiative décidée, règles évaluées en écart sur cette initiative. */
-const donneesAdr = async (deps: DepsEcriture, adr: Adr): Promise<DonneesAdr> => {
+const donneesAdr = async (deps: DepsEcriture, adr: Decision): Promise<DonneesAdr> => {
   const lien = adr.liens.find((l) => l.type === 'decide_pour')
   let initiative: string | undefined
   let regles: { id: string; titre: string }[] = []
@@ -57,7 +57,7 @@ const donneesAdr = async (deps: DepsEcriture, adr: Adr): Promise<DonneesAdr> => 
  * Joint le fichier rendu à l'objet. Une pièce de même nom est remplacée (l'ancien fichier part une fois l'écriture réussie).
  * L'objet est relu sous verrou : le rendu, lent, se fait avant.
  */
-const joindre = async (deps: DepsRendu, id: AdrId | RevId, type: 'adr' | 'revue', nom: string, contenu: Uint8Array, auteur: string): Promise<Result<PieceJointe, ErreurCommande>> =>
+const joindre = async (deps: DepsRendu, id: DecisionId | InstanceId, type: 'decision' | 'instance', nom: string, contenu: Uint8Array, auteur: string): Promise<Result<PieceJointe, ErreurCommande>> =>
   enEcriture(async () => {
     const objet = await charger(deps.depot, id, type)
     if (!objet.ok) return objet
@@ -77,14 +77,14 @@ const joindre = async (deps: DepsRendu, id: AdrId | RevId, type: 'adr' | 'revue'
 /** Slide de décision d'un ADR (contexte, options, décision proposée, conséquences, règles en écart), jointe à l'ADR. */
 export const genererSlideDecision =
   (deps: DepsRendu) =>
-  async (entree: { adr: AdrId }): Promise<Result<PieceJointe, ErreurCommande>> => {
+  async (entree: { adr: DecisionId }): Promise<Result<PieceJointe, ErreurCommande>> => {
     const acces = autoriser(deps, 'genererSlideDecision', entree.adr)
     if (!acces.ok) return acces
-    const adr = await charger(deps.depot, entree.adr, 'adr')
+    const adr = await charger(deps.depot, entree.adr, 'decision')
     if (!adr.ok) return adr
     const rendu = await deps.rendu.slideDecision({ adr: await donneesAdr(deps, adr.valeur) })
     if (!rendu.ok) return rendu
-    return joindre(deps, adr.valeur.id, 'adr', `decision-${adr.valeur.id}.pptx`, rendu.valeur, acces.valeur.id)
+    return joindre(deps, adr.valeur.id, 'decision', `decision-${adr.valeur.id}.pptx`, rendu.valeur, acces.valeur.id)
   }
 
 /**
@@ -93,16 +93,16 @@ export const genererSlideDecision =
  */
 export const genererPackRevue =
   (deps: DepsRendu) =>
-  async (entree: { revue: RevId }): Promise<Result<PieceJointe, ErreurCommande>> => {
+  async (entree: { revue: InstanceId }): Promise<Result<PieceJointe, ErreurCommande>> => {
     const acces = autoriser(deps, 'genererPackRevue', entree.revue)
     if (!acces.ok) return acces
-    const revue = await charger(deps.depot, entree.revue, 'revue')
+    const revue = await charger(deps.depot, entree.revue, 'instance')
     if (!revue.ok) return revue
-    const r: Revue = revue.valeur
+    const r: Instance = revue.valeur
 
-    const inscrits: { adr: Adr; ordre: number; dureeMin: number | null }[] = []
-    for (const o of await deps.depot.lister('adr')) {
-      if (o.type !== 'adr') continue
+    const inscrits: { adr: Decision; ordre: number; dureeMin: number | null }[] = []
+    for (const o of await deps.depot.lister('decision')) {
+      if (o.type !== 'decision') continue
       const lien = o.liens.find((l) => l.type === 'inscrit_a' && l.cible === r.id)
       if (lien?.type === 'inscrit_a') inscrits.push({ adr: o, ordre: lien.ordre ?? 0, dureeMin: lien.dureeMin })
     }
@@ -111,7 +111,7 @@ export const genererPackRevue =
 
     // Rang continu : les ADR dans leur ordre inscrit, puis les initiatives traitées.
     const sujets: DonneesPackRevue['sujets'][number][] = inscrits.map((i, n) => ({
-      ordre: n + 1, id: i.adr.id, type: 'adr', titre: i.adr.titre, dureeMin: i.dureeMin ?? undefined, decideur: i.adr.decideur, statut: i.adr.statut,
+      ordre: n + 1, id: i.adr.id, type: 'decision', titre: i.adr.titre, dureeMin: i.dureeMin ?? undefined, decideur: i.adr.decideur, statut: i.adr.statut,
     }))
     for (const l of r.liens) {
       if (l.type !== 'traite') continue
@@ -120,10 +120,10 @@ export const genererPackRevue =
     }
 
     const rendu = await deps.rendu.packRevue({
-      revue: { id: r.id, titre: r.titre, instance: r.instance, date: r.date, dureeMin: r.dureeMin, membres: r.membres },
+      revue: { id: r.id, titre: r.titre, instance: r.organe ?? r.typeInstance, date: r.date, dureeMin: r.dureeMin, membres: r.membres },
       sujets,
       adrs,
     })
     if (!rendu.ok) return rendu
-    return joindre(deps, r.id, 'revue', `pack-${r.id}.pptx`, rendu.valeur, acces.valeur.id)
+    return joindre(deps, r.id, 'instance', `pack-${r.id}.pptx`, rendu.valeur, acces.valeur.id)
   }

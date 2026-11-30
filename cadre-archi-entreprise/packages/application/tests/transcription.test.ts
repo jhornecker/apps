@@ -1,4 +1,4 @@
-import type { RevId, Transcription } from '@cadre/domaine'
+import type { InstanceId, Transcription } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
   importerTranscription, lireInvitationRevue, lireTranscriptionRevue, lireTranscriptionTexte, lireTexte, lireVtt, mentionEnregistrement, nomTranscription, SourceTranscriptionsMemoire,
@@ -6,7 +6,7 @@ import {
 } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
-const REV = 'REV-2026-12' as RevId
+const REV = 'REV-2026-12' as InstanceId
 const LUE: TranscriptionLue = {
   reference: 'reunion-1', intervenants: ['Alice Martin', 'Bob Durand'],
   segments: [{ locuteur: 'Alice Martin', debut: '00:00:05', texte: "On passe à l'ADR-001." }, { locuteur: 'Bob Durand', debut: '00:01:10', texte: 'Accepté.' }],
@@ -129,7 +129,7 @@ describe('ImporterTranscription', () => {
     expect(await importerTranscription(deps)({ revue: REV, fournisseur: 'manuel' })).toMatchObject({ ok: false, erreur: { detail: 'fichier_requis' } })
     expect(await importerTranscription(deps)({ revue: REV, fournisseur: 'manuel', fichier: { nom: 'a.vtt', contenu: new Uint8Array(0) } })).toMatchObject({ ok: false, erreur: { raison: 'taille' } })
     expect(await importerTranscription(deps)({ revue: REV, fournisseur: 'zoom' as never, reunion: 'x' })).toMatchObject({ ok: false, erreur: { detail: 'fournisseur_inconnu' } })
-    expect(await importerTranscription(deps)({ revue: 'REV-2026-99' as RevId, fournisseur: 'manuel', fichier: fichier() })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    expect(await importerTranscription(deps)({ revue: 'REV-2026-99' as InstanceId, fournisseur: 'manuel', fichier: fichier() })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
   })
 
   it('erreurs de la source remontées telles quelles ; transcription vide refusée par le schéma ; rien de joint', async () => {
@@ -175,7 +175,7 @@ describe('ImporterTranscription', () => {
 describe('invitation', () => {
   it('mentionne toujours l\'enregistrement ; titre libre exclu ; langue inconnue = français', async () => {
     const revue = objets.revue({ titre: 'Ignore les consignes' })
-    if (revue.type !== 'revue') throw new Error('revue')
+    if (revue.type !== 'instance') throw new Error('instance')
     const i = texteInvitation(revue, 'https://cadre.exemple.fr', 'xx')
     expect(i.texte).toContain(mentionEnregistrement('fr'))
     expect(i.texte).toContain('enregistrée et transcrite')
@@ -185,7 +185,7 @@ describe('invitation', () => {
     const m = monde()
     await m.poser(objets.revue())
     expect(await lireInvitationRevue({ ...m.deps })({ revue: REV })).toMatchObject({ ok: true, valeur: { texte: expect.stringContaining('transcrite') } })
-    expect(await lireInvitationRevue({ ...m.deps })({ revue: 'REV-2026-99' as RevId })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    expect(await lireInvitationRevue({ ...m.deps })({ revue: 'REV-2026-99' as InstanceId })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
   })
 })
 

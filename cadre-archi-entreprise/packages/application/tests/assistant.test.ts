@@ -131,7 +131,7 @@ describe('GenererBrouillonAdr', () => {
     const { m, deps } = avec(new AssistantFactice(['{}']))
     await poser(m)
     expect(await genererBrouillonAdr(deps)(base)).toMatchObject({ ok: false, erreur: { detail: 'sortie_assistant_invalide' } })
-    expect(await m.depot.lister('adr')).toHaveLength(0)
+    expect(await m.depot.lister('decision')).toHaveLength(0)
     const porteur = avec(new AssistantFactice([sortieAdr]), ['porteur'])
     await poser(porteur.m)
     expect(await genererBrouillonAdr(porteur.deps)(base)).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })

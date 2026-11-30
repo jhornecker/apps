@@ -32,7 +32,7 @@ const demarrer = async (avecTeams = true, assistant?: AssistantFactice) => {
   })
   const post = (usecase: string, payload: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: payload as object })
   const get = (url: string, qui = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
-  const revue = (await post('planifierRevue', { instance: 'design_authority', date: '2026-12-03', dureeMin: 90 })).json().id as string
+  const revue = (await post('planifierRevue', { organe: 'design_authority', date: '2026-12-03', dureeMin: 90 })).json().id as string
   return { post, get, revue, depot }
 }
 const valider = async (d: Awaited<ReturnType<typeof demarrer>>) => d.post('validerOrdreDuJour', { revue: d.revue, sujets: [] })
@@ -44,9 +44,9 @@ describe('transcription des revues (API)', () => {
     const r = await d.post('importerTranscription', { revue: d.revue, fournisseur: 'manuel', fichier: { nom: 'seance.txt', contenuBase64: b64('Alice: Bonjour\nBob: Accepté') } })
     expect(r.statusCode).toBe(200)
     expect(r.json()).toMatchObject({ transcription: { fournisseur: 'manuel', nombreSegments: 2, intervenants: ['Alice', 'Bob'] }, piece: { nom: `transcription-${d.revue}.md` } })
-    const lu = await d.get(`/revues/${d.revue}/transcription`, 'decideur')
+    const lu = await d.get(`/instances/${d.revue}/transcription`, 'decideur')
     expect(lu.json()).toMatchObject({ vue: { transcription: { revue: d.revue, segments: [{ texte: 'Bonjour' }, { texte: 'Accepté' }] } } })
-    expect((await d.get(`/revues/${d.revue}/invitation`)).json().texte).toContain('enregistrée et transcrite')
+    expect((await d.get(`/instances/${d.revue}/invitation`)).json().texte).toContain('enregistrée et transcrite')
     expect((await d.get('/transcriptions/fournisseurs')).json()).toEqual({ fournisseurs: ['teams', 'manuel'], defaut: 'teams' })
   })
 
@@ -70,10 +70,10 @@ describe('transcription des revues (API)', () => {
     }
     expect((await d.post('importerTranscription', { ...corps, revue: 'REV-2026-99' })).statusCode).toBe(404)
     expect((await d.post('importerTranscription', { ...corps, fichier: { nom: 'a.exe', contenuBase64: b64('x') } })).statusCode).toBe(422)
-    expect((await d.get(`/revues/${d.revue}/transcription`, 'porteur')).statusCode).toBe(403)
-    expect((await d.get(`/revues/${d.revue}/invitation`, 'decideur')).statusCode).toBe(403)
-    expect((await d.get('/revues/REV-2026-99/transcription')).statusCode).toBe(404)
-    expect((await d.get(`/revues/${d.revue}/transcription`)).json()).toEqual({ vue: null })
+    expect((await d.get(`/instances/${d.revue}/transcription`, 'porteur')).statusCode).toBe(403)
+    expect((await d.get(`/instances/${d.revue}/invitation`, 'decideur')).statusCode).toBe(403)
+    expect((await d.get('/instances/REV-2026-99/transcription')).statusCode).toBe(404)
+    expect((await d.get(`/instances/${d.revue}/transcription`)).json()).toEqual({ vue: null })
   })
 })
 
@@ -87,7 +87,7 @@ describe('issues et actions proposées (API)', () => {
   it('propose, valide (architecte) puis applique (décideur) ; le statut ne change qu\'à l\'application', async () => {
     const d = await demarrer(true, new AssistantFactice([SORTIE]))
     await valider(d)
-    await d.depot.ecrire(Objet.parse({ ...COMMUN, id: 'ADR-001', type: 'adr', statut: 'propose', decideur: 'DSI', titre: 'Choix du SaaS', liens: [{ type: 'inscrit_a', cible: d.revue, ordre: 1, dureeMin: null, issue: null }] }), 'x')
+    await d.depot.ecrire(Objet.parse({ ...COMMUN, id: 'ADR-001', type: 'decision', typeDecision: 'adr', statut: 'soumise', decideur: 'DSI', titre: 'Choix du SaaS', liens: [{ type: 'inscrit_a', cible: d.revue, ordre: 1, dureeMin: null, issue: null }] }), 'x')
     const fichier = { nom: 's.txt', contenuBase64: b64('Alice: Bonjour\nBob: Nous acceptons. Dominique enverra le compte rendu.') }
     expect((await d.post('importerTranscription', { revue: d.revue, fournisseur: 'manuel', fichier })).statusCode).toBe(200)
     const p = await d.post('proposerIssuesDepuisTranscription', { revue: d.revue })
@@ -98,7 +98,7 @@ describe('issues et actions proposées (API)', () => {
     expect((await d.post('appliquerIssuesRetenues', { revue: d.revue }, 'arch')).statusCode).toBe(403)
     const a = await d.post('appliquerIssuesRetenues', { revue: d.revue }, 'decideur')
     expect(a.json()).toEqual({ appliquees: ['ADR-001'], refusees: [] })
-    expect((await d.get(`/revues/${d.revue}/propositions`, 'decideur')).json()).toMatchObject({ vue: { obsolete: false, propositions: { issues: [{ statut: 'appliquee' }] } } })
+    expect((await d.get(`/instances/${d.revue}/propositions`, 'decideur')).json()).toMatchObject({ vue: { obsolete: false, propositions: { issues: [{ statut: 'appliquee' }] } } })
   })
 
   it('mode dégradé sans assistant ; 400, 403, 404, 409', async () => {
@@ -113,8 +113,8 @@ describe('issues et actions proposées (API)', () => {
     for (const corps of [{ revue: d.revue, issues: [], actions: [], extra: 1 }, { revue: '../x', issues: [], actions: [] }, { revue: d.revue, issues: [{ adr: 'ADR-001', decision: 'peut-etre' }], actions: [] }]) {
       expect((await d.post('validerPropositionsRevue', corps)).statusCode, JSON.stringify(corps)).toBe(400)
     }
-    expect((await d.get(`/revues/${d.revue}/propositions`, 'lecteur')).statusCode).toBe(403)
-    expect((await d.get(`/revues/${d.revue}/propositions`)).json()).toEqual({ vue: null })
+    expect((await d.get(`/instances/${d.revue}/propositions`, 'lecteur')).statusCode).toBe(403)
+    expect((await d.get(`/instances/${d.revue}/propositions`)).json()).toEqual({ vue: null })
   })
 })
 
@@ -122,7 +122,7 @@ describe('commentaires importés (API)', () => {
   it('importe un passage sur un ADR inscrit, ignore un doublon, refuse hors revue ; 400, 403', async () => {
     const d = await demarrer()
     await valider(d)
-    await d.depot.ecrire(Objet.parse({ ...COMMUN, id: 'ADR-001', type: 'adr', statut: 'propose', decideur: 'DSI', titre: 'Choix du SaaS', liens: [{ type: 'inscrit_a', cible: d.revue, ordre: 1, dureeMin: null, issue: null }] }), 'x')
+    await d.depot.ecrire(Objet.parse({ ...COMMUN, id: 'ADR-001', type: 'decision', typeDecision: 'adr', statut: 'soumise', decideur: 'DSI', titre: 'Choix du SaaS', liens: [{ type: 'inscrit_a', cible: d.revue, ordre: 1, dureeMin: null, issue: null }] }), 'x')
     await d.post('importerTranscription', { revue: d.revue, fournisseur: 'manuel', fichier: { nom: 's.txt', contenuBase64: b64('Alice: Bonjour\nBob: Nous acceptons.') } })
     const corps = { revue: d.revue, commentaires: [{ objet: 'ADR-001', segments: [2], note: 'Décision actée' }] }
     expect((await d.post('importerCommentaires', corps)).json()).toEqual({ importes: [{ objet: 'ADR-001', segments: [2] }], ignores: [] })

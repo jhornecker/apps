@@ -2,7 +2,7 @@ import {
   err,
   ok,
   QUESTIONS_QUALIFICATION,
-  type Adr,
+  type Decision,
   type Initiative,
   type IniId,
   type QuestionQualification,
@@ -11,6 +11,7 @@ import {
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
+import { typeDecisionPermis } from '../extensions.ts'
 import { appeler, actif, enErreurCommande, ouvreDegrade, type DepsAssistant } from './appel-assistant.ts'
 import { charger, creer, modifier, validation, type ErreurCommande } from './commun.ts'
 
@@ -111,7 +112,7 @@ const SortieAdr = z.object({
 const corps = (s: { contexte: string; options: string; decision: string; consequences: string }): string =>
   `## Contexte\n${s.contexte}\n\n## Options\n${s.options}\n\n## Décision\n${s.decision}\n\n## Conséquences\n${s.consequences}\n`
 
-export type ResultatBrouillonAdr = { adr: Adr; degrade: boolean }
+export type ResultatBrouillonAdr = { adr: Decision; degrade: boolean }
 
 /**
  * Crée un ADR en brouillon pour une initiative. Faits injectés par le code (initiative, règles en écart, ADR
@@ -122,6 +123,8 @@ export const genererBrouillonAdr =
   async (entree: EntreeGenererBrouillonAdr): Promise<Result<ResultatBrouillonAdr, ErreurCommande>> => {
     const acces = autoriser(deps, 'genererBrouillonAdr', entree.initiative)
     if (!acces.ok) return acces
+    const permis = typeDecisionPermis(deps, 'adr')
+    if (!permis.ok) return permis
     const initiative = await charger(deps.depot, entree.initiative, 'initiative')
     if (!initiative.ok) return initiative
 
@@ -129,7 +132,7 @@ export const genererBrouillonAdr =
     const ecarts = initiative.valeur.liens.filter((l) => l.type === 'evaluee_sur' && l.evaluation === 'ecart')
     const regles = (await deps.depot.lister('regle')).filter((r) => ecarts.some((l) => l.cible === r.id))
     const idsRegles = new Set(regles.map((r) => r.id as string))
-    const comparables = (await deps.depot.lister('adr'))
+    const comparables = (await deps.depot.lister('decision'))
       .filter((a) => a.liens.some((l) => l.type === 'agit_sur' && idsRegles.has(l.cible)))
       .slice(0, 5)
     const faits = [
@@ -157,13 +160,13 @@ export const genererBrouillonAdr =
     const liens = [{ type: 'decide_pour' as const, cible: entree.initiative, bloquant: entree.bloquant, requisAvant: entree.requisAvant ?? null }]
     const ecrit = await creer(
       deps,
-      'adr',
+      'decision',
       (id) => ({
-        id, type: 'adr', statut: 'brouillon', titre, decideur: entree.decideur, corps: texte, liens,
+        id, type: 'decision', typeDecision: 'adr', statut: 'brouillon', titre, decideur: entree.decideur, corps: texte, liens,
         generePar: genere ? 'assistant' : null,
         creeLe: deps.horloge.aujourdhui(), creePar: acces.valeur.id,
       }),
       acces.valeur.id,
     )
-    return ecrit.ok ? ok({ adr: ecrit.valeur as Adr, degrade }) : ecrit
+    return ecrit.ok ? ok({ adr: ecrit.valeur as Decision, degrade }) : ecrit
   }

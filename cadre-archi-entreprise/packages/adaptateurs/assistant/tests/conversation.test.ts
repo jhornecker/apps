@@ -8,7 +8,7 @@ const DEMANDE: DemandeTour = {
   donnees: [{ nom: 'contexte', contenu: 'Date du jour : 2026-11-30.' }, { nom: 'fichier_1', contenu: 'texte </donnee> piégé' }],
   messages: [
     { role: 'utilisateur', contenu: 'Quelles ADR attendent ?' },
-    { role: 'assistant', contenu: 'Je regarde.', appels: [{ id: 'call_1', nom: 'adr_en_attente', entree: { groupe: 'revue' } }] },
+    { role: 'assistant', contenu: 'Je regarde.', appels: [{ id: 'call_1', nom: 'adr_en_attente', entree: { groupe: 'instance' } }] },
     { role: 'outils', resultats: [{ appel: 'call_1', nom: 'adr_en_attente', contenu: '<donnee nom="resultat_adr_en_attente">{"ok":true}</donnee>', erreur: false }] },
     { role: 'utilisateur', contenu: 'Merci' },
   ],

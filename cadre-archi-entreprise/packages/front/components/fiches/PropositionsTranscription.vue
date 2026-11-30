@@ -52,7 +52,7 @@ const preparer = (v: Vue | null): void => {
 const charger = async (): Promise<void> => {
   if (!peutVoir.value) return
   try {
-    vue.value = (await api.lire<{ vue: Vue | null }>(`revues/${props.revue}/propositions`)).vue
+    vue.value = (await api.lire<{ vue: Vue | null }>(`instances/${props.revue}/propositions`)).vue
     preparer(vue.value)
   } catch {
     erreur.value = t('transcription.erreur_chargement')

@@ -1,6 +1,8 @@
 import {
+  type TypeInstance,
   err, champsModifiables, champsModifiablesDansEtat, estModifiable, ok, TYPES_A_COMMANDE_DEDIEE, typeDepuisId, type Objet, type ObjetId, type Result, type TypeObjet,
 } from '@cadre/domaine'
+import { typeInstancePermis } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { contenuStable, empreinteObjet } from './empreinte.ts'
@@ -77,8 +79,14 @@ export const modifierObjet =
       if (entree.empreinte !== undefined && entree.empreinte !== empreinteObjet(objet)) return err({ code: 'conflit_modification', id: objet.id })
 
       const fusion = { ...objet, ...entree.champs }
-      // Un ADR proposé ou décidé garde son texte (même règle que `proposerAdr`) : on ne le vide pas par la modification.
-      if (objet.type === 'adr' && objet.statut !== 'brouillon' && typeof entree.champs['corps'] === 'string' && entree.champs['corps'].trim() === '') return err(validation('corps', 'adr_sans_texte'))
+      // RG-DEC-02 : on ne change pas une instance ou une décision vers un type réservé à une extension inactive.
+      const typeInstance: unknown = (fusion as Record<string, unknown>)['typeInstance']
+      if (objet.type === 'instance' && typeof typeInstance === 'string') {
+        const permis = typeInstancePermis(deps, typeInstance as TypeInstance)
+        if (!permis.ok) return permis
+      }
+      // Un ADR proposé ou décidé garde son texte (même règle que `soumettreDecision`) : on ne le vide pas par la modification.
+      if (objet.type === 'decision' && objet.statut !== 'brouillon' && typeof entree.champs['corps'] === 'string' && entree.champs['corps'].trim() === '') return err(validation('corps', 'decision_sans_texte'))
       const prepare = await preparer(deps, fusion, utilisateur.id)
       if (!prepare.ok) return prepare
       // Sans changement réel (comparaison après normalisation par le schéma) : rien n'est écrit, pas même une version d'historique.

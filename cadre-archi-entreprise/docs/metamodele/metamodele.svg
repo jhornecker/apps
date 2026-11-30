@@ -70,9 +70,9 @@
   <rect x="40" y="990" width="330" height="168" rx="16" fill="#ffffff" stroke="#b9770e" stroke-width="3"/>
   <rect x="40" y="990" width="330" height="46" rx="16" fill="#b9770e"/>
   <rect x="40" y="1020" width="330" height="16" fill="#b9770e"/>
-  <text x="58" y="1021" font-size="22" font-weight="700" fill="#ffffff">Revue d'architecture</text>
+  <text x="58" y="1021" font-size="22" font-weight="700" fill="#ffffff">Instance</text>
   <text x="354" y="1020" font-size="14" text-anchor="end" fill="#ffffff" opacity="0.9">Démarche</text>
-  <text x="58" y="1062" font-size="15" fill="#5b6475" font-family="ui-monospace, Menlo, monospace">REV-AAAA-nn</text>
+  <text x="58" y="1062" font-size="15" fill="#5b6475" font-family="ui-monospace, Menlo, monospace">INS-nn</text>
   <text x="58" y="1088" font-size="13" font-weight="700" fill="#5b6475" letter-spacing="0.06em">CYCLE DE VIE</text>
   <text x="58" y="1110" font-size="15" fill="#1d2433">Planifiée › Ordre du jour validé</text>
   <text x="58" y="1132" font-size="15" fill="#1d2433">Tenue › Close</text>
@@ -81,12 +81,12 @@
   <rect x="640" y="780" width="330" height="168" rx="16" fill="#ffffff" stroke="#2f5bea" stroke-width="3"/>
   <rect x="640" y="780" width="330" height="46" rx="16" fill="#2f5bea"/>
   <rect x="640" y="810" width="330" height="16" fill="#2f5bea"/>
-  <text x="658" y="811" font-size="22" font-weight="700" fill="#ffffff">Décision (ADR)</text>
+  <text x="658" y="811" font-size="22" font-weight="700" fill="#ffffff">Décision</text>
   <text x="954" y="810" font-size="14" text-anchor="end" fill="#ffffff" opacity="0.9">Démarche</text>
-  <text x="658" y="852" font-size="15" fill="#5b6475" font-family="ui-monospace, Menlo, monospace">ADR-nnn</text>
+  <text x="658" y="852" font-size="15" fill="#5b6475" font-family="ui-monospace, Menlo, monospace">DEC-nnn</text>
   <text x="658" y="878" font-size="13" font-weight="700" fill="#5b6475" letter-spacing="0.06em">CYCLE DE VIE</text>
-  <text x="658" y="900" font-size="15" fill="#1d2433">Brouillon › Proposé › Accepté</text>
-  <text x="658" y="922" font-size="15" fill="#1d2433">Refusé › Remplacé › Déprécié</text>
+  <text x="658" y="900" font-size="15" fill="#1d2433">Brouillon › Soumise › Acceptée</text>
+  <text x="658" y="922" font-size="15" fill="#1d2433">Rejetée › Remplacée › Dépréciée</text>
 </g>
 <g>
   <rect x="1180" y="70" width="330" height="168" rx="16" fill="#ffffff" stroke="#2f7d6d" stroke-width="3"/>
@@ -129,7 +129,7 @@
 <g><rect x="176" y="535" width="70" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="211" y="555" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">vise</text><text x="211" y="573" text-anchor="middle" font-size="13" fill="#5b6475">niveau</text></g>
 <g><rect x="702" y="346" width="81" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="743" y="366" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">touche</text><text x="743" y="384" text-anchor="middle" font-size="13" fill="#5b6475">nature</text></g>
 <g><rect x="594" y="630" width="127" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="658" y="650" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">evaluee_sur</text><text x="658" y="668" text-anchor="middle" font-size="13" fill="#5b6475">evaluation</text></g>
-<g><rect x="404" y="749" width="181" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="495" y="769" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">decide_pour</text><text x="495" y="787" text-anchor="middle" font-size="13" fill="#5b6475">bloquant, requisAvant</text></g>
+<g><rect x="418" y="753" width="181" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="508" y="773" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">decide_pour</text><text x="508" y="791" text-anchor="middle" font-size="13" fill="#5b6475">bloquant, requisAvant</text></g>
 <g><rect x="406" y="932" width="189" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="500" y="952" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">inscrit_a</text><text x="500" y="970" text-anchor="middle" font-size="13" fill="#5b6475">ordre, dureeMin, issue</text></g>
 <g><rect x="1044" y="668" width="100" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="1094" y="688" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">agit_sur</text><text x="1094" y="706" text-anchor="middle" font-size="13" fill="#5b6475">action</text></g>
 <g><rect x="1033" y="397" width="122" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="1094" y="417" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">modifie</text><text x="1094" y="435" text-anchor="middle" font-size="13" fill="#5b6475">champ, valeur</text></g>

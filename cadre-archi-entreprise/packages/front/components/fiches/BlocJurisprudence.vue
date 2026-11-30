@@ -168,7 +168,7 @@ const proposer = async (): Promise<void> => {
           </template>
           <template #cell-statut="{ ligne }">
             <Pill
-              type="adr"
+              type="decision"
               :code="String(ligne['statut'])"
             />
           </template>
@@ -223,7 +223,7 @@ const proposer = async (): Promise<void> => {
           </template>
           <template #cell-statut="{ ligne }">
             <Pill
-              type="adr"
+              type="decision"
               :code="String(ligne['statut'])"
             />
           </template>
@@ -277,7 +277,7 @@ const proposer = async (): Promise<void> => {
             </template>
             <template #cell-statut="{ ligne }">
               <Pill
-                type="adr"
+                type="decision"
                 :code="String(ligne['statut'])"
               />
             </template>

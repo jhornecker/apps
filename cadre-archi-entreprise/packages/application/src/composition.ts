@@ -3,8 +3,8 @@ import { ajouterCommentaire } from './commandes/ajouter-commentaire.ts'
 import {
   changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle, lierInitiative, renseignerValeur, repondreQualification,
 } from './commandes/initiatives.ts'
-import { deciderAdr, desinscrireAdr, inscrireAdrARevue, proposerAdr, redigerBrouillonAdr, remplacerAdr } from './commandes/adr.ts'
-import { cloreRevue, gererActionRevue, planifierRevue, redigerCompteRendu, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/revues.ts'
+import { deciderAdr, desinscrireAdr, inscrireAdrARevue, soumettreDecision, redigerBrouillonDecision, remplacerAdr } from './commandes/decisions.ts'
+import { cloreRevue, gererActionRevue, planifierRevue, redigerCompteRendu, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/seances.ts'
 import { accepterNcParDerogation, leverNc, ouvrirNc, rattacherNcAGap } from './commandes/non-conformites.ts'
 import { rattacherCapacite } from './commandes/rattacher-capacite.ts'
 import { supprimerCapacite } from './commandes/supprimer-capacite.ts'
@@ -14,12 +14,15 @@ import { rattacherInitiative } from './commandes/rattacher-initiative.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
 import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.ts'
 import { listerLots } from './requetes/lots.ts'
+import { lireAgenda, lireAlertesDecision } from './requetes/registre-decisions.ts'
+import { lireExtensions } from './requetes/extensions.ts'
 import { lireLotsInitiative } from './requetes/lire-lots.ts'
 import type { LecteurParametragePortefeuilles } from './ports/parametrage-portefeuilles.ts'
+import { proposerArbitrage } from './commandes/arbitrage.ts'
 import { gererLien } from './commandes/gerer-lien.ts'
 import { changerStatut } from './commandes/changer-statut.ts'
-import { gererTacheAdr } from './commandes/taches-adr.ts'
-import { adrEnAttente } from './requetes/adr-en-attente.ts'
+import { gererTacheAdr } from './commandes/taches-decision.ts'
+import { decisionsEnAttente } from './requetes/decisions-en-attente.ts'
 import { flash } from './requetes/flash.ts'
 import { lireFiche } from './requetes/fiche.ts'
 import { listerObjets } from './requetes/lister.ts'
@@ -121,13 +124,18 @@ const composerBase = (deps: DepsApplication) => {
     supprimerLot: supprimerLot(deps),
     listerLots: listerLots(deps),
     lireLotsInitiative: lireLotsInitiative(deps),
+    // Décisions et instances (L4-E07)
+    lireAlertesDecision: lireAlertesDecision(deps),
+    lireAgenda: lireAgenda(deps),
+    lireExtensions: lireExtensions(deps),
     // ADR
-    redigerBrouillonAdr: redigerBrouillonAdr(deps),
-    proposerAdr: proposerAdr(deps),
+    redigerBrouillonDecision: redigerBrouillonDecision(deps),
+    soumettreDecision: soumettreDecision(deps),
     inscrireAdrARevue: inscrireAdrARevue(deps),
     desinscrireAdr: desinscrireAdr(deps),
     deciderAdr: deciderAdr(deps),
     remplacerAdr: remplacerAdr(deps),
+    proposerArbitrage: proposerArbitrage(deps),
     // IA embarquée
     qualifierDepuisEdb: qualifierDepuisEdb(deps),
     genererBrouillonAdr: genererBrouillonAdr(deps),
@@ -156,7 +164,7 @@ const composerBase = (deps: DepsApplication) => {
     matriceGaps: matriceGaps(deps),
     carteCapacites: carteCapacites(deps),
     matriceTime: matriceTime(deps),
-    adrEnAttente: adrEnAttente(deps),
+    decisionsEnAttente: decisionsEnAttente(deps),
     rechercher: rechercher(deps),
     chercherReferences: chercherReferences(deps),
     // Import par gabarits

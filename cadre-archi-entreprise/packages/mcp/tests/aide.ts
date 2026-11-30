@@ -10,7 +10,7 @@ const communs = { tags: [], creeLe: '2026-11-20', creePar: 'a.durand', modifieLe
 /** Objets fictifs valides. */
 export const objets = {
   initiative: (surcharge: object = {}) => Objet.parse({ ...communs, id: 'INI-001', type: 'initiative', statut: 'brouillon', categorie: 'evolution', titre: 'Portail distributeur', ...surcharge }),
-  adr: (surcharge: object = {}) => Objet.parse({ ...communs, id: 'ADR-001', type: 'adr', statut: 'brouillon', decideur: 'DSI', titre: 'Choix du SaaS', ...surcharge }),
+  adr: (surcharge: object = {}) => Objet.parse({ ...communs, id: 'ADR-001', type: 'decision', typeDecision: 'adr', statut: 'brouillon', decideur: 'DSI', titre: 'Choix du SaaS', ...surcharge }),
   regle: (surcharge: object = {}) =>
     Objet.parse({
       ...communs, id: 'REG-SAAS-02', type: 'regle', statut: 'active', famille: 'saas', niveau: 'standard_technique',

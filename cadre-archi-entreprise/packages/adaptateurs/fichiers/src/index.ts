@@ -9,6 +9,6 @@ export { ParametrageNotificationsFichiers } from './parametrage-notifications.ts
 export { DepotConversationsFichiers, AleatoireSysteme } from './conversations.ts'
 export { ParametragePortefeuillesFichiers, type OptionsParametragePortefeuilles } from './parametrage-portefeuilles.ts'
 export {
-  ACTIONS_JOURNAL, ETAPES_MIGRATION, etapeInitiatives, migrer,
+  ACTIONS_JOURNAL, ETAPES_MIGRATION, dossiersAMigrer, etapeDecisionsEtInstances, etapeInitiatives, migrer,
   type ActionJournal, type ContexteMigration, type EntreeJournal, type EtapeMigration, type OptionsMigration, type RapportMigration,
 } from './migration.ts'

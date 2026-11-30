@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { RevId } from './id.ts'
+import { InstanceId } from './id.ts'
 import { DateIso } from './temps.ts'
 import { Personne } from './objets/commun.ts'
 
@@ -24,7 +24,7 @@ export type SegmentTranscription = z.infer<typeof SegmentTranscription>
 /** Transcription d'une revue : contrat de livrable (pièce jointe de la revue), pas un type d'objet du référentiel. */
 export const Transcription = z
   .strictObject({
-    revue: RevId,
+    revue: InstanceId,
     fournisseur: FournisseurTranscription,
     reference: z.string().max(200),
     importeLe: DateIso,

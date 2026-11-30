@@ -3,19 +3,19 @@ import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
 import { avecStatutsAtteignables, type ResumeModifiable } from '../commandes/changer-statut.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import { estType, resume, tous, type DepsRequete } from './commun.ts'
+import { estType, resume, tousVisibles, type DepsRequete } from './commun.ts'
 
 /** Colonnes de liste de chaque type (spec, Écrans) : seules ces clés peuvent servir de filtre. */
 export const COLONNES_LISTE = {
   initiative: ['sponsor', 'categorie', 'classement', 'echeance', 'completude', 'portefeuille', 'origine', 'dateSouhaitee'],
-  adr: ['decideur', 'dateDecision'],
+  decision: ['typeDecision', 'decideur', 'typeInstance', 'portefeuille', 'dateDecision'],
   nc: ['gravite', 'source', 'responsable', 'echeance', 'regle', 'concerne'],
   regle: ['famille', 'niveau', 'force', 'verification', 'version'],
   gap: ['priorite'],
   capacite: ['niveau', 'parent', 'responsableMetier', 'criticite'],
   enjeu: ['origine', 'porteur', 'indicateur', 'horizon'],
   application: ['domaine', 'time', 'criticite'],
-  revue: ['instance', 'date'],
+  instance: ['typeInstance', 'organe', 'portefeuille', 'date'],
 } as const satisfies Record<TypeObjet, readonly string[]>
 
 /** `modifiable` : champs que cet utilisateur peut modifier sur place (cellule de la liste), dans l'état actuel de l'objet. */
@@ -67,7 +67,7 @@ export const listerObjets =
     }
 
     const lignes: LigneListe[] = []
-    for (const o of await tous(deps.index, entree.type, entree.statut)) {
+    for (const o of await tousVisibles(deps, entree.type, entree.statut)) {
       if (retenus !== undefined && !retenus.has(o.id)) continue
       const extrait = extraire(o)
       if (Object.entries(entree.filtres ?? {}).some(([cle, valeur]) => extrait[cle] === null || String(extrait[cle]) !== valeur)) continue

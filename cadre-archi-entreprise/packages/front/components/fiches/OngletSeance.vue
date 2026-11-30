@@ -17,7 +17,7 @@ import ZoneMarkdown from '~/components/socle/ZoneMarkdown.vue'
  * Fiche séance : ordre du jour (proposé automatiquement, l'architecte retient et valide), ADR inscrits avec leur issue,
  * clôture avec actions et compte rendu. Les règles (ordre, ADR requis, issues) restent dans les commandes.
  */
-type Sujet = { type: 'adr' | 'initiative'; id: string; titre: string; raisons: string[]; attenteJours?: number; reports: number; signale: boolean }
+type Sujet = { type: 'decision' | 'initiative'; id: string; titre: string; raisons: string[]; attenteJours?: number; reports: number; signale: boolean }
 const props = defineProps<{ fiche: FicheVue }>()
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
@@ -29,7 +29,7 @@ const retenus = ref<Record<string, boolean>>({})
 const message = ref('')
 const occupe = ref(false)
 const decision = ref<{ config: ActionConfig; idObjet: string } | undefined>(undefined)
-const inscrits = computed(() => props.fiche.sections.find((s) => s.cle === 'entrant_inscrit_a_adr')?.lignes ?? [])
+const inscrits = computed(() => props.fiche.sections.find((s) => s.cle === 'entrant_inscrit_a_decision')?.lignes ?? [])
 const cloturee = computed(() => props.fiche.statut === 'close')
 /** Statuts de la séance : l'ordre du jour se valide avant la séance ; on décide et on clôt une fois l'ordre du jour validé. */
 const odjValide = computed(() => props.fiche.statut === 'ordre_du_jour_valide' || props.fiche.statut === 'tenue')
@@ -76,10 +76,10 @@ const retirerInscrit = async (adr: string): Promise<void> => {
 const peutGerer = computed(() => aRole('architecte'))
 /** Écran de recherche (bouton +) : un sujet choisi rejoint la liste proposée, coché, avant validation. */
 /** L'écran de recherche commun, réglé pour l'ordre du jour : ADR décidables et initiatives actives, plusieurs ajouts de suite. */
-const rechercheSujet = { titre: t('seance.ajouter_sujet_titre'), aide: t('seance.ajouter_sujet_aide'), types: ['adr', 'initiative'] as const, pour: 'ordre_du_jour' as const, multiple: true }
+const rechercheSujet = { titre: t('seance.ajouter_sujet_titre'), aide: t('seance.ajouter_sujet_aide'), types: ['decision', 'initiative'] as const, pour: 'ordre_du_jour' as const, multiple: true }
 const ajoute = (r: Reference): void => {
   const type = typeDeId(r.id)
-  if ((type === 'adr' || type === 'initiative') && !propositions.value.some((x) => x.id === r.id)) {
+  if ((type === 'decision' || type === 'initiative') && !propositions.value.some((x) => x.id === r.id)) {
     propositions.value = [...propositions.value, { type, id: r.id, titre: r.titre, raisons: ['ajout_manuel'], reports: 0, signale: false }]
     retenus.value = { ...retenus.value, [r.id]: true }
   }

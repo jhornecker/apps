@@ -1,4 +1,5 @@
-import { TYPES_OBJET, type DateIso, type Objet, type ObjetDuType, type TypeObjet } from '@cadre/domaine'
+import { objetVisible, TYPES_OBJET, type DateIso, type Objet, type ObjetDuType, type TypeObjet } from '@cadre/domaine'
+import { extensionsActives, type DepsExtensions } from '../extensions.ts'
 import type { DepotObjets } from '../ports/depot-objets.ts'
 import type { Horloge } from '../ports/horloge.ts'
 import type { Index, ResumeObjet } from '../ports/index-objets.ts'
@@ -8,7 +9,7 @@ import type { DepsSecurite } from '../securite/autoriser.ts'
  * Dépendances d'une requête : l'index pour tout, l'identité pour le contrôle d'accès. Le dépôt n'est lu que pour
  * l'historique (date de passage d'un ADR à « proposé »), que l'index ne porte pas.
  */
-export type DepsRequete = { index: Index; depot: DepotObjets; horloge: Horloge } & DepsSecurite
+export type DepsRequete = { index: Index; depot: DepotObjets; horloge: Horloge } & DepsSecurite & DepsExtensions
 
 /** Tous les objets d'un type, relus dans l'index. */
 export const tous = async <T extends TypeObjet>(index: Index, type: T, statut?: string): Promise<readonly ObjetDuType<T>[]> => {
@@ -18,6 +19,15 @@ export const tous = async <T extends TypeObjet>(index: Index, type: T, statut?: 
     if (o?.type === type) objets.push(o as ObjetDuType<T>)
   }
   return objets
+}
+
+/**
+ * Tous les objets **visibles** d'un type : une extension inactive ne laisse aucune trace (RG-DEC-02), donc les décisions `adr` et
+ * les instances `revue_architecture` sont exclues tant que l'extension Architecture est inactive (leurs données restent intactes).
+ */
+export const tousVisibles = async <T extends TypeObjet>(deps: DepsExtensions & { index: Index }, type: T, statut?: string): Promise<readonly ObjetDuType<T>[]> => {
+  const extensions = extensionsActives(deps)
+  return (await tous(deps.index, type, statut)).filter((o) => objetVisible(o as { type: string; typeDecision?: string; typeInstance?: string }, extensions))
 }
 
 export const resume = (o: Objet): ResumeObjet => ({ id: o.id, type: o.type, titre: o.titre, statut: o.statut })

@@ -6,6 +6,8 @@ export default defineNuxtConfig({
   components: [{ path: '~/components/socle', pathPrefix: false }, { path: '~/components/fiches', pathPrefix: false }, { path: '~/components/chat', pathPrefix: false }, '~/components'],
   css: ['~/assets/themes/clair.css', '~/assets/themes/ardoise.css', '~/assets/themes/sombre.css', '~/assets/themes/chaud.css'],
   app: { head: { htmlAttrs: { lang: 'fr' } } },
+  // Anciennes adresses des rubriques renommées par le registre des décisions (L4-E07).
+  routeRules: { '/adr': { redirect: '/decisions' }, '/revues': { redirect: '/instances' } },
   typescript: { strict: true, typeCheck: false },
   runtimeConfig: {
     // Adresse interne de l'API, utilisée uniquement par le BFF (serveur Nuxt).

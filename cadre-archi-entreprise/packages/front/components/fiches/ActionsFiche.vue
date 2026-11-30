@@ -9,7 +9,8 @@ const props = defineProps<{ objet: ObjetApi; modifiable?: readonly string[]; enE
 const emit = defineEmits<{ change: []; modifier: [] }>()
 const { t } = useI18n()
 const { etat } = useSession()
-const actions = computed(() => actionsVisibles(props.objet.type, props.objet, etat.value.roles))
+const { actives: extensions } = useExtensions()
+const actions = computed(() => actionsVisibles(props.objet.type, props.objet, etat.value.roles, extensions.value))
 /** « Modifier » : proposé quand le serveur annonce au moins un champ modifiable pour cet utilisateur et cet état. */
 /** Pendant la modification, les autres actions (changer d'étape…) rechargeraient la fiche sous un formulaire ouvert : on les masque. */
 const visibles = computed(() => (props.enEdition === true ? [] : actions.value))

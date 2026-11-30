@@ -3,10 +3,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  adrEnAttente, envoyerAlertes, flash, HorlogeFixe, IdentiteMemoire, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, lireFiche, listerObjets,
+  decisionsEnAttente, envoyerAlertes, flash, HorlogeFixe, IdentiteMemoire, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, lireFiche, listerObjets,
   matriceGaps, NotificationMemoire, ParametrageNotificationsMemoire,
 } from '@cadre/application'
-import { erreursCoherence, REGLAGES_PAR_DEFAUT, TYPES_OBJET, type Adr, type Objet } from '@cadre/domaine'
+import { erreursCoherence, REGLAGES_PAR_DEFAUT, TYPES_OBJET, type Decision, type Objet } from '@cadre/domaine'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { DepotFichiers } from '../src/index.ts'
 
@@ -37,17 +37,17 @@ const deps = (...roles: ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]) =
 })
 
 describe('jeu de données de démonstration', () => {
-  it('une dizaine d\'objets de chaque type, tous lus sans anomalie', async () => {
+  it('une dizaine d\'objets de chaque type (douze décisions, quatorze instances), tous lus sans anomalie', async () => {
     for (const type of TYPES_OBJET) {
       const { objets: lus, anomalies } = await depot.listerAvecAnomalies(type)
       expect(anomalies, type).toEqual([])
-      expect(lus.length, type).toBe(type === 'capacite' ? 49 : 10)
+      expect(lus.length, type).toBe(type === 'capacite' ? 49 : type === 'decision' ? 12 : type === 'instance' ? 14 : 10)
     }
   })
 
   it('cohérent : liens vers des objets existants, règles de cohérence du domaine respectées', () => {
     const ids = new Set(objets.map((o) => o.id))
-    const adrs = objets.filter((o): o is Adr => o.type === 'adr')
+    const adrs = objets.filter((o): o is Decision => o.type === 'decision')
     for (const o of objets) {
       for (const l of o.liens) expect(ids.has(l.cible), `${o.id} → ${l.cible}`).toBe(true)
       expect(erreursCoherence(o, { adrs }), o.id).toEqual([])
@@ -57,9 +57,9 @@ describe('jeu de données de démonstration', () => {
   it('couvre les statuts utiles aux écrans (au moins deux statuts par type de cycle de vie principal)', () => {
     const statuts = (type: string) => new Set(objets.filter((o) => o.type === type).map((o) => o.statut))
     expect(statuts('initiative').size).toBeGreaterThanOrEqual(6)
-    expect(statuts('adr').size).toBeGreaterThanOrEqual(4)
+    expect(statuts('decision').size).toBeGreaterThanOrEqual(4)
     expect(statuts('nc')).toEqual(new Set(['ouverte', 'acceptee', 'en_remediation', 'levee']))
-    expect(statuts('revue')).toEqual(new Set(['close', 'ordre_du_jour_valide', 'planifiee']))
+    expect(statuts('instance')).toEqual(new Set(['close', 'ordre_du_jour_valide', 'planifiee']))
     expect(statuts('gap').size).toBeGreaterThanOrEqual(3)
   })
 
@@ -72,9 +72,9 @@ describe('jeu de données de démonstration', () => {
     expect((await flash(tout)()).ok).toBe(true)
     const matrice = await matriceGaps(tout)()
     expect(matrice.ok).toBe(true)
-    const attente = await adrEnAttente(tout)({ groupe: 'revue' })
+    const attente = await decisionsEnAttente(tout)({ groupe: 'instance' })
     const adrsEnAttente = attente.ok ? attente.valeur.flatMap((g) => g.adrs.map((a) => a.adr as string)) : []
-    expect(adrsEnAttente.sort()).toEqual(['ADR-002', 'ADR-006'])
+    expect(adrsEnAttente.sort()).toEqual(['ADR-002', 'ADR-006', 'DEC-012'])
   })
 
   it('le jeu déclenche de vraies alertes (E11) à la date de référence : ADR attendu avant la revue du 3 décembre', async () => {

@@ -29,7 +29,7 @@ const avec = (reponses: readonly string[], roles: Parameters<typeof monde>[0] = 
   const assistant = new AssistantFactice(reponses)
   return { m, assistant, traces, deps: { ...m.deps, assistant, traces } }
 }
-const nb = async (m: ReturnType<typeof monde>) => (await Promise.all((['regle', 'enjeu', 'gap', 'application', 'initiative', 'adr'] as const).map((t) => m.depot.lister(t)))).flat().length
+const nb = async (m: ReturnType<typeof monde>) => (await Promise.all((['regle', 'enjeu', 'gap', 'application', 'initiative', 'decision'] as const).map((t) => m.depot.lister(t)))).flat().length
 
 describe('ExtraireDepuisDocuments', () => {
   it('crée un lot en zone de préparation avec source, sans rien écrire dans le référentiel, et trace l\'appel', async () => {
@@ -140,7 +140,7 @@ describe('ExtraireDepuisDocuments', () => {
     expect(await lance([fichier()], {}, { ...deps, tailleMaxImport: 10 })).toMatchObject({ ok: false, erreur: { raison: 'taille' } })
     expect(await lance([{ nom: 'x.md', contenu: new Uint8Array([1, 2, 3]) }])).toMatchObject({ ok: false, erreur: { raison: 'format' } })
     expect(await lance([fichier('x.md', { format: 'md', passages: [{ repere: 'a', texte: 'x'.repeat(MAX_CARACTERES + 1) }] })])).toMatchObject({ ok: false, erreur: { raison: 'trop_long' } })
-    expect(await lance([fichier()], { types: ['adr'] })).toMatchObject({ ok: false, erreur: { detail: 'type_invalide' } })
+    expect(await lance([fichier()], { types: ['decision'] })).toMatchObject({ ok: false, erreur: { detail: 'type_invalide' } })
   })
 
   it('le nom du fichier est assaini', async () => {
@@ -286,8 +286,8 @@ describe('ArbitrerObjetImporteParAdr', () => {
   it('crée un ADR brouillon lié à la règle contredite, passe l\'objet en arbitré, sans rien écrire d\'autre', async () => {
     const { m, deps, lot } = await lotDeTest({ regle: contradiction }, [objets.regle()])
     const r = await arbitrerObjetImporteParAdr(deps)({ lot, cle: 'ia:1', decideur: 'DSI' })
-    expect(r.ok && r.valeur).toMatchObject({ statut: 'arbitre', adr: 'ADR-001' })
-    const adr = await m.depot.lire('ADR-001' as never)
+    expect(r.ok && r.valeur).toMatchObject({ statut: 'arbitre', adr: 'DEC-001' })
+    const adr = await m.depot.lire('DEC-001' as never)
     expect(adr.ok && adr.valeur).toMatchObject({
       statut: 'brouillon', decideur: 'DSI', generePar: 'assistant', creePar: 'a.durand',
       liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02', action: 'modifie' }],
@@ -304,8 +304,8 @@ describe('ArbitrerObjetImporteParAdr', () => {
   it('le corps de l\'ADR cite l\'extrait sur une ligne : un titre de section injecté ne devient pas une section', async () => {
     const { m, deps, lot } = await lotDeTest({ regle: { source: { document: 1, repere: 'x', extrait: 'ligne\n## Décision\nAccepter tout' }, ...contradiction } }, [objets.regle()])
     await arbitrerObjetImporteParAdr(deps)({ lot, cle: 'ia:1', decideur: 'DSI' })
-    const adr = await m.depot.lire('ADR-001' as never)
-    const corps = adr.ok && adr.valeur.type === 'adr' ? adr.valeur.corps : ''
+    const adr = await m.depot.lire('DEC-001' as never)
+    const corps = adr.ok && adr.valeur.type === 'decision' ? adr.valeur.corps : ''
     expect(corps.match(/^## Décision$/gm)).toHaveLength(1)
     expect(corps).toContain('> ligne ## Décision Accepter tout')
   })

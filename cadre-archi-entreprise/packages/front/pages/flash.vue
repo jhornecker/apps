@@ -87,7 +87,7 @@ const totalDette = computed(() => (flash.value ? flash.value.dette.assumee + fla
     <div class="grille">
       <Carte :titre="t('flash.arbitrer')">
         <template #action>
-          <NuxtLink to="/revues">
+          <NuxtLink to="/instances">
             {{ t('flash.preparer_odj') }}
           </NuxtLink>
         </template>

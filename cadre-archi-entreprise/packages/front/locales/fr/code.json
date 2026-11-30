@@ -66,6 +66,20 @@
     "etude_opportunite": "Étude d'opportunité",
     "saisie": "Saisie"
   },
+  "type_decision": {
+    "priorisation": "Priorisation",
+    "arbitrage": "Arbitrage",
+    "derogation": "Dérogation",
+    "planification": "Planification",
+    "porte": "Porte",
+    "avis_architecture": "Avis d'architecture",
+    "adr": "ADR"
+  },
+  "type_instance": {
+    "comite_portefeuille": "Comité de portefeuille",
+    "comite_dsi": "Comité DSI",
+    "revue_architecture": "Revue d'architecture"
+  },
   "instance": {
     "design_authority": "Design authority",
     "comite_architecture": "Comité d'architecture",

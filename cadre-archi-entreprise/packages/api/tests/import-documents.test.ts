@@ -57,9 +57,9 @@ describe('POST /commandes/extraireDepuisDocuments', () => {
     expect(liste.json()[0]).toMatchObject({ id: lot.id, total: 1, aRevoir: 1, arbitres: 0 })
     const arbitre = await post('arbitrerObjetImporteParAdr', { lot: lot.id, cle: 'ia:1', decideur: 'DSI' })
     expect(arbitre.statusCode).toBe(200)
-    expect(arbitre.json()).toMatchObject({ statut: 'arbitre', adr: 'ADR-001' })
+    expect(arbitre.json()).toMatchObject({ statut: 'arbitre', adr: 'DEC-001' })
     expect(await depot.lister('regle')).toHaveLength(1)
-    expect((await depot.lister('adr'))[0]).toMatchObject({ statut: 'brouillon', liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02' }] })
+    expect((await depot.lister('decision'))[0]).toMatchObject({ statut: 'brouillon', liens: [{ type: 'agit_sur', cible: 'REG-SAAS-02' }] })
   })
 
   it('répond « dégradé » sans assistant, sans lot', async () => {
@@ -72,7 +72,7 @@ describe('POST /commandes/extraireDepuisDocuments', () => {
   it('refuse les rôles autres que l\'architecte (403), les entrées invalides (400) et les fichiers refusés (422)', async () => {
     const { post } = await demarrer()
     for (const qui of ['porteur', 'decideur', 'lecteur']) expect((await post('extraireDepuisDocuments', { documents: [document()] }, qui)).statusCode, qui).toBe(403)
-    for (const corps of [{}, { documents: [] }, { documents: Array(6).fill(document()) }, { documents: [{ nom: 'a.md' }] }, { documents: [document()], types: ['adr'] }, { documents: [document()], extra: 1 }]) {
+    for (const corps of [{}, { documents: [] }, { documents: Array(6).fill(document()) }, { documents: [{ nom: 'a.md' }] }, { documents: [document()], types: ['decision'] }, { documents: [document()], extra: 1 }]) {
       expect((await post('extraireDepuisDocuments', corps)).statusCode, JSON.stringify(corps).slice(0, 60)).toBe(400)
     }
     expect((await post('extraireDepuisDocuments', { documents: [document('a.exe')] })).statusCode).toBe(422)

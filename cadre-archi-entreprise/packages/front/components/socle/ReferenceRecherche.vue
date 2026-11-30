@@ -51,7 +51,7 @@ const fixesVisibles = computed<readonly Choix[]>(() => {
   const q = normaliser(texte.value)
   return (props.fixes ?? [])
     .filter((v) => q === '' || normaliser(libelleFixe(v)).includes(q) || normaliser(v).includes(q))
-    .map((v) => ({ id: v, type: props.types[0] ?? 'revue', titre: libelleFixe(v), statut: '', fixe: true as const }))
+    .map((v) => ({ id: v, type: props.types[0] ?? 'instance', titre: libelleFixe(v), statut: '', fixe: true as const }))
 })
 const aucun = computed(() => etat.value === 'repos' && suggestions.value.length === 0 && fixesVisibles.value.length === 0)
 const message = computed(() => {
@@ -71,7 +71,7 @@ const annonce = computed(() => {
 /** Valeur initiale (correction d'un objet, valeur par défaut) : on retrouve son libellé par une recherche sur l'ID exact. */
 const resoudre = async (id: string): Promise<void> => {
   if (props.fixes?.includes(id)) {
-    retenu.value = { id, type: props.types[0] ?? 'revue', titre: libelleFixe(id), statut: '', fixe: true }
+    retenu.value = { id, type: props.types[0] ?? 'instance', titre: libelleFixe(id), statut: '', fixe: true }
     texte.value = libelleFixe(id)
     return
   }
@@ -173,7 +173,7 @@ const dateLongue = (iso: string): string => {
   const [a, m, j] = iso.split('-').map(Number)
   return a === undefined || m === undefined || j === undefined ? iso : d(new Date(a, m - 1, j), 'long')
 }
-const instance = (code: string): string => (te(`choix.instance.${code}`) ? t(`choix.instance.${code}`) : code)
+const instance = (code: string): string => (te(`choix.instance.${code}`) ? t(`choix.instance.${code}`) : te(`code.type_instance.${code}`) ? t(`code.type_instance.${code}`) : code)
 </script>
 
 <template>

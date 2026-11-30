@@ -16,8 +16,8 @@ const global = { plugins: [creerI18n()], stubs: { NuxtLink }, components: { Etat
 
 describe('Pill', () => {
   it('traduit le code neutre et pose la couleur de statut', () => {
-    const w = mount(Pill, { props: { type: 'adr', code: 'propose' }, global })
-    expect(w.text()).toBe('Proposé')
+    const w = mount(Pill, { props: { type: 'decision', code: 'soumise' }, global })
+    expect(w.text()).toBe('Soumise')
     expect(w.classes()).toContain('pill--attente')
   })
   it('même couleur quel que soit le thème : aucune classe de thème, pas de couleur en ligne', () => {
@@ -27,7 +27,7 @@ describe('Pill', () => {
   })
   it('pastille libre : libellé et couleur imposés ; code inconnu : le code, en gris', () => {
     expect(mount(Pill, { props: { libelle: 'Classement : cible', couleur: 'conforme' }, global }).text()).toBe('Classement : cible')
-    const w = mount(Pill, { props: { type: 'adr', code: 'zzz' }, global })
+    const w = mount(Pill, { props: { type: 'decision', code: 'zzz' }, global })
     expect(w.text()).toBe('zzz')
     expect(w.classes()).toContain('pill--brouillon')
   })

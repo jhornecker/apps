@@ -18,7 +18,7 @@ describe('RenduDocumentsHttp', () => {
   it('poste le pack avec durées et statuts neutres', async () => {
     let corps: Record<string, unknown> = {}
     const rendu = new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async (_u, i) => ((corps = JSON.parse(i.body) as Record<string, unknown>), reponse(200)) })
-    await rendu.packRevue({ revue: { id: 'REV-2026-12', titre: 'T', instance: 'design_authority', date: '2026-12-03', dureeMin: 90, membres: ['A'] }, sujets: [{ ordre: 1, id: 'ADR-001', type: 'adr', titre: 'T', dureeMin: 20 }], adrs: [ADR] })
+    await rendu.packRevue({ revue: { id: 'REV-2026-12', titre: 'T', instance: 'design_authority', date: '2026-12-03', dureeMin: 90, membres: ['A'] }, sujets: [{ ordre: 1, id: 'ADR-001', type: 'decision', titre: 'T', dureeMin: 20 }], adrs: [ADR] })
     expect(corps).toMatchObject({ revue: { duree_min: 90 }, sujets: [{ duree_min: 20, decideur: null }] })
   })
 

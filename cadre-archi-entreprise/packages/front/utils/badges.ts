@@ -25,7 +25,7 @@ export const calculerBadges = (sources: {
     const i = badge(f.indicateurs.initiativesEnInstruction)
     if (i) badges.initiativesEnInstruction = i
     const a = badge(f.indicateurs.decisionsAArbitrer.total, f.indicateurs.decisionsAArbitrer.plusDe30Jours > 0)
-    if (a) badges.adrEnAttente = a
+    if (a) badges.decisionsEnAttente = a
     const n = badge(f.indicateurs.ncOuvertes.total)
     if (n) badges.ncOuvertes = n
   }

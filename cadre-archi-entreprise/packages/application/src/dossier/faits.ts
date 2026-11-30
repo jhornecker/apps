@@ -1,4 +1,4 @@
-import { disposer, QUESTIONS_QUALIFICATION, type Adr, type Application, type Gap, type Initiative, type Nc, type Regle } from '@cadre/domaine'
+import { disposer, QUESTIONS_QUALIFICATION, type Decision, type Application, type Gap, type Initiative, type Nc, type Regle } from '@cadre/domaine'
 import { lireSource } from '../commandes/schemas.ts'
 import type { DepsSchemas } from '../commandes/schemas.ts'
 import type { DonneesDossier } from '../ports/rendu-documents.ts'
@@ -31,7 +31,7 @@ export const rassemblerFaits = async (
       if (e.ok && e.valeur.type === 'enjeu') enjeux.set(e.valeur.id, e.valeur.titre)
     }
   }
-  const adrs = (await deps.depot.lister('adr')).filter((a): a is Adr => a.type === 'adr' && a.liens.some((l) => l.type === 'decide_pour' && l.cible === i.id))
+  const adrs = (await deps.depot.lister('decision')).filter((a): a is Decision => a.type === 'decision' && a.liens.some((l) => l.type === 'decide_pour' && l.cible === i.id))
   const ncs = (await deps.depot.lister('nc')).filter((n): n is Nc => n.type === 'nc' && n.liens.some((l) => l.type === 'concerne' && l.cible === i.id))
   const schemas: DonneesDossier['schemas'][number][] = []
   for (const niveau of ['c1', 'c2'] as const) {

@@ -6,7 +6,10 @@ import {
   typeDepuisId,
   verifierCoherence,
   PREFIXE_PAR_TYPE,
-  type Adr,
+  type Decision,
+  type Instance,
+  type Lien,
+  prochaineSeance,
   type ErreurMetier,
   type ObjetDuType,
   type ObjetId,
@@ -18,11 +21,12 @@ import type { Horloge } from '../ports/horloge.ts'
 import type { Index } from '../ports/index-objets.ts'
 import type { DepsSecurite } from '../securite/autoriser.ts'
 import { avecVerrou, enEcriture } from './verrou.ts'
+import type { DepsExtensions } from '../extensions.ts'
 
 export type ErreurCommande = ErreurMetier | ErreurStockage
 
 /** Dépendances d'une commande : écrit dans le dépôt, met l'index à jour, contrôle l'accès. */
-export type DepsEcriture = { depot: DepotObjets; index: Index; horloge: Horloge } & DepsSecurite
+export type DepsEcriture = { depot: DepotObjets; index: Index; horloge: Horloge } & DepsSecurite & DepsExtensions
 
 export const validation = (chemin: string, detail: string): ErreurMetier => ({ code: 'validation', chemin, detail })
 
@@ -40,8 +44,8 @@ export const charger = async <T extends TypeObjet>(
 }
 
 /** ADR du référentiel, pour les règles de cohérence (initiative décidée, NC acceptée). */
-export const adrsCourants = async (depot: DepotObjets): Promise<readonly Adr[]> =>
-  (await depot.lister('adr')).filter((o): o is Adr => o.type === 'adr')
+export const adrsCourants = async (depot: DepotObjets): Promise<readonly Decision[]> =>
+  (await depot.lister('decision')).filter((o): o is Decision => o.type === 'decision')
 
 /**
  * Valide un objet sans rien écrire : schéma zod, cohérence du domaine (avec les ADR courants), liens vers des objets
@@ -80,13 +84,24 @@ export const enregistrer = async (deps: DepsEcriture, candidat: object, auteur: 
  * Un ADR dont l'issue peut être posée en revue : proposé, ou accepté au titre d'une dérogation (lien `accepte`) dont la
  * date de revue est échue. Les autres (refusés, remplacés, dépréciés, brouillons) ne le sont jamais.
  */
-export const estDecidable = (adr: Adr): boolean =>
-  adr.statut === 'propose' || (adr.statut === 'accepte' && adr.liens.some((l) => l.type === 'accepte'))
+export const estDecidable = (adr: Decision): boolean =>
+  adr.statut === 'soumise' || (adr.statut === 'acceptee' && adr.liens.some((l) => l.type === 'accepte'))
+
+/**
+ * Lien d'inscription à la **prochaine séance de l'instance** de la décision (séance planifiée, à venir), ou aucun : décision déjà
+ * inscrite quelque part, ou aucune séance prévue (l'alerte `aucune_seance_prevue` est alors calculée à la lecture).
+ */
+export const inscriptionProchaineSeance = async (deps: DepsEcriture, decision: Decision): Promise<Lien[]> => {
+  if (decision.liens.some((l) => l.type === 'inscrit_a')) return []
+  const seances = (await deps.depot.lister('instance')).filter((o): o is Instance => o.type === 'instance')
+  const prochaine = prochaineSeance(decision, seances, deps.horloge.aujourdhui())
+  return prochaine === null ? [] : [{ type: 'inscrit_a', cible: prochaine.id, ordre: null, dureeMin: null, issue: null }]
+}
 
 const NOMBRE = /(\d+)$/
 
 /** Prochain ID d'un type : plus grand numéro existant + 1, au gabarit `<préfixe>-<n>` (largeur du motif d'ID). */
-export const prochainId = async (depot: DepotObjets, type: Exclude<TypeObjet, 'revue' | 'regle'>): Promise<string> => {
+export const prochainId = async (depot: DepotObjets, type: Exclude<TypeObjet, 'instance' | 'regle'>): Promise<string> => {
   let max = 0
   for (const o of await depot.lister(type)) max = Math.max(max, Number(NOMBRE.exec(o.id)?.[1] ?? 0))
   const largeur = type === 'gap' || type === 'enjeu' || type === 'capacite' ? 2 : 3
@@ -105,7 +120,7 @@ export const refuserSiFinal = (objet: { id: string; statut: string }, finals: re
  */
 export const creer = (
   deps: DepsEcriture,
-  type: Exclude<TypeObjet, 'revue' | 'regle'>,
+  type: Exclude<TypeObjet, 'instance' | 'regle'>,
   construire: (id: string) => object,
   auteur: string,
 ): Promise<Result<Objet, ErreurCommande>> =>
@@ -139,9 +154,12 @@ export const modifier = <T extends TypeObjet>(
     return nouveau.ok ? enregistrer(deps, nouveau.valeur, auteur) : nouveau
   })
 
-/** Prochain numéro de revue de l'année : `REV-AAAA-NN` (séquence dans l'année). */
-export const prochainIdRevue = async (depot: DepotObjets, annee: string): Promise<string> => {
+/**
+ * Prochain ID d'instance : `INS-NN`, numéroté après le plus grand numéro des `INS-` existants. Les `REV-AAAA-NN` d'avant le registre
+ * gardent leur ID et n'entrent pas dans la séquence (leur numéro est celui de l'année).
+ */
+export const prochainIdInstance = async (depot: DepotObjets): Promise<string> => {
   let max = 0
-  for (const o of await depot.lister('revue')) if (o.id.startsWith(`REV-${annee}-`)) max = Math.max(max, Number(NOMBRE.exec(o.id)?.[1] ?? 0))
-  return `REV-${annee}-${String(max + 1).padStart(2, '0')}`
+  for (const o of await depot.lister('instance')) if (o.id.startsWith('INS-')) max = Math.max(max, Number(NOMBRE.exec(o.id)?.[1] ?? 0))
+  return `INS-${String(max + 1).padStart(2, '0')}`
 }

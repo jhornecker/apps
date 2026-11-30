@@ -1,6 +1,6 @@
 import {
   err, MAX_REGLES_JURISPRUDENCE, ok, typeDepuisId,
-  type Adr, type Initiative, type Jurisprudence, type ObjetId, type Regle, type Result,
+  type Decision, type Initiative, type Jurisprudence, type ObjetId, type Regle, type Result,
 } from '@cadre/domaine'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { comparablesPour, decisionsDeRegle, plafonner, reglesEnEcart } from '../jurisprudence/calcul.ts'
@@ -20,10 +20,10 @@ export const lireJurisprudence =
     const acces = autoriser(deps, 'lireJurisprudence', entree.id)
     if (!acces.ok) return acces
     const type = typeDepuisId(entree.id)
-    if (type !== 'regle' && type !== 'adr' && type !== 'initiative') return err(validation('id', 'type_non_pris_en_charge'))
+    if (type !== 'regle' && type !== 'decision' && type !== 'initiative') return err(validation('id', 'type_non_pris_en_charge'))
     const cible = await deps.index.lire(entree.id)
     if (cible?.type !== type) return err({ code: 'objet_introuvable', id: entree.id })
-    const [adrs, initiatives, regles] = await Promise.all([tous(deps.index, 'adr'), tous(deps.index, 'initiative'), tous(deps.index, 'regle')])
+    const [adrs, initiatives, regles] = await Promise.all([tous(deps.index, 'decision'), tous(deps.index, 'initiative'), tous(deps.index, 'regle')])
     const parIni = new Map<string, Initiative>(initiatives.map((i) => [i.id as string, i]))
     const titres = new Map<string, Regle>(regles.map((r) => [r.id as string, r]))
     const groupe = (regle: string, exclure: ReadonlySet<string>): Groupes[number] => {
@@ -34,10 +34,10 @@ export const lireJurisprudence =
       ok({ cible: { type, id: entree.id }, regles: groupes.slice(0, MAX_REGLES_JURISPRUDENCE).map((r) => groupe(r, exclure)), comparables })
 
     if (cible.type === 'regle') return resultat([cible.id], new Set())
-    if (cible.type === 'adr') {
+    if (cible.type === 'decision') {
       return resultat([...new Set(cible.liens.filter((l) => l.type === 'agit_sur').map((l) => l.cible as string))], new Set([cible.id]))
     }
     const ini = cible as Initiative
-    const propres = new Set(adrs.filter((a: Adr) => a.liens.some((l) => l.type === 'decide_pour' && l.cible === ini.id)).map((a) => a.id as string))
+    const propres = new Set(adrs.filter((a: Decision) => a.liens.some((l) => l.type === 'decide_pour' && l.cible === ini.id)).map((a) => a.id as string))
     return resultat(reglesEnEcart(ini), propres, comparablesPour(ini, adrs, parIni))
   }
