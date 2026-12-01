@@ -23,6 +23,10 @@
   --statut-ecart: #c93c3c;
   --statut-derogation: #7c4dce;
   --statut-brouillon: #8a93a3;
+  /* Pastilles de priorité (L4-E05) : P1 rouge, P2 orange, P3 gris, comme les maquettes de la roadmap. */
+  --priorite-1: #b83232;
+  --priorite-2: #cc7414;
+  --priorite-3: #8a93a3;
   /* Teintes d'origine des initiatives (L4-E01) : le rang de l'origine dans le paramétrage choisit la teinte ; 0 = neutre (inconnue).
    Dans l'ordre par défaut (métier, architecture, technique, modernisation, réglementaire) : bleu, violet, gris, orange, vert, comme les maquettes de planification (L4-E04). */
   --origine-0: #8a93a3;

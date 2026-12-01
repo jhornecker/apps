@@ -126,6 +126,8 @@
     "chaine_item": "{titre} ({lots} lots)",
     "point_de_passage": "{lot} bloque {aval} lots en aval : tout retard s'y propage",
     "lots_ranges": "{lots} lots rangés sur {lignes} lignes au lieu de {initiatives}",
-    "lots_en_parallele": "{n} lots en parallèle ({trimestres})"
+    "lots_en_parallele": "{n} lots en parallèle ({trimestres})",
+    "p1_demarrees": "P1 toutes démarrées au plus tard au {trimestre}",
+    "p1_non_placees": "{n} P1 sur {total} non placée | {n} P1 sur {total} non placées"
   }
 }

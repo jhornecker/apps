@@ -22,9 +22,9 @@ const adh = (surcharge: Partial<AdherenceApi> = {}): AdherenceApi => ({
 const matrice = (surcharge: Partial<MatriceAdherencesApi> = {}): MatriceAdherencesApi => ({
   seuil: 4, total: 3, filtreObligatoire: false, limite: 150, portefeuilles: ['digital', 'finance'], origines: ['metier'],
   initiatives: [
-    { id: 'INI-001', titre: 'Portail', statut: 'en_instruction', portefeuille: 'digital', origine: 'metier', periode: { debut: '2027-T1', fin: '2027-T2' }, scoreCumule: 4, lots: [{ id: 'INI-001-L1', titre: 'Socle', statut: 'a_planifier' }, { id: 'INI-001-L2', titre: 'Abandonné', statut: 'abandonne' }] },
-    { id: 'INI-003', titre: 'Data', statut: 'en_instruction', portefeuille: 'digital', origine: 'metier', periode: null, scoreCumule: 0, lots: [] },
-    { id: 'INI-002', titre: 'ERP', statut: 'en_instruction', portefeuille: 'finance', origine: 'metier', periode: { debut: '2028-T1', fin: '2028-T1' }, scoreCumule: 4, lots: [] },
+    { id: 'INI-001', titre: 'Portail', statut: 'en_instruction', portefeuille: 'digital', origine: 'metier', priorite: 'p3', rang: null, periode: { debut: '2027-T1', fin: '2027-T2' }, scoreCumule: 4, lots: [{ id: 'INI-001-L1', titre: 'Socle', statut: 'a_planifier' }, { id: 'INI-001-L2', titre: 'Abandonné', statut: 'abandonne' }] },
+    { id: 'INI-003', titre: 'Data', statut: 'en_instruction', portefeuille: 'digital', origine: 'metier', priorite: 'p3', rang: null, periode: null, scoreCumule: 0, lots: [] },
+    { id: 'INI-002', titre: 'ERP', statut: 'en_instruction', portefeuille: 'finance', origine: 'metier', priorite: 'p3', rang: null, periode: { debut: '2028-T1', fin: '2028-T1' }, scoreCumule: 4, lots: [] },
   ],
   adherences: [adh()],
   dependances: [{ source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleResolue: 'INI-001-L1', cibleInitiative: 'INI-001', criticite: 'bloquante', nature: 'fin_debut', etat: 'non_tenue', nonTenue: true }],
@@ -144,7 +144,7 @@ describe('BandeauAdherences et FiltresAdherences', () => {
     expect(w.text()).toContain('Légende')
   })
   it('les filtres émettent portefeuilles, mode, seuil (jamais sous le seuil paramétré) et non qualifiées', async () => {
-    const props = { portefeuilles: [], origines: [], statuts: [], choixPortefeuilles: ['digital', 'finance'], choixOrigines: ['metier'], choixStatuts: ['brouillon'], filtres: FILTRES_VIDES, mode: 'initiatives', seuil: 4 }
+    const props = { portefeuilles: [], origines: [], statuts: [], priorites: [], choixPortefeuilles: ['digital', 'finance'], choixOrigines: ['metier'], choixStatuts: ['brouillon'], filtres: FILTRES_VIDES, mode: 'initiatives', seuil: 4 }
     const w = monter(FiltresAdherences, props)
     await w.findAll('input[type="checkbox"]')[0]?.setValue(true)
     expect(w.emitted('update:portefeuilles')?.[0]).toEqual([['digital']])

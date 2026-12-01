@@ -1,0 +1,15 @@
+{
+  "court": {
+    "p1": "P1",
+    "p2": "P2",
+    "p3": "P3"
+  },
+  "priorite": {
+    "p1": "Priorité 1",
+    "p2": "Priorité 2",
+    "p3": "Priorité 3"
+  },
+  "pastille_rang": "{priorite}, rang {rang}",
+  "plafond_alerte": "{portefeuille} : {nombre} P1 pour un plafond de {plafond}",
+  "priorite_seule": "{priorite}"
+}

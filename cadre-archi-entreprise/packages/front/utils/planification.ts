@@ -1,3 +1,4 @@
+import type { PrioriteApi } from '~/utils/priorisation'
 /**
  * Écran de planification (L4-E04) : formes de `GET /planification/:id` et aides de présentation. Aucune règle de gestion : le serveur
  * rend les blocs, le rangement, les alertes et les insights ; ici on ne fait que de la géométrie de timeline et des libellés.
@@ -11,6 +12,8 @@ export type BlocInitiativeApi = {
   initiative: string
   titre: string
   origine: string | null
+  priorite: PrioriteApi
+  rang: number | null
   debut: TrimestreApi
   duree: number
   fin: TrimestreApi
@@ -34,7 +37,7 @@ export type BlocLotApi = {
   alertes: readonly string[]
   nonTenu: NiveauApi | null
 }
-export type CarteBacApi = { cle: string; initiative: string; titreInitiative: string; titreLot: string | null; implicite: boolean; origine: string | null; souhaite: TrimestreApi | null; duree: number }
+export type CarteBacApi = { cle: string; initiative: string; titreInitiative: string; titreLot: string | null; implicite: boolean; origine: string | null; priorite: PrioriteApi; rang: number | null; souhaite: TrimestreApi | null; duree: number }
 export type VuePlanificationApi = {
   scenario: { id: string; titre: string; statut: string; portefeuille: string; eluPar: string | null }
   modifiable: boolean
@@ -147,6 +150,10 @@ export const texteInsight = (i: InsightApi, tr: TraducteurInsight): string => {
         elements: elements.length === 0 ? '' : tr.t('planification.insight.adherence_elements', { elements: elements.join(', ') }),
       }, n)
     }
+    case 'p1_demarrees':
+      return tr.t('planification.insight.p1_demarrees', { trimestre: tr.trimestre(String(p['trimestre'])) })
+    case 'p1_non_placees':
+      return tr.t('planification.insight.p1_non_placees', { n, total: p['total'] }, n)
     case 'fin_du_plan':
       return tr.t('planification.insight.fin_du_plan', { trimestre: tr.trimestre(String(p['trimestre'])) })
     case 'pic_parallele':
@@ -186,6 +193,8 @@ const texteInsightRoadmap = (i: InsightApi, tr: TraducteurInsight): string => {
       return tr.t('roadmap.insight.non_arbitres', { portefeuilles: portefeuilles(p['portefeuilles']) }, liste(p['portefeuilles']).length)
     case 'roadmap_attend':
       return tr.t('roadmap.insight.attend', { attend: p['attend'], attendTitre: p['attendTitre'], attendPortefeuille: pf(p['attendPortefeuille']), fournit: p['fournit'], fournitTitre: p['fournitTitre'], fournitPortefeuille: pf(p['fournitPortefeuille']), fin: tr.trimestre(String(p['fin'])) })
+    case 'roadmap_p1':
+      return tr.t('roadmap.insight.p1', { total: n, m: p['m'], trimestre: tr.trimestre(String(p['trimestre'])) }, typeof p['m'] === 'number' ? p['m'] : 0)
     case 'roadmap_demarrages':
       return tr.t('roadmap.insight.demarrages', { n, trimestre: tr.trimestre(String(p['trimestre'])) })
     case 'roadmap_portefeuille_coherent':

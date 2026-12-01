@@ -29,5 +29,10 @@
   "dette_vide": "Aucune dette enregistrée.",
   "dette_assumee": "assumée (dérogations)",
   "dette_subie": "subie (NC ouvertes)",
-  "dette_resorption": "en résorption"
+  "dette_resorption": "en résorption",
+  "plafond": {
+    "titre": "Plafond de P1 dépassé",
+    "ligne": "{portefeuille} : {nombre} P1 pour un plafond de {plafond}",
+    "lien": "Ouvrir l'arbitrage"
+  }
 }

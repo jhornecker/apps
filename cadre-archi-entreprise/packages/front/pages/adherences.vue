@@ -21,6 +21,7 @@ const filtres = ref<Filtres>({ ...FILTRES_VIDES })
 const portefeuilles = ref<string[]>([])
 const origines = ref<string[]>([])
 const statuts = ref<string[]>([])
+const priorites = ref<string[]>([])
 const choix = ref<{ portefeuilles: readonly string[]; origines: readonly string[] }>({ portefeuilles: [], origines: [] })
 const selection = ref<{ ligne: string; colonne: string; a: string; b: string } | null>(null)
 const STATUTS = ['brouillon', 'en_qualification', 'en_instruction', 'en_arbitrage', 'decidee', 'en_realisation', 'cloturee', 'abandonnee'] as const
@@ -30,6 +31,7 @@ const requete = (): string => {
   if (portefeuilles.value.length > 0) p.set('portefeuilles', portefeuilles.value.join(','))
   if (origines.value.length > 0) p.set('origines', origines.value.join(','))
   if (statuts.value.length > 0) p.set('statuts', statuts.value.join(','))
+  if (priorites.value.length > 0) p.set('priorites', priorites.value.join(','))
   const q = p.toString()
   return q === '' ? 'adherences/matrice' : `adherences/matrice?${q}`
 }
@@ -47,7 +49,7 @@ const charger = async (): Promise<void> => {
   }
 }
 onMounted(charger)
-watch([portefeuilles, origines, statuts], () => {
+watch([portefeuilles, origines, statuts, priorites], () => {
   selection.value = null
   void charger()
 })
@@ -82,6 +84,7 @@ const apresChangement = async (): Promise<void> => {
         v-model:portefeuilles="portefeuilles"
         v-model:origines="origines"
         v-model:statuts="statuts"
+        v-model:priorites="priorites"
         v-model:filtres="filtres"
         v-model:mode="mode"
         :choix-portefeuilles="choix.portefeuilles"
@@ -96,7 +99,17 @@ const apresChangement = async (): Promise<void> => {
           v-if="matrice.filtreObligatoire"
           :titre="t('adherences.filtre_obligatoire_titre')"
           :texte="t('adherences.filtre_obligatoire_texte', { total: matrice.total, limite: matrice.limite }) + ' ' + t('adherences.reduction_p1')"
-        />
+        >
+          <template #action>
+            <button
+              type="button"
+              class="bouton"
+              @click="priorites = ['p1']"
+            >
+              {{ t('adherences.reduire_p1') }}
+            </button>
+          </template>
+        </EtatVide>
         <EtatVide
           v-else-if="!affichable || lignes.length === 0"
           :titre="t('adherences.vide_titre')"
