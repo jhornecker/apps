@@ -1,6 +1,6 @@
 import {
-  CodeParametre, err, indexDe, ok, periodeDe, trimestreDe, placementsModifiables, placementsSouhaites, PlacementScenario, verifierTransition,
-  type Decision, type Initiative, type ScnId, type PlacementScenario as TypePlacement, type Result, type Scenario, type StatutScenario,
+  CodeParametre, err, indexDe, lotsDeInitiative, ok, periodeDe, trimestreDe, placementsModifiables, placementsSouhaites, PlacementScenario, verifierTransition,
+  type Decision, type Initiative, type ObjetId, type ScnId, type PlacementScenario as TypePlacement, type Result, type Scenario, type StatutScenario,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import { versInitiativeScenario } from './scenarios-sync.ts'
@@ -87,8 +87,9 @@ const modifierPlacements = (
 export type EntreePlacerLot = { id: ScnId; lot: string; debut: string; duree: number }
 
 /**
- * Place un lot (ou le déplace, ou change sa durée) : début en trimestre, durée en trimestres. Rien n'est refusé sur le fond : un
- * lot inconnu, d'un autre portefeuille ou hors horizon est signalé par les alertes de lecture. Seul le format est contrôlé.
+ * Place un lot (ou le déplace, ou change sa durée) : début en trimestre, durée en trimestres. Un lot inconnu, d'un autre portefeuille ou
+ * hors horizon est signalé par les alertes de lecture ; seuls le format et une règle de chiffrage sont contrôlés : la durée d'un lot ne
+ * descend pas sous celle qui est chiffrée (on peut l'allonger, jamais la raccourcir en dessous de ce que valent ses lots).
  */
 export const placerLot =
   (deps: DepsEcriture) =>
@@ -96,6 +97,11 @@ export const placerLot =
     const lu = PlacementScenario.safeParse({ lot: entree.lot, debut: entree.debut, duree: entree.duree })
     if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? 'placement', 'valeur_invalide'))
     const placement = lu.data
+    const initiative = await deps.depot.lire(placement.lot.replace(/-L\d+$/, '') as ObjetId)
+    if (initiative.ok && initiative.valeur.type === 'initiative') {
+      const chiffre = lotsDeInitiative(versInitiativeScenario(initiative.valeur)).find((l) => l.cle === placement.lot)?.duree
+      if (chiffre !== undefined && placement.duree < chiffre) return err(validation('duree', 'inferieure_au_chiffrage'))
+    }
     return modifierPlacements(deps, 'placerLot', entree.id, (s) => {
       const existe = s.placements.some((p) => p.lot === placement.lot)
       return ok(existe ? s.placements.map((p) => (p.lot === placement.lot ? placement : p)) : [...s.placements, placement])

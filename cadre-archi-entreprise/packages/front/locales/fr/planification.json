@@ -74,7 +74,10 @@
     "non_tenu_rouge": "Dépendance bloquante non tenue",
     "non_tenu_orange": "Dépendance souhaitable non tenue",
     "groupe": "{n} lots",
-    "hors_fenetre": "Hors de la fenêtre affichée : {titre} ({debut} – {fin})"
+    "hors_fenetre": "Hors de la fenêtre affichée : {titre} ({debut} – {fin})",
+    "reste": "Reste à découper : {n} trimestre(s) à remplir par des lots complémentaires",
+    "reste_court": "reste {n} T",
+    "reste_aria": "dont {n} trimestre(s) à découper"
   },
   "bac": {
     "titre": "Initiatives à placer ({n})",
@@ -91,7 +94,8 @@
     "etire": "{titre} : durée {duree}.",
     "retire": "{titre} remis au bac.",
     "refus": "Opération impossible : {raison}",
-    "hors_modifiable": "Ce scénario n'est pas modifiable."
+    "hors_modifiable": "Ce scénario n'est pas modifiable.",
+    "minimum": "Durée minimale atteinte : {titre} compte {n} trimestre(s) de lots."
   },
   "etat_vide": {
     "titre": "Aucun scénario à planifier",

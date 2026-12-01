@@ -171,6 +171,12 @@ export const recaleInitiative = <T extends Pick<Scenario, 'placements'>>(scenari
   return { ...scenario, placements: [...scenario.placements.filter((p) => !cles.has(p.lot)), ...nouveaux] }
 }
 
+/** Décale de `delta` trimestres tous les placements de l'initiative (ses lots et son lot implicite). Pur : même objet quand rien ne bouge. */
+export const decalerInitiative = <T extends Pick<Scenario, 'placements'>>(scenario: T, initiative: IniId, delta: number): T =>
+  delta === 0 || !scenario.placements.some((p) => lotDeInitiative(p.lot, initiative))
+    ? scenario
+    : { ...scenario, placements: scenario.placements.map((p) => (lotDeInitiative(p.lot, initiative) ? { ...p, debut: trimestreDe(indexDe(p.debut) + delta) } : p)) }
+
 /** Le premier lot d'une initiative transforme son lot implicite en L1 : le placement suit (RG-LOT-02). */
 export const placementVersPremierLot = <T extends Pick<Scenario, 'placements'>>(scenario: T, initiative: IniId, premierLot: CleLot): T =>
   scenario.placements.some((p) => p.lot === initiative)

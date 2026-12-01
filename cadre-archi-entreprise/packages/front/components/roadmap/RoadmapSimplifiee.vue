@@ -29,6 +29,14 @@ const vide = computed(() => props.vue.bandes.every((b) => b.barres.length === 0)
 const teinte = (b: BarreRoadmapApi): number => teinteOrigine(props.origines, b.origine)
 const place = (b: BarreRoadmapApi) => placeDansFenetre(props.vue.fenetre.trimestres, b.debut, b.duree)
 const barresVisibles = (bande: BandeRoadmapApi): readonly BarreRoadmapApi[] => bande.barres.filter((b) => !b.horsFenetre && b.ligne >= 0)
+/** Reste à découper de l'initiative, à la suite de sa barre (borné à la fenêtre) ; `null` sans reste ou quand la barre est coupée à droite. Lecture seule. */
+const reste = (b: BarreRoadmapApi): { colonne: number; etendue: number } | null => {
+  const p = place(b)
+  if (b.reste <= 0 || p === null || p.coupeApres) return null
+  const colonne = p.colonne + p.etendue
+  const etendue = Math.min(b.reste, nbTrimestres.value - colonne + 1)
+  return etendue <= 0 ? null : { colonne, etendue }
+}
 const dateCourte = (iso: string): string => {
   const date = dateIsoVersDate(iso)
   return date === null ? iso : d(date, 'court')
@@ -41,6 +49,7 @@ const etiquette = (b: BarreRoadmapApi): string =>
     t('roadmap.barre.etiquette', { titre: `${b.initiative} ${b.titre}`, debut: props.libelleTrimestre(b.debut), fin: props.libelleTrimestre(b.fin), maturite: t(`roadmap.maturite.${b.maturite}`) }),
     t(b.priorite === 'p1' && b.rang !== null ? 'priorisation.pastille_rang' : 'priorisation.priorite_seule', { priorite: t(`priorisation.court.${b.priorite}`), rang: b.rang ?? '' }),
     b.pointille ? t('roadmap.barre.pointille') : '',
+    b.reste > 0 ? t('roadmap.barre.reste', { n: b.reste }) : '',
     b.nonTenu === null ? '' : t(`roadmap.barre.non_tenu_${b.nonTenu}`),
     b.adherences > 0 ? t('roadmap.barre.adherence') : '',
     ...b.losanges.map((l) => libelleLosange(b, l)),
@@ -140,6 +149,16 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
           >{{ t('roadmap.glyphe.adherence') }}</span>
         </div>
         <div
+          v-if="reste(b)"
+          class="reste"
+          aria-hidden="true"
+          :class="`origine--${teinte(b)}`"
+          :title="t('roadmap.barre.reste', { n: b.reste })"
+          :style="{ gridColumn: `${String(reste(b)?.colonne ?? 1)} / span ${String(reste(b)?.etendue ?? 1)}`, gridRow: String((rangees[i]?.debut ?? 1) + b.ligne) }"
+        >
+          {{ t('roadmap.barre.reste_court', { n: b.reste }) }}
+        </div>
+        <div
           v-if="b.losanges.some((l) => l.mois !== null)"
           class="losanges"
           aria-hidden="true"
@@ -179,6 +198,12 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
 .barre.pointille { border-style: dashed; background: color-mix(in srgb, var(--c) 9%, var(--surface)); }
 .barre.coupe-avant { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-style: dashed; }
 .barre.coupe-apres { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right-style: dashed; }
+.reste {
+  --c: var(--origine-0);
+  display: flex; align-items: center; min-width: 0; margin: 0.2rem 0.1rem; padding: 0 0.5rem; overflow: hidden; white-space: nowrap; font-size: 0.75rem; color: var(--texte-secondaire); z-index: 1;
+  border: 1.5px dashed color-mix(in srgb, var(--c) 70%, var(--surface)); border-left: 0; border-radius: 0 var(--rayon-petit) var(--rayon-petit) 0;
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 12%, var(--surface)) 0 4px, var(--surface) 4px 8px);
+}
 .origine--1 { --c: var(--origine-1); }
 .origine--2 { --c: var(--origine-2); }
 .origine--3 { --c: var(--origine-3); }

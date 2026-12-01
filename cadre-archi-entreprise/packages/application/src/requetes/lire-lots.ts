@@ -1,5 +1,5 @@
 import {
-  alertesLot, porteBAtteinte, consoliderInitiative, err, pireAlerte, ok, placementsParLot, statutsLotAtteignables, suppressionLotPermise,
+  alertesLot, dureeDesLots, porteBAtteinte, resteADecouper, consoliderInitiative, err, pireAlerte, ok, placementsParLot, statutsLotAtteignables, suppressionLotPermise,
   pireNiveauDependances, type AlerteDependance, type AlerteLot, type Consolidation, type DecisionId, type IniId, type ScnId, type LienLot, type TailleMacro, type Confiance, type LotIniId, type NiveauAlerte, type Periode, type Result, type StatutLot,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -39,6 +39,12 @@ export type LotsInitiative = {
   readonly etape: string
   /** L'utilisateur peut ajouter, modifier, faire avancer et supprimer des lots (rôle et état de l'initiative). */
   readonly modifiable: boolean
+  /** Date de démarrage partagée de l'initiative (trimestre), `null` : pas encore posée. Origine du déroulé des lots et des scénarios « depuis les dates souhaitées ». */
+  readonly demarrage: string | null
+  /** Durée de l'initiative (trimestres) ; avec des lots, jamais sous leur somme (`minimum`), le surplus est le `reste` à découper. */
+  readonly dureeTrimestres: number | null
+  readonly minimum: number
+  readonly reste: number
   readonly lots: readonly LotVue[]
   readonly consolidation: Consolidation
   /** Scénario dont viennent les périodes : l'élu du portefeuille de l'initiative (L4-E08) ; `null` : aucun, aucune période. */
@@ -93,6 +99,10 @@ export const lireLotsInitiative =
       initiative: objet.id,
       etape: objet.statut,
       modifiable: roleSurObjet(objet, acces.valeur) && !FINALS.has(objet.statut),
+      demarrage: objet.dateSouhaitee,
+      dureeTrimestres: objet.dureeTrimestres,
+      minimum: dureeDesLots(objet.lots) ?? 1,
+      reste: resteADecouper(objet.dureeTrimestres, objet.lots),
       lots,
       consolidation,
       scenario: elu?.id ?? null,

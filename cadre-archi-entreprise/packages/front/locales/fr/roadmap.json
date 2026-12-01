@@ -78,7 +78,9 @@
     "adherence": "adhérence avec une initiative qui se chevauche",
     "porte_franchie": "porte {porte} franchie le {date}",
     "porte_prevue": "porte {porte} prévue le {date}",
-    "porte_hors_fenetre": "{porte} hors de la fenêtre"
+    "porte_hors_fenetre": "{porte} hors de la fenêtre",
+    "reste": "reste à découper : {n} trimestre(s)",
+    "reste_court": "reste {n} T"
   },
   "lecture": {
     "titre": "Lecture de la roadmap",

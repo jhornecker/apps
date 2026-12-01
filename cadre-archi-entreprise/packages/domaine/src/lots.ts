@@ -48,6 +48,30 @@ export const dureeDesLots = (lots: readonly Pick<LotInitiative, 'statut' | 'dure
   return actifs.length === 0 ? null : actifs.reduce((somme, l) => somme + (l.dureeTrimestres ?? 1), 0)
 }
 
+/**
+ * Taille de l'initiative après un changement de ses lots. Elle ne descend jamais sous la somme des lots, et peut la dépasser (le surplus est
+ * un « reste à découper » que l'on remplira de lots complémentaires). Quand la somme grandit (lot ajouté ou allongé), le reste se consomme :
+ * la taille ne bouge que si la somme la dépasse. Quand elle diminue, le reste est conservé : la taille suit les lots, pas davantage.
+ * `null` : rien à recalculer (aucun lot actif, la taille reste celle de l'initiative).
+ */
+export const tailleApresChangementDeLots = (
+  avant: { readonly lots: readonly Pick<LotInitiative, 'statut' | 'dureeTrimestres'>[]; readonly dureeTrimestres: number | null },
+  apres: { readonly lots: readonly Pick<LotInitiative, 'statut' | 'dureeTrimestres'>[] },
+): number | null => {
+  const sommeAvant = dureeDesLots(avant.lots)
+  const sommeApres = dureeDesLots(apres.lots)
+  if (sommeApres === null) return null
+  const tailleAvant = avant.dureeTrimestres ?? sommeAvant ?? sommeApres
+  if (sommeAvant === null || sommeApres >= sommeAvant) return Math.max(tailleAvant, sommeApres)
+  return sommeApres + Math.max(0, tailleAvant - sommeAvant)
+}
+
+/** Reste à découper : ce que la taille de l'initiative compte au-delà de la somme de ses lots (0 sans lot : le lot implicite fait toute la taille). */
+export const resteADecouper = (taille: number | null, lots: readonly Pick<LotInitiative, 'statut' | 'dureeTrimestres'>[]): number => {
+  const somme = dureeDesLots(lots)
+  return somme === null || taille === null ? 0 : Math.max(0, taille - somme)
+}
+
 /** Initiative d'où l'on lit les lots : seuls ces champs comptent (type structurel : `Initiative` importe ce module). */
 type PorteuseDeLots = { readonly id: IniId; readonly lots: readonly LotInitiative[]; readonly compteurLots: number }
 

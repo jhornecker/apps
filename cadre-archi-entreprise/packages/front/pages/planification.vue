@@ -15,7 +15,7 @@ import FormulaireScenario from '~/components/scenarios/FormulaireScenario.vue'
 import { lireErreurApi } from '~/utils/actions'
 import { texteInsightCapacite, type TraducteurCapacite, type VueCapacitaireSquadsApi } from '~/utils/capacitaire'
 import type { VueTransverseApi } from '~/utils/capacite'
-import { decaler, estVue, VUES, figerDisposition, partiesTrimestre, vueApresGeste, type Disposition, type VueEcran, type VuePlanificationApi } from '~/utils/planification'
+import { decaler, estImplicite, estVue, VUES, figerDisposition, partiesTrimestre, tailleApresEtirement, tailleDe, vueApresGeste, type Disposition, type VueEcran, type VuePlanificationApi } from '~/utils/planification'
 import type { LigneScenarioApi } from '~/utils/scenarios'
 
 /**
@@ -205,15 +205,22 @@ const deplacer = async (ini: string, delta: number): Promise<void> => {
     for (const l of b.lots) await ecrire('placerLot', { id: scenarioId.value, lot: l.cle, debut: decaler(l.debut, delta), duree: l.duree })
   }, t('planification.annonce.deplace', { titre: nom(ini), debut: libelleTrimestre(decaler(b.debut, delta)) }))
 }
+/**
+ * Étirer une initiative règle sa **taille** (partagée par tous les scénarios et la roadmap), pas seulement ce scénario : jamais sous la somme de ses
+ * lots, mais allongeable (le surplus devient un reste à découper). Sans lot, le placement de son lot implicite suit la taille.
+ */
 const etirer = async (ini: string, delta: number): Promise<void> => {
   const b = bloc(ini)
   const v = vue.value
-  const lot = b?.lots[0]
-  if (b === undefined || v === undefined || lot === undefined || b.lots.length !== 1 || !gestePossible()) return
-  const duree = Math.max(1, lot.duree + delta)
-  if (duree === lot.duree) return
-  vue.value = vueApresGeste(v, ini, 'etirer', delta)
-  await geste(() => ecrire('placerLot', { id: scenarioId.value, lot: lot.cle, debut: lot.debut, duree }), t('planification.annonce.etire', { titre: nom(ini), duree: t('planification.duree_trimestres', { n: duree }, duree) }))
+  if (b === undefined || v === undefined || delta === 0 || !gestePossible()) return
+  const actuelle = tailleDe(b)
+  const taille = tailleApresEtirement(b, delta)
+  if (taille === actuelle) {
+    annonce.value = t('planification.annonce.minimum', { titre: nom(ini), n: b.minimum })
+    return
+  }
+  if (estImplicite(b)) vue.value = vueApresGeste(v, ini, 'etirer', taille - actuelle)
+  await geste(() => ecrire('modifierObjet', { id: ini, champs: { dureeTrimestres: taille } }), t('planification.annonce.etire', { titre: nom(ini), duree: t('planification.duree_trimestres', { n: taille }, taille) }))
 }
 const retirer = async (ini: string): Promise<void> => {
   const b = bloc(ini)

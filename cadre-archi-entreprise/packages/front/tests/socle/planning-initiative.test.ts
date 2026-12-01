@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { defineComponent, h } from 'vue'
 import type { DependanceApi, NoeudDependancesApi } from '~/utils/dependances'
 import { anneesDisponibles, departPlanning, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetreDepuisAnnee, fenetrePlanning, lignesExternes, lireBrutInitiative, periodeEstimee, sequenceLots, trimestreDeDate } from '~/utils/planning-initiative'
+
+/** Lien d'ID réduit à son texte (le vrai composant dépend de la navigation Nuxt). */
+const IdLink = defineComponent({ props: { id: { type: String, required: true } }, setup: (p) => () => h('a', p.id) })
 
 const lot = (id: string, duree: number | null) => ({ id, titre: `Lot ${id}`, statut: 'a_planifier', dureeTrimestres: duree })
 const dep = (extra: Partial<DependanceApi> = {}): DependanceApi => ({
@@ -63,12 +67,12 @@ describe('OngletPlanning', () => {
     dateTenable: null, periodeSource: null, periodeCible: { debut: '2027-T1', fin: '2027-T1' }, sourcePortefeuille: null, sourceOrigine: null, ...extra,
   })
   const lotApi = (id: string, titre: string, d: number | null) => ({ id, titre, statut: 'a_planifier', livrables: null, dureeTrimestres: d, liens: [], statutsAtteignables: [], supprimable: true, alertes: [], periode: null, alertesDependances: [] })
-  const lots = { initiative: 'INI-001', etape: 'en_instruction', modifiable: true, lots: [lotApi('INI-001-L1', 'Un', 1), lotApi('INI-001-L2', 'Deux', 2)], consolidation: {} }
+  const lots = { initiative: 'INI-001', etape: 'en_instruction', modifiable: true, demarrage: '2027-T1', dureeTrimestres: 3, minimum: 3, reste: 0, lots: [lotApi('INI-001-L1', 'Un', 1), lotApi('INI-001-L2', 'Deux', 2)], consolidation: {} }
   const deps = { initiative: 'INI-001', modifiable: true, noeuds: [{ noeud: 'INI-001-L1', genre: 'lot', titre: 'Un', statut: 'a_planifier', dependDe: [dependance()], requisPar: [] }, { noeud: 'INI-001-L2', genre: 'lot', titre: 'Deux', statut: 'a_planifier', dependDe: [], requisPar: [] }] }
 
-  const monter = async (sansPeriode = false) => {
+  const monter = async (sansPeriode = false, surchargeLots: object = {}) => {
     const { flushPromises, mount } = await import('@vue/test-utils')
-    const { computed, onMounted, ref, watch, defineComponent, h } = await import('vue')
+    const { computed, onMounted, ref, watch } = await import('vue')
     const vi = (await import('vitest')).vi
     const { creerI18n } = await import('~/i18n/options')
     const { default: Carte } = await import('~/components/socle/Carte.vue')
@@ -77,10 +81,9 @@ describe('OngletPlanning', () => {
     const { default: Onglet } = await import('~/components/fiches/OngletPlanning.vue')
     const ecrire = vi.fn(async () => ({}))
     const donneesDeps = sansPeriode ? { ...deps, noeuds: [{ ...deps.noeuds[0], dependDe: [dependance({ periodeCible: null })] }, deps.noeuds[1]] } : deps
-    vi.stubGlobal('useApi', () => ({ lire: async (c: string) => (c.endsWith('/lots') ? lots : c === 'objets/INI-004' ? { objet: { dateSouhaitee: '2027-T1', dureeTrimestres: 2, lots: [] } } : donneesDeps), ecrire }))
+    vi.stubGlobal('useApi', () => ({ lire: async (c: string) => (c.endsWith('/lots') ? { ...lots, ...surchargeLots } : c === 'objets/INI-004' ? { objet: { dateSouhaitee: '2027-T1', dureeTrimestres: 2, lots: [] } } : donneesDeps), ecrire }))
     for (const [nom, f] of Object.entries({ computed, onMounted, ref, watch })) vi.stubGlobal(nom, f)
-    const IdLink = defineComponent({ props: { id: { type: String, required: true } }, setup: (p) => () => h('a', p.id) })
-    const w = mount(Onglet, { props: { id: 'INI-001', depart: '2027-T1' }, global: { plugins: [creerI18n()], components: { Carte, Pill, EtatVide, IdLink }, stubs: { Chargement: true, Erreur: true, FormulaireDependance: true } } })
+    const w = mount(Onglet, { props: { id: 'INI-001' }, global: { plugins: [creerI18n()], components: { Carte, Pill, EtatVide, IdLink }, stubs: { Chargement: true, Erreur: true, FormulaireDependance: true } } })
     await flushPromises()
     await flushPromises()
     return { w, ecrire, flushPromises }
@@ -98,11 +101,11 @@ describe('OngletPlanning', () => {
 
   it('un sélecteur de période propose les années et change la fenêtre affichée', async () => {
     const { w } = await monter()
-    const options = w.findAll('select.selecteur option').map((o) => o.text())
+    const options = w.findAll('select.selecteur')[1]?.findAll('option').map((o) => o.text()) ?? []
     expect(options.length).toBeGreaterThanOrEqual(3)
     expect(options).toContain('2027 – 2028')
     expect(w.findAll('button.bloc.lot')).toHaveLength(2)
-    await w.get('select.selecteur').setValue('2028')
+    await w.findAll('select.selecteur')[1]?.setValue('2028')
     expect(w.findAll('button.bloc.lot')).toHaveLength(0)
     expect(w.get('[role="status"]').text()).toContain('hors de cette période')
     w.unmount()
@@ -119,7 +122,8 @@ describe('OngletPlanning', () => {
 
   it('redimensionner : ← et → changent la durée du lot au clavier', async () => {
     const { w, ecrire, flushPromises } = await monter()
-    const poignees = w.findAll('.poignee')
+    // La première poignée est celle de la barre de l'initiative (sa taille) ; les suivantes sont celles des lots.
+    const poignees = w.findAll('.poignee').slice(1)
     expect(poignees).toHaveLength(2)
     expect(poignees[1]?.attributes('aria-valuenow')).toBe('2')
     await poignees[1]?.trigger('keydown', { key: 'ArrowRight' })
@@ -209,5 +213,90 @@ describe('estimation et redimensionnement', () => {
     expect(dureeApresRedimensionnement(2, -900, 150)).toBe(1)
     expect(dureeApresRedimensionnement(39, 900, 150)).toBe(40)
     expect(dureeApresRedimensionnement(2, 500, 0)).toBe(2)
+  })
+})
+
+describe('OngletPlanning : date de démarrage partagée et reste à découper', () => {
+  const evenement = (type: string, x: number) => new MouseEvent(type, { clientX: x, button: 0, bubbles: true, cancelable: true })
+  const lotApi = (id: string, d: number) => ({ id, titre: id, statut: 'a_planifier', livrables: null, dureeTrimestres: d, liens: [], statutsAtteignables: [], supprimable: true, alertes: [], periode: null, alertesDependances: [] })
+  const base = { initiative: 'INI-001', etape: 'en_instruction', modifiable: true, demarrage: '2027-T1', dureeTrimestres: 3, minimum: 3, reste: 0, lots: [lotApi('INI-001-L1', 1), lotApi('INI-001-L2', 2)], consolidation: {} }
+
+  const monter = async (lots: object) => {
+    const { flushPromises, mount } = await import('@vue/test-utils')
+    const { computed, onMounted, ref, watch } = await import('vue')
+    const { vi } = await import('vitest')
+    const { creerI18n } = await import('~/i18n/options')
+    const { default: Carte } = await import('~/components/socle/Carte.vue')
+    const { default: Pill } = await import('~/components/socle/Pill.vue')
+    const { default: EtatVide } = await import('~/components/socle/EtatVide.vue')
+    const { default: Onglet } = await import('~/components/fiches/OngletPlanning.vue')
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 400, width: 800, height: 400, toJSON: () => ({}) }) as DOMRect)
+    const ecrire = vi.fn(async () => ({}))
+    vi.stubGlobal('useApi', () => ({ lire: async (c: string) => (c.endsWith('/lots') ? lots : { initiative: 'INI-001', modifiable: true, noeuds: [] }), ecrire }))
+    for (const [nom, f] of Object.entries({ computed, onMounted, ref, watch })) vi.stubGlobal(nom, f)
+    const w = mount(Onglet, { props: { id: 'INI-001' }, global: { plugins: [creerI18n()], components: { Carte, Pill, EtatVide, IdLink }, stubs: { Chargement: true, Erreur: true, FormulaireDependance: true } } })
+    await flushPromises()
+    await flushPromises()
+    return { w, ecrire, flushPromises }
+  }
+
+  it('la date de démarrage se choisit en haut : elle est enregistrée sur l\'initiative (partagée par toutes les vues)', async () => {
+    const { w, ecrire, flushPromises } = await monter(base)
+    const select = w.get('select.selecteur')
+    expect((select.element as HTMLSelectElement).value).toBe('2027-T1')
+    await select.setValue('2027-T3')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/rattacherInitiative', 'POST', { id: 'INI-001', dateSouhaitee: '2027-T3' })
+    w.unmount()
+  })
+
+  it('tirer la barre de l\'initiative décale le démarrage d\'un cran par trimestre', async () => {
+    const { w, ecrire, flushPromises } = await monter(base)
+    const barre = w.get('.bloc.enveloppe').element
+    barre.dispatchEvent(evenement('pointerdown', 100))
+    barre.dispatchEvent(evenement('pointermove', 300))
+    barre.dispatchEvent(evenement('pointerup', 300))
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/rattacherInitiative', 'POST', { id: 'INI-001', dateSouhaitee: '2027-T3' })
+    w.unmount()
+  })
+
+  it('le reste à découper est dessiné à la suite des lots ; la taille totale est celle de l\'initiative', async () => {
+    const { w } = await monter({ ...base, dureeTrimestres: 8, reste: 5 })
+    expect(w.get('.bloc.reste .titre-bloc').text()).toBe('reste 5 T')
+    expect(w.get('.bloc.enveloppe .titre-bloc').text()).toContain('8 trimestres')
+    expect(w.get('.bloc.fantome').text()).toContain('reste 5 T')
+    w.unmount()
+  })
+
+  it('tirer le bord du reste règle la taille de l\'initiative, jamais sous la somme des lots', async () => {
+    const { w, ecrire, flushPromises } = await monter({ ...base, dureeTrimestres: 8, reste: 5 })
+    const poignee = w.get('.bloc.reste .poignee').element
+    poignee.dispatchEvent(evenement('pointerdown', 100))
+    poignee.dispatchEvent(evenement('pointermove', 300))
+    poignee.dispatchEvent(evenement('pointerup', 300))
+    await flushPromises()
+    expect(ecrire).toHaveBeenLastCalledWith('commandes/modifierObjet', 'POST', { id: 'INI-001', champs: { dureeTrimestres: 10 } })
+    const encore = await monter({ ...base, dureeTrimestres: 8, reste: 5 })
+    const p2 = encore.w.get('.bloc.reste .poignee').element
+    p2.dispatchEvent(evenement('pointerdown', 500))
+    p2.dispatchEvent(evenement('pointermove', -2000))
+    p2.dispatchEvent(evenement('pointerup', -2000))
+    await encore.flushPromises()
+    expect(encore.ecrire).toHaveBeenLastCalledWith('commandes/modifierObjet', 'POST', { id: 'INI-001', champs: { dureeTrimestres: 3 } })
+    w.unmount()
+    encore.w.unmount()
+  })
+
+  it('sans lot, la barre est celle de la taille de l\'initiative et son bord la règle', async () => {
+    const { w, ecrire, flushPromises } = await monter({ ...base, lots: [], dureeTrimestres: 2, minimum: 1 })
+    expect(w.get('.bloc.enveloppe .titre-bloc').text()).toContain('2 trimestres')
+    const poignee = w.get('span.poignee').element
+    poignee.dispatchEvent(evenement('pointerdown', 100))
+    poignee.dispatchEvent(evenement('pointermove', 200))
+    poignee.dispatchEvent(evenement('pointerup', 200))
+    await flushPromises()
+    expect(ecrire).toHaveBeenLastCalledWith('commandes/modifierObjet', 'POST', { id: 'INI-001', champs: { dureeTrimestres: 3 } })
+    w.unmount()
   })
 })

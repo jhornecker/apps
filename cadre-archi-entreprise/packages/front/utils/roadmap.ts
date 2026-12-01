@@ -20,6 +20,8 @@ export type BarreRoadmapApi = {
   debut: string
   duree: number
   fin: string
+  /** Reste à découper de l'initiative (trimestres) : montré à la suite de la barre, en pointillé (lecture seule). */
+  reste: number
   ligne: number
   ligneMetro: number
   horsFenetre: boolean

@@ -1,4 +1,4 @@
-import { lotDeInitiative, type InitiativeScenario, placementVersPremierLot, recaleInitiative, sansPlacements, type IniId, type Initiative, type Scenario } from '@cadre/domaine'
+import { DateSouhaitee, decalerInitiative, indexDe, lotDeInitiative, type InitiativeScenario, placementsModifiables, placementVersPremierLot, recaleInitiative, sansPlacements, type IniId, type Initiative, type Scenario } from '@cadre/domaine'
 import { ecrireObjet, preparer, type DepsEcriture } from './commun.ts'
 
 /** Scénarios dont les placements peuvent suivre l'initiative : tous sauf les archives (historiques). */
@@ -61,3 +61,26 @@ export const synchroniserPortefeuille = async (deps: DepsEcriture, auteur: strin
 export const versInitiativeScenario = (i: Initiative): InitiativeScenario => ({
   id: i.id, statut: i.statut, portefeuille: i.portefeuille, dateSouhaitee: i.dateSouhaitee, dureeTrimestres: i.dureeTrimestres, lots: i.lots.map((l) => ({ id: l.id, statut: l.statut, titre: l.titre, dureeTrimestres: l.dureeTrimestres })),
 })
+
+/**
+ * La date de démarrage ou la taille de l'initiative viennent de changer. Date : ses placements se décalent du même écart dans les scénarios
+ * modifiables (brouillon, soumis) ; un scénario élu garde ses dates (c'est le plan arbitré). Taille d'une initiative sans lot : son placement
+ * suit (le lot implicite fait toute la taille). Sous le verrou déjà tenu.
+ */
+export const synchroniserInitiative = async (deps: DepsEcriture, auteur: string, avant: Initiative, apres: Initiative): Promise<void> => {
+  const ancienne = avant.dateSouhaitee
+  const nouvelle = apres.dateSouhaitee
+  const delta = ancienne !== null && nouvelle !== null && DateSouhaitee.safeParse(ancienne).success && DateSouhaitee.safeParse(nouvelle).success ? indexDe(nouvelle) - indexDe(ancienne) : 0
+  const tailleChangee = apres.lots.length === 0 && avant.dureeTrimestres !== apres.dureeTrimestres
+  if (delta === 0 && !tailleChangee) return
+  const vue = versInitiativeScenario(apres)
+  await synchroniserScenarios(
+    deps,
+    auteur,
+    () => true,
+    (s) => {
+      const decale = delta !== 0 && placementsModifiables(s.statut) ? decalerInitiative(s, apres.id, delta) : s
+      return tailleChangee ? recaleInitiative(decale, vue) : decale
+    },
+  )
+}

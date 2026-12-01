@@ -17,7 +17,7 @@ import {
 const i18n = creerI18n()
 const T = ['2027-T1', '2027-T2', '2027-T3', '2027-T4', '2028-T1', '2028-T2', '2028-T3', '2028-T4']
 const bloc = (initiative: string, debut: string, duree: number, extra: object = {}) => ({
-  initiative, titre: `Titre ${initiative}`, origine: 'metier', priorite: 'p1' as const, rang: 1, debut, duree, fin: debut, souhaite: null, ligne: 0, lots: [{ cle: initiative, debut, duree }], alertes: [], nonTenu: null, horsFenetre: false, ...extra,
+  initiative, titre: `Titre ${initiative}`, origine: 'metier', priorite: 'p1' as const, rang: 1, debut, duree, fin: debut, souhaite: null, ligne: 0, reste: 0, minimum: 1, lots: [{ cle: initiative, debut, duree }], alertes: [], nonTenu: null, horsFenetre: false, ...extra,
 })
 const vue = (surcharge: Partial<VuePlanificationApi> = {}): VuePlanificationApi => ({
   scenario: { id: 'SCN-001', titre: 'lissé', statut: 'brouillon', portefeuille: 'digital', eluPar: null },
@@ -158,7 +158,7 @@ describe('TimelineSimplifiee : glisser-déposer et alternative clavier', () => {
     window.dispatchEvent(evt('pointerup', 360))
     expect(w.emitted('deplacer')).toEqual([['INI-001', 2]])
   })
-  it('pointeur : lâcher sur le bac remet au bac ; la poignée étire ; un groupe de lots ne s’étire pas', async () => {
+  it('pointeur : lâcher sur le bac remet au bac ; la poignée étire ; un groupe de lots s’étire aussi (c’est son reste à découper qui change)', async () => {
     const w = monter(TimelineSimplifiee, props(vue({ initiatives: [bloc('INI-001', '2027-T1', 2), bloc('INI-002', '2027-T3', 1, { lots: [{ cle: 'a', debut: '2027-T3', duree: 1 }, { cle: 'b', debut: '2027-T4', duree: 1 }] })] })), { attachTo: document.body })
     const bac = document.createElement('div')
     bac.setAttribute('data-depot', 'bac')
@@ -174,10 +174,10 @@ describe('TimelineSimplifiee : glisser-déposer et alternative clavier', () => {
     window.dispatchEvent(evt('pointermove', 260))
     window.dispatchEvent(evt('pointerup', 260))
     expect(w.emitted('etirer')).toEqual([['INI-001', 1]])
-    expect(w.findAll('.poignee')).toHaveLength(1)
+    expect(w.findAll('.poignee')).toHaveLength(2)
     expect(w.findAll('.groupe')[0]?.text()).toBe('2 lots')
     await w.findAll('.bloc')[1]?.trigger('keydown', { key: 'ArrowRight', shiftKey: true })
-    expect(w.emitted('etirer')).toHaveLength(1)
+    expect(w.emitted('etirer')).toEqual([['INI-001', 1], ['INI-002', 1]])
     w.unmount()
     bac.remove()
   })
@@ -524,5 +524,41 @@ describe('« vous êtes ici »', () => {
     const dehors = monter(GrilleTemps, { ...base, aujourdhui: '2031-05-05' })
     expect(dehors.find('.ici').exists()).toBe(false)
     expect(dehors.find('.ici-etiquette').exists()).toBe(false)
+  })
+})
+
+describe('TimelineSimplifiee : reste à découper', () => {
+  beforeEach(() => { vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => rect(800) as DOMRect) })
+  afterEach(() => { vi.restoreAllMocks() })
+  const props = (v = vue()) => ({ vue: v, origines: ['metier'], libelleTrimestre: (q: string) => q })
+  const groupe = (extra: object = {}) => bloc('INI-002', '2027-T1', 2, { reste: 2, minimum: 2, lots: [{ cle: 'INI-002-L1', debut: '2027-T1', duree: 1 }, { cle: 'INI-002-L2', debut: '2027-T2', duree: 1 }], ...extra })
+
+  it('le reste est dessiné à la suite du bloc, en pointillé, avec sa durée ; la durée affichée est le total', () => {
+    const w = monter(TimelineSimplifiee, props(vue({ initiatives: [groupe()] })))
+    expect(w.find('.reste').exists()).toBe(true)
+    expect(w.find('.reste .libelle-reste').text()).toBe('reste 2 T')
+    expect(w.find('.bloc .duree').text()).toBe('4 T')
+    expect(w.findAll('.bloc .poignee'), 'la poignée est au bout du reste').toHaveLength(0)
+    expect(w.findAll('.reste .poignee')).toHaveLength(1)
+    w.unmount()
+  })
+
+  it('sans reste, pas de pointillé ; la poignée reste sur le bloc', () => {
+    const w = monter(TimelineSimplifiee, props(vue({ initiatives: [groupe({ reste: 0 })] })))
+    expect(w.find('.reste').exists()).toBe(false)
+    expect(w.findAll('.bloc .poignee')).toHaveLength(1)
+    w.unmount()
+  })
+
+  it('raccourcir ne descend pas sous la somme des lots : l\'aperçu s\'arrête à zéro reste', async () => {
+    const w = monter(TimelineSimplifiee, props(vue({ initiatives: [groupe()] })))
+    w.get('.reste .poignee').element.dispatchEvent(evt('pointerdown', 400))
+    window.dispatchEvent(evt('pointermove', -600))
+    await w.vm.$nextTick()
+    expect(w.find('.reste').exists(), 'plus de reste, pas de durée sous les lots').toBe(false)
+    expect(w.find('.bloc .duree').text()).toBe('2 T')
+    window.dispatchEvent(evt('pointerup', -600))
+    expect(w.emitted('etirer')?.[0]?.[0]).toBe('INI-002')
+    w.unmount()
   })
 })

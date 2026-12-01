@@ -127,6 +127,7 @@ export const SortieLotsInitiative = z.object({
   initiative: IniId,
   etape: z.string(),
   modifiable: z.boolean(),
+  demarrage: z.string().nullable(), dureeTrimestres: z.number().int().nullable(), minimum: z.number().int(), reste: z.number().int(),
   lots: z.array(z.object({
     id: LotIniId, titre: z.string(), statut: StatutLot, livrables: z.string().nullable(), dureeTrimestres: z.number().nullable(), liens: z.array(LienLot), taille: TailleMacro.nullable(), chargeJh: z.number().nullable(), confiance: Confiance.nullable(),
     statutsAtteignables: z.array(StatutLot), supprimable: z.boolean(), alertes: z.array(z.enum(ALERTES_LOT)), periode: PeriodeSortie.nullable(),
@@ -173,6 +174,7 @@ export const SortieVuePlanification = z.object({
   fenetre: z.object({ annee: z.number().int(), trimestres: z.array(Trimestre), annees: z.array(z.number().int()) }),
   initiatives: z.array(z.object({
     initiative: IniId, titre: z.string(), origine: z.string().nullable(), priorite: Priorite, rang: z.number().int().nullable(), debut: Trimestre, duree: z.number().int(), fin: Trimestre, souhaite: Trimestre.nullable(), ligne: z.number().int(),
+    reste: z.number().int(), minimum: z.number().int(),
     lots: z.array(z.object({ cle: z.string(), debut: Trimestre, duree: z.number().int() })), alertes: z.array(CodeAlerteScenario), nonTenu: z.enum(NIVEAUX_ALERTE).nullable(), horsFenetre: z.boolean(),
   })),
   lots: z.array(z.object({
@@ -218,6 +220,7 @@ export const SortieVueRoadmap = z.object({
     horsFenetre: z.number().int(),
     barres: z.array(z.object({
       initiative: IniId, titre: z.string(), origine: z.string().nullable(), maturite: z.enum(MATURITES_CHIFFRAGE), priorite: Priorite, rang: z.number().int().nullable(), debut: Trimestre, duree: z.number().int(), fin: Trimestre,
+      reste: z.number().int(),
       ligne: z.number().int(), ligneMetro: z.number().int(), horsFenetre: z.boolean(), pointille: z.boolean(), nonTenu: NiveauSortie.nullable(), adherences: z.number().int(), enRelation: z.boolean(),
       losanges: z.array(z.object({ porte: CodePorte, etat: z.enum(['franchie', 'prevue']), date: DateIso, mois: z.number().nullable() })),
     })),

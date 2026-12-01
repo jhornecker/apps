@@ -1,6 +1,6 @@
 import {
   alertesScenario, anneeDeDepart, cleClassement, estP1Actif, type Priorite, chainesDeLots, chevauchements, insightsDependances, DateSouhaitee, err, fenetreDe, indexDe, insightsSimplifies, lotsAPlacer, lotsDeInitiative, lotsDuPortefeuille, nombreDeLignes, occupationParTrimestre, ok,
-  periodeDe, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, placementsModifiables, rangerBlocs, ScnId, trimestreDe,
+  dureeDesLots, resteADecouper, periodeDe, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, placementsModifiables, rangerBlocs, ScnId, trimestreDe,
   type AlerteScenario, type CodeAlerteScenario, type DecisionId, type Fenetre, type Initiative, type Insight, type LienChaine, type LigneChaine, type NiveauAlerte, type Occupation, type Periode,
   type Result, type Scenario, type Trimestre,
 } from '@cadre/domaine'
@@ -43,7 +43,11 @@ export type BlocInitiativePlanification = {
   readonly souhaite: Trimestre | null
   /** Ligne de rangement automatique (à partir de 0). */
   readonly ligne: number
-  /** Lots placés de l'initiative : plusieurs ⇒ le bloc se déplace en groupe et ne s'étire pas. */
+  /** Reste à découper : la taille de l'initiative au-delà de ses lots (trimestres). Le bloc l'affiche à la suite, en pointillé, jusqu'à ce que des lots le remplissent. */
+  readonly reste: number
+  /** Durée minimale : la somme des lots (ou 1 sans lot) ; on peut allonger l'initiative, jamais la raccourcir en dessous. */
+  readonly minimum: number
+  /** Lots placés de l'initiative : plusieurs ⇒ le bloc se déplace en groupe ; son allongement se règle sur la taille de l'initiative. */
   readonly lots: readonly { readonly cle: string; readonly debut: Trimestre; readonly duree: number }[]
   readonly alertes: readonly CodeAlerteScenario[]
   readonly nonTenu: NiveauAlerte | null
@@ -208,6 +212,7 @@ export const lirePlanification =
       return {
         initiative: b.id, titre: b.ini?.titre ?? b.id, origine: b.ini?.origine ?? null, priorite: b.ini?.priorite ?? 'p3', rang: b.ini?.rang ?? null, debut: trimestreDe(b.debut), duree: b.fin - b.debut + 1, fin: trimestreDe(b.fin),
         souhaite: souhaitee(b.ini), ligne: rangs.get(b.id) ?? 0,
+        reste: resteADecouper(b.ini?.dureeTrimestres ?? null, b.ini?.lots ?? []), minimum: dureeDesLots(b.ini?.lots ?? []) ?? 1,
         lots: b.ls.map((l) => ({ cle: l.cle, debut: l.debut, duree: l.duree })),
         alertes: [...new Set(b.ls.flatMap((l) => l.alertes))],
         nonTenu: niveaux.has('rouge') ? 'rouge' : nonTenuOrange,

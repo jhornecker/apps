@@ -172,3 +172,17 @@ describe('lirePlanification : blocs, bac, rangement (F01)', () => {
     expect(await lirePlanification(avecParam(m))({ scenario: S('SCN-001'), annee: 1500 })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
   })
 })
+
+describe('lirePlanification : taille, minimum et reste à découper', () => {
+  it('un bloc dit sa durée minimale (somme des lots) et son reste à découper (taille au-delà des lots) ; sans lot, minimum 1 et pas de reste', async () => {
+    const m = monde()
+    await m.poser(
+      ini('INI-001', { dateSouhaitee: '2027-T1', dureeTrimestres: 3 }),
+      ini('INI-002', { dateSouhaitee: '2027-T1', dureeTrimestres: 6, lots: [{ ...lot('INI-002-L1', 'Un'), dureeTrimestres: 2 }, { ...lot('INI-002-L2', 'Deux'), dureeTrimestres: 1 }], compteurLots: 2 }),
+      objets.scenario({ id: 'SCN-001', placements: [{ lot: 'INI-001', debut: '2027-T1', duree: 3 }, { lot: 'INI-002-L1', debut: '2027-T1', duree: 2 }, { lot: 'INI-002-L2', debut: '2027-T3', duree: 1 }] }),
+    )
+    const r = await lirePlanification(avecParam(m))({ scenario: S('SCN-001') })
+    if (!r.ok) throw new Error('lecture attendue')
+    expect(r.valeur.initiatives.map((i) => [i.initiative, i.minimum, i.reste])).toEqual([['INI-001', 1, 0], ['INI-002', 3, 3]])
+  })
+})

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  alertesScenario, elireScenario, erreursScenario, idScenarioReference, lotDeInitiative, lotsAPlacer, lotsDuPortefeuille, placementsParLot, placementsSouhaites, recaleInitiative, dureeDesLots,
+  alertesScenario, elireScenario, erreursScenario, idScenarioReference, lotDeInitiative, lotsAPlacer, lotsDuPortefeuille, placementsParLot, placementsSouhaites, recaleInitiative, dureeDesLots, tailleApresChangementDeLots, resteADecouper, decalerInitiative,
   placementVersPremierLot, placementsModifiables, sansPlacements, scenariosElus, trimestreDeDate, consoliderInitiative, statutsDirects, verifierTransition,
   Scenario, type InitiativeScenario, type DecisionId, type IniId, type LotIniId,
 } from '../src/index.ts'
@@ -189,5 +189,29 @@ describe('cohérence avec les lots et les initiatives', () => {
     expect(idScenarioReference('digital')).toBe('SCN-DIGITAL-REF')
     expect(idScenarioReference('ma_dsi')).toBe('SCN-MA-DSI-REF')
     expect(idScenarioReference('a_b')).not.toBe(idScenarioReference('ab'))
+  })
+})
+
+describe('taille d\'une initiative à lots', () => {
+  const lotA = (duree: number | null, statut: 'a_planifier' | 'abandonne' = 'a_planifier') => ({ statut, dureeTrimestres: duree })
+  it('jamais sous la somme des lots ; la somme qui grandit consomme le reste, la somme qui baisse le conserve', () => {
+    expect(tailleApresChangementDeLots({ lots: [], dureeTrimestres: 2 }, { lots: [lotA(2)] }), 'premier lot de la taille de l\'initiative').toBe(2)
+    expect(tailleApresChangementDeLots({ lots: [lotA(2)], dureeTrimestres: 2 }, { lots: [lotA(2), lotA(4)] })).toBe(6)
+    expect(tailleApresChangementDeLots({ lots: [lotA(4), lotA(6)], dureeTrimestres: 15 }, { lots: [lotA(4), lotA(6), lotA(3)] }), 'reste 5 consommé de 3').toBe(15)
+    expect(tailleApresChangementDeLots({ lots: [lotA(4), lotA(6), lotA(3)], dureeTrimestres: 15 }, { lots: [lotA(2), lotA(6), lotA(3)] }), 'somme 13 → 11, reste 2 conservé').toBe(13)
+    expect(tailleApresChangementDeLots({ lots: [lotA(2), lotA(6), lotA(3)], dureeTrimestres: 13 }, { lots: [lotA(2), lotA(9), lotA(3)] })).toBe(14)
+    expect(tailleApresChangementDeLots({ lots: [lotA(2)], dureeTrimestres: 2 }, { lots: [lotA(2, 'abandonne')] }), 'plus de lot actif : rien à recalculer').toBeNull()
+  })
+  it('reste à découper : la taille au-delà de la somme (zéro sans lot)', () => {
+    expect(resteADecouper(15, [lotA(4), lotA(6)])).toBe(5)
+    expect(resteADecouper(8, [lotA(4), lotA(6)])).toBe(0)
+    expect(resteADecouper(5, [])).toBe(0)
+    expect(resteADecouper(null, [lotA(2)])).toBe(0)
+  })
+  it('décaler une initiative : tous ses placements, pas ceux des autres ; même objet à zéro', () => {
+    const s = { placements: [{ lot: 'INI-001-L1' as LotIniId, debut: '2027-T4', duree: 1 }, { lot: 'INI-001-L2' as LotIniId, debut: '2028-T1', duree: 2 }, { lot: 'INI-002' as LotIniId, debut: '2027-T1', duree: 1 }] }
+    expect(decalerInitiative(s, 'INI-001' as IniId, -2).placements.map((p) => [p.lot, p.debut])).toEqual([['INI-001-L1', '2027-T2'], ['INI-001-L2', '2027-T3'], ['INI-002', '2027-T1']])
+    expect(decalerInitiative(s, 'INI-001' as IniId, 0)).toBe(s)
+    expect(decalerInitiative(s, 'INI-009' as IniId, 3)).toBe(s)
   })
 })

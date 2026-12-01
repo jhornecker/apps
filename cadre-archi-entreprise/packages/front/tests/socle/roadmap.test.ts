@@ -15,7 +15,7 @@ import { cheminCorrespondance, estVueRoadmap, ordonneePalier, pourcentMois, pour
 const i18n = creerI18n()
 const T = ['2027-T1', '2027-T2', '2027-T3', '2027-T4', '2028-T1', '2028-T2', '2028-T3', '2028-T4']
 const barre = (initiative: string, debut: string, duree: number, extra: Partial<BarreRoadmapApi> = {}): BarreRoadmapApi => ({
-  initiative, titre: `Titre ${initiative}`, origine: 'metier', maturite: 'indicative', priorite: 'p2', rang: null, debut, duree, fin: debut, ligne: 0, ligneMetro: 0, horsFenetre: false, pointille: false,
+  initiative, titre: `Titre ${initiative}`, origine: 'metier', maturite: 'indicative', priorite: 'p2', rang: null, debut, duree, fin: debut, reste: 0, ligne: 0, ligneMetro: 0, horsFenetre: false, pointille: false,
   nonTenu: null, adherences: 0, enRelation: false, losanges: [], ...extra,
 })
 const vue = (surcharge: Partial<VueRoadmapApi> = {}): VueRoadmapApi => ({
@@ -538,5 +538,19 @@ describe('page de la roadmap', () => {
     const w = monter(Page, {})
     await flushPromises()
     expect(w.findComponent({ name: 'Erreur' }).exists() || w.html().includes('erreur')).toBe(true)
+  })
+})
+
+describe('RoadmapSimplifiee : reste à découper', () => {
+  it('le reste d\'une initiative est montré à la suite de sa barre, en lecture seule ; sans reste, rien', () => {
+    const b = vue().bandes[0]
+    const v = vue({ bandes: [{ ...(b as NonNullable<typeof b>), barres: [barre('INI-022', '2027-T1', 2, { reste: 3 }), barre('INI-009', '2027-T1', 1, { ligne: 1 })] }] })
+    const w = monter(RoadmapSimplifiee, { vue: v, origines: ['metier'], libelleTrimestre: (q: string) => q, libellePortefeuille: (c: string) => c })
+    const restes = w.findAll('.reste')
+    expect(restes).toHaveLength(1)
+    expect(restes[0]?.text()).toBe('reste 3 T')
+    expect(restes[0]?.attributes('title')).toContain('3 trimestre')
+    expect(w.find('[data-initiative="INI-022"]').attributes('aria-label')).toContain('reste à découper')
+    w.unmount()
   })
 })

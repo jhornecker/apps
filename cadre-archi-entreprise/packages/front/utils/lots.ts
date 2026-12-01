@@ -14,7 +14,7 @@ export type ConsolidationApi = {
   implicite: boolean; periode: PeriodeApi | null; avancement: { livres: number; total: number }
   etat: 'non_demarree' | 'en_cours' | 'livree'; alerte: 'orange' | 'rouge' | null
 }
-export type LotsInitiativeApi = { initiative: string; etape: string; modifiable: boolean; lots: readonly LotInitApi[]; consolidation: ConsolidationApi }
+export type LotsInitiativeApi = { initiative: string; etape: string; modifiable: boolean; demarrage: string | null; dureeTrimestres: number | null; minimum: number; reste: number; lots: readonly LotInitApi[]; consolidation: ConsolidationApi }
 
 export const STATUTS_LOT = ['a_planifier', 'planifie', 'en_cours', 'livre', 'abandonne'] as const
 

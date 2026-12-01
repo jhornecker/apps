@@ -18,11 +18,22 @@ export type BlocInitiativeApi = {
   fin: string
   souhaite: string | null
   ligne: number
+  /** Reste à découper : la taille de l'initiative au-delà de ses lots (trimestres), montré à la suite du bloc. */
+  reste: number
+  /** Durée minimale : la somme des lots (un trimestre sans lot) ; on peut allonger, jamais raccourcir en dessous. */
+  minimum: number
   lots: readonly { cle: string; debut: string; duree: number }[]
   alertes: readonly string[]
   nonTenu: NiveauApi | null
   horsFenetre: boolean
 }
+
+/** Initiative sans lot propre : son bloc est celui de son lot implicite (la taille est la durée du placement). */
+export const estImplicite = (b: Pick<BlocInitiativeApi, 'initiative' | 'lots'>): boolean => b.lots.length === 1 && b.lots[0]?.cle === b.initiative
+/** Taille de l'initiative : la durée du bloc sans lot propre, sinon la somme de ses lots plus le reste à découper. */
+export const tailleDe = (b: Pick<BlocInitiativeApi, 'initiative' | 'lots' | 'duree' | 'minimum' | 'reste'>): number => (estImplicite(b) ? b.duree : b.minimum + b.reste)
+/** Taille après un étirement de `delta` trimestres : jamais sous la somme des lots (un trimestre pour une initiative sans lot). */
+export const tailleApresEtirement = (b: Pick<BlocInitiativeApi, 'initiative' | 'lots' | 'duree' | 'minimum' | 'reste'>, delta: number): number => Math.max(estImplicite(b) ? 1 : b.minimum, tailleDe(b) + delta)
 export type BlocLotApi = {
   cle: string
   initiative: string

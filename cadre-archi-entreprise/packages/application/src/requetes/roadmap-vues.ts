@@ -1,6 +1,6 @@
 import {
   adherencesParInitiative, anneeDeDepart, barresDeBande, chevauchements, CodeParametre, CmpId, Priorite, correspondances, err, fenetreDe, insightsCorrespondances, insightsRoadmap, JOURS_PAR_TRIMESTRE,
-  losangesDePorte, MATURITES_CHIFFRAGE, maturiteChiffrage, matriceFlux, moisDansFenetre, niveauxNonTenus, noeudsRoadmap, ok, SelectionPortefeuille,
+  losangesDePorte, resteADecouper, MATURITES_CHIFFRAGE, maturiteChiffrage, matriceFlux, moisDansFenetre, niveauxNonTenus, noeudsRoadmap, ok, SelectionPortefeuille,
   type Correspondance, type Fenetre, type Initiative, type InfoInitiative, type Insight, type MatriceFlux, type MaturiteChiffrage, type NiveauAlerte, type NoeudRoadmap, type PlacementLot,
   type Result, type SelectionPortefeuille as Selection, type Trimestre, type VuePortefeuille,
 } from '@cadre/domaine'
@@ -31,6 +31,8 @@ export type BarreRoadmap = {
   readonly debut: Trimestre
   readonly duree: number
   readonly fin: Trimestre
+  /** Reste à découper de l'initiative (trimestres) : affiché à la suite de la barre, en pointillé. Lecture seule. */
+  readonly reste: number
   /** Ligne de la vue simplifiée dans la bande (à partir de 0) ; -1 : hors fenêtre. */
   readonly ligne: number
   /** Ligne de la vue dépendances (compacte : seules les initiatives visibles sont rangées) ; -1 : masquée ou hors fenêtre. */
@@ -159,7 +161,7 @@ export const calculerVuesRoadmap = async (deps: DepsCompositions, entree: Entree
         if (i === undefined) return []
         return [{
           initiative: b.initiative, titre: i.titre, origine: i.origine ?? null, maturite: maturiteChiffrage(i), priorite: i.priorite, rang: i.rang,
-          debut: b.debut, duree: b.duree, fin: b.fin, ligne: b.ligne, ligneMetro: ligneMetro.get(b.initiative) ?? -1, horsFenetre: b.horsFenetre,
+          debut: b.debut, duree: b.duree, fin: b.fin, reste: resteADecouper(i.dureeTrimestres, i.lots), ligne: b.ligne, ligneMetro: ligneMetro.get(b.initiative) ?? -1, horsFenetre: b.horsFenetre,
           pointille: p.source.type === 'souhaite', nonTenu: niveaux.get(b.initiative) ?? null, adherences: adh.get(b.initiative) ?? 0, enRelation: enRelation(b.initiative),
           losanges: losangesDePorte(i).map((l) => ({ ...l, mois: moisDansFenetre(l.date, fenetre) })),
         }]

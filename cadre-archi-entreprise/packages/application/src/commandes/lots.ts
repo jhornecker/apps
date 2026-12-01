@@ -1,5 +1,5 @@
 import {
-  dureeDesLots, DureeTrimestres, err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, typeDepuisId, verifierTransitionLot,
+  tailleApresChangementDeLots, DureeTrimestres, err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, typeDepuisId, verifierTransitionLot,
   type IniId, type Initiative, type LotInitiative, type ObjetId, type Result, type StatutLot,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
@@ -37,9 +37,9 @@ const modifierLots = async (
     if (!final.ok) return final
     const modifiee = await transformer(lue.valeur)
     if (!modifiee.ok) return modifiee
-    // Avec des lots, la taille de l'initiative est la somme de leurs durées : elle suit chaque ajout, réglage ou abandon de lot.
-    const somme = dureeDesLots(modifiee.valeur.lots)
-    const prepare = await preparer(deps, somme === null ? modifiee.valeur : { ...modifiee.valeur, dureeTrimestres: somme }, utilisateur.id)
+    // La taille de l'initiative ne descend jamais sous la somme de ses lots (elle peut la dépasser : reste à découper).
+    const taille = tailleApresChangementDeLots(lue.valeur, modifiee.valeur)
+    const prepare = await preparer(deps, taille === null ? modifiee.valeur : { ...modifiee.valeur, dureeTrimestres: taille }, utilisateur.id)
     if (!prepare.ok) return prepare
     const verifies = await verifierCibles(deps, lue.valeur, prepare.valeur as Initiative)
     if (!verifies.ok) return verifies
@@ -90,7 +90,9 @@ export const ajouterLotSousVerrou = async (
   const lot: LotInitiative = {
     id: idLotSuivant(i), titre: saisie.titre, statut: saisie.statut ?? statutInitialLot(i), livrables: saisie.livrables ?? null, dureeTrimestres: null, liens: [...(saisie.liens ?? [])], taille: null, chargeJh: null, confiance: null,
   }
-  const prepare = await preparer(deps, { ...i, lots: [...i.lots, lot], compteurLots: i.compteurLots + 1 }, utilisateur.id)
+  const apres = { ...i, lots: [...i.lots, lot], compteurLots: i.compteurLots + 1 }
+  const taille = tailleApresChangementDeLots(i, apres)
+  const prepare = await preparer(deps, taille === null ? apres : { ...apres, dureeTrimestres: taille }, utilisateur.id)
   if (!prepare.ok) return prepare
   const verifies = await verifierCibles(deps, i, prepare.valeur as Initiative)
   if (!verifies.ok) return verifies

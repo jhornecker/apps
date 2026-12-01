@@ -17,7 +17,7 @@ const lot = (n: number, statut: string, surcharge: object = {}) => ({
   supprimable: statut === 'a_planifier' || statut === 'abandonne', alertes: [], periode: null, ...surcharge,
 })
 const donnees = (surcharge: Partial<LotsInitiativeApi> = {}): LotsInitiativeApi => ({
-  initiative: 'INI-001', etape: 'en_instruction', modifiable: true,
+  initiative: 'INI-001', etape: 'en_instruction', modifiable: true, demarrage: null, dureeTrimestres: null, minimum: 3, reste: 0,
   lots: [lot(1, 'livre'), lot(2, 'en_cours', { liens: [{ type: 'depend_de', cible: 'INI-041-L1', nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null }, { type: 'touche', cible: 'APP-003', nature: 'modifie' }] }), lot(3, 'a_planifier')],
   consolidation: {
     lots: [], implicite: false, periode: null, avancement: { livres: 1, total: 3 }, etat: 'en_cours', alerte: null,
