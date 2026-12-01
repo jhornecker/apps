@@ -185,6 +185,7 @@ describe('page de la roadmap', () => {
     const w = monter(Page, {})
     await flushPromises()
     expect(lire).toHaveBeenCalledWith('roadmap/vues')
+    expect(lire).toHaveBeenCalledTimes(1)
     expect(w.text()).toContain('Composition')
     expect(w.text()).toContain('Roadmap simulée')
     expect(w.text()).toContain('4 initiatives sur 3 portefeuilles')

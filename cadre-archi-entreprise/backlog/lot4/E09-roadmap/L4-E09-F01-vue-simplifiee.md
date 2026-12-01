@@ -58,5 +58,5 @@ L4-E08-F02 (compositions, état), L4-E02 et L4-E03 (dépendances, adhérences), 
 
 ## Définition de terminé
 
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible (relecture par l'auteur, rôle `audit` : rôle contrôlé dans le use case, entrées zod, aucun `any` ni `!`, aucun texte ni couleur en dur, extension Capacité sans trace)

@@ -107,7 +107,9 @@ const choisir = (portefeuille: string, valeur: string): void => {
   void charger()
 }
 watch([annee, origine, maturite], () => {
-  if (etat.value === 'pret') void charger()
+  const v = vue.value
+  // Seul un changement de ce que l'utilisateur voit relance la lecture (la première lecture fixe l'année sans la relancer).
+  if (etat.value === 'pret' && v !== undefined && (annee.value !== v.fenetre.annee || origine.value !== (v.filtres.origine ?? '') || maturite.value !== (v.filtres.maturite ?? ''))) void charger()
 })
 
 const comparer = async (): Promise<void> => {
