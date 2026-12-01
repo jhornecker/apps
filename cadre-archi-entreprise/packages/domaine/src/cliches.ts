@@ -49,7 +49,7 @@ export type PortefeuilleCliche = z.infer<typeof PortefeuilleCliche>
 const InitiativeCliche = z.strictObject({
   id: IniId,
   portefeuille: CodeParametre.nullable(),
-  /** Priorité et rang : champs de L4-E05, nuls tant qu'ils n'existent pas. */
+  /** Priorité et rang en vigueur au moment du cliché (L4-E05) ; nuls pour un cliché d'avant la priorisation. */
   priorite: z.string().nullable(),
   rang: z.number().int().nullable(),
   periode: PeriodeCliche.nullable(),
@@ -81,6 +81,9 @@ export type InitiativeAFiger = {
   readonly id: IniId
   readonly statut: string
   readonly portefeuille: string | null
+  /** Priorité et rang en vigueur (L4-E05) : figés dans le cliché ; absents, ils restent nuls. */
+  readonly priorite?: string | undefined
+  readonly rang?: number | null | undefined
   readonly lots: readonly LotInitiative[]
 }
 
@@ -121,7 +124,7 @@ export const construireCliche = (entree: {
   const placements = Object.fromEntries(entree.roadmap.portefeuilles.flatMap((v) => v.placements.map((p) => [p.lot, { debut: p.debut, duree: p.duree }] as const)))
   const initiatives: InitiativeCliche[] = entree.initiatives.map((i) => {
     const c = consoliderInitiative(i, { placements })
-    return { id: i.id, portefeuille: i.portefeuille, priorite: null, rang: null, periode: c.periode, avancement: c.avancement, etatExecution: c.etat }
+    return { id: i.id, portefeuille: i.portefeuille, priorite: i.priorite ?? null, rang: i.rang ?? null, periode: c.periode, avancement: c.avancement, etatExecution: c.etat }
   })
   return {
     id: entree.id,

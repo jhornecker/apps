@@ -23,7 +23,7 @@ En tant que lecteur, je veux figer la roadmap à une date avec un motif, et comp
 
 Règle citée : RG-SCN-04 (un cliché fige l'image complète de la roadmap et n'est jamais modifié). Règles raffinées :
 
-- **Contenu** : composition (portefeuille → scénario ou `souhaite`), état et raisons, et par portefeuille la copie des placements effectifs de chaque lot (période calculée), de ses dépendances (`depend_de` des lots), de la consolidation de chaque initiative ; rubriques priorité/rang et verdict présentes mais vides tant que L4-E05 et l'extension Capacité n'existent pas.
+- **Contenu** : composition (portefeuille → scénario ou `souhaite`), état et raisons, et par portefeuille la copie des placements effectifs de chaque lot (période calculée), de ses dépendances (`depend_de` des lots), de la consolidation de chaque initiative ; rubriques priorité/rang (figées depuis L4-E05) et verdict (vide tant que l'extension Capacité n'existe pas).
 - **Écrit une fois** (`CLI-AAAA-NN`, création exclusive), jamais modifié, supprimé ni réindexé comme source de vérité (hors index et observateur) ; création **manuelle seulement**, motif obligatoire, auteur et date posés par le serveur ; réservée à l'architecte.
 - **Comparaison** à la roadmap courante (ou à une composition donnée) : par lot, `glisse` (début ou fin différents, avec l'écart en trimestres), `apparu` (placé maintenant, absent du cliché), `disparu` (dans le cliché, plus placé). Calcul pur et déterministe.
 
