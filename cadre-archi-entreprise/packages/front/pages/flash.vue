@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import BlocDependancesNonTenues from '~/components/dependances/BlocDependancesNonTenues.vue'
 import type { Colonne } from '~/components/socle/Tableau.vue'
 
 /** Flash : qu'est-ce qui attend une action avant la prochaine design authority ? (`GET /flash`, maquette 01). */
@@ -84,6 +85,7 @@ const totalDette = computed(() => (flash.value ? flash.value.dette.assumee + fla
         couleur="conforme"
       />
     </div>
+    <BlocDependancesNonTenues />
     <div class="grille">
       <Carte :titre="t('flash.arbitrer')">
         <template #action>

@@ -17,6 +17,7 @@ En tant que porteur, je veux un onglet Validation qui montre le parcours, les po
 
 - [x] Parcours (idée, portes, phases), une carte par porte avec attendus, score de complétude indicatif et décision
 - [x] Alertes : porte B sans avis accepté (rouge), chiffrage non fermé sur 2 trimestres après B (orange), lot en construction avant B (orange), attendus incomplets à moins d'un mois (orange)
+- [x] Alertes de dépendances dans l'onglet (« Dépendance INI-041 non tenue ») — livré par L4-E02 (F02 pour le calcul, F03 pour l'affichage)
 - [ ] Charge transverse de l'avant-projet si extension Capacité — **reporté à L5-E01-F06** (extension Capacité absente : aucune trace à l'écran)
 - [x] « Demander un avis DA » inscrit la demande à la prochaine séance de l'instance d'architecture
 - [x] Écran fidèle à la maquette (disposition, couleurs, densité, libellés) ; capture Playwright comparée à la maquette à l'audit — **capture non réalisée** (aucun écran lancé dans cette session) ; fidélité vérifiée par relecture de la maquette et tests de composants

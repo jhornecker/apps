@@ -10,7 +10,7 @@ export type PorteApi = {
   avis: { requis: boolean; decision: string | null; avis: string | null; demande: RefDecisionApi | null; prochaineSeance: { id: string; date: string } | null } | null
 }
 export type EtapeParcoursApi = { code: 'idee' | 'porte_a' | 'avant_projet' | 'porte_b' | 'construction' | 'livree'; etat: 'fait' | 'courant' | 'a_venir' }
-export type AlerteValidationApi = { code: string; niveau: 'rouge' | 'orange' }
+export type AlerteValidationApi = { code: string; niveau: 'rouge' | 'orange'; cible?: string; classeePar?: string }
 export type ValidationApi = {
   initiative: string; validation: string; modifiable: boolean
   complexite: { valeur: string | null; proposee: string | null; validePar: string | null; choix: readonly string[] }

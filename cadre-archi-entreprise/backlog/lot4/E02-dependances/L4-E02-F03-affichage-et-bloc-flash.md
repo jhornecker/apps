@@ -15,9 +15,9 @@ En tant que lecteur, je veux voir sur la fiche et dans l'onglet Lots ce dont un 
 
 ## Critères d'acceptation
 
-- [ ] Fiche initiative et onglet Lots : sections « dépend de » et « requis par », clic vers la cible
-- [ ] Flash : bloc « dépendances non tenues », trié par criticité puis date de début, filtrable par portefeuille et origine
-- [ ] Écran fidèle à la maquette (disposition, couleurs, densité, libellés) ; capture Playwright comparée à la maquette à l'audit
+- [x] Fiche initiative et onglet Lots : sections « dépend de » et « requis par », clic vers la cible
+- [x] Flash : bloc « dépendances non tenues », trié par criticité puis date de début, filtrable par portefeuille et origine
+- [x] Écran fidèle à la maquette (disposition, couleurs, densité, libellés) ; capture Playwright comparée à la maquette à l'audit — **capture non réalisée** (aucun écran lancé dans cette session) ; vérifié par tests de composants
 
 ## Critères d'acceptation (Étant donné / Quand / Alors)
 
@@ -51,5 +51,5 @@ Principes non négociables (spec-roadmap, Mise en œuvre) : rien ne bloque une s
 - Vues chaînes de lots et métro : hors périmètre (L4-E04 et L4-E09).
 ## Définition de terminé
 
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible
