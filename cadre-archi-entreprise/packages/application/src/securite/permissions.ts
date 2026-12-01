@@ -34,6 +34,8 @@ export const PERMISSIONS = {
   restaurerVersion: ARCHITECTE,
   // Réversibilité (L4-E06, RG-TRV-02) : l'export complet est réservé aux administrateurs ; le projet n'a pas ce rôle, l'administration est celle de l'architecte
   exporterReferentiel: ARCHITECTE,
+  // Observabilité (L5-E02) : la page de santé est réservée à l'administrateur, c'est-à-dire l'architecte (même hypothèse que l'export)
+  lireSante: ARCHITECTE,
   // Commentaires et pièces jointes : lire un document est une lecture ; commenter est ouvert à tout rôle sauf lecteur
   ajouterCommentaire: SAUF_LECTEUR,
   telechargerPieceJointe: TOUS,

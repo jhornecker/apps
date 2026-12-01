@@ -7,6 +7,7 @@ export const datetimeFormats = {
     court: { day: '2-digit', month: '2-digit', year: 'numeric' },
     long: { day: 'numeric', month: 'long', year: 'numeric' },
     mois: { month: 'long', year: 'numeric' },
+    heure: { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' },
   },
 } satisfies I18nOptions['datetimeFormats']
 

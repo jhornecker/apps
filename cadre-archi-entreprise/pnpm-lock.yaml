@@ -130,6 +130,15 @@ importers:
         specifier: ^8.0.2
         version: 8.0.2
 
+  packages/adaptateurs/observabilite:
+    dependencies:
+      '@cadre/application':
+        specifier: workspace:*
+        version: link:../../application
+      '@cadre/domaine':
+        specifier: workspace:*
+        version: link:../../domaine
+
   packages/adaptateurs/rendu:
     dependencies:
       '@cadre/application':
@@ -196,6 +205,9 @@ importers:
       '@cadre/adaptateur-notification':
         specifier: workspace:*
         version: link:../adaptateurs/notification
+      '@cadre/adaptateur-observabilite':
+        specifier: workspace:*
+        version: link:../adaptateurs/observabilite
       '@cadre/adaptateur-rendu':
         specifier: workspace:*
         version: link:../adaptateurs/rendu

@@ -1,4 +1,5 @@
-import type { Identite, JournalAcces, Utilisateur } from '@cadre/application'
+import type { Identite, Journal, JournalAcces, Telemetrie, Utilisateur } from '@cadre/application'
+import { METHODES_HTTP } from '@cadre/domaine'
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import rateLimit from '@fastify/rate-limit'
 import { limiteStricte } from './limite.ts'
@@ -18,6 +19,8 @@ export type OptionsServeur = {
   readonly hsts?: boolean
   /** Adaptateurs des use cases : sans eux, seules `/sante` et `/moi` existent. */
   readonly application?: DepsRoutes
+  /** Observabilité (L5-E02) : une mesure et une ligne de journal par requête, sans URL, en-tête, corps ni utilisateur. Absente : rien n'est mesuré. */
+  readonly telemetrie?: Telemetrie
 }
 
 /** Routes sans jeton : sonde de santé du conteneur uniquement. */
@@ -27,6 +30,9 @@ const AUCUNE_IDENTITE: Identite = { utilisateur: () => undefined }
 
 export { limiteStricte }
 
+/** Motif de la route (`/objets/:id`), jamais l'URL réelle : `inconnue` hors route déclarée. */
+const routeDe = (req: FastifyRequest): string => req.routeOptions.url ?? 'inconnue'
+
 const jetonBearer = (req: FastifyRequest): string | undefined => {
   const m = /^Bearer ([A-Za-z0-9._~+/-]+=*)$/.exec(req.headers.authorization ?? '')
   return m?.[1]
@@ -35,6 +41,11 @@ const jetonBearer = (req: FastifyRequest): string | undefined => {
 /** Journal des refus d'accès : une ligne JSON par refus, sans donnée sensible (voir `RefusAcces`). */
 export const journalAccesJson = (ecrire: (ligne: string) => void = (l) => console.warn(l)): JournalAcces => ({
   refus: (refus) => ecrire(JSON.stringify({ evenement: 'acces_refuse', ...refus })),
+})
+
+/** Refus d'accès sur le journal structuré (mêmes champs, assainis par le journal). */
+export const journalAccesStructure = (journal: Journal): JournalAcces => ({
+  refus: (refus) => journal.ecrire('avertissement', 'acces_refuse', { ...refus }),
 })
 
 const compteurEchecs = (max: number, fenetreMs: number) => {
@@ -99,8 +110,31 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
     if (code?.startsWith('FST_ERR_CTP_') === true) {
       return reponse.code(400).send({ erreur: { code: 'validation', chemin: 'corps', detail: 'corps_invalide' } })
     }
+    // Jamais le message de l'exception : seulement son code technique (`ECONNRESET`…) ou son nom.
+    const technique = typeof code === 'string' && /^[A-Z0-9_]{1,64}$/.test(code) ? code : erreur instanceof Error && /^[A-Za-z]{1,64}$/.test(erreur.name) ? erreur.name : 'inconnue'
+    options.telemetrie?.journal.ecrire('erreur', 'erreur_serveur', { route: routeDe(req), cause: technique })
     return reponse.code(500).send({ erreur: { code: 'erreur_interne' } })
   })
+
+  const telemetrie = options.telemetrie
+  if (telemetrie !== undefined) {
+    // Une mesure par requête (hors sonde de santé) : route normalisée (`/objets/:id`), statut, durée. Une erreur serveur laisse en plus une erreur de code neutre.
+    serveur.addHook('onResponse', async (req, reponse) => {
+      const chemin = req.url.split('?')[0] ?? ''
+      const methode = METHODES_HTTP.find((m) => m === req.method)
+      if (ROUTES_PUBLIQUES.has(chemin) || methode === undefined) return
+      const route = routeDe(req)
+      const dureeMs = Math.max(0, reponse.elapsedTime)
+      const instant = telemetrie.horloge.maintenant()
+      try {
+        telemetrie.mesures.enregistrer({ type: 'requete', instant, methode, route, statut: reponse.statusCode, dureeMs })
+        if (reponse.statusCode >= 500) telemetrie.mesures.enregistrer({ type: 'erreur', instant, source: 'requete', code: `http_${String(reponse.statusCode)}`, route })
+        telemetrie.journal.ecrire(reponse.statusCode >= 500 ? 'erreur' : reponse.statusCode >= 400 ? 'avertissement' : 'info', 'requete', { methode, route, statut: reponse.statusCode, dureeMs: Math.round(dureeMs) })
+      } catch {
+        // Observer ne doit jamais faire échouer une réponse.
+      }
+    })
+  }
 
   // CORS fermé : aucun plugin CORS, donc aucun `Access-Control-*`. L'API n'est jointe que par le BFF.
   serveur.addHook('onSend', async (_req, reponse, charge) => {
