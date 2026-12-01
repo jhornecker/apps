@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { DateIso } from './temps.ts'
 import { DecisionId, ObjetId } from './id.ts'
-import { LotIniId as IdLotInitiative } from './lots.ts'
+import { LotIniId as IdLotInitiative } from './id.ts'
 import { Personne } from './objets/commun.ts'
 
 /** Lot d'import : `IMP-AAAA-NNN` (numéro d'ordre dans l'année du dépôt). */

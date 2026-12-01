@@ -1,4 +1,4 @@
-import { err, ok, type CapId, type Capacite, type Lien, type LienGerable, type LienEntrant, type Objet, type ObjetId, type Result } from '@cadre/domaine'
+import { err, ok, objetCible, type CapId, type Capacite, type Lien, type LienGerable, type LienEntrant, type Objet, type ObjetId, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { empreinteObjet } from '../commandes/empreinte.ts'
 import { avecStatutsAtteignables, statutsAtteignablesPour, type ResumeModifiable } from '../commandes/changer-statut.ts'
@@ -60,7 +60,8 @@ export const lireFiche =
     if (objet === undefined) return err({ code: 'objet_introuvable', id: entree.id })
     const sortants = []
     for (const lien of objet.liens) {
-      const cible = await deps.index.lire(lien.cible)
+      const visee = objetCible(lien)
+      const cible = visee === null ? undefined : await deps.index.lire(visee)
       sortants.push({ lien, cible: cible === undefined ? null : avecStatutsAtteignables(resume(cible), acces.valeur) })
     }
     const entrants = []

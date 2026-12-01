@@ -51,7 +51,7 @@ describe('AjouterLot (RG-LOT-01, RG-LOT-02)', () => {
     const m = monde()
     await m.poser(objets.initiative())
     expect(await ajouterLot(m.deps)({ initiative: INI, titre: ' ' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
-    expect(await ajouterLot(m.deps)({ initiative: INI, titre: 'x', liens: [{ type: 'depend_de', cible: 'ADR-001' }] })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'liens' } })
+    expect(await ajouterLot(m.deps)({ initiative: INI, titre: 'x', liens: [{ type: 'depend_de', cible: 'APP-001' }] })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'liens' } })
     expect(await ajouterLot(m.deps)({ initiative: 'INI-099' as IniId, titre: 'x' })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
     const fin = monde()
     await fin.poser(objets.initiative({ statut: 'abandonnee' }))

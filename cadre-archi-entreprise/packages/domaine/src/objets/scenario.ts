@@ -1,6 +1,5 @@
 import { z } from 'zod'
-import { DecisionId, IniId, ScnId } from '../id.ts'
-import { LotIniId } from '../lots.ts'
+import { DecisionId, IniId, LotIniId, ScnId } from '../id.ts'
 import { CodeParametre } from '../portefeuilles.ts'
 import { Placement } from '../consolidation.ts'
 import { champsCommuns } from './commun.ts'

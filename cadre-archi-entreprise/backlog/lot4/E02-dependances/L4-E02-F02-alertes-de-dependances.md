@@ -15,10 +15,10 @@ En tant que lecteur, je veux voir les dépendances non tenues, en retard, orphel
 
 ## Critères d'acceptation
 
-- [ ] Alertes : prérequis non tenu, prérequis en retard, dépendance orpheline, décision prérequise non tranchée à moins d'une période du début
-- [ ] Bloquante violée = alerte rouge ; souhaitable = orange ; une décision de dérogation acceptée classe l'alerte pour le lot cité
-- [ ] Contrôle entre portefeuilles sur la composition affichée : écart et date tenable calculés
-- [ ] Recalcul déterministe en code, déclenché par toute modification de période ou de statut
+- [x] Alertes : prérequis non tenu, prérequis en retard, dépendance orpheline, décision prérequise non tranchée à moins d'une période du début
+- [x] Bloquante violée = alerte rouge ; souhaitable = orange ; une décision de dérogation acceptée classe l'alerte pour le lot cité
+- [x] Contrôle entre portefeuilles sur la composition affichée : écart et date tenable calculés
+- [x] Recalcul déterministe en code, déclenché par toute modification de période ou de statut
 
 ## Critères d'acceptation (Étant donné / Quand / Alors)
 
@@ -60,6 +60,6 @@ Principes non négociables (spec-roadmap, Mise en œuvre) : rien ne bloque une s
 - La source « planifiée » sans statut `planifie` mais placée dans la composition est contrôlée. **Hypothèse retenue** : oui.
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/L4-E02-F02.md`)
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] LLD validé (`docs/lld/L4-E02-F02.md`)
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible

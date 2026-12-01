@@ -100,7 +100,7 @@ describe('schéma du lot', () => {
   })
   it('refuse un titre vide et un lien vers une cible mal formée', () => {
     expect(LotInitiative.safeParse(lot(1, { titre: '  ' })).success).toBe(false)
-    expect(LotInitiative.safeParse(lot(1, { liens: [{ type: 'depend_de', cible: 'ADR-001' }] })).success).toBe(false)
+    expect(LotInitiative.safeParse(lot(1, { liens: [{ type: 'depend_de', cible: 'APP-001' }] })).success).toBe(false)
     expect(LotInitiative.safeParse(lot(1, { liens: [{ type: 'touche', cible: 'APP-003', nature: 'detruit' }] })).success).toBe(false)
   })
 })

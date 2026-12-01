@@ -6,7 +6,7 @@ import {
   decisionsEnAttente, envoyerAlertes, flash, HorlogeFixe, IdentiteMemoire, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, lireFiche, listerObjets,
   matriceGaps, NotificationMemoire, ParametrageNotificationsMemoire,
 } from '@cadre/application'
-import { erreursCoherence, REGLAGES_PAR_DEFAUT, TYPES_OBJET, type Decision, type Objet } from '@cadre/domaine'
+import { erreursCoherence, objetCible, REGLAGES_PAR_DEFAUT, TYPES_OBJET, type Decision, type Objet } from '@cadre/domaine'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { DepotFichiers } from '../src/index.ts'
 
@@ -49,7 +49,10 @@ describe('jeu de données de démonstration', () => {
     const ids = new Set(objets.map((o) => o.id))
     const adrs = objets.filter((o): o is Decision => o.type === 'decision')
     for (const o of objets) {
-      for (const l of o.liens) expect(ids.has(l.cible), `${o.id} → ${l.cible}`).toBe(true)
+      for (const l of o.liens) {
+        const visee = objetCible(l)
+        if (visee !== null) expect(ids.has(visee), `${o.id} → ${l.cible}`).toBe(true)
+      }
       expect(erreursCoherence(o, { adrs }), o.id).toEqual([])
     }
   })
