@@ -87,7 +87,7 @@ describe('lisser : ordonnancement de liste sous contraintes (RG-CAP-07)', () => 
 
 describe('dimensionnement stable', () => {
   const lots = ['INI-001', 'INI-002', 'INI-003', 'INI-004', 'INI-005', 'INI-006'].map((c) => lot(c, 6))
-  const { squads: _s, ...sansSquads } = entree(lots, 0)
+  const sansSquads = Object.fromEntries(Object.entries(entree(lots, 0)).filter(([k]) => k !== 'squads')) as Omit<EntreeLissage, 'squads'>
   it('trouve le plus petit nombre de squads fixes dans la tolérance', () => {
     const d = dimensionnementStable(sansSquads)
     expect(d.squads).not.toBeNull()

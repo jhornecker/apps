@@ -1,8 +1,8 @@
 import {
   type TypeInstance,
-  err, champsModifiables, champsModifiablesDansEtat, estModifiable, ok, TYPES_A_COMMANDE_DEDIEE, typeDepuisId, type Objet, type ObjetId, type Result, type TypeObjet,
+  CHAMPS_CAPACITE, err, champsModifiables, champsModifiablesDansEtat, estModifiable, ok, TYPES_A_COMMANDE_DEDIEE, typeDepuisId, type Objet, type ObjetId, type Result, type TypeObjet,
 } from '@cadre/domaine'
-import { typeInstancePermis } from '../extensions.ts'
+import { exigerCapacite, typeInstancePermis } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { contenuStable, empreinteObjet } from './empreinte.ts'
@@ -64,6 +64,11 @@ export const modifierObjet =
     if (noms.length === 0) return err(validation('', 'aucun_champ'))
     const permis = new Set(champsModifiables(type))
     for (const nom of noms) if (!permis.has(nom)) return err(validation(nom, 'champ_non_modifiable'))
+    // Les champs de l'extension Capacité n'existent pas tant qu'elle est inactive (RG-CAP-05).
+    if (noms.some((n) => (CHAMPS_CAPACITE as readonly string[]).includes(n))) {
+      const active = exigerCapacite(deps)
+      if (!active.ok) return active
+    }
     const corps = entree.champs['corps']
     if (typeof corps === 'string' && corps.length > CORPS_MAX) return err(validation('corps', 'trop_long'))
 

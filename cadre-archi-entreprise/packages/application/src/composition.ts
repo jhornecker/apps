@@ -28,6 +28,8 @@ import type { DepotDocumentsFiges } from './ports/depot-documents-figes.ts'
 import type { Cliche, Composition } from '@cadre/domaine'
 import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.ts'
 import { listerLots } from './requetes/lots.ts'
+import { definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario } from './commandes/capacite.ts'
+import { comparerCapacite, lireCapacite, lireParametresCapacite } from './requetes/capacite.ts'
 import { lireAgenda, lireAlertesDecision } from './requetes/registre-decisions.ts'
 import { lireExtensions } from './requetes/extensions.ts'
 import { lireLotsInitiative } from './requetes/lire-lots.ts'
@@ -145,6 +147,14 @@ const composerBase = (deps: DepsApplication) => {
     // Portefeuilles, origines et lots (L4-E01)
     rattacherInitiative: rattacherInitiative(deps),
     lirePortefeuilles: lirePortefeuilles(deps),
+    // Extension Capacité (L5-E01) : chaque use case exige l'extension active
+    lireParametresCapacite: lireParametresCapacite(deps),
+    lireCapacite: lireCapacite(deps),
+    comparerCapacite: comparerCapacite(deps),
+    definirChargeInitiative: definirChargeInitiative(deps),
+    definirChargeLot: definirChargeLot(deps),
+    ajouterSquadScenario: ajouterSquadScenario(deps),
+    retirerSquadScenario: retirerSquadScenario(deps),
     alertesInitiative: alertesInitiative(deps),
     ajouterLot: ajouterLot(deps),
     modifierLot: modifierLot(deps),

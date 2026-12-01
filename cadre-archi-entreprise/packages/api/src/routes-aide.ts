@@ -1,5 +1,5 @@
 import { composerUseCases, type DepsApplication, type ErreurCommande, type UseCases } from '@cadre/application'
-import type { Result } from '@cadre/domaine'
+import { EXTENSIONS_PAR_DEFAUT, masquerCapacite, type Extension, type Result } from '@cadre/domaine'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import type { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
@@ -19,6 +19,7 @@ export const repondre = async <S>(
   resultat: Result<unknown, ErreurCommande>,
   sortie: z.ZodType<S>,
   succes = 200,
+  extensions: readonly Extension[] = EXTENSIONS_PAR_DEFAUT,
 ): Promise<FastifyReply> => {
   if (!resultat.ok) {
     const statut = statutHttp(resultat.erreur)
@@ -33,7 +34,8 @@ export const repondre = async <S>(
     journaliserRefus(reponse, 'sortie_invalide', { code: 'sortie_invalide' })
     return reponse.send({ erreur: { code: 'sortie_invalide' } })
   }
-  return reponse.code(succes).send(valide.data)
+  // Extension Capacité inactive : aucune notion de capacité ne sort de l'API (champs d'initiative, de lot et de scénario retirés).
+  return reponse.code(succes).send(extensions.includes('capacite') ? valide.data : masquerCapacite(valide.data))
 }
 
 export type Schema = z.ZodType<unknown>
@@ -58,7 +60,7 @@ export const commande = <E extends Schema, S>(
       return reponse.code(400).send({ erreur: { code: 'validation', chemin: p?.path.join('.') ?? '', detail: p?.message ?? 'invalide' } })
     }
     const cas = composerUseCases({ ...deps, identite: req.identite })
-    return repondre(reponse, await appeler(cas, lu.data as z.infer<E>), sortie)
+    return repondre(reponse, await appeler(cas, lu.data as z.infer<E>), sortie, 200, deps.extensions)
   })
 }
 
@@ -78,7 +80,7 @@ export const lecture = <E extends Schema, S>(
       return reponse.code(400).send({ erreur: { code: 'validation', chemin: p?.path.join('.') ?? '', detail: p?.message ?? 'invalide' } })
     }
     const cas = composerUseCases({ ...deps, identite: req.identite })
-    return repondre(reponse, await appeler(cas, lu.data as z.infer<E>), sortie)
+    return repondre(reponse, await appeler(cas, lu.data as z.infer<E>), sortie, 200, deps.extensions)
   })
 }
 

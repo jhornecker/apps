@@ -85,6 +85,14 @@ export const PERMISSIONS = {
   lireRoadmapVues: TOUS,
   // Export pptx de la roadmap (L4-E09-F04) : lecture rendue en fichier, rien n'est écrit ; ouvert à tout rôle reconnu comme la lecture
   exporterRoadmap: TOUS,
+  // Capacité (L5-E01) : lecture ouverte à tout rôle reconnu ; l'architecte et le porteur (sur ses initiatives) saisissent tailles, charges et squads d'un scénario
+  lireParametresCapacite: TOUS,
+  lireCapacite: TOUS,
+  comparerCapacite: TOUS,
+  definirChargeInitiative: ARCHITECTE_PORTEUR,
+  definirChargeLot: ARCHITECTE_PORTEUR,
+  ajouterSquadScenario: ARCHITECTE_PORTEUR,
+  retirerSquadScenario: ARCHITECTE_PORTEUR,
   ajouterLot: ARCHITECTE_PORTEUR,
   modifierLot: ARCHITECTE_PORTEUR,
   changerStatutLot: ARCHITECTE_PORTEUR,

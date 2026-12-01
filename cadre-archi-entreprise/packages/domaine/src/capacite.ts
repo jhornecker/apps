@@ -235,3 +235,17 @@ export const masquerCapacite = (valeur: unknown): unknown => {
   const retirer: readonly string[] = o['type'] === 'initiative' ? CLES_CAPACITE_INITIATIVE : o['type'] === 'scenario' ? CLES_CAPACITE_SCENARIO : estLot(o) ? CLES_CAPACITE_LOT : []
   return Object.fromEntries(Object.entries(o).filter(([k]) => !retirer.includes(k)).map(([k, v]) => [k, masquerCapacite(v)]))
 }
+
+const vide = (v: unknown): boolean => v === null || (Array.isArray(v) && v.length === 0)
+
+/**
+ * Pour l'écriture des fichiers : retire les champs de capacité **vides** (nuls ou listes vides) d'une initiative, de ses lots et d'un
+ * scénario. Un référentiel qui n'utilise pas l'extension garde des fichiers sans aucune clé de capacité ; un champ renseigné est écrit.
+ */
+export const sansCapaciteVide = (valeur: unknown): unknown => {
+  if (Array.isArray(valeur)) return valeur.map(sansCapaciteVide)
+  if (valeur === null || typeof valeur !== 'object') return valeur
+  const o = valeur as Record<string, unknown>
+  const cles: readonly string[] = o['type'] === 'initiative' ? CLES_CAPACITE_INITIATIVE : o['type'] === 'scenario' ? CLES_CAPACITE_SCENARIO : estLot(o) ? CLES_CAPACITE_LOT : []
+  return Object.fromEntries(Object.entries(o).filter(([k, v]) => !(cles.includes(k) && vide(v))).map(([k, v]) => [k, sansCapaciteVide(v)]))
+}

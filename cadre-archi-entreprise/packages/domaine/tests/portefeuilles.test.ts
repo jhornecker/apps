@@ -25,13 +25,16 @@ describe('paramétrage des portefeuilles', () => {
       complexites: ['simple', 'moyenne', 'complexe'],
     })
   })
-  it('tolère et ignore les clés de l\'extension Capacité', () => {
+  it('lit les clés de l\'extension Capacité (L5-E01) avec leurs défauts ; un portefeuille sans elles les a vides', () => {
     const lu = ParametragePortefeuilles.parse({
-      parametresCaf: { devNominal: 3 }, equipesTransverses: [{ code: 'archi' }],
-      portefeuilles: [{ code: 'digital', libelle: 'Digital', enveloppeSquads: 3, gabarits: [{ code: 'squad_digital' }] }],
+      parametresCaf: { devNominal: 3 }, equipesTransverses: [{ code: 'archi', capaciteJTrimestre: 110, mode: 'pourcentage' }],
+      portefeuilles: [{ code: 'digital', libelle: 'Digital', enveloppeSquads: 3, gabarits: [{ code: 'squad_digital' }] }, { code: 'finance', libelle: 'Finance' }],
     })
-    expect(lu.portefeuilles[0]).toEqual({ code: 'digital', libelle: 'Digital', proprietaire: null, instance: null, plafondP1: null })
-    expect(Object.keys(lu)).not.toContain('parametresCaf')
+    expect(lu.portefeuilles[0]).toMatchObject({ code: 'digital', enveloppeSquads: 3, gabarits: [{ code: 'squad_digital', coutAnnuel: 0, nominal: {} }] })
+    expect(lu.portefeuilles[1]).toEqual({ code: 'finance', libelle: 'Finance', proprietaire: null, instance: null, plafondP1: null, enveloppeSquads: null, gabarits: [], accompagnementPct: null })
+    expect(lu.parametresCaf.devMax).toBe(5)
+    expect(lu.equipesTransverses[0]).toMatchObject({ valeurs: {}, avantProjet: {}, construction: {} })
+    expect(ParametragePortefeuilles.safeParse({ equipesTransverses: [{ code: 'archi' }] }).success).toBe(false)
   })
   it('refuse deux portefeuilles de même code et deux origines identiques', () => {
     expect(ParametragePortefeuilles.safeParse({ portefeuilles: [{ code: 'a', libelle: 'A' }, { code: 'a', libelle: 'B' }] }).success).toBe(false)
