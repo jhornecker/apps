@@ -114,3 +114,16 @@ describe('AppTopbar : connexion et menu utilisateur', () => {
     w.unmount()
   })
 })
+
+describe('AppTopbar : plein écran', () => {
+  it('un bouton nommé passe en plein écran', async () => {
+    const basculer = vi.fn()
+    vi.stubGlobal('usePleinEcran', () => ({ actif: ref(false), basculer, quitter: () => undefined }))
+    const w = mount(AppTopbar, { props: { titre: 'Flash' }, global, attachTo: document.body })
+    const bouton = w.get('button.plein-ecran')
+    expect(bouton.attributes('aria-label')).toBe('Passer en plein écran')
+    await bouton.trigger('click')
+    expect(basculer).toHaveBeenCalledOnce()
+    w.unmount()
+  })
+})

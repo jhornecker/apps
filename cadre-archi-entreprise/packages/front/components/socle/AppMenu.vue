@@ -51,15 +51,42 @@ watch(() => route.path, fermer)
     @keydown.esc="fermer"
   >
     <div class="marque">
-      <p
-        class="nom"
-        :data-initiale="initialeRubrique(t('commun.application.nom'))"
+      <div class="identite">
+        <p
+          class="nom"
+          :data-initiale="initialeRubrique(t('commun.application.nom'))"
+        >
+          {{ t('commun.application.nom').slice(0, -2) }}<span class="nom-accent">{{ t('commun.application.nom').slice(-2) }}</span>
+        </p>
+        <p class="accroche">
+          {{ t('commun.application.sous_titre') }}
+        </p>
+      </div>
+      <button
+        type="button"
+        class="epingle"
+        :class="{ actif: epingle }"
+        :aria-pressed="epingle"
+        :title="epingle ? t('navigation.replier') : t('navigation.epingler')"
+        @click="basculer"
       >
-        {{ t('commun.application.nom').slice(0, -2) }}<span class="nom-accent">{{ t('commun.application.nom').slice(-2) }}</span>
-      </p>
-      <p class="accroche">
-        {{ t('commun.application.sous_titre') }}
-      </p>
+        <svg
+          class="punaise"
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 17v5" />
+          <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+        </svg>
+        <span class="lecteur">{{ epingle ? t('navigation.replier') : t('navigation.epingler') }}</span>
+      </button>
     </div>
     <template
       v-for="g in sections"
@@ -95,19 +122,6 @@ watch(() => route.path, fermer)
         </li>
       </ul>
     </template>
-    <button
-      type="button"
-      class="epingle"
-      :aria-pressed="epingle"
-      :title="epingle ? t('navigation.replier') : t('navigation.epingler')"
-      @click="basculer"
-    >
-      <span
-        class="glyphe"
-        aria-hidden="true"
-      >{{ epingle ? '«' : '»' }}</span>
-      <span class="libelle">{{ epingle ? t('navigation.replier') : t('navigation.epingler') }}</span>
-    </button>
     <div class="pied">
       <p>{{ t('navigation.pied_llm', { valeur: t('navigation.pied_inconnu') }) }}</p>
       <p>{{ t('navigation.pied_index', { valeur: t('navigation.pied_inconnu') }) }}</p>
@@ -125,7 +139,8 @@ watch(() => route.path, fermer)
   border-right: 1px solid var(--bordure);
   overflow-y: auto;
 }
-.marque { margin-bottom: 1.5rem; padding: 0 0.5rem; }
+.marque { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; margin-bottom: 1.5rem; padding: 0 0.5rem; }
+.identite { min-width: 0; }
 .nom { margin: 0; font-size: 1.5rem; font-weight: 700; }
 .nom-accent { color: var(--couleur-accent); }
 .accroche { margin: 0; font-size: 0.875rem; color: var(--texte-secondaire); }
@@ -178,21 +193,25 @@ watch(() => route.path, fermer)
   color: var(--texte-secondaire);
 }
 .epingle {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  margin-top: 1rem;
-  padding: 0.5rem 0.6rem;
-  font: inherit;
-  font-size: 0.875rem;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
   color: var(--texte-secondaire);
-  background: var(--surface);
-  border: 1px solid var(--bordure);
-  border-radius: var(--rayon);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--rayon-petit);
   cursor: pointer;
 }
 .epingle:hover { background: var(--surface-douce); color: var(--texte); }
-.glyphe { flex: none; width: 1.6rem; text-align: center; font-size: 1.1rem; line-height: 1; }
+.epingle:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
+/* Épinglé : punaise pleine, teinte d'accent, à plat ; non épinglé : contour seul, inclinée. */
+.epingle.actif { color: var(--couleur-accent); background: var(--surface-douce); }
+.epingle.actif .punaise { fill: currentColor; }
+.epingle:not(.actif) .punaise { transform: rotate(45deg); }
+.lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .pied { margin-top: auto; padding: 1rem 0.5rem 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .pied p { margin: 0; }
 
@@ -202,12 +221,12 @@ watch(() => route.path, fermer)
   .etroit .libelle,
   .etroit .accroche,
   .etroit .pied { display: none; }
-  .etroit .marque { padding: 0; text-align: center; }
+  .etroit .marque { padding: 0; justify-content: center; text-align: center; }
+  .etroit .epingle { display: none; }
   .etroit .nom { font-size: 0; }
   .etroit .nom::before { content: attr(data-initiale); font-size: 1.5rem; color: var(--couleur-accent); }
   .etroit .titre-groupe { height: 0; margin: 0.9rem 0; padding: 0; overflow: hidden; font-size: 0; }
-  .etroit .entree,
-  .etroit .epingle { justify-content: center; padding-inline: 0; }
+  .etroit .entree { justify-content: center; padding-inline: 0; }
   /* Le badge devient un point sur la pastille ; le nombre reste dans le texte pour les lecteurs d'écran. */
   .etroit .badge { position: absolute; top: 0.2rem; right: 0.35rem; min-width: 0; width: 0.6rem; height: 0.6rem; padding: 0; font-size: 0; }
   .menu.survole {
