@@ -5,10 +5,14 @@ import ParametrageCapacite from '~/components/capacite/ParametrageCapacite.vue'
 import TaillesCharges from '~/components/capacite/TaillesCharges.vue'
 import BacASable from '~/components/capacite/BacASable.vue'
 import ComparaisonCapacite from '~/components/capacite/ComparaisonCapacite.vue'
+import BandeTransverse from '~/components/capacite/BandeTransverse.vue'
+import EchangesCapacite from '~/components/capacite/EchangesCapacite.vue'
 import LissageCapacite from '~/components/capacite/LissageCapacite.vue'
 import VerdictCapacite from '~/components/capacite/VerdictCapacite.vue'
 import { lireErreurApi } from '~/utils/actions'
-import { hypothesesVides, type CapaciteScenarioApi, type HypothesesApi, type LigneComparaisonApi, type ParametresCapaciteApi, type VueLissageApi } from '~/utils/capacite'
+import { base64 } from '~/utils/base64'
+import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
+import { hypothesesVides, type AnalyseImportApi, type ApplicationImportApi, type CapaciteScenarioApi, type ExportCapaciteApi, type HypothesesApi, type LigneComparaisonApi, type ParametresCapaciteApi, type VueLissageApi, type VueTransverseApi } from '~/utils/capacite'
 import type { LigneScenarioApi } from '~/utils/scenarios'
 
 /**
@@ -36,6 +40,12 @@ const hypotheses = ref<HypothesesApi>({})
 const comparaison = ref<readonly LigneComparaisonApi[]>([])
 const selection = ref<readonly string[]>([])
 const lissage = ref<VueLissageApi | undefined>(undefined)
+const transverse = ref<VueTransverseApi | undefined>(undefined)
+const apercu = ref<AnalyseImportApi | null>(null)
+const resultatImport = ref<ApplicationImportApi | null>(null)
+const exporte = ref<Pick<ExportCapaciteApi, 'nom' | 'taille'> | null>(null)
+const refus = ref<readonly string[]>([])
+let fichierImport: { nom: string; contenuBase64: string } | null = null
 const propose = ref<{ id: string; horsTolerance: readonly string[] } | null>(null)
 const decision = ref<{ id: string; mode: 'propose' | 'indisponible' } | null>(null)
 let sequence = 0
@@ -44,6 +54,8 @@ const onglets = computed(() => [
   { cle: 'verdict', libelle: t('capacite.onglet.verdict') },
   { cle: 'tailles', libelle: t('capacite.onglet.tailles') },
   { cle: 'lissage', libelle: t('capacite.onglet.lissage') },
+  { cle: 'transverse', libelle: t('capacite.onglet.transverse') },
+  { cle: 'echanges', libelle: t('capacite.onglet.echanges') },
   { cle: 'parametrage', libelle: t('capacite.onglet.parametrage') },
 ])
 
@@ -121,13 +133,26 @@ watch(scenario, () => {
   hypotheses.value = {}
   selection.value = [scenario.value]
   lissage.value = undefined
+  transverse.value = undefined
+  apercu.value = null
+  resultatImport.value = null
   propose.value = null
   decision.value = null
   void chargerScenario()
   if (onglet.value === 'lissage') void chargerLissage()
+  if (onglet.value === 'transverse') void chargerTransverse()
 })
+const chargerTransverse = async (): Promise<void> => {
+  if (scenario.value === '') return
+  try {
+    transverse.value = await api.lire<VueTransverseApi>(`capacite/${encodeURIComponent(scenario.value)}/transverse`)
+  } catch (e) {
+    dire(e)
+  }
+}
 watch(onglet, (o) => {
   if (o === 'lissage' && lissage.value === undefined) void chargerLissage()
+  if (o === 'transverse' && transverse.value === undefined) void chargerTransverse()
 })
 watch(selection, () => void chargerComparaison())
 
@@ -184,10 +209,71 @@ const preparerDecision = async (id: string): Promise<void> => {
     occupe.value = false
   }
 }
+const surcharger = async (s: { initiative: string; equipe: string; pourcentage: number | null; jours: number | null; justification: string }): Promise<void> => {
+  await ecrire('definirSurchargeTransverse', { id: s.initiative, equipe: s.equipe, pourcentage: s.pourcentage, jours: s.jours, justification: s.justification })
+  await chargerTransverse()
+}
+const retirerSurcharge = async (initiative: string, equipe: string): Promise<void> => {
+  await ecrire('retirerSurchargeTransverse', { id: initiative, equipe })
+  await chargerTransverse()
+}
+const exporter = async (): Promise<void> => {
+  if (occupe.value || portefeuille.value === '') return
+  occupe.value = true
+  erreur.value = ''
+  try {
+    const r = await api.ecrire<ExportCapaciteApi>('commandes/exporterCapacite', 'POST', { portefeuille: portefeuille.value, annee: capacite.value?.annee })
+    declencherTelechargement(r.nom, r.type, octetsDepuisBase64(r.contenuBase64))
+    exporte.value = { nom: r.nom, taille: r.taille }
+  } catch (e) {
+    dire(e)
+  } finally {
+    occupe.value = false
+  }
+}
+const deposer = async (fichier: File): Promise<void> => {
+  if (occupe.value) return
+  occupe.value = true
+  erreur.value = ''
+  refus.value = []
+  resultatImport.value = null
+  try {
+    fichierImport = { nom: fichier.name, contenuBase64: base64(new Uint8Array(await fichier.arrayBuffer())) }
+    apercu.value = await api.ecrire<AnalyseImportApi>('commandes/previsualiserImportCapacite', 'POST', fichierImport)
+  } catch (e) {
+    apercu.value = null
+    fichierImport = null
+    dire(e)
+  } finally {
+    occupe.value = false
+  }
+}
+const appliquer = async (ids: readonly string[]): Promise<void> => {
+  if (occupe.value || fichierImport === null) return
+  occupe.value = true
+  erreur.value = ''
+  try {
+    resultatImport.value = await api.ecrire<ApplicationImportApi>('commandes/appliquerImportCapacite', 'POST', { ...fichierImport, retenus: ids })
+    apercu.value = null
+    fichierImport = null
+    await chargerScenario()
+    transverse.value = undefined
+    lissage.value = undefined
+  } catch (e) {
+    dire(e)
+  } finally {
+    occupe.value = false
+  }
+}
+const abandonner = (): void => {
+  apercu.value = null
+  fichierImport = null
+}
 const saisirInitiative = (id: string, champs: Record<string, string | number | null>): Promise<void> => ecrire('definirChargeInitiative', { id, ...champs })
 const saisirLot = (lot: string, champs: Record<string, string | number | null>): Promise<void> => ecrire('definirChargeLot', { lot, ...champs })
 const peutModifier = computed(() => capacite.value !== undefined && (capacite.value.scenario.statut === 'brouillon' || capacite.value.scenario.statut === 'soumis') && session.aRole('architecte', 'porteur'))
 const peutProposer = computed(() => session.aRole('architecte'))
+const peutModifierInitiatives = computed(() => session.aRole('architecte', 'porteur'))
 const portefeuillesChoix = computed(() => (donnees.value?.portefeuilles ?? []).map((p) => ({ code: p.code, libelle: p.libelle })))
 const choixComparaison = computed(() => scenarios.value.filter((s) => s.statut !== 'archive').map((s) => ({ id: s.id, libelle: libelleScenario(s) })))
 const libelleScenario = (s: LigneScenarioApi): string =>
@@ -269,6 +355,30 @@ const libelleScenario = (s: LigneScenarioApi): string =>
           @recalculer="chargerLissage"
           @proposer="proposerLisse"
           @decider="preparerDecision"
+        />
+        <BandeTransverse
+          v-else-if="onglet === 'transverse' && transverse"
+          :vue="transverse"
+          :modifiable="peutModifierInitiatives"
+          :occupe="occupe"
+          @surcharger="surcharger"
+          @retirer="retirerSurcharge"
+        />
+        <EchangesCapacite
+          v-else-if="onglet === 'echanges'"
+          :portefeuille="portefeuille"
+          :libelle-portefeuille="libelle(portefeuille)"
+          :peut-importer="peutProposer"
+          :occupe="occupe"
+          :apercu="apercu"
+          :resultat="resultatImport"
+          :exporte="exporte"
+          :refus="refus"
+          @exporter="exporter"
+          @deposer="deposer"
+          @refuser="refus = $event"
+          @appliquer="appliquer"
+          @abandonner="abandonner"
         />
         <ParametrageCapacite
           v-else-if="onglet === 'parametrage' && donnees"

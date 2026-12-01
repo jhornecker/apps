@@ -1,5 +1,5 @@
 import {
-  AccompagnementPct, ChargeJh, Confiance, err, IniId, LotIniId, ok, placementsModifiables, SquadScenario, TailleMacro,
+  AccompagnementPct, ChargeJh, CodeParametre, Confiance, err, IniId, LotIniId, ok, placementsModifiables, SquadScenario, TailleMacro,
   type Initiative, type Result, type Scenario, type ScnId,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -131,3 +131,39 @@ export const retirerSquadScenario =
   (deps: DepsEcriture) =>
   async (entree: EntreeRetirerSquad): Promise<Result<Scenario, ErreurCommande>> =>
     modifierSquads(deps, 'retirerSquadScenario', entree.id, (s) => ok(s.squads.filter((q) => q.code !== entree.code)))
+
+// --- Surcharge transverse d'une initiative (F06, RG-TRV-04) ---
+
+const EntreeSurcharge = z.strictObject({
+  id: IniId,
+  equipe: CodeParametre,
+  pourcentage: z.number().min(0).max(1000).nullable().optional(),
+  jours: z.number().min(0).max(100_000).nullable().optional(),
+  justification: z.string().trim().max(300).optional(),
+})
+export type EntreeSurchargeTransverse = z.input<typeof EntreeSurcharge>
+
+/**
+ * Surcharge, pour une initiative, la valeur d'une équipe transverse : pourcentage de la charge (mode pourcentage) ou jours de construction
+ * (mode forfait). La justification courte est attendue : sans elle, la surcharge est enregistrée et une alerte est levée à la lecture
+ * (rien ne bloque une saisie). Une nouvelle valeur remplace la précédente de la même équipe.
+ */
+export const definirSurchargeTransverse =
+  (deps: DepsEcriture) =>
+  async (entree: EntreeSurchargeTransverse): Promise<Result<Initiative, ErreurCommande>> => {
+    const lu = EntreeSurcharge.safeParse(entree)
+    return modifierInitiative(deps, 'definirSurchargeTransverse', (lu.success ? lu.data.id : entree.id) as IniId, (i) => {
+      if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
+      const s = { equipe: lu.data.equipe, pourcentage: lu.data.pourcentage ?? null, jours: lu.data.jours ?? null, justification: lu.data.justification ?? '' }
+      return ok({ ...i, chargeTransverse: [...i.chargeTransverse.filter((x) => x.equipe !== s.equipe), s] })
+    })
+  }
+
+/** Retire la surcharge d'une équipe : l'initiative retrouve les valeurs de sa complexité. Une équipe sans surcharge n'est pas une erreur. */
+export const retirerSurchargeTransverse =
+  (deps: DepsEcriture) =>
+  async (entree: { id: string; equipe: string }): Promise<Result<Initiative, ErreurCommande>> => {
+    const lu = z.strictObject({ id: IniId, equipe: CodeParametre }).safeParse(entree)
+    return modifierInitiative(deps, 'retirerSurchargeTransverse', (lu.success ? lu.data.id : entree.id) as IniId, (i) =>
+      lu.success ? ok({ ...i, chargeTransverse: i.chargeTransverse.filter((x) => x.equipe !== lu.data.equipe) }) : err(validation(lu.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide')))
+  }

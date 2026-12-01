@@ -93,6 +93,14 @@ export const PERMISSIONS = {
   definirChargeLot: ARCHITECTE_PORTEUR,
   ajouterSquadScenario: ARCHITECTE_PORTEUR,
   retirerSquadScenario: ARCHITECTE_PORTEUR,
+  // Équipes transverses (L5-E01-F06) : lecture ouverte ; l'architecte et le porteur (sur ses initiatives) surchargent les valeurs d'une initiative
+  lireTransverse: TOUS,
+  definirSurchargeTransverse: ARCHITECTE_PORTEUR,
+  retirerSurchargeTransverse: ARCHITECTE_PORTEUR,
+  // Export et import xlsx de la campagne budgétaire (L5-E01-F05) : l'export est une lecture ; l'import (aperçu des écarts puis application) est réservé à l'architecte
+  exporterCapacite: TOUS,
+  previsualiserImportCapacite: ARCHITECTE,
+  appliquerImportCapacite: ARCHITECTE,
   // Lissage (L5-E01-F04) : lecture ouverte ; produire un scénario « Lissé » et préparer sa décision de planification est réservé à l'architecte
   lireLissage: TOUS,
   proposerPlacementLisse: ARCHITECTE,

@@ -11,6 +11,11 @@ export interface LecteurClasseur {
   lire(octets: Uint8Array): Result<Classeur, ErreurMetier>
 }
 
+/** Écrit un classeur en octets (xlsx) : cellules texte, nombre ou booléen, jamais de formule. */
+export interface EcrivainClasseur {
+  ecrire(classeur: Classeur): Uint8Array
+}
+
 /** Produit les fichiers de gabarit, dans la langue demandée. */
 export interface FabriqueGabarits {
   produire(nom: NomGabarit, langue: Langue): Uint8Array

@@ -1,6 +1,6 @@
 import { err, ok, type ErreurMetier, type Result } from '@cadre/domaine'
 import { GABARITS, type Langue, type NomGabarit } from '../import/gabarits.ts'
-import type { Classeur, FabriqueGabarits, LecteurClasseur } from '../ports/import.ts'
+import type { Classeur, EcrivainClasseur, FabriqueGabarits, LecteurClasseur } from '../ports/import.ts'
 
 /** Lecteur de test : le « fichier » est le classeur lui-même, en JSON (`octetsDe`). Tout autre contenu est refusé. */
 /** JSON en ASCII pur (les caractères hors ASCII sont échappés) : octets = codes de caractères. */
@@ -14,7 +14,7 @@ export class LecteurClasseurMemoire implements LecteurClasseur {
 
   lire(octets: Uint8Array): Result<Classeur, ErreurMetier> {
     try {
-      const lu = JSON.parse(String.fromCharCode(...octets)) as Classeur
+      const lu = JSON.parse(Array.from(octets, (c) => String.fromCharCode(c)).join('')) as Classeur
       return Array.isArray(lu.feuilles) ? ok(lu) : err({ code: 'import_refuse', raison: 'format' })
     } catch {
       return err({ code: 'import_refuse', raison: 'format' })
@@ -27,5 +27,12 @@ export class FabriqueGabaritsMemoire implements FabriqueGabarits {
   produire(nom: NomGabarit, langue: Langue): Uint8Array {
     const feuilles = GABARITS[nom].map((f) => ({ nom: f.nom, lignes: [f.colonnes.map((c) => c.cle)] }))
     return versOctets({ langue, feuilles })
+  }
+}
+
+/** Écrivain de test : le « fichier » est le classeur en JSON, relisible par `LecteurClasseurMemoire`. */
+export class EcrivainClasseurMemoire implements EcrivainClasseur {
+  ecrire(classeur: Classeur): Uint8Array {
+    return versOctets(classeur)
   }
 }

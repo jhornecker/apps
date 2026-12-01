@@ -227,5 +227,86 @@
       "ajouter_squad": "Ajouter une squad",
       "decaler": "Décaler"
     }
+  },
+  "transverse": {
+    "titre": "Ressources transverses",
+    "aide": "Architecture, sécurité, data… : le besoin en jours de chaque équipe par trimestre, d'après la complexité validée des initiatives, face à sa capacité. On montre la tension, on ne dimensionne pas : aucune règle d'engagement minimum.",
+    "equipe": "Équipe",
+    "capacite": "Capacité : {jours} j par trimestre",
+    "mode_pourcentage": "% de la charge",
+    "mode_forfait": "Forfait en jours",
+    "cellule": "{jours} j sur {capacite}",
+    "occupation": "{pourcentage} %",
+    "aucune": "Aucune équipe transverse n'est paramétrée.",
+    "aucune_titre": "Aucune équipe transverse",
+    "niveau": {
+      "vert": "Occupation normale",
+      "orange": "Occupation élevée (plus de 85 %)",
+      "rouge": "Occupation excessive (plus de 100 %)"
+    },
+    "legende": "Vert jusqu'à 85 %, orange au-delà de 85 %, rouge au-delà de 100 %.",
+    "insights": "Tensions",
+    "aucune_tension": "Aucune tension : toutes les équipes restent sous 85 %.",
+    "insight": "{trimestre} : {equipe} à {pourcentage} %, {nombre} initiative(s) démarrent.",
+    "insight_en_cause": "En cause :",
+    "alertes": "Alertes",
+    "alerte": {
+      "complexite_non_validee": "{initiative} : complexité non validée, l'initiative n'est pas comptée.",
+      "periode_avant_projet_inconnue": "{initiative} : période d'avant-projet inconnue (portes A et B), forfait d'avant-projet non compté pour {equipe}.",
+      "surcharge_sans_justification": "{initiative} : la surcharge de {equipe} n'a pas de justification.",
+      "complexite_inconnue": "{initiative} : complexité inconnue de l'équipe."
+    },
+    "surcharges": {
+      "titre": "Surcharges par initiative",
+      "aide": "Une initiative peut surcharger les valeurs de sa complexité, avec une justification courte.",
+      "vide": "Aucune surcharge.",
+      "initiative": "Initiative",
+      "equipe": "Équipe",
+      "pourcentage": "% de la charge",
+      "jours": "Jours (forfait)",
+      "justification": "Justification",
+      "ajouter": "Surcharger",
+      "retirer": "Retirer la surcharge de {equipe} pour {initiative}",
+      "choisir": "Choisir",
+      "valider": "Enregistrer la surcharge",
+      "sans_justification": "Sans justification : une alerte est levée."
+    }
+  },
+  "echanges": {
+    "titre": "Export et import xlsx",
+    "aide": "Les métiers et la finance travaillent dans leur tableur sans créer de version parallèle : le fichier porte les tailles, les charges, la CAF et les scénarios ; l'import montre les écarts avant de les appliquer.",
+    "exporter_titre": "Exporter",
+    "exporter": "Exporter le portefeuille {portefeuille} (xlsx)",
+    "exporte": "Fichier {nom} généré : {taille} octets.",
+    "importer_titre": "Importer",
+    "importer_aide": "Dépôt d'un classeur xlsx : feuilles tailles, squads et placements. La feuille caf est ignorée (sortie seule). Aucune formule n'est évaluée ; rien n'est écrit avant votre validation.",
+    "feuilles": "Lignes lues : tailles {tailles}, squads {squads}, placements {placements}.",
+    "ignorees": "Feuilles ignorées : {liste}.",
+    "ecarts": "{total} écart(s) avec le référentiel",
+    "aucun_ecart": "Aucun écart : le fichier correspond au référentiel.",
+    "colonne_retenir": "Retenir",
+    "colonne_objet": "Objet",
+    "colonne_champ": "Champ",
+    "colonne_avant": "Avant",
+    "colonne_apres": "Après",
+    "colonne_ligne": "Ligne",
+    "vide": "vide",
+    "retenir": "Retenir l'écart {objet} : {champ}",
+    "tout_retenir": "Tout retenir",
+    "rien_retenir": "Tout écarter",
+    "erreurs": "{total} ligne(s) rejetée(s)",
+    "erreur_ligne": "Feuille {feuille}, ligne {ligne} : {motif}",
+    "motif": {
+      "valeur_invalide": "valeur invalide",
+      "objet_introuvable": "objet introuvable",
+      "non_modifiable": "objet non modifiable dans son état actuel",
+      "en_double": "ligne en double",
+      "feuille_trop_longue": "feuille trop longue : lignes en trop ignorées"
+    },
+    "motif_champ": " ({champ})",
+    "appliquer": "Appliquer {nombre} écart(s) retenu(s)",
+    "annuler": "Abandonner l'import",
+    "applique": "{appliques} écart(s) appliqué(s), {ecartes} écarté(s). Objets modifiés : {objets}.",
+    "refus_fichier": "Seuls les fichiers xlsx sont acceptés : {noms}."
   }
 }

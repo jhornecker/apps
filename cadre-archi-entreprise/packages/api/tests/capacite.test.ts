@@ -2,7 +2,7 @@ import {
   DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, ParametragePortefeuillesMemoire,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, type Utilisateur,
 } from '@cadre/application'
-import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
+import { classeurVersXlsx, EcrivainXlsx, FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import type { Extension } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
@@ -19,9 +19,9 @@ const demarrer = async (extensions: readonly Extension[]) => {
     authentifier: async (j) => UTILISATEURS[j],
     application: {
       depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(),
-      tailleMaxDocument: 1024, preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
+      tailleMaxDocument: 1024, preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(), ecrivain: new EcrivainXlsx(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
-      portefeuilles: new ParametragePortefeuillesMemoire(PARAM), extensions,
+      portefeuilles: new ParametragePortefeuillesMemoire({ ...PARAM, equipesTransverses: [{ code: 'archi', capaciteJTrimestre: 110, mode: 'pourcentage', valeurs: { simple: 10, moyenne: 15, complexe: 20 } }] }), extensions,
     },
   })
   const post = (usecase: string, corps: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps as object })
@@ -87,6 +87,61 @@ describe('API Capacité : lissage (F04)', () => {
     expect((await inactif.get(`/capacite/${s2}/lissage`)).statusCode).toBe(422)
     expect((await inactif.post('proposerPlacementLisse', { scenario: s2 })).statusCode).toBe(422)
     expect((await inactif.post('proposerDecisionLissage', { scenario: s2 })).statusCode).toBe(422)
+  })
+})
+
+describe('API Capacité : export et import xlsx (F05) et transverses (F06)', () => {
+  it('export, modification dans le tableur, revue des écarts puis application ; formules et fichiers hostiles refusés', async () => {
+    const h = await demarrer(['architecture', 'capacite'])
+    const scn = await monter(h)
+    await h.post('definirChargeInitiative', { id: 'INI-001', taille: 'M' })
+    const ex = await h.post('exporterCapacite', { portefeuille: 'digital' })
+    expect(ex.statusCode).toBe(200)
+    expect(ex.json()).toMatchObject({ type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', feuilles: { tailles: 2 } })
+    const classeur = new LecteurXlsx().lire(new Uint8Array(Buffer.from(ex.json().contenuBase64, 'base64')))
+    expect(classeur.ok).toBe(true)
+    const feuilles = classeur.ok ? classeur.valeur.feuilles : []
+    const tailles = feuilles.find((f) => f.nom === 'tailles')
+    expect(tailles?.lignes[1]?.[0]).toBe('INI-001')
+    const modifie = classeurVersXlsx({ feuilles: feuilles.map((f) => (f.nom === 'tailles' ? { ...f, lignes: f.lignes.map((l, i) => (i === 1 ? [l[0] ?? null, l[1] ?? null, 'XL', 1200, 'haute', 20, null] : l)) } : f)) })
+    const corps = { nom: 'budget.xlsx', contenuBase64: Buffer.from(modifie).toString('base64') }
+    const apercu = await h.post('previsualiserImportCapacite', corps)
+    expect(apercu.statusCode).toBe(200)
+    expect(apercu.json().ecarts.map((e: { id: string }) => e.id)).toEqual(['tailles|INI-001|taille', 'tailles|INI-001|charge_jh', 'tailles|INI-001|confiance', 'tailles|INI-001|accompagnement_pct'])
+    expect((await h.get('/objets/INI-001')).json().objet.taille).toBe('M')
+    const ap = await h.post('appliquerImportCapacite', { ...corps, retenus: ['tailles|INI-001|taille', 'tailles|INI-001|charge_jh'] })
+    expect(ap.json()).toMatchObject({ appliques: 2, ecartes: 2, objets: ['INI-001'] })
+    expect((await h.get('/objets/INI-001')).json().objet).toMatchObject({ taille: 'XL', chargeJh: 1200, confiance: null })
+    const formule = classeurVersXlsx({ feuilles: [{ nom: 'tailles', lignes: [['id', 'taille', 'charge_jh'], ['INI-001', 'M', '=1+1']] }] })
+    const f = await h.post('previsualiserImportCapacite', { nom: 'f.xlsx', contenuBase64: Buffer.from(formule).toString('base64') })
+    expect(f.json().ecarts.filter((e: { champ: string }) => e.champ === 'charge_jh')).toEqual([])
+    expect(f.json().erreurs).toEqual([{ feuille: 'tailles', ligne: 2, code: 'valeur_invalide', champ: 'charge_jh' }])
+    expect((await h.post('previsualiserImportCapacite', { nom: 'x.xlsx', contenuBase64: Buffer.from('pas un xlsx').toString('base64') })).statusCode).toBe(422)
+    expect((await h.post('previsualiserImportCapacite', corps, 'lecteur')).statusCode).toBe(403)
+    expect((await h.post('appliquerImportCapacite', { ...corps, extra: 1 })).statusCode).toBe(400)
+    expect((await h.post('exporterCapacite', { portefeuille: 'digital' }, 'lecteur')).statusCode).toBe(200)
+    void scn
+  })
+  it('besoin des équipes transverses et surcharge justifiée', async () => {
+    const h = await demarrer(['architecture', 'capacite'])
+    const scn = await monter(h)
+    await h.post('definirChargeInitiative', { id: 'INI-001', chargeJh: 1000 })
+    await h.post('placerLot', { id: scn, lot: 'INI-001-L1', debut: '2027-T1', duree: 2 })
+    const s = await h.post('definirSurchargeTransverse', { id: 'INI-001', equipe: 'archi', pourcentage: 50, justification: 'Socle à refondre' })
+    expect(s.statusCode).toBe(200)
+    expect(s.json().chargeTransverse).toEqual([{ equipe: 'archi', pourcentage: 50, jours: null, justification: 'Socle à refondre' }])
+    const t = await h.get(`/capacite/${scn}/transverse`)
+    expect(t.statusCode).toBe(200)
+    expect(t.json().equipes[0]).toMatchObject({ code: 'archi', capaciteJTrimestre: 110 })
+    expect(t.json().surcharges).toHaveLength(1)
+    expect(t.json().alertes).toContainEqual({ code: 'complexite_non_validee', initiative: 'INI-001', equipe: null })
+    expect((await h.post('retirerSurchargeTransverse', { id: 'INI-001', equipe: 'archi' })).json().chargeTransverse).toEqual([])
+    const inactif = await demarrer(['architecture'])
+    const s2 = await monter(inactif)
+    expect((await inactif.get(`/capacite/${s2}/transverse`)).statusCode).toBe(422)
+    expect((await inactif.post('exporterCapacite', { portefeuille: 'digital' })).statusCode).toBe(422)
+    expect((await inactif.post('previsualiserImportCapacite', { nom: 'x.xlsx', contenuBase64: 'AA==' })).statusCode).toBe(422)
+    expect((await inactif.post('definirSurchargeTransverse', { id: 'INI-001', equipe: 'archi', pourcentage: 5 })).statusCode).toBe(422)
   })
 })
 
