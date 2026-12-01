@@ -24,7 +24,7 @@ describe('creerCliche (F03) : manuel, motif obligatoire, écrit une fois', () =>
     const c = r.ok ? r.valeur : undefined
     expect(c?.portefeuilles[0]).toMatchObject({ scenario: 'SCN-001', lots: [{ lot: 'INI-001-L1', debut: '2027-T1', fin: '2027-T2', dependances: [{ cible: 'INI-002', nature: 'fin_debut', criticite: 'bloquante' }] }] })
     expect(c?.portefeuilles[1]).toMatchObject({ source: 'souhaite', lots: [{ lot: 'INI-002', debut: '2027-T3' }] })
-    expect(c?.initiatives.find((i) => i.id === 'INI-001')).toMatchObject({ periode: { debut: '2027-T1', fin: '2027-T2' }, priorite: null, rang: null })
+    expect(c?.initiatives.find((i) => i.id === 'INI-001')).toMatchObject({ periode: { debut: '2027-T1', fin: '2027-T2' }, priorite: 'p3', rang: null })
   })
   it('motif obligatoire (vide, blanc, trop long) ; sélection et composition ensemble refusées', async () => {
     const m = monde(); await jeu(m)

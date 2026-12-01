@@ -487,7 +487,7 @@ const changerPriorite = async (id: string, e: Event): Promise<void> => {
 </template>
 
 <style scoped>
-.page { display: grid; gap: 1.25rem; }
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .entete h1 { margin: 0 0 0.25rem; font-size: 1.5rem; }
 .entete p { margin: 0 0 0.6rem; color: var(--texte-secondaire); }
 .champ { display: inline-flex; gap: 0.5rem; align-items: center; font-size: 0.875rem; }
@@ -496,7 +496,7 @@ const changerPriorite = async (id: string, e: Event): Promise<void> => {
 .plafond.depasse { border-color: color-mix(in srgb, var(--statut-attente) 70%, var(--surface)); background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); font-weight: 600; }
 .message { margin: 0; padding: 0.5rem 0.9rem; border-radius: var(--rayon-petit); background: var(--surface-douce); }
 .message.erreur { background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
-.carte { border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.9rem 1rem; background: var(--surface); display: grid; gap: 0.7rem; }
+.carte { min-width: 0; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.9rem 1rem; background: var(--surface); display: grid; gap: 0.7rem; }
 .carte h2 { margin: 0; font-size: 1rem; }
 .barre { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; }
 .espace { flex: 1 1 auto; }

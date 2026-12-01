@@ -92,3 +92,14 @@ describe('comparerCliche : glissé, apparu, disparu', () => {
     expect(JSON.stringify(cliche)).toBe(avant)
   })
 })
+
+describe('construireCliche : priorité et rang figés (L4-E05)', () => {
+  it('copie la priorité et le rang en vigueur ; un objet sans priorité reste nul', () => {
+    const roadmap = composerRoadmap({ portefeuilles: ['digital'], scenarios: [], initiatives: [{ id: 'INI-001' as never, statut: 'en_instruction', portefeuille: 'digital', dateSouhaitee: '2027-T1', lots: [] }], selection: [] })
+    const c = construireCliche({ id: 'CLI-2026-01' as never, date: '2026-11-29' as never, auteur: 'a.durand', motif: 'Comité', roadmap, initiatives: [
+      { id: 'INI-001' as never, statut: 'en_instruction', portefeuille: 'digital', priorite: 'p1', rang: 2, lots: [] },
+      { id: 'INI-002' as never, statut: 'en_instruction', portefeuille: 'digital', lots: [] },
+    ] })
+    expect(c.initiatives.map((i) => [i.id, i.priorite, i.rang])).toEqual([['INI-001', 'p1', 2], ['INI-002', null, null]])
+  })
+})

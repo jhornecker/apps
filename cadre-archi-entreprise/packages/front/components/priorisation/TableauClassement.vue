@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PastilleOrigine from '~/components/socle/PastilleOrigine.vue'
 import PastillePriorite from '~/components/socle/PastillePriorite.vue'
@@ -26,6 +26,22 @@ const emit = defineEmits<{
   noter: [id: string, notes: NotesWsjfApi | null]
 }>()
 const { t, n, te } = useI18n()
+
+const racine = ref<HTMLElement | null>(null)
+/** Geste qui vient de déplacer une ligne : le focus y revient après le réordonnancement (le DOM garde l'élément mais le navigateur le perd). */
+const refocaliser = ref<{ id: string; geste: 'poignee' | 'monter' | 'descendre' } | null>(null)
+watch(() => props.lignes.map((l) => l.id).join(), async () => {
+  const r = refocaliser.value
+  refocaliser.value = null
+  if (r === null) return
+  await nextTick()
+  const ligne = racine.value?.querySelector(`tr[data-initiative="${r.id}"]`)
+  ;(ligne?.querySelector<HTMLElement>(`[data-geste="${r.geste}"]:not([disabled])`) ?? ligne?.querySelector<HTMLElement>('[data-geste="poignee"]'))?.focus()
+})
+const deplacerDepuis = (de: number, vers: number, geste: 'poignee' | 'monter' | 'descendre'): void => {
+  refocaliser.value = { id: props.lignes[de]?.id ?? '', geste }
+  emit('deplacer', de, vers)
+}
 
 const glisse = ref<{ index: number; survol: number } | null>(null)
 const notes = ref<string | null>(null)
@@ -59,7 +75,7 @@ const touche = (e: KeyboardEvent, index: number): void => {
   e.preventDefault()
   const apres = decalerDansListe(props.lignes.map((l) => l.id), index, sens)
   const vers = apres.indexOf(props.lignes[index]?.id ?? '')
-  if (vers !== index && vers >= 0) emit('deplacer', index, vers)
+  if (vers !== index && vers >= 0) deplacerDepuis(index, vers, 'poignee')
 }
 
 const alertesDe = (id: string): readonly AlerteClassementApi[] => props.alertes.filter((a) => a.id === id)
@@ -94,7 +110,10 @@ const declasser = (id: string, e: Event): void => {
 </script>
 
 <template>
-  <div class="classement">
+  <div
+    ref="racine"
+    class="classement"
+  >
     <p class="aide">
       {{ t('priorisation.classement.aide') }}
     </p>
@@ -159,6 +178,7 @@ const declasser = (id: string, e: Event): void => {
                   v-if="modifiable"
                   type="button"
                   class="poignee"
+                  data-geste="poignee"
                   :aria-label="t('priorisation.ligne.poignee', { id: l.id })"
                   :title="t('priorisation.ligne.poignee', { id: l.id })"
                   @pointerdown.prevent="commencer($event, i)"
@@ -201,7 +221,7 @@ const declasser = (id: string, e: Event): void => {
                   :origines="origines"
                 />
               </td>
-              <td>
+              <td class="large">
                 <span v-if="l.valeur.nature.length === 0 && l.valeur.valeurAttendue === null">{{ t('priorisation.ligne.valeur_vide') }}</span>
                 <template v-else>
                   <span>{{ natures(l) }}</span>
@@ -235,9 +255,10 @@ const declasser = (id: string, e: Event): void => {
                   type="button"
                   class="bouton petit"
                   :disabled="i === 0"
+                  data-geste="monter"
                   :aria-label="t('priorisation.ligne.monter', { id: l.id })"
                   :title="t('priorisation.ligne.monter', { id: l.id })"
-                  @click="emit('deplacer', i, i - 1)"
+                  @click="deplacerDepuis(i, i - 1, 'monter')"
                 >
                   {{ t('priorisation.glyphe.haut') }}
                 </button>
@@ -245,9 +266,10 @@ const declasser = (id: string, e: Event): void => {
                   type="button"
                   class="bouton petit"
                   :disabled="i === lignes.length - 1"
+                  data-geste="descendre"
                   :aria-label="t('priorisation.ligne.descendre', { id: l.id })"
                   :title="t('priorisation.ligne.descendre', { id: l.id })"
-                  @click="emit('deplacer', i, i + 1)"
+                  @click="deplacerDepuis(i, i + 1, 'descendre')"
                 >
                   {{ t('priorisation.glyphe.bas') }}
                 </button>
@@ -343,18 +365,19 @@ const declasser = (id: string, e: Event): void => {
 .defile { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--bordure); white-space: nowrap; }
-td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--bordure); vertical-align: top; }
+td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--bordure); vertical-align: top; white-space: nowrap; }
+td.large { white-space: normal; min-width: 11rem; }
 .ligne.en-glisse { opacity: 0.55; background: var(--surface-douce); }
 .ligne.survol { box-shadow: inset 0 2px 0 var(--couleur-accent); }
 .ligne.alerte { background: color-mix(in srgb, var(--statut-attente) 8%, var(--surface)); }
 .position { white-space: nowrap; }
 .poignee { cursor: grab; touch-action: none; border: 0; background: transparent; color: var(--texte-secondaire); font-size: 1rem; padding: 0 0.3rem; }
 .poignee:focus-visible { outline: 2px solid var(--couleur-accent); }
-.ini { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; min-width: 14rem; }
+.ini { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; min-width: 16rem; white-space: normal; }
 .titre { font-weight: 600; }
 .alertes-ligne { list-style: none; margin: 0; padding: 0; display: inline-flex; gap: 0.2rem; color: var(--statut-attente); }
 .secondaire { display: block; color: var(--texte-secondaire); font-size: 0.75rem; }
-.actions { white-space: nowrap; }
+.actions { white-space: normal; min-width: 14rem; }
 .bouton { font: inherit; padding: 0.3rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 .bouton.petit { padding: 0.15rem 0.5rem; }
 .bouton:disabled { opacity: 0.45; cursor: default; }
