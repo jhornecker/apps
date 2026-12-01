@@ -155,6 +155,15 @@ export const contratIndex = (nom: string, creer: FabriqueIndex): void => {
       })
     })
 
+    it('indexe le lien adherence (L4-E03) : lien sortant de l\'initiative de plus petit ID, entrant de l\'autre, attributs rendus', async () => {
+      const adherence = { type: 'adherence', cible: 'INI-041', qualification: 'conflit', signaux: ['meme_application'], score: 7, qualifiePar: 'a.durand', date: '2026-12-02', decision: null }
+      await index.indexer(Objet.parse({ ...initiativeRiche(), id: 'INI-041', titre: 'Cible', liens: [] }))
+      await index.indexer(Objet.parse({ ...initiativeRiche(), id: 'INI-009', liens: [adherence] }))
+      expect((await index.liensEntrants('INI-041' as never)).map((e) => [e.source, e.lien.type])).toEqual([['INI-009', 'adherence']])
+      expect((await index.liensEntrants('INI-041' as never))[0]?.lien).toEqual(adherence)
+      expect(await index.dependancesEntrantes('INI-041' as never)).toEqual([])
+    })
+
     it('reconstruit entièrement : l\'ancien contenu disparaît', async () => {
       await index.reconstruire([enjeu()])
       expect(await index.lister('gap')).toEqual([])

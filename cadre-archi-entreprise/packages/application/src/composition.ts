@@ -33,6 +33,10 @@ import { proposerArbitrage } from './commandes/arbitrage.ts'
 import { declarerDependance, retirerDependance } from './commandes/dependances.ts'
 import { proposerDerogationDependance } from './commandes/derogation-dependance.ts'
 import { lireDependancesInitiative, lireDependancesNonTenues } from './requetes/dependances.ts'
+import { lireAdherences, lireParametrageAdherences } from './requetes/adherences.ts'
+import { proposerQualificationAdherence, qualifierAdherence } from './commandes/qualifier-adherence.ts'
+import { lireMatriceAdherences } from './requetes/matrice-adherences.ts'
+import { genererNoteArbitrage } from './commandes/note-arbitrage.ts'
 import { gererLien } from './commandes/gerer-lien.ts'
 import { changerStatut } from './commandes/changer-statut.ts'
 import { gererTacheAdr } from './commandes/taches-decision.ts'
@@ -144,6 +148,13 @@ const composerBase = (deps: DepsApplication) => {
     proposerDerogationDependance: proposerDerogationDependance(deps),
     lireDependancesInitiative: lireDependancesInitiative(deps),
     lireDependancesNonTenues: lireDependancesNonTenues(deps),
+    // Adhérences (L4-E03)
+    lireAdherences: lireAdherences(deps),
+    lireParametrageAdherences: lireParametrageAdherences(deps),
+    lireMatriceAdherences: lireMatriceAdherences(deps),
+    qualifierAdherence: qualifierAdherence(deps),
+    genererNoteArbitrage: genererNoteArbitrage(deps),
+    proposerQualificationAdherence: proposerQualificationAdherence(deps),
     // Scénarios (L4-E08)
     creerScenario: creerScenario(deps),
     placerLot: placerLot(deps),

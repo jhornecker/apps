@@ -100,6 +100,27 @@ export type DonneesDossierPorte = {
   readonly avis: { readonly requis: boolean; readonly decision: string | null; readonly avis: string | null } | null
 }
 
+/**
+ * Faits d'une note d'arbitrage sur une adhérence (L4-E03-F03), **tous calculés par le code** : aucune narration, aucune IA. Codes
+ * neutres : le service traduit. Aucun objet du domaine.
+ */
+export type DonneesNoteArbitrage = {
+  readonly a: { readonly id: string; readonly titre: string; readonly statut: string; readonly portefeuille: string | null }
+  readonly b: { readonly id: string; readonly titre: string; readonly statut: string; readonly portefeuille: string | null }
+  readonly photographie: { readonly date: string; readonly version: number }
+  readonly score: number
+  readonly seuil: number
+  readonly etat: string | null
+  readonly qualification: string | null
+  readonly signaux: readonly { readonly code: string; readonly poids: number; readonly elements: readonly string[] }[]
+  /** Dépendances déclarées entre les deux initiatives (dans un sens ou l'autre). */
+  readonly dependances: readonly { readonly source: string; readonly cible: string; readonly nature: string; readonly criticite: string; readonly etat: string }[]
+  /** Décision d'arbitrage ouverte par un conflit qualifié. */
+  readonly decision: { readonly id: string; readonly statut: string } | null
+  /** Options calculées par le code (décaler, découper, abandonner, déroger). */
+  readonly options: readonly { readonly code: string; readonly initiative: string | null }[]
+}
+
 /** Génération de livrables à partir de gabarits, sans IA. Le contenu rendu est un fichier pptx (ou docx pour un dossier). */
 export interface RenduDocuments {
   schema(donnees: DonneesSchema): Promise<Result<Uint8Array, ErreurRendu>>
@@ -107,6 +128,8 @@ export interface RenduDocuments {
   dossier(donnees: { readonly format: FormatDossier; readonly dossier: DonneesDossier }): Promise<Result<Uint8Array, ErreurRendu>>
   /** Dossier d'une porte (A ou B) : pptx. */
   dossierPorte(donnees: DonneesDossierPorte): Promise<Result<Uint8Array, ErreurRendu>>
+  /** Note d'arbitrage d'une adhérence (une paire d'initiatives) : pptx, faits seulement. */
+  noteArbitrage(donnees: DonneesNoteArbitrage): Promise<Result<Uint8Array, ErreurRendu>>
   slideDecision(donnees: { readonly adr: DonneesAdr }): Promise<Result<Uint8Array, ErreurRendu>>
   packRevue(donnees: DonneesPackRevue): Promise<Result<Uint8Array, ErreurRendu>>
 }

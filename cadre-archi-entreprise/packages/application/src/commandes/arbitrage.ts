@@ -2,7 +2,7 @@ import { err, ok, optionsArbitrage, type CodeParametre, type ContexteArbitrage, 
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
 import { appeler, actif, type DepsAssistant } from './appel-assistant.ts'
-import { charger, creer, validation, type ErreurCommande } from './commun.ts'
+import { charger, creer, inscriptionProchaineSeance, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
 export type EntreeProposerArbitrage = {
   nature: NatureEcart
@@ -41,54 +41,68 @@ export const proposerArbitrage =
   async (entree: EntreeProposerArbitrage): Promise<Result<ResultatProposerArbitrage, ErreurCommande>> => {
     const acces = autoriser(deps, 'proposerArbitrage')
     if (!acces.ok) return acces
-    const [a, b] = entree.initiatives
-    if (a === b) return err(validation('initiatives', 'initiatives_identiques'))
-    const premiere = await charger(deps.depot, a, 'initiative')
-    if (!premiere.ok) return premiere
-    const seconde = await charger(deps.depot, b, 'initiative')
-    if (!seconde.ok) return seconde
-
-    const ecartJours = entree.ecartJours === undefined || entree.ecartJours === null || entree.ecartJours < 1 ? null : Math.trunc(entree.ecartJours)
-    const options = optionsArbitrage(
-      entree.nature,
-      [
-        { id: premiere.valeur.id, statut: premiere.valeur.statut, nombreLots: premiere.valeur.lots.length },
-        { id: seconde.valeur.id, statut: seconde.valeur.statut, nombreLots: seconde.valeur.lots.length },
-      ],
-      ecartJours,
-    )
-    const arbitrage: ContexteArbitrage = { nature: entree.nature, ecartJours, options: [...options] }
-
-    // Faits posés par le code ; titres d'initiatives et corps sont des données non fiables, délimitées par l'adaptateur.
-    let texte = ''
-    let redige = false
-    if (actif(deps)) {
-      const faits = [
-        `Nature de l'écart : ${entree.nature}`,
-        `Écart (jours) : ${ecartJours === null ? 'inconnu' : String(ecartJours)}`,
-        `Initiative ${premiere.valeur.id} : ${premiere.valeur.titre} (statut ${premiere.valeur.statut}, ${String(premiere.valeur.lots.length)} lot(s))`,
-        `Initiative ${seconde.valeur.id} : ${seconde.valeur.titre} (statut ${seconde.valeur.statut}, ${String(seconde.valeur.lots.length)} lot(s))`,
-        ...options.map((o) => `Option calculée : ${o.code}${o.initiative === null ? '' : ` ${o.initiative}`}${o.jours === null ? '' : ` ${String(o.jours)} jours`}`),
-      ]
-      const r = await appeler(deps, acces.valeur.id, { usage: 'rediger_arbitrage', objet: `${a}+${b}`, donnees: [{ nom: 'faits', contenu: faits.join('\n') }] }, SortieArbitrage)
-      if (r.ok) {
-        texte = corps(r.valeur.sortie)
-        redige = true
-      }
-      // Assistant indisponible, quota atteint ou sortie invalide (jamais « réparée ») : le brouillon est créé quand même, corps vide.
-    }
-
-    const auteur = acces.valeur.id
-    const ecrit = await creer(
-      deps,
-      'decision',
-      (id) => ({
-        id, type: 'decision', typeDecision: 'arbitrage', statut: 'brouillon', titre: `Arbitrage ${a} / ${b}`,
-        decideur: entree.decideur?.trim() || 'comite_portefeuille', portefeuille: entree.portefeuille ?? null, corps: texte, arbitrage,
-        liens: [a, b].map((cible) => ({ type: 'decide_pour', cible, bloquant: false, requisAvant: null })),
-        generePar: redige ? 'assistant' : null, creeLe: deps.horloge.aujourdhui(), creePar: auteur,
-      }),
-      auteur,
-    )
-    return ecrit.ok ? ok({ decision: ecrit.valeur as Decision, corps: redige ? 'redige' : 'vide' }) : ecrit
+    return creerArbitrage(deps, acces.valeur.id, entree)
   }
+
+/**
+ * Création de l'arbitrage, **sans contrôle de rôle** : l'appelant l'a fait (`proposerArbitrage`, ou la qualification d'une adhérence en
+ * conflit, L4-E03, dont le rôle est l'architecte ou le porteur d'une des deux initiatives). `inscrire` : la décision est inscrite à la
+ * prochaine séance de son instance quand il y en a une (RG-ADH-04) ; sinon l'alerte `aucune_seance_prevue` se calcule à la lecture.
+ */
+export const creerArbitrage = async (
+  deps: DepsAssistant & DepsEcriture,
+  auteur: string,
+  entree: EntreeProposerArbitrage,
+  reglages: { inscrire?: boolean } = {},
+): Promise<Result<ResultatProposerArbitrage, ErreurCommande>> => {
+  const [a, b] = entree.initiatives
+  if (a === b) return err(validation('initiatives', 'initiatives_identiques'))
+  const premiere = await charger(deps.depot, a, 'initiative')
+  if (!premiere.ok) return premiere
+  const seconde = await charger(deps.depot, b, 'initiative')
+  if (!seconde.ok) return seconde
+
+  const ecartJours = entree.ecartJours === undefined || entree.ecartJours === null || entree.ecartJours < 1 ? null : Math.trunc(entree.ecartJours)
+  const options = optionsArbitrage(
+    entree.nature,
+    [
+      { id: premiere.valeur.id, statut: premiere.valeur.statut, nombreLots: premiere.valeur.lots.length },
+      { id: seconde.valeur.id, statut: seconde.valeur.statut, nombreLots: seconde.valeur.lots.length },
+    ],
+    ecartJours,
+  )
+  const arbitrage: ContexteArbitrage = { nature: entree.nature, ecartJours, options: [...options] }
+
+  // Faits posés par le code ; titres d'initiatives et corps sont des données non fiables, délimitées par l'adaptateur.
+  let texte = ''
+  let redige = false
+  if (actif(deps)) {
+    const faits = [
+      `Nature de l'écart : ${entree.nature}`,
+      `Écart (jours) : ${ecartJours === null ? 'inconnu' : String(ecartJours)}`,
+      `Initiative ${premiere.valeur.id} : ${premiere.valeur.titre} (statut ${premiere.valeur.statut}, ${String(premiere.valeur.lots.length)} lot(s))`,
+      `Initiative ${seconde.valeur.id} : ${seconde.valeur.titre} (statut ${seconde.valeur.statut}, ${String(seconde.valeur.lots.length)} lot(s))`,
+      ...options.map((o) => `Option calculée : ${o.code}${o.initiative === null ? '' : ` ${o.initiative}`}${o.jours === null ? '' : ` ${String(o.jours)} jours`}`),
+    ]
+    const r = await appeler(deps, auteur, { usage: 'rediger_arbitrage', objet: `${a}+${b}`, donnees: [{ nom: 'faits', contenu: faits.join('\n') }] }, SortieArbitrage)
+    if (r.ok) {
+      texte = corps(r.valeur.sortie)
+      redige = true
+    }
+    // Assistant indisponible, quota atteint ou sortie invalide (jamais « réparée ») : le brouillon est créé quand même, corps vide.
+  }
+
+  const inscription = reglages.inscrire === true ? await inscriptionProchaineSeance(deps, { typeDecision: 'arbitrage', typeInstance: null, portefeuille: entree.portefeuille ?? null, liens: [] }) : []
+  const ecrit = await creer(
+    deps,
+    'decision',
+    (id) => ({
+      id, type: 'decision', typeDecision: 'arbitrage', statut: 'brouillon', titre: `Arbitrage ${a} / ${b}`,
+      decideur: entree.decideur?.trim() || 'comite_portefeuille', portefeuille: entree.portefeuille ?? null, corps: texte, arbitrage,
+      liens: [...[a, b].map((cible) => ({ type: 'decide_pour', cible, bloquant: false, requisAvant: null })), ...inscription],
+      generePar: redige ? 'assistant' : null, creeLe: deps.horloge.aujourdhui(), creePar: auteur,
+    }),
+    auteur,
+  )
+  return ecrit.ok ? ok({ decision: ecrit.valeur as Decision, corps: redige ? 'redige' : 'vide' }) : ecrit
+}

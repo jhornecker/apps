@@ -1,0 +1,16 @@
+# ADR projet · Adhérences détectées et qualifiées (L4-E03)
+
+**Statut** : accepté (epic L4-E03, 1er décembre 2026). Complète `ADR-PROJET-dependances.md` (une paire reliée par `depend_de` n'est plus proposée) et `ADR-PROJET-registre-des-decisions-et-portefeuilles.md` (décision d'arbitrage, nature d'écart `adherence_conflit`).
+
+**Contexte** : `CLAUDE.md` interdit d'ajouter un lien ou de changer le schéma d'un type sans ADR projet. La spec (`docs/spec-roadmap.md` › Adhérences détectées) enregistre une qualification comme un lien `adherence` dans le fichier de l'initiative de plus petit ID, avec signaux, score, auteur et date ; elle ne dit ni comment se paramètrent les poids, ni comment une décision d'arbitrage se retrouve depuis la qualification, ni comment les poids du signal `meme_application` se paramètrent.
+
+**Décisions** :
+
+1. **`adherence` rejoint l'union globale `Lien`** (source : initiative, cible : initiative). Attributs : `qualification` (`dependance`, `conflit`, `doublon`, `voisinage`), `signaux` (liste de codes, vide autorisée pour une paire sans signal, `meme_application`, `decommission_croisee`, `meme_gap`, `meme_regle_en_ecart`, `meme_capacite`, `meme_equipe`), `score` (entier ≥ 0), `qualifie_par` (utilisateur), `date` (ISO), `decision` (nul par défaut : décision d'arbitrage créée par un conflit). Couple ajouté : `initiative adherence initiative`. Un fichier d'avant reste lisible : aucun fichier n'en contient. Aucun nouveau type d'objet, aucun port de stockage.
+2. **Sens** : le lien est déclaré dans l'initiative de **plus petit ID** (ordre numérique) ; un lien déclaré dans l'autre sens est refusé par la cohérence (`validation`, `adherence_sens_invalide`). Une paire = au plus un lien (requalifier remplace).
+3. **Les adhérences non qualifiées ne sont jamais stockées** : elles sont recalculées à chaque lecture (déterministe) sur les liens `touche`, `vise`, `evaluee_sur`, `porte_sur`, `sert` et la composition affichée. La portée d'un recalcul peut être limitée à une initiative (`parmi`).
+4. **Paramétrage** : `adherences` dans `parametrage/portefeuilles.yaml` (même fichier et même rechargement à chaud que les portefeuilles et les portes) : `seuil` (4), `poids` (liste `{ signal, poids }`, défauts de la spec) et `poids_sans_recouvrement` (2). Un signal absent de la liste prend son poids par défaut ; un signal en double est refusé. Pas d'écran d'édition (comme les portes de L4-E10) : l'administrateur édite le fichier.
+5. **Effets d'une qualification** : `dependance` appelle `declarerDependance` (sens et nature au choix) ; `conflit` crée une décision d'arbitrage en brouillon (`nature: adherence_conflit`), inscrite à la prochaine séance de l'instance (RG-ADH-04), dont l'ID est gardé dans `decision` ; `doublon` propose (sans rien écrire d'autre) la fusion ou l'abandon d'une des deux, calculés par le code ; `voisinage` n'écrit que le lien.
+6. **IA** : nouvel usage `qualifier_adherence` du port `Assistant` ; sortie `{ qualification, justification }` validée par schéma, tracée ; elle ne crée rien et n'est jamais stockée.
+
+**Conséquences** : `typage.md` (couple `adherence`) et `stockage.md` (aucune étape de migration : aucun fichier existant ne change) complétés ; `USAGES_ASSISTANT` gagne `qualifier_adherence` (prompt versionné).

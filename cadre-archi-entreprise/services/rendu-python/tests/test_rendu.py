@@ -332,3 +332,40 @@ def test_dossier_porte_refuse_une_entree_inconnue_une_porte_inconnue_une_langue_
     assert client.post("/rendu/dossier-porte", json={**PORTE, "porte": "c"}).status_code == 422
     assert client.post("/rendu/dossier-porte", json={**PORTE, "langue": "xx"}).status_code == 422
     assert client.post("/rendu/dossier-porte", json={**PORTE, "alertes": [{"code": "x", "niveau": "jaune"}]}).status_code == 422
+
+
+NOTE = {
+    "a": {"id": "INI-001", "titre": "Portail distributeur", "statut": "en_instruction", "portefeuille": "digital"},
+    "b": {"id": "INI-002", "titre": "Nouvel ERP", "statut": "en_instruction", "portefeuille": "finance"},
+    "photographie": {"date": "2026-12-02", "version": 1},
+    "score": 9,
+    "seuil": 4,
+    "etat": "qualifiee",
+    "qualification": "conflit",
+    "signaux": [{"code": "meme_application", "poids": 4, "elements": ["APP-001"]}, {"code": "decommission_croisee", "poids": 5, "elements": ["APP-001"]}],
+    "dependances": [{"source": "INI-002", "cible": "INI-001", "nature": "fin_debut", "criticite": "bloquante", "etat": "non_tenue"}],
+    "decision": {"id": "DEC-020", "statut": "brouillon"},
+    "options": [{"code": "decaler", "initiative": "INI-001"}, {"code": "deroger"}],
+}
+
+
+def test_note_arbitrage_contient_les_deux_initiatives_le_score_les_signaux_et_les_options() -> None:
+    r = client.post("/rendu/note-arbitrage", json=NOTE)
+    assert r.status_code == 200
+    assert r.headers["content-type"] == PPTX
+    tout = "\n".join(textes(r.content))
+    for attendu in ("Note d'arbitrage · INI-001 / INI-002", "Portail distributeur", "Nouvel ERP", "Score : 9", "Conflit", "DEC-020", "Même application", "Décommissionnement croisé", "APP-001", "Décaler", "Déroger"):
+        assert attendu in tout
+    assert "Faits calculés par le code" in tout
+
+
+def test_note_arbitrage_sans_signal_ni_dependance_dit_aucun() -> None:
+    r = client.post("/rendu/note-arbitrage", json={**NOTE, "signaux": [], "dependances": [], "options": [], "decision": None, "etat": None, "qualification": None})
+    assert r.status_code == 200
+    assert "Aucun" in "\n".join(textes(r.content))
+
+
+def test_note_arbitrage_refuse_une_entree_inconnue_un_score_negatif_une_langue_inconnue() -> None:
+    assert client.post("/rendu/note-arbitrage", json={**NOTE, "inconnu": 1}).status_code == 422
+    assert client.post("/rendu/note-arbitrage", json={**NOTE, "score": -1}).status_code == 422
+    assert client.post("/rendu/note-arbitrage", json={**NOTE, "langue": "xx"}).status_code == 422
