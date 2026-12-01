@@ -35,6 +35,8 @@ export const statutHttp = (erreur: ErreurCommande): number => {
       return 503
     case 'rendu_refuse':
       return 502
+    case 'export_refuse':
+      return erreur.raison === 'volume' ? 413 : erreur.raison === 'en_cours' ? 429 : 503
     case 'transition_interdite':
     case 'transition_lot_interdite':
     case 'lot_incoherent':

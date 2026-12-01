@@ -14,6 +14,7 @@ import {
   listerVersions,
   PERMISSIONS,
   reindexer,
+  exporterReferentiel, ExportReferentielMemoire,
   restaurerVersion,
   type Action,
   type Identite,
@@ -301,6 +302,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   modifierProposition: async (i, j) => (await avecProposition(i, j)).cas.modifierProposition({ conversation: (await avecProposition.derniere()).conv, proposition: 'PRO-1', jeton: JETON, modifications: [] }),
   consulterConnaissance: async (i, j) => consulterConnaissance({ ...(await base(i, j)), connaissance: new ConnaissanceMemoire() })({ question: 'initiative' }),
 
+  exporterReferentiel: async (identite, journal) => exporterReferentiel({ horloge: new HorlogeFixe(), identite, journal, exportReferentiel: new ExportReferentielMemoire() })(),
   reindexer: async (identite, journal) => {
     const horloge = new HorlogeFixe()
     return reindexer({ depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), identite, journal })()

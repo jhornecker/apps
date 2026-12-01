@@ -13,3 +13,4 @@ export {
   type ActionJournal, type ContexteMigration, type EntreeJournal, type EtapeMigration, type OptionsMigration, type RapportMigration,
 } from './migration.ts'
 export { DepotDocumentsFigesFichiers } from './depot-documents-figes.ts'
+export { ExportReferentielFichiers, EXPORT_OCTETS_MAX, texteLisezMoi } from './export-referentiel.ts'

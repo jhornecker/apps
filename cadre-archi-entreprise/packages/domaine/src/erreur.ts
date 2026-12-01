@@ -44,6 +44,8 @@ export type ErreurMetier =
   /** Service de rendu : absent (réseau, délai) ou entrée refusée. */
   | { readonly code: 'rendu_indisponible' }
   | { readonly code: 'rendu_refuse' }
+  /** Export complet du référentiel : service absent, déjà en cours, ou contenu trop volumineux pour l'archive. */
+  | { readonly code: 'export_refuse'; readonly raison: 'indisponible' | 'en_cours' | 'volume' }
   /** Source de transcriptions : service absent ou non configuré, réunion introuvable, demande refusée. */
   | { readonly code: 'transcription_indisponible' }
   | { readonly code: 'transcription_introuvable' }
