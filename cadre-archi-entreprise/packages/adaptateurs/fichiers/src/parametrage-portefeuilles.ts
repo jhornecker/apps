@@ -1,9 +1,10 @@
-import { mkdir, readFile, stat } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import chokidar, { type FSWatcher } from 'chokidar'
 import { PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, ParametragePortefeuilles } from '@cadre/domaine'
-import type { EtatParametragePortefeuilles, LecteurParametragePortefeuilles } from '@cadre/application'
-import { parse, YAMLParseError } from 'yaml'
+import type { EcrivainParametragePortefeuilles, EtatParametragePortefeuilles, LecteurParametragePortefeuilles, NouveauPortefeuille } from '@cadre/application'
+import { parse, parseDocument, YAMLParseError } from 'yaml'
 import { versCamelCase } from './casse.ts'
 import { sousRacine } from './chemins.ts'
 
@@ -23,7 +24,7 @@ export type OptionsParametragePortefeuilles = {
  * jamais le contenu). Sans `demarrer()`, chaque lecture relit le fichier ; après, un observateur recharge à chaud.
  * Les clés de l'extension Capacité sont tolérées et ignorées (le schéma ne les retient pas).
  */
-export class ParametragePortefeuillesFichiers implements LecteurParametragePortefeuilles {
+export class ParametragePortefeuillesFichiers implements LecteurParametragePortefeuilles, EcrivainParametragePortefeuilles {
   readonly #racine: string
   readonly #options: OptionsParametragePortefeuilles
   #dernierValide: ParametragePortefeuilles | null = null
@@ -63,6 +64,46 @@ export class ParametragePortefeuillesFichiers implements LecteurParametragePorte
     await new Promise<void>((resolu) => watcher.once('ready', () => resolu()))
     // Une modification survenue pendant le démarrage du watcher n'est jamais perdue.
     await this.#charger()
+  }
+
+  /**
+   * Ajoute un portefeuille en gardant le reste du fichier (clés, commentaires, extension Capacité). Écriture atomique, sérialisée
+   * avec les rechargements ; le résultat est validé avant d'être écrit. Un fichier invalide n'est jamais écrasé (l'erreur est levée).
+   */
+  ajouter(portefeuille: NouveauPortefeuille): Promise<boolean> {
+    const tache = this.#file.then(async () => {
+      const chemin = sousRacine(this.#racine, 'parametrage', NOM)
+      const dossier = sousRacine(this.#racine, 'parametrage')
+      if (chemin === null || dossier === null) throw new Error('chemin_refuse')
+      await mkdir(dossier, { recursive: true })
+      let texte = ''
+      try {
+        texte = await readFile(chemin, 'utf8')
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e
+      }
+      const doc = parseDocument(texte, { schema: 'core' })
+      if (doc.errors.length > 0) throw new Error('yaml_invalide')
+      if (doc.contents === null) doc.set('portefeuilles', doc.createNode([]))
+      const existants = doc.getIn(['portefeuilles'])
+      const codes = Array.isArray((doc.toJS() as { portefeuilles?: unknown } | null)?.portefeuilles) ? ((doc.toJS() as { portefeuilles: { code?: unknown }[] }).portefeuilles.map((x) => x.code)) : []
+      if (codes.includes(portefeuille.code)) return false
+      const entree: Record<string, unknown> = { code: portefeuille.code, libelle: portefeuille.libelle }
+      if (portefeuille.proprietaire !== null) entree['proprietaire'] = portefeuille.proprietaire
+      if (portefeuille.instance !== null) entree['instance'] = portefeuille.instance
+      if (portefeuille.plafondP1 !== null) entree['plafond_p1'] = portefeuille.plafondP1
+      if (existants === undefined || existants === null) doc.setIn(['portefeuilles'], doc.createNode([entree]))
+      else doc.addIn(['portefeuilles'], doc.createNode(entree))
+      const valide = ParametragePortefeuilles.safeParse(versCamelCase(doc.toJS()))
+      if (!valide.success) throw new Error('parametrage_invalide')
+      const temporaire = `${chemin}.${randomUUID()}.tmp`
+      await writeFile(temporaire, doc.toString(), { encoding: 'utf8', flag: 'wx' })
+      await rename(temporaire, chemin)
+      await this.#charger()
+      return true
+    })
+    this.#file = tache.then(() => undefined, () => undefined)
+    return tache
   }
 
   /** Résolu quand les rechargements déjà déclenchés sont terminés (utile aux tests). */

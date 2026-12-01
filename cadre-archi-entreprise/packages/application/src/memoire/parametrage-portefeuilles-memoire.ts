@@ -1,8 +1,8 @@
 import { PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, ParametragePortefeuilles } from '@cadre/domaine'
-import type { EtatParametragePortefeuilles, LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
+import type { EcrivainParametragePortefeuilles, EtatParametragePortefeuilles, LecteurParametragePortefeuilles, NouveauPortefeuille } from '../ports/parametrage-portefeuilles.ts'
 
 /** Paramétrage en mémoire, pour les tests : `definir` change le paramétrage « à chaud ». */
-export class ParametragePortefeuillesMemoire implements LecteurParametragePortefeuilles {
+export class ParametragePortefeuillesMemoire implements LecteurParametragePortefeuilles, EcrivainParametragePortefeuilles {
   #etat: EtatParametragePortefeuilles
 
   constructor(parametrage?: unknown) {
@@ -13,6 +13,13 @@ export class ParametragePortefeuillesMemoire implements LecteurParametragePortef
 
   definir(parametrage: unknown): void {
     this.#etat = { parametrage: ParametragePortefeuilles.parse(parametrage), erreur: null, source: 'fichier' }
+  }
+
+  async ajouter(portefeuille: NouveauPortefeuille): Promise<boolean> {
+    const courant = this.#etat.parametrage
+    if (courant.portefeuilles.some((x) => x.code === portefeuille.code)) return false
+    this.#etat = { parametrage: ParametragePortefeuilles.parse({ ...courant, portefeuilles: [...courant.portefeuilles, portefeuille] }), erreur: null, source: 'fichier' }
+    return true
   }
 
   /** Simule un fichier invalide : le dernier paramétrage valide reste servi. */

@@ -69,6 +69,8 @@
     "trop_long": "Le texte est trop long.",
     "aucun_champ": "Aucune modification à enregistrer.",
     "modifier_par_commande_dediee": "Cet objet se modifie par une autre commande.",
+    "code_en_double": "Ce code de portefeuille existe déjà.",
+    "parametrage_non_modifiable": "Le paramétrage des portefeuilles ne peut pas être modifié ici.",
     "valeur_invalide": "Cette valeur ne correspond pas au champ choisi.",
     "lien_non_gerable": "Ce lien ne se gère pas ici : utilisez l'action dédiée.",
     "lien_introuvable": "Ce lien n'existe plus.",

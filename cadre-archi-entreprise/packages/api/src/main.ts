@@ -89,6 +89,7 @@ try {
     notification,
     parametrage,
     portefeuilles,
+    ecrivainPortefeuilles: portefeuilles,
     compositions: new DepotDocumentsFigesFichiers(configuration.racineReferentiel, 'compositions', Composition),
     cliches: new DepotDocumentsFigesFichiers(configuration.racineReferentiel, 'cliches', Cliche),
     // Export complet (L4-E06) : fichiers du référentiel seulement ; une ligne de journal par export (qui, quand, taille), jamais de contenu

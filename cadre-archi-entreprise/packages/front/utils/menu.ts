@@ -31,6 +31,7 @@ export const RUBRIQUES: readonly Rubrique[] = [
   { cle: 'capacites', route: '/capacites', groupe: 'extension', extension: 'architecture' },
   // Extension Capacité (L5-E01), sous son propre titre : rien n'apparaît tant qu'elle est inactive.
   { cle: 'capacite', route: '/capacite', groupe: 'extension_capacite', extension: 'capacite' },
+  { cle: 'portefeuilles', route: '/portefeuilles', groupe: 'configuration' },
   { cle: 'import', route: '/import', groupe: 'configuration' },
   { cle: 'parametrage', route: '/parametrage', groupe: 'configuration' },
   // Santé de l'outil (L5-E02) : réservée à l'administrateur, c'est-à-dire l'architecte.

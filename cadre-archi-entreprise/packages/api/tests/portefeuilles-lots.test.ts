@@ -21,6 +21,7 @@ let journal: JournalAccesMemoire
 
 beforeEach(async () => {
   const horloge = new HorlogeFixe()
+  const pf = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'Digital', plafondP1: 5, enveloppeSquads: 3 }], origines: ['metier', 'technique'] })
   journal = new JournalAccesMemoire()
   serveur = await creerServeur({
     authentifier: async (j) => UTILISATEURS[j],
@@ -28,7 +29,7 @@ beforeEach(async () => {
       depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), horloge, journal, documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), tailleMaxDocument: 1024,
       preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
-      portefeuilles: new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'Digital', plafondP1: 5, enveloppeSquads: 3 }], origines: ['metier', 'technique'] }),
+      portefeuilles: pf, ecrivainPortefeuilles: pf,
     },
   })
 })
@@ -126,5 +127,22 @@ describe('lecture consolidée des lots (F03)', () => {
     expect((await get('/objets/INI-099/lots')).statusCode).toBe(404)
     expect((await get('/objets/ADR-001/lots')).statusCode).toBe(400)
     expect((await serveur.inject({ method: 'GET', url: '/objets/INI-001/lots' })).statusCode).toBe(401)
+  })
+})
+
+describe('création d\'un portefeuille', () => {
+  it('l\'architecte crée un portefeuille, relu ensuite par GET /portefeuilles', async () => {
+    const r = await post('creerPortefeuille', { code: 'finance', libelle: 'Finance', proprietaire: 'A. Martin', plafondP1: 4 })
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toEqual({ code: 'finance', libelle: 'Finance', proprietaire: 'A. Martin', instance: null, plafondP1: 4 })
+    const codes = ((await get('/portefeuilles')).json() as { portefeuilles: { code: string }[] }).portefeuilles.map((x) => x.code)
+    expect(codes).toEqual(['digital', 'finance'])
+  })
+
+  it('refuse un code déjà pris, un code invalide, et tout rôle autre que l\'architecte', async () => {
+    expect((await post('creerPortefeuille', { code: 'digital', libelle: 'Autre' })).statusCode).toBe(400)
+    expect((await post('creerPortefeuille', { code: 'Mon Code', libelle: 'X' })).statusCode).toBeGreaterThanOrEqual(400)
+    for (const qui of ['porteur', 'lecteur'] as const) expect((await post('creerPortefeuille', { code: 'rh', libelle: 'RH' }, qui)).statusCode).toBe(403)
+    expect(((await get('/portefeuilles')).json() as { portefeuilles: unknown[] }).portefeuilles).toHaveLength(1)
   })
 })

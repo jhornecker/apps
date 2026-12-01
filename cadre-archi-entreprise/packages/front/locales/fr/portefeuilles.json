@@ -7,5 +7,32 @@
     "origine_inconnue": "L'origine de cette initiative n'existe pas dans le paramétrage."
   },
   "alertes_titre": "Rattachement",
-  "parametrage_invalide": "Le fichier de paramétrage des portefeuilles est invalide ({erreur}) : le dernier paramétrage valide reste en vigueur."
+  "parametrage_invalide": "Le fichier de paramétrage des portefeuilles est invalide ({erreur}) : le dernier paramétrage valide reste en vigueur.",
+  "page": {
+    "titre": "Portefeuilles",
+    "aide": "Les portefeuilles regroupent les initiatives (un seul par initiative). Le code est stable : il ne se réutilise pas pour un autre sens.",
+    "origines": "Origines : {liste}",
+    "vide": "Aucun portefeuille n'est encore créé.",
+    "nouveau": "Nouveau portefeuille",
+    "creer": "Créer le portefeuille",
+    "en_cours": "Création…",
+    "cree": "Portefeuille « {libelle} » créé.",
+    "chargement_erreur": "Impossible de lire les portefeuilles.",
+    "lecture_seule": "Seul un architecte peut créer un portefeuille.",
+    "col": {
+      "code": "Code",
+      "libelle": "Libellé",
+      "proprietaire": "Propriétaire",
+      "instance": "Instance",
+      "plafond": "Plafond de P1"
+    },
+    "champ": {
+      "code": "Code (minuscules, chiffres et _)",
+      "libelle": "Libellé",
+      "proprietaire": "Propriétaire",
+      "instance": "Instance (ID ou texte)",
+      "plafond": "Plafond de P1"
+    },
+    "defaut": "défaut"
+  }
 }

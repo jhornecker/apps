@@ -11,6 +11,7 @@ import { supprimerCapacite } from './commandes/supprimer-capacite.ts'
 import { creerApplication, creerCapacite, creerEnjeu, creerGap, creerRegle, mettreAJourApplication, modifierRegle } from './commandes/referentiel.ts'
 import { modifierObjet } from './commandes/modifier-objet.ts'
 import { rattacherInitiative } from './commandes/rattacher-initiative.ts'
+import { creerPortefeuille } from './commandes/creer-portefeuille.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
 import { creerScenario, placerLot, retirerPlacement, changerStatutScenario, proposerElection } from './commandes/scenarios.ts'
 import { listerScenarios, lireScenario } from './requetes/scenarios.ts'
@@ -41,7 +42,7 @@ import { lireLotsInitiative } from './requetes/lire-lots.ts'
 import { demanderAvisArchitecture, marquerInitiativeLivree, planifierPorte, proposerComplexite, proposerPorte, renseignerAttendu, validerComplexite } from './commandes/validation.ts'
 import { lireValidation } from './requetes/validation.ts'
 import { preparerDossierPorte } from './commandes/dossier-porte.ts'
-import type { LecteurParametragePortefeuilles } from './ports/parametrage-portefeuilles.ts'
+import type { EcrivainParametragePortefeuilles, LecteurParametragePortefeuilles } from './ports/parametrage-portefeuilles.ts'
 import { proposerArbitrage } from './commandes/arbitrage.ts'
 import { declarerDependance, retirerDependance } from './commandes/dependances.ts'
 import { proposerDerogationDependance } from './commandes/derogation-dependance.ts'
@@ -105,7 +106,7 @@ import type { StockageDocuments } from './ports/stockage-documents.ts'
 import type { EcrivainClasseur } from './ports/import.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined } & { compositions?: DepotDocumentsFiges<Composition> | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription }
+export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined } & { compositions?: DepotDocumentsFiges<Composition> | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription }
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
@@ -157,6 +158,7 @@ const composerBase = (deps: DepsApplication) => {
     // Portefeuilles, origines et lots (L4-E01)
     rattacherInitiative: rattacherInitiative(deps),
     lirePortefeuilles: lirePortefeuilles(deps),
+    creerPortefeuille: creerPortefeuille(deps),
     // Extension Capacité (L5-E01) : chaque use case exige l'extension active
     lireParametresCapacite: lireParametresCapacite(deps),
     lireCapacite: lireCapacite(deps),

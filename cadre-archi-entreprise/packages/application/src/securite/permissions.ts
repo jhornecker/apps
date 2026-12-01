@@ -61,6 +61,7 @@ export const PERMISSIONS = {
   proposerClassement: ARCHITECTE,
   redigerPriorisation: ARCHITECTE,
   lirePortefeuilles: TOUS,
+  creerPortefeuille: ARCHITECTE,
   alertesInitiative: TOUS,
   // Registre des décisions et instances (L4-E07) : lecture ouverte
   lireAlertesDecision: TOUS,

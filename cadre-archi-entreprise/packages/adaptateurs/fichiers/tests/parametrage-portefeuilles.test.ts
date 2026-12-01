@@ -213,3 +213,25 @@ Corps
     expect(await depot.lire(objet.id)).toEqual({ ok: true, valeur: objet })
   })
 })
+
+describe('ajout d\'un portefeuille', () => {
+  it('écrit dans le fichier en gardant les autres clés, sans fichier préalable', async () => {
+    const r = await racine()
+    const pf = new ParametragePortefeuillesFichiers(r)
+    expect(await pf.ajouter({ code: 'finance', libelle: 'Finance', proprietaire: null, instance: null, plafondP1: 3 })).toBe(true)
+    const etat = await pf.lire()
+    expect(etat.erreur).toBeNull()
+    expect(etat.parametrage.portefeuilles.map((x) => [x.code, x.plafondP1])).toEqual([['finance', 3]])
+  })
+
+  it('conserve le contenu existant et refuse un code en double', async () => {
+    const r = await racine(`${VALIDE}parametres_caf:\n  dev_nominal: 5\n`)
+    const pf = new ParametragePortefeuillesFichiers(r)
+    expect(await pf.ajouter({ code: 'rh', libelle: 'RH', proprietaire: 'Dir. RH', instance: null, plafondP1: null })).toBe(true)
+    expect(await pf.ajouter({ code: 'rh', libelle: 'Autre', proprietaire: null, instance: null, plafondP1: null })).toBe(false)
+    const { readFile } = await import('node:fs/promises')
+    const texte = await readFile(join(r, 'parametrage', 'portefeuilles.yaml'), 'utf8')
+    expect(texte).toContain('parametres_caf')
+    expect((await pf.lire()).parametrage.portefeuilles.map((x) => x.code)).toEqual(['digital', 'rh'])
+  })
+})

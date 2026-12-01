@@ -14,3 +14,17 @@ export type EtatParametragePortefeuilles = {
 export interface LecteurParametragePortefeuilles {
   lire(): Promise<EtatParametragePortefeuilles>
 }
+
+/** Saisie d'un nouveau portefeuille (le code est celui de `parametrage/portefeuilles.yaml`, stable une fois créé). */
+export type NouveauPortefeuille = {
+  readonly code: string
+  readonly libelle: string
+  readonly proprietaire: string | null
+  readonly instance: string | null
+  readonly plafondP1: number | null
+}
+
+/** Ajoute un portefeuille au paramétrage sans toucher au reste du fichier. `false` : le code existe déjà (rien n'est écrit). */
+export interface EcrivainParametragePortefeuilles {
+  ajouter(portefeuille: NouveauPortefeuille): Promise<boolean>
+}
