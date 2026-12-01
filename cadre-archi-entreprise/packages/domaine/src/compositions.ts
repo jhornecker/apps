@@ -84,7 +84,7 @@ export const etatRoadmap = (vues: readonly Pick<VuePortefeuille, 'portefeuille' 
  */
 export const composerRoadmap = (entree: EntreeComposition): Roadmap => {
   const vues: VuePortefeuille[] = entree.portefeuilles.map((portefeuille) => {
-    const elu = scenariosElus(entree.scenarios, portefeuille).toSorted()[0] ?? null
+    const elu = scenariosElus(entree.scenarios, portefeuille).toSorted((x, y) => Number(x > y) - Number(x < y))[0] ?? null
     const demande = entree.selection?.find((s) => s.portefeuille === portefeuille)?.choix
     let alerte: VuePortefeuille['alerte'] = null
     let cible: (typeof entree.scenarios)[number] | undefined

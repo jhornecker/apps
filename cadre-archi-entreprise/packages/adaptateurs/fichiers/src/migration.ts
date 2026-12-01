@@ -55,7 +55,7 @@ export const etapeInitiatives: EtapeMigration = {
     const dossier = sousRacine(racine, 'initiatives')
     if (dossier === null) throw new Error('chemin_refuse')
     const entrees: EntreeJournal[] = []
-    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort()
+    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort((x, y) => Number(x > y) - Number(x < y))
     for (const nom of noms) {
       const m = NOM_INITIATIVE.exec(nom)
       const id = IniId.safeParse(m?.[1])
@@ -117,7 +117,7 @@ const DOSSIERS_DECISIONS_ET_INSTANCES: readonly DossierAMigrer[] = [
 ]
 
 const noms = async (dossier: string): Promise<string[]> =>
-  (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).filter((n) => n.endsWith('.md')).sort()
+  (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).filter((n) => n.endsWith('.md')).sort((x, y) => Number(x > y) - Number(x < y))
 
 /** Ce que la réécriture change dans l'en-tête d'un fichier du MVP, en codes neutres (jamais de contenu). */
 const detailReecriture = (brut: Record<string, unknown>): string => {
@@ -244,7 +244,7 @@ export const etapeScenariosReference: EtapeMigration = {
     const initiatives = (await depot.lister('initiative')).filter((o): o is Initiative => o.type === 'initiative')
     const scenarios = (await depot.lister('scenario')).filter((o): o is Scenario => o.type === 'scenario')
     const parametre = (await new ParametragePortefeuillesFichiers(racine).lire()).parametrage.portefeuilles.map((p) => p.code as string)
-    const codes = [...new Set([...parametre, ...initiatives.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille as string]))])].sort()
+    const codes = [...new Set([...parametre, ...initiatives.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille as string]))])].sort((x, y) => Number(x > y) - Number(x < y))
     for (const code of codes) {
       const id = idScenarioReference(code)
       if (scenarios.some((s) => s.portefeuille === code && s.statut === 'elu')) {
@@ -299,7 +299,7 @@ export const etapeValidation: EtapeMigration = {
     const dossier = sousRacine(racine, 'initiatives')
     if (dossier === null) throw new Error('chemin_refuse')
     const entrees: EntreeJournal[] = []
-    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort()
+    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort((x, y) => Number(x > y) - Number(x < y))
     for (const nom of noms) {
       const id = IniId.safeParse(NOM_INITIATIVE.exec(nom)?.[1])
       if (!id.success) continue
@@ -355,7 +355,7 @@ export const etapeDependances: EtapeMigration = {
     const dossier = sousRacine(racine, 'initiatives')
     if (dossier === null) throw new Error('chemin_refuse')
     const entrees: EntreeJournal[] = []
-    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort()
+    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort((x, y) => Number(x > y) - Number(x < y))
     const lues: { readonly ini: Initiative; readonly incomplet: boolean }[] = []
     for (const nom of noms) {
       const id = IniId.safeParse(NOM_INITIATIVE.exec(nom)?.[1])
@@ -417,7 +417,7 @@ export const etapePriorisation: EtapeMigration = {
     const dossier = sousRacine(racine, 'initiatives')
     if (dossier === null) throw new Error('chemin_refuse')
     const entrees: EntreeJournal[] = []
-    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort()
+    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort((x, y) => Number(x > y) - Number(x < y))
     for (const nom of noms) {
       const id = IniId.safeParse(NOM_INITIATIVE.exec(nom)?.[1])
       if (!id.success) continue

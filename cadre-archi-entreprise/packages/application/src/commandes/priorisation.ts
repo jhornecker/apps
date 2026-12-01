@@ -69,7 +69,7 @@ const liensPriorise = (d: DonneesPriorisation, positions: readonly PositionClass
   })
 
 const memeClassement = (a: Classement, b: Classement): boolean =>
-  a.ordre.join() === b.ordre.join() && a.declasses.map((x) => `${x.id}:${x.priorite}`).sort().join() === b.declasses.map((x) => `${x.id}:${x.priorite}`).sort().join()
+  a.ordre.join() === b.ordre.join() && a.declasses.map((x) => `${x.id}:${x.priorite}`).sort((x, y) => Number(x > y) - Number(x < y)).join() === b.declasses.map((x) => `${x.id}:${x.priorite}`).sort((x, y) => Number(x > y) - Number(x < y)).join()
 
 /**
  * Crée ou remplace le **brouillon de priorisation** du portefeuille (une décision `priorisation` en `brouillon`, instance par défaut : le

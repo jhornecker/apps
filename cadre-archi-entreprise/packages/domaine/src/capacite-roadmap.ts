@@ -23,7 +23,7 @@ export const insightsSquads = (r: RepartitionSquads): readonly InsightCapacite[]
   if (r.horsCapacite.length > 0) {
     sortie.push({
       code: 'hors_capacite', ton: 'alerte',
-      params: { n: r.horsCapacite.length, initiatives: [...new Set(r.horsCapacite.map((b) => b.initiative))].toSorted(), fragmentes: r.horsCapacite.filter((b) => b.cause === 'fragmentation').length },
+      params: { n: r.horsCapacite.length, initiatives: [...new Set(r.horsCapacite.map((b) => b.initiative))].toSorted((x, y) => Number(x > y) - Number(x < y)), fragmentes: r.horsCapacite.filter((b) => b.cause === 'fragmentation').length },
     })
   }
   if (r.relais > 0) sortie.push({ code: 'relais', ton: 'info', params: { n: r.relais } })

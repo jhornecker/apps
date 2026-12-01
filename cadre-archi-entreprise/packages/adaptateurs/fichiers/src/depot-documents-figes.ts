@@ -56,7 +56,7 @@ export class DepotDocumentsFigesFichiers<T extends { readonly id: string }> impl
   async lister(): Promise<readonly T[]> {
     const dossier = sousRacine(this.#racine, this.#dossier)
     if (dossier === null) return []
-    const noms = (await readdir(dossier).catch(() => [] as string[])).filter((n) => n.endsWith('.md')).map((n) => n.slice(0, -3)).filter((id) => ID_DOCUMENT_FIGE.test(id)).sort()
+    const noms = (await readdir(dossier).catch(() => [] as string[])).filter((n) => n.endsWith('.md')).map((n) => n.slice(0, -3)).filter((id) => ID_DOCUMENT_FIGE.test(id)).sort((x, y) => Number(x > y) - Number(x < y))
     const documents: T[] = []
     for (const id of noms) {
       const d = await this.#lireFichier(id)

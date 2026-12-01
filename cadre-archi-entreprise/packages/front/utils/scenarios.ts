@@ -33,7 +33,7 @@ export const statutsScenarioAtteignables = (statut: string): readonly ('brouillo
 export const trimestresProposes = (depart: { annee: number; trimestre: number }, n = 12, inclure: readonly string[] = []): readonly string[] => {
   const base = depart.annee * 4 + depart.trimestre - 1
   const liste = Array.from({ length: n }, (_, i) => `${String(Math.floor((base + i) / 4))}-T${String(((base + i) % 4) + 1)}`)
-  return [...new Set([...inclure, ...liste])].toSorted()
+  return [...new Set([...inclure, ...liste])].toSorted((x, y) => Number(x > y) - Number(x < y))
 }
 
 export const trimestreCourant = (maintenant: Date = new Date()): { annee: number; trimestre: number } => ({ annee: maintenant.getFullYear(), trimestre: Math.floor(maintenant.getMonth() / 3) + 1 })

@@ -211,8 +211,8 @@ export const matriceFlux = (cs: readonly Correspondance[], portefeuilles: readon
   const centre = premier !== undefined && (second === undefined || premier[1] > second[1])
     ? {
         portefeuille: premier[0],
-        attend: [...new Set(cellules.filter((c) => c.attend === premier[0]).map((c) => c.fournit))].toSorted(),
-        attendu: [...new Set(cellules.filter((c) => c.fournit === premier[0]).map((c) => c.attend))].toSorted(),
+        attend: [...new Set(cellules.filter((c) => c.attend === premier[0]).map((c) => c.fournit))].toSorted((x, y) => Number(x > y) - Number(x < y)),
+        attendu: [...new Set(cellules.filter((c) => c.fournit === premier[0]).map((c) => c.attend))].toSorted((x, y) => Number(x > y) - Number(x < y)),
       }
     : null
   return { portefeuilles, cellules, centre }

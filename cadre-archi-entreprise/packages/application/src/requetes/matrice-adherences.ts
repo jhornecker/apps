@@ -96,8 +96,8 @@ export const lireMatriceAdherences =
     if (!donnees.ok) return donnees
     const { initiatives, adherences, parametrage, contexte, dependances } = donnees.valeur
     const filtres = lu.data
-    const portefeuilles = [...new Set(initiatives.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille])))].sort()
-    const origines = [...new Set(initiatives.flatMap((i) => (i.origine === null ? [] : [i.origine])))].sort()
+    const portefeuilles = [...new Set(initiatives.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille])))].sort((x, y) => Number(x > y) - Number(x < y))
+    const origines = [...new Set(initiatives.flatMap((i) => (i.origine === null ? [] : [i.origine])))].sort((x, y) => Number(x > y) - Number(x < y))
     const base = { seuil: parametrage.seuil, total: initiatives.length, limite: SEUIL_FILTRE_OBLIGATOIRE, portefeuilles, origines }
     if (filtreObligatoire(initiatives.length, filtres.portefeuilles ?? [])) {
       return ok({ ...base, filtreObligatoire: true, initiatives: [], adherences: [], dependances: [], bandeau: VIDE })

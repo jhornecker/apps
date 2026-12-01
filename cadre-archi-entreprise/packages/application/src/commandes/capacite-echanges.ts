@@ -232,7 +232,7 @@ export const appliquerImportCapacite =
         objets.add(id)
       }
       const total = a.valeur.resume.ecarts.length
-      return ok({ appliques: appliquesIds.size, ecartes: total - appliquesIds.size, objets: [...objets].toSorted() })
+      return ok({ appliques: appliquesIds.size, ecartes: total - appliquesIds.size, objets: [...objets].toSorted((x, y) => Number(x > y) - Number(x < y)) })
     })
   }
 

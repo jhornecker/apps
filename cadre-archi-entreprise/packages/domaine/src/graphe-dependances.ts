@@ -1,6 +1,6 @@
 import type { DecisionId, IniId } from './id.ts'
 import { LotIniId } from './id.ts'
-import { indexDe, periodeDe, trimestreDe, type NiveauAlerte, type Periode, type Placement, type Trimestre } from './consolidation.ts'
+import { indexDe, periodeDe, periodeEnglobante, trimestreDe, type NiveauAlerte, type Periode, type Placement, type Trimestre } from './consolidation.ts'
 import { type CriticiteDependance, type DependanceDeclaree, type NatureDependance } from './dependances.ts'
 import type { ErreurMetier } from './erreur.ts'
 import type { Lien } from './liens.ts'
@@ -266,11 +266,7 @@ const periodeDuNoeud = (noeud: NoeudDependance, initiatives: readonly Initiative
   }
   const lots = initiatives.find((i) => i.id === noeud.id)?.lots.filter((l) => l.statut !== 'abandonne') ?? []
   const periodes = lots.flatMap((l) => { const p = placements[l.id]; return p === undefined ? [] : [periodeDe(p)] })
-  if (periodes.length === 0) return null
-  return {
-    debut: periodes.map((p) => p.debut).reduce((a, b) => (indexDe(a) <= indexDe(b) ? a : b)),
-    fin: periodes.map((p) => p.fin).reduce((a, b) => (indexDe(a) >= indexDe(b) ? a : b)),
-  }
+  return periodeEnglobante(periodes)
 }
 
 /** Nœuds dont les lots portent la dépendance, pour les cycles : l'initiative agrégée vaut pour chacun de ses lots non abandonnés. */

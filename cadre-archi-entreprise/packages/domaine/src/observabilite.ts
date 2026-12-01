@@ -277,7 +277,7 @@ export const agregerObservations = (entree: EntreeAgregation): Observations => {
   const fenetreTronquee = (entree.tronque ?? []).some((type) => {
     if (!TYPES_FENETRES.includes(type)) return false
     const instants = visibles.filter((e) => e.type === type).map((e) => e.instant)
-    return instants.length > 0 && instants.reduce((min, i) => (i < min ? i : min)) > entree.depuis
+    return instants.length > 0 && instants.reduce((min, i) => (i < min ? i : min), instants[0] ?? '') > entree.depuis
   })
 
   return {

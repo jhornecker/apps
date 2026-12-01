@@ -24,7 +24,6 @@ const enAttente = computed(() => props.proposition.statut === 'en_attente' && pr
 const libelleChamp = (nom: string): string => (te(`fiche.champ.${nom}`) ? t(`fiche.champ.${nom}`) : nom)
 const libelleDefaut = (nom: string): string => (te(`chat.synthese.defaut.${nom}`) ? t(`chat.synthese.defaut.${nom}`) : nom)
 const libelleLien = (type: string): string => (te(`chat.synthese.lien.${type}`) ? t(`chat.synthese.lien.${type}`) : type)
-const valeurDefaut = (nom: string, valeur: string): string => (nom === 'statut' ? valeur : valeur)
 const avertissement = (code: string, detail?: string): string => (te(`chat.synthese.avertissement.${code}`) ? t(`chat.synthese.avertissement.${code}`, { detail: detail ?? '' }) : code)
 const erreurLibelle = computed(() => {
   const c = props.proposition.erreur?.code ?? ''
@@ -175,7 +174,7 @@ const idDe = (cle: string): string | undefined => props.proposition.resultat.fin
             v-for="d in o.defauts"
             :key="d.nom"
           >
-            <span class="lien-type">{{ libelleDefaut(d.nom) }}</span>{{ valeurDefaut(d.nom, d.valeur) }}
+            <span class="lien-type">{{ libelleDefaut(d.nom) }}</span>{{ d.valeur }}
           </li>
         </ul>
       </div>

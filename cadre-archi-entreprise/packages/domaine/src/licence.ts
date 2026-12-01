@@ -67,7 +67,7 @@ const canonique = (valeur: unknown): string => {
   if (Array.isArray(valeur)) return `[${valeur.map(canonique).join(',')}]`
   if (valeur !== null && typeof valeur === 'object') {
     const o = valeur as Record<string, unknown>
-    return `{${Object.keys(o).sort().filter((k) => o[k] !== undefined).map((k) => `${JSON.stringify(k)}:${canonique(o[k])}`).join(',')}}`
+    return `{${Object.keys(o).sort((x, y) => Number(x > y) - Number(x < y)).filter((k) => o[k] !== undefined).map((k) => `${JSON.stringify(k)}:${canonique(o[k])}`).join(',')}}`
   }
   return JSON.stringify(valeur) ?? 'null'
 }

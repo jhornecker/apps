@@ -68,7 +68,7 @@ export const etatPlafond = (initiatives: readonly InitiativeClassable[], portefe
 export const etatsPlafond = (initiatives: readonly InitiativeClassable[], p: ParametragePlafond): readonly EtatPlafond[] => {
   const codes = new Set<string>(p.portefeuilles.map((x) => x.code))
   for (const i of initiatives) if (i.portefeuille !== null && estP1Actif(i)) codes.add(i.portefeuille)
-  return [...codes].sort().map((c) => etatPlafond(initiatives, c, p))
+  return [...codes].sort((x, y) => Number(x > y) - Number(x < y)).map((c) => etatPlafond(initiatives, c, p))
 }
 
 // --- Classement en vigueur (RG-PRI-01) ---
