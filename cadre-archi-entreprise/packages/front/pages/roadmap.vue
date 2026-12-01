@@ -4,11 +4,14 @@ import { useI18n } from 'vue-i18n'
 import InsightsPlanification from '~/components/planification/InsightsPlanification.vue'
 import LegendeOrigines from '~/components/planification/LegendeOrigines.vue'
 import BarreComposition from '~/components/roadmap/BarreComposition.vue'
+import CorrespondancesRoadmap from '~/components/roadmap/CorrespondancesRoadmap.vue'
+import RoadmapDependances from '~/components/roadmap/RoadmapDependances.vue'
 import RoadmapSimplifiee from '~/components/roadmap/RoadmapSimplifiee.vue'
 import { lireErreurApi } from '~/utils/actions'
-import { partiesTrimestre } from '~/utils/planification'
-import { estVueRoadmap, MATURITES, type MaturiteApi, type VueRoadmapApi, type VueRoadmapEcran } from '~/utils/roadmap'
+import { partiesTrimestre, type InsightApi } from '~/utils/planification'
+import { estVueRoadmap, MATURITES, teintePortefeuille, type MaturiteApi, type VueRoadmapApi, type VueRoadmapEcran } from '~/utils/roadmap'
 import { selectionEnCorps, selectionEnRequete } from '~/utils/scenarios'
+import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
 
 /**
  * Roadmap (spec-roadmap › Écran : roadmap), **en lecture seule** : on la compose (un scénario par portefeuille), on la lit, on la fige
@@ -35,6 +38,8 @@ const cliche = ref(false)
 const motif = ref('')
 const demandee = route.query['vue']
 const vueEcran = ref<VueRoadmapEcran>(estVueRoadmap(demandee) ? demandee : 'simplifiee')
+const toutes = ref(false)
+const teinte = (code: string): number => teintePortefeuille((vue.value?.bandes ?? []).map((b) => b.portefeuille), code)
 const composition = ref(typeof route.query['composition'] === 'string' ? route.query['composition'] : '')
 
 const libelleTrimestre = (q: string): string => t('planification.trimestre', { trimestre: partiesTrimestre(q).trimestre, annee: partiesTrimestre(q).annee })
@@ -131,13 +136,40 @@ const figer = async (): Promise<void> => {
   }
 }
 
+/**
+ * Export pptx (F04) : la même lecture que l'écran (sélection affichée, année, filtres) rendue par le service ; le fichier revient dans la
+ * réponse et se télécharge. Rien n'est écrit ni stocké ; l'état de la roadmap figure sur chaque diapositive (RG-SCN-03).
+ */
+const exporter = async (): Promise<void> => {
+  if (occupe.value || vue.value === undefined) return
+  occupe.value = true
+  erreur.value = ''
+  info.value = ''
+  try {
+    const corps: Record<string, unknown> = { selection: selectionEnCorps(Object.fromEntries(vue.value.selection.map((s) => [s.portefeuille, s.choix]))), annee: vue.value.fenetre.annee }
+    if (origine.value !== '') corps['origine'] = origine.value
+    if (maturite.value !== '') corps['maturite'] = maturite.value
+    const f = await api.ecrire<{ nom: string; type: string; contenuBase64: string }>('commandes/exporterRoadmap', 'POST', corps)
+    declencherTelechargement(f.nom, f.type, octetsDepuisBase64(f.contenuBase64))
+    info.value = t('roadmap.actions.export_fait', { nom: f.nom })
+  } catch (e) {
+    dire(e)
+  } finally {
+    occupe.value = false
+  }
+}
+
 const peutFiger = computed(() => session.aRole('architecte'))
 const origines = computed(() => parametrage.value.origines)
 const libelleOrigine = (code: string): string => (te(`code.origine.${code}`) ? t(`code.origine.${code}`) : code)
 const alertesChoix = computed(() => (vue.value?.bandes ?? []).filter((b) => b.alerte !== null).map((b) => t('roadmap.composition.choix_invalide', { portefeuille: libelle(b.portefeuille) })))
 const horsFenetre = computed(() => (vue.value?.bandes ?? []).reduce((s, b) => s + b.horsFenetre, 0))
 const filtre = computed(() => vue.value !== undefined && (vue.value.filtres.origine !== null || vue.value.filtres.maturite !== null))
-const insights = computed(() => (vue.value === undefined ? { bandeau: [], lecture: [] } : vue.value.insights.simplifiee))
+const insights = computed(() => (vue.value === undefined ? { bandeau: [], lecture: [] } : vueEcran.value === 'dependances' ? vue.value.insights.dependances : vue.value.insights.simplifiee))
+/** La phrase « X est au centre » se lit sous la matrice des flux, pas dans la lecture. */
+const phraseCentre = computed<InsightApi | null>(() => vue.value?.insights.dependances.lecture.find((i) => i.code === 'flux_centre') ?? null)
+const lecture = computed(() => (vueEcran.value === 'dependances' ? insights.value.lecture.filter((i) => i.code !== 'flux_centre') : insights.value.lecture))
+const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadmap.lecture.dependances' : 'roadmap.lecture.titre'))
 </script>
 
 <template>
@@ -209,6 +241,14 @@ const insights = computed(() => (vue.value === undefined ? { bandeau: [], lectur
       >
         {{ t('roadmap.actions.figer') }}
       </button>
+      <button
+        type="button"
+        class="bouton principal"
+        :disabled="occupe"
+        @click="exporter"
+      >
+        {{ occupe ? t('roadmap.actions.export_en_cours') : t('roadmap.actions.exporter') }}
+      </button>
     </div>
     <form
       v-if="cliche"
@@ -276,20 +316,64 @@ const insights = computed(() => (vue.value === undefined ? { bandeau: [], lectur
       :libelle-portefeuille="libelle"
     />
     <Carte>
-      <LegendeOrigines
-        :origines="origines"
-        :note="t('roadmap.legende.pointille')"
-      />
-      <ul class="reperes">
-        <li><span class="badge-legende">{{ t('roadmap.glyphe.nontenu') }}</span> {{ t('roadmap.legende.nontenu') }}</li>
-        <li><span class="badge-legende">{{ t('roadmap.glyphe.adherence') }}</span> {{ t('roadmap.legende.adherence') }}</li>
-        <li><span class="losange plein" /> {{ t('roadmap.legende.porte_franchie') }}</li>
-        <li><span class="losange vide" /> {{ t('roadmap.legende.porte_prevue') }}</li>
-      </ul>
+      <template v-if="vueEcran === 'simplifiee'">
+        <LegendeOrigines
+          :origines="origines"
+          :note="t('roadmap.legende.pointille')"
+        />
+        <ul class="reperes">
+          <li><span class="badge-legende">{{ t('roadmap.glyphe.nontenu') }}</span> {{ t('roadmap.legende.nontenu') }}</li>
+          <li><span class="badge-legende">{{ t('roadmap.glyphe.adherence') }}</span> {{ t('roadmap.legende.adherence') }}</li>
+          <li><span class="losange plein" /> {{ t('roadmap.legende.porte_franchie') }}</li>
+          <li><span class="losange vide" /> {{ t('roadmap.legende.porte_prevue') }}</li>
+        </ul>
+      </template>
+      <div
+        v-else
+        class="legende-metro"
+      >
+        <ul class="portefeuilles">
+          <li
+            v-for="b in vue.bandes"
+            :key="b.portefeuille"
+          >
+            <span
+              class="trait"
+              :class="`portefeuille--${teinte(b.portefeuille)}`"
+              aria-hidden="true"
+            />{{ libelle(b.portefeuille) }}
+          </li>
+          <li><span class="trait rouge" />{{ t('roadmap.metro.non_tenue') }}</li>
+          <li><span class="trait vert" />{{ t('roadmap.metro.tenue') }}</li>
+          <li><span class="cercle" />{{ t('roadmap.metro.tenable') }}</li>
+        </ul>
+        <p
+          v-if="vue.masquees > 0 || toutes"
+          class="masquees"
+        >
+          {{ t('roadmap.metro.masquees', { n: vue.masquees }, vue.masquees) }} ·
+          <button
+            type="button"
+            class="lien"
+            :aria-pressed="toutes"
+            @click="toutes = !toutes"
+          >
+            {{ toutes ? t('roadmap.metro.masquer') : t('roadmap.metro.afficher') }}
+          </button>
+        </p>
+      </div>
       <div class="defile">
         <RoadmapSimplifiee
+          v-if="vueEcran === 'simplifiee'"
           :vue="vue"
           :origines="origines"
+          :libelle-trimestre="libelleTrimestre"
+          :libelle-portefeuille="libelle"
+        />
+        <RoadmapDependances
+          v-else
+          :vue="vue"
+          :toutes="toutes"
           :libelle-trimestre="libelleTrimestre"
           :libelle-portefeuille="libelle"
         />
@@ -308,9 +392,16 @@ const insights = computed(() => (vue.value === undefined ? { bandeau: [], lectur
         {{ t('roadmap.filtres.affichees', { affichees: vue.affichees, total: vue.total }, vue.affichees) }}
       </p>
     </Carte>
+    <CorrespondancesRoadmap
+      v-if="vueEcran === 'dependances'"
+      :vue="vue"
+      :libelle-portefeuille="libelle"
+      :libelle-trimestre="libelleTrimestre"
+      :phrase-centre="phraseCentre"
+    />
     <InsightsPlanification
-      :insights="insights.lecture"
-      :titre="t('roadmap.lecture.titre')"
+      :insights="lecture"
+      :titre="titreLecture"
       :libelle-trimestre="libelleTrimestre"
       :libelle-portefeuille="libelle"
     />
@@ -324,12 +415,28 @@ const insights = computed(() => (vue.value === undefined ? { bandeau: [], lectur
 .selecteur, .bouton { font: inherit; font-size: 0.9375rem; padding: 0.45rem 0.75rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
 .bouton { cursor: pointer; font-weight: 500; }
 .bouton:disabled { opacity: 0.55; cursor: default; }
+.bouton.principal { background: var(--couleur-accent); color: var(--couleur-sur-accent); border-color: var(--couleur-accent); }
 .defile { overflow-x: auto; }
 .note { margin: 0; color: var(--texte-secondaire); font-size: 0.875rem; }
 .alerte { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
 .dialogue { padding: 0.9rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
 .dialogue label { display: grid; gap: 0.25rem; flex: 1 1 18rem; }
 .dialogue input { font: inherit; padding: 0.45rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
+.legende-metro { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem 1.25rem; padding: 0.25rem 0 0.5rem; font-size: 0.875rem; }
+.portefeuilles { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; list-style: none; margin: 0; padding: 0; }
+.portefeuilles li { display: inline-flex; align-items: center; gap: 0.4rem; }
+.trait { --p: var(--portefeuille-0); display: inline-block; width: 1.4rem; height: 0.35rem; border-radius: 999px; background: var(--p); }
+.trait.portefeuille--1 { --p: var(--portefeuille-1); }
+.trait.portefeuille--2 { --p: var(--portefeuille-2); }
+.trait.portefeuille--3 { --p: var(--portefeuille-3); }
+.trait.portefeuille--4 { --p: var(--portefeuille-4); }
+.trait.portefeuille--5 { --p: var(--portefeuille-5); }
+.trait.portefeuille--6 { --p: var(--portefeuille-6); }
+.trait.rouge { background: var(--statut-ecart); }
+.trait.vert { background: repeating-linear-gradient(to right, var(--statut-conforme) 0, var(--statut-conforme) 0.3rem, transparent 0.3rem, transparent 0.45rem); }
+.cercle { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 2px dotted var(--statut-ecart); }
+.masquees { margin: 0; color: var(--texte-secondaire); }
+.lien { font: inherit; padding: 0; border: 0; background: none; color: var(--couleur-accent); text-decoration: underline; cursor: pointer; }
 .reperes { display: flex; flex-wrap: wrap; gap: 0.25rem 1.2rem; list-style: none; margin: 0 0 0.5rem; padding: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .reperes li { display: inline-flex; align-items: center; gap: 0.35rem; }
 .badge-legende { color: var(--statut-ecart); }

@@ -15,6 +15,12 @@ export const initiativeDeLot = (cle: string): string => cle.replace(/-L\d+$/, ''
 /** Mois par trimestre : seule unité de lecture de l'écart et de la marge à l'écran (hypothèse de L4-E09, 90 jours ≈ 3 mois). */
 export const MOIS_PAR_TRIMESTRE = 3
 
+/** Teinte (1 à `nb`) d'un code d'après son rang dans une liste ordonnée (origines, portefeuilles) ; 0 : inconnu. Les écrans et l'export la partagent. */
+export const teinteDeRang = (codes: readonly string[], code: string | null | undefined, nb = 6): number => {
+  const rang = code === null || code === undefined ? -1 : codes.indexOf(code)
+  return rang < 0 ? 0 : (rang % nb) + 1
+}
+
 // --- Position d'une date dans la fenêtre (losanges de porte) -----------------------------------------------------------------
 
 /**

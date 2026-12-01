@@ -101,7 +101,15 @@
     "adherence": "adhérence",
     "vide": "Aucune correspondance entre portefeuilles : rien à relier.",
     "livraison": "livraison {trimestre}",
-    "demarrage": "démarrage {trimestre}"
+    "demarrage": "démarrage {trimestre}",
+    "ruban": "écart −{mois} mois : démarre avant la fin de {fournit}",
+    "ruban_classee": "écart classé par dérogation",
+    "troncon": "{titre}, du {debut} au {fin}",
+    "correspondance_tenue": "Correspondance tenue : {attend} attend {fournit}, marge {mois} mois",
+    "correspondance_non_tenue": "Correspondance non tenue : {attend} attend {fournit}, écart {mois} mois, tenable au {tenable}",
+    "correspondance_autre": "Correspondance : {attend} attend {fournit}",
+    "adherence_etiquette": "adhérence",
+    "noeud_aria": "Nœud : {n} correspondances et adhérences"
   },
   "correspondances": {
     "titre": "Correspondances",
@@ -115,12 +123,21 @@
     "non_tenue": "−{mois} mois",
     "classee": "classée",
     "a_surveiller": "à surveiller",
-    "inconnu": "—"
+    "inconnu": "—",
+    "action": "Arbitrage",
+    "aria_tableau": "Correspondances entre portefeuilles"
   },
   "flux": {
     "titre": "Flux entre portefeuilles",
     "entete": "fournit ↓ attend →",
-    "vide": "Aucun flux."
+    "vide": "Aucun flux.",
+    "cellule_non_tenue": "{n} ✕",
+    "cellule_tenue": "{n} ✓",
+    "cellule_autre": "{n}",
+    "zero": "0",
+    "diagonale": "—",
+    "fournit": "Fournit",
+    "attend": "Attend"
   },
   "insight": {
     "initiatives": "{n} initiative sur {portefeuilles} portefeuilles | {n} initiatives sur {portefeuilles} portefeuilles",

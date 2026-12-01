@@ -369,3 +369,154 @@ def test_note_arbitrage_refuse_une_entree_inconnue_un_score_negatif_une_langue_i
     assert client.post("/rendu/note-arbitrage", json={**NOTE, "inconnu": 1}).status_code == 422
     assert client.post("/rendu/note-arbitrage", json={**NOTE, "score": -1}).status_code == 422
     assert client.post("/rendu/note-arbitrage", json={**NOTE, "langue": "xx"}).status_code == 422
+
+
+# --- Roadmap (L4-E09-F04) ---------------------------------------------------------------------------------------------------------
+
+TRIMESTRES = ["2027-T1", "2027-T2", "2027-T3", "2027-T4", "2028-T1", "2028-T2", "2028-T3", "2028-T4"]
+
+
+def barre(ini: str, titre: str, debut: str, duree: int, ligne: int = 0, **extra: object) -> dict[str, object]:
+    return {"initiative": ini, "titre": titre, "origine": "metier", "rang_origine": 1, "maturite": "indicative", "debut": debut, "duree": duree, "ligne": ligne, "ligne_metro": -1, **extra}
+
+
+ROADMAP = {
+    "photographie": {"date": "2026-12-01"},
+    "etat": "simulee",
+    "composition": [
+        {"code": "digital", "libelle": "Digital", "source": "scenario", "scenario": "scénario B", "statut": "brouillon"},
+        {"code": "finance", "libelle": "Finance", "source": "scenario", "scenario": "référence", "statut": "elu"},
+        {"code": "data", "libelle": "Data", "source": "souhaite"},
+    ],
+    "fenetre": {"annee": 2027, "trimestres": TRIMESTRES},
+    "filtres": {},
+    "origines": ["metier", "architecture", "technique", "modernisation", "reglementaire"],
+    "vues": ["simplifiee", "dependances"],
+    "bandes": [
+        {
+            "code": "digital", "libelle": "Digital", "source": "scenario", "scenario": "scénario B", "statut": "brouillon", "lignes": 2, "lignes_metro": 2,
+            "barres": [
+                barre("INI-012", "Référentiel client", "2027-T1", 4, 0, rang_origine=4, adherences=1, en_relation=True, ligne_metro=0,
+                      losanges=[{"porte": "a", "etat": "franchie", "mois": 2.5}, {"porte": "b", "etat": "prevue", "mois": 8.0}]),
+                barre("INI-009", "Portail distributeur", "2027-T3", 3, 1, non_tenu="rouge", en_relation=True, ligne_metro=1),
+            ],
+        },
+        {
+            "code": "finance", "libelle": "Finance", "source": "scenario", "scenario": "référence", "statut": "elu", "lignes": 1, "lignes_metro": 1,
+            "barres": [barre("INI-041", "Migration ERP finance", "2027-T2", 5, 0, rang_origine=4, en_relation=True, ligne_metro=0)],
+        },
+        {
+            "code": "data", "libelle": "Data", "source": "souhaite", "lignes": 1, "lignes_metro": 1,
+            "barres": [barre("INI-019", "Data commerciale", "2027-T4", 1, 0, pointille=True, non_tenu="rouge", en_relation=True, ligne_metro=0)],
+        },
+    ],
+    "correspondances": [
+        {"fournit": "INI-041", "fournit_titre": "Migration ERP", "fournit_portefeuille": "finance", "attend": "INI-009", "attend_titre": "Portail", "attend_portefeuille": "digital",
+         "nature": "fin_debut", "criticite": "bloquante", "etat": "non_tenue", "ecart_mois": 12, "date_tenable": "2028-T3", "fin_fournit": "2028-T2", "debut_attend": "2027-T3"},
+        {"fournit": "INI-012", "fournit_titre": "Référentiel client", "fournit_portefeuille": "digital", "attend": "INI-019", "attend_titre": "Data commerciale", "attend_portefeuille": "data",
+         "nature": "livrable", "criticite": "souhaitable", "etat": "tenue", "marge_mois": 3, "fin_fournit": "2027-T4", "debut_attend": "2028-T1"},
+    ],
+    "flux": [
+        {"fournit": "finance", "attend": "digital", "n": 1, "non_tenues": 1, "tenues": 0},
+        {"fournit": "digital", "attend": "data", "n": 1, "non_tenues": 0, "tenues": 1},
+    ],
+    "insights_simplifiee": {
+        "bandeau": [
+            {"code": "roadmap_initiatives", "ton": "neutre", "params": {"n": 4, "portefeuilles": 3}},
+            {"code": "roadmap_non_tenues", "ton": "alerte", "params": {"n": 1}},
+            {"code": "roadmap_non_arbitres", "ton": "info", "params": {"portefeuilles": ["Data"]}},
+        ],
+        "lecture": [{"code": "roadmap_attend", "ton": "alerte", "params": {"attend": "INI-009", "attendTitre": "Portail", "attendPortefeuille": "Digital", "fournit": "INI-041", "fournitTitre": "Migration ERP", "fournitPortefeuille": "Finance", "fin": "2028-T2"}}],
+    },
+    "insights_dependances": {
+        "bandeau": [{"code": "correspondances", "ton": "neutre", "params": {"n": 2}}, {"code": "correspondances_non_tenues", "ton": "alerte", "params": {"n": 1, "mois": 12}}],
+        "lecture": [{"code": "flux_centre", "ton": "neutre", "params": {"portefeuille": "Digital", "attend": ["Finance"], "attendu": ["Data"]}}],
+    },
+}
+
+
+def formes(contenu: bytes) -> list[tuple[int, str]]:
+    prs = Presentation(BytesIO(contenu))
+    return [(i, f.name) for i, slide in enumerate(prs.slides) for f in slide.shapes]
+
+
+def test_roadmap_une_diapositive_paysage_par_vue_avec_etat_legende_et_composition() -> None:
+    r = client.post("/rendu/roadmap", json=ROADMAP)
+    assert r.status_code == 200
+    assert r.headers["content-type"] == PPTX
+    prs = Presentation(BytesIO(r.content))
+    assert len(prs.slides) == 2
+    assert prs.slide_width > prs.slide_height
+    for i in (0, 1):
+        tout = "\n".join(f.text_frame.text for f in prs.slides[i].shapes if f.has_text_frame)
+        assert "Roadmap simulée" in tout
+        assert "Digital : scénario B (Brouillon)" in tout and "Finance : référence (Élu)" in tout and "Data : dates souhaitées" in tout
+        assert "Export du 2026-12-01" in tout
+    premiere = "\n".join(textes(r.content))
+    assert "vue simplifiée" in premiere and "vue dépendances" in premiere
+
+
+def test_roadmap_simplifiee_barres_pointille_badges_et_losanges() -> None:
+    r = client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["simplifiee"]})
+    assert r.status_code == 200
+    prs = Presentation(BytesIO(r.content))
+    assert len(prs.slides) == 1
+    noms = {f.name: f for f in prs.slides[0].shapes}
+    assert {"barre-INI-012", "barre-INI-009", "barre-INI-041", "barre-INI-019", "losange-INI-012-a", "losange-INI-012-b", "bande-digital", "etat-roadmap"} <= set(noms)
+    assert "⛓" in noms["barre-INI-009"].text_frame.text and "⚠" in noms["barre-INI-012"].text_frame.text
+    assert noms["barre-INI-019"].line.dash_style is not None
+    assert noms["barre-INI-009"].line.dash_style is None
+    tout = "\n".join(textes(r.content))
+    for attendu in ("4 initiatives sur 3 portefeuilles", "1 dépendance entre portefeuilles non tenue", "Data non arbitré : dates souhaitées affichées",
+                    "INI-009 Portail (Digital) attend INI-041 Migration ERP (Finance), prévue jusqu'au T2 2028", "Lecture de la roadmap", "Pointillé : dates souhaitées"):
+        assert attendu in tout
+    assert "Digital" in tout and "Métier" in tout
+
+
+def test_roadmap_dependances_troncons_correspondances_ruban_fantome_et_matrice() -> None:
+    r = client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["dependances"]})
+    assert r.status_code == 200
+    prs = Presentation(BytesIO(r.content))
+    assert len(prs.slides) == 1
+    noms = [f.name for f in prs.slides[0].shapes]
+    for attendu in ("troncon-INI-009", "station-INI-009", "depart-INI-012", "correspondance-INI-041-INI-009", "ruban-INI-041-INI-009", "fantome-INI-041-INI-009", "marge-INI-012-INI-019"):
+        assert attendu in noms
+    tout = "\n".join(textes(r.content))
+    for attendu in ("−12 mois", "tenable : T3 2028", "marge +3 mois", "Correspondances", "Fin → début · Bloquante", "Livrable · Souhaitable", "Flux entre portefeuilles", "1 ✕", "1 ✓",
+                    "2 correspondances entre portefeuilles", "1 non tenue · cumul 12 mois d'écart", "Digital est au centre"):
+        assert attendu in tout
+
+
+def test_roadmap_sans_barre_ni_correspondance_ne_plante_pas() -> None:
+    vide = {**ROADMAP, "bandes": [], "correspondances": [], "flux": [], "composition": [], "insights_simplifiee": {}, "insights_dependances": {}}
+    r = client.post("/rendu/roadmap", json=vide)
+    assert r.status_code == 200
+    tout = "\n".join(textes(r.content))
+    assert "Aucune initiative placée" in tout and "Aucune correspondance entre portefeuilles" in tout
+
+
+def test_roadmap_beaucoup_de_correspondances_sont_coupees_avec_un_decompte() -> None:
+    beaucoup = [{**ROADMAP["correspondances"][0], "attend": f"INI-{100 + i}"} for i in range(12)]  # type: ignore[index]
+    tout = "\n".join(textes(client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["dependances"], "correspondances": beaucoup}).content))
+    assert "… et 5 autres" in tout
+
+
+def test_roadmap_un_code_inconnu_est_affiche_tel_quel_et_le_filtre_est_dit() -> None:
+    demande = {**ROADMAP, "filtres": {"origine": "inconnue", "maturite": "macro"}, "insights_simplifiee": {"bandeau": [{"code": "code_nouveau", "ton": "neutre", "params": {}}], "lecture": []}}
+    tout = "\n".join(textes(client.post("/rendu/roadmap", json=demande).content))
+    assert "Origine : inconnue" in tout and "Maturité du chiffrage : macro" in tout and "code_nouveau" in tout
+
+
+def test_roadmap_texte_hostile_ne_casse_pas_le_fichier() -> None:
+    demande = {**ROADMAP, "bandes": [{**ROADMAP["bandes"][0], "libelle": "Digi\x00tal"}]}  # type: ignore[index]
+    assert client.post("/rendu/roadmap", json=demande).status_code == 200
+
+
+def test_roadmap_refuse_une_entree_inconnue_une_vue_inconnue_une_langue_inconnue_un_etat_inconnu() -> None:
+    assert client.post("/rendu/roadmap", json={**ROADMAP, "inconnu": 1}).status_code == 422
+    assert client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["capacitaire"]}).status_code == 422
+    assert client.post("/rendu/roadmap", json={**ROADMAP, "vues": []}).status_code == 422
+    assert client.post("/rendu/roadmap", json={**ROADMAP, "langue": "xx"}).status_code == 422
+    assert client.post("/rendu/roadmap", json={**ROADMAP, "etat": "autre"}).status_code == 422
+    assert client.post("/rendu/roadmap", json={**ROADMAP, "fenetre": {"annee": 2027, "trimestres": []}}).status_code == 422
+    assert client.post("/rendu/roadmap", json={**ROADMAP, "bandes": [{**ROADMAP["bandes"][0], "barres": [barre("INI-1", "x", "2027-T9", 1)]}]}).status_code == 422  # type: ignore[index]

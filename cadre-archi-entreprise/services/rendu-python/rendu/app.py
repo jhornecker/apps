@@ -2,9 +2,9 @@
 
 from fastapi import FastAPI, Response
 
-from . import dossier, dossier_porte, note_arbitrage, schemas, slides
+from . import dossier, dossier_porte, note_arbitrage, roadmap, schemas, slides
 from .libelles import LANGUES
-from .modeles import DemandeDossier, DemandeDossierPorte, DemandeNoteArbitrage, DemandePackRevue, DemandeSchema, DemandeSlideDecision
+from .modeles import DemandeDossier, DemandeDossierPorte, DemandeNoteArbitrage, DemandePackRevue, DemandeRoadmap, DemandeSchema, DemandeSlideDecision
 
 PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -55,3 +55,8 @@ def rendu_dossier_porte(demande: DemandeDossierPorte) -> Response:
 @app.post("/rendu/note-arbitrage")
 def rendu_note_arbitrage(demande: DemandeNoteArbitrage) -> Response:
     return _langue_connue(demande.langue) or Response(content=note_arbitrage.note_arbitrage_pptx(demande), media_type=PPTX)
+
+
+@app.post("/rendu/roadmap")
+def rendu_roadmap(demande: DemandeRoadmap) -> Response:
+    return _langue_connue(demande.langue) or Response(content=roadmap.roadmap_pptx(demande), media_type=PPTX)

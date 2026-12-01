@@ -330,3 +330,118 @@ class DemandeNoteArbitrage(Gabarit):
     dependances: list[DependanceNote] = Field(default_factory=list, max_length=50)
     decision: DecisionNote | None = None
     options: list[OptionNote] = Field(default_factory=list, max_length=20)
+
+
+# --- Roadmap (L4-E09-F04) : faits calculés par le code, aucune narration -------------------------------------------------------
+
+Trimestre = Annotated[str, StringConstraints(pattern=r"^\d{4}-T[1-4]$")]
+ParamInsight = str | int | list[str]
+
+
+class PhotoRoadmap(Strict):
+    date: Date
+
+
+class CompositionRoadmap(Strict):
+    code: Code
+    libelle: Titre
+    source: Literal["scenario", "souhaite"]
+    scenario: Titre | None = None
+    statut: Code | None = None
+
+
+class FenetreRoadmap(Strict):
+    annee: int = Field(ge=2000, le=2100)
+    trimestres: list[Trimestre] = Field(min_length=1, max_length=8)
+
+
+class FiltresRoadmap(Strict):
+    origine: Code | None = None
+    maturite: Code | None = None
+
+
+class LosangeRoadmap(Strict):
+    porte: Literal["a", "b"]
+    etat: Literal["franchie", "prevue"]
+    mois: float | None = Field(default=None, ge=0, le=24)
+
+
+class BarreRoadmap(Strict):
+    initiative: Id
+    titre: Titre
+    origine: Code | None = None
+    rang_origine: int = Field(ge=0, le=6)
+    maturite: Code
+    debut: Trimestre
+    duree: int = Field(ge=1, le=40)
+    ligne: int = Field(ge=-1, le=500)
+    ligne_metro: int = Field(ge=-1, le=500)
+    pointille: bool = False
+    non_tenu: Literal["rouge", "orange"] | None = None
+    adherences: int = Field(default=0, ge=0, le=500)
+    en_relation: bool = False
+    losanges: list[LosangeRoadmap] = Field(default_factory=list, max_length=4)
+
+
+class BandeRoadmap(Strict):
+    code: Code
+    libelle: Titre
+    source: Literal["scenario", "souhaite"]
+    scenario: Titre | None = None
+    statut: Code | None = None
+    lignes: int = Field(ge=0, le=500)
+    lignes_metro: int = Field(ge=0, le=500)
+    barres: list[BarreRoadmap] = Field(default_factory=list, max_length=300)
+
+
+class CorrespondanceRoadmap(Strict):
+    fournit: Id
+    fournit_titre: Titre
+    fournit_portefeuille: Code
+    attend: Id
+    attend_titre: Titre
+    attend_portefeuille: Code
+    nature: Code
+    criticite: Code
+    etat: Code
+    ecart_mois: int | None = Field(default=None, ge=0, le=1200)
+    marge_mois: int | None = Field(default=None, ge=0, le=1200)
+    date_tenable: Trimestre | None = None
+    fin_fournit: Trimestre | None = None
+    debut_attend: Trimestre | None = None
+
+
+class CelluleFlux(Strict):
+    fournit: Code
+    attend: Code
+    n: int = Field(ge=0, le=10000)
+    non_tenues: int = Field(ge=0, le=10000)
+    tenues: int = Field(ge=0, le=10000)
+
+
+class InsightRoadmap(Strict):
+    code: Code
+    ton: Code
+    params: dict[Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_]{1,40}$")], ParamInsight] = Field(default_factory=dict, max_length=20)
+
+
+class InsightsRoadmap(Strict):
+    bandeau: list[InsightRoadmap] = Field(default_factory=list, max_length=20)
+    lecture: list[InsightRoadmap] = Field(default_factory=list, max_length=20)
+
+
+class DemandeRoadmap(Gabarit):
+    """Roadmap : une diapositive paysage par vue demandée (simplifiée, dépendances). Les faits viennent de la lecture de l'écran."""
+
+    photographie: PhotoRoadmap
+    etat: Literal["officielle", "simulee", "non_arbitree"]
+    composition: list[CompositionRoadmap] = Field(default_factory=list, max_length=100)
+    fenetre: FenetreRoadmap
+    filtres: FiltresRoadmap = Field(default_factory=FiltresRoadmap)
+    origines: list[Code] = Field(default_factory=list, max_length=20)
+    vues: list[Literal["simplifiee", "dependances"]] = Field(min_length=1, max_length=2)
+    bandes: list[BandeRoadmap] = Field(default_factory=list, max_length=100)
+    correspondances: list[CorrespondanceRoadmap] = Field(default_factory=list, max_length=200)
+    flux: list[CelluleFlux] = Field(default_factory=list, max_length=400)
+    insights_simplifiee: InsightsRoadmap = Field(default_factory=InsightsRoadmap)
+    insights_dependances: InsightsRoadmap = Field(default_factory=InsightsRoadmap)

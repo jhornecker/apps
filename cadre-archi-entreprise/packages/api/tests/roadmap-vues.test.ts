@@ -67,3 +67,24 @@ describe('roadmap agrégée (L4-E09)', () => {
     expect((await serveur.inject({ method: 'GET', url: '/roadmap/vues' })).statusCode).toBe(401)
   })
 })
+
+describe('export pptx de la roadmap (L4-E09-F04)', () => {
+  it('rend le fichier en base64 dans la réponse, avec son nom et son type ; tout rôle reconnu exporte', async () => {
+    await post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2027-T3' })
+    const r = await post('exporterRoadmap', {}, 'lecteur')
+    expect(r.statusCode).toBe(200)
+    const v = r.json() as { nom: string; type: string; contenuBase64: string }
+    expect(v.nom).toMatch(/^roadmap-\d{4}-\d{2}-\d{2}\.pptx$/)
+    expect(v.type).toBe('application/vnd.openxmlformats-officedocument.presentationml.presentation')
+    expect(Buffer.from(v.contenuBase64, 'base64').toString()).toBe('roadmap-1')
+    expect((await post('exporterRoadmap', { vues: ['dependances'], maturite: 'macro', selection: [{ portefeuille: 'digital', choix: 'souhaite' }] }, 'decideur')).statusCode).toBe(200)
+  })
+  it('refus : entrée inconnue, vue de capacité, vues vides, année invalide, composition inconnue ; non authentifié', async () => {
+    expect((await post('exporterRoadmap', { inconnu: 1 })).statusCode).toBe(400)
+    expect((await post('exporterRoadmap', { vues: ['capacitaire'] })).statusCode).toBe(400)
+    expect((await post('exporterRoadmap', { vues: [] })).statusCode).toBe(400)
+    expect((await post('exporterRoadmap', { annee: 1500 })).statusCode).toBe(400)
+    expect((await post('exporterRoadmap', { composition: 'CMP-2026-99' })).statusCode).toBe(404)
+    expect((await serveur.inject({ method: 'POST', url: '/commandes/exporterRoadmap', payload: {} })).statusCode).toBe(401)
+  })
+})
