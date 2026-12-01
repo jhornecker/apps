@@ -8,7 +8,7 @@ import { initialesMois, partiesTrimestre, type TrimestreApi } from '~/utils/plan
  * trimestre, pied de lignes d'occupation. Partagée par la vue simplifiée et la vue dépendances : elle ne sait rien des blocs, qui
  * arrivent par le slot par défaut (placés en `grid-column`), les étiquettes de ligne par `etiquettes`, le pied par `pied`.
  */
-const props = defineProps<{ annee: number; trimestres: readonly TrimestreApi[]; lignes: number; etiquettes?: boolean }>()
+const props = defineProps<{ annee: number; trimestres: readonly TrimestreApi[]; lignes: number; etiquettes?: boolean; haute?: boolean }>()
 const { t, locale } = useI18n()
 const mois = computed(() => initialesMois(props.annee, locale.value))
 const annees = computed(() => [props.annee, props.annee + 1])
@@ -20,7 +20,7 @@ defineExpose({ zone })
 <template>
   <div
     class="grille"
-    :class="{ 'avec-etiquettes': etiquettes }"
+    :class="{ 'avec-etiquettes': etiquettes, haute }"
     role="group"
     :aria-label="t('planification.timeline.etiquette')"
   >
@@ -81,6 +81,7 @@ defineExpose({ zone })
   min-width: 46rem;
 }
 .grille.avec-etiquettes { --etiquettes: 12rem; }
+.grille.haute { --hauteur-ligne: 3.6rem; }
 .en-tete { display: grid; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .annees, .trimestres { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .annees { grid-template-columns: repeat(2, minmax(0, 1fr)); font-weight: 700; color: var(--texte); font-size: 0.9375rem; }

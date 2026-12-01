@@ -10,8 +10,8 @@ import EtatVide from '~/components/socle/EtatVide.vue'
 import { creerI18n } from '~/i18n/options'
 import { rubriquesVisibles } from '~/utils/menu'
 import {
-  ecartEnTrimestres, gesteDeTouche, initialesMois, intensite, placeDansFenetre, texteInsight, trimestrePoseClavier, trimestreSousPointeur, vueApresGeste,
-  type CarteBacApi, type VuePlanificationApi,
+  cheminCoude, ecartEnTrimestres, figerDisposition, gesteDeTouche, lignesAffichees, tenons, initialesMois, intensite, placeDansFenetre, texteInsight, trimestrePoseClavier, trimestreSousPointeur, vueApresGeste,
+  type CarteBacApi, type LigneChaineApi, type VuePlanificationApi,
 } from '~/utils/planification'
 
 const i18n = creerI18n()
@@ -31,6 +31,7 @@ const vue = (surcharge: Partial<VuePlanificationApi> = {}): VuePlanificationApi 
     bandeau: [{ code: 'placees', ton: 'neutre', params: { placees: 2, total: 3 } }, { code: 'dependances_non_tenues', ton: 'alerte', params: { n: 1 } }],
     lecture: [{ code: 'pic_parallele', ton: 'neutre', params: { n: 1, trimestres: ['2027-T1'] } }],
   },
+  dependances: { lignes: [], liens: [], externes: [], insights: { bandeau: [], lecture: [] } },
   alertes: [], etatRoadmap: 'simulee', election: null,
   ...surcharge,
 })
@@ -378,5 +379,128 @@ describe('page de planification', () => {
     const l = monter(Page, {})
     await flushPromises()
     expect(l.text()).not.toContain('Nouveau scénario')
+  })
+})
+
+describe('vue dépendances : disposition figée, tenons, coudes', () => {
+  const serveur = (...lignes: ([string, string[]] | [string, string[], 'chaine' | 'libre'])[]): LigneChaineApi[] => lignes.map(([cle, lots, genre]) => ({ cle, chaine: genre === 'libre' ? '' : cle, genre: genre ?? 'chaine', titre: `Chaîne ${cle}`, initiatives: [], lots, tailleChaine: lots.length }))
+  const periodes = { A: { debut: '2027-T1', duree: 1 }, B: { debut: '2027-T2', duree: 1 }, C: { debut: '2027-T3', duree: 1 }, D: { debut: '2027-T1', duree: 2 } }
+
+  it('premier chargement : la disposition du serveur', () => {
+    expect(figerDisposition(null, serveur(['A', ['A', 'B']], ['C', ['C']]), periodes)).toEqual([['A', 'B'], ['C']])
+  })
+  it('ensuite elle est figée : l’ordre des lignes et le rang des lots ne bougent pas quand le serveur range autrement', () => {
+    const avant = figerDisposition(null, serveur(['A', ['A', 'B']], ['C', ['C']]), periodes)
+    const apres = figerDisposition(avant, serveur(['C', ['C', 'B']], ['A', ['A']]), periodes)
+    expect(apres).toEqual([['A', 'B'], ['C']])
+  })
+  it('un lot qui disparaît quitte sa ligne, une ligne vide disparaît ; un nouveau lot rejoint la ligne de son voisin si les périodes ne se recouvrent pas, sinon une ligne s’ajoute', () => {
+    const avant = [['A', 'B'], ['C']]
+    expect(figerDisposition(avant, serveur(['A', ['A']]), periodes)).toEqual([['A']])
+    expect(figerDisposition([['A']], serveur(['A', ['A', 'C']]), periodes)).toEqual([['A', 'C']])
+    expect(figerDisposition([['A']], serveur(['A', ['A', 'D']]), periodes)).toEqual([['A'], ['D']])
+  })
+  it('« Réorganiser » (précédente nulle) revient à la disposition du serveur', () => {
+    expect(figerDisposition(null, serveur(['C', ['C', 'B']], ['A', ['A']]), periodes)).toEqual([['C', 'B'], ['A']])
+  })
+  it('lignes affichées : titre de la ligne du serveur, initiatives dans l’ordre, titre des lignes libres seulement sur la première', () => {
+    const l = lignesAffichees([['A', 'B'], ['C'], ['D']], serveur(['A', ['A', 'B']], ['C', ['C'], 'libre'], ['D', ['D'], 'libre']), (cle) => (cle === 'B' ? 'INI-2' : 'INI-1'))
+    expect(l.map((x) => [x.genre, x.initiatives, x.premiereLibre])).toEqual([['chaine', ['INI-1', 'INI-2'], false], ['libre', ['INI-1'], true], ['libre', ['INI-1'], false]])
+  })
+  it('tenons : fin du prérequis → début du lot qui attend, en fraction de fenêtre ; hors fenêtre ou sans ligne : rien', () => {
+    const t = tenons([{ source: 'B', cible: 'A', nonTenu: 'rouge' }, { source: 'C', cible: 'Z', nonTenu: null }], [['A', 'B']], periodes, T)
+    expect(t).toEqual([{ cle: 'A>B', x1: 0.125, x2: 0.125, ligne1: 0, ligne2: 0, nonTenu: 'rouge' }])
+    expect(tenons([{ source: 'B', cible: 'A', nonTenu: null }], [['A', 'B']], { ...periodes, A: { debut: '2020-T1', duree: 1 } }, T)).toEqual([])
+  })
+  it('coude : horizontal, vertical, horizontal ; un détour quand la cible finit après le début de la source', () => {
+    expect(cheminCoude({ x1: 0.25, x2: 0.5, ligne1: 0, ligne2: 2 })).toBe('M 200 50 H 300 V 250 H 400')
+    expect(cheminCoude({ x1: 0.5, x2: 0.25, ligne1: 0, ligne2: 1 })).toBe('M 400 50 H 412 V 150 H 200')
+  })
+})
+
+describe('TimelineDependances et bascule de vue', () => {
+  const dep = (surcharge: object = {}) => ({
+    lignes: [
+      { cle: 'INI-001-L1', chaine: 'INI-001-L1', genre: 'chaine', titre: 'Socle', initiatives: ['INI-001', 'INI-002'], lots: ['INI-001-L1', 'INI-002-L1'], tailleChaine: 2 },
+      { cle: 'INI-003', chaine: '', genre: 'libre', titre: '', initiatives: ['INI-003'], lots: ['INI-003'], tailleChaine: 1 },
+    ],
+    liens: [{ source: 'INI-002-L1', cible: 'INI-001-L1', nonTenu: 'rouge' }],
+    externes: [{ source: 'INI-003', cible: 'INI-009', cibleInitiative: 'INI-009', cibleTitre: 'Compta', portefeuille: 'finance', nonTenu: null }],
+    insights: { bandeau: [{ code: 'lots_ranges', ton: 'neutre', params: { lots: 3, lignes: 2, initiatives: 3 } }], lecture: [{ code: 'chaines_critiques', ton: 'neutre', params: { n: 1, chaines: ['Socle'], tailles: ['2'] } }] },
+    ...surcharge,
+  })
+  const lot = (cle: string, initiative: string, debut: string, duree: number, extra: object = {}) => ({ cle, initiative, titreInitiative: `Ini ${initiative}`, titreLot: null, implicite: false, origine: 'metier', debut, duree, fin: debut, alertes: [], nonTenu: null, ...extra })
+  const vueDep = () => vue({
+    lots: [lot('INI-001-L1', 'INI-001', '2027-T1', 1), lot('INI-002-L1', 'INI-002', '2027-T1', 2, { nonTenu: 'rouge' }), lot('INI-003', 'INI-003', '2027-T3', 1)] as never,
+    occupation: { initiatives: { enParallele: [], livraisons: [] }, lots: { enParallele: [2, 1, 1, 0, 0, 0, 0, 0], livraisons: [1, 1, 1, 0, 0, 0, 0, 0] } },
+    dependances: dep() as never,
+  })
+  const propsDep = (v = vueDep()) => ({ vue: v, disposition: [['INI-001-L1', 'INI-002-L1'], ['INI-003']], chaines: v.dependances.lignes, liens: v.dependances.liens, externes: v.dependances.externes, origines: ['metier'], detaillee: false, libelleTrimestre: (q: string) => q, libellePortefeuille: (c: string) => (c === 'finance' ? 'Finance' : c) })
+
+  it('une ligne par chaîne, titre et initiatives en étiquette, lots libres sous « Sans dépendance », lignes d’occupation des lots', async () => {
+    const { default: TimelineDependances } = await import('~/components/planification/TimelineDependances.vue')
+    const w = monter(TimelineDependances, propsDep())
+    expect(w.text()).toContain('Chaîne Socle')
+    expect(w.text()).toContain('INI-001 → INI-002')
+    expect(w.text()).toContain('Sans dépendance')
+    expect(w.text()).toContain('Lots en parallèle')
+    expect(w.text()).toContain('Lots livrés')
+    expect(w.findAll('.bloc')).toHaveLength(3)
+  })
+  it('tenon rouge pour une dépendance non tenue, avec un nom accessible ; étiquette vers un autre portefeuille en bout de ligne', async () => {
+    const { default: TimelineDependances } = await import('~/components/planification/TimelineDependances.vue')
+    const w = monter(TimelineDependances, propsDep())
+    const tenon = w.find('.tenon[role="img"]')
+    expect(tenon.classes()).toContain('non-tenu-rouge')
+    expect(tenon.attributes('aria-label')).toBe('Dépendance bloquante non tenue : INI-002-L1 attend INI-001-L1')
+    expect(w.find('.externe').text()).toBe('→ Finance : INI-009')
+  })
+  it('un coude relie deux lignes ; densité détaillée : période et durée sur le bloc', async () => {
+    const { default: TimelineDependances } = await import('~/components/planification/TimelineDependances.vue')
+    const v = vueDep()
+    const w = monter(TimelineDependances, { ...propsDep(v), disposition: [['INI-001-L1'], ['INI-002-L1'], ['INI-003']], detaillee: true })
+    expect(w.findAll('svg.liens path')).toHaveLength(1)
+    expect(w.find('.ligne-2').text()).toContain('2027-T1 → 2027-T1 · 1 T')
+  })
+  it('timeline sans lot : explication', async () => {
+    const { default: TimelineDependances } = await import('~/components/planification/TimelineDependances.vue')
+    const w = monter(TimelineDependances, { ...propsDep(vue()), disposition: [], chaines: [], liens: [], externes: [] })
+    expect(w.find('.vide').text()).toContain('Aucun lot posé')
+  })
+
+  describe('page', () => {
+    const lire = vi.fn()
+    const ecrire = vi.fn(async (): Promise<unknown> => ({}))
+    beforeEach(() => {
+      lire.mockReset()
+      lire.mockImplementation(async (c: string) => (c === 'scenarios' ? [{ id: 'SCN-001', titre: 'A', statut: 'brouillon', portefeuille: 'digital', placements: 3, eluPar: null, alertes: 0 }] : vueDep()))
+      vi.stubGlobal('useApi', () => ({ lire, ecrire }))
+      vi.stubGlobal('useSession', () => ({ aRole: () => true }))
+      vi.stubGlobal('useParametrage', () => ({ parametrage: computed(() => ({ origines: ['metier'], portefeuilles: [{ code: 'digital', libelle: 'Digital' }, { code: 'finance', libelle: 'Finance' }] })), charger: async () => undefined, libelle: (c: string) => (c === 'finance' ? 'Finance' : c) }))
+      vi.stubGlobal('useRoute', () => ({ query: {} }))
+      vi.stubGlobal('navigateTo', vi.fn())
+      for (const [n, f] of Object.entries({ computed, onMounted, watch, ref })) vi.stubGlobal(n, f)
+    })
+    afterEach(() => { vi.unstubAllGlobals() })
+
+    it('deux vues seulement (Simplifiée, Dépendances) : aucun onglet ni mot de capacité ; la bascule affiche les chaînes et leurs insights, puis Réorganiser', async () => {
+      const w = monter(Page, {})
+      await flushPromises()
+      const radios = w.findAll('[role="radio"]').map((r) => r.text())
+      expect(radios).toEqual(['Simplifiée', 'Dépendances'])
+      expect(w.text()).not.toMatch(/capacit|squad/i)
+      await w.findAll('[role="radio"]')[1]?.trigger('click')
+      await flushPromises()
+      expect(w.text()).toContain('Chaîne Socle')
+      expect(w.text()).toContain('3 lots rangés sur 2 lignes au lieu de 3')
+      expect(w.text()).toContain('1 chaîne critique : Socle (2 lots)')
+      expect(w.text()).toContain('Vue en lecture seule')
+      expect(w.text()).not.toMatch(/capacit|squad/i)
+      const bouton = w.findAll('button').find((b) => b.text() === 'Réorganiser')
+      await bouton?.trigger('click')
+      expect(w.find('[role="status"][aria-live]').text()).toContain('Lignes réorganisées')
+      await w.findAll('[role="radio"]').find((r) => r.text() === 'Détaillée')?.trigger('click')
+      expect(w.find('.ligne-2').exists()).toBe(true)
+    })
   })
 })

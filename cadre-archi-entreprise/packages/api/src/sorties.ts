@@ -182,6 +182,12 @@ export const SortieVuePlanification = z.object({
   bac: z.array(z.object({ cle: z.string(), initiative: IniId, titreInitiative: z.string(), titreLot: z.string().nullable(), implicite: z.boolean(), origine: z.string().nullable(), souhaite: Trimestre.nullable(), duree: z.number().int() })),
   occupation: z.object({ initiatives: Occupation, lots: Occupation }),
   insights: z.object({ bandeau: z.array(Insight), lecture: z.array(Insight) }),
+  dependances: z.object({
+    lignes: z.array(z.object({ cle: z.string(), chaine: z.string(), genre: z.enum(['chaine', 'libre']), titre: z.string(), initiatives: z.array(z.string()), lots: z.array(z.string()), tailleChaine: z.number().int() })),
+    liens: z.array(z.object({ source: z.string(), cible: z.string(), nonTenu: z.enum(NIVEAUX_ALERTE).nullable() })),
+    externes: z.array(z.object({ source: z.string(), cible: z.string(), cibleInitiative: IniId, cibleTitre: z.string().nullable(), portefeuille: z.string(), nonTenu: z.enum(NIVEAUX_ALERTE).nullable() })),
+    insights: z.object({ bandeau: z.array(Insight), lecture: z.array(Insight) }),
+  }),
   alertes: z.array(z.object({ code: CodeAlerteScenario, lot: z.string() })),
   etatRoadmap: z.enum(ETATS_ROADMAP).nullable(),
   election: z.object({ decision: DecisionId, statut: z.string() }).nullable(),

@@ -1,5 +1,7 @@
 # L4-E04-F03 · Vue capacitaire par squad
 
+> **Reportée au lot 5, après L5-E01-F02** (moteur de besoin) et l'extension Capacité : non implémentée par l'epic L4-E04. Garantie livrée par L4-E04 : une extension Capacité inactive ne laisse aucune trace à l'écran (la vue n'est pas offerte, test automatisé). Quand elle sera réalisée, elle s'ajoutera comme troisième vue du sélecteur de la page `/planification`, derrière `useExtensions().active('capacite')`.
+
 **Epic** : L4-E04 · Planification  
 **Lot** : Lot 4 · Roadmap  
 **Périmètre** : Cœur (F03 : extension Capacité)  
@@ -27,11 +29,11 @@ Principes non négociables (spec-roadmap, Mise en œuvre) : rien ne bloque une s
 
 ## Cas limites
 
-_À compléter par l'agent `refinement`._
+_À compléter par l'agent `refinement` quand la feature sera reprise au lot 5 (dépend du modèle d'engagement de squads de L5-E01)._
 
 ## Questions ouvertes
 
-_Aucune pour l'instant._
+- Hypothèse de passe L4-E04 : ne pas inventer de modèle de capacité avant L5-E01-F02 ; rien n'est affiché sans l'extension.
 
 ## Définition de terminé
 

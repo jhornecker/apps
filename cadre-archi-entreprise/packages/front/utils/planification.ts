@@ -45,6 +45,7 @@ export type VuePlanificationApi = {
   bac: readonly CarteBacApi[]
   occupation: { initiatives: OccupationApi; lots: OccupationApi }
   insights: { bandeau: readonly InsightApi[]; lecture: readonly InsightApi[] }
+  dependances: DependancesPlanificationApi
   alertes: readonly { code: string; lot: string }[]
   etatRoadmap: 'officielle' | 'simulee' | 'non_arbitree' | null
   election: { decision: string; statut: string } | null
@@ -149,8 +150,11 @@ export const texteInsight = (i: InsightApi, tr: TraducteurInsight): string => {
       return tr.t('planification.insight.pic_livraisons', { n, trimestres })
     case 'trou':
       return tr.t('planification.insight.trou', { trimestre: tr.trimestre(String(p['trimestre'])) })
-    case 'chaines_critiques':
-      return tr.t('planification.insight.chaines_critiques', { n, chaines: liste(p['chaines']).join(', ') }, n)
+    case 'chaines_critiques': {
+      const tailles = liste(p['tailles'])
+      const chaines = liste(p['chaines']).map((titre, i) => tr.t('planification.insight.chaine_item', { titre, lots: tailles[i] ?? '' })).join(', ')
+      return tr.t('planification.insight.chaines_critiques', { n, chaines }, n)
+    }
     case 'point_de_passage':
       return tr.t('planification.insight.point_de_passage', { lot: p['lot'], aval: p['aval'] })
     case 'lots_ranges':
@@ -183,3 +187,101 @@ export const vueApresGeste = (vue: VuePlanificationApi, initiative: string, type
     return { ...b, ...p, fin: finDeBloc(p.debut, p.duree), lots }
   }),
 })
+
+// --- Vue dépendances (F02) ---------------------------------------------------------------------------------------------------
+
+export type LigneChaineApi = { cle: string; chaine: string; genre: 'chaine' | 'libre'; titre: string; initiatives: readonly string[]; lots: readonly string[]; tailleChaine: number }
+export type LienChaineApi = { source: string; cible: string; nonTenu: NiveauApi | null }
+export type ExterneChaineApi = { source: string; cible: string; cibleInitiative: string; cibleTitre: string | null; portefeuille: string; nonTenu: NiveauApi | null }
+export type DependancesPlanificationApi = {
+  lignes: readonly LigneChaineApi[]
+  liens: readonly LienChaineApi[]
+  externes: readonly ExterneChaineApi[]
+  insights: { bandeau: readonly InsightApi[]; lecture: readonly InsightApi[] }
+}
+
+/** Disposition mémorisée des lignes : une liste de lots par ligne. Figée tant que « Réorganiser » n'est pas demandé. */
+export type Disposition = readonly (readonly string[])[]
+
+type Periode = { debut: TrimestreApi; duree: number }
+const finIndex = (p: Periode): number => indexTrimestre(p.debut) + p.duree - 1
+const seRecouvrent = (a: Periode, b: Periode): boolean => indexTrimestre(a.debut) <= finIndex(b) && indexTrimestre(b.debut) <= finIndex(a)
+
+/**
+ * Disposition affichée : celle du serveur au premier chargement ; ensuite **la disposition mémorisée**, pour que rien ne saute sous les
+ * yeux quand on travaille (un lot déplacé dans la vue simplifiée garde sa ligne). Les lots disparus quittent leur ligne, une ligne vide
+ * disparaît ; un lot nouveau rejoint la ligne mémorisée de son voisin de chaîne si leurs périodes ne se recouvrent pas, sinon une ligne
+ * est ajoutée en fin. Pure géométrie d'affichage : aucune règle de dépendance ici. « Réorganiser » repart de la disposition du serveur.
+ */
+export const figerDisposition = (precedente: Disposition | null, serveur: readonly LigneChaineApi[], periodes: Readonly<Record<string, Periode>>): Disposition => {
+  if (precedente === null) return serveur.map((l) => l.lots)
+  const existants = new Set(serveur.flatMap((l) => l.lots))
+  const lignes: string[][] = precedente.map((r) => r.filter((cle) => existants.has(cle))).filter((r) => r.length > 0)
+  const places = new Set(lignes.flat())
+  const libre = (ligne: readonly string[], cle: string): boolean => {
+    const p = periodes[cle]
+    return p === undefined || ligne.every((autre) => { const q = periodes[autre]; return q === undefined || !seRecouvrent(p, q) })
+  }
+  for (const l of serveur) {
+    const nouveaux = l.lots.filter((cle) => !places.has(cle))
+    for (const cle of nouveaux) {
+      const voisine = lignes.find((r) => r.some((autre) => l.lots.includes(autre)) && libre(r, cle))
+      if (voisine !== undefined) voisine.push(cle)
+      else lignes.push([cle])
+      places.add(cle)
+    }
+  }
+  const debut = (cle: string): number => indexTrimestre(periodes[cle]?.debut ?? '0-T1')
+  return lignes.map((r) => r.toSorted((a, b) => debut(a) - debut(b) || (a < b ? -1 : a > b ? 1 : 0)))
+}
+
+export type LigneAffichee = { cle: string; genre: 'chaine' | 'libre'; titre: string; initiatives: readonly string[]; lots: readonly string[]; premiereLibre: boolean }
+
+/** Métadonnées d'une ligne de la disposition : le titre vient de la ligne du serveur qui porte son premier lot. */
+export const lignesAffichees = (disposition: Disposition, serveur: readonly LigneChaineApi[], initiativeDe: (lot: string) => string): readonly LigneAffichee[] => {
+  const parLot = new Map(serveur.flatMap((l) => l.lots.map((cle) => [cle, l] as const)))
+  let libreVue = false
+  return disposition.map((lots) => {
+    const source = parLot.get(lots[0] ?? '')
+    const genre = source?.genre ?? 'libre'
+    const premiereLibre = genre === 'libre' && !libreVue
+    if (genre === 'libre') libreVue = true
+    return { cle: lots[0] ?? '', genre, titre: source?.titre ?? '', initiatives: [...new Set(lots.map(initiativeDe))], lots, premiereLibre }
+  })
+}
+
+export type Tenon = { cle: string; x1: number; x2: number; ligne1: number; ligne2: number; nonTenu: NiveauApi | null }
+
+/**
+ * Points d'attache des dépendances : fin du lot prérequis → début du lot qui attend, en fraction de la fenêtre (0 à 1) et ligne.
+ * Une dépendance dont un bout est hors fenêtre ou hors disposition n'est pas dessinée. Même ligne : un tenon à la jonction ; deux
+ * lignes : un coude entre les deux (le dessin est celui de `TimelineDependances`).
+ */
+export const tenons = (liens: readonly LienChaineApi[], disposition: Disposition, periodes: Readonly<Record<string, Periode>>, fenetre: readonly TrimestreApi[]): readonly Tenon[] => {
+  const premier = indexTrimestre(fenetre[0] ?? '0-T1')
+  const n = fenetre.length
+  const ligneDe = new Map(disposition.flatMap((r, i) => r.map((cle) => [cle, i] as const)))
+  const resultat: Tenon[] = []
+  for (const l of liens) {
+    const s = periodes[l.source]
+    const c = periodes[l.cible]
+    const ls = ligneDe.get(l.source)
+    const lc = ligneDe.get(l.cible)
+    if (s === undefined || c === undefined || ls === undefined || lc === undefined) continue
+    const x1 = (finIndex(c) + 1 - premier) / n
+    const x2 = (indexTrimestre(s.debut) - premier) / n
+    if (x1 < 0 || x1 > 1 || x2 < 0 || x2 > 1) continue
+    resultat.push({ cle: `${l.cible}>${l.source}`, x1, x2, ligne1: lc, ligne2: ls, nonTenu: l.nonTenu })
+  }
+  return resultat
+}
+
+/** Coude entre deux points d'attache, en unités du dessin (800 de large, 100 par ligne) : horizontal, vertical, horizontal. */
+export const cheminCoude = (t: Pick<Tenon, 'x1' | 'x2' | 'ligne1' | 'ligne2'>): string => {
+  const x1 = Math.round(t.x1 * 800)
+  const x2 = Math.round(t.x2 * 800)
+  const y1 = t.ligne1 * 100 + 50
+  const y2 = t.ligne2 * 100 + 50
+  const xm = x2 >= x1 ? Math.round((x1 + x2) / 2) : x1 + 12
+  return `M ${String(x1)} ${String(y1)} H ${String(xm)} V ${String(y2)} H ${String(x2)}`
+}
