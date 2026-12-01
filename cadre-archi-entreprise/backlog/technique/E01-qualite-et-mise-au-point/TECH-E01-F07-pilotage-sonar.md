@@ -28,7 +28,7 @@ En tant que responsable de la qualité, je veux piloter les scans Sonar par pass
 - [ ] **Objectif : la note A** sur les trois axes Sonar : fiabilité (aucun bug ouvert), sécurité (aucune vulnérabilité ni point sensible ouvert, ou revu) et maintenabilité (ratio de dette technique d'au plus 5 %). La fiabilité et la sécurité se jouent sur peu d'issues et se ferment vite ; la maintenabilité dépend surtout de F01, F02 et F03 : la mesurer au premier export complet de la passe 4 avant de promettre une date
 - [x] **Duplication** : sous 1 % au scan du 1ᵉʳ décembre 2026 (constat du responsable) ; rien à traiter, à surveiller seulement
 - [ ] **Couverture** : reportée. Le responsable relancera Sonar avec le rapport de couverture plus tard ; en attendant, l'effort porte sur le code (F01, F02, F03). Seuil proposé quand elle sera publiée : au moins 80 % sur le code nouveau
-- [ ] (Plus tard) La couverture de tests est publiée à Sonar (rapport `vitest` au format lcov) ; sans elle, l'indicateur reste vide
+- [x] La couverture de tests est publiée à Sonar : `pnpm vitest run --coverage` produit `coverage/lcov.info` (déclaré par `sonar.javascript.lcov.reportPaths`), puis lancer le scan Sonar. Mesure locale du 1ᵉʳ décembre 2026 : lignes 91,6 %, instructions 89,7 %, branches 80,5 %, fonctions 88,9 %
 - [ ] Le décalage de numéros de ligne entre un export et le code courant est géré en comparant sur le **contenu**, jamais sur le numéro
 - [ ] Aucune règle Sonar ni lint n'est désactivée pour faire baisser le compteur ; aucun `NOSONAR`
 

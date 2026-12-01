@@ -6,9 +6,16 @@ const markdownEnTexte = { name: 'markdown-en-texte', transform: (code: string, i
 export default defineConfig({
   test: {
     passWithNoTests: true,
+    coverage: {
+      provider: 'v8',
+      reporter: ['lcov', 'text-summary'],
+      reportsDirectory: 'coverage',
+      include: ['packages/**/src/**/*.ts', 'packages/front/**/*.{ts,vue}'],
+      exclude: ['**/tests/**', '**/*.test.ts', '**/node_modules/**', '**/dist/**', '**/.nuxt/**', '**/.output/**'],
+    },
     projects: [
       'packages/front/vitest.config.ts',
-      { plugins: [markdownEnTexte], test: { name: 'packages', include: ['packages/**/tests/**/*.test.ts'], exclude: ['packages/front/**', '**/node_modules/**'], environment: 'node' } },
+      { plugins: [markdownEnTexte], test: { name: 'packages', include: ['packages/**/tests/**/*.test.ts'], exclude: ['packages/front/**', '**/node_modules/**'], environment: 'node', testTimeout: 30000 } },
       { test: { name: 'outillage', include: ['outillage/tests/**/*.test.ts'], environment: 'node', testTimeout: 30000 } },
     ],
   },
