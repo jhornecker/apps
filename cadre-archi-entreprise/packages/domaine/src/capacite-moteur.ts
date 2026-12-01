@@ -252,7 +252,7 @@ const MAX_ITERATIONS = 500
 
 /**
  * RG-CAP-01 à 03 : au-delà de l'extension, une nouvelle squad est ajoutée, engagée `engagement_min_mois` au moins, et **proposée
- * seulement si** le besoin excédentaire occupe au moins le seuil de sa capacité nominale sur la durée d'engagement. On retient le
+ * seulement si** le besoin excédentaire occupe au moins le seuil de sa capacité nominale sur la durée d'engagement (réduite aux trimestres connus de la fenêtre en fin de période). On retient le
  * plus grand nombre de squads qui tient le seuil. Sous le seuil : aucune proposition (allonger ou décaler d'abord).
  */
 export const proposerNouvellesSquads = (
@@ -269,11 +269,13 @@ export const proposerNouvellesSquads = (
       continue
     }
     const fenetre = restant.slice(t, t + duree)
+    // Fin de fenêtre : seuls les trimestres connus comptent (les suivants ne sont pas du « zéro excédent »), sinon l'occupation est sous-estimée.
+    const connus = fenetre.length
     const maxExcedent = Math.max(...fenetre)
     let meilleur = 0
     let occupation = 0
     for (let k = 1; k <= Math.ceil(maxExcedent / nominal) + 1; k++) {
-      const occ = fenetre.reduce((s, x) => s + Math.min(x, k * nominal), 0) / (duree * k * nominal)
+      const occ = fenetre.reduce((s, x) => s + Math.min(x, k * nominal), 0) / (connus * k * nominal)
       if (occ + EPS >= p.seuilOccupationNouvelleSquad) {
         meilleur = k
         occupation = occ
