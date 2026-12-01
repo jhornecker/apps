@@ -12,6 +12,7 @@ export type Rubrique = {
 
 export const RUBRIQUES: readonly Rubrique[] = [
   { cle: 'flash', route: '/flash', groupe: 'principal' },
+  { cle: 'roadmap', route: '/roadmap', groupe: 'principal' },
   { cle: 'planification', route: '/planification', groupe: 'principal' },
   { cle: 'initiatives', route: '/initiatives', groupe: 'principal', badge: 'initiativesEnInstruction' },
   { cle: 'adherences', route: '/adherences', groupe: 'principal' },
@@ -19,7 +20,7 @@ export const RUBRIQUES: readonly Rubrique[] = [
   { cle: 'instances', route: '/instances', groupe: 'principal' },
   { cle: 'scenarios', route: '/scenarios', groupe: 'principal' },
   { cle: 'applications', route: '/applications', groupe: 'principal' },
-  // Extension Architecture, en bas du menu : la rubrique Roadmap s'ajoutera en haut avec L4-E09.
+  // Extension Architecture, en bas du menu.
   { cle: 'matrice_gaps', route: '/matrice-gaps', groupe: 'extension', extension: 'architecture', badge: 'gapsSansInitiative' },
   { cle: 'nc', route: '/nc', groupe: 'extension', extension: 'architecture', badge: 'ncOuvertes' },
   { cle: 'regles', route: '/regles', groupe: 'extension', extension: 'architecture', badge: 'reglesActives' },

@@ -6,9 +6,9 @@ import { classeTon, texteInsight, type InsightApi } from '~/utils/planification'
  * Insights de la planification : bandeau (puces seules) ou « Lecture du scénario » (carte titrée). Les chiffres et les trimestres
  * sont calculés par le serveur (jamais par un LLM) ; ce composant ne fait que composer les phrases avec vue-i18n.
  */
-const props = defineProps<{ insights: readonly InsightApi[]; titre?: string; libelleTrimestre: (t: string) => string }>()
+const props = defineProps<{ insights: readonly InsightApi[]; titre?: string; libelleTrimestre: (t: string) => string; libellePortefeuille?: (code: string) => string }>()
 const { t } = useI18n()
-const phrase = (i: InsightApi): string => texteInsight(i, { t: (cle, params, plural) => (plural === undefined ? t(cle, params ?? {}) : t(cle, params ?? {}, plural)), trimestre: props.libelleTrimestre })
+const phrase = (i: InsightApi): string => texteInsight(i, { t: (cle, params, plural) => (plural === undefined ? t(cle, params ?? {}) : t(cle, params ?? {}, plural)), trimestre: props.libelleTrimestre, ...(props.libellePortefeuille === undefined ? {} : { portefeuille: props.libellePortefeuille }) })
 </script>
 
 <template>

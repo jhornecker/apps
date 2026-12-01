@@ -1,0 +1,146 @@
+{
+  "titre": "Roadmap",
+  "intro": "La roadmap se lit ici et se change dans la planification de chaque portefeuille.",
+  "annee": "Fenêtre de 24 mois",
+  "annee_valeur": "{debut} – {fin}",
+  "composition": {
+    "titre": "Composition",
+    "aria": "Composition de la roadmap : un scénario par portefeuille",
+    "portefeuille": "Scénario affiché pour {portefeuille}",
+    "souhaite": "Dates souhaitées",
+    "scenario_statut": "{titre} ({statut})",
+    "choix_invalide": "Le choix demandé pour {portefeuille} est inutilisable : le défaut est affiché.",
+    "enregistree": "Composition {id} : {titre}"
+  },
+  "etat": {
+    "officielle": "Roadmap officielle",
+    "simulee": "Roadmap simulée",
+    "non_arbitree": "Roadmap non arbitrée"
+  },
+  "vue": {
+    "etiquette": "Vue de la roadmap",
+    "simplifiee": "Simplifiée",
+    "dependances": "Dépendances"
+  },
+  "filtres": {
+    "etiquette": "Filtres",
+    "origine": "Origine",
+    "origine_toutes": "Origine : toutes",
+    "origine_une": "Origine : {origine}",
+    "maturite": "Maturité du chiffrage",
+    "maturite_toutes": "Maturité : toutes",
+    "maturite_une": "Maturité : {maturite}",
+    "affichees": "{affichees} initiative affichée sur {total} : les filtres ne changent pas la lecture de la roadmap. | {affichees} initiatives affichées sur {total} : les filtres ne changent pas la lecture de la roadmap."
+  },
+  "maturite": {
+    "indicative": "indicative",
+    "macro": "macro",
+    "fermee": "fermée"
+  },
+  "actions": {
+    "comparer": "Comparer à un cliché",
+    "figer": "Figer un cliché",
+    "exporter": "Exporter pptx",
+    "export_en_cours": "Export en cours…",
+    "export_fait": "Export prêt : {nom}",
+    "motif": "Motif du cliché",
+    "valider": "Figer",
+    "annuler": "Annuler",
+    "cliche_fait": "Cliché {id} figé."
+  },
+  "bande": {
+    "scenario": "Scénario {titre}",
+    "souhaitees": "Dates souhaitées",
+    "non_arbitre": "non arbitré",
+    "planification": "Ouvrir la planification",
+    "hors_fenetre": "{n} initiative(s) hors de la fenêtre : changez l'année pour la voir.",
+    "vide": "Aucune initiative placée",
+    "aria": "Bande du portefeuille {portefeuille}"
+  },
+  "legende": {
+    "titre": "Origines",
+    "pointille": "Pointillé : dates souhaitées, non arbitrées",
+    "nontenu": "dépendance entre portefeuilles non tenue",
+    "adherence": "adhérence",
+    "porte_franchie": "porte franchie",
+    "porte_prevue": "porte prévue"
+  },
+  "barre": {
+    "etiquette": "{titre}, du {debut} au {fin}, maturité du chiffrage {maturite}",
+    "pointille": "dates souhaitées, non arbitrées",
+    "non_tenu_rouge": "dépendance bloquante non tenue entre portefeuilles",
+    "non_tenu_orange": "dépendance souhaitable non tenue entre portefeuilles",
+    "adherence": "adhérence avec une initiative qui se chevauche",
+    "porte_franchie": "porte {porte} franchie le {date}",
+    "porte_prevue": "porte {porte} prévue le {date}",
+    "porte_hors_fenetre": "{porte} hors de la fenêtre"
+  },
+  "lecture": {
+    "titre": "Lecture de la roadmap",
+    "dependances": "Lecture des dépendances"
+  },
+  "etat_vide": {
+    "titre": "Rien à afficher",
+    "texte": "Aucune initiative n'est placée dans un scénario ni munie d'une date souhaitée."
+  },
+  "metro": {
+    "etiquette": "Plan des dépendances entre portefeuilles",
+    "legende": "Portefeuilles",
+    "non_tenue": "correspondance non tenue",
+    "tenue": "correspondance tenue",
+    "tenable": "date tenable",
+    "masquees": "{n} initiatives sans dépendance masquées",
+    "masquees_une": "{n} initiative sans dépendance masquée",
+    "afficher": "afficher",
+    "masquer": "masquer",
+    "ecart": "écart −{mois} mois : démarre avant la fin de {fournit}",
+    "ecart_court": "−{mois} mois",
+    "tenable_le": "tenable : {trimestre}",
+    "marge": "marge +{mois} mois",
+    "noeud": "nœud ×{n}",
+    "adherence": "adhérence",
+    "vide": "Aucune correspondance entre portefeuilles : rien à relier.",
+    "livraison": "livraison {trimestre}",
+    "demarrage": "démarrage {trimestre}"
+  },
+  "correspondances": {
+    "titre": "Correspondances",
+    "fournit": "Fournit",
+    "attend": "Attend",
+    "nature": "Nature",
+    "ecart": "Écart",
+    "vide": "Aucune correspondance entre portefeuilles.",
+    "nature_valeur": "{nature} · {criticite}",
+    "tenue": "+{mois} mois",
+    "non_tenue": "−{mois} mois",
+    "classee": "classée",
+    "a_surveiller": "à surveiller",
+    "inconnu": "—"
+  },
+  "flux": {
+    "titre": "Flux entre portefeuilles",
+    "entete": "fournit ↓ attend →",
+    "vide": "Aucun flux."
+  },
+  "insight": {
+    "initiatives": "{n} initiative sur {portefeuilles} portefeuilles | {n} initiatives sur {portefeuilles} portefeuilles",
+    "non_tenues": "{n} dépendance entre portefeuilles non tenue | {n} dépendances entre portefeuilles non tenues",
+    "non_arbitres": "{portefeuilles} non arbitré : dates souhaitées affichées | {portefeuilles} non arbitrés : dates souhaitées affichées",
+    "attend": "{attend} {attendTitre} ({attendPortefeuille}) attend {fournit} {fournitTitre} ({fournitPortefeuille}), prévue jusqu'au {fin}",
+    "demarrages": "{trimestre} : {n} initiatives démarrent, tous portefeuilles confondus",
+    "portefeuille_coherent": "{portefeuille} : arbitré et cohérent, 0 alerte",
+    "correspondances": "{n} correspondance entre portefeuilles | {n} correspondances entre portefeuilles",
+    "non_tenues_zero": "Aucune correspondance non tenue",
+    "correspondances_non_tenues": "{n} non tenue · cumul {mois} mois d'écart | {n} non tenues · cumul {mois} mois d'écart",
+    "noeuds": "{n} nœud : {initiative} {titre} | {n} nœuds, dont {initiative} {titre}",
+    "flux_tenu": "{fournit} → {attend} tenue, marge {mois} mois",
+    "noeud": "{initiative} {titre} est un nœud : {correspondances} correspondance(s), dont {nonTenues} non tenue(s), et {adherences} adhérence(s). Le décaler touche {portefeuilles} portefeuille(s).",
+    "flux_centre_deux": "{portefeuille} est au centre : il attend {attend} et {attendu} l'attend.",
+    "flux_centre_attend": "{portefeuille} attend {attend}.",
+    "flux_centre_attendu": "{portefeuille} est attendu par {attendu}."
+  },
+  "glyphe": {
+    "nontenu": "⛓",
+    "adherence": "⚠"
+  }
+}
