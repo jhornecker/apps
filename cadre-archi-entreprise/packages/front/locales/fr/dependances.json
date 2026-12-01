@@ -1,0 +1,73 @@
+{
+  "titre": "Dépendances",
+  "ajouter": "Ajouter une dépendance",
+  "vide": "Aucune dépendance déclarée ni reçue.",
+  "depend_de": "Dépend de",
+  "requis_par": "Requis par",
+  "aucune_depend_de": "Ne dépend de rien.",
+  "aucune_requis_par": "Personne n'en dépend.",
+  "retirer": "Retirer",
+  "retirer_cible": "Retirer la dépendance vers {cible}",
+  "fleche": "→",
+  "entre_portefeuilles": "entre portefeuilles",
+  "ecart": "écart {n} trimestre, tenable dès {date} | écart {n} trimestres, tenable dès {date}",
+  "cycle": "cycle : {chemin}",
+  "classee": "classée par",
+  "etat": {
+    "tenue": "tenue",
+    "en_attente": "en attente",
+    "non_evaluee": "non évaluée",
+    "non_tenue": "non tenue",
+    "en_retard": "en retard",
+    "orpheline": "orpheline",
+    "decision_non_tranchee": "décision non tranchée",
+    "cycle": "cycle"
+  },
+  "alerte": {
+    "prerequis_non_tenu": "Prérequis non tenu",
+    "prerequis_en_retard": "Prérequis en retard",
+    "dependance_orpheline": "Dépendance orpheline",
+    "decision_non_tranchee": "Décision non tranchée",
+    "cycle": "Cycle de dépendances"
+  },
+  "alerte_validation": {
+    "prerequis_non_tenu": {
+      "titre": "Dépendance {cible} non tenue",
+      "detail": "Le prérequis ne tient pas dans les périodes affichées."
+    },
+    "prerequis_en_retard": {
+      "titre": "Dépendance {cible} en retard",
+      "detail": "La cible a glissé et rend la source intenable."
+    },
+    "dependance_orpheline": {
+      "titre": "Dépendance {cible} orpheline",
+      "detail": "La cible est abandonnée ou introuvable : corrigez la dépendance."
+    },
+    "decision_non_tranchee": {
+      "titre": "Décision {cible} non tranchée",
+      "detail": "La décision prérequise n'est pas acceptée alors que le début approche."
+    },
+    "cycle": {
+      "titre": "Dépendance {cible} en cycle",
+      "detail": "Elle ferme un cycle : elle est exclue des calculs de dates."
+    }
+  },
+  "classee_par": "classée par {decision}",
+  "formulaire": {
+    "titre": "Déclarer une dépendance",
+    "source": "Élément qui dépend",
+    "cible": "Initiative ou décision dont il dépend",
+    "livrable": "Livrable attendu",
+    "enregistrer": "Enregistrer"
+  },
+  "flash": {
+    "titre": "Dépendances non tenues",
+    "compte": "{rouges} rouge(s), {oranges} orange(s)",
+    "portefeuille": "Portefeuille",
+    "origine": "Origine",
+    "tous": "Tous",
+    "toutes": "Toutes",
+    "aucune": "Aucune dépendance non tenue.",
+    "classees": "{n} classée(s) par une décision de dérogation (non listées)."
+  }
+}

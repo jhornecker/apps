@@ -113,6 +113,48 @@ export const contratIndex = (nom: string, creer: FabriqueIndex): void => {
       })
     })
 
+    describe('dépendances entrantes (L4-E02-F01)', () => {
+      const avecDependances = () =>
+        initiativeAvecLots({
+          liens: [{ type: 'depend_de', cible: 'DEC-004', nature: 'fin_debut', criticite: 'souhaitable' }],
+          lots: [
+            { id: 'INI-009-L1', titre: 'Premier', statut: 'en_cours', liens: [{ type: 'depend_de', cible: 'INI-041', nature: 'livrable', criticite: 'bloquante', livrableAttendu: 'API', justification: 'Lecture des factures' }] },
+            { id: 'INI-009-L2', titre: 'Second', statut: 'a_planifier', liens: [{ type: 'depend_de', cible: 'INI-009-L1' }, { type: 'depend_de', cible: 'INI-041' }] },
+          ],
+        })
+
+      it('donne, pour un lot, une initiative ou une décision, les sources qui en dépendent (lots et initiatives), triées', async () => {
+        await index.indexer(avecDependances())
+        expect((await index.dependancesEntrantes('INI-041' as never)).map((d) => [d.source, d.initiative])).toEqual([['INI-009-L1', 'INI-009'], ['INI-009-L2', 'INI-009']])
+        expect(await index.dependancesEntrantes('INI-009-L1' as never)).toMatchObject([{ source: 'INI-009-L2', initiative: 'INI-009', lien: { nature: 'fin_debut', criticite: 'bloquante' } }])
+        expect(await index.dependancesEntrantes('DEC-004' as never)).toMatchObject([{ source: 'INI-009', initiative: 'INI-009', lien: { criticite: 'souhaitable' } }])
+        expect(await index.dependancesEntrantes('INI-099' as never)).toEqual([])
+      })
+
+      it('rend les attributs du lien', async () => {
+        await index.indexer(avecDependances())
+        const [premiere] = await index.dependancesEntrantes('INI-041' as never)
+        expect(premiere?.lien).toEqual({ type: 'depend_de', cible: 'INI-041', nature: 'livrable', criticite: 'bloquante', livrableAttendu: 'API', justification: 'Lecture des factures' })
+      })
+
+      it('réindexer l\'initiative remplace ses dépendances ; la retirer les retire', async () => {
+        await index.indexer(avecDependances())
+        await index.indexer(initiativeAvecLots())
+        expect(await index.dependancesEntrantes('INI-041' as never)).toEqual([])
+        await index.indexer(avecDependances())
+        await index.retirer('INI-009' as never)
+        expect(await index.dependancesEntrantes('INI-041' as never)).toEqual([])
+      })
+
+      it('l\'initiative est visible dans les liens entrants d\'une initiative cible, jamais un lot', async () => {
+        await index.indexer(avecDependances())
+        await index.indexer(Objet.parse({ ...initiativeRiche(), id: 'INI-041', titre: 'Cible', liens: [] }))
+        expect(await index.liensEntrants('INI-041' as never)).toEqual([])
+        await index.indexer(Objet.parse({ ...avecDependances(), liens: [{ type: 'depend_de', cible: 'INI-041' }] }))
+        expect((await index.liensEntrants('INI-041' as never)).map((e) => [e.source, e.lien.type])).toEqual([['INI-009', 'depend_de']])
+      })
+    })
+
     it('reconstruit entièrement : l\'ancien contenu disparaît', async () => {
       await index.reconstruire([enjeu()])
       expect(await index.lister('gap')).toEqual([])

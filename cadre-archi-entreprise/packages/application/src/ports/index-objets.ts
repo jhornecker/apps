@@ -1,4 +1,4 @@
-import type { IniId, Lien, LienEntrant, LienLot, LotIniId, LotInitiative, Objet, ObjetId, StatutLot, TypeObjet } from '@cadre/domaine'
+import type { CibleDependance, DependanceDeclaree, IniId, Lien, LienEntrant, LienLot, LotIniId, LotInitiative, Objet, ObjetId, StatutLot, TypeObjet } from '@cadre/domaine'
 
 export type ResumeObjet = {
   readonly id: ObjetId
@@ -12,6 +12,9 @@ export type FiltreListe = { readonly statut?: string }
 /** Lot d'initiative tel que l'index le liste (type `lot`, parent = initiative). */
 export type ResumeLotInitiative = { readonly id: LotIniId; readonly parent: IniId; readonly titre: string; readonly statut: StatutLot }
 export type FiltreLots = { readonly initiative?: IniId; readonly statut?: StatutLot }
+
+/** Dépendance qui vise une cible : la source (lot, ou initiative / lot implicite), son initiative et le lien déclaré (L4-E02). */
+export type DependanceEntrante = { readonly source: string; readonly initiative: IniId; readonly lien: DependanceDeclaree }
 
 /** Index dérivé et jetable : jamais la source de vérité. */
 export interface Index {
@@ -32,4 +35,9 @@ export interface Index {
   lots(filtre?: FiltreLots): Promise<readonly ResumeLotInitiative[]>
   lireLot(id: LotIniId): Promise<LotInitiative | undefined>
   liensSortantsLot(id: LotIniId): Promise<readonly LienLot[]>
+  /**
+   * Liens `depend_de` **entrants** d'une cible (lot, initiative ou décision), déclarés par un lot ou par une initiative (« requis par »,
+   * L4-E02). Directs : une dépendance sur une initiative n'est pas reprise pour ses lots. Triés par source.
+   */
+  dependancesEntrantes(cible: CibleDependance): Promise<readonly DependanceEntrante[]>
 }

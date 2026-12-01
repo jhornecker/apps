@@ -1,7 +1,7 @@
 import {
   alertesValidation, attendusDerives, err, etatPorte, maturiteChiffrage, NIVEAU_ALERTE_VALIDATION, ok, placementsParLot, porteBAtteinte, porteFranchie, scoreAttendus, statutAttendu,
   CODES_PORTE, type AlerteValidation, type CodePorte, type DecisionId, type EtatPorte, type IniId, type InstanceId, type IssuePorte, type MaturiteChiffrage, type NiveauAlerteValidation,
-  type Result, type ScoreAttendus, type StatutAttendu, type TypeInstance, type AvisArchitecture, type ValidationInitiative, type DateIso,
+  type AlerteDependance, type Result, type ScoreAttendus, type StatutAttendu, type TypeInstance, type AvisArchitecture, type ValidationInitiative, type DateIso,
 } from '@cadre/domaine'
 import { parametrageValidation } from '../commandes/validation.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -9,7 +9,8 @@ import { roleSurObjet } from '../commandes/modifier-objet.ts'
 import { typeInstancePermis } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, tousVisibles } from './commun.ts'
-import type { DepsPortefeuilles } from './portefeuilles.ts'
+import { chargerDependances } from './dependances.ts'
+import type { DepsCompositions } from './compositions.ts'
 
 export type AttenduVue = {
   readonly code: string
@@ -60,7 +61,18 @@ export type ValidationVue = {
   readonly maturiteChiffrage: MaturiteChiffrage
   readonly parcours: readonly EtapeParcours[]
   readonly portes: readonly PorteVue[]
-  readonly alertes: readonly { readonly code: AlerteValidation; readonly niveau: NiveauAlerteValidation }[]
+  readonly alertes: readonly AlerteValidationVue[]
+}
+
+/**
+ * Alerte de l'onglet : une alerte de validation (RG-GAT-01 à 03), ou une alerte de dépendance de l'initiative (L4-E02 ; `cible` : la
+ * cible déclarée, `classeePar` : la décision de dérogation acceptée qui la classe).
+ */
+export type AlerteValidationVue = {
+  readonly code: AlerteValidation | AlerteDependance
+  readonly niveau: NiveauAlerteValidation
+  readonly cible?: string
+  readonly classeePar?: DecisionId
 }
 
 const ORDRE_PARCOURS = ['idee', 'porte_a', 'avant_projet', 'porte_b', 'construction', 'livree'] as const
@@ -79,11 +91,11 @@ const positionParcours = (v: ValidationInitiative, a: boolean, b: boolean): numb
 
 /**
  * Onglet Validation d'une initiative : parcours, une carte par porte (attendus, score indicatif, décision, avis), alertes (RG-GAT-01 à
- * 03), complexité. Tout est calculé par du code, lu dans l'index ; rien ne bloque. Les alertes de dépendances de L4-E02-F02 et la
- * charge transverse (extension Capacité) s'y brancheront : elles n'existent pas encore.
+ * 03), alertes de dépendances de l'initiative (L4-E02-F02), complexité. Tout est calculé par du code, lu dans l'index ; rien ne bloque.
+ * La charge transverse (extension Capacité) s'y branchera : elle n'existe pas encore.
  */
 export const lireValidation =
-  (deps: DepsPortefeuilles) =>
+  (deps: DepsCompositions) =>
   async (entree: { id: IniId }): Promise<Result<ValidationVue, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireValidation', entree.id)
     if (!acces.ok) return acces
@@ -131,6 +143,11 @@ export const lireValidation =
     const b = porteBAtteinte(ini)
     const courante = positionParcours(ini.validation, a, b)
     const alertes = alertesValidation(ini, { aujourdhui, parametrage: param, ...(debuts === undefined ? {} : { debutsLots: debuts }) })
+    // Alertes de dépendances de l'initiative (de ses lots, de son lot implicite ou d'elle-même) : rouges d'abord. Un calcul impossible n'ôte rien.
+    const donnees = await chargerDependances(deps)
+    const dependances = (donnees.ok ? donnees.valeur.resultat.dependances : [])
+      .filter((d) => d.sourceInitiative === ini.id && d.alerte !== null)
+      .toSorted((a, b) => (a.alerte?.niveau === 'rouge' ? 0 : 1) - (b.alerte?.niveau === 'rouge' ? 0 : 1) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     return ok({
       initiative: ini.id,
       validation: ini.validation,
@@ -139,6 +156,9 @@ export const lireValidation =
       maturiteChiffrage: maturiteChiffrage(ini),
       parcours: ORDRE_PARCOURS.map((code, i) => ({ code, etat: i < courante ? 'fait' : i === courante ? 'courant' : 'a_venir' })),
       portes,
-      alertes: alertes.map((code) => ({ code, niveau: NIVEAU_ALERTE_VALIDATION[code] })),
+      alertes: [
+        ...alertes.map((code): AlerteValidationVue => ({ code, niveau: NIVEAU_ALERTE_VALIDATION[code] })),
+        ...dependances.flatMap((d): AlerteValidationVue[] => (d.alerte === null ? [] : [{ code: d.alerte.code, niveau: d.alerte.niveau, cible: d.cible, ...(d.classeePar === null ? {} : { classeePar: d.classeePar }) }])),
+      ],
     })
   }

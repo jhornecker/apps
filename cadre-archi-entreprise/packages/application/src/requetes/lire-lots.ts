@@ -1,11 +1,13 @@
 import {
-  alertesLot, porteBAtteinte, consoliderInitiative, err, ok, placementsParLot, statutsLotAtteignables, suppressionLotPermise,
-  type AlerteLot, type Consolidation, type IniId, type ScnId, type LienLot, type LotIniId, type NiveauAlerte, type Periode, type Result, type StatutLot,
+  alertesLot, porteBAtteinte, consoliderInitiative, err, pireAlerte, ok, placementsParLot, statutsLotAtteignables, suppressionLotPermise,
+  pireNiveauDependances, type AlerteDependance, type AlerteLot, type Consolidation, type DecisionId, type IniId, type ScnId, type LienLot, type LotIniId, type NiveauAlerte, type Periode, type Result, type StatutLot,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { roleSurObjet } from '../commandes/modifier-objet.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import { tous, type DepsRequete } from './commun.ts'
+import { tous } from './commun.ts'
+import type { DepsCompositions } from './compositions.ts'
+import { chargerDependances } from './dependances.ts'
 
 export type LotVue = {
   readonly id: LotIniId
@@ -17,9 +19,13 @@ export type LotVue = {
   readonly statutsAtteignables: readonly StatutLot[]
   readonly supprimable: boolean
   readonly alertes: readonly AlerteLot[]
+  /** Alertes de dépendances du lot (L4-E02) : code, niveau (criticité), cible déclarée, décision de dérogation qui la classe. */
+  readonly alertesDependances: readonly AlerteDependanceLot[]
   /** Période du lot dans le scénario affiché ; `null` tant qu'aucun scénario ne le place (avant L4-E08). */
   readonly periode: Periode | null
 }
+
+export type AlerteDependanceLot = { readonly code: AlerteDependance; readonly niveau: NiveauAlerte; readonly cible: string; readonly classeePar: DecisionId | null }
 
 export type LotsInitiative = {
   readonly initiative: IniId
@@ -40,18 +46,31 @@ const FINALS = ['cloturee', 'abandonnee']
  * portefeuille (L4-E08), vides tant qu'il n'y en a pas ; l'alerte RG-LOT-03 s'appuie sur le cycle de validation (L4-E10 : porte B atteinte).
  */
 export const lireLotsInitiative =
-  (deps: DepsRequete) =>
+  (deps: DepsCompositions) =>
   async (entree: { id: IniId }): Promise<Result<LotsInitiative, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireLotsInitiative', entree.id)
     if (!acces.ok) return acces
     const objet = await deps.index.lire(entree.id)
     if (objet?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
     const alertesParLot = new Map(objet.lots.map((l) => [l.id, alertesLot(l, { porteBFranchie: porteBAtteinte(objet) })]))
-    const niveaux: Record<string, NiveauAlerte> = Object.fromEntries(
-      objet.lots.filter((l) => (alertesParLot.get(l.id) ?? []).length > 0).map((l) => [l.id, 'orange' as const]),
-    )
+    // Dépendances de l'initiative : alertes par lot (ou lot implicite), non classées par une dérogation, dans la pire alerte (RG-LOT-04).
+    const donnees = await chargerDependances(deps)
+    const siennes = (donnees.ok ? donnees.valeur.resultat.dependances : []).filter((d) => d.sourceInitiative === objet.id)
+    const alertesDependances = (cle: string): readonly AlerteDependanceLot[] =>
+      siennes.flatMap((d) => (d.source === cle && d.alerte !== null ? [{ code: d.alerte.code, niveau: d.alerte.niveau, cible: d.cible, classeePar: d.classeePar }] : []))
+    const cles = objet.lots.length === 0 ? [objet.id as string] : objet.lots.map((l) => l.id as string)
+    const niveaux: Record<string, NiveauAlerte> = {}
+    for (const cle of cles) {
+      const pire = pireNiveauDependances(siennes.filter((d) => d.source === cle))
+      const lot = alertesParLot.get(cle as LotIniId) ?? []
+      if (pire === 'rouge' || (pire === null && lot.length > 0)) niveaux[cle] = pire ?? 'orange'
+      else if (pire === 'orange') niveaux[cle] = 'orange'
+    }
     const elu = objet.portefeuille === null ? undefined : (await tous(deps.index, 'scenario', 'elu')).find((s) => s.portefeuille === objet.portefeuille)
-    const consolidation = consoliderInitiative(objet, { alertes: niveaux, ...(elu === undefined ? {} : { placements: placementsParLot(elu) }) })
+    const consolide = consoliderInitiative(objet, { alertes: niveaux, ...(elu === undefined ? {} : { placements: placementsParLot(elu) }) })
+    // Une dépendance déclarée sur l'initiative entière (qui a des lots) compte dans sa pire alerte.
+    const agregee = objet.lots.length === 0 ? null : pireNiveauDependances(siennes.filter((d) => d.source === objet.id))
+    const consolidation = { ...consolide, alerte: pireAlerte([consolide.alerte, agregee]) }
     const lots: LotVue[] = objet.lots.map((l, i) => ({
       id: l.id,
       titre: l.titre,
@@ -61,6 +80,7 @@ export const lireLotsInitiative =
       statutsAtteignables: statutsLotAtteignables(l.statut),
       supprimable: suppressionLotPermise(l),
       alertes: alertesParLot.get(l.id) ?? [],
+      alertesDependances: alertesDependances(l.id),
       periode: consolidation.lots[i]?.periode ?? null,
     }))
     return ok({

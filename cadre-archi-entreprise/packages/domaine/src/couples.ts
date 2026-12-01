@@ -1,6 +1,7 @@
 import { err, ok, type Result } from './result.ts'
 import type { ErreurMetier } from './erreur.ts'
-import { typeDepuisId, type ObjetId, type TypeObjet } from './id.ts'
+import { LotIniId, ObjetId, typeDepuisId, type TypeObjet } from './id.ts'
+import { livrableAttenduManquant } from './dependances.ts'
 import type { Lien } from './liens.ts'
 import type { Objet } from './objets/index.ts'
 import { ClassementTime, StatutApplication } from './objets/application.ts'
@@ -31,6 +32,9 @@ export const COUPLES = [
   ['decision', 'elit', 'scenario'],
   ['decision', 'franchit', 'initiative'],
   ['decision', 'avis_sur', 'initiative'],
+  ['initiative', 'depend_de', 'initiative'],
+  ['initiative', 'depend_de', 'decision'],
+  ['decision', 'deroge', 'initiative'],
   ['instance', 'traite', 'initiative'],
 ] as const satisfies ReadonlyArray<readonly [TypeObjet, Lien['type'], TypeObjet]>
 
@@ -47,7 +51,8 @@ export const liensDeclarablesPar = (source: TypeObjet): ReadonlyArray<Couple> =>
  * Les attributs du lien sont déjà garantis par le schéma `Lien`.
  */
 export const verifierLien = (sourceType: TypeObjet, lien: Lien): Result<Lien, ErreurMetier> => {
-  const cibleType = typeDepuisId(lien.cible)
+  // Un lot (`INI-009-L1`) n'est pas un objet : pour le couple, il compte comme son initiative.
+  const cibleType = LotIniId.safeParse(lien.cible).success ? 'initiative' : typeDepuisId(lien.cible)
   if (cibleType === null || !coupleAutorise(sourceType, lien.type, cibleType)) {
     return err({ code: 'lien_couple_interdit', source: sourceType, lien: lien.type, cible: lien.cible })
   }
@@ -71,6 +76,7 @@ const erreursAttributs = (sourceType: TypeObjet, lien: Lien): readonly ErreurMet
     if (requis && lien.couverture === null) return [err1('lien.couverture', 'requis')]
     if (!requis && lien.couverture !== null) return [err1('lien.couverture', 'interdit')]
   }
+  if (lien.type === 'depend_de' && livrableAttenduManquant(lien)) return [err1('lien.livrableAttendu', 'requis')]
   return []
 }
 
@@ -81,7 +87,9 @@ export const erreursLiens = (objet: Pick<Objet, 'id' | 'type' | 'liens'>): reado
   for (const lien of objet.liens) {
     const verdict = verifierLien(objet.type, lien)
     if (!verdict.ok) erreurs.push(verdict.erreur)
-    if (lien.cible === objet.id) erreurs.push({ code: 'lien_vers_soi_meme', lien: lien.type, cible: lien.cible })
+    // Une initiative qui dépend d'un de ses propres lots est une auto-dépendance.
+    const versSoi = lien.cible === objet.id || (lien.type === 'depend_de' && objet.type === 'initiative' && LotIniId.safeParse(lien.cible).success && lien.cible.startsWith(`${objet.id}-L`))
+    if (versSoi) erreurs.push({ code: 'lien_vers_soi_meme', lien: lien.type, cible: lien.cible })
     if (lien.type === 'modifie' && lien.valeur !== null && !valeurModifieValide(lien.champ, lien.valeur)) {
       erreurs.push({ code: 'validation', chemin: 'lien.valeur', detail: 'valeur_invalide' })
     }
@@ -91,6 +99,12 @@ export const erreursLiens = (objet: Pick<Objet, 'id' | 'type' | 'liens'>): reado
     vus.add(cle)
   }
   return erreurs
+}
+
+/** L'objet visé par un lien, ou `null` quand la cible est un lot (`INI-009-L1`) : un lot est rangé dans son initiative, il n'a pas de fichier. */
+export const objetCible = (lien: Pick<Lien, 'cible'>): ObjetId | null => {
+  const r = ObjetId.safeParse(lien.cible)
+  return r.success ? r.data : null
 }
 
 export type LienEntrant = { readonly source: ObjetId; readonly sourceType: TypeObjet; readonly lien: Lien }

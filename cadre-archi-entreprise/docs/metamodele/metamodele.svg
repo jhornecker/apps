@@ -11,7 +11,7 @@
 <path d="M 205 620 Q 217 559 205 498" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 370 635 Q 711 305 1180 235" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 370 685 Q 784 658 1180 533" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
-<path d="M 640 823 Q 512 763 370 757" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
+<path d="M 640 823 Q 514 752 370 757" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 640 922 Q 496 942 370 1016" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 930 780 Q 1105 708 1238 574" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 869 780 Q 1010 460 1281 238" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
@@ -22,8 +22,11 @@
 <path d="M 1345 840 Q 1405 539 1345 238" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 1180 850 Q 818 572 370 488" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 805 948 Q 791 1019 805 1090" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
-<path d="M 640 823 Q 524 714 370 757" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
-<path d="M 640 823 Q 524 714 370 757" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
+<path d="M 640 823 Q 531 684 370 757" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
+<path d="M 640 823 Q 531 684 370 757" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
+<path d="M 370 650 C 460 620, 460 730, 370 710" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
+<path d="M 370 757 Q 496 828 640 823" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
+<path d="M 640 823 Q 531 684 370 757" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 205 990 Q 223 901 205 812" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <g>
   <rect x="40" y="70" width="330" height="144" rx="16" fill="#ffffff" stroke="#2f7d6d" stroke-width="3"/>
@@ -142,7 +145,7 @@
 <g><rect x="176" y="535" width="70" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="211" y="555" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">vise</text><text x="211" y="573" text-anchor="middle" font-size="13" fill="#5b6475">niveau</text></g>
 <g><rect x="702" y="346" width="81" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="743" y="366" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">touche</text><text x="743" y="384" text-anchor="middle" font-size="13" fill="#5b6475">nature</text></g>
 <g><rect x="594" y="630" width="127" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="658" y="650" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">evaluee_sur</text><text x="658" y="668" text-anchor="middle" font-size="13" fill="#5b6475">evaluation</text></g>
-<g><rect x="418" y="753" width="181" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="508" y="773" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">decide_pour</text><text x="508" y="791" text-anchor="middle" font-size="13" fill="#5b6475">bloquant, requisAvant</text></g>
+<g><rect x="419" y="747" width="181" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="510" y="767" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">decide_pour</text><text x="510" y="785" text-anchor="middle" font-size="13" fill="#5b6475">bloquant, requisAvant</text></g>
 <g><rect x="406" y="932" width="189" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="500" y="952" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">inscrit_a</text><text x="500" y="970" text-anchor="middle" font-size="13" fill="#5b6475">ordre, dureeMin, issue</text></g>
 <g><rect x="1044" y="668" width="100" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="1094" y="688" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">agit_sur</text><text x="1094" y="706" text-anchor="middle" font-size="13" fill="#5b6475">action</text></g>
 <g><rect x="1033" y="397" width="122" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="1094" y="417" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">modifie</text><text x="1094" y="435" text-anchor="middle" font-size="13" fill="#5b6475">champ, valeur</text></g>
@@ -153,7 +156,10 @@
 <g><rect x="1321" y="632" width="100" height="30" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="1371" y="652" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">concerne</text></g>
 <g><rect x="887" y="686" width="136" height="30" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="955" y="706" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">remediee_par</text></g>
 <g><rect x="767" y="1004" width="63" height="30" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="798" y="1024" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">elit</text></g>
-<g><rect x="457" y="728" width="115" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="514" y="748" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">franchit</text><text x="514" y="766" text-anchor="middle" font-size="13" fill="#5b6475">porte, issue</text></g>
-<g><rect x="465" y="728" width="100" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="514" y="748" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">avis_sur</text><text x="514" y="766" text-anchor="middle" font-size="13" fill="#5b6475">avis</text></g>
+<g><rect x="461" y="713" width="115" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="518" y="733" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">franchit</text><text x="518" y="751" text-anchor="middle" font-size="13" fill="#5b6475">porte, issue</text></g>
+<g><rect x="468" y="713" width="100" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="518" y="733" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">avis_sur</text><text x="518" y="751" text-anchor="middle" font-size="13" fill="#5b6475">avis</text></g>
+<g><rect x="466" y="660" width="389" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="660" y="680" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">depend_de</text><text x="660" y="698" text-anchor="middle" font-size="13" fill="#5b6475">nature, criticite, justification, livrableAttendu</text></g>
+<g><rect x="306" y="785" width="389" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="500" y="805" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">depend_de</text><text x="500" y="823" text-anchor="middle" font-size="13" fill="#5b6475">nature, criticite, justification, livrableAttendu</text></g>
+<g><rect x="468" y="713" width="100" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="518" y="733" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">deroge</text><text x="518" y="751" text-anchor="middle" font-size="13" fill="#5b6475">dependance</text></g>
 <g><rect x="173" y="877" width="81" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="214" y="897" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">traite</text><text x="214" y="915" text-anchor="middle" font-size="13" fill="#5b6475">sujet</text></g>
 </svg>

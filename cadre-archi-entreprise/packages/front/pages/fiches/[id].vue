@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { construireFiche } from '~/utils/fiches/construire'
 import type { FicheApi, FicheVue } from '~/utils/fiches/types'
 import OngletLots from '~/components/fiches/OngletLots.vue'
+import SectionDependances from '~/components/dependances/SectionDependances.vue'
 import OngletValidation from '~/components/validation/OngletValidation.vue'
 import PanneauScenario from '~/components/scenarios/PanneauScenario.vue'
 import AlertesRattachement from '~/components/fiches/AlertesRattachement.vue'
@@ -145,6 +146,10 @@ const type = computed(() => typeDeId(id.value))
           v-if="!edition && fiche.type === 'initiative'"
           :id="fiche.id"
           :empreinte="fiche.empreinte ?? undefined"
+        />
+        <SectionDependances
+          v-if="!edition && fiche.type === 'initiative'"
+          :id="fiche.id"
         />
         <AlertesDecision
           v-if="!edition && fiche.type === 'decision'"

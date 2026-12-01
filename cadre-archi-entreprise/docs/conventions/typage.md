@@ -61,6 +61,9 @@ export const COUPLES = [
   ['decision', 'elit', 'scenario'],
   ['decision', 'franchit', 'initiative'],   // L4-E10 : décision de porte (ADR projet « cycle de validation »)
   ['decision', 'avis_sur', 'initiative'],   // L4-E10 : avis d'architecture
+  ['initiative', 'depend_de', 'initiative'], // L4-E02 : cible initiative, lot (INI-009-L1) ou décision ; ADR projet « dépendances »
+  ['initiative', 'depend_de', 'decision'],
+  ['decision', 'deroge', 'initiative'],     // L4-E02 : dérogation qui classe l'alerte d'une dépendance
   ['nc', 'viole', 'regle'],
   ['nc', 'concerne', 'initiative'],
   ['nc', 'concerne', 'application'],

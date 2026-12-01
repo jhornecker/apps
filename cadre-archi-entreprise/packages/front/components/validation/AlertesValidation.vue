@@ -1,13 +1,22 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
+import BoutonProposerArbitrage from '~/components/fiches/BoutonProposerArbitrage.vue'
+import { idFicheDe } from '~/utils/dependances'
 import type { AlerteValidationApi } from '~/utils/validation'
 
 /** Alertes de validation (maquette 10) : rouge ou orange, titre et explication ; rien n'est bloquant, le texte le rappelle. */
-defineProps<{ alertes: readonly AlerteValidationApi[] }>()
+const props = defineProps<{ alertes: readonly AlerteValidationApi[]; initiative?: string | undefined }>()
 const { t, te } = useI18n()
-const titre = (code: string): string => (te(`validation.alerte.${code}.titre`) ? t(`validation.alerte.${code}.titre`) : code)
-const detail = (code: string): string => (te(`validation.alerte.${code}.detail`) ? t(`validation.alerte.${code}.detail`) : '')
+/** Alertes de validation (`validation.alerte.*`) ou de dépendances (`dependances.alerte_validation.*`, avec la cible citée). */
+const cle = (code: string, partie: 'titre' | 'detail'): string | null =>
+  te(`validation.alerte.${code}.${partie}`) ? `validation.alerte.${code}.${partie}` : te(`dependances.alerte_validation.${code}.${partie}`) ? `dependances.alerte_validation.${code}.${partie}` : null
+const texte = (a: AlerteValidationApi, partie: 'titre' | 'detail'): string => {
+  const k = cle(a.code, partie)
+  return k === null ? (partie === 'titre' ? a.code : '') : t(k, { cible: a.cible ?? '' })
+}
+/** L'arbitrage se propose sur une alerte de dépendance non classée dont la cible est une initiative ou un lot (pas une décision). */
+const arbitrable = (a: AlerteValidationApi): boolean => props.initiative !== undefined && a.cible !== undefined && a.classeePar === undefined && /^INI-\d+/.test(a.cible) && idFicheDe(a.cible) !== props.initiative && te(`dependances.alerte_validation.${a.code}.titre`)
 </script>
 
 <template>
@@ -24,13 +33,19 @@ const detail = (code: string): string => (te(`validation.alerte.${code}.detail`)
     >
       <li
         v-for="a in alertes"
-        :key="a.code"
+        :key="`${a.code}|${a.cible ?? ''}`"
         class="alerte"
         :class="`alerte--${a.niveau}`"
       >
-        <strong>{{ titre(a.code) }}</strong>
+        <strong>{{ texte(a, 'titre') }}</strong>
         <span class="niveau">{{ t(`validation.alerte.niveau.${a.niveau}`) }}</span>
-        <span>{{ detail(a.code) }}</span>
+        <span>{{ texte(a, 'detail') }}</span>
+        <span v-if="a.classeePar">{{ t('dependances.classee_par', { decision: a.classeePar }) }}</span>
+        <BoutonProposerArbitrage
+          v-if="initiative !== undefined && a.cible !== undefined && arbitrable(a)"
+          nature="dependance_non_tenue"
+          :initiatives="[initiative, idFicheDe(a.cible)]"
+        />
       </li>
     </ul>
     <p class="note">

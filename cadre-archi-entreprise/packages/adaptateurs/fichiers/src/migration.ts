@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises'
 import { parse } from 'yaml'
 import type { Horloge } from '@cadre/application'
-import { DecisionId, IniId, idScenarioReference, InstanceId, placementsSouhaites, porteFranchie, Scenario, validationDepuisStatut, type Initiative, type InitiativeScenario } from '@cadre/domaine'
+import { DecisionId, dependancesDeclarees, erreursDependances, IniId, idScenarioReference, InstanceId, placementsSouhaites, porteFranchie, resoudreCible, Scenario, validationDepuisStatut, type Initiative, type InitiativeScenario } from '@cadre/domaine'
 import { cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
 import { DepotFichiers } from './depot-fichiers.ts'
 import { analyser } from './format.ts'
@@ -336,8 +336,72 @@ export const etapeValidation: EtapeMigration = {
   },
 }
 
-/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E08 `scenarios_reference`, L4-E10 `validation`. */
-export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeInitiatives, etapeDecisionsEtInstances, etapeScenariosReference, etapeValidation]
+/** Attributs d'un lien `depend_de` que L4-E02 écrit toujours : un fichier qui en manque un est réécrit une fois (valeurs par défaut rendues explicites). */
+const CLES_DEPEND_DE = ['nature', 'criticite', 'justification', 'livrable_attendu'] as const
+
+const dependDeIncomplets = (liens: unknown): boolean =>
+  Array.isArray(liens) && liens.some((l: unknown) => typeof l === 'object' && l !== null && (l as Record<string, unknown>)['type'] === 'depend_de' && CLES_DEPEND_DE.some((c) => !(c in l)))
+
+/**
+ * L4-E02 : les liens `depend_de` (lots et initiatives) reçoivent leurs attributs explicites (nature `fin_debut`, criticité
+ * `bloquante`… : les défauts d'un fichier d'avant deviennent visibles). Rien n'est supprimé ni corrigé : une auto-dépendance et une
+ * cible introuvable sont signalées `a_saisir` (`auto_dependance`, `cible_introuvable`), et l'alerte `dependance_orpheline` les montre
+ * à l'écran. Idempotente (un fichier dont tous les liens sont complets est ignoré), à blanc rien n'est écrit.
+ */
+export const etapeDependances: EtapeMigration = {
+  code: 'dependances',
+  appliquer: async ({ racine, depot, aBlanc, auteur }) => {
+    const etape = 'dependances'
+    const dossier = sousRacine(racine, 'initiatives')
+    if (dossier === null) throw new Error('chemin_refuse')
+    const entrees: EntreeJournal[] = []
+    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort()
+    const lues: { readonly ini: Initiative; readonly incomplet: boolean }[] = []
+    for (const nom of noms) {
+      const id = IniId.safeParse(NOM_INITIATIVE.exec(nom)?.[1])
+      if (!id.success) continue
+      const chemin = sousRacine(racine, 'initiatives', nom)
+      if (chemin === null || !(await lstat(chemin)).isFile()) {
+        entrees.push({ etape, id: id.data, action: 'erreur', detail: 'lien_symbolique' })
+        continue
+      }
+      const texte = await readFile(chemin, 'utf8')
+      const brut = entete(texte)
+      const lu = analyser(texte)
+      if (brut === null || !lu.ok || lu.valeur.type !== 'initiative') {
+        entrees.push({ etape, id: id.data, action: 'erreur', detail: brut === null ? 'en_tete_illisible' : 'schema_invalide' })
+        continue
+      }
+      const lots = Array.isArray(brut['lots']) ? (brut['lots'] as unknown[]) : []
+      const incomplet = dependDeIncomplets(brut['liens']) || lots.some((l) => typeof l === 'object' && l !== null && dependDeIncomplets((l as Record<string, unknown>)['liens']))
+      lues.push({ ini: lu.valeur, incomplet })
+    }
+    const initiatives = lues.map((l) => l.ini)
+    const decisions = (await depot.lister('decision')).map((d) => ({ id: d.id as DecisionId, statut: 'acceptee', titre: '' }))
+    const autoDependantes = new Set(initiatives.filter((i) => erreursDependances(initiatives, i.id).length > 0).map((i) => i.id as string))
+    for (const { ini, incomplet } of lues) {
+      if (autoDependantes.has(ini.id)) entrees.push({ etape, id: ini.id, action: 'a_saisir', detail: 'auto_dependance' })
+      const introuvable = dependancesDeclarees([ini]).some((d) => resoudreCible(d.lien.cible, initiatives, decisions, d.lien.livrableAttendu).type === 'inconnue')
+      if (introuvable) entrees.push({ etape, id: ini.id, action: 'a_saisir', detail: 'cible_introuvable' })
+      if (!incomplet) {
+        entrees.push({ etape, id: ini.id, action: 'ignore', detail: 'deja_migree' })
+        continue
+      }
+      if (!aBlanc) {
+        const ecrit = await depot.ecrire(ini, auteur)
+        if (!ecrit.ok) {
+          entrees.push({ etape, id: ini.id, action: 'erreur', detail: ecrit.erreur.code })
+          continue
+        }
+      }
+      entrees.push({ etape, id: ini.id, action: 'modifie', detail: `attributs_depend_de:${CLES_DEPEND_DE.join(',')}` })
+    }
+    return entrees
+  },
+}
+
+/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E08 `scenarios_reference`, L4-E10 `validation`, L4-E02 `dependances`. */
+export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeInitiatives, etapeDecisionsEtInstances, etapeScenariosReference, etapeValidation, etapeDependances]
 
 const resumer = (entrees: readonly EntreeJournal[]): Record<ActionJournal, number> =>
   Object.fromEntries(ACTIONS_JOURNAL.map((a) => [a, entrees.filter((e) => e.action === a).length])) as Record<ActionJournal, number>

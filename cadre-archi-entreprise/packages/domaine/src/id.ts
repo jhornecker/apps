@@ -20,6 +20,10 @@ export const NcId = id('NC', /^NC-\d{3,}$/)
 /** `SCN-NNN` (créé par l'outil) ou `SCN-<CODE>-<SUFFIXE>` en majuscules, chiffres et tirets (`SCN-DIG-B`, `SCN-MA-DSI-REF`). */
 export const ScnId = id('SCN', /^SCN-(?:\d{3,}|[A-Z0-9]{1,40}(?:-[A-Z0-9]{1,40}){0,20})$/)
 
+/** Lot d'initiative (`INI-009-L1`) : adressable, rangé dans le fichier de l'initiative, jamais un type d'objet. Distinct du `LotId` d'un lot d'import. */
+export const LotIniId = z.string().regex(/^INI-\d{3,}-L[1-9]\d{0,3}$/).brand<'LOT'>()
+export type LotIniId = z.infer<typeof LotIniId>
+
 export type IniId = z.infer<typeof IniId>
 export type DecisionId = z.infer<typeof DecisionId>
 export type RegId = z.infer<typeof RegId>

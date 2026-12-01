@@ -174,7 +174,10 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
         @demander-avis="demanderAvis"
       />
       <div class="droite">
-        <AlertesValidation :alertes="donnees.alertes" />
+        <AlertesValidation
+          :alertes="donnees.alertes"
+          :initiative="id"
+        />
         <Carte :titre="t('validation.complexite.titre')">
           <p
             v-if="donnees.complexite.proposee && !donnees.complexite.valeur"

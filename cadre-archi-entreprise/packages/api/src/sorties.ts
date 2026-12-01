@@ -1,5 +1,5 @@
 import type { CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
-import { DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille, Cliche, ClicheId, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION } from '@cadre/domaine'
+import { DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille, Cliche, ClicheId, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -129,6 +129,7 @@ export const SortieLotsInitiative = z.object({
   lots: z.array(z.object({
     id: LotIniId, titre: z.string(), statut: StatutLot, livrables: z.string().nullable(), liens: z.array(LienLot),
     statutsAtteignables: z.array(StatutLot), supprimable: z.boolean(), alertes: z.array(z.enum(ALERTES_LOT)), periode: PeriodeSortie.nullable(),
+    alertesDependances: z.array(z.object({ code: z.enum(ALERTES_DEPENDANCE), niveau: z.enum(NIVEAUX_ALERTE), cible: z.string(), classeePar: DecisionId.nullable() })),
   })),
   consolidation: z.object({
     lots: z.array(z.object({ id: z.string().nullable(), statut: StatutLot, implicite: z.boolean(), periode: PeriodeSortie.nullable(), alerte: z.enum(NIVEAUX_ALERTE).nullable() })),
@@ -214,5 +215,29 @@ export const SortieValidation = z.object({
       prochaineSeance: z.object({ id: InstanceId, date: DateIso }).nullable(),
     }).nullable(),
   })),
-  alertes: z.array(z.object({ code: z.enum(ALERTES_VALIDATION), niveau: z.enum(['rouge', 'orange']) })),
+  alertes: z.array(z.object({ code: z.enum([...ALERTES_VALIDATION, ...ALERTES_DEPENDANCE]), niveau: z.enum(['rouge', 'orange']), cible: z.string().optional(), classeePar: DecisionId.optional() })),
 })
+
+// --- Dépendances (L4-E02) ----------------------------------------------------------------------------------------------------
+const DependanceVue = z.object({
+  id: z.string(), source: z.string(), sourceInitiative: IniId, sourceGenre: z.enum(['lot', 'implicite', 'initiative']), sourceTitre: z.string().nullable(),
+  cible: z.string(), cibleType: z.enum(['noeud', 'decision', 'inconnue']), cibleResolue: z.string().nullable(), cibleInitiative: IniId.nullable(), cibleTitre: z.string().nullable(),
+  nature: z.enum(NATURES_DEPENDANCE), criticite: z.enum(CRITICITES_DEPENDANCE), justification: z.string().nullable(), livrableAttendu: z.string().nullable(),
+  etat: z.enum(ETATS_DEPENDANCE),
+  alerte: z.object({ code: z.enum(ALERTES_DEPENDANCE), niveau: z.enum(NIVEAUX_ALERTE) }).nullable(),
+  classeePar: DecisionId.nullable(), cycle: z.array(z.string()).nullable(), entrePortefeuilles: z.boolean(),
+  ecartTrimestres: z.number().int().nullable(), ecartJours: z.number().int().nullable(), dateTenable: Trimestre.nullable(),
+  periodeSource: PeriodeSortie.nullable(), periodeCible: PeriodeSortie.nullable(), sourcePortefeuille: z.string().nullable(), sourceOrigine: z.string().nullable(),
+})
+
+export const SortieDependancesInitiative = z.object({
+  initiative: IniId,
+  modifiable: z.boolean(),
+  noeuds: z.array(z.object({
+    noeud: z.string(), genre: z.enum(['lot', 'implicite', 'initiative']), titre: z.string(), statut: StatutLot, dependDe: z.array(DependanceVue), requisPar: z.array(DependanceVue),
+  })),
+})
+
+export const SortieDependancesNonTenues = z.object({ dependances: z.array(DependanceVue), rouges: z.number().int(), oranges: z.number().int(), classees: z.number().int() })
+
+export const SortieResultatDependance = z.object({ initiative: Objet, cycle: z.array(z.string()).nullable() })

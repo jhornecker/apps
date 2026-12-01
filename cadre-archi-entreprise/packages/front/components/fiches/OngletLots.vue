@@ -6,6 +6,7 @@ import PastilleEditable from '~/components/socle/PastilleEditable.vue'
 import Pill from '~/components/socle/Pill.vue'
 import FormulaireLot from './FormulaireLot.vue'
 import FriseLots from './FriseLots.vue'
+import SectionDependances from '~/components/dependances/SectionDependances.vue'
 import { lireErreurApi } from '~/utils/actions'
 import { couleurAlerte, couleurEtat, couleurStatutLot, dependances, estCibleLot, pourcentage, touches, type LotInitApi, type LotsInitiativeApi } from '~/utils/lots'
 
@@ -265,6 +266,8 @@ const options = (lot: LotInitApi) => lot.statutsAtteignables.map((s) => ({ valeu
         </table>
       </div>
     </Carte>
+
+    <SectionDependances :id="id" />
   </div>
 </template>
 
