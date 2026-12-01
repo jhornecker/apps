@@ -85,7 +85,7 @@ describe('OngletLots', () => {
     for (const [n, f] of Object.entries({ computed, onMounted, watch, ref })) vi.stubGlobal(n, f)
   })
   afterEach(() => { vi.unstubAllGlobals() })
-  const monter = () => mount(OngletLots, { props: { id: 'INI-001' }, global: { plugins: [i18n], components: { Carte, Pill }, stubs: { IdLink: { props: ['id'], template: '<a class="id">{{ id }}</a>' }, Chargement: true, Erreur: true, ReferenceRecherche: true } } })
+  const monter = () => mount(OngletLots, { props: { id: 'INI-001' }, global: { plugins: [i18n], components: { Carte, Pill }, stubs: { IdLink: { props: ['id'], template: '<a class="id">{{ id }}</a>' }, Chargement: true, Erreur: true, ReferenceRecherche: true, SectionDependances: true } } })
 
   it('affiche la consolidation calculée : étape, état, avancement, période vide, alerte', async () => {
     const w = monter()
