@@ -226,17 +226,19 @@ const instance = (code: string): string => {
       v-show="ouvert"
       class="panneau"
     >
-      <ul
+      <div
         :id="liste"
+        class="options"
         role="listbox"
         :aria-label="t('reference.suggestions')"
       >
-        <li
+        <div
           v-for="(s, i) in affichables"
           :id="option(i)"
           :key="s.id"
           role="option"
           :aria-selected="i === actif"
+          class="option"
           :class="{ actif: i === actif }"
           @mousedown.prevent
           @click="choisir(s)"
@@ -258,8 +260,8 @@ const instance = (code: string): string => {
             v-if="s.date"
             class="complement"
           >{{ dateLongue(s.date) }}<template v-if="s.instance"> · {{ instance(s.instance) }}</template></span>
-        </li>
-      </ul>
+        </div>
+      </div>
       <p
         v-if="message"
         class="message"
@@ -281,9 +283,9 @@ const instance = (code: string): string => {
 .effacer:hover { color: var(--texte); }
 /* Dans le flux (pas en position absolue) : un dialogue natif couperait une liste qui déborde. */
 .panneau { border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); max-height: 14rem; overflow-y: auto; }
-ul { list-style: none; margin: 0; padding: 0; }
-li { display: grid; gap: 0.1rem; padding: 0.45rem 0.65rem; cursor: pointer; }
-li.actif { background: var(--surface-douce); }
+.options { margin: 0; padding: 0; }
+.option { display: grid; gap: 0.1rem; padding: 0.45rem 0.65rem; cursor: pointer; }
+.option.actif { background: var(--surface-douce); }
 .ligne { display: flex; align-items: baseline; gap: 0.6rem; min-width: 0; }
 .id { font-family: var(--police-mono); font-size: 0.85em; color: var(--texte-secondaire); white-space: nowrap; }
 .titre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
