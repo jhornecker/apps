@@ -11,5 +11,138 @@
   },
   "pastille_rang": "{priorite}, rang {rang}",
   "plafond_alerte": "{portefeuille} : {nombre} P1 pour un plafond de {plafond}",
-  "priorite_seule": "{priorite}"
+  "priorite_seule": "{priorite}",
+  "titre": "Priorisation",
+  "intro": "Classez les P1 d'un portefeuille dans un brouillon : il n'a aucun effet sur les rangs en vigueur tant que le comité n'a pas accepté la décision.",
+  "portefeuille": "Portefeuille",
+  "portefeuille_option": "{portefeuille} ({n} P1)",
+  "aucun_portefeuille": "Aucun portefeuille",
+  "aucun_portefeuille_texte": "Rattachez des initiatives à un portefeuille pour les prioriser.",
+  "plafond": {
+    "ok": "{nombre} P1 sur un plafond de {plafond}",
+    "depasse": "{nombre} P1 pour un plafond de {plafond} : {excedent} de trop. L'alerte reste affichée tant que le plafond est dépassé, rien n'est bloqué.",
+    "aria": "Plafond de P1 du portefeuille"
+  },
+  "etat": {
+    "brouillon": "Brouillon enregistré ({id})",
+    "brouillon_ia": "Brouillon enregistré ({id}), proposé par l'assistant : point de départ à relire",
+    "aucun_brouillon": "Aucun brouillon : le classement affiché est le classement en vigueur.",
+    "modifie": "Modifications non enregistrées",
+    "en_attente": "La décision {id} attend la séance du comité : les rangs ne changeront qu'à son acceptation."
+  },
+  "classement": {
+    "titre": "Classement proposé",
+    "aide": "Glissez une ligne par sa poignée, ou utilisez les boutons Monter et Descendre, ou les flèches haut et bas quand la poignée a le focus.",
+    "vide": "Aucune P1 dans ce portefeuille.",
+    "vide_texte": "Promouvez une initiative P2 ou P3 depuis la liste ci-dessous pour la classer.",
+    "annonce_deplacee": "{id} est maintenant en position {position} sur {total}.",
+    "position": "Position",
+    "rang": "Rang",
+    "rang_vigueur": "{avant} → {apres}",
+    "rang_non_classe": "non classée",
+    "initiative": "Initiative",
+    "origine": "Origine",
+    "valeur": "Valeur",
+    "cout": "Coût",
+    "periode": "Période",
+    "dependances": "Dépendances",
+    "adherence": "Adhérence",
+    "bloquantes": "Décisions bloquantes",
+    "wsjf": "WSJF",
+    "actions": "Actions"
+  },
+  "ligne": {
+    "poignee": "Déplacer {id}",
+    "monter": "Monter {id}",
+    "descendre": "Descendre {id}",
+    "declasser": "Déclasser {id} en",
+    "declasser_option": "Déclasser en {priorite}",
+    "declasser_choix": "Déclasser…",
+    "noter": "Noter le WSJF de {id}",
+    "fermer_notes": "Fermer les notes de {id}",
+    "periode": "{debut} à {fin}",
+    "periode_vide": "non placée",
+    "dependances": "{recues} reçue(s), {emises} émise(s)",
+    "cout": "{build} + {run} par an",
+    "cout_vide": "non chiffré",
+    "valeur_vide": "non renseignée",
+    "wsjf_vide": "non noté",
+    "wsjf_score": "{score}",
+    "wsjf_detail": "Coût du retard {cout}",
+    "suggere": "Rang {n} selon le WSJF"
+  },
+  "nature": {
+    "gain_financier": "Gain financier",
+    "cout_evite": "Coût évité",
+    "risque_reduit": "Risque réduit",
+    "reglementaire": "Réglementaire",
+    "productivite": "Productivité",
+    "croissance": "Croissance",
+    "qualitatif": "Qualitatif"
+  },
+  "wsjf": {
+    "titre": "Notes du WSJF",
+    "aide": "Le score est calculé : (valeur métier + urgence + réduction de risque) / taille. Il propose un ordre, il ne décide pas.",
+    "valeurMetier": "Valeur métier",
+    "urgence": "Urgence",
+    "reductionRisque": "Réduction de risque",
+    "taille": "Taille",
+    "non_note": "—",
+    "enregistrer": "Enregistrer les notes",
+    "effacer": "Effacer",
+    "enregistre": "Notes du WSJF de {id} enregistrées.",
+    "ordre": "Ordre suggéré par le WSJF (jamais décisif) : {ids}"
+  },
+  "alerte": {
+    "titre": "Alertes du classement",
+    "aucune": "Aucune alerte sur ce classement.",
+    "classee_avant_prerequis": "{id} est classée avant son prérequis {avec}",
+    "conflit_cote_a_cote": "{id} et {avec} sont en conflit et se chevauchent : elles sont classées côte à côte",
+    "rang_hors_p1": "Rang porté par une initiative qui n'est pas P1",
+    "rang_en_double": "Rang partagé avec une autre P1"
+  },
+  "changements": {
+    "titre": "Changements par rapport au classement en vigueur",
+    "aucun": "Aucun changement.",
+    "classee": "{id} est classée au rang {apres}",
+    "monte": "{id} monte du rang {avant} au rang {apres}",
+    "descend": "{id} descend du rang {avant} au rang {apres}",
+    "promue": "{id} est promue en P1, au rang {apres}",
+    "declassee": "{id} est déclassée de P1 en {priorite}"
+  },
+  "declassees": {
+    "titre": "Déclassées dans ce brouillon",
+    "remettre": "Remettre {id} en P1"
+  },
+  "autres": {
+    "titre": "P2 et P3",
+    "intro": "Les P2 et P3 se classent librement, sans décision. Promouvoir une initiative en P1 l'ajoute au classement proposé.",
+    "vide": "Aucune initiative P2 ou P3.",
+    "promouvoir": "Promouvoir {id} en P1",
+    "priorite": "Priorité de {id}",
+    "enregistre": "Priorité de {id} enregistrée."
+  },
+  "actions": {
+    "enregistrer": "Enregistrer le brouillon",
+    "valider": "Valider le brouillon",
+    "reinitialiser": "Revenir au classement en vigueur",
+    "proposer_ia": "Proposer un classement (assistant)",
+    "rediger_ia": "Rédiger l'argumentaire (assistant)",
+    "enregistre": "Brouillon enregistré ({id}).",
+    "valide": "Décision {id} soumise au comité du portefeuille.",
+    "ia_propose": "Classement proposé par l'assistant, à relire : il n'a aucun effet tant que le comité ne l'a pas accepté.",
+    "ia_indisponible": "L'assistant n'est pas disponible : classez à la main, rien d'autre n'est affecté.",
+    "ia_redige": "Argumentaire rédigé par l'assistant, à relire.",
+    "en_cours": "En cours…"
+  },
+  "decision": {
+    "voir": "Voir la décision {id}"
+  },
+  "glyphe": {
+    "poignee": "⠿",
+    "alerte": "⚠",
+    "haut": "↑",
+    "bas": "↓",
+    "fermer": "×"
+  }
 }
