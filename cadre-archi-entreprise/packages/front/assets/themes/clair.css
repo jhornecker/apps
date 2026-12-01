@@ -23,14 +23,15 @@
   --statut-ecart: #c93c3c;
   --statut-derogation: #7c4dce;
   --statut-brouillon: #8a93a3;
-  /* Teintes d'origine des initiatives (L4-E01) : le rang de l'origine dans le paramétrage choisit la teinte ; 0 = neutre (inconnue). */
+  /* Teintes d'origine des initiatives (L4-E01) : le rang de l'origine dans le paramétrage choisit la teinte ; 0 = neutre (inconnue).
+   Dans l'ordre par défaut (métier, architecture, technique, modernisation, réglementaire) : bleu, violet, gris, orange, vert, comme les maquettes de planification (L4-E04). */
   --origine-0: #8a93a3;
   --origine-1: #2f5bea;
-  --origine-2: #0e8f8f;
-  --origine-3: #b5651d;
-  --origine-4: #c2338a;
-  --origine-5: #5b7f2b;
-  --origine-6: #6b5bd6;
+  --origine-2: #7a5acf;
+  --origine-3: #5d6678;
+  --origine-4: #cc7414;
+  --origine-5: #1f8a63;
+  --origine-6: #0e8f8f;
 }
 *,
 *::before,

@@ -148,7 +148,7 @@ export const insightsSimplifies = (e: EntreeInsightsSimplifies): { readonly band
   if (e.adherencesAQualifier > 0) bandeau.push({ code: 'adherences_a_qualifier', ton: 'info', params: { n: e.adherencesAQualifier } })
   const premier = e.chevauchements[0]
   if (premier !== undefined) {
-    bandeau.push({ code: 'adherence_chevauchement', ton: 'alerte', params: { n: e.chevauchements.length, a: premier.a, b: premier.b, trimestre: premier.trimestre, elements: premier.elements } })
+    bandeau.push({ code: 'adherence_chevauchement', ton: 'info', params: { n: e.chevauchements.length, a: premier.a, b: premier.b, trimestre: premier.trimestre, elements: premier.elements } })
   }
   const fin = e.unites.map((u) => indexDe(u.debut) + u.duree - 1).sort((a, b) => b - a)[0]
   if (fin !== undefined) bandeau.push({ code: 'fin_du_plan', ton: 'neutre', params: { trimestre: trimestreDe(fin) } })
@@ -164,7 +164,7 @@ export const insightsSimplifies = (e: EntreeInsightsSimplifies): { readonly band
     const trou = e.fenetre.trimestres.find((t, i) => indexDe(t) >= debut && indexDe(t) < (fin ?? 0) && o.enParallele[i] === 0)
     if (trou !== undefined) lecture.push({ code: 'trou', ton: 'info', params: { trimestre: trou } })
   }
-  for (const c of e.chevauchements.slice(0, 3)) lecture.push({ code: 'adherence_chevauchement', ton: 'alerte', params: { n: 1, a: c.a, b: c.b, trimestre: c.trimestre, elements: c.elements } })
+  for (const c of e.chevauchements.slice(0, 3)) lecture.push({ code: 'adherence_chevauchement', ton: 'info', params: { n: 1, a: c.a, b: c.b, trimestre: c.trimestre, elements: c.elements } })
   return { bandeau, lecture }
 }
 
