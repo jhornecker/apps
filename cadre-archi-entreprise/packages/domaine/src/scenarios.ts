@@ -36,7 +36,11 @@ const clos = (statut: LotInitiative['statut']): boolean => statut === 'livre' ||
 export const lotsDuPortefeuille = (initiatives: readonly InitiativeScenario[], portefeuille: string): readonly LotPlacable[] =>
   initiatives
     .filter((i) => i.portefeuille === portefeuille)
-    .toSorted((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .toSorted((a, b) => {
+      if (a.id < b.id) return -1
+      if (a.id > b.id) return 1
+      return 0
+    })
     .flatMap(lotsDeInitiative)
     .filter((l) => !clos(l.statut))
 

@@ -279,12 +279,10 @@ export const gererActionRevue =
       if (entree.operation !== 'ajouter' && (!Number.isInteger(entree.index) || entree.index < 0 || entree.index >= actuelles.length)) {
         return err(validation('index', 'action_introuvable'))
       }
-      const actions: readonly ActionRevue[] =
-        entree.operation === 'ajouter'
-          ? [...actuelles, entree.action]
-          : entree.operation === 'modifier'
-            ? actuelles.map((a, i) => (i === entree.index ? entree.action : a))
-            : actuelles.filter((_, i) => i !== entree.index)
+      let actions: readonly ActionRevue[]
+      if (entree.operation === 'ajouter') actions = [...actuelles, entree.action]
+      else if (entree.operation === 'modifier') actions = actuelles.map((a, i) => (i === entree.index ? entree.action : a))
+      else actions = actuelles.filter((_, i) => i !== entree.index)
       const prepare = await preparer(deps, { ...revue.valeur, actions }, auteur)
       if (!prepare.ok) return prepare
       if (JSON.stringify(prepare.valeur.type === 'instance' ? prepare.valeur.actions : []) === JSON.stringify(actuelles)) return ok(revue.valeur)

@@ -6,7 +6,11 @@ import type { StatutLot } from './lots.ts'
 // Fonctions **pures et déterministes** : jamais le LLM. Même entrée, même sortie ; les ex æquo se départagent par ID de lot.
 
 const EPS = 1e-9
-const comparer = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+const comparer = (a: string, b: string): number => {
+  if (a < b) return -1
+  if (a > b) return 1
+  return 0
+}
 
 export type PredecesseurLot = { readonly cle: string; readonly nature: 'fin_debut' | 'debut_debut' | 'livrable' }
 
@@ -146,8 +150,13 @@ export const lisser = (e: EntreeLissage): ResultatLissage => {
   // 1 et 2. Ordre de liste : classement, date souhaitée, ID ; un lot n'est placé qu'après ses prédécesseurs du périmètre.
   const restants = e.lots.filter((l) => !places.has(l.cle))
   const parCle = new Map(e.lots.map((l) => [l.cle, l]))
+  const parSouhait = (a: LotLissable, b: LotLissable): number => {
+    if (a.souhaite === null) return b.souhaite === null ? 0 : 1
+    if (b.souhaite === null) return -1
+    return indexDe(a.souhaite) - indexDe(b.souhaite)
+  }
   const ordre = (a: LotLissable, b: LotLissable): number =>
-    a.classement - b.classement || (a.souhaite === null ? (b.souhaite === null ? 0 : 1) : b.souhaite === null ? -1 : indexDe(a.souhaite) - indexDe(b.souhaite)) || comparer(a.cle, b.cle)
+    a.classement - b.classement || parSouhait(a, b) || comparer(a.cle, b.cle)
   const enAttente = new Set(restants.map((l) => l.cle))
   const prets = (l: LotLissable): boolean => l.predecesseurs.every((p) => !enAttente.has(p.cle) || p.cle === l.cle)
   let garde = restants.length + 1

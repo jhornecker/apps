@@ -55,7 +55,11 @@ const COULEUR_COUVERTURE: Readonly<Record<Couverture, CouleurStatut>> = {
 const COULEUR_TIME: Readonly<Record<CodeTime, CouleurStatut>> = { invest: 'conforme', tolerate: 'derogation', migrate: 'attente', eliminate: 'ecart' }
 
 /** Gaps ouverts : aucun, un, deux ou plus. */
-export const niveauGaps = (n: number): 'aucun' | 'un' | 'plusieurs' => (n <= 0 ? 'aucun' : n === 1 ? 'un' : 'plusieurs')
+export const niveauGaps = (n: number): 'aucun' | 'un' | 'plusieurs' => {
+  if (n <= 0) return 'aucun'
+  if (n === 1) return 'un'
+  return 'plusieurs'
+}
 const COULEUR_GAPS = { aucun: 'conforme', un: 'attente', plusieurs: 'ecart' } as const satisfies Record<string, CouleurStatut>
 
 /** Couleur (parmi les cinq couleurs de statut, identiques dans tous les thèmes) d'une cellule selon le mode choisi. */

@@ -19,7 +19,10 @@ export const trimestreDe = (i: number): Trimestre => `${String(Math.floor(i / 4)
 /** Plus petite période qui contient toutes les périodes données (`null` si aucune). */
 export const periodeEnglobante = (periodes: readonly Periode[]): Periode | null =>
   periodes.reduce<Periode | null>(
-    (acc, p) => (acc === null ? p : { debut: indexDe(acc.debut) <= indexDe(p.debut) ? acc.debut : p.debut, fin: indexDe(acc.fin) >= indexDe(p.fin) ? acc.fin : p.fin }),
+    (acc, p) => {
+      if (acc === null) return p
+      return { debut: indexDe(acc.debut) <= indexDe(p.debut) ? acc.debut : p.debut, fin: indexDe(acc.fin) >= indexDe(p.fin) ? acc.fin : p.fin }
+    },
     null,
   )
 
@@ -92,6 +95,9 @@ export const consoliderInitiative = (initiative: InitiativeConsolidable, context
   const periodes = actifs.flatMap((l) => (l.periode === null ? [] : [l.periode]))
   const periode: Periode | null = periodeEnglobante(periodes)
   const demarre = actifs.some((l) => l.statut === 'en_cours' || l.statut === 'livre')
-  const etat: EtatExecution = actifs.length > 0 && livres === actifs.length ? 'livree' : demarre ? 'en_cours' : 'non_demarree'
+  let etat: EtatExecution
+  if (actifs.length > 0 && livres === actifs.length) etat = 'livree'
+  else if (demarre) etat = 'en_cours'
+  else etat = 'non_demarree'
   return { lots, implicite, periode, avancement: { livres, total: actifs.length }, etat, alerte: pireAlerte(actifs.map((l) => l.alerte)) }
 }

@@ -47,7 +47,9 @@ export const formaterChamp = (c: ChampVue, o: OutilsFormat): string => {
       const [champ = '', valeur = ''] = String(v).split('|')
       const nom = o.te(`code.lien_champ.${champ}`) ? o.t(`code.lien_champ.${champ}`) : champ
       const cle = `code.lien_valeur.${valeur}`
-      const val = valeur === '' ? o.t('fiche.valeur_manquante') : o.te(cle) ? o.t(cle) : valeur
+      let val = valeur
+      if (valeur === '') val = o.t('fiche.valeur_manquante')
+      else if (o.te(cle)) val = o.t(cle)
       return `${nom} : ${val}`
     }
     case 'texte':

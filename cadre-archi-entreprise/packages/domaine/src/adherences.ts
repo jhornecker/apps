@@ -133,7 +133,11 @@ export type AdherenceDetectee = {
 
 const FINAUX: ReadonlySet<string> = new Set(['cloturee', 'abandonnee'])
 
-const comparer = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0)
+const comparer = (x: string, y: string): number => {
+  if (x < y) return -1
+  if (x > y) return 1
+  return 0
+}
 
 export { comparerIds } from './ordre-ids.ts'
 

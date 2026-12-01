@@ -22,8 +22,11 @@ export type ModeCreation = (typeof MODES_CREATION)[number]
 export const couleurStatutScenario = (statut: string): CouleurStatut => couleurStatut('scenario', statut)
 
 /** Statuts qu'un clic peut poser sur un scénario : jamais `elu` (il vient de l'acceptation d'une décision de planification). */
-export const statutsScenarioAtteignables = (statut: string): readonly ('brouillon' | 'soumis' | 'archive')[] =>
-  statut === 'brouillon' ? ['soumis', 'archive'] : statut === 'soumis' ? ['brouillon', 'archive'] : []
+export const statutsScenarioAtteignables = (statut: string): readonly ('brouillon' | 'soumis' | 'archive')[] => {
+  if (statut === 'brouillon') return ['soumis', 'archive']
+  if (statut === 'soumis') return ['brouillon', 'archive']
+  return []
+}
 
 /**
  * Trimestres proposés à la saisie : `n` trimestres consécutifs à partir de celui de `depart` (année et trimestre courants), plus
@@ -81,4 +84,8 @@ export type ComparaisonApi = {
 }
 
 /** Écart signé en trimestres, pour l'affichage (« +2 », « −1 ») : le calcul est celui du serveur. */
-export const ecartSigne = (n: number): string => (n > 0 ? `+${String(n)}` : n < 0 ? `−${String(Math.abs(n))}` : '0')
+export const ecartSigne = (n: number): string => {
+  if (n > 0) return `+${String(n)}`
+  if (n < 0) return `−${String(Math.abs(n))}`
+  return '0'
+}

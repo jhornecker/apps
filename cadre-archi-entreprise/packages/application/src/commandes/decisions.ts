@@ -219,7 +219,9 @@ export const deciderAdr =
       }
       if (!estDecidable(adr.valeur)) return err({ code: 'etat_incompatible', id: adr.valeur.id, statut: adr.valeur.statut })
 
-      const vers = issue === 'accepte' ? 'acceptee' : issue === 'refuse' ? 'rejetee' : adr.valeur.statut
+      let vers = adr.valeur.statut
+      if (issue === 'accepte') vers = 'acceptee'
+      else if (issue === 'refuse') vers = 'rejetee'
       const passage = verifierTransition('decision', adr.valeur.statut, vers)
       if (!passage.ok) return passage
       const aujourdhui = deps.horloge.aujourdhui()

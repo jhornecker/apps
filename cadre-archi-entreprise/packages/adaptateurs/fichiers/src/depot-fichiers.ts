@@ -155,7 +155,11 @@ export class DepotFichiers implements DepotObjets {
       if (date === undefined || auteur === undefined) continue
       versions.push({ id, ref, date: date.replace(/T(\d{2})-(\d{2})-(\d{2})/, 'T$1:$2:$3'), auteur, horsApplication: hors !== undefined, n: Number(n ?? 1) })
     }
-    versions.sort((a, b) => (a.date === b.date ? a.n - b.n : a.date < b.date ? -1 : 1))
+    versions.sort((a, b) => {
+      if (a.date === b.date) return a.n - b.n
+      if (a.date < b.date) return -1
+      return 1
+    })
     return versions.map((v) => ({ id: v.id, ref: v.ref, date: v.date, auteur: v.auteur, horsApplication: v.horsApplication }))
   }
 

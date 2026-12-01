@@ -167,7 +167,8 @@ export const modifierProposition =
     if ('erreur' in nouvelle) return err(validation(nouvelle.erreur.chemin ?? '', nouvelle.erreur.code))
     const ecrit = await majConversation(deps, utilisateur.id, id.data, (c) => {
       const p = trouver(c, courante.id)
-      return p?.statut === 'en_attente' && egal(p.jeton, entree.jeton) ? ok(remplacer(c, nouvelle.proposition)) : err(p === undefined ? { code: 'objet_introuvable', id: courante.id } : dejaFait(p))
+      if (p?.statut === 'en_attente' && egal(p.jeton, entree.jeton)) return ok(remplacer(c, nouvelle.proposition))
+      return err(p === undefined ? { code: 'objet_introuvable', id: courante.id } : dejaFait(p))
     })
     return ecrit.ok ? ok(vueProposition(nouvelle.proposition)) : ecrit
   }

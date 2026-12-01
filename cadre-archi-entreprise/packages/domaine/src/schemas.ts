@@ -192,7 +192,8 @@ export const disposer = (source: Pick<SourceSchema, 'niveau' | 'elements' | 'rel
   const cadre = niveau === 'c2'
   const hInterne = Math.max(0, ...colonnes.map((c) => haut(c.length))) + (cadre ? 2 * PAD + BANDEAU : 0)
   const contenu = Math.max(haut(gauche.length), haut(droite.length), hInterne)
-  const lInterne = nbCouches === 0 ? 0 : nbCouches * L + (nbCouches - 1) * ECART_X + (cadre ? 2 * PAD : 0)
+  const margeCadre = cadre ? 2 * PAD : 0
+  const lInterne = nbCouches === 0 ? 0 : nbCouches * L + (nbCouches - 1) * ECART_X + margeCadre
 
   const noeuds: NoeudDispose[] = []
   const poser = (e: ElementSchema, x: number, y: number): void => {

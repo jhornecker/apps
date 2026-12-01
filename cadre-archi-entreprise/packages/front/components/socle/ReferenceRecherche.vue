@@ -173,7 +173,11 @@ const dateLongue = (iso: string): string => {
   const [a, m, j] = iso.split('-').map(Number)
   return a === undefined || m === undefined || j === undefined ? iso : d(new Date(a, m - 1, j), 'long')
 }
-const instance = (code: string): string => (te(`choix.instance.${code}`) ? t(`choix.instance.${code}`) : te(`code.type_instance.${code}`) ? t(`code.type_instance.${code}`) : code)
+const instance = (code: string): string => {
+  if (te(`choix.instance.${code}`)) return t(`choix.instance.${code}`)
+  if (te(`code.type_instance.${code}`)) return t(`code.type_instance.${code}`)
+  return code
+}
 </script>
 
 <template>

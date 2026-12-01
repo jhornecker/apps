@@ -120,8 +120,10 @@ export const corrigerObjetImporte =
       const contexte = contexteLot(objets)
       const existants = await lireExistants(deps.depot)
       const parametrage = await lireParametrage(deps)
-      const reevalues = objets.map((o) =>
-        o.statut === 'a_revoir' ? { ...o, ...evaluer(o.cle, o.type, o.brut, contexte, existants, o.origine, parametrage), ...(o.origine === 'assistant' ? { signaux: signauxMisAJour(o) } : {}) } : o,
+      const reevalues = objets.map((o) => {
+        if (o.statut === 'a_revoir') return { ...o, ...evaluer(o.cle, o.type, o.brut, contexte, existants, o.origine, parametrage), ...(o.origine === 'assistant' ? { signaux: signauxMisAJour(o) } : {}) }
+        return o
+      },
       )
       await deps.preparation.ecrire({ ...lot.valeur, objets: reevalues })
       return ok(reevalues.find((o) => o.cle === corrige.cle) ?? corrige)
@@ -367,7 +369,12 @@ export const fusionnerObjetImporte =
       if (!existant.ok) return existant
       const cible = existant.valeur
       // Mêmes verrous que les commandes directes : une règle retirée, une initiative close ou abandonnée ne se modifient plus.
-      const final = cible.type === 'regle' ? refuserSiFinal(cible, ['retiree']) : cible.type === 'initiative' ? refuserSiFinal(cible, ['cloturee', 'abandonnee']) : ok(null)
+      const verrouFinal = () => {
+        if (cible.type === 'regle') return refuserSiFinal(cible, ['retiree'])
+        if (cible.type === 'initiative') return refuserSiFinal(cible, ['cloturee', 'abandonnee'])
+        return ok(null)
+      }
+      const final = verrouFinal()
       if (!final.ok) return final
       // La ligne du fichier désigne l'objet qu'elle fusionne : un autre ID (donc une autre famille de règle) est refusé.
       if (!assistant && lu.id !== cible.id) return err(validation('id', 'id_different'))

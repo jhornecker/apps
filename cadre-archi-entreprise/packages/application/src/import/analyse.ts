@@ -21,7 +21,11 @@ export const lireExistants = async (depot: DepotObjets): Promise<Existants> => {
   return m
 }
 
-const enTexte = (c: Cellule | undefined): string => (c === null || c === undefined ? '' : typeof c === 'string' ? c.trim() : String(c))
+const enTexte = (c: Cellule | undefined): string => {
+  if (c === null || c === undefined) return ''
+  if (typeof c === 'string') return c.trim()
+  return String(c)
+}
 
 /** Index du lot (ID et titres normalisés) : évite de comparer chaque ligne à toutes les autres. */
 export type ContexteLot = {

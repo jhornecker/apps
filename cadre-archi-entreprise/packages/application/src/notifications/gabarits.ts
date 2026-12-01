@@ -22,7 +22,11 @@ type Libelles = {
   readonly pied: string
 }
 
-const jours = (n: number): string => (n === 0 ? "aujourd'hui" : n === 1 ? 'demain' : `dans ${String(n)} jours`)
+const jours = (n: number): string => {
+  if (n === 0) return "aujourd'hui"
+  if (n === 1) return 'demain'
+  return `dans ${String(n)} jours`
+}
 
 /** Gabarits par langue ; seul `fr` au MVP. Ajouter une langue = ajouter une entrée ici. */
 const LIBELLES: Readonly<Record<string, Libelles>> = {

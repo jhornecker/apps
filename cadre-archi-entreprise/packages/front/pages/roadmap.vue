@@ -203,7 +203,11 @@ const libelleOrigine = (code: string): string => (te(`code.origine.${code}`) ? t
 const alertesChoix = computed(() => (vue.value?.bandes ?? []).filter((b) => b.alerte !== null).map((b) => t('roadmap.composition.choix_invalide', { portefeuille: libelle(b.portefeuille) })))
 const horsFenetre = computed(() => (vue.value?.bandes ?? []).reduce((s, b) => s + b.horsFenetre, 0))
 const filtre = computed(() => vue.value !== undefined && (vue.value.filtres.origine !== null || vue.value.filtres.maturite !== null || vue.value.filtres.priorite !== null))
-const insights = computed(() => (vue.value === undefined ? { bandeau: [], lecture: [] } : vueEcran.value === 'dependances' ? vue.value.insights.dependances : vue.value.insights.simplifiee))
+const insights = computed(() => {
+  if (vue.value === undefined) return { bandeau: [], lecture: [] }
+  if (vueEcran.value === 'dependances') return vue.value.insights.dependances
+  return vue.value.insights.simplifiee
+})
 /** La phrase « X est au centre » se lit sous la matrice des flux, pas dans la lecture. */
 const phraseCentre = computed<InsightApi | null>(() => vue.value?.insights.dependances.lecture.find((i) => i.code === 'flux_centre') ?? null)
 const lecture = computed(() => (vueEcran.value === 'dependances' ? insights.value.lecture.filter((i) => i.code !== 'flux_centre') : insights.value.lecture))

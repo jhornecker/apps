@@ -72,13 +72,19 @@ const TITRE_EXPLICATION = '## Explication des décalages'
 export type ResultatDecisionLissage = { readonly decision: Decision; readonly mode: 'propose' | 'indisponible' }
 
 /** Faits calculés par le code : pour chaque lot du scénario lissé, sa date souhaitée, son début et son retard (jamais rédigé par l'IA). */
+const texteDecalage = (retard: number | null): string => {
+  if (retard === null) return ''
+  if (retard === 0) return ', sans décalage'
+  return `, décalé de ${String(retard)} trimestre(s)`
+}
+
 const faitsDecalages = (s: Scenario, lignes: readonly { cle: string; titre: string; souhaite: Trimestre | null }[]): string => {
   const placements = new Map(s.placements.map((p) => [p.lot as string, p]))
   const l = lignes.flatMap((x) => {
     const p = placements.get(x.cle)
     if (p === undefined) return []
     const retard = x.souhaite === null ? null : Math.max(0, indexDe(p.debut) - indexDe(x.souhaite))
-    return [`- ${x.cle} · ${x.titre} : souhaité ${x.souhaite ?? 'sans date'}, placé ${p.debut} (${String(p.duree)} trimestre(s))${retard === null ? '' : retard === 0 ? ', sans décalage' : `, décalé de ${String(retard)} trimestre(s)`}`]
+    return [`- ${x.cle} · ${x.titre} : souhaité ${x.souhaite ?? 'sans date'}, placé ${p.debut} (${String(p.duree)} trimestre(s))${texteDecalage(retard)}`]
   })
   return `## Faits calculés\n\n${l.length === 0 ? 'Aucun lot placé.' : l.join('\n')}\n`
 }

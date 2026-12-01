@@ -30,7 +30,11 @@ export type LigneChaine = {
   readonly tailleChaine: number
 }
 
-const comparer = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+const comparer = (a: string, b: string): number => {
+  if (a < b) return -1
+  if (a > b) return 1
+  return 0
+}
 
 const fin = (l: Pick<LotChaine, 'debut' | 'duree'>): number => indexDe(l.debut) + l.duree - 1
 

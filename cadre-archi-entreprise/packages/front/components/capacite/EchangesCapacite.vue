@@ -26,7 +26,11 @@ const retenus = ref<string[]>([])
 watch(() => props.apercu, (a) => {
   retenus.value = a === null ? [] : a.ecarts.map((e) => e.id)
 }, { immediate: true })
-const valeur = (v: string | number | null): string => (v === null ? t('capacite.echanges.vide') : typeof v === 'number' ? n(v) : v)
+const valeur = (v: string | number | null): string => {
+  if (v === null) return t('capacite.echanges.vide')
+  if (typeof v === 'number') return n(v)
+  return v
+}
 const basculer = (id: string): void => {
   retenus.value = retenus.value.includes(id) ? retenus.value.filter((x) => x !== id) : [...retenus.value, id]
 }

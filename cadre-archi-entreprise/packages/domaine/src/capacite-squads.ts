@@ -10,7 +10,11 @@ import { cleClassement, type Priorite } from './priorisation.ts'
 // Hypothèse : **un lot est porté par une seule squad** (une squad ne monte à son extension que si aucune n'a la place en nominal). Rien ne bloque : tout écart est une alerte.
 
 const EPS = 1e-9
-const comparer = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+const comparer = (a: string, b: string): number => {
+  if (a < b) return -1
+  if (a > b) return 1
+  return 0
+}
 
 export type LienRelais = { readonly source: string; readonly cible: string }
 
@@ -214,7 +218,12 @@ export const repartirParSquad = (e: EntreeRepartition): RepartitionSquads => {
         const c = charge[i]?.[q] ?? 0
         const nominal = s.nominal[q] ?? 0
         const etendue = s.etendue[q] ?? 0
-        return { trimestre: t, charge: arrondi2(c), nominal: arrondi2(nominal), etendue: arrondi2(etendue), etat: etendue <= EPS ? 'absente' : c <= nominal + EPS ? 'nominal' : c <= etendue + EPS ? 'etendu' : 'ne_rentre_pas' }
+        let etat: TrimestreSquad['etat']
+        if (etendue <= EPS) etat = 'absente'
+        else if (c <= nominal + EPS) etat = 'nominal'
+        else if (c <= etendue + EPS) etat = 'etendu'
+        else etat = 'ne_rentre_pas'
+        return { trimestre: t, charge: arrondi2(c), nominal: arrondi2(nominal), etendue: arrondi2(etendue), etat }
       }),
       blocs,
     }

@@ -70,7 +70,8 @@ const annuler = (): void => {
 }
 const touche = (e: KeyboardEvent, index: number): void => {
   if (!props.modifiable) return
-  const sens = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
+  const sensBas = e.key === 'ArrowDown' ? 1 : 0
+  const sens = e.key === 'ArrowUp' ? -1 : sensBas
   if (sens === 0) return
   e.preventDefault()
   const apres = decalerDansListe(props.lignes.map((l) => l.id), index, sens)

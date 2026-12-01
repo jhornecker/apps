@@ -66,7 +66,7 @@ type SeanceAgenda = Pick<Instance, 'id' | 'typeInstance' | 'portefeuille' | 'sta
 export const agendaInstance = <T extends SeanceAgenda>(seances: readonly T[], filtre: { readonly typeInstance: TypeInstance; readonly portefeuille?: string | null }): readonly T[] =>
   seances
     .filter((s) => s.typeInstance === filtre.typeInstance && (filtre.portefeuille == null || s.portefeuille === null || s.portefeuille === filtre.portefeuille))
-    .toSorted((a, b) => compareDatesIso(a.date, b.date) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .toSorted((a, b) => compareDatesIso(a.date, b.date) || Number(a.id > b.id) - Number(a.id < b.id))
 
 /**
  * Prochaine séance d'une décision soumise : la première séance **planifiée** (l'ordre du jour n'est pas encore validé), datée

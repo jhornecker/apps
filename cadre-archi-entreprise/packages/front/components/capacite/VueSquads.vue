@@ -43,8 +43,11 @@ const etiquette = (b: BlocSquadApi): string =>
 const place = (b: BlocSquadApi) => placeDansFenetre(trimestres.value, b.debut, b.duree)
 
 const nomSquad = (l: LigneSquadApi): string => (l.origine === 'enveloppe' ? t('capacite.squads.squad', { n: l.numero }) : l.code)
-const sousTitre = (l: LigneSquadApi): string =>
-  l.empruntee ? t('capacite.squads.squad_sous_empruntee') : l.origine === 'enveloppe' ? t('capacite.squads.squad_sous_enveloppe') : t(`capacite.squads.squad_sous_${l.etat ?? 'engagee'}`)
+const sousTitre = (l: LigneSquadApi): string => {
+  if (l.empruntee) return t('capacite.squads.squad_sous_empruntee')
+  if (l.origine === 'enveloppe') return t('capacite.squads.squad_sous_enveloppe')
+  return t(`capacite.squads.squad_sous_${l.etat ?? 'engagee'}`)
+}
 const pourcentage = (v: number | null): string => (v === null ? t('capacite.bande_transverse.sans_capacite') : n(Math.round(v * 100)))
 const titreOccupation = (l: LigneSquadApi): string => t('capacite.squads.occupation_titre', { pourcentage: pourcentage(l.occupation), pic: pourcentage(l.pic) })
 /** Trimestres où une squad du scénario n'existe pas encore (ou plus) : fond hachuré. */

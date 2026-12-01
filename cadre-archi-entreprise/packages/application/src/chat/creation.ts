@@ -134,7 +134,12 @@ export const decrireType = (type: TypeObjet): ChampDecrit[] => {
   const json = z.toJSONSchema(SCHEMAS[type], { io: 'input', unrepresentable: 'any' }) as { properties?: Record<string, Record<string, unknown>>; required?: string[] }
   return Object.entries(json.properties ?? {}).map(([nom, p]) => {
     const choix = (p['enum'] as string[] | undefined) ?? ((p['anyOf'] as Record<string, unknown>[] | undefined)?.find((x) => Array.isArray(x['enum']))?.['enum'] as string[] | undefined) ?? (p['const'] === undefined ? undefined : [String(p['const'])])
-    const genre: ChampDecrit['genre'] = choix !== undefined ? 'choix' : p['type'] === 'integer' || p['type'] === 'number' ? 'nombre' : p['type'] === 'array' ? 'liste' : LONGS.has(nom) ? 'texte_long' : 'texte'
+    let genre: ChampDecrit['genre']
+    if (choix !== undefined) genre = 'choix'
+    else if (p['type'] === 'integer' || p['type'] === 'number') genre = 'nombre'
+    else if (p['type'] === 'array') genre = 'liste'
+    else if (LONGS.has(nom)) genre = 'texte_long'
+    else genre = 'texte'
     return { nom, genre, obligatoire: json.required?.includes(nom) === true, ...(choix === undefined ? {} : { choix }) }
   })
 }
@@ -160,7 +165,11 @@ type DepsLecture = { depot: DepotObjets; index: Index }
 const PLACEHOLDER: Record<TypeObjet, string> = { regle: 'REG-XXX-99', enjeu: 'ENJ-99', capacite: 'CAP-99', gap: 'G-99', application: 'APP-999', initiative: 'INI-999', decision: 'DEC-999', instance: 'INS-99', nc: 'NC-999', scenario: 'SCN-999' }
 const NIVEAUX = NiveauCapacite.options
 
-const valeurs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : typeof v === 'string' ? [v] : [])
+const valeurs = (v: unknown): string[] => {
+  if (Array.isArray(v)) return v.filter((x): x is string => typeof x === 'string')
+  if (typeof v === 'string') return [v]
+  return []
+}
 
 /** Parcourt les références d'un objet : champs puis liens, avec le type de cible attendu. */
 const referencesDe = (obj: ObjetPropose): { chemin: string; valeur: string; types: readonly TypeObjet[] }[] => {
@@ -264,6 +273,12 @@ export const resoudre = (obj: ObjetPropose, ids: ReadonlyMap<string, string>): V
 }
 
 /** Carte de synthèse : tout ce que le code montre à l'humain avant confirmation (jamais un texte du modèle hors des champs eux-mêmes). */
+const texteDeChamp = (brut: ObjetPropose['champs'][string] | undefined): string => {
+  if (Array.isArray(brut)) return brut.map((x) => (typeof x === 'string' ? x : `${x.regle} (${x.action})`)).join(', ')
+  if (brut === null || brut === undefined) return ''
+  return String(brut)
+}
+
 export const synthetiser = async (
   objets: readonly ObjetPropose[], v: Extract<Verification, { ok: true }>, entrees: { depot: DepotObjets; utilisateur: string; fondee: boolean; fichiersConnus: ReadonlySet<string> },
 ): Promise<SyntheseObjet[]> =>
@@ -271,7 +286,7 @@ export const synthetiser = async (
     const decrit = decrireType(obj.type)
     const champs = decrit.filter((c) => obj.champs[c.nom] !== undefined || c.obligatoire).map((c) => {
       const brut = obj.champs[c.nom]
-      return { nom: c.nom, valeur: Array.isArray(brut) ? brut.map((x) => (typeof x === 'string' ? x : `${x.regle} (${x.action})`)).join(', ') : brut === null || brut === undefined ? '' : String(brut), genre: c.genre, ...(c.choix === undefined ? {} : { choix: c.choix }), obligatoire: c.obligatoire }
+      return { nom: c.nom, valeur: texteDeChamp(brut), genre: c.genre, ...(c.choix === undefined ? {} : { choix: c.choix }), obligatoire: c.obligatoire }
     })
     const liensChamps = Object.keys(REFERENCES[obj.type]).flatMap((c) => valeurs(obj.champs[c]).map((cible) => ({ type: c, cible })))
     const tous = [...liensChamps, ...obj.liens.map((l) => ({ type: l.type, cible: l.cible }))]

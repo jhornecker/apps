@@ -48,7 +48,12 @@ const figer = async (): Promise<void> => {
   }
   occupe.value = true
   try {
-    const corps = props.composition !== '' ? { composition: props.composition } : selectionEnCorps(props.choix).length > 0 ? { selection: selectionEnCorps(props.choix) } : {}
+    const corpsDe = () => {
+      if (props.composition !== '') return { composition: props.composition }
+      if (selectionEnCorps(props.choix).length > 0) return { selection: selectionEnCorps(props.choix) }
+      return {}
+    }
+    const corps = corpsDe()
     const cree = await api.ecrire<{ id: string }>('commandes/creerCliche', 'POST', { motif: motif.value.trim(), ...corps })
     message.value = t('scenarios.cliche.figee', { id: cree.id })
     motif.value = ''
@@ -61,7 +66,12 @@ const figer = async (): Promise<void> => {
 }
 const comparer = async (id: string): Promise<void> => {
   erreur.value = ''
-  const chemin = props.composition !== '' ? `&composition=${encodeURIComponent(props.composition)}` : Object.values(props.choix).some((v) => v !== '') ? `&selection=${encodeURIComponent(selectionEnRequete(props.choix))}` : ''
+  const parametresDe = (): string => {
+    if (props.composition !== '') return `&composition=${encodeURIComponent(props.composition)}`
+    if (Object.values(props.choix).some((v) => v !== '')) return `&selection=${encodeURIComponent(selectionEnRequete(props.choix))}`
+    return ''
+  }
+  const chemin = parametresDe()
   try {
     comparaison.value = await api.lire<ComparaisonApi>(`cliches/${encodeURIComponent(id)}/comparaison?${chemin.slice(1)}`)
   } catch (e) {

@@ -37,7 +37,8 @@ export const contexteLissage = async (
   const externes: Record<string, Placement> = {}
   for (const d of donnees.valeur.resultat.dependances) {
     if (d.cycle !== null || d.cibleResolue === null || d.cibleType === 'decision') continue
-    const sources = d.sourceGenre === 'initiative' ? (lotsDeIni.get(d.sourceInitiative) ?? []) : cles.has(d.source) ? [d.source] : []
+    const sourceSeule = cles.has(d.source) ? [d.source] : []
+    const sources = d.sourceGenre === 'initiative' ? (lotsDeIni.get(d.sourceInitiative) ?? []) : sourceSeule
     const cible = d.cibleResolue
     for (const s of sources) {
       if (s === cible) continue
@@ -54,7 +55,11 @@ export const contexteLissage = async (
     return {
       cle: l.cle, initiative: l.initiative, classement: cleClassement(l.priorite, l.rang), souhaite: souhaite.success ? (souhaite.data) : null,
       statut: l.statut, chargeJh: l.chargeJh, placement: cap.placements[l.cle] ?? null,
-      predecesseurs: (predecesseurs.get(l.cle) ?? []).toSorted((a, b) => (a.cle < b.cle ? -1 : a.cle > b.cle ? 1 : 0)),
+      predecesseurs: (predecesseurs.get(l.cle) ?? []).toSorted((a, b) => {
+        if (a.cle < b.cle) return -1
+        if (a.cle > b.cle) return 1
+        return 0
+      }),
     }
   })
   const gabarit = cap.portefeuille?.gabarits[0] ?? null

@@ -12,7 +12,11 @@ import { cleClassement } from './priorisation.ts'
 // Rien ne bloque : tout écart est une alerte.
 
 const EPS = 1e-9
-const comparer = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+const comparer = (a: string, b: string): number => {
+  if (a < b) return -1
+  if (a > b) return 1
+  return 0
+}
 
 // --- Entrées structurelles (aucun import de l'initiative : seuls ces champs comptent) ---
 
@@ -81,9 +85,10 @@ export const chargerLots = (initiatives: readonly InitiativeCapacite[], p: Pick<
     for (const l of actifs) {
       const propre = chargeJhDe(l, p)
       const charge = propre ?? (unPropre || chargeIni === null ? null : chargeIni / actifs.length)
+      const origineChargeLot = propre === null ? 'repartie' : 'lot'
       sortie.push({
         ...commun, cle: l.id, titreLot: l.titre, implicite: false, statut: l.statut, chargeJh: charge, confiance: l.confiance ?? ini.confiance,
-        origineCharge: charge === null ? null : propre !== null ? 'lot' : 'repartie',
+        origineCharge: charge === null ? null : origineChargeLot,
       })
     }
   }
@@ -139,6 +144,11 @@ export const besoinParTrimestre = (
   }
 }
 
+const niveauConfiance = (m: number): Confiance => {
+  if (m < 1.67) return 'faible'
+  return m < 2.34 ? 'moyenne' : 'haute'
+}
+
 /** Confiance moyenne des tailles utilisées : 1 (faible) à 3 (haute), pondérée par la charge ; `null` sans lot chiffré ni confiance. */
 export const NIVEAU_CONFIANCE: Readonly<Record<Confiance, number>> = { faible: 1, moyenne: 2, haute: 3 }
 export const confianceMoyenne = (lots: readonly Pick<LotChiffre, 'chargeJh' | 'confiance'>[]): { readonly moyenne: number | null; readonly niveau: Confiance | null; readonly lotsPris: number; readonly sansConfiance: number } => {
@@ -147,7 +157,7 @@ export const confianceMoyenne = (lots: readonly Pick<LotChiffre, 'chargeJh' | 'c
   const poids = avec.reduce((s, l) => s + (l.chargeJh ?? 0), 0)
   if (poids <= 0) return { moyenne: null, niveau: null, lotsPris: avec.length, sansConfiance: chiffres.length - avec.length }
   const m = avec.reduce((s, l) => s + (l.chargeJh ?? 0) * NIVEAU_CONFIANCE[l.confiance ?? 'moyenne'], 0) / poids
-  return { moyenne: arrondi2(m), niveau: m < 1.67 ? 'faible' : m < 2.34 ? 'moyenne' : 'haute', lotsPris: avec.length, sansConfiance: chiffres.length - avec.length }
+  return { moyenne: arrondi2(m), niveau: niveauConfiance(m), lotsPris: avec.length, sansConfiance: chiffres.length - avec.length }
 }
 
 // --- Capacité par trimestre ---
@@ -226,8 +236,11 @@ export type LigneAbsorption = {
   readonly inoccupee: number
 }
 
-export const etatDuBesoin = (besoin: number, c: Pick<CapaciteTrimestre, 'nominal' | 'etendue'>): EtatVerdict =>
-  besoin <= c.nominal + EPS ? 'nominal' : besoin <= c.etendue + EPS ? 'etendu' : 'ne_rentre_pas'
+export const etatDuBesoin = (besoin: number, c: Pick<CapaciteTrimestre, 'nominal' | 'etendue'>): EtatVerdict => {
+  if (besoin <= c.nominal + EPS) return 'nominal'
+  if (besoin <= c.etendue + EPS) return 'etendu'
+  return 'ne_rentre_pas'
+}
 
 export const absorber = (besoins: readonly number[], caps: readonly CapaciteTrimestre[]): readonly LigneAbsorption[] =>
   caps.map((c, i) => {

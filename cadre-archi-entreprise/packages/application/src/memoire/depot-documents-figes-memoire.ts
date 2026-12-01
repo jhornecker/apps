@@ -9,7 +9,11 @@ export class DepotDocumentsFigesMemoire<T extends { readonly id: string }> imple
   readonly #documents = new Map<string, T>()
 
   async lister(): Promise<readonly T[]> {
-    return [...this.#documents.values()].toSorted((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map((d) => copie(d))
+    return [...this.#documents.values()].toSorted((a, b) => {
+      if (a.id < b.id) return -1
+      if (a.id > b.id) return 1
+      return 0
+    }).map((d) => copie(d))
   }
 
   async lire(id: string): Promise<T | undefined> {

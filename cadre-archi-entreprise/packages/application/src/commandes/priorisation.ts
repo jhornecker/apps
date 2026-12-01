@@ -29,7 +29,8 @@ const erreurDe = (e: ErreurClassement): ErreurCommande => validation('classement
 /** Section « Argumentaire » d'un corps (texte rédigé par l'assistant), à conserver quand le classement ne change pas. */
 const argumentaireDe = (corps: string): string | null => {
   const i = corps.indexOf(`\n${TITRE_ARGUMENTAIRE}`)
-  const debut = corps.startsWith(TITRE_ARGUMENTAIRE) ? 0 : i === -1 ? -1 : i + 1
+  const apres = i === -1 ? -1 : i + 1
+  const debut = corps.startsWith(TITRE_ARGUMENTAIRE) ? 0 : apres
   return debut === -1 ? null : corps.slice(debut).trimEnd()
 }
 
@@ -93,7 +94,9 @@ const ecrireBrouillon = (
     const existant = brouillonOuvert(d.decisions, portefeuille)
     // Un classement modifié à la main invalide l'argumentaire rédigé pour le précédent ; sans changement, il est conservé.
     const inchange = existant !== undefined && memeClassement(classementDeDecision(existant), c)
-    const argumentaire = assistant !== null ? assistant.argumentaire : inchange && existant !== undefined ? argumentaireDe(existant.corps) : null
+    let argumentaire: string | null
+    if (assistant === null) argumentaire = inchange && existant !== undefined ? argumentaireDe(existant.corps) : null
+    else argumentaire = assistant.argumentaire
     const generePar = assistant !== null || (inchange && existant?.generePar === 'assistant') ? ('assistant' as const) : null
     const corps = corpsPriorisation(d, portefeuille, c, argumentaire)
     const liens = [...(existant?.liens.filter((l) => l.type !== 'priorise') ?? []), ...liensPriorise(d, positions)]

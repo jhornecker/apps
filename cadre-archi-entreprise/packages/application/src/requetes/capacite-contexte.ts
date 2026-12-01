@@ -33,7 +33,8 @@ const appliquerHypotheses = (initiatives: readonly InitiativeCapacite[], h: z.in
   const tailles = new Map((h.tailles ?? []).map((t) => [t.cle as string, t]))
   const poser = <T extends { taille: TailleMacro | null; chargeJh: number | null }>(e: T, cle: string): T => {
     const t = tailles.get(cle)
-    return t === undefined ? e : { ...e, taille: t.taille === undefined ? e.taille : t.taille, chargeJh: t.chargeJh === undefined ? e.chargeJh : t.chargeJh }
+    if (t === undefined) return e
+    return { ...e, taille: t.taille === undefined ? e.taille : t.taille, chargeJh: t.chargeJh === undefined ? e.chargeJh : t.chargeJh }
   }
   return initiatives
     .filter((i) => !exclus.has(i.id))
@@ -79,7 +80,11 @@ export const contexteCapacite = async (
   const parametrage = etat.parametrage
   const portefeuille = parametrage.portefeuilles.find((p) => p.code === scenario.portefeuille) ?? null
   const initiatives = appliquerHypotheses(
-    (await tous(deps.index, 'initiative')).filter((i) => i.portefeuille === scenario.portefeuille).map(versInitiativeCapacite).toSorted((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+    (await tous(deps.index, 'initiative')).filter((i) => i.portefeuille === scenario.portefeuille).map(versInitiativeCapacite).toSorted((a, b) => {
+      if (a.id < b.id) return -1
+      if (a.id > b.id) return 1
+      return 0
+    }),
     h,
   )
   const exclus = new Set<string>(h.exclus ?? [])

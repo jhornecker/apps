@@ -42,7 +42,8 @@ const enregistrer = (): void => {
       if (c.genre === 'liste') continue
       const v = saisies[o.cle]?.[c.nom] ?? c.valeur
       if (v === c.valeur) continue
-      champs[c.nom] = v.trim() === '' ? null : c.genre === 'nombre' ? Number(v) : v
+      if (v.trim() === '') champs[c.nom] = null
+      else champs[c.nom] = c.genre === 'nombre' ? Number(v) : v
     }
     if (Object.keys(champs).length > 0) modifs.push({ cle: o.cle, champs })
   }

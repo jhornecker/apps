@@ -82,8 +82,8 @@ export const planifierPorte =
       if (courante.issue !== null) return err({ code: 'etat_incompatible', id: ini.id, statut: courante.issue })
       const maj: PorteInitiative = {
         ...courante,
-        ...(prevue === undefined ? {} : { prevue: prevue === null ? null : prevue.success ? prevue.data : null }),
-        ...(instance === undefined ? {} : { instance: instance === null ? null : instance.success ? instance.data : null }),
+        ...(prevue === undefined ? {} : { prevue: prevue?.success ? prevue.data : null }),
+        ...(instance === undefined ? {} : { instance: instance?.success ? instance.data : null }),
       }
       return ok({ ...ini, portes: { ...ini.portes, [porte.data.porte]: maj } })
     })

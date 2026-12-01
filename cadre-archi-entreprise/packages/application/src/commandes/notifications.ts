@@ -148,7 +148,8 @@ const passerSansGarde = async (deps: DepsNotifications): Promise<Result<BilanEnv
       if (enResume && !jourDuResume) continue
       const cles = enResume ? [`resume|${destinataire}|${jour}`] : siennes.map((a) => `${a.cle}|${destinataire}`)
       const deja = await dejaEnvoyees(cles)
-      const nouvelles = enResume ? (deja.size > 0 ? [] : siennes) : siennes.filter((_, i) => !deja.has(cles[i] as string))
+      const sansDoublon = deja.size > 0 ? [] : siennes
+      const nouvelles = enResume ? sansDoublon : siennes.filter((_, i) => !deja.has(cles[i] as string))
       if (nouvelles.length === 0) continue
       const mail = (enResume ? mailResume : mailAlertes)(deps.courrier.langue, nouvelles.map(ligne), deps.courrier.lienBase)
       const envoi = await deps.notification.envoyer({ destinataire: adresse, ...mail })

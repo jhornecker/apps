@@ -31,9 +31,15 @@ const PARAMS_PORTEFEUILLE: Readonly<Record<string, readonly string[]>> = {
   capa_ajouter_squad: ['portefeuille'], capa_allonger: ['portefeuille'], capa_decaler: ['portefeuille'], capa_proposee_decision: ['portefeuille'], capa_liberable: ['portefeuille'], capa_non_chiffres: ['portefeuille'],
 }
 
+const paramLibelle = (v: string | number | readonly string[], libelle: (code: string) => string): string | number | readonly string[] => {
+  if (typeof v === 'string') return libelle(v)
+  if (Array.isArray(v)) return v.map(libelle)
+  return v
+}
+
 const insightRendu = (i: { code: string; ton: string; params: Readonly<Record<string, string | number | readonly string[]>> }, libelle: (code: string) => string): InsightRendu => {
   const cles = PARAMS_PORTEFEUILLE[i.code] ?? []
-  const params = Object.fromEntries(Object.entries(i.params).map(([cle, v]) => [cle, cles.includes(cle) ? (typeof v === 'string' ? libelle(v) : Array.isArray(v) ? v.map(libelle) : v) : v]))
+  const params = Object.fromEntries(Object.entries(i.params).map(([cle, v]) => [cle, cles.includes(cle) ? paramLibelle(v, libelle) : v]))
   return { code: i.code, ton: i.ton, params }
 }
 const insightsRendus = (i: VueRoadmapAgregee['insights']['simplifiee'], libelle: (code: string) => string): InsightsRendu => ({

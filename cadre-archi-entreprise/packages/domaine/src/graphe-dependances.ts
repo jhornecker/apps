@@ -79,7 +79,11 @@ const statutAgrege = (lots: readonly LotDependance[]): StatutLot => {
   return 'a_planifier'
 }
 
-const comparer = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+const comparer = (a: string, b: string): number => {
+  if (a < b) return -1
+  if (a > b) return 1
+  return 0
+}
 
 /** Nœuds du graphe : un par lot ; le lot implicite d'une initiative sans lot ; l'initiative agrégée d'une initiative avec lots. */
 export const noeudsDependances = (initiatives: readonly InitiativeDependance[]): readonly NoeudDependance[] =>
@@ -273,6 +277,11 @@ const periodeDuNoeud = (noeud: NoeudDependance, initiatives: readonly Initiative
 const sourcesDeCycle = (d: DeclarationDependance, initiatives: readonly InitiativeDependance[]): readonly string[] =>
   d.genre === 'initiative' ? (initiatives.find((i) => i.id === d.source)?.lots.filter((l) => l.statut !== 'abandonne').map((l) => l.id) ?? []) : [d.source]
 
+/** Écart (en trimestres) entre le début de la source et le trimestre de référence ; sans référence, rien n'est attendu et l'écart est nul. */
+const ecartDepuis = (reference: number | null, debutSource: number): number => (reference === null ? 0 : Math.max(0, reference - debutSource))
+
+const dateTenableDepuis = (reference: number | null, debutSource: number): Trimestre => trimestreDe(reference === null ? debutSource : Math.max(debutSource, reference))
+
 /**
  * RG-DEP-01 à RG-DEP-06 : état et alerte de chaque dépendance déclarée, dans la composition affichée.
  * - cycle : exclue des calculs de dates (état `cycle`, chemin) ;
@@ -325,7 +334,8 @@ export const calculerDependances = (initiatives: readonly InitiativeDependance[]
     }
     const debutSource = periodeSource === null ? null : indexDe(periodeSource.debut)
     const horsDelai = requis !== null && debutSource !== null && debutSource < requis
-    const tenueParStatut = cibleNoeud === undefined ? false : nature === 'debut_debut' ? cibleNoeud.statut === 'en_cours' || cibleNoeud.statut === 'livre' : cibleNoeud.statut === 'livre'
+    const livre = cibleNoeud?.statut === 'livre'
+    const tenueParStatut = cibleNoeud !== undefined && (nature === 'debut_debut' ? cibleNoeud.statut === 'en_cours' || livre : livre)
 
     let etat: EtatDependance
     if (cheminDeCycle !== null) etat = 'cycle'
@@ -363,8 +373,8 @@ export const calculerDependances = (initiatives: readonly InitiativeDependance[]
       classeePar: code === undefined || classee === undefined ? null : classee.decision,
       cycle: cheminDeCycle,
       entrePortefeuilles,
-      ecartTrimestres: !calculable || debutSource === null ? null : reference === null ? 0 : Math.max(0, reference - debutSource),
-      dateTenable: !calculable || debutSource === null ? null : trimestreDe(reference === null ? debutSource : Math.max(debutSource, reference)),
+      ecartTrimestres: !calculable || debutSource === null ? null : ecartDepuis(reference, debutSource),
+      dateTenable: !calculable || debutSource === null ? null : dateTenableDepuis(reference, debutSource),
       periodeSource,
       periodeCible,
     }

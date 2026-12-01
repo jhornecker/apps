@@ -14,7 +14,11 @@ const invisible = (c: number): boolean =>
   (c >= 0x2060 && c <= 0x2064) || (c >= 0x2066 && c <= 0x2069) || c === 0xfeff || (c >= 0xfff9 && c <= 0xfffb)
 
 export const nettoyer = (brut: string): string =>
-  Array.from(brut.normalize('NFC').replaceAll(/\r\n?/g, '\n'), (ch) => ((ch.codePointAt(0) as number) === 0xa0 ? ' ' : invisible(ch.codePointAt(0) as number) ? '' : ch))
+  Array.from(brut.normalize('NFC').replaceAll(/\r\n?/g, '\n'), (ch) => {
+    if ((ch.codePointAt(0) as number) === 0xa0) return ' '
+    if (invisible(ch.codePointAt(0) as number)) return ''
+    return ch
+  })
     .join('')
     .replaceAll(/[ \t]+/g, ' ')
     .replaceAll(/ ?\n ?/g, '\n')

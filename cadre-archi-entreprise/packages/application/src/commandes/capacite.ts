@@ -119,7 +119,13 @@ export const ajouterSquadScenario =
     const garde = modifierSquads(deps, 'ajouterSquadScenario', entree.id, (s) => {
       if (!lu.success) return err(validation(`squad.${lu.error.issues[0]?.path.join('.') ?? ''}`, 'valeur_invalide'))
       const sans = s.squads.filter((q) => q.code !== lu.data.code)
-      return ok([...sans, lu.data].toSorted((a, b) => (a.debut < b.debut ? -1 : a.debut > b.debut ? 1 : a.code < b.code ? -1 : a.code > b.code ? 1 : 0)))
+      return ok([...sans, lu.data].toSorted((a, b) => {
+        if (a.debut < b.debut) return -1
+        if (a.debut > b.debut) return 1
+        if (a.code < b.code) return -1
+        if (a.code > b.code) return 1
+        return 0
+      }))
     })
     return garde
   }

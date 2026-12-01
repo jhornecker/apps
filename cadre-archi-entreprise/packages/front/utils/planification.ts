@@ -105,7 +105,8 @@ export type GesteClavier = { type: 'deplacer'; delta: number } | { type: 'etirer
 /** Flèches : un trimestre ; Maj + flèches : la durée ; Suppr ou Retour arrière : retour au bac. Toute autre touche : aucun geste. */
 export const gesteDeTouche = (e: { key: string; shiftKey: boolean }): GesteClavier | null => {
   if (e.key === 'Delete' || e.key === 'Backspace') return { type: 'retirer' }
-  const delta = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+  const deltaGauche = e.key === 'ArrowLeft' ? -1 : 0
+  const delta = e.key === 'ArrowRight' ? 1 : deltaGauche
   if (delta === 0) return null
   return e.shiftKey ? { type: 'etirer', delta } : { type: 'deplacer', delta }
 }
@@ -129,7 +130,11 @@ export type TraducteurInsight = {
   portefeuille?: (code: string) => string
 }
 
-const liste = (v: ParamInsightApi | undefined): readonly string[] => (Array.isArray(v) ? (v as readonly string[]) : v === undefined ? [] : [String(v)])
+const liste = (v: ParamInsightApi | undefined): readonly string[] => {
+  if (Array.isArray(v)) return v as readonly string[]
+  if (v === undefined) return []
+  return [String(v)]
+}
 
 /** Phrase d'un insight : le serveur rend un code et des paramètres, la phrase est composée ici avec vue-i18n. */
 export const texteInsight = (i: InsightApi, tr: TraducteurInsight): string => {
@@ -181,6 +186,12 @@ export const texteInsight = (i: InsightApi, tr: TraducteurInsight): string => {
 }
 
 /** Phrases de la roadmap (L4-E09) : mêmes principes, le serveur rend des codes et des paramètres, la phrase se compose ici. */
+const cleFluxCentre = (p: InsightApi['params']): string => {
+  if (liste(p['attend']).length > 0 && liste(p['attendu']).length > 0) return 'roadmap.insight.flux_centre_deux'
+  if (liste(p['attend']).length > 0) return 'roadmap.insight.flux_centre_attend'
+  return 'roadmap.insight.flux_centre_attendu'
+}
+
 const texteInsightRoadmap = (i: InsightApi, tr: TraducteurInsight): string => {
   const p = i.params
   const n = typeof p['n'] === 'number' ? p['n'] : 1
@@ -214,7 +225,7 @@ const texteInsightRoadmap = (i: InsightApi, tr: TraducteurInsight): string => {
     case 'noeud':
       return tr.t('roadmap.insight.noeud', { initiative: p['initiative'], titre: p['titre'], correspondances: p['correspondances'], nonTenues: p['nonTenues'], adherences: p['adherences'], portefeuilles: p['portefeuilles'] })
     case 'flux_centre':
-      return tr.t(liste(p['attend']).length > 0 && liste(p['attendu']).length > 0 ? 'roadmap.insight.flux_centre_deux' : liste(p['attend']).length > 0 ? 'roadmap.insight.flux_centre_attend' : 'roadmap.insight.flux_centre_attendu', {
+      return tr.t(cleFluxCentre(p), {
         portefeuille: pf(p['portefeuille']), attend: portefeuilles(p['attend']), attendu: portefeuilles(p['attendu']),
       })
     default:
@@ -288,7 +299,7 @@ export const figerDisposition = (precedente: Disposition | null, serveur: readon
     }
   }
   const debut = (cle: string): number => indexTrimestre(periodes[cle]?.debut ?? '0-T1')
-  return lignes.map((r) => r.toSorted((a, b) => debut(a) - debut(b) || (a < b ? -1 : a > b ? 1 : 0)))
+  return lignes.map((r) => r.toSorted((a, b) => debut(a) - debut(b) || Number(a > b) - Number(a < b)))
 }
 
 export type LigneAffichee = { cle: string; genre: 'chaine' | 'libre'; titre: string; initiatives: readonly string[]; lots: readonly string[]; premiereLibre: boolean }

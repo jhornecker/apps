@@ -104,7 +104,11 @@ export const construireManifeste = (entree: {
   readonly fichiers: readonly EmpreinteFichier[]
   readonly ignores: number
 }): Manifeste => {
-  const fichiers = [...entree.fichiers].sort((a, b) => (a.chemin < b.chemin ? -1 : a.chemin > b.chemin ? 1 : 0))
+  const fichiers = [...entree.fichiers].sort((a, b) => {
+    if (a.chemin < b.chemin) return -1
+    if (a.chemin > b.chemin) return 1
+    return 0
+  })
   const chemins = fichiers.map((f) => f.chemin)
   const objets = compterObjets(chemins)
   return {

@@ -199,7 +199,11 @@ export type EntreeAgregation = {
   readonly tronque?: readonly TypeEvenement[]
 }
 
-const comparer = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+const comparer = (a: string, b: string): number => {
+  if (a < b) return -1
+  if (a > b) return 1
+  return 0
+}
 
 const grouper = <T>(elements: readonly T[], cle: (e: T) => string): Map<string, T[]> => {
   const groupes = new Map<string, T[]>()
@@ -364,8 +368,11 @@ export const evaluerAlertes = (o: Observations): readonly AlerteSante[] => {
 export const STATUTS_SANTE = ['ok', 'degrade', 'critique'] as const
 export type StatutSante = (typeof STATUTS_SANTE)[number]
 
-export const statutGlobal = (alertes: readonly AlerteSante[]): StatutSante =>
-  alertes.some((a) => a.gravite === 'critique') ? 'critique' : alertes.some((a) => a.gravite === 'avertissement') ? 'degrade' : 'ok'
+export const statutGlobal = (alertes: readonly AlerteSante[]): StatutSante => {
+  if (alertes.some((a) => a.gravite === 'critique')) return 'critique'
+  if (alertes.some((a) => a.gravite === 'avertissement')) return 'degrade'
+  return 'ok'
+}
 
 export const FENETRES_SANTE_MIN = [15, 60, 1440] as const
 export const FenetreSante = z.union([z.literal(15), z.literal(60), z.literal(1440)])

@@ -54,7 +54,10 @@ export const matriceGaps =
     for (const g of gapsSuivis) {
       const cellules = cellulesDe(g.id)
       const niveaux = Object.values(cellules)
-      const couverture: CouvertureGap = niveaux.includes('reduit') ? 'couvert' : niveaux.length > 0 ? 'partiel' : 'aucune'
+      let couverture: CouvertureGap
+      if (niveaux.includes('reduit')) couverture = 'couvert'
+      else if (niveaux.length > 0) couverture = 'partiel'
+      else couverture = 'aucune'
       // Un gap résorbé n'attend plus d'initiative : il reste visible, sans alerte.
       if (niveaux.length === 0 && g.statut !== 'resorbe') sansInitiative.push(g.id)
       if (niveaux.length > SEUIL_RECOUVREMENT) surcharges.push(g.id)
@@ -64,7 +67,11 @@ export const matriceGaps =
     }
 
     const groupes = [...parEnjeu.entries()]
-      .sort(([a], [b]) => (a === null ? 1 : b === null ? -1 : a.localeCompare(b)))
+      .sort(([a], [b]) => {
+        if (a === null) return 1
+        if (b === null) return -1
+        return a.localeCompare(b)
+      })
       .map(([cle, lignes]) => ({ enjeu: cle === null ? null : { id: cle as EnjId, titre: titreEnjeu.get(cle) ?? cle }, gaps: lignes }))
 
     const idsSuivis = new Set(gapsSuivis.map((g) => g.id as string))

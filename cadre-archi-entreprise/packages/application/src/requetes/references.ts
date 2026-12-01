@@ -116,7 +116,12 @@ export const chercherReferences =
       if (da !== undefined && db !== undefined && da !== db) {
         const [aVenir, bVenir] = [da >= aujourdhui, db >= aujourdhui]
         if (aVenir !== bVenir) return aVenir ? -1 : 1
-        return aVenir ? (da < db ? -1 : 1) : da < db ? 1 : -1
+        if (aVenir) {
+          if (da < db) return -1
+          return 1
+        }
+        if (da < db) return 1
+        return -1
       }
       return a.c.id.localeCompare(b.c.id)
     })

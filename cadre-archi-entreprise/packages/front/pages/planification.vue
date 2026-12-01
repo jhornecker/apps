@@ -289,7 +289,11 @@ const peutSoumettre = computed(() => vue.value !== undefined && (statut.value ==
 const annees = computed(() => vue.value?.fenetre.annees ?? [])
 const horsFenetre = computed(() => vue.value?.initiatives.filter((b) => b.horsFenetre) ?? [])
 const alertes = computed(() => vue.value?.alertes ?? [])
-const insights = computed(() => (vue.value === undefined ? { bandeau: [], lecture: [] } : vueEcran.value === 'dependances' ? vue.value.dependances.insights : vue.value.insights))
+const insights = computed(() => {
+  if (vue.value === undefined) return { bandeau: [], lecture: [] }
+  if (vueEcran.value === 'dependances') return vue.value.dependances.insights
+  return vue.value.insights
+})
 const enCapacitaire = computed(() => vueEcran.value === 'capacitaire' && capaciteActive.value)
 const traducteur = computed<TraducteurCapacite>(() => ({
   t: (cle, params) => t(cle, params ?? {}), te, trimestre: libelleTrimestre, portefeuille: libelle, nombre: (v) => n(v, 'decimal'), montant: (v) => n(v, 'montant'),

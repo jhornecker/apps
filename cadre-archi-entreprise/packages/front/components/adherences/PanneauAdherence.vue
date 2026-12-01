@@ -83,7 +83,8 @@ const demanderProposition = async (): Promise<void> => {
   try {
     const r = await api.ecrire<{ proposition: { qualification: string; justification: string } | null; raison: string | null }>('commandes/proposerQualificationAdherence', 'POST', { a: props.a, b: props.b })
     proposition.value = r.proposition
-    raisonProposition.value = r.proposition === null ? t(r.raison === 'indisponible' ? 'adherences.proposition_indisponible' : 'adherences.proposition_inactive') : ''
+    if (r.proposition === null) raisonProposition.value = r.raison === 'indisponible' ? t('adherences.proposition_indisponible') : t('adherences.proposition_inactive')
+    else raisonProposition.value = ''
   } catch (e) {
     erreur.value = messageErreur(e)
   } finally {

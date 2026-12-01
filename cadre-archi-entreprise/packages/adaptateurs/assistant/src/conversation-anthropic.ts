@@ -68,8 +68,9 @@ export class ConversationAnthropic implements AssistantConversationnel {
       .map((c) => ({ id: c.id ?? '', nom: c.name ?? '', entree: c.input ?? {} }))
     const arret = lu.data.stop_reason
     if (texte === '' && appels.length === 0) return err({ code: 'assistant_erreur', raison: arret === 'max_tokens' ? 'tronquee_sans_texte' : `sans_texte_${arret ?? 'inconnu'}` })
+    const arretSansOutil = arret === 'max_tokens' ? 'longueur' : 'fin'
     return ok({
-      texte, appels, arret: appels.length > 0 ? 'outils' : arret === 'max_tokens' ? 'longueur' : 'fin',
+      texte, appels, arret: appels.length > 0 ? 'outils' : arretSansOutil,
       modele: lu.data.model ?? this.o.modele, versionPrompt: this.o.prompt.version,
       jetonsEntree: lu.data.usage?.input_tokens ?? 0, jetonsSortie: lu.data.usage?.output_tokens ?? 0,
     })

@@ -190,14 +190,15 @@ export const lirePriorisation =
     const ligne = (i: { id: string }): LignePriorisation => lignes.get(i.id) as LignePriorisation
     const plafonds = etatsPlafond(initiatives, parametrage)
     const brouillonDecision = brouillonOuvert(decisions, code)
-    const brouillon: BrouillonPriorisation | null =
-      brouillonDecision === undefined ? null : { id: brouillonDecision.id, generePar: brouillonDecision.generePar === 'assistant' ? 'assistant' : null, ...classementDeDecision(brouillonDecision) }
-    const travail =
-      lu.data.ordre !== undefined
-        ? { ordre: lu.data.ordre as readonly string[], declasses: lu.data.declasses ?? [], depuisBrouillon: false }
-        : brouillon !== null
-          ? { ordre: brouillon.ordre, declasses: brouillon.declasses, depuisBrouillon: true }
-          : { ordre: [...vigueur.classees, ...vigueur.nonClassees].map((i) => i.id), declasses: [], depuisBrouillon: false }
+    let brouillon: BrouillonPriorisation | null
+    if (brouillonDecision === undefined) brouillon = null
+    else brouillon = { id: brouillonDecision.id, generePar: brouillonDecision.generePar === 'assistant' ? 'assistant' : null, ...classementDeDecision(brouillonDecision) }
+    const travailDe = () => {
+      if (lu.data.ordre !== undefined) return { ordre: lu.data.ordre as readonly string[], declasses: lu.data.declasses ?? [], depuisBrouillon: false }
+      if (brouillon !== null) return { ordre: brouillon.ordre, declasses: brouillon.declasses, depuisBrouillon: true }
+      return { ordre: [...vigueur.classees, ...vigueur.nonClassees].map((i) => i.id), declasses: [], depuisBrouillon: false }
+    }
+    const travail = travailDe()
     const changements = changementsClassement(positions(travail), initiatives)
     const attente = decisions.filter((d) => d.typeDecision === 'priorisation' && d.statut === 'soumise' && d.portefeuille === code).toSorted((a, b) => comparerIds(a.id, b.id))[0]
     const autres = initiatives.filter((i) => i.portefeuille === code && i.priorite !== 'p1' && i.statut !== 'cloturee' && i.statut !== 'abandonnee').toSorted((a, b) => a.priorite.localeCompare(b.priorite) || comparerIds(a.id, b.id))

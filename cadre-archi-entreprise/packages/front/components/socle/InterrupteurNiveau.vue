@@ -14,7 +14,8 @@ const base = useId()
 const NIVEAUX: readonly NiveauAffichage[] = ['initiatives', 'lots']
 const choisir = (n: NiveauAffichage): void => emit('update:modelValue', n)
 const clavier = (e: KeyboardEvent, i: number): void => {
-  const pas = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+  const pasArriere = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+  const pas = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : pasArriere
   if (pas === 0) return
   e.preventDefault()
   const cible = NIVEAUX[(i + pas + NIVEAUX.length) % NIVEAUX.length]

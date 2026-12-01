@@ -63,7 +63,9 @@ const dire = (e: unknown): void => {
   const err = lireErreurApi(e)
   const detail = `erreur.detail.${err.detail ?? ''}`
   const code = `erreur.${err.code}`
-  erreur.value = err.detail !== undefined && t(detail) !== detail ? t(detail) : t(code) !== code ? t(code) : t('erreur.generique')
+  if (err.detail !== undefined && t(detail) !== detail) erreur.value = t(detail)
+  else if (t(code) !== code) erreur.value = t(code)
+  else erreur.value = t('erreur.generique')
 }
 
 /** Lit la capacité du scénario ; avec des hypothèses, par la lecture « bac à sable » (POST, rien n'est écrit). La dernière réponse seule compte. */

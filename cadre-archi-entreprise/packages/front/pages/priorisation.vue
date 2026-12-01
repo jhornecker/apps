@@ -56,7 +56,10 @@ const alertes = computed(() => evaluation.value?.alertes ?? [])
 
 const dire = (e: unknown): void => {
   const err = lireErreurApi(e)
-  erreur.value = t(`erreur.detail.${err.detail ?? ''}`) !== `erreur.detail.${err.detail ?? ''}` ? t(`erreur.detail.${err.detail ?? ''}`) : t(`erreur.${err.code}`) !== `erreur.${err.code}` ? t(`erreur.${err.code}`, { champ: err.chemin ?? '' }) : t('erreur.generique')
+  const cleDetail = `erreur.detail.${err.detail ?? ''}`
+  if (t(cleDetail) !== cleDetail) erreur.value = t(cleDetail)
+  else if (t(`erreur.${err.code}`) !== `erreur.${err.code}`) erreur.value = t(`erreur.${err.code}`, { champ: err.chemin ?? '' })
+  else erreur.value = t('erreur.generique')
 }
 
 const requete = (avecClassement: boolean): string => {

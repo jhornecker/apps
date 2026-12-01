@@ -223,7 +223,10 @@ const mener = async (
         }
         const contenu = plafonnerResultat(sortie.contenu)
         resultats.push({ appel: appel.id, nom: appel.nom, contenu, erreur: sortie.erreur })
-        const statut = refus ? 'refuse' : sortie.erreur ? 'erreur' : 'ok'
+        let statut: 'refuse' | 'erreur' | 'ok'
+        if (refus) statut = 'refuse'
+        else if (sortie.erreur) statut = 'erreur'
+        else statut = 'ok'
         try {
           deps.diagnostic?.({ evenement: 'chat_outil', outil: appel.nom, dureeMs: Date.now() - debut, statut })
         } catch {

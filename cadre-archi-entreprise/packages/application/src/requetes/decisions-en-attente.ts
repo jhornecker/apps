@@ -64,7 +64,11 @@ export const decisionsEnAttente =
     }
     return ok(
       [...groupes.entries()]
-        .sort(([a], [b]) => (a === null ? 1 : b === null ? -1 : a.localeCompare(b)))
+        .sort(([a], [b]) => {
+          if (a === null) return 1
+          if (b === null) return -1
+          return a.localeCompare(b)
+        })
         .map(([cle, liste]) => ({ cle, adrs: [...liste].sort((x, y) => y.attenteJours - x.attenteJours || x.adr.localeCompare(y.adr)) })),
     )
   }

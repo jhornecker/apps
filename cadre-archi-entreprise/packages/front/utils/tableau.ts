@@ -5,7 +5,11 @@ const collateur = new Intl.Collator('fr', { numeric: true, sensitivity: 'base' }
 
 const comparer = (a: unknown, b: unknown): number => {
   const vide = (v: unknown) => v === null || v === undefined || v === ''
-  if (vide(a) || vide(b)) return vide(a) === vide(b) ? 0 : vide(a) ? 1 : -1 // les vides toujours en dernier
+  if (vide(a) || vide(b)) {
+    // les vides toujours en dernier
+    if (vide(a) === vide(b)) return 0
+    return vide(a) ? 1 : -1
+  }
   if (typeof a === 'number' && typeof b === 'number') return a - b
   return collateur.compare(String(a), String(b))
 }

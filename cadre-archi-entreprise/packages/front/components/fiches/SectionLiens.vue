@@ -24,7 +24,11 @@ const formulaire = ref<ActionConfig | undefined>(undefined)
 const erreur = ref('')
 const retrait = ref<string | undefined>(undefined)
 const inverse = computed(() => (props.section.gerable?.inverse ? LISTES_INVERSES[props.section.cle] : undefined))
-const action = computed(() => (inverse.value ? inverse.value.ajout : props.section.gerable ? actionAjoutLien(props.section.gerable.lien, props.section.gerable.cibles) : undefined))
+const action = computed(() => {
+  if (inverse.value) return inverse.value.ajout
+  if (props.section.gerable) return actionAjoutLien(props.section.gerable.lien, props.section.gerable.cibles)
+  return undefined
+})
 const gerable = computed(() => props.section.gerable !== undefined && props.idObjet !== undefined)
 
 /** Colonnes d'attributs énumérés ou booléens d'une liste gérable : ce sont des cellules à changer d'un clic (jamais celles d'une liste inverse ou en lecture seule). */

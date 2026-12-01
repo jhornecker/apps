@@ -39,21 +39,23 @@ const echanges = (messages: readonly MessageChat[]): Echange[] => {
   return sortie.map((messages) => ({ messages }))
 }
 
-const tailleMessage = (m: MessageChat): number =>
-  m.role === 'utilisateur' ? m.texte.length : m.role === 'assistant' ? m.texte.length + JSON.stringify(m.appels).length : m.resultats.reduce((n, r) => n + r.contenu.length + 40, 0)
+const tailleMessage = (m: MessageChat): number => {
+  if (m.role === 'utilisateur') return m.texte.length
+  if (m.role === 'assistant') return m.texte.length + JSON.stringify(m.appels).length
+  return m.resultats.reduce((n, r) => n + r.contenu.length + 40, 0)
+}
 
-const versModele = (m: MessageChat, resultatsOmis: boolean, budgetResultat?: Set<string>): MessageModele =>
-  m.role === 'utilisateur'
-    ? { role: 'utilisateur', contenu: m.texte }
-    : m.role === 'assistant'
-      ? { role: 'assistant', contenu: m.texte, appels: m.appels.map((a) => ({ id: a.id, nom: a.nom, entree: a.entree })) }
-      : {
+const versModele = (m: MessageChat, resultatsOmis: boolean, budgetResultat?: Set<string>): MessageModele => {
+  if (m.role === 'utilisateur') return { role: 'utilisateur', contenu: m.texte }
+  if (m.role === 'assistant') return { role: 'assistant', contenu: m.texte, appels: m.appels.map((a) => ({ id: a.id, nom: a.nom, entree: a.entree })) }
+  return {
           role: 'outils',
           resultats: m.resultats.map((r) => ({
             appel: r.appel, nom: r.nom, erreur: r.erreur,
             contenu: resultatsOmis || budgetResultat?.has(r.appel) === true ? resultatDelimite(r.nom, OMIS) : resultatDelimite(r.nom, r.contenu),
           })),
         }
+}
 
 export type ContexteModele = {
   readonly donnees: readonly DonneeAssistant[]

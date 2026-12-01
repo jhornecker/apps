@@ -106,6 +106,13 @@ const Entree = z.strictObject({ scenario: ScnId, annee: z.number().int().min(200
 export type EntreePlanification = z.input<typeof Entree>
 
 const FIN = (p: Pick<Periode, 'fin'>): number => indexDe(p.fin)
+/** Date souhaitée croissante, les lots sans date en dernier. */
+const parSouhait = (a: { souhaite: Trimestre | null }, b: { souhaite: Trimestre | null }): number => {
+  if (a.souhaite === null) return 1
+  if (b.souhaite === null) return -1
+  return indexDe(a.souhaite) - indexDe(b.souhaite)
+}
+
 const souhaitee = (i: Initiative | undefined): Trimestre | null => (i?.dateSouhaitee != null && DateSouhaitee.safeParse(i.dateSouhaitee).success ? (i.dateSouhaitee) : null)
 
 /**
@@ -146,10 +153,11 @@ export const lirePlanification =
       if (c !== undefined) placees.add(c.initiative.id)
     }
     /** Lots du scénario qui portent la dépendance : le lot lui-même, ou, pour l'initiative agrégée, son premier lot posé. */
-    const sourcesDe = (d: (typeof dependances.resultat.dependances)[number]): readonly string[] =>
-      d.sourceGenre === 'initiative'
-        ? (parIni.get(d.sourceInitiative)?.lots ?? []).map((l) => l.id as string).filter((id) => placesParLot.has(id)).toSorted((a, b) => indexDe(placesParLot.get(a)?.debut ?? '0-T1') - indexDe(placesParLot.get(b)?.debut ?? '0-T1')).slice(0, 1)
-        : placesParLot.has(d.source) ? [d.source] : []
+    const sourcesDe = (d: (typeof dependances.resultat.dependances)[number]): readonly string[] => {
+      if (d.sourceGenre === 'initiative') return (parIni.get(d.sourceInitiative)?.lots ?? []).map((l) => l.id as string).filter((id) => placesParLot.has(id)).toSorted((a, b) => indexDe(placesParLot.get(a)?.debut ?? '0-T1') - indexDe(placesParLot.get(b)?.debut ?? '0-T1')).slice(0, 1)
+      if (placesParLot.has(d.source)) return [d.source]
+      return []
+    }
     const liensBruts: { source: string; cible: string; nonTenu: NiveauAlerte | null }[] = []
     const externes: ExterneChaine[] = []
     for (const d of dependances.resultat.dependances) {
@@ -182,7 +190,11 @@ export const lirePlanification =
 
     const groupes = new Map<string, BlocLotPlanification[]>()
     for (const l of lots) groupes.set(l.initiative, [...(groupes.get(l.initiative) ?? []), l])
-    const brutes = [...groupes.entries()].toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([id, ls]) => {
+    const brutes = [...groupes.entries()].toSorted(([a], [b]) => {
+      if (a < b) return -1
+      if (a > b) return 1
+      return 0
+    }).map(([id, ls]) => {
       const debut = ls.map((l) => indexDe(l.debut)).sort((a, b) => a - b)[0] ?? 0
       const fin = ls.map((l) => FIN({ fin: l.fin })).sort((a, b) => b - a)[0] ?? debut
       const ini = parIni.get(id)
@@ -192,12 +204,13 @@ export const lirePlanification =
     const rangs = rangerBlocs(blocs)
     const initiatives: BlocInitiativePlanification[] = brutes.map((b) => {
       const niveaux = new Set(b.ls.map((l) => l.nonTenu))
+      const nonTenuOrange = niveaux.has('orange') ? 'orange' : null
       return {
         initiative: b.id, titre: b.ini?.titre ?? b.id, origine: b.ini?.origine ?? null, priorite: b.ini?.priorite ?? 'p3', rang: b.ini?.rang ?? null, debut: trimestreDe(b.debut), duree: b.fin - b.debut + 1, fin: trimestreDe(b.fin),
         souhaite: souhaitee(b.ini), ligne: rangs.get(b.id) ?? 0,
         lots: b.ls.map((l) => ({ cle: l.cle, debut: l.debut, duree: l.duree })),
         alertes: [...new Set(b.ls.flatMap((l) => l.alertes))],
-        nonTenu: niveaux.has('rouge') ? 'rouge' : niveaux.has('orange') ? 'orange' : null,
+        nonTenu: niveaux.has('rouge') ? 'rouge' : nonTenuOrange,
         horsFenetre: b.fin < premier || b.debut > dernier,
       }
     })
@@ -208,7 +221,7 @@ export const lirePlanification =
         return { cle: l.cle, initiative: l.initiative, titreInitiative: ini?.titre ?? '', titreLot: l.titre, implicite: l.implicite, origine: ini?.origine ?? null, priorite: ini?.priorite ?? 'p3', rang: ini?.rang ?? null, souhaite: souhaitee(ini), duree: 1 }
       })
       // Priorité et rang (P1 classées, P1 non classées, P2, P3), puis date souhaitée croissante, puis ID.
-      .toSorted((a, b) => cleClassement(a.priorite, a.rang) - cleClassement(b.priorite, b.rang) || (a.souhaite === null ? 1 : b.souhaite === null ? -1 : indexDe(a.souhaite) - indexDe(b.souhaite)) || (a.cle < b.cle ? -1 : a.cle > b.cle ? 1 : 0))
+      .toSorted((a, b) => cleClassement(a.priorite, a.rang) - cleClassement(b.priorite, b.rang) || parSouhait(a, b) || Number(a.cle > b.cle) - Number(a.cle < b.cle))
 
     const total = new Set([...lotsDuPortefeuille(vues, scenario.portefeuille).map((l) => l.initiative as string), ...initiatives.map((i) => i.initiative)]).size
     const paires = adherences

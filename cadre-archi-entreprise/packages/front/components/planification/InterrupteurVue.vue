@@ -11,7 +11,8 @@ const emit = defineEmits<{ 'update:modelValue': [valeur: string] }>()
 const { t } = useI18n()
 const base = useId()
 const clavier = (e: KeyboardEvent, i: number): void => {
-  const pas = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+  const pasArriere = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+  const pas = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : pasArriere
   if (pas === 0) return
   e.preventDefault()
   const cible = props.choix[(i + pas + props.choix.length) % props.choix.length]

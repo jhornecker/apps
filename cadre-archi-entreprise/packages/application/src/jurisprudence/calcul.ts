@@ -17,8 +17,12 @@ const MAX_EXTRAIT_CORPS = 400
 /** Un ADR rendu : ni brouillon ni proposé. */
 export const estDecision = (adr: Decision): boolean => (STATUTS_DECISION as readonly string[]).includes(adr.statut)
 
-const parDate = (a: { dateDecision: string | null; adr: string }, b: { dateDecision: string | null; adr: string }): number =>
-  a.dateDecision === b.dateDecision ? a.adr.localeCompare(b.adr) : a.dateDecision === null ? 1 : b.dateDecision === null ? -1 : b.dateDecision.localeCompare(a.dateDecision)
+const parDate = (a: { dateDecision: string | null; adr: string }, b: { dateDecision: string | null; adr: string }): number => {
+  if (a.dateDecision === b.dateDecision) return a.adr.localeCompare(b.adr)
+  if (a.dateDecision === null) return 1
+  if (b.dateDecision === null) return -1
+  return b.dateDecision.localeCompare(a.dateDecision)
+}
 
 const initiativeDe = (adr: Decision, initiatives: ReadonlyMap<string, Initiative>): { id: string | null; objet: Initiative | undefined } => {
   const l = adr.liens.find((x) => x.type === 'decide_pour')
@@ -36,7 +40,8 @@ export const decisionsDeRegle = (regle: string, adrs: readonly Decision[], initi
     const { id, objet } = initiativeDe(adr, initiatives)
     const evalLien = objet?.liens.find((l) => l.type === 'evaluee_sur' && l.cible === regle)
     const agit = adr.liens.find((l) => l.type === 'agit_sur' && l.cible === regle)
-    const relation = agit?.type === 'agit_sur' ? agit.action : evalLien === undefined ? undefined : 'applique'
+    const relationEvaluee = evalLien === undefined ? undefined : 'applique'
+    const relation = agit?.type === 'agit_sur' ? agit.action : relationEvaluee
     if (relation === undefined) continue
     lignes.push({
       adr: adr.id, titre: adr.titre, statut: adr.statut, dateDecision: adr.dateDecision, relation,

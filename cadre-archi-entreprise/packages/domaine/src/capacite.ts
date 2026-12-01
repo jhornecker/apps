@@ -232,7 +232,11 @@ export const masquerCapacite = (valeur: unknown): unknown => {
   if (Array.isArray(valeur)) return valeur.map(masquerCapacite)
   if (valeur === null || typeof valeur !== 'object') return valeur
   const o = valeur as Record<string, unknown>
-  const retirer: readonly string[] = o['type'] === 'initiative' ? CLES_CAPACITE_INITIATIVE : o['type'] === 'scenario' ? CLES_CAPACITE_SCENARIO : estLot(o) ? CLES_CAPACITE_LOT : []
+  let retirer: readonly string[]
+  if (o['type'] === 'initiative') retirer = CLES_CAPACITE_INITIATIVE
+  else if (o['type'] === 'scenario') retirer = CLES_CAPACITE_SCENARIO
+  else if (estLot(o)) retirer = CLES_CAPACITE_LOT
+  else retirer = []
   return Object.fromEntries(Object.entries(o).filter(([k]) => !retirer.includes(k)).map(([k, v]) => [k, masquerCapacite(v)]))
 }
 
@@ -246,6 +250,10 @@ export const sansCapaciteVide = (valeur: unknown): unknown => {
   if (Array.isArray(valeur)) return valeur.map(sansCapaciteVide)
   if (valeur === null || typeof valeur !== 'object') return valeur
   const o = valeur as Record<string, unknown>
-  const cles: readonly string[] = o['type'] === 'initiative' ? CLES_CAPACITE_INITIATIVE : o['type'] === 'scenario' ? CLES_CAPACITE_SCENARIO : estLot(o) ? CLES_CAPACITE_LOT : []
+  let cles: readonly string[]
+  if (o['type'] === 'initiative') cles = CLES_CAPACITE_INITIATIVE
+  else if (o['type'] === 'scenario') cles = CLES_CAPACITE_SCENARIO
+  else if (estLot(o)) cles = CLES_CAPACITE_LOT
+  else cles = []
   return Object.fromEntries(Object.entries(o).filter(([k, v]) => !(cles.includes(k) && vide(v))).map(([k, v]) => [k, sansCapaciteVide(v)]))
 }

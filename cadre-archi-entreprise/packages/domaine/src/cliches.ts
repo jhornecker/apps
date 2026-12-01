@@ -172,7 +172,11 @@ const aplatirCliche = (c: Cliche): Map<string, PlacementComparaison> =>
 const aplatirCourant = (courant: readonly Courant[]): Map<string, PlacementComparaison> =>
   new Map(courant.flatMap((p) => p.placements.map((l) => [l.lot, { portefeuille: p.portefeuille, debut: l.debut, duree: l.duree, fin: periodeDe({ debut: l.debut, duree: l.duree }).fin }] as const)))
 
-const parLot = <T extends { readonly lot: string }>(liste: readonly T[]): readonly T[] => liste.toSorted((a, b) => (a.lot < b.lot ? -1 : a.lot > b.lot ? 1 : 0))
+const parLot = <T extends { readonly lot: string }>(liste: readonly T[]): readonly T[] => liste.toSorted((a, b) => {
+  if (a.lot < b.lot) return -1
+  if (a.lot > b.lot) return 1
+  return 0
+})
 
 /**
  * « Comparer à un cliché » : ce qui a **glissé** (début, durée ou portefeuille différents), **apparu** et **disparu**, par lot.

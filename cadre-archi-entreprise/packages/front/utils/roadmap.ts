@@ -158,8 +158,9 @@ export const traceCorrespondance = (
   const x2 = pourcentTrimestre(fenetre, attend.debut)
   if (x1 === null || x2 === null) return null
   const tenable = c.dateTenable === null ? null : pourcentTrimestre(fenetre, c.dateTenable)
+  const tonSiTenue = c.etat === 'tenue' ? 'vert' : 'neutre'
   return {
-    cle: c.cle, ton: c.etat === 'non_tenue' ? 'rouge' : c.etat === 'tenue' ? 'vert' : 'neutre', x1, x2,
+    cle: c.cle, ton: c.etat === 'non_tenue' ? 'rouge' : tonSiTenue, x1, x2,
     ligneFournit: fournit.ligne, ligneAttend: attend.ligne, xTenable: c.etat === 'non_tenue' ? (tenable ?? Math.min(100, x2 + 8)) : null,
   }
 }
@@ -171,7 +172,9 @@ export const traceCorrespondance = (
 export const ordonneePalier = (t: Pick<TraceCorrespondance, 'ligneFournit' | 'ligneAttend'>): number => {
   const yF = Math.round((t.ligneFournit + FRACTION_LIGNE_METRO) * 100)
   const yA = Math.round((t.ligneAttend + FRACTION_LIGNE_METRO) * 100)
-  return t.ligneFournit === t.ligneAttend ? yF + 22 : t.ligneAttend > t.ligneFournit ? yA - 40 : yA + 40
+  if (t.ligneFournit === t.ligneAttend) return yF + 22
+  if (t.ligneAttend > t.ligneFournit) return yA - 40
+  return yA + 40
 }
 
 /** Chemin (unités du dessin : 800 de large, 100 par rangée) d'une correspondance : orthogonal, jamais en diagonale. */

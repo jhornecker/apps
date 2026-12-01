@@ -32,4 +32,8 @@ export const couleurAvis = (avis: string): CouleurStatut => COULEURS_AVIS[avis] 
 export const avisManquant = (porte: PorteApi): boolean => porte.avis !== null && porte.avis.requis && porte.avis.decision === null && porte.avis.demande === null
 
 /** Un attendu s'affiche selon son état : coche (fourni), points (partiel), cercle (non démarré). */
-export const symboleAttendu = (statut: string): 'coche' | 'points' | 'cercle' => (statut === 'fourni' ? 'coche' : statut === 'partiel' ? 'points' : 'cercle')
+export const symboleAttendu = (statut: string): 'coche' | 'points' | 'cercle' => {
+  if (statut === 'fourni') return 'coche'
+  if (statut === 'partiel') return 'points'
+  return 'cercle'
+}

@@ -82,11 +82,14 @@ export const optionsAttributLien = (lien: string, attribut: string): { options: 
 }
 
 /** Corps de `gererLien` qui remplace un attribut d'un lien existant (la cible déjà liée voit ses attributs mis à jour). */
-export const corpsMiseAJourLien = (idObjet: string, lien: Readonly<Record<string, unknown>>, attribut: string, valeur: string): Record<string, unknown> => ({
-  id: idObjet,
-  action: 'ajouter',
-  lien: { ...lien, [attribut]: valeur === 'oui' ? true : valeur === 'non' ? false : valeur },
-})
+export const corpsMiseAJourLien = (idObjet: string, lien: Readonly<Record<string, unknown>>, attribut: string, valeur: string): Record<string, unknown> => {
+  const valeurNon = valeur === 'non' ? false : valeur
+  return {
+    id: idObjet,
+    action: 'ajouter',
+    lien: { ...lien, [attribut]: valeur === 'oui' ? true : valeurNon },
+  }
+}
 
 /** Le champ « cible » d'une action d'ajout : le premier champ qui désigne un objet existant (recherche). */
 export const champCible = (action: ActionConfig): ChampForm | undefined => action.champs.find((c) => c.kind === 'reference')

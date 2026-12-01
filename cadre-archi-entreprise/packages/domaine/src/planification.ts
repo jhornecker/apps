@@ -37,7 +37,7 @@ export const finDe = (b: Pick<BlocTemps, 'debut' | 'duree'>): Trimestre => trime
  * minimal (la plus grande pile de blocs simultanés). Renvoie la ligne (à partir de 0) de chaque clé.
  */
 export const rangerBlocs = (blocs: readonly BlocTemps[]): ReadonlyMap<string, number> => {
-  const ordre = blocs.toSorted((a, b) => indexDe(a.debut) - indexDe(b.debut) || b.duree - a.duree || (a.cle < b.cle ? -1 : a.cle > b.cle ? 1 : 0))
+  const ordre = blocs.toSorted((a, b) => indexDe(a.debut) - indexDe(b.debut) || b.duree - a.duree || Number(a.cle > b.cle) - Number(a.cle < b.cle))
   const fins: number[] = []
   const lignes = new Map<string, number>()
   for (const b of ordre) {
@@ -104,7 +104,7 @@ export const chevauchements = (paires: readonly PaireAdherente[], unites: readon
     const fin = Math.min(indexDe(a.debut) + a.duree - 1, indexDe(b.debut) + b.duree - 1)
     if (debut <= fin) trouves.push({ a: p.a, b: p.b, trimestre: trimestreDe(debut), elements: p.elements })
   }
-  return trouves.toSorted((x, y) => indexDe(x.trimestre) - indexDe(y.trimestre) || (x.a < y.a ? -1 : x.a > y.a ? 1 : x.b < y.b ? -1 : x.b > y.b ? 1 : 0))
+  return trouves.toSorted((x, y) => indexDe(x.trimestre) - indexDe(y.trimestre) || Number(x.a > y.a) - Number(x.a < y.a) || Number(x.b > y.b) - Number(x.b < y.b))
 }
 
 /**

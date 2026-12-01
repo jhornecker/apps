@@ -10,9 +10,15 @@ export type ConfigurationJetons = {
   readonly groupes: Readonly<Record<Role, readonly string[]>>
 }
 
+const groupesRecus = (groupes: unknown): string[] => {
+  if (Array.isArray(groupes)) return groupes.filter((g): g is string => typeof g === 'string')
+  if (typeof groupes === 'string') return [groupes]
+  return []
+}
+
 /** Rôles d'un utilisateur : union des rôles dont au moins un groupe correspond. Sans groupe reconnu : aucun rôle. */
 export const rolesDepuisGroupes = (groupes: unknown, config: Pick<ConfigurationJetons, 'groupes'>): readonly Role[] => {
-  const recus = new Set(Array.isArray(groupes) ? groupes.filter((g): g is string => typeof g === 'string') : typeof groupes === 'string' ? [groupes] : [])
+  const recus = new Set(groupesRecus(groupes))
   return ROLES.filter((role) => config.groupes[role].some((g) => recus.has(g)))
 }
 
