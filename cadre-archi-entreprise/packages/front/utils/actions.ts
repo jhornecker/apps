@@ -108,6 +108,8 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
   enjeu: [],
   capacite: [],
   gap: [],
+  // Les actions d'un scénario (proposer l'élection, soumettre, dupliquer) sont dans le panneau des placements (`components/scenarios/`).
+  scenario: [],
   instance: [
     // L'inscription d'une décision se fait par le « + » de la liste « Décisions inscrites » (`utils/liens.ts`), plus par un bouton en tête de fiche.
     { cle: 'generer_pack', commande: 'genererPackRevue', roles: ARCH, champs: [] },

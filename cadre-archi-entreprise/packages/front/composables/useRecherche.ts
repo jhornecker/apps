@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { estId, lienFiche } from '~/utils/ids'
 
-export type ResultatRecherche = { id: string; type: 'regle' | 'enjeu' | 'capacite' | 'gap' | 'application' | 'initiative' | 'decision' | 'instance' | 'nc'; titre: string; statut: string }
+export type ResultatRecherche = { id: string; type: 'regle' | 'enjeu' | 'capacite' | 'gap' | 'application' | 'initiative' | 'decision' | 'instance' | 'nc' | 'scenario'; titre: string; statut: string }
 export const RECHERCHE_MIN = 2
 export const RECHERCHE_DELAI_MS = 250
 

@@ -6,6 +6,7 @@ import { typeInstancePermis } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { contenuStable, empreinteObjet } from './empreinte.ts'
+import { synchroniserPortefeuille } from './scenarios-sync.ts'
 import { charger, enEcriture, enregistrer, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
 /** Plafond du corps markdown d'un objet, en caractères. */
@@ -20,6 +21,8 @@ const ETATS_PORTEUR: readonly string[] = ['brouillon', 'en_qualification', 'en_i
 
 export const roleSurObjet = (objet: Objet, utilisateur: Utilisateur): boolean => {
   if (utilisateur.roles.includes('architecte')) return true
+  // Un scénario n'a pas de propriétaire individuel (le propriétaire d'un portefeuille est un libellé) : le porteur modifie le texte des brouillons et des soumis.
+  if (utilisateur.roles.includes('porteur') && objet.type === 'scenario') return objet.statut === 'brouillon' || objet.statut === 'soumis'
   return (
     utilisateur.roles.includes('porteur') &&
     objet.type === 'initiative' &&
@@ -91,6 +94,11 @@ export const modifierObjet =
       if (!prepare.ok) return prepare
       // Sans changement réel (comparaison après normalisation par le schéma) : rien n'est écrit, pas même une version d'historique.
       if (contenuStable(prepare.valeur) === contenuStable(objet)) return ok(objet)
-      return enregistrer(deps, fusion, utilisateur.id)
+      const ecrit = await enregistrer(deps, fusion, utilisateur.id)
+      // L4-E08 : une initiative qui change de portefeuille sort des scénarios de l'ancien.
+      if (ecrit.ok && objet.type === 'initiative' && objet.portefeuille !== null && ecrit.valeur.type === 'initiative' && ecrit.valeur.portefeuille !== objet.portefeuille) {
+        await synchroniserPortefeuille(deps, utilisateur.id, objet.id, objet.portefeuille)
+      }
+      return ecrit
     })
   }

@@ -37,11 +37,11 @@ const deps = (...roles: ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]) =
 })
 
 describe('jeu de données de démonstration', () => {
-  it('une dizaine d\'objets de chaque type (douze décisions, quatorze instances), tous lus sans anomalie', async () => {
+  it('une dizaine d\'objets de chaque type (treize décisions, quatorze instances), tous lus sans anomalie', async () => {
     for (const type of TYPES_OBJET) {
       const { objets: lus, anomalies } = await depot.listerAvecAnomalies(type)
       expect(anomalies, type).toEqual([])
-      expect(lus.length, type).toBe(type === 'capacite' ? 49 : type === 'decision' ? 12 : type === 'instance' ? 14 : 10)
+      expect(lus.length, type).toBe(type === 'capacite' ? 49 : type === 'decision' ? 13 : type === 'instance' ? 14 : 10)
     }
   })
 

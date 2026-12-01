@@ -12,3 +12,4 @@ export {
   ACTIONS_JOURNAL, ETAPES_MIGRATION, dossiersAMigrer, etapeDecisionsEtInstances, etapeInitiatives, migrer,
   type ActionJournal, type ContexteMigration, type EntreeJournal, type EtapeMigration, type OptionsMigration, type RapportMigration,
 } from './migration.ts'
+export { DepotDocumentsFigesFichiers } from './depot-documents-figes.ts'

@@ -28,6 +28,7 @@ export const COUPLES = [
   ['nc', 'concerne', 'initiative'],
   ['nc', 'concerne', 'application'],
   ['nc', 'remediee_par', 'gap'],
+  ['decision', 'elit', 'scenario'],
   ['instance', 'traite', 'initiative'],
 ] as const satisfies ReadonlyArray<readonly [TypeObjet, Lien['type'], TypeObjet]>
 

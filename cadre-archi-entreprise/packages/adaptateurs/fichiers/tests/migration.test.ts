@@ -38,6 +38,7 @@ const referentiel = async (fichiers: Record<string, string>): Promise<string> =>
   return racine
 }
 const lire = (racine: string, nom: string): Promise<string> => readFile(join(racine, 'initiatives', nom), 'utf8')
+const SEULEMENT_INITIATIVES = { etapes: ETAPES_MIGRATION.filter((e) => e.code === 'initiatives') }
 const ids = (r: Awaited<ReturnType<typeof migrer>>, action: string): string[] => r.entrees.filter((e) => e.action === action).map((e) => e.id)
 
 describe('migration : étape initiatives (L4-E01)', () => {
@@ -73,10 +74,10 @@ describe('migration : étape initiatives (L4-E01)', () => {
 
   it('est idempotent : le second passage ne change rien (fichiers, historique), tout est ignoré', async () => {
     const racine = await referentiel({ 'INI-001.md': ENTETE('INI-001', 'roadmaps: [metier]\n'), 'INI-002.md': ENTETE('INI-002', COMPLETE) })
-    await migrer(racine, horloge())
+    await migrer(racine, horloge(), SEULEMENT_INITIATIVES)
     const apres1 = [await lire(racine, 'INI-001.md'), await lire(racine, 'INI-002.md')]
     const historique1 = await readdir(join(racine, '_historique', 'INI-001'))
-    const r2 = await migrer(racine, horloge())
+    const r2 = await migrer(racine, horloge(), SEULEMENT_INITIATIVES)
     expect(r2.resume.modifie).toBe(0)
     expect(ids(r2, 'ignore')).toEqual(['INI-001', 'INI-002'])
     expect([await lire(racine, 'INI-001.md'), await lire(racine, 'INI-002.md')]).toEqual(apres1)
@@ -127,7 +128,7 @@ describe('migration : étape initiatives (L4-E01)', () => {
     const cible = join(racine, 'ailleurs.md')
     await writeFile(cible, ENTETE('INI-004', 'roadmaps: [metier]\n'))
     await symlink(cible, join(racine, 'initiatives', 'INI-004.md'))
-    const r = await migrer(racine, horloge())
+    const r = await migrer(racine, horloge(), SEULEMENT_INITIATIVES)
     expect(r.entrees.map((e) => [e.id, e.action])).toEqual([['INI-001', 'ignore'], ['INI-004', 'erreur']])
     expect(await readFile(cible, 'utf8')).toContain('roadmaps')
   })
@@ -149,7 +150,7 @@ describe('migration : étape initiatives (L4-E01)', () => {
     nettoyages.push(() => rm(racine, { recursive: true, force: true }))
     const r = await migrer(racine, horloge())
     expect(r.entrees).toEqual([])
-    expect(ETAPES_MIGRATION.map((e) => e.code)).toEqual(['initiatives', 'decisions_et_instances'])
+    expect(ETAPES_MIGRATION.map((e) => e.code)).toEqual(['initiatives', 'decisions_et_instances', 'scenarios_reference'])
     const autre = await migrer(racine, horloge(), { aBlanc: true, etapes: [{ code: 'test', appliquer: async () => [{ etape: 'test', id: 'X', action: 'renomme', detail: 'a>b' }] }] })
     expect(autre.resume.renomme).toBe(1)
   })
@@ -160,7 +161,8 @@ describe('migration : étape initiatives (L4-E01)', () => {
     await cp(SEEDS, racine, { recursive: true })
     const r = await migrer(racine, horloge())
     expect(r.resume.modifie).toBe(0)
-    expect(r.resume.ignore).toBe(10)
+    // Dix initiatives et trois portefeuilles qui ont déjà leur scénario élu.
+    expect(r.resume.ignore).toBe(13)
     expect(r.resume.a_saisir).toBe(2)
   })
 })
@@ -359,5 +361,70 @@ describe('dossiersAMigrer : avertissement au démarrage', () => {
     const vide = await mkdtemp(join(tmpdir(), 'cadre-migration-'))
     nettoyages.push(() => rm(vide, { recursive: true, force: true }))
     expect(await dossiersAMigrer(vide)).toEqual([])
+  })
+})
+
+
+const INI_PLACEE = (id: string, portefeuille: string | null, date: string | null, extra = ''): string =>
+  ENTETE(id, `portefeuille: ${portefeuille ?? 'null'}\norigine: metier\ndate_souhaitee: ${date ?? 'null'}\nlots: []\ncompteur_lots: 0\n${extra}`)
+const SEULEMENT_SCENARIOS = { etapes: ETAPES_MIGRATION.filter((e) => e.code === 'scenarios_reference') }
+
+describe('migration : étape scénarios « référence » (L4-E08)', () => {
+  it('crée un scénario élu par portefeuille, placements = dates souhaitées, sans décision', async () => {
+    const racine = await referentiel({
+      'INI-001.md': INI_PLACEE('INI-001', 'digital', '2027-T2'), 'INI-002.md': INI_PLACEE('INI-002', 'digital', null),
+      'INI-003.md': INI_PLACEE('INI-003', 'ma_dsi', '2027-T1'), 'INI-004.md': INI_PLACEE('INI-004', null, '2027-T1'),
+    })
+    const r = await migrer(racine, horloge(), SEULEMENT_SCENARIOS)
+    expect(r.entrees.filter((e) => e.action === 'modifie').map((e) => [e.id, e.detail])).toEqual([
+      ['SCN-DIGITAL-REF', 'scenario_reference_cree placements:1'],
+      ['SCN-MA-DSI-REF', 'scenario_reference_cree placements:1'],
+    ])
+    expect(ids(r, 'a_saisir')).toEqual(['INI-002'])
+    const depot = new DepotFichiers(racine, horloge())
+    expect(await depot.lire('SCN-DIGITAL-REF' as never)).toMatchObject({
+      ok: true, valeur: { type: 'scenario', statut: 'elu', portefeuille: 'digital', eluPar: null, placements: [{ lot: 'INI-001', debut: '2027-T2', duree: 1 }] },
+    })
+    expect(await readFile(join(racine, 'scenarios', 'SCN-MA-DSI-REF.md'), 'utf8')).toContain('elu_par: null')
+  })
+
+  it('les lots d\'une initiative sont placés, les lots clos et les initiatives closes non', async () => {
+    const lots = 'lots:\n  - { id: INI-001-L1, titre: Un, statut: a_planifier, livrables: null, liens: [] }\n  - { id: INI-001-L2, titre: Deux, statut: livre, livrables: null, liens: [] }\ncompteur_lots: 2\n'
+    const racine = await referentiel({
+      'INI-001.md': ENTETE('INI-001', `portefeuille: digital\norigine: metier\ndate_souhaitee: 2027-T3\n${lots}`),
+    })
+    const r = await migrer(racine, horloge(), SEULEMENT_SCENARIOS)
+    expect(r.entrees).toHaveLength(1)
+    const depot = new DepotFichiers(racine, horloge())
+    expect(await depot.lire('SCN-DIGITAL-REF' as never)).toMatchObject({ valeur: { placements: [{ lot: 'INI-001-L1', debut: '2027-T3', duree: 1 }] } })
+  })
+
+  it('idempotent : un portefeuille qui a déjà un élu, ou dont la référence existe, est ignoré ; rien n\'est écrasé', async () => {
+    const racine = await referentiel({ 'INI-001.md': INI_PLACEE('INI-001', 'digital', '2027-T2') })
+    await migrer(racine, horloge(), SEULEMENT_SCENARIOS)
+    const avant = await readFile(join(racine, 'scenarios', 'SCN-DIGITAL-REF.md'), 'utf8')
+    const second = await migrer(racine, horloge(), SEULEMENT_SCENARIOS)
+    expect(second.entrees).toEqual([{ etape: 'scenarios_reference', id: 'SCN-DIGITAL-REF', action: 'ignore', detail: 'deja_un_elu' }])
+    expect(await readFile(join(racine, 'scenarios', 'SCN-DIGITAL-REF.md'), 'utf8')).toBe(avant)
+    // Référence archivée mais présente : aucune réécriture, même sans élu.
+    await writeFile(join(racine, 'scenarios', 'SCN-DIGITAL-REF.md'), avant.replace('statut: elu', 'statut: archive'))
+    const troisieme = await migrer(racine, horloge(), SEULEMENT_SCENARIOS)
+    expect(troisieme.entrees).toEqual([{ etape: 'scenarios_reference', id: 'SCN-DIGITAL-REF', action: 'ignore', detail: 'reference_existante' }])
+    expect(await readFile(join(racine, 'scenarios', 'SCN-DIGITAL-REF.md'), 'utf8')).toContain('statut: archive')
+  })
+
+  it('à blanc : le rapport dit ce qui serait créé, rien n\'est écrit', async () => {
+    const racine = await referentiel({ 'INI-001.md': INI_PLACEE('INI-001', 'digital', '2027-T2') })
+    const r = await migrer(racine, horloge(), { ...SEULEMENT_SCENARIOS, aBlanc: true })
+    expect(ids(r, 'modifie')).toEqual(['SCN-DIGITAL-REF'])
+    expect(await stat(join(racine, 'scenarios')).then(() => true, () => false)).toBe(false)
+  })
+
+  it('un portefeuille du paramétrage sans initiative reçoit une référence vide', async () => {
+    const racine = await referentiel({})
+    await mkdir(join(racine, 'parametrage'), { recursive: true })
+    await writeFile(join(racine, 'parametrage', 'portefeuilles.yaml'), 'portefeuilles:\n  - code: data\n    libelle: Data\n')
+    const r = await migrer(racine, horloge(), SEULEMENT_SCENARIOS)
+    expect(r.entrees).toEqual([{ etape: 'scenarios_reference', id: 'SCN-DATA-REF', action: 'modifie', detail: 'scenario_reference_cree placements:0' }])
   })
 })

@@ -15,6 +15,7 @@ export const RUBRIQUES: readonly Rubrique[] = [
   { cle: 'initiatives', route: '/initiatives', groupe: 'principal', badge: 'initiativesEnInstruction' },
   { cle: 'decisions', route: '/decisions', groupe: 'principal', badge: 'decisionsEnAttente' },
   { cle: 'instances', route: '/instances', groupe: 'principal' },
+  { cle: 'scenarios', route: '/scenarios', groupe: 'principal' },
   { cle: 'applications', route: '/applications', groupe: 'principal' },
   // Extension Architecture, en bas du menu : Roadmap, Planification et Adhérences s'ajouteront en haut avec leurs epics.
   { cle: 'matrice_gaps', route: '/matrice-gaps', groupe: 'extension', extension: 'architecture', badge: 'gapsSansInitiative' },
@@ -28,7 +29,7 @@ export const RUBRIQUES: readonly Rubrique[] = [
 
 /** Rubrique d'un type d'objet (pour le fil d'Ariane d'une fiche). */
 const RUBRIQUE_PAR_TYPE: Readonly<Record<string, string>> = {
-  initiative: 'initiatives', decision: 'decisions', regle: 'regles', enjeu: 'enjeux', capacite: 'capacites', gap: 'matrice_gaps', application: 'applications', nc: 'nc', instance: 'instances',
+  initiative: 'initiatives', decision: 'decisions', regle: 'regles', enjeu: 'enjeux', capacite: 'capacites', gap: 'matrice_gaps', application: 'applications', nc: 'nc', instance: 'instances', scenario: 'scenarios',
 }
 export const rubriqueDeType = (type: string): Rubrique | undefined => RUBRIQUES.find((r) => r.cle === RUBRIQUE_PAR_TYPE[type])
 

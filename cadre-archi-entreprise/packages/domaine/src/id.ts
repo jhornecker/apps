@@ -17,6 +17,8 @@ export const AppId = id('APP', /^APP-\d{3,}$/)
 /** `INS-NN`, ou `REV-AAAA-NN` : les ID des revues d'avant le registre sont conservés. */
 export const InstanceId = id('INS', /^(?:INS-\d{2,}|REV-\d{4}-\d{2})$/)
 export const NcId = id('NC', /^NC-\d{3,}$/)
+/** `SCN-NNN` (créé par l'outil) ou `SCN-<CODE>-<SUFFIXE>` en majuscules, chiffres et tirets (`SCN-DIG-B`, `SCN-MA-DSI-REF`). */
+export const ScnId = id('SCN', /^SCN-(?:\d{3,}|[A-Z0-9]{1,40}(?:-[A-Z0-9]{1,40}){0,20})$/)
 
 export type IniId = z.infer<typeof IniId>
 export type DecisionId = z.infer<typeof DecisionId>
@@ -27,14 +29,15 @@ export type CapId = z.infer<typeof CapId>
 export type AppId = z.infer<typeof AppId>
 export type InstanceId = z.infer<typeof InstanceId>
 export type NcId = z.infer<typeof NcId>
+export type ScnId = z.infer<typeof ScnId>
 
-/** Les types d'objets, en codes neutres : ceux du MVP, `capacite` (lot 2), `decision` et `instance` (lot 4, ils remplacent `adr` et `revue`). */
-export const TYPES_OBJET = ['regle', 'enjeu', 'capacite', 'gap', 'application', 'initiative', 'decision', 'instance', 'nc'] as const
+/** Les types d'objets, en codes neutres : ceux du MVP, `capacite` (lot 2), `decision` et `instance` (lot 4, ils remplacent `adr` et `revue`), `scenario` (L4-E08). */
+export const TYPES_OBJET = ['regle', 'enjeu', 'capacite', 'gap', 'application', 'initiative', 'decision', 'instance', 'nc', 'scenario'] as const
 export const TypeObjet = z.enum(TYPES_OBJET)
 export type TypeObjet = z.infer<typeof TypeObjet>
 
 /** Un ID d'objet quelconque. */
-export const ObjetId = z.union([IniId, DecisionId, RegId, GapId, EnjId, CapId, AppId, InstanceId, NcId])
+export const ObjetId = z.union([IniId, DecisionId, RegId, GapId, EnjId, CapId, AppId, InstanceId, NcId, ScnId])
 export type ObjetId = z.infer<typeof ObjetId>
 
 const SCHEMA_ID_PAR_TYPE = {
@@ -47,6 +50,7 @@ const SCHEMA_ID_PAR_TYPE = {
   decision: DecisionId,
   instance: InstanceId,
   nc: NcId,
+  scenario: ScnId,
 } as const satisfies Record<TypeObjet, z.ZodType>
 
 export type IdDuType<T extends TypeObjet> = z.infer<(typeof SCHEMA_ID_PAR_TYPE)[T]>
@@ -62,6 +66,7 @@ export const PREFIXE_PAR_TYPE = {
   decision: 'DEC',
   instance: 'INS',
   nc: 'NC',
+  scenario: 'SCN',
 } as const satisfies Record<TypeObjet, string>
 
 /** Type d'objet d'un ID, `null` si ce n'est pas un ID valide. */

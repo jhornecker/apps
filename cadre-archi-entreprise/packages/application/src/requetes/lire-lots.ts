@@ -1,11 +1,11 @@
 import {
-  alertesLot, consoliderInitiative, err, ok, statutsLotAtteignables, suppressionLotPermise,
-  type AlerteLot, type Consolidation, type IniId, type LienLot, type LotIniId, type NiveauAlerte, type Periode, type Result, type StatutLot,
+  alertesLot, consoliderInitiative, err, ok, placementsParLot, statutsLotAtteignables, suppressionLotPermise,
+  type AlerteLot, type Consolidation, type IniId, type ScnId, type LienLot, type LotIniId, type NiveauAlerte, type Periode, type Result, type StatutLot,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { roleSurObjet } from '../commandes/modifier-objet.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import type { DepsRequete } from './commun.ts'
+import { tous, type DepsRequete } from './commun.ts'
 
 export type LotVue = {
   readonly id: LotIniId
@@ -29,13 +29,15 @@ export type LotsInitiative = {
   readonly modifiable: boolean
   readonly lots: readonly LotVue[]
   readonly consolidation: Consolidation
+  /** Scénario dont viennent les périodes : l'élu du portefeuille de l'initiative (L4-E08) ; `null` : aucun, aucune période. */
+  readonly scenario: ScnId | null
 }
 
 const FINALS = ['cloturee', 'abandonnee']
 
 /**
- * Lots d'une initiative et leur consolidation (RG-LOT-04), lus dans l'index. Aucun placement n'existant avant les scénarios
- * (L4-E08), les périodes sont vides ; l'alerte RG-LOT-03 est inactive tant que le cycle de validation (L4-E10) n'existe pas.
+ * Lots d'une initiative et leur consolidation (RG-LOT-04), lus dans l'index. Les périodes viennent des placements du scénario élu du
+ * portefeuille (L4-E08), vides tant qu'il n'y en a pas ; l'alerte RG-LOT-03 est inactive tant que le cycle de validation (L4-E10) n'existe pas.
  */
 export const lireLotsInitiative =
   (deps: DepsRequete) =>
@@ -48,7 +50,8 @@ export const lireLotsInitiative =
     const niveaux: Record<string, NiveauAlerte> = Object.fromEntries(
       objet.lots.filter((l) => (alertesParLot.get(l.id) ?? []).length > 0).map((l) => [l.id, 'orange' as const]),
     )
-    const consolidation = consoliderInitiative(objet, { alertes: niveaux })
+    const elu = objet.portefeuille === null ? undefined : (await tous(deps.index, 'scenario', 'elu')).find((s) => s.portefeuille === objet.portefeuille)
+    const consolidation = consoliderInitiative(objet, { alertes: niveaux, ...(elu === undefined ? {} : { placements: placementsParLot(elu) }) })
     const lots: LotVue[] = objet.lots.map((l, i) => ({
       id: l.id,
       titre: l.titre,
@@ -66,5 +69,6 @@ export const lireLotsInitiative =
       modifiable: roleSurObjet(objet, acces.valeur) && !FINALS.includes(objet.statut),
       lots,
       consolidation,
+      scenario: elu?.id ?? null,
     })
   }
