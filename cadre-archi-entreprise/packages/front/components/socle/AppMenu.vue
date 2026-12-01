@@ -1,68 +1,90 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { rubriquesVisibles, type Rubrique } from '~/utils/menu'
+import { initialeRubrique } from '~/utils/menu-lateral'
 
-/** Menu latéral : rubriques et badges de la spec ; en pied, l'état du LLM et de l'index (tirets tant qu'aucune route ne les expose). */
+/**
+ * Menu latéral : rubriques et badges de la spec ; en pied, l'état du LLM et de l'index (tirets tant qu'aucune route ne les expose).
+ * Épinglé, il est ouvert en permanence ; sinon c'est une barre d'icônes (initiales) qui s'ouvre par-dessus le contenu au survol ou au focus.
+ */
 const { t } = useI18n()
 const { badges } = useBadges()
 const { actives } = useExtensions()
 const route = useRoute()
 const { etat: session } = useSession()
+const { epingle, ouvert, basculer, ouvrir, fermer } = useMenu()
 const groupe = (g: Rubrique['groupe']) => rubriquesVisibles(actives.value, session.value.roles).filter((r) => r.groupe === g)
 const actif = (r: Rubrique): boolean => route.path === r.route || route.path.startsWith(`${r.route}/`)
 const badgeDe = (r: Rubrique) => (r.badge ? badges.value[r.badge] : undefined)
+
+/** Groupes affichés dans l'ordre de la spec ; seul le cœur n'a pas de titre, et la configuration est toujours présente. */
+const sections = computed(() =>
+  (
+    [
+      { cle: 'principal', titre: null },
+      { cle: 'extension', titre: 'navigation.extension_architecture' },
+      { cle: 'extension_capacite', titre: 'navigation.extension_capacite' },
+      { cle: 'configuration', titre: 'navigation.configuration' },
+    ] as const
+  )
+    .map((g) => ({ ...g, rubriques: groupe(g.cle) }))
+    .filter((g) => g.rubriques.length > 0 || g.cle === 'configuration'),
+)
+
+// Le focus qui quitte le menu le referme ; Échap aussi (au clavier, on ne dépend jamais du survol).
+const surSortieFocus = (e: FocusEvent): void => {
+  const racine = e.currentTarget as HTMLElement | null
+  if (!racine?.contains(e.relatedTarget as Node | null)) fermer()
+}
+watch(() => route.path, fermer)
 </script>
 
 <template>
   <nav
     class="menu"
+    :class="{ etroit: !ouvert, survole: ouvert && !epingle }"
     :aria-label="t('navigation.menu')"
+    @mouseenter="ouvrir"
+    @mouseleave="fermer"
+    @focusin="ouvrir"
+    @focusout="surSortieFocus"
+    @keydown.esc="fermer"
   >
     <div class="marque">
-      <p class="nom">
+      <p
+        class="nom"
+        :data-initiale="initialeRubrique(t('commun.application.nom'))"
+      >
         {{ t('commun.application.nom').slice(0, -2) }}<span class="nom-accent">{{ t('commun.application.nom').slice(-2) }}</span>
       </p>
       <p class="accroche">
         {{ t('commun.application.sous_titre') }}
       </p>
     </div>
-    <ul class="rubriques">
-      <li
-        v-for="r in groupe('principal')"
-        :key="r.cle"
+    <template
+      v-for="g in sections"
+      :key="g.cle"
+    >
+      <p
+        v-if="g.titre"
+        class="titre-groupe"
       >
-        <NuxtLink
-          :to="r.route"
-          class="entree"
-          :class="{ actif: actif(r) }"
-          :aria-current="actif(r) ? 'page' : undefined"
-        >
-          <span>{{ t(`navigation.${r.cle}`) }}</span>
-          <span
-            v-if="badgeDe(r)"
-            class="badge"
-            :class="{ alerte: badgeDe(r)?.alerte }"
-            :title="badgeDe(r)?.alerte ? t('navigation.badge_alerte', { n: badgeDe(r)?.valeur }) : undefined"
-          >{{ badgeDe(r)?.valeur }}</span>
-        </NuxtLink>
-      </li>
-    </ul>
-    <template v-if="groupe('extension').length > 0">
-      <p class="titre-groupe">
-        {{ t('navigation.extension_architecture') }}
+        {{ t(g.titre) }}
       </p>
       <ul class="rubriques">
         <li
-          v-for="r in groupe('extension')"
+          v-for="r in g.rubriques"
           :key="r.cle"
         >
           <NuxtLink
             :to="r.route"
             class="entree"
             :class="{ actif: actif(r) }"
+            :data-initiale="initialeRubrique(t(`navigation.${r.cle}`))"
+            :title="t(`navigation.${r.cle}`)"
             :aria-current="actif(r) ? 'page' : undefined"
           >
-            <span>{{ t(`navigation.${r.cle}`) }}</span>
+            <span class="libelle">{{ t(`navigation.${r.cle}`) }}</span>
             <span
               v-if="badgeDe(r)"
               class="badge"
@@ -73,50 +95,19 @@ const badgeDe = (r: Rubrique) => (r.badge ? badges.value[r.badge] : undefined)
         </li>
       </ul>
     </template>
-    <template v-if="groupe('extension_capacite').length > 0">
-      <p class="titre-groupe">
-        {{ t('navigation.extension_capacite') }}
-      </p>
-      <ul class="rubriques">
-        <li
-          v-for="r in groupe('extension_capacite')"
-          :key="r.cle"
-        >
-          <NuxtLink
-            :to="r.route"
-            class="entree"
-            :class="{ actif: actif(r) }"
-            :aria-current="actif(r) ? 'page' : undefined"
-          >
-            <span>{{ t(`navigation.${r.cle}`) }}</span>
-            <span
-              v-if="badgeDe(r)"
-              class="badge"
-              :class="{ alerte: badgeDe(r)?.alerte }"
-              :title="badgeDe(r)?.alerte ? t('navigation.badge_alerte', { n: badgeDe(r)?.valeur }) : undefined"
-            >{{ badgeDe(r)?.valeur }}</span>
-          </NuxtLink>
-        </li>
-      </ul>
-    </template>
-    <p class="titre-groupe">
-      {{ t('navigation.configuration') }}
-    </p>
-    <ul class="rubriques">
-      <li
-        v-for="r in groupe('configuration')"
-        :key="r.cle"
-      >
-        <NuxtLink
-          :to="r.route"
-          class="entree"
-          :class="{ actif: actif(r) }"
-          :aria-current="actif(r) ? 'page' : undefined"
-        >
-          <span>{{ t(`navigation.${r.cle}`) }}</span>
-        </NuxtLink>
-      </li>
-    </ul>
+    <button
+      type="button"
+      class="epingle"
+      :aria-pressed="epingle"
+      :title="epingle ? t('navigation.replier') : t('navigation.epingler')"
+      @click="basculer"
+    >
+      <span
+        class="glyphe"
+        aria-hidden="true"
+      >{{ epingle ? '«' : '»' }}</span>
+      <span class="libelle">{{ epingle ? t('navigation.replier') : t('navigation.epingler') }}</span>
+    </button>
     <div class="pied">
       <p>{{ t('navigation.pied_llm', { valeur: t('navigation.pied_inconnu') }) }}</p>
       <p>{{ t('navigation.pied_index', { valeur: t('navigation.pied_inconnu') }) }}</p>
@@ -140,16 +131,33 @@ const badgeDe = (r: Rubrique) => (r.badge ? badges.value[r.badge] : undefined)
 .accroche { margin: 0; font-size: 0.875rem; color: var(--texte-secondaire); }
 .rubriques { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
 .entree {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0.6rem 0.75rem;
+  gap: 0.7rem;
+  padding: 0.5rem 0.6rem;
   border-radius: var(--rayon);
   color: var(--texte);
   text-decoration: none;
 }
+/* Pastille d'initiale : repère visuel du menu replié, en CSS pour ne pas entrer dans le texte de l'entrée. */
+.entree::before {
+  content: attr(data-initiale);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: var(--rayon-petit);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--couleur-accent);
+  background: var(--surface-douce);
+}
 .entree:hover { background: var(--surface-douce); }
 .entree.actif { background: var(--surface-douce); color: var(--couleur-accent); font-weight: 600; }
+.entree.actif::before { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
+.libelle { flex: 1; min-width: 0; }
 .badge {
   min-width: 1.6rem;
   padding: 0 0.45rem;
@@ -169,6 +177,45 @@ const badgeDe = (r: Rubrique) => (r.badge ? badges.value[r.badge] : undefined)
   text-transform: uppercase;
   color: var(--texte-secondaire);
 }
+.epingle {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 1rem;
+  padding: 0.5rem 0.6rem;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--texte-secondaire);
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  cursor: pointer;
+}
+.epingle:hover { background: var(--surface-douce); color: var(--texte); }
+.glyphe { flex: none; width: 1.6rem; text-align: center; font-size: 1.1rem; line-height: 1; }
 .pied { margin-top: auto; padding: 1rem 0.5rem 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .pied p { margin: 0; }
+
+/* Barre d'icônes (menu non épinglé) et ouverture par-dessus le contenu : écrans larges seulement, en dessous le menu reste empilé. */
+@media (min-width: 901px) {
+  .menu.etroit { padding-inline: 0.6rem; overflow-x: hidden; }
+  .etroit .libelle,
+  .etroit .accroche,
+  .etroit .pied { display: none; }
+  .etroit .marque { padding: 0; text-align: center; }
+  .etroit .nom { font-size: 0; }
+  .etroit .nom::before { content: attr(data-initiale); font-size: 1.5rem; color: var(--couleur-accent); }
+  .etroit .titre-groupe { height: 0; margin: 0.9rem 0; padding: 0; overflow: hidden; font-size: 0; }
+  .etroit .entree,
+  .etroit .epingle { justify-content: center; padding-inline: 0; }
+  /* Le badge devient un point sur la pastille ; le nombre reste dans le texte pour les lecteurs d'écran. */
+  .etroit .badge { position: absolute; top: 0.2rem; right: 0.35rem; min-width: 0; width: 0.6rem; height: 0.6rem; padding: 0; font-size: 0; }
+  .menu.survole {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--menu-largeur-ouvert);
+    z-index: 25;
+    box-shadow: var(--ombre-panneau);
+  }
+}
 </style>

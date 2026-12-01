@@ -37,5 +37,7 @@
   "capacite": "Capacité",
   "extension_capacite": "Capacité",
   "sante": "Santé",
-  "portefeuilles": "Portefeuilles"
+  "portefeuilles": "Portefeuilles",
+  "replier": "Replier le menu",
+  "epingler": "Épingler le menu ouvert"
 }

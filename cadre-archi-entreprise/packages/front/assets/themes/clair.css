@@ -15,7 +15,9 @@
   --rayon-petit: 6px;
   --police: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --police-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Consolas, monospace;
+  --menu-largeur-ouvert: 15rem;
   --menu-largeur: 15rem;
+  --menu-largeur-rail: 4.25rem;
   --barre-hauteur: 4rem;
   /* Couleurs de statut : définies ici seulement, identiques dans tous les thèmes (spec : « couleur fixe partout »). */
   --statut-conforme: #1f9d55;

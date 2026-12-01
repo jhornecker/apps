@@ -173,6 +173,7 @@ describe('AlertesDecision', () => {
 describe('AppMenu : l\'extension Architecture', () => {
   const monter = (actives: string[]) => {
     vi.stubGlobal('computed', computed)
+    vi.stubGlobal('watch', watch)
     vi.stubGlobal('useRoute', () => ({ path: '/flash' }))
     vi.stubGlobal('useBadges', () => ({ badges: ref({}) }))
     vi.stubGlobal('useExtensions', () => ({ actives: computed(() => actives), charger: async () => undefined }))

@@ -14,6 +14,7 @@ const { recharger } = useBadges()
 const { charger: chargerExtensions } = useExtensions()
 const { theme } = useTheme()
 const ecran = useEcran()
+const { epingle } = useMenu()
 const nomApp = t('commun.application.nom')
 fournirChat()
 
@@ -65,7 +66,10 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
 </script>
 
 <template>
-  <div class="coque">
+  <div
+    class="coque"
+    :class="{ rail: !epingle }"
+  >
     <a
       class="saut"
       href="#contenu"
@@ -104,6 +108,8 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
 
 <style scoped>
 .coque { display: grid; grid-template-columns: var(--menu-largeur) minmax(0, 1fr); min-height: 100vh; }
+/* Menu non épinglé : la colonne se réduit à la barre d'icônes ; le panneau de chat (calé sur --menu-largeur) suit. */
+.coque.rail { --menu-largeur: var(--menu-largeur-rail); }
 .cote { position: sticky; top: 0; height: 100vh; }
 .centre { display: flex; flex-direction: column; min-width: 0; }
 .zone { display: flex; flex: 1; min-width: 0; }

@@ -8,5 +8,7 @@ import { beforeEach, vi } from 'vitest'
 beforeEach(() => {
   // Rôles inconnus par défaut : aucune rubrique réservée (Santé) dans le menu ; un test qui en veut une re-stubbe `useSession`.
   vi.stubGlobal('useSession', () => ({ etat: ref({ chargee: true, connecte: true, nom: null, roles: [] as readonly string[] }) }))
+  // Menu épinglé par défaut (état d'origine) ; le test du menu latéral re-stubbe `useMenu`.
+  vi.stubGlobal('useMenu', () => ({ epingle: ref(true), ouvert: computed(() => true), survol: ref(false), basculer: () => undefined, ouvrir: () => undefined, fermer: () => undefined }))
   vi.stubGlobal('useExtensions', () => ({ actives: computed(() => ['architecture']), charger: async () => undefined, active: (e: string) => e === 'architecture' }))
 })
