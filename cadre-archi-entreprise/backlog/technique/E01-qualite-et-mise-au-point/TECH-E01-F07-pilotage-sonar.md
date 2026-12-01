@@ -17,7 +17,7 @@ En tant que responsable de la qualité, je veux piloter les scans Sonar par pass
 | --- | --- | --- | --- |
 | 1 | 811 issues (export fourni) | 565 | bloquants, bugs (`S2871`, `S6959`, `S3923`, `S2699`), mécaniques (`S7781`, `S4325`…) |
 | 2 | 565 | à mesurer | mécaniques restantes, ternaires imbriqués (`S3358`), gabarits imbriqués (`S4624`) |
-| 3 | — | — | rattrapage des régressions de la passe 2 (par ex. `replaceAll` avec motif) si le scan en révèle |
+| 3 | export de 288 issues ; fiabilité C, objectif A | à mesurer au scan suivant | `S2310` (format.ts, migrer.ts), `S6842`/`S6819` (menu et listbox en `div`), `S6821`, `S6822`, `S7758` (`codePointAt`/`fromCodePoint`) corrigées ; restent à marquer dans Sonar les faux positifs proposés ci-dessous |
 | 4 | scan suivant | cible : zéro bloquant, zéro bug, zéro critique non justifiée | traitement par F01/F02/F03 ; décision pour chaque issue restante |
 
 ## Critères d'acceptation
@@ -31,6 +31,18 @@ En tant que responsable de la qualité, je veux piloter les scans Sonar par pass
 - [ ] (Plus tard) La couverture de tests est publiée à Sonar (rapport `vitest` au format lcov) ; sans elle, l'indicateur reste vide
 - [ ] Le décalage de numéros de ligne entre un export et le code courant est géré en comparant sur le **contenu**, jamais sur le numéro
 - [ ] Aucune règle Sonar ni lint n'est désactivée pour faire baisser le compteur ; aucun `NOSONAR`
+
+## Faux positifs proposés à marquer dans Sonar (passe 3)
+
+| Fichier | Règle | Justification |
+| --- | --- | --- |
+| `packages/front/components/socle/Onglets.vue` (panneau `role="tabpanel"`) | `S6845` | `tabindex="0"` sur le panneau d'onglets recommandé par le motif ARIA (APG) : sans lui, un panneau sans contenu focalisable est inaccessible au clavier |
+| `packages/front/components/roadmap/RoadmapDependances.vue` (`.troncon`) et `RoadmapSimplifiee.vue` (`.barre`) | `S6845` | barres de feuille de route non interactives mais focalisables pour que le clavier et les lecteurs d'écran accèdent à leur `aria-label` (dates, état) ; retirer le `tabindex` dégraderait l'accès |
+| `packages/front/components/sante/Chiffre.vue` | `Web:ItemTagNotWithinContainerTagCheck` | le `dt` est toujours rendu dans un `dl` fourni par le parent (`pages/sante.vue`) |
+| `packages/front/components/dependances/LigneDependance.vue` | `Web:ItemTagNotWithinContainerTagCheck` | le `li` est toujours rendu dans un `ul` fourni par le parent (`SectionDependances.vue`, `BlocDependancesNonTenues.vue`) |
+| `packages/application/src/commandes/empreinte.ts` (`cyrb53`) | `S7758` | `charCodeAt(i)` par unité UTF-16 : `codePointAt` changerait l'empreinte des textes contenant des caractères hors plan de base et ferait voir des changements fantômes |
+
+Note : `role="list"` retiré des `ul` sans puce (`BandeauAdherences.vue`) : VoiceOver/Safari ignore la sémantique de liste quand `list-style: none` ; à vérifier si cela gêne.
 
 ## Questions ouvertes
 
