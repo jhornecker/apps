@@ -95,7 +95,7 @@ export const estDecidable = (adr: Decision): boolean =>
  * Lien d'inscription à la **prochaine séance de l'instance** de la décision (séance planifiée, à venir), ou aucun : décision déjà
  * inscrite quelque part, ou aucune séance prévue (l'alerte `aucune_seance_prevue` est alors calculée à la lecture).
  */
-export const inscriptionProchaineSeance = async (deps: DepsEcriture, decision: Decision): Promise<Lien[]> => {
+export const inscriptionProchaineSeance = async (deps: DepsEcriture, decision: Pick<Decision, 'typeDecision' | 'typeInstance' | 'portefeuille' | 'liens'>): Promise<Lien[]> => {
   if (decision.liens.some((l) => l.type === 'inscrit_a')) return []
   const seances = (await deps.depot.lister('instance')).filter((o): o is Instance => o.type === 'instance')
   const prochaine = prochaineSeance(decision, seances, deps.horloge.aujourdhui())

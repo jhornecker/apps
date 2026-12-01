@@ -32,6 +32,8 @@ const SPEC: ReadonlyArray<readonly [TypeObjet, string, TypeObjet]> = [
   ['initiative', 'depend_de', 'initiative'],
   ['initiative', 'depend_de', 'decision'],
   ['decision', 'deroge', 'initiative'],
+  // L4-E03 : qualification d'une adhérence (ADR projet « adhérences »).
+  ['initiative', 'adherence', 'initiative'],
 ]
 
 const ID_PAR_TYPE: Record<TypeObjet, string> = {
@@ -42,24 +44,24 @@ const ID_PAR_TYPE: Record<TypeObjet, string> = {
 const ATTRIBUTS: Record<string, Record<string, unknown>> = {
   sert: { couverture: 'totale' }, porte_sur: {}, vise: { niveau: 'reduit' }, touche: { nature: 'cree' }, evaluee_sur: { evaluation: 'ecart' },
   decide_pour: { bloquant: true }, inscrit_a: {}, agit_sur: { action: 'cree' }, modifie: { champ: 'time' },
-  accepte: { dateRevue: '2027-06-01' }, franchit: { porte: 'a' }, avis_sur: {}, depend_de: {}, deroge: {}, elit: {}, remplace: {}, viole: {}, concerne: {}, remediee_par: {}, traite: { sujet: 'information' },
+  accepte: { dateRevue: '2027-06-01' }, franchit: { porte: 'a' }, avis_sur: {}, depend_de: {}, deroge: {}, adherence: { qualification: 'voisinage', score: 4, qualifiePar: 'a.durand', date: '2026-12-02' }, elit: {}, remplace: {}, viole: {}, concerne: {}, remediee_par: {}, traite: { sujet: 'information' },
 }
 
 /** `null` : le schéma refuse déjà la cible (un lot ou une décision pour `depend_de`, une initiative pour `deroge`), donc le lien est refusé. */
 const lien = (type: string, cible: string): Lien | null => { const r = Lien.safeParse({ type, cible, ...ATTRIBUTS[type] }); return r.success ? r.data : null }
 
 describe('table des couples', () => {
-  it('reprend exactement les 25 couples de la spec', () => {
-    expect(COUPLES).toHaveLength(25)
+  it('reprend exactement les 26 couples de la spec', () => {
+    expect(COUPLES).toHaveLength(26)
     expect([...COUPLES].map((c) => c.join('|')).sort()).toEqual(SPEC.map((c) => c.join('|')).sort())
   })
 
   it('chaque type de lien du schéma figure dans la table', () => {
     for (const type of TYPES_LIEN) expect(COUPLES.some(([, l]) => l === type), type).toBe(true)
-    expect(TYPES_LIEN).toHaveLength(20)
+    expect(TYPES_LIEN).toHaveLength(21)
   })
 
-  it('n’autorise que les couples de la spec : 10 sources × 20 liens × 10 cibles', () => {
+  it('n’autorise que les couples de la spec : 10 sources × 21 liens × 10 cibles', () => {
     let autorises = 0
     for (const source of TYPES_OBJET) {
       for (const type of TYPES_LIEN) {
@@ -75,7 +77,7 @@ describe('table des couples', () => {
         }
       }
     }
-    expect(autorises).toBe(25)
+    expect(autorises).toBe(26)
   })
 
   it('liste les liens qu’un type peut déclarer', () => {
@@ -194,5 +196,27 @@ describe('dépendances (L4-E02)', () => {
     expect(erreursLiens({ ...base, liens: [dependDe('INI-009-L1')] }).map((e) => e.code)).toContain('lien_vers_soi_meme')
     expect(erreursLiens({ ...base, liens: [dependDe('INI-041', { nature: 'livrable' })] })).toEqual([{ code: 'validation', chemin: 'lien.livrableAttendu', detail: 'requis' }])
     expect(erreursLiens({ ...base, liens: [dependDe('INI-041', { nature: 'livrable', livrableAttendu: 'API' })] })).toEqual([])
+  })
+})
+
+describe('lien adherence (L4-E03)', () => {
+  const attrs = { qualification: 'conflit', signaux: ['meme_application'], score: 7, qualifiePar: 'a.durand', date: '2026-12-02' }
+  it('se range dans l\'initiative de plus petit ID : l\'autre sens est refusé', () => {
+    const bon = Lien.parse({ type: 'adherence', cible: 'INI-017', ...attrs })
+    expect(erreursLiens({ id: 'INI-009' as never, type: 'initiative', liens: [bon] })).toEqual([])
+    expect(erreursLiens({ id: 'INI-017' as never, type: 'initiative', liens: [Lien.parse({ type: 'adherence', cible: 'INI-009', ...attrs })] })).toEqual([{ code: 'validation', chemin: 'lien.cible', detail: 'adherence_sens_invalide' }])
+    // L'ordre est numérique : INI-009 est avant INI-010.
+    expect(erreursLiens({ id: 'INI-009' as never, type: 'initiative', liens: [Lien.parse({ type: 'adherence', cible: 'INI-010', ...attrs })] })).toEqual([])
+  })
+  it('refuse une cible qui n\'est pas une initiative, une qualification inconnue, un signal inconnu', () => {
+    expect(Lien.safeParse({ type: 'adherence', cible: 'APP-001', ...attrs }).success).toBe(false)
+    expect(Lien.safeParse({ type: 'adherence', cible: 'INI-017', ...attrs, qualification: 'amitie' }).success).toBe(false)
+    expect(Lien.safeParse({ type: 'adherence', cible: 'INI-017', ...attrs, signaux: ['meme_couleur'] }).success).toBe(false)
+  })
+  it('prend aucun signal et aucune décision par défaut', () => {
+    expect(Lien.parse({ type: 'adherence', cible: 'INI-017', qualification: 'voisinage', score: 0, qualifiePar: 'a.durand', date: '2026-12-02' })).toMatchObject({ signaux: [], decision: null })
+  })
+  it('un lien adherence ne vaut que pour initiative vers initiative', () => {
+    expect(verifierLien('decision', Lien.parse({ type: 'adherence', cible: 'INI-017', ...attrs })).ok).toBe(false)
   })
 })

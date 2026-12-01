@@ -85,6 +85,15 @@ portefeuilles:
     expect(doublon.erreur).toMatch(/code_en_double/)
   })
 
+  it('lit les adhérences : seuil, poids par signal (codes inchangés), poids sans recouvrement ; défauts sinon ; doublon refusé', async () => {
+    const lu = await new ParametragePortefeuillesFichiers(await racine('adherences:\n  seuil: 6\n  poids_sans_recouvrement: 1\n  poids:\n    - { signal: meme_application, poids: 7 }\n')).lire()
+    expect(lu.erreur).toBeNull()
+    expect(lu.parametrage.adherences).toEqual({ seuil: 6, poidsSansRecouvrement: 1, poids: [{ signal: 'meme_application', poids: 7 }] })
+    expect((await new ParametragePortefeuillesFichiers(await racine('portefeuilles: []\n')).lire()).parametrage.adherences).toEqual({ seuil: 4, poidsSansRecouvrement: 2, poids: [] })
+    const doublon = await new ParametragePortefeuillesFichiers(await racine('adherences:\n  poids:\n    - { signal: meme_gap, poids: 1 }\n    - { signal: meme_gap, poids: 2 }\n')).lire()
+    expect(doublon.erreur).toMatch(/signal_en_double/)
+  })
+
   it('refuse un fichier trop gros sans le lire', async () => {
     const p = new ParametragePortefeuillesFichiers(await racine(`# ${'x'.repeat(300 * 1024)}\n`))
     expect((await p.lire()).erreur).toBe('fichier_trop_gros')

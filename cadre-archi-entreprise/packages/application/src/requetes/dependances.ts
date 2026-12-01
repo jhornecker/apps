@@ -13,6 +13,8 @@ export type DonneesDependances = {
   readonly resultat: ResultatDependances
   readonly initiatives: readonly Initiative[]
   readonly titres: ReadonlyMap<string, string>
+  /** Placements de la composition affichée, par ID de lot (ID d'initiative pour le lot implicite) : réutilisés par les adhérences. */
+  readonly placements: Readonly<Record<string, Placement>>
 }
 
 /**
@@ -32,7 +34,7 @@ export const chargerDependances = async (deps: DepsCompositions, selection?: rea
     decisions: decisions.map((d) => ({ id: d.id, statut: d.statut, titre: d.titre })), derogations,
   })
   const titres = new Map<string, string>([...roadmap.valeur.initiatives.flatMap((i) => [[i.id as string, i.titre] as const, ...i.lots.map((l) => [l.id as string, l.titre] as const)]), ...decisions.map((d) => [d.id as string, d.titre] as const)])
-  return ok({ resultat, initiatives: roadmap.valeur.initiatives, titres })
+  return ok({ resultat, initiatives: roadmap.valeur.initiatives, titres, placements })
 }
 
 /** Une dépendance prête à afficher : le calcul du domaine, plus les libellés (jamais une requête par cellule) et l'écart en jours. */

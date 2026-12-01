@@ -573,6 +573,16 @@ complexites: [simple, moyenne, complexe]
 portes:
   A: { libelle: Opportunité, attendus: [valeur, macro_chiffrage, complexite, archi_simple, portefeuille_origine], issues: [go, ajourne, no_go], instance: comite_portefeuille }
   B: { libelle: Lancement, attendus: [cadrage, chiffrage_ferme, hld, analyse_secu, lots, charge_transverse], issues: [go, go_reserves, ajourne, no_go], instance: comite_dsi, prerequis: avis_architecture, trimestres_fermes: 2 }
+# Adhérences détectées (L4-E03) : seuil de proposition et poids des signaux ; un signal absent garde le poids de la spec.
+adherences:
+  seuil: 4
+  poids_sans_recouvrement: 2
+  poids:
+    - { signal: meme_application, poids: 4 }
+    - { signal: decommission_croisee, poids: 5 }
+    - { signal: meme_gap, poids: 2 }
+    - { signal: meme_regle_en_ecart, poids: 2 }
+    - { signal: meme_capacite, poids: 1 }
 `, 'utf8')
 const parType = Object.entries(Object.groupBy(objets, (o) => o.type)).map(([t, l]) => `${t} ${String(l?.length)}`)
 console.info(`${String(objets.length)} objets écrits dans ${SORTIE} (${parType.join(', ')})`)
