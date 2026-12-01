@@ -7,7 +7,7 @@
   "vide_texte": "Aucune initiative ne correspond aux filtres. Élargissez les filtres ou créez une initiative.",
   "filtre_obligatoire_titre": "Choisissez un portefeuille",
   "filtre_obligatoire_texte": "Le référentiel compte {total} initiatives, au-delà de {limite} : le filtre par portefeuille est obligatoire pour afficher la matrice.",
-  "reduction_p1": "La réduction aux initiatives P1 sera proposée avec la priorisation (epic suivant).",
+  "reduction_p1": "La matrice peut être réduite aux initiatives P1.",
   "mode": "Affichage",
   "mode_initiatives": "Initiatives",
   "mode_lots": "Lots",
@@ -123,5 +123,7 @@
   "croix": "×",
   "exemple_score": "4",
   "exemple_debut": "2027-T1",
-  "exemple_fin": "2028-T4"
+  "exemple_fin": "2028-T4",
+  "reduire_p1": "Réduire aux P1",
+  "filtre_priorites": "Priorités"
 }

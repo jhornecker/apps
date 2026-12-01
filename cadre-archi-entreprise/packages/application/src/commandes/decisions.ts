@@ -29,6 +29,7 @@ import { charger, creer, ecrireObjet, enEcriture, enregistrer, estDecidable, ins
 import { autoriser } from '../securite/autoriser.ts'
 import { typeDecisionPermis } from '../extensions.ts'
 import { effetValidation } from './validation.ts'
+import { effetPriorisation } from './priorisation-effet.ts'
 
 type LienInscription = Extract<Lien, { type: 'inscrit_a' }>
 
@@ -289,6 +290,13 @@ export const deciderAdr =
           liens = liens.map((l) => (l.type === effet.valeur?.lien.type && l.cible === effet.valeur.lien.cible ? effet.valeur.lien : l))
         }
       }
+      // L4-E05 : accepter une décision de priorisation fixe la priorité et le rang des initiatives citées (RG-PRI-01), lus et validés avant l'écriture.
+      let priorites: readonly Objet[] = []
+      if (issue === 'accepte' && adr.valeur.statut === 'soumise') {
+        const effet = await effetPriorisation(deps, adr.valeur, decideur)
+        if (!effet.ok) return effet
+        priorites = effet.valeur
+      }
       const contexte = { date: aujourdhui, auteur: decideur }
       const nature = { nature: 'issue' as const, vers, issue, revue: entree.revue ?? null, motif: motif.valeur }
       const decide = await preparer(deps, {
@@ -315,6 +323,10 @@ export const deciderAdr =
       }
       if (initiative !== null) {
         const ecrite = await ecrireObjet(deps, initiative, decideur)
+        if (!ecrite.ok) return ecrite
+      }
+      for (const o of priorites) {
+        const ecrite = await ecrireObjet(deps, o, decideur)
         if (!ecrite.ok) return ecrite
       }
       // Anciens élus en archive d'abord, puis le nouvel élu : jamais deux élus à la fois, même si l'écriture s'interrompt.

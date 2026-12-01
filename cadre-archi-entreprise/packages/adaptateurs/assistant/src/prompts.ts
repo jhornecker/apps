@@ -11,10 +11,12 @@ import transcriptionFr from '../prompts/fr/transcription.md'
 import schemaFr from '../prompts/fr/schema.md'
 import qualificationFr from '../prompts/fr/qualification.md'
 import qualifierAdherenceFr from '../prompts/fr/qualifier_adherence.md'
+import proposerClassementFr from '../prompts/fr/proposer_classement.md'
+import redigerPriorisationFr from '../prompts/fr/rediger_priorisation.md'
 
 /** Les fichiers de prompts sont embarqués à la compilation (importés comme texte) : l'image de l'API n'en lit aucun sur disque. */
 const PROMPTS: Readonly<Record<string, Readonly<Record<UsageAssistant, string>>>> = {
-  fr: { qualification: qualificationFr, brouillon_adr: brouillonAdrFr, rediger_arbitrage: redigerArbitrageFr, complexite: complexiteFr, dossier_porte: dossierPorteFr, extraction: extractionFr, schema: schemaFr, dossier: dossierFr, transcription: transcriptionFr, jurisprudence: jurisprudenceFr, conversation: conversationFr, qualifier_adherence: qualifierAdherenceFr },
+  fr: { qualification: qualificationFr, brouillon_adr: brouillonAdrFr, rediger_arbitrage: redigerArbitrageFr, complexite: complexiteFr, dossier_porte: dossierPorteFr, extraction: extractionFr, schema: schemaFr, dossier: dossierFr, transcription: transcriptionFr, jurisprudence: jurisprudenceFr, conversation: conversationFr, qualifier_adherence: qualifierAdherenceFr, proposer_classement: proposerClassementFr, rediger_priorisation: redigerPriorisationFr },
 }
 
 export type Prompt = { readonly version: string; readonly texte: string }

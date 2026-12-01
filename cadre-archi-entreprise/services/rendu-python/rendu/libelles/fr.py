@@ -97,6 +97,10 @@ LIBELLES: dict[str, dict[str, str]] = {
     "origine": {"metier": "Métier", "architecture": "Architecture", "technique": "Technique", "modernisation": "Modernisation", "reglementaire": "Réglementaire"},
     "nature_dependance": {"fin_debut": "Fin → début", "debut_debut": "Début → début", "livrable": "Livrable"},
     "criticite_dependance": {"bloquante": "Bloquante", "souhaitable": "Souhaitable"},
+    "etat_dependance": {
+        "tenue": "Tenue", "en_attente": "En attente", "non_evaluee": "Non évaluée", "non_tenue": "Non tenue", "en_retard": "En retard",
+        "orpheline": "Orpheline", "decision_non_tranchee": "Décision non tranchée", "cycle": "Cycle",
+    },
     "statut_scenario": {"brouillon": "Brouillon", "soumis": "Soumis", "elu": "Élu", "archive": "Archivé"},
     "insight_roadmap": {
         "roadmap_initiatives": "{n} initiatives sur {portefeuilles} portefeuilles",
@@ -106,6 +110,8 @@ LIBELLES: dict[str, dict[str, str]] = {
         "roadmap_non_arbitres": "{portefeuilles} non arbitré : dates souhaitées affichées",
         "roadmap_non_arbitres_pl": "{portefeuilles} non arbitrés : dates souhaitées affichées",
         "roadmap_attend": "{attend} {attendTitre} ({attendPortefeuille}) attend {fournit} {fournitTitre} ({fournitPortefeuille}), prévue jusqu'au {fin}",
+        "roadmap_p1": "{n} P1 dont {m} démarrent au {trimestre}",
+        "roadmap_p1_un": "{n} P1 dont {m} démarre au {trimestre}",
         "roadmap_demarrages": "{trimestre} : {n} initiatives démarrent, tous portefeuilles confondus",
         "roadmap_portefeuille_coherent": "{portefeuille} : arbitré et cohérent, 0 alerte",
         "correspondances": "{n} correspondances entre portefeuilles",

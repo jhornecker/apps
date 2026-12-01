@@ -45,6 +45,24 @@ describe('lirePlanification : blocs, bac, rangement (F01)', () => {
     expect(v.occupation.lots.livraisons.slice(0, 4)).toEqual([0, 2, 0, 1])
   })
 
+  it('priorité et rang sur les blocs et dans le bac, bac trié par priorité et rang avant la date ; insight « P1 toutes démarrées »', async () => {
+    const m = monde(); await jeu(m)
+    await m.poser(
+      ini('INI-001', { dateSouhaitee: '2027-T1', priorite: 'p1', rang: 1 }),
+      ini('INI-003', { dateSouhaitee: '2027-T3', priorite: 'p2' }),
+      ini('INI-005', { dateSouhaitee: '2028-T2', priorite: 'p1', rang: 2 }),
+      ini('INI-006', { dateSouhaitee: '2027-T1', priorite: 'p3' }),
+    )
+    const r = await lirePlanification(avecParam(m))({ scenario: S('SCN-001') })
+    if (!r.ok) throw new Error('lecture attendue')
+    expect(r.valeur.initiatives[0]).toMatchObject({ initiative: 'INI-001', priorite: 'p1', rang: 1 })
+    expect(r.valeur.bac.map((c) => [c.cle, c.priorite, c.rang])).toEqual([['INI-005', 'p1', 2], ['INI-003', 'p2', null], ['INI-006', 'p3', null]])
+    expect(r.valeur.insights.bandeau.find((i) => i.code === 'p1_non_placees')?.params).toEqual({ n: 1, total: 2 })
+    await m.poser(objets.scenario({ id: 'SCN-001', statut: 'brouillon', placements: [{ lot: 'INI-001', debut: '2027-T1', duree: 2 }, { lot: 'INI-005', debut: '2027-T4', duree: 1 }] }))
+    const apres = await lirePlanification(avecParam(m))({ scenario: S('SCN-001') })
+    expect(apres.ok && apres.valeur.insights.bandeau.find((i) => i.code === 'p1_demarrees')?.params).toEqual({ n: 2, trimestre: '2027-T4' })
+  })
+
   it('insights calculés par le code : placées sur le total, dépendance tenue, retard cumulé, fin du plan', async () => {
     const m = monde(); await jeu(m)
     const r = await lirePlanification(avecParam(m))({ scenario: S('SCN-001') })

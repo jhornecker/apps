@@ -100,8 +100,22 @@ describe('lireRoadmapVues : vue simplifiée agrégée (F01)', () => {
     expect(v.affichees).toBe(1)
     expect(v.total).toBe(6)
     expect(v.insights.simplifiee.bandeau.find((i) => i.code === 'roadmap_non_tenues')?.params).toEqual({ n: 1 })
-    expect(v.filtres).toEqual({ origine: null, maturite: 'macro' })
+    expect(v.filtres).toEqual({ origine: null, maturite: 'macro', priorite: null })
     expect((await lire(m, { maturite: 'fermee' })).affichees).toBe(0)
+  })
+
+  it('priorité et rang sur chaque barre, filtre de priorité, insight « N P1 dont M démarrent »', async () => {
+    const m = monde(); await jeu(m)
+    await m.poser(ini('INI-009', 'digital', { priorite: 'p1', rang: 2, liens: [{ type: 'depend_de', cible: 'INI-041' }] }), ini('INI-012', 'digital', { priorite: 'p1', rang: 1, origine: 'modernisation' }), ini('INI-041', 'finance', { priorite: 'p2', origine: 'technique' }))
+    const v = await lire(m)
+    expect(v.bandes[0]?.barres.map((b) => [b.initiative, b.priorite, b.rang])).toEqual([['INI-009', 'p1', 2], ['INI-012', 'p1', 1]])
+    expect(v.bandes[1]?.barres.find((b) => b.initiative === 'INI-041')).toMatchObject({ priorite: 'p2', rang: null })
+    expect(v.insights.simplifiee.bandeau.find((i) => i.code === 'roadmap_p1')?.params).toEqual({ n: 2, m: 1, trimestre: '2027-T1' })
+    const p1 = await lire(m, { priorite: 'p1' })
+    expect(p1.bandes.flatMap((b) => b.barres).map((b) => b.initiative)).toEqual(['INI-009', 'INI-012'])
+    expect(p1.filtres.priorite).toBe('p1')
+    expect(p1.total).toBe(6)
+    expect((await lire(m, { priorite: 'p3' })).bandes.flatMap((b) => b.barres).map((b) => b.initiative)).toContain('INI-043')
   })
 
   it('filtre d\'origine', async () => {

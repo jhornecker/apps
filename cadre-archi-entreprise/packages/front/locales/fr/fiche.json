@@ -114,7 +114,10 @@
     "maturiteCible": "Maturité cible",
     "couverture": "Couverture",
     "portefeuille": "Portefeuille",
-    "dateSouhaitee": "Date souhaitée"
+    "dateSouhaitee": "Date souhaitée",
+    "rang": "Rang parmi les P1",
+    "prioriteAvant": "Priorité précédente",
+    "rangAvant": "Rang précédent"
   },
   "section": {
     "sortant_vise": "Gaps visés",
@@ -154,7 +157,9 @@
     "sortant_vise_capacite": "Capacités visées",
     "sortant_sert_capacite": "Capacités servies",
     "entrant_sert_application": "Applications qui la servent",
-    "entrant_vise_enjeu": "Enjeux qui la visent"
+    "entrant_vise_enjeu": "Enjeux qui la visent",
+    "sortant_priorise": "Classement proposé",
+    "entrant_priorise_decision": "Décisions de priorisation"
   },
   "cite_par": {
     "titre": "Autres objets liés",

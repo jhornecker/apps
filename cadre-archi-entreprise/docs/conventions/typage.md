@@ -63,6 +63,7 @@ export const COUPLES = [
   ['decision', 'avis_sur', 'initiative'],   // L4-E10 : avis d'architecture
   ['initiative', 'depend_de', 'initiative'], // L4-E02 : cible initiative, lot (INI-009-L1) ou décision ; ADR projet « dépendances »
   ['initiative', 'depend_de', 'decision'],
+  ['decision', 'priorise', 'initiative'],   // L4-E05 : décision de priorisation (priorité et rang proposés) ; ADR projet « priorisation »
   ['decision', 'deroge', 'initiative'],     // L4-E02 : dérogation qui classe l'alerte d'une dépendance
   ['initiative', 'adherence', 'initiative'], // L4-E03 : qualification d'une adhérence, rangée dans l'initiative de plus petit ID ; ADR projet « adhérences »
   ['nc', 'viole', 'regle'],

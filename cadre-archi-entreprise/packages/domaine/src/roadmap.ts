@@ -253,7 +253,7 @@ export type EntreeInsightsRoadmap = {
   readonly fenetre: Fenetre
   readonly portefeuilles: number
   /** Barres de toute la roadmap (avant filtre) : initiative, début, bande. */
-  readonly barres: readonly { readonly initiative: string; readonly debut: Trimestre; readonly portefeuille: string }[]
+  readonly barres: readonly { readonly initiative: string; readonly debut: Trimestre; readonly portefeuille: string; readonly priorite?: string | undefined }[]
   readonly correspondances: readonly Correspondance[]
   readonly infos: ReadonlyMap<string, InfoInitiative>
   /** Portefeuilles qui affichent leurs dates souhaitées faute de scénario élu ou par choix. */
@@ -268,7 +268,7 @@ const nom = (infos: ReadonlyMap<string, InfoInitiative>, id: string): string => 
 /**
  * Insights de la vue simplifiée : bandeau (initiatives, correspondances non tenues, portefeuilles non arbitrés) puis lecture de la roadmap
  * (une phrase par correspondance non tenue, pic de démarrages, portefeuilles arbitrés et cohérents). Phrases composées par le front.
- * Les insights « P1 dont M démarrent » de la maquette dépendent de la priorité (L4-E05) : non produits.
+ * Insight « N P1 dont M démarrent au trimestre T » (L4-E05) : T est le trimestre de la fenêtre où démarrent le plus de P1.
  */
 export const insightsRoadmap = (e: EntreeInsightsRoadmap): { readonly bandeau: readonly Insight[]; readonly lecture: readonly Insight[] } => {
   const nonTenues = e.correspondances.filter((c) => c.etat === 'non_tenue')
@@ -277,6 +277,12 @@ export const insightsRoadmap = (e: EntreeInsightsRoadmap): { readonly bandeau: r
     { code: 'roadmap_non_tenues', ton: nonTenues.length === 0 ? 'ok' : 'alerte', params: { n: nonTenues.length } },
   ]
   if (e.nonArbitres.length > 0) bandeau.push({ code: 'roadmap_non_arbitres', ton: 'info', params: { portefeuilles: e.nonArbitres } })
+  const p1 = e.barres.filter((b) => b.priorite === 'p1')
+  if (p1.length > 0) {
+    const parTrimestre = e.fenetre.trimestres.map((t) => ({ t, n: p1.filter((b) => b.debut === t).length }))
+    const premier = parTrimestre.toSorted((a, b) => b.n - a.n || indexDe(a.t) - indexDe(b.t))[0]
+    bandeau.push({ code: 'roadmap_p1', ton: 'neutre', params: { n: p1.length, m: premier?.n ?? 0, trimestre: premier?.t ?? '' } })
+  }
 
   const lecture: Insight[] = []
   for (const c of nonTenues.slice(0, 4)) {

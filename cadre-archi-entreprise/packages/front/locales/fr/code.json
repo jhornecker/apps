@@ -166,5 +166,10 @@
     "application": "Application commune",
     "gap": "Gap commun",
     "categorie": "Même catégorie"
+  },
+  "priorite_initiative": {
+    "p1": "P1",
+    "p2": "P2",
+    "p3": "P3"
   }
 }

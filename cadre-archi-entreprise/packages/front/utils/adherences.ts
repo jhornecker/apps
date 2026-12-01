@@ -9,7 +9,7 @@ export type AdherenceApi = {
   conflitOuvert: boolean; statutDecision: string | null
 }
 export type InitiativeMatriceApi = {
-  id: string; titre: string; statut: string; portefeuille: string | null; origine: string | null; periode: { debut: string; fin: string } | null; scoreCumule: number
+  id: string; titre: string; statut: string; portefeuille: string | null; origine: string | null; priorite: 'p1' | 'p2' | 'p3'; rang: number | null; periode: { debut: string; fin: string } | null; scoreCumule: number
   lots: readonly { id: string; titre: string; statut: string }[]
 }
 export type DependanceMatriceApi = {

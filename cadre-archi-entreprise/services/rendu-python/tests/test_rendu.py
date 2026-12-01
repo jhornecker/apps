@@ -507,6 +507,12 @@ def test_roadmap_un_code_inconnu_est_affiche_tel_quel_et_le_filtre_est_dit() -> 
     assert "Origine : inconnue" in tout and "Maturité du chiffrage : macro" in tout and "code_nouveau" in tout
 
 
+def test_roadmap_insight_des_p1_est_compose_depuis_les_libelles() -> None:
+    demande = {**ROADMAP, "insights_simplifiee": {"bandeau": [{"code": "roadmap_p1", "ton": "neutre", "params": {"n": 9, "m": 5, "trimestre": "2027-T1"}}], "lecture": []}}
+    tout = "\n".join(textes(client.post("/rendu/roadmap", json=demande).content))
+    assert "9 P1 dont 5 démarrent au" in tout
+
+
 def test_roadmap_texte_hostile_ne_casse_pas_le_fichier() -> None:
     demande = {**ROADMAP, "bandes": [{**ROADMAP["bandes"][0], "libelle": "Digi\x00tal"}]}  # type: ignore[index]
     assert client.post("/rendu/roadmap", json=demande).status_code == 200

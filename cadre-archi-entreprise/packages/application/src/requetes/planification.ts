@@ -1,5 +1,5 @@
 import {
-  alertesScenario, anneeDeDepart, chainesDeLots, chevauchements, insightsDependances, DateSouhaitee, err, fenetreDe, indexDe, insightsSimplifies, lotsAPlacer, lotsDeInitiative, lotsDuPortefeuille, nombreDeLignes, occupationParTrimestre, ok,
+  alertesScenario, anneeDeDepart, cleClassement, estP1Actif, type Priorite, chainesDeLots, chevauchements, insightsDependances, DateSouhaitee, err, fenetreDe, indexDe, insightsSimplifies, lotsAPlacer, lotsDeInitiative, lotsDuPortefeuille, nombreDeLignes, occupationParTrimestre, ok,
   periodeDe, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, placementsModifiables, rangerBlocs, ScnId, trimestreDe,
   type AlerteScenario, type CodeAlerteScenario, type DecisionId, type Fenetre, type Initiative, type Insight, type LienChaine, type LigneChaine, type NiveauAlerte, type Occupation, type Periode,
   type Result, type Scenario, type StatutScenario, type Trimestre,
@@ -33,6 +33,9 @@ export type BlocInitiativePlanification = {
   readonly initiative: string
   readonly titre: string
   readonly origine: string | null
+  /** Priorité et rang en vigueur (L4-E05) : pastille P1, P2 ou P3 sur le bloc. */
+  readonly priorite: Priorite
+  readonly rang: number | null
   readonly debut: Trimestre
   readonly duree: number
   readonly fin: Trimestre
@@ -55,6 +58,8 @@ export type CartePlanification = {
   readonly titreLot: string | null
   readonly implicite: boolean
   readonly origine: string | null
+  readonly priorite: Priorite
+  readonly rang: number | null
   readonly souhaite: Trimestre | null
   /** Durée proposée en posant le lot : un trimestre (la taille macro vient de l'extension Capacité). */
   readonly duree: number
@@ -188,7 +193,7 @@ export const lirePlanification =
     const initiatives: BlocInitiativePlanification[] = brutes.map((b) => {
       const niveaux = b.ls.map((l) => l.nonTenu)
       return {
-        initiative: b.id, titre: b.ini?.titre ?? b.id, origine: b.ini?.origine ?? null, debut: trimestreDe(b.debut), duree: b.fin - b.debut + 1, fin: trimestreDe(b.fin),
+        initiative: b.id, titre: b.ini?.titre ?? b.id, origine: b.ini?.origine ?? null, priorite: b.ini?.priorite ?? 'p3', rang: b.ini?.rang ?? null, debut: trimestreDe(b.debut), duree: b.fin - b.debut + 1, fin: trimestreDe(b.fin),
         souhaite: souhaitee(b.ini), ligne: rangs.get(b.id) ?? 0,
         lots: b.ls.map((l) => ({ cle: l.cle, debut: l.debut, duree: l.duree })),
         alertes: [...new Set(b.ls.flatMap((l) => l.alertes))],
@@ -200,17 +205,24 @@ export const lirePlanification =
     const bac: CartePlanification[] = lotsAPlacer(scenario, vues)
       .map((l) => {
         const ini = parIni.get(l.initiative)
-        return { cle: l.cle, initiative: l.initiative as string, titreInitiative: ini?.titre ?? '', titreLot: l.titre, implicite: l.implicite, origine: ini?.origine ?? null, souhaite: souhaitee(ini), duree: 1 }
+        return { cle: l.cle, initiative: l.initiative as string, titreInitiative: ini?.titre ?? '', titreLot: l.titre, implicite: l.implicite, origine: ini?.origine ?? null, priorite: ini?.priorite ?? 'p3', rang: ini?.rang ?? null, souhaite: souhaitee(ini), duree: 1 }
       })
-      // Priorité et rang (L4-E05) n'existent pas encore : date souhaitée croissante, puis ID.
-      .toSorted((a, b) => (a.souhaite === null ? 1 : b.souhaite === null ? -1 : indexDe(a.souhaite) - indexDe(b.souhaite)) || (a.cle < b.cle ? -1 : a.cle > b.cle ? 1 : 0))
+      // Priorité et rang (P1 classées, P1 non classées, P2, P3), puis date souhaitée croissante, puis ID.
+      .toSorted((a, b) => cleClassement(a.priorite, a.rang) - cleClassement(b.priorite, b.rang) || (a.souhaite === null ? 1 : b.souhaite === null ? -1 : indexDe(a.souhaite) - indexDe(b.souhaite)) || (a.cle < b.cle ? -1 : a.cle > b.cle ? 1 : 0))
 
     const total = new Set([...lotsDuPortefeuille(vues, scenario.portefeuille).map((l) => l.initiative as string), ...initiatives.map((i) => i.initiative)]).size
     const paires = adherences
       .filter((r) => r.etat !== 'qualifiee' || r.qualification === 'conflit' || r.qualification === 'doublon')
       .map((r) => ({ a: r.a as string, b: r.b as string, elements: r.signaux[0]?.elements ?? [] }))
     const unites = initiatives.map((i) => ({ cle: i.initiative, debut: i.debut, duree: i.duree, souhaite: i.souhaite }))
+    // « P1 toutes démarrées » : les P1 non finales du portefeuille, placées ou non, et le dernier début parmi les P1 placées.
+    const p1Portefeuille = [...new Set(lotsDuPortefeuille(vues, scenario.portefeuille).map((l) => l.initiative as string))].filter((id) => {
+      const i = parIni.get(id)
+      return i !== undefined && estP1Actif(i)
+    })
+    const p1Debuts = initiatives.filter((b) => parIni.get(b.initiative)?.priorite === 'p1').map((b) => b.debut)
     const insights = insightsSimplifies({
+      p1: { total: p1Portefeuille.length, debuts: p1Debuts },
       unites, total, fenetre, dependancesNonTenues: nonTenues,
       adherencesAQualifier: adherences.filter((r) => (r.etat === 'proposee' || r.etat === 'a_requalifier') && placees.has(r.a) && placees.has(r.b)).length,
       chevauchements: chevauchements(paires, unites),

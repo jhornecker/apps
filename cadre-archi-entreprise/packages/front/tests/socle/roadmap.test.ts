@@ -15,7 +15,7 @@ import { cheminCorrespondance, estVueRoadmap, ordonneePalier, pourcentMois, pour
 const i18n = creerI18n()
 const T = ['2027-T1', '2027-T2', '2027-T3', '2027-T4', '2028-T1', '2028-T2', '2028-T3', '2028-T4']
 const barre = (initiative: string, debut: string, duree: number, extra: Partial<BarreRoadmapApi> = {}): BarreRoadmapApi => ({
-  initiative, titre: `Titre ${initiative}`, origine: 'metier', maturite: 'indicative', debut, duree, fin: debut, ligne: 0, ligneMetro: 0, horsFenetre: false, pointille: false,
+  initiative, titre: `Titre ${initiative}`, origine: 'metier', maturite: 'indicative', priorite: 'p2', rang: null, debut, duree, fin: debut, ligne: 0, ligneMetro: 0, horsFenetre: false, pointille: false,
   nonTenu: null, adherences: 0, enRelation: false, losanges: [], ...extra,
 })
 const vue = (surcharge: Partial<VueRoadmapApi> = {}): VueRoadmapApi => ({
@@ -27,7 +27,7 @@ const vue = (surcharge: Partial<VueRoadmapApi> = {}): VueRoadmapApi => ({
   ],
   selection: [{ portefeuille: 'digital', choix: 'SCN-001' }, { portefeuille: 'finance', choix: 'SCN-002' }, { portefeuille: 'data', choix: 'souhaite' }],
   fenetre: { annee: 2027, trimestres: T, annees: [2026, 2027, 2028, 2029] },
-  filtres: { origine: null, maturite: null }, affichees: 4, total: 4, masquees: 0,
+  filtres: { origine: null, maturite: null, priorite: null }, affichees: 4, total: 4, masquees: 0,
   bandes: [
     {
       portefeuille: 'digital', source: { type: 'scenario', id: 'SCN-001', statut: 'brouillon', titre: 'scénario B' }, elu: null, alerte: null, lignes: 2, lignesMetro: 2, horsFenetre: 0,
@@ -149,6 +149,8 @@ describe('utilitaires de la roadmap', () => {
     expect(phrase({ code: 'roadmap_initiatives', ton: 'neutre', params: { n: 16, portefeuilles: 3 } })).toBe('16 initiatives sur 3 portefeuilles')
     expect(phrase({ code: 'roadmap_non_tenues', ton: 'alerte', params: { n: 2 } })).toBe('2 dépendances entre portefeuilles non tenues')
     expect(phrase({ code: 'roadmap_non_arbitres', ton: 'info', params: { portefeuilles: ['data'] } })).toBe('DATA non arbitré : dates souhaitées affichées')
+    expect(phrase({ code: 'roadmap_p1', ton: 'neutre', params: { n: 9, m: 5, trimestre: '2027-T1' } })).toBe('9 P1 dont 5 démarrent au 2027-T1')
+    expect(phrase({ code: 'roadmap_p1', ton: 'neutre', params: { n: 2, m: 1, trimestre: '2027-T1' } })).toBe('2 P1 dont 1 démarre au 2027-T1')
     expect(phrase({ code: 'roadmap_demarrages', ton: 'neutre', params: { n: 5, trimestre: '2027-T1' } })).toBe('2027-T1 : 5 initiatives démarrent, tous portefeuilles confondus')
     expect(phrase({ code: 'correspondances_non_tenues', ton: 'alerte', params: { n: 2, mois: 15 } })).toBe('2 non tenues · cumul 15 mois d\'écart')
     expect(phrase({ code: 'flux_centre', ton: 'neutre', params: { portefeuille: 'digital', attend: ['finance', 'data'], attendu: ['data'] } })).toContain('DIGITAL est au centre')
@@ -175,6 +177,15 @@ describe('RoadmapSimplifiee', () => {
     expect(rangee('INI-009')).toBe('2')
     expect(rangee('INI-041')).toBe('3')
     expect(rangee('INI-050')).toBe('4')
+  })
+  it('pastille P1, P2 ou P3 après le titre, rang dans le libellé d\'accessibilité', () => {
+    const v = vue()
+    const w = monter(RoadmapSimplifiee, props({ ...v, bandes: v.bandes.map((b) => ({ ...b, barres: b.barres.map((x) => (x.initiative === 'INI-022' ? { ...x, priorite: 'p1' as const, rang: 3 } : x)) })) }))
+    const p = w.find('[data-initiative="INI-022"] .priorite')
+    expect(p.text()).toBe('P1')
+    expect(p.attributes('aria-label')).toBe('P1, rang 3')
+    expect(w.find('[data-initiative="INI-041"] .priorite').text()).toBe('P2')
+    expect(w.find('[data-initiative="INI-022"]').attributes('aria-label')).toContain('P1, rang 3')
   })
   it('lecture seule : aucune poignée, aucun geste, aucun glisser', async () => {
     const w = monter(RoadmapSimplifiee, props())
@@ -393,7 +404,7 @@ describe('page de la roadmap', () => {
     const w = monter(Page, {})
     await flushPromises()
     lire.mockClear()
-    courante = vue({ filtres: { origine: null, maturite: 'macro' }, affichees: 1, total: 4 })
+    courante = vue({ filtres: { origine: null, maturite: 'macro', priorite: null }, affichees: 1, total: 4 })
     const [, origine, maturite] = w.findAll('.entete select')
     await maturite?.setValue('macro')
     await flushPromises()
@@ -453,7 +464,7 @@ describe('page de la roadmap', () => {
     const revoque = vi.fn()
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: cree, revokeObjectURL: revoque }))
     const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
-    courante = vue({ filtres: { origine: null, maturite: 'macro' } })
+    courante = vue({ filtres: { origine: null, maturite: 'macro', priorite: null } })
     requete = { maturite: 'macro' }
     const w = monter(Page, {})
     await flushPromises()

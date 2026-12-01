@@ -14,6 +14,7 @@ export const RUBRIQUES: readonly Rubrique[] = [
   { cle: 'flash', route: '/flash', groupe: 'principal' },
   { cle: 'roadmap', route: '/roadmap', groupe: 'principal' },
   { cle: 'planification', route: '/planification', groupe: 'principal' },
+  { cle: 'priorisation', route: '/priorisation', groupe: 'principal' },
   { cle: 'initiatives', route: '/initiatives', groupe: 'principal', badge: 'initiativesEnInstruction' },
   { cle: 'adherences', route: '/adherences', groupe: 'principal' },
   { cle: 'decisions', route: '/decisions', groupe: 'principal', badge: 'decisionsEnAttente' },

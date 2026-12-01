@@ -15,7 +15,7 @@ import {
   ComparablesProposes, ContenuSchema, Disposition, Jurisprudence, FournisseurTranscription, Transcription, PropositionsRevue, TacheProposee, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
   ok,
   TYPES_LIEN,
-  CodeParametre, ClicheId, MATURITES_CHIFFRAGE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, CmpId, SelectionPortefeuille, DateSouhaitee, LienLot, LotIniId, StatutLot, ScnId, StatutScenario, Trimestre, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance, CodePorte, IssuePorte, AvisArchitecture, StatutAttendu, QualificationAdherence,
+  Priorite, Wsjf, CodeParametre, ClicheId, MATURITES_CHIFFRAGE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, CmpId, SelectionPortefeuille, DateSouhaitee, LienLot, LotIniId, StatutLot, ScnId, StatutScenario, Trimestre, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance, CodePorte, IssuePorte, AvisArchitecture, StatutAttendu, QualificationAdherence,
 } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -23,7 +23,7 @@ import { corpsErreur, statutHttp } from './erreurs.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import { enregistrerRoutesChat } from './chat.ts'
 import { limiteStricte } from './limite.ts'
-import { SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieScenarios, SortieVueScenario, SortieVuePlanification, SortieVueRoadmap, SortieExportRoadmap, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieScenarios, SortieVueScenario, SortieVuePlanification, SortieVueRoadmap, SortieExportRoadmap, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -86,6 +86,15 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'preparerDossierPorte', strict({ initiative: IniId, porte: CodePorte }), z.object({ degrade: z.boolean(), version: z.number().int(), piece: PieceJointe }), (c, e) => c.preparerDossierPorte(e), { bodyLimit: 16 * 1024 })
   commande(serveur, deps, 'marquerInitiativeLivree', strict({ id: IniId }), sortieObjet, (c, e) => c.marquerInitiativeLivree(e))
 
+  // Priorisation (L4-E05) : le rang n'a aucune route d'écriture (il ne change que par une décision acceptée)
+  commande(serveur, deps, 'definirPriorite', strict({ id: IniId, priorite: Priorite }), sortieObjet, (c, e) => c.definirPriorite(e))
+  commande(serveur, deps, 'noterWsjf', strict({ id: IniId, wsjf: Wsjf.nullable() }), sortieObjet, (c, e) => c.noterWsjf(e))
+  const classement = { portefeuille: CodeParametre, ordre: z.array(IniId).min(1).max(500), declasses: optionnel(z.array(z.strictObject({ id: IniId, priorite: z.enum(['p2', 'p3']) })).max(500)) }
+  commande(serveur, deps, 'enregistrerBrouillonPriorisation', strict(classement), sortieObjet, (c, e) => c.enregistrerBrouillonPriorisation(e))
+  commande(serveur, deps, 'validerBrouillonPriorisation', strict({ id: DecisionId, motif: optionnel(z.string().max(4000)) }), sortieObjet, (c, e) => c.validerBrouillonPriorisation(e))
+  commande(serveur, deps, 'proposerClassement', strict({ portefeuille: CodeParametre }), SortieResultatIaPriorisation, (c, e) => c.proposerClassement(e), { bodyLimit: 16 * 1024, config: limiteStricte(10, 60_000) })
+  commande(serveur, deps, 'redigerPriorisation', strict({ id: DecisionId }), SortieResultatIaPriorisation, (c, e) => c.redigerPriorisation(e), { bodyLimit: 16 * 1024, config: limiteStricte(10, 60_000) })
+
   // Adhérences (L4-E03)
   commande(serveur, deps, 'qualifierAdherence', strict({
     a: IniId, b: IniId, qualification: QualificationAdherence, sens: optionnel(z.enum(SENS_DEPENDANCE)), nature: optionnel(z.enum(NATURES_DEPENDANCE)), criticite: optionnel(z.enum(CRITICITES_DEPENDANCE)), justification: nul(z.string().max(1000)),
@@ -102,7 +111,15 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
       }
       return lu.data as z.infer<T>[]
     })
-  lecture(serveur, deps, '/adherences/matrice', z.object({ portefeuilles: optionnel(listeCsv(CodeParametre)), origines: optionnel(listeCsv(CodeParametre)), statuts: optionnel(listeCsv(StatutInitiative)) }), SortieMatriceAdherences, (c, e) => c.lireMatriceAdherences(e))
+  // Écran d'arbitrage (L4-E05) : le classement de travail (`ordre`, `declasses` sous la forme `INI-001:p2`) est évalué sans rien écrire
+  lecture(serveur, deps, '/priorisation', z.object({
+    portefeuille: CodeParametre, ordre: optionnel(listeCsv(IniId)), declasses: optionnel(listeCsv(z.string().regex(/^INI-\d{3,}:p[23]$/))),
+  }), SortieVuePriorisation, (c, e) => c.lirePriorisation({
+    portefeuille: e.portefeuille,
+    ...(e.ordre === undefined ? {} : { ordre: e.ordre }),
+    ...(e.declasses === undefined ? {} : { declasses: e.declasses.map((d) => ({ id: IniId.parse(d.split(':')[0]), priorite: d.endsWith(':p2') ? ('p2' as const) : ('p3' as const) })) }),
+  }))
+  lecture(serveur, deps, '/adherences/matrice', z.object({ portefeuilles: optionnel(listeCsv(CodeParametre)), origines: optionnel(listeCsv(CodeParametre)), statuts: optionnel(listeCsv(StatutInitiative)), priorites: optionnel(listeCsv(Priorite)) }), SortieMatriceAdherences, (c, e) => c.lireMatriceAdherences(e))
   lecture(serveur, deps, '/adherences', z.object({ parmi: optionnel(IniId) }), SortieAdherences, (c, e) => c.lireAdherences(e))
   lecture(serveur, deps, '/adherences/parametrage', z.object({}), SortieParametrageAdherences, (c) => c.lireParametrageAdherences())
   // Scénarios (L4-E08) : placements des lots d'un portefeuille, élection par une décision de planification
@@ -130,11 +147,11 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   })
   lecture(serveur, deps, '/roadmap', z.object({ selection: optionnel(selectionDeRequete), composition: optionnel(CmpId) }), SortieRoadmap, (c, e) => c.lireRoadmap(e))
   lecture(serveur, deps, '/roadmap/vues', z.object({
-    selection: optionnel(selectionDeRequete), composition: optionnel(CmpId), annee: optionnel(z.coerce.number().int().min(2000).max(2100)), origine: optionnel(CodeParametre), maturite: optionnel(z.enum(MATURITES_CHIFFRAGE)),
+    selection: optionnel(selectionDeRequete), composition: optionnel(CmpId), annee: optionnel(z.coerce.number().int().min(2000).max(2100)), origine: optionnel(CodeParametre), maturite: optionnel(z.enum(MATURITES_CHIFFRAGE)), priorite: optionnel(Priorite),
   }), SortieVueRoadmap, (c, e) => c.lireRoadmapVues(e))
   // Export pptx de la roadmap (L4-E09-F04) : rend la même lecture que l'écran en fichier, base64 dans la réponse ; rien n'est écrit ni stocké
   commande(serveur, deps, 'exporterRoadmap', strict({
-    selection: optionnel(z.array(SelectionPortefeuille).max(100)), composition: optionnel(CmpId), annee: optionnel(z.number().int().min(2000).max(2100)), origine: optionnel(CodeParametre), maturite: optionnel(z.enum(MATURITES_CHIFFRAGE)),
+    selection: optionnel(z.array(SelectionPortefeuille).max(100)), composition: optionnel(CmpId), annee: optionnel(z.number().int().min(2000).max(2100)), origine: optionnel(CodeParametre), maturite: optionnel(z.enum(MATURITES_CHIFFRAGE)), priorite: optionnel(Priorite),
     vues: optionnel(z.array(z.enum(['simplifiee', 'dependances'])).min(1).max(2)),
   }), SortieExportRoadmap, async (c, e) => {
     const r = await c.exporterRoadmap(e)

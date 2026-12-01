@@ -40,7 +40,7 @@ export const donneesRoadmap = (v: VueRoadmapAgregee, vues: DonneesRoadmap['vues'
   return {
     photographie: { date }, etat: v.etat,
     composition: v.bandes.map((b) => ({ code: b.portefeuille, libelle: libelle(b.portefeuille), source: b.source.type, scenario: b.source.type === 'scenario' ? b.source.titre : null, statut: b.source.type === 'scenario' ? b.source.statut : null })),
-    fenetre: { annee: v.fenetre.annee, trimestres: v.fenetre.trimestres }, filtres: v.filtres, origines: parametrage.origines, vues,
+    fenetre: { annee: v.fenetre.annee, trimestres: v.fenetre.trimestres }, filtres: { origine: v.filtres.origine, maturite: v.filtres.maturite }, origines: parametrage.origines, vues,
     bandes: v.bandes.map((b) => ({
       code: b.portefeuille, libelle: libelle(b.portefeuille), source: b.source.type, scenario: b.source.type === 'scenario' ? b.source.titre : null, statut: b.source.type === 'scenario' ? b.source.statut : null,
       lignes: b.lignes, lignesMetro: b.lignesMetro,

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import GrilleTemps from '~/components/planification/GrilleTemps.vue'
+import PastillePriorite from '~/components/socle/PastillePriorite.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { teinteOrigine } from '~/utils/parametrage'
 import { dateIsoVersDate } from '~/utils/dates'
@@ -36,6 +37,7 @@ const libelleLosange = (b: BarreRoadmapApi, l: BarreRoadmapApi['losanges'][numbe
 const etiquette = (b: BarreRoadmapApi): string =>
   [
     t('roadmap.barre.etiquette', { titre: `${b.initiative} ${b.titre}`, debut: props.libelleTrimestre(b.debut), fin: props.libelleTrimestre(b.fin), maturite: t(`roadmap.maturite.${b.maturite}`) }),
+    t(b.priorite === 'p1' && b.rang !== null ? 'priorisation.pastille_rang' : 'priorisation.priorite_seule', { priorite: t(`priorisation.court.${b.priorite}`), rang: b.rang ?? '' }),
     b.pointille ? t('roadmap.barre.pointille') : '',
     b.nonTenu === null ? '' : t(`roadmap.barre.non_tenu_${b.nonTenu}`),
     b.adherences > 0 ? t('roadmap.barre.adherence') : '',
@@ -113,6 +115,10 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
         >
           <IdLink :id="b.initiative" />
           <span class="titre">{{ b.titre }}</span>
+          <PastillePriorite
+            :priorite="b.priorite"
+            :rang="b.rang"
+          />
           <span
             v-if="b.nonTenu !== null"
             class="badge nontenu"

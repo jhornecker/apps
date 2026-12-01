@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import PastillePriorite from '~/components/socle/PastillePriorite.vue'
 import { teinteOrigine } from '~/utils/parametrage'
 import { partiesTrimestre, SEUIL_GLISSEMENT, trimestrePoseClavier, trimestreSousPointeur, type CarteBacApi } from '~/utils/planification'
 
@@ -74,7 +75,7 @@ const clavier = (e: KeyboardEvent, carte: CarteBacApi): void => {
 const teinte = (c: CarteBacApi): number => teinteOrigine(props.origines, c.origine)
 const titre = (c: CarteBacApi): string => c.titreInitiative + (c.titreLot === null ? '' : ` · ${c.titreLot}`)
 const souhaite = (s: string): string => t('planification.bac.souhaite', { trimestre: t('planification.trimestre_court', { trimestre: partiesTrimestre(s).trimestre, an: partiesTrimestre(s).an }) })
-const aria = (c: CarteBacApi): string => t(props.modifiable ? 'planification.bac.carte' : 'planification.bac.carte_lecture', { titre: `${c.cle} ${titre(c)}`, duree: t('planification.duree_trimestres', { n: c.duree }, c.duree) })
+const aria = (c: CarteBacApi): string => t(props.modifiable ? 'planification.bac.carte' : 'planification.bac.carte_lecture', { titre: `${c.cle} ${titre(c)} (${t(`priorisation.court.${c.priorite}`)})`, duree: t('planification.duree_trimestres', { n: c.duree }, c.duree) })
 </script>
 
 <template>
@@ -110,6 +111,10 @@ const aria = (c: CarteBacApi): string => t(props.modifiable ? 'planification.bac
       >
         <IdLink :id="c.cle" />
         <span class="titre">{{ titre(c) }}</span>
+        <PastillePriorite
+          :priorite="c.priorite"
+          :rang="c.rang"
+        />
         <span class="duree">{{ t('planification.bloc.duree', { n: c.duree }) }}</span>
         <span
           v-if="c.souhaite"

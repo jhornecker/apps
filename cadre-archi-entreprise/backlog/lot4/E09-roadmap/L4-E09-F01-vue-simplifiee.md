@@ -15,7 +15,7 @@ En tant que DSI, je veux lire la roadmap agrégée par portefeuille, en lecture 
 
 ## Critères d'acceptation
 
-- [x] Barre de composition : un sélecteur par portefeuille et l'état, toujours visible ; horizon (fenêtre de 24 mois), filtres origine et maturité du chiffrage ; actions Comparer, Figer un cliché (Exporter pptx : F04). **Reportés** : regroupement autre que par portefeuille et filtre de priorité (L4-E05)
+- [x] Barre de composition : un sélecteur par portefeuille et l'état, toujours visible ; horizon (fenêtre de 24 mois), filtres origine et maturité du chiffrage ; actions Comparer, Figer un cliché (Exporter pptx : F04). **Reporté** : regroupement autre que par portefeuille ; filtre de priorité livré par L4-E05
 - [x] Une bande par portefeuille, barres rangées sur le moins de lignes possible ; scénario et statut à gauche
 - [x] Dates souhaitées non arbitrées en pointillé ; badge ⛓ (dépendance inter-portefeuilles non tenue), ⚠ (adhérence) ; losanges de porte (L4-E10-F03 : plein si franchie, vide si prévue) et filtre de maturité du chiffrage
 - [x] Aucun glisser-déposer ; lien vers la planification du portefeuille
@@ -46,12 +46,12 @@ Règles citées : RG-SCN-02, RG-SCN-03. Sources : `docs/spec-roadmap.md` › Éc
 
 ## Dépendances
 
-L4-E08-F02 (compositions, état), L4-E02 et L4-E03 (dépendances, adhérences), L4-E04 (grille de temps, rangement), L4-E10 (portes, maturité). **L4-E05 (priorité, rang) n'est pas livré** : ni pastille P1, P2, P3 ni filtre de priorité ni insights « P1 ».
+L4-E08-F02 (compositions, état), L4-E02 et L4-E03 (dépendances, adhérences), L4-E04 (grille de temps, rangement), L4-E10 (portes, maturité). L4-E05 (priorité, rang) a livré ensuite les pastilles P1, P2, P3, le filtre de priorité et l'insight « P1 ».
 
 ## Questions ouvertes
 
 1. Horizon : la spec dit à la fois « lecture par année de N à N+10 » et, en défaut retenu, « 24 mois glissants, pas de vue pluriannuelle au premier jet ». **Défaut appliqué : 24 mois**, fenêtre choisie par année ; à trancher.
-2. Priorité (pastilles P1 à P3, filtre) : à ajouter avec L4-E05 ; la barre prévoit la place.
+2. Priorité (pastilles P1 à P3, filtre) : livrée par L4-E05.
 3. Regroupement par autre chose que le portefeuille (maquette : « Grouper par portefeuille ») : non fait, aucune règle de regroupement n'est spécifiée.
 4. « Comparer à un cliché » mène à l'écran Scénarios au lieu d'embarquer la comparaison.
 5. Couleur de la pastille « simulée » : orange comme la maquette (la pastille de l'écran Scénarios reste violette).

@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { FILTRES_VIDES, type Filtres, type Mode } from '~/utils/adherences'
+import { PRIORITES } from '~/utils/priorisation'
 
 /**
  * Filtres de la matrice. Portefeuilles, origines et statuts sont envoyés au serveur (la matrice reste carrée) ; le seuil de score, la
- * période et « non qualifiées seulement » ne changent que l'affichage. Le filtre de priorité arrive avec la priorisation.
+ * période et « non qualifiées seulement » ne changent que l'affichage. Les priorités (L4-E05) sont envoyées au serveur : cocher P1 seul réduit la matrice aux P1.
  */
 const props = defineProps<{
   portefeuilles: readonly string[]
   origines: readonly string[]
   statuts: readonly string[]
+  priorites: readonly string[]
   choixPortefeuilles: readonly string[]
   choixOrigines: readonly string[]
   choixStatuts: readonly string[]
@@ -21,6 +23,7 @@ const emit = defineEmits<{
   'update:portefeuilles': [string[]]
   'update:origines': [string[]]
   'update:statuts': [string[]]
+  'update:priorites': [string[]]
   'update:filtres': [Filtres]
   'update:mode': [Mode]
 }>()
@@ -33,6 +36,7 @@ const reinitialiser = (): void => {
   emit('update:portefeuilles', [])
   emit('update:origines', [])
   emit('update:statuts', [])
+  emit('update:priorites', [])
   emit('update:filtres', { ...FILTRES_VIDES })
 }
 </script>
@@ -81,6 +85,17 @@ const reinitialiser = (): void => {
         :checked="origines.includes(o)"
         @change="emit('update:origines', basculer(origines, o))"
       > {{ o }}</label>
+    </fieldset>
+    <fieldset>
+      <legend>{{ t('adherences.filtre_priorites') }}</legend>
+      <label
+        v-for="p in PRIORITES"
+        :key="p"
+      ><input
+        type="checkbox"
+        :checked="priorites.includes(p)"
+        @change="emit('update:priorites', basculer(priorites, p))"
+      > {{ t(`priorisation.court.${p}`) }}</label>
     </fieldset>
     <fieldset>
       <legend>{{ t('adherences.filtre_statuts') }}</legend>
