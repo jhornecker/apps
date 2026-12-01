@@ -58,6 +58,7 @@ export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>
     parametre('portefeuille', 'portefeuilles'), date('date', true),
     nombre('dureeMin', true), liste('membres'), TAGS, CORPS,
   ],
+  scenario: [texte('titre', true), TAGS, CORPS],
   regle: [
     texte('titre', true), choix('niveau', 'niveau', ['principe', 'urbanisme', 'standard_technique']), choix('force', 'force', ['obligatoire', 'recommandee']),
     choix('verification', 'verification', ['code', 'flux', 'entretien']), long('critere', true), liste('applicabilite'), texte('source'), CORPS,

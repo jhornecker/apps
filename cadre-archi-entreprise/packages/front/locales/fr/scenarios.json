@@ -1,0 +1,56 @@
+{
+  "titre": "Scénarios",
+  "intro": "Chaque portefeuille construit ses scénarios de placement ; un seul est élu, par une décision de planification. La roadmap est la composition d'un scénario par portefeuille.",
+  "onglet": { "scenarios": "Scénarios", "composition": "Composition", "cliches": "Clichés" },
+  "liste": {
+    "titre": "Scénarios des portefeuilles",
+    "vide": "Aucun scénario. Créez-en un à partir de zéro, des dates souhaitées ou d'une copie.",
+    "filtre_portefeuille": "Portefeuille",
+    "tous": "Tous les portefeuilles",
+    "colonne": { "id": "Scénario", "titre": "Titre", "portefeuille": "Portefeuille", "statut": "Statut", "placements": "Lots placés", "elu_par": "Élu par", "alertes": "Alertes" },
+    "alertes": "{n} alerte(s)",
+    "ouvrir": "Ouvrir les placements"
+  },
+  "creer": {
+    "ouvrir": "Nouveau scénario",
+    "titre": "Nouveau scénario",
+    "portefeuille": "Portefeuille",
+    "choisir": "Choisir…",
+    "libelle_titre": "Titre",
+    "mode": "Point de départ",
+    "mode_vide": "De zéro",
+    "mode_souhaitees": "Des dates souhaitées des initiatives",
+    "mode_copie": "D'une copie d'un autre scénario",
+    "copie_de": "Scénario à copier",
+    "valider": "Créer le scénario",
+    "annuler": "Annuler",
+    "dupliquer": "Dupliquer"
+  },
+  "panneau": {
+    "titre_placements": "Placements des lots",
+    "titre_bac": "Bac : lots à placer",
+    "titre_alertes": "Alertes",
+    "vide_placements": "Aucun lot n'est placé dans ce scénario.",
+    "vide_bac": "Tous les lots du portefeuille sont placés.",
+    "implicite": "lot unique de l'initiative",
+    "colonne": { "lot": "Lot", "debut": "Début", "duree": "Durée (trimestres)", "periode": "Période", "actions": "Actions" },
+    "periode_valeur": "{debut} → {fin}",
+    "placer": "Placer",
+    "retirer": "Retirer",
+    "enregistrer": "Enregistrer",
+    "choisir_debut": "Début",
+    "lecture_seule": "Ce scénario n'est plus modifiable : dupliquez-le pour construire une variante.",
+    "plusieurs_elus": "Plusieurs scénarios sont marqués élus pour ce portefeuille : corrigez-le par une décision de planification.",
+    "proposer_election": "Proposer l'élection",
+    "election_ouverte": "Élection proposée : décision {decision} ({statut}).",
+    "election_proposee": "Décision d'élection créée : complétez-la puis soumettez-la au comité.",
+    "statut_vers": { "brouillon": "Repasser en brouillon", "soumis": "Soumettre à l'instance", "archive": "Archiver" },
+    "confirmer_archive": "Archiver ce scénario ? Il ne pourra plus être modifié ni élu."
+  },
+  "alerte": {
+    "lot_inconnu": "Lot inconnu : {lot}",
+    "lot_hors_portefeuille": "Lot d'un autre portefeuille : {lot}",
+    "lot_abandonne": "Lot abandonné ou initiative terminée : {lot}",
+    "hors_horizon": "Au-delà de l'horizon de planification : {lot}"
+  }
+}
