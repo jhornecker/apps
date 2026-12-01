@@ -34,6 +34,17 @@ export type Filtres = {
   de: string
   a: string
 }
+/**
+ * Intensité d'une adhérence proposée, pour teinter sa case : relative au seuil de proposition du serveur (jamais un score en dur).
+ * 1 : juste au-dessus du seuil ; 2 : à partir d'une fois et demie le seuil ; 3 : à partir de deux fois et demie.
+ */
+export type NiveauScore = 1 | 2 | 3
+export const niveauScore = (score: number, seuil: number): NiveauScore => {
+  const base = Math.max(1, seuil)
+  if (score >= base * 2.5) return 3
+  return score >= base * 1.5 ? 2 : 1
+}
+
 export const FILTRES_VIDES: Filtres = { seuil: 0, nonQualifieesSeulement: false, de: '', a: '' }
 
 const indexTrimestre = (t: string): number => Number(t.slice(0, 4)) * 4 + Number(t.slice(6)) - 1

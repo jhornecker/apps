@@ -9,7 +9,7 @@ import Carte from '~/components/socle/Carte.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { creerI18n } from '~/i18n/options'
-import { cellule, celluleVide, dansLaPeriode, FILTRES_VIDES, groupes, matriceAffichable, unites, type AdherenceApi, type MatriceAdherencesApi } from '~/utils/adherences'
+import { cellule, celluleVide, dansLaPeriode, FILTRES_VIDES, groupes, matriceAffichable, niveauScore, unites, type AdherenceApi, type MatriceAdherencesApi } from '~/utils/adherences'
 import { RUBRIQUES } from '~/utils/menu'
 import PageAdherences from '~/pages/adherences.vue'
 
@@ -317,5 +317,21 @@ describe('page Adhérences', () => {
     const e = page()
     await flushPromises()
     expect(e.findComponent({ name: 'Erreur' }).exists() || e.html().includes('erreur')).toBe(true)
+  })
+})
+
+describe('intensité du score (case teintée)', () => {
+  it('relative au seuil du serveur : juste au-dessus du seuil, une fois et demie, deux fois et demie', () => {
+    expect([4, 5, 6, 9, 10, 14].map((s) => niveauScore(s, 4))).toEqual([1, 1, 2, 2, 3, 3])
+    expect(niveauScore(0, 0)).toBe(1)
+    expect(niveauScore(3, 0)).toBe(3)
+  })
+
+  it('la case d\'une adhérence proposée porte son niveau ; une dépendance seule n\'en a pas', () => {
+    const m = matrice()
+    const w = monter(MatriceAdherences, { matrice: m, unites: unites(m, 'initiatives'), mode: 'initiatives', filtres: FILTRES_VIDES, selection: null })
+    expect(w.find('td.cellule.niveau-1').exists()).toBe(true)
+    expect(w.find('td.cellule.non-tenue').classes().some((c) => c.startsWith('niveau-'))).toBe(false)
+    w.unmount()
   })
 })

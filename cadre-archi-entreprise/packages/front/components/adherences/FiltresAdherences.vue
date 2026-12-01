@@ -149,11 +149,17 @@ const reinitialiser = (): void => {
 </template>
 
 <style scoped>
-.filtres { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: flex-start; }
-fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; align-items: center; }
-legend { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--texte-secondaire); padding: 0; margin-bottom: 0.2rem; }
-label { display: inline-flex; gap: 0.35rem; align-items: center; font-size: 0.875rem; }
-input[type='text'], input[type='number'] { width: 6.5rem; padding: 0.25rem 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-input[type='number'] { width: 4rem; }
-.lien { background: none; border: 0; color: var(--couleur-accent); cursor: pointer; text-decoration: underline; padding: 0; }
+/* Une colonne par catégorie, légendes au-dessus, cases en pile : on survole les filtres d'un coup d'œil. */
+.filtres { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1.4rem 2.25rem; align-items: start; }
+fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 0.45rem; align-content: start; min-width: 0; }
+legend { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--texte-secondaire); padding: 0; margin-bottom: 0.55rem; }
+label { display: inline-flex; gap: 0.5rem; align-items: center; font-size: 0.9rem; }
+.mode { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+.mode legend { width: 100%; }
+fieldset.ligne { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1.5rem; padding-top: 1rem; border-top: 1px solid var(--bordure); }
+fieldset.ligne label { display: grid; gap: 0.3rem; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--texte-secondaire); }
+fieldset.ligne label:has(input[type='checkbox']) { display: inline-flex; font-size: 0.9rem; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--texte); }
+input[type='text'], input[type='number'] { width: 7rem; padding: 0.4rem 0.6rem; font: inherit; font-size: 0.9rem; border: 1px solid var(--bordure-forte); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+input[type='number'] { width: 5rem; }
+.lien { margin-left: auto; background: none; border: 0; color: var(--couleur-accent); cursor: pointer; text-decoration: underline; padding: 0; font: inherit; }
 </style>

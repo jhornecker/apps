@@ -42,7 +42,7 @@
   "legende": "Légende",
   "legende_fleche_pleine": "dépendance bloquante (la ligne dépend de la colonne)",
   "legende_fleche_pointillee": "dépendance souhaitable",
-  "legende_proposee": "adhérence détectée, non qualifiée (avec son score)",
+  "legende_proposee": "adhérence détectée, non qualifiée : plus la case est foncée, plus le score est élevé",
   "legende_conflit": "conflit qualifié, arbitrage ouvert",
   "legende_doublon": "doublon qualifié",
   "legende_voisinage": "voisinage qualifié",

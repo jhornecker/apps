@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BandeauAdherences from '~/components/adherences/BandeauAdherences.vue'
+import FiltresAccordeon from '~/components/socle/FiltresAccordeon.vue'
 import FiltresAdherences from '~/components/adherences/FiltresAdherences.vue'
 import MatriceAdherences from '~/components/adherences/MatriceAdherences.vue'
 import PanneauAdherence from '~/components/adherences/PanneauAdherence.vue'
@@ -54,6 +55,10 @@ watch([portefeuilles, origines, statuts, priorites], () => {
   void charger()
 })
 
+/** Filtres actifs (ce que dit le compteur de l'accordéon) : chaque case cochée et chaque réglage d'affichage posé. */
+const nbFiltres = computed(
+  () => portefeuilles.value.length + origines.value.length + statuts.value.length + priorites.value.length + (filtres.value.de === '' ? 0 : 1) + (filtres.value.a === '' ? 0 : 1) + (filtres.value.seuil > (matrice.value?.seuil ?? 0) ? 1 : 0) + (filtres.value.nonQualifieesSeulement ? 1 : 0),
+)
 const lignes = computed(() => (matrice.value === undefined ? [] : unites(matrice.value, mode.value, filtres.value)))
 const affichable = computed(() => matrice.value !== undefined && matriceAffichable(matrice.value))
 const paire = computed(() => (selection.value === null || matrice.value === undefined ? undefined : adherenceEntre(matrice.value, selection.value.a, selection.value.b)))
@@ -79,7 +84,7 @@ const apresChangement = async (): Promise<void> => {
       <h1>{{ t('adherences.titre') }}</h1>
       <p>{{ t('adherences.sous_titre') }}</p>
     </header>
-    <Carte>
+    <FiltresAccordeon :nombre="nbFiltres">
       <FiltresAdherences
         v-model:portefeuilles="portefeuilles"
         v-model:origines="origines"
@@ -92,7 +97,7 @@ const apresChangement = async (): Promise<void> => {
         :choix-statuts="STATUTS"
         :seuil="matrice.seuil"
       />
-    </Carte>
+    </FiltresAccordeon>
     <div class="corps">
       <Carte>
         <EtatVide

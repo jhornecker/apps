@@ -85,6 +85,7 @@ const volet = useId()
 .volet { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 200ms ease; border-top: 1px solid transparent; }
 .ouvert .volet { grid-template-rows: 1fr; border-top-color: var(--bordure); }
 .volet-interieur { overflow: hidden; min-height: 0; }
+:slotted(*:only-child) { grid-column: 1 / -1; }
 .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.1rem 1.75rem; padding: 1.1rem 1rem 1.25rem; }
 @media (prefers-reduced-motion: reduce) { .volet { transition: none; } }
 </style>
