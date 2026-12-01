@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import ExportReferentiel from '~/components/parametrage/ExportReferentiel.vue'
+import LicenceContributeurs from '~/components/parametrage/LicenceContributeurs.vue'
 import { THEMES } from '~/utils/themes'
 
 /**
@@ -36,6 +37,7 @@ const SECTIONS = ['categories', 'questions', 'gravites', 'gabarits', 'llm', 'con
         </li>
       </ul>
     </Carte>
+    <LicenceContributeurs v-if="aRole('architecte')" />
     <ExportReferentiel v-if="aRole('architecte')" />
     <ReglagesNotifications v-if="aRole('architecte')" />
     <PreferencesNotifications />

@@ -13,7 +13,7 @@ import {
   ClassementTime, Criticite, VerificationRegle, Objet, ObjetId, PieceJointe, QUESTIONS_QUALIFICATION,
   RegId, StatutInitiative, CategorieInitiative, TypeObjet, ClassementInitiative, Echeance, Valeur, SourceReponse,
   ComparablesProposes, ContenuSchema, Disposition, Jurisprudence, FournisseurTranscription, Transcription, PropositionsRevue, TacheProposee, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
-  ok, VueSante,
+  ok, VueSante, VueLicence,
   TYPES_LIEN,
   Priorite, Wsjf, CodeParametre, ClicheId, MATURITES_CHIFFRAGE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, CmpId, SelectionPortefeuille, DateSouhaitee, LienLot, LotIniId, StatutLot, ScnId, StatutScenario, Trimestre, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance, CodePorte, IssuePorte, AvisArchitecture, StatutAttendu, QualificationAdherence, SquadScenario, TailleMacro, ChargeJh, Confiance, AccompagnementPct,
 } from '@cadre/domaine'
@@ -46,6 +46,8 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'reindexer', strict({}), z.object({ objets: z.number() }), (c) => c.reindexer())
   // Page de santé (L5-E02) : lecture seule, réservée à l'administrateur (l'architecte, contrôlé dans le use case) ; fenêtre en minutes validée par le use case
   lecture(serveur, deps, '/observabilite/sante', z.object({ fenetre: optionnel(z.coerce.number().int()) }), VueSante, (c, e) => c.lireSante({ fenetre: e.fenetre }))
+  // Comptage des contributeurs pour la licence (L6-E01) : lecture seule, aucune entrée, réservé à l'administrateur (contrôlé dans le use case) ; sortie validée : agrégats seulement, aucun identifiant de personne
+  lecture(serveur, deps, '/licence', z.object({}), VueLicence, (c) => c.lireLicence())
   // Export complet du référentiel (L4-E06-F01, RG-TRV-02) : aucune entrée (aucun chemin ne vient du client), réservé à l'architecte, débit strict ; archive zip en base64 dans la réponse, rien n'est stocké
   commande(serveur, deps, 'exporterReferentiel', strict({}), SortieExportReferentiel, async (c) => {
     const r = await c.exporterReferentiel()
