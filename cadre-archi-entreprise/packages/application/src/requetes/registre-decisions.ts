@@ -1,4 +1,4 @@
-import { agendaInstance, alertesDecision, err, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, TypeInstance, type AlerteDecision, type CodeParametre, type DecisionId, type InstanceId, type Result } from '@cadre/domaine'
+import { agendaInstance, alertesDecision, dependancesDeclarees, err, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, TypeInstance, type AlerteDecision, type CodeParametre, type DecisionId, type InstanceId, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { validation } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -17,7 +17,8 @@ export const lireAlertesDecision =
     const seances = await tousVisibles(deps, 'instance')
     const scenarios = await tousVisibles(deps, 'scenario')
     const initiatives = await tousVisibles(deps, 'initiative')
-    return ok({ alertes: alertesDecision(objet, { seances, scenarios, initiatives, portefeuilles: etat.parametrage.portefeuilles.map((p) => p.code), aujourdhui: deps.horloge.aujourdhui() }) })
+    const dependances = dependancesDeclarees(initiatives).map((d) => ({ source: d.source, cible: d.lien.cible as string }))
+    return ok({ alertes: alertesDecision(objet, { seances, scenarios, initiatives, dependances, portefeuilles: etat.parametrage.portefeuilles.map((p) => p.code), aujourdhui: deps.horloge.aujourdhui() }) })
   }
 
 export type SeanceAgenda = {

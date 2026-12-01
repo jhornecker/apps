@@ -44,7 +44,7 @@ Règles citées : RG-GAT-02, RG-GAT-03, RG-GAT-04. Sources : `docs/spec-roadmap.
 
 ## Dépendances
 
-L4-E10-F01. **L4-E02-F02 (alertes de dépendances) n'est pas faite** : les alertes de validation sont calculées sans elle ; la liste d'alertes est typée `{ code, niveau }` pour que les alertes de dépendances s'y ajoutent (reporté à L4-E02). La charge transverse dépend de l'extension Capacité (L5-E01-F06).
+L4-E10-F01. L4-E02-F02 (alertes de dépendances) est **faite** : `lireValidation` ajoute les alertes de dépendances de l'initiative à la liste `{ code, niveau, cible?, classeePar? }` (la mention « reporté à L4-E02 » est levée). La charge transverse dépend de l'extension Capacité (L5-E01-F06).
 
 ## Questions ouvertes
 

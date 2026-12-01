@@ -30,6 +30,9 @@ import { lireValidation } from './requetes/validation.ts'
 import { preparerDossierPorte } from './commandes/dossier-porte.ts'
 import type { LecteurParametragePortefeuilles } from './ports/parametrage-portefeuilles.ts'
 import { proposerArbitrage } from './commandes/arbitrage.ts'
+import { declarerDependance, retirerDependance } from './commandes/dependances.ts'
+import { proposerDerogationDependance } from './commandes/derogation-dependance.ts'
+import { lireDependancesInitiative, lireDependancesNonTenues } from './requetes/dependances.ts'
 import { gererLien } from './commandes/gerer-lien.ts'
 import { changerStatut } from './commandes/changer-statut.ts'
 import { gererTacheAdr } from './commandes/taches-decision.ts'
@@ -135,6 +138,12 @@ const composerBase = (deps: DepsApplication) => {
     supprimerLot: supprimerLot(deps),
     listerLots: listerLots(deps),
     lireLotsInitiative: lireLotsInitiative(deps),
+    // Dépendances (L4-E02)
+    declarerDependance: declarerDependance(deps),
+    retirerDependance: retirerDependance(deps),
+    proposerDerogationDependance: proposerDerogationDependance(deps),
+    lireDependancesInitiative: lireDependancesInitiative(deps),
+    lireDependancesNonTenues: lireDependancesNonTenues(deps),
     // Scénarios (L4-E08)
     creerScenario: creerScenario(deps),
     placerLot: placerLot(deps),

@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3'
-import { LotInitiative, Objet as SchemaObjet, type IniId, type Lien, type LienEntrant, type LienLot, type LotIniId, type Objet, type ObjetId, type TypeObjet } from '@cadre/domaine'
-import type { FiltreListe, FiltreLots, Index, ResumeLotInitiative, ResumeObjet } from '@cadre/application'
+import { DependanceDeclaree, LotInitiative, Objet as SchemaObjet, type CibleDependance, type IniId, type Lien, type LienEntrant, type LienLot, type LotIniId, type Objet, type ObjetId, type TypeObjet } from '@cadre/domaine'
+import type { DependanceEntrante, FiltreListe, FiltreLots, Index, ResumeLotInitiative, ResumeObjet } from '@cadre/application'
 
 const VERSION_SCHEMA = 3
 
@@ -144,6 +144,23 @@ export class IndexSqlite implements Index {
   async liensSortantsLot(id: LotIniId): Promise<readonly LienLot[]> {
     const lignes = this.#db.prepare('SELECT type, cible, json(data) AS attributs FROM liens WHERE source = ? ORDER BY rowid').all(id) as LigneLien[]
     return lignes.map((l) => ({ type: l.type, cible: l.cible, ...(l.attributs === null ? {} : (JSON.parse(l.attributs) as object)) }) as LienLot)
+  }
+
+  async dependancesEntrantes(cible: CibleDependance): Promise<readonly DependanceEntrante[]> {
+    const lignes = this.#db
+      .prepare(
+        `SELECT l.source AS source, o.type AS sourceType, o.data ->> '$.parent' AS parent, l.type AS type, l.cible AS cible, json(l.data) AS attributs
+         FROM liens l JOIN objets o ON o.id = l.source WHERE l.cible = ? AND l.type = 'depend_de'`,
+      )
+      .all(cible) as (LigneLien & { source: string; sourceType: string; parent: string | null })[]
+    return lignes
+      .flatMap((l): DependanceEntrante[] => {
+        // Un index abîmé n'expose pas un lien invalide : la ligne est ignorée (la commande Reindexer le reconstruit).
+        const lien = DependanceDeclaree.safeParse({ type: l.type, cible: l.cible, ...(l.attributs === null ? {} : (JSON.parse(l.attributs) as object)) })
+        const initiative = l.sourceType === 'lot' ? l.parent : l.source
+        return lien.success && initiative !== null ? [{ source: l.source, initiative: initiative as IniId, lien: lien.data }] : []
+      })
+      .sort((a, b) => a.source.localeCompare(b.source, 'fr', { numeric: true }))
   }
 
   #preparer(): void {

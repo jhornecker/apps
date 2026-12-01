@@ -1,40 +1,25 @@
 import { z } from 'zod'
-import { AppId, IniId } from './id.ts'
+import { AppId, LotIniId, type IniId } from './id.ts'
+import { attributsDependance, CibleDependance, livrableAttenduManquant } from './dependances.ts'
 import { err, ok, type Result } from './result.ts'
 import type { ErreurMetier } from './erreur.ts'
 
-/**
- * Lot d'initiative : tranche livrable adressable (`INI-009-L1`), rangée dans le fichier de l'initiative (aucun fichier propre).
- * Distinct du `LotId` d'un lot d'import (`IMP-…`). Aucune période : elle vient du placement dans un scénario (L4-E08).
- */
-export const LotIniId = z.string().regex(/^INI-\d{3,}-L[1-9]\d{0,3}$/).brand<'LOT'>()
-export type LotIniId = z.infer<typeof LotIniId>
+// Lot d'initiative : tranche livrable adressable (`INI-009-L1`, `LotIniId`), rangée dans le fichier de l'initiative (aucun fichier propre).
+// Aucune période : elle vient du placement dans un scénario (L4-E08).
 
 export const STATUTS_LOT = ['a_planifier', 'planifie', 'en_cours', 'livre', 'abandonne'] as const
 export const StatutLot = z.enum(STATUTS_LOT)
 export type StatutLot = z.infer<typeof StatutLot>
 
-export const NATURES_DEPENDANCE = ['fin_debut', 'debut_debut', 'livrable'] as const
-export const CRITICITES_DEPENDANCE = ['bloquante', 'souhaitable'] as const
 export const NATURES_TOUCHE_LOT = ['cree', 'modifie', 'decommissionne'] as const
 
-/** Cible d'une dépendance : une initiative (équivaut à son dernier lot, RG-DEP-02) ou un lot. Les décisions viendront avec L4-E07. */
-export const CibleDependance = z.union([LotIniId, IniId])
-
 /**
- * Liens portés par un lot. Schéma local au lot : L4-E02 le promouvra dans l'union `Lien` globale.
- * Valeurs par défaut : nature `fin_debut`, criticité `bloquante` (la plus visible).
+ * Liens portés par un lot. Le `depend_de` d'un lot partage ses attributs et sa cible avec celui de l'initiative (`dependances.ts`, ADR
+ * projet « dépendances »). Valeurs par défaut : nature `fin_debut`, criticité `bloquante` (la plus visible).
  */
 export const LienLot = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('touche'), cible: AppId, nature: z.enum(NATURES_TOUCHE_LOT) }),
-  z.strictObject({
-    type: z.literal('depend_de'),
-    cible: CibleDependance,
-    nature: z.enum(NATURES_DEPENDANCE).default('fin_debut'),
-    criticite: z.enum(CRITICITES_DEPENDANCE).default('bloquante'),
-    justification: z.string().trim().min(1).max(1000).nullable().default(null),
-    livrableAttendu: z.string().trim().min(1).max(500).nullable().default(null),
-  }),
+  z.strictObject({ type: z.literal('depend_de'), cible: CibleDependance, ...attributsDependance }),
 ])
 export type LienLot = z.infer<typeof LienLot>
 
@@ -112,6 +97,7 @@ export const erreursLots = (initiative: PorteuseDeLots): readonly ErreurMetier[]
     const dependances = new Set<string>()
     for (const lien of lot.liens) {
       if (lien.type === 'depend_de' && lien.cible === lot.id) erreurs.push({ code: 'lien_vers_soi_meme', lien: 'depend_de', cible: lot.id })
+      if (lien.type === 'depend_de' && livrableAttenduManquant(lien)) erreurs.push({ code: 'validation', chemin: 'lien.livrableAttendu', detail: 'requis' })
       const cle = `${lien.type}>${lien.cible}`
       if (dependances.has(cle)) erreurs.push({ code: 'lien_en_double', lien: lien.type, cible: lien.cible })
       dependances.add(cle)

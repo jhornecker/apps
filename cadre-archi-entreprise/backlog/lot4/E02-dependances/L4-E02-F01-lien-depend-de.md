@@ -15,11 +15,11 @@ En tant que porteur ou architecte, je veux déclarer qu'une initiative ou un lot
 
 ## Critères d'acceptation
 
-- [ ] Lien `depend_de` déclaré dans le fichier de la source (initiative ou entrée de lot) ; l'index fournit « requis par »
-- [ ] Natures `fin_debut` (défaut), `debut_debut`, `livrable` (avec `livrable_attendu`) ; criticité `bloquante` ou `souhaitable` ; `justification` libre
-- [ ] Dépendre d'une initiative = dépendre de son dernier lot
-- [ ] Auto-dépendance refusée ; un cycle est enregistré mais signalé avec son chemin et exclu des calculs de dates
-- [ ] Dépendance vers une initiative d'un autre portefeuille autorisée
+- [x] Lien `depend_de` déclaré dans le fichier de la source (initiative ou entrée de lot) ; l'index fournit « requis par »
+- [x] Natures `fin_debut` (défaut), `debut_debut`, `livrable` (avec `livrable_attendu`) ; criticité `bloquante` ou `souhaitable` ; `justification` libre
+- [x] Dépendre d'une initiative = dépendre de son dernier lot
+- [x] Auto-dépendance refusée ; un cycle est enregistré mais signalé avec son chemin et exclu des calculs de dates
+- [x] Dépendance vers une initiative d'un autre portefeuille autorisée
 
 ## Critères d'acceptation (Étant donné / Quand / Alors)
 
@@ -46,7 +46,7 @@ Principes non négociables (spec-roadmap, Mise en œuvre) : rien ne bloque une s
 
 - Cible inconnue à la déclaration : refus ; cible qui disparaît après coup : le lien reste (orphelin en F02), jamais refusé.
 - Lot supprimé : ses liens partent avec lui ; un lien d'un autre objet vers ce lot devient orphelin.
-- Doublon (même source, même cible) : refusé (`lien_en_double`) ; même cible avec une autre nature : refusé aussi (une dépendance par couple).
+- Doublon (même source, même cible) : une seule dépendance par couple ; redéclarer **remplace** nature, criticité et textes (la nature se modifie ainsi) ; deux liens du même couple dans un fichier sont refusés (`lien_en_double`).
 - Initiative finale (clôturée, abandonnée) : déclarer ou retirer refusé, comme pour les lots.
 - Droits : lecture ouverte ; écriture architecte, ou porteur de l'initiative tant qu'elle est en instruction ; autre rôle : refus tracé.
 - Premier lot créé : le lot implicite devient L1, les dépendances d'initiative restent sur l'initiative (agrégée).
@@ -58,6 +58,6 @@ Principes non négociables (spec-roadmap, Mise en œuvre) : rien ne bloque une s
 - Peut-on déclarer deux dépendances de natures différentes sur la même cible ? **Hypothèse retenue** : non, une par couple (la nature se modifie).
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/L4-E02-F01.md`)
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] LLD validé (`docs/lld/L4-E02-F01.md`)
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible

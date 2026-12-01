@@ -1,6 +1,7 @@
 import {
   err,
   ok,
+  objetCible,
   Objet,
   schemaIdDuType,
   typeDepuisId,
@@ -61,7 +62,10 @@ export const preparer = async (deps: DepsEcriture, candidat: object, auteur: str
   const coherent = verifierCoherence(objet, { adrs: await adrsCourants(deps.depot) })
   if (!coherent.ok) return coherent
   for (const lien of objet.liens) {
-    const cible = await deps.depot.lire(lien.cible)
+    // Une cible de lot (`depend_de`, `deroge`) n'a pas de fichier : son existence est vérifiée par la commande qui pose le lien.
+    const visee = objetCible(lien)
+    if (visee === null) continue
+    const cible = await deps.depot.lire(visee)
     if (!cible.ok) return err({ code: 'objet_introuvable', id: lien.cible })
   }
   return ok(objet)

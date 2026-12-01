@@ -82,7 +82,7 @@ export const prochaineSeance = <T extends SeanceAgenda>(
   )[0] ?? null
 
 /** Alertes d'une décision, calculées à la lecture, jamais stockées ni bloquantes. */
-export const ALERTES_DECISION = ['aucune_seance_prevue', 'portefeuille_inconnu', 'election_sans_effet', 'porte_sans_effet', 'avis_sans_effet'] as const
+export const ALERTES_DECISION = ['aucune_seance_prevue', 'portefeuille_inconnu', 'election_sans_effet', 'porte_sans_effet', 'avis_sans_effet', 'derogation_sans_effet'] as const
 export type AlerteDecision = (typeof ALERTES_DECISION)[number]
 
 /** Scénario vu par l'alerte d'élection : son statut et la décision qui l'a élu. */
@@ -97,6 +97,8 @@ type ContexteAlertes = {
   readonly scenarios?: readonly ScenarioElection[]
   /** Initiatives désignées par les liens `franchit` et `avis_sur` (L4-E10) ; absent : ces alertes ne sont pas calculées. */
   readonly initiatives?: readonly InitiativePortes[]
+  /** Dépendances déclarées (source et cible telles que déclarées, L4-E02) ; absent : l'alerte `derogation_sans_effet` n'est pas calculée. */
+  readonly dependances?: readonly { readonly source: string; readonly cible: string }[]
 }
 
 export const alertesDecision = (
@@ -134,6 +136,11 @@ export const alertesDecision = (
         if (cible === undefined || cible.portes.b.avisArchi === null) alertes.push('avis_sans_effet')
       }
     }
+  }
+  // Dérogation de dépendance acceptée dont la dépendance (ou, sans précision, toute dépendance de la source) n'existe plus.
+  if (decision.statut === 'acceptee' && decision.typeDecision === 'derogation' && contexte.dependances !== undefined) {
+    const lien = decision.liens.find((l) => l.type === 'deroge')
+    if (lien?.type === 'deroge' && !contexte.dependances.some((d) => d.source === lien.cible && (lien.dependance === null || d.cible === lien.dependance))) alertes.push('derogation_sans_effet')
   }
   return alertes
 }

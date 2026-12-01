@@ -1,4 +1,4 @@
-import { disposer, QUESTIONS_QUALIFICATION, type Decision, type Application, type Gap, type Initiative, type Nc, type Regle } from '@cadre/domaine'
+import { disposer, objetCible, QUESTIONS_QUALIFICATION, type Decision, type Application, type Gap, type Initiative, type Nc, type Regle } from '@cadre/domaine'
 import { lireSource } from '../commandes/schemas.ts'
 import type { DepsSchemas } from '../commandes/schemas.ts'
 import type { DonneesDossier } from '../ports/rendu-documents.ts'
@@ -14,7 +14,9 @@ export const rassemblerFaits = async (
   const applications: { app: Application; effet: string }[] = []
   const regles: { regle: Regle; evaluation: string }[] = []
   for (const l of i.liens) {
-    const o = await deps.depot.lire(l.cible)
+    const visee = objetCible(l)
+    if (visee === null) continue
+    const o = await deps.depot.lire(visee)
     if (!o.ok) continue
     if (l.type === 'vise' && o.valeur.type === 'gap') {
       gaps.push(o.valeur)

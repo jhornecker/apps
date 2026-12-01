@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { ObjetId, InstanceId } from './id.ts'
+import { attributsDependance, CibleDependance, SourceDependance } from './dependances.ts'
 import { DateIso } from './temps.ts'
 import { AvisArchitecture, CodePorte, IssuePorte } from './parametrage-validation.ts'
 
@@ -47,6 +48,11 @@ export const Lien = z.discriminatedUnion('type', [
   lien('franchit', { porte: CodePorte, issue: IssuePorte.nullable().default(null) }),
   // Un avis d'architecture porte sur cette initiative ; accepté, il remplit le prérequis de la porte B.
   lien('avis_sur', { avis: AvisArchitecture.nullable().default(null) }),
+  // Dépendance d'une initiative (ou de son lot implicite) : cible initiative, lot ou décision (ADR projet « dépendances »). Posée par
+  // `declarerDependance`, jamais à la main. Les liens d'un lot sont dans l'entrée de lot (`LienLot`), avec les mêmes attributs.
+  z.strictObject({ type: z.literal('depend_de'), cible: CibleDependance, ...attributsDependance }),
+  // Une décision de dérogation classe l'alerte de la dépendance `dependance` (nulle : toutes) de la source citée (`cible` : lot ou initiative).
+  z.strictObject({ type: z.literal('deroge'), cible: SourceDependance, dependance: CibleDependance.nullable().default(null) }),
   lien('traite', { sujet: z.literal('information') }),
 ])
 export type Lien = z.infer<typeof Lien>
