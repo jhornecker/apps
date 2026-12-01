@@ -64,7 +64,8 @@
     "lots_en_parallele": "Lots en parallèle",
     "lots_livres": "Lots livrés",
     "valeur_occupation": "{n} au {trimestre}",
-    "mode_emploi_clavier": "Clavier : flèches gauche et droite pour déplacer d'un trimestre, Maj avec les flèches pour changer la durée, Suppr pour remettre au bac."
+    "mode_emploi_clavier": "Clavier : flèches gauche et droite pour déplacer d'un trimestre, Maj avec les flèches pour changer la durée, Suppr pour remettre au bac.",
+    "ici": "Vous êtes ici"
   },
   "bloc": {
     "role": "bloc de planification",

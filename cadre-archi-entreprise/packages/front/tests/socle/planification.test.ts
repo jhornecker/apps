@@ -10,7 +10,7 @@ import EtatVide from '~/components/socle/EtatVide.vue'
 import { creerI18n } from '~/i18n/options'
 import { rubriquesVisibles } from '~/utils/menu'
 import {
-  cheminCoude, ecartEnTrimestres, figerDisposition, gesteDeTouche, lignesAffichees, tenons, initialesMois, intensite, placeDansFenetre, texteInsight, trimestrePoseClavier, trimestreSousPointeur, vueApresGeste,
+  cheminCoude, ecartEnTrimestres, figerDisposition, fractionAujourdhui, gesteDeTouche, lignesAffichees, tenons, initialesMois, intensite, placeDansFenetre, texteInsight, trimestrePoseClavier, trimestreSousPointeur, vueApresGeste,
   type CarteBacApi, type LigneChaineApi, type VuePlanificationApi,
 } from '~/utils/planification'
 
@@ -501,5 +501,28 @@ describe('TimelineDependances et bascule de vue', () => {
       await w.findAll('[role="radio"]').find((r) => r.text() === 'Détaillée')?.trigger('click')
       expect(w.find('.ligne-2').exists()).toBe(true)
     })
+  })
+})
+
+describe('« vous êtes ici »', () => {
+  it('position du jour dans la fenêtre de 24 mois, au prorata des jours ; hors fenêtre ou illisible : rien', () => {
+    expect(fractionAujourdhui(2027, '2027-01-01')).toBe(0)
+    expect(fractionAujourdhui(2027, '2028-01-01')).toBe(0.5)
+    expect(fractionAujourdhui(2027, '2027-07-01')).toBeCloseTo(0.25, 5)
+    expect(fractionAujourdhui(2027, '2027-01-16')).toBeCloseTo(15 / 31 / 24, 5)
+    expect(fractionAujourdhui(2027, '2026-12-31')).toBeNull()
+    expect(fractionAujourdhui(2027, '2029-01-01')).toBeNull()
+    for (const v of ['', 'hier', '2027-13-01', '2027-02-30']) expect(fractionAujourdhui(2027, v)).toBeNull()
+  })
+
+  it('la grille trace un filet et une étiquette quand le jour est dans la fenêtre, rien sinon', async () => {
+    const { default: GrilleTemps } = await import('~/components/planification/GrilleTemps.vue')
+    const base = { annee: 2027, trimestres: T, lignes: 2 }
+    const dedans = monter(GrilleTemps, { ...base, aujourdhui: '2028-01-01' })
+    expect(dedans.find('.ici').attributes('style')).toContain('left: 50%')
+    expect(dedans.find('.ici-etiquette').text()).toBe('Vous êtes ici')
+    const dehors = monter(GrilleTemps, { ...base, aujourdhui: '2031-05-05' })
+    expect(dehors.find('.ici').exists()).toBe(false)
+    expect(dehors.find('.ici-etiquette').exists()).toBe(false)
   })
 })

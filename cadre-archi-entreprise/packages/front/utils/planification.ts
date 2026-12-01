@@ -116,6 +116,21 @@ export const intensite = (valeur: number, valeurs: readonly number[]): number =>
   return max === 0 ? 0 : Math.round((valeur / max) * 100) / 100
 }
 
+/**
+ * Position du jour dans la fenêtre de 24 mois (0 = 1er janvier de l'année de départ, 1 exclu = 1er janvier qui suit la fenêtre), ou `null` si le jour est hors fenêtre
+ * ou illisible. Au prorata des jours du mois : la ligne « vous êtes ici » avance chaque jour, pas seulement chaque mois.
+ */
+export const fractionAujourdhui = (annee: number, aujourdhui: string, nbMois = 24): number | null => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(aujourdhui)
+  if (m === null) return null
+  const [a, mois, jour] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  const joursDuMois = new Date(Date.UTC(a, mois, 0)).getUTCDate()
+  if (mois < 1 || mois > 12 || jour < 1 || jour > joursDuMois) return null
+  const ecoules = (a - annee) * 12 + (mois - 1) + (jour - 1) / joursDuMois
+  const fraction = ecoules / nbMois
+  return fraction >= 0 && fraction < 1 ? fraction : null
+}
+
 /** Mois de la fenêtre : initiale du mois selon la langue (`Intl`), 24 entrées à partir de janvier de l'année de départ. */
 export const initialesMois = (annee: number, langue: string, nb = 24): readonly string[] =>
   Array.from({ length: nb }, (_, i) => new Intl.DateTimeFormat(langue, { month: 'narrow', timeZone: 'UTC' }).format(new Date(Date.UTC(annee, i, 1))))
