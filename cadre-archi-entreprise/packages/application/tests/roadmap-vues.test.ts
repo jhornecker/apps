@@ -1,9 +1,10 @@
+import type { Composition } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { DepotDocumentsFigesMemoire, lireRoadmapVues, ParametragePortefeuillesMemoire } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
 const PARAM = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'Digital' }, { code: 'finance', libelle: 'Finance' }, { code: 'data', libelle: 'Data' }] })
-const avec = (m: Monde) => ({ ...m.deps, portefeuilles: PARAM, compositions: new DepotDocumentsFigesMemoire() })
+const avec = (m: Monde) => ({ ...m.deps, portefeuilles: PARAM, compositions: new DepotDocumentsFigesMemoire<Composition>() })
 const ini = (id: string, portefeuille: string, surcharge: object = {}) => objets.initiative({ id, titre: `Initiative ${id}`, portefeuille, origine: 'metier', ...surcharge })
 const DEC = 'DEC-001'
 

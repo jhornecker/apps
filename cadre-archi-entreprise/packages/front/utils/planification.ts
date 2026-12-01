@@ -117,7 +117,12 @@ export const initialesMois = (annee: number, langue: string, nb = 24): readonly 
 
 // --- Insights ----------------------------------------------------------------------------------------------------------------
 
-export type TraducteurInsight = { t: (cle: string, params?: Record<string, unknown>, plural?: number) => string; trimestre: (t: TrimestreApi) => string }
+export type TraducteurInsight = {
+  t: (cle: string, params?: Record<string, unknown>, plural?: number) => string
+  trimestre: (t: TrimestreApi) => string
+  /** Libellé d'un portefeuille (roadmap, L4-E09) : le code tel quel quand rien n'est fourni. */
+  portefeuille?: (code: string) => string
+}
 
 const liste = (v: ParamInsightApi | undefined): readonly string[] => (Array.isArray(v) ? (v as readonly string[]) : v === undefined ? [] : [String(v)])
 
@@ -161,6 +166,46 @@ export const texteInsight = (i: InsightApi, tr: TraducteurInsight): string => {
       return tr.t('planification.insight.lots_ranges', { lots: p['lots'], lignes: p['lignes'], initiatives: p['initiatives'] })
     case 'lots_en_parallele':
       return tr.t('planification.insight.lots_en_parallele', { n, trimestres })
+    default:
+      return texteInsightRoadmap(i, tr)
+  }
+}
+
+/** Phrases de la roadmap (L4-E09) : mêmes principes, le serveur rend des codes et des paramètres, la phrase se compose ici. */
+const texteInsightRoadmap = (i: InsightApi, tr: TraducteurInsight): string => {
+  const p = i.params
+  const n = typeof p['n'] === 'number' ? p['n'] : 1
+  const pf = (code: ParamInsightApi | undefined): string => (tr.portefeuille ?? ((c: string) => c))(String(code ?? ''))
+  const portefeuilles = (v: ParamInsightApi | undefined): string => liste(v).map(pf).join(', ')
+  switch (i.code) {
+    case 'roadmap_initiatives':
+      return tr.t('roadmap.insight.initiatives', { n, portefeuilles: p['portefeuilles'] }, n)
+    case 'roadmap_non_tenues':
+      return tr.t('roadmap.insight.non_tenues', { n }, n)
+    case 'roadmap_non_arbitres':
+      return tr.t('roadmap.insight.non_arbitres', { portefeuilles: portefeuilles(p['portefeuilles']) }, liste(p['portefeuilles']).length)
+    case 'roadmap_attend':
+      return tr.t('roadmap.insight.attend', { attend: p['attend'], attendTitre: p['attendTitre'], attendPortefeuille: pf(p['attendPortefeuille']), fournit: p['fournit'], fournitTitre: p['fournitTitre'], fournitPortefeuille: pf(p['fournitPortefeuille']), fin: tr.trimestre(String(p['fin'])) })
+    case 'roadmap_demarrages':
+      return tr.t('roadmap.insight.demarrages', { n, trimestre: tr.trimestre(String(p['trimestre'])) })
+    case 'roadmap_portefeuille_coherent':
+      return tr.t('roadmap.insight.portefeuille_coherent', { portefeuille: pf(p['portefeuille']) })
+    case 'correspondances':
+      return tr.t('roadmap.insight.correspondances', { n }, n)
+    case 'correspondances_non_tenues': {
+      const mois = typeof p['mois'] === 'number' ? p['mois'] : 0
+      return n === 0 ? tr.t('roadmap.insight.non_tenues_zero') : tr.t('roadmap.insight.correspondances_non_tenues', { n, mois }, n)
+    }
+    case 'noeuds':
+      return tr.t('roadmap.insight.noeuds', { n, initiative: p['initiative'], titre: p['titre'] }, n)
+    case 'flux_tenu':
+      return tr.t('roadmap.insight.flux_tenu', { fournit: pf(p['fournit']), attend: pf(p['attend']), mois: p['mois'] })
+    case 'noeud':
+      return tr.t('roadmap.insight.noeud', { initiative: p['initiative'], titre: p['titre'], correspondances: p['correspondances'], nonTenues: p['nonTenues'], adherences: p['adherences'], portefeuilles: p['portefeuilles'] })
+    case 'flux_centre':
+      return tr.t(liste(p['attend']).length > 0 && liste(p['attendu']).length > 0 ? 'roadmap.insight.flux_centre_deux' : liste(p['attend']).length > 0 ? 'roadmap.insight.flux_centre_attend' : 'roadmap.insight.flux_centre_attendu', {
+        portefeuille: pf(p['portefeuille']), attend: portefeuilles(p['attend']), attendu: portefeuilles(p['attendu']),
+      })
     default:
       return i.code
   }
