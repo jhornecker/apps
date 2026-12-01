@@ -69,6 +69,9 @@ export const CODES_INSIGHT = [
   'placees', 'dependances_non_tenues', 'retard_cumule', 'adherences_a_qualifier', 'adherence_chevauchement', 'fin_du_plan',
   'pic_parallele', 'pic_livraisons', 'trou',
   'chaines_critiques', 'point_de_passage', 'lots_ranges', 'lots_en_parallele',
+  // Roadmap (L4-E09)
+  'roadmap_initiatives', 'roadmap_non_tenues', 'roadmap_non_arbitres', 'roadmap_attend', 'roadmap_demarrages', 'roadmap_portefeuille_coherent',
+  'correspondances', 'correspondances_non_tenues', 'noeuds', 'flux_tenu', 'noeud', 'flux_centre',
 ] as const
 export type CodeInsight = (typeof CODES_INSIGHT)[number]
 

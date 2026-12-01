@@ -32,6 +32,14 @@
   --origine-4: #cc7414;
   --origine-5: #1f8a63;
   --origine-6: #0e8f8f;
+  /* Teintes de portefeuille (L4-E09, plan de métro) : le rang du portefeuille choisit la teinte ; 0 = neutre. Bleu, ardoise, ocre (maquette 06), puis vert, violet, sarcelle. */
+  --portefeuille-0: #8a93a3;
+  --portefeuille-1: #2f5bea;
+  --portefeuille-2: #5d6678;
+  --portefeuille-3: #b9770e;
+  --portefeuille-4: #1f8a63;
+  --portefeuille-5: #7a5acf;
+  --portefeuille-6: #0e8f8f;
 }
 *,
 *::before,
