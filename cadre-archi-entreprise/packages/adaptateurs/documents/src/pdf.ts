@@ -129,10 +129,10 @@ const texteDuFlux = (c: string): string => {
         if (dansTexte) sortie += '\n'
         dansTexte = false
       } else if (dansTexte) {
-        if (op === 'Td' || op === 'TD') sortie += (nombres[nombres.length - 1] ?? 0) === 0 ? ' ' : '\n'
+        if (op === 'Td' || op === 'TD') sortie += (nombres.at(-1) ?? 0) === 0 ? ' ' : '\n'
         else if (op === 'T*' || op === "'" || op === '"') sortie += '\n'
         else if (op === 'Tm') {
-          const y = nombres[nombres.length - 1]
+          const y = nombres.at(-1)
           sortie += dernierY !== undefined && y !== undefined && y === dernierY ? ' ' : '\n'
           dernierY = y
         }

@@ -19,4 +19,4 @@ export const verifierSansDoctype = (xml: string): void => {
 
 /** Texte des éléments `<balise>texte</balise>` d'un paragraphe, dans l'ordre (balise sans préfixe d'espace de noms : `a:t`, `w:t`). */
 export const textesDe = (xml: string, balise: string): string[] =>
-  Array.from(xml.matchAll(new RegExp(`<${balise}(?:\\s[^>]*)?>([^<]*)</${balise}>`, 'g')), (m) => decoder(m[1] ?? ''))
+  Array.from(xml.matchAll(new RegExp(String.raw`<${balise}(?:\s[^>]*)?>([^<]*)</${balise}>`, 'g')), (m) => decoder(m[1] ?? ''))

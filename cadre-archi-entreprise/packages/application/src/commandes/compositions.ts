@@ -7,7 +7,7 @@ import { validation, type ErreurCommande } from './commun.ts'
 
 /** Numéro suivant dans l'année : `CMP-2026-01`, `CMP-2026-02`… (le plus grand numéro de l'année + 1). */
 export const prochainIdFige = (prefixe: 'CMP' | 'CLI', annee: string, existants: readonly { readonly id: string }[]): string => {
-  const motif = new RegExp(`^${prefixe}-${annee}-(\\d+)$`)
+  const motif = new RegExp(String.raw`^${prefixe}-${annee}-(\d+)$`)
   let max = 0
   for (const e of existants) max = Math.max(max, Number(motif.exec(e.id)?.[1] ?? 0))
   return `${prefixe}-${annee}-${String(max + 1).padStart(2, '0')}`

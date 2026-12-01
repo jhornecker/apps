@@ -14,7 +14,7 @@ export const nomNoteArbitrage = (a: string, b: string, version: number): string 
 
 /** Prochain numéro de version d'une note, d'après les pièces déjà jointes (0 si aucune). */
 export const versionSuivanteNoteArbitrage = (pieces: readonly { nom: string }[], a: string, b: string): number => {
-  const motif = new RegExp(`^note-arbitrage-${a}-${b}-v(\\d+)\\.pptx$`)
+  const motif = new RegExp(String.raw`^note-arbitrage-${a}-${b}-v(\d+)\.pptx$`)
   return pieces.reduce((max, p) => Math.max(max, Number(motif.exec(p.nom)?.[1] ?? 0)), 0) + 1
 }
 

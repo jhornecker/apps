@@ -133,7 +133,7 @@ export const resoudreCible = (
     if (ini.lots.length === 0) return { type: 'noeud', id: ini.id, initiative: ini.id }
     const mot = livrableAttendu?.trim().toLowerCase() ?? ''
     const porteur = mot === '' ? undefined : ini.lots.find((l) => (l.livrables ?? '').toLowerCase().includes(mot))
-    const lot = porteur ?? ini.lots[ini.lots.length - 1]
+    const lot = porteur ?? ini.lots.at(-1)
     return lot === undefined ? { type: 'inconnue', id: cible } : { type: 'noeud', id: lot.id, initiative: ini.id }
   }
   return decisions.some((d) => d.id === cible) ? { type: 'decision', id: cible } : { type: 'inconnue', id: cible }

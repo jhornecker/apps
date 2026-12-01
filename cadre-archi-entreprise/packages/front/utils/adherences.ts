@@ -62,7 +62,7 @@ export const unites = (m: Pick<MatriceAdherencesApi, 'initiatives'>, mode: Mode,
 export const groupes = (liste: readonly Unite[]): readonly { portefeuille: string | null; unites: readonly Unite[] }[] => {
   const r: { portefeuille: string | null; unites: Unite[] }[] = []
   for (const u of liste) {
-    const dernier = r[r.length - 1]
+    const dernier = r.at(-1)
     if (dernier !== undefined && dernier.portefeuille === u.portefeuille) dernier.unites.push(u)
     else r.push({ portefeuille: u.portefeuille, unites: [u] })
   }

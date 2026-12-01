@@ -257,7 +257,7 @@ export const lirePlanification =
       initiatives, lots, lignes: nombreDeLignes(rangs), bac,
       occupation: { initiatives: occupationParTrimestre(blocs, fenetre), lots: occupationParTrimestre(lots.map((l) => ({ cle: l.cle, debut: l.debut, duree: l.duree })), fenetre) },
       insights, dependances: { lignes: lignesChaines, liens, externes, insights: insightsDeps }, alertes,
-      etatRoadmap: roadmap !== null && roadmap.ok ? roadmap.valeur.vue.etat : null,
+      etatRoadmap: roadmap?.ok ? roadmap.valeur.vue.etat : null,
       election: ouverte === undefined ? null : { decision: ouverte.id, statut: ouverte.statut },
     })
   }

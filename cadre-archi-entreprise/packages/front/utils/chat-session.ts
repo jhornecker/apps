@@ -161,7 +161,7 @@ export const creerSessionChat = (outils: OutilsChat) => {
       vus.length = 0
     } else if (e.type === 'question' || e.type === 'proposition') {
       const bloc: BlocChat = e.type === 'question' ? { type: 'question', question: e.question, choix: e.choix } : { type: 'proposition', proposition: e.proposition }
-      const dernier = locaux.value[locaux.value.length - 1]
+      const dernier = locaux.value.at(-1)
       if (dernier?.role === 'assistant') locaux.value = [...locaux.value.slice(0, -1), { ...dernier, blocs: [...dernier.blocs, bloc] }]
       else locaux.value = [...locaux.value, { role: 'assistant', date: new Date().toISOString(), texte: '', outils: [...vus], blocs: [bloc], coupee: false }]
     } else if (e.type === 'erreur') erreur.value = e.code

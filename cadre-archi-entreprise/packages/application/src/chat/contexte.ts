@@ -34,7 +34,7 @@ const echanges = (messages: readonly MessageChat[]): Echange[] => {
   const sortie: MessageChat[][] = []
   for (const m of messages) {
     if (m.role === 'utilisateur' || sortie.length === 0) sortie.push([m])
-    else sortie[sortie.length - 1]?.push(m)
+    else sortie.at(-1)?.push(m)
   }
   return sortie.map((messages) => ({ messages }))
 }
@@ -97,7 +97,7 @@ export const construireContexte = (entree: {
   const omis = parEchange.length - gardes.length
 
   // Dans l'échange en cours, des résultats d'outils trop gros sont omis, du plus ancien au plus récent, jusqu'à tenir.
-  const dernier = gardes[gardes.length - 1]
+  const dernier = gardes.at(-1)
   const omisDansDernier = new Set<string>()
   if (dernier !== undefined) {
     for (const m of dernier.messages) {

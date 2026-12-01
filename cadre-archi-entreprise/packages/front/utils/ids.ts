@@ -2,16 +2,16 @@ import type { TypeObjet } from '~/composables/useI18nStatut'
 
 /** Motifs d'ID, identiques à ceux du domaine (`packages/domaine/src/id.ts`) ; le front n'importe pas le domaine. */
 const MOTIFS: readonly (readonly [TypeObjet, string])[] = [
-  ['initiative', 'INI-\\d{3,}'],
-  ['decision', '(?:DEC|ADR)-\\d{3,}'],
-  ['regle', 'REG-[A-Z]+-\\d{2,}'],
-  ['gap', 'G-\\d{2,}'],
-  ['enjeu', 'ENJ-\\d{2,}'],
-  ['capacite', 'CAP-\\d{2,}'],
-  ['application', 'APP-\\d{3,}'],
-  ['instance', '(?:INS-\\d{2,}|REV-\\d{4}-\\d{2})'],
-  ['nc', 'NC-\\d{3,}'],
-  ['scenario', 'SCN-(?:\\d{3,}|[A-Z0-9]{1,40}(?:-[A-Z0-9]{1,40}){0,20})'],
+  ['initiative', String.raw`INI-\d{3,}`],
+  ['decision', String.raw`(?:DEC|ADR)-\d{3,}`],
+  ['regle', String.raw`REG-[A-Z]+-\d{2,}`],
+  ['gap', String.raw`G-\d{2,}`],
+  ['enjeu', String.raw`ENJ-\d{2,}`],
+  ['capacite', String.raw`CAP-\d{2,}`],
+  ['application', String.raw`APP-\d{3,}`],
+  ['instance', String.raw`(?:INS-\d{2,}|REV-\d{4}-\d{2})`],
+  ['nc', String.raw`NC-\d{3,}`],
+  ['scenario', String.raw`SCN-(?:\d{3,}|[A-Z0-9]{1,40}(?:-[A-Z0-9]{1,40}){0,20})`],
 ]
 
 const COMPLET = new RegExp(`^(?:${MOTIFS.map(([, m]) => m).join('|')})$`)

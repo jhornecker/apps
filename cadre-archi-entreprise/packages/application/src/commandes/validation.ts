@@ -73,7 +73,7 @@ export const planifierPorte =
     if (prevue !== undefined && prevue !== null && !prevue.success) return err(validation('prevue', 'date_invalide'))
     const instance = entree.instance === undefined || entree.instance === null ? entree.instance : TypeInstance.safeParse(entree.instance)
     if (instance !== undefined && instance !== null && !instance.success) return err(validation('instance', 'instance_inconnue'))
-    if (instance !== undefined && instance !== null && instance.success) {
+    if (instance?.success) {
       const permis = typeInstancePermis(deps, instance.data)
       if (!permis.ok) return permis
     }
@@ -240,11 +240,11 @@ export const proposerPorte =
       const lue = await charger(deps.depot, entree.id, 'initiative')
       if (!lue.ok) return lue
       const param = await parametrageValidation(deps)
-      if (issue !== null && issue.success && !issuePermise(param, porte.data, issue.data)) return err(validation('issue', 'issue_non_prevue'))
+      if (issue?.success && !issuePermise(param, porte.data, issue.data)) return err(validation('issue', 'issue_non_prevue'))
       const decisions = (await deps.depot.lister('decision')).filter((o): o is Decision => o.type === 'decision')
       const ouverte = decisions.some((d) => d.typeDecision === 'porte' && (d.statut === 'brouillon' || d.statut === 'soumise') && d.liens.some((l) => l.type === 'franchit' && l.cible === entree.id && l.porte === porte.data))
       if (ouverte) return err(validation('porte', 'porte_deja_proposee'))
-      const proposee = issue !== null && issue.success ? issue.data : null
+      const proposee = issue?.success ? issue.data : null
       const idDecision = await prochainId(deps.depot, 'decision')
       const ecrit = await creerAvecId(
         deps, idDecision,

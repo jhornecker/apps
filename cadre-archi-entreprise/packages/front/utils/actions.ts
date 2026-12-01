@@ -140,7 +140,7 @@ const poser = (cible: Record<string, unknown>, chemin: string, valeur: unknown):
     if (typeof suivant !== 'object' || suivant === null) noeud[m] = {}
     noeud = noeud[m] as Record<string, unknown>
   }
-  const dernier = morceaux[morceaux.length - 1]
+  const dernier = morceaux.at(-1)
   if (dernier !== undefined) noeud[dernier] = valeur
 }
 

@@ -48,7 +48,7 @@ export const analyserXml = (xml: string): Element => {
   let elements = 0
   while (i < xml.length) {
     const lt = xml.indexOf('<', i)
-    const courant = pile[pile.length - 1] as Element
+    const courant = pile.at(-1) as Element
     if (lt === -1) break
     if (lt > i) courant.texte += decoder(xml.slice(i, lt))
     if (xml.startsWith('<!--', lt)) {

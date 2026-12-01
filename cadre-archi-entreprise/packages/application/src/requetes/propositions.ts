@@ -25,7 +25,7 @@ export const lirePropositions = async (
   if (!p.ok) return p
   const t = await lireTranscription(deps, revue)
   if (!t.ok) return t
-  return ok({ propositions: p.valeur, piece, obsolete: t.valeur === null || t.valeur.empreinte !== p.valeur.transcription })
+  return ok({ propositions: p.valeur, piece, obsolete: t.valeur?.empreinte !== p.valeur.transcription })
 }
 
 /** Requête : issues et actions proposées pour une revue, pour l'architecte et le décideur. */

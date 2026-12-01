@@ -1,5 +1,5 @@
 /** Neutralise toute fermeture ou ouverture de bloc contenue dans une donnée : elle ne peut pas sortir de son bloc. */
-const neutraliser = (s: string): string => s.replaceAll(/<\s*\/\s*donnee/gi, '<\\/donnee').replaceAll(/<\s*donnee/gi, '<\\donnee')
+const neutraliser = (s: string): string => s.replaceAll(/<\s*\/\s*donnee/gi, String.raw`<\/donnee`).replaceAll(/<\s*donnee/gi, String.raw`<\donnee`)
 
 /**
  * Données délimitées : `<donnee nom="…">…</donnee>`, le nom étant restreint à `[a-zA-Z0-9_]`. Tout ce qui vient d'un
