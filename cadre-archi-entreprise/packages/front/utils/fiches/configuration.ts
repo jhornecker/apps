@@ -30,6 +30,8 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
     attributs: [
       code('priorite', 'priorite_initiative'), nombre('rang'), { cle: 'portefeuille', format: 'portefeuille' }, { cle: 'origine', format: 'origine' }, { cle: 'dateSouhaitee', format: 'echeance' },
       texte('sponsor'), texte('porteur'), { cle: 'echeance', format: 'echeance' }, { cle: 'classementEcheance', format: 'echeance' },
+      // Extension Capacité (L5-E01) : absents de la réponse de l'API tant qu'elle est inactive, donc jamais affichés.
+      code('taille'), nombre('chargeJh'), code('confiance'), nombre('accompagnementPct'),
     ],
     sections: [
       sortant('vise', ['gap'], [lien('niveau', 'lien_niveau')]),

@@ -7,7 +7,7 @@ import {
 import { SCENARIO } from './fixtures/exemples.ts'
 
 const ini = (id: string, extra: Partial<InitiativeScenario> = {}): InitiativeScenario => ({ id: id as IniId, statut: 'en_instruction', portefeuille: 'digital', dateSouhaitee: null, lots: [], ...extra })
-const lot = (id: string, statut: 'a_planifier' | 'planifie' | 'en_cours' | 'livre' | 'abandonne' = 'a_planifier') => ({ id: id as LotIniId, titre: `Lot ${id}`, statut, livrables: null, liens: [] })
+const lot = (id: string, statut: 'a_planifier' | 'planifie' | 'en_cours' | 'livre' | 'abandonne' = 'a_planifier') => ({ id: id as LotIniId, titre: `Lot ${id}`, statut, livrables: null, liens: [], taille: null, chargeJh: null, confiance: null })
 const scenario = (extra: Record<string, unknown> = {}): Scenario => Scenario.parse({ ...SCENARIO, ...extra })
 const AUJOURDHUI = '2026-11-30'
 

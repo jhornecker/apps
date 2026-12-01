@@ -33,7 +33,8 @@ export const lirePortefeuilles =
     const p = etat.parametrage
     return ok({
       origines: p.origines,
-      portefeuilles: await Promise.all(p.portefeuilles.map(async (x) => ({ ...x, instanceLien: await resoudreInstance(deps, x.instance) }))),
+      // Les champs de l'extension Capacité (enveloppe, gabarits, accompagnement) n'en sortent jamais : `lireParametresCapacite` les porte.
+      portefeuilles: await Promise.all(p.portefeuilles.map(async (x) => ({ code: x.code, libelle: x.libelle, proprietaire: x.proprietaire, instance: x.instance, plafondP1: x.plafondP1, instanceLien: await resoudreInstance(deps, x.instance) }))),
       unitePlanification: p.unitePlanification,
       horizonMois: p.horizonMois,
       erreur: etat.erreur,

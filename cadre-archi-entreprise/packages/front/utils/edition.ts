@@ -36,7 +36,10 @@ export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>
   initiative: [
     texte('titre', true), choix('categorie', 'categorie', ['nouveau_produit', 'evolution', 'remplacement', 'tactique']), texte('sponsor'), texte('porteur'),
     { ...texte('echeance'), exemple: '2027-T3' }, parametre('portefeuille', 'portefeuilles'), parametre('origine', 'origines'),
-    { ...texte('dateSouhaitee'), exemple: '2027-T3' }, TAGS,
+    { ...texte('dateSouhaitee'), exemple: '2027-T3' },
+    // Extension Capacité (L5-E01) : le serveur ne les annonce modifiables que si elle est active.
+    choix('taille', 'taille', ['XS', 'S', 'M', 'L', 'XL'], false), nombre('chargeJh'), choix('confiance', 'confiance', ['faible', 'moyenne', 'haute'], false), nombre('accompagnementPct'),
+    TAGS,
     sous('valeur.valeurAttendue', long('valeur.valeurAttendue')), sous('valeur.horizonMois', nombre('valeur.horizonMois')),
     sous('valeur.cout.build', nombre('valeur.cout.build')), sous('valeur.cout.runAnnuel', nombre('valeur.cout.runAnnuel')),
     { ...sous('valeur.cout.devise', texte('valeur.cout.devise')), exemple: 'EUR' },

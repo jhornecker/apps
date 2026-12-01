@@ -28,6 +28,12 @@ import type { DepotDocumentsFiges } from './ports/depot-documents-figes.ts'
 import type { Cliche, Composition } from '@cadre/domaine'
 import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.ts'
 import { listerLots } from './requetes/lots.ts'
+import { definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario, definirSurchargeTransverse, retirerSurchargeTransverse } from './commandes/capacite.ts'
+import { comparerCapacite, lireCapacite, lireParametresCapacite } from './requetes/capacite.ts'
+import { lireLissage } from './requetes/lissage.ts'
+import { lireTransverse } from './requetes/transverse.ts'
+import { appliquerImportCapacite, exporterCapacite, previsualiserImportCapacite } from './commandes/capacite-echanges.ts'
+import { proposerDecisionLissage, proposerPlacementLisse } from './commandes/lissage.ts'
 import { lireAgenda, lireAlertesDecision } from './requetes/registre-decisions.ts'
 import { lireExtensions } from './requetes/extensions.ts'
 import { lireLotsInitiative } from './requetes/lire-lots.ts'
@@ -93,9 +99,10 @@ import type { BaseConnaissance } from './ports/connaissance.ts'
 import type { FournisseurTranscription } from '@cadre/domaine'
 import type { RenduDocuments } from './ports/rendu-documents.ts'
 import type { StockageDocuments } from './ports/stockage-documents.ts'
+import type { EcrivainClasseur } from './ports/import.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined } & { compositions?: DepotDocumentsFiges<Composition> | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription }
+export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined } & { compositions?: DepotDocumentsFiges<Composition> | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & { ecrivain?: EcrivainClasseur | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription }
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
@@ -145,6 +152,23 @@ const composerBase = (deps: DepsApplication) => {
     // Portefeuilles, origines et lots (L4-E01)
     rattacherInitiative: rattacherInitiative(deps),
     lirePortefeuilles: lirePortefeuilles(deps),
+    // Extension Capacité (L5-E01) : chaque use case exige l'extension active
+    lireParametresCapacite: lireParametresCapacite(deps),
+    lireCapacite: lireCapacite(deps),
+    comparerCapacite: comparerCapacite(deps),
+    definirChargeInitiative: definirChargeInitiative(deps),
+    definirChargeLot: definirChargeLot(deps),
+    ajouterSquadScenario: ajouterSquadScenario(deps),
+    retirerSquadScenario: retirerSquadScenario(deps),
+    lireLissage: lireLissage(deps),
+    lireTransverse: lireTransverse(deps),
+    definirSurchargeTransverse: definirSurchargeTransverse(deps),
+    retirerSurchargeTransverse: retirerSurchargeTransverse(deps),
+    exporterCapacite: exporterCapacite(deps),
+    previsualiserImportCapacite: previsualiserImportCapacite(deps),
+    appliquerImportCapacite: appliquerImportCapacite(deps),
+    proposerPlacementLisse: proposerPlacementLisse(deps),
+    proposerDecisionLissage: proposerDecisionLissage(deps),
     alertesInitiative: alertesInitiative(deps),
     ajouterLot: ajouterLot(deps),
     modifierLot: modifierLot(deps),

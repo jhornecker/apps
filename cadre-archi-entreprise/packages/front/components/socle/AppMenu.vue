@@ -72,6 +72,32 @@ const badgeDe = (r: Rubrique) => (r.badge ? badges.value[r.badge] : undefined)
         </li>
       </ul>
     </template>
+    <template v-if="groupe('extension_capacite').length > 0">
+      <p class="titre-groupe">
+        {{ t('navigation.extension_capacite') }}
+      </p>
+      <ul class="rubriques">
+        <li
+          v-for="r in groupe('extension_capacite')"
+          :key="r.cle"
+        >
+          <NuxtLink
+            :to="r.route"
+            class="entree"
+            :class="{ actif: actif(r) }"
+            :aria-current="actif(r) ? 'page' : undefined"
+          >
+            <span>{{ t(`navigation.${r.cle}`) }}</span>
+            <span
+              v-if="badgeDe(r)"
+              class="badge"
+              :class="{ alerte: badgeDe(r)?.alerte }"
+              :title="badgeDe(r)?.alerte ? t('navigation.badge_alerte', { n: badgeDe(r)?.valeur }) : undefined"
+            >{{ badgeDe(r)?.valeur }}</span>
+          </NuxtLink>
+        </li>
+      </ul>
+    </template>
     <p class="titre-groupe">
       {{ t('navigation.configuration') }}
     </p>

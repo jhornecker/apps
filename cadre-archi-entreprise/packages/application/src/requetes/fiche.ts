@@ -3,6 +3,7 @@ import type { ErreurCommande } from '../commandes/commun.ts'
 import { empreinteObjet } from '../commandes/empreinte.ts'
 import { avecStatutsAtteignables, statutsAtteignablesPour, type ResumeModifiable } from '../commandes/changer-statut.ts'
 import { liensGerablesPour } from '../commandes/gerer-lien.ts'
+import { champsSansCapaciteInactive } from '../extensions.ts'
 import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { resume, tous, type DepsRequete } from './commun.ts'
@@ -70,5 +71,5 @@ export const lireFiche =
       if (source !== undefined) entrants.push({ source: avecStatutsAtteignables(resume(source), acces.valeur), lien: e.lien })
     }
     const hierarchie = objet.type === 'capacite' ? await hierarchieDe(deps, objet) : null
-    return ok({ objet, sortants, entrants, modifiable: champsModifiablesPour(objet, acces.valeur), liensGerables: liensGerablesPour(objet, acces.valeur), statutsAtteignables: statutsAtteignablesPour(objet, acces.valeur), hierarchie, empreinte: empreinteObjet(objet) })
+    return ok({ objet, sortants, entrants, modifiable: champsSansCapaciteInactive(deps, champsModifiablesPour(objet, acces.valeur)), liensGerables: liensGerablesPour(objet, acces.valeur), statutsAtteignables: statutsAtteignablesPour(objet, acces.valeur), hierarchie, empreinte: empreinteObjet(objet) })
   }

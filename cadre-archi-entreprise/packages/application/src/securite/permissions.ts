@@ -85,6 +85,26 @@ export const PERMISSIONS = {
   lireRoadmapVues: TOUS,
   // Export pptx de la roadmap (L4-E09-F04) : lecture rendue en fichier, rien n'est écrit ; ouvert à tout rôle reconnu comme la lecture
   exporterRoadmap: TOUS,
+  // Capacité (L5-E01) : lecture ouverte à tout rôle reconnu ; l'architecte et le porteur (sur ses initiatives) saisissent tailles, charges et squads d'un scénario
+  lireParametresCapacite: TOUS,
+  lireCapacite: TOUS,
+  comparerCapacite: TOUS,
+  definirChargeInitiative: ARCHITECTE_PORTEUR,
+  definirChargeLot: ARCHITECTE_PORTEUR,
+  ajouterSquadScenario: ARCHITECTE_PORTEUR,
+  retirerSquadScenario: ARCHITECTE_PORTEUR,
+  // Équipes transverses (L5-E01-F06) : lecture ouverte ; l'architecte et le porteur (sur ses initiatives) surchargent les valeurs d'une initiative
+  lireTransverse: TOUS,
+  definirSurchargeTransverse: ARCHITECTE_PORTEUR,
+  retirerSurchargeTransverse: ARCHITECTE_PORTEUR,
+  // Export et import xlsx de la campagne budgétaire (L5-E01-F05) : l'export est une lecture ; l'import (aperçu des écarts puis application) est réservé à l'architecte
+  exporterCapacite: TOUS,
+  previsualiserImportCapacite: ARCHITECTE,
+  appliquerImportCapacite: ARCHITECTE,
+  // Lissage (L5-E01-F04) : lecture ouverte ; produire un scénario « Lissé » et préparer sa décision de planification est réservé à l'architecte
+  lireLissage: TOUS,
+  proposerPlacementLisse: ARCHITECTE,
+  proposerDecisionLissage: ARCHITECTE,
   ajouterLot: ARCHITECTE_PORTEUR,
   modifierLot: ARCHITECTE_PORTEUR,
   changerStatutLot: ARCHITECTE_PORTEUR,

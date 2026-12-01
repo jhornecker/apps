@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate'
-import { GABARITS, type Classeur, type Colonne, type FabriqueGabarits, type FeuilleGabarit, type Langue, type NomGabarit } from '@cadre/application'
+import { GABARITS, type Classeur, type Colonne, type EcrivainClasseur, type FabriqueGabarits, type FeuilleGabarit, type Langue, type NomGabarit } from '@cadre/application'
 import { fr } from './langues/fr.ts'
 import type { LangueGabarit } from './langues/types.ts'
 import { echapper, lettres } from './xml.ts'
@@ -123,3 +123,10 @@ export const classeurVersXlsx = (classeur: Classeur): Uint8Array =>
         .join('')}</sheetData></worksheet>`,
     })),
   )
+
+/** Écrivain de classeurs xlsx (exports de lecture) : valeurs seulement, jamais de formule ni de macro. */
+export class EcrivainXlsx implements EcrivainClasseur {
+  ecrire(classeur: Classeur): Uint8Array {
+    return classeurVersXlsx(classeur)
+  }
+}

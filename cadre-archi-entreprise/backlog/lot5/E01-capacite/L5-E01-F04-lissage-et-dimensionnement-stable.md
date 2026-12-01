@@ -15,28 +15,32 @@ En tant que propriétaire de portefeuille, je veux un placement lissé sur des s
 
 ## Critères d'acceptation
 
-- [ ] Ordonnancement de liste sous contraintes : tri rang, priorité, date souhaitée, ID ; premier trimestre respectant dépendances et capacité
-- [ ] Jamais avant la date souhaitée ; jamais de déplacement d'un lot en_cours ou livre ; « hors tolérance » signalé
-- [ ] Résultat : nouveau scénario « Lissé » ; bouton « Proposer un placement »
-- [ ] Dimensionnement stable pour une tolérance donnée ; l'IA rédige la décision de planification
-- [ ] Déterministe, en code
+- [x] Ordonnancement de liste sous contraintes : tri rang, priorité, date souhaitée, ID ; premier trimestre respectant dépendances et capacité
+- [x] Jamais avant la date souhaitée ; jamais de déplacement d'un lot en_cours ou livre ; « hors tolérance » signalé
+- [x] Résultat : nouveau scénario « Lissé » ; bouton « Proposer un placement »
+- [x] Dimensionnement stable pour une tolérance donnée ; l'IA rédige la décision de planification
+- [x] Déterministe, en code
 
 ## Règles métier
 
-Règles citées : RG-CAP-07. À détailler par l'agent `refinement` à partir de `docs/spec-roadmap.md` (section « Règles de gestion consolidées »).
-
-Principes non négociables (spec-roadmap, Mise en œuvre) : rien ne bloque une saisie, tout écart lève une alerte ; tout chiffre affiché est calculé par du code, déterministe et testé ; l'IA ne produit que des brouillons validés par un humain ; une extension inactive ne laisse aucune trace à l'écran.
+- RG-CAP-07 : lissage et dimensionnement déterministes, faits par du code (ordonnancement de liste sous contraintes, jamais le LLM).
+- Tri : rang P1, priorité, date souhaitée, ID. Premier trimestre respectant dépendances et capacité (nominal puis extension) ; jamais avant la date souhaitée ; jamais de déplacement d'un lot en cours ou livré ; au-delà de la tolérance, placé quand même et signalé « hors tolérance ».
+- Le résultat est un **nouveau scénario « Lissé »** (brouillon) du portefeuille, comparable aux autres et élu comme eux par une décision de planification ; le bouton « Proposer un placement » le déclenche.
+- Dimensionnement stable : le plus petit nombre de squads fixes qui tient le portefeuille pour une tolérance donnée.
+- L'IA rédige la décision de planification et explique les décalages **à partir des faits calculés** ; elle ne calcule rien.
 
 ## Cas limites
 
-_À compléter par l'agent `refinement`._
+- Portefeuille sans lot ; lots non chiffrés (placés sans capacité) ; dépendances vers un autre portefeuille, vers une décision, cycle ; lot en cours sans placement dans le scénario (traité comme les autres) ; aucun nombre de squads ne tient (dit) ; tolérance 0.
 
 ## Questions ouvertes
 
-_Aucune pour l'instant._
+- **Capacité de référence du lissage** : l'extension des squads fixes (hypothèse). Une variante « nominal seulement » est un paramètre à ajouter si le métier la veut.
+- **Durée d'un lot lissé** : celle de son placement source, sinon déduite de la charge (hypothèse).
+- **Où placer les squads supplémentaires** : engagées dès le premier trimestre placé pour 12 mois (hypothèse).
 
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/L5-E01-F04.md`)
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] LLD validé (`docs/lld/L5-E01-F04.md`)
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible

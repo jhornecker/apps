@@ -6,8 +6,11 @@ import type { TypeObjet } from './id.ts'
  * (posés par le serveur), `liens`, `commentaires` et `piecesJointes` (leurs commandes), l'historique.
  * Le statut ne se change que par les transitions du cycle de vie, jamais par un champ libre.
  */
+/** Champs de l'extension Capacité (L5-E01) : modifiables seulement avec l'extension active (contrôlé par `modifierObjet`). */
+export const CHAMPS_CAPACITE = ['taille', 'chargeJh', 'confiance', 'accompagnementPct'] as const
+
 export const CHAMPS_MODIFIABLES = {
-  initiative: ['titre', 'tags', 'categorie', 'sponsor', 'porteur', 'echeance', 'portefeuille', 'origine', 'dateSouhaitee', 'valeur', 'corps'],
+  initiative: ['titre', 'tags', 'categorie', 'sponsor', 'porteur', 'echeance', 'portefeuille', 'origine', 'dateSouhaitee', 'valeur', 'corps', ...CHAMPS_CAPACITE],
   decision: ['titre', 'decideur', 'typeInstance', 'portefeuille', 'tags', 'corps'],
   gap: ['titre', 'priorite', 'etatActuel', 'etatCible', 'tags', 'corps'],
   enjeu: ['titre', 'origine', 'porteur', 'indicateur', 'horizon', 'tags', 'corps'],
