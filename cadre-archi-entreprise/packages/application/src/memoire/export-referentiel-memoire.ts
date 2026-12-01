@@ -27,7 +27,7 @@ export class ExportReferentielMemoire implements ExportReferentiel {
       ignores: instantane.ignores,
       fichiers: instantane.fichiers.map((f) => ({ chemin: f.chemin, taille: f.contenu.length, sha256: '0'.repeat(64) })),
     })
-    return { contenu: Uint8Array.from(instantane.fichiers.map((f) => f.chemin).join('\n'), (c) => c.charCodeAt(0) & 0xff), manifeste }
+    return { contenu: Uint8Array.from(instantane.fichiers.map((f) => f.chemin).join('\n'), (c) => (c.codePointAt(0) as number) & 0xff), manifeste }
   }
 }
 

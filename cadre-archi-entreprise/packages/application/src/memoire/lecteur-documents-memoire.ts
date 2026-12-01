@@ -5,12 +5,12 @@ import type { DocumentLu, LecteurDocuments } from '../ports/documents.ts'
 export class LecteurDocumentsMemoire implements LecteurDocuments {
   static octetsDe(document: DocumentLu): Uint8Array {
     // JSON en ASCII pur : octets = codes de caractères.
-    return Uint8Array.from(JSON.stringify(document).replaceAll(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`), (c) => c.charCodeAt(0))
+    return Uint8Array.from(JSON.stringify(document).replaceAll(/[\u0080-\uffff]/g, (c) => `\\u${(c.codePointAt(0) as number).toString(16).padStart(4, '0')}`), (c) => c.codePointAt(0) as number)
   }
 
   lire(entree: { nom: string; octets: Uint8Array }): Result<DocumentLu, ErreurMetier> {
     try {
-      const lu = JSON.parse(Array.from(entree.octets, (o) => String.fromCharCode(o)).join('')) as DocumentLu
+      const lu = JSON.parse(Array.from(entree.octets, (o) => String.fromCodePoint(o)).join('')) as DocumentLu
       return Array.isArray(lu.passages) ? ok(lu) : err({ code: 'import_refuse', raison: 'format' })
     } catch {
       return err({ code: 'import_refuse', raison: 'format' })

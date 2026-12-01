@@ -11,7 +11,7 @@ const egal = (a: string, b: string): boolean => {
   // Comparaison à temps constant (le jeton a une longueur fixe).
   if (a.length !== b.length) return false
   let d = 0
-  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  for (let i = 0; i < a.length; i++) d |= (a.codePointAt(i) as number) ^ (b.codePointAt(i) as number)
   return d === 0
 }
 

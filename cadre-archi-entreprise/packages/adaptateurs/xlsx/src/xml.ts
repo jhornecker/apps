@@ -102,7 +102,7 @@ export const premier = (e: Element, nom: string): Element | undefined => e.enfan
 
 /** Échappe du texte pour l'écriture (caractères interdits en XML 1.0 retirés). */
 const interdit = (c: string): boolean => {
-  const n = c.charCodeAt(0)
+  const n = (c.codePointAt(0) as number)
   return n < 9 || n === 11 || n === 12 || (n >= 14 && n <= 31) || n === 0xfffe || n === 0xffff
 }
 
@@ -118,7 +118,7 @@ export const echapper = (s: string): string =>
 /** Lettres de colonne d'un indice base 0 : 0 → A, 26 → AA. */
 export const lettres = (i: number): string => {
   let s = ''
-  for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s
+  for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCodePoint(65 + ((n - 1) % 26)) + s
   return s
 }
 

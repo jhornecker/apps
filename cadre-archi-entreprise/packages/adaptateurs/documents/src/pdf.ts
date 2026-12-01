@@ -53,7 +53,7 @@ const chaine = (c: string, debut: number): [string, number] => {
         s += suite === '\n' || suite === '\r' ? '' : (ECHAPPEMENTS[suite] ?? suite)
         i += 2
       } else {
-        s += String.fromCharCode(Number.parseInt(octal, 8) & 0xff)
+        s += String.fromCodePoint(Number.parseInt(octal, 8) & 0xff)
         i += 1 + octal.length
       }
       continue
@@ -74,7 +74,7 @@ const hexadecimale = (h: string): string => {
   const propre = h.replaceAll(/\s+/g, '')
   if (!/^feff([0-9a-f]{4})*$/i.test(propre)) return ''
   let s = ''
-  for (let i = 4; i + 4 <= propre.length; i += 4) s += String.fromCharCode(Number.parseInt(propre.slice(i, i + 4), 16))
+  for (let i = 4; i + 4 <= propre.length; i += 4) s += String.fromCodePoint(Number.parseInt(propre.slice(i, i + 4), 16))
   return s
 }
 

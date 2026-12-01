@@ -71,11 +71,11 @@ const extraire = (octets: Uint8Array): { noms: string[]; parties: Map<string, st
 
 const colonneDe = (ref: string): number => {
   let n = 0
-  for (const c of /^[A-Z]+/.exec(ref)?.[0] ?? '') n = n * 26 + (c.charCodeAt(0) - 64)
+  for (const c of /^[A-Z]+/.exec(ref)?.[0] ?? '') n = n * 26 + ((c.codePointAt(0) as number) - 64)
   return n - 1
 }
 /** Excel écrit les caractères de contrôle en `_xHHHH_` (retour chariot : `_x000D_`). */
-const sansEchappement = (t: string): string => t.replaceAll(/_x([0-9A-Fa-f]{4})_/g, (_, h: string) => String.fromCharCode(Number.parseInt(h, 16)))
+const sansEchappement = (t: string): string => t.replaceAll(/_x([0-9A-Fa-f]{4})_/g, (_, h: string) => String.fromCodePoint(Number.parseInt(h, 16)))
 
 const texteDe = (e: Element): string => {
   if (e.nom === 't') return sansEchappement(e.texte)

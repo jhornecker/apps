@@ -19,7 +19,7 @@ const IDENTIFIANT = /^[A-Za-z0-9_\-=.]{1,300}$/
 
 /** Lien d'invitation Teams : https, hôte `teams.microsoft.com`, sans identifiants, longueur bornée. Jamais appelé, seulement comparé. */
 export const lienReunionValide = (lien: string): boolean => {
-  if (lien.length > 2048 || /[\s'"<>\\]/.test(lien) || [...lien].some((c) => c.charCodeAt(0) < 32)) return false
+  if (lien.length > 2048 || /[\s'"<>\\]/.test(lien) || [...lien].some((c) => (c.codePointAt(0) as number) < 32)) return false
   try {
     const u = new URL(lien)
     return u.protocol === 'https:' && u.hostname === 'teams.microsoft.com' && u.username === '' && u.password === ''

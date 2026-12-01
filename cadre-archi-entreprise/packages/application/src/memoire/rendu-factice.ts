@@ -1,7 +1,7 @@
 import { err, ok, type Result } from '@cadre/domaine'
 import type { DonneesAdr, DonneesDossier, DonneesDossierPorte, DonneesNoteArbitrage, DonneesRoadmap, DonneesSchema, FormatDossier, DonneesPackRevue, ErreurRendu, RenduDocuments } from '../ports/rendu-documents.ts'
 
-const octets = (texte: string): Uint8Array => Uint8Array.from(texte, (c) => c.charCodeAt(0))
+const octets = (texte: string): Uint8Array => Uint8Array.from(texte, (c) => c.codePointAt(0) as number)
 
 /** Rendu pour les tests : mémorise les données reçues, rend des octets reconnaissables ou une erreur programmée. */
 export class RenduFactice implements RenduDocuments {
