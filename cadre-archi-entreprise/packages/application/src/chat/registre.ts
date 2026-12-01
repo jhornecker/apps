@@ -1,4 +1,4 @@
-import { NiveauSchema, ObjetId, TypeObjet, IniId, type Result, type Role } from '@cadre/domaine'
+import { EXTENSIONS_PAR_DEFAUT, masquerCapacite, NiveauSchema, ObjetId, TypeObjet, IniId, type Extension, type Result, type Role } from '@cadre/domaine'
 import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { OutilModele } from '../ports/conversation.ts'
@@ -262,8 +262,11 @@ export const definitionModele = (o: Pick<OutilRegistre, 'nom' | 'description' | 
 /**
  * Registre lié à des use cases composés pour **une identité** : `executer` valide l'entrée par zod, appelle le use case (qui
  * contrôle le rôle), projette et plafonne la sortie. Toute erreur est une sortie d'outil, jamais une exception.
+ *
+ * `extensions` : extensions actives (défaut : `EXTENSIONS_PAR_DEFAUT`, Capacité inactive). Point commun du chat et du MCP : quand
+ * Capacité est inactive, aucune notion de capacité ne sort d'un outil (RG-CAP-05, « aucune trace »), quelle que soit sa projection.
  */
-export const creerRegistre = (cas: CasOutils): Registre => ({
+export const creerRegistre = (cas: CasOutils, extensions: readonly Extension[] = EXTENSIONS_PAR_DEFAUT): Registre => ({
   outils: OUTILS,
   definitions: (roles, filtre) => outilsDisponibles(roles, filtre).map(definitionModele),
   executer: async (nom, brut) => {
@@ -282,6 +285,6 @@ export const creerRegistre = (cas: CasOutils): Registre => ({
       return erreur('erreur_interne')
     }
     if (!r.ok) return { ok: false, contenu: plafonnerResultat(JSON.stringify({ ok: false, erreur: erreurVisible(r.erreur) })), code: r.erreur.code }
-    return { ok: true, contenu: plafonnerResultat(JSON.stringify({ ok: true, donnee: o.projeter(r.valeur) })), code: null }
+    return { ok: true, contenu: plafonnerResultat(JSON.stringify({ ok: true, donnee: extensions.includes('capacite') ? o.projeter(r.valeur) : masquerCapacite(o.projeter(r.valeur)) })), code: null }
   },
 })

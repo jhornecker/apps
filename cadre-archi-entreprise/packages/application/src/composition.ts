@@ -91,6 +91,7 @@ import { lireJurisprudence } from './requetes/jurisprudence.ts'
 import { proposerDecisionsComparables } from './commandes/jurisprudence-assistant.ts'
 import { lireSchema } from './requetes/schema.ts'
 import { creerRegistre } from './chat/registre.ts'
+import { extensionsActives } from './extensions.ts'
 import type { DepsChat } from './chat/deps.ts'
 import { creerConversation, envoyerMessage, supprimerConversation } from './commandes/chat.ts'
 import { deposerFichierChat } from './commandes/chat-fichier.ts'
@@ -114,7 +115,7 @@ export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsCh
 export const composerUseCases = (deps: DepsApplication) => {
   const base = composerBase(deps)
   // Le registre d'outils du chat s'appuie sur les use cases composés pour **cette** identité : même rôle, même contrôle d'accès.
-  const registre = creerRegistre(base)
+  const registre = creerRegistre(base, extensionsActives(deps))
   return {
     ...base,
     // Chat assistant (L3-E01)

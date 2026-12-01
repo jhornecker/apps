@@ -1,6 +1,6 @@
 import { DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, type Utilisateur } from '@cadre/application'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
-import { Objet } from '@cadre/domaine'
+import { Objet, type Extension } from '@cadre/domaine'
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type CryptoKey, type JWK } from 'jose'
 import { fabriqueRegistre } from '../src/composition.ts'
 import { creerServeurMcp, type OptionsServeurMcp } from '../src/serveur.ts'
@@ -26,7 +26,7 @@ export const URL_MCP = 'https://cadre.exemple.test/mcp'
 const GROUPES = { architecte: ['g-arch'], decideur: ['g-dec'], porteur: ['g-por'], lecteur: ['g-lec'] }
 
 /** Adaptateurs en mémoire derrière le vrai gestionnaire, et vrais jetons signés (clé locale, jamais d'IdP réel). */
-export const demarrer = async (surcharge: Partial<OptionsServeurMcp> = {}) => {
+export const demarrer = async (surcharge: Partial<OptionsServeurMcp> = {}, extensions?: readonly Extension[]) => {
   const horloge = new HorlogeFixe()
   const depot = new DepotObjetsMemoire(horloge)
   const index = new IndexMemoire()
@@ -41,7 +41,7 @@ export const demarrer = async (surcharge: Partial<OptionsServeurMcp> = {}) => {
   )
   const serveur = await creerServeurMcp({
     authentifier,
-    fabriqueRegistre: fabriqueRegistre({ depot, index, horloge, journal: journalAcces }),
+    fabriqueRegistre: fabriqueRegistre({ depot, index, horloge, journal: journalAcces, extensions }),
     url: URL_MCP,
     emetteur: EMETTEUR,
     scopes: ['cadre.lecture'],

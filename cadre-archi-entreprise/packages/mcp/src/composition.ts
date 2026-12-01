@@ -30,6 +30,6 @@ export const fabriqueRegistre = (base: { depot: DepotObjets; index: Index; horlo
   const depot = new DepotLectureSeule(base.depot)
   return (identite: Identite): Registre => {
     const deps: DepsApplication = { ...inertes, depot, index: base.index, horloge: base.horloge, journal: base.journal, identite, extensions: base.extensions }
-    return creerRegistre(composerUseCases(deps))
+    return creerRegistre(composerUseCases(deps), base.extensions)
   }
 }
