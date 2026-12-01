@@ -1,5 +1,5 @@
 import { decrireErreurConfiguration, lireParametres, type Configuration } from '@cadre/application'
-import { EXTENSIONS, EXTENSIONS_PAR_DEFAUT, ROLES, type Extension, type Role } from '@cadre/domaine'
+import { EXTENSIONS, EXTENSIONS_PAR_DEFAUT, lirePaliers, PALIERS_LICENCE_PAR_DEFAUT, ROLES, type Extension, type Role } from '@cadre/domaine'
 
 export type ConfigurationApi = {
   readonly hote: string
@@ -31,6 +31,8 @@ export type ConfigurationApi = {
   readonly extensions: readonly Extension[]
   /** Niveau minimal des journaux structurés (L5-E02) : `info` par défaut. */
   readonly niveauJournal: 'erreur' | 'avertissement' | 'info'
+  /** Plafonds des paliers de licence (L6-E01), croissants. */
+  readonly paliersLicence: readonly number[]
 }
 
 /** Erreur de démarrage : message lisible, aucune valeur de paramètre. */
@@ -98,6 +100,8 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
       valider: (v: string) => (liste(v).every((e) => e === 'aucune' || (EXTENSIONS as readonly string[]).includes(e)) ? undefined : `extensions connues : ${EXTENSIONS.join(', ')} ; aucune : le cœur seul`),
     },
     { nom: 'CADRE_JOURNAL_NIVEAU', defaut: 'info', valider: (v: string) => (['erreur', 'avertissement', 'info'].includes(v) ? undefined : 'erreur, avertissement ou info attendu') },
+    // Licence (L6-E01) : plafonds des paliers, croissants (la spec ne donne pas les bornes)
+    { nom: 'CADRE_LICENCE_PALIERS', defaut: PALIERS_LICENCE_PAR_DEFAUT.join(','), valider: (v: string) => (lirePaliers(v).ok ? undefined : 'plafonds entiers strictement croissants (1 à 100 000, 10 au plus), séparés par des virgules') },
     { nom: 'CADRE_DEBIT_MAX', defaut: '300', valider: entierEntre(1, 100000) },
     { nom: 'CADRE_DEBIT_FENETRE_S', defaut: '60', valider: entierEntre(1, 3600) },
   ])
@@ -133,6 +137,7 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     },
     debit: { max: Number(p.texte('CADRE_DEBIT_MAX')), fenetreMs: Number(p.texte('CADRE_DEBIT_FENETRE_S')) * 1000 },
     niveauJournal: ((v: string) => (v === 'erreur' || v === 'avertissement' ? v : 'info'))(p.texte('CADRE_JOURNAL_NIVEAU')),
+    paliersLicence: ((v) => (v.ok ? v.valeur : PALIERS_LICENCE_PAR_DEFAUT))(lirePaliers(p.texte('CADRE_LICENCE_PALIERS'))),
     extensions: liste(p.texte('CADRE_EXTENSIONS')).filter((e): e is Extension => e !== 'aucune'),
   }
 }

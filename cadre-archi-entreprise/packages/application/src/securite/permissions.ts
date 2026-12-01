@@ -36,6 +36,8 @@ export const PERMISSIONS = {
   exporterReferentiel: ARCHITECTE,
   // Observabilité (L5-E02) : la page de santé est réservée à l'administrateur, c'est-à-dire l'architecte (même hypothèse que l'export)
   lireSante: ARCHITECTE,
+  // Licence (L6-E01) : le comptage des contributeurs est réservé à l'administrateur (l'architecte), comme l'export et la santé
+  lireLicence: ARCHITECTE,
   // Commentaires et pièces jointes : lire un document est une lecture ; commenter est ouvert à tout rôle sauf lecteur
   ajouterCommentaire: SAUF_LECTEUR,
   telechargerPieceJointe: TOUS,

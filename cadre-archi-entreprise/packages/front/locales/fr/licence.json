@@ -1,0 +1,29 @@
+{
+  "titre": "Licence : contributeurs actifs",
+  "definition": "Un contributeur actif a créé ou modifié au moins un objet au cours des {jours} derniers jours (depuis le {depuis}). Les commentaires et la lecture ne comptent pas. Seuls des nombres sont affichés : aucune personne n'est nommée.",
+  "courant": "Contributeurs actifs",
+  "palier": "Palier {rang}",
+  "palier_hors": "Au-delà du dernier palier",
+  "palier_bornes": "{min} à {plafond} contributeurs",
+  "palier_bornes_hors": "{min} contributeurs et plus",
+  "paliers": "Paliers de licence",
+  "palier_actuel": "Palier actuel",
+  "historique": "Historique mensuel",
+  "historique_aide": "Nombre de contributeurs actifs à la fin de chaque mois (à ce jour pour le mois en cours).",
+  "col_mois": "Mois",
+  "col_nombre": "Contributeurs actifs",
+  "col_palier": "Palier",
+  "en_cours": "en cours",
+  "objets_examines": "{n} objets examinés",
+  "aucune_alerte": "Aucune alerte.",
+  "gravite": {
+    "information": "Information",
+    "avertissement": "Avertissement"
+  },
+  "alerte": {
+    "palier_proche": "Le palier actuel est presque atteint : {valeur} contributeurs actifs sur {seuil}. Rien n'est bloqué.",
+    "hors_paliers": "Le nombre de contributeurs actifs ({valeur}) dépasse le dernier palier ({seuil}). Rien n'est bloqué.",
+    "donnees_partielles": "L'historique de {valeur} objet(s) n'a pas pu être relu entièrement : le comptage peut être sous-estimé."
+  },
+  "refuse": "Le comptage des contributeurs est réservé à l'administrateur."
+}

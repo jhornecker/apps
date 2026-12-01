@@ -94,6 +94,7 @@ try {
     journalExport: { exporte: (t: Readonly<Record<string, string | number>>) => journal.ecrire('info', 'export_referentiel', { ...t }) },
     observabilite: observatoire,
     extensions: configuration.extensions,
+    paliersLicence: configuration.paliersLicence,
     envois: parametrage,
     courrier: { lienBase: configuration.notifications.lienBase, langue: configuration.notifications.langue },
   }

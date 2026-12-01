@@ -13,7 +13,7 @@ import {
   JournalAccesMemoire,
   listerVersions,
   PERMISSIONS,
-  reindexer, lireSante,
+  reindexer, lireSante, lireLicence,
   exporterReferentiel, ExportReferentielMemoire,
   restaurerVersion,
   type Action,
@@ -324,6 +324,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
 
   exporterReferentiel: async (identite, journal) => exporterReferentiel({ horloge: new HorlogeFixe(), identite, journal, exportReferentiel: new ExportReferentielMemoire() })(),
   lireSante: async (i, j) => lireSante({ ...(await base(i, j)) })({}),
+  lireLicence: async (i, j) => lireLicence({ ...(await base(i, j)) })(),
   reindexer: async (identite, journal) => {
     const horloge = new HorlogeFixe()
     return reindexer({ depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), identite, journal })()

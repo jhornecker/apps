@@ -6,7 +6,10 @@ export const datetimeFormats = {
   fr: {
     court: { day: '2-digit', month: '2-digit', year: 'numeric' },
     long: { day: 'numeric', month: 'long', year: 'numeric' },
+    jourUtc: { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' },
     mois: { month: 'long', year: 'numeric' },
+    moisBref: { month: 'short', timeZone: 'UTC' },
+    moisCourt: { month: 'short', year: '2-digit', timeZone: 'UTC' },
     heure: { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' },
   },
 } satisfies I18nOptions['datetimeFormats']
