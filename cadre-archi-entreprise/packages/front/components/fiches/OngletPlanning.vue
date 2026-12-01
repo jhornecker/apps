@@ -9,7 +9,7 @@ import { lireErreurApi } from '~/utils/actions'
 import { couleurNiveauDependance, type DependanceApi, type DependancesInitiativeApi } from '~/utils/dependances'
 import type { LotsInitiativeApi } from '~/utils/lots'
 import { cheminCoude, indexTrimestre, placeDansFenetre } from '~/utils/planification'
-import { departPlanning, enveloppe, externesDe, fenetrePlanning, lignesExternes, sequenceLots, trimestreDepuisIndex, type Externe } from '~/utils/planning-initiative'
+import { departPlanning, enveloppe, externesDe, fenetreDepuisAnnee, fenetrePlanning, anneesDisponibles, lignesExternes, sequenceLots, trimestreDepuisIndex, type Externe } from '~/utils/planning-initiative'
 
 /**
  * Onglet « Planning » d'une initiative : les lots se succèdent dans l'ordre (durée en trimestres, à partir de la date souhaitée), les autres
@@ -48,15 +48,19 @@ const charger = async (): Promise<void> => {
   }
 }
 onMounted(charger)
-watch(() => props.id, () => { etat.value = 'chargement'; choisi.value = undefined; void charger() })
+watch(() => props.id, () => { etat.value = 'chargement'; choisi.value = undefined; anneeChoisie.value = null; void charger() })
 
 const aujourdhui = new Date().toISOString().slice(0, 10)
 const depart = computed(() => departPlanning(props.depart, aujourdhui))
 const externes = computed(() => externesDe(deps.value?.noeuds ?? []))
-const fenetre = computed(() => fenetrePlanning(depart.value, externes.value.flatMap((e) => (e.periode === null ? [] : [e.periode.debut]))))
-const annee = computed(() => Number((fenetre.value[0] ?? depart.value).slice(0, 4)))
+/** Année de départ proposée : celle de la date souhaitée, ou du plus ancien projet lié ; l'utilisateur peut en choisir une autre. */
+const anneeAuto = computed(() => Number((fenetrePlanning(depart.value, externes.value.flatMap((e) => (e.periode === null ? [] : [e.periode.debut])))[0] ?? depart.value).slice(0, 4)))
+const anneeChoisie = ref<number | null>(null)
+const annee = computed(() => anneeChoisie.value ?? anneeAuto.value)
+const fenetre = computed(() => fenetreDepuisAnnee(annee.value))
 const placement = computed(() => sequenceLots((lots.value?.lots ?? []).map((l) => ({ id: l.id, titre: l.titre, statut: l.statut, dureeTrimestres: l.dureeTrimestres })), depart.value, props.dureeInitiative))
 const englobe = computed(() => enveloppe(placement.value))
+const annees = computed(() => anneesDisponibles(depart.value, placement.value, externes.value))
 const lignes = computed(() => lignesExternes(externes.value))
 const modifiable = computed(() => lots.value?.modifiable === true)
 
@@ -112,6 +116,8 @@ const fantome = computed(() => {
   const debut = fin === undefined ? depart.value : trimestreDepuisIndex(indexTrimestre(fin) + 1)
   return place(debut, 1)
 })
+/** Lots et projets liés qui ne tombent pas dans la période affichée : on le dit plutôt que de les laisser disparaître. */
+const horsFenetre = computed(() => placement.value.filter((l) => place(l.debut, l.duree) === null).length + lignes.value.filter((x) => x.periode !== null && blocExterne(x.cle) === null).length)
 const libelleDuree = (d: number): string => t('planning.trimestres', { n: d }, d)
 const dureeLot = (id: string): number => placement.value.find((l) => l.id === id)?.duree ?? 1
 const lotChoisi = computed(() => lots.value?.lots.find((l) => l.id === choisi.value))
@@ -201,24 +207,36 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
   >
     <Carte :titre="t('planning.titre')">
       <template #action>
-        <div
-          v-if="modifiable"
-          class="actions"
-        >
-          <button
-            type="button"
-            class="bouton"
-            @click="nouveau = !nouveau"
-          >
-            {{ t('planning.lot_plus') }}
-          </button>
-          <button
-            type="button"
-            class="bouton principal"
-            @click="lienDepuis = choisi ?? deps.noeuds[0]?.noeud ?? id"
-          >
-            {{ t('planning.dependance_plus') }}
-          </button>
+        <div class="actions">
+          <label>
+            <span class="sr-only">{{ t('planning.annee') }}</span>
+            <select
+              v-model="anneeChoisie"
+              class="selecteur"
+            >
+              <option
+                v-for="a in annees"
+                :key="a"
+                :value="a"
+              >{{ t('planning.annee_valeur', { debut: a, fin: a + 1 }) }}</option>
+            </select>
+          </label>
+          <template v-if="modifiable">
+            <button
+              type="button"
+              class="bouton"
+              @click="nouveau = !nouveau"
+            >
+              {{ t('planning.lot_plus') }}
+            </button>
+            <button
+              type="button"
+              class="bouton principal"
+              @click="lienDepuis = choisi ?? deps.noeuds[0]?.noeud ?? id"
+            >
+              {{ t('planning.dependance_plus') }}
+            </button>
+          </template>
         </div>
       </template>
       <p class="aide">
@@ -381,6 +399,13 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
           </template>
         </GrilleTemps>
       </div>
+      <p
+        v-if="horsFenetre > 0"
+        class="note"
+        role="status"
+      >
+        {{ t('planning.hors_fenetre', { n: horsFenetre }, horsFenetre) }}
+      </p>
       <Pill
         v-if="nbNonTenues > 0"
         couleur="ecart"
@@ -566,5 +591,7 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
 .liens path.tenue { stroke: var(--statut-conforme); stroke-dasharray: 6 4; }
 .liens path.rouge { stroke: var(--statut-ecart); }
 .liens path.orange { stroke: var(--statut-attente); }
+.note { margin: 0.6rem 0 0; color: var(--texte-secondaire); font-size: 0.875rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .alerte { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
 </style>

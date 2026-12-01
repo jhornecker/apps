@@ -45,5 +45,8 @@
     "nature": "Nature",
     "criticite": "Criticité",
     "etat": "État"
-  }
+  },
+  "annee": "Période affichée",
+  "annee_valeur": "{debut} – {fin}",
+  "hors_fenetre": "aucun élément hors de cette période | {n} élément hors de cette période : changez d'année | {n} éléments hors de cette période : changez d'année"
 }

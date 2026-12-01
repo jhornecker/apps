@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DependanceApi, NoeudDependancesApi } from '~/utils/dependances'
-import { departPlanning, enveloppe, externesDe, fenetrePlanning, lignesExternes, sequenceLots, trimestreDeDate } from '~/utils/planning-initiative'
+import { anneesDisponibles, departPlanning, enveloppe, externesDe, fenetreDepuisAnnee, fenetrePlanning, lignesExternes, sequenceLots, trimestreDeDate } from '~/utils/planning-initiative'
 
 const lot = (id: string, duree: number | null) => ({ id, titre: `Lot ${id}`, statut: 'a_planifier', dureeTrimestres: duree })
 const dep = (extra: Partial<DependanceApi> = {}): DependanceApi => ({
@@ -94,6 +94,18 @@ describe('OngletPlanning', () => {
     w.unmount()
   })
 
+  it('un sélecteur de période propose les années et change la fenêtre affichée', async () => {
+    const { w } = await monter()
+    const options = w.findAll('select.selecteur option').map((o) => o.text())
+    expect(options.length).toBeGreaterThanOrEqual(3)
+    expect(options).toContain('2027 – 2028')
+    expect(w.findAll('button.bloc.lot')).toHaveLength(2)
+    await w.get('select.selecteur').setValue('2028')
+    expect(w.findAll('button.bloc.lot')).toHaveLength(0)
+    expect(w.get('[role="status"]').text()).toContain('hors de cette période')
+    w.unmount()
+  })
+
   it('un clic sur un lot l\'ouvre avec sa durée ; Enregistrer envoie la nouvelle durée', async () => {
     const { w, ecrire, flushPromises } = await monter()
     await w.findAll('button.bloc.lot')[1]?.trigger('click')
@@ -119,5 +131,17 @@ describe('OngletPlanning', () => {
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/ajouterLot', 'POST', { initiative: 'INI-001', titre: 'Trois', dureeTrimestres: 2 })
     w.unmount()
+  })
+})
+
+describe('années du planning', () => {
+  it('une année avant la plus ancienne date en jeu, une après la plus récente', () => {
+    const lots = [{ debut: '2027-T1', fin: '2027-T2' }, { debut: '2027-T3', fin: '2028-T2' }]
+    expect(anneesDisponibles('2027-T1', lots, [{ periode: { debut: '2026-T3', fin: '2026-T4' } }, { periode: null }])).toEqual([2025, 2026, 2027, 2028, 2029])
+    expect(anneesDisponibles('2027-T1', [], [])).toEqual([2026, 2027, 2028])
+  })
+  it('fenêtre à partir d\'une année donnée', () => {
+    const f = fenetreDepuisAnnee(2028)
+    expect([f.length, f[0], f[7]]).toEqual([8, '2028-T1', '2029-T4'])
   })
 })

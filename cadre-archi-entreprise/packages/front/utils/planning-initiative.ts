@@ -33,6 +33,22 @@ export const fenetrePlanning = (depart: string, autresDebuts: readonly string[] 
   return Array.from({ length: NB_TRIMESTRES }, (_, i) => trimestreDepuisIndex(annee * 4 + i))
 }
 
+/** Fenêtre de 8 trimestres qui commence en janvier de l'année donnée. */
+export const fenetreDepuisAnnee = (annee: number): readonly string[] => Array.from({ length: NB_TRIMESTRES }, (_, i) => trimestreDepuisIndex(annee * 4 + i))
+
+/**
+ * Années proposées au sélecteur (une fenêtre de 24 mois par année de départ) : de l'année qui précède la plus ancienne date en jeu à celle qui
+ * suit la plus récente, pour pouvoir toujours reculer ou avancer d'un cran.
+ */
+export const anneesDisponibles = (depart: string, lots: readonly { debut: string; fin: string }[], externes: readonly { periode: { debut: string; fin: string } | null }[]): readonly number[] => {
+  const annees = [depart, ...lots.flatMap((l) => [l.debut, l.fin]), ...externes.flatMap((e) => (e.periode === null ? [] : [e.periode.debut, e.periode.fin]))]
+    .filter(estTrimestre)
+    .map((q) => Number(q.slice(0, 4)))
+  const mini = Math.min(...annees) - 1
+  const maxi = Math.max(...annees) + 1
+  return Array.from({ length: maxi - mini + 1 }, (_, i) => mini + i)
+}
+
 export type LotEntree = { id: string; titre: string; statut: string; dureeTrimestres: number | null }
 export type LotPlace = { id: string; titre: string; statut: string; debut: string; duree: number; fin: string }
 
