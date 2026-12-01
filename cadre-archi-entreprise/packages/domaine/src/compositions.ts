@@ -93,7 +93,7 @@ export const composerRoadmap = (entree: EntreeComposition): Roadmap => {
     let cible: (typeof entree.scenarios)[number] | undefined
     if (demande !== undefined && demande !== 'souhaite') {
       const trouve = entree.scenarios.find((s) => s.id === demande)
-      if (trouve === undefined || trouve.portefeuille !== portefeuille || trouve.statut === 'archive') alerte = 'choix_invalide'
+      if (trouve?.portefeuille !== portefeuille || trouve.statut === 'archive') alerte = 'choix_invalide'
       else cible = trouve
     }
     if (demande !== 'souhaite' && cible === undefined) cible = entree.scenarios.find((s) => s.id === elu)
