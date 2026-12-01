@@ -7,7 +7,7 @@ import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { extensionsActives } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous } from './commun.ts'
-import { calculerRoadmap, type DepsCompositions } from './compositions.ts'
+import type { DepsCompositions } from './compositions.ts'
 import { chargerDependances, type DonneesDependances } from './dependances.ts'
 
 /** Paramétrage des adhérences : le fichier, le dernier valide, ou le défaut (jamais d'échec). */
@@ -36,9 +36,7 @@ export const qualificationsPosees = (initiatives: readonly Initiative[]): readon
 export const chargerAdherences = async (deps: DepsCompositions, options: { parmi?: IniId | undefined; selection?: readonly SelectionPortefeuille[] | undefined } = {}): Promise<Result<DonneesAdherences, ErreurCommande>> => {
   const dependances = await chargerDependances(deps, options.selection)
   if (!dependances.ok) return dependances
-  const roadmap = await calculerRoadmap(deps, options.selection === undefined ? {} : { selection: options.selection })
-  if (!roadmap.ok) return roadmap
-  const placements: ContexteAdherences['placements'] = Object.fromEntries(roadmap.valeur.vue.portefeuilles.flatMap((v) => v.placements.map((p) => [p.lot, { debut: p.debut, duree: p.duree }] as const)))
+  const placements: ContexteAdherences['placements'] = dependances.valeur.placements
   const extensions = extensionsActives(deps)
   const architecture = extensions.includes('architecture')
   // Les capacités ne servent qu'au signal `meme_capacite` de l'extension : inutile de lire gaps et applications sans elle (aucune trace).
@@ -49,7 +47,7 @@ export const chargerAdherences = async (deps: DepsCompositions, options: { parmi
     for (const a of await tous(deps.index, 'application')) capacitesDApplication.set(a.id, a.liens.flatMap((l) => (l.type === 'sert' ? [l.cible] : [])))
   }
   const parametrage = await parametrageAdherences(deps)
-  const initiatives = roadmap.valeur.initiatives
+  const initiatives = dependances.valeur.initiatives
   const contexte: ContexteAdherences = {
     placements, parametrage, extensions, capacitesDeGap, capacitesDApplication,
     reliees: pairesRelieesParDependance(dependances.valeur.resultat.dependances), qualifiees: qualificationsPosees(initiatives), parmi: options.parmi,
