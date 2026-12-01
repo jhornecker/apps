@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   clePaire, comparerIds, detecterAdherences, ParametrageAdherences, ParametragePortefeuilles, PARAMETRAGE_ADHERENCES_PAR_DEFAUT, pairesRelieesParDependance,
-  plusPetitId, poidsDe, signauxActifs, type ContexteAdherences, type InitiativeAdherence, type Placement,
+  evaluerPaireInitiatives, optionsDoublon, plusPetitId, poidsDe, signauxActifs, type ContexteAdherences, type InitiativeAdherence, type Placement,
 } from '../src/index.ts'
 
 const touche = (cible: string, nature: 'cree' | 'modifie' | 'decommissionne' = 'modifie') => ({ type: 'touche', cible, nature }) as never
@@ -248,5 +248,30 @@ describe('déterminisme (RG-ADH-03) et recalcul limité', () => {
     const limite = detecterAdherences(tout, contexte({ placements, parmi: 'INI-003' as never }))
     expect(limite).toEqual(complet.filter((r) => r.a === 'INI-003' || r.b === 'INI-003'))
     expect(limite.length).toBeGreaterThan(0)
+  })
+})
+
+describe('évaluation d\'une paire isolée (qualification)', () => {
+  const a = ini('INI-001', { liens: [touche('APP-001', 'decommissionne')] })
+  const b = ini('INI-002', { liens: [touche('APP-001')] })
+  it('rend signaux et score quel que soit l\'état : sous le seuil, reliée, déjà qualifiée', () => {
+    const c = contexte({ placements: { 'INI-001': place('2027-T1'), 'INI-002': place('2027-T1') }, reliees: new Set(['INI-001|INI-002']), parametrage: ParametrageAdherences.parse({ seuil: 50 }) })
+    expect(evaluerPaireInitiatives([a, b], 'INI-001' as never, 'INI-002' as never, c)).toMatchObject({ score: 9, lotA: 'INI-001', lotB: 'INI-002' })
+  })
+  it('sans signal : liste vide et score nul ; initiative inconnue : null', () => {
+    expect(evaluerPaireInitiatives([ini('INI-001'), ini('INI-002')], 'INI-001' as never, 'INI-002' as never, contexte())).toMatchObject({ score: 0, signaux: [], lotA: null })
+    expect(evaluerPaireInitiatives([a], 'INI-001' as never, 'INI-002' as never, contexte())).toBeNull()
+  })
+})
+
+describe('options d\'un doublon', () => {
+  it('fusionner la plus grande dans la plus petite, abandonner l\'une ou l\'autre', () => {
+    expect(optionsDoublon({ id: 'INI-010' as never, statut: 'brouillon' }, { id: 'INI-009' as never, statut: 'en_instruction' })).toEqual([
+      { code: 'fusionner', initiative: 'INI-010', vers: 'INI-009' }, { code: 'abandonner', initiative: 'INI-009', vers: null }, { code: 'abandonner', initiative: 'INI-010', vers: null },
+    ])
+  })
+  it('une initiative finale n\'en reçoit aucune ; deux finales : aucune option', () => {
+    expect(optionsDoublon({ id: 'INI-001' as never, statut: 'cloturee' }, { id: 'INI-002' as never, statut: 'brouillon' })).toEqual([{ code: 'abandonner', initiative: 'INI-002', vers: null }])
+    expect(optionsDoublon({ id: 'INI-001' as never, statut: 'cloturee' }, { id: 'INI-002' as never, statut: 'abandonnee' })).toEqual([])
   })
 })

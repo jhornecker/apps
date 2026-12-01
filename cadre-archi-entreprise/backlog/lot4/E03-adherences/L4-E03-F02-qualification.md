@@ -15,10 +15,10 @@ En tant qu'architecte, je veux qualifier une adhérence (dépendance, conflit, d
 
 ## Critères d'acceptation
 
-- [ ] `dependance` crée un `depend_de` (sens et nature choisis) ; `conflit` crée un brouillon de décision d'arbitrage inscrit à la prochaine séance ; `doublon` propose fusion ou abandon ; `voisinage` ne fait rien
-- [ ] Lien `adherence` dans le fichier de l'initiative de plus petit ID : signaux, score, `qualifie_par`, date
-- [ ] IA via le port `Assistant` : qualification proposée et justification de 2 ou 3 phrases, tracées ; elle ne crée rien
-- [ ] Sans IA : qualification manuelle seule
+- [x] `dependance` crée un `depend_de` (sens et nature choisis) ; `conflit` crée un brouillon de décision d'arbitrage inscrit à la prochaine séance ; `doublon` propose fusion ou abandon ; `voisinage` ne fait rien
+- [x] Lien `adherence` dans le fichier de l'initiative de plus petit ID : signaux, score, `qualifie_par`, date
+- [x] IA via le port `Assistant` : qualification proposée et justification de 2 ou 3 phrases, tracées ; elle ne crée rien
+- [x] Sans IA : qualification manuelle seule
 
 ## Critères d'acceptation (Étant donné / Quand / Alors)
 
@@ -66,6 +66,6 @@ L4-E03-F01 (signaux, score), L4-E07-F01 (décisions, instances), L4-E02-F01 (`de
 
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/L4-E03-F02.md`)
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] LLD validé (`docs/lld/L4-E03-F02.md`)
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible

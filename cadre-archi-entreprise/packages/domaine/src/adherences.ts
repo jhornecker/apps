@@ -1,8 +1,6 @@
 import { z } from 'zod'
 import { DecisionId, type IniId } from './id.ts'
 import { indexDe, periodeDe, type Placement } from './consolidation.ts'
-import type { Extension } from './decisions.ts'
-import type { Lien } from './liens.ts'
 import type { LotInitiative } from './lots.ts'
 import { DateIso } from './temps.ts'
 
@@ -64,7 +62,7 @@ export const poidsDe = (parametrage: ParametrageAdherences, signal: SignalAdhere
   parametrage.poids.find((p) => p.signal === signal)?.poids ?? POIDS_PAR_DEFAUT[signal]
 
 /** Signaux que les extensions actives permettent de produire : le cœur seul n'en produit que deux. `meme_equipe` attend L5-E01. */
-export const signauxActifs = (extensions: readonly Extension[]): readonly SignalAdherence[] => [
+export const signauxActifs = (extensions: readonly string[]): readonly SignalAdherence[] => [
   'meme_application',
   'decommission_croisee',
   ...(extensions.includes('architecture') ? (['meme_gap', 'meme_regle_en_ecart', 'meme_capacite'] as const) : []),
@@ -72,14 +70,17 @@ export const signauxActifs = (extensions: readonly Extension[]): readonly Signal
 
 // --- Entrées ---
 
-export type UniteAdherence = Pick<LotInitiative, 'id' | 'statut' | 'liens'>
+/** Lien vu par la détection : seuls ces champs comptent (un `Lien` en est un sous-type ; évite un cycle avec `liens.ts`). */
+export type LienAdherable = { readonly type: string; readonly cible: string; readonly nature?: string; readonly evaluation?: string }
+
+export type UniteAdherence = Pick<LotInitiative, 'id' | 'statut'> & { readonly liens: readonly LienAdherable[] }
 
 /** Initiative vue par la détection : seuls ces champs comptent (une `Initiative` en est un sous-type). */
 export type InitiativeAdherence = {
   readonly id: IniId
   readonly statut: string
   readonly lots: readonly UniteAdherence[]
-  readonly liens: readonly Lien[]
+  readonly liens: readonly LienAdherable[]
 }
 
 /** Lien `adherence` déjà posé, tel que la détection le relit. */
@@ -89,7 +90,7 @@ export type ContexteAdherences = {
   /** Placements de la composition affichée, par ID de lot (ID d'initiative pour le lot implicite). */
   readonly placements: Readonly<Record<string, Placement>>
   readonly parametrage: ParametrageAdherences
-  readonly extensions: readonly Extension[]
+  readonly extensions: readonly string[]
   /** Capacités visées par un gap (`gap porte_sur capacite`) et servies par une application (`application sert capacite`). */
   readonly capacitesDeGap: ReadonlyMap<string, readonly string[]>
   readonly capacitesDApplication: ReadonlyMap<string, readonly string[]>
@@ -217,6 +218,63 @@ const elementsInitiative = (i: InitiativeAdherence, contexte: ContexteAdherences
 
 const inter = (x: ReadonlySet<string>, y: ReadonlySet<string>): string[] => trier([...x].filter((e) => y.has(e)))
 
+type EvaluationPaire = { readonly meilleure: ParLots | null; readonly parLots: readonly ParLots[]; readonly signaux: readonly SignalDetecte[] }
+
+type ElementsInitiative = ReturnType<typeof elementsInitiative>
+
+/** Signaux d'une paire : meilleure paire de lots (et toutes celles qui atteignent le seuil), puis signaux d'initiative (extension Architecture). */
+const evaluerPaire = (
+  unitesA: readonly Unite[], unitesB: readonly Unite[],
+  ea: ElementsInitiative | null, eb: ElementsInitiative | null, contexte: ContexteAdherences,
+): EvaluationPaire => {
+  const parLots: ParLots[] = []
+  let meilleure: ParLots | null = null
+  for (const u of unitesA) {
+    for (const v of unitesB) {
+      const signaux = signauxUnites(u, v, contexte)
+      if (signaux.length === 0) continue
+      const paire: ParLots = { a: u.id, b: v.id, score: somme(signaux), signaux }
+      if (meilleure === null || paire.score > meilleure.score) meilleure = paire
+      if (paire.score >= contexte.parametrage.seuil) parLots.push(paire)
+    }
+  }
+  const signaux: SignalDetecte[] = [...(meilleure?.signaux ?? [])]
+  if (ea !== null && eb !== null) {
+    for (const code of ['meme_gap', 'meme_regle_en_ecart', 'meme_capacite'] as const) {
+      const communs = inter(ea[code], eb[code])
+      if (communs.length > 0) signaux.push({ code, poids: poidsDe(contexte.parametrage, code), elements: communs })
+    }
+  }
+  return { meilleure, parLots, signaux }
+}
+
+/**
+ * Signaux et score d'une paire **quel que soit son état** (sous le seuil, déjà reliée ou qualifiée) : la qualification enregistre ce que
+ * le code calcule, jamais ce que l'appelant ou l'assistant dit. Les deux initiatives doivent figurer dans `initiatives`.
+ */
+export const evaluerPaireInitiatives = (
+  initiatives: readonly InitiativeAdherence[], idA: IniId, idB: IniId, contexte: ContexteAdherences,
+): { readonly lotA: string | null; readonly lotB: string | null; readonly signaux: readonly SignalDetecte[]; readonly score: number } | null => {
+  const a = initiatives.find((i) => i.id === idA)
+  const b = initiatives.find((i) => i.id === idB)
+  if (a === undefined || b === undefined) return null
+  const architecture = contexte.extensions.includes('architecture')
+  const e = evaluerPaire(unitesDe(a), unitesDe(b), architecture ? elementsInitiative(a, contexte) : null, architecture ? elementsInitiative(b, contexte) : null, contexte)
+  return { lotA: e.meilleure?.a ?? null, lotB: e.meilleure?.b ?? null, signaux: e.signaux, score: somme(e.signaux) }
+}
+
+/** Options d'un doublon (fusionner, abandonner l'une des deux) : calculées, jamais appliquées ; une initiative finale n'en reçoit aucune. */
+export type OptionDoublon = { readonly code: 'fusionner' | 'abandonner'; readonly initiative: IniId; readonly vers: IniId | null }
+
+export const optionsDoublon = (a: Pick<InitiativeAdherence, 'id' | 'statut'>, b: Pick<InitiativeAdherence, 'id' | 'statut'>): readonly OptionDoublon[] => {
+  const vivantes = [a, b].filter((i) => !FINAUX.includes(i.statut)).toSorted((x, y) => comparerIds(x.id, y.id))
+  const [premiere, seconde] = vivantes
+  return [
+    ...(premiere !== undefined && seconde !== undefined ? [{ code: 'fusionner', initiative: seconde.id, vers: premiere.id } as const] : []),
+    ...vivantes.map((i) => ({ code: 'abandonner', initiative: i.id, vers: null }) as const),
+  ]
+}
+
 /**
  * RG-ADH-01 à RG-ADH-03 : les paires d'initiatives qui touchent les mêmes éléments, avec leur score.
  * - calcul au niveau des **lots** (lot non abandonné, ou lot implicite) puis remontée : le score d'une paire est celui de sa meilleure
@@ -260,27 +318,7 @@ export const detecterAdherences = (initiatives: readonly InitiativeAdherence[], 
     const b = parId.get(idb)
     if (a === undefined || b === undefined) continue
 
-    // Meilleure paire de lots et toutes les paires qui atteignent le seuil.
-    const parLots: ParLots[] = []
-    let meilleure: ParLots | null = null
-    for (const u of unites.get(a.id) ?? []) {
-      for (const v of unites.get(b.id) ?? []) {
-        const signaux = signauxUnites(u, v, contexte)
-        if (signaux.length === 0) continue
-        const paire: ParLots = { a: u.id, b: v.id, score: somme(signaux), signaux }
-        if (meilleure === null || paire.score > meilleure.score) meilleure = paire
-        if (paire.score >= contexte.parametrage.seuil) parLots.push(paire)
-      }
-    }
-    const signaux: SignalDetecte[] = [...(meilleure?.signaux ?? [])]
-    const ea = elements.get(a.id)
-    const eb = elements.get(b.id)
-    if (ea !== null && ea !== undefined && eb !== null && eb !== undefined) {
-      for (const code of ['meme_gap', 'meme_regle_en_ecart', 'meme_capacite'] as const) {
-        const communs = inter(ea[code], eb[code])
-        if (communs.length > 0) signaux.push({ code, poids: poidsDe(contexte.parametrage, code), elements: communs })
-      }
-    }
+    const { meilleure, parLots, signaux } = evaluerPaire(unites.get(a.id) ?? [], unites.get(b.id) ?? [], elements.get(a.id) ?? null, elements.get(b.id) ?? null, contexte)
     const score = somme(signaux)
     const finale = FINAUX.includes(a.statut) || FINAUX.includes(b.statut)
     const qualifiee = contexte.qualifiees.find((q) => clePaire(q.a, q.b) === cle) ?? null

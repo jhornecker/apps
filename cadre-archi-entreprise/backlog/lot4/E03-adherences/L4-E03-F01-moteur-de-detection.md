@@ -15,11 +15,11 @@ En tant qu'architecte, je veux que l'outil propose les paires d'initiatives adh�
 
 ## Critères d'acceptation
 
-- [ ] Signaux du cœur : `meme_application` (4, ou 2 sans recouvrement), `decommission_croisee` (5) ; signaux d'extension activés seulement si l'extension est active : `meme_gap`, `meme_regle_en_ecart` (2), `meme_capacite` (1), `meme_equipe` (3, lot 5)
-- [ ] Poids et seuil (défaut 4) paramétrables par l'administrateur
-- [ ] Calcul au niveau des lots, remonté à l'initiative ; à chaque reconstruction de l'index et après modification (paires de l'initiative modifiée seulement)
-- [ ] Paire déjà reliée (`depend_de` ou adhérence qualifiée) reproposée seulement si un nouveau signal apparaît
-- [ ] Adhérences non qualifiées non stockées ; déterminisme testé (mêmes données, mêmes paires)
+- [x] Signaux du cœur : `meme_application` (4, ou 2 sans recouvrement), `decommission_croisee` (5) ; signaux d'extension activés seulement si l'extension est active : `meme_gap`, `meme_regle_en_ecart` (2), `meme_capacite` (1), `meme_equipe` (3, lot 5)
+- [x] Poids et seuil (défaut 4) paramétrables par l'administrateur
+- [x] Calcul au niveau des lots, remonté à l'initiative ; à chaque reconstruction de l'index et après modification (paires de l'initiative modifiée seulement)
+- [x] Paire déjà reliée (`depend_de` ou adhérence qualifiée) reproposée seulement si un nouveau signal apparaît
+- [x] Adhérences non qualifiées non stockées ; déterminisme testé (mêmes données, mêmes paires)
 
 ## Critères d'acceptation (Étant donné / Quand / Alors)
 
@@ -70,6 +70,6 @@ L4-E02-F01 (graphe des dépendances, paires reliées), L4-E08 (composition affic
 
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/L4-E03-F01.md`)
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] LLD validé (`docs/lld/L4-E03-F01.md`)
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible

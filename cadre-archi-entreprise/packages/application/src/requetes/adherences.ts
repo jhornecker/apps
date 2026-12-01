@@ -18,6 +18,8 @@ export type DonneesAdherences = {
   readonly initiatives: readonly Initiative[]
   readonly adherences: readonly AdherenceDetectee[]
   readonly parametrage: ParametrageAdherences
+  /** Contexte de la détection (composition affichée, extensions, paires reliées et qualifiées) : sert aussi à évaluer une paire isolée. */
+  readonly contexte: ContexteAdherences
   /** Dépendances déjà calculées (la matrice les montre) ; absentes quand l'appelant n'en a pas besoin. */
   readonly dependances: DonneesDependances
 }
@@ -48,11 +50,11 @@ export const chargerAdherences = async (deps: DepsCompositions, options: { parmi
   }
   const parametrage = await parametrageAdherences(deps)
   const initiatives = roadmap.valeur.initiatives
-  const adherences = detecterAdherences(initiatives, {
+  const contexte: ContexteAdherences = {
     placements, parametrage, extensions, capacitesDeGap, capacitesDApplication,
     reliees: pairesRelieesParDependance(dependances.valeur.resultat.dependances), qualifiees: qualificationsPosees(initiatives), parmi: options.parmi,
-  })
-  return ok({ initiatives, adherences, parametrage, dependances: dependances.valeur })
+  }
+  return ok({ initiatives, adherences: detecterAdherences(initiatives, contexte), parametrage, contexte, dependances: dependances.valeur })
 }
 
 /** Une adhérence prête à afficher : le calcul du domaine, plus les libellés (jamais une requête par cellule). */

@@ -258,3 +258,18 @@ export const SortieAdherences = z.object({ seuil: z.number().int(), adherences: 
 export const SortieParametrageAdherences = z.object({
   parametrage: z.object({ seuil: z.number().int(), poidsSansRecouvrement: z.number().int(), poids: z.array(z.object({ signal: z.enum(SIGNAUX_ADHERENCE), poids: z.number().int() })) }),
 })
+
+export const SortieQualificationAdherence = z.object({
+  lien: z.object({ type: z.literal('adherence'), cible: IniId, qualification: z.enum(QUALIFICATIONS_ADHERENCE), signaux: z.array(z.enum(SIGNAUX_ADHERENCE)), score: z.number().int(), qualifiePar: z.string(), date: DateIso, decision: DecisionId.nullable() }),
+  initiative: Objet,
+  decision: Objet.nullable(),
+  inscrite: z.boolean(),
+  dependance: z.object({ source: z.string(), cible: z.string(), cycle: z.array(z.string()).nullable() }).nullable(),
+  options: z.array(z.object({ code: z.enum(['fusionner', 'abandonner']), initiative: IniId, vers: IniId.nullable() })),
+  adherence: AdherenceVue.nullable(),
+})
+
+export const SortiePropositionAdherence = z.object({
+  proposition: z.object({ qualification: z.enum(QUALIFICATIONS_ADHERENCE), justification: z.string() }).nullable(),
+  raison: z.enum(['assistant_inactif', 'indisponible']).nullable(),
+})

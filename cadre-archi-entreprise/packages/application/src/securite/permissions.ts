@@ -84,6 +84,8 @@ export const PERMISSIONS = {
   // Adhérences (L4-E03) : lecture ouverte ; l'architecte et le porteur d'une des deux initiatives qualifient et demandent la proposition de l'assistant
   lireAdherences: TOUS,
   lireParametrageAdherences: TOUS,
+  qualifierAdherence: ARCHITECTE_PORTEUR,
+  proposerQualificationAdherence: ARCHITECTE_PORTEUR,
   // Validation (L4-E10) : lecture ouverte ; l'architecte et le porteur (sur ses initiatives) renseignent, demandent un avis et valident la complexité ; l'architecte propose une porte
   lireValidation: TOUS,
   planifierPorte: ARCHITECTE_PORTEUR,
