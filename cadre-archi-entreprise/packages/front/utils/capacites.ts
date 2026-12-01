@@ -87,7 +87,7 @@ export const peutGererCapacites = (roles: readonly string[]): boolean => roles.i
 
 /** Une capacité (donnée brute de fiche) est orpheline : hors zone et sans parent. */
 export const estOrphelineBrute = (objet: Readonly<Record<string, unknown>>): boolean =>
-  objet.niveau !== 'zone' && NIVEAUX.some((n) => n === objet.niveau) && (objet.parent === null || objet.parent === undefined)
+  objet.niveau !== 'zone' && (NIVEAUX as readonly unknown[]).includes(objet.niveau) && (objet.parent === null || objet.parent === undefined)
 
 /** Niveau du parent attendu pour rattacher une orpheline de ce niveau ; `null` pour une zone (jamais orpheline). */
 export const niveauParentAttendu = (niveau: NiveauCapacite): NiveauCapacite | null => NIVEAU_PARENT[niveau]

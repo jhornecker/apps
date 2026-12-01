@@ -49,15 +49,17 @@ const brouillonNotes = ref<NotesWsjfApi>({ valeurMetier: null, urgence: null, re
 const CHAMPS_WSJF = ['valeurMetier', 'urgence', 'reductionRisque', 'taille'] as const
 
 const commencer = (e: PointerEvent, index: number): void => {
-  if (!props.modifiable || e.button !== 0) return
+  if (!props.modifiable || e.button !== 0) {
+    return
+  }
   ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
   glisse.value = { index, survol: index }
 }
 const bouger = (e: PointerEvent): void => {
   const g = glisse.value
   if (g === null) return
-  const el = typeof document.elementFromPoint === 'function' ? document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-index]') : null
-  const i = el === null || el === undefined ? Number.NaN : Number(el.getAttribute('data-index'))
+  const el = typeof document.elementFromPoint === 'function' ? document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-index]') : null
+  const i = el === null || el === undefined ? Number.NaN : Number(el.dataset.index)
   if (!Number.isNaN(i)) glisse.value = { ...g, survol: i }
 }
 const finir = (): void => {
@@ -105,7 +107,9 @@ const enregistrerNotes = (id: string, effacer: boolean): void => {
 }
 const declasser = (id: string, e: Event): void => {
   const v = (e.target as HTMLSelectElement).value
-  if (v === 'p2' || v === 'p3') emit('declasser', id, v)
+  if (v === 'p2' || v === 'p3') {
+    emit('declasser', id, v)
+  }
   ;(e.target as HTMLSelectElement).value = ''
 }
 </script>

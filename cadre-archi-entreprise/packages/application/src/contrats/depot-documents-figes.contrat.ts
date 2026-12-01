@@ -46,7 +46,9 @@ export const contratDepotDocumentsFiges = (nom: string, creer: FabriqueDepotFige
     it('ce qu\'on relit est une copie : le modifier ne change pas le document figé', async () => {
       await depot.ajouter(doc('CLI-2026-01'))
       const ligne = (await depot.lire('CLI-2026-01'))?.lignes[0]
-      if (ligne === undefined) throw new Error('document absent')
+      if (ligne === undefined) {
+        throw new Error('document absent')
+      }
       ;(ligne as { a: string }).a = 'modifie'
       expect((await depot.lire('CLI-2026-01'))?.lignes[0]?.a).toBe('x')
     })

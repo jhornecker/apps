@@ -58,10 +58,10 @@ const basculer = async (): Promise<void> => {
 }
 const fermer = (): void => {
   chat.fermer()
-  void nextTick(() => barre.value?.focus())
+  nextTick(() => barre.value?.focus()).catch(() => undefined)
 }
 onMounted(() => {
-  void chat.initialiser()
+  chat.initialiser().catch(() => undefined)
   globalThis.window.addEventListener('keydown', surTouche)
 })
 onBeforeUnmount(() => globalThis.window.removeEventListener('keydown', surTouche))
