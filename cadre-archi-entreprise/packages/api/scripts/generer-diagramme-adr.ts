@@ -12,6 +12,10 @@ const racine = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const statuts = (JSON.parse(readFileSync(join(racine, 'packages/front/locales/fr/statut.json'), 'utf8')) as { decision: Record<string, string> }).decision
 
 type Nature = 'clic' | 'decision' | 'commande'
+const naturePourTransition = (de: string, vers: string): Nature => {
+  if (statutsDirects('decision', de).includes(vers)) return 'clic'
+  return vers === 'acceptee' || vers === 'rejetee' ? 'decision' : 'commande'
+}
 const COULEUR: Record<Nature, string> = { clic: '#2f5bea', decision: '#7c4dce', commande: '#b9770e' }
 type Noeud = { x: number; y: number; final?: boolean; note: string }
 const NOEUDS: Record<string, Noeud> = {
@@ -56,7 +60,7 @@ const aretes: string[] = []
 const etiquettes: string[] = []
 for (const [de, cibles] of Object.entries(TRANSITIONS.decision) as [string, readonly string[]][]) {
   for (const vers of cibles) {
-    const nature: Nature = statutsDirects('decision', de).includes(vers) ? 'clic' : vers === 'acceptee' || vers === 'rejetee' ? 'decision' : 'commande'
+    const nature: Nature = naturePourTransition(de, vers)
     const cle = `${de}>${vers}`
     const a0 = bord(de, centre(vers))
     const b0 = bord(vers, centre(de))
