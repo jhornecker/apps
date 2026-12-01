@@ -2,7 +2,6 @@ import type { Identite, Journal, JournalAcces, Telemetrie, Utilisateur } from '@
 import { assainirChampsJournal, METHODES_HTTP } from '@cadre/domaine'
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import rateLimit from '@fastify/rate-limit'
-import { limiteStricte } from './limite.ts'
 import { enregistrerRoutes, type DepsRoutes } from './routes.ts'
 
 declare module 'fastify' {
@@ -28,7 +27,7 @@ const ROUTES_PUBLIQUES: ReadonlySet<string> = new Set(['/sante'])
 
 const AUCUNE_IDENTITE: Identite = { utilisateur: () => undefined }
 
-export { limiteStricte }
+export { limiteStricte } from './limite.ts'
 
 /** Motif de la route (`/objets/:id`), jamais l'URL réelle : `inconnue` hors route déclarée. */
 const routeDe = (req: FastifyRequest): string => req.routeOptions.url ?? 'inconnue'

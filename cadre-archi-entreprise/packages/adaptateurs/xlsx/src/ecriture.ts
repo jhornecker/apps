@@ -51,8 +51,7 @@ const feuilleDonnees = (l: LangueGabarit, f: FeuilleGabarit): string => {
 const feuilleAide = (l: LangueGabarit, feuilles: readonly FeuilleGabarit[]): string => {
   const lignes: Array<Array<readonly [string, number]>> = [[[l.aide.titre, S_TITRE]], ...l.aide.instructions.map((t) => [[t, S_TEXTE]] as Array<readonly [string, number]>), []]
   for (const f of feuilles) {
-    lignes.push([[`${f.nom} — ${l.feuilles[f.nom] ?? f.nom}`, S_ENTETE]])
-    lignes.push(l.aide.entetes.map((t) => [t, S_ENTETE] as const))
+    lignes.push([[`${f.nom} — ${l.feuilles[f.nom] ?? f.nom}`, S_ENTETE]], l.aide.entetes.map((t) => [t, S_ENTETE] as const))
     for (const c of f.colonnes) {
       const [libelle, aide] = libelleDe(l, f, c)
       lignes.push([[c.cle, 0], [libelle, S_TEXTE], [c.obligatoire ? l.aide.oui : l.aide.non, 0], [aide, S_TEXTE], [codesDe(l, c), S_TEXTE]])

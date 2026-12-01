@@ -102,7 +102,7 @@ const charger = async (): Promise<void> => {
     vue.value = v
     // Le serveur dit ce qui est affiché : la sélection explicite part de là (un choix invalide est déjà remplacé par le défaut).
     choix.value = Object.fromEntries(v.selection.map((s) => [s.portefeuille, s.choix]))
-    if (annee.value === null) annee.value = v.fenetre.annee
+    annee.value ??= v.fenetre.annee
     etat.value = 'pret'
     void chargerCapacitaire()
   } catch {

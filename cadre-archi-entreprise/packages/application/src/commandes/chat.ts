@@ -13,7 +13,7 @@ import { appelerTour } from './appel-conversation.ts'
 import { validation, type ErreurCommande } from './commun.ts'
 import { avecVerrou } from './verrou.ts'
 
-export type { DepsChat }
+export type { DepsChat } from '../chat/deps.ts'
 
 const indisponible = (): ErreurCommande => validation('chat', 'non_configure')
 
@@ -84,7 +84,7 @@ export type Emetteur = (evenement: EvenementChat) => void
 
 export type TourPret = { executer(emettre: Emetteur): Promise<{ degrade: boolean }> }
 
-const titreDe = (texte: string): string => texte.replace(/\s+/g, ' ').trim().slice(0, 60)
+const titreDe = (texte: string): string => texte.replaceAll(/\s+/g, ' ').trim().slice(0, 60)
 
 /** Arguments d'un appel gardés dans la conversation : plafonnés (ils viennent du modèle). */
 const appelStocke = (a: { id: string; nom: string; entree: unknown }): AppelOutil => {

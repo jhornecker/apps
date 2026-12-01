@@ -135,7 +135,7 @@ const FINAUX: ReadonlySet<string> = new Set(['cloturee', 'abandonnee'])
 
 const comparer = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0)
 
-export { comparerIds }
+export { comparerIds } from './ordre-ids.ts'
 
 /** Le plus petit des deux ID d'initiative : celui dont le fichier porte le lien `adherence`. */
 export const plusPetitId = (x: string, y: string): string => (comparerIds(x, y) <= 0 ? x : y)

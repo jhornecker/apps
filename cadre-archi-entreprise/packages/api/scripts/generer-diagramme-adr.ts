@@ -34,7 +34,7 @@ const TEXTES: Record<string, string[]> = {
 }
 const BOMBE: Record<string, number> = { 'brouillon>soumise': -0.5, 'soumise>brouillon': -0.5, 'acceptee>remplacee': -0.05 }
 
-const echapper = (s: string): string => s.replaceAll(/&/g, '&amp;').replaceAll(/</g, '&lt;').replaceAll(/>/g, '&gt;')
+const echapper = (s: string): string => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const noeud = (e: string): Noeud => NOEUDS[e] ?? { x: 0, y: 0, note: '' }
 const centre = (e: string): { x: number; y: number } => ({ x: noeud(e).x + L / 2, y: noeud(e).y + H / 2 })
 const bord = (e: string, vers: { x: number; y: number }): { x: number; y: number } => {

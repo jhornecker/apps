@@ -121,7 +121,7 @@ const charger = async (): Promise<void> => {
     const q = annee.value === null ? '' : `?annee=${String(annee.value)}`
     vue.value = await api.lire<VuePlanificationApi>(`planification/${encodeURIComponent(scenarioId.value)}${q}`)
     memoriser(vue.value)
-    if (annee.value === null) annee.value = vue.value.fenetre.annee
+    annee.value ??= vue.value.fenetre.annee
     etat.value = 'pret'
     void chargerCapacitaire()
   } catch {

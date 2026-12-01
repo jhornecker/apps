@@ -35,7 +35,7 @@ const optionnel = <T extends z.ZodType>(s: T) => s.optional()
 
 const Id = ObjetId
 
-export type { DepsRoutes }
+export type { DepsRoutes } from './routes-aide.ts'
 
 export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): void => {
   enregistrerRoutesChat(serveur, deps)

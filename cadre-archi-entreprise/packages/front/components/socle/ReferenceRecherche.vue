@@ -78,7 +78,7 @@ const resoudre = async (id: string): Promise<void> => {
   texte.value = id
   await chercher(id)
   const trouve = suggestionExacte(id, suggestions.value)
-  if (trouve !== undefined && props.modelValue.toUpperCase() === trouve.id.toUpperCase()) {
+  if (props.modelValue.toUpperCase() === trouve?.id.toUpperCase()) {
     retenu.value = trouve
     texte.value = etiquette(trouve)
   }
@@ -93,7 +93,7 @@ watch(
       }
       return
     }
-    if (retenu.value === undefined || retenu.value.id !== v) void resoudre(v)
+    if (retenu.value?.id !== v) void resoudre(v)
   },
   { immediate: true },
 )

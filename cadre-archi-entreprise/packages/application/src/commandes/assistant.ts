@@ -15,7 +15,7 @@ import { typeDecisionPermis } from '../extensions.ts'
 import { appeler, actif, enErreurCommande, ouvreDegrade, type DepsAssistant } from './appel-assistant.ts'
 import { charger, creer, modifier, validation, type ErreurCommande } from './commun.ts'
 
-export type { DepsAssistant }
+export type { DepsAssistant } from './appel-assistant.ts'
 
 /** Plafonds des documents fournis à l'assistant (taille de la demande, donc coût et surface d'injection). */
 export const MAX_DOCUMENTS = 5

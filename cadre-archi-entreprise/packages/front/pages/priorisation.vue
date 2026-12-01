@@ -106,7 +106,7 @@ const evaluer = async (): Promise<void> => {
 watch([ordre, declasses], () => {
   // Un classement identique à celui que le serveur vient d'évaluer (premier chargement, retour d'un enregistrement) n'est pas réévalué.
   const e = evaluation.value
-  if (e !== undefined && e.ordre.join() === ordre.value.join() && cle(e.declasses) === cle(declasses.value)) return
+  if (e?.ordre.join() === ordre.value.join() && cle(e.declasses) === cle(declasses.value)) return
   if (etat.value === 'pret') void evaluer()
 }, { deep: true })
 

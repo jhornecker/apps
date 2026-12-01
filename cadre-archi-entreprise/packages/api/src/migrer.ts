@@ -58,7 +58,7 @@ export const executerMigration = async (argv: readonly string[], horloge: Horlog
     return 1
   }
   const dossier = await stat(args.racine).catch(() => null)
-  if (dossier === null || !dossier.isDirectory()) {
+  if (!dossier?.isDirectory()) {
     sortie.erreur(`racine_invalide : ${args.racine} n'est pas un répertoire. ${USAGE}`)
     return 1
   }

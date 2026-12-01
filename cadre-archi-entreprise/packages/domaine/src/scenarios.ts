@@ -153,4 +153,4 @@ export const lotDeInitiative = (lot: string, initiative: IniId): boolean => lot 
 // --- ID ---
 
 /** ID de la référence migrée d'un portefeuille : `ma_dsi` → `SCN-MA-DSI-REF`. */
-export const idScenarioReference = (portefeuille: string): string => `SCN-${portefeuille.toUpperCase().replaceAll(/_/g, '-')}-REF`
+export const idScenarioReference = (portefeuille: string): string => `SCN-${portefeuille.toUpperCase().replaceAll('_', '-')}-REF`

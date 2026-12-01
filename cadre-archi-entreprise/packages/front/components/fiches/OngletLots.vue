@@ -56,7 +56,7 @@ const ecrire = async (commande: string, corps: Record<string, unknown>): Promise
 }
 const changerStatut = (lot: LotInitApi, vers: string): Promise<void> => ecrire('changerStatutLot', { lot: lot.id, vers })
 const supprimer = async (lot: LotInitApi): Promise<void> => {
-  if (typeof globalThis.window !== 'undefined' && !globalThis.window.confirm(t('lots.action.confirmer_suppression', { id: lot.id }))) return
+  if (globalThis.window !== undefined && !globalThis.window.confirm(t('lots.action.confirmer_suppression', { id: lot.id }))) return
   await ecrire('supprimerLot', { lot: lot.id })
 }
 const fait = async (): Promise<void> => {

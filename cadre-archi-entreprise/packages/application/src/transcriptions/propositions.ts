@@ -79,7 +79,7 @@ export const verifierSortieTranscription = (
     const libelle = nettoyer(a.libelle)
     if (libelle === '') return refus('action_vide')
     if (a.echeance !== null && !DateIso.safeParse(a.echeance).success) return refus('echeance_invalide')
-    actions.push({ libelle, responsable: nettoyer(a.responsable), echeance: a.echeance === null ? null : (a.echeance), citation: c, statut: 'propose' })
+    actions.push({ libelle, responsable: nettoyer(a.responsable), echeance: a.echeance, citation: c, statut: 'propose' })
   }
   return ok({ issues, actions })
 }

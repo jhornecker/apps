@@ -69,7 +69,7 @@ watch(id, () => {
 const parentCapacite = computed<ParentCapacite | undefined>(() => {
   const f = fiche.value
   const niveau = niveauCapacite(f?.brut['niveau'])
-  return f === undefined || f.type !== 'capacite' || niveau === undefined ? undefined : { id: f.id, titre: f.titre, niveau }
+  return f?.type !== 'capacite' || niveau === undefined ? undefined : { id: f.id, titre: f.titre, niveau }
 })
 /** Une capacité métier n'a pas d'enfants possibles : pas de section ; les autres niveaux ont toujours la leur, vide ou non. */
 const enfantsVisibles = computed(() => parentCapacite.value !== undefined && niveauEnfant(parentCapacite.value.niveau) !== null)

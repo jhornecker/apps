@@ -26,7 +26,9 @@ try {
 
   // Composition des adaptateurs : c'est le seul endroit qui les connaît.
   // Observabilité (L5-E02) : journal JSON sur la sortie standard, mesures en mémoire du processus ; posés autour des adaptateurs par décoration.
-  const ecrireLigne = (ligne: string): void => void process.stdout.write(`${ligne}\n`)
+  const ecrireLigne = (ligne: string): void => {
+    process.stdout.write(`${ligne}\n`)
+  }
   const journal = new JournalJson({ sortie: ecrireLigne, maintenant: () => horlogeSysteme.maintenant(), niveauMin: configuration.niveauJournal })
   const observatoire = new ObservatoireProcessus({ maintenant: () => horlogeSysteme.maintenant() })
   const telemetrie = { mesures: observatoire, journal, horloge: horlogeSysteme }

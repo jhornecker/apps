@@ -96,7 +96,7 @@ export class TranscriptionsTeams implements SourceTranscriptions {
   async recuperer(demande: DemandeTranscription): Promise<Result<TranscriptionLue, ErreurTranscription>> {
     if (demande.fournisseur !== 'teams' || !lienReunionValide(demande.reunion)) return refusee()
     const base = `/users/${encodeURIComponent(this.#o.organisateur)}/onlineMeetings`
-    const filtre = encodeURIComponent(`JoinWebUrl eq '${demande.reunion.replaceAll(/'/g, "''")}'`)
+    const filtre = encodeURIComponent(`JoinWebUrl eq '${demande.reunion.replaceAll("'", "''")}'`)
 
     const reunions = await this.#lire(`${base}?$filter=${filtre}`, 'application/json')
     if (!reunions.ok) return reunions

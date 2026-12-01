@@ -78,7 +78,7 @@ export const comparablesPour = (
     for (const l of objet?.liens ?? []) if (l.type === 'evaluee_sur' && l.evaluation === 'ecart' && regles.has(l.cible)) ajouter('regle_ecart', l.cible)
     for (const a of [...cibles(adr, 'modifie'), ...(objet === undefined ? [] : cibles(objet, 'touche'))]) if (apps.has(a)) ajouter('application', a)
     for (const g of objet === undefined ? [] : cibles(objet, 'vise')) if (gaps.has(g)) ajouter('gap', g)
-    if (objet !== undefined && objet.categorie === ini.categorie) ajouter('categorie', ini.categorie)
+    if (objet?.categorie === ini.categorie) ajouter('categorie', ini.categorie)
     const liste = [...raisons.values()]
     const score = liste.reduce((n, r) => n + POIDS[r.code], 0)
     if (score < seuil) continue

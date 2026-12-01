@@ -154,6 +154,7 @@ export const previsualiserImportCapacite =
 
 export type ResultatApplicationImport = { readonly appliques: number; readonly ecartes: number; readonly objets: readonly string[] }
 
+type ValeurEcart = string | number | null
 const CHAMP_DE: Readonly<Record<string, 'taille' | 'chargeJh' | 'confiance' | 'accompagnementPct'>> = { taille: 'taille', charge_jh: 'chargeJh', confiance: 'confiance', accompagnement_pct: 'accompagnementPct' }
 
 /**
@@ -179,11 +180,11 @@ export const appliquerImportCapacite =
       const objets = new Set<string>()
       const appliquesIds = new Set<string>()
       // Tailles : une écriture par initiative, tous ses champs et lots retenus ensemble.
-      const parIni = new Map<string, Map<string, Map<string, string | number | null>>>()
+      const parIni = new Map<string, Map<string, Map<string, ValeurEcart>>>()
       for (const e of a.valeur.tailles.ecarts.filter(garde)) {
         const ini = e.cle.includes('-L') ? e.cle.slice(0, e.cle.lastIndexOf('-L')) : e.cle
-        const lots = parIni.get(ini) ?? new Map<string, Map<string, string | number | null>>()
-        const champs = lots.get(e.cle) ?? new Map<string, string | number | null>()
+        const lots = parIni.get(ini) ?? new Map<string, Map<string, ValeurEcart>>()
+        const champs = lots.get(e.cle) ?? new Map<string, ValeurEcart>()
         champs.set(e.champ, e.apres)
         lots.set(e.cle, champs)
         parIni.set(ini, lots)

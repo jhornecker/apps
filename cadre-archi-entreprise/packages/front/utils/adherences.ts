@@ -63,7 +63,7 @@ export const groupes = (liste: readonly Unite[]): readonly { portefeuille: strin
   const r: { portefeuille: string | null; unites: Unite[] }[] = []
   for (const u of liste) {
     const dernier = r.at(-1)
-    if (dernier !== undefined && dernier.portefeuille === u.portefeuille) dernier.unites.push(u)
+    if (dernier?.portefeuille === u.portefeuille) dernier.unites.push(u)
     else r.push({ portefeuille: u.portefeuille, unites: [u] })
   }
   return r

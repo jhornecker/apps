@@ -75,7 +75,7 @@ const colonneDe = (ref: string): number => {
   return n - 1
 }
 /** Excel écrit les caractères de contrôle en `_xHHHH_` (retour chariot : `_x000D_`). */
-const sansEchappement = (t: string): string => t.replace(/_x([0-9A-Fa-f]{4})_/g, (_, h: string) => String.fromCharCode(parseInt(h, 16)))
+const sansEchappement = (t: string): string => t.replaceAll(/_x([0-9A-Fa-f]{4})_/g, (_, h: string) => String.fromCharCode(Number.parseInt(h, 16)))
 
 const texteDe = (e: Element): string => {
   if (e.nom === 't') return sansEchappement(e.texte)
@@ -84,7 +84,7 @@ const texteDe = (e: Element): string => {
 }
 
 const FORMATS_DATE = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58])
-const formatEstDate = (code: string): boolean => /[ymd]/i.test(code.replace(/"[^"]*"|\[[^\]]*\]|\\./g, ''))
+const formatEstDate = (code: string): boolean => /[ymd]/i.test(code.replaceAll(/"[^"]*"|\[[^\]]*\]|\\./g, ''))
 
 const stylesDates = (xml: string | undefined): boolean[] => {
   if (xml === undefined) return []

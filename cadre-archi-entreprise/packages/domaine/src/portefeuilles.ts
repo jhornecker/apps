@@ -6,7 +6,7 @@ import { ParametrageAdherences } from './adherences.ts'
 import { PLAFOND_P1_PAR_DEFAUT } from './priorisation.ts'
 import { champsCapacitePortefeuille, EquipeTransverse, ParametresCaf } from './capacite.ts'
 
-export { CodeParametre }
+export { CodeParametre } from './codes.ts'
 
 export const ORIGINES_PAR_DEFAUT = ['metier', 'architecture', 'technique', 'modernisation', 'reglementaire'] as const
 

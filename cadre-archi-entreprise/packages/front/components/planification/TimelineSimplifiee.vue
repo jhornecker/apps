@@ -66,7 +66,7 @@ const ecouter = (g: Glisse): void => {
   const fin = (e: PointerEvent): void => {
     const cur = glisse.value
     arreter()
-    if (cur === null || !cur.actif) return
+    if (!cur?.actif) return
     if (cur.genre === 'deplacer' && document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-depot="bac"]') != null) {
       emit('retirer', cur.initiative)
       return

@@ -54,7 +54,7 @@ const NOMS_SENSIBLES: ReadonlySet<string> = new Set(['cle', 'key', 'texte', 'cor
 /** Formes de valeur sensibles, où qu'elles soient dans un texte : jeton JWT, `Bearer …`, `Basic …`, courriel (et identifiants d'URL), longue chaîne opaque. */
 const FORMES_SENSIBLES: readonly RegExp[] = [
   /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/g,
-  /\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{6,}/gi,
+  /\b(?:Bearer|Basic)\s+[a-z0-9._~+/=-]{6,}/gi,
   /[^\s@/]+(?::[^\s@/]*)?@[^\s@]+\.[^\s@]+/g,
   /[A-Za-z0-9_+/=-]{32,}/g,
 ]

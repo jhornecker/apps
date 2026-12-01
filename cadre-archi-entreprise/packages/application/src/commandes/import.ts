@@ -193,7 +193,7 @@ const integrerLot = async (deps: DepsImport, lot: LotImport, objet: ObjetPrepare
   const statut = StatutLot.safeParse(lu.champs['statut'])
   // L'utilisateur de la requête, déjà contrôlé par `autoriser` : jamais une identité reconstruite.
   const utilisateur = deps.identite.utilisateur()
-  if (utilisateur === undefined || utilisateur.id !== auteur) return err({ code: 'non_authentifie' })
+  if (utilisateur?.id !== auteur) return err({ code: 'non_authentifie' })
   const ajoute = await ajouterLotSousVerrou(
     deps, utilisateur, IniId.parse(initiative),
     { titre: String(lu.champs['titre']), livrables: typeof lu.champs['livrables'] === 'string' ? lu.champs['livrables'] : null, liens, ...(statut.success && lu.champs['statut'] !== undefined ? { statut: statut.data } : {}) },

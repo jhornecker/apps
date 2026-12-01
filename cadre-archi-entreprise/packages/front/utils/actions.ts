@@ -189,7 +189,7 @@ export const actionsVisibles = (type: TypeObjet, objet: ObjetApi, roles: readonl
 
 export const creationVisible = (rubrique: string, roles: readonly string[], extensions: readonly string[] = EXTENSIONS_TOUTES): ActionConfig | undefined => {
   const c = CREATIONS[rubrique]
-  return c !== undefined && c.roles.some((r) => roles.includes(r)) ? appliquerExtensions(c, extensions) : undefined
+  return c?.roles.some((r) => roles.includes(r)) ? appliquerExtensions(c, extensions) : undefined
 }
 
 /** Retire les options réservées à une extension inactive (le type de décision `adr`, la revue d'architecture). */

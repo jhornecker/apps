@@ -142,7 +142,7 @@ export const retirerDependance =
         const garde = <T extends { type: string; cible: string }>(liens: readonly T[]): T[] => liens.filter((l) => !(l.type === 'depend_de' && l.cible === idCible))
         if (LotIniId.safeParse(idSource).success) {
           const lot = i.lots.find((l) => l.id === idSource)
-          if (lot === undefined || !lot.liens.some((l) => l.type === 'depend_de' && l.cible === idCible)) return err({ code: 'objet_introuvable', id: cle })
+          if (!lot?.liens.some((l) => l.type === 'depend_de' && l.cible === idCible)) return err({ code: 'objet_introuvable', id: cle })
           return ok({ initiative: { ...i, lots: i.lots.map((l) => (l.id === lot.id ? { ...l, liens: garde(l.liens) } : l)) }, cle })
         }
         if (!i.liens.some((l) => l.type === 'depend_de' && l.cible === idCible)) return err({ code: 'objet_introuvable', id: cle })

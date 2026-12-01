@@ -33,7 +33,7 @@ const NOM_INITIATIVE = /^(INI-\d{3,})\.md$/
 const CLES_LOT_4 = ['portefeuille', 'origine', 'date_souhaitee', 'lots', 'compteur_lots'] as const
 
 const entete = (texte: string): Record<string, unknown> | null => {
-  const normalise = texte.replaceAll(/\r\n/g, '\n')
+  const normalise = texte.replaceAll('\r\n', '\n')
   if (!normalise.startsWith('---\n')) return null
   const fin = normalise.indexOf('\n---\n', 3)
   if (fin === -1) return null
@@ -182,7 +182,7 @@ export const etapeDecisionsEtInstances: EtapeMigration = {
         if (id === null || chemin === null || !(await lstat(chemin)).isFile()) continue
         const texte = await readFile(chemin, 'utf8')
         const brut = entete(texte)
-        if (brut === null || brut['type'] !== d.typeAncien) continue
+        if (brut?.['type'] !== d.typeAncien) continue
         const lu = analyser(texte)
         if (!lu.ok) {
           entrees.push({ etape, id, action: 'erreur', detail: 'schema_invalide' })

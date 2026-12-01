@@ -16,7 +16,7 @@ const COURANTE = '_courante'
 const INCONNU = 'inconnu'
 const NOM_VERSION = /^(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.\d{3}Z)-(.+?)(?:~(\d+))?(-hors-application)?$/
 
-const assainir = (auteur: string): string => auteur.replace(/[^A-Za-z0-9._-]/g, '_') || '_'
+const assainir = (auteur: string): string => auteur.replaceAll(/[^A-Za-z0-9._-]/g, '_') || '_'
 const existe = async (chemin: string): Promise<boolean> => lstat(chemin).then(() => true, () => false)
 /** Fichier ordinaire : un lien symbolique n'en est pas un (il n'est jamais suivi ni copié). */
 const estFichier = async (chemin: string): Promise<boolean> => lstat(chemin).then((i) => i.isFile(), () => false)
@@ -207,7 +207,7 @@ export class DepotFichiers implements DepotObjets {
       const derniere = noms.at(-1)
       if (derniere !== undefined && (await readFile(join(dossier, derniere), 'utf8')) === contenu) return
     }
-    const base = `${this.#horloge.maintenant().replace(/:/g, '-')}-${assainir(auteur)}`
+    const base = `${this.#horloge.maintenant().replaceAll(':', '-')}-${assainir(auteur)}`
     const fin = horsApplication ? SUFFIXE_HORS_APPLICATION : ''
     let nom = `${base}${fin}.md`
     let n = 2
