@@ -302,7 +302,7 @@ export const validerObjetsImportes =
       const inconnues = [...new Set(entree.cles)].filter((cle) => objetsDeCle(lot.objets, cle).length === 0)
       const integres: string[] = []
       const refuses: Array<{ cle: string; erreur: ErreurCommande }> = inconnues.map((cle) => ({ cle, erreur: { code: 'objet_introuvable', id: `${lot.id}/${cle}` } }))
-      for (const o of demandes.sort((a, b) => ordre(a.type) - ordre(b.type) || profondeur(a) - profondeur(b) || a.ligne - b.ligne)) {
+      for (const o of demandes.toSorted((a, b) => ordre(a.type) - ordre(b.type) || profondeur(a) - profondeur(b) || a.ligne - b.ligne)) {
         const courant = lot.objets.find((x) => x.cle === o.cle) ?? o
         const suite = await integrer(deps, lot, courant, acces.valeur.id, false)
         if (suite.ok) {

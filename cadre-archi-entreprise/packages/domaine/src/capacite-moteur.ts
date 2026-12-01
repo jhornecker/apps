@@ -285,7 +285,7 @@ export const proposerNouvellesSquads = (
       t += 1
       continue
     }
-    const debutTrimestre = trimestres[t] ?? trimestres[trimestres.length - 1]
+    const debutTrimestre = trimestres[t] ?? trimestres.at(-1)
     if (debutTrimestre === undefined) break
     const [debutMois] = moisDuTrimestre(debutTrimestre)
     propositions.push({ debut: debutTrimestre, debutMois: moisDe(debutMois), finMois: moisDe(debutMois + p.engagementMinMois - 1), nombre: meilleur, occupation: arrondi2(occupation) })

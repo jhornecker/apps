@@ -38,8 +38,7 @@ Vérifié en réel (Chrome headless, 1 440 et 390 px, API réelle en mémoire ou
 
 ## 4. Dette technique connue
 
-- Journaux ad hoc restant hors format structuré : `commande_refusee`, `sortie_invalide` (`routes-aide.ts`), `assistant_echec`, `diagnostic_jeton`.
-- MCP et chat n'ont pas de filtre de sortie dédié pour l'extension Capacité inactive (ils reposent sur `extension_inactive` des use cases).
+- Journaux ad hoc restant hors du journal structuré injecté : `commande_refusee`, `sortie_invalide` (`routes-aide.ts`), `assistant_echec`, `diagnostic_jeton`, `acces_refuse`. Ils passent désormais par `assainirChampsJournal` (voir §7), mais pas par le journal unique (audit m6, reporté).
 - Mesures d'observabilité en mémoire, non partagées entre instances.
 - Pas de cache sur le comptage de licence, la vue capacitaire par squad (rejoue `lirePlanification`) ni l'historique mensuel.
 - Tests front : `happy-dom` est recréé 50 fois (8 s) ; piste de gain : `pool: 'vmThreads'` ou `isolate: false`.
@@ -57,6 +56,59 @@ Corrigé :
 
 ## 6. À préparer pour le bilan final
 
-- **Audit complet du code** : à confier à un agent indépendant des auteurs (sécurité : authentification, contrôle d'accès, CSRF, entrées zod, journaux sans donnée personnelle ; architecture : depcruise, ports/adaptateurs ; conventions).
-- **Sonar** : aucun connecteur ici ; fournir l'export des retours (ou l'accès) pour intégrer les anomalies, la couverture et la duplication.
+- **Audit complet du code** : fait (`docs/audit-independant-lots-4-6.md`), suites au §7.
+- **Sonar** : les 811 retours ont été fournis et triés (§7). La couverture et la duplication ne faisaient pas partie de l'export : à fournir.
 - **Vérifications bout en bout** de la section 2 sur un environnement avec la stack complète.
+
+## 7. Suites de l'audit indépendant et des retours Sonar
+
+Branche `chore/bilan-global-audit-pnpm`, un commit par thème. Gate à chaque commit : lint, typecheck, vitest (racine), depcruise. Résultat final : 4 316 tests passent (4 304 avant ; 12 de non-régression ajoutés), 0 violation depcruise.
+
+### 7.1 Constats de l'audit indépendant
+
+| Constat | État | Détail |
+|---|---|---|
+| M1 : Capacité inactive fuyait par le MCP et le chat | **Corrigé** | `masquerCapacite` est appliqué dans `creerRegistre` (`chat/registre.ts`), point commun au chat et au MCP, selon `extensionsActives`. Défaut sûr : sans liste d'extensions, Capacité est masquée. Tests : registre (`registre-capacite.test.ts`), chat (`chat.test.ts`), MCP (`capacite-inactive.test.ts`), avec les champs présents en base ; l'extension active rend toujours les champs. Les tests de fuite échouent sans le correctif. |
+| M3 : nouvelle squad non proposée en fin de fenêtre | **Corrigé** | `proposerNouvellesSquads` calcule l'occupation sur les seuls trimestres connus de la fenêtre. Cas de l'audit (20 dev aux deux derniers trimestres) : 5 squads à 0,8 d'occupation au lieu de `[]`. Le milieu de fenêtre est inchangé. Limite assumée : un pic sur le seul dernier trimestre est évalué sur ce trimestre (la durée « soutenue » ne peut pas être vérifiée au-delà de la fenêtre). |
+| M4 : 11 alertes `pnpm audit` Nuxt 3 | **Risque accepté, daté** | Section dédiée de `docs/conventions/securite.md` (1er décembre 2026) : avis applicables en production ou seulement en développement, mesures compensatoires, jalon de migration Nuxt 4 la semaine du 7 décembre 2026 (epic dédiée), expiration au plus tard le 31 janvier 2027. À valider par le responsable sécurité. La limitation des erreurs brutes côté BFF reste à vérifier dans l'epic de migration. |
+| m1 : `as unknown as Decision` avec faux ID (`validation.ts`) | **Corrigé** | `inscriptionProchaineSeance` accepte déjà un type structurel : le brouillon lui est passé tel quel, sans cast ni faux ID. Les autres `as unknown as` (api, assistant, front) restent, hors périmètre. |
+| m6 : journaux hors journal structuré, non assainis | **Corrigé en partie** | `routes-aide.ts`, `chat.ts`, `serveur.ts` (`journalAccesJson`), `main.ts` (diagnostic jeton) de l'API et `main.ts`, `serveur.ts` du MCP passent par `assainirChampsJournal`. Tests : courriel et jeton masqués, route sans chaîne de requête. Reporté : un journal unique injecté partout. |
+| m4 : `chiffrage_non_ferme` et RG-GAT-03 | **Documenté, non corrigé** | La spec (RG-GAT-03, « chiffrage non fermé sur les 2 trimestres qui suivent la porte B ») ne définit pas ce qu'est un chiffrage « fermé » calculé (charge des lots placés ? confiance ?). Pas de règle sans ambiguïté : arbitrage métier requis avant de dériver l'attendu. |
+| M2 : RG-DEC-01 (décision acceptée modifiable) | **Non touché** | Arbitrage métier attendu : fermer l'édition dès `acceptee`, ou corriger l'ADR du registre. Les deux ADR (`registre-des-decisions-et-portefeuilles`, `id-decisions-et-instances`) se contredisent toujours. |
+
+**Reportés** (constats structurants, hors mission) : m2 (entrée non validée castée en ID avant le contrôle d'accès), m3 (porteur sans périmètre de portefeuille sur scénarios, squads et lots), m5 (justification de surcharge transverse non obligatoire), m7 (cache et limite stricte de la licence), m8 (export du référentiel en base64 JSON en mémoire), m9 (détail d'erreur d'adaptateur dans le journal, déjà assaini par le journal structuré mais pas pour un chemin court), i1 à i5.
+
+### 7.2 Retours Sonar (811 issues : 500 + 311)
+
+Règle d'or tenue : aucun test n'a changé de résultat attendu, aucun `NOSONAR`, aucune règle lint désactivée. Les numéros de ligne de l'export ne correspondent pas toujours au code actuel (l'analyse porte sur un état antérieur) : chaque issue a été revérifiée sur le contenu.
+
+| Règle | Signalées | Traitées | Remarque |
+|---|---|---|---|
+| S2699 (test sans assertion) | 1 | 1 | assertion sur les portefeuilles lus |
+| S2871 (`sort` sans comparateur) | 20 | 20 | comparateur `(x, y) => Number(x > y) - Number(x < y)` : même ordre que le tri par défaut ; 6 occurrences non signalées traitées aussi |
+| S6959 (`reduce` sans valeur initiale) | 5 | 5 | `periodeEnglobante` (domaine) et valeur initiale |
+| S3923 (branche identique) | 1 | 1 | fonction identité supprimée, rendu inchangé (la logique « voulue » n'est pas déterminable : aucun libellé de statut ne devait être traduit) |
+| S7781 (`replaceAll`) | 54 | 54 | expressions globales seulement |
+| S7776 (`Set`) | 16 | 16 | |
+| S7764 (`globalThis`) | 25 | 25 | `globalThis.window`, même objet |
+| S7735 (condition négative) | 38 | 21 | les imbrications de ternaires sont laissées (S3358) |
+| S7755 (`.at(-1)`) | 13 | 13 | |
+| S6582 (chaînage optionnel) | 22 | 7 | les autres changeraient la lecture d'un `undefined` |
+| S7780 (`String.raw`) | 19 | 17 | non traités : chaînes avec `\u${...}` (échappement invalide en gabarit étiqueté) |
+| S4325 (assertion inutile) | 47 | 47 | détectées par `no-unnecessary-type-assertion` (73 assertions retirées au total), typecheck vert |
+| S3863 (import en double) | 18 | 18 | |
+| S4043, S7750, S6606, S7744, S7773, S7718 | 15 | 14 | S4043 : `toSorted`, `toReversed` ; `findLast` ; `??` |
+
+**Faux positifs ou sans objet** (non modifiés) :
+- S2187 (2 BLOCKER) : `depot-conversations-memoire.test.ts` et `memoire.test.ts` appellent des suites de contrat exportées (`contratDepotConversations`, `contratDepotObjets`, `contratIndex`, `contratDepotDocumentsFiges`) ; les tests existent à l'exécution. Pas de suppression.
+- `Web:ItemTagNotWithinContainerTagCheck` (2) : `Chiffre.vue` (`dt`) et `LigneDependance.vue` (`li`) sont des composants dont le parent fournit le `dl` ou la `ul` (`sante.vue`, `SectionDependances.vue`, `BlocDependancesNonTenues.vue`). HTML valide ; l'enveloppe par composant dupliquerait la liste.
+- S1128 (9) : imports signalés inutiles mais utilisés dans le code actuel (lint vert). S1854 (6) et S2681 (3) : variables et point-virgule de tête en réalité utilisés.
+- S4782 (14) : `x?: T | undefined` est exigé par `exactOptionalPropertyTypes`.
+- S7747 : `[...map.keys()]` copie volontairement avant suppression.
+
+**Non traités, par prudence** (aucun changement de comportement toléré) :
+- S3776 (102, complexité cognitive) et S2004 (13, imbrication de fonctions) : refactorisation de use cases et de requêtes, sans gain assez sûr pour cette passe. À planifier par module, avec les tests existants.
+- S3358 (178, ternaires imbriqués) : réécriture hors cas triviaux, laissée.
+- Web:S6819 (77, rôles ARIA) : `<output>`, `<fieldset>`, `<img>`, `<input>` changent l'affichage par défaut (en ligne, bordures) et les sélecteurs CSS ; non équivalents sans comparaison visuelle. Web:S6842, S6845, S6822, S6821 (12) pour la même raison.
+- S4624 (32, gabarits imbriqués), S7743 (4), S2310 (2, compteur de boucle modifié dans le corps), S7763 (10, `export … from`), S7766 (6, `Math.min/max` sur des chaînes ou des trimestres), S7758 (14, `codePointAt`, `fromCodePoint` : changerait les empreintes et octets au-delà du plan de base), S7784 (`structuredClone` change le traitement de `undefined`), S7761 (`dataset` : `null` devient `undefined`, donc `Number(...)` change), S7778, S4138, S4144, S1871, S1994, S5843, S5869, S6564, S4323, S3735, S7765 (typage), S1135, `docker:S7020`.
+- Couverture et duplication Sonar : non fournies.
