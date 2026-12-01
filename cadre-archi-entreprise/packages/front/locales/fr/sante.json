@@ -1,0 +1,107 @@
+{
+  "titre": "Santé de l'outil",
+  "actualiser": "Actualiser",
+  "modele_inconnu": "Modèle inconnu",
+  "depuis_demarrage": "Mesures depuis le démarrage de l'API ({quand}) : elles repartent de zéro à chaque redémarrage.",
+  "mesures_inactives": "Aucun collecteur de mesures n'est branché sur cette instance.",
+  "aucune_alerte": "Aucune alerte : rien ne sort des seuils.",
+  "refuse_titre": "Page réservée à l'administrateur",
+  "refuse_texte": "La santé de l'outil n'est visible que de l'architecte (administrateur).",
+  "statut": {
+    "titre": "État général",
+    "ok": "En bonne santé",
+    "degrade": "Dégradé",
+    "critique": "Critique"
+  },
+  "gravite": {
+    "information": "Information",
+    "avertissement": "Avertissement",
+    "critique": "Critique"
+  },
+  "alerte": {
+    "requetes_lentes": "Requêtes lentes : 95 % répondent en {valeur} ms ou moins (seuil : {seuil} ms).",
+    "erreurs_serveur": "Erreurs serveur : {valeur} % des requêtes (seuil : {seuil} %).",
+    "ia_en_echec": "Appels à l'assistant en échec : {valeur} % (seuil : {seuil} %).",
+    "rendu_en_echec": "Génération de documents en échec : {valeur} échec(s) sur la période.",
+    "index_lent": "Reconstruction de l'index lente : {valeur} ms (seuil : {seuil} ms).",
+    "index_en_echec": "La dernière reconstruction de l'index a échoué.",
+    "fenetre_tronquee": "La mémoire des mesures est pleine : la période affichée est plus courte que celle demandée."
+  },
+  "fenetre": {
+    "libelle": "Période",
+    "f15": "15 dernières minutes",
+    "f60": "Dernière heure",
+    "f1440": "Dernières 24 heures"
+  },
+  "duree": {
+    "ms": "{n} ms",
+    "s": "{n} s",
+    "mediane": "Médiane",
+    "p95": "95e centile",
+    "max": "Maximum",
+    "moyenne": "Moyenne"
+  },
+  "vide": {
+    "titre": "Aucune mesure",
+    "texte": "Rien n'a encore été mesuré sur cette période."
+  },
+  "api": {
+    "titre": "Activité de l'API",
+    "requetes": "Requêtes",
+    "erreurs_serveur": "Erreurs serveur",
+    "erreurs_client": "Refus et erreurs de saisie",
+    "part": "{part} % des requêtes",
+    "routes": "Routes les plus lentes",
+    "col_route": "Route",
+    "col_n": "Nombre",
+    "col_5xx": "Erreurs serveur"
+  },
+  "ia": {
+    "titre": "Assistant",
+    "inactif": "Assistant inactif",
+    "inactif_texte": "Aucun fournisseur n'est configuré : l'outil fonctionne en mode dégradé, ce n'est pas une panne.",
+    "appels": "Appels",
+    "echecs": "Échecs",
+    "jetons_entree": "Jetons en entrée",
+    "jetons_sortie": "Jetons en sortie",
+    "col_modele": "Modèle"
+  },
+  "rendu": {
+    "titre": "Génération de documents",
+    "generations": "Générations",
+    "col_document": "Document",
+    "document": {
+      "schema": "Schéma d'architecture",
+      "dossier_pptx": "Dossier pptx",
+      "dossier_docx": "Dossier docx",
+      "dossier_porte": "Dossier de porte",
+      "note_arbitrage": "Note d'arbitrage",
+      "roadmap": "Roadmap",
+      "slide_decision": "Diapositive de décision",
+      "pack_revue": "Pack de revue"
+    }
+  },
+  "index": {
+    "titre": "Index",
+    "aucune": "Aucune reconstruction de l'index n'a été mesurée depuis le démarrage.",
+    "derniere": "Dernière reconstruction",
+    "objets": "Objets indexés",
+    "duree": "Durée",
+    "reconstructions": "Reconstructions",
+    "echecs": "{n} en échec"
+  },
+  "erreurs": {
+    "titre": "Erreurs",
+    "aucune_titre": "Aucune erreur",
+    "aucune_texte": "Aucune erreur n'a été enregistrée sur cette période.",
+    "col_source": "Origine",
+    "col_code": "Code",
+    "col_dernier": "Dernière",
+    "source": {
+      "requete": "Requête",
+      "ia": "Assistant",
+      "rendu": "Génération de documents",
+      "index": "Index"
+    }
+  }
+}
