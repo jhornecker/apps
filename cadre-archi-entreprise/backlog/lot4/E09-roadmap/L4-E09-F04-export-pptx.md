@@ -3,11 +3,12 @@
 **Epic** : L4-E09 · Roadmap  
 **Lot** : Lot 4 · Roadmap  
 **Périmètre** : Cœur (F03 : extension Capacité)  
+**Complément L5-E01b** : vue `capacitaire` exportable derrière l'extension (`docs/lld/L5-E01b-F02.md`).  
 **Chaîne d'agents** : refinement → architecte-lld → dev-back → audit  
 **Parallélisable** : oui  
 **Dépend de** : L4-E09-F01  
 **Référence spec** : `docs/spec-roadmap.md` › Écran : roadmap › Export  
-**Maquette** : `docs/maquettes/roadmap/05_roadmap_simplifiee.png` (= `07_roadmap_simplifiee.png`), `docs/maquettes/roadmap/06_roadmap_dependances.png` (= `08_roadmap_dependances.png`) ; `09_roadmap_capacitaire.png` relève de l'extension Capacité (F03, reportée)
+**Maquette** : `docs/maquettes/roadmap/05_roadmap_simplifiee.png` (= `07_roadmap_simplifiee.png`), `docs/maquettes/roadmap/06_roadmap_dependances.png` (= `08_roadmap_dependances.png`) ; `09_roadmap_capacitaire.png` relève de l'extension Capacité (F03, livrée par L5-E01b : 3e diapositive, extension active seulement)
 
 ## Story
 

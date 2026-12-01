@@ -178,7 +178,7 @@ export type EntreeCapaciteSquads = {
   readonly prets: readonly PretSquad[]
 }
 
-const gabaritDe = (e: Pick<EntreeCapaciteSquads, 'gabarits'>, code: string | null): GabaritSquad | null =>
+export const gabaritDe = (e: Pick<EntreeCapaciteSquads, 'gabarits'>, code: string | null): GabaritSquad | null =>
   (code === null ? undefined : e.gabarits.find((g) => g.code === code)) ?? e.gabarits[0] ?? null
 
 /** Capacité de chaque trimestre : enveloppe permanente + squads du scénario (prorata des mois) − squads prêtées, en personnes. */

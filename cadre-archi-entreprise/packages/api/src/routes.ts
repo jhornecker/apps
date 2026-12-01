@@ -23,7 +23,7 @@ import { corpsErreur, statutHttp } from './erreurs.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import { enregistrerRoutesChat } from './chat.ts'
 import { limiteStricte } from './limite.ts'
-import { SortieVueTransverse, SortieExportCapacite, SortieAnalyseImport, SortieApplicationImport, SortieVueLissage, SortiePlacementLisse, SortieDecisionLissage, SortieParametresCapacite, SortieCapaciteScenario, SortieComparaisonCapacite, SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieScenarios, SortieVueScenario, SortieVuePlanification, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieCapacitaireRoadmap, SortieCapacitaireSquads, SortieVueTransverse, SortieExportCapacite, SortieAnalyseImport, SortieApplicationImport, SortieVueLissage, SortiePlacementLisse, SortieDecisionLissage, SortieParametresCapacite, SortieCapaciteScenario, SortieComparaisonCapacite, SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieScenarios, SortieVueScenario, SortieVuePlanification, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -85,6 +85,8 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'proposerPlacementLisse', strict({ scenario: ScnId, squads: optionnel(z.number().int()), tolerance: optionnel(z.number().int()) }), SortiePlacementLisse, (c, e) => c.proposerPlacementLisse(e))
   commande(serveur, deps, 'proposerDecisionLissage', strict({ scenario: ScnId }), SortieDecisionLissage, (c, e) => c.proposerDecisionLissage(e), { bodyLimit: 4096, config: limiteStricte(10, 60_000) })
   lecture(serveur, deps, '/capacite/:scenario/transverse', z.object({ scenario: ScnId, annee: optionnel(z.coerce.number().int()) }), SortieVueTransverse, (c, e) => c.lireTransverse(e))
+  // Vues capacitaires de la planification (une ligne par squad) et de la roadmap (courbe par portefeuille) : lectures calculées du moteur, extension exigée
+  lecture(serveur, deps, '/capacite/:scenario/squads', z.object({ scenario: ScnId, annee: optionnel(z.coerce.number().int()) }), SortieCapacitaireSquads, (c, e) => c.lireCapacitaireSquads(e))
   commande(serveur, deps, 'definirSurchargeTransverse', strict({ id: IniId, equipe: CodeParametre, pourcentage: nul(z.number()), jours: nul(z.number()), justification: optionnel(z.string().max(300)) }), sortieObjet, (c, e) => c.definirSurchargeTransverse(e))
   commande(serveur, deps, 'retirerSurchargeTransverse', strict({ id: IniId, equipe: CodeParametre }), sortieObjet, (c, e) => c.retirerSurchargeTransverse(e))
   // Export et import xlsx de la campagne budgétaire : fichier en base64 dans la réponse (rien n'est stocké) ; le dépôt est plafonné comme l'import par gabarits
@@ -182,13 +184,15 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     return lu.success ? lu.data : z.NEVER
   })
   lecture(serveur, deps, '/roadmap', z.object({ selection: optionnel(selectionDeRequete), composition: optionnel(CmpId) }), SortieRoadmap, (c, e) => c.lireRoadmap(e))
+  // Vue capacitaire de la roadmap (extension Capacité) : même composition et même fenêtre que `/roadmap/vues`
+  lecture(serveur, deps, '/capacitaire/roadmap', z.object({ selection: optionnel(selectionDeRequete), composition: optionnel(CmpId), annee: optionnel(z.coerce.number().int().min(2000).max(2100)) }), SortieCapacitaireRoadmap, (c, e) => c.lireCapacitaireRoadmap(e))
   lecture(serveur, deps, '/roadmap/vues', z.object({
     selection: optionnel(selectionDeRequete), composition: optionnel(CmpId), annee: optionnel(z.coerce.number().int().min(2000).max(2100)), origine: optionnel(CodeParametre), maturite: optionnel(z.enum(MATURITES_CHIFFRAGE)), priorite: optionnel(Priorite),
   }), SortieVueRoadmap, (c, e) => c.lireRoadmapVues(e))
   // Export pptx de la roadmap (L4-E09-F04) : rend la même lecture que l'écran en fichier, base64 dans la réponse ; rien n'est écrit ni stocké
   commande(serveur, deps, 'exporterRoadmap', strict({
     selection: optionnel(z.array(SelectionPortefeuille).max(100)), composition: optionnel(CmpId), annee: optionnel(z.number().int().min(2000).max(2100)), origine: optionnel(CodeParametre), maturite: optionnel(z.enum(MATURITES_CHIFFRAGE)), priorite: optionnel(Priorite),
-    vues: optionnel(z.array(z.enum(['simplifiee', 'dependances'])).min(1).max(2)),
+    vues: optionnel(z.array(z.enum(['simplifiee', 'dependances', 'capacitaire'])).min(1).max(3)),
   }), SortieExportRoadmap, async (c, e) => {
     const r = await c.exporterRoadmap(e)
     return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r

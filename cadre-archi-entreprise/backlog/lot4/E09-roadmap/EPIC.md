@@ -10,7 +10,7 @@ La roadmap unique en lecture seule, composée des scénarios, avec ses vues simp
 | --- | --- | --- | --- |
 | L4-E09-F01 | Vue simplifiée agrégée par portefeuille | L4-E08-F02 | non |
 | L4-E09-F02 | Vue dépendances en plan de métro, correspondances, matrice des flux | L4-E09-F01, L4-E02-F02 | oui |
-| L4-E09-F03 | Vue capacitaire agrégée (**reportée au lot 5, après L5-E01-F02**) | L4-E09-F01, L5-E01-F02 | oui |
+| L4-E09-F03 | Vue capacitaire agrégée (**réalisée par L5-E01b**) | L4-E09-F01, L5-E01-F02 | oui |
 | L4-E09-F04 | Export pptx des vues | L4-E09-F01 | oui |
 
-**État** : F01, F02 et F04 réalisées (spec d'epic `docs/epics/L4-E09.md`) ; livre aussi les losanges de porte et le filtre de maturité du chiffrage reportés par L4-E10-F03. **F03 reportée au lot 5, après L5-E01-F02** : elle dépend du moteur de besoin (lot 5, non réalisé) et de l'extension Capacité ; une extension Capacité inactive ne laisse aucune trace à l'écran (vérifié par test : vue, export, lecture).
+**État** : F01 à F04 réalisées (spec d'epic `docs/epics/L4-E09.md` ; F03 et sa diapositive pptx : `docs/epics/L5-E01b-vues-capacitaires.md`) ; livre aussi les losanges de porte et le filtre de maturité du chiffrage reportés par L4-E10-F03. Une extension Capacité inactive ne laisse aucune trace (vue, export, lecture : tests automatisés).

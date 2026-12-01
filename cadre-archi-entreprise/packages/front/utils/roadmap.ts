@@ -84,13 +84,12 @@ export type VueRoadmapApi = {
   flux: { portefeuilles: readonly string[]; cellules: readonly { fournit: string; attend: string; n: number; nonTenues: number; tenues: number }[]; centre: { portefeuille: string; attend: readonly string[]; attendu: readonly string[] } | null }
 }
 
-export type VueRoadmapEcran = 'simplifiee' | 'dependances'
-/**
- * Vues offertes : Simplifiée et Dépendances. La vue Capacitaire relève de l'extension Capacité (lot 5, après L5-E01-F02) : elle n'est
- * pas dans cette liste, donc ni onglet ni libellé tant que l'extension n'existe pas (la maquette la montre parce que l'extension y est active).
- */
+/** `capacitaire` relève de l'extension Capacité : elle n'est offerte (et lue dans l'URL) que si l'extension est active. */
+export type VueRoadmapEcran = 'simplifiee' | 'dependances' | 'capacitaire'
+/** Vues offertes sans extension : Simplifiée et Dépendances (ni onglet ni libellé de capacité). */
 export const VUES_ROADMAP: readonly VueRoadmapEcran[] = ['simplifiee', 'dependances']
-export const estVueRoadmap = (v: unknown): v is VueRoadmapEcran => typeof v === 'string' && (VUES_ROADMAP as readonly string[]).includes(v)
+export const VUES_ROADMAP_AVEC_CAPACITE: readonly VueRoadmapEcran[] = [...VUES_ROADMAP, 'capacitaire']
+export const estVueRoadmap = (v: unknown, capacite = false): v is VueRoadmapEcran => typeof v === 'string' && ((capacite ? VUES_ROADMAP_AVEC_CAPACITE : VUES_ROADMAP) as readonly string[]).includes(v)
 
 // --- Géométrie ---------------------------------------------------------------------------------------------------------------
 

@@ -145,6 +145,37 @@ describe('API Capacité : export et import xlsx (F05) et transverses (F06)', () 
   })
 })
 
+describe('API Capacité : vues capacitaires de la planification et de la roadmap (L5-E01b)', () => {
+  it('une ligne par squad pour un scénario ; la courbe par portefeuille de la roadmap ; export pptx avec la vue capacitaire', async () => {
+    const h = await demarrer(['architecture', 'capacite'])
+    const scn = await monter(h)
+    await h.post('definirChargeInitiative', { id: 'INI-001', chargeJh: 1000 })
+    await h.post('placerLot', { id: scn, lot: 'INI-001-L1', debut: '2027-T1', duree: 4 })
+    const s = await h.get(`/capacite/${scn}/squads`, 'lecteur')
+    expect(s.statusCode).toBe(200)
+    expect(s.json().repartition.lignes.map((l: { code: string }) => l.code)).toEqual(['S1', 'S2'])
+    expect(s.json().repartition.lignes[0].blocs[0]).toMatchObject({ cle: 'INI-001-L1', initiative: 'INI-001' })
+    expect(s.json().verdict).toMatch(/nominal|etendu|ne_rentre_pas/)
+    const r = await h.get(`/capacitaire/roadmap?selection=digital:${scn}`, 'lecteur')
+    expect(r.statusCode).toBe(200)
+    expect(r.json().bandes[0]).toMatchObject({ portefeuille: 'digital', source: { type: 'scenario', id: scn } })
+    expect(r.json().bandes[0].vue.trimestres).toHaveLength(8)
+    expect(r.json().transverse.equipes[0]).toMatchObject({ code: 'archi' })
+    expect((await h.get(`/capacite/${scn}/squads?annee=abc`)).statusCode).toBe(400)
+    expect((await h.get('/capacitaire/roadmap?selection=pas-valide')).statusCode).toBe(400)
+    const ex = await h.post('exporterRoadmap', { vues: ['capacitaire'] })
+    expect(ex.statusCode).toBe(200)
+  })
+  it('extension inactive : refus 422 des deux lectures, la vue capacitaire n’est pas exportable (400)', async () => {
+    const h = await demarrer(['architecture'])
+    const scn = await monter(h)
+    expect((await h.get(`/capacite/${scn}/squads`)).statusCode).toBe(422)
+    expect((await h.get('/capacitaire/roadmap')).statusCode).toBe(422)
+    expect((await h.post('exporterRoadmap', { vues: ['capacitaire'] })).statusCode).toBe(400)
+    expect((await h.post('exporterRoadmap', {})).statusCode).toBe(200)
+  })
+})
+
 describe('API Capacité : extension inactive, aucune trace', () => {
   it('refuse chaque use case (422), n’expose aucun champ de capacité dans les lectures, ni dans les portefeuilles', async () => {
     const actif = await demarrer(['architecture', 'capacite'])

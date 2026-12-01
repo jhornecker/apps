@@ -1,6 +1,6 @@
 import {
   anneeDeDepart, calculerCapacite, chargerLots, ChargeJh, fenetreDe, finEffective, IniId, LotIniId, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, parametresDuGabarit, PlacementScenario, SquadScenario, TailleMacro,
-  type Initiative, type InitiativeCapacite, type LotChiffre, type ParametragePortefeuilles, type Placement, type Portefeuille, type Result, type Scenario, type Trimestre, type VueCapacite,
+  type Initiative, type InitiativeCapacite, type LotChiffre, type PretSquad, type ParametragePortefeuilles, type Placement, type Portefeuille, type Result, type Scenario, type Trimestre, type VueCapacite,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -40,8 +40,11 @@ const appliquerHypotheses = (initiatives: readonly InitiativeCapacite[], h: z.in
     .map((i) => ({ ...poser(i, i.id), lots: i.lots.filter((l) => !exclus.has(l.id)).map((l) => poser(l, l.id)) }))
 }
 
+/** Ce que le calcul lit d'un scénario : un scénario réel, ou la composition « souhaitée » d'un portefeuille sans élu (sans squad, en brouillon). */
+export type ScenarioCapacite = Pick<Scenario, 'portefeuille' | 'placements' | 'squads' | 'statut'>
+
 export type ContexteCapacite = {
-  readonly scenario: Scenario
+  readonly scenario: ScenarioCapacite
   readonly portefeuille: Portefeuille | null
   readonly parametrage: ParametragePortefeuilles
   readonly annee: number
@@ -51,6 +54,8 @@ export type ContexteCapacite = {
   readonly placements: Readonly<Record<string, Placement>>
   readonly squads: Scenario['squads']
   readonly lots: readonly LotChiffre[]
+  /** Squads prêtées par ce portefeuille à d'autres (scénarios élus), qui se retranchent de sa capacité. */
+  readonly prets: readonly PretSquad[]
   readonly vue: VueCapacite
 }
 
@@ -67,7 +72,7 @@ const pretsDe = async (deps: DepsPortefeuilles, code: string, parametrage: Param
  * lecture commune de `lireCapacite`, de la comparaison, du lissage et de l'export. Aucun contrôle d'accès : l'appelant l'a fait.
  */
 export const contexteCapacite = async (
-  deps: DepsPortefeuilles & { horloge: { aujourdhui(): string } }, scenario: Scenario, options: { annee?: number | undefined; hypotheses?: Hypotheses | undefined } = {},
+  deps: DepsPortefeuilles & { horloge: { aujourdhui(): string } }, scenario: ScenarioCapacite, options: { annee?: number | undefined; hypotheses?: Hypotheses | undefined } = {},
 ): Promise<Result<ContexteCapacite, ErreurCommande>> => {
   const h = SchemaHypotheses.parse(options.hypotheses ?? {})
   const etat = await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))
@@ -91,6 +96,6 @@ export const contexteCapacite = async (
   })
   const annees = [...new Set([annee - 1, annee, annee + 1, annee + 2, ...Object.values(placements).map((p) => Number(p.debut.slice(0, 4)))])].sort((a, b) => a - b)
   const lots = chargerLots(initiatives, parametresDuGabarit(parametrage.parametresCaf, gabarits[0]), portefeuille?.accompagnementPct ?? null)
-  return ok({ scenario, portefeuille, parametrage, annee, annees, trimestres: fenetre.trimestres, initiatives, placements, squads, lots, vue })
+  return ok({ scenario, portefeuille, parametrage, annee, annees, trimestres: fenetre.trimestres, initiatives, placements, squads, lots, prets, vue })
 }
 

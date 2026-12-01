@@ -520,9 +520,87 @@ def test_roadmap_texte_hostile_ne_casse_pas_le_fichier() -> None:
 
 def test_roadmap_refuse_une_entree_inconnue_une_vue_inconnue_une_langue_inconnue_un_etat_inconnu() -> None:
     assert client.post("/rendu/roadmap", json={**ROADMAP, "inconnu": 1}).status_code == 422
-    assert client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["capacitaire"]}).status_code == 422
+    assert client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["autre"]}).status_code == 422
+    assert client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["capacitaire"]}).status_code == 422  # la vue exige ses faits
+    assert client.post("/rendu/roadmap", json={**ROADMAP, "capacite": CAPACITE}).status_code == 422  # des faits sans la vue : aucune trace
     assert client.post("/rendu/roadmap", json={**ROADMAP, "vues": []}).status_code == 422
     assert client.post("/rendu/roadmap", json={**ROADMAP, "langue": "xx"}).status_code == 422
     assert client.post("/rendu/roadmap", json={**ROADMAP, "etat": "autre"}).status_code == 422
     assert client.post("/rendu/roadmap", json={**ROADMAP, "fenetre": {"annee": 2027, "trimestres": []}}).status_code == 422
     assert client.post("/rendu/roadmap", json={**ROADMAP, "bandes": [{**ROADMAP["bandes"][0], "barres": [barre("INI-1", "x", "2027-T9", 1)]}]}).status_code == 422  # type: ignore[index]
+
+
+def capa_trimestres(besoins: list[float], nominal: float = 5.0, etendue: float = 7.0) -> list[dict[str, object]]:
+    return [{"trimestre": q, "besoin": b, "nominal": nominal, "etendue": etendue, "excedent": max(0.0, b - etendue)} for q, b in zip(TRIMESTRES, besoins, strict=True)]
+
+
+CAPACITE = {
+    "parametres": {"dev_nominal": 3, "dev_max": 5, "engagement_min_mois": 12},
+    "resume": {"squads": 4, "squads_an": 7.5, "cout_total": 5760000},
+    "bandes": [
+        {
+            "code": "digital", "libelle": "Digital", "source": "scenario", "scenario": "scénario B", "statut": "brouillon", "enveloppe": 1, "verdict": "ne_rentre_pas",
+            "trimestres": capa_trimestres([3, 4, 6, 9, 5, 5, 2, 1]),
+            "squads": [{"code": "D3", "debut": "2027-07", "fin": "2028-06", "fin_effective": "2028-06", "etat": "proposee"}],
+            "nouvelles": [{"debut": "2027-T4", "nombre": 1}],
+            "insights": [
+                {"code": "capa_ne_rentre_pas", "ton": "alerte", "params": {"portefeuille": "Digital", "trimestres": ["2027-T4"], "pic": 9}},
+                {"code": "capa_ajouter_squad", "ton": "info", "params": {"portefeuille": "Digital", "nombre": 1, "debut": "2027-T4"}},
+            ],
+        },
+        {
+            "code": "data", "libelle": "Data", "source": "souhaite", "enveloppe": None, "verdict": "nominal", "trimestres": capa_trimestres([2, 2, 2, 2, 2, 2, 2, 2]), "squads": [], "nouvelles": [],
+            "insights": [{"code": "capa_non_arbitre", "ton": "info", "params": {"portefeuille": "Data"}}, {"code": "capa_enveloppe_manquante", "ton": "alerte", "params": {"portefeuille": "Data"}}],
+        },
+    ],
+    "transverse": {
+        "equipes": [{"code": "archi", "libelle": "Architecture", "trimestres": [{"trimestre": q, "occupation": o, "niveau": n} for q, o, n in zip(TRIMESTRES, [0.5, 0.9, 1.4, 0.2, None, 0.0, 0.1, 0.1], ["vert", "orange", "rouge", "vert", "vert", "vert", "vert", "vert"], strict=True)]}],
+        "insights": [{"equipe": "archi", "trimestre": "2027-T3", "pourcentage": 140, "niveau": "rouge", "demarrent": 4}],
+    },
+}
+
+
+def test_roadmap_capacitaire_une_diapositive_avec_courbe_squads_lecture_et_transverse() -> None:
+    r = client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["capacitaire"], "capacite": CAPACITE})
+    assert r.status_code == 200
+    prs = Presentation(BytesIO(r.content))
+    assert len(prs.slides) == 1
+    noms = {f.name: f for f in prs.slides[0].shapes}
+    # Une bande par portefeuille, les segments de chaque trimestre et le plafond sont des formes natives nommées
+    assert {"capa-bande-digital", "capa-bande-data", "capa-digital-2027-T4-hors-capacite", "capa-digital-2027-T4-extension", "capa-digital-2027-T1-inoccupe", "capa-digital-2027-T1-plafond", "etat-roadmap"} <= set(noms)
+    assert "capa-data-2027-T1-hors-capacite" not in noms
+    tout = "\n".join(textes(r.content))
+    for attendu in (
+        "vue capacitaire", "Roadmap simulée", "Règles de dimensionnement : squad nominale 3 dev · extension jusqu'à 5 dev", "engagement minimum 12 mois",
+        "4 squads · 7,5 squads-an sur 2 ans · coût projeté 5 760 000 €", "Enveloppe 1 squad(s)", "Enveloppe non renseignée", "Ne rentre pas",
+        "Digital : ne rentre pas (T4 2027), pic de 9 personnes", "Digital : ajouter 1 squad(s) pour un an dès T4 2027", "Data non arbitré : besoin estimé sur les dates souhaitées",
+        "D3 proposée 2027-07 → 2028-06", "1 squad(s) proposée(s) dès T4 2027", "Lecture du capacitaire", "Ressources transverses", "140 %",
+    ):
+        assert attendu in tout, attendu
+    assert "capacite" not in tout.lower().replace("capacité", "")
+
+
+def test_roadmap_capacitaire_s_ajoute_aux_autres_vues_dans_l_ordre_et_sans_equipe_transverse() -> None:
+    sans = {**CAPACITE, "transverse": {"equipes": [], "insights": []}, "bandes": []}
+    r = client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["simplifiee", "dependances", "capacitaire"], "capacite": sans})
+    assert r.status_code == 200
+    prs = Presentation(BytesIO(r.content))
+    assert len(prs.slides) == 3
+    dernier = "\n".join(f.text_frame.text for f in prs.slides[2].shapes if f.has_text_frame)
+    assert "Aucun portefeuille à afficher." in dernier and "Aucune équipe transverse paramétrée." in dernier
+
+
+def test_roadmap_sans_vue_capacitaire_aucune_diapositive_ni_texte_de_capacite() -> None:
+    r = client.post("/rendu/roadmap", json=ROADMAP)
+    assert len(Presentation(BytesIO(r.content)).slides) == 2
+    tout = "\n".join(textes(r.content)).lower()
+    assert "squad" not in tout and "capacitaire" not in tout and "ressources transverses" not in tout
+
+
+def test_roadmap_capacitaire_refuse_les_faits_hors_bornes() -> None:
+    mauvais = {**CAPACITE, "bandes": [{**CAPACITE["bandes"][0], "verdict": "autre"}]}  # type: ignore[index]
+    assert client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["capacitaire"], "capacite": mauvais}).status_code == 422
+    inconnu = {**CAPACITE, "extra": 1}
+    assert client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["capacitaire"], "capacite": inconnu}).status_code == 422
+    squad = {**CAPACITE, "bandes": [{**CAPACITE["bandes"][0], "squads": [{"code": "../x", "debut": "2027-07", "fin": "2028-06", "fin_effective": "2028-06", "etat": "proposee"}]}]}  # type: ignore[index]
+    assert client.post("/rendu/roadmap", json={**ROADMAP, "vues": ["capacitaire"], "capacite": squad}).status_code == 422
