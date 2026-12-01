@@ -7,7 +7,9 @@ import PanneauScenario from '~/components/scenarios/PanneauScenario.vue'
 
 /** Scénarios : la liste par portefeuille avec les placements du scénario ouvert, et la composition de la roadmap avec son état. */
 const { t } = useI18n()
-const onglet = ref('scenarios')
+const route = useRoute()
+// `?onglet=composition` : l'écran de planification (L4-E04) y envoie pour comparer à un cliché.
+const onglet = ref(route.query['onglet'] === 'composition' ? 'composition' : 'scenarios')
 const ouvert = ref<string | undefined>(undefined)
 const liste = ref<InstanceType<typeof ListeScenarios> | null>(null)
 const onglets = [

@@ -1,5 +1,5 @@
-import type { CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
-import { DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille, Cliche, ClicheId, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, PieceJointe } from '@cadre/domaine'
+import type { VuePlanification, CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
+import { DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille, Cliche, ClicheId, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, CODES_INSIGHT, PieceJointe } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -157,6 +157,35 @@ export const SortieVueScenario = z.object({
   modifiable: z.boolean(),
   election: z.object({ decision: DecisionId, statut: z.string() }).nullable(),
 })
+
+// --- Planification (L4-E04) -----------------------------------------------------------------------------------------------------
+const CodeAlerteScenario = z.enum(ALERTES_SCENARIO)
+const Insight = z.object({
+  code: z.enum(CODES_INSIGHT),
+  ton: z.enum(['ok', 'neutre', 'info', 'alerte']),
+  params: z.record(z.string(), z.union([z.string(), z.number(), z.array(z.string())])),
+})
+const Occupation = z.object({ enParallele: z.array(z.number().int()), livraisons: z.array(z.number().int()) })
+export const SortieVuePlanification = z.object({
+  scenario: z.object({ id: ScnId, titre: z.string(), statut: StatutScenario, portefeuille: z.string(), eluPar: DecisionId.nullable() }),
+  modifiable: z.boolean(),
+  fenetre: z.object({ annee: z.number().int(), trimestres: z.array(Trimestre), annees: z.array(z.number().int()) }),
+  initiatives: z.array(z.object({
+    initiative: IniId, titre: z.string(), origine: z.string().nullable(), debut: Trimestre, duree: z.number().int(), fin: Trimestre, souhaite: Trimestre.nullable(), ligne: z.number().int(),
+    lots: z.array(z.object({ cle: z.string(), debut: Trimestre, duree: z.number().int() })), alertes: z.array(CodeAlerteScenario), nonTenu: z.enum(NIVEAUX_ALERTE).nullable(), horsFenetre: z.boolean(),
+  })),
+  lots: z.array(z.object({
+    cle: z.string(), initiative: IniId, titreInitiative: z.string(), titreLot: z.string().nullable(), implicite: z.boolean(), origine: z.string().nullable(),
+    debut: Trimestre, duree: z.number().int(), fin: Trimestre, alertes: z.array(CodeAlerteScenario), nonTenu: z.enum(NIVEAUX_ALERTE).nullable(),
+  })),
+  lignes: z.number().int(),
+  bac: z.array(z.object({ cle: z.string(), initiative: IniId, titreInitiative: z.string(), titreLot: z.string().nullable(), implicite: z.boolean(), origine: z.string().nullable(), souhaite: Trimestre.nullable(), duree: z.number().int() })),
+  occupation: z.object({ initiatives: Occupation, lots: Occupation }),
+  insights: z.object({ bandeau: z.array(Insight), lecture: z.array(Insight) }),
+  alertes: z.array(z.object({ code: CodeAlerteScenario, lot: z.string() })),
+  etatRoadmap: z.enum(ETATS_ROADMAP).nullable(),
+  election: z.object({ decision: DecisionId, statut: z.string() }).nullable(),
+}) satisfies z.ZodType<VuePlanification>
 
 // --- Compositions et état de la roadmap (L4-E08-F02) -------------------------------------------------------------------------
 const Placement = z.object({ lot: z.string(), debut: Trimestre, duree: z.number().int() })
