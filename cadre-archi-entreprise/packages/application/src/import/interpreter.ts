@@ -131,8 +131,8 @@ export const interpreter = (type: TypePrepare, brut: Readonly<Record<string, str
         else if (schema.safeParse(v).success) ids.push(v)
         else valide = false
       }
-      if (!valide) erreurs.push({ colonne: c.cle, code: 'id_invalide' })
-      else for (const cible of ids) liens.push({ type: c.lien.type, cible, ...c.lien.attributs } as Lien)
+      if (valide) for (const cible of ids) liens.push({ type: c.lien.type, cible, ...c.lien.attributs } as Lien)
+      else erreurs.push({ colonne: c.cle, code: 'id_invalide' })
       continue
     }
     const lu = lireColonne(c, texte, type)
@@ -141,9 +141,8 @@ export const interpreter = (type: TypePrepare, brut: Readonly<Record<string, str
       continue
     }
     if (c.cle === 'id') continue
-    if (c.lien !== undefined) {
-      for (const cible of lu.valeur as string[]) liens.push({ type: c.lien.type, cible, ...c.lien.attributs } as Lien)
-    } else champs[c.cle] = lu.valeur
+    if (c.lien === undefined) champs[c.cle] = lu.valeur
+    else for (const cible of lu.valeur as string[]) liens.push({ type: c.lien.type, cible, ...c.lien.attributs } as Lien)
   }
   const id = idAttribue ? '' : (brut['id'] ?? '').trim()
   // Cohérence de l'ID d'une règle avec sa famille (`REG-DON-01` ↔ `donnees`).

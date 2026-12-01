@@ -36,13 +36,16 @@ export default defineEventHandler(async (event) => {
   // côté BFF ; l'API, elle, mène le tour à terme et l'enregistre (reprise par la lecture de la conversation).
   const client = new AbortController()
   if (flux) event.node.res.on('close', () => { if (!event.node.res.writableFinished) client.abort() })
-  const delaiAmont = flux ? Number(config.delaiChatMs) : event.method === 'POST' && (getRouterParam(event, 'chemin') ?? '').startsWith('commandes/') ? Number(config.delaiCommandesMs) : Number(config.delaiApiMs)
+  let delaiAmont: number
+  if (flux) delaiAmont = Number(config.delaiChatMs)
+  else if (event.method === 'POST' && (getRouterParam(event, 'chemin') ?? '').startsWith('commandes/')) delaiAmont = Number(config.delaiCommandesMs)
+  else delaiAmont = Number(config.delaiApiMs)
   let reponse: Response
   try {
     reponse = await fetch(cible, {
       method: event.method,
       headers: construireEntetesAmont(req.entete, acces.jeton),
-      ...(corps !== undefined ? { body: new Uint8Array(corps) } : {}),
+      ...(corps === undefined ? {} : { body: new Uint8Array(corps) }),
       redirect: 'manual',
       signal: flux ? AbortSignal.any([AbortSignal.timeout(delaiAmont), client.signal]) : AbortSignal.timeout(delaiAmont),
     })

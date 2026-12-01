@@ -63,7 +63,7 @@ watch(peut, (v) => { if (v) void chargerLots() }, { immediate: true })
 
 const base64 = (octets: Uint8Array): string => {
   let s = ''
-  for (let i = 0; i < octets.length; i += 0x8000) s += String.fromCharCode(...octets.subarray(i, i + 0x8000))
+  for (let i = 0; i < octets.length; i += 0x8000) s += String.fromCodePoint(...octets.subarray(i, i + 0x8000))
   return btoa(s)
 }
 const encoder = async (f: File): Promise<{ nom: string; contenuBase64: string }> => ({ nom: f.name, contenuBase64: base64(new Uint8Array(await f.arrayBuffer())) })

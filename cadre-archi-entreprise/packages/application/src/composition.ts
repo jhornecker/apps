@@ -25,7 +25,7 @@ import { creerCliche } from './commandes/cliches.ts'
 import { listerCliches, lireCliche, comparerAvecCliche } from './requetes/cliches.ts'
 import { lireRoadmap, listerCompositions } from './requetes/compositions.ts'
 import type { DepotDocumentsFiges } from './ports/depot-documents-figes.ts'
-import type { Cliche, Composition } from '@cadre/domaine'
+import type { Cliche, Composition, FournisseurTranscription } from '@cadre/domaine'
 import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.ts'
 import { listerLots } from './requetes/lots.ts'
 import { definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario, definirSurchargeTransverse, retirerSurchargeTransverse } from './commandes/capacite.ts'
@@ -91,6 +91,7 @@ import { lireJurisprudence } from './requetes/jurisprudence.ts'
 import { proposerDecisionsComparables } from './commandes/jurisprudence-assistant.ts'
 import { lireSchema } from './requetes/schema.ts'
 import { creerRegistre } from './chat/registre.ts'
+import { extensionsActives } from './extensions.ts'
 import type { DepsChat } from './chat/deps.ts'
 import { creerConversation, envoyerMessage, supprimerConversation } from './commandes/chat.ts'
 import { deposerFichierChat } from './commandes/chat-fichier.ts'
@@ -99,7 +100,6 @@ import { OUTILS_CREATION } from './chat/outils-creation.ts'
 import { lireConversation, lireEtatChat, listerConversations } from './requetes/chat.ts'
 import { consulterConnaissance } from './requetes/connaissance.ts'
 import type { BaseConnaissance } from './ports/connaissance.ts'
-import type { FournisseurTranscription } from '@cadre/domaine'
 import type { RenduDocuments } from './ports/rendu-documents.ts'
 import type { StockageDocuments } from './ports/stockage-documents.ts'
 import type { EcrivainClasseur } from './ports/import.ts'
@@ -114,7 +114,7 @@ export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsCh
 export const composerUseCases = (deps: DepsApplication) => {
   const base = composerBase(deps)
   // Le registre d'outils du chat s'appuie sur les use cases composés pour **cette** identité : même rôle, même contrôle d'accès.
-  const registre = creerRegistre(base)
+  const registre = creerRegistre(base, extensionsActives(deps))
   return {
     ...base,
     // Chat assistant (L3-E01)

@@ -43,7 +43,7 @@ export type LotsInitiative = {
   readonly scenario: ScnId | null
 }
 
-const FINALS = ['cloturee', 'abandonnee']
+const FINALS: ReadonlySet<string> = new Set(['cloturee', 'abandonnee'])
 
 /**
  * Lots d'une initiative et leur consolidation (RG-LOT-04), lus dans l'index. Les périodes viennent des placements du scénario élu du
@@ -90,7 +90,7 @@ export const lireLotsInitiative =
     return ok({
       initiative: objet.id,
       etape: objet.statut,
-      modifiable: roleSurObjet(objet, acces.valeur) && !FINALS.includes(objet.statut),
+      modifiable: roleSurObjet(objet, acces.valeur) && !FINALS.has(objet.statut),
       lots,
       consolidation,
       scenario: elu?.id ?? null,

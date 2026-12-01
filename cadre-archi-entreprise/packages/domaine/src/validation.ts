@@ -161,13 +161,19 @@ export const scoreAttendus = (attendus: readonly string[], saisis: readonly Atte
 export const statutAttendu = (code: string, saisis: readonly AttenduPorte[], derives: Readonly<Record<string, StatutAttendu>> = {}): StatutAttendu =>
   derives[code] ?? saisis.find((a) => a.code === code)?.statut ?? 'non_demarre'
 
+/** Donnée fournie, partiellement renseignée ou absente. */
+const statutDonnee = (fournie: boolean, partielle: boolean): StatutAttendu => {
+  if (fournie) return 'fourni'
+  return partielle ? 'partiel' : 'non_demarre'
+}
+
 /** Attendus qui se déduisent des données de l'initiative (calculés par du code, non déclarables à la main). */
 export const attendusDerives = (
   initiative: { readonly valeur: { readonly valeurAttendue: string | null; readonly cout: unknown }; readonly complexite: string | null; readonly complexiteProposee: string | null; readonly portefeuille: string | null; readonly origine: string | null; readonly lots: readonly unknown[] },
 ): Readonly<Record<string, StatutAttendu>> => ({
-  valeur: initiative.valeur.valeurAttendue !== null ? 'fourni' : initiative.valeur.cout !== null ? 'partiel' : 'non_demarre',
-  complexite: initiative.complexite !== null ? 'fourni' : initiative.complexiteProposee !== null ? 'partiel' : 'non_demarre',
-  portefeuille_origine: initiative.portefeuille !== null && initiative.origine !== null ? 'fourni' : initiative.portefeuille !== null || initiative.origine !== null ? 'partiel' : 'non_demarre',
+  valeur: statutDonnee(initiative.valeur.valeurAttendue !== null, initiative.valeur.cout !== null),
+  complexite: statutDonnee(initiative.complexite !== null, initiative.complexiteProposee !== null),
+  portefeuille_origine: statutDonnee(initiative.portefeuille !== null && initiative.origine !== null, initiative.portefeuille !== null || initiative.origine !== null),
   lots: initiative.lots.length > 0 ? 'fourni' : 'non_demarre',
 })
 
@@ -219,12 +225,33 @@ export type ContexteAlertesValidation = {
 const indexTrimestre = (t: string): number => Number(t.slice(0, 4)) * 4 + Number(t.slice(6, 7)) - 1
 const trimestreDe = (d: DateIso): string => `${d.slice(0, 4)}-T${String(Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1)}`
 
+/** Nombre de trimestres qui suivent la porte B pendant lesquels un budget non donné lève l'alerte (RG-GAT-03). */
+export const TRIMESTRES_CHIFFRAGE_APRES_PORTE_B = 2
+
+const dateIsoValide = (d: string): boolean => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false
+  const t = new Date(Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))))
+  return t.toISOString().slice(0, 10) === d
+}
+
+/**
+ * Chiffrage non fermé (RG-GAT-03) : la porte B fige un budget. Le chiffrage est fermé quand la porte B est franchie et que le budget
+ * (coût de l'initiative, `valeur.cout`) est donné. L'alerte vaut de la date franchie de la porte B (`franchieLe`) jusqu'à la fin du
+ * 2e trimestre qui suit le trimestre de franchissement. Date franchie ou date du jour absente ou invalide : pas d'alerte (rien ne bloque).
+ */
+export const chiffrageNonFerme = (initiative: InitiativeAlertable, aujourdhui: DateIso): boolean => {
+  const b = initiative.portes.b
+  if (!porteFranchie(b) || b.franchieLe === null || initiative.valeur.cout !== null) return false
+  if (!dateIsoValide(b.franchieLe) || !dateIsoValide(aujourdhui) || compareDatesIso(aujourdhui, b.franchieLe) < 0) return false
+  return indexTrimestre(trimestreDe(aujourdhui)) <= indexTrimestre(trimestreDe(b.franchieLe)) + TRIMESTRES_CHIFFRAGE_APRES_PORTE_B
+}
+
 const porteTranchee = (p: Pick<PorteInitiative, 'issue'>): boolean => p.issue !== null
 
 /**
  * Alertes de validation d'une initiative (RG-GAT-01 à 03), calculées à la lecture, jamais stockées, jamais bloquantes :
  * - rouge : porte B prévue, présentée ou franchie sans avis d'architecture accepté (RG-GAT-02) ;
- * - orange : chiffrage non fermé autour de la porte B ; lot en construction avant la porte B ; attendus incomplets à moins d'un
+ * - orange : budget non donné dans les 2 trimestres qui suivent la porte B franchie ; lot en construction avant la porte B ; attendus incomplets à moins d'un
  *   mois de la séance prévue ; cycle avancé sans décision de porte (RG-GAT-01) ; complexité proposée non validée.
  */
 export const alertesValidation = (initiative: InitiativeAlertable, contexte: ContexteAlertesValidation): readonly AlerteValidation[] => {
@@ -236,7 +263,7 @@ export const alertesValidation = (initiative: InitiativeAlertable, contexte: Con
   const bFranchie = porteBAtteinte(initiative)
 
   if (bConcernee && pb.prerequis === 'avis_architecture' && b.avisArchi === null) alertes.add('porte_b_sans_avis')
-  if (bConcernee && pb.attendus.includes('chiffrage_ferme') && statutAttendu('chiffrage_ferme', b.attendus, derives) !== 'fourni') alertes.add('chiffrage_non_ferme')
+  if (chiffrageNonFerme(initiative, contexte.aujourdhui)) alertes.add('chiffrage_non_ferme')
   if (!bFranchie && initiative.lots.some((l) => l.statut === 'en_cours')) alertes.add('lot_avant_porte_b')
   if (!bFranchie && b.prevue !== null && contexte.debutsLots !== undefined) {
     const limite = indexTrimestre(trimestreDe(b.prevue))
@@ -266,8 +293,11 @@ export const MATURITES_CHIFFRAGE = ['indicative', 'macro', 'fermee'] as const
 export type MaturiteChiffrage = (typeof MATURITES_CHIFFRAGE)[number]
 
 /** Indicative avant la porte A, macro (± 30 % par défaut) entre A et B, fermée après la porte B sur la période chiffrée. */
-export const maturiteChiffrage = (initiative: Pick<SurValidation, 'portes'>): MaturiteChiffrage =>
-  porteFranchie(initiative.portes.b) ? 'fermee' : porteFranchie(initiative.portes.a) ? 'macro' : 'indicative'
+export const maturiteChiffrage = (initiative: Pick<SurValidation, 'portes'>): MaturiteChiffrage => {
+  if (porteFranchie(initiative.portes.b)) return 'fermee'
+  if (porteFranchie(initiative.portes.a)) return 'macro'
+  return 'indicative'
+}
 
 /** Marqueur de porte pour la roadmap : losange plein si franchie, vide si prévue (consommé par L4-E09-F01). */
 export type LosangePorte = { readonly porte: CodePorte; readonly etat: 'franchie' | 'prevue'; readonly date: DateIso }

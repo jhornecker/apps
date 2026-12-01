@@ -38,11 +38,16 @@ const texteCellule = (fournit: string, attend: string): string => {
   if (fournit === attend) return t('roadmap.flux.diagonale')
   const c = cellule(fournit, attend)
   if (c === undefined) return t('roadmap.flux.zero')
-  return c.nonTenues > 0 ? t('roadmap.flux.cellule_non_tenue', { n: c.n }) : c.tenues === c.n ? t('roadmap.flux.cellule_tenue', { n: c.n }) : t('roadmap.flux.cellule_autre', { n: c.n })
+  if (c.nonTenues > 0) return t('roadmap.flux.cellule_non_tenue', { n: c.n })
+  if (c.tenues === c.n) return t('roadmap.flux.cellule_tenue', { n: c.n })
+  return t('roadmap.flux.cellule_autre', { n: c.n })
 }
 const tonCellule = (fournit: string, attend: string): string => {
   const c = fournit === attend ? undefined : cellule(fournit, attend)
-  return c === undefined ? '' : c.nonTenues > 0 ? 'rouge' : c.tenues === c.n ? 'vert' : ''
+  if (c === undefined) return ''
+  if (c.nonTenues > 0) return 'rouge'
+  if (c.tenues === c.n) return 'vert'
+  return ''
 }
 const phrase = computed(() => props.phraseCentre === null ? '' : texteInsight(props.phraseCentre, { t: (cle, params, plural) => (plural === undefined ? t(cle, params ?? {}) : t(cle, params ?? {}, plural)), trimestre: props.libelleTrimestre, portefeuille: props.libellePortefeuille }))
 </script>

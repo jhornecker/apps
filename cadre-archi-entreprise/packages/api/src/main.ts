@@ -11,7 +11,7 @@ import { RenduDocumentsHttp } from '@cadre/adaptateur-rendu'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { creerSourcesTranscriptions } from '@cadre/adaptateur-transcriptions'
 import { EcrivainXlsx, FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
-import { Cliche, Composition, TYPES_OBJET, type Objet } from '@cadre/domaine'
+import { assainirChampsJournal, Cliche, Composition, TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
 import { horlogeSysteme } from './horloge.ts'
 import { demarrerPlanificateur } from './planificateur.ts'
@@ -26,7 +26,9 @@ try {
 
   // Composition des adaptateurs : c'est le seul endroit qui les connaît.
   // Observabilité (L5-E02) : journal JSON sur la sortie standard, mesures en mémoire du processus ; posés autour des adaptateurs par décoration.
-  const ecrireLigne = (ligne: string): void => void process.stdout.write(`${ligne}\n`)
+  const ecrireLigne = (ligne: string): void => {
+    process.stdout.write(`${ligne}\n`)
+  }
   const journal = new JournalJson({ sortie: ecrireLigne, maintenant: () => horlogeSysteme.maintenant(), niveauMin: configuration.niveauJournal })
   const observatoire = new ObservatoireProcessus({ maintenant: () => horlogeSysteme.maintenant() })
   const telemetrie = { mesures: observatoire, journal, horloge: horlogeSysteme }
@@ -108,7 +110,7 @@ try {
       },
       // Diagnostic des jetons : revendications décodées et raison du refus, jamais le jeton. Développement seulement :
       // sans effet dès que NODE_ENV=production (l'image Docker le fixe).
-      { ...(diagnosticJetonActif() ? { diagnostic: (d) => console.warn(JSON.stringify({ evenement: 'diagnostic_jeton', ...d })) } : {}) },
+      { ...(diagnosticJetonActif() ? { diagnostic: (d) => console.warn(JSON.stringify(assainirChampsJournal({ evenement: 'diagnostic_jeton', ...d }))) } : {}) },
     ),
     debit: configuration.debit,
     application,

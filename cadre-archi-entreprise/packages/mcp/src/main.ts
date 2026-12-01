@@ -5,7 +5,7 @@ import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-confi
 import { DepotFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
-import { TYPES_OBJET, type DateIso, type Objet } from '@cadre/domaine'
+import { assainirChampsJournal, TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { fabriqueRegistre } from './composition.ts'
 import { ErreurDemarrageMcp, evenementDemarrage, lireConfigurationMcp } from './configuration.ts'
 import { outilsExposes } from './outils.ts'
@@ -14,9 +14,9 @@ import { creerServeurMcp } from './serveur.ts'
 
 const horloge: Horloge = {
   maintenant: () => new Date().toISOString(),
-  aujourdhui: () => new Date().toISOString().slice(0, 10) as DateIso,
+  aujourdhui: () => new Date().toISOString().slice(0, 10),
 }
-const journalAcces: JournalAcces = { refus: (r) => console.warn(JSON.stringify({ evenement: 'acces_refuse', ...r })) }
+const journalAcces: JournalAcces = { refus: (r) => console.warn(JSON.stringify(assainirChampsJournal({ evenement: 'acces_refuse', ...r }))) }
 
 try {
   const source = new ConfigurationComposee([new ConfigurationEnv(process.env)])

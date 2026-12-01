@@ -44,7 +44,7 @@ const conteneur = ref<HTMLElement | null>(null)
 const champ = ref<HTMLInputElement | null>(null)
 
 type Choix = Reference & { fixe?: true }
-const normaliser = (v: string): string => v.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
+const normaliser = (v: string): string => v.normalize('NFD').replaceAll(/\p{Diacritic}/gu, '').toLowerCase().trim()
 const libelleFixe = (v: string): string => (te(`reference.fixe.${v}`) ? t(`reference.fixe.${v}`) : v)
 /** Valeurs fixes qui correspondent à la saisie : proposées d'emblée, sans attendre le serveur. */
 const fixesVisibles = computed<readonly Choix[]>(() => {
@@ -78,7 +78,7 @@ const resoudre = async (id: string): Promise<void> => {
   texte.value = id
   await chercher(id)
   const trouve = suggestionExacte(id, suggestions.value)
-  if (trouve !== undefined && props.modelValue.toUpperCase() === trouve.id.toUpperCase()) {
+  if (props.modelValue.toUpperCase() === trouve?.id.toUpperCase()) {
     retenu.value = trouve
     texte.value = etiquette(trouve)
   }
@@ -93,7 +93,7 @@ watch(
       }
       return
     }
-    if (retenu.value === undefined || retenu.value.id !== v) void resoudre(v)
+    if (retenu.value?.id !== v) void resoudre(v)
   },
   { immediate: true },
 )
@@ -173,7 +173,11 @@ const dateLongue = (iso: string): string => {
   const [a, m, j] = iso.split('-').map(Number)
   return a === undefined || m === undefined || j === undefined ? iso : d(new Date(a, m - 1, j), 'long')
 }
-const instance = (code: string): string => (te(`choix.instance.${code}`) ? t(`choix.instance.${code}`) : te(`code.type_instance.${code}`) ? t(`code.type_instance.${code}`) : code)
+const instance = (code: string): string => {
+  if (te(`choix.instance.${code}`)) return t(`choix.instance.${code}`)
+  if (te(`code.type_instance.${code}`)) return t(`code.type_instance.${code}`)
+  return code
+}
 </script>
 
 <template>
@@ -222,17 +226,19 @@ const instance = (code: string): string => (te(`choix.instance.${code}`) ? t(`ch
       v-show="ouvert"
       class="panneau"
     >
-      <ul
+      <div
         :id="liste"
+        class="options"
         role="listbox"
         :aria-label="t('reference.suggestions')"
       >
-        <li
+        <div
           v-for="(s, i) in affichables"
           :id="option(i)"
           :key="s.id"
           role="option"
           :aria-selected="i === actif"
+          class="option"
           :class="{ actif: i === actif }"
           @mousedown.prevent
           @click="choisir(s)"
@@ -254,8 +260,8 @@ const instance = (code: string): string => (te(`choix.instance.${code}`) ? t(`ch
             v-if="s.date"
             class="complement"
           >{{ dateLongue(s.date) }}<template v-if="s.instance"> · {{ instance(s.instance) }}</template></span>
-        </li>
-      </ul>
+        </div>
+      </div>
       <p
         v-if="message"
         class="message"
@@ -277,9 +283,9 @@ const instance = (code: string): string => (te(`choix.instance.${code}`) ? t(`ch
 .effacer:hover { color: var(--texte); }
 /* Dans le flux (pas en position absolue) : un dialogue natif couperait une liste qui déborde. */
 .panneau { border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); max-height: 14rem; overflow-y: auto; }
-ul { list-style: none; margin: 0; padding: 0; }
-li { display: grid; gap: 0.1rem; padding: 0.45rem 0.65rem; cursor: pointer; }
-li.actif { background: var(--surface-douce); }
+.options { margin: 0; padding: 0; }
+.option { display: grid; gap: 0.1rem; padding: 0.45rem 0.65rem; cursor: pointer; }
+.option.actif { background: var(--surface-douce); }
 .ligne { display: flex; align-items: baseline; gap: 0.6rem; min-width: 0; }
 .id { font-family: var(--police-mono); font-size: 0.85em; color: var(--texte-secondaire); white-space: nowrap; }
 .titre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

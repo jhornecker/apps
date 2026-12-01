@@ -87,14 +87,14 @@ const sortie = (e: FocusEvent): void => {
       >
         {{ message }}
       </p>
-      <ul
+      <div
         v-if="aDesResultats"
         :id="`${base}-liste`"
         class="liste"
         role="listbox"
         :aria-label="t('recherche.etiquette')"
       >
-        <li
+        <div
           v-for="(r, i) in resultats"
           :id="`${base}-${i}`"
           :key="r.id"
@@ -115,8 +115,8 @@ const sortie = (e: FocusEvent): void => {
               :code="r.statut"
             />
           </NuxtLink>
-        </li>
-      </ul>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -148,7 +148,7 @@ input {
   box-shadow: var(--ombre-panneau);
 }
 .info { margin: 0; padding: 0.9rem 1rem; color: var(--texte-secondaire); }
-.liste { list-style: none; margin: 0; padding: 0.25rem; }
+.liste { margin: 0; padding: 0.25rem; }
 .resultat {
   display: grid;
   grid-template-columns: auto 1fr auto;

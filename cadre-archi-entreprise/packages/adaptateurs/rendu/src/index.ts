@@ -40,9 +40,15 @@ const adr = (a: DonneesAdr) => ({
   regles_en_ecart: a.reglesEnEcart.slice(0, REGLES_MAX).map((r) => ({ id: r.id, titre: couper(r.titre, TITRE_MAX) })),
 })
 
+const paramBorne = (v: string | number | readonly string[]): string | number | string[] => {
+  if (typeof v === 'string') return couper(v, TITRE_MAX)
+  if (typeof v === 'number') return v
+  return v.slice(0, 30).map((x) => couper(x, TITRE_MAX))
+}
+
 /** Paramètres d'un insight : textes coupés, listes bornées (les nombres passent tels quels). */
 const params = (p: Readonly<Record<string, string | number | readonly string[]>>): Record<string, string | number | string[]> =>
-  Object.fromEntries(Object.entries(p).slice(0, 20).map(([k, v]) => [k, typeof v === 'string' ? couper(v, TITRE_MAX) : typeof v === 'number' ? v : v.slice(0, 30).map((x) => couper(x, TITRE_MAX))]))
+  Object.fromEntries(Object.entries(p).slice(0, 20).map(([k, v]) => [k, paramBorne(v)]))
 
 /** Client HTTP du service de rendu Python. Aucune erreur ne porte l'URL ni le corps. */
 export class RenduDocumentsHttp implements RenduDocuments {

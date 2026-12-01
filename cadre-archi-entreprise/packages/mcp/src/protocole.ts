@@ -86,7 +86,8 @@ const traiterUne = async (brut: unknown, ctx: ContexteMcp): Promise<ReponseRpc |
           return erreur(id, r.code, r.message)
         }
         const refus = r.code === 'non_autorise' || r.code === 'non_authentifie'
-        ctx.journaliser({ outil, dureeMs, statut: refus ? 'refuse' : r.erreur ? 'erreur' : 'ok', role: rolesDe(ctx.utilisateur) })
+        const statutHorsRefus = r.erreur ? 'erreur' : 'ok'
+        ctx.journaliser({ outil, dureeMs, statut: refus ? 'refuse' : statutHorsRefus, role: rolesDe(ctx.utilisateur) })
         return succes(id, { content: [{ type: 'text', text: r.texte }], isError: r.erreur })
       }
       default:

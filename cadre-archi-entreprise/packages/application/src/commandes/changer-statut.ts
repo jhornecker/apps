@@ -42,8 +42,8 @@ export const changerStatut =
       if (!statutsDirects(type, objet.statut).includes(entree.vers)) return err(validation('vers', 'statut_non_direct'))
       const passage =
         objet.type === 'initiative'
-          ? verifierPassageInitiative(objet as Initiative, entree.vers as Initiative['statut'], { adrs: await adrsCourants(deps.depot) })
-          : verifierTransition(type, objet.statut as never, entree.vers as never)
+          ? verifierPassageInitiative(objet, entree.vers as Initiative['statut'], { adrs: await adrsCourants(deps.depot) })
+          : verifierTransition(type, objet.statut, entree.vers)
       if (!passage.ok) return passage
       // Une décision n'est soumise qu'avec un texte (même règle que `soumettreDecision`).
       if (objet.type === 'decision' && entree.vers === 'soumise' && objet.corps.trim() === '') return err(validation('corps', 'decision_sans_texte'))

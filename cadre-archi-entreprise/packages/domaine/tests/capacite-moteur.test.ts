@@ -101,6 +101,15 @@ describe('absorption nominal → extension → nouvelle squad (RG-CAP-01 à 03)'
     // 2 trimestres sur 4 = 50 % : refusé
     expect(proposerNouvellesSquads([5, 5, 0, 0, 0, 0, 0, 0], T, P, 5, 7)).toEqual([])
   })
+  it('M3 : un pic soutenu en fin de fenêtre est proposé, l’occupation étant calculée sur les seuls trimestres connus', () => {
+    const P2 = { ...P, engagementMinMois: 12 }
+    // 20 dev d'excédent aux 2 derniers trimestres (nominal 5, étendu 7) : avant correction, `[]` (occupation 0,5 par construction)
+    expect(proposerNouvellesSquads([0, 0, 0, 0, 0, 0, 20, 20], T, P2, 5, 7)).toMatchObject([{ debut: T[6], debutMois: '2028-07', finMois: '2029-06', nombre: 5, occupation: 0.8 }])
+    // même excédent en milieu de fenêtre (résultat inchangé)
+    expect(proposerNouvellesSquads([0, 0, 20, 20, 20, 20, 0, 0], T, P2, 5, 7)).toMatchObject([{ debut: T[2], nombre: 5, occupation: 0.8 }])
+    // dernier trimestre seul, sous le seuil de la capacité nominale : aucune squad
+    expect(proposerNouvellesSquads([0, 0, 0, 0, 0, 0, 0, 1], T, P2, 5, 7)).toEqual([])
+  })
   it('propose plusieurs squads quand le besoin le justifie', () => {
     const r = proposerNouvellesSquads([10, 10, 10, 10, 0, 0, 0, 0], T, P, 5, 7)
     expect(r.reduce((s, n) => s + n.nombre, 0)).toBe(2)

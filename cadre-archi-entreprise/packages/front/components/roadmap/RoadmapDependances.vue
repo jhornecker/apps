@@ -54,12 +54,11 @@ const y = (ligne: number, decalage = '0rem'): string => `calc(0.25rem + ${String
 const libelleTroncon = (x: Troncon): string =>
   [t('roadmap.metro.troncon', { titre: `${x.barre.initiative} ${x.barre.titre}`, debut: props.libelleTrimestre(x.barre.debut), fin: props.libelleTrimestre(x.barre.fin) }),
     x.barre.nonTenu === null ? '' : t(`roadmap.barre.non_tenu_${x.barre.nonTenu}`), x.barre.adherences > 0 ? t('roadmap.barre.adherence') : ''].filter((s) => s !== '').join(', ')
-const libelleCorrespondance = (x: (typeof traces.value)[number]): string =>
-  x.c.etat === 'non_tenue'
-    ? t('roadmap.metro.correspondance_non_tenue', { attend: x.c.attend, fournit: x.c.fournit, mois: x.c.ecartMois ?? 0, tenable: x.c.dateTenable === null ? '' : props.libelleTrimestre(x.c.dateTenable) })
-    : x.c.etat === 'tenue' && x.c.margeMois !== null
-      ? t('roadmap.metro.correspondance_tenue', { attend: x.c.attend, fournit: x.c.fournit, mois: x.c.margeMois })
-      : t('roadmap.metro.correspondance_autre', { attend: x.c.attend, fournit: x.c.fournit })
+const libelleCorrespondance = (x: (typeof traces.value)[number]): string => {
+  if (x.c.etat === 'non_tenue') return t('roadmap.metro.correspondance_non_tenue', { attend: x.c.attend, fournit: x.c.fournit, mois: x.c.ecartMois ?? 0, tenable: x.c.dateTenable === null ? '' : props.libelleTrimestre(x.c.dateTenable) })
+  if (x.c.etat === 'tenue' && x.c.margeMois !== null) return t('roadmap.metro.correspondance_tenue', { attend: x.c.attend, fournit: x.c.fournit, mois: x.c.margeMois })
+  return t('roadmap.metro.correspondance_autre', { attend: x.c.attend, fournit: x.c.fournit })
+}
 const fin = (x: Troncon): number | null => pourcentTrimestre(fenetre.value, x.barre.fin, true)
 const vide = computed(() => troncons.value.length === 0)
 </script>

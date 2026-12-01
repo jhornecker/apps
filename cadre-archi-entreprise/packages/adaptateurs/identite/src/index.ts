@@ -10,9 +10,15 @@ export type ConfigurationJetons = {
   readonly groupes: Readonly<Record<Role, readonly string[]>>
 }
 
+const groupesRecus = (groupes: unknown): string[] => {
+  if (Array.isArray(groupes)) return groupes.filter((g): g is string => typeof g === 'string')
+  if (typeof groupes === 'string') return [groupes]
+  return []
+}
+
 /** Rôles d'un utilisateur : union des rôles dont au moins un groupe correspond. Sans groupe reconnu : aucun rôle. */
 export const rolesDepuisGroupes = (groupes: unknown, config: Pick<ConfigurationJetons, 'groupes'>): readonly Role[] => {
-  const recus = new Set(Array.isArray(groupes) ? groupes.filter((g): g is string => typeof g === 'string') : typeof groupes === 'string' ? [groupes] : [])
+  const recus = new Set(groupesRecus(groupes))
   return ROLES.filter((role) => config.groupes[role].some((g) => recus.has(g)))
 }
 
@@ -82,7 +88,7 @@ export const creerVerificateurJetons = (
   const cles = (): Promise<JWTVerifyGetKey> => {
     if (options.cles !== undefined) return Promise.resolve(options.cles)
     jwks ??= (async () => {
-      const lire = options.fetchJson ?? (async (url: string) => (await fetch(url, { signal: AbortSignal.timeout(5000) })).json() as Promise<unknown>)
+      const lire = options.fetchJson ?? (async (url: string) => (await fetch(url, { signal: AbortSignal.timeout(5000) })).json())
       const emetteur = config.emetteur.replace(/\/+$/, '')
       const doc = (await lire(`${emetteur}/.well-known/openid-configuration`)) as { jwks_uri?: unknown; issuer?: unknown }
       if (typeof doc.issuer !== 'string' || doc.issuer.replace(/\/+$/, '') !== emetteur) throw new Error('émetteur inattendu')

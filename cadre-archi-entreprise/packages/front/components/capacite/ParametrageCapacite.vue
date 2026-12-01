@@ -14,7 +14,10 @@ const { t, n } = useI18n()
 const courant = computed(() => props.donnees.portefeuilles.find((p) => p.code === props.portefeuille))
 const p = computed(() => props.donnees.parametres)
 const composition = (g: GabaritApi): string =>
-  Object.entries(g.nominal).map(([profil, effectif]) => `${String(effectif)} ${t(`capacite.param.profil_${profil}`) === `capacite.param.profil_${profil}` ? profil : t(`capacite.param.profil_${profil}`)}`).join(', ')
+  Object.entries(g.nominal).map(([profil, effectif]) => {
+    const cle = `capacite.param.profil_${profil}`
+    return `${String(effectif)} ${t(cle) === cle ? profil : t(cle)}`
+  }).join(', ')
 const LIBELLE_PARAM: Readonly<Record<string, string>> = {
   devNominal: 'dev_nominal', devMax: 'dev_max', engagementMinMois: 'engagement_min', seuilOccupationNouvelleSquad: 'seuil', joursProductifsTrimestre: 'jours_productifs',
   focalisation: 'focalisation', toleranceRetardTrimestres: 'tolerance', taillesJh: 'tailles_titre',

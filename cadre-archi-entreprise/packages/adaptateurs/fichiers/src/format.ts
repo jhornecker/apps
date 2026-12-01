@@ -51,7 +51,7 @@ const tolerer = (entete: Record<string, unknown>): Record<string, unknown> => {
 
 /** Lit un fichier : sépare l'en-tête et le corps, convertit la casse, valide par le schéma du domaine. */
 export const analyser = (texte: string): Result<Objet, string> => {
-  const normalise = texte.replace(/\r\n/g, '\n')
+  const normalise = texte.replaceAll('\r\n', '\n')
   if (!normalise.startsWith(DELIMITEUR)) return err('en-tête manquant')
   const fin = normalise.indexOf(`\n${DELIMITEUR}`, DELIMITEUR.length - 1)
   const finVide = normalise.startsWith(`${DELIMITEUR}${DELIMITEUR}`)

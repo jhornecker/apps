@@ -22,7 +22,11 @@ export const LIGNES_MAX_PAR_FEUILLE = 5000
 
 const vide = (v: unknown): boolean => v === null || v === undefined || (typeof v === 'string' && v.trim() === '')
 /** Cellule facultative : vide donne `null`. */
-const facultatif = <T extends z.ZodType>(s: T) => z.preprocess((v) => (vide(v) ? null : typeof v === 'string' ? v.trim() : v), s.nullable())
+const facultatif = <T extends z.ZodType>(s: T) => z.preprocess((v) => {
+  if (vide(v)) return null
+  if (typeof v === 'string') return v.trim()
+  return v
+}, s.nullable())
 /** Nombre entier lu d'une cellule numérique ou d'un texte numérique ; sinon invalide. */
 const entier = z.preprocess((v) => (typeof v === 'string' && /^-?\d+$/.test(v.trim()) ? Number(v.trim()) : v), z.number())
 

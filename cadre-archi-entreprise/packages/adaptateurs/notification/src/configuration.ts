@@ -2,7 +2,7 @@ import { decrireErreurConfiguration, lireParametres, type Configuration, type De
 import { NotificationGraph } from './graph.ts'
 import { NotificationSmtp } from './smtp.ts'
 
-const adresse = (v: string): string | undefined => (/^[^\s<>,;@]+@[^\s<>,;@]+\.[^\s<>,;@]+$/.test(v) ? undefined : 'adresse attendue')
+const adresse = (v: string): string | undefined => (v.length <= 254 && /^[^\s<>,;@]+@[^\s<>,;@]+\.[^\s<>,;@]+$/.test(v) ? undefined : 'adresse attendue')
 const entier = (v: string): string | undefined => (Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 65535 ? undefined : 'port attendu')
 
 /** `aucun` : pas d'envoi (les alertes ne partent pas, rien d'autre ne change). */

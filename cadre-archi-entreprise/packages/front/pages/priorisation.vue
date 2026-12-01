@@ -49,14 +49,17 @@ const rangsWsjf = computed(() => new Map((vue.value?.ordreWsjf ?? []).filter((id
 const idsVigueur = computed(() => [...(vue.value?.classees ?? []), ...(vue.value?.nonClassees ?? [])].map((l) => l.id))
 const referenceOrdre = computed(() => vue.value?.brouillon?.ordre ?? idsVigueur.value)
 const referenceDeclasses = computed(() => vue.value?.brouillon?.declasses ?? [])
-const cle = (d: readonly DeclasseApi[]): string => d.map((x) => `${x.id}:${x.priorite}`).toSorted().join()
+const cle = (d: readonly DeclasseApi[]): string => d.map((x) => `${x.id}:${x.priorite}`).toSorted((x, y) => Number(x > y) - Number(x < y)).join()
 const modifie = computed(() => ordre.value.join() !== referenceOrdre.value.join() || cle(declasses.value) !== cle(referenceDeclasses.value))
 const changements = computed(() => evaluation.value?.changements ?? [])
 const alertes = computed(() => evaluation.value?.alertes ?? [])
 
 const dire = (e: unknown): void => {
   const err = lireErreurApi(e)
-  erreur.value = t(`erreur.detail.${err.detail ?? ''}`) !== `erreur.detail.${err.detail ?? ''}` ? t(`erreur.detail.${err.detail ?? ''}`) : t(`erreur.${err.code}`) !== `erreur.${err.code}` ? t(`erreur.${err.code}`, { champ: err.chemin ?? '' }) : t('erreur.generique')
+  const cleDetail = `erreur.detail.${err.detail ?? ''}`
+  if (t(cleDetail) !== cleDetail) erreur.value = t(cleDetail)
+  else if (t(`erreur.${err.code}`) === `erreur.${err.code}`) erreur.value = t('erreur.generique')
+  else erreur.value = t(`erreur.${err.code}`, { champ: err.chemin ?? '' })
 }
 
 const requete = (avecClassement: boolean): string => {
@@ -106,7 +109,7 @@ const evaluer = async (): Promise<void> => {
 watch([ordre, declasses], () => {
   // Un classement identique à celui que le serveur vient d'évaluer (premier chargement, retour d'un enregistrement) n'est pas réévalué.
   const e = evaluation.value
-  if (e !== undefined && e.ordre.join() === ordre.value.join() && cle(e.declasses) === cle(declasses.value)) return
+  if (e?.ordre.join() === ordre.value.join() && cle(e.declasses) === cle(declasses.value)) return
   if (etat.value === 'pret') void evaluer()
 }, { deep: true })
 

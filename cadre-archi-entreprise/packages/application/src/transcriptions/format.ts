@@ -5,10 +5,10 @@ export type TexteLu = { readonly intervenants: readonly string[]; readonly segme
 const refus = (raison: 'illisible' | 'trop_long'): Result<never, ErreurMetier> => err({ code: 'import_refuse', raison })
 
 /** Caractères de contrôle et séparateurs de ligne remplacés, espaces normalisés : un segment tient sur une ligne. */
-export const nettoyer = (s: string): string => s.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ').replace(/\s+/g, ' ').trim()
+export const nettoyer = (s: string): string => s.replaceAll(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ').replaceAll(/\s+/g, ' ').trim()
 
 const ENTITES: Readonly<Record<string, string>> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&apos;': "'", '&nbsp;': ' ' }
-const decoder = (s: string): string => s.replace(/&(?:amp|lt|gt|quot|#39|apos|nbsp);/g, (e) => ENTITES[e] ?? e)
+const decoder = (s: string): string => s.replaceAll(/&(?:amp|lt|gt|quot|#39|apos|nbsp);/g, (e) => ENTITES[e] ?? e)
 
 /** Accumule les segments en respectant les plafonds ; `fusionner` regroupe les prises de parole consécutives d'un même locuteur. */
 class Collecte {
@@ -66,12 +66,21 @@ const CUE = /^(?:(\d{1,2}):)?(\d{2}):(\d{2})[.,]\d{1,3}\s+-->\s+/
 export const lireVtt = (texte: string): Result<TexteLu, ErreurMetier> => {
   const collecte = new Collecte(true)
   const lignes = texte.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/)
-  for (let i = 0; i < lignes.length; i++) {
+  let i = 0
+  while (i < lignes.length) {
     const cue = CUE.exec(lignes[i] ?? '')
-    if (cue === null) continue
+    if (cue === null) {
+      i += 1
+      continue
+    }
     const debut = horaire(cue[1], cue[2] as string, cue[3] as string)
     const corps: string[] = []
-    while (++i < lignes.length && (lignes[i] ?? '').trim() !== '') corps.push(lignes[i] as string)
+    let j = i + 1
+    while (j < lignes.length && (lignes[j] ?? '').trim() !== '') {
+      corps.push(lignes[j] as string)
+      j += 1
+    }
+    i = j + 1
     const brut = corps.join(' ')
     const locuteur = /<v(?:\.[^\s>]*)?\s+([^>]*)>/.exec(brut.slice(0, FENETRE_VOIX))?.[1] ?? ''
     collecte.ajouter(decoder(locuteur), debut, decoder(retirerBalises(brut)))
@@ -87,14 +96,14 @@ const LIGNE_LOCUTEUR = /^([^:：\d][^:：]{0,59}?)\s*[:：]\s+(\S.*)$/
 export const lireTexte = (texte: string): Result<TexteLu, ErreurMetier> => {
   const collecte = new Collecte(false)
   for (const brute of texte.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/)) {
-    const ligne = brute.trim().replace(/\*\*|__/g, '')
+    const ligne = brute.trim().replaceAll(/\*\*|__/g, '')
     if (ligne === '' || /^#{1,6}\s/.test(ligne)) continue
     const h = LIGNE_HORAIRE.exec(ligne)
     const debut = h === null ? null : horaire(h[1], h[2] as string, h[3] as string)
     const reste = h === null ? ligne : ligne.slice(h[0].length)
     const l = LIGNE_LOCUTEUR.exec(reste)
-    if (l !== null) collecte.ajouter(l[1] as string, debut, l[2] as string)
-    else collecte.ajouter('', debut, reste, h === null)
+    if (l === null) collecte.ajouter('', debut, reste, h === null)
+    else collecte.ajouter(l[1] as string, debut, l[2] as string)
     if (collecte.depasse) break
   }
   return collecte.resultat()

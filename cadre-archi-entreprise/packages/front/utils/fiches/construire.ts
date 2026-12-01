@@ -10,7 +10,7 @@ const valeurDe = (source: Readonly<Record<string, unknown>>, cle: string): Valeu
   const v = source[cle]
   if (v === null || v === undefined) return undefined
   if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return v
-  if (Array.isArray(v) && v.every((x) => typeof x === 'string')) return v as readonly string[]
+  if (Array.isArray(v) && v.every((x) => typeof x === 'string')) return v
   return undefined
 }
 

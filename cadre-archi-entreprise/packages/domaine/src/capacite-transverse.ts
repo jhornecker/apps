@@ -5,7 +5,11 @@ import { indexDe, trimestreDe, type Placement, type Trimestre } from './consolid
 // **validée** (pourcentage de la charge, ou forfait en jours réparti uniformément sur sa période). Aucune règle d'engagement minimum :
 // on montre la tension, on ne dimensionne pas. Fonctions pures et déterministes.
 
-const comparer = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+const comparer = (a: string, b: string): number => {
+  if (a < b) return -1
+  if (a > b) return 1
+  return 0
+}
 
 export const NIVEAUX_OCCUPATION = ['vert', 'orange', 'rouge'] as const
 export type NiveauOccupation = (typeof NIVEAUX_OCCUPATION)[number]
@@ -16,7 +20,9 @@ export const SEUIL_ROUGE = 1
 export const niveauOccupation = (besoin: number, capacite: number): NiveauOccupation => {
   if (capacite <= 0) return besoin > 0 ? 'rouge' : 'vert'
   const o = besoin / capacite
-  return o > SEUIL_ROUGE + 1e-9 ? 'rouge' : o > SEUIL_ORANGE + 1e-9 ? 'orange' : 'vert'
+  if (o > SEUIL_ROUGE + 1e-9) return 'rouge'
+  if (o > SEUIL_ORANGE + 1e-9) return 'orange'
+  return 'vert'
 }
 
 export type InitiativeTransverse = {

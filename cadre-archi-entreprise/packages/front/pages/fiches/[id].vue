@@ -54,7 +54,9 @@ const charger = async (): Promise<void> => {
     if (demande !== id.value) return
     definirEcran({ titre: demande, fil: [{ libelle: demande }] })
     const statut = (e as { statusCode?: number; status?: number }).statusCode ?? (e as { status?: number }).status
-    etat.value = statut === 404 ? 'introuvable' : statut === 403 ? 'refuse' : 'erreur'
+    if (statut === 404) etat.value = 'introuvable'
+    else if (statut === 403) etat.value = 'refuse'
+    else etat.value = 'erreur'
   }
 }
 onMounted(charger)
@@ -69,7 +71,7 @@ watch(id, () => {
 const parentCapacite = computed<ParentCapacite | undefined>(() => {
   const f = fiche.value
   const niveau = niveauCapacite(f?.brut['niveau'])
-  return f === undefined || f.type !== 'capacite' || niveau === undefined ? undefined : { id: f.id, titre: f.titre, niveau }
+  return f?.type !== 'capacite' || niveau === undefined ? undefined : { id: f.id, titre: f.titre, niveau }
 })
 /** Une capacité métier n'a pas d'enfants possibles : pas de section ; les autres niveaux ont toujours la leur, vide ou non. */
 const enfantsVisibles = computed(() => parentCapacite.value !== undefined && niveauEnfant(parentCapacite.value.niveau) !== null)

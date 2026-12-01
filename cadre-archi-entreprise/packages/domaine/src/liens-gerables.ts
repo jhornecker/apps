@@ -43,7 +43,7 @@ export const LIENS_GERABLES = {
 export type LienGerable = { readonly lien: Lien['type']; readonly cibles: readonly TypeObjet[] }
 
 /** Une décision n'a de liens à gérer que tant qu'il n'est pas décidé : ensuite, ses liens sont la trace de la décision. */
-const STATUTS_DECISION_LIENS: readonly string[] = ['brouillon', 'soumise']
+const STATUTS_DECISION_LIENS: ReadonlySet<string> = new Set(['brouillon', 'soumise'])
 
 export const liensGerablesDuType = (type: TypeObjet): readonly LienGerable[] => LIENS_GERABLES[type]
 
@@ -52,4 +52,4 @@ export const lienGerable = (source: TypeObjet, lien: Lien['type'], cible: TypeOb
   LIENS_GERABLES[source].some((l) => l.lien === lien && (l.cibles as readonly TypeObjet[]).includes(cible))
 
 /** Les liens d'un objet se gèrent-ils dans cet état ? (L'état modifiable lui-même est contrôlé à part, par `estModifiable`.) */
-export const liensGerablesDansEtat = (type: TypeObjet, statut: string): boolean => type !== 'decision' || STATUTS_DECISION_LIENS.includes(statut)
+export const liensGerablesDansEtat = (type: TypeObjet, statut: string): boolean => type !== 'decision' || STATUTS_DECISION_LIENS.has(statut)

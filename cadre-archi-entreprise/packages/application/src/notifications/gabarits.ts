@@ -22,7 +22,11 @@ type Libelles = {
   readonly pied: string
 }
 
-const jours = (n: number): string => (n === 0 ? "aujourd'hui" : n === 1 ? 'demain' : `dans ${String(n)} jours`)
+const jours = (n: number): string => {
+  if (n === 0) return "aujourd'hui"
+  if (n === 1) return 'demain'
+  return `dans ${String(n)} jours`
+}
 
 /** Gabarits par langue ; seul `fr` au MVP. Ajouter une langue = ajouter une entrée ici. */
 const LIBELLES: Readonly<Record<string, Libelles>> = {
@@ -46,7 +50,7 @@ export const langueMail = (langue: string): string => (langue in LIBELLES ? lang
 
 /** Un titre saisi par un utilisateur ne doit ni couper une ligne, ni allonger le mail : espaces normalisés, 120 signes. */
 export const titreSur = (titre: string): string => {
-  const propre = titre.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').replace(/\s+/g, ' ').trim()
+  const propre = titre.replaceAll(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').replaceAll(/\s+/g, ' ').trim()
   return propre.length > 120 ? `${propre.slice(0, 119)}…` : propre
 }
 

@@ -47,3 +47,23 @@
 
 - `pnpm audit` en CI, versions épinglées (lockfile), images Docker minimales et non root.
 - Le service Python n'écoute que sur le réseau interne du compose.
+
+## Acceptation de risque : alertes `pnpm audit` sur Nuxt 3 (audit indépendant, constat M4)
+
+- **Date de la décision** : 1er décembre 2026. **Statut** : risque accepté, temporaire, sous réserve de validation par le responsable sécurité du projet (à consigner ici à la date de signature).
+- **Constat** : `pnpm audit` remonte 11 alertes (3 faibles, 8 modérées, aucune haute ni critique), toutes sur Nuxt 3 (`nuxt`, `@nuxt/nitro-server`, `@nuxt/schema`, `@nuxt/vite-builder`). Pour la plupart, aucune version corrigée n'existe sur la branche 3 : le correctif suppose Nuxt 4 (une montée de version majeure du front, avec test sur la stack complète).
+- **Exposition en développement seulement** (2 avis modérés) : le serveur de développement expose la configuration d'exécution privée via le bundle Nitro, et sert des fichiers d'un répertoire parent. Aucun effet en production : le serveur de développement n'est jamais déployé.
+- **Applicables en production** (9 avis) :
+  - règles de routes côté serveur (`redirect`, `headers`, `proxy`, `ssr`) ignorées selon la casse du chemin ;
+  - `%2F` (barre oblique encodée) dans le chemin, correctif incomplet de l'avis GHSA-6gq8-jgmh-3ffp ;
+  - messages et données des erreurs non gérées exposés au rendu serveur ;
+  - îlots serveur : entrée `useHeadSafe` non assainie ; collision de propriétés d'îlot sur un même chemin `/__nuxt_island` ;
+  - URL `javascript:` préfixée d'un caractère de contrôle (correctif incomplet).
+- **Pourquoi le risque est acceptable à court terme** : le front passe par le BFF (OIDC) et le contrôle d'accès est dans l'API, jamais dans le front ; les `routeRules` ne servent qu'à deux redirections (`/adr`, `/revues`) ; le code front n'a ni composant îlot serveur ni `useHeadSafe` ; le markdown est assaini avant rendu (`socle/Markdown.vue`).
+- **Mesures compensatoires** :
+  1. aucune règle de sécurité ne repose sur les `routeRules` Nuxt ;
+  2. ne jamais renvoyer au navigateur un message d'erreur brut du BFF (code et motif seulement), à vérifier et à corriger dans l'epic de migration si ce n'est pas déjà le cas ;
+  3. le serveur de développement ne se lance que sur le poste du développeur, jamais exposé au réseau ;
+  4. `pnpm audit` reste exécuté en CI : toute nouvelle alerte, ou toute alerte de gravité haute ou critique, rouvre cette décision et bloque.
+- **Jalon** : migration vers Nuxt 4 planifiée la **semaine du 7 décembre 2026**, dans une **epic dédiée** (montée de version, test sur la stack complète : Nuxt, BFF, CSRF, OIDC, parcours Playwright). La fermeture des 11 alertes en est un critère d'acceptation.
+- **Revue** : cette acceptation expire à la fin de la migration, et au plus tard le **31 janvier 2027** ; passé ce délai sans migration, elle est à reconduire par décision écrite.

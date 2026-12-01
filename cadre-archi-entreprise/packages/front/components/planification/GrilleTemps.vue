@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { initialesMois, partiesTrimestre, type TrimestreApi } from '~/utils/planification'
+import { initialesMois, partiesTrimestre } from '~/utils/planification'
 
 /**
  * Grille de la timeline (L4-E04) : années, trimestres (segments de 3 mois) et 24 mois en en-tête, zone des lignes en colonnes de
  * trimestre, pied de lignes d'occupation. Partagée par la vue simplifiée et la vue dépendances : elle ne sait rien des blocs, qui
  * arrivent par le slot par défaut (placés en `grid-column`), les étiquettes de ligne par `etiquettes`, le pied par `pied`.
  */
-const props = defineProps<{ annee: number; trimestres: readonly TrimestreApi[]; lignes: number; etiquettes?: boolean; haute?: boolean }>()
+const props = defineProps<{ annee: number; trimestres: readonly string[]; lignes: number; etiquettes?: boolean; haute?: boolean }>()
 const { t, locale } = useI18n()
 const mois = computed(() => initialesMois(props.annee, locale.value))
 const annees = computed(() => [props.annee, props.annee + 1])

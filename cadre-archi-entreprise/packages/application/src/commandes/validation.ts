@@ -1,7 +1,7 @@
 import {
   appliquerAvisAccepte, appliquerIssuePorte, attendusDerives, AvisArchitecture, CodePorte, DateIso, err, IssuePorte, issuePermise, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, scoreAttendus,
   TypeInstance, verifierLivraison, type CodeParametre, type Decision, type IniId, type Initiative, type ParametrageValidation, type Result, type AttenduPorte, type StatutAttendu,
-  type DecisionId, type PorteInitiative, type ValidationInitiative,
+  type PorteInitiative, type ValidationInitiative,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
@@ -73,7 +73,7 @@ export const planifierPorte =
     if (prevue !== undefined && prevue !== null && !prevue.success) return err(validation('prevue', 'date_invalide'))
     const instance = entree.instance === undefined || entree.instance === null ? entree.instance : TypeInstance.safeParse(entree.instance)
     if (instance !== undefined && instance !== null && !instance.success) return err(validation('instance', 'instance_inconnue'))
-    if (instance !== undefined && instance !== null && instance.success) {
+    if (instance?.success) {
       const permis = typeInstancePermis(deps, instance.data)
       if (!permis.ok) return permis
     }
@@ -82,8 +82,8 @@ export const planifierPorte =
       if (courante.issue !== null) return err({ code: 'etat_incompatible', id: ini.id, statut: courante.issue })
       const maj: PorteInitiative = {
         ...courante,
-        ...(prevue === undefined ? {} : { prevue: prevue === null ? null : prevue.success ? prevue.data : null }),
-        ...(instance === undefined ? {} : { instance: instance === null ? null : instance.success ? instance.data : null }),
+        ...(prevue === undefined ? {} : { prevue: prevue?.success ? prevue.data : null }),
+        ...(instance === undefined ? {} : { instance: instance?.success ? instance.data : null }),
       }
       return ok({ ...ini, portes: { ...ini.portes, [porte.data.porte]: maj } })
     })
@@ -110,7 +110,7 @@ export const renseignerAttendu =
       if (entree.code in attendusDerives(ini)) return err(validation('code', 'attendu_calcule'))
       const courante = ini.portes[porte.data]
       const autres = courante.attendus.filter((a) => a.code !== entree.code)
-      const nouveau: AttenduPorte = { code: entree.code as CodeParametre, statut: entree.statut, note: note === '' ? null : note }
+      const nouveau: AttenduPorte = { code: entree.code, statut: entree.statut, note: note === '' ? null : note }
       const attendus = entree.statut === 'non_demarre' && note === '' ? autres : [...autres, nouveau]
       return ok({ ...ini, portes: { ...ini.portes, [porte.data]: { ...courante, attendus } } })
     })
@@ -131,7 +131,7 @@ export const validerComplexite =
     if (!code.success) return err(validation('complexite', 'complexite_invalide'))
     const acces = autoriser(deps, 'validerComplexite', entree.id)
     if (!acces.ok) return acces
-    return modifierInitiative(deps, 'validerComplexite', entree.id, (ini) => ok({ ...ini, complexite: code.data as CodeParametre, complexiteValidePar: acces.valeur.id }))
+    return modifierInitiative(deps, 'validerComplexite', entree.id, (ini) => ok({ ...ini, complexite: code.data, complexiteValidePar: acces.valeur.id }))
   }
 
 const SortieComplexite = z.object({ complexite: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), justification: z.string().trim().min(1).max(1000) })
@@ -180,7 +180,7 @@ export const proposerComplexite =
     if (!r.ok) return ouvreDegrade(r.erreur) ? ok(dispo) : err(enErreurCommande(r.erreur))
     // Une valeur hors liste est une sortie invalide : rejetée, rien n'est écrit.
     if (!param.complexites.includes(r.valeur.sortie.complexite)) return err(validation('sortie', 'sortie_assistant_invalide'))
-    const code = r.valeur.sortie.complexite as CodeParametre
+    const code = r.valeur.sortie.complexite
     const ecrit = await modifierInitiative(deps, 'proposerComplexite', entree.id, (i) => ok({ ...i, complexiteProposee: code }))
     return ecrit.ok ? ok({ propose: code, justification: r.valeur.sortie.justification, mode: 'propose' }) : ecrit
   }
@@ -240,20 +240,21 @@ export const proposerPorte =
       const lue = await charger(deps.depot, entree.id, 'initiative')
       if (!lue.ok) return lue
       const param = await parametrageValidation(deps)
-      if (issue !== null && issue.success && !issuePermise(param, porte.data, issue.data)) return err(validation('issue', 'issue_non_prevue'))
+      if (issue?.success && !issuePermise(param, porte.data, issue.data)) return err(validation('issue', 'issue_non_prevue'))
       const decisions = (await deps.depot.lister('decision')).filter((o): o is Decision => o.type === 'decision')
       const ouverte = decisions.some((d) => d.typeDecision === 'porte' && (d.statut === 'brouillon' || d.statut === 'soumise') && d.liens.some((l) => l.type === 'franchit' && l.cible === entree.id && l.porte === porte.data))
       if (ouverte) return err(validation('porte', 'porte_deja_proposee'))
-      const proposee = issue !== null && issue.success ? issue.data : null
+      const proposee = issue?.success ? issue.data : null
       const idDecision = await prochainId(deps.depot, 'decision')
       const ecrit = await creerAvecId(
         deps, idDecision,
-        ((id) => ({
-          id, type: 'decision', typeDecision: 'porte', statut: 'brouillon', titre: `${libellePorte(porte.data, param)} · ${lue.valeur.id}`,
+        {
+          id: idDecision,
+          type: 'decision', typeDecision: 'porte', statut: 'brouillon', titre: `${libellePorte(porte.data, param)} · ${lue.valeur.id}`,
           decideur: entree.decideur?.trim() || param.portes[porte.data].instance, typeInstance: param.portes[porte.data].instance,
           portefeuille: lue.valeur.portefeuille, corps: corpsPorte(lue.valeur, porte.data, param, proposee),
           liens: [{ type: 'franchit', cible: entree.id, porte: porte.data, issue: proposee }], creeLe: deps.horloge.aujourdhui(), creePar: auteur,
-        }))(idDecision),
+        },
         auteur,
       )
       return ecrit.ok ? ok(ecrit.valeur as Decision) : ecrit
@@ -292,17 +293,18 @@ export const demanderAvisArchitecture =
         typeDecision: 'avis_architecture' as const, typeInstance, portefeuille: ini.portefeuille, statut: 'soumise' as const,
         liens: [{ type: 'avis_sur' as const, cible: ini.id, avis: null }],
       }
-      const inscription = await inscriptionProchaineSeance(deps, { ...brouillon, id: 'DEC-000' as DecisionId } as unknown as Decision)
+      const inscription = await inscriptionProchaineSeance(deps, brouillon)
       const idAvis = await prochainId(deps.depot, 'decision')
       const ecrit = await creerAvecId(
         deps, idAvis,
-        ((id) => ({
-          id, type: 'decision', ...brouillon, titre: `Avis d'architecture · ${ini.id} · ${ini.titre}`.slice(0, 200),
+        {
+          id: idAvis,
+          type: 'decision', ...brouillon, titre: `Avis d'architecture · ${ini.id} · ${ini.titre}`.slice(0, 200),
           decideur: entree.decideur?.trim() || typeInstance, liens: [...brouillon.liens, ...inscription],
           corps: `## Avis demandé\n\n- Initiative : ${ini.id} · ${ini.titre}\n- Instance : ${typeInstance}\n\nAvis attendu de la design authority (favorable, avec réserves, défavorable) avant la porte B.\n`,
           trace: [evenementDecision({ statut: 'brouillon' }, { date: aujourdhui, auteur }, { nature: 'transition', vers: 'soumise', motif: 'Avis demandé' })],
           creeLe: aujourdhui, creePar: auteur,
-        }))(idAvis),
+        },
         auteur,
       )
       return ecrit.ok ? ok(ecrit.valeur as Decision) : ecrit

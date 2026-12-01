@@ -1,6 +1,6 @@
 import {
-  err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, verifierTransitionLot,
-  type IniId, type Initiative, type LotInitiative, type Result, type StatutLot,
+  err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, typeDepuisId, verifierTransitionLot,
+  type IniId, type Initiative, type LotInitiative, type ObjetId, type Result, type StatutLot,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -8,7 +8,6 @@ import type { Action } from '../securite/permissions.ts'
 import { charger, ecrireObjet, enEcriture, preparer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { roleSurObjet } from './modifier-objet.ts'
 import { synchroniserLots } from './scenarios-sync.ts'
-import { typeDepuisId, type ObjetId } from '@cadre/domaine'
 
 const FINALS: readonly Initiative['statut'][] = ['cloturee', 'abandonnee']
 

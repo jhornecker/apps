@@ -29,7 +29,12 @@ const occupe = ref(false)
 
 const charger = async (): Promise<void> => {
   try {
-    const chemin = ouverte.value !== '' ? `roadmap?composition=${encodeURIComponent(ouverte.value)}` : Object.values(choix.value).some((v) => v !== '') ? `roadmap?selection=${encodeURIComponent(selectionEnRequete(choix.value))}` : 'roadmap'
+    const cheminDe = (): string => {
+      if (ouverte.value !== '') return `roadmap?composition=${encodeURIComponent(ouverte.value)}`
+      if (Object.values(choix.value).some((v) => v !== '')) return `roadmap?selection=${encodeURIComponent(selectionEnRequete(choix.value))}`
+      return 'roadmap'
+    }
+    const chemin = cheminDe()
     roadmap.value = await api.lire<RoadmapApi>(chemin)
     etat.value = 'pret'
   } catch {
@@ -69,7 +74,14 @@ const ouvrirComposition = async (id: string): Promise<void> => {
 const valeurSelecteur = (portefeuille: string): string => {
   if (ouverte.value !== '' && roadmap.value !== undefined) {
     const v = roadmap.value.portefeuilles.find((p) => p.portefeuille === portefeuille)
-    return v === undefined ? '' : v.alerte === 'choix_invalide' ? '' : v.source.type === 'souhaite' ? (v.elu === null ? '' : 'souhaite') : (v.source.id === v.elu ? '' : v.source.id)
+    if (v === undefined) return ''
+    if (v.alerte === 'choix_invalide') return ''
+    if (v.source.type === 'souhaite') {
+      if (v.elu === null) return ''
+      return 'souhaite'
+    }
+    if (v.source.id === v.elu) return ''
+    return v.source.id
   }
   return choix.value[portefeuille] ?? ''
 }
@@ -85,9 +97,9 @@ const enregistrer = async (): Promise<void> => {
   }
   occupe.value = true
   try {
-    const selection = ouverte.value !== '' && roadmap.value !== undefined
-      ? roadmap.value.portefeuilles.map((p) => ({ portefeuille: p.portefeuille, choix: p.source.type === 'souhaite' ? 'souhaite' : p.source.id }))
-      : selectionEnCorps(choix.value)
+    const selection = ouverte.value === '' || roadmap.value === undefined
+      ? selectionEnCorps(choix.value)
+      : roadmap.value.portefeuilles.map((p) => ({ portefeuille: p.portefeuille, choix: p.source.type === 'souhaite' ? 'souhaite' : p.source.id }))
     const cree = await api.ecrire<{ id: string }>('commandes/enregistrerComposition', 'POST', { titre: titre.value.trim(), selection })
     message.value = t('scenarios.composition.enregistree', { id: cree.id })
     titre.value = ''

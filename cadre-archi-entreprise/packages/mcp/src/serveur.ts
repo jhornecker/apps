@@ -1,4 +1,5 @@
 import type { Identite, Registre, Utilisateur } from '@cadre/application'
+import { assainirChampsJournal } from '@cadre/domaine'
 import rateLimit from '@fastify/rate-limit'
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import { compteurEchecs, LIMITES_MCP } from './limites.ts'
@@ -40,7 +41,7 @@ const erreurRpc = (code: number, message: string) => ({ jsonrpc: '2.0' as const,
 
 export const creerServeurMcp = async (options: OptionsServeurMcp): Promise<FastifyInstance> => {
   const perimetre = options.perimetre ?? PERIMETRE_V1
-  const journaliser = options.journaliser ?? ((l) => console.warn(JSON.stringify(l)))
+  const journaliser = options.journaliser ?? ((l) => console.warn(JSON.stringify(assainirChampsJournal(l))))
   const url = new URL(options.url)
   // Métadonnées de la ressource protégée : annoncées dans `WWW-Authenticate` pour que le client trouve l'IdP.
   const urlMetadonnees = `${url.origin}/.well-known/oauth-protected-resource${url.pathname === '/' ? '' : url.pathname}`

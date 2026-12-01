@@ -1,6 +1,6 @@
 import type { DecisionId, IniId } from './id.ts'
 import { LotIniId } from './id.ts'
-import { indexDe, periodeDe, trimestreDe, type NiveauAlerte, type Periode, type Placement, type Trimestre } from './consolidation.ts'
+import { indexDe, periodeDe, periodeEnglobante, trimestreDe, type NiveauAlerte, type Periode, type Placement, type Trimestre } from './consolidation.ts'
 import { type CriticiteDependance, type DependanceDeclaree, type NatureDependance } from './dependances.ts'
 import type { ErreurMetier } from './erreur.ts'
 import type { Lien } from './liens.ts'
@@ -79,7 +79,11 @@ const statutAgrege = (lots: readonly LotDependance[]): StatutLot => {
   return 'a_planifier'
 }
 
-const comparer = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+const comparer = (a: string, b: string): number => {
+  if (a < b) return -1
+  if (a > b) return 1
+  return 0
+}
 
 /** Nœuds du graphe : un par lot ; le lot implicite d'une initiative sans lot ; l'initiative agrégée d'une initiative avec lots. */
 export const noeudsDependances = (initiatives: readonly InitiativeDependance[]): readonly NoeudDependance[] =>
@@ -133,7 +137,7 @@ export const resoudreCible = (
     if (ini.lots.length === 0) return { type: 'noeud', id: ini.id, initiative: ini.id }
     const mot = livrableAttendu?.trim().toLowerCase() ?? ''
     const porteur = mot === '' ? undefined : ini.lots.find((l) => (l.livrables ?? '').toLowerCase().includes(mot))
-    const lot = porteur ?? ini.lots[ini.lots.length - 1]
+    const lot = porteur ?? ini.lots.at(-1)
     return lot === undefined ? { type: 'inconnue', id: cible } : { type: 'noeud', id: lot.id, initiative: ini.id }
   }
   return decisions.some((d) => d.id === cible) ? { type: 'decision', id: cible } : { type: 'inconnue', id: cible }
@@ -256,7 +260,7 @@ export type ResultatDependances = {
   readonly cycles: readonly (readonly string[])[]
 }
 
-const FINAUX: readonly StatutLot[] = ['livre', 'abandonne']
+const FINAUX: ReadonlySet<StatutLot> = new Set<StatutLot>(['livre', 'abandonne'])
 
 /** Période d'un nœud dans la composition affichée ; l'initiative agrégée : du début le plus tôt à la fin la plus tardive de ses lots actifs. */
 const periodeDuNoeud = (noeud: NoeudDependance, initiatives: readonly InitiativeDependance[], placements: ContexteDependances['placements']): Periode | null => {
@@ -266,16 +270,17 @@ const periodeDuNoeud = (noeud: NoeudDependance, initiatives: readonly Initiative
   }
   const lots = initiatives.find((i) => i.id === noeud.id)?.lots.filter((l) => l.statut !== 'abandonne') ?? []
   const periodes = lots.flatMap((l) => { const p = placements[l.id]; return p === undefined ? [] : [periodeDe(p)] })
-  if (periodes.length === 0) return null
-  return {
-    debut: periodes.map((p) => p.debut).reduce((a, b) => (indexDe(a) <= indexDe(b) ? a : b)),
-    fin: periodes.map((p) => p.fin).reduce((a, b) => (indexDe(a) >= indexDe(b) ? a : b)),
-  }
+  return periodeEnglobante(periodes)
 }
 
 /** Nœuds dont les lots portent la dépendance, pour les cycles : l'initiative agrégée vaut pour chacun de ses lots non abandonnés. */
 const sourcesDeCycle = (d: DeclarationDependance, initiatives: readonly InitiativeDependance[]): readonly string[] =>
   d.genre === 'initiative' ? (initiatives.find((i) => i.id === d.source)?.lots.filter((l) => l.statut !== 'abandonne').map((l) => l.id) ?? []) : [d.source]
+
+/** Écart (en trimestres) entre le début de la source et le trimestre de référence ; sans référence, rien n'est attendu et l'écart est nul. */
+const ecartDepuis = (reference: number | null, debutSource: number): number => (reference === null ? 0 : Math.max(0, reference - debutSource))
+
+const dateTenableDepuis = (reference: number | null, debutSource: number): Trimestre => trimestreDe(reference === null ? debutSource : Math.max(debutSource, reference))
 
 /**
  * RG-DEP-01 à RG-DEP-06 : état et alerte de chaque dépendance déclarée, dans la composition affichée.
@@ -329,11 +334,12 @@ export const calculerDependances = (initiatives: readonly InitiativeDependance[]
     }
     const debutSource = periodeSource === null ? null : indexDe(periodeSource.debut)
     const horsDelai = requis !== null && debutSource !== null && debutSource < requis
-    const tenueParStatut = cibleNoeud === undefined ? false : nature === 'debut_debut' ? cibleNoeud.statut === 'en_cours' || cibleNoeud.statut === 'livre' : cibleNoeud.statut === 'livre'
+    const livre = cibleNoeud?.statut === 'livre'
+    const tenueParStatut = cibleNoeud !== undefined && (nature === 'debut_debut' ? cibleNoeud.statut === 'en_cours' || livre : livre)
 
     let etat: EtatDependance
     if (cheminDeCycle !== null) etat = 'cycle'
-    else if (source === undefined || FINAUX.includes(source.statut)) etat = 'non_evaluee'
+    else if (source === undefined || FINAUX.has(source.statut)) etat = 'non_evaluee'
     else if (cible.type === 'inconnue' || orpheline(cible)) etat = 'orpheline'
     else if (cible.type === 'decision') {
       const decision = contexte.decisions.find((x) => x.id === cible.id)
@@ -367,8 +373,8 @@ export const calculerDependances = (initiatives: readonly InitiativeDependance[]
       classeePar: code === undefined || classee === undefined ? null : classee.decision,
       cycle: cheminDeCycle,
       entrePortefeuilles,
-      ecartTrimestres: !calculable || debutSource === null ? null : reference === null ? 0 : Math.max(0, reference - debutSource),
-      dateTenable: !calculable || debutSource === null ? null : trimestreDe(reference === null ? debutSource : Math.max(debutSource, reference)),
+      ecartTrimestres: !calculable || debutSource === null ? null : ecartDepuis(reference, debutSource),
+      dateTenable: !calculable || debutSource === null ? null : dateTenableDepuis(reference, debutSource),
       periodeSource,
       periodeCible,
     }

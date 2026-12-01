@@ -35,7 +35,7 @@ const optionnel = <T extends z.ZodType>(s: T) => s.optional()
 
 const Id = ObjetId
 
-export type { DepsRoutes }
+export type { DepsRoutes } from './routes-aide.ts'
 
 export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): void => {
   enregistrerRoutesChat(serveur, deps)
@@ -150,7 +150,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
         ctx.addIssue({ code: 'custom', message: 'liste_invalide' })
         return z.NEVER
       }
-      return lu.data as z.infer<T>[]
+      return lu.data
     })
   // Écran d'arbitrage (L4-E05) : le classement de travail (`ordre`, `declasses` sous la forme `INI-001:p2`) est évalué sans rien écrire
   lecture(serveur, deps, '/priorisation', z.object({
@@ -227,7 +227,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     const r = await composerUseCases({ ...deps, identite: req.identite }).telechargerPieceJointe({ id: requete.data.id, chemin: chemin.data.chemin })
     if (!r.ok) return reponse.code(statutHttp(r.erreur)).send(corpsErreur(r.erreur))
     // Jamais affiché dans le navigateur : toujours en téléchargement, nom assaini pour l'en-tête.
-    const nom = r.valeur.nom.replace(/[^\w.\- ()]/g, '_')
+    const nom = r.valeur.nom.replaceAll(/[^\w.\- ()]/g, '_')
     return reponse
       .header('content-disposition', `attachment; filename="${nom}"`)
       .header('content-type', r.valeur.type)
@@ -394,7 +394,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'lierInitiative', strict({
     id: IniId, action: z.enum(['ajouter', 'retirer']),
     lien: Lien.refine((l): l is Extract<typeof l, { type: 'vise' | 'touche' }> => l.type === 'vise' || l.type === 'touche', { message: 'lien_non_modifiable' }),
-  }), sortieObjet, (c, e) => c.lierInitiative({ id: e.id, action: e.action, lien: e.lien as Extract<typeof e.lien, { type: 'vise' | 'touche' }> }))
+  }), sortieObjet, (c, e) => c.lierInitiative({ id: e.id, action: e.action, lien: e.lien }))
   commande(serveur, deps, 'evaluerRegle', strict({
     id: IniId, regle: RegId, evaluation: z.enum(['conforme', 'ecart', 'a_confirmer']),
   }), sortieObjet, (c, e) => c.evaluerRegle(e))

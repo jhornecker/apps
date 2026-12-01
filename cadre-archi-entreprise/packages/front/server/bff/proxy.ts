@@ -54,7 +54,9 @@ export const erreurAmont = (e: unknown): { statut: 502 | 504; code: 'api_indispo
   const nom = typeof e === 'object' && e !== null ? (e as { name?: unknown }).name : undefined
   const interne = typeof e === 'object' && e !== null ? (e as { cause?: unknown }).cause : undefined
   const brut = typeof interne === 'object' && interne !== null ? (interne as { code?: unknown }).code : undefined
-  const cause = typeof brut === 'string' && /^[A-Z0-9_]{1,64}$/.test(brut) ? brut : typeof nom === 'string' && /^[A-Za-z]{1,64}$/.test(nom) ? nom : 'inconnue'
+  let cause = 'inconnue'
+  if (typeof brut === 'string' && /^[A-Z0-9_]{1,64}$/.test(brut)) cause = brut
+  else if (typeof nom === 'string' && /^[A-Za-z]{1,64}$/.test(nom)) cause = nom
   return cause === 'TimeoutError' || cause === 'AbortError' ? { statut: 504, code: 'api_delai', cause } : { statut: 502, code: 'api_indisponible', cause }
 }
 

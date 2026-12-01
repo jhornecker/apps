@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
-  alertesValidation, appliquerAvisAccepte, appliquerIssuePorte, ParametragePortefeuilles, ParametrageValidation, PARAMETRAGE_VALIDATION_PAR_DEFAUT, attendusDerives, etatPorte, joursEntre, losangesDePorte,
+  alertesValidation, chiffrageNonFerme, appliquerAvisAccepte, appliquerIssuePorte, ParametragePortefeuilles, ParametrageValidation, PARAMETRAGE_VALIDATION_PAR_DEFAUT, attendusDerives, etatPorte, joursEntre, losangesDePorte,
   maturiteChiffrage, porteBAtteinte, scoreAttendus, validationApresPorte, validationDepuisStatut, verifierLivraison, issuePermise, Initiative,
-  type AttenduPorte, type DecisionId, type IssuePorte,
+  type AttenduPorte, type DateIso, type DecisionId, type IssuePorte,
 } from '../src/index.ts'
 import { INITIATIVE } from './fixtures/exemples.ts'
 
@@ -124,9 +124,66 @@ describe('alertes de validation (RG-GAT-01 à 03) : jamais bloquantes', () => {
     const sans = ParametrageValidation.parse({ portes: { b: { prerequis: null } } })
     expect(alertesValidation(ini({ portes: { b: { prevue: '2027-06-10' } } }), { aujourdhui: AUJ, parametrage: sans })).not.toContain('porte_b_sans_avis')
   })
-  it('chiffrage non fermé autour de la porte B : alerte orange tant que l\'attendu n\'est pas fourni', () => {
-    expect(alertes({ portes: { b: { prevue: '2027-06-10' } } })).toContain('chiffrage_non_ferme')
-    expect(alertes({ portes: { b: { prevue: '2027-06-10', attendus: [{ code: 'chiffrage_ferme', statut: 'fourni' }] } } })).not.toContain('chiffrage_non_ferme')
+  describe('chiffrage non fermé (RG-GAT-03) : budget figé par la porte B, fenêtre de 2 trimestres après la date franchie', () => {
+    const SANS = { valeur: { cout: null } }
+    const franchie = (le: string, extra: object = {}) => ({ ...SANS, portes: { b: { issue: 'go', decision: DEC, franchieLe: le } }, ...extra })
+    const au = (jour: string, i: object) => alertesValidation(ini(i), { aujourdhui: jour as typeof AUJ, parametrage: PARAM })
+    it('porte B non franchie (prévue, présentée, ajournée) : aucune alerte, budget donné ou non', () => {
+      expect(alertes({ ...SANS, portes: { b: { prevue: '2027-06-10' } } })).not.toContain('chiffrage_non_ferme')
+      expect(alertes({ ...SANS, portes: { b: { decision: DEC } } })).not.toContain('chiffrage_non_ferme')
+      expect(alertes({ ...SANS, portes: { b: { issue: 'ajourne', decision: DEC } } })).not.toContain('chiffrage_non_ferme')
+    })
+    it('franchie sans budget, dans la fenêtre : alerte orange', () => {
+      expect(alertes(franchie('2026-11-01'))).toContain('chiffrage_non_ferme')
+      expect(alertes(franchie('2026-08-15'))).toContain('chiffrage_non_ferme')
+      expect(alertes(franchie('2026-11-01', { portes: { b: { issue: 'go_reserves', decision: DEC, franchieLe: '2026-11-01' } } }))).toContain('chiffrage_non_ferme')
+    })
+    it('franchie avec budget donné : chiffrage fermé, aucune alerte', () => {
+      expect(alertes({ portes: { b: { issue: 'go', decision: DEC, franchieLe: '2026-11-01' } }, valeur: { cout: { build: 1, runAnnuel: 0, devise: 'EUR' } } })).not.toContain('chiffrage_non_ferme')
+    })
+    it('franchie sans budget, hors fenêtre (après le 2e trimestre suivant) : aucune alerte', () => {
+      expect(alertes(franchie('2026-03-01'))).not.toContain('chiffrage_non_ferme')
+    })
+    it('bords de trimestre : de la date franchie au dernier jour du 2e trimestre suivant celui du franchissement', () => {
+      const f = franchie('2026-11-15')
+      expect(au('2026-11-14', f)).not.toContain('chiffrage_non_ferme')
+      expect(au('2026-11-15', f)).toContain('chiffrage_non_ferme')
+      expect(au('2027-06-30', f)).toContain('chiffrage_non_ferme')
+      expect(au('2027-07-01', f)).not.toContain('chiffrage_non_ferme')
+      const fin = franchie('2026-12-31')
+      expect(au('2026-12-31', fin)).toContain('chiffrage_non_ferme')
+      expect(au('2027-06-30', fin)).toContain('chiffrage_non_ferme')
+      expect(au('2027-07-01', fin)).not.toContain('chiffrage_non_ferme')
+      expect(au('2027-01-01', franchie('2027-01-01'))).toContain('chiffrage_non_ferme')
+    })
+    it('la fenêtre se compte depuis la date franchie, jamais depuis la date prévue', () => {
+      const i = franchie('2026-02-10', { portes: { b: { issue: 'go', decision: DEC, franchieLe: '2026-02-10', prevue: '2026-11-20' } } })
+      expect(au('2026-12-01', i)).not.toContain('chiffrage_non_ferme')
+      const j = franchie('2026-11-10', { portes: { b: { issue: 'go', decision: DEC, franchieLe: '2026-11-10', prevue: '2025-01-10' } } })
+      expect(au('2026-12-01', j)).toContain('chiffrage_non_ferme')
+    })
+    it('dates absentes ou invalides : pas d\'alerte et pas d\'exception', () => {
+      expect(alertes({ ...SANS, portes: { b: { issue: 'go', decision: DEC } } })).not.toContain('chiffrage_non_ferme')
+      expect(alertes({ ...SANS, validation: 'en_realisation' })).not.toContain('chiffrage_non_ferme')
+      const i = ini(franchie('2026-11-01'))
+      expect(chiffrageNonFerme({ ...i, portes: { ...i.portes, b: { ...i.portes.b, franchieLe: '2026-13-45' as DateIso } } }, AUJ)).toBe(false)
+      expect(chiffrageNonFerme(i, 'pas-une-date' as DateIso)).toBe(false)
+      expect(chiffrageNonFerme(i, '2026-02-30' as DateIso)).toBe(false)
+    })
+    it('jamais bloquante : l\'alerte est une valeur de retour, l\'initiative n\'est pas modifiée', () => {
+      const i = ini(franchie('2026-11-01'))
+      const avant = JSON.stringify(i)
+      expect(alertesValidation(i, { aujourdhui: AUJ, parametrage: PARAM })).toContain('chiffrage_non_ferme')
+      expect(JSON.stringify(i)).toBe(avant)
+    })
+    it('le calcul est déterministe : même initiative et même date, même résultat', () => {
+      const i = ini(franchie('2026-11-01'))
+      expect(chiffrageNonFerme(i, AUJ)).toBe(chiffrageNonFerme(i, AUJ))
+    })
+    it('lot en construction avant la porte B : l\'autre branche de RG-GAT-03 reste indépendante du budget', () => {
+      const lots = [{ id: 'INI-009-L1', titre: 'x', statut: 'en_cours' }]
+      expect(alertes({ lots, compteurLots: 1, valeur: { cout: { build: 1, runAnnuel: 0, devise: 'EUR' } } })).toEqual(['lot_avant_porte_b'])
+    })
   })
   it('lot en construction avant la porte B : alerte ; plus d\'alerte une fois la porte B atteinte', () => {
     const lots = [{ id: 'INI-009-L1', titre: 'x', statut: 'en_cours' }]

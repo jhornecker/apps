@@ -62,8 +62,8 @@ export const unites = (m: Pick<MatriceAdherencesApi, 'initiatives'>, mode: Mode,
 export const groupes = (liste: readonly Unite[]): readonly { portefeuille: string | null; unites: readonly Unite[] }[] => {
   const r: { portefeuille: string | null; unites: Unite[] }[] = []
   for (const u of liste) {
-    const dernier = r[r.length - 1]
-    if (dernier !== undefined && dernier.portefeuille === u.portefeuille) dernier.unites.push(u)
+    const dernier = r.at(-1)
+    if (dernier?.portefeuille === u.portefeuille) dernier.unites.push(u)
     else r.push({ portefeuille: u.portefeuille, unites: [u] })
   }
   return r
@@ -78,12 +78,17 @@ export type Cellule = {
 
 export const SYMBOLE_PAR_QUALIFICATION = { dependance: 'dependance', conflit: 'conflit', doublon: 'doublon', voisinage: 'voisinage' } as const
 
-const symboleDe = (r: AdherenceApi): SymboleAdherence =>
-  r.etat === 'proposee' ? 'proposee' : r.etat === 'a_requalifier' ? 'a_requalifier' : r.conflitOuvert ? 'conflit_ouvert' : SYMBOLE_PAR_QUALIFICATION[r.qualification ?? 'voisinage']
+const symboleDe = (r: AdherenceApi): SymboleAdherence => {
+  if (r.etat === 'proposee') return 'proposee'
+  if (r.etat === 'a_requalifier') return 'a_requalifier'
+  if (r.conflitOuvert) return 'conflit_ouvert'
+  return SYMBOLE_PAR_QUALIFICATION[r.qualification ?? 'voisinage']
+}
 
 /** Affichage au niveau d'une paire d'unités : en mode lots, la paire de lots du score (ou la meilleure paire pour une qualification). */
 const adherenceDe = (r: AdherenceApi, ligne: Unite, colonne: Unite, mode: Mode): { symbole: SymboleAdherence; score: number; paire: AdherenceApi } | null => {
-  const sens = ligne.initiative === r.a && colonne.initiative === r.b ? 'ab' : ligne.initiative === r.b && colonne.initiative === r.a ? 'ba' : null
+  const sensInverse = ligne.initiative === r.b && colonne.initiative === r.a ? 'ba' : null
+  const sens = ligne.initiative === r.a && colonne.initiative === r.b ? 'ab' : sensInverse
   if (sens === null) return null
   if (mode === 'initiatives') return { symbole: symboleDe(r), score: r.score, paire: r }
   const [x, y] = sens === 'ab' ? [ligne.id, colonne.id] : [colonne.id, ligne.id]

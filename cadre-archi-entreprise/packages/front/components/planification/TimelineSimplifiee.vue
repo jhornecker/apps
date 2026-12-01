@@ -46,8 +46,10 @@ const place = (b: BlocInitiativeApi) => {
 }
 const visibles = computed(() => props.vue.initiatives.filter((b) => !b.horsFenetre))
 const teinte = (b: BlocInitiativeApi): number => teinteOrigine(props.origines, b.origine)
-const etiquette = (b: BlocInitiativeApi): string =>
-  t('planification.bloc.etiquette', { titre: `${b.initiative} ${b.titre} (${t(`priorisation.court.${b.priorite}`)})`, debut: props.libelleTrimestre(b.debut), fin: props.libelleTrimestre(b.fin), duree: t('planification.duree_trimestres', { n: b.duree }, b.duree) })
+const etiquette = (b: BlocInitiativeApi): string => {
+  const court = t(`priorisation.court.${b.priorite}`)
+  return t('planification.bloc.etiquette', { titre: `${b.initiative} ${b.titre} (${court})`, debut: props.libelleTrimestre(b.debut), fin: props.libelleTrimestre(b.fin), duree: t('planification.duree_trimestres', { n: b.duree }, b.duree) })
+}
 const peutEtirer = (b: BlocInitiativeApi): boolean => modifiable.value && b.lots.length === 1
 
 const largeurColonne = (): number => {
@@ -66,7 +68,7 @@ const ecouter = (g: Glisse): void => {
   const fin = (e: PointerEvent): void => {
     const cur = glisse.value
     arreter()
-    if (cur === null || !cur.actif) return
+    if (!cur?.actif) return
     if (cur.genre === 'deplacer' && document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-depot="bac"]') != null) {
       emit('retirer', cur.initiative)
       return
@@ -77,13 +79,13 @@ const ecouter = (g: Glisse): void => {
     else emit('etirer', cur.initiative, d)
   }
   const annule = (): void => arreter()
-  window.addEventListener('pointermove', bouge)
-  window.addEventListener('pointerup', fin)
-  window.addEventListener('pointercancel', annule)
+  globalThis.window.addEventListener('pointermove', bouge)
+  globalThis.window.addEventListener('pointerup', fin)
+  globalThis.window.addEventListener('pointercancel', annule)
   nettoyer = () => {
-    window.removeEventListener('pointermove', bouge)
-    window.removeEventListener('pointerup', fin)
-    window.removeEventListener('pointercancel', annule)
+    globalThis.window.removeEventListener('pointermove', bouge)
+    globalThis.window.removeEventListener('pointerup', fin)
+    globalThis.window.removeEventListener('pointercancel', annule)
   }
   glisse.value = g
 }

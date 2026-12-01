@@ -154,6 +154,7 @@ portefeuilles:
     nettoyages.push(() => p.arreter())
     await writeFile(join(r, 'parametrage', 'portefeuilles.yaml'), VALIDE)
     await attendreQue(async () => (await p.lire()).source === 'fichier')
+    expect((await p.lire()).parametrage.portefeuilles.map((x) => x.code)).toEqual(['digital'])
   })
 })
 

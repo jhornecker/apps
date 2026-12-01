@@ -115,11 +115,19 @@ export const texteInsightCapacite = (i: InsightCapaciteApi, prefixe: string, tr:
   if (!tr.te(cle)) return i.code
   const valeur = (cleParam: string, v: string | number | readonly string[]): string | number => {
     if (typeof v === 'number') return cleParam === 'cout' ? tr.montant(v) : tr.nombre(v)
-    const un = (x: string): string => (TRIMESTRE.test(x) ? tr.trimestre(x) : cleParam === 'portefeuille' ? tr.portefeuille(x) : x)
+    const un = (x: string): string => {
+      if (TRIMESTRE.test(x)) return tr.trimestre(x)
+      if (cleParam === 'portefeuille') return tr.portefeuille(x)
+      return x
+    }
     return typeof v === 'string' ? un(v) : v.map(un).join(', ')
   }
   return tr.t(cle, Object.fromEntries(Object.entries(i.params).map(([k, v]) => [k, valeur(k, v)])))
 }
 
 /** Pastille de verdict (couleurs de statut communes à tous les thèmes). */
-export const classeVerdict = (v: EtatVerdictApi): 'conforme' | 'attente' | 'ecart' => (v === 'nominal' ? 'conforme' : v === 'etendu' ? 'attente' : 'ecart')
+export const classeVerdict = (v: EtatVerdictApi): 'conforme' | 'attente' | 'ecart' => {
+  if (v === 'nominal') return 'conforme'
+  if (v === 'etendu') return 'attente'
+  return 'ecart'
+}

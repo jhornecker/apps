@@ -23,7 +23,7 @@ export const insightsSquads = (r: RepartitionSquads): readonly InsightCapacite[]
   if (r.horsCapacite.length > 0) {
     sortie.push({
       code: 'hors_capacite', ton: 'alerte',
-      params: { n: r.horsCapacite.length, initiatives: [...new Set(r.horsCapacite.map((b) => b.initiative))].toSorted(), fragmentes: r.horsCapacite.filter((b) => b.cause === 'fragmentation').length },
+      params: { n: r.horsCapacite.length, initiatives: [...new Set(r.horsCapacite.map((b) => b.initiative))].toSorted((x, y) => Number(x > y) - Number(x < y)), fragmentes: r.horsCapacite.filter((b) => b.cause === 'fragmentation').length },
     })
   }
   if (r.relais > 0) sortie.push({ code: 'relais', ton: 'info', params: { n: r.relais } })
@@ -36,11 +36,9 @@ export const insightsSquads = (r: RepartitionSquads): readonly InsightCapacite[]
 export const bandeauSquads = (vue: VueCapacite, r: RepartitionSquads): readonly InsightCapacite[] => {
   const sortie: InsightCapacite[] = []
   const params = { squads: r.lignes.length, n: r.horsCapacite.length }
-  sortie.push(
-    vue.verdict === 'ne_rentre_pas' ? { code: 'bandeau_ne_rentre_pas', ton: 'alerte', params }
-      : vue.verdict === 'etendu' ? { code: 'bandeau_etendu', ton: 'info', params }
-      : { code: 'bandeau_nominal', ton: 'ok', params },
-  )
+  if (vue.verdict === 'ne_rentre_pas') sortie.push({ code: 'bandeau_ne_rentre_pas', ton: 'alerte', params })
+  else if (vue.verdict === 'etendu') sortie.push({ code: 'bandeau_etendu', ton: 'info', params })
+  else sortie.push({ code: 'bandeau_nominal', ton: 'ok', params })
   for (const p of vue.propositions) {
     if (p.type === 'ajouter_squad') sortie.push({ code: 'bandeau_ajouter_squad', ton: 'info', params: { nombre: p.squads?.nombre ?? 1, debut: p.squads?.debut ?? '' } })
     else sortie.push({ code: p.type === 'allonger' ? 'bandeau_allonger' : 'bandeau_decaler', ton: 'info', params: { initiatives: p.cibles.map((c) => c.initiative) } })

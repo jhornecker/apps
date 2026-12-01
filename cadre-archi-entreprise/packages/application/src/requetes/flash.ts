@@ -36,7 +36,7 @@ export type Flash = {
   plafondsP1: readonly EtatPlafond[]
 }
 
-const FINALES = ['cloturee', 'abandonnee']
+const FINALES: ReadonlySet<string> = new Set(['cloturee', 'abandonnee'])
 /** Une initiative clôturée a réalisé sa couverture : seule l'abandon la retire du calcul (comme dans la matrice). */
 const ABANDONNEE = 'abandonnee'
 
@@ -89,7 +89,7 @@ export const flash =
       },
       aArbitrer,
       initiativesIncompletes: initiatives
-        .filter((i) => !FINALES.includes(i.statut) && i.completude < QUESTIONS_QUALIFICATION.length)
+        .filter((i) => !FINALES.has(i.statut) && i.completude < QUESTIONS_QUALIFICATION.length)
         .map((i) => ({
           id: i.id,
           titre: i.titre,

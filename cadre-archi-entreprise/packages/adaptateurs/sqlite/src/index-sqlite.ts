@@ -23,7 +23,7 @@ const versLien = (l: LigneLien): Lien => ({ type: l.type, cible: l.cible, ...(l.
 /** Requête FTS5 sûre : chaque mot est cité (préfixe), l'utilisateur ne peut pas injecter de syntaxe. */
 const requeteFts = (texte: string): string | null => {
   const mots = texte.split(/\s+/).filter(Boolean)
-  return mots.length === 0 ? null : mots.map((m) => `"${m.replace(/"/g, '""')}"*`).join(' ')
+  return mots.length === 0 ? null : mots.map((m) => `"${m.replaceAll('"', '""')}"*`).join(' ')
 }
 
 export type OptionsIndexSqlite = {

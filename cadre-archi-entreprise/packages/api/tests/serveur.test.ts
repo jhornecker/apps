@@ -1,7 +1,8 @@
 import type { Utilisateur } from '@cadre/application'
-import type { FastifyInstance } from 'fastify'
-import { beforeAll, describe, expect, it } from 'vitest'
+import type { FastifyInstance, FastifyReply } from 'fastify'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { creerServeur, journalAccesJson, limiteStricte } from '../src/index.ts'
+import { journaliserRefus } from '../src/routes-aide.ts'
 
 const UTILISATEURS: Record<string, Utilisateur> = {
   'jeton-arch': { id: 'u-arch', roles: ['architecte'] },
@@ -111,5 +112,24 @@ describe('journal des refus', () => {
     const lignes: string[] = []
     journalAccesJson((l) => lignes.push(l)).refus({ utilisateur: 'u-1', usecase: 'reindexer', raison: 'role_insuffisant' })
     expect(JSON.parse(lignes[0] ?? '')).toEqual({ evenement: 'acces_refuse', utilisateur: 'u-1', usecase: 'reindexer', raison: 'role_insuffisant' })
+  })
+
+  it('assainit les champs : courriel et jeton ne sortent pas (observabilité)', () => {
+    const lignes: string[] = []
+    journalAccesJson((l) => lignes.push(l)).refus({ utilisateur: 'jean.dupont@exemple.fr Bearer abcdef123456', usecase: 'reindexer', raison: 'role_insuffisant' })
+    expect(lignes[0]).not.toContain('jean.dupont@exemple.fr')
+    expect(lignes[0]).not.toContain('abcdef123456')
+  })
+
+  it('journaliserRefus assainit le détail d\'erreur (courriel masqué) et ne garde que route, statut et code', () => {
+    const lignes: string[] = []
+    const avertir = vi.spyOn(console, 'warn').mockImplementation((l: string) => { lignes.push(l) })
+    try {
+      journaliserRefus({ request: { url: '/commandes/x?jeton=secret' }, statusCode: 400 } as unknown as FastifyReply, 'commande_refusee', { code: 'validation', detail: 'invalide pour jean.dupont@exemple.fr' })
+    } finally {
+      avertir.mockRestore()
+    }
+    expect(lignes[0]).not.toContain('jean.dupont@exemple.fr')
+    expect(JSON.parse(lignes[0] ?? '')).toMatchObject({ evenement: 'commande_refusee', route: '/commandes/x', statut: 400, code: 'validation' })
   })
 })

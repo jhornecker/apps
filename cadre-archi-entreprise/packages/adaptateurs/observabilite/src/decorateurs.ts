@@ -44,7 +44,9 @@ export class RenduObservable implements RenduDocuments {
     let issue: 'ok' | 'indisponible' | 'refuse' = 'indisponible'
     try {
       const r = await appel()
-      issue = r.ok ? 'ok' : r.erreur.code === 'rendu_refuse' ? 'refuse' : 'indisponible'
+      if (r.ok) issue = 'ok'
+      else if (r.erreur.code === 'rendu_refuse') issue = 'refuse'
+      else issue = 'indisponible'
       return r
     } finally {
       const dureeMs = Math.max(0, this.chrono() - debut)

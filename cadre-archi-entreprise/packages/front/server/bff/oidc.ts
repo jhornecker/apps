@@ -29,12 +29,12 @@ const versJetons = (r: client.TokenEndpointResponse & client.TokenEndpointRespon
   const nomBrut = claims?.['name'] ?? claims?.['preferred_username']
   return {
     accessToken: r.access_token,
-    ...((r.refresh_token ?? ancien?.refreshToken) !== undefined ? { refreshToken: r.refresh_token ?? ancien?.refreshToken } : {}),
-    ...((r.id_token ?? ancien?.idToken) !== undefined ? { idToken: r.id_token ?? ancien?.idToken } : {}),
+    ...((r.refresh_token ?? ancien?.refreshToken) === undefined ? {} : { refreshToken: r.refresh_token ?? ancien?.refreshToken }),
+    ...((r.id_token ?? ancien?.idToken) === undefined ? {} : { idToken: r.id_token ?? ancien?.idToken }),
     expireS: maintenantS + (r.expires_in ?? 300),
     sub,
     nom: typeof nomBrut === 'string' ? nomBrut : (ancien?.nom ?? sub),
-  } as Jetons
+  }
 }
 
 /** Client `openid-client` v6 : Authorization Code + PKCE S256, `state` et `nonce`. Découverte paresseuse, mémorisée. */
@@ -81,7 +81,7 @@ export const creerClientOidc = (config: ConfigurationBff, maintenantS: () => num
       try {
         const c = await configuration()
         return client.buildEndSessionUrl(c, {
-          ...(idToken !== undefined ? { id_token_hint: idToken } : {}),
+          ...(idToken === undefined ? {} : { id_token_hint: idToken }),
           post_logout_redirect_uri: config.urlPublique,
         }).href
       } catch {

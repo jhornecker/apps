@@ -19,7 +19,7 @@ export type Rang = z.infer<typeof Rang>
 /** Plafond de P1 quand ni le portefeuille ni le paramétrage global n'en fixent (spec : 10). */
 export const PLAFOND_P1_PAR_DEFAUT = 10
 
-const FINAUX: readonly string[] = ['cloturee', 'abandonnee']
+const FINAUX: ReadonlySet<string> = new Set(['cloturee', 'abandonnee'])
 
 export type InitiativeClassable = {
   readonly id: string
@@ -30,14 +30,17 @@ export type InitiativeClassable = {
 }
 
 /** Clé de tri : P1 classées par rang, puis P1 non classées, puis P2, puis P3. */
-export const cleClassement = (priorite: Priorite, rang: number | null): number =>
-  priorite === 'p1' ? (rang === null ? 1_000_000 : rang) : priorite === 'p2' ? 2_000_000 : 3_000_000
+export const cleClassement = (priorite: Priorite, rang: number | null): number => {
+  if (priorite === 'p1') return rang ?? 1_000_000
+  if (priorite === 'p2') return 2_000_000
+  return 3_000_000
+}
 
 export const comparerPriorite = (x: Pick<InitiativeClassable, 'id' | 'priorite' | 'rang'>, y: Pick<InitiativeClassable, 'id' | 'priorite' | 'rang'>): number =>
   cleClassement(x.priorite, x.rang) - cleClassement(y.priorite, y.rang) || comparerIds(x.id, y.id)
 
 /** P1 encore en vie : une initiative close ou abandonnée ne compte ni au plafond ni dans le classement. */
-export const estP1Actif = (i: Pick<InitiativeClassable, 'priorite' | 'statut'>): boolean => i.priorite === 'p1' && !FINAUX.includes(i.statut)
+export const estP1Actif = (i: Pick<InitiativeClassable, 'priorite' | 'statut'>): boolean => i.priorite === 'p1' && !FINAUX.has(i.statut)
 
 // --- Plafond (RG-PRI-02) ---
 
@@ -68,7 +71,7 @@ export const etatPlafond = (initiatives: readonly InitiativeClassable[], portefe
 export const etatsPlafond = (initiatives: readonly InitiativeClassable[], p: ParametragePlafond): readonly EtatPlafond[] => {
   const codes = new Set<string>(p.portefeuilles.map((x) => x.code))
   for (const i of initiatives) if (i.portefeuille !== null && estP1Actif(i)) codes.add(i.portefeuille)
-  return [...codes].sort().map((c) => etatPlafond(initiatives, c, p))
+  return [...codes].sort((x, y) => Number(x > y) - Number(x < y)).map((c) => etatPlafond(initiatives, c, p))
 }
 
 // --- Classement en vigueur (RG-PRI-01) ---

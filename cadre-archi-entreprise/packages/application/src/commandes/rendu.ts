@@ -19,11 +19,12 @@ const sections = (corps: string): Map<string, string> => {
   }
   for (const ligne of corps.split('\n')) {
     const titre = /^##\s/.test(ligne) ? ligne.slice(2).trim() : ''
-    if (titre !== '') {
+    if (titre === '') lignes.push(ligne)
+    else {
       clore()
-      courante = titre.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+      courante = titre.normalize('NFD').replaceAll(/\p{M}/gu, '').toLowerCase()
       lignes = []
-    } else lignes.push(ligne)
+    }
   }
   clore()
   return resultat

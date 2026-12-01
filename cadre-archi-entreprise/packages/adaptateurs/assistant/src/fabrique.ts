@@ -68,7 +68,7 @@ export const creerAssistant = async (configuration: Configuration, options: { fe
   }
   const { fournisseur, cle, url, modele, delaiMs, maxJetons, sansReflexion } = r
   const prompts = Object.fromEntries(USAGES_ASSISTANT.map((u) => [u, chargerPrompt(options.langue ?? 'fr', u)])) as Record<UsageAssistant, ReturnType<typeof chargerPrompt>>
-  const fetcher = options.fetch ?? (fetch as unknown as Fetch)
+  const fetcher = options.fetch ?? fetch
   dire?.(JSON.stringify({ evenement: 'assistant_actif', fournisseur, modele }))
   const assistant: Assistant = fournisseur === 'anthropic'
     ? new AssistantAnthropic({ url, modele, cle: cle as string, delaiMs, maxJetons, sansReflexion, fetch: fetcher, prompts })
@@ -85,7 +85,7 @@ export const creerConversationnel = async (configuration: Configuration, options
   if ('inactif' in r) return new ConversationAucune()
   const { fournisseur, cle, url, modele, delaiMs, maxJetons, sansReflexion } = r
   const prompt = chargerPrompt(options.langue ?? 'fr', 'conversation')
-  const fetcher = options.fetch ?? (fetch as unknown as Fetch)
+  const fetcher = options.fetch ?? fetch
   const conversation: AssistantConversationnel = fournisseur === 'anthropic'
     ? new ConversationAnthropic({ url, modele, cle: cle as string, delaiMs, maxJetons, sansReflexion, fetch: fetcher, prompt })
     : new ConversationCompatibleOpenAi({ url, modele, cle, delaiMs, fetch: fetcher, prompt })

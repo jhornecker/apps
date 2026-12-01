@@ -23,7 +23,9 @@ const commun = (creeLe: string, creePar: string, modifieLe = creeLe) => ({ tags:
 const comm = (auteur: string, date: string, texte: string) => ({ auteur, date, source: 'manuel' as const, texte })
 
 const brut: Record<string, unknown>[] = []
-const ajouter = (o: Record<string, unknown>): void => void brut.push(o)
+const ajouter = (o: Record<string, unknown>): void => {
+  brut.push(o)
+}
 
 // --- Capacités métier (carte d'urbanisme POS : zone fonctionnelle > quartier > îlot > capacité métier) ---------------------------
 // Jeu fictif sur le thème de l'assurance : 3 zones, 6 quartiers, 12 îlots, 25 capacités métier, plus 3 orphelines (CAP-47 à CAP-49).
@@ -227,9 +229,14 @@ const QUESTIONS_TEXTES: Record<(typeof QUESTIONS_QUALIFICATION)[number], string>
   contraintes: 'Mise en production avant la clôture comptable.',
   dureeDeVie: 'Durée de vie attendue : 7 ans.',
 }
+const reponseQualification = (q: (typeof QUESTIONS_QUALIFICATION)[number], i: number, valides: number, source: 'edb' | 'etude_opportunite' | 'saisie') => {
+  if (i < valides) return { reponse: QUESTIONS_TEXTES[q], source, valide: true }
+  if (i < valides + 2) return { reponse: QUESTIONS_TEXTES[q], source, valide: false }
+  return { reponse: null, valide: false }
+}
 const qualification = (valides: number, source: 'edb' | 'etude_opportunite' | 'saisie' = 'edb') =>
   Object.fromEntries(
-    QUESTIONS_QUALIFICATION.map((q, i) => [q, i < valides ? { reponse: QUESTIONS_TEXTES[q], source, valide: true } : i < valides + 2 ? { reponse: QUESTIONS_TEXTES[q], source, valide: false } : { reponse: null, valide: false }]),
+    QUESTIONS_QUALIFICATION.map((q, i) => [q, reponseQualification(q, i, valides, source)]),
   )
 
 type Evaluation = 'conforme' | 'ecart' | 'a_confirmer'
@@ -329,12 +336,12 @@ const rattachement = (id: string): Record<string, unknown> => {
 for (const d of INITIATIVES) {
   ajouter({
     ...commun('2026-03-02', d.porteur, '2026-11-20'), id: d.id, type: 'initiative', titre: d.titre, statut: d.statut, categorie: d.categorie,
-    classement: d.classement, ...(d.classementEcheance === undefined ? {} : { classementEcheance: d.classementEcheance }),
+    classement: d.classement, ...(d.classementEcheance === undefined ? undefined : { classementEcheance: d.classementEcheance }),
     sponsor: d.sponsor, porteur: d.porteur, echeance: d.echeance, qualification: qualification(d.valides),
     valeur: d.valeur ?? {}, corps: d.corps,
-    validation: validationDepuisStatut(d.statut), ...(VALIDATION_INI[d.id] ?? {}),
+    validation: validationDepuisStatut(d.statut), ...VALIDATION_INI[d.id],
     ...rattachement(d.id),
-    ...(PRIORITES_DEMO[d.id] ?? {}),
+    ...PRIORITES_DEMO[d.id],
     liens: [
       ...d.vise.map(([cible, niveau]) => ({ type: 'vise', cible, niveau })),
       ...d.touche.map(([cible, nature]) => ({ type: 'touche', cible, nature })),
@@ -360,12 +367,17 @@ const REVUES: RevDef[] = [
   { id: 'REV-2026-09', date: '2026-12-03', statut: 'ordre_du_jour_valide', instance: 'design_authority', duree: 120, traite: ['INI-002'], actions: [] },
   { id: 'REV-2027-01', date: '2027-01-14', statut: 'planifiee', instance: 'design_authority', duree: 90, traite: ['INI-006'], actions: [] },
 ]
+const LIBELLE_INSTANCE: Record<string, string> = { design_authority: 'Design authority', comite_architecture: 'Comité d\'architecture' }
+const ordreDuJour = (statut: string, futur: boolean, date: string): string | null => {
+  if (statut === 'planifiee') return null
+  return futur ? '2026-11-26' : date
+}
 for (const r of REVUES) {
   const futur = r.statut !== 'close'
   ajouter({
-    ...commun('2026-01-15', ARCHI, r.statut === 'close' ? r.date : '2026-11-25'), id: r.id, type: 'instance', titre: `${r.instance === 'design_authority' ? 'Design authority' : r.instance === 'comite_architecture' ? 'Comité d\'architecture' : 'Instance technique'} du ${r.date}`,
+    ...commun('2026-01-15', ARCHI, r.statut === 'close' ? r.date : '2026-11-25'), id: r.id, type: 'instance', titre: `${LIBELLE_INSTANCE[r.instance] ?? 'Instance technique'} du ${r.date}`,
     statut: r.statut, typeInstance: 'revue_architecture', organe: r.instance, portefeuille: null, date: r.date, dureeMin: r.duree, membres: MEMBRES,
-    ordreDuJourValideLe: r.statut === 'planifiee' ? null : futur ? '2026-11-26' : r.date,
+    ordreDuJourValideLe: ordreDuJour(r.statut, futur, r.date),
     packEnvoyeLe: r.statut === 'close' ? r.date : null, actions: r.actions,
     liens: r.traite.map((cible) => ({ type: 'traite', cible, sujet: 'information' })),
     corps: r.statut === 'close' ? `## Compte rendu\n\nRevue tenue le ${r.date}. Décisions et actions consignées ci-dessus.\n` : '',

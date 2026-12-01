@@ -29,7 +29,8 @@ const erreurDe = (e: ErreurClassement): ErreurCommande => validation('classement
 /** Section « Argumentaire » d'un corps (texte rédigé par l'assistant), à conserver quand le classement ne change pas. */
 const argumentaireDe = (corps: string): string | null => {
   const i = corps.indexOf(`\n${TITRE_ARGUMENTAIRE}`)
-  const debut = corps.startsWith(TITRE_ARGUMENTAIRE) ? 0 : i === -1 ? -1 : i + 1
+  const apres = i === -1 ? -1 : i + 1
+  const debut = corps.startsWith(TITRE_ARGUMENTAIRE) ? 0 : apres
   return debut === -1 ? null : corps.slice(debut).trimEnd()
 }
 
@@ -43,7 +44,10 @@ const phrase = (d: DonneesPriorisation, c: ChangementClassement): string => {
     case 'monte': return `${base}monte du rang ${r(c.avant.rang)} au rang ${r(c.apres.rang)}`
     case 'descend': return `${base}descend du rang ${r(c.avant.rang)} au rang ${r(c.apres.rang)}`
     case 'promue': return `${base}promue de ${c.avant.priorite.toUpperCase()} en P1, au rang ${r(c.apres.rang)}`
-    case 'declassee': return `${base}déclassée de ${c.avant.priorite.toUpperCase()}${c.avant.rang === null ? '' : ` (rang ${String(c.avant.rang)})`} en ${c.apres.priorite.toUpperCase()}`
+    case 'declassee': {
+      const rangAvant = c.avant.rang === null ? '' : ` (rang ${String(c.avant.rang)})`
+      return `${base}déclassée de ${c.avant.priorite.toUpperCase()}${rangAvant} en ${c.apres.priorite.toUpperCase()}`
+    }
   }
 }
 
@@ -69,7 +73,7 @@ const liensPriorise = (d: DonneesPriorisation, positions: readonly PositionClass
   })
 
 const memeClassement = (a: Classement, b: Classement): boolean =>
-  a.ordre.join() === b.ordre.join() && a.declasses.map((x) => `${x.id}:${x.priorite}`).sort().join() === b.declasses.map((x) => `${x.id}:${x.priorite}`).sort().join()
+  a.ordre.join() === b.ordre.join() && a.declasses.map((x) => `${x.id}:${x.priorite}`).sort((x, y) => Number(x > y) - Number(x < y)).join() === b.declasses.map((x) => `${x.id}:${x.priorite}`).sort((x, y) => Number(x > y) - Number(x < y)).join()
 
 /**
  * Crée ou remplace le **brouillon de priorisation** du portefeuille (une décision `priorisation` en `brouillon`, instance par défaut : le
@@ -93,7 +97,9 @@ const ecrireBrouillon = (
     const existant = brouillonOuvert(d.decisions, portefeuille)
     // Un classement modifié à la main invalide l'argumentaire rédigé pour le précédent ; sans changement, il est conservé.
     const inchange = existant !== undefined && memeClassement(classementDeDecision(existant), c)
-    const argumentaire = assistant !== null ? assistant.argumentaire : inchange && existant !== undefined ? argumentaireDe(existant.corps) : null
+    let argumentaire: string | null
+    if (assistant === null) argumentaire = inchange && existant !== undefined ? argumentaireDe(existant.corps) : null
+    else argumentaire = assistant.argumentaire
     const generePar = assistant !== null || (inchange && existant?.generePar === 'assistant') ? ('assistant' as const) : null
     const corps = corpsPriorisation(d, portefeuille, c, argumentaire)
     const liens = [...(existant?.liens.filter((l) => l.type !== 'priorise') ?? []), ...liensPriorise(d, positions)]
@@ -171,10 +177,11 @@ const faitsPortefeuille = (d: DonneesPriorisation, portefeuille: string): string
   return [...v.classees, ...v.nonClassees]
     .map((i) => {
       const l = d.lignes.get(i.id)
+      const periode = l?.periode === null || l === undefined ? 'non placée' : `${l.periode.debut} à ${l.periode.fin}`
       return [
         `${i.id} | ${i.titre} | statut ${i.statut} | rang en vigueur ${i.rang === null ? 'aucun' : String(i.rang)}`,
         `valeur ${l?.valeur.nature.join('+') || 'inconnue'} ${l?.valeur.valeurAttendue ?? ''}`.trim(),
-        `période ${l?.periode === null || l === undefined ? 'non placée' : `${l.periode.debut} à ${l.periode.fin}`}`,
+        `période ${periode}`,
         `prérequis ${(d.contexte.prerequis.get(i.id) ?? []).join(',') || 'aucun'}`,
         `adhérence ${String(l?.scoreAdherence ?? 0)}`, `décisions bloquantes ${String(l?.decisionsBloquantes ?? 0)}`,
         `wsjf ${l?.wsjf.score === null || l === undefined ? 'non noté' : String(l.wsjf.score)}`,

@@ -17,7 +17,7 @@ export const CORPS_MAX = 100_000
  * créateur) tant qu'elles sont en brouillon, qualification ou instruction. Les autres rôles ne modifient rien par cette commande.
  */
 /** États d'une initiative où son porteur peut encore la modifier : après l'arbitrage, seul l'architecte intervient. */
-const ETATS_PORTEUR: readonly string[] = ['brouillon', 'en_qualification', 'en_instruction']
+const ETATS_PORTEUR: ReadonlySet<string> = new Set(['brouillon', 'en_qualification', 'en_instruction'])
 
 export const roleSurObjet = (objet: Objet, utilisateur: Utilisateur): boolean => {
   if (utilisateur.roles.includes('architecte')) return true
@@ -26,7 +26,7 @@ export const roleSurObjet = (objet: Objet, utilisateur: Utilisateur): boolean =>
   return (
     utilisateur.roles.includes('porteur') &&
     objet.type === 'initiative' &&
-    ETATS_PORTEUR.includes(objet.statut) &&
+    ETATS_PORTEUR.has(objet.statut) &&
     (objet.porteur === utilisateur.id || objet.creePar === utilisateur.id)
   )
 }
@@ -37,7 +37,7 @@ export const roleSurObjet = (objet: Objet, utilisateur: Utilisateur): boolean =>
  * celle du formulaire : l'écriture passe par leurs commandes dédiées, qui contrôlent le rôle (architecte).
  */
 export const champsModifiablesPour = (objet: Objet, utilisateur: Utilisateur): readonly string[] =>
-  !roleSurObjet(objet, utilisateur) ? [] : champsModifiablesDansEtat(objet.type, objet.statut)
+  roleSurObjet(objet, utilisateur) ? champsModifiablesDansEtat(objet.type, objet.statut) : []
 
 
 /**

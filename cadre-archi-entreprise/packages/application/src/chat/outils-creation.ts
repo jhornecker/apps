@@ -1,5 +1,4 @@
-import type { TYPES_OBJET} from '@cadre/domaine';
-import { ObjetPropose, TypeObjet, type Conversation, type Proposition } from '@cadre/domaine'
+import { ObjetPropose, TypeObjet, type Conversation, type Proposition, type TYPES_OBJET } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
 import { ACTION_CREATION, decrireType, ordreExecution, synthetiser, verifierProposition, type ErreurProposition } from './creation.ts'

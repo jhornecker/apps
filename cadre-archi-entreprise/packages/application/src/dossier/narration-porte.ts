@@ -13,15 +13,28 @@ export type FaitsDossierPorte = Omit<DonneesDossierPorte, 'narration' | 'narrati
 const AFAIRE = '_À compléter._'
 const liste = (l: readonly string[]): string => l.map((x) => `- ${x}`).join('\n')
 
+const ligneAvis = (avis: NonNullable<FaitsDossierPorte['avis']>): string => {
+  const decision = avis.decision === null ? '' : ` (${avis.decision})`
+  return `Avis de la design authority : ${avis.avis ?? (avis.requis ? 'non rendu' : 'non requis')}${decision}`
+}
+
 /** Faits en texte, un par ligne, pour le modèle (données délimitées) et pour la narration du mode dégradé. */
-export const lignesDeFaitsPorte = (f: FaitsDossierPorte): string[] => [
-  `Initiative ${f.initiative.id} : ${f.initiative.titre} (cycle ${f.initiative.validation}${f.initiative.complexite === null ? '' : `, complexité ${f.initiative.complexite}`})`,
-  `Porte ${f.porte.toUpperCase()} · ${f.libelle} : état ${f.etat}${f.issue === null ? '' : `, issue ${f.issue}`}, instance ${f.instance}${f.prevue === null ? '' : `, séance prévue ${f.prevue}`}`,
-  `Score indicatif des attendus : ${String(f.score.fournis)} / ${String(f.score.total)} (${String(f.score.pourcent)} %)`,
-  ...f.attendus.map((a) => `Attendu ${a.code} : ${a.statut}${a.note === null ? '' : ` (${a.note})`}`),
-  ...(f.avis === null ? [] : [`Avis de la design authority : ${f.avis.avis ?? (f.avis.requis ? 'non rendu' : 'non requis')}${f.avis.decision === null ? '' : ` (${f.avis.decision})`}`]),
-  ...f.alertes.map((a) => `Alerte ${a.niveau} : ${a.code}`),
-]
+export const lignesDeFaitsPorte = (f: FaitsDossierPorte): string[] => {
+  const complexite = f.initiative.complexite === null ? '' : `, complexité ${f.initiative.complexite}`
+  const issue = f.issue === null ? '' : `, issue ${f.issue}`
+  const prevue = f.prevue === null ? '' : `, séance prévue ${f.prevue}`
+  return [
+    `Initiative ${f.initiative.id} : ${f.initiative.titre} (cycle ${f.initiative.validation}${complexite})`,
+    `Porte ${f.porte.toUpperCase()} · ${f.libelle} : état ${f.etat}${issue}, instance ${f.instance}${prevue}`,
+    `Score indicatif des attendus : ${String(f.score.fournis)} / ${String(f.score.total)} (${String(f.score.pourcent)} %)`,
+    ...f.attendus.map((a) => {
+      const note = a.note === null ? '' : ` (${a.note})`
+      return `Attendu ${a.code} : ${a.statut}${note}`
+    }),
+    ...(f.avis === null ? [] : [ligneAvis(f.avis)]),
+    ...f.alertes.map((a) => `Alerte ${a.niveau} : ${a.code}`),
+  ]
+}
 
 export const donneesNarrationPorte = (f: FaitsDossierPorte): readonly DonneeAssistant[] => [
   {

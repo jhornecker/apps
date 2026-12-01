@@ -57,11 +57,10 @@ const dire = (e: unknown): void => {
 
 const requete = (): string => {
   const p = new URLSearchParams()
-  if (composition.value !== '') p.set('composition', composition.value)
-  else {
+  if (composition.value === '') {
     const s = selectionEnRequete(choix.value)
     if (s !== '') p.set('selection', s)
-  }
+  } else p.set('composition', composition.value)
   if (annee.value !== null) p.set('annee', String(annee.value))
   if (origine.value !== '') p.set('origine', origine.value)
   if (maturite.value !== '') p.set('maturite', maturite.value)
@@ -78,11 +77,10 @@ const chargerCapacitaire = async (): Promise<void> => {
   if (!enCapacitaire.value || vue.value === undefined) return
   const mien = ++sequenceCapacitaire
   const p = new URLSearchParams()
-  if (composition.value !== '') p.set('composition', composition.value)
-  else {
+  if (composition.value === '') {
     const s = selectionEnRequete(choix.value)
     if (s !== '') p.set('selection', s)
-  }
+  } else p.set('composition', composition.value)
   p.set('annee', String(vue.value.fenetre.annee))
   try {
     const c = await api.lire<VueCapacitaireRoadmapApi>(`capacitaire/roadmap?${p.toString()}`)
@@ -104,7 +102,7 @@ const charger = async (): Promise<void> => {
     vue.value = v
     // Le serveur dit ce qui est affiché : la sélection explicite part de là (un choix invalide est déjà remplacé par le défaut).
     choix.value = Object.fromEntries(v.selection.map((s) => [s.portefeuille, s.choix]))
-    if (annee.value === null) annee.value = v.fenetre.annee
+    annee.value ??= v.fenetre.annee
     etat.value = 'pret'
     void chargerCapacitaire()
   } catch {
@@ -133,12 +131,12 @@ onMounted(async () => {
 
 const memoriserUrl = (): void => {
   try {
-    const u = new URL(window.location.href)
+    const u = new URL(globalThis.window.location.href)
     for (const [cle, valeur] of [['vue', vueEcran.value], ['selection', composition.value === '' ? selectionEnRequete(choix.value) : ''], ['composition', composition.value], ['origine', origine.value], ['maturite', maturite.value], ['priorite', priorite.value]] as const) {
       if (valeur === '') u.searchParams.delete(cle)
       else u.searchParams.set(cle, valeur)
     }
-    window.history.replaceState(window.history.state, '', u)
+    globalThis.window.history.replaceState(globalThis.window.history.state, '', u)
   } catch {
     // Pas d'historique (rendu serveur, test) : l'écran reste valable sans l'URL.
   }
@@ -205,7 +203,11 @@ const libelleOrigine = (code: string): string => (te(`code.origine.${code}`) ? t
 const alertesChoix = computed(() => (vue.value?.bandes ?? []).filter((b) => b.alerte !== null).map((b) => t('roadmap.composition.choix_invalide', { portefeuille: libelle(b.portefeuille) })))
 const horsFenetre = computed(() => (vue.value?.bandes ?? []).reduce((s, b) => s + b.horsFenetre, 0))
 const filtre = computed(() => vue.value !== undefined && (vue.value.filtres.origine !== null || vue.value.filtres.maturite !== null || vue.value.filtres.priorite !== null))
-const insights = computed(() => (vue.value === undefined ? { bandeau: [], lecture: [] } : vueEcran.value === 'dependances' ? vue.value.insights.dependances : vue.value.insights.simplifiee))
+const insights = computed(() => {
+  if (vue.value === undefined) return { bandeau: [], lecture: [] }
+  if (vueEcran.value === 'dependances') return vue.value.insights.dependances
+  return vue.value.insights.simplifiee
+})
 /** La phrase « X est au centre » se lit sous la matrice des flux, pas dans la lecture. */
 const phraseCentre = computed<InsightApi | null>(() => vue.value?.insights.dependances.lecture.find((i) => i.code === 'flux_centre') ?? null)
 const lecture = computed(() => (vueEcran.value === 'dependances' ? insights.value.lecture.filter((i) => i.code !== 'flux_centre') : insights.value.lecture))

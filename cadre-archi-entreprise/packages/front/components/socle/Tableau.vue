@@ -51,8 +51,14 @@ const trier = (c: Colonne): void => {
   if (c.tri === false) return
   tri.value = tri.value?.cle === c.cle && tri.value.sens === 'asc' ? { cle: c.cle, sens: 'desc' } : { cle: c.cle, sens: 'asc' }
 }
-const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =>
-  c.tri === false ? undefined : tri.value?.cle === c.cle ? (tri.value.sens === 'asc' ? 'ascending' : 'descending') : 'none'
+const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined => {
+  if (c.tri === false) return undefined
+  if (tri.value?.cle === c.cle) {
+    if (tri.value.sens === 'asc') return 'ascending'
+    return 'descending'
+  }
+  return 'none'
+}
 </script>
 
 <template>

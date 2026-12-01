@@ -115,7 +115,7 @@ export const calculerVuesRoadmap = async (deps: DepsCompositions, entree: Entree
   if (!roadmap.ok) return roadmap
   const vue = roadmap.valeur.vue
   // Ce que chaque portefeuille affiche : la même composition sert aux dépendances et aux adhérences.
-  const selection: Selection[] = vue.portefeuilles.map((p) => ({ portefeuille: p.portefeuille as Selection['portefeuille'], choix: p.source.type === 'scenario' ? p.source.id : 'souhaite' }))
+  const selection: Selection[] = vue.portefeuilles.map((p) => ({ portefeuille: p.portefeuille, choix: p.source.type === 'scenario' ? p.source.id : 'souhaite' }))
   const donnees = await chargerAdherences(deps, { selection })
   if (!donnees.ok) return donnees
   const { initiatives, adherences, dependances } = donnees.valeur
@@ -134,7 +134,7 @@ export const calculerVuesRoadmap = async (deps: DepsCompositions, entree: Entree
   const niveaux = niveauxNonTenus(cs)
   const paires = adherences
     .filter((r) => r.etat !== 'qualifiee' || r.qualification === 'conflit' || r.qualification === 'doublon')
-    .map((r) => ({ a: r.a as string, b: r.b as string, elements: r.signaux[0]?.elements ?? [] }))
+    .map((r) => ({ a: r.a, b: r.b, elements: r.signaux[0]?.elements ?? [] }))
   const chevauches = chevauchements(paires, toutes.map((b) => ({ cle: b.initiative, debut: b.debut, duree: b.duree })))
   const adh = adherencesParInitiative(chevauches)
   const enCorrespondance = new Set(cs.flatMap((c) => [c.attend, c.fournit]))

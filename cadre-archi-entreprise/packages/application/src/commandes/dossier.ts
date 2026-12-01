@@ -16,7 +16,7 @@ export const nomDossier = (ini: string, version: number, format: FormatDossier):
 
 /** Prochain numéro de version d'un format, d'après les pièces déjà jointes (0 si aucune). */
 export const versionSuivante = (pieces: readonly { nom: string }[], ini: string, format: FormatDossier): number => {
-  const motif = new RegExp(`^dossier-${ini}-v(\\d+)\\.${format}$`)
+  const motif = new RegExp(String.raw`^dossier-${ini}-v(\d+)\.${format}$`)
   return pieces.reduce((max, p) => Math.max(max, Number(motif.exec(p.nom)?.[1] ?? 0)), 0) + 1
 }
 

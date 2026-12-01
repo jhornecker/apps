@@ -61,7 +61,11 @@ export type CapaciteScenarioApi = {
 }
 
 /** Couleur de la pastille de verdict : vert (nominal), orange (étendu), rouge (ne rentre pas). Mêmes couleurs dans tous les thèmes. */
-export const couleurVerdict = (etat: EtatVerdictApi): CouleurStatut => (etat === 'nominal' ? 'conforme' : etat === 'etendu' ? 'attente' : 'ecart')
+export const couleurVerdict = (etat: EtatVerdictApi): CouleurStatut => {
+  if (etat === 'nominal') return 'conforme'
+  if (etat === 'etendu') return 'attente'
+  return 'ecart'
+}
 
 /** Trimestres proposés à la saisie des hypothèses : ceux des années données (aide de saisie, aucune règle métier). */
 export const trimestresDesAnnees = (annees: readonly number[]): readonly string[] => annees.flatMap((a) => [1, 2, 3, 4].map((q) => `${String(a)}-T${String(q)}`))
@@ -105,7 +109,11 @@ export type VueTransverseApi = {
   surcharges: readonly { initiative: string; equipe: string; pourcentage: number | null; jours: number | null; justification: string }[]
 }
 /** Couleur de statut d'un niveau d'occupation : vert, orange, rouge (mêmes couleurs dans tous les thèmes). */
-export const couleurOccupation = (n: NiveauOccupationApi): CouleurStatut => (n === 'vert' ? 'conforme' : n === 'orange' ? 'attente' : 'ecart')
+export const couleurOccupation = (n: NiveauOccupationApi): CouleurStatut => {
+  if (n === 'vert') return 'conforme'
+  if (n === 'orange') return 'attente'
+  return 'ecart'
+}
 
 export type EcartImportApi = { id: string; feuille: 'tailles' | 'squads' | 'placements'; cle: string; champ: string; avant: string | number | null; apres: string | number | null; ligne: number }
 export type AnalyseImportApi = {

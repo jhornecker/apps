@@ -6,7 +6,7 @@ const CLE = Symbol('chat')
 /** `localStorage` peut manquer ou lever (navigation privée, stockage bloqué) : l'état n'est alors simplement pas mémorisé. */
 const stockageSur = (): Storage | undefined => {
   try {
-    return window.localStorage
+    return globalThis.window.localStorage
   } catch {
     return undefined
   }

@@ -1,5 +1,5 @@
 import { composerUseCases, type DepsApplication, type ErreurCommande, type UseCases } from '@cadre/application'
-import { EXTENSIONS_PAR_DEFAUT, masquerCapacite, type Extension, type Result } from '@cadre/domaine'
+import { assainirChampsJournal, EXTENSIONS_PAR_DEFAUT, masquerCapacite, type Extension, type Result } from '@cadre/domaine'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import type { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
@@ -10,7 +10,7 @@ export type DepsRoutes = Omit<DepsApplication, 'identite'>
 export const journaliserRefus = (reponse: FastifyReply, evenement: string, erreur: unknown): void => {
   const e = (typeof erreur === 'object' && erreur !== null ? erreur : {}) as Record<string, unknown>
   const champs = Object.fromEntries(['code', 'raison', 'chemin', 'detail'].flatMap((k) => (typeof e[k] === 'string' ? [[k, e[k]]] : [])))
-  console.warn(JSON.stringify({ evenement, route: reponse.request.url.split('?')[0], statut: reponse.statusCode, ...champs }))
+  console.warn(JSON.stringify(assainirChampsJournal({ evenement, route: reponse.request.url.split('?')[0], statut: reponse.statusCode, ...champs })))
 }
 
 /** Réponse commune : succès validé par le schéma de sortie, ou erreur traduite. */
@@ -60,7 +60,7 @@ export const commande = <E extends Schema, S>(
       return reponse.code(400).send({ erreur: { code: 'validation', chemin: p?.path.join('.') ?? '', detail: p?.message ?? 'invalide' } })
     }
     const cas = composerUseCases({ ...deps, identite: req.identite })
-    return repondre(reponse, await appeler(cas, lu.data as z.infer<E>), sortie, 200, deps.extensions)
+    return repondre(reponse, await appeler(cas, lu.data), sortie, 200, deps.extensions)
   })
 }
 
@@ -80,7 +80,7 @@ export const lecture = <E extends Schema, S>(
       return reponse.code(400).send({ erreur: { code: 'validation', chemin: p?.path.join('.') ?? '', detail: p?.message ?? 'invalide' } })
     }
     const cas = composerUseCases({ ...deps, identite: req.identite })
-    return repondre(reponse, await appeler(cas, lu.data as z.infer<E>), sortie, 200, deps.extensions)
+    return repondre(reponse, await appeler(cas, lu.data), sortie, 200, deps.extensions)
   })
 }
 

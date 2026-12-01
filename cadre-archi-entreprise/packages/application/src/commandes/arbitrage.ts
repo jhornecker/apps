@@ -82,7 +82,11 @@ export const creerArbitrage = async (
       `Écart (jours) : ${ecartJours === null ? 'inconnu' : String(ecartJours)}`,
       `Initiative ${premiere.valeur.id} : ${premiere.valeur.titre} (statut ${premiere.valeur.statut}, ${String(premiere.valeur.lots.length)} lot(s))`,
       `Initiative ${seconde.valeur.id} : ${seconde.valeur.titre} (statut ${seconde.valeur.statut}, ${String(seconde.valeur.lots.length)} lot(s))`,
-      ...options.map((o) => `Option calculée : ${o.code}${o.initiative === null ? '' : ` ${o.initiative}`}${o.jours === null ? '' : ` ${String(o.jours)} jours`}`),
+      ...options.map((o) => {
+        const initiative = o.initiative === null ? '' : ` ${o.initiative}`
+        const jours = o.jours === null ? '' : ` ${String(o.jours)} jours`
+        return `Option calculée : ${o.code}${initiative}${jours}`
+      }),
     ]
     const r = await appeler(deps, auteur, { usage: 'rediger_arbitrage', objet: `${a}+${b}`, donnees: [{ nom: 'faits', contenu: faits.join('\n') }] }, SortieArbitrage)
     if (r.ok) {

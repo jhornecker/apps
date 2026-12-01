@@ -18,7 +18,11 @@ const envoi = ref(false)
 const erreur = ref('')
 const pastille = ref<InstanceType<typeof PastilleEditable> | null>(null)
 const choix = optionsAttributLien(props.lien.type, props.attribut)
-const libelleDe = (v: string): string => (te(`code.${props.code}.${v}`) ? t(`code.${props.code}.${v}`) : te(`fiche.${v}`) ? t(`fiche.${v}`) : v)
+const libelleDe = (v: string): string => {
+  if (te(`code.${props.code}.${v}`)) return t(`code.${props.code}.${v}`)
+  if (te(`fiche.${v}`)) return t(`fiche.${v}`)
+  return v
+}
 const options = (choix?.options ?? []).map((o) => ({ valeur: o, libelle: libelleDe(o), couleur: 'brouillon' as const }))
 
 const choisir = async (valeur: string): Promise<void> => {

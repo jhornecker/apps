@@ -45,7 +45,14 @@ const option = (espace: string, code: string): string => {
   return te(`choix.${espace}.${code}`) ? t(`choix.${espace}.${code}`) : code
 }
 const figes = computed(() => (['id', 'statut', 'creePar', 'creeLe', 'modifiePar', 'modifieLe'] as const).map((cle) => ({ cle, valeur: String(props.fiche.brut[cle] ?? '') })).filter((f) => f.valeur !== ''))
-const affichageFige = (cle: string, valeur: string): string => (cle === 'creeLe' || cle === 'modifieLe' ? date(valeur) : cle === 'statut' ? (te(`statut.${props.fiche.type}.${valeur}`) ? t(`statut.${props.fiche.type}.${valeur}`) : valeur) : valeur)
+const affichageFige = (cle: string, valeur: string): string => {
+  if (cle === 'creeLe' || cle === 'modifieLe') return date(valeur)
+  if (cle === 'statut') {
+    if (te(`statut.${props.fiche.type}.${valeur}`)) return t(`statut.${props.fiche.type}.${valeur}`)
+    return valeur
+  }
+  return valeur
+}
 
 onMounted(() => {
   void chargerParametrage()

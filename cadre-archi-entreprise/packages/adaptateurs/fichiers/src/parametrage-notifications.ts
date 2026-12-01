@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
-import type { PreferencesNotifications} from '@cadre/domaine';
 import {
-  EnvoisJournalises, PreferencesParUtilisateur, REGLAGES_PAR_DEFAUT, ReglagesNotifications, type DateIso as Jour,
+  EnvoisJournalises, PreferencesParUtilisateur, REGLAGES_PAR_DEFAUT, ReglagesNotifications, type DateIso as Jour, type PreferencesNotifications,
 } from '@cadre/domaine'
 import type { JournalEnvois, ParametrageNotifications } from '@cadre/application'
 import { sousRacine } from './chemins.ts'

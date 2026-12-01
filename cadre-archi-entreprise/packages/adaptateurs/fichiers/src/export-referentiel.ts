@@ -79,7 +79,7 @@ export class ExportReferentielFichiers implements ExportReferentiel {
           }
           const complet = sousRacine(this.#racine, ...chemin.split('/'))
           const info = complet === null ? undefined : await lstat(complet).catch(() => undefined)
-          if (complet === null || info === undefined || !info.isFile()) continue
+          if (complet === null || !info?.isFile()) continue
           total += info.size
           if (total > this.#plafond) throw new DepassementVolume()
           retenus.push({ chemin, complet, taille: info.size })

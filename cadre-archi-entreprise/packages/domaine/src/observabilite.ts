@@ -34,7 +34,7 @@ export type TypeEvenement = EvenementObservabilite['type']
 export const TYPES_EVENEMENT: readonly TypeEvenement[] = ['requete', 'ia', 'rendu', 'index', 'erreur']
 
 /** Types de mesure rangés par fenêtre (l'index se lit depuis le démarrage : sa reconstruction a lieu hors de toute fenêtre courte). */
-const TYPES_FENETRES: readonly TypeEvenement[] = ['requete', 'ia', 'rendu', 'erreur']
+const TYPES_FENETRES: ReadonlySet<TypeEvenement> = new Set<TypeEvenement>(['requete', 'ia', 'rendu', 'erreur'])
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Journaux : aucun secret, aucune donnée personnelle (RG-OBS-01)
@@ -54,18 +54,21 @@ const NOMS_SENSIBLES: ReadonlySet<string> = new Set(['cle', 'key', 'texte', 'cor
 /** Formes de valeur sensibles, où qu'elles soient dans un texte : jeton JWT, `Bearer …`, `Basic …`, courriel (et identifiants d'URL), longue chaîne opaque. */
 const FORMES_SENSIBLES: readonly RegExp[] = [
   /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/g,
-  /\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{6,}/gi,
+  /\b(?:Bearer|Basic)\s+[a-z0-9._~+/=-]{6,}/gi,
   /[^\s@/]+(?::[^\s@/]*)?@[^\s@]+\.[^\s@]+/g,
   /[A-Za-z0-9_+/=-]{32,}/g,
 ]
 
 const nomSensible = (nom: string): boolean => {
-  const n = nom.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const n = nom.toLowerCase().replaceAll(/[^a-z0-9]/g, '')
   return NOMS_SENSIBLES.has(n) || FRAGMENTS_SENSIBLES.some((f) => n.includes(f))
 }
 
+/** Borne large appliquée AVANT les expressions régulières : une valeur démesurée ne peut pas les faire dégénérer (S5852). */
+const LONGUEUR_MAX_ANALYSE = 4096
+
 const masquerTexte = (valeur: string): string => {
-  const sans = FORMES_SENSIBLES.reduce((texte, forme) => texte.replace(forme, MASQUE), valeur)
+  const sans = FORMES_SENSIBLES.reduce((texte, forme) => texte.replace(forme, MASQUE), valeur.slice(0, LONGUEUR_MAX_ANALYSE))
   return sans.length > LONGUEUR_MAX_CHAMP ? `${sans.slice(0, LONGUEUR_MAX_CHAMP)}…` : sans
 }
 
@@ -199,7 +202,11 @@ export type EntreeAgregation = {
   readonly tronque?: readonly TypeEvenement[]
 }
 
-const comparer = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+const comparer = (a: string, b: string): number => {
+  if (a < b) return -1
+  if (a > b) return 1
+  return 0
+}
 
 const grouper = <T>(elements: readonly T[], cle: (e: T) => string): Map<string, T[]> => {
   const groupes = new Map<string, T[]>()
@@ -275,9 +282,9 @@ export const agregerObservations = (entree: EntreeAgregation): Observations => {
 
   // Fenêtre tronquée : un anneau a débordé et sa plus ancienne mesure conservée est postérieure au début demandé.
   const fenetreTronquee = (entree.tronque ?? []).some((type) => {
-    if (!TYPES_FENETRES.includes(type)) return false
+    if (!TYPES_FENETRES.has(type)) return false
     const instants = visibles.filter((e) => e.type === type).map((e) => e.instant)
-    return instants.length > 0 && instants.reduce((min, i) => (i < min ? i : min)) > entree.depuis
+    return instants.length > 0 && instants.reduce((min, i) => (i < min ? i : min), instants[0] ?? '') > entree.depuis
   })
 
   return {
@@ -364,8 +371,11 @@ export const evaluerAlertes = (o: Observations): readonly AlerteSante[] => {
 export const STATUTS_SANTE = ['ok', 'degrade', 'critique'] as const
 export type StatutSante = (typeof STATUTS_SANTE)[number]
 
-export const statutGlobal = (alertes: readonly AlerteSante[]): StatutSante =>
-  alertes.some((a) => a.gravite === 'critique') ? 'critique' : alertes.some((a) => a.gravite === 'avertissement') ? 'degrade' : 'ok'
+export const statutGlobal = (alertes: readonly AlerteSante[]): StatutSante => {
+  if (alertes.some((a) => a.gravite === 'critique')) return 'critique'
+  if (alertes.some((a) => a.gravite === 'avertissement')) return 'degrade'
+  return 'ok'
+}
 
 export const FENETRES_SANTE_MIN = [15, 60, 1440] as const
 export const FenetreSante = z.union([z.literal(15), z.literal(60), z.literal(1440)])

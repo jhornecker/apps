@@ -37,7 +37,7 @@ export class DepotDocumentsFigesFichiers<T extends { readonly id: string }> impl
     try {
       const stat = await lstat(chemin)
       if (!stat.isFile() || stat.size > TAILLE_MAX) return undefined
-      const texte = (await readFile(chemin, 'utf8')).replace(/\r\n/g, '\n')
+      const texte = (await readFile(chemin, 'utf8')).replaceAll('\r\n', '\n')
       if (!texte.startsWith(DELIMITEUR)) return undefined
       const fin = texte.indexOf(`\n${DELIMITEUR}`, DELIMITEUR.length - 1)
       if (fin === -1) return undefined
@@ -56,7 +56,7 @@ export class DepotDocumentsFigesFichiers<T extends { readonly id: string }> impl
   async lister(): Promise<readonly T[]> {
     const dossier = sousRacine(this.#racine, this.#dossier)
     if (dossier === null) return []
-    const noms = (await readdir(dossier).catch(() => [] as string[])).filter((n) => n.endsWith('.md')).map((n) => n.slice(0, -3)).filter((id) => ID_DOCUMENT_FIGE.test(id)).sort()
+    const noms = (await readdir(dossier).catch(() => [] as string[])).filter((n) => n.endsWith('.md')).map((n) => n.slice(0, -3)).filter((id) => ID_DOCUMENT_FIGE.test(id)).sort((x, y) => Number(x > y) - Number(x < y))
     const documents: T[] = []
     for (const id of noms) {
       const d = await this.#lireFichier(id)

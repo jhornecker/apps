@@ -13,7 +13,7 @@ import { appelerTour } from './appel-conversation.ts'
 import { validation, type ErreurCommande } from './commun.ts'
 import { avecVerrou } from './verrou.ts'
 
-export type { DepsChat }
+export type { DepsChat } from '../chat/deps.ts'
 
 const indisponible = (): ErreurCommande => validation('chat', 'non_configure')
 
@@ -84,7 +84,7 @@ export type Emetteur = (evenement: EvenementChat) => void
 
 export type TourPret = { executer(emettre: Emetteur): Promise<{ degrade: boolean }> }
 
-const titreDe = (texte: string): string => texte.replace(/\s+/g, ' ').trim().slice(0, 60)
+const titreDe = (texte: string): string => texte.replaceAll(/\s+/g, ' ').trim().slice(0, 60)
 
 /** Arguments d'un appel gardés dans la conversation : plafonnés (ils viennent du modèle). */
 const appelStocke = (a: { id: string; nom: string; entree: unknown }): AppelOutil => {
@@ -210,20 +210,23 @@ const mener = async (
         let refus = false
         const extra = extras.find((o) => o.nom === appel.nom)
         if (appel.illisible === true) sortie = erreurOutil('entree_illisible')
-        else if (extra !== undefined) {
-          const lu = extra.entree.safeParse(appel.entree)
-          sortie = lu.success
-            ? await extra.executer({ deps, utilisateur: { id: utilisateur.id, roles: utilisateur.roles }, conversation: conv, donneesLues }, lu.data).catch(() => erreurOutil('erreur_interne'))
-            : erreurOutil('entree_invalide')
-        } else {
+        else if (extra === undefined) {
           const o = await registre.executer(appel.nom, appel.entree)
           refus = o.code === 'non_autorise'
           sortie = { contenu: o.contenu, erreur: !o.ok }
           if (o.ok) donneesLues = true
+        } else {
+          const lu = extra.entree.safeParse(appel.entree)
+          sortie = lu.success
+            ? await extra.executer({ deps, utilisateur: { id: utilisateur.id, roles: utilisateur.roles }, conversation: conv, donneesLues }, lu.data).catch(() => erreurOutil('erreur_interne'))
+            : erreurOutil('entree_invalide')
         }
         const contenu = plafonnerResultat(sortie.contenu)
         resultats.push({ appel: appel.id, nom: appel.nom, contenu, erreur: sortie.erreur })
-        const statut = refus ? 'refuse' : sortie.erreur ? 'erreur' : 'ok'
+        let statut: 'refuse' | 'erreur' | 'ok'
+        if (refus) statut = 'refuse'
+        else if (sortie.erreur) statut = 'erreur'
+        else statut = 'ok'
         try {
           deps.diagnostic?.({ evenement: 'chat_outil', outil: appel.nom, dureeMs: Date.now() - debut, statut })
         } catch {

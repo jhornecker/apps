@@ -76,32 +76,28 @@ const choisir = (valeur: string): void => emit('choisi', valeur)
       :libelle="libelle"
       :couleur="couleur"
     />
-    <ul
+    <div
       v-if="ouvert"
       class="menu"
       role="menu"
       :aria-label="menu"
     >
-      <li
+      <button
         v-for="o in options"
         :key="o.valeur"
-        role="none"
+        type="button"
+        role="menuitem"
+        :disabled="occupe"
+        @click.stop="choisir(o.valeur)"
       >
-        <button
-          type="button"
-          role="menuitem"
-          :disabled="occupe"
-          @click.stop="choisir(o.valeur)"
-        >
-          <Pill
-            :type="o.type"
-            :code="o.code"
-            :libelle="o.libelle"
-            :couleur="o.couleur"
-          />
-        </button>
-      </li>
-    </ul>
+        <Pill
+          :type="o.type"
+          :code="o.code"
+          :libelle="o.libelle"
+          :couleur="o.couleur"
+        />
+      </button>
+    </div>
     <span
       v-if="erreur"
       class="erreur"
@@ -117,7 +113,7 @@ const choisir = (valeur: string): void => emit('choisi', valeur)
 .declencheur:hover { outline: 2px solid var(--bordure); outline-offset: 2px; }
 .declencheur:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .menu {
-  position: absolute; top: calc(100% + 0.35rem); left: 0; z-index: 20; display: grid; gap: 0.25rem; min-width: 11rem; margin: 0; padding: 0.4rem; list-style: none;
+  position: absolute; top: calc(100% + 0.35rem); left: 0; z-index: 20; display: grid; gap: 0.25rem; min-width: 11rem; margin: 0; padding: 0.4rem;
   background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre-panneau);
 }
 .menu button { width: 100%; padding: 0.3rem 0.5rem; border: 0; border-radius: var(--rayon-petit); background: none; text-align: left; cursor: pointer; font: inherit; }

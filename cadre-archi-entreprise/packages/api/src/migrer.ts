@@ -15,11 +15,14 @@ export const lireArguments = (argv: readonly string[], env: Readonly<Record<stri
   let racine: string | null = null
   let aBlanc = false
   let index: string | null = null
-  for (let i = 0; i < argv.length; i++) {
+  let i = 0
+  while (i < argv.length) {
     const a = argv[i] ?? ''
+    i += 1
     if (a === '--a-blanc') aBlanc = true
     else if (a === '--index') {
-      const valeur = argv[++i]
+      const valeur = argv[i]
+      i += 1
       if (valeur === undefined || valeur.startsWith('--')) return { erreur: 'index_manquant' }
       index = valeur
     } else if (a.startsWith('--')) return { erreur: 'option_inconnue' }
@@ -40,7 +43,10 @@ const LIBELLE_ACTION = { modifie: 'modifié', renomme: 'renommé', ignore: 'igno
 export const afficherRapport = (rapport: RapportMigration, sortie: SortieMigration, indexReconstruit: number | null): void => {
   const mode = rapport.aBlanc ? ' (à blanc : rien n\'est écrit)' : ''
   sortie.info(`Migration du référentiel${mode}`)
-  for (const e of rapport.entrees) sortie.info(`  ${e.etape} · ${e.id} · ${LIBELLE_ACTION[e.action]}${e.detail === '' ? '' : ` : ${e.detail}`}`)
+  for (const e of rapport.entrees) {
+    const detail = e.detail === '' ? '' : ` : ${e.detail}`
+    sortie.info(`  ${e.etape} · ${e.id} · ${LIBELLE_ACTION[e.action]}${detail}`)
+  }
   const r = rapport.resume
   sortie.info(`Résumé : ${String(r.modifie)} modifié(s), ${String(r.renomme)} renommé(s), ${String(r.ignore)} ignoré(s), ${String(r.erreur)} en erreur, ${String(r.a_saisir)} à saisir`)
   if (rapport.fichierJournal !== null) sortie.info(`Journal : ${rapport.fichierJournal}`)
@@ -58,7 +64,7 @@ export const executerMigration = async (argv: readonly string[], horloge: Horlog
     return 1
   }
   const dossier = await stat(args.racine).catch(() => null)
-  if (dossier === null || !dossier.isDirectory()) {
+  if (!dossier?.isDirectory()) {
     sortie.erreur(`racine_invalide : ${args.racine} n'est pas un répertoire. ${USAGE}`)
     return 1
   }

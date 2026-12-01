@@ -31,9 +31,17 @@ const PARAMS_PORTEFEUILLE: Readonly<Record<string, readonly string[]>> = {
   capa_ajouter_squad: ['portefeuille'], capa_allonger: ['portefeuille'], capa_decaler: ['portefeuille'], capa_proposee_decision: ['portefeuille'], capa_liberable: ['portefeuille'], capa_non_chiffres: ['portefeuille'],
 }
 
-const insightRendu = (i: { code: string; ton: string; params: Readonly<Record<string, string | number | readonly string[]>> }, libelle: (code: string) => string): InsightRendu => {
+type ParamInsight = string | number | readonly string[]
+
+const paramLibelle = (v: ParamInsight, libelle: (code: string) => string): ParamInsight => {
+  if (typeof v === 'string') return libelle(v)
+  if (Array.isArray(v)) return v.map(libelle)
+  return v
+}
+
+const insightRendu = (i: { code: string; ton: string; params: Readonly<Record<string, ParamInsight>> }, libelle: (code: string) => string): InsightRendu => {
   const cles = PARAMS_PORTEFEUILLE[i.code] ?? []
-  const params = Object.fromEntries(Object.entries(i.params).map(([cle, v]) => [cle, cles.includes(cle) ? (typeof v === 'string' ? libelle(v) : Array.isArray(v) ? v.map(libelle) : v) : v]))
+  const params = Object.fromEntries(Object.entries(i.params).map(([cle, v]) => [cle, cles.includes(cle) ? paramLibelle(v, libelle) : v]))
   return { code: i.code, ton: i.ton, params }
 }
 const insightsRendus = (i: VueRoadmapAgregee['insights']['simplifiee'], libelle: (code: string) => string): InsightsRendu => ({
@@ -106,14 +114,14 @@ export const exporterRoadmap =
     const calcul = await calculerVuesRoadmap(deps, lecture)
     if (!calcul.ok) return calcul
     const etat = await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))
-    const libelles = new Map(etat.parametrage.portefeuilles.map((p) => [p.code as string, p.libelle]))
+    const libelles = new Map(etat.parametrage.portefeuilles.map((p) => [p.code, p.libelle]))
     const date = deps.horloge.aujourdhui()
     let faits = donneesRoadmap(calcul.valeur, [...new Set(choisies.data)], date, { origines: etat.parametrage.origines, libelles })
     if (faits.vues.includes('capacitaire')) {
       // Même composition et même fenêtre que celles de l'écran : la sélection affichée et l'année calculée par la lecture de la roadmap.
       const capacite = await calculerCapacitaireRoadmap(deps, { selection: [...calcul.valeur.selection], annee: calcul.valeur.fenetre.annee })
       if (!capacite.ok) return capacite
-      const equipes = new Map(etat.parametrage.equipesTransverses.map((e) => [e.code as string, e.libelle ?? (e.code as string)]))
+      const equipes = new Map(etat.parametrage.equipesTransverses.map((e) => [e.code, e.libelle ?? (e.code)]))
       faits = { ...faits, capacite: donneesCapaciteRoadmap(capacite.valeur, { libelles }, equipes) }
     }
     const rendu = await deps.rendu.roadmap(faits)

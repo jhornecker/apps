@@ -9,11 +9,18 @@ import type { AlerteValidationApi } from '~/utils/validation'
 const props = defineProps<{ alertes: readonly AlerteValidationApi[]; initiative?: string | undefined }>()
 const { t, te } = useI18n()
 /** Alertes de validation (`validation.alerte.*`) ou de dépendances (`dependances.alerte_validation.*`, avec la cible citée). */
-const cle = (code: string, partie: 'titre' | 'detail'): string | null =>
-  te(`validation.alerte.${code}.${partie}`) ? `validation.alerte.${code}.${partie}` : te(`dependances.alerte_validation.${code}.${partie}`) ? `dependances.alerte_validation.${code}.${partie}` : null
+const cle = (code: string, partie: 'titre' | 'detail'): string | null => {
+  if (te(`validation.alerte.${code}.${partie}`)) return `validation.alerte.${code}.${partie}`
+  if (te(`dependances.alerte_validation.${code}.${partie}`)) return `dependances.alerte_validation.${code}.${partie}`
+  return null
+}
 const texte = (a: AlerteValidationApi, partie: 'titre' | 'detail'): string => {
   const k = cle(a.code, partie)
-  return k === null ? (partie === 'titre' ? a.code : '') : t(k, { cible: a.cible ?? '' })
+  if (k === null) {
+    if (partie === 'titre') return a.code
+    return ''
+  }
+  return t(k, { cible: a.cible ?? '' })
 }
 /** L'arbitrage se propose sur une alerte de dépendance non classée dont la cible est une initiative ou un lot (pas une décision). */
 const arbitrable = (a: AlerteValidationApi): boolean => props.initiative !== undefined && a.cible !== undefined && a.classeePar === undefined && /^INI-\d+/.test(a.cible) && idFicheDe(a.cible) !== props.initiative && te(`dependances.alerte_validation.${a.code}.titre`)

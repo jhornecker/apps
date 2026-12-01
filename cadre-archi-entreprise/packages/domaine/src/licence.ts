@@ -67,7 +67,8 @@ const canonique = (valeur: unknown): string => {
   if (Array.isArray(valeur)) return `[${valeur.map(canonique).join(',')}]`
   if (valeur !== null && typeof valeur === 'object') {
     const o = valeur as Record<string, unknown>
-    return `{${Object.keys(o).sort().filter((k) => o[k] !== undefined).map((k) => `${JSON.stringify(k)}:${canonique(o[k])}`).join(',')}}`
+    const paires = Object.keys(o).sort((x, y) => Number(x > y) - Number(x < y)).filter((k) => o[k] !== undefined).map((k) => `${JSON.stringify(k)}:${canonique(o[k])}`)
+    return `{${paires.join(',')}}`
   }
   return JSON.stringify(valeur) ?? 'null'
 }
@@ -92,7 +93,7 @@ export const auteurEligible = (auteur: string, horsApplication: boolean = false)
  * Clé de comptage d'un auteur : l'adaptateur de fichiers range l'historique sous un nom assaini (`a.durand@x.fr` devient `a.durand_x.fr`),
  * alors que la création garde l'identifiant tel quel ; sans cette normalisation, la même personne serait comptée deux fois.
  */
-export const cleAuteur = (auteur: string): string => auteur.trim().replace(/[^A-Za-z0-9._-]/g, '_')
+export const cleAuteur = (auteur: string): string => auteur.trim().replaceAll(/[^A-Za-z0-9._-]/g, '_')
 
 /** Une écriture qualifiante : qui (usage interne au calcul, jamais exposé) et quel jour. */
 export type EcritureContribution = { readonly auteur: string; readonly jour: DateIso }

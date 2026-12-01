@@ -30,7 +30,11 @@ export type LigneChaine = {
   readonly tailleChaine: number
 }
 
-const comparer = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+const comparer = (a: string, b: string): number => {
+  if (a < b) return -1
+  if (a > b) return 1
+  return 0
+}
 
 const fin = (l: Pick<LotChaine, 'debut' | 'duree'>): number => indexDe(l.debut) + l.duree - 1
 
@@ -78,10 +82,10 @@ export const chainesDeLots = (lots: readonly LotChaine[], liens: readonly LienCh
     const rangees: LotChaine[][] = []
     for (const lot of chaine) {
       const candidates = rangees.filter((r) => {
-        const dernier = r[r.length - 1]
+        const dernier = r.at(-1)
         return dernier !== undefined && fin(dernier) < indexDe(lot.debut) && (prerequis.get(lot.cle)?.has(dernier.cle) ?? false)
       })
-      const choisie = candidates.toSorted((a, b) => fin(b[b.length - 1] as LotChaine) - fin(a[a.length - 1] as LotChaine))[0]
+      const choisie = candidates.toSorted((a, b) => fin(b.at(-1) as LotChaine) - fin(a.at(-1) as LotChaine))[0]
       if (choisie === undefined) rangees.push([lot])
       else choisie.push(lot)
     }

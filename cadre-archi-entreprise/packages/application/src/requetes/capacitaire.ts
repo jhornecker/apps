@@ -136,7 +136,7 @@ export const calculerCapacitaireRoadmap = async (deps: DepsCompositions & { horl
     const resume = resumeCapacitaire(bandes.map((b) => ({ portefeuille: b.portefeuille, source: b.source.type, elu: b.source.type === 'scenario' && b.source.statut === 'elu', vue: b.vue })))
 
     const parametrage = contextes[0]?.parametrage
-    const codes = new Set(vue.portefeuilles.map((p) => p.portefeuille as string))
+    const codes = new Set(vue.portefeuilles.map((p) => p.portefeuille))
     const initiatives = (await tous(deps.index, 'initiative')).filter((i) => i.portefeuille !== null && codes.has(i.portefeuille)).toSorted((a, b) => (a.id < b.id ? -1 : 1))
     const lots = contextes.flatMap((x) => x.lots)
     const placements: Record<string, Placement> = Object.assign({}, ...contextes.map((x) => x.placements))

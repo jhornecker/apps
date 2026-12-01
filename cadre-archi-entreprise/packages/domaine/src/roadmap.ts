@@ -65,7 +65,11 @@ export const barresDeBande = (placements: readonly PlacementLot[], fenetre: Pick
   }
   const premier = indexDe(fenetre.trimestres[0] ?? '0-T1')
   const dernier = premier + fenetre.trimestres.length - 1
-  const brutes = [...groupes.entries()].toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([initiative, g]) => ({
+  const brutes = [...groupes.entries()].toSorted(([a], [b]) => {
+    if (a < b) return -1
+    if (a > b) return 1
+    return 0
+  }).map(([initiative, g]) => ({
     initiative, debut: trimestreDe(g.debut), duree: g.fin - g.debut + 1, fin: trimestreDe(g.fin), horsFenetre: g.fin < premier || g.debut > dernier,
   }))
   const rangs = rangerBlocs(brutes.filter((b) => !b.horsFenetre).map((b) => ({ cle: b.initiative, debut: b.debut, duree: b.duree })))
@@ -122,10 +126,20 @@ export const margeDependance = (d: Pick<DependanceCalculee, 'etat' | 'nature' | 
 
 const GRAVITE: Readonly<Record<EtatCorrespondance, number>> = { non_tenue: 3, classee: 2, a_surveiller: 1, tenue: 0 }
 
-const etatDe = (d: DependanceCalculee): EtatCorrespondance =>
-  d.etat === 'non_tenue' || d.etat === 'en_retard' ? (d.classeePar === null ? 'non_tenue' : 'classee') : d.etat === 'tenue' ? 'tenue' : 'a_surveiller'
+const etatDe = (d: DependanceCalculee): EtatCorrespondance => {
+  if (d.etat === 'non_tenue' || d.etat === 'en_retard') {
+    if (d.classeePar === null) return 'non_tenue'
+    return 'classee'
+  }
+  if (d.etat === 'tenue') return 'tenue'
+  return 'a_surveiller'
+}
 
-const comparer = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+const comparer = (a: string, b: string): number => {
+  if (a < b) return -1
+  if (a > b) return 1
+  return 0
+}
 
 /**
  * Correspondances d'une composition : les dépendances **entre portefeuilles** (RG-DEP-06) regroupées par couple d'initiatives (la plus grave
@@ -148,7 +162,8 @@ export const correspondances = (dependances: readonly DependanceCalculee[], info
     const attendInfo = infos.get(pire.sourceInitiative)
     const fournitInfo = infos.get(fournit)
     const ecarts = liste.map((d) => d.ecartTrimestres).filter((e): e is number => e !== null)
-    const ecart = etat === 'tenue' ? 0 : ecarts.length === 0 ? null : Math.max(...ecarts)
+    let ecart: number | null = 0
+    if (etat !== 'tenue') ecart = ecarts.length === 0 ? null : Math.max(...ecarts)
     const tenables = liste.map((d) => d.dateTenable).filter((t): t is Trimestre => t !== null).toSorted((a, b) => indexDe(b) - indexDe(a))
     const marges = liste.map(margeDependance).filter((m): m is number => m !== null)
     const marge = etat === 'tenue' && marges.length > 0 ? Math.min(...marges) : null
@@ -211,8 +226,8 @@ export const matriceFlux = (cs: readonly Correspondance[], portefeuilles: readon
   const centre = premier !== undefined && (second === undefined || premier[1] > second[1])
     ? {
         portefeuille: premier[0],
-        attend: [...new Set(cellules.filter((c) => c.attend === premier[0]).map((c) => c.fournit))].toSorted(),
-        attendu: [...new Set(cellules.filter((c) => c.fournit === premier[0]).map((c) => c.attend))].toSorted(),
+        attend: [...new Set(cellules.filter((c) => c.attend === premier[0]).map((c) => c.fournit))].toSorted((x, y) => Number(x > y) - Number(x < y)),
+        attendu: [...new Set(cellules.filter((c) => c.fournit === premier[0]).map((c) => c.attend))].toSorted((x, y) => Number(x > y) - Number(x < y)),
       }
     : null
   return { portefeuilles, cellules, centre }

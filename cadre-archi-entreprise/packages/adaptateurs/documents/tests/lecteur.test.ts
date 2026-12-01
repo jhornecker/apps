@@ -57,7 +57,7 @@ describe('pptx', () => {
   })
 
   it('ne lit pas un texte caché par des caractères de contrôle ou de sens d\'écriture', () => {
-    const r = lire('x.pptx', pptx({ 'ppt/slides/slide1.xml': diapo(paragraphe('a‮b​c\u0007d')) }))
+    const r = lire('x.pptx', pptx({ 'ppt/slides/slide1.xml': diapo(paragraphe('a\u202eb​c\u0007d')) }))
     expect(r.ok && r.valeur.passages[0]?.texte).toBe('abcd')
   })
 })

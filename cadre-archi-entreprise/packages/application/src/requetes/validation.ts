@@ -77,6 +77,11 @@ export type AlerteValidationVue = {
 
 const ORDRE_PARCOURS = ['idee', 'porte_a', 'avant_projet', 'porte_b', 'construction', 'livree'] as const
 
+const etatParcours = (i: number, courante: number): 'fait' | 'courant' | 'a_venir' => {
+  if (i < courante) return 'fait'
+  return i === courante ? 'courant' : 'a_venir'
+}
+
 /** Position de l'initiative sur le parcours (index de l'étape courante) d'après son cycle ; ajournée et abandonnée : arrêt à la porte atteinte. */
 const positionParcours = (v: ValidationInitiative, a: boolean, b: boolean): number => {
   switch (v) {
@@ -85,7 +90,9 @@ const positionParcours = (v: ValidationInitiative, a: boolean, b: boolean): numb
     case 'en_realisation': return 4
     case 'livree': return 5
     case 'ajournee':
-    case 'abandonnee': return b ? 3 : a ? 3 : 1
+    case 'abandonnee': if (b) return 3
+    if (a) return 3
+    return 1
   }
 }
 
@@ -109,7 +116,11 @@ export const lireValidation =
     const elu = ini.portefeuille === null ? undefined : (await tous(deps.index, 'scenario', 'elu')).find((s) => s.portefeuille === ini.portefeuille)
     const debuts = elu === undefined ? undefined : Object.fromEntries(Object.entries(placementsParLot(elu)).map(([lot, p]) => [lot, p.debut]))
     const instanceAvis: TypeInstance = typeInstancePermis(deps, 'revue_architecture').ok ? 'revue_architecture' : 'comite_dsi'
-    const prochaine = seances.filter((s) => s.typeInstance === instanceAvis).toSorted((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))[0]
+    const prochaine = seances.filter((s) => s.typeInstance === instanceAvis).toSorted((a, b) => {
+      if (a.date < b.date) return -1
+      if (a.date > b.date) return 1
+      return 0
+    })[0]
 
     const portes: PorteVue[] = CODES_PORTE.map((code) => {
       const p = ini.portes[code]
@@ -117,6 +128,8 @@ export const lireValidation =
       const ouverte = decisions.find((d) => d.typeDecision === 'porte' && (d.statut === 'brouillon' || d.statut === 'soumise') && d.liens.some((l) => l.type === 'franchit' && l.porte === code))
       const demande = decisions.find((d) => d.typeDecision === 'avis_architecture' && (d.statut === 'brouillon' || d.statut === 'soumise'))
       const requis = code === 'b' && pp.prerequis === 'avis_architecture'
+      const demandeAvis = demande === undefined ? null : { id: demande.id, statut: demande.statut }
+      const prochaineAvis = prochaine === undefined ? null : { id: prochaine.id, date: prochaine.date }
       return {
         code,
         libelle: pp.libelle,
@@ -130,13 +143,13 @@ export const lireValidation =
         decisionOuverte: ouverte === undefined ? null : { id: ouverte.id, statut: ouverte.statut },
         attendus: pp.attendus.map((c) => ({ code: c, statut: statutAttendu(c, p.attendus, derives), calcule: c in derives, note: p.attendus.find((a) => a.code === c)?.note ?? null })),
         score: scoreAttendus(pp.attendus, p.attendus, derives),
-        avis: !requis ? null : {
+        avis: requis ? {
           requis,
           decision: ini.portes.b.avisArchi,
           avis: ini.portes.b.avis,
-          demande: demande === undefined ? null : { id: demande.id, statut: demande.statut },
-          prochaineSeance: prochaine === undefined ? null : { id: prochaine.id, date: prochaine.date },
-        },
+          demande: demandeAvis,
+          prochaineSeance: prochaineAvis,
+        } : null,
       }
     })
     const a = porteFranchie(ini.portes.a)
@@ -147,18 +160,26 @@ export const lireValidation =
     const donnees = await chargerDependances(deps)
     const dependances = (donnees.ok ? donnees.valeur.resultat.dependances : [])
       .filter((d) => d.sourceInitiative === ini.id && d.alerte !== null)
-      .toSorted((a, b) => (a.alerte?.niveau === 'rouge' ? 0 : 1) - (b.alerte?.niveau === 'rouge' ? 0 : 1) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .toSorted((a, b) => {
+        const parNiveau = (a.alerte?.niveau === 'rouge' ? 0 : 1) - (b.alerte?.niveau === 'rouge' ? 0 : 1)
+        if (parNiveau !== 0) return parNiveau
+        if (a.id < b.id) return -1
+        return a.id > b.id ? 1 : 0
+      })
     return ok({
       initiative: ini.id,
       validation: ini.validation,
       modifiable: roleSurObjet(ini, acces.valeur) && ini.statut !== 'cloturee' && ini.statut !== 'abandonnee',
       complexite: { valeur: ini.complexite, proposee: ini.complexiteProposee, validePar: ini.complexiteValidePar, choix: param.complexites },
       maturiteChiffrage: maturiteChiffrage(ini),
-      parcours: ORDRE_PARCOURS.map((code, i) => ({ code, etat: i < courante ? 'fait' : i === courante ? 'courant' : 'a_venir' })),
+      parcours: ORDRE_PARCOURS.map((code, i) => ({ code, etat: etatParcours(i, courante) })),
       portes,
       alertes: [
         ...alertes.map((code): AlerteValidationVue => ({ code, niveau: NIVEAU_ALERTE_VALIDATION[code] })),
-        ...dependances.flatMap((d): AlerteValidationVue[] => (d.alerte === null ? [] : [{ code: d.alerte.code, niveau: d.alerte.niveau, cible: d.cible, ...(d.classeePar === null ? {} : { classeePar: d.classeePar }) }])),
+        ...dependances.flatMap((d): AlerteValidationVue[] => {
+          if (d.alerte === null) return []
+          return [{ code: d.alerte.code, niveau: d.alerte.niveau, cible: d.cible, ...(d.classeePar === null ? {} : { classeePar: d.classeePar }) }]
+        }),
       ],
     })
   }

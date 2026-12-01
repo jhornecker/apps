@@ -5,7 +5,7 @@ import type { Classeur, EcrivainClasseur, FabriqueGabarits, LecteurClasseur } fr
 /** Lecteur de test : le « fichier » est le classeur lui-même, en JSON (`octetsDe`). Tout autre contenu est refusé. */
 /** JSON en ASCII pur (les caractères hors ASCII sont échappés) : octets = codes de caractères. */
 const versOctets = (valeur: unknown): Uint8Array =>
-  Uint8Array.from(JSON.stringify(valeur).replace(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`), (c) => c.charCodeAt(0))
+  Uint8Array.from(JSON.stringify(valeur).replaceAll(/[\u0080-\uffff]/g, (c) => String.raw`\u${(c.codePointAt(0) as number).toString(16).padStart(4, '0')}`), (c) => c.codePointAt(0) as number)
 
 export class LecteurClasseurMemoire implements LecteurClasseur {
   static octetsDe(classeur: Classeur): Uint8Array {
@@ -14,7 +14,7 @@ export class LecteurClasseurMemoire implements LecteurClasseur {
 
   lire(octets: Uint8Array): Result<Classeur, ErreurMetier> {
     try {
-      const lu = JSON.parse(Array.from(octets, (c) => String.fromCharCode(c)).join('')) as Classeur
+      const lu = JSON.parse(Array.from(octets, (c) => String.fromCodePoint(c)).join('')) as Classeur
       return Array.isArray(lu.feuilles) ? ok(lu) : err({ code: 'import_refuse', raison: 'format' })
     } catch {
       return err({ code: 'import_refuse', raison: 'format' })

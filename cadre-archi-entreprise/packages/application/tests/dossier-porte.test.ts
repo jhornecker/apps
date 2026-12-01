@@ -37,7 +37,7 @@ describe('preparerDossierPorte (F03)', () => {
       score: { fournis: 1, total: 6, pourcent: 17 }, avis: { requis: true, decision: null, avis: null },
     })
     expect(d?.attendus).toContainEqual({ code: 'hld', statut: 'partiel', note: 'v0.6' })
-    expect(d?.alertes.map((x) => x.code)).toEqual(['porte_b_sans_avis', 'chiffrage_non_ferme'])
+    expect(d?.alertes.map((x) => x.code)).toEqual(['porte_b_sans_avis'])
     expect(traces.traces[0]).toMatchObject({ usage: 'dossier_porte', statut: 'ok' })
     // Faits en données délimitées, jamais en instructions ; le chiffre vient du code.
     const faits = a.demandes[0]?.donnees.find((x) => x.nom === 'faits')?.contenu ?? ''

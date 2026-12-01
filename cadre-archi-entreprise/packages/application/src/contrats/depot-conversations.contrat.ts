@@ -1,5 +1,4 @@
-import type { Conversation} from '@cadre/domaine';
-import { type Instant } from '@cadre/domaine'
+import type { Conversation, Instant } from '@cadre/domaine'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { DepotConversations } from '../ports/depot-conversations.ts'
 

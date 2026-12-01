@@ -148,7 +148,8 @@ const passerSansGarde = async (deps: DepsNotifications): Promise<Result<BilanEnv
       if (enResume && !jourDuResume) continue
       const cles = enResume ? [`resume|${destinataire}|${jour}`] : siennes.map((a) => `${a.cle}|${destinataire}`)
       const deja = await dejaEnvoyees(cles)
-      const nouvelles = enResume ? (deja.size > 0 ? [] : siennes) : siennes.filter((_, i) => !deja.has(cles[i] as string))
+      const sansDoublon = deja.size > 0 ? [] : siennes
+      const nouvelles = enResume ? sansDoublon : siennes.filter((_, i) => !deja.has(cles[i] as string))
       if (nouvelles.length === 0) continue
       const mail = (enResume ? mailResume : mailAlertes)(deps.courrier.langue, nouvelles.map(ligne), deps.courrier.lienBase)
       const envoi = await deps.notification.envoyer({ destinataire: adresse, ...mail })
@@ -164,7 +165,7 @@ const passerSansGarde = async (deps: DepsNotifications): Promise<Result<BilanEnv
         if (envoi.erreur.code === 'notification_indisponible' || !(await marquer(aMarquer))) interrompu = true
       }
     }
-    return ok({ alertes: alertes.length, alertesEnvoyees, resumesEnvoyes, sansAdresse: [...sansAdresse].sort(), coupes, echecs, interrompu })
+    return ok({ alertes: alertes.length, alertesEnvoyees, resumesEnvoyes, sansAdresse: [...sansAdresse].sort((x, y) => Number(x > y) - Number(x < y)), coupes, echecs, interrompu })
   }
 
 /** Réglages des alertes (architecte). Les adresses de l'annuaire sont des données personnelles : réservées à l'architecte. */

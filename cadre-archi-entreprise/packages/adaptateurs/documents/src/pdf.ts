@@ -49,12 +49,12 @@ const chaine = (c: string, debut: number): [string, number] => {
     if (ch === '\\') {
       const suite = c[i + 1] ?? ''
       const octal = /^[0-7]{1,3}/.exec(c.slice(i + 1, i + 4))?.[0]
-      if (octal !== undefined) {
-        s += String.fromCharCode(parseInt(octal, 8) & 0xff)
-        i += 1 + octal.length
-      } else {
+      if (octal === undefined) {
         s += suite === '\n' || suite === '\r' ? '' : (ECHAPPEMENTS[suite] ?? suite)
         i += 2
+      } else {
+        s += String.fromCodePoint(Number.parseInt(octal, 8) & 0xff)
+        i += 1 + octal.length
       }
       continue
     }
@@ -71,10 +71,10 @@ const chaine = (c: string, debut: number): [string, number] => {
 
 /** Chaîne hexadécimale : seul l'UTF-16BE à marque d'ordre (`FEFF`) est lu ; les codes de glyphes (polices à CID) ne sont pas du texte. */
 const hexadecimale = (h: string): string => {
-  const propre = h.replace(/\s+/g, '')
+  const propre = h.replaceAll(/\s+/g, '')
   if (!/^feff([0-9a-f]{4})*$/i.test(propre)) return ''
   let s = ''
-  for (let i = 4; i + 4 <= propre.length; i += 4) s += String.fromCharCode(parseInt(propre.slice(i, i + 4), 16))
+  for (let i = 4; i + 4 <= propre.length; i += 4) s += String.fromCodePoint(Number.parseInt(propre.slice(i, i + 4), 16))
   return s
 }
 
@@ -129,10 +129,10 @@ const texteDuFlux = (c: string): string => {
         if (dansTexte) sortie += '\n'
         dansTexte = false
       } else if (dansTexte) {
-        if (op === 'Td' || op === 'TD') sortie += (nombres[nombres.length - 1] ?? 0) === 0 ? ' ' : '\n'
+        if (op === 'Td' || op === 'TD') sortie += (nombres.at(-1) ?? 0) === 0 ? ' ' : '\n'
         else if (op === 'T*' || op === "'" || op === '"') sortie += '\n'
         else if (op === 'Tm') {
-          const y = nombres[nombres.length - 1]
+          const y = nombres.at(-1)
           sortie += dernierY !== undefined && y !== undefined && y === dernierY ? ' ' : '\n'
           dernierY = y
         }

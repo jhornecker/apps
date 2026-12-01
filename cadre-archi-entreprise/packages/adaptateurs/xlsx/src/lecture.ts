@@ -71,11 +71,11 @@ const extraire = (octets: Uint8Array): { noms: string[]; parties: Map<string, st
 
 const colonneDe = (ref: string): number => {
   let n = 0
-  for (const c of /^[A-Z]+/.exec(ref)?.[0] ?? '') n = n * 26 + (c.charCodeAt(0) - 64)
+  for (const c of /^[A-Z]+/.exec(ref)?.[0] ?? '') n = n * 26 + ((c.codePointAt(0) as number) - 64)
   return n - 1
 }
 /** Excel écrit les caractères de contrôle en `_xHHHH_` (retour chariot : `_x000D_`). */
-const sansEchappement = (t: string): string => t.replace(/_x([0-9A-Fa-f]{4})_/g, (_, h: string) => String.fromCharCode(parseInt(h, 16)))
+const sansEchappement = (t: string): string => t.replaceAll(/_x([0-9A-Fa-f]{4})_/g, (_, h: string) => String.fromCodePoint(Number.parseInt(h, 16)))
 
 const texteDe = (e: Element): string => {
   if (e.nom === 't') return sansEchappement(e.texte)
@@ -84,7 +84,9 @@ const texteDe = (e: Element): string => {
 }
 
 const FORMATS_DATE = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58])
-const formatEstDate = (code: string): boolean => /[ymd]/i.test(code.replace(/"[^"]*"|\[[^\]]*\]|\\./g, ''))
+/** Plafond du code de format examiné : les codes réels font quelques dizaines de caractères (S5852). */
+const LONGUEUR_MAX_FORMAT = 256
+const formatEstDate = (code: string): boolean => /[ymd]/i.test(code.slice(0, LONGUEUR_MAX_FORMAT).replaceAll(/"[^"]*"|\[[^\]]*\]|\\./g, ''))
 
 const stylesDates = (xml: string | undefined): boolean[] => {
   if (xml === undefined) return []
@@ -176,7 +178,7 @@ export class LecteurXlsx implements LecteurClasseur {
         const cible = cibles.get(s.attrs['id'] ?? '')
         const xml = cible === undefined ? undefined : parties.get(cheminFeuille(cible))
         if (xml === undefined) return refuser('structure', { feuille: nom })
-        return { nom, lignes: lireFeuille(xml as string, nom, partages, dates, base1904) }
+        return { nom, lignes: lireFeuille(xml, nom, partages, dates, base1904) }
       })
       return ok({ feuilles: lues })
     } catch (e) {

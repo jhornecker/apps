@@ -17,7 +17,7 @@ export const lireAlertesDecision =
     const seances = await tousVisibles(deps, 'instance')
     const scenarios = await tousVisibles(deps, 'scenario')
     const initiatives = await tousVisibles(deps, 'initiative')
-    const dependances = dependancesDeclarees(initiatives).map((d) => ({ source: d.source, cible: d.lien.cible as string }))
+    const dependances = dependancesDeclarees(initiatives).map((d) => ({ source: d.source, cible: d.lien.cible }))
     // La décision de priorisation acceptée la plus récente de chaque portefeuille : seule elle doit être portée par les initiatives (L4-E05).
     const decisions = await tousVisibles(deps, 'decision')
     const dernieres = new Map<string, Decision>()

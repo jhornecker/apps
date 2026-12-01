@@ -82,8 +82,11 @@ export const champsEnEdition = (type: TypeObjet, modifiable: readonly string[]):
   CHAMPS_EDITION[type].filter((c) => modifiable.includes(racineDe(c)))
 
 /** Commande qui écrit la modification : `modifierObjet { id, champs }`, ou la commande dédiée (champs à plat) pour règle et application. */
-export const commandeEdition = (type: TypeObjet): { commande: string; aplati: boolean } =>
-  type === 'regle' ? { commande: 'modifierRegle', aplati: true } : type === 'application' ? { commande: 'mettreAJourApplication', aplati: true } : { commande: 'modifierObjet', aplati: false }
+export const commandeEdition = (type: TypeObjet): { commande: string; aplati: boolean } => {
+  if (type === 'regle') return { commande: 'modifierRegle', aplati: true }
+  if (type === 'application') return { commande: 'mettreAJourApplication', aplati: true }
+  return { commande: 'modifierObjet', aplati: false }
+}
 
 const lire = (objet: Record<string, unknown>, chemin: string): unknown =>
   chemin.split('.').reduce<unknown>((n, m) => (typeof n === 'object' && n !== null ? (n as Record<string, unknown>)[m] : undefined), objet)
@@ -103,7 +106,11 @@ const convertir = (c: ChampEdition, brut: string): { valeur: unknown } | { code:
   const t = brut.trim()
   // Liste : sans éléments vides ni doublons (le schéma accepte les doublons, ils n'ont aucun sens pour des étiquettes ou des membres).
   if (c.kind === 'liste') return { valeur: t === '' ? [] : [...new Set(t.split(',').map((x) => x.trim()).filter((x) => x !== ''))] }
-  if (t === '') return c.videEnChaine === true ? { valeur: '' } : c.nullable === true ? { valeur: null } : { code: 'requis' }
+  if (t === '') {
+    if (c.videEnChaine === true) return { valeur: '' }
+    if (c.nullable === true) return { valeur: null }
+    return { code: 'requis' }
+  }
   if (c.kind === 'nombre') {
     const n = Number(t)
     return Number.isFinite(n) ? { valeur: n } : { code: 'nombre_invalide' }
@@ -135,7 +142,7 @@ export const construireModification = (
 
   const sousChamps = changes.filter((x) => racineDe(x) === 'valeur')
   if (sousChamps.length > 0) {
-    const valeur: Record<string, unknown> = { ...((objet['valeur'] as Record<string, unknown> | undefined) ?? {}) }
+    const valeur: Record<string, unknown> = { ...(objet['valeur'] as Record<string, unknown> | undefined) }
     for (const c of sousChamps.filter((x) => !x.cle.startsWith('valeur.cout.'))) {
       const r = convertir(c, saisie[c.cle] ?? '')
       if ('code' in r) erreurs.push({ cle: c.cle, code: r.code })

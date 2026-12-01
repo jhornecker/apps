@@ -131,11 +131,15 @@ export type AdherenceDetectee = {
 
 // --- Détection ---
 
-const FINAUX = ['cloturee', 'abandonnee']
+const FINAUX: ReadonlySet<string> = new Set(['cloturee', 'abandonnee'])
 
-const comparer = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0)
+const comparer = (x: string, y: string): number => {
+  if (x < y) return -1
+  if (x > y) return 1
+  return 0
+}
 
-export { comparerIds }
+export { comparerIds } from './ordre-ids.ts'
 
 /** Le plus petit des deux ID d'initiative : celui dont le fichier porte le lien `adherence`. */
 export const plusPetitId = (x: string, y: string): string => (comparerIds(x, y) <= 0 ? x : y)
@@ -204,8 +208,8 @@ const somme = (signaux: readonly SignalDetecte[]): number => signaux.reduce((n, 
 
 /** Éléments d'initiative (extension Architecture) : gaps visés, règles en écart, capacités atteintes. */
 const elementsInitiative = (i: InitiativeAdherence, contexte: ContexteAdherences): Readonly<Record<'meme_gap' | 'meme_regle_en_ecart' | 'meme_capacite', ReadonlySet<string>>> => {
-  const gaps = new Set(i.liens.flatMap((l) => (l.type === 'vise' ? [l.cible as string] : [])))
-  const regles = new Set(i.liens.flatMap((l) => (l.type === 'evaluee_sur' && l.evaluation === 'ecart' ? [l.cible as string] : [])))
+  const gaps = new Set(i.liens.flatMap((l) => (l.type === 'vise' ? [l.cible] : [])))
+  const regles = new Set(i.liens.flatMap((l) => (l.type === 'evaluee_sur' && l.evaluation === 'ecart' ? [l.cible] : [])))
   const capacites = new Set<string>()
   for (const g of gaps) for (const c of contexte.capacitesDeGap.get(g) ?? []) capacites.add(c)
   const apps = new Set([...touches(i.liens).map(([a]) => a), ...i.lots.flatMap((l) => touches(l.liens).map(([a]) => a))])
@@ -264,10 +268,10 @@ export const evaluerPaireInitiatives = (
 export type OptionDoublon = { readonly code: 'fusionner' | 'abandonner'; readonly initiative: IniId; readonly vers: IniId | null }
 
 export const optionsDoublon = (a: Pick<InitiativeAdherence, 'id' | 'statut'>, b: Pick<InitiativeAdherence, 'id' | 'statut'>): readonly OptionDoublon[] => {
-  const vivantes = [a, b].filter((i) => !FINAUX.includes(i.statut)).toSorted((x, y) => comparerIds(x.id, y.id))
+  const vivantes = [a, b].filter((i) => !FINAUX.has(i.statut)).toSorted((x, y) => comparerIds(x.id, y.id))
   const [premiere, seconde] = vivantes
   return [
-    ...(premiere !== undefined && seconde !== undefined ? [{ code: 'fusionner', initiative: seconde.id, vers: premiere.id } as const] : []),
+    ...(premiere === undefined || seconde === undefined ? [] : [{ code: 'fusionner', initiative: seconde.id, vers: premiere.id } as const]),
     ...vivantes.map((i) => ({ code: 'abandonner', initiative: i.id, vers: null }) as const),
   ]
 }
@@ -317,7 +321,7 @@ export const detecterAdherences = (initiatives: readonly InitiativeAdherence[], 
 
     const { meilleure, parLots, signaux } = evaluerPaire(unites.get(a.id) ?? [], unites.get(b.id) ?? [], elements.get(a.id) ?? null, elements.get(b.id) ?? null, contexte)
     const score = somme(signaux)
-    const finale = FINAUX.includes(a.statut) || FINAUX.includes(b.statut)
+    const finale = FINAUX.has(a.statut) || FINAUX.has(b.statut)
     const qualifiee = contexte.qualifiees.find((q) => clePaire(q.a, q.b) === cle) ?? null
     const base = { a: a.id, b: b.id, lotA: meilleure?.a ?? null, lotB: meilleure?.b ?? null, signaux, score, parLots }
 

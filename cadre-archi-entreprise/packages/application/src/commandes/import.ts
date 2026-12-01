@@ -40,7 +40,7 @@ const objetsDeCle = (objets: readonly ObjetPrepare[], cle: string): ObjetPrepare
 const liensNouveaux = <L extends { type: string; cible: string }>(existants: readonly { type: string; cible: string }[], candidats: readonly L[]): L[] =>
   candidats.filter((n) => !existants.some((l) => l.type === n.type && l.cible === n.cible))
 
-const nomAssaini = (nom: string): string => (nom.split(/[\\/]/).pop() ?? '').replace(/[^\w.\- ()]/g, '_').slice(0, 120)
+const nomAssaini = (nom: string): string => (nom.split(/[\\/]/).pop() ?? '').replaceAll(/[^\w.\- ()]/g, '_').slice(0, 120)
 
 const chargerLot = async (deps: DepsImport, id: string): Promise<Result<LotImport, ErreurCommande>> => {
   const valide = SchemaLotId.safeParse(id)
@@ -120,8 +120,10 @@ export const corrigerObjetImporte =
       const contexte = contexteLot(objets)
       const existants = await lireExistants(deps.depot)
       const parametrage = await lireParametrage(deps)
-      const reevalues = objets.map((o) =>
-        o.statut === 'a_revoir' ? { ...o, ...evaluer(o.cle, o.type, o.brut, contexte, existants, o.origine, parametrage), ...(o.origine === 'assistant' ? { signaux: signauxMisAJour(o) } : {}) } : o,
+      const reevalues = objets.map((o) => {
+        if (o.statut === 'a_revoir') return { ...o, ...evaluer(o.cle, o.type, o.brut, contexte, existants, o.origine, parametrage), ...(o.origine === 'assistant' ? { signaux: signauxMisAJour(o) } : {}) }
+        return o
+      },
       )
       await deps.preparation.ecrire({ ...lot.valeur, objets: reevalues })
       return ok(reevalues.find((o) => o.cle === corrige.cle) ?? corrige)
@@ -193,7 +195,7 @@ const integrerLot = async (deps: DepsImport, lot: LotImport, objet: ObjetPrepare
   const statut = StatutLot.safeParse(lu.champs['statut'])
   // L'utilisateur de la requête, déjà contrôlé par `autoriser` : jamais une identité reconstruite.
   const utilisateur = deps.identite.utilisateur()
-  if (utilisateur === undefined || utilisateur.id !== auteur) return err({ code: 'non_authentifie' })
+  if (utilisateur?.id !== auteur) return err({ code: 'non_authentifie' })
   const ajoute = await ajouterLotSousVerrou(
     deps, utilisateur, IniId.parse(initiative),
     { titre: String(lu.champs['titre']), livrables: typeof lu.champs['livrables'] === 'string' ? lu.champs['livrables'] : null, liens, ...(statut.success && lu.champs['statut'] !== undefined ? { statut: statut.data } : {}) },
@@ -302,7 +304,7 @@ export const validerObjetsImportes =
       const inconnues = [...new Set(entree.cles)].filter((cle) => objetsDeCle(lot.objets, cle).length === 0)
       const integres: string[] = []
       const refuses: Array<{ cle: string; erreur: ErreurCommande }> = inconnues.map((cle) => ({ cle, erreur: { code: 'objet_introuvable', id: `${lot.id}/${cle}` } }))
-      for (const o of demandes.sort((a, b) => ordre(a.type) - ordre(b.type) || profondeur(a) - profondeur(b) || a.ligne - b.ligne)) {
+      for (const o of demandes.toSorted((a, b) => ordre(a.type) - ordre(b.type) || profondeur(a) - profondeur(b) || a.ligne - b.ligne)) {
         const courant = lot.objets.find((x) => x.cle === o.cle) ?? o
         const suite = await integrer(deps, lot, courant, acces.valeur.id, false)
         if (suite.ok) {
@@ -367,7 +369,12 @@ export const fusionnerObjetImporte =
       if (!existant.ok) return existant
       const cible = existant.valeur
       // Mêmes verrous que les commandes directes : une règle retirée, une initiative close ou abandonnée ne se modifient plus.
-      const final = cible.type === 'regle' ? refuserSiFinal(cible, ['retiree']) : cible.type === 'initiative' ? refuserSiFinal(cible, ['cloturee', 'abandonnee']) : ok(null)
+      const verrouFinal = () => {
+        if (cible.type === 'regle') return refuserSiFinal(cible, ['retiree'])
+        if (cible.type === 'initiative') return refuserSiFinal(cible, ['cloturee', 'abandonnee'])
+        return ok(null)
+      }
+      const final = verrouFinal()
       if (!final.ok) return final
       // La ligne du fichier désigne l'objet qu'elle fusionne : un autre ID (donc une autre famille de règle) est refusé.
       if (!assistant && lu.id !== cible.id) return err(validation('id', 'id_different'))
@@ -468,7 +475,7 @@ export const extraireDepuisDocuments =
 
 /** Corps de l'ADR d'arbitrage : écrit par le code ; le texte du document n'y figure que cité (extrait en citation, sur une ligne). */
 const corpsArbitrage = (lot: LotImport, objet: ObjetPrepare): string => {
-  const ligne = (t: string): string => t.replace(/\s+/g, ' ').trim()
+  const ligne = (t: string): string => t.replaceAll(/\s+/g, ' ').trim()
   const titre = ligne(objet.brut['titre'] ?? objet.cle)
   const source = objet.source === null ? '' : `Source : « ${ligne(objet.source.document)} », ${ligne(objet.source.repere)}.\n\n> ${ligne(objet.source.extrait)}\n\n`
   const signaux = objet.signaux.length === 0
@@ -504,7 +511,7 @@ export const arbitrerObjetImporteParAdr =
       if (objet.valeur.type === 'lot') return err(validation('type', 'lot_non_arbitrable'))
       const regles = [...new Set(objet.valeur.signaux.filter((s) => s.nature === 'contradiction').flatMap((s) => s.avec))].filter((id) => typeDepuisId(id) === 'regle')
       const id = await prochainId(deps.depot, 'decision')
-      const titre = (entree.titre ?? '').trim() || `Arbitrage de l'import : ${(objet.valeur.brut['titre'] ?? objet.valeur.cle).replace(/\s+/g, ' ').slice(0, 200)}`
+      const titre = (entree.titre ?? '').trim() || `Arbitrage de l'import : ${(objet.valeur.brut['titre'] ?? objet.valeur.cle).replaceAll(/\s+/g, ' ').slice(0, 200)}`
       const aujourdhui = deps.horloge.aujourdhui()
       const ecrit = await creerAvecId(
         deps, id,

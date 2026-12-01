@@ -1,8 +1,7 @@
 import type { Identite, Journal, JournalAcces, Telemetrie, Utilisateur } from '@cadre/application'
-import { METHODES_HTTP } from '@cadre/domaine'
+import { assainirChampsJournal, METHODES_HTTP } from '@cadre/domaine'
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import rateLimit from '@fastify/rate-limit'
-import { limiteStricte } from './limite.ts'
 import { enregistrerRoutes, type DepsRoutes } from './routes.ts'
 
 declare module 'fastify' {
@@ -28,9 +27,22 @@ const ROUTES_PUBLIQUES: ReadonlySet<string> = new Set(['/sante'])
 
 const AUCUNE_IDENTITE: Identite = { utilisateur: () => undefined }
 
-export { limiteStricte }
+export { limiteStricte } from './limite.ts'
 
 /** Motif de la route (`/objets/:id`), jamais l'URL réelle : `inconnue` hors route déclarée. */
+const corpsPlafondDepasse = (url: string) => {
+  if (url.startsWith('/commandes/importerDocuments') || url.startsWith('/commandes/extraireDepuisDocuments') || url.startsWith('/commandes/deposerFichierChat') || url.startsWith('/commandes/importerTranscription')) return { code: 'import_refuse', raison: 'taille' }
+  if (url.startsWith('/chat/messages')) return { code: 'validation', chemin: 'texte', detail: 'trop_long' }
+  if (url.startsWith('/commandes/qualifierDepuisEdb')) return { code: 'validation', chemin: 'documents', detail: 'documents_trop_longs' }
+  return { code: 'piece_jointe_refusee', raison: 'taille' }
+}
+
+const niveauDeStatut = (statut: number): 'erreur' | 'avertissement' | 'info' => {
+  if (statut >= 500) return 'erreur'
+  if (statut >= 400) return 'avertissement'
+  return 'info'
+}
+
 const routeDe = (req: FastifyRequest): string => req.routeOptions.url ?? 'inconnue'
 
 const jetonBearer = (req: FastifyRequest): string | undefined => {
@@ -40,7 +52,7 @@ const jetonBearer = (req: FastifyRequest): string | undefined => {
 
 /** Journal des refus d'accès : une ligne JSON par refus, sans donnée sensible (voir `RefusAcces`). */
 export const journalAccesJson = (ecrire: (ligne: string) => void = (l) => console.warn(l)): JournalAcces => ({
-  refus: (refus) => ecrire(JSON.stringify({ evenement: 'acces_refuse', ...refus })),
+  refus: (refus) => ecrire(JSON.stringify(assainirChampsJournal({ evenement: 'acces_refuse', ...refus }))),
 })
 
 /** Refus d'accès sur le journal structuré (mêmes champs, assainis par le journal). */
@@ -98,20 +110,15 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
     if ((erreur as { statusCode?: number }).statusCode === 429) return reponse.code(429).send({ erreur: 'trop_de_requetes' })
     if (code === 'FST_ERR_CTP_BODY_TOO_LARGE') {
       // Même corps de réponse que le plafond du use case, selon la route : pièce jointe ou classeur d'import.
-      const code = req.url.startsWith('/commandes/importerDocuments') || req.url.startsWith('/commandes/extraireDepuisDocuments') || req.url.startsWith('/commandes/deposerFichierChat') || req.url.startsWith('/commandes/importerTranscription')
-        ? { code: 'import_refuse', raison: 'taille' }
-        : req.url.startsWith('/chat/messages')
-          ? { code: 'validation', chemin: 'texte', detail: 'trop_long' }
-          : req.url.startsWith('/commandes/qualifierDepuisEdb')
-          ? { code: 'validation', chemin: 'documents', detail: 'documents_trop_longs' }
-          : { code: 'piece_jointe_refusee', raison: 'taille' }
-      return reponse.code(413).send({ erreur: code })
+      return reponse.code(413).send({ erreur: corpsPlafondDepasse(req.url) })
     }
     if (code?.startsWith('FST_ERR_CTP_') === true) {
       return reponse.code(400).send({ erreur: { code: 'validation', chemin: 'corps', detail: 'corps_invalide' } })
     }
     // Jamais le message de l'exception : seulement son code technique (`ECONNRESET`…) ou son nom.
-    const technique = typeof code === 'string' && /^[A-Z0-9_]{1,64}$/.test(code) ? code : erreur instanceof Error && /^[A-Za-z]{1,64}$/.test(erreur.name) ? erreur.name : 'inconnue'
+    let technique = 'inconnue'
+    if (typeof code === 'string' && /^[A-Z0-9_]{1,64}$/.test(code)) technique = code
+    else if (erreur instanceof Error && /^[A-Za-z]{1,64}$/.test(erreur.name)) technique = erreur.name
     options.telemetrie?.journal.ecrire('erreur', 'erreur_serveur', { route: routeDe(req), cause: technique })
     return reponse.code(500).send({ erreur: { code: 'erreur_interne' } })
   })
@@ -129,7 +136,7 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
       try {
         telemetrie.mesures.enregistrer({ type: 'requete', instant, methode, route, statut: reponse.statusCode, dureeMs })
         if (reponse.statusCode >= 500) telemetrie.mesures.enregistrer({ type: 'erreur', instant, source: 'requete', code: `http_${String(reponse.statusCode)}`, route })
-        telemetrie.journal.ecrire(reponse.statusCode >= 500 ? 'erreur' : reponse.statusCode >= 400 ? 'avertissement' : 'info', 'requete', { methode, route, statut: reponse.statusCode, dureeMs: Math.round(dureeMs) })
+        telemetrie.journal.ecrire(niveauDeStatut(reponse.statusCode), 'requete', { methode, route, statut: reponse.statusCode, dureeMs: Math.round(dureeMs) })
       } catch {
         // Observer ne doit jamais faire échouer une réponse.
       }

@@ -91,9 +91,9 @@ watch([vueEcran, capaciteActive], () => {
 })
 watch(vueEcran, (v) => {
   try {
-    const u = new URL(window.location.href)
+    const u = new URL(globalThis.window.location.href)
     u.searchParams.set('vue', v)
-    window.history.replaceState(window.history.state, '', u)
+    globalThis.window.history.replaceState(globalThis.window.history.state, '', u)
   } catch {
     // Pas d'historique (rendu serveur, test) : la vue reste valable sans l'URL.
   }
@@ -121,7 +121,7 @@ const charger = async (): Promise<void> => {
     const q = annee.value === null ? '' : `?annee=${String(annee.value)}`
     vue.value = await api.lire<VuePlanificationApi>(`planification/${encodeURIComponent(scenarioId.value)}${q}`)
     memoriser(vue.value)
-    if (annee.value === null) annee.value = vue.value.fenetre.annee
+    annee.value ??= vue.value.fenetre.annee
     etat.value = 'pret'
     void chargerCapacitaire()
   } catch {
@@ -289,7 +289,11 @@ const peutSoumettre = computed(() => vue.value !== undefined && (statut.value ==
 const annees = computed(() => vue.value?.fenetre.annees ?? [])
 const horsFenetre = computed(() => vue.value?.initiatives.filter((b) => b.horsFenetre) ?? [])
 const alertes = computed(() => vue.value?.alertes ?? [])
-const insights = computed(() => (vue.value === undefined ? { bandeau: [], lecture: [] } : vueEcran.value === 'dependances' ? vue.value.dependances.insights : vue.value.insights))
+const insights = computed(() => {
+  if (vue.value === undefined) return { bandeau: [], lecture: [] }
+  if (vueEcran.value === 'dependances') return vue.value.dependances.insights
+  return vue.value.insights
+})
 const enCapacitaire = computed(() => vueEcran.value === 'capacitaire' && capaciteActive.value)
 const traducteur = computed<TraducteurCapacite>(() => ({
   t: (cle, params) => t(cle, params ?? {}), te, trimestre: libelleTrimestre, portefeuille: libelle, nombre: (v) => n(v, 'decimal'), montant: (v) => n(v, 'montant'),

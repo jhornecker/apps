@@ -22,8 +22,11 @@ export type ModeCreation = (typeof MODES_CREATION)[number]
 export const couleurStatutScenario = (statut: string): CouleurStatut => couleurStatut('scenario', statut)
 
 /** Statuts qu'un clic peut poser sur un scénario : jamais `elu` (il vient de l'acceptation d'une décision de planification). */
-export const statutsScenarioAtteignables = (statut: string): readonly ('brouillon' | 'soumis' | 'archive')[] =>
-  statut === 'brouillon' ? ['soumis', 'archive'] : statut === 'soumis' ? ['brouillon', 'archive'] : []
+export const statutsScenarioAtteignables = (statut: string): readonly ('brouillon' | 'soumis' | 'archive')[] => {
+  if (statut === 'brouillon') return ['soumis', 'archive']
+  if (statut === 'soumis') return ['brouillon', 'archive']
+  return []
+}
 
 /**
  * Trimestres proposés à la saisie : `n` trimestres consécutifs à partir de celui de `depart` (année et trimestre courants), plus
@@ -33,7 +36,7 @@ export const statutsScenarioAtteignables = (statut: string): readonly ('brouillo
 export const trimestresProposes = (depart: { annee: number; trimestre: number }, n = 12, inclure: readonly string[] = []): readonly string[] => {
   const base = depart.annee * 4 + depart.trimestre - 1
   const liste = Array.from({ length: n }, (_, i) => `${String(Math.floor((base + i) / 4))}-T${String(((base + i) % 4) + 1)}`)
-  return [...new Set([...inclure, ...liste])].toSorted()
+  return [...new Set([...inclure, ...liste])].toSorted((x, y) => Number(x > y) - Number(x < y))
 }
 
 export const trimestreCourant = (maintenant: Date = new Date()): { annee: number; trimestre: number } => ({ annee: maintenant.getFullYear(), trimestre: Math.floor(maintenant.getMonth() / 3) + 1 })
@@ -81,4 +84,8 @@ export type ComparaisonApi = {
 }
 
 /** Écart signé en trimestres, pour l'affichage (« +2 », « −1 ») : le calcul est celui du serveur. */
-export const ecartSigne = (n: number): string => (n > 0 ? `+${String(n)}` : n < 0 ? `−${String(Math.abs(n))}` : '0')
+export const ecartSigne = (n: number): string => {
+  if (n > 0) return `+${String(n)}`
+  if (n < 0) return `−${String(Math.abs(n))}`
+  return '0'
+}

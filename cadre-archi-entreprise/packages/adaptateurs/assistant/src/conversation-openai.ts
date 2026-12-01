@@ -85,8 +85,9 @@ export class ConversationCompatibleOpenAi implements AssistantConversationnel {
       return { id: c.id, nom: c.function.name, entree, ...(illisible ? { illisible: true } : {}) }
     })
     if (texte === '' && appels.length === 0) return err({ code: 'assistant_erreur', raison: 'sans_contenu' })
+    const arretSansOutil = choix.finish_reason === 'length' ? 'longueur' : 'fin'
     return ok({
-      texte, appels, arret: appels.length > 0 ? 'outils' : choix.finish_reason === 'length' ? 'longueur' : 'fin',
+      texte, appels, arret: appels.length > 0 ? 'outils' : arretSansOutil,
       modele: lu.data.model ?? this.o.modele, versionPrompt: this.o.prompt.version,
       jetonsEntree: lu.data.usage?.prompt_tokens ?? 0, jetonsSortie: lu.data.usage?.completion_tokens ?? 0,
     })

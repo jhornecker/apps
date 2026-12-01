@@ -11,7 +11,11 @@ import type { ObjetImporteApi, SignalApi } from '~/utils/import'
  */
 const props = defineProps<{ objet: ObjetImporteApi }>()
 const { t, te } = useI18n()
-const couleur = (s: SignalApi): 'attente' | 'ecart' | 'brouillon' => (s.nature === 'contradiction' ? 'ecart' : s.nature === 'doublon' ? 'attente' : 'brouillon')
+const couleur = (s: SignalApi): 'attente' | 'ecart' | 'brouillon' => {
+  if (s.nature === 'contradiction') return 'ecart'
+  if (s.nature === 'doublon') return 'attente'
+  return 'brouillon'
+}
 const lien = (code: string): string => (te(`import.lien.${code}`) ? t(`import.lien.${code}`) : code)
 </script>
 

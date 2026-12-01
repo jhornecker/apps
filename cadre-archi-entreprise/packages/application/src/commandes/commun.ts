@@ -21,7 +21,7 @@ import type { DepotObjets, ErreurStockage } from '../ports/depot-objets.ts'
 import type { Horloge } from '../ports/horloge.ts'
 import type { Index } from '../ports/index-objets.ts'
 import type { DepsSecurite } from '../securite/autoriser.ts'
-import { avecVerrou, enEcriture } from './verrou.ts'
+import { enEcriture } from './verrou.ts'
 import type { DepsExtensions } from '../extensions.ts'
 
 export type ErreurCommande = ErreurMetier | ErreurStockage
@@ -39,7 +39,7 @@ export const charger = async <T extends TypeObjet>(
 ): Promise<Result<ObjetDuType<T>, ErreurCommande>> => {
   const valide = schemaIdDuType(type).safeParse(id)
   if (!valide.success) return err(validation('id', 'id_invalide'))
-  const lu = await depot.lire(valide.data as ObjetId)
+  const lu = await depot.lire(valide.data)
   if (!lu.ok) return lu
   return lu.valeur.type === type ? ok(lu.valeur as ObjetDuType<T>) : err({ code: 'objet_introuvable', id })
 }
@@ -141,7 +141,7 @@ export const creerAvecId = async (deps: DepsEcriture, id: string, candidat: obje
   return enregistrer(deps, candidat, auteur)
 }
 
-export { avecVerrou, enEcriture }
+export { avecVerrou, enEcriture } from './verrou.ts'
 
 /** Lit un objet, applique `modifier`, l'enregistre : la séquence entière est exclusive. À n'appeler qu'au plus haut niveau. */
 export const modifier = <T extends TypeObjet>(

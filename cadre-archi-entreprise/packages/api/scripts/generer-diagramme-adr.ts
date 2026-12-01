@@ -12,6 +12,10 @@ const racine = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const statuts = (JSON.parse(readFileSync(join(racine, 'packages/front/locales/fr/statut.json'), 'utf8')) as { decision: Record<string, string> }).decision
 
 type Nature = 'clic' | 'decision' | 'commande'
+const naturePourTransition = (de: string, vers: string): Nature => {
+  if (statutsDirects('decision', de).includes(vers)) return 'clic'
+  return vers === 'acceptee' || vers === 'rejetee' ? 'decision' : 'commande'
+}
 const COULEUR: Record<Nature, string> = { clic: '#2f5bea', decision: '#7c4dce', commande: '#b9770e' }
 type Noeud = { x: number; y: number; final?: boolean; note: string }
 const NOEUDS: Record<string, Noeud> = {
@@ -34,7 +38,7 @@ const TEXTES: Record<string, string[]> = {
 }
 const BOMBE: Record<string, number> = { 'brouillon>soumise': -0.5, 'soumise>brouillon': -0.5, 'acceptee>remplacee': -0.05 }
 
-const echapper = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const echapper = (s: string): string => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const noeud = (e: string): Noeud => NOEUDS[e] ?? { x: 0, y: 0, note: '' }
 const centre = (e: string): { x: number; y: number } => ({ x: noeud(e).x + L / 2, y: noeud(e).y + H / 2 })
 const bord = (e: string, vers: { x: number; y: number }): { x: number; y: number } => {
@@ -56,7 +60,7 @@ const aretes: string[] = []
 const etiquettes: string[] = []
 for (const [de, cibles] of Object.entries(TRANSITIONS.decision) as [string, readonly string[]][]) {
   for (const vers of cibles) {
-    const nature: Nature = statutsDirects('decision', de).includes(vers) ? 'clic' : vers === 'acceptee' || vers === 'rejetee' ? 'decision' : 'commande'
+    const nature: Nature = naturePourTransition(de, vers)
     const cle = `${de}>${vers}`
     const a0 = bord(de, centre(vers))
     const b0 = bord(vers, centre(de))

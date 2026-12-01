@@ -66,7 +66,7 @@ type SeanceAgenda = Pick<Instance, 'id' | 'typeInstance' | 'portefeuille' | 'sta
 export const agendaInstance = <T extends SeanceAgenda>(seances: readonly T[], filtre: { readonly typeInstance: TypeInstance; readonly portefeuille?: string | null }): readonly T[] =>
   seances
     .filter((s) => s.typeInstance === filtre.typeInstance && (filtre.portefeuille == null || s.portefeuille === null || s.portefeuille === filtre.portefeuille))
-    .toSorted((a, b) => compareDatesIso(a.date, b.date) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .toSorted((a, b) => compareDatesIso(a.date, b.date) || Number(a.id > b.id) - Number(a.id < b.id))
 
 /**
  * Prochaine séance d'une décision soumise : la première séance **planifiée** (l'ordre du jour n'est pas encore validé), datée
@@ -120,7 +120,7 @@ export const alertesDecision = (
     const lien = decision.liens.find((l) => l.type === 'elit')
     if (lien !== undefined) {
       const cible = contexte.scenarios.find((s) => s.id === lien.cible)
-      if (cible === undefined || cible.statut !== 'elu' || cible.eluPar !== decision.id) alertes.push('election_sans_effet')
+      if (cible?.statut !== 'elu' || cible.eluPar !== decision.id) alertes.push('election_sans_effet')
     }
   }
   // Décision de porte ou d'avis acceptée dont l'effet n'est pas porté par l'initiative (cible disparue, écriture interrompue).
@@ -129,7 +129,7 @@ export const alertesDecision = (
       const lien = decision.liens.find((l) => l.type === 'franchit')
       if (lien?.type === 'franchit') {
         const cible = contexte.initiatives.find((i) => i.id === lien.cible)
-        if (cible === undefined || cible.portes[lien.porte].decision !== decision.id) alertes.push('porte_sans_effet')
+        if (cible?.portes[lien.porte].decision !== decision.id) alertes.push('porte_sans_effet')
       }
     }
     if (decision.typeDecision === 'avis_architecture') {
@@ -137,7 +137,7 @@ export const alertesDecision = (
       if (lien !== undefined) {
         const cible = contexte.initiatives.find((i) => i.id === lien.cible)
         // Un avis plus récent peut avoir remplacé celui-ci : seule une initiative sans aucun avis le signale.
-        if (cible === undefined || cible.portes.b.avisArchi === null) alertes.push('avis_sans_effet')
+        if ((cible?.portes.b.avisArchi ?? null) === null) alertes.push('avis_sans_effet')
       }
     }
   }
@@ -152,7 +152,7 @@ export const alertesDecision = (
       if (l.type !== 'priorise') return false
       const cible = contexte.priorites?.find((i) => i.id === l.cible)
       const attendu = effetPriorise(l)
-      return cible === undefined || cible.priorite !== attendu.priorite || cible.rang !== attendu.rang
+      return cible?.priorite !== attendu.priorite || cible.rang !== attendu.rang
     })
     if (sansEffet) alertes.push('priorisation_sans_effet')
   }

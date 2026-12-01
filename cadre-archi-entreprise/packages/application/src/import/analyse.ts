@@ -8,7 +8,7 @@ export const MAX_LIGNES = 5000
 
 /** Titre comparable : sans casse, accents ni ponctuation. */
 export const normaliser = (titre: string): string =>
-  titre.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '')
+  titre.normalize('NFD').replaceAll(/\p{Diacritic}/gu, '').toLowerCase().replaceAll(/[^a-z0-9]+/g, '')
 
 /** Objets du référentiel qui servent à repérer doublons et cibles de liens. */
 export type Existants = ReadonlyMap<string, { readonly type: TypeObjet; readonly titre: string; readonly norme: string }>
@@ -21,7 +21,11 @@ export const lireExistants = async (depot: DepotObjets): Promise<Existants> => {
   return m
 }
 
-const enTexte = (c: Cellule | undefined): string => (c === null || c === undefined ? '' : typeof c === 'string' ? c.trim() : String(c))
+const enTexte = (c: Cellule | undefined): string => {
+  if (c === null || c === undefined) return ''
+  if (typeof c === 'string') return c.trim()
+  return String(c)
+}
 
 /** Index du lot (ID et titres normalisés) : évite de comparer chaque ligne à toutes les autres. */
 export type ContexteLot = {

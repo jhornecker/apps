@@ -36,7 +36,7 @@ export const politiqueCspDeveloppement = (): string => {
     'connect-src': "connect-src 'self' ws://localhost:* ws://127.0.0.1:*",
   }
   // Toutes les autres directives (default-src, object-src, base-uri, form-action, frame-ancestors) restent celles de la production.
-  const fermees = SOURCES_FERMEES.filter((d) => !(d.split(' ')[0] as string in assouplies))
+  const fermees = SOURCES_FERMEES.filter((d) => !(d.split(' ')[0] in assouplies))
   return [...Object.values(assouplies), ...fermees].join('; ')
 }
 
@@ -62,8 +62,8 @@ export const injecterNonce = (html: string, nonce: string): string => {
   const finTete = html.indexOf('</head>')
   const tete = finTete === -1 ? html : html.slice(0, finTete)
   const corps = finTete === -1 ? '' : html.slice(finTete)
-  const nonceTete = tete.replace(/<style(?![^>]*\snonce=)([^>]*)>/g, `<style nonce="${nonce}"$1>`)
-  const nonceScript = (h: string): string => h.replace(/<script>(?=\s*window\.__NUXT__)/g, `<script nonce="${nonce}">`)
+  const nonceTete = tete.replaceAll(/<style(?![^>]*\snonce=)([^>]*)>/g, `<style nonce="${nonce}"$1>`)
+  const nonceScript = (h: string): string => h.replaceAll(/<script>(?=\s*window\.__NUXT__)/g, `<script nonce="${nonce}">`)
   return nonceScript(nonceTete) + nonceScript(corps)
 }
 

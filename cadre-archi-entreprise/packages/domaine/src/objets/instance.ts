@@ -9,7 +9,7 @@ import { champsCommuns } from './commun.ts'
  * la spec (le comité) est l'ensemble des séances de même `typeInstance` et de même portefeuille. `revue_architecture` n'existe
  * qu'avec l'extension Architecture.
  */
-export { TypeInstance }
+export { TypeInstance } from '../codes.ts'
 
 export const StatutInstance = z.enum(['planifiee', 'ordre_du_jour_valide', 'tenue', 'close'])
 /** Organe d'une revue d'architecture : l'ancien champ `instance` du MVP. */

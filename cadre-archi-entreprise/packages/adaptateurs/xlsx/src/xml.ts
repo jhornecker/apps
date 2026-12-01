@@ -10,9 +10,9 @@ const BALISE_MAX = 8192
 const ENTITES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
 
 export const decoder = (s: string): string =>
-  s.replace(/&(#x[0-9a-fA-F]{1,6}|#\d{1,7}|[a-z]+);/g, (m, e: string) => {
+  s.replaceAll(/&(#x[0-9a-fA-F]{1,6}|#\d{1,7}|[a-z]+);/g, (m, e: string) => {
     if (e.startsWith('#')) {
-      const n = e[1] === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1))
+      const n = e[1] === 'x' ? Number.parseInt(e.slice(2), 16) : Number(e.slice(1))
       return n > 0 && n <= 0x10ffff && (n < 0xd800 || n > 0xdfff) ? String.fromCodePoint(n) : ''
     }
     return ENTITES[e] ?? m
@@ -48,7 +48,7 @@ export const analyserXml = (xml: string): Element => {
   let elements = 0
   while (i < xml.length) {
     const lt = xml.indexOf('<', i)
-    const courant = pile[pile.length - 1] as Element
+    const courant = pile.at(-1) as Element
     if (lt === -1) break
     if (lt > i) courant.texte += decoder(xml.slice(i, lt))
     if (xml.startsWith('<!--', lt)) {
@@ -102,7 +102,7 @@ export const premier = (e: Element, nom: string): Element | undefined => e.enfan
 
 /** Échappe du texte pour l'écriture (caractères interdits en XML 1.0 retirés). */
 const interdit = (c: string): boolean => {
-  const n = c.charCodeAt(0)
+  const n = (c.codePointAt(0) as number)
   return n < 9 || n === 11 || n === 12 || (n >= 14 && n <= 31) || n === 0xfffe || n === 0xffff
 }
 
@@ -110,15 +110,15 @@ export const echapper = (s: string): string =>
   [...s]
     .filter((c) => !interdit(c))
     .join('')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
 
 /** Lettres de colonne d'un indice base 0 : 0 → A, 26 → AA. */
 export const lettres = (i: number): string => {
   let s = ''
-  for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s
+  for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCodePoint(65 + ((n - 1) % 26)) + s
   return s
 }
 

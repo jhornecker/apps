@@ -57,7 +57,7 @@ export const SourceSchema = z.strictObject({
 })
 export type SourceSchema = z.infer<typeof SourceSchema>
 
-const TYPES_INTERNES: readonly TypeElement[] = ['application', 'base', 'composant']
+const TYPES_INTERNES: ReadonlySet<TypeElement> = new Set<TypeElement>(['application', 'base', 'composant'])
 const TYPES_PAR_NIVEAU: Readonly<Record<NiveauSchema, readonly TypeElement[]>> = {
   c1: ['systeme', 'personne', 'externe'],
   c2: ['application', 'base', 'composant', 'personne', 'externe', 'systeme'],
@@ -65,7 +65,7 @@ const TYPES_PAR_NIVEAU: Readonly<Record<NiveauSchema, readonly TypeElement[]>> =
 
 /** Un élément est dans le périmètre du système étudié (zone interne) ou à l'extérieur. */
 export const estInterne = (niveau: NiveauSchema, type: TypeElement): boolean =>
-  niveau === 'c1' ? type === 'systeme' : TYPES_INTERNES.includes(type)
+  niveau === 'c1' ? type === 'systeme' : TYPES_INTERNES.has(type)
 
 /** Violations d'un schéma, en codes neutres (jamais de libellé). Vide : le schéma est cohérent. */
 export const erreursSchema = (niveau: NiveauSchema, contenu: ContenuSchema): readonly string[] => {
@@ -192,7 +192,8 @@ export const disposer = (source: Pick<SourceSchema, 'niveau' | 'elements' | 'rel
   const cadre = niveau === 'c2'
   const hInterne = Math.max(0, ...colonnes.map((c) => haut(c.length))) + (cadre ? 2 * PAD + BANDEAU : 0)
   const contenu = Math.max(haut(gauche.length), haut(droite.length), hInterne)
-  const lInterne = nbCouches === 0 ? 0 : nbCouches * L + (nbCouches - 1) * ECART_X + (cadre ? 2 * PAD : 0)
+  const margeCadre = cadre ? 2 * PAD : 0
+  const lInterne = nbCouches === 0 ? 0 : nbCouches * L + (nbCouches - 1) * ECART_X + margeCadre
 
   const noeuds: NoeudDispose[] = []
   const poser = (e: ElementSchema, x: number, y: number): void => {
@@ -228,7 +229,7 @@ export const disposer = (source: Pick<SourceSchema, 'niveau' | 'elements' | 'rel
     const k = `${p.cle}|${q.cle}`
     const rang = groupes.get(k) ?? 0
     groupes.set(k, rang + 1)
-    const total = relations.filter((s) => [s.de, s.vers].sort().join('|') === k).length
+    const total = relations.filter((s) => [s.de, s.vers].sort((x, y) => Number(x > y) - Number(x < y)).join('|') === k).length
     const dx = q.x + L / 2 - (p.x + L / 2)
     const dy = q.y + H / 2 - (p.y + H / 2)
     const n = Math.hypot(dx, dy) || 1

@@ -1,4 +1,4 @@
-import type { Role } from '@cadre/domaine'
+import type { Extension, Role } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
   AssistantFactice, composerUseCases, ConnaissanceMemoire, creerRegistre, DepotConversationsMemoire, envoyerMessage, JournalIaMemoire, LIMITES_CHAT, outilsDisponibles, PERMISSIONS,
@@ -8,14 +8,14 @@ import { monde, objets } from './outils.ts'
 
 const val = <T>(r: { ok: boolean; valeur?: T }): T | undefined => (r.ok ? r.valeur : undefined)
 
-const demarrer = (roles: readonly Role[] = ['architecte'], tours: readonly (TourScripte | ErreurAssistant)[] = [], opts: { actif?: boolean; id?: string; conversations?: DepotConversationsMemoire } = {}) => {
+const demarrer = (roles: readonly Role[] = ['architecte'], tours: readonly (TourScripte | ErreurAssistant)[] = [], opts: { actif?: boolean; id?: string; conversations?: DepotConversationsMemoire; extensions?: readonly Extension[] | undefined } = {}) => {
   const m = monde(roles, opts.id ?? 'a.durand')
   const assistant = new AssistantFactice([], opts.actif ?? true, tours)
   const traces = new JournalIaMemoire()
   const diagnostics: Record<string, unknown>[] = []
   const conversations = opts.conversations ?? new DepotConversationsMemoire()
   const connaissance = new ConnaissanceMemoire([{ source: 'docs/spec.md', section: 'Classement TIME', texte: 'TIME classe les applications : Tolerate, Invest, Migrate, Eliminate.' }])
-  const deps = { ...m.deps, assistant, conversationnel: assistant, traces, conversations, connaissance, diagnostic: (e: Record<string, unknown>) => { diagnostics.push(e) } }
+  const deps = { ...m.deps, extensions: opts.extensions, assistant, conversationnel: assistant, traces, conversations, connaissance, diagnostic: (e: Record<string, unknown>) => { diagnostics.push(e) } }
   const cas = composerUseCases(deps)
   return { m, assistant, traces, diagnostics, conversations, deps, cas }
 }
@@ -58,6 +58,20 @@ describe('envoyerMessage : tour avec outils', () => {
     const journal = JSON.stringify([c.traces.traces, c.diagnostics])
     expect(journal).not.toContain('attendent')
     expect(c.diagnostics.filter((d) => d['evenement'] === 'chat_outil')).toEqual([expect.objectContaining({ outil: 'adr_en_attente', statut: 'ok' })])
+  })
+
+  it('extension Capacité inactive : l\'outil lire_fiche du chat ne rend aucun champ de capacité, active : il les rend (RG-CAP-05)', async () => {
+    const lireFiche = async (extensions?: readonly Extension[]) => {
+      const c = demarrer(['lecteur'], [{ appels: [{ nom: 'lire_fiche', entree: { id: 'INI-001' } }] }, { texte: 'ok' }], { extensions })
+      await c.m.poser(objets.initiative({ taille: 'L', chargeJh: 777, accompagnementPct: 33 }))
+      const r = await jouer(c, 'Lis INI-001')
+      const message = (await lue(c, r.conv))?.messages.find((m) => m.role === 'outils')
+      return message?.role === 'outils' ? (message.resultats[0]?.contenu ?? '') : ''
+    }
+    const inactive = await lireFiche()
+    expect(inactive).toContain('Portail distributeur')
+    for (const cle of ['chargeJh', 'accompagnementPct', 'taille', '777']) expect(inactive).not.toContain(cle)
+    expect(await lireFiche(['architecture', 'capacite'])).toContain('"chargeJh":777')
   })
 
   it('un refus de rôle par le use case est journalisé, rendu au modèle sans contenu et signalé « refuse »', async () => {

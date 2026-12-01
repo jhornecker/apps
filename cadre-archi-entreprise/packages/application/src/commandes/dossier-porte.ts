@@ -18,7 +18,7 @@ export const nomDossierPorte = (ini: string, porte: string, version: number): st
 
 /** Prochain numéro de version d'un dossier de porte, d'après les pièces déjà jointes (0 si aucune). */
 export const versionSuivanteDossierPorte = (pieces: readonly { nom: string }[], ini: string, porte: string): number => {
-  const motif = new RegExp(`^dossier-porte-${ini}-${porte}-v(\\d+)\\.pptx$`)
+  const motif = new RegExp(String.raw`^dossier-porte-${ini}-${porte}-v(\d+)\.pptx$`)
   return pieces.reduce((max, p) => Math.max(max, Number(motif.exec(p.nom)?.[1] ?? 0)), 0) + 1
 }
 

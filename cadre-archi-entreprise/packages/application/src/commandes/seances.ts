@@ -126,7 +126,7 @@ export const proposerOrdreDuJour =
         }
         const revueCible = dateDeRevue.get(l.requisAvant)
         if (revueCible !== undefined) return l.requisAvant === revue.valeur.id || compareDatesIso(revueCible, dateRevue) < 0
-        return compareDatesIso(l.requisAvant as DateIso, dateRevue) <= 0
+        return compareDatesIso(l.requisAvant, dateRevue) <= 0
       })
 
     for (const adr of await deps.depot.lister('decision')) {
@@ -135,7 +135,7 @@ export const proposerOrdreDuJour =
       const base = { type: 'decision' as const, id: adr.id, titre: adr.titre, statut: adr.statut, reports, signale: reports >= 2, tachesOuvertes: adr.taches.filter((t) => t.statut === 'todo').length }
       const enCours = adr.statut === 'brouillon' || adr.statut === 'soumise'
       if (enCours && requisAvant(adr)) noter(base, 'requis_avant')
-      const derniere = adr.liens.filter((l): l is Extract<Lien, { type: 'inscrit_a' }> => l.type === 'inscrit_a' && l.issue !== null).at(-1)
+      const derniere = adr.liens.findLast((l): l is Extract<Lien, { type: 'inscrit_a' }> => l.type === 'inscrit_a' && l.issue !== null)
       // Un ADR reporté ou en attente de complément revient à l'ordre du jour suivant : on le dit.
       if (enCours && (derniere?.issue === 'reporte' || derniere?.issue === 'complement_demande')) noter(base, 'reporte_precedent')
       if (adr.statut === 'soumise') noter({ ...base, attenteJours: joursEntre(await dateProposition(deps.depot, adr), jour) }, 'propose_ancien')
@@ -279,12 +279,10 @@ export const gererActionRevue =
       if (entree.operation !== 'ajouter' && (!Number.isInteger(entree.index) || entree.index < 0 || entree.index >= actuelles.length)) {
         return err(validation('index', 'action_introuvable'))
       }
-      const actions: readonly ActionRevue[] =
-        entree.operation === 'ajouter'
-          ? [...actuelles, entree.action]
-          : entree.operation === 'modifier'
-            ? actuelles.map((a, i) => (i === entree.index ? entree.action : a))
-            : actuelles.filter((_, i) => i !== entree.index)
+      let actions: readonly ActionRevue[]
+      if (entree.operation === 'ajouter') actions = [...actuelles, entree.action]
+      else if (entree.operation === 'modifier') actions = actuelles.map((a, i) => (i === entree.index ? entree.action : a))
+      else actions = actuelles.filter((_, i) => i !== entree.index)
       const prepare = await preparer(deps, { ...revue.valeur, actions }, auteur)
       if (!prepare.ok) return prepare
       if (JSON.stringify(prepare.valeur.type === 'instance' ? prepare.valeur.actions : []) === JSON.stringify(actuelles)) return ok(revue.valeur)

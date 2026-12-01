@@ -17,7 +17,11 @@ export const appelerTour = async (deps: DepsChat, utilisateur: string, demande: 
     r = err({ code: 'assistant_indisponible' })
   }
   const duree = Date.now() - debut
-  const statut: StatutAppelIa = r.ok ? 'ok' : r.erreur.code === 'assistant_indisponible' ? 'indisponible' : r.erreur.code === 'quota_atteint' ? 'quota' : 'erreur'
+  let statut: StatutAppelIa
+  if (r.ok) statut = 'ok'
+  else if (r.erreur.code === 'assistant_indisponible') statut = 'indisponible'
+  else if (r.erreur.code === 'quota_atteint') statut = 'quota'
+  else statut = 'erreur'
   try {
     await deps.traces?.tracer({
       date: deps.horloge.aujourdhui(), utilisateur, usage: 'conversation', objet: demande.objet,

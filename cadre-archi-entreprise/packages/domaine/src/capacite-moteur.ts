@@ -12,7 +12,11 @@ import { cleClassement } from './priorisation.ts'
 // Rien ne bloque : tout écart est une alerte.
 
 const EPS = 1e-9
-const comparer = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+const comparer = (a: string, b: string): number => {
+  if (a < b) return -1
+  if (a > b) return 1
+  return 0
+}
 
 // --- Entrées structurelles (aucun import de l'initiative : seuls ces champs comptent) ---
 
@@ -81,9 +85,10 @@ export const chargerLots = (initiatives: readonly InitiativeCapacite[], p: Pick<
     for (const l of actifs) {
       const propre = chargeJhDe(l, p)
       const charge = propre ?? (unPropre || chargeIni === null ? null : chargeIni / actifs.length)
+      const origineChargeLot = propre === null ? 'repartie' : 'lot'
       sortie.push({
         ...commun, cle: l.id, titreLot: l.titre, implicite: false, statut: l.statut, chargeJh: charge, confiance: l.confiance ?? ini.confiance,
-        origineCharge: charge === null ? null : propre !== null ? 'lot' : 'repartie',
+        origineCharge: charge === null ? null : origineChargeLot,
       })
     }
   }
@@ -139,6 +144,11 @@ export const besoinParTrimestre = (
   }
 }
 
+const niveauConfiance = (m: number): Confiance => {
+  if (m < 1.67) return 'faible'
+  return m < 2.34 ? 'moyenne' : 'haute'
+}
+
 /** Confiance moyenne des tailles utilisées : 1 (faible) à 3 (haute), pondérée par la charge ; `null` sans lot chiffré ni confiance. */
 export const NIVEAU_CONFIANCE: Readonly<Record<Confiance, number>> = { faible: 1, moyenne: 2, haute: 3 }
 export const confianceMoyenne = (lots: readonly Pick<LotChiffre, 'chargeJh' | 'confiance'>[]): { readonly moyenne: number | null; readonly niveau: Confiance | null; readonly lotsPris: number; readonly sansConfiance: number } => {
@@ -147,7 +157,7 @@ export const confianceMoyenne = (lots: readonly Pick<LotChiffre, 'chargeJh' | 'c
   const poids = avec.reduce((s, l) => s + (l.chargeJh ?? 0), 0)
   if (poids <= 0) return { moyenne: null, niveau: null, lotsPris: avec.length, sansConfiance: chiffres.length - avec.length }
   const m = avec.reduce((s, l) => s + (l.chargeJh ?? 0) * NIVEAU_CONFIANCE[l.confiance ?? 'moyenne'], 0) / poids
-  return { moyenne: arrondi2(m), niveau: m < 1.67 ? 'faible' : m < 2.34 ? 'moyenne' : 'haute', lotsPris: avec.length, sansConfiance: chiffres.length - avec.length }
+  return { moyenne: arrondi2(m), niveau: niveauConfiance(m), lotsPris: avec.length, sansConfiance: chiffres.length - avec.length }
 }
 
 // --- Capacité par trimestre ---
@@ -226,8 +236,11 @@ export type LigneAbsorption = {
   readonly inoccupee: number
 }
 
-export const etatDuBesoin = (besoin: number, c: Pick<CapaciteTrimestre, 'nominal' | 'etendue'>): EtatVerdict =>
-  besoin <= c.nominal + EPS ? 'nominal' : besoin <= c.etendue + EPS ? 'etendu' : 'ne_rentre_pas'
+export const etatDuBesoin = (besoin: number, c: Pick<CapaciteTrimestre, 'nominal' | 'etendue'>): EtatVerdict => {
+  if (besoin <= c.nominal + EPS) return 'nominal'
+  if (besoin <= c.etendue + EPS) return 'etendu'
+  return 'ne_rentre_pas'
+}
 
 export const absorber = (besoins: readonly number[], caps: readonly CapaciteTrimestre[]): readonly LigneAbsorption[] =>
   caps.map((c, i) => {
@@ -252,7 +265,7 @@ const MAX_ITERATIONS = 500
 
 /**
  * RG-CAP-01 à 03 : au-delà de l'extension, une nouvelle squad est ajoutée, engagée `engagement_min_mois` au moins, et **proposée
- * seulement si** le besoin excédentaire occupe au moins le seuil de sa capacité nominale sur la durée d'engagement. On retient le
+ * seulement si** le besoin excédentaire occupe au moins le seuil de sa capacité nominale sur la durée d'engagement (réduite aux trimestres connus de la fenêtre en fin de période). On retient le
  * plus grand nombre de squads qui tient le seuil. Sous le seuil : aucune proposition (allonger ou décaler d'abord).
  */
 export const proposerNouvellesSquads = (
@@ -269,11 +282,13 @@ export const proposerNouvellesSquads = (
       continue
     }
     const fenetre = restant.slice(t, t + duree)
+    // Fin de fenêtre : seuls les trimestres connus comptent (les suivants ne sont pas du « zéro excédent »), sinon l'occupation est sous-estimée.
+    const connus = fenetre.length
     const maxExcedent = Math.max(...fenetre)
     let meilleur = 0
     let occupation = 0
     for (let k = 1; k <= Math.ceil(maxExcedent / nominal) + 1; k++) {
-      const occ = fenetre.reduce((s, x) => s + Math.min(x, k * nominal), 0) / (duree * k * nominal)
+      const occ = fenetre.reduce((s, x) => s + Math.min(x, k * nominal), 0) / (connus * k * nominal)
       if (occ + EPS >= p.seuilOccupationNouvelleSquad) {
         meilleur = k
         occupation = occ
@@ -283,7 +298,7 @@ export const proposerNouvellesSquads = (
       t += 1
       continue
     }
-    const debutTrimestre = trimestres[t] ?? trimestres[trimestres.length - 1]
+    const debutTrimestre = trimestres[t] ?? trimestres.at(-1)
     if (debutTrimestre === undefined) break
     const [debutMois] = moisDuTrimestre(debutTrimestre)
     propositions.push({ debut: debutTrimestre, debutMois: moisDe(debutMois), finMois: moisDe(debutMois + p.engagementMinMois - 1), nombre: meilleur, occupation: arrondi2(occupation) })
@@ -307,7 +322,7 @@ export type PropositionCapacite = {
   readonly squads?: { readonly nombre: number; readonly debut: Trimestre } | undefined
 }
 
-const FINAUX: readonly StatutLot[] = ['livre', 'abandonne']
+const FINAUX: ReadonlySet<StatutLot> = new Set<StatutLot>(['livre', 'abandonne'])
 
 /**
  * Propositions quand « ça ne rentre pas », **dans l'ordre de la spec** : (1) allonger les initiatives en cours dans la tolérance de
@@ -340,14 +355,12 @@ export const proposer = (
     if (enCours.length > 0) propositions.push({ type: 'allonger', trimestres, cibles: nomme(enCours) })
   }
   const premiere = nouvelles[0]
-  if (premiere !== undefined) {
-    propositions.push({ type: 'ajouter_squad', trimestres, cibles: [], squads: { nombre: nouvelles.reduce((s, n) => s + n.nombre, 0), debut: premiere.debut } })
-  } else {
+  if (premiere === undefined) {
     // Moins prioritaires d'abord : P3, puis P2, puis P1 de rang le plus bas ; à égalité, la clé. On ne décale ni un lot en cours, ni un livré.
     const pire = surcharges.reduce((m, l) => Math.max(m, l.excedent), 0)
     const candidats = [...lotsEnCause]
       .map((c) => parCle.get(c))
-      .filter((l): l is LotChiffre => l !== undefined && !FINAUX.includes(l.statut) && l.statut !== 'en_cours')
+      .filter((l): l is LotChiffre => l !== undefined && !FINAUX.has(l.statut) && l.statut !== 'en_cours')
       .toSorted((a, b) => cleClassement(b.priorite, b.rang) - cleClassement(a.priorite, a.rang) || comparer(a.cle, b.cle))
     const retenus: string[] = []
     let libere = 0
@@ -358,6 +371,8 @@ export const proposer = (
       libere += place === undefined || l.chargeJh === null ? 0 : devDeJh(l.chargeJh / place.duree, p)
     }
     if (retenus.length > 0) propositions.push({ type: 'decaler', trimestres, cibles: nomme(retenus) })
+  } else {
+    propositions.push({ type: 'ajouter_squad', trimestres, cibles: [], squads: { nombre: nouvelles.reduce((s, n) => s + n.nombre, 0), debut: premiere.debut } })
   }
   return propositions
 }

@@ -40,14 +40,14 @@ export class DepotConversationsMemoire implements DepotConversations {
 
   async supprimer(proprietaire: string, id: string): Promise<boolean> {
     const existait = this.#parProprietaire.get(proprietaire)?.delete(id) === true
-    for (const cle of [...this.#fichiers.keys()]) if (cle.startsWith(`${proprietaire}/${id}/`)) this.#fichiers.delete(cle)
+    for (const cle of this.#fichiers.keys()) if (cle.startsWith(`${proprietaire}/${id}/`)) this.#fichiers.delete(cle)
     return existait
   }
 
   async purger(avant: Instant): Promise<number> {
     let n = 0
     for (const [proprietaire, mine] of this.#parProprietaire) {
-      for (const id of [...mine.keys()]) {
+      for (const id of mine.keys()) {
         const c = await this.lire(proprietaire, id)
         if (c !== undefined && c.modifieLe < avant) {
           await this.supprimer(proprietaire, id)

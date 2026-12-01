@@ -11,7 +11,7 @@ const egal = (a: string, b: string): boolean => {
   // Comparaison à temps constant (le jeton a une longueur fixe).
   if (a.length !== b.length) return false
   let d = 0
-  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  for (let i = 0; i < a.length; i++) d |= (a.codePointAt(i) as number) ^ (b.codePointAt(i) as number)
   return d === 0
 }
 
@@ -51,7 +51,7 @@ const executer = async (deps: DepsChat, cas: CasCreation, utilisateur: string, c
         avertissements.set(obj.cle, [...(avertissements.get(obj.cle) ?? []), 'fichier_indisponible'])
         continue
       }
-      const joint = await cas.joindreDocument({ id: cree.valeur.id as ObjetId, nom: meta.nom, contenu: octets })
+      const joint = await cas.joindreDocument({ id: cree.valeur.id, nom: meta.nom, contenu: octets })
       if (!joint.ok) avertissements.set(obj.cle, [...(avertissements.get(obj.cle) ?? []), 'fichier_refuse'])
     }
   }
@@ -167,7 +167,8 @@ export const modifierProposition =
     if ('erreur' in nouvelle) return err(validation(nouvelle.erreur.chemin ?? '', nouvelle.erreur.code))
     const ecrit = await majConversation(deps, utilisateur.id, id.data, (c) => {
       const p = trouver(c, courante.id)
-      return p?.statut === 'en_attente' && egal(p.jeton, entree.jeton) ? ok(remplacer(c, nouvelle.proposition)) : err(p === undefined ? { code: 'objet_introuvable', id: courante.id } : dejaFait(p))
+      if (p?.statut === 'en_attente' && egal(p.jeton, entree.jeton)) return ok(remplacer(c, nouvelle.proposition))
+      return err(p === undefined ? { code: 'objet_introuvable', id: courante.id } : dejaFait(p))
     })
     return ecrit.ok ? ok(vueProposition(nouvelle.proposition)) : ecrit
   }

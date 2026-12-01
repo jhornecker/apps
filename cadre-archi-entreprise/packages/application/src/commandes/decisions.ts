@@ -211,7 +211,7 @@ export const deciderAdr =
       if (!adr.ok) return adr
       const revue = entree.revue === undefined ? undefined : await charger(deps.depot, entree.revue, 'instance')
       if (revue !== undefined && !revue.ok) return revue
-      if (revue !== undefined && revue.ok && revue.valeur.statut !== 'ordre_du_jour_valide') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
+      if (revue?.ok && revue.valeur.statut !== 'ordre_du_jour_valide') return err({ code: 'etat_incompatible', id: revue.valeur.id, statut: revue.valeur.statut })
       const inscription = entree.revue === undefined ? undefined : adr.valeur.liens.find((l): l is LienInscription => l.type === 'inscrit_a' && l.cible === entree.revue)
       if (entree.revue !== undefined) {
         if (inscription === undefined) return err({ code: 'objet_introuvable', id: entree.revue })
@@ -219,11 +219,13 @@ export const deciderAdr =
       }
       if (!estDecidable(adr.valeur)) return err({ code: 'etat_incompatible', id: adr.valeur.id, statut: adr.valeur.statut })
 
-      const vers = issue === 'accepte' ? 'acceptee' : issue === 'refuse' ? 'rejetee' : adr.valeur.statut
+      let vers = adr.valeur.statut
+      if (issue === 'accepte') vers = 'acceptee'
+      else if (issue === 'refuse') vers = 'rejetee'
       const passage = verifierTransition('decision', adr.valeur.statut, vers)
       if (!passage.ok) return passage
       const aujourdhui = deps.horloge.aujourdhui()
-      const dateSeance = revue !== undefined && revue.ok ? revue.valeur.date : aujourdhui
+      const dateSeance = revue?.ok ? revue.valeur.date : aujourdhui
 
       // Dérogation : l'ADR qui déroge doit porter la date de revue (lien `accepte`) ; la maintenir demande une nouvelle date.
       let liens = adr.valeur.liens.map((l) => (inscription !== undefined && l === inscription ? { ...inscription, issue } : l))
@@ -305,7 +307,7 @@ export const deciderAdr =
         liens,
         trace: [...adr.valeur.trace, evenementDecision(adr.valeur, contexte, nature)],
         taches: tachesDeDecision(adr.valeur.taches, nouvelles, { ...contexte, revue: entree.revue ?? null, issue }),
-        ...(vers !== adr.valeur.statut ? { dateDecision: aujourdhui, validePar: decideur } : {}),
+        ...(vers === adr.valeur.statut ? {} : { dateDecision: aujourdhui, validePar: decideur }),
       }, decideur)
       if (!decide.ok) return decide
       const preparees = []

@@ -34,26 +34,28 @@ const echanges = (messages: readonly MessageChat[]): Echange[] => {
   const sortie: MessageChat[][] = []
   for (const m of messages) {
     if (m.role === 'utilisateur' || sortie.length === 0) sortie.push([m])
-    else sortie[sortie.length - 1]?.push(m)
+    else sortie.at(-1)?.push(m)
   }
   return sortie.map((messages) => ({ messages }))
 }
 
-const tailleMessage = (m: MessageChat): number =>
-  m.role === 'utilisateur' ? m.texte.length : m.role === 'assistant' ? m.texte.length + JSON.stringify(m.appels).length : m.resultats.reduce((n, r) => n + r.contenu.length + 40, 0)
+const tailleMessage = (m: MessageChat): number => {
+  if (m.role === 'utilisateur') return m.texte.length
+  if (m.role === 'assistant') return m.texte.length + JSON.stringify(m.appels).length
+  return m.resultats.reduce((n, r) => n + r.contenu.length + 40, 0)
+}
 
-const versModele = (m: MessageChat, resultatsOmis: boolean, budgetResultat?: Set<string>): MessageModele =>
-  m.role === 'utilisateur'
-    ? { role: 'utilisateur', contenu: m.texte }
-    : m.role === 'assistant'
-      ? { role: 'assistant', contenu: m.texte, appels: m.appels.map((a) => ({ id: a.id, nom: a.nom, entree: a.entree })) }
-      : {
+const versModele = (m: MessageChat, resultatsOmis: boolean, budgetResultat?: Set<string>): MessageModele => {
+  if (m.role === 'utilisateur') return { role: 'utilisateur', contenu: m.texte }
+  if (m.role === 'assistant') return { role: 'assistant', contenu: m.texte, appels: m.appels.map((a) => ({ id: a.id, nom: a.nom, entree: a.entree })) }
+  return {
           role: 'outils',
           resultats: m.resultats.map((r) => ({
             appel: r.appel, nom: r.nom, erreur: r.erreur,
             contenu: resultatsOmis || budgetResultat?.has(r.appel) === true ? resultatDelimite(r.nom, OMIS) : resultatDelimite(r.nom, r.contenu),
           })),
         }
+}
 
 export type ContexteModele = {
   readonly donnees: readonly DonneeAssistant[]
@@ -97,7 +99,7 @@ export const construireContexte = (entree: {
   const omis = parEchange.length - gardes.length
 
   // Dans l'échange en cours, des résultats d'outils trop gros sont omis, du plus ancien au plus récent, jusqu'à tenir.
-  const dernier = gardes[gardes.length - 1]
+  const dernier = gardes.at(-1)
   const omisDansDernier = new Set<string>()
   if (dernier !== undefined) {
     for (const m of dernier.messages) {

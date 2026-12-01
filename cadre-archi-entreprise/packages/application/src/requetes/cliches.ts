@@ -1,5 +1,4 @@
-import type { Cliche} from '@cadre/domaine';
-import { ClicheId, comparerCliche, err, ok, type Comparaison, type Result } from '@cadre/domaine'
+import { ClicheId, comparerCliche, err, ok, type Cliche, type Comparaison, type Result } from '@cadre/domaine'
 import { depotCliches, type DepsCliches } from '../commandes/cliches.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'

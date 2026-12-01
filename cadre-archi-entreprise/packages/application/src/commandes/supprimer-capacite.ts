@@ -29,7 +29,7 @@ export const supprimerCapacite =
       const entrants = await deps.index.liensEntrants(lue.valeur.id)
       if (entrants.length > 0) {
         const references = entrants
-          .map((e) => ({ id: e.source as string, type: e.sourceType, lien: e.lien.type as string }))
+          .map((e) => ({ id: e.source, type: e.sourceType, lien: e.lien.type }))
           .sort((a, b) => a.id.localeCompare(b.id) || a.lien.localeCompare(b.lien))
         return err({ code: 'capacite_referencee', id: lue.valeur.id, references })
       }

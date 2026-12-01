@@ -44,7 +44,7 @@ export const actionAjoutLien = (lien: string, cibles: readonly TypeObjet[]): Act
   cle: `lier_${lien}`,
   commande: 'gererLien',
   roles: ['architecte', 'porteur'],
-  constantes: { action: 'ajouter', 'lien.type': lien, ...(CONSTANTES_LIEN[lien] ?? {}) },
+  constantes: { action: 'ajouter', 'lien.type': lien, ...CONSTANTES_LIEN[lien] },
   champs: [
     { cle: 'lien.cible', kind: 'reference', requis: true, types: cibles, ...(STATUTS_CIBLE[lien] === undefined ? {} : { statuts: STATUTS_CIBLE[lien] }) },
     ...(ATTRIBUTS_PAR_CIBLE[`${lien}>${cibles[0] ?? ''}`] ?? ATTRIBUTS_LIEN[lien] ?? []),
@@ -82,11 +82,14 @@ export const optionsAttributLien = (lien: string, attribut: string): { options: 
 }
 
 /** Corps de `gererLien` qui remplace un attribut d'un lien existant (la cible déjà liée voit ses attributs mis à jour). */
-export const corpsMiseAJourLien = (idObjet: string, lien: Readonly<Record<string, unknown>>, attribut: string, valeur: string): Record<string, unknown> => ({
-  id: idObjet,
-  action: 'ajouter',
-  lien: { ...lien, [attribut]: valeur === 'oui' ? true : valeur === 'non' ? false : valeur },
-})
+export const corpsMiseAJourLien = (idObjet: string, lien: Readonly<Record<string, unknown>>, attribut: string, valeur: string): Record<string, unknown> => {
+  const valeurNon = valeur === 'non' ? false : valeur
+  return {
+    id: idObjet,
+    action: 'ajouter',
+    lien: { ...lien, [attribut]: valeur === 'oui' ? true : valeurNon },
+  }
+}
 
 /** Le champ « cible » d'une action d'ajout : le premier champ qui désigne un objet existant (recherche). */
 export const champCible = (action: ActionConfig): ChampForm | undefined => action.champs.find((c) => c.kind === 'reference')
@@ -97,5 +100,5 @@ export const champCible = (action: ActionConfig): ChampForm | undefined => actio
  */
 export const avecCible = (action: ActionConfig, cible: string): ActionConfig => {
   const c = champCible(action)
-  return c === undefined ? action : { ...action, champs: action.champs.filter((x) => x !== c), constantes: { ...(action.constantes ?? {}), [c.cle]: cible } }
+  return c === undefined ? action : { ...action, champs: action.champs.filter((x) => x !== c), constantes: { ...action.constantes, [c.cle]: cible } }
 }

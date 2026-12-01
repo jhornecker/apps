@@ -48,7 +48,7 @@ export const proposerDerogationDependance =
       const ouverte = decisions.some((d) => d.typeDecision === 'derogation' && (d.statut === 'brouillon' || d.statut === 'soumise') && d.liens.some((l) => l.type === 'deroge' && l.cible === idSource && l.dependance === dependance.data))
       if (ouverte) return err(validation('source', 'derogation_deja_proposee'))
       const id = await prochainId(deps.depot, 'decision')
-      const cible = dependance.data === null ? 'toutes ses dépendances' : dependance.data
+      const cible = dependance.data ?? 'toutes ses dépendances'
       const ecrit = await creerAvecId(
         deps, id,
         {

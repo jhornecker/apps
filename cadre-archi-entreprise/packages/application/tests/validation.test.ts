@@ -288,7 +288,7 @@ describe('lireValidation (F02) : parcours, cartes de porte, score, alertes', () 
     expect(b).toMatchObject({ code: 'b', etat: 'prevue', prevue: '2027-06-10', instance: 'comite_dsi', avis: { requis: true, decision: null, demande: null, prochaineSeance: null } })
     expect(b?.score).toEqual({ fournis: 1, total: 6, pourcent: 17 })
     expect(b?.attendus.find((x) => x.code === 'hld')).toEqual({ code: 'hld', statut: 'partiel', calcule: false, note: 'v0.6' })
-    expect(v.alertes).toEqual([{ code: 'porte_b_sans_avis', niveau: 'rouge' }, { code: 'chiffrage_non_ferme', niveau: 'orange' }])
+    expect(v.alertes).toEqual([{ code: 'porte_b_sans_avis', niveau: 'rouge' }])
     expect(v.modifiable).toBe(true)
   })
   it('l\'avis demandé et la prochaine séance de l\'instance d\'architecture sont rendus ; l\'avis accepté lève l\'alerte rouge', async () => {

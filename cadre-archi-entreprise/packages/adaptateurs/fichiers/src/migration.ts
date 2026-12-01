@@ -33,7 +33,7 @@ const NOM_INITIATIVE = /^(INI-\d{3,})\.md$/
 const CLES_LOT_4 = ['portefeuille', 'origine', 'date_souhaitee', 'lots', 'compteur_lots'] as const
 
 const entete = (texte: string): Record<string, unknown> | null => {
-  const normalise = texte.replace(/\r\n/g, '\n')
+  const normalise = texte.replaceAll('\r\n', '\n')
   if (!normalise.startsWith('---\n')) return null
   const fin = normalise.indexOf('\n---\n', 3)
   if (fin === -1) return null
@@ -55,7 +55,7 @@ export const etapeInitiatives: EtapeMigration = {
     const dossier = sousRacine(racine, 'initiatives')
     if (dossier === null) throw new Error('chemin_refuse')
     const entrees: EntreeJournal[] = []
-    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort()
+    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort((x, y) => Number(x > y) - Number(x < y))
     for (const nom of noms) {
       const m = NOM_INITIATIVE.exec(nom)
       const id = IniId.safeParse(m?.[1])
@@ -117,7 +117,7 @@ const DOSSIERS_DECISIONS_ET_INSTANCES: readonly DossierAMigrer[] = [
 ]
 
 const noms = async (dossier: string): Promise<string[]> =>
-  (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).filter((n) => n.endsWith('.md')).sort()
+  (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).filter((n) => n.endsWith('.md')).sort((x, y) => Number(x > y) - Number(x < y))
 
 /** Ce que la réécriture change dans l'en-tête d'un fichier du MVP, en codes neutres (jamais de contenu). */
 const detailReecriture = (brut: Record<string, unknown>): string => {
@@ -182,7 +182,7 @@ export const etapeDecisionsEtInstances: EtapeMigration = {
         if (id === null || chemin === null || !(await lstat(chemin)).isFile()) continue
         const texte = await readFile(chemin, 'utf8')
         const brut = entete(texte)
-        if (brut === null || brut['type'] !== d.typeAncien) continue
+        if (brut?.['type'] !== d.typeAncien) continue
         const lu = analyser(texte)
         if (!lu.ok) {
           entrees.push({ etape, id, action: 'erreur', detail: 'schema_invalide' })
@@ -243,8 +243,8 @@ export const etapeScenariosReference: EtapeMigration = {
     const entrees: EntreeJournal[] = []
     const initiatives = (await depot.lister('initiative')).filter((o): o is Initiative => o.type === 'initiative')
     const scenarios = (await depot.lister('scenario')).filter((o): o is Scenario => o.type === 'scenario')
-    const parametre = (await new ParametragePortefeuillesFichiers(racine).lire()).parametrage.portefeuilles.map((p) => p.code as string)
-    const codes = [...new Set([...parametre, ...initiatives.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille as string]))])].sort()
+    const parametre = (await new ParametragePortefeuillesFichiers(racine).lire()).parametrage.portefeuilles.map((p) => p.code)
+    const codes = [...new Set([...parametre, ...initiatives.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille]))])].sort((x, y) => Number(x > y) - Number(x < y))
     for (const code of codes) {
       const id = idScenarioReference(code)
       if (scenarios.some((s) => s.portefeuille === code && s.statut === 'elu')) {
@@ -299,7 +299,7 @@ export const etapeValidation: EtapeMigration = {
     const dossier = sousRacine(racine, 'initiatives')
     if (dossier === null) throw new Error('chemin_refuse')
     const entrees: EntreeJournal[] = []
-    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort()
+    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort((x, y) => Number(x > y) - Number(x < y))
     for (const nom of noms) {
       const id = IniId.safeParse(NOM_INITIATIVE.exec(nom)?.[1])
       if (!id.success) continue
@@ -355,7 +355,7 @@ export const etapeDependances: EtapeMigration = {
     const dossier = sousRacine(racine, 'initiatives')
     if (dossier === null) throw new Error('chemin_refuse')
     const entrees: EntreeJournal[] = []
-    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort()
+    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort((x, y) => Number(x > y) - Number(x < y))
     const lues: { readonly ini: Initiative; readonly incomplet: boolean }[] = []
     for (const nom of noms) {
       const id = IniId.safeParse(NOM_INITIATIVE.exec(nom)?.[1])
@@ -417,7 +417,7 @@ export const etapePriorisation: EtapeMigration = {
     const dossier = sousRacine(racine, 'initiatives')
     if (dossier === null) throw new Error('chemin_refuse')
     const entrees: EntreeJournal[] = []
-    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort()
+    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort((x, y) => Number(x > y) - Number(x < y))
     for (const nom of noms) {
       const id = IniId.safeParse(NOM_INITIATIVE.exec(nom)?.[1])
       if (!id.success) continue
@@ -464,9 +464,10 @@ const ecrireJournal = async (racine: string, rapport: Omit<RapportMigration, 'fi
   const dossier = sousRacine(racine, '_migrations')
   if (dossier === null) throw new Error('chemin_refuse')
   await mkdir(dossier, { recursive: true })
-  const base = rapport.date.replace(/[:.]/g, '-').slice(0, 19)
+  const base = rapport.date.replaceAll(/[:.]/g, '-').slice(0, 19)
   for (let n = 0; ; n++) {
-    const chemin = sousRacine(racine, '_migrations', `${base}${n === 0 ? '' : `-${String(n)}`}.json`)
+    const suffixe = n === 0 ? '' : `-${String(n)}`
+    const chemin = sousRacine(racine, '_migrations', `${base}${suffixe}.json`)
     if (chemin === null) throw new Error('chemin_refuse')
     if (await lstat(chemin).then(() => true, () => false)) continue
     const temporaire = `${chemin}.${randomUUID()}.tmp`

@@ -36,7 +36,11 @@ const clos = (statut: LotInitiative['statut']): boolean => statut === 'livre' ||
 export const lotsDuPortefeuille = (initiatives: readonly InitiativeScenario[], portefeuille: string): readonly LotPlacable[] =>
   initiatives
     .filter((i) => i.portefeuille === portefeuille)
-    .toSorted((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .toSorted((a, b) => {
+      if (a.id < b.id) return -1
+      if (a.id > b.id) return 1
+      return 0
+    })
     .flatMap(lotsDeInitiative)
     .filter((l) => !clos(l.statut))
 
@@ -60,7 +64,7 @@ export const placementsSouhaites = (initiatives: readonly InitiativeScenario[], 
   for (const lot of lotsDuPortefeuille(initiatives, portefeuille)) {
     const date = dates.get(lot.initiative)
     if (date === null || date === undefined || !DateSouhaitee.safeParse(date).success) continue
-    placements.push({ lot: lot.cle, debut: date as Trimestre, duree: DUREE_PAR_DEFAUT })
+    placements.push({ lot: lot.cle, debut: date, duree: DUREE_PAR_DEFAUT })
   }
   return placements
 }
@@ -153,4 +157,4 @@ export const lotDeInitiative = (lot: string, initiative: IniId): boolean => lot 
 // --- ID ---
 
 /** ID de la référence migrée d'un portefeuille : `ma_dsi` → `SCN-MA-DSI-REF`. */
-export const idScenarioReference = (portefeuille: string): string => `SCN-${portefeuille.toUpperCase().replace(/_/g, '-')}-REF`
+export const idScenarioReference = (portefeuille: string): string => `SCN-${portefeuille.toUpperCase().replaceAll('_', '-')}-REF`

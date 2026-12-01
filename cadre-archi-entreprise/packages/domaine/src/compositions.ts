@@ -74,7 +74,10 @@ export type EntreeComposition = {
 export const etatRoadmap = (vues: readonly Pick<VuePortefeuille, 'portefeuille' | 'source' | 'elu'>[]): Roadmap['raisons'] & { readonly etat: EtatRoadmap } => {
   const simules = vues.filter((v) => (v.source.type === 'scenario' ? v.source.id !== v.elu : v.elu !== null)).map((v) => v.portefeuille)
   const nonArbitres = vues.filter((v) => v.elu === null).map((v) => v.portefeuille)
-  const etat: EtatRoadmap = simules.length > 0 ? 'simulee' : nonArbitres.length > 0 ? 'non_arbitree' : 'officielle'
+  let etat: EtatRoadmap
+  if (simules.length > 0) etat = 'simulee'
+  else if (nonArbitres.length > 0) etat = 'non_arbitree'
+  else etat = 'officielle'
   return { etat, simules, nonArbitres }
 }
 
@@ -84,13 +87,13 @@ export const etatRoadmap = (vues: readonly Pick<VuePortefeuille, 'portefeuille' 
  */
 export const composerRoadmap = (entree: EntreeComposition): Roadmap => {
   const vues: VuePortefeuille[] = entree.portefeuilles.map((portefeuille) => {
-    const elu = scenariosElus(entree.scenarios, portefeuille).toSorted()[0] ?? null
+    const elu = scenariosElus(entree.scenarios, portefeuille).toSorted((x, y) => Number(x > y) - Number(x < y))[0] ?? null
     const demande = entree.selection?.find((s) => s.portefeuille === portefeuille)?.choix
     let alerte: VuePortefeuille['alerte'] = null
     let cible: (typeof entree.scenarios)[number] | undefined
     if (demande !== undefined && demande !== 'souhaite') {
       const trouve = entree.scenarios.find((s) => s.id === demande)
-      if (trouve === undefined || trouve.portefeuille !== portefeuille || trouve.statut === 'archive') alerte = 'choix_invalide'
+      if (trouve?.portefeuille !== portefeuille || trouve.statut === 'archive') alerte = 'choix_invalide'
       else cible = trouve
     }
     if (demande !== 'souhaite' && cible === undefined) cible = entree.scenarios.find((s) => s.id === elu)

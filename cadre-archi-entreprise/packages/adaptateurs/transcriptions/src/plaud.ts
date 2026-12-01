@@ -70,7 +70,7 @@ export class TranscriptionsPlaudMcp implements SourceTranscriptions {
     const candidats = (reponse.headers.get('content-type') ?? '').includes('text/event-stream')
       ? texte.split(/\r?\n/).filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trim())
       : [texte]
-    for (const c of candidats.reverse()) {
+    for (const c of candidats.toReversed()) {
       try {
         const m: unknown = JSON.parse(c)
         if (typeof m === 'object' && m !== null && (m as Record<string, unknown>)['id'] === id) return m as Record<string, unknown>

@@ -140,7 +140,7 @@ const poser = (cible: Record<string, unknown>, chemin: string, valeur: unknown):
     if (typeof suivant !== 'object' || suivant === null) noeud[m] = {}
     noeud = noeud[m] as Record<string, unknown>
   }
-  const dernier = morceaux[morceaux.length - 1]
+  const dernier = morceaux.at(-1)
   if (dernier !== undefined) noeud[dernier] = valeur
 }
 
@@ -169,8 +169,8 @@ export const construireCorps = (action: ActionConfig, saisie: Saisie, idObjet?: 
     }
     if (c.kind === 'nombre') {
       const n = Number(texte)
-      if (!Number.isFinite(n)) erreurs.push({ cle: c.cle, code: 'nombre_invalide' })
-      else poser(corps, c.cle, n)
+      if (Number.isFinite(n)) poser(corps, c.cle, n)
+      else erreurs.push({ cle: c.cle, code: 'nombre_invalide' })
     } else if (c.kind === 'liste') {
       poser(corps, c.cle, texte.split(',').map((x) => x.trim()).filter(Boolean))
     } else {
@@ -189,7 +189,7 @@ export const actionsVisibles = (type: TypeObjet, objet: ObjetApi, roles: readonl
 
 export const creationVisible = (rubrique: string, roles: readonly string[], extensions: readonly string[] = EXTENSIONS_TOUTES): ActionConfig | undefined => {
   const c = CREATIONS[rubrique]
-  return c !== undefined && c.roles.some((r) => roles.includes(r)) ? appliquerExtensions(c, extensions) : undefined
+  return c?.roles.some((r) => roles.includes(r)) ? appliquerExtensions(c, extensions) : undefined
 }
 
 /** Retire les options réservées à une extension inactive (le type de décision `adr`, la revue d'architecture). */

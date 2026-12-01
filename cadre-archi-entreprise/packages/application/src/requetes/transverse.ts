@@ -32,11 +32,11 @@ export const initiativesTransverses = (
     const cles = i.lots.length === 0 ? [i.id as string] : i.lots.map((l) => l.id as string)
     return {
       id: i.id, titre: i.titre, complexite: i.complexite, surcharges: i.chargeTransverse,
-      avantProjet: debut !== null && fin !== null ? { debut, fin: fin < debut ? debut : fin } : null,
+      avantProjet: debut === null || fin === null ? null : { debut, fin: fin < debut ? debut : fin },
       lots: cles.flatMap((k) => {
         const l = charges.get(k)
         const placement = placements[k]
-        return l?.chargeJh != null && placement !== undefined ? [{ chargeJh: l.chargeJh, placement }] : []
+        return l?.chargeJh == null || placement === undefined ? [] : [{ chargeJh: l.chargeJh, placement }]
       }),
     }
   })
@@ -74,6 +74,6 @@ export const lireTransverse =
     return ok({
       ...vue, scenario: { id: scenario.id, titre: scenario.titre, portefeuille: scenario.portefeuille }, annee: c.valeur.annee, trimestres: c.valeur.trimestres,
       titres: Object.fromEntries(initiatives.map((i) => [i.id, i.titre])),
-      surcharges: initiatives.flatMap((i) => i.chargeTransverse.map((s) => ({ initiative: i.id as string, equipe: s.equipe, pourcentage: s.pourcentage, jours: s.jours, justification: s.justification }))),
+      surcharges: initiatives.flatMap((i) => i.chargeTransverse.map((s) => ({ initiative: i.id, equipe: s.equipe, pourcentage: s.pourcentage, jours: s.jours, justification: s.justification }))),
     })
   }

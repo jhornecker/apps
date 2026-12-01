@@ -81,8 +81,8 @@ export const accepterNcParDerogation =
       const passage = verifierTransition('nc', nc.valeur.statut, 'acceptee')
       if (!passage.ok) return passage
       // Une dérogation ne vaut que pour la règle qu'elle déroge : l'ADR doit agir sur la règle violée par la NC.
-      const violees = nc.valeur.liens.filter((l) => l.type === 'viole').map((l) => l.cible)
-      if (!adr.valeur.liens.some((l) => l.type === 'agit_sur' && l.action === 'deroge' && violees.includes(l.cible))) {
+      const violees = new Set(nc.valeur.liens.filter((l) => l.type === 'viole').map((l) => l.cible))
+      if (!adr.valeur.liens.some((l) => l.type === 'agit_sur' && l.action === 'deroge' && violees.has(l.cible))) {
         return err(validation('decision', 'adr_ne_deroge_pas_a_la_regle'))
       }
       const existant = adr.valeur.liens.find((l) => l.type === 'accepte' && l.cible === entree.nc)

@@ -15,7 +15,7 @@ const MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', '
 
 /** Minuscules, sans accents ni ponctuation de bord : « Décembre » et « decembre » se valent. */
 const normaliser = (s: string): string =>
-  s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim()
+  s.normalize('NFD').replaceAll(/\p{Diacritic}/gu, '').toLowerCase().replaceAll(/\s+/g, ' ').trim()
 
 /** Textes sous lesquels une revue se retrouve : `2026-12-03`, `3 decembre 2026`, `decembre 2026`. */
 const formesDeDate = (date: DateIso): string[] => {
@@ -116,7 +116,12 @@ export const chercherReferences =
       if (da !== undefined && db !== undefined && da !== db) {
         const [aVenir, bVenir] = [da >= aujourdhui, db >= aujourdhui]
         if (aVenir !== bVenir) return aVenir ? -1 : 1
-        return aVenir ? (da < db ? -1 : 1) : da < db ? 1 : -1
+        if (aVenir) {
+          if (da < db) return -1
+          return 1
+        }
+        if (da < db) return 1
+        return -1
       }
       return a.c.id.localeCompare(b.c.id)
     })

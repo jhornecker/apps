@@ -1,5 +1,5 @@
 /** Octets depuis du base64 (le fichier d'un export part dans la réponse de l'API, jamais stocké). */
-export const octetsDepuisBase64 = (base64: string): Uint8Array => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+export const octetsDepuisBase64 = (base64: string): Uint8Array => Uint8Array.from(atob(base64), (c) => c.codePointAt(0) as number)
 
 /**
  * Fait télécharger un fichier par le navigateur : un lien temporaire sur un objet local, révoqué aussitôt. Aucun appel réseau, aucun

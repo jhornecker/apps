@@ -24,7 +24,7 @@ export const appeler = async <S extends z.ZodType>(
   const assistant = deps.assistant as Assistant
   let r: Result<ReponseAssistant, ErreurAssistant>
   try {
-    r = await assistant.completer({ ...demande, schemaSortie: z.toJSONSchema(schema) as Record<string, unknown> })
+    r = await assistant.completer({ ...demande, schemaSortie: z.toJSONSchema(schema) })
   } catch {
     // Un adaptateur qui lève (hors Result) est une indisponibilité : mode dégradé, appel tracé.
     r = err({ code: 'assistant_indisponible' })
@@ -32,10 +32,11 @@ export const appeler = async <S extends z.ZodType>(
   const duree = maintenant() - debut
   const dire = (statut: string, plus: Record<string, string | number | boolean> = {}): void => {
     try {
+      const champsArret = r.ok && r.valeur.arret !== undefined ? { arret: r.valeur.arret } : {}
       deps.diagnostic?.({
         evenement: 'assistant_appel', usage: demande.usage, objet: demande.objet, statut, dureeMs: duree,
         caracteresEntree: demande.donnees.reduce((n, d) => n + d.contenu.length, 0),
-        ...(r.ok ? { modele: r.valeur.modele, jetonsEntree: r.valeur.jetonsEntree, jetonsSortie: r.valeur.jetonsSortie, caracteresReponse: r.valeur.contenu.length, ...(r.valeur.arret === undefined ? {} : { arret: r.valeur.arret }) } : {}),
+        ...(r.ok ? { modele: r.valeur.modele, jetonsEntree: r.valeur.jetonsEntree, jetonsSortie: r.valeur.jetonsSortie, caracteresReponse: r.valeur.contenu.length, ...champsArret } : {}),
         ...plus,
       })
     } catch {
@@ -54,7 +55,11 @@ export const appeler = async <S extends z.ZodType>(
     }
   }
   if (!r.ok) {
-    await tracer(r.erreur.code === 'assistant_indisponible' ? 'indisponible' : r.erreur.code === 'quota_atteint' ? 'quota' : 'erreur')
+    let statut: StatutAppelIa
+    if (r.erreur.code === 'assistant_indisponible') statut = 'indisponible'
+    else if (r.erreur.code === 'quota_atteint') statut = 'quota'
+    else statut = 'erreur'
+    await tracer(statut)
     dire(r.erreur.code)
     return r
   }

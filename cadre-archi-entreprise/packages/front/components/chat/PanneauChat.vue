@@ -58,13 +58,13 @@ const basculer = async (): Promise<void> => {
 }
 const fermer = (): void => {
   chat.fermer()
-  void nextTick(() => barre.value?.focus())
+  nextTick(() => barre.value?.focus()).catch(() => undefined)
 }
 onMounted(() => {
-  void chat.initialiser()
-  window.addEventListener('keydown', surTouche)
+  chat.initialiser().catch(() => undefined)
+  globalThis.window.addEventListener('keydown', surTouche)
 })
-onBeforeUnmount(() => window.removeEventListener('keydown', surTouche))
+onBeforeUnmount(() => globalThis.window.removeEventListener('keydown', surTouche))
 </script>
 
 <template>
@@ -76,7 +76,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', surTouche))
       v-if="chat.ouvert.value"
       id="panneau-chat"
       class="panneau"
-      role="region"
       :aria-label="t('chat.region')"
     >
       <header class="entete">

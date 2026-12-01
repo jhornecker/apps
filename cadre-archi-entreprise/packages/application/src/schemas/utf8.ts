@@ -12,11 +12,20 @@ export const versOctets = (texte: string): Uint8Array => {
 }
 
 /** Décodage tolérant : une séquence invalide devient U+FFFD. */
+const longueurSuite = (b: number): number => {
+  if (b < 0x80) return 0
+  if (b >= 0xf0) return 3
+  if (b >= 0xe0) return 2
+  if (b >= 0xc0) return 1
+  return -1
+}
+
 export const versTexte = (octets: Uint8Array): string => {
   let sortie = ''
-  for (let i = 0; i < octets.length; ) {
+  let i = 0
+  while (i < octets.length) {
     const b = octets[i] ?? 0
-    const n = b < 0x80 ? 0 : b >= 0xf0 ? 3 : b >= 0xe0 ? 2 : b >= 0xc0 ? 1 : -1
+    const n = longueurSuite(b)
     if (n < 0) {
       sortie += '\ufffd'
       i++
