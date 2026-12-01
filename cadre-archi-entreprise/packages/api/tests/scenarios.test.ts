@@ -26,6 +26,7 @@ beforeEach(async () => {
       preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
       compositions: new DepotDocumentsFigesMemoire(),
+      cliches: new DepotDocumentsFigesMemoire(),
       portefeuilles: new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'Digital', plafondP1: 5, enveloppeSquads: 3 }], origines: ['metier'] }),
     },
   })
@@ -91,5 +92,33 @@ describe('roadmap composée (L4-E08-F02)', () => {
     expect((await post('enregistrerComposition', { titre: 'x', selection: [] }, 'lecteur')).statusCode).toBe(403)
     expect((await post('enregistrerComposition', { titre: 'x', selection: [], etat: 'officielle' })).statusCode).toBe(400)
     expect((await serveur.inject({ method: 'GET', url: '/roadmap' })).statusCode).toBe(401)
+  })
+})
+
+describe('clichés (L4-E08-F03)', () => {
+  it('figer avec un motif, relire, comparer ; jamais de modification ; création architecte seulement', async () => {
+    await post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2027-T3' })
+    await post('creerScenario', { portefeuille: 'digital', titre: 'A', mode: 'souhaitees' })
+    const cree = await post('creerCliche', { motif: 'Comité DSI de décembre' })
+    expect(cree.statusCode).toBe(200)
+    expect(cree.json()).toMatchObject({ id: 'CLI-2026-01', motif: 'Comité DSI de décembre', etat: 'non_arbitree', portefeuilles: [{ portefeuille: 'digital', source: 'souhaite' }] })
+    expect((await get('/cliches', 'lecteur')).json()).toEqual([{ id: 'CLI-2026-01', date: '2026-11-29', auteur: 'a.durand', motif: 'Comité DSI de décembre', etat: 'non_arbitree' }])
+    expect((await get('/cliches/CLI-2026-01', 'lecteur')).json()).toMatchObject({ id: 'CLI-2026-01', verdicts: [] })
+    await post('placerLot', { id: 'SCN-001', lot: 'INI-001', debut: '2028-T3', duree: 1 })
+    const cmp = await get('/cliches/CLI-2026-01/comparaison?selection=digital:SCN-001', 'lecteur')
+    expect(cmp.statusCode).toBe(200)
+    expect(cmp.json()).toMatchObject({ comparaison: { glisses: [{ lot: 'INI-001', ecartDebut: 4 }], apparus: [], disparus: [], etat: { avant: 'non_arbitree', apres: 'simulee' } } })
+    // Aucune route de modification ni de suppression.
+    expect((await serveur.inject({ method: 'PUT', url: '/cliches/CLI-2026-01', headers: auth('arch'), payload: {} })).statusCode).toBe(404)
+    expect((await serveur.inject({ method: 'DELETE', url: '/cliches/CLI-2026-01', headers: auth('arch') })).statusCode).toBe(404)
+  })
+  it('refuse : motif vide (400), rôle (403), ID invalide (400), absent (404), anonyme (401)', async () => {
+    expect((await post('creerCliche', { motif: '' })).statusCode).toBe(400)
+    expect((await post('creerCliche', { motif: 'x', etat: 'officielle' })).statusCode).toBe(400)
+    expect((await post('creerCliche', { motif: 'x' }, 'porteur')).statusCode).toBe(403)
+    expect((await get('/cliches/..%2Fx')).statusCode).toBe(400)
+    expect((await get('/cliches/CLI-2026-09')).statusCode).toBe(404)
+    expect((await get('/cliches/CLI-2026-09/comparaison')).statusCode).toBe(404)
+    expect((await serveur.inject({ method: 'GET', url: '/cliches' })).statusCode).toBe(401)
   })
 })

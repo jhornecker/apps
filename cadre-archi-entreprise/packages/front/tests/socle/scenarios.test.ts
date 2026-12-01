@@ -3,12 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, onMounted, ref, watch } from 'vue'
 import FormulaireScenario from '~/components/scenarios/FormulaireScenario.vue'
 import ListeScenarios from '~/components/scenarios/ListeScenarios.vue'
+import ClichesRoadmap from '~/components/scenarios/ClichesRoadmap.vue'
 import CompositionRoadmap from '~/components/scenarios/CompositionRoadmap.vue'
 import PanneauScenario from '~/components/scenarios/PanneauScenario.vue'
 import Carte from '~/components/socle/Carte.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import { creerI18n } from '~/i18n/options'
-import { couleurEtatRoadmap, couleurStatutScenario, selectionEnCorps, selectionEnRequete, statutsScenarioAtteignables, trimestresProposes, type RoadmapApi, type VueScenarioApi } from '~/utils/scenarios'
+import { couleurEtatRoadmap, ecartSigne, couleurStatutScenario, selectionEnCorps, selectionEnRequete, statutsScenarioAtteignables, trimestresProposes, type RoadmapApi, type VueScenarioApi } from '~/utils/scenarios'
 import { configurationDe } from '~/utils/fiches/configuration'
 import { estId, typeDeId } from '~/utils/ids'
 import { rubriqueDeType } from '~/utils/menu'
@@ -35,6 +36,9 @@ describe('utilitaires des scénarios', () => {
     expect(statutsScenarioAtteignables('archive')).toEqual([])
     expect(trimestresProposes({ annee: 2026, trimestre: 4 }, 3)).toEqual(['2026-T4', '2027-T1', '2027-T2'])
     expect(trimestresProposes({ annee: 2026, trimestre: 4 }, 2, ['2030-T1'])).toEqual(['2026-T4', '2027-T1', '2030-T1'])
+  })
+  it('écart signé : plus, moins, zéro', () => {
+    expect([2, -1, 0].map(ecartSigne)).toEqual(['+2', '−1', '0'])
   })
   it('un ID de scénario est reconnu, mène à la rubrique Scénarios, et la fiche est configurée', () => {
     expect(estId('SCN-DIG-B')).toBe(true)
@@ -202,7 +206,7 @@ describe('composition de la roadmap (F02)', () => {
   let roles: string[] = ['architecte']
   beforeEach(() => {
     lire.mockReset(); ecrire.mockClear(); roles = ['architecte']
-    lire.mockImplementation(async (chemin: string) => (chemin === 'compositions' ? [{ id: 'CMP-2026-01', titre: 'Comité', auteur: 'a', date: '2026-11-30' }] : roadmap()))
+    lire.mockImplementation(async (chemin: string) => (chemin === 'cliches' ? [] : chemin === 'compositions' ? [{ id: 'CMP-2026-01', titre: 'Comité', auteur: 'a', date: '2026-11-30' }] : roadmap()))
     vi.stubGlobal('useApi', () => ({ lire, ecrire }))
     vi.stubGlobal('useSession', () => ({ aRole: (...r: string[]) => r.some((x) => roles.includes(x)) }))
     vi.stubGlobal('useParametrage', () => ({ parametrage: computed(() => PARAM), charger: async () => undefined, libelle: (c: string) => (c === 'digital' ? 'Digital' : c === 'finance' ? 'Finance' : c) }))
@@ -228,7 +232,7 @@ describe('composition de la roadmap (F02)', () => {
   it('changer un sélecteur relit une composition simulée (rien n\'est écrit) et l\'état change', async () => {
     const w = monterAvec(CompositionRoadmap, {})
     await flushPromises()
-    lire.mockImplementation(async (chemin: string) => (chemin === 'compositions' ? [] : roadmap({ etat: 'simulee', raisons: { simules: ['digital'], nonArbitres: ['finance'] } })))
+    lire.mockImplementation(async (chemin: string) => (chemin === 'cliches' ? [] : chemin === 'compositions' ? [] : roadmap({ etat: 'simulee', raisons: { simules: ['digital'], nonArbitres: ['finance'] } })))
     await w.findAll('tbody select')[0]?.setValue('SCN-002')
     await flushPromises()
     expect(lire).toHaveBeenLastCalledWith('roadmap?selection=digital%3ASCN-002')
@@ -258,7 +262,7 @@ describe('composition de la roadmap (F02)', () => {
     const w = monterAvec(CompositionRoadmap, {})
     await flushPromises()
     expect(w.find('form.enregistrer').exists()).toBe(false)
-    lire.mockImplementation(async (chemin: string) => (chemin === 'compositions' ? [{ id: 'CMP-2026-01', titre: 'Comité', auteur: 'a', date: '2026-11-30' }] : roadmap({ composition: { id: 'CMP-2026-01', titre: 'Comité' } })))
+    lire.mockImplementation(async (chemin: string) => (chemin === 'cliches' ? [] : chemin === 'compositions' ? [{ id: 'CMP-2026-01', titre: 'Comité', auteur: 'a', date: '2026-11-30' }] : roadmap({ composition: { id: 'CMP-2026-01', titre: 'Comité' } })))
     const sel = w.findAll('select').at(-1)
     await sel?.setValue('CMP-2026-01')
     await flushPromises()
@@ -266,16 +270,88 @@ describe('composition de la roadmap (F02)', () => {
     expect(w.text()).toContain('CMP-2026-01 · Comité')
   })
   it('choix inutilisable : le défaut est affiché avec son avertissement', async () => {
-    lire.mockImplementation(async (chemin: string) => (chemin === 'compositions' ? [] : roadmap({ portefeuilles: [{ portefeuille: 'digital', source: { type: 'scenario', id: 'SCN-001', statut: 'elu', titre: 'R' }, elu: 'SCN-001', alerte: 'choix_invalide', placements: [] }] })))
+    lire.mockImplementation(async (chemin: string) => (chemin === 'cliches' ? [] : chemin === 'compositions' ? [] : roadmap({ portefeuilles: [{ portefeuille: 'digital', source: { type: 'scenario', id: 'SCN-001', statut: 'elu', titre: 'R' }, elu: 'SCN-001', alerte: 'choix_invalide', placements: [] }] })))
     const w = monterAvec(CompositionRoadmap, {})
     await flushPromises()
     expect(w.text()).toContain('Choix inutilisable')
   })
   it('aucun portefeuille : état vide explicite, l\'état reste affiché', async () => {
-    lire.mockImplementation(async (chemin: string) => (chemin === 'compositions' ? [] : roadmap({ portefeuilles: [], etat: 'officielle', raisons: { simules: [], nonArbitres: [] }, choix: [] })))
+    lire.mockImplementation(async (chemin: string) => (chemin === 'cliches' ? [] : chemin === 'compositions' ? [] : roadmap({ portefeuilles: [], etat: 'officielle', raisons: { simules: [], nonArbitres: [] }, choix: [] })))
     const w = monterAvec(CompositionRoadmap, {})
     await flushPromises()
     expect(w.text()).toContain('Aucun portefeuille à composer')
     expect(w.find('[role="status"]').text()).toContain('Officielle')
+  })
+})
+
+describe('clichés et comparaison (F03)', () => {
+  const lire = vi.fn()
+  const ecrire = vi.fn(async (): Promise<unknown> => ({ id: 'CLI-2026-01' }))
+  let roles: string[] = ['architecte']
+  const comparaison = () => ({
+    cliche: { id: 'CLI-2026-01', date: '2026-12-01', auteur: 'a.durand', motif: 'Comité DSI', etat: 'non_arbitree' },
+    comparaison: {
+      apparus: [{ lot: 'INI-003', portefeuille: 'digital', debut: '2027-T1', duree: 1, fin: '2027-T1' }],
+      disparus: [],
+      glisses: [{ lot: 'INI-001-L1', avant: { portefeuille: 'digital', debut: '2027-T1', duree: 1, fin: '2027-T1' }, apres: { portefeuille: 'digital', debut: '2027-T3', duree: 1, fin: '2027-T3' }, ecartDebut: 2, ecartFin: 2 }],
+      inchanges: 4, etat: { avant: 'non_arbitree', apres: 'simulee' },
+    },
+  })
+  beforeEach(() => {
+    lire.mockReset(); ecrire.mockClear(); roles = ['architecte']
+    lire.mockImplementation(async (chemin: string) => (chemin === 'cliches' ? [{ id: 'CLI-2026-01', date: '2026-12-01', auteur: 'a.durand', motif: 'Comité DSI', etat: 'non_arbitree' }] : comparaison()))
+    vi.stubGlobal('useApi', () => ({ lire, ecrire }))
+    vi.stubGlobal('useSession', () => ({ aRole: (...r: string[]) => r.some((x) => roles.includes(x)) }))
+    vi.stubGlobal('useParametrage', () => ({ parametrage: computed(() => PARAM), charger: async () => undefined, libelle: (c: string) => (c === 'digital' ? 'Digital' : c) }))
+    for (const [n, f] of Object.entries({ computed, onMounted, watch, ref })) vi.stubGlobal(n, f)
+  })
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it('liste les clichés avec leur motif et leur état figé ; aucune action de modification ni de suppression', async () => {
+    const w = monterAvec(ClichesRoadmap, { choix: {}, composition: '' })
+    await flushPromises()
+    expect(w.findAll('tbody tr')).toHaveLength(1)
+    expect(w.text()).toContain('Comité DSI')
+    expect(w.text()).toContain('Non arbitrée')
+    expect(w.findAll('button').map((b) => b.text())).toEqual(['Figer la roadmap affichée', 'Comparer à la roadmap affichée'])
+  })
+  it('figer : motif obligatoire (aucun appel sans lui) ; envoie la sélection affichée ; confirme l\'ID', async () => {
+    const w = monterAvec(ClichesRoadmap, { choix: { digital: 'SCN-002', finance: '' }, composition: '' })
+    await flushPromises()
+    await w.find('form').trigger('submit')
+    expect(w.find('[role="alert"]').text()).toContain('motif est obligatoire')
+    expect(ecrire).not.toHaveBeenCalled()
+    await w.find('input').setValue('  Comité DSI de décembre ')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/creerCliche', 'POST', { motif: 'Comité DSI de décembre', selection: [{ portefeuille: 'digital', choix: 'SCN-002' }] })
+    expect(w.find('[role="status"]').text()).toContain('CLI-2026-01')
+  })
+  it('figer depuis une composition enregistrée envoie son ID', async () => {
+    const w = monterAvec(ClichesRoadmap, { choix: {}, composition: 'CMP-2026-01' })
+    await flushPromises()
+    await w.find('input').setValue('Motif')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/creerCliche', 'POST', { motif: 'Motif', composition: 'CMP-2026-01' })
+  })
+  it('seul l\'architecte fige', async () => {
+    roles = ['porteur']
+    const w = monterAvec(ClichesRoadmap, { choix: {}, composition: '' })
+    await flushPromises()
+    expect(w.find('form').exists()).toBe(false)
+  })
+  it('comparer : ce qui a glissé (écart signé), apparu, disparu, état et lots inchangés', async () => {
+    const w = monterAvec(ClichesRoadmap, { choix: { digital: 'SCN-002' }, composition: '' })
+    await flushPromises()
+    await w.findAll('tbody button')[0]?.trigger('click')
+    await flushPromises()
+    expect(lire).toHaveBeenLastCalledWith('cliches/CLI-2026-01/comparaison?selection=digital%3ASCN-002')
+    const texte = w.find('.comparaison').text()
+    expect(texte).toContain('INI-001-L1 : 2027-T1 → 2027-T1 → 2027-T3 → 2027-T3 (+2 trimestre(s))')
+    expect(texte).toContain('INI-003 (Digital) : 2027-T1 → 2027-T1')
+    expect(texte).toContain('État : Non arbitrée → Simulée')
+    expect(texte).toContain('4 lot(s) inchangé(s)')
+    expect(texte).toContain('Aucun')
   })
 })

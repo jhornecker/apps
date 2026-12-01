@@ -65,3 +65,20 @@ export const selectionEnRequete = (choix: Readonly<Record<string, string>>): str
 
 export const selectionEnCorps = (choix: Readonly<Record<string, string>>): readonly { portefeuille: string; choix: string }[] =>
   Object.entries(choix).filter(([, v]) => v !== '').map(([portefeuille, c]) => ({ portefeuille, choix: c }))
+
+// --- Clichés et comparaison (F03) ------------------------------------------------------------------------------------------
+export type ResumeClicheApi = { id: string; date: string; auteur: string; motif: string; etat: EtatRoadmapApi }
+type PlacementComparaisonApi = { portefeuille: string; debut: string; duree: number; fin: string }
+export type ComparaisonApi = {
+  cliche: ResumeClicheApi
+  comparaison: {
+    apparus: readonly (PlacementComparaisonApi & { lot: string })[]
+    disparus: readonly (PlacementComparaisonApi & { lot: string })[]
+    glisses: readonly { lot: string; avant: PlacementComparaisonApi; apres: PlacementComparaisonApi; ecartDebut: number; ecartFin: number }[]
+    inchanges: number
+    etat: { avant: EtatRoadmapApi; apres: EtatRoadmapApi }
+  }
+}
+
+/** Écart signé en trimestres, pour l'affichage (« +2 », « −1 ») : le calcul est celui du serveur. */
+export const ecartSigne = (n: number): string => (n > 0 ? `+${String(n)}` : n < 0 ? `−${String(Math.abs(n))}` : '0')

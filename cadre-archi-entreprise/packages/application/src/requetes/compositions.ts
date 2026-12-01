@@ -1,6 +1,6 @@
 import {
   CmpId, composerRoadmap, err, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, SelectionPortefeuille,
-  type Composition, type Roadmap, type Result, type ScnId, type StatutScenario,
+  type Composition, type Initiative, type Roadmap, type Result, type ScnId, type StatutScenario,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
@@ -26,6 +26,44 @@ export type VueRoadmap = Roadmap & {
 
 const Entree = z.strictObject({ selection: z.array(SelectionPortefeuille).max(100).optional(), composition: CmpId.optional() })
 
+export type EntreeRoadmap = { selection?: readonly SelectionPortefeuille[] | undefined; composition?: string | undefined }
+
+/**
+ * Calcul commun de la lecture, du cliché et de la comparaison : la roadmap composée (défaut, sélection simulée ou composition
+ * enregistrée), l'état calculé (RG-SCN-03) et les initiatives lues dans l'index. Aucun contrôle d'accès : l'appelant l'a fait.
+ */
+export const calculerRoadmap = async (deps: DepsCompositions, entree: EntreeRoadmap): Promise<Result<{ vue: VueRoadmap; initiatives: readonly Initiative[] }, ErreurCommande>> => {
+  const lu = Entree.safeParse(entree)
+  if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
+  if (lu.data.selection !== undefined && lu.data.composition !== undefined) return err(validation('composition', 'selection_ou_composition'))
+  let selection = lu.data.selection
+  let enregistree: VueRoadmap['composition'] = null
+  if (lu.data.composition !== undefined) {
+    const depot = depotCompositions(deps)
+    if (!depot.ok) return depot
+    const c = await depot.valeur.lire(lu.data.composition)
+    if (c === undefined) return err({ code: 'objet_introuvable', id: lu.data.composition })
+    selection = c.selection
+    enregistree = { id: c.id, titre: c.titre }
+  }
+  const etat = await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))
+  const scenarios = await tous(deps.index, 'scenario')
+  const initiativesCompletes = await tous(deps.index, 'initiative')
+  const initiatives = initiativesCompletes.map(versInitiativeScenario)
+  const connus = etat.parametrage.portefeuilles.map((p) => p.code as string)
+  const autres = [...new Set([...scenarios.map((s) => s.portefeuille as string), ...initiatives.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille]))])].filter((c) => !connus.includes(c)).toSorted()
+  const portefeuilles = [...connus, ...autres]
+  const roadmap = composerRoadmap({ portefeuilles, scenarios, initiatives, selection })
+  const choix = portefeuilles.map((portefeuille) => ({
+    portefeuille,
+    scenarios: scenarios
+      .filter((s) => s.portefeuille === portefeuille && s.statut !== 'archive')
+      .toSorted((a, b) => a.id.localeCompare(b.id))
+      .map((s) => ({ id: s.id, titre: s.titre, statut: s.statut })),
+  }))
+  return ok({ vue: { ...roadmap, composition: enregistree, choix }, initiatives: initiativesCompletes })
+}
+
 /**
  * Compose la roadmap pour la lecture : la composition par défaut (scénarios élus ; dates souhaitées sans élu), une **sélection**
  * simulée passée par l'appelant (rien n'est écrit) ou une composition enregistrée. L'état est toujours calculé ici (RG-SCN-03),
@@ -33,37 +71,11 @@ const Entree = z.strictObject({ selection: z.array(SelectionPortefeuille).max(10
  */
 export const lireRoadmap =
   (deps: DepsCompositions) =>
-  async (entree: { selection?: readonly SelectionPortefeuille[] | undefined; composition?: string | undefined } = {}): Promise<Result<VueRoadmap, ErreurCommande>> => {
+  async (entree: EntreeRoadmap = {}): Promise<Result<VueRoadmap, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireRoadmap')
     if (!acces.ok) return acces
-    const lu = Entree.safeParse(entree)
-    if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
-    if (lu.data.selection !== undefined && lu.data.composition !== undefined) return err(validation('composition', 'selection_ou_composition'))
-    let selection = lu.data.selection
-    let enregistree: VueRoadmap['composition'] = null
-    if (lu.data.composition !== undefined) {
-      const depot = depotCompositions(deps)
-      if (!depot.ok) return depot
-      const c = await depot.valeur.lire(lu.data.composition)
-      if (c === undefined) return err({ code: 'objet_introuvable', id: lu.data.composition })
-      selection = c.selection
-      enregistree = { id: c.id, titre: c.titre }
-    }
-    const etat = await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))
-    const scenarios = await tous(deps.index, 'scenario')
-    const initiatives = (await tous(deps.index, 'initiative')).map(versInitiativeScenario)
-    const connus = etat.parametrage.portefeuilles.map((p) => p.code as string)
-    const autres = [...new Set([...scenarios.map((s) => s.portefeuille as string), ...initiatives.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille]))])].filter((c) => !connus.includes(c)).toSorted()
-    const portefeuilles = [...connus, ...autres]
-    const roadmap = composerRoadmap({ portefeuilles, scenarios, initiatives, selection })
-    const choix = portefeuilles.map((portefeuille) => ({
-      portefeuille,
-      scenarios: scenarios
-        .filter((s) => s.portefeuille === portefeuille && s.statut !== 'archive')
-        .toSorted((a, b) => a.id.localeCompare(b.id))
-        .map((s) => ({ id: s.id, titre: s.titre, statut: s.statut })),
-    }))
-    return ok({ ...roadmap, composition: enregistree, choix })
+    const r = await calculerRoadmap(deps, entree)
+    return r.ok ? ok(r.valeur.vue) : r
   }
 
 /** Compositions enregistrées, les plus récentes d'abord. */

@@ -62,6 +62,11 @@ export const PERMISSIONS = {
   lireRoadmap: TOUS,
   listerCompositions: TOUS,
   enregistrerComposition: ARCHITECTE_PORTEUR,
+  // Clichés (L4-E08-F03) : création manuelle réservée à l'architecte ; lecture et comparaison ouvertes
+  creerCliche: ARCHITECTE,
+  listerCliches: TOUS,
+  lireCliche: TOUS,
+  comparerAvecCliche: TOUS,
   listerScenarios: TOUS,
   lireScenario: TOUS,
   ajouterLot: ARCHITECTE_PORTEUR,

@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Pill from '~/components/socle/Pill.vue'
+import ClichesRoadmap from './ClichesRoadmap.vue'
 import { lireErreurApi } from '~/utils/actions'
 import { couleurEtatRoadmap, selectionEnCorps, selectionEnRequete, type CompositionResumeApi, type RoadmapApi } from '~/utils/scenarios'
 
@@ -286,6 +287,11 @@ defineExpose({ charger })
         {{ erreur }}
       </p>
     </Carte>
+
+    <ClichesRoadmap
+      :choix="choix"
+      :composition="ouverte"
+    />
   </div>
 </template>
 

@@ -3,7 +3,7 @@
 **Epic** : L4-E08 · Scénarios  
 **Lot** : Lot 4 · Roadmap  
 **Périmètre** : Cœur  
-**Chaîne d'agents** : refinement → dev-back → dev-front → audit  
+**Chaîne d'agents** : refinement → dev-back → dev-front → audit (LLD court : `docs/lld/L4-E08-F03.md`)  
 **Parallélisable** : non  
 **Dépend de** : L4-E08-F02  
 **Référence spec** : `docs/spec-roadmap.md` › Scénarios, compositions et clichés › Cliché  
@@ -15,9 +15,9 @@ En tant que lecteur, je veux figer la roadmap à une date avec un motif, et comp
 
 ## Critères d'acceptation
 
-- [ ] Cliché (dossier `cliches/`) : copie complète des placements, priorités, dépendances, verdicts et état ; jamais modifié ; jamais réindexé comme source de vérité
-- [ ] Création manuelle uniquement, avec un motif
-- [ ] « Comparer à un cliché » : ce qui a glissé, apparu, disparu
+- [x] Cliché (dossier `cliches/`) : copie complète des placements, priorités, dépendances, verdicts et état ; jamais modifié ; jamais réindexé comme source de vérité
+- [x] Création manuelle uniquement, avec un motif
+- [x] « Comparer à un cliché » : ce qui a glissé, apparu, disparu
 
 ## Règles métier
 
@@ -43,5 +43,5 @@ Règle citée : RG-SCN-04 (un cliché fige l'image complète de la roadmap et n'
 
 ## Définition de terminé
 
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible
