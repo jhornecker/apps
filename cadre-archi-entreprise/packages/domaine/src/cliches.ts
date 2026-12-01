@@ -1,0 +1,191 @@
+import { z } from 'zod'
+import { consoliderInitiative, indexDe, periodeDe, Trimestre, type Periode } from './consolidation.ts'
+import { ETATS_ROADMAP, SelectionPortefeuille, type Roadmap } from './compositions.ts'
+import { IniId, ScnId } from './id.ts'
+import { CRITICITES_DEPENDANCE, NATURES_DEPENDANCE, type LotInitiative } from './lots.ts'
+import { Personne } from './objets/commun.ts'
+import { StatutScenario, type CleLot } from './objets/scenario.ts'
+import { CodeParametre } from './portefeuilles.ts'
+import { DateIso } from './temps.ts'
+
+/** ID d'un cliché : `CLI-AAAA-NN` (numéro dans l'année). Pas un type d'objet : écrit une fois, jamais indexé comme source de vérité. */
+export const ClicheId = z.string().regex(/^CLI-\d{4}-\d{2,}$/).brand<'CLI'>()
+export type ClicheId = z.infer<typeof ClicheId>
+
+const PeriodeCliche = z.strictObject({ debut: Trimestre, fin: Trimestre })
+const CleLotCliche = z.string().regex(/^INI-\d{3,}(?:-L[1-9]\d{0,3})?$/)
+
+/** Dépendance d'un lot au moment du cliché (copie du lien `depend_de`). */
+const DependanceCliche = z.strictObject({
+  cible: z.string().regex(/^INI-\d{3,}(?:-L[1-9]\d{0,3})?$/),
+  nature: z.enum(NATURES_DEPENDANCE),
+  criticite: z.enum(CRITICITES_DEPENDANCE),
+})
+export type DependanceCliche = z.infer<typeof DependanceCliche>
+
+const LotCliche = z.strictObject({
+  lot: CleLotCliche,
+  initiative: IniId,
+  debut: Trimestre,
+  duree: z.number().int().min(1).max(40),
+  fin: Trimestre,
+  dependances: z.array(DependanceCliche).max(50),
+})
+export type LotCliche = z.infer<typeof LotCliche>
+
+const PortefeuilleCliche = z.strictObject({
+  portefeuille: CodeParametre,
+  /** `scenario` ou `souhaite` ; avec `scenario`, son ID, son titre et son statut au moment du cliché. */
+  source: z.enum(['scenario', 'souhaite']),
+  scenario: ScnId.nullable(),
+  titreScenario: z.string().nullable(),
+  statutScenario: StatutScenario.nullable(),
+  elu: ScnId.nullable(),
+  lots: z.array(LotCliche).max(5000),
+})
+export type PortefeuilleCliche = z.infer<typeof PortefeuilleCliche>
+
+const InitiativeCliche = z.strictObject({
+  id: IniId,
+  portefeuille: CodeParametre.nullable(),
+  /** Priorité et rang : champs de L4-E05, nuls tant qu'ils n'existent pas. */
+  priorite: z.string().nullable(),
+  rang: z.number().int().nullable(),
+  periode: PeriodeCliche.nullable(),
+  avancement: z.strictObject({ livres: z.number().int(), total: z.number().int() }),
+  etatExecution: z.enum(['non_demarree', 'en_cours', 'livree']),
+})
+export type InitiativeCliche = z.infer<typeof InitiativeCliche>
+
+/** Cliché : image complète de la roadmap à une date, avec un motif. Jamais modifié (RG-SCN-04). */
+export const Cliche = z.strictObject({
+  id: ClicheId,
+  date: DateIso,
+  auteur: Personne,
+  motif: z.string().trim().min(1).max(500),
+  /** Ce que chaque portefeuille affichait (ID de scénario ou `souhaite`). */
+  composition: z.array(SelectionPortefeuille).max(100),
+  etat: z.enum(ETATS_ROADMAP),
+  simules: z.array(CodeParametre).max(100),
+  nonArbitres: z.array(CodeParametre).max(100),
+  portefeuilles: z.array(PortefeuilleCliche).max(100),
+  initiatives: z.array(InitiativeCliche).max(5000),
+  /** Verdicts « ça rentre ? » : extension Capacité, vides tant qu'elle n'existe pas. */
+  verdicts: z.array(z.strictObject({ portefeuille: CodeParametre, verdict: z.string() })).max(100),
+})
+export type Cliche = z.infer<typeof Cliche>
+
+/** Initiative vue par le cliché : ses lots portent les liens `depend_de` à copier. */
+export type InitiativeAFiger = {
+  readonly id: IniId
+  readonly statut: string
+  readonly portefeuille: string | null
+  readonly lots: readonly LotInitiative[]
+}
+
+const cleLot = (lot: string): string => lot
+
+/**
+ * Fige la roadmap : copie **complète** des placements (période calculée), des dépendances des lots, de la consolidation de chaque
+ * initiative et de l'état, tels qu'affichés. Fonction pure : le cliché ne dépend plus de rien une fois construit.
+ */
+export const construireCliche = (entree: {
+  readonly id: ClicheId
+  readonly date: DateIso
+  readonly auteur: string
+  readonly motif: string
+  readonly roadmap: Roadmap
+  readonly initiatives: readonly InitiativeAFiger[]
+}): Cliche => {
+  const lotsConnus = new Map<string, { initiative: IniId; lot: LotInitiative | null }>()
+  for (const i of entree.initiatives) {
+    if (i.lots.length === 0) lotsConnus.set(i.id, { initiative: i.id, lot: null })
+    for (const l of i.lots) lotsConnus.set(l.id, { initiative: i.id, lot: l })
+  }
+  const portefeuilles: PortefeuilleCliche[] = entree.roadmap.portefeuilles.map((v) => ({
+    portefeuille: v.portefeuille,
+    source: v.source.type,
+    scenario: v.source.type === 'scenario' ? v.source.id : null,
+    titreScenario: v.source.type === 'scenario' ? v.source.titre : null,
+    statutScenario: v.source.type === 'scenario' ? v.source.statut : null,
+    elu: v.elu,
+    lots: v.placements.flatMap((p) => {
+      const connu = lotsConnus.get(p.lot)
+      // Un placement dont le lot n'existe plus n'a ni initiative ni dépendances : il reste figé tel qu'affiché, rattaché à son ID.
+      const initiative = connu?.initiative ?? (p.lot.replace(/-L\d+$/, '') as IniId)
+      const dependances = (connu?.lot?.liens ?? []).flatMap((l) => (l.type === 'depend_de' ? [{ cible: l.cible, nature: l.nature, criticite: l.criticite }] : []))
+      return [{ lot: cleLot(p.lot), initiative, debut: p.debut, duree: p.duree, fin: periodeDe(p).fin, dependances }]
+    }),
+  }))
+  const placements = Object.fromEntries(entree.roadmap.portefeuilles.flatMap((v) => v.placements.map((p) => [p.lot, { debut: p.debut, duree: p.duree }] as const)))
+  const initiatives: InitiativeCliche[] = entree.initiatives.map((i) => {
+    const c = consoliderInitiative(i, { placements })
+    return { id: i.id, portefeuille: i.portefeuille, priorite: null, rang: null, periode: c.periode, avancement: c.avancement, etatExecution: c.etat }
+  })
+  return {
+    id: entree.id,
+    date: entree.date,
+    auteur: entree.auteur,
+    motif: entree.motif,
+    composition: entree.roadmap.portefeuilles.map((v) => ({ portefeuille: v.portefeuille, choix: v.source.type === 'scenario' ? v.source.id : 'souhaite' })),
+    etat: entree.roadmap.etat,
+    simules: [...entree.roadmap.raisons.simules],
+    nonArbitres: [...entree.roadmap.raisons.nonArbitres],
+    portefeuilles,
+    initiatives: initiatives.toSorted((a, b) => (a.id < b.id ? -1 : 1)),
+    verdicts: [],
+  }
+}
+
+// --- Comparaison ---------------------------------------------------------------------------------------------------------
+
+export type PlacementComparaison = { readonly portefeuille: string; readonly debut: string; readonly duree: number; readonly fin: string }
+export type LotGlisse = {
+  readonly lot: string
+  readonly avant: PlacementComparaison
+  readonly apres: PlacementComparaison
+  /** Écart de début et de fin en trimestres (positif : plus tard). */
+  readonly ecartDebut: number
+  readonly ecartFin: number
+}
+export type Comparaison = {
+  /** Placés aujourd'hui, absents du cliché. */
+  readonly apparus: readonly (PlacementComparaison & { readonly lot: string })[]
+  /** Dans le cliché, plus placés aujourd'hui. */
+  readonly disparus: readonly (PlacementComparaison & { readonly lot: string })[]
+  /** Placés des deux côtés, avec un début, une durée ou un portefeuille différents. */
+  readonly glisses: readonly LotGlisse[]
+  /** Nombre de lots placés des deux côtés et inchangés. */
+  readonly inchanges: number
+  readonly etat: { readonly avant: Cliche['etat']; readonly apres: Cliche['etat'] }
+}
+
+type Courant = { readonly portefeuille: string; readonly placements: readonly { readonly lot: CleLot | string; readonly debut: string; readonly duree: number }[] }
+
+const aplatirCliche = (c: Cliche): Map<string, PlacementComparaison> =>
+  new Map(c.portefeuilles.flatMap((p) => p.lots.map((l) => [l.lot, { portefeuille: p.portefeuille, debut: l.debut, duree: l.duree, fin: l.fin }] as const)))
+
+const aplatirCourant = (courant: readonly Courant[]): Map<string, PlacementComparaison> =>
+  new Map(courant.flatMap((p) => p.placements.map((l) => [l.lot, { portefeuille: p.portefeuille, debut: l.debut, duree: l.duree, fin: periodeDe({ debut: l.debut as Periode['debut'], duree: l.duree }).fin }] as const)))
+
+const parLot = <T extends { readonly lot: string }>(liste: readonly T[]): readonly T[] => liste.toSorted((a, b) => (a.lot < b.lot ? -1 : a.lot > b.lot ? 1 : 0))
+
+/**
+ * « Comparer à un cliché » : ce qui a **glissé** (début, durée ou portefeuille différents), **apparu** et **disparu**, par lot.
+ * Calcul pur et déterministe ; l'ordre est celui des ID de lots. `courant` : les placements affichés aujourd'hui, par portefeuille.
+ */
+export const comparerCliche = (cliche: Cliche, courant: readonly Courant[], etatCourant: Cliche['etat']): Comparaison => {
+  const avant = aplatirCliche(cliche)
+  const apres = aplatirCourant(courant)
+  const apparus = [...apres].filter(([lot]) => !avant.has(lot)).map(([lot, p]) => ({ lot, ...p }))
+  const disparus = [...avant].filter(([lot]) => !apres.has(lot)).map(([lot, p]) => ({ lot, ...p }))
+  const glisses: LotGlisse[] = []
+  let inchanges = 0
+  for (const [lot, a] of avant) {
+    const b = apres.get(lot)
+    if (b === undefined) continue
+    if (a.debut === b.debut && a.duree === b.duree && a.portefeuille === b.portefeuille) inchanges++
+    else glisses.push({ lot, avant: a, apres: b, ecartDebut: indexDe(b.debut as Periode['debut']) - indexDe(a.debut as Periode['debut']), ecartFin: indexDe(b.fin as Periode['fin']) - indexDe(a.fin as Periode['fin']) })
+  }
+  return { apparus: parLot(apparus), disparus: parLot(disparus), glisses: parLot(glisses), inchanges, etat: { avant: cliche.etat, apres: etatCourant } }
+}

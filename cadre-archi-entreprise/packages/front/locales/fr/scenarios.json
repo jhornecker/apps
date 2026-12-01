@@ -3,8 +3,7 @@
   "intro": "Chaque portefeuille construit ses scénarios de placement ; un seul est élu, par une décision de planification. La roadmap est la composition d'un scénario par portefeuille.",
   "onglet": {
     "scenarios": "Scénarios",
-    "composition": "Composition",
-    "cliches": "Clichés"
+    "composition": "Composition"
   },
   "liste": {
     "titre": "Scénarios des portefeuilles",
@@ -108,5 +107,34 @@
     "officielle_texte": "Tous les portefeuilles affichent leur scénario élu.",
     "simulee_texte": "Au moins un portefeuille affiche un scénario non élu.",
     "non_arbitree_texte": "Au moins un portefeuille n'a aucun scénario élu."
+  },
+  "cliche": {
+    "titre": "Clichés",
+    "intro": "Un cliché fige l'image complète de la roadmap (placements, dépendances, état) à une date, avec un motif. Il ne bouge plus, même si un scénario change ensuite.",
+    "figer_titre": "Figer un cliché",
+    "motif": "Motif (par exemple : comité DSI de décembre)",
+    "figer": "Figer la roadmap affichée",
+    "figee": "Cliché créé : {id}.",
+    "liste_vide": "Aucun cliché pour l'instant.",
+    "colonne": {
+      "id": "Cliché",
+      "date": "Date",
+      "auteur": "Auteur",
+      "motif": "Motif",
+      "etat": "État figé",
+      "actions": "Actions"
+    },
+    "comparer": "Comparer à la roadmap affichée",
+    "comparaison_titre": "Comparaison avec {id}",
+    "etat_change": "État : {avant} → {apres}",
+    "inchanges": "{n} lot(s) inchangé(s)",
+    "glisses": "Ont glissé",
+    "apparus": "Sont apparus",
+    "disparus": "Ont disparu",
+    "aucun": "Aucun",
+    "ligne_glisse": "{lot} : {avant} → {apres} ({ecart})",
+    "ligne_placement": "{lot} ({portefeuille}) : {debut} → {fin}",
+    "ecart_trimestres": "{n} trimestre(s)",
+    "lecture_seule": "Un cliché ne se modifie jamais."
   }
 }

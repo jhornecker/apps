@@ -1,4 +1,4 @@
-import { ROLES, type Objet, type InstanceId, type IniId, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
+import { ROLES, type Cliche, type Composition, type Objet, type InstanceId, type IniId, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { gap } from '../src/contrats/index.ts'
 import { objets } from './outils.ts'
@@ -23,7 +23,7 @@ import {
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, listerLotsImport, obtenirGabarit, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
-  rattacherInitiative, lireLotsInitiative, lirePortefeuilles, alertesInitiative, lireAgenda, lireAlertesDecision, lireExtensions, proposerArbitrage, creerScenario, placerLot, retirerPlacement, changerStatutScenario, proposerElection, listerScenarios, lireScenario, lireRoadmap, listerCompositions, enregistrerComposition, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
+  rattacherInitiative, lireLotsInitiative, lirePortefeuilles, alertesInitiative, lireAgenda, lireAlertesDecision, lireExtensions, proposerArbitrage, creerScenario, placerLot, retirerPlacement, changerStatutScenario, proposerElection, listerScenarios, lireScenario, creerCliche, listerCliches, lireCliche, comparerAvecCliche, lireRoadmap, listerCompositions, enregistrerComposition, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
   accepterNcParDerogation, decisionsEnAttente, carteCapacites, matriceTime, creerCapacite, supprimerCapacite, rattacherCapacite, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher, chercherReferences, modifierObjet, gererLien,
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
@@ -59,6 +59,13 @@ const avec = async (i: Identite, j: JournalAccesMemoire, ...objetsDeTest: Objet[
     await d.depot.ecrire(o, 'x')
     await d.index.indexer(o)
   }
+  return d
+}
+
+/** Base de test avec un cliché déjà figé (par un architecte) : lire et comparer ont quelque chose à lire. */
+const avecCliche = async (i: Identite, j: JournalAccesMemoire) => {
+  const d = { ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire<Composition>(), cliches: new DepotDocumentsFigesMemoire<Cliche>() }
+  await creerCliche({ ...d, identite: IdentiteMemoire.avecRoles('x', 'architecte'), journal: new JournalAccesMemoire() })({ motif: 'Motif' })
   return d
 }
 
@@ -218,6 +225,10 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   retirerPlacement: async (i, j) => retirerPlacement(await avec(i, j, objets.scenario()))({ id: 'SCN-001' as never, lot: 'INI-001' }),
   changerStatutScenario: async (i, j) => changerStatutScenario(await avec(i, j, objets.scenario()))({ id: 'SCN-001' as never, vers: 'soumis' }),
   proposerElection: async (i, j) => proposerElection(await avec(i, j, objets.scenario()))({ scenario: 'SCN-001' as never }),
+  creerCliche: async (i, j) => creerCliche({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire(), cliches: new DepotDocumentsFigesMemoire() })({ motif: 'Motif' }),
+  listerCliches: async (i, j) => listerCliches({ ...(await base(i, j)), cliches: new DepotDocumentsFigesMemoire() })(),
+  lireCliche: async (i, j) => lireCliche(await avecCliche(i, j))({ id: 'CLI-2026-01' }),
+  comparerAvecCliche: async (i, j) => comparerAvecCliche(await avecCliche(i, j))({ id: 'CLI-2026-01' }),
   lireRoadmap: async (i, j) => lireRoadmap({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })(),
   listerCompositions: async (i, j) => listerCompositions({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })(),
   enregistrerComposition: async (i, j) => enregistrerComposition({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })({ titre: 'Composition', selection: [] }),
@@ -301,7 +312,7 @@ const avecProposition = Object.assign(
 let ultime = ''
 
 /** Fonctions exportées qui ne sont pas des use cases. */
-const AIDES = new Set(['prochainIdFige', 'depotCompositions', 'ajouterLotSousVerrou', 'donneesExtraction', 'schemaExtraction', 'verifierSortie', 'signauxDeLiens', 'signauxMisAJour', 'colonnesExtraites', 'prochainIdRegle', 'composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot', 'champsModifiablesPour', 'liensGerablesPour', 'statutsAtteignablesPour', 'avecStatutsAtteignables', 'motifRequisPourAdr', 'motifValide', 'evenementDecision', 'inscriptionProchaineSeance', 'extensionsActives', 'typeDecisionPermis', 'typeInstancePermis', 'prochainIdInstance', 'prochaineTache', 'tachesDeDecision', 'tachesOuvertes', 'roleSurObjet', 'contenuStable', 'empreinteObjet', 'lireSource', 'nomPptxSchema', 'nomSourceSchema', 'sourceVersMarkdown', 'sourceDepuisMarkdown', 'versOctets', 'versTexte', 'ancrerApplications', 'idsApplications', 'verifierContenu', 'squelette', 'donneesSchema', 'joindrePiecesGenerees', 'rassemblerFaits', 'donneesNarration', 'narrationDegradee', 'lignesDeFaits', 'nomDossier', 'versionSuivante', 'empreinteTexte', 'lireVtt', 'lireTexte', 'lireTranscriptionTexte', 'nettoyer', 'nomTranscription', 'transcriptionVersMarkdown', 'transcriptionDepuisMarkdown', 'empreinteTranscription', 'mentionEnregistrement', 'texteInvitation', 'lireTranscription', 'lirePropositions', 'reperePassage', 'texteCommentaireImporte', 'donneesTranscription', 'verifierSortieTranscription', 'motifTrace', 'nomPropositions', 'propositionsVersMarkdown', 'propositionsDepuisMarkdown', 'estDecision', 'decisionsDeRegle', 'plafonner', 'reglesEnEcart', 'comparablesPour', 'candidats', 'donneesJurisprudence', 'verifierSortieJurisprudence', 'delimiter', 'estimerJetons', 'construireContexte', 'texteFichier', 'resultatDelimite', 'creerRegistre', 'outilsDisponibles', 'definitionModele', 'plafonnerResultat', 'appelerTour', 'majConversation', 'tourEnCours', 'contratDepotConversations', 'creerObjet', 'estRef', 'ordreExecution', 'resoudre', 'decrireType', 'resumeTypesCreables', 'verifierProposition', 'synthetiser', 'construireProposition', 'vueProposition', 'decrireTypeOutil'])
+const AIDES = new Set(['calculerRoadmap', 'depotCliches', 'prochainIdFige', 'depotCompositions', 'ajouterLotSousVerrou', 'donneesExtraction', 'schemaExtraction', 'verifierSortie', 'signauxDeLiens', 'signauxMisAJour', 'colonnesExtraites', 'prochainIdRegle', 'composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot', 'champsModifiablesPour', 'liensGerablesPour', 'statutsAtteignablesPour', 'avecStatutsAtteignables', 'motifRequisPourAdr', 'motifValide', 'evenementDecision', 'inscriptionProchaineSeance', 'extensionsActives', 'typeDecisionPermis', 'typeInstancePermis', 'prochainIdInstance', 'prochaineTache', 'tachesDeDecision', 'tachesOuvertes', 'roleSurObjet', 'contenuStable', 'empreinteObjet', 'lireSource', 'nomPptxSchema', 'nomSourceSchema', 'sourceVersMarkdown', 'sourceDepuisMarkdown', 'versOctets', 'versTexte', 'ancrerApplications', 'idsApplications', 'verifierContenu', 'squelette', 'donneesSchema', 'joindrePiecesGenerees', 'rassemblerFaits', 'donneesNarration', 'narrationDegradee', 'lignesDeFaits', 'nomDossier', 'versionSuivante', 'empreinteTexte', 'lireVtt', 'lireTexte', 'lireTranscriptionTexte', 'nettoyer', 'nomTranscription', 'transcriptionVersMarkdown', 'transcriptionDepuisMarkdown', 'empreinteTranscription', 'mentionEnregistrement', 'texteInvitation', 'lireTranscription', 'lirePropositions', 'reperePassage', 'texteCommentaireImporte', 'donneesTranscription', 'verifierSortieTranscription', 'motifTrace', 'nomPropositions', 'propositionsVersMarkdown', 'propositionsDepuisMarkdown', 'estDecision', 'decisionsDeRegle', 'plafonner', 'reglesEnEcart', 'comparablesPour', 'candidats', 'donneesJurisprudence', 'verifierSortieJurisprudence', 'delimiter', 'estimerJetons', 'construireContexte', 'texteFichier', 'resultatDelimite', 'creerRegistre', 'outilsDisponibles', 'definitionModele', 'plafonnerResultat', 'appelerTour', 'majConversation', 'tourEnCours', 'contratDepotConversations', 'creerObjet', 'estRef', 'ordreExecution', 'resoudre', 'decrireType', 'resumeTypesCreables', 'verifierProposition', 'synthetiser', 'construireProposition', 'vueProposition', 'decrireTypeOutil'])
 
 describe('contrôle d\'accès dans chaque use case', () => {
   it('garde : chaque use case exporté est déclaré dans la matrice et dans ce test', () => {
