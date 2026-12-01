@@ -39,6 +39,8 @@ export const Lien = z.discriminatedUnion('type', [
   lien('viole', {}),
   lien('concerne', {}),
   lien('remediee_par', {}),
+  // Une décision de planification propose d'élire ce scénario (ADR projet « scénarios, compositions et clichés »).
+  lien('elit', {}),
   lien('traite', { sujet: z.literal('information') }),
 ])
 export type Lien = z.infer<typeof Lien>

@@ -82,13 +82,21 @@ export const prochaineSeance = <T extends SeanceAgenda>(
   )[0] ?? null
 
 /** Alertes d'une décision, calculées à la lecture, jamais stockées ni bloquantes. */
-export const ALERTES_DECISION = ['aucune_seance_prevue', 'portefeuille_inconnu'] as const
+export const ALERTES_DECISION = ['aucune_seance_prevue', 'portefeuille_inconnu', 'election_sans_effet'] as const
 export type AlerteDecision = (typeof ALERTES_DECISION)[number]
 
-type ContexteAlertes = { readonly seances: readonly SeanceAgenda[]; readonly portefeuilles: readonly string[]; readonly aujourdhui: DateIso }
+/** Scénario vu par l'alerte d'élection : son statut et la décision qui l'a élu. */
+type ScenarioElection = { readonly id: string; readonly statut: string; readonly eluPar: string | null }
+type ContexteAlertes = {
+  readonly seances: readonly SeanceAgenda[]
+  readonly portefeuilles: readonly string[]
+  readonly aujourdhui: DateIso
+  /** Scénarios désignés par les liens `elit` (L4-E08) ; absent : l'alerte d'élection n'est pas calculée. */
+  readonly scenarios?: readonly ScenarioElection[]
+}
 
 export const alertesDecision = (
-  decision: Pick<Decision, 'typeDecision' | 'typeInstance' | 'portefeuille' | 'statut' | 'liens'>,
+  decision: Pick<Decision, 'id' | 'typeDecision' | 'typeInstance' | 'portefeuille' | 'statut' | 'liens'>,
   contexte: ContexteAlertes,
 ): readonly AlerteDecision[] => {
   const alertes: AlerteDecision[] = []
@@ -96,6 +104,14 @@ export const alertesDecision = (
   // Soumise mais inscrite à aucune séance, alors qu'aucune séance à venir n'existe pour son instance.
   if (decision.statut === 'soumise' && !decision.liens.some((l) => l.type === 'inscrit_a') && prochaineSeance(decision, contexte.seances, contexte.aujourdhui) === null) {
     alertes.push('aucune_seance_prevue')
+  }
+  // Décision de planification acceptée dont le scénario n'est pas élu par elle (scénario archivé entre-temps, ou écriture interrompue).
+  if (decision.typeDecision === 'planification' && decision.statut === 'acceptee' && contexte.scenarios !== undefined) {
+    const lien = decision.liens.find((l) => l.type === 'elit')
+    if (lien !== undefined) {
+      const cible = contexte.scenarios.find((s) => s.id === lien.cible)
+      if (cible === undefined || cible.statut !== 'elu' || cible.eluPar !== decision.id) alertes.push('election_sans_effet')
+    }
   }
   return alertes
 }

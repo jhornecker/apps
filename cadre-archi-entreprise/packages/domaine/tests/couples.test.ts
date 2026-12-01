@@ -23,10 +23,12 @@ const SPEC: ReadonlyArray<readonly [TypeObjet, string, TypeObjet]> = [
   ['nc', 'concerne', 'application'],
   ['nc', 'remediee_par', 'gap'],
   ['instance', 'traite', 'initiative'],
+  // L4-E08 : une décision de planification propose d'élire un scénario (ADR projet).
+  ['decision', 'elit', 'scenario'],
 ]
 
 const ID_PAR_TYPE: Record<TypeObjet, string> = {
-  regle: 'REG-SAAS-02', enjeu: 'ENJ-02', capacite: 'CAP-05', gap: 'G-03', application: 'APP-030', initiative: 'INI-009', decision: 'ADR-034', instance: 'REV-2026-12', nc: 'NC-014',
+  regle: 'REG-SAAS-02', enjeu: 'ENJ-02', capacite: 'CAP-05', gap: 'G-03', application: 'APP-030', initiative: 'INI-009', decision: 'ADR-034', instance: 'REV-2026-12', nc: 'NC-014', scenario: 'SCN-DIG-B',
 }
 
 /** Attributs minimaux valides de chaque type de lien. */
@@ -39,17 +41,17 @@ const ATTRIBUTS: Record<string, Record<string, unknown>> = {
 const lien = (type: string, cible: string): Lien => Lien.parse({ type, cible, ...ATTRIBUTS[type] })
 
 describe('table des couples', () => {
-  it('reprend exactement les 19 couples de la spec', () => {
-    expect(COUPLES).toHaveLength(19)
+  it('reprend exactement les 20 couples de la spec', () => {
+    expect(COUPLES).toHaveLength(20)
     expect([...COUPLES].map((c) => c.join('|')).sort()).toEqual(SPEC.map((c) => c.join('|')).sort())
   })
 
   it('chaque type de lien du schéma figure dans la table', () => {
     for (const type of TYPES_LIEN) expect(COUPLES.some(([, l]) => l === type), type).toBe(true)
-    expect(TYPES_LIEN).toHaveLength(15)
+    expect(TYPES_LIEN).toHaveLength(16)
   })
 
-  it('n’autorise que les couples de la spec : 9 sources × 15 liens × 9 cibles', () => {
+  it('n’autorise que les couples de la spec : 10 sources × 16 liens × 10 cibles', () => {
     let autorises = 0
     for (const source of TYPES_OBJET) {
       for (const type of TYPES_LIEN) {
@@ -65,11 +67,11 @@ describe('table des couples', () => {
         }
       }
     }
-    expect(autorises).toBe(19)
+    expect(autorises).toBe(20)
   })
 
   it('liste les liens qu’un type peut déclarer', () => {
-    expect(liensDeclarablesPar('decision').map(([, l]) => l).sort()).toEqual(['accepte', 'agit_sur', 'decide_pour', 'inscrit_a', 'modifie', 'remplace'])
+    expect(liensDeclarablesPar('decision').map(([, l]) => l).sort()).toEqual(['accepte', 'agit_sur', 'decide_pour', 'elit', 'inscrit_a', 'modifie', 'remplace'])
     expect(liensDeclarablesPar('regle')).toEqual([])
     expect(liensDeclarablesPar('enjeu')).toEqual([['enjeu', 'vise', 'capacite']])
     expect(liensDeclarablesPar('capacite')).toEqual([])

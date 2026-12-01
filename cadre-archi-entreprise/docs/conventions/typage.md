@@ -2,7 +2,7 @@
 
 ## Une seule source de vérité par type
 
-Chaque type d'objet (`regle`, `enjeu`, `capacite`, `gap`, `initiative`, `application`, `decision`, `instance`, `nc`) est défini **une seule fois**, par un schéma zod dans `packages/domaine/objets/<type>.ts`. On en dérive :
+Chaque type d'objet (`regle`, `enjeu`, `capacite`, `gap`, `initiative`, `application`, `decision`, `instance`, `nc`, `scenario`) est défini **une seule fois**, par un schéma zod dans `packages/domaine/objets/<type>.ts`. On en dérive :
 
 - le type TypeScript (`z.infer`) ;
 - la validation à la lecture des fichiers YAML (adaptateur `fichiers`) ;
@@ -27,6 +27,7 @@ export const CapId = id('CAP', /^CAP-\d{2,}$/)
 export const AppId = id('APP', /^APP-\d{3,}$/)
 export const RevId = id('REV', /^REV-\d{4}-\d{2}$/)
 export const NcId  = id('NC', /^NC-\d{3,}$/)
+export const ScnId = id('SCN', /^SCN-(?:\d{3,}|[A-Z0-9]{1,40}(?:-[A-Z0-9]{1,40}){0,20})$/)   // SCN-001 ou SCN-DIG-B (ADR projet scénarios)
 export type IniId = z.infer<typeof IniId>
 ```
 
@@ -57,6 +58,7 @@ export const COUPLES = [
   ['decision', 'modifie', 'application'],
   ['decision', 'accepte', 'nc'],
   ['decision', 'remplace', 'decision'],
+  ['decision', 'elit', 'scenario'],
   ['nc', 'viole', 'regle'],
   ['nc', 'concerne', 'initiative'],
   ['nc', 'concerne', 'application'],

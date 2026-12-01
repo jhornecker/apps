@@ -1,0 +1,140 @@
+{
+  "titre": "Scénarios",
+  "intro": "Chaque portefeuille construit ses scénarios de placement ; un seul est élu, par une décision de planification. La roadmap est la composition d'un scénario par portefeuille.",
+  "onglet": {
+    "scenarios": "Scénarios",
+    "composition": "Composition"
+  },
+  "liste": {
+    "titre": "Scénarios des portefeuilles",
+    "vide": "Aucun scénario. Créez-en un à partir de zéro, des dates souhaitées ou d'une copie.",
+    "filtre_portefeuille": "Portefeuille",
+    "tous": "Tous les portefeuilles",
+    "colonne": {
+      "id": "Scénario",
+      "titre": "Titre",
+      "portefeuille": "Portefeuille",
+      "statut": "Statut",
+      "placements": "Lots placés",
+      "elu_par": "Élu par",
+      "alertes": "Alertes"
+    },
+    "alertes": "{n} alerte(s)",
+    "ouvrir": "Ouvrir les placements"
+  },
+  "creer": {
+    "ouvrir": "Nouveau scénario",
+    "titre": "Nouveau scénario",
+    "portefeuille": "Portefeuille",
+    "choisir": "Choisir…",
+    "libelle_titre": "Titre",
+    "mode": "Point de départ",
+    "mode_vide": "De zéro",
+    "mode_souhaitees": "Des dates souhaitées des initiatives",
+    "mode_copie": "D'une copie d'un autre scénario",
+    "copie_de": "Scénario à copier",
+    "valider": "Créer le scénario",
+    "annuler": "Annuler",
+    "dupliquer": "Dupliquer"
+  },
+  "panneau": {
+    "titre_placements": "Placements des lots",
+    "titre_bac": "Bac : lots à placer",
+    "titre_alertes": "Alertes",
+    "vide_placements": "Aucun lot n'est placé dans ce scénario.",
+    "vide_bac": "Tous les lots du portefeuille sont placés.",
+    "implicite": "lot unique de l'initiative",
+    "colonne": {
+      "lot": "Lot",
+      "debut": "Début",
+      "duree": "Durée (trimestres)",
+      "periode": "Période",
+      "actions": "Actions"
+    },
+    "periode_valeur": "{debut} → {fin}",
+    "placer": "Placer",
+    "retirer": "Retirer",
+    "enregistrer": "Enregistrer",
+    "choisir_debut": "Début",
+    "lecture_seule": "Ce scénario n'est plus modifiable : dupliquez-le pour construire une variante.",
+    "plusieurs_elus": "Plusieurs scénarios sont marqués élus pour ce portefeuille : corrigez-le par une décision de planification.",
+    "proposer_election": "Proposer l'élection",
+    "election_ouverte": "Élection proposée : décision {decision} ({statut}).",
+    "election_proposee": "Décision d'élection créée : complétez-la puis soumettez-la au comité.",
+    "statut_vers": {
+      "brouillon": "Repasser en brouillon",
+      "soumis": "Soumettre à l'instance",
+      "archive": "Archiver"
+    },
+    "confirmer_archive": "Archiver ce scénario ? Il ne pourra plus être modifié ni élu."
+  },
+  "alerte": {
+    "lot_inconnu": "Lot inconnu : {lot}",
+    "lot_hors_portefeuille": "Lot d'un autre portefeuille : {lot}",
+    "lot_abandonne": "Lot abandonné ou initiative terminée : {lot}",
+    "hors_horizon": "Au-delà de l'horizon de planification : {lot}"
+  },
+  "composition": {
+    "titre": "Composition de la roadmap",
+    "intro": "Un scénario par portefeuille. Par défaut, le scénario élu ; sans élu, les dates souhaitées. Changer un sélecteur compose une simulation : aucun scénario n'est modifié.",
+    "etat_titre": "État de la roadmap",
+    "colonne": {
+      "portefeuille": "Portefeuille",
+      "choix": "Scénario affiché",
+      "affiche": "Affichage",
+      "placements": "Lots placés",
+      "alerte": "Alerte"
+    },
+    "defaut": "Par défaut",
+    "souhaite": "Dates souhaitées",
+    "source_souhaite": "Dates souhaitées (non arbitrées)",
+    "source_scenario": "{id} · {titre}",
+    "choix_invalide": "Choix inutilisable (inconnu, archivé ou d'un autre portefeuille) : le défaut est affiché.",
+    "raison_simules": "Affichent autre chose que leur scénario élu : {liste}",
+    "raison_non_arbitres": "Sans scénario élu : {liste}",
+    "enregistrer": "Enregistrer cette composition",
+    "titre_composition": "Titre de la composition",
+    "enregistree": "Composition enregistrée : {id}. Partagez cet identifiant ; son état est recalculé à chaque lecture.",
+    "ouvrir": "Composition enregistrée",
+    "aucune": "Aucune",
+    "reinitialiser": "Revenir à la composition par défaut",
+    "vide": "Aucun portefeuille à composer : paramétrez les portefeuilles ou créez un scénario."
+  },
+  "etat": {
+    "officielle": "Officielle",
+    "simulee": "Simulée",
+    "non_arbitree": "Non arbitrée",
+    "officielle_texte": "Tous les portefeuilles affichent leur scénario élu.",
+    "simulee_texte": "Au moins un portefeuille affiche un scénario non élu.",
+    "non_arbitree_texte": "Au moins un portefeuille n'a aucun scénario élu."
+  },
+  "cliche": {
+    "titre": "Clichés",
+    "intro": "Un cliché fige l'image complète de la roadmap (placements, dépendances, état) à une date, avec un motif. Il ne bouge plus, même si un scénario change ensuite.",
+    "figer_titre": "Figer un cliché",
+    "motif": "Motif (par exemple : comité DSI de décembre)",
+    "figer": "Figer la roadmap affichée",
+    "figee": "Cliché créé : {id}.",
+    "liste_vide": "Aucun cliché pour l'instant.",
+    "colonne": {
+      "id": "Cliché",
+      "date": "Date",
+      "auteur": "Auteur",
+      "motif": "Motif",
+      "etat": "État figé",
+      "actions": "Actions"
+    },
+    "comparer": "Comparer à la roadmap affichée",
+    "comparaison_titre": "Comparaison avec {id}",
+    "etat_change": "État : {avant} → {apres}",
+    "inchanges": "{n} lot(s) inchangé(s)",
+    "glisses": "Ont glissé",
+    "apparus": "Sont apparus",
+    "disparus": "Ont disparu",
+    "aucun": "Aucun",
+    "ligne_glisse": "{lot} : {avant} → {apres} ({ecart})",
+    "ligne_placement": "{lot} ({portefeuille}) : {debut} → {fin}",
+    "ecart_trimestres": "{n} trimestre(s)",
+    "lecture_seule": "Un cliché ne se modifie jamais."
+  }
+}

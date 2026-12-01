@@ -187,6 +187,21 @@ export const NC = {
   ],
 }
 
+export const SCENARIO = {
+  ...communs,
+  id: 'SCN-DIG-B',
+  type: 'scenario',
+  titre: 'Scénario B, portail décalé',
+  statut: 'brouillon',
+  portefeuille: 'digital',
+  placements: [
+    { lot: 'INI-009-L1', debut: '2027-T3', duree: 2 },
+    { lot: 'INI-009-L2', debut: '2028-T1', duree: 1 },
+    { lot: 'INI-012', debut: '2027-T1', duree: 4 },
+  ],
+  eluPar: null,
+}
+
 export const EXEMPLES = {
   regle: REGLE,
   enjeu: ENJEU,
@@ -197,4 +212,5 @@ export const EXEMPLES = {
   decision: ADR,
   instance: REVUE,
   nc: NC,
+  scenario: SCENARIO,
 } as const

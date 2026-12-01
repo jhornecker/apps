@@ -1,0 +1,57 @@
+import { lotDeInitiative, type InitiativeScenario, placementVersPremierLot, sansPlacements, type IniId, type Initiative, type Scenario } from '@cadre/domaine'
+import { ecrireObjet, preparer, type DepsEcriture } from './commun.ts'
+
+/** Scénarios dont les placements peuvent suivre l'initiative : tous sauf les archives (historiques). */
+const vivants = async (deps: DepsEcriture): Promise<readonly Scenario[]> =>
+  (await deps.depot.lister('scenario')).filter((o): o is Scenario => o.type === 'scenario' && o.statut !== 'archive')
+
+/** Applique `transformer` aux scénarios vivants et écrit ceux qui changent (jamais de réécriture à l'identique). Sous le verrou déjà tenu. */
+export const synchroniserScenarios = async (
+  deps: DepsEcriture,
+  auteur: string,
+  concerne: (s: Scenario) => boolean,
+  transformer: (s: Scenario) => Scenario,
+): Promise<number> => {
+  let ecrits = 0
+  for (const s of await vivants(deps)) {
+    if (!concerne(s)) continue
+    const nouveau = transformer(s)
+    if (nouveau === s) continue
+    const prepare = await preparer(deps, nouveau, auteur)
+    // Un scénario devenu incohérent n'est pas réécrit : la synchronisation ne bloque jamais la commande d'origine.
+    if (!prepare.ok) continue
+    await ecrireObjet(deps, prepare.valeur, auteur)
+    ecrits++
+  }
+  return ecrits
+}
+
+/**
+ * Les lots d'une initiative viennent de changer (ajout, suppression) : le premier lot reprend le placement du lot implicite
+ * (RG-LOT-02) et un lot supprimé disparaît des scénarios non archivés.
+ */
+export const synchroniserLots = async (deps: DepsEcriture, auteur: string, avant: Initiative, apres: Initiative): Promise<void> => {
+  const restants = new Set(apres.lots.map((l) => l.id as string))
+  const retires = avant.lots.filter((l) => !restants.has(l.id)).map((l) => l.id as string)
+  const premier = avant.lots.length === 0 ? apres.lots[0]?.id : undefined
+  if (premier === undefined && retires.length === 0) return
+  await synchroniserScenarios(
+    deps,
+    auteur,
+    () => true,
+    (s) => {
+      const suivi = premier === undefined ? s : placementVersPremierLot(s, apres.id, premier)
+      return retires.length === 0 ? suivi : sansPlacements(suivi, (lot) => retires.includes(lot))
+    },
+  )
+}
+
+/** L'initiative change de portefeuille : elle sort des scénarios de l'ancien (elle revient au bac du nouveau). */
+export const synchroniserPortefeuille = async (deps: DepsEcriture, auteur: string, initiative: IniId, ancien: string): Promise<void> => {
+  await synchroniserScenarios(deps, auteur, (s) => s.portefeuille === ancien, (s) => sansPlacements(s, (lot) => lotDeInitiative(lot, initiative)))
+}
+
+/** Une initiative vue par les scénarios (fonctions pures du domaine). */
+export const versInitiativeScenario = (i: Initiative): InitiativeScenario => ({
+  id: i.id, statut: i.statut, portefeuille: i.portefeuille, dateSouhaitee: i.dateSouhaitee, lots: i.lots.map((l) => ({ id: l.id, statut: l.statut, titre: l.titre })),
+})

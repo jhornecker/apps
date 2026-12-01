@@ -53,6 +53,11 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
       entrant('remplace', ['decision']),
     ],
   },
+  scenario: {
+    bandeau: [],
+    attributs: [{ cle: 'portefeuille', format: 'portefeuille' }, texte('eluPar')],
+    sections: [entrant('elit', ['decision'])],
+  },
   regle: {
     bandeau: [code('famille'), code('niveau'), code('force')],
     attributs: [code('verification'), texte('critere'), { cle: 'applicabilite', format: 'liste' }, texte('source'), code('origine'), nombre('version')],

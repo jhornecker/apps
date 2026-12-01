@@ -103,13 +103,13 @@ describe('menu', () => {
     for (const r of RUBRIQUES) expect(libelles[r.cle], r.cle).toBeTruthy()
     expect(new Set(RUBRIQUES.map((r) => r.route)).size).toBe(RUBRIQUES.length)
     // Spec-roadmap : Flash, …, Initiatives, …, Décisions, Instances, Applications ; les extensions en bas (Roadmap, Planification et Adhérences viennent avec leurs epics).
-    expect(RUBRIQUES.filter((r) => r.groupe === 'principal').map((r) => r.cle)).toEqual(['flash', 'initiatives', 'decisions', 'instances', 'applications'])
+    expect(RUBRIQUES.filter((r) => r.groupe === 'principal').map((r) => r.cle)).toEqual(['flash', 'initiatives', 'decisions', 'instances', 'scenarios', 'applications'])
     expect(RUBRIQUES.filter((r) => r.groupe === 'extension').map((r) => r.cle)).toEqual(['matrice_gaps', 'nc', 'regles', 'enjeux', 'capacites'])
     expect(RUBRIQUES.filter((r) => r.groupe === 'extension').every((r) => r.extension === 'architecture')).toBe(true)
     expect(RUBRIQUES.filter((r) => r.groupe === 'configuration').map((r) => r.cle)).toEqual(['import', 'parametrage'])
   })
   it('extension Architecture inactive : ses rubriques disparaissent du menu, le cœur reste', () => {
-    expect(rubriquesVisibles([]).map((r) => r.cle)).toEqual(['flash', 'initiatives', 'decisions', 'instances', 'applications', 'import', 'parametrage'])
+    expect(rubriquesVisibles([]).map((r) => r.cle)).toEqual(['flash', 'initiatives', 'decisions', 'instances', 'scenarios', 'applications', 'import', 'parametrage'])
     expect(rubriquesVisibles(['architecture'])).toHaveLength(RUBRIQUES.length)
   })
   it('retrouve la rubrique d’une route, sous-pages comprises', () => {

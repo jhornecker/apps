@@ -3,7 +3,7 @@
 ## Référentiel : un répertoire de fichiers `.md`
 
 - Un fichier par objet : en-tête YAML (front matter) + corps markdown.
-- Un dossier par type : `initiatives/`, `decisions/`, `regles/`, `gaps/`, `enjeux/`, `capacites/`, `applications/`, `nc/`, `instances/` (avant L4-E07 : `adr/` et `revues/`, migrés par `pnpm migrer`, ID conservés ; voir `docs/adr/ADR-PROJET-id-decisions-et-instances.md`).
+- Un dossier par type : `initiatives/`, `decisions/`, `regles/`, `gaps/`, `enjeux/`, `capacites/`, `applications/`, `nc/`, `instances/`, `scenarios/` (L4-E08), `compositions/` et `cliches/` (documents écrits une fois, jamais indexés ; ADR projet `docs/adr/ADR-PROJET-scenarios-compositions-et-cliches.md`) (avant L4-E07 : `adr/` et `revues/`, migrés par `pnpm migrer`, ID conservés ; voir `docs/adr/ADR-PROJET-id-decisions-et-instances.md`).
 - `documents/<ID>/` pour les pièces jointes, `parametrage/` pour schémas d'affichage, thèmes, notifications, prompts.
 - **Pas de Git** dans le référentiel.
 
@@ -18,7 +18,7 @@
 
 - `pnpm migrer <répertoire> [--a-blanc] [--index <fichier>]` fait passer un référentiel existant au modèle courant : idempotente, écriture atomique avec historique par le dépôt, index reconstruit à la fin. `--a-blanc` liste les changements sans rien écrire.
 - Le journal de chaque passage est écrit dans `_migrations/<AAAA-MM-JJTHH-MM-SS>.json` (objets modifiés, renommés, ignorés, en erreur, à saisir ; jamais de contenu d'objet). `_migrations/` est ignoré par l'observateur et l'index.
-- Les étapes sont un tableau ordonné (`ETAPES_MIGRATION`) : chaque epic ajoute la sienne (L4-E01 : initiatives ; L4-E07 : décisions et instances ; L4-E08 : scénarios « référence » ; L4-E10 : cycle de validation).
+- Les étapes sont un tableau ordonné (`ETAPES_MIGRATION`) : chaque epic ajoute la sienne (L4-E01 : initiatives ; L4-E07 : décisions et instances ; L4-E08 : scénarios « référence » (`scenarios_reference`) ; L4-E10 : cycle de validation).
 - À lancer API arrêtée : une écriture concurrente suit la règle « dernière gagnante, l'autre dans l'historique ».
 
 ## Liens, commentaires, pièces jointes

@@ -11,6 +11,7 @@ const MOTIFS: readonly (readonly [TypeObjet, string])[] = [
   ['application', 'APP-\\d{3,}'],
   ['instance', '(?:INS-\\d{2,}|REV-\\d{4}-\\d{2})'],
   ['nc', 'NC-\\d{3,}'],
+  ['scenario', 'SCN-(?:\\d{3,}|[A-Z0-9]{1,40}(?:-[A-Z0-9]{1,40}){0,20})'],
 ]
 
 const COMPLET = new RegExp(`^(?:${MOTIFS.map(([, m]) => m).join('|')})$`)

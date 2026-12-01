@@ -12,8 +12,8 @@ export type Placement = z.infer<typeof Placement>
 
 export type Periode = { readonly debut: Trimestre; readonly fin: Trimestre }
 
-const indexDe = (t: Trimestre): number => Number(t.slice(0, 4)) * 4 + Number(t.slice(6)) - 1
-const trimestreDe = (i: number): Trimestre => `${String(Math.floor(i / 4))}-T${String((i % 4) + 1)}`
+export const indexDe = (t: Trimestre): number => Number(t.slice(0, 4)) * 4 + Number(t.slice(6)) - 1
+export const trimestreDe = (i: number): Trimestre => `${String(Math.floor(i / 4))}-T${String((i % 4) + 1)}`
 
 /** Dernier trimestre occupé par un placement (inclus) : un placement d'un trimestre finit le trimestre où il commence. */
 export const periodeDe = (p: Placement): Periode => ({ debut: p.debut, fin: trimestreDe(indexDe(p.debut) + p.duree - 1) })

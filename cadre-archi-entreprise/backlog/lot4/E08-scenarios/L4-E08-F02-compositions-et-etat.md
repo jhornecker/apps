@@ -15,26 +15,34 @@ En tant que lecteur, je veux composer la roadmap en choisissant un scénario par
 
 ## Critères d'acceptation
 
-- [ ] Composition par défaut : scénarios élus ; portefeuille sans élu = dates souhaitées
-- [ ] Changer un sélecteur produit une composition simulée, enregistrable et partageable
-- [ ] État calculé : officielle, simulée, non arbitrée ; toujours affiché et présent dans tout export
+- [x] Composition par défaut : scénarios élus ; portefeuille sans élu = dates souhaitées
+- [x] Changer un sélecteur produit une composition simulée, enregistrable et partageable
+- [x] État calculé : officielle, simulée, non arbitrée ; toujours affiché et présent dans tout export
 
 ## Règles métier
 
-Règles citées : RG-SCN-03. À détailler par l'agent `refinement` à partir de `docs/spec-roadmap.md` (section « Règles de gestion consolidées »).
+Règle citée : RG-SCN-03 (l'état de la roadmap est toujours affiché et figure dans tout export). Règles raffinées :
 
-Principes non négociables (spec-roadmap, Mise en œuvre) : rien ne bloque une saisie, tout écart lève une alerte ; tout chiffre affiché est calculé par du code, déterministe et testé ; l'IA ne produit que des brouillons validés par un humain ; une extension inactive ne laisse aucune trace à l'écran.
+- **Composition** : un choix par portefeuille connu (paramétrage et scénarios) : l'ID d'un scénario ou `souhaite`. Par défaut : le scénario élu, sinon les dates souhaitées.
+- **État** (fonction pure) : `simulee` si un portefeuille affiche autre chose que son élu (un scénario non élu, ou `souhaite` alors qu'un élu existe) ; sinon `non_arbitree` si un portefeuille n'a aucun élu ; sinon `officielle`. Les portefeuilles qui expliquent l'état sont rendus avec lui.
+- **Simulation** : changer un sélecteur ne modifie aucun scénario ; la composition simulée s'enregistre (`CMP-AAAA-NN`, écrite une fois, titre obligatoire) et se partage par son ID ; son état est recalculé à la lecture.
+- Un choix qui désigne un scénario inconnu, archivé ou d'un autre portefeuille est signalé (alerte), jamais refusé ; l'affichage retombe sur le défaut du portefeuille.
+- **Export** : l'état est une donnée de la composition (`etat` toujours présent) ; les exports de L4-E09 le reprendront. Aucun export n'est livré ici.
 
 ## Cas limites
 
-_À compléter par l'agent `refinement`._
+- Aucun portefeuille : composition vide, état `officielle` (rien à arbitrer), affiché tel quel.
+- Portefeuille sans élu mais avec brouillon choisi : `simulee`. Tous élus, un sélecteur sur un autre élu impossible (un seul élu).
+- Scénario choisi devenu archivé depuis l'enregistrement : la composition enregistrée l'affiche avec une alerte `choix_invalide` et l'état est recalculé avec le défaut.
+- Composition enregistrée sans titre ou avec ID inventé : refusée par le schéma (format), jamais par une règle de fond.
 
 ## Questions ouvertes
 
-_Aucune pour l'instant._
+1. Précédence entre `simulee` et `non_arbitree` quand les deux conditions sont vraies : `simulee` (hypothèse, à confirmer).
+2. Une composition enregistrée garde-t-elle son état au jour de l'enregistrement ? Non : seul le cliché fige l'état (F03).
 
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/L4-E08-F02.md`)
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] LLD validé (`docs/lld/L4-E08-F02.md`)
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible

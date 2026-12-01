@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { construireFiche } from '~/utils/fiches/construire'
 import type { FicheApi, FicheVue } from '~/utils/fiches/types'
 import OngletLots from '~/components/fiches/OngletLots.vue'
+import PanneauScenario from '~/components/scenarios/PanneauScenario.vue'
 import AlertesRattachement from '~/components/fiches/AlertesRattachement.vue'
 import EnfantsCapacite from '~/components/fiches/EnfantsCapacite.vue'
 import GestesCapacite from '~/components/fiches/GestesCapacite.vue'
@@ -74,6 +75,7 @@ const enfantsVisibles = computed(() => parentCapacite.value !== undefined && niv
 const onglets = computed(() => [
   { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
   ...(fiche.value?.type === 'initiative' ? [{ cle: 'qualification', libelle: t('fiche.onglet.qualification') }, { cle: 'lots', libelle: t('fiche.onglet.lots'), compteur: Array.isArray(fiche.value.brut['lots']) ? fiche.value.brut['lots'].length : 0 }, { cle: 'schemas', libelle: t('fiche.onglet.schemas') }, { cle: 'decisions', libelle: t('fiche.onglet.decisions') }] : []),
+  ...(fiche.value?.type === 'scenario' ? [{ cle: 'placements', libelle: t('fiche.onglet.placements'), compteur: Array.isArray(fiche.value.brut['placements']) ? fiche.value.brut['placements'].length : 0 }] : []),
   ...(fiche.value?.type === 'instance' ? [{ cle: 'seance', libelle: t('fiche.onglet.seance') }] : []),
   ...(fiche.value?.type === 'decision' ? [{ cle: 'decisions', libelle: t('fiche.onglet.decisions'), compteur: (Array.isArray(fiche.value.brut['taches']) ? (fiche.value.brut['taches'] as { statut: string }[]).filter((x) => x.statut === 'todo').length : 0) }] : []),
   { cle: 'commentaires', libelle: t('fiche.onglet.commentaires'), compteur: fiche.value?.commentaires.length ?? 0 },
@@ -224,6 +226,11 @@ const type = computed(() => typeDeId(id.value))
       <OngletLots
         v-else-if="onglet === 'lots'"
         :id="fiche.id"
+      />
+      <PanneauScenario
+        v-else-if="onglet === 'placements'"
+        :id="fiche.id"
+        @change="charger"
       />
       <OngletSchemas
         v-else-if="onglet === 'schemas'"

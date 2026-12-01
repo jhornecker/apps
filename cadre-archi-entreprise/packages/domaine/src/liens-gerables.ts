@@ -36,6 +36,8 @@ export const LIENS_GERABLES = {
   application: [{ lien: 'sert', cibles: ['capacite'] }],
   // La revue gère sa liste d'initiatives traitées ; les décisions inscrites se gèrent depuis la séance par `inscrireAdrARevue` et `desinscrireAdr`.
   instance: [{ lien: 'traite', cibles: ['initiative'] }],
+  // Le lien `elit` est posé par `proposerElection`, jamais à la main : le scénario n'a pas de lien sortant.
+  scenario: [],
 } as const satisfies Record<TypeObjet, ReadonlyArray<{ lien: Lien['type']; cibles: readonly TypeObjet[] }>>
 
 export type LienGerable = { readonly lien: Lien['type']; readonly cibles: readonly TypeObjet[] }
