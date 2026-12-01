@@ -1,0 +1,66 @@
+import { err, ok, Priorite, Wsjf, type IniId, type Initiative, type Result } from '@cadre/domaine'
+import { autoriser } from '../securite/autoriser.ts'
+import { charger, ecrireObjet, enEcriture, preparer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { roleSurObjet } from './modifier-objet.ts'
+import { contenuStable } from './empreinte.ts'
+
+const FINALS: readonly Initiative['statut'][] = ['cloturee', 'abandonnee']
+
+/** Garde commune : rôle de la matrice, rôle sur l'initiative (architecte, ou porteur de ses initiatives modifiables), initiative non finale ; le tout exclusif. */
+const modifierPriorisation = async (
+  deps: DepsEcriture,
+  action: 'definirPriorite' | 'noterWsjf',
+  id: IniId,
+  transformer: (i: Initiative) => Result<Initiative, ErreurCommande>,
+): Promise<Result<Initiative, ErreurCommande>> => {
+  const acces = autoriser(deps, action, id)
+  if (!acces.ok) return acces
+  const utilisateur = acces.valeur
+  return enEcriture(async () => {
+    const lue = await charger(deps.depot, id, 'initiative')
+    if (!lue.ok) return lue
+    if (!roleSurObjet(lue.valeur, utilisateur)) {
+      deps.journal.refus({ utilisateur: utilisateur.id, usecase: action, raison: 'role_insuffisant', objet: id })
+      return err({ code: 'non_autorise', usecase: action })
+    }
+    const final = refuserSiFinal(lue.valeur, FINALS)
+    if (!final.ok) return final
+    const modifiee = transformer(lue.valeur)
+    if (!modifiee.ok) return modifiee
+    const prepare = await preparer(deps, modifiee.valeur, utilisateur.id)
+    if (!prepare.ok) return prepare
+    // Sans changement réel : rien n'est écrit, pas même une version d'historique.
+    if (contenuStable(prepare.valeur) === contenuStable(lue.valeur)) return ok(lue.valeur)
+    const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id)
+    return ecrit.ok ? ok(ecrit.valeur as Initiative) : ecrit
+  })
+}
+
+export type EntreeDefinirPriorite = { id: IniId; priorite: Priorite }
+
+/**
+ * Fixe la priorité d'une initiative (P2 et P3 : librement, RG-PRI-01). Promouvoir en P1 ne donne **aucun rang** : l'initiative devient une
+ * « P1 non classée » ; dépasser le plafond n'est jamais refusé (alerte permanente). Une P1 **qui porte un rang** ne change de priorité
+ * que par une décision de priorisation (`priorite_par_decision`), car son rang est décidé. Le rang n'est jamais écrit ici.
+ */
+export const definirPriorite =
+  (deps: DepsEcriture) =>
+  async (entree: EntreeDefinirPriorite): Promise<Result<Initiative, ErreurCommande>> => {
+    const priorite = Priorite.safeParse(entree.priorite)
+    if (!priorite.success) return err(validation('priorite', 'valeur_invalide'))
+    return modifierPriorisation(deps, 'definirPriorite', entree.id, (i) => {
+      if (i.priorite === 'p1' && i.rang !== null && priorite.data !== 'p1') return err(validation('priorite', 'priorite_par_decision'))
+      return ok({ ...i, priorite: priorite.data })
+    })
+  }
+
+export type EntreeNoterWsjf = { id: IniId; wsjf: Wsjf | null }
+
+/** Saisit les notes du WSJF (échelle 1, 2, 3, 5, 8, chacune facultative) ; `null` les efface. Le score est calculé à la lecture, jamais saisi. */
+export const noterWsjf =
+  (deps: DepsEcriture) =>
+  async (entree: EntreeNoterWsjf): Promise<Result<Initiative, ErreurCommande>> => {
+    const notes = entree.wsjf === null ? { success: true as const, data: null } : Wsjf.safeParse(entree.wsjf)
+    if (!notes.success) return err(validation('wsjf', 'valeur_invalide'))
+    return modifierPriorisation(deps, 'noterWsjf', entree.id, (i) => ok({ ...i, wsjf: notes.data }))
+  }

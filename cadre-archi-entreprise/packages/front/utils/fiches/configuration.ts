@@ -28,7 +28,7 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
   initiative: {
     bandeau: [code('categorie'), code('classement'), { cle: 'completude', format: 'note10' }],
     attributs: [
-      { cle: 'portefeuille', format: 'portefeuille' }, { cle: 'origine', format: 'origine' }, { cle: 'dateSouhaitee', format: 'echeance' },
+      code('priorite', 'priorite_initiative'), nombre('rang'), { cle: 'portefeuille', format: 'portefeuille' }, { cle: 'origine', format: 'origine' }, { cle: 'dateSouhaitee', format: 'echeance' },
       texte('sponsor'), texte('porteur'), { cle: 'echeance', format: 'echeance' }, { cle: 'classementEcheance', format: 'echeance' },
     ],
     sections: [

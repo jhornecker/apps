@@ -1,3 +1,4 @@
+import type { PrioriteApi } from '~/utils/priorisation'
 import type { InsightApi, NiveauApi, TrimestreApi } from '~/utils/planification'
 
 /**
@@ -14,6 +15,8 @@ export type BarreRoadmapApi = {
   titre: string
   origine: string | null
   maturite: MaturiteApi
+  priorite: PrioriteApi
+  rang: number | null
   debut: TrimestreApi
   duree: number
   fin: TrimestreApi
@@ -70,7 +73,7 @@ export type VueRoadmapApi = {
   choix: readonly { portefeuille: string; scenarios: readonly { id: string; titre: string; statut: string }[] }[]
   selection: readonly { portefeuille: string; choix: string }[]
   fenetre: { annee: number; trimestres: readonly TrimestreApi[]; annees: readonly number[] }
-  filtres: { origine: string | null; maturite: MaturiteApi | null }
+  filtres: { origine: string | null; maturite: MaturiteApi | null; priorite: PrioriteApi | null }
   bandes: readonly BandeRoadmapApi[]
   affichees: number
   total: number

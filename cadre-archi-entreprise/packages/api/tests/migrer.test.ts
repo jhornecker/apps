@@ -84,7 +84,7 @@ describe('executerMigration', () => {
     await executerMigration([m.ref], horloge(), m.sortie)
     m.info.length = 0
     expect(await executerMigration([m.ref], horloge(), m.sortie)).toBe(0)
-    expect(m.info.join('\n')).toContain('Résumé : 0 modifié(s), 0 renommé(s), 3 ignoré(s)')
+    expect(m.info.join('\n')).toContain('Résumé : 0 modifié(s), 0 renommé(s), 4 ignoré(s)')
   })
 
   it('refuse un répertoire absent ou un usage invalide (code 1, message, rien écrit)', async () => {

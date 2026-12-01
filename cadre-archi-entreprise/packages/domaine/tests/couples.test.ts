@@ -34,6 +34,8 @@ const SPEC: ReadonlyArray<readonly [TypeObjet, string, TypeObjet]> = [
   ['decision', 'deroge', 'initiative'],
   // L4-E03 : qualification d'une adhérence (ADR projet « adhérences »).
   ['initiative', 'adherence', 'initiative'],
+  // L4-E05 : une décision de priorisation propose priorité et rang d'une initiative (ADR projet « priorisation »).
+  ['decision', 'priorise', 'initiative'],
 ]
 
 const ID_PAR_TYPE: Record<TypeObjet, string> = {
@@ -44,24 +46,24 @@ const ID_PAR_TYPE: Record<TypeObjet, string> = {
 const ATTRIBUTS: Record<string, Record<string, unknown>> = {
   sert: { couverture: 'totale' }, porte_sur: {}, vise: { niveau: 'reduit' }, touche: { nature: 'cree' }, evaluee_sur: { evaluation: 'ecart' },
   decide_pour: { bloquant: true }, inscrit_a: {}, agit_sur: { action: 'cree' }, modifie: { champ: 'time' },
-  accepte: { dateRevue: '2027-06-01' }, franchit: { porte: 'a' }, avis_sur: {}, depend_de: {}, deroge: {}, adherence: { qualification: 'voisinage', score: 4, qualifiePar: 'a.durand', date: '2026-12-02' }, elit: {}, remplace: {}, viole: {}, concerne: {}, remediee_par: {}, traite: { sujet: 'information' },
+  accepte: { dateRevue: '2027-06-01' }, franchit: { porte: 'a' }, avis_sur: {}, depend_de: {}, deroge: {}, adherence: { qualification: 'voisinage', score: 4, qualifiePar: 'a.durand', date: '2026-12-02' }, elit: {}, priorise: { priorite: 'p1', rang: 1 }, remplace: {}, viole: {}, concerne: {}, remediee_par: {}, traite: { sujet: 'information' },
 }
 
 /** `null` : le schéma refuse déjà la cible (un lot ou une décision pour `depend_de`, une initiative pour `deroge`), donc le lien est refusé. */
 const lien = (type: string, cible: string): Lien | null => { const r = Lien.safeParse({ type, cible, ...ATTRIBUTS[type] }); return r.success ? r.data : null }
 
 describe('table des couples', () => {
-  it('reprend exactement les 26 couples de la spec', () => {
-    expect(COUPLES).toHaveLength(26)
+  it('reprend exactement les 27 couples de la spec', () => {
+    expect(COUPLES).toHaveLength(27)
     expect([...COUPLES].map((c) => c.join('|')).sort()).toEqual(SPEC.map((c) => c.join('|')).sort())
   })
 
   it('chaque type de lien du schéma figure dans la table', () => {
     for (const type of TYPES_LIEN) expect(COUPLES.some(([, l]) => l === type), type).toBe(true)
-    expect(TYPES_LIEN).toHaveLength(21)
+    expect(TYPES_LIEN).toHaveLength(22)
   })
 
-  it('n’autorise que les couples de la spec : 10 sources × 21 liens × 10 cibles', () => {
+  it('n’autorise que les couples de la spec : 10 sources × 22 liens × 10 cibles', () => {
     let autorises = 0
     for (const source of TYPES_OBJET) {
       for (const type of TYPES_LIEN) {
@@ -77,11 +79,11 @@ describe('table des couples', () => {
         }
       }
     }
-    expect(autorises).toBe(26)
+    expect(autorises).toBe(27)
   })
 
   it('liste les liens qu’un type peut déclarer', () => {
-    expect(liensDeclarablesPar('decision').map(([, l]) => l).sort()).toEqual(['accepte', 'agit_sur', 'avis_sur', 'decide_pour', 'deroge', 'elit', 'franchit', 'inscrit_a', 'modifie', 'remplace'])
+    expect(liensDeclarablesPar('decision').map(([, l]) => l).sort()).toEqual(['accepte', 'agit_sur', 'avis_sur', 'decide_pour', 'deroge', 'elit', 'franchit', 'inscrit_a', 'modifie', 'priorise', 'remplace'])
     expect(liensDeclarablesPar('regle')).toEqual([])
     expect(liensDeclarablesPar('enjeu')).toEqual([['enjeu', 'vise', 'capacite']])
     expect(liensDeclarablesPar('capacite')).toEqual([])

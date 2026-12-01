@@ -1,8 +1,9 @@
-import { compareDatesIso, ok, QUESTIONS_QUALIFICATION, type DecisionId, type DateIso, type GapId, type IniId, type QuestionQualification, type Result } from '@cadre/domaine'
+import { compareDatesIso, etatsPlafond, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, QUESTIONS_QUALIFICATION, type EtatPlafond, type DecisionId, type DateIso, type GapId, type IniId, type QuestionQualification, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { dateProposition } from '../historique/proposition.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import { joursEntre, tous, tousVisibles, type DepsRequete } from './commun.ts'
+import { joursEntre, tous, tousVisibles } from './commun.ts'
+import type { DepsPortefeuilles } from './portefeuilles.ts'
 
 export const SEUIL_ATTENTE_JOURS = 30
 
@@ -31,6 +32,8 @@ export type Flash = {
   dette: { assumee: number; subie: number; enResorption: number }
   /** ADR reportés au moins deux fois, avec le nombre de séances passées sans décision. */
   sujetsReportes: readonly { adr: DecisionId; titre: string; reports: number }[]
+  /** Portefeuilles dont le nombre de P1 dépasse le plafond (L4-E05) : alerte permanente, jamais bloquante. */
+  plafondsP1: readonly EtatPlafond[]
 }
 
 const FINALES = ['cloturee', 'abandonnee']
@@ -39,12 +42,13 @@ const ABANDONNEE = 'abandonnee'
 
 /** Accueil : ce qui attend une action avant la prochaine design authority. Lecture seule, depuis l'index. */
 export const flash =
-  (deps: DepsRequete) =>
+  (deps: DepsPortefeuilles) =>
   async (): Promise<Result<Flash, ErreurCommande>> => {
     const acces = autoriser(deps, 'flash')
     if (!acces.ok) return acces
     const jour: DateIso = deps.horloge.aujourdhui()
     const [initiatives, adrs, ncs, gaps] = await Promise.all([tous(deps.index, 'initiative'), tousVisibles(deps, 'decision'), tous(deps.index, 'nc'), tous(deps.index, 'gap')])
+    const parametrage = await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))
     const statutNc = new Map(ncs.map((n) => [n.id as string, n.statut]))
     const statutGap = new Map(gaps.map((g) => [g.id as string, g.statut]))
 
@@ -98,6 +102,7 @@ export const flash =
         enResorption: ncs.filter((n) => n.statut === 'en_remediation' && n.liens.some((l) => l.type === 'remediee_par' && (statutGap.get(l.cible) === 'couvert' || statutGap.get(l.cible) === 'resorbe'))).length,
       },
       sujetsReportes: aArbitrer.filter((a) => a.reports >= 2).map((a) => ({ adr: a.adr, titre: a.titre, reports: a.reports })),
+      plafondsP1: etatsPlafond(initiatives, parametrage.parametrage).filter((e) => e.depasse),
     })
   }
 

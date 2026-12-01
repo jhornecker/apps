@@ -16,10 +16,13 @@ type Flash = {
   aArbitrer: { adr: string; titre: string; attenteJours: number; initiative: string | null; bloquant: boolean; requisAvant: string | null; reports: number }[]
   initiativesIncompletes: { id: string; titre: string; completude: number; questionsManquantes: string[] }[]
   dette: { assumee: number; subie: number; enResorption: number }
+  /** Portefeuilles au-delà de leur plafond de P1 (L4-E05) : alerte permanente, jamais un blocage. */
+  plafondsP1: { portefeuille: string; plafond: number; nombre: number; depasse: boolean; excedent: number }[]
 }
 const { t } = useI18n()
 const { nombre } = useFormat()
 const api = useApi()
+const { libelle: libellePortefeuille, charger: chargerParametrage } = useParametrage()
 const flash = ref<Flash | undefined>(undefined)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 
@@ -32,7 +35,10 @@ const charger = async (): Promise<void> => {
     etat.value = 'erreur'
   }
 }
-onMounted(charger)
+onMounted(async () => {
+  await chargerParametrage()
+  await charger()
+})
 
 const colonnes = computed<Colonne[]>(() => [
   { cle: 'adr', libelle: t('flash.colonne.adr') },
@@ -85,6 +91,25 @@ const totalDette = computed(() => (flash.value ? flash.value.dette.assumee + fla
         couleur="conforme"
       />
     </div>
+    <section
+      v-if="flash.plafondsP1.length > 0"
+      class="plafond-p1"
+      role="status"
+      :aria-label="t('flash.plafond.titre')"
+    >
+      <strong>{{ t('flash.plafond.titre') }}</strong>
+      <ul>
+        <li
+          v-for="p in flash.plafondsP1"
+          :key="p.portefeuille"
+        >
+          {{ t('flash.plafond.ligne', { portefeuille: libellePortefeuille(p.portefeuille), nombre: p.nombre, plafond: p.plafond }) }}
+          <NuxtLink :to="`/priorisation?portefeuille=${p.portefeuille}`">
+            {{ t('flash.plafond.lien') }}
+          </NuxtLink>
+        </li>
+      </ul>
+    </section>
     <BlocDependancesNonTenues />
     <div class="grille">
       <Carte :titre="t('flash.arbitrer')">
@@ -210,6 +235,8 @@ const totalDette = computed(() => (flash.value ? flash.value.dette.assumee + fla
 .tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; }
 .grille { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
 .colonne { display: grid; gap: 1.5rem; }
+.plafond-p1 { display: grid; gap: 0.35rem; padding: 0.7rem 1rem; border: 1.5px solid color-mix(in srgb, var(--statut-attente) 60%, var(--surface)); border-radius: var(--rayon); background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); }
+.plafond-p1 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
 .retard { color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); font-weight: 600; }
 .incompletes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
 .incompletes li { display: grid; grid-template-columns: auto 1fr 5rem auto; gap: 0.6rem; align-items: center; }

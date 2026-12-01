@@ -114,7 +114,9 @@
     "maturiteCible": "Maturité cible",
     "couverture": "Couverture",
     "portefeuille": "Portefeuille",
-    "dateSouhaitee": "Date souhaitée"
+    "dateSouhaitee": "Date souhaitée",
+    "priorite": "Priorité",
+    "rang": "Rang parmi les P1"
   },
   "section": {
     "sortant_vise": "Gaps visés",

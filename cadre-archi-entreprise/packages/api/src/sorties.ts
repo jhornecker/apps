@@ -1,5 +1,5 @@
 import type { VuePlanification, CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
-import { DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille, Cliche, ClicheId, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, CODES_INSIGHT, ETATS_CORRESPONDANCE, PieceJointe } from '@cadre/domaine'
+import { ALERTES_CLASSEMENT, ALERTES_PRIORISATION, NATURES_CHANGEMENT, Priorite, Wsjf, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille, Cliche, ClicheId, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, CODES_INSIGHT, ETATS_CORRESPONDANCE, PieceJointe } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -47,6 +47,7 @@ export const SortieFlash = z.object({
   initiativesIncompletes: z.array(z.object({ id: IniId, titre: z.string(), completude: z.number(), questionsManquantes: z.array(z.enum(QUESTIONS_QUALIFICATION)) })),
   dette: z.object({ assumee: z.number(), subie: z.number(), enResorption: z.number() }),
   sujetsReportes: z.array(z.object({ adr: DecisionId, titre: z.string(), reports: z.number() })),
+  plafondsP1: z.array(z.object({ portefeuille: z.string(), plafond: z.number().int(), nombre: z.number().int(), depasse: z.boolean(), excedent: z.number().int() })),
 }) satisfies z.ZodType<Flash>
 
 export const SortieMatrice = z.object({
@@ -171,7 +172,7 @@ export const SortieVuePlanification = z.object({
   modifiable: z.boolean(),
   fenetre: z.object({ annee: z.number().int(), trimestres: z.array(Trimestre), annees: z.array(z.number().int()) }),
   initiatives: z.array(z.object({
-    initiative: IniId, titre: z.string(), origine: z.string().nullable(), debut: Trimestre, duree: z.number().int(), fin: Trimestre, souhaite: Trimestre.nullable(), ligne: z.number().int(),
+    initiative: IniId, titre: z.string(), origine: z.string().nullable(), priorite: Priorite, rang: z.number().int().nullable(), debut: Trimestre, duree: z.number().int(), fin: Trimestre, souhaite: Trimestre.nullable(), ligne: z.number().int(),
     lots: z.array(z.object({ cle: z.string(), debut: Trimestre, duree: z.number().int() })), alertes: z.array(CodeAlerteScenario), nonTenu: z.enum(NIVEAUX_ALERTE).nullable(), horsFenetre: z.boolean(),
   })),
   lots: z.array(z.object({
@@ -179,7 +180,7 @@ export const SortieVuePlanification = z.object({
     debut: Trimestre, duree: z.number().int(), fin: Trimestre, alertes: z.array(CodeAlerteScenario), nonTenu: z.enum(NIVEAUX_ALERTE).nullable(),
   })),
   lignes: z.number().int(),
-  bac: z.array(z.object({ cle: z.string(), initiative: IniId, titreInitiative: z.string(), titreLot: z.string().nullable(), implicite: z.boolean(), origine: z.string().nullable(), souhaite: Trimestre.nullable(), duree: z.number().int() })),
+  bac: z.array(z.object({ cle: z.string(), initiative: IniId, titreInitiative: z.string(), titreLot: z.string().nullable(), implicite: z.boolean(), origine: z.string().nullable(), priorite: Priorite, rang: z.number().int().nullable(), souhaite: Trimestre.nullable(), duree: z.number().int() })),
   occupation: z.object({ initiatives: Occupation, lots: Occupation }),
   insights: z.object({ bandeau: z.array(Insight), lecture: z.array(Insight) }),
   dependances: z.object({
@@ -203,7 +204,7 @@ export const SortieVueRoadmap = z.object({
   choix: z.array(z.object({ portefeuille: z.string(), scenarios: z.array(z.object({ id: ScnId, titre: z.string(), statut: StatutScenario })) })),
   selection: z.array(SelectionPortefeuille),
   fenetre: z.object({ annee: z.number().int(), trimestres: z.array(Trimestre), annees: z.array(z.number().int()) }),
-  filtres: z.object({ origine: z.string().nullable(), maturite: z.enum(MATURITES_CHIFFRAGE).nullable() }),
+  filtres: z.object({ origine: z.string().nullable(), maturite: z.enum(MATURITES_CHIFFRAGE).nullable(), priorite: Priorite.nullable() }),
   bandes: z.array(z.object({
     portefeuille: z.string(),
     source: z.discriminatedUnion('type', [
@@ -216,7 +217,7 @@ export const SortieVueRoadmap = z.object({
     lignesMetro: z.number().int(),
     horsFenetre: z.number().int(),
     barres: z.array(z.object({
-      initiative: IniId, titre: z.string(), origine: z.string().nullable(), maturite: z.enum(MATURITES_CHIFFRAGE), debut: Trimestre, duree: z.number().int(), fin: Trimestre,
+      initiative: IniId, titre: z.string(), origine: z.string().nullable(), maturite: z.enum(MATURITES_CHIFFRAGE), priorite: Priorite, rang: z.number().int().nullable(), debut: Trimestre, duree: z.number().int(), fin: Trimestre,
       ligne: z.number().int(), ligneMetro: z.number().int(), horsFenetre: z.boolean(), pointille: z.boolean(), nonTenu: NiveauSortie.nullable(), adherences: z.number().int(), enRelation: z.boolean(),
       losanges: z.array(z.object({ porte: CodePorte, etat: z.enum(['franchie', 'prevue']), date: DateIso, mois: z.number().nullable() })),
     })),
@@ -363,7 +364,7 @@ export const SortieNoteArbitrage = z.object({ version: z.number().int(), piece: 
 export const SortieMatriceAdherences = z.object({
   seuil: z.number().int(), total: z.number().int(), filtreObligatoire: z.boolean(), limite: z.number().int(), portefeuilles: z.array(z.string()), origines: z.array(z.string()),
   initiatives: z.array(z.object({
-    id: IniId, titre: z.string(), statut: z.string(), portefeuille: z.string().nullable(), origine: z.string().nullable(), periode: PeriodeSortie.nullable(), scoreCumule: z.number().int(),
+    id: IniId, titre: z.string(), statut: z.string(), portefeuille: z.string().nullable(), origine: z.string().nullable(), priorite: Priorite, rang: z.number().int().nullable(), periode: PeriodeSortie.nullable(), scoreCumule: z.number().int(),
     lots: z.array(z.object({ id: z.string(), titre: z.string(), statut: StatutLot })),
   })),
   adherences: z.array(AdherenceVue.extend({ conflitOuvert: z.boolean(), statutDecision: z.string().nullable() })),
@@ -376,3 +377,36 @@ export const SortieMatriceAdherences = z.object({
     plusAdherentes: z.array(z.object({ id: IniId, titre: z.string(), score: z.number().int() })),
   }),
 })
+
+// --- Priorisation (L4-E05) ---
+
+const LignePriorisation = z.object({
+  id: IniId, titre: z.string(), statut: z.string(), portefeuille: z.string().nullable(), origine: z.string().nullable(), priorite: Priorite, rang: z.number().int().nullable(),
+  valeur: z.object({ nature: z.array(z.string()), valeurAttendue: z.string().nullable() }),
+  cout: z.object({ build: z.number(), runAnnuel: z.number(), devise: z.string() }).nullable(),
+  periode: PeriodeSortie.nullable(),
+  dependances: z.object({ recues: z.number().int(), emises: z.number().int() }),
+  scoreAdherence: z.number().int(), decisionsBloquantes: z.number().int(),
+  wsjf: z.object({ notes: Wsjf.nullable(), coutDuRetard: z.number().nullable(), score: z.number().nullable() }),
+  alertes: z.array(z.enum(ALERTES_PRIORISATION)),
+})
+const ClasseDeclasse = z.object({ id: IniId, priorite: z.enum(['p2', 'p3']) })
+export const SortieVuePriorisation = z.object({
+  portefeuille: z.string(),
+  portefeuilles: z.array(z.object({ code: z.string(), libelle: z.string(), nombreP1: z.number().int(), depasse: z.boolean() })),
+  plafond: z.object({ portefeuille: z.string(), plafond: z.number().int(), nombre: z.number().int(), depasse: z.boolean(), excedent: z.number().int() }),
+  classees: z.array(LignePriorisation), nonClassees: z.array(LignePriorisation), autres: z.array(LignePriorisation),
+  brouillon: z.object({ id: DecisionId, generePar: z.literal('assistant').nullable(), ordre: z.array(IniId), declasses: z.array(ClasseDeclasse) }).nullable(),
+  evaluation: z.object({
+    ordre: z.array(IniId), declasses: z.array(ClasseDeclasse), depuisBrouillon: z.boolean(),
+    changements: z.array(z.object({
+      id: IniId, nature: z.enum(NATURES_CHANGEMENT),
+      avant: z.object({ priorite: Priorite, rang: z.number().int().nullable() }), apres: z.object({ priorite: Priorite, rang: z.number().int().nullable() }),
+    })),
+    alertes: z.array(z.object({ code: z.enum(ALERTES_CLASSEMENT), id: IniId, avec: IniId })),
+  }),
+  ordreWsjf: z.array(IniId),
+  decisionEnAttente: z.object({ id: DecisionId, statut: z.string() }).nullable(),
+  assistantActif: z.boolean(),
+})
+export const SortieResultatIaPriorisation = z.object({ decision: Objet.nullable(), mode: z.enum(['propose', 'indisponible']) })

@@ -306,6 +306,16 @@ const INITIATIVES: IniDef[] = [
   { id: 'INI-009', titre: 'Optimisation des licences CRM', statut: 'abandonnee', categorie: 'tactique', classement: 'tactique', porteur: PORTEUR.finance, sponsor: 'Direction financière', echeance: null, valides: 3, vise: [['G-08', 'contribue']], touche: [['APP-003', 'modifie']], regles: [], corps: '## Décision\n\nAbandonnée : le sujet a été traité dans le cadre du renouvellement du contrat.\n' },
   { id: 'INI-010', titre: 'Assistant IA pour le support', statut: 'brouillon', categorie: 'nouveau_produit', classement: 'hors_trajectoire', porteur: PORTEUR.si, sponsor: 'Direction du support', echeance: null, valides: 1, vise: [['G-10', 'contribue']], touche: [], regles: [['REG-DON-02', 'a_confirmer']], corps: '## Besoin\n\nExpérimenter un assistant IA pour répondre aux demandes de niveau 1.\n' },
 ]
+/** Priorité, rang et notes WSJF de démonstration (L4-E05) : un classement décidé par portefeuille, une P1 non classée, un brouillon de priorisation (DEC-011). */
+const PRIORITES_DEMO: Record<string, Record<string, unknown>> = {
+  'INI-001': { priorite: 'p1', rang: 1, wsjf: { valeurMetier: 8, urgence: 5, reductionRisque: 2, taille: 5 } },
+  'INI-006': { priorite: 'p1', wsjf: { valeurMetier: 5, urgence: 3, reductionRisque: 3, taille: 3 } },
+  'INI-003': { priorite: 'p1', rang: 1, wsjf: { valeurMetier: 5, urgence: 5, reductionRisque: 8, taille: 8 } },
+  'INI-002': { priorite: 'p1', rang: 2, wsjf: { valeurMetier: 8, urgence: 3, reductionRisque: 5, taille: 8 } },
+  'INI-004': { priorite: 'p1', rang: 1, wsjf: { valeurMetier: 8, urgence: 8, reductionRisque: 5, taille: 5 } },
+  'INI-007': { priorite: 'p2' },
+  'INI-008': { priorite: 'p2' },
+}
 const rattachement = (id: string): Record<string, unknown> => {
   const r = RATTACHEMENT[id]
   if (r === undefined) return {}
@@ -324,6 +334,7 @@ for (const d of INITIATIVES) {
     valeur: d.valeur ?? {}, corps: d.corps,
     validation: validationDepuisStatut(d.statut), ...(VALIDATION_INI[d.id] ?? {}),
     ...rattachement(d.id),
+    ...(PRIORITES_DEMO[d.id] ?? {}),
     liens: [
       ...d.vise.map(([cible, niveau]) => ({ type: 'vise', cible, niveau })),
       ...d.touche.map(([cible, nature]) => ({ type: 'touche', cible, nature })),
@@ -435,8 +446,12 @@ const decisionDuRegistre = (d: {
     typeInstance: null, portefeuille: d.portefeuille, dateDecision: null, validePar: null, trace: d.trace ?? [], taches: [], arbitrage: d.arbitrage ?? null, liens: d.liens, corps: d.corps,
   })
 decisionDuRegistre({
-  id: 'DEC-011', typeDecision: 'priorisation', titre: 'Classer les P1 du portefeuille Digital pour 2027', statut: 'brouillon', portefeuille: 'digital', liens: [],
-  corps: '## Contexte\n\nLe plafond de P1 du portefeuille est de cinq ; six initiatives le demandent.\n\n## Proposition\n\n_À rédiger._\n',
+  id: 'DEC-011', typeDecision: 'priorisation', titre: 'Priorisation digital · 2026-11-27', statut: 'brouillon', portefeuille: 'digital',
+  liens: [
+    { type: 'priorise', cible: 'INI-006', priorite: 'p1', rang: 1, prioriteAvant: 'p1', rangAvant: null },
+    { type: 'priorise', cible: 'INI-001', priorite: 'p1', rang: 2, prioriteAvant: 'p1', rangAvant: 1 },
+  ],
+  corps: '## Classement précédent (digital)\n\n1. INI-001 · Portail self-service distributeurs (rang 1)\n- INI-006 · Référentiel client unique (P1 non classée)\n\n## Classement proposé\n\n1. INI-006 · Référentiel client unique\n2. INI-001 · Portail self-service distributeurs\n\n## Changements\n\n- INI-006 · Référentiel client unique : classée au rang 1\n- INI-001 · Portail self-service distributeurs : descend du rang 1 au rang 2\n',
 })
 decisionDuRegistre({
   id: 'DEC-012', typeDecision: 'arbitrage', titre: 'Arbitrer le conflit entre le remplacement de l\'ERP et le portail distributeur', statut: 'soumise', portefeuille: 'digital',

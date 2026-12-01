@@ -10,6 +10,7 @@ import RoadmapSimplifiee from '~/components/roadmap/RoadmapSimplifiee.vue'
 import { lireErreurApi } from '~/utils/actions'
 import { partiesTrimestre, type InsightApi } from '~/utils/planification'
 import { estVueRoadmap, MATURITES, teintePortefeuille, type MaturiteApi, type VueRoadmapApi, type VueRoadmapEcran } from '~/utils/roadmap'
+import { PRIORITES, type PrioriteApi } from '~/utils/priorisation'
 import { selectionEnCorps, selectionEnRequete } from '~/utils/scenarios'
 import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
 
@@ -31,6 +32,7 @@ const choix = ref<Record<string, string>>({})
 const annee = ref<number | null>(null)
 const origine = ref('')
 const maturite = ref<MaturiteApi | ''>('')
+const priorite = ref<PrioriteApi | ''>('')
 const erreur = ref('')
 const info = ref('')
 const occupe = ref(false)
@@ -58,6 +60,7 @@ const requete = (): string => {
   if (annee.value !== null) p.set('annee', String(annee.value))
   if (origine.value !== '') p.set('origine', origine.value)
   if (maturite.value !== '') p.set('maturite', maturite.value)
+  if (priorite.value !== '') p.set('priorite', priorite.value)
   const q = p.toString()
   return q === '' ? 'roadmap/vues' : `roadmap/vues?${q}`
 }
@@ -89,13 +92,15 @@ onMounted(async () => {
   if (typeof o === 'string') origine.value = o
   const m = route.query['maturite']
   if (typeof m === 'string' && (MATURITES as readonly string[]).includes(m)) maturite.value = m as MaturiteApi
+  const pr = route.query['priorite']
+  if (typeof pr === 'string' && (PRIORITES as readonly string[]).includes(pr)) priorite.value = pr as PrioriteApi
   await charger()
 })
 
 const memoriserUrl = (): void => {
   try {
     const u = new URL(window.location.href)
-    for (const [cle, valeur] of [['vue', vueEcran.value], ['selection', composition.value === '' ? selectionEnRequete(choix.value) : ''], ['composition', composition.value], ['origine', origine.value], ['maturite', maturite.value]] as const) {
+    for (const [cle, valeur] of [['vue', vueEcran.value], ['selection', composition.value === '' ? selectionEnRequete(choix.value) : ''], ['composition', composition.value], ['origine', origine.value], ['maturite', maturite.value], ['priorite', priorite.value]] as const) {
       if (valeur === '') u.searchParams.delete(cle)
       else u.searchParams.set(cle, valeur)
     }
@@ -111,10 +116,10 @@ const choisir = (portefeuille: string, valeur: string): void => {
   choix.value = { ...choix.value, [portefeuille]: valeur }
   void charger()
 }
-watch([annee, origine, maturite], () => {
+watch([annee, origine, maturite, priorite], () => {
   const v = vue.value
   // Seul un changement de ce que l'utilisateur voit relance la lecture (la première lecture fixe l'année sans la relancer).
-  if (etat.value === 'pret' && v !== undefined && (annee.value !== v.fenetre.annee || origine.value !== (v.filtres.origine ?? '') || maturite.value !== (v.filtres.maturite ?? ''))) void charger()
+  if (etat.value === 'pret' && v !== undefined && (annee.value !== v.fenetre.annee || origine.value !== (v.filtres.origine ?? '') || maturite.value !== (v.filtres.maturite ?? '') || priorite.value !== (v.filtres.priorite ?? ''))) void charger()
 })
 
 const comparer = async (): Promise<void> => {
@@ -149,6 +154,7 @@ const exporter = async (): Promise<void> => {
     const corps: Record<string, unknown> = { selection: selectionEnCorps(Object.fromEntries(vue.value.selection.map((s) => [s.portefeuille, s.choix]))), annee: vue.value.fenetre.annee }
     if (origine.value !== '') corps['origine'] = origine.value
     if (maturite.value !== '') corps['maturite'] = maturite.value
+    if (priorite.value !== '') corps['priorite'] = priorite.value
     const f = await api.ecrire<{ nom: string; type: string; contenuBase64: string }>('commandes/exporterRoadmap', 'POST', corps)
     declencherTelechargement(f.nom, f.type, octetsDepuisBase64(f.contenuBase64))
     info.value = t('roadmap.actions.export_fait', { nom: f.nom })
@@ -164,7 +170,7 @@ const origines = computed(() => parametrage.value.origines)
 const libelleOrigine = (code: string): string => (te(`code.origine.${code}`) ? t(`code.origine.${code}`) : code)
 const alertesChoix = computed(() => (vue.value?.bandes ?? []).filter((b) => b.alerte !== null).map((b) => t('roadmap.composition.choix_invalide', { portefeuille: libelle(b.portefeuille) })))
 const horsFenetre = computed(() => (vue.value?.bandes ?? []).reduce((s, b) => s + b.horsFenetre, 0))
-const filtre = computed(() => vue.value !== undefined && (vue.value.filtres.origine !== null || vue.value.filtres.maturite !== null))
+const filtre = computed(() => vue.value !== undefined && (vue.value.filtres.origine !== null || vue.value.filtres.maturite !== null || vue.value.filtres.priorite !== null))
 const insights = computed(() => (vue.value === undefined ? { bandeau: [], lecture: [] } : vueEcran.value === 'dependances' ? vue.value.insights.dependances : vue.value.insights.simplifiee))
 /** La phrase « X est au centre » se lit sous la matrice des flux, pas dans la lecture. */
 const phraseCentre = computed<InsightApi | null>(() => vue.value?.insights.dependances.lecture.find((i) => i.code === 'flux_centre') ?? null)
@@ -222,6 +228,20 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
             :key="m"
             :value="m"
           >{{ t('roadmap.filtres.maturite_une', { maturite: t(`roadmap.maturite.${m}`) }) }}</option>
+        </select>
+      </label>
+      <label class="champ">
+        <span class="sr-only">{{ t('roadmap.filtres.priorite') }}</span>
+        <select
+          v-model="priorite"
+          class="selecteur"
+        >
+          <option value="">{{ t('roadmap.filtres.priorite_toutes') }}</option>
+          <option
+            v-for="pr in PRIORITES"
+            :key="pr"
+            :value="pr"
+          >{{ t('roadmap.filtres.priorite_une', { priorite: t(`priorisation.court.${pr}`) }) }}</option>
         </select>
       </label>
       <span class="espace" />

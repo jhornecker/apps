@@ -17,7 +17,7 @@ import {
 const i18n = creerI18n()
 const T = ['2027-T1', '2027-T2', '2027-T3', '2027-T4', '2028-T1', '2028-T2', '2028-T3', '2028-T4']
 const bloc = (initiative: string, debut: string, duree: number, extra: object = {}) => ({
-  initiative, titre: `Titre ${initiative}`, origine: 'metier', debut, duree, fin: debut, souhaite: null, ligne: 0, lots: [{ cle: initiative, debut, duree }], alertes: [], nonTenu: null, horsFenetre: false, ...extra,
+  initiative, titre: `Titre ${initiative}`, origine: 'metier', priorite: 'p1' as const, rang: 1, debut, duree, fin: debut, souhaite: null, ligne: 0, lots: [{ cle: initiative, debut, duree }], alertes: [], nonTenu: null, horsFenetre: false, ...extra,
 })
 const vue = (surcharge: Partial<VuePlanificationApi> = {}): VuePlanificationApi => ({
   scenario: { id: 'SCN-001', titre: 'lissé', statut: 'brouillon', portefeuille: 'digital', eluPar: null },
@@ -25,7 +25,7 @@ const vue = (surcharge: Partial<VuePlanificationApi> = {}): VuePlanificationApi 
   fenetre: { annee: 2027, trimestres: T, annees: [2026, 2027, 2028, 2029] },
   initiatives: [bloc('INI-001', '2027-T1', 2, { fin: '2027-T2' }), bloc('INI-002', '2027-T3', 1, { ligne: 1, nonTenu: 'rouge' })],
   lots: [], lignes: 2,
-  bac: [{ cle: 'INI-003', initiative: 'INI-003', titreInitiative: 'Chatbot', titreLot: null, implicite: true, origine: 'metier', souhaite: '2027-T2', duree: 1 }],
+  bac: [{ cle: 'INI-003', initiative: 'INI-003', titreInitiative: 'Chatbot', titreLot: null, implicite: true, origine: 'metier', priorite: 'p3', rang: null, souhaite: '2027-T2', duree: 1 }],
   occupation: { initiatives: { enParallele: [1, 1, 1, 0, 0, 0, 0, 0], livraisons: [0, 1, 1, 0, 0, 0, 0, 0] }, lots: { enParallele: [], livraisons: [] } },
   insights: {
     bandeau: [{ code: 'placees', ton: 'neutre', params: { placees: 2, total: 3 } }, { code: 'dependances_non_tenues', ton: 'alerte', params: { n: 1 } }],
@@ -194,7 +194,7 @@ describe('TimelineSimplifiee : glisser-déposer et alternative clavier', () => {
 describe('BacPlanification', () => {
   beforeEach(() => { vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => rect(800) as DOMRect) })
   afterEach(() => { vi.restoreAllMocks() })
-  const carte = (extra: Partial<CarteBacApi> = {}): CarteBacApi => ({ cle: 'INI-003', initiative: 'INI-003', titreInitiative: 'Chatbot', titreLot: null, implicite: true, origine: 'metier', souhaite: '2027-T2', duree: 1, ...extra })
+  const carte = (extra: Partial<CarteBacApi> = {}): CarteBacApi => ({ cle: 'INI-003', initiative: 'INI-003', titreInitiative: 'Chatbot', titreLot: null, implicite: true, origine: 'metier', priorite: 'p3', rang: null, souhaite: '2027-T2', duree: 1, ...extra })
   const zone = document.createElement('div')
   const props = (extra: object = {}) => ({ cartes: [carte()], origines: ['metier'], trimestres: T, modifiable: true, zone: () => zone, ...extra })
 

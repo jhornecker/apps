@@ -30,7 +30,10 @@
     "maturite": "Maturité du chiffrage",
     "maturite_toutes": "Maturité : toutes",
     "maturite_une": "Maturité : {maturite}",
-    "affichees": "{affichees} initiative affichée sur {total} : les filtres ne changent pas la lecture de la roadmap. | {affichees} initiatives affichées sur {total} : les filtres ne changent pas la lecture de la roadmap."
+    "affichees": "{affichees} initiative affichée sur {total} : les filtres ne changent pas la lecture de la roadmap. | {affichees} initiatives affichées sur {total} : les filtres ne changent pas la lecture de la roadmap.",
+    "priorite": "Priorité",
+    "priorite_toutes": "Priorité : toutes",
+    "priorite_une": "Priorité : {priorite}"
   },
   "maturite": {
     "indicative": "indicative",
@@ -154,7 +157,8 @@
     "noeud": "{initiative} {titre} est un nœud : {correspondances} correspondance(s), dont {nonTenues} non tenue(s), et {adherences} adhérence(s). Le décaler touche {portefeuilles} portefeuille(s).",
     "flux_centre_deux": "{portefeuille} est au centre : il attend {attend} et {attendu} l'attend.",
     "flux_centre_attend": "{portefeuille} attend {attend}.",
-    "flux_centre_attendu": "{portefeuille} est attendu par {attendu}."
+    "flux_centre_attendu": "{portefeuille} est attendu par {attendu}.",
+    "p1": "{total} P1 dont {m} démarre au {trimestre} | {total} P1 dont {m} démarrent au {trimestre}"
   },
   "glyphe": {
     "nontenu": "⛓",

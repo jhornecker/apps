@@ -400,8 +400,61 @@ export const etapeDependances: EtapeMigration = {
   },
 }
 
-/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E08 `scenarios_reference`, L4-E10 `validation`, L4-E02 `dependances`. */
-export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeInitiatives, etapeDecisionsEtInstances, etapeScenariosReference, etapeValidation, etapeDependances]
+/** Clés ajoutées à l'initiative par L4-E05 : un fichier qui en manque une est réécrit une fois. */
+const CLES_PRIORISATION = ['priorite', 'rang', 'wsjf'] as const
+
+/**
+ * L4-E05 : l'initiative reçoit sa priorité (`p3` : un fichier d'avant n'invente aucune P1, donc aucune inflation du plafond), son rang
+ * (nul) et ses notes WSJF (nulles), rendus explicites. Rien n'est supprimé ni corrigé : un rang jamais écrit par une décision n'est pas
+ * inventé (une P1 sans rang est un état normal : « P1 non classée »), un rang porté par une non-P1 est signalé `a_saisir` (`rang_hors_p1`)
+ * et l'écran d'arbitrage le montre. Idempotente (un fichier qui a toutes les clés est ignoré), jamais d'écrasement d'une priorité ou d'un rang
+ * déjà saisis, à blanc rien n'est écrit.
+ */
+export const etapePriorisation: EtapeMigration = {
+  code: 'priorisation',
+  appliquer: async ({ racine, depot, aBlanc, auteur }) => {
+    const etape = 'priorisation'
+    const dossier = sousRacine(racine, 'initiatives')
+    if (dossier === null) throw new Error('chemin_refuse')
+    const entrees: EntreeJournal[] = []
+    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort()
+    for (const nom of noms) {
+      const id = IniId.safeParse(NOM_INITIATIVE.exec(nom)?.[1])
+      if (!id.success) continue
+      const chemin = sousRacine(racine, 'initiatives', nom)
+      if (chemin === null || !(await lstat(chemin)).isFile()) {
+        entrees.push({ etape, id: id.data, action: 'erreur', detail: 'lien_symbolique' })
+        continue
+      }
+      const texte = await readFile(chemin, 'utf8')
+      const brut = entete(texte)
+      const lu = analyser(texte)
+      if (brut === null || !lu.ok || lu.valeur.type !== 'initiative') {
+        entrees.push({ etape, id: id.data, action: 'erreur', detail: brut === null ? 'en_tete_illisible' : 'schema_invalide' })
+        continue
+      }
+      const ini = lu.valeur
+      if (ini.priorite !== 'p1' && ini.rang !== null) entrees.push({ etape, id: id.data, action: 'a_saisir', detail: 'rang_hors_p1' })
+      const manquantes = CLES_PRIORISATION.filter((c) => !(c in brut))
+      if (manquantes.length === 0) {
+        entrees.push({ etape, id: id.data, action: 'ignore', detail: 'deja_migree' })
+        continue
+      }
+      if (!aBlanc) {
+        const ecrit = await depot.ecrire(ini, auteur)
+        if (!ecrit.ok) {
+          entrees.push({ etape, id: id.data, action: 'erreur', detail: ecrit.erreur.code })
+          continue
+        }
+      }
+      entrees.push({ etape, id: id.data, action: 'modifie', detail: `priorite:${ini.priorite} cles_ajoutees:${manquantes.join(',')}` })
+    }
+    return entrees
+  },
+}
+
+/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E08 `scenarios_reference`, L4-E10 `validation`, L4-E02 `dependances`, L4-E05 `priorisation`. */
+export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeInitiatives, etapeDecisionsEtInstances, etapeScenariosReference, etapeValidation, etapeDependances, etapePriorisation]
 
 const resumer = (entrees: readonly EntreeJournal[]): Record<ActionJournal, number> =>
   Object.fromEntries(ACTIONS_JOURNAL.map((a) => [a, entrees.filter((e) => e.action === a).length])) as Record<ActionJournal, number>

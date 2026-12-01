@@ -70,6 +70,7 @@ export const CODES_INSIGHT = [
   'pic_parallele', 'pic_livraisons', 'trou',
   'chaines_critiques', 'point_de_passage', 'lots_ranges', 'lots_en_parallele',
   // Roadmap (L4-E09)
+  'p1_demarrees', 'p1_non_placees', 'roadmap_p1',
   'roadmap_initiatives', 'roadmap_non_tenues', 'roadmap_non_arbitres', 'roadmap_attend', 'roadmap_demarrages', 'roadmap_portefeuille_coherent',
   'correspondances', 'correspondances_non_tenues', 'noeuds', 'flux_tenu', 'noeud', 'flux_centre',
 ] as const
@@ -137,6 +138,8 @@ export type EntreeInsightsSimplifies = {
   readonly dependancesNonTenues: number
   readonly adherencesAQualifier: number
   readonly chevauchements: readonly Chevauchement[]
+  /** P1 du portefeuille (L4-E05) : leur nombre et le début de celles qui sont placées ; absent : insight non calculé. */
+  readonly p1?: { readonly total: number; readonly debuts: readonly Trimestre[] }
 }
 
 /**
@@ -152,6 +155,12 @@ export const insightsSimplifies = (e: EntreeInsightsSimplifies): { readonly band
   const premier = e.chevauchements[0]
   if (premier !== undefined) {
     bandeau.push({ code: 'adherence_chevauchement', ton: 'info', params: { n: e.chevauchements.length, a: premier.a, b: premier.b, trimestre: premier.trimestre, elements: premier.elements } })
+  }
+  // « P1 toutes démarrées au plus tard au T » quand chaque P1 est placée ; sinon le nombre de P1 non placées (alerte, jamais un refus).
+  if (e.p1 !== undefined && e.p1.total > 0) {
+    const dernier = e.p1.debuts.toSorted((a, b) => indexDe(b) - indexDe(a))[0]
+    if (e.p1.debuts.length >= e.p1.total && dernier !== undefined) bandeau.push({ code: 'p1_demarrees', ton: 'ok', params: { n: e.p1.total, trimestre: dernier } })
+    else bandeau.push({ code: 'p1_non_placees', ton: 'alerte', params: { n: e.p1.total - e.p1.debuts.length, total: e.p1.total } })
   }
   const fin = e.unites.map((u) => indexDe(u.debut) + u.duree - 1).sort((a, b) => b - a)[0]
   if (fin !== undefined) bandeau.push({ code: 'fin_du_plan', ton: 'neutre', params: { trimestre: trimestreDe(fin) } })
