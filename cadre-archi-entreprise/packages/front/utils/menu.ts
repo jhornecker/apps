@@ -4,9 +4,9 @@ export type SourceBadge = 'initiativesEnInstruction' | 'gapsSansInitiative' | 'd
 export type Rubrique = {
   readonly cle: string
   readonly route: string
-  readonly groupe: 'principal' | 'extension' | 'configuration'
+  readonly groupe: 'principal' | 'extension' | 'extension_capacite' | 'configuration'
   /** Rubrique d'une extension : absente du menu (et de tout écran) tant qu'elle est inactive. */
-  readonly extension?: 'architecture'
+  readonly extension?: 'architecture' | 'capacite'
   readonly badge?: SourceBadge
 }
 
@@ -27,6 +27,8 @@ export const RUBRIQUES: readonly Rubrique[] = [
   { cle: 'regles', route: '/regles', groupe: 'extension', extension: 'architecture', badge: 'reglesActives' },
   { cle: 'enjeux', route: '/enjeux', groupe: 'extension', extension: 'architecture' },
   { cle: 'capacites', route: '/capacites', groupe: 'extension', extension: 'architecture' },
+  // Extension Capacité (L5-E01), sous son propre titre : rien n'apparaît tant qu'elle est inactive.
+  { cle: 'capacite', route: '/capacite', groupe: 'extension_capacite', extension: 'capacite' },
   { cle: 'import', route: '/import', groupe: 'configuration' },
   { cle: 'parametrage', route: '/parametrage', groupe: 'configuration' },
 ]
