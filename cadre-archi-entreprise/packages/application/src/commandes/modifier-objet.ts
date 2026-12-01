@@ -36,8 +36,12 @@ export const roleSurObjet = (objet: Objet, utilisateur: Utilisateur): boolean =>
  * propriété, statut final). Pure ; partagée avec `LireFiche`, qui la rend au front. Pour `regle` et `application`, la liste est
  * celle du formulaire : l'écriture passe par leurs commandes dédiées, qui contrôlent le rôle (architecte).
  */
-export const champsModifiablesPour = (objet: Objet, utilisateur: Utilisateur): readonly string[] =>
-  roleSurObjet(objet, utilisateur) ? champsModifiablesDansEtat(objet.type, objet.statut) : []
+export const champsModifiablesPour = (objet: Objet, utilisateur: Utilisateur): readonly string[] => {
+  if (!roleSurObjet(objet, utilisateur)) return []
+  const champs = champsModifiablesDansEtat(objet.type, objet.statut)
+  // Avec des lots, la taille de l'initiative est la somme de leurs durées : elle ne se saisit plus (on règle les lots).
+  return objet.type === 'initiative' && objet.lots.length > 0 ? champs.filter((c) => c !== 'dureeTrimestres') : champs
+}
 
 
 /**
@@ -84,6 +88,7 @@ export const modifierObjet =
       // Un ADR décidé : le texte seulement. Un champ interdit dans cet état est refusé comme un champ hors liste blanche.
       const permisIci = new Set(champsModifiablesDansEtat(type, objet.statut))
       for (const nom of noms) if (!permisIci.has(nom)) return err(validation(nom, 'champ_non_modifiable'))
+      if (objet.type === 'initiative' && objet.lots.length > 0 && noms.includes('dureeTrimestres')) return err(validation('dureeTrimestres', 'derive_des_lots'))
       if (entree.empreinte !== undefined && entree.empreinte !== empreinteObjet(objet)) return err({ code: 'conflit_modification', id: objet.id })
 
       const fusion = { ...objet, ...entree.champs }

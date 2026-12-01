@@ -1,4 +1,4 @@
-import { lotDeInitiative, type InitiativeScenario, placementVersPremierLot, sansPlacements, type IniId, type Initiative, type Scenario } from '@cadre/domaine'
+import { lotDeInitiative, type InitiativeScenario, placementVersPremierLot, recaleInitiative, sansPlacements, type IniId, type Initiative, type Scenario } from '@cadre/domaine'
 import { ecrireObjet, preparer, type DepsEcriture } from './commun.ts'
 
 /** Scénarios dont les placements peuvent suivre l'initiative : tous sauf les archives (historiques). */
@@ -34,14 +34,20 @@ export const synchroniserLots = async (deps: DepsEcriture, auteur: string, avant
   const restants = new Set(apres.lots.map((l) => l.id as string))
   const retires = avant.lots.filter((l) => !restants.has(l.id)).map((l) => l.id as string)
   const premier = avant.lots.length === 0 ? apres.lots[0]?.id : undefined
-  if (premier === undefined && retires.length === 0) return
+  // Durées, statuts et ordre des lots : un réglage de durée ne change ni les ID ni leur nombre, mais décale les lots suivants.
+  const signature = (i: Initiative): string => i.lots.map((l) => `${l.id}:${String(l.dureeTrimestres)}:${l.statut}`).join('|')
+  if (premier === undefined && retires.length === 0 && signature(avant) === signature(apres)) return
+  const vue = versInitiativeScenario(apres)
   await synchroniserScenarios(
     deps,
     auteur,
     () => true,
     (s) => {
       const suivi = premier === undefined ? s : placementVersPremierLot(s, apres.id, premier)
-      return retires.length === 0 ? suivi : sansPlacements(suivi, (lot) => retires.includes(lot))
+      const sans = retires.length === 0 ? suivi : sansPlacements(suivi, (lot) => retires.includes(lot))
+      // Les lots de l'initiative se suivent dans chaque scénario où elle est placée : sa durée se répercute partout (planification, roadmap).
+      // Le premier lot reste tel que placé : il hérite du placement du lot implicite, sans être recalé.
+      return premier !== undefined && apres.lots.length === 1 ? sans : recaleInitiative(sans, vue)
     },
   )
 }

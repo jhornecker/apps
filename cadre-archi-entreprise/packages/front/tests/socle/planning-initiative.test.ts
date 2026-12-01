@@ -25,15 +25,15 @@ describe('planning d\'une initiative', () => {
     expect([f[0], f[7]]).toEqual(['2027-T1', '2028-T4'])
   })
 
-  it('les lots se succèdent : taille du lot, sinon de l\'initiative, sinon un trimestre', () => {
-    const s = sequenceLots([lot('L1', null), lot('L2', 2), lot('L3', null)], '2027-T1', 1)
+  it('les lots se succèdent : taille du lot, sinon un trimestre (la taille de l\'initiative est leur somme)', () => {
+    const s = sequenceLots([lot('L1', null), lot('L2', 2), lot('L3', null)], '2027-T1')
     expect(s.map((x) => [x.id, x.debut, x.duree, x.fin])).toEqual([['L1', '2027-T1', 1, '2027-T1'], ['L2', '2027-T2', 2, '2027-T3'], ['L3', '2027-T4', 1, '2027-T4']])
-    expect(sequenceLots([lot('L1', null), lot('L2', null)], '2027-T4', 3).map((x) => x.debut)).toEqual(['2027-T4', '2028-T3'])
-    expect(sequenceLots([], '2027-T1', null)).toEqual([])
+    expect(sequenceLots([lot('L1', 3), lot('L2', null)], '2027-T4').map((x) => x.debut)).toEqual(['2027-T4', '2028-T3'])
+    expect(sequenceLots([], '2027-T1')).toEqual([])
   })
 
   it('l\'enveloppe va du début du premier lot à la fin du dernier ; rien sans lot', () => {
-    expect(enveloppe(sequenceLots([lot('L1', 1), lot('L2', 2)], '2027-T1', null))).toEqual({ debut: '2027-T1', duree: 3, fin: '2027-T3' })
+    expect(enveloppe(sequenceLots([lot('L1', 1), lot('L2', 2)], '2027-T1'))).toEqual({ debut: '2027-T1', duree: 3, fin: '2027-T3' })
     expect(enveloppe([])).toBeNull()
   })
 
@@ -80,7 +80,7 @@ describe('OngletPlanning', () => {
     vi.stubGlobal('useApi', () => ({ lire: async (c: string) => (c.endsWith('/lots') ? lots : c === 'objets/INI-004' ? { objet: { dateSouhaitee: '2027-T1', dureeTrimestres: 2, lots: [] } } : donneesDeps), ecrire }))
     for (const [nom, f] of Object.entries({ computed, onMounted, ref, watch })) vi.stubGlobal(nom, f)
     const IdLink = defineComponent({ props: { id: { type: String, required: true } }, setup: (p) => () => h('a', p.id) })
-    const w = mount(Onglet, { props: { id: 'INI-001', depart: '2027-T1', dureeInitiative: 1 }, global: { plugins: [creerI18n()], components: { Carte, Pill, EtatVide, IdLink }, stubs: { Chargement: true, Erreur: true, FormulaireDependance: true } } })
+    const w = mount(Onglet, { props: { id: 'INI-001', depart: '2027-T1' }, global: { plugins: [creerI18n()], components: { Carte, Pill, EtatVide, IdLink }, stubs: { Chargement: true, Erreur: true, FormulaireDependance: true } } })
     await flushPromises()
     await flushPromises()
     return { w, ecrire, flushPromises }
@@ -195,8 +195,8 @@ describe('estimation et redimensionnement', () => {
 
   it('période estimée : un lot, l\'initiative entière, ou un seul bloc sans lot', () => {
     const b = lireBrutInitiative({ dateSouhaitee: '2027-T1', dureeTrimestres: 2, lots: [{ id: 'INI-004-L1', dureeTrimestres: 1 }, { id: 'INI-004-L2', dureeTrimestres: null }] })
-    expect(periodeEstimee(b, 'INI-004-L2', '2026-12-01')).toEqual({ debut: '2027-T2', fin: '2027-T3' })
-    expect(periodeEstimee(b, 'INI-004', '2026-12-01')).toEqual({ debut: '2027-T1', fin: '2027-T3' })
+    expect(periodeEstimee(b, 'INI-004-L2', '2026-12-01')).toEqual({ debut: '2027-T2', fin: '2027-T2' })
+    expect(periodeEstimee(b, 'INI-004', '2026-12-01')).toEqual({ debut: '2027-T1', fin: '2027-T2' })
     expect(periodeEstimee(lireBrutInitiative({ dateSouhaitee: null, dureeTrimestres: 3 }), 'INI-009', '2026-12-01')).toEqual({ debut: '2026-T4', fin: '2027-T2' })
     expect(dureeDePeriode({ debut: '2027-T2', fin: '2027-T3' })).toBe(2)
   })

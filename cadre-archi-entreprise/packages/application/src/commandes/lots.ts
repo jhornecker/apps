@@ -1,5 +1,5 @@
 import {
-  DureeTrimestres, err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, typeDepuisId, verifierTransitionLot,
+  dureeDesLots, DureeTrimestres, err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, typeDepuisId, verifierTransitionLot,
   type IniId, type Initiative, type LotInitiative, type ObjetId, type Result, type StatutLot,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
@@ -37,7 +37,9 @@ const modifierLots = async (
     if (!final.ok) return final
     const modifiee = await transformer(lue.valeur)
     if (!modifiee.ok) return modifiee
-    const prepare = await preparer(deps, modifiee.valeur, utilisateur.id)
+    // Avec des lots, la taille de l'initiative est la somme de leurs durées : elle suit chaque ajout, réglage ou abandon de lot.
+    const somme = dureeDesLots(modifiee.valeur.lots)
+    const prepare = await preparer(deps, somme === null ? modifiee.valeur : { ...modifiee.valeur, dureeTrimestres: somme }, utilisateur.id)
     if (!prepare.ok) return prepare
     const verifies = await verifierCibles(deps, lue.valeur, prepare.valeur as Initiative)
     if (!verifies.ok) return verifies
@@ -112,7 +114,9 @@ export const ajouterLot =
     const duree = DureeTrimestres.nullable().safeParse(entree.dureeTrimestres ?? null)
     if (!duree.success) return err(validation('dureeTrimestres', 'valeur_invalide'))
     return modifierLots(deps, 'ajouterLot', entree.initiative, (i) => {
-      const lot = { id: idLotSuivant(i), titre: entree.titre, statut: statutInitialLot(i), livrables: entree.livrables ?? null, dureeTrimestres: duree.data, liens: liens.data }
+      // Le premier lot reprend la taille de l'initiative (elle ne change donc pas tant que l'on n'en ajoute pas d'autre).
+      const dureeLot = duree.data ?? (i.lots.length === 0 ? i.dureeTrimestres : null)
+      const lot = { id: idLotSuivant(i), titre: entree.titre, statut: statutInitialLot(i), livrables: entree.livrables ?? null, dureeTrimestres: dureeLot, liens: liens.data }
       return ok({ ...i, lots: [...i.lots, lot], compteurLots: i.compteurLots + 1 } as Initiative)
     })
   }

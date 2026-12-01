@@ -240,7 +240,6 @@ const type = computed(() => typeDeId(id.value))
         v-else-if="onglet === 'planning' && fiche.type === 'initiative'"
         :id="fiche.id"
         :depart="typeof fiche.brut['dateSouhaitee'] === 'string' ? fiche.brut['dateSouhaitee'] : null"
-        :duree-initiative="typeof fiche.brut['dureeTrimestres'] === 'number' ? fiche.brut['dureeTrimestres'] : null"
       />
       <OngletValidation
         v-else-if="onglet === 'validation' && fiche.type === 'initiative'"

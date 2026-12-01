@@ -3,7 +3,7 @@ import type { DependanceApi, NoeudDependancesApi } from '~/utils/dependances'
 
 /**
  * Planning d'une initiative (onglet « Planning ») : les lots se **succèdent** dans l'ordre, chacun pour sa taille en trimestres
- * (celle du lot, sinon celle de l'initiative, sinon un trimestre), à partir de la date souhaitée de l'initiative (à défaut le trimestre
+ * (celle du lot, sinon un trimestre), à partir de la date souhaitée de l'initiative (à défaut le trimestre
  * courant). Aucune date de scénario ici : c'est une lecture d'ordre et de durée, jamais un engagement. Fonctions pures.
  */
 export const DUREE_PAR_DEFAUT = 1
@@ -52,11 +52,14 @@ export const anneesDisponibles = (depart: string, lots: readonly { debut: string
 export type LotEntree = { id: string; titre: string; statut: string; dureeTrimestres: number | null }
 export type LotPlace = { id: string; titre: string; statut: string; debut: string; duree: number; fin: string }
 
-/** Les lots dans l'ordre reçu, mis bout à bout : chacun commence le trimestre qui suit la fin du précédent. */
-export const sequenceLots = (lots: readonly LotEntree[], depart: string, dureeInitiative: number | null): readonly LotPlace[] => {
+/**
+ * Les lots dans l'ordre reçu, mis bout à bout : chacun commence le trimestre qui suit la fin du précédent. Un lot sans taille vaut un trimestre ;
+ * la taille de l'initiative est la somme de ses lots (règle du serveur : elle ne sert plus de valeur par défaut aux lots).
+ */
+export const sequenceLots = (lots: readonly LotEntree[], depart: string): readonly LotPlace[] => {
   let courant = indexTrimestre(depart)
   return lots.map((l) => {
-    const duree = l.dureeTrimestres ?? dureeInitiative ?? DUREE_PAR_DEFAUT
+    const duree = l.dureeTrimestres ?? DUREE_PAR_DEFAUT
     const place = { id: l.id, titre: l.titre, statut: l.statut, debut: trimestreDepuisIndex(courant), duree, fin: trimestreDepuisIndex(courant + duree - 1) }
     courant += duree
     return place
@@ -144,7 +147,7 @@ export const lireBrutInitiative = (brut: unknown): BrutInitiative => {
 export const periodeEstimee = (brut: BrutInitiative, cle: string, aujourdhui: string): { debut: string; fin: string } | null => {
   const depart = departPlanning(brut.dateSouhaitee, aujourdhui)
   if (brut.lots.length === 0) return { debut: depart, fin: trimestreDepuisIndex(indexTrimestre(depart) + (brut.dureeTrimestres ?? DUREE_PAR_DEFAUT) - 1) }
-  const sequence = sequenceLots(brut.lots, depart, brut.dureeTrimestres)
+  const sequence = sequenceLots(brut.lots, depart)
   const lot = sequence.find((l) => l.id === cle)
   if (lot !== undefined) return { debut: lot.debut, fin: lot.fin }
   const e = enveloppe(sequence)

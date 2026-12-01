@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  alertesScenario, elireScenario, erreursScenario, idScenarioReference, lotDeInitiative, lotsAPlacer, lotsDuPortefeuille, placementsParLot, placementsSouhaites,
+  alertesScenario, elireScenario, erreursScenario, idScenarioReference, lotDeInitiative, lotsAPlacer, lotsDuPortefeuille, placementsParLot, placementsSouhaites, recaleInitiative, dureeDesLots,
   placementVersPremierLot, placementsModifiables, sansPlacements, scenariosElus, trimestreDeDate, consoliderInitiative, statutsDirects, verifierTransition,
   Scenario, type InitiativeScenario, type DecisionId, type IniId, type LotIniId,
 } from '../src/index.ts'
@@ -62,19 +62,35 @@ describe('lots à placer, bac et placements souhaités', () => {
     expect(lotsAPlacer(scenario({ placements: [] }), INITIATIVES)).toHaveLength(4)
   })
 
-  it('« depuis les dates souhaitées » pose chaque lot au trimestre souhaité, un trimestre, et laisse sans date au bac', () => {
+  it('« depuis les dates souhaitées » met les lots à la suite à partir du trimestre souhaité, et laisse sans date au bac', () => {
     expect(placementsSouhaites(INITIATIVES, 'digital')).toEqual([
       { lot: 'INI-009-L1', debut: '2027-T3', duree: 1 },
-      { lot: 'INI-009-L2', debut: '2027-T3', duree: 1 },
+      { lot: 'INI-009-L2', debut: '2027-T4', duree: 1 },
       { lot: 'INI-012', debut: '2027-T1', duree: 1 },
     ])
     expect(placementsSouhaites(INITIATIVES, 'inconnu')).toEqual([])
   })
 
-  it('la durée proposée est la taille du lot, sinon celle de l\'initiative, sinon un trimestre', () => {
+  it('les lots se suivent à partir de la date souhaitée, chacun pour sa durée (un trimestre sans taille) ; l\'initiative sans lot garde la sienne', () => {
     const lots = [{ ...lot('INI-050-L1'), dureeTrimestres: 3 }, lot('INI-050-L2')]
-    const placements = placementsSouhaites([ini('INI-050', { dateSouhaitee: '2027-T1', dureeTrimestres: 2, lots }), ini('INI-051', { dateSouhaitee: '2027-T2' })], 'digital')
-    expect(placements.map((p) => [p.lot, p.duree])).toEqual([['INI-050-L1', 3], ['INI-050-L2', 2], ['INI-051', 1]])
+    const placements = placementsSouhaites([ini('INI-050', { dateSouhaitee: '2027-T1', dureeTrimestres: 2, lots }), ini('INI-051', { dateSouhaitee: '2027-T2', dureeTrimestres: 2 })], 'digital')
+    expect(placements.map((p) => [p.lot, p.debut, p.duree])).toEqual([['INI-050-L1', '2027-T1', 3], ['INI-050-L2', '2027-T4', 1], ['INI-051', '2027-T2', 2]])
+  })
+
+  it('durée d\'une initiative à lots : la somme de ses lots (un trimestre sans taille, un lot abandonné ne compte plus)', () => {
+    expect(dureeDesLots([])).toBeNull()
+    expect(dureeDesLots([{ statut: 'a_planifier', dureeTrimestres: 2 }, { statut: 'en_cours', dureeTrimestres: null }, { statut: 'abandonne', dureeTrimestres: 5 }])).toBe(3)
+    expect(dureeDesLots([{ statut: 'abandonne', dureeTrimestres: 5 }])).toBeNull()
+  })
+
+  it('recalage : dans un scénario où l\'initiative est placée, ses lots se suivent depuis son plus ancien placement ; un lot ajouté se place à la suite', () => {
+    const lots = [{ ...lot('INI-050-L1'), dureeTrimestres: 2 }, { ...lot('INI-050-L2'), dureeTrimestres: 4 }]
+    const initiative = ini('INI-050', { lots })
+    const scenario = { placements: [{ lot: 'INI-050-L1' as LotIniId, debut: '2027-T2', duree: 2 }, { lot: 'INI-099' as LotIniId, debut: '2027-T1', duree: 1 }] }
+    const r = recaleInitiative(scenario, initiative)
+    expect(r.placements.map((p) => [p.lot, p.debut, p.duree])).toEqual([['INI-099', '2027-T1', 1], ['INI-050-L1', '2027-T2', 2], ['INI-050-L2', '2027-T4', 4]])
+    expect(recaleInitiative(r, initiative), 'idempotent : même objet').toBe(r)
+    expect(recaleInitiative({ placements: [{ lot: 'INI-099' as LotIniId, debut: '2027-T1', duree: 1 }] }, initiative), 'aucun lot placé : rien ne change').toEqual({ placements: [{ lot: 'INI-099', debut: '2027-T1', duree: 1 }] })
   })
 
   it('une date souhaitée d’un format inconnu laisse le lot au bac', () => {

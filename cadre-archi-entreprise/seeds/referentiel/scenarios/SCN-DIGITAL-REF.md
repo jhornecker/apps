@@ -8,7 +8,7 @@ placements:
     debut: 2027-T2
     duree: 1
   - lot: INI-001-L2
-    debut: 2027-T2
+    debut: 2027-T3
     duree: 1
   - lot: INI-006
     debut: 2028-T1

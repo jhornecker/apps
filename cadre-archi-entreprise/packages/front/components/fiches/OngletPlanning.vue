@@ -21,7 +21,7 @@ import {
  * « Lier un autre projet » puis un clic sur la cible crée le lien. C'est une lecture d'ordre et de durée : les dates de scénario restent
  * celles de la planification. Tout est calculé par le serveur ou par `utils/planning-initiative.ts` ; ce composant dessine.
  */
-const props = defineProps<{ id: string; depart: string | null; dureeInitiative: number | null }>()
+const props = defineProps<{ id: string; depart: string | null }>()
 const { t, te } = useI18n()
 const api = useApi()
 
@@ -95,7 +95,7 @@ const lignes = computed(() => lignesExternes(externes.value).map((x) => ({ ...x,
 /** Durée en cours de réglage (tirage du bord) par lot : les lots suivants se décalent en direct. */
 const apercu = ref<Record<string, number>>({})
 const placement = computed(() =>
-  sequenceLots((lots.value?.lots ?? []).map((l) => ({ id: l.id, titre: l.titre, statut: l.statut, dureeTrimestres: apercu.value[l.id] ?? l.dureeTrimestres })), depart.value, props.dureeInitiative),
+  sequenceLots((lots.value?.lots ?? []).map((l) => ({ id: l.id, titre: l.titre, statut: l.statut, dureeTrimestres: apercu.value[l.id] ?? l.dureeTrimestres })), depart.value),
 )
 const englobe = computed(() => enveloppe(placement.value))
 const annees = computed(() => anneesDisponibles(depart.value, placement.value, lignes.value.map((x) => ({ periode: x.periodeAffichee }))))

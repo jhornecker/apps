@@ -1,7 +1,7 @@
 import type { DecisionId, IniId, ObjetId, ScnId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
-  ajouterLot, changerStatutScenario, creerScenario, deciderAdr, IdentiteMemoire, lireAlertesDecision, lireLotsInitiative, lireScenario, listerScenarios, modifierObjet, placerLot, proposerElection,
+  ajouterLot, changerStatutScenario, creerScenario, modifierLot, deciderAdr, IdentiteMemoire, lireAlertesDecision, lireLotsInitiative, lireScenario, listerScenarios, modifierObjet, placerLot, proposerElection,
   rattacherInitiative, retirerPlacement, soumettreDecision, supprimerLot,
 } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
@@ -32,13 +32,13 @@ describe('CréerScénario (F01) : zéro, dates souhaitées, copie', () => {
     await m.poser(objets.scenario({ id: 'SCN-DIG-B' }), objets.scenario({ id: 'SCN-007' }))
     expect(await creerScenario(m.deps)({ portefeuille: 'digital', titre: 'x' })).toMatchObject({ ok: true, valeur: { id: 'SCN-008' } })
   })
-  it('depuis les dates souhaitées : chaque lot du portefeuille, un trimestre, le reste au bac', async () => {
+  it('depuis les dates souhaitées : les lots à la suite, un trimestre sans taille, le reste au bac', async () => {
     const m = monde(); await initiatives(m)
     const r = await creerScenario(m.deps)({ portefeuille: 'digital', titre: 'Souhaits', mode: 'souhaitees' })
     expect(r.ok && r.valeur.placements).toEqual([
       { lot: 'INI-001', debut: '2027-T2', duree: 1 },
       { lot: 'INI-002-L1', debut: '2027-T3', duree: 1 },
-      { lot: 'INI-002-L2', debut: '2027-T3', duree: 1 },
+      { lot: 'INI-002-L2', debut: '2027-T4', duree: 1 },
     ])
   })
   it('copie : reprend les placements, repasse en brouillon, ne reprend jamais l\'élection', async () => {
@@ -257,5 +257,46 @@ describe('lecture : listerScenarios, lireScenario', () => {
     const archi = monde(); await archi.poser(objets.scenario())
     expect((await lireScenario(archi.deps)({ id: S(1) }))).toMatchObject({ valeur: { modifiable: true } })
     expect(await lireScenario(m.deps)({ id: S(9) })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+  })
+})
+
+describe('durée de l\'initiative = somme de ses lots, répercutée dans les scénarios', () => {
+  const niveau = async (m: Monde) => (await lire(m, 'INI-001')) as unknown as { dureeTrimestres: number | null; lots: { id: string; dureeTrimestres: number | null }[] }
+
+  it('une initiative de 2 trimestres qui reçoit des lots : le premier garde sa taille, puis la somme suit chaque ajout et chaque réglage', async () => {
+    const m = monde()
+    await m.poser(objets.initiative({ id: 'INI-001', portefeuille: 'digital', dureeTrimestres: 2 }), objets.scenario({ placements: [{ lot: 'INI-001', debut: '2027-T1', duree: 2 }] }))
+    await ajouterLot(m.deps)({ initiative: 'INI-001' as IniId, titre: 'Un' })
+    expect((await niveau(m)).dureeTrimestres).toBe(2)
+    expect((await lire(m, 'SCN-001')).placements).toEqual([{ lot: 'INI-001-L1', debut: '2027-T1', duree: 2 }])
+
+    await ajouterLot(m.deps)({ initiative: 'INI-001' as IniId, titre: 'Deux', dureeTrimestres: 4 })
+    expect((await niveau(m)).dureeTrimestres, '2 + 4 = 6 trimestres').toBe(6)
+    expect((await lire(m, 'SCN-001')).placements).toEqual([{ lot: 'INI-001-L1', debut: '2027-T1', duree: 2 }, { lot: 'INI-001-L2', debut: '2027-T3', duree: 4 }])
+
+    await modifierLot(m.deps)({ lot: 'INI-001-L1' as never, dureeTrimestres: 1 })
+    expect((await niveau(m)).dureeTrimestres).toBe(5)
+    expect((await lire(m, 'SCN-001')).placements, 'le lot suivant est avancé').toEqual([{ lot: 'INI-001-L1', debut: '2027-T1', duree: 1 }, { lot: 'INI-001-L2', debut: '2027-T2', duree: 4 }])
+
+    await supprimerLot(m.deps)({ lot: 'INI-001-L2' as never })
+    expect((await niveau(m)).dureeTrimestres).toBe(1)
+  })
+
+  it('un scénario qui ne place pas l\'initiative est laissé tel quel (ses lots restent au bac) ; les archives sont historiques', async () => {
+    const m = monde()
+    await m.poser(objets.initiative({ id: 'INI-001', portefeuille: 'digital', dureeTrimestres: 2 }), objets.scenario({ placements: [] }), objets.scenario({ id: 'SCN-002', statut: 'archive', placements: [{ lot: 'INI-001', debut: '2027-T1', duree: 2 }] }))
+    await ajouterLot(m.deps)({ initiative: 'INI-001' as IniId, titre: 'Un' })
+    await ajouterLot(m.deps)({ initiative: 'INI-001' as IniId, titre: 'Deux', dureeTrimestres: 4 })
+    expect((await lire(m, 'SCN-001')).placements).toEqual([])
+    expect((await lire(m, 'SCN-002')).placements).toEqual([{ lot: 'INI-001', debut: '2027-T1', duree: 2 }])
+  })
+
+  it('avec des lots, la taille de l\'initiative ne se saisit plus : refusée par la commande et absente des champs modifiables', async () => {
+    const m = monde()
+    await m.poser(objets.initiative({ id: 'INI-001', portefeuille: 'digital', dureeTrimestres: 2 }))
+    expect(await modifierObjet(m.deps)({ id: 'INI-001' as ObjetId, champs: { dureeTrimestres: 3 } })).toMatchObject({ ok: true })
+    await ajouterLot(m.deps)({ initiative: 'INI-001' as IniId, titre: 'Un' })
+    expect(await modifierObjet(m.deps)({ id: 'INI-001' as ObjetId, champs: { dureeTrimestres: 5 } })).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'dureeTrimestres', detail: 'derive_des_lots' } })
+    expect((await niveau(m)).dureeTrimestres).toBe(3)
   })
 })

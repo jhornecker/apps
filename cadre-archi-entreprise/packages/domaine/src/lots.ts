@@ -38,6 +38,16 @@ export const LotInitiative = z.strictObject({
 })
 export type LotInitiative = z.infer<typeof LotInitiative>
 
+/**
+ * Taille d'une initiative qui a des lots : la somme de leurs durées en trimestres (un lot sans taille compte un trimestre, un lot abandonné
+ * ne compte plus). `null` sans lot : l'initiative garde alors sa propre taille (lot implicite).
+ */
+export const dureeDesLots = (lots: readonly Pick<LotInitiative, 'statut' | 'dureeTrimestres'>[]): number | null => {
+  if (lots.length === 0) return null
+  const actifs = lots.filter((l) => l.statut !== 'abandonne')
+  return actifs.length === 0 ? null : actifs.reduce((somme, l) => somme + (l.dureeTrimestres ?? 1), 0)
+}
+
 /** Initiative d'où l'on lit les lots : seuls ces champs comptent (type structurel : `Initiative` importe ce module). */
 type PorteuseDeLots = { readonly id: IniId; readonly lots: readonly LotInitiative[]; readonly compteurLots: number }
 
