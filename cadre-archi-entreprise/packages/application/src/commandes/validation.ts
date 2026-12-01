@@ -1,7 +1,7 @@
 import {
   appliquerAvisAccepte, appliquerIssuePorte, attendusDerives, AvisArchitecture, CodePorte, DateIso, err, IssuePorte, issuePermise, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, scoreAttendus,
   TypeInstance, verifierLivraison, type CodeParametre, type Decision, type IniId, type Initiative, type ParametrageValidation, type Result, type AttenduPorte, type StatutAttendu,
-  type DecisionId, type PorteInitiative, type ValidationInitiative,
+  type PorteInitiative, type ValidationInitiative,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
@@ -292,7 +292,7 @@ export const demanderAvisArchitecture =
         typeDecision: 'avis_architecture' as const, typeInstance, portefeuille: ini.portefeuille, statut: 'soumise' as const,
         liens: [{ type: 'avis_sur' as const, cible: ini.id, avis: null }],
       }
-      const inscription = await inscriptionProchaineSeance(deps, { ...brouillon, id: 'DEC-000' as DecisionId } as unknown as Decision)
+      const inscription = await inscriptionProchaineSeance(deps, brouillon)
       const idAvis = await prochainId(deps.depot, 'decision')
       const ecrit = await creerAvecId(
         deps, idAvis,
