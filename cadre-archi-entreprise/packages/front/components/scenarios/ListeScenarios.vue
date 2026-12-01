@@ -157,5 +157,4 @@ defineExpose({ charger })
 .filtre { display: inline-grid; gap: 0.25rem; margin-bottom: 0.75rem; color: var(--texte-secondaire); }
 select { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .defile { overflow-x: auto; }
-.lien { font: inherit; background: none; border: none; padding: 0; color: var(--couleur-accent); cursor: pointer; text-decoration: underline; }
 </style>

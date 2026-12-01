@@ -416,5 +416,4 @@ h3 { margin: 0.75rem 0 0.3rem; font-size: 0.9rem; }
 .formulaire label { display: grid; gap: 0.25rem; font-size: 0.875rem; }
 .formulaire input, .formulaire select { font: inherit; padding: 0.3rem 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
 .gestes { display: flex; gap: 0.5rem; align-items: end; }
-.lien { background: none; border: none; color: var(--couleur-accent); cursor: pointer; text-decoration: underline; font: inherit; }
 </style>

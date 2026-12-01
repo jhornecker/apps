@@ -176,5 +176,4 @@ const reinitialiser = (): void => {
 .exclu { opacity: 0.55; }
 select, input[type='number'] { font: inherit; padding: 0.25rem 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
 input[type='number'] { width: 5rem; }
-.lien { background: none; border: none; color: var(--couleur-accent); cursor: pointer; text-decoration: underline; font: inherit; }
 </style>

@@ -83,9 +83,9 @@ const choisir = (portefeuille: string, e: Event): void => emit('choisir', portef
 /* Un sélecteur par portefeuille, son nom en petites capitales au-dessus : plus de « Digital : Dates souhaitées » collés. */
 .champ { display: grid; gap: 0.3rem; }
 .portefeuille { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
-.selecteur { font: inherit; font-size: 0.9375rem; font-weight: 600; padding: 0.4rem 0.7rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
 .composition :deep(.pill), .composition > :nth-last-child(3) { align-self: center; }
 .enregistree { font-size: 0.8125rem; color: var(--texte-secondaire); }
 .espace { flex: 1 1 auto; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.selecteur { font-weight: 600; }
 </style>

@@ -504,10 +504,6 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
 /* Deux groupes : ce que l'on regarde (année, filtres) et ce que l'on en fait (actions). */
 .groupe { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .groupe.actions { margin-left: auto; }
-.selecteur, .bouton { font: inherit; font-size: 0.9375rem; padding: 0.45rem 0.75rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
-.bouton { cursor: pointer; font-weight: 500; }
-.bouton:disabled { opacity: 0.55; cursor: default; }
-.bouton.principal { background: var(--couleur-accent); color: var(--couleur-sur-accent); border-color: var(--couleur-accent); }
 .defile { overflow-x: auto; }
 .note { margin: 0; color: var(--texte-secondaire); font-size: 0.875rem; }
 .alerte { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
@@ -528,7 +524,6 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
 .trait.vert { background: repeating-linear-gradient(to right, var(--statut-conforme) 0, var(--statut-conforme) 0.3rem, transparent 0.3rem, transparent 0.45rem); }
 .cercle { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 2px dotted var(--statut-ecart); }
 .masquees { margin: 0; color: var(--texte-secondaire); }
-.lien { font: inherit; padding: 0; border: 0; background: none; color: var(--couleur-accent); text-decoration: underline; cursor: pointer; }
 .legendes { display: grid; gap: 0.6rem; padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--bordure); }
 .legendes :deep(.legende) { padding: 0; margin: 0; border-bottom: 0; }
 .legende-metro { padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--bordure); }

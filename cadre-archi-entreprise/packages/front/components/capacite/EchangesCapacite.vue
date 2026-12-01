@@ -223,5 +223,4 @@ h3 { margin: 1rem 0 0.5rem; font-size: 0.95rem; }
 .pied { margin-top: 1rem; }
 .primaire { background: var(--couleur-accent); color: var(--couleur-sur-accent); border: none; padding: 0.5rem 1rem; border-radius: var(--rayon); cursor: pointer; font: inherit; font-weight: 600; }
 .primaire:disabled { opacity: 0.6; cursor: default; }
-.lien { background: none; border: none; color: var(--couleur-accent); cursor: pointer; text-decoration: underline; font: inherit; }
 </style>

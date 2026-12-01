@@ -131,12 +131,5 @@ const fin = (a: number): number => a + 1
 /* Deux groupes : ce que l'on regarde (portefeuille, scénario, état, année) et ce que l'on peut en faire (actions). */
 .groupe { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .groupe.actions { margin-left: auto; }
-.selecteur, .bouton {
-  font: inherit; font-size: 0.9375rem; padding: 0.45rem 0.75rem; color: var(--texte); background: var(--surface);
-  border: 1px solid var(--bordure); border-radius: var(--rayon);
-}
-.bouton { cursor: pointer; font-weight: 500; }
-.bouton:disabled { opacity: 0.55; cursor: default; }
-.bouton.principal { background: var(--couleur-accent); color: var(--couleur-sur-accent); border-color: var(--couleur-accent); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

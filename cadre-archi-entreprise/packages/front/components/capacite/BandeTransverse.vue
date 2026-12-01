@@ -228,6 +228,6 @@ h3 { margin: 1rem 0 0.4rem; font-size: 0.9rem; }
 .formulaire { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.75rem; margin-top: 1rem; align-items: end; }
 .formulaire label { display: grid; gap: 0.25rem; font-size: 0.875rem; }
 .formulaire input, .formulaire select { font: inherit; padding: 0.3rem 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
-.lien { background: none; border: none; color: var(--couleur-accent); cursor: pointer; text-decoration: underline; font: inherit; margin-left: 0.5rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.lien { margin-left: 0.5rem; }
 </style>

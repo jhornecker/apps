@@ -373,6 +373,6 @@ h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color
 .dependance label { display: grid; gap: 0.2rem; font-size: 0.85rem; }
 .dependance select, .dependance input { padding: 0.3rem 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .proposition { background: var(--surface-douce); border-radius: var(--rayon); padding: 0.6rem 0.9rem; margin-top: 0.75rem; }
-.lien { background: none; border: 0; cursor: pointer; font-size: 1.2rem; color: var(--texte-secondaire); }
+.lien { text-decoration: none; background: none; border: 0; cursor: pointer; font-size: 1.2rem; color: var(--texte-secondaire); }
 .erreur { color: var(--statut-ecart); }
 </style>

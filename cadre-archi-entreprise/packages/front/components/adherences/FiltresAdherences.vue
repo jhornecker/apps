@@ -161,5 +161,5 @@ fieldset.ligne label { display: grid; gap: 0.3rem; font-size: 0.72rem; font-weig
 fieldset.ligne label:has(input[type='checkbox']) { display: inline-flex; font-size: 0.9rem; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--texte); }
 input[type='text'], input[type='number'] { width: 7rem; padding: 0.4rem 0.6rem; font: inherit; font-size: 0.9rem; border: 1px solid var(--bordure-forte); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 input[type='number'] { width: 5rem; }
-.lien { margin-left: auto; background: none; border: 0; color: var(--couleur-accent); cursor: pointer; text-decoration: underline; padding: 0; font: inherit; }
+.lien { margin-left: auto; }
 </style>

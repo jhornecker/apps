@@ -48,6 +48,6 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.lien { font: inherit; background: none; border: 0; padding: 0; color: var(--couleur-accent); cursor: pointer; }
+.lien { text-decoration: none; font: inherit; background: none; border: 0; padding: 0; color: var(--couleur-accent); cursor: pointer; }
 .vide { margin: 0; color: var(--texte-secondaire); }
 </style>
