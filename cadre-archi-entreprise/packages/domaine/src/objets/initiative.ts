@@ -4,6 +4,7 @@ import { DateSouhaitee, Echeance } from '../temps.ts'
 import { CodeParametre } from '../portefeuilles.ts'
 import { LotInitiative } from '../lots.ts'
 import { champsValidation } from '../validation.ts'
+import { Priorite, Rang, Wsjf } from '../priorisation.ts'
 import { champsCommuns, Personne } from './commun.ts'
 
 export const StatutInitiative = z.enum([
@@ -104,6 +105,14 @@ export const Initiative = z.strictObject({
   origine: CodeParametre.nullable().default(null),
   /** Trimestre demandé (`2027-T3`), avant tout arbitrage. */
   dateSouhaitee: DateSouhaitee.nullable().default(null),
+  /**
+   * Priorité (L4-E05, ADR projet « priorisation ») : `p3` par défaut (un fichier d'avant n'invente aucune P1). Le rang n'existe que pour
+   * une P1, unique dans son portefeuille, et ne se fixe que par une décision de priorisation acceptée (RG-PRI-01) : aucune commande ne l'écrit.
+   */
+  priorite: Priorite.default('p3'),
+  rang: Rang.nullable().default(null),
+  /** Notes du score WSJF (coût du retard et taille), saisies ; le score est calculé par le code (`scoreWsjf`). */
+  wsjf: Wsjf.nullable().default(null),
   qualification: Qualification,
   /** Calculé (réponses validées sur 10), indicatif : ne bloque jamais un passage d'étape. */
   completude: z.number().int().min(0).max(10).default(0),

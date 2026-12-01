@@ -4,6 +4,7 @@ import { attributsDependance, CibleDependance, SourceDependance } from './depend
 import { DateIso } from './temps.ts'
 import { attributsAdherence } from './adherences.ts'
 import { AvisArchitecture, CodePorte, IssuePorte } from './parametrage-validation.ts'
+import { Priorite, Rang } from './priorisation.ts'
 
 /**
  * Liens typés : un schéma d'attributs par type de lien (union discriminée sur `type`).
@@ -56,6 +57,9 @@ export const Lien = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('deroge'), cible: SourceDependance, dependance: CibleDependance.nullable().default(null) }),
   // Qualification d'une adhérence détectée (L4-E03, ADR projet « adhérences ») : posée par `qualifierAdherence` dans l'initiative de plus petit ID.
   z.strictObject({ type: z.literal('adherence'), cible: IniId, ...attributsAdherence }),
+  // Une décision de priorisation propose la priorité et le rang de cette initiative (L4-E05, ADR projet « priorisation »). `rangAvant` et
+  // `prioriteAvant` gardent le classement précédent (contexte de la décision) ; acceptée, la décision écrit `priorite` et `rang` dans l'initiative.
+  lien('priorise', { priorite: Priorite, rang: Rang.nullable().default(null), prioriteAvant: Priorite.nullable().default(null), rangAvant: Rang.nullable().default(null) }),
   lien('traite', { sujet: z.literal('information') }),
 ])
 export type Lien = z.infer<typeof Lien>

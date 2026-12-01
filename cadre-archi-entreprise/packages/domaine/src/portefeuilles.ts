@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { CodeParametre } from './codes.ts'
 import { ParametrageValidation } from './parametrage-validation.ts'
 import { ParametrageAdherences } from './adherences.ts'
+import { PLAFOND_P1_PAR_DEFAUT } from './priorisation.ts'
 
 export { CodeParametre }
 
@@ -29,6 +30,8 @@ export const ParametragePortefeuilles = z
     origines: z.array(CodeParametre).max(30).default([...ORIGINES_PAR_DEFAUT]),
     unitePlanification: z.enum(['trimestre']).default('trimestre'),
     horizonMois: z.number().int().min(1).max(120).default(24),
+    /** Plafond de P1 de tout portefeuille qui n'a pas le sien (L4-E05, défaut 10). */
+    plafondP1: z.number().int().min(0).default(PLAFOND_P1_PAR_DEFAUT),
     portefeuilles: z.array(Portefeuille).max(100).default([]),
     /** Cycle de validation (L4-E10) : complexités et portes A et B (noms, attendus, issues, instance, prérequis). */
     complexites: ParametrageValidation.shape.complexites,
