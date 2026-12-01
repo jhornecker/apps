@@ -160,12 +160,14 @@ const geste = async (suite: () => Promise<unknown>, message: string): Promise<vo
   }
 }
 const bloc = (id: string) => vue.value?.initiatives.find((b) => b.initiative === id)
+/** Un geste n'est pris que si le serveur annonce le scénario modifiable et qu'aucun autre geste n'est en cours (pas de retour optimiste sinon). */
+const gestePossible = (): boolean => !occupe.value && vue.value?.modifiable === true
 const nom = (id: string): string => `${id} ${bloc(id)?.titre ?? ''}`.trim()
 
 const deplacer = async (ini: string, delta: number): Promise<void> => {
   const b = bloc(ini)
   const v = vue.value
-  if (b === undefined || v === undefined || delta === 0) return
+  if (b === undefined || v === undefined || delta === 0 || !gestePossible()) return
   vue.value = vueApresGeste(v, ini, 'deplacer', delta)
   await geste(async () => {
     for (const l of b.lots) await ecrire('placerLot', { id: scenarioId.value, lot: l.cle, debut: decaler(l.debut, delta), duree: l.duree })
@@ -175,7 +177,7 @@ const etirer = async (ini: string, delta: number): Promise<void> => {
   const b = bloc(ini)
   const v = vue.value
   const lot = b?.lots[0]
-  if (b === undefined || v === undefined || lot === undefined || b.lots.length !== 1) return
+  if (b === undefined || v === undefined || lot === undefined || b.lots.length !== 1 || !gestePossible()) return
   const duree = Math.max(1, lot.duree + delta)
   if (duree === lot.duree) return
   vue.value = vueApresGeste(v, ini, 'etirer', delta)
