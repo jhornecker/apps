@@ -173,10 +173,11 @@ describe('RoadmapSimplifiee', () => {
   it('barres rangées par le serveur : la ligne décide de la rangée dans la bande', () => {
     const w = monter(RoadmapSimplifiee, props())
     const rangee = (id: string) => (w.find(`[data-initiative="${id}"]`).element as HTMLElement).style.gridRow
+    // Une bande occupe au moins deux rangées (son étiquette y tient) : la deuxième bande commence donc à la rangée 3.
     expect(rangee('INI-022')).toBe('1')
     expect(rangee('INI-009')).toBe('2')
     expect(rangee('INI-041')).toBe('3')
-    expect(rangee('INI-050')).toBe('4')
+    expect(rangee('INI-050')).toBe('5')
   })
   it('pastille P1, P2 ou P3 après le titre, rang dans le libellé d\'accessibilité', () => {
     const v = vue()

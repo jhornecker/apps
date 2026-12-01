@@ -16,7 +16,7 @@
     "figer": "Figer un cliché",
     "soumettre": "Soumettre à décision",
     "soumis_note": "Le scénario est soumis. Seul un architecte peut proposer son élection : une décision de planification sera créée.",
-    "election_ouverte": "Élection proposée : {decision}",
+    "election_ouverte": "Élection proposée :",
     "nouveau": "Nouveau scénario",
     "ouvrir_scenarios": "Gérer les scénarios",
     "dialogue_cliche": "Figer un cliché de ce scénario",
@@ -42,9 +42,6 @@
     "libres": "Sans dépendance",
     "libres_sous_titre": "posées librement",
     "vide": "Aucun lot posé : placez des lots dans la vue simplifiée pour voir leurs chaînes.",
-    "reorganiser": "Réorganiser",
-    "reorganiser_aide": "Les lignes restent figées pendant le travail ; « Réorganiser » les recalcule.",
-    "reorganise": "Lignes réorganisées.",
     "tenon_tenu": "Dépendance tenue : {source} attend {cible}",
     "tenon_rouge": "Dépendance bloquante non tenue : {source} attend {cible}",
     "tenon_orange": "Dépendance souhaitable non tenue : {source} attend {cible}",
@@ -129,5 +126,9 @@
     "lots_en_parallele": "{n} lots en parallèle ({trimestres})",
     "p1_demarrees": "P1 toutes démarrées au plus tard au {trimestre}",
     "p1_non_placees": "{n} P1 sur {total} non placée | {n} P1 sur {total} non placées"
+  },
+  "barre": {
+    "vue": "Vue",
+    "affichage": "Affichage"
   }
 }

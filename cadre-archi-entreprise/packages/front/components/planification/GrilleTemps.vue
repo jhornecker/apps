@@ -75,13 +75,13 @@ defineExpose({ zone })
 <style scoped>
 .grille {
   --etiquettes: 7rem;
-  --hauteur-ligne: 2.5rem;
+  --hauteur-ligne: 3.25rem;
   display: grid;
   grid-template-columns: var(--etiquettes) minmax(0, 1fr);
   min-width: 46rem;
 }
 .grille.avec-etiquettes { --etiquettes: 12rem; }
-.grille.haute { --hauteur-ligne: 3.6rem; }
+.grille.haute { --hauteur-ligne: 4.75rem; }
 .en-tete { display: grid; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .annees, .trimestres { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .annees { grid-template-columns: repeat(2, minmax(0, 1fr)); font-weight: 700; color: var(--texte); font-size: 0.9375rem; }
@@ -96,8 +96,11 @@ defineExpose({ zone })
   row-gap: 0;
   padding: 0.25rem 0;
   background-image:
+    /* Filet entre deux lignes (la zone est décalée de 0,25rem par son remplissage). */
+    repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--hauteur-ligne) - 1px), var(--bordure) calc(var(--hauteur-ligne) - 1px), var(--bordure) var(--hauteur-ligne)),
     repeating-linear-gradient(to right, transparent 0, transparent calc(12.5% - 1px), var(--bordure) calc(12.5% - 1px), var(--bordure) 12.5%),
     repeating-linear-gradient(to right, transparent 0, transparent calc(4.1667% - 1px), color-mix(in srgb, var(--bordure) 45%, transparent) calc(4.1667% - 1px), color-mix(in srgb, var(--bordure) 45%, transparent) 4.1667%);
+  background-position: 0 0.25rem, 0 0, 0 0;
   border-top: 1px solid var(--bordure);
 }
 .etiquettes { display: grid; padding: 0.25rem 0.75rem 0.25rem 0; border-top: 1px solid var(--bordure); }

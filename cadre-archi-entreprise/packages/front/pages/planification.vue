@@ -54,17 +54,17 @@ const VUES_OFFERTES = computed<readonly VueEcran[]>(() => (capaciteActive.value 
 const demandee = route.query['vue']
 const vueEcran = ref<VueEcran>(estVue(demandee, capaciteActive.value) ? demandee : 'simplifiee')
 const densite = ref<'compacte' | 'detaillee'>('compacte')
-/** Disposition des lignes de la vue dépendances, mémorisée pour que rien ne saute pendant le travail ; « Réorganiser » la recalcule. */
+/** Disposition des lignes de la vue dépendances, mémorisée pour que rien ne saute pendant le travail ; elle est recalculée à chaque ouverture de la vue. */
 const disposition = ref<Disposition | null>(null)
 const periodesDe = (v: VuePlanificationApi): Record<string, { debut: string; duree: number }> => Object.fromEntries(v.lots.map((l) => [l.cle, { debut: l.debut, duree: l.duree }]))
 const memoriser = (v: VuePlanificationApi): void => {
   disposition.value = figerDisposition(disposition.value, v.dependances.lignes, periodesDe(v))
 }
-const reorganiser = (): void => {
-  if (vue.value === undefined) return
-  disposition.value = figerDisposition(null, vue.value.dependances.lignes, periodesDe(vue.value))
-  annonce.value = t('planification.chaines.reorganise')
-}
+// La vue dépendances est en lecture seule : les lignes ne bougent donc que par les gestes de la vue simplifiée. On repart de la disposition du
+// serveur chaque fois qu'on ouvre la vue (plus de bouton : rien à réorganiser « à la main »).
+watch(vueEcran, (v) => {
+  if (v === 'dependances' && vue.value !== undefined) disposition.value = figerDisposition(null, vue.value.dependances.lignes, periodesDe(vue.value))
+})
 /** Données de la vue capacitaire : lues seulement avec l'extension et quand la vue est ouverte (jamais une requête sans elle). */
 const capacitaire = ref<VueCapacitaireSquadsApi | undefined>(undefined)
 const transverse = ref<VueTransverseApi | undefined>(undefined)
@@ -430,30 +430,32 @@ const zoneTimeline = (): HTMLElement | null => timeline.value?.zone() ?? null
         />
         <Carte>
           <div class="barre-vue">
-            <InterrupteurVue
-              v-if="VUES_OFFERTES.length > 1"
-              v-model="vueEcran"
-              :choix="VUES_OFFERTES"
-              :etiquette="t('planification.vue.etiquette')"
-              prefixe="planification.vue"
-              :libelles="libellesVues"
-            />
-            <template v-if="vueEcran === 'dependances' || enCapacitaire">
-              <button
-                v-if="vueEcran === 'dependances'"
-                type="button"
-                class="bouton-vide"
-                :title="t('planification.chaines.reorganiser_aide')"
-                @click="reorganiser"
-              >
-                {{ t('planification.chaines.reorganiser') }}
-              </button>
+            <div class="groupe-vue">
+              <span class="legende-groupe">{{ t('planification.barre.vue') }}</span>
               <InterrupteurVue
-                v-model="densite"
-                :choix="['compacte', 'detaillee']"
-                :etiquette="t('planification.densite.etiquette')"
-                prefixe="planification.densite"
+                v-if="VUES_OFFERTES.length > 1"
+                v-model="vueEcran"
+                :choix="VUES_OFFERTES"
+                :etiquette="t('planification.vue.etiquette')"
+                prefixe="planification.vue"
+                :libelles="libellesVues"
               />
+            </div>
+            <template v-if="vueEcran === 'dependances' || enCapacitaire">
+              <span
+                class="separateur-vertical"
+                role="separator"
+                aria-orientation="vertical"
+              />
+              <div class="groupe-vue">
+                <span class="legende-groupe">{{ t('planification.barre.affichage') }}</span>
+                <InterrupteurVue
+                  v-model="densite"
+                  :choix="['compacte', 'detaillee']"
+                  :etiquette="t('planification.densite.etiquette')"
+                  prefixe="planification.densite"
+                />
+              </div>
             </template>
           </div>
           <LegendeOrigines
@@ -595,13 +597,16 @@ const zoneTimeline = (): HTMLElement | null => timeline.value?.zone() ?? null
 <style scoped>
 .page { display: grid; gap: 1rem; }
 .defile { overflow-x: auto; }
-.barre-vue { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
+.barre-vue { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--bordure); }
+.groupe-vue { display: flex; align-items: center; gap: 0.75rem; }
+.legende-groupe { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
+/* Séparateur net entre le choix de la vue (gauche) et celui de la densité d'affichage (droite). */
+.separateur-vertical { align-self: stretch; width: 1px; min-height: 1.75rem; background: var(--bordure-forte); }
 .note { margin: 0; color: var(--texte-secondaire); font-size: 0.875rem; }
 .alerte { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
 .alertes { margin: 0; padding: 0.6rem 1.4rem; border-radius: var(--rayon); font-size: 0.875rem; background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); }
 .dialogue { padding: 0.9rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
 .dialogue label { display: grid; gap: 0.25rem; flex: 1 1 18rem; }
 .dialogue input { font: inherit; padding: 0.45rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
-.bouton-vide { font: inherit; padding: 0.45rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); cursor: pointer; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

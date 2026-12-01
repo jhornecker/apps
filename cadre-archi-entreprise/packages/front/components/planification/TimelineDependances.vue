@@ -11,8 +11,8 @@ import LigneOccupation from './LigneOccupation.vue'
 /**
  * Vue dépendances (L4-E04-F02) : une ligne = une suite de lots reliés (chaîne) ; les lots sont des blocs, les dépendances des **tenons**
  * (carré à la jonction, rouge quand la dépendance n'est pas tenue) et, d'une ligne à l'autre, un coude. Une dépendance vers un autre
- * portefeuille est une étiquette en bout de ligne. Lecture seule : aucun geste ici, la disposition est figée (celle que l'écran
- * mémorise) jusqu'à « Réorganiser ». Le serveur a rangé et évalué ; ce composant ne fait que dessiner.
+ * portefeuille est une étiquette en bout de ligne. Lecture seule : aucun geste ici, la disposition est celle que l'écran
+ * mémorise (recalculée à l'ouverture de la vue). Le serveur a rangé et évalué ; ce composant ne fait que dessiner.
  */
 const props = defineProps<{
   vue: VuePlanificationApi
@@ -72,6 +72,7 @@ const etiquettesExternes = computed(() => props.externes.flatMap((e) => {
         v-for="(l, i) in lignes"
         :key="l.cle"
         class="etiquette-ligne"
+        :title="l.genre === 'chaine' ? `${t('planification.chaines.chaine', { titre: l.titre })} · ${l.initiatives.join(' → ')}` : undefined"
         :style="{ gridRow: String(i + 1) }"
       >
         <template v-if="l.genre === 'chaine'">
@@ -169,7 +170,9 @@ const etiquettesExternes = computed(() => props.externes.flatMap((e) => {
 </template>
 
 <style scoped>
-.etiquette-ligne { display: grid; align-content: center; padding-right: 0.5rem; font-size: 0.875rem; line-height: 1.25; }
+.etiquette-ligne { display: grid; align-content: center; gap: 0.1rem; min-width: 0; padding-right: 0.75rem; font-size: 0.875rem; line-height: 1.25; border-bottom: 1px solid var(--bordure); }
+/* Un libellé trop long est coupé (et reste lisible en infobulle) : il ne déborde jamais sur la ligne voisine. */
+.etiquette-ligne strong, .etiquette-ligne span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .etiquette-ligne span { color: var(--texte-secondaire); font-size: 0.8125rem; }
 .bloc {
   --c: var(--origine-0);

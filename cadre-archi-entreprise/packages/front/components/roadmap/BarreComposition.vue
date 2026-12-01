@@ -43,7 +43,7 @@ const choisir = (portefeuille: string, e: Event): void => emit('choisir', portef
       <span
         class="portefeuille"
         aria-hidden="true"
-      >{{ libellePortefeuille(c.portefeuille) }} :</span>
+      >{{ libellePortefeuille(c.portefeuille) }}</span>
       <select
         class="selecteur"
         :value="selection[c.portefeuille] ?? 'souhaite'"
@@ -78,11 +78,13 @@ const choisir = (portefeuille: string, e: Event): void => emit('choisir', portef
 </template>
 
 <style scoped>
-.composition { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.75rem; padding: 0.7rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); box-shadow: var(--ombre); }
-.intitule { color: var(--texte-secondaire); font-size: 1.0625rem; margin-right: 0.25rem; }
-.champ { display: inline-flex; align-items: center; gap: 0.35rem; }
-.portefeuille { font-size: 0.9375rem; font-weight: 600; }
+.composition { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.9rem 1.25rem; padding: 1rem 1.25rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); box-shadow: var(--ombre); }
+.intitule { align-self: center; padding-right: 1.25rem; margin-right: 0.25rem; border-right: 1px solid var(--bordure-forte); font-size: 1.0625rem; font-weight: 600; }
+/* Un sélecteur par portefeuille, son nom en petites capitales au-dessus : plus de « Digital : Dates souhaitées » collés. */
+.champ { display: grid; gap: 0.3rem; }
+.portefeuille { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
 .selecteur { font: inherit; font-size: 0.9375rem; font-weight: 600; padding: 0.4rem 0.7rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
+.composition :deep(.pill), .composition > :nth-last-child(3) { align-self: center; }
 .enregistree { font-size: 0.8125rem; color: var(--texte-secondaire); }
 .espace { flex: 1 1 auto; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

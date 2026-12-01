@@ -19,7 +19,9 @@ import { couleurStatutScenario } from '~/utils/scenarios'
 const props = defineProps<{ vue: VueRoadmapApi; origines: readonly string[]; libelleTrimestre: (t: string) => string; libellePortefeuille: (code: string) => string }>()
 const { t, d } = useI18n()
 
-const rangees = computed(() => rangeesDesBandes(props.vue.bandes.map((b) => b.lignes)))
+/** Une bande occupe au moins deux rangées : son étiquette (portefeuille, scénario, statut, lien) y tient sans déborder sur la bande voisine. */
+const RANGEES_MIN = 2
+const rangees = computed(() => rangeesDesBandes(props.vue.bandes.map((b) => Math.max(RANGEES_MIN, b.lignes))))
 const nbLignes = computed(() => rangees.value.reduce((s, r) => s + r.nombre, 0))
 const nbTrimestres = computed(() => props.vue.fenetre.trimestres.length)
 const vide = computed(() => props.vue.bandes.every((b) => b.barres.length === 0))
@@ -63,17 +65,19 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
         :style="{ gridRow: `${String(rangees[i]?.debut ?? 1)} / span ${String(rangees[i]?.nombre ?? 1)}` }"
       >
         <strong>{{ libellePortefeuille(bande.portefeuille) }}</strong>
-        <Pill
-          v-if="bande.source.type === 'scenario'"
-          :couleur="couleurStatutScenario(bande.source.statut)"
-          :libelle="t('roadmap.bande.scenario', { titre: bande.source.titre })"
-        />
-        <Pill
-          v-else
-          :couleur="couleurEtatRoadmapBarre('non_arbitree')"
-          :libelle="t('roadmap.bande.non_arbitre')"
-        />
-        <span class="statut">{{ statutScenario(bande) }}</span>
+        <div class="meta">
+          <Pill
+            v-if="bande.source.type === 'scenario'"
+            :couleur="couleurStatutScenario(bande.source.statut)"
+            :libelle="t('roadmap.bande.scenario', { titre: bande.source.titre })"
+          />
+          <Pill
+            v-else
+            :couleur="couleurEtatRoadmapBarre('non_arbitree')"
+            :libelle="t('roadmap.bande.non_arbitre')"
+          />
+          <span class="statut">{{ statutScenario(bande) }}</span>
+        </div>
         <NuxtLink
           v-if="bande.source.type === 'scenario'"
           class="lien-planification"
@@ -160,11 +164,13 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
 </template>
 
 <style scoped>
-.etiquette-bande { display: grid; align-content: start; justify-items: start; gap: 0.2rem; padding-top: 0.45rem; font-size: 0.9375rem; }
+.etiquette-bande { display: grid; align-content: center; justify-items: start; gap: 0.3rem; min-width: 0; padding: 0.5rem 0.75rem 0.5rem 0; font-size: 0.9375rem; border-bottom: 1px solid var(--bordure-forte); }
 .etiquette-bande strong { font-size: 1rem; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; min-width: 0; }
+.etiquette-bande :deep(.pill) { flex: none; max-width: 100%; white-space: nowrap; }
 .statut { color: var(--texte-secondaire); font-size: 0.8125rem; }
 .lien-planification { font-size: 0.8125rem; }
-.separateur { grid-column: 1 / -1; align-self: start; border-top: 2px solid var(--bordure); margin-top: -0.25rem; pointer-events: none; }
+.separateur { grid-column: 1 / -1; align-self: start; border-top: 1px solid var(--bordure-forte); margin-top: -0.25rem; pointer-events: none; }
 .barre {
   --c: var(--origine-0);
   position: relative; z-index: 1; display: flex; align-items: center; gap: 0.45rem; margin: 0.2rem 0.1rem; padding: 0 0.55rem; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 0.8125rem;

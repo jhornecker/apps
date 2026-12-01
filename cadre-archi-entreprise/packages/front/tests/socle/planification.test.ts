@@ -400,7 +400,7 @@ describe('vue dépendances : disposition figée, tenons, coudes', () => {
     expect(figerDisposition([['A']], serveur(['A', ['A', 'C']]), periodes)).toEqual([['A', 'C']])
     expect(figerDisposition([['A']], serveur(['A', ['A', 'D']]), periodes)).toEqual([['A'], ['D']])
   })
-  it('« Réorganiser » (précédente nulle) revient à la disposition du serveur', () => {
+  it('sans disposition précédente (ouverture de la vue), on revient à la disposition du serveur', () => {
     expect(figerDisposition(null, serveur(['C', ['C', 'B']], ['A', ['A']]), periodes)).toEqual([['C', 'B'], ['A']])
   })
   it('lignes affichées : titre de la ligne du serveur, initiatives dans l’ordre, titre des lignes libres seulement sur la première', () => {
@@ -483,7 +483,7 @@ describe('TimelineDependances et bascule de vue', () => {
     })
     afterEach(() => { vi.unstubAllGlobals() })
 
-    it('deux vues seulement (Simplifiée, Dépendances) : aucun onglet ni mot de capacité ; la bascule affiche les chaînes et leurs insights, puis Réorganiser', async () => {
+    it('deux vues seulement (Simplifiée, Dépendances) : aucun onglet ni mot de capacité ; la bascule affiche les chaînes et leurs insights, sans bouton Réorganiser', async () => {
       const w = monter(Page, {})
       await flushPromises()
       const radios = w.findAll('[role="radio"]').map((r) => r.text())
@@ -496,9 +496,8 @@ describe('TimelineDependances et bascule de vue', () => {
       expect(w.text()).toContain('1 chaîne critique : Socle (2 lots)')
       expect(w.text()).toContain('Vue en lecture seule')
       expect(w.text()).not.toMatch(/capacit|squad/i)
-      const bouton = w.findAll('button').find((b) => b.text() === 'Réorganiser')
-      await bouton?.trigger('click')
-      expect(w.find('[role="status"][aria-live]').text()).toContain('Lignes réorganisées')
+      expect(w.findAll('button').some((b) => b.text() === 'Réorganiser')).toBe(false)
+      expect(w.find('[role="separator"]').exists()).toBe(true)
       await w.findAll('[role="radio"]').find((r) => r.text() === 'Détaillée')?.trigger('click')
       expect(w.find('.ligne-2').exists()).toBe(true)
     })
