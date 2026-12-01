@@ -86,6 +86,8 @@ export const PERMISSIONS = {
   lireParametrageAdherences: TOUS,
   qualifierAdherence: ARCHITECTE_PORTEUR,
   proposerQualificationAdherence: ARCHITECTE_PORTEUR,
+  // Note d'arbitrage pptx (faits calculés, sans IA) : l'architecte la prépare pour la revue
+  genererNoteArbitrage: ARCHITECTE,
   // Validation (L4-E10) : lecture ouverte ; l'architecte et le porteur (sur ses initiatives) renseignent, demandent un avis et valident la complexité ; l'architecte propose une porte
   lireValidation: TOUS,
   planifierPorte: ARCHITECTE_PORTEUR,

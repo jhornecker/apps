@@ -81,6 +81,14 @@ describe('adhérences (L4-E03)', () => {
     expect(r.json()).toEqual({ proposition: null, raison: 'assistant_inactif' })
   })
 
+  it('POST genererNoteArbitrage joint la note versionnée à l\'initiative ; réservé à l\'architecte', async () => {
+    expect((await post('genererNoteArbitrage', { a: 'INI-001', b: 'INI-002' }, 'porteur')).statusCode).toBe(403)
+    expect((await post('genererNoteArbitrage', { a: 'INI-001', b: '../x' })).statusCode).toBe(400)
+    const r = await post('genererNoteArbitrage', { a: 'INI-001', b: 'INI-002' })
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({ version: 1, piece: { nom: 'note-arbitrage-INI-001-INI-002-v1.pptx' } })
+  })
+
   it('POST proposerQualificationAdherence : avec assistant, rend la proposition sans rien écrire', async () => {
     await monter(new AssistantFactice([JSON.stringify({ qualification: 'doublon', justification: 'Mêmes applications. Besoin proche.' })]))
     const r = await post('proposerQualificationAdherence', { a: 'INI-001', b: 'INI-002' })

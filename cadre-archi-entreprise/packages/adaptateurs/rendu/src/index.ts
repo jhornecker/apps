@@ -1,5 +1,5 @@
 import { err, ok, type Result } from '@cadre/domaine'
-import type { DonneesAdr, DonneesPackRevue, DonneesDossier, DonneesDossierPorte, DonneesSchema, FormatDossier, ErreurRendu, RenduDocuments } from '@cadre/application'
+import type { DonneesAdr, DonneesPackRevue, DonneesDossier, DonneesDossierPorte, DonneesNoteArbitrage, DonneesSchema, FormatDossier, ErreurRendu, RenduDocuments } from '@cadre/application'
 
 export const ADAPTATEUR = 'rendu' as const
 
@@ -95,6 +95,17 @@ export class RenduDocumentsHttp implements RenduDocuments {
       score: d.score,
       attendus: d.attendus.slice(0, 50).map((a) => ({ code: a.code, statut: a.statut, note: a.note === null ? null : couper(a.note, 2000) })),
       alertes: d.alertes.slice(0, 50), avis: d.avis,
+    })
+  }
+
+  /** Note d'arbitrage : faits coupés aux bornes du service. */
+  noteArbitrage(d: DonneesNoteArbitrage): Promise<Result<Uint8Array, ErreurRendu>> {
+    const t = (v: string): string => couper(v, TITRE_MAX)
+    const ini = (i: DonneesNoteArbitrage['a']) => ({ id: i.id, titre: t(i.titre), statut: i.statut, portefeuille: i.portefeuille })
+    return this.#poster('/rendu/note-arbitrage', {
+      a: ini(d.a), b: ini(d.b), photographie: d.photographie, score: d.score, seuil: d.seuil, etat: d.etat, qualification: d.qualification,
+      signaux: d.signaux.slice(0, 10).map((s) => ({ code: s.code, poids: s.poids, elements: s.elements.slice(0, 30) })),
+      dependances: d.dependances.slice(0, 50), decision: d.decision, options: d.options.slice(0, 20),
     })
   }
 

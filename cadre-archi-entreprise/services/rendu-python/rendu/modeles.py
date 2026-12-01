@@ -283,3 +283,50 @@ class DemandeDossierPorte(Gabarit):
     attendus: list[AttenduRendu] = Field(default_factory=list, max_length=50)
     alertes: list[AlerteRendue] = Field(default_factory=list, max_length=50)
     avis: AvisRendu | None = None
+
+
+class IniNote(Strict):
+    id: Id
+    titre: Titre
+    statut: Code
+    portefeuille: Code | None = None
+
+
+class SignalNote(Strict):
+    code: Code
+    poids: int = Field(ge=0, le=100)
+    elements: list[Titre] = Field(default_factory=list, max_length=30)
+
+
+class DependanceNote(Strict):
+    source: Titre
+    cible: Titre
+    nature: Code
+    criticite: Code
+    etat: Code
+
+
+class DecisionNote(Strict):
+    id: Id
+    statut: Code
+
+
+class OptionNote(Strict):
+    code: Code
+    initiative: Id | None = None
+
+
+class DemandeNoteArbitrage(Gabarit):
+    """Note d'arbitrage d'une adhérence : faits calculés par le code, aucune narration."""
+
+    a: IniNote
+    b: IniNote
+    photographie: Photographie
+    score: int = Field(ge=0, le=1000)
+    seuil: int = Field(ge=1, le=100)
+    etat: Code | None = None
+    qualification: Code | None = None
+    signaux: list[SignalNote] = Field(default_factory=list, max_length=10)
+    dependances: list[DependanceNote] = Field(default_factory=list, max_length=50)
+    decision: DecisionNote | None = None
+    options: list[OptionNote] = Field(default_factory=list, max_length=20)

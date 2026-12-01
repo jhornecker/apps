@@ -35,6 +35,7 @@ import { proposerDerogationDependance } from './commandes/derogation-dependance.
 import { lireDependancesInitiative, lireDependancesNonTenues } from './requetes/dependances.ts'
 import { lireAdherences, lireParametrageAdherences } from './requetes/adherences.ts'
 import { proposerQualificationAdherence, qualifierAdherence } from './commandes/qualifier-adherence.ts'
+import { genererNoteArbitrage } from './commandes/note-arbitrage.ts'
 import { gererLien } from './commandes/gerer-lien.ts'
 import { changerStatut } from './commandes/changer-statut.ts'
 import { gererTacheAdr } from './commandes/taches-decision.ts'
@@ -150,6 +151,7 @@ const composerBase = (deps: DepsApplication) => {
     lireAdherences: lireAdherences(deps),
     lireParametrageAdherences: lireParametrageAdherences(deps),
     qualifierAdherence: qualifierAdherence(deps),
+    genererNoteArbitrage: genererNoteArbitrage(deps),
     proposerQualificationAdherence: proposerQualificationAdherence(deps),
     // Scénarios (L4-E08)
     creerScenario: creerScenario(deps),
