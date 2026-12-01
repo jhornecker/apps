@@ -34,5 +34,16 @@
       "plafond": "Plafond de P1"
     },
     "defaut": "défaut"
+  },
+  "vue": {
+    "etiquette": "Mode d'affichage",
+    "liste": "Liste",
+    "portefeuilles": "Portefeuilles",
+    "non_affectees": "Non affectées",
+    "vide": "Aucune initiative.",
+    "aide": "Glissez une carte dans une colonne pour la rattacher à ce portefeuille, ou utilisez le menu de la carte.",
+    "lecture_seule": "Seul un architecte ou un porteur peut rattacher une initiative.",
+    "deplacer": "Déplacer {id} vers",
+    "deplacee": "{id} rattachée à « {portefeuille} »."
   }
 }
