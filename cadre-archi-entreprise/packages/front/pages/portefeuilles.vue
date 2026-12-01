@@ -102,7 +102,7 @@ definirEcran({ titre: t('portefeuilles.page.titre') })
         />
         <table
           v-else
-          class="liste"
+          class="tableau-lisible"
         >
           <thead>
             <tr>
@@ -226,8 +226,6 @@ definirEcran({ titre: t('portefeuilles.page.titre') })
 .portefeuilles { display: grid; gap: 1.25rem; max-width: 56rem; }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
 .alerte { margin: 0.75rem 0 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
-.liste { width: 100%; border-collapse: collapse; }
-.liste th, .liste td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--bordure); }
 .formulaire { display: grid; gap: 0.75rem; max-width: 28rem; }
 .formulaire label { display: grid; gap: 0.25rem; }
 .formulaire input { font: inherit; padding: 0.4rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }

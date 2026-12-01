@@ -181,7 +181,7 @@ const alertesDuLot = (lot: string): readonly string[] => vue.value?.alertes.filt
         v-else
         class="defile"
       >
-        <table>
+        <table class="tableau-lisible">
           <thead>
             <tr>
               <th scope="col">
@@ -352,10 +352,6 @@ const alertesDuLot = (lot: string): readonly string[] => vue.value?.alertes.filt
 .alerte { margin: 0.75rem 0 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 .meta { margin: 0 0.4rem; color: var(--texte-secondaire); font-size: 0.8125rem; }
 .defile { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--bordure); vertical-align: top; }
-thead th { color: var(--texte-secondaire); font-weight: 600; }
-tbody th { font-weight: 400; }
 .bac, .alertes { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
 .bac li { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
 input[type='number'] { width: 4.5rem; }

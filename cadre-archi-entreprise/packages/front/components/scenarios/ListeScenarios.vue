@@ -83,7 +83,7 @@ defineExpose({ charger })
       v-else
       class="defile"
     >
-      <table>
+      <table class="tableau-lisible">
         <thead>
           <tr>
             <th scope="col">
@@ -157,9 +157,5 @@ defineExpose({ charger })
 .filtre { display: inline-grid; gap: 0.25rem; margin-bottom: 0.75rem; color: var(--texte-secondaire); }
 select { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .defile { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--bordure); vertical-align: top; }
-thead th { color: var(--texte-secondaire); font-weight: 600; }
-tbody th { font-weight: 400; }
 .lien { font: inherit; background: none; border: none; padding: 0; color: var(--couleur-accent); cursor: pointer; text-decoration: underline; }
 </style>

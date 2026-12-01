@@ -166,7 +166,7 @@ const options = (lot: LotInitApi) => lot.statutsAtteignables.map((s) => ({ valeu
         v-else
         class="defile"
       >
-        <table>
+        <table class="tableau-lisible">
           <thead>
             <tr>
               <th scope="col">
@@ -284,10 +284,6 @@ progress { width: 8rem; accent-color: var(--couleur-accent); }
 .note, .vide { margin: 0.75rem 0 0; color: var(--texte-secondaire); }
 .erreur { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 .defile { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--bordure); vertical-align: top; }
-thead th { color: var(--texte-secondaire); font-weight: 600; }
-tbody th { font-weight: 400; }
 .liens { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; }
 .meta { margin-left: 0.4rem; color: var(--texte-secondaire); font-size: 0.8125rem; }
 button { font: inherit; padding: 0.2rem 0.6rem; margin-right: 0.3rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
