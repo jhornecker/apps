@@ -99,7 +99,8 @@ function etiquette(x: number, y: number, lien: string, ancre: 'middle' | 'start'
   const hauteur = detail === '' ? 30 : 48
   const x0 = ancre === 'middle' ? x - largeur / 2 : x
   const haut = y - hauteur / 2
-  return `<g><rect x="${x0.toFixed(0)}" y="${haut.toFixed(0)}" width="${largeur.toFixed(0)}" height="${hauteur}" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="${(x0 + largeur / 2).toFixed(0)}" y="${(haut + 20).toFixed(0)}" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">${echapper(lien)}</text>${detail === '' ? '' : `<text x="${(x0 + largeur / 2).toFixed(0)}" y="${(haut + 38).toFixed(0)}" text-anchor="middle" font-size="13" fill="#5b6475">${echapper(detail)}</text>`}</g>`
+  const texteDetail = detail === '' ? '' : `<text x="${(x0 + largeur / 2).toFixed(0)}" y="${(haut + 38).toFixed(0)}" text-anchor="middle" font-size="13" fill="#5b6475">${echapper(detail)}</text>`
+  return `<g><rect x="${x0.toFixed(0)}" y="${haut.toFixed(0)}" width="${largeur.toFixed(0)}" height="${hauteur}" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="${(x0 + largeur / 2).toFixed(0)}" y="${(haut + 20).toFixed(0)}" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">${echapper(lien)}</text>${texteDetail}</g>`
 }
 
 for (const [t, n] of Object.entries(NOEUDS) as [TypeObjet, Noeud][]) {
