@@ -11,6 +11,7 @@ import { lireErreurApi } from '~/utils/actions'
 import { partiesTrimestre, type InsightApi } from '~/utils/planification'
 import { estVueRoadmap, MATURITES, teintePortefeuille, type MaturiteApi, type VueRoadmapApi, type VueRoadmapEcran } from '~/utils/roadmap'
 import { selectionEnCorps, selectionEnRequete } from '~/utils/scenarios'
+import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
 
 /**
  * Roadmap (spec-roadmap › Écran : roadmap), **en lecture seule** : on la compose (un scénario par portefeuille), on la lit, on la fige
@@ -135,6 +136,29 @@ const figer = async (): Promise<void> => {
   }
 }
 
+/**
+ * Export pptx (F04) : la même lecture que l'écran (sélection affichée, année, filtres) rendue par le service ; le fichier revient dans la
+ * réponse et se télécharge. Rien n'est écrit ni stocké ; l'état de la roadmap figure sur chaque diapositive (RG-SCN-03).
+ */
+const exporter = async (): Promise<void> => {
+  if (occupe.value || vue.value === undefined) return
+  occupe.value = true
+  erreur.value = ''
+  info.value = ''
+  try {
+    const corps: Record<string, unknown> = { selection: selectionEnCorps(Object.fromEntries(vue.value.selection.map((s) => [s.portefeuille, s.choix]))), annee: vue.value.fenetre.annee }
+    if (origine.value !== '') corps['origine'] = origine.value
+    if (maturite.value !== '') corps['maturite'] = maturite.value
+    const f = await api.ecrire<{ nom: string; type: string; contenuBase64: string }>('commandes/exporterRoadmap', 'POST', corps)
+    declencherTelechargement(f.nom, f.type, octetsDepuisBase64(f.contenuBase64))
+    info.value = t('roadmap.actions.export_fait', { nom: f.nom })
+  } catch (e) {
+    dire(e)
+  } finally {
+    occupe.value = false
+  }
+}
+
 const peutFiger = computed(() => session.aRole('architecte'))
 const origines = computed(() => parametrage.value.origines)
 const libelleOrigine = (code: string): string => (te(`code.origine.${code}`) ? t(`code.origine.${code}`) : code)
@@ -216,6 +240,14 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
         @click="cliche = true"
       >
         {{ t('roadmap.actions.figer') }}
+      </button>
+      <button
+        type="button"
+        class="bouton principal"
+        :disabled="occupe"
+        @click="exporter"
+      >
+        {{ occupe ? t('roadmap.actions.export_en_cours') : t('roadmap.actions.exporter') }}
       </button>
     </div>
     <form
@@ -383,6 +415,7 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
 .selecteur, .bouton { font: inherit; font-size: 0.9375rem; padding: 0.45rem 0.75rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
 .bouton { cursor: pointer; font-weight: 500; }
 .bouton:disabled { opacity: 0.55; cursor: default; }
+.bouton.principal { background: var(--couleur-accent); color: var(--couleur-sur-accent); border-color: var(--couleur-accent); }
 .defile { overflow-x: auto; }
 .note { margin: 0; color: var(--texte-secondaire); font-size: 0.875rem; }
 .alerte { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }

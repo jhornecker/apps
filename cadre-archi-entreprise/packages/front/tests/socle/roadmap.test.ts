@@ -7,6 +7,7 @@ import RoadmapSimplifiee from '~/components/roadmap/RoadmapSimplifiee.vue'
 import Page from '~/pages/roadmap.vue'
 import Carte from '~/components/socle/Carte.vue'
 import { creerI18n } from '~/i18n/options'
+import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
 import { rubriquesVisibles } from '~/utils/menu'
 import { texteInsight, type InsightApi } from '~/utils/planification'
 import { cheminCorrespondance, estVueRoadmap, ordonneePalier, pourcentMois, pourcentTrimestre, rangeesDesBandes, teintePortefeuille, traceCorrespondance, VUES_ROADMAP, type BarreRoadmapApi, type CorrespondanceApi, type VueRoadmapApi } from '~/utils/roadmap'
@@ -93,6 +94,26 @@ const vueMetro = (surcharge: Partial<VueRoadmapApi> = {}): VueRoadmapApi => {
     ...surcharge,
   })
 }
+
+describe('téléchargement', () => {
+  it('décode le base64 en octets', () => {
+    expect([...octetsDepuisBase64(btoa('PK\u0003'))]).toEqual([0x50, 0x4b, 3])
+  })
+  it('crée un lien temporaire nommé, le clique, le retire et révoque l\'URL', () => {
+    const cree = vi.fn(() => 'blob:x')
+    const revoque = vi.fn()
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: cree, revokeObjectURL: revoque }))
+    const liens: HTMLAnchorElement[] = []
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { liens.push(this) })
+    declencherTelechargement('roadmap.pptx', 'application/octet-stream', new Uint8Array([1]))
+    expect(liens[0]?.download).toBe('roadmap.pptx')
+    expect(liens[0]?.href).toBe('blob:x')
+    expect(document.querySelector('a[download]')).toBeNull()
+    expect(revoque).toHaveBeenCalledWith('blob:x')
+    clic.mockRestore()
+    vi.unstubAllGlobals()
+  })
+})
 
 describe('utilitaires de la roadmap', () => {
   it('rangées des bandes : au moins une par bande, cumulées', () => {
@@ -424,6 +445,38 @@ describe('page de la roadmap', () => {
       motif: 'Comité de décembre', selection: [{ portefeuille: 'digital', choix: 'SCN-001' }, { portefeuille: 'finance', choix: 'SCN-002' }, { portefeuille: 'data', choix: 'souhaite' }],
     })
     expect(w.text()).toContain('Cliché CLI-2026-01 figé.')
+  })
+  it('exporter pptx : la sélection, l\'année et les filtres de l\'écran partent à l\'API ; le fichier reçu est téléchargé ; tout rôle exporte', async () => {
+    roles = ['lecteur']
+    ecrire.mockResolvedValue({ nom: 'roadmap-2026-12-01.pptx', type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', contenuBase64: btoa('PK-test') })
+    const cree = vi.fn(() => 'blob:cadre')
+    const revoque = vi.fn()
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: cree, revokeObjectURL: revoque }))
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    courante = vue({ filtres: { origine: null, maturite: 'macro' } })
+    requete = { maturite: 'macro' }
+    const w = monter(Page, {})
+    await flushPromises()
+    await w.findAll('button').find((b) => b.text() === 'Exporter pptx')?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/exporterRoadmap', 'POST', {
+      selection: [{ portefeuille: 'digital', choix: 'SCN-001' }, { portefeuille: 'finance', choix: 'SCN-002' }, { portefeuille: 'data', choix: 'souhaite' }], annee: 2027, maturite: 'macro',
+    })
+    expect(cree).toHaveBeenCalledTimes(1)
+    expect(clic).toHaveBeenCalledTimes(1)
+    expect(revoque).toHaveBeenCalledWith('blob:cadre')
+    expect(w.text()).toContain('Export prêt : roadmap-2026-12-01.pptx')
+  })
+  it('exporter pptx : une erreur du service est dite, rien n\'est téléchargé', async () => {
+    ecrire.mockRejectedValueOnce({ statusCode: 502, data: { erreur: { code: 'rendu_indisponible' } } })
+    const cree = vi.fn(() => 'blob:cadre')
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: cree, revokeObjectURL: vi.fn() }))
+    const w = monter(Page, {})
+    await flushPromises()
+    await w.findAll('button').find((b) => b.text() === 'Exporter pptx')?.trigger('click')
+    await flushPromises()
+    expect(cree).not.toHaveBeenCalled()
+    expect(w.find('p[role="alert"]').exists()).toBe(true)
   })
   it('comparer mène à l\'écran Scénarios, onglet composition', async () => {
     const aller = vi.fn()

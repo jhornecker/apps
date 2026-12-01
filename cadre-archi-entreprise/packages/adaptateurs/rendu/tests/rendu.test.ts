@@ -83,6 +83,35 @@ describe('RenduDocumentsHttp', () => {
     expect(((vu?.corps['signaux'] as { elements: unknown[] }[])[0] as { elements: unknown[] }).elements.length).toBe(30)
   })
 
+  it('roadmap : faits en snake_case coupés aux bornes du service, vers /rendu/roadmap', async () => {
+    let vu: { url: string; corps: Record<string, unknown> } | undefined
+    const rendu = new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async (url, i) => ((vu = { url, corps: JSON.parse(i.body) as Record<string, unknown> }), reponse(200)) })
+    const barre = (n: number) => ({
+      initiative: `INI-${String(n).padStart(3, '0')}`, titre: 'T'.repeat(400), origine: 'metier', rangOrigine: 1, maturite: 'macro', debut: '2027-T1', duree: 2, ligne: 0, ligneMetro: -1, pointille: true,
+      nonTenu: 'rouge' as const, adherences: 1, enRelation: true, losanges: [{ porte: 'a' as const, etat: 'franchie' as const, mois: 2.5 }],
+    })
+    const insights = { bandeau: [{ code: 'roadmap_attend', ton: 'alerte', params: { attend: 'INI-009', n: 2, portefeuilles: Array.from({ length: 40 }, (_, k) => `p${String(k)}`), titre: 'T'.repeat(400) } }], lecture: [] }
+    const r = await rendu.roadmap({
+      photographie: { date: '2026-12-01' }, etat: 'simulee', composition: [{ code: 'digital', libelle: 'Digital', source: 'scenario', scenario: 'B', statut: 'brouillon' }],
+      fenetre: { annee: 2027, trimestres: ['2027-T1'] }, filtres: { origine: null, maturite: 'macro' }, origines: ['metier'], vues: ['simplifiee', 'dependances'],
+      bandes: [{ code: 'digital', libelle: 'Digital', source: 'scenario', scenario: 'B', statut: 'brouillon', lignes: 1, lignesMetro: 1, barres: Array.from({ length: 305 }, (_, k) => barre(k + 1)) }],
+      correspondances: [{ fournit: 'INI-041', fournitTitre: 'F', fournitPortefeuille: 'finance', attend: 'INI-009', attendTitre: 'A', attendPortefeuille: 'digital', nature: 'fin_debut', criticite: 'bloquante', etat: 'non_tenue', ecartMois: 12, margeMois: null, dateTenable: '2028-T3', finFournit: '2028-T2', debutAttend: '2027-T3' }],
+      flux: [{ fournit: 'finance', attend: 'digital', n: 1, nonTenues: 1, tenues: 0 }], insights: { simplifiee: insights, dependances: { bandeau: [], lecture: [] } },
+    })
+    expect(r).toEqual({ ok: true, valeur: zip })
+    expect(vu?.url).toBe('http://rendu:8000/rendu/roadmap')
+    const corps = vu?.corps as { etat: string; vues: string[]; filtres: object; bandes: { lignes_metro: number; barres: { titre: string; rang_origine: number; non_tenu: string; ligne_metro: number }[] }[]; correspondances: { ecart_mois: number; date_tenable: string }[]; flux: { non_tenues: number }[]; insights_simplifiee: { bandeau: { params: { portefeuilles: string[]; titre: string } }[] } }
+    expect(corps).toMatchObject({ etat: 'simulee', vues: ['simplifiee', 'dependances'], filtres: { maturite: 'macro' }, langue: 'fr' })
+    expect(corps.bandes[0]?.lignes_metro).toBe(1)
+    expect(corps.bandes[0]?.barres).toHaveLength(300)
+    expect(corps.bandes[0]?.barres[0]).toMatchObject({ rang_origine: 1, non_tenu: 'rouge', ligne_metro: -1 })
+    expect(corps.bandes[0]?.barres[0]?.titre.length).toBe(300)
+    expect(corps.correspondances[0]).toMatchObject({ ecart_mois: 12, date_tenable: '2028-T3' })
+    expect(corps.flux[0]?.non_tenues).toBe(1)
+    expect(corps.insights_simplifiee.bandeau[0]?.params.portefeuilles).toHaveLength(30)
+    expect(corps.insights_simplifiee.bandeau[0]?.params.titre.length).toBe(300)
+  })
+
   it.each([
     ['réseau coupé', () => Promise.reject(new Error('http://secret')), 'rendu_indisponible'],
     ['503', async () => reponse(503), 'rendu_indisponible'],

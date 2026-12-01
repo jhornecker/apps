@@ -16,6 +16,7 @@ import { creerScenario, placerLot, retirerPlacement, changerStatutScenario, prop
 import { listerScenarios, lireScenario } from './requetes/scenarios.ts'
 import { lirePlanification } from './requetes/planification.ts'
 import { lireRoadmapVues } from './requetes/roadmap-vues.ts'
+import { exporterRoadmap } from './requetes/exporter-roadmap.ts'
 import { enregistrerComposition } from './commandes/compositions.ts'
 import { creerCliche } from './commandes/cliches.ts'
 import { listerCliches, lireCliche, comparerAvecCliche } from './requetes/cliches.ts'
@@ -168,6 +169,7 @@ const composerBase = (deps: DepsApplication) => {
     lirePlanification: lirePlanification(deps),
     lireRoadmap: lireRoadmap(deps),
     lireRoadmapVues: lireRoadmapVues(deps),
+    exporterRoadmap: exporterRoadmap(deps),
     listerCompositions: listerCompositions(deps),
     enregistrerComposition: enregistrerComposition(deps),
     creerCliche: creerCliche(deps),

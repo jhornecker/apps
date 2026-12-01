@@ -239,6 +239,9 @@ export const SortieVueRoadmap = z.object({
   }),
 })
 
+/** Export pptx de la roadmap : le fichier part dans la réponse (base64), rien n'est stocké. */
+export const SortieExportRoadmap = z.object({ nom: z.string(), type: z.string(), contenuBase64: z.string() })
+
 // --- Compositions et état de la roadmap (L4-E08-F02) -------------------------------------------------------------------------
 const Placement = z.object({ lot: z.string(), debut: Trimestre, duree: z.number().int() })
 export const SortieRoadmap = z.object({
