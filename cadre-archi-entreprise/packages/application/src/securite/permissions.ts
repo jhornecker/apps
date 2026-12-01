@@ -46,6 +46,14 @@ export const PERMISSIONS = {
   changerEtapeInitiative: ARCHITECTE,
   // Portefeuilles et lots (L4-E01) : l'architecte partout, le porteur sur ses initiatives (contrôlé dans le use case) ; lecture ouverte
   rattacherInitiative: ARCHITECTE_PORTEUR,
+  // Priorisation (L4-E05) : priorité et notes du WSJF comme le rattachement ; lecture ouverte ; le brouillon et sa validation sont ceux du propriétaire de portefeuille (architecte)
+  definirPriorite: ARCHITECTE_PORTEUR,
+  noterWsjf: ARCHITECTE_PORTEUR,
+  lirePriorisation: TOUS,
+  enregistrerBrouillonPriorisation: ARCHITECTE,
+  validerBrouillonPriorisation: ARCHITECTE,
+  proposerClassement: ARCHITECTE,
+  redigerPriorisation: ARCHITECTE,
   lirePortefeuilles: TOUS,
   alertesInitiative: TOUS,
   // Registre des décisions et instances (L4-E07) : lecture ouverte

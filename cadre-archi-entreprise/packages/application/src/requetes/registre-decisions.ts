@@ -1,4 +1,4 @@
-import { agendaInstance, alertesDecision, dependancesDeclarees, err, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, TypeInstance, type AlerteDecision, type CodeParametre, type DecisionId, type InstanceId, type Result } from '@cadre/domaine'
+import { agendaInstance, alertesDecision, dependancesDeclarees, err, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, TypeInstance, type AlerteDecision, type CodeParametre, type Decision, type DecisionId, type InstanceId, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { validation } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -18,7 +18,21 @@ export const lireAlertesDecision =
     const scenarios = await tousVisibles(deps, 'scenario')
     const initiatives = await tousVisibles(deps, 'initiative')
     const dependances = dependancesDeclarees(initiatives).map((d) => ({ source: d.source, cible: d.lien.cible as string }))
-    return ok({ alertes: alertesDecision(objet, { seances, scenarios, initiatives, dependances, portefeuilles: etat.parametrage.portefeuilles.map((p) => p.code), aujourdhui: deps.horloge.aujourdhui() }) })
+    // La décision de priorisation acceptée la plus récente de chaque portefeuille : seule elle doit être portée par les initiatives (L4-E05).
+    const decisions = await tousVisibles(deps, 'decision')
+    const dernieres = new Map<string, Decision>()
+    for (const d of decisions) {
+      if (d.typeDecision !== 'priorisation' || d.statut !== 'acceptee') continue
+      const cle = d.portefeuille ?? ''
+      const courante = dernieres.get(cle)
+      if (courante === undefined || (d.dateDecision ?? '') > (courante.dateDecision ?? '') || ((d.dateDecision ?? '') === (courante.dateDecision ?? '') && d.id > courante.id)) dernieres.set(cle, d)
+    }
+    return ok({
+      alertes: alertesDecision(objet, {
+        seances, scenarios, initiatives, dependances, portefeuilles: etat.parametrage.portefeuilles.map((p) => p.code), aujourdhui: deps.horloge.aujourdhui(),
+        priorites: initiatives.map((i) => ({ id: i.id, priorite: i.priorite, rang: i.rang })), dernieresPriorisations: new Set([...dernieres.values()].map((d) => d.id)),
+      }),
+    })
   }
 
 export type SeanceAgenda = {

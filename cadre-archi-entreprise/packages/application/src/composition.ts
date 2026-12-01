@@ -40,6 +40,9 @@ import { lireAdherences, lireParametrageAdherences } from './requetes/adherences
 import { proposerQualificationAdherence, qualifierAdherence } from './commandes/qualifier-adherence.ts'
 import { lireMatriceAdherences } from './requetes/matrice-adherences.ts'
 import { genererNoteArbitrage } from './commandes/note-arbitrage.ts'
+import { definirPriorite, noterWsjf } from './commandes/priorite.ts'
+import { enregistrerBrouillonPriorisation, proposerClassement, redigerPriorisation, validerBrouillonPriorisation } from './commandes/priorisation.ts'
+import { lirePriorisation } from './requetes/priorisation.ts'
 import { gererLien } from './commandes/gerer-lien.ts'
 import { changerStatut } from './commandes/changer-statut.ts'
 import { gererTacheAdr } from './commandes/taches-decision.ts'
@@ -158,6 +161,14 @@ const composerBase = (deps: DepsApplication) => {
     qualifierAdherence: qualifierAdherence(deps),
     genererNoteArbitrage: genererNoteArbitrage(deps),
     proposerQualificationAdherence: proposerQualificationAdherence(deps),
+    // Priorisation (L4-E05)
+    definirPriorite: definirPriorite(deps),
+    noterWsjf: noterWsjf(deps),
+    lirePriorisation: lirePriorisation(deps),
+    enregistrerBrouillonPriorisation: enregistrerBrouillonPriorisation(deps),
+    validerBrouillonPriorisation: validerBrouillonPriorisation(deps),
+    proposerClassement: proposerClassement(deps),
+    redigerPriorisation: redigerPriorisation(deps),
     // Scénarios (L4-E08)
     creerScenario: creerScenario(deps),
     placerLot: placerLot(deps),
