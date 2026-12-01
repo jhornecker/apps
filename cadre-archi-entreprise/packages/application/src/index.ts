@@ -155,3 +155,5 @@ export * from './commandes/exporter-referentiel.ts'
 
 export * from './commandes/capacite.ts'
 export * from './requetes/capacite.ts'
+export * from './commandes/lissage.ts'
+export * from './requetes/lissage.ts'

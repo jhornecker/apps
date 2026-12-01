@@ -93,6 +93,10 @@ export const PERMISSIONS = {
   definirChargeLot: ARCHITECTE_PORTEUR,
   ajouterSquadScenario: ARCHITECTE_PORTEUR,
   retirerSquadScenario: ARCHITECTE_PORTEUR,
+  // Lissage (L5-E01-F04) : lecture ouverte ; produire un scénario « Lissé » et préparer sa décision de planification est réservé à l'architecte
+  lireLissage: TOUS,
+  proposerPlacementLisse: ARCHITECTE,
+  proposerDecisionLissage: ARCHITECTE,
   ajouterLot: ARCHITECTE_PORTEUR,
   modifierLot: ARCHITECTE_PORTEUR,
   changerStatutLot: ARCHITECTE_PORTEUR,

@@ -6,7 +6,7 @@ import { creerI18n } from '~/i18n/options'
 import { couleurVerdict, type ParametresCapaciteApi, type SaisieInitiativeApi } from '~/utils/capacite'
 
 const i18n = creerI18n()
-const Carte = { props: ['titre'], template: '<section><h2>{{ titre }}</h2><slot /></section>' }
+const Carte = { props: ['titre'], template: '<section><h2>{{ titre }}</h2><slot name="action" /><slot /></section>' }
 const EtatVide = { props: ['titre', 'texte'], template: '<p>{{ texte }}</p>' }
 const IdLink = { props: ['id', 'titre'], template: '<a>{{ id }} {{ titre }}</a>' }
 const Pill = { props: ['libelle'], template: '<span class="pill">{{ libelle }}</span>' }
@@ -84,5 +84,179 @@ describe('TaillesCharges (F02)', () => {
 describe('couleurs du verdict', () => {
   it('vert, orange, rouge selon l\'état, par les couleurs de statut du thème', () => {
     expect([couleurVerdict('nominal'), couleurVerdict('etendu'), couleurVerdict('ne_rentre_pas')]).toEqual(['conforme', 'attente', 'ecart'])
+  })
+})
+
+// --- F03 et F04 : verdict, bac à sable, comparaison, lissage -------------------------------------------------------------------------
+import { beforeEach, vi } from 'vitest'
+import BacASable from '~/components/capacite/BacASable.vue'
+import ComparaisonCapacite from '~/components/capacite/ComparaisonCapacite.vue'
+import LissageCapacite from '~/components/capacite/LissageCapacite.vue'
+import VerdictCapacite from '~/components/capacite/VerdictCapacite.vue'
+import { hypothesesVides, trimestresDesAnnees, type CapaciteScenarioApi, type HypothesesApi, type VueLissageApi } from '~/utils/capacite'
+
+beforeEach(() => {
+  vi.stubGlobal('useFormat', () => ({ echeance: (v: string) => v.replace(/^(\d{4})-T(\d)$/, 'T$2 $1') }))
+})
+const BoutonPlus = { props: ['libelle'], emits: ['click'], template: '<button class="plus" @click="$emit(\'click\')">{{ libelle }}</button>' }
+const globalV = { plugins: [i18n], components: { Carte, EtatVide, IdLink, Pill, BoutonPlus } }
+
+const trimestre = (t: string, besoin: number, etat: 'nominal' | 'etendu' | 'ne_rentre_pas', extra: object = {}) => ({
+  trimestre: t, besoin, etat, renfort: etat === 'nominal' ? 0 : 2, excedent: etat === 'ne_rentre_pas' ? 3 : 0, inoccupee: 0, squads: 2, capaciteNominale: 10, capaciteEtendue: 14, occupation: besoin / 10, jh: besoin * 44, ...extra,
+})
+const CAPACITE: CapaciteScenarioApi = {
+  scenario: { id: 'SCN-001', titre: 'Scénario A', statut: 'brouillon', portefeuille: 'digital' },
+  portefeuille: { code: 'digital', libelle: 'Digital' }, annee: 2027, annees: [2026, 2027, 2028, 2029], hypothetique: false,
+  vue: {
+    parametres: PARAMETRES, gabarit: 'squad_digital', enveloppe: 2, scenarioElu: false,
+    trimestres: [trimestre('2027-T1', 8, 'nominal'), trimestre('2027-T2', 12, 'etendu'), trimestre('2027-T3', 17, 'ne_rentre_pas')],
+    verdict: 'ne_rentre_pas', nouvellesSquads: [],
+    propositions: [
+      { type: 'allonger', trimestres: ['2027-T3'], cibles: [{ initiative: 'INI-001', titre: 'Portail', lots: ['INI-001-L1'] }] },
+      { type: 'decaler', trimestres: ['2027-T3'], cibles: [{ initiative: 'INI-002', titre: 'Autre', lots: ['INI-002'] }] },
+    ],
+    squads: [{ code: 'D3', debut: '2027-07', fin: '2028-06', finEffective: '2028-06', etat: 'proposee', empruntee: false, pretePar: null, decision: null, liberable: null }],
+    confiance: { moyenne: 2.4, niveau: 'haute', lotsPris: 3, sansConfiance: 1 },
+    nonChiffres: [{ cle: 'INI-003', initiative: 'INI-003' }], aPlacer: [],
+    recrutement: { squads: [{ annee: 2027, debut: '2027-T3', nombre: 1 }], renforts: [{ trimestre: '2027-T2', profil: 'dev', personnes: 2 }], totalSquads: 1, picRenforts: 2 },
+    cout: { parTrimestre: [], total: { existantes: 1760000, extensions: 100000, nouvelles: 880000, total: 2740000 }, engagementNouvelles: 880000 },
+    alertes: [{ code: 'engagement_court', objet: 'D3' }],
+  },
+  lots: [
+    { cle: 'INI-001', initiative: 'INI-001', titreInitiative: 'Portail', titreLot: null, statut: 'en_cours', priorite: 'p1', chargeJh: 500, confiance: 'haute', placement: { debut: '2027-T1', duree: 2 } },
+    { cle: 'INI-002', initiative: 'INI-002', titreInitiative: 'Autre', titreLot: null, statut: 'a_planifier', priorite: 'p3', chargeJh: 100, confiance: null, placement: null },
+  ],
+  saisies: [],
+}
+
+describe('VerdictCapacite (F03)', () => {
+  const monter = (surcharge: object = {}) => mount(VerdictCapacite, { props: { capacite: CAPACITE, modifiable: true, occupe: false, portefeuilles: [{ code: 'finance', libelle: 'Finance' }], ...surcharge }, global: globalV })
+  it('affiche le verdict global, chaque trimestre avec sa pastille, la confiance moyenne et les alertes', () => {
+    const w = monter()
+    const t = w.text()
+    expect(t).toContain('Ça ne rentre pas')
+    expect(w.findAll('tbody tr').length).toBeGreaterThanOrEqual(3)
+    expect(t).toContain('Nominal')
+    expect(t).toContain('Étendu')
+    expect(t).toContain('Ne rentre pas')
+    expect(t).toMatch(/Confiance moyenne des tailles utilisées : Haute \(2,4\)/)
+    expect(t).toContain('1 lots chiffrés sans niveau de confiance')
+    expect(t).toContain('1 lots non chiffrés, exclus du calcul')
+    expect(t).toContain('La squad D3 est engagée moins que l\'engagement minimum')
+    expect(w.findAll('meter').length).toBe(3)
+  })
+  it('les propositions sont dans l\'ordre, nomment les initiatives ; recrutement et coût viennent du serveur', () => {
+    const w = monter()
+    const propositions = w.findAll('ol.propositions > li').map((l) => l.text())
+    expect(propositions[0]).toContain('Allonger les initiatives en cours')
+    expect(propositions[0]).toContain('INI-001 Portail')
+    expect(propositions[1]).toContain('Décaler les initiatives les moins prioritaires')
+    expect(propositions[1]).toContain('INI-002 Autre')
+    const t = w.text()
+    expect(t).toContain('1 squad(s) à partir de T3 2027 (année 2027)')
+    expect(t).toContain('T2 2027 : 2 dev')
+    expect(t).toMatch(/Total\s*2\D740\D000/)
+  })
+  it('les squads du scénario se retirent et s\'ajoutent par événements ; sans droit, aucun geste', async () => {
+    const w = monter()
+    await w.get('button.lien').trigger('click')
+    expect(w.emitted('retirerSquad')).toEqual([['D3']])
+    await w.get('button.plus').trigger('click')
+    const champs = w.findAll('form input')
+    await champs[0]?.setValue('D4')
+    await champs[1]?.setValue('2027-07')
+    await champs[2]?.setValue('2028-06')
+    await w.get('form').trigger('submit')
+    expect(w.emitted('ajouterSquad')).toEqual([[{ code: 'D4', debut: '2027-07', fin: '2028-06', pretePar: null, decision: null }]])
+    const lecture = monter({ modifiable: false })
+    expect(lecture.find('button.lien').exists()).toBe(false)
+    expect(lecture.find('button.plus').exists()).toBe(false)
+    expect(lecture.text()).toContain('Ce scénario n\'est plus modifiable')
+  })
+  it('un verdict hypothétique le dit', () => {
+    expect(mount(VerdictCapacite, { props: { capacite: { ...CAPACITE, hypothetique: true }, modifiable: false, occupe: false, portefeuilles: [] }, global: globalV }).text()).toContain('Hypothèses appliquées')
+  })
+})
+
+describe('BacASable (F03)', () => {
+  it('émet les hypothèses à chaque changement, et les réinitialise', async () => {
+    const w = mount(BacASable, { props: { capacite: { ...CAPACITE, lots: CAPACITE.lots.slice(0, 1) }, occupe: false }, global: globalV })
+    await w.get('select[aria-label="Début INI-001"]').setValue('2027-T3')
+    expect(w.emitted('change')?.[0]).toEqual([{ placements: [{ lot: 'INI-001', debut: '2027-T3', duree: 2 }], exclus: [], squads: [] }])
+    await w.get('input[aria-label="Durée (trimestres) INI-001"]').setValue('4')
+    await w.get('input[aria-label="Exclure INI-001"]').setValue(true)
+    await w.get('label.squads input').setValue('2')
+    const dernier = w.emitted<[HypothesesApi]>('change')?.at(-1)?.[0]
+    expect(dernier?.exclus).toEqual(['INI-001'])
+    expect(dernier?.squads?.map((s) => [s.code, s.debut, s.fin])).toEqual([['H1', '2027-01', '2027-12'], ['H2', '2027-01', '2027-12']])
+    await w.get('button.lien').trigger('click')
+    expect(w.emitted('change')?.at(-1)).toEqual([{ placements: [], exclus: [], squads: [] }])
+  })
+  it('sans lot placé, un état vide ; helpers purs', () => {
+    expect(mount(BacASable, { props: { capacite: { ...CAPACITE, lots: [] }, occupe: false }, global: globalV }).text()).toContain('Aucun lot placé')
+    expect(hypothesesVides({})).toBe(true)
+    expect(hypothesesVides({ exclus: ['INI-001'] })).toBe(false)
+    expect(trimestresDesAnnees([2027])).toEqual(['2027-T1', '2027-T2', '2027-T3', '2027-T4'])
+  })
+})
+
+describe('ComparaisonCapacite (F03)', () => {
+  it('met côte à côte les scénarios et laisse en choisir un ou deux autres', async () => {
+    const ligne = (id: string, verdict: 'nominal' | 'ne_rentre_pas') => ({
+      scenario: id, titre: `Titre ${id}`, statut: 'brouillon', portefeuille: 'digital', verdict, trimestresNeRentrentPas: verdict === 'nominal' ? 0 : 2, trimestresEtendus: 1, picBesoin: 12.5, squadsProposees: 1,
+      recrutement: { squads: [], renforts: [], totalSquads: 1, picRenforts: 3 }, coutTotal: 2000000, confiance: { moyenne: 2, niveau: 'moyenne', lotsPris: 1, sansConfiance: 0 }, propositions: ['decaler'],
+    })
+    const w = mount(ComparaisonCapacite, {
+      props: { lignes: [ligne('SCN-001', 'nominal'), ligne('SCN-002', 'ne_rentre_pas')], choix: [{ id: 'SCN-001', libelle: 'A' }, { id: 'SCN-002', libelle: 'B' }, { id: 'SCN-003', libelle: 'C' }], selection: ['SCN-001', 'SCN-002'] }, global: globalV,
+    })
+    expect(w.text()).toContain('Ça rentre en nominal')
+    expect(w.text()).toContain('Ça ne rentre pas')
+    expect(w.text()).toContain('Décaler')
+    await w.findAll('select')[1]?.setValue('SCN-003')
+    expect(w.emitted('choisir')).toEqual([[['SCN-001', 'SCN-002', 'SCN-003']]])
+  })
+})
+
+describe('LissageCapacite (F04)', () => {
+  const VUE: VueLissageApi = {
+    scenario: { id: 'SCN-001', titre: 'Scénario A', portefeuille: 'digital' }, squads: 2, tolerance: 1,
+    lots: [
+      { cle: 'INI-001', initiative: 'INI-001', debut: '2027-T1', duree: 2, debutIdeal: '2027-T1', retard: 0, horsTolerance: false, fixe: true, nonChiffre: false, extension: false, depasseCapacite: false, titreInitiative: 'Portail', titreLot: null, priorite: 'p1', placementSource: { debut: '2027-T1', duree: 2 } },
+      { cle: 'INI-002', initiative: 'INI-002', debut: '2027-T4', duree: 2, debutIdeal: '2027-T1', retard: 3, horsTolerance: true, fixe: false, nonChiffre: false, extension: true, depasseCapacite: false, titreInitiative: 'Autre', titreLot: null, priorite: 'p3', placementSource: null },
+    ],
+    stats: { squads: 2, besoinPic: 9, besoinPicSimultane: 24, squadsAuPic: 2, squadsAuPicSimultane: 5, retardMax: 3, retardMoyen: 1.5, horsTolerance: 1, occupationMoyenne: 0.8, occupationMinimale: 0.3, nonChiffres: 0 },
+    stable: { squads: 3, essais: [], squadsAuPicSimultane: 5, retardMax: 1 },
+  }
+  const monter = (surcharge: object = {}) => mount(LissageCapacite, { props: { vue: VUE, peutProposer: true, occupe: false, propose: null, decision: null, ...surcharge }, global: globalV })
+  it('dit le dimensionnement stable en une phrase, liste les lots avec leur retard et leurs signalements', () => {
+    const w = monter()
+    expect(w.text()).toContain('Avec 3 squads stables, on livre tout avec au plus 1 trimestre(s) de décalage, au lieu de monter à 5 squads au pic.')
+    const lignes = w.findAll('tbody tr').map((l) => l.text())
+    expect(lignes[0]).toContain('Ne bouge pas')
+    expect(lignes[1]).toContain('Hors tolérance')
+    expect(lignes[1]).toContain('En extension')
+    expect(lignes[1]).toContain('T4 2027')
+  })
+  it('recalcule et propose un placement par événements ; propose la décision ensuite, avec l\'issue de l\'assistant', async () => {
+    const w = monter()
+    await w.get('form input').setValue('4')
+    await w.get('form').trigger('submit')
+    expect(w.emitted('recalculer')).toEqual([[4, 1]])
+    await w.get('button.primaire').trigger('click')
+    expect(w.emitted('proposer')).toEqual([[4, 1]])
+    const apres = monter({ propose: { id: 'SCN-007', horsTolerance: ['INI-002'] } })
+    expect(apres.text()).toContain('Le scénario SCN-007 a été créé.')
+    expect(apres.text()).toContain('Lots placés hors tolérance : INI-002.')
+    const boutons = apres.findAll('button').filter((b) => b.text().includes('Préparer la décision'))
+    await boutons[0]?.trigger('click')
+    expect(apres.emitted('decider')).toEqual([['SCN-007']])
+    const prete = monter({ propose: { id: 'SCN-007', horsTolerance: [] }, decision: { id: 'DEC-004', mode: 'propose' } })
+    expect(prete.text()).toContain('Décision DEC-004 préparée (brouillon).')
+    expect(prete.text()).toContain('rédigée par l\'assistant')
+  })
+  it('un lecteur ne peut pas proposer ; aucun nombre de squads stable est dit', () => {
+    const w = monter({ peutProposer: false, vue: { ...VUE, stable: { ...VUE.stable, squads: null } } })
+    expect(w.find('button.primaire').exists()).toBe(false)
+    expect(w.text()).toContain('Aucun nombre de squads jusqu\'à 30')
   })
 })

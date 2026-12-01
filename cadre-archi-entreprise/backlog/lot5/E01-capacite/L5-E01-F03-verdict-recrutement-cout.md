@@ -15,27 +15,32 @@ En tant que propriétaire de portefeuille, je veux savoir par trimestre si ça r
 
 ## Critères d'acceptation
 
-- [ ] Verdict par portefeuille et trimestre : nominal, étendu, ne rentre pas (propositions dans l'ordre : allonger, ajouter une squad, décaler les moins prioritaires, nommées)
-- [ ] Recalcul en direct, confiance moyenne affichée
-- [ ] Bac à sable dans un scénario de travail ; comparaison de 2 ou 3 scénarios
-- [ ] Besoin de recrutement et projection de coût par scénario (prospectif)
-- [ ] Export pptx du scénario retenu
+- [x] Verdict par portefeuille et trimestre : nominal, étendu, ne rentre pas (propositions dans l'ordre : allonger, ajouter une squad, décaler les moins prioritaires, nommées)
+- [x] Recalcul en direct, confiance moyenne affichée
+- [x] Bac à sable dans un scénario de travail ; comparaison de 2 ou 3 scénarios
+- [x] Besoin de recrutement et projection de coût par scénario (prospectif)
+- [ ] Export pptx du scénario retenu (reporté : voir les questions ouvertes)
 
 ## Règles métier
 
-À détailler par l'agent `refinement` à partir de `docs/spec-roadmap.md`.
-
-Principes non négociables (spec-roadmap, Mise en œuvre) : rien ne bloque une saisie, tout écart lève une alerte ; tout chiffre affiché est calculé par du code, déterministe et testé ; l'IA ne produit que des brouillons validés par un humain ; une extension inactive ne laisse aucune trace à l'écran.
+- Le verdict se calcule par portefeuille et par trimestre, **sur le besoin brut** (le % d'accompagnement n'y entre jamais) : nominal (besoin ≤ capacité nominale des squads), étendu (≤ capacité étendue : renforts temporaires, dans la limite de l'élasticité du gabarit), ne rentre pas.
+- Quand ça ne rentre pas, les propositions sont **dans l'ordre de la spec** et nomment les initiatives : (1) allonger les lots en cours dans la tolérance de retard, (2) ajouter une squad pour un an si la charge est soutenue (seuil de 70 %), (3) sinon décaler les moins prioritaires (P3, puis P2, puis P1 de rang le plus bas), jamais un lot en cours ou livré.
+- Le verdict se recalcule en direct et affiche la **confiance moyenne** des tailles utilisées (pondérée par la charge ; lots sans confiance comptés à part).
+- **Bac à sable** : des hypothèses transitoires (début, durée, exclusion, squads en plus) recalculent le verdict ; **rien n'est écrit**. Un scénario brouillon se modifie aussi par les commandes existantes (placements) et les squads (F02) ; deux ou trois scénarios se comparent côte à côte.
+- **Besoin de recrutement** : squads pérennes à créer (avec l'année de démarrage), renforts par profil et par trimestre. **Projection de coût** : squads existantes, extensions, nouvelles squads sur leur engagement minimum ; prospectif seulement. Le % d'accompagnement retire la part « faire faire » du recrutement et du coût.
 
 ## Cas limites
 
-_À compléter par l'agent `refinement`._
+- Scénario sans lot placé : tout est nominal, aucune proposition ; portefeuille sans enveloppe ni gabarit : alertes ; pic d'un seul trimestre : pas de squad (sous le seuil), on propose de décaler ; tous les lots en cours : on propose d'allonger, sans décaler ; comparaison avec un scénario d'un autre portefeuille : permise ; moins de 2 ou plus de 3 scénarios : refusé.
+- Export pptx : voir les questions ouvertes.
 
 ## Questions ouvertes
 
-_Aucune pour l'instant._
+- **Export pptx du scénario retenu : reporté.** Il demande une extension du port `RenduDocuments` et du service Python (gabarit pptx « verdict par portefeuille, courbe charge et CAF, besoin de recrutement ») ; l'export xlsx de F05 porte les mêmes chiffres. À planifier dans l'epic des vues capacitaires.
+- **Écran de comparaison** : trois scénarios au plus, pas de superposition de courbes (la courbe charge et CAF est celle de la vue roadmap reportée) ; le tableau suffit à la décision en séance.
+- **Bac à sable persistant** : les hypothèses ne sont pas sauvegardées (elles se refont ou se reportent dans un scénario brouillon).
 
 ## Définition de terminé
 
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible

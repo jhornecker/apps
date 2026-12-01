@@ -30,6 +30,8 @@ import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.t
 import { listerLots } from './requetes/lots.ts'
 import { definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario } from './commandes/capacite.ts'
 import { comparerCapacite, lireCapacite, lireParametresCapacite } from './requetes/capacite.ts'
+import { lireLissage } from './requetes/lissage.ts'
+import { proposerDecisionLissage, proposerPlacementLisse } from './commandes/lissage.ts'
 import { lireAgenda, lireAlertesDecision } from './requetes/registre-decisions.ts'
 import { lireExtensions } from './requetes/extensions.ts'
 import { lireLotsInitiative } from './requetes/lire-lots.ts'
@@ -155,6 +157,9 @@ const composerBase = (deps: DepsApplication) => {
     definirChargeLot: definirChargeLot(deps),
     ajouterSquadScenario: ajouterSquadScenario(deps),
     retirerSquadScenario: retirerSquadScenario(deps),
+    lireLissage: lireLissage(deps),
+    proposerPlacementLisse: proposerPlacementLisse(deps),
+    proposerDecisionLissage: proposerDecisionLissage(deps),
     alertesInitiative: alertesInitiative(deps),
     ajouterLot: ajouterLot(deps),
     modifierLot: modifierLot(deps),

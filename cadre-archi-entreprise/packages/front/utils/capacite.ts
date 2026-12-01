@@ -62,3 +62,30 @@ export type CapaciteScenarioApi = {
 
 /** Couleur de la pastille de verdict : vert (nominal), orange (étendu), rouge (ne rentre pas). Mêmes couleurs dans tous les thèmes. */
 export const couleurVerdict = (etat: EtatVerdictApi): CouleurStatut => (etat === 'nominal' ? 'conforme' : etat === 'etendu' ? 'attente' : 'ecart')
+
+/** Trimestres proposés à la saisie des hypothèses : ceux des années données (aide de saisie, aucune règle métier). */
+export const trimestresDesAnnees = (annees: readonly number[]): readonly string[] => annees.flatMap((a) => [1, 2, 3, 4].map((q) => `${String(a)}-T${String(q)}`))
+
+/** Hypothèses du bac à sable envoyées à `lireCapacite` : transitoires, jamais écrites. */
+export type HypothesesApi = {
+  placements?: readonly { lot: string; debut: string; duree: number }[]
+  exclus?: readonly string[]
+  squads?: readonly { code: string; debut: string; fin: string; gabarit: null; pretePar: null; decision: null }[]
+}
+export const hypothesesVides = (h: HypothesesApi): boolean => (h.placements?.length ?? 0) === 0 && (h.exclus?.length ?? 0) === 0 && (h.squads?.length ?? 0) === 0
+
+/** Résumé de l'écran de lissage tel que l'API le rend. */
+export type LotLisseApi = {
+  cle: string; initiative: string; debut: string; duree: number; debutIdeal: string; retard: number; horsTolerance: boolean; fixe: boolean; nonChiffre: boolean
+  extension: boolean; depasseCapacite: boolean; titreInitiative: string; titreLot: string | null; priorite: string; placementSource: { debut: string; duree: number } | null
+}
+export type VueLissageApi = {
+  scenario: { id: string; titre: string; portefeuille: string }
+  squads: number; tolerance: number; lots: readonly LotLisseApi[]
+  stats: { squads: number; besoinPic: number; besoinPicSimultane: number; squadsAuPic: number; squadsAuPicSimultane: number; retardMax: number; retardMoyen: number; horsTolerance: number; occupationMoyenne: number; occupationMinimale: number; nonChiffres: number }
+  stable: { squads: number | null; essais: readonly { squads: number; retardMax: number; horsTolerance: number }[]; squadsAuPicSimultane: number; retardMax: number | null }
+}
+export type LigneComparaisonApi = {
+  scenario: string; titre: string; statut: string; portefeuille: string; verdict: EtatVerdictApi; trimestresNeRentrentPas: number; trimestresEtendus: number; picBesoin: number
+  squadsProposees: number; recrutement: VueCapaciteApi['recrutement']; coutTotal: number; confiance: VueCapaciteApi['confiance']; propositions: readonly string[]
+}

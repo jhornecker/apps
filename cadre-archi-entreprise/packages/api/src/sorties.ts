@@ -485,3 +485,27 @@ export const SortieComparaisonCapacite = z.object({
     picBesoin: z.number(), squadsProposees: z.number().int(), recrutement: SortieVueCapacite.shape.recrutement, coutTotal: z.number(), confiance: SortieVueCapacite.shape.confiance, propositions: z.array(z.string()),
   })),
 })
+
+export const SortieVueLissage = z.object({
+  scenario: z.object({ id: z.string(), titre: z.string(), portefeuille: z.string() }),
+  squads: z.number().int(),
+  tolerance: z.number().int(),
+  lots: z.array(z.object({
+    cle: z.string(), initiative: z.string(), debut: Trimestre, duree: z.number().int(), debutIdeal: Trimestre, retard: z.number().int(), horsTolerance: z.boolean(), fixe: z.boolean(), nonChiffre: z.boolean(),
+    extension: z.boolean(), depasseCapacite: z.boolean(), titreInitiative: z.string(), titreLot: z.string().nullable(), priorite: z.string(), placementSource: z.object({ debut: z.string(), duree: z.number().int() }).nullable(),
+  })),
+  stats: z.object({
+    squads: z.number().int(), besoinPic: z.number(), besoinPicSimultane: z.number(), squadsAuPic: z.number().int(), squadsAuPicSimultane: z.number().int(), retardMax: z.number(), retardMoyen: z.number(),
+    horsTolerance: z.number().int(), occupationMoyenne: z.number(), occupationMinimale: z.number(), nonChiffres: z.number().int(),
+  }),
+  stable: z.object({
+    squads: z.number().int().nullable(), essais: z.array(z.object({ squads: z.number().int(), retardMax: z.number(), horsTolerance: z.number().int() })), squadsAuPicSimultane: z.number().int(), retardMax: z.number().nullable(),
+  }),
+})
+
+export const SortiePlacementLisse = z.object({
+  scenario: Objet,
+  stats: SortieVueLissage.shape.stats,
+  horsTolerance: z.array(z.string()),
+})
+export const SortieDecisionLissage = z.object({ decision: Objet, mode: z.enum(['propose', 'indisponible']) })
