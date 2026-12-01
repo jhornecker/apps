@@ -46,7 +46,7 @@ describe('ParametragePortefeuillesFichiers', () => {
     const etat = await p.lire()
     expect(etat).toMatchObject({ erreur: null, source: 'fichier' })
     expect(etat.parametrage.origines).toEqual(['metier', 'technique'])
-    expect(etat.parametrage.portefeuilles).toEqual([{ code: 'digital', libelle: 'Digital', proprietaire: 'Directeur digital', instance: 'INS-01', plafondP1: 5 }])
+    expect(etat.parametrage.portefeuilles).toMatchObject([{ code: 'digital', libelle: 'Digital', proprietaire: 'Directeur digital', instance: 'INS-01', plafondP1: 5, enveloppeSquads: null, gabarits: [], accompagnementPct: null }])
   })
 
   it('sans fichier : défaut (cinq origines, aucun portefeuille), sans erreur', async () => {
@@ -54,24 +54,41 @@ describe('ParametragePortefeuillesFichiers', () => {
     expect(await p.lire()).toMatchObject({ erreur: null, source: 'defaut', parametrage: { portefeuilles: [], origines: expect.arrayContaining(['metier', 'reglementaire']) } })
   })
 
-  it('un fichier vide donne le défaut ; les champs de l\'extension Capacité sont acceptés et ignorés', async () => {
+  it('un fichier vide donne le défaut ; les clés de l\'extension Capacité sont lues (L5-E01)', async () => {
     expect(await new ParametragePortefeuillesFichiers(await racine('# rien\n')).lire()).toMatchObject({ erreur: null, source: 'fichier', parametrage: { portefeuilles: [] } })
-    const capacite = `parametres_caf: { dev_nominal: 3, dev_max: 5 }
-tailles_jh: { XS: 20, S: 60 }
+    const capacite = `parametres_caf:
+  dev_nominal: 3
+  dev_max: 5
+  engagement_min_mois: 12
+  seuil_occupation_nouvelle_squad: 0.7
+  jours_productifs_trimestre: 55
+  focalisation: 0.8
+  tailles_jh: { XS: 20, S: 60, M: 150, L: 400, XL: 1000 }
 equipes_transverses:
-  - { code: archi, capacite_j_trimestre: 110 }
+  - { code: archi, capacite_j_trimestre: 110, mode: pourcentage, valeurs: { simple: 10, moyenne: 15, complexe: 20 } }
+  - { code: secu, capacite_j_trimestre: 55, mode: forfait, avant_projet: { simple: 3, moyenne: 8, complexe: 15 }, construction: { simple: 2, moyenne: 5, complexe: 10 } }
 portes:
   A: { libelle: Opportunité }
 portefeuilles:
   - code: digital
     libelle: Digital
     enveloppe_squads: 3
+    accompagnement_pct: 20
     gabarits:
-      - { code: squad_digital, nominal: { lead: 1, dev: 3 }, cout_annuel: 900000 }
+      - { code: squad_digital, nominal: { lead: 1, dev: 3, qa: 1 }, cout_annuel: 900000, cout_extension_personne_an: 110000, parametres: { dev_max: 4 } }
 `
     const etat = await new ParametragePortefeuillesFichiers(await racine(capacite)).lire()
     expect(etat.erreur).toBeNull()
-    expect(JSON.stringify(etat)).not.toMatch(/squad|gabarit|caf|equipes|enveloppe/i)
+    expect(etat.parametrage.parametresCaf).toMatchObject({ devNominal: 3, devMax: 5, taillesJh: { XL: 1000 } })
+    expect(etat.parametrage.equipesTransverses).toMatchObject([{ code: 'archi', capaciteJTrimestre: 110, mode: 'pourcentage' }, { code: 'secu', mode: 'forfait', avantProjet: { complexe: 15 } }])
+    expect(etat.parametrage.portefeuilles[0]).toMatchObject({ enveloppeSquads: 3, accompagnementPct: 20, gabarits: [{ code: 'squad_digital', nominal: { lead: 1, dev: 3, qa: 1 }, coutAnnuel: 900000, coutExtensionPersonneAn: 110000, parametres: { devMax: 4 } }] })
+  })
+
+  it('un paramètre de dimensionnement invalide garde le dernier paramétrage valide et décrit l\'erreur', async () => {
+    const p = new ParametragePortefeuillesFichiers(await racine('parametres_caf: { dev_nominal: 4, dev_max: 3 }\n'))
+    const etat = await p.lire()
+    expect(etat.erreur).toMatch(/dev_max_inferieur_au_nominal/)
+    expect(etat.parametrage.parametresCaf.devMax).toBe(5)
   })
 
   it('un YAML cassé ou un schéma invalide : défaut sans fichier précédent, erreur décrite sans le contenu', async () => {

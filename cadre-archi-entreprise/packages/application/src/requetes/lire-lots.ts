@@ -1,6 +1,6 @@
 import {
   alertesLot, porteBAtteinte, consoliderInitiative, err, pireAlerte, ok, placementsParLot, statutsLotAtteignables, suppressionLotPermise,
-  pireNiveauDependances, type AlerteDependance, type AlerteLot, type Consolidation, type DecisionId, type IniId, type ScnId, type LienLot, type LotIniId, type NiveauAlerte, type Periode, type Result, type StatutLot,
+  pireNiveauDependances, type AlerteDependance, type AlerteLot, type Consolidation, type DecisionId, type IniId, type ScnId, type LienLot, type TailleMacro, type Confiance, type LotIniId, type NiveauAlerte, type Periode, type Result, type StatutLot,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { roleSurObjet } from '../commandes/modifier-objet.ts'
@@ -15,6 +15,10 @@ export type LotVue = {
   readonly statut: StatutLot
   readonly livrables: string | null
   readonly liens: readonly LienLot[]
+  /** Taille, charge et confiance (extension Capacité) : retirées des réponses de l'API quand elle est inactive. */
+  readonly taille: TailleMacro | null
+  readonly chargeJh: number | null
+  readonly confiance: Confiance | null
   /** Statuts que le cycle de vie permet d'atteindre depuis l'état actuel (vide pour un lot final). */
   readonly statutsAtteignables: readonly StatutLot[]
   readonly supprimable: boolean
@@ -75,7 +79,7 @@ export const lireLotsInitiative =
       id: l.id,
       titre: l.titre,
       statut: l.statut,
-      livrables: l.livrables,
+      livrables: l.livrables, taille: l.taille, chargeJh: l.chargeJh, confiance: l.confiance,
       liens: l.liens,
       statutsAtteignables: statutsLotAtteignables(l.statut),
       supprimable: suppressionLotPermise(l),

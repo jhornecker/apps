@@ -38,11 +38,14 @@ export const creerScenario =
 
     return enEcriture(async () => {
       let placements: readonly TypePlacement[] = []
+      let squads: Scenario['squads'] = []
       if (mode === 'copie') {
         const source = await charger(deps.depot, entree.copieDe ?? '', 'scenario')
         if (!source.ok) return source
         if (source.valeur.portefeuille !== portefeuille.data) return err(validation('copieDe', 'copie_autre_portefeuille'))
         placements = source.valeur.placements
+        // Les engagements de squads suivent la copie (extension Capacité : les données ne se perdent jamais).
+        squads = source.valeur.squads
       } else if (mode === 'souhaitees') {
         const initiatives = (await deps.depot.lister('initiative')).filter((o): o is Initiative => o.type === 'initiative')
         placements = placementsSouhaites(initiatives.map(versInitiativeScenario), portefeuille.data)
@@ -52,7 +55,7 @@ export const creerScenario =
         deps,
         id,
         {
-          id, type: 'scenario', statut: 'brouillon', portefeuille: portefeuille.data, titre: entree.titre, placements, eluPar: null, corps: entree.corps ?? '',
+          id, type: 'scenario', statut: 'brouillon', portefeuille: portefeuille.data, titre: entree.titre, placements, squads, eluPar: null, corps: entree.corps ?? '',
           creeLe: deps.horloge.aujourdhui(), creePar: auteur,
         },
         auteur,

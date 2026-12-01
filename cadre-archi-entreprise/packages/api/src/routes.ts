@@ -15,7 +15,7 @@ import {
   ComparablesProposes, ContenuSchema, Disposition, Jurisprudence, FournisseurTranscription, Transcription, PropositionsRevue, TacheProposee, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
   ok,
   TYPES_LIEN,
-  Priorite, Wsjf, CodeParametre, ClicheId, MATURITES_CHIFFRAGE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, CmpId, SelectionPortefeuille, DateSouhaitee, LienLot, LotIniId, StatutLot, ScnId, StatutScenario, Trimestre, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance, CodePorte, IssuePorte, AvisArchitecture, StatutAttendu, QualificationAdherence,
+  Priorite, Wsjf, CodeParametre, ClicheId, MATURITES_CHIFFRAGE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, CmpId, SelectionPortefeuille, DateSouhaitee, LienLot, LotIniId, StatutLot, ScnId, StatutScenario, Trimestre, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance, CodePorte, IssuePorte, AvisArchitecture, StatutAttendu, QualificationAdherence, SquadScenario, TailleMacro, ChargeJh, Confiance, AccompagnementPct,
 } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -23,7 +23,7 @@ import { corpsErreur, statutHttp } from './erreurs.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import { enregistrerRoutesChat } from './chat.ts'
 import { limiteStricte } from './limite.ts'
-import { SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieScenarios, SortieVueScenario, SortieVuePlanification, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieParametresCapacite, SortieCapaciteScenario, SortieComparaisonCapacite, SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieScenarios, SortieVueScenario, SortieVuePlanification, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -70,6 +70,18 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   lecture(serveur, deps, '/objets/:id/alertes', z.object({ id: IniId }), z.object({ alertes: z.array(z.enum(ALERTES_RATTACHEMENT)) }), (c, e) => c.alertesInitiative(e))
   lecture(serveur, deps, '/objets/:id/lots', z.object({ id: IniId }), SortieLotsInitiative, (c, e) => c.lireLotsInitiative(e))
   lecture(serveur, deps, '/lots', z.object({ initiative: optionnel(IniId), statut: optionnel(StatutLot) }), SortieLots, (c, e) => c.listerLots(e))
+
+  // Extension Capacité (L5-E01) : chaque use case exige l'extension active ; les lectures de l'initiative et du lot n'exposent rien sans elle (filtre de sortie)
+  const squad = SquadScenario
+  const charge = { taille: nul(TailleMacro), chargeJh: nul(ChargeJh), confiance: nul(Confiance) }
+  lecture(serveur, deps, '/capacite/parametres', z.object({}), SortieParametresCapacite, (c) => c.lireParametresCapacite())
+  commande(serveur, deps, 'definirChargeInitiative', strict({ id: IniId, ...charge, accompagnementPct: nul(AccompagnementPct) }), sortieObjet, (c, e) => c.definirChargeInitiative(e))
+  commande(serveur, deps, 'definirChargeLot', strict({ lot: LotIniId, ...charge }), sortieObjet, (c, e) => c.definirChargeLot(e))
+  commande(serveur, deps, 'ajouterSquadScenario', strict({ id: ScnId, squad }), sortieObjet, (c, e) => c.ajouterSquadScenario(e))
+  commande(serveur, deps, 'retirerSquadScenario', strict({ id: ScnId, code: z.string().max(20) }), sortieObjet, (c, e) => c.retirerSquadScenario(e))
+  // Bac à sable : les hypothèses (JSON) sont transitoires, validées par zod dans le use case, jamais écrites
+  commande(serveur, deps, 'lireCapacite', strict({ scenario: ScnId, annee: optionnel(z.number().int().min(2000).max(2100)), hypotheses: optionnel(z.record(z.string(), z.unknown())) }), SortieCapaciteScenario, (c, e) => c.lireCapacite(e))
+  lecture(serveur, deps, '/capacite/:scenario', z.object({ scenario: ScnId, annee: optionnel(z.coerce.number().int()) }), SortieCapaciteScenario, (c, e) => c.lireCapacite({ scenario: e.scenario, annee: e.annee }))
 
   // Dépendances (L4-E02) : déclarées par l'architecte ou le porteur ; les alertes sont calculées à la lecture, rien ne bloque (sauf l'auto-dépendance)
   const dependance = { source: z.union([LotIniId, IniId]), cible: z.union([LotIniId, IniId, DecisionId]) }
@@ -140,6 +152,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   lecture(serveur, deps, '/scenarios/:id', z.object({ id: ScnId }), SortieVueScenario, (c, e) => c.lireScenario(e))
   // Planification (L4-E04) : lecture calculée de l'écran (blocs, bac, insights) ; les écritures sont les commandes de scénario ci-dessus
   lecture(serveur, deps, '/planification/:id', z.object({ id: ScnId, annee: optionnel(z.coerce.number().int().min(2000).max(2100)) }), SortieVuePlanification, (c, e) => c.lirePlanification({ scenario: e.id, ...(e.annee === undefined ? {} : { annee: e.annee }) }))
+  lecture(serveur, deps, '/capacite/comparaison', z.object({ scenarios: listeCsv(ScnId), annee: optionnel(z.coerce.number().int()) }), SortieComparaisonCapacite, (c, e) => c.comparerCapacite({ scenarios: e.scenarios, annee: e.annee }))
 
   // Roadmap composée (L4-E08-F02) : `selection` = `portefeuille:choix` séparés par des virgules (rien n'est écrit) ; état toujours calculé
   const selectionDeRequete = z.string().max(4000).transform((texte, ctx) => {

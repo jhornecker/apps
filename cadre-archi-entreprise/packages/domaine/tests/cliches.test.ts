@@ -3,7 +3,7 @@ import {
   Cliche, ClicheId, comparerCliche, composerRoadmap, construireCliche, type InitiativeAFiger, type IniId, type LotIniId, type ScnId,
 } from '../src/index.ts'
 
-const lot = (id: string, statut: 'a_planifier' | 'livre' = 'a_planifier', liens: unknown[] = []) => ({ id: id as LotIniId, titre: `Lot ${id}`, statut, livrables: null, liens: liens as never })
+const lot = (id: string, statut: 'a_planifier' | 'livre' = 'a_planifier', liens: unknown[] = []) => ({ id: id as LotIniId, titre: `Lot ${id}`, statut, livrables: null, liens: liens as never, taille: null, chargeJh: null, confiance: null })
 const INITIATIVES: InitiativeAFiger[] = [
   { id: 'INI-001' as IniId, statut: 'en_instruction', portefeuille: 'digital', lots: [lot('INI-001-L1', 'livre'), lot('INI-001-L2', 'a_planifier', [{ type: 'depend_de', cible: 'INI-001-L1', nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null }, { type: 'touche', cible: 'APP-001', nature: 'modifie' }])] },
   { id: 'INI-002' as IniId, statut: 'en_instruction', portefeuille: 'finance', lots: [] },

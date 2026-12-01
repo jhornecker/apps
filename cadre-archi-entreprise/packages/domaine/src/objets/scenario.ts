@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { DecisionId, IniId, LotIniId, ScnId } from '../id.ts'
 import { CodeParametre } from '../portefeuilles.ts'
 import { Placement } from '../consolidation.ts'
+import { SquadScenario } from '../capacite.ts'
 import { champsCommuns } from './commun.ts'
 
 /** Cycle : brouillon → soumis → elu ; archive. `elu` n'est posé que par l'acceptation d'une décision de planification (ADR projet). */
@@ -27,6 +28,8 @@ export const Scenario = z.strictObject({
   portefeuille: CodeParametre,
   placements: z.array(PlacementScenario).max(2000).default([]),
   eluPar: DecisionId.nullable().default(null),
+  /** Engagements de squads du scénario (extension Capacité, L5-E01) : s'ajoutent à l'enveloppe du portefeuille. */
+  squads: z.array(SquadScenario).max(200).default([]),
   ...champsCommuns,
 })
 export type Scenario = z.infer<typeof Scenario>

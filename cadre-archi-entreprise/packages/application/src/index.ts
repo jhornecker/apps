@@ -152,3 +152,6 @@ export * from './ports/export-referentiel.ts'
 export * from './ports/journal-export.ts'
 export * from './memoire/export-referentiel-memoire.ts'
 export * from './commandes/exporter-referentiel.ts'
+
+export * from './commandes/capacite.ts'
+export * from './requetes/capacite.ts'

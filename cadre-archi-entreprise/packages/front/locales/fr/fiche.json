@@ -117,7 +117,11 @@
     "dateSouhaitee": "Date souhaitée",
     "rang": "Rang parmi les P1",
     "prioriteAvant": "Priorité précédente",
-    "rangAvant": "Rang précédent"
+    "rangAvant": "Rang précédent",
+    "taille": "Taille",
+    "chargeJh": "Charge (j/h)",
+    "confiance": "Confiance",
+    "accompagnementPct": "Accompagnement (%)"
   },
   "section": {
     "sortant_vise": "Gaps visés",

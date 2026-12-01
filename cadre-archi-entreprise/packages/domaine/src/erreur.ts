@@ -37,7 +37,7 @@ export type ErreurMetier =
   | { readonly code: 'initiative_transitoire_sans_echeance'; readonly initiative: IniId }
   | { readonly code: 'objet_deja_existant'; readonly id: string }
   /** RG-DEC-02 : le type demandé n'existe qu'avec une extension inactive. */
-  | { readonly code: 'extension_inactive'; readonly extension: 'architecture' }
+  | { readonly code: 'extension_inactive'; readonly extension: 'architecture' | 'capacite' }
   /** Envoi de mail : service absent (réseau, délai, authentification) ou message refusé. */
   | { readonly code: 'notification_indisponible' }
   | { readonly code: 'notification_refusee' }
