@@ -1,0 +1,131 @@
+{
+  "titre": "Planification",
+  "intro": "Posez les lots d'un portefeuille sur 24 mois pour construire un scénario. Rien n'est refusé : un écart devient une alerte.",
+  "trimestre": "T{trimestre} {annee}",
+  "duree_trimestres": "{n} trimestre | {n} trimestres",
+  "trimestre_seul": "T{trimestre}",
+  "trimestre_court": "T{trimestre} {an}",
+  "en_tete": {
+    "portefeuille": "Portefeuille",
+    "scenario": "Scénario",
+    "annee": "Fenêtre de 24 mois",
+    "annee_valeur": "{debut} – {fin}",
+    "etat_roadmap": "Roadmap : {etat}",
+    "dupliquer": "Dupliquer",
+    "comparer": "Comparer",
+    "figer": "Figer un cliché",
+    "soumettre": "Soumettre à décision",
+    "soumis_note": "Le scénario est soumis. Seul un architecte peut proposer son élection : une décision de planification sera créée.",
+    "election_ouverte": "Élection proposée : {decision}",
+    "nouveau": "Nouveau scénario",
+    "ouvrir_scenarios": "Gérer les scénarios",
+    "dialogue_cliche": "Figer un cliché de ce scénario",
+    "motif": "Motif du cliché",
+    "valider": "Figer",
+    "annuler": "Annuler",
+    "cliche_fait": "Cliché {id} figé.",
+    "soumis_fait": "Scénario soumis à l'instance.",
+    "election_faite": "Décision {id} créée en brouillon pour élire ce scénario."
+  },
+  "vue": {
+    "etiquette": "Vue",
+    "simplifiee": "Simplifiée",
+    "dependances": "Dépendances"
+  },
+  "densite": {
+    "etiquette": "Densité",
+    "compacte": "Compacte",
+    "detaillee": "Détaillée"
+  },
+  "chaines": {
+    "chaine": "Chaîne {titre}",
+    "libres": "Sans dépendance",
+    "libres_sous_titre": "posées librement",
+    "vide": "Aucun lot posé : placez des lots dans la vue simplifiée pour voir leurs chaînes.",
+    "reorganiser": "Réorganiser",
+    "reorganiser_aide": "Les lignes restent figées pendant le travail ; « Réorganiser » les recalcule.",
+    "reorganise": "Lignes réorganisées.",
+    "tenon_tenu": "Dépendance tenue : {source} attend {cible}",
+    "tenon_rouge": "Dépendance bloquante non tenue : {source} attend {cible}",
+    "tenon_orange": "Dépendance souhaitable non tenue : {source} attend {cible}",
+    "periode": "{debut} → {fin} · {duree}",
+    "externe": "→ {portefeuille} : {cible}",
+    "lecture_seule": "Vue en lecture seule : on déplace les blocs dans la vue simplifiée."
+  },
+  "legende": {
+    "titre": "Origines",
+    "mode_emploi": "1 segment = 1 trimestre · glisser pour déplacer, étirer pour allonger",
+    "lecture_seule": "Scénario en lecture seule : dupliquez-le pour le modifier.",
+    "inconnue": "Origine non renseignée"
+  },
+  "timeline": {
+    "etiquette": "Timeline de planification sur 24 mois",
+    "ligne_vide": "Aucune initiative posée : glissez un lot du bac, ou sélectionnez-le au clavier et appuyez sur Entrée.",
+    "poignee": "Allonger ou raccourcir {titre}",
+    "en_parallele": "En parallèle",
+    "mises_en_prod": "Mises en prod.",
+    "lots_en_parallele": "Lots en parallèle",
+    "lots_livres": "Lots livrés",
+    "valeur_occupation": "{n} au {trimestre}",
+    "mode_emploi_clavier": "Clavier : flèches gauche et droite pour déplacer d'un trimestre, Maj avec les flèches pour changer la durée, Suppr pour remettre au bac."
+  },
+  "bloc": {
+    "role": "bloc de planification",
+    "etiquette": "{titre}, du {debut} au {fin}, {duree}",
+    "duree": "{n} T",
+    "non_tenu_rouge": "Dépendance bloquante non tenue",
+    "non_tenu_orange": "Dépendance souhaitable non tenue",
+    "groupe": "{n} lots",
+    "hors_fenetre": "Hors de la fenêtre affichée : {titre} ({debut} – {fin})"
+  },
+  "bac": {
+    "titre": "Initiatives à placer ({n})",
+    "sous_titre": "durée par défaut 1 trimestre · triées par date souhaitée",
+    "vide": "Tout est placé : aucun lot ne reste à poser pour ce portefeuille.",
+    "souhaite": "souh. {trimestre}",
+    "carte": "{titre}, durée {duree}. Entrée pour poser au trimestre souhaité, ou glisser vers la timeline.",
+    "carte_lecture": "{titre}, non posé.",
+    "implicite": "lot unique"
+  },
+  "annonce": {
+    "pose": "{titre} posé au {debut}, durée {duree}.",
+    "deplace": "{titre} déplacé au {debut}.",
+    "etire": "{titre} : durée {duree}.",
+    "retire": "{titre} remis au bac.",
+    "refus": "Opération impossible : {raison}",
+    "hors_modifiable": "Ce scénario n'est pas modifiable."
+  },
+  "etat_vide": {
+    "titre": "Aucun scénario à planifier",
+    "texte": "Créez un scénario pour ce portefeuille : à partir de zéro, des dates souhaitées ou d'une copie.",
+    "aucun_portefeuille": "Aucun scénario n'existe encore."
+  },
+  "hors_fenetre": "{n} initiative(s) hors de la fenêtre affichée : changez l'année pour les voir.",
+  "alertes": {
+    "titre": "Alertes du scénario"
+  },
+  "lecture": {
+    "titre": "Lecture du scénario"
+  },
+  "hors_scenario": {
+    "titre": "Lots à placer"
+  },
+  "insight": {
+    "placees": "{placees} initiatives placées sur {total}",
+    "dependances_non_tenues": "0 dépendance non tenue | {n} dépendance non tenue | {n} dépendances non tenues",
+    "retard_cumule": "Retard cumulé / souhaité : {trimestres} trimestres sur {initiatives} initiatives",
+    "retard_cumule_zero": "Retard cumulé / souhaité : 0",
+    "adherences_a_qualifier": "{n} adhérence à qualifier | {n} adhérences à qualifier",
+    "adherence_chevauchement": "{n} conflit d'adhérence : {a} et {b} se chevauchent au {trimestre}{elements} | {n} conflits d'adhérence, dont {a} et {b} au {trimestre}{elements}",
+    "adherence_elements": " (sur {elements})",
+    "fin_du_plan": "Fin du plan : {trimestre}",
+    "pic_parallele": "{n} initiatives en parallèle ({trimestres}) : c'est le pic",
+    "pic_livraisons": "{n} mises en production ({trimestres})",
+    "trou": "{trimestre} vide : rien n'est planifié",
+    "chaines_critiques": "{n} chaîne critique : {chaines} | {n} chaînes critiques : {chaines}",
+    "chaine_item": "{titre} ({lots} lots)",
+    "point_de_passage": "{lot} bloque {aval} lots en aval : tout retard s'y propage",
+    "lots_ranges": "{lots} lots rangés sur {lignes} lignes au lieu de {initiatives}",
+    "lots_en_parallele": "{n} lots en parallèle ({trimestres})"
+  }
+}

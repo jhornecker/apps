@@ -69,6 +69,8 @@ export const PERMISSIONS = {
   comparerAvecCliche: TOUS,
   listerScenarios: TOUS,
   lireScenario: TOUS,
+  // Planification (L4-E04) : lecture calculée de l'écran, ouverte à tout rôle reconnu ; les écritures passent par les commandes de scénario
+  lirePlanification: TOUS,
   ajouterLot: ARCHITECTE_PORTEUR,
   modifierLot: ARCHITECTE_PORTEUR,
   changerStatutLot: ARCHITECTE_PORTEUR,

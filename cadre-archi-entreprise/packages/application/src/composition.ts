@@ -14,6 +14,7 @@ import { rattacherInitiative } from './commandes/rattacher-initiative.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
 import { creerScenario, placerLot, retirerPlacement, changerStatutScenario, proposerElection } from './commandes/scenarios.ts'
 import { listerScenarios, lireScenario } from './requetes/scenarios.ts'
+import { lirePlanification } from './requetes/planification.ts'
 import { enregistrerComposition } from './commandes/compositions.ts'
 import { creerCliche } from './commandes/cliches.ts'
 import { listerCliches, lireCliche, comparerAvecCliche } from './requetes/cliches.ts'
@@ -163,6 +164,7 @@ const composerBase = (deps: DepsApplication) => {
     proposerElection: proposerElection(deps),
     listerScenarios: listerScenarios(deps),
     lireScenario: lireScenario(deps),
+    lirePlanification: lirePlanification(deps),
     lireRoadmap: lireRoadmap(deps),
     listerCompositions: listerCompositions(deps),
     enregistrerComposition: enregistrerComposition(deps),

@@ -9,6 +9,9 @@ import { autoriser } from '../securite/autoriser.ts'
 import { tous } from './commun.ts'
 import { calculerRoadmap, type DepsCompositions } from './compositions.ts'
 
+/** Placements d'un scénario imposés à son portefeuille dans le calcul (écran de planification : le scénario affiché peut être archivé). */
+export type SurchargePlacements = { readonly portefeuille: string; readonly placements: readonly { readonly lot: string; readonly debut: Placement['debut']; readonly duree: number }[] }
+
 export type DonneesDependances = {
   readonly resultat: ResultatDependances
   readonly initiatives: readonly Initiative[]
@@ -22,11 +25,15 @@ export type DonneesDependances = {
  * l'extension reste résolue, son titre n'est simplement pas rendu), dérogations et **composition affichée** (`calculerRoadmap`). Aucun
  * contrôle d'accès : l'appelant l'a fait. `selection` simule une autre composition (rien n'est écrit).
  */
-export const chargerDependances = async (deps: DepsCompositions, selection?: readonly SelectionPortefeuille[]): Promise<Result<DonneesDependances, ErreurCommande>> => {
+export const chargerDependances = async (deps: DepsCompositions, selection?: readonly SelectionPortefeuille[], surcharge?: SurchargePlacements): Promise<Result<DonneesDependances, ErreurCommande>> => {
   const roadmap = await calculerRoadmap(deps, selection === undefined ? {} : { selection })
   if (!roadmap.ok) return roadmap
   const placements: Record<string, Placement> = {}
-  for (const vue of roadmap.valeur.vue.portefeuilles) for (const p of vue.placements) placements[p.lot] = { debut: p.debut, duree: p.duree }
+  for (const vue of roadmap.valeur.vue.portefeuilles) {
+    // La planification d'un scénario (même archivé) impose ses propres placements à son portefeuille ; les autres gardent leur choix.
+    const retenus = surcharge?.portefeuille === vue.portefeuille ? surcharge.placements : vue.placements
+    for (const p of retenus) placements[p.lot] = { debut: p.debut, duree: p.duree }
+  }
   const decisions = await tous(deps.index, 'decision')
   const derogations = decisions.flatMap((d) => d.liens.flatMap((l) => (l.type === 'deroge' && d.typeDecision === 'derogation' ? [{ decision: d.id, statut: d.statut, source: l.cible as string, dependance: l.dependance as string | null }] : [])))
   const resultat = calculerDependances(roadmap.valeur.initiatives, {

@@ -8,7 +8,7 @@ import { extensionsActives } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous } from './commun.ts'
 import type { DepsCompositions } from './compositions.ts'
-import { chargerDependances, type DonneesDependances } from './dependances.ts'
+import { chargerDependances, type DonneesDependances, type SurchargePlacements } from './dependances.ts'
 
 /** Paramétrage des adhérences : le fichier, le dernier valide, ou le défaut (jamais d'échec). */
 export const parametrageAdherences = async (deps: { portefeuilles?: DepsCompositions['portefeuilles'] }): Promise<ParametrageAdherences> =>
@@ -33,8 +33,8 @@ export const qualificationsPosees = (initiatives: readonly Initiative[]): readon
  * (paires déjà reliées), gaps et applications (capacités), extensions actives, paramétrage. Aucun contrôle d'accès : l'appelant l'a fait.
  * `parmi` limite le calcul aux paires d'une initiative (recalcul après modification) ; `selection` simule une autre composition.
  */
-export const chargerAdherences = async (deps: DepsCompositions, options: { parmi?: IniId | undefined; selection?: readonly SelectionPortefeuille[] | undefined } = {}): Promise<Result<DonneesAdherences, ErreurCommande>> => {
-  const dependances = await chargerDependances(deps, options.selection)
+export const chargerAdherences = async (deps: DepsCompositions, options: { parmi?: IniId | undefined; selection?: readonly SelectionPortefeuille[] | undefined; surcharge?: SurchargePlacements | undefined } = {}): Promise<Result<DonneesAdherences, ErreurCommande>> => {
+  const dependances = await chargerDependances(deps, options.selection, options.surcharge)
   if (!dependances.ok) return dependances
   const placements: ContexteAdherences['placements'] = dependances.valeur.placements
   const extensions = extensionsActives(deps)
