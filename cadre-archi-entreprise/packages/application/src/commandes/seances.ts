@@ -126,7 +126,7 @@ export const proposerOrdreDuJour =
         }
         const revueCible = dateDeRevue.get(l.requisAvant)
         if (revueCible !== undefined) return l.requisAvant === revue.valeur.id || compareDatesIso(revueCible, dateRevue) < 0
-        return compareDatesIso(l.requisAvant as DateIso, dateRevue) <= 0
+        return compareDatesIso(l.requisAvant, dateRevue) <= 0
       })
 
     for (const adr of await deps.depot.lister('decision')) {

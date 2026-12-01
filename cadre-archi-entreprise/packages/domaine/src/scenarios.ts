@@ -60,7 +60,7 @@ export const placementsSouhaites = (initiatives: readonly InitiativeScenario[], 
   for (const lot of lotsDuPortefeuille(initiatives, portefeuille)) {
     const date = dates.get(lot.initiative)
     if (date === null || date === undefined || !DateSouhaitee.safeParse(date).success) continue
-    placements.push({ lot: lot.cle, debut: date as Trimestre, duree: DUREE_PAR_DEFAUT })
+    placements.push({ lot: lot.cle, debut: date, duree: DUREE_PAR_DEFAUT })
   }
   return placements
 }

@@ -60,7 +60,7 @@ export const commande = <E extends Schema, S>(
       return reponse.code(400).send({ erreur: { code: 'validation', chemin: p?.path.join('.') ?? '', detail: p?.message ?? 'invalide' } })
     }
     const cas = composerUseCases({ ...deps, identite: req.identite })
-    return repondre(reponse, await appeler(cas, lu.data as z.infer<E>), sortie, 200, deps.extensions)
+    return repondre(reponse, await appeler(cas, lu.data), sortie, 200, deps.extensions)
   })
 }
 
@@ -80,7 +80,7 @@ export const lecture = <E extends Schema, S>(
       return reponse.code(400).send({ erreur: { code: 'validation', chemin: p?.path.join('.') ?? '', detail: p?.message ?? 'invalide' } })
     }
     const cas = composerUseCases({ ...deps, identite: req.identite })
-    return repondre(reponse, await appeler(cas, lu.data as z.infer<E>), sortie, 200, deps.extensions)
+    return repondre(reponse, await appeler(cas, lu.data), sortie, 200, deps.extensions)
   })
 }
 

@@ -106,14 +106,14 @@ export const exporterRoadmap =
     const calcul = await calculerVuesRoadmap(deps, lecture)
     if (!calcul.ok) return calcul
     const etat = await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))
-    const libelles = new Map(etat.parametrage.portefeuilles.map((p) => [p.code as string, p.libelle]))
+    const libelles = new Map(etat.parametrage.portefeuilles.map((p) => [p.code, p.libelle]))
     const date = deps.horloge.aujourdhui()
     let faits = donneesRoadmap(calcul.valeur, [...new Set(choisies.data)], date, { origines: etat.parametrage.origines, libelles })
     if (faits.vues.includes('capacitaire')) {
       // Même composition et même fenêtre que celles de l'écran : la sélection affichée et l'année calculée par la lecture de la roadmap.
       const capacite = await calculerCapacitaireRoadmap(deps, { selection: [...calcul.valeur.selection], annee: calcul.valeur.fenetre.annee })
       if (!capacite.ok) return capacite
-      const equipes = new Map(etat.parametrage.equipesTransverses.map((e) => [e.code as string, e.libelle ?? (e.code as string)]))
+      const equipes = new Map(etat.parametrage.equipesTransverses.map((e) => [e.code, e.libelle ?? (e.code)]))
       faits = { ...faits, capacite: donneesCapaciteRoadmap(capacite.valeur, { libelles }, equipes) }
     }
     const rendu = await deps.rendu.roadmap(faits)

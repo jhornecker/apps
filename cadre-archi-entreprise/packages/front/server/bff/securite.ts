@@ -36,7 +36,7 @@ export const politiqueCspDeveloppement = (): string => {
     'connect-src': "connect-src 'self' ws://localhost:* ws://127.0.0.1:*",
   }
   // Toutes les autres directives (default-src, object-src, base-uri, form-action, frame-ancestors) restent celles de la production.
-  const fermees = SOURCES_FERMEES.filter((d) => !(d.split(' ')[0] as string in assouplies))
+  const fermees = SOURCES_FERMEES.filter((d) => !(d.split(' ')[0] in assouplies))
   return [...Object.values(assouplies), ...fermees].join('; ')
 }
 

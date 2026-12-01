@@ -176,7 +176,7 @@ export class LecteurXlsx implements LecteurClasseur {
         const cible = cibles.get(s.attrs['id'] ?? '')
         const xml = cible === undefined ? undefined : parties.get(cheminFeuille(cible))
         if (xml === undefined) return refuser('structure', { feuille: nom })
-        return { nom, lignes: lireFeuille(xml as string, nom, partages, dates, base1904) }
+        return { nom, lignes: lireFeuille(xml, nom, partages, dates, base1904) }
       })
       return ok({ feuilles: lues })
     } catch (e) {

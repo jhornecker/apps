@@ -83,9 +83,9 @@ const periodeDeLots = (i: Initiative, placements: Readonly<Record<string, { debu
     const p = placements[id]
     return p === undefined ? [] : [p]
   })
-  const debut = periodes.map((p) => p.debut).sort((x, y) => indexDe(x as Periode['debut']) - indexDe(y as Periode['debut']))[0]
-  const fin = periodes.map((p) => indexDe(p.debut as Periode['debut']) + p.duree - 1).sort((x, y) => y - x)[0]
-  return debut === undefined || fin === undefined ? null : { debut: debut as Periode['debut'], fin: `${String(Math.floor(fin / 4))}-T${String((fin % 4) + 1)}` as Periode['fin'] }
+  const debut = periodes.map((p) => p.debut).sort((x, y) => indexDe(x) - indexDe(y))[0]
+  const fin = periodes.map((p) => indexDe(p.debut) + p.duree - 1).sort((x, y) => y - x)[0]
+  return debut === undefined || fin === undefined ? null : { debut: debut, fin: `${String(Math.floor(fin / 4))}-T${String((fin % 4) + 1)}` }
 }
 
 export type DonneesPriorisation = {
@@ -156,7 +156,7 @@ export const classementDeDecision = (d: Pick<Decision, 'liens'>): { ordre: reado
   const liens = d.liens.flatMap((l) => (l.type === 'priorise' ? [l] : []))
   return {
     ordre: liens.filter((l) => l.priorite === 'p1').toSorted((a, b) => (a.rang ?? 0) - (b.rang ?? 0) || comparerIds(a.cible, b.cible)).map((l) => l.cible as string),
-    declasses: liens.flatMap((l) => (l.priorite === 'p1' ? [] : [{ id: l.cible as string, priorite: l.priorite }])),
+    declasses: liens.flatMap((l) => (l.priorite === 'p1' ? [] : [{ id: l.cible, priorite: l.priorite }])),
   }
 }
 
@@ -210,7 +210,7 @@ export const lirePriorisation =
       autres: autres.map(ligne),
       brouillon,
       evaluation: { ordre: travail.ordre, declasses: travail.declasses, changements, alertes: alertesClassement(travail.ordre, contexte), depuisBrouillon: travail.depuisBrouillon },
-      ordreWsjf: ordreWsjf([...vigueur.classees, ...vigueur.nonClassees].map((i) => ({ id: i.id as string, score: ligne(i).wsjf.score }))).map((l) => l.id),
+      ordreWsjf: ordreWsjf([...vigueur.classees, ...vigueur.nonClassees].map((i) => ({ id: i.id, score: ligne(i).wsjf.score }))).map((l) => l.id),
       decisionEnAttente: attente === undefined ? null : { id: attente.id, statut: attente.statut },
       assistantActif: deps.assistant?.actif === true,
     })

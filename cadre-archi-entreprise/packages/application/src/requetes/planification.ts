@@ -2,7 +2,7 @@ import {
   alertesScenario, anneeDeDepart, cleClassement, estP1Actif, type Priorite, chainesDeLots, chevauchements, insightsDependances, DateSouhaitee, err, fenetreDe, indexDe, insightsSimplifies, lotsAPlacer, lotsDeInitiative, lotsDuPortefeuille, nombreDeLignes, occupationParTrimestre, ok,
   periodeDe, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, placementsModifiables, rangerBlocs, ScnId, trimestreDe,
   type AlerteScenario, type CodeAlerteScenario, type DecisionId, type Fenetre, type Initiative, type Insight, type LienChaine, type LigneChaine, type NiveauAlerte, type Occupation, type Periode,
-  type Result, type Scenario, type StatutScenario, type Trimestre,
+  type Result, type Scenario, type Trimestre,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
@@ -106,7 +106,7 @@ const Entree = z.strictObject({ scenario: ScnId, annee: z.number().int().min(200
 export type EntreePlanification = z.input<typeof Entree>
 
 const FIN = (p: Pick<Periode, 'fin'>): number => indexDe(p.fin)
-const souhaitee = (i: Initiative | undefined): Trimestre | null => (i?.dateSouhaitee != null && DateSouhaitee.safeParse(i.dateSouhaitee).success ? (i.dateSouhaitee as Trimestre) : null)
+const souhaitee = (i: Initiative | undefined): Trimestre | null => (i?.dateSouhaitee != null && DateSouhaitee.safeParse(i.dateSouhaitee).success ? (i.dateSouhaitee) : null)
 
 /**
  * Lecture de l'écran de planification d'un scénario (L4-E04-F01) : blocs, bac, rangement, occupation par trimestre et insights, tous
@@ -205,7 +205,7 @@ export const lirePlanification =
     const bac: CartePlanification[] = lotsAPlacer(scenario, vues)
       .map((l) => {
         const ini = parIni.get(l.initiative)
-        return { cle: l.cle, initiative: l.initiative as string, titreInitiative: ini?.titre ?? '', titreLot: l.titre, implicite: l.implicite, origine: ini?.origine ?? null, priorite: ini?.priorite ?? 'p3', rang: ini?.rang ?? null, souhaite: souhaitee(ini), duree: 1 }
+        return { cle: l.cle, initiative: l.initiative, titreInitiative: ini?.titre ?? '', titreLot: l.titre, implicite: l.implicite, origine: ini?.origine ?? null, priorite: ini?.priorite ?? 'p3', rang: ini?.rang ?? null, souhaite: souhaitee(ini), duree: 1 }
       })
       // Priorité et rang (P1 classées, P1 non classées, P2, P3), puis date souhaitée croissante, puis ID.
       .toSorted((a, b) => cleClassement(a.priorite, a.rang) - cleClassement(b.priorite, b.rang) || (a.souhaite === null ? 1 : b.souhaite === null ? -1 : indexDe(a.souhaite) - indexDe(b.souhaite)) || (a.cle < b.cle ? -1 : a.cle > b.cle ? 1 : 0))
@@ -213,7 +213,7 @@ export const lirePlanification =
     const total = new Set([...lotsDuPortefeuille(vues, scenario.portefeuille).map((l) => l.initiative as string), ...initiatives.map((i) => i.initiative)]).size
     const paires = adherences
       .filter((r) => r.etat !== 'qualifiee' || r.qualification === 'conflit' || r.qualification === 'doublon')
-      .map((r) => ({ a: r.a as string, b: r.b as string, elements: r.signaux[0]?.elements ?? [] }))
+      .map((r) => ({ a: r.a, b: r.b, elements: r.signaux[0]?.elements ?? [] }))
     const unites = initiatives.map((i) => ({ cle: i.initiative, debut: i.debut, duree: i.duree, souhaite: i.souhaite }))
     // « P1 toutes démarrées » : les P1 non finales du portefeuille, placées ou non, et le dernier début parmi les P1 placées.
     const p1Portefeuille = [...new Set(lotsDuPortefeuille(vues, scenario.portefeuille).map((l) => l.initiative as string))].filter((id) => {
@@ -251,7 +251,7 @@ export const lirePlanification =
     const roles = acces.valeur.roles
     const annees = [...new Set([annee - 1, annee, annee + 1, annee + 2, ...debutsPlaces.map((d) => Number(d.slice(0, 4)))])].sort((a, b) => a - b)
     return ok({
-      scenario: { id: scenario.id, titre: scenario.titre, statut: scenario.statut as StatutScenario, portefeuille: scenario.portefeuille, eluPar: scenario.eluPar },
+      scenario: { id: scenario.id, titre: scenario.titre, statut: scenario.statut, portefeuille: scenario.portefeuille, eluPar: scenario.eluPar },
       modifiable: placementsModifiables(scenario.statut) && (roles.includes('architecte') || roles.includes('porteur')),
       fenetre: { ...fenetre, annees },
       initiatives, lots, lignes: nombreDeLignes(rangs), bac,

@@ -34,7 +34,7 @@ const versJetons = (r: client.TokenEndpointResponse & client.TokenEndpointRespon
     expireS: maintenantS + (r.expires_in ?? 300),
     sub,
     nom: typeof nomBrut === 'string' ? nomBrut : (ancien?.nom ?? sub),
-  } as Jetons
+  }
 }
 
 /** Client `openid-client` v6 : Authorization Code + PKCE S256, `state` et `nonce`. Découverte paresseuse, mémorisée. */

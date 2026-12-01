@@ -110,7 +110,7 @@ export const renseignerAttendu =
       if (entree.code in attendusDerives(ini)) return err(validation('code', 'attendu_calcule'))
       const courante = ini.portes[porte.data]
       const autres = courante.attendus.filter((a) => a.code !== entree.code)
-      const nouveau: AttenduPorte = { code: entree.code as CodeParametre, statut: entree.statut, note: note === '' ? null : note }
+      const nouveau: AttenduPorte = { code: entree.code, statut: entree.statut, note: note === '' ? null : note }
       const attendus = entree.statut === 'non_demarre' && note === '' ? autres : [...autres, nouveau]
       return ok({ ...ini, portes: { ...ini.portes, [porte.data]: { ...courante, attendus } } })
     })
@@ -131,7 +131,7 @@ export const validerComplexite =
     if (!code.success) return err(validation('complexite', 'complexite_invalide'))
     const acces = autoriser(deps, 'validerComplexite', entree.id)
     if (!acces.ok) return acces
-    return modifierInitiative(deps, 'validerComplexite', entree.id, (ini) => ok({ ...ini, complexite: code.data as CodeParametre, complexiteValidePar: acces.valeur.id }))
+    return modifierInitiative(deps, 'validerComplexite', entree.id, (ini) => ok({ ...ini, complexite: code.data, complexiteValidePar: acces.valeur.id }))
   }
 
 const SortieComplexite = z.object({ complexite: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), justification: z.string().trim().min(1).max(1000) })
@@ -180,7 +180,7 @@ export const proposerComplexite =
     if (!r.ok) return ouvreDegrade(r.erreur) ? ok(dispo) : err(enErreurCommande(r.erreur))
     // Une valeur hors liste est une sortie invalide : rejetée, rien n'est écrit.
     if (!param.complexites.includes(r.valeur.sortie.complexite)) return err(validation('sortie', 'sortie_assistant_invalide'))
-    const code = r.valeur.sortie.complexite as CodeParametre
+    const code = r.valeur.sortie.complexite
     const ecrit = await modifierInitiative(deps, 'proposerComplexite', entree.id, (i) => ok({ ...i, complexiteProposee: code }))
     return ecrit.ok ? ok({ propose: code, justification: r.valeur.sortie.justification, mode: 'propose' }) : ecrit
   }

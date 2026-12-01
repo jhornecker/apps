@@ -204,8 +204,8 @@ const somme = (signaux: readonly SignalDetecte[]): number => signaux.reduce((n, 
 
 /** Éléments d'initiative (extension Architecture) : gaps visés, règles en écart, capacités atteintes. */
 const elementsInitiative = (i: InitiativeAdherence, contexte: ContexteAdherences): Readonly<Record<'meme_gap' | 'meme_regle_en_ecart' | 'meme_capacite', ReadonlySet<string>>> => {
-  const gaps = new Set(i.liens.flatMap((l) => (l.type === 'vise' ? [l.cible as string] : [])))
-  const regles = new Set(i.liens.flatMap((l) => (l.type === 'evaluee_sur' && l.evaluation === 'ecart' ? [l.cible as string] : [])))
+  const gaps = new Set(i.liens.flatMap((l) => (l.type === 'vise' ? [l.cible] : [])))
+  const regles = new Set(i.liens.flatMap((l) => (l.type === 'evaluee_sur' && l.evaluation === 'ecart' ? [l.cible] : [])))
   const capacites = new Set<string>()
   for (const g of gaps) for (const c of contexte.capacitesDeGap.get(g) ?? []) capacites.add(c)
   const apps = new Set([...touches(i.liens).map(([a]) => a), ...i.lots.flatMap((l) => touches(l.liens).map(([a]) => a))])

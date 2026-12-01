@@ -1,4 +1,4 @@
-import { err, ok, ConvId, FORMATS_FICHIER_CHAT, MAX_FICHIERS_CHAT, type FichierChat, type FichierId, type Result } from '@cadre/domaine'
+import { err, ok, ConvId, FORMATS_FICHIER_CHAT, MAX_FICHIERS_CHAT, type FichierChat, type Result } from '@cadre/domaine'
 import type { DepsChat } from '../chat/deps.ts'
 import { LIMITES_CHAT } from '../chat/limites.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -52,6 +52,6 @@ export const deposerFichierChat =
     })
     if (!r.ok || ajoute === undefined) return r.ok ? err(validation('fichier', 'echec')) : r
     // L'original d'abord n'est pas possible (l'ID est choisi sous verrou) : un échec ici laisse un fichier listé sans original, joint à rien.
-    await depot.ecrireFichier(proprietaire, id.data, ajoute.id as FichierId, entree.contenu)
+    await depot.ecrireFichier(proprietaire, id.data, ajoute.id, entree.contenu)
     return ok({ id: ajoute.id, nom: ajoute.nom, format: ajoute.format, taille: ajoute.taille, caracteres: ajoute.caracteres, deposeLe: ajoute.deposeLe })
   }

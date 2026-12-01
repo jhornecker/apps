@@ -51,7 +51,7 @@ const executer = async (deps: DepsChat, cas: CasCreation, utilisateur: string, c
         avertissements.set(obj.cle, [...(avertissements.get(obj.cle) ?? []), 'fichier_indisponible'])
         continue
       }
-      const joint = await cas.joindreDocument({ id: cree.valeur.id as ObjetId, nom: meta.nom, contenu: octets })
+      const joint = await cas.joindreDocument({ id: cree.valeur.id, nom: meta.nom, contenu: octets })
       if (!joint.ok) avertissements.set(obj.cle, [...(avertissements.get(obj.cle) ?? []), 'fichier_refuse'])
     }
   }

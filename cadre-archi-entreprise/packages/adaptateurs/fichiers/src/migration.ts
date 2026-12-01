@@ -243,8 +243,8 @@ export const etapeScenariosReference: EtapeMigration = {
     const entrees: EntreeJournal[] = []
     const initiatives = (await depot.lister('initiative')).filter((o): o is Initiative => o.type === 'initiative')
     const scenarios = (await depot.lister('scenario')).filter((o): o is Scenario => o.type === 'scenario')
-    const parametre = (await new ParametragePortefeuillesFichiers(racine).lire()).parametrage.portefeuilles.map((p) => p.code as string)
-    const codes = [...new Set([...parametre, ...initiatives.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille as string]))])].sort((x, y) => Number(x > y) - Number(x < y))
+    const parametre = (await new ParametragePortefeuillesFichiers(racine).lire()).parametrage.portefeuilles.map((p) => p.code)
+    const codes = [...new Set([...parametre, ...initiatives.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille]))])].sort((x, y) => Number(x > y) - Number(x < y))
     for (const code of codes) {
       const id = idScenarioReference(code)
       if (scenarios.some((s) => s.portefeuille === code && s.statut === 'elu')) {

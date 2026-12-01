@@ -1,6 +1,6 @@
 import {
   cleClassement, effectifEtendu, effectifNominal, ok, parametresDuGabarit, trimestreDeDate, DateSouhaitee,
-  type LotLissable, type LotChiffre, type EntreeLissage, type Placement, type PredecesseurLot, type Result, type Scenario, type Trimestre,
+  type LotLissable, type LotChiffre, type EntreeLissage, type Placement, type PredecesseurLot, type Result, type Scenario,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { chargerDependances } from './dependances.ts'
@@ -52,7 +52,7 @@ export const contexteLissage = async (
     const ini = parIni.get(l.initiative)
     const souhaite = DateSouhaitee.safeParse(ini?.dateSouhaitee)
     return {
-      cle: l.cle, initiative: l.initiative, classement: cleClassement(l.priorite, l.rang), souhaite: souhaite.success ? (souhaite.data as Trimestre) : null,
+      cle: l.cle, initiative: l.initiative, classement: cleClassement(l.priorite, l.rang), souhaite: souhaite.success ? (souhaite.data) : null,
       statut: l.statut, chargeJh: l.chargeJh, placement: cap.placements[l.cle] ?? null,
       predecesseurs: (predecesseurs.get(l.cle) ?? []).toSorted((a, b) => (a.cle < b.cle ? -1 : a.cle > b.cle ? 1 : 0)),
     }

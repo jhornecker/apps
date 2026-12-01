@@ -39,7 +39,7 @@ export const charger = async <T extends TypeObjet>(
 ): Promise<Result<ObjetDuType<T>, ErreurCommande>> => {
   const valide = schemaIdDuType(type).safeParse(id)
   if (!valide.success) return err(validation('id', 'id_invalide'))
-  const lu = await depot.lire(valide.data as ObjetId)
+  const lu = await depot.lire(valide.data)
   if (!lu.ok) return lu
   return lu.valeur.type === type ? ok(lu.valeur as ObjetDuType<T>) : err({ code: 'objet_introuvable', id })
 }

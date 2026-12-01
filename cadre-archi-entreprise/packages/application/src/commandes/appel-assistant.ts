@@ -24,7 +24,7 @@ export const appeler = async <S extends z.ZodType>(
   const assistant = deps.assistant as Assistant
   let r: Result<ReponseAssistant, ErreurAssistant>
   try {
-    r = await assistant.completer({ ...demande, schemaSortie: z.toJSONSchema(schema) as Record<string, unknown> })
+    r = await assistant.completer({ ...demande, schemaSortie: z.toJSONSchema(schema) })
   } catch {
     // Un adaptateur qui lève (hors Result) est une indisponibilité : mode dégradé, appel tracé.
     r = err({ code: 'assistant_indisponible' })

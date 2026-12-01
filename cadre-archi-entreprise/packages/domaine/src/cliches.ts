@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { consoliderInitiative, indexDe, periodeDe, Trimestre, type Periode } from './consolidation.ts'
+import { consoliderInitiative, indexDe, periodeDe, Trimestre } from './consolidation.ts'
 import { ETATS_ROADMAP, SelectionPortefeuille, type Roadmap } from './compositions.ts'
 import { IniId, ScnId } from './id.ts'
 import { CRITICITES_DEPENDANCE, NATURES_DEPENDANCE } from './dependances.ts'
@@ -170,7 +170,7 @@ const aplatirCliche = (c: Cliche): Map<string, PlacementComparaison> =>
   new Map(c.portefeuilles.flatMap((p) => p.lots.map((l) => [l.lot, { portefeuille: p.portefeuille, debut: l.debut, duree: l.duree, fin: l.fin }] as const)))
 
 const aplatirCourant = (courant: readonly Courant[]): Map<string, PlacementComparaison> =>
-  new Map(courant.flatMap((p) => p.placements.map((l) => [l.lot, { portefeuille: p.portefeuille, debut: l.debut, duree: l.duree, fin: periodeDe({ debut: l.debut as Periode['debut'], duree: l.duree }).fin }] as const)))
+  new Map(courant.flatMap((p) => p.placements.map((l) => [l.lot, { portefeuille: p.portefeuille, debut: l.debut, duree: l.duree, fin: periodeDe({ debut: l.debut, duree: l.duree }).fin }] as const)))
 
 const parLot = <T extends { readonly lot: string }>(liste: readonly T[]): readonly T[] => liste.toSorted((a, b) => (a.lot < b.lot ? -1 : a.lot > b.lot ? 1 : 0))
 
@@ -189,7 +189,7 @@ export const comparerCliche = (cliche: Cliche, courant: readonly Courant[], etat
     const b = apres.get(lot)
     if (b === undefined) continue
     if (a.debut === b.debut && a.duree === b.duree && a.portefeuille === b.portefeuille) inchanges++
-    else glisses.push({ lot, avant: a, apres: b, ecartDebut: indexDe(b.debut as Periode['debut']) - indexDe(a.debut as Periode['debut']), ecartFin: indexDe(b.fin as Periode['fin']) - indexDe(a.fin as Periode['fin']) })
+    else glisses.push({ lot, avant: a, apres: b, ecartDebut: indexDe(b.debut) - indexDe(a.debut), ecartFin: indexDe(b.fin) - indexDe(a.fin) })
   }
   return { apparus: parLot(apparus), disparus: parLot(disparus), glisses: parLot(glisses), inchanges, etat: { avant: cliche.etat, apres: etatCourant } }
 }

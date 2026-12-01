@@ -74,6 +74,6 @@ export const lireTransverse =
     return ok({
       ...vue, scenario: { id: scenario.id, titre: scenario.titre, portefeuille: scenario.portefeuille }, annee: c.valeur.annee, trimestres: c.valeur.trimestres,
       titres: Object.fromEntries(initiatives.map((i) => [i.id, i.titre])),
-      surcharges: initiatives.flatMap((i) => i.chargeTransverse.map((s) => ({ initiative: i.id as string, equipe: s.equipe, pourcentage: s.pourcentage, jours: s.jours, justification: s.justification }))),
+      surcharges: initiatives.flatMap((i) => i.chargeTransverse.map((s) => ({ initiative: i.id, equipe: s.equipe, pourcentage: s.pourcentage, jours: s.jours, justification: s.justification }))),
     })
   }

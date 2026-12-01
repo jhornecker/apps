@@ -1,7 +1,7 @@
 import { err, ok, type Result } from './result.ts'
 import { verifierTransition } from './cycles-de-vie.ts'
 import type { ErreurMetier } from './erreur.ts'
-import type { DecisionId, NcId } from './id.ts'
+import type { DecisionId } from './id.ts'
 import { erreursLiens } from './couples.ts'
 import { erreursLots } from './lots.ts'
 import { erreursScenario } from './scenarios.ts'
@@ -45,10 +45,10 @@ const erreursInitiative = (initiative: Initiative, contexte: ContexteCoherence):
 const erreursNc = (nc: Nc, contexte: ContexteCoherence): ErreurMetier[] => {
   const erreurs: ErreurMetier[] = []
   if (nc.statut === 'acceptee' && adrAcceptantNc(nc, contexte.adrs) === undefined) {
-    erreurs.push({ code: 'nc_acceptee_sans_adr', nc: nc.id as NcId })
+    erreurs.push({ code: 'nc_acceptee_sans_adr', nc: nc.id })
   }
   if (nc.statut === 'en_remediation' && !nc.liens.some((l) => l.type === 'remediee_par')) {
-    erreurs.push({ code: 'nc_remediation_sans_gap', nc: nc.id as NcId })
+    erreurs.push({ code: 'nc_remediation_sans_gap', nc: nc.id })
   }
   return erreurs
 }

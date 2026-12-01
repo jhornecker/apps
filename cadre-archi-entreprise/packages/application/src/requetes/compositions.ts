@@ -50,8 +50,8 @@ export const calculerRoadmap = async (deps: DepsCompositions, entree: EntreeRoad
   const scenarios = await tous(deps.index, 'scenario')
   const initiativesCompletes = await tous(deps.index, 'initiative')
   const initiatives = initiativesCompletes.map(versInitiativeScenario)
-  const connus = etat.parametrage.portefeuilles.map((p) => p.code as string)
-  const autres = [...new Set([...scenarios.map((s) => s.portefeuille as string), ...initiatives.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille]))])].filter((c) => !connus.includes(c)).toSorted((x, y) => Number(x > y) - Number(x < y))
+  const connus = etat.parametrage.portefeuilles.map((p) => p.code)
+  const autres = [...new Set([...scenarios.map((s) => s.portefeuille), ...initiatives.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille]))])].filter((c) => !connus.includes(c)).toSorted((x, y) => Number(x > y) - Number(x < y))
   const portefeuilles = [...connus, ...autres]
   const roadmap = composerRoadmap({ portefeuilles, scenarios, initiatives, selection })
   const choix = portefeuilles.map((portefeuille) => ({

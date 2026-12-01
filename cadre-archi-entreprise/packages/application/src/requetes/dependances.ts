@@ -35,7 +35,7 @@ export const chargerDependances = async (deps: DepsCompositions, selection?: rea
     for (const p of retenus) placements[p.lot] = { debut: p.debut, duree: p.duree }
   }
   const decisions = await tous(deps.index, 'decision')
-  const derogations = decisions.flatMap((d) => d.liens.flatMap((l) => (l.type === 'deroge' && d.typeDecision === 'derogation' ? [{ decision: d.id, statut: d.statut, source: l.cible as string, dependance: l.dependance as string | null }] : [])))
+  const derogations = decisions.flatMap((d) => d.liens.flatMap((l) => (l.type === 'deroge' && d.typeDecision === 'derogation' ? [{ decision: d.id, statut: d.statut, source: l.cible, dependance: l.dependance }] : [])))
   const resultat = calculerDependances(roadmap.valeur.initiatives, {
     aujourdhui: deps.horloge.aujourdhui(), placements,
     decisions: decisions.map((d) => ({ id: d.id, statut: d.statut, titre: d.titre })), derogations,

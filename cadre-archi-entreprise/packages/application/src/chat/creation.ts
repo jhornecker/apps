@@ -201,7 +201,7 @@ export const verifierProposition = async (objets: readonly ObjetPropose[], deps:
       } else {
         const type = typeDepuisId(r.valeur)
         if (type === null || !r.types.includes(type)) return refus({ code: 'cible_type_invalide', chemin: r.chemin, cle: obj.cle })
-        const lue = await deps.depot.lire(r.valeur as never)
+        const lue = await deps.depot.lire(r.valeur)
         if (!lue.ok) return refus({ code: 'cible_inconnue', chemin: r.chemin, cle: obj.cle, detail: r.valeur })
       }
     }
@@ -209,13 +209,13 @@ export const verifierProposition = async (objets: readonly ObjetPropose[], deps:
       const typeCible = estRef(l.cible) ? parCle.get(l.cible.slice(1))?.type : typeDepuisId(l.cible) ?? undefined
       if (typeCible === undefined) return refus({ code: estRef(l.cible) ? 'reference_invalide' : 'cible_inconnue', chemin: `liens.${String(i)}`, cle: obj.cle })
       if (!lienGerable(obj.type, l.type, typeCible)) return refus({ code: 'lien_couple_interdit', chemin: `liens.${String(i)}`, cle: obj.cle, detail: `${obj.type} ${l.type} ${typeCible}` })
-      if (!estRef(l.cible) && !(await deps.depot.lire(l.cible as never)).ok) return refus({ code: 'cible_inconnue', chemin: `liens.${String(i)}`, cle: obj.cle, detail: l.cible })
+      if (!estRef(l.cible) && !(await deps.depot.lire(l.cible)).ok) return refus({ code: 'cible_inconnue', chemin: `liens.${String(i)}`, cle: obj.cle, detail: l.cible })
       if (!Lien.safeParse({ type: l.type, cible: PLACEHOLDER[typeCible], ...l.attributs }).success) return refus({ code: 'lien_attributs_invalides', chemin: `liens.${String(i)}`, cle: obj.cle })
     }
     if (obj.type === 'capacite') {
       const parent = obj.champs['parent']
       let niveauParent: string | undefined
-      if (typeof parent === 'string') niveauParent = estRef(parent) ? String(parCle.get(parent.slice(1))?.champs['niveau']) : (await deps.depot.lire(parent as never).then((r) => (r.ok && r.valeur.type === 'capacite' ? r.valeur.niveau : undefined)))
+      if (typeof parent === 'string') niveauParent = estRef(parent) ? String(parCle.get(parent.slice(1))?.champs['niveau']) : (await deps.depot.lire(parent).then((r) => (r.ok && r.valeur.type === 'capacite' ? r.valeur.niveau : undefined)))
       const niveau = NiveauCapacite.parse(obj.champs['niveau'])
       const nv = NIVEAUX.find((n) => n === niveauParent)
       const e = erreurParent(niveau, nv === undefined ? null : { id: CapId.parse('CAP-99'), niveau: nv, statut: 'active' })

@@ -14,6 +14,6 @@ export class HorlogeFixe implements Horloge {
     return new Date(this.#ms).toISOString()
   }
   aujourdhui(): DateIso {
-    return this.maintenant().slice(0, 10) as DateIso
+    return this.maintenant().slice(0, 10)
   }
 }

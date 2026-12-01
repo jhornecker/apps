@@ -52,7 +52,7 @@ export const decalerDansListe = <T>(liste: readonly T[], index: number, sens: -1
   if (index < 0 || index >= liste.length || cible < 0 || cible >= liste.length) return liste
   const copie = [...liste]
   const [x] = copie.splice(index, 1)
-  copie.splice(cible, 0, x as T)
+  copie.splice(cible, 0, x)
   return copie
 }
 
@@ -61,6 +61,6 @@ export const deplacerElement = <T>(liste: readonly T[], de: number, vers: number
   if (de < 0 || de >= liste.length || vers < 0 || vers >= liste.length || de === vers) return liste
   const copie = [...liste]
   const [x] = copie.splice(de, 1)
-  copie.splice(vers, 0, x as T)
+  copie.splice(vers, 0, x)
   return copie
 }

@@ -37,7 +37,7 @@ export const lireJurisprudence =
     if (cible.type === 'decision') {
       return resultat([...new Set(cible.liens.filter((l) => l.type === 'agit_sur').map((l) => l.cible as string))], new Set([cible.id]))
     }
-    const ini = cible as Initiative
+    const ini = cible
     const propres = new Set(adrs.filter((a: Decision) => a.liens.some((l) => l.type === 'decide_pour' && l.cible === ini.id)).map((a) => a.id as string))
     return resultat(reglesEnEcart(ini), propres, comparablesPour(ini, adrs, parIni))
   }
