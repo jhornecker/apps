@@ -159,7 +159,9 @@
     "occupe": "Opération en cours…",
     "avis_demande": "Avis demandé.",
     "porte_proposee": "Décision de porte créée en brouillon : {id}.",
-    "dossier": "Préparer le dossier de porte"
+    "dossier": "Préparer le dossier de porte {porte}",
+    "dossier_pret": "Dossier de porte {porte} préparé : {nom}. Brouillon à valider, disponible dans l'onglet Documents.",
+    "dossier_degrade": "L'assistant n'est pas disponible : la narration est faite des faits, à compléter."
   },
   "vide_porte": "Aucun attendu paramétré pour cette porte."
 }

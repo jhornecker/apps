@@ -227,3 +227,59 @@ class DemandeDossier(Gabarit):
     non_conformites: list[DossierNc] = Field(default_factory=list, max_length=100)
     adrs: list[DossierAdr] = Field(default_factory=list, max_length=100)
     schemas: list[DossierSchema] = Field(default_factory=list, max_length=2)
+
+
+class NarrationPorte(Strict):
+    synthese: Narr
+    attendus: Narr
+    risques: Narr
+    recommandation: Narr
+
+
+class PorteInitiativeRendu(Strict):
+    id: Id
+    titre: Titre
+    validation: Code
+    complexite: Code | None = None
+
+
+class AttenduRendu(Strict):
+    code: Code
+    statut: Code
+    note: Court | None = None
+
+
+class AlerteRendue(Strict):
+    code: Code
+    niveau: Literal["rouge", "orange"]
+
+
+class AvisRendu(Strict):
+    requis: bool
+    decision: Id | None = None
+    avis: Code | None = None
+
+
+class Score(Strict):
+    fournis: int = Field(ge=0, le=100)
+    total: int = Field(ge=0, le=100)
+    pourcent: int = Field(ge=0, le=100)
+
+
+class DemandeDossierPorte(Gabarit):
+    """Dossier d'une porte (A ou B) : faits calculés par le code, narration rédigée par l'assistant (brouillon à valider)."""
+
+    porte: Literal["a", "b"]
+    libelle: Titre
+    etat: Code
+    issue: Code | None = None
+    prevue: Date | None = None
+    instance: Code
+    initiative: PorteInitiativeRendu
+    photographie: Photographie
+    narration_par_ia: bool
+    narration: NarrationPorte
+    score: Score
+    attendus: list[AttenduRendu] = Field(default_factory=list, max_length=50)
+    alertes: list[AlerteRendue] = Field(default_factory=list, max_length=50)
+    avis: AvisRendu | None = None

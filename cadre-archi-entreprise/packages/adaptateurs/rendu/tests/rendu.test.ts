@@ -50,6 +50,23 @@ describe('RenduDocumentsHttp', () => {
     expect(String((vu?.corps['narration'] as { synthese: string }).synthese).length).toBe(6000)
   })
 
+  it('poste le dossier de porte en snake_case, narration coupée, listes bornées', async () => {
+    let vu: { url: string; corps: Record<string, unknown> } | undefined
+    const rendu = new RenduDocumentsHttp({ url: 'http://rendu:8000', fetch: async (url, i) => ((vu = { url, corps: JSON.parse(i.body) as Record<string, unknown> }), reponse(200)) })
+    const r = await rendu.dossierPorte({
+      porte: 'b', libelle: 'L'.repeat(400), etat: 'prevue', issue: null, prevue: '2027-06-10', instance: 'comite_dsi',
+      initiative: { id: 'INI-001', titre: 'T', validation: 'avant_projet', complexite: 'complexe' }, photographie: { date: '2026-12-01', version: 2 }, narrationParIa: true,
+      narration: { synthese: 'x'.repeat(7000), attendus: 'a', risques: 'r', recommandation: 'q' }, score: { fournis: 1, total: 2, pourcent: 50 },
+      attendus: Array.from({ length: 60 }, (_, k) => ({ code: `a${String(k)}`, statut: 'fourni', note: null })), alertes: [{ code: 'porte_b_sans_avis', niveau: 'rouge' }], avis: { requis: true, decision: null, avis: null },
+    })
+    expect(r).toEqual({ ok: true, valeur: zip })
+    expect(vu?.url).toBe('http://rendu:8000/rendu/dossier-porte')
+    expect(vu?.corps).toMatchObject({ porte: 'b', narration_par_ia: true, photographie: { version: 2 }, score: { pourcent: 50 }, alertes: [{ niveau: 'rouge' }] })
+    expect(String(vu?.corps['libelle']).length).toBe(300)
+    expect(String((vu?.corps['narration'] as { synthese: string }).synthese).length).toBe(6000)
+    expect((vu?.corps['attendus'] as unknown[]).length).toBe(50)
+  })
+
   it.each([
     ['réseau coupé', () => Promise.reject(new Error('http://secret')), 'rendu_indisponible'],
     ['503', async () => reponse(503), 'rendu_indisponible'],

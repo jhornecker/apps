@@ -66,6 +66,18 @@ describe('validation (L4-E10)', () => {
     expect((await get('/objets/INI-001/validation')).json().complexite).toMatchObject({ valeur: 'complexe', choix: ['simple', 'moyenne', 'complexe'] })
   })
 
+  it('dossier de porte : pptx joint à l\'initiative en brouillon (mode dégradé sans assistant), version suivante à chaque appel', async () => {
+    await post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital', origine: 'metier' })
+    const r = await post('preparerDossierPorte', { initiative: 'INI-001', porte: 'b' })
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({ degrade: true, version: 1, piece: { nom: 'dossier-porte-INI-001-b-v1.pptx' } })
+    expect((await post('preparerDossierPorte', { initiative: 'INI-001', porte: 'b' })).json()).toMatchObject({ version: 2 })
+    expect((await post('preparerDossierPorte', { initiative: 'INI-001', porte: 'c' })).statusCode).toBe(400)
+    expect((await post('preparerDossierPorte', { initiative: 'INI-001', porte: 'a' }, 'lecteur')).statusCode).toBe(403)
+    expect((await post('preparerDossierPorte', { initiative: 'INI-099', porte: 'a' })).statusCode).toBe(404)
+    expect((await serveur.inject({ method: 'POST', url: '/commandes/preparerDossierPorte', payload: { initiative: 'INI-001', porte: 'a' } })).statusCode).toBe(401)
+  })
+
   it('refuse les entrées invalides (400), les rôles (403), l\'absent (404) et l\'anonyme (401)', async () => {
     await post('creerInitiative', { titre: 'Portail', categorie: 'evolution' })
     expect((await post('planifierPorte', { id: 'INI-001', porte: 'c' })).statusCode).toBe(400)
