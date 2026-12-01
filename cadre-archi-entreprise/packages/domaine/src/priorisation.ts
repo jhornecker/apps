@@ -31,7 +31,7 @@ export type InitiativeClassable = {
 
 /** Clé de tri : P1 classées par rang, puis P1 non classées, puis P2, puis P3. */
 export const cleClassement = (priorite: Priorite, rang: number | null): number =>
-  priorite === 'p1' ? (rang === null ? 1_000_000 : rang) : priorite === 'p2' ? 2_000_000 : 3_000_000
+  priorite === 'p1' ? (rang ?? 1_000_000) : priorite === 'p2' ? 2_000_000 : 3_000_000
 
 export const comparerPriorite = (x: Pick<InitiativeClassable, 'id' | 'priorite' | 'rang'>, y: Pick<InitiativeClassable, 'id' | 'priorite' | 'rang'>): number =>
   cleClassement(x.priorite, x.rang) - cleClassement(y.priorite, y.rang) || comparerIds(x.id, y.id)

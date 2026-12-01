@@ -62,7 +62,7 @@ export class DepotFichiers implements DepotObjets {
     const objets: Objet[] = []
     const anomalies: Anomalie[] = []
     const noms = dossier === null ? [] : await readdir(dossier).catch(() => [] as string[])
-    for (const nom of noms.sort()) {
+    for (const nom of noms.toSorted((x, y) => Number(x > y) - Number(x < y))) {
       if (!nom.endsWith('.md')) continue
       const id = nom.slice(0, -3)
       const chemin = dossier === null ? null : join(dossier, nom)
@@ -134,7 +134,7 @@ export class DepotFichiers implements DepotObjets {
     for (const type of TYPES_OBJET) {
       const dossier = sousRacine(this.#racine, DOSSIER_PAR_TYPE[type])
       const noms = dossier === null ? [] : await readdir(dossier).catch(() => [] as string[])
-      for (const nom of noms.sort()) {
+      for (const nom of noms.toSorted((x, y) => Number(x > y) - Number(x < y))) {
         const id = SchemaObjetId.safeParse(nom.endsWith('.md') ? nom.slice(0, -3) : '')
         if (id.success && (await this.enregistrerModificationExterne(id.data))) modifies.push(id.data)
       }
@@ -203,7 +203,7 @@ export class DepotFichiers implements DepotObjets {
     }
     await mkdir(dossier, { recursive: true })
     if (sansDoublon) {
-      const noms = (await readdir(dossier)).filter((n) => NOM_VERSION.test(n.slice(0, -3)) && n.endsWith('.md')).sort()
+      const noms = (await readdir(dossier)).filter((n) => NOM_VERSION.test(n.slice(0, -3)) && n.endsWith('.md')).sort((x, y) => Number(x > y) - Number(x < y))
       const derniere = noms.at(-1)
       if (derniere !== undefined && (await readFile(join(dossier, derniere), 'utf8')) === contenu) return
     }

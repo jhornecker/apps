@@ -44,7 +44,7 @@ export const actionAjoutLien = (lien: string, cibles: readonly TypeObjet[]): Act
   cle: `lier_${lien}`,
   commande: 'gererLien',
   roles: ['architecte', 'porteur'],
-  constantes: { action: 'ajouter', 'lien.type': lien, ...(CONSTANTES_LIEN[lien] ?? {}) },
+  constantes: { action: 'ajouter', 'lien.type': lien, ...CONSTANTES_LIEN[lien] },
   champs: [
     { cle: 'lien.cible', kind: 'reference', requis: true, types: cibles, ...(STATUTS_CIBLE[lien] === undefined ? {} : { statuts: STATUTS_CIBLE[lien] }) },
     ...(ATTRIBUTS_PAR_CIBLE[`${lien}>${cibles[0] ?? ''}`] ?? ATTRIBUTS_LIEN[lien] ?? []),
@@ -97,5 +97,5 @@ export const champCible = (action: ActionConfig): ChampForm | undefined => actio
  */
 export const avecCible = (action: ActionConfig, cible: string): ActionConfig => {
   const c = champCible(action)
-  return c === undefined ? action : { ...action, champs: action.champs.filter((x) => x !== c), constantes: { ...(action.constantes ?? {}), [c.cle]: cible } }
+  return c === undefined ? action : { ...action, champs: action.champs.filter((x) => x !== c), constantes: { ...action.constantes, [c.cle]: cible } }
 }

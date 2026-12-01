@@ -6,7 +6,7 @@ const ENTITES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', 
 export const decoder = (s: string): string =>
   s.replaceAll(/&(#x[0-9a-fA-F]{1,6}|#\d{1,7}|[a-z]+);/g, (m, e: string) => {
     if (e.startsWith('#')) {
-      const n = e[1] === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1))
+      const n = e[1] === 'x' ? Number.parseInt(e.slice(2), 16) : Number(e.slice(1))
       return n > 0 && n <= 0x10ffff && (n < 0xd800 || n > 0xdfff) ? String.fromCodePoint(n) : ''
     }
     return ENTITES[e] ?? m

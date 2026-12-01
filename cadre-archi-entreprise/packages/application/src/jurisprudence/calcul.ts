@@ -84,7 +84,7 @@ export const comparablesPour = (
     if (score < seuil) continue
     resultat.push({ adr: adr.id, titre: adr.titre, statut: adr.statut, dateDecision: adr.dateDecision, initiative: id as DecisionComparable['initiative'], score, raisons: liste })
   }
-  return resultat.sort((a, b) => b.score - a.score || parDate(a, b)).slice(0, max)
+  return resultat.toSorted((a, b) => b.score - a.score || parDate(a, b)).slice(0, max)
 }
 
 /** Candidats soumis à l'assistant : les mieux notés, sans seuil, puis les plus récents. */

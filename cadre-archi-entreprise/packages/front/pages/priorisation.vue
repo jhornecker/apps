@@ -49,7 +49,7 @@ const rangsWsjf = computed(() => new Map((vue.value?.ordreWsjf ?? []).filter((id
 const idsVigueur = computed(() => [...(vue.value?.classees ?? []), ...(vue.value?.nonClassees ?? [])].map((l) => l.id))
 const referenceOrdre = computed(() => vue.value?.brouillon?.ordre ?? idsVigueur.value)
 const referenceDeclasses = computed(() => vue.value?.brouillon?.declasses ?? [])
-const cle = (d: readonly DeclasseApi[]): string => d.map((x) => `${x.id}:${x.priorite}`).toSorted().join()
+const cle = (d: readonly DeclasseApi[]): string => d.map((x) => `${x.id}:${x.priorite}`).toSorted((x, y) => Number(x > y) - Number(x < y)).join()
 const modifie = computed(() => ordre.value.join() !== referenceOrdre.value.join() || cle(declasses.value) !== cle(referenceDeclasses.value))
 const changements = computed(() => evaluation.value?.changements ?? [])
 const alertes = computed(() => evaluation.value?.alertes ?? [])

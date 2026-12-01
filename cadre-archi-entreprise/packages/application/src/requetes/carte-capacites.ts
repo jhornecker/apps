@@ -113,7 +113,7 @@ export const carteCapacites =
       if (unite && (c.niveau === 'ilot' || c.niveau === 'capacite_metier')) {
         const niveau = c.niveau
         if (couverture === 'sans_application') {
-          sansApplication.push({ id: c.id, titre: c.titre, niveau, gapsSansInitiative: [...gapsOuverts].filter((g) => !gapsVises.has(g)).sort() })
+          sansApplication.push({ id: c.id, titre: c.titre, niveau, gapsSansInitiative: [...gapsOuverts].filter((g) => !gapsVises.has(g)).sort((x, y) => Number(x > y) - Number(x < y)) })
         }
         if (actives.length >= 2) redondances.push({ id: c.id, titre: c.titre, niveau, nbApplications: actives.length })
         if (critiqueARisque(c.criticite, actives)) {

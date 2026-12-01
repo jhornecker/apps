@@ -57,7 +57,7 @@ export const decisionsEnAttente =
         const revue =
           ligne.requisAvant !== null && typeDepuisId(ligne.requisAvant) === 'instance'
             ? ligne.requisAvant
-            : (inscrites.filter((r) => !revueClose.has(r)).at(-1) ?? null)
+            : (inscrites.findLast((r) => !revueClose.has(r)) ?? null)
         cles = [revue]
       }
       for (const cle of cles) groupes.set(cle, [...(groupes.get(cle) ?? []), ligne])

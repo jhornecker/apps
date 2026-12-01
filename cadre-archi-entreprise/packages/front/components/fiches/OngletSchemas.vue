@@ -36,8 +36,8 @@ const charger = async (n: Niveau): Promise<void> => {
     e.vue = (await api.lire<{ schema: VueSchemaApi | null }>(`schemas/${encodeURIComponent(props.id)}/${n}`)).schema
     e.source = e.vue === null ? '' : contenuEditable(e.vue.source)
     e.erreur = ''
-  } catch (x) {
-    e.erreur = message(x)
+  } catch (error_) {
+    e.erreur = message(error_)
   } finally {
     e.chargement = false
   }
@@ -55,8 +55,8 @@ const lancer = async (n: Niveau, commande: 'genererSchema' | 'regenererSchema', 
     e.edition = false
     await charger(n)
     emit('change')
-  } catch (x) {
-    e.erreur = message(x)
+  } catch (error_) {
+    e.erreur = message(error_)
   } finally {
     e.occupe = false
   }

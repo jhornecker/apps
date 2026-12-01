@@ -164,7 +164,7 @@ const passerSansGarde = async (deps: DepsNotifications): Promise<Result<BilanEnv
         if (envoi.erreur.code === 'notification_indisponible' || !(await marquer(aMarquer))) interrompu = true
       }
     }
-    return ok({ alertes: alertes.length, alertesEnvoyees, resumesEnvoyes, sansAdresse: [...sansAdresse].sort(), coupes, echecs, interrompu })
+    return ok({ alertes: alertes.length, alertesEnvoyees, resumesEnvoyes, sansAdresse: [...sansAdresse].sort((x, y) => Number(x > y) - Number(x < y)), coupes, echecs, interrompu })
   }
 
 /** Réglages des alertes (architecte). Les adresses de l'annuaire sont des données personnelles : réservées à l'architecte. */

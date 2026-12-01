@@ -135,7 +135,7 @@ export const construireModification = (
 
   const sousChamps = changes.filter((x) => racineDe(x) === 'valeur')
   if (sousChamps.length > 0) {
-    const valeur: Record<string, unknown> = { ...((objet['valeur'] as Record<string, unknown> | undefined) ?? {}) }
+    const valeur: Record<string, unknown> = { ...(objet['valeur'] as Record<string, unknown> | undefined) }
     for (const c of sousChamps.filter((x) => !x.cle.startsWith('valeur.cout.'))) {
       const r = convertir(c, saisie[c.cle] ?? '')
       if ('code' in r) erreurs.push({ cle: c.cle, code: r.code })

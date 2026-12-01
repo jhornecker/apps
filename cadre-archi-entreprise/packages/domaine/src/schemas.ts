@@ -228,7 +228,7 @@ export const disposer = (source: Pick<SourceSchema, 'niveau' | 'elements' | 'rel
     const k = `${p.cle}|${q.cle}`
     const rang = groupes.get(k) ?? 0
     groupes.set(k, rang + 1)
-    const total = relations.filter((s) => [s.de, s.vers].sort().join('|') === k).length
+    const total = relations.filter((s) => [s.de, s.vers].sort((x, y) => Number(x > y) - Number(x < y)).join('|') === k).length
     const dx = q.x + L / 2 - (p.x + L / 2)
     const dy = q.y + H / 2 - (p.y + H / 2)
     const n = Math.hypot(dx, dy) || 1

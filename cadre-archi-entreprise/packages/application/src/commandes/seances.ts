@@ -135,7 +135,7 @@ export const proposerOrdreDuJour =
       const base = { type: 'decision' as const, id: adr.id, titre: adr.titre, statut: adr.statut, reports, signale: reports >= 2, tachesOuvertes: adr.taches.filter((t) => t.statut === 'todo').length }
       const enCours = adr.statut === 'brouillon' || adr.statut === 'soumise'
       if (enCours && requisAvant(adr)) noter(base, 'requis_avant')
-      const derniere = adr.liens.filter((l): l is Extract<Lien, { type: 'inscrit_a' }> => l.type === 'inscrit_a' && l.issue !== null).at(-1)
+      const derniere = adr.liens.findLast((l): l is Extract<Lien, { type: 'inscrit_a' }> => l.type === 'inscrit_a' && l.issue !== null)
       // Un ADR reporté ou en attente de complément revient à l'ordre du jour suivant : on le dit.
       if (enCours && (derniere?.issue === 'reporte' || derniere?.issue === 'complement_demande')) noter(base, 'reporte_precedent')
       if (adr.statut === 'soumise') noter({ ...base, attenteJours: joursEntre(await dateProposition(deps.depot, adr), jour) }, 'propose_ancien')
