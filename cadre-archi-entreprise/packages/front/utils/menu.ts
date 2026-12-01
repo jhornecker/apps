@@ -7,6 +7,8 @@ export type Rubrique = {
   readonly groupe: 'principal' | 'extension' | 'extension_capacite' | 'configuration'
   /** Rubrique d'une extension : absente du menu (et de tout écran) tant qu'elle est inactive. */
   readonly extension?: 'architecture' | 'capacite'
+  /** Rubrique réservée à certains rôles (le contrôle reste dans le use case) : absente du menu des autres, et tant que les rôles ne sont pas connus. */
+  readonly roles?: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]
   readonly badge?: SourceBadge
 }
 
@@ -31,6 +33,8 @@ export const RUBRIQUES: readonly Rubrique[] = [
   { cle: 'capacite', route: '/capacite', groupe: 'extension_capacite', extension: 'capacite' },
   { cle: 'import', route: '/import', groupe: 'configuration' },
   { cle: 'parametrage', route: '/parametrage', groupe: 'configuration' },
+  // Santé de l'outil (L5-E02) : réservée à l'administrateur, c'est-à-dire l'architecte.
+  { cle: 'sante', route: '/sante', groupe: 'configuration', roles: ['architecte'] },
 ]
 
 /** Rubrique d'un type d'objet (pour le fil d'Ariane d'une fiche). */
@@ -40,8 +44,8 @@ const RUBRIQUE_PAR_TYPE: Readonly<Record<string, string>> = {
 export const rubriqueDeType = (type: string): Rubrique | undefined => RUBRIQUES.find((r) => r.cle === RUBRIQUE_PAR_TYPE[type])
 
 /** Rubriques visibles avec ces extensions : celles d'une extension inactive disparaissent. */
-export const rubriquesVisibles = (extensions: readonly string[]): readonly Rubrique[] =>
-  RUBRIQUES.filter((r) => r.extension === undefined || extensions.includes(r.extension))
+export const rubriquesVisibles = (extensions: readonly string[], roles: readonly string[] = []): readonly Rubrique[] =>
+  RUBRIQUES.filter((r) => (r.extension === undefined || extensions.includes(r.extension)) && (r.roles === undefined || r.roles.some((x) => roles.includes(x))))
 
 export const rubriqueDeRoute = (chemin: string): Rubrique | undefined =>
   RUBRIQUES.find((r) => chemin === r.route || chemin.startsWith(`${r.route}/`))

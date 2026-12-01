@@ -6,6 +6,7 @@ import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-confi
 import { AleatoireSysteme, DepotConversationsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, ParametrageNotificationsFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notification'
+import { indexObservable, JournalIaObservable, JournalJson, ObservatoireProcessus, RenduObservable } from '@cadre/adaptateur-observabilite'
 import { RenduDocumentsHttp } from '@cadre/adaptateur-rendu'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { creerSourcesTranscriptions } from '@cadre/adaptateur-transcriptions'
@@ -14,7 +15,7 @@ import { Cliche, Composition, TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
 import { horlogeSysteme } from './horloge.ts'
 import { demarrerPlanificateur } from './planificateur.ts'
-import { creerServeur, journalAccesJson } from './serveur.ts'
+import { creerServeur, journalAccesStructure } from './serveur.ts'
 
 /** Interrupteur de développement : `CADRE_DEBUG_JETON=1`, ignoré en production. */
 const diagnosticJetonActif = (): boolean => process.env['CADRE_DEBUG_JETON'] === '1' && process.env['NODE_ENV'] !== 'production'
@@ -24,11 +25,16 @@ try {
   const configuration = await lireConfiguration(source)
 
   // Composition des adaptateurs : c'est le seul endroit qui les connaît.
+  // Observabilité (L5-E02) : journal JSON sur la sortie standard, mesures en mémoire du processus ; posés autour des adaptateurs par décoration.
+  const ecrireLigne = (ligne: string): void => void process.stdout.write(`${ligne}\n`)
+  const journal = new JournalJson({ sortie: ecrireLigne, maintenant: () => horlogeSysteme.maintenant(), niveauMin: configuration.niveauJournal })
+  const observatoire = new ObservatoireProcessus({ maintenant: () => horlogeSysteme.maintenant() })
+  const telemetrie = { mesures: observatoire, journal, horloge: horlogeSysteme }
   const depot = new DepotFichiers(configuration.racineReferentiel, horlogeSysteme)
   await mkdir(dirname(configuration.fichierIndex), { recursive: true })
-  const index = new IndexSqlite({ base: configuration.fichierIndex })
+  const index = indexObservable(new IndexSqlite({ base: configuration.fichierIndex }), telemetrie)
   // Un référentiel d'avant le registre des décisions (`adr/`, `revues/`) n'est pas lu : `pnpm migrer` est requis (L4-E07).
-  for (const d of await dossiersAMigrer(configuration.racineReferentiel)) console.warn(JSON.stringify({ evenement: 'referentiel_a_migrer', dossier: d, commande: 'pnpm migrer' }))
+  for (const d of await dossiersAMigrer(configuration.racineReferentiel)) journal.ecrire('avertissement', 'referentiel_a_migrer', { dossier: d, commande: 'pnpm migrer' })
   // L'index est dérivé : il est reconstruit à chaque démarrage depuis les fichiers.
   const objets: Objet[] = []
   for (const type of TYPES_OBJET) objets.push(...(await depot.lister(type)))
@@ -44,19 +50,19 @@ try {
   // Conservation : purge au démarrage, puis chaque jour (et à chaque création de conversation, voir `creerConversation`).
   const purger = (): void => {
     const avant = new Date(Date.now() - configuration.chat.conservationJours * 86_400_000).toISOString()
-    conversations.purger(avant).catch(() => console.warn(JSON.stringify({ evenement: 'purge_conversations_echec' })))
+    conversations.purger(avant).catch(() => journal.ecrire('avertissement', 'purge_conversations_echec'))
   }
   purger()
   setInterval(purger, 86_400_000).unref()
   const parametrage = new ParametrageNotificationsFichiers(configuration.racineReferentiel)
   // Portefeuilles et origines : rechargés à chaud ; un fichier invalide laisse en vigueur le dernier paramétrage valide.
-  const portefeuilles = new ParametragePortefeuillesFichiers(configuration.racineReferentiel, { surErreur: (e) => console.warn(JSON.stringify({ evenement: 'parametrage_portefeuilles_erreur', detail: e instanceof Error ? e.message : 'inconnue' })) })
+  const portefeuilles = new ParametragePortefeuillesFichiers(configuration.racineReferentiel, { surErreur: (e) => journal.ecrire('avertissement', 'parametrage_portefeuilles_erreur', { detail: e instanceof Error ? e.message : 'inconnue' }) })
   await portefeuilles.demarrer()
   const application = {
     depot,
     index,
     horloge: horlogeSysteme,
-    journal: journalAccesJson(),
+    journal: journalAccesStructure(journal),
     documents: new StockageDocumentsFichiers(configuration.racineReferentiel),
     tailleMaxDocument: configuration.tailleMaxDocument,
     preparation: new ZonePreparationFichiers(configuration.dossierPreparation),
@@ -65,17 +71,17 @@ try {
     gabarits: new FabriqueGabaritsXlsx(),
     ecrivain: new EcrivainXlsx(),
     tailleMaxImport: configuration.tailleMaxImport,
-    rendu: new RenduDocumentsHttp({ url: configuration.rendu.url, delaiMs: configuration.rendu.delaiMs, langue: configuration.rendu.langue, client: configuration.rendu.client }),
+    rendu: new RenduObservable(new RenduDocumentsHttp({ url: configuration.rendu.url, delaiMs: configuration.rendu.delaiMs, langue: configuration.rendu.langue, client: configuration.rendu.client }), telemetrie),
     // IA : sans fournisseur configuré, `assistant.actif` est faux et tout passe en mode dégradé.
-    assistant: await creerAssistant(source, { journaliser: (l) => console.warn(l) }),
-    traces: new JournalIaFichier(configuration.fichierTracesIa),
+    assistant: await creerAssistant(source, { journaliser: ecrireLigne }),
+    traces: new JournalIaObservable(new JournalIaFichier(configuration.fichierTracesIa), telemetrie),
     // Chat assistant (L3-E01) : même fournisseur et mêmes réglages que `assistant`, conversations par utilisateur hors du référentiel.
-    conversationnel: await creerConversationnel(source, { journaliser: (l) => console.warn(l) }),
+    conversationnel: await creerConversationnel(source, { journaliser: ecrireLigne }),
     conversations,
     connaissance: creerBaseConnaissance(),
     aleatoire: new AleatoireSysteme(),
     chat: configuration.chat,
-    diagnostic: (e: Readonly<Record<string, string | number | boolean>>) => console.warn(JSON.stringify(e)),
+    diagnostic: (e: Readonly<Record<string, string | number | boolean>>) => journal.ecrire('avertissement', typeof e['evenement'] === 'string' ? e['evenement'] : 'diagnostic', { ...e, evenement: undefined }),
     transcriptions: transcriptions.sources,
     fournisseurDefaut: transcriptions.defaut,
     notification,
@@ -85,7 +91,8 @@ try {
     cliches: new DepotDocumentsFigesFichiers(configuration.racineReferentiel, 'cliches', Cliche),
     // Export complet (L4-E06) : fichiers du référentiel seulement ; une ligne de journal par export (qui, quand, taille), jamais de contenu
     exportReferentiel: new ExportReferentielFichiers(configuration.racineReferentiel),
-    journalExport: { exporte: (t: Readonly<Record<string, string | number>>) => console.warn(JSON.stringify({ evenement: 'export_referentiel', ...t })) },
+    journalExport: { exporte: (t: Readonly<Record<string, string | number>>) => journal.ecrire('info', 'export_referentiel', { ...t }) },
+    observabilite: observatoire,
     extensions: configuration.extensions,
     envois: parametrage,
     courrier: { lienBase: configuration.notifications.lienBase, langue: configuration.notifications.langue },
@@ -104,6 +111,7 @@ try {
     ),
     debit: configuration.debit,
     application,
+    telemetrie,
   })
   // Sans mode d'envoi configuré, le planificateur n'a rien à faire.
   if (!(notification instanceof NotificationAucune)) {

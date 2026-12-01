@@ -29,6 +29,8 @@ export type ConfigurationApi = {
   readonly debit: { readonly max: number; readonly fenetreMs: number }
   /** Extensions actives (RG-DEC-02) : `architecture` par défaut. Une extension inactive ne laisse aucune trace à l'écran. */
   readonly extensions: readonly Extension[]
+  /** Niveau minimal des journaux structurés (L5-E02) : `info` par défaut. */
+  readonly niveauJournal: 'erreur' | 'avertissement' | 'info'
 }
 
 /** Erreur de démarrage : message lisible, aucune valeur de paramètre. */
@@ -95,6 +97,7 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
       defaut: EXTENSIONS_PAR_DEFAUT.join(','),
       valider: (v: string) => (liste(v).every((e) => e === 'aucune' || (EXTENSIONS as readonly string[]).includes(e)) ? undefined : `extensions connues : ${EXTENSIONS.join(', ')} ; aucune : le cœur seul`),
     },
+    { nom: 'CADRE_JOURNAL_NIVEAU', defaut: 'info', valider: (v: string) => (['erreur', 'avertissement', 'info'].includes(v) ? undefined : 'erreur, avertissement ou info attendu') },
     { nom: 'CADRE_DEBIT_MAX', defaut: '300', valider: entierEntre(1, 100000) },
     { nom: 'CADRE_DEBIT_FENETRE_S', defaut: '60', valider: entierEntre(1, 3600) },
   ])
@@ -129,6 +132,7 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
       lecteur: liste(p.optionnel('CADRE_GROUPES_LECTEUR')),
     },
     debit: { max: Number(p.texte('CADRE_DEBIT_MAX')), fenetreMs: Number(p.texte('CADRE_DEBIT_FENETRE_S')) * 1000 },
+    niveauJournal: ((v: string) => (v === 'erreur' || v === 'avertissement' ? v : 'info'))(p.texte('CADRE_JOURNAL_NIVEAU')),
     extensions: liste(p.texte('CADRE_EXTENSIONS')).filter((e): e is Extension => e !== 'aucune'),
   }
 }

@@ -23,6 +23,7 @@
     "@cadre/adaptateur-fichiers": "workspace:*",
     "@cadre/adaptateur-identite": "workspace:*",
     "@cadre/adaptateur-notification": "workspace:*",
+    "@cadre/adaptateur-observabilite": "workspace:*",
     "@cadre/adaptateur-rendu": "workspace:*",
     "@cadre/adaptateur-sqlite": "workspace:*",
     "@cadre/adaptateur-transcriptions": "workspace:*",

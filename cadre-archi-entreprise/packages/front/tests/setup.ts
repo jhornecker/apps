@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { beforeEach, vi } from 'vitest'
 
 /**
@@ -6,5 +6,7 @@ import { beforeEach, vi } from 'vitest'
  * (un référentiel du MVP est un référentiel d'architecture) ; un test qui en veut une autre re-stubbe `useExtensions`.
  */
 beforeEach(() => {
+  // Rôles inconnus par défaut : aucune rubrique réservée (Santé) dans le menu ; un test qui en veut une re-stubbe `useSession`.
+  vi.stubGlobal('useSession', () => ({ etat: ref({ chargee: true, connecte: true, nom: null, roles: [] as readonly string[] }) }))
   vi.stubGlobal('useExtensions', () => ({ actives: computed(() => ['architecture']), charger: async () => undefined, active: (e: string) => e === 'architecture' }))
 })
