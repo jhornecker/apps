@@ -26,7 +26,8 @@
     "externe": "Autre projet",
     "sequence": "Enchaînement des lots",
     "tenue": "Dépendance tenue",
-    "non_tenue": "Dépendance non tenue"
+    "non_tenue": "Dépendance non tenue",
+    "estimee": "Période estimée (projet hors scénario)"
   },
   "nouveau": {
     "titre": "Titre du lot",
@@ -48,5 +49,10 @@
   },
   "annee": "Période affichée",
   "annee_valeur": "{debut} – {fin}",
-  "hors_fenetre": "aucun élément hors de cette période | {n} élément hors de cette période : changez d'année | {n} éléments hors de cette période : changez d'année"
+  "hors_fenetre": "aucun élément hors de cette période | {n} élément hors de cette période : changez d'année | {n} éléments hors de cette période : changez d'année",
+  "estimee": "période estimée (hors scénario)",
+  "mode_lien": "Lien depuis {lot} : cliquez le projet cible dans le graphique (cibles en pointillé violet), ou cherchez-le. Échap pour annuler.",
+  "chercher_cible": "Rechercher un projet…",
+  "annuler": "Annuler",
+  "poignee": "Durée de {id} : tirer le bord, ou flèches gauche et droite"
 }

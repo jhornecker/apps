@@ -9,14 +9,15 @@ import type { NoeudDependancesApi } from '~/utils/dependances'
  * Déclarer une dépendance : la source (l'initiative ou l'un de ses lots), la cible choisie par recherche (initiative ou décision, puis un
  * de ses lots si on veut), la nature, la criticité. Rien ne bloque : un cycle est accepté et signalé par l'alerte. Le serveur valide.
  */
-const props = defineProps<{ initiative: string; noeuds: readonly NoeudDependancesApi[]; sourceInitiale?: string | undefined }>()
+const props = defineProps<{ initiative: string; noeuds: readonly NoeudDependancesApi[]; sourceInitiale?: string | undefined; cibleInitiale?: string | undefined }>()
 const emit = defineEmits<{ fait: []; annule: [] }>()
 const { t, te } = useI18n()
 const api = useApi()
 const base = useId()
 
 const source = ref(props.sourceInitiale ?? props.noeuds[0]?.noeud ?? props.initiative)
-const cibleRecherche = ref('')
+/** Cible choisie dans le graphique (initiative ou lot) : la recherche est préremplie, le lot sélectionné une fois ses lots lus. */
+const cibleRecherche = ref((props.cibleInitiale ?? '').replace(/-L\d+$/, ''))
 const lotsCible = ref<readonly { id: string; titre: string }[]>([])
 const lotCible = ref('')
 const nature = ref('fin_debut')
@@ -33,10 +34,11 @@ watch(cibleRecherche, async (id) => {
   if (!/^INI-\d+$/.test(id)) return
   try {
     lotsCible.value = await api.lire<{ id: string; titre: string }[]>(`lots?initiative=${encodeURIComponent(id)}`)
+    if (props.cibleInitiale !== undefined && /-L\d+$/.test(props.cibleInitiale) && props.cibleInitiale.startsWith(`${id}-L`)) lotCible.value = props.cibleInitiale
   } catch {
     lotsCible.value = []
   }
-})
+}, { immediate: true })
 
 const enregistrer = async (): Promise<void> => {
   if (envoi.value || cibleRecherche.value === '') return

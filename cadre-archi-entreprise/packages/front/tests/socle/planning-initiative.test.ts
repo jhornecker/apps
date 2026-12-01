@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DependanceApi, NoeudDependancesApi } from '~/utils/dependances'
-import { anneesDisponibles, departPlanning, enveloppe, externesDe, fenetreDepuisAnnee, fenetrePlanning, lignesExternes, sequenceLots, trimestreDeDate } from '~/utils/planning-initiative'
+import { anneesDisponibles, departPlanning, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetreDepuisAnnee, fenetrePlanning, lignesExternes, lireBrutInitiative, periodeEstimee, sequenceLots, trimestreDeDate } from '~/utils/planning-initiative'
 
 const lot = (id: string, duree: number | null) => ({ id, titre: `Lot ${id}`, statut: 'a_planifier', dureeTrimestres: duree })
 const dep = (extra: Partial<DependanceApi> = {}): DependanceApi => ({
@@ -66,7 +66,7 @@ describe('OngletPlanning', () => {
   const lots = { initiative: 'INI-001', etape: 'en_instruction', modifiable: true, lots: [lotApi('INI-001-L1', 'Un', 1), lotApi('INI-001-L2', 'Deux', 2)], consolidation: {} }
   const deps = { initiative: 'INI-001', modifiable: true, noeuds: [{ noeud: 'INI-001-L1', genre: 'lot', titre: 'Un', statut: 'a_planifier', dependDe: [dependance()], requisPar: [] }, { noeud: 'INI-001-L2', genre: 'lot', titre: 'Deux', statut: 'a_planifier', dependDe: [], requisPar: [] }] }
 
-  const monter = async () => {
+  const monter = async (sansPeriode = false) => {
     const { flushPromises, mount } = await import('@vue/test-utils')
     const { computed, onMounted, ref, watch, defineComponent, h } = await import('vue')
     const vi = (await import('vitest')).vi
@@ -76,10 +76,12 @@ describe('OngletPlanning', () => {
     const { default: EtatVide } = await import('~/components/socle/EtatVide.vue')
     const { default: Onglet } = await import('~/components/fiches/OngletPlanning.vue')
     const ecrire = vi.fn(async () => ({}))
-    vi.stubGlobal('useApi', () => ({ lire: async (c: string) => (c.endsWith('/lots') ? lots : deps), ecrire }))
+    const donneesDeps = sansPeriode ? { ...deps, noeuds: [{ ...deps.noeuds[0], dependDe: [dependance({ periodeCible: null })] }, deps.noeuds[1]] } : deps
+    vi.stubGlobal('useApi', () => ({ lire: async (c: string) => (c.endsWith('/lots') ? lots : c === 'objets/INI-004' ? { objet: { dateSouhaitee: '2027-T1', dureeTrimestres: 2, lots: [] } } : donneesDeps), ecrire }))
     for (const [nom, f] of Object.entries({ computed, onMounted, ref, watch })) vi.stubGlobal(nom, f)
     const IdLink = defineComponent({ props: { id: { type: String, required: true } }, setup: (p) => () => h('a', p.id) })
-    const w = mount(Onglet, { props: { id: 'INI-001', depart: '2027-T1', dureeInitiative: 1 }, global: { plugins: [creerI18n()], components: { Carte, Pill, EtatVide, IdLink }, stubs: { Chargement: true, Erreur: true } } })
+    const w = mount(Onglet, { props: { id: 'INI-001', depart: '2027-T1', dureeInitiative: 1 }, global: { plugins: [creerI18n()], components: { Carte, Pill, EtatVide, IdLink }, stubs: { Chargement: true, Erreur: true, FormulaireDependance: true } } })
+    await flushPromises()
     await flushPromises()
     return { w, ecrire, flushPromises }
   }
@@ -103,6 +105,43 @@ describe('OngletPlanning', () => {
     await w.get('select.selecteur').setValue('2028')
     expect(w.findAll('button.bloc.lot')).toHaveLength(0)
     expect(w.get('[role="status"]').text()).toContain('hors de cette période')
+    w.unmount()
+  })
+
+  it('un projet lié hors scénario est placé par estimation (date souhaitée et durée), et relié au lot', async () => {
+    const { w } = await monter(true)
+    const externe = w.get('.bloc.externe')
+    expect(externe.classes()).toContain('estimee')
+    expect(w.text()).toContain('période estimée')
+    expect(w.findAll('svg.liens path.tenue').length).toBeGreaterThan(0)
+    w.unmount()
+  })
+
+  it('redimensionner : ← et → changent la durée du lot au clavier', async () => {
+    const { w, ecrire, flushPromises } = await monter()
+    const poignees = w.findAll('.poignee')
+    expect(poignees).toHaveLength(2)
+    expect(poignees[1]?.attributes('aria-valuenow')).toBe('2')
+    await poignees[1]?.trigger('keydown', { key: 'ArrowRight' })
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/modifierLot', 'POST', { lot: 'INI-001-L2', dureeTrimestres: 3 })
+    await poignees[0]?.trigger('keydown', { key: 'ArrowLeft' })
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledTimes(1)
+    w.unmount()
+  })
+
+  it('lier au clic : « Lier un autre projet » rend les projets cliquables ; le clic ouvre le formulaire avec la cible', async () => {
+    const { w } = await monter()
+    await w.findAll('button.bloc.lot')[0]?.trigger('click')
+    await w.findAll('button').find((b) => b.text() === 'Lier un autre projet')?.trigger('click')
+    expect(w.find('.mode-lien').exists()).toBe(true)
+    const cible = w.get('button.bloc.externe')
+    await cible.trigger('click')
+    const formulaire = w.findComponent({ name: 'FormulaireDependance' })
+    expect(formulaire.props('sourceInitiale')).toBe('INI-001-L1')
+    expect(formulaire.props('cibleInitiale')).toBe('INI-004')
+    expect(w.find('.mode-lien').exists()).toBe(false)
     w.unmount()
   })
 
@@ -143,5 +182,32 @@ describe('années du planning', () => {
   it('fenêtre à partir d\'une année donnée', () => {
     const f = fenetreDepuisAnnee(2028)
     expect([f.length, f[0], f[7]]).toEqual([8, '2028-T1', '2029-T4'])
+  })
+})
+
+describe('estimation et redimensionnement', () => {
+  it('lecture tolérante de l\'objet voisin : champ absent ou mal typé = inconnu', () => {
+    expect(lireBrutInitiative(undefined)).toEqual({ dateSouhaitee: null, dureeTrimestres: null, lots: [] })
+    const b = lireBrutInitiative({ dateSouhaitee: '2027-T2', dureeTrimestres: 2, lots: [{ id: 'INI-004-L1', titre: 'Un', dureeTrimestres: 1 }, { titre: 'sans id' }, 'x', { id: 'INI-004-L2', dureeTrimestres: 'deux' }] })
+    expect(b.dateSouhaitee).toBe('2027-T2')
+    expect(b.lots.map((l) => [l.id, l.dureeTrimestres])).toEqual([['INI-004-L1', 1], ['INI-004-L2', null]])
+  })
+
+  it('période estimée : un lot, l\'initiative entière, ou un seul bloc sans lot', () => {
+    const b = lireBrutInitiative({ dateSouhaitee: '2027-T1', dureeTrimestres: 2, lots: [{ id: 'INI-004-L1', dureeTrimestres: 1 }, { id: 'INI-004-L2', dureeTrimestres: null }] })
+    expect(periodeEstimee(b, 'INI-004-L2', '2026-12-01')).toEqual({ debut: '2027-T2', fin: '2027-T3' })
+    expect(periodeEstimee(b, 'INI-004', '2026-12-01')).toEqual({ debut: '2027-T1', fin: '2027-T3' })
+    expect(periodeEstimee(lireBrutInitiative({ dateSouhaitee: null, dureeTrimestres: 3 }), 'INI-009', '2026-12-01')).toEqual({ debut: '2026-T4', fin: '2027-T2' })
+    expect(dureeDePeriode({ debut: '2027-T2', fin: '2027-T3' })).toBe(2)
+  })
+
+  it('tirer le bord : un cran par trimestre, arrondi, borné de 1 à 40', () => {
+    expect(dureeApresRedimensionnement(2, 0, 150)).toBe(2)
+    expect(dureeApresRedimensionnement(2, 160, 150)).toBe(3)
+    expect(dureeApresRedimensionnement(2, 100, 150)).toBe(3)
+    expect(dureeApresRedimensionnement(2, 60, 150)).toBe(2)
+    expect(dureeApresRedimensionnement(2, -900, 150)).toBe(1)
+    expect(dureeApresRedimensionnement(39, 900, 150)).toBe(40)
+    expect(dureeApresRedimensionnement(2, 500, 0)).toBe(2)
   })
 })
