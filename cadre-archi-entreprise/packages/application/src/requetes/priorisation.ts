@@ -1,7 +1,7 @@
 import {
   alertesClassement, alertesRang, changementsClassement, classementEnVigueur, clePaireInitiatives, CodeParametre, comparerIds, construireClassement, err, etatPlafond, etatsPlafond, indexDe,
-  ok, ordreWsjf, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, scoreWsjf, IniId, Priorite,
-  type AlerteClassement, type AlertePriorisation, type ChangementClassement, type Decision, type EtatPlafond, type Initiative, type ParametragePortefeuilles, type Periode, type PositionClassement, type Result, type Wsjf,
+  ok, ordreWsjf, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, scoreWsjf, IniId,
+  type AlerteClassement, type AlertePriorisation, type ChangementClassement, type Decision, type EtatPlafond, type Initiative, type ParametragePortefeuilles, type Periode, type Priorite, type PositionClassement, type Result, type Wsjf,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
