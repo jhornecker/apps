@@ -84,6 +84,8 @@ export const PERMISSIONS = {
   demanderAvisArchitecture: ARCHITECTE_PORTEUR,
   proposerPorte: ARCHITECTE,
   marquerInitiativeLivree: ARCHITECTE,
+  // Dossier de porte (L4-E10-F03) : pptx rédigé par l'assistant en brouillon ; l'architecte et le porteur (sur ses initiatives)
+  preparerDossierPorte: ARCHITECTE_PORTEUR,
   // ADR
   redigerBrouillonDecision: ARCHITECTE,
   soumettreDecision: ARCHITECTE,

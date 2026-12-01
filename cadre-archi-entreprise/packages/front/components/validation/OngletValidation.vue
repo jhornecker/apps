@@ -79,6 +79,15 @@ const proposerComplexite = async (): Promise<void> => {
   if (r.propose !== null) choix.value = r.propose
 }
 const validerComplexite = (): Promise<unknown> => (choix.value === '' ? Promise.resolve(undefined) : ecrire('validerComplexite', { id: props.id, complexite: choix.value }))
+/** Porte à préparer : la première que l'initiative n'a pas franchie (la porte B une fois la porte A franchie). */
+const porteSuivante = computed(() => donnees.value?.portes.find((p) => p.issue === null)?.code ?? 'b')
+const avisADemander = computed(() => donnees.value?.portes.some((p) => p.avis !== null && p.avis.decision === null && p.avis.demande === null) === true)
+const preparerDossier = async (): Promise<void> => {
+  const porte = porteSuivante.value
+  const r = (await ecrire('preparerDossierPorte', { initiative: props.id, porte })) as { degrade: boolean; piece: { nom: string } } | undefined
+  if (r === undefined) return
+  message.value = t('validation.action.dossier_pret', { porte: porte.toUpperCase(), nom: r.piece.nom }) + (r.degrade ? ` ${t('validation.action.dossier_degrade')}` : '')
+}
 const libelleComplexite = (code: string): string => (te(`validation.complexite.niveau.${code}`) ? t(`validation.complexite.niveau.${code}`) : code)
 </script>
 
@@ -106,6 +115,26 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
         v-else
         class="meta"
       >{{ t('validation.complexite.non_renseignee') }}</span>
+      <span class="gestes">
+        <button
+          v-if="donnees.modifiable && avisADemander"
+          type="button"
+          class="geste"
+          :disabled="occupe"
+          @click="demanderAvis"
+        >
+          {{ t('validation.avis.demander_titre') }}
+        </button>
+        <button
+          v-if="donnees.modifiable"
+          type="button"
+          class="geste geste--principal"
+          :disabled="occupe"
+          @click="preparerDossier"
+        >
+          {{ t('validation.action.dossier', { porte: porteSuivante.toUpperCase() }) }}
+        </button>
+      </span>
     </div>
 
     <p
@@ -213,6 +242,8 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
 <style scoped>
 .validation { display: grid; gap: 1.25rem; }
 .entete { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.gestes { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.geste--principal { background: var(--couleur-accent); border-color: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .colonnes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
 .droite { display: grid; gap: 1.25rem; }
 .meta { margin: 0 0 0.5rem; color: var(--texte-secondaire); font-size: 0.875rem; }
