@@ -21,6 +21,11 @@
 - Les étapes sont un tableau ordonné (`ETAPES_MIGRATION`) : chaque epic ajoute la sienne (L4-E01 : initiatives ; L4-E07 : décisions et instances ; L4-E08 : scénarios « référence » (`scenarios_reference`) ; L4-E10 : cycle de validation (`validation`) ; L4-E02 : dépendances (`dependances`) ; L4-E03 n'ajoute aucune étape : aucun fichier existant ne porte de lien `adherence` ; L4-E05 : priorisation (`priorisation`, clés `priorite`, `rang`, `wsjf`)).
 - À lancer API arrêtée : une écriture concurrente suit la règle « dernière gagnante, l'autre dans l'historique ».
 
+## Export complet (L4-E06)
+
+- Le référentiel s'exporte en une archive zip relisible sans l'outil (commande `exporterReferentiel`, architecte, journalisée) : même arborescence que le répertoire (types, `compositions/`, `cliches/`, `_historique/`, `_corbeille/`, `documents/`, `parametrage/`), `manifeste.yaml` (version, date, objets par type, SHA-256) et `LISEZMOI.md`. Restaurer = extraire et pointer `CADRE_REFERENTIEL` dessus.
+- Exclus : index SQLite, conversations du chat, traces IA, zone de préparation, `_migrations/`, fichiers cachés et temporaires, liens symboliques.
+
 ## Liens, commentaires, pièces jointes
 
 - Les liens sont dans l'en-tête de l'objet **source**, sous `liens`.
