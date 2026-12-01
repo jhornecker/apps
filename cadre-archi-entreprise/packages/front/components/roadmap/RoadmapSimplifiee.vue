@@ -152,7 +152,7 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
             <span
               v-if="l.mois !== null"
               class="losange"
-              :class="l.etat === 'franchie' ? 'plein' : 'vide'"
+              :class="[l.etat === 'franchie' ? 'plein' : 'vide', `porte-${l.porte}`, { decale: b.losanges.filter((x) => x.mois === l.mois).length > 1 }]"
               :title="libelleLosange(b, l)"
               :style="{ left: `${String(pourcentMois(l.mois, nbTrimestres * 3))}%` }"
             />
@@ -193,9 +193,15 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
 .badge.adherence { color: var(--statut-ecart); }
 .losanges { grid-column: 1 / -1; position: relative; z-index: 2; pointer-events: none; }
 .losange {
-  position: absolute; bottom: 0.1rem; width: 0.6rem; height: 0.6rem; transform: translateX(-50%) rotate(45deg); border: 1.5px solid var(--texte);
+  --pc: var(--texte);
+  position: absolute; bottom: 0.1rem; width: 0.65rem; height: 0.65rem; transform: translateX(-50%) rotate(45deg); border: 1.5px solid var(--pc);
 }
-.losange.plein { background: var(--texte); }
+/* Une teinte par porte (A : accent, B : violet) ; plein : franchie, vide : prévue. Deux portes le même mois sont écartées l'une de l'autre. */
+.losange.porte-a { --pc: var(--couleur-accent); }
+.losange.porte-b { --pc: var(--statut-derogation); }
+.losange.plein { background: var(--pc); }
 .losange.vide { background: var(--surface); }
+.losange.decale.porte-a { margin-left: -0.5rem; }
+.losange.decale.porte-b { margin-left: 0.5rem; }
 .rien { grid-column: 1 / -1; grid-row: 1 / span 2; align-self: center; text-align: center; color: var(--texte-secondaire); margin: 0; }
 </style>

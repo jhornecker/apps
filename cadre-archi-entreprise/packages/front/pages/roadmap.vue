@@ -413,8 +413,11 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
           <ul class="reperes">
             <li><span class="badge-legende">{{ t('roadmap.glyphe.nontenu') }}</span> {{ t('roadmap.legende.nontenu') }}</li>
             <li><span class="badge-legende">{{ t('roadmap.glyphe.adherence') }}</span> {{ t('roadmap.legende.adherence') }}</li>
-            <li><span class="losange plein" /> {{ t('roadmap.legende.porte_franchie') }}</li>
-            <li><span class="losange vide" /> {{ t('roadmap.legende.porte_prevue') }}</li>
+            <li><span class="losange porte-a plein" /> {{ t('roadmap.legende.porte', { porte: 'A' }) }}</li>
+            <li><span class="losange porte-b plein" /> {{ t('roadmap.legende.porte', { porte: 'B' }) }}</li>
+            <li><span class="losange neutre plein" /> {{ t('roadmap.legende.porte_franchie') }}</li>
+            <li><span class="losange neutre vide" /> {{ t('roadmap.legende.porte_prevue') }}</li>
+            <li><span class="trait-ici" /> {{ t('roadmap.legende.ici') }}</li>
           </ul>
         </div>
         <div
@@ -530,8 +533,11 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
 .reperes { display: flex; flex-wrap: wrap; gap: 0.25rem 1.2rem; list-style: none; margin: 0; padding: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .reperes li { display: inline-flex; align-items: center; gap: 0.35rem; }
 .badge-legende { color: var(--statut-ecart); }
-.losange { display: inline-block; width: 0.6rem; height: 0.6rem; transform: rotate(45deg); border: 1.5px solid var(--texte); }
-.losange.plein { background: var(--texte); }
+.losange { --pc: var(--texte); display: inline-block; width: 0.6rem; height: 0.6rem; transform: rotate(45deg); border: 1.5px solid var(--pc); }
+.losange.porte-a { --pc: var(--couleur-accent); }
+.losange.porte-b { --pc: var(--statut-derogation); }
+.losange.plein { background: var(--pc); }
 .losange.vide { background: var(--surface); }
+.trait-ici { display: inline-block; height: 0.9rem; border-left: 1px dashed var(--statut-ecart); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

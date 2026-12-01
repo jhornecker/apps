@@ -171,15 +171,19 @@ const alertes = computed(() => matrice.value?.alertes)
 .matrice { display: grid; gap: 1.25rem; }
 .alertes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .defilement { overflow-x: auto; }
-table { border-collapse: collapse; min-width: 100%; }
-th, td { padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--bordure); text-align: left; }
-thead th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--texte-secondaire); }
+/* Cases détachées (espacement) comme la matrice des adhérences : chaque croisement se lit seul. */
+table { border-collapse: separate; border-spacing: 3px; min-width: 100%; }
+th, td { padding: 0.55rem 0.7rem; text-align: left; }
+thead th { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--texte-secondaire); background: var(--tableau-entete); border-radius: var(--rayon-petit); }
 /* Colonne d'initiative : ID + libellé lisible (pas de majuscules forcées sur un libellé). */
-thead th.colonne-initiative { text-transform: none; letter-spacing: 0; vertical-align: bottom; min-width: 8rem; }
-.groupe th { background: var(--surface-douce); font-weight: 600; }
-tbody th[scope='row'] { font-weight: 400; }
-.cellule { text-align: center; }
-.case { width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid var(--bordure); background: var(--surface); cursor: pointer; padding: 0; }
+thead th.colonne-initiative { text-transform: none; letter-spacing: 0; color: var(--texte); vertical-align: bottom; min-width: 8rem; }
+.groupe th { background: var(--tableau-entete); color: var(--texte); font-weight: 700; border-left: 4px solid var(--couleur-accent); border-radius: var(--rayon-petit); padding: 0.6rem 0.9rem; }
+tbody th[scope='row'] { font-weight: 400; background: var(--tableau-zebre); border-radius: var(--rayon-petit); }
+.cellule { text-align: center; background: var(--tableau-zebre); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); transition: background-color var(--duree-effet) ease; }
+.cellule:hover { background: var(--tableau-survol); }
+.case { width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 1px solid var(--bordure-forte); background: var(--surface); cursor: pointer; padding: 0; transition: box-shadow var(--duree-effet) ease; }
+.case:not(:disabled):hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--couleur-accent) 35%, transparent); }
+.case::after { font-size: 1rem; line-height: 1; }
 .case:disabled { cursor: default; }
 .n-reduit { background: var(--statut-conforme); border-color: var(--statut-conforme); }
 .n-reduit::after { content: '●'; color: var(--couleur-sur-statut); }

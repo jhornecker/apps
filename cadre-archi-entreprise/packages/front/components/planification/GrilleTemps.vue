@@ -117,10 +117,10 @@ defineExpose({ zone })
   background-position: 0 0.25rem, 0 0, 0 0;
   border-top: 1px solid var(--bordure);
 }
-/* « Vous êtes ici » : un filet léger sur toute la hauteur de la zone, et une étiquette discrète au-dessus des années. Jamais d'interaction. */
-.ici { position: absolute; top: 0; bottom: 0; width: 0; z-index: 3; pointer-events: none; border-left: 1.5px solid color-mix(in srgb, var(--couleur-accent) 65%, transparent); }
-.ici::before { content: ''; position: absolute; top: -0.2rem; left: -0.3rem; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--couleur-accent); }
-.ici-etiquette { position: absolute; top: 0.1rem; z-index: 3; transform: translateX(-50%); padding: 0 0.45rem; font-size: 0.6875rem; font-weight: 700; line-height: 1.25rem; white-space: nowrap; color: var(--couleur-sur-accent); background: var(--couleur-accent); border-radius: 999px; pointer-events: none; }
+/* « Vous êtes ici » : un filet rouge en pointillé, fin, sur toute la hauteur de la zone, et une étiquette discrète au-dessus des années. Jamais d'interaction. */
+.ici { position: absolute; top: 0; bottom: 0; width: 0; z-index: 3; pointer-events: none; border-left: 1px dashed var(--statut-ecart); }
+.ici::before { content: ''; position: absolute; top: -0.2rem; left: -0.25rem; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--statut-ecart); }
+.ici-etiquette { position: absolute; top: 0.1rem; z-index: 3; transform: translateX(-50%); padding: 0 0.45rem; font-size: 0.6875rem; font-weight: 700; line-height: 1.25rem; white-space: nowrap; color: var(--couleur-sur-statut); background: var(--statut-ecart); border-radius: 999px; pointer-events: none; }
 .etiquettes { display: grid; padding: 0.25rem 0.75rem 0.25rem 0; border-top: 1px solid var(--bordure); }
 .gouttiere { min-height: 0.5rem; }
 </style>

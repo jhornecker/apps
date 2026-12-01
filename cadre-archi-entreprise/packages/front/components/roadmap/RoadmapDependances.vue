@@ -158,7 +158,7 @@ const vide = computed(() => troncons.value.length === 0)
       />
       <span
         class="ruban-texte"
-        :style="{ left: pct(Math.min(x.trace.x2, x.trace.xTenable ?? x.trace.x2)), top: y(x.trace.ligneAttend, '0.95rem') }"
+        :style="{ left: pct(Math.min(x.trace.x2, x.trace.xTenable ?? x.trace.x2)), top: y(x.trace.ligneAttend, '1.95rem') }"
       >{{ t('roadmap.metro.ruban', { mois: x.c.ecartMois ?? 0, fournit: x.c.fournit }) }}</span>
       <span
         class="fantome"
@@ -200,11 +200,13 @@ const vide = computed(() => troncons.value.length === 0)
 </template>
 
 <style scoped>
-.metro.grille.haute { --hauteur-ligne: 4.6rem; }
-.etiquette-bande { display: grid; align-content: start; justify-items: start; gap: 0.15rem; padding-top: 0.4rem; font-size: 0.9375rem; }
+.metro.grille.haute { --hauteur-ligne: 5.4rem; }
+.etiquette-bande { display: grid; align-content: center; justify-items: start; gap: 0.25rem; min-width: 0; padding: 0.5rem 0.75rem 0.5rem 0; font-size: 0.9375rem; border-bottom: 1px solid var(--bordure-forte); }
 .etiquette-bande strong { font-size: 1rem; }
+/* Un libellé trop long est coupé : il ne déborde jamais sur la bande voisine. */
+.etiquette-bande > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .statut { color: var(--texte-secondaire); font-size: 0.8125rem; }
-.separateur { grid-column: 1 / -1; align-self: start; border-top: 2px solid var(--bordure); margin-top: -0.25rem; pointer-events: none; }
+.separateur { grid-column: 1 / -1; align-self: start; border-top: 1px solid var(--bordure-forte); margin-top: -0.25rem; pointer-events: none; }
 .troncon { --p: var(--portefeuille-0); position: relative; align-self: start; height: calc(var(--hauteur-ligne) * 0.5); min-width: 0; z-index: 1; }
 .portefeuille--1 { --p: var(--portefeuille-1); }
 .portefeuille--2 { --p: var(--portefeuille-2); }
