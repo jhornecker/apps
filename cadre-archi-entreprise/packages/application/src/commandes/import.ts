@@ -40,7 +40,7 @@ const objetsDeCle = (objets: readonly ObjetPrepare[], cle: string): ObjetPrepare
 const liensNouveaux = <L extends { type: string; cible: string }>(existants: readonly { type: string; cible: string }[], candidats: readonly L[]): L[] =>
   candidats.filter((n) => !existants.some((l) => l.type === n.type && l.cible === n.cible))
 
-const nomAssaini = (nom: string): string => (nom.split(/[\\/]/).pop() ?? '').replace(/[^\w.\- ()]/g, '_').slice(0, 120)
+const nomAssaini = (nom: string): string => (nom.split(/[\\/]/).pop() ?? '').replaceAll(/[^\w.\- ()]/g, '_').slice(0, 120)
 
 const chargerLot = async (deps: DepsImport, id: string): Promise<Result<LotImport, ErreurCommande>> => {
   const valide = SchemaLotId.safeParse(id)
@@ -468,7 +468,7 @@ export const extraireDepuisDocuments =
 
 /** Corps de l'ADR d'arbitrage : écrit par le code ; le texte du document n'y figure que cité (extrait en citation, sur une ligne). */
 const corpsArbitrage = (lot: LotImport, objet: ObjetPrepare): string => {
-  const ligne = (t: string): string => t.replace(/\s+/g, ' ').trim()
+  const ligne = (t: string): string => t.replaceAll(/\s+/g, ' ').trim()
   const titre = ligne(objet.brut['titre'] ?? objet.cle)
   const source = objet.source === null ? '' : `Source : « ${ligne(objet.source.document)} », ${ligne(objet.source.repere)}.\n\n> ${ligne(objet.source.extrait)}\n\n`
   const signaux = objet.signaux.length === 0
@@ -504,7 +504,7 @@ export const arbitrerObjetImporteParAdr =
       if (objet.valeur.type === 'lot') return err(validation('type', 'lot_non_arbitrable'))
       const regles = [...new Set(objet.valeur.signaux.filter((s) => s.nature === 'contradiction').flatMap((s) => s.avec))].filter((id) => typeDepuisId(id) === 'regle')
       const id = await prochainId(deps.depot, 'decision')
-      const titre = (entree.titre ?? '').trim() || `Arbitrage de l'import : ${(objet.valeur.brut['titre'] ?? objet.valeur.cle).replace(/\s+/g, ' ').slice(0, 200)}`
+      const titre = (entree.titre ?? '').trim() || `Arbitrage de l'import : ${(objet.valeur.brut['titre'] ?? objet.valeur.cle).replaceAll(/\s+/g, ' ').slice(0, 200)}`
       const aujourdhui = deps.horloge.aujourdhui()
       const ecrit = await creerAvecId(
         deps, id,

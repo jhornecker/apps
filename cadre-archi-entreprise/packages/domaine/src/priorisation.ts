@@ -19,7 +19,7 @@ export type Rang = z.infer<typeof Rang>
 /** Plafond de P1 quand ni le portefeuille ni le paramétrage global n'en fixent (spec : 10). */
 export const PLAFOND_P1_PAR_DEFAUT = 10
 
-const FINAUX: readonly string[] = ['cloturee', 'abandonnee']
+const FINAUX: ReadonlySet<string> = new Set(['cloturee', 'abandonnee'])
 
 export type InitiativeClassable = {
   readonly id: string
@@ -37,7 +37,7 @@ export const comparerPriorite = (x: Pick<InitiativeClassable, 'id' | 'priorite' 
   cleClassement(x.priorite, x.rang) - cleClassement(y.priorite, y.rang) || comparerIds(x.id, y.id)
 
 /** P1 encore en vie : une initiative close ou abandonnée ne compte ni au plafond ni dans le classement. */
-export const estP1Actif = (i: Pick<InitiativeClassable, 'priorite' | 'statut'>): boolean => i.priorite === 'p1' && !FINAUX.includes(i.statut)
+export const estP1Actif = (i: Pick<InitiativeClassable, 'priorite' | 'statut'>): boolean => i.priorite === 'p1' && !FINAUX.has(i.statut)
 
 // --- Plafond (RG-PRI-02) ---
 

@@ -34,7 +34,7 @@ export type TypeEvenement = EvenementObservabilite['type']
 export const TYPES_EVENEMENT: readonly TypeEvenement[] = ['requete', 'ia', 'rendu', 'index', 'erreur']
 
 /** Types de mesure rangés par fenêtre (l'index se lit depuis le démarrage : sa reconstruction a lieu hors de toute fenêtre courte). */
-const TYPES_FENETRES: readonly TypeEvenement[] = ['requete', 'ia', 'rendu', 'erreur']
+const TYPES_FENETRES: ReadonlySet<TypeEvenement> = new Set<TypeEvenement>(['requete', 'ia', 'rendu', 'erreur'])
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Journaux : aucun secret, aucune donnée personnelle (RG-OBS-01)
@@ -60,7 +60,7 @@ const FORMES_SENSIBLES: readonly RegExp[] = [
 ]
 
 const nomSensible = (nom: string): boolean => {
-  const n = nom.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const n = nom.toLowerCase().replaceAll(/[^a-z0-9]/g, '')
   return NOMS_SENSIBLES.has(n) || FRAGMENTS_SENSIBLES.some((f) => n.includes(f))
 }
 
@@ -275,7 +275,7 @@ export const agregerObservations = (entree: EntreeAgregation): Observations => {
 
   // Fenêtre tronquée : un anneau a débordé et sa plus ancienne mesure conservée est postérieure au début demandé.
   const fenetreTronquee = (entree.tronque ?? []).some((type) => {
-    if (!TYPES_FENETRES.includes(type)) return false
+    if (!TYPES_FENETRES.has(type)) return false
     const instants = visibles.filter((e) => e.type === type).map((e) => e.instant)
     return instants.length > 0 && instants.reduce((min, i) => (i < min ? i : min), instants[0] ?? '') > entree.depuis
   })

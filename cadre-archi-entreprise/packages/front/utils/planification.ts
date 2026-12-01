@@ -282,8 +282,8 @@ export const figerDisposition = (precedente: Disposition | null, serveur: readon
     const nouveaux = l.lots.filter((cle) => !places.has(cle))
     for (const cle of nouveaux) {
       const voisine = lignes.find((r) => r.some((autre) => l.lots.includes(autre)) && libre(r, cle))
-      if (voisine !== undefined) voisine.push(cle)
-      else lignes.push([cle])
+      if (voisine === undefined) lignes.push([cle])
+      else voisine.push(cle)
       places.add(cle)
     }
   }

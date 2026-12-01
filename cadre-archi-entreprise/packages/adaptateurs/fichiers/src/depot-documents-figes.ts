@@ -37,7 +37,7 @@ export class DepotDocumentsFigesFichiers<T extends { readonly id: string }> impl
     try {
       const stat = await lstat(chemin)
       if (!stat.isFile() || stat.size > TAILLE_MAX) return undefined
-      const texte = (await readFile(chemin, 'utf8')).replace(/\r\n/g, '\n')
+      const texte = (await readFile(chemin, 'utf8')).replaceAll(/\r\n/g, '\n')
       if (!texte.startsWith(DELIMITEUR)) return undefined
       const fin = texte.indexOf(`\n${DELIMITEUR}`, DELIMITEUR.length - 1)
       if (fin === -1) return undefined

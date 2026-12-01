@@ -46,7 +46,7 @@ export const langueMail = (langue: string): string => (langue in LIBELLES ? lang
 
 /** Un titre saisi par un utilisateur ne doit ni couper une ligne, ni allonger le mail : espaces normalisés, 120 signes. */
 export const titreSur = (titre: string): string => {
-  const propre = titre.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').replace(/\s+/g, ' ').trim()
+  const propre = titre.replaceAll(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').replaceAll(/\s+/g, ' ').trim()
   return propre.length > 120 ? `${propre.slice(0, 119)}…` : propre
 }
 

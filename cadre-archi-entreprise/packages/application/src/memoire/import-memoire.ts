@@ -5,7 +5,7 @@ import type { Classeur, EcrivainClasseur, FabriqueGabarits, LecteurClasseur } fr
 /** Lecteur de test : le « fichier » est le classeur lui-même, en JSON (`octetsDe`). Tout autre contenu est refusé. */
 /** JSON en ASCII pur (les caractères hors ASCII sont échappés) : octets = codes de caractères. */
 const versOctets = (valeur: unknown): Uint8Array =>
-  Uint8Array.from(JSON.stringify(valeur).replace(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`), (c) => c.charCodeAt(0))
+  Uint8Array.from(JSON.stringify(valeur).replaceAll(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`), (c) => c.charCodeAt(0))
 
 export class LecteurClasseurMemoire implements LecteurClasseur {
   static octetsDe(classeur: Classeur): Uint8Array {

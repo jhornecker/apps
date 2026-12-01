@@ -57,7 +57,7 @@ export const SourceSchema = z.strictObject({
 })
 export type SourceSchema = z.infer<typeof SourceSchema>
 
-const TYPES_INTERNES: readonly TypeElement[] = ['application', 'base', 'composant']
+const TYPES_INTERNES: ReadonlySet<TypeElement> = new Set<TypeElement>(['application', 'base', 'composant'])
 const TYPES_PAR_NIVEAU: Readonly<Record<NiveauSchema, readonly TypeElement[]>> = {
   c1: ['systeme', 'personne', 'externe'],
   c2: ['application', 'base', 'composant', 'personne', 'externe', 'systeme'],
@@ -65,7 +65,7 @@ const TYPES_PAR_NIVEAU: Readonly<Record<NiveauSchema, readonly TypeElement[]>> =
 
 /** Un élément est dans le périmètre du système étudié (zone interne) ou à l'extérieur. */
 export const estInterne = (niveau: NiveauSchema, type: TypeElement): boolean =>
-  niveau === 'c1' ? type === 'systeme' : TYPES_INTERNES.includes(type)
+  niveau === 'c1' ? type === 'systeme' : TYPES_INTERNES.has(type)
 
 /** Violations d'un schéma, en codes neutres (jamais de libellé). Vide : le schéma est cohérent. */
 export const erreursSchema = (niveau: NiveauSchema, contenu: ContenuSchema): readonly string[] => {

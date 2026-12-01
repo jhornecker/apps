@@ -8,7 +8,7 @@ export type SourceConnaissance = { readonly nom: string; readonly texte: string 
 
 const MOTS_VIDES = new Set(['les', 'des', 'une', 'est', 'sont', 'que', 'qui', 'quoi', 'dans', 'pour', 'par', 'sur', 'avec', 'comment', 'quel', 'quelle', 'quels', 'quelles', 'cette', 'ces', 'son', 'ses', 'aux', 'du', 'de', 'la', 'le', 'et', 'ou', 'en', 'un', 'se', 'ce', 'sert', 'faire', 'fait', 'fonctionne', 'application', 'cadre'])
 
-const normaliser = (s: string): string => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+const normaliser = (s: string): string => s.normalize('NFD').replaceAll(/\p{Diacritic}/gu, '').toLowerCase()
 
 const termes = (s: string): string[] => [...new Set(normaliser(s).split(/[^a-z0-9_]+/).filter((m) => m.length >= 3 && !MOTS_VIDES.has(m)))]
 
@@ -28,13 +28,14 @@ export const decouperSections = (nom: string, texte: string): Section[] => {
   for (const ligne of texte.split(/\r?\n/)) {
     if (ligne.startsWith('```')) code = !code
     const m = code ? null : /^(#{1,3})\s+(.+?)\s*$/.exec(ligne)
-    if (m !== null) {
+    if (m === null) courant?.lignes.push(ligne)
+    else {
       clore()
       const niveau = (m[1] as string).length
       pile.length = niveau - 1
       pile[niveau - 1] = m[2] as string
       courant = { titre: m[2] as string, chemin: pile.filter((x) => x !== undefined).join(' › '), lignes: [] }
-    } else courant?.lignes.push(ligne)
+    }
   }
   clore()
   return sections

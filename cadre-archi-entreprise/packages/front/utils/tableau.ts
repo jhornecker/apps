@@ -26,7 +26,7 @@ export const trierLignes = <L extends Ligne>(lignes: readonly L[], cle: string, 
 
 /** Filtre texte (sans casse ni accents) sur les colonnes données. */
 export const filtrerLignes = <L extends Ligne>(lignes: readonly L[], filtre: string, cles: readonly string[]): L[] => {
-  const normaliser = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  const normaliser = (s: string) => s.normalize('NFD').replaceAll(/\p{M}/gu, '').toLowerCase()
   const f = normaliser(filtre.trim())
   if (f === '') return [...lignes]
   return lignes.filter((l) => cles.some((c) => normaliser(String(l[c] ?? '')).includes(f)))

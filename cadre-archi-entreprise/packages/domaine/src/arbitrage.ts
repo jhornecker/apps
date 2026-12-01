@@ -4,8 +4,8 @@ import type { NatureEcart, OptionArbitrage } from './objets/decision.ts'
 /** Ce que l'arbitrage sait d'une initiative : son état et son nombre de lots (seules données utiles aux options). */
 export type InitiativeArbitrage = { readonly id: IniId; readonly statut: string; readonly nombreLots: number }
 
-const FINALES = ['cloturee', 'abandonnee']
-const estFinale = (i: InitiativeArbitrage): boolean => FINALES.includes(i.statut)
+const FINALES: ReadonlySet<string> = new Set(['cloturee', 'abandonnee'])
+const estFinale = (i: InitiativeArbitrage): boolean => FINALES.has(i.statut)
 
 /**
  * Options d'un arbitrage proposé depuis une alerte (L4-E07-F02), **calculées par du code**, déterministes, sans doublon, dans un

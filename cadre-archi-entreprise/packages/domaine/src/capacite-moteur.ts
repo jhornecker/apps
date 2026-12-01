@@ -309,7 +309,7 @@ export type PropositionCapacite = {
   readonly squads?: { readonly nombre: number; readonly debut: Trimestre } | undefined
 }
 
-const FINAUX: readonly StatutLot[] = ['livre', 'abandonne']
+const FINAUX: ReadonlySet<StatutLot> = new Set<StatutLot>(['livre', 'abandonne'])
 
 /**
  * Propositions quand « ça ne rentre pas », **dans l'ordre de la spec** : (1) allonger les initiatives en cours dans la tolérance de
@@ -349,7 +349,7 @@ export const proposer = (
     const pire = surcharges.reduce((m, l) => Math.max(m, l.excedent), 0)
     const candidats = [...lotsEnCause]
       .map((c) => parCle.get(c))
-      .filter((l): l is LotChiffre => l !== undefined && !FINAUX.includes(l.statut) && l.statut !== 'en_cours')
+      .filter((l): l is LotChiffre => l !== undefined && !FINAUX.has(l.statut) && l.statut !== 'en_cours')
       .toSorted((a, b) => cleClassement(b.priorite, b.rang) - cleClassement(a.priorite, a.rang) || comparer(a.cle, b.cle))
     const retenus: string[] = []
     let libere = 0

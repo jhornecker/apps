@@ -1,5 +1,5 @@
-const enSnake = (cle: string): string => cle.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)
-const enCamel = (cle: string): string => cle.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase())
+const enSnake = (cle: string): string => cle.replaceAll(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)
+const enCamel = (cle: string): string => cle.replaceAll(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase())
 
 const convertir = (valeur: unknown, f: (cle: string) => string): unknown => {
   if (Array.isArray(valeur)) return valeur.map((v) => convertir(v, f))

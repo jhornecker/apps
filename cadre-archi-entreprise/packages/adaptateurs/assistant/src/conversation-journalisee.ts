@@ -17,7 +17,7 @@ export class ConversationJournalisee implements AssistantConversationnel {
     const r = await this.interne.tourner(demande)
     if (!r.ok && this.interne.actif) {
       const e = r.erreur as { code: string; statut?: number; raison?: string }
-      this.journaliser(JSON.stringify({ evenement: 'assistant_echec', usage: 'conversation', code: e.code, ...(e.statut !== undefined ? { statut: e.statut } : {}), ...(e.raison !== undefined ? { raison: e.raison } : {}) }))
+      this.journaliser(JSON.stringify({ evenement: 'assistant_echec', usage: 'conversation', code: e.code, ...(e.statut === undefined ? {} : { statut: e.statut }), ...(e.raison === undefined ? {} : { raison: e.raison }) }))
     }
     return r
   }

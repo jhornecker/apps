@@ -14,14 +14,14 @@ const invisible = (c: number): boolean =>
   (c >= 0x2060 && c <= 0x2064) || (c >= 0x2066 && c <= 0x2069) || c === 0xfeff || (c >= 0xfff9 && c <= 0xfffb)
 
 export const nettoyer = (brut: string): string =>
-  Array.from(brut.normalize('NFC').replace(/\r\n?/g, '\n'), (ch) => ((ch.codePointAt(0) as number) === 0xa0 ? ' ' : invisible(ch.codePointAt(0) as number) ? '' : ch))
+  Array.from(brut.normalize('NFC').replaceAll(/\r\n?/g, '\n'), (ch) => ((ch.codePointAt(0) as number) === 0xa0 ? ' ' : invisible(ch.codePointAt(0) as number) ? '' : ch))
     .join('')
-    .replace(/[ \t]+/g, ' ')
-    .replace(/ ?\n ?/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
+    .replaceAll(/[ \t]+/g, ' ')
+    .replaceAll(/ ?\n ?/g, '\n')
+    .replaceAll(/\n{3,}/g, '\n\n')
     .trim()
 
-export const repere = (texte: string): string => nettoyer(texte).replace(/\s+/g, ' ').slice(0, REPERE_MAX)
+export const repere = (texte: string): string => nettoyer(texte).replaceAll(/\s+/g, ' ').slice(0, REPERE_MAX)
 
 /** Passage nettoyé et plafonné ; `undefined` s'il est vide. Un texte plus long est coupé en passages successifs du même repère. */
 export const passages = (reperes: string, texte: string): PassageDocument[] => {

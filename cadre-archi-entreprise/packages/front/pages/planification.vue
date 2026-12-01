@@ -91,9 +91,9 @@ watch([vueEcran, capaciteActive], () => {
 })
 watch(vueEcran, (v) => {
   try {
-    const u = new URL(window.location.href)
+    const u = new URL(globalThis.window.location.href)
     u.searchParams.set('vue', v)
-    window.history.replaceState(window.history.state, '', u)
+    globalThis.window.history.replaceState(globalThis.window.history.state, '', u)
   } catch {
     // Pas d'historique (rendu serveur, test) : la vue reste valable sans l'URL.
   }

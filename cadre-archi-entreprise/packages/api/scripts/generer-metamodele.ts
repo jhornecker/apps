@@ -30,7 +30,7 @@ const NOEUDS: Record<TypeObjet, Noeud> = {
   nc: { x: 1180, y: 840, couleur: '#c93c3c', famille: 'Démarche', id: 'NC-nnn' },
   scenario: { x: 640, y: 1090, couleur: '#2f5bea', famille: 'Démarche', id: 'SCN-nnn' },
 }
-const echapper = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const echapper = (s: string): string => s.replaceAll(/&/g, '&amp;').replaceAll(/</g, '&lt;').replaceAll(/>/g, '&gt;')
 const hauteurDe = (t: TypeObjet): number => 120 + Math.ceil(Object.keys(TRANSITIONS[t]).length / 3) * 24
 
 /** Découpe une liste de statuts en lignes de ~38 caractères. */

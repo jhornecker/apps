@@ -56,13 +56,13 @@ const commencer = (e: PointerEvent, carte: CarteBacApi): void => {
     const debut = trimestreDepose(m.clientX, m.clientY)
     if (debut !== null) emit('poser', carte.cle, debut)
   }
-  window.addEventListener('pointermove', bouge)
-  window.addEventListener('pointerup', fin)
-  window.addEventListener('pointercancel', arreter)
+  globalThis.window.addEventListener('pointermove', bouge)
+  globalThis.window.addEventListener('pointerup', fin)
+  globalThis.window.addEventListener('pointercancel', arreter)
   nettoyer = () => {
-    window.removeEventListener('pointermove', bouge)
-    window.removeEventListener('pointerup', fin)
-    window.removeEventListener('pointercancel', arreter)
+    globalThis.window.removeEventListener('pointermove', bouge)
+    globalThis.window.removeEventListener('pointerup', fin)
+    globalThis.window.removeEventListener('pointercancel', arreter)
   }
 }
 

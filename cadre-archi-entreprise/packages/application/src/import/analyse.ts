@@ -8,7 +8,7 @@ export const MAX_LIGNES = 5000
 
 /** Titre comparable : sans casse, accents ni ponctuation. */
 export const normaliser = (titre: string): string =>
-  titre.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '')
+  titre.normalize('NFD').replaceAll(/\p{Diacritic}/gu, '').toLowerCase().replaceAll(/[^a-z0-9]+/g, '')
 
 /** Objets du référentiel qui servent à repérer doublons et cibles de liens. */
 export type Existants = ReadonlyMap<string, { readonly type: TypeObjet; readonly titre: string; readonly norme: string }>

@@ -7,7 +7,7 @@ import { validation, type ErreurCommande } from './commun.ts'
 
 const TAILLE_MAX_DEFAUT = 10 * 1024 * 1024
 
-const nomAssaini = (nom: string): string => (nom.split(/[\\/]/).pop() ?? '').replace(/[^\w.\- ()]/g, '_').slice(0, 120)
+const nomAssaini = (nom: string): string => (nom.split(/[\\/]/).pop() ?? '').replaceAll(/[^\w.\- ()]/g, '_').slice(0, 120)
 
 export type FichierChatVu = Omit<FichierChat, 'passages'>
 

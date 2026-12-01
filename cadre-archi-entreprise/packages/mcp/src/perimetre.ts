@@ -90,11 +90,11 @@ export const restreindreSchema = (schema: Json, restriction: Restriction, types:
   } else if (restriction === 'id') {
     const p = objet(proprietes?.['id'])
     // Motif exact des ID de chaque type du périmètre (un type peut avoir plusieurs préfixes : `DEC-` et `ADR-` pour les décisions).
-    const motifs = types.map(motifIdDuType)
+    const motifs = new Set(types.map(motifIdDuType))
     if (p !== undefined && Array.isArray(p['anyOf'])) {
       p['anyOf'] = p['anyOf'].filter((s) => {
         const motif = objet(s)?.['pattern']
-        return typeof motif === 'string' && motifs.includes(motif)
+        return typeof motif === 'string' && motifs.has(motif)
       })
     }
   }

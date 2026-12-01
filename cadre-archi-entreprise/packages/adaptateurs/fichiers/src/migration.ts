@@ -33,7 +33,7 @@ const NOM_INITIATIVE = /^(INI-\d{3,})\.md$/
 const CLES_LOT_4 = ['portefeuille', 'origine', 'date_souhaitee', 'lots', 'compteur_lots'] as const
 
 const entete = (texte: string): Record<string, unknown> | null => {
-  const normalise = texte.replace(/\r\n/g, '\n')
+  const normalise = texte.replaceAll(/\r\n/g, '\n')
   if (!normalise.startsWith('---\n')) return null
   const fin = normalise.indexOf('\n---\n', 3)
   if (fin === -1) return null
@@ -464,7 +464,7 @@ const ecrireJournal = async (racine: string, rapport: Omit<RapportMigration, 'fi
   const dossier = sousRacine(racine, '_migrations')
   if (dossier === null) throw new Error('chemin_refuse')
   await mkdir(dossier, { recursive: true })
-  const base = rapport.date.replace(/[:.]/g, '-').slice(0, 19)
+  const base = rapport.date.replaceAll(/[:.]/g, '-').slice(0, 19)
   for (let n = 0; ; n++) {
     const chemin = sousRacine(racine, '_migrations', `${base}${n === 0 ? '' : `-${String(n)}`}.json`)
     if (chemin === null) throw new Error('chemin_refuse')

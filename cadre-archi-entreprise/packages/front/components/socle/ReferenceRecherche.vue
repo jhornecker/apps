@@ -44,7 +44,7 @@ const conteneur = ref<HTMLElement | null>(null)
 const champ = ref<HTMLInputElement | null>(null)
 
 type Choix = Reference & { fixe?: true }
-const normaliser = (v: string): string => v.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
+const normaliser = (v: string): string => v.normalize('NFD').replaceAll(/\p{Diacritic}/gu, '').toLowerCase().trim()
 const libelleFixe = (v: string): string => (te(`reference.fixe.${v}`) ? t(`reference.fixe.${v}`) : v)
 /** Valeurs fixes qui correspondent à la saisie : proposées d'emblée, sans attendre le serveur. */
 const fixesVisibles = computed<readonly Choix[]>(() => {

@@ -227,7 +227,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     const r = await composerUseCases({ ...deps, identite: req.identite }).telechargerPieceJointe({ id: requete.data.id, chemin: chemin.data.chemin })
     if (!r.ok) return reponse.code(statutHttp(r.erreur)).send(corpsErreur(r.erreur))
     // Jamais affiché dans le navigateur : toujours en téléchargement, nom assaini pour l'en-tête.
-    const nom = r.valeur.nom.replace(/[^\w.\- ()]/g, '_')
+    const nom = r.valeur.nom.replaceAll(/[^\w.\- ()]/g, '_')
     return reponse
       .header('content-disposition', `attachment; filename="${nom}"`)
       .header('content-type', r.valeur.type)

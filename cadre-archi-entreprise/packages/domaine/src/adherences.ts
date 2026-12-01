@@ -131,7 +131,7 @@ export type AdherenceDetectee = {
 
 // --- Détection ---
 
-const FINAUX = ['cloturee', 'abandonnee']
+const FINAUX: ReadonlySet<string> = new Set(['cloturee', 'abandonnee'])
 
 const comparer = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0)
 
@@ -264,7 +264,7 @@ export const evaluerPaireInitiatives = (
 export type OptionDoublon = { readonly code: 'fusionner' | 'abandonner'; readonly initiative: IniId; readonly vers: IniId | null }
 
 export const optionsDoublon = (a: Pick<InitiativeAdherence, 'id' | 'statut'>, b: Pick<InitiativeAdherence, 'id' | 'statut'>): readonly OptionDoublon[] => {
-  const vivantes = [a, b].filter((i) => !FINAUX.includes(i.statut)).toSorted((x, y) => comparerIds(x.id, y.id))
+  const vivantes = [a, b].filter((i) => !FINAUX.has(i.statut)).toSorted((x, y) => comparerIds(x.id, y.id))
   const [premiere, seconde] = vivantes
   return [
     ...(premiere !== undefined && seconde !== undefined ? [{ code: 'fusionner', initiative: seconde.id, vers: premiere.id } as const] : []),
@@ -317,7 +317,7 @@ export const detecterAdherences = (initiatives: readonly InitiativeAdherence[], 
 
     const { meilleure, parLots, signaux } = evaluerPaire(unites.get(a.id) ?? [], unites.get(b.id) ?? [], elements.get(a.id) ?? null, elements.get(b.id) ?? null, contexte)
     const score = somme(signaux)
-    const finale = FINAUX.includes(a.statut) || FINAUX.includes(b.statut)
+    const finale = FINAUX.has(a.statut) || FINAUX.has(b.statut)
     const qualifiee = contexte.qualifiees.find((q) => clePaire(q.a, q.b) === cle) ?? null
     const base = { a: a.id, b: b.id, lotA: meilleure?.a ?? null, lotB: meilleure?.b ?? null, signaux, score, parLots }
 

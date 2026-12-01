@@ -41,7 +41,7 @@ export const donneesTranscription = (
 ]
 
 /** Comparaison d'un extrait au segment : sans casse, apostrophes unifiées, espaces normalisés. */
-const normaliser = (s: string): string => nettoyer(s).toLowerCase().replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"')
+const normaliser = (s: string): string => nettoyer(s).toLowerCase().replaceAll(/[‘’ʼ]/g, "'").replaceAll(/[“”]/g, '"')
 const extraitPresent = (extrait: string, segment: string): boolean => {
   const e = normaliser(extrait)
   return e !== '' && normaliser(segment).includes(e)

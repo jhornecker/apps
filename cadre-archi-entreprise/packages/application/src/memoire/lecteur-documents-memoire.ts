@@ -5,7 +5,7 @@ import type { DocumentLu, LecteurDocuments } from '../ports/documents.ts'
 export class LecteurDocumentsMemoire implements LecteurDocuments {
   static octetsDe(document: DocumentLu): Uint8Array {
     // JSON en ASCII pur : octets = codes de caractères.
-    return Uint8Array.from(JSON.stringify(document).replace(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`), (c) => c.charCodeAt(0))
+    return Uint8Array.from(JSON.stringify(document).replaceAll(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`), (c) => c.charCodeAt(0))
   }
 
   lire(entree: { nom: string; octets: Uint8Array }): Result<DocumentLu, ErreurMetier> {

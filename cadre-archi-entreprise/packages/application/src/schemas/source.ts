@@ -12,7 +12,7 @@ export const TAILLE_MAX_SOURCE = 200_000
 
 /** Source en markdown : un titre et un bloc `json`, lisible et modifiable à la main. */
 export const sourceVersMarkdown = (source: SourceSchema): Uint8Array =>
-  versOctets(`# ${source.titre.replace(/[\r\n]+/g, ' ')}\n\nSource du schéma ${source.niveau.toUpperCase()} (régénérable) :\n\n\`\`\`json\n${JSON.stringify(source, null, 2)}\n\`\`\`\n`)
+  versOctets(`# ${source.titre.replaceAll(/[\r\n]+/g, ' ')}\n\nSource du schéma ${source.niveau.toUpperCase()} (régénérable) :\n\n\`\`\`json\n${JSON.stringify(source, null, 2)}\n\`\`\`\n`)
 
 /** Relit une source : JSON dans le premier bloc `json`, revalidé par zod et par les règles du domaine. */
 export const sourceDepuisMarkdown = (octets: Uint8Array, niveau: NiveauSchema): Result<SourceSchema, ErreurCommande> => {

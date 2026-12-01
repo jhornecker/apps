@@ -191,13 +191,13 @@ export const lirePlanification =
     const blocs = brutes.map((b) => ({ cle: b.id, debut: trimestreDe(b.debut), duree: b.fin - b.debut + 1 }))
     const rangs = rangerBlocs(blocs)
     const initiatives: BlocInitiativePlanification[] = brutes.map((b) => {
-      const niveaux = b.ls.map((l) => l.nonTenu)
+      const niveaux = new Set(b.ls.map((l) => l.nonTenu))
       return {
         initiative: b.id, titre: b.ini?.titre ?? b.id, origine: b.ini?.origine ?? null, priorite: b.ini?.priorite ?? 'p3', rang: b.ini?.rang ?? null, debut: trimestreDe(b.debut), duree: b.fin - b.debut + 1, fin: trimestreDe(b.fin),
         souhaite: souhaitee(b.ini), ligne: rangs.get(b.id) ?? 0,
         lots: b.ls.map((l) => ({ cle: l.cle, debut: l.debut, duree: l.duree })),
         alertes: [...new Set(b.ls.flatMap((l) => l.alertes))],
-        nonTenu: niveaux.includes('rouge') ? 'rouge' : niveaux.includes('orange') ? 'orange' : null,
+        nonTenu: niveaux.has('rouge') ? 'rouge' : niveaux.has('orange') ? 'orange' : null,
         horsFenetre: b.fin < premier || b.debut > dernier,
       }
     })

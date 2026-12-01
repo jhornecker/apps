@@ -68,7 +68,7 @@ const ecrire = async (commande: string, corps: Record<string, unknown>): Promise
 const placer = (cle: string): Promise<boolean> => ecrire('placerLot', { id: props.id, lot: cle, debut: saisie(cle).debut, duree: Number(saisie(cle).duree) })
 const retirer = (l: PlacementApi): Promise<boolean> => ecrire('retirerPlacement', { id: props.id, lot: l.lot })
 const changerStatut = async (vers: 'brouillon' | 'soumis' | 'archive'): Promise<void> => {
-  if (vers === 'archive' && typeof window !== 'undefined' && !window.confirm(t('scenarios.panneau.confirmer_archive'))) return
+  if (vers === 'archive' && typeof globalThis.window !== 'undefined' && !globalThis.window.confirm(t('scenarios.panneau.confirmer_archive'))) return
   await ecrire('changerStatutScenario', { id: props.id, vers })
 }
 const proposer = async (): Promise<void> => {

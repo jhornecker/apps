@@ -57,11 +57,10 @@ const dire = (e: unknown): void => {
 
 const requete = (): string => {
   const p = new URLSearchParams()
-  if (composition.value !== '') p.set('composition', composition.value)
-  else {
+  if (composition.value === '') {
     const s = selectionEnRequete(choix.value)
     if (s !== '') p.set('selection', s)
-  }
+  } else p.set('composition', composition.value)
   if (annee.value !== null) p.set('annee', String(annee.value))
   if (origine.value !== '') p.set('origine', origine.value)
   if (maturite.value !== '') p.set('maturite', maturite.value)
@@ -78,11 +77,10 @@ const chargerCapacitaire = async (): Promise<void> => {
   if (!enCapacitaire.value || vue.value === undefined) return
   const mien = ++sequenceCapacitaire
   const p = new URLSearchParams()
-  if (composition.value !== '') p.set('composition', composition.value)
-  else {
+  if (composition.value === '') {
     const s = selectionEnRequete(choix.value)
     if (s !== '') p.set('selection', s)
-  }
+  } else p.set('composition', composition.value)
   p.set('annee', String(vue.value.fenetre.annee))
   try {
     const c = await api.lire<VueCapacitaireRoadmapApi>(`capacitaire/roadmap?${p.toString()}`)
@@ -133,12 +131,12 @@ onMounted(async () => {
 
 const memoriserUrl = (): void => {
   try {
-    const u = new URL(window.location.href)
+    const u = new URL(globalThis.window.location.href)
     for (const [cle, valeur] of [['vue', vueEcran.value], ['selection', composition.value === '' ? selectionEnRequete(choix.value) : ''], ['composition', composition.value], ['origine', origine.value], ['maturite', maturite.value], ['priorite', priorite.value]] as const) {
       if (valeur === '') u.searchParams.delete(cle)
       else u.searchParams.set(cle, valeur)
     }
-    window.history.replaceState(window.history.state, '', u)
+    globalThis.window.history.replaceState(globalThis.window.history.state, '', u)
   } catch {
     // Pas d'historique (rendu serveur, test) : l'écran reste valable sans l'URL.
   }

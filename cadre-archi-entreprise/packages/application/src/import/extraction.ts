@@ -12,8 +12,8 @@ export const MAX_REFERENTIEL_MONTRE = 600
 export const TYPES_EXTRACTION_PAR_DEFAUT: readonly TypeImportable[] = TYPES_IMPORTABLES.filter((t) => t !== 'capacite')
 
 /** Colonnes qu'un modèle peut remplir : jamais l'ID ni le statut, posés par le code. */
-const RESERVEES = ['id', 'statut']
-export const colonnesExtraites = (type: TypeImportable): readonly string[] => feuilleDeType(type).colonnes.map((c) => c.cle).filter((c) => !RESERVEES.includes(c))
+const RESERVEES: ReadonlySet<string> = new Set(['id', 'statut'])
+export const colonnesExtraites = (type: TypeImportable): readonly string[] => feuilleDeType(type).colonnes.map((c) => c.cle).filter((c) => !RESERVEES.has(c))
 
 /** Statuts posés à l'intégration d'un objet de l'assistant : brouillon ou proposé quand le type en a un. */
 export const STATUTS_ASSISTANT = { regle: 'brouillon', enjeu: 'propose', initiative: 'brouillon', gap: 'ouvert', application: 'actuelle', capacite: 'active' } as const satisfies Record<TypeImportable, string>
@@ -43,7 +43,7 @@ export const donneesExtraction = (documents: readonly DocumentNomme[], existants
   const consigne = {
     types: types.map((type) => ({
       type,
-      colonnes: feuilleDeType(type).colonnes.filter((c) => !RESERVEES.includes(c.cle)).map((c) => ({ cle: c.cle, genre: c.genre, obligatoire: c.obligatoire, ...(c.valeurs === undefined ? {} : { valeurs: c.valeurs }) })),
+      colonnes: feuilleDeType(type).colonnes.filter((c) => !RESERVEES.has(c.cle)).map((c) => ({ cle: c.cle, genre: c.genre, obligatoire: c.obligatoire, ...(c.valeurs === undefined ? {} : { valeurs: c.valeurs }) })),
     })),
   }
   const referentiel = [...existants.entries()]

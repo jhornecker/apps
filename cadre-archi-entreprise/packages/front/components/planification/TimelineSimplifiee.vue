@@ -77,13 +77,13 @@ const ecouter = (g: Glisse): void => {
     else emit('etirer', cur.initiative, d)
   }
   const annule = (): void => arreter()
-  window.addEventListener('pointermove', bouge)
-  window.addEventListener('pointerup', fin)
-  window.addEventListener('pointercancel', annule)
+  globalThis.window.addEventListener('pointermove', bouge)
+  globalThis.window.addEventListener('pointerup', fin)
+  globalThis.window.addEventListener('pointercancel', annule)
   nettoyer = () => {
-    window.removeEventListener('pointermove', bouge)
-    window.removeEventListener('pointerup', fin)
-    window.removeEventListener('pointercancel', annule)
+    globalThis.window.removeEventListener('pointermove', bouge)
+    globalThis.window.removeEventListener('pointerup', fin)
+    globalThis.window.removeEventListener('pointercancel', annule)
   }
   glisse.value = g
 }

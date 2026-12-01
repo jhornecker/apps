@@ -142,7 +142,7 @@ const erreur = (e: unknown): void => {
   const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
   const texte = te(cle) ? t(cle, { champ: detail }) : t('erreur.generique')
   // L'objet refusé est nommé : « ADR-001 : … », pour savoir quoi décocher.
-  message.value = err.id !== undefined ? `${err.id} : ${texte}` : texte
+  message.value = err.id === undefined ? texte : `${err.id} : ${texte}`
 }
 
 const proposer = async (): Promise<void> => {

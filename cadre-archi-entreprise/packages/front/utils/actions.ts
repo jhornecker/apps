@@ -169,8 +169,8 @@ export const construireCorps = (action: ActionConfig, saisie: Saisie, idObjet?: 
     }
     if (c.kind === 'nombre') {
       const n = Number(texte)
-      if (!Number.isFinite(n)) erreurs.push({ cle: c.cle, code: 'nombre_invalide' })
-      else poser(corps, c.cle, n)
+      if (Number.isFinite(n)) poser(corps, c.cle, n)
+      else erreurs.push({ cle: c.cle, code: 'nombre_invalide' })
     } else if (c.kind === 'liste') {
       poser(corps, c.cle, texte.split(',').map((x) => x.trim()).filter(Boolean))
     } else {

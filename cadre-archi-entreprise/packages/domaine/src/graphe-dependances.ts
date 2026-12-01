@@ -256,7 +256,7 @@ export type ResultatDependances = {
   readonly cycles: readonly (readonly string[])[]
 }
 
-const FINAUX: readonly StatutLot[] = ['livre', 'abandonne']
+const FINAUX: ReadonlySet<StatutLot> = new Set<StatutLot>(['livre', 'abandonne'])
 
 /** Période d'un nœud dans la composition affichée ; l'initiative agrégée : du début le plus tôt à la fin la plus tardive de ses lots actifs. */
 const periodeDuNoeud = (noeud: NoeudDependance, initiatives: readonly InitiativeDependance[], placements: ContexteDependances['placements']): Periode | null => {
@@ -329,7 +329,7 @@ export const calculerDependances = (initiatives: readonly InitiativeDependance[]
 
     let etat: EtatDependance
     if (cheminDeCycle !== null) etat = 'cycle'
-    else if (source === undefined || FINAUX.includes(source.statut)) etat = 'non_evaluee'
+    else if (source === undefined || FINAUX.has(source.statut)) etat = 'non_evaluee'
     else if (cible.type === 'inconnue' || orpheline(cible)) etat = 'orpheline'
     else if (cible.type === 'decision') {
       const decision = contexte.decisions.find((x) => x.id === cible.id)

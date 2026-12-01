@@ -62,9 +62,9 @@ const fermer = (): void => {
 }
 onMounted(() => {
   void chat.initialiser()
-  window.addEventListener('keydown', surTouche)
+  globalThis.window.addEventListener('keydown', surTouche)
 })
-onBeforeUnmount(() => window.removeEventListener('keydown', surTouche))
+onBeforeUnmount(() => globalThis.window.removeEventListener('keydown', surTouche))
 </script>
 
 <template>

@@ -91,7 +91,7 @@ export const lireEvenement = (brut: unknown): EvenementFlux | undefined => {
 export const creerAnalyseurSse = (): ((morceau: string) => EvenementFlux[]) => {
   let tampon = ''
   return (morceau) => {
-    tampon += morceau.replace(/\r\n/g, '\n')
+    tampon += morceau.replaceAll(/\r\n/g, '\n')
     const evenements: EvenementFlux[] = []
     for (let i = tampon.indexOf('\n\n'); i >= 0; i = tampon.indexOf('\n\n')) {
       const bloc = tampon.slice(0, i)

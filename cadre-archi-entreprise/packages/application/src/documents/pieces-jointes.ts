@@ -21,7 +21,7 @@ export type DepsDocuments = DepsEcriture & { documents: StockageDocuments; taill
 /** Nom d'affichage : dernier segment, sans séparateur ni caractère de contrôle. */
 const nomAffichable = (nom: string): string =>
   // eslint-disable-next-line no-control-regex
-  (nom.split(/[\\/]/).pop() ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim()
+  (nom.split(/[\\/]/).pop() ?? '').replaceAll(/[\u0000-\u001f\u007f]/g, '').trim()
 
 const extensionDe = (nom: string): string => {
   const i = nom.lastIndexOf('.')

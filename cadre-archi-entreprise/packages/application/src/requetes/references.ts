@@ -15,7 +15,7 @@ const MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', '
 
 /** Minuscules, sans accents ni ponctuation de bord : « Décembre » et « decembre » se valent. */
 const normaliser = (s: string): string =>
-  s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim()
+  s.normalize('NFD').replaceAll(/\p{Diacritic}/gu, '').toLowerCase().replaceAll(/\s+/g, ' ').trim()
 
 /** Textes sous lesquels une revue se retrouve : `2026-12-03`, `3 decembre 2026`, `decembre 2026`. */
 const formesDeDate = (date: DateIso): string[] => {

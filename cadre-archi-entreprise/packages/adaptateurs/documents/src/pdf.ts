@@ -49,12 +49,12 @@ const chaine = (c: string, debut: number): [string, number] => {
     if (ch === '\\') {
       const suite = c[i + 1] ?? ''
       const octal = /^[0-7]{1,3}/.exec(c.slice(i + 1, i + 4))?.[0]
-      if (octal !== undefined) {
-        s += String.fromCharCode(parseInt(octal, 8) & 0xff)
-        i += 1 + octal.length
-      } else {
+      if (octal === undefined) {
         s += suite === '\n' || suite === '\r' ? '' : (ECHAPPEMENTS[suite] ?? suite)
         i += 2
+      } else {
+        s += String.fromCharCode(parseInt(octal, 8) & 0xff)
+        i += 1 + octal.length
       }
       continue
     }

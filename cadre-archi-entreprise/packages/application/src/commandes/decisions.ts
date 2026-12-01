@@ -305,7 +305,7 @@ export const deciderAdr =
         liens,
         trace: [...adr.valeur.trace, evenementDecision(adr.valeur, contexte, nature)],
         taches: tachesDeDecision(adr.valeur.taches, nouvelles, { ...contexte, revue: entree.revue ?? null, issue }),
-        ...(vers !== adr.valeur.statut ? { dateDecision: aujourdhui, validePar: decideur } : {}),
+        ...(vers === adr.valeur.statut ? {} : { dateDecision: aujourdhui, validePar: decideur }),
       }, decideur)
       if (!decide.ok) return decide
       const preparees = []
