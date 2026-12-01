@@ -25,7 +25,8 @@ export const rattacherCapacite =
       // Tous les descendants de la capacité (ses enfants restent attachés à elle) : un parent parmi eux ferait un cycle.
       const toutes = (await deps.depot.lister('capacite')).filter((o): o is Capacite => o.type === 'capacite')
       const descendants = new Set<string>()
-      for (let courants = [lue.valeur.id as string]; courants.length > 0; ) {
+      let courants = [lue.valeur.id as string]
+      while (courants.length > 0) {
         const suivants = toutes.filter((c) => c.parent !== null && courants.includes(c.parent) && !descendants.has(c.id)).map((c) => c.id as string)
         for (const s of suivants) descendants.add(s)
         courants = suivants

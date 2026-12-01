@@ -22,7 +22,8 @@ const longueurSuite = (b: number): number => {
 
 export const versTexte = (octets: Uint8Array): string => {
   let sortie = ''
-  for (let i = 0; i < octets.length; ) {
+  let i = 0
+  while (i < octets.length) {
     const b = octets[i] ?? 0
     const n = longueurSuite(b)
     if (n < 0) {
