@@ -32,6 +32,26 @@
     "simplifiee": "Simplifiée",
     "dependances": "Dépendances"
   },
+  "densite": {
+    "etiquette": "Densité",
+    "compacte": "Compacte",
+    "detaillee": "Détaillée"
+  },
+  "chaines": {
+    "chaine": "Chaîne {titre}",
+    "libres": "Sans dépendance",
+    "libres_sous_titre": "posées librement",
+    "vide": "Aucun lot posé : placez des lots dans la vue simplifiée pour voir leurs chaînes.",
+    "reorganiser": "Réorganiser",
+    "reorganiser_aide": "Les lignes restent figées pendant le travail ; « Réorganiser » les recalcule.",
+    "reorganise": "Lignes réorganisées.",
+    "tenon_tenu": "Dépendance tenue : {source} attend {cible}",
+    "tenon_rouge": "Dépendance bloquante non tenue : {source} attend {cible}",
+    "tenon_orange": "Dépendance souhaitable non tenue : {source} attend {cible}",
+    "periode": "{debut} → {fin} · {duree}",
+    "externe": "→ {portefeuille} : {cible}",
+    "lecture_seule": "Vue en lecture seule : on déplace les blocs dans la vue simplifiée."
+  },
   "legende": {
     "titre": "Origines",
     "mode_emploi": "1 segment = 1 trimestre · glisser pour déplacer, étirer pour allonger",

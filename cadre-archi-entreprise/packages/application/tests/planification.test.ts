@@ -115,6 +115,38 @@ describe('lirePlanification : blocs, bac, rangement (F01)', () => {
     expect(c?.params).toMatchObject({ a: 'INI-001', b: 'INI-002', trimestre: '2027-T2' })
   })
 
+  it('vue dépendances : chaînes de lots, tenons entre lots du scénario, insights ; non tenue = lien rouge ; étiquette vers un autre portefeuille', async () => {
+    const m = monde()
+    await m.poser(
+      ini('INI-001', { titre: 'Socle', lots: [lot('INI-001-L1', 'Un'), lot('INI-001-L2', 'Deux')], compteurLots: 2 }),
+      ini('INI-002', { titre: 'Portail', lots: [lot('INI-002-L1', 'Un')], compteurLots: 1, liens: [] }),
+      ini('INI-003', { titre: 'Libre' }),
+      ini('INI-009', { portefeuille: 'finance', titre: 'Comptabilité', dateSouhaitee: '2027-T1' }),
+      objets.scenario({
+        placements: [
+          { lot: 'INI-001-L1', debut: '2027-T1', duree: 1 }, { lot: 'INI-001-L2', debut: '2027-T2', duree: 1 },
+          { lot: 'INI-002-L1', debut: '2027-T2', duree: 1 }, { lot: 'INI-003', debut: '2027-T1', duree: 1 },
+        ],
+      }),
+    )
+    // INI-002-L1 attend INI-001-L2 (qui finit en même temps : non tenue) ; INI-001-L2 attend INI-001-L1 (tenue) ; INI-003 attend INI-009 (autre portefeuille, à sa date souhaitée T1 2027 : INI-003 démarre en même temps, non tenue)
+    await m.poser(
+      ini('INI-001', { titre: 'Socle', lots: [lot('INI-001-L1', 'Un'), { ...lot('INI-001-L2', 'Deux'), liens: [{ type: 'depend_de', cible: 'INI-001-L1' }] }], compteurLots: 2 }),
+      ini('INI-002', { titre: 'Portail', lots: [{ ...lot('INI-002-L1', 'Un'), liens: [{ type: 'depend_de', cible: 'INI-001-L2' }] }], compteurLots: 1 }),
+      ini('INI-003', { titre: 'Libre', liens: [{ type: 'depend_de', cible: 'INI-009' }] }),
+    )
+    const r = await lirePlanification(avecParam(m))({ scenario: S('SCN-001') })
+    if (!r.ok) throw new Error('lecture attendue')
+    const d = r.valeur.dependances
+    expect(d.lignes.map((l) => [l.genre, l.lots.join(' ')])).toEqual([['chaine', 'INI-001-L1 INI-001-L2'], ['chaine', 'INI-002-L1'], ['libre', 'INI-003']])
+    expect(d.liens).toEqual([{ source: 'INI-001-L2', cible: 'INI-001-L1', nonTenu: null }, { source: 'INI-002-L1', cible: 'INI-001-L2', nonTenu: 'rouge' }])
+    expect(d.lignes[0]).toMatchObject({ titre: 'Socle', initiatives: ['INI-001'], tailleChaine: 3 })
+    expect(d.externes).toEqual([{ source: 'INI-003', cible: 'INI-009', cibleInitiative: 'INI-009', cibleTitre: 'Comptabilité', portefeuille: 'finance', nonTenu: 'rouge' }])
+    expect(d.insights.bandeau.map((i) => i.code)).toContain('lots_ranges')
+    expect(d.insights.lecture.map((i) => i.code)).toContain('chaines_critiques')
+    expect(r.valeur.lots.find((l) => l.cle === 'INI-002-L1')?.nonTenu).toBe('rouge')
+  })
+
   it('refus : scénario introuvable, identifiant ou année invalides', async () => {
     const m = monde()
     expect(await lirePlanification(avecParam(m))({ scenario: S('SCN-099') })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })

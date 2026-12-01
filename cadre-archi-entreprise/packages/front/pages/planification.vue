@@ -4,11 +4,13 @@ import { useI18n } from 'vue-i18n'
 import BacPlanification from '~/components/planification/BacPlanification.vue'
 import EntetePlanification from '~/components/planification/EntetePlanification.vue'
 import InsightsPlanification from '~/components/planification/InsightsPlanification.vue'
+import InterrupteurVue from '~/components/planification/InterrupteurVue.vue'
 import LegendeOrigines from '~/components/planification/LegendeOrigines.vue'
+import TimelineDependances from '~/components/planification/TimelineDependances.vue'
 import TimelineSimplifiee from '~/components/planification/TimelineSimplifiee.vue'
 import FormulaireScenario from '~/components/scenarios/FormulaireScenario.vue'
 import { lireErreurApi } from '~/utils/actions'
-import { decaler, partiesTrimestre, vueApresGeste, type VuePlanificationApi } from '~/utils/planification'
+import { decaler, estVue, figerDisposition, partiesTrimestre, vueApresGeste, type Disposition, type VueEcran, type VuePlanificationApi } from '~/utils/planification'
 import type { LigneScenarioApi } from '~/utils/scenarios'
 
 /**
@@ -37,6 +39,34 @@ const duplication = ref(false)
 const cliche = ref(false)
 const motif = ref('')
 const timeline = ref<InstanceType<typeof TimelineSimplifiee> | null>(null)
+/**
+ * Vues offertes : Simplifiée et Dépendances, sans extension. La vue Capacitaire (une ligne par squad) relève de l'extension Capacité
+ * (lot 5, après L5-E01-F02) : elle n'est pas dans cette liste, donc ni onglet ni libellé tant que l'extension n'existe pas.
+ */
+const VUES_OFFERTES: readonly VueEcran[] = ['simplifiee', 'dependances']
+const demandee = route.query['vue']
+const vueEcran = ref<VueEcran>(estVue(demandee) ? demandee : 'simplifiee')
+const densite = ref<'compacte' | 'detaillee'>('compacte')
+/** Disposition des lignes de la vue dépendances, mémorisée pour que rien ne saute pendant le travail ; « Réorganiser » la recalcule. */
+const disposition = ref<Disposition | null>(null)
+const periodesDe = (v: VuePlanificationApi): Record<string, { debut: string; duree: number }> => Object.fromEntries(v.lots.map((l) => [l.cle, { debut: l.debut, duree: l.duree }]))
+const memoriser = (v: VuePlanificationApi): void => {
+  disposition.value = figerDisposition(disposition.value, v.dependances.lignes, periodesDe(v))
+}
+const reorganiser = (): void => {
+  if (vue.value === undefined) return
+  disposition.value = figerDisposition(null, vue.value.dependances.lignes, periodesDe(vue.value))
+  annonce.value = t('planification.chaines.reorganise')
+}
+watch(vueEcran, (v) => {
+  try {
+    const u = new URL(window.location.href)
+    u.searchParams.set('vue', v)
+    window.history.replaceState(window.history.state, '', u)
+  } catch {
+    // Pas d'historique (rendu serveur, test) : la vue reste valable sans l'URL.
+  }
+})
 
 const libelleTrimestre = (q: string): string => t('planification.trimestre', { trimestre: partiesTrimestre(q).trimestre, annee: partiesTrimestre(q).annee })
 const dire = (e: unknown): void => {
@@ -59,6 +89,7 @@ const charger = async (): Promise<void> => {
   try {
     const q = annee.value === null ? '' : `?annee=${String(annee.value)}`
     vue.value = await api.lire<VuePlanificationApi>(`planification/${encodeURIComponent(scenarioId.value)}${q}`)
+    memoriser(vue.value)
     if (annee.value === null) annee.value = vue.value.fenetre.annee
     etat.value = 'pret'
   } catch {
@@ -93,6 +124,7 @@ watch(portefeuille, (p) => {
 })
 watch(scenarioId, () => {
   annee.value = null
+  disposition.value = null
   info.value = ''
   erreur.value = ''
   if (scenarioId.value === '') vue.value = undefined
@@ -128,12 +160,14 @@ const geste = async (suite: () => Promise<unknown>, message: string): Promise<vo
   }
 }
 const bloc = (id: string) => vue.value?.initiatives.find((b) => b.initiative === id)
+/** Un geste n'est pris que si le serveur annonce le scénario modifiable et qu'aucun autre geste n'est en cours (pas de retour optimiste sinon). */
+const gestePossible = (): boolean => !occupe.value && vue.value?.modifiable === true
 const nom = (id: string): string => `${id} ${bloc(id)?.titre ?? ''}`.trim()
 
 const deplacer = async (ini: string, delta: number): Promise<void> => {
   const b = bloc(ini)
   const v = vue.value
-  if (b === undefined || v === undefined || delta === 0) return
+  if (b === undefined || v === undefined || delta === 0 || !gestePossible()) return
   vue.value = vueApresGeste(v, ini, 'deplacer', delta)
   await geste(async () => {
     for (const l of b.lots) await ecrire('placerLot', { id: scenarioId.value, lot: l.cle, debut: decaler(l.debut, delta), duree: l.duree })
@@ -143,7 +177,7 @@ const etirer = async (ini: string, delta: number): Promise<void> => {
   const b = bloc(ini)
   const v = vue.value
   const lot = b?.lots[0]
-  if (b === undefined || v === undefined || lot === undefined || b.lots.length !== 1) return
+  if (b === undefined || v === undefined || lot === undefined || b.lots.length !== 1 || !gestePossible()) return
   const duree = Math.max(1, lot.duree + delta)
   if (duree === lot.duree) return
   vue.value = vueApresGeste(v, ini, 'etirer', delta)
@@ -223,6 +257,7 @@ const peutSoumettre = computed(() => vue.value !== undefined && (statut.value ==
 const annees = computed(() => vue.value?.fenetre.annees ?? [])
 const horsFenetre = computed(() => vue.value?.initiatives.filter((b) => b.horsFenetre) ?? [])
 const alertes = computed(() => vue.value?.alertes ?? [])
+const insights = computed(() => (vue.value === undefined ? { bandeau: [], lecture: [] } : vueEcran.value === 'dependances' ? vue.value.dependances.insights : vue.value.insights))
 const libelleAlerte = (a: { code: string; lot: string }): string => t(`scenarios.alerte.${a.code}`, { lot: a.lot })
 const zoneTimeline = (): HTMLElement | null => timeline.value?.zone() ?? null
 </script>
@@ -338,16 +373,42 @@ const zoneTimeline = (): HTMLElement | null => timeline.value?.zone() ?? null
       <Chargement v-if="!vue" />
       <template v-else>
         <InsightsPlanification
-          :insights="vue.insights.bandeau"
+          :insights="insights.bandeau"
           :libelle-trimestre="libelleTrimestre"
         />
         <Carte>
+          <div class="barre-vue">
+            <InterrupteurVue
+              v-if="VUES_OFFERTES.length > 1"
+              v-model="vueEcran"
+              :choix="VUES_OFFERTES"
+              :etiquette="t('planification.vue.etiquette')"
+              prefixe="planification.vue"
+            />
+            <template v-if="vueEcran === 'dependances'">
+              <button
+                type="button"
+                class="bouton-vide"
+                :title="t('planification.chaines.reorganiser_aide')"
+                @click="reorganiser"
+              >
+                {{ t('planification.chaines.reorganiser') }}
+              </button>
+              <InterrupteurVue
+                v-model="densite"
+                :choix="['compacte', 'detaillee']"
+                :etiquette="t('planification.densite.etiquette')"
+                prefixe="planification.densite"
+              />
+            </template>
+          </div>
           <LegendeOrigines
             :origines="parametrage.origines"
-            :note="vue.modifiable ? t('planification.legende.mode_emploi') : t('planification.legende.lecture_seule')"
+            :note="vueEcran === 'dependances' ? t('planification.chaines.lecture_seule') : vue.modifiable ? t('planification.legende.mode_emploi') : t('planification.legende.lecture_seule')"
           />
           <div class="defile">
             <TimelineSimplifiee
+              v-if="vueEcran === 'simplifiee'"
               ref="timeline"
               :vue="vue"
               :origines="parametrage.origines"
@@ -355,6 +416,18 @@ const zoneTimeline = (): HTMLElement | null => timeline.value?.zone() ?? null
               @deplacer="deplacer"
               @etirer="etirer"
               @retirer="retirer"
+            />
+            <TimelineDependances
+              v-else
+              :vue="vue"
+              :disposition="disposition ?? []"
+              :chaines="vue.dependances.lignes"
+              :liens="vue.dependances.liens"
+              :externes="vue.dependances.externes"
+              :origines="parametrage.origines"
+              :detaillee="densite === 'detaillee'"
+              :libelle-trimestre="libelleTrimestre"
+              :libelle-portefeuille="libelle"
             />
           </div>
           <p
@@ -377,7 +450,7 @@ const zoneTimeline = (): HTMLElement | null => timeline.value?.zone() ?? null
           </li>
         </ul>
         <InsightsPlanification
-          :insights="vue.insights.lecture"
+          :insights="insights.lecture"
           :titre="t('planification.lecture.titre')"
           :libelle-trimestre="libelleTrimestre"
         />
@@ -414,6 +487,7 @@ const zoneTimeline = (): HTMLElement | null => timeline.value?.zone() ?? null
 <style scoped>
 .page { display: grid; gap: 1rem; }
 .defile { overflow-x: auto; }
+.barre-vue { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
 .note { margin: 0; color: var(--texte-secondaire); font-size: 0.875rem; }
 .alerte { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
 .alertes { margin: 0; padding: 0.6rem 1.4rem; border-radius: var(--rayon); font-size: 0.875rem; background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); }

@@ -1,7 +1,7 @@
 import {
-  alertesScenario, anneeDeDepart, chevauchements, DateSouhaitee, err, fenetreDe, indexDe, insightsSimplifies, lotsAPlacer, lotsDeInitiative, lotsDuPortefeuille, nombreDeLignes, occupationParTrimestre, ok,
+  alertesScenario, anneeDeDepart, chainesDeLots, chevauchements, insightsDependances, DateSouhaitee, err, fenetreDe, indexDe, insightsSimplifies, lotsAPlacer, lotsDeInitiative, lotsDuPortefeuille, nombreDeLignes, occupationParTrimestre, ok,
   periodeDe, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, placementsModifiables, rangerBlocs, ScnId, trimestreDe,
-  type AlerteScenario, type CodeAlerteScenario, type DecisionId, type Fenetre, type Initiative, type Insight, type NiveauAlerte, type Occupation, type Periode,
+  type AlerteScenario, type CodeAlerteScenario, type DecisionId, type Fenetre, type Initiative, type Insight, type LienChaine, type LigneChaine, type NiveauAlerte, type Occupation, type Periode,
   type Result, type Scenario, type StatutScenario, type Trimestre,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -60,6 +60,24 @@ export type CartePlanification = {
   readonly duree: number
 }
 
+/** Dépendance d'un lot du scénario vers un lot d'un **autre portefeuille** : une étiquette en bout de chaîne, jamais un trait. */
+export type ExterneChaine = {
+  readonly source: string
+  readonly cible: string
+  readonly cibleInitiative: string
+  readonly cibleTitre: string | null
+  readonly portefeuille: string
+  readonly nonTenu: NiveauAlerte | null
+}
+
+/** Vue dépendances (F02) : lignes de chaînes de lots, tenons (liens entre lots du scénario), étiquettes externes, insights. */
+export type VueDependancesPlanification = {
+  readonly lignes: readonly LigneChaine[]
+  readonly liens: readonly LienChaine[]
+  readonly externes: readonly ExterneChaine[]
+  readonly insights: { readonly bandeau: readonly Insight[]; readonly lecture: readonly Insight[] }
+}
+
 export type VuePlanification = {
   readonly scenario: Pick<Scenario, 'id' | 'titre' | 'statut' | 'portefeuille' | 'eluPar'>
   /** Les placements se modifient (brouillon ou soumis) et cet utilisateur peut les modifier : le serveur décide, jamais le front. */
@@ -71,6 +89,7 @@ export type VuePlanification = {
   readonly bac: readonly CartePlanification[]
   readonly occupation: { readonly initiatives: Occupation; readonly lots: Occupation }
   readonly insights: { readonly bandeau: readonly Insight[]; readonly lecture: readonly Insight[] }
+  readonly dependances: VueDependancesPlanification
   /** Alertes du scénario (lot inconnu, hors portefeuille, abandonné, hors horizon) : calculées, jamais bloquantes. */
   readonly alertes: readonly AlerteScenario[]
   /** État de la roadmap quand ce scénario est celui affiché pour son portefeuille (RG-SCN-03) ; `null` : scénario archivé (jamais composé). */
@@ -121,13 +140,25 @@ export const lirePlanification =
       const c = lotsConnus.get(p.lot)
       if (c !== undefined) placees.add(c.initiative.id)
     }
-    for (const d of dependances.resultat.dependances) {
-      if ((d.etat !== 'non_tenue' && d.etat !== 'en_retard') || d.classeePar !== null || !placees.has(d.sourceInitiative)) continue
-      nonTenues += 1
-      const sources = d.sourceGenre === 'initiative'
+    /** Lots du scénario qui portent la dépendance : le lot lui-même, ou, pour l'initiative agrégée, son premier lot posé. */
+    const sourcesDe = (d: (typeof dependances.resultat.dependances)[number]): readonly string[] =>
+      d.sourceGenre === 'initiative'
         ? (parIni.get(d.sourceInitiative)?.lots ?? []).map((l) => l.id as string).filter((id) => placesParLot.has(id)).toSorted((a, b) => indexDe(placesParLot.get(a)?.debut ?? '0-T1') - indexDe(placesParLot.get(b)?.debut ?? '0-T1')).slice(0, 1)
-        : [d.source]
-      for (const s of sources) if (d.alerte?.niveau === 'rouge' || !niveauParLot.has(s)) niveauParLot.set(s, d.alerte?.niveau ?? 'orange')
+        : placesParLot.has(d.source) ? [d.source] : []
+    const liensBruts: { source: string; cible: string; nonTenu: NiveauAlerte | null }[] = []
+    const externes: ExterneChaine[] = []
+    for (const d of dependances.resultat.dependances) {
+      if (!placees.has(d.sourceInitiative)) continue
+      const nonTenu = (d.etat === 'non_tenue' || d.etat === 'en_retard') && d.classeePar === null ? (d.alerte?.niveau ?? 'orange') : null
+      if (nonTenu !== null) nonTenues += 1
+      for (const s of sourcesDe(d)) {
+        if (nonTenu !== null && (nonTenu === 'rouge' || !niveauParLot.has(s))) niveauParLot.set(s, nonTenu)
+        if (d.cibleResolue !== null && placesParLot.has(d.cibleResolue)) liensBruts.push({ source: s, cible: d.cibleResolue, nonTenu })
+        else if (d.entrePortefeuilles && d.cibleInitiative !== null && d.cibleResolue !== null) {
+          const cible = parIni.get(d.cibleInitiative)
+          externes.push({ source: s, cible: d.cibleResolue, cibleInitiative: d.cibleInitiative, cibleTitre: cible?.titre ?? null, portefeuille: cible?.portefeuille ?? '', nonTenu })
+        }
+      }
     }
 
     const lots: BlocLotPlanification[] = scenario.placements.flatMap((p) => {
@@ -185,6 +216,21 @@ export const lirePlanification =
       chevauchements: chevauchements(paires, unites),
     })
 
+    // Vue dépendances (F02) : chaînes de lots et leurs insights ; les liens ne gardent que les couples de lots du scénario, sans doublon.
+    const lotsChaine = lots.map((l) => ({ cle: l.cle, initiative: l.initiative, titreInitiative: l.titreInitiative, debut: l.debut, duree: l.duree }))
+    const dejaVus = new Set<string>()
+    const liens: LienChaine[] = liensBruts.filter((l) => {
+      const cle = `${l.source}>${l.cible}`
+      if (dejaVus.has(cle)) return false
+      dejaVus.add(cle)
+      return true
+    })
+    const lignesChaines = chainesDeLots(lotsChaine, liens)
+    const aQualifier = adherences.filter((r) => (r.etat === 'proposee' || r.etat === 'a_requalifier') && placees.has(r.a) && placees.has(r.b)).length
+    const insightsDeps = insightsDependances({
+      lots: lotsChaine, liens, lignes: lignesChaines, fenetre, initiatives: initiatives.length, dependancesNonTenues: nonTenues, adherencesAQualifier: aQualifier, chevauchements: chevauchements(paires, unites),
+    })
+
     const decisions = await tous(deps.index, 'decision')
     const ouverte = decisions.find((d) => d.typeDecision === 'planification' && (d.statut === 'brouillon' || d.statut === 'soumise') && d.liens.some((l) => l.type === 'elit' && l.cible === scenario.id))
     const roadmap = scenario.statut === 'archive'
@@ -198,7 +244,7 @@ export const lirePlanification =
       fenetre: { ...fenetre, annees },
       initiatives, lots, lignes: nombreDeLignes(rangs), bac,
       occupation: { initiatives: occupationParTrimestre(blocs, fenetre), lots: occupationParTrimestre(lots.map((l) => ({ cle: l.cle, debut: l.debut, duree: l.duree })), fenetre) },
-      insights, alertes,
+      insights, dependances: { lignes: lignesChaines, liens, externes, insights: insightsDeps }, alertes,
       etatRoadmap: roadmap !== null && roadmap.ok ? roadmap.valeur.vue.etat : null,
       election: ouverte === undefined ? null : { decision: ouverte.id, statut: ouverte.statut },
     })
