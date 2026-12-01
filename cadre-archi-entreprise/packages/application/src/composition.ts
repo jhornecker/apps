@@ -25,6 +25,9 @@ import { listerLots } from './requetes/lots.ts'
 import { lireAgenda, lireAlertesDecision } from './requetes/registre-decisions.ts'
 import { lireExtensions } from './requetes/extensions.ts'
 import { lireLotsInitiative } from './requetes/lire-lots.ts'
+import { demanderAvisArchitecture, marquerInitiativeLivree, planifierPorte, proposerComplexite, proposerPorte, renseignerAttendu, validerComplexite } from './commandes/validation.ts'
+import { lireValidation } from './requetes/validation.ts'
+import { preparerDossierPorte } from './commandes/dossier-porte.ts'
 import type { LecteurParametragePortefeuilles } from './ports/parametrage-portefeuilles.ts'
 import { proposerArbitrage } from './commandes/arbitrage.ts'
 import { gererLien } from './commandes/gerer-lien.ts'
@@ -147,6 +150,16 @@ const composerBase = (deps: DepsApplication) => {
     listerCliches: listerCliches(deps),
     lireCliche: lireCliche(deps),
     comparerAvecCliche: comparerAvecCliche(deps),
+    // Validation : portes A et B, avis d'architecture, complexité (L4-E10)
+    lireValidation: lireValidation(deps),
+    planifierPorte: planifierPorte(deps),
+    renseignerAttendu: renseignerAttendu(deps),
+    proposerComplexite: proposerComplexite(deps),
+    validerComplexite: validerComplexite(deps),
+    demanderAvisArchitecture: demanderAvisArchitecture(deps),
+    proposerPorte: proposerPorte(deps),
+    marquerInitiativeLivree: marquerInitiativeLivree(deps),
+    preparerDossierPorte: preparerDossierPorte(deps),
     // Décisions et instances (L4-E07)
     lireAlertesDecision: lireAlertesDecision(deps),
     lireAgenda: lireAgenda(deps),

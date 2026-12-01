@@ -60,14 +60,14 @@ describe('migration : étape initiatives (L4-E01)', () => {
 
   it('roadmaps vide ou inexploitable : retiré, origine laissée vide', async () => {
     const racine = await referentiel({ 'INI-001.md': ENTETE('INI-001', 'roadmaps: []\n') })
-    const r = await migrer(racine, horloge())
+    const r = await migrer(racine, horloge(), SEULEMENT_INITIATIVES)
     expect(r.entrees.find((e) => e.action === 'modifie')?.detail).toMatch(/^roadmaps_retire /)
     expect(await lire(racine, 'INI-001.md')).toContain('origine: null')
   })
 
   it('un fichier sans les nouvelles clés est complété avec les valeurs par défaut', async () => {
     const racine = await referentiel({ 'INI-001.md': ENTETE('INI-001', '') })
-    const r = await migrer(racine, horloge())
+    const r = await migrer(racine, horloge(), SEULEMENT_INITIATIVES)
     expect(r.resume).toEqual({ modifie: 1, renomme: 0, ignore: 0, erreur: 0, a_saisir: 1 })
     expect(r.entrees[1]).toMatchObject({ detail: 'cles_ajoutees:portefeuille,origine,date_souhaitee,lots,compteur_lots' })
   })
@@ -87,7 +87,7 @@ describe('migration : étape initiatives (L4-E01)', () => {
 
   it('garde la version d\'origine dans l\'historique (écriture atomique du dépôt)', async () => {
     const racine = await referentiel({ 'INI-001.md': ENTETE('INI-001', 'roadmaps: [metier]\n') })
-    await migrer(racine, horloge())
+    await migrer(racine, horloge(), SEULEMENT_INITIATIVES)
     const depot = new DepotFichiers(racine, horloge())
     const versions = await depot.versions('INI-001' as never)
     expect(versions).toHaveLength(1)
@@ -99,11 +99,11 @@ describe('migration : étape initiatives (L4-E01)', () => {
   it('à blanc : mêmes entrées, aucune écriture (fichier, historique, journal)', async () => {
     const racine = await referentiel({ 'INI-001.md': ENTETE('INI-001', 'roadmaps: [metier]\n') })
     const avant = await lire(racine, 'INI-001.md')
-    const blanc = await migrer(racine, horloge(), { aBlanc: true })
+    const blanc = await migrer(racine, horloge(), { ...SEULEMENT_INITIATIVES, aBlanc: true })
     expect(blanc).toMatchObject({ aBlanc: true, fichierJournal: null, resume: { modifie: 1, a_saisir: 1 } })
     expect(await lire(racine, 'INI-001.md')).toBe(avant)
     expect(await readdir(racine)).toEqual(['initiatives'])
-    const reel = await migrer(racine, horloge())
+    const reel = await migrer(racine, horloge(), SEULEMENT_INITIATIVES)
     expect(reel.entrees).toEqual(blanc.entrees)
   })
 
@@ -114,7 +114,7 @@ describe('migration : étape initiatives (L4-E01)', () => {
       'INI-003.md': 'pas d\'en-tête',
     })
     const brut = await lire(racine, 'INI-002.md')
-    const r = await migrer(racine, horloge())
+    const r = await migrer(racine, horloge(), SEULEMENT_INITIATIVES)
     expect(r.entrees.filter((e) => e.action === 'erreur')).toEqual([
       { etape: 'initiatives', id: 'INI-002', action: 'erreur', detail: 'schema_invalide' },
       { etape: 'initiatives', id: 'INI-003', action: 'erreur', detail: 'en_tete_illisible' },
@@ -135,8 +135,8 @@ describe('migration : étape initiatives (L4-E01)', () => {
 
   it('écrit le journal dans _migrations (atomique, sans contenu d\'objet) et ne l\'écrase jamais', async () => {
     const racine = await referentiel({ 'INI-001.md': ENTETE('INI-001', 'roadmaps: [metier]\n') })
-    const a = await migrer(racine, horloge())
-    const b = await migrer(racine, horloge())
+    const a = await migrer(racine, horloge(), SEULEMENT_INITIATIVES)
+    const b = await migrer(racine, horloge(), SEULEMENT_INITIATIVES)
     expect(a.fichierJournal).toBe(join(racine, '_migrations', '2026-11-30T10-00-00.json'))
     expect(b.fichierJournal).toBe(join(racine, '_migrations', '2026-11-30T10-00-00-1.json'))
     const journal = JSON.parse(await readFile(a.fichierJournal ?? '', 'utf8')) as { version: number; entrees: unknown[]; resume: Record<string, number> }
@@ -148,9 +148,9 @@ describe('migration : étape initiatives (L4-E01)', () => {
   it('un référentiel sans dossier initiatives n\'est pas une erreur ; les étapes sont un tableau ordonné extensible', async () => {
     const racine = await mkdtemp(join(tmpdir(), 'cadre-migration-'))
     nettoyages.push(() => rm(racine, { recursive: true, force: true }))
-    const r = await migrer(racine, horloge())
+    const r = await migrer(racine, horloge(), SEULEMENT_INITIATIVES)
     expect(r.entrees).toEqual([])
-    expect(ETAPES_MIGRATION.map((e) => e.code)).toEqual(['initiatives', 'decisions_et_instances', 'scenarios_reference'])
+    expect(ETAPES_MIGRATION.map((e) => e.code)).toEqual(['initiatives', 'decisions_et_instances', 'scenarios_reference', 'validation'])
     const autre = await migrer(racine, horloge(), { aBlanc: true, etapes: [{ code: 'test', appliquer: async () => [{ etape: 'test', id: 'X', action: 'renomme', detail: 'a>b' }] }] })
     expect(autre.resume.renomme).toBe(1)
   })
@@ -161,9 +161,9 @@ describe('migration : étape initiatives (L4-E01)', () => {
     await cp(SEEDS, racine, { recursive: true })
     const r = await migrer(racine, horloge())
     expect(r.resume.modifie).toBe(0)
-    // Dix initiatives et trois portefeuilles qui ont déjà leur scénario élu.
-    expect(r.resume.ignore).toBe(13)
-    expect(r.resume.a_saisir).toBe(2)
+    // Dix initiatives, trois portefeuilles qui ont déjà leur scénario élu, dix initiatives au cycle de validation ; quatre initiatives avancées sans décision de porte.
+    expect(r.resume.ignore).toBe(23)
+    expect(r.resume.a_saisir).toBe(6)
   })
 })
 
@@ -426,5 +426,57 @@ describe('migration : étape scénarios « référence » (L4-E08)', () => {
     await writeFile(join(racine, 'parametrage', 'portefeuilles.yaml'), 'portefeuilles:\n  - code: data\n    libelle: Data\n')
     const r = await migrer(racine, horloge(), SEULEMENT_SCENARIOS)
     expect(r.entrees).toEqual([{ etape: 'scenarios_reference', id: 'SCN-DATA-REF', action: 'modifie', detail: 'scenario_reference_cree placements:0' }])
+  })
+})
+
+
+const SEULEMENT_VALIDATION = { etapes: ETAPES_MIGRATION.filter((e) => e.code === 'validation') }
+const avecStatut = (id: string, statut: string, extra = ''): string => ENTETE(id, `portefeuille: digital\norigine: metier\ndate_souhaitee: null\nlots: []\ncompteur_lots: 0\n${extra}`).replace('statut: brouillon', `statut: ${statut}`)
+
+describe('migration : étape cycle de validation (L4-E10)', () => {
+  it('le statut d\'instruction devient le cycle de validation, les portes sont vides, les initiatives avancées sont « à saisir »', async () => {
+    const racine = await referentiel({
+      'INI-001.md': avecStatut('INI-001', 'brouillon'), 'INI-002.md': avecStatut('INI-002', 'en_instruction'), 'INI-003.md': avecStatut('INI-003', 'en_realisation'),
+      'INI-004.md': avecStatut('INI-004', 'cloturee'), 'INI-005.md': avecStatut('INI-005', 'abandonnee'), 'INI-006.md': avecStatut('INI-006', 'decidee'),
+    })
+    const r = await migrer(racine, horloge(), SEULEMENT_VALIDATION)
+    expect(r.entrees.filter((e) => e.action === 'modifie').map((e) => [e.id, e.detail.split(' ')[0]])).toEqual([
+      ['INI-001', 'statut_vers_validation:idee'], ['INI-002', 'statut_vers_validation:avant_projet'], ['INI-003', 'statut_vers_validation:en_realisation'],
+      ['INI-004', 'statut_vers_validation:livree'], ['INI-005', 'statut_vers_validation:abandonnee'], ['INI-006', 'statut_vers_validation:avant_projet'],
+    ])
+    expect(ids(r, 'a_saisir')).toEqual(['INI-002', 'INI-003', 'INI-004', 'INI-006'])
+    const depot = new DepotFichiers(racine, horloge())
+    expect(await depot.lire('INI-003' as never)).toMatchObject({ ok: true, valeur: { validation: 'en_realisation', portes: { a: { decision: null, issue: null }, b: { avisArchi: null } }, complexite: null } })
+    expect(await lire(racine, 'INI-003.md')).toMatch(/validation: en_realisation/)
+  })
+
+  it('idempotente : un second passage ne modifie rien ; un cycle déjà saisi n\'est jamais écrasé', async () => {
+    const racine = await referentiel({ 'INI-001.md': avecStatut('INI-001', 'en_instruction') })
+    await migrer(racine, horloge(), SEULEMENT_VALIDATION)
+    const apres = await lire(racine, 'INI-001.md')
+    const second = await migrer(racine, horloge(), SEULEMENT_VALIDATION)
+    expect(second.entrees.filter((e) => e.action === 'modifie')).toEqual([])
+    expect(second.entrees.find((e) => e.action === 'ignore')).toMatchObject({ id: 'INI-001', detail: 'deja_migree' })
+    expect(await lire(racine, 'INI-001.md')).toBe(apres)
+    // Un cycle saisi (ici ajournée) est conservé même si le statut dit autre chose.
+    const saisi = await referentiel({ 'INI-002.md': avecStatut('INI-002', 'en_instruction', 'validation: ajournee\n') })
+    await migrer(saisi, horloge(), SEULEMENT_VALIDATION)
+    expect(await lire(saisi, 'INI-002.md')).toMatch(/validation: ajournee/)
+  })
+
+  it('à blanc : le rapport dit ce qui serait changé, rien n\'est écrit', async () => {
+    const racine = await referentiel({ 'INI-001.md': avecStatut('INI-001', 'en_realisation') })
+    const avant = await lire(racine, 'INI-001.md')
+    const r = await migrer(racine, horloge(), { ...SEULEMENT_VALIDATION, aBlanc: true })
+    expect(ids(r, 'modifie')).toEqual(['INI-001'])
+    expect(await lire(racine, 'INI-001.md')).toBe(avant)
+    expect(r.fichierJournal).toBeNull()
+  })
+
+  it('un fichier illisible est signalé en erreur et laissé intact', async () => {
+    const racine = await referentiel({ 'INI-001.md': 'pas un en-tête\n' })
+    const r = await migrer(racine, horloge(), SEULEMENT_VALIDATION)
+    expect(r.entrees).toEqual([{ etape: 'validation', id: 'INI-001', action: 'erreur', detail: 'en_tete_illisible' }])
+    expect(await lire(racine, 'INI-001.md')).toBe('pas un en-tête\n')
   })
 })

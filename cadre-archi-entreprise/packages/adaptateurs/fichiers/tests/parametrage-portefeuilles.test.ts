@@ -71,7 +71,7 @@ portefeuilles:
 `
     const etat = await new ParametragePortefeuillesFichiers(await racine(capacite)).lire()
     expect(etat.erreur).toBeNull()
-    expect(JSON.stringify(etat)).not.toMatch(/squad|gabarit|caf|transverse/i)
+    expect(JSON.stringify(etat)).not.toMatch(/squad|gabarit|caf|equipes|enveloppe/i)
   })
 
   it('un YAML cassé ou un schéma invalide : défaut sans fichier précédent, erreur décrite sans le contenu', async () => {

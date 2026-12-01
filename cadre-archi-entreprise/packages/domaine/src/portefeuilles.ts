@@ -1,11 +1,9 @@
 import { z } from 'zod'
 
-/**
- * Code neutre d'un portefeuille ou d'une origine : `snake_case`, jamais de `/` ni de `.` (un code ne peut sortir d'aucun chemin).
- * Le schéma de l'initiative ne vérifie que ce motif ; l'appartenance au paramétrage est une **alerte**, jamais un refus.
- */
-export const CodeParametre = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)
-export type CodeParametre = z.infer<typeof CodeParametre>
+import { CodeParametre } from './codes.ts'
+import { ParametrageValidation } from './parametrage-validation.ts'
+
+export { CodeParametre }
 
 export const ORIGINES_PAR_DEFAUT = ['metier', 'architecture', 'technique', 'modernisation', 'reglementaire'] as const
 
@@ -23,7 +21,7 @@ export type Portefeuille = z.infer<typeof Portefeuille>
 
 /**
  * Paramétrage de `parametrage/portefeuilles.yaml`. Les clés de l'extension Capacité (`enveloppe_squads`, `gabarits`,
- * `parametres_caf`, `equipes_transverses`, `portes`, `tailles_jh`…) sont tolérées et **ignorées** : ce schéma ne les retient pas.
+ * `parametres_caf`, `equipes_transverses`, `tailles_jh`…) sont tolérées et **ignorées** : ce schéma ne les retient pas.
  */
 export const ParametragePortefeuilles = z
   .object({
@@ -31,6 +29,9 @@ export const ParametragePortefeuilles = z
     unitePlanification: z.enum(['trimestre']).default('trimestre'),
     horizonMois: z.number().int().min(1).max(120).default(24),
     portefeuilles: z.array(Portefeuille).max(100).default([]),
+    /** Cycle de validation (L4-E10) : complexités et portes A et B (noms, attendus, issues, instance, prérequis). */
+    complexites: ParametrageValidation.shape.complexites,
+    portes: ParametrageValidation.shape.portes,
   })
   .superRefine((p, ctx) => {
     if (new Set(p.origines).size !== p.origines.length) ctx.addIssue({ code: 'custom', path: ['origines'], message: 'code_en_double' })

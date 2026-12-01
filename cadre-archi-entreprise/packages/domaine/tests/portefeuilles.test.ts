@@ -20,8 +20,9 @@ describe('code de portefeuille ou d\'origine', () => {
 
 describe('paramétrage des portefeuilles', () => {
   it('a des défauts : cinq origines, aucun portefeuille, trimestre, 24 mois', () => {
-    expect(PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT).toEqual({
+    expect(PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT).toMatchObject({
       origines: ['metier', 'architecture', 'technique', 'modernisation', 'reglementaire'], unitePlanification: 'trimestre', horizonMois: 24, portefeuilles: [],
+      complexites: ['simple', 'moyenne', 'complexe'],
     })
   })
   it('tolère et ignore les clés de l\'extension Capacité', () => {

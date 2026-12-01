@@ -278,3 +278,57 @@ def test_dossier_entrees_refusees() -> None:
     assert client.post("/rendu/dossier", json={**DOSSIER, "narration": {**DOSSIER["narration"], "synthese": "x" * 6001}}).status_code == 422
     assert client.post("/rendu/dossier", json={**DOSSIER, "initiative": {**DOSSIER["initiative"], "id": "n'importe"}}).status_code == 422
     assert client.post("/rendu/dossier", json={**DOSSIER, "regles": [DOSSIER["regles"][0]] * 101}).status_code == 422
+
+
+PORTE = {
+    "porte": "b",
+    "libelle": "Lancement",
+    "etat": "prevue",
+    "issue": None,
+    "prevue": "2027-06-10",
+    "instance": "comite_dsi",
+    "initiative": {"id": "INI-009", "titre": "Portail distributeur", "validation": "avant_projet", "complexite": "complexe"},
+    "photographie": {"date": "2026-12-01", "version": 1},
+    "narration_par_ia": True,
+    "narration": {
+        "synthese": "Le portail est cadré ; la porte B approche.",
+        "attendus": "- Cadrage fourni\n- HLD partiel",
+        "risques": "Pas d'avis de la design authority.",
+        "recommandation": "Demander l'avis avant la séance.",
+    },
+    "score": {"fournis": 4, "total": 7, "pourcent": 57},
+    "attendus": [
+        {"code": "cadrage", "statut": "fourni", "note": "Note v1.2"},
+        {"code": "hld", "statut": "partiel", "note": "v0.6"},
+        {"code": "inconnu_futur", "statut": "non_demarre"},
+    ],
+    "alertes": [{"code": "porte_b_sans_avis", "niveau": "rouge"}],
+    "avis": {"requis": True},
+}
+
+
+def test_dossier_porte_contient_les_faits_les_attendus_les_alertes_et_la_mention_brouillon() -> None:
+    r = client.post("/rendu/dossier-porte", json=PORTE)
+    assert r.status_code == 200
+    assert r.headers["content-type"] == PPTX
+    tout = "\n".join(textes(r.content))
+    for attendu in ("Dossier de porte · INI-009", "Portail distributeur", "Porte B · Lancement", "Comité DSI", "57 %", "Cadrage détaillé", "HLD complet", "Partiel", "Note v1.2"):
+        assert attendu in tout
+    assert "Porte B sans avis de la design authority" in tout
+    assert "Non rendu" in tout
+    assert "Brouillon rédigé par l'assistant" in tout
+    assert "inconnu_futur" in tout
+
+
+def test_dossier_porte_sans_assistant_le_dit() -> None:
+    r = client.post("/rendu/dossier-porte", json={**PORTE, "narration_par_ia": False, "avis": {"requis": True, "decision": "DEC-017", "avis": "favorable"}, "alertes": []})
+    tout = "\n".join(textes(r.content))
+    assert "assistant indisponible" in tout
+    assert "Favorable" in tout and "DEC-017" in tout
+
+
+def test_dossier_porte_refuse_une_entree_inconnue_une_porte_inconnue_une_langue_inconnue() -> None:
+    assert client.post("/rendu/dossier-porte", json={**PORTE, "inconnu": 1}).status_code == 422
+    assert client.post("/rendu/dossier-porte", json={**PORTE, "porte": "c"}).status_code == 422
+    assert client.post("/rendu/dossier-porte", json={**PORTE, "langue": "xx"}).status_code == 422
+    assert client.post("/rendu/dossier-porte", json={**PORTE, "alertes": [{"code": "x", "niveau": "jaune"}]}).status_code == 422

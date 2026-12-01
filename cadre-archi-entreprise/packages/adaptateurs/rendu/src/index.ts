@@ -1,5 +1,5 @@
 import { err, ok, type Result } from '@cadre/domaine'
-import type { DonneesAdr, DonneesPackRevue, DonneesDossier, DonneesSchema, FormatDossier, ErreurRendu, RenduDocuments } from '@cadre/application'
+import type { DonneesAdr, DonneesPackRevue, DonneesDossier, DonneesDossierPorte, DonneesSchema, FormatDossier, ErreurRendu, RenduDocuments } from '@cadre/application'
 
 export const ADAPTATEUR = 'rendu' as const
 
@@ -81,6 +81,20 @@ export class RenduDocumentsHttp implements RenduDocuments {
       non_conformites: x.nonConformites.slice(0, LISTE_MAX).map((c) => ({ id: c.id, titre: t(c.titre), gravite: c.gravite, statut: c.statut })),
       adrs: x.adrs.slice(0, LISTE_MAX).map((a) => ({ id: a.id, titre: t(a.titre), statut: a.statut, decideur: t(a.decideur) })),
       schemas: x.schemas.slice(0, 2).map((s) => ({ niveau: s.niveau, titre: t(s.titre), disposition: s.disposition })),
+    })
+  }
+
+  /** Dossier de porte : faits et textes coupés aux bornes du service. */
+  dossierPorte(d: DonneesDossierPorte): Promise<Result<Uint8Array, ErreurRendu>> {
+    const n = d.narration
+    return this.#poster('/rendu/dossier-porte', {
+      porte: d.porte, libelle: couper(d.libelle, TITRE_MAX), etat: d.etat, issue: d.issue, prevue: d.prevue, instance: d.instance,
+      initiative: { id: d.initiative.id, titre: couper(d.initiative.titre, TITRE_MAX), validation: d.initiative.validation, complexite: d.initiative.complexite },
+      photographie: d.photographie, narration_par_ia: d.narrationParIa,
+      narration: { synthese: couper(n.synthese, NARRATION_MAX), attendus: couper(n.attendus, NARRATION_MAX), risques: couper(n.risques, NARRATION_MAX), recommandation: couper(n.recommandation, NARRATION_MAX) },
+      score: d.score,
+      attendus: d.attendus.slice(0, 50).map((a) => ({ code: a.code, statut: a.statut, note: a.note === null ? null : couper(a.note, 2000) })),
+      alertes: d.alertes.slice(0, 50), avis: d.avis,
     })
   }
 

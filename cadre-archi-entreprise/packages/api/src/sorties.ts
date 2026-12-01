@@ -1,5 +1,5 @@
 import type { CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
-import { DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille, Cliche, ClicheId } from '@cadre/domaine'
+import { DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille, Cliche, ClicheId, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -192,4 +192,27 @@ export const SortieComparaison = z.object({
     inchanges: z.number().int(),
     etat: z.object({ avant: z.enum(ETATS_ROADMAP), apres: z.enum(ETATS_ROADMAP) }),
   }),
+})
+
+// --- Validation (L4-E10) --------------------------------------------------------------------------------------------------
+const StatutAttenduSortie = z.enum(['fourni', 'partiel', 'non_demarre'])
+const RefDecision = z.object({ id: DecisionId, statut: z.string() })
+export const SortieValidation = z.object({
+  initiative: IniId,
+  validation: ValidationInitiative,
+  modifiable: z.boolean(),
+  complexite: z.object({ valeur: z.string().nullable(), proposee: z.string().nullable(), validePar: z.string().nullable(), choix: z.array(z.string()) }),
+  maturiteChiffrage: z.enum(MATURITES_CHIFFRAGE),
+  parcours: z.array(z.object({ code: z.enum(['idee', 'porte_a', 'avant_projet', 'porte_b', 'construction', 'livree']), etat: z.enum(['fait', 'courant', 'a_venir']) })),
+  portes: z.array(z.object({
+    code: CodePorte, libelle: z.string(), etat: z.enum(ETATS_PORTE), issue: IssuePorte.nullable(), issuesPermises: z.array(IssuePorte),
+    prevue: DateIso.nullable(), franchieLe: DateIso.nullable(), instance: TypeInstance, decision: DecisionId.nullable(), decisionOuverte: RefDecision.nullable(),
+    attendus: z.array(z.object({ code: z.string(), statut: StatutAttenduSortie, calcule: z.boolean(), note: z.string().nullable() })),
+    score: z.object({ fournis: z.number().int(), total: z.number().int(), pourcent: z.number().int() }),
+    avis: z.object({
+      requis: z.boolean(), decision: DecisionId.nullable(), avis: AvisArchitecture.nullable(), demande: RefDecision.nullable(),
+      prochaineSeance: z.object({ id: InstanceId, date: DateIso }).nullable(),
+    }).nullable(),
+  })),
+  alertes: z.array(z.object({ code: z.enum(ALERTES_VALIDATION), niveau: z.enum(['rouge', 'orange']) })),
 })

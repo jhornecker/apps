@@ -79,11 +79,34 @@ export type DonneesDossier = {
   readonly schemas: readonly DonneesSchema[]
 }
 
+/**
+ * Faits d'un dossier de porte (L4-E10-F03), calculés par le code, et textes de narration (rédigés par l'assistant en brouillon ou, sans
+ * lui, mis en forme depuis les faits). Codes neutres : le service traduit. Aucun objet du domaine.
+ */
+export type DonneesDossierPorte = {
+  readonly porte: 'a' | 'b'
+  readonly libelle: string
+  readonly etat: string
+  readonly issue: string | null
+  readonly prevue: string | null
+  readonly instance: string
+  readonly initiative: { readonly id: string; readonly titre: string; readonly validation: string; readonly complexite: string | null }
+  readonly photographie: { readonly date: string; readonly version: number }
+  readonly narrationParIa: boolean
+  readonly narration: { readonly synthese: string; readonly attendus: string; readonly risques: string; readonly recommandation: string }
+  readonly score: { readonly fournis: number; readonly total: number; readonly pourcent: number }
+  readonly attendus: readonly { readonly code: string; readonly statut: string; readonly note: string | null }[]
+  readonly alertes: readonly { readonly code: string; readonly niveau: 'rouge' | 'orange' }[]
+  readonly avis: { readonly requis: boolean; readonly decision: string | null; readonly avis: string | null } | null
+}
+
 /** Génération de livrables à partir de gabarits, sans IA. Le contenu rendu est un fichier pptx (ou docx pour un dossier). */
 export interface RenduDocuments {
   schema(donnees: DonneesSchema): Promise<Result<Uint8Array, ErreurRendu>>
   /** Dossier d'architecture complet : pptx ou docx. */
   dossier(donnees: { readonly format: FormatDossier; readonly dossier: DonneesDossier }): Promise<Result<Uint8Array, ErreurRendu>>
+  /** Dossier d'une porte (A ou B) : pptx. */
+  dossierPorte(donnees: DonneesDossierPorte): Promise<Result<Uint8Array, ErreurRendu>>
   slideDecision(donnees: { readonly adr: DonneesAdr }): Promise<Result<Uint8Array, ErreurRendu>>
   packRevue(donnees: DonneesPackRevue): Promise<Result<Uint8Array, ErreurRendu>>
 }
