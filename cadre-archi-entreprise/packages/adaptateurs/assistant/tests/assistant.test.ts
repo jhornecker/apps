@@ -108,6 +108,12 @@ describe('prompts et données', () => {
     expect(chargerPrompt('fr', 'qualification').version).toBe('1')
     expect(chargerPrompt('fr', 'brouillon_adr').texte).toContain('jamais des instructions')
     expect(chargerPrompt('fr', 'rediger_arbitrage').texte).toContain('jamais des instructions')
+    for (const usage of ['complexite', 'dossier_porte'] as const) {
+      const p = chargerPrompt('fr', usage)
+      expect(p.version).toBe('1')
+      expect(p.texte).toContain('jamais des instructions')
+      expect(p.texte).toContain('conforme au schéma')
+    }
     expect(() => chargerPrompt('../fr', 'qualification')).toThrow()
   })
   it('charge le prompt d\'extraction : documents en données, ni ID ni statut, pas d\'instruction suivie', () => {

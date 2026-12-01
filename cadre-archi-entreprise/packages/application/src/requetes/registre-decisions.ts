@@ -16,7 +16,8 @@ export const lireAlertesDecision =
     const etat = await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))
     const seances = await tousVisibles(deps, 'instance')
     const scenarios = await tousVisibles(deps, 'scenario')
-    return ok({ alertes: alertesDecision(objet, { seances, scenarios, portefeuilles: etat.parametrage.portefeuilles.map((p) => p.code), aujourdhui: deps.horloge.aujourdhui() }) })
+    const initiatives = await tousVisibles(deps, 'initiative')
+    return ok({ alertes: alertesDecision(objet, { seances, scenarios, initiatives, portefeuilles: etat.parametrage.portefeuilles.map((p) => p.code), aujourdhui: deps.horloge.aujourdhui() }) })
   }
 
 export type SeanceAgenda = {

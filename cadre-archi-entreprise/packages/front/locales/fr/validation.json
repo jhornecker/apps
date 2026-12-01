@@ -1,0 +1,165 @@
+{
+  "titre": "Validation",
+  "chargement": "Chargement de la validation…",
+  "cycle": {
+    "titre": "Cycle de validation",
+    "idee": "Idée",
+    "avant_projet": "Avant-projet",
+    "en_realisation": "En réalisation",
+    "livree": "Livrée",
+    "ajournee": "Ajournée",
+    "abandonnee": "Abandonnée"
+  },
+  "parcours": {
+    "titre": "Parcours de validation",
+    "etapes": "Étapes du parcours de validation",
+    "idee": "Idée",
+    "porte_a": "Porte A",
+    "avant_projet": "Avant-projet",
+    "porte_b": "Porte B",
+    "construction": "Construction",
+    "livree": "Livrée",
+    "fait": "faite",
+    "courant": "en cours",
+    "a_venir": "à venir",
+    "franchie": "Franchie le {date}",
+    "prevue": "Prévue le {date}",
+    "a_preparer": "À préparer",
+    "ajournee": "Ajournée le {date}",
+    "refusee": "No-go le {date}",
+    "avant_projet_en_cours": "Cadrage en cours · {pourcent} %",
+    "instance_seance": "{instance} · séance du {date}"
+  },
+  "confiance": {
+    "titre": "Confiance du chiffrage",
+    "indicative": "indicative",
+    "macro": "macro (± 30 %)",
+    "fermee": "fermée après la porte B",
+    "phrase": "Confiance du chiffrage : {valeur}"
+  },
+  "complexite": {
+    "titre": "Complexité",
+    "valeur": "Complexité : {valeur}",
+    "non_renseignee": "Complexité non renseignée",
+    "proposee": "Proposée par l'assistant : {valeur} (brouillon, à valider)",
+    "validee_par": "validée par {personne}",
+    "proposer": "Proposer avec l'assistant",
+    "indisponible": "L'assistant n'est pas disponible : choisissez la complexité vous-même.",
+    "justification": "Justification de l'assistant : {texte}",
+    "choisir": "Complexité à valider",
+    "valider": "Valider la complexité",
+    "aucune": "Choisir…",
+    "niveau": {
+      "simple": "Simple",
+      "moyenne": "Moyenne",
+      "complexe": "Complexe"
+    }
+  },
+  "porte": {
+    "titre": "Porte {porte} · {libelle}",
+    "a": "A",
+    "b": "B",
+    "etat": {
+      "franchie": "Franchie",
+      "ajournee": "Ajournée",
+      "refusee": "Refusée",
+      "prevue": "Prévue",
+      "a_preparer": "À préparer"
+    },
+    "issue": {
+      "go": "Go",
+      "go_reserves": "Go avec réserves",
+      "ajourne": "Ajourné",
+      "no_go": "No-go"
+    },
+    "attendus_score": "{fournis} / {total} attendus · {pourcent} %",
+    "score_indicatif": "Score indicatif : la décision reste celle de l'instance.",
+    "attendus": "Attendus de la porte {porte}",
+    "decision": "Décision",
+    "decision_en_cours": "Décision en préparation",
+    "date_prevue": "Séance prévue",
+    "date_effacer": "Effacer la date",
+    "proposer": "Proposer la décision",
+    "issue_proposee": "Issue proposée",
+    "issue_aucune": "À fixer par l'instance",
+    "instance": {
+      "comite_portefeuille": "Comité du portefeuille",
+      "comite_dsi": "Comité DSI",
+      "revue_architecture": "Revue d'architecture"
+    }
+  },
+  "attendu": {
+    "statut": {
+      "fourni": "Fourni",
+      "partiel": "Partiel",
+      "non_demarre": "Non démarré"
+    },
+    "etat": "État de l'attendu {attendu}",
+    "calcule": "Calculé",
+    "note": "Note",
+    "valeur": "Valeur et ROI",
+    "macro_chiffrage": "Macro-chiffrage",
+    "complexite": "Complexité",
+    "archi_simple": "Architecture simple",
+    "portefeuille_origine": "Portefeuille et origine",
+    "cadrage": "Cadrage détaillé",
+    "chiffrage_ferme": "Chiffrage fermé sur 2 trimestres",
+    "hld": "HLD complet",
+    "analyse_secu": "Analyse sécurité",
+    "lots": "Découpage en lots",
+    "charge_transverse": "Charge transverse estimée"
+  },
+  "avis": {
+    "titre": "Avis de la design authority",
+    "non_demande": "Non demandé",
+    "demande": "Demandé · {decision}",
+    "rendu": "{avis} · {decision}",
+    "prochaine_revue": "prochaine séance le {date}",
+    "aucune_seance": "aucune séance prévue",
+    "demander": "Demander",
+    "demander_titre": "Demander un avis DA",
+    "favorable": "Favorable",
+    "avec_reserves": "Favorable avec réserves",
+    "defavorable": "Défavorable"
+  },
+  "alerte": {
+    "titre": "Alertes de validation",
+    "aucune": "Aucune alerte de validation.",
+    "rien_bloque": "Rien n'est bloqué : une alerte signale un écart, la décision reste à l'instance.",
+    "niveau": {
+      "rouge": "Alerte rouge",
+      "orange": "Alerte orange"
+    },
+    "porte_b_sans_avis": {
+      "titre": "Porte B sans avis de la design authority",
+      "detail": "Prérequis de la porte B (RG-GAT-02). Rien n'est bloqué : la porte peut être présentée, l'alerte suit dans le dossier."
+    },
+    "chiffrage_non_ferme": {
+      "titre": "Chiffrage non fermé",
+      "detail": "Le chiffrage n'est pas fermé sur les trimestres qui suivent la porte B (RG-GAT-03)."
+    },
+    "lot_avant_porte_b": {
+      "titre": "Lot en construction avant la porte B",
+      "detail": "Un lot est en cours ou placé avant la porte B (RG-GAT-03, RG-LOT-03)."
+    },
+    "attendus_incomplets_proche": {
+      "titre": "Attendus incomplets",
+      "detail": "Une séance est prévue dans moins d'un mois et des attendus manquent."
+    },
+    "porte_non_tracee": {
+      "titre": "Porte non tracée",
+      "detail": "Le cycle est avancé sans décision de porte (RG-GAT-01) : proposez la décision pour tracer la porte."
+    },
+    "complexite_a_valider": {
+      "titre": "Complexité à valider",
+      "detail": "L'assistant a proposé une complexité : elle n'est prise en compte qu'après votre validation."
+    }
+  },
+  "action": {
+    "occupe": "Opération en cours…",
+    "avis_demande": "Avis demandé.",
+    "porte_proposee": "Décision de porte créée en brouillon : {id}.",
+    "dossier": "Préparer le dossier de porte"
+  },
+  "vide_porte": "Aucun attendu paramétré pour cette porte."
+}

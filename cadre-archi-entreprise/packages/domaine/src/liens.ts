@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { ObjetId, InstanceId } from './id.ts'
 import { DateIso } from './temps.ts'
+import { AvisArchitecture, CodePorte, IssuePorte } from './parametrage-validation.ts'
 
 /**
  * Liens typés : un schéma d'attributs par type de lien (union discriminée sur `type`).
@@ -41,6 +42,11 @@ export const Lien = z.discriminatedUnion('type', [
   lien('remediee_par', {}),
   // Une décision de planification propose d'élire ce scénario (ADR projet « scénarios, compositions et clichés »).
   lien('elit', {}),
+  // Une décision de type `porte` propose l'issue d'une porte pour cette initiative ; son acceptation fait avancer le cycle de validation
+  // (ADR projet « cycle de validation, portes et avis »). `issue` : proposée, nulle tant que l'instance n'a pas tranché.
+  lien('franchit', { porte: CodePorte, issue: IssuePorte.nullable().default(null) }),
+  // Un avis d'architecture porte sur cette initiative ; accepté, il remplit le prérequis de la porte B.
+  lien('avis_sur', { avis: AvisArchitecture.nullable().default(null) }),
   lien('traite', { sujet: z.literal('information') }),
 ])
 export type Lien = z.infer<typeof Lien>

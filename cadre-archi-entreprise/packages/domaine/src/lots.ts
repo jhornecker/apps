@@ -127,8 +127,8 @@ export const ALERTES_LOT = ['lot_en_cours_avant_porte_b'] as const
 export type AlerteLot = (typeof ALERTES_LOT)[number]
 
 /**
- * RG-LOT-03 : un lot passe `en_cours` alors que son initiative n'a pas franchi la porte B. `porteBFranchie` est `null` tant que le
- * cycle de validation n'existe pas (L4-E10) : l'alerte est alors inactive.
+ * RG-LOT-03 : un lot passe `en_cours` alors que son initiative n'a pas franchi la porte B. `porteBFranchie` vient du cycle de validation
+ * (L4-E10, `porteBAtteinte`) ; `null` : non évalué, l'alerte est inactive.
  */
 export const alertesLot = (lot: Pick<LotInitiative, 'statut'>, contexte: { readonly porteBFranchie: boolean | null }): readonly AlerteLot[] =>
   lot.statut === 'en_cours' && contexte.porteBFranchie === false ? ['lot_en_cours_avant_porte_b'] : []

@@ -1,5 +1,5 @@
 import {
-  alertesLot, consoliderInitiative, err, ok, placementsParLot, statutsLotAtteignables, suppressionLotPermise,
+  alertesLot, porteBAtteinte, consoliderInitiative, err, ok, placementsParLot, statutsLotAtteignables, suppressionLotPermise,
   type AlerteLot, type Consolidation, type IniId, type ScnId, type LienLot, type LotIniId, type NiveauAlerte, type Periode, type Result, type StatutLot,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -37,7 +37,7 @@ const FINALS = ['cloturee', 'abandonnee']
 
 /**
  * Lots d'une initiative et leur consolidation (RG-LOT-04), lus dans l'index. Les périodes viennent des placements du scénario élu du
- * portefeuille (L4-E08), vides tant qu'il n'y en a pas ; l'alerte RG-LOT-03 est inactive tant que le cycle de validation (L4-E10) n'existe pas.
+ * portefeuille (L4-E08), vides tant qu'il n'y en a pas ; l'alerte RG-LOT-03 s'appuie sur le cycle de validation (L4-E10 : porte B atteinte).
  */
 export const lireLotsInitiative =
   (deps: DepsRequete) =>
@@ -46,7 +46,7 @@ export const lireLotsInitiative =
     if (!acces.ok) return acces
     const objet = await deps.index.lire(entree.id)
     if (objet?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
-    const alertesParLot = new Map(objet.lots.map((l) => [l.id, alertesLot(l, { porteBFranchie: null })]))
+    const alertesParLot = new Map(objet.lots.map((l) => [l.id, alertesLot(l, { porteBFranchie: porteBAtteinte(objet) })]))
     const niveaux: Record<string, NiveauAlerte> = Object.fromEntries(
       objet.lots.filter((l) => (alertesParLot.get(l.id) ?? []).length > 0).map((l) => [l.id, 'orange' as const]),
     )

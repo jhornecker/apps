@@ -9,7 +9,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DOSSIER_PAR_TYPE, serialiser } from '@cadre/adaptateur-fichiers'
-import { avecCompletude, erreursCoherence, Objet, placementsSouhaites, QUESTIONS_QUALIFICATION, type Decision, type Initiative } from '@cadre/domaine'
+import { avecCompletude, erreursCoherence, Objet, placementsSouhaites, QUESTIONS_QUALIFICATION, validationDepuisStatut, type Decision, type Initiative } from '@cadre/domaine'
 
 // `CADRE_SEEDS_SORTIE` : dossier de sortie alternatif (le test de non-dérive régénère ailleurs que dans le dépôt).
 const SORTIE = process.env['CADRE_SEEDS_SORTIE'] ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../../seeds/referentiel')
@@ -262,6 +262,38 @@ const RATTACHEMENT: Record<string, Pick<IniDef, 'portefeuille' | 'origine' | 'da
   // INI-008 : à rattacher sur les deux axes ; INI-010 : origine seulement.
   'INI-010': { origine: 'technique' },
 }
+/**
+ * Cycle de validation (L4-E10) : INI-001 a franchi la porte A et prépare la porte B (comité DSI de janvier) sans avis d'architecture
+ * (alerte rouge) ; INI-004 a franchi les deux portes avec un avis favorable ; INI-007 a une complexité proposée, non validée.
+ * Les autres initiatives gardent le cycle déduit de leur étape (migration) : `porte_non_tracee` le signale pour celles qui sont avancées.
+ */
+const VALIDATION_INI: Record<string, Record<string, unknown>> = {
+  'INI-001': {
+    complexite: 'complexe', complexiteProposee: 'complexe', complexiteValidePar: ARCHI,
+    portes: {
+      a: { decision: 'DEC-014', issue: 'go', franchieLe: '2026-09-15', prevue: '2026-09-15', instance: 'comite_portefeuille' },
+      b: {
+        prevue: '2027-01-21', instance: 'comite_dsi',
+        attendus: [
+          { code: 'cadrage', statut: 'fourni', note: 'Note de cadrage v1.2, validée par le métier' },
+          { code: 'hld', statut: 'partiel', note: 'v0.6 · flux partenaires à compléter' },
+          { code: 'analyse_secu', statut: 'non_demarre', note: '8 j prévus au T1 2027' },
+        ],
+      },
+    },
+  },
+  'INI-004': {
+    complexite: 'moyenne', complexiteProposee: 'moyenne', complexiteValidePar: ARCHI,
+    portes: {
+      a: { decision: 'DEC-015', issue: 'go', franchieLe: '2026-03-12', prevue: '2026-03-12', instance: 'comite_portefeuille' },
+      b: {
+        decision: 'DEC-016', issue: 'go_reserves', franchieLe: '2026-05-21', prevue: '2026-05-21', instance: 'comite_dsi', avisArchi: 'DEC-017', avis: 'favorable',
+        attendus: [{ code: 'cadrage', statut: 'fourni', note: null }, { code: 'chiffrage_ferme', statut: 'fourni', note: 'T1-T2 2027 fermés' }, { code: 'hld', statut: 'fourni', note: null }, { code: 'analyse_secu', statut: 'fourni', note: null }, { code: 'charge_transverse', statut: 'fourni', note: null }],
+      },
+    },
+  },
+  'INI-007': { complexiteProposee: 'moyenne' },
+}
 const INITIATIVES: IniDef[] = [
   { id: 'INI-001', titre: 'Portail self-service distributeurs', statut: 'en_instruction', categorie: 'nouveau_produit', classement: 'cible', porteur: PORTEUR.commerce, sponsor: 'Direction commerciale', echeance: '2027-T2', valides: 8, vise: [['G-05', 'reduit']], touche: [['APP-002', 'modifie']], regles: [['REG-INT-01', 'conforme'], ['REG-SAAS-01', 'a_confirmer']], valeur: { cout: { build: 450000, runAnnuel: 60000, devise: 'EUR' }, nature: ['croissance', 'productivite'], valeurAttendue: 'Réduction de 40 % des saisies de commandes', horizonMois: 24 }, corps: '## Besoin\n\nPermettre aux distributeurs de commander, suivre et facturer sans passer par le service ADV.\n' },
   { id: 'INI-002', titre: 'Remplacement de l\'ERP commercial', statut: 'en_arbitrage', categorie: 'remplacement', classement: 'transitoire', classementEcheance: '2028', porteur: PORTEUR.si, sponsor: 'Direction générale', echeance: '2028', valides: 10, vise: [['G-04', 'reduit'], ['G-01', 'contribue']], touche: [['APP-001', 'decommissionne'], ['APP-003', 'modifie']], regles: [['REG-SAAS-02', 'ecart'], ['REG-DON-01', 'conforme'], ['REG-DON-02', 'a_confirmer']], valeur: { cout: { build: 2400000, runAnnuel: 380000, devise: 'EUR' }, nature: ['cout_evite', 'risque_reduit'], valeurAttendue: 'Fin du risque d\'arrêt de support en 2028', horizonMois: 36 }, corps: '## Besoin\n\nL\'ERP actuel sort du support en 2028. Deux options sont instruites : progiciel SaaS ou évolution de l\'existant.\n' },
@@ -290,6 +322,7 @@ for (const d of INITIATIVES) {
     classement: d.classement, ...(d.classementEcheance === undefined ? {} : { classementEcheance: d.classementEcheance }),
     sponsor: d.sponsor, porteur: d.porteur, echeance: d.echeance, qualification: qualification(d.valides),
     valeur: d.valeur ?? {}, corps: d.corps,
+    validation: validationDepuisStatut(d.statut), ...(VALIDATION_INI[d.id] ?? {}),
     ...rattachement(d.id),
     liens: [
       ...d.vise.map(([cible, niveau]) => ({ type: 'vise', cible, niveau })),
@@ -457,6 +490,19 @@ ajouter({
   corps: '## Scénario proposé\n\nÉlire SCN-DIGITAL-B comme référence du portefeuille Digital.\n',
 })
 
+// Décisions de porte et avis d'architecture (L4-E10) : les portes franchies de INI-001 (porte A) et INI-004 (portes A et B).
+const decisionValidation = (d: { id: string; typeDecision: 'porte' | 'avis_architecture'; titre: string; date: string; instance: string; portefeuille: string; liens: unknown[]; corps: string }): void =>
+  ajouter({
+    ...commun(d.date, ARCHI, d.date), id: d.id, type: 'decision', typeDecision: d.typeDecision, titre: d.titre, statut: 'acceptee', decideur: DECIDEUR,
+    typeInstance: d.instance, portefeuille: d.portefeuille, dateDecision: d.date, validePar: DECIDEUR, taches: [], arbitrage: null,
+    trace: [{ date: d.date, auteur: DECIDEUR, nature: 'issue', issue: 'accepte', de: 'soumise', vers: 'acceptee', revue: null, motif: 'Attendus suffisants pour la porte.' }],
+    liens: d.liens, corps: d.corps,
+  })
+decisionValidation({ id: 'DEC-014', typeDecision: 'porte', titre: 'Porte A · Opportunité · INI-001', date: '2026-09-15', instance: 'comite_portefeuille', portefeuille: 'digital', liens: [{ type: 'franchit', cible: 'INI-001', porte: 'a', issue: 'go' }], corps: '## Porte A · Opportunité\n\nGo : le portail distributeur est cadré en avant-projet.\n' })
+decisionValidation({ id: 'DEC-015', typeDecision: 'porte', titre: 'Porte A · Opportunité · INI-004', date: '2026-03-12', instance: 'comite_portefeuille', portefeuille: 'finance', liens: [{ type: 'franchit', cible: 'INI-004', porte: 'a', issue: 'go' }], corps: '## Porte A · Opportunité\n\nGo : échéance réglementaire.\n' })
+decisionValidation({ id: 'DEC-016', typeDecision: 'porte', titre: 'Porte B · Lancement · INI-004', date: '2026-05-21', instance: 'comite_dsi', portefeuille: 'finance', liens: [{ type: 'franchit', cible: 'INI-004', porte: 'b', issue: 'go_reserves' }], corps: '## Porte B · Lancement\n\nGo avec réserves : documenter l\'API de facturation.\n' })
+decisionValidation({ id: 'DEC-017', typeDecision: 'avis_architecture', titre: 'Avis d\'architecture · INI-004', date: '2026-05-14', instance: 'revue_architecture', portefeuille: 'finance', liens: [{ type: 'avis_sur', cible: 'INI-004', avis: 'favorable' }], corps: '## Avis\n\nFavorable, sous réserve de la documentation OpenAPI.\n' })
+
 // --- Non-conformités --------------------------------------------------------------------------------------------------------
 const NCS: [string, string, 'ouverte' | 'acceptee' | 'en_remediation' | 'levee', 'mineure' | 'moyenne' | 'majeure', 'instruction' | 'audit', string, string, string | null, string | null][] = [
   ['NC-001', 'Pas de clause de réversibilité dans le projet d\'ERP SaaS', 'ouverte', 'majeure', 'instruction', 'REG-SAAS-02', 'INI-002', null, '2026-12-15'],
@@ -522,6 +568,11 @@ portefeuilles:
     proprietaire: DSI
     instance: INS-03
     plafond_p1: 4
+# Cycle de validation (L4-E10) : noms, attendus et issues des portes sont paramétrables ; le principe des deux portes ne l'est pas.
+complexites: [simple, moyenne, complexe]
+portes:
+  A: { libelle: Opportunité, attendus: [valeur, macro_chiffrage, complexite, archi_simple, portefeuille_origine], issues: [go, ajourne, no_go], instance: comite_portefeuille }
+  B: { libelle: Lancement, attendus: [cadrage, chiffrage_ferme, hld, analyse_secu, lots, charge_transverse], issues: [go, go_reserves, ajourne, no_go], instance: comite_dsi, prerequis: avis_architecture, trimestres_fermes: 2 }
 `, 'utf8')
 const parType = Object.entries(Object.groupBy(objets, (o) => o.type)).map(([t, l]) => `${t} ${String(l?.length)}`)
 console.info(`${String(objets.length)} objets écrits dans ${SORTIE} (${parType.join(', ')})`)

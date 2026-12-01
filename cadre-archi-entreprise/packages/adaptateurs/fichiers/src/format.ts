@@ -1,4 +1,4 @@
-import { err, ok, Objet, origineDepuisRoadmaps, type Result } from '@cadre/domaine'
+import { err, ok, Objet, origineDepuisRoadmaps, validationDepuisStatut, type Result } from '@cadre/domaine'
 import { parse, stringify } from 'yaml'
 import { versCamelCase, versSnakeCase } from './casse.ts'
 
@@ -40,8 +40,11 @@ export const decisionOuInstanceDuMvp = (entete: Record<string, unknown>): Record
 const tolerer = (entete: Record<string, unknown>): Record<string, unknown> => {
   const courant = decisionOuInstanceDuMvp(entete)
   if (courant !== entete) return courant
-  if (entete['type'] !== 'initiative' || !('roadmaps' in entete)) return entete
-  const { roadmaps, ...reste } = entete
+  if (entete['type'] !== 'initiative') return entete
+  // L4-E10 : une initiative d'avant le cycle de validation en reçoit un d'après son étape d'instruction (la migration le journalise).
+  const avecValidation = entete['validation'] === undefined && typeof entete['statut'] === 'string' ? { ...entete, validation: validationDepuisStatut(entete['statut']) } : entete
+  if (!('roadmaps' in avecValidation)) return avecValidation
+  const { roadmaps, ...reste } = avecValidation
   const origine = origineDepuisRoadmaps(roadmaps)
   return reste['origine'] === undefined && origine !== null ? { ...reste, origine } : reste
 }
