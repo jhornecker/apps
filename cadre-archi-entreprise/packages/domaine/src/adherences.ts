@@ -333,3 +333,44 @@ export const detecterAdherences = (initiatives: readonly InitiativeAdherence[], 
   }
   return resultat
 }
+
+// --- Matrice des adhérences (L4-E03-F03) ---
+
+/** Au-delà de ce nombre d'initiatives, la matrice exige un filtre de portefeuille (spec : pensée pour 50 à 150 initiatives). */
+export const SEUIL_FILTRE_OBLIGATOIRE = 150
+
+/**
+ * Ordre des lignes et des colonnes de la matrice : par portefeuille (alphabétique, « à rattacher » en dernier), puis par ID numérique.
+ * La priorité et le rang (L4-E05) n'existent pas encore dans le modèle : ils prendront la place de l'ID quand ils existeront.
+ */
+export const ordreMatrice = <T extends { readonly id: string; readonly portefeuille: string | null }>(initiatives: readonly T[]): readonly T[] =>
+  initiatives.toSorted((x, y) => {
+    if (x.portefeuille !== y.portefeuille) {
+      if (x.portefeuille === null) return 1
+      if (y.portefeuille === null) return -1
+      return comparer(x.portefeuille, y.portefeuille)
+    }
+    return comparerIds(x.id, y.id)
+  })
+
+/** La matrice doit-elle refuser de s'afficher sans filtre de portefeuille ? */
+export const filtreObligatoire = (total: number, portefeuillesFiltres: readonly string[]): boolean => total > SEUIL_FILTRE_OBLIGATOIRE && portefeuillesFiltres.length === 0
+
+/** Score cumulé des adhérences **non qualifiées** de chaque initiative (proposées ou à requalifier) : « les plus adhérentes ». */
+export const scoresCumules = (adherences: readonly Pick<AdherenceDetectee, 'a' | 'b' | 'score' | 'etat'>[]): ReadonlyMap<string, number> => {
+  const m = new Map<string, number>()
+  for (const r of adherences) {
+    if (r.etat === 'qualifiee') continue
+    m.set(r.a, (m.get(r.a) ?? 0) + r.score)
+    m.set(r.b, (m.get(r.b) ?? 0) + r.score)
+  }
+  return m
+}
+
+/** Un conflit est « ouvert » tant que sa décision d'arbitrage n'est pas tranchée : brouillon ou soumise, ou aucune décision tracée (prudent). */
+export const conflitOuvert = (qualification: QualificationAdherence | null, statutDecision: string | null): boolean =>
+  qualification === 'conflit' && (statutDecision === null || statutDecision === 'brouillon' || statutDecision === 'soumise')
+
+/** Initiatives les plus adhérentes : score cumulé décroissant, puis ID ; les scores nuls n'y figurent pas. */
+export const plusAdherentes = (scores: ReadonlyMap<string, number>, n: number): readonly { readonly id: string; readonly score: number }[] =>
+  [...scores].filter(([, s]) => s > 0).map(([id, score]) => ({ id, score })).sort((x, y) => y.score - x.score || comparerIds(x.id, y.id)).slice(0, n)

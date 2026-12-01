@@ -84,6 +84,7 @@ export const PERMISSIONS = {
   // Adhérences (L4-E03) : lecture ouverte ; l'architecte et le porteur d'une des deux initiatives qualifient et demandent la proposition de l'assistant
   lireAdherences: TOUS,
   lireParametrageAdherences: TOUS,
+  lireMatriceAdherences: TOUS,
   qualifierAdherence: ARCHITECTE_PORTEUR,
   proposerQualificationAdherence: ARCHITECTE_PORTEUR,
   // Note d'arbitrage pptx (faits calculés, sans IA) : l'architecte la prépare pour la revue

@@ -275,3 +275,20 @@ export const SortiePropositionAdherence = z.object({
 })
 
 export const SortieNoteArbitrage = z.object({ version: z.number().int(), piece: PieceJointe })
+
+export const SortieMatriceAdherences = z.object({
+  seuil: z.number().int(), total: z.number().int(), filtreObligatoire: z.boolean(), limite: z.number().int(), portefeuilles: z.array(z.string()), origines: z.array(z.string()),
+  initiatives: z.array(z.object({
+    id: IniId, titre: z.string(), statut: z.string(), portefeuille: z.string().nullable(), origine: z.string().nullable(), periode: PeriodeSortie.nullable(), scoreCumule: z.number().int(),
+    lots: z.array(z.object({ id: z.string(), titre: z.string(), statut: StatutLot })),
+  })),
+  adherences: z.array(AdherenceVue.extend({ conflitOuvert: z.boolean(), statutDecision: z.string().nullable() })),
+  dependances: z.array(z.object({
+    source: z.string(), sourceInitiative: IniId, cible: z.string(), cibleResolue: z.string().nullable(), cibleInitiative: IniId, criticite: z.enum(CRITICITES_DEPENDANCE), nature: z.enum(NATURES_DEPENDANCE),
+    etat: z.enum(ETATS_DEPENDANCE), nonTenue: z.boolean(),
+  })),
+  bandeau: z.object({
+    nonQualifiees: z.number().int(), dependancesNonTenues: z.number().int(), conflitsOuverts: z.number().int(),
+    plusAdherentes: z.array(z.object({ id: IniId, titre: z.string(), score: z.number().int() })),
+  }),
+})

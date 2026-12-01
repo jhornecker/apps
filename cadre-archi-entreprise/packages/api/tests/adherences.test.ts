@@ -61,6 +61,16 @@ describe('adhérences (L4-E03)', () => {
     expect((await get('/adherences?parmi=../INI-001')).statusCode).toBe(400)
   })
 
+  it('GET /adherences/matrice rend la matrice calculée, filtrable (listes séparées par des virgules) ; filtre mal formé : 400', async () => {
+    const r = await get('/adherences/matrice', 'lecteur')
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({ total: 2, filtreObligatoire: false, initiatives: [{ id: 'INI-001' }, { id: 'INI-002' }], adherences: [{ score: 2, conflitOuvert: false }], bandeau: { nonQualifiees: 1 } })
+    expect((await get('/adherences/matrice?portefeuilles=autre')).json().initiatives).toEqual([])
+    expect((await get('/adherences/matrice?statuts=brouillon,en_instruction')).statusCode).toBe(200)
+    expect((await get('/adherences/matrice?portefeuilles=../x')).statusCode).toBe(400)
+    expect((await get('/adherences/matrice?statuts=inconnu')).statusCode).toBe(400)
+  })
+
   it('GET /adherences/parametrage rend le seuil et les poids appliqués', async () => {
     expect((await get('/adherences/parametrage', 'lecteur')).json()).toEqual({ parametrage: { seuil: 2, poidsSansRecouvrement: 2, poids: [] } })
   })
