@@ -173,13 +173,22 @@ table {
 th {
   text-align: left;
   font-size: 0.75rem;
-  letter-spacing: 0.06em;
+  font-weight: 700;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--texte-secondaire);
-  padding: 0.5rem 0.6rem;
-  border-bottom: 1px solid var(--bordure);
+  background: var(--tableau-entete);
+  padding: 0.8rem 1rem;
+  vertical-align: bottom;
+  border-bottom: 2px solid var(--bordure-forte);
 }
+th:first-child { border-top-left-radius: var(--rayon-petit); }
+th:last-child { border-top-right-radius: var(--rayon-petit); }
 .tri {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  text-align: left;
   font: inherit;
   text-transform: inherit;
   letter-spacing: inherit;
@@ -189,16 +198,22 @@ th {
   padding: 0;
   cursor: pointer;
 }
+.tri:hover { color: var(--couleur-accent); }
 .fleche {
   display: inline-block;
   min-width: 1ch;
 }
 td {
-  padding: 0.7rem 0.6rem;
+  padding: 0.95rem 1rem;
   border-bottom: 1px solid var(--bordure);
   vertical-align: top;
+  transition: background-color var(--duree-effet) ease;
 }
-.ligne:hover {
-  background: var(--surface-douce);
-}
+.ligne:nth-child(even) td { background: var(--tableau-zebre); }
+/* Survol : fond teinté et filet d'accent à gauche de la ligne. */
+.ligne:hover td,
+.ligne:focus-visible td { background: var(--tableau-survol); }
+.ligne:hover td:first-child,
+.ligne:focus-visible td:first-child { box-shadow: inset 3px 0 0 var(--couleur-accent); }
+.ligne[tabindex] { cursor: pointer; }
 </style>

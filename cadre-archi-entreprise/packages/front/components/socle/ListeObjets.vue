@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { Colonne } from '~/components/socle/Tableau.vue'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import CelluleChamp from '~/components/socle/CelluleChamp.vue'
+import FiltresAccordeon from '~/components/socle/FiltresAccordeon.vue'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
 import PastilleOrigine from '~/components/socle/PastilleOrigine.vue'
 import { messages } from '~/i18n/messages'
@@ -80,6 +81,8 @@ const optionsFiltre = (f: FiltreListe): readonly { valeur: string; libelle: stri
     ? parametrage.value.portefeuilles.map((p) => ({ valeur: p.code, libelle: p.libelle }))
     : parametrage.value.origines.map((o) => ({ valeur: o, libelle: te(`code.origine.${o}`) ? t(`code.origine.${o}`) : o }))
 }
+/** Filtres actifs : le statut et chaque filtre renseigné (ce que montre le compteur de l'accordéon). */
+const nbFiltres = computed(() => (statut.value === '' ? 0 : 1) + Object.values(filtres.value).filter((v) => String(v ?? '').trim() !== '').length)
 const parametree = (cle: string): boolean => cle === 'portefeuille' || cle === 'origine'
 const colonnes = computed<Colonne[]>(() => [
   { cle: 'id', libelle: t('fiche.champ.id') },
@@ -124,9 +127,9 @@ const cree = async (resultat: unknown): Promise<void> => {
       {{ t('portefeuilles.parametrage_invalide', { erreur: parametrage.erreur }) }}
     </p>
     <div class="barre">
-      <div class="filtres">
+      <FiltresAccordeon :nombre="nbFiltres">
         <label>
-          <span class="visuel-cache">{{ t('fiche.champ.statut') }}</span>
+          <span class="legende">{{ t('fiche.champ.statut') }}</span>
           <select v-model="statut">
             <option value="">
               {{ t('liste.tous_statuts') }}
@@ -144,7 +147,7 @@ const cree = async (resultat: unknown): Promise<void> => {
           v-for="f in config.filtres"
           :key="f.cle"
         >
-          <span class="visuel-cache">{{ t(`fiche.champ.${f.cle}`) }}</span>
+          <span class="legende">{{ t(`fiche.champ.${f.cle}`) }}</span>
           <select
             v-if="f.kind === 'code' || f.kind === 'parametre'"
             v-model="filtres[f.cle]"
@@ -167,7 +170,7 @@ const cree = async (resultat: unknown): Promise<void> => {
             :placeholder="t(`fiche.champ.${f.cle}`)"
           >
         </label>
-      </div>
+      </FiltresAccordeon>
       <BoutonPlus
         v-if="creation"
         :libelle="t(`action.titre.${creation.cle}`)"
@@ -245,9 +248,9 @@ const cree = async (resultat: unknown): Promise<void> => {
 </template>
 
 <style scoped>
-.barre { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
-.filtres { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-select, input[type='search'] { font: inherit; padding: 0.4rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+.barre { display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1rem; }
+.legende { display: block; margin-bottom: 0.35rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
+select, input[type='search'] { width: 100%; font: inherit; padding: 0.4rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .alerte { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); color: color-mix(in srgb, var(--statut-attente) 60%, var(--texte)); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

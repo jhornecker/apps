@@ -18,6 +18,12 @@
   --menu-largeur-ouvert: 15rem;
   --menu-largeur: 15rem;
   --menu-largeur-rail: 4.25rem;
+  /* Tableaux : en-tête marqué, lignes alternées, survol ; transitions courtes (coupées par prefers-reduced-motion). */
+  --tableau-entete: #eef1f7;
+  --tableau-zebre: #fafbfd;
+  --tableau-survol: #eef3ff;
+  --bordure-forte: #c5ccd9;
+  --duree-effet: 150ms;
   --barre-hauteur: 4rem;
   /* Couleurs de statut : définies ici seulement, identiques dans tous les thèmes (spec : « couleur fixe partout »). */
   --statut-conforme: #1f9d55;
@@ -65,4 +71,9 @@ a {
 :focus-visible {
   outline: 2px solid var(--couleur-accent);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --duree-effet: 0ms; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 }

@@ -235,6 +235,11 @@ watch(() => route.path, fermer)
     width: var(--menu-largeur-ouvert);
     z-index: 25;
     box-shadow: var(--ombre-panneau);
+    animation: ouverture-menu 160ms ease-out;
   }
+}
+@keyframes ouverture-menu {
+  from { transform: translateX(-0.75rem); opacity: 0.6; }
+  to { transform: none; opacity: 1; }
 }
 </style>

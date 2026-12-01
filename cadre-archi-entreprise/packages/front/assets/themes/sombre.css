@@ -8,6 +8,10 @@
   --couleur-accent: #7da2ff;
   --couleur-sur-accent: #0e1320;
   --bordure: #2c3443;
+  --tableau-entete: #232a37;
+  --tableau-zebre: #1f2530;
+  --tableau-survol: #2a3447;
+  --bordure-forte: #3d4759;
   --ombre: 0 1px 2px rgb(0 0 0 / 40%);
   --ombre-panneau: 0 8px 24px rgb(0 0 0 / 50%);
   color-scheme: dark;
