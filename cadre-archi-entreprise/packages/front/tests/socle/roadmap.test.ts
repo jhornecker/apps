@@ -1,13 +1,15 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, onMounted, ref, watch } from 'vue'
+import CorrespondancesRoadmap from '~/components/roadmap/CorrespondancesRoadmap.vue'
+import RoadmapDependances from '~/components/roadmap/RoadmapDependances.vue'
 import RoadmapSimplifiee from '~/components/roadmap/RoadmapSimplifiee.vue'
 import Page from '~/pages/roadmap.vue'
 import Carte from '~/components/socle/Carte.vue'
 import { creerI18n } from '~/i18n/options'
 import { rubriquesVisibles } from '~/utils/menu'
 import { texteInsight, type InsightApi } from '~/utils/planification'
-import { estVueRoadmap, pourcentMois, pourcentTrimestre, rangeesDesBandes, teintePortefeuille, VUES_ROADMAP, type BarreRoadmapApi, type VueRoadmapApi } from '~/utils/roadmap'
+import { cheminCorrespondance, estVueRoadmap, ordonneePalier, pourcentMois, pourcentTrimestre, rangeesDesBandes, teintePortefeuille, traceCorrespondance, VUES_ROADMAP, type BarreRoadmapApi, type CorrespondanceApi, type VueRoadmapApi } from '~/utils/roadmap'
 
 const i18n = creerI18n()
 const T = ['2027-T1', '2027-T2', '2027-T3', '2027-T4', '2028-T1', '2028-T2', '2028-T3', '2028-T4']
@@ -53,6 +55,44 @@ const vue = (surcharge: Partial<VueRoadmapApi> = {}): VueRoadmapApi => ({
 
 const monter = (composant: object, props: object, global: object = {}) =>
   mount(composant, { props, global: { plugins: [i18n], components: { Carte }, stubs: { IdLink: { props: ['id'], template: '<a class="id">{{ id }}</a>' }, NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' }, Chargement: true, Erreur: true }, ...global } })
+
+const corr = (extra: Partial<CorrespondanceApi> = {}): CorrespondanceApi => ({
+  cle: 'INI-041>INI-009', fournit: 'INI-041', attend: 'INI-009', fournitPortefeuille: 'finance', attendPortefeuille: 'digital', fournitTitre: 'Migration ERP', attendTitre: 'Portail',
+  source: 'INI-009', cible: 'INI-041', nature: 'fin_debut', criticite: 'bloquante', etat: 'non_tenue', niveau: 'rouge', ecartTrimestres: 4, ecartMois: 12, ecartJours: 360, dateTenable: '2028-T3',
+  margeTrimestres: null, margeMois: null, finFournit: '2028-T2', debutAttend: '2027-T3', decision: null, ...extra,
+})
+/** La roadmap du jeu avec ses correspondances : INI-009 (Digital) attend INI-041 (Finance) sans la tenir ; Data attend Finance, tenue. */
+const vueMetro = (surcharge: Partial<VueRoadmapApi> = {}): VueRoadmapApi => {
+  const base = vue()
+  const [digital, finance, data] = base.bandes
+  const enRelation = (b: BarreRoadmapApi, ligneMetro: number): BarreRoadmapApi => ({ ...b, enRelation: true, ligneMetro })
+  return vue({
+    bandes: [
+      { ...(digital as NonNullable<typeof digital>), lignesMetro: 1, barres: (digital?.barres ?? []).map((b) => (b.initiative === 'INI-009' ? enRelation(b, 0) : { ...b, ligneMetro: -1 })) },
+      { ...(finance as NonNullable<typeof finance>), lignesMetro: 2, barres: [...(finance?.barres ?? []).map((b) => enRelation(b, 0)), enRelation(barre('INI-043', '2027-T1', 4, { fin: '2027-T4', origine: 'reglementaire' }), 1)] },
+      { ...(data as NonNullable<typeof data>), lignesMetro: 1, barres: [barre('INI-053', '2028-T3', 1, { pointille: true, enRelation: true, ligneMetro: 0 }), barre('INI-050', '2027-T1', 1, { pointille: true, ligneMetro: -1 })] },
+    ],
+    masquees: 2,
+    correspondances: [
+      corr(),
+      corr({ cle: 'INI-043>INI-053', fournit: 'INI-043', attend: 'INI-053', fournitPortefeuille: 'finance', attendPortefeuille: 'data', fournitTitre: 'IFRS', attendTitre: 'Tableaux', criticite: 'souhaitable', etat: 'tenue', niveau: null, ecartTrimestres: 0, ecartMois: 0, ecartJours: null, dateTenable: null, margeTrimestres: 3, margeMois: 9, finFournit: '2027-T4', debutAttend: '2028-T3' }),
+    ],
+    noeuds: [{ initiative: 'INI-009', correspondances: 1, adherences: 1 }],
+    flux: {
+      portefeuilles: ['digital', 'finance', 'data'],
+      cellules: [{ fournit: 'finance', attend: 'digital', n: 1, nonTenues: 1, tenues: 0 }, { fournit: 'finance', attend: 'data', n: 1, nonTenues: 0, tenues: 1 }],
+      centre: { portefeuille: 'finance', attend: [], attendu: ['data', 'digital'] },
+    },
+    insights: {
+      simplifiee: base.insights.simplifiee,
+      dependances: {
+        bandeau: [{ code: 'correspondances', ton: 'neutre', params: { n: 2 } }, { code: 'correspondances_non_tenues', ton: 'alerte', params: { n: 1, mois: 12 } }, { code: 'noeuds', ton: 'info', params: { n: 1, initiative: 'INI-009', titre: 'Portail' } }],
+        lecture: [{ code: 'noeud', ton: 'alerte', params: { initiative: 'INI-009', titre: 'Portail', correspondances: 1, nonTenues: 1, adherences: 1, portefeuilles: 2 } }, { code: 'flux_centre', ton: 'neutre', params: { portefeuille: 'finance', attend: [], attendu: ['data', 'digital'] } }],
+      },
+    },
+    ...surcharge,
+  })
+}
 
 describe('utilitaires de la roadmap', () => {
   it('rangées des bandes : au moins une par bande, cumulées', () => {
@@ -159,6 +199,127 @@ describe('RoadmapSimplifiee', () => {
   it('rien à afficher : message explicite', () => {
     const v = vue({ bandes: vue().bandes.map((b) => ({ ...b, barres: [], lignes: 0 })) })
     expect(monter(RoadmapSimplifiee, props(v)).text()).toContain('Aucune initiative n\'est placée')
+  })
+})
+
+describe('plan de métro : tracés des correspondances', () => {
+  it('tenue : trait orthogonal de la livraison au démarrage, vert ; non tenue : trait vertical rouge, jamais de flèche qui remonte le temps', () => {
+    const tenue = traceCorrespondance({ cle: 'a', etat: 'tenue', dateTenable: null }, { fin: '2027-T4', ligne: 0 }, { debut: '2028-T3', ligne: 2 }, T)
+    expect(tenue).toMatchObject({ ton: 'vert', x1: 50, x2: 75, ligneFournit: 0, ligneAttend: 2, xTenable: null })
+    expect(cheminCorrespondance(tenue as NonNullable<typeof tenue>)).toBe('M 400 50 V 210 H 600 V 250')
+    const non = traceCorrespondance({ cle: 'b', etat: 'non_tenue', dateTenable: '2028-T3' }, { fin: '2028-T2', ligne: 3 }, { debut: '2027-T3', ligne: 1 }, T)
+    expect(non).toMatchObject({ ton: 'rouge', x1: 75, x2: 25, xTenable: 75 })
+    expect(cheminCorrespondance(non as NonNullable<typeof non>)).toBe('M 600 350 V 150')
+  })
+  it('même rangée : le palier passe sous la ligne ; attendeuse au-dessus : palier en dessous', () => {
+    expect(ordonneePalier({ ligneFournit: 1, ligneAttend: 1 })).toBe(172)
+    expect(ordonneePalier({ ligneFournit: 3, ligneAttend: 1 })).toBe(190)
+    expect(ordonneePalier({ ligneFournit: 0, ligneAttend: 2 })).toBe(210)
+  })
+  it('un tronçon hors fenêtre : aucun tracé ; sans date tenable, le fantôme est près du démarrage', () => {
+    expect(traceCorrespondance({ cle: 'c', etat: 'tenue', dateTenable: null }, { fin: '2031-T1', ligne: 0 }, { debut: '2028-T3', ligne: 1 }, T)).toBeNull()
+    expect(traceCorrespondance({ cle: 'd', etat: 'non_tenue', dateTenable: null }, { fin: '2027-T4', ligne: 0 }, { debut: '2027-T1', ligne: 1 }, T)?.xTenable).toBe(8)
+  })
+})
+
+describe('RoadmapDependances : plan de métro', () => {
+  const props = (v = vueMetro(), toutes = false) => ({ vue: v, toutes, libelleTrimestre: (q: string) => q, libellePortefeuille: (c: string) => (c === 'finance' ? 'Finance' : c === 'data' ? 'Data' : 'Digital') })
+  it('un tronçon par initiative en relation, aux couleurs de son portefeuille ; les autres sont masquées', () => {
+    const w = monter(RoadmapDependances, props())
+    expect(w.findAll('.troncon').map((x) => x.attributes('data-initiative'))).toEqual(['INI-009', 'INI-041', 'INI-043', 'INI-053'])
+    expect(w.find('[data-initiative="INI-009"]').classes()).toContain('portefeuille--1')
+    expect(w.find('[data-initiative="INI-041"]').classes()).toContain('portefeuille--2')
+    expect(w.find('[data-initiative="INI-053"]').classes()).toContain('portefeuille--3')
+    expect(w.find('[data-initiative="INI-053"]').classes()).toContain('pointille')
+  })
+  it('« afficher » montre tout, sur les rangées de la vue simplifiée', () => {
+    const w = monter(RoadmapDependances, props(vueMetro(), true))
+    expect(w.findAll('.troncon').length).toBeGreaterThan(4)
+  })
+  it('correspondance non tenue : trait rouge, ruban d\'écart, cercle fantôme et date tenable ; aucune flèche', () => {
+    const w = monter(RoadmapDependances, props())
+    expect(w.find('path[data-correspondance="INI-041>INI-009"]').classes()).toContain('rouge')
+    expect(w.find('.ruban').exists()).toBe(true)
+    expect(w.find('.ruban-texte').text()).toBe('écart −12 mois : démarre avant la fin de INI-041')
+    expect(w.find('.fantome').exists()).toBe(true)
+    expect(w.find('.tenable').text()).toBe('tenable : 2028-T3')
+    expect(w.html()).not.toContain('marker-end')
+  })
+  it('correspondance tenue : vert pointillé avec sa marge en mois', () => {
+    const w = monter(RoadmapDependances, props())
+    expect(w.find('path[data-correspondance="INI-043>INI-053"]').classes()).toContain('vert')
+    expect(w.find('.marge').text()).toBe('marge +9 mois')
+  })
+  it('nœud signalé (étiquette et anneau) ; adhérence en puce sous le tronçon', () => {
+    const w = monter(RoadmapDependances, props(vueMetro({ bandes: vueMetro().bandes.map((b) => ({ ...b, barres: b.barres.map((x) => (x.initiative === 'INI-009' ? { ...x, adherences: 1 } : x)) })) })))
+    expect(w.find('.etiquette-noeud').text()).toBe('nœud ×2')
+    expect(w.find('[data-initiative="INI-009"]').classes()).toContain('noeud')
+    expect(w.find('.etiquette-adherence').text()).toContain('adhérence')
+  })
+  it('lecture au clavier : tronçon focalisable avec dates et badges ; lecture seule, aucun geste', async () => {
+    const w = monter(RoadmapDependances, props())
+    const t = w.find('[data-initiative="INI-009"]')
+    expect(t.attributes('tabindex')).toBe('0')
+    expect(t.attributes('aria-label')).toContain('dépendance bloquante non tenue')
+    await t.trigger('keydown', { key: 'ArrowRight' })
+    expect(Object.keys(w.emitted()).filter((k) => !/^(key|click|focus|pointer|mouse)/.test(k))).toEqual([])
+  })
+  it('aucune correspondance : message explicite', () => {
+    const v = vueMetro({ correspondances: [], noeuds: [], bandes: vue().bandes.map((b) => ({ ...b, barres: [] })) })
+    expect(monter(RoadmapDependances, props(v)).text()).toContain('Aucune correspondance entre portefeuilles')
+  })
+})
+
+describe('CorrespondancesRoadmap : liste et matrice des flux', () => {
+  const rolesTest = { etat: ref({ roles: ['architecte'] }), aRole: () => true }
+  beforeEach(() => {
+    vi.stubGlobal('useApi', () => ({ lire: vi.fn(), ecrire: vi.fn() }))
+    vi.stubGlobal('useSession', () => rolesTest)
+    vi.stubGlobal('navigateTo', vi.fn())
+    for (const [n, f] of Object.entries({ computed, ref })) vi.stubGlobal(n, f)
+  })
+  afterEach(() => vi.unstubAllGlobals())
+  const monterCorr = (v = vueMetro()) =>
+    monter(CorrespondancesRoadmap, { vue: v, libellePortefeuille: (c: string) => (c === 'finance' ? 'Finance' : c === 'data' ? 'Data' : 'Digital'), libelleTrimestre: (q: string) => q, phraseCentre: v.insights.dependances.lecture.find((i) => i.code === 'flux_centre') ?? null }, { stubs: { IdLink: { props: ['id', 'titre'], template: '<a class="id">{{ id }} {{ titre }}</a>' } } })
+  it('une ligne par correspondance : fournit, attend, nature, écart', () => {
+    const w = monterCorr()
+    const lignes = w.findAll('tbody tr').filter((r) => r.classes().includes('ligne'))
+    expect(lignes).toHaveLength(2)
+    expect(lignes[0]?.text()).toContain('INI-041 Migration ERP')
+    expect(lignes[0]?.text()).toContain('INI-009 Portail')
+    expect(lignes[0]?.text()).toContain('Fin → début · Bloquante')
+    expect(lignes[0]?.text()).toContain('−12 mois')
+    expect(lignes[1]?.text()).toContain('+9 mois')
+    expect(lignes[1]?.text()).toContain('Souhaitable')
+  })
+  it('« Proposer un arbitrage » seulement pour une correspondance non tenue, avec les deux initiatives et l\'écart en jours', async () => {
+    const ecrire = vi.fn(async () => ({ decision: { id: 'DEC-009' }, corps: 'vide' }))
+    vi.stubGlobal('useApi', () => ({ lire: vi.fn(), ecrire }))
+    const w = monterCorr()
+    const boutons = w.findAll('button').filter((b) => b.text() === 'Proposer un arbitrage')
+    expect(boutons).toHaveLength(1)
+    await boutons[0]?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/proposerArbitrage', 'POST', { nature: 'dependance_non_tenue', initiatives: ['INI-009', 'INI-041'], ecartJours: 360, portefeuille: 'digital' })
+  })
+  it('un lecteur ne voit pas « Proposer un arbitrage »', () => {
+    vi.stubGlobal('useSession', () => ({ etat: ref({ roles: ['lecteur'] }), aRole: () => false }))
+    expect(monterCorr().text()).not.toContain('Proposer un arbitrage')
+  })
+  it('matrice des flux : qui fournit en ligne, qui attend en colonne, rouge si non tenue, vert si tenue, et la phrase du centre', () => {
+    const w = monterCorr()
+    const lignes = w.findAll('.flux tbody tr').map((r) => r.findAll('th, td').map((c) => c.text()))
+    expect(lignes).toEqual([['Digital', '—', '0', '0'], ['Finance', '1 ✕', '—', '1 ✓'], ['Data', '0', '0', '—']])
+    expect(w.findAll('.flux td.rouge')).toHaveLength(1)
+    expect(w.findAll('.flux td.vert')).toHaveLength(1)
+    expect(w.find('.centre').text()).toBe('Finance est attendu par Data, Digital.')
+  })
+  it('sans correspondance : message, matrice vide', () => {
+    const base = vueMetro()
+    const v = vueMetro({ correspondances: [], flux: { portefeuilles: ['digital'], cellules: [], centre: null }, insights: { ...base.insights, dependances: { bandeau: [], lecture: [] } } })
+    const w = monterCorr(v)
+    expect(w.text()).toContain('Aucune correspondance entre portefeuilles.')
+    expect(w.find('.centre').exists()).toBe(false)
   })
 })
 
@@ -276,7 +437,36 @@ describe('page de la roadmap', () => {
     const w = monter(Page, {})
     await flushPromises()
     expect(w.text()).not.toMatch(/capacit|squad|plafond|nominal/i)
-    expect(w.find('[role="radio"]').exists()).toBe(false)
+    expect(w.findAll('[role="radio"]').map((b) => b.text())).toEqual(['Simplifiée', 'Dépendances'])
+  })
+  it('bascule vers la vue dépendances : plan de métro, correspondances, matrice, « afficher » ; la vue est dans l\'URL', async () => {
+    vi.stubGlobal('useSession', () => ({ etat: ref({ roles }), aRole: (...r: string[]) => r.some((x) => roles.includes(x)) }))
+    courante = vueMetro()
+    const w = monter(Page, {})
+    await flushPromises()
+    expect(w.findAll('.troncon')).toHaveLength(0)
+    expect(w.findAll('[role="radio"]').map((b) => b.text())).toEqual(['Simplifiée', 'Dépendances'])
+    await w.findAll('[role="radio"]')[1]?.trigger('click')
+    await flushPromises()
+    expect(w.findAll('.troncon')).toHaveLength(4)
+    expect(w.text()).toContain('2 correspondances entre portefeuilles')
+    expect(w.text()).toContain('1 non tenue · cumul 12 mois d\'écart')
+    expect(w.text()).toContain('2 initiatives sans dépendance masquées')
+    expect(w.text()).toContain('Lecture des dépendances')
+    expect(w.text()).toContain('Flux entre portefeuilles')
+    expect(w.text()).not.toContain('Lecture de la roadmap')
+    await w.find('.lien').trigger('click')
+    await flushPromises()
+    expect(w.findAll('.troncon').length).toBeGreaterThan(4)
+    expect(w.find('.lien').text()).toBe('masquer')
+  })
+  it('vue demandée par l\'URL', async () => {
+    requete = { vue: 'dependances' }
+    vi.stubGlobal('useSession', () => ({ etat: ref({ roles }), aRole: () => true }))
+    courante = vueMetro()
+    const w = monter(Page, {})
+    await flushPromises()
+    expect(w.findAll('.troncon')).toHaveLength(4)
   })
   it('erreur de lecture : l\'écran d\'erreur, jamais une page vide', async () => {
     lire.mockRejectedValue(new Error('x'))
