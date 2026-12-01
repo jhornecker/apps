@@ -76,7 +76,6 @@ onBeforeUnmount(() => globalThis.window.removeEventListener('keydown', surTouche
       v-if="chat.ouvert.value"
       id="panneau-chat"
       class="panneau"
-      role="region"
       :aria-label="t('chat.region')"
     >
       <header class="entete">

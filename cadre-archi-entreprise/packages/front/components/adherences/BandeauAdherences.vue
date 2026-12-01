@@ -11,7 +11,6 @@ const { t } = useI18n()
   <Carte :titre="t('adherences.lecture')">
     <ul
       class="bandeau"
-      role="list"
     >
       <li>
         <Pill
@@ -56,7 +55,6 @@ const { t } = useI18n()
     <h3>{{ t('adherences.legende') }}</h3>
     <ul
       class="legende"
-      role="list"
     >
       <li><span class="fleche pleine">{{ t('adherences.fleche') }}</span> {{ t('adherences.legende_fleche_pleine') }}</li>
       <li><span class="fleche pointillee">{{ t('adherences.fleche') }}</span> {{ t('adherences.legende_fleche_pointillee') }}</li>

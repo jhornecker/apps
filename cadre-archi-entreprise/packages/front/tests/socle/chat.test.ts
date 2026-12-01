@@ -348,7 +348,7 @@ describe('PanneauChat', () => {
     const w = await monter()
     await w.find('button.barre').trigger('click')
     await flushPromises()
-    expect(w.find('#panneau-chat').attributes('role')).toBe('region')
+    expect(w.find('section#panneau-chat[aria-label]').exists()).toBe(true)
     expect(w.find('.barre').attributes('aria-expanded')).toBe('true')
     const log = w.find('[role=log]')
     expect(log.attributes('aria-live')).toBe('polite')
