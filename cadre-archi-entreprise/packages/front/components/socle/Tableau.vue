@@ -154,7 +154,7 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
   width: 100%;
   max-width: 20rem;
   padding: 0.4rem 0.7rem;
-  border: 1px solid var(--bordure);
+  border: 1px solid var(--bordure-controle);
   border-radius: var(--rayon-petit);
   background: var(--surface);
   color: var(--texte);

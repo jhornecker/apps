@@ -23,6 +23,8 @@
   --tableau-zebre: #fafbfd;
   --tableau-survol: #eef3ff;
   --bordure-forte: #c5ccd9;
+  /* Contour des contrôles (boutons, sélecteurs, champs) : au moins 3:1 sur la surface (WCAG 1.4.11), vérifié thème par thème. */
+  --bordure-controle: #7d8798;
   --duree-effet: 150ms;
   --barre-hauteur: 4rem;
   /* Couleurs de statut : définies ici seulement, identiques dans tous les thèmes (spec : « couleur fixe partout »). */
@@ -70,7 +72,7 @@ table.tableau-lisible { width: 100%; border-collapse: collapse; }
   padding: 0.45rem 0.85rem;
   color: var(--texte);
   background: var(--surface);
-  border: 1px solid var(--bordure-forte);
+  border: 1px solid var(--bordure-controle);
   border-radius: var(--rayon);
 }
 .bouton { font-weight: 500; cursor: pointer; transition: background-color var(--duree-effet) ease, border-color var(--duree-effet) ease, transform var(--duree-effet) ease; }

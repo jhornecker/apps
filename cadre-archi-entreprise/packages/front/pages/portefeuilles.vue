@@ -228,6 +228,6 @@ definirEcran({ titre: t('portefeuilles.page.titre') })
 .alerte { margin: 0.75rem 0 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
 .formulaire { display: grid; gap: 0.75rem; max-width: 28rem; }
 .formulaire label { display: grid; gap: 0.25rem; }
-.formulaire input { font: inherit; padding: 0.4rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
+.formulaire input { font: inherit; padding: 0.4rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon); }
 .actions { display: flex; gap: 0.75rem; }
 </style>
