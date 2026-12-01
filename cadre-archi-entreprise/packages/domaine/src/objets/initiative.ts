@@ -4,6 +4,7 @@ import { DateSouhaitee, Echeance } from '../temps.ts'
 import { CodeParametre } from '../portefeuilles.ts'
 import { LotInitiative } from '../lots.ts'
 import { champsValidation } from '../validation.ts'
+import { champsCapaciteInitiative } from '../capacite.ts'
 import { Priorite, Rang, Wsjf } from '../priorisation.ts'
 import { champsCommuns, Personne } from './commun.ts'
 
@@ -123,6 +124,8 @@ export const Initiative = z.strictObject({
   compteurLots: z.number().int().min(0).default(0),
   /** Cycle de validation, portes A et B et complexité (L4-E10, ADR projet « cycle de validation, portes et avis »). */
   ...champsValidation,
+  /** Taille, charge, confiance, % d'accompagnement et surcharges transverses (extension Capacité, L5-E01, ADR projet « Capacité »). */
+  ...champsCapaciteInitiative,
   ...champsCommuns,
 })
 export type Initiative = z.infer<typeof Initiative>

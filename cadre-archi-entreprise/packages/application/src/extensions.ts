@@ -6,9 +6,9 @@ export type DepsExtensions = { readonly extensions?: readonly Extension[] | unde
 export const extensionsActives = (deps: DepsExtensions): readonly Extension[] => deps.extensions ?? EXTENSIONS_PAR_DEFAUT
 
 /** RG-DEC-02 : un type de décision réservé à une extension inactive n'existe pas (`extension_inactive`). */
-export const typeDecisionPermis = (deps: DepsExtensions, type: TypeDecision): Result<TypeDecision, { readonly code: 'extension_inactive'; readonly extension: Extension }> =>
+export const typeDecisionPermis = (deps: DepsExtensions, type: TypeDecision): Result<TypeDecision, { readonly code: 'extension_inactive'; readonly extension: 'architecture' }> =>
   typesDecisionDisponibles(extensionsActives(deps)).includes(type) ? ok(type) : err({ code: 'extension_inactive', extension: 'architecture' })
 
 /** RG-DEC-02 : idem pour un type d'instance (`revue_architecture`). */
-export const typeInstancePermis = (deps: DepsExtensions, type: TypeInstance): Result<TypeInstance, { readonly code: 'extension_inactive'; readonly extension: Extension }> =>
+export const typeInstancePermis = (deps: DepsExtensions, type: TypeInstance): Result<TypeInstance, { readonly code: 'extension_inactive'; readonly extension: 'architecture' }> =>
   typesInstanceDisponibles(extensionsActives(deps)).includes(type) ? ok(type) : err({ code: 'extension_inactive', extension: 'architecture' })

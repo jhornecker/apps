@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { AppId, LotIniId, type IniId } from './id.ts'
 import { attributsDependance, CibleDependance, livrableAttenduManquant } from './dependances.ts'
 import { err, ok, type Result } from './result.ts'
+import { champsChargeLot } from './capacite.ts'
 import type { ErreurMetier } from './erreur.ts'
 
 // Lot d'initiative : tranche livrable adressable (`INI-009-L1`, `LotIniId`), rangée dans le fichier de l'initiative (aucun fichier propre).
@@ -29,6 +30,8 @@ export const LotInitiative = z.strictObject({
   statut: StatutLot,
   livrables: z.string().trim().min(1).max(2000).nullable().default(null),
   liens: z.array(LienLot).max(50).default([]),
+  /** Taille, charge et confiance (extension Capacité, L5-E01). */
+  ...champsChargeLot,
 })
 export type LotInitiative = z.infer<typeof LotInitiative>
 

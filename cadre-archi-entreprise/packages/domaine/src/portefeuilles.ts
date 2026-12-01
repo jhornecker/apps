@@ -4,6 +4,7 @@ import { CodeParametre } from './codes.ts'
 import { ParametrageValidation } from './parametrage-validation.ts'
 import { ParametrageAdherences } from './adherences.ts'
 import { PLAFOND_P1_PAR_DEFAUT } from './priorisation.ts'
+import { champsCapacitePortefeuille, EquipeTransverse, ParametresCaf } from './capacite.ts'
 
 export { CodeParametre }
 
@@ -18,12 +19,15 @@ export const Portefeuille = z.object({
   /** Instance qui arbitre : un ID d'instance (`INS-NN`), résolu en lien à la lecture (`lirePortefeuilles`) ; tout autre texte est affiché tel quel. */
   instance: z.string().trim().min(1).max(40).nullable().default(null),
   plafondP1: z.number().int().min(0).nullable().default(null),
+  /** Extension Capacité (L5-E01) : enveloppe de squads, gabarits, % d'accompagnement par défaut. Jamais rendus tant qu'elle est inactive. */
+  ...champsCapacitePortefeuille,
 })
 export type Portefeuille = z.infer<typeof Portefeuille>
 
 /**
- * Paramétrage de `parametrage/portefeuilles.yaml`. Les clés de l'extension Capacité (`enveloppe_squads`, `gabarits`,
- * `parametres_caf`, `equipes_transverses`, `tailles_jh`…) sont tolérées et **ignorées** : ce schéma ne les retient pas.
+ * Paramétrage de `parametrage/portefeuilles.yaml`. Les clés de l'extension Capacité (`parametres_caf`, `equipes_transverses`, et par
+ * portefeuille `enveloppe_squads`, `gabarits`, `accompagnement_pct`) sont lues (L5-E01) mais **jamais exposées** tant que l'extension
+ * est inactive (`lirePortefeuilles`).
  */
 export const ParametragePortefeuilles = z
   .object({
@@ -38,6 +42,9 @@ export const ParametragePortefeuilles = z
     portes: ParametrageValidation.shape.portes,
     /** Adhérences (L4-E03) : seuil de proposition, poids des signaux, poids de `meme_application` sans recouvrement. */
     adherences: ParametrageAdherences.prefault({}),
+    /** Extension Capacité : paramètres de dimensionnement globaux et équipes transverses. */
+    parametresCaf: ParametresCaf.prefault({}),
+    equipesTransverses: z.array(EquipeTransverse).max(30).default([]),
   })
   .superRefine((p, ctx) => {
     if (new Set(p.origines).size !== p.origines.length) ctx.addIssue({ code: 'custom', path: ['origines'], message: 'code_en_double' })

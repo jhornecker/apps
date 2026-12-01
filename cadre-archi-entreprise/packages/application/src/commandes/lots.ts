@@ -87,7 +87,7 @@ export const ajouterLotSousVerrou = async (
   if (!final.ok) return final
   const i = lue.valeur
   const lot: LotInitiative = {
-    id: idLotSuivant(i), titre: saisie.titre, statut: saisie.statut ?? statutInitialLot(i), livrables: saisie.livrables ?? null, liens: [...(saisie.liens ?? [])],
+    id: idLotSuivant(i), titre: saisie.titre, statut: saisie.statut ?? statutInitialLot(i), livrables: saisie.livrables ?? null, liens: [...(saisie.liens ?? [])], taille: null, chargeJh: null, confiance: null,
   }
   const prepare = await preparer(deps, { ...i, lots: [...i.lots, lot], compteurLots: i.compteurLots + 1 }, utilisateur.id)
   if (!prepare.ok) return prepare
