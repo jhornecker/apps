@@ -8,7 +8,7 @@ import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { exigerCapacite } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, type DepsRequete } from './commun.ts'
-import { contexteCapacite, SchemaHypotheses, type Hypotheses } from './capacite-contexte.ts'
+import { contexteCapacite, SchemaHypotheses } from './capacite-contexte.ts'
 import type { DepsPortefeuilles } from './portefeuilles.ts'
 import { PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT } from '@cadre/domaine'
 
@@ -106,7 +106,8 @@ export type CapaciteScenario = {
 }
 
 const EntreeCapacite = z.strictObject({ scenario: ScnId, annee: z.number().int().min(2000).max(2100).optional(), hypotheses: SchemaHypotheses.optional() })
-export type EntreeLireCapacite = { scenario: string; annee?: number | undefined; hypotheses?: Hypotheses | undefined }
+/** `hypotheses` : transitoires, validées par `SchemaHypotheses` dans le use case (entrée non fiable). */
+export type EntreeLireCapacite = { scenario: string; annee?: number | undefined; hypotheses?: unknown }
 
 /**
  * Capacité d'un scénario : besoin en dev par trimestre, capacité (nominale, étendue), verdict « ça rentre ? » avec ses propositions

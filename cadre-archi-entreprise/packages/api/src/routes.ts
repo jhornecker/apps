@@ -80,7 +80,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'ajouterSquadScenario', strict({ id: ScnId, squad }), sortieObjet, (c, e) => c.ajouterSquadScenario(e))
   commande(serveur, deps, 'retirerSquadScenario', strict({ id: ScnId, code: z.string().max(20) }), sortieObjet, (c, e) => c.retirerSquadScenario(e))
   // Bac à sable : les hypothèses (JSON) sont transitoires, validées par zod dans le use case, jamais écrites
-  commande(serveur, deps, 'lireCapacite', strict({ scenario: ScnId, annee: optionnel(z.number().int().min(2000).max(2100)), hypotheses: optionnel(z.unknown()) }), SortieCapaciteScenario, (c, e) => c.lireCapacite({ scenario: e.scenario, annee: e.annee, hypotheses: e.hypotheses as never }))
+  commande(serveur, deps, 'lireCapacite', strict({ scenario: ScnId, annee: optionnel(z.number().int().min(2000).max(2100)), hypotheses: optionnel(z.record(z.string(), z.unknown())) }), SortieCapaciteScenario, (c, e) => c.lireCapacite(e))
   lecture(serveur, deps, '/capacite/:scenario', z.object({ scenario: ScnId, annee: optionnel(z.coerce.number().int()) }), SortieCapaciteScenario, (c, e) => c.lireCapacite({ scenario: e.scenario, annee: e.annee }))
 
   // Dépendances (L4-E02) : déclarées par l'architecte ou le porteur ; les alertes sont calculées à la lecture, rien ne bloque (sauf l'auto-dépendance)
