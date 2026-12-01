@@ -26,6 +26,16 @@ describe('lireMatriceAdherences (L4-E03-F03)', () => {
     expect(r.valeur.bandeau.plusAdherentes).toEqual([{ id: 'INI-001', titre: 'Initiative INI-001', score: 7 }, { id: 'INI-002', titre: 'Initiative INI-002', score: 7 }, { id: 'INI-003', titre: 'Initiative INI-003', score: 4 }, { id: 'INI-004', titre: 'Initiative INI-004', score: 4 }])
     expect(r.valeur).toMatchObject({ filtreObligatoire: false, total: 4, seuil: 4, portefeuilles: ['digital', 'finance'], origines: ['metier', 'technique'] })
   })
+  it('ordonne par priorité et rang dans le portefeuille ; le filtre de priorités réduit la matrice (aux P1)', async () => {
+    const m = monde()
+    await decor(m)
+    await m.poser(ini('INI-003', { liens: [touche('APP-002')], priorite: 'p1', rang: 1 }), ini('INI-004', { liens: [touche('APP-002')], origine: 'technique', priorite: 'p1' }))
+    const r = await lireMatriceAdherences(m.deps)()
+    expect(r.ok && r.valeur.initiatives.map((i) => [i.id, i.priorite, i.rang])).toEqual([['INI-003', 'p1', 1], ['INI-004', 'p1', null], ['INI-001', 'p3', null], ['INI-002', 'p3', null]])
+    const p1 = await lireMatriceAdherences(m.deps)({ priorites: ['p1'] })
+    expect(p1.ok && p1.valeur.initiatives.map((i) => i.id)).toEqual(['INI-003', 'INI-004'])
+    expect(p1.ok && p1.valeur.total).toBe(4)
+  })
   it('un conflit qualifié est ouvert tant que sa décision n\'est pas tranchée', async () => {
     const m = monde()
     await decor(m)

@@ -1,5 +1,5 @@
 import {
-  conflitOuvert, err, filtreObligatoire, indexDe, ok, ordreMatrice, plusAdherentes, scoresCumules, SEUIL_FILTRE_OBLIGATOIRE, CodeParametre, StatutInitiative,
+  conflitOuvert, err, filtreObligatoire, indexDe, ok, ordreMatrice, plusAdherentes, scoresCumules, SEUIL_FILTRE_OBLIGATOIRE, CodeParametre, Priorite, StatutInitiative,
   type Periode, type Result, type StatutLot,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -15,6 +15,9 @@ export type InitiativeMatrice = {
   readonly statut: string
   readonly portefeuille: string | null
   readonly origine: string | null
+  /** Priorité et rang en vigueur (L4-E05) : l'ordre de la matrice, puis la pastille de la ligne. */
+  readonly priorite: Priorite
+  readonly rang: number | null
   /** Du début le plus tôt à la fin la plus tardive de ses lots placés dans la composition affichée ; `null` : non placée. */
   readonly periode: Periode | null
   /** Score cumulé de ses adhérences non qualifiées. */
@@ -68,6 +71,8 @@ const Entree = z.strictObject({
   portefeuilles: z.array(CodeParametre).max(100).optional(),
   origines: z.array(CodeParametre).max(100).optional(),
   statuts: z.array(StatutInitiative).max(10).optional(),
+  /** Priorités retenues (L4-E05) ; `['p1']` : la réduction aux P1 que la matrice propose au-delà de la volumétrie. */
+  priorites: z.array(Priorite).max(3).optional(),
 })
 export type EntreeMatriceAdherences = z.input<typeof Entree>
 
@@ -102,7 +107,8 @@ export const lireMatriceAdherences =
       (i) =>
         (filtres.portefeuilles === undefined || filtres.portefeuilles.length === 0 || (i.portefeuille !== null && filtres.portefeuilles.includes(i.portefeuille))) &&
         (filtres.origines === undefined || filtres.origines.length === 0 || (i.origine !== null && filtres.origines.includes(i.origine))) &&
-        (filtres.statuts === undefined || filtres.statuts.length === 0 || filtres.statuts.includes(i.statut)),
+        (filtres.statuts === undefined || filtres.statuts.length === 0 || filtres.statuts.includes(i.statut)) &&
+        (filtres.priorites === undefined || filtres.priorites.length === 0 || filtres.priorites.includes(i.priorite)),
     )
     const ids = new Set(retenues.map((i) => i.id as string))
     const affichees = adherences.filter((r) => ids.has(r.a) && ids.has(r.b))
@@ -122,7 +128,7 @@ export const lireMatriceAdherences =
       const debut = periodes.map((p) => p.debut).sort((x, y) => indexDe(x) - indexDe(y))[0]
       const fins = periodes.map((p) => indexDe(p.debut) + p.duree - 1).sort((x, y) => y - x)[0]
       return {
-        id: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille, origine: i.origine,
+        id: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille, origine: i.origine, priorite: i.priorite, rang: i.rang,
         periode: debut === undefined || fins === undefined ? null : { debut, fin: `${String(Math.floor(fins / 4))}-T${String((fins % 4) + 1)}` },
         scoreCumule: cumules.get(i.id) ?? 0, lots: i.lots.map((l) => ({ id: l.id, titre: l.titre, statut: l.statut })),
       }

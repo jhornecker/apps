@@ -1,5 +1,5 @@
 import {
-  adherencesParInitiative, anneeDeDepart, barresDeBande, chevauchements, CodeParametre, CmpId, correspondances, err, fenetreDe, insightsCorrespondances, insightsRoadmap, JOURS_PAR_TRIMESTRE,
+  adherencesParInitiative, anneeDeDepart, barresDeBande, chevauchements, CodeParametre, CmpId, Priorite, correspondances, err, fenetreDe, insightsCorrespondances, insightsRoadmap, JOURS_PAR_TRIMESTRE,
   losangesDePorte, MATURITES_CHIFFRAGE, maturiteChiffrage, matriceFlux, moisDansFenetre, niveauxNonTenus, noeudsRoadmap, ok, SelectionPortefeuille,
   type Correspondance, type Fenetre, type Initiative, type InfoInitiative, type Insight, type MatriceFlux, type MaturiteChiffrage, type NiveauAlerte, type NoeudRoadmap, type PlacementLot,
   type Result, type SelectionPortefeuille as Selection, type Trimestre, type VuePortefeuille,
@@ -25,6 +25,9 @@ export type BarreRoadmap = {
   readonly titre: string
   readonly origine: string | null
   readonly maturite: MaturiteChiffrage
+  /** Priorité et rang en vigueur (L4-E05) : pastille P1, P2 ou P3 après le titre. */
+  readonly priorite: Priorite
+  readonly rang: number | null
   readonly debut: Trimestre
   readonly duree: number
   readonly fin: Trimestre
@@ -70,7 +73,7 @@ export type VueRoadmapAgregee = {
   /** Ce que chaque portefeuille affiche : la sélection à rejouer (figer un cliché, exporter). */
   readonly selection: readonly Selection[]
   readonly fenetre: Fenetre & { readonly annees: readonly number[] }
-  readonly filtres: { readonly origine: string | null; readonly maturite: MaturiteChiffrage | null }
+  readonly filtres: { readonly origine: string | null; readonly maturite: MaturiteChiffrage | null; readonly priorite: Priorite | null }
   readonly bandes: readonly BandeRoadmap[]
   /** Initiatives affichées / initiatives placées de la roadmap (les filtres n'agissent que sur les barres). */
   readonly affichees: number
@@ -89,6 +92,7 @@ const Entree = z.strictObject({
   annee: z.number().int().min(2000).max(2100).optional(),
   origine: CodeParametre.optional(),
   maturite: z.enum(MATURITES_CHIFFRAGE).optional(),
+  priorite: Priorite.optional(),
 })
 export type EntreeRoadmapVues = z.input<typeof Entree>
 
@@ -105,7 +109,7 @@ const placementsDe = (v: VuePortefeuille): readonly PlacementLot[] => v.placemen
 export const calculerVuesRoadmap = async (deps: DepsCompositions, entree: EntreeRoadmapVues = {}): Promise<Result<VueRoadmapAgregee, ErreurCommande>> => {
   const lu = Entree.safeParse(entree)
   if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
-  const { annee: anneeDemandee, origine, maturite } = lu.data
+  const { annee: anneeDemandee, origine, maturite, priorite } = lu.data
 
   const roadmap = await calculerRoadmap(deps, { selection: lu.data.selection, composition: lu.data.composition })
   if (!roadmap.ok) return roadmap
@@ -140,7 +144,7 @@ export const calculerVuesRoadmap = async (deps: DepsCompositions, entree: Entree
   const retenue = (id: string): boolean => {
     const i = parIni.get(id)
     if (i === undefined) return false
-    return (origine === undefined || (i.origine ?? null) === origine) && (maturite === undefined || maturiteChiffrage(i) === maturite)
+    return (origine === undefined || (i.origine ?? null) === origine) && (maturite === undefined || maturiteChiffrage(i) === maturite) && (priorite === undefined || i.priorite === priorite)
   }
   const bandes: BandeRoadmap[] = vue.portefeuilles.map((p) => {
     const placements = placementsDe(p).filter((x) => retenue(x.lot.replace(/-L\d+$/, '')))
@@ -154,7 +158,7 @@ export const calculerVuesRoadmap = async (deps: DepsCompositions, entree: Entree
         const i = parIni.get(b.initiative)
         if (i === undefined) return []
         return [{
-          initiative: b.initiative, titre: i.titre, origine: i.origine ?? null, maturite: maturiteChiffrage(i),
+          initiative: b.initiative, titre: i.titre, origine: i.origine ?? null, maturite: maturiteChiffrage(i), priorite: i.priorite, rang: i.rang,
           debut: b.debut, duree: b.duree, fin: b.fin, ligne: b.ligne, ligneMetro: ligneMetro.get(b.initiative) ?? -1, horsFenetre: b.horsFenetre,
           pointille: p.source.type === 'souhaite', nonTenu: niveaux.get(b.initiative) ?? null, adherences: adh.get(b.initiative) ?? 0, enRelation: enRelation(b.initiative),
           losanges: losangesDePorte(i).map((l) => ({ ...l, mois: moisDansFenetre(l.date, fenetre) })),
@@ -170,13 +174,13 @@ export const calculerVuesRoadmap = async (deps: DepsCompositions, entree: Entree
   const nonArbitres = vue.portefeuilles.filter((p) => p.source.type === 'souhaite').map((p) => p.portefeuille)
   const arbitres = vue.portefeuilles.filter((p) => p.source.type === 'scenario' && p.source.id === p.elu).map((p) => p.portefeuille)
   const simplifiee = insightsRoadmap({
-    fenetre, portefeuilles: vue.portefeuilles.length, barres: toutes.map((b) => ({ initiative: b.initiative, debut: b.debut, portefeuille: b.portefeuille })),
+    fenetre, portefeuilles: vue.portefeuilles.length, barres: toutes.map((b) => ({ initiative: b.initiative, debut: b.debut, portefeuille: b.portefeuille, priorite: parIni.get(b.initiative)?.priorite })),
     correspondances: cs, infos, nonArbitres, arbitres, adherences: adh,
   })
   const annees = [...new Set([annee - 1, annee, annee + 1, annee + 2, ...debutsTous.map((d) => Number(d.slice(0, 4)))])].sort((a, b) => a - b)
   return ok({
     etat: vue.etat, raisons: vue.raisons, composition: vue.composition, choix: vue.choix, selection,
-    fenetre: { ...fenetre, annees }, filtres: { origine: origine ?? null, maturite: maturite ?? null },
+    fenetre: { ...fenetre, annees }, filtres: { origine: origine ?? null, maturite: maturite ?? null, priorite: priorite ?? null },
     bandes, affichees: affichees.length, total: toutes.length,
     masquees: visiblesMetro.filter((b) => !b.enRelation).length,
     insights: { simplifiee, dependances: insightsCorrespondances(cs, noeuds, flux, infos) },

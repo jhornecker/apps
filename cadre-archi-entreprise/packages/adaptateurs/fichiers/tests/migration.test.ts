@@ -150,7 +150,7 @@ describe('migration : étape initiatives (L4-E01)', () => {
     nettoyages.push(() => rm(racine, { recursive: true, force: true }))
     const r = await migrer(racine, horloge(), SEULEMENT_INITIATIVES)
     expect(r.entrees).toEqual([])
-    expect(ETAPES_MIGRATION.map((e) => e.code)).toEqual(['initiatives', 'decisions_et_instances', 'scenarios_reference', 'validation', 'dependances'])
+    expect(ETAPES_MIGRATION.map((e) => e.code)).toEqual(['initiatives', 'decisions_et_instances', 'scenarios_reference', 'validation', 'dependances', 'priorisation'])
     const autre = await migrer(racine, horloge(), { aBlanc: true, etapes: [{ code: 'test', appliquer: async () => [{ etape: 'test', id: 'X', action: 'renomme', detail: 'a>b' }] }] })
     expect(autre.resume.renomme).toBe(1)
   })
@@ -161,8 +161,8 @@ describe('migration : étape initiatives (L4-E01)', () => {
     await cp(SEEDS, racine, { recursive: true })
     const r = await migrer(racine, horloge())
     expect(r.resume.modifie).toBe(0)
-    // Dix initiatives, trois portefeuilles qui ont déjà leur scénario élu, dix initiatives au cycle de validation, dix initiatives aux dépendances déjà explicites ; quatre initiatives avancées sans décision de porte.
-    expect(r.resume.ignore).toBe(33)
+    // Dix initiatives, trois portefeuilles qui ont déjà leur scénario élu, dix initiatives au cycle de validation, dix initiatives aux dépendances déjà explicites, dix à la priorité déjà explicite ; quatre initiatives avancées sans décision de porte.
+    expect(r.resume.ignore).toBe(43)
     expect(r.resume.a_saisir).toBe(6)
   })
 })
@@ -523,6 +523,56 @@ describe('migration : étape dépendances (L4-E02)', () => {
     const racine = await referentiel({ 'INI-001.md': AVEC_LIENS('INI-001', '', LOTS_ANCIENS), 'INI-002.md': 'pas un en-tête\n' })
     const avant = await lire(racine, 'INI-001.md')
     const r = await migrer(racine, horloge(), { ...SEULEMENT_DEPENDANCES, aBlanc: true })
+    expect(ids(r, 'modifie')).toEqual(['INI-001'])
+    expect(ids(r, 'erreur')).toEqual(['INI-002'])
+    expect(await lire(racine, 'INI-001.md')).toBe(avant)
+    expect(r.fichierJournal).toBeNull()
+  })
+})
+
+const SEULEMENT_PRIORISATION = { etapes: ETAPES_MIGRATION.filter((e) => e.code === 'priorisation') }
+const AVEC_PRIORITE = (id: string, extra = ''): string => ENTETE(id, `portefeuille: digital\norigine: metier\ndate_souhaitee: null\nlots: []\ncompteur_lots: 0\n${extra}`)
+
+describe('migration : étape priorisation (L4-E05)', () => {
+  it('ajoute priorité p3, rang et notes WSJF nuls, sans rien inventer ; un fichier déjà migré est ignoré', async () => {
+    const racine = await referentiel({ 'INI-001.md': AVEC_PRIORITE('INI-001'), 'INI-002.md': AVEC_PRIORITE('INI-002', 'priorite: p1\nrang: 3\nwsjf: null\n') })
+    const r = await migrer(racine, horloge(), SEULEMENT_PRIORISATION)
+    expect(r.entrees).toEqual([
+      { etape: 'priorisation', id: 'INI-001', action: 'modifie', detail: 'priorite:p3 cles_ajoutees:priorite,rang,wsjf' },
+      { etape: 'priorisation', id: 'INI-002', action: 'ignore', detail: 'deja_migree' },
+    ])
+    const texte = await lire(racine, 'INI-001.md')
+    expect(texte).toContain('priorite: p3')
+    expect(texte).toContain('rang: null')
+    expect(texte).toContain('Corps de INI-001')
+    expect(await lire(racine, 'INI-002.md')).toContain('rang: 3')
+  })
+
+  it('idempotente, et jamais d\'écrasement d\'une priorité ou d\'un rang saisis', async () => {
+    const racine = await referentiel({ 'INI-001.md': AVEC_PRIORITE('INI-001', 'priorite: p1\nrang: 2\n') })
+    const premier = await migrer(racine, horloge(), SEULEMENT_PRIORISATION)
+    expect(premier.entrees.filter((e) => e.action === 'modifie')).toHaveLength(1)
+    expect(await lire(racine, 'INI-001.md')).toMatch(/priorite: p1[\s\S]*rang: 2/)
+    const apres = await lire(racine, 'INI-001.md')
+    const second = await migrer(racine, horloge(), SEULEMENT_PRIORISATION)
+    expect(second.entrees.filter((e) => e.action === 'modifie')).toEqual([])
+    expect(await lire(racine, 'INI-001.md')).toBe(apres)
+  })
+
+  it('signale « à saisir » un rang porté par une non-P1 ; une P1 sans rang est un état normal', async () => {
+    const racine = await referentiel({
+      'INI-001.md': AVEC_PRIORITE('INI-001', 'priorite: p1\nrang: null\nwsjf: null\n'),
+      'INI-002.md': AVEC_PRIORITE('INI-002', 'priorite: p2\nrang: 4\nwsjf: null\n'),
+      'INI-003.md': AVEC_PRIORITE('INI-003', 'priorite: p1\nrang: null\nwsjf: null\n').replace('statut: brouillon', 'statut: cloturee'),
+    })
+    const r = await migrer(racine, horloge(), SEULEMENT_PRIORISATION)
+    expect(r.entrees.filter((e) => e.action === 'a_saisir').map((e) => [e.id, e.detail])).toEqual([['INI-002', 'rang_hors_p1']])
+  })
+
+  it('à blanc : le rapport dit ce qui serait changé, rien n\'est écrit ; un fichier illisible reste intact', async () => {
+    const racine = await referentiel({ 'INI-001.md': AVEC_PRIORITE('INI-001'), 'INI-002.md': 'pas un en-tête\n' })
+    const avant = await lire(racine, 'INI-001.md')
+    const r = await migrer(racine, horloge(), { ...SEULEMENT_PRIORISATION, aBlanc: true })
     expect(ids(r, 'modifie')).toEqual(['INI-001'])
     expect(ids(r, 'erreur')).toEqual(['INI-002'])
     expect(await lire(racine, 'INI-001.md')).toBe(avant)
