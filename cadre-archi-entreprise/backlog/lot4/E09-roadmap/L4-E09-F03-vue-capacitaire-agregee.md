@@ -1,5 +1,7 @@
 # L4-E09-F03 · Vue capacitaire agrégée
 
+> **Reportée au lot 5, après L5-E01-F02** (moteur de besoin) et l'extension Capacité : non implémentée par l'epic L4-E09. Garantie livrée par L4-E09 : une extension Capacité inactive ne laisse aucune trace à l'écran (le sélecteur de vue n'offre que « Simplifiée » et « Dépendances », l'export ne produit aucune diapositive de capacité, la lecture ne porte aucune clé de capacité : tests automatisés). Quand elle sera réalisée, elle s'ajoutera comme troisième vue du sélecteur de la page `/roadmap` (`VUES_ROADMAP`), derrière `useExtensions().active('capacite')`, et à l'export pptx.
+
 **Epic** : L4-E09 · Roadmap  
 **Lot** : Lot 4 · Roadmap  
 **Périmètre** : Cœur (F03 : extension Capacité)  
@@ -32,6 +34,7 @@ _À compléter par l'agent `refinement`._
 
 ## Questions ouvertes
 
+- Hypothèse de passe L4-E09 : ne pas inventer de modèle de capacité avant L5-E01-F02 ; rien n'est affiché sans l'extension.
 1. Maquette 09 marquée « à revoir » ; défaut retenu : courbe par portefeuille, la vue par projet est reportée.
 
 ## Définition de terminé
