@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { CodeParametre } from './codes.ts'
 import { ParametrageValidation } from './parametrage-validation.ts'
+import { ParametrageAdherences } from './adherences.ts'
 
 export { CodeParametre }
 
@@ -32,6 +33,8 @@ export const ParametragePortefeuilles = z
     /** Cycle de validation (L4-E10) : complexités et portes A et B (noms, attendus, issues, instance, prérequis). */
     complexites: ParametrageValidation.shape.complexites,
     portes: ParametrageValidation.shape.portes,
+    /** Adhérences (L4-E03) : seuil de proposition, poids des signaux, poids de `meme_application` sans recouvrement. */
+    adherences: ParametrageAdherences.prefault({}),
   })
   .superRefine((p, ctx) => {
     if (new Set(p.origines).size !== p.origines.length) ctx.addIssue({ code: 'custom', path: ['origines'], message: 'code_en_double' })

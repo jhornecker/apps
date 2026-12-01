@@ -2,6 +2,7 @@ import { err, ok, type Result } from './result.ts'
 import type { ErreurMetier } from './erreur.ts'
 import { LotIniId, ObjetId, typeDepuisId, type TypeObjet } from './id.ts'
 import { livrableAttenduManquant } from './dependances.ts'
+import { comparerIds } from './adherences.ts'
 import type { Lien } from './liens.ts'
 import type { Objet } from './objets/index.ts'
 import { ClassementTime, StatutApplication } from './objets/application.ts'
@@ -35,6 +36,7 @@ export const COUPLES = [
   ['initiative', 'depend_de', 'initiative'],
   ['initiative', 'depend_de', 'decision'],
   ['decision', 'deroge', 'initiative'],
+  ['initiative', 'adherence', 'initiative'],
   ['instance', 'traite', 'initiative'],
 ] as const satisfies ReadonlyArray<readonly [TypeObjet, Lien['type'], TypeObjet]>
 
@@ -64,7 +66,7 @@ export const valeurModifieValide = (champ: 'time' | 'statut', valeur: string): b
   (champ === 'time' ? ClassementTime : StatutApplication).safeParse(valeur).success
 
 /** Attributs facultatifs au schéma, requis ou interdits selon le couple (ADR projet « liens des capacités »). */
-const erreursAttributs = (sourceType: TypeObjet, lien: Lien): readonly ErreurMetier[] => {
+const erreursAttributs = (sourceType: TypeObjet, lien: Lien, sourceId: string): readonly ErreurMetier[] => {
   const err1 = (chemin: string, detail: 'requis' | 'interdit'): ErreurMetier => ({ code: 'validation', chemin, detail })
   if (lien.type === 'vise') {
     const requis = sourceType === 'initiative'
@@ -77,6 +79,8 @@ const erreursAttributs = (sourceType: TypeObjet, lien: Lien): readonly ErreurMet
     if (!requis && lien.couverture !== null) return [err1('lien.couverture', 'interdit')]
   }
   if (lien.type === 'depend_de' && livrableAttenduManquant(lien)) return [err1('lien.livrableAttendu', 'requis')]
+  // Une adhérence se range dans l'initiative de plus petit ID : l'autre sens est refusé (ADR projet « adhérences »).
+  if (lien.type === 'adherence' && comparerIds(sourceId, lien.cible) >= 0) return [{ code: 'validation', chemin: 'lien.cible', detail: 'adherence_sens_invalide' }]
   return []
 }
 
@@ -93,7 +97,7 @@ export const erreursLiens = (objet: Pick<Objet, 'id' | 'type' | 'liens'>): reado
     if (lien.type === 'modifie' && lien.valeur !== null && !valeurModifieValide(lien.champ, lien.valeur)) {
       erreurs.push({ code: 'validation', chemin: 'lien.valeur', detail: 'valeur_invalide' })
     }
-    erreurs.push(...erreursAttributs(objet.type, lien))
+    erreurs.push(...erreursAttributs(objet.type, lien, objet.id))
     const cle = `${lien.type}>${lien.cible}`
     if (vus.has(cle)) erreurs.push({ code: 'lien_en_double', lien: lien.type, cible: lien.cible })
     vus.add(cle)

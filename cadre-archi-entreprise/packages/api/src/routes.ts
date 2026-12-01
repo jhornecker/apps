@@ -22,7 +22,7 @@ import { corpsErreur, statutHttp } from './erreurs.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import { enregistrerRoutesChat } from './chat.ts'
 import { limiteStricte } from './limite.ts'
-import { SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieScenarios, SortieVueScenario, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieScenarios, SortieVueScenario, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -84,6 +84,9 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'preparerDossierPorte', strict({ initiative: IniId, porte: CodePorte }), z.object({ degrade: z.boolean(), version: z.number().int(), piece: PieceJointe }), (c, e) => c.preparerDossierPorte(e), { bodyLimit: 16 * 1024 })
   commande(serveur, deps, 'marquerInitiativeLivree', strict({ id: IniId }), sortieObjet, (c, e) => c.marquerInitiativeLivree(e))
 
+  // Adhérences (L4-E03)
+  lecture(serveur, deps, '/adherences', z.object({ parmi: optionnel(IniId) }), SortieAdherences, (c, e) => c.lireAdherences(e))
+  lecture(serveur, deps, '/adherences/parametrage', z.object({}), SortieParametrageAdherences, (c) => c.lireParametrageAdherences())
   // Scénarios (L4-E08) : placements des lots d'un portefeuille, élection par une décision de planification
   commande(serveur, deps, 'creerScenario', strict({
     portefeuille: CodeParametre, titre: z.string().max(200), mode: optionnel(z.enum(['vide', 'souhaitees', 'copie'])), copieDe: optionnel(ScnId), corps: optionnel(z.string().max(100_000)),

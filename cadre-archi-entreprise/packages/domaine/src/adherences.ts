@@ -1,0 +1,297 @@
+import { z } from 'zod'
+import { DecisionId, type IniId } from './id.ts'
+import { indexDe, periodeDe, type Placement } from './consolidation.ts'
+import type { Extension } from './decisions.ts'
+import type { Lien } from './liens.ts'
+import type { LotInitiative } from './lots.ts'
+import { DateIso } from './temps.ts'
+
+/**
+ * Adhérences détectées (spec-roadmap › Adhérences détectées ; RG-ADH-01 à RG-ADH-03 ; ADR projet « adhérences ») : fonctions **pures et
+ * déterministes**, sans lecture ni écriture. Une adhérence non qualifiée n'est jamais stockée : elle est recalculée à chaque appel.
+ */
+
+export const SIGNAUX_ADHERENCE = ['meme_application', 'decommission_croisee', 'meme_gap', 'meme_regle_en_ecart', 'meme_capacite', 'meme_equipe'] as const
+export const SignalAdherence = z.enum(SIGNAUX_ADHERENCE)
+export type SignalAdherence = z.infer<typeof SignalAdherence>
+
+export const QUALIFICATIONS_ADHERENCE = ['dependance', 'conflit', 'doublon', 'voisinage'] as const
+export const QualificationAdherence = z.enum(QUALIFICATIONS_ADHERENCE)
+export type QualificationAdherence = z.infer<typeof QualificationAdherence>
+
+/**
+ * Attributs du lien `adherence` (ADR projet « adhérences »), rangé dans le fichier de l'initiative de plus petit ID. `signaux` et `score` sont
+ * ceux que le **code** a calculés au moment de la qualification ; `decision` : l'arbitrage créé par un conflit.
+ */
+export const attributsAdherence = {
+  qualification: QualificationAdherence,
+  signaux: z.array(SignalAdherence).max(SIGNAUX_ADHERENCE.length).default([]),
+  score: z.number().int().min(0).max(1000),
+  qualifiePar: z.string().trim().min(1).max(120),
+  date: DateIso,
+  decision: DecisionId.nullable().default(null),
+}
+
+/** Poids de la spec ; `meme_application` vaut 4 avec recouvrement des périodes, `poidsSansRecouvrement` sinon. */
+export const POIDS_PAR_DEFAUT: Readonly<Record<SignalAdherence, number>> = {
+  meme_application: 4,
+  decommission_croisee: 5,
+  meme_gap: 2,
+  meme_regle_en_ecart: 2,
+  meme_capacite: 1,
+  meme_equipe: 3,
+}
+export const SEUIL_PAR_DEFAUT = 4
+export const POIDS_SANS_RECOUVREMENT_PAR_DEFAUT = 2
+
+/** Section `adherences` de `parametrage/portefeuilles.yaml` : tout champ absent prend la valeur de la spec. */
+export const ParametrageAdherences = z
+  .object({
+    seuil: z.number().int().min(1).max(100).default(SEUIL_PAR_DEFAUT),
+    poids: z.array(z.strictObject({ signal: SignalAdherence, poids: z.number().int().min(0).max(50) })).max(SIGNAUX_ADHERENCE.length).default([]),
+    poidsSansRecouvrement: z.number().int().min(0).max(50).default(POIDS_SANS_RECOUVREMENT_PAR_DEFAUT),
+  })
+  .superRefine((p, ctx) => {
+    const signaux = p.poids.map((x) => x.signal)
+    if (new Set(signaux).size !== signaux.length) ctx.addIssue({ code: 'custom', path: ['poids'], message: 'signal_en_double' })
+  })
+export type ParametrageAdherences = z.infer<typeof ParametrageAdherences>
+
+export const PARAMETRAGE_ADHERENCES_PAR_DEFAUT: ParametrageAdherences = ParametrageAdherences.parse({})
+
+/** Poids d'un signal : celui du paramétrage, à défaut celui de la spec. */
+export const poidsDe = (parametrage: ParametrageAdherences, signal: SignalAdherence): number =>
+  parametrage.poids.find((p) => p.signal === signal)?.poids ?? POIDS_PAR_DEFAUT[signal]
+
+/** Signaux que les extensions actives permettent de produire : le cœur seul n'en produit que deux. `meme_equipe` attend L5-E01. */
+export const signauxActifs = (extensions: readonly Extension[]): readonly SignalAdherence[] => [
+  'meme_application',
+  'decommission_croisee',
+  ...(extensions.includes('architecture') ? (['meme_gap', 'meme_regle_en_ecart', 'meme_capacite'] as const) : []),
+]
+
+// --- Entrées ---
+
+export type UniteAdherence = Pick<LotInitiative, 'id' | 'statut' | 'liens'>
+
+/** Initiative vue par la détection : seuls ces champs comptent (une `Initiative` en est un sous-type). */
+export type InitiativeAdherence = {
+  readonly id: IniId
+  readonly statut: string
+  readonly lots: readonly UniteAdherence[]
+  readonly liens: readonly Lien[]
+}
+
+/** Lien `adherence` déjà posé, tel que la détection le relit. */
+export type QualificationPosee = { readonly a: IniId; readonly b: IniId; readonly qualification: QualificationAdherence; readonly signaux: readonly SignalAdherence[] }
+
+export type ContexteAdherences = {
+  /** Placements de la composition affichée, par ID de lot (ID d'initiative pour le lot implicite). */
+  readonly placements: Readonly<Record<string, Placement>>
+  readonly parametrage: ParametrageAdherences
+  readonly extensions: readonly Extension[]
+  /** Capacités visées par un gap (`gap porte_sur capacite`) et servies par une application (`application sert capacite`). */
+  readonly capacitesDeGap: ReadonlyMap<string, readonly string[]>
+  readonly capacitesDApplication: ReadonlyMap<string, readonly string[]>
+  /** Paires déjà reliées par `depend_de` (clé `a|b`, `a` < `b`) : voir `pairesRelieesParDependance`. */
+  readonly reliees: ReadonlySet<string>
+  readonly qualifiees: readonly QualificationPosee[]
+  /** Limite le calcul aux paires de cette initiative (recalcul après modification). */
+  readonly parmi?: IniId | undefined
+}
+
+// --- Sorties ---
+
+export type SignalDetecte = { readonly code: SignalAdherence; readonly poids: number; readonly elements: readonly string[] }
+
+export type ParLots = { readonly a: string; readonly b: string; readonly score: number; readonly signaux: readonly SignalDetecte[] }
+
+export const ETATS_ADHERENCE = ['proposee', 'a_requalifier', 'qualifiee'] as const
+export type EtatAdherence = (typeof ETATS_ADHERENCE)[number]
+
+export type AdherenceDetectee = {
+  /** Initiative de plus petit ID. */
+  readonly a: IniId
+  readonly b: IniId
+  /** Meilleure paire de lots : unités (lot, ou lot implicite = ID d'initiative) dont le score remonte à l'initiative. */
+  readonly lotA: string | null
+  readonly lotB: string | null
+  readonly signaux: readonly SignalDetecte[]
+  readonly score: number
+  readonly etat: EtatAdherence
+  readonly qualification: QualificationAdherence | null
+  /** Signaux absents de la qualification posée : non vide pour `a_requalifier`. */
+  readonly nouveauxSignaux: readonly SignalAdherence[]
+  /** Toutes les paires de lots qui atteignent le seuil (mode « lots » de la matrice). */
+  readonly parLots: readonly ParLots[]
+}
+
+// --- Détection ---
+
+const FINAUX = ['cloturee', 'abandonnee']
+
+const comparer = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0)
+
+/** Ordre numérique des ID d'initiative (`INI-009` avant `INI-010`), puis lexical. */
+export const comparerIds = (x: string, y: string): number => {
+  const nx = Number(/(\d+)$/.exec(x)?.[1] ?? 0)
+  const ny = Number(/(\d+)$/.exec(y)?.[1] ?? 0)
+  return nx !== ny ? nx - ny : comparer(x, y)
+}
+
+/** Le plus petit des deux ID d'initiative : celui dont le fichier porte le lien `adherence`. */
+export const plusPetitId = (x: string, y: string): string => (comparerIds(x, y) <= 0 ? x : y)
+
+export const clePaire = (x: string, y: string): string => (comparerIds(x, y) <= 0 ? `${x}|${y}` : `${y}|${x}`)
+
+/** Paires d'initiatives reliées par une dépendance déclarée (cible résolue en initiative, sens indifférent). */
+export const pairesRelieesParDependance = (dependances: readonly { readonly sourceInitiative: string; readonly cibleInitiative: string | null }[]): ReadonlySet<string> =>
+  new Set(dependances.flatMap((d) => (d.cibleInitiative === null || d.cibleInitiative === d.sourceInitiative ? [] : [clePaire(d.sourceInitiative, d.cibleInitiative)])))
+
+type Unite = { readonly id: string; readonly applications: ReadonlyMap<string, 'cree' | 'modifie' | 'decommissionne'> }
+
+const FORCE = { cree: 1, modifie: 2, decommissionne: 3 } as const
+type Nature = keyof typeof FORCE
+
+const touches = (liens: readonly { readonly type: string; readonly cible: string; readonly nature?: string }[]): [string, Nature][] =>
+  liens.flatMap((l): [string, Nature][] => (l.type === 'touche' && (l.nature === 'cree' || l.nature === 'modifie' || l.nature === 'decommissionne') ? [[l.cible, l.nature]] : []))
+
+const fusionner = (cartes: readonly [string, Nature][][]): Map<string, Nature> => {
+  const r = new Map<string, Nature>()
+  for (const [app, nature] of cartes.flat()) {
+    const deja = r.get(app)
+    // Un touche d'initiative et un touche de lot sur la même application : la nature la plus forte l'emporte.
+    if (deja === undefined || FORCE[nature] > FORCE[deja]) r.set(app, nature)
+  }
+  return r
+}
+
+/** Unités de calcul : lots non abandonnés (applications du lot et de l'initiative), ou lot implicite d'une initiative sans lot. */
+const unitesDe = (i: InitiativeAdherence): readonly Unite[] => {
+  const siennes = touches(i.liens)
+  if (i.lots.length === 0) return [{ id: i.id, applications: fusionner([siennes]) }]
+  return i.lots
+    .filter((l) => l.statut !== 'abandonne')
+    .toSorted((x, y) => comparerIds(x.id, y.id))
+    .map((l) => ({ id: l.id, applications: fusionner([siennes, touches(l.liens)]) }))
+}
+
+const recouvrent = (a: string, b: string, placements: ContexteAdherences['placements']): boolean => {
+  const pa = placements[a]
+  const pb = placements[b]
+  if (pa === undefined || pb === undefined) return false
+  const [x, y] = [periodeDe(pa), periodeDe(pb)]
+  return indexDe(x.debut) <= indexDe(y.fin) && indexDe(y.debut) <= indexDe(x.fin)
+}
+
+const trier = (xs: Iterable<string>): string[] => [...new Set(xs)].sort(comparer)
+
+/** Signaux du cœur entre deux unités. */
+const signauxUnites = (u: Unite, v: Unite, contexte: ContexteAdherences): readonly SignalDetecte[] => {
+  const signaux: SignalDetecte[] = []
+  const communes = trier([...u.applications.keys()].filter((app) => v.applications.has(app)))
+  if (communes.length > 0) {
+    const poids = recouvrent(u.id, v.id, contexte.placements) ? poidsDe(contexte.parametrage, 'meme_application') : contexte.parametrage.poidsSansRecouvrement
+    signaux.push({ code: 'meme_application', poids, elements: communes })
+  }
+  const croisees = trier([
+    ...[...u.applications].filter(([app, n]) => n === 'decommissionne' && ['cree', 'modifie'].includes(v.applications.get(app) ?? '')).map(([app]) => app),
+    ...[...v.applications].filter(([app, n]) => n === 'decommissionne' && ['cree', 'modifie'].includes(u.applications.get(app) ?? '')).map(([app]) => app),
+  ])
+  if (croisees.length > 0) signaux.push({ code: 'decommission_croisee', poids: poidsDe(contexte.parametrage, 'decommission_croisee'), elements: croisees })
+  return signaux
+}
+
+const somme = (signaux: readonly SignalDetecte[]): number => signaux.reduce((n, s) => n + s.poids, 0)
+
+/** Éléments d'initiative (extension Architecture) : gaps visés, règles en écart, capacités atteintes. */
+const elementsInitiative = (i: InitiativeAdherence, contexte: ContexteAdherences): Readonly<Record<'meme_gap' | 'meme_regle_en_ecart' | 'meme_capacite', ReadonlySet<string>>> => {
+  const gaps = new Set(i.liens.flatMap((l) => (l.type === 'vise' ? [l.cible as string] : [])))
+  const regles = new Set(i.liens.flatMap((l) => (l.type === 'evaluee_sur' && l.evaluation === 'ecart' ? [l.cible as string] : [])))
+  const capacites = new Set<string>()
+  for (const g of gaps) for (const c of contexte.capacitesDeGap.get(g) ?? []) capacites.add(c)
+  const apps = new Set([...touches(i.liens).map(([a]) => a), ...i.lots.flatMap((l) => touches(l.liens).map(([a]) => a))])
+  for (const a of apps) for (const c of contexte.capacitesDApplication.get(a) ?? []) capacites.add(c)
+  return { meme_gap: gaps, meme_regle_en_ecart: regles, meme_capacite: capacites }
+}
+
+const inter = (x: ReadonlySet<string>, y: ReadonlySet<string>): string[] => trier([...x].filter((e) => y.has(e)))
+
+/**
+ * RG-ADH-01 à RG-ADH-03 : les paires d'initiatives qui touchent les mêmes éléments, avec leur score.
+ * - calcul au niveau des **lots** (lot non abandonné, ou lot implicite) puis remontée : le score d'une paire est celui de sa meilleure
+ *   paire de lots (départage par ID croissants), augmenté des signaux d'initiative de l'extension Architecture ;
+ * - proposée à partir du seuil ; une paire reliée par `depend_de` n'est pas reproposée ; une paire qualifiée n'est reproposée
+ *   (`a_requalifier`) que si un signal absent de sa qualification apparaît ; initiatives clôturées ou abandonnées : jamais proposées ;
+ * - déterministe : résultat trié par ID numériques, indépendant de l'ordre d'entrée.
+ */
+export const detecterAdherences = (initiatives: readonly InitiativeAdherence[], contexte: ContexteAdherences): readonly AdherenceDetectee[] => {
+  const triees = initiatives.toSorted((x, y) => comparerIds(x.id, y.id))
+  const parId = new Map(triees.map((i) => [i.id as string, i]))
+  const unites = new Map(triees.map((i) => [i.id as string, unitesDe(i)]))
+  const architecture = contexte.extensions.includes('architecture')
+  const elements = new Map(triees.map((i) => [i.id as string, architecture ? elementsInitiative(i, contexte) : null]))
+
+  // Paires candidates : initiatives qui partagent au moins une clé (application, gap, règle, capacité) ; aucune comparaison en n².
+  const parCle = new Map<string, Set<string>>()
+  const poser = (cle: string, id: string): void => {
+    const s = parCle.get(cle) ?? new Set<string>()
+    s.add(id)
+    parCle.set(cle, s)
+  }
+  for (const i of triees) {
+    for (const u of unites.get(i.id) ?? []) for (const app of u.applications.keys()) poser(`app:${app}`, i.id)
+    const e = elements.get(i.id)
+    if (e !== null && e !== undefined) for (const [genre, valeurs] of Object.entries(e)) for (const v of valeurs) poser(`${genre}:${v}`, i.id)
+  }
+  const candidates = new Set<string>()
+  for (const ids of parCle.values()) {
+    const liste = [...ids].sort(comparerIds)
+    for (let x = 0; x < liste.length; x += 1) for (let y = x + 1; y < liste.length; y += 1) candidates.add(`${liste[x] as string}|${liste[y] as string}`)
+  }
+  // Une paire qualifiée reste visible même quand plus aucune clé ne la porte.
+  for (const q of contexte.qualifiees) candidates.add(clePaire(q.a, q.b))
+
+  const resultat: AdherenceDetectee[] = []
+  for (const cle of [...candidates].sort((x, y) => { const [xa = '', xb = ''] = x.split('|'); const [ya = '', yb = ''] = y.split('|'); return comparerIds(xa, ya) || comparerIds(xb, yb) })) {
+    const [ida = '', idb = ''] = cle.split('|')
+    if (contexte.parmi !== undefined && ida !== contexte.parmi && idb !== contexte.parmi) continue
+    const a = parId.get(ida)
+    const b = parId.get(idb)
+    if (a === undefined || b === undefined) continue
+
+    // Meilleure paire de lots et toutes les paires qui atteignent le seuil.
+    const parLots: ParLots[] = []
+    let meilleure: ParLots | null = null
+    for (const u of unites.get(a.id) ?? []) {
+      for (const v of unites.get(b.id) ?? []) {
+        const signaux = signauxUnites(u, v, contexte)
+        if (signaux.length === 0) continue
+        const paire: ParLots = { a: u.id, b: v.id, score: somme(signaux), signaux }
+        if (meilleure === null || paire.score > meilleure.score) meilleure = paire
+        if (paire.score >= contexte.parametrage.seuil) parLots.push(paire)
+      }
+    }
+    const signaux: SignalDetecte[] = [...(meilleure?.signaux ?? [])]
+    const ea = elements.get(a.id)
+    const eb = elements.get(b.id)
+    if (ea !== null && ea !== undefined && eb !== null && eb !== undefined) {
+      for (const code of ['meme_gap', 'meme_regle_en_ecart', 'meme_capacite'] as const) {
+        const communs = inter(ea[code], eb[code])
+        if (communs.length > 0) signaux.push({ code, poids: poidsDe(contexte.parametrage, code), elements: communs })
+      }
+    }
+    const score = somme(signaux)
+    const finale = FINAUX.includes(a.statut) || FINAUX.includes(b.statut)
+    const qualifiee = contexte.qualifiees.find((q) => clePaire(q.a, q.b) === cle) ?? null
+    const base = { a: a.id, b: b.id, lotA: meilleure?.a ?? null, lotB: meilleure?.b ?? null, signaux, score, parLots }
+
+    if (qualifiee !== null) {
+      const nouveaux = signaux.map((s) => s.code).filter((c) => !qualifiee.signaux.includes(c))
+      resultat.push({ ...base, etat: nouveaux.length > 0 && !finale ? 'a_requalifier' : 'qualifiee', qualification: qualifiee.qualification, nouveauxSignaux: finale ? [] : nouveaux })
+    } else if (!contexte.reliees.has(cle) && !finale && score >= contexte.parametrage.seuil) {
+      resultat.push({ ...base, etat: 'proposee', qualification: null, nouveauxSignaux: [] })
+    }
+  }
+  return resultat
+}

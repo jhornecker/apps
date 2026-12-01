@@ -1,7 +1,8 @@
 import { z } from 'zod'
-import { ObjetId, InstanceId } from './id.ts'
+import { ObjetId, InstanceId, IniId } from './id.ts'
 import { attributsDependance, CibleDependance, SourceDependance } from './dependances.ts'
 import { DateIso } from './temps.ts'
+import { attributsAdherence } from './adherences.ts'
 import { AvisArchitecture, CodePorte, IssuePorte } from './parametrage-validation.ts'
 
 /**
@@ -53,6 +54,8 @@ export const Lien = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('depend_de'), cible: CibleDependance, ...attributsDependance }),
   // Une décision de dérogation classe l'alerte de la dépendance `dependance` (nulle : toutes) de la source citée (`cible` : lot ou initiative).
   z.strictObject({ type: z.literal('deroge'), cible: SourceDependance, dependance: CibleDependance.nullable().default(null) }),
+  // Qualification d'une adhérence détectée (L4-E03, ADR projet « adhérences ») : posée par `qualifierAdherence` dans l'initiative de plus petit ID.
+  z.strictObject({ type: z.literal('adherence'), cible: IniId, ...attributsAdherence }),
   lien('traite', { sujet: z.literal('information') }),
 ])
 export type Lien = z.infer<typeof Lien>

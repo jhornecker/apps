@@ -1,5 +1,5 @@
 import type { CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
-import { DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille, Cliche, ClicheId, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE } from '@cadre/domaine'
+import { DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille, Cliche, ClicheId, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -241,3 +241,20 @@ export const SortieDependancesInitiative = z.object({
 export const SortieDependancesNonTenues = z.object({ dependances: z.array(DependanceVue), rouges: z.number().int(), oranges: z.number().int(), classees: z.number().int() })
 
 export const SortieResultatDependance = z.object({ initiative: Objet, cycle: z.array(z.string()).nullable() })
+
+// --- Adhérences (L4-E03) -----------------------------------------------------------------------------------------------------
+const SignalSortie = z.object({ code: z.enum(SIGNAUX_ADHERENCE), poids: z.number().int(), elements: z.array(z.string()) })
+
+export const AdherenceVue = z.object({
+  a: IniId, b: IniId, lotA: z.string().nullable(), lotB: z.string().nullable(), signaux: z.array(SignalSortie), score: z.number().int(),
+  etat: z.enum(ETATS_ADHERENCE), qualification: z.enum(QUALIFICATIONS_ADHERENCE).nullable(), nouveauxSignaux: z.array(z.enum(SIGNAUX_ADHERENCE)),
+  parLots: z.array(z.object({ a: z.string(), b: z.string(), score: z.number().int(), signaux: z.array(SignalSortie) })),
+  aTitre: z.string(), bTitre: z.string(), aPortefeuille: z.string().nullable(), bPortefeuille: z.string().nullable(), entrePortefeuilles: z.boolean(),
+  qualifiee: z.object({ qualifiePar: z.string(), date: DateIso, decision: DecisionId.nullable(), score: z.number().int(), signaux: z.array(z.enum(SIGNAUX_ADHERENCE)) }).nullable(),
+})
+
+export const SortieAdherences = z.object({ seuil: z.number().int(), adherences: z.array(AdherenceVue) })
+
+export const SortieParametrageAdherences = z.object({
+  parametrage: z.object({ seuil: z.number().int(), poidsSansRecouvrement: z.number().int(), poids: z.array(z.object({ signal: z.enum(SIGNAUX_ADHERENCE), poids: z.number().int() })) }),
+})
