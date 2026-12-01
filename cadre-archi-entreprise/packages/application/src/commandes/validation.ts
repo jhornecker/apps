@@ -248,12 +248,13 @@ export const proposerPorte =
       const idDecision = await prochainId(deps.depot, 'decision')
       const ecrit = await creerAvecId(
         deps, idDecision,
-        ((id) => ({
-          id, type: 'decision', typeDecision: 'porte', statut: 'brouillon', titre: `${libellePorte(porte.data, param)} · ${lue.valeur.id}`,
+        {
+          id: idDecision,
+          type: 'decision', typeDecision: 'porte', statut: 'brouillon', titre: `${libellePorte(porte.data, param)} · ${lue.valeur.id}`,
           decideur: entree.decideur?.trim() || param.portes[porte.data].instance, typeInstance: param.portes[porte.data].instance,
           portefeuille: lue.valeur.portefeuille, corps: corpsPorte(lue.valeur, porte.data, param, proposee),
           liens: [{ type: 'franchit', cible: entree.id, porte: porte.data, issue: proposee }], creeLe: deps.horloge.aujourdhui(), creePar: auteur,
-        }))(idDecision),
+        },
         auteur,
       )
       return ecrit.ok ? ok(ecrit.valeur as Decision) : ecrit
@@ -296,13 +297,14 @@ export const demanderAvisArchitecture =
       const idAvis = await prochainId(deps.depot, 'decision')
       const ecrit = await creerAvecId(
         deps, idAvis,
-        ((id) => ({
-          id, type: 'decision', ...brouillon, titre: `Avis d'architecture · ${ini.id} · ${ini.titre}`.slice(0, 200),
+        {
+          id: idAvis,
+          type: 'decision', ...brouillon, titre: `Avis d'architecture · ${ini.id} · ${ini.titre}`.slice(0, 200),
           decideur: entree.decideur?.trim() || typeInstance, liens: [...brouillon.liens, ...inscription],
           corps: `## Avis demandé\n\n- Initiative : ${ini.id} · ${ini.titre}\n- Instance : ${typeInstance}\n\nAvis attendu de la design authority (favorable, avec réserves, défavorable) avant la porte B.\n`,
           trace: [evenementDecision({ statut: 'brouillon' }, { date: aujourdhui, auteur }, { nature: 'transition', vers: 'soumise', motif: 'Avis demandé' })],
           creeLe: aujourdhui, creePar: auteur,
-        }))(idAvis),
+        },
         auteur,
       )
       return ecrit.ok ? ok(ecrit.valeur as Decision) : ecrit

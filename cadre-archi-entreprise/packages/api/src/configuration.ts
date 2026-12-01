@@ -107,6 +107,8 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
   ])
   if (!r.ok) throw new ErreurDemarrage(decrireErreurConfiguration(r.erreur))
   const p = r.valeur
+  const niveau = p.texte('CADRE_JOURNAL_NIVEAU')
+  const paliers = lirePaliers(p.texte('CADRE_LICENCE_PALIERS'))
   return {
     hote: p.texte('CADRE_API_HOTE'),
     port: Number(p.texte('CADRE_API_PORT')),
@@ -136,8 +138,8 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
       lecteur: liste(p.optionnel('CADRE_GROUPES_LECTEUR')),
     },
     debit: { max: Number(p.texte('CADRE_DEBIT_MAX')), fenetreMs: Number(p.texte('CADRE_DEBIT_FENETRE_S')) * 1000 },
-    niveauJournal: ((v: string) => (v === 'erreur' || v === 'avertissement' ? v : 'info'))(p.texte('CADRE_JOURNAL_NIVEAU')),
-    paliersLicence: ((v) => (v.ok ? v.valeur : PALIERS_LICENCE_PAR_DEFAUT))(lirePaliers(p.texte('CADRE_LICENCE_PALIERS'))),
+    niveauJournal: niveau === 'erreur' || niveau === 'avertissement' ? niveau : 'info',
+    paliersLicence: paliers.ok ? paliers.valeur : PALIERS_LICENCE_PAR_DEFAUT,
     extensions: liste(p.texte('CADRE_EXTENSIONS')).filter((e): e is Extension => e !== 'aucune'),
   }
 }
