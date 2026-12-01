@@ -3,11 +3,13 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import InsightsPlanification from '~/components/planification/InsightsPlanification.vue'
 import LegendeOrigines from '~/components/planification/LegendeOrigines.vue'
+import CapaciteRoadmap from '~/components/capacite/CapaciteRoadmap.vue'
 import BarreComposition from '~/components/roadmap/BarreComposition.vue'
 import CorrespondancesRoadmap from '~/components/roadmap/CorrespondancesRoadmap.vue'
 import RoadmapDependances from '~/components/roadmap/RoadmapDependances.vue'
 import RoadmapSimplifiee from '~/components/roadmap/RoadmapSimplifiee.vue'
 import { lireErreurApi } from '~/utils/actions'
+import type { VueCapacitaireRoadmapApi } from '~/utils/capacitaire'
 import { partiesTrimestre, type InsightApi } from '~/utils/planification'
 import { estVueRoadmap, MATURITES, teintePortefeuille, type MaturiteApi, type VueRoadmapApi, type VueRoadmapEcran } from '~/utils/roadmap'
 import { PRIORITES, type PrioriteApi } from '~/utils/priorisation'
@@ -24,7 +26,9 @@ const { t, te } = useI18n()
 const api = useApi()
 const route = useRoute()
 const session = useSession()
+const { active: extensionActive } = useExtensions()
 const { parametrage, charger: chargerParametrage, libelle } = useParametrage()
+const capaciteActive = computed(() => extensionActive('capacite'))
 
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const vue = ref<VueRoadmapApi | undefined>(undefined)
@@ -39,7 +43,8 @@ const occupe = ref(false)
 const cliche = ref(false)
 const motif = ref('')
 const demandee = route.query['vue']
-const vueEcran = ref<VueRoadmapEcran>(estVueRoadmap(demandee) ? demandee : 'simplifiee')
+const vueEcran = ref<VueRoadmapEcran>(estVueRoadmap(demandee, capaciteActive.value) ? demandee : 'simplifiee')
+const enCapacitaire = computed(() => vueEcran.value === 'capacitaire' && capaciteActive.value)
 const toutes = ref(false)
 const teinte = (code: string): number => teintePortefeuille((vue.value?.bandes ?? []).map((b) => b.portefeuille), code)
 const composition = ref(typeof route.query['composition'] === 'string' ? route.query['composition'] : '')
@@ -65,6 +70,34 @@ const requete = (): string => {
   return q === '' ? 'roadmap/vues' : `roadmap/vues?${q}`
 }
 
+/** Vue capacitaire (extension Capacité) : la même composition et la même année que la roadmap affichée ; lue seulement quand la vue est ouverte. */
+const capacitaire = ref<VueCapacitaireRoadmapApi | undefined>(undefined)
+const erreurCapacitaire = ref(false)
+let sequenceCapacitaire = 0
+const chargerCapacitaire = async (): Promise<void> => {
+  if (!enCapacitaire.value || vue.value === undefined) return
+  const mien = ++sequenceCapacitaire
+  const p = new URLSearchParams()
+  if (composition.value !== '') p.set('composition', composition.value)
+  else {
+    const s = selectionEnRequete(choix.value)
+    if (s !== '') p.set('selection', s)
+  }
+  p.set('annee', String(vue.value.fenetre.annee))
+  try {
+    const c = await api.lire<VueCapacitaireRoadmapApi>(`capacitaire/roadmap?${p.toString()}`)
+    if (mien !== sequenceCapacitaire) return
+    capacitaire.value = c
+    erreurCapacitaire.value = false
+  } catch {
+    if (mien === sequenceCapacitaire) erreurCapacitaire.value = true
+  }
+}
+watch([vueEcran, capaciteActive], () => {
+  if (vueEcran.value === 'capacitaire' && !capaciteActive.value) vueEcran.value = 'simplifiee'
+  else void chargerCapacitaire()
+})
+
 const charger = async (): Promise<void> => {
   try {
     const v = await api.lire<VueRoadmapApi>(requete())
@@ -73,6 +106,7 @@ const charger = async (): Promise<void> => {
     choix.value = Object.fromEntries(v.selection.map((s) => [s.portefeuille, s.choix]))
     if (annee.value === null) annee.value = v.fenetre.annee
     etat.value = 'pret'
+    void chargerCapacitaire()
   } catch {
     etat.value = 'erreur'
   }
@@ -202,7 +236,10 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
           >{{ t('roadmap.annee_valeur', { debut: a, fin: a + 1 }) }}</option>
         </select>
       </label>
-      <label class="champ">
+      <label
+        v-if="!enCapacitaire"
+        class="champ"
+      >
         <span class="sr-only">{{ t('roadmap.filtres.origine') }}</span>
         <select
           v-model="origine"
@@ -216,7 +253,10 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
           >{{ t('roadmap.filtres.origine_une', { origine: libelleOrigine(o) }) }}</option>
         </select>
       </label>
-      <label class="champ">
+      <label
+        v-if="!enCapacitaire"
+        class="champ"
+      >
         <span class="sr-only">{{ t('roadmap.filtres.maturite') }}</span>
         <select
           v-model="maturite"
@@ -230,7 +270,10 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
           >{{ t('roadmap.filtres.maturite_une', { maturite: t(`roadmap.maturite.${m}`) }) }}</option>
         </select>
       </label>
-      <label class="champ">
+      <label
+        v-if="!enCapacitaire"
+        class="champ"
+      >
         <span class="sr-only">{{ t('roadmap.filtres.priorite') }}</span>
         <select
           v-model="priorite"
@@ -315,6 +358,7 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
     </p>
     <BarreComposition
       v-model:vue="vueEcran"
+      :capacite="capaciteActive"
       :choix="vue.choix"
       :selection="choix"
       :etat="vue.etat"
@@ -330,101 +374,119 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
     >
       {{ a }}
     </p>
-    <InsightsPlanification
-      :insights="insights.bandeau"
-      :libelle-trimestre="libelleTrimestre"
-      :libelle-portefeuille="libelle"
-    />
-    <Carte>
-      <template v-if="vueEcran === 'simplifiee'">
-        <LegendeOrigines
-          :origines="origines"
-          :note="t('roadmap.legende.pointille')"
-        />
-        <ul class="reperes">
-          <li><span class="badge-legende">{{ t('roadmap.glyphe.nontenu') }}</span> {{ t('roadmap.legende.nontenu') }}</li>
-          <li><span class="badge-legende">{{ t('roadmap.glyphe.adherence') }}</span> {{ t('roadmap.legende.adherence') }}</li>
-          <li><span class="losange plein" /> {{ t('roadmap.legende.porte_franchie') }}</li>
-          <li><span class="losange vide" /> {{ t('roadmap.legende.porte_prevue') }}</li>
-        </ul>
-      </template>
-      <div
+    <template v-if="enCapacitaire">
+      <p
+        v-if="erreurCapacitaire"
+        class="alerte"
+        role="alert"
+      >
+        {{ t('capacite.roadmap.erreur') }}
+      </p>
+      <Chargement v-else-if="!capacitaire" />
+      <CapaciteRoadmap
         v-else
-        class="legende-metro"
-      >
-        <ul class="portefeuilles">
-          <li
-            v-for="b in vue.bandes"
-            :key="b.portefeuille"
-          >
-            <span
-              class="trait"
-              :class="`portefeuille--${teinte(b.portefeuille)}`"
-              aria-hidden="true"
-            />{{ libelle(b.portefeuille) }}
-          </li>
-          <li><span class="trait rouge" />{{ t('roadmap.metro.non_tenue') }}</li>
-          <li><span class="trait vert" />{{ t('roadmap.metro.tenue') }}</li>
-          <li><span class="cercle" />{{ t('roadmap.metro.tenable') }}</li>
-        </ul>
-        <p
-          v-if="vue.masquees > 0 || toutes"
-          class="masquees"
-        >
-          {{ t('roadmap.metro.masquees', { n: vue.masquees }, vue.masquees) }} ·
-          <button
-            type="button"
-            class="lien"
-            :aria-pressed="toutes"
-            @click="toutes = !toutes"
-          >
-            {{ toutes ? t('roadmap.metro.masquer') : t('roadmap.metro.afficher') }}
-          </button>
-        </p>
-      </div>
-      <div class="defile">
-        <RoadmapSimplifiee
-          v-if="vueEcran === 'simplifiee'"
-          :vue="vue"
-          :origines="origines"
-          :libelle-trimestre="libelleTrimestre"
-          :libelle-portefeuille="libelle"
-        />
-        <RoadmapDependances
+        :vue="capacitaire"
+        :libelle-trimestre="libelleTrimestre"
+        :libelle-portefeuille="libelle"
+      />
+    </template>
+    <template v-else>
+      <InsightsPlanification
+        :insights="insights.bandeau"
+        :libelle-trimestre="libelleTrimestre"
+        :libelle-portefeuille="libelle"
+      />
+      <Carte>
+        <template v-if="vueEcran === 'simplifiee'">
+          <LegendeOrigines
+            :origines="origines"
+            :note="t('roadmap.legende.pointille')"
+          />
+          <ul class="reperes">
+            <li><span class="badge-legende">{{ t('roadmap.glyphe.nontenu') }}</span> {{ t('roadmap.legende.nontenu') }}</li>
+            <li><span class="badge-legende">{{ t('roadmap.glyphe.adherence') }}</span> {{ t('roadmap.legende.adherence') }}</li>
+            <li><span class="losange plein" /> {{ t('roadmap.legende.porte_franchie') }}</li>
+            <li><span class="losange vide" /> {{ t('roadmap.legende.porte_prevue') }}</li>
+          </ul>
+        </template>
+        <div
           v-else
-          :vue="vue"
-          :toutes="toutes"
-          :libelle-trimestre="libelleTrimestre"
-          :libelle-portefeuille="libelle"
-        />
-      </div>
-      <p
-        v-if="horsFenetre > 0"
-        class="note"
-      >
-        {{ t('roadmap.bande.hors_fenetre', { n: horsFenetre }) }}
-      </p>
-      <p
-        v-if="filtre"
-        class="note"
-        role="status"
-      >
-        {{ t('roadmap.filtres.affichees', { affichees: vue.affichees, total: vue.total }, vue.affichees) }}
-      </p>
-    </Carte>
-    <CorrespondancesRoadmap
-      v-if="vueEcran === 'dependances'"
-      :vue="vue"
-      :libelle-portefeuille="libelle"
-      :libelle-trimestre="libelleTrimestre"
-      :phrase-centre="phraseCentre"
-    />
-    <InsightsPlanification
-      :insights="lecture"
-      :titre="titreLecture"
-      :libelle-trimestre="libelleTrimestre"
-      :libelle-portefeuille="libelle"
-    />
+          class="legende-metro"
+        >
+          <ul class="portefeuilles">
+            <li
+              v-for="b in vue.bandes"
+              :key="b.portefeuille"
+            >
+              <span
+                class="trait"
+                :class="`portefeuille--${teinte(b.portefeuille)}`"
+                aria-hidden="true"
+              />{{ libelle(b.portefeuille) }}
+            </li>
+            <li><span class="trait rouge" />{{ t('roadmap.metro.non_tenue') }}</li>
+            <li><span class="trait vert" />{{ t('roadmap.metro.tenue') }}</li>
+            <li><span class="cercle" />{{ t('roadmap.metro.tenable') }}</li>
+          </ul>
+          <p
+            v-if="vue.masquees > 0 || toutes"
+            class="masquees"
+          >
+            {{ t('roadmap.metro.masquees', { n: vue.masquees }, vue.masquees) }} ·
+            <button
+              type="button"
+              class="lien"
+              :aria-pressed="toutes"
+              @click="toutes = !toutes"
+            >
+              {{ toutes ? t('roadmap.metro.masquer') : t('roadmap.metro.afficher') }}
+            </button>
+          </p>
+        </div>
+        <div class="defile">
+          <RoadmapSimplifiee
+            v-if="vueEcran === 'simplifiee'"
+            :vue="vue"
+            :origines="origines"
+            :libelle-trimestre="libelleTrimestre"
+            :libelle-portefeuille="libelle"
+          />
+          <RoadmapDependances
+            v-else
+            :vue="vue"
+            :toutes="toutes"
+            :libelle-trimestre="libelleTrimestre"
+            :libelle-portefeuille="libelle"
+          />
+        </div>
+        <p
+          v-if="horsFenetre > 0"
+          class="note"
+        >
+          {{ t('roadmap.bande.hors_fenetre', { n: horsFenetre }) }}
+        </p>
+        <p
+          v-if="filtre"
+          class="note"
+          role="status"
+        >
+          {{ t('roadmap.filtres.affichees', { affichees: vue.affichees, total: vue.total }, vue.affichees) }}
+        </p>
+      </Carte>
+      <CorrespondancesRoadmap
+        v-if="vueEcran === 'dependances'"
+        :vue="vue"
+        :libelle-portefeuille="libelle"
+        :libelle-trimestre="libelleTrimestre"
+        :phrase-centre="phraseCentre"
+      />
+      <InsightsPlanification
+        :insights="lecture"
+        :titre="titreLecture"
+        :libelle-trimestre="libelleTrimestre"
+        :libelle-portefeuille="libelle"
+      />
+    </template>
   </div>
 </template>
 

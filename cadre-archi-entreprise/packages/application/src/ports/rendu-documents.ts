@@ -137,7 +137,7 @@ export type DonneesRoadmap = {
   readonly filtres: { readonly origine: string | null; readonly maturite: string | null }
   /** Codes d'origine dans l'ordre du paramétrage (la légende) ; le rang de chaque barre porte sa teinte. */
   readonly origines: readonly string[]
-  readonly vues: readonly ('simplifiee' | 'dependances')[]
+  readonly vues: readonly ('simplifiee' | 'dependances' | 'capacitaire')[]
   readonly bandes: readonly {
     readonly code: string
     readonly libelle: string
@@ -181,6 +181,31 @@ export type DonneesRoadmap = {
   }[]
   readonly flux: readonly { readonly fournit: string; readonly attend: string; readonly n: number; readonly nonTenues: number; readonly tenues: number }[]
   readonly insights: { readonly simplifiee: InsightsRendu; readonly dependances: InsightsRendu }
+  /** Vue capacitaire (extension Capacité) : présente **seulement** si la vue `capacitaire` est demandée, ce qui exige l'extension active (aucune trace sinon). */
+  readonly capacite?: DonneesCapaciteRoadmap | undefined
+}
+
+/** Faits de la diapositive capacitaire de la roadmap : ceux de `lireCapacitaireRoadmap`, déjà calculés (le service ne calcule rien). */
+export type DonneesCapaciteRoadmap = {
+  readonly parametres: { readonly devNominal: number; readonly devMax: number; readonly engagementMinMois: number }
+  readonly resume: { readonly squads: number; readonly squadsAn: number; readonly coutTotal: number }
+  readonly bandes: readonly {
+    readonly code: string
+    readonly libelle: string
+    readonly source: 'scenario' | 'souhaite'
+    readonly scenario: string | null
+    readonly statut: string | null
+    readonly enveloppe: number | null
+    readonly verdict: 'nominal' | 'etendu' | 'ne_rentre_pas'
+    readonly trimestres: readonly { readonly trimestre: string; readonly besoin: number; readonly nominal: number; readonly etendue: number; readonly excedent: number }[]
+    readonly squads: readonly { readonly code: string; readonly debut: string; readonly fin: string; readonly finEffective: string; readonly etat: 'engagee' | 'proposee' }[]
+    readonly nouvelles: readonly { readonly debut: string; readonly nombre: number }[]
+    readonly insights: readonly InsightRendu[]
+  }[]
+  readonly transverse: {
+    readonly equipes: readonly { readonly code: string; readonly libelle: string; readonly trimestres: readonly { readonly trimestre: string; readonly occupation: number | null; readonly niveau: 'vert' | 'orange' | 'rouge' }[] }[]
+    readonly insights: readonly { readonly equipe: string; readonly trimestre: string; readonly pourcentage: number; readonly niveau: 'orange' | 'rouge'; readonly demarrent: number }[]
+  }
 }
 
 /** Génération de livrables à partir de gabarits, sans IA. Le contenu rendu est un fichier pptx (ou docx pour un dossier). */

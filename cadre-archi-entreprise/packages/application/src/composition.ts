@@ -32,6 +32,7 @@ import { definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retire
 import { comparerCapacite, lireCapacite, lireParametresCapacite } from './requetes/capacite.ts'
 import { lireLissage } from './requetes/lissage.ts'
 import { lireTransverse } from './requetes/transverse.ts'
+import { lireCapacitaireRoadmap, lireCapacitaireSquads } from './requetes/capacitaire.ts'
 import { appliquerImportCapacite, exporterCapacite, previsualiserImportCapacite } from './commandes/capacite-echanges.ts'
 import { proposerDecisionLissage, proposerPlacementLisse } from './commandes/lissage.ts'
 import { lireAgenda, lireAlertesDecision } from './requetes/registre-decisions.ts'
@@ -162,6 +163,8 @@ const composerBase = (deps: DepsApplication) => {
     retirerSquadScenario: retirerSquadScenario(deps),
     lireLissage: lireLissage(deps),
     lireTransverse: lireTransverse(deps),
+    lireCapacitaireSquads: lireCapacitaireSquads(deps),
+    lireCapacitaireRoadmap: lireCapacitaireRoadmap(deps),
     definirSurchargeTransverse: definirSurchargeTransverse(deps),
     retirerSurchargeTransverse: retirerSurchargeTransverse(deps),
     exporterCapacite: exporterCapacite(deps),

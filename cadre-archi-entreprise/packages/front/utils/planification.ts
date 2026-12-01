@@ -54,9 +54,11 @@ export type VuePlanificationApi = {
   election: { decision: string; statut: string } | null
 }
 
-export type VueEcran = 'simplifiee' | 'dependances'
+/** `capacitaire` relève de l'extension Capacité : elle n'est offerte (et lue dans l'URL) que si l'extension est active. */
+export type VueEcran = 'simplifiee' | 'dependances' | 'capacitaire'
 export const VUES: readonly VueEcran[] = ['simplifiee', 'dependances']
-export const estVue = (v: unknown): v is VueEcran => typeof v === 'string' && (VUES as readonly string[]).includes(v)
+export const VUES_AVEC_CAPACITE: readonly VueEcran[] = [...VUES, 'capacitaire']
+export const estVue = (v: unknown, capacite = false): v is VueEcran => typeof v === 'string' && ((capacite ? VUES_AVEC_CAPACITE : VUES) as readonly string[]).includes(v)
 
 // --- Trimestres --------------------------------------------------------------------------------------------------------------
 

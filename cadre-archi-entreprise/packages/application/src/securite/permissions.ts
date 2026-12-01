@@ -95,6 +95,9 @@ export const PERMISSIONS = {
   retirerSquadScenario: ARCHITECTE_PORTEUR,
   // Équipes transverses (L5-E01-F06) : lecture ouverte ; l'architecte et le porteur (sur ses initiatives) surchargent les valeurs d'une initiative
   lireTransverse: TOUS,
+  // Vues capacitaires (L5-E01b) : lectures calculées de la planification (une ligne par squad) et de la roadmap (courbe par portefeuille), ouvertes à tout rôle reconnu
+  lireCapacitaireSquads: TOUS,
+  lireCapacitaireRoadmap: TOUS,
   definirSurchargeTransverse: ARCHITECTE_PORTEUR,
   retirerSurchargeTransverse: ARCHITECTE_PORTEUR,
   // Export et import xlsx de la campagne budgétaire (L5-E01-F05) : l'export est une lecture ; l'import (aperçu des écarts puis application) est réservé à l'architecte
