@@ -9,7 +9,7 @@ import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notific
 import { RenduDocumentsHttp } from '@cadre/adaptateur-rendu'
 import { IndexSqlite } from '@cadre/adaptateur-sqlite'
 import { creerSourcesTranscriptions } from '@cadre/adaptateur-transcriptions'
-import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
+import { EcrivainXlsx, FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
 import { Cliche, Composition, TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
 import { horlogeSysteme } from './horloge.ts'
@@ -63,6 +63,7 @@ try {
     lecteur: new LecteurXlsx(),
     lecteurDocuments: new LecteurDocumentsFichiers(),
     gabarits: new FabriqueGabaritsXlsx(),
+    ecrivain: new EcrivainXlsx(),
     tailleMaxImport: configuration.tailleMaxImport,
     rendu: new RenduDocumentsHttp({ url: configuration.rendu.url, delaiMs: configuration.rendu.delaiMs, langue: configuration.rendu.langue, client: configuration.rendu.client }),
     // IA : sans fournisseur configuré, `assistant.actif` est faux et tout passe en mode dégradé.

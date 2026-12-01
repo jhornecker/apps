@@ -34,7 +34,7 @@ import {
   cloreRevue, gererActionRevue, redigerCompteRendu, gererTacheAdr, changerStatut, deciderAdr, desinscrireAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, soumettreDecision, proposerOrdreDuJour, redigerBrouillonDecision, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
-import { lireLissage, proposerPlacementLisse, proposerDecisionLissage, lireParametresCapacite, lireCapacite, comparerCapacite, definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario } from '../src/index.ts'
+import { lireTransverse, definirSurchargeTransverse, retirerSurchargeTransverse, exporterCapacite, previsualiserImportCapacite, appliquerImportCapacite, EcrivainClasseurMemoire, lireLissage, proposerPlacementLisse, proposerDecisionLissage, lireParametresCapacite, lireCapacite, comparerCapacite, definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario } from '../src/index.ts'
 import { definirPriorite, noterWsjf, lirePriorisation, enregistrerBrouillonPriorisation, validerBrouillonPriorisation, proposerClassement, redigerPriorisation } from '../src/index.ts'
 
 const ID = gap().id as ObjetId
@@ -278,6 +278,12 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lireLissage: async (i, j) => lireLissage({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
   proposerPlacementLisse: async (i, j) => proposerPlacementLisse({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
   proposerDecisionLissage: async (i, j) => proposerDecisionLissage({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
+  lireTransverse: async (i, j) => lireTransverse({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
+  definirSurchargeTransverse: async (i, j) => definirSurchargeTransverse({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['capacite'] })({ id: INI, equipe: 'archi', pourcentage: 20, justification: 'Intégration complexe' }),
+  retirerSurchargeTransverse: async (i, j) => retirerSurchargeTransverse({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['capacite'] })({ id: INI, equipe: 'archi' }),
+  exporterCapacite: async (i, j) => exporterCapacite({ ...(await base(i, j)), ecrivain: new EcrivainClasseurMemoire(), extensions: ['capacite'] })({ portefeuille: 'digital' }),
+  previsualiserImportCapacite: async (i, j) => previsualiserImportCapacite({ ...(await base(i, j)), extensions: ['capacite'] })({ nom: 'x.xlsx', contenu: LecteurClasseurMemoire.octetsDe({ feuilles: [{ nom: 'tailles', lignes: [['id', 'taille']] }] }) }),
+  appliquerImportCapacite: async (i, j) => appliquerImportCapacite({ ...(await base(i, j)), extensions: ['capacite'] })({ nom: 'x.xlsx', contenu: LecteurClasseurMemoire.octetsDe({ feuilles: [{ nom: 'tailles', lignes: [['id', 'taille']] }] }) }),
   retirerSquadScenario: async (i, j) => retirerSquadScenario({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ id: 'SCN-001' as never, code: 'D3' }),
   lireRoadmapVues: async (i, j) => lireRoadmapVues({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })(),
   exporterRoadmap: async (i, j) => exporterRoadmap({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })(),

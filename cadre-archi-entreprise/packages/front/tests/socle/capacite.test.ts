@@ -260,3 +260,102 @@ describe('LissageCapacite (F04)', () => {
     expect(w.text()).toContain('Aucun nombre de squads jusqu\'à 30')
   })
 })
+
+// --- F05 et F06 : équipes transverses, export et import -----------------------------------------------------------------------------
+import BandeTransverse from '~/components/capacite/BandeTransverse.vue'
+import EchangesCapacite from '~/components/capacite/EchangesCapacite.vue'
+import { couleurOccupation, type AnalyseImportApi, type VueTransverseApi } from '~/utils/capacite'
+
+const ZoneDepot = { props: ['acceptees', 'occupe'], emits: ['fichiers', 'refus'], template: '<div class="zone-depot" />' }
+
+const TRANSVERSE: VueTransverseApi = {
+  scenario: { id: 'SCN-001', titre: 'A', portefeuille: 'digital' }, annee: 2027, trimestres: ['2027-T1', '2027-T2'],
+  equipes: [{
+    code: 'archi', libelle: 'Architecture', capaciteJTrimestre: 110, mode: 'pourcentage',
+    trimestres: [
+      { trimestre: '2027-T1', besoin: 100, capacite: 110, occupation: 0.91, niveau: 'orange', contributions: [{ initiative: 'INI-001', jours: 100, demarre: true }] },
+      { trimestre: '2027-T2', besoin: 150, capacite: 110, occupation: 1.36, niveau: 'rouge', contributions: [{ initiative: 'INI-001', jours: 100, demarre: false }, { initiative: 'INI-003', jours: 50, demarre: true }] },
+    ],
+  }],
+  alertes: [{ code: 'complexite_non_validee', initiative: 'INI-002', equipe: null }, { code: 'surcharge_sans_justification', initiative: 'INI-001', equipe: 'archi' }],
+  insights: [{ equipe: 'archi', trimestre: '2027-T2', pourcentage: 136, niveau: 'rouge', initiatives: ['INI-001', 'INI-003'], demarrent: 1 }],
+  titres: { 'INI-001': 'Portail', 'INI-002': 'Autre', 'INI-003': 'Petit' },
+  surcharges: [{ initiative: 'INI-001', equipe: 'archi', pourcentage: 40, jours: null, justification: '' }],
+}
+
+describe('BandeTransverse (F06)', () => {
+  const monter = (surcharge: object = {}) => mount(BandeTransverse, { props: { vue: TRANSVERSE, modifiable: true, occupe: false, ...surcharge }, global: globalV })
+  it('montre l\'occupation par trimestre avec ses couleurs, les insights nommant trimestre et initiatives, et les alertes', () => {
+    const w = monter()
+    expect(w.text()).toContain('Architecture')
+    expect(w.text()).toContain('91 %')
+    expect(w.text()).toContain('136 %')
+    expect(w.findAll('td.niveau-rouge')).toHaveLength(1)
+    expect(w.findAll('td.niveau-orange')).toHaveLength(1)
+    expect(w.text()).toContain('T2 2027 : Architecture à 136 %, 1 initiative(s) démarrent.')
+    expect(w.text()).toContain('INI-001 Portail')
+    expect(w.text()).toContain('INI-002 : complexité non validée')
+    expect(w.text()).toContain('la surcharge de Architecture n\'a pas de justification')
+    expect(w.text()).toContain('Vert jusqu\'à 85 %')
+  })
+  it('les surcharges se retirent et se saisissent par événements ; sans droit, aucun geste', async () => {
+    const w = monter()
+    await w.get('button.lien').trigger('click')
+    expect(w.emitted('retirer')).toEqual([['INI-001', 'archi']])
+    const selects = w.findAll('form select')
+    await selects[0]?.setValue('INI-003')
+    await selects[1]?.setValue('archi')
+    await w.get('form input[type="number"]').setValue('25')
+    await w.get('form input[type="text"]').setValue('Intégration lourde')
+    await w.get('form').trigger('submit')
+    expect(w.emitted('surcharger')).toEqual([[{ initiative: 'INI-003', equipe: 'archi', pourcentage: 25, jours: null, justification: 'Intégration lourde' }]])
+    const lecture = monter({ modifiable: false })
+    expect(lecture.find('form').exists()).toBe(false)
+    expect(lecture.find('button.lien').exists()).toBe(false)
+  })
+  it('sans équipe paramétrée : un état vide ; couleurs d\'occupation', () => {
+    expect(mount(BandeTransverse, { props: { vue: { ...TRANSVERSE, equipes: [], insights: [], alertes: [], surcharges: [] }, modifiable: true, occupe: false }, global: globalV }).text()).toContain('Aucune équipe transverse n\'est paramétrée.')
+    expect(['vert', 'orange', 'rouge'].map((n) => couleurOccupation(n as 'vert'))).toEqual(['conforme', 'attente', 'ecart'])
+  })
+})
+
+describe('EchangesCapacite (F05)', () => {
+  const APERCU: AnalyseImportApi = {
+    ecarts: [
+      { id: 'tailles|INI-001|taille', feuille: 'tailles', cle: 'INI-001', champ: 'taille', avant: 'M', apres: 'L', ligne: 2 },
+      { id: 'tailles|INI-001|charge_jh', feuille: 'tailles', cle: 'INI-001', champ: 'charge_jh', avant: null, apres: 250, ligne: 2 },
+    ],
+    erreurs: [{ feuille: 'tailles', ligne: 4, code: 'valeur_invalide', champ: 'charge_jh' }],
+    feuilles: { tailles: 3, squads: 0, placements: 0 }, ignorees: ['caf'],
+  }
+  const monter = (surcharge: object = {}) => mount(EchangesCapacite, {
+    props: { portefeuille: 'digital', libellePortefeuille: 'Digital', peutImporter: true, occupe: false, apercu: null, resultat: null, exporte: null, refus: [], ...surcharge }, global: { ...globalV, components: { ...globalV.components, ZoneDepot } },
+  })
+  it('exporte le portefeuille et dit le fichier produit', async () => {
+    const w = monter({ exporte: { nom: 'capacite-digital.xlsx', taille: 2048 } })
+    await w.get('button.primaire').trigger('click')
+    expect(w.emitted('exporter')).toHaveLength(1)
+    expect(w.text()).toContain('Exporter le portefeuille Digital (xlsx)')
+    expect(w.text()).toContain('capacite-digital.xlsx')
+  })
+  it('revue des écarts : tout est retenu par défaut, on décoche, on applique les seuls écarts retenus ; les lignes rejetées sont nommées', async () => {
+    const w = monter({ apercu: APERCU })
+    expect(w.text()).toContain('2 écart(s) avec le référentiel')
+    expect(w.text()).toContain('Feuille tailles, ligne 4 : valeur invalide (charge_jh)')
+    expect(w.text()).toContain('Feuilles ignorées : caf.')
+    const cases = w.findAll('input[type="checkbox"]')
+    expect(cases.every((c) => (c.element as HTMLInputElement).checked)).toBe(true)
+    await cases[1]?.setValue(false)
+    const appliquer = w.get('.pied button.primaire')
+    expect(appliquer.text()).toContain('Appliquer 1 écart(s) retenu(s)')
+    await appliquer.trigger('click')
+    expect(w.emitted('appliquer')).toEqual([[['tailles|INI-001|taille']]])
+  })
+  it('un lecteur ne peut ni déposer ni appliquer ; aucun écart : le dit ; le résultat s\'affiche', () => {
+    const w = monter({ peutImporter: false, apercu: { ...APERCU, ecarts: [] } })
+    expect(w.find('.zone-depot').exists()).toBe(false)
+    expect(w.text()).toContain('Aucun écart : le fichier correspond au référentiel.')
+    const r = monter({ resultat: { appliques: 2, ecartes: 1, objets: ['INI-001'] } })
+    expect(r.text()).toContain('2 écart(s) appliqué(s), 1 écarté(s). Objets modifiés : INI-001.')
+  })
+})

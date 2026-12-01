@@ -23,7 +23,7 @@ import { corpsErreur, statutHttp } from './erreurs.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import { enregistrerRoutesChat } from './chat.ts'
 import { limiteStricte } from './limite.ts'
-import { SortieVueLissage, SortiePlacementLisse, SortieDecisionLissage, SortieParametresCapacite, SortieCapaciteScenario, SortieComparaisonCapacite, SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieScenarios, SortieVueScenario, SortieVuePlanification, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieVueTransverse, SortieExportCapacite, SortieAnalyseImport, SortieApplicationImport, SortieVueLissage, SortiePlacementLisse, SortieDecisionLissage, SortieParametresCapacite, SortieCapaciteScenario, SortieComparaisonCapacite, SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieScenarios, SortieVueScenario, SortieVuePlanification, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -84,6 +84,20 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   lecture(serveur, deps, '/capacite/:scenario/lissage', z.object({ scenario: ScnId, squads: optionnel(z.coerce.number().int()), tolerance: optionnel(z.coerce.number().int()) }), SortieVueLissage, (c, e) => c.lireLissage(e))
   commande(serveur, deps, 'proposerPlacementLisse', strict({ scenario: ScnId, squads: optionnel(z.number().int()), tolerance: optionnel(z.number().int()) }), SortiePlacementLisse, (c, e) => c.proposerPlacementLisse(e))
   commande(serveur, deps, 'proposerDecisionLissage', strict({ scenario: ScnId }), SortieDecisionLissage, (c, e) => c.proposerDecisionLissage(e), { bodyLimit: 4096, config: limiteStricte(10, 60_000) })
+  lecture(serveur, deps, '/capacite/:scenario/transverse', z.object({ scenario: ScnId, annee: optionnel(z.coerce.number().int()) }), SortieVueTransverse, (c, e) => c.lireTransverse(e))
+  commande(serveur, deps, 'definirSurchargeTransverse', strict({ id: IniId, equipe: CodeParametre, pourcentage: nul(z.number()), jours: nul(z.number()), justification: optionnel(z.string().max(300)) }), sortieObjet, (c, e) => c.definirSurchargeTransverse(e))
+  commande(serveur, deps, 'retirerSurchargeTransverse', strict({ id: IniId, equipe: CodeParametre }), sortieObjet, (c, e) => c.retirerSurchargeTransverse(e))
+  // Export et import xlsx de la campagne budgétaire : fichier en base64 dans la réponse (rien n'est stocké) ; le dépôt est plafonné comme l'import par gabarits
+  const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  const tailleEchange = deps.tailleMaxImport ?? 10 * 1024 * 1024
+  commande(serveur, deps, 'exporterCapacite', strict({ portefeuille: CodeParametre, annee: optionnel(z.number().int()) }), SortieExportCapacite, async (c, e) => {
+    const r = await c.exporterCapacite(e)
+    return r.ok ? ok({ nom: r.valeur.nom, type: XLSX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64'), taille: r.valeur.contenu.length, feuilles: r.valeur.feuilles }) : r
+  }, { bodyLimit: 1024, config: limiteStricte(10, 60_000) })
+  commande(serveur, deps, 'previsualiserImportCapacite', strict({ nom: z.string().max(255), contenuBase64: z.string() }), SortieAnalyseImport,
+    (c, e) => c.previsualiserImportCapacite({ nom: e.nom, contenu: new Uint8Array(Buffer.from(e.contenuBase64, 'base64')) }), { bodyLimit: Math.ceil(tailleEchange * 1.4) + 4096, config: limiteStricte(5, 60_000) })
+  commande(serveur, deps, 'appliquerImportCapacite', strict({ nom: z.string().max(255), contenuBase64: z.string(), retenus: optionnel(z.array(z.string().max(200)).max(20000)) }), SortieApplicationImport,
+    (c, e) => c.appliquerImportCapacite({ nom: e.nom, contenu: new Uint8Array(Buffer.from(e.contenuBase64, 'base64')), retenus: e.retenus }), { bodyLimit: Math.ceil(tailleEchange * 1.4) + 4096 + 20000 * 210, config: limiteStricte(5, 60_000) })
   lecture(serveur, deps, '/capacite/:scenario', z.object({ scenario: ScnId, annee: optionnel(z.coerce.number().int()) }), SortieCapaciteScenario, (c, e) => c.lireCapacite({ scenario: e.scenario, annee: e.annee }))
 
   // Dépendances (L4-E02) : déclarées par l'architecte ou le porteur ; les alertes sont calculées à la lecture, rien ne bloque (sauf l'auto-dépendance)

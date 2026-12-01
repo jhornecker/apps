@@ -71,58 +71,60 @@ const surcharges = (g: GabaritApi): string => {
         :titre="t('capacite.param.aucun_gabarit_titre')"
         :texte="t('capacite.param.aucun_gabarit')"
       />
-      <table
+      <div
         v-else
-        class="tableau"
+        class="defilement"
       >
-        <thead>
-          <tr>
-            <th scope="col">
-              {{ t('capacite.param.gabarit') }}
-            </th>
-            <th scope="col">
-              {{ t('capacite.param.composition') }}
-            </th>
-            <th scope="col">
-              {{ t('capacite.param.effectif') }}
-            </th>
-            <th scope="col">
-              {{ t('capacite.param.caf') }}
-            </th>
-            <th scope="col">
-              {{ t('capacite.param.cout_annuel') }}
-            </th>
-            <th scope="col">
-              {{ t('capacite.param.cout_extension') }}
-            </th>
-            <th scope="col">
-              {{ t('capacite.param.surcharges') }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="g in courant?.gabarits ?? []"
-            :key="g.code"
-          >
-            <th scope="row">
-              {{ g.libelle ?? g.code }}
-            </th>
-            <td>{{ composition(g) }}</td>
-            <td>{{ n(g.effectifNominal) }} / {{ n(g.effectifEtendu) }}</td>
-            <td>{{ n(g.cafNominalJh) }} / {{ n(g.cafEtendueJh) }}</td>
-            <td>{{ n(g.coutAnnuel) }}</td>
-            <td>{{ n(g.coutExtensionPersonneAn) }}</td>
-            <td>{{ surcharges(g) }}</td>
-          </tr>
-        </tbody>
-      </table>
+        <table class="tableau">
+          <thead>
+            <tr>
+              <th scope="col">
+                {{ t('capacite.param.gabarit') }}
+              </th>
+              <th scope="col">
+                {{ t('capacite.param.composition') }}
+              </th>
+              <th scope="col">
+                {{ t('capacite.param.effectif') }}
+              </th>
+              <th scope="col">
+                {{ t('capacite.param.caf') }}
+              </th>
+              <th scope="col">
+                {{ t('capacite.param.cout_annuel') }}
+              </th>
+              <th scope="col">
+                {{ t('capacite.param.cout_extension') }}
+              </th>
+              <th scope="col">
+                {{ t('capacite.param.surcharges') }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="g in courant?.gabarits ?? []"
+              :key="g.code"
+            >
+              <th scope="row">
+                {{ g.libelle ?? g.code }}
+              </th>
+              <td>{{ composition(g) }}</td>
+              <td>{{ n(g.effectifNominal) }} / {{ n(g.effectifEtendu) }}</td>
+              <td>{{ n(g.cafNominalJh) }} / {{ n(g.cafEtendueJh) }}</td>
+              <td>{{ n(g.coutAnnuel) }}</td>
+              <td>{{ n(g.coutExtensionPersonneAn) }}</td>
+              <td>{{ surcharges(g) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </Carte>
   </div>
 </template>
 
 <style scoped>
-.param { display: grid; gap: 1.25rem; }
+.param { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
 .alerte { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); background: var(--surface-douce); border: 1px solid var(--statut-attente); }
 .liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.6rem 1.5rem; margin: 0; }
@@ -131,6 +133,7 @@ const surcharges = (g: GabaritApi): string => {
 .liste dd { margin: 0; font-weight: 600; }
 .tailles { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
 .sous-titre { margin: 1rem 0 0.5rem; font-size: 0.95rem; }
+.defilement { overflow-x: auto; }
 .tableau { width: 100%; border-collapse: collapse; }
 .tableau th, .tableau td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--bordure); }
 .tableau thead th { font-size: 0.8125rem; color: var(--texte-secondaire); }

@@ -15,27 +15,31 @@ En tant que DSI, je veux voir la tension sur l'architecture, la sécurité ou la
 
 ## Critères d'acceptation
 
-- [ ] Équipes transverses paramétrées (capacité en jours par trimestre, mode % ou forfait par complexité)
-- [ ] Forfait réparti uniformément sur sa période (avant-projet = entre A et B) ; surcharge par initiative avec justification
-- [ ] Occupation : vert, orange > 85 %, rouge > 100 % ; pas d'engagement minimum
-- [ ] Bande « Ressources transverses » dans les vues capacitaires ; insights nommant trimestre et initiatives
-- [ ] Écran fidèle à la maquette (disposition, couleurs, densité, libellés) ; capture Playwright comparée à la maquette à l'audit
+- [x] Équipes transverses paramétrées (capacité en jours par trimestre, mode % ou forfait par complexité)
+- [x] Forfait réparti uniformément sur sa période (avant-projet = entre A et B) ; surcharge par initiative avec justification
+- [x] Occupation : vert, orange > 85 %, rouge > 100 % ; pas d'engagement minimum
+- [x] Bande « Ressources transverses » (écran Capacité ; point d'accroche des vues capacitaires reportées) ; insights nommant trimestre et initiatives
+- [ ] Écran fidèle à la maquette (disposition, couleurs, densité, libellés) ; capture Playwright comparée à la maquette à l'audit — **reporté** avec les vues capacitaires de la planification et de la roadmap (les maquettes 04 et 09 les décrivent) ; l'écran livré est vérifié en réel dans Chrome (voir le bilan)
 
 ## Règles métier
 
-Règles citées : RG-TRV-03, RG-TRV-04. À détailler par l'agent `refinement` à partir de `docs/spec-roadmap.md` (section « Règles de gestion consolidées »).
-
-Principes non négociables (spec-roadmap, Mise en œuvre) : rien ne bloque une saisie, tout écart lève une alerte ; tout chiffre affiché est calculé par du code, déterministe et testé ; l'IA ne produit que des brouillons validés par un humain ; une extension inactive ne laisse aucune trace à l'écran.
+- RG-TRV-03 : besoin d'une équipe transverse calculé par trimestre à partir de la complexité (% de la charge ou forfait en jours) ; aucune règle d'engagement minimum ; on montre la tension, on ne dimensionne pas.
+- RG-TRV-04 : la complexité proposée par l'IA n'est prise en compte qu'après validation humaine ; une surcharge des valeurs demande une justification (alerte à défaut, rien ne bloque).
+- Forfait réparti uniformément sur sa période (avant-projet : entre les portes A et B ; construction : placement) ; pourcentage réparti sur la durée du lot.
+- Occupation : vert, orange au-delà de 85 %, rouge au-delà de 100 %. Insights : « T1 2027 : architecture à 140 %, 4 initiatives démarrent » avec les initiatives en cause.
 
 ## Cas limites
 
-_À compléter par l'agent `refinement`._
+- Complexité non validée (initiative exclue, alerte) ; période d'avant-projet inconnue (forfait d'avant-projet exclu, alerte) ; surcharge sans justification (alerte) ; capacité nulle ; aucune équipe paramétrée.
 
 ## Questions ouvertes
 
-1. Les ID RG-TRV-03 et 04 partagent leur préfixe avec RG-TRV-01 (licence) et 02 (export) : à renommer RG-TRA dans la spec si on veut l'éviter.
+- **Bande dans les vues capacitaires de la planification et de la roadmap : reportée** avec ces vues (L4-E04-F03, L4-E09-F03). La bande est livrée dans l'écran Capacité ; `lireTransverse` en est le point d'accroche.
+- **Écran fidèle à la maquette** : les maquettes 04 et 09 décrivent les vues capacitaires de la planification et de la roadmap, qui ne sont pas dans cet epic ; l'écran livré est cohérent avec les écrans du dépôt et sa vérification visuelle est décrite dans le bilan.
+- **Surcharge en forfait** : remplace les jours de construction ; l'avant-projet garde la valeur de la complexité.
+- **Justification** : alerte plutôt que refus (principe « rien ne bloque une saisie »).
 
 ## Définition de terminé
 
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible

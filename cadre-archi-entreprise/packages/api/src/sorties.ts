@@ -1,5 +1,5 @@
 import type { VuePlanification, CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
-import { CODES_ALERTE_CAPACITE, EquipeTransverse, ETATS_VERDICT, MoisAnnee, ParametresCaf, TYPES_PROPOSITION, Confiance, TailleMacro, ALERTES_CLASSEMENT, ALERTES_PRIORISATION, NATURES_CHANGEMENT, Priorite, Wsjf, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille, Cliche, ClicheId, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, CODES_INSIGHT, ETATS_CORRESPONDANCE, PieceJointe } from '@cadre/domaine'
+import { CODES_ALERTE_CAPACITE, CODES_ALERTE_TRANSVERSE, NIVEAUX_OCCUPATION, EquipeTransverse, ETATS_VERDICT, MoisAnnee, ParametresCaf, TYPES_PROPOSITION, Confiance, TailleMacro, ALERTES_CLASSEMENT, ALERTES_PRIORISATION, NATURES_CHANGEMENT, Priorite, Wsjf, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille, Cliche, ClicheId, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, CODES_INSIGHT, ETATS_CORRESPONDANCE, PieceJointe } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -509,3 +509,34 @@ export const SortiePlacementLisse = z.object({
   horsTolerance: z.array(z.string()),
 })
 export const SortieDecisionLissage = z.object({ decision: Objet, mode: z.enum(['propose', 'indisponible']) })
+
+// --- Équipes transverses, export et import xlsx (L5-E01-F05 et F06) ---------------------------------------------------------------
+const NiveauOccupationSortie = z.enum(NIVEAUX_OCCUPATION)
+export const SortieVueTransverse = z.object({
+  scenario: z.object({ id: z.string(), titre: z.string(), portefeuille: z.string() }),
+  annee: z.number().int(),
+  trimestres: z.array(Trimestre),
+  equipes: z.array(z.object({
+    code: z.string(), libelle: z.string().nullable(), capaciteJTrimestre: z.number(), mode: z.enum(['pourcentage', 'forfait']),
+    trimestres: z.array(z.object({
+      trimestre: Trimestre, besoin: z.number(), capacite: z.number(), occupation: z.number().nullable(), niveau: NiveauOccupationSortie,
+      contributions: z.array(z.object({ initiative: z.string(), jours: z.number(), demarre: z.boolean() })),
+    })),
+  })),
+  alertes: z.array(z.object({ code: z.enum(CODES_ALERTE_TRANSVERSE), initiative: z.string(), equipe: z.string().nullable() })),
+  insights: z.array(z.object({ equipe: z.string(), trimestre: Trimestre, pourcentage: z.number(), niveau: z.enum(['orange', 'rouge']), initiatives: z.array(z.string()), demarrent: z.number().int() })),
+  titres: z.record(z.string(), z.string()),
+  surcharges: z.array(z.object({ initiative: z.string(), equipe: z.string(), pourcentage: z.number().nullable(), jours: z.number().nullable(), justification: z.string() })),
+})
+
+export const SortieExportCapacite = z.object({
+  nom: z.string(), type: z.string(), contenuBase64: z.string(), taille: z.number().int(), feuilles: z.record(z.string(), z.number().int()),
+})
+const ValeurEchangeSortie = z.union([z.string(), z.number(), z.null()])
+export const SortieAnalyseImport = z.object({
+  ecarts: z.array(z.object({ id: z.string(), feuille: z.enum(['tailles', 'squads', 'placements']), cle: z.string(), champ: z.string(), avant: ValeurEchangeSortie, apres: ValeurEchangeSortie, ligne: z.number().int() })),
+  erreurs: z.array(z.object({ feuille: z.string(), ligne: z.number().int(), code: z.enum(['valeur_invalide', 'objet_introuvable', 'non_modifiable', 'en_double', 'feuille_trop_longue']), champ: z.string().nullable() })),
+  feuilles: z.record(z.string(), z.number().int()),
+  ignorees: z.array(z.string()),
+})
+export const SortieApplicationImport = z.object({ appliques: z.number().int(), ecartes: z.number().int(), objets: z.array(z.string()) })

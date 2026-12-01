@@ -313,85 +313,87 @@ const libelleTrimestres = (liste: readonly string[]): string => liste.map((x) =>
         v-if="vue.squads.length === 0"
         :texte="t('capacite.verdict.squads.vide')"
       />
-      <table
+      <div
         v-else
-        class="tableau"
+        class="defilement"
       >
-        <thead>
-          <tr>
-            <th scope="col">
-              {{ t('capacite.verdict.squads.code') }}
-            </th>
-            <th scope="col">
-              {{ t('capacite.verdict.squads.debut') }}
-            </th>
-            <th scope="col">
-              {{ t('capacite.verdict.squads.fin') }}
-            </th>
-            <th scope="col">
-              {{ t('capacite.verdict.squads.fin_effective') }}
-            </th>
-            <th scope="col">
-              {{ t('capacite.verdict.squads.etat') }}
-            </th>
-            <th scope="col">
-              {{ t('capacite.verdict.squads.emprunt') }}
-            </th>
-            <th scope="col">
-              {{ t('capacite.verdict.squads.decision') }}
-            </th>
-            <th scope="col" />
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="s in vue.squads"
-            :key="s.code"
-          >
-            <th scope="row">
-              {{ s.code }}
-            </th>
-            <td>{{ s.debut }}</td>
-            <td>{{ s.fin }}</td>
-            <td>{{ s.finEffective }}</td>
-            <td>
-              <Pill
-                :libelle="t(`capacite.verdict.squads.${s.etat}`)"
-                :couleur="s.etat === 'engagee' ? 'conforme' : 'attente'"
-              />
-              <span
-                v-if="s.liberable !== null"
-                class="note"
-              > {{ t('capacite.verdict.squads.liberable', { trimestre: echeance(s.liberable) }) }}</span>
-            </td>
-            <td>{{ s.pretePar ?? t('capacite.tailles.aucune') }}</td>
-            <td>
-              <IdLink
-                v-if="s.decision !== null"
-                :id="s.decision"
-              />
-              <span v-else>{{ t('capacite.tailles.aucune') }}</span>
-            </td>
-            <td>
-              <button
-                v-if="modifiable"
-                type="button"
-                class="lien"
-                :disabled="occupe"
-                @click="emit('retirerSquad', s.code)"
-              >
-                {{ t('capacite.verdict.squads.retirer', { code: s.code }) }}
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+        <table class="tableau">
+          <thead>
+            <tr>
+              <th scope="col">
+                {{ t('capacite.verdict.squads.code') }}
+              </th>
+              <th scope="col">
+                {{ t('capacite.verdict.squads.debut') }}
+              </th>
+              <th scope="col">
+                {{ t('capacite.verdict.squads.fin') }}
+              </th>
+              <th scope="col">
+                {{ t('capacite.verdict.squads.fin_effective') }}
+              </th>
+              <th scope="col">
+                {{ t('capacite.verdict.squads.etat') }}
+              </th>
+              <th scope="col">
+                {{ t('capacite.verdict.squads.emprunt') }}
+              </th>
+              <th scope="col">
+                {{ t('capacite.verdict.squads.decision') }}
+              </th>
+              <th scope="col" />
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="s in vue.squads"
+              :key="s.code"
+            >
+              <th scope="row">
+                {{ s.code }}
+              </th>
+              <td>{{ s.debut }}</td>
+              <td>{{ s.fin }}</td>
+              <td>{{ s.finEffective }}</td>
+              <td>
+                <Pill
+                  :libelle="t(`capacite.verdict.squads.${s.etat}`)"
+                  :couleur="s.etat === 'engagee' ? 'conforme' : 'attente'"
+                />
+                <span
+                  v-if="s.liberable !== null"
+                  class="note"
+                > {{ t('capacite.verdict.squads.liberable', { trimestre: echeance(s.liberable) }) }}</span>
+              </td>
+              <td>{{ s.pretePar ?? t('capacite.tailles.aucune') }}</td>
+              <td>
+                <IdLink
+                  v-if="s.decision !== null"
+                  :id="s.decision"
+                />
+                <span v-else>{{ t('capacite.tailles.aucune') }}</span>
+              </td>
+              <td>
+                <button
+                  v-if="modifiable"
+                  type="button"
+                  class="lien"
+                  :disabled="occupe"
+                  @click="emit('retirerSquad', s.code)"
+                >
+                  {{ t('capacite.verdict.squads.retirer', { code: s.code }) }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </Carte>
   </div>
 </template>
 
 <style scoped>
-.verdict { display: grid; gap: 1.25rem; }
+.verdict { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
 .global { display: flex; align-items: center; gap: 0.75rem; margin: 0 0 0.5rem; font-weight: 600; flex-wrap: wrap; }
 .hypothese { color: var(--statut-attente); font-weight: 600; }

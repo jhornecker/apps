@@ -89,3 +89,30 @@ export type LigneComparaisonApi = {
   scenario: string; titre: string; statut: string; portefeuille: string; verdict: EtatVerdictApi; trimestresNeRentrentPas: number; trimestresEtendus: number; picBesoin: number
   squadsProposees: number; recrutement: VueCapaciteApi['recrutement']; coutTotal: number; confiance: VueCapaciteApi['confiance']; propositions: readonly string[]
 }
+
+export type NiveauOccupationApi = 'vert' | 'orange' | 'rouge'
+export type VueTransverseApi = {
+  scenario: { id: string; titre: string; portefeuille: string }
+  annee: number
+  trimestres: readonly string[]
+  equipes: readonly {
+    code: string; libelle: string | null; capaciteJTrimestre: number; mode: 'pourcentage' | 'forfait'
+    trimestres: readonly { trimestre: string; besoin: number; capacite: number; occupation: number | null; niveau: NiveauOccupationApi; contributions: readonly { initiative: string; jours: number; demarre: boolean }[] }[]
+  }[]
+  alertes: readonly { code: string; initiative: string; equipe: string | null }[]
+  insights: readonly { equipe: string; trimestre: string; pourcentage: number; niveau: 'orange' | 'rouge'; initiatives: readonly string[]; demarrent: number }[]
+  titres: Readonly<Record<string, string>>
+  surcharges: readonly { initiative: string; equipe: string; pourcentage: number | null; jours: number | null; justification: string }[]
+}
+/** Couleur de statut d'un niveau d'occupation : vert, orange, rouge (mêmes couleurs dans tous les thèmes). */
+export const couleurOccupation = (n: NiveauOccupationApi): CouleurStatut => (n === 'vert' ? 'conforme' : n === 'orange' ? 'attente' : 'ecart')
+
+export type EcartImportApi = { id: string; feuille: 'tailles' | 'squads' | 'placements'; cle: string; champ: string; avant: string | number | null; apres: string | number | null; ligne: number }
+export type AnalyseImportApi = {
+  ecarts: readonly EcartImportApi[]
+  erreurs: readonly { feuille: string; ligne: number; code: string; champ: string | null }[]
+  feuilles: Readonly<Record<string, number>>
+  ignorees: readonly string[]
+}
+export type ExportCapaciteApi = { nom: string; type: string; contenuBase64: string; taille: number; feuilles: Readonly<Record<string, number>> }
+export type ApplicationImportApi = { appliques: number; ecartes: number; objets: readonly string[] }
