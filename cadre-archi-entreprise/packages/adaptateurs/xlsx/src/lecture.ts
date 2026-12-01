@@ -84,7 +84,9 @@ const texteDe = (e: Element): string => {
 }
 
 const FORMATS_DATE = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58])
-const formatEstDate = (code: string): boolean => /[ymd]/i.test(code.replaceAll(/"[^"]*"|\[[^\]]*\]|\\./g, ''))
+/** Plafond du code de format examiné : les codes réels font quelques dizaines de caractères (S5852). */
+const LONGUEUR_MAX_FORMAT = 256
+const formatEstDate = (code: string): boolean => /[ymd]/i.test(code.slice(0, LONGUEUR_MAX_FORMAT).replaceAll(/"[^"]*"|\[[^\]]*\]|\\./g, ''))
 
 const stylesDates = (xml: string | undefined): boolean[] => {
   if (xml === undefined) return []

@@ -137,6 +137,13 @@ describe('lecture sûre : données seules', () => {
 })
 
 describe('durcissement (audit)', () => {
+  it('un code de format hostile de 8 000 « [ » (le plus long que l’analyseur XML laisse passer) est traité vite et ne rend pas la cellule date', () => {
+    const hostile = '['.repeat(8000)
+    const debut = Date.now()
+    const r = lecteur.lire(fichier('<row r="1"><c r="A1" s="1"><v>2027</v></c></row>', { styles: `<numFmts count="1"><numFmt numFmtId="164" formatCode="${hostile}"/></numFmts><cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="164"/></cellXfs>` }))
+    expect(Date.now() - debut).toBeLessThan(2000)
+    expect(r).toEqual({ ok: true, valeur: { feuilles: [{ nom: 'regles', lignes: [[2027]] }] } })
+  })
   it('une bombe de décompression est arrêtée au plafond avec la raison « taille » et une mémoire bornée', () => {
     const avant = process.memoryUsage().rss
     const bombe = zipSync({ 'xl/worksheets/sheet1.xml': new Uint8Array(300 * 1024 * 1024) }, { level: 9 })

@@ -27,7 +27,7 @@ export const decouperSections = (nom: string, texte: string): Section[] => {
   let code = false
   for (const ligne of texte.split(/\r?\n/)) {
     if (ligne.startsWith('```')) code = !code
-    const m = code ? null : /^(#{1,3})\s+(.+?)\s*$/.exec(ligne)
+    const m = code ? null : /^(#{1,3})\s+(.+)$/.exec(ligne.trimEnd())
     if (m === null) courant?.lignes.push(ligne)
     else {
       clore()

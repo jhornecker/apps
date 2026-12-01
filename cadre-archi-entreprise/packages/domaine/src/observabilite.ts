@@ -64,8 +64,11 @@ const nomSensible = (nom: string): boolean => {
   return NOMS_SENSIBLES.has(n) || FRAGMENTS_SENSIBLES.some((f) => n.includes(f))
 }
 
+/** Borne large appliquée AVANT les expressions régulières : une valeur démesurée ne peut pas les faire dégénérer (S5852). */
+const LONGUEUR_MAX_ANALYSE = 4096
+
 const masquerTexte = (valeur: string): string => {
-  const sans = FORMES_SENSIBLES.reduce((texte, forme) => texte.replace(forme, MASQUE), valeur)
+  const sans = FORMES_SENSIBLES.reduce((texte, forme) => texte.replace(forme, MASQUE), valeur.slice(0, LONGUEUR_MAX_ANALYSE))
   return sans.length > LONGUEUR_MAX_CHAMP ? `${sans.slice(0, LONGUEUR_MAX_CHAMP)}…` : sans
 }
 

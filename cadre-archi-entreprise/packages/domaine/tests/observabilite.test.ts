@@ -17,6 +17,14 @@ describe('assainirChampsJournal (RG-OBS-01)', () => {
     const r = assainirChampsJournal({ authorization: 'Bearer abc', Cookie: 'x', jeton: 'y', mot_de_passe: 'z', prompt: 'p', jetonsEntree: 12, utilisateur: 'a.durand', nom: 'Dupont', 'X-Api-Key': 'k' })
     expect(r).toEqual({ authorization: '[masque]', Cookie: '[masque]', jeton: '[masque]', mot_de_passe: '[masque]', prompt: '[masque]', jetonsEntree: 12, utilisateur: 'a.durand', nom: '[masque]', 'X-Api-Key': '[masque]' })
   })
+  it('une valeur de 100 000 caractères est traitée vite et les secrets du début restent masqués (S5852)', () => {
+    const jwt = 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxMjM0NTYifQ.c2lnbmF0dXJl'
+    const debut = Date.now()
+    const r = assainirChampsJournal({ detail: `Bearer abcdef123456 ${jwt} ${'a@'.repeat(50000)}` })
+    expect(Date.now() - debut).toBeLessThan(1000)
+    expect(String(r['detail'])).not.toMatch(/abcdef123456|eyJ/)
+    expect(String(r['detail']).length).toBeLessThanOrEqual(201)
+  })
   it('masque les formes sensibles dans un texte libre', () => {
     const jwt = 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxMjM0NTYifQ.c2lnbmF0dXJl'
     const r = assainirChampsJournal({ detail: `échec avec ${jwt} et Bearer abcdef123456 pour jean.dupont@exemple.fr`, cause: 'a'.repeat(40), url: 'https://u:p@hote.exemple.fr/x' })

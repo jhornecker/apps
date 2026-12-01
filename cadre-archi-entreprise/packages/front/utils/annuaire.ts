@@ -9,7 +9,7 @@ export const lireAnnuaire = (texte: string): { entrees: EntreeAnnuaire[] } | { l
     if (brute.trim() === '') continue
     const [id = '', email = '', roles = ''] = brute.split(';').map((p) => p.trim())
     const liste = roles === '' ? [] : roles.split(',').map((r) => r.trim())
-    if (id === '' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || liste.some((r) => !ROLES.has(r))) return { ligneInvalide: i + 1 }
+    if (id === '' || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || liste.some((r) => !ROLES.has(r))) return { ligneInvalide: i + 1 }
     entrees.push({ id, email, roles: liste })
   }
   return { entrees }
