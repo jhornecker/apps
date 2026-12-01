@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { intensite, type TrimestreApi } from '~/utils/planification'
+import { intensite } from '~/utils/planification'
 
 /** Une ligne de comptes par trimestre (en parallèle, mises en production) ; l'intensité de la teinte suit la valeur, toujours rendue en chiffres. */
-const props = defineProps<{ etiquette: string; valeurs: readonly number[]; trimestres: readonly TrimestreApi[]; ton: 'parallele' | 'livraison'; libelleTrimestre: (t: TrimestreApi) => string }>()
+const props = defineProps<{ etiquette: string; valeurs: readonly number[]; trimestres: readonly string[]; ton: 'parallele' | 'livraison'; libelleTrimestre: (t: string) => string }>()
 const { t } = useI18n()
 const titre = (i: number): string => t('planification.timeline.valeur_occupation', { n: props.valeurs[i] ?? 0, trimestre: props.libelleTrimestre(props.trimestres[i] ?? '') })
 </script>

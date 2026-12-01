@@ -1,5 +1,5 @@
 import type { PrioriteApi } from '~/utils/priorisation'
-import type { InsightApi, NiveauApi, TrimestreApi } from '~/utils/planification'
+import type { InsightApi, NiveauApi } from '~/utils/planification'
 
 /**
  * Écran de la roadmap (L4-E09) : formes de `GET /roadmap/vues` et aides de présentation. Aucune règle de gestion : le serveur rend les
@@ -17,9 +17,9 @@ export type BarreRoadmapApi = {
   maturite: MaturiteApi
   priorite: PrioriteApi
   rang: number | null
-  debut: TrimestreApi
+  debut: string
   duree: number
-  fin: TrimestreApi
+  fin: string
   ligne: number
   ligneMetro: number
   horsFenetre: boolean
@@ -58,11 +58,11 @@ export type CorrespondanceApi = {
   ecartTrimestres: number | null
   ecartMois: number | null
   ecartJours: number | null
-  dateTenable: TrimestreApi | null
+  dateTenable: string | null
   margeTrimestres: number | null
   margeMois: number | null
-  finFournit: TrimestreApi | null
-  debutAttend: TrimestreApi | null
+  finFournit: string | null
+  debutAttend: string | null
   decision: string | null
 }
 export type InsightsVuesApi = { bandeau: readonly InsightApi[]; lecture: readonly InsightApi[] }
@@ -72,7 +72,7 @@ export type VueRoadmapApi = {
   composition: { id: string; titre: string } | null
   choix: readonly { portefeuille: string; scenarios: readonly { id: string; titre: string; statut: string }[] }[]
   selection: readonly { portefeuille: string; choix: string }[]
-  fenetre: { annee: number; trimestres: readonly TrimestreApi[]; annees: readonly number[] }
+  fenetre: { annee: number; trimestres: readonly string[]; annees: readonly number[] }
   filtres: { origine: string | null; maturite: MaturiteApi | null; priorite: PrioriteApi | null }
   bandes: readonly BandeRoadmapApi[]
   affichees: number
@@ -104,10 +104,10 @@ export const teintePortefeuille = (portefeuilles: readonly string[], code: strin
 export const pourcentMois = (mois: number, nbMois = 24): number => Math.round((mois / nbMois) * 10000) / 100
 
 /** Position horizontale (en %) du début d'un trimestre (ou de sa fin) dans la fenêtre ; `null` hors fenêtre élargie d'un trimestre. */
-export const pourcentTrimestre = (fenetre: readonly TrimestreApi[], trimestre: TrimestreApi, fin = false): number | null => {
+export const pourcentTrimestre = (fenetre: readonly string[], trimestre: string, fin = false): number | null => {
   const premier = fenetre[0]
   if (premier === undefined) return null
-  const index = (t: TrimestreApi): number => Number(t.slice(0, 4)) * 4 + Number(t.slice(6)) - 1
+  const index = (t: string): number => Number(t.slice(0, 4)) * 4 + Number(t.slice(6)) - 1
   const x = index(trimestre) - index(premier) + (fin ? 1 : 0)
   return x < 0 || x > fenetre.length ? null : Math.round((x / fenetre.length) * 10000) / 100
 }
@@ -150,9 +150,9 @@ export type TraceCorrespondance = {
  */
 export const traceCorrespondance = (
   c: Pick<CorrespondanceApi, 'cle' | 'etat' | 'dateTenable'>,
-  fournit: { fin: TrimestreApi; ligne: number },
-  attend: { debut: TrimestreApi; ligne: number },
-  fenetre: readonly TrimestreApi[],
+  fournit: { fin: string; ligne: number },
+  attend: { debut: string; ligne: number },
+  fenetre: readonly string[],
 ): TraceCorrespondance | null => {
   const x1 = pourcentTrimestre(fenetre, fournit.fin, true)
   const x2 = pourcentTrimestre(fenetre, attend.debut)

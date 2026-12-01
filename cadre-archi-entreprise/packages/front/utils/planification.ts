@@ -3,7 +3,6 @@ import type { PrioriteApi } from '~/utils/priorisation'
  * Écran de planification (L4-E04) : formes de `GET /planification/:id` et aides de présentation. Aucune règle de gestion : le serveur
  * rend les blocs, le rangement, les alertes et les insights ; ici on ne fait que de la géométrie de timeline et des libellés.
  */
-export type TrimestreApi = string // `AAAA-Tn`
 export type NiveauApi = 'orange' | 'rouge'
 export type ParamInsightApi = string | number | readonly string[]
 export type InsightApi = { code: string; ton: 'ok' | 'neutre' | 'info' | 'alerte'; params: Readonly<Record<string, ParamInsightApi>> }
@@ -14,12 +13,12 @@ export type BlocInitiativeApi = {
   origine: string | null
   priorite: PrioriteApi
   rang: number | null
-  debut: TrimestreApi
+  debut: string
   duree: number
-  fin: TrimestreApi
-  souhaite: TrimestreApi | null
+  fin: string
+  souhaite: string | null
   ligne: number
-  lots: readonly { cle: string; debut: TrimestreApi; duree: number }[]
+  lots: readonly { cle: string; debut: string; duree: number }[]
   alertes: readonly string[]
   nonTenu: NiveauApi | null
   horsFenetre: boolean
@@ -31,17 +30,17 @@ export type BlocLotApi = {
   titreLot: string | null
   implicite: boolean
   origine: string | null
-  debut: TrimestreApi
+  debut: string
   duree: number
-  fin: TrimestreApi
+  fin: string
   alertes: readonly string[]
   nonTenu: NiveauApi | null
 }
-export type CarteBacApi = { cle: string; initiative: string; titreInitiative: string; titreLot: string | null; implicite: boolean; origine: string | null; priorite: PrioriteApi; rang: number | null; souhaite: TrimestreApi | null; duree: number }
+export type CarteBacApi = { cle: string; initiative: string; titreInitiative: string; titreLot: string | null; implicite: boolean; origine: string | null; priorite: PrioriteApi; rang: number | null; souhaite: string | null; duree: number }
 export type VuePlanificationApi = {
   scenario: { id: string; titre: string; statut: string; portefeuille: string; eluPar: string | null }
   modifiable: boolean
-  fenetre: { annee: number; trimestres: readonly TrimestreApi[]; annees: readonly number[] }
+  fenetre: { annee: number; trimestres: readonly string[]; annees: readonly number[] }
   initiatives: readonly BlocInitiativeApi[]
   lots: readonly BlocLotApi[]
   lignes: number
@@ -62,16 +61,16 @@ export const estVue = (v: unknown, capacite = false): v is VueEcran => typeof v 
 
 // --- Trimestres --------------------------------------------------------------------------------------------------------------
 
-export const indexTrimestre = (t: TrimestreApi): number => Number(t.slice(0, 4)) * 4 + Number(t.slice(6)) - 1
-export const trimestreDepuisIndex = (i: number): TrimestreApi => `${String(Math.floor(i / 4))}-T${String((i % 4) + 1)}`
-export const decaler = (t: TrimestreApi, n: number): TrimestreApi => trimestreDepuisIndex(indexTrimestre(t) + n)
-export const finDeBloc = (debut: TrimestreApi, duree: number): TrimestreApi => decaler(debut, duree - 1)
-export const partiesTrimestre = (t: TrimestreApi): { annee: string; trimestre: string; an: string } => ({ annee: t.slice(0, 4), trimestre: t.slice(6), an: t.slice(2, 4) })
+export const indexTrimestre = (t: string): number => Number(t.slice(0, 4)) * 4 + Number(t.slice(6)) - 1
+export const trimestreDepuisIndex = (i: number): string => `${String(Math.floor(i / 4))}-T${String((i % 4) + 1)}`
+export const decaler = (t: string, n: number): string => trimestreDepuisIndex(indexTrimestre(t) + n)
+export const finDeBloc = (debut: string, duree: number): string => decaler(debut, duree - 1)
+export const partiesTrimestre = (t: string): { annee: string; trimestre: string; an: string } => ({ annee: t.slice(0, 4), trimestre: t.slice(6), an: t.slice(2, 4) })
 
 // --- Géométrie de la timeline ------------------------------------------------------------------------------------------------
 
 /** Colonne CSS (à partir de 1) et étendue d'un bloc dans la fenêtre, tronqué à ses bords ; `null` : hors fenêtre. */
-export const placeDansFenetre = (fenetre: readonly TrimestreApi[], debut: TrimestreApi, duree: number): { colonne: number; etendue: number; coupeAvant: boolean; coupeApres: boolean } | null => {
+export const placeDansFenetre = (fenetre: readonly string[], debut: string, duree: number): { colonne: number; etendue: number; coupeAvant: boolean; coupeApres: boolean } | null => {
   const premier = fenetre[0]
   if (premier === undefined) return null
   const a = indexTrimestre(debut) - indexTrimestre(premier)
@@ -96,7 +95,7 @@ export const ecartEnTrimestres = (dx: number, largeurColonne: number): number =>
 export const SEUIL_GLISSEMENT = 4
 
 /** Trimestre où un lot du bac se pose au clavier : sa date souhaitée si elle est dans la fenêtre, sinon le premier trimestre. */
-export const trimestrePoseClavier = (fenetre: readonly TrimestreApi[], souhaite: TrimestreApi | null): TrimestreApi => {
+export const trimestrePoseClavier = (fenetre: readonly string[], souhaite: string | null): string => {
   const premier = fenetre[0] ?? '2026-T1'
   return souhaite !== null && fenetre.includes(souhaite) ? souhaite : premier
 }
@@ -125,7 +124,7 @@ export const initialesMois = (annee: number, langue: string, nb = 24): readonly 
 
 export type TraducteurInsight = {
   t: (cle: string, params?: Record<string, unknown>, plural?: number) => string
-  trimestre: (t: TrimestreApi) => string
+  trimestre: (t: string) => string
   /** Libellé d'un portefeuille (roadmap, L4-E09) : le code tel quel quand rien n'est fourni. */
   portefeuille?: (code: string) => string
 }
@@ -238,7 +237,7 @@ export const classeTon = (ton: InsightApi['ton']): string => `ton-${ton}`
 // --- Retour optimiste -------------------------------------------------------------------------------------------------------
 
 /** Nouvelle position d'un bloc après un geste (déplacement de `delta` trimestres, ou durée changée de `delta`, au moins 1). */
-export const positionApresGeste = (b: Pick<BlocInitiativeApi, 'debut' | 'duree'>, type: 'deplacer' | 'etirer', delta: number): { debut: TrimestreApi; duree: number } =>
+export const positionApresGeste = (b: Pick<BlocInitiativeApi, 'debut' | 'duree'>, type: 'deplacer' | 'etirer', delta: number): { debut: string; duree: number } =>
   type === 'deplacer' ? { debut: decaler(b.debut, delta), duree: b.duree } : { debut: b.debut, duree: Math.max(1, b.duree + delta) }
 
 /**
@@ -270,7 +269,7 @@ export type DependancesPlanificationApi = {
 /** Disposition mémorisée des lignes : une liste de lots par ligne. Figée tant que « Réorganiser » n'est pas demandé. */
 export type Disposition = readonly (readonly string[])[]
 
-type Periode = { debut: TrimestreApi; duree: number }
+type Periode = { debut: string; duree: number }
 const finIndex = (p: Periode): number => indexTrimestre(p.debut) + p.duree - 1
 const seRecouvrent = (a: Periode, b: Periode): boolean => indexTrimestre(a.debut) <= finIndex(b) && indexTrimestre(b.debut) <= finIndex(a)
 
@@ -324,7 +323,7 @@ export type Tenon = { cle: string; x1: number; x2: number; ligne1: number; ligne
  * Une dépendance dont un bout est hors fenêtre ou hors disposition n'est pas dessinée. Même ligne : un tenon à la jonction ; deux
  * lignes : un coude entre les deux (le dessin est celui de `TimelineDependances`).
  */
-export const tenons = (liens: readonly LienChaineApi[], disposition: Disposition, periodes: Readonly<Record<string, Periode>>, fenetre: readonly TrimestreApi[]): readonly Tenon[] => {
+export const tenons = (liens: readonly LienChaineApi[], disposition: Disposition, periodes: Readonly<Record<string, Periode>>, fenetre: readonly string[]): readonly Tenon[] => {
   const premier = indexTrimestre(fenetre[0] ?? '0-T1')
   const n = fenetre.length
   const ligneDe = new Map(disposition.flatMap((r, i) => r.map((cle) => [cle, i] as const)))

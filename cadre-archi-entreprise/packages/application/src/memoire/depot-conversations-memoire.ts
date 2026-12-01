@@ -47,7 +47,7 @@ export class DepotConversationsMemoire implements DepotConversations {
   async purger(avant: Instant): Promise<number> {
     let n = 0
     for (const [proprietaire, mine] of this.#parProprietaire) {
-      for (const id of [...mine.keys()]) {
+      for (const id of mine.keys()) {
         const c = await this.lire(proprietaire, id)
         if (c !== undefined && c.modifieLe < avant) {
           await this.supprimer(proprietaire, id)
