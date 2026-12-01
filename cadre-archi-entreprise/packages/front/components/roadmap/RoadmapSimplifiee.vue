@@ -6,8 +6,8 @@ import Pill from '~/components/socle/Pill.vue'
 import { teinteOrigine } from '~/utils/parametrage'
 import { dateIsoVersDate } from '~/utils/dates'
 import { placeDansFenetre } from '~/utils/planification'
-import { pourcentMois, rangeesDesBandes, type BarreRoadmapApi, type BandeRoadmapApi, type VueRoadmapApi } from '~/utils/roadmap'
-import { couleurEtatRoadmap, couleurStatutScenario } from '~/utils/scenarios'
+import { couleurEtatRoadmapBarre, pourcentMois, rangeesDesBandes, type BarreRoadmapApi, type BandeRoadmapApi, type VueRoadmapApi } from '~/utils/roadmap'
+import { couleurStatutScenario } from '~/utils/scenarios'
 
 /**
  * Vue simplifiée de la roadmap (L4-E09-F01) : une bande par portefeuille, des barres d'initiative rangées par le serveur sur le moins
@@ -68,7 +68,7 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
         />
         <Pill
           v-else
-          :couleur="couleurEtatRoadmap('non_arbitree')"
+          :couleur="couleurEtatRoadmapBarre('non_arbitree')"
           :libelle="t('roadmap.bande.non_arbitre')"
         />
         <span class="statut">{{ statutScenario(bande) }}</span>

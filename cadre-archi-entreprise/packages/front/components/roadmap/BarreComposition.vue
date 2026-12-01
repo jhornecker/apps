@@ -2,8 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import InterrupteurVue from '~/components/planification/InterrupteurVue.vue'
 import Pill from '~/components/socle/Pill.vue'
-import { VUES_ROADMAP, type EtatRoadmapApi, type VueRoadmapApi } from '~/utils/roadmap'
-import { couleurEtatRoadmap } from '~/utils/scenarios'
+import { couleurEtatRoadmapBarre, VUES_ROADMAP, type EtatRoadmapApi, type VueRoadmapApi } from '~/utils/roadmap'
 
 /**
  * Barre de composition de la roadmap (L4-E09-F01) : un sélecteur par portefeuille (scénario ou dates souhaitées) et l'état de la
@@ -54,7 +53,7 @@ const choisir = (portefeuille: string, e: Event): void => emit('choisir', portef
       </select>
     </label>
     <Pill
-      :couleur="couleurEtatRoadmap(etat)"
+      :couleur="couleurEtatRoadmapBarre(etat)"
       :libelle="t(`roadmap.etat.${etat}`)"
     />
     <span

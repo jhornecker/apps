@@ -303,7 +303,7 @@ const insights = computed(() => (vue.value === undefined ? { bandeau: [], lectur
         class="note"
         role="status"
       >
-        {{ t('roadmap.filtres.affichees', { affichees: vue.affichees, total: vue.total }) }}
+        {{ t('roadmap.filtres.affichees', { affichees: vue.affichees, total: vue.total }, vue.affichees) }}
       </p>
     </Carte>
     <InsightsPlanification

@@ -16,7 +16,7 @@ En tant que porteur, je veux faire rédiger le dossier de porte et voir les port
 ## Critères d'acceptation
 
 - [x] « Préparer le dossier de porte » : pptx rédigé par l'IA à partir des attendus et des alertes, brouillon à valider
-- [ ] Losange plein si la porte est franchie, vide si prévue ; filtre de la roadmap sur la maturité du chiffrage — **reporté à L4-E09** (vue roadmap simplifiée absente) ; fonctions pures `losangesDePorte` et `maturiteChiffrage` livrées et testées
+- [x] Losange plein si la porte est franchie, vide si prévue ; filtre de la roadmap sur la maturité du chiffrage — **livrés par L4-E09-F01** (écran `/roadmap`, vue simplifiée : losanges positionnés par date dans la fenêtre de 24 mois, filtre `maturite` de `lireRoadmapVues`) ; fonctions pures `losangesDePorte` et `maturiteChiffrage` livrées et testées
 - [x] Écran fidèle à la maquette (bouton « Préparer le dossier de porte B » de l'en-tête) ; capture Playwright comparée à la maquette à l'audit — **capture non réalisée** (aucun écran lancé dans cette session)
 
 ## Règles métier
@@ -36,16 +36,16 @@ Sources : `docs/spec-roadmap.md` › Validation des initiatives (Écran, Rôle d
 - Porte inconnue : refus. Porteur d'une autre initiative, lecteur : refusés. Initiative inconnue : introuvable.
 - Notes d'attendus contenant des instructions : traitées comme données (blocs délimités).
 - Porte déjà franchie : le dossier reste préparable (relecture, archive).
-- Pas de scénario ou de placement : aucun losange, aucune erreur (reporté).
+- Pas de scénario ou de placement : aucun losange, aucune erreur. Date de porte hors de la fenêtre de 24 mois : losange non dessiné, dit dans le libellé de la barre (L4-E09-F01).
 
 ## Dépendances
 
-L4-E10-F02 (faits). **L4-E09-F01 (vue roadmap simplifiée) n'est pas faite** : losanges et filtre de maturité reportés à L4-E09 ; interfaces prêtes (`losangesDePorte`, `maturiteChiffrage`).
+L4-E10-F02 (faits). L4-E09-F01 (vue roadmap simplifiée) consomme `losangesDePorte` et `maturiteChiffrage` : losanges et filtre de maturité livrés sur la roadmap.
 
 ## Questions ouvertes
 
 1. Forme exacte du dossier de porte (plan des diapositives) : retenu un plan minimal à partir des attendus et des alertes ; le métier peut fournir un gabarit client.
-2. Faut-il exposer les losanges par une requête dédiée avant L4-E09 ? Retenu : non, la roadmap les calculera depuis le domaine.
+2. Faut-il exposer les losanges par une requête dédiée avant L4-E09 ? Retenu : non ; la roadmap les calcule depuis le domaine (`lireRoadmapVues`).
 
 ## Définition de terminé
 

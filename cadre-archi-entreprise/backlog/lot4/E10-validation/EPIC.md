@@ -10,4 +10,4 @@ Portes A et B paramétrables, avis de la design authority, onglet Validation et 
 | --- | --- | --- | --- |
 | L4-E10-F01 | Complexité, cycle de validation, portes A et B paramétrables, décisions de porte et avis d'architecture | L4-E07-F01 | non |
 | L4-E10-F02 | Onglet Validation, attendus, score, alertes (**partielle** : charge transverse reportée à L5-E01-F06 ; alertes de dépendances livrées par L4-E02-F02) | L4-E10-F01, L4-E02-F02 | non |
-| L4-E10-F03 | Dossier de porte pptx rédigé par l'IA, losanges de porte sur la roadmap (**partielle** : losanges et filtre reportés à L4-E09) | L4-E10-F02, L4-E09-F01 | oui |
+| L4-E10-F03 | Dossier de porte pptx rédigé par l'IA, losanges de porte sur la roadmap (losanges et filtre de maturité **livrés par L4-E09-F01**) | L4-E10-F02, L4-E09-F01 | oui |

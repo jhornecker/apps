@@ -30,7 +30,7 @@
     "maturite": "Maturité du chiffrage",
     "maturite_toutes": "Maturité : toutes",
     "maturite_une": "Maturité : {maturite}",
-    "affichees": "{affichees} initiatives affichées sur {total} : les filtres ne changent pas la lecture de la roadmap."
+    "affichees": "{affichees} initiative affichée sur {total} : les filtres ne changent pas la lecture de la roadmap. | {affichees} initiatives affichées sur {total} : les filtres ne changent pas la lecture de la roadmap."
   },
   "maturite": {
     "indicative": "indicative",

@@ -120,3 +120,6 @@ export const rangeesDesBandes = (lignes: readonly number[]): readonly { debut: n
     return r
   })
 }
+
+/** Couleur de la pastille d'état : la maquette montre « simulée » et « non arbitrée » en orange (attente), « officielle » en vert. */
+export const couleurEtatRoadmapBarre = (etat: EtatRoadmapApi): 'conforme' | 'attente' => (etat === 'officielle' ? 'conforme' : 'attente')

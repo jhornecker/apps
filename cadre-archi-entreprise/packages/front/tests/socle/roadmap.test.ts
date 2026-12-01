@@ -215,7 +215,7 @@ describe('page de la roadmap', () => {
     await maturite?.setValue('macro')
     await flushPromises()
     expect(lire).toHaveBeenLastCalledWith(expect.stringContaining('maturite=macro'))
-    expect(w.text()).toContain('1 initiatives affichées sur 4')
+    expect(w.text()).toContain('1 initiative affichée sur 4')
     await origine?.setValue('technique')
     await flushPromises()
     expect(lire).toHaveBeenLastCalledWith(expect.stringMatching(/origine=technique.*maturite=macro|maturite=macro.*origine=technique/))
