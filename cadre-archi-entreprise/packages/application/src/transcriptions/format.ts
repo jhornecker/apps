@@ -66,12 +66,21 @@ const CUE = /^(?:(\d{1,2}):)?(\d{2}):(\d{2})[.,]\d{1,3}\s+-->\s+/
 export const lireVtt = (texte: string): Result<TexteLu, ErreurMetier> => {
   const collecte = new Collecte(true)
   const lignes = texte.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/)
-  for (let i = 0; i < lignes.length; i++) {
+  let i = 0
+  while (i < lignes.length) {
     const cue = CUE.exec(lignes[i] ?? '')
-    if (cue === null) continue
+    if (cue === null) {
+      i += 1
+      continue
+    }
     const debut = horaire(cue[1], cue[2] as string, cue[3] as string)
     const corps: string[] = []
-    while (++i < lignes.length && (lignes[i] ?? '').trim() !== '') corps.push(lignes[i] as string)
+    let j = i + 1
+    while (j < lignes.length && (lignes[j] ?? '').trim() !== '') {
+      corps.push(lignes[j] as string)
+      j += 1
+    }
+    i = j + 1
     const brut = corps.join(' ')
     const locuteur = /<v(?:\.[^\s>]*)?\s+([^>]*)>/.exec(brut.slice(0, FENETRE_VOIX))?.[1] ?? ''
     collecte.ajouter(decoder(locuteur), debut, decoder(retirerBalises(brut)))

@@ -15,11 +15,14 @@ export const lireArguments = (argv: readonly string[], env: Readonly<Record<stri
   let racine: string | null = null
   let aBlanc = false
   let index: string | null = null
-  for (let i = 0; i < argv.length; i++) {
+  let i = 0
+  while (i < argv.length) {
     const a = argv[i] ?? ''
+    i += 1
     if (a === '--a-blanc') aBlanc = true
     else if (a === '--index') {
-      const valeur = argv[++i]
+      const valeur = argv[i]
+      i += 1
       if (valeur === undefined || valeur.startsWith('--')) return { erreur: 'index_manquant' }
       index = valeur
     } else if (a.startsWith('--')) return { erreur: 'option_inconnue' }
