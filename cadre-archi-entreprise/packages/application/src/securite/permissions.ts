@@ -32,6 +32,8 @@ export const PERMISSIONS = {
   // Administration
   reindexer: ARCHITECTE,
   restaurerVersion: ARCHITECTE,
+  // Réversibilité (L4-E06, RG-TRV-02) : l'export complet est réservé aux administrateurs ; le projet n'a pas ce rôle, l'administration est celle de l'architecte
+  exporterReferentiel: ARCHITECTE,
   // Commentaires et pièces jointes : lire un document est une lecture ; commenter est ouvert à tout rôle sauf lecteur
   ajouterCommentaire: SAUF_LECTEUR,
   telechargerPieceJointe: TOUS,
