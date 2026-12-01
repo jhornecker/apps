@@ -82,17 +82,21 @@ export const prochaineSeance = <T extends SeanceAgenda>(
   )[0] ?? null
 
 /** Alertes d'une décision, calculées à la lecture, jamais stockées ni bloquantes. */
-export const ALERTES_DECISION = ['aucune_seance_prevue', 'portefeuille_inconnu', 'election_sans_effet'] as const
+export const ALERTES_DECISION = ['aucune_seance_prevue', 'portefeuille_inconnu', 'election_sans_effet', 'porte_sans_effet', 'avis_sans_effet'] as const
 export type AlerteDecision = (typeof ALERTES_DECISION)[number]
 
 /** Scénario vu par l'alerte d'élection : son statut et la décision qui l'a élu. */
 type ScenarioElection = { readonly id: string; readonly statut: string; readonly eluPar: string | null }
+/** Initiative vue par les alertes de porte et d'avis : ses portes (L4-E10). */
+type InitiativePortes = { readonly id: string; readonly portes: { readonly a: { readonly decision: string | null }; readonly b: { readonly decision: string | null; readonly avisArchi: string | null } } }
 type ContexteAlertes = {
   readonly seances: readonly SeanceAgenda[]
   readonly portefeuilles: readonly string[]
   readonly aujourdhui: DateIso
   /** Scénarios désignés par les liens `elit` (L4-E08) ; absent : l'alerte d'élection n'est pas calculée. */
   readonly scenarios?: readonly ScenarioElection[]
+  /** Initiatives désignées par les liens `franchit` et `avis_sur` (L4-E10) ; absent : ces alertes ne sont pas calculées. */
+  readonly initiatives?: readonly InitiativePortes[]
 }
 
 export const alertesDecision = (
@@ -111,6 +115,24 @@ export const alertesDecision = (
     if (lien !== undefined) {
       const cible = contexte.scenarios.find((s) => s.id === lien.cible)
       if (cible === undefined || cible.statut !== 'elu' || cible.eluPar !== decision.id) alertes.push('election_sans_effet')
+    }
+  }
+  // Décision de porte ou d'avis acceptée dont l'effet n'est pas porté par l'initiative (cible disparue, écriture interrompue).
+  if (decision.statut === 'acceptee' && contexte.initiatives !== undefined) {
+    if (decision.typeDecision === 'porte') {
+      const lien = decision.liens.find((l) => l.type === 'franchit')
+      if (lien?.type === 'franchit') {
+        const cible = contexte.initiatives.find((i) => i.id === lien.cible)
+        if (cible === undefined || cible.portes[lien.porte].decision !== decision.id) alertes.push('porte_sans_effet')
+      }
+    }
+    if (decision.typeDecision === 'avis_architecture') {
+      const lien = decision.liens.find((l) => l.type === 'avis_sur')
+      if (lien !== undefined) {
+        const cible = contexte.initiatives.find((i) => i.id === lien.cible)
+        // Un avis plus récent peut avoir remplacé celui-ci : seule une initiative sans aucun avis le signale.
+        if (cible === undefined || cible.portes.b.avisArchi === null) alertes.push('avis_sans_effet')
+      }
     }
   }
   return alertes

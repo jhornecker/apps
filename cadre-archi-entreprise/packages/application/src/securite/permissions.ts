@@ -75,6 +75,15 @@ export const PERMISSIONS = {
   supprimerLot: ARCHITECTE_PORTEUR,
   listerLots: TOUS,
   lireLotsInitiative: TOUS,
+  // Validation (L4-E10) : lecture ouverte ; l'architecte et le porteur (sur ses initiatives) renseignent, demandent un avis et valident la complexité ; l'architecte propose une porte
+  lireValidation: TOUS,
+  planifierPorte: ARCHITECTE_PORTEUR,
+  renseignerAttendu: ARCHITECTE_PORTEUR,
+  proposerComplexite: ARCHITECTE_PORTEUR,
+  validerComplexite: ARCHITECTE_PORTEUR,
+  demanderAvisArchitecture: ARCHITECTE_PORTEUR,
+  proposerPorte: ARCHITECTE,
+  marquerInitiativeLivree: ARCHITECTE,
   // ADR
   redigerBrouillonDecision: ARCHITECTE,
   soumettreDecision: ARCHITECTE,

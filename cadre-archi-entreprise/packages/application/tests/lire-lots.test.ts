@@ -20,7 +20,7 @@ describe('LireLotsInitiative (RG-LOT-04)', () => {
       ['INI-001-L3', 'a_planifier', ['planifie', 'abandonne'], true],
       ['INI-001-L4', 'abandonne', [], true],
     ])
-    expect(r.valeur.consolidation).toMatchObject({ implicite: false, etat: 'en_cours', avancement: { livres: 1, total: 3 }, periode: null, alerte: null })
+    expect(r.valeur.consolidation).toMatchObject({ implicite: false, etat: 'en_cours', avancement: { livres: 1, total: 3 }, periode: null, alerte: 'orange' })
   })
   it('la consolidation suit les changements de statut des lots', async () => {
     const m = monde()
@@ -53,12 +53,19 @@ describe('LireLotsInitiative (RG-LOT-04)', () => {
     await fin.poser(objets.initiative({ statut: 'cloturee' }))
     expect((await lireLotsInitiative(fin.deps)({ id: INI }))).toMatchObject({ valeur: { modifiable: false } })
   })
-  it('initiative inconnue : introuvable ; aucune alerte RG-LOT-03 tant que la porte B est inconnue', async () => {
+  it('initiative inconnue : introuvable', async () => {
+    expect(await lireLotsInitiative(monde().deps)({ id: 'INI-099' as IniId })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+  })
+  it('RG-LOT-03 : un lot en cours alors que la porte B n\'est pas franchie lève l\'alerte ; rien d\'alerté une fois la porte B atteinte', async () => {
     const m = monde()
-    expect(await lireLotsInitiative(m.deps)({ id: 'INI-099' as IniId })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
     await m.poser(objets.initiative({ lots: [lot(1, 'en_cours')], compteurLots: 1 }))
     const r = await lireLotsInitiative(m.deps)({ id: INI })
-    expect(r.ok && r.valeur.lots[0]?.alertes).toEqual([])
-    expect(r.ok && r.valeur.consolidation.alerte).toBeNull()
+    expect(r.ok && r.valeur.lots[0]?.alertes).toEqual(['lot_en_cours_avant_porte_b'])
+    expect(r.ok && r.valeur.consolidation.alerte).toBe('orange')
+    const apres = monde()
+    await apres.poser(objets.initiative({ validation: 'en_realisation', lots: [lot(1, 'en_cours')], compteurLots: 1 }))
+    const r2 = await lireLotsInitiative(apres.deps)({ id: INI })
+    expect(r2.ok && r2.valeur.lots[0]?.alertes).toEqual([])
+    expect(r2.ok && r2.valeur.consolidation.alerte).toBeNull()
   })
 })

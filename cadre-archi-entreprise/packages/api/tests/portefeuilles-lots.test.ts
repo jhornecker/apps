@@ -119,7 +119,7 @@ describe('lecture consolidée des lots (F03)', () => {
     expect(r.statusCode).toBe(200)
     expect(r.json()).toMatchObject({
       initiative: 'INI-001', modifiable: false,
-      consolidation: { etat: 'en_cours', avancement: { livres: 0, total: 2 }, periode: null, alerte: null, implicite: false },
+      consolidation: { etat: 'en_cours', avancement: { livres: 0, total: 2 }, periode: null, alerte: 'orange', implicite: false },
     })
     expect(r.json().lots[0]).toMatchObject({ id: 'INI-001-L1', statut: 'en_cours', statutsAtteignables: ['livre', 'abandonne'], supprimable: false, periode: null })
     expect((await get('/objets/INI-001/lots', 'arch')).json().modifiable).toBe(true)

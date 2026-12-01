@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises'
 import { parse } from 'yaml'
 import type { Horloge } from '@cadre/application'
-import { DecisionId, IniId, idScenarioReference, InstanceId, placementsSouhaites, Scenario, type Initiative, type InitiativeScenario } from '@cadre/domaine'
+import { DecisionId, IniId, idScenarioReference, InstanceId, placementsSouhaites, porteFranchie, Scenario, validationDepuisStatut, type Initiative, type InitiativeScenario } from '@cadre/domaine'
 import { cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
 import { DepotFichiers } from './depot-fichiers.ts'
 import { analyser } from './format.ts'
@@ -281,8 +281,63 @@ export const etapeScenariosReference: EtapeMigration = {
   },
 }
 
-/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E08 `scenarios_reference` ; L4-E10 ajoutera le cycle de validation. */
-export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeInitiatives, etapeDecisionsEtInstances, etapeScenariosReference]
+/** Clés ajoutées à l'initiative par L4-E10 : un fichier qui en manque une est réécrit une fois. */
+const CLES_VALIDATION = ['validation', 'portes', 'complexite', 'complexite_proposee', 'complexite_valide_par'] as const
+
+/**
+ * L4-E10 : le statut d'instruction devient le **cycle de validation** (`idee`, `avant_projet`, `en_realisation`, `livree`,
+ * `abandonnee`) et l'initiative reçoit ses portes A et B (vides) et sa complexité (non renseignée). Une initiative déjà avancée n'a
+ * aucune décision de porte : rien n'est inventé, `a_saisir` (`portes_non_tracees`) le dit, et l'alerte `porte_non_tracee` le
+ * signale à l'écran (jamais un refus). Idempotente (un fichier qui a toutes ses clés est ignoré), jamais d'écrasement d'un cycle
+ * déjà saisi, à blanc rien n'est écrit. Quand l'étape `initiatives` a déjà réécrit le fichier, la lecture tolérante a posé le cycle :
+ * seul le signalement `a_saisir` reste à faire ici.
+ */
+export const etapeValidation: EtapeMigration = {
+  code: 'validation',
+  appliquer: async ({ racine, depot, aBlanc, auteur }) => {
+    const etape = 'validation'
+    const dossier = sousRacine(racine, 'initiatives')
+    if (dossier === null) throw new Error('chemin_refuse')
+    const entrees: EntreeJournal[] = []
+    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort()
+    for (const nom of noms) {
+      const id = IniId.safeParse(NOM_INITIATIVE.exec(nom)?.[1])
+      if (!id.success) continue
+      const chemin = sousRacine(racine, 'initiatives', nom)
+      if (chemin === null || !(await lstat(chemin)).isFile()) {
+        entrees.push({ etape, id: id.data, action: 'erreur', detail: 'lien_symbolique' })
+        continue
+      }
+      const texte = await readFile(chemin, 'utf8')
+      const brut = entete(texte)
+      const lu = analyser(texte)
+      if (brut === null || !lu.ok || lu.valeur.type !== 'initiative') {
+        entrees.push({ etape, id: id.data, action: 'erreur', detail: brut === null ? 'en_tete_illisible' : 'schema_invalide' })
+        continue
+      }
+      const ini = lu.valeur
+      const manquantes = CLES_VALIDATION.filter((c) => !(c in brut))
+      const sansDecision = (ini.validation === 'avant_projet' && !porteFranchie(ini.portes.a)) || ((ini.validation === 'en_realisation' || ini.validation === 'livree') && !porteFranchie(ini.portes.b))
+      if (sansDecision) entrees.push({ etape, id: id.data, action: 'a_saisir', detail: 'portes_non_tracees' })
+      if (manquantes.length === 0) {
+        entrees.push({ etape, id: id.data, action: 'ignore', detail: 'deja_migree' })
+        continue
+      }
+      if (!aBlanc) {
+        const ecrit = await depot.ecrire(ini, auteur)
+        if (!ecrit.ok) {
+          entrees.push({ etape, id: id.data, action: 'erreur', detail: ecrit.erreur.code })
+          continue
+        }
+      }
+      entrees.push({ etape, id: id.data, action: 'modifie', detail: `statut_vers_validation:${validationDepuisStatut(ini.statut)} cles_ajoutees:${manquantes.join(',')}` })
+    }
+    return entrees
+  },
+}
+
+/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E08 `scenarios_reference`, L4-E10 `validation`. */
+export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeInitiatives, etapeDecisionsEtInstances, etapeScenariosReference, etapeValidation]
 
 const resumer = (entrees: readonly EntreeJournal[]): Record<ActionJournal, number> =>
   Object.fromEntries(ACTIONS_JOURNAL.map((a) => [a, entrees.filter((e) => e.action === a).length])) as Record<ActionJournal, number>

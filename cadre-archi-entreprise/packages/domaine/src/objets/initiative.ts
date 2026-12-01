@@ -3,6 +3,7 @@ import { IniId } from '../id.ts'
 import { DateSouhaitee, Echeance } from '../temps.ts'
 import { CodeParametre } from '../portefeuilles.ts'
 import { LotInitiative } from '../lots.ts'
+import { champsValidation } from '../validation.ts'
 import { champsCommuns, Personne } from './commun.ts'
 
 export const StatutInitiative = z.enum([
@@ -111,6 +112,8 @@ export const Initiative = z.strictObject({
   lots: z.array(LotInitiative).max(100).default([]),
   /** Dernier numéro de lot attribué : jamais décrémenté, donc un ID supprimé n'est jamais réutilisé. */
   compteurLots: z.number().int().min(0).default(0),
+  /** Cycle de validation, portes A et B et complexité (L4-E10, ADR projet « cycle de validation, portes et avis »). */
+  ...champsValidation,
   ...champsCommuns,
 })
 export type Initiative = z.infer<typeof Initiative>

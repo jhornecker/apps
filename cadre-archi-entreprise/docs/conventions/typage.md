@@ -59,6 +59,8 @@ export const COUPLES = [
   ['decision', 'accepte', 'nc'],
   ['decision', 'remplace', 'decision'],
   ['decision', 'elit', 'scenario'],
+  ['decision', 'franchit', 'initiative'],   // L4-E10 : décision de porte (ADR projet « cycle de validation »)
+  ['decision', 'avis_sur', 'initiative'],   // L4-E10 : avis d'architecture
   ['nc', 'viole', 'regle'],
   ['nc', 'concerne', 'initiative'],
   ['nc', 'concerne', 'application'],

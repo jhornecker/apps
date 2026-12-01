@@ -20,11 +20,15 @@ import {
   type InstanceId,
   type Regle,
   type Result,
+  type AvisArchitecture,
+  type IssuePorte,
+  type Initiative,
 } from '@cadre/domaine'
 import { evenementDecision, motifValide, MOTIF_MAX, tachesDeDecision, type NouvelleTache } from './trace-decision.ts'
 import { charger, creer, ecrireObjet, enEcriture, enregistrer, estDecidable, inscriptionProchaineSeance, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { typeDecisionPermis } from '../extensions.ts'
+import { effetValidation } from './validation.ts'
 
 type LienInscription = Extract<Lien, { type: 'inscrit_a' }>
 
@@ -173,6 +177,10 @@ export type EntreeDeciderAdr = {
   dateRevue?: DateIso | undefined
   /** Tâches d'instruction complémentaire : **au moins une** quand la décision est reportée ou qu'un complément est demandé. */
   taches?: readonly NouvelleTache[] | undefined
+  /** Décision de porte acceptée : issue tranchée par l'instance (go, go avec réserves, ajourné, no-go) ; absente : l'issue proposée dans le lien. */
+  issuePorte?: IssuePorte | undefined
+  /** Avis d'architecture accepté : teneur de l'avis ; absente : l'avis proposé dans le lien. */
+  avis?: AvisArchitecture | undefined
 }
 
 /**
@@ -267,6 +275,20 @@ export const deciderAdr =
           }
         }
       }
+      // L4-E10 : accepter une décision de porte fait avancer le cycle de validation de l'initiative ; accepter un avis d'architecture
+      // remplit le prérequis de la porte B. Lu et validé avant la première écriture ; une cible disparue n'empêche pas la décision
+      // (alerte `porte_sans_effet` à la lecture).
+      let initiative: Initiative | null = null
+      if (issue === 'accepte' && adr.valeur.statut === 'soumise') {
+        const effet = await effetValidation(deps, adr.valeur, { issuePorte: entree.issuePorte, avis: entree.avis })
+        if (!effet.ok) return effet
+        if (effet.valeur !== null) {
+          const p = await preparer(deps, effet.valeur.initiative, decideur)
+          if (!p.ok) return p
+          initiative = p.valeur as Initiative
+          liens = liens.map((l) => (l.type === effet.valeur?.lien.type && l.cible === effet.valeur.lien.cible ? effet.valeur.lien : l))
+        }
+      }
       const contexte = { date: aujourdhui, auteur: decideur }
       const nature = { nature: 'issue' as const, vers, issue, revue: entree.revue ?? null, motif: motif.valeur }
       const decide = await preparer(deps, {
@@ -289,6 +311,10 @@ export const deciderAdr =
       if (!ecrit.ok) return ecrit
       for (const regle of preparees) {
         const ecrite = await ecrireObjet(deps, regle, decideur)
+        if (!ecrite.ok) return ecrite
+      }
+      if (initiative !== null) {
+        const ecrite = await ecrireObjet(deps, initiative, decideur)
         if (!ecrite.ok) return ecrite
       }
       // Anciens élus en archive d'abord, puis le nouvel élu : jamais deux élus à la fois, même si l'écriture s'interrompt.

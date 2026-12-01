@@ -37,7 +37,7 @@ describe('jeu de données de démonstration (seeds)', () => {
       const [genere, versionne] = [await lireTout(sortie), await lireTout(SEEDS)]
       expect(Object.keys(genere).sort()).toEqual(Object.keys(versionne).sort())
       expect(genere).toEqual(versionne)
-      expect(Object.keys(versionne)).toHaveLength(147)
+      expect(Object.keys(versionne)).toHaveLength(151)
     } finally {
       await rm(sortie, { recursive: true, force: true })
     }
@@ -68,7 +68,7 @@ describe('jeu de données de démonstration (seeds)', () => {
       for (const type of TYPES_OBJET) {
         const r = await get(`/objets?type=${type}`)
         expect(r.statusCode, type).toBe(200)
-        expect(r.json(), type).toHaveLength(type === 'capacite' ? 49 : type === 'decision' ? 13 : type === 'instance' ? 14 : 10)
+        expect(r.json(), type).toHaveLength(type === 'capacite' ? 49 : type === 'decision' ? 17 : type === 'instance' ? 14 : 10)
       }
       const fiche = await get('/objets/ADR-002')
       expect(fiche.statusCode).toBe(200)
