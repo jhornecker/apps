@@ -15,9 +15,9 @@ En tant que lecteur, je veux composer la roadmap en choisissant un scénario par
 
 ## Critères d'acceptation
 
-- [ ] Composition par défaut : scénarios élus ; portefeuille sans élu = dates souhaitées
-- [ ] Changer un sélecteur produit une composition simulée, enregistrable et partageable
-- [ ] État calculé : officielle, simulée, non arbitrée ; toujours affiché et présent dans tout export
+- [x] Composition par défaut : scénarios élus ; portefeuille sans élu = dates souhaitées
+- [x] Changer un sélecteur produit une composition simulée, enregistrable et partageable
+- [x] État calculé : officielle, simulée, non arbitrée ; toujours affiché et présent dans tout export
 
 ## Règles métier
 
@@ -43,6 +43,6 @@ Règle citée : RG-SCN-03 (l'état de la roadmap est toujours affiché et figure
 
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/L4-E08-F02.md`)
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] LLD validé (`docs/lld/L4-E08-F02.md`)
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible

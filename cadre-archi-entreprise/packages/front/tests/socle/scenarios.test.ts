@@ -3,11 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, onMounted, ref, watch } from 'vue'
 import FormulaireScenario from '~/components/scenarios/FormulaireScenario.vue'
 import ListeScenarios from '~/components/scenarios/ListeScenarios.vue'
+import CompositionRoadmap from '~/components/scenarios/CompositionRoadmap.vue'
 import PanneauScenario from '~/components/scenarios/PanneauScenario.vue'
 import Carte from '~/components/socle/Carte.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import { creerI18n } from '~/i18n/options'
-import { couleurStatutScenario, statutsScenarioAtteignables, trimestresProposes, type VueScenarioApi } from '~/utils/scenarios'
+import { couleurEtatRoadmap, couleurStatutScenario, selectionEnCorps, selectionEnRequete, statutsScenarioAtteignables, trimestresProposes, type RoadmapApi, type VueScenarioApi } from '~/utils/scenarios'
 import { configurationDe } from '~/utils/fiches/configuration'
 import { estId, typeDeId } from '~/utils/ids'
 import { rubriqueDeType } from '~/utils/menu'
@@ -182,5 +183,99 @@ describe('écrans des scénarios', () => {
     await w.find('.bac button').trigger('click')
     await flushPromises()
     expect(w.find('[role="alert"]').text()).toContain('pas dans un état')
+  })
+})
+
+const roadmap = (surcharge: Partial<RoadmapApi> = {}): RoadmapApi => ({
+  portefeuilles: [
+    { portefeuille: 'digital', source: { type: 'scenario', id: 'SCN-001', statut: 'elu', titre: 'Référence' }, elu: 'SCN-001', alerte: null, placements: [{ lot: 'INI-001', debut: '2027-T1', duree: 1 }] },
+    { portefeuille: 'finance', source: { type: 'souhaite' }, elu: null, alerte: null, placements: [] },
+  ],
+  etat: 'non_arbitree', raisons: { simules: [], nonArbitres: ['finance'] }, composition: null,
+  choix: [{ portefeuille: 'digital', scenarios: [{ id: 'SCN-001', titre: 'Référence', statut: 'elu' }, { id: 'SCN-002', titre: 'Variante', statut: 'brouillon' }] }, { portefeuille: 'finance', scenarios: [] }],
+  ...surcharge,
+})
+
+describe('composition de la roadmap (F02)', () => {
+  const lire = vi.fn()
+  const ecrire = vi.fn(async (): Promise<unknown> => ({ id: 'CMP-2026-01' }))
+  let roles: string[] = ['architecte']
+  beforeEach(() => {
+    lire.mockReset(); ecrire.mockClear(); roles = ['architecte']
+    lire.mockImplementation(async (chemin: string) => (chemin === 'compositions' ? [{ id: 'CMP-2026-01', titre: 'Comité', auteur: 'a', date: '2026-11-30' }] : roadmap()))
+    vi.stubGlobal('useApi', () => ({ lire, ecrire }))
+    vi.stubGlobal('useSession', () => ({ aRole: (...r: string[]) => r.some((x) => roles.includes(x)) }))
+    vi.stubGlobal('useParametrage', () => ({ parametrage: computed(() => PARAM), charger: async () => undefined, libelle: (c: string) => (c === 'digital' ? 'Digital' : c === 'finance' ? 'Finance' : c) }))
+    for (const [n, f] of Object.entries({ computed, onMounted, watch, ref })) vi.stubGlobal(n, f)
+  })
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it('utilitaires : couleur d\'état, sélection en requête et en corps (le défaut est omis)', () => {
+    expect((['officielle', 'simulee', 'non_arbitree'] as const).map(couleurEtatRoadmap)).toEqual(['conforme', 'derogation', 'attente'])
+    expect(selectionEnRequete({ digital: 'SCN-002', finance: '', data: 'souhaite' })).toBe('digital:SCN-002,data:souhaite')
+    expect(selectionEnCorps({ digital: 'SCN-002', finance: '' })).toEqual([{ portefeuille: 'digital', choix: 'SCN-002' }])
+  })
+  it('l\'état est toujours affiché, en texte, avec ce qui l\'explique ; un sélecteur par portefeuille', async () => {
+    const w = monterAvec(CompositionRoadmap, {})
+    await flushPromises()
+    expect(w.find('[role="status"]').text()).toContain('Non arbitrée')
+    expect(w.text()).toContain('Sans scénario élu : Finance')
+    expect(w.findAll('tbody tr')).toHaveLength(2)
+    expect(w.text()).toContain('Dates souhaitées (non arbitrées)')
+    expect(w.text()).toContain('SCN-001 · Référence')
+    expect(w.findAll('tbody select')[0]?.findAll('option').map((o) => o.attributes('value'))).toEqual(['', 'souhaite', 'SCN-001', 'SCN-002'])
+  })
+  it('changer un sélecteur relit une composition simulée (rien n\'est écrit) et l\'état change', async () => {
+    const w = monterAvec(CompositionRoadmap, {})
+    await flushPromises()
+    lire.mockImplementation(async (chemin: string) => (chemin === 'compositions' ? [] : roadmap({ etat: 'simulee', raisons: { simules: ['digital'], nonArbitres: ['finance'] } })))
+    await w.findAll('tbody select')[0]?.setValue('SCN-002')
+    await flushPromises()
+    expect(lire).toHaveBeenLastCalledWith('roadmap?selection=digital%3ASCN-002')
+    expect(w.find('[role="status"]').text()).toContain('Simulée')
+    expect(w.text()).toContain('Affichent autre chose que leur scénario élu : Digital')
+    expect(ecrire).not.toHaveBeenCalled()
+    await w.findAll('button').find((b) => b.text().includes('par défaut'))?.trigger('click')
+    await flushPromises()
+    expect(lire).toHaveBeenLastCalledWith('roadmap')
+  })
+  it('enregistrer : titre obligatoire, envoie les choix non défaut, affiche l\'ID à partager', async () => {
+    const w = monterAvec(CompositionRoadmap, {})
+    await flushPromises()
+    await w.findAll('tbody select')[0]?.setValue('SCN-002')
+    await flushPromises()
+    await w.find('form.enregistrer').trigger('submit')
+    expect(w.find('[role="alert"]').text()).toContain('obligatoire')
+    expect(ecrire).not.toHaveBeenCalled()
+    await w.find('form.enregistrer input').setValue('Comité DSI')
+    await w.find('form.enregistrer').trigger('submit')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/enregistrerComposition', 'POST', { titre: 'Comité DSI', selection: [{ portefeuille: 'digital', choix: 'SCN-002' }] })
+    expect(w.find('[role="status"]:not(.etat)').text()).toContain('CMP-2026-01')
+  })
+  it('ouvrir une composition enregistrée relit par son ID ; un lecteur ne peut pas enregistrer', async () => {
+    roles = ['lecteur']
+    const w = monterAvec(CompositionRoadmap, {})
+    await flushPromises()
+    expect(w.find('form.enregistrer').exists()).toBe(false)
+    lire.mockImplementation(async (chemin: string) => (chemin === 'compositions' ? [{ id: 'CMP-2026-01', titre: 'Comité', auteur: 'a', date: '2026-11-30' }] : roadmap({ composition: { id: 'CMP-2026-01', titre: 'Comité' } })))
+    const sel = w.findAll('select').at(-1)
+    await sel?.setValue('CMP-2026-01')
+    await flushPromises()
+    expect(lire).toHaveBeenLastCalledWith('roadmap?composition=CMP-2026-01')
+    expect(w.text()).toContain('CMP-2026-01 · Comité')
+  })
+  it('choix inutilisable : le défaut est affiché avec son avertissement', async () => {
+    lire.mockImplementation(async (chemin: string) => (chemin === 'compositions' ? [] : roadmap({ portefeuilles: [{ portefeuille: 'digital', source: { type: 'scenario', id: 'SCN-001', statut: 'elu', titre: 'R' }, elu: 'SCN-001', alerte: 'choix_invalide', placements: [] }] })))
+    const w = monterAvec(CompositionRoadmap, {})
+    await flushPromises()
+    expect(w.text()).toContain('Choix inutilisable')
+  })
+  it('aucun portefeuille : état vide explicite, l\'état reste affiché', async () => {
+    lire.mockImplementation(async (chemin: string) => (chemin === 'compositions' ? [] : roadmap({ portefeuilles: [], etat: 'officielle', raisons: { simules: [], nonArbitres: [] }, choix: [] })))
+    const w = monterAvec(CompositionRoadmap, {})
+    await flushPromises()
+    expect(w.text()).toContain('Aucun portefeuille à composer')
+    expect(w.find('[role="status"]').text()).toContain('Officielle')
   })
 })

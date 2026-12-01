@@ -15,11 +15,11 @@ En tant que propriétaire de portefeuille, je veux créer plusieurs scénarios d
 
 ## Critères d'acceptation
 
-- [ ] Type `scenario` (dossier `scenarios/`) : portefeuille, titre, statut (brouillon, soumis, elu, archive), placements par lot (début et durée en trimestres), `elu_par`
-- [ ] Création à partir de zéro, des dates souhaitées ou d'une copie
-- [ ] Au plus un scénario élu par portefeuille, par une décision de planification acceptée ; l'ancien élu repasse en archive
-- [ ] Étape de migration : scénario « référence » par portefeuille avec les périodes existantes, élu
-- [ ] Scénario brouillon visible par tous les contributeurs du portefeuille
+- [x] Type `scenario` (dossier `scenarios/`) : portefeuille, titre, statut (brouillon, soumis, elu, archive), placements par lot (début et durée en trimestres), `elu_par`
+- [x] Création à partir de zéro, des dates souhaitées ou d'une copie
+- [x] Au plus un scénario élu par portefeuille, par une décision de planification acceptée ; l'ancien élu repasse en archive
+- [x] Étape de migration : scénario « référence » par portefeuille avec les périodes existantes, élu
+- [x] Scénario brouillon visible par tous les contributeurs du portefeuille
 
 ## Règles métier
 
@@ -54,6 +54,6 @@ Règle citée : RG-SCN-01 (un portefeuille a au plus un scénario élu ; l'élec
 
 ## Définition de terminé
 
-- [ ] LLD validé (`docs/lld/L4-E08-F01.md`)
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
-- [ ] Audit : fusion possible
+- [x] LLD validé (`docs/lld/L4-E08-F01.md`)
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent
+- [x] Audit : fusion possible

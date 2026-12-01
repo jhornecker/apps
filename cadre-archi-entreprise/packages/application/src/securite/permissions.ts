@@ -58,6 +58,10 @@ export const PERMISSIONS = {
   retirerPlacement: ARCHITECTE_PORTEUR,
   changerStatutScenario: ARCHITECTE_PORTEUR,
   proposerElection: ARCHITECTE,
+  // Compositions (L4-E08-F02) : la roadmap se lit partout ; enregistrer une composition simulée est ouvert à qui construit les scénarios
+  lireRoadmap: TOUS,
+  listerCompositions: TOUS,
+  enregistrerComposition: ARCHITECTE_PORTEUR,
   listerScenarios: TOUS,
   lireScenario: TOUS,
   ajouterLot: ARCHITECTE_PORTEUR,

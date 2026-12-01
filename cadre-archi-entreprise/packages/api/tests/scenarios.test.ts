@@ -1,5 +1,5 @@
 import {
-  DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, ParametragePortefeuillesMemoire,
+  DepotDocumentsFigesMemoire, DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, ParametragePortefeuillesMemoire,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, type Utilisateur,
 } from '@cadre/application'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
@@ -25,6 +25,7 @@ beforeEach(async () => {
       depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), tailleMaxDocument: 1024,
       preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
+      compositions: new DepotDocumentsFigesMemoire(),
       portefeuilles: new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'Digital', plafondP1: 5, enveloppeSquads: 3 }], origines: ['metier'] }),
     },
   })
@@ -64,5 +65,31 @@ describe('scénarios (L4-E08-F01)', () => {
     expect((await get('/scenarios/..%2Fx')).statusCode).toBe(400)
     expect((await serveur.inject({ method: 'GET', url: '/scenarios' })).statusCode).toBe(401)
     expect((await post('changerStatutScenario', { id: 'SCN-001', vers: 'elu' })).statusCode).toBe(400)
+  })
+})
+
+describe('roadmap composée (L4-E08-F02)', () => {
+  it('état par défaut, simulation par la requête, enregistrement, relecture par ID', async () => {
+    await post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2027-T3' })
+    const defaut = await get('/roadmap', 'lecteur')
+    expect(defaut.statusCode).toBe(200)
+    expect(defaut.json()).toMatchObject({ etat: 'non_arbitree', portefeuilles: [{ portefeuille: 'digital', source: { type: 'souhaite' }, placements: [{ lot: 'INI-001', debut: '2027-T3' }] }], composition: null })
+    await post('creerScenario', { portefeuille: 'digital', titre: 'A', mode: 'souhaitees' })
+    const simulee = await get('/roadmap?selection=digital:SCN-001')
+    expect(simulee.json()).toMatchObject({ etat: 'simulee', raisons: { simules: ['digital'] } })
+    const cmp = await post('enregistrerComposition', { titre: 'Comité', selection: [{ portefeuille: 'digital', choix: 'SCN-001' }] })
+    expect(cmp.json()).toEqual({ id: 'CMP-2026-01', titre: 'Comité', auteur: 'a.durand', date: '2026-11-29', selection: [{ portefeuille: 'digital', choix: 'SCN-001' }] })
+    expect((await get('/roadmap?composition=CMP-2026-01', 'lecteur')).json()).toMatchObject({ etat: 'simulee', composition: { id: 'CMP-2026-01', titre: 'Comité' } })
+    expect((await get('/compositions')).json()).toEqual([{ id: 'CMP-2026-01', titre: 'Comité', auteur: 'a.durand', date: '2026-11-29' }])
+  })
+  it('refuse sélection invalide (400), composition absente (404), rôle (403) et anonyme (401)', async () => {
+    expect((await get('/roadmap?selection=digital')).statusCode).toBe(400)
+    expect((await get('/roadmap?selection=../x:souhaite')).statusCode).toBe(400)
+    expect((await get('/roadmap?selection=a:b:c')).statusCode).toBe(400)
+    expect((await get('/roadmap?composition=CMP-2026-09')).statusCode).toBe(404)
+    expect((await get('/roadmap?selection=digital:souhaite&composition=CMP-2026-01')).statusCode).toBe(400)
+    expect((await post('enregistrerComposition', { titre: 'x', selection: [] }, 'lecteur')).statusCode).toBe(403)
+    expect((await post('enregistrerComposition', { titre: 'x', selection: [], etat: 'officielle' })).statusCode).toBe(400)
+    expect((await serveur.inject({ method: 'GET', url: '/roadmap' })).statusCode).toBe(401)
   })
 })

@@ -14,6 +14,10 @@ import { rattacherInitiative } from './commandes/rattacher-initiative.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
 import { creerScenario, placerLot, retirerPlacement, changerStatutScenario, proposerElection } from './commandes/scenarios.ts'
 import { listerScenarios, lireScenario } from './requetes/scenarios.ts'
+import { enregistrerComposition } from './commandes/compositions.ts'
+import { lireRoadmap, listerCompositions } from './requetes/compositions.ts'
+import type { DepotDocumentsFiges } from './ports/depot-documents-figes.ts'
+import type { Composition } from '@cadre/domaine'
 import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.ts'
 import { listerLots } from './requetes/lots.ts'
 import { lireAgenda, lireAlertesDecision } from './requetes/registre-decisions.ts'
@@ -70,7 +74,7 @@ import type { RenduDocuments } from './ports/rendu-documents.ts'
 import type { StockageDocuments } from './ports/stockage-documents.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription }
+export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined } & { compositions?: DepotDocumentsFiges<Composition> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription }
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
@@ -134,6 +138,9 @@ const composerBase = (deps: DepsApplication) => {
     proposerElection: proposerElection(deps),
     listerScenarios: listerScenarios(deps),
     lireScenario: lireScenario(deps),
+    lireRoadmap: lireRoadmap(deps),
+    listerCompositions: listerCompositions(deps),
+    enregistrerComposition: enregistrerComposition(deps),
     // Décisions et instances (L4-E07)
     lireAlertesDecision: lireAlertesDecision(deps),
     lireAgenda: lireAgenda(deps),

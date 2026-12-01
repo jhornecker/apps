@@ -1,5 +1,5 @@
 import type { CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
-import { DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario } from '@cadre/domaine'
+import { DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -156,3 +156,24 @@ export const SortieVueScenario = z.object({
   modifiable: z.boolean(),
   election: z.object({ decision: DecisionId, statut: z.string() }).nullable(),
 })
+
+// --- Compositions et état de la roadmap (L4-E08-F02) -------------------------------------------------------------------------
+const Placement = z.object({ lot: z.string(), debut: Trimestre, duree: z.number().int() })
+export const SortieRoadmap = z.object({
+  portefeuilles: z.array(z.object({
+    portefeuille: z.string(),
+    source: z.discriminatedUnion('type', [
+      z.object({ type: z.literal('scenario'), id: ScnId, statut: StatutScenario, titre: z.string() }),
+      z.object({ type: z.literal('souhaite') }),
+    ]),
+    elu: ScnId.nullable(),
+    alerte: z.literal('choix_invalide').nullable(),
+    placements: z.array(Placement),
+  })),
+  etat: z.enum(ETATS_ROADMAP),
+  raisons: z.object({ simules: z.array(z.string()), nonArbitres: z.array(z.string()) }),
+  composition: z.object({ id: CmpId, titre: z.string() }).nullable(),
+  choix: z.array(z.object({ portefeuille: z.string(), scenarios: z.array(z.object({ id: ScnId, titre: z.string(), statut: StatutScenario })) })),
+})
+export const SortieCompositions = z.array(z.object({ id: CmpId, titre: z.string(), auteur: z.string(), date: DateIso }))
+export const SortieComposition = z.object({ id: CmpId, titre: z.string(), auteur: z.string(), date: DateIso, selection: z.array(SelectionPortefeuille) })

@@ -37,3 +37,31 @@ export const trimestresProposes = (depart: { annee: number; trimestre: number },
 }
 
 export const trimestreCourant = (maintenant: Date = new Date()): { annee: number; trimestre: number } => ({ annee: maintenant.getFullYear(), trimestre: Math.floor(maintenant.getMonth() / 3) + 1 })
+
+// --- Composition de la roadmap (F02) ---------------------------------------------------------------------------------------
+export type EtatRoadmapApi = 'officielle' | 'simulee' | 'non_arbitree'
+export type VuePortefeuilleApi = {
+  portefeuille: string
+  source: { type: 'scenario'; id: string; statut: string; titre: string } | { type: 'souhaite' }
+  elu: string | null
+  alerte: 'choix_invalide' | null
+  placements: readonly { lot: string; debut: string; duree: number }[]
+}
+export type RoadmapApi = {
+  portefeuilles: readonly VuePortefeuilleApi[]
+  etat: EtatRoadmapApi
+  raisons: { simules: readonly string[]; nonArbitres: readonly string[] }
+  composition: { id: string; titre: string } | null
+  choix: readonly { portefeuille: string; scenarios: readonly { id: string; titre: string; statut: string }[] }[]
+}
+export type CompositionResumeApi = { id: string; titre: string; auteur: string; date: string }
+
+const COULEURS_ETAT_ROADMAP: Readonly<Record<EtatRoadmapApi, CouleurStatut>> = { officielle: 'conforme', simulee: 'derogation', non_arbitree: 'attente' }
+export const couleurEtatRoadmap = (etat: EtatRoadmapApi): CouleurStatut => COULEURS_ETAT_ROADMAP[etat]
+
+/** Paramètre `selection` de `GET /roadmap` : `portefeuille:choix` séparés par des virgules ; un portefeuille au choix par défaut est omis. */
+export const selectionEnRequete = (choix: Readonly<Record<string, string>>): string =>
+  Object.entries(choix).filter(([, v]) => v !== '').map(([p, v]) => `${p}:${v}`).join(',')
+
+export const selectionEnCorps = (choix: Readonly<Record<string, string>>): readonly { portefeuille: string; choix: string }[] =>
+  Object.entries(choix).filter(([, v]) => v !== '').map(([portefeuille, c]) => ({ portefeuille, choix: c }))
