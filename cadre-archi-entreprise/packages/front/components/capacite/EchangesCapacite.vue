@@ -201,7 +201,7 @@ const nombre = computed(() => retenus.value.length)
 </template>
 
 <style scoped>
-.echanges { display: grid; gap: 1.25rem; }
+.echanges { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
 h3 { margin: 1rem 0 0.5rem; font-size: 0.95rem; }
 .note { color: var(--texte-secondaire); font-size: 0.875rem; }

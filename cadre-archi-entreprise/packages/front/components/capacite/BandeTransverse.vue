@@ -209,20 +209,21 @@ const texteAlerte = (a: VueTransverseApi['alertes'][number]): string =>
 </template>
 
 <style scoped>
-.transverse { display: grid; gap: 1.25rem; }
+.transverse { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .aide, .legende { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
 .legende { font-size: 0.8125rem; }
 .defilement { overflow-x: auto; }
 .bande { width: 100%; border-collapse: collapse; }
 .bande th, .bande td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--bordure); vertical-align: top; }
 .bande thead th { font-size: 0.8125rem; color: var(--texte-secondaire); white-space: nowrap; }
-.bande td { min-width: 6.5rem; }
+.bande td { min-width: 6.5rem; position: relative; }
 .note { display: block; font-size: 0.75rem; color: var(--texte-secondaire); font-weight: 400; }
 .jours { display: block; font-size: 0.75rem; color: var(--texte-secondaire); margin-top: 0.2rem; }
+.insights li, .liste-surcharges li { overflow-wrap: anywhere; }
 .insights, .alertes, .liste-surcharges { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.5rem; }
 .insight-rouge { color: var(--statut-ecart); }
 .insight-orange { color: var(--statut-attente); }
-.en-cause { display: block; color: var(--texte-secondaire); font-size: 0.8125rem; }
+.en-cause { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1.2rem; color: var(--texte-secondaire); font-size: 0.8125rem; }
 h3 { margin: 1rem 0 0.4rem; font-size: 0.9rem; }
 .formulaire { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.75rem; margin-top: 1rem; align-items: end; }
 .formulaire label { display: grid; gap: 0.25rem; font-size: 0.875rem; }

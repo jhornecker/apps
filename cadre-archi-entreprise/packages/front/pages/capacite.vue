@@ -400,9 +400,9 @@ const libelleScenario = (s: LigneScenarioApi): string =>
 </template>
 
 <style scoped>
-.capacite, .verdict-ecran { display: grid; gap: 1.25rem; }
+.capacite, .verdict-ecran { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .intro { margin: 0; color: var(--texte-secondaire); }
 .choix { display: grid; gap: 0.3rem; max-width: 34rem; font-weight: 600; }
-.choix select { font: inherit; padding: 0.4rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
+.choix select { width: 100%; max-width: 34rem; font: inherit; padding: 0.4rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
 .erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); }
 </style>

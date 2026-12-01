@@ -209,7 +209,7 @@ const MAX = 30
 </template>
 
 <style scoped>
-.lissage { display: grid; gap: 1.25rem; }
+.lissage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
 .controles { display: flex; gap: 1rem; align-items: end; flex-wrap: wrap; margin-bottom: 0.75rem; }
 .controles label { display: grid; gap: 0.25rem; font-size: 0.875rem; }
