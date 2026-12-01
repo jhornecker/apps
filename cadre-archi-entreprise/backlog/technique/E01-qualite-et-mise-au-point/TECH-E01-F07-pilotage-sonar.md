@@ -18,7 +18,7 @@ En tant que responsable de la qualité, je veux piloter les scans Sonar par pass
 | 1 | 811 issues (export fourni) | 565 | bloquants, bugs (`S2871`, `S6959`, `S3923`, `S2699`), mécaniques (`S7781`, `S4325`…) |
 | 2 | 565 | à mesurer | mécaniques restantes, ternaires imbriqués (`S3358`), gabarits imbriqués (`S4624`) |
 | 3 | export de 288 issues ; fiabilité C, objectif A | à mesurer au scan suivant | `S2310` (format.ts, migrer.ts), `S6842`/`S6819` (menu et listbox en `div`), `S6821`, `S6822`, `S7758` (`codePointAt`/`fromCodePoint`) corrigées ; restent à marquer dans Sonar les faux positifs proposés ci-dessous |
-| 4 | scan suivant | cible : zéro bloquant, zéro bug, zéro critique non justifiée | traitement par F01/F02/F03 ; décision pour chaque issue restante |
+| 4 | scan suivant | cible : zéro bloquant, zéro bug, zéro critique non justifiée | mécaniques corrigées : `S6582` (décisions, compositions), `S7744`, `S3358`, `S4624`, `S7743`, `S7765`, `S7761`, `S2681` (accolades explicites : faux positif dû au `;(` de tête), `S3735`, `S7780`, `S7747`, `S6564`, `docker:S7020`. Laissées : `S7766` (comparaisons de chaînes ISO, `Math.max/min` inapplicable), `S6582` priorisation.ts et import.ts (tests `=== null`, non équivalents), `S7784` (`structuredClone` absent des libs du paquet application), `S4138` schemas.ts (compteur inutilisé, `no-unused-vars`). Puis durcissement des points sensibles (`S5852`). Décision pour chaque issue restante |
 
 ## Critères d'acceptation
 
