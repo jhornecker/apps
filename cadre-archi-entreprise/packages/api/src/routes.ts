@@ -14,7 +14,7 @@ import {
   ComparablesProposes, ContenuSchema, Disposition, Jurisprudence, FournisseurTranscription, Transcription, PropositionsRevue, TacheProposee, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
   ok,
   TYPES_LIEN,
-  CodeParametre, DateSouhaitee, LienLot, LotIniId, StatutLot, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance,
+  CodeParametre, DateSouhaitee, LienLot, LotIniId, StatutLot, ScnId, StatutScenario, Trimestre, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance,
 } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -22,7 +22,7 @@ import { corpsErreur, statutHttp } from './erreurs.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import { enregistrerRoutesChat } from './chat.ts'
 import { limiteStricte } from './limite.ts'
-import { SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieScenarios, SortieVueScenario, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -62,6 +62,17 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   lecture(serveur, deps, '/objets/:id/alertes', z.object({ id: IniId }), z.object({ alertes: z.array(z.enum(ALERTES_RATTACHEMENT)) }), (c, e) => c.alertesInitiative(e))
   lecture(serveur, deps, '/objets/:id/lots', z.object({ id: IniId }), SortieLotsInitiative, (c, e) => c.lireLotsInitiative(e))
   lecture(serveur, deps, '/lots', z.object({ initiative: optionnel(IniId), statut: optionnel(StatutLot) }), SortieLots, (c, e) => c.listerLots(e))
+
+  // Scénarios (L4-E08) : placements des lots d'un portefeuille, élection par une décision de planification
+  commande(serveur, deps, 'creerScenario', strict({
+    portefeuille: CodeParametre, titre: z.string().max(200), mode: optionnel(z.enum(['vide', 'souhaitees', 'copie'])), copieDe: optionnel(ScnId), corps: optionnel(z.string().max(100_000)),
+  }), sortieObjet, (c, e) => c.creerScenario(e))
+  commande(serveur, deps, 'placerLot', strict({ id: ScnId, lot: z.string().max(40), debut: Trimestre, duree: z.number().int().min(1).max(40) }), sortieObjet, (c, e) => c.placerLot(e))
+  commande(serveur, deps, 'retirerPlacement', strict({ id: ScnId, lot: z.string().max(40) }), sortieObjet, (c, e) => c.retirerPlacement(e))
+  commande(serveur, deps, 'changerStatutScenario', strict({ id: ScnId, vers: z.enum(['brouillon', 'soumis', 'archive']) }), sortieObjet, (c, e) => c.changerStatutScenario(e))
+  commande(serveur, deps, 'proposerElection', strict({ scenario: ScnId, decideur: optionnel(z.string().max(200)) }), sortieObjet, (c, e) => c.proposerElection(e))
+  lecture(serveur, deps, '/scenarios', z.object({ portefeuille: optionnel(CodeParametre), statut: optionnel(StatutScenario) }), SortieScenarios, (c, e) => c.listerScenarios(e))
+  lecture(serveur, deps, '/scenarios/:id', z.object({ id: ScnId }), SortieVueScenario, (c, e) => c.lireScenario(e))
 
   // Commentaires et pièces jointes
   commande(serveur, deps, 'ajouterCommentaire', strict({ id: Id, texte: z.string() }), Commentaire, (c, e) => c.ajouterCommentaire(e))

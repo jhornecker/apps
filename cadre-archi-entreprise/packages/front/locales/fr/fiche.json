@@ -28,7 +28,8 @@
     "instance": "Instance",
     "nc": "Non-conformité",
     "capacite": "Capacité métier",
-    "lot": "Lot"
+    "lot": "Lot",
+    "scenario": "Scénario"
   },
   "type_pluriel": {
     "regle": "Règles",
@@ -40,7 +41,8 @@
     "instance": "Instances",
     "nc": "Non-conformités",
     "capacite": "Capacités métier",
-    "lot": "Lots"
+    "lot": "Lots",
+    "scenario": "Scénarios"
   },
   "champ": {
     "categorie": "Catégorie",

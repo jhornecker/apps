@@ -9,7 +9,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DOSSIER_PAR_TYPE, serialiser } from '@cadre/adaptateur-fichiers'
-import { avecCompletude, erreursCoherence, Objet, QUESTIONS_QUALIFICATION, type Decision } from '@cadre/domaine'
+import { avecCompletude, erreursCoherence, Objet, placementsSouhaites, QUESTIONS_QUALIFICATION, type Decision, type Initiative } from '@cadre/domaine'
 
 // `CADRE_SEEDS_SORTIE` : dossier de sortie alternatif (le test de non-dérive régénère ailleurs que dans le dépôt).
 const SORTIE = process.env['CADRE_SEEDS_SORTIE'] ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../../seeds/referentiel')
@@ -421,6 +421,40 @@ decisionDuRegistre({
   },
   corps: '## Contexte\n\nLe portail attend les contrats de l\'ERP, livrés quarante-cinq jours trop tard.\n\n## Options\n\nVoir les options calculées.\n',
   trace: [{ date: '2026-11-27', auteur: ARCHI, nature: 'transition', issue: null, de: 'brouillon', vers: 'soumise', revue: null, motif: '' }],
+})
+
+// --- Scénarios (L4-E08) : trois portefeuilles, dix scénarios, un seul élu par portefeuille ------------------------------------
+// La référence de chaque portefeuille place ses lots à leurs dates souhaitées (seules périodes qui existaient avant les scénarios) ;
+// le scénario B du Digital a été élu par la décision de planification DEC-013, ce qui a archivé la référence.
+const initiativesDuJeu = brut.filter((o) => o['type'] === 'initiative').map((o) => Objet.parse(avecCompletude(Objet.parse(o) as never))).filter((o): o is Initiative => o.type === 'initiative')
+const vuesDuJeu = initiativesDuJeu.map((i) => ({ id: i.id, statut: i.statut, portefeuille: i.portefeuille, dateSouhaitee: i.dateSouhaitee, lots: i.lots.map((l) => ({ id: l.id, statut: l.statut, titre: l.titre })) }))
+const souhaites = (portefeuille: string) => placementsSouhaites(vuesDuJeu, portefeuille)
+const decale = (portefeuille: string, trimestres: number) =>
+  souhaites(portefeuille).map((p) => {
+    const t = Number(p.debut.slice(0, 4)) * 4 + Number(p.debut.slice(6)) - 1 + trimestres
+    return { ...p, debut: `${String(Math.floor(t / 4))}-T${String((t % 4) + 1)}` }
+  })
+const SCENARIOS: { id: string; portefeuille: string; titre: string; statut: 'brouillon' | 'soumis' | 'elu' | 'archive'; placements: unknown[]; eluPar: string | null; corps: string }[] = [
+  { id: 'SCN-DIGITAL-REF', portefeuille: 'digital', titre: 'Référence Digital', statut: 'archive', placements: souhaites('digital'), eluPar: null, corps: 'Dates souhaitées à la mise en service de Cadre.\n' },
+  { id: 'SCN-DIGITAL-B', portefeuille: 'digital', titre: 'Scénario B, portail décalé d\'un trimestre', statut: 'elu', placements: decale('digital', 1), eluPar: 'DEC-013', corps: 'Décalage d\'un trimestre pour attendre les contrats de l\'ERP.\n' },
+  { id: 'SCN-DIGITAL-C', portefeuille: 'digital', titre: 'Scénario C, portail décalé de deux trimestres', statut: 'soumis', placements: decale('digital', 2), eluPar: null, corps: '' },
+  { id: 'SCN-DIGITAL-D', portefeuille: 'digital', titre: 'Scénario D, à construire', statut: 'brouillon', placements: souhaites('digital').slice(0, 1), eluPar: null, corps: '' },
+  { id: 'SCN-FINANCE-REF', portefeuille: 'finance', titre: 'Référence Finance', statut: 'elu', placements: souhaites('finance'), eluPar: null, corps: 'Dates souhaitées à la mise en service de Cadre.\n' },
+  { id: 'SCN-FINANCE-A', portefeuille: 'finance', titre: 'Scénario A, facturation avancée', statut: 'soumis', placements: decale('finance', -1), eluPar: null, corps: '' },
+  { id: 'SCN-FINANCE-B', portefeuille: 'finance', titre: 'Scénario B, à construire', statut: 'brouillon', placements: [], eluPar: null, corps: '' },
+  { id: 'SCN-SOCLE-REF', portefeuille: 'socle', titre: 'Référence Socle technique', statut: 'elu', placements: souhaites('socle'), eluPar: null, corps: 'Dates souhaitées à la mise en service de Cadre.\n' },
+  { id: 'SCN-SOCLE-A', portefeuille: 'socle', titre: 'Scénario A, SSO d\'abord', statut: 'brouillon', placements: decale('socle', -1), eluPar: null, corps: '' },
+  { id: 'SCN-SOCLE-B', portefeuille: 'socle', titre: 'Scénario B, abandonné', statut: 'archive', placements: decale('socle', 2), eluPar: null, corps: 'Écarté : trop tardif pour le SSO.\n' },
+]
+for (const sc of SCENARIOS) {
+  ajouter({ ...commun('2026-11-20', ARCHI, '2026-11-27'), id: sc.id, type: 'scenario', titre: sc.titre, statut: sc.statut, portefeuille: sc.portefeuille, placements: sc.placements, eluPar: sc.eluPar, liens: [], corps: sc.corps })
+}
+ajouter({
+  ...commun('2026-11-20', ARCHI, '2026-11-27'), id: 'DEC-013', type: 'decision', typeDecision: 'planification', titre: 'Élire le scénario SCN-DIGITAL-B · portail décalé d\'un trimestre', statut: 'acceptee', decideur: DECIDEUR,
+  typeInstance: null, portefeuille: 'digital', dateDecision: '2026-11-27', validePar: DECIDEUR, taches: [], arbitrage: null,
+  trace: [{ date: '2026-11-27', auteur: DECIDEUR, nature: 'issue', issue: 'accepte', de: 'soumise', vers: 'acceptee', revue: null, motif: 'Le portail attend les contrats de l\'ERP.' }],
+  liens: [{ type: 'elit', cible: 'SCN-DIGITAL-B' }],
+  corps: '## Scénario proposé\n\nÉlire SCN-DIGITAL-B comme référence du portefeuille Digital.\n',
 })
 
 // --- Non-conformités --------------------------------------------------------------------------------------------------------

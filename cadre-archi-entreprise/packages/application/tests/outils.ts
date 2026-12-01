@@ -39,6 +39,8 @@ export const objets = {
     Objet.parse({ ...communs, id: 'ADR-001', type: 'decision', typeDecision: 'adr', statut: 'brouillon', decideur: 'DSI', titre: 'Choix du SaaS', ...surcharge }),
   revue: (surcharge: object = {}) =>
     Objet.parse({ ...communs, id: 'REV-2026-12', type: 'instance', statut: 'planifiee', typeInstance: 'revue_architecture', organe: 'design_authority', date: '2026-12-03', dureeMin: 90, titre: 'Design authority de décembre', ...surcharge }),
+  scenario: (surcharge: object = {}) =>
+    Objet.parse({ ...communs, id: 'SCN-001', type: 'scenario', statut: 'brouillon', portefeuille: 'digital', titre: 'Scénario A', placements: [], eluPar: null, ...surcharge }),
   nc: (surcharge: object = {}) =>
     Objet.parse({
       ...communs, id: 'NC-001', type: 'nc', statut: 'ouverte', gravite: 'majeure', source: 'instruction', titre: 'Pas de clause de réversibilité',

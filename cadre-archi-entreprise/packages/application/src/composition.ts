@@ -12,6 +12,8 @@ import { creerApplication, creerCapacite, creerEnjeu, creerGap, creerRegle, mett
 import { modifierObjet } from './commandes/modifier-objet.ts'
 import { rattacherInitiative } from './commandes/rattacher-initiative.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
+import { creerScenario, placerLot, retirerPlacement, changerStatutScenario, proposerElection } from './commandes/scenarios.ts'
+import { listerScenarios, lireScenario } from './requetes/scenarios.ts'
 import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.ts'
 import { listerLots } from './requetes/lots.ts'
 import { lireAgenda, lireAlertesDecision } from './requetes/registre-decisions.ts'
@@ -124,6 +126,14 @@ const composerBase = (deps: DepsApplication) => {
     supprimerLot: supprimerLot(deps),
     listerLots: listerLots(deps),
     lireLotsInitiative: lireLotsInitiative(deps),
+    // Scénarios (L4-E08)
+    creerScenario: creerScenario(deps),
+    placerLot: placerLot(deps),
+    retirerPlacement: retirerPlacement(deps),
+    changerStatutScenario: changerStatutScenario(deps),
+    proposerElection: proposerElection(deps),
+    listerScenarios: listerScenarios(deps),
+    lireScenario: lireScenario(deps),
     // Décisions et instances (L4-E07)
     lireAlertesDecision: lireAlertesDecision(deps),
     lireAgenda: lireAgenda(deps),

@@ -2,17 +2,18 @@ import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises'
 import { parse } from 'yaml'
 import type { Horloge } from '@cadre/application'
-import { DecisionId, IniId, InstanceId } from '@cadre/domaine'
+import { DecisionId, IniId, idScenarioReference, InstanceId, placementsSouhaites, Scenario, type Initiative, type InitiativeScenario } from '@cadre/domaine'
 import { cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
 import { DepotFichiers } from './depot-fichiers.ts'
 import { analyser } from './format.ts'
+import { ParametragePortefeuillesFichiers } from './parametrage-portefeuilles.ts'
 
 /** Ce que la migration a fait d'un objet : codes neutres, jamais de contenu. */
 export const ACTIONS_JOURNAL = ['modifie', 'renomme', 'ignore', 'erreur', 'a_saisir'] as const
 export type ActionJournal = (typeof ACTIONS_JOURNAL)[number]
 export type EntreeJournal = { readonly etape: string; readonly id: string; readonly action: ActionJournal; readonly detail: string }
 
-export type ContexteMigration = { readonly racine: string; readonly depot: DepotFichiers; readonly aBlanc: boolean; readonly auteur: string }
+export type ContexteMigration = { readonly racine: string; readonly depot: DepotFichiers; readonly aBlanc: boolean; readonly auteur: string; readonly horloge: Horloge }
 
 /** Une étape de migration : idempotente, journalise chaque objet qu'elle regarde, n'écrit rien à blanc. */
 export type EtapeMigration = { readonly code: string; readonly appliquer: (contexte: ContexteMigration) => Promise<readonly EntreeJournal[]> }
@@ -224,8 +225,64 @@ export const dossiersAMigrer = async (racine: string): Promise<readonly string[]
   return restants
 }
 
-/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances` ; L4-E08 et L4-E10 ajouteront la leur (scénarios « référence », cycle de validation). */
-export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeInitiatives, etapeDecisionsEtInstances]
+const versInitiativeScenario = (i: Initiative): InitiativeScenario => ({
+  id: i.id, statut: i.statut, portefeuille: i.portefeuille, dateSouhaitee: i.dateSouhaitee, lots: i.lots.map((l) => ({ id: l.id, statut: l.statut, titre: l.titre })),
+})
+
+/**
+ * L4-E08 : un scénario « référence » **élu** par portefeuille connu (portefeuille d'une initiative ou du paramétrage), `SCN-<CODE>-REF`.
+ * Les seules périodes qui existaient avant les scénarios sont les dates souhaitées : chaque lot à placer est posé à la date souhaitée de
+ * son initiative, pour un trimestre ; sans date, il reste au bac (`a_saisir`). Élu sans décision (`elu_par` nul) : c'est l'état de
+ * départ du portefeuille, pas un arbitrage. Idempotente : un portefeuille qui a déjà un scénario élu, ou dont la référence existe,
+ * est ignoré ; rien n'est jamais écrasé. À blanc, rien n'est écrit.
+ */
+export const etapeScenariosReference: EtapeMigration = {
+  code: 'scenarios_reference',
+  appliquer: async ({ racine, depot, aBlanc, auteur, horloge }) => {
+    const etape = 'scenarios_reference'
+    const entrees: EntreeJournal[] = []
+    const initiatives = (await depot.lister('initiative')).filter((o): o is Initiative => o.type === 'initiative')
+    const scenarios = (await depot.lister('scenario')).filter((o): o is Scenario => o.type === 'scenario')
+    const parametre = (await new ParametragePortefeuillesFichiers(racine).lire()).parametrage.portefeuilles.map((p) => p.code as string)
+    const codes = [...new Set([...parametre, ...initiatives.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille as string]))])].sort()
+    for (const code of codes) {
+      const id = idScenarioReference(code)
+      if (scenarios.some((s) => s.portefeuille === code && s.statut === 'elu')) {
+        entrees.push({ etape, id, action: 'ignore', detail: 'deja_un_elu' })
+        continue
+      }
+      if (scenarios.some((s) => s.id === id)) {
+        entrees.push({ etape, id, action: 'ignore', detail: 'reference_existante' })
+        continue
+      }
+      const vues = initiatives.map(versInitiativeScenario)
+      const placements = placementsSouhaites(vues, code)
+      const sansDate = initiatives.filter((i) => i.portefeuille === code && !placements.some((p) => p.lot === i.id || p.lot.startsWith(`${i.id}-L`)) && i.statut !== 'cloturee' && i.statut !== 'abandonnee')
+      for (const i of sansDate) entrees.push({ etape, id: i.id, action: 'a_saisir', detail: 'date_souhaitee' })
+      const aujourdhui = horloge.aujourdhui()
+      const lu = Scenario.safeParse({
+        id, type: 'scenario', statut: 'elu', portefeuille: code, titre: `Référence ${code}`, placements, eluPar: null, corps: '',
+        creeLe: aujourdhui, creePar: auteur, modifieLe: aujourdhui, modifiePar: auteur,
+      })
+      if (!lu.success) {
+        entrees.push({ etape, id, action: 'erreur', detail: 'schema_invalide' })
+        continue
+      }
+      if (!aBlanc) {
+        const ecrit = await depot.ecrire(lu.data, auteur)
+        if (!ecrit.ok) {
+          entrees.push({ etape, id, action: 'erreur', detail: ecrit.erreur.code })
+          continue
+        }
+      }
+      entrees.push({ etape, id, action: 'modifie', detail: `scenario_reference_cree placements:${String(placements.length)}` })
+    }
+    return entrees
+  },
+}
+
+/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E08 `scenarios_reference` ; L4-E10 ajoutera le cycle de validation. */
+export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeInitiatives, etapeDecisionsEtInstances, etapeScenariosReference]
 
 const resumer = (entrees: readonly EntreeJournal[]): Record<ActionJournal, number> =>
   Object.fromEntries(ACTIONS_JOURNAL.map((a) => [a, entrees.filter((e) => e.action === a).length])) as Record<ActionJournal, number>
@@ -262,7 +319,7 @@ export const migrer = async (racine: string, horloge: Horloge, options: OptionsM
   const depot = new DepotFichiers(racine, horloge)
   const entrees: EntreeJournal[] = []
   for (const etape of options.etapes ?? ETAPES_MIGRATION) {
-    entrees.push(...(await etape.appliquer({ racine, depot, aBlanc, auteur: options.auteur ?? 'migration' })))
+    entrees.push(...(await etape.appliquer({ racine, depot, aBlanc, auteur: options.auteur ?? 'migration', horloge })))
   }
   const base = { version: 1 as const, date: horloge.maintenant(), aBlanc, entrees, resume: resumer(entrees) }
   const fichierJournal = aBlanc ? null : await ecrireJournal(racine, base)

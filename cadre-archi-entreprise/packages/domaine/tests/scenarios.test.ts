@@ -1,0 +1,171 @@
+import { describe, expect, it } from 'vitest'
+import {
+  alertesScenario, elireScenario, erreursScenario, idScenarioReference, lotDeInitiative, lotsAPlacer, lotsDuPortefeuille, placementsParLot, placementsSouhaites,
+  placementVersPremierLot, placementsModifiables, sansPlacements, scenariosElus, trimestreDeDate, consoliderInitiative, statutsDirects, verifierTransition,
+  Scenario, type InitiativeScenario, type DecisionId, type IniId, type LotIniId,
+} from '../src/index.ts'
+import { SCENARIO } from './fixtures/exemples.ts'
+
+const ini = (id: string, extra: Partial<InitiativeScenario> = {}): InitiativeScenario => ({ id: id as IniId, statut: 'en_instruction', portefeuille: 'digital', dateSouhaitee: null, lots: [], ...extra })
+const lot = (id: string, statut: 'a_planifier' | 'planifie' | 'en_cours' | 'livre' | 'abandonne' = 'a_planifier') => ({ id: id as LotIniId, titre: `Lot ${id}`, statut, livrables: null, liens: [] })
+const scenario = (extra: Record<string, unknown> = {}): Scenario => Scenario.parse({ ...SCENARIO, ...extra })
+const AUJOURDHUI = '2026-11-30'
+
+const INITIATIVES = [
+  ini('INI-009', { dateSouhaitee: '2027-T3', lots: [lot('INI-009-L1'), lot('INI-009-L2'), lot('INI-009-L3', 'livre'), lot('INI-009-L4', 'abandonne')] }),
+  ini('INI-012', { dateSouhaitee: '2027-T1' }),
+  ini('INI-020', { portefeuille: 'finance', dateSouhaitee: '2027-T2' }),
+  ini('INI-021', { statut: 'cloturee', dateSouhaitee: '2027-T2' }),
+  ini('INI-022', { dateSouhaitee: null }),
+]
+
+describe('schéma du scénario', () => {
+  it('l’exemple de la spec est valide et un lot ne se place qu’une fois', () => {
+    expect(scenario().placements).toHaveLength(3)
+    const double = scenario({ placements: [{ lot: 'INI-009-L1', debut: '2027-T1', duree: 1 }, { lot: 'INI-009-L1', debut: '2027-T2', duree: 1 }] })
+    expect(erreursScenario(double)).toEqual([{ code: 'validation', chemin: 'placements', detail: 'placement_en_double' }])
+    expect(erreursScenario(scenario())).toEqual([])
+  })
+
+  it('refuse un trimestre ou une durée invalides, un statut inconnu et un portefeuille hors motif', () => {
+    for (const faux of [{ placements: [{ lot: 'INI-009-L1', debut: '2027-T5', duree: 1 }] }, { placements: [{ lot: 'INI-009-L1', debut: '2027-T1', duree: 0 }] }, { placements: [{ lot: 'XXX', debut: '2027-T1', duree: 1 }] }, { statut: 'valide' }, { portefeuille: '../x' }]) {
+      expect(Scenario.safeParse({ ...SCENARIO, ...faux }).success, JSON.stringify(faux)).toBe(false)
+    }
+  })
+})
+
+describe('cycle de vie', () => {
+  it('brouillon → soumis → élu → archive, archive final', () => {
+    expect(verifierTransition('scenario', 'brouillon', 'soumis').ok).toBe(true)
+    expect(verifierTransition('scenario', 'soumis', 'elu').ok).toBe(true)
+    expect(verifierTransition('scenario', 'elu', 'archive').ok).toBe(true)
+    expect(verifierTransition('scenario', 'archive', 'brouillon').ok).toBe(false)
+    expect(verifierTransition('scenario', 'elu', 'brouillon').ok).toBe(false)
+  })
+
+  it('l’élection ne se choisit jamais d’un clic, et l’élu ne se désigne pas non plus', () => {
+    expect(statutsDirects('scenario', 'brouillon')).toEqual(['soumis', 'archive'])
+    expect(statutsDirects('scenario', 'soumis')).toEqual(['brouillon', 'archive'])
+    expect(statutsDirects('scenario', 'elu')).toEqual([])
+    expect(placementsModifiables('brouillon') && placementsModifiables('soumis')).toBe(true)
+    expect(placementsModifiables('elu') || placementsModifiables('archive')).toBe(false)
+  })
+})
+
+describe('lots à placer, bac et placements souhaités', () => {
+  it('liste les lots non clos des initiatives du portefeuille, lot implicite compris', () => {
+    expect(lotsDuPortefeuille(INITIATIVES, 'digital').map((l) => l.cle)).toEqual(['INI-009-L1', 'INI-009-L2', 'INI-012', 'INI-022'])
+  })
+
+  it('le bac est ce que le scénario n’a pas placé', () => {
+    expect(lotsAPlacer(scenario(), INITIATIVES).map((l) => l.cle)).toEqual(['INI-022'])
+    expect(lotsAPlacer(scenario({ placements: [] }), INITIATIVES)).toHaveLength(4)
+  })
+
+  it('« depuis les dates souhaitées » pose chaque lot au trimestre souhaité, un trimestre, et laisse sans date au bac', () => {
+    expect(placementsSouhaites(INITIATIVES, 'digital')).toEqual([
+      { lot: 'INI-009-L1', debut: '2027-T3', duree: 1 },
+      { lot: 'INI-009-L2', debut: '2027-T3', duree: 1 },
+      { lot: 'INI-012', debut: '2027-T1', duree: 1 },
+    ])
+    expect(placementsSouhaites(INITIATIVES, 'inconnu')).toEqual([])
+  })
+
+  it('une date souhaitée d’un format inconnu laisse le lot au bac', () => {
+    expect(placementsSouhaites([ini('INI-030', { dateSouhaitee: '2027' })], 'digital')).toEqual([])
+  })
+})
+
+describe('consolidation alimentée par les placements', () => {
+  it('donne enfin une période à l’initiative (L4-E01-F03)', () => {
+    const s = scenario()
+    const conso = consoliderInitiative({ id: 'INI-009' as IniId, statut: 'en_instruction', lots: [lot('INI-009-L1'), lot('INI-009-L2')] }, { placements: placementsParLot(s) })
+    expect(conso.periode).toEqual({ debut: '2027-T3', fin: '2028-T1' })
+  })
+})
+
+describe('alertes (jamais bloquantes)', () => {
+  const contexte = { aujourdhui: AUJOURDHUI, horizonMois: 24 } as const
+
+  it('aucune alerte sur un scénario cohérent', () => {
+    expect(alertesScenario(scenario(), INITIATIVES, contexte)).toEqual([])
+  })
+
+  it('lot inconnu, hors portefeuille, abandonné, hors horizon', () => {
+    const s = scenario({
+      placements: [
+        { lot: 'INI-999-L1', debut: '2027-T1', duree: 1 },
+        { lot: 'INI-020', debut: '2027-T1', duree: 1 },
+        { lot: 'INI-009-L4', debut: '2027-T1', duree: 1 },
+        { lot: 'INI-012', debut: '2028-T4', duree: 2 },
+      ],
+    })
+    expect(alertesScenario(s, INITIATIVES, contexte)).toEqual([
+      { code: 'lot_inconnu', lot: 'INI-999-L1' },
+      { code: 'lot_hors_portefeuille', lot: 'INI-020' },
+      { code: 'lot_abandonne', lot: 'INI-009-L4' },
+      { code: 'hors_horizon', lot: 'INI-012' },
+    ])
+  })
+
+  it('l’horizon se compte en trimestres à partir du trimestre courant, bornes comprises', () => {
+    expect(trimestreDeDate('2026-11-30')).toBe('2026-T4')
+    const limite = scenario({ placements: [{ lot: 'INI-012', debut: '2028-T3', duree: 1 }] })
+    expect(alertesScenario(limite, INITIATIVES, contexte)).toEqual([])
+    const dessus = scenario({ placements: [{ lot: 'INI-012', debut: '2028-T4', duree: 1 }] })
+    expect(alertesScenario(dessus, INITIATIVES, contexte)).toEqual([{ code: 'hors_horizon', lot: 'INI-012' }])
+  })
+})
+
+describe('élection (RG-SCN-01)', () => {
+  const D = 'DEC-014' as DecisionId
+  const autres = [scenario({ id: 'SCN-DIG-A', statut: 'elu' }), scenario({ id: 'SCN-FIN-A', statut: 'elu', portefeuille: 'finance' }), scenario({ id: 'SCN-DIG-C', statut: 'archive' })]
+
+  it('le scénario devient élu par la décision, l’ancien élu du portefeuille passe en archive, les autres portefeuilles sont intacts', () => {
+    const effet = elireScenario(scenario({ statut: 'soumis' }), [...autres, scenario({ statut: 'soumis' })], D)
+    expect(effet.ok && effet.valeur.elu).toMatchObject({ id: 'SCN-DIG-B', statut: 'elu', eluPar: 'DEC-014' })
+    expect(effet.ok && effet.valeur.archives.map((s) => [s.id, s.statut])).toEqual([['SCN-DIG-A', 'archive']])
+  })
+
+  it('un scénario archivé ou déjà élu ne s’élit pas', () => {
+    expect(elireScenario(scenario({ statut: 'archive' }), [], D)).toEqual({ ok: false, erreur: { code: 'etat_incompatible', id: 'SCN-DIG-B', statut: 'archive' } })
+    expect(elireScenario(scenario({ statut: 'elu' }), [], D).ok).toBe(false)
+  })
+
+  it('un brouillon peut être élu (hypothèse prudente)', () => {
+    expect(elireScenario(scenario(), [], D).ok).toBe(true)
+  })
+
+  it('repère les élus d’un portefeuille', () => {
+    expect(scenariosElus(autres, 'digital')).toEqual(['SCN-DIG-A'])
+    expect(scenariosElus([...autres, scenario({ id: 'SCN-DIG-D', statut: 'elu' })], 'digital')).toHaveLength(2)
+    expect(scenariosElus(autres, 'data')).toEqual([])
+  })
+})
+
+describe('cohérence avec les lots et les initiatives', () => {
+  it('retire les placements d’une initiative qui change de portefeuille, sans toucher aux autres', () => {
+    const s = sansPlacements(scenario(), (l) => lotDeInitiative(l, 'INI-009' as IniId))
+    expect(s.placements.map((p) => p.lot)).toEqual(['INI-012'])
+    const intact = scenario()
+    expect(sansPlacements(intact, () => false)).toBe(intact)
+  })
+
+  it('« INI-009 » ne retire pas les lots de « INI-0091 »', () => {
+    expect(lotDeInitiative('INI-0091-L1', 'INI-009' as IniId)).toBe(false)
+    expect(lotDeInitiative('INI-009-L12', 'INI-009' as IniId)).toBe(true)
+    expect(lotDeInitiative('INI-009', 'INI-009' as IniId)).toBe(true)
+  })
+
+  it('le premier lot reprend le placement du lot implicite (RG-LOT-02)', () => {
+    const s = scenario({ placements: [{ lot: 'INI-012', debut: '2027-T1', duree: 4 }] })
+    expect(placementVersPremierLot(s, 'INI-012' as IniId, 'INI-012-L1' as LotIniId).placements).toEqual([{ lot: 'INI-012-L1', debut: '2027-T1', duree: 4 }])
+    expect(placementVersPremierLot(s, 'INI-077' as IniId, 'INI-077-L1' as LotIniId)).toBe(s)
+  })
+
+  it('l’ID de la référence dérive du code du portefeuille et reste un ID valide', () => {
+    expect(idScenarioReference('digital')).toBe('SCN-DIGITAL-REF')
+    expect(idScenarioReference('ma_dsi')).toBe('SCN-MA-DSI-REF')
+    expect(idScenarioReference('a_b')).not.toBe(idScenarioReference('ab'))
+  })
+})

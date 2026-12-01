@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1550" height="1230" viewBox="0 0 1550 1230" font-family="Inter, system-ui, 'Segoe UI', sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1550" height="1330" viewBox="0 0 1550 1330" font-family="Inter, system-ui, 'Segoe UI', sans-serif">
 <defs><marker id="fleche" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5b6475"/></marker></defs>
 <rect width="100%" height="100%" fill="#f7f8fa"/>
 <text x="60" y="36" font-size="28" font-weight="700" fill="#1d2433">Métamodèle de Cadre</text>
-<text x="420" y="36" font-size="16" fill="#5b6475">9 types d'objets · cycles de vie · liens typés (le lien est porté par l'objet source ; attributs sous le nom du lien)</text>
+<text x="420" y="36" font-size="16" fill="#5b6475">10 types d'objets · cycles de vie · liens typés (le lien est porté par l'objet source ; attributs sous le nom du lien)</text>
 <path d="M 205 330 Q 217 272 205 214" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 370 376 Q 793 365 1180 192" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 370 339 Q 521 304 646 214" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
@@ -21,6 +21,7 @@
 <path d="M 1180 894 Q 813 609 370 746" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 1345 840 Q 1405 539 1345 238" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 1180 850 Q 818 572 370 488" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
+<path d="M 805 948 Q 791 1019 805 1090" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <path d="M 205 990 Q 223 901 205 812" fill="none" stroke="#5b6475" stroke-width="2.4" marker-end="url(#fleche)"/>
 <g>
   <rect x="40" y="70" width="330" height="144" rx="16" fill="#ffffff" stroke="#2f7d6d" stroke-width="3"/>
@@ -121,6 +122,16 @@
   <text x="1198" y="960" font-size="15" fill="#1d2433">Ouverte › Acceptée</text>
   <text x="1198" y="982" font-size="15" fill="#1d2433">En remédiation › Levée</text>
 </g>
+<g>
+  <rect x="640" y="1090" width="330" height="168" rx="16" fill="#ffffff" stroke="#2f5bea" stroke-width="3"/>
+  <rect x="640" y="1090" width="330" height="46" rx="16" fill="#2f5bea"/>
+  <rect x="640" y="1120" width="330" height="16" fill="#2f5bea"/>
+  <text x="658" y="1121" font-size="22" font-weight="700" fill="#ffffff">Scénario</text>
+  <text x="954" y="1120" font-size="14" text-anchor="end" fill="#ffffff" opacity="0.9">Démarche</text>
+  <text x="658" y="1162" font-size="15" fill="#5b6475" font-family="ui-monospace, Menlo, monospace">SCN-nnn</text>
+  <text x="658" y="1188" font-size="13" font-weight="700" fill="#5b6475" letter-spacing="0.06em">CYCLE DE VIE</text>
+  <text x="658" y="1210" font-size="15" fill="#1d2433">Brouillon › Soumis › Élu › Archivé</text>
+</g>
 <g><rect x="161" y="248" width="100" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="211" y="268" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">sert</text><text x="211" y="286" text-anchor="middle" font-size="13" fill="#5b6475">couverture</text></g>
 <g><rect x="730" y="310" width="109" height="30" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="784" y="330" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">porte_sur</text></g>
 <g><rect x="460" y="275" width="109" height="30" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="514" y="295" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">porte_sur</text></g>
@@ -139,5 +150,6 @@
 <g><rect x="744" y="700" width="100" height="30" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="794" y="720" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">concerne</text></g>
 <g><rect x="1321" y="632" width="100" height="30" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="1371" y="652" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">concerne</text></g>
 <g><rect x="887" y="686" width="136" height="30" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="955" y="706" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">remediee_par</text></g>
+<g><rect x="767" y="1004" width="63" height="30" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="798" y="1024" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">elit</text></g>
 <g><rect x="173" y="877" width="81" height="48" rx="15" fill="#ffffff" stroke="#c4cad6"/><text x="214" y="897" text-anchor="middle" font-size="16" font-weight="700" fill="#1d2433">traite</text><text x="214" y="915" text-anchor="middle" font-size="13" fill="#5b6475">sujet</text></g>
 </svg>
