@@ -7,7 +7,7 @@ import {
 import { SCENARIO } from './fixtures/exemples.ts'
 
 const ini = (id: string, extra: Partial<InitiativeScenario> = {}): InitiativeScenario => ({ id: id as IniId, statut: 'en_instruction', portefeuille: 'digital', dateSouhaitee: null, lots: [], ...extra })
-const lot = (id: string, statut: 'a_planifier' | 'planifie' | 'en_cours' | 'livre' | 'abandonne' = 'a_planifier') => ({ id: id as LotIniId, titre: `Lot ${id}`, statut, livrables: null, liens: [], taille: null, chargeJh: null, confiance: null })
+const lot = (id: string, statut: 'a_planifier' | 'planifie' | 'en_cours' | 'livre' | 'abandonne' = 'a_planifier') => ({ id: id as LotIniId, titre: `Lot ${id}`, statut, livrables: null, dureeTrimestres: null, liens: [], taille: null, chargeJh: null, confiance: null })
 const scenario = (extra: Record<string, unknown> = {}): Scenario => Scenario.parse({ ...SCENARIO, ...extra })
 const AUJOURDHUI = '2026-11-30'
 
@@ -69,6 +69,12 @@ describe('lots à placer, bac et placements souhaités', () => {
       { lot: 'INI-012', debut: '2027-T1', duree: 1 },
     ])
     expect(placementsSouhaites(INITIATIVES, 'inconnu')).toEqual([])
+  })
+
+  it('la durée proposée est la taille du lot, sinon celle de l\'initiative, sinon un trimestre', () => {
+    const lots = [{ ...lot('INI-050-L1'), dureeTrimestres: 3 }, lot('INI-050-L2')]
+    const placements = placementsSouhaites([ini('INI-050', { dateSouhaitee: '2027-T1', dureeTrimestres: 2, lots }), ini('INI-051', { dateSouhaitee: '2027-T2' })], 'digital')
+    expect(placements.map((p) => [p.lot, p.duree])).toEqual([['INI-050-L1', 3], ['INI-050-L2', 2], ['INI-051', 1]])
   })
 
   it('une date souhaitée d’un format inconnu laisse le lot au bac', () => {

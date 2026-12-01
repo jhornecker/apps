@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { IniId } from '../id.ts'
-import { DateSouhaitee, Echeance } from '../temps.ts'
+import { DateSouhaitee, DureeTrimestres, Echeance } from '../temps.ts'
 import { CodeParametre } from '../portefeuilles.ts'
 import { LotInitiative } from '../lots.ts'
 import { champsValidation } from '../validation.ts'
@@ -106,6 +106,8 @@ export const Initiative = z.strictObject({
   origine: CodeParametre.nullable().default(null),
   /** Trimestre demandé (`2027-T3`), avant tout arbitrage. */
   dateSouhaitee: DateSouhaitee.nullable().default(null),
+  /** Taille en trimestres : durée proposée quand l'initiative (ou un de ses lots sans taille propre) est placée. Nulle : un trimestre. */
+  dureeTrimestres: DureeTrimestres.nullable().default(null),
   /**
    * Priorité (L4-E05, ADR projet « priorisation ») : `p3` par défaut (un fichier d'avant n'invente aucune P1). Le rang n'existe que pour
    * une P1, unique dans son portefeuille, et ne se fixe que par une décision de priorisation acceptée (RG-PRI-01) : aucune commande ne l'écrit.

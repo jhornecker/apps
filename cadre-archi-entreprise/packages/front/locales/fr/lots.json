@@ -40,7 +40,8 @@
     "livrables": "Livrables",
     "dependances": "Dépend de",
     "periode": "Période",
-    "actions": "Actions"
+    "actions": "Actions",
+    "duree": "Taille"
   },
   "frise": {
     "titre": "Frise des lots",
@@ -75,7 +76,8 @@
     "application_ajouter": "Application touchée",
     "application_nature": "Nature de l'intervention",
     "application_retirer": "Retirer le lien vers {cible}",
-    "croix": "×"
+    "croix": "×",
+    "duree": "Taille en trimestres (vide : celle de l'initiative)"
   },
   "nature": {
     "fin_debut": "Fin → début",
@@ -100,5 +102,6 @@
   },
   "erreur": {
     "chargement": "Les lots n'ont pas pu être chargés."
-  }
+  },
+  "duree_valeur": "{n} trim."
 }

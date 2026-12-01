@@ -29,5 +29,9 @@ export const compareDatesIso = (a: DateIso, b: DateIso): number => {
 }
 
 /** Date souhaitée par le demandeur, avant tout arbitrage : `2027-T3` (trimestre). */
+/** Taille d'une initiative ou d'un lot en nombre de trimestres (entier, 1 à 40) : durée proposée au placement, jamais un engagement. */
+export const DureeTrimestres = z.number().int().min(1).max(40)
+export type DureeTrimestres = z.infer<typeof DureeTrimestres>
+
 export const DateSouhaitee = z.string().regex(/^\d{4}-T[1-4]$/)
 export type DateSouhaitee = z.infer<typeof DateSouhaitee>

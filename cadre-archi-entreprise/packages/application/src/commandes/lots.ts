@@ -1,5 +1,5 @@
 import {
-  err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, typeDepuisId, verifierTransitionLot,
+  DureeTrimestres, err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, typeDepuisId, verifierTransitionLot,
   type IniId, type Initiative, type LotInitiative, type ObjetId, type Result, type StatutLot,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
@@ -86,7 +86,7 @@ export const ajouterLotSousVerrou = async (
   if (!final.ok) return final
   const i = lue.valeur
   const lot: LotInitiative = {
-    id: idLotSuivant(i), titre: saisie.titre, statut: saisie.statut ?? statutInitialLot(i), livrables: saisie.livrables ?? null, liens: [...(saisie.liens ?? [])], taille: null, chargeJh: null, confiance: null,
+    id: idLotSuivant(i), titre: saisie.titre, statut: saisie.statut ?? statutInitialLot(i), livrables: saisie.livrables ?? null, dureeTrimestres: null, liens: [...(saisie.liens ?? [])], taille: null, chargeJh: null, confiance: null,
   }
   const prepare = await preparer(deps, { ...i, lots: [...i.lots, lot], compteurLots: i.compteurLots + 1 }, utilisateur.id)
   if (!prepare.ok) return prepare
@@ -98,7 +98,7 @@ export const ajouterLotSousVerrou = async (
   return ok({ initiative: ecrit.valeur as Initiative, lot: lot.id })
 }
 
-export type EntreeAjouterLot = { initiative: IniId; titre: string; livrables?: string | null | undefined; liens?: readonly unknown[] | undefined }
+export type EntreeAjouterLot = { initiative: IniId; titre: string; livrables?: string | null | undefined; dureeTrimestres?: number | null | undefined; liens?: readonly unknown[] | undefined }
 
 /**
  * Ajoute un lot : l'ID `<initiative>-L<n>` vient du compteur de l'initiative (jamais réutilisé). Le premier lot transforme le lot
@@ -109,20 +109,24 @@ export const ajouterLot =
   async (entree: EntreeAjouterLot): Promise<Result<Initiative, ErreurCommande>> => {
     const liens = lotEntree.safeParse(entree.liens ?? [])
     if (!liens.success) return err(validation('liens', 'invalide'))
+    const duree = DureeTrimestres.nullable().safeParse(entree.dureeTrimestres ?? null)
+    if (!duree.success) return err(validation('dureeTrimestres', 'valeur_invalide'))
     return modifierLots(deps, 'ajouterLot', entree.initiative, (i) => {
-      const lot = { id: idLotSuivant(i), titre: entree.titre, statut: statutInitialLot(i), livrables: entree.livrables ?? null, liens: liens.data }
+      const lot = { id: idLotSuivant(i), titre: entree.titre, statut: statutInitialLot(i), livrables: entree.livrables ?? null, dureeTrimestres: duree.data, liens: liens.data }
       return ok({ ...i, lots: [...i.lots, lot], compteurLots: i.compteurLots + 1 } as Initiative)
     })
   }
 
-export type EntreeModifierLot = { lot: LotIniId; titre?: string | undefined; livrables?: string | null | undefined; liens?: readonly unknown[] | undefined }
+export type EntreeModifierLot = { lot: LotIniId; titre?: string | undefined; livrables?: string | null | undefined; dureeTrimestres?: number | null | undefined; liens?: readonly unknown[] | undefined }
 
 /** Modifie titre, livrables et liens d'un lot (un champ absent reste inchangé). Le statut passe par `changerStatutLot`. */
 export const modifierLot =
   (deps: DepsEcriture) =>
   async (entree: EntreeModifierLot): Promise<Result<Initiative, ErreurCommande>> => {
     if (!LotIniId.safeParse(entree.lot).success) return err(validation('lot', 'id_invalide'))
-    if (entree.titre === undefined && entree.livrables === undefined && entree.liens === undefined) return err(validation('', 'aucun_champ'))
+    if (entree.titre === undefined && entree.livrables === undefined && entree.dureeTrimestres === undefined && entree.liens === undefined) return err(validation('', 'aucun_champ'))
+    const duree = DureeTrimestres.nullable().safeParse(entree.dureeTrimestres ?? null)
+    if (!duree.success) return err(validation('dureeTrimestres', 'valeur_invalide'))
     let liens: LienLot[] | undefined
     if (entree.liens !== undefined) {
       const l = lotEntree.safeParse(entree.liens)
@@ -136,6 +140,7 @@ export const modifierLot =
         ...lot,
         ...(entree.titre === undefined ? {} : { titre: entree.titre }),
         ...(entree.livrables === undefined ? {} : { livrables: entree.livrables }),
+        ...(entree.dureeTrimestres === undefined ? {} : { dureeTrimestres: duree.data }),
         ...(liens === undefined ? {} : { liens }),
       }
       return ok({ ...i, lots: i.lots.map((l) => (l.id === lot.id ? modifie : l)) })

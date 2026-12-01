@@ -182,6 +182,9 @@ const options = (lot: LotInitApi) => lot.statutsAtteignables.map((s) => ({ valeu
                 {{ t('lots.colonne.livrables') }}
               </th>
               <th scope="col">
+                {{ t('lots.colonne.duree') }}
+              </th>
+              <th scope="col">
                 {{ t('lots.colonne.dependances') }}
               </th>
               <th scope="col">
@@ -222,6 +225,7 @@ const options = (lot: LotInitApi) => lot.statutsAtteignables.map((s) => ({ valeu
                 />
               </td>
               <td>{{ l.livrables ?? '' }}</td>
+              <td>{{ l.dureeTrimestres === null ? '' : t('lots.duree_valeur', { n: l.dureeTrimestres }) }}</td>
               <td>
                 <ul class="liens">
                   <li

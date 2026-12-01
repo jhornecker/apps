@@ -6,7 +6,7 @@ export type LienLotApi =
   | { type: 'depend_de'; cible: string; nature: string; criticite: string; justification: string | null; livrableAttendu: string | null }
 export type PeriodeApi = { debut: string; fin: string }
 export type LotInitApi = {
-  id: string; titre: string; statut: string; livrables: string | null; liens: readonly LienLotApi[]
+  id: string; titre: string; statut: string; livrables: string | null; dureeTrimestres: number | null; liens: readonly LienLotApi[]
   statutsAtteignables: readonly string[]; supprimable: boolean; alertes: readonly string[]; periode: PeriodeApi | null
 }
 export type ConsolidationApi = {

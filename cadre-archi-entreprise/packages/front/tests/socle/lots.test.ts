@@ -13,7 +13,7 @@ import { couleurAlerte, couleurEtat, couleurStatutLot, dependances, estCibleLot,
 
 const i18n = creerI18n()
 const lot = (n: number, statut: string, surcharge: object = {}) => ({
-  id: `INI-001-L${String(n)}`, titre: `Lot ${String(n)}`, statut, livrables: null, liens: [], statutsAtteignables: statut === 'a_planifier' ? ['planifie', 'abandonne'] : statut === 'en_cours' ? ['livre', 'abandonne'] : [],
+  id: `INI-001-L${String(n)}`, titre: `Lot ${String(n)}`, statut, livrables: null, dureeTrimestres: null, liens: [], statutsAtteignables: statut === 'a_planifier' ? ['planifie', 'abandonne'] : statut === 'en_cours' ? ['livre', 'abandonne'] : [],
   supprimable: statut === 'a_planifier' || statut === 'abandonne', alertes: [], periode: null, ...surcharge,
 })
 const donnees = (surcharge: Partial<LotsInitiativeApi> = {}): LotsInitiativeApi => ({
@@ -201,11 +201,11 @@ describe('FormulaireLot', () => {
     await w.find('textarea').setValue('Parcours')
     await w.find('form').trigger('submit')
     await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/ajouterLot', 'POST', { initiative: 'INI-001', titre: 'Souscription', livrables: 'Parcours', liens: [] })
+    expect(ecrire).toHaveBeenCalledWith('commandes/ajouterLot', 'POST', { initiative: 'INI-001', titre: 'Souscription', livrables: 'Parcours', dureeTrimestres: null, liens: [] })
     expect(w.emitted('fait')).toHaveLength(1)
   })
   it('ajoute une dépendance vers un lot d\'une autre initiative (le lot lui-même n\'est pas proposé)', async () => {
-    const w = monter({ lot: { id: 'INI-001-L2', titre: 'Lui-même', statut: 'a_planifier', livrables: null, liens: [], statutsAtteignables: [], supprimable: true, alertes: [], periode: null } })
+    const w = monter({ lot: { id: 'INI-001-L2', titre: 'Lui-même', statut: 'a_planifier', livrables: null, dureeTrimestres: null, liens: [], statutsAtteignables: [], supprimable: true, alertes: [], periode: null } })
     await w.find('input.recherche').setValue('INI-041')
     await flushPromises()
     expect(lire).toHaveBeenCalledWith('lots?initiative=INI-041')

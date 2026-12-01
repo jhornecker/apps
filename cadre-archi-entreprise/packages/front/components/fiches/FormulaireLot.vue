@@ -18,6 +18,7 @@ const base = useId()
 
 const titre = ref(props.lot?.titre ?? '')
 const livrables = ref(props.lot?.livrables ?? '')
+const duree = ref(props.lot?.dureeTrimestres === null || props.lot?.dureeTrimestres === undefined ? '' : String(props.lot.dureeTrimestres))
 const liens = ref<LienLotApi[]>(props.lot === undefined ? [] : [...props.lot.liens])
 const erreur = ref('')
 const envoi = ref(false)
@@ -69,9 +70,14 @@ const enregistrer = async (): Promise<void> => {
     erreur.value = t('edition.erreur.requis')
     return
   }
+  const borne = duree.value.trim()
+  if (borne !== '' && !/^\d{1,2}$/.test(borne)) {
+    erreur.value = t('erreur.validation', { champ: 'dureeTrimestres' })
+    return
+  }
   envoi.value = true
   try {
-    const commun = { titre: titre.value.trim(), livrables: livrables.value.trim() === '' ? null : livrables.value.trim(), liens: liens.value }
+    const commun = { titre: titre.value.trim(), livrables: livrables.value.trim() === '' ? null : livrables.value.trim(), dureeTrimestres: borne === '' ? null : Number(borne), liens: liens.value }
     if (props.lot === undefined) await api.ecrire('commandes/ajouterLot', 'POST', { initiative: props.initiative, ...commun })
     else await api.ecrire('commandes/modifierLot', 'POST', { lot: props.lot.id, ...commun })
     emit('fait')
@@ -107,6 +113,15 @@ const enregistrer = async (): Promise<void> => {
       rows="3"
       maxlength="2000"
     />
+
+    <label :for="`${base}-duree`">{{ t('lots.formulaire.duree') }}</label>
+    <input
+      :id="`${base}-duree`"
+      v-model="duree"
+      type="text"
+      inputmode="numeric"
+      maxlength="2"
+    >
 
     <fieldset>
       <legend>{{ t('lots.formulaire.dependances') }}</legend>

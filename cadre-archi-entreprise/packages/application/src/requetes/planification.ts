@@ -218,7 +218,7 @@ export const lirePlanification =
     const bac: CartePlanification[] = lotsAPlacer(scenario, vues)
       .map((l) => {
         const ini = parIni.get(l.initiative)
-        return { cle: l.cle, initiative: l.initiative, titreInitiative: ini?.titre ?? '', titreLot: l.titre, implicite: l.implicite, origine: ini?.origine ?? null, priorite: ini?.priorite ?? 'p3', rang: ini?.rang ?? null, souhaite: souhaitee(ini), duree: 1 }
+        return { cle: l.cle, initiative: l.initiative, titreInitiative: ini?.titre ?? '', titreLot: l.titre, implicite: l.implicite, origine: ini?.origine ?? null, priorite: ini?.priorite ?? 'p3', rang: ini?.rang ?? null, souhaite: souhaitee(ini), duree: l.duree }
       })
       // Priorité et rang (P1 classées, P1 non classées, P2, P3), puis date souhaitée croissante, puis ID.
       .toSorted((a, b) => cleClassement(a.priorite, a.rang) - cleClassement(b.priorite, b.rang) || parSouhait(a, b) || Number(a.cle > b.cle) - Number(a.cle < b.cle))

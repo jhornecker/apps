@@ -13,21 +13,22 @@ export type InitiativeScenario = {
   readonly statut: string
   readonly portefeuille: string | null
   readonly dateSouhaitee: string | null
-  readonly lots: readonly Pick<LotInitiative, 'id' | 'statut' | 'titre'>[]
+  readonly dureeTrimestres?: number | null | undefined
+  readonly lots: readonly (Pick<LotInitiative, 'id' | 'statut' | 'titre'> & { readonly dureeTrimestres?: number | null | undefined })[]
 }
 
-/** Durée par défaut d'un lot placé depuis les dates souhaitées : un trimestre (la taille vient de l'extension Capacité). */
+/** Durée d'un lot sans taille (ni la sienne, ni celle de son initiative) : un trimestre. */
 export const DUREE_PAR_DEFAUT = 1
 
 // --- Lots placables (le « bac » est ce qui n'est pas encore placé) ---
 
-export type LotPlacable = { readonly cle: CleLot; readonly initiative: IniId; readonly titre: string | null; readonly statut: LotInitiative['statut']; readonly implicite: boolean }
+export type LotPlacable = { readonly cle: CleLot; readonly initiative: IniId; readonly titre: string | null; readonly statut: LotInitiative['statut']; readonly implicite: boolean; /** Taille en trimestres : celle du lot, sinon de l'initiative, sinon un trimestre. */ readonly duree: number }
 
 /** Lots (et lots implicites) d'une initiative, avec leur statut d'exécution (celui de l'étape pour le lot implicite). */
 export const lotsDeInitiative = (ini: InitiativeScenario): readonly LotPlacable[] =>
   ini.lots.length === 0
-    ? [{ cle: ini.id, initiative: ini.id, titre: null, statut: statutLotImplicite(ini.statut), implicite: true }]
-    : ini.lots.map((l) => ({ cle: l.id, initiative: ini.id, titre: l.titre, statut: l.statut, implicite: false }))
+    ? [{ cle: ini.id, initiative: ini.id, titre: null, statut: statutLotImplicite(ini.statut), implicite: true, duree: ini.dureeTrimestres ?? DUREE_PAR_DEFAUT }]
+    : ini.lots.map((l) => ({ cle: l.id, initiative: ini.id, titre: l.titre, statut: l.statut, implicite: false, duree: l.dureeTrimestres ?? ini.dureeTrimestres ?? DUREE_PAR_DEFAUT }))
 
 /** Un lot clos (livré ou abandonné) n'est plus à placer. */
 const clos = (statut: LotInitiative['statut']): boolean => statut === 'livre' || statut === 'abandonne'
@@ -56,7 +57,7 @@ export const placementsParLot = (scenario: Pick<Scenario, 'placements'>): Readon
 
 /**
  * Création « depuis les dates souhaitées » : chaque lot à placer du portefeuille est posé au trimestre souhaité de son initiative,
- * pour la durée par défaut. Une initiative sans date souhaitée (ou d'un format inconnu) reste au bac.
+ * pour sa taille en trimestres (à défaut un). Une initiative sans date souhaitée (ou d'un format inconnu) reste au bac.
  */
 export const placementsSouhaites = (initiatives: readonly InitiativeScenario[], portefeuille: string): readonly PlacementScenario[] => {
   const dates = new Map(initiatives.map((i) => [i.id as string, i.dateSouhaitee]))
@@ -64,7 +65,7 @@ export const placementsSouhaites = (initiatives: readonly InitiativeScenario[], 
   for (const lot of lotsDuPortefeuille(initiatives, portefeuille)) {
     const date = dates.get(lot.initiative)
     if (date === null || date === undefined || !DateSouhaitee.safeParse(date).success) continue
-    placements.push({ lot: lot.cle, debut: date, duree: DUREE_PAR_DEFAUT })
+    placements.push({ lot: lot.cle, debut: date, duree: lot.duree })
   }
   return placements
 }

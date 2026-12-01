@@ -14,6 +14,8 @@ export type LotVue = {
   readonly titre: string
   readonly statut: StatutLot
   readonly livrables: string | null
+  /** Taille propre du lot en trimestres (`null` : celle de l'initiative). */
+  readonly dureeTrimestres: number | null
   readonly liens: readonly LienLot[]
   /** Taille, charge et confiance (extension Capacité) : retirées des réponses de l'API quand elle est inactive. */
   readonly taille: TailleMacro | null
@@ -79,7 +81,7 @@ export const lireLotsInitiative =
       id: l.id,
       titre: l.titre,
       statut: l.statut,
-      livrables: l.livrables, taille: l.taille, chargeJh: l.chargeJh, confiance: l.confiance,
+      livrables: l.livrables, dureeTrimestres: l.dureeTrimestres, taille: l.taille, chargeJh: l.chargeJh, confiance: l.confiance,
       liens: l.liens,
       statutsAtteignables: statutsLotAtteignables(l.statut),
       supprimable: suppressionLotPermise(l),
