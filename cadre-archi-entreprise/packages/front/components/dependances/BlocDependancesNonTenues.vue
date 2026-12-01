@@ -23,7 +23,8 @@ const charger = async (): Promise<void> => {
   if (portefeuille.value !== '') q.set('portefeuille', portefeuille.value)
   if (origine.value !== '') q.set('origine', origine.value)
   try {
-    donnees.value = await api.lire<DependancesNonTenuesApi>(`dependances/non-tenues${q.size > 0 ? `?${q.toString()}` : ''}`)
+    const requete = q.size > 0 ? `?${q.toString()}` : ''
+    donnees.value = await api.lire<DependancesNonTenuesApi>(`dependances/non-tenues${requete}`)
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'

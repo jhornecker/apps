@@ -45,7 +45,7 @@ export default defineEventHandler(async (event) => {
     reponse = await fetch(cible, {
       method: event.method,
       headers: construireEntetesAmont(req.entete, acces.jeton),
-      ...(corps !== undefined ? { body: new Uint8Array(corps) } : {}),
+      ...(corps === undefined ? {} : { body: new Uint8Array(corps) }),
       redirect: 'manual',
       signal: flux ? AbortSignal.any([AbortSignal.timeout(delaiAmont), client.signal]) : AbortSignal.timeout(delaiAmont),
     })

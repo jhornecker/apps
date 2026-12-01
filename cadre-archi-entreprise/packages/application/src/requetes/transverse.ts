@@ -32,11 +32,11 @@ export const initiativesTransverses = (
     const cles = i.lots.length === 0 ? [i.id as string] : i.lots.map((l) => l.id as string)
     return {
       id: i.id, titre: i.titre, complexite: i.complexite, surcharges: i.chargeTransverse,
-      avantProjet: debut !== null && fin !== null ? { debut, fin: fin < debut ? debut : fin } : null,
+      avantProjet: debut === null || fin === null ? null : { debut, fin: fin < debut ? debut : fin },
       lots: cles.flatMap((k) => {
         const l = charges.get(k)
         const placement = placements[k]
-        return l?.chargeJh != null && placement !== undefined ? [{ chargeJh: l.chargeJh, placement }] : []
+        return l?.chargeJh == null || placement === undefined ? [] : [{ chargeJh: l.chargeJh, placement }]
       }),
     }
   })

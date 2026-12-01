@@ -176,7 +176,10 @@ export type ResultatPropositionAdherence = {
 const resume = (i: Initiative): string =>
   [
     `Initiative ${i.id} : ${i.titre} (statut ${i.statut})`,
-    ...i.lots.map((l) => `  Lot ${l.id} : ${l.titre} (${l.statut})${l.livrables === null ? '' : `, livrables : ${l.livrables}`}`),
+    ...i.lots.map((l) => {
+      const livrables = l.livrables === null ? '' : `, livrables : ${l.livrables}`
+      return `  Lot ${l.id} : ${l.titre} (${l.statut})${livrables}`
+    }),
     ...[...i.liens, ...i.lots.flatMap((l) => l.liens)].flatMap((l) => (l.type === 'touche' ? [`  Touche ${l.cible} (${l.nature})`] : [])),
   ].join('\n')
 

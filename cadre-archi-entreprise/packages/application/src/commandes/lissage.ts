@@ -119,8 +119,9 @@ export const proposerDecisionLissage =
     // L'assistant est appelé avant toute écriture : une sortie refusée ne laisse aucune décision à moitié créée.
     const election = await proposerElection(deps)({ scenario: scenario.id })
     if (!election.ok) return election
+    const sectionExplication = explication === null ? '' : `\n${TITRE_EXPLICATION}\n\n${explication}\n`
     const ecrit = await modifier(deps, 'decision', election.valeur.id, acces.valeur.id, (d) => ok({
-      ...d, corps: `${d.corps.trimEnd()}\n\n${faits}${explication === null ? '' : `\n${TITRE_EXPLICATION}\n\n${explication}\n`}`, generePar: explication === null ? d.generePar : 'assistant',
+      ...d, corps: `${d.corps.trimEnd()}\n\n${faits}${sectionExplication}`, generePar: explication === null ? d.generePar : 'assistant',
     }))
     if (!ecrit.ok) return ecrit
     return ok({ decision: ecrit.valeur as Decision, mode: explication === null ? 'indisponible' : 'propose' })

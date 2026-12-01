@@ -37,9 +37,9 @@ export class NotificationSmtp implements Notification {
         requireTLS: !options.tlsImplicite,
         connectionTimeout: options.delaiMs ?? 15_000,
         socketTimeout: options.delaiMs ?? 15_000,
-        ...(options.utilisateur !== undefined && options.motDePasse !== undefined
-          ? { auth: { user: options.utilisateur, pass: options.motDePasse.reveler() } }
-          : {}),
+        ...(options.utilisateur === undefined || options.motDePasse === undefined
+          ? {}
+          : { auth: { user: options.utilisateur, pass: options.motDePasse.reveler() } }),
       })
   }
 

@@ -40,7 +40,10 @@ const LIBELLE_ACTION = { modifie: 'modifié', renomme: 'renommé', ignore: 'igno
 export const afficherRapport = (rapport: RapportMigration, sortie: SortieMigration, indexReconstruit: number | null): void => {
   const mode = rapport.aBlanc ? ' (à blanc : rien n\'est écrit)' : ''
   sortie.info(`Migration du référentiel${mode}`)
-  for (const e of rapport.entrees) sortie.info(`  ${e.etape} · ${e.id} · ${LIBELLE_ACTION[e.action]}${e.detail === '' ? '' : ` : ${e.detail}`}`)
+  for (const e of rapport.entrees) {
+    const detail = e.detail === '' ? '' : ` : ${e.detail}`
+    sortie.info(`  ${e.etape} · ${e.id} · ${LIBELLE_ACTION[e.action]}${detail}`)
+  }
   const r = rapport.resume
   sortie.info(`Résumé : ${String(r.modifie)} modifié(s), ${String(r.renomme)} renommé(s), ${String(r.ignore)} ignoré(s), ${String(r.erreur)} en erreur, ${String(r.a_saisir)} à saisir`)
   if (rapport.fichierJournal !== null) sortie.info(`Journal : ${rapport.fichierJournal}`)

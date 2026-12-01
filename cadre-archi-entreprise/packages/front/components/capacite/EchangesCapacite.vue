@@ -38,8 +38,11 @@ const ligneDeposee = (f: File[]): void => {
   const premier = f[0]
   if (premier !== undefined) emit('deposer', premier)
 }
-const motif = (e: AnalyseImportApi['erreurs'][number]): string =>
-  t('capacite.echanges.erreur_ligne', { feuille: e.feuille, ligne: e.ligne, motif: `${t(`capacite.echanges.motif.${e.code}`)}${e.champ === null ? '' : t('capacite.echanges.motif_champ', { champ: e.champ })}` })
+const motif = (e: AnalyseImportApi['erreurs'][number]): string => {
+  const base = t(`capacite.echanges.motif.${e.code}`)
+  const champ = e.champ === null ? '' : t('capacite.echanges.motif_champ', { champ: e.champ })
+  return t('capacite.echanges.erreur_ligne', { feuille: e.feuille, ligne: e.ligne, motif: `${base}${champ}` })
+}
 const nombre = computed(() => retenus.value.length)
 </script>
 

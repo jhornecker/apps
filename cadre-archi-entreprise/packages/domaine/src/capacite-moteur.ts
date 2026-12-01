@@ -355,9 +355,7 @@ export const proposer = (
     if (enCours.length > 0) propositions.push({ type: 'allonger', trimestres, cibles: nomme(enCours) })
   }
   const premiere = nouvelles[0]
-  if (premiere !== undefined) {
-    propositions.push({ type: 'ajouter_squad', trimestres, cibles: [], squads: { nombre: nouvelles.reduce((s, n) => s + n.nombre, 0), debut: premiere.debut } })
-  } else {
+  if (premiere === undefined) {
     // Moins prioritaires d'abord : P3, puis P2, puis P1 de rang le plus bas ; à égalité, la clé. On ne décale ni un lot en cours, ni un livré.
     const pire = surcharges.reduce((m, l) => Math.max(m, l.excedent), 0)
     const candidats = [...lotsEnCause]
@@ -373,6 +371,8 @@ export const proposer = (
       libere += place === undefined || l.chargeJh === null ? 0 : devDeJh(l.chargeJh / place.duree, p)
     }
     if (retenus.length > 0) propositions.push({ type: 'decaler', trimestres, cibles: nomme(retenus) })
+  } else {
+    propositions.push({ type: 'ajouter_squad', trimestres, cibles: [], squads: { nombre: nouvelles.reduce((s, n) => s + n.nombre, 0), debut: premiere.debut } })
   }
   return propositions
 }

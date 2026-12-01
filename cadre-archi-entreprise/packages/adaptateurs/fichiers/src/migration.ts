@@ -466,7 +466,8 @@ const ecrireJournal = async (racine: string, rapport: Omit<RapportMigration, 'fi
   await mkdir(dossier, { recursive: true })
   const base = rapport.date.replaceAll(/[:.]/g, '-').slice(0, 19)
   for (let n = 0; ; n++) {
-    const chemin = sousRacine(racine, '_migrations', `${base}${n === 0 ? '' : `-${String(n)}`}.json`)
+    const suffixe = n === 0 ? '' : `-${String(n)}`
+    const chemin = sousRacine(racine, '_migrations', `${base}${suffixe}.json`)
     if (chemin === null) throw new Error('chemin_refuse')
     if (await lstat(chemin).then(() => true, () => false)) continue
     const temporaire = `${chemin}.${randomUUID()}.tmp`

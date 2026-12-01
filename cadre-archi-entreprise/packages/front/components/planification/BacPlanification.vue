@@ -75,7 +75,10 @@ const clavier = (e: KeyboardEvent, carte: CarteBacApi): void => {
 const teinte = (c: CarteBacApi): number => teinteOrigine(props.origines, c.origine)
 const titre = (c: CarteBacApi): string => c.titreInitiative + (c.titreLot === null ? '' : ` · ${c.titreLot}`)
 const souhaite = (s: string): string => t('planification.bac.souhaite', { trimestre: t('planification.trimestre_court', { trimestre: partiesTrimestre(s).trimestre, an: partiesTrimestre(s).an }) })
-const aria = (c: CarteBacApi): string => t(props.modifiable ? 'planification.bac.carte' : 'planification.bac.carte_lecture', { titre: `${c.cle} ${titre(c)} (${t(`priorisation.court.${c.priorite}`)})`, duree: t('planification.duree_trimestres', { n: c.duree }, c.duree) })
+const aria = (c: CarteBacApi): string => {
+  const court = t(`priorisation.court.${c.priorite}`)
+  return t(props.modifiable ? 'planification.bac.carte' : 'planification.bac.carte_lecture', { titre: `${c.cle} ${titre(c)} (${court})`, duree: t('planification.duree_trimestres', { n: c.duree }, c.duree) })
+}
 </script>
 
 <template>

@@ -210,16 +210,16 @@ const mener = async (
         let refus = false
         const extra = extras.find((o) => o.nom === appel.nom)
         if (appel.illisible === true) sortie = erreurOutil('entree_illisible')
-        else if (extra !== undefined) {
-          const lu = extra.entree.safeParse(appel.entree)
-          sortie = lu.success
-            ? await extra.executer({ deps, utilisateur: { id: utilisateur.id, roles: utilisateur.roles }, conversation: conv, donneesLues }, lu.data).catch(() => erreurOutil('erreur_interne'))
-            : erreurOutil('entree_invalide')
-        } else {
+        else if (extra === undefined) {
           const o = await registre.executer(appel.nom, appel.entree)
           refus = o.code === 'non_autorise'
           sortie = { contenu: o.contenu, erreur: !o.ok }
           if (o.ok) donneesLues = true
+        } else {
+          const lu = extra.entree.safeParse(appel.entree)
+          sortie = lu.success
+            ? await extra.executer({ deps, utilisateur: { id: utilisateur.id, roles: utilisateur.roles }, conversation: conv, donneesLues }, lu.data).catch(() => erreurOutil('erreur_interne'))
+            : erreurOutil('entree_invalide')
         }
         const contenu = plafonnerResultat(sortie.contenu)
         resultats.push({ appel: appel.id, nom: appel.nom, contenu, erreur: sortie.erreur })

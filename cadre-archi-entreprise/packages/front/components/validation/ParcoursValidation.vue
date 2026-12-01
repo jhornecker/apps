@@ -33,8 +33,15 @@ const sousTitre = (e: EtapeParcoursApi): string => {
 const detailPorte = (e: EtapeParcoursApi): string => {
   const p = porteDe(e.code)
   if (p === undefined) return ''
-  if (p.decision !== null) return `${p.decision}${p.issue === null ? '' : ` · ${t(`validation.porte.issue.${p.issue}`)}`}`
-  return p.prevue === null ? '' : `${t(`validation.porte.instance.${p.instance}`)}`
+  if (p.decision !== null) {
+    let issue = ''
+    if (p.issue !== null) {
+      const libelle = t(`validation.porte.issue.${p.issue}`)
+      issue = ` · ${libelle}`
+    }
+    return `${p.decision}${issue}`
+  }
+  return p.prevue === null ? '' : t(`validation.porte.instance.${p.instance}`)
 }
 const libelleMaturite = computed(() => t('validation.confiance.phrase', { valeur: t(`validation.confiance.${props.maturite}`) }))
 </script>

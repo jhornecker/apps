@@ -271,7 +271,7 @@ export const optionsDoublon = (a: Pick<InitiativeAdherence, 'id' | 'statut'>, b:
   const vivantes = [a, b].filter((i) => !FINAUX.has(i.statut)).toSorted((x, y) => comparerIds(x.id, y.id))
   const [premiere, seconde] = vivantes
   return [
-    ...(premiere !== undefined && seconde !== undefined ? [{ code: 'fusionner', initiative: seconde.id, vers: premiere.id } as const] : []),
+    ...(premiere === undefined || seconde === undefined ? [] : [{ code: 'fusionner', initiative: seconde.id, vers: premiere.id } as const]),
     ...vivantes.map((i) => ({ code: 'abandonner', initiative: i.id, vers: null }) as const),
   ]
 }

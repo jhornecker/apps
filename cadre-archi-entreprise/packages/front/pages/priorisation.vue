@@ -58,8 +58,8 @@ const dire = (e: unknown): void => {
   const err = lireErreurApi(e)
   const cleDetail = `erreur.detail.${err.detail ?? ''}`
   if (t(cleDetail) !== cleDetail) erreur.value = t(cleDetail)
-  else if (t(`erreur.${err.code}`) !== `erreur.${err.code}`) erreur.value = t(`erreur.${err.code}`, { champ: err.chemin ?? '' })
-  else erreur.value = t('erreur.generique')
+  else if (t(`erreur.${err.code}`) === `erreur.${err.code}`) erreur.value = t('erreur.generique')
+  else erreur.value = t(`erreur.${err.code}`, { champ: err.chemin ?? '' })
 }
 
 const requete = (avecClassement: boolean): string => {

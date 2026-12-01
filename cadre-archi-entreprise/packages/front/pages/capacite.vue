@@ -64,8 +64,8 @@ const dire = (e: unknown): void => {
   const detail = `erreur.detail.${err.detail ?? ''}`
   const code = `erreur.${err.code}`
   if (err.detail !== undefined && t(detail) !== detail) erreur.value = t(detail)
-  else if (t(code) !== code) erreur.value = t(code)
-  else erreur.value = t('erreur.generique')
+  else if (t(code) === code) erreur.value = t('erreur.generique')
+  else erreur.value = t(code)
 }
 
 /** Lit la capacité du scénario ; avec des hypothèses, par la lecture « bac à sable » (POST, rien n'est écrit). La dernière réponse seule compte. */
@@ -100,7 +100,8 @@ const chargerLissage = async (squads?: number, tolerance?: number): Promise<void
   if (squads !== undefined) p.set('squads', String(squads))
   if (tolerance !== undefined) p.set('tolerance', String(tolerance))
   try {
-    lissage.value = await api.lire<VueLissageApi>(`capacite/${encodeURIComponent(scenario.value)}/lissage${p.size === 0 ? '' : `?${p.toString()}`}`)
+    const requete = p.size === 0 ? '' : `?${p.toString()}`
+    lissage.value = await api.lire<VueLissageApi>(`capacite/${encodeURIComponent(scenario.value)}/lissage${requete}`)
   } catch (e) {
     dire(e)
   }

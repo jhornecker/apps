@@ -44,7 +44,10 @@ const phrase = (d: DonneesPriorisation, c: ChangementClassement): string => {
     case 'monte': return `${base}monte du rang ${r(c.avant.rang)} au rang ${r(c.apres.rang)}`
     case 'descend': return `${base}descend du rang ${r(c.avant.rang)} au rang ${r(c.apres.rang)}`
     case 'promue': return `${base}promue de ${c.avant.priorite.toUpperCase()} en P1, au rang ${r(c.apres.rang)}`
-    case 'declassee': return `${base}déclassée de ${c.avant.priorite.toUpperCase()}${c.avant.rang === null ? '' : ` (rang ${String(c.avant.rang)})`} en ${c.apres.priorite.toUpperCase()}`
+    case 'declassee': {
+      const rangAvant = c.avant.rang === null ? '' : ` (rang ${String(c.avant.rang)})`
+      return `${base}déclassée de ${c.avant.priorite.toUpperCase()}${rangAvant} en ${c.apres.priorite.toUpperCase()}`
+    }
   }
 }
 
@@ -174,10 +177,11 @@ const faitsPortefeuille = (d: DonneesPriorisation, portefeuille: string): string
   return [...v.classees, ...v.nonClassees]
     .map((i) => {
       const l = d.lignes.get(i.id)
+      const periode = l?.periode === null || l === undefined ? 'non placée' : `${l.periode.debut} à ${l.periode.fin}`
       return [
         `${i.id} | ${i.titre} | statut ${i.statut} | rang en vigueur ${i.rang === null ? 'aucun' : String(i.rang)}`,
         `valeur ${l?.valeur.nature.join('+') || 'inconnue'} ${l?.valeur.valeurAttendue ?? ''}`.trim(),
-        `période ${l?.periode === null || l === undefined ? 'non placée' : `${l.periode.debut} à ${l.periode.fin}`}`,
+        `période ${periode}`,
         `prérequis ${(d.contexte.prerequis.get(i.id) ?? []).join(',') || 'aucun'}`,
         `adhérence ${String(l?.scoreAdherence ?? 0)}`, `décisions bloquantes ${String(l?.decisionsBloquantes ?? 0)}`,
         `wsjf ${l?.wsjf.score === null || l === undefined ? 'non noté' : String(l.wsjf.score)}`,

@@ -59,7 +59,7 @@ export const champsModifiablesDansEtat = (type: TypeObjet, statut: string): read
   if (!estModifiable(type, statut)) return []
   const restreints = (CHAMPS_APRES_DECISION as Partial<Record<TypeObjet, readonly string[]>>)[type]
   const nonDecides = ETATS_NON_DECIDES[type]
-  return restreints !== undefined && nonDecides !== undefined && !nonDecides.includes(statut) ? restreints : CHAMPS_MODIFIABLES[type]
+  return restreints === undefined || nonDecides === undefined || nonDecides.includes(statut) ? CHAMPS_MODIFIABLES[type] : restreints
 }
 
 export const estModifiable = (type: TypeObjet, statut: string): boolean => (STATUTS_MODIFIABLES[type] as readonly string[]).includes(statut)

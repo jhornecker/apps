@@ -97,9 +97,9 @@ const enregistrer = async (): Promise<void> => {
   }
   occupe.value = true
   try {
-    const selection = ouverte.value !== '' && roadmap.value !== undefined
-      ? roadmap.value.portefeuilles.map((p) => ({ portefeuille: p.portefeuille, choix: p.source.type === 'souhaite' ? 'souhaite' : p.source.id }))
-      : selectionEnCorps(choix.value)
+    const selection = ouverte.value === '' || roadmap.value === undefined
+      ? selectionEnCorps(choix.value)
+      : roadmap.value.portefeuilles.map((p) => ({ portefeuille: p.portefeuille, choix: p.source.type === 'souhaite' ? 'souhaite' : p.source.id }))
     const cree = await api.ecrire<{ id: string }>('commandes/enregistrerComposition', 'POST', { titre: titre.value.trim(), selection })
     message.value = t('scenarios.composition.enregistree', { id: cree.id })
     titre.value = ''
