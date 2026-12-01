@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { construireFiche } from '~/utils/fiches/construire'
 import type { FicheApi, FicheVue } from '~/utils/fiches/types'
 import OngletLots from '~/components/fiches/OngletLots.vue'
+import OngletPlanning from '~/components/fiches/OngletPlanning.vue'
 import SectionDependances from '~/components/dependances/SectionDependances.vue'
 import OngletValidation from '~/components/validation/OngletValidation.vue'
 import PanneauScenario from '~/components/scenarios/PanneauScenario.vue'
@@ -78,7 +79,7 @@ const enfantsVisibles = computed(() => parentCapacite.value !== undefined && niv
 
 const onglets = computed(() => [
   { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
-  ...(fiche.value?.type === 'initiative' ? [{ cle: 'qualification', libelle: t('fiche.onglet.qualification') }, { cle: 'lots', libelle: t('fiche.onglet.lots'), compteur: Array.isArray(fiche.value.brut['lots']) ? fiche.value.brut['lots'].length : 0 }, { cle: 'validation', libelle: t('fiche.onglet.validation') }, { cle: 'schemas', libelle: t('fiche.onglet.schemas') }, { cle: 'decisions', libelle: t('fiche.onglet.decisions') }] : []),
+  ...(fiche.value?.type === 'initiative' ? [{ cle: 'qualification', libelle: t('fiche.onglet.qualification') }, { cle: 'lots', libelle: t('fiche.onglet.lots'), compteur: Array.isArray(fiche.value.brut['lots']) ? fiche.value.brut['lots'].length : 0 }, { cle: 'planning', libelle: t('fiche.onglet.planning') }, { cle: 'validation', libelle: t('fiche.onglet.validation') }, { cle: 'schemas', libelle: t('fiche.onglet.schemas') }, { cle: 'decisions', libelle: t('fiche.onglet.decisions') }] : []),
   ...(fiche.value?.type === 'scenario' ? [{ cle: 'placements', libelle: t('fiche.onglet.placements'), compteur: Array.isArray(fiche.value.brut['placements']) ? fiche.value.brut['placements'].length : 0 }] : []),
   ...(fiche.value?.type === 'instance' ? [{ cle: 'seance', libelle: t('fiche.onglet.seance') }] : []),
   ...(fiche.value?.type === 'decision' ? [{ cle: 'decisions', libelle: t('fiche.onglet.decisions'), compteur: (Array.isArray(fiche.value.brut['taches']) ? (fiche.value.brut['taches'] as { statut: string }[]).filter((x) => x.statut === 'todo').length : 0) }] : []),
@@ -234,6 +235,12 @@ const type = computed(() => typeDeId(id.value))
       <OngletLots
         v-else-if="onglet === 'lots'"
         :id="fiche.id"
+      />
+      <OngletPlanning
+        v-else-if="onglet === 'planning' && fiche.type === 'initiative'"
+        :id="fiche.id"
+        :depart="typeof fiche.brut['dateSouhaitee'] === 'string' ? fiche.brut['dateSouhaitee'] : null"
+        :duree-initiative="typeof fiche.brut['dureeTrimestres'] === 'number' ? fiche.brut['dureeTrimestres'] : null"
       />
       <OngletValidation
         v-else-if="onglet === 'validation' && fiche.type === 'initiative'"

@@ -1,0 +1,49 @@
+{
+  "titre": "Planning de l'initiative",
+  "aide": "Les lots se succèdent dans l'ordre, chacun pour sa durée en trimestres, à partir de la date souhaitée ({depart}). Cliquez un lot pour régler sa durée ou lui lier un autre projet.",
+  "aide_sans_date": "Pas de date souhaitée : le planning démarre au trimestre courant ({depart}). Les lots se succèdent dans l'ordre ; cliquez un lot pour régler sa durée ou lui lier un autre projet.",
+  "trimestres": "aucun trimestre | {n} trimestre | {n} trimestres",
+  "lot_plus": "＋ Lot",
+  "dependance_plus": "＋ Dépendance",
+  "initiative": "Initiative · {debut} → {fin}",
+  "enveloppe": "Initiative · {duree}",
+  "sans_lot": "Aucun lot : posez le premier",
+  "apres": "après {lot}",
+  "autres_projets": "Autres projets liés",
+  "non_place": "non placé dans un scénario",
+  "lot_choisi": "Lot {id}",
+  "lot_aria": "{id} {titre}, du {debut} au {fin}",
+  "enregistrer_duree": "Enregistrer la durée",
+  "lier_projet": "Lier un autre projet",
+  "detail_lot": "Détail du lot",
+  "lecture": "Lecture des dépendances",
+  "aucune_dependance": "Aucune dépendance déclarée : choisissez un lot, puis « Lier un autre projet ».",
+  "non_tenues": "aucune non tenue | {n} dépendance non tenue | {n} dépendances non tenues",
+  "erreur_lot": "Un titre et une durée de 1 à 40 trimestres sont nécessaires.",
+  "erreur_duree": "La durée doit être un nombre de trimestres de 1 à 40.",
+  "legende": {
+    "lot": "Lot de l'initiative",
+    "externe": "Autre projet",
+    "sequence": "Enchaînement des lots",
+    "tenue": "Dépendance tenue",
+    "non_tenue": "Dépendance non tenue"
+  },
+  "nouveau": {
+    "titre": "Titre du lot",
+    "duree": "Durée (trimestres)",
+    "ajouter": "Ajouter le lot",
+    "aide": "Cliquez pour poser un lot à la suite"
+  },
+  "sens": {
+    "depend": "Dépend de",
+    "requis": "Requis par"
+  },
+  "col": {
+    "sens": "Sens",
+    "lot": "Lot de l'initiative",
+    "projet": "Projet lié",
+    "nature": "Nature",
+    "criticite": "Criticité",
+    "etat": "État"
+  }
+}
