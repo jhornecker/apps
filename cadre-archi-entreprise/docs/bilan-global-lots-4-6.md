@@ -112,3 +112,35 @@ Règle d'or tenue : aucun test n'a changé de résultat attendu, aucun `NOSONAR`
 - Web:S6819 (77, rôles ARIA) : `<output>`, `<fieldset>`, `<img>`, `<input>` changent l'affichage par défaut (en ligne, bordures) et les sélecteurs CSS ; non équivalents sans comparaison visuelle. Web:S6842, S6845, S6822, S6821 (12) pour la même raison.
 - S4624 (32, gabarits imbriqués), S7743 (4), S2310 (2, compteur de boucle modifié dans le corps), S7763 (10, `export … from`), S7766 (6, `Math.min/max` sur des chaînes ou des trimestres), S7758 (14, `codePointAt`, `fromCodePoint` : changerait les empreintes et octets au-delà du plan de base), S7784 (`structuredClone` change le traitement de `undefined`), S7761 (`dataset` : `null` devient `undefined`, donc `Number(...)` change), S7778, S4138, S4144, S1871, S1994, S5843, S5869, S6564, S4323, S3735, S7765 (typage), S1135, `docker:S7020`.
 - Couverture et duplication Sonar : non fournies.
+
+### 7.3 Passe 2 Sonar (565 issues restantes)
+
+Méthode : l'export JSON n'étant pas disponible, les occurrences ont été retrouvées avec des règles ESLint équivalentes (`eslint-plugin-sonarjs`, `eslint-plugin-unicorn`, `typescript-eslint` avec types) dans une configuration temporaire hors dépôt, sans toucher à `package.json`, au verrou ni aux règles lint du dépôt. Les décomptes ci-dessous sont ceux de cette détection sur le code non test : ils peuvent différer de ceux de Sonar. Règle d'or tenue : aucun test modifié (4 325 tests passent), aucun `NOSONAR`, aucune règle lint désactivée, lint, typecheck, vitest et depcruise verts à chaque commit. Quatre commits, un par thème.
+
+**Traité**
+
+| Règle | Traitées | Remarque |
+|---|---|---|
+| S7781 (`replaceAll`) | 20 sites | motifs littéraux simples passés en chaînes (`'\r\n'`, `'&'`, `'<'`, `'>'`, `'"'`, `"'"`, `'_'`, `':'`) ; 6 `.replace(/…/g, …)` devenus `replaceAll` avec la même expression |
+| S7773 (`parseInt`) | 4 | `Number.parseInt` |
+| S7741 (`typeof … === 'undefined'`) | 2 | `globalThis.window !== undefined` (la propriété d'un objet ne lève jamais) |
+| S4323 (alias de type) | 1 | `ValeurEcart` (`string \| number \| null`) puis `ParamInsight` |
+| S7747 | 1 sur 2 | la boucle synchrone qui ne supprime que la clé courante itère maintenant le `Map` directement ; l'autre (`purger`, avec `await` dans la boucle) garde la copie pour ne pas visiter des entrées ajoutées pendant les attentes |
+| S7778 | 1 | un seul `push` à deux arguments |
+| S7763 (`export … from`) | 10 | l'import est conservé quand le symbole sert aussi dans le fichier |
+| S7735 (conditions négées) | 28 | branches affirmatives d'abord, disparues pour beaucoup avec le S3358 |
+| S6582 (chaînage optionnel) | 13 sur 18 | seulement quand la comparaison porte sur une valeur jamais `undefined` |
+| S6606 (`??`) | 3 sur 12 | `??=` sur deux `ref<number \| null>` ; branche `a === null ? null : (a)` réduite à `a` |
+| S3735 (`void`) | 1 | `ecrireLigne` de `main.ts` passe en bloc ; sans `.catch` ajouté, donc comportement identique |
+| S2310 (compteur modifié) | 2 | boucles `for (…; ; )` réécrites en `while` à l'identique (`utf8.ts`, `rattacher-capacite.ts`) |
+| S5869 (doublon de classe) | 1 | `[A-Za-z…]` avec le drapeau `i` ramené à `[a-z…]` |
+| S3358 (ternaires imbriqués) | 152 occurrences (environ 133 expressions) | `if`/`return` ou petites fonctions nommées ; évaluation paresseuse conservée ; calculs sortis seulement quand ce sont des lectures pures ; textes i18n inchangés |
+| S4624 (gabarits imbriqués) | 26 | gabarit interne extrait dans une constante nommée |
+
+**Reporté, avec la raison**
+
+- S6551 (13) : les valeurs sont `unknown` (champs bruts YAML, cellules de tableau). `String(x)` s'applique aussi aux tableaux (`'a,b'`) et aux objets : une garde de type changerait le texte produit (tri et filtre de `tableau.ts`, formulaires). À traiter avec un type plus précis en amont.
+- S7747 (1), S4138 (1, `schemas.ts` : la variable de boucle serait inutilisée, `no-unused-vars` du dépôt la refuse), S6606 (9 `||` sur des chaînes vides, où `??` changerait le résultat), S6582 (5, la comparaison porterait sur `null` ou `undefined`), S7765 (`slice()` → spread, hors liste).
+- S1135, S2681, S2187, S1128, S1854, S4782, `ItemTagNotWithinContainerTagCheck` : faux positifs ou sans objet déjà étudiés en 7.2, non touchés.
+- Occurrences situées dans des fichiers de test (S3358 : 23, S4624 : 2, S6551 : 6, S7735 : 1) : fichiers de test non modifiés.
+- Hors périmètre de cette passe : S3776, S2004, Web:S6819, S6842, S6845, S6822, S6821, S7758, S7784, S5843, docker:S7020 (raisons en 7.2).
