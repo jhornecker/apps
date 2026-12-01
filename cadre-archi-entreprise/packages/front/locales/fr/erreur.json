@@ -126,5 +126,11 @@
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",
-  "conflit_modification": "Cet objet a été modifié depuis l'ouverture de ce formulaire."
+  "conflit_modification": "Cet objet a été modifié depuis l'ouverture de ce formulaire.",
+  "export_refuse": "L'export du référentiel a été refusé.",
+  "export": {
+    "indisponible": "L'export du référentiel n'est pas disponible sur ce déploiement.",
+    "en_cours": "Un export est déjà en cours. Réessayez dans un instant.",
+    "volume": "Le référentiel est trop volumineux pour une archive : copiez directement le répertoire du référentiel."
+  }
 }

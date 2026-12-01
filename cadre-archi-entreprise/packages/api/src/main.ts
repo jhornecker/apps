@@ -3,7 +3,7 @@ import { dirname } from 'node:path'
 import { creerAssistant, creerConversationnel, JournalIaFichier } from '@cadre/adaptateur-assistant'
 import { creerBaseConnaissance, LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
-import { AleatoireSysteme, DepotConversationsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ParametrageNotificationsFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
+import { AleatoireSysteme, DepotConversationsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, ParametrageNotificationsFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notification'
 import { RenduDocumentsHttp } from '@cadre/adaptateur-rendu'
@@ -82,6 +82,9 @@ try {
     portefeuilles,
     compositions: new DepotDocumentsFigesFichiers(configuration.racineReferentiel, 'compositions', Composition),
     cliches: new DepotDocumentsFigesFichiers(configuration.racineReferentiel, 'cliches', Cliche),
+    // Export complet (L4-E06) : fichiers du référentiel seulement ; une ligne de journal par export (qui, quand, taille), jamais de contenu
+    exportReferentiel: new ExportReferentielFichiers(configuration.racineReferentiel),
+    journalExport: { exporte: (t: Readonly<Record<string, string | number>>) => console.warn(JSON.stringify({ evenement: 'export_referentiel', ...t })) },
     extensions: configuration.extensions,
     envois: parametrage,
     courrier: { lienBase: configuration.notifications.lienBase, langue: configuration.notifications.langue },

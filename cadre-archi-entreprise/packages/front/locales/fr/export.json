@@ -1,0 +1,14 @@
+{
+  "titre": "Export du référentiel",
+  "aide": "Produit en un clic une archive zip de tout le référentiel, relisible sans Cadre : des fichiers texte rangés comme le répertoire du référentiel. L'export est réservé à l'architecte et journalisé (qui, quand, taille).",
+  "contenu_objets": "Tous les objets (fiches en .md), les compositions et les clichés",
+  "contenu_historique": "L'historique des versions et la corbeille",
+  "contenu_pieces": "Les pièces jointes",
+  "contenu_parametrage": "Le paramétrage (portefeuilles, origines, réglages)",
+  "contenu_manifeste": "Un manifeste (date, version, nombre d'objets par type, empreintes) et un LISEZMOI",
+  "exclus": "Ne sont pas exportés : l'index de recherche (reconstruit par l'outil), les conversations du chat, les traces de l'assistant et tout paramètre de déploiement ou secret.",
+  "exporter": "Exporter le référentiel",
+  "en_cours": "Export en cours…",
+  "fait": "Archive prête : {nom} ({objets} objets, {fichiers} fichiers, {taille} Ko).",
+  "ignores": "{n} fichier(s) au nom non admis n'ont pas été exportés."
+}

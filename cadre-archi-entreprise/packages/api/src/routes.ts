@@ -23,12 +23,13 @@ import { corpsErreur, statutHttp } from './erreurs.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import { enregistrerRoutesChat } from './chat.ts'
 import { limiteStricte } from './limite.ts'
-import { SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieScenarios, SortieVueScenario, SortieVuePlanification, SortieVueRoadmap, SortieExportRoadmap, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieScenarios, SortieVueScenario, SortieVuePlanification, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
 
 const sortieObjet = Objet
+const ZIP = 'application/zip'
 const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
 const optionnel = <T extends z.ZodType>(s: T) => s.optional()
 
@@ -43,6 +44,11 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
 
   // Administration et historique
   commande(serveur, deps, 'reindexer', strict({}), z.object({ objets: z.number() }), (c) => c.reindexer())
+  // Export complet du référentiel (L4-E06-F01, RG-TRV-02) : aucune entrée (aucun chemin ne vient du client), réservé à l'architecte, débit strict ; archive zip en base64 dans la réponse, rien n'est stocké
+  commande(serveur, deps, 'exporterReferentiel', strict({}), SortieExportReferentiel, async (c) => {
+    const r = await c.exporterReferentiel()
+    return r.ok ? ok({ nom: r.valeur.nom, type: ZIP, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64'), taille: r.valeur.contenu.length, genereLe: r.valeur.manifeste.genereLe, totalObjets: r.valeur.manifeste.totalObjets, fichiers: r.valeur.manifeste.fichiers.length, ignores: r.valeur.manifeste.ignores }) : r
+  }, { bodyLimit: 1024, config: limiteStricte(3, 60_000) })
 
   // Modification à la main : champs validés par la liste blanche du type et le schéma, dans le use case
   const cibleLien = z.strictObject({ type: z.enum(TYPES_LIEN), cible: Id })
