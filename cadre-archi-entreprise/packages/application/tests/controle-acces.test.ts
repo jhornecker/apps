@@ -34,7 +34,7 @@ import {
   cloreRevue, gererActionRevue, redigerCompteRendu, gererTacheAdr, changerStatut, deciderAdr, desinscrireAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, soumettreDecision, proposerOrdreDuJour, redigerBrouillonDecision, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
-import { lireParametresCapacite, lireCapacite, comparerCapacite, definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario } from '../src/index.ts'
+import { lireLissage, proposerPlacementLisse, proposerDecisionLissage, lireParametresCapacite, lireCapacite, comparerCapacite, definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario } from '../src/index.ts'
 import { definirPriorite, noterWsjf, lirePriorisation, enregistrerBrouillonPriorisation, validerBrouillonPriorisation, proposerClassement, redigerPriorisation } from '../src/index.ts'
 
 const ID = gap().id as ObjetId
@@ -275,6 +275,9 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   definirChargeInitiative: async (i, j) => definirChargeInitiative({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['capacite'] })({ id: INI, taille: 'M' }),
   definirChargeLot: async (i, j) => definirChargeLot({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', lots: [{ id: 'INI-001-L1', titre: 'Lot', statut: 'a_planifier' }], compteurLots: 1 }))), extensions: ['capacite'] })({ lot: 'INI-001-L1' as never, taille: 'S' }),
   ajouterSquadScenario: async (i, j) => ajouterSquadScenario({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ id: 'SCN-001' as never, squad: { code: 'D3', debut: '2027-07', fin: '2028-06' } }),
+  lireLissage: async (i, j) => lireLissage({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
+  proposerPlacementLisse: async (i, j) => proposerPlacementLisse({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
+  proposerDecisionLissage: async (i, j) => proposerDecisionLissage({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
   retirerSquadScenario: async (i, j) => retirerSquadScenario({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ id: 'SCN-001' as never, code: 'D3' }),
   lireRoadmapVues: async (i, j) => lireRoadmapVues({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })(),
   exporterRoadmap: async (i, j) => exporterRoadmap({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })(),

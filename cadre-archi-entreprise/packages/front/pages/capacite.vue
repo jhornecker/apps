@@ -3,8 +3,12 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ParametrageCapacite from '~/components/capacite/ParametrageCapacite.vue'
 import TaillesCharges from '~/components/capacite/TaillesCharges.vue'
+import BacASable from '~/components/capacite/BacASable.vue'
+import ComparaisonCapacite from '~/components/capacite/ComparaisonCapacite.vue'
+import LissageCapacite from '~/components/capacite/LissageCapacite.vue'
+import VerdictCapacite from '~/components/capacite/VerdictCapacite.vue'
 import { lireErreurApi } from '~/utils/actions'
-import type { CapaciteScenarioApi, ParametresCapaciteApi } from '~/utils/capacite'
+import { hypothesesVides, type CapaciteScenarioApi, type HypothesesApi, type LigneComparaisonApi, type ParametresCapaciteApi, type VueLissageApi } from '~/utils/capacite'
 import type { LigneScenarioApi } from '~/utils/scenarios'
 
 /**
@@ -18,19 +22,29 @@ const api = useApi()
 const route = useRoute()
 const { active, charger: chargerExtensions } = useExtensions()
 const { charger: chargerParametrage, libelle } = useParametrage()
+const session = useSession()
 
 const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
 const scenarios = ref<readonly LigneScenarioApi[]>([])
 const scenario = ref(typeof route.query['scenario'] === 'string' ? route.query['scenario'] : '')
-const onglet = ref(typeof route.query['onglet'] === 'string' ? route.query['onglet'] : 'tailles')
+const onglet = ref(typeof route.query['onglet'] === 'string' ? route.query['onglet'] : 'verdict')
 const donnees = ref<ParametresCapaciteApi | undefined>(undefined)
 const capacite = ref<CapaciteScenarioApi | undefined>(undefined)
 const erreur = ref('')
 const occupe = ref(false)
+const hypotheses = ref<HypothesesApi>({})
+const comparaison = ref<readonly LigneComparaisonApi[]>([])
+const selection = ref<readonly string[]>([])
+const lissage = ref<VueLissageApi | undefined>(undefined)
+const propose = ref<{ id: string; horsTolerance: readonly string[] } | null>(null)
+const decision = ref<{ id: string; mode: 'propose' | 'indisponible' } | null>(null)
+let sequence = 0
 
 const onglets = computed(() => [
-  { cle: 'parametrage', libelle: t('capacite.onglet.parametrage') },
+  { cle: 'verdict', libelle: t('capacite.onglet.verdict') },
   { cle: 'tailles', libelle: t('capacite.onglet.tailles') },
+  { cle: 'lissage', libelle: t('capacite.onglet.lissage') },
+  { cle: 'parametrage', libelle: t('capacite.onglet.parametrage') },
 ])
 
 const dire = (e: unknown): void => {
@@ -40,13 +54,41 @@ const dire = (e: unknown): void => {
   erreur.value = err.detail !== undefined && t(detail) !== detail ? t(detail) : t(code) !== code ? t(code) : t('erreur.generique')
 }
 
+/** Lit la capacité du scénario ; avec des hypothèses, par la lecture « bac à sable » (POST, rien n'est écrit). La dernière réponse seule compte. */
 const chargerScenario = async (): Promise<void> => {
   if (scenario.value === '') return
+  const mien = ++sequence
   try {
-    capacite.value = await api.lire<CapaciteScenarioApi>(`capacite/${encodeURIComponent(scenario.value)}`)
+    const c = hypothesesVides(hypotheses.value)
+      ? await api.lire<CapaciteScenarioApi>(`capacite/${encodeURIComponent(scenario.value)}`)
+      : await api.ecrire<CapaciteScenarioApi>('commandes/lireCapacite', 'POST', { scenario: scenario.value, hypotheses: hypotheses.value })
+    if (mien !== sequence) return
+    capacite.value = c
     etat.value = 'pret'
   } catch {
-    etat.value = 'erreur'
+    if (mien === sequence) etat.value = 'erreur'
+  }
+}
+const chargerComparaison = async (): Promise<void> => {
+  if (selection.value.length < 2) {
+    comparaison.value = []
+    return
+  }
+  try {
+    comparaison.value = (await api.lire<{ lignes: readonly LigneComparaisonApi[] }>(`capacite/comparaison?scenarios=${selection.value.map(encodeURIComponent).join(',')}&annee=${String(capacite.value?.annee ?? '')}`)).lignes
+  } catch (e) {
+    dire(e)
+  }
+}
+const chargerLissage = async (squads?: number, tolerance?: number): Promise<void> => {
+  if (scenario.value === '') return
+  const p = new URLSearchParams()
+  if (squads !== undefined) p.set('squads', String(squads))
+  if (tolerance !== undefined) p.set('tolerance', String(tolerance))
+  try {
+    lissage.value = await api.lire<VueLissageApi>(`capacite/${encodeURIComponent(scenario.value)}/lissage${p.size === 0 ? '' : `?${p.toString()}`}`)
+  } catch (e) {
+    dire(e)
   }
 }
 
@@ -70,13 +112,24 @@ const charger = async (): Promise<void> => {
     etat.value = 'vide'
     return
   }
+  selection.value = [scenario.value]
   await chargerScenario()
 }
 onMounted(charger)
 watch(scenario, () => {
   erreur.value = ''
+  hypotheses.value = {}
+  selection.value = [scenario.value]
+  lissage.value = undefined
+  propose.value = null
+  decision.value = null
   void chargerScenario()
+  if (onglet.value === 'lissage') void chargerLissage()
 })
+watch(onglet, (o) => {
+  if (o === 'lissage' && lissage.value === undefined) void chargerLissage()
+})
+watch(selection, () => void chargerComparaison())
 
 const portefeuille = computed(() => capacite.value?.portefeuille.code ?? '')
 
@@ -94,8 +147,49 @@ const ecrire = async (commande: string, corps: Record<string, unknown>): Promise
     occupe.value = false
   }
 }
+const changerHypotheses = async (h: HypothesesApi): Promise<void> => {
+  hypotheses.value = h
+  await chargerScenario()
+}
+const choisirComparaison = (ids: readonly string[]): void => {
+  selection.value = [scenario.value, ...ids.filter((x) => x !== scenario.value)].slice(0, 3)
+}
+const ajouterSquad = (squad: { code: string; debut: string; fin: string; pretePar: string | null; decision: string | null }): Promise<void> => ecrire('ajouterSquadScenario', { id: scenario.value, squad: { ...squad, gabarit: null } })
+const retirerSquad = (code: string): Promise<void> => ecrire('retirerSquadScenario', { id: scenario.value, code })
+const proposerLisse = async (squads: number, tolerance: number): Promise<void> => {
+  if (occupe.value) return
+  occupe.value = true
+  erreur.value = ''
+  try {
+    const r = await api.ecrire<{ scenario: { id: string }; horsTolerance: readonly string[] }>('commandes/proposerPlacementLisse', 'POST', { scenario: scenario.value, squads, tolerance })
+    propose.value = { id: r.scenario.id, horsTolerance: r.horsTolerance }
+    decision.value = null
+    scenarios.value = await api.lire<LigneScenarioApi[]>('scenarios')
+  } catch (e) {
+    dire(e)
+  } finally {
+    occupe.value = false
+  }
+}
+const preparerDecision = async (id: string): Promise<void> => {
+  if (occupe.value) return
+  occupe.value = true
+  erreur.value = ''
+  try {
+    const r = await api.ecrire<{ decision: { id: string }; mode: 'propose' | 'indisponible' }>('commandes/proposerDecisionLissage', 'POST', { scenario: id })
+    decision.value = { id: r.decision.id, mode: r.mode }
+  } catch (e) {
+    dire(e)
+  } finally {
+    occupe.value = false
+  }
+}
 const saisirInitiative = (id: string, champs: Record<string, string | number | null>): Promise<void> => ecrire('definirChargeInitiative', { id, ...champs })
 const saisirLot = (lot: string, champs: Record<string, string | number | null>): Promise<void> => ecrire('definirChargeLot', { lot, ...champs })
+const peutModifier = computed(() => capacite.value !== undefined && (capacite.value.scenario.statut === 'brouillon' || capacite.value.scenario.statut === 'soumis') && session.aRole('architecte', 'porteur'))
+const peutProposer = computed(() => session.aRole('architecte'))
+const portefeuillesChoix = computed(() => (donnees.value?.portefeuilles ?? []).map((p) => ({ code: p.code, libelle: p.libelle })))
+const choixComparaison = computed(() => scenarios.value.filter((s) => s.statut !== 'archive').map((s) => ({ id: s.id, libelle: libelleScenario(s) })))
 const libelleScenario = (s: LigneScenarioApi): string =>
   t('capacite.scenario_option', { id: s.id, titre: s.titre, portefeuille: libelle(s.portefeuille), statut: t(`statut.scenario.${s.statut}`) })
 </script>
@@ -141,8 +235,43 @@ const libelleScenario = (s: LigneScenarioApi): string =>
         :onglets="onglets"
         :etiquette="t('capacite.onglet.titre')"
       >
+        <div
+          v-if="onglet === 'verdict' && capacite"
+          class="verdict-ecran"
+        >
+          <VerdictCapacite
+            :capacite="capacite"
+            :modifiable="peutModifier"
+            :occupe="occupe"
+            :portefeuilles="portefeuillesChoix"
+            @ajouter-squad="ajouterSquad"
+            @retirer-squad="retirerSquad"
+          />
+          <BacASable
+            :capacite="capacite"
+            :occupe="occupe"
+            @change="changerHypotheses"
+          />
+          <ComparaisonCapacite
+            :lignes="comparaison"
+            :choix="choixComparaison"
+            :selection="selection"
+            @choisir="choisirComparaison"
+          />
+        </div>
+        <LissageCapacite
+          v-else-if="onglet === 'lissage' && lissage"
+          :vue="lissage"
+          :peut-proposer="peutProposer"
+          :occupe="occupe"
+          :propose="propose"
+          :decision="decision"
+          @recalculer="chargerLissage"
+          @proposer="proposerLisse"
+          @decider="preparerDecision"
+        />
         <ParametrageCapacite
-          v-if="onglet === 'parametrage' && donnees"
+          v-else-if="onglet === 'parametrage' && donnees"
           :donnees="donnees"
           :portefeuille="portefeuille"
           :libelle="libelle(portefeuille)"
@@ -161,7 +290,7 @@ const libelleScenario = (s: LigneScenarioApi): string =>
 </template>
 
 <style scoped>
-.capacite { display: grid; gap: 1.25rem; }
+.capacite, .verdict-ecran { display: grid; gap: 1.25rem; }
 .intro { margin: 0; color: var(--texte-secondaire); }
 .choix { display: grid; gap: 0.3rem; max-width: 34rem; font-weight: 600; }
 .choix select { font: inherit; padding: 0.4rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
