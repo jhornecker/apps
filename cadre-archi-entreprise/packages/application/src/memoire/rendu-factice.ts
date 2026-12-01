@@ -1,5 +1,5 @@
 import { err, ok, type Result } from '@cadre/domaine'
-import type { DonneesAdr, DonneesDossier, DonneesDossierPorte, DonneesSchema, FormatDossier, DonneesPackRevue, ErreurRendu, RenduDocuments } from '../ports/rendu-documents.ts'
+import type { DonneesAdr, DonneesDossier, DonneesDossierPorte, DonneesNoteArbitrage, DonneesSchema, FormatDossier, DonneesPackRevue, ErreurRendu, RenduDocuments } from '../ports/rendu-documents.ts'
 
 const octets = (texte: string): Uint8Array => Uint8Array.from(texte, (c) => c.charCodeAt(0))
 
@@ -9,6 +9,7 @@ export class RenduFactice implements RenduDocuments {
   readonly packs: DonneesPackRevue[] = []
   readonly schemas: DonneesSchema[] = []
   readonly dossiersPorte: DonneesDossierPorte[] = []
+  readonly notes: DonneesNoteArbitrage[] = []
   readonly dossiers: { format: FormatDossier; dossier: DonneesDossier }[] = []
   erreur: ErreurRendu | undefined
   #n = 0
@@ -35,6 +36,12 @@ export class RenduFactice implements RenduDocuments {
     if (this.erreur !== undefined) return err(this.erreur)
     this.dossiersPorte.push(donnees)
     return ok(octets(`dossier-porte-${String(++this.#n)}`))
+  }
+
+  async noteArbitrage(donnees: DonneesNoteArbitrage): Promise<Result<Uint8Array, ErreurRendu>> {
+    if (this.erreur !== undefined) return err(this.erreur)
+    this.notes.push(donnees)
+    return ok(octets(`note-arbitrage-${String(++this.#n)}`))
   }
 
   async packRevue(donnees: DonneesPackRevue): Promise<Result<Uint8Array, ErreurRendu>> {

@@ -23,7 +23,7 @@ import { corpsErreur, statutHttp } from './erreurs.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import { enregistrerRoutesChat } from './chat.ts'
 import { limiteStricte } from './limite.ts'
-import { SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieScenarios, SortieVueScenario, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieScenarios, SortieVueScenario, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -90,6 +90,18 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     a: IniId, b: IniId, qualification: QualificationAdherence, sens: optionnel(z.enum(SENS_DEPENDANCE)), nature: optionnel(z.enum(NATURES_DEPENDANCE)), criticite: optionnel(z.enum(CRITICITES_DEPENDANCE)), justification: nul(z.string().max(1000)),
   }), SortieQualificationAdherence, (c, e) => c.qualifierAdherence(e))
   commande(serveur, deps, 'proposerQualificationAdherence', strict({ a: IniId, b: IniId }), SortiePropositionAdherence, (c, e) => c.proposerQualificationAdherence(e))
+  commande(serveur, deps, 'genererNoteArbitrage', strict({ a: IniId, b: IniId }), SortieNoteArbitrage, (c, e) => c.genererNoteArbitrage(e))
+  // Matrice (L4-E03-F03) : filtres en listes séparées par des virgules
+  const listeCsv = <T extends z.ZodType>(x: T) =>
+    z.string().max(2000).transform((texte, ctx) => {
+      const lu = z.array(x).max(100).safeParse(texte.split(',').filter((v) => v !== ''))
+      if (!lu.success) {
+        ctx.addIssue({ code: 'custom', message: 'liste_invalide' })
+        return z.NEVER
+      }
+      return lu.data as z.infer<T>[]
+    })
+  lecture(serveur, deps, '/adherences/matrice', z.object({ portefeuilles: optionnel(listeCsv(CodeParametre)), origines: optionnel(listeCsv(CodeParametre)), statuts: optionnel(listeCsv(StatutInitiative)) }), SortieMatriceAdherences, (c, e) => c.lireMatriceAdherences(e))
   lecture(serveur, deps, '/adherences', z.object({ parmi: optionnel(IniId) }), SortieAdherences, (c, e) => c.lireAdherences(e))
   lecture(serveur, deps, '/adherences/parametrage', z.object({}), SortieParametrageAdherences, (c) => c.lireParametrageAdherences())
   // Scénarios (L4-E08) : placements des lots d'un portefeuille, élection par une décision de planification

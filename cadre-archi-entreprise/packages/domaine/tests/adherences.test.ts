@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   clePaire, comparerIds, detecterAdherences, ParametrageAdherences, ParametragePortefeuilles, PARAMETRAGE_ADHERENCES_PAR_DEFAUT, pairesRelieesParDependance,
-  evaluerPaireInitiatives, optionsDoublon, plusPetitId, poidsDe, signauxActifs, type ContexteAdherences, type InitiativeAdherence, type Placement,
+  conflitOuvert, evaluerPaireInitiatives, filtreObligatoire, optionsDoublon, ordreMatrice, plusAdherentes, plusPetitId, poidsDe, scoresCumules, signauxActifs, type ContexteAdherences, type InitiativeAdherence, type Placement,
 } from '../src/index.ts'
 
 const touche = (cible: string, nature: 'cree' | 'modifie' | 'decommissionne' = 'modifie') => ({ type: 'touche', cible, nature }) as never
@@ -273,5 +273,27 @@ describe('options d\'un doublon', () => {
   it('une initiative finale n\'en reçoit aucune ; deux finales : aucune option', () => {
     expect(optionsDoublon({ id: 'INI-001' as never, statut: 'cloturee' }, { id: 'INI-002' as never, statut: 'brouillon' })).toEqual([{ code: 'abandonner', initiative: 'INI-002', vers: null }])
     expect(optionsDoublon({ id: 'INI-001' as never, statut: 'cloturee' }, { id: 'INI-002' as never, statut: 'abandonnee' })).toEqual([])
+  })
+})
+
+describe('aides de la matrice (L4-E03-F03)', () => {
+  it('ordonne par portefeuille (à rattacher en dernier) puis par ID numérique', () => {
+    const l = [{ id: 'INI-010', portefeuille: 'digital' }, { id: 'INI-002', portefeuille: null }, { id: 'INI-009', portefeuille: 'digital' }, { id: 'INI-020', portefeuille: 'conformite' }]
+    expect(ordreMatrice(l).map((i) => i.id)).toEqual(['INI-020', 'INI-009', 'INI-010', 'INI-002'])
+  })
+  it('exige un filtre de portefeuille au-delà de 150 initiatives, pas avant, pas avec un filtre', () => {
+    expect(filtreObligatoire(150, [])).toBe(false)
+    expect(filtreObligatoire(151, [])).toBe(true)
+    expect(filtreObligatoire(151, ['digital'])).toBe(false)
+  })
+  it('cumule les scores des seules adhérences non qualifiées', () => {
+    const m = scoresCumules([{ a: 'INI-001', b: 'INI-002', score: 4, etat: 'proposee' }, { a: 'INI-001', b: 'INI-003', score: 9, etat: 'qualifiee' }, { a: 'INI-002', b: 'INI-003', score: 5, etat: 'a_requalifier' }] as never)
+    expect([...m]).toEqual([['INI-001', 4], ['INI-002', 9], ['INI-003', 5]])
+    expect(plusAdherentes(m, 2)).toEqual([{ id: 'INI-002', score: 9 }, { id: 'INI-003', score: 5 }])
+    expect(plusAdherentes(new Map([['INI-001', 0]]), 5)).toEqual([])
+  })
+  it('un conflit est ouvert tant que sa décision n\'est pas tranchée ; sans décision tracée, il l\'est aussi', () => {
+    expect([conflitOuvert('conflit', 'brouillon'), conflitOuvert('conflit', 'soumise'), conflitOuvert('conflit', null)]).toEqual([true, true, true])
+    expect([conflitOuvert('conflit', 'acceptee'), conflitOuvert('conflit', 'rejetee'), conflitOuvert('doublon', 'brouillon'), conflitOuvert(null, null)]).toEqual([false, false, false, false])
   })
 })

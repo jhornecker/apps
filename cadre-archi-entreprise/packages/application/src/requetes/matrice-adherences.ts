@@ -1,0 +1,149 @@
+import {
+  conflitOuvert, err, filtreObligatoire, indexDe, ok, ordreMatrice, plusAdherentes, scoresCumules, SEUIL_FILTRE_OBLIGATOIRE, CodeParametre, StatutInitiative,
+  type Periode, type Result, type StatutLot,
+} from '@cadre/domaine'
+import { z } from 'zod'
+import { validation, type ErreurCommande } from '../commandes/commun.ts'
+import { autoriser } from '../securite/autoriser.ts'
+import { tous } from './commun.ts'
+import type { DepsCompositions } from './compositions.ts'
+import { chargerAdherences, vueAdherence, type AdherenceVue } from './adherences.ts'
+
+export type InitiativeMatrice = {
+  readonly id: string
+  readonly titre: string
+  readonly statut: string
+  readonly portefeuille: string | null
+  readonly origine: string | null
+  /** Du début le plus tôt à la fin la plus tardive de ses lots placés dans la composition affichée ; `null` : non placée. */
+  readonly periode: Periode | null
+  /** Score cumulé de ses adhérences non qualifiées. */
+  readonly scoreCumule: number
+  readonly lots: readonly { readonly id: string; readonly titre: string; readonly statut: StatutLot }[]
+}
+
+export type AdherenceMatrice = AdherenceVue & {
+  /** Conflit dont la décision d'arbitrage n'est pas tranchée (point rouge). */
+  readonly conflitOuvert: boolean
+  /** Statut de la décision d'arbitrage liée, si le lien en porte une. */
+  readonly statutDecision: string | null
+}
+
+export type DependanceMatrice = {
+  readonly source: string
+  readonly sourceInitiative: string
+  readonly cible: string
+  readonly cibleResolue: string | null
+  readonly cibleInitiative: string
+  readonly criticite: 'bloquante' | 'souhaitable'
+  readonly nature: string
+  readonly etat: string
+  /** Fond rouge pâle : la dépendance n'est pas tenue dans les périodes actuelles (non tenue ou en retard), non classée par une dérogation. */
+  readonly nonTenue: boolean
+}
+
+export type Bandeau = {
+  readonly nonQualifiees: number
+  readonly dependancesNonTenues: number
+  readonly conflitsOuverts: number
+  readonly plusAdherentes: readonly { readonly id: string; readonly titre: string; readonly score: number }[]
+}
+
+export type MatriceAdherences = {
+  readonly seuil: number
+  /** Nombre d'initiatives avant filtre. */
+  readonly total: number
+  /** Au-delà de 150 initiatives sans filtre de portefeuille : aucune matrice, le filtre est obligatoire. */
+  readonly filtreObligatoire: boolean
+  readonly limite: number
+  readonly portefeuilles: readonly string[]
+  readonly origines: readonly string[]
+  readonly initiatives: readonly InitiativeMatrice[]
+  readonly adherences: readonly AdherenceMatrice[]
+  readonly dependances: readonly DependanceMatrice[]
+  readonly bandeau: Bandeau
+}
+
+const Entree = z.strictObject({
+  portefeuilles: z.array(CodeParametre).max(100).optional(),
+  origines: z.array(CodeParametre).max(100).optional(),
+  statuts: z.array(StatutInitiative).max(10).optional(),
+})
+export type EntreeMatriceAdherences = z.input<typeof Entree>
+
+const VIDE: Bandeau = { nonQualifiees: 0, dependancesNonTenues: 0, conflitsOuverts: 0, plusAdherentes: [] }
+
+/**
+ * Matrice des adhérences (L4-E03-F03) : initiatives groupées par portefeuille, adhérences proposées et qualifiées, dépendances déclarées
+ * et leur tenue, bandeau de lecture. **Tout est calculé par le code** ; les filtres de portefeuille, d'origine et de statut s'appliquent
+ * ici (la matrice reste carrée : une initiative filtrée disparaît des lignes et des colonnes). Au-delà de 150 initiatives sans filtre
+ * de portefeuille, `filtreObligatoire` est vrai et rien n'est rendu. Le seuil de score, la période et « non qualifiées seulement »
+ * sont des filtres d'affichage du front.
+ */
+export const lireMatriceAdherences =
+  (deps: DepsCompositions) =>
+  async (entree: EntreeMatriceAdherences = {}): Promise<Result<MatriceAdherences, ErreurCommande>> => {
+    const acces = autoriser(deps, 'lireMatriceAdherences')
+    if (!acces.ok) return acces
+    const lu = Entree.safeParse(entree)
+    if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
+    const donnees = await chargerAdherences(deps)
+    if (!donnees.ok) return donnees
+    const { initiatives, adherences, parametrage, contexte, dependances } = donnees.valeur
+    const filtres = lu.data
+    const portefeuilles = [...new Set(initiatives.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille])))].sort()
+    const origines = [...new Set(initiatives.flatMap((i) => (i.origine === null ? [] : [i.origine])))].sort()
+    const base = { seuil: parametrage.seuil, total: initiatives.length, limite: SEUIL_FILTRE_OBLIGATOIRE, portefeuilles, origines }
+    if (filtreObligatoire(initiatives.length, filtres.portefeuilles ?? [])) {
+      return ok({ ...base, filtreObligatoire: true, initiatives: [], adherences: [], dependances: [], bandeau: VIDE })
+    }
+
+    const retenues = initiatives.filter(
+      (i) =>
+        (filtres.portefeuilles === undefined || filtres.portefeuilles.length === 0 || (i.portefeuille !== null && filtres.portefeuilles.includes(i.portefeuille))) &&
+        (filtres.origines === undefined || filtres.origines.length === 0 || (i.origine !== null && filtres.origines.includes(i.origine))) &&
+        (filtres.statuts === undefined || filtres.statuts.length === 0 || filtres.statuts.includes(i.statut)),
+    )
+    const ids = new Set(retenues.map((i) => i.id as string))
+    const affichees = adherences.filter((r) => ids.has(r.a) && ids.has(r.b))
+    const decisions = new Map((await tous(deps.index, 'decision')).map((d) => [d.id as string, d.statut]))
+    const vues: AdherenceMatrice[] = affichees.map((r) => {
+      const v = vueAdherence(r, initiatives)
+      const statutDecision = v.qualifiee?.decision == null ? null : (decisions.get(v.qualifiee.decision) ?? null)
+      return { ...v, statutDecision, conflitOuvert: conflitOuvert(r.qualification, statutDecision) }
+    })
+
+    const cumules = scoresCumules(affichees)
+    const lignes: InitiativeMatrice[] = ordreMatrice(retenues).map((i) => {
+      const periodes = (i.lots.length === 0 ? [i.id as string] : i.lots.filter((l) => l.statut !== 'abandonne').map((l) => l.id as string)).flatMap((id) => {
+        const p = contexte.placements[id]
+        return p === undefined ? [] : [p]
+      })
+      const debut = periodes.map((p) => p.debut).sort((x, y) => indexDe(x) - indexDe(y))[0]
+      const fins = periodes.map((p) => indexDe(p.debut) + p.duree - 1).sort((x, y) => y - x)[0]
+      return {
+        id: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille, origine: i.origine,
+        periode: debut === undefined || fins === undefined ? null : { debut, fin: `${String(Math.floor(fins / 4))}-T${String((fins % 4) + 1)}` },
+        scoreCumule: cumules.get(i.id) ?? 0, lots: i.lots.map((l) => ({ id: l.id, titre: l.titre, statut: l.statut })),
+      }
+    })
+
+    const dependancesAffichees: DependanceMatrice[] = dependances.resultat.dependances.flatMap((d) =>
+      d.cibleInitiative !== null && d.cibleInitiative !== d.sourceInitiative && ids.has(d.sourceInitiative) && ids.has(d.cibleInitiative)
+        ? [{
+            source: d.source, sourceInitiative: d.sourceInitiative, cible: d.cible, cibleResolue: d.cibleResolue, cibleInitiative: d.cibleInitiative, criticite: d.criticite, nature: d.nature,
+            etat: d.etat, nonTenue: (d.etat === 'non_tenue' || d.etat === 'en_retard') && d.classeePar === null,
+          }]
+        : [],
+    )
+    const titres = new Map(retenues.map((i) => [i.id as string, i.titre]))
+    return ok({
+      ...base, filtreObligatoire: false, initiatives: lignes, adherences: vues, dependances: dependancesAffichees,
+      bandeau: {
+        nonQualifiees: vues.filter((r) => r.etat !== 'qualifiee').length,
+        dependancesNonTenues: dependancesAffichees.filter((d) => d.nonTenue).length,
+        conflitsOuverts: vues.filter((r) => r.conflitOuvert).length,
+        plusAdherentes: plusAdherentes(cumules, 5).map((p) => ({ ...p, titre: titres.get(p.id) ?? p.id })),
+      },
+    })
+  }
