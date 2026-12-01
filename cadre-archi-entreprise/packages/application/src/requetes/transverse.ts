@@ -1,4 +1,4 @@
-import { calculerTransverse, err, ok, ScnId, trimestreDeDate, type AlerteTransverse, type InitiativeTransverse, type Result, type VueTransverse, type Trimestre, DateIso } from '@cadre/domaine'
+import { calculerTransverse, err, ok, ScnId, trimestreDeDate, type AlerteTransverse, type Initiative, type InitiativeTransverse, type LotChiffre, type Placement, type Result, type VueTransverse, type Trimestre, DateIso } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { exigerCapacite } from '../extensions.ts'
@@ -16,6 +16,30 @@ export type VueTransverseScenario = VueTransverse & {
   /** Surcharges déclarées, par initiative (justification comprise) : l'écran les montre et permet de les corriger. */
   readonly surcharges: readonly { readonly initiative: string; readonly equipe: string; readonly pourcentage: number | null; readonly jours: number | null; readonly justification: string }[]
   readonly alertes: readonly AlerteTransverse[]
+}
+
+/**
+ * Entrées du calcul transverse : pour chaque initiative, sa complexité **validée**, ses surcharges, la période d'avant-projet (porte A franchie
+ * ou prévue → porte B prévue) et ses lots chiffrés placés. Partagé par la lecture d'un scénario et par la bande de la roadmap (plusieurs portefeuilles).
+ */
+export const initiativesTransverses = (
+  initiatives: readonly Initiative[], lots: readonly Pick<LotChiffre, 'cle' | 'chargeJh'>[], placements: Readonly<Record<string, Placement>>,
+): InitiativeTransverse[] => {
+  const charges = new Map(lots.map((l) => [l.cle, l]))
+  return initiatives.map((i) => {
+    const debut = trimestreDe(i.portes.a.franchieLe ?? i.portes.a.prevue)
+    const fin = trimestreDe(i.portes.b.prevue)
+    const cles = i.lots.length === 0 ? [i.id as string] : i.lots.map((l) => l.id as string)
+    return {
+      id: i.id, titre: i.titre, complexite: i.complexite, surcharges: i.chargeTransverse,
+      avantProjet: debut !== null && fin !== null ? { debut, fin: fin < debut ? debut : fin } : null,
+      lots: cles.flatMap((k) => {
+        const l = charges.get(k)
+        const placement = placements[k]
+        return l?.chargeJh != null && placement !== undefined ? [{ chargeJh: l.chargeJh, placement }] : []
+      }),
+    }
+  })
 }
 
 const Entree = z.strictObject({ scenario: ScnId, annee: z.number().int().min(2000).max(2100).optional() })
@@ -45,21 +69,7 @@ export const lireTransverse =
     const c = await contexteCapacite(deps, scenario, { annee: lu.data.annee })
     if (!c.ok) return c
     const initiatives = (await tous(deps.index, 'initiative')).filter((i) => i.portefeuille === scenario.portefeuille).toSorted((a, b) => (a.id < b.id ? -1 : 1))
-    const charges = new Map(c.valeur.lots.map((l) => [l.cle, l]))
-    const entrees: InitiativeTransverse[] = initiatives.map((i) => {
-      const debut = trimestreDe(i.portes.a.franchieLe ?? i.portes.a.prevue)
-      const fin = trimestreDe(i.portes.b.prevue)
-      const cles = i.lots.length === 0 ? [i.id as string] : i.lots.map((l) => l.id as string)
-      return {
-        id: i.id, titre: i.titre, complexite: i.complexite, surcharges: i.chargeTransverse,
-        avantProjet: debut !== null && fin !== null ? { debut, fin: fin < debut ? debut : fin } : null,
-        lots: cles.flatMap((k) => {
-          const l = charges.get(k)
-          const placement = c.valeur.placements[k]
-          return l?.chargeJh != null && placement !== undefined ? [{ chargeJh: l.chargeJh, placement }] : []
-        }),
-      }
-    })
+    const entrees = initiativesTransverses(initiatives, c.valeur.lots, c.valeur.placements)
     const vue = calculerTransverse({ trimestres: c.valeur.trimestres, equipes: c.valeur.parametrage.equipesTransverses, initiatives: entrees })
     return ok({
       ...vue, scenario: { id: scenario.id, titre: scenario.titre, portefeuille: scenario.portefeuille }, annee: c.valeur.annee, trimestres: c.valeur.trimestres,

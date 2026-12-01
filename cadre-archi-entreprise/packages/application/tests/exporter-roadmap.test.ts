@@ -64,6 +64,51 @@ describe('exporterRoadmap : pptx des vues par le port RenduDocuments (F04)', () 
     expect(m.rendu.roadmaps[0]?.vues).not.toContain('capacitaire' as never)
   })
 
+  it('extension inactive : la vue capacitaire est inconnue (validation), aucun calcul de capacité ni donnée envoyée au service', async () => {
+    const m = monde(); await jeu(m)
+    expect(await exporterRoadmap(avec(m))({ vues: ['simplifiee', 'capacitaire'] })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'vues' } })
+    expect(m.rendu.roadmaps).toHaveLength(0)
+  })
+
+  describe('extension Capacité active (L4-E09-F03) : troisième diapositive', () => {
+    const PARAM_CAP = new ParametragePortefeuillesMemoire({
+      portefeuilles: [
+        { code: 'digital', libelle: 'Digital', enveloppeSquads: 1, gabarits: [{ code: 'sq', nominal: { lead: 1, dev: 3, qa: 1 }, coutAnnuel: 880000, coutExtensionPersonneAn: 100000 }] },
+        { code: 'finance', libelle: 'Finance', enveloppeSquads: 1, gabarits: [{ code: 'sq', nominal: { lead: 1, dev: 3, qa: 1 } }] }, { code: 'data', libelle: 'Data' },
+      ],
+      origines: ['metier', 'technique', 'modernisation'],
+      equipesTransverses: [{ code: 'archi', libelle: 'Architecture', capaciteJTrimestre: 110, mode: 'pourcentage', valeurs: { simple: 10, moyenne: 15, complexe: 20 } }],
+    })
+    const actif = (m: Monde) => ({ ...m.deps, portefeuilles: PARAM_CAP, compositions: new DepotDocumentsFigesMemoire<Composition>(), extensions: ['architecture', 'capacite'] as never })
+    const chiffre = async (m: Monde) => {
+      await jeu(m)
+      await m.poser(ini('INI-009', 'digital', { chargeJh: 3000, complexite: 'complexe', liens: [{ type: 'depend_de', cible: 'INI-041' }] }), ini('INI-041', 'finance', { origine: 'modernisation', chargeJh: 440 }))
+    }
+    it('par défaut, les trois vues partent ; les faits de capacité sont ceux de l\'écran (calculés par le code) avec le libellé du portefeuille', async () => {
+      const m = monde(); await chiffre(m)
+      const r = await exporterRoadmap(actif(m))()
+      expect(r.ok).toBe(true)
+      const f = m.rendu.roadmaps[0]
+      expect(f?.vues).toEqual(['simplifiee', 'dependances', 'capacitaire'])
+      const c = f?.capacite
+      expect(c?.bandes.map((b) => [b.code, b.libelle, b.source])).toEqual([['digital', 'Digital', 'scenario'], ['finance', 'Finance', 'scenario'], ['data', 'Data', 'souhaite']])
+      expect(c?.bandes[0]?.trimestres).toHaveLength(8)
+      expect(c?.bandes[0]?.verdict).toBe('ne_rentre_pas')
+      expect(c?.bandes[0]?.insights.find((i) => i.code === 'capa_ne_rentre_pas')?.params['portefeuille']).toBe('Digital')
+      expect(c?.parametres).toEqual({ devNominal: 3, devMax: 5, engagementMinMois: 12 })
+      expect(c?.resume.squads).toBe(2)
+      expect(c?.transverse.equipes[0]).toMatchObject({ code: 'archi', libelle: 'Architecture' })
+    })
+    it('la vue capacitaire seule ; sans elle, aucune clé de capacité', async () => {
+      const m = monde(); await chiffre(m)
+      await exporterRoadmap(actif(m))({ vues: ['simplifiee'] })
+      expect(m.rendu.roadmaps[0]?.capacite).toBeUndefined()
+      expect(JSON.stringify(m.rendu.roadmaps[0])).not.toMatch(/capacite|squad/i)
+      await exporterRoadmap(actif(m))({ vues: ['capacitaire'] })
+      expect(m.rendu.roadmaps[1]?.vues).toEqual(['capacitaire'])
+    })
+  })
+
   it('une roadmap vide s\'exporte telle quelle (rien ne bloque)', async () => {
     const m = monde()
     const r = await exporterRoadmap(avec(m))()

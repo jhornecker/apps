@@ -1,15 +1,18 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import InterrupteurVue from '~/components/planification/InterrupteurVue.vue'
 import Pill from '~/components/socle/Pill.vue'
-import { couleurEtatRoadmapBarre, VUES_ROADMAP, type EtatRoadmapApi, type VueRoadmapApi } from '~/utils/roadmap'
+import { couleurEtatRoadmapBarre, VUES_ROADMAP, VUES_ROADMAP_AVEC_CAPACITE, type EtatRoadmapApi, type VueRoadmapApi } from '~/utils/roadmap'
 
 /**
  * Barre de composition de la roadmap (L4-E09-F01) : un sélecteur par portefeuille (scénario ou dates souhaitées) et l'état de la
  * roadmap, **toujours visibles**, puis le sélecteur de vue. Un choix ne change rien au référentiel : il compose ce qui s'affiche.
  * L'état est calculé par le serveur (RG-SCN-03). La vue Capacitaire n'est pas offerte (extension Capacité absente).
  */
-defineProps<{
+const props = defineProps<{
+  /** Extension Capacité active : la vue capacitaire est offerte. */
+  capacite?: boolean
   choix: VueRoadmapApi['choix']
   selection: Readonly<Record<string, string>>
   etat: EtatRoadmapApi
@@ -19,6 +22,8 @@ defineProps<{
 const vueEcran = defineModel<string>('vue', { required: true })
 const emit = defineEmits<{ choisir: [portefeuille: string, valeur: string] }>()
 const { t } = useI18n()
+const vues = computed(() => (props.capacite === true ? VUES_ROADMAP_AVEC_CAPACITE : VUES_ROADMAP))
+const libellesVues = computed(() => ({ capacitaire: t('capacite.vue.capacitaire') }))
 const titre = (s: { titre: string; statut: string }): string => t('roadmap.composition.scenario_statut', { titre: s.titre, statut: t(`statut.scenario.${s.statut}`) })
 const choisir = (portefeuille: string, e: Event): void => emit('choisir', portefeuille, (e.target as HTMLSelectElement).value)
 </script>
@@ -62,11 +67,12 @@ const choisir = (portefeuille: string, e: Event): void => emit('choisir', portef
     >{{ t('roadmap.composition.enregistree', { id: composition.id, titre: composition.titre }) }}</span>
     <span class="espace" />
     <InterrupteurVue
-      v-if="VUES_ROADMAP.length > 1"
+      v-if="vues.length > 1"
       v-model="vueEcran"
-      :choix="VUES_ROADMAP"
+      :choix="vues"
       :etiquette="t('roadmap.vue.etiquette')"
       prefixe="roadmap.vue"
+      :libelles="libellesVues"
     />
   </section>
 </template>

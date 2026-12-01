@@ -137,6 +137,20 @@ export class RenduDocumentsHttp implements RenduDocuments {
       })),
       flux: d.flux.slice(0, 400).map((c) => ({ fournit: c.fournit, attend: c.attend, n: c.n, non_tenues: c.nonTenues, tenues: c.tenues })),
       insights_simplifiee: insights(d.insights.simplifiee), insights_dependances: insights(d.insights.dependances),
+      // Vue capacitaire : absente (omise du JSON) sans l'extension Capacité ; les faits sont ceux de l'écran, coupés aux bornes du service
+      capacite: d.capacite === undefined ? undefined : {
+        parametres: { dev_nominal: d.capacite.parametres.devNominal, dev_max: d.capacite.parametres.devMax, engagement_min_mois: d.capacite.parametres.engagementMinMois },
+        resume: { squads: d.capacite.resume.squads, squads_an: d.capacite.resume.squadsAn, cout_total: d.capacite.resume.coutTotal },
+        bandes: d.capacite.bandes.slice(0, 100).map((b) => ({
+          code: b.code, libelle: t(b.libelle), source: b.source, scenario: b.scenario === null ? null : t(b.scenario), statut: b.statut, enveloppe: b.enveloppe, verdict: b.verdict,
+          trimestres: b.trimestres.slice(0, 8), squads: b.squads.slice(0, 50).map((x) => ({ code: x.code, debut: x.debut, fin: x.fin, fin_effective: x.finEffective, etat: x.etat })),
+          nouvelles: b.nouvelles.slice(0, 20), insights: b.insights.slice(0, 20).map((x) => ({ code: x.code, ton: x.ton, params: params(x.params) })),
+        })),
+        transverse: {
+          equipes: d.capacite.transverse.equipes.slice(0, 20).map((e) => ({ code: e.code, libelle: t(e.libelle), trimestres: e.trimestres.slice(0, 8) })),
+          insights: d.capacite.transverse.insights.slice(0, 40),
+        },
+      },
     })
   }
 

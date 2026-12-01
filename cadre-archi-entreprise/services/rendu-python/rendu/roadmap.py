@@ -18,7 +18,7 @@ from pptx.util import Emu, Pt
 
 from . import gabarits
 from .libelles import traduire
-from .modeles import BandeRoadmap, BarreRoadmap, CorrespondanceRoadmap, DemandeRoadmap, InsightRoadmap, InsightsRoadmap
+from .modeles import BandeRoadmap, BarreRoadmap, CapaBande, CapaciteRoadmap, CorrespondanceRoadmap, DemandeRoadmap, InsightRoadmap, InsightsRoadmap
 from .schemas import propre
 from .slides import ACCENT, CM, DISCRET, ENCRE, _nouvelle, _octets, _zone
 
@@ -75,7 +75,7 @@ def phrase(insight: InsightRoadmap, langue: str) -> str:
     valeurs = _Sur()
     for cle, v in p.items():
         if isinstance(v, list):
-            valeurs[cle] = ", ".join(propre(x) for x in v)
+            valeurs[cle] = ", ".join(_trimestre(propre(x)) for x in v)
         elif isinstance(v, str):
             valeurs[cle] = _trimestre(propre(v))
         else:
@@ -472,10 +472,165 @@ def _tableaux(slide: Slide, d: DemandeRoadmap, largeur: int) -> None:
     _zone(slide, xm, y + int(0.95 * CM) + int(LIGNE_TABLE * CM) * (len(codes) + 1), largeur - xm - marge, int(3 * CM), [f"• {_coupe(x, largeur - xm - marge, 8)}" for x in lignes_lecture[:6]], 8)
 
 
+# --- Vue capacitaire (L4-E09-F03, extension Capacité) : la courbe de besoin face à la capacité, une bande par portefeuille ----------------
+
+GRIS = RGBColor(0xC9, 0xCE, 0xD6)
+OCCUPATION = {"vert": RGBColor(0x1F, 0x9D, 0x55), "orange": ORANGE, "rouge": ROUGE}
+
+
+def _nombre(v: float) -> str:
+    return f"{v:.1f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+def _montant(v: float) -> str:
+    """Montant en euros avec espaces de milliers (le service ne connaît pas la devise du client : prospectif, en euros)."""
+    return f"{round(v):,}".replace(",", " ") + " €"
+
+
+def _rect(slide: Slide, x: int, y: int, w: int, h: int, fond: RGBColor | None, nom: str = "", ligne: RGBColor | None = None, pointille: bool = False) -> None:
+    r = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Emu(x), Emu(y), Emu(max(w, 1)), Emu(max(h, 1)))
+    if nom:
+        r.name = nom
+    if fond is None:
+        r.fill.background()
+    else:
+        r.fill.solid()
+        r.fill.fore_color.rgb = fond
+    if ligne is None:
+        r.line.fill.background()
+    else:
+        r.line.color.rgb = ligne
+        r.line.width = Pt(0.75)
+        if pointille:
+            r.line.dash_style = MSO_LINE.DASH
+    r.shadow.inherit = False
+
+
+def _bande_capacite(slide: Slide, d: DemandeRoadmap, b: CapaBande, rang: int, x0: int, zone: int, y: int, h: int, marge: int) -> None:
+    """Une bande : étiquette à gauche, puis par trimestre le besoin (nominal utilisé, extension, hors capacité), la capacité engagée inoccupée et le plafond."""
+    l = d.langue
+    n = len(d.fenetre.trimestres)
+    col = zone // n
+    teinte = PORTEFEUILLES[(rang % 6) + 1]
+    sous = propre(b.scenario or "") + f" ({traduire(l, 'statut_scenario', b.statut)})" if b.source == "scenario" else _t(l, "dates_souhaitees")
+    enveloppe = _t(l, "enveloppe_squads").format(n=b.enveloppe) if b.enveloppe is not None else _t(l, "enveloppe_inconnue")
+    boite = slide.shapes.add_textbox(Emu(marge), Emu(y), Emu(int(3.3 * CM)), Emu(h))
+    boite.name = f"capa-bande-{b.code}"
+    _texte(boite, [(propre(b.libelle), 10, True, ENCRE), (_coupe(sous, int(3.3 * CM), 8), 8, False, DISCRET), (enveloppe, 8, False, DISCRET), (traduire(l, "verdict_capacite", b.verdict), 8, True, OCCUPATION["rouge" if b.verdict == "ne_rentre_pas" else "orange" if b.verdict == "etendu" else "vert"])], MSO_ANCHOR.TOP)
+    haut = h - int(0.15 * CM)
+    maximum = max([1.0, *[max(t.besoin, t.etendue) for t in b.trimestres]])
+    echelle = haut / maximum
+    base = y + haut
+    index = {t.trimestre: t for t in b.trimestres}
+    for i, q in enumerate(d.fenetre.trimestres):
+        t = index.get(q)
+        if t is None:
+            continue
+        x = x0 + i * col + int(col * 0.12)
+        w = int(col * 0.76)
+        utilise = min(t.besoin, t.nominal)
+        extension = max(0.0, min(t.besoin, t.etendue) - t.nominal)
+        if utilise > 0:
+            _rect(slide, x, base - int(utilise * echelle), w, int(utilise * echelle), _clair(teinte, 0.55), f"capa-{b.code}-{q}-nominal", teinte)
+        if t.nominal > t.besoin:
+            _rect(slide, x, base - int(t.nominal * echelle), w, int((t.nominal - t.besoin) * echelle), GRIS, f"capa-{b.code}-{q}-inoccupe")
+        if extension > 0:
+            _rect(slide, x, base - int((t.nominal + extension) * echelle), w, int(extension * echelle), _clair(ORANGE, 0.5), f"capa-{b.code}-{q}-extension", ORANGE)
+        if t.excedent > 0:
+            _rect(slide, x, base - int((t.etendue + t.excedent) * echelle), w, int(t.excedent * echelle), ROUGE, f"capa-{b.code}-{q}-hors-capacite")
+        if t.etendue > 0:
+            _ligne(slide, x0 + i * col, base - int(t.etendue * echelle), x0 + (i + 1) * col, base - int(t.etendue * echelle), teinte, 1.0, True, f"capa-{b.code}-{q}-plafond")
+    _ligne(slide, x0, base, x0 + zone, base, GRILLE, 0.75)
+
+
+def _capacitaire(prs: Prs, d: DemandeRoadmap, c: CapaciteRoadmap) -> None:
+    l = d.langue
+    largeur = prs.slide_width
+    marge = int(1.0 * CM)
+    titre = f"{_t(l, 'roadmap')} · {_t(l, 'roadmap_capacitaire')}"
+    slide = _nouvelle(prs, titre)
+    _titre_compact(slide, titre, largeur)
+    _entete(slide, d, largeur)
+    p = c.parametres
+    regles = _t(l, "regles_dimensionnement").format(nominal=p.dev_nominal, max=p.dev_max, mois=p.engagement_min_mois)
+    _etiquette(slide, marge, int(2.9 * CM), largeur - 2 * marge, int(0.5 * CM), _coupe(regles, largeur - 2 * marge, 9), 9, ENCRE)
+    resume = _t(l, "resume_capacitaire").format(squads=c.resume.squads, squads_an=_nombre(c.resume.squads_an), cout=_montant(c.resume.cout_total))
+    _etiquette(slide, marge, int(3.4 * CM), largeur - 2 * marge, int(0.5 * CM), resume, 9, ENCRE, True)
+    # Légende
+    x = marge
+    y = int(4.0 * CM)
+    for code, couleur in (("legende_besoin", _clair(ACCENT, 0.55)), ("legende_extension", _clair(ORANGE, 0.5)), ("legende_inoccupe", GRIS), ("legende_hors_capacite", ROUGE)):
+        _rect(slide, x, y + int(0.1 * CM), int(0.28 * CM), int(0.28 * CM), couleur)
+        libelle = _t(l, code)
+        _etiquette(slide, x + int(0.35 * CM), y, int(4.5 * CM), int(0.5 * CM), libelle, 8)
+        x += int(0.55 * CM) + int((len(libelle) * 0.17 + 0.3) * CM)
+    _etiquette(slide, x, y, largeur - marge - x, int(0.5 * CM), f"--- {_t(l, 'legende_plafond')}", 8, DISCRET)
+
+    x0 = marge + int(3.5 * CM)
+    zone = largeur - marge - x0
+    _grille(slide, d, x0, zone, int(4.6 * CM))
+    top = int(5.6 * CM)
+    if not c.bandes:
+        _etiquette(slide, x0, top + int(0.3 * CM), zone, int(0.7 * CM), _t(l, "aucune_capacite"), 10, DISCRET, alignement=PP_ALIGN.CENTER)
+    nb = max(len(c.bandes), 1)
+    h = min(int(2.4 * CM), int(6.4 * CM) // nb)
+    for i, b in enumerate(c.bandes[:6]):
+        yb = top + i * h
+        if i > 0:
+            _ligne(slide, marge, yb, marge + (largeur - 2 * marge), yb, GRILLE, 1.0)
+        _bande_capacite(slide, d, b, i, x0, zone, yb + int(0.05 * CM), h - int(0.1 * CM), marge)
+    _fond(slide, d, x0, zone, top, h * min(nb, 6))
+    # Squads engagées ou proposées (barres d'engagement), en une ligne par portefeuille au-dessus de la lecture
+    y_squads = top + h * min(nb, 6) + int(0.1 * CM)
+    lignes_squads = []
+    for b in c.bandes[:6]:
+        morceaux = [_t(l, "squad_proposee" if s.etat == "proposee" else "squad_engagee").format(code=s.code, debut=s.debut, fin=s.fin_effective) for s in b.squads]
+        morceaux += [_t(l, "nouvelle_proposee").format(nombre=n.nombre, debut=_trimestre(n.debut)) for n in b.nouvelles]
+        if morceaux:
+            lignes_squads.append(f"{propre(b.libelle)} — " + " · ".join(morceaux))
+    if lignes_squads:
+        _zone(slide, marge, y_squads, largeur - 2 * marge, int(1.3 * CM), [_coupe(x, largeur - 2 * marge, 8) for x in lignes_squads[:4]], 8, DISCRET)
+    # Lecture du capacitaire, à gauche ; ressources transverses, à droite
+    bas = int(13.5 * CM)
+    moitie = (largeur - 3 * marge) // 2
+    phrases = [phrase(i, l) for b in c.bandes for i in b.insights]
+    _zone(slide, marge, bas, moitie, int(0.6 * CM), [_t(l, "lecture_capacitaire")], 11, ACCENT, gras=True)
+    _zone(slide, marge, bas + int(0.65 * CM), moitie, int(3.6 * CM), [f"• {_coupe(x, moitie, 8)}" for x in phrases[:9]], 8)
+    xt = marge + moitie + marge
+    _zone(slide, xt, bas, moitie, int(0.6 * CM), [_t(l, "ressources_transverses")], 11, ACCENT, gras=True)
+    equipes = c.transverse.equipes
+    if not equipes:
+        _zone(slide, xt, bas + int(0.65 * CM), moitie, int(0.7 * CM), [_t(l, "aucune_equipe_transverse")], 8, DISCRET)
+        return
+    lb = int(3.0 * CM)
+    cw = (moitie - lb) // len(d.fenetre.trimestres)
+    rh = int(0.55 * CM)
+    for k, q in enumerate(d.fenetre.trimestres):
+        _etiquette(slide, xt + lb + k * cw, bas + int(0.65 * CM), cw, rh, _trimestre(q), 7, DISCRET, alignement=PP_ALIGN.CENTER)
+    for j, e in enumerate(equipes[:5]):
+        yj = bas + int(0.65 * CM) + (j + 1) * rh
+        _etiquette(slide, xt, yj, lb, rh, _coupe(propre(e.libelle), lb, 8), 8, ENCRE)
+        par = {t.trimestre: t for t in e.trimestres}
+        for k, q in enumerate(d.fenetre.trimestres):
+            t = par.get(q)
+            if t is None:
+                continue
+            cellule = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Emu(xt + lb + k * cw), Emu(yj), Emu(cw), Emu(rh))
+            cellule.name = f"transverse-{e.code}-{q}"
+            cellule.fill.solid()
+            cellule.fill.fore_color.rgb = _clair(OCCUPATION[t.niveau], 0.6)
+            cellule.line.color.rgb = BLANC
+            cellule.shadow.inherit = False
+            _texte(cellule, [("—" if t.occupation is None else f"{round(t.occupation * 100)} %", 7, True, ENCRE)], MSO_ANCHOR.MIDDLE, PP_ALIGN.CENTER)
+    _etiquette(slide, xt, bas + int(0.65 * CM) + (min(len(equipes), 5) + 1) * rh, moitie, int(0.45 * CM), _t(l, "legende_transverse"), 7, DISCRET)
+
+
 def roadmap_pptx(d: DemandeRoadmap) -> bytes:
     prs = gabarits.ouvrir(d.langue, d.client)
     if "simplifiee" in d.vues:
         _simplifiee(prs, d)
     if "dependances" in d.vues:
         _dependances(prs, d)
+    if "capacitaire" in d.vues and d.capacite is not None:
+        _capacitaire(prs, d, d.capacite)
     return _octets(prs)

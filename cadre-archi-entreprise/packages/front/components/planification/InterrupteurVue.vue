@@ -4,9 +4,9 @@ import { useI18n } from 'vue-i18n'
 
 /**
  * Interrupteur de vue ou de densité (groupe de boutons radio ARIA, flèches pour changer). Générique : la page passe les choix et le
- * préfixe des libellés ; une vue d'une extension inactive n'est tout simplement pas dans la liste (aucune trace).
+ * préfixe des libellés (ou, pour une vue d'extension, son libellé : `libelles`) ; une vue d'une extension inactive n'est tout simplement pas dans la liste (aucune trace).
  */
-const props = defineProps<{ modelValue: string; choix: readonly string[]; etiquette: string; prefixe: string }>()
+const props = defineProps<{ modelValue: string; choix: readonly string[]; etiquette: string; prefixe: string; libelles?: Readonly<Record<string, string>> }>()
 const emit = defineEmits<{ 'update:modelValue': [valeur: string] }>()
 const { t } = useI18n()
 const base = useId()
@@ -40,7 +40,7 @@ const clavier = (e: KeyboardEvent, i: number): void => {
       @click="emit('update:modelValue', c)"
       @keydown="clavier($event, i)"
     >
-      {{ t(`${prefixe}.${c}`) }}
+      {{ libelles?.[c] ?? t(`${prefixe}.${c}`) }}
     </button>
   </div>
 </template>

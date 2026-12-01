@@ -540,3 +540,45 @@ export const SortieAnalyseImport = z.object({
   ignorees: z.array(z.string()),
 })
 export const SortieApplicationImport = z.object({ appliques: z.number().int(), ecartes: z.number().int(), objets: z.array(z.string()) })
+
+// --- Vues capacitaires de la planification et de la roadmap (L5-E01b) ---------------------------------------------------------
+const InsightCapaciteSortie = z.object({ code: z.string(), ton: z.enum(['ok', 'neutre', 'info', 'alerte']), params: z.record(z.string(), z.union([z.string(), z.number(), z.array(z.string())])) })
+const BlocSquadSortie = z.object({
+  cle: z.string(), initiative: z.string(), titreInitiative: z.string(), titreLot: z.string().nullable(), debut: Trimestre, duree: z.number().int(), priorite: Priorite, rang: z.number().int().nullable(),
+  chargeJh: z.number(), dev: z.number(), relais: z.array(z.string()), voie: z.number().int(),
+})
+export const SortieCapacitaireSquads = z.object({
+  scenario: z.object({ id: z.string(), titre: z.string(), statut: StatutScenario, portefeuille: z.string() }),
+  annee: z.number().int(),
+  trimestres: z.array(Trimestre),
+  verdict: EtatVerdictSortie,
+  repartition: z.object({
+    lignes: z.array(z.object({
+      code: z.string(), numero: z.number().int(), origine: z.enum(['enveloppe', 'scenario']), etat: z.enum(['engagee', 'proposee']).nullable(), empruntee: z.boolean(), occupation: z.number().nullable(), pic: z.number().nullable(), voies: z.number().int(),
+      parTrimestre: z.array(z.object({ trimestre: Trimestre, charge: z.number(), nominal: z.number(), etendue: z.number(), etat: z.enum([...ETATS_VERDICT, 'absente']) })),
+      blocs: z.array(BlocSquadSortie),
+    })),
+    horsCapacite: z.array(BlocSquadSortie.extend({ cause: z.enum(['capacite', 'fragmentation']) })),
+    voiesHorsCapacite: z.number().int(),
+    relais: z.number().int(),
+    nonChiffres: z.array(z.string()), aPlacer: z.array(z.string()), horsFenetre: z.array(z.string()),
+    alertes: z.array(z.object({ code: z.enum(['non_chiffres', 'a_placer', 'hors_fenetre', 'aucune_squad']), nombre: z.number().int() })),
+  }),
+  origines: z.record(z.string(), z.string().nullable()),
+  insights: z.array(InsightCapaciteSortie),
+  bandeau: z.array(InsightCapaciteSortie),
+  enveloppe: z.number().int().nullable(),
+})
+
+export const SortieCapacitaireRoadmap = z.object({
+  etat: z.enum(ETATS_ROADMAP),
+  fenetre: z.object({ annee: z.number().int(), trimestres: z.array(Trimestre) }),
+  resume: z.object({ squads: z.number().int(), squadsAn: z.number(), coutTotal: z.number() }),
+  bandes: z.array(z.object({
+    portefeuille: z.string(),
+    source: z.union([z.object({ type: z.literal('scenario'), id: z.string(), statut: z.string(), titre: z.string() }), z.object({ type: z.literal('souhaite') })]),
+    vue: SortieVueCapacite,
+    insights: z.array(InsightCapaciteSortie),
+  })),
+  transverse: SortieVueTransverse.pick({ equipes: true, alertes: true, insights: true, titres: true }),
+})
