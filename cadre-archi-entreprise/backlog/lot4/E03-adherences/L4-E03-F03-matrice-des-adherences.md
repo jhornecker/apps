@@ -15,12 +15,12 @@ En tant qu'architecte, je veux une matrice carrée des initiatives qui montre ce
 
 ## Critères d'acceptation
 
-- [x] Lignes et colonnes groupées par portefeuille, diagonale vide ; interrupteur initiatives / lots (tri par portefeuille puis ID : la priorité et le rang n'existent pas encore, voir questions ouvertes)
+- [x] Lignes et colonnes groupées par portefeuille, diagonale vide ; interrupteur initiatives / lots (tri par portefeuille, priorité et rang puis ID : livré par L4-E05)
 - [x] Symboles : flèche pleine / pointillée, point gris avec score, point rouge, point violet, cercle vide, fond rouge pâle
-- [x] Filtres : portefeuilles, origines, statuts, période, non qualifiées seulement, seuil de score ; **filtre de priorités reporté** (L4-E05)
+- [x] Filtres : portefeuilles, origines, statuts, période, non qualifiées seulement, seuil de score ; filtre de priorités livré par L4-E05
 - [x] Panneau latéral : signaux détaillés, score, proposition de l'IA, actions (créer la dépendance, proposer un arbitrage, marquer doublon, marquer voisinage)
 - [x] Bandeau de lecture calculé ; note d'arbitrage pptx **d'une paire** (la note générale du bandeau est reportée)
-- [x] Au-delà de 150 initiatives, filtre de portefeuille obligatoire ; **réduction aux P1 reportée** (L4-E05)
+- [x] Au-delà de 150 initiatives, filtre de portefeuille obligatoire ; réduction aux P1 livrée par L4-E05
 - [ ] Écran fidèle à la maquette ; capture Playwright comparée à la maquette à l'audit : **non réalisée** (aucun écran lancé dans cette passe)
 
 ## Critères d'acceptation (Étant donné / Quand / Alors)
@@ -58,7 +58,7 @@ Principes non négociables (spec-roadmap, Mise en œuvre) : rien ne bloque une s
 ## Questions ouvertes
 
 1. Pas de maquette dédiée dans la spec 2 : la grammaire visuelle de `04_matrice.png` est reprise (colonnes verticales, carte « Lecture » à droite, carte assistant avec « Générer la note (pptx) »). **Hypothèse retenue**.
-2. Priorité et rang n'existent pas encore (L4-E05) : tri par portefeuille puis ID, **filtre « priorités » et réduction aux P1 reportés**. Au-delà de 150 initiatives, le filtre de portefeuille est obligatoire.
+2. Priorité et rang (L4-E05, livré) : tri par portefeuille, priorité et rang puis ID ; filtre « priorités » et réduction aux P1 (bouton à l'état « filtre obligatoire »). Au-delà de 150 initiatives, le filtre de portefeuille est obligatoire.
 3. « Proposer un arbitrage » : qualifie en conflit (RG-ADH-04) plutôt que d'appeler `BoutonProposerArbitrage`, qui ne qualifierait pas la paire. **Hypothèse retenue** ; le bouton reste réservé aux alertes de dépendances.
 4. Note d'arbitrage : une note **par paire** (jointe à l'initiative de plus petit ID, versionnée), pas une note du bandeau entier. **Hypothèse retenue** ; la note générale pour la revue est reportée.
 5. Une dépendance vers une décision n'a pas de cellule (matrice carrée d'initiatives).
