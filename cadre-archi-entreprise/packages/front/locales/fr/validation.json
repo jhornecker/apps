@@ -136,7 +136,7 @@
     },
     "chiffrage_non_ferme": {
       "titre": "Chiffrage non fermé",
-      "detail": "Le chiffrage n'est pas fermé sur les trimestres qui suivent la porte B (RG-GAT-03)."
+      "detail": "Le budget n'est pas donné alors que la porte B est franchie : le chiffrage n'est pas fermé sur les 2 trimestres qui suivent (RG-GAT-03)."
     },
     "lot_avant_porte_b": {
       "titre": "Lot en construction avant la porte B",
