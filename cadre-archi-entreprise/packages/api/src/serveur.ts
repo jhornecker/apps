@@ -1,5 +1,5 @@
 import type { Identite, Journal, JournalAcces, Telemetrie, Utilisateur } from '@cadre/application'
-import { METHODES_HTTP } from '@cadre/domaine'
+import { assainirChampsJournal, METHODES_HTTP } from '@cadre/domaine'
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import rateLimit from '@fastify/rate-limit'
 import { limiteStricte } from './limite.ts'
@@ -40,7 +40,7 @@ const jetonBearer = (req: FastifyRequest): string | undefined => {
 
 /** Journal des refus d'accès : une ligne JSON par refus, sans donnée sensible (voir `RefusAcces`). */
 export const journalAccesJson = (ecrire: (ligne: string) => void = (l) => console.warn(l)): JournalAcces => ({
-  refus: (refus) => ecrire(JSON.stringify({ evenement: 'acces_refuse', ...refus })),
+  refus: (refus) => ecrire(JSON.stringify(assainirChampsJournal({ evenement: 'acces_refuse', ...refus }))),
 })
 
 /** Refus d'accès sur le journal structuré (mêmes champs, assainis par le journal). */

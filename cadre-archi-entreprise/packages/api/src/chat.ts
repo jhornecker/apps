@@ -1,5 +1,5 @@
 import { composerUseCases, LIMITES_CHAT, type ConversationVue, type EvenementChat } from '@cadre/application'
-import { BlocChat, ConvId, FichierChat, Instant, Proposition, ResumeConversation, ok } from '@cadre/domaine'
+import { assainirChampsJournal, BlocChat, ConvId, FichierChat, Instant, Proposition, ResumeConversation, ok } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
@@ -93,7 +93,7 @@ export const enregistrerRoutesChat = (serveur: FastifyInstance, deps: DepsRoutes
     const pret = await composerUseCases({ ...deps, identite: req.identite }).envoyerMessage(lu.data)
     if (!pret.ok) {
       reponse.code(statutHttp(pret.erreur))
-      console.warn(JSON.stringify({ evenement: 'commande_refusee', route: '/chat/messages', statut: reponse.statusCode, code: pret.erreur.code }))
+      console.warn(JSON.stringify(assainirChampsJournal({ evenement: 'commande_refusee', route: '/chat/messages', statut: reponse.statusCode, code: pret.erreur.code })))
       return reponse.send(corpsErreur(pret.erreur))
     }
     // Le flux : `hijack` rend la main sur la réponse brute (les en-têtes de sécurité du serveur sont posés ici à la main).
