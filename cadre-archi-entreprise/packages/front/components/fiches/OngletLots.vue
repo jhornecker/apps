@@ -7,7 +7,6 @@ import AjoutDependanceRapide from './AjoutDependanceRapide.vue'
 import CarteLot from './CarteLot.vue'
 import FormulaireLot from './FormulaireLot.vue'
 import PopupLot from './PopupLot.vue'
-import SectionDependances from '~/components/dependances/SectionDependances.vue'
 import { lireErreurApi } from '~/utils/actions'
 import type { DependancesInitiativeApi } from '~/utils/dependances'
 import { alertesAffichees, couleurAlerte, couleurEtat, livrablesDe, pourcentage, type LotInitApi, type LotsInitiativeApi } from '~/utils/lots'
@@ -287,8 +286,6 @@ const ajoutFait = async (): Promise<void> => {
       @fait="ajoutFait"
       @annule="ajoutRapide = undefined"
     />
-
-    <SectionDependances :id="id" />
   </div>
 </template>
 

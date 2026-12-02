@@ -99,14 +99,15 @@ const gouvernance = computed<SyntheseGouvernance | undefined>(() => (validation.
 </template>
 
 <style scoped>
-.scorecard { display: grid; grid-template-columns: repeat(4, minmax(9rem, 1fr)); gap: 1rem; }
+.scorecard { display: grid; grid-template-columns: repeat(4, minmax(8rem, 1fr)) minmax(16rem, 1.7fr); gap: 1rem; }
 .tuile { display: grid; gap: 0.35rem; align-content: start; text-align: left; font: inherit; color: var(--texte); padding: 1rem 1.15rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); cursor: pointer; transition: border-color var(--duree-effet) ease, background-color var(--duree-effet) ease; }
 .tuile:hover { border-color: var(--couleur-accent); }
 .tuile:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .tuile--statique { cursor: default; }
 .tuile--statique:hover { border-color: var(--bordure); }
 .tuile--alerte { border-color: var(--statut-ecart); }
-.tuile--large { grid-column: 1 / -1; }
+.tuile--large { min-width: 0; }
+@media (max-width: 60rem) { .scorecard { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); } .tuile--large { grid-column: 1 / -1; } }
 .legende { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
 .valeur { font-size: 2rem; font-weight: 700; line-height: 1.1; }
 .valeur small { font-size: 1rem; font-weight: 500; color: var(--texte-secondaire); }
