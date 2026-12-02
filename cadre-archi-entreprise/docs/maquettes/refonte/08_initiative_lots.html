@@ -57,6 +57,20 @@
 .pop ol{margin:0;padding:.7rem 1rem .9rem 2.3rem;display:grid;gap:.3rem;font-size:.88rem}
 .pop .x{margin-left:auto;color:var(--texte2)}
 .note{background:#fffbea;border:1px solid #f0e2a1;border-radius:10px;padding:.7rem 1rem;font-size:.85rem;color:#6b5a10}
+.warn{display:inline-flex;align-items:center;gap:.4rem;font:inherit;font-size:.82rem;font-weight:700;border-radius:99px;padding:.12rem .7rem .12rem .5rem;border:1px solid;cursor:pointer}
+.warn svg{width:1rem;height:1rem;fill:currentColor}
+.warn.ko{background:#fbe1e1;color:#9e2a2a;border-color:#e3a9a9}.warn.att{background:#fdf0d8;color:#8a5600;border-color:#efcf94}
+.warn.mini{padding:.05rem .45rem .05rem .35rem;font-size:.75rem}
+.insets{display:flex;gap:1.5rem;align-items:flex-start}
+.insets .note{flex:0 0 17rem}
+.al{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.al li{display:grid;grid-template-columns:auto 1fr;gap:.2rem .7rem;padding:.8rem 1rem;border-top:1px solid var(--bordure)}
+.al li:first-child{border-top:0}
+.al .gr{grid-row:span 3;align-self:start;margin-top:.1rem;width:1.1rem;height:1.1rem}
+.al .gr.r{color:var(--ecart)}.al .gr.o{color:var(--attente)}
+.al b{font-size:.9rem}.al .ou{font-size:.8rem;color:var(--texte2)}.al .lien{color:var(--accent);font-size:.84rem;font-weight:600}
+.pop.large{width:31rem}
+.ii{display:inline-grid;place-items:center;width:1rem;height:1rem;border-radius:50%;border:1px solid var(--texte2);color:var(--texte2);font-size:.65rem;font-weight:700;margin-left:.25rem}
 </style>
 <div class=page>
  <div class=fil>Initiatives / INI-001 / <b>INI-001 · Portail self-service distributeurs</b></div>
@@ -69,7 +83,7 @@
    <div><span class=k>État d'exécution</span><span class="pill att">En cours</span></div>
    <div><span class=k>Avancement</span>0 sur 3 lots livrés<span class=jauge></span></div>
    <div><span class=k>Période</span><span style="color:var(--texte2)">Aucun lot placé dans un scénario</span></div>
-   <div><span class=k>Pire alerte</span><span class="pill ko">Alerte rouge</span></div>
+   <div><span class=k>Alertes</span><button class="warn ko"><svg viewBox="0 0 24 24"><path d="M12 3 1.5 21h21zM11 10h2v5h-2zm0 6h2v2h-2z" fill-rule="evenodd"/></svg>3 alertes · 2 rouges ▸</button></div>
   </div>
  </section>
 
@@ -82,7 +96,7 @@
 
     <!-- L1 -->
     <article class="lot cours" style="flex:3">
-     <div class=tete><div class=tit><span class=id>L1</span><span class="pill vio">En cours</span><span class="pill att">En cours avant la porte B</span><span class=nom>lot1</span></div>
+     <div class=tete><div class=tit><span class=id>L1</span><span class="pill vio">En cours</span><span class=nom>lot1 <button class="warn ko mini" title="2 alertes sur ce lot"><svg viewBox="0 0 24 24"><path d="M12 3 1.5 21h21zM11 10h2v5h-2zm0 6h2v2h-2z" fill-rule="evenodd"/></svg>2</button></span></div>
       <span class=ico title=Modifier><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span></div>
      <div class=cles><span><b>3</b> trim.</span><span>·</span><span>Pas de période</span></div>
      <div class=livwrap><div class=sect>Livrables principaux</div>
@@ -90,7 +104,7 @@
       <button class=plus>+ 3 autres</button></div>
      <div class=deps>
       <div class=in><div class=fl><svg viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Dépend de</div>
-       <div class=dep><div class=l><span class=id>DEC-004</span><span class="pill ko">Décision non tranchée</span></div><span style="color:var(--texte2)">Élire le scénario SCN-002 · Bloquante</span></div></div>
+       <div class=dep><div class=l><span class=id>DEC-004</span><span class="pill ko">Décision non tranchée</span></div><span style="color:var(--texte2)">Bloquante <span class=ii title="Élire le scénario SCN-002 · Finance 2027">i</span></span></div></div>
       <div class=out><div class=fl><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>Requis par</div><span class=aucune>Personne n'en dépend</span></div>
      </div>
     </article>
@@ -118,7 +132,7 @@
      <div class=deps>
       <div class=in><div class=fl><svg viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Dépend de</div><span class=aucune>Ne dépend de rien</span></div>
       <div class=out><div class=fl><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>Requis par</div>
-       <div class=dep><div class=l><span class=id>INI-008-L1</span><span class="pill neutre">non évaluée</span></div><span style="color:var(--texte2)">Lot 1 · Bloquante</span></div></div>
+       <div class=dep><div class=l><span class=id>INI-008-L1</span><span class="pill neutre">non évaluée</span></div><span style="color:var(--texte2)">Bloquante <span class=ii title="Lot 1 de INI-008">i</span></span></div></div>
      </div>
     </article>
 
@@ -128,8 +142,15 @@
 
  </section>
 
- <div style="display:flex;gap:1.5rem;align-items:flex-start"><div class=note style="flex:1">Clic sur « + 3 autres » (carte L1) : la fenêtre ci-contre liste les 8 livrables du lot, avec un bouton de fermeture. Les 5 premiers restent visibles sur la carte.</div><div class=pop><header>Livrables · lot1 <span class=pill neutre>8</span><span class=x>✕</span></header>
-   <ol><li>Parcours de commande distributeur</li><li>API de suivi des livraisons</li><li>Connecteur ERP facturation</li><li>Tableau de bord ADV</li><li>Guide d'exploitation</li><li>Jeu de données de recette</li><li>Procédure de bascule</li><li>Plan de formation ADV</li></ol></div></div>
+ <div class=insets><div class=note>Deux fenêtres ouvertes par un clic : « + 3 autres » (livrables de L1) et le warning « 3 alertes » du bandeau (ou le « 2 » de la carte L1, qui n'affiche que ses alertes).</div>
+<div class=pop><header>Livrables · lot1 <span class=pill neutre>8</span><span class=x>✕</span></header>
+   <ol><li>Parcours de commande distributeur</li><li>API de suivi des livraisons</li><li>Connecteur ERP facturation</li><li>Tableau de bord ADV</li><li>Guide d'exploitation</li><li>Jeu de données de recette</li><li>Procédure de bascule</li><li>Plan de formation ADV</li></ol></div>
+<div class="pop large"><header>Alertes de l'initiative <span class="pill neutre">3</span><span class=x>✕</span></header>
+ <ul class=al>
+  <li><svg class="gr r" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1.5 21h21zM11 10h2v5h-2zm0 6h2v2h-2z" fill-rule="evenodd"/></svg><b>Lot en cours avant la porte B <span class="pill ko">Rouge</span></b><span class=ou>Lot L1 · Le lot a démarré alors que la porte B n'est pas franchie.</span><span class=lien>Ouvrir la gouvernance →</span></li>
+  <li><svg class="gr r" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1.5 21h21zM11 10h2v5h-2zm0 6h2v2h-2z" fill-rule="evenodd"/></svg><b>Décision bloquante non tranchée <span class="pill ko">Rouge</span></b><span class=ou>Lot L1 dépend de DEC-004 · Élire le scénario SCN-002 (Finance 2027).</span><span class=lien>Ouvrir DEC-004 →</span></li>
+  <li><svg class="gr o" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1.5 21h21zM11 10h2v5h-2zm0 6h2v2h-2z" fill-rule="evenodd"/></svg><b>Prérequis non tenu <span class="pill att">Orange</span></b><span class=ou>Initiative · INI-004 Facturation électronique finit après le début d'INI-001.</span><span class=lien>Ouvrir INI-004 →</span></li>
+ </ul></div></div>
  <section class=carte>
   <header>Dépendances de l'initiative <span class=cles style="font-weight:400">les liens des lots sont dans la frise ci-dessus</span><span class=espace></span><button class=btn>+ Ajouter</button></header>
   <div class=corps style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
