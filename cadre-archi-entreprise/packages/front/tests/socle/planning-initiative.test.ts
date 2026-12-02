@@ -300,3 +300,49 @@ describe('OngletPlanning : date de démarrage partagée et reste à découper', 
     w.unmount()
   })
 })
+
+describe('OngletPlanning : projets liés hors de la période affichée', () => {
+  const lotApi = (id: string, d: number) => ({ id, titre: id, statut: 'a_planifier', livrables: null, dureeTrimestres: d, liens: [], statutsAtteignables: [], supprimable: true, alertes: [], periode: null, alertesDependances: [] })
+  const monter = async (ecrire: (...a: unknown[]) => Promise<unknown>) => {
+    const { flushPromises, mount } = await import('@vue/test-utils')
+    const { computed, onMounted, ref, watch } = await import('vue')
+    const { vi } = await import('vitest')
+    const { creerI18n } = await import('~/i18n/options')
+    const { default: Carte } = await import('~/components/socle/Carte.vue')
+    const { default: Pill } = await import('~/components/socle/Pill.vue')
+    const { default: EtatVide } = await import('~/components/socle/EtatVide.vue')
+    const { default: Onglet } = await import('~/components/fiches/OngletPlanning.vue')
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 400, width: 800, height: 400, toJSON: () => ({}) }) as DOMRect)
+    const lots = { initiative: 'INI-001', etape: 'en_instruction', modifiable: true, demarrage: '2024-T1', dureeTrimestres: 3, minimum: 3, reste: 0, lots: [lotApi('INI-001-L1', 3)], consolidation: {} }
+    const deps = { initiative: 'INI-001', modifiable: true, noeuds: [{ noeud: 'INI-001-L1', genre: 'lot', titre: 'L1', statut: 'a_planifier', requisPar: [], dependDe: [dep({ cibleInitiative: 'INI-004', periodeCible: { debut: '2026-T3', fin: '2026-T4' } })] }] }
+    vi.stubGlobal('useApi', () => ({ lire: async (c: string) => (c.endsWith('/lots') ? lots : c.endsWith('/dependances') ? deps : { objet: {} }), ecrire }))
+    for (const [nom, f] of Object.entries({ computed, onMounted, ref, watch })) vi.stubGlobal(nom, f)
+    const w = mount(Onglet, { props: { id: 'INI-001' }, global: { plugins: [creerI18n()], components: { Carte, Pill, EtatVide, IdLink }, stubs: { Chargement: true, Erreur: true, FormulaireDependance: true } } })
+    await flushPromises()
+    await flushPromises()
+    return { w, flushPromises }
+  }
+
+  it('un projet lié après la période est un bloc au bord droit avec sa date, et le lien est tracé jusqu\'à lui', async () => {
+    const { w } = await monter(async () => ({}))
+    const bloc = w.get('.bloc.externe.hors-periode')
+    expect(bloc.text()).toContain('INI-004')
+    expect(bloc.text()).toContain('2026-T3')
+    expect(w.findAll('svg.liens path').length).toBeGreaterThan(0)
+    w.unmount()
+  })
+
+  it('une écriture refusée est signalée en haut du planning (la barre reprend sa taille)', async () => {
+    const { w, flushPromises } = await monter(async () => { throw { data: { erreur: { code: 'validation' } }, statusCode: 400 } })
+    const poignee = w.findAll('span.poignee').slice(1)[0]?.element as HTMLElement
+    const ev = (type: string, x: number) => new MouseEvent(type, { clientX: x, button: 0, bubbles: true, cancelable: true })
+    poignee.dispatchEvent(ev('pointerdown', 100))
+    poignee.dispatchEvent(ev('pointermove', 200))
+    poignee.dispatchEvent(ev('pointerup', 200))
+    await flushPromises()
+    await flushPromises()
+    expect(w.find('[role="alert"]').exists()).toBe(true)
+    expect(w.findAll('span.poignee').slice(1)[0]?.attributes('aria-valuenow')).toBe('3')
+    w.unmount()
+  })
+})

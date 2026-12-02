@@ -137,9 +137,21 @@ const place = (debut: string, d: number) => placeDansFenetre(fenetre.value, debu
 const gauche = (p: { colonne: number }): number => (p.colonne - 1) / n.value
 const droite = (p: { colonne: number; etendue: number }): number => (p.colonne - 1 + p.etendue) / n.value
 const colonnes = (p: { colonne: number; etendue: number }): string => `${String(p.colonne)} / span ${String(p.etendue)}`
+/** Un projet lié hors de la période affichée n'est pas perdu : un bloc d'un trimestre au bord de la grille, du côté où il se trouve, porte le lien. */
+const bordExterne = (cle: string): 'gauche' | 'droite' | null => {
+  const p = lignes.value.find((x) => x.cle === cle)?.periodeAffichee
+  const premier = fenetre.value[0]
+  const dernier = fenetre.value.at(-1)
+  if (p === null || p === undefined || premier === undefined || dernier === undefined || place(p.debut, dureeDePeriode(p)) !== null) return null
+  return indexTrimestre(p.debut) > indexTrimestre(dernier) ? 'droite' : indexTrimestre(p.fin) < indexTrimestre(premier) ? 'gauche' : null
+}
 const blocExterne = (cle: string) => {
   const p = lignes.value.find((x) => x.cle === cle)?.periodeAffichee
-  return p === null || p === undefined ? null : place(p.debut, dureeDePeriode(p))
+  if (p === null || p === undefined) return null
+  const direct = place(p.debut, dureeDePeriode(p))
+  if (direct !== null) return direct
+  const bord = bordExterne(cle)
+  return bord === null ? null : place(bord === 'droite' ? (fenetre.value.at(-1) as string) : (fenetre.value[0] as string), 1)
 }
 const classeLien = (niveau: string | null, etat: string): string => (niveau === 'rouge' ? 'rouge' : niveau === 'orange' ? 'orange' : etat === 'tenue' ? 'tenue' : 'neutre')
 
@@ -422,6 +434,14 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
     v-else
     class="planning"
   >
+    <p
+      v-if="erreur"
+      class="alerte"
+      role="alert"
+    >
+      {{ erreur }}
+    </p>
+
     <Carte :titre="t('planning.titre')">
       <template #action>
         <div class="actions">
@@ -722,12 +742,12 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
               :is="modeLien ? 'button' : 'div'"
               v-if="blocExterne(x.cle)"
               class="bloc externe"
-              :class="{ estimee: x.periodeAffichee?.estimee, cible: modeLien }"
+              :class="{ estimee: x.periodeAffichee?.estimee, cible: modeLien, 'hors-periode': bordExterne(x.cle) !== null }"
               :title="`${x.cle} · ${x.titre}`"
               :style="{ gridColumn: colonnes(blocExterne(x.cle) as { colonne: number; etendue: number }), gridRow: String(rangeeExterne(x.cle) + 1) }"
               @click="modeLien && choisirCible(x.cle)"
             >
-              <span class="titre-bloc">{{ x.cle }}</span>
+              <span class="titre-bloc">{{ bordExterne(x.cle) === 'gauche' ? t('planning.bord_gauche') : '' }}{{ x.cle }}{{ bordExterne(x.cle) === 'droite' ? ' ' + t('planning.bord_droit', { debut: x.periodeAffichee?.debut ?? '' }) : '' }}</span>
             </component>
           </template>
         </GrilleTemps>
@@ -813,14 +833,6 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
       />
     </Carte>
 
-    <p
-      v-if="erreur"
-      class="alerte"
-      role="alert"
-    >
-      {{ erreur }}
-    </p>
-
     <Carte :titre="t('planning.lecture')">
       <EtatVide
         v-if="tableau.length === 0"
@@ -898,6 +910,7 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
 .echantillon { display: inline-block; width: 0.9rem; height: 0.7rem; border-radius: 3px; border: 1.5px solid var(--couleur-accent); background: color-mix(in srgb, var(--couleur-accent) 16%, var(--surface)); }
 .echantillon.externe { border-style: dashed; border-color: var(--bordure-controle); background: var(--surface-douce); }
 .echantillon.externe.estimee { background: repeating-linear-gradient(135deg, var(--surface-douce) 0 3px, var(--surface) 3px 6px); }
+.bloc.hors-periode { border-style: dashed; opacity: 0.85; }
 .trait { display: inline-block; width: 1.3rem; border-top: 2px solid var(--texte-secondaire); }
 .trait.tenue { border-top: 2px dashed var(--statut-conforme); }
 .trait.rouge { border-top-color: var(--statut-ecart); }

@@ -63,5 +63,7 @@
   "reste": "reste {n} T",
   "reste_aide": "Reste à découper : {n} trimestre(s) à remplir par des lots complémentaires",
   "poignee_taille": "Taille de l'initiative : tirer le bord, ou flèches gauche et droite (jamais sous la somme des lots)",
-  "lot_plus_reste": "＋ Lot · reste {n} T"
+  "lot_plus_reste": "＋ Lot · reste {n} T",
+  "bord_gauche": "← ",
+  "bord_droit": "→ {debut}"
 }
