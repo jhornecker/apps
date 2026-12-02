@@ -3,25 +3,31 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import IdLink from '~/components/socle/IdLink.vue'
 import type { TypeObjet } from '~/composables/useI18nStatut'
-import { lireErreurApi } from '~/utils/actions'
-import { BRANCHES, attributDe, brouillonRapide, niveauBranche, niveauLigne, sectionDe, type BrancheConfig, type NiveauEtat } from '~/utils/environnement'
-import type { FicheVue, LigneLienVue } from '~/utils/fiches/types'
+import { construireCorps, lireErreurApi, type ActionConfig } from '~/utils/actions'
+import { CLE_DEPENDANCES, PARTICULARITES, attributDe, brouillonRapide, niveauBranche, niveauLigne, type NiveauEtat, type ParticulariteBranche } from '~/utils/environnement'
 import type { DependancesInitiativeApi } from '~/utils/dependances'
+import type { FicheVue, LigneLienVue, SectionVue } from '~/utils/fiches/types'
+import { actionAjoutLien, avecCible, champCible, corpsRetraitLien } from '~/utils/liens'
 import type { Reference } from '~/utils/references'
 import PastilleEtat from './PastilleEtat.vue'
 import SectionLiens from './SectionLiens.vue'
 
 /**
- * « Environnement de l'initiative » : l'initiative se démultiplie en branches (gaps, non-conformités, applications, règles,
- * décisions, dépendances). Une branche ouverte déroule ses éléments vers la droite ; une seule à la fois. Le « + » des branches
- * gérables passe en mode ajout : un clic sur un choix crée le lien ; le serveur reste l'autorité (rôle, cohérence).
+ * Les listes de liens d'une fiche en arbre : l'objet se démultiplie en branches (une par section), qui déroulent leurs éléments
+ * vers la droite, une seule à la fois. Le « + » d'une branche gérable passe en mode ajout : un clic sur un candidat crée le lien
+ * (un clic sur un choix quand le lien en a un), puis l'arbre se réaffiche à jour. Le serveur reste l'autorité (rôle, cohérence).
+ * Composant commun à toutes les fiches ; seules les particularités de `utils/environnement.ts` varient par section.
  */
 const props = defineProps<{ fiche: FicheVue }>()
 const emit = defineEmits<{ change: []; ouvrir: [onglet: string] }>()
-const { t } = useI18n()
+const { t, te } = useI18n()
 const api = useApi()
 
 type Feuille = { id: string; titre: string; statut: string | null; niveau: NiveauEtat; attribut: string | null; type: TypeObjet | undefined }
+type Branche = {
+  cle: string; libelle: string; feuilles: readonly Feuille[]; niveau: NiveauEtat; section: SectionVue | undefined
+  particularite: ParticulariteBranche; gerable: boolean; action: ActionConfig | undefined
+}
 
 const CROIX = '×'
 const PLUS = '+'
@@ -34,55 +40,62 @@ const candidats = ref<readonly Reference[]>([])
 const recherche = ref(false)
 const creation = ref('')
 const occupe = ref(false)
+const formulaire = ref<ActionConfig | undefined>(undefined)
 const dependances = ref<DependancesInitiativeApi | undefined>(undefined)
+const estInitiative = computed(() => props.fiche.type === 'initiative')
 
-const chargerDependances = async (): Promise<void> => {
+onMounted(async () => {
+  if (!estInitiative.value) return
   try {
     dependances.value = await api.lire<DependancesInitiativeApi>(`objets/${encodeURIComponent(props.fiche.id)}/dependances`)
   } catch {
     dependances.value = undefined
   }
-}
-onMounted(() => void chargerDependances())
+})
 
-const feuillesDe = (b: BrancheConfig): readonly Feuille[] => {
-  if (b.cle === 'dependances') {
-    return (dependances.value?.noeuds ?? []).flatMap((n) => n.dependDe).map((d) => ({
-      id: d.cible, titre: d.cibleTitre ?? '', statut: d.etat, type: undefined, attribut: null,
-      niveau: d.alerte === null ? 'ok' : d.alerte.niveau === 'rouge' ? 'risk' : 'warn',
-    }))
-  }
-  const s = sectionDe(props.fiche.sections, b)
-  return (s?.lignes ?? []).map((l: LigneLienVue) => ({ id: l.id, titre: l.titre ?? '', statut: l.statut, type: l.type, niveau: niveauLigne(l), attribut: attributDe(l, b.attribut) }))
-}
-const branches = computed(() => BRANCHES.map((b) => {
-  const feuilles = feuillesDe(b)
-  const section = sectionDe(props.fiche.sections, b)
-  return { b, feuilles, niveau: niveauBranche(feuilles.map((f) => f.niveau)), gerable: b.lien !== undefined && section?.gerable !== undefined, cibles: section?.gerable?.cibles ?? [] }
-}))
-const courante = computed(() => branches.value.find((x) => x.b.cle === ouverte.value))
-const sections = computed(() => BRANCHES.flatMap((b) => { const s = sectionDe(props.fiche.sections, b); return s === undefined ? [] : [s] }))
+const libelleDe = (cle: string): string => (te(`environnement.branche.${cle}`) ? t(`environnement.branche.${cle}`) : te(`fiche.section.${cle}`) ? t(`fiche.section.${cle}`) : cle)
+const feuilleDeLigne = (l: LigneLienVue, attribut: string | undefined): Feuille => ({ id: l.id, titre: l.titre ?? '', statut: l.statut, type: l.type, niveau: niveauLigne(l), attribut: attributDe(l, attribut) })
+
+const branches = computed<readonly Branche[]>(() => {
+  const liees = props.fiche.sections.map((s): Branche => {
+    const particularite = PARTICULARITES[s.cle] ?? {}
+    const feuilles = s.lignes.map((l) => feuilleDeLigne(l, particularite.attribut))
+    const gerable = s.gerable !== undefined && !s.gerable.inverse && particularite.sansAjout !== true
+    return { cle: s.cle, libelle: libelleDe(s.cle), feuilles, niveau: niveauBranche(feuilles.map((f) => f.niveau)), section: s, particularite, gerable, action: gerable && s.gerable ? actionAjoutLien(s.gerable.lien, s.gerable.cibles) : undefined }
+  })
+  if (!estInitiative.value) return liees
+  const deps: Feuille[] = (dependances.value?.noeuds ?? []).flatMap((n) => n.dependDe).map((d) => ({
+    id: d.cible, titre: d.cibleTitre ?? '', statut: d.etat, type: undefined, attribut: null, niveau: d.alerte === null ? 'ok' : d.alerte.niveau === 'rouge' ? 'risk' : 'warn',
+  }))
+  return [...liees, { cle: CLE_DEPENDANCES, libelle: libelleDe(CLE_DEPENDANCES), feuilles: deps, niveau: niveauBranche(deps.map((f) => f.niveau)), section: undefined, particularite: { dedie: 'lots' }, gerable: false, action: undefined }]
+})
+const courante = computed(() => branches.value.find((x) => x.cle === ouverte.value))
+const sections = computed(() => props.fiche.sections)
 const total = computed(() => branches.value.reduce((n, x) => n + x.feuilles.length, 0))
 const niveauGlobal = computed(() => niveauBranche(branches.value.map((x) => x.niveau)))
 
-const fermerAjout = (): void => { ajout.value = false; filtre.value = ''; creation.value = ''; erreur.value = ''; candidats.value = [] }
+const fermerAjout = (): void => { ajout.value = false; filtre.value = ''; creation.value = ''; erreur.value = ''; candidats.value = []; formulaire.value = undefined }
 const basculer = (cle: string): void => {
   fermerAjout()
   ouverte.value = ouverte.value === cle ? undefined : cle
 }
 const echec = (e: unknown): void => {
   const err = lireErreurApi(e)
-  erreur.value = err.code === '' ? t('environnement.erreur') : t('environnement.erreur')
+  const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
+  erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('environnement.erreur')
 }
 
 const chercher = async (): Promise<void> => {
-  const c = courante.value
-  if (c === undefined || c.cibles.length === 0) return
+  const b = courante.value
+  const g = b?.section?.gerable
+  if (b === undefined || g === undefined) return
   recherche.value = true
   try {
-    const p = new URLSearchParams({ texte: filtre.value.trim(), types: c.cibles.join(','), limite: '8' })
+    const statuts = b.action === undefined ? undefined : champCible(b.action)?.statuts
+    const p = new URLSearchParams({ texte: filtre.value.trim(), types: g.cibles.join(','), limite: '8' })
+    if (statuts !== undefined && statuts.length > 0) p.set('statuts', statuts.join(','))
     const r = await api.lire<Reference[]>(`references?${p.toString()}`)
-    const pris = new Set(c.feuilles.map((f) => f.id))
+    const pris = new Set(b.feuilles.map((f) => f.id))
     candidats.value = r.filter((x) => !pris.has(x.id))
   } catch {
     candidats.value = []
@@ -93,6 +106,7 @@ const chercher = async (): Promise<void> => {
 const ouvrirAjout = (cle: string): void => {
   if (ouverte.value !== cle) ouverte.value = cle
   ajout.value = true
+  formulaire.value = undefined
   erreur.value = ''
   void chercher()
 }
@@ -102,26 +116,50 @@ watch(filtre, () => {
   minuteur = setTimeout(() => void chercher(), 200)
 })
 
-const lier = async (b: BrancheConfig, cible: string, choix: string): Promise<void> => {
-  if (occupe.value || b.lien === undefined || b.attribut === undefined) return
-  occupe.value = true
+const termine = (): void => {
+  emit('change')
+  fermerAjout()
+}
+/** Pose le lien : par le choix cliqué si la branche en a un ; sinon par l'action de la section (formulaire des attributs s'il en reste à saisir). */
+const lier = async (b: Branche, cible: string, choix?: string): Promise<void> => {
+  const lien = b.section?.gerable?.lien
+  if (occupe.value || lien === undefined) return
   erreur.value = ''
+  if (choix !== undefined && b.particularite.attribut !== undefined) {
+    occupe.value = true
+    try {
+      await api.ecrire('commandes/gererLien', 'POST', { id: props.fiche.id, action: 'ajouter', lien: { type: lien, cible, [b.particularite.attribut]: choix } })
+      termine()
+    } catch (e) {
+      echec(e)
+    } finally {
+      occupe.value = false
+    }
+    return
+  }
+  if (b.action === undefined) return
+  const reduite = avecCible(b.action, cible)
+  if (reduite.champs.length > 0) {
+    formulaire.value = reduite
+    return
+  }
+  occupe.value = true
   try {
-    await api.ecrire('commandes/gererLien', 'POST', { id: props.fiche.id, action: 'ajouter', lien: { type: b.lien, cible, [b.attribut]: choix } })
-    emit('change')
-    fermerAjout()
+    await api.ecrire(`commandes/${reduite.commande}`, 'POST', construireCorps(reduite, {}, props.fiche.id).corps)
+    termine()
   } catch (e) {
     echec(e)
   } finally {
     occupe.value = false
   }
 }
-const retirer = async (b: BrancheConfig, cible: string): Promise<void> => {
-  if (occupe.value || b.lien === undefined) return
+const retirer = async (b: Branche, cible: string): Promise<void> => {
+  const lien = b.section?.gerable?.lien
+  if (occupe.value || lien === undefined) return
   occupe.value = true
   erreur.value = ''
   try {
-    await api.ecrire('commandes/gererLien', 'POST', { id: props.fiche.id, action: 'retirer', lien: { type: b.lien, cible } })
+    await api.ecrire('commandes/gererLien', 'POST', corpsRetraitLien(props.fiche.id, lien, cible))
     emit('change')
   } catch (e) {
     echec(e)
@@ -130,36 +168,37 @@ const retirer = async (b: BrancheConfig, cible: string): Promise<void> => {
   }
 }
 /** Création rapide : le libellé seul, le reste prend des valeurs neutres à compléter plus tard, puis le lien est posé avec le premier choix. */
-const creer = async (b: BrancheConfig): Promise<void> => {
+const creer = async (b: Branche): Promise<void> => {
   const titre = creation.value.trim()
-  if (occupe.value || titre === '' || b.creation === undefined) return
+  const type = b.particularite.creation
+  const lien = b.section?.gerable?.lien
+  if (occupe.value || titre === '' || type === undefined || lien === undefined) return
   occupe.value = true
   erreur.value = ''
   try {
-    const corps = brouillonRapide(b.creation, titre, t('environnement.creer.texte_a_completer'))
-    const cree = await api.ecrire<{ id: string }>(`commandes/${b.creation === 'gap' ? 'creerGap' : 'creerApplication'}`, 'POST', corps)
-    const premier = b.choix?.[0]
-    if (b.lien !== undefined && b.attribut !== undefined && premier !== undefined) {
-      await api.ecrire('commandes/gererLien', 'POST', { id: props.fiche.id, action: 'ajouter', lien: { type: b.lien, cible: cree.id, [b.attribut]: premier } })
+    const cree = await api.ecrire<{ id: string }>(`commandes/${type === 'gap' ? 'creerGap' : 'creerApplication'}`, 'POST', brouillonRapide(type, titre, t('environnement.creer.texte_a_completer')))
+    const premier = b.particularite.choix?.[0]
+    const attribut = b.particularite.attribut
+    if (attribut !== undefined && premier !== undefined) {
+      await api.ecrire('commandes/gererLien', 'POST', { id: props.fiche.id, action: 'ajouter', lien: { type: lien, cible: cree.id, [attribut]: premier } })
     }
-    emit('change')
-    fermerAjout()
+    termine()
   } catch (e) {
     echec(e)
   } finally {
     occupe.value = false
   }
 }
-const actionDediee = (d: 'nc' | 'adr' | 'lots'): void => emit('ouvrir', d === 'lots' ? 'lots' : d === 'adr' ? 'decisions' : 'nc')
+const actionDediee = (d: 'adr' | 'lots'): void => emit('ouvrir', d === 'lots' ? 'lots' : 'decisions')
 </script>
 
 <template>
   <section
     class="environnement"
-    :aria-label="t('environnement.titre')"
+    :aria-label="t('environnement.titre_objet')"
   >
     <header class="entete">
-      <h2>{{ t('environnement.titre') }}</h2>
+      <h2>{{ estInitiative ? t('environnement.titre') : t('environnement.titre_objet') }}</h2>
       <span class="espace" />
       <button
         v-if="ajout"
@@ -217,9 +256,9 @@ const actionDediee = (d: 'nc' | 'adr' | 'lots'): void => emit('ouvrir', d === 'l
       <ul class="branches">
         <li
           v-for="x in branches"
-          :key="x.b.cle"
+          :key="x.cle"
           class="groupe"
-          :class="{ ouvert: ouverte === x.b.cle }"
+          :class="{ ouvert: ouverte === x.cle }"
         >
           <div
             class="branche"
@@ -228,39 +267,39 @@ const actionDediee = (d: 'nc' | 'adr' | 'lots'): void => emit('ouvrir', d === 'l
             <button
               type="button"
               class="tete"
-              :aria-expanded="ouverte === x.b.cle"
-              :aria-label="t(ouverte === x.b.cle ? 'environnement.replier' : 'environnement.deplier', { branche: t(`environnement.branche.${x.b.cle}`) })"
-              @click="basculer(x.b.cle)"
+              :aria-expanded="ouverte === x.cle"
+              :aria-label="t(ouverte === x.cle ? 'environnement.replier' : 'environnement.deplier', { branche: x.libelle })"
+              @click="basculer(x.cle)"
             >
               <PastilleEtat :niveau="x.niveau" />
-              <span class="libelle">{{ t(`environnement.branche.${x.b.cle}`) }}</span>
+              <span class="libelle">{{ x.libelle }}</span>
               <span class="nombre">{{ x.feuilles.length }}</span>
               <span
                 class="chevron"
                 aria-hidden="true"
-              >{{ ouverte === x.b.cle ? '‹' : '›' }}</span>
+              >{{ ouverte === x.cle ? '‹' : '›' }}</span>
             </button>
             <button
               v-if="x.gerable"
               type="button"
               class="plus"
-              :aria-label="t('environnement.ajouter', { branche: t(`environnement.branche.${x.b.cle}`) })"
-              @click="ouvrirAjout(x.b.cle)"
+              :aria-label="t('environnement.ajouter', { branche: x.libelle })"
+              @click="ouvrirAjout(x.cle)"
             >
               {{ PLUS }}
             </button>
             <button
-              v-else-if="x.b.dedie !== undefined"
+              v-else-if="x.particularite.dedie !== undefined"
               type="button"
               class="pilule"
-              @click="actionDediee(x.b.dedie)"
+              @click="actionDediee(x.particularite.dedie)"
             >
-              {{ t(`environnement.dedie.${x.b.dedie}`) }}
+              {{ t(`environnement.dedie.${x.particularite.dedie}`) }}
             </button>
           </div>
 
           <div
-            v-if="ouverte === x.b.cle && !ajout"
+            v-if="ouverte === x.cle && !ajout"
             class="feuilles"
           >
             <p
@@ -283,14 +322,14 @@ const actionDediee = (d: 'nc' | 'adr' | 'lots'): void => emit('ouvrir', d === 'l
               <span
                 v-if="f.attribut"
                 class="etat"
-              >{{ t(`environnement.choix.${f.attribut}`) }}</span>
+              >{{ te(`environnement.choix.${f.attribut}`) ? t(`environnement.choix.${f.attribut}`) : f.attribut }}</span>
               <button
                 v-if="x.gerable"
                 type="button"
                 class="retirer"
                 :aria-label="t('environnement.retirer', { id: f.id })"
                 :disabled="occupe"
-                @click="retirer(x.b, f.id)"
+                @click="retirer(x, f.id)"
               >
                 {{ CROIX }}
               </button>
@@ -298,70 +337,91 @@ const actionDediee = (d: 'nc' | 'adr' | 'lots'): void => emit('ouvrir', d === 'l
           </div>
 
           <div
-            v-else-if="ouverte === x.b.cle && ajout"
+            v-else-if="ouverte === x.cle && ajout"
             class="feuilles ajout"
           >
             <input
               v-model="filtre"
               type="search"
               class="filtre"
-              :aria-label="t('environnement.filtre', { branche: t(`environnement.branche.${x.b.cle}`) })"
-              :placeholder="t('environnement.filtre', { branche: t(`environnement.branche.${x.b.cle}`) })"
+              :aria-label="t('environnement.filtre', { branche: x.libelle })"
+              :placeholder="t('environnement.filtre', { branche: x.libelle })"
             >
-            <p
-              v-if="recherche"
-              class="aucun"
-            >
-              {{ t('environnement.chargement') }}
-            </p>
-            <p
-              v-else-if="candidats.length === 0"
-              class="aucun"
-            >
-              {{ t('environnement.aucun_candidat') }}
-            </p>
-            <div
-              v-for="c in candidats"
-              :key="c.id"
-              class="feuille"
-            >
-              <IdLink :id="c.id" />
-              <span class="nom">{{ c.titre }}</span>
-              <span class="choix">
-                <button
-                  v-for="o in x.b.choix"
-                  :key="o"
-                  type="button"
-                  class="bouton"
-                  :disabled="occupe"
-                  :aria-label="t('environnement.ajouter_choix', { id: c.id, choix: t(`environnement.choix.${o}`) })"
-                  @click="lier(x.b, c.id, o)"
+            <FormulaireCommande
+              v-if="formulaire"
+              :action="formulaire"
+              :id-objet="fiche.id"
+              @fait="termine"
+              @ferme="formulaire = undefined"
+            />
+            <template v-else>
+              <p
+                v-if="recherche"
+                class="aucun"
+              >
+                {{ t('environnement.chargement') }}
+              </p>
+              <p
+                v-else-if="candidats.length === 0"
+                class="aucun"
+              >
+                {{ t('environnement.aucun_candidat') }}
+              </p>
+              <div
+                v-for="c in candidats"
+                :key="c.id"
+                class="feuille"
+              >
+                <IdLink :id="c.id" />
+                <span class="nom">{{ c.titre }}</span>
+                <span class="choix">
+                  <template v-if="x.particularite.choix">
+                    <button
+                      v-for="o in x.particularite.choix"
+                      :key="o"
+                      type="button"
+                      class="bouton"
+                      :disabled="occupe"
+                      :aria-label="t('environnement.ajouter_choix', { id: c.id, choix: t(`environnement.choix.${o}`) })"
+                      @click="lier(x, c.id, o)"
+                    >
+                      {{ t(`environnement.choix.${o}`) }}
+                    </button>
+                  </template>
+                  <button
+                    v-else
+                    type="button"
+                    class="bouton"
+                    :disabled="occupe"
+                    :aria-label="t('environnement.ajouter_simple', { id: c.id })"
+                    @click="lier(x, c.id)"
+                  >
+                    {{ t('environnement.ajouter_a') }}
+                  </button>
+                </span>
+              </div>
+              <form
+                v-if="x.particularite.creation"
+                class="creation"
+                @submit.prevent="creer(x)"
+              >
+                <span aria-hidden="true">{{ PLUS }}</span>
+                <input
+                  v-model="creation"
+                  type="text"
+                  maxlength="200"
+                  :aria-label="t(`environnement.creer.libelle_${x.particularite.creation}`)"
+                  :placeholder="`${t(`environnement.creer.${x.particularite.creation}`)}… (${t('environnement.creer.a_completer')})`"
                 >
-                  {{ t(`environnement.choix.${o}`) }}
+                <button
+                  type="submit"
+                  class="bouton"
+                  :disabled="occupe || creation.trim() === ''"
+                >
+                  {{ t(`environnement.creer.${x.particularite.creation}`) }}
                 </button>
-              </span>
-            </div>
-            <form
-              v-if="x.b.creation"
-              class="creation"
-              @submit.prevent="creer(x.b)"
-            >
-              <span aria-hidden="true">{{ PLUS }}</span>
-              <input
-                v-model="creation"
-                type="text"
-                maxlength="200"
-                :aria-label="t(`environnement.creer.libelle_${x.b.creation}`)"
-                :placeholder="`${t(`environnement.creer.${x.b.creation}`)}… (${t('environnement.creer.a_completer')})`"
-              >
-              <button
-                type="submit"
-                class="bouton"
-                :disabled="occupe || creation.trim() === ''"
-              >
-                {{ t(`environnement.creer.${x.b.creation}`) }}
-              </button>
-            </form>
+              </form>
+            </template>
           </div>
         </li>
       </ul>

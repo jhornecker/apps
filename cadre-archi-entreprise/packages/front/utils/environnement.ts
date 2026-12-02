@@ -5,29 +5,29 @@ import { couleurStatut, type CouleurStatut } from '~/utils/statuts'
 export type NiveauEtat = 'ok' | 'warn' | 'risk' | 'neutre'
 
 /**
- * Une branche de l'arbre « Environnement » d'une initiative : la section de liens qu'elle montre, et ce que l'on peut y faire.
- * `lien` + `attribut` + `choix` : les objets existants s'ajoutent d'un clic sur un choix d'attribut. `creation` : création rapide
- * (libellé seul, le reste à compléter plus tard) puis lien. `dedie` : l'ajout garde son action propre (le serveur pose des effets).
+ * Particularités d'une branche (une branche = une section de liens de la fiche). Sans particularité, la branche se gère
+ * comme la section : un clic sur un candidat ajoute le lien (formulaire des attributs si le lien en demande).
+ * `choix` : l'attribut du lien se choisit d'un clic, un bouton par valeur. `creation` : création rapide (libellé seul) puis lien.
+ * `dedie` : l'action propre garde la main (le serveur pose des effets), un bouton renvoie vers l'onglet concerné.
  */
-export type BrancheConfig = {
-  readonly cle: string
-  readonly section: string
-  readonly lien?: string
+export type ParticulariteBranche = {
   readonly attribut?: string
   readonly choix?: readonly string[]
-  readonly espaceChoix?: string
   readonly creation?: 'gap' | 'application'
-  readonly dedie?: 'nc' | 'adr' | 'lots'
+  readonly dedie?: 'adr' | 'lots'
+  readonly sansAjout?: boolean
 }
 
-export const BRANCHES: readonly BrancheConfig[] = [
-  { cle: 'gaps', section: 'sortant_vise', lien: 'vise', attribut: 'niveau', choix: ['reduit', 'contribue'], espaceChoix: 'lien_niveau', creation: 'gap' },
-  { cle: 'nc', section: 'entrant_concerne_nc', dedie: 'nc' },
-  { cle: 'applications', section: 'sortant_touche', lien: 'touche', attribut: 'nature', choix: ['cree', 'modifie', 'decommissionne'], espaceChoix: 'lien_nature', creation: 'application' },
-  { cle: 'regles', section: 'sortant_evaluee_sur', lien: 'evaluee_sur', attribut: 'evaluation', choix: ['conforme', 'ecart', 'a_confirmer'], espaceChoix: 'lien_evaluation' },
-  { cle: 'decisions', section: 'entrant_decide_pour_decision', dedie: 'adr' },
-  { cle: 'dependances', section: '', dedie: 'lots' },
-]
+/** Particularités par clé de section. Le reste des sections est une branche ordinaire. */
+export const PARTICULARITES: Readonly<Record<string, ParticulariteBranche>> = {
+  sortant_vise: { attribut: 'niveau', choix: ['reduit', 'contribue'], creation: 'gap' },
+  sortant_touche: { attribut: 'nature', choix: ['cree', 'modifie', 'decommissionne'], creation: 'application' },
+  sortant_evaluee_sur: { attribut: 'evaluation', choix: ['conforme', 'ecart', 'a_confirmer'] },
+  entrant_decide_pour_decision: { dedie: 'adr', sansAjout: true },
+}
+
+/** Branche virtuelle de l'initiative : ses dépendances viennent de leur propre lecture, et se gèrent dans l'onglet Lots. */
+export const CLE_DEPENDANCES = 'dependances'
 
 const NIVEAU_DE_COULEUR: Readonly<Record<CouleurStatut, NiveauEtat>> = { conforme: 'ok', attente: 'warn', derogation: 'warn', ecart: 'risk', brouillon: 'neutre' }
 const GRAVITE: Readonly<Record<NiveauEtat, number>> = { neutre: 0, ok: 1, warn: 2, risk: 3 }
@@ -40,7 +40,7 @@ export const niveauLigne = (l: Pick<LigneLienVue, 'type' | 'statut'>): NiveauEta
 export const niveauBranche = (niveaux: readonly NiveauEtat[]): NiveauEtat =>
   niveaux.reduce<NiveauEtat>((pire, n) => (GRAVITE[n] > GRAVITE[pire] ? n : pire), 'neutre')
 
-export const sectionDe = (sections: readonly SectionVue[], b: BrancheConfig): SectionVue | undefined => sections.find((s) => s.cle === b.section)
+export const sectionDe = (sections: readonly SectionVue[], cle: string): SectionVue | undefined => sections.find((s) => s.cle === cle)
 
 /** Valeur d'un attribut de lien d'une ligne (code), pour l'afficher à côté de l'élément. */
 export const attributDe = (l: LigneLienVue, cle: string | undefined): string | null => {
@@ -54,3 +54,6 @@ export const brouillonRapide = (type: 'gap' | 'application', titre: string, aCom
   type === 'gap'
     ? { titre, priorite: 'moyenne', etatActuel: aCompleter, etatCible: aCompleter }
     : { titre, nature: 'progiciel', hebergement: 'cloud', criticite: 'moyenne' }
+
+/** Un arbre vaut le coup à partir de ce nombre de listes de liens (en deçà, le tableau suffit). */
+export const SEUIL_ARBRE = 4

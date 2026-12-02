@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
-import { BRANCHES, brouillonRapide, niveauBranche } from '~/utils/environnement'
+import { PARTICULARITES, brouillonRapide, niveauBranche } from '~/utils/environnement'
 import environnement from '~/locales/fr/environnement.json'
-import ArbreEnvironnement from '~/components/fiches/ArbreEnvironnement.vue'
+import ArbreLiens from '~/components/fiches/ArbreLiens.vue'
 
 const i18n = createI18n({ legacy: false, locale: 'fr', messages: { fr: { environnement } } })
 
@@ -17,17 +17,17 @@ describe('utils/environnement', () => {
     expect(brouillonRapide('gap', 'X', 'À compléter')).toMatchObject({ titre: 'X', etatActuel: 'À compléter', etatCible: 'À compléter' })
     expect(brouillonRapide('application', 'Y', 'À compléter')).toMatchObject({ titre: 'Y', nature: 'progiciel' })
   })
-  it('déclare six branches', () => {
-    expect(BRANCHES.map((b) => b.cle)).toEqual(['gaps', 'nc', 'applications', 'regles', 'decisions', 'dependances'])
+  it('décrit les particularités des listes de l\'initiative', () => {
+    expect(PARTICULARITES['sortant_vise']?.choix).toEqual(['reduit', 'contribue'])
   })
 })
 
-describe('ArbreEnvironnement', () => {
+describe('ArbreLiens', () => {
   const lire = vi.fn(async (c: string) => (c.startsWith('references') ? [{ id: 'G-09', type: 'gap', titre: 'Neuf', statut: 'identifie' }] : { initiative: 'INI-001', modifiable: true, noeuds: [] }))
   const ecrire = vi.fn(async () => ({}))
   vi.stubGlobal('useApi', () => ({ lire, ecrire }))
   const fiche = { id: 'INI-001', titre: 'Init', sections: [{ cle: 'sortant_vise', sens: 'sortant', colonnes: [], lignes: [{ id: 'G-01', type: 'gap', titre: 'Un', statut: 'identifie', atteignables: [], lien: { type: 'vise', cible: 'G-01', niveau: 'reduit' }, champs: [] }], gerable: { lien: 'vise', cibles: ['gap'] } }] }
-  const monter = () => mount(ArbreEnvironnement, { props: { fiche: fiche as never }, global: { plugins: [i18n], stubs: { IdLink: { props: ['id'], template: '<a>{{ id }}</a>' }, SectionLiens: true } } })
+  const monter = () => mount(ArbreLiens, { props: { fiche: fiche as never }, global: { plugins: [i18n], stubs: { IdLink: { props: ['id'], template: '<a>{{ id }}</a>' }, SectionLiens: true } } })
 
   it('déroule une branche et ajoute un lien d\'un clic', async () => {
     const w = monter()

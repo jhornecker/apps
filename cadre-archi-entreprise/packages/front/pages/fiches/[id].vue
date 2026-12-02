@@ -5,7 +5,8 @@ import type { FicheApi, FicheVue } from '~/utils/fiches/types'
 import OngletLots from '~/components/fiches/OngletLots.vue'
 import OngletPlanning from '~/components/fiches/OngletPlanning.vue'
 import CarteValeur from '~/components/fiches/CarteValeur.vue'
-import ArbreEnvironnement from '~/components/fiches/ArbreEnvironnement.vue'
+import ArbreLiens from '~/components/fiches/ArbreLiens.vue'
+import { SEUIL_ARBRE } from '~/utils/environnement'
 import ScoreCardInitiative from '~/components/fiches/ScoreCardInitiative.vue'
 import OngletValidation from '~/components/validation/OngletValidation.vue'
 import PanneauScenario from '~/components/scenarios/PanneauScenario.vue'
@@ -209,14 +210,14 @@ const type = computed(() => typeDeId(id.value))
           :enfants="fiche.hierarchie?.enfants ?? []"
           @change="charger"
         />
-        <ArbreEnvironnement
-          v-if="!edition && fiche.type === 'initiative'"
+        <ArbreLiens
+          v-if="!edition && fiche.sections.length >= SEUIL_ARBRE"
           :fiche="fiche"
           @change="charger"
           @ouvrir="onglet = $event"
         />
         <SectionLiens
-          v-for="s in fiche.type === 'initiative' ? [] : fiche.sections"
+          v-for="s in fiche.sections.length >= SEUIL_ARBRE ? [] : fiche.sections"
           :key="s.cle"
           :section="s"
           :id-objet="fiche.id"

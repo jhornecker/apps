@@ -17,11 +17,6 @@
     "risk": "Risque"
   },
   "branche": {
-    "gaps": "Gaps visés",
-    "nc": "Non-conformités",
-    "applications": "Applications",
-    "regles": "Règles évaluées",
-    "decisions": "Décisions",
     "dependances": "Dépendances"
   },
   "ajouter": "Ajouter à {branche}",
@@ -53,7 +48,6 @@
     "texte_a_completer": "À compléter"
   },
   "dedie": {
-    "nc": "Ouvrir une NC",
     "adr": "Rédiger un ADR",
     "lots": "Onglet Lots"
   },
@@ -62,5 +56,8 @@
     "non_tenue": "non tenue"
   },
   "vide": "Aucun élément",
-  "erreur": "L'opération n'a pas pu être faite."
+  "erreur": "L'opération n'a pas pu être faite.",
+  "ajouter_simple": "Ajouter {id}",
+  "ajouter_a": "Ajouter",
+  "titre_objet": "Environnement"
 }
