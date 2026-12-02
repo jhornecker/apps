@@ -40,7 +40,7 @@
 .deps{display:grid;grid-template-columns:1fr 1fr;gap:0;border-top:1px solid var(--bordure);margin:auto -1.05rem -1rem;border-radius:0 0 12px 12px}
 .deps>div{padding:.7rem 1.05rem .8rem;min-width:0}.deps>div+div{border-left:1px solid var(--bordure)}
 .deps .in{background:#f3fbf6}.deps .out{background:#fdf5f5}
-.fl{display:flex;align-items:center;gap:.3rem;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:.4rem}
+.pl{margin-left:auto;display:grid;place-items:center;width:1.35rem;height:1.35rem;border-radius:50%;border:1.5px solid currentColor;font-style:normal;font-size:1rem;line-height:1;font-weight:600;background:#fff;cursor:pointer}.fl{display:flex;align-items:center;gap:.3rem;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:.4rem}
 .in .fl{color:var(--conforme)}.out .fl{color:var(--ecart)}
 .fl svg{width:1.1rem;height:1.1rem;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .dep{display:grid;gap:.15rem;font-size:.84rem;padding:.3rem 0;border-top:1px dashed var(--forte)}.dep:first-of-type{border-top:0;padding-top:0}
@@ -62,7 +62,7 @@
 .warn.ko{background:#fbe1e1;color:#9e2a2a;border-color:#e3a9a9}.warn.att{background:#fdf0d8;color:#8a5600;border-color:#efcf94}
 .warn.mini{padding:.05rem .45rem .05rem .35rem;font-size:.75rem}
 .insets{display:flex;gap:1.5rem;align-items:flex-start}
-.insets .note{flex:0 0 17rem}
+.insets .note{flex:0 0 13rem}.pop{width:22rem}.pop.large{width:28rem}.pop.mini{width:24rem}
 .al{display:grid;gap:0;margin:0;padding:0;list-style:none}
 .al li{display:grid;grid-template-columns:auto 1fr;gap:.2rem .7rem;padding:.8rem 1rem;border-top:1px solid var(--bordure)}
 .al li:first-child{border-top:0}
@@ -71,6 +71,7 @@
 .al b{font-size:.9rem}.al .ou{font-size:.8rem;color:var(--texte2)}.al .lien{color:var(--accent);font-size:.84rem;font-weight:600}
 .pop.large{width:31rem}
 .ii{display:inline-grid;place-items:center;width:1rem;height:1rem;border-radius:50%;border:1px solid var(--texte2);color:var(--texte2);font-size:.65rem;font-weight:700;margin-left:.25rem}
+.pop.mini .seg{border:1px solid var(--ctrl);border-radius:10px;overflow:hidden}.pop.mini .seg span{text-transform:none;letter-spacing:0;font-weight:400;font-size:.85rem;padding:.4rem .5rem;text-align:center}.pop.mini .seg .on{background:var(--surface-douce);color:var(--accent);font-weight:600}
 </style>
 <div class=page>
  <div class=fil>Initiatives / INI-001 / <b>INI-001 · Portail self-service distributeurs</b></div>
@@ -103,9 +104,9 @@
       <ul class=liv><li>Parcours de commande distributeur</li><li>API de suivi des livraisons</li><li>Connecteur ERP facturation</li><li>Tableau de bord ADV</li><li>Guide d'exploitation</li></ul>
       <button class=plus>+ 3 autres</button></div>
      <div class=deps>
-      <div class=in><div class=fl><svg viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Dépend de</div>
-       <div class=dep><div class=l><span class=id>DEC-004</span><span class="pill ko">Décision non tranchée</span></div><span style="color:var(--texte2)">Bloquante <span class=ii title="Élire le scénario SCN-002 · Finance 2027">i</span></span></div></div>
-      <div class=out><div class=fl><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>Requis par</div><span class=aucune>Personne n'en dépend</span></div>
+      <div class=in><div class=fl><svg viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Dépend de<i class=pl title="Ajouter une dépendance">+</i></div>
+       <div class=dep><div class=l><span class=id>INI-006-L1</span><span class="pill ko">Prérequis non tenu</span></div><span style="color:var(--texte2)">Bloquante <span class=ii title="Référentiel client unique · lot 1">i</span></span></div></div>
+      <div class=out><div class=fl><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>Requis par<i class=pl title="Ajouter une dépendance">+</i></div><span class=aucune>Personne n'en dépend</span></div>
      </div>
     </article>
 
@@ -117,8 +118,8 @@
      <div><div class=sect>Livrables principaux</div>
       <ul class=liv><li>Module de réassort automatique</li><li>Notifications distributeurs</li></ul></div>
      <div class=deps>
-      <div class=in><div class=fl><svg viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Dépend de</div><span class=aucune>Ne dépend de rien</span></div>
-      <div class=out><div class=fl><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>Requis par</div><span class=aucune>Personne n'en dépend</span></div>
+      <div class=in><div class=fl><svg viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Dépend de<i class=pl title="Ajouter une dépendance">+</i></div><span class=aucune>Ne dépend de rien</span></div>
+      <div class=out><div class=fl><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>Requis par<i class=pl title="Ajouter une dépendance">+</i></div><span class=aucune>Personne n'en dépend</span></div>
      </div>
     </article>
 
@@ -130,8 +131,8 @@
      <div class=cles><span><b>4</b> trim.</span><span>·</span><span>Pas de période</span></div>
      <div><div class=sect>Livrables principaux</div><span class=vide>Aucun livrable renseigné</span></div>
      <div class=deps>
-      <div class=in><div class=fl><svg viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Dépend de</div><span class=aucune>Ne dépend de rien</span></div>
-      <div class=out><div class=fl><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>Requis par</div>
+      <div class=in><div class=fl><svg viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Dépend de<i class=pl title="Ajouter une dépendance">+</i></div><span class=aucune>Ne dépend de rien</span></div>
+      <div class=out><div class=fl><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>Requis par<i class=pl title="Ajouter une dépendance">+</i></div>
        <div class=dep><div class=l><span class=id>INI-008-L1</span><span class="pill neutre">non évaluée</span></div><span style="color:var(--texte2)">Bloquante <span class=ii title="Lot 1 de INI-008">i</span></span></div></div>
      </div>
     </article>
@@ -142,15 +143,22 @@
 
  </section>
 
- <div class=insets><div class=note>Deux fenêtres ouvertes par un clic : « + 3 autres » (livrables de L1) et le warning « 3 alertes » du bandeau (ou le « 2 » de la carte L1, qui n'affiche que ses alertes).</div>
+ <div class=insets><div class=note>Fenêtres ouvertes par un clic : « + 3 autres » (livrables), le warning « 3 alertes » (ou le « 2 » de la carte L1, limité à ce lot) et le « + » d'une colonne de dépendances.</div>
 <div class=pop><header>Livrables · lot1 <span class=pill neutre>8</span><span class=x>✕</span></header>
    <ol><li>Parcours de commande distributeur</li><li>API de suivi des livraisons</li><li>Connecteur ERP facturation</li><li>Tableau de bord ADV</li><li>Guide d'exploitation</li><li>Jeu de données de recette</li><li>Procédure de bascule</li><li>Plan de formation ADV</li></ol></div>
 <div class="pop large"><header>Alertes de l'initiative <span class="pill neutre">3</span><span class=x>✕</span></header>
  <ul class=al>
   <li><svg class="gr r" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1.5 21h21zM11 10h2v5h-2zm0 6h2v2h-2z" fill-rule="evenodd"/></svg><b>Lot en cours avant la porte B <span class="pill ko">Rouge</span></b><span class=ou>Lot L1 · Le lot a démarré alors que la porte B n'est pas franchie.</span><span class=lien>Ouvrir la gouvernance →</span></li>
-  <li><svg class="gr r" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1.5 21h21zM11 10h2v5h-2zm0 6h2v2h-2z" fill-rule="evenodd"/></svg><b>Décision bloquante non tranchée <span class="pill ko">Rouge</span></b><span class=ou>Lot L1 dépend de DEC-004 · Élire le scénario SCN-002 (Finance 2027).</span><span class=lien>Ouvrir DEC-004 →</span></li>
+  <li><svg class="gr r" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1.5 21h21zM11 10h2v5h-2zm0 6h2v2h-2z" fill-rule="evenodd"/></svg><b>Prérequis non tenu <span class="pill ko">Rouge</span></b><span class=ou>Lot L1 · INI-006-L1 (Référentiel client unique) finit après le début de L1.</span><span class=lien>Ouvrir INI-006 →</span></li>
   <li><svg class="gr o" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1.5 21h21zM11 10h2v5h-2zm0 6h2v2h-2z" fill-rule="evenodd"/></svg><b>Prérequis non tenu <span class="pill att">Orange</span></b><span class=ou>Initiative · INI-004 Facturation électronique finit après le début d'INI-001.</span><span class=lien>Ouvrir INI-004 →</span></li>
- </ul></div></div>
+ </ul></div>
+<div class="pop mini"><header>Dépend de · lot 2 <span class=x>✕</span></header>
+ <div style="padding:.9rem 1rem;display:grid;gap:.7rem">
+  <label style="display:grid;gap:.3rem;font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2)">Initiative<div style="border:1px solid var(--accent);outline:3px solid #bcd0ff;border-radius:10px;padding:.4rem .6rem;text-transform:none;letter-spacing:0;font-weight:400;color:var(--texte)">INI-00<span style="border-left:2px solid var(--accent);margin-left:1px"></span></div></label>
+  <div style="border:1px solid var(--bordure);border-radius:10px;font-size:.85rem"><div style="padding:.4rem .6rem;background:var(--surface-douce)"><span class=id>INI-004</span> Facturation électronique</div><div style="padding:.4rem .6rem;border-top:1px solid var(--bordure)"><span class=id>INI-006</span> Référentiel client unique</div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2)"><span>Lot cible<div style="border:1px solid var(--ctrl);border-radius:10px;padding:.4rem .6rem;text-transform:none;letter-spacing:0;font-weight:400;color:var(--texte)">Lot 1 ▾</div></span><span>Criticité<div class=seg style="display:flex"><span class=on style="flex:1">Bloquante</span><span style="flex:1">Souhait.</span></div></span></div>
+  <div style="display:flex;justify-content:flex-end;gap:.5rem"><button class=btn>Annuler</button><button class="btn p">Ajouter</button></div>
+ </div></div></div>
  <section class=carte>
   <header>Dépendances de l'initiative <span class=cles style="font-weight:400">les liens des lots sont dans la frise ci-dessus</span><span class=espace></span><button class=btn>+ Ajouter</button></header>
   <div class=corps style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
@@ -158,5 +166,5 @@
    <div><div class=sect style="color:var(--ecart)">Requis par →</div><div class=dep><div class=l><span class=id>INI-008-L1</span>Lot 1 <span class="pill neutre">Fin → début · Bloquante</span> <span class="pill neutre">non évaluée</span></div></div></div>
   </div>
  </section>
- <div class=note>Maquette : le tableau « Lots de l'initiative » disparaît, ses colonnes (statut, taille, livrables, dépend de, actions) sont fusionnées dans les cartes de la frise. Largeur d'une carte proportionnelle à la taille du lot. Livrables : 5 visibles, le reste dans la fenêtre « + N autres ».</div>
+ <div class=note>Maquette : le tableau « Lots de l'initiative » disparaît, ses colonnes (statut, taille, livrables, dépend de, actions) sont fusionnées dans les cartes de la frise. Largeur d'une carte proportionnelle à la taille du lot. Livrables : 5 visibles, le reste dans la fenêtre « + N autres ». Dépendances : entre lots ou initiatives uniquement (plus de décision) ; le petit « + » de chaque colonne ajoute un lien directement, sans ouvrir la modification.</div>
 </div>
