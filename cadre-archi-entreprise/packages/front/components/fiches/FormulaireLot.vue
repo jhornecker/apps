@@ -10,7 +10,7 @@ import type { LienLotApi, LotInitApi } from '~/utils/lots'
  * touchées. Les cibles se choisissent par recherche (jamais un ID tapé de mémoire). Le serveur valide et fait foi ; un refus
  * s'affiche dans le formulaire, rien n'est perdu.
  */
-const props = defineProps<{ initiative: string; lot?: LotInitApi | undefined }>()
+const props = defineProps<{ initiative: string; lot?: LotInitApi | undefined; reste?: number | undefined; dureeInitiative?: number | null | undefined }>()
 const emit = defineEmits<{ fait: []; annule: [] }>()
 const { t, te } = useI18n()
 const api = useApi()
@@ -20,6 +20,15 @@ const titre = ref(props.lot?.titre ?? '')
 const livrables = ref(props.lot?.livrables ?? '')
 const duree = ref(props.lot?.dureeTrimestres === null || props.lot?.dureeTrimestres === undefined ? '' : String(props.lot.dureeTrimestres))
 const liens = ref<LienLotApi[]>(props.lot === undefined ? [] : [...props.lot.liens])
+const propre = computed(() => props.lot?.dureeTrimestres ?? 0)
+const saisie = computed(() => (/^\d{1,2}$/.test(duree.value.trim()) ? Number(duree.value.trim()) : null))
+/** Taille de l'initiative après enregistrement, si elle doit grandir pour contenir ce lot. */
+const croissance = computed(() => {
+  if (saisie.value === null || props.reste === undefined || props.dureeInitiative === null || props.dureeInitiative === undefined) return null
+  const manque = saisie.value - propre.value - props.reste
+  return manque > 0 ? props.dureeInitiative + manque : null
+})
+const prendreLeReste = (): void => { duree.value = String(propre.value + (props.reste ?? 0)) }
 const erreur = ref('')
 const envoi = ref(false)
 
@@ -110,7 +119,7 @@ const enregistrer = async (): Promise<void> => {
     <textarea
       :id="`${base}-livrables`"
       v-model="livrables"
-      rows="3"
+      rows="5"
       maxlength="2000"
     />
 
@@ -122,6 +131,21 @@ const enregistrer = async (): Promise<void> => {
       inputmode="numeric"
       maxlength="2"
     >
+    <p
+      v-if="croissance !== null"
+      class="avertissement"
+      role="status"
+    >
+      {{ t('lots.formulaire.croissance', { de: dureeInitiative, vers: croissance }) }}
+    </p>
+    <button
+      v-if="reste !== undefined && reste > 0"
+      type="button"
+      class="secondaire reste"
+      @click="prendreLeReste"
+    >
+      {{ t('lots.formulaire.prendre_reste', { n: reste }) }}
+    </button>
 
     <fieldset>
       <legend>{{ t('lots.formulaire.dependances') }}</legend>
@@ -299,5 +323,7 @@ fieldset { display: grid; gap: 0.4rem; border: 1px solid var(--bordure); border-
 button { font: inherit; padding: 0.4rem 0.9rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
 button.secondaire, .liens button { background: var(--surface); color: var(--couleur-accent); }
 button:disabled { opacity: 0.6; cursor: default; }
+.avertissement { margin: 0; color: color-mix(in srgb, var(--statut-attente) 70%, var(--texte)); }
+.reste { justify-self: start; }
 .erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 </style>

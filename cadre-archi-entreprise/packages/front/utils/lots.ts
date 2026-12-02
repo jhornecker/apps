@@ -8,6 +8,7 @@ export type PeriodeApi = { debut: string; fin: string }
 export type LotInitApi = {
   id: string; titre: string; statut: string; livrables: string | null; dureeTrimestres: number | null; liens: readonly LienLotApi[]
   statutsAtteignables: readonly string[]; supprimable: boolean; alertes: readonly string[]; periode: PeriodeApi | null
+  alertesDependances?: readonly { code: string; niveau: 'rouge' | 'orange'; cible: string; classeePar: string | null }[]
 }
 export type ConsolidationApi = {
   lots: readonly { id: string | null; statut: string; implicite: boolean; periode: PeriodeApi | null; alerte: string | null }[]
@@ -39,3 +40,20 @@ export const touches = (lot: Pick<LotInitApi, 'liens'>): readonly Extract<LienLo
 
 /** Un lot est désigné par `INI-009-L1` (cible d'une dépendance) ; une initiative entière par `INI-009`. */
 export const estCibleLot = (cible: string): boolean => /^INI-\d{3,}-L\d+$/.test(cible)
+
+/** Livrables d'un lot : une ligne = un livrable (le champ reste une seule chaîne côté serveur). */
+export const livrablesDe = (lot: Pick<LotInitApi, 'livrables'>): readonly string[] =>
+  (lot.livrables ?? '').split('\n').map((l) => l.trim()).filter((l) => l !== '')
+
+export const LIVRABLES_VISIBLES = 5
+
+/** Une dépendance vers une décision n'est plus créée depuis l'écran des lots ; celles qui existent restent lisibles. */
+export const estCibleDecision = (cible: string): boolean => /^(?:DEC|ADR)-\d{3,}$/.test(cible)
+
+/** Alertes d'un lot, à plat : alertes de cycle de vie et alertes de dépendances (niveau, cible). */
+export type AlerteAffichee = { code: string; niveau: 'rouge' | 'orange'; cible: string | null; lot: string }
+export const alertesAffichees = (lots: readonly LotInitApi[]): readonly AlerteAffichee[] =>
+  lots.flatMap((l) => [
+    ...l.alertes.map((code): AlerteAffichee => ({ code, niveau: 'orange', cible: null, lot: l.id })),
+    ...(l.alertesDependances ?? []).map((a): AlerteAffichee => ({ code: a.code, niveau: a.niveau, cible: a.cible, lot: l.id })),
+  ])

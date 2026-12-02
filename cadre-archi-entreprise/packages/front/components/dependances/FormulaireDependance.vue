@@ -85,7 +85,7 @@ const enregistrer = async (): Promise<void> => {
     <ReferenceRecherche
       :id="`${base}-cible`"
       v-model="cibleRecherche"
-      :types="['initiative', 'decision']"
+      :types="['initiative']"
     />
     <template v-if="cibleRecherche !== ''">
       <template v-if="estInitiative">
