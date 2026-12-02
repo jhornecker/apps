@@ -1,0 +1,141 @@
+<!doctype html><meta charset=utf-8><style>
+:root{--fond:#f4f6fa;--surface:#fff;--surface-douce:#eef1fb;--texte:#1d2433;--texte2:#5b6475;--accent:#2f5bea;--bordure:#dfe3eb;--forte:#c5ccd9;--ctrl:#7d8798;--ecart:#c93c3c;--conforme:#1f9d55;--attente:#e08a00;--violet:#7c4dce;--brouillon:#8a93a3}
+*{box-sizing:border-box}body{margin:0;padding:1.5rem 2rem 2.5rem;background:var(--fond);color:var(--texte);font:15px/1.45 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;width:1600px}
+.page{display:grid;gap:1.1rem}
+.fil{color:var(--texte2);font-size:.9rem}.fil b{color:var(--texte);font-size:1.15rem}
+.bandeau{display:flex;align-items:center;gap:.5rem;font-size:.85rem;color:var(--texte2)}
+.pill{display:inline-flex;align-items:center;gap:.3rem;padding:.12rem .6rem;border-radius:99px;font-size:.78rem;font-weight:600}
+.pill.att{background:#fdf0d8;color:#8a5600}.pill.ok{background:#dcf3e5;color:#176f3d}.pill.ko{background:#fbe1e1;color:#9e2a2a}.pill.vio{background:#ece6fa;color:#5a37a8}.pill.neutre{background:#eceff4;color:var(--texte2)}.pill.bleu{background:#e3e9fd;color:#233a95}
+.onglets{display:flex;gap:1.6rem;border-bottom:1px solid var(--bordure);color:var(--texte2)}
+.onglets span{padding:.55rem 0}.onglets .on{color:var(--texte);font-weight:700;border-bottom:3px solid var(--accent)}
+.carte{background:#fff;border:1px solid var(--bordure);border-radius:12px;box-shadow:0 1px 2px rgb(16 24 40/6%)}
+.carte>header{padding:.85rem 1.2rem;border-bottom:1px solid var(--bordure);display:flex;align-items:center;gap:1rem;font-weight:700}
+.corps{padding:1.1rem 1.2rem}
+.espace{flex:1}
+.btn{font:inherit;font-size:.88rem;font-weight:500;padding:.38rem .8rem;background:#fff;border:1px solid var(--ctrl);border-radius:10px;color:var(--texte)}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}
+.ico{width:2rem;height:2rem;display:inline-grid;place-items:center;border:1px solid var(--ctrl);border-radius:8px;background:#fff;color:var(--texte2)}
+.ico.dan{color:var(--ecart);border-color:#e3a9a9}
+.ico svg{width:1rem;height:1rem;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* Consolidation compacte */
+.conso{display:grid;grid-template-columns:repeat(5,1fr);gap:0}
+.conso div{padding:.2rem 1.2rem;border-left:1px solid var(--bordure)}.conso div:first-child{border-left:0;padding-left:0}
+.conso .k{font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);display:block;margin-bottom:.3rem}
+.jauge{display:inline-block;width:6rem;height:.5rem;border-radius:99px;background:var(--surface-douce);border:1px solid var(--bordure);vertical-align:middle;margin-left:.5rem}
+/* Frise des lots enrichie */
+.frise{display:flex;gap:.9rem;align-items:stretch}
+.lot{--c:var(--brouillon);position:relative;display:flex;flex-direction:column;gap:.75rem;padding:.95rem 1.05rem 1rem;border:1px solid var(--bordure);border-top:5px solid var(--c);border-radius:12px;background:#fff;min-width:0}
+.lot.cours{--c:#7c4dce}.lot.plan{--c:var(--attente)}.lot.apl{--c:var(--brouillon)}
+.lot .tete{display:flex;align-items:flex-start;gap:.6rem}
+.lot .tete .tit{flex:1;min-width:0}
+.lot .nom{font-size:1.1rem;font-weight:700;line-height:1.2;display:block;margin-top:.3rem}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:.76rem;background:#eceff4;padding:.05rem .4rem;border-radius:5px;margin-right:.3rem}
+.cles{display:flex;gap:.45rem;flex-wrap:wrap;color:var(--texte2);font-size:.82rem}
+.cles b{color:var(--texte)}
+.sect{font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);margin-bottom:.35rem;display:flex;align-items:center;gap:.4rem}
+.liv{list-style:none;margin:0;padding:0;display:grid;gap:.25rem;font-size:.88rem}
+.liv li{display:flex;gap:.5rem;align-items:baseline}.liv li:before{content:"";width:.4rem;height:.4rem;border-radius:2px;background:var(--c);flex:none;transform:translateY(-1px)}
+.plus{display:inline-flex;align-items:center;justify-content:center;gap:.25rem;margin-top:.35rem;font:inherit;font-size:.8rem;font-weight:600;color:var(--accent);background:#fff;border:1px solid var(--accent);border-radius:99px;padding:.05rem .65rem}
+.vide{color:var(--texte2);font-size:.85rem;font-style:italic}
+.deps{display:grid;grid-template-columns:1fr 1fr;gap:0;border-top:1px solid var(--bordure);margin:auto -1.05rem -1rem;border-radius:0 0 12px 12px}
+.deps>div{padding:.7rem 1.05rem .8rem;min-width:0}.deps>div+div{border-left:1px solid var(--bordure)}
+.deps .in{background:#f3fbf6}.deps .out{background:#fdf5f5}
+.fl{display:flex;align-items:center;gap:.3rem;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:.4rem}
+.in .fl{color:var(--conforme)}.out .fl{color:var(--ecart)}
+.fl svg{width:1.1rem;height:1.1rem;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.dep{display:grid;gap:.15rem;font-size:.84rem;padding:.3rem 0;border-top:1px dashed var(--forte)}.dep:first-of-type{border-top:0;padding-top:0}
+.dep .l{display:flex;gap:.35rem;align-items:center;flex-wrap:wrap}
+.aucune{display:block;color:var(--texte2);font-size:.82rem}
+.ajout{display:grid;place-items:center;border:2px dashed var(--forte);border-radius:12px;color:var(--accent);font-weight:600;width:11rem;flex:none;text-align:center;gap:.3rem;padding:1rem}
+.ajout i{display:grid;place-items:center;width:2.2rem;height:2.2rem;border-radius:50%;border:1.5px solid var(--accent);font-style:normal;font-size:1.3rem;line-height:1}
+.legende{display:flex;gap:1.5rem;align-items:center;color:var(--texte2);font-size:.85rem}
+.legende svg{width:1.1rem;height:1.1rem;vertical-align:-3px;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round;margin-right:.3rem}
+/* popup livrables */
+.pop{position:relative;width:26rem;background:#fff;border:1px solid var(--forte);border-radius:12px;box-shadow:0 8px 24px rgb(16 24 40/18%);z-index:5}
+.pop.x0:before{display:none}.pop:before{display:none;content:"";position:absolute;top:1.15rem;left:-.5rem;width:.9rem;height:.9rem;background:#fff;border-left:1px solid var(--forte);border-bottom:1px solid var(--forte);transform:rotate(45deg)}
+.pop header{display:flex;align-items:center;gap:.6rem;padding:.7rem 1rem;border-bottom:1px solid var(--bordure);font-weight:700}
+.pop ol{margin:0;padding:.7rem 1rem .9rem 2.3rem;display:grid;gap:.3rem;font-size:.88rem}
+.pop .x{margin-left:auto;color:var(--texte2)}
+.note{background:#fffbea;border:1px solid #f0e2a1;border-radius:10px;padding:.7rem 1rem;font-size:.85rem;color:#6b5a10}
+</style>
+<div class=page>
+ <div class=fil>Initiatives / INI-001 / <b>INI-001 · Portail self-service distributeurs</b></div>
+ <div class=bandeau><span>Initiative</span><span class=id>INI-001</span><span class="pill att">En instruction</span><span class="pill bleu">Métier</span><span class="pill neutre">Nouveau produit</span><span class="pill neutre">Classement : cible</span><span class="pill neutre">Complétude : 10/10</span></div>
+ <div class=onglets><span>Synthèse</span><span>Qualification</span><span class=on>Lots (3)</span><span>Planning</span><span>Gouvernance</span><span>Schémas</span><span>Décisions</span><span>Commentaires (0)</span><span>Documents (0)</span><span>Historique</span></div>
+
+ <section class=carte>
+  <div class="corps conso">
+   <div><span class=k>Étape de l'initiative</span><span class="pill att">En instruction</span></div>
+   <div><span class=k>État d'exécution</span><span class="pill att">En cours</span></div>
+   <div><span class=k>Avancement</span>0 sur 3 lots livrés<span class=jauge></span></div>
+   <div><span class=k>Période</span><span style="color:var(--texte2)">Aucun lot placé dans un scénario</span></div>
+   <div><span class=k>Pire alerte</span><span class="pill ko">Alerte rouge</span></div>
+  </div>
+ </section>
+
+ <section class=carte style="position:relative">
+  <header>Frise des lots <span class=cles style="font-weight:400">10 trimestres au total · largeur de chaque lot proportionnelle à sa taille</span><span class=espace></span>
+   <span class=legende><span><svg viewBox="0 0 24 24" style="stroke:var(--conforme)"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Dépend de</span><span><svg viewBox="0 0 24 24" style="stroke:var(--ecart)"><path d="M4 12h15M13 6l6 6-6 6"/></svg>Requis par</span></span>
+   <button class="btn p">+ Ajouter un lot</button></header>
+  <div class=corps>
+   <div class=frise>
+
+    <!-- L1 -->
+    <article class="lot cours" style="flex:3">
+     <div class=tete><div class=tit><span class=id>L1</span><span class="pill vio">En cours</span><span class="pill att">En cours avant la porte B</span><span class=nom>lot1</span></div>
+      <span class=ico title=Modifier><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span></div>
+     <div class=cles><span><b>3</b> trim.</span><span>·</span><span>Pas de période</span></div>
+     <div class=livwrap><div class=sect>Livrables principaux</div>
+      <ul class=liv><li>Parcours de commande distributeur</li><li>API de suivi des livraisons</li><li>Connecteur ERP facturation</li><li>Tableau de bord ADV</li><li>Guide d'exploitation</li></ul>
+      <button class=plus>+ 3 autres</button></div>
+     <div class=deps>
+      <div class=in><div class=fl><svg viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Dépend de</div>
+       <div class=dep><div class=l><span class=id>DEC-004</span><span class="pill ko">Décision non tranchée</span></div><span style="color:var(--texte2)">Élire le scénario SCN-002 · Bloquante</span></div></div>
+      <div class=out><div class=fl><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>Requis par</div><span class=aucune>Personne n'en dépend</span></div>
+     </div>
+    </article>
+
+    <!-- L2 -->
+    <article class="lot plan" style="flex:3">
+     <div class=tete><div class=tit><span class=id>L2</span><span class="pill att">Planifié</span><span class=nom>lot 2</span></div>
+      <span class=ico title=Modifier><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span></div>
+     <div class=cles><span><b>3</b> trim.</span><span>·</span><span>Pas de période</span></div>
+     <div><div class=sect>Livrables principaux</div>
+      <ul class=liv><li>Module de réassort automatique</li><li>Notifications distributeurs</li></ul></div>
+     <div class=deps>
+      <div class=in><div class=fl><svg viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Dépend de</div><span class=aucune>Ne dépend de rien</span></div>
+      <div class=out><div class=fl><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>Requis par</div><span class=aucune>Personne n'en dépend</span></div>
+     </div>
+    </article>
+
+    <!-- L3 -->
+    <article class="lot apl" style="flex:4">
+     <div class=tete><div class=tit><span class=id>L3</span><span class="pill neutre">À planifier</span><span class=nom>LOT 3</span></div>
+      <span class=ico title=Modifier><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span>
+      <span class="ico dan" title=Supprimer><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></span></div>
+     <div class=cles><span><b>4</b> trim.</span><span>·</span><span>Pas de période</span></div>
+     <div><div class=sect>Livrables principaux</div><span class=vide>Aucun livrable renseigné</span></div>
+     <div class=deps>
+      <div class=in><div class=fl><svg viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Dépend de</div><span class=aucune>Ne dépend de rien</span></div>
+      <div class=out><div class=fl><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>Requis par</div>
+       <div class=dep><div class=l><span class=id>INI-008-L1</span><span class="pill neutre">non évaluée</span></div><span style="color:var(--texte2)">Lot 1 · Bloquante</span></div></div>
+     </div>
+    </article>
+
+    <div class=ajout><i>+</i>Découper<br>un lot</div>
+   </div>
+  </div>
+
+ </section>
+
+ <div style="display:flex;gap:1.5rem;align-items:flex-start"><div class=note style="flex:1">Clic sur « + 3 autres » (carte L1) : la fenêtre ci-contre liste les 8 livrables du lot, avec un bouton de fermeture. Les 5 premiers restent visibles sur la carte.</div><div class=pop><header>Livrables · lot1 <span class=pill neutre>8</span><span class=x>✕</span></header>
+   <ol><li>Parcours de commande distributeur</li><li>API de suivi des livraisons</li><li>Connecteur ERP facturation</li><li>Tableau de bord ADV</li><li>Guide d'exploitation</li><li>Jeu de données de recette</li><li>Procédure de bascule</li><li>Plan de formation ADV</li></ol></div></div>
+ <section class=carte>
+  <header>Dépendances de l'initiative <span class=cles style="font-weight:400">les liens des lots sont dans la frise ci-dessus</span><span class=espace></span><button class=btn>+ Ajouter</button></header>
+  <div class=corps style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
+   <div><div class=sect style="color:var(--conforme)">← Dépend de</div><div class=dep><div class=l><span class=id>INI-004</span>Facturation électronique <span class="pill att">Prérequis non tenu</span> <span class="pill neutre">Fin → début · Souhaitable</span></div></div></div>
+   <div><div class=sect style="color:var(--ecart)">Requis par →</div><div class=dep><div class=l><span class=id>INI-008-L1</span>Lot 1 <span class="pill neutre">Fin → début · Bloquante</span> <span class="pill neutre">non évaluée</span></div></div></div>
+  </div>
+ </section>
+ <div class=note>Maquette : le tableau « Lots de l'initiative » disparaît, ses colonnes (statut, taille, livrables, dépend de, actions) sont fusionnées dans les cartes de la frise. Largeur d'une carte proportionnelle à la taille du lot. Livrables : 5 visibles, le reste dans la fenêtre « + N autres ».</div>
+</div>
