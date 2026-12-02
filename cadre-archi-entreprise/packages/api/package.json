@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=../../.env --import ./dev/md-texte.mjs src/main.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "build": "esbuild src/main.ts --bundle --loader:.md=text --platform=node --format=esm --target=node22 --outfile=dist/main.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "build": "esbuild src/main.ts --bundle --external:better-sqlite3 --loader:.md=text --platform=node --format=esm --target=node22 --outfile=dist/main.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
     "gabarits": "tsx src/gabarits-cli.ts",
     "migrer": "tsx --env-file-if-exists=../../.env src/migrer-cli.ts",
     "seeds:generer": "tsx scripts/generer-seeds.ts",
