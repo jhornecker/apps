@@ -4,7 +4,8 @@ import { construireFiche } from '~/utils/fiches/construire'
 import type { FicheApi, FicheVue } from '~/utils/fiches/types'
 import OngletLots from '~/components/fiches/OngletLots.vue'
 import OngletPlanning from '~/components/fiches/OngletPlanning.vue'
-import SectionDependances from '~/components/dependances/SectionDependances.vue'
+import CarteValeur from '~/components/fiches/CarteValeur.vue'
+import ScoreCardInitiative from '~/components/fiches/ScoreCardInitiative.vue'
 import OngletValidation from '~/components/validation/OngletValidation.vue'
 import PanneauScenario from '~/components/scenarios/PanneauScenario.vue'
 import AlertesRattachement from '~/components/fiches/AlertesRattachement.vue'
@@ -79,7 +80,7 @@ const enfantsVisibles = computed(() => parentCapacite.value !== undefined && niv
 
 const onglets = computed(() => [
   { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
-  ...(fiche.value?.type === 'initiative' ? [{ cle: 'qualification', libelle: t('fiche.onglet.qualification') }, { cle: 'lots', libelle: t('fiche.onglet.lots'), compteur: Array.isArray(fiche.value.brut['lots']) ? fiche.value.brut['lots'].length : 0 }, { cle: 'planning', libelle: t('fiche.onglet.planning') }, { cle: 'validation', libelle: t('fiche.onglet.validation') }, { cle: 'schemas', libelle: t('fiche.onglet.schemas') }, { cle: 'decisions', libelle: t('fiche.onglet.decisions') }] : []),
+  ...(fiche.value?.type === 'initiative' ? [{ cle: 'qualification', libelle: t('fiche.onglet.qualification') }, { cle: 'lots', libelle: t('fiche.onglet.lots'), compteur: Array.isArray(fiche.value.brut['lots']) ? fiche.value.brut['lots'].length : 0 }, { cle: 'planning', libelle: t('fiche.onglet.planning') }, { cle: 'gouvernance', libelle: t('fiche.onglet.gouvernance') }, { cle: 'schemas', libelle: t('fiche.onglet.schemas') }, { cle: 'decisions', libelle: t('fiche.onglet.decisions') }] : []),
   ...(fiche.value?.type === 'scenario' ? [{ cle: 'placements', libelle: t('fiche.onglet.placements'), compteur: Array.isArray(fiche.value.brut['placements']) ? fiche.value.brut['placements'].length : 0 }] : []),
   ...(fiche.value?.type === 'instance' ? [{ cle: 'seance', libelle: t('fiche.onglet.seance') }] : []),
   ...(fiche.value?.type === 'decision' ? [{ cle: 'decisions', libelle: t('fiche.onglet.decisions'), compteur: (Array.isArray(fiche.value.brut['taches']) ? (fiche.value.brut['taches'] as { statut: string }[]).filter((x) => x.statut === 'todo').length : 0) }] : []),
@@ -145,14 +146,15 @@ const type = computed(() => typeDeId(id.value))
           @annule="edition = false"
           @enregistre="edition = false; charger()"
         />
+        <ScoreCardInitiative
+          v-if="!edition && fiche.type === 'initiative'"
+          :fiche="fiche"
+          @ouvrir="onglet = $event"
+        />
         <AlertesRattachement
           v-if="!edition && fiche.type === 'initiative'"
           :id="fiche.id"
           :empreinte="fiche.empreinte ?? undefined"
-        />
-        <SectionDependances
-          v-if="!edition && fiche.type === 'initiative'"
-          :id="fiche.id"
         />
         <AlertesDecision
           v-if="!edition && fiche.type === 'decision'"
@@ -191,10 +193,9 @@ const type = computed(() => typeDeId(id.value))
         >
           <Markdown :source="fiche.corps" />
         </Carte>
-        <CarteContexteC1
+        <CarteValeur
           v-if="!edition && fiche.type === 'initiative'"
-          :id="fiche.id"
-          @ouvrir="onglet = 'schemas'"
+          :valeur="fiche.brut['valeur'] as never"
         />
         <EnfantsCapacite
           v-if="!edition && enfantsVisibles && parentCapacite"
@@ -242,7 +243,7 @@ const type = computed(() => typeDeId(id.value))
         @change="charger"
       />
       <OngletValidation
-        v-else-if="onglet === 'validation' && fiche.type === 'initiative'"
+        v-else-if="onglet === 'gouvernance' && fiche.type === 'initiative'"
         :id="fiche.id"
       />
       <PanneauScenario

@@ -5,12 +5,14 @@ import Carte from '~/components/socle/Carte.vue'
 import Pill from '~/components/socle/Pill.vue'
 import AlertesValidation from './AlertesValidation.vue'
 import CartePorte from './CartePorte.vue'
+import MeteoGouvernance from './MeteoGouvernance.vue'
 import ParcoursValidation from './ParcoursValidation.vue'
 import { lireErreurApi } from '~/utils/actions'
+import { syntheseGouvernance } from '~/utils/gouvernance'
 import type { ValidationApi } from '~/utils/validation'
 
 /**
- * Onglet « Validation » de la fiche d'une initiative (maquette 10) : parcours, une carte par porte (attendus, score indicatif,
+ * Onglet « Gouvernance » de la fiche d'une initiative (maquette 10) : parcours, une carte par porte (attendus, score indicatif,
  * décision, avis de la design authority), alertes et complexité. Tout est calculé par le serveur ; rien ne bloque. Sans l'extension
  * Capacité, aucune notion de charge n'est affichée. Les gestes ne sont proposés que si le serveur annonce l'initiative modifiable.
  */
@@ -39,6 +41,7 @@ const charger = async (): Promise<void> => {
 onMounted(charger)
 watch(() => props.id, () => { etat.value = 'chargement'; void charger() })
 
+const gouvernance = computed(() => (donnees.value === undefined ? undefined : syntheseGouvernance(donnees.value, new Date().toISOString().slice(0, 10))))
 const architecte = computed(() => session.aRole('architecte'))
 
 const ecrire = async (commande: string, corps: Record<string, unknown>): Promise<unknown> => {
@@ -101,6 +104,10 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
     v-else
     class="validation"
   >
+    <MeteoGouvernance
+      v-if="gouvernance"
+      :synthese="gouvernance"
+    />
     <div class="entete">
       <Pill
         :libelle="t(`validation.cycle.${donnees.validation}`)"
