@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Colonne } from '~/components/socle/Tableau.vue'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
+import ColonnesCartes, { type ColonneListe } from '~/components/socle/ColonnesCartes.vue'
 import CelluleChamp from '~/components/socle/CelluleChamp.vue'
 import FiltresAccordeon from '~/components/socle/FiltresAccordeon.vue'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
@@ -106,6 +107,28 @@ const donnees = computed(() =>
     ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [c.cle, formater({ ...c, valeur: l.extrait[c.cle] ?? undefined })])),
   })),
 )
+const vue = ref<'colonnes' | 'tableau'>('colonnes')
+const groupeActif = computed(() => (config.value?.groupePar !== undefined && vue.value === 'colonnes' ? config.value.groupePar : undefined))
+/** Colonnes de cartes : une par valeur du filtre du champ de regroupement (même vides), plus « Autres » pour une valeur hors liste. */
+const colonnesCartes = computed<readonly ColonneListe[]>(() => {
+  const g = config.value?.groupePar
+  const f = (config.value?.filtres ?? []).find((x) => x.cle === g)
+  if (g === undefined || f === undefined) return []
+  const options = optionsFiltre(f)
+  const reperesDe = (l: (typeof donnees.value)[number]): { libelle: string; valeur: string }[] =>
+    [...(config.value?.colonnes ?? []), ...(props.supplements?.colonnes ?? [])]
+      .filter((c) => c.cle !== g)
+      .flatMap((c) => {
+        const valeur = String((l as Record<string, unknown>)[c.cle] ?? '')
+        return valeur === '' ? [] : [{ libelle: t(`fiche.champ.${c.cle}`, c.cle), valeur }]
+      })
+  const carte = (l: (typeof donnees.value)[number]) => ({ id: l.id, titre: l.titre, type: l.type, statut: l.statut, atteignables: l.atteignables, reperes: reperesDe(l) })
+  const brut = (l: (typeof donnees.value)[number]): unknown => (l as Record<string, unknown>)[`brut_${g}`]
+  const connues = new Set(options.map((o) => o.valeur))
+  const colonnes = options.map((o) => ({ cle: o.valeur, libelle: o.libelle, cartes: donnees.value.filter((l) => brut(l) === o.valeur).map(carte) }))
+  const autres = donnees.value.filter((l) => !connues.has(String(brut(l) ?? '')))
+  return autres.length === 0 ? colonnes : [...colonnes, { cle: '_autres', libelle: t('liste.colonne_autre'), cartes: autres.map(carte) }]
+})
 const ouvrir = async (l: Readonly<Record<string, unknown>>): Promise<void> => {
   await navigateTo(lienFiche(String(l['id'])))
 }
@@ -171,6 +194,27 @@ const cree = async (resultat: unknown): Promise<void> => {
           >
         </label>
       </FiltresAccordeon>
+      <div
+        v-if="config.groupePar"
+        class="bascule"
+        role="group"
+        :aria-label="t('liste.vue.etiquette')"
+      >
+        <button
+          type="button"
+          :aria-pressed="vue === 'colonnes'"
+          @click="vue = 'colonnes'"
+        >
+          {{ t('liste.vue.colonnes') }}
+        </button>
+        <button
+          type="button"
+          :aria-pressed="vue === 'tableau'"
+          @click="vue = 'tableau'"
+        >
+          {{ t('liste.vue.tableau') }}
+        </button>
+      </div>
       <BoutonPlus
         v-if="creation"
         :libelle="t(`action.titre.${creation.cle}`)"
@@ -181,6 +225,11 @@ const cree = async (resultat: unknown): Promise<void> => {
     <Erreur
       v-else-if="etat === 'erreur'"
       @reessayer="charger"
+    />
+    <ColonnesCartes
+      v-else-if="groupeActif"
+      :colonnes="colonnesCartes"
+      @change="charger(true)"
     />
     <Tableau
       v-else
@@ -248,6 +297,9 @@ const cree = async (resultat: unknown): Promise<void> => {
 </template>
 
 <style scoped>
+.bascule { display: inline-flex; margin-left: auto; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); overflow: hidden; }
+.bascule button { font: inherit; padding: 0.3rem 0.8rem; border: 0; background: var(--surface); color: var(--texte); cursor: pointer; }
+.bascule button[aria-pressed='true'] { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .barre { display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1rem; }
 .legende { display: block; margin-bottom: 0.35rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
 select, input[type='search'] { width: 100%; font: inherit; padding: 0.4rem 0.65rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }

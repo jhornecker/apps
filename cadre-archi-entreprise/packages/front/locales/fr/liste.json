@@ -11,5 +11,12 @@
     "origine": "Toutes les origines",
     "typeDecision": "Tous les types de décision",
     "typeInstance": "Toutes les instances"
-  }
+  },
+  "vue": {
+    "etiquette": "Affichage",
+    "colonnes": "Colonnes",
+    "tableau": "Tableau"
+  },
+  "colonne_vide": "Aucun élément",
+  "colonne_autre": "Autres"
 }
