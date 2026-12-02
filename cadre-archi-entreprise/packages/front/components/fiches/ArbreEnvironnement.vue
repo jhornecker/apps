@@ -109,7 +109,7 @@ const lier = async (b: BrancheConfig, cible: string, choix: string): Promise<voi
   try {
     await api.ecrire('commandes/gererLien', 'POST', { id: props.fiche.id, action: 'ajouter', lien: { type: b.lien, cible, [b.attribut]: choix } })
     emit('change')
-    await chercher()
+    fermerAjout()
   } catch (e) {
     echec(e)
   } finally {
@@ -142,8 +142,8 @@ const creer = async (b: BrancheConfig): Promise<void> => {
     if (b.lien !== undefined && b.attribut !== undefined && premier !== undefined) {
       await api.ecrire('commandes/gererLien', 'POST', { id: props.fiche.id, action: 'ajouter', lien: { type: b.lien, cible: cree.id, [b.attribut]: premier } })
     }
-    creation.value = ''
     emit('change')
+    fermerAjout()
   } catch (e) {
     echec(e)
   } finally {
