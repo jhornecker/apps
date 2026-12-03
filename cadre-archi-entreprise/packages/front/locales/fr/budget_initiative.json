@@ -1,0 +1,58 @@
+{
+  "onglet": "Budget",
+  "erreur_titre": "Le budget de l'initiative n'a pas pu être lu.",
+  "erreur_texte": "Réessayez dans un instant ; le reste de la fiche n'est pas affecté.",
+  "trimestre_fiscal": "T{rang} FY{fy}",
+  "exercice": "FY{exercice}",
+  "exercices": "Exercice affiché",
+  "non_chiffre": "–",
+  "estime": "Estimé",
+  "estime_aide": "Le build n'est pas saisi : le coût est estimé (charge × coût moyen du j·h).",
+  "vide": {
+    "titre": "Aucun chiffrage",
+    "texte": "Cette initiative n'a ni build saisi ni charge : le budget apparaît dès qu'un coût ou une charge est renseigné."
+  },
+  "bandeau": {
+    "etiquette": "Récapitulatif du budget",
+    "capex": "Capex · build",
+    "capex_note": "réparti sur la période",
+    "capex_estime": "estimé · charge × coût moyen",
+    "opex": "Opex · run annuel",
+    "opex_valeur": "{montant}/an",
+    "opex_note": "dès {trimestre} · {montant} sur {exercice}",
+    "opex_note_sans_periode": "période non placée",
+    "charge": "Charge",
+    "charge_valeur": "{charge} j·h",
+    "charge_note": "coût moyen {cout} €/j·h",
+    "trois_ans": "Coût sur 3 ans",
+    "trois_ans_note": "capex + 3 × opex",
+    "part": "Part de l'enveloppe capex {portefeuille}",
+    "part_valeur": "{part} %",
+    "part_note": "sur {enveloppe} {exercice}",
+    "part_absente": "Aucune enveloppe capex saisie pour {exercice}"
+  },
+  "planning": {
+    "titre": "Planning des lots · charge et capex",
+    "etiquette": "Planning des lots avec charge et capex",
+    "lot": "Lot",
+    "source_souhaite": "Aucun scénario élu : la période vient du trimestre souhaité de l'initiative, les lots ne sont pas placés.",
+    "aucun_lot_place": "Aucun lot n'est placé dans un scénario élu.",
+    "barre": "{titre} : {charge} j·h, {cout}"
+  },
+  "lots": {
+    "titre": "Lots · charge et coût",
+    "lot": "Lot",
+    "periode": "Période",
+    "charge": "Charge",
+    "cout": "Coût",
+    "charge_valeur": "{charge} j·h",
+    "aucun": "Cette initiative n'a pas de lot.",
+    "total": "Total {id} · capex",
+    "opex": "Opex · run annuel (dès {trimestre})",
+    "opex_sans_date": "Opex · run annuel",
+    "periode_valeur": "{debut} → {fin}",
+    "ecart": "La somme des lots ({somme}) diffère du build ({build}) : écart de {ecart}.",
+    "non_chiffres": "{n} lot(s) sans charge ne sont pas valorisés.",
+    "note": "Le coût d'un lot se calcule à partir de sa charge au coût moyen de l'initiative ; la somme des lots égale le capex. Le revex (structure) n'est pas rattaché à l'initiative."
+  }
+}
