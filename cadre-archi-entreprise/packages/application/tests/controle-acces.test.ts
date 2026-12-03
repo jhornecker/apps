@@ -34,7 +34,7 @@ import {
   cloreRevue, gererActionRevue, redigerCompteRendu, gererTacheAdr, changerStatut, deciderAdr, desinscrireAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, soumettreDecision, proposerOrdreDuJour, redigerBrouillonDecision, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
-import { lireVueCapacitaire, lireBudgetBrouillon, lireBudgetInitiative, lireBudgetRoadmap, lireCapacitaireRoadmap, lireCapacitaireSquads, lireTransverse, definirSurchargeTransverse, retirerSurchargeTransverse, exporterCapacite, previsualiserImportCapacite, appliquerImportCapacite, EcrivainClasseurMemoire, lireLissage, proposerPlacementLisse, proposerDecisionLissage, lireParametresCapacite, lireCapacite, comparerCapacite, definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario, definirParametrageBudget, lireParametrageBudget, definirPriorite, noterWsjf, lirePriorisation, enregistrerBrouillonPriorisation, validerBrouillonPriorisation, proposerClassement, redigerPriorisation } from '../src/index.ts'
+import { lireVueCapacitaire, lireBudgetBrouillon, lireBudgetInitiative, lireBudgetRoadmap, lireCapacitaireRoadmap, lireCapacitaireSquads, lireTransverse, definirSurchargeTransverse, retirerSurchargeTransverse, exporterCapacite, previsualiserImportCapacite, appliquerImportCapacite, EcrivainClasseurMemoire, lireLissage, proposerPlacementLisse, proposerDecisionLissage, lireParametresCapacite, lireCapacite, comparerCapacite, definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario, definirParametrageBudget, lireParametrageBudget, definirPriorite, definirDemarrage, noterWsjf, lirePriorisation, enregistrerBrouillonPriorisation, validerBrouillonPriorisation, proposerClassement, redigerPriorisation } from '../src/index.ts'
 
 const ID = gap().id as ObjetId
 
@@ -230,6 +230,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   alertesInitiative: async (i, j) => alertesInitiative(await base(i, j))({ id: INI }),
   lireAgenda: async (i, j) => lireAgenda(await base(i, j))(),
   definirPriorite: async (i, j) => definirPriorite(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, priorite: 'p2' }),
+  definirDemarrage: async (i, j) => definirDemarrage(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ ids: [INI], demarrage: 'T2' }),
   noterWsjf: async (i, j) => noterWsjf(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, wsjf: { valeurMetier: 5, urgence: 3, reductionRisque: 2, taille: 3 } }),
   lirePriorisation: async (i, j) => lirePriorisation(await base(i, j))({ portefeuille: 'digital' }),
   enregistrerBrouillonPriorisation: async (i, j) => enregistrerBrouillonPriorisation(await avec(i, j, objets.initiative({ portefeuille: 'digital' })))({ portefeuille: 'digital', ordre: [INI] }),

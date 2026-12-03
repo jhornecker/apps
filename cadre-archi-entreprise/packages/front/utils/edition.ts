@@ -1,6 +1,7 @@
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import type { ChampForm } from '~/utils/actions'
 import type { ObjetApi } from '~/utils/fiches/types'
+import { OPTIONS_DEMARRAGE } from '~/utils/demarrage'
 
 /**
  * Formulaire de modification des fiches. Le serveur dit **quels champs** sont modifiables pour cet utilisateur et cet état
@@ -183,6 +184,7 @@ export type PastilleModifiable = {
   ecrire: (objet: ObjetApi, valeur: string, empreinte: string | null) => { commande: string; corps: Record<string, unknown> }
 }
 
+const PRIORITES = ['p1', 'p2', 'p3'] as const
 const CLASSEMENTS = ['cible', 'transitoire', 'tactique', 'hors_trajectoire'] as const
 
 /**
@@ -195,6 +197,13 @@ export const pastilleModifiable = (type: TypeObjet, cle: string, modifiable: rea
     return architecte && modifiable.length > 0
       ? { options: CLASSEMENTS, espace: 'classement', ecrire: (o, valeur) => ({ commande: 'classerInitiative', corps: { id: o.id, classement: valeur } }) }
       : undefined
+  }
+  // UX-E03-F08 : priorité et démarrage se décident sur place par leur commande dédiée (le serveur annonce `priorite` et `demarrage` modifiables).
+  if (type === 'initiative' && cle === 'priorite') {
+    return modifiable.includes('priorite') ? { options: PRIORITES, espace: 'priorite_initiative', ecrire: (o, valeur) => ({ commande: 'definirPriorite', corps: { id: o.id, priorite: valeur } }) } : undefined
+  }
+  if (type === 'initiative' && cle === 'demarrage') {
+    return modifiable.includes('demarrage') ? { options: OPTIONS_DEMARRAGE, espace: 'demarrage', ecrire: (o, valeur) => ({ commande: 'definirDemarrage', corps: { ids: [o.id], demarrage: valeur } }) } : undefined
   }
   const d = CHAMPS_EDITION[type].find((c) => c.cle === cle && c.kind === 'choix' && c.options !== undefined)
   if (d === undefined || !modifiable.includes(racineDe(d))) return undefined

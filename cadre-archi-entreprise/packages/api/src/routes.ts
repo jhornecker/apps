@@ -15,7 +15,7 @@ import {
   ComparablesProposes, ContenuSchema, Disposition, Jurisprudence, FournisseurTranscription, Transcription, PropositionsRevue, TacheProposee, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
   ok, VueSante, VueLicence,
   TYPES_LIEN,
-  Priorite, Wsjf, CodeParametre, ClicheId, MATURITES_CHIFFRAGE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, CmpId, SelectionPortefeuille, DateSouhaitee, LienLot, LotIniId, StatutLot, ScnId, StatutScenario, Trimestre, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance, CodePorte, IssuePorte, AvisArchitecture, StatutAttendu, QualificationAdherence, SquadScenario, TailleMacro, ChargeJh, DevParTrimestre, Confiance, AccompagnementPct,
+  Priorite, Wsjf, Demarrage, DemarrageSaisi, CodeParametre, ClicheId, MATURITES_CHIFFRAGE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, CmpId, SelectionPortefeuille, DateSouhaitee, LienLot, LotIniId, StatutLot, ScnId, StatutScenario, Trimestre, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance, CodePorte, IssuePorte, AvisArchitecture, StatutAttendu, QualificationAdherence, SquadScenario, TailleMacro, ChargeJh, DevParTrimestre, Confiance, AccompagnementPct,
 } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -142,6 +142,10 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   // Priorisation (L4-E05) : le rang n'a aucune route d'écriture (il ne change que par une décision acceptée)
   commande(serveur, deps, 'definirPriorite', strict({ id: IniId, priorite: Priorite }), sortieObjet, (c, e) => c.definirPriorite(e))
   commande(serveur, deps, 'noterWsjf', strict({ id: IniId, wsjf: Wsjf.nullable() }), sortieObjet, (c, e) => c.noterWsjf(e))
+  // Démarrage décidé (UX-E03-F08) : une ou plusieurs initiatives ; chaque issue est rendue (modifiée, inchangée, refusée avec son motif)
+  commande(serveur, deps, 'definirDemarrage', strict({ ids: z.array(IniId).min(1).max(500), demarrage: DemarrageSaisi.nullable() }), z.object({
+    resultats: z.array(z.object({ id: IniId, issue: z.enum(['modifiee', 'inchangee', 'refusee']), code: z.enum(['role_insuffisant', 'objet_introuvable', 'initiative_demarree', 'ecriture']).nullable(), avant: Demarrage.nullable() })),
+  }), (c, e) => c.definirDemarrage(e))
   const classement = { portefeuille: CodeParametre, ordre: z.array(IniId).min(1).max(500), declasses: optionnel(z.array(z.strictObject({ id: IniId, priorite: z.enum(['p2', 'p3']) })).max(500)) }
   commande(serveur, deps, 'enregistrerBrouillonPriorisation', strict(classement), sortieObjet, (c, e) => c.enregistrerBrouillonPriorisation(e))
   commande(serveur, deps, 'validerBrouillonPriorisation', strict({ id: DecisionId, motif: optionnel(z.string().max(4000)) }), sortieObjet, (c, e) => c.validerBrouillonPriorisation(e))

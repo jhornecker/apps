@@ -14,6 +14,8 @@ export type Colonne = {
   filtre?: boolean
   /** Texte affiché pour la ligne (libellé traduit d'un statut…) : le tri et le filtre portent dessus, pas sur le code brut. */
   texte?: (ligne: Ligne) => string
+  /** Valeur de tri (nombre, rang chronologique…) quand le texte affiché ne se trie pas comme la donnée ; `null` : en bas, quel que soit le sens. */
+  valeurTri?: (ligne: Ligne) => string | number | null
 }
 const props = defineProps<{
   colonnes: readonly Colonne[]
@@ -24,21 +26,32 @@ const props = defineProps<{
   ouvrable?: boolean
   /** Tri initial. */
   triInitial?: { cle: string; sens: Sens }
+  /** Cases à cocher (UX-E03-F08) : `selection` porte les valeurs de `cleLigne` cochées ; les libellés sont fournis par l'appelant (aucun texte ici). */
+  selectionnable?: boolean
+  selection?: readonly string[]
+  etiquetteTout?: string
+  etiquetteLigne?: (ligne: Ligne) => string
 }>()
-const emit = defineEmits<{ ouvrir: [ligne: Ligne] }>()
+const emit = defineEmits<{ ouvrir: [ligne: Ligne]; 'update:selection': [ids: string[]] }>()
 const { t } = useI18n()
 
 const tri = ref<{ cle: string; sens: Sens } | undefined>(props.triInitial)
 const filtre = ref('')
 const clesFiltre = computed(() => props.colonnes.filter((c) => c.filtre !== false).map((c) => c.cle))
 const LIGNE = '__ligne'
+const cleTri = (cle: string): string => `__tri:${cle}`
+const colonneTri = (cle: string): string => (props.colonnes.find((c) => c.cle === cle)?.valeurTri ? cleTri(cle) : cle)
 /** Lignes préparées : chaque colonne porte sa valeur d'affichage, sur laquelle on trie et on filtre. */
 const preparees = computed(() =>
-  props.lignes.map((l) => ({ ...Object.fromEntries(props.colonnes.map((c) => [c.cle, c.texte ? c.texte(l) : l[c.cle]])), [LIGNE]: l })),
+  props.lignes.map((l) => ({
+    ...Object.fromEntries(props.colonnes.map((c) => [c.cle, c.texte ? c.texte(l) : l[c.cle]])),
+    ...Object.fromEntries(props.colonnes.filter((c) => c.valeurTri).map((c) => [cleTri(c.cle), c.valeurTri?.(l) ?? null])),
+    [LIGNE]: l,
+  })),
 )
 const affichees = computed(() => {
   const filtrees = filtrerLignes(preparees.value, filtre.value, clesFiltre.value)
-  const triees = tri.value ? trierLignes(filtrees, tri.value.cle, tri.value.sens) : filtrees
+  const triees = tri.value ? trierLignes(filtrees, colonneTri(tri.value.cle), tri.value.sens) : filtrees
   return triees.map((p) => p[LIGNE] as Ligne)
 })
 /** Un clic ou une touche sur un lien, un bouton ou un champ de la ligne reste à cet élément : la ligne ne s'ouvre pas en plus. */
@@ -46,6 +59,19 @@ const ouvrirLigne = (e: Event, l: Ligne): void => {
   if ((e.target as HTMLElement | null)?.closest('a, button, input, select, textarea')) return
   if (e instanceof KeyboardEvent && e.key === ' ') e.preventDefault()
   emit('ouvrir', l)
+}
+const cochees = computed(() => new Set(props.selection ?? []))
+const idDe = (l: Ligne): string => String(l[props.cleLigne])
+const toutCoche = computed(() => affichees.value.length > 0 && affichees.value.every((l) => cochees.value.has(idDe(l))))
+const basculerLigne = (l: Ligne, coche: boolean): void => {
+  const reste = (props.selection ?? []).filter((x) => x !== idDe(l))
+  emit('update:selection', coche ? [...reste, idDe(l)] : reste)
+}
+/** Tout cocher ne touche que les lignes affichées (filtre actif) ; les cochées hors filtre restent cochées. */
+const basculerTout = (coche: boolean): void => {
+  const visibles = new Set(affichees.value.map(idDe))
+  const reste = (props.selection ?? []).filter((x) => !visibles.has(x))
+  emit('update:selection', coche ? [...reste, ...visibles] : reste)
 }
 const trier = (c: Colonne): void => {
   if (c.tri === false) return
@@ -77,6 +103,18 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
     <table>
       <thead>
         <tr>
+          <th
+            v-if="selectionnable"
+            scope="col"
+            class="case"
+          >
+            <input
+              type="checkbox"
+              :checked="toutCoche"
+              :aria-label="etiquetteTout"
+              @change="basculerTout(($event.target as HTMLInputElement).checked)"
+            >
+          </th>
           <th
             v-for="c in colonnes"
             :key="c.cle"
@@ -112,6 +150,17 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
           @keydown.enter="ouvrirLigne($event, l)"
           @keydown.space="ouvrirLigne($event, l)"
         >
+          <td
+            v-if="selectionnable"
+            class="case"
+          >
+            <input
+              type="checkbox"
+              :checked="cochees.has(idDe(l))"
+              :aria-label="etiquetteLigne?.(l)"
+              @change="basculerLigne(l, ($event.target as HTMLInputElement).checked)"
+            >
+          </td>
           <td
             v-for="c in colonnes"
             :key="c.cle"
@@ -216,4 +265,5 @@ td {
 .ligne:hover td:first-child,
 .ligne:focus-visible td:first-child { box-shadow: inset 3px 0 0 var(--couleur-accent); }
 .ligne[tabindex] { cursor: pointer; }
+.case { width: 1%; padding-right: 0; }
 </style>

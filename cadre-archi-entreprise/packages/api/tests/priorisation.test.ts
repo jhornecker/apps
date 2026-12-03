@@ -106,3 +106,19 @@ describe('priorisation (L4-E05) : de la priorité au rang décidé', () => {
     expect(m.initiatives.map((i: { id: string }) => i.id)).toEqual(['INI-001', 'INI-002', 'INI-003'])
   })
 })
+
+describe('démarrage décidé (UX-E03-F08)', () => {
+  it('décide le démarrage de plusieurs initiatives et le montre dans la liste', async () => {
+    await jeu()
+    const r = await post('definirDemarrage', { ids: ['INI-001', 'INI-002'], demarrage: 'T2' })
+    expect(r.statusCode).toBe(200)
+    expect(r.json().resultats.map((x: { issue: string }) => x.issue)).toEqual(['modifiee', 'modifiee'])
+    const liste = await get('/objets?type=initiative')
+    expect(liste.json().find((l: { id: string }) => l.id === 'INI-001').extrait.demarrage).toBe('2026-T2')
+  })
+  it('refuse une valeur invalide et un lecteur', async () => {
+    await jeu()
+    expect((await post('definirDemarrage', { ids: ['INI-001'], demarrage: 'T9' })).statusCode).toBe(400)
+    expect((await post('definirDemarrage', { ids: ['INI-001'], demarrage: 'T1' }, 'lecteur')).statusCode).toBe(403)
+  })
+})

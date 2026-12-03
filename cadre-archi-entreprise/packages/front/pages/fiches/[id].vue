@@ -26,7 +26,13 @@ const api = useApi()
 const id = computed(() => String(route.params['id']))
 const etat = ref<'chargement' | 'introuvable' | 'refuse' | 'erreur' | 'pret'>('chargement')
 const fiche = ref<FicheVue | undefined>(undefined)
-const onglet = ref('synthese')
+/** Onglet ouvert à l'arrivée : `?onglet=budget` (lien de la liste des initiatives, UX-E03-F08) ; sans onglet connu, la synthèse. */
+const ONGLETS_DIRECTS = ['synthese', 'budget', 'planning', 'lots']
+const ongletDemande = (): string => {
+  const q = route.query['onglet']
+  return typeof q === 'string' && ONGLETS_DIRECTS.includes(q) ? q : 'synthese'
+}
+const onglet = ref(ongletDemande())
 /** Mode modification : la synthèse passe en saisie, seuls les champs modifiables pour cet utilisateur sont éditables. */
 const edition = ref(false)
 const formater = useFormatChamp()
@@ -68,7 +74,7 @@ const charger = async (): Promise<void> => {
 onMounted(charger)
 watch(id, () => {
   etat.value = 'chargement'
-  onglet.value = 'synthese'
+  onglet.value = ongletDemande()
   edition.value = false
   void charger()
 })

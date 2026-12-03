@@ -167,6 +167,13 @@
     "gap": "Gap commun",
     "categorie": "Même catégorie"
   },
+  "demarrage": {
+    "T1": "T1",
+    "T2": "T2",
+    "T3": "T3",
+    "T4": "T4",
+    "annee_suivante": "Année suivante"
+  },
   "priorite_initiative": {
     "p1": "P1",
     "p2": "P2",

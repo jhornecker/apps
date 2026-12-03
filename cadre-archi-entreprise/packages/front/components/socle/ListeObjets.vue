@@ -7,13 +7,16 @@ import ColonnesCartes, { type ColonneListe } from '~/components/socle/ColonnesCa
 import CelluleChamp from '~/components/socle/CelluleChamp.vue'
 import FiltresAccordeon from '~/components/socle/FiltresAccordeon.vue'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
+import BarreDemarrage from '~/components/initiatives/BarreDemarrage.vue'
 import PastilleOrigine from '~/components/socle/PastilleOrigine.vue'
 import { messages } from '~/i18n/messages'
 import { creationVisible } from '~/utils/actions'
 import { formaterChamp } from '~/utils/fiches/format'
 import type { ChampVue, ResumeApi } from '~/utils/fiches/types'
 import { lienFiche } from '~/utils/ids'
-import { LISTES, type FiltreListe } from '~/utils/listes'
+import { LISTES, type ColonneConfig, type FiltreListe } from '~/utils/listes'
+import { formaterMontant } from '~/utils/budget'
+import { cleTriDemarrage, cleTriPriorite } from '~/utils/demarrage'
 
 /** Liste d'une rubrique, pilotée par `utils/listes.ts` : filtres, tableau triable, création, ouverture de la fiche. */
 type Ligne = ResumeApi & { extrait: Record<string, string | number | null> }
@@ -31,6 +34,11 @@ const { parametrage, charger: chargerParametrage, libelle: libellePortefeuille }
 const { actives: extensions } = useExtensions()
 
 const config = computed(() => LISTES[props.rubrique])
+/** Colonnes affichées : celles d'une extension inactive n'ont aucune trace (UX-E03-F08). */
+const colonnesConfig = computed<readonly ColonneConfig[]>(() => (config.value?.colonnes ?? []).filter((c) => c.extension === undefined || extensions.value.includes(c.extension)))
+const selection = ref<string[]>([])
+/** Cases à cocher et barre « Démarrer à… » : seulement si le serveur annonce le démarrage modifiable pour au moins une ligne. */
+const peutDemarrer = computed(() => config.value?.selection === true && lignes.value.some((l) => ((l as { modifiable?: readonly string[] }).modifiable ?? []).includes('demarrage')))
 const lignes = ref<readonly Ligne[]>([])
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 /** Chaque filtre démarre à « tous » (valeur vide) : l'option « Toutes les … » est sélectionnée d'emblée. */
@@ -85,13 +93,40 @@ const optionsFiltre = (f: FiltreListe): readonly { valeur: string; libelle: stri
 /** Filtres actifs : le statut et chaque filtre renseigné (ce que montre le compteur de l'accordéon). */
 const nbFiltres = computed(() => (statut.value === '' ? 0 : 1) + Object.values(filtres.value).filter((v) => String(v ?? '').trim() !== '').length)
 const parametree = (cle: string): boolean => cle === 'portefeuille' || cle === 'origine'
+const anneeCourante = new Date().getFullYear()
+/** Tri sur chaque colonne, selon la donnée (rang de priorité, chronologie, montant) et non le texte affiché ; « non chiffré » toujours en bas. */
+const valeurTri = (c: ColonneConfig): Colonne['valeurTri'] => {
+  // `objet` porte l'extrait de la ligne (voir `donnees`).
+  const extrait = (l: Readonly<Record<string, unknown>>): Record<string, string | number | null | undefined> => l['objet'] as Record<string, string | number | null | undefined>
+  switch (c.cellule) {
+    case 'priorite':
+      return (l) => cleTriPriorite(extrait(l)['priorite'], extrait(l)['rang'])
+    case 'demarrage':
+      return (l) => cleTriDemarrage(extrait(l)['demarrage'], anneeCourante)
+    case 'charge':
+      return (l) => extrait(l)['chargeJh'] ?? null
+    case 'budget':
+      return (l) => extrait(l)['budgetBuild'] ?? null
+    default:
+      return undefined
+  }
+}
 const colonnes = computed<Colonne[]>(() => [
   { cle: 'id', libelle: t('fiche.champ.id') },
   { cle: 'titre', libelle: t('fiche.champ.titre') },
-  ...(config.value?.colonnes ?? []).map((c) => ({ cle: c.cle, libelle: t(`fiche.champ.${c.cle}`) })),
+  ...colonnesConfig.value.map((c) => ({ cle: c.cle, libelle: t(c.libelle ?? `fiche.champ.${c.cle}`), valeurTri: valeurTri(c) })),
   ...(props.supplements?.colonnes ?? []),
   { cle: 'statutTexte', libelle: t('fiche.champ.statut') },
 ])
+/** « non chiffré » (jamais 0) pour la charge et le budget ; le reste suit le format de la colonne. */
+const texteCellule = (c: ColonneConfig, extrait: Ligne['extrait']): string => {
+  if (c.cellule === 'charge') return extrait['chargeJh'] == null ? t('liste.initiatives.non_chiffre') : t('liste.initiatives.charge_jh', { n: nombre(Number(extrait['chargeJh'])) })
+  if (c.cellule === 'budget') {
+    const devise = String(extrait['budgetDevise'] ?? 'EUR')
+    return extrait['budgetBuild'] == null || extrait['budgetRun'] == null ? t('liste.initiatives.non_chiffre') : t('liste.initiatives.budget', { build: formaterMontant(Number(extrait['budgetBuild']), devise), run: formaterMontant(Number(extrait['budgetRun']), devise) })
+  }
+  return formater({ ...c, valeur: extrait[c.cle] ?? undefined })
+}
 const donnees = computed(() =>
   lignes.value.map((l) => ({
     id: l.id,
@@ -102,9 +137,9 @@ const donnees = computed(() =>
     atteignables: l.statutsAtteignables ?? [],
     modifiable: l.modifiable ?? [],
     objet: { id: l.id, type: l.type, titre: l.titre, statut: l.statut, ...l.extrait },
-    ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [`brut_${c.cle}`, l.extrait[c.cle] ?? null])),
+    ...Object.fromEntries(colonnesConfig.value.map((c) => [`brut_${c.cle}`, l.extrait[c.cle] ?? null])),
     ...Object.fromEntries((props.supplements?.colonnes ?? []).map((c) => [c.cle, props.supplements?.valeurs[l.id]?.[c.cle] ?? ''])),
-    ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [c.cle, formater({ ...c, valeur: l.extrait[c.cle] ?? undefined })])),
+    ...Object.fromEntries(colonnesConfig.value.map((c) => [c.cle, texteCellule(c, l.extrait)])),
   })),
 )
 const vue = ref<'colonnes' | 'tableau'>('colonnes')
@@ -116,7 +151,7 @@ const colonnesCartes = computed<readonly ColonneListe[]>(() => {
   if (g === undefined || f === undefined) return []
   const options = optionsFiltre(f)
   const reperesDe = (l: (typeof donnees.value)[number]): { libelle: string; valeur: string }[] =>
-    [...(config.value?.colonnes ?? []), ...(props.supplements?.colonnes ?? [])]
+    [...colonnesConfig.value, ...(props.supplements?.colonnes ?? [])]
       .filter((c) => c.cle !== g)
       .flatMap((c) => {
         const valeur = String((l as Record<string, unknown>)[c.cle] ?? '')
@@ -231,62 +266,81 @@ const cree = async (resultat: unknown): Promise<void> => {
       :colonnes="colonnesCartes"
       @change="charger(true)"
     />
-    <Tableau
-      v-else
-      :colonnes="colonnes"
-      :lignes="donnees"
-      cle-ligne="id"
-      filtrable
-      ouvrable
-      @ouvrir="ouvrir"
-    >
-      <template #cell-id="{ valeur }">
-        <IdLink :id="String(valeur)" />
-      </template>
-      <template #cell-titre="{ ligne, valeur }">
-        <CelluleChamp
-          :type="ligne['type'] as never"
-          :objet="ligne['objet'] as never"
-          :modifiable="ligne['modifiable'] as readonly string[]"
-          cle="titre"
-          :libelle="String(valeur ?? '')"
-          :valeur="String(valeur ?? '')"
-          @change="charger(true)"
-        />
-      </template>
-      <template
-        v-for="c in config?.colonnes ?? []"
-        :key="c.cle"
-        #[`cell-${c.cle}`]="{ ligne, valeur }"
+    <template v-else>
+      <Tableau
+        v-model:selection="selection"
+        :colonnes="colonnes"
+        :lignes="donnees"
+        cle-ligne="id"
+        filtrable
+        ouvrable
+        :selectionnable="peutDemarrer"
+        :etiquette-tout="t('liste.initiatives.selection.tout')"
+        :etiquette-ligne="(l) => t('liste.initiatives.selection.ligne', { id: String(l['id']) })"
+        @ouvrir="ouvrir"
       >
-        <PastilleOrigine
-          v-if="c.cle === 'origine' && ligne['brut_origine']"
-          :code="String(ligne['brut_origine'])"
-          :origines="parametrage.origines"
-        />
-        <span v-else-if="parametree(c.cle)">{{ valeur }}</span>
-        <CelluleChamp
-          v-else
-          :type="ligne['type'] as never"
-          :objet="ligne['objet'] as never"
-          :modifiable="ligne['modifiable'] as readonly string[]"
-          :cle="c.cle"
-          :code="c.code"
-          :libelle="String(valeur ?? '')"
-          :valeur="ligne[`brut_${c.cle}`] as never"
-          @change="charger(true)"
-        />
-      </template>
-      <template #cell-statutTexte="{ ligne }">
-        <MenuStatut
-          :id="String(ligne['id'])"
-          :type="ligne['type'] as never"
-          :statut="String(ligne['statut'])"
-          :atteignables="ligne['atteignables'] as readonly string[]"
-          @change="charger(true)"
-        />
-      </template>
-    </Tableau>
+        <template #cell-id="{ valeur }">
+          <IdLink :id="String(valeur)" />
+        </template>
+        <template #cell-titre="{ ligne, valeur }">
+          <CelluleChamp
+            :type="ligne['type'] as never"
+            :objet="ligne['objet'] as never"
+            :modifiable="ligne['modifiable'] as readonly string[]"
+            cle="titre"
+            :libelle="String(valeur ?? '')"
+            :valeur="String(valeur ?? '')"
+            @change="charger(true)"
+          />
+        </template>
+        <template
+          v-for="c in colonnesConfig"
+          :key="c.cle"
+          #[`cell-${c.cle}`]="{ ligne, valeur }"
+        >
+          <PastilleOrigine
+            v-if="c.cle === 'origine' && ligne['brut_origine']"
+            :code="String(ligne['brut_origine'])"
+            :origines="parametrage.origines"
+          />
+          <span v-else-if="parametree(c.cle) || c.cellule === 'lecture'">{{ valeur }}</span>
+          <!-- Charge et budget : affichés, jamais modifiés ici ; on les retouche dans la fiche de l'initiative. -->
+          <NuxtLink
+            v-else-if="c.cellule === 'charge' || c.cellule === 'budget'"
+            :to="`${lienFiche(String(ligne['id']))}?onglet=${c.cellule === 'budget' ? 'budget' : 'synthese'}`"
+            :aria-label="`${t(c.cellule === 'budget' ? 'liste.initiatives.ouvrir_budget' : 'liste.initiatives.ouvrir_charge', { id: String(ligne['id']) })} : ${valeur}`"
+          >
+            {{ valeur }}
+          </NuxtLink>
+          <CelluleChamp
+            v-else
+            :type="ligne['type'] as never"
+            :objet="ligne['objet'] as never"
+            :modifiable="ligne['modifiable'] as readonly string[]"
+            :cle="c.cle"
+            :code="c.code"
+            :libelle="String(valeur ?? '') || (c.cellule === 'demarrage' ? t('socle.cellule.vide') : '')"
+            :valeur="ligne[`brut_${c.cle}`] as never"
+            @change="charger(true)"
+          />
+        </template>
+        <template #cell-statutTexte="{ ligne }">
+          <MenuStatut
+            :id="String(ligne['id'])"
+            :type="ligne['type'] as never"
+            :statut="String(ligne['statut'])"
+            :atteignables="ligne['atteignables'] as readonly string[]"
+            @change="charger(true)"
+          />
+        </template>
+      </Tableau>
+      <BarreDemarrage
+        v-if="peutDemarrer"
+        :ids="selection"
+        @fait="charger(true)"
+        @vider="selection = []"
+      />
+    </template>
     <FormulaireCommande
       v-if="creer && creation"
       :action="creation"

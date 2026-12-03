@@ -6,6 +6,7 @@ import { err, ok, type Result } from './result.ts'
 import type { ErreurMetier } from './erreur.ts'
 import type { DateIso } from './temps.ts'
 import { DateSouhaitee } from './temps.ts'
+import { debutDeDemarrage } from './demarrage.ts'
 
 /** Initiative vue par les scénarios : seuls ces champs comptent. */
 export type InitiativeScenario = {
@@ -13,6 +14,8 @@ export type InitiativeScenario = {
   readonly statut: string
   readonly portefeuille: string | null
   readonly dateSouhaitee: string | null
+  /** Démarrage décidé (UX-E03-F08) : prime sur la date souhaitée quand on place « depuis les souhaits ». */
+  readonly demarrage?: string | null | undefined
   readonly dureeTrimestres?: number | null | undefined
   readonly lots: readonly (Pick<LotInitiative, 'id' | 'statut' | 'titre'> & { readonly dureeTrimestres?: number | null | undefined })[]
 }
@@ -58,9 +61,12 @@ export const placementsParLot = (scenario: Pick<Scenario, 'placements'>): Readon
 /**
  * Création « depuis les dates souhaitées » : chaque lot à placer du portefeuille est posé au trimestre souhaité de son initiative,
  * pour sa taille en trimestres (à défaut un). Une initiative sans date souhaitée (ou d'un format inconnu) reste au bac.
+ * UX-E03-F08 : le **démarrage décidé** prime sur la date souhaitée ; « année suivante » (avec `aujourdhui`) vaut le premier trimestre de
+ * l'année suivante.
  */
-export const placementsSouhaites = (initiatives: readonly InitiativeScenario[], portefeuille: string): readonly PlacementScenario[] => {
-  const dates = new Map(initiatives.map((i) => [i.id as string, i.dateSouhaitee]))
+export const placementsSouhaites = (initiatives: readonly InitiativeScenario[], portefeuille: string, aujourdhui?: DateIso): readonly PlacementScenario[] => {
+  const annee = aujourdhui === undefined ? null : Number(aujourdhui.slice(0, 4))
+  const dates = new Map(initiatives.map((i) => [i.id as string, debutDeDemarrage(i.demarrage, annee)?.debut ?? i.dateSouhaitee]))
   const placements: PlacementScenario[] = []
   // Les lots d'une initiative se suivent à partir de sa date souhaitée, chacun pour sa durée : l'initiative garde ainsi sa durée totale.
   const courant = new Map<string, number>()
@@ -73,6 +79,10 @@ export const placementsSouhaites = (initiatives: readonly InitiativeScenario[], 
   }
   return placements
 }
+
+/** Initiatives dont le démarrage est **décidé** (trimestre précis : trait plein) ; « année suivante » reste « à affiner » (pointillé). */
+export const initiativesDemarrees = (initiatives: readonly InitiativeScenario[], portefeuille: string): readonly string[] =>
+  initiatives.filter((i) => i.portefeuille === portefeuille && debutDeDemarrage(i.demarrage, null)?.decide === true).map((i) => i.id as string)
 
 // --- Cohérence et alertes ---
 

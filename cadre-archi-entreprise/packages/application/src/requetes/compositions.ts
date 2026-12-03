@@ -53,7 +53,7 @@ export const calculerRoadmap = async (deps: DepsCompositions, entree: EntreeRoad
   const connus = etat.parametrage.portefeuilles.map((p) => p.code)
   const autres = [...new Set([...scenarios.map((s) => s.portefeuille), ...initiatives.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille]))])].filter((c) => !connus.includes(c)).toSorted((x, y) => Number(x > y) - Number(x < y))
   const portefeuilles = [...connus, ...autres]
-  const roadmap = composerRoadmap({ portefeuilles, scenarios, initiatives, selection })
+  const roadmap = composerRoadmap({ portefeuilles, scenarios, initiatives, selection, aujourdhui: deps.horloge.aujourdhui() })
   const choix = portefeuilles.map((portefeuille) => ({
     portefeuille,
     scenarios: scenarios

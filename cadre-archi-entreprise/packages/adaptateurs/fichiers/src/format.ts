@@ -1,4 +1,4 @@
-import { err, ok, Objet, origineDepuisRoadmaps, sansCapaciteVide, validationDepuisStatut, type Result } from '@cadre/domaine'
+import { err, ok, Objet, origineDepuisRoadmaps, sansCapaciteVide, sansDemarrageVide, validationDepuisStatut, type Result } from '@cadre/domaine'
 import { parse, stringify } from 'yaml'
 import { versCamelCase, versSnakeCase } from './casse.ts'
 
@@ -7,7 +7,7 @@ const DELIMITEUR = '---\n'
 /** Texte du fichier : en-tête YAML (clés snake_case, ordre du schéma) puis corps markdown. */
 export const serialiser = (objet: Objet): string => {
   const { corps, ...entete } = Objet.parse(objet)
-  const yaml = stringify(versSnakeCase(sansCapaciteVide(entete)), { schema: 'core', lineWidth: 0 })
+  const yaml = stringify(versSnakeCase(sansDemarrageVide(sansCapaciteVide(entete))), { schema: 'core', lineWidth: 0 })
   return `${DELIMITEUR}${yaml}${DELIMITEUR}${corps}`
 }
 
