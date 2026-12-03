@@ -23,9 +23,9 @@ Rendre le budget visible et pilotable partout où l'on regarde la roadmap : coû
 | Mélange | **Pas de mélange entre portefeuilles** (une personne de la finance n'est pas affectable au digital) ; enveloppe de squads par portefeuille |
 | Squads | 3 à 5 développeurs par squad (6 dev = 2 squads de 3) ; engagement 12 mois minimum : on dimensionne sur la charge soutenue, jamais sur un pic de quelques mois |
 | Lecture capacitaire | Volume mensuel global par portefeuille et ce qui dépasse, **sans code couleur par initiative** |
-| Seuils | 1 mois au-dessus : **allonger** ; 9 mois ou plus : **staffer ou supprimer** ; entre les deux : à arbitrer |
+| Seuils | Au **trimestre** : 1 trimestre au-dessus de l'enveloppe → **allonger** ; 3 trimestres ou plus → **staffer ou supprimer** ; entre les deux (2) → à arbitrer |
 | Arbitrage | **Manuel**, en modifiant la roadmap (brouillon UX-E02). La vue est une **aide à la décision**, elle ne modifie rien |
-| Granularité | **Le mois** : les placements passent du trimestre au mois (F01) ; l'affichage de la roadmap reste trimestriel par défaut |
+| Granularité | **Le trimestre**, comme aujourd'hui : on ne touche pas au modèle de placement (décision du porteur, 3 décembre 2026) ; le passage au mois est envisagé plus tard |
 | Extension | Le budget est une **extension** (`budget`), comme la Capacité ; son caractère bloquant ou non sera tranché plus tard. Extension inactive : aucune trace à l'écran |
 | Visibilité | **Tout le monde voit tout** aujourd'hui ; demain la lecture sera restreinte (permission `lireBudget`, prévue dès maintenant) |
 | Non alloué | **Rien** : pas de ligne « non alloué » entre enveloppe globale et enveloppes de portefeuille, les équipes s'arrangeront |
@@ -36,20 +36,19 @@ Rendre le budget visible et pilotable partout où l'on regarde la roadmap : coû
 - **Capex** d'une initiative = son `build` (`valeur.cout`), réparti **linéairement** sur sa période. **Opex** = son `runAnnuel`, compté à partir du mois qui suit la fin de l'initiative, au prorata sur l'exercice. **Revex** = montant global par exercice.
 - **Coût moyen du j·h** : paramètre de portefeuille (300 €/j·h dans les maquettes), qui sert à valoriser la charge d'un lot (charge × coût moyen) et d'estimation quand le build n'est pas saisi. La somme des lots d'une initiative égale son build.
 - **Enveloppe** : par exercice, `capex` et `opex` par portefeuille, plus `capex`, `opex` et `revex` globaux. Dépassement = planifié − enveloppe, ligne par ligne (un dépassement de capex ne se compense pas avec une marge d'opex).
-- **Capacité** : besoin mensuel d'un portefeuille = Σ charge ÷ durée en mois ÷ jours productifs d'un développeur par mois (55 j par trimestre × focalisation 0,8 ÷ 3). Capacité = nombre de développeurs des squads de l'enveloppe du portefeuille (extension Capacité, L5-E01).
-- Tous les calculs au **mois** ; l'affichage budget reste trimestriel, la vue capacitaire est mensuelle.
+- **Capacité** : besoin mensuel d'un portefeuille = Σ charge ÷ durée en mois ÷ jours productifs d'un développeur par trimestre (55 j × focalisation 0,8 = 44 j). Capacité = nombre de développeurs des squads de l'enveloppe du portefeuille (extension Capacité, L5-E01).
+- Tous les calculs au **trimestre**, comme les placements actuels.
 - Pas de nouveau type d'objet : paramétrage (`parametrage/portefeuilles.yaml` et un fichier d'exercice et d'enveloppes), champs facultatifs omis du fichier tant qu'ils sont vides, aucune migration.
 
 | Feature | Titre | État |
 | --- | --- | --- |
-| UX-E03-F01 | Planification au mois (placements, migration, grille) | à faire |
-| UX-E03-F02 | Exercice fiscal et enveloppes (paramétrage) | à faire |
-| UX-E03-F03 | Coûts d'initiative et de lot (capex, opex, bulles, tableaux j·h et coût) | à faire |
-| UX-E03-F04 | Budget de portefeuille et de roadmap : bandeau, agrégats, dépassements | à faire |
-| UX-E03-F05 | Vue capacitaire graphique de la roadmap (bouton « Capacité ») | à faire |
-| UX-E03-F06 | Budget et capacité calculés sur le brouillon | à faire |
+| UX-E03-F01 | Exercice fiscal et enveloppes (paramétrage) | à faire |
+| UX-E03-F02 | Coûts d'initiative et de lot (capex, opex, bulles, tableaux j·h et coût) | à faire |
+| UX-E03-F03 | Budget de portefeuille et de roadmap : bandeau, agrégats, dépassements | à faire |
+| UX-E03-F04 | Vue capacitaire graphique de la roadmap (bouton « Capacité ») | à faire |
+| UX-E03-F05 | Budget et capacité calculés sur le brouillon | à faire |
 
-Ordre : F01 (mois) → F02 → F03 → F04, avec F05 en parallèle de F03 et F04 une fois F02 fait → F06.
+Ordre : F01 → F02 → F03, avec F04 en parallèle de F02 et F03 une fois F01 fait → F05.
 
 ## Hors périmètre
 
@@ -60,8 +59,8 @@ Ordre : F01 (mois) → F02 → F03 → F04, avec F05 en parallèle de F03 et F04
 
 ## Questions ouvertes
 
-- **Entre 1 et 9 mois** : le verdict est « à arbitrer » ; l'arbitrage est manuel. Les seuils (1 et 9 mois) sont paramétrables.
+- **Entre 1 et 3 trimestres** : le verdict est « à arbitrer » ; l'arbitrage est manuel. Les seuils (1 et 3 trimestres) sont paramétrables.
 - **Extension `budget` bloquante ou non** : à décider plus tard (le mécanisme `CADRE_EXTENSIONS` s'applique tel quel).
 - **Restriction de lecture** : quels rôles verront les montants demain ? La permission `lireBudget` est prévue, accordée à tous aujourd'hui.
 - **Build partiellement activé** (part du build passée en opex) : non couvert ; un champ « part capex » si le besoin apparaît.
-- **Migration au mois** : à valider sur un référentiel réel avant la fin de l'epic ; hors périmètre si des exports pptx figés dépendent de la durée en trimestres.
+- **Passage au mois** : reporté (non touché pour l'instant) ; la vue capacitaire pourra s'affiner au mois plus tard.

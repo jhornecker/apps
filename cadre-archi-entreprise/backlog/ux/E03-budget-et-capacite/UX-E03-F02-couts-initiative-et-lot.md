@@ -1,8 +1,8 @@
-# UX-E03-F03 · Coûts d'initiative et de lot
+# UX-E03-F02 · Coûts d'initiative et de lot
 
 **Epic** : UX-E03 · Budget et capacité de la roadmap  
 **Périmètre** : Cœur (domaine, application, API, front)  
-**Dépend de** : UX-E03-F02  
+**Dépend de** : UX-E03-F01  
 **Maquette** : `docs/maquettes/refonte/20_budget_initiative.png`
 
 ## Copie d'écran
@@ -15,7 +15,7 @@ En tant qu'architecte, je veux voir le coût et la charge de chaque initiative e
 
 ## Critères d'acceptation
 
-- [ ] Fonctions pures du domaine : capex (build réparti linéairement sur la période), opex (run annuel à partir du mois suivant la fin, au prorata de l'exercice), coût sur 3 ans (capex + 3 × opex), part de l'enveloppe du portefeuille
+- [ ] Fonctions pures du domaine : capex (build réparti linéairement sur la période), opex (run annuel à partir du trimestre suivant la fin, au prorata de l'exercice), coût sur 3 ans (capex + 3 × opex), part de l'enveloppe du portefeuille
 - [ ] Le **coût d'un lot** = charge × coût moyen ; la somme des lots égale le build de l'initiative (écart signalé sinon)
 - [ ] Formatage unique des montants : **k€ sous 1 000 k€, M€ avec une virgule au-delà** (« 420 k€ », « 1,3 M€ »), par `Intl` selon la langue
 - [ ] Fiche initiative : bandeau récapitulatif (capex, opex annuel, charge, coût sur 3 ans, part de l'enveloppe), planning des lots avec **bulle charge et capex** sur chaque barre, tableau des lots avec **charge (j·h) et coût**, total et ligne opex
