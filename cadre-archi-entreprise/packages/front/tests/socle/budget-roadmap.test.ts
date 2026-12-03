@@ -172,7 +172,7 @@ const barre = (initiative: string, debut: string, duree: number): BarreRoadmapAp
 const vue: VueRoadmapApi = {
   etat: 'officielle', raisons: { simules: [], nonArbitres: [] }, composition: null, choix: [], selection: [], fenetre: { annee: 2027, trimestres: T, annees: [2027, 2028] },
   filtres: { origine: null, maturite: null, priorite: null }, affichees: 1, total: 1, masquees: 0,
-  bandes: [{ portefeuille: 'digital', source: { type: 'scenario', id: 'SCN-001', statut: 'elu', titre: 'référence' }, elu: 'SCN-001', alerte: null, lignes: 1, lignesMetro: 1, horsFenetre: 0, barres: [barre('INI-001', '2027-T1', 4)] }],
+  bandes: [{ portefeuille: 'digital', source: { type: 'scenario', id: 'SCN-001', statut: 'elu', titre: 'référence' }, elu: 'SCN-001', alerte: null, lignes: 1, lignesMetro: 1, horsFenetre: 0, barres: [barre('INI-001', '2027-T1', 4), barre('INI-009', '2027-T2', 1)] }],
   insights: { simplifiee: { bandeau: [], lecture: [] }, dependances: { bandeau: [], lecture: [] } }, correspondances: [], noeuds: [], flux: { portefeuilles: [], cellules: [], centre: null },
 }
 const monterRoadmap = (extra: object = {}) => mount(RoadmapSimplifiee, {
@@ -181,19 +181,47 @@ const monterRoadmap = (extra: object = {}) => mount(RoadmapSimplifiee, {
 })
 
 describe('RoadmapSimplifiee et budget', () => {
-  it('avec le budget : bulle sur la barre, en-tête de portefeuille et lignes par trimestre', () => {
+  it('avec le budget : bulle sur la barre, bande de portefeuille et lignes par trimestre', () => {
     const w = monterRoadmap({ budget: budget() })
-    expect(espaces(w.find('[data-initiative-cout="INI-001"]').text())).toBe('420 k€ · 1 400 j·h')
+    const bulle = w.find('[data-initiative-cout="INI-001"]')
+    expect(espaces(bulle.find('.cout-complet').text())).toBe('420 k€ · 1 400 j·h')
+    expect(espaces(bulle.find('.cout-compact').text())).toBe('420 k€')
+    expect(espaces(bulle.attributes('aria-label') ?? '')).toBe('Capex 420 k€, charge 1 400 j·h')
     expect(w.find('[data-testid="entete-budget"]').exists()).toBe(true)
     expect(w.findAll('[data-ligne]').map((l) => l.attributes('data-ligne'))).toEqual(['capex', 'opex', 'revex'])
     expect(w.find('a[href="/portefeuille/digital"]').exists()).toBe(true)
+  })
+  it('bande de portefeuille : libellé à gauche, agrégats à droite, dans un contenu collant ; plus de run annuel', () => {
+    const w = monterRoadmap({ budget: budget() })
+    const bande = w.find('[data-bande="digital"]')
+    expect(bande.exists()).toBe(true)
+    expect(bande.find('.bande-contenu').element.children[0]?.className).toBe('bande-nom')
+    expect(bande.find('.bande-nom').text()).toBe('Portefeuille digital')
+    expect(bande.find('[data-testid="entete-budget"]').exists()).toBe(true)
+    expect(bande.find('[data-agregat="capex"]').text()).toMatch(/Capex/)
+    expect(bande.find('[data-agregat="run"]').exists()).toBe(false)
+    expect(bande.find('[data-agregat="squads"]').exists()).toBe(true)
+    // Le nom du portefeuille n'est pas répété dans l'étiquette de la bande quand la bande le porte.
+    expect(w.find('.etiquette-bande strong').exists()).toBe(false)
+  })
+  it('initiative non chiffrée : « non chiffré » (compact « — »), jamais 0', () => {
+    const w = monterRoadmap({ budget: budget() })
+    const bulle = w.find('[data-initiative-cout="INI-009"]')
+    expect(bulle.exists()).toBe(true)
+    expect(bulle.classes()).toContain('non-chiffre')
+    expect(bulle.find('.cout-complet').text()).toBe('non chiffré')
+    expect(bulle.find('.cout-compact').text()).toBe('—')
+    expect(bulle.attributes('aria-label')).toBe('Initiative non chiffrée')
+    expect(bulle.text()).not.toMatch(/\b0 /)
   })
   it('sans le budget (extension inactive) : aucune trace', () => {
     const w = monterRoadmap()
     expect(w.find('[data-initiative-cout]').exists()).toBe(false)
     expect(w.find('[data-testid="entete-budget"]').exists()).toBe(false)
+    expect(w.find('[data-bande]').exists()).toBe(false)
     expect(w.find('[data-ligne]').exists()).toBe(false)
     expect(w.find('a[href^="/portefeuille/"]').exists()).toBe(false)
     expect(w.html()).not.toMatch(/capex|opex|revex/i)
+    expect(w.find('.etiquette-bande strong').exists()).toBe(true)
   })
 })

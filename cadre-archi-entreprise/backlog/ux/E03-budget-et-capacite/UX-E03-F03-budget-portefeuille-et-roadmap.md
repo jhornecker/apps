@@ -18,7 +18,7 @@ En tant qu'architecte ou décideur, je veux le budget agrégé par portefeuille 
 ## Critères d'acceptation
 
 - [ ] **Bandeau récapitulatif** (en haut de la roadmap et du portefeuille) : capex, opex, revex, total de l'exercice, charge, avec enveloppe et pourcentage consommé ; sélecteur d'exercice
-- [ ] **En-tête de chaque portefeuille** dans la roadmap : capex / enveloppe (avec dépassement en rouge), opex / enveloppe, run annuel, charge
+- [ ] **En-tête de chaque portefeuille** dans la roadmap : capex / enveloppe (avec dépassement en rouge), opex / enveloppe, charge
 - [ ] **Lignes sous le planning** : capex par trimestre, opex par trimestre, revex par trimestre
 - [ ] **Page portefeuille** : trois cartes (capex, opex, revex « non réparti ») avec jauge et dépassement ; tableau des initiatives avec charge, capex, run annuel, opex de l'exercice et coût sur 3 ans, total
 - [ ] Le dépassement se calcule **ligne par ligne** (capex, opex) ; une marge d'opex ne compense pas un dépassement de capex

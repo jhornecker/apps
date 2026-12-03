@@ -29,13 +29,19 @@ const { t, d, n } = useI18n()
 
 /** Une rangée de plus par bande quand l'en-tête de budget est affiché. */
 const decalage = computed(() => (props.budget !== undefined && props.sansEntetes !== true ? 1 : 0))
-const bulle = (initiative: string): { texte: string; aria: string; estime: boolean } | null => {
+/**
+ * Bulle de coût d'une barre. Toujours rendue quand le budget est lu et que l'initiative est placée : « capex · charge » (forme pleine) et
+ * « capex » seul (forme compacte, choisie par la largeur de la barre en CSS) ; sans chiffrage, « non chiffré » (compacte : « — »), jamais 0.
+ */
+type Bulle = { complet: string; compact: string; aria: string; nonChiffre: boolean; estime: boolean }
+const bulle = (initiative: string): Bulle | null => {
   const l = ligneDe(props.budget, initiative)
-  if (l?.capex === null || l === undefined) return null
+  if (l === undefined) return null
+  if (l.capex === null) return { complet: t('budget.roadmap.bulle.non_chiffre'), compact: t('budget.roadmap.lignes.aucun'), aria: t('budget.roadmap.bulle.non_chiffre_aria'), nonChiffre: true, estime: false }
   const capex = formaterMontant(l.capex, props.budget?.devise)
-  if (l.chargeJh === null) return { texte: capex, aria: t('budget.roadmap.bulle.capex_seul_aria', { capex }), estime: l.estime }
+  if (l.chargeJh === null) return { complet: capex, compact: capex, aria: t('budget.roadmap.bulle.capex_seul_aria', { capex }), nonChiffre: false, estime: l.estime }
   const charge = t('budget.roadmap.charge_unite', { n: n(l.chargeJh) })
-  return { texte: `${capex} · ${charge}`, aria: t('budget.roadmap.bulle.capex_charge_aria', { capex, charge }), estime: l.estime }
+  return { complet: `${capex} · ${charge}`, compact: capex, aria: t('budget.roadmap.bulle.capex_charge_aria', { capex, charge }), nonChiffre: false, estime: l.estime }
 }
 
 /** Une bande occupe au moins deux rangées : son étiquette (portefeuille, scénario, statut, lien) y tient sans déborder sur la bande voisine. */
@@ -90,9 +96,9 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
         class="etiquette-bande"
         role="group"
         :aria-label="t('roadmap.bande.aria', { portefeuille: libellePortefeuille(bande.portefeuille) })"
-        :style="{ gridRow: `${String(rangees[i]?.debut ?? 1)} / span ${String(rangees[i]?.nombre ?? 1)}` }"
+        :style="{ gridRow: `${String((rangees[i]?.debut ?? 1) + decalage)} / span ${String((rangees[i]?.nombre ?? 1) - decalage)}` }"
       >
-        <strong>{{ libellePortefeuille(bande.portefeuille) }}</strong>
+        <strong v-if="!decalage">{{ libellePortefeuille(bande.portefeuille) }}</strong>
         <div class="meta">
           <Pill
             v-if="bande.source.type === 'scenario'"
@@ -148,15 +154,18 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
         :style="{ gridRow: String(rangees[i]?.debut ?? 1) }"
       />
       <div
-        v-if="decalage && budget && budgetDe(budget, bande.portefeuille)"
-        class="entete-budget"
+        v-if="decalage && budget"
+        class="bande-portefeuille"
         :style="{ gridRow: String(rangees[i]?.debut ?? 1) }"
+        :data-bande="bande.portefeuille"
       >
-        <EnteteBudgetPortefeuille
-          :budget="budget"
-          :portefeuille="bande.portefeuille"
-          :libelle="libellePortefeuille(bande.portefeuille)"
-        />
+        <div class="bande-contenu">
+          <span class="bande-nom">{{ t('budget.roadmap.entete.portefeuille', { nom: libellePortefeuille(bande.portefeuille) }) }}</span>
+          <EnteteBudgetPortefeuille
+            :budget="budget"
+            :portefeuille="bande.portefeuille"
+          />
+        </div>
       </div>
       <template
         v-for="b in barresVisibles(bande)"
@@ -172,33 +181,41 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
           :data-initiative="b.initiative"
           :style="{ gridColumn: `${String(place(b)?.colonne ?? 1)} / span ${String(place(b)?.etendue ?? 1)}`, gridRow: String((rangees[i]?.debut ?? 1) + decalage + b.ligne) }"
         >
-          <IdLink :id="b.initiative" />
-          <span class="titre">{{ b.titre }}</span>
-          <PastillePriorite
-            :priorite="b.priorite"
-            :rang="b.rang"
-          />
-          <span
-            v-if="bulle(b.initiative)"
-            class="cout"
-            :aria-label="bulle(b.initiative)?.aria"
-            :data-initiative-cout="b.initiative"
-          >{{ bulle(b.initiative)?.texte }}</span>
-          <span
-            v-if="b.nonTenu !== null"
-            class="badge nontenu"
-            :class="b.nonTenu"
-            role="img"
-            :aria-label="t(`roadmap.barre.non_tenu_${b.nonTenu}`)"
-            :title="t(`roadmap.barre.non_tenu_${b.nonTenu}`)"
-          >{{ t('roadmap.glyphe.nontenu') }}</span>
-          <span
-            v-if="b.adherences > 0"
-            class="badge adherence"
-            role="img"
-            :aria-label="t('roadmap.barre.adherence')"
-            :title="t('roadmap.barre.adherence')"
-          >{{ t('roadmap.glyphe.adherence') }}</span>
+          <div class="contenu">
+            <IdLink :id="b.initiative" />
+            <span class="titre">{{ b.titre }}</span>
+            <PastillePriorite
+              class="pastille"
+              :priorite="b.priorite"
+              :rang="b.rang"
+            />
+            <span
+              v-if="bulle(b.initiative)"
+              class="cout"
+              :class="{ 'non-chiffre': bulle(b.initiative)?.nonChiffre }"
+              role="img"
+              :aria-label="bulle(b.initiative)?.aria"
+              :data-initiative-cout="b.initiative"
+            >
+              <span class="cout-complet">{{ bulle(b.initiative)?.complet }}</span>
+              <span class="cout-compact">{{ bulle(b.initiative)?.compact }}</span>
+            </span>
+            <span
+              v-if="b.nonTenu !== null"
+              class="badge nontenu"
+              :class="b.nonTenu"
+              role="img"
+              :aria-label="t(`roadmap.barre.non_tenu_${b.nonTenu}`)"
+              :title="t(`roadmap.barre.non_tenu_${b.nonTenu}`)"
+            >{{ t('roadmap.glyphe.nontenu') }}</span>
+            <span
+              v-if="b.adherences > 0"
+              class="badge adherence"
+              role="img"
+              :aria-label="t('roadmap.barre.adherence')"
+              :title="t('roadmap.barre.adherence')"
+            >{{ t('roadmap.glyphe.adherence') }}</span>
+          </div>
         </div>
         <div
           v-if="reste(b)"
@@ -244,9 +261,10 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
 .separateur { grid-column: 1 / -1; align-self: start; border-top: 1px solid var(--bordure-forte); margin-top: -0.25rem; pointer-events: none; }
 .barre {
   --c: var(--origine-0);
-  position: relative; z-index: 1; display: flex; align-items: center; gap: 0.45rem; margin: 0.2rem 0.1rem; padding: 0 0.55rem; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 0.8125rem;
+  position: relative; z-index: 1; margin: 0.2rem 0.1rem; min-width: 0; overflow: hidden; container: barre / inline-size; font-size: 0.8125rem;
   border: 1.5px solid color-mix(in srgb, var(--c) 70%, var(--surface)); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--c) 14%, var(--surface)); color: var(--texte);
 }
+.contenu { display: flex; align-items: center; gap: 0.45rem; height: 100%; padding: 0 0.55rem; white-space: nowrap; }
 .barre.pointille { border-style: dashed; background: color-mix(in srgb, var(--c) 9%, var(--surface)); }
 .barre.coupe-avant { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-style: dashed; }
 .barre.coupe-apres { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right-style: dashed; }
@@ -263,8 +281,26 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
 .origine--5 { --c: var(--origine-5); }
 .origine--6 { --c: var(--origine-6); }
 .barre :deep(.id-link) { background: transparent; padding: 0; font-weight: 700; font-family: var(--police-mono); font-size: 0.75rem; }
-.entete-budget { grid-column: 1 / -1; align-self: center; display: flex; justify-content: flex-end; padding: 0 0.75rem; z-index: 1; }
+/* Bande de portefeuille (maquette 21) : pleine largeur, du bord de la grille au bord droit, libellé à gauche et agrégats à droite. Le contenu est
+   collant à gauche et large comme la partie visible (`100cqw` : le conteneur `.defile` de la page) : il reste lisible quand la grille défile. */
+.bande-portefeuille { grid-column: 1 / -1; margin-left: calc(var(--etiquettes) * -1); z-index: 2; display: flex; align-items: center; background: color-mix(in srgb, var(--couleur-accent) 3%, var(--surface-douce)); border-top: 2px solid var(--bordure-forte); }
+.bande-contenu { position: sticky; left: 0; box-sizing: border-box; width: 100cqw; max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.2rem 1.5rem; padding: 0.25rem 1rem 0.25rem 0.75rem; }
+.bande-nom { font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: color-mix(in srgb, var(--texte) 80%, var(--surface-douce)); }
 .cout { flex: none; margin-left: auto; padding: 0 0.5rem; border-radius: 999px; background: var(--surface); color: var(--texte); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cout.non-chiffre { border: 1px dashed var(--bordure-forte); color: var(--texte-secondaire); font-weight: 500; }
+.cout-compact { display: none; }
+/* Barre étroite (un trimestre sur un petit écran) : le titre cède la place, l'ID et la priorité passent sur une ligne, la bulle sur la suivante. */
+@container barre (max-width: 15rem) {
+  .contenu { flex-wrap: wrap; align-content: center; gap: 0.1rem 0.4rem; padding-block: 0.15rem; }
+  .titre { display: none; }
+  .cout { margin-left: 0; }
+}
+/* Très étroite : la bulle se réduit au capex (ou « — ») ; la pastille de priorité cède la place (elle reste dans le libellé et l'infobulle de la barre). */
+@container barre (max-width: 9rem) {
+  .cout-complet { display: none; }
+  .cout-compact { display: inline; }
+  .pastille { display: none; }
+}
 .titre { overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; min-width: 0; }
 .badge { flex: none; font-size: 0.8125rem; line-height: 1; }
 .badge.nontenu { color: var(--statut-ecart); }

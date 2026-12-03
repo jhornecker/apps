@@ -147,6 +147,6 @@ definirEcran({ titre: t('budget.portefeuille_budget.titre', { portefeuille: libe
 .entete h1 { margin: 0; font-size: 1.35rem; }
 .retour { font-size: 0.875rem; }
 .selecteur { margin-left: auto; }
-.defile { overflow-x: auto; }
+.defile { overflow-x: auto; container-type: inline-size; }
 .note { margin: 0; color: var(--texte-secondaire); }
 </style>
