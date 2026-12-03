@@ -1,16 +1,19 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
-import { basename } from 'node:path'
+import { basename, join } from 'node:path'
 import chokidar, { type FSWatcher } from 'chokidar'
-import { PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, ParametragePortefeuilles } from '@cadre/domaine'
-import type { EcrivainParametragePortefeuilles, EtatParametragePortefeuilles, LecteurParametragePortefeuilles, NouveauPortefeuille } from '@cadre/application'
-import { parse, parseDocument, YAMLParseError } from 'yaml'
+import { PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, ParametragePortefeuilles, ParametresBudget } from '@cadre/domaine'
+import type { EcrivainParametragePortefeuilles, EtatParametragePortefeuilles, LecteurParametragePortefeuilles, NouveauPortefeuille, ParametrageBudgetEcrit } from '@cadre/application'
+import { isMap, isSeq, parse, parseDocument, YAMLParseError } from 'yaml'
 import { versCamelCase } from './casse.ts'
 import { sousRacine } from './chemins.ts'
 
 const NOM = 'portefeuilles.yaml'
 /** Un paramétrage de portefeuilles est court : au-delà, le fichier est refusé (jamais lu en entier). */
 const TAILLE_MAX = 256 * 1024
+
+/** Un champ facultatif vide n'est pas écrit dans le fichier. */
+const sansVide = (o: Record<string, unknown>): Record<string, unknown> => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined))
 
 export type OptionsParametragePortefeuilles = {
   /** Délai de stabilité d'un fichier avant relecture (ms). */
@@ -96,6 +99,70 @@ export class ParametragePortefeuillesFichiers implements LecteurParametragePorte
       else doc.addIn(['portefeuilles'], doc.createNode(entree))
       const valide = ParametragePortefeuilles.safeParse(versCamelCase(doc.toJS()))
       if (!valide.success) throw new Error('parametrage_invalide')
+      const temporaire = `${chemin}.${randomUUID()}.tmp`
+      await writeFile(temporaire, doc.toString(), { encoding: 'utf8', flag: 'wx' })
+      await rename(temporaire, chemin)
+      await this.#charger()
+      return true
+    })
+    this.#file = tache.then(() => undefined, () => undefined)
+    return tache
+  }
+
+  /**
+   * Réécrit la partie budget (UX-E03) en gardant le reste du fichier : clé `budget`, puis `cout_jh` et `enveloppes` des portefeuilles
+   * listés. Champs vides ou par défaut omis. Avant d'écrire, la version courante est copiée dans
+   * `_historique/PARAMETRAGE-PORTEFEUILLES/<instant>-<auteur>.yaml` ; écriture atomique, résultat validé avant d'être écrit.
+   */
+  definirBudget(parametrage: ParametrageBudgetEcrit, auteur: string, instant: string): Promise<boolean> {
+    const tache = this.#file.then(async () => {
+      const chemin = sousRacine(this.#racine, 'parametrage', NOM)
+      const dossier = sousRacine(this.#racine, 'parametrage')
+      if (chemin === null || dossier === null) throw new Error('chemin_refuse')
+      await mkdir(dossier, { recursive: true })
+      let texte = ''
+      try {
+        texte = await readFile(chemin, 'utf8')
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e
+      }
+      const doc = parseDocument(texte, { schema: 'core' })
+      if (doc.errors.length > 0) throw new Error('yaml_invalide')
+      const courant = (doc.toJS() ?? {}) as { portefeuilles?: { code?: unknown }[] }
+      const existants = Array.isArray(courant.portefeuilles) ? courant.portefeuilles.map((x) => x.code) : []
+      if (parametrage.portefeuilles.some((p) => !existants.includes(p.code))) return false
+      if (doc.contents === null) doc.contents = doc.createNode({}) as typeof doc.contents
+      const defaut = ParametresBudget.parse({})
+      const b = parametrage.budget
+      const global: Record<string, unknown> = {}
+      if (b.debutExerciceMois !== defaut.debutExerciceMois) global['debut_exercice_mois'] = b.debutExerciceMois
+      if (b.coutJh !== defaut.coutJh) global['cout_jh'] = b.coutJh
+      if (b.enveloppesGlobales.length > 0) global['enveloppes_globales'] = b.enveloppesGlobales.map((e) => sansVide({ exercice: e.exercice, capex: e.capex, opex: e.opex, revex: e.revex }))
+      if (b.seuilAllongerTrimestres !== defaut.seuilAllongerTrimestres) global['seuil_allonger_trimestres'] = b.seuilAllongerTrimestres
+      if (b.seuilStafferTrimestres !== defaut.seuilStafferTrimestres) global['seuil_staffer_trimestres'] = b.seuilStafferTrimestres
+      if (Object.keys(global).length > 0) doc.set('budget', doc.createNode(global))
+      else doc.delete('budget')
+      const liste = doc.get('portefeuilles', true)
+      if (isSeq(liste)) {
+        for (const item of liste.items) {
+          if (!isMap(item)) continue
+          const p = parametrage.portefeuilles.find((x) => x.code === item.get('code'))
+          if (p === undefined) continue
+          if (p.coutJh === null) item.delete('cout_jh')
+          else item.set('cout_jh', p.coutJh)
+          if (p.enveloppes.length === 0) item.delete('enveloppes')
+          else item.set('enveloppes', doc.createNode(p.enveloppes.map((e) => sansVide({ exercice: e.exercice, capex: e.capex, opex: e.opex }))))
+        }
+      }
+      const valide = ParametragePortefeuilles.safeParse(versCamelCase(doc.toJS()))
+      if (!valide.success) throw new Error('parametrage_invalide')
+      if (texte !== '') {
+        const historique = sousRacine(this.#racine, '_historique', 'PARAMETRAGE-PORTEFEUILLES')
+        if (historique === null) throw new Error('chemin_refuse')
+        await mkdir(historique, { recursive: true })
+        const nom = `${instant.replaceAll(/[^0-9A-Za-z]/g, '-')}-${auteur.replaceAll(/[^0-9A-Za-z._-]/g, '_')}.yaml`
+        await writeFile(join(historique, nom), texte, { encoding: 'utf8', flag: 'wx' })
+      }
       const temporaire = `${chemin}.${randomUUID()}.tmp`
       await writeFile(temporaire, doc.toString(), { encoding: 'utf8', flag: 'wx' })
       await rename(temporaire, chemin)

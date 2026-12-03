@@ -62,6 +62,10 @@ export const PERMISSIONS = {
   redigerPriorisation: ARCHITECTE,
   lirePortefeuilles: TOUS,
   creerPortefeuille: ARCHITECTE,
+  // Budget (UX-E03) : lecture par une permission dédiée, accordée à tous aujourd'hui (restreignable plus tard sans toucher aux use cases) ; écriture du paramétrage : architecte
+  lireBudget: TOUS,
+  lireParametrageBudget: TOUS,
+  definirParametrageBudget: ARCHITECTE,
   alertesInitiative: TOUS,
   // Registre des décisions et instances (L4-E07) : lecture ouverte
   lireAlertesDecision: TOUS,
