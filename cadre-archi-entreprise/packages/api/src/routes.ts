@@ -23,7 +23,7 @@ import { corpsErreur, statutHttp } from './erreurs.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import { enregistrerRoutesChat } from './chat.ts'
 import { limiteStricte } from './limite.ts'
-import { SortieCapacitaireRoadmap, SortieCapacitaireSquads, SortieVueTransverse, SortieExportCapacite, SortieAnalyseImport, SortieApplicationImport, SortieVueLissage, SortiePlacementLisse, SortieDecisionLissage, SortieParametresCapacite, SortieCapaciteScenario, SortieComparaisonCapacite, SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieScenarios, SortieVueScenario, SortieVuePlanification, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieCapacitaireRoadmap, SortieCapacitaireSquads, SortieVueTransverse, SortieExportCapacite, SortieAnalyseImport, SortieApplicationImport, SortieVueLissage, SortiePlacementLisse, SortieDecisionLissage, SortieParametresCapacite, SortieCapaciteScenario, SortieComparaisonCapacite, SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieBrouillonRoadmap, SortieScenarios, SortieVueScenario, SortieVuePlanification, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -211,6 +211,10 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   }, { bodyLimit: 64 * 1024 })
   lecture(serveur, deps, '/compositions', z.object({}), SortieCompositions, (c) => c.listerCompositions())
   commande(serveur, deps, 'enregistrerComposition', strict({ titre: z.string().max(200), selection: z.array(SelectionPortefeuille).max(100) }), SortieComposition, (c, e) => c.enregistrerComposition(e))
+  // Brouillon de roadmap (UX-E02-F01) : un seul, enregistré automatiquement
+  lecture(serveur, deps, '/roadmap/brouillon', z.object({}), SortieBrouillonRoadmap, (c) => c.lireBrouillonRoadmap())
+  commande(serveur, deps, 'creerBrouillonRoadmap', strict({ nom: z.string().max(200) }), SortieBrouillonRoadmap, (c, e) => c.creerBrouillonRoadmap(e))
+  commande(serveur, deps, 'jeterBrouillonRoadmap', strict({}), z.object({ jete: z.literal(true) }), (c) => c.jeterBrouillonRoadmap())
 
   // Clichés (L4-E08-F03) : écrits une fois, motif obligatoire, création manuelle ; comparaison à la roadmap d'aujourd'hui
   commande(serveur, deps, 'creerCliche', strict({ motif: z.string().max(500), selection: optionnel(z.array(SelectionPortefeuille).max(100)), composition: optionnel(CmpId) }), SortieCliche, (c, e) => c.creerCliche(e), { bodyLimit: 64 * 1024 })

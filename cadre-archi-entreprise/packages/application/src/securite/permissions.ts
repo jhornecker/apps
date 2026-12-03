@@ -77,6 +77,10 @@ export const PERMISSIONS = {
   lireRoadmap: TOUS,
   listerCompositions: TOUS,
   enregistrerComposition: ARCHITECTE_PORTEUR,
+  // Brouillon de roadmap (UX-E02-F01) : un seul, ouvert et jeté par l'architecte ; lecture ouverte
+  creerBrouillonRoadmap: ARCHITECTE,
+  jeterBrouillonRoadmap: ARCHITECTE,
+  lireBrouillonRoadmap: TOUS,
   // Clichés (L4-E08-F03) : création manuelle réservée à l'architecte ; lecture et comparaison ouvertes
   creerCliche: ARCHITECTE,
   listerCliches: TOUS,

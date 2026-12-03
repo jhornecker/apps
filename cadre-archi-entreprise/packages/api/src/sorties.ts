@@ -585,3 +585,12 @@ export const SortieCapacitaireRoadmap = z.object({
   })),
   transverse: SortieVueTransverse.pick({ equipes: true, alertes: true, insights: true, titres: true }),
 })
+
+const SortieEcartBrouillon = z.object({ initiative: z.string(), debut: z.string().nullable(), fin: z.string().nullable(), annulee: z.boolean() })
+/** Brouillon de roadmap (UX-E02-F01) ; `null` quand aucun brouillon n'est ouvert. */
+export const SortieBrouillonRoadmap = z.object({
+  nom: z.string(), creePar: z.string(), creeLe: z.string(), modifieLe: z.string(), version: z.number(), curseur: z.number(),
+  ecarts: z.array(SortieEcartBrouillon),
+  journal: z.array(z.object({ initiative: z.string(), avant: SortieEcartBrouillon.nullable(), apres: SortieEcartBrouillon.nullable(), date: z.string(), auteur: z.string() })),
+  postits: z.array(z.object({ id: z.string(), initiative: z.string().nullable(), texte: z.string(), auteur: z.string(), date: z.string() })),
+}).nullable()

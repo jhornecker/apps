@@ -22,6 +22,8 @@ import type { ExportReferentiel } from './ports/export-referentiel.ts'
 import type { JournalExport } from './ports/journal-export.ts'
 import { exporterRoadmap } from './requetes/exporter-roadmap.ts'
 import { enregistrerComposition } from './commandes/compositions.ts'
+import { creerBrouillonRoadmap, jeterBrouillonRoadmap, lireBrouillonRoadmap } from './commandes/brouillon-roadmap.ts'
+import type { DepotBrouillonRoadmap } from './ports/depot-brouillon-roadmap.ts'
 import { creerCliche } from './commandes/cliches.ts'
 import { listerCliches, lireCliche, comparerAvecCliche } from './requetes/cliches.ts'
 import { lireRoadmap, listerCompositions } from './requetes/compositions.ts'
@@ -107,7 +109,7 @@ import type { StockageDocuments } from './ports/stockage-documents.ts'
 import type { EcrivainClasseur } from './ports/import.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined } & { compositions?: DepotDocumentsFiges<Composition> | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription }
+export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined } & { compositions?: DepotDocumentsFiges<Composition> | undefined } & { brouillonRoadmap?: DepotBrouillonRoadmap | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription }
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
@@ -223,6 +225,9 @@ const composerBase = (deps: DepsApplication) => {
     exporterRoadmap: exporterRoadmap(deps),
     listerCompositions: listerCompositions(deps),
     enregistrerComposition: enregistrerComposition(deps),
+    creerBrouillonRoadmap: creerBrouillonRoadmap(deps),
+    jeterBrouillonRoadmap: jeterBrouillonRoadmap(deps),
+    lireBrouillonRoadmap: lireBrouillonRoadmap(deps),
     creerCliche: creerCliche(deps),
     listerCliches: listerCliches(deps),
     lireCliche: lireCliche(deps),

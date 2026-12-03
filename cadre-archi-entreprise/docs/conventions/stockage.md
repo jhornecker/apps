@@ -4,6 +4,7 @@
 
 - Un fichier par objet : en-tête YAML (front matter) + corps markdown.
 - Un dossier par type : `initiatives/`, `decisions/`, `regles/`, `gaps/`, `enjeux/`, `capacites/`, `applications/`, `nc/`, `instances/`, `scenarios/` (L4-E08), `compositions/` et `cliches/` (documents écrits une fois, jamais indexés ; ADR projet `docs/adr/ADR-PROJET-scenarios-compositions-et-cliches.md`) (avant L4-E07 : `adr/` et `revues/`, migrés par `pnpm migrer`, ID conservés ; voir `docs/adr/ADR-PROJET-id-decisions-et-instances.md`).
+- `brouillons/roadmap.md` : le brouillon de roadmap (UX-E02), seul document modifiable hors objets : écriture atomique, version optimiste, versions remplacées dans `_historique/BROUILLON-ROADMAP/`, jamais indexé.
 - `documents/<ID>/` pour les pièces jointes, `parametrage/` pour schémas d'affichage, thèmes, notifications, prompts.
 - **Pas de Git** dans le référentiel.
 
