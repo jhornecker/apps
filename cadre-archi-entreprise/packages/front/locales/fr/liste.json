@@ -17,6 +17,48 @@
     "colonnes": "Colonnes",
     "tableau": "Tableau"
   },
+  "initiatives": {
+    "col": {
+      "priorite": "Priorité",
+      "charge": "Charge (j·h)",
+      "budget": "Budget (build / run)",
+      "demarrage": "Démarrage",
+      "date_souhaitee": "Date souhaitée",
+      "echeance_souhaitee": "Échéance souhaitée",
+      "echeance": "Échéance",
+      "selection": "Sélection"
+    },
+    "non_chiffre": "non chiffré",
+    "charge_jh": "{n} j·h",
+    "budget": "{build} / {run}",
+    "ouvrir_charge": "Retoucher la charge dans la fiche de {id}",
+    "ouvrir_budget": "Retoucher le budget dans la fiche de {id}",
+    "selection": {
+      "tout": "Sélectionner toutes les initiatives affichées",
+      "ligne": "Sélectionner {id}"
+    },
+    "barre": {
+      "etiquette": "Démarrage des initiatives sélectionnées",
+      "compte": "{n} initiative sélectionnée | {n} initiatives sélectionnées",
+      "demarrer": "Démarrer à",
+      "effacer": "Effacer le démarrage",
+      "vider": "Désélectionner",
+      "occupe": "Enregistrement en cours…"
+    },
+    "compte_rendu": {
+      "demarrent": "{n} initiative démarre {quand} | {n} initiatives démarrent {quand}",
+      "quand_trimestre": "en T{n}",
+      "quand_annee_suivante": "l'année suivante",
+      "efface": "Le démarrage de {n} initiative est effacé | Le démarrage de {n} initiatives est effacé",
+      "inchangees": "{n} initiative déjà à cette valeur | {n} initiatives déjà à cette valeur",
+      "refusees": "{n} initiative refusée : {motifs} | {n} initiatives refusées : {motifs}",
+      "annuler": "Annuler",
+      "annulation": "Démarrage rétabli pour {n} initiative | Démarrage rétabli pour {n} initiatives",
+      "erreur": "Le démarrage n'a pas pu être enregistré : rien n'a été modifié."
+    },
+    "demarrage_annee_suivante": "Année suivante",
+    "demarrage_trimestre": "T{n} {annee}"
+  },
   "colonne_vide": "Aucun élément",
   "colonne_autre": "Autres"
 }

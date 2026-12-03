@@ -28,7 +28,8 @@ describe('configuration des actions', () => {
     const champ = (fr['fiche']?.['champ'] ?? {}) as Record<string, string>
     const manquants: string[] = []
     for (const [r, l] of Object.entries(LISTES)) {
-      for (const c of l.colonnes) if (!champ[c.cle]) manquants.push(`${r} colonne ${c.cle}`)
+      // Une colonne porte soit son libellé propre (`libelle`, vérifié dans demarrage.test.ts), soit `fiche.champ.<clé>`.
+      for (const c of l.colonnes) if (c.libelle === undefined && !champ[c.cle]) manquants.push(`${r} colonne ${c.cle}`)
       for (const f of l.filtres) {
         if (!champ[f.cle]) manquants.push(`${r} filtre ${f.cle}`)
         // Un filtre à choix a sa mention « Toutes les … » pour l'option vide (jamais le nom du champ seul).

@@ -34,8 +34,15 @@ const choisir = async (valeur: string): Promise<void> => {
   erreur.value = ''
   try {
     const { commande, corps } = m.ecrire(props.objet, valeur, props.empreinte ?? null)
-    await api.ecrire(`commandes/${commande}`, 'POST', corps)
+    const reponse = await api.ecrire<{ resultats?: { issue: string; code: string | null }[] } | null>(`commandes/${commande}`, 'POST', corps)
+    // Le démarrage rend l'issue de chaque initiative : un refus (en cours, livrée…) est dit, jamais muet.
+    const refus = reponse?.resultats?.find((r) => r.issue === 'refusee')
     pastille.value?.fermer()
+    if (refus !== undefined) {
+      const cle = `erreur.detail.${refus.code ?? ''}`
+      erreur.value = te(cle) ? t(cle) : t('erreur.generique')
+      return
+    }
     emit('change')
   } catch (e) {
     const err = lireErreurApi(e)

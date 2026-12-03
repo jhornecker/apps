@@ -32,6 +32,11 @@
   "notification_indisponible": "Le service de mail est indisponible. Réessayez plus tard.",
   "notification_refusee": "Le service de mail a refusé le message.",
   "detail": {
+    "priorite_par_decision": "Cette P1 est classée : son déclassement se décide par une décision de priorisation (page Priorisation). Rien n'a été écrit.",
+    "initiative_demarree": "Cette initiative est en cours, livrée ou abandonnée : son démarrage ne se décide plus ici.",
+    "role_insuffisant": "Vous ne pouvez pas modifier cette initiative.",
+    "objet_introuvable": "Cette initiative n'existe plus.",
+    "ecriture": "L'écriture a échoué : rien n'a été modifié.",
     "copie_sans_source": "Choisissez le scénario à copier.",
     "copie_non_attendue": "Un scénario à copier ne se choisit que pour une copie.",
     "copie_autre_portefeuille": "On ne copie qu'un scénario du même portefeuille.",

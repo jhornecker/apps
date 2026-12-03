@@ -34,6 +34,9 @@ export const formaterChamp = (c: ChampVue, o: OutilsFormat): string => {
       return typeof v === 'string' || typeof v === 'number' ? o.echeance(v) : ''
     case 'nombre':
       return typeof v === 'number' ? o.nombre(v) : String(v)
+    case 'demarrage':
+      // Démarrage décidé : un trimestre absolu (« T2 2026 ») ou « année suivante » (à affiner).
+      return v === 'annee_suivante' ? o.t('liste.initiatives.demarrage_annee_suivante') : typeof v === 'string' || typeof v === 'number' ? o.echeance(v) : ''
     case 'annee':
       return String(v) // une année n'est pas un nombre : pas de séparateur de milliers (« 2027 », jamais « 2 027 »)
     case 'note5':
