@@ -24,17 +24,18 @@ export const SchemaHypotheses = z.strictObject({
 export type Hypotheses = z.input<typeof SchemaHypotheses>
 
 export const versInitiativeCapacite = (i: Initiative): InitiativeCapacite => ({
-  id: i.id, titre: i.titre, statut: i.statut, priorite: i.priorite, rang: i.rang, taille: i.taille, chargeJh: i.chargeJh, confiance: i.confiance, accompagnementPct: i.accompagnementPct,
-  lots: i.lots.map((l) => ({ id: l.id, titre: l.titre, statut: l.statut, taille: l.taille, chargeJh: l.chargeJh, confiance: l.confiance })),
+  id: i.id, titre: i.titre, statut: i.statut, priorite: i.priorite, rang: i.rang, taille: i.taille, chargeJh: i.chargeJh, devParTrimestre: i.devParTrimestre, confiance: i.confiance, accompagnementPct: i.accompagnementPct,
+  lots: i.lots.map((l) => ({ id: l.id, titre: l.titre, statut: l.statut, taille: l.taille, chargeJh: l.chargeJh, devParTrimestre: l.devParTrimestre, confiance: l.confiance })),
 })
 
 const appliquerHypotheses = (initiatives: readonly InitiativeCapacite[], h: z.infer<typeof SchemaHypotheses>): readonly InitiativeCapacite[] => {
   const exclus = new Set<string>(h.exclus ?? [])
   const tailles = new Map((h.tailles ?? []).map((t) => [t.cle as string, t]))
-  const poser = <T extends { taille: TailleMacro | null; chargeJh: number | null }>(e: T, cle: string): T => {
+  const poser = <T extends { taille: TailleMacro | null; chargeJh: number | null; devParTrimestre?: number | null | undefined }>(e: T, cle: string): T => {
     const t = tailles.get(cle)
     if (t === undefined) return e
-    return { ...e, taille: t.taille === undefined ? e.taille : t.taille, chargeJh: t.chargeJh === undefined ? e.chargeJh : t.chargeJh }
+    // Une hypothèse de taille ou de charge remplace les développeurs saisis (qui, sinon, pilotent).
+    return { ...e, devParTrimestre: null, taille: t.taille === undefined ? e.taille : t.taille, chargeJh: t.chargeJh === undefined ? e.chargeJh : t.chargeJh }
   }
   return initiatives
     .filter((i) => !exclus.has(i.id))
@@ -100,7 +101,7 @@ export const contexteCapacite = async (
     initiatives, accompagnementDefaut: portefeuille?.accompagnementPct ?? null, placements, scenarioElu: scenario.statut === 'elu',
   })
   const annees = [...new Set([annee - 1, annee, annee + 1, annee + 2, ...Object.values(placements).map((p) => Number(p.debut.slice(0, 4)))])].sort((a, b) => a - b)
-  const lots = chargerLots(initiatives, parametresDuGabarit(parametrage.parametresCaf, gabarits[0]), portefeuille?.accompagnementPct ?? null)
+  const lots = chargerLots(initiatives, parametresDuGabarit(parametrage.parametresCaf, gabarits[0]), portefeuille?.accompagnementPct ?? null, placements)
   return ok({ scenario, portefeuille, parametrage, annee, annees, trimestres: fenetre.trimestres, initiatives, placements, squads, lots, prets, vue })
 }
 

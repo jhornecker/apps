@@ -1,5 +1,5 @@
 import {
-  anneeDeDepart, bandeauVueCapacitaire, besoinParTrimestre, calculerPortefeuilleTrimestre, CmpId, err, exerciceDeTrimestre, effectifNominal, fenetreDe, ok, parametresDuGabarit,
+  anneeDeDepart, bandeauVueCapacitaire, besoinParTrimestre, calculerPortefeuilleTrimestre, CmpId, coutDevTrimestre, coutMoyenJourSquad, err, exerciceDeTrimestre, effectifNominal, fenetreDe, ok, parametresDuGabarit,
   PARAMETRES_BUDGET_PAR_DEFAUT, SelectionPortefeuille, trimestresDeExercice,
   type BandeauVueCapacitaire, type Placement, type PortefeuilleVueCapacitaire, type Result,
 } from '@cadre/domaine'
@@ -76,6 +76,8 @@ export const calculerVueCapacitaire = async (
       trimestresExercice: trimestresDeExercice(exercice ?? annee, debutMois),
       trimestresEngages: Math.max(1, Math.ceil(pp.engagementMinMois / 3)),
       coutSquadAn: gabarit === null ? null : gabarit.coutAnnuel,
+      // Dépassement converti en budget : même formule que le coût d'un lot (UX-E03-F06), avec les jours productifs du gabarit principal.
+      coutDevTrimestre: coutDevTrimestre({ coefficientProjet: x.parametrage.budget.coefficientProjet, joursProductifsTrimestre: pp.joursProductifsTrimestre, coutJourSquad: coutMoyenJourSquad(x.portefeuille?.coutJourSquad, x.parametrage.budget.coutJourSquad) }),
     }, seuils))
   }
   return ok({ exercice: exercice ?? annee, fenetre: { annee, trimestres }, seuils, portefeuilles: lignes, bandeau: bandeauVueCapacitaire(lignes) })

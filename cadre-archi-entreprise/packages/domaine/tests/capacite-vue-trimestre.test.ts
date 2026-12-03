@@ -72,7 +72,7 @@ describe('jeu de référence de la maquette', () => {
   it('jamais d’agrégat entre portefeuilles : le bandeau liste chaque portefeuille, sans besoin ni écart additionné', () => {
     const b = bandeauVueCapacitaire([digital, finance, socle])
     expect(b.portefeuilles.map((p) => [p.portefeuille, p.verdict, p.ecartSoutenu])).toEqual([['digital', 'staffer_ou_supprimer', -6], ['finance', 'allonger', 0], ['socle', 'a_arbitrer', 2]])
-    expect(Object.keys(b).sort()).toEqual(['coutSquads', 'developpeurs', 'portefeuilles', 'squads'])
+    expect(Object.keys(b).sort()).toEqual(['coutDepassement', 'coutSquads', 'developpeurs', 'portefeuilles', 'squads'])
     expect(b.squads).toBe(10)
     expect(b.developpeurs).toBe(45)
     expect(b.coutSquads).toBe(8_800_000)

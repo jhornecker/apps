@@ -110,7 +110,7 @@ export class ParametragePortefeuillesFichiers implements LecteurParametragePorte
   }
 
   /**
-   * Réécrit la partie budget (UX-E03) en gardant le reste du fichier : clé `budget`, puis `cout_jh` et `enveloppes` des portefeuilles
+   * Réécrit la partie budget (UX-E03) en gardant le reste du fichier : clé `budget`, puis `cout_jour_squad` (l'ancien `cout_jh` est lu, puis remplacé à la réécriture) et `enveloppes` des portefeuilles
    * listés. Champs vides ou par défaut omis. Avant d'écrire, la version courante est copiée dans
    * `_historique/PARAMETRAGE-PORTEFEUILLES/<instant>-<auteur>.yaml` ; écriture atomique, résultat validé avant d'être écrit.
    */
@@ -136,7 +136,8 @@ export class ParametragePortefeuillesFichiers implements LecteurParametragePorte
       const b = parametrage.budget
       const global: Record<string, unknown> = {}
       if (b.debutExerciceMois !== defaut.debutExerciceMois) global['debut_exercice_mois'] = b.debutExerciceMois
-      if (b.coutJh !== defaut.coutJh) global['cout_jh'] = b.coutJh
+      if (b.coutJourSquad !== defaut.coutJourSquad) global['cout_jour_squad'] = b.coutJourSquad
+      if (b.coefficientProjet !== defaut.coefficientProjet) global['coefficient_projet'] = b.coefficientProjet
       if (b.enveloppesGlobales.length > 0) global['enveloppes_globales'] = b.enveloppesGlobales.map((e) => sansVide({ exercice: e.exercice, capex: e.capex, opex: e.opex, revex: e.revex }))
       if (b.seuilAllongerTrimestres !== defaut.seuilAllongerTrimestres) global['seuil_allonger_trimestres'] = b.seuilAllongerTrimestres
       if (b.seuilStafferTrimestres !== defaut.seuilStafferTrimestres) global['seuil_staffer_trimestres'] = b.seuilStafferTrimestres
@@ -148,8 +149,9 @@ export class ParametragePortefeuillesFichiers implements LecteurParametragePorte
           if (!isMap(item)) continue
           const p = parametrage.portefeuilles.find((x) => x.code === item.get('code'))
           if (p === undefined) continue
-          if (p.coutJh === null) item.delete('cout_jh')
-          else item.set('cout_jh', p.coutJh)
+          item.delete('cout_jh')
+          if (p.coutJourSquad === null) item.delete('cout_jour_squad')
+          else item.set('cout_jour_squad', p.coutJourSquad)
           if (p.enveloppes.length === 0) item.delete('enveloppes')
           else item.set('enveloppes', doc.createNode(p.enveloppes.map((e) => sansVide({ exercice: e.exercice, capex: e.capex, opex: e.opex }))))
         }

@@ -10,7 +10,7 @@ import { creerServeur } from '../src/index.ts'
 
 const UTILISATEURS: Record<string, Utilisateur> = { arch: { id: 'a.durand', roles: ['architecte'] }, lecteur: { id: 'l.petit', roles: ['lecteur'] } }
 const auth = (j: string) => ({ authorization: `Bearer ${j}` })
-const BUDGET = { debutExerciceMois: 4, coutJh: 320, enveloppesGlobales: [{ exercice: 2027, capex: 5_000_000, revex: 800_000 }] }
+const BUDGET = { debutExerciceMois: 4, coutJourSquad: 320, enveloppesGlobales: [{ exercice: 2027, capex: 5_000_000, revex: 800_000 }] }
 
 const demarrer = async (extensions: readonly Extension[]) => {
   const horloge = new HorlogeFixe('2026-11-30T10:00:00.000Z')
@@ -33,13 +33,13 @@ const demarrer = async (extensions: readonly Extension[]) => {
 describe('API Budget : extension active', () => {
   it('l\'architecte définit le paramétrage, tout rôle le lit, les portefeuilles exposent budget, coût et enveloppes', async () => {
     const h = await demarrer(['architecture', 'budget'])
-    const r = await h.post({ budget: BUDGET, portefeuilles: [{ code: 'digital', coutJh: 350, enveloppes: [{ exercice: 2027, capex: 2_000_000 }] }] })
+    const r = await h.post({ budget: BUDGET, portefeuilles: [{ code: 'digital', coutJourSquad: 350, enveloppes: [{ exercice: 2027, capex: 2_000_000 }] }] })
     expect(r.statusCode).toBe(200)
-    expect(r.json().budget).toMatchObject({ debutExerciceMois: 4, coutJh: 320, seuilStafferTrimestres: 3 })
+    expect(r.json().budget).toMatchObject({ debutExerciceMois: 4, coutJourSquad: 320, seuilStafferTrimestres: 3 })
     const lu = await h.get('/budget/parametrage', 'lecteur')
-    expect(lu.json().portefeuilles[0]).toMatchObject({ code: 'digital', coutJh: 350, enveloppes: [{ exercice: 2027, capex: 2_000_000, opex: null }] })
+    expect(lu.json().portefeuilles[0]).toMatchObject({ code: 'digital', coutJourSquad: 350, enveloppes: [{ exercice: 2027, capex: 2_000_000, opex: null }] })
     const pf = (await h.get('/portefeuilles', 'lecteur')).json()
-    expect(pf).toMatchObject({ budget: { debutExerciceMois: 4 }, portefeuilles: [{ coutJh: 350 }] })
+    expect(pf).toMatchObject({ budget: { debutExerciceMois: 4 }, portefeuilles: [{ coutJourSquad: 350 }] })
   })
   it('refuse un non-architecte (403), un revex par portefeuille (400) et un mois invalide (400)', async () => {
     const h = await demarrer(['architecture', 'budget'])
@@ -86,6 +86,25 @@ describe('API Budget : budget sur le brouillon (F05)', () => {
     expect(r.json()).toMatchObject({ nom: 'Codir', budget: { brouillon: { global: { capex: 0 } } }, capacite: null })
     expect((await h.get('/budget/roadmap/brouillon?exercice=1')).statusCode).toBe(400)
   })
+  it('brouillon identique à la roadmap (F07) : base mémorisée, paramètres, avertissement, filtres', async () => {
+    const h = await demarrer(['architecture', 'budget'])
+    await h.cmd('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital' })
+    const s = (await h.cmd('creerScenario', { portefeuille: 'digital', titre: 'A' })).json().id as string
+    await h.cmd('placerLot', { id: s, lot: 'INI-001', debut: '2027-T1', duree: 2 })
+    await h.cmd('changerStatutScenario', { id: s, vers: 'soumis' })
+    const cree = await h.cmd('creerBrouillonRoadmap', { nom: 'Codir', base: { annee: 2028, priorite: 'p1', vue: 'dependances', selection: [{ portefeuille: 'digital', choix: s }] } })
+    expect(cree.json()).toMatchObject({ base: { annee: 2028, priorite: 'p1', vue: 'dependances', mode: 'planning', selection: [{ portefeuille: 'digital', choix: s }] } })
+    expect((await h.cmd('creerBrouillonRoadmap', { nom: 'X', base: { vue: 'inconnue' } }, 'arch')).statusCode).toBe(400)
+    await h.cmd('modifierEcartBrouillon', { initiative: 'INI-001', debut: '2029-T1' })
+    const refus = await h.cmd('modifierParametresBrouillon', { parametres: { selection: [{ portefeuille: 'digital', choix: 'souhaite' }] } })
+    expect(refus.statusCode).toBe(400)
+    expect(refus.json()).toMatchObject({ erreur: { detail: 'gestes_perdus' } })
+    expect((await h.cmd('modifierParametresBrouillon', { parametres: { annee: 2029 } }, 'lecteur')).statusCode).toBe(403)
+    const ok = await h.cmd('modifierParametresBrouillon', { parametres: { selection: [{ portefeuille: 'digital', choix: 'souhaite' }] }, confirmer: true })
+    expect(ok.json()).toMatchObject({ ecarts: [], base: { selection: [{ choix: s }] }, parametres: { selection: [{ choix: 'souhaite' }] } })
+    expect((await h.get('/roadmap/brouillon/vue?priorite=p1', 'lecteur')).json()).toMatchObject({ lignes: [] })
+    expect((await h.get('/roadmap/brouillon/vue?priorite=zz', 'lecteur')).statusCode).toBe(400)
+  })
   it('extension inactive : 422, aucune trace', async () => {
     const h = await demarrer(['architecture'])
     expect((await h.get('/budget/roadmap/brouillon')).json()).toMatchObject({ erreur: { code: 'extension_inactive' } })
@@ -98,6 +117,6 @@ describe('API Budget : extension inactive, aucune trace', () => {
     expect((await h.post({ budget: BUDGET })).json()).toMatchObject({ erreur: { code: 'extension_inactive' } })
     expect((await h.get('/budget/parametrage')).json()).toMatchObject({ erreur: { code: 'extension_inactive' } })
     const texte = (await h.get('/portefeuilles')).body
-    for (const mot of ['budget', 'coutJh', 'enveloppes', 'revex']) expect(texte).not.toContain(mot)
+    for (const mot of ['budget', 'coutJourSquad', 'enveloppes', 'revex']) expect(texte).not.toContain(mot)
   })
 })

@@ -1,5 +1,5 @@
 import {
-  AccompagnementPct, ChargeJh, CodeParametre, Confiance, err, IniId, LotIniId, ok, placementsModifiables, SquadScenario, TailleMacro,
+  AccompagnementPct, ChargeJh, CodeParametre, Confiance, DevParTrimestre, err, IniId, LotIniId, ok, placementsModifiables, SquadScenario, TailleMacro,
   type Initiative, type Result, type Scenario, type ScnId,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -18,6 +18,8 @@ const Charge = {
   taille: TailleMacro.nullable().optional(),
   chargeJh: ChargeJh.nullable().optional(),
   confiance: Confiance.nullable().optional(),
+  /** Développeurs par trimestre (UX-E03-F06) : pilote la charge et le coût quand il est renseigné. */
+  devParTrimestre: DevParTrimestre.nullable().optional(),
 } as const
 const EntreeInitiative = z.strictObject({ id: IniId, ...Charge, accompagnementPct: AccompagnementPct.nullable().optional() })
 const EntreeLot = z.strictObject({ lot: LotIniId, ...Charge })
@@ -65,8 +67,8 @@ export const definirChargeInitiative =
     const id = lu.success ? lu.data.id : (entree.id as IniId)
     return modifierInitiative(deps, 'definirChargeInitiative', id, (i) => {
       if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
-      const { taille, chargeJh, confiance, accompagnementPct } = lu.data
-      return ok({ ...i, ...posees({ taille, chargeJh, confiance, accompagnementPct }) })
+      const { taille, chargeJh, confiance, accompagnementPct, devParTrimestre } = lu.data
+      return ok({ ...i, ...posees({ taille, chargeJh, confiance, accompagnementPct, devParTrimestre }) })
     })
   }
 

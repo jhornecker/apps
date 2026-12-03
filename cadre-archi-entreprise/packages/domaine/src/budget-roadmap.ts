@@ -20,7 +20,7 @@ export type InitiativeBudgetee = {
   readonly priorite?: string | null | undefined
   readonly build: number | null
   readonly runAnnuel: number | null
-  /** Le build est une estimation (charge × coût du j·h). */
+  /** Le build est une estimation (développeurs ou taille × coût journalier de la squad). */
   readonly estime: boolean
   readonly chargeJh: number | null
   readonly periode: Placement
@@ -41,7 +41,7 @@ export type EntreeBudgetRoadmap = {
   readonly exercice: Exercice
   /** Trimestres affichés (la fenêtre de la roadmap) : les lignes par trimestre sont rendues sur eux. */
   readonly trimestres: readonly Trimestre[]
-  readonly coutJh: number
+  readonly coutJourSquad: number
 }
 
 export type LigneInitiativeBudget = {
@@ -102,7 +102,7 @@ export type BudgetGlobal = {
   readonly depasseCapex: boolean
   readonly depasseOpex: boolean
   readonly chargeJh: number | null
-  readonly coutJh: number
+  readonly coutJourSquad: number
   readonly capexParTrimestre: readonly MontantTrimestre[]
   readonly opexParTrimestre: readonly MontantTrimestre[]
   readonly revexParTrimestre: readonly (MontantTrimestre | { readonly trimestre: Trimestre; readonly montant: null })[]
@@ -218,7 +218,7 @@ export const agregerBudgetRoadmap = (entree: EntreeBudgetRoadmap): BudgetRoadmap
     partCapex: partEnveloppe(capex, enveloppeCapex), partOpex: partEnveloppe(opex, enveloppeOpex), partTotal: partEnveloppe(total, enveloppeTotal),
     ecartCapex: ecartCapexG, ecartOpex: ecartOpexG,
     depasseCapex: ecartCapexG !== null && ecartCapexG > 0, depasseOpex: ecartOpexG !== null && ecartOpexG > 0,
-    chargeJh: charges.length === 0 ? null : somme(charges), coutJh: entree.coutJh,
+    chargeJh: charges.length === 0 ? null : somme(charges), coutJourSquad: entree.coutJourSquad,
     capexParTrimestre: parTrimestre(portefeuilles.map((p) => p.capexParTrimestre), entree.trimestres),
     opexParTrimestre: parTrimestre(portefeuilles.map((p) => p.opexParTrimestre), entree.trimestres),
     revexParTrimestre,

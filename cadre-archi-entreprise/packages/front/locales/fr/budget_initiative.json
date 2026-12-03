@@ -7,7 +7,7 @@
   "exercices": "Exercice affiché",
   "non_chiffre": "–",
   "estime": "Estimé",
-  "estime_aide": "Le build n'est pas saisi : le coût est estimé (charge × coût moyen du j·h).",
+  "estime_aide": "Le build n'est pas saisi : le coût est estimé (développeurs par trimestre ou taille, valorisés au coût journalier de la squad).",
   "vide": {
     "titre": "Aucun chiffrage",
     "texte": "Cette initiative n'a ni build saisi ni charge : le budget apparaît dès qu'un coût ou une charge est renseigné."
@@ -16,14 +16,14 @@
     "etiquette": "Récapitulatif du budget",
     "capex": "Capex · build",
     "capex_note": "réparti sur la période",
-    "capex_estime": "estimé · charge × coût moyen",
+    "capex_estime": "estimé · développeurs ou taille × coût de squad",
     "opex": "Opex · run annuel",
     "opex_valeur": "{montant}/an",
     "opex_note": "dès {trimestre} · {montant} sur {exercice}",
     "opex_note_sans_periode": "période non placée",
     "charge": "Charge",
     "charge_valeur": "{charge} j·h",
-    "charge_note": "coût moyen {cout} €/j·h",
+    "charge_note": "coût journalier de squad {cout} €",
     "trois_ans": "Coût sur 3 ans",
     "trois_ans_note": "capex + 3 × opex",
     "part": "Part de l'enveloppe capex {portefeuille}",
@@ -46,6 +46,7 @@
     "charge": "Charge",
     "cout": "Coût",
     "charge_valeur": "{charge} j·h",
+    "dev_valeur": "{dev} dév./trim.",
     "aucun": "Cette initiative n'a pas de lot.",
     "total": "Total {id} · capex",
     "opex": "Opex · run annuel (dès {trimestre})",
@@ -53,6 +54,6 @@
     "periode_valeur": "{debut} → {fin}",
     "ecart": "La somme des lots ({somme}) diffère du build ({build}) : écart de {ecart}.",
     "non_chiffres": "{n} lot(s) sans charge ne sont pas valorisés.",
-    "note": "Le coût d'un lot se calcule à partir de sa charge au coût moyen de l'initiative ; la somme des lots égale le capex. Le revex (structure) n'est pas rattaché à l'initiative."
+    "note": "Le coût d'un lot : développeurs par trimestre × coefficient projet × jours productifs × coût journalier de squad ; sans développeurs saisis, la taille donne la charge, valorisée au coût journalier de squad ; la somme des lots égale le capex. Le revex (structure) n'est pas rattaché à l'initiative."
   }
 }

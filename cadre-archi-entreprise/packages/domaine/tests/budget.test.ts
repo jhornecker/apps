@@ -31,7 +31,7 @@ describe('exercice fiscal', () => {
 
 describe('paramétrage du budget', () => {
   it('a des défauts sans rien saisir', () => {
-    expect(PARAMETRES_BUDGET_PAR_DEFAUT).toMatchObject({ debutExerciceMois: 1, coutJh: 300, seuilAllongerTrimestres: 1, seuilStafferTrimestres: 3, enveloppesGlobales: [] })
+    expect(PARAMETRES_BUDGET_PAR_DEFAUT).toMatchObject({ debutExerciceMois: 1, coutJourSquad: 700, coefficientProjet: 1.8, seuilAllongerTrimestres: 1, seuilStafferTrimestres: 3, enveloppesGlobales: [] })
   })
   it('refuse un exercice qui ne commence pas au début d\'un trimestre', () => {
     expect(ParametresBudget.safeParse({ debutExerciceMois: 2 }).success).toBe(false)

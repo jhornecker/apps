@@ -106,7 +106,7 @@ export const SortieVersions = z.array(z.object({ id: ObjetId, ref: z.string(), d
 export const SortiePortefeuilles = z.object({
   origines: z.array(CodeParametre),
   /** `instanceLien` : l'instance du portefeuille résolue en objet (ID et libellé) quand le texte du fichier est un ID connu (L4-E07). */
-  portefeuilles: z.array(Portefeuille.pick({ code: true, libelle: true, proprietaire: true, instance: true, plafondP1: true }).extend({ instanceLien: z.object({ id: InstanceId, titre: z.string() }).nullable(), coutJh: z.number().int().nullable().optional(), enveloppes: z.array(EnveloppeExercice).optional() })),
+  portefeuilles: z.array(Portefeuille.pick({ code: true, libelle: true, proprietaire: true, instance: true, plafondP1: true }).extend({ instanceLien: z.object({ id: InstanceId, titre: z.string() }).nullable(), coutJourSquad: z.number().int().nullable().optional(), enveloppes: z.array(EnveloppeExercice).optional() })),
   unitePlanification: z.literal('trimestre'),
   horizonMois: z.number().int(),
   /** Extension Budget : absent tant qu'elle est inactive. */
@@ -118,7 +118,7 @@ export const SortiePortefeuilles = z.object({
 /** Paramétrage du budget (UX-E03-F01) : global, puis coût du j·h et enveloppes de chaque portefeuille. */
 export const SortieParametrageBudget = z.object({
   budget: ParametresBudget,
-  portefeuilles: z.array(z.object({ code: CodeParametre, libelle: z.string(), coutJh: champsBudgetPortefeuille.coutJh, enveloppes: champsBudgetPortefeuille.enveloppes })),
+  portefeuilles: z.array(z.object({ code: CodeParametre, libelle: z.string(), coutJourSquad: champsBudgetPortefeuille.coutJourSquad, enveloppes: champsBudgetPortefeuille.enveloppes })),
   erreur: z.string().nullable(),
 })
 
@@ -484,10 +484,11 @@ export const SortieCapaciteScenario = z.object({
     placement: z.object({ debut: z.string(), duree: z.number().int() }).nullable(),
   })),
   saisies: z.array(z.object({
-    id: z.string(), titre: z.string(), statut: z.string(), priorite: z.string(), taille: z.string().nullable(), chargeJh: z.number().nullable(), confiance: z.string().nullable(), accompagnementPct: z.number().nullable(), modifiable: z.boolean(),
-    lots: z.array(z.object({ id: z.string(), titre: z.string(), statut: z.string(), taille: z.string().nullable(), chargeJh: z.number().nullable(), confiance: z.string().nullable() })),
+    id: z.string(), titre: z.string(), statut: z.string(), priorite: z.string(), taille: z.string().nullable(), chargeJh: z.number().nullable(), devParTrimestre: z.number().nullable(), confiance: z.string().nullable(), accompagnementPct: z.number().nullable(), modifiable: z.boolean(),
+    lots: z.array(z.object({ id: z.string(), titre: z.string(), statut: z.string(), taille: z.string().nullable(), chargeJh: z.number().nullable(), devParTrimestre: z.number().nullable(), confiance: z.string().nullable() })),
   })),
   hypothetique: z.boolean(),
+  coutDevTrimestre: z.number().nullable(),
 })
 
 export const SortieComparaisonCapacite = z.object({
@@ -605,27 +606,33 @@ export const SortieVueCapacitaire = z.object({
     portefeuille: z.string(),
     enveloppe: z.object({ squads: z.number().int(), developpeurs: z.number().int(), composition: z.array(z.number().int()) }),
     trimestres: z.array(z.object({
-      trimestre: Trimestre, besoin: z.number(), ecart: z.number(), auDessus: z.boolean(), depassement: z.number(), engagement: z.enum(['engagee', 'a_renouveler']),
+      trimestre: Trimestre, besoin: z.number(), ecart: z.number(), auDessus: z.boolean(), depassement: z.number(), coutDepassement: z.number().nullable(), engagement: z.enum(['engagee', 'a_renouveler']),
     })),
-    besoinSoutenu: z.number().int(), ecartSoutenu: z.number(), trimestresAuDessus: z.number().int(), suiteAuDessus: z.number().int(), pic: z.number(),
+    besoinSoutenu: z.number().int(), ecartSoutenu: z.number(), trimestresAuDessus: z.number().int(), suiteAuDessus: z.number().int(), pic: z.number(), coutDepassement: z.number().nullable(),
     verdict: VerdictVueCapacitaireSortie, coutSquads: z.number().nullable(),
   })),
   bandeau: z.object({
     portefeuilles: z.array(z.object({
       portefeuille: z.string(), squads: z.number().int(), developpeurs: z.number().int(), besoinSoutenu: z.number().int(), ecartSoutenu: z.number(),
-      trimestresAuDessus: z.number().int(), verdict: VerdictVueCapacitaireSortie, coutSquads: z.number().nullable(),
+      trimestresAuDessus: z.number().int(), pic: z.number(), coutDepassement: z.number().nullable(), verdict: VerdictVueCapacitaireSortie, coutSquads: z.number().nullable(),
     })),
-    squads: z.number().int(), developpeurs: z.number().int(), coutSquads: z.number().nullable(),
+    squads: z.number().int(), developpeurs: z.number().int(), coutSquads: z.number().nullable(), coutDepassement: z.number().nullable(),
   }),
 })
 
 const SortieEcartBrouillon =z.object({ initiative: z.string(), debut: z.string().nullable(), fin: z.string().nullable(), annulee: z.boolean() })
 const SortiePostit = z.object({ id: z.string(), initiative: z.string().nullable(), texte: z.string(), x: z.number().nullable(), y: z.number().nullable(), auteur: z.string(), date: z.string() })
-/** Brouillon de roadmap (UX-E02-F01) ; `null` quand aucun brouillon n'est ouvert. */
+const SortieParametresVue = z.object({
+  annee: z.number().nullable(), exercice: z.number().nullable(), composition: z.string().nullable(),
+  selection: z.array(z.object({ portefeuille: z.string(), choix: z.string() })),
+  origine: z.string().nullable(), maturite: z.string().nullable(), priorite: z.string().nullable(), vue: z.string(), mode: z.string(),
+})
+/** Brouillon de roadmap (UX-E02-F01) ; `null` quand aucun brouillon n'est ouvert. `base` et `parametres` : UX-E03-F07 (absents des brouillons antérieurs). */
 export const SortieBrouillonRoadmap = z.object({
   nom: z.string(), creePar: z.string(), creeLe: z.string(), modifieLe: z.string(), version: z.number(), curseur: z.number(),
   ecarts: z.array(SortieEcartBrouillon),
   empreinteVigueur: z.string(),
+  base: SortieParametresVue.optional(), parametres: SortieParametresVue.optional(),
   journal: z.array(z.discriminatedUnion('type', [
     z.object({ type: z.literal('ecart'), groupe: z.number().nullable(), initiative: z.string(), avant: SortieEcartBrouillon.nullable(), apres: SortieEcartBrouillon.nullable(), date: z.string(), auteur: z.string() }),
     z.object({ type: z.literal('postit'), groupe: z.number().nullable(), id: z.string(), avant: SortiePostit.nullable(), apres: SortiePostit.nullable(), date: z.string(), auteur: z.string() }),
@@ -661,7 +668,11 @@ const PlacementBudgetSortie = z.object({ debut: Trimestre, duree: z.number().int
 export const SortieBudgetInitiative = z.object({
   initiative: z.object({ id: IniId, titre: z.string(), portefeuille: z.string().nullable() }),
   devise: z.string(),
-  coutJh: z.number(),
+  coutJourSquad: z.number(),
+  /** Chiffrage en développeurs (UX-E03-F06) : paramètres du coût d'un trimestre. */
+  coefficientProjet: z.number(),
+  joursProductifsTrimestre: z.number(),
+  origine: z.enum(['dev', 'taille', 'mixte']).nullable(),
   estime: z.boolean(),
   capex: z.number().nullable(),
   opexAnnuel: z.number().nullable(),
@@ -671,7 +682,7 @@ export const SortieBudgetInitiative = z.object({
   source: z.enum(['scenario', 'souhaite']).nullable(),
   exercices: z.array(z.object({ exercice: z.number().int(), capex: z.number(), opex: z.number(), enveloppeCapex: z.number().nullable(), partEnveloppe: z.number().nullable() })),
   partEnveloppe: z.object({ exercice: z.number().int(), part: z.number().nullable(), enveloppe: z.number().nullable() }).nullable(),
-  lots: z.array(z.object({ id: z.string().nullable(), titre: z.string().nullable(), statut: z.string(), chargeJh: z.number().nullable(), cout: z.number().nullable(), placement: PlacementBudgetSortie.nullable(), capexParTrimestre: z.array(MontantTrimestreSortie) })),
+  lots: z.array(z.object({ id: z.string().nullable(), titre: z.string().nullable(), statut: z.string(), devParTrimestre: z.number().nullable(), origine: z.enum(['dev', 'taille']).nullable(), chargeJh: z.number().nullable(), cout: z.number().nullable(), placement: PlacementBudgetSortie.nullable(), capexParTrimestre: z.array(MontantTrimestreSortie) })),
   ecartLots: z.object({ build: z.number(), sommeLots: z.number(), ecart: z.number(), lotsNonChiffres: z.number().int(), signale: z.boolean() }).nullable(),
   capexParTrimestre: z.array(MontantTrimestreSortie),
   opexParTrimestre: z.array(MontantTrimestreSortie),
@@ -694,7 +705,7 @@ export const SortieBudgetRoadmap = z.object({
     capex: z.number(), opex: z.number(), revex: z.number().nullable(), total: z.number(),
     enveloppe: z.object({ capex: z.number().nullable(), opex: z.number().nullable(), revex: z.number().nullable(), total: z.number().nullable() }),
     partCapex: z.number().nullable(), partOpex: z.number().nullable(), partTotal: z.number().nullable(), ecartCapex: z.number().nullable(), ecartOpex: z.number().nullable(),
-    depasseCapex: z.boolean(), depasseOpex: z.boolean(), chargeJh: z.number().nullable(), coutJh: z.number(),
+    depasseCapex: z.boolean(), depasseOpex: z.boolean(), chargeJh: z.number().nullable(), coutJourSquad: z.number(),
     capexParTrimestre: z.array(MontantTrimestreSortie), opexParTrimestre: z.array(MontantTrimestreSortie), revexParTrimestre: z.array(MontantNullableTrimestreSortie),
   }),
   portefeuilles: z.array(z.object({

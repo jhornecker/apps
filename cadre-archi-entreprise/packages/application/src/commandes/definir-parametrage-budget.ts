@@ -14,7 +14,7 @@ export type DepsDefinirParametrageBudget = DepsSecurite & DepsExtensions & {
 }
 
 /** Champs de budget d'un portefeuille : coût du j·h et enveloppes capex / opex. Le revex y est refusé (champ inconnu). */
-const EntreePortefeuille = z.strictObject({ code: CodeParametre, coutJh: champsBudgetPortefeuille.coutJh, enveloppes: champsBudgetPortefeuille.enveloppes })
+const EntreePortefeuille = z.strictObject({ code: CodeParametre, coutJourSquad: champsBudgetPortefeuille.coutJourSquad, enveloppes: champsBudgetPortefeuille.enveloppes })
 
 export type EntreeDefinirParametrageBudget = {
   /** Paramètres globaux (schéma `ParametresBudget`) ; les champs absents prennent leur défaut. */

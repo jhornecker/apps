@@ -27,7 +27,7 @@ export class ParametragePortefeuillesMemoire implements LecteurParametragePortef
     if (ecrit.portefeuilles.some((e) => !courant.portefeuilles.some((x) => x.code === e.code))) return false
     const portefeuilles = courant.portefeuilles.map((x) => {
       const e = ecrit.portefeuilles.find((y) => y.code === x.code)
-      return e === undefined ? x : { ...x, coutJh: e.coutJh, enveloppes: e.enveloppes }
+      return e === undefined ? x : { ...x, coutJourSquad: e.coutJourSquad, enveloppes: e.enveloppes }
     })
     this.#etat = { parametrage: ParametragePortefeuilles.parse({ ...courant, budget: ecrit.budget, portefeuilles }), erreur: null, source: 'fichier' }
     return true

@@ -13,7 +13,7 @@ const espaces = (s: string) => s.replaceAll(/[\u00a0\u202f]/g, ' ')
 const lot = (id: string, titre: string, chargeJh: number, cout: number, debut: string, duree: number) => ({ id, titre, statut: 'a_faire', chargeJh, cout, placement: { debut, duree }, capexParTrimestre: [] })
 const BUDGET: BudgetInitiativeApi = {
   initiative: { id: 'INI-001', titre: 'Portail', portefeuille: 'digital' },
-  devise: 'EUR', coutJh: 300, estime: false, capex: 420_000, opexAnnuel: 60_000, chargeJh: 1400, coutTroisAns: 600_000,
+  devise: 'EUR', coutJourSquad: 300, estime: false, capex: 420_000, opexAnnuel: 60_000, chargeJh: 1400, coutTroisAns: 600_000,
   periode: { debut: '2027-T1', duree: 4 }, source: 'scenario',
   exercices: [{ exercice: 2027, capex: 420_000, opex: 0, enveloppeCapex: 1_000_000, partEnveloppe: 0.42 }, { exercice: 2028, capex: 0, opex: 60_000, enveloppeCapex: null, partEnveloppe: null }],
   partEnveloppe: { exercice: 2027, part: 0.42, enveloppe: 1_000_000 },

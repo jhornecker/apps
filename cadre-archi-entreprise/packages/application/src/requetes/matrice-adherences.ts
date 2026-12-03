@@ -7,6 +7,7 @@ import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous } from './commun.ts'
 import type { DepsCompositions } from './compositions.ts'
+import { selectionsDuBrouillon } from './parametres-brouillon.ts'
 import { depotBrouillonRoadmap, type DepsBrouillonRoadmap } from '../commandes/brouillon-roadmap.ts'
 import { chargerAdherences, vueAdherence, type AdherenceVue } from './adherences.ts'
 
@@ -98,15 +99,18 @@ export const lireMatriceAdherences =
     const lu = Entree.safeParse(entree)
     if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
     let ecarts: readonly EcartBrouillon[] | undefined
+    let selectionBrouillon: Awaited<ReturnType<typeof selectionsDuBrouillon>> | undefined
     if (lu.data.brouillon === true) {
       const depot = depotBrouillonRoadmap(deps)
       if (!depot.ok) return depot
       const b = await depot.valeur.lire()
       if (b === undefined) return err(validation('brouillon', 'brouillon_absent'))
       ecarts = b.ecarts
+      selectionBrouillon = await selectionsDuBrouillon(deps, b)
+      if (!selectionBrouillon.ok) return selectionBrouillon
     }
     const annulees = new Set((ecarts ?? []).filter((e) => e.annulee).map((e) => e.initiative as string))
-    const donnees = await chargerAdherences(deps, { ecarts })
+    const donnees = await chargerAdherences(deps, { ecarts, selection: selectionBrouillon?.ok === true ? selectionBrouillon.valeur.courante : undefined })
     if (!donnees.ok) return donnees
     const { initiatives, adherences, parametrage, contexte, dependances } = donnees.valeur
     const filtres = lu.data

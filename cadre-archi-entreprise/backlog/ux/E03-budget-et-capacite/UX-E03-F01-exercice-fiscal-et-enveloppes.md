@@ -13,7 +13,7 @@ En tant qu'architecte, je veux définir mon exercice fiscal et les enveloppes bu
 
 - [ ] Un paramètre **mois de début d'exercice** (1 à 12, défaut 1) ; les périodes s'affichent « FY2027 », « T1 FY27 » à partir de lui
 - [ ] Par exercice : enveloppes **capex** et **opex** par portefeuille, et **capex, opex et revex** globaux ; chaque montant est facultatif
-- [ ] Un **coût moyen du j·h** par portefeuille (défaut global), utilisé pour valoriser la charge des lots
+- [ ] Un **coût journalier de squad** (`coutJourSquad`, 700 € par défaut, remplace le coût du j·h de 300 €, F06) par portefeuille (défaut global), utilisé pour valoriser la charge des lots ; l'ancienne clé `cout_jh` reste lue
 - [ ] Les **seuils de la vue capacitaire** (trimestres au-dessus avant « allonger » : 1 ; avant « staffer ou supprimer » : 3) sont paramétrables
 - [ ] Le revex est saisi **globalement** uniquement, jamais par portefeuille
 - [ ] Lecture **pour tous les rôles aujourd'hui** : la lecture passe par une permission dédiée (`lireBudget`) accordée à tous, pour pouvoir la restreindre plus tard sans toucher au code ; écriture réservée à l'architecte ; validation zod, un paramètre invalide garde le dernier paramétrage valide (comme L4-E01)

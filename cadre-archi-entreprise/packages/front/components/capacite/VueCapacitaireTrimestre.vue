@@ -45,6 +45,13 @@ const listeBesoin = computed(() => lignes.value.map((l) => t('capacite.trimestre
 const listeEcart = computed(() => lignes.value.filter((l) => l !== pireEcart.value).map((l) => t('capacite.trimestre.recap.ligne', { portefeuille: nom(l.portefeuille), valeur: ecartAvecSigne(l.ecartSoutenu, nombre) })).join(' · '))
 const listeAuDessus = computed(() => lignes.value.map((l) => t('capacite.trimestre.recap.ligne_nombre', { nombre: l.trimestresAuDessus, portefeuille: nom(l.portefeuille) })).join(' · '))
 
+/** Dépassement en développeurs converti en budget : « 4 dev · 520 k€ » (un portefeuille, jamais un besoin additionné). */
+const coutBandeau = computed(() => props.vue?.bandeau.coutDepassement ?? null)
+const lignesDepassement = computed(() => lignes.value.filter((l) => (l.pic ?? 0) > 0))
+const texteDepassement = (pic: number, cout: number | null): string =>
+  cout === null ? t('capacite.trimestre.depassement.dev', { dev: nombre(pic) }) : t('capacite.trimestre.depassement.dev_cout', { dev: nombre(pic), cout: montant(cout) })
+const listeDepassement = computed(() => lignesDepassement.value.map((l) => t('capacite.trimestre.recap.ligne', { portefeuille: nom(l.portefeuille), valeur: texteDepassement(l.pic ?? 0, l.coutDepassement ?? null) })).join(' · '))
+
 const detailTuile = (l: { trimestresAuDessus: number; portefeuille: string }): string => {
   const p = props.vue?.portefeuilles.find((x) => x.portefeuille === l.portefeuille)
   return l.trimestresAuDessus === 0 ? t('capacite.trimestre.tuile.aucun') : t('capacite.trimestre.tuile.detail', { n: l.trimestresAuDessus, pic: nombre(p?.pic ?? 0) }, l.trimestresAuDessus)
@@ -92,6 +99,15 @@ const detailTuile = (l: { trimestresAuDessus: number; portefeuille: string }): s
         <b>{{ totalAuDessus }}</b>
         <em>{{ listeAuDessus }}</em>
       </div>
+      <div
+        v-if="coutBandeau !== null"
+        class="cellule"
+        data-test="depassement-bandeau"
+      >
+        <small>{{ t('capacite.trimestre.depassement.titre') }}</small>
+        <b :class="{ alerte: (coutBandeau ?? 0) > 0 }">{{ montant(coutBandeau ?? 0) }}</b>
+        <em>{{ lignesDepassement.length === 0 ? t('capacite.trimestre.depassement.aucun') : listeDepassement }}</em>
+      </div>
       <div class="cellule">
         <small>{{ t('capacite.trimestre.recap.cout', { exercice }) }}</small>
         <b>{{ vue.bandeau.coutSquads === null ? t('capacite.trimestre.recap.cout_inconnu') : montant(vue.bandeau.coutSquads) }}</b>
@@ -130,6 +146,11 @@ const detailTuile = (l: { trimestresAuDessus: number; portefeuille: string }): s
           class="pastille verdict"
           :class="`ton-${tonVerdict(p.verdict)}`"
         >{{ t(`capacite.trimestre.verdict.${p.verdict}`) }}</span>
+        <span
+          v-if="p.pic > 0 && (p.coutDepassement ?? null) !== null"
+          class="pastille depassement"
+          data-test="depassement-portefeuille"
+        >{{ t('capacite.trimestre.depassement.libelle', { valeur: texteDepassement(p.pic, p.coutDepassement ?? null) }) }}</span>
         <span class="espace" />
         <span class="note">{{ p.trimestresAuDessus === 0 ? t('capacite.trimestre.portefeuille.aucun_au_dessus') : t('capacite.trimestre.portefeuille.au_dessus', { n: p.trimestresAuDessus }, p.trimestresAuDessus) }}</span>
       </div>
@@ -177,6 +198,7 @@ const detailTuile = (l: { trimestresAuDessus: number; portefeuille: string }): s
 .pastille { padding: 0.15rem 0.7rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
 .pastille:not(.verdict) { background: var(--surface-douce); color: var(--couleur-accent); }
 .pastille.verdict { color: var(--texte); }
+.pastille.depassement { background: color-mix(in srgb, var(--statut-ecart) 15%, var(--surface)); color: var(--statut-ecart); }
 .espace { flex: 1 1 auto; }
 .note { color: var(--texte-secondaire); font-size: 0.8125rem; }
 .regle { margin: 0; }

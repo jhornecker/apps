@@ -18,6 +18,8 @@ const props = defineProps<{
   etat: EtatRoadmapApi
   libellePortefeuille: (code: string) => string
   composition: VueRoadmapApi['composition']
+  /** Lecture seule : les sélecteurs de scénario sont inertes. */
+  lectureSeule?: boolean
 }>()
 const vueEcran = defineModel<string>('vue', { required: true })
 const emit = defineEmits<{ choisir: [portefeuille: string, valeur: string] }>()
@@ -47,6 +49,7 @@ const choisir = (portefeuille: string, e: Event): void => emit('choisir', portef
       <select
         class="selecteur"
         :value="selection[c.portefeuille] ?? 'souhaite'"
+        :disabled="lectureSeule === true"
         @change="choisir(c.portefeuille, $event)"
       >
         <option

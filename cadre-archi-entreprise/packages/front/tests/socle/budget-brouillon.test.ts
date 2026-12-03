@@ -25,7 +25,7 @@ const donnees = (): Donnees => ({
       exercice: 2027, exercices: [2027], debutExerciceMois: 1, trimestres: T, devise: 'EUR', avecEnveloppes: true,
       global: {
         capex: 500_000, opex: 0, revex: null, total: 500_000, enveloppe: { capex: 400_000, opex: null, revex: null, total: null }, partCapex: 1.25, partOpex: null, partTotal: null,
-        ecartCapex: 100_000, ecartOpex: null, depasseCapex: true, depasseOpex: false, chargeJh: null, coutJh: 300, capexParTrimestre: [], opexParTrimestre: [], revexParTrimestre: [],
+        ecartCapex: 100_000, ecartOpex: null, depasseCapex: true, depasseOpex: false, chargeJh: null, coutJourSquad: 300, capexParTrimestre: [], opexParTrimestre: [], revexParTrimestre: [],
       },
       portefeuilles: [ligneBudget('digital', 500_000, 400_000, 100_000), ligneBudget('finance', 100_000, null, null)],
     },

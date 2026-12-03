@@ -62,6 +62,11 @@ const ecart = computed(() => props.budget.ecartLots)
         <td>{{ periode(l.placement) }}</td>
         <td class="n">
           {{ charge(l.chargeJh) }}
+          <small
+            v-if="l.origine === 'dev' && l.devParTrimestre !== null && l.devParTrimestre !== undefined"
+            class="dev"
+            data-test="dev-lot"
+          >{{ t('budget_initiative.lots.dev_valeur', { dev: n(l.devParTrimestre) }) }}</small>
         </td>
         <td class="n">
           <b>{{ montant(l.cout) }}</b>
@@ -113,4 +118,5 @@ td { padding: 0.5rem 0.7rem; border-bottom: 1px solid var(--bordure); }
 .tot td { font-weight: 700; background: var(--tableau-zebre); border-top: 2px solid var(--bordure-forte); }
 .note { color: var(--texte-secondaire); font-size: 0.78rem; margin: 0.5rem 0 0; }
 .alerte { color: var(--statut-ecart); font-weight: 600; }
+.dev { display: block; color: var(--texte-secondaire); font-size: 0.72rem; }
 </style>

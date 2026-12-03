@@ -35,4 +35,17 @@ describe('DepotBrouillonRoadmapFichiers', () => {
     expect(await d.lire()).toBeUndefined()
     expect(await readdir(join(racine, '_historique', 'BROUILLON-ROADMAP'))).toEqual(['000001.md'])
   })
+  it('conserve la base et les paramètres (UX-E03-F07) ; un fichier sans base reste lisible', async () => {
+    const d = new DepotBrouillonRoadmapFichiers(racine)
+    const base = { annee: 2028, exercice: 2028, composition: null, selection: [{ portefeuille: 'digital', choix: 'SCN-DIG-B' }], origine: null, maturite: 'macro', priorite: 'p1', vue: 'dependances', mode: 'capacite' } as const
+    const b = BrouillonRoadmap.parse({ ...brouillon(1), base, parametres: { ...base, annee: 2029 } })
+    await d.ecrire(b, 0)
+    const relu = await d.lire()
+    expect(relu).toEqual(b)
+    expect(relu?.base?.selection).toEqual(base.selection)
+    expect(relu?.parametres?.annee).toBe(2029)
+    await d.supprimer()
+    await d.ecrire(brouillon(1), 0)
+    expect((await d.lire())?.base).toBeUndefined()
+  })
 })
