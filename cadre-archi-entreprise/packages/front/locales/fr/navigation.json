@@ -35,6 +35,7 @@
   "connexion_impossible_texte": "Le service d'identité n'a pas répondu ou refuse la connexion. Vérifiez la configuration OIDC du serveur (émetteur, identifiant client, secret) puis réessayez.",
   "reessayer_connexion": "Réessayer la connexion",
   "capacite": "Capacité",
+  "budget": "Budget",
   "extension_capacite": "Capacité",
   "sante": "Santé",
   "portefeuilles": "Portefeuilles",

@@ -108,17 +108,19 @@ describe('menu', () => {
     expect(RUBRIQUES.filter((r) => r.groupe === 'extension').every((r) => r.extension === 'architecture')).toBe(true)
     // Extension Capacité (L5-E01) : son propre groupe, sous son propre titre.
     expect(RUBRIQUES.filter((r) => r.groupe === 'extension_capacite').map((r) => [r.cle, r.extension])).toEqual([['capacite', 'capacite']])
-    expect(RUBRIQUES.filter((r) => r.groupe === 'configuration').map((r) => r.cle)).toEqual(['portefeuilles', 'import', 'parametrage', 'sante'])
+    expect(RUBRIQUES.filter((r) => r.groupe === 'configuration').map((r) => r.cle)).toEqual(['portefeuilles', 'import', 'parametrage', 'budget', 'sante'])
   })
   it('extension Capacité : sa rubrique n\'apparaît qu\'avec elle, indépendamment de l\'extension Architecture', () => {
     expect(rubriquesVisibles(['architecture']).map((r) => r.cle)).not.toContain('capacite')
     expect(rubriquesVisibles([]).map((r) => r.cle)).not.toContain('capacite')
     expect(rubriquesVisibles(['capacite']).map((r) => r.cle)).toContain('capacite')
     expect(rubriquesVisibles(['capacite']).map((r) => r.cle)).not.toContain('nc')
+    expect(rubriquesVisibles(['architecture', 'capacite']).map((r) => r.cle)).not.toContain('budget')
+    expect(rubriquesVisibles(['budget']).map((r) => r.cle)).toContain('budget')
   })
   it('extension Architecture inactive : ses rubriques disparaissent du menu, le cœur reste', () => {
     expect(rubriquesVisibles([]).map((r) => r.cle)).toEqual(['flash', 'roadmap', 'planification', 'priorisation', 'initiatives', 'adherences', 'decisions', 'instances', 'scenarios', 'applications', 'portefeuilles', 'import', 'parametrage'])
-    expect(rubriquesVisibles(['architecture', 'capacite'], ['architecte'])).toHaveLength(RUBRIQUES.length)
+    expect(rubriquesVisibles(['architecture', 'capacite', 'budget'], ['architecte'])).toHaveLength(RUBRIQUES.length)
   })
   it('retrouve la rubrique d’une route, sous-pages comprises', () => {
     expect(rubriqueDeRoute('/initiatives')?.cle).toBe('initiatives')
