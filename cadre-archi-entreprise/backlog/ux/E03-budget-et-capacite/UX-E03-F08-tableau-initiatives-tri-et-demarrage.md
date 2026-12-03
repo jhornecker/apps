@@ -37,8 +37,8 @@ Ajoutées ou renommées, avec **tri sur chacune** :
 | Colonne | Contenu | Éditable |
 | --- | --- | --- |
 | Priorité | P1, P2, P3 (pastille + liste) | oui, sur place |
-| Charge (j·h) | issue des lots ou du chiffrage en développeurs (F06) ; extension Capacité | non (calculée) |
-| Budget | build et run (F02), en k€ ou M€ ; extension Budget | non (calculé) |
+| Charge (j·h) | issue des lots ou du chiffrage en développeurs (F06) ; extension Capacité | non dans le tableau : **se retouche dans la fiche de l'initiative** |
+| Budget | build et run (F02), en k€ ou M€ ; extension Budget | non dans le tableau : **se retouche dans la fiche de l'initiative** |
 | Démarrage | T1 à T4 de l'année en cours, année suivante, ou vide | oui, sur place et en masse |
 | Date souhaitée | trimestre demandé, pour mémoire | non |
 | Échéance souhaitée | fin voulue par le demandeur (aujourd'hui `dateSouhaitee` affichée comme échéance : renommage et séparation claire) | selon l'existant |
@@ -46,6 +46,8 @@ Ajoutées ou renommées, avec **tri sur chacune** :
 | Statut | statut de l'initiative | selon l'existant |
 
 ## Critères d'acceptation
+
+- [ ] Charge et budget sont **affichés** dans le tableau, **modifiés dans la fiche de l'initiative** (décision du porteur) : un lien mène de la cellule à l'onglet concerné de la fiche
 
 - [ ] Champ facultatif `demarrage` sur l'initiative (`T1`, `T2`, `T3`, `T4` de l'année en cours, `annee_suivante`, ou nul), **omis du fichier tant qu'il est vide**, sans migration ; schéma zod unique dans le domaine ; la valeur `T1` à `T4` s'interprète par rapport à l'année en cours à la lecture
 - [ ] Commande `definirDemarrage` (une ou plusieurs initiatives, un trimestre), même permission que `definirPriorite` ; refus pour une initiative en cours ou livrée ; journalisée, avec test de refus dans `controle-acces.test.ts`
