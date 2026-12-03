@@ -12,6 +12,8 @@ import { creerApplication, creerCapacite, creerEnjeu, creerGap, creerRegle, mett
 import { modifierObjet } from './commandes/modifier-objet.ts'
 import { rattacherInitiative } from './commandes/rattacher-initiative.ts'
 import { creerPortefeuille } from './commandes/creer-portefeuille.ts'
+import { definirParametrageBudget } from './commandes/definir-parametrage-budget.ts'
+import { lireParametrageBudget } from './requetes/parametrage-budget.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
 import { creerScenario, placerLot, retirerPlacement, changerStatutScenario, proposerElection } from './commandes/scenarios.ts'
 import { listerScenarios, lireScenario } from './requetes/scenarios.ts'
@@ -166,6 +168,8 @@ const composerBase = (deps: DepsApplication) => {
     rattacherInitiative: rattacherInitiative(deps),
     lirePortefeuilles: lirePortefeuilles(deps),
     creerPortefeuille: creerPortefeuille(deps),
+    lireParametrageBudget: lireParametrageBudget(deps),
+    definirParametrageBudget: definirParametrageBudget(deps),
     // Extension Capacité (L5-E01) : chaque use case exige l'extension active
     lireParametresCapacite: lireParametresCapacite(deps),
     lireCapacite: lireCapacite(deps),
