@@ -2,6 +2,7 @@ import { appliquerEcartsAuxPlacements, PlacementScenario as SchemaPlacement, Scn
 import { autoriser } from '../securite/autoriser.ts'
 import { calculerRoadmap, type DepsCompositions } from '../requetes/compositions.ts'
 import { chargerDependances } from '../requetes/dependances.ts'
+import { selectionsDuBrouillon } from '../requetes/parametres-brouillon.ts'
 import { abandonnerInitiative } from './abandon-initiative.ts'
 import { depotBrouillonRoadmap, type DepsBrouillonRoadmap } from './brouillon-roadmap.ts'
 import { creerAvecId, enEcriture, prochainId, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
@@ -27,11 +28,13 @@ const corpsNotes = (notes: readonly string[], brouillon: BrouillonRoadmap): stri
 
 /** Calcule ce que la validation ferait, sans rien écrire (récapitulatif avant confirmation et base de la validation). */
 const planifier = async (deps: Deps, b: BrouillonRoadmap): Promise<Result<PlanValidation, ErreurCommande>> => {
-  const roadmap = await calculerRoadmap(deps, {})
+  const sel = await selectionsDuBrouillon(deps, b)
+  if (!sel.ok) return sel
+  const roadmap = await calculerRoadmap(deps, sel.valeur.courante === undefined ? {} : { selection: sel.valeur.courante })
   if (!roadmap.ok) return roadmap
-  const dependances = await chargerDependances(deps)
+  const dependances = await chargerDependances(deps, sel.valeur.base)
   if (!dependances.ok) return dependances
-  const apres = await chargerDependances(deps, undefined, undefined, b.ecarts)
+  const apres = await chargerDependances(deps, sel.valeur.courante, undefined, b.ecarts)
   if (!apres.ok) return apres
   const initiatives = roadmap.valeur.initiatives
   const touches = new Set<string>()

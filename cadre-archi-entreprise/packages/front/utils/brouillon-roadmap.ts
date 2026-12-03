@@ -1,8 +1,12 @@
+import type { ParametresVueApi } from '~/utils/brouillon-base'
+
 /** Formes de l'API du brouillon de roadmap (UX-E02) telles que le front les lit. Aucun calcul métier ici : seulement de la présentation. */
 export type EcartBrouillonApi = { initiative: string; debut: string | null; fin: string | null; annulee: boolean }
 export type PostitApi = { id: string; initiative: string | null; texte: string; x: number | null; y: number | null; auteur: string; date: string }
 export type BrouillonApi = {
   nom: string; creePar: string; creeLe: string; modifieLe: string; version: number; curseur: number; empreinteVigueur: string
+  /** Base figée à l'ouverture et paramètres courants (absents des brouillons antérieurs à UX-E03-F07). */
+  base?: ParametresVueApi; parametres?: ParametresVueApi
   ecarts: readonly EcartBrouillonApi[]; journal: readonly { type: 'ecart' | 'postit'; groupe: number | null; date: string; auteur: string }[]; postits: readonly PostitApi[]
 }
 export type PeriodeApi = { debut: string; fin: string }

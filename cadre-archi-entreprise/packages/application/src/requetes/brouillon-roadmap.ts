@@ -1,10 +1,12 @@
-import { appliquerEcartsAuxPlacements, dependancesNonTenues, indexDe, initiativeDeLot, ok, trimestreDe, type Placement, type BrouillonRoadmap, type DependanceCalculee, type Result } from '@cadre/domaine'
-import type { ErreurCommande } from '../commandes/commun.ts'
+import { appliquerEcartsAuxPlacements, dependancesNonTenues, indexDe, maturiteChiffrage, Priorite, MATURITES_CHIFFRAGE, CodeParametre, initiativeDeLot, err, ok, trimestreDe, type Placement, type BrouillonRoadmap, type DependanceCalculee, type Result } from '@cadre/domaine'
+import { z } from 'zod'
+import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { depotBrouillonRoadmap, type DepsBrouillonRoadmap } from '../commandes/brouillon-roadmap.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { DepsCompositions } from './compositions.ts'
 import { chargerAdherences } from './adherences.ts'
 import { chargerDependances } from './dependances.ts'
+import { selectionsDuBrouillon } from './parametres-brouillon.ts'
 
 export type LigneImpact = { readonly id: string; readonly a: string; readonly b: string; readonly niveau: 'rouge' | 'orange' | null; readonly aTitre: string; readonly bTitre: string }
 
@@ -46,9 +48,11 @@ export const lireImpactBrouillon =
     if (!depot.ok) return depot
     const b: BrouillonRoadmap | undefined = await depot.valeur.lire()
     if (b === undefined) return ok(null)
-    const vigueur = await chargerAdherences(deps)
+    const sel = await selectionsDuBrouillon(deps, b)
+    if (!sel.ok) return sel
+    const vigueur = await chargerAdherences(deps, { selection: sel.valeur.base })
     if (!vigueur.ok) return vigueur
-    const brouillon = await chargerAdherences(deps, { ecarts: b.ecarts })
+    const brouillon = await chargerAdherences(deps, { selection: sel.valeur.courante, ecarts: b.ecarts })
     if (!brouillon.ok) return brouillon
     const annulees = b.ecarts.filter((e) => e.annulee).map((e) => e.initiative as string)
     const titres = brouillon.valeur.dependances.titres
@@ -78,6 +82,10 @@ export const lireImpactBrouillon =
     })
   }
 
+/** Filtres facultatifs de la vue du brouillon (mêmes critères que la roadmap) ; absents : toutes les initiatives. */
+const EntreeFiltres = z.strictObject({ origine: CodeParametre.optional(), maturite: z.enum(MATURITES_CHIFFRAGE).optional(), priorite: Priorite.optional() })
+export type EntreeVueBrouillon = z.input<typeof EntreeFiltres>
+
 export type PeriodeLigne = { readonly debut: string; readonly fin: string }
 export type LigneBrouillon = {
   readonly initiative: string
@@ -106,24 +114,34 @@ const empan = (placements: Readonly<Record<string, Placement>>, id: string): Per
  */
 export const lireVueBrouillon =
   (deps: DepsCompositions & DepsBrouillonRoadmap) =>
-  async (): Promise<Result<{ readonly lignes: readonly LigneBrouillon[] } | null, ErreurCommande>> => {
+  async (entree: EntreeVueBrouillon = {}): Promise<Result<{ readonly lignes: readonly LigneBrouillon[] } | null, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireVueBrouillon')
     if (!acces.ok) return acces
+    const filtres = EntreeFiltres.safeParse(entree)
+    if (!filtres.success) return err(validation(filtres.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
     const depot = depotBrouillonRoadmap(deps)
     if (!depot.ok) return depot
     const b = await depot.valeur.lire()
     if (b === undefined) return ok(null)
-    const donnees = await chargerDependances(deps)
+    const sel = await selectionsDuBrouillon(deps, b)
+    if (!sel.ok) return sel
+    const base = await chargerDependances(deps, sel.valeur.base)
+    if (!base.ok) return base
+    const donnees = await chargerDependances(deps, sel.valeur.courante)
     if (!donnees.ok) return donnees
     const apres = appliquerEcartsAuxPlacements(donnees.valeur.placements, b.ecarts)
+    const { origine, maturite, priorite } = filtres.data
+    const retenue = (i: (typeof donnees.valeur.initiatives)[number]): boolean =>
+      (origine === undefined || (i.origine ?? null) === origine) && (maturite === undefined || maturiteChiffrage(i) === maturite) && (priorite === undefined || i.priorite === priorite)
     const lignes = donnees.valeur.initiatives
+      .filter(retenue)
       .map((i): LigneBrouillon => {
-        const vigueur = empan(donnees.valeur.placements, i.id)
+        const vigueur = empan(base.valeur.placements, i.id)
         const e = b.ecarts.find((x) => x.initiative === i.id)
         const brouillon = e?.annulee === true ? null : empan(apres, i.id)
         return {
           initiative: i.id, titre: i.titre, portefeuille: i.portefeuille, vigueur, brouillon, annulee: e?.annulee === true,
-          modifiee: e !== undefined, notes: b.postits.filter((p) => p.initiative === i.id).length,
+          modifiee: e !== undefined || JSON.stringify(vigueur) !== JSON.stringify(empan(donnees.valeur.placements, i.id)), notes: b.postits.filter((p) => p.initiative === i.id).length,
         }
       })
       .filter((l) => l.vigueur !== null || l.modifiee)

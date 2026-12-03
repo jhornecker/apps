@@ -124,5 +124,18 @@
     "capacite_aucun_ecart": "Le brouillon ne change ni les trimestres au-dessus de l'enveloppe ni les verdicts.",
     "capacite_ligne": "{portefeuille} : {n} trimestre au-dessus de l'enveloppe ({variation}) | {portefeuille} : {n} trimestres au-dessus de l'enveloppe ({variation})",
     "verdict_change": "— verdict : {avant} → {apres}"
+  },
+  "base": {
+    "libelle": "Base : roadmap {annee}, {selection}, au {date}",
+    "composition": "composition {id}",
+    "par_defaut": "composition par défaut",
+    "annee_courante": "année courante",
+    "retour": "Retour à la roadmap"
+  },
+  "scenario": {
+    "titre": "Changer de scénario ?",
+    "texte": "Les gestes du brouillon portent sur la roadmap actuelle : avec un autre scénario ou une autre composition, ils seraient perdus (vous pourrez l'annuler d'un geste). La base d'origine ne change pas.",
+    "confirmer": "Changer et perdre les gestes",
+    "annuler": "Garder mes gestes"
   }
 }

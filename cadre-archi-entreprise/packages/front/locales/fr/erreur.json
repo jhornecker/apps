@@ -124,7 +124,9 @@
     "attendu_calcule": "Cet attendu est calculé à partir des données de l'initiative : on ne le déclare pas.",
     "complexite_invalide": "Complexité invalide.",
     "date_invalide": "Date invalide.",
-    "instance_inconnue": "Instance inconnue."
+    "instance_inconnue": "Instance inconnue.",
+    "gestes_perdus": "Changer de scénario fait perdre les gestes du brouillon : confirmez pour continuer.",
+    "selection_ou_composition": "Choisissez une composition enregistrée ou un scénario par portefeuille, pas les deux."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",

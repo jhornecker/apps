@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import InsightsPlanification from '~/components/planification/InsightsPlanification.vue'
 import LegendeOrigines from '~/components/planification/LegendeOrigines.vue'
-import InterrupteurVue from '~/components/planification/InterrupteurVue.vue'
+import FiltresRoadmap from '~/components/roadmap/FiltresRoadmap.vue'
 import CapaciteRoadmap from '~/components/capacite/CapaciteRoadmap.vue'
 import VueCapacitaireTrimestre from '~/components/capacite/VueCapacitaireTrimestre.vue'
 import BandeauBudget from '~/components/budget/roadmap/BandeauBudget.vue'
@@ -17,6 +17,7 @@ import type { BudgetRoadmapApi } from '~/utils/budget-roadmap'
 import type { VueCapacitaireRoadmapApi } from '~/utils/capacitaire'
 import type { VueCapacitaireTrimestreApi } from '~/utils/capacite-trimestre'
 import { partiesTrimestre, type InsightApi } from '~/utils/planification'
+import { parametresBrouillonDepuisVue, requeteBrouillon } from '~/utils/brouillon-base'
 import { estVueRoadmap, MATURITES, teintePortefeuille, type MaturiteApi, type VueRoadmapApi, type VueRoadmapEcran } from '~/utils/roadmap'
 import { PRIORITES, type PrioriteApi } from '~/utils/priorisation'
 import { selectionEnCorps, selectionEnRequete } from '~/utils/scenarios'
@@ -58,7 +59,6 @@ const modeCapacite = computed(() => mode.value === 'capacite' && basculeCapacite
 /** Avec la bascule, la vue capacitaire au trimestre remplace l'ancienne vue « Capacitaire » (même extension, vue plus riche). */
 const enCapacitaire = computed(() => vueEcran.value === 'capacitaire' && capaciteActive.value && !basculeCapacite.value)
 const masquerFiltres = computed(() => enCapacitaire.value || modeCapacite.value)
-const MODES: readonly string[] = ['planning', 'capacite']
 const choisirMode = (m: string): void => { mode.value = m === 'capacite' ? 'capacite' : 'planning' }
 const toutes = ref(false)
 const teinte = (code: string): number => teintePortefeuille((vue.value?.bandes ?? []).map((b) => b.portefeuille), code)
@@ -198,6 +198,10 @@ onMounted(async () => {
   if (typeof s === 'string' && s !== '') {
     choix.value = Object.fromEntries(s.split(',').flatMap((x) => { const [p, c] = x.split(':'); return p === undefined || c === undefined ? [] : [[p, c] as const] }))
   }
+  const an = Number(route.query['annee'])
+  if (Number.isInteger(an) && an >= 2000) annee.value = an
+  const ex = Number(route.query['exercice'])
+  if (Number.isInteger(ex) && ex >= 2000) exercice.value = ex
   const o = route.query['origine']
   if (typeof o === 'string') origine.value = o
   const m = route.query['maturite']
@@ -275,9 +279,10 @@ const exporter = async (): Promise<void> => {
   }
 }
 
+/** Au clic sur « Brouillon » : tous les paramètres de la vue affichée partent dans l'adresse ; le brouillon les mémorise à son ouverture. */
+const lienBrouillon = computed(() => (vue.value === undefined ? {} : requeteBrouillon(parametresBrouillonDepuisVue(vue.value, { annee: annee.value, exercice: exercice.value, origine: origine.value, maturite: maturite.value, priorite: priorite.value, vue: vueEcran.value, mode: modeCapacite.value ? 'capacite' : 'planning', composition: composition.value }))))
 const peutFiger = computed(() => session.aRole('architecte'))
 const origines = computed(() => parametrage.value.origines)
-const libelleOrigine = (code: string): string => (te(`code.origine.${code}`) ? t(`code.origine.${code}`) : code)
 const alertesChoix = computed(() => (vue.value?.bandes ?? []).filter((b) => b.alerte !== null).map((b) => t('roadmap.composition.choix_invalide', { portefeuille: libelle(b.portefeuille) })))
 const horsFenetre = computed(() => (vue.value?.bandes ?? []).reduce((s, b) => s + b.horsFenetre, 0))
 const filtre = computed(() => vue.value !== undefined && (vue.value.filtres.origine !== null || vue.value.filtres.maturite !== null || vue.value.filtres.priorite !== null))
@@ -303,80 +308,18 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
     class="page"
   >
     <div class="entete">
-      <div class="groupe">
-        <InterrupteurVue
-          v-if="basculeCapacite"
-          :model-value="modeCapacite ? 'capacite' : 'planning'"
-          :choix="MODES"
-          :etiquette="t('capacite.trimestre.mode.etiquette')"
-          prefixe="capacite.trimestre.mode"
-          @update:model-value="choisirMode"
-        />
-        <label class="champ">
-          <span class="sr-only">{{ t('roadmap.annee') }}</span>
-          <select
-            v-model="annee"
-            class="selecteur"
-          >
-            <option
-              v-for="a in vue.fenetre.annees"
-              :key="a"
-              :value="a"
-            >{{ t('roadmap.annee_valeur', { debut: a, fin: a + 1 }) }}</option>
-          </select>
-        </label>
-        <label
-          v-if="!masquerFiltres"
-          class="champ"
-        >
-          <span class="sr-only">{{ t('roadmap.filtres.origine') }}</span>
-          <select
-            v-model="origine"
-            class="selecteur"
-          >
-            <option value="">{{ t('roadmap.filtres.origine_toutes') }}</option>
-            <option
-              v-for="o in origines"
-              :key="o"
-              :value="o"
-            >{{ t('roadmap.filtres.origine_une', { origine: libelleOrigine(o) }) }}</option>
-          </select>
-        </label>
-        <label
-          v-if="!masquerFiltres"
-          class="champ"
-        >
-          <span class="sr-only">{{ t('roadmap.filtres.maturite') }}</span>
-          <select
-            v-model="maturite"
-            class="selecteur"
-          >
-            <option value="">{{ t('roadmap.filtres.maturite_toutes') }}</option>
-            <option
-              v-for="m in MATURITES"
-              :key="m"
-              :value="m"
-            >{{ t('roadmap.filtres.maturite_une', { maturite: t(`roadmap.maturite.${m}`) }) }}</option>
-          </select>
-        </label>
-        <label
-          v-if="!masquerFiltres"
-          class="champ"
-        >
-          <span class="sr-only">{{ t('roadmap.filtres.priorite') }}</span>
-          <select
-            v-model="priorite"
-            class="selecteur"
-          >
-            <option value="">{{ t('roadmap.filtres.priorite_toutes') }}</option>
-            <option
-              v-for="pr in PRIORITES"
-              :key="pr"
-              :value="pr"
-            >{{ t('roadmap.filtres.priorite_une', { priorite: t(`priorisation.court.${pr}`) }) }}</option>
-          </select>
-        </label>
-      </div>
+      <FiltresRoadmap
+        v-model:annee="annee"
+        v-model:origine="origine"
+        v-model:maturite="maturite"
+        v-model:priorite="priorite"
+        :bascule="basculeCapacite"
+        :mode-capacite="modeCapacite"
+        :annees="vue.fenetre.annees"
+        :origines="origines"
+        :masquer-filtres="masquerFiltres"
+        @mode="choisirMode"
+      />
       <div class="groupe actions">
         <button
           type="button"
@@ -386,7 +329,7 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
           {{ t('roadmap.actions.comparer') }}
         </button>
         <NuxtLink
-          to="/roadmap-brouillon"
+          :to="{ path: '/roadmap-brouillon', query: lienBrouillon }"
           class="bouton"
         >
           {{ t('roadmap.actions.brouillon') }}

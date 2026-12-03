@@ -1,9 +1,17 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CapaciteRoadmap from '~/components/capacite/CapaciteRoadmap.vue'
+import BarreComposition from '~/components/roadmap/BarreComposition.vue'
 import BudgetCapaciteBrouillon from '~/components/roadmap/BudgetCapaciteBrouillon.vue'
+import FiltresRoadmap from '~/components/roadmap/FiltresRoadmap.vue'
 import RoadmapBrouillon from '~/components/roadmap/RoadmapBrouillon.vue'
 import { lireErreurApi } from '~/utils/actions'
+import { choixDeParametres, PARAMETRES_PAR_DEFAUT, parametresDepuisRequete, requeteBrouillon, type ParametresVueApi } from '~/utils/brouillon-base'
+import type { VueCapacitaireRoadmapApi } from '~/utils/capacitaire'
+import type { MaturiteApi, VueRoadmapApi, VueRoadmapEcran } from '~/utils/roadmap'
+import type { PrioriteApi } from '~/utils/priorisation'
+import { selectionEnRequete } from '~/utils/scenarios'
 import { type BudgetCapaciteBrouillonApi } from '~/utils/budget-brouillon'
 import { partiesTrimestre } from '~/utils/planification'
 import { ecartDePeriodes, type BrouillonApi, type ImpactBrouillonApi, type PeriodeApi, type PlanValidationApi, type PostitApi, type VueBrouillonApi } from '~/utils/brouillon-roadmap'
@@ -12,13 +20,17 @@ import { ecartDePeriodes, type BrouillonApi, type ImpactBrouillonApi, type Perio
  * Roadmap en brouillon (UX-E02) : un seul brouillon à la fois, enregistré à chaque geste par le serveur (écarts, journal, post-it). Cette
  * page présente et envoie les gestes ; le calcul des périodes, de l'impact sur les dépendances et de la validation est côté serveur.
  */
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
+const route = useRoute()
 const api = useApi()
 const { aRole } = useSession()
 const architecte = computed(() => aRole('architecte'))
 const { active: extensionActive } = useExtensions()
-const { charger: chargerParametrage, libelle } = useParametrage()
+const { parametrage, charger: chargerParametrage, libelle } = useParametrage()
 const budgetActif = computed(() => extensionActive('budget'))
+const capaciteActive = computed(() => extensionActive('capacite'))
+/** Bascule Planning / Capacité : mêmes conditions que la roadmap (extensions Capacité et Budget). */
+const basculeCapacite = computed(() => capaciteActive.value && extensionActive('budget'))
 
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const brouillon = ref<BrouillonApi | null>(null)
@@ -29,11 +41,68 @@ const info = ref('')
 const occupe = ref(false)
 const nom = ref('')
 const notes = ref(true)
-const dialogue = ref<'' | 'jeter' | 'reinitialiser' | 'valider'>('')
+const dialogue = ref<'' | 'jeter' | 'reinitialiser' | 'valider' | 'scenario'>('')
 const plan = ref<PlanValidationApi | null>(null)
 const postitOuvert = ref<string | null>(null)
 const texte = ref('')
 const initiativeDuPostit = ref<string | null>(null)
+
+// --- Paramètres de la vue (UX-E03-F07) : mêmes sélecteurs que la roadmap ; la base d'origine ne bouge jamais ---
+const origines = computed(() => parametrage.value.origines)
+const annee = ref<number | null>(null)
+const origine = ref('')
+const maturite = ref<MaturiteApi | ''>('')
+const priorite = ref<PrioriteApi | ''>('')
+const exercice = ref<number | null>(null)
+const vueEcran = ref<VueRoadmapEcran>('simplifiee')
+const mode = ref<'planning' | 'capacite'>('planning')
+const selecteurs = ref<VueRoadmapApi | undefined>(undefined)
+const capacitaire = ref<VueCapacitaireRoadmapApi | undefined>(undefined)
+const erreurCapacitaire = ref(false)
+/** Changement de composition ou de scénario en attente de confirmation (les gestes seraient perdus). */
+const enAttente = ref<Partial<ParametresVueApi> | null>(null)
+const modeCapacite = computed(() => mode.value === 'capacite' && basculeCapacite.value)
+const enCapacitaire = computed(() => vueEcran.value === 'capacitaire' && capaciteActive.value && !basculeCapacite.value)
+const masquerFiltres = computed(() => enCapacitaire.value || modeCapacite.value)
+/** Base proposée à l'ouverture : les paramètres de la roadmap d'où l'on vient (adresse), sinon rien (défauts du serveur). */
+const baseProposee = computed(() => parametresDepuisRequete(route.query))
+const baseFigee = computed<ParametresVueApi>(() => brouillon.value?.base ?? baseProposee.value ?? PARAMETRES_PAR_DEFAUT)
+const parametres = computed<ParametresVueApi>(() => brouillon.value?.parametres ?? baseFigee.value)
+const lienRoadmap = computed(() => ({ path: '/roadmap', query: requeteBrouillon(baseFigee.value) }))
+const choixCourants = computed<Record<string, string>>(() => {
+  const dePar = choixDeParametres(parametres.value)
+  return Object.keys(dePar).length > 0 ? dePar : Object.fromEntries((selecteurs.value?.selection ?? []).map((x) => [x.portefeuille, x.choix]))
+})
+const libelleChoix = (c: string): string => (c === 'souhaite' ? t('roadmap.composition.souhaite') : c)
+/** « Base : roadmap Digital 2027, scénario SCN-DIG-B, au 3 décembre » : ce que la roadmap affichait à l'ouverture. */
+const libelleBase = computed(() => {
+  const b = baseFigee.value
+  const selection = b.composition !== null ? t('brouillon.base.composition', { id: b.composition }) : b.selection.map((x) => `${libelle(x.portefeuille)} : ${libelleChoix(x.choix)}`).join(', ')
+  const date = brouillon.value === null ? '' : new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'long' }).format(new Date(brouillon.value.creeLe))
+  return t('brouillon.base.libelle', { annee: b.annee === null ? t('brouillon.base.annee_courante') : t('roadmap.annee_valeur', { debut: b.annee, fin: b.annee + 1 }), selection: selection === '' ? t('brouillon.base.par_defaut') : selection, date })
+})
+const initialiserReglages = (): void => {
+  const p = parametres.value
+  annee.value = p.annee
+  exercice.value = p.exercice
+  origine.value = p.origine ?? ''
+  maturite.value = p.maturite ?? ''
+  priorite.value = p.priorite ?? ''
+  vueEcran.value = p.vue
+  mode.value = p.mode
+}
+const requeteSelection = (p: ParametresVueApi, avecFiltres: boolean): URLSearchParams => {
+  const q = new URLSearchParams()
+  if (p.composition !== null) q.set('composition', p.composition)
+  else if (p.selection.length > 0) q.set('selection', selectionEnRequete(choixDeParametres(p)))
+  if (annee.value !== null) q.set('annee', String(annee.value))
+  if (avecFiltres) {
+    if (origine.value !== '') q.set('origine', origine.value)
+    if (maturite.value !== '') q.set('maturite', maturite.value)
+    if (priorite.value !== '') q.set('priorite', priorite.value)
+  }
+  return q
+}
 
 const dire = (e: unknown): void => {
   const err = lireErreurApi(e)
@@ -52,7 +121,10 @@ const chargerBudget = async (): Promise<void> => {
   if (!budgetActif.value) return
   const mien = ++sequenceBudget
   try {
-    const b = await api.lire<BudgetCapaciteBrouillonApi>('budget/roadmap/brouillon')
+    const q = new URLSearchParams()
+    if (annee.value !== null) q.set('annee', String(annee.value))
+    if (exercice.value !== null) q.set('exercice', String(exercice.value))
+    const b = await api.lire<BudgetCapaciteBrouillonApi>(q.size === 0 ? 'budget/roadmap/brouillon' : `budget/roadmap/brouillon?${q.toString()}`)
     if (mien !== sequenceBudget) return
     budgetBrouillon.value = b
     etatBudget.value = 'pret'
@@ -62,17 +134,52 @@ const chargerBudget = async (): Promise<void> => {
 }
 const libelleTrimestre = (q: string): string => t('planification.trimestre', { trimestre: partiesTrimestre(q).trimestre, annee: partiesTrimestre(q).annee })
 
+/** Sélecteurs de la roadmap (scénarios offerts, états, années) pour la composition courante du brouillon : le serveur dit, l'écran affiche. */
+const chargerSelecteurs = async (): Promise<void> => {
+  try {
+    const q = requeteSelection(parametres.value, false)
+    selecteurs.value = await api.lire<VueRoadmapApi>(q.size === 0 ? 'roadmap/vues' : `roadmap/vues?${q.toString()}`)
+    annee.value ??= selecteurs.value.fenetre.annee
+  } catch {
+    selecteurs.value = undefined
+  }
+}
+/** Ancienne vue capacitaire (extension Capacité seule) : la composition courante du brouillon, sans les gestes. */
+const chargerCapacitaire = async (): Promise<void> => {
+  if (!enCapacitaire.value) return
+  try {
+    const q = requeteSelection(parametres.value, false)
+    capacitaire.value = await api.lire<VueCapacitaireRoadmapApi>(q.size === 0 ? 'capacitaire/roadmap' : `capacitaire/roadmap?${q.toString()}`)
+    erreurCapacitaire.value = false
+  } catch {
+    erreurCapacitaire.value = true
+  }
+}
+/** Réglages déjà appliqués à la lecture : un réglage que le serveur vient de fixer (année par défaut) ne relance pas de lecture. */
+const cleReglages = (): string => [annee.value, origine.value, maturite.value, priorite.value, exercice.value].join('|')
+let appliques = ''
+const lireLignes = async (): Promise<void> => {
+  appliques = cleReglages()
+  const q = new URLSearchParams()
+  if (origine.value !== '') q.set('origine', origine.value)
+  if (maturite.value !== '') q.set('maturite', maturite.value)
+  if (priorite.value !== '') q.set('priorite', priorite.value)
+  vue.value = await api.lire<VueBrouillonApi>(q.size === 0 ? 'roadmap/brouillon/vue' : `roadmap/brouillon/vue?${q.toString()}`)
+}
 const rafraichir = async (): Promise<void> => {
-  vue.value = await api.lire<VueBrouillonApi>('roadmap/brouillon/vue')
+  await chargerSelecteurs()
+  await lireLignes()
   impact.value = await api.lire<ImpactBrouillonApi>('roadmap/brouillon/impact')
-  await chargerBudget()
+  await Promise.all([chargerBudget(), chargerCapacitaire()])
 }
 
 const charger = async (): Promise<void> => {
   try {
     await chargerParametrage()
     brouillon.value = await api.lire<BrouillonApi | null>('roadmap/brouillon')
+    initialiserReglages()
     if (brouillon.value !== null) await rafraichir()
+    else await chargerSelecteurs()
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'
@@ -102,8 +209,50 @@ const ouvrir = async (): Promise<void> => {
     erreur.value = t('edition.erreur.requis')
     return
   }
-  if (await commande('creerBrouillonRoadmap', { nom: nom.value.trim() })) nom.value = ''
+  const corps: Record<string, unknown> = { nom: nom.value.trim() }
+  if (baseProposee.value !== undefined) corps['base'] = baseProposee.value
+  if (await commande('creerBrouillonRoadmap', corps)) {
+    nom.value = ''
+    initialiserReglages()
+    await rafraichir()
+  }
 }
+
+/**
+ * Change la composition ou un scénario du brouillon (la base d'origine ne bouge pas). Les gestes ne survivent pas à un autre scénario :
+ * le serveur le refuse (`gestes_perdus`) tant que l'architecte n'a pas confirmé.
+ */
+const changerParametres = async (parametresVoulus: Partial<ParametresVueApi>, confirmer = false): Promise<void> => {
+  if (!architecte.value || occupe.value) return
+  occupe.value = true
+  erreur.value = ''
+  try {
+    brouillon.value = await api.ecrire<BrouillonApi>('commandes/modifierParametresBrouillon', 'POST', confirmer ? { parametres: parametresVoulus, confirmer: true } : { parametres: parametresVoulus })
+    enAttente.value = null
+    dialogue.value = ''
+    await rafraichir()
+  } catch (e) {
+    if (lireErreurApi(e).detail === 'gestes_perdus') {
+      enAttente.value = parametresVoulus
+      dialogue.value = 'scenario'
+    } else dire(e)
+  } finally {
+    occupe.value = false
+  }
+}
+const choisirScenario = (portefeuille: string, valeur: string): void => {
+  const courants = { ...choixCourants.value, [portefeuille]: valeur }
+  void changerParametres({ composition: null, selection: Object.entries(courants).map(([p, c]) => ({ portefeuille: p, choix: c })) })
+}
+const confirmerScenario = (): void => {
+  if (enAttente.value !== null) void changerParametres(enAttente.value, true)
+}
+const choisirMode = (m: 'planning' | 'capacite'): void => { mode.value = m }
+watch([annee, origine, maturite, priorite, exercice], () => {
+  if (brouillon.value === null || etat.value !== 'pret' || cleReglages() === appliques) return
+  void lireLignes().then(chargerBudget).then(chargerCapacitaire)
+})
+watch(vueEcran, () => { void chargerCapacitaire() })
 
 const geste = (g: { initiative: string; debut: string; fin: string }): Promise<boolean> => commande('modifierEcartBrouillon', g)
 const annulee = (g: { initiative: string; annulee: boolean }): Promise<boolean> => commande('modifierEcartBrouillon', g)
@@ -266,6 +415,13 @@ definirEcran({ titre: t('brouillon.titre') })
         >
           <h2>{{ t('brouillon.aucun.titre') }}</h2>
           <p>{{ t('brouillon.aucun.texte') }}</p>
+          <p
+            v-if="baseProposee !== undefined"
+            class="base"
+            data-testid="base-proposee"
+          >
+            {{ libelleBase }}
+          </p>
           <form
             v-if="architecte"
             class="ouverture"
@@ -353,6 +509,68 @@ definirEcran({ titre: t('brouillon.titre') })
             </template>
           </div>
 
+          <p
+            class="base"
+            data-testid="base-brouillon"
+          >
+            {{ libelleBase }}
+            <NuxtLink
+              :to="lienRoadmap"
+              data-testid="retour-roadmap"
+            >
+              {{ t('brouillon.base.retour') }}
+            </NuxtLink>
+          </p>
+          <div class="entete-brouillon">
+            <FiltresRoadmap
+              v-model:annee="annee"
+              v-model:origine="origine"
+              v-model:maturite="maturite"
+              v-model:priorite="priorite"
+              :bascule="basculeCapacite"
+              :mode-capacite="modeCapacite"
+              :annees="selecteurs?.fenetre.annees ?? (annee === null ? [] : [annee])"
+              :origines="origines"
+              :masquer-filtres="masquerFiltres"
+              @mode="choisirMode"
+            />
+          </div>
+          <BarreComposition
+            v-if="selecteurs !== undefined"
+            v-model:vue="vueEcran"
+            :capacite="capaciteActive && !basculeCapacite"
+            :choix="selecteurs.choix"
+            :selection="choixCourants"
+            :etat="selecteurs.etat"
+            :composition="selecteurs.composition"
+            :libelle-portefeuille="libelle"
+            :lecture-seule="!architecte"
+            @choisir="choisirScenario"
+          />
+
+          <section
+            v-if="dialogue === 'scenario'"
+            class="dialogue"
+            role="alertdialog"
+            :aria-label="t('brouillon.scenario.titre')"
+          >
+            <h2>{{ t('brouillon.scenario.titre') }}</h2>
+            <p>{{ t('brouillon.scenario.texte') }}</p>
+            <button
+              type="button"
+              class="danger"
+              :disabled="occupe"
+              @click="confirmerScenario"
+            >
+              {{ t('brouillon.scenario.confirmer') }}
+            </button>
+            <button
+              type="button"
+              @click="dialogue = ''; enAttente = null"
+            >
+              {{ t('brouillon.scenario.annuler') }}
+            </button>
+          </section>
           <section
             v-if="dialogue === 'jeter'"
             class="dialogue"
@@ -488,7 +706,24 @@ definirEcran({ titre: t('brouillon.titre') })
             </button>
           </section>
 
-          <div class="plan">
+          <p
+            v-if="erreurCapacitaire && enCapacitaire"
+            class="alerte"
+            role="alert"
+          >
+            {{ t('capacite.roadmap.erreur') }}
+          </p>
+          <CapaciteRoadmap
+            v-else-if="enCapacitaire && capacitaire !== undefined"
+            :vue="capacitaire"
+            :libelle-trimestre="libelleTrimestre"
+            :libelle-portefeuille="libelle"
+          />
+          <Chargement v-else-if="enCapacitaire" />
+          <div
+            v-else-if="!modeCapacite"
+            class="plan"
+          >
             <div
               v-if="notes && postitsRoadmap.length > 0"
               class="postits-roadmap"
@@ -527,7 +762,7 @@ definirEcran({ titre: t('brouillon.titre') })
           </div>
 
           <section
-            v-if="notes"
+            v-if="notes && !modeCapacite && !enCapacitaire"
             class="postits-initiatives"
           >
             <template
@@ -560,7 +795,7 @@ definirEcran({ titre: t('brouillon.titre') })
     </Carte>
 
     <BudgetCapaciteBrouillon
-      v-if="brouillon !== null && budgetActif"
+      v-if="brouillon !== null && budgetActif && !enCapacitaire"
       :etat="etatBudget"
       :donnees="budgetBrouillon"
       :libelle-trimestre="libelleTrimestre"
@@ -569,7 +804,7 @@ definirEcran({ titre: t('brouillon.titre') })
     />
 
     <Carte
-      v-if="brouillon !== null"
+      v-if="brouillon !== null && !modeCapacite && !enCapacitaire"
       :titre="t('brouillon.modifie.titre', { n: modifiees.length })"
     >
       <p
@@ -605,7 +840,7 @@ definirEcran({ titre: t('brouillon.titre') })
     </Carte>
 
     <Carte
-      v-if="impact !== null"
+      v-if="impact !== null && !modeCapacite && !enCapacitaire"
       :titre="t('brouillon.impact.titre')"
     >
       <p>{{ t('brouillon.impact.non_tenues', { n: impact.dependancesNonTenues.brouillon, ecart: signe(impact.dependancesNonTenues.ecart) }) }}</p>
@@ -685,6 +920,8 @@ definirEcran({ titre: t('brouillon.titre') })
 <style scoped>
 .page-brouillon { display: grid; gap: 1rem; }
 .aide { color: var(--texte-secondaire); }
+.base { margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
+.entete-brouillon { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.5rem 0; }
 .alerte { color: var(--rouge-texte, var(--texte)); background: var(--rouge-fond, transparent); padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); }
 .barre-actions { display: flex; flex-wrap: wrap; gap: 0.6rem 0.9rem; align-items: center; padding: 0.5rem 0; }
 .enregistre { color: var(--texte-secondaire); font-size: 0.8125rem; }
