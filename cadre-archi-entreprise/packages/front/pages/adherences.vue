@@ -132,17 +132,7 @@ const apresChangement = async (): Promise<void> => {
       </Carte>
       <aside class="lateral">
         <BandeauAdherences :bandeau="matrice.bandeau" />
-        <PanneauAdherence
-          v-if="selection"
-          :matrice="matrice"
-          :a="selection.a"
-          :b="selection.b"
-          :adherence="paire"
-          @ferme="selection = null"
-          @change="apresChangement"
-        />
         <Carte
-          v-else
           :titre="t('adherences.assistant')"
         >
           <p class="discret">
@@ -154,6 +144,15 @@ const apresChangement = async (): Promise<void> => {
         </Carte>
       </aside>
     </div>
+    <PanneauAdherence
+      v-if="selection"
+      :matrice="matrice"
+      :a="selection.a"
+      :b="selection.b"
+      :adherence="paire"
+      @ferme="selection = null"
+      @change="apresChangement"
+    />
   </div>
 </template>
 

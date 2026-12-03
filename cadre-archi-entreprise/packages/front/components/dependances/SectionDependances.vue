@@ -52,6 +52,22 @@ const retirer = async (d: DependanceApi): Promise<void> => {
     occupe.value = false
   }
 }
+
+/** « Confirmer » : la dépendance proposée par l'assistant est redéclarée telle quelle, sans la marque « à confirmer ». */
+const confirmer = async (d: DependanceApi): Promise<void> => {
+  if (occupe.value) return
+  occupe.value = true
+  erreur.value = ''
+  try {
+    await api.ecrire('commandes/declarerDependance', 'POST', { source: d.source, cible: d.cible, nature: d.nature, criticite: d.criticite, justification: d.justification, livrableAttendu: d.livrableAttendu, aConfirmer: false })
+    await charger()
+  } catch (e) {
+    const err = lireErreurApi(e)
+    erreur.value = te(`erreur.${err.code}`) ? t(`erreur.${err.code}`, { champ: err.chemin ?? '' }) : t('erreur.generique')
+  } finally {
+    occupe.value = false
+  }
+}
 </script>
 
 <template>
@@ -111,6 +127,7 @@ const retirer = async (d: DependanceApi): Promise<void> => {
             sens="depend_de"
             :modifiable="donnees.modifiable"
             @retirer="retirer"
+            @confirmer="confirmer"
           />
         </ul>
         <p

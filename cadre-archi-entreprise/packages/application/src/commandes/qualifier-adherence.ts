@@ -63,6 +63,8 @@ export type EntreeQualifierAdherence = {
   nature?: string | undefined
   criticite?: string | undefined
   justification?: string | null | undefined
+  /** `dependance` posée par l'assistant : à confirmer par les porteurs. */
+  aConfirmer?: boolean | undefined
 }
 
 export type LienAdherence = Extract<Lien, { type: 'adherence' }>
@@ -125,7 +127,7 @@ export const qualifierAdherence =
     const source = sens === 'a_depend_de_b' ? paire.a.id : paire.b.id
     const cible = sens === 'a_depend_de_b' ? paire.b.id : paire.a.id
     if (sens !== null) {
-      const r = await declarerDependance(deps)({ source, cible, nature: entree.nature, criticite: entree.criticite, justification: entree.justification })
+      const r = await declarerDependance(deps)({ source, cible, nature: entree.nature, criticite: entree.criticite, justification: entree.justification, aConfirmer: entree.aConfirmer })
       if (!r.ok) return r
       dependance = r.valeur
     }

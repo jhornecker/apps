@@ -4,7 +4,7 @@ import type { CouleurStatut } from '~/utils/statuts'
 export type DependanceApi = {
   id: string; source: string; sourceInitiative: string; sourceGenre: 'lot' | 'implicite' | 'initiative'; sourceTitre: string | null
   cible: string; cibleType: 'noeud' | 'decision' | 'inconnue'; cibleResolue: string | null; cibleInitiative: string | null; cibleTitre: string | null
-  nature: string; criticite: string; justification: string | null; livrableAttendu: string | null
+  nature: string; criticite: string; justification: string | null; livrableAttendu: string | null; aConfirmer: boolean
   etat: string; alerte: { code: string; niveau: 'rouge' | 'orange' } | null; classeePar: string | null; cycle: readonly string[] | null
   entrePortefeuilles: boolean; ecartTrimestres: number | null; ecartJours: number | null; dateTenable: string | null
   periodeSource: { debut: string; fin: string } | null; periodeCible: { debut: string; fin: string } | null

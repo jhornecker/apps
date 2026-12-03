@@ -15,7 +15,7 @@ import { arbitrable, couleurNiveauDependance, idFicheDe, initiativesArbitrage, t
 const i18n = creerI18n()
 const dep = (surcharge: Partial<DependanceApi> = {}): DependanceApi => ({
   id: 'INI-001-L1>INI-041', source: 'INI-001-L1', sourceInitiative: 'INI-001', sourceGenre: 'lot', sourceTitre: 'Souscription', cible: 'INI-041', cibleType: 'noeud', cibleResolue: 'INI-041-L2',
-  cibleInitiative: 'INI-041', cibleTitre: 'Nouvel ERP', nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null, etat: 'non_tenue',
+  cibleInitiative: 'INI-041', cibleTitre: 'Nouvel ERP', nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null, aConfirmer: false, etat: 'non_tenue',
   alerte: { code: 'prerequis_non_tenu', niveau: 'rouge' }, classeePar: null, cycle: null, entrePortefeuilles: true, ecartTrimestres: 2, ecartJours: 180, dateTenable: '2027-T4',
   periodeSource: { debut: '2027-T2', fin: '2027-T2' }, periodeCible: { debut: '2027-T2', fin: '2027-T3' }, sourcePortefeuille: 'digital', sourceOrigine: 'metier', ...surcharge,
 })

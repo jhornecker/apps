@@ -53,6 +53,8 @@
     "completude": "Complétude",
     "sponsor": "Sponsor",
     "porteur": "Porteur",
+    "motifAbandon": "Motif d'abandon",
+    "dateAbandon": "Abandonnée le",
     "echeance": "Échéance",
     "classementEcheance": "Échéance du classement",
     "decideur": "Décideur",
