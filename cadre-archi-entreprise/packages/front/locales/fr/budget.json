@@ -8,11 +8,11 @@
     "exercice_choix": "Exercice fiscal",
     "erreur": "Le budget de la roadmap n'a pas pu être lu.",
     "charge_unite": "{n} j·h",
-    "cout_moyen": "coût journalier de squad {cout} €",
+    "cout_moyen": "coût moyen {cout} €/j·h",
     "bandeau": {
       "aria": "Budget de l'exercice {exercice}",
       "capex": "Capex · build",
-      "opex": "Opex · run",
+      "opex": "Opex · run en régime",
       "revex": "Revex · coût de structure",
       "total": "Total {exercice}",
       "charge": "Charge",
@@ -30,7 +30,8 @@
       "squads": "Squads",
       "squads_dev": "{nombre} · {dev} dev",
       "enveloppe": "/ {montant}",
-      "page": "Budget du portefeuille"
+      "page": "Budget du portefeuille",
+      "portefeuille": "Portefeuille {nom}"
     },
     "lignes": {
       "aria": "Budget par trimestre",
@@ -42,7 +43,9 @@
     "bulle": {
       "capex_charge_aria": "Capex {capex}, charge {charge}",
       "capex_seul_aria": "Capex {capex}",
-      "estime": "estimé"
+      "estime": "estimé",
+      "non_chiffre": "non chiffré",
+      "non_chiffre_aria": "Initiative non chiffrée"
     },
     "note": "Les montants sont le planifié de l'exercice fiscal choisi. La bulle d'une barre est le capex (build) de l'initiative ; l'en-tête de portefeuille compare capex et opex de l'exercice à l'enveloppe. Le revex s'estime globalement, jamais par portefeuille."
   },

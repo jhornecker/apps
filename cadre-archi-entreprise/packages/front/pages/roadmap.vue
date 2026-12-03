@@ -568,7 +568,7 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
 /* Deux groupes : ce que l'on regarde (année, filtres) et ce que l'on en fait (actions). */
 .groupe { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .groupe.actions { margin-left: auto; }
-.defile { overflow-x: auto; }
+.defile { overflow-x: auto; container-type: inline-size; }
 .ligne-exercice { display: flex; justify-content: flex-end; }
 .note { margin: 0; color: var(--texte-secondaire); font-size: 0.875rem; }
 .alerte { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
