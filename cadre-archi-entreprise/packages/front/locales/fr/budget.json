@@ -8,7 +8,7 @@
     "exercice_choix": "Exercice fiscal",
     "erreur": "Le budget de la roadmap n'a pas pu être lu.",
     "charge_unite": "{n} j·h",
-    "cout_moyen": "coût moyen {cout} €/j·h",
+    "cout_moyen": "coût journalier d'une squad {cout} €",
     "bandeau": {
       "aria": "Budget de l'exercice {exercice}",
       "capex": "Capex · build",
