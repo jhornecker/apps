@@ -7,6 +7,19 @@
   "non": "Non",
   "note": "{n}/{max}",
   "onglets": "Sections de la fiche",
+  "entete": {
+    "etiquette": "Chiffrage de l'initiative",
+    "charge": "Charge",
+    "charge_valeur": "{charge} j·h",
+    "build": "Build",
+    "non_chiffre": "non chiffré",
+    "estime": "Estimé",
+    "estime_aide": "Le build n'est pas saisi : il est estimé à partir de la charge.",
+    "indisponible": "Chiffrage indisponible",
+    "chargement": "Chiffrage…",
+    "ouvrir_budget": "Ouvrir l'onglet Budget",
+    "ouvrir_capacite": "Ouvrir la charge dans l'onglet Lots"
+  },
   "onglet": {
     "synthese": "Synthèse",
     "commentaires": "Commentaires",

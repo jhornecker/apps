@@ -120,6 +120,7 @@ const type = computed(() => typeDeId(id.value))
       :fiche="fiche"
       :figee="edition"
       @change="charger"
+      @ouvrir="onglet = $event; edition = false"
     />
     <ActionsFiche
       :objet="fiche.brut"

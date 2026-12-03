@@ -58,4 +58,13 @@ describe('API GET /budget/initiatives/:id : extension inactive, aucune trace', (
     expect(r.json()).toMatchObject({ erreur: { code: 'extension_inactive' } })
     expect(r.body).not.toContain('capex')
   })
+  it('Capacité seule : la charge se lit, aucun montant n\'est rendu', async () => {
+    const h = await demarrer(['architecture', 'capacite'])
+    await h.post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital' })
+    await h.post('renseignerValeur', { id: 'INI-001', valeur: { cout: { build: 420_000, runAnnuel: 60_000, devise: 'EUR' } } })
+    const r = await h.get('/budget/initiatives/INI-001')
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({ capex: null, opexAnnuel: null, coutTroisAns: null, estime: false, exercices: [], lots: [] })
+    expect(r.body).not.toContain('420000')
+  })
 })
