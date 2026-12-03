@@ -47,7 +47,7 @@ describe('brouillon de roadmap (UX-E02-F01)', () => {
 
 // --- Édition, impact et validation (F02 à F05) ---
 
-import { abandonnerInitiative, annulerGesteBrouillon, lireImpactBrouillon, modifierEcartBrouillon, modifierPostit, poserPostit, previsualiserValidationBrouillon, reinitialiserBrouillon, retablirGesteBrouillon, retirerEcartBrouillon, supprimerPostit, validerBrouillonRoadmap } from '../src/index.ts'
+import { abandonnerInitiative, annulerGesteBrouillon, lireImpactBrouillon, lireVueBrouillon, modifierEcartBrouillon, modifierPostit, poserPostit, previsualiserValidationBrouillon, reinitialiserBrouillon, retablirGesteBrouillon, retirerEcartBrouillon, supprimerPostit, validerBrouillonRoadmap } from '../src/index.ts'
 import { objets } from './outils.ts'
 
 const ini = (id: string, surcharge: object = {}) => objets.initiative({ id, titre: `Initiative ${id}`, portefeuille: 'digital', origine: 'metier', ...surcharge })
@@ -199,5 +199,20 @@ describe('validation du brouillon (F05)', () => {
     await m.poser(ini('INI-001'))
     const r = await abandonnerInitiative(m.deps)({ initiative: 'INI-001', motif: 'Annulée' })
     expect(r.ok && r.valeur.decision.liens.map((l) => l.cible)).toEqual(['INI-001'])
+  })
+})
+
+describe('vue du brouillon (F02)', () => {
+  it('période en vigueur et période du brouillon, annulée, modifiée, notes', async () => {
+    const { d } = await jeu()
+    await modifierEcartBrouillon(d)({ initiative: 'INI-001', debut: '2028-T1' })
+    await modifierEcartBrouillon(d)({ initiative: 'INI-003', annulee: true })
+    await poserPostit(d)({ texte: 'n', initiative: 'INI-001' })
+    const r = await lireVueBrouillon(d)()
+    expect(r).toMatchObject({ ok: true, valeur: { lignes: [
+      { initiative: 'INI-001', vigueur: { debut: '2027-T3', fin: '2027-T4' }, brouillon: { debut: '2028-T1', fin: '2028-T2' }, modifiee: true, annulee: false, notes: 1 },
+      { initiative: 'INI-002', vigueur: { debut: '2027-T1', fin: '2027-T2' }, modifiee: false },
+      { initiative: 'INI-003', brouillon: null, annulee: true },
+    ] } })
   })
 })

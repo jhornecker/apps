@@ -23,7 +23,7 @@ import type { JournalExport } from './ports/journal-export.ts'
 import { exporterRoadmap } from './requetes/exporter-roadmap.ts'
 import { enregistrerComposition } from './commandes/compositions.ts'
 import { previsualiserValidationBrouillon, validerBrouillonRoadmap } from './commandes/valider-brouillon-roadmap.ts'
-import { lireImpactBrouillon } from './requetes/brouillon-roadmap.ts'
+import { lireImpactBrouillon, lireVueBrouillon } from './requetes/brouillon-roadmap.ts'
 import { creerBrouillonRoadmap, jeterBrouillonRoadmap, lireBrouillonRoadmap, modifierEcartBrouillon, retirerEcartBrouillon, annulerGesteBrouillon, retablirGesteBrouillon, reinitialiserBrouillon, poserPostit, modifierPostit, supprimerPostit } from './commandes/brouillon-roadmap.ts'
 import type { DepotBrouillonRoadmap } from './ports/depot-brouillon-roadmap.ts'
 import { creerCliche } from './commandes/cliches.ts'
@@ -231,6 +231,7 @@ const composerBase = (deps: DepsApplication) => {
     jeterBrouillonRoadmap: jeterBrouillonRoadmap(deps),
     lireBrouillonRoadmap: lireBrouillonRoadmap(deps),
     lireImpactBrouillon: lireImpactBrouillon(deps),
+    lireVueBrouillon: lireVueBrouillon(deps),
     previsualiserValidationBrouillon: previsualiserValidationBrouillon(deps),
     validerBrouillonRoadmap: validerBrouillonRoadmap(deps),
     modifierEcartBrouillon: modifierEcartBrouillon(deps),

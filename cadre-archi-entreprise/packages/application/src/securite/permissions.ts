@@ -82,6 +82,7 @@ export const PERMISSIONS = {
   jeterBrouillonRoadmap: ARCHITECTE,
   lireBrouillonRoadmap: TOUS,
   lireImpactBrouillon: TOUS,
+  lireVueBrouillon: TOUS,
   previsualiserValidationBrouillon: ARCHITECTE,
   validerBrouillonRoadmap: ARCHITECTE,
   modifierEcartBrouillon: ARCHITECTE,

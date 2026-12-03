@@ -370,7 +370,7 @@ export const SortieNoteArbitrage = z.object({ version: z.number().int(), piece: 
 export const SortieMatriceAdherences = z.object({
   seuil: z.number().int(), total: z.number().int(), filtreObligatoire: z.boolean(), limite: z.number().int(), portefeuilles: z.array(z.string()), origines: z.array(z.string()),
   initiatives: z.array(z.object({
-    id: IniId, titre: z.string(), statut: z.string(), portefeuille: z.string().nullable(), origine: z.string().nullable(), priorite: Priorite, rang: z.number().int().nullable(), periode: PeriodeSortie.nullable(), scoreCumule: z.number().int(),
+    id: IniId, titre: z.string(), statut: z.string(), portefeuille: z.string().nullable(), origine: z.string().nullable(), priorite: Priorite, rang: z.number().int().nullable(), periode: PeriodeSortie.nullable(), scoreCumule: z.number().int(), annulee: z.boolean(),
     lots: z.array(z.object({ id: z.string(), titre: z.string(), statut: StatutLot })),
   })),
   adherences: z.array(AdherenceVue.extend({ conflitOuvert: z.boolean(), statutDecision: z.string().nullable() })),
@@ -615,3 +615,9 @@ const SortiePlan = z.object({
 })
 export const SortiePlanValidation = SortiePlan
 export const SortieValidationBrouillon = z.object({ scenarios: z.array(z.string()), abandonnees: z.array(z.string()), plan: SortiePlan })
+
+const SortiePeriodeLigne = z.object({ debut: z.string(), fin: z.string() })
+/** Lignes de la roadmap en brouillon (UX-E02-F02) ; `null` sans brouillon. */
+export const SortieVueBrouillon = z.object({
+  lignes: z.array(z.object({ initiative: z.string(), titre: z.string(), portefeuille: z.string().nullable(), vigueur: SortiePeriodeLigne.nullable(), brouillon: SortiePeriodeLigne.nullable(), annulee: z.boolean(), modifiee: z.boolean(), notes: z.number() })),
+}).nullable()

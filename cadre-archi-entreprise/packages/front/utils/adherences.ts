@@ -11,6 +11,8 @@ export type AdherenceApi = {
 export type InitiativeMatriceApi = {
   id: string; titre: string; statut: string; portefeuille: string | null; origine: string | null; priorite: 'p1' | 'p2' | 'p3'; rang: number | null; periode: { debut: string; fin: string } | null; scoreCumule: number
   lots: readonly { id: string; titre: string; statut: string }[]
+  /** Vue brouillon : l'initiative est annulée dans le brouillon de roadmap (grisée). */
+  annulee?: boolean
 }
 export type DependanceMatriceApi = {
   source: string; sourceInitiative: string; cible: string; cibleResolue: string | null; cibleInitiative: string

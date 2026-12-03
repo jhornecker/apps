@@ -6,6 +6,7 @@ import FiltresAccordeon from '~/components/socle/FiltresAccordeon.vue'
 import FiltresAdherences from '~/components/adherences/FiltresAdherences.vue'
 import MatriceAdherences from '~/components/adherences/MatriceAdherences.vue'
 import PanneauAdherence from '~/components/adherences/PanneauAdherence.vue'
+import type { ImpactBrouillonApi } from '~/utils/brouillon-roadmap'
 import { adherenceEntre, FILTRES_VIDES, matriceAffichable, nombreConflitsPriorite, unites, type Filtres, type MatriceAdherencesApi, type Mode } from '~/utils/adherences'
 
 /**
@@ -27,8 +28,27 @@ const choix = ref<{ portefeuilles: readonly string[]; origines: readonly string[
 const selection = ref<{ ligne: string; colonne: string; a: string; b: string } | null>(null)
 const STATUTS = ['brouillon', 'en_qualification', 'en_instruction', 'en_arbitrage', 'decidee', 'en_realisation', 'cloturee', 'abandonnee'] as const
 
+const route = useRoute()
+/** Roadmap utilisée pour le calcul : en vigueur, ou brouillon (UX-E02-F04) quand un brouillon existe. Rien n'est écrit depuis la vue brouillon. */
+const source = ref<'vigueur' | 'brouillon'>(route.query['brouillon'] === '1' ? 'brouillon' : 'vigueur')
+const existeBrouillon = ref(false)
+const impact = ref<ImpactBrouillonApi>(null)
+const signe = (n: number): string => (n > 0 ? `+${String(n)}` : String(n))
+const chargerBrouillon = async (): Promise<void> => {
+  try {
+    const b = await api.lire<{ nom?: string } | null>('roadmap/brouillon')
+    existeBrouillon.value = b !== null && typeof b === 'object' && typeof b.nom === 'string'
+    if (!existeBrouillon.value) source.value = 'vigueur'
+    impact.value = existeBrouillon.value && source.value === 'brouillon' ? await api.lire<ImpactBrouillonApi>('roadmap/brouillon/impact') : null
+  } catch {
+    existeBrouillon.value = false
+    source.value = 'vigueur'
+  }
+}
+
 const requete = (): string => {
   const p = new URLSearchParams()
+  if (source.value === 'brouillon') p.set('brouillon', 'true')
   if (portefeuilles.value.length > 0) p.set('portefeuilles', portefeuilles.value.join(','))
   if (origines.value.length > 0) p.set('origines', origines.value.join(','))
   if (statuts.value.length > 0) p.set('statuts', statuts.value.join(','))
@@ -49,7 +69,15 @@ const charger = async (): Promise<void> => {
     etat.value = 'erreur'
   }
 }
-onMounted(charger)
+onMounted(async () => {
+  await chargerBrouillon()
+  await charger()
+})
+watch(source, () => {
+  selection.value = null
+  void chargerBrouillon()
+  void charger()
+})
 watch([portefeuilles, origines, statuts, priorites], () => {
   selection.value = null
   void charger()
@@ -99,6 +127,33 @@ const apresChangement = async (): Promise<void> => {
         :libelle="t('adherences.conflits_priorite', { n: conflitsPriorite })"
       />
     </header>
+    <fieldset
+      v-if="existeBrouillon"
+      class="source"
+    >
+      <legend>{{ t('brouillon.adherences.selecteur') }}</legend>
+      <label><input
+        v-model="source"
+        type="radio"
+        name="source-roadmap"
+        value="vigueur"
+      > {{ t('brouillon.adherences.vigueur') }}</label>
+      <label><input
+        v-model="source"
+        type="radio"
+        name="source-roadmap"
+        value="brouillon"
+      > {{ t('brouillon.adherences.brouillon') }}</label>
+      <NuxtLink
+        v-if="source === 'brouillon'"
+        to="/roadmap-brouillon"
+      >
+        {{ t('brouillon.titre') }}
+      </NuxtLink>
+      <span v-if="source === 'brouillon' && impact !== null">
+        {{ t('brouillon.impact.non_tenues', { n: impact.dependancesNonTenues.brouillon, ecart: signe(impact.dependancesNonTenues.ecart) }) }}
+      </span>
+    </fieldset>
     <FiltresAccordeon :nombre="nbFiltres">
       <FiltresAdherences
         v-model:portefeuilles="portefeuilles"
@@ -172,6 +227,8 @@ const apresChangement = async (): Promise<void> => {
 </template>
 
 <style scoped>
+.source { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: 0.4rem 0.9rem; margin: 0.5rem 0; }
+.source legend { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--texte-secondaire); padding: 0 0.3rem; }
 .page { display: grid; gap: 1.25rem; }
 .entete h1 { margin: 0; font-size: 1.4rem; }
 .entete p { margin: 0.2rem 0 0; color: var(--texte-secondaire); }

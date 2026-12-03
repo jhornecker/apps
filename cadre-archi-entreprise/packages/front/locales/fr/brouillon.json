@@ -1,0 +1,110 @@
+{
+  "titre": "Roadmap en brouillon",
+  "intro": "On griffonne la roadmap comme sur un diaporama : rien n'est écrit dans le référentiel tant que le brouillon n'est pas validé. Un seul brouillon à la fois, enregistré à chaque geste.",
+  "chargement_erreur": "Le brouillon n'a pas pu être chargé.",
+  "aucun": {
+    "titre": "Aucun brouillon en cours",
+    "texte": "Ouvrez un brouillon pour préparer une roadmap en séance : déplacer et redimensionner des initiatives, en annuler, poser des post-it.",
+    "nom": "Nom du brouillon",
+    "exemple_nom": "Codir de décembre",
+    "ouvrir": "Ouvrir un brouillon",
+    "lecture_seule": "Seul l'architecte ouvre un brouillon."
+  },
+  "barre": {
+    "aria": "Actions sur le brouillon",
+    "annuler": "Annuler",
+    "retablir": "Rétablir",
+    "reinitialiser": "Revenir à la roadmap en vigueur",
+    "notes": "Afficher les notes",
+    "poser_note": "Poser un post-it",
+    "adherences": "Voir l'impact sur les adhérences",
+    "valider": "Valider le brouillon…",
+    "jeter": "Jeter le brouillon",
+    "en_vigueur": "Roadmap en vigueur",
+    "enregistre": "Enregistré · {nom} · version {version}"
+  },
+  "grille": {
+    "aria": "Roadmap en brouillon : une ligne par initiative",
+    "initiative": "Initiative",
+    "vide": "Aucune initiative placée dans la roadmap en vigueur.",
+    "trimestre": "T{trimestre} {annee}",
+    "annulee": "annulée en codir",
+    "poignee_debut": "Début",
+    "poignee_fin": "Fin",
+    "barre": "{titre} : du {debut} au {fin}. Flèches : déplacer ; Maj et flèches : durée ; Alt et flèches : début.",
+    "barre_vigueur": "{titre} : en vigueur du {debut} au {fin}",
+    "annuler_initiative": "Annuler l'initiative",
+    "garder_initiative": "Garder l'initiative",
+    "deplace": "{titre} déplacée : du {avant_debut} au {avant_fin}, maintenant du {debut} au {fin}.",
+    "note": "Notes de {titre} ({n})"
+  },
+  "modifie": {
+    "titre": "Modifié dans le brouillon ({n})",
+    "aucun": "Aucune modification pour l'instant.",
+    "ecart_decale": "décalage {n} trimestre(s)",
+    "ecart_duree": "durée {n}",
+    "ecart_annulee": "annulée",
+    "annuler": "Annuler"
+  },
+  "postit": {
+    "titre": "Post-it",
+    "roadmap": "Note de roadmap",
+    "texte": "Texte du post-it",
+    "poser": "Poser",
+    "supprimer": "Supprimer",
+    "enregistrer": "Enregistrer",
+    "fermer": "Fermer",
+    "ajouter_initiative": "Ajouter une note",
+    "auteur": "{auteur} · {date}",
+    "limite": "2000 caractères au plus"
+  },
+  "impact": {
+    "titre": "Ce que le brouillon change",
+    "non_tenues": "{n} dépendances non tenues ({ecart})",
+    "adherences": "{n} adhérences proposées ({ecart})",
+    "nouvelles": "Nouvelles (en jaune)",
+    "resolues": "Résolues (en vert)",
+    "caduques": "Caduques (initiative annulée)",
+    "adherences_nouvelles": "Adhérences qui apparaissent",
+    "adherences_resolues": "Adhérences qui disparaissent",
+    "rien": "Aucun changement sur les dépendances ni sur les adhérences.",
+    "dependance": "{a} · {aTitre} dépend de {b} · {bTitre}",
+    "dependance_courte": "{a} dépend de {b}",
+    "paire": "{a} · {aTitre} et {b} · {bTitre}",
+    "voir_matrice": "Voir la matrice du brouillon",
+    "proposer_arbitrage": "Proposer un arbitrage"
+  },
+  "validation": {
+    "titre": "Valider le brouillon",
+    "recap_scenarios": "{n} scénario(s) « Roadmap » seront créés en brouillon, à retravailler :",
+    "recap_abandons": "{n} initiative(s) seront abandonnées (annulées en codir) :",
+    "recap_non_tenues": "{n} dépendance(s) non tenue(s) dans la roadmap obtenue.",
+    "scenario_ligne": "{portefeuille} · {n} lot(s) placé(s)",
+    "deja_finales": "{n} initiative(s) annulée(s) sont déjà abandonnées ou clôturées : rien à faire pour elles.",
+    "changee": "La roadmap en vigueur a changé depuis la création du brouillon : vérifiez le résultat avant de valider.",
+    "rien": "Le brouillon ne change rien : rien à valider.",
+    "confirmer": "Valider et créer les scénarios",
+    "annuler": "Fermer",
+    "fait": "Brouillon validé : {scenarios} scénario(s) créé(s), {abandons} initiative(s) abandonnée(s).",
+    "voir_scenarios": "Voir les scénarios"
+  },
+  "jeter": {
+    "titre": "Jeter le brouillon ?",
+    "texte": "Les écarts et les post-it seront perdus (la dernière version reste dans l'historique du référentiel).",
+    "confirmer": "Jeter le brouillon",
+    "annuler": "Garder le brouillon"
+  },
+  "reinitialiser": {
+    "titre": "Revenir à la roadmap en vigueur ?",
+    "texte": "Tous les écarts sont retirés, les post-it restent. Vous pourrez l'annuler d'un geste.",
+    "confirmer": "Revenir à la roadmap en vigueur",
+    "annuler": "Garder mes écarts"
+  },
+  "adherences": {
+    "bouton": "Voir les adhérences du brouillon",
+    "vigueur": "Roadmap en vigueur",
+    "brouillon": "Brouillon",
+    "selecteur": "Roadmap utilisée pour le calcul",
+    "annulee": "annulée dans le brouillon"
+  }
+}

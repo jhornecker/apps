@@ -27,6 +27,7 @@ const contenu = (c: Cellule): string => {
 const niveauDe = (c: Cellule): number | undefined =>
   c.adherence && (c.adherence.symbole === 'proposee' || c.adherence.symbole === 'a_requalifier') ? niveauScore(c.adherence.score, props.matrice.seuil) : undefined
 const priorite = (u: Unite): string | undefined => props.matrice.initiatives.find((i) => i.id === u.initiative)?.priorite
+const annulee = (u: Unite): boolean => props.matrice.initiatives.find((i) => i.id === u.initiative)?.annulee === true
 const libelleDe = (u: Unite): string => `${u.id} ${u.titre}`
 const cellules = (ligne: Unite) => props.unites.map((colonne) => ({ colonne, c: cellule(props.matrice, ligne, colonne, props.mode, props.filtres), diagonale: ligne.id === colonne.id }))
 </script>
@@ -74,6 +75,7 @@ const cellules = (ligne: Unite) => props.unites.map((colonne) => ({ colonne, c: 
             <th
               scope="row"
               class="ligne"
+              :class="{ 'annulee-brouillon': annulee(ligne) }"
             >
               <span
                 v-if="priorite(ligne)"
@@ -136,6 +138,7 @@ const cellules = (ligne: Unite) => props.unites.map((colonne) => ({ colonne, c: 
 </template>
 
 <style scoped>
+.annulee-brouillon { opacity: 0.55; text-decoration: line-through; }
 .defilement { overflow-x: auto; padding-bottom: 0.25rem; }
 /* Cases détachées (espacement) : chaque croisement se lit seul ; le fond de ligne alterne pour suivre l'œil. */
 table { border-collapse: separate; border-spacing: 3px; min-width: 100%; }

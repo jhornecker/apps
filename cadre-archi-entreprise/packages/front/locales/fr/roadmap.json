@@ -49,7 +49,8 @@
     "motif": "Motif du cliché",
     "valider": "Figer",
     "annuler": "Annuler",
-    "cliche_fait": "Cliché {id} figé."
+    "cliche_fait": "Cliché {id} figé.",
+    "brouillon": "Roadmap en brouillon"
   },
   "bande": {
     "scenario": "Scénario {titre}",

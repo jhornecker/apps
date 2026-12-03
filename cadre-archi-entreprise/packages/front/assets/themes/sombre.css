@@ -2,6 +2,9 @@
 :root[data-theme='sombre'] {
   --fond: #12151c;
   --surface: #1b2029;
+  --post-it-fond: #d9c200;
+  --post-it-bord: #a38f00;
+  --post-it-texte: #1f1a00;
   --surface-douce: #252c3a;
   --texte: #e8ebf2;
   --texte-secondaire: #a3adbf;

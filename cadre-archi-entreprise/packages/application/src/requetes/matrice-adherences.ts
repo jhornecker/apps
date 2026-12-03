@@ -1,12 +1,13 @@
 import {
   conflitOuvert, err, filtreObligatoire, indexDe, ok, ordreMatrice, plusAdherentes, scoresCumules, SEUIL_FILTRE_OBLIGATOIRE, CodeParametre, Priorite, StatutInitiative,
-  type Periode, type Result, type StatutLot,
+  type EcartBrouillon, type Periode, type Result, type StatutLot,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous } from './commun.ts'
 import type { DepsCompositions } from './compositions.ts'
+import { depotBrouillonRoadmap, type DepsBrouillonRoadmap } from '../commandes/brouillon-roadmap.ts'
 import { chargerAdherences, vueAdherence, type AdherenceVue } from './adherences.ts'
 
 export type InitiativeMatrice = {
@@ -23,6 +24,8 @@ export type InitiativeMatrice = {
   /** Score cumulé de ses adhérences non qualifiées. */
   readonly scoreCumule: number
   readonly lots: readonly { readonly id: string; readonly titre: string; readonly statut: StatutLot }[]
+  /** Vue brouillon (UX-E02-F04) : l'initiative est annulée dans le brouillon (grisée, dépendances caduques). */
+  readonly annulee: boolean
 }
 
 export type AdherenceMatrice = AdherenceVue & {
@@ -73,6 +76,8 @@ const Entree = z.strictObject({
   statuts: z.array(StatutInitiative).max(10).optional(),
   /** Priorités retenues (L4-E05) ; `['p1']` : la réduction aux P1 que la matrice propose au-delà de la volumétrie. */
   priorites: z.array(Priorite).max(3).optional(),
+  /** Calcule la matrice avec les écarts du brouillon de roadmap (UX-E02-F04) ; rien n'est écrit. */
+  brouillon: z.boolean().optional(),
 })
 export type EntreeMatriceAdherences = z.input<typeof Entree>
 
@@ -86,13 +91,22 @@ const VIDE: Bandeau = { nonQualifiees: 0, dependancesNonTenues: 0, conflitsOuver
  * sont des filtres d'affichage du front.
  */
 export const lireMatriceAdherences =
-  (deps: DepsCompositions) =>
+  (deps: DepsCompositions & DepsBrouillonRoadmap) =>
   async (entree: EntreeMatriceAdherences = {}): Promise<Result<MatriceAdherences, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireMatriceAdherences')
     if (!acces.ok) return acces
     const lu = Entree.safeParse(entree)
     if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
-    const donnees = await chargerAdherences(deps)
+    let ecarts: readonly EcartBrouillon[] | undefined
+    if (lu.data.brouillon === true) {
+      const depot = depotBrouillonRoadmap(deps)
+      if (!depot.ok) return depot
+      const b = await depot.valeur.lire()
+      if (b === undefined) return err(validation('brouillon', 'brouillon_absent'))
+      ecarts = b.ecarts
+    }
+    const annulees = new Set((ecarts ?? []).filter((e) => e.annulee).map((e) => e.initiative as string))
+    const donnees = await chargerAdherences(deps, { ecarts })
     if (!donnees.ok) return donnees
     const { initiatives, adherences, parametrage, contexte, dependances } = donnees.valeur
     const filtres = lu.data
@@ -130,7 +144,7 @@ export const lireMatriceAdherences =
       return {
         id: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille, origine: i.origine, priorite: i.priorite, rang: i.rang,
         periode: debut === undefined || fins === undefined ? null : { debut, fin: `${String(Math.floor(fins / 4))}-T${String((fins % 4) + 1)}` },
-        scoreCumule: cumules.get(i.id) ?? 0, lots: i.lots.map((l) => ({ id: l.id, titre: l.titre, statut: l.statut })),
+        scoreCumule: cumules.get(i.id) ?? 0, lots: i.lots.map((l) => ({ id: l.id, titre: l.titre, statut: l.statut })), annulee: annulees.has(i.id),
       }
     })
 
@@ -138,7 +152,7 @@ export const lireMatriceAdherences =
       d.cibleInitiative !== null && d.cibleInitiative !== d.sourceInitiative && ids.has(d.sourceInitiative) && ids.has(d.cibleInitiative)
         ? [{
             source: d.source, sourceInitiative: d.sourceInitiative, cible: d.cible, cibleResolue: d.cibleResolue, cibleInitiative: d.cibleInitiative, criticite: d.criticite, nature: d.nature,
-            etat: d.etat, nonTenue: (d.etat === 'non_tenue' || d.etat === 'en_retard') && d.classeePar === null,
+            etat: annulees.has(d.sourceInitiative) || annulees.has(d.cibleInitiative) ? 'caduque' : d.etat, nonTenue: (d.etat === 'non_tenue' || d.etat === 'en_retard') && d.classeePar === null && !annulees.has(d.sourceInitiative) && !annulees.has(d.cibleInitiative),
           }]
         : [],
     )

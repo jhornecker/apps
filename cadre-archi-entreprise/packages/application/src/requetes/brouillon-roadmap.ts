@@ -1,9 +1,10 @@
-import { dependancesNonTenues, ok, type BrouillonRoadmap, type DependanceCalculee, type Result } from '@cadre/domaine'
+import { appliquerEcartsAuxPlacements, dependancesNonTenues, indexDe, initiativeDeLot, ok, trimestreDe, type Placement, type BrouillonRoadmap, type DependanceCalculee, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { depotBrouillonRoadmap, type DepsBrouillonRoadmap } from '../commandes/brouillon-roadmap.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { DepsCompositions } from './compositions.ts'
 import { chargerAdherences } from './adherences.ts'
+import { chargerDependances } from './dependances.ts'
 
 export type LigneImpact = { readonly id: string; readonly a: string; readonly b: string; readonly niveau: 'rouge' | 'orange' | null; readonly aTitre: string; readonly bTitre: string }
 
@@ -75,4 +76,57 @@ export const lireImpactBrouillon =
       adherencesResolues: proposeesV.filter((r) => !cleB.has(cle(r)) && !annulees.includes(r.a) && !annulees.includes(r.b)).map((r) => vueAdh(r)),
       annulees,
     })
+  }
+
+export type PeriodeLigne = { readonly debut: string; readonly fin: string }
+export type LigneBrouillon = {
+  readonly initiative: string
+  readonly titre: string
+  readonly portefeuille: string | null
+  /** Période en vigueur (pointillé), ou `null` si l'initiative n'est pas placée. */
+  readonly vigueur: PeriodeLigne | null
+  /** Période dans le brouillon ; `null` : annulée ou non placée. */
+  readonly brouillon: PeriodeLigne | null
+  readonly annulee: boolean
+  readonly modifiee: boolean
+  readonly notes: number
+}
+
+const empan = (placements: Readonly<Record<string, Placement>>, id: string): PeriodeLigne | null => {
+  const ps = Object.entries(placements).filter(([cle]) => initiativeDeLot(cle) === id).map(([, p]) => p)
+  if (ps.length === 0) return null
+  const debut = Math.min(...ps.map((p) => indexDe(p.debut)))
+  const fin = Math.max(...ps.map((p) => indexDe(p.debut) + p.duree - 1))
+  return { debut: trimestreDe(debut), fin: trimestreDe(fin) }
+}
+
+/**
+ * Lignes de la roadmap en brouillon (UX-E02-F02) : pour chaque initiative placée ou touchée, sa période en vigueur et celle du
+ * brouillon (les écarts appliqués), son état (annulée, modifiée) et son nombre de post-it. Calculé à chaque lecture ; sans brouillon : `null`.
+ */
+export const lireVueBrouillon =
+  (deps: DepsCompositions & DepsBrouillonRoadmap) =>
+  async (): Promise<Result<{ readonly lignes: readonly LigneBrouillon[] } | null, ErreurCommande>> => {
+    const acces = autoriser(deps, 'lireVueBrouillon')
+    if (!acces.ok) return acces
+    const depot = depotBrouillonRoadmap(deps)
+    if (!depot.ok) return depot
+    const b = await depot.valeur.lire()
+    if (b === undefined) return ok(null)
+    const donnees = await chargerDependances(deps)
+    if (!donnees.ok) return donnees
+    const apres = appliquerEcartsAuxPlacements(donnees.valeur.placements, b.ecarts)
+    const lignes = donnees.valeur.initiatives
+      .map((i): LigneBrouillon => {
+        const vigueur = empan(donnees.valeur.placements, i.id)
+        const e = b.ecarts.find((x) => x.initiative === i.id)
+        const brouillon = e?.annulee === true ? null : empan(apres, i.id)
+        return {
+          initiative: i.id, titre: i.titre, portefeuille: i.portefeuille, vigueur, brouillon, annulee: e?.annulee === true,
+          modifiee: e !== undefined, notes: b.postits.filter((p) => p.initiative === i.id).length,
+        }
+      })
+      .filter((l) => l.vigueur !== null || l.modifiee)
+      .toSorted((x, y) => Number((x.portefeuille ?? '') > (y.portefeuille ?? '')) - Number((x.portefeuille ?? '') < (y.portefeuille ?? '')) || Number(x.initiative > y.initiative) - Number(x.initiative < y.initiative))
+    return ok({ lignes })
   }

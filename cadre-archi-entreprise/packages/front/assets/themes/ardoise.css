@@ -2,6 +2,9 @@
 :root[data-theme='ardoise'] {
   --fond: #e9edf2;
   --surface: #f6f8fa;
+  --post-it-fond: #fff176;
+  --post-it-bord: #e0b800;
+  --post-it-texte: #3a3000;
   --surface-douce: #dde4ee;
   --texte: #1b2430;
   --texte-secondaire: #4a5668;

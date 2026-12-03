@@ -299,6 +299,12 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
         >
           {{ t('roadmap.actions.comparer') }}
         </button>
+        <NuxtLink
+          to="/roadmap-brouillon"
+          class="bouton"
+        >
+          {{ t('roadmap.actions.brouillon') }}
+        </NuxtLink>
         <button
           v-if="peutFiger"
           type="button"

@@ -3,7 +3,7 @@
 **Epic** : UX-E02 · Roadmap en brouillon  
 **Périmètre** : Cœur (application, domaine)  
 **Dépend de** : UX-E02-F01 à F04  
-**État** : à cadrer (principes fixés ci-dessous ; détails à confirmer avant le LLD)
+**État** : réalisée (décisions retenues : architecte seul ; validation « tout ou presque » : contrôles avant écriture, scénarios puis abandons, brouillon archivé dans `_historique/BROUILLON-ROADMAP/` ; les post-it sont repris dans le corps de chaque scénario créé ; aucune décision « shadow » pour l'instant)
 
 ## Story
 

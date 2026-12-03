@@ -2,6 +2,9 @@
 :root[data-theme='chaud'] {
   --fond: #faf5ee;
   --surface: #fffdf9;
+  --post-it-fond: #fff176;
+  --post-it-bord: #e0b800;
+  --post-it-texte: #3a3000;
   --surface-douce: #f4e8d8;
   --texte: #2b2118;
   --texte-secondaire: #6a5846;

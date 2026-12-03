@@ -5,7 +5,7 @@ Travailler la roadmap directement dans l'outil, en séance de codir, comme sur u
 **Périmètre** : Cœur (domaine, application, API, front)  
 **Branche** : `epic/UX-E02-roadmap-brouillon`  
 **Maquettes** : `docs/maquettes/refonte/18_roadmap_brouillon.png`, `19_adherences_brouillon.png` (validées en principe le 3 décembre 2026)  
-**État** : à faire  
+**État** : réalisée, en attente de validation par le porteur (branche non fusionnée dans `develop-cadre`)  
 **Décision de méthode** : pas d'ADR projet à ce stade (décision du porteur, 3 décembre 2026) ; les ajouts de modèle sont décrits dans chaque feature. À régulariser avant la mise en production. Avant de coder un écran, une maquette HTML cliquable est validée.
 
 ## Intention
@@ -21,11 +21,11 @@ Travailler la roadmap directement dans l'outil, en séance de codir, comme sur u
 
 | Feature | Titre | État |
 | --- | --- | --- |
-| UX-E02-F01 | Brouillon unique : écarts, sauvegarde automatique, journal des gestes | à faire |
-| UX-E02-F02 | Éditer la roadmap : déplacer, redimensionner, annuler une initiative, annulation par item | à faire (maquette 18) |
-| UX-E02-F03 | Notes d'initiative et post-it de roadmap, interrupteur d'affichage | à faire (maquette 18) |
-| UX-E02-F04 | Roadmap et adhérences calculées sur le brouillon | à faire (maquette 19) |
-| UX-E02-F05 | Valider le brouillon : scénarios « Roadmap X » et abandon des initiatives annulées | à cadrer (principes fixés) |
+| UX-E02-F01 | Brouillon unique : écarts, sauvegarde automatique, journal des gestes | réalisée |
+| UX-E02-F02 | Éditer la roadmap : déplacer, redimensionner, annuler une initiative, annulation par item | réalisée |
+| UX-E02-F03 | Notes d'initiative et post-it de roadmap, interrupteur d'affichage | réalisée |
+| UX-E02-F04 | Roadmap et adhérences calculées sur le brouillon | réalisée |
+| UX-E02-F05 | Valider le brouillon : scénarios « Roadmap X » et abandon des initiatives annulées | réalisée |
 
 Ordre : F01 → F02 → F03 (parallélisable avec F04) → F05.
 
