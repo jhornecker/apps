@@ -34,6 +34,17 @@ export type Filtres = {
   de: string
   a: string
 }
+/**
+ * Intensité d'une adhérence proposée, pour teinter sa case : relative au seuil de proposition du serveur (jamais un score en dur).
+ * 1 : juste au-dessus du seuil ; 2 : à partir d'une fois et demie le seuil ; 3 : à partir de deux fois et demie.
+ */
+export type NiveauScore = 1 | 2 | 3
+export const niveauScore = (score: number, seuil: number): NiveauScore => {
+  const base = Math.max(1, seuil)
+  if (score >= base * 2.5) return 3
+  return score >= base * 1.5 ? 2 : 1
+}
+
 export const FILTRES_VIDES: Filtres = { seuil: 0, nonQualifieesSeulement: false, de: '', a: '' }
 
 const indexTrimestre = (t: string): number => Number(t.slice(0, 4)) * 4 + Number(t.slice(6)) - 1
@@ -72,7 +83,7 @@ export const groupes = (liste: readonly Unite[]): readonly { portefeuille: strin
 export type SymboleAdherence = 'proposee' | 'a_requalifier' | 'conflit_ouvert' | 'conflit' | 'doublon' | 'voisinage' | 'dependance'
 export type Cellule = {
   /** Flèche : la ligne dépend de la colonne. */
-  fleche: { criticite: 'bloquante' | 'souhaitable'; nonTenue: boolean } | null
+  fleche: { criticite: 'bloquante' | 'souhaitable'; nonTenue: boolean; conflitPriorite: boolean } | null
   adherence: { symbole: SymboleAdherence; score: number; paire: AdherenceApi } | null
 }
 
@@ -99,6 +110,16 @@ const adherenceDe = (r: AdherenceApi, ligne: Unite, colonne: Unite, mode: Mode):
   return null
 }
 
+const RANG_PRIORITE = { p1: 1, p2: 2, p3: 3 } as const
+const rangDe = (m: Pick<MatriceAdherencesApi, 'initiatives'>, id: string): number => RANG_PRIORITE[m.initiatives.find((i) => i.id === id)?.priorite ?? 'p3']
+
+/** Conflit de priorité : le projet (ligne) est plus prioritaire que son prérequis (colonne). Calculé à l'affichage, rien n'est stocké. */
+export const conflitDePriorite = (m: Pick<MatriceAdherencesApi, 'initiatives'>, source: string, cible: string): boolean => source !== cible && rangDe(m, cible) > rangDe(m, source)
+
+/** Nombre de dépendances obligatoires dont le prérequis est moins prioritaire que le projet. */
+export const nombreConflitsPriorite = (m: Pick<MatriceAdherencesApi, 'initiatives' | 'dependances'>): number =>
+  m.dependances.filter((d) => d.criticite === 'bloquante' && conflitDePriorite(m, d.sourceInitiative, d.cibleInitiative)).length
+
 const flecheDe = (m: MatriceAdherencesApi, ligne: Unite, colonne: Unite, mode: Mode): Cellule['fleche'] => {
   const trouvees = m.dependances.filter((d) => {
     if (mode === 'initiatives') return d.sourceInitiative === ligne.id && d.cibleInitiative === colonne.id
@@ -106,7 +127,7 @@ const flecheDe = (m: MatriceAdherencesApi, ligne: Unite, colonne: Unite, mode: M
     return (d.source === ligne.id || d.source === ligne.initiative) && (d.cibleResolue === colonne.id || d.cible === colonne.id || (d.cibleResolue === colonne.initiative && !colonne.lot))
   })
   if (trouvees.length === 0) return null
-  return { criticite: trouvees.some((d) => d.criticite === 'bloquante') ? 'bloquante' : 'souhaitable', nonTenue: trouvees.some((d) => d.nonTenue) }
+  return { criticite: trouvees.some((d) => d.criticite === 'bloquante') ? 'bloquante' : 'souhaitable', nonTenue: trouvees.some((d) => d.nonTenue), conflitPriorite: conflitDePriorite(m, ligne.initiative, colonne.initiative) }
 }
 
 /** Contenu d'une cellule (ligne = source, colonne = cible), les filtres d'affichage appliqués. La diagonale est vide. */

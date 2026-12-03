@@ -162,6 +162,5 @@ const masquer = (cle: number): void => {
 .envois .nom { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .envois .etat { color: var(--texte-secondaire); }
 .envoi--erreur .etat { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
-.lien { font: inherit; background: none; border: 0; padding: 0; color: var(--couleur-accent); cursor: pointer; text-decoration: underline; }
 .erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.875rem; }
 </style>

@@ -15,7 +15,17 @@
   --rayon-petit: 6px;
   --police: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --police-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Consolas, monospace;
+  --menu-largeur-ouvert: 15rem;
   --menu-largeur: 15rem;
+  --menu-largeur-rail: 4.25rem;
+  /* Tableaux : en-tête marqué, lignes alternées, survol ; transitions courtes (coupées par prefers-reduced-motion). */
+  --tableau-entete: #eef1f7;
+  --tableau-zebre: #fafbfd;
+  --tableau-survol: #eef3ff;
+  --bordure-forte: #c5ccd9;
+  /* Contour des contrôles (boutons, sélecteurs, champs) : au moins 3:1 sur la surface (WCAG 1.4.11), vérifié thème par thème. */
+  --bordure-controle: #7d8798;
+  --duree-effet: 150ms;
   --barre-hauteur: 4rem;
   /* Couleurs de statut : définies ici seulement, identiques dans tous les thèmes (spec : « couleur fixe partout »). */
   --statut-conforme: #1f9d55;
@@ -45,6 +55,36 @@
   --portefeuille-5: #7a5acf;
   --portefeuille-6: #0e8f8f;
 }
+/* Tableau de lecture simple (liste sans tri ni filtre) : même rendu que le composant Tableau (en-tête marqué, lignes alternées, survol). */
+table.tableau-lisible { width: 100%; border-collapse: collapse; }
+.tableau-lisible th,
+.tableau-lisible td { text-align: left; padding: 0.85rem 1rem; border-bottom: 1px solid var(--bordure); vertical-align: top; }
+.tableau-lisible thead th { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); background: var(--tableau-entete); border-bottom: 2px solid var(--bordure-forte); vertical-align: bottom; }
+.tableau-lisible tbody th { font-weight: 400; }
+.tableau-lisible tbody tr:nth-child(even) > * { background: var(--tableau-zebre); }
+.tableau-lisible tbody tr:hover > * { background: var(--tableau-survol); }
+.tableau-lisible tbody tr > * { transition: background-color var(--duree-effet) ease; }
+/* Boutons, sélecteurs et liens-boutons : une seule définition pour toute l'application (les écrans ne gardent que leurs variantes). */
+.bouton,
+.selecteur {
+  font: inherit;
+  font-size: 0.9375rem;
+  padding: 0.45rem 0.85rem;
+  color: var(--texte);
+  background: var(--surface);
+  border: 1px solid var(--bordure-controle);
+  border-radius: var(--rayon);
+}
+.bouton { font-weight: 500; cursor: pointer; transition: background-color var(--duree-effet) ease, border-color var(--duree-effet) ease, transform var(--duree-effet) ease; }
+.bouton:hover:not(:disabled) { background: var(--surface-douce); border-color: var(--couleur-accent); }
+.bouton:active:not(:disabled) { transform: translateY(1px); }
+.bouton:disabled { opacity: 0.55; cursor: default; }
+.bouton.principal { background: var(--couleur-accent); color: var(--couleur-sur-accent); border-color: var(--couleur-accent); }
+.bouton.principal:hover:not(:disabled) { background: var(--couleur-accent); filter: brightness(1.1); }
+.bouton.petit { padding: 0.15rem 0.55rem; font-size: 0.8125rem; border-radius: var(--rayon-petit); }
+.selecteur { cursor: pointer; }
+.selecteur:hover { border-color: var(--couleur-accent); }
+.lien { font: inherit; padding: 0; border: 0; background: none; color: var(--couleur-accent); text-decoration: underline; cursor: pointer; }
 *,
 *::before,
 *::after {
@@ -63,4 +103,9 @@ a {
 :focus-visible {
   outline: 2px solid var(--couleur-accent);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --duree-effet: 0ms; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 }

@@ -3,7 +3,9 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Colonne } from '~/components/socle/Tableau.vue'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
+import ColonnesCartes, { type ColonneListe } from '~/components/socle/ColonnesCartes.vue'
 import CelluleChamp from '~/components/socle/CelluleChamp.vue'
+import FiltresAccordeon from '~/components/socle/FiltresAccordeon.vue'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
 import PastilleOrigine from '~/components/socle/PastilleOrigine.vue'
 import { messages } from '~/i18n/messages'
@@ -80,6 +82,8 @@ const optionsFiltre = (f: FiltreListe): readonly { valeur: string; libelle: stri
     ? parametrage.value.portefeuilles.map((p) => ({ valeur: p.code, libelle: p.libelle }))
     : parametrage.value.origines.map((o) => ({ valeur: o, libelle: te(`code.origine.${o}`) ? t(`code.origine.${o}`) : o }))
 }
+/** Filtres actifs : le statut et chaque filtre renseigné (ce que montre le compteur de l'accordéon). */
+const nbFiltres = computed(() => (statut.value === '' ? 0 : 1) + Object.values(filtres.value).filter((v) => String(v ?? '').trim() !== '').length)
 const parametree = (cle: string): boolean => cle === 'portefeuille' || cle === 'origine'
 const colonnes = computed<Colonne[]>(() => [
   { cle: 'id', libelle: t('fiche.champ.id') },
@@ -103,6 +107,28 @@ const donnees = computed(() =>
     ...Object.fromEntries((config.value?.colonnes ?? []).map((c) => [c.cle, formater({ ...c, valeur: l.extrait[c.cle] ?? undefined })])),
   })),
 )
+const vue = ref<'colonnes' | 'tableau'>('colonnes')
+const groupeActif = computed(() => (config.value?.groupePar !== undefined && vue.value === 'colonnes' ? config.value.groupePar : undefined))
+/** Colonnes de cartes : une par valeur du filtre du champ de regroupement (même vides), plus « Autres » pour une valeur hors liste. */
+const colonnesCartes = computed<readonly ColonneListe[]>(() => {
+  const g = config.value?.groupePar
+  const f = (config.value?.filtres ?? []).find((x) => x.cle === g)
+  if (g === undefined || f === undefined) return []
+  const options = optionsFiltre(f)
+  const reperesDe = (l: (typeof donnees.value)[number]): { libelle: string; valeur: string }[] =>
+    [...(config.value?.colonnes ?? []), ...(props.supplements?.colonnes ?? [])]
+      .filter((c) => c.cle !== g)
+      .flatMap((c) => {
+        const valeur = String((l as Record<string, unknown>)[c.cle] ?? '')
+        return valeur === '' ? [] : [{ libelle: t(`fiche.champ.${c.cle}`, c.cle), valeur }]
+      })
+  const carte = (l: (typeof donnees.value)[number]) => ({ id: l.id, titre: l.titre, type: l.type, statut: l.statut, atteignables: l.atteignables, reperes: reperesDe(l) })
+  const brut = (l: (typeof donnees.value)[number]): unknown => (l as Record<string, unknown>)[`brut_${g}`]
+  const connues = new Set(options.map((o) => o.valeur))
+  const colonnes = options.map((o) => ({ cle: o.valeur, libelle: o.libelle, cartes: donnees.value.filter((l) => brut(l) === o.valeur).map(carte) }))
+  const autres = donnees.value.filter((l) => !connues.has(String(brut(l) ?? '')))
+  return autres.length === 0 ? colonnes : [...colonnes, { cle: '_autres', libelle: t('liste.colonne_autre'), cartes: autres.map(carte) }]
+})
 const ouvrir = async (l: Readonly<Record<string, unknown>>): Promise<void> => {
   await navigateTo(lienFiche(String(l['id'])))
 }
@@ -124,9 +150,9 @@ const cree = async (resultat: unknown): Promise<void> => {
       {{ t('portefeuilles.parametrage_invalide', { erreur: parametrage.erreur }) }}
     </p>
     <div class="barre">
-      <div class="filtres">
+      <FiltresAccordeon :nombre="nbFiltres">
         <label>
-          <span class="visuel-cache">{{ t('fiche.champ.statut') }}</span>
+          <span class="legende">{{ t('fiche.champ.statut') }}</span>
           <select v-model="statut">
             <option value="">
               {{ t('liste.tous_statuts') }}
@@ -144,7 +170,7 @@ const cree = async (resultat: unknown): Promise<void> => {
           v-for="f in config.filtres"
           :key="f.cle"
         >
-          <span class="visuel-cache">{{ t(`fiche.champ.${f.cle}`) }}</span>
+          <span class="legende">{{ t(`fiche.champ.${f.cle}`) }}</span>
           <select
             v-if="f.kind === 'code' || f.kind === 'parametre'"
             v-model="filtres[f.cle]"
@@ -167,6 +193,27 @@ const cree = async (resultat: unknown): Promise<void> => {
             :placeholder="t(`fiche.champ.${f.cle}`)"
           >
         </label>
+      </FiltresAccordeon>
+      <div
+        v-if="config.groupePar"
+        class="bascule"
+        role="group"
+        :aria-label="t('liste.vue.etiquette')"
+      >
+        <button
+          type="button"
+          :aria-pressed="vue === 'colonnes'"
+          @click="vue = 'colonnes'"
+        >
+          {{ t('liste.vue.colonnes') }}
+        </button>
+        <button
+          type="button"
+          :aria-pressed="vue === 'tableau'"
+          @click="vue = 'tableau'"
+        >
+          {{ t('liste.vue.tableau') }}
+        </button>
       </div>
       <BoutonPlus
         v-if="creation"
@@ -178,6 +225,11 @@ const cree = async (resultat: unknown): Promise<void> => {
     <Erreur
       v-else-if="etat === 'erreur'"
       @reessayer="charger"
+    />
+    <ColonnesCartes
+      v-else-if="groupeActif"
+      :colonnes="colonnesCartes"
+      @change="charger(true)"
     />
     <Tableau
       v-else
@@ -245,9 +297,12 @@ const cree = async (resultat: unknown): Promise<void> => {
 </template>
 
 <style scoped>
-.barre { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
-.filtres { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-select, input[type='search'] { font: inherit; padding: 0.4rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+.bascule { display: inline-flex; margin-left: auto; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); overflow: hidden; }
+.bascule button { font: inherit; padding: 0.3rem 0.8rem; border: 0; background: var(--surface); color: var(--texte); cursor: pointer; }
+.bascule button[aria-pressed='true'] { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
+.barre { display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1rem; }
+.legende { display: block; margin-bottom: 0.35rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
+select, input[type='search'] { width: 100%; font: inherit; padding: 0.4rem 0.65rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .alerte { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); color: color-mix(in srgb, var(--statut-attente) 60%, var(--texte)); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

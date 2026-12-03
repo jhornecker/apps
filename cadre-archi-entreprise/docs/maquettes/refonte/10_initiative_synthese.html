@@ -1,0 +1,97 @@
+<!doctype html><meta charset=utf-8><style>
+:root{--fond:#f4f6fa;--texte:#1d2433;--texte2:#5b6475;--accent:#2f5bea;--bordure:#dfe3eb;--ctrl:#7d8798;--ecart:#c93c3c;--conforme:#1f9d55;--attente:#e08a00;--doux:#eef1fb}
+*{box-sizing:border-box}body{margin:0;padding:1.5rem 2rem 2.5rem;background:var(--fond);color:var(--texte);font:15px/1.45 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;width:1600px}
+.page{display:grid;gap:1.1rem}
+.bandeau{display:flex;align-items:center;gap:.5rem;font-size:.85rem;color:var(--texte2)}
+.pill{display:inline-flex;align-items:center;padding:.12rem .6rem;border-radius:99px;font-size:.78rem;font-weight:600;background:#eceff4;color:var(--texte2)}
+.pill.att{background:#fdf0d8;color:#8a5600}.pill.ok{background:#dcf3e5;color:#176f3d}.pill.ko{background:#fbe1e1;color:#9e2a2a}.pill.bleu{background:#e3eafd;color:#2a45b0}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:.76rem;background:#eceff4;padding:.05rem .4rem;border-radius:5px}
+.onglets{display:flex;gap:1.6rem;border-bottom:1px solid var(--bordure);color:var(--texte2)}.onglets span{padding:.55rem 0}.onglets .on{color:var(--texte);font-weight:700;border-bottom:3px solid var(--accent)}
+.carte{background:#fff;border:1px solid var(--bordure);border-radius:12px;box-shadow:0 1px 2px rgb(16 24 40/6%)}
+.carte>header{padding:.85rem 1.2rem;border-bottom:1px solid var(--bordure);font-weight:700;display:flex;gap:1rem;align-items:center}
+.corps{padding:1.1rem 1.2rem}
+.k{font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);display:block;margin-bottom:.3rem}
+/* cartouche */
+.cartouche{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1.7fr;gap:0}
+.cartouche>div{padding:1rem 1.2rem;border-left:1px solid var(--bordure)}.cartouche>div:first-child{border-left:0}
+.big{font-size:1.9rem;font-weight:700;line-height:1}.big small{font-size:.95rem;color:var(--texte2);font-weight:500}
+.sub{color:var(--texte2);font-size:.82rem;margin-top:.3rem}
+.jauge{height:.5rem;border-radius:99px;background:var(--doux);margin-top:.6rem;overflow:hidden}.jauge i{display:block;height:100%;width:100%;background:var(--accent)}
+.meteo{display:flex;gap:.7rem;align-items:flex-start;padding:.55rem .75rem;margin-top:.35rem;border-radius:10px;background:#fbe9e9;border:1px solid #efc3c3}
+.meteo svg{width:1.9rem;height:1.9rem;stroke:var(--ecart);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.meteo b{display:block;color:#8d2323}.meteo span{font-size:.82rem;color:#6e2a2a}
+/* description + 2 colonnes */
+.deuxcol{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem}
+dl{display:grid;grid-template-columns:11rem 1fr;gap:.35rem 1rem;margin:0;font-size:.92rem}dt{color:var(--texte2)}dd{margin:0}
+/* arbre */
+.arbre{position:relative;height:456px}
+.arbre svg.liens{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.arbre svg.liens path{fill:none;stroke:#c5ccd9;stroke-width:2}
+.arbre svg.liens path.on{stroke:var(--accent)}
+.racine{position:absolute;left:0;top:176px;width:230px;padding:.8rem 1rem;border:2px solid var(--accent);border-radius:12px;background:#f4f7ff}
+.racine b{display:block;font-size:1.05rem;margin-top:.25rem}
+.branche{position:absolute;left:300px;height:56px;display:flex;align-items:center;gap:.7rem;padding:.35rem .9rem .35rem .45rem;border:1px solid var(--bordure);border-radius:99px;background:#fff;width:290px;font-weight:600;white-space:nowrap}
+.branche.on{border-color:var(--accent);box-shadow:0 0 0 3px #dfe7fd}
+.pastille{width:2.4rem;height:2.4rem;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff}
+.pastille svg{width:1.3rem;height:1.3rem;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.p-ok{background:var(--conforme)}.p-warn{background:var(--attente)}.p-risk{background:var(--ecart)}
+.branche .n{margin-left:auto;color:var(--texte2);font-weight:500;font-size:.9rem}
+.branche .chev{color:var(--texte2);font-size:1rem}
+.feuilles{position:absolute;left:610px;right:0;display:flex;gap:.8rem;align-items:center;height:56px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}.defile{position:absolute;right:0;top:0;height:56px;width:2.2rem;display:grid;place-items:center;color:var(--accent);font-size:1.4rem;font-weight:700}
+.feuille{display:flex;align-items:center;gap:.6rem;padding:.35rem .9rem .35rem .4rem;border:1px solid var(--bordure);border-radius:99px;background:#fff;font-size:.88rem;white-space:nowrap}
+.feuille .pastille{width:1.9rem;height:1.9rem}.feuille .pastille svg{width:1rem;height:1rem}
+.feuille small{color:var(--texte2)}
+.legende{display:flex;gap:1.2rem;color:var(--texte2);font-size:.82rem;margin-left:auto;font-weight:500}.legende span{display:inline-flex;align-items:center;gap:.35rem}.legende i{width:.8rem;height:.8rem;border-radius:50%;display:inline-block}
+</style>
+<div class=page>
+<div class=bandeau>Initiative <span class=id>INI-001</span><span class="pill att">En instruction</span><span class="pill bleu">Métier</span><span class=pill>Nouveau produit</span><span class=pill>Classement : cible</span><span class=pill>Complétude : 10/10</span></div>
+<div class=onglets><span class=on>Synthèse</span><span>Qualification</span><span>Lots (3)</span><span>Planning</span><span>Gouvernance</span><span>Schémas</span><span>Décisions</span><span>Commentaires (0)</span><span>Documents (0)</span><span>Historique</span></div>
+
+<!-- Cartouche : 4 cases + étape de gouvernance -->
+<div class="carte cartouche">
+ <div><span class=k>Complétude</span><div class=big>10<small>/10</small></div><div class=jauge><i></i></div></div>
+ <div><span class=k>Gaps visés</span><div class=big>3</div><div class=sub>3 encore ouvert(s)</div></div>
+ <div><span class=k>Applications impactées</span><div class=big>2</div><div class=sub>touchées par l'initiative</div></div>
+ <div><span class=k>Décisions en attente</span><div class=big>2</div><div class=sub>0 bloquante(s)</div></div>
+ <div><span class=k>Étape de gouvernance</span><b style="font-size:1.1rem">Avant-projet</b>
+  <div class=meteo><svg viewBox="0 0 24 24"><path d="M17 16.5a4 4 0 0 0 .5-7.96A6 6 0 0 0 6 10a3.5 3.5 0 0 0 .5 7"/><path d="M12 13l-2 4h3l-2 4"/></svg><div><b>En danger</b><span>Prochaine échéance : porte A le 24/12/2026 (dans 22 j)</span></div></div></div>
+</div>
+
+<!-- Description -->
+<div class=carte><header>Description</header><div class=corps><span class=k>Besoin</span>Permettre aux distributeurs de commander, suivre et facturer sans passer par le service ADV.</div></div>
+
+<!-- Caractéristiques | Valeur et coût -->
+<div class=deuxcol>
+ <div class=carte><header>Caractéristiques</header><div class=corps><dl><dt>Priorité</dt><dd>P2</dd><dt>Portefeuille</dt><dd>Digital</dd><dt>Origine</dt><dd>Métier</dd><dt>Date souhaitée</dt><dd>T1 2024</dd><dt>Taille (trimestres)</dt><dd>7</dd><dt>Sponsor</dt><dd>Direction commerciale</dd><dt>Porteur</dt><dd>m.martin</dd><dt>Échéance</dt><dd>T2 2027</dd></dl></div></div>
+ <div class=carte><header>Valeur et coût</header><div class=corps><dl><dt>Coût de réalisation</dt><dd>450 000 €</dd><dt>Coût de run annuel</dt><dd>60 000 €</dd><dt>Nature de la valeur</dt><dd>Croissance, Productivité</dd><dt>Valeur attendue</dt><dd>Réduction de 40 % des saisies de commandes</dd><dt>Horizon</dt><dd>24 mois</dd></dl></div></div>
+</div>
+
+<!-- Arbre horizontal -->
+<div class=carte><header>Environnement de l'initiative
+ <span class=legende><span><i class=p-ok></i>Conforme</span><span><i class=p-warn></i>À surveiller</span><span><i class=p-risk></i>Risque</span></span></header>
+ <div class=corps><div class=arbre>
+  <svg class=liens viewBox="0 0 1500 456" preserveAspectRatio="none">
+   <path class=on d="M230 204 C265 204 265 28 300 28"/>
+   <path d="M230 204 C265 204 265 92 300 92"/><path d="M230 204 C265 204 265 156 300 156"/><path d="M230 204 C265 204 265 220 300 220"/>
+   <path d="M230 204 C265 204 265 284 300 284"/><path d="M230 204 C265 204 265 348 300 348"/><path d="M230 204 C265 204 265 412 300 412"/>
+   <path class=on d="M550 28 C575 28 585 28 610 28"/>
+  </svg>
+  <div class=racine><span class=id>INI-001</span><b>Portail distributeurs : commande et facturation</b></div>
+
+  <div class="branche on" style="top:0"><span class="pastille p-warn"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01"/></svg></span>Gaps visés<span class=n>3</span><span class=chev>‹</span></div>
+  <div class=branche style="top:64px"><span class="pastille p-risk"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></span>Non-conformités<span class=n>1</span><span class=chev>›</span></div>
+  <div class=branche style="top:128px"><span class="pastille p-ok"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Applications<span class=n>2</span><span class=chev>›</span></div>
+  <div class=branche style="top:192px"><span class="pastille p-ok"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Règles évaluées<span class=n>4</span><span class=chev>›</span></div>
+  <div class=branche style="top:256px"><span class="pastille p-warn"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01"/></svg></span>Décisions<span class=n>2</span><span class=chev>›</span></div>
+  <div class=branche style="top:320px"><span class="pastille p-risk"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></span>Dépendances<span class=n>3</span><span class=chev>›</span></div>
+  <div class=branche style="top:384px"><span class="pastille p-ok"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Capacités visées<span class=n>2</span><span class=chev>›</span></div>
+
+  <div class=feuilles style="top:0">
+   <div class=feuille><span class="pastille p-warn"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01"/></svg></span><span><span class=id>G-05</span> Aucun portail self-service <small>· Ouvert · réduit</small></span></div>
+   <div class=feuille><span class="pastille p-warn"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01"/></svg></span><span><span class=id>G-01</span> Pas de référentiel client unique <small>· Ouvert · contribue</small></span></div>
+   <div class=feuille><span class="pastille p-risk"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></span><span><span class=id>G-04</span> ERP proche de la fin de support <small>· Ouvert · réduit</small></span></div>
+   <div class=feuille><span class="pastille p-ok"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><span class=id>G-07</span> Reporting commercial manuel <small>· Clos</small></span></div>
+   <div class=feuille style="border-style:dashed;color:var(--accent);font-weight:600">+ Ajouter</div>
+  </div><div class=defile>›</div>
+ </div></div>
+</div></div>

@@ -1,0 +1,27 @@
+.axes[data-v-f3fc59e0] { color: var(--texte-secondaire); font-size: 0.875rem; }
+.cadre[data-v-f3fc59e0] { display: grid; grid-template-columns: auto minmax(0px, 1fr); grid-template-rows: auto auto; gap: 0.5rem 0.4rem; }
+.axe[data-v-f3fc59e0] { color: var(--texte-secondaire); font-size: 0.8125rem; }
+.axe--vertical[data-v-f3fc59e0] { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; }
+.axe--horizontal[data-v-f3fc59e0] { grid-column: 2; text-align: center; }
+.grille[data-v-f3fc59e0] { display: grid; grid-template-columns: repeat(2, minmax(0px, 1fr)); gap: 0.5rem; }
+.quadrant[data-v-f3fc59e0] { --quadrant-couleur: var(--statut-brouillon); position: relative; min-height: 13rem; padding: 0.75rem 1rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--quadrant-couleur) 14%, var(--surface)); }
+.quadrant--attente[data-v-f3fc59e0] { --quadrant-couleur: var(--statut-attente); }
+.quadrant--conforme[data-v-f3fc59e0] { --quadrant-couleur: var(--statut-conforme); }
+.quadrant--ecart[data-v-f3fc59e0] { --quadrant-couleur: var(--statut-ecart); }
+.quadrant--brouillon[data-v-f3fc59e0] { --quadrant-couleur: var(--statut-brouillon); }
+.quadrant-titre[data-v-f3fc59e0] { margin: 0px; font-size: 1rem; font-weight: 700; color: var(--texte); }
+.quadrant-texte[data-v-f3fc59e0] { margin: 0.1rem 0px 0px; font-size: 0.875rem; color: var(--texte-secondaire); }
+.points[data-v-f3fc59e0] { list-style: none; margin: 0px; padding: 0px; position: absolute; inset: 3.5rem 0.5rem 0.5rem; }
+.point[data-v-f3fc59e0] { position: absolute; left: var(--x, 50%); top: var(--y, 50%); transform: translate(-0.4rem, -50%); max-width: 45%; }
+.point[data-cote="gauche"][data-v-f3fc59e0] { transform: translate(calc(-100% + 0.4rem), -50%); }
+.point[data-cote="gauche"] .point-lien[data-v-f3fc59e0] { flex-direction: row-reverse; }
+.point-lien[data-v-f3fc59e0] { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--texte); text-decoration: none; font-size: 0.875rem; }
+.point-lien:hover .point-titre[data-v-f3fc59e0] { text-decoration: underline; }
+.point-marque[data-v-f3fc59e0] { flex: 0 0 auto; width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 2px solid var(--couleur-accent); background: var(--surface); }
+.point-lien--ecart .point-marque[data-v-f3fc59e0] { border-color: var(--statut-attente); background: var(--statut-attente); }
+.point-titre[data-v-f3fc59e0] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.non-classees[data-v-f3fc59e0] { margin-top: 1rem; }
+.non-classees-titre[data-v-f3fc59e0] { margin: 0px 0px 0.4rem; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--texte-secondaire); }
+.non-classees-liste[data-v-f3fc59e0] { list-style: none; margin: 0px; padding: 0px; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.non-classee[data-v-f3fc59e0] { display: inline-block; padding: 0.15rem 0.6rem; border: 1px dashed var(--bordure); border-radius: 999px; color: var(--texte-secondaire); text-decoration: none; font-size: 0.875rem; }
+.legende-ecart[data-v-f3fc59e0] { margin: 0.75rem 0px 0px; color: var(--texte-secondaire); font-size: 0.8125rem; }

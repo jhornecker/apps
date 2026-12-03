@@ -10,7 +10,7 @@ import { arbitrable, couleurNiveauDependance, idFicheDe, initiativesArbitrage, t
  * le serveur, écart et date tenable, dérogation qui classe l'alerte. « Proposer un arbitrage » n'apparaît que sur une alerte non classée.
  */
 const props = defineProps<{ dependance: DependanceApi; sens: 'depend_de' | 'requis_par'; modifiable?: boolean | undefined; avecSource?: boolean | undefined }>()
-const emit = defineEmits<{ retirer: [dependance: DependanceApi] }>()
+const emit = defineEmits<{ retirer: [dependance: DependanceApi]; confirmer: [dependance: DependanceApi] }>()
 const { t, te } = useI18n()
 const autre = (): { id: string; titre: string | null } => (props.sens === 'depend_de' ? { id: props.dependance.cible, titre: props.dependance.cibleTitre } : { id: props.dependance.source, titre: props.dependance.sourceTitre })
 const etat = (): string => (te(`dependances.etat.${props.dependance.etat}`) ? t(`dependances.etat.${props.dependance.etat}`) : props.dependance.etat)
@@ -47,6 +47,11 @@ const arbitrage = (): readonly [string, string] | null => (arbitrable(props.depe
       v-else
       class="meta"
     >{{ etat() }}</span>
+    <Pill
+      v-if="dependance.aConfirmer"
+      couleur="attente"
+      :libelle="t('dependances.a_confirmer')"
+    />
     <span
       v-if="dependance.entrePortefeuilles"
       class="meta"
@@ -75,6 +80,15 @@ const arbitrage = (): readonly [string, string] | null => (arbitrable(props.depe
       :initiatives="arbitrage() as readonly [string, string]"
       :ecart-jours="dependance.ecartJours"
     />
+    <button
+      v-if="modifiable && sens === 'depend_de' && dependance.aConfirmer"
+      type="button"
+      class="retirer"
+      :aria-label="t('dependances.confirmer_cible', { cible: dependance.cible })"
+      @click="emit('confirmer', dependance)"
+    >
+      {{ t('dependances.confirmer') }}
+    </button>
     <button
       v-if="modifiable && sens === 'depend_de'"
       type="button"

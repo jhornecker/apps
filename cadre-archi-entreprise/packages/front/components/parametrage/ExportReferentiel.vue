@@ -88,7 +88,4 @@ const exporter = async (): Promise<void> => {
 .actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
 .resultat { margin: 0.75rem 0 0; }
 .erreur { margin: 0.75rem 0 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
-.bouton { font: inherit; font-size: 0.9375rem; font-weight: 500; padding: 0.45rem 0.75rem; cursor: pointer; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
-.bouton:disabled { opacity: 0.55; cursor: default; }
-.bouton.principal { background: var(--couleur-accent); color: var(--couleur-sur-accent); border-color: var(--couleur-accent); }
 </style>

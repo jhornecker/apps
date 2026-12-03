@@ -1,0 +1,63 @@
+{
+  "titre": "Environnement de l'initiative",
+  "vue": {
+    "etiquette": "Affichage",
+    "arbre": "Arbre",
+    "tableau": "Tableau"
+  },
+  "niveau": {
+    "ok": "Conforme",
+    "warn": "À surveiller",
+    "risk": "Risque",
+    "neutre": "Aucun élément"
+  },
+  "legende": {
+    "ok": "Conforme",
+    "warn": "À surveiller",
+    "risk": "Risque"
+  },
+  "branche": {
+    "dependances": "Dépendances"
+  },
+  "ajouter": "Ajouter à {branche}",
+  "fermer_ajout": "Fermer l'ajout",
+  "replier": "Replier {branche}",
+  "deplier": "Déplier {branche}",
+  "filtre": "Filtrer {branche}",
+  "aucun_candidat": "Aucun objet à ajouter.",
+  "chargement": "Recherche…",
+  "choix": {
+    "reduit": "Réduit",
+    "contribue": "Contribue",
+    "cree": "Crée",
+    "modifie": "Modifie",
+    "decommissionne": "Décommissionne",
+    "conforme": "Conforme",
+    "ecart": "Écart",
+    "a_confirmer": "À confirmer"
+  },
+  "ajouter_choix": "Ajouter {id} : {choix}",
+  "retirer": "Retirer {id}",
+  "ouvrir_fiche": "Ouvrir la fiche {id}",
+  "creer": {
+    "gap": "Créer un gap",
+    "application": "Créer une application",
+    "libelle_gap": "Libellé du nouveau gap",
+    "libelle_application": "Nom de la nouvelle application",
+    "a_completer": "à compléter plus tard",
+    "texte_a_completer": "À compléter"
+  },
+  "dedie": {
+    "adr": "Rédiger un ADR",
+    "lots": "Onglet Lots"
+  },
+  "dependances": {
+    "aucune": "Aucune dépendance",
+    "non_tenue": "non tenue"
+  },
+  "vide": "Aucun élément",
+  "erreur": "L'opération n'a pas pu être faite.",
+  "ajouter_simple": "Ajouter {id}",
+  "ajouter_a": "Ajouter",
+  "titre_objet": "Environnement"
+}

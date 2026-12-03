@@ -33,105 +33,103 @@ const fin = (a: number): number => a + 1
 
 <template>
   <div class="entete">
-    <label class="champ">
-      <span class="sr-only">{{ t('planification.en_tete.portefeuille') }}</span>
-      <select
-        v-model="portefeuille"
-        class="selecteur"
+    <div class="groupe">
+      <label class="champ">
+        <span class="sr-only">{{ t('planification.en_tete.portefeuille') }}</span>
+        <select
+          v-model="portefeuille"
+          class="selecteur"
+        >
+          <option
+            v-for="p in portefeuilles"
+            :key="p.code"
+            :value="p.code"
+          >{{ t('planification.en_tete.portefeuille') }} {{ p.libelle }}</option>
+        </select>
+      </label>
+      <label class="champ">
+        <span class="sr-only">{{ t('planification.en_tete.scenario') }}</span>
+        <select
+          v-model="scenario"
+          class="selecteur"
+        >
+          <option
+            v-for="s in scenarios"
+            :key="s.id"
+            :value="s.id"
+          >{{ t('planification.en_tete.scenario') }} {{ titreScenario(s) }}</option>
+        </select>
+      </label>
+      <Pill
+        v-if="statut"
+        :couleur="couleurStatutScenario(statut)"
+        :libelle="t(`statut.scenario.${statut}`)"
+      />
+      <Pill
+        v-if="etatRoadmap"
+        :couleur="couleurEtatRoadmap(etatRoadmap)"
+        :libelle="t('planification.en_tete.etat_roadmap', { etat: t(`scenarios.etat.${etatRoadmap}`) })"
+      />
+      <label
+        v-if="anneeAffichee !== null"
+        class="champ"
       >
-        <option
-          v-for="p in portefeuilles"
-          :key="p.code"
-          :value="p.code"
-        >{{ t('planification.en_tete.portefeuille') }} {{ p.libelle }}</option>
-      </select>
-    </label>
-    <label class="champ">
-      <span class="sr-only">{{ t('planification.en_tete.scenario') }}</span>
-      <select
-        v-model="scenario"
-        class="selecteur"
+        <span class="sr-only">{{ t('planification.en_tete.annee') }}</span>
+        <select
+          v-model="annee"
+          class="selecteur"
+        >
+          <option
+            v-for="a in annees"
+            :key="a"
+            :value="a"
+          >{{ t('planification.en_tete.annee_valeur', { debut: a, fin: fin(a) }) }}</option>
+        </select>
+      </label>
+    </div>
+    <div class="groupe actions">
+      <button
+        v-if="peutDupliquer"
+        type="button"
+        class="bouton"
+        :disabled="occupe"
+        @click="emit('dupliquer')"
       >
-        <option
-          v-for="s in scenarios"
-          :key="s.id"
-          :value="s.id"
-        >{{ t('planification.en_tete.scenario') }} {{ titreScenario(s) }}</option>
-      </select>
-    </label>
-    <Pill
-      v-if="statut"
-      :couleur="couleurStatutScenario(statut)"
-      :libelle="t(`statut.scenario.${statut}`)"
-    />
-    <Pill
-      v-if="etatRoadmap"
-      :couleur="couleurEtatRoadmap(etatRoadmap)"
-      :libelle="t('planification.en_tete.etat_roadmap', { etat: t(`scenarios.etat.${etatRoadmap}`) })"
-    />
-    <label
-      v-if="anneeAffichee !== null"
-      class="champ"
-    >
-      <span class="sr-only">{{ t('planification.en_tete.annee') }}</span>
-      <select
-        v-model="annee"
-        class="selecteur"
+        {{ t('planification.en_tete.dupliquer') }}
+      </button>
+      <button
+        type="button"
+        class="bouton"
+        @click="emit('comparer')"
       >
-        <option
-          v-for="a in annees"
-          :key="a"
-          :value="a"
-        >{{ t('planification.en_tete.annee_valeur', { debut: a, fin: fin(a) }) }}</option>
-      </select>
-    </label>
-    <span class="espace" />
-    <button
-      v-if="peutDupliquer"
-      type="button"
-      class="bouton"
-      :disabled="occupe"
-      @click="emit('dupliquer')"
-    >
-      {{ t('planification.en_tete.dupliquer') }}
-    </button>
-    <button
-      type="button"
-      class="bouton"
-      @click="emit('comparer')"
-    >
-      {{ t('planification.en_tete.comparer') }}
-    </button>
-    <button
-      v-if="peutFiger"
-      type="button"
-      class="bouton"
-      :disabled="occupe"
-      @click="emit('figer')"
-    >
-      {{ t('planification.en_tete.figer') }}
-    </button>
-    <button
-      v-if="peutSoumettre"
-      type="button"
-      class="bouton principal"
-      :disabled="occupe"
-      @click="emit('soumettre')"
-    >
-      {{ t('planification.en_tete.soumettre') }}
-    </button>
+        {{ t('planification.en_tete.comparer') }}
+      </button>
+      <button
+        v-if="peutFiger"
+        type="button"
+        class="bouton"
+        :disabled="occupe"
+        @click="emit('figer')"
+      >
+        {{ t('planification.en_tete.figer') }}
+      </button>
+      <button
+        v-if="peutSoumettre"
+        type="button"
+        class="bouton principal"
+        :disabled="occupe"
+        @click="emit('soumettre')"
+      >
+        {{ t('planification.en_tete.soumettre') }}
+      </button>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.entete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
-.espace { flex: 1 1 auto; }
-.selecteur, .bouton {
-  font: inherit; font-size: 0.9375rem; padding: 0.45rem 0.75rem; color: var(--texte); background: var(--surface);
-  border: 1px solid var(--bordure); border-radius: var(--rayon);
-}
-.bouton { cursor: pointer; font-weight: 500; }
-.bouton:disabled { opacity: 0.55; cursor: default; }
-.bouton.principal { background: var(--couleur-accent); color: var(--couleur-sur-accent); border-color: var(--couleur-accent); }
+.entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 2rem; }
+/* Deux groupes : ce que l'on regarde (portefeuille, scénario, état, année) et ce que l'on peut en faire (actions). */
+.groupe { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.groupe.actions { margin-left: auto; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

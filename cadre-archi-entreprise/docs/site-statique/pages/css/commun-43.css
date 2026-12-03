@@ -1,0 +1,19 @@
+.bac[data-v-40a3f395] { border: 1.5px dashed var(--bordure); border-radius: var(--rayon); padding: 0.9rem 1rem 1rem; background: color-mix(in srgb, var(--surface-douce) 55%, var(--fond)); }
+.entete[data-v-40a3f395] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.9rem; margin-bottom: 0.7rem; }
+.entete h2[data-v-40a3f395] { margin: 0px; font-size: 1rem; }
+.entete p[data-v-40a3f395] { margin: 0px; font-size: 0.875rem; color: var(--texte-secondaire); }
+.vide[data-v-40a3f395] { margin: 0px; color: var(--texte-secondaire); }
+.cartes[data-v-40a3f395] { list-style: none; margin: 0px; padding: 0px; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.6rem 0.75rem; }
+.carte-bac[data-v-40a3f395], .flottant[data-v-40a3f395] { --c: var(--origine-0); }
+.carte-bac[data-v-40a3f395] { display: flex; align-items: center; gap: 0.5rem; min-width: 0px; padding: 0.55rem 0.7rem; font-size: 0.8125rem; border: 1.5px solid color-mix(in srgb, var(--c) 70%, var(--surface)); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--c) 14%, var(--surface)); touch-action: none; user-select: none; }
+.carte-bac.modifiable[data-v-40a3f395] { cursor: grab; }
+.origine--1[data-v-40a3f395] { --c: var(--origine-1); }
+.origine--2[data-v-40a3f395] { --c: var(--origine-2); }
+.origine--3[data-v-40a3f395] { --c: var(--origine-3); }
+.origine--4[data-v-40a3f395] { --c: var(--origine-4); }
+.origine--5[data-v-40a3f395] { --c: var(--origine-5); }
+.origine--6[data-v-40a3f395] { --c: var(--origine-6); }
+.carte-bac[data-v-40a3f395] .id-link { background: transparent; padding: 0px; font-weight: 700; }
+.titre[data-v-40a3f395] { flex: 1 1 auto; min-width: 0px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duree[data-v-40a3f395], .souhaite[data-v-40a3f395] { flex: 0 0 auto; color: var(--texte-secondaire); font-size: 0.75rem; white-space: nowrap; }
+.flottant[data-v-40a3f395] { position: fixed; z-index: 50; pointer-events: none; max-width: 18rem; padding: 0.45rem 0.7rem; font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1.5px solid color-mix(in srgb, var(--c) 70%, var(--surface)); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--c) 22%, var(--surface)); box-shadow: var(--ombre-panneau); }

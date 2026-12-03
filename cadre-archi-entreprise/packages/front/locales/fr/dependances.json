@@ -69,5 +69,8 @@
     "toutes": "Toutes",
     "aucune": "Aucune dépendance non tenue.",
     "classees": "{n} classée(s) par une décision de dérogation (non listées)."
-  }
+  },
+  "a_confirmer": "Proposée par l'assistant : à confirmer",
+  "confirmer": "Confirmer",
+  "confirmer_cible": "Confirmer la dépendance vers {cible}"
 }

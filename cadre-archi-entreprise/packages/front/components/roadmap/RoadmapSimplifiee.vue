@@ -19,7 +19,9 @@ import { couleurStatutScenario } from '~/utils/scenarios'
 const props = defineProps<{ vue: VueRoadmapApi; origines: readonly string[]; libelleTrimestre: (t: string) => string; libellePortefeuille: (code: string) => string }>()
 const { t, d } = useI18n()
 
-const rangees = computed(() => rangeesDesBandes(props.vue.bandes.map((b) => b.lignes)))
+/** Une bande occupe au moins deux rangées : son étiquette (portefeuille, scénario, statut, lien) y tient sans déborder sur la bande voisine. */
+const RANGEES_MIN = 2
+const rangees = computed(() => rangeesDesBandes(props.vue.bandes.map((b) => Math.max(RANGEES_MIN, b.lignes))))
 const nbLignes = computed(() => rangees.value.reduce((s, r) => s + r.nombre, 0))
 const nbTrimestres = computed(() => props.vue.fenetre.trimestres.length)
 const vide = computed(() => props.vue.bandes.every((b) => b.barres.length === 0))
@@ -27,6 +29,14 @@ const vide = computed(() => props.vue.bandes.every((b) => b.barres.length === 0)
 const teinte = (b: BarreRoadmapApi): number => teinteOrigine(props.origines, b.origine)
 const place = (b: BarreRoadmapApi) => placeDansFenetre(props.vue.fenetre.trimestres, b.debut, b.duree)
 const barresVisibles = (bande: BandeRoadmapApi): readonly BarreRoadmapApi[] => bande.barres.filter((b) => !b.horsFenetre && b.ligne >= 0)
+/** Reste à découper de l'initiative, à la suite de sa barre (borné à la fenêtre) ; `null` sans reste ou quand la barre est coupée à droite. Lecture seule. */
+const reste = (b: BarreRoadmapApi): { colonne: number; etendue: number } | null => {
+  const p = place(b)
+  if (b.reste <= 0 || p === null || p.coupeApres) return null
+  const colonne = p.colonne + p.etendue
+  const etendue = Math.min(b.reste, nbTrimestres.value - colonne + 1)
+  return etendue <= 0 ? null : { colonne, etendue }
+}
 const dateCourte = (iso: string): string => {
   const date = dateIsoVersDate(iso)
   return date === null ? iso : d(date, 'court')
@@ -39,6 +49,7 @@ const etiquette = (b: BarreRoadmapApi): string =>
     t('roadmap.barre.etiquette', { titre: `${b.initiative} ${b.titre}`, debut: props.libelleTrimestre(b.debut), fin: props.libelleTrimestre(b.fin), maturite: t(`roadmap.maturite.${b.maturite}`) }),
     t(b.priorite === 'p1' && b.rang !== null ? 'priorisation.pastille_rang' : 'priorisation.priorite_seule', { priorite: t(`priorisation.court.${b.priorite}`), rang: b.rang ?? '' }),
     b.pointille ? t('roadmap.barre.pointille') : '',
+    b.reste > 0 ? t('roadmap.barre.reste', { n: b.reste }) : '',
     b.nonTenu === null ? '' : t(`roadmap.barre.non_tenu_${b.nonTenu}`),
     b.adherences > 0 ? t('roadmap.barre.adherence') : '',
     ...b.losanges.map((l) => libelleLosange(b, l)),
@@ -63,17 +74,19 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
         :style="{ gridRow: `${String(rangees[i]?.debut ?? 1)} / span ${String(rangees[i]?.nombre ?? 1)}` }"
       >
         <strong>{{ libellePortefeuille(bande.portefeuille) }}</strong>
-        <Pill
-          v-if="bande.source.type === 'scenario'"
-          :couleur="couleurStatutScenario(bande.source.statut)"
-          :libelle="t('roadmap.bande.scenario', { titre: bande.source.titre })"
-        />
-        <Pill
-          v-else
-          :couleur="couleurEtatRoadmapBarre('non_arbitree')"
-          :libelle="t('roadmap.bande.non_arbitre')"
-        />
-        <span class="statut">{{ statutScenario(bande) }}</span>
+        <div class="meta">
+          <Pill
+            v-if="bande.source.type === 'scenario'"
+            :couleur="couleurStatutScenario(bande.source.statut)"
+            :libelle="t('roadmap.bande.scenario', { titre: bande.source.titre })"
+          />
+          <Pill
+            v-else
+            :couleur="couleurEtatRoadmapBarre('non_arbitree')"
+            :libelle="t('roadmap.bande.non_arbitre')"
+          />
+          <span class="statut">{{ statutScenario(bande) }}</span>
+        </div>
         <NuxtLink
           v-if="bande.source.type === 'scenario'"
           class="lien-planification"
@@ -136,6 +149,16 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
           >{{ t('roadmap.glyphe.adherence') }}</span>
         </div>
         <div
+          v-if="reste(b)"
+          class="reste"
+          aria-hidden="true"
+          :class="`origine--${teinte(b)}`"
+          :title="t('roadmap.barre.reste', { n: b.reste })"
+          :style="{ gridColumn: `${String(reste(b)?.colonne ?? 1)} / span ${String(reste(b)?.etendue ?? 1)}`, gridRow: String((rangees[i]?.debut ?? 1) + b.ligne) }"
+        >
+          {{ t('roadmap.barre.reste_court', { n: b.reste }) }}
+        </div>
+        <div
           v-if="b.losanges.some((l) => l.mois !== null)"
           class="losanges"
           aria-hidden="true"
@@ -148,7 +171,7 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
             <span
               v-if="l.mois !== null"
               class="losange"
-              :class="l.etat === 'franchie' ? 'plein' : 'vide'"
+              :class="[l.etat === 'franchie' ? 'plein' : 'vide', `porte-${l.porte}`, { decale: b.losanges.filter((x) => x.mois === l.mois).length > 1 }]"
               :title="libelleLosange(b, l)"
               :style="{ left: `${String(pourcentMois(l.mois, nbTrimestres * 3))}%` }"
             />
@@ -160,11 +183,13 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
 </template>
 
 <style scoped>
-.etiquette-bande { display: grid; align-content: start; justify-items: start; gap: 0.2rem; padding-top: 0.45rem; font-size: 0.9375rem; }
+.etiquette-bande { display: grid; align-content: center; justify-items: start; gap: 0.3rem; min-width: 0; padding: 0.5rem 0.75rem 0.5rem 0; font-size: 0.9375rem; border-bottom: 1px solid var(--bordure-forte); }
 .etiquette-bande strong { font-size: 1rem; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; min-width: 0; }
+.etiquette-bande :deep(.pill) { flex: none; max-width: 100%; white-space: nowrap; }
 .statut { color: var(--texte-secondaire); font-size: 0.8125rem; }
 .lien-planification { font-size: 0.8125rem; }
-.separateur { grid-column: 1 / -1; align-self: start; border-top: 2px solid var(--bordure); margin-top: -0.25rem; pointer-events: none; }
+.separateur { grid-column: 1 / -1; align-self: start; border-top: 1px solid var(--bordure-forte); margin-top: -0.25rem; pointer-events: none; }
 .barre {
   --c: var(--origine-0);
   position: relative; z-index: 1; display: flex; align-items: center; gap: 0.45rem; margin: 0.2rem 0.1rem; padding: 0 0.55rem; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 0.8125rem;
@@ -173,6 +198,12 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
 .barre.pointille { border-style: dashed; background: color-mix(in srgb, var(--c) 9%, var(--surface)); }
 .barre.coupe-avant { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-style: dashed; }
 .barre.coupe-apres { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right-style: dashed; }
+.reste {
+  --c: var(--origine-0);
+  display: flex; align-items: center; min-width: 0; margin: 0.2rem 0.1rem; padding: 0 0.5rem; overflow: hidden; white-space: nowrap; font-size: 0.75rem; color: var(--texte-secondaire); z-index: 1;
+  border: 1.5px dashed color-mix(in srgb, var(--c) 70%, var(--surface)); border-left: 0; border-radius: 0 var(--rayon-petit) var(--rayon-petit) 0;
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 12%, var(--surface)) 0 4px, var(--surface) 4px 8px);
+}
 .origine--1 { --c: var(--origine-1); }
 .origine--2 { --c: var(--origine-2); }
 .origine--3 { --c: var(--origine-3); }
@@ -187,9 +218,15 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
 .badge.adherence { color: var(--statut-ecart); }
 .losanges { grid-column: 1 / -1; position: relative; z-index: 2; pointer-events: none; }
 .losange {
-  position: absolute; bottom: 0.1rem; width: 0.6rem; height: 0.6rem; transform: translateX(-50%) rotate(45deg); border: 1.5px solid var(--texte);
+  --pc: var(--texte);
+  position: absolute; bottom: 0.1rem; width: 0.65rem; height: 0.65rem; transform: translateX(-50%) rotate(45deg); border: 1.5px solid var(--pc);
 }
-.losange.plein { background: var(--texte); }
+/* Une teinte par porte (A : accent, B : violet) ; plein : franchie, vide : prévue. Deux portes le même mois sont écartées l'une de l'autre. */
+.losange.porte-a { --pc: var(--couleur-accent); }
+.losange.porte-b { --pc: var(--statut-derogation); }
+.losange.plein { background: var(--pc); }
 .losange.vide { background: var(--surface); }
+.losange.decale.porte-a { margin-left: -0.5rem; }
+.losange.decale.porte-b { margin-left: 0.5rem; }
 .rien { grid-column: 1 / -1; grid-row: 1 / span 2; align-self: center; text-align: center; color: var(--texte-secondaire); margin: 0; }
 </style>

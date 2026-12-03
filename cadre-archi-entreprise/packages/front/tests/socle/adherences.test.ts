@@ -9,7 +9,7 @@ import Carte from '~/components/socle/Carte.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { creerI18n } from '~/i18n/options'
-import { cellule, celluleVide, dansLaPeriode, FILTRES_VIDES, groupes, matriceAffichable, unites, type AdherenceApi, type MatriceAdherencesApi } from '~/utils/adherences'
+import { cellule, celluleVide, conflitDePriorite, nombreConflitsPriorite, dansLaPeriode, FILTRES_VIDES, groupes, matriceAffichable, niveauScore, unites, type AdherenceApi, type MatriceAdherencesApi } from '~/utils/adherences'
 import { RUBRIQUES } from '~/utils/menu'
 import PageAdherences from '~/pages/adherences.vue'
 
@@ -68,7 +68,7 @@ describe('utilitaires de la matrice', () => {
     expect(celluleVide(cellule(m, i1, i1, 'initiatives', FILTRES_VIDES))).toBe(true)
     expect(cellule(m, i1, i2, 'initiatives', FILTRES_VIDES).adherence).toMatchObject({ symbole: 'proposee', score: 4 })
     expect(cellule(m, i2, i1, 'initiatives', FILTRES_VIDES).adherence).toMatchObject({ symbole: 'proposee', score: 4 })
-    expect(cellule(m, i3, i1, 'initiatives', FILTRES_VIDES).fleche).toEqual({ criticite: 'bloquante', nonTenue: true })
+    expect(cellule(m, i3, i1, 'initiatives', FILTRES_VIDES).fleche).toEqual({ criticite: 'bloquante', nonTenue: true, conflitPriorite: false })
     expect(cellule(m, i1, i3, 'initiatives', FILTRES_VIDES).fleche).toBeNull()
   })
   it('symboles des qualifications : conflit ouvert rouge, doublon, voisinage, à requalifier', () => {
@@ -110,7 +110,7 @@ describe('MatriceAdherences', () => {
 
   it('montre les groupes de portefeuille, la diagonale sans bouton, le point gris avec son score, la flèche et le fond rouge pâle', () => {
     const w = rendre()
-    expect(w.findAll('tr.groupe').map((x) => x.text())).toEqual(['digital', 'finance'])
+    expect(w.findAll('th.portefeuille').map((x) => x.text())).toEqual(['digital', 'finance'])
     expect(w.findAll('td.diagonale')).toHaveLength(3)
     expect(w.findAll('td.diagonale button')).toHaveLength(0)
     expect(w.find('.point.s-proposee').text()).toBe('4')
@@ -172,98 +172,76 @@ describe('PanneauAdherence', () => {
   afterEach(() => { vi.unstubAllGlobals() })
   const panneau = (a: AdherenceApi | null = adh()) => monter(PanneauAdherence, { matrice: matrice(), a: 'INI-001', b: 'INI-002', adherence: a ?? undefined })
 
-  it('montre les initiatives, le score, l\'état, les signaux détaillés et les cinq actions de l\'architecte', () => {
+  const bouton = (w: ReturnType<typeof panneau>, texte: string) => w.findAll('button').find((x) => x.text().startsWith(texte))
+
+  it('montre les initiatives, le score, l\'état, la note explicative, les signaux et les trois actions', () => {
     const w = panneau()
     expect(w.text()).toContain('Score 4 (seuil 4)')
     expect(w.text()).toContain('Proposée, non qualifiée')
+    expect(w.text()).toContain('À quoi correspond ce score ?')
     expect(w.text()).toContain('Même application')
-    expect(w.text()).toContain('APP-001')
-    expect(w.text()).toContain('Entre deux portefeuilles')
-    for (const a of ['Créer la dépendance', 'Proposer un arbitrage', 'Marquer doublon', 'Marquer voisinage', 'Demander une proposition à l\'assistant', 'Générer la note (pptx)']) expect(w.text()).toContain(a)
+    for (const a of ['Demander à l\'assistant', 'Ignorer l\'adhérence', 'Abandonner l\'initiative INI-001']) expect(w.text()).toContain(a)
+    for (const retire of ['Marquer doublon', 'Proposer un arbitrage', 'Générer la note']) expect(w.text()).not.toContain(retire)
   })
-  it('« Marquer voisinage » appelle qualifierAdherence et le dit', async () => {
-    ecrire.mockResolvedValue({ decision: null, inscrite: false, dependance: null, options: [] })
+  it('« Ignorer l\'adhérence » qualifie en voisinage et relit la matrice', async () => {
+    ecrire.mockResolvedValue({})
     const w = panneau()
-    const b = w.findAll('button').find((x) => x.text() === 'Marquer voisinage')
-    await b?.trigger('click')
+    await bouton(w, 'Ignorer')?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/qualifierAdherence', 'POST', { a: 'INI-001', b: 'INI-002', qualification: 'voisinage' })
-    expect(w.text()).toContain('Paire qualifiée : Voisinage.')
+    expect(w.text()).toContain('Adhérence ignorée')
     expect(w.emitted('change')).toHaveLength(1)
   })
-  it('« Proposer un arbitrage » annonce la décision créée et son inscription', async () => {
-    ecrire.mockResolvedValue({ decision: { id: 'DEC-020' }, inscrite: true, dependance: null, options: [] })
+  it('l\'assistant propose sans rien créer ; la dépendance est créée à confirmer sur clic', async () => {
+    ecrire.mockResolvedValueOnce({ proposition: { qualification: 'dependance', justification: 'Même application.' }, raison: null })
     const w = panneau()
-    await w.findAll('button').find((x) => x.text() === 'Proposer un arbitrage')?.trigger('click')
-    await flushPromises()
-    expect(w.text()).toContain('Arbitrage créé en brouillon : DEC-020.')
-    expect(w.text()).toContain('inscrit à la prochaine séance')
-  })
-  it('doublon : les options calculées sont montrées', async () => {
-    ecrire.mockResolvedValue({ decision: null, inscrite: false, dependance: null, options: [{ code: 'fusionner', initiative: 'INI-002', vers: 'INI-001' }, { code: 'abandonner', initiative: 'INI-001', vers: null }] })
-    const w = panneau()
-    await w.findAll('button').find((x) => x.text() === 'Marquer doublon')?.trigger('click')
-    await flushPromises()
-    expect(w.text()).toContain('Fusionner INI-002 dans INI-001')
-    expect(w.text()).toContain('Abandonner INI-001')
-  })
-  it('dépendance : sens et nature choisis, cycle signalé, jamais refusé', async () => {
-    ecrire.mockResolvedValue({ decision: null, inscrite: false, dependance: { cycle: ['INI-001', 'INI-002', 'INI-001'] }, options: [] })
-    const w = panneau()
-    await w.findAll('button').find((x) => x.text() === 'Créer la dépendance')?.trigger('click')
-    await w.findAll('select')[0]?.setValue('b_depend_de_a')
-    await w.findAll('select')[1]?.setValue('debut_debut')
-    await w.find('form').trigger('submit')
-    await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/qualifierAdherence', 'POST', { a: 'INI-001', b: 'INI-002', qualification: 'dependance', sens: 'b_depend_de_a', nature: 'debut_debut', criticite: 'bloquante' })
-    expect(w.text()).toContain('ferme un cycle (INI-001 → INI-002 → INI-001)')
-  })
-  it('proposition de l\'assistant : un brouillon qui ne crée rien, appliqué seulement sur clic', async () => {
-    ecrire.mockResolvedValueOnce({ proposition: { qualification: 'doublon', justification: 'Même besoin.' }, raison: null })
-    const w = panneau()
-    await w.findAll('button').find((x) => x.text().startsWith('Demander une proposition'))?.trigger('click')
+    await bouton(w, 'Demander à l\'assistant')?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledTimes(1)
-    expect(ecrire).toHaveBeenCalledWith('commandes/proposerQualificationAdherence', 'POST', { a: 'INI-001', b: 'INI-002' })
-    expect(w.text()).toContain('Proposition de l\'assistant (brouillon)')
-    expect(w.text()).toContain('Même besoin.')
-    ecrire.mockResolvedValueOnce({ decision: null, inscrite: false, dependance: null, options: [] })
-    await w.findAll('button').find((x) => x.text() === 'Utiliser cette qualification')?.trigger('click')
+    expect(w.text()).toContain('Même application.')
+    ecrire.mockResolvedValueOnce({})
+    await bouton(w, 'Créer la dépendance (à confirmer)')?.trigger('click')
     await flushPromises()
-    expect(ecrire).toHaveBeenLastCalledWith('commandes/qualifierAdherence', 'POST', { a: 'INI-001', b: 'INI-002', qualification: 'doublon' })
+    expect(ecrire).toHaveBeenLastCalledWith('commandes/qualifierAdherence', 'POST', { a: 'INI-001', b: 'INI-002', qualification: 'dependance', sens: 'a_depend_de_b', aConfirmer: true, justification: 'Même application.' })
+    expect(w.text()).toContain('INI-001 dépend de INI-002')
   })
-  it('sans assistant : le dit, la qualification manuelle reste', async () => {
+  it('sans assistant : le dit, les autres actions restent', async () => {
     ecrire.mockResolvedValue({ proposition: null, raison: 'assistant_inactif' })
     const w = panneau()
-    await w.findAll('button').find((x) => x.text().startsWith('Demander une proposition'))?.trigger('click')
+    await bouton(w, 'Demander à l\'assistant')?.trigger('click')
     await flushPromises()
     expect(w.text()).toContain('L\'assistant n\'est pas disponible')
-    expect(w.findAll('button').some((x) => x.text() === 'Marquer voisinage')).toBe(true)
+    expect(bouton(w, 'Ignorer')).toBeDefined()
   })
-  it('la note d\'arbitrage est jointe à l\'initiative de plus petit ID', async () => {
-    ecrire.mockResolvedValue({ version: 2, piece: { nom: 'note-arbitrage-INI-001-INI-002-v2.pptx' } })
+  it('abandonner l\'initiative de la ligne : motif obligatoire, puis commande avec l\'autre initiative', async () => {
+    ecrire.mockResolvedValue({})
     const w = panneau()
-    await w.findAll('button').find((x) => x.text() === 'Générer la note (pptx)')?.trigger('click')
+    await bouton(w, 'Abandonner l\'initiative')?.trigger('click')
+    await w.find('form').trigger('submit')
+    expect(ecrire).not.toHaveBeenCalled()
+    expect(w.text()).toContain('Le motif est obligatoire')
+    await w.find('textarea').setValue('Doublon avec INI-002')
+    await w.find('form').trigger('submit')
     await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/genererNoteArbitrage', 'POST', { a: 'INI-001', b: 'INI-002' })
-    expect(w.text()).toContain('Note n°2 jointe à INI-001 : note-arbitrage-INI-001-INI-002-v2.pptx.')
+    expect(ecrire).toHaveBeenCalledWith('commandes/abandonnerInitiative', 'POST', { initiative: 'INI-001', autre: 'INI-002', motif: 'Doublon avec INI-002' })
+    expect(w.text()).toContain('INI-001 est abandonnée')
   })
   it('un refus du serveur s\'affiche', async () => {
     ecrire.mockRejectedValue({ data: { erreur: { code: 'non_autorise' } } })
     const w = panneau()
-    await w.findAll('button').find((x) => x.text() === 'Marquer voisinage')?.trigger('click')
+    await bouton(w, 'Ignorer')?.trigger('click')
     await flushPromises()
     expect(w.find('[role="alert"]').exists()).toBe(true)
   })
-  it('lecteur : aucune action, lecture seule ; porteur : qualifie mais ne génère pas la note', () => {
+  it('lecteur : aucune action ; porteur : traite mais n\'abandonne pas', () => {
     roles = ['lecteur']
     const w = panneau()
     expect(w.findAll('.actions button')).toHaveLength(0)
     expect(w.text()).toContain('réservé à l\'architecte et aux porteurs')
     roles = ['porteur']
     const p = panneau()
-    expect(p.text()).toContain('Marquer voisinage')
-    expect(p.text()).not.toContain('Générer la note')
+    expect(p.text()).toContain('Ignorer l\'adhérence')
+    expect(p.text()).not.toContain('Abandonner l\'initiative')
   })
   it('paire sans signal : le dit', () => {
     expect(panneau(null).text()).toContain('Aucun signal détecté')
@@ -317,5 +295,40 @@ describe('page Adhérences', () => {
     const e = page()
     await flushPromises()
     expect(e.findComponent({ name: 'Erreur' }).exists() || e.html().includes('erreur')).toBe(true)
+  })
+})
+
+describe('conflit de priorité', () => {
+  it('le projet plus prioritaire que son prérequis : conflit ; même priorité ou prérequis plus prioritaire : aucun', () => {
+    const base = matrice()
+    const m = matrice({ initiatives: base.initiatives.map((i) => (i.id === 'INI-003' ? { ...i, priorite: 'p1' as const } : i)) })
+    expect(conflitDePriorite(m, 'INI-003', 'INI-001')).toBe(true)
+    expect(conflitDePriorite(m, 'INI-001', 'INI-003')).toBe(false)
+    expect(conflitDePriorite(base, 'INI-003', 'INI-001')).toBe(false)
+    expect(nombreConflitsPriorite(m)).toBe(1)
+    expect(nombreConflitsPriorite(base)).toBe(0)
+  })
+  it('les priorités s\'affichent P0, P1, P2', () => {
+    const m = matrice({ initiatives: matrice().initiatives.map((i) => (i.id === 'INI-003' ? { ...i, priorite: 'p1' as const } : i)) })
+    const w = monter(MatriceAdherences, { matrice: m, unites: unites(m, 'initiatives'), mode: 'initiatives', filtres: FILTRES_VIDES, selection: null })
+    expect(w.find('.priorite.prio-p1').text()).toBe('P0')
+    expect(w.find('.priorite.prio-p3').text()).toBe('P2')
+    w.unmount()
+  })
+})
+
+describe('intensité du score (case teintée)', () => {
+  it('relative au seuil du serveur : juste au-dessus du seuil, une fois et demie, deux fois et demie', () => {
+    expect([4, 5, 6, 9, 10, 14].map((s) => niveauScore(s, 4))).toEqual([1, 1, 2, 2, 3, 3])
+    expect(niveauScore(0, 0)).toBe(1)
+    expect(niveauScore(3, 0)).toBe(3)
+  })
+
+  it('la case d\'une adhérence proposée porte son niveau ; une dépendance seule n\'en a pas', () => {
+    const m = matrice()
+    const w = monter(MatriceAdherences, { matrice: m, unites: unites(m, 'initiatives'), mode: 'initiatives', filtres: FILTRES_VIDES, selection: null })
+    expect(w.find('td.cellule.niveau-1').exists()).toBe(true)
+    expect(w.find('td.cellule.non-tenue').classes().some((c) => c.startsWith('niveau-'))).toBe(false)
+    w.unmount()
   })
 })

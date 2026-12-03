@@ -18,7 +18,8 @@
     "decisions": "Décisions",
     "lots": "Lots",
     "placements": "Placements",
-    "validation": "Validation"
+    "planning": "Planning",
+    "gouvernance": "Gouvernance"
   },
   "type": {
     "regle": "Règle",
@@ -52,6 +53,8 @@
     "completude": "Complétude",
     "sponsor": "Sponsor",
     "porteur": "Porteur",
+    "motifAbandon": "Motif d'abandon",
+    "dateAbandon": "Abandonnée le",
     "echeance": "Échéance",
     "classementEcheance": "Échéance du classement",
     "decideur": "Décideur",
@@ -115,6 +118,7 @@
     "couverture": "Couverture",
     "portefeuille": "Portefeuille",
     "dateSouhaitee": "Date souhaitée",
+    "dureeTrimestres": "Taille (trimestres)",
     "rang": "Rang parmi les P1",
     "prioriteAvant": "Priorité précédente",
     "rangAvant": "Rang précédent",

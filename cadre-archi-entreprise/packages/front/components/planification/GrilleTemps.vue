@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { initialesMois, partiesTrimestre } from '~/utils/planification'
+import { fractionAujourdhui, initialesMois, partiesTrimestre } from '~/utils/planification'
 
 /**
  * Grille de la timeline (L4-E04) : années, trimestres (segments de 3 mois) et 24 mois en en-tête, zone des lignes en colonnes de
  * trimestre, pied de lignes d'occupation. Partagée par la vue simplifiée et la vue dépendances : elle ne sait rien des blocs, qui
  * arrivent par le slot par défaut (placés en `grid-column`), les étiquettes de ligne par `etiquettes`, le pied par `pied`.
  */
-const props = defineProps<{ annee: number; trimestres: readonly string[]; lignes: number; etiquettes?: boolean; haute?: boolean }>()
+const props = defineProps<{ annee: number; trimestres: readonly string[]; lignes: number; etiquettes?: boolean; haute?: boolean; aujourdhui?: string }>()
 const { t, locale } = useI18n()
 const mois = computed(() => initialesMois(props.annee, locale.value))
 const annees = computed(() => [props.annee, props.annee + 1])
+/** Ligne « vous êtes ici » : le jour (celui du système, ou `aujourdhui` en test) en fraction de la fenêtre ; rien quand il est hors fenêtre. */
+const ici = computed(() => fractionAujourdhui(props.annee, props.aujourdhui ?? new Date().toISOString().slice(0, 10)))
+const positionIci = computed(() => (ici.value === null ? undefined : `${String(Math.round(ici.value * 10000) / 100)}%`))
 /** Élément de la zone des lignes : l'écran s'en sert pour convertir une abscisse de pointeur en trimestre (glisser-déposer). */
 const zone = ref<HTMLElement | null>(null)
 defineExpose({ zone })
@@ -26,6 +29,11 @@ defineExpose({ zone })
   >
     <div class="gouttiere" />
     <div class="en-tete">
+      <span
+        v-if="positionIci"
+        class="ici-etiquette"
+        :style="{ left: positionIci }"
+      >{{ t('planification.timeline.ici') }}</span>
       <div class="annees">
         <span
           v-for="a in annees"
@@ -67,6 +75,12 @@ defineExpose({ zone })
       :style="{ gridTemplateRows: `repeat(${String(Math.max(lignes, 1))}, var(--hauteur-ligne))` }"
     >
       <slot />
+      <span
+        v-if="positionIci"
+        class="ici"
+        aria-hidden="true"
+        :style="{ left: positionIci }"
+      />
     </div>
     <slot name="pied" />
   </div>
@@ -75,14 +89,14 @@ defineExpose({ zone })
 <style scoped>
 .grille {
   --etiquettes: 7rem;
-  --hauteur-ligne: 2.5rem;
+  --hauteur-ligne: 3.25rem;
   display: grid;
   grid-template-columns: var(--etiquettes) minmax(0, 1fr);
   min-width: 46rem;
 }
 .grille.avec-etiquettes { --etiquettes: 12rem; }
-.grille.haute { --hauteur-ligne: 3.6rem; }
-.en-tete { display: grid; font-size: 0.8125rem; color: var(--texte-secondaire); }
+.grille.haute { --hauteur-ligne: 4.75rem; }
+.en-tete { position: relative; display: grid; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .annees, .trimestres { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .annees { grid-template-columns: repeat(2, minmax(0, 1fr)); font-weight: 700; color: var(--texte); font-size: 0.9375rem; }
 .annee { padding: 0.15rem 0.3rem; border-left: 2px solid var(--bordure); }
@@ -96,10 +110,17 @@ defineExpose({ zone })
   row-gap: 0;
   padding: 0.25rem 0;
   background-image:
+    /* Filet entre deux lignes (la zone est décalée de 0,25rem par son remplissage). */
+    repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--hauteur-ligne) - 1px), var(--bordure) calc(var(--hauteur-ligne) - 1px), var(--bordure) var(--hauteur-ligne)),
     repeating-linear-gradient(to right, transparent 0, transparent calc(12.5% - 1px), var(--bordure) calc(12.5% - 1px), var(--bordure) 12.5%),
     repeating-linear-gradient(to right, transparent 0, transparent calc(4.1667% - 1px), color-mix(in srgb, var(--bordure) 45%, transparent) calc(4.1667% - 1px), color-mix(in srgb, var(--bordure) 45%, transparent) 4.1667%);
+  background-position: 0 0.25rem, 0 0, 0 0;
   border-top: 1px solid var(--bordure);
 }
+/* « Vous êtes ici » : un filet rouge en pointillé, fin, sur toute la hauteur de la zone, et une étiquette discrète au-dessus des années. Jamais d'interaction. */
+.ici { position: absolute; top: 0; bottom: 0; width: 0; z-index: 3; pointer-events: none; border-left: 1px dashed var(--statut-ecart); }
+.ici::before { content: ''; position: absolute; top: -0.2rem; left: -0.25rem; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--statut-ecart); }
+.ici-etiquette { position: absolute; top: 0.1rem; z-index: 3; transform: translateX(-50%); padding: 0 0.45rem; font-size: 0.6875rem; font-weight: 700; line-height: 1.25rem; white-space: nowrap; color: var(--couleur-sur-statut); background: var(--statut-ecart); border-radius: 999px; pointer-events: none; }
 .etiquettes { display: grid; padding: 0.25rem 0.75rem 0.25rem 0; border-top: 1px solid var(--bordure); }
 .gouttiere { min-height: 0.5rem; }
 </style>

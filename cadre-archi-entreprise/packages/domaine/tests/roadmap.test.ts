@@ -16,7 +16,7 @@ const infos = new Map<string, InfoInitiative>([
 
 const dep = (source: string, cible: string, o: Partial<DependanceCalculee> = {}): DependanceCalculee => ({
   id: `${source}>${cible}`, source, sourceInitiative: source.slice(0, 7) as never, sourceGenre: 'implicite', cible, cibleType: 'noeud', cibleResolue: cible, cibleInitiative: cible.slice(0, 7) as never,
-  nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null, etat: 'non_tenue', alerte: { code: 'prerequis_non_tenu', niveau: 'rouge' }, classeePar: null, cycle: null,
+  nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null, aConfirmer: false, etat: 'non_tenue', alerte: { code: 'prerequis_non_tenu', niveau: 'rouge' }, classeePar: null, cycle: null,
   entrePortefeuilles: true, ecartTrimestres: 4, dateTenable: '2028-T3', periodeSource: { debut: '2027-T3', fin: '2028-T1' }, periodeCible: { debut: '2027-T2', fin: '2028-T2' }, ...o,
 })
 

@@ -2,13 +2,14 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
-import PastilleEditable from '~/components/socle/PastilleEditable.vue'
 import Pill from '~/components/socle/Pill.vue'
+import AjoutDependanceRapide from './AjoutDependanceRapide.vue'
+import CarteLot from './CarteLot.vue'
 import FormulaireLot from './FormulaireLot.vue'
-import FriseLots from './FriseLots.vue'
-import SectionDependances from '~/components/dependances/SectionDependances.vue'
+import PopupLot from './PopupLot.vue'
 import { lireErreurApi } from '~/utils/actions'
-import { couleurAlerte, couleurEtat, couleurStatutLot, dependances, estCibleLot, pourcentage, touches, type LotInitApi, type LotsInitiativeApi } from '~/utils/lots'
+import type { DependancesInitiativeApi } from '~/utils/dependances'
+import { alertesAffichees, couleurAlerte, couleurEtat, livrablesDe, pourcentage, type LotInitApi, type LotsInitiativeApi } from '~/utils/lots'
 
 /**
  * Onglet « Lots » de la fiche d'une initiative : consolidation calculée par le serveur (période, avancement, état d'exécution, pire
@@ -22,6 +23,9 @@ const api = useApi()
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const donnees = ref<LotsInitiativeApi | undefined>(undefined)
 const formulaire = ref<{ lot?: LotInitApi } | undefined>(undefined)
+const popup = ref<{ genre: 'livrables' | 'alertes'; lot?: LotInitApi } | undefined>(undefined)
+const ajoutRapide = ref<{ lot: string; sens: 'depend_de' | 'requis_par' } | undefined>(undefined)
+const liensEntrants = ref<DependancesInitiativeApi | undefined>(undefined)
 const erreur = ref('')
 const occupe = ref(false)
 
@@ -31,6 +35,12 @@ const charger = async (): Promise<void> => {
     etat.value = 'pret'
   } catch {
     etat.value = 'erreur'
+    return
+  }
+  try {
+    liensEntrants.value = await api.lire<DependancesInitiativeApi>(`objets/${encodeURIComponent(props.id)}/dependances`)
+  } catch {
+    liensEntrants.value = undefined
   }
 }
 onMounted(charger)
@@ -63,7 +73,18 @@ const fait = async (): Promise<void> => {
   formulaire.value = undefined
   await charger()
 }
-const options = (lot: LotInitApi) => lot.statutsAtteignables.map((s) => ({ valeur: s, libelle: t(`lots.statut.${s}`), couleur: couleurStatutLot(s) }))
+const requisPar = (lot: string): readonly string[] => {
+  const noeuds = liensEntrants.value?.noeuds ?? []
+  return (noeuds.find((n) => n.noeud === lot)?.requisPar ?? []).map((d) => d.source)
+}
+const alertes = computed(() => alertesAffichees(donnees.value?.lots ?? []))
+const rouges = computed(() => alertes.value.filter((a) => a.niveau === 'rouge').length)
+const alertesPopup = computed(() => (popup.value?.lot ? alertes.value.filter((a) => a.lot === popup.value?.lot?.id) : alertes.value))
+const libelleAlerte = (code: string): string => (te(`lots.alerte.${code}`) ? t(`lots.alerte.${code}`) : te(`dependances.alerte.${code}`) ? t(`dependances.alerte.${code}`) : code)
+const ajoutFait = async (): Promise<void> => {
+  ajoutRapide.value = undefined
+  await charger()
+}
 </script>
 
 <template>
@@ -131,24 +152,23 @@ const options = (lot: LotInitApi) => lot.statutsAtteignables.map((s) => ({ valeu
     </Carte>
 
     <Carte :titre="t('lots.frise.titre')">
-      <FriseLots :lots="donnees.lots" />
-    </Carte>
-
-    <Carte :titre="t('lots.titre')">
       <template #action>
+        <button
+          v-if="alertes.length > 0"
+          type="button"
+          class="synthese"
+          @click="popup = { genre: 'alertes' }"
+        >
+          {{ t('lots.glyphe.alerte') }} {{ t('lots.alertes.synthese', { n: alertes.length }) }}<template v-if="rouges > 0">
+            · {{ t('lots.alertes.rouges', { n: rouges }) }}
+          </template>
+        </button>
         <BoutonPlus
           v-if="donnees.modifiable"
           :libelle="t('lots.action.ajouter')"
           @click="formulaire = {}"
         />
       </template>
-      <FormulaireLot
-        v-if="formulaire"
-        :initiative="id"
-        :lot="formulaire.lot"
-        @fait="fait"
-        @annule="formulaire = undefined"
-      />
       <p
         v-if="erreur"
         class="erreur"
@@ -162,112 +182,110 @@ const options = (lot: LotInitApi) => lot.statutsAtteignables.map((s) => ({ valeu
       >
         {{ t('lots.vide') }}
       </p>
-      <div
+      <ol
         v-else
-        class="defile"
+        class="frise-cartes"
+        :aria-label="t('lots.frise.titre')"
       >
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">
-                {{ t('lots.colonne.id') }}
-              </th>
-              <th scope="col">
-                {{ t('lots.colonne.titre') }}
-              </th>
-              <th scope="col">
-                {{ t('lots.colonne.statut') }}
-              </th>
-              <th scope="col">
-                {{ t('lots.colonne.livrables') }}
-              </th>
-              <th scope="col">
-                {{ t('lots.colonne.dependances') }}
-              </th>
-              <th scope="col">
-                {{ t('lots.colonne.periode') }}
-              </th>
-              <th
-                v-if="donnees.modifiable"
-                scope="col"
-              >
-                {{ t('lots.colonne.actions') }}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="l in donnees.lots"
-              :key="l.id"
-            >
-              <th scope="row">
-                <code>{{ l.id }}</code>
-              </th>
-              <td>{{ l.titre }}</td>
-              <td>
-                <PastilleEditable
-                  :couleur="couleurStatutLot(l.statut)"
-                  :libelle="t(`lots.statut.${l.statut}`)"
-                  :options="donnees.modifiable ? options(l) : []"
-                  :etiquette="`${t('lots.action.changer_statut')} : ${t(`lots.statut.${l.statut}`)}`"
-                  :menu="t('lots.action.menu')"
-                  :occupe="occupe"
-                  @choisi="changerStatut(l, $event)"
-                />
-                <Pill
-                  v-for="a in l.alertes"
-                  :key="a"
-                  couleur="attente"
-                  :libelle="t(`lots.alerte.${a}`)"
-                />
-              </td>
-              <td>{{ l.livrables ?? '' }}</td>
-              <td>
-                <ul class="liens">
-                  <li
-                    v-for="d in dependances(l)"
-                    :key="d.cible"
-                  >
-                    <code v-if="estCibleLot(d.cible)">{{ d.cible }}</code>
-                    <IdLink
-                      v-else
-                      :id="d.cible"
-                    />
-                    <span class="meta">{{ te(`lots.criticite.${d.criticite}`) ? t(`lots.criticite.${d.criticite}`) : d.criticite }}</span>
-                  </li>
-                  <li
-                    v-for="a in touches(l)"
-                    :key="a.cible"
-                  >
-                    <IdLink :id="a.cible" />
-                    <span class="meta">{{ te(`lots.nature.${a.nature}`) ? t(`lots.nature.${a.nature}`) : a.nature }}</span>
-                  </li>
-                </ul>
-              </td>
-              <td>{{ periodeTexte(l.periode) }}</td>
-              <td v-if="donnees.modifiable">
-                <button
-                  type="button"
-                  @click="formulaire = { lot: l }"
-                >
-                  {{ t('lots.action.modifier') }}
-                </button>
-                <button
-                  v-if="l.supprimable"
-                  type="button"
-                  :disabled="occupe"
-                  @click="supprimer(l)"
-                >
-                  {{ t('lots.action.supprimer') }}
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+        <CarteLot
+          v-for="l in donnees.lots"
+          :key="l.id"
+          :lot="l"
+          :modifiable="donnees.modifiable"
+          :occupe="occupe"
+          :requis-par="requisPar(l.id)"
+          @statut="changerStatut(l, $event)"
+          @modifier="formulaire = { lot: l }"
+          @supprimer="supprimer(l)"
+          @livrables="popup = { genre: 'livrables', lot: l }"
+          @alertes="popup = { genre: 'alertes', lot: l }"
+          @ajouter="ajoutRapide = { lot: l.id, sens: $event }"
+        />
+        <li
+          v-if="donnees.modifiable"
+          class="decouper"
+        >
+          <button
+            type="button"
+            @click="formulaire = {}"
+          >
+            {{ t('lots.frise.ajouter') }}
+          </button>
+        </li>
+      </ol>
     </Carte>
 
-    <SectionDependances :id="id" />
+    <aside
+      v-if="formulaire"
+      class="panneau"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="formulaire.lot ? t('lots.formulaire.titre_modif', { id: formulaire.lot.id }) : t('lots.formulaire.titre_ajout')"
+    >
+      <p class="somme">
+        {{ t('lots.panneau.somme', { somme: donnees.minimum, total: donnees.dureeTrimestres ?? donnees.minimum }) }}
+        <strong v-if="donnees.reste > 0">{{ t('lots.panneau.reste', { n: donnees.reste }) }}</strong>
+      </p>
+      <FormulaireLot
+        :initiative="id"
+        :lot="formulaire.lot"
+        :reste="donnees.reste"
+        :duree-initiative="donnees.dureeTrimestres"
+        @fait="fait"
+        @annule="formulaire = undefined"
+      />
+    </aside>
+
+    <PopupLot
+      v-if="popup?.genre === 'livrables' && popup.lot"
+      :titre="t('lots.popup.livrables', { lot: popup.lot.id })"
+      @ferme="popup = undefined"
+    >
+      <ul class="liste-popup">
+        <li
+          v-for="(l, i) in livrablesDe(popup.lot)"
+          :key="i"
+        >
+          {{ l }}
+        </li>
+      </ul>
+    </PopupLot>
+    <PopupLot
+      v-if="popup?.genre === 'alertes'"
+      :titre="t('lots.popup.alertes')"
+      @ferme="popup = undefined"
+    >
+      <p
+        v-if="alertesPopup.length === 0"
+        class="vide"
+      >
+        {{ t('lots.popup.alertes_vide') }}
+      </p>
+      <ul class="liste-popup">
+        <li
+          v-for="(a, i) in alertesPopup"
+          :key="i"
+        >
+          <Pill
+            :couleur="couleurAlerte(a.niveau)"
+            :libelle="libelleAlerte(a.code)"
+          />
+          <code>{{ a.lot }}</code>
+          <IdLink
+            v-if="a.cible !== null"
+            :id="a.cible"
+          />
+        </li>
+      </ul>
+    </PopupLot>
+    <AjoutDependanceRapide
+      v-if="ajoutRapide"
+      :lot="ajoutRapide.lot"
+      :sens="ajoutRapide.sens"
+      :initiative="id"
+      @fait="ajoutFait"
+      @annule="ajoutRapide = undefined"
+    />
   </div>
 </template>
 
@@ -279,12 +297,12 @@ dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center
 progress { width: 8rem; accent-color: var(--couleur-accent); }
 .note, .vide { margin: 0.75rem 0 0; color: var(--texte-secondaire); }
 .erreur { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
-.defile { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--bordure); vertical-align: top; }
-thead th { color: var(--texte-secondaire); font-weight: 600; }
-tbody th { font-weight: 400; }
-.liens { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; }
-.meta { margin-left: 0.4rem; color: var(--texte-secondaire); font-size: 0.8125rem; }
-button { font: inherit; padding: 0.2rem 0.6rem; margin-right: 0.3rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
+.frise-cartes { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.75rem; }
+.decouper { display: grid; place-items: center; min-height: 6rem; border: 2px dashed var(--bordure); border-radius: var(--rayon); }
+.decouper button, .synthese { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; }
+.synthese { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); border-color: var(--statut-ecart); margin-right: 0.5rem; }
+.panneau { position: fixed; top: 0; right: 0; bottom: 0; z-index: 40; width: min(34rem, 100vw); overflow: auto; padding: 1rem; display: grid; align-content: start; gap: 0.75rem; border-left: 1px solid var(--bordure); background: var(--surface); }
+.somme { margin: 0; display: flex; gap: 1rem; flex-wrap: wrap; color: var(--texte-secondaire); }
+.liste-popup { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
+.liste-popup li { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 </style>

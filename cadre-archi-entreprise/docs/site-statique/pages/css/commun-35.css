@@ -1,0 +1,24 @@
+.dessous[data-v-6e69892b] { display: grid; grid-template-columns: minmax(0px, 2fr) minmax(0px, 1fr); gap: 1rem; align-items: start; }
+@media (max-width: 62rem) {
+  .dessous[data-v-6e69892b] { grid-template-columns: minmax(0px, 1fr); }
+}
+.carte[data-v-6e69892b] { padding: 1rem 1.1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); box-shadow: var(--ombre); overflow-x: auto; }
+h2[data-v-6e69892b] { margin: 0px 0px 0.7rem; font-size: 1rem; }
+.vide[data-v-6e69892b] { margin: 0px; color: var(--texte-secondaire); }
+.initiative[data-v-6e69892b] { display: inline-flex; align-items: center; gap: 0.45rem; }
+.point[data-v-6e69892b] { --p: var(--portefeuille-0); flex: 0 0 auto; width: 0.65rem; height: 0.65rem; border-radius: 50%; background: var(--p); }
+.portefeuille--1[data-v-6e69892b] { --p: var(--portefeuille-1); }
+.portefeuille--2[data-v-6e69892b] { --p: var(--portefeuille-2); }
+.portefeuille--3[data-v-6e69892b] { --p: var(--portefeuille-3); }
+.portefeuille--4[data-v-6e69892b] { --p: var(--portefeuille-4); }
+.portefeuille--5[data-v-6e69892b] { --p: var(--portefeuille-5); }
+.portefeuille--6[data-v-6e69892b] { --p: var(--portefeuille-6); }
+.ecart.non_tenue[data-v-6e69892b] { color: var(--statut-ecart); }
+.ecart.tenue[data-v-6e69892b] { color: var(--statut-conforme); }
+.flux table[data-v-6e69892b] { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.flux th[data-v-6e69892b], .flux td[data-v-6e69892b] { padding: 0.4rem 0.6rem; text-align: center; border-bottom: 1px solid var(--bordure); }
+.flux th[data-v-6e69892b] { color: var(--texte-secondaire); font-weight: 500; }
+.flux tbody th[data-v-6e69892b] { text-align: left; }
+.flux td.rouge[data-v-6e69892b] { color: var(--statut-ecart); font-weight: 700; background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
+.flux td.vert[data-v-6e69892b] { color: var(--statut-conforme); font-weight: 700; background: color-mix(in srgb, var(--statut-conforme) 12%, var(--surface)); }
+.centre[data-v-6e69892b] { margin: 0.8rem 0px 0px; font-size: 0.875rem; }

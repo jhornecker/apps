@@ -69,3 +69,13 @@ describe('LireLotsInitiative (RG-LOT-04)', () => {
     expect(r2.ok && r2.valeur.consolidation.alerte).toBeNull()
   })
 })
+
+describe('lireLotsInitiative : démarrage, taille, minimum et reste à découper', () => {
+  it('rend la date de démarrage partagée, la taille, la somme des lots (minimum) et le reste à découper', async () => {
+    const m = monde()
+    await m.poser(objets.initiative({ id: 'INI-001', portefeuille: 'digital', dateSouhaitee: '2027-T2', dureeTrimestres: 15, lots: [{ id: 'INI-001-L1', titre: 'Un', statut: 'a_planifier', dureeTrimestres: 4 }, { id: 'INI-001-L2', titre: 'Deux', statut: 'a_planifier', dureeTrimestres: 6 }], compteurLots: 2 }))
+    const r = await lireLotsInitiative(m.deps)({ id: 'INI-001' as never })
+    if (!r.ok) throw new Error('lecture attendue')
+    expect([r.valeur.demarrage, r.valeur.dureeTrimestres, r.valeur.minimum, r.valeur.reste]).toEqual(['2027-T2', 15, 10, 5])
+  })
+})

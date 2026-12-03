@@ -131,7 +131,7 @@ const periode = (p: { debut: string; fin: string }): string => t('scenarios.pann
       v-else
       class="defile"
     >
-      <table>
+      <table class="tableau-lisible">
         <thead>
           <tr>
             <th scope="col">
@@ -261,10 +261,6 @@ label { display: grid; gap: 0.25rem; color: var(--texte-secondaire); min-width: 
 input, button { font: inherit; padding: 0.3rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 button { cursor: pointer; }
 .defile { overflow-x: auto; margin-top: 0.75rem; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--bordure); vertical-align: top; }
-thead th { color: var(--texte-secondaire); font-weight: 600; }
-tbody th { font-weight: 400; }
 .comparaison { margin-top: 1.25rem; }
 .glisses, .apparus, .disparus { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.25rem; }
 h3, h4 { margin: 0.75rem 0 0.25rem; }

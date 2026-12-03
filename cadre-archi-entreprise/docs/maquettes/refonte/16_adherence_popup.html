@@ -1,0 +1,62 @@
+<!doctype html><meta charset=utf-8><style>
+:root{--fond:#f4f6fa;--texte:#1d2433;--texte2:#5b6475;--accent:#2f5bea;--bordure:#dfe3eb;--ecart:#c93c3c;--attente:#e08a00;--conforme:#1f9d55}
+*{box-sizing:border-box}body{margin:0;padding:1.5rem 2rem 2rem;background:var(--fond);color:var(--texte);font:15px/1.45 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;width:1600px}
+.carte{background:#fff;border:1px solid var(--bordure);border-radius:12px;padding:1rem 1.2rem 1.2rem}
+.bande{display:flex;gap:.6rem;align-items:center;margin-bottom:.9rem}
+.pill{padding:.15rem .7rem;border-radius:99px;font-size:.8rem;font-weight:600}.att{background:#fdf0d8;color:#8a5600}.ko{background:#fbe1e1;color:#9e2a2a}.ok{background:#dcf3e5;color:#176f3d}
+.sp{flex:1}.btn{font:inherit;font-size:.85rem;padding:.3rem .8rem;border:1px solid var(--bordure);border-radius:8px;background:#fff;color:var(--texte)}
+table{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed}
+thead th{background:#1d2a44;color:#fff;font-size:.78rem;padding:.55rem .3rem;vertical-align:bottom;text-align:center;font-weight:600}
+thead th:first-child{border-radius:8px 0 0 0;width:7rem;text-align:left;padding-left:.8rem}thead th:nth-child(2){text-align:left;width:19rem}thead th:nth-child(3){width:3.4rem}
+thead th .id{display:block;background:rgba(255,255,255,.14);color:#cfd8ee;margin:0 auto .2rem;width:fit-content}thead th b{font-weight:600;display:block;line-height:1.2}
+tbody td,tbody th{border-bottom:1px solid #edf0f5;height:2.55rem;padding:0;text-align:center;position:relative}
+th.fond{background:#eaeef6;text-align:left;padding-left:.8rem;font-weight:700;border-bottom:2px solid #9aa6bd;width:7rem}
+th.proj{text-align:left;padding-left:.7rem;font-weight:600;font-size:.9rem}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:.72rem;background:#eceff4;padding:.04rem .38rem;border-radius:5px;margin-right:.5rem;font-weight:500;color:var(--texte2)}
+.p{display:inline-block;min-width:2rem;padding:.08rem .3rem;border-radius:4px;color:#fff;font-weight:700;font-size:.75rem}.P0{background:#111}.P1{background:#b80f0f}.P2{background:#2a6fb0}
+td.diag{background:#f1f3f8}
+.dot{display:inline-block;width:.8rem;height:.8rem;border-radius:50%;background:#1d2a44}.dot.rouge{background:var(--ecart)}
+.ring{display:inline-block;width:.8rem;height:.8rem;border-radius:50%;border:2px solid #1d2a44}
+td.nt{background:#fbe9e9}
+.ign{display:inline-block;width:.8rem;height:.8rem;border-radius:50%;border:2px solid #aab2c2}.adh{display:inline-block;min-width:1.9rem;padding:.08rem .35rem;border-radius:99px;background:#e6ecfd;color:#2a45b0;font-weight:700;font-size:.8rem}.adh.fort{background:var(--accent);color:#fff}
+td.sel{outline:2px solid var(--accent);outline-offset:-2px;border-radius:6px}
+.pop{position:absolute;z-index:5;right:calc(100% + 14px);top:-22px;width:23rem;text-align:left;background:#fff;border:1px solid var(--bordure);border-radius:12px;box-shadow:0 12px 32px rgb(16 24 40/18%);padding:.9rem 1.1rem}
+.pop .fleche{position:absolute;right:-7px;top:34px;width:12px;height:12px;background:#fff;border-right:1px solid var(--bordure);border-top:1px solid var(--bordure);transform:rotate(45deg)}
+.pop h4{margin:0 0 .3rem;font-size:1rem}.pop .x{position:absolute;right:.7rem;top:.5rem;border:0;background:none;font-size:1.2rem;color:var(--texte2)}
+.pop .sc{margin:.1rem 0 .4rem}.pop ul{margin:0 0 .7rem;padding-left:1.1rem;font-size:.86rem;color:var(--texte2)}
+.qual{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;font-size:.82rem;color:var(--texte2)}.qual button{font:inherit;padding:.25rem .7rem;border:1px solid var(--accent);border-radius:99px;background:#fff;color:var(--accent);font-weight:600}.qual .sec{border-color:var(--bordure);color:var(--texte2)}
+.legende{display:flex;gap:1.6rem;align-items:center;margin-top:.9rem;font-size:.86rem;color:var(--texte2)}.legende span{display:inline-flex;gap:.45rem;align-items:center}
+h2{margin:0 0 .6rem;font-size:1.15rem}
+
+body{width:1500px}.deux{display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:start}
+.etape{margin:0 0 .5rem;font-weight:700;color:var(--texte2);font-size:.8rem;text-transform:uppercase;letter-spacing:.07em}
+.fen{background:#fff;border:1px solid var(--bordure);border-radius:12px;box-shadow:0 12px 32px rgb(16 24 40/14%);padding:1.1rem 1.3rem;position:relative}
+.fen h3{margin:0 0 .5rem;font-size:1.1rem}.fen .x{position:absolute;right:1rem;top:.8rem;border:0;background:none;font-size:1.3rem;color:var(--texte2)}
+.ini{display:grid;gap:.2rem;margin:.2rem 0 .8rem;font-size:.9rem}.sc{display:flex;gap:.6rem;align-items:center;margin:.2rem 0 .3rem;font-weight:700}
+.pill.traiter{background:#fdf0d8;color:#8a5600;font-weight:600;font-size:.78rem;padding:.12rem .6rem;border-radius:99px}
+.info{display:inline-block;margin:.2rem 0 .6rem;font-size:.84rem;color:var(--accent);cursor:pointer}
+.note{background:#f4f7ff;border:1px solid #d6e0fb;border-radius:8px;padding:.6rem .8rem;font-size:.84rem;color:#33405e;margin-bottom:.8rem}.note p{margin:.2rem 0}
+.k2{font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);margin:.8rem 0 .3rem}
+.sig{margin:0;padding-left:1.1rem;display:grid;gap:.25rem;font-size:.9rem}.sig small{color:var(--texte2)}.sig code{font-size:.78rem;color:var(--texte2);margin-left:.3rem}
+.assist{background:#f4f1ff;border:1px solid #d9d0f5;border-radius:10px;padding:.7rem .9rem;margin-top:.8rem}
+.assist b{color:#4a2fa0}.assist p{margin:.25rem 0 .5rem;font-size:.88rem}
+.b{font:inherit;font-size:.88rem;padding:.4rem .9rem;border:1px solid var(--bordure);border-radius:8px;background:#fff;color:var(--texte)}.b.p{background:var(--accent);border-color:var(--accent);color:#fff}.b.dg{border-color:#e2b3b3;color:#9e2a2a}
+.acts{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.9rem;padding-top:.8rem;border-top:1px solid var(--bordure)}
+.acts .sp{flex:1}
+label{display:block;font-size:.85rem;color:var(--texte2);margin:.7rem 0 .25rem}textarea{width:100%;font:inherit;font-size:.9rem;padding:.5rem .65rem;border:1px solid var(--accent);border-radius:8px;height:5rem;box-shadow:0 0 0 3px #dfe7fd}
+.cons{font-size:.84rem;color:var(--texte2);background:#fbf3f3;border:1px solid #efd3d3;border-radius:8px;padding:.55rem .75rem;margin-top:.7rem}.cons ul{margin:.25rem 0 0;padding-left:1.1rem}
+</style><div class="deux"><div><p class="etape">Clic sur une puce de score : détail et suites</p><div class="fen"><button class="x">×</button><h3>INI-006 et INI-002</h3>
+<div class="ini"><span><span class="id">INI-006</span> Référentiel client unique</span><span><span class="id">INI-002</span> Remplacement de l’ERP commercial</span></div>
+<div class="sc">Score 10 <small style="font-weight:400;color:#5b6475">(seuil 4)</small><span class="pill traiter">À traiter</span></div>
+<span class="info">ⓘ À quoi correspond ce score ?</span>
+<div class="note"><p><b>Une adhérence est une suggestion de l’appli.</b> Ces deux initiatives touchent les mêmes éléments (application, gap, règle, capacité, équipe), sans qu’aucun lien n’ait été déclaré entre elles.</p><p>Le score additionne le poids de chaque signal détecté ; au-dessus du seuil (4), on vous demande si elles se marchent dessus. Rien n’est enregistré tant que vous n’avez pas répondu.</p></div>
+<div class="k2">Signaux détectés</div><ul class="sig"><li><b>Même application</b> <small>(poids 2)</small> <code>APP-001, APP-003</code></li><li><b>Décommissionnement croisé</b> <small>(poids 5)</small> <code>APP-001</code></li><li><b>Même gap</b> <small>(poids 2)</small> <code>G-01</code></li><li><b>Même capacité</b> <small>(poids 1)</small> <code>CAP-01</code></li></ul>
+<div class="assist"><b>Assistant</b><p><b>Suggestion : dépendance.</b> INI-006 doit s’appuyer sur le référentiel que INI-002 décommissionne (APP-001) : mieux vaut caler les dates. <br><small style="color:#5b6475">Sens : INI-006 dépend de INI-002 · Fin → début · Bloquante</small></p><button class="b p">Créer la dépendance (à confirmer)</button> <button class="b">Autre suggestion</button></div>
+<div class="acts"><button class="b">✦ Demander à l’assistant</button><span class="sp"></span><button class="b">Ignorer l’adhérence</button><button class="b dg">Abandonner INI-006…</button></div></div></div><div><p class="etape">Clic sur « Abandonner INI-006… »</p><div class="fen"><button class="x">×</button><h3>INI-006 et INI-002</h3>
+<div class="ini"><span><span class="id">INI-006</span> Référentiel client unique</span><span><span class="id">INI-002</span> Remplacement de l’ERP commercial</span></div>
+<div class="sc">Score 10 <small style="font-weight:400;color:#5b6475">(seuil 4)</small><span class="pill traiter">À traiter</span></div>
+
+<div class="k2">Abandonner INI-006 · Référentiel client unique</div>
+<label>Motif de l’abandon (obligatoire)</label><textarea>Doublon avec INI-002 : le référentiel client est repris dans le périmètre du remplacement de l’ERP.</textarea>
+<div class="cons">En confirmant :<ul><li>INI-006 passe à « Abandonnée » (motif et date conservés) ;</li><li>une décision « arbitrage » est inscrite au registre, rattachée à INI-006 et INI-002 ;</li><li>vous pourrez la réactiver à tout moment, dans son état d’avant.</li></ul></div>
+<div class="acts"><span class="sp"></span><button class="b">Annuler</button><button class="b dg">Abandonner INI-006</button></div></div></div></div>

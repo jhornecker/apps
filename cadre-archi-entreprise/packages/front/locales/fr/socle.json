@@ -56,5 +56,14 @@
     "ajouter": "Ajouter",
     "aucun": "Aucun objet ne correspond.",
     "fermer": "Fermer"
+  },
+  "plein_ecran": {
+    "entrer": "Passer en plein écran",
+    "quitter": "Quitter le plein écran"
+  },
+  "filtres": {
+    "titre": "Filtres",
+    "aucun": "Aucun filtre actif",
+    "actifs": "aucun filtre actif | {n} filtre actif | {n} filtres actifs"
   }
 }

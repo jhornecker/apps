@@ -15,7 +15,7 @@ import { cheminCorrespondance, estVueRoadmap, ordonneePalier, pourcentMois, pour
 const i18n = creerI18n()
 const T = ['2027-T1', '2027-T2', '2027-T3', '2027-T4', '2028-T1', '2028-T2', '2028-T3', '2028-T4']
 const barre = (initiative: string, debut: string, duree: number, extra: Partial<BarreRoadmapApi> = {}): BarreRoadmapApi => ({
-  initiative, titre: `Titre ${initiative}`, origine: 'metier', maturite: 'indicative', priorite: 'p2', rang: null, debut, duree, fin: debut, ligne: 0, ligneMetro: 0, horsFenetre: false, pointille: false,
+  initiative, titre: `Titre ${initiative}`, origine: 'metier', maturite: 'indicative', priorite: 'p2', rang: null, debut, duree, fin: debut, reste: 0, ligne: 0, ligneMetro: 0, horsFenetre: false, pointille: false,
   nonTenu: null, adherences: 0, enRelation: false, losanges: [], ...extra,
 })
 const vue = (surcharge: Partial<VueRoadmapApi> = {}): VueRoadmapApi => ({
@@ -173,10 +173,11 @@ describe('RoadmapSimplifiee', () => {
   it('barres rangées par le serveur : la ligne décide de la rangée dans la bande', () => {
     const w = monter(RoadmapSimplifiee, props())
     const rangee = (id: string) => (w.find(`[data-initiative="${id}"]`).element as HTMLElement).style.gridRow
+    // Une bande occupe au moins deux rangées (son étiquette y tient) : la deuxième bande commence donc à la rangée 3.
     expect(rangee('INI-022')).toBe('1')
     expect(rangee('INI-009')).toBe('2')
     expect(rangee('INI-041')).toBe('3')
-    expect(rangee('INI-050')).toBe('4')
+    expect(rangee('INI-050')).toBe('5')
   })
   it('pastille P1, P2 ou P3 après le titre, rang dans le libellé d\'accessibilité', () => {
     const v = vue()
@@ -537,5 +538,19 @@ describe('page de la roadmap', () => {
     const w = monter(Page, {})
     await flushPromises()
     expect(w.findComponent({ name: 'Erreur' }).exists() || w.html().includes('erreur')).toBe(true)
+  })
+})
+
+describe('RoadmapSimplifiee : reste à découper', () => {
+  it('le reste d\'une initiative est montré à la suite de sa barre, en lecture seule ; sans reste, rien', () => {
+    const b = vue().bandes[0]
+    const v = vue({ bandes: [{ ...(b as NonNullable<typeof b>), barres: [barre('INI-022', '2027-T1', 2, { reste: 3 }), barre('INI-009', '2027-T1', 1, { ligne: 1 })] }] })
+    const w = monter(RoadmapSimplifiee, { vue: v, origines: ['metier'], libelleTrimestre: (q: string) => q, libellePortefeuille: (c: string) => c })
+    const restes = w.findAll('.reste')
+    expect(restes).toHaveLength(1)
+    expect(restes[0]?.text()).toBe('reste 3 T')
+    expect(restes[0]?.attributes('title')).toContain('3 trimestre')
+    expect(w.find('[data-initiative="INI-022"]').attributes('aria-label')).toContain('reste à découper')
+    w.unmount()
   })
 })

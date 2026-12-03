@@ -87,6 +87,7 @@ const PARENT_PAR_NIVEAU: Readonly<Record<string, string>> = Object.fromEntries(
 
 export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
   initiative: [
+    { cle: 'reactiver', commande: 'reactiverInitiative', roles: ARCH, champs: [], visible: (o) => o.statut === 'abandonnee' },
     { cle: 'rediger_adr', commande: 'redigerBrouillonDecision', roles: ARCH, extension: 'architecture', constantes: { typeDecision: 'adr' }, champId: 'initiative.id', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'texte' }), { cle: 'corps', kind: 'long' }, { cle: 'initiative.bloquant', kind: 'booleen', requis: true }, { cle: 'initiative.requisAvant', kind: 'reference', types: ['instance'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] }] },
     { cle: 'rediger_adr_assistant', commande: 'genererBrouillonAdr', roles: ARCH, extension: 'architecture', champId: 'initiative', champs: [requis({ cle: 'decideur', kind: 'texte' }), { cle: 'titre', kind: 'texte' }, { cle: 'bloquant', kind: 'booleen', requis: true }, { cle: 'requisAvant', kind: 'reference', types: ['instance'], statuts: ['planifiee', 'ordre_du_jour_valide'], fixes: ['fin_instruction'] }] },
     { cle: 'ouvrir_nc', commande: 'ouvrirNc', roles: ARCH, champId: 'concerne', champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'regle', kind: 'reference', types: ['regle'] }), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit'])] },

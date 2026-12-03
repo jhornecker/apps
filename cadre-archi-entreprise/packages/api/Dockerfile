@@ -2,6 +2,8 @@
 # Contexte de build : racine du projet (cadre-archi-entreprise/).
 FROM node:22-alpine AS build
 RUN corepack enable
+# better-sqlite3 est un module natif : sans binaire précompilé pour la plateforme (alpine/musl, arm64), il se compile.
+RUN apk add --no-cache python3 make g++
 WORKDIR /src
 COPY . .
 # Secret optionnel `ca` : certificat d'un proxy d'entreprise (docker build --secret id=ca,src=...).
@@ -9,12 +11,17 @@ RUN --mount=type=secret,id=ca,required=false \
     if [ -f /run/secrets/ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi \
  && if [ -n "${HTTPS_PROXY:-}" ]; then export NODE_USE_ENV_PROXY=1; fi \
  && pnpm install --frozen-lockfile --filter @cadre/api... \
- && pnpm --filter @cadre/api build
+ && pnpm --filter @cadre/api build \
+ && mkdir -p /out/node_modules \
+ && cp -rL packages/adaptateurs/sqlite/node_modules/better-sqlite3 /out/node_modules/ \
+ && cp -rL node_modules/.pnpm/node_modules/bindings node_modules/.pnpm/node_modules/file-uri-to-path /out/node_modules/ \
+ && rm -rf /out/node_modules/better-sqlite3/deps /out/node_modules/better-sqlite3/src
 
 FROM node:22-alpine
 ENV NODE_ENV=production CADRE_API_HOTE=0.0.0.0 CADRE_API_PORT=4000 CADRE_REFERENTIEL=/data/referentiel
 WORKDIR /app
 COPY --from=build /src/packages/api/dist/main.mjs ./main.mjs
+COPY --from=build /out/node_modules ./node_modules
 RUN mkdir -p /data/referentiel /data/traces /data/conversations \
  && chown node:node /data/referentiel /data/traces /data/conversations
 USER node

@@ -225,95 +225,98 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
     class="page"
   >
     <div class="entete">
-      <label class="champ">
-        <span class="sr-only">{{ t('roadmap.annee') }}</span>
-        <select
-          v-model="annee"
-          class="selecteur"
+      <div class="groupe">
+        <label class="champ">
+          <span class="sr-only">{{ t('roadmap.annee') }}</span>
+          <select
+            v-model="annee"
+            class="selecteur"
+          >
+            <option
+              v-for="a in vue.fenetre.annees"
+              :key="a"
+              :value="a"
+            >{{ t('roadmap.annee_valeur', { debut: a, fin: a + 1 }) }}</option>
+          </select>
+        </label>
+        <label
+          v-if="!enCapacitaire"
+          class="champ"
         >
-          <option
-            v-for="a in vue.fenetre.annees"
-            :key="a"
-            :value="a"
-          >{{ t('roadmap.annee_valeur', { debut: a, fin: a + 1 }) }}</option>
-        </select>
-      </label>
-      <label
-        v-if="!enCapacitaire"
-        class="champ"
-      >
-        <span class="sr-only">{{ t('roadmap.filtres.origine') }}</span>
-        <select
-          v-model="origine"
-          class="selecteur"
+          <span class="sr-only">{{ t('roadmap.filtres.origine') }}</span>
+          <select
+            v-model="origine"
+            class="selecteur"
+          >
+            <option value="">{{ t('roadmap.filtres.origine_toutes') }}</option>
+            <option
+              v-for="o in origines"
+              :key="o"
+              :value="o"
+            >{{ t('roadmap.filtres.origine_une', { origine: libelleOrigine(o) }) }}</option>
+          </select>
+        </label>
+        <label
+          v-if="!enCapacitaire"
+          class="champ"
         >
-          <option value="">{{ t('roadmap.filtres.origine_toutes') }}</option>
-          <option
-            v-for="o in origines"
-            :key="o"
-            :value="o"
-          >{{ t('roadmap.filtres.origine_une', { origine: libelleOrigine(o) }) }}</option>
-        </select>
-      </label>
-      <label
-        v-if="!enCapacitaire"
-        class="champ"
-      >
-        <span class="sr-only">{{ t('roadmap.filtres.maturite') }}</span>
-        <select
-          v-model="maturite"
-          class="selecteur"
+          <span class="sr-only">{{ t('roadmap.filtres.maturite') }}</span>
+          <select
+            v-model="maturite"
+            class="selecteur"
+          >
+            <option value="">{{ t('roadmap.filtres.maturite_toutes') }}</option>
+            <option
+              v-for="m in MATURITES"
+              :key="m"
+              :value="m"
+            >{{ t('roadmap.filtres.maturite_une', { maturite: t(`roadmap.maturite.${m}`) }) }}</option>
+          </select>
+        </label>
+        <label
+          v-if="!enCapacitaire"
+          class="champ"
         >
-          <option value="">{{ t('roadmap.filtres.maturite_toutes') }}</option>
-          <option
-            v-for="m in MATURITES"
-            :key="m"
-            :value="m"
-          >{{ t('roadmap.filtres.maturite_une', { maturite: t(`roadmap.maturite.${m}`) }) }}</option>
-        </select>
-      </label>
-      <label
-        v-if="!enCapacitaire"
-        class="champ"
-      >
-        <span class="sr-only">{{ t('roadmap.filtres.priorite') }}</span>
-        <select
-          v-model="priorite"
-          class="selecteur"
+          <span class="sr-only">{{ t('roadmap.filtres.priorite') }}</span>
+          <select
+            v-model="priorite"
+            class="selecteur"
+          >
+            <option value="">{{ t('roadmap.filtres.priorite_toutes') }}</option>
+            <option
+              v-for="pr in PRIORITES"
+              :key="pr"
+              :value="pr"
+            >{{ t('roadmap.filtres.priorite_une', { priorite: t(`priorisation.court.${pr}`) }) }}</option>
+          </select>
+        </label>
+      </div>
+      <div class="groupe actions">
+        <button
+          type="button"
+          class="bouton"
+          @click="comparer"
         >
-          <option value="">{{ t('roadmap.filtres.priorite_toutes') }}</option>
-          <option
-            v-for="pr in PRIORITES"
-            :key="pr"
-            :value="pr"
-          >{{ t('roadmap.filtres.priorite_une', { priorite: t(`priorisation.court.${pr}`) }) }}</option>
-        </select>
-      </label>
-      <span class="espace" />
-      <button
-        type="button"
-        class="bouton"
-        @click="comparer"
-      >
-        {{ t('roadmap.actions.comparer') }}
-      </button>
-      <button
-        v-if="peutFiger"
-        type="button"
-        class="bouton"
-        :disabled="occupe"
-        @click="cliche = true"
-      >
-        {{ t('roadmap.actions.figer') }}
-      </button>
-      <button
-        type="button"
-        class="bouton principal"
-        :disabled="occupe"
-        @click="exporter"
-      >
-        {{ occupe ? t('roadmap.actions.export_en_cours') : t('roadmap.actions.exporter') }}
-      </button>
+          {{ t('roadmap.actions.comparer') }}
+        </button>
+        <button
+          v-if="peutFiger"
+          type="button"
+          class="bouton"
+          :disabled="occupe"
+          @click="cliche = true"
+        >
+          {{ t('roadmap.actions.figer') }}
+        </button>
+        <button
+          type="button"
+          class="bouton principal"
+          :disabled="occupe"
+          @click="exporter"
+        >
+          {{ occupe ? t('roadmap.actions.export_en_cours') : t('roadmap.actions.exporter') }}
+        </button>
+      </div>
     </div>
     <form
       v-if="cliche"
@@ -399,7 +402,10 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
         :libelle-portefeuille="libelle"
       />
       <Carte>
-        <template v-if="vueEcran === 'simplifiee'">
+        <div
+          v-if="vueEcran === 'simplifiee'"
+          class="legendes"
+        >
           <LegendeOrigines
             :origines="origines"
             :note="t('roadmap.legende.pointille')"
@@ -407,10 +413,13 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
           <ul class="reperes">
             <li><span class="badge-legende">{{ t('roadmap.glyphe.nontenu') }}</span> {{ t('roadmap.legende.nontenu') }}</li>
             <li><span class="badge-legende">{{ t('roadmap.glyphe.adherence') }}</span> {{ t('roadmap.legende.adherence') }}</li>
-            <li><span class="losange plein" /> {{ t('roadmap.legende.porte_franchie') }}</li>
-            <li><span class="losange vide" /> {{ t('roadmap.legende.porte_prevue') }}</li>
+            <li><span class="losange porte-a plein" /> {{ t('roadmap.legende.porte', { porte: 'A' }) }}</li>
+            <li><span class="losange porte-b plein" /> {{ t('roadmap.legende.porte', { porte: 'B' }) }}</li>
+            <li><span class="losange neutre plein" /> {{ t('roadmap.legende.porte_franchie') }}</li>
+            <li><span class="losange neutre vide" /> {{ t('roadmap.legende.porte_prevue') }}</li>
+            <li><span class="trait-ici" /> {{ t('roadmap.legende.ici') }}</li>
           </ul>
-        </template>
+        </div>
         <div
           v-else
           class="legende-metro"
@@ -494,19 +503,17 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
 
 <style scoped>
 .page { display: grid; gap: 1rem; }
-.entete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
-.espace { flex: 1 1 auto; }
-.selecteur, .bouton { font: inherit; font-size: 0.9375rem; padding: 0.45rem 0.75rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
-.bouton { cursor: pointer; font-weight: 500; }
-.bouton:disabled { opacity: 0.55; cursor: default; }
-.bouton.principal { background: var(--couleur-accent); color: var(--couleur-sur-accent); border-color: var(--couleur-accent); }
+.entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 2rem; }
+/* Deux groupes : ce que l'on regarde (année, filtres) et ce que l'on en fait (actions). */
+.groupe { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.groupe.actions { margin-left: auto; }
 .defile { overflow-x: auto; }
 .note { margin: 0; color: var(--texte-secondaire); font-size: 0.875rem; }
 .alerte { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
 .dialogue { padding: 0.9rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
 .dialogue label { display: grid; gap: 0.25rem; flex: 1 1 18rem; }
 .dialogue input { font: inherit; padding: 0.45rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
-.legende-metro { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem 1.25rem; padding: 0.25rem 0 0.5rem; font-size: 0.875rem; }
+.legende-metro { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem 1.25rem; font-size: 0.875rem; }
 .portefeuilles { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; list-style: none; margin: 0; padding: 0; }
 .portefeuilles li { display: inline-flex; align-items: center; gap: 0.4rem; }
 .trait { --p: var(--portefeuille-0); display: inline-block; width: 1.4rem; height: 0.35rem; border-radius: 999px; background: var(--p); }
@@ -520,12 +527,17 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
 .trait.vert { background: repeating-linear-gradient(to right, var(--statut-conforme) 0, var(--statut-conforme) 0.3rem, transparent 0.3rem, transparent 0.45rem); }
 .cercle { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 2px dotted var(--statut-ecart); }
 .masquees { margin: 0; color: var(--texte-secondaire); }
-.lien { font: inherit; padding: 0; border: 0; background: none; color: var(--couleur-accent); text-decoration: underline; cursor: pointer; }
-.reperes { display: flex; flex-wrap: wrap; gap: 0.25rem 1.2rem; list-style: none; margin: 0 0 0.5rem; padding: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
+.legendes { display: grid; gap: 0.6rem; padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--bordure); }
+.legendes :deep(.legende) { padding: 0; margin: 0; border-bottom: 0; }
+.legende-metro { padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--bordure); }
+.reperes { display: flex; flex-wrap: wrap; gap: 0.25rem 1.2rem; list-style: none; margin: 0; padding: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .reperes li { display: inline-flex; align-items: center; gap: 0.35rem; }
 .badge-legende { color: var(--statut-ecart); }
-.losange { display: inline-block; width: 0.6rem; height: 0.6rem; transform: rotate(45deg); border: 1.5px solid var(--texte); }
-.losange.plein { background: var(--texte); }
+.losange { --pc: var(--texte); display: inline-block; width: 0.6rem; height: 0.6rem; transform: rotate(45deg); border: 1.5px solid var(--pc); }
+.losange.porte-a { --pc: var(--couleur-accent); }
+.losange.porte-b { --pc: var(--statut-derogation); }
+.losange.plein { background: var(--pc); }
 .losange.vide { background: var(--surface); }
+.trait-ici { display: inline-block; height: 0.9rem; border-left: 1px dashed var(--statut-ecart); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

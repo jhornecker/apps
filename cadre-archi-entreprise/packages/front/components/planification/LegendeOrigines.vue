@@ -35,7 +35,7 @@ const libelle = (code: string): string => (te(`code.origine.${code}`) ? t(`code.
 </template>
 
 <style scoped>
-.legende { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1.25rem; padding: 0.25rem 0 0.5rem; }
+.legende { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1.25rem; padding: 0 0 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--bordure); }
 .origines { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; list-style: none; margin: 0; padding: 0; font-size: 0.875rem; }
 .origines li { display: inline-flex; align-items: center; gap: 0.4rem; }
 .pastille { --c: var(--origine-0); display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 3px; background: var(--c); }

@@ -40,11 +40,13 @@
     "livrables": "Livrables",
     "dependances": "Dépend de",
     "periode": "Période",
-    "actions": "Actions"
+    "actions": "Actions",
+    "duree": "Taille"
   },
   "frise": {
     "titre": "Frise des lots",
-    "vide": "Aucun lot à représenter."
+    "vide": "Aucun lot à représenter.",
+    "ajouter": "Découper un lot"
   },
   "action": {
     "ajouter": "Ajouter un lot",
@@ -58,7 +60,7 @@
     "titre_ajout": "Nouveau lot",
     "titre_modif": "Modifier le lot {id}",
     "titre": "Titre",
-    "livrables": "Livrables",
+    "livrables": "Livrables (un par ligne)",
     "enregistrer": "Enregistrer",
     "annuler": "Annuler",
     "dependances": "Dépendances",
@@ -75,7 +77,10 @@
     "application_ajouter": "Application touchée",
     "application_nature": "Nature de l'intervention",
     "application_retirer": "Retirer le lien vers {cible}",
-    "croix": "×"
+    "croix": "×",
+    "duree": "Taille en trimestres (vide : celle de l'initiative)",
+    "croissance": "L'initiative passera de {de} à {vers} trimestres.",
+    "prendre_reste": "Prendre le reste ({n})"
   },
   "nature": {
     "fin_debut": "Fin → début",
@@ -100,5 +105,44 @@
   },
   "erreur": {
     "chargement": "Les lots n'ont pas pu être chargés."
+  },
+  "duree_valeur": "{n} trim.",
+  "taille_heritee": "Taille de l'initiative",
+  "glyphe": {
+    "modifier": "✎",
+    "supprimer": "🗑",
+    "alerte": "⚠",
+    "entrant": "←",
+    "sortant": "→"
+  },
+  "carte": {
+    "livrables": "Livrables principaux",
+    "sans_livrable": "Aucun livrable renseigné",
+    "autres": "+ {n} autres",
+    "depend_de": "Dépend de",
+    "requis_par": "Requis par",
+    "aucune": "Aucune"
+  },
+  "popup": {
+    "fermer": "Fermer",
+    "livrables": "Livrables de {lot}",
+    "alertes": "Alertes des lots",
+    "alertes_vide": "Aucune alerte."
+  },
+  "alertes": {
+    "ouvrir": "{n} alerte(s) : voir le détail",
+    "synthese": "{n} alerte(s)",
+    "rouges": "{n} rouge(s)",
+    "cible": "Cible : {cible}"
+  },
+  "ajout_rapide": {
+    "titre_depend_de": "Dépend de · {lot}",
+    "titre_requis_par": "Requis par · {lot}",
+    "libelle_depend_de": "Ajouter une dépendance au lot {lot}",
+    "libelle_requis_par": "Ajouter un lot qui requiert {lot}"
+  },
+  "panneau": {
+    "somme": "Somme des lots : {somme} trim. sur {total}",
+    "reste": "Reste à découper : {n}"
   }
 }

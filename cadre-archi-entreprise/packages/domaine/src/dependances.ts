@@ -28,6 +28,8 @@ export const attributsDependance = {
   justification: z.string().trim().min(1).max(1000).nullable().default(null),
   /** Nom du livrable attendu de la cible : requis pour la nature `livrable`. */
   livrableAttendu: z.string().trim().min(1).max(500).nullable().default(null),
+  /** Proposée (par l'assistant) et pas encore confirmée par un humain : se confirme en redéclarant la dépendance. */
+  aConfirmer: z.boolean().default(false),
 }
 
 export const DependanceDeclaree = z.strictObject({ type: z.literal('depend_de'), cible: CibleDependance, ...attributsDependance })

@@ -21,6 +21,8 @@ export type EntreeDeclarerDependance = {
   criticite?: string | undefined
   justification?: string | null | undefined
   livrableAttendu?: string | null | undefined
+  /** Proposée par l'assistant : à confirmer par un humain (le lien porte alors `aConfirmer`). */
+  aConfirmer?: boolean | undefined
 }
 
 export type ResultatDependance = {
@@ -96,6 +98,7 @@ export const declarerDependance =
       ...(entree.criticite === undefined ? {} : { criticite: entree.criticite }),
       ...(entree.justification === undefined ? {} : { justification: entree.justification }),
       ...(entree.livrableAttendu === undefined ? {} : { livrableAttendu: entree.livrableAttendu }),
+      ...(entree.aConfirmer === undefined ? {} : { aConfirmer: entree.aConfirmer }),
     })
     if (!lien.success) return err(validation(lien.error.issues[0]?.path.join('.') ?? 'lien', 'invalide'))
     if (lien.data.nature === 'livrable' && lien.data.livrableAttendu === null) return err(validation('livrableAttendu', 'requis'))

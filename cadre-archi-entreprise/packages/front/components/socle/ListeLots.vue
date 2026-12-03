@@ -36,7 +36,10 @@ onMounted(charger)
     >
       {{ t('lots.liste.vide') }}
     </p>
-    <table v-else>
+    <table
+      v-else
+      class="tableau-lisible"
+    >
       <thead>
         <tr>
           <th scope="col">
@@ -77,8 +80,4 @@ onMounted(charger)
 
 <style scoped>
 .vide { margin: 0; color: var(--texte-secondaire); }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--bordure); }
-thead th { color: var(--texte-secondaire); font-weight: 600; }
-tbody th { font-weight: 400; }
 </style>

@@ -119,7 +119,7 @@ describe('import : feuille lots (ID attribués par l\'outil)', () => {
     ])
     expect((await validerObjetImporte(deps)({ lot: l.id, cle: 'lots:3' })).ok).toBe(true)
     expect(await m.index.liensSortantsLot('INI-020-L1' as never)).toEqual([
-      { type: 'depend_de', cible: 'INI-041', nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null },
+      { type: 'depend_de', cible: 'INI-041', nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null, aConfirmer: false },
       { type: 'touche', cible: 'APP-001', nature: 'modifie' },
     ])
   })

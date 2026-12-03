@@ -7,6 +7,7 @@ import type { ElementFil } from '~/utils/menu'
 defineProps<{ titre: string; fil?: readonly ElementFil[] }>()
 const { t } = useI18n()
 const { etat, deconnecter } = useSession()
+const { basculer: pleinEcran } = usePleinEcran()
 const ouvert = ref(false)
 const conteneur = ref<HTMLElement | null>(null)
 const occupe = ref(false)
@@ -85,6 +86,27 @@ const roleLibelle = computed(() => {
       </h1>
     </div>
     <RechercheGlobale />
+    <button
+      type="button"
+      class="plein-ecran"
+      :title="t('socle.plein_ecran.entrer')"
+      :aria-label="t('socle.plein_ecran.entrer')"
+      @click="pleinEcran"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+      </svg>
+    </button>
     <BasculeTheme />
     <div
       ref="conteneur"
@@ -195,4 +217,6 @@ const roleLibelle = computed(() => {
   font-weight: 600;
   font-size: 0.875rem;
 }
+.plein-ecran { flex: none; width: 2.4rem; height: 2.4rem; font: inherit; font-size: 1.1rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); cursor: pointer; }
+.plein-ecran:hover { background: var(--surface-douce); }
 </style>

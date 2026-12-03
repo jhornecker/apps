@@ -14,6 +14,13 @@ const { recharger } = useBadges()
 const { charger: chargerExtensions } = useExtensions()
 const { theme } = useTheme()
 const ecran = useEcran()
+const { epingle } = useMenu()
+const { actif: plein, quitter: quitterPlein } = usePleinEcran()
+const surEchap = (e: KeyboardEvent): void => {
+  if (e.key === 'Escape' && plein.value) quitterPlein()
+}
+onMounted(() => document.addEventListener('keydown', surEchap))
+onBeforeUnmount(() => document.removeEventListener('keydown', surEchap))
 const nomApp = t('commun.application.nom')
 fournirChat()
 
@@ -65,16 +72,51 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
 </script>
 
 <template>
-  <div class="coque">
+  <div
+    class="coque"
+    :class="{ rail: !epingle, plein }"
+  >
     <a
       class="saut"
       href="#contenu"
     >{{ t('navigation.aller_au_contenu') }}</a>
-    <aside class="cote">
+    <aside
+      v-if="!plein"
+      class="cote"
+    >
       <AppMenu />
     </aside>
     <div class="centre">
+      <header
+        v-if="plein"
+        class="barre-plein"
+      >
+        <h1 class="titre-plein">
+          {{ titre }}
+        </h1>
+        <button
+          type="button"
+          class="quitter-plein"
+          @click="quitterPlein"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />
+          </svg>
+          {{ t('socle.plein_ecran.quitter') }}
+        </button>
+      </header>
       <AppTopbar
+        v-else
         :titre="titre"
         :fil="fil"
       />
@@ -104,6 +146,13 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
 
 <style scoped>
 .coque { display: grid; grid-template-columns: var(--menu-largeur) minmax(0, 1fr); min-height: 100vh; }
+/* Menu non épinglé : la colonne se réduit à la barre d'icônes ; le panneau de chat (calé sur --menu-largeur) suit. */
+.coque.rail { --menu-largeur: var(--menu-largeur-rail); }
+/* Plein écran : une seule colonne, le panneau de chat n'est plus décalé par le menu. */
+.coque.plein { grid-template-columns: minmax(0, 1fr); --menu-largeur: 0px; }
+.barre-plein { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.25rem; padding: 0 2rem; background: var(--surface); border-bottom: 1px solid var(--bordure); }
+.titre-plein { margin: 0; font-size: 1.1rem; }
+.quitter-plein { display: inline-flex; align-items: center; gap: 0.5rem; font: inherit; font-size: 0.9rem; padding: 0.4rem 0.85rem; color: var(--couleur-accent); background: var(--surface-douce); border: 1px solid var(--couleur-accent); border-radius: var(--rayon); cursor: pointer; }
 .cote { position: sticky; top: 0; height: 100vh; }
 .centre { display: flex; flex-direction: column; min-width: 0; }
 .zone { display: flex; flex: 1; min-width: 0; }

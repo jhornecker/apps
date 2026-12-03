@@ -1,12 +1,12 @@
 import {
   type TypeInstance,
-  CHAMPS_CAPACITE, err, champsModifiables, champsModifiablesDansEtat, estModifiable, ok, TYPES_A_COMMANDE_DEDIEE, typeDepuisId, type Objet, type ObjetId, type Result, type TypeObjet,
+  CHAMPS_CAPACITE, dureeDesLots, err, champsModifiables, champsModifiablesDansEtat, estModifiable, ok, TYPES_A_COMMANDE_DEDIEE, typeDepuisId, type Objet, type ObjetId, type Result, type TypeObjet,
 } from '@cadre/domaine'
 import { exigerCapacite, typeInstancePermis } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { contenuStable, empreinteObjet } from './empreinte.ts'
-import { synchroniserPortefeuille } from './scenarios-sync.ts'
+import { synchroniserInitiative, synchroniserPortefeuille } from './scenarios-sync.ts'
 import { charger, enEcriture, enregistrer, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
 /** Plafond du corps markdown d'un objet, en caractères. */
@@ -84,6 +84,12 @@ export const modifierObjet =
       // Un ADR décidé : le texte seulement. Un champ interdit dans cet état est refusé comme un champ hors liste blanche.
       const permisIci = new Set(champsModifiablesDansEtat(type, objet.statut))
       for (const nom of noms) if (!permisIci.has(nom)) return err(validation(nom, 'champ_non_modifiable'))
+      // La taille d'une initiative à lots ne descend pas sous la somme de leurs durées (elle peut la dépasser : reste à découper).
+      if (objet.type === 'initiative' && noms.includes('dureeTrimestres')) {
+        const minimum = dureeDesLots(objet.lots)
+        const voulu = entree.champs['dureeTrimestres']
+        if (minimum !== null && (typeof voulu !== 'number' || voulu < minimum)) return err(validation('dureeTrimestres', 'inferieure_aux_lots'))
+      }
       if (entree.empreinte !== undefined && entree.empreinte !== empreinteObjet(objet)) return err({ code: 'conflit_modification', id: objet.id })
 
       const fusion = { ...objet, ...entree.champs }
@@ -104,6 +110,8 @@ export const modifierObjet =
       if (ecrit.ok && objet.type === 'initiative' && objet.portefeuille !== null && ecrit.valeur.type === 'initiative' && ecrit.valeur.portefeuille !== objet.portefeuille) {
         await synchroniserPortefeuille(deps, utilisateur.id, objet.id, objet.portefeuille)
       }
+      // Date de démarrage ou taille : les placements des scénarios suivent.
+      if (ecrit.ok && objet.type === 'initiative' && ecrit.valeur.type === 'initiative') await synchroniserInitiative(deps, utilisateur.id, objet, ecrit.valeur)
       return ecrit
     })
   }

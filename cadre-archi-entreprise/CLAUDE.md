@@ -37,7 +37,8 @@ Cadre est un outil d'animation de la démarche d'architecture : instruire les in
 
 ```bash
 pnpm install
-pnpm dev            # api + front en local
+pnpm dev            # api + front en local (sans le service de rendu pptx/docx)
+pnpm dev:rendu      # service Python de rendu sur 127.0.0.1:8000 (pip install -r services/rendu-python/requirements.txt au préalable)
 pnpm test           # vitest sur tous les packages
 pnpm typecheck
 pnpm lint

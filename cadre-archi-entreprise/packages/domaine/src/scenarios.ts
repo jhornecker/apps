@@ -1,5 +1,5 @@
 import type { IniId, ScnId, DecisionId } from './id.ts'
-import { indexDe, periodeDe, type Placement, type Trimestre } from './consolidation.ts'
+import { indexDe, periodeDe, trimestreDe, type Placement, type Trimestre } from './consolidation.ts'
 import { statutLotImplicite, type LotInitiative } from './lots.ts'
 import type { CleLot, PlacementScenario, Scenario, StatutScenario } from './objets/scenario.ts'
 import { err, ok, type Result } from './result.ts'
@@ -13,21 +13,22 @@ export type InitiativeScenario = {
   readonly statut: string
   readonly portefeuille: string | null
   readonly dateSouhaitee: string | null
-  readonly lots: readonly Pick<LotInitiative, 'id' | 'statut' | 'titre'>[]
+  readonly dureeTrimestres?: number | null | undefined
+  readonly lots: readonly (Pick<LotInitiative, 'id' | 'statut' | 'titre'> & { readonly dureeTrimestres?: number | null | undefined })[]
 }
 
-/** Durée par défaut d'un lot placé depuis les dates souhaitées : un trimestre (la taille vient de l'extension Capacité). */
+/** Durée d'un lot sans taille propre : un trimestre. Sans lot, l'initiative (lot implicite) garde sa propre taille ; avec des lots, sa taille est leur somme. */
 export const DUREE_PAR_DEFAUT = 1
 
 // --- Lots placables (le « bac » est ce qui n'est pas encore placé) ---
 
-export type LotPlacable = { readonly cle: CleLot; readonly initiative: IniId; readonly titre: string | null; readonly statut: LotInitiative['statut']; readonly implicite: boolean }
+export type LotPlacable = { readonly cle: CleLot; readonly initiative: IniId; readonly titre: string | null; readonly statut: LotInitiative['statut']; readonly implicite: boolean; /** Taille en trimestres : celle du lot, sinon de l'initiative, sinon un trimestre. */ readonly duree: number }
 
 /** Lots (et lots implicites) d'une initiative, avec leur statut d'exécution (celui de l'étape pour le lot implicite). */
 export const lotsDeInitiative = (ini: InitiativeScenario): readonly LotPlacable[] =>
   ini.lots.length === 0
-    ? [{ cle: ini.id, initiative: ini.id, titre: null, statut: statutLotImplicite(ini.statut), implicite: true }]
-    : ini.lots.map((l) => ({ cle: l.id, initiative: ini.id, titre: l.titre, statut: l.statut, implicite: false }))
+    ? [{ cle: ini.id, initiative: ini.id, titre: null, statut: statutLotImplicite(ini.statut), implicite: true, duree: ini.dureeTrimestres ?? DUREE_PAR_DEFAUT }]
+    : ini.lots.map((l) => ({ cle: l.id, initiative: ini.id, titre: l.titre, statut: l.statut, implicite: false, duree: l.dureeTrimestres ?? DUREE_PAR_DEFAUT }))
 
 /** Un lot clos (livré ou abandonné) n'est plus à placer. */
 const clos = (statut: LotInitiative['statut']): boolean => statut === 'livre' || statut === 'abandonne'
@@ -56,15 +57,19 @@ export const placementsParLot = (scenario: Pick<Scenario, 'placements'>): Readon
 
 /**
  * Création « depuis les dates souhaitées » : chaque lot à placer du portefeuille est posé au trimestre souhaité de son initiative,
- * pour la durée par défaut. Une initiative sans date souhaitée (ou d'un format inconnu) reste au bac.
+ * pour sa taille en trimestres (à défaut un). Une initiative sans date souhaitée (ou d'un format inconnu) reste au bac.
  */
 export const placementsSouhaites = (initiatives: readonly InitiativeScenario[], portefeuille: string): readonly PlacementScenario[] => {
   const dates = new Map(initiatives.map((i) => [i.id as string, i.dateSouhaitee]))
   const placements: PlacementScenario[] = []
+  // Les lots d'une initiative se suivent à partir de sa date souhaitée, chacun pour sa durée : l'initiative garde ainsi sa durée totale.
+  const courant = new Map<string, number>()
   for (const lot of lotsDuPortefeuille(initiatives, portefeuille)) {
     const date = dates.get(lot.initiative)
     if (date === null || date === undefined || !DateSouhaitee.safeParse(date).success) continue
-    placements.push({ lot: lot.cle, debut: date, duree: DUREE_PAR_DEFAUT })
+    const debut = courant.get(lot.initiative) ?? indexDe(date)
+    placements.push({ lot: lot.cle, debut: trimestreDe(debut), duree: lot.duree })
+    courant.set(lot.initiative, debut + lot.duree)
   }
   return placements
 }
@@ -144,6 +149,33 @@ export const placementsModifiables = (statut: StatutScenario): boolean => statut
 /** Retire des placements les lots qui satisfont `retire` (pur : renvoie le même objet s'il n'y a rien à retirer). */
 export const sansPlacements = <T extends Pick<Scenario, 'placements'>>(scenario: T, retire: (lot: string) => boolean): T =>
   scenario.placements.some((p) => retire(p.lot)) ? { ...scenario, placements: scenario.placements.filter((p) => !retire(p.lot)) } : scenario
+
+/**
+ * Les lots d'une initiative viennent de changer (durée, ajout) : dans un scénario où l'initiative est placée, ses lots à placer se suivent
+ * à partir de son plus ancien placement, chacun pour sa durée ; un lot ajouté s'y place à la suite. Un scénario qui ne place aucun de ses lots
+ * est laissé tel quel (ils restent au bac), ainsi que les lots clos. Pur : renvoie le même objet quand rien ne change.
+ */
+export const recaleInitiative = <T extends Pick<Scenario, 'placements'>>(scenario: T, ini: InitiativeScenario): T => {
+  const lots = lotsDeInitiative(ini).filter((l) => !clos(l.statut))
+  const cles = new Set(lots.map((l) => l.cle as string))
+  const siens = scenario.placements.filter((p) => cles.has(p.lot))
+  if (siens.length === 0) return scenario
+  let courant = Math.min(...siens.map((p) => indexDe(p.debut)))
+  const nouveaux = lots.map((l): PlacementScenario => {
+    const p = { lot: l.cle, debut: trimestreDe(courant), duree: l.duree }
+    courant += l.duree
+    return p
+  })
+  const identique = nouveaux.length === siens.length && nouveaux.every((n) => siens.some((p) => p.lot === n.lot && p.debut === n.debut && p.duree === n.duree))
+  if (identique) return scenario
+  return { ...scenario, placements: [...scenario.placements.filter((p) => !cles.has(p.lot)), ...nouveaux] }
+}
+
+/** Décale de `delta` trimestres tous les placements de l'initiative (ses lots et son lot implicite). Pur : même objet quand rien ne bouge. */
+export const decalerInitiative = <T extends Pick<Scenario, 'placements'>>(scenario: T, initiative: IniId, delta: number): T =>
+  delta === 0 || !scenario.placements.some((p) => lotDeInitiative(p.lot, initiative))
+    ? scenario
+    : { ...scenario, placements: scenario.placements.map((p) => (lotDeInitiative(p.lot, initiative) ? { ...p, debut: trimestreDe(indexDe(p.debut) + delta) } : p)) }
 
 /** Le premier lot d'une initiative transforme son lot implicite en L1 : le placement suit (RG-LOT-02). */
 export const placementVersPremierLot = <T extends Pick<Scenario, 'placements'>>(scenario: T, initiative: IniId, premierLot: CleLot): T =>

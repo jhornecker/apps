@@ -102,7 +102,7 @@ definirEcran({ titre: t('portefeuilles.page.titre') })
         />
         <table
           v-else
-          class="liste"
+          class="tableau-lisible"
         >
           <thead>
             <tr>
@@ -226,13 +226,8 @@ definirEcran({ titre: t('portefeuilles.page.titre') })
 .portefeuilles { display: grid; gap: 1.25rem; max-width: 56rem; }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
 .alerte { margin: 0.75rem 0 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
-.liste { width: 100%; border-collapse: collapse; }
-.liste th, .liste td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--bordure); }
 .formulaire { display: grid; gap: 0.75rem; max-width: 28rem; }
 .formulaire label { display: grid; gap: 0.25rem; }
-.formulaire input { font: inherit; padding: 0.4rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
+.formulaire input { font: inherit; padding: 0.4rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon); }
 .actions { display: flex; gap: 0.75rem; }
-.bouton { font: inherit; font-size: 0.9375rem; font-weight: 500; padding: 0.45rem 0.75rem; cursor: pointer; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
-.bouton:disabled { opacity: 0.55; cursor: default; }
-.bouton.principal { background: var(--couleur-accent); color: var(--couleur-sur-accent); border-color: var(--couleur-accent); }
 </style>

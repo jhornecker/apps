@@ -1,0 +1,37 @@
+.page[data-v-7084b118] { display: grid; gap: 1rem; }
+.entete[data-v-7084b118] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 2rem; }
+.groupe[data-v-7084b118] { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.groupe.actions[data-v-7084b118] { margin-left: auto; }
+.defile[data-v-7084b118] { overflow-x: auto; }
+.note[data-v-7084b118] { margin: 0px; color: var(--texte-secondaire); font-size: 0.875rem; }
+.alerte[data-v-7084b118] { margin: 0px; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
+.dialogue[data-v-7084b118] { padding: 0.9rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
+.dialogue label[data-v-7084b118] { display: grid; gap: 0.25rem; flex: 1 1 18rem; }
+.dialogue input[data-v-7084b118] { font: inherit; padding: 0.45rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
+.legende-metro[data-v-7084b118] { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem 1.25rem; font-size: 0.875rem; }
+.portefeuilles[data-v-7084b118] { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; list-style: none; margin: 0px; padding: 0px; }
+.portefeuilles li[data-v-7084b118] { display: inline-flex; align-items: center; gap: 0.4rem; }
+.trait[data-v-7084b118] { --p: var(--portefeuille-0); display: inline-block; width: 1.4rem; height: 0.35rem; border-radius: 999px; background: var(--p); }
+.trait.portefeuille--1[data-v-7084b118] { --p: var(--portefeuille-1); }
+.trait.portefeuille--2[data-v-7084b118] { --p: var(--portefeuille-2); }
+.trait.portefeuille--3[data-v-7084b118] { --p: var(--portefeuille-3); }
+.trait.portefeuille--4[data-v-7084b118] { --p: var(--portefeuille-4); }
+.trait.portefeuille--5[data-v-7084b118] { --p: var(--portefeuille-5); }
+.trait.portefeuille--6[data-v-7084b118] { --p: var(--portefeuille-6); }
+.trait.rouge[data-v-7084b118] { background: var(--statut-ecart); }
+.trait.vert[data-v-7084b118] { background: repeating-linear-gradient(to right, var(--statut-conforme) 0, var(--statut-conforme) 0.3rem, transparent 0.3rem, transparent 0.45rem); }
+.cercle[data-v-7084b118] { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 2px dotted var(--statut-ecart); }
+.masquees[data-v-7084b118] { margin: 0px; color: var(--texte-secondaire); }
+.legendes[data-v-7084b118] { display: grid; gap: 0.6rem; padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--bordure); }
+.legendes[data-v-7084b118] .legende { padding: 0px; margin: 0px; border-bottom: 0px; }
+.legende-metro[data-v-7084b118] { padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--bordure); }
+.reperes[data-v-7084b118] { display: flex; flex-wrap: wrap; gap: 0.25rem 1.2rem; list-style: none; margin: 0px; padding: 0px; font-size: 0.8125rem; color: var(--texte-secondaire); }
+.reperes li[data-v-7084b118] { display: inline-flex; align-items: center; gap: 0.35rem; }
+.badge-legende[data-v-7084b118] { color: var(--statut-ecart); }
+.losange[data-v-7084b118] { --pc: var(--texte); display: inline-block; width: 0.6rem; height: 0.6rem; transform: rotate(45deg); border: 1.5px solid var(--pc); }
+.losange.porte-a[data-v-7084b118] { --pc: var(--couleur-accent); }
+.losange.porte-b[data-v-7084b118] { --pc: var(--statut-derogation); }
+.losange.plein[data-v-7084b118] { background: var(--pc); }
+.losange.vide[data-v-7084b118] { background: var(--surface); }
+.trait-ici[data-v-7084b118] { display: inline-block; height: 0.9rem; border-left: 1px dashed var(--statut-ecart); }
+.sr-only[data-v-7084b118] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

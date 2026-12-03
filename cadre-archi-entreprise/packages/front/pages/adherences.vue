@@ -2,10 +2,11 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BandeauAdherences from '~/components/adherences/BandeauAdherences.vue'
+import FiltresAccordeon from '~/components/socle/FiltresAccordeon.vue'
 import FiltresAdherences from '~/components/adherences/FiltresAdherences.vue'
 import MatriceAdherences from '~/components/adherences/MatriceAdherences.vue'
 import PanneauAdherence from '~/components/adherences/PanneauAdherence.vue'
-import { adherenceEntre, FILTRES_VIDES, matriceAffichable, unites, type Filtres, type MatriceAdherencesApi, type Mode } from '~/utils/adherences'
+import { adherenceEntre, FILTRES_VIDES, matriceAffichable, nombreConflitsPriorite, unites, type Filtres, type MatriceAdherencesApi, type Mode } from '~/utils/adherences'
 
 /**
  * Matrice des adhérences (spec-roadmap › Écran : matrice des adhérences) : le pendant de la matrice des gaps. Initiatives en lignes et
@@ -54,7 +55,12 @@ watch([portefeuilles, origines, statuts, priorites], () => {
   void charger()
 })
 
+/** Filtres actifs (ce que dit le compteur de l'accordéon) : chaque case cochée et chaque réglage d'affichage posé. */
+const nbFiltres = computed(
+  () => portefeuilles.value.length + origines.value.length + statuts.value.length + priorites.value.length + (filtres.value.de === '' ? 0 : 1) + (filtres.value.a === '' ? 0 : 1) + (filtres.value.seuil > (matrice.value?.seuil ?? 0) ? 1 : 0) + (filtres.value.nonQualifieesSeulement ? 1 : 0),
+)
 const lignes = computed(() => (matrice.value === undefined ? [] : unites(matrice.value, mode.value, filtres.value)))
+const conflitsPriorite = computed(() => (matrice.value === undefined ? 0 : nombreConflitsPriorite(matrice.value)))
 const affichable = computed(() => matrice.value !== undefined && matriceAffichable(matrice.value))
 const paire = computed(() => (selection.value === null || matrice.value === undefined ? undefined : adherenceEntre(matrice.value, selection.value.a, selection.value.b)))
 const choisir = (ligne: { id: string; initiative: string }, colonne: { id: string; initiative: string }): void => {
@@ -78,8 +84,22 @@ const apresChangement = async (): Promise<void> => {
     <header class="entete">
       <h1>{{ t('adherences.titre') }}</h1>
       <p>{{ t('adherences.sous_titre') }}</p>
+      <button
+        type="button"
+        class="compteur"
+        :aria-pressed="filtres.nonQualifieesSeulement"
+        @click="filtres = { ...filtres, nonQualifieesSeulement: !filtres.nonQualifieesSeulement }"
+      >
+        {{ t('adherences.a_traiter', { n: matrice.bandeau.nonQualifiees }) }}
+      </button>
+      <Pill
+        v-if="conflitsPriorite > 0"
+        class="conflits"
+        couleur="ecart"
+        :libelle="t('adherences.conflits_priorite', { n: conflitsPriorite })"
+      />
     </header>
-    <Carte>
+    <FiltresAccordeon :nombre="nbFiltres">
       <FiltresAdherences
         v-model:portefeuilles="portefeuilles"
         v-model:origines="origines"
@@ -92,7 +112,7 @@ const apresChangement = async (): Promise<void> => {
         :choix-statuts="STATUTS"
         :seuil="matrice.seuil"
       />
-    </Carte>
+    </FiltresAccordeon>
     <div class="corps">
       <Carte>
         <EtatVide
@@ -127,17 +147,7 @@ const apresChangement = async (): Promise<void> => {
       </Carte>
       <aside class="lateral">
         <BandeauAdherences :bandeau="matrice.bandeau" />
-        <PanneauAdherence
-          v-if="selection"
-          :matrice="matrice"
-          :a="selection.a"
-          :b="selection.b"
-          :adherence="paire"
-          @ferme="selection = null"
-          @change="apresChangement"
-        />
         <Carte
-          v-else
           :titre="t('adherences.assistant')"
         >
           <p class="discret">
@@ -149,6 +159,15 @@ const apresChangement = async (): Promise<void> => {
         </Carte>
       </aside>
     </div>
+    <PanneauAdherence
+      v-if="selection"
+      :matrice="matrice"
+      :a="selection.a"
+      :b="selection.b"
+      :adherence="paire"
+      @ferme="selection = null"
+      @change="apresChangement"
+    />
   </div>
 </template>
 
@@ -158,6 +177,9 @@ const apresChangement = async (): Promise<void> => {
 .entete p { margin: 0.2rem 0 0; color: var(--texte-secondaire); }
 .corps { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1.25rem; align-items: start; }
 .lateral { display: grid; gap: 1.25rem; }
+.conflits { margin-left: 0.5rem; }
+.compteur { margin-top: 0.5rem; padding: 0.25rem 0.8rem; border-radius: 999px; border: 1px solid var(--statut-attente); background: var(--surface); color: var(--texte); cursor: pointer; font: inherit; }
+.compteur[aria-pressed='true'] { background: var(--statut-attente); color: var(--couleur-sur-accent); }
 .discret { color: var(--texte-secondaire); margin: 0 0 0.5rem; }
 @media (max-width: 70rem) { .corps { grid-template-columns: minmax(0, 1fr); } }
 </style>

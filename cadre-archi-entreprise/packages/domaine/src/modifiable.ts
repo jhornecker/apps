@@ -10,7 +10,7 @@ import type { TypeObjet } from './id.ts'
 export const CHAMPS_CAPACITE = ['taille', 'chargeJh', 'confiance', 'accompagnementPct'] as const
 
 export const CHAMPS_MODIFIABLES = {
-  initiative: ['titre', 'tags', 'categorie', 'sponsor', 'porteur', 'echeance', 'portefeuille', 'origine', 'dateSouhaitee', 'valeur', 'corps', ...CHAMPS_CAPACITE],
+  initiative: ['titre', 'tags', 'categorie', 'sponsor', 'porteur', 'echeance', 'portefeuille', 'origine', 'dateSouhaitee', 'dureeTrimestres', 'valeur', 'corps', ...CHAMPS_CAPACITE],
   decision: ['titre', 'decideur', 'typeInstance', 'portefeuille', 'tags', 'corps'],
   gap: ['titre', 'priorite', 'etatActuel', 'etatCible', 'tags', 'corps'],
   enjeu: ['titre', 'origine', 'porteur', 'indicateur', 'horizon', 'tags', 'corps'],

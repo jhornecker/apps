@@ -13,11 +13,11 @@ import { couleurAlerte, couleurEtat, couleurStatutLot, dependances, estCibleLot,
 
 const i18n = creerI18n()
 const lot = (n: number, statut: string, surcharge: object = {}) => ({
-  id: `INI-001-L${String(n)}`, titre: `Lot ${String(n)}`, statut, livrables: null, liens: [], statutsAtteignables: statut === 'a_planifier' ? ['planifie', 'abandonne'] : statut === 'en_cours' ? ['livre', 'abandonne'] : [],
+  id: `INI-001-L${String(n)}`, titre: `Lot ${String(n)}`, statut, livrables: null, dureeTrimestres: null, liens: [], statutsAtteignables: statut === 'a_planifier' ? ['planifie', 'abandonne'] : statut === 'en_cours' ? ['livre', 'abandonne'] : [],
   supprimable: statut === 'a_planifier' || statut === 'abandonne', alertes: [], periode: null, ...surcharge,
 })
 const donnees = (surcharge: Partial<LotsInitiativeApi> = {}): LotsInitiativeApi => ({
-  initiative: 'INI-001', etape: 'en_instruction', modifiable: true,
+  initiative: 'INI-001', etape: 'en_instruction', modifiable: true, demarrage: null, dureeTrimestres: null, minimum: 3, reste: 0,
   lots: [lot(1, 'livre'), lot(2, 'en_cours', { liens: [{ type: 'depend_de', cible: 'INI-041-L1', nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null }, { type: 'touche', cible: 'APP-003', nature: 'modifie' }] }), lot(3, 'a_planifier')],
   consolidation: {
     lots: [], implicite: false, periode: null, avancement: { livres: 1, total: 3 }, etat: 'en_cours', alerte: null,
@@ -85,7 +85,7 @@ describe('OngletLots', () => {
     for (const [n, f] of Object.entries({ computed, onMounted, watch, ref })) vi.stubGlobal(n, f)
   })
   afterEach(() => { vi.unstubAllGlobals() })
-  const monter = () => mount(OngletLots, { props: { id: 'INI-001' }, global: { plugins: [i18n], components: { Carte, Pill }, stubs: { IdLink: { props: ['id'], template: '<a class="id">{{ id }}</a>' }, Chargement: true, Erreur: true, ReferenceRecherche: true, SectionDependances: true } } })
+  const monter = () => mount(OngletLots, { props: { id: 'INI-001' }, global: { plugins: [i18n], components: { Carte, Pill }, stubs: { IdLink: { props: ['id'], template: '<a class="id">{{ id }}</a>' }, Chargement: true, Erreur: true, ReferenceRecherche: true } } })
 
   it('affiche la consolidation calculée : étape, état, avancement, période vide, alerte', async () => {
     const w = monter()
@@ -100,15 +100,48 @@ describe('OngletLots', () => {
     expect(texte).toContain('Aucune alerte')
     expect(w.find('progress').attributes('value')).toBe('1')
   })
-  it('un tableau des lots avec statut, dépendances (initiative en lien, lot en code) et application touchée', async () => {
+  it('une carte par lot avec son statut, ses dépendances et la colonne « requis par »', async () => {
+    lire.mockImplementation(async (chemin: string) => (chemin.endsWith('/dependances')
+      ? { initiative: 'INI-001', modifiable: true, noeuds: [{ noeud: 'INI-001-L2', genre: 'lot', titre: 'Lot 2', statut: 'en_cours', dependDe: [], requisPar: [{ source: 'INI-050-L1' }] }] }
+      : donnees()))
     const w = monter()
     await flushPromises()
-    const lignes = w.findAll('tbody tr')
-    expect(lignes).toHaveLength(3)
-    expect(lignes[1]?.text()).toContain('INI-001-L2')
-    expect(lignes[1]?.text()).toContain('INI-041-L1')
-    expect(lignes[1]?.text()).toContain('Bloquante')
-    expect(lignes[1]?.find('a.id').text()).toBe('APP-003')
+    const cartes = w.findAll('li.carte')
+    expect(cartes).toHaveLength(3)
+    expect(cartes[1]?.text()).toContain('Lot 2')
+    expect(cartes[1]?.text()).toContain('Dépend de')
+    expect(cartes[1]?.text()).toContain('INI-041-L1')
+    expect(cartes[1]?.text()).toContain('Bloquante')
+    expect(cartes[1]?.text()).toContain('Requis par')
+    expect(cartes[1]?.text()).toContain('INI-050-L1')
+  })
+  it('livrables : cinq visibles, « + N autres » ouvre la liste complète', async () => {
+    lire.mockResolvedValue(donnees({ lots: [lot(1, 'a_planifier', { livrables: 'A\nB\nC\nD\nE\nF\nG' })] }))
+    const w = monter()
+    await flushPromises()
+    expect(w.findAll('li.carte .livrables li')).toHaveLength(5)
+    const autres = w.findAll('button').find((b) => b.text() === '+ 2 autres')
+    await autres?.trigger('click')
+    expect(w.find('[role="dialog"]').text()).toContain('G')
+  })
+  it('alertes : avertissement cliquable qui ouvre le détail', async () => {
+    lire.mockResolvedValue(donnees({ lots: [lot(1, 'en_cours', { alertes: ['lot_en_cours_avant_porte_b'], alertesDependances: [{ code: 'prerequis_non_tenu', niveau: 'rouge', cible: 'INI-006-L1', classeePar: null }] })] }))
+    const w = monter()
+    await flushPromises()
+    const bouton = w.find('li.carte .alerte')
+    expect(bouton.exists()).toBe(true)
+    await bouton.trigger('click')
+    const dialogue = w.find('[role="dialog"]').text()
+    expect(dialogue).toContain('En cours avant la porte B')
+    expect(dialogue).toContain('Prérequis non tenu')
+    expect(dialogue).toContain('INI-006-L1')
+  })
+  it('« + » d\'une carte : ajoute une dépendance directement, sans passer par la modification', async () => {
+    const w = monter()
+    await flushPromises()
+    await w.findAll('li.carte')[1]?.find('button.plus').trigger('click')
+    expect(w.text()).toContain('Dépend de · INI-001-L2')
+    expect(w.find('form.rapide').exists()).toBe(true)
   })
   it('affiche la période consolidée et celle de chaque lot quand un scénario les place', async () => {
     lire.mockResolvedValue(donnees({
@@ -121,12 +154,12 @@ describe('OngletLots', () => {
     expect(w.text()).toContain('Alerte rouge')
     expect(w.text()).toContain('Non démarrée')
   })
-  it('lot implicite : message et aucun tableau', async () => {
+  it('lot implicite : message et aucune carte', async () => {
     lire.mockResolvedValue(donnees({ lots: [], consolidation: { lots: [], implicite: true, periode: null, avancement: { livres: 0, total: 1 }, etat: 'non_demarree', alerte: null } }))
     const w = monter()
     await flushPromises()
     expect(w.text()).toMatch(/lot implicite/i)
-    expect(w.find('table').exists()).toBe(false)
+    expect(w.find('li.carte').exists()).toBe(false)
     expect(w.text()).toContain('transforme')
   })
   it('ne propose ni ajout, ni modification, ni suppression en lecture seule', async () => {
@@ -134,38 +167,38 @@ describe('OngletLots', () => {
     const w = monter()
     await flushPromises()
     expect(w.find('button.plus').exists()).toBe(false)
-    expect(w.findAll('tbody button').filter((b) => ['Modifier', 'Supprimer'].includes(b.text()))).toHaveLength(0)
-    expect(w.text()).not.toContain('Actions')
+    expect(w.findAll('li.carte .geste')).toHaveLength(0)
+    expect(w.findAll('li.carte button.plus')).toHaveLength(0)
   })
   it('fait avancer un lot par sa pastille (seuls les statuts atteignables) et relit', async () => {
     const w = monter()
     await flushPromises()
-    const declencheur = w.findAll('tbody tr')[2]?.find('button')
+    const declencheur = w.findAll('li.carte')[2]?.find('header button:not(.geste)')
     await declencheur?.trigger('click')
     const choix = w.findAll('[role="menuitem"], [role="option"], li button').filter((b) => b.text() === 'Planifié')
     expect(choix.length).toBeGreaterThan(0)
     await choix[0]?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/changerStatutLot', 'POST', { lot: 'INI-001-L3', vers: 'planifie' })
-    expect(lire).toHaveBeenCalledTimes(2)
+    expect(lire).toHaveBeenCalledTimes(4)
   })
-  it('affiche l\'erreur du serveur sans perdre le tableau (transition refusée)', async () => {
+  it('affiche l\'erreur du serveur sans perdre les cartes (transition refusée)', async () => {
     ecrire.mockRejectedValueOnce({ data: { erreur: { code: 'transition_lot_interdite' } }, statusCode: 422 })
     const w = monter()
     await flushPromises()
-    const declencheur = w.findAll('tbody tr')[2]?.find('button')
+    const declencheur = w.findAll('li.carte')[2]?.find('header button:not(.geste)')
     await declencheur?.trigger('click')
     await w.findAll('[role="menuitem"], [role="option"], li button').find((b) => b.text() === 'Planifié')?.trigger('click')
     await flushPromises()
     expect(w.find('[role="alert"]').exists()).toBe(true)
-    expect(w.findAll('tbody tr')).toHaveLength(3)
+    expect(w.findAll('li.carte')).toHaveLength(3)
   })
   it('supprime un lot après confirmation seulement', async () => {
     const confirm = vi.fn(() => false)
     vi.stubGlobal('confirm', confirm)
     const w = monter()
     await flushPromises()
-    const supprimer = w.findAll('tbody tr')[2]?.findAll('button').find((b) => b.text() === 'Supprimer')
+    const supprimer = w.findAll('li.carte')[2]?.find('button.geste[title="Supprimer"]')
     await supprimer?.trigger('click')
     expect(ecrire).not.toHaveBeenCalled()
     confirm.mockReturnValue(true)
@@ -201,11 +234,11 @@ describe('FormulaireLot', () => {
     await w.find('textarea').setValue('Parcours')
     await w.find('form').trigger('submit')
     await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/ajouterLot', 'POST', { initiative: 'INI-001', titre: 'Souscription', livrables: 'Parcours', liens: [] })
+    expect(ecrire).toHaveBeenCalledWith('commandes/ajouterLot', 'POST', { initiative: 'INI-001', titre: 'Souscription', livrables: 'Parcours', dureeTrimestres: null, liens: [] })
     expect(w.emitted('fait')).toHaveLength(1)
   })
   it('ajoute une dépendance vers un lot d\'une autre initiative (le lot lui-même n\'est pas proposé)', async () => {
-    const w = monter({ lot: { id: 'INI-001-L2', titre: 'Lui-même', statut: 'a_planifier', livrables: null, liens: [], statutsAtteignables: [], supprimable: true, alertes: [], periode: null } })
+    const w = monter({ lot: { id: 'INI-001-L2', titre: 'Lui-même', statut: 'a_planifier', livrables: null, dureeTrimestres: null, liens: [], statutsAtteignables: [], supprimable: true, alertes: [], periode: null } })
     await w.find('input.recherche').setValue('INI-041')
     await flushPromises()
     expect(lire).toHaveBeenCalledWith('lots?initiative=INI-041')
