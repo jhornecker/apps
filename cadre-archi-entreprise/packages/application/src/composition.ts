@@ -39,6 +39,7 @@ import { definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retire
 import { comparerCapacite, lireCapacite, lireParametresCapacite } from './requetes/capacite.ts'
 import { lireBudgetInitiative } from './requetes/budget-initiative.ts'
 import { lireBudgetRoadmap } from './requetes/budget-roadmap.ts'
+import { lireBudgetBrouillon } from './requetes/budget-capacite-brouillon.ts'
 import { lireLissage } from './requetes/lissage.ts'
 import { lireTransverse } from './requetes/transverse.ts'
 import { lireCapacitaireRoadmap, lireCapacitaireSquads } from './requetes/capacitaire.ts'
@@ -176,6 +177,7 @@ const composerBase = (deps: DepsApplication) => {
     lireCapacite: lireCapacite(deps),
     lireBudgetInitiative: lireBudgetInitiative(deps),
     lireBudgetRoadmap: lireBudgetRoadmap(deps),
+    lireBudgetBrouillon: lireBudgetBrouillon(deps),
     comparerCapacite: comparerCapacite(deps),
     definirChargeInitiative: definirChargeInitiative(deps),
     definirChargeLot: definirChargeLot(deps),

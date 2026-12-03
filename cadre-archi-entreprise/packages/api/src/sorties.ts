@@ -705,3 +705,27 @@ export const SortieBudgetRoadmap = z.object({
     initiatives: z.array(SortieLigneBudgetInitiative), nonChiffrees: z.number().int(),
   })),
 }) satisfies z.ZodType<BudgetRoadmapVue>
+
+// Budget et capacité sur le brouillon de roadmap (UX-E03-F05) : le calcul du brouillon (mêmes formes que F03 et F04) et ses écarts avec la roadmap en vigueur.
+const SortieEcartLigneBudget = z.object({ montant: z.number(), depassement: z.number().nullable() })
+export const SortieBudgetBrouillon = z.object({
+  nom: z.string(),
+  budget: z.object({
+    brouillon: SortieBudgetRoadmap,
+    ecarts: z.object({
+      global: z.object({ capex: SortieEcartLigneBudget, opex: SortieEcartLigneBudget, total: z.number() }),
+      portefeuilles: z.array(z.object({ portefeuille: z.string(), capex: SortieEcartLigneBudget, opex: SortieEcartLigneBudget })),
+      modifie: z.boolean(),
+    }),
+  }),
+  capacite: z.object({
+    brouillon: SortieVueCapacitaire,
+    ecarts: z.object({
+      portefeuilles: z.array(z.object({
+        portefeuille: z.string(), trimestresAuDessus: z.number().int(), suiteAuDessus: z.number().int(), besoinSoutenu: z.number(), pic: z.number(),
+        verdictVigueur: VerdictVueCapacitaireSortie, verdictBrouillon: VerdictVueCapacitaireSortie, verdictChange: z.boolean(),
+      })),
+      modifie: z.boolean(),
+    }),
+  }).nullable(),
+}).nullable()

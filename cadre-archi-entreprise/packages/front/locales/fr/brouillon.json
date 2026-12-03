@@ -106,5 +106,23 @@
     "brouillon": "Brouillon",
     "selecteur": "Roadmap utilisée pour le calcul",
     "annulee": "annulée dans le brouillon"
+  },
+  "budget": {
+    "titre": "Budget et capacité du brouillon",
+    "aide": "Recalculés à chaque geste sur les placements du brouillon, comparés à la roadmap en vigueur. Aide à la décision : rien n'est appliqué ni écrit, l'arbitrage reste de modifier la roadmap.",
+    "erreur_titre": "Budget du brouillon indisponible",
+    "erreur_texte": "Le budget et la capacité du brouillon n'ont pas pu être calculés.",
+    "vide": "Aucun budget à montrer pour ce brouillon.",
+    "ecarts_titre": "Écarts de budget avec la roadmap en vigueur",
+    "aucun_ecart": "Le brouillon ne change aucun montant.",
+    "capex": "capex",
+    "opex": "opex",
+    "ligne_depasse": "{ligne} {portefeuille} : dépassement {valeur} ({variation})",
+    "ligne_dans": "{ligne} {portefeuille} : dans l'enveloppe ({valeur}, {variation})",
+    "ligne_montant": "{ligne} {portefeuille} : {valeur} ({variation})",
+    "capacite_titre": "Écarts de capacité avec la roadmap en vigueur",
+    "capacite_aucun_ecart": "Le brouillon ne change ni les trimestres au-dessus de l'enveloppe ni les verdicts.",
+    "capacite_ligne": "{portefeuille} : {n} trimestre au-dessus de l'enveloppe ({variation}) | {portefeuille} : {n} trimestres au-dessus de l'enveloppe ({variation})",
+    "verdict_change": "— verdict : {avant} → {apres}"
   }
 }

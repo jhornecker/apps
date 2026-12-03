@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { budgetDe, montantCourt, type BudgetRoadmapApi } from '~/utils/budget-roadmap'
+import { budgetDe, type BudgetRoadmapApi } from '~/utils/budget-roadmap'
+import { formaterMontant } from '~/utils/budget'
 
 /**
  * Lignes sous le planning (maquettes 21 et 22) : capex, opex et, pour toute la roadmap, revex par trimestre. À placer dans le slot `pied`
@@ -23,7 +24,7 @@ const lignes = computed<Ligne[]>(() => {
   if (props.portefeuille === undefined) liste.push({ cle: 'revex', libelle: t('budget.roadmap.lignes.revex'), valeurs: b.global.revexParTrimestre.map((x) => x.montant) })
   return liste
 })
-const texte = (v: number | null): string => (v === null || v === 0 ? t('budget.roadmap.lignes.aucun') : montantCourt(v, props.budget.devise))
+const texte = (v: number | null): string => (v === null || v === 0 ? t('budget.roadmap.lignes.aucun') : formaterMontant(v, props.budget.devise))
 </script>
 
 <template>

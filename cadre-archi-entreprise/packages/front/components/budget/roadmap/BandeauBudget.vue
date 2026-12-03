@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { budgetDe, montantCourt, pourcentEntier, type BudgetRoadmapApi } from '~/utils/budget-roadmap'
+import { budgetDe, type BudgetRoadmapApi } from '~/utils/budget-roadmap'
+import { formaterMontant, pourcentEntier } from '~/utils/budget'
 
 /**
  * Bandeau récapitulatif du budget (maquettes 21 et 22), en haut de la roadmap et de la page d'un portefeuille. Sans `portefeuille` :
@@ -12,7 +13,7 @@ const props = defineProps<{ budget: BudgetRoadmapApi; portefeuille?: string | un
 const { t, n } = useI18n()
 
 type Case = { cle: string; titre: string; valeur: string; note: string; ton: 'alerte' | 'ok' | 'neutre' }
-const m = (v: number): string => montantCourt(v, props.budget.devise)
+const m = (v: number): string => formaterMontant(v, props.budget.devise)
 const exercice = computed(() => t('budget.roadmap.exercice', { annee: props.budget.exercice }))
 const charge = (v: number | null): string => (v === null ? '' : t('budget.roadmap.charge_unite', { n: n(v) }))
 const enveloppe = (env: number | null, part: number | null): string =>

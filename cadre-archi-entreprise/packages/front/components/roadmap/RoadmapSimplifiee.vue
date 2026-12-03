@@ -7,7 +7,8 @@ import GrilleTemps from '~/components/planification/GrilleTemps.vue'
 import PastillePriorite from '~/components/socle/PastillePriorite.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { teinteOrigine } from '~/utils/parametrage'
-import { budgetDe, ligneDe, montantCourt, type BudgetRoadmapApi } from '~/utils/budget-roadmap'
+import { budgetDe, ligneDe, type BudgetRoadmapApi } from '~/utils/budget-roadmap'
+import { formaterMontant } from '~/utils/budget'
 import { dateIsoVersDate } from '~/utils/dates'
 import { placeDansFenetre } from '~/utils/planification'
 import { couleurEtatRoadmapBarre, pourcentMois, rangeesDesBandes, type BarreRoadmapApi, type BandeRoadmapApi, type VueRoadmapApi } from '~/utils/roadmap'
@@ -31,7 +32,7 @@ const decalage = computed(() => (props.budget !== undefined && props.sansEntetes
 const bulle = (initiative: string): { texte: string; aria: string; estime: boolean } | null => {
   const l = ligneDe(props.budget, initiative)
   if (l?.capex === null || l === undefined) return null
-  const capex = montantCourt(l.capex, props.budget?.devise)
+  const capex = formaterMontant(l.capex, props.budget?.devise)
   if (l.chargeJh === null) return { texte: capex, aria: t('budget.roadmap.bulle.capex_seul_aria', { capex }), estime: l.estime }
   const charge = t('budget.roadmap.charge_unite', { n: n(l.chargeJh) })
   return { texte: `${capex} · ${charge}`, aria: t('budget.roadmap.bulle.capex_charge_aria', { capex, charge }), estime: l.estime }

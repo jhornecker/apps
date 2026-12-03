@@ -1,6 +1,6 @@
 import {
   DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, ParametragePortefeuillesMemoire,
-  JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, type Utilisateur,
+  JournalEnvoisMemoire, DepotBrouillonRoadmapMemoire, NotificationMemoire, ParametrageNotificationsMemoire, type Utilisateur,
 } from '@cadre/application'
 import { LecteurXlsx, FabriqueGabaritsXlsx, EcrivainXlsx } from '@cadre/adaptateur-xlsx'
 import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
@@ -21,7 +21,7 @@ const demarrer = async (extensions: readonly Extension[]) => {
       depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(),
       tailleMaxDocument: 1024, preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(), ecrivain: new EcrivainXlsx(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
-      portefeuilles: pf, ecrivainPortefeuilles: pf, extensions,
+      portefeuilles: pf, ecrivainPortefeuilles: pf, extensions, brouillonRoadmap: new DepotBrouillonRoadmapMemoire(),
     },
   })
   const post = (corps: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url: '/commandes/definirParametrageBudget', headers: auth(qui), payload: corps as object })
@@ -66,6 +66,29 @@ describe('API Budget : roadmap (F03)', () => {
   it('extension inactive : 422, aucune trace', async () => {
     const h = await demarrer(['architecture'])
     expect((await h.get('/budget/roadmap')).json()).toMatchObject({ erreur: { code: 'extension_inactive' } })
+  })
+})
+
+describe('API Budget : budget sur le brouillon (F05)', () => {
+  it('sans brouillon : null ; avec brouillon : le budget du brouillon et ses écarts', async () => {
+    const h = await demarrer(['architecture', 'budget'])
+    await h.post({ budget: {}, portefeuilles: [{ code: 'digital', enveloppes: [{ exercice: 2027, capex: 100_000 }] }] })
+    await h.cmd('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital' })
+    await h.cmd('renseignerValeur', { id: 'INI-001', valeur: { cout: { build: 400_000, runAnnuel: 0, devise: 'EUR' } } })
+    const s = (await h.cmd('creerScenario', { portefeuille: 'digital', titre: 'A' })).json().id as string
+    await h.cmd('placerLot', { id: s, lot: 'INI-001', debut: '2027-T1', duree: 2 })
+    await h.cmd('changerStatutScenario', { id: s, vers: 'soumis' })
+    expect((await h.get('/budget/roadmap/brouillon?annee=2027', 'lecteur')).json()).toBeNull()
+    await h.cmd('creerBrouillonRoadmap', { nom: 'Codir' })
+    await h.cmd('modifierEcartBrouillon', { initiative: 'INI-001', annulee: true })
+    const r = await h.get('/budget/roadmap/brouillon?annee=2027', 'lecteur')
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({ nom: 'Codir', budget: { brouillon: { global: { capex: 0 } } }, capacite: null })
+    expect((await h.get('/budget/roadmap/brouillon?exercice=1')).statusCode).toBe(400)
+  })
+  it('extension inactive : 422, aucune trace', async () => {
+    const h = await demarrer(['architecture'])
+    expect((await h.get('/budget/roadmap/brouillon')).json()).toMatchObject({ erreur: { code: 'extension_inactive' } })
   })
 })
 

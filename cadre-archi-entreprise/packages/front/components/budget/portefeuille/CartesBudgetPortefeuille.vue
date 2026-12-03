@@ -2,7 +2,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
-import { budgetDe, largeurJauge, montantCourt, pourcentEntier, type BudgetRoadmapApi } from '~/utils/budget-roadmap'
+import { budgetDe, largeurJauge, type BudgetRoadmapApi } from '~/utils/budget-roadmap'
+import { formaterMontant, pourcentEntier } from '~/utils/budget'
 
 /**
  * Cartes du budget d'un portefeuille (maquette 22) : capex et opex avec leur jauge et leur dépassement, revex « non réparti » (coût de
@@ -12,7 +13,7 @@ import { budgetDe, largeurJauge, montantCourt, pourcentEntier, type BudgetRoadma
 const props = defineProps<{ budget: BudgetRoadmapApi; portefeuille: string }>()
 const { t, n } = useI18n()
 const p = computed(() => budgetDe(props.budget, props.portefeuille))
-const m = (v: number): string => montantCourt(v, props.budget.devise)
+const m = (v: number): string => formaterMontant(v, props.budget.devise)
 
 type Jauge = { cle: 'capex' | 'opex'; titre: string; valeur: string; enveloppe: string | null; largeur: number; depasse: boolean; note: string | null }
 const jauge = (cle: 'capex' | 'opex'): Jauge | null => {
