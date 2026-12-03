@@ -6,11 +6,14 @@ import LegendeOrigines from '~/components/planification/LegendeOrigines.vue'
 import InterrupteurVue from '~/components/planification/InterrupteurVue.vue'
 import CapaciteRoadmap from '~/components/capacite/CapaciteRoadmap.vue'
 import VueCapacitaireTrimestre from '~/components/capacite/VueCapacitaireTrimestre.vue'
+import BandeauBudget from '~/components/budget/roadmap/BandeauBudget.vue'
+import SelecteurExercice from '~/components/budget/roadmap/SelecteurExercice.vue'
 import BarreComposition from '~/components/roadmap/BarreComposition.vue'
 import CorrespondancesRoadmap from '~/components/roadmap/CorrespondancesRoadmap.vue'
 import RoadmapDependances from '~/components/roadmap/RoadmapDependances.vue'
 import RoadmapSimplifiee from '~/components/roadmap/RoadmapSimplifiee.vue'
 import { lireErreurApi } from '~/utils/actions'
+import type { BudgetRoadmapApi } from '~/utils/budget-roadmap'
 import type { VueCapacitaireRoadmapApi } from '~/utils/capacitaire'
 import type { VueCapacitaireTrimestreApi } from '~/utils/capacite-trimestre'
 import { partiesTrimestre, type InsightApi } from '~/utils/planification'
@@ -34,6 +37,7 @@ const { parametrage, charger: chargerParametrage, libelle } = useParametrage()
 const capaciteActive = computed(() => extensionActive('capacite'))
 /** Bascule Planning / Capacité (UX-E03-F04) : exige les extensions Capacité et Budget ; sinon aucune trace à l'écran. */
 const basculeCapacite = computed(() => capaciteActive.value && extensionActive('budget'))
+const budgetActif = computed(() => extensionActive('budget'))
 
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const vue = ref<VueRoadmapApi | undefined>(undefined)
@@ -132,6 +136,42 @@ watch([vueEcran, capaciteActive, basculeCapacite], () => {
   else void chargerCapacitaire()
 })
 
+/**
+ * Budget de la roadmap (extension Budget, UX-E03-F03) : la même composition et la même année que la roadmap affichée, pour l'exercice
+ * choisi ; lu seulement quand l'extension est active. Sans elle, aucune requête ni trace à l'écran.
+ */
+const budget = ref<BudgetRoadmapApi | undefined>(undefined)
+const exercice = ref<number | null>(null)
+const erreurBudget = ref(false)
+let sequenceBudget = 0
+const chargerBudget = async (): Promise<void> => {
+  if (!budgetActif.value || vue.value === undefined) {
+    budget.value = undefined
+    return
+  }
+  const mien = ++sequenceBudget
+  const p = new URLSearchParams()
+  if (composition.value === '') {
+    const s = selectionEnRequete(choix.value)
+    if (s !== '') p.set('selection', s)
+  } else p.set('composition', composition.value)
+  p.set('annee', String(vue.value.fenetre.annee))
+  if (exercice.value !== null) p.set('exercice', String(exercice.value))
+  try {
+    const b = await api.lire<BudgetRoadmapApi>(`budget/roadmap?${p.toString()}`)
+    if (mien !== sequenceBudget) return
+    budget.value = b
+    exercice.value = b.exercice
+    erreurBudget.value = false
+  } catch {
+    if (mien === sequenceBudget) erreurBudget.value = true
+  }
+}
+const choisirExercice = (e: number): void => {
+  exercice.value = e
+  void chargerBudget()
+}
+
 const charger = async (): Promise<void> => {
   try {
     const v = await api.lire<VueRoadmapApi>(requete())
@@ -142,6 +182,7 @@ const charger = async (): Promise<void> => {
     etat.value = 'pret'
     void chargerCapacitaire()
     void chargerTrimestre()
+    void chargerBudget()
   } catch {
     etat.value = 'erreur'
   }
@@ -455,6 +496,23 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
       />
     </template>
     <template v-else>
+      <p
+        v-if="budgetActif && erreurBudget"
+        class="alerte"
+        role="alert"
+      >
+        {{ t('budget.roadmap.erreur') }}
+      </p>
+      <template v-if="budgetActif && budget">
+        <div class="ligne-exercice">
+          <SelecteurExercice
+            :exercices="budget.exercices"
+            :model-value="budget.exercice"
+            @update:model-value="choisirExercice"
+          />
+        </div>
+        <BandeauBudget :budget="budget" />
+      </template>
       <InsightsPlanification
         :insights="insights.bandeau"
         :libelle-trimestre="libelleTrimestre"
@@ -516,6 +574,7 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
         <div class="defile">
           <RoadmapSimplifiee
             v-if="vueEcran === 'simplifiee'"
+            :budget="budgetActif ? budget : undefined"
             :vue="vue"
             :origines="origines"
             :libelle-trimestre="libelleTrimestre"
@@ -567,6 +626,7 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
 .groupe { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .groupe.actions { margin-left: auto; }
 .defile { overflow-x: auto; }
+.ligne-exercice { display: flex; justify-content: flex-end; }
 .note { margin: 0; color: var(--texte-secondaire); font-size: 0.875rem; }
 .alerte { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
 .dialogue { padding: 0.9rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }

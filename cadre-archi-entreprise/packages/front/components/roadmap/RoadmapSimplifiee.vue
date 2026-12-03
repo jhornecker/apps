@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import EnteteBudgetPortefeuille from '~/components/budget/roadmap/EnteteBudgetPortefeuille.vue'
+import LignesBudgetTrimestre from '~/components/budget/roadmap/LignesBudgetTrimestre.vue'
 import GrilleTemps from '~/components/planification/GrilleTemps.vue'
 import PastillePriorite from '~/components/socle/PastillePriorite.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { teinteOrigine } from '~/utils/parametrage'
+import { budgetDe, ligneDe, montantCourt, type BudgetRoadmapApi } from '~/utils/budget-roadmap'
 import { dateIsoVersDate } from '~/utils/dates'
 import { placeDansFenetre } from '~/utils/planification'
 import { couleurEtatRoadmapBarre, pourcentMois, rangeesDesBandes, type BarreRoadmapApi, type BandeRoadmapApi, type VueRoadmapApi } from '~/utils/roadmap'
@@ -15,13 +18,28 @@ import { couleurStatutScenario } from '~/utils/scenarios'
  * de lignes possible, colorées par origine. **Lecture seule** : aucun glisser-déposer, un lien mène à la planification du portefeuille.
  * À gauche, le scénario affiché et son statut ; dates souhaitées non arbitrées en pointillé ; badges ⛓ (dépendance entre portefeuilles
  * non tenue) et ⚠ (adhérence) ; losanges de porte (plein : franchie, vide : prévue). Rien n'est calculé ici.
+ *
+ * Budget (UX-E03-F03, extension Budget) : avec `budget`, chaque barre porte sa bulle (capex · charge), chaque bande un en-tête de
+ * portefeuille (capex et opex comparés aux enveloppes, squads, charge) et le pied rend le capex, l'opex et le revex par trimestre.
+ * Sans `budget`, rien de tout cela n'existe à l'écran. `portefeuille` restreint les lignes du pied à ce portefeuille (page portefeuille).
  */
-const props = defineProps<{ vue: VueRoadmapApi; origines: readonly string[]; libelleTrimestre: (t: string) => string; libellePortefeuille: (code: string) => string }>()
-const { t, d } = useI18n()
+const props = defineProps<{ vue: VueRoadmapApi; origines: readonly string[]; libelleTrimestre: (t: string) => string; libellePortefeuille: (code: string) => string; budget?: BudgetRoadmapApi | undefined; sansEntetes?: boolean; portefeuillePied?: string | undefined }>()
+const { t, d, n } = useI18n()
+
+/** Une rangée de plus par bande quand l'en-tête de budget est affiché. */
+const decalage = computed(() => (props.budget !== undefined && props.sansEntetes !== true ? 1 : 0))
+const bulle = (initiative: string): { texte: string; aria: string; estime: boolean } | null => {
+  const l = ligneDe(props.budget, initiative)
+  if (l?.capex === null || l === undefined) return null
+  const capex = montantCourt(l.capex, props.budget?.devise)
+  if (l.chargeJh === null) return { texte: capex, aria: t('budget.roadmap.bulle.capex_seul_aria', { capex }), estime: l.estime }
+  const charge = t('budget.roadmap.charge_unite', { n: n(l.chargeJh) })
+  return { texte: `${capex} · ${charge}`, aria: t('budget.roadmap.bulle.capex_charge_aria', { capex, charge }), estime: l.estime }
+}
 
 /** Une bande occupe au moins deux rangées : son étiquette (portefeuille, scénario, statut, lien) y tient sans déborder sur la bande voisine. */
 const RANGEES_MIN = 2
-const rangees = computed(() => rangeesDesBandes(props.vue.bandes.map((b) => Math.max(RANGEES_MIN, b.lignes))))
+const rangees = computed(() => rangeesDesBandes(props.vue.bandes.map((b) => Math.max(RANGEES_MIN, b.lignes) + decalage.value)))
 const nbLignes = computed(() => rangees.value.reduce((s, r) => s + r.nombre, 0))
 const nbTrimestres = computed(() => props.vue.fenetre.trimestres.length)
 const vide = computed(() => props.vue.bandes.every((b) => b.barres.length === 0))
@@ -94,7 +112,23 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
         >
           {{ t('roadmap.bande.planification') }}
         </NuxtLink>
+        <NuxtLink
+          v-if="budget && budgetDe(budget, bande.portefeuille)"
+          class="lien-planification"
+          :to="`/portefeuille/${bande.portefeuille}`"
+        >
+          {{ t('budget.roadmap.entete.page') }}
+        </NuxtLink>
       </div>
+    </template>
+    <template
+      v-if="budget"
+      #pied
+    >
+      <LignesBudgetTrimestre
+        :budget="budget"
+        :portefeuille="portefeuillePied"
+      />
     </template>
     <p
       v-if="vide"
@@ -112,6 +146,17 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
         aria-hidden="true"
         :style="{ gridRow: String(rangees[i]?.debut ?? 1) }"
       />
+      <div
+        v-if="decalage && budget && budgetDe(budget, bande.portefeuille)"
+        class="entete-budget"
+        :style="{ gridRow: String(rangees[i]?.debut ?? 1) }"
+      >
+        <EnteteBudgetPortefeuille
+          :budget="budget"
+          :portefeuille="bande.portefeuille"
+          :libelle="libellePortefeuille(bande.portefeuille)"
+        />
+      </div>
       <template
         v-for="b in barresVisibles(bande)"
         :key="b.initiative"
@@ -124,7 +169,7 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
           :aria-label="etiquette(b)"
           :title="`${b.initiative} · ${b.titre}`"
           :data-initiative="b.initiative"
-          :style="{ gridColumn: `${String(place(b)?.colonne ?? 1)} / span ${String(place(b)?.etendue ?? 1)}`, gridRow: String((rangees[i]?.debut ?? 1) + b.ligne) }"
+          :style="{ gridColumn: `${String(place(b)?.colonne ?? 1)} / span ${String(place(b)?.etendue ?? 1)}`, gridRow: String((rangees[i]?.debut ?? 1) + decalage + b.ligne) }"
         >
           <IdLink :id="b.initiative" />
           <span class="titre">{{ b.titre }}</span>
@@ -132,6 +177,12 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
             :priorite="b.priorite"
             :rang="b.rang"
           />
+          <span
+            v-if="bulle(b.initiative)"
+            class="cout"
+            :aria-label="bulle(b.initiative)?.aria"
+            :data-initiative-cout="b.initiative"
+          >{{ bulle(b.initiative)?.texte }}</span>
           <span
             v-if="b.nonTenu !== null"
             class="badge nontenu"
@@ -154,7 +205,7 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
           aria-hidden="true"
           :class="`origine--${teinte(b)}`"
           :title="t('roadmap.barre.reste', { n: b.reste })"
-          :style="{ gridColumn: `${String(reste(b)?.colonne ?? 1)} / span ${String(reste(b)?.etendue ?? 1)}`, gridRow: String((rangees[i]?.debut ?? 1) + b.ligne) }"
+          :style="{ gridColumn: `${String(reste(b)?.colonne ?? 1)} / span ${String(reste(b)?.etendue ?? 1)}`, gridRow: String((rangees[i]?.debut ?? 1) + decalage + b.ligne) }"
         >
           {{ t('roadmap.barre.reste_court', { n: b.reste }) }}
         </div>
@@ -162,7 +213,7 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
           v-if="b.losanges.some((l) => l.mois !== null)"
           class="losanges"
           aria-hidden="true"
-          :style="{ gridRow: String((rangees[i]?.debut ?? 1) + b.ligne) }"
+          :style="{ gridRow: String((rangees[i]?.debut ?? 1) + decalage + b.ligne) }"
         >
           <template
             v-for="l in b.losanges"
@@ -211,6 +262,8 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
 .origine--5 { --c: var(--origine-5); }
 .origine--6 { --c: var(--origine-6); }
 .barre :deep(.id-link) { background: transparent; padding: 0; font-weight: 700; font-family: var(--police-mono); font-size: 0.75rem; }
+.entete-budget { grid-column: 1 / -1; align-self: center; display: flex; justify-content: flex-end; padding: 0 0.75rem; z-index: 1; }
+.cout { flex: none; margin-left: auto; padding: 0 0.5rem; border-radius: 999px; background: var(--surface); color: var(--texte); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .titre { overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; min-width: 0; }
 .badge { flex: none; font-size: 0.8125rem; line-height: 1; }
 .badge.nontenu { color: var(--statut-ecart); }

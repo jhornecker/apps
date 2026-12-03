@@ -2,6 +2,101 @@
   "titre": "Budget",
   "intro": "Exercice fiscal, coût moyen du j·h, enveloppes capex, opex et revex, seuils de la vue capacitaire. Le planifié se compare à ce qui est autorisé ; rien n'est bloqué.",
   "erreur_chargement": "Le paramétrage du budget n'a pas pu être lu.",
+  "roadmap": {
+    "exercice": "FY{annee}",
+    "exercice_court": "FY{an}",
+    "exercice_choix": "Exercice fiscal",
+    "erreur": "Le budget de la roadmap n'a pas pu être lu.",
+    "charge_unite": "{n} j·h",
+    "cout_moyen": "coût moyen {cout} €/j·h",
+    "bandeau": {
+      "aria": "Budget de l'exercice {exercice}",
+      "capex": "Capex · build",
+      "opex": "Opex · run",
+      "revex": "Revex · coût de structure",
+      "total": "Total {exercice}",
+      "charge": "Charge",
+      "enveloppe": "enveloppe {montant} · {pourcent} %",
+      "enveloppe_seule": "enveloppe {montant}",
+      "revex_note": "estimé globalement, stable sur l'exercice",
+      "revex_absent": "non estimé",
+      "depassement": "dépassement {montant}"
+    },
+    "entete": {
+      "aria": "Budget du portefeuille {portefeuille}",
+      "capex": "Capex",
+      "opex": "Opex",
+      "run": "Run annuel",
+      "squads": "Squads",
+      "squads_dev": "{nombre} · {dev} dev",
+      "enveloppe": "/ {montant}",
+      "page": "Budget du portefeuille"
+    },
+    "lignes": {
+      "aria": "Budget par trimestre",
+      "capex": "Capex par trimestre",
+      "opex": "Opex par trimestre",
+      "revex": "Revex (structure)",
+      "aucun": "—"
+    },
+    "bulle": {
+      "capex_charge_aria": "Capex {capex}, charge {charge}",
+      "capex_seul_aria": "Capex {capex}",
+      "estime": "estimé"
+    },
+    "note": "Les montants sont le planifié de l'exercice fiscal choisi. La bulle d'une barre est le capex (build) de l'initiative ; l'en-tête de portefeuille compare capex et opex de l'exercice à l'enveloppe. Le revex s'estime globalement, jamais par portefeuille."
+  },
+  "portefeuille_budget": {
+    "titre": "Portefeuille {portefeuille}",
+    "initiatives": "{n} initiative | {n} initiatives",
+    "scenario": "scénario élu {id}",
+    "souhaite": "dates souhaitées",
+    "retour": "Retour à la roadmap",
+    "erreur": "Le budget du portefeuille n'a pas pu être lu.",
+    "inconnu": "Ce portefeuille n'a aucune initiative placée sur la roadmap.",
+    "recap": {
+      "capex": "Capex {exercice}",
+      "depassement": "Dépassement capex",
+      "depassement_note": "capex planifié − enveloppe",
+      "opex": "Opex {exercice}",
+      "run": "Run annuel en régime",
+      "run_unite": "{montant}/an",
+      "run_note": "une fois tout livré",
+      "charge": "Charge"
+    },
+    "cartes": {
+      "capex": "Capex · build",
+      "opex": "Opex · run",
+      "revex": "Revex · coût de structure",
+      "sur": "sur {montant}",
+      "depasse": "{pourcent} % · dépassement {montant}",
+      "reste": "{pourcent} % · reste {montant}",
+      "sans_enveloppe": "Aucune enveloppe saisie pour cet exercice.",
+      "revex_valeur": "non réparti",
+      "revex_note": "Estimé globalement ({montant} sur l'exercice), hors portefeuille.",
+      "revex_note_absent": "Estimé globalement, hors portefeuille."
+    },
+    "squads": {
+      "titre": "Squads · enveloppe",
+      "valeur": "{nombre} squads · {dev} dev",
+      "note": "Enveloppe de squads du portefeuille, engagée 12 mois minimum. La vue Capacité montre les trimestres où le besoin la dépasse."
+    },
+    "planning": "Planning du portefeuille",
+    "tableau": {
+      "titre": "Initiatives · charge et coût",
+      "initiative": "Initiative",
+      "periode": "Période",
+      "charge": "Charge",
+      "capex": "Capex (build)",
+      "run": "Run annuel",
+      "opex": "Opex {exercice}",
+      "trois_ans": "Coût sur 3 ans",
+      "total": "Total {portefeuille}",
+      "periode_valeur": "{debut} → {fin}",
+      "non_chiffre": "non chiffré",
+      "run_an": "{montant}/an"
+    }
+  },
   "fichier_invalide": "Le fichier de paramétrage est invalide ({erreur}) : le dernier paramétrage valide reste en vigueur.",
   "lecture_seule": "Seul un architecte peut modifier le paramétrage du budget.",
   "valeurs_invalides": "Une valeur saisie n'est pas un nombre entier positif.",

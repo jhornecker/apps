@@ -154,7 +154,10 @@ describe('roadmap : bouton Capacité', () => {
   beforeEach(() => {
     lire.mockReset()
     actives = ['architecture']
-    lire.mockImplementation(async (chemin: string) => (chemin.startsWith('capacite/vue-trimestre') ? vue() : vueRoadmap()))
+    lire.mockImplementation(async (chemin: string) => {
+      if (chemin.startsWith('budget/')) throw new Error('hors périmètre de ce test')
+      return chemin.startsWith('capacite/vue-trimestre') ? vue() : vueRoadmap()
+    })
     vi.stubGlobal('useApi', () => ({ lire, ecrire: vi.fn() }))
     vi.stubGlobal('useSession', () => ({ aRole: () => true }))
     vi.stubGlobal('useExtensions', () => ({ actives: computed(() => actives), charger: async () => undefined, active: (e: string) => actives.includes(e) }))
@@ -193,7 +196,7 @@ describe('roadmap : bouton Capacité', () => {
   it('erreur de lecture : dite, l’écran reste utilisable', async () => {
     actives = ['architecture', 'capacite', 'budget']
     lire.mockImplementation(async (chemin: string) => {
-      if (chemin.startsWith('capacite/vue-trimestre')) throw new Error('indisponible')
+      if (chemin.startsWith('capacite/vue-trimestre') || chemin.startsWith('budget/')) throw new Error('indisponible')
       return vueRoadmap()
     })
     const w = page()
