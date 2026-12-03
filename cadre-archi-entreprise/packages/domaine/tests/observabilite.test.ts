@@ -107,6 +107,7 @@ describe('extensions inactives : aucune trace (RG-OBS-09)', () => {
   it('reconnaît les routes de chaque extension', () => {
     expect(extensionDeRoute('/capacite/:scenario')).toBe('capacite')
     expect(extensionDeRoute('/capacitaire/roadmap')).toBe('capacite')
+    expect(extensionDeRoute('/budget/roadmap')).toBe('budget')
     expect(extensionDeRoute('/commandes/definirChargeLot')).toBe('capacite')
     expect(extensionDeRoute('/commandes/creerCapacite')).toBe('architecture')
     expect(extensionDeRoute('/matrice-gaps')).toBe('architecture')

@@ -1,5 +1,5 @@
-import type { VuePlanification, CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version, BudgetInitiative } from '@cadre/application'
-import { VERDICTS_VUE_CAPACITAIRE, CODES_ALERTE_CAPACITE, CODES_ALERTE_TRANSVERSE, NIVEAUX_OCCUPATION, EquipeTransverse, ETATS_VERDICT, MoisAnnee, ParametresCaf, TYPES_PROPOSITION, Confiance, TailleMacro, ALERTES_CLASSEMENT, ALERTES_PRIORISATION, NATURES_CHANGEMENT, Priorite, Wsjf, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille, ClicheId, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, CODES_INSIGHT, ETATS_CORRESPONDANCE, PieceJointe, champsBudgetPortefeuille, EnveloppeExercice, ParametresBudget } from '@cadre/domaine'
+import type { VuePlanification, CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version, BudgetInitiative, BudgetRoadmapVue } from '@cadre/application'
+import { VERDICTS_VUE_CAPACITAIRE, CODES_ALERTE_CAPACITE, CODES_ALERTE_TRANSVERSE, NIVEAUX_OCCUPATION, EquipeTransverse, ETATS_VERDICT, MoisAnnee, ParametresCaf, TYPES_PROPOSITION, Confiance, TailleMacro, ALERTES_CLASSEMENT, ALERTES_PRIORISATION, NATURES_CHANGEMENT, Priorite, Wsjf, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille, ClicheId, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, CODES_INSIGHT, ETATS_CORRESPONDANCE, PieceJointe, champsBudgetPortefeuille, EnveloppeExercice, ParametresBudget, DebutExercice } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -676,3 +676,32 @@ export const SortieBudgetInitiative = z.object({
   capexParTrimestre: z.array(MontantTrimestreSortie),
   opexParTrimestre: z.array(MontantTrimestreSortie),
 }) satisfies z.ZodType<BudgetInitiative>
+
+// Extension Budget (UX-E03-F03) : budget de la roadmap pour un exercice
+const MontantNullableTrimestreSortie = z.object({ trimestre: Trimestre, montant: z.number().nullable() })
+const SortieLigneBudgetInitiative = z.object({
+  initiative: z.string(), titre: z.string(), portefeuille: z.string(), priorite: z.string().nullable(), periode: PlacementBudgetSortie, estime: z.boolean(), chargeJh: z.number().nullable(),
+  capex: z.number().nullable(), runAnnuel: z.number().nullable(), capexExercice: z.number().nullable(), opexExercice: z.number().nullable(), coutTroisAns: z.number().nullable(),
+})
+export const SortieBudgetRoadmap = z.object({
+  exercice: z.number().int(),
+  exercices: z.array(z.number().int()),
+  debutExerciceMois: DebutExercice,
+  trimestres: z.array(Trimestre),
+  devise: z.string(),
+  avecEnveloppes: z.boolean(),
+  global: z.object({
+    capex: z.number(), opex: z.number(), revex: z.number().nullable(), total: z.number(),
+    enveloppe: z.object({ capex: z.number().nullable(), opex: z.number().nullable(), revex: z.number().nullable(), total: z.number().nullable() }),
+    partCapex: z.number().nullable(), partOpex: z.number().nullable(), partTotal: z.number().nullable(), ecartCapex: z.number().nullable(), ecartOpex: z.number().nullable(),
+    depasseCapex: z.boolean(), depasseOpex: z.boolean(), chargeJh: z.number().nullable(), coutJh: z.number(),
+    capexParTrimestre: z.array(MontantTrimestreSortie), opexParTrimestre: z.array(MontantTrimestreSortie), revexParTrimestre: z.array(MontantNullableTrimestreSortie),
+  }),
+  portefeuilles: z.array(z.object({
+    portefeuille: z.string(), capex: z.number(), opex: z.number(), enveloppeCapex: z.number().nullable(), enveloppeOpex: z.number().nullable(), ecartCapex: z.number().nullable(), ecartOpex: z.number().nullable(),
+    depasseCapex: z.boolean(), depasseOpex: z.boolean(), partCapex: z.number().nullable(), partOpex: z.number().nullable(), runAnnuel: z.number(), chargeJh: z.number().nullable(),
+    squads: z.object({ nombre: z.number().int(), dev: z.number() }).nullable(),
+    capexParTrimestre: z.array(MontantTrimestreSortie), opexParTrimestre: z.array(MontantTrimestreSortie),
+    initiatives: z.array(SortieLigneBudgetInitiative), nonChiffrees: z.number().int(),
+  })),
+}) satisfies z.ZodType<BudgetRoadmapVue>

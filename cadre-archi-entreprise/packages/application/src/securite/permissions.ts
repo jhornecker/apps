@@ -116,6 +116,8 @@ export const PERMISSIONS = {
   comparerCapacite: TOUS,
   // Budget (UX-E03) : lecture ouverte à tout rôle aujourd'hui ; `lireBudget` est la permission de la famille (restriction prévue demain)
   lireBudgetInitiative: TOUS,
+  // Budget de la roadmap (UX-E03-F03) : permission propre, même famille que `lireBudget`
+  lireBudgetRoadmap: TOUS,
   definirChargeInitiative: ARCHITECTE_PORTEUR,
   definirChargeLot: ARCHITECTE_PORTEUR,
   ajouterSquadScenario: ARCHITECTE_PORTEUR,

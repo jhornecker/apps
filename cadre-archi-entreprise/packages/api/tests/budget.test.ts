@@ -26,7 +26,8 @@ const demarrer = async (extensions: readonly Extension[]) => {
   })
   const post = (corps: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url: '/commandes/definirParametrageBudget', headers: auth(qui), payload: corps as object })
   const get = (url: string, qui = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
-  return { post, get }
+  const cmd = (usecase: string, corps: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps as object })
+  return { post, get, cmd }
 }
 
 describe('API Budget : extension active', () => {
@@ -45,6 +46,26 @@ describe('API Budget : extension active', () => {
     expect((await h.post({ budget: BUDGET }, 'lecteur')).statusCode).toBe(403)
     expect((await h.post({ budget: {}, portefeuilles: [{ code: 'digital', enveloppes: [{ exercice: 2027, revex: 1 }] }] })).statusCode).toBe(400)
     expect((await h.post({ budget: { debutExerciceMois: 2 } })).statusCode).toBe(400)
+  })
+})
+
+describe('API Budget : roadmap (F03)', () => {
+  it('rend capex, opex et revex d\'un exercice, comparés aux enveloppes, pour tout rôle', async () => {
+    const h = await demarrer(['architecture', 'budget'])
+    await h.post({ budget: { enveloppesGlobales: [{ exercice: 2027, revex: 800_000 }] }, portefeuilles: [{ code: 'digital', enveloppes: [{ exercice: 2027, capex: 100_000 }] }] })
+    await h.cmd('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital' })
+    await h.cmd('renseignerValeur', { id: 'INI-001', valeur: { cout: { build: 400_000, runAnnuel: 40_000, devise: 'EUR' } } })
+    const s = (await h.cmd('creerScenario', { portefeuille: 'digital', titre: 'A' })).json().id as string
+    await h.cmd('placerLot', { id: s, lot: 'INI-001', debut: '2027-T1', duree: 2 })
+    const r = await h.get('/budget/roadmap?annee=2027&exercice=2027', 'lecteur')
+    expect(r.statusCode).toBe(200)
+    expect(r.json().global).toMatchObject({ revex: 800_000 })
+    expect(r.json().avecEnveloppes).toBe(true)
+    expect((await h.get('/budget/roadmap?exercice=1')).statusCode).toBe(400)
+  })
+  it('extension inactive : 422, aucune trace', async () => {
+    const h = await demarrer(['architecture'])
+    expect((await h.get('/budget/roadmap')).json()).toMatchObject({ erreur: { code: 'extension_inactive' } })
   })
 })
 
