@@ -1,8 +1,8 @@
-# UX-E03-F02 · Coûts d'initiative et de lot
+# UX-E03-F03 · Coûts d'initiative et de lot
 
 **Epic** : UX-E03 · Budget et capacité de la roadmap  
 **Périmètre** : Cœur (domaine, application, API, front)  
-**Dépend de** : UX-E03-F01  
+**Dépend de** : UX-E03-F02  
 **Maquette** : `docs/maquettes/refonte/20_budget_initiative.png`
 
 ## Copie d'écran
@@ -21,7 +21,7 @@ En tant qu'architecte, je veux voir le coût et la charge de chaque initiative e
 - [ ] Fiche initiative : bandeau récapitulatif (capex, opex annuel, charge, coût sur 3 ans, part de l'enveloppe), planning des lots avec **bulle charge et capex** sur chaque barre, tableau des lots avec **charge (j·h) et coût**, total et ligne opex
 - [ ] Partout où une initiative est dessinée dans un planning, la bulle de coût est rappelée
 - [ ] Sans build saisi, le coût est **estimé** (charge × coût moyen) et marqué comme tel ; `chiffrage_non_ferme` (RG-GAT-03) reste inchangé
-- [ ] Lecture pour tous les rôles
+- [ ] Lecture via la permission `lireBudget` (tous les rôles aujourd'hui)
 
 ## Critères Étant donné / Quand / Alors
 

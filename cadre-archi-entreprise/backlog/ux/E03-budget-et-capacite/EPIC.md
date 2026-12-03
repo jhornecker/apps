@@ -25,6 +25,11 @@ Rendre le budget visible et pilotable partout où l'on regarde la roadmap : coû
 | Lecture capacitaire | Volume mensuel global par portefeuille et ce qui dépasse, **sans code couleur par initiative** |
 | Seuils | 1 mois au-dessus : **allonger** ; 9 mois ou plus : **staffer ou supprimer** ; entre les deux : à arbitrer |
 | Arbitrage | **Manuel**, en modifiant la roadmap (brouillon UX-E02). La vue est une **aide à la décision**, elle ne modifie rien |
+| Granularité | **Le mois** : les placements passent du trimestre au mois (F01) ; l'affichage de la roadmap reste trimestriel par défaut |
+| Extension | Le budget est une **extension** (`budget`), comme la Capacité ; son caractère bloquant ou non sera tranché plus tard. Extension inactive : aucune trace à l'écran |
+| Visibilité | **Tout le monde voit tout** aujourd'hui ; demain la lecture sera restreinte (permission `lireBudget`, prévue dès maintenant) |
+| Non alloué | **Rien** : pas de ligne « non alloué » entre enveloppe globale et enveloppes de portefeuille, les équipes s'arrangeront |
+| Bouton Budget | **Supprimé** : les montants sont toujours affichés (extension active) ; seul un bouton **Capacité** bascule vers la vue capacitaire |
 
 ## Modèle retenu
 
@@ -37,13 +42,14 @@ Rendre le budget visible et pilotable partout où l'on regarde la roadmap : coû
 
 | Feature | Titre | État |
 | --- | --- | --- |
-| UX-E03-F01 | Exercice fiscal et enveloppes (paramétrage) | à faire |
-| UX-E03-F02 | Coûts d'initiative et de lot (capex, opex, bulles, tableaux j·h et coût) | à faire |
-| UX-E03-F03 | Budget de portefeuille et de roadmap : bandeau, agrégats, dépassements | à faire |
-| UX-E03-F04 | Vue capacitaire graphique de la roadmap (bouton « Capacité ») | à faire |
-| UX-E03-F05 | Budget et capacité calculés sur le brouillon | à faire |
+| UX-E03-F01 | Planification au mois (placements, migration, grille) | à faire |
+| UX-E03-F02 | Exercice fiscal et enveloppes (paramétrage) | à faire |
+| UX-E03-F03 | Coûts d'initiative et de lot (capex, opex, bulles, tableaux j·h et coût) | à faire |
+| UX-E03-F04 | Budget de portefeuille et de roadmap : bandeau, agrégats, dépassements | à faire |
+| UX-E03-F05 | Vue capacitaire graphique de la roadmap (bouton « Capacité ») | à faire |
+| UX-E03-F06 | Budget et capacité calculés sur le brouillon | à faire |
 
-Ordre : F01 → F02 → F03 (F04 en parallèle de F03 une fois F01 fait) → F05.
+Ordre : F01 (mois) → F02 → F03 → F04, avec F05 en parallèle de F03 et F04 une fois F02 fait → F06.
 
 ## Hors périmètre
 
@@ -54,10 +60,8 @@ Ordre : F01 → F02 → F03 (F04 en parallèle de F03 une fois F01 fait) → F05
 
 ## Questions ouvertes
 
-- **Entre 1 et 9 mois** : le verdict affiché est « à arbitrer » ; la règle se règle à la main. Les seuils sont paramétrables (par défaut 1 et 9).
-- **Enveloppe globale vs portefeuilles** : la somme des enveloppes de portefeuille peut être inférieure à l'enveloppe globale (réserve non allouée). À afficher ? Proposition : oui, ligne « non alloué ».
-- **Confidentialité** : les montants sont-ils visibles par tous les rôles ? Proposition : lecture pour tous, saisie des enveloppes pour l'architecte.
-- **Build partiellement activé** (part du build passée en opex) : non couvert ; à traiter par un champ « part capex » si le besoin apparaît.
-- **Bouton « Budget »** : affiche-t-il les montants sur le planning, ou le planning les affiche-t-il toujours ? Proposition : bouton Budget = montants affichés ; Planning = vue actuelle sans montants.
-- **Granularité de saisie** des dates d'initiative : aujourd'hui au trimestre ; la vue mensuelle suppose des dates au mois (à vérifier avec le modèle de placement).
-- **Extension** : la vue Capacité exige l'extension `capacite` (inactive = aucune trace à l'écran) ; le budget est-il du cœur ou d'une extension `budget` ? Proposition : cœur.
+- **Entre 1 et 9 mois** : le verdict est « à arbitrer » ; l'arbitrage est manuel. Les seuils (1 et 9 mois) sont paramétrables.
+- **Extension `budget` bloquante ou non** : à décider plus tard (le mécanisme `CADRE_EXTENSIONS` s'applique tel quel).
+- **Restriction de lecture** : quels rôles verront les montants demain ? La permission `lireBudget` est prévue, accordée à tous aujourd'hui.
+- **Build partiellement activé** (part du build passée en opex) : non couvert ; un champ « part capex » si le besoin apparaît.
+- **Migration au mois** : à valider sur un référentiel réel avant la fin de l'epic ; hors périmètre si des exports pptx figés dépendent de la durée en trimestres.

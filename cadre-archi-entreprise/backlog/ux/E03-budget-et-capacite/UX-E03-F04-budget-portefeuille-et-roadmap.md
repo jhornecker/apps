@@ -1,8 +1,8 @@
-# UX-E03-F03 · Budget de portefeuille et de roadmap
+# UX-E03-F04 · Budget de portefeuille et de roadmap
 
 **Epic** : UX-E03 · Budget et capacité de la roadmap  
 **Périmètre** : Cœur (domaine, application, API, front)  
-**Dépend de** : UX-E03-F01, UX-E03-F02  
+**Dépend de** : UX-E03-F02, UX-E03-F03  
 **Maquettes** : `docs/maquettes/refonte/21_budget_roadmap.png`, `22_budget_portefeuille.png`
 
 ## Copies d'écran
@@ -22,9 +22,10 @@ En tant qu'architecte ou décideur, je veux le budget agrégé par portefeuille 
 - [ ] **Lignes sous le planning** : capex par trimestre, opex par trimestre, revex par trimestre
 - [ ] **Page portefeuille** : trois cartes (capex, opex, revex « non réparti ») avec jauge et dépassement ; tableau des initiatives avec charge, capex, run annuel, opex de l'exercice et coût sur 3 ans, total
 - [ ] Le dépassement se calcule **ligne par ligne** (capex, opex) ; une marge d'opex ne compense pas un dépassement de capex
-- [ ] Un bouton **Budget** sur la roadmap affiche ces montants ; **Planning** reste la vue sans montants
+- [ ] **Pas de bouton « Budget »** : les montants s'affichent en permanence sur la roadmap dès que l'extension `budget` est active ; sans l'extension, aucune trace à l'écran
+- [ ] Les squads de l'enveloppe du portefeuille sont rappelées dans son en-tête (« Squads 4 · 16 dev ») ; le détail du besoin est dans la vue Capacité (F05)
 - [ ] Rien d'affiché si aucune enveloppe n'est saisie (hors coûts de l'initiative)
-- [ ] Calcul dans le domaine, un seul point d'entrée `lireBudget` (requête) ; lecture pour tous les rôles
+- [ ] Calcul dans le domaine, un seul point d'entrée `lireBudget` (requête) ; lecture via la permission `lireBudget` (tous les rôles aujourd'hui)
 
 ## Critères Étant donné / Quand / Alors
 

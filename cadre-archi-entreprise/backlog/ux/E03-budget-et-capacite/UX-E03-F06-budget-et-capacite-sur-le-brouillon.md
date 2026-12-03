@@ -1,8 +1,8 @@
-# UX-E03-F05 · Budget et capacité calculés sur le brouillon
+# UX-E03-F06 · Budget et capacité calculés sur le brouillon
 
 **Epic** : UX-E03 · Budget et capacité de la roadmap  
 **Périmètre** : Cœur (domaine, application, API, front)  
-**Dépend de** : UX-E03-F03, UX-E03-F04, UX-E02-F02  
+**Dépend de** : UX-E03-F04, UX-E03-F05, UX-E02-F02  
 **Maquette** : `18_roadmap_brouillon` (UX-E02) avec les bandeaux de `21` et `24` ; aucune nouvelle maquette
 
 ## Story
@@ -11,7 +11,7 @@ En tant qu'architecte en séance de codir, je veux voir l'effet de mes déplacem
 
 ## Critères d'acceptation
 
-- [ ] Les calculs de budget (F03) et de capacité (F04) acceptent les **écarts du brouillon** comme dates alternatives, sur le modèle de `appliquerEcartsAuxPlacements`
+- [ ] Les calculs de budget (F04) et de capacité (F05) acceptent les **écarts du brouillon** comme dates alternatives, sur le modèle de `appliquerEcartsAuxPlacements`
 - [ ] Sur la roadmap en brouillon, le bandeau budget et la vue Capacité se **recalculent à chaque geste** (dépassements, mois au-dessus, verdicts)
 - [ ] Les écarts avec la roadmap en vigueur sont indiqués (« capex Digital +132 k€ (−40) », « 9 mois au-dessus (−3) »)
 - [ ] Une initiative **annulée** dans le brouillon sort du budget et de la capacité
