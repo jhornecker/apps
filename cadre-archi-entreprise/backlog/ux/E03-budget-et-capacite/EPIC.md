@@ -47,8 +47,9 @@ Rendre le budget visible et pilotable partout où l'on regarde la roadmap : coû
 | UX-E03-F03 | Budget de portefeuille et de roadmap : bandeau, agrégats, dépassements | à faire |
 | UX-E03-F04 | Vue capacitaire graphique de la roadmap (bouton « Capacité ») | à faire |
 | UX-E03-F05 | Budget et capacité calculés sur le brouillon | fait (à relire) |
-| UX-E03-F06 | Chiffrage en développeurs par trimestre des initiatives et des lots (coût = dev × 1,8 × jours × coût journalier) | à faire |
-| UX-E03-F07 | Brouillon identique à la roadmap : base figée au clic, mêmes options, onglets capacitaires | à faire |
+| UX-E03-F06 | Chiffrage en développeurs par trimestre des initiatives et des lots (coût = dev × 1,8 × jours × coût journalier) | fait (à relire) |
+| UX-E03-F07 | Brouillon identique à la roadmap : base figée au clic, mêmes options, onglets capacitaires | fait (à relire) |
+| UX-E03-F08 | Tableau des initiatives : priorité modifiable, charge, budget, démarrage décidé, tri et sélection multiple | à faire |
 
 Ordre : F01 → F02 → F03, avec F04 en parallèle de F02 et F03 une fois F01 fait → F05.
 
