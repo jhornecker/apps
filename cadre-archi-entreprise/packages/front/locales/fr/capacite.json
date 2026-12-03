@@ -413,5 +413,75 @@
     "aucune_tension": "Aucune tension sur les équipes transverses.",
     "insight": "{trimestre} : {equipe} à {pourcentage} %, {nombre} initiative(s) démarrent"
   },
-  "vue_squads_pourcentage": "{pourcentage} %"
+  "vue_squads_pourcentage": "{pourcentage} %",
+  "trimestre": {
+    "mode": {
+      "etiquette": "Mode d'affichage de la roadmap",
+      "planning": "Planning",
+      "capacite": "Capacité"
+    },
+    "chargement": "Chargement de la vue capacitaire…",
+    "erreur_titre": "La vue capacitaire n'a pas pu être lue.",
+    "erreur_texte": "Le besoin en développeurs de chaque portefeuille n'a pas pu être calculé. Réessayez dans un instant.",
+    "vide_titre": "Aucun portefeuille à afficher",
+    "vide_texte": "La roadmap ne contient aucun portefeuille : créez-en dans la rubrique Portefeuilles pour lire leur capacité.",
+    "exercice": "FY{exercice}",
+    "recap": {
+      "aria": "Récapitulatif de la capacité",
+      "squads": "Squads en enveloppe",
+      "squads_detail": "{dev} dev · {min} à {max} par squad",
+      "besoin": "Besoin soutenu {exercice}",
+      "besoin_valeur": "{n} dev",
+      "besoin_detail": "moyenne de l'exercice, par portefeuille",
+      "ecart": "Écart par portefeuille",
+      "au_dessus": "Trimestres au-dessus de l'enveloppe",
+      "cout": "Coût des squads {exercice}",
+      "cout_detail": "= capex de l'exercice",
+      "cout_inconnu": "Non paramétré",
+      "ligne": "{portefeuille} {valeur}",
+      "ligne_nombre": "{nombre} {portefeuille}",
+      "montant_m": "{valeur} M€",
+      "montant_k": "{valeur} k€",
+      "montant_e": "{valeur} €"
+    },
+    "verdicts": {
+      "aria": "Verdict par portefeuille"
+    },
+    "verdict": {
+      "dans_enveloppe": "Dans l'enveloppe",
+      "allonger": "Allonger l'initiative",
+      "a_arbitrer": "À arbitrer : décaler ou staffer",
+      "staffer_ou_supprimer": "Staffer ou supprimer"
+    },
+    "tuile": {
+      "aucun": "Aucun trimestre au-dessus",
+      "detail": "{n} trimestre au-dessus · pic +{pic} dev | {n} trimestres au-dessus · pic +{pic} dev"
+    },
+    "portefeuille": {
+      "titre": "Portefeuille {portefeuille}",
+      "squads": "{n} squad ({composition}) · {dev} dev | {n} squads ({composition}) · {dev} dev",
+      "sans_squad": "Aucune squad en enveloppe",
+      "au_dessus": "{n} trimestre au-dessus de l'enveloppe | {n} trimestres au-dessus de l'enveloppe",
+      "aucun_au_dessus": "Aucun trimestre au-dessus de l'enveloppe"
+    },
+    "graphique": {
+      "enveloppe_engagee": "enveloppe {dev} dev · engagée {n} trimestres, à renouveler",
+      "suite": "{n} trimestre au-dessus · pic +{pic} dev | {n} trimestres au-dessus · pic +{pic} dev",
+      "tableau": "Besoin en développeurs par trimestre, portefeuille {portefeuille}",
+      "col_trimestre": "Trimestre",
+      "col_besoin": "Besoin (dev)",
+      "col_enveloppe": "Enveloppe (dev)",
+      "col_ecart": "Écart (dev)",
+      "col_engagement": "Engagement des squads",
+      "engagee": "Engagée",
+      "a_renouveler": "À renouveler"
+    },
+    "regle": {
+      "titre": "Règle de lecture",
+      "intro": "une enveloppe par portefeuille (les équipes ne se mélangent pas d'un portefeuille à l'autre). Bleu : développeurs nécessaires par trimestre, tous projets confondus ; rouge : ce qui dépasse l'enveloppe. Pas de détail par initiative. La vue aide à décider, elle ne modifie rien.",
+      "allonger": "{n} trimestre au-dessus : allonger l'initiative.",
+      "staffer": "{n} trimestres ou plus : staffer (nouvelle squad, engagée 12 mois) ou supprimer du périmètre.",
+      "entre": "Entre les deux : à arbitrer, à la main, en modifiant la roadmap."
+    }
+  }
 }

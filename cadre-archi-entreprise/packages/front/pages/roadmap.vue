@@ -3,13 +3,16 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import InsightsPlanification from '~/components/planification/InsightsPlanification.vue'
 import LegendeOrigines from '~/components/planification/LegendeOrigines.vue'
+import InterrupteurVue from '~/components/planification/InterrupteurVue.vue'
 import CapaciteRoadmap from '~/components/capacite/CapaciteRoadmap.vue'
+import VueCapacitaireTrimestre from '~/components/capacite/VueCapacitaireTrimestre.vue'
 import BarreComposition from '~/components/roadmap/BarreComposition.vue'
 import CorrespondancesRoadmap from '~/components/roadmap/CorrespondancesRoadmap.vue'
 import RoadmapDependances from '~/components/roadmap/RoadmapDependances.vue'
 import RoadmapSimplifiee from '~/components/roadmap/RoadmapSimplifiee.vue'
 import { lireErreurApi } from '~/utils/actions'
 import type { VueCapacitaireRoadmapApi } from '~/utils/capacitaire'
+import type { VueCapacitaireTrimestreApi } from '~/utils/capacite-trimestre'
 import { partiesTrimestre, type InsightApi } from '~/utils/planification'
 import { estVueRoadmap, MATURITES, teintePortefeuille, type MaturiteApi, type VueRoadmapApi, type VueRoadmapEcran } from '~/utils/roadmap'
 import { PRIORITES, type PrioriteApi } from '~/utils/priorisation'
@@ -29,6 +32,8 @@ const session = useSession()
 const { active: extensionActive } = useExtensions()
 const { parametrage, charger: chargerParametrage, libelle } = useParametrage()
 const capaciteActive = computed(() => extensionActive('capacite'))
+/** Bascule Planning / Capacité (UX-E03-F04) : exige les extensions Capacité et Budget ; sinon aucune trace à l'écran. */
+const basculeCapacite = computed(() => capaciteActive.value && extensionActive('budget'))
 
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const vue = ref<VueRoadmapApi | undefined>(undefined)
@@ -43,8 +48,14 @@ const occupe = ref(false)
 const cliche = ref(false)
 const motif = ref('')
 const demandee = route.query['vue']
-const vueEcran = ref<VueRoadmapEcran>(estVueRoadmap(demandee, capaciteActive.value) ? demandee : 'simplifiee')
-const enCapacitaire = computed(() => vueEcran.value === 'capacitaire' && capaciteActive.value)
+const vueEcran = ref<VueRoadmapEcran>(estVueRoadmap(demandee, capaciteActive.value && !basculeCapacite.value) ? demandee : 'simplifiee')
+const mode = ref<'planning' | 'capacite'>(route.query['mode'] === 'capacite' ? 'capacite' : 'planning')
+const modeCapacite = computed(() => mode.value === 'capacite' && basculeCapacite.value)
+/** Avec la bascule, la vue capacitaire au trimestre remplace l'ancienne vue « Capacitaire » (même extension, vue plus riche). */
+const enCapacitaire = computed(() => vueEcran.value === 'capacitaire' && capaciteActive.value && !basculeCapacite.value)
+const masquerFiltres = computed(() => enCapacitaire.value || modeCapacite.value)
+const MODES: readonly string[] = ['planning', 'capacite']
+const choisirMode = (m: string): void => { mode.value = m === 'capacite' ? 'capacite' : 'planning' }
 const toutes = ref(false)
 const teinte = (code: string): number => teintePortefeuille((vue.value?.bandes ?? []).map((b) => b.portefeuille), code)
 const composition = ref(typeof route.query['composition'] === 'string' ? route.query['composition'] : '')
@@ -91,8 +102,33 @@ const chargerCapacitaire = async (): Promise<void> => {
     if (mien === sequenceCapacitaire) erreurCapacitaire.value = true
   }
 }
-watch([vueEcran, capaciteActive], () => {
-  if (vueEcran.value === 'capacitaire' && !capaciteActive.value) vueEcran.value = 'simplifiee'
+/** Vue capacitaire au trimestre : la même composition et la même année que la roadmap affichée ; lue seulement quand le mode Capacité est ouvert. */
+const trimestre = ref<VueCapacitaireTrimestreApi | undefined>(undefined)
+const etatTrimestre = ref<'chargement' | 'erreur' | 'pret'>('chargement')
+let sequenceTrimestre = 0
+const chargerTrimestre = async (): Promise<void> => {
+  if (!modeCapacite.value || vue.value === undefined) return
+  const mien = ++sequenceTrimestre
+  etatTrimestre.value = 'chargement'
+  const p = new URLSearchParams()
+  if (composition.value === '') {
+    const s = selectionEnRequete(choix.value)
+    if (s !== '') p.set('selection', s)
+  } else p.set('composition', composition.value)
+  p.set('annee', String(vue.value.fenetre.annee))
+  try {
+    const c = await api.lire<VueCapacitaireTrimestreApi>(`capacite/vue-trimestre?${p.toString()}`)
+    if (mien !== sequenceTrimestre) return
+    trimestre.value = c
+    etatTrimestre.value = 'pret'
+  } catch {
+    if (mien === sequenceTrimestre) etatTrimestre.value = 'erreur'
+  }
+}
+watch(modeCapacite, () => { void chargerTrimestre() })
+
+watch([vueEcran, capaciteActive, basculeCapacite], () => {
+  if (vueEcran.value === 'capacitaire' && (!capaciteActive.value || basculeCapacite.value)) vueEcran.value = 'simplifiee'
   else void chargerCapacitaire()
 })
 
@@ -105,6 +141,7 @@ const charger = async (): Promise<void> => {
     annee.value ??= v.fenetre.annee
     etat.value = 'pret'
     void chargerCapacitaire()
+    void chargerTrimestre()
   } catch {
     etat.value = 'erreur'
   }
@@ -132,7 +169,7 @@ onMounted(async () => {
 const memoriserUrl = (): void => {
   try {
     const u = new URL(globalThis.window.location.href)
-    for (const [cle, valeur] of [['vue', vueEcran.value], ['selection', composition.value === '' ? selectionEnRequete(choix.value) : ''], ['composition', composition.value], ['origine', origine.value], ['maturite', maturite.value], ['priorite', priorite.value]] as const) {
+    for (const [cle, valeur] of [['vue', vueEcran.value], ['mode', modeCapacite.value ? 'capacite' : ''], ['selection', composition.value === '' ? selectionEnRequete(choix.value) : ''], ['composition', composition.value], ['origine', origine.value], ['maturite', maturite.value], ['priorite', priorite.value]] as const) {
       if (valeur === '') u.searchParams.delete(cle)
       else u.searchParams.set(cle, valeur)
     }
@@ -141,7 +178,7 @@ const memoriserUrl = (): void => {
     // Pas d'historique (rendu serveur, test) : l'écran reste valable sans l'URL.
   }
 }
-watch([vueEcran, vue], memoriserUrl)
+watch([vueEcran, vue, modeCapacite], memoriserUrl)
 
 const choisir = (portefeuille: string, valeur: string): void => {
   composition.value = ''
@@ -226,6 +263,14 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
   >
     <div class="entete">
       <div class="groupe">
+        <InterrupteurVue
+          v-if="basculeCapacite"
+          :model-value="modeCapacite ? 'capacite' : 'planning'"
+          :choix="MODES"
+          :etiquette="t('capacite.trimestre.mode.etiquette')"
+          prefixe="capacite.trimestre.mode"
+          @update:model-value="choisirMode"
+        />
         <label class="champ">
           <span class="sr-only">{{ t('roadmap.annee') }}</span>
           <select
@@ -240,7 +285,7 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
           </select>
         </label>
         <label
-          v-if="!enCapacitaire"
+          v-if="!masquerFiltres"
           class="champ"
         >
           <span class="sr-only">{{ t('roadmap.filtres.origine') }}</span>
@@ -257,7 +302,7 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
           </select>
         </label>
         <label
-          v-if="!enCapacitaire"
+          v-if="!masquerFiltres"
           class="champ"
         >
           <span class="sr-only">{{ t('roadmap.filtres.maturite') }}</span>
@@ -274,7 +319,7 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
           </select>
         </label>
         <label
-          v-if="!enCapacitaire"
+          v-if="!masquerFiltres"
           class="champ"
         >
           <span class="sr-only">{{ t('roadmap.filtres.priorite') }}</span>
@@ -369,7 +414,7 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
     </p>
     <BarreComposition
       v-model:vue="vueEcran"
-      :capacite="capaciteActive"
+      :capacite="capaciteActive && !basculeCapacite"
       :choix="vue.choix"
       :selection="choix"
       :etat="vue.etat"
@@ -385,7 +430,15 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
     >
       {{ a }}
     </p>
-    <template v-if="enCapacitaire">
+    <VueCapacitaireTrimestre
+      v-if="modeCapacite"
+      :etat="etatTrimestre"
+      :vue="trimestre"
+      :libelle-trimestre="libelleTrimestre"
+      :libelle-portefeuille="libelle"
+      @reessayer="chargerTrimestre"
+    />
+    <template v-else-if="enCapacitaire">
       <p
         v-if="erreurCapacitaire"
         class="alerte"
