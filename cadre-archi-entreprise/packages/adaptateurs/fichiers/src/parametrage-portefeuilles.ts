@@ -131,7 +131,7 @@ export class ParametragePortefeuillesFichiers implements LecteurParametragePorte
       const courant = (doc.toJS() ?? {}) as { portefeuilles?: { code?: unknown }[] }
       const existants = Array.isArray(courant.portefeuilles) ? courant.portefeuilles.map((x) => x.code) : []
       if (parametrage.portefeuilles.some((p) => !existants.includes(p.code))) return false
-      if (doc.contents === null) doc.contents = doc.createNode({}) as typeof doc.contents
+      if (doc.contents === null) doc.contents = doc.createNode({}) as never
       const defaut = ParametresBudget.parse({})
       const b = parametrage.budget
       const global: Record<string, unknown> = {}

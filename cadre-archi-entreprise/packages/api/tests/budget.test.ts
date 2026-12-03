@@ -1,0 +1,59 @@
+import {
+  DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, ParametragePortefeuillesMemoire,
+  JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, type Utilisateur,
+} from '@cadre/application'
+import { LecteurXlsx, FabriqueGabaritsXlsx, EcrivainXlsx } from '@cadre/adaptateur-xlsx'
+import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
+import type { Extension } from '@cadre/domaine'
+import { describe, expect, it } from 'vitest'
+import { creerServeur } from '../src/index.ts'
+
+const UTILISATEURS: Record<string, Utilisateur> = { arch: { id: 'a.durand', roles: ['architecte'] }, lecteur: { id: 'l.petit', roles: ['lecteur'] } }
+const auth = (j: string) => ({ authorization: `Bearer ${j}` })
+const BUDGET = { debutExerciceMois: 4, coutJh: 320, enveloppesGlobales: [{ exercice: 2027, capex: 5_000_000, revex: 800_000 }] }
+
+const demarrer = async (extensions: readonly Extension[]) => {
+  const horloge = new HorlogeFixe('2026-11-30T10:00:00.000Z')
+  const pf = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'Digital' }], origines: ['metier'] })
+  const serveur = await creerServeur({
+    authentifier: async (j) => UTILISATEURS[j],
+    application: {
+      depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(),
+      tailleMaxDocument: 1024, preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(), ecrivain: new EcrivainXlsx(),
+      notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
+      portefeuilles: pf, ecrivainPortefeuilles: pf, extensions,
+    },
+  })
+  const post = (corps: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url: '/commandes/definirParametrageBudget', headers: auth(qui), payload: corps as object })
+  const get = (url: string, qui = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
+  return { post, get }
+}
+
+describe('API Budget : extension active', () => {
+  it('l\'architecte définit le paramétrage, tout rôle le lit, les portefeuilles exposent budget, coût et enveloppes', async () => {
+    const h = await demarrer(['architecture', 'budget'])
+    const r = await h.post({ budget: BUDGET, portefeuilles: [{ code: 'digital', coutJh: 350, enveloppes: [{ exercice: 2027, capex: 2_000_000 }] }] })
+    expect(r.statusCode).toBe(200)
+    expect(r.json().budget).toMatchObject({ debutExerciceMois: 4, coutJh: 320, seuilStafferTrimestres: 3 })
+    const lu = await h.get('/budget/parametrage', 'lecteur')
+    expect(lu.json().portefeuilles[0]).toMatchObject({ code: 'digital', coutJh: 350, enveloppes: [{ exercice: 2027, capex: 2_000_000, opex: null }] })
+    const pf = (await h.get('/portefeuilles', 'lecteur')).json()
+    expect(pf).toMatchObject({ budget: { debutExerciceMois: 4 }, portefeuilles: [{ coutJh: 350 }] })
+  })
+  it('refuse un non-architecte (403), un revex par portefeuille (400) et un mois invalide (400)', async () => {
+    const h = await demarrer(['architecture', 'budget'])
+    expect((await h.post({ budget: BUDGET }, 'lecteur')).statusCode).toBe(403)
+    expect((await h.post({ budget: {}, portefeuilles: [{ code: 'digital', enveloppes: [{ exercice: 2027, revex: 1 }] }] })).statusCode).toBe(400)
+    expect((await h.post({ budget: { debutExerciceMois: 2 } })).statusCode).toBe(400)
+  })
+})
+
+describe('API Budget : extension inactive, aucune trace', () => {
+  it('refuse la commande et la lecture (422) ; /portefeuilles ne montre rien du budget', async () => {
+    const h = await demarrer(['architecture'])
+    expect((await h.post({ budget: BUDGET })).json()).toMatchObject({ erreur: { code: 'extension_inactive' } })
+    expect((await h.get('/budget/parametrage')).json()).toMatchObject({ erreur: { code: 'extension_inactive' } })
+    const texte = (await h.get('/portefeuilles')).body
+    for (const mot of ['budget', 'coutJh', 'enveloppes', 'revex']) expect(texte).not.toContain(mot)
+  })
+})
