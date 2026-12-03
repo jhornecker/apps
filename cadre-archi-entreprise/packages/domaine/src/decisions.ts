@@ -5,7 +5,7 @@ import type { Instance, TypeInstance } from './objets/instance.ts'
 import { effetPriorise, type Priorite } from './priorisation.ts'
 
 /** Extensions de Cadre. Le cœur ne dépend d'aucune ; une extension inactive ne laisse aucune trace (spec-roadmap › Périmètres produit). */
-export const EXTENSIONS = ['architecture', 'capacite'] as const
+export const EXTENSIONS = ['architecture', 'capacite', 'budget'] as const
 export const Extension = z.enum(EXTENSIONS)
 export type Extension = z.infer<typeof Extension>
 

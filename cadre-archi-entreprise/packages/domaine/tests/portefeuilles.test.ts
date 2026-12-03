@@ -31,7 +31,7 @@ describe('paramétrage des portefeuilles', () => {
       portefeuilles: [{ code: 'digital', libelle: 'Digital', enveloppeSquads: 3, gabarits: [{ code: 'squad_digital' }] }, { code: 'finance', libelle: 'Finance' }],
     })
     expect(lu.portefeuilles[0]).toMatchObject({ code: 'digital', enveloppeSquads: 3, gabarits: [{ code: 'squad_digital', coutAnnuel: 0, nominal: {} }] })
-    expect(lu.portefeuilles[1]).toEqual({ code: 'finance', libelle: 'Finance', proprietaire: null, instance: null, plafondP1: null, enveloppeSquads: null, gabarits: [], accompagnementPct: null })
+    expect(lu.portefeuilles[1]).toEqual({ coutJh: null, enveloppes: [], code: 'finance', libelle: 'Finance', proprietaire: null, instance: null, plafondP1: null, enveloppeSquads: null, gabarits: [], accompagnementPct: null })
     expect(lu.parametresCaf.devMax).toBe(5)
     expect(lu.equipesTransverses[0]).toMatchObject({ valeurs: {}, avantProjet: {}, construction: {} })
     expect(ParametragePortefeuilles.safeParse({ equipesTransverses: [{ code: 'archi' }] }).success).toBe(false)
