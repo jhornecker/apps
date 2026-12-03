@@ -34,7 +34,7 @@ Rendre le budget visible et pilotable partout où l'on regarde la roadmap : coû
 ## Modèle retenu
 
 - **Capex** d'une initiative = son `build` (`valeur.cout`), réparti **linéairement** sur sa période. **Opex** = son `runAnnuel`, compté à partir du trimestre qui suit la fin de l'initiative, au prorata sur l'exercice. **Revex** = montant global par exercice.
-- **Coût moyen du j·h** : paramètre de portefeuille (300 €/j·h dans les maquettes), qui sert à valoriser la charge d'un lot (charge × coût moyen) et d'estimation quand le build n'est pas saisi. La somme des lots d'une initiative égale son build.
+- **Coût moyen du j·h** : paramètre de portefeuille (700 €/j·h (coût journalier d'une squad, F06) dans les maquettes), qui sert à valoriser la charge d'un lot (charge × coût moyen) et d'estimation quand le build n'est pas saisi. La somme des lots d'une initiative égale son build.
 - **Enveloppe** : par exercice, `capex` et `opex` par portefeuille, plus `capex`, `opex` et `revex` globaux. Dépassement = planifié − enveloppe, ligne par ligne (un dépassement de capex ne se compense pas avec une marge d'opex).
 - **Capacité** : besoin trimestriel d'un portefeuille = Σ charge ÷ durée en trimestres ÷ jours productifs d'un développeur par trimestre (55 j × focalisation 0,8 = 44 j). Capacité = nombre de développeurs des squads de l'enveloppe du portefeuille (extension Capacité, L5-E01).
 - Tous les calculs au **trimestre**, comme les placements actuels.
