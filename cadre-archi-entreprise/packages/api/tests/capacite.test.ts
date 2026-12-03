@@ -202,3 +202,19 @@ describe('API Capacité : extension inactive, aucune trace', () => {
     expect((await h.get('/extensions')).json()).toEqual({ actives: ['architecture'] })
   })
 })
+
+describe('API Capacité : vue capacitaire au trimestre (UX-E03-F04)', () => {
+  it('extensions Capacité et Budget actives : un bloc par portefeuille, sortie validée', async () => {
+    const h = await demarrer(['architecture', 'capacite', 'budget'])
+    const scn = await monter(h)
+    const r = await h.get(`/capacite/vue-trimestre?selection=digital:${scn}`, 'lecteur')
+    expect(r.statusCode).toBe(200)
+    expect(r.json().portefeuilles[0]).toMatchObject({ portefeuille: 'digital', verdict: 'dans_enveloppe' })
+    expect(r.json().fenetre.trimestres).toHaveLength(8)
+    expect((await h.get('/capacite/vue-trimestre?annee=12')).statusCode).toBe(400)
+  })
+  it('extension Capacité ou Budget inactive : 422', async () => {
+    expect((await (await demarrer(['architecture'])).get('/capacite/vue-trimestre')).statusCode).toBe(422)
+    expect((await (await demarrer(['architecture', 'capacite'])).get('/capacite/vue-trimestre')).statusCode).toBe(422)
+  })
+})

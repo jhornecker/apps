@@ -1,5 +1,5 @@
 import type { VuePlanification, CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
-import { CODES_ALERTE_CAPACITE, CODES_ALERTE_TRANSVERSE, NIVEAUX_OCCUPATION, EquipeTransverse, ETATS_VERDICT, MoisAnnee, ParametresCaf, TYPES_PROPOSITION, Confiance, TailleMacro, ALERTES_CLASSEMENT, ALERTES_PRIORISATION, NATURES_CHANGEMENT, Priorite, Wsjf, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille, ClicheId, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, CODES_INSIGHT, ETATS_CORRESPONDANCE, PieceJointe } from '@cadre/domaine'
+import { VERDICTS_VUE_CAPACITAIRE, CODES_ALERTE_CAPACITE,CODES_ALERTE_TRANSVERSE, NIVEAUX_OCCUPATION, EquipeTransverse, ETATS_VERDICT, MoisAnnee, ParametresCaf, TYPES_PROPOSITION, Confiance, TailleMacro, ALERTES_CLASSEMENT, ALERTES_PRIORISATION, NATURES_CHANGEMENT, Priorite, Wsjf, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille, ClicheId, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, CODES_INSIGHT, ETATS_CORRESPONDANCE, PieceJointe } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -586,7 +586,31 @@ export const SortieCapacitaireRoadmap = z.object({
   transverse: SortieVueTransverse.pick({ equipes: true, alertes: true, insights: true, titres: true }),
 })
 
-const SortieEcartBrouillon = z.object({ initiative: z.string(), debut: z.string().nullable(), fin: z.string().nullable(), annulee: z.boolean() })
+/** Vue capacitaire au trimestre de la roadmap (UX-E03-F04) : codes neutres, un bloc par portefeuille, jamais d'agrégat de besoin entre portefeuilles. */
+const VerdictVueCapacitaireSortie = z.enum(VERDICTS_VUE_CAPACITAIRE)
+export const SortieVueCapacitaire = z.object({
+  exercice: z.number().int(),
+  fenetre: z.object({ annee: z.number().int(), trimestres: z.array(Trimestre) }),
+  seuils: z.object({ seuilAllongerTrimestres: z.number().int(), seuilStafferTrimestres: z.number().int() }),
+  portefeuilles: z.array(z.object({
+    portefeuille: z.string(),
+    enveloppe: z.object({ squads: z.number().int(), developpeurs: z.number().int(), composition: z.array(z.number().int()) }),
+    trimestres: z.array(z.object({
+      trimestre: Trimestre, besoin: z.number(), ecart: z.number(), auDessus: z.boolean(), depassement: z.number(), engagement: z.enum(['engagee', 'a_renouveler']),
+    })),
+    besoinSoutenu: z.number().int(), ecartSoutenu: z.number(), trimestresAuDessus: z.number().int(), suiteAuDessus: z.number().int(), pic: z.number(),
+    verdict: VerdictVueCapacitaireSortie, coutSquads: z.number().nullable(),
+  })),
+  bandeau: z.object({
+    portefeuilles: z.array(z.object({
+      portefeuille: z.string(), squads: z.number().int(), developpeurs: z.number().int(), besoinSoutenu: z.number().int(), ecartSoutenu: z.number(),
+      trimestresAuDessus: z.number().int(), verdict: VerdictVueCapacitaireSortie, coutSquads: z.number().nullable(),
+    })),
+    squads: z.number().int(), developpeurs: z.number().int(), coutSquads: z.number().nullable(),
+  }),
+})
+
+const SortieEcartBrouillon =z.object({ initiative: z.string(), debut: z.string().nullable(), fin: z.string().nullable(), annulee: z.boolean() })
 const SortiePostit = z.object({ id: z.string(), initiative: z.string().nullable(), texte: z.string(), x: z.number().nullable(), y: z.number().nullable(), auteur: z.string(), date: z.string() })
 /** Brouillon de roadmap (UX-E02-F01) ; `null` quand aucun brouillon n'est ouvert. */
 export const SortieBrouillonRoadmap = z.object({

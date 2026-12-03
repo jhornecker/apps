@@ -38,6 +38,7 @@ import { comparerCapacite, lireCapacite, lireParametresCapacite } from './requet
 import { lireLissage } from './requetes/lissage.ts'
 import { lireTransverse } from './requetes/transverse.ts'
 import { lireCapacitaireRoadmap, lireCapacitaireSquads } from './requetes/capacitaire.ts'
+import { lireVueCapacitaire } from './requetes/vue-capacitaire.ts'
 import { appliquerImportCapacite, exporterCapacite, previsualiserImportCapacite } from './commandes/capacite-echanges.ts'
 import { proposerDecisionLissage, proposerPlacementLisse } from './commandes/lissage.ts'
 import { lireAgenda, lireAlertesDecision } from './requetes/registre-decisions.ts'
@@ -176,6 +177,7 @@ const composerBase = (deps: DepsApplication) => {
     lireTransverse: lireTransverse(deps),
     lireCapacitaireSquads: lireCapacitaireSquads(deps),
     lireCapacitaireRoadmap: lireCapacitaireRoadmap(deps),
+    lireVueCapacitaire: lireVueCapacitaire(deps),
     definirSurchargeTransverse: definirSurchargeTransverse(deps),
     retirerSurchargeTransverse: retirerSurchargeTransverse(deps),
     exporterCapacite: exporterCapacite(deps),
