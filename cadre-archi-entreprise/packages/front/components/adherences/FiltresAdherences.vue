@@ -95,7 +95,7 @@ const reinitialiser = (): void => {
         type="checkbox"
         :checked="priorites.includes(p)"
         @change="emit('update:priorites', basculer(priorites, p))"
-      > {{ t(`priorisation.court.${p}`) }}</label>
+      > {{ t(`adherences.priorite.${p}`) }}</label>
     </fieldset>
     <fieldset>
       <legend>{{ t('adherences.filtre_statuts') }}</legend>

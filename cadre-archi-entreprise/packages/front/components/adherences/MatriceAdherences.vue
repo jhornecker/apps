@@ -18,6 +18,7 @@ const contenu = (c: Cellule): string => {
   if (c.fleche) {
     morceaux.push(t(c.fleche.criticite === 'bloquante' ? 'adherences.cellule_fleche_bloquante' : 'adherences.cellule_fleche_souhaitable'))
     if (c.fleche.nonTenue) morceaux.push(t('adherences.cellule_non_tenue'))
+    if (c.fleche.conflitPriorite) morceaux.push(t('adherences.cellule_conflit_priorite'))
   }
   if (c.adherence) morceaux.push(t('adherences.cellule_adherence', { symbole: t(`adherences.symbole.${c.adherence.symbole}`), score: c.adherence.score }))
   return morceaux.length === 0 ? t('adherences.cellule_vide') : morceaux.join(', ')
@@ -78,7 +79,7 @@ const cellules = (ligne: Unite) => props.unites.map((colonne) => ({ colonne, c: 
                 v-if="priorite(ligne)"
                 class="priorite"
                 :class="`prio-${priorite(ligne)}`"
-              >{{ priorite(ligne)?.toUpperCase() }}</span>
+              >{{ t(`adherences.priorite.${priorite(ligne)}`) }}</span>
               <IdLink
                 :id="ligne.id"
                 :titre="ligne.titre"
@@ -91,6 +92,8 @@ const cellules = (ligne: Unite) => props.unites.map((colonne) => ({ colonne, c: 
               :class="{
                 diagonale: x.diagonale,
                 'non-tenue': x.c.fleche?.nonTenue,
+                'conflit-priorite': x.c.fleche?.conflitPriorite && !x.c.fleche?.nonTenue,
+                'conflit-souple': x.c.fleche?.conflitPriorite && x.c.fleche?.criticite === 'souhaitable' && !x.c.fleche?.nonTenue,
                 [`niveau-${niveauDe(x.c) ?? 0}`]: niveauDe(x.c) !== undefined,
                 choisie: selection?.ligne === ligne.id && selection?.colonne === x.colonne.id,
               }"
@@ -143,12 +146,16 @@ thead th:first-child { text-align: left; text-transform: uppercase; letter-spaci
 .vertical { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; padding: 0.55rem 0.3rem; border-radius: var(--rayon-petit); background: var(--tableau-entete); color: var(--texte); }
 .portefeuille { background: var(--tableau-entete); border-left: 4px solid var(--couleur-accent); border-radius: var(--rayon-petit); width: 2rem; vertical-align: middle; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; }
 .priorite { display: inline-block; margin-right: 0.5rem; padding: 0 0.4rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; background: var(--surface-douce); border: 1px solid var(--bordure); }
-.prio-p1 { background: var(--statut-ecart); color: var(--couleur-sur-accent); border-color: var(--statut-ecart); }
+.prio-p1 { background: #111; color: #fff; border-color: #111; }
+.prio-p2 { background: #b80f0f; color: #fff; border-color: #b80f0f; }
+.prio-p3 { background: #2a6fb0; color: #fff; border-color: #2a6fb0; }
+.cellule.conflit-priorite { background: color-mix(in srgb, var(--statut-ecart) 10%, var(--surface)); border-color: color-mix(in srgb, var(--statut-ecart) 30%, var(--bordure)); }
+.cellule.conflit-souple { background: color-mix(in srgb, var(--statut-ecart) 5%, var(--surface)); border-color: var(--bordure); }
 .groupe th { background: var(--tableau-entete); color: var(--texte); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; text-align: left; padding: 0.55rem 0.8rem; border-radius: var(--rayon-petit); border-left: 4px solid var(--couleur-accent); }
 .ligne { text-align: left; font-weight: 400; white-space: nowrap; padding: 0.35rem 0.8rem; background: var(--tableau-zebre); border-radius: var(--rayon-petit); }
 .cellule { min-width: 3rem; height: 3rem; background: var(--tableau-zebre); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); transition: background-color var(--duree-effet) ease, box-shadow var(--duree-effet) ease; }
 .cellule.diagonale { border-color: transparent; background: repeating-linear-gradient(135deg, var(--bordure) 0 3px, var(--surface) 3px 8px); }
-.cellule.non-tenue { background: color-mix(in srgb, var(--statut-ecart) 14%, var(--surface)); border-color: color-mix(in srgb, var(--statut-ecart) 45%, var(--bordure)); }
+.cellule.non-tenue { background: color-mix(in srgb, var(--statut-ecart) 22%, var(--surface)); border-color: var(--statut-ecart); }
 /* Score : trois intensités de la teinte d'accent (relatives au seuil, voir niveauScore) ; le nombre reste écrit, la couleur ne porte rien seule. */
 .cellule.niveau-1 { background: color-mix(in srgb, var(--couleur-accent) 16%, var(--surface)); border-color: color-mix(in srgb, var(--couleur-accent) 30%, var(--bordure)); }
 .cellule.niveau-2 { background: color-mix(in srgb, var(--couleur-accent) 42%, var(--surface)); border-color: color-mix(in srgb, var(--couleur-accent) 55%, var(--bordure)); }

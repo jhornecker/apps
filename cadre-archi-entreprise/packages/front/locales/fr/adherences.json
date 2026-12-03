@@ -7,7 +7,7 @@
   "vide_texte": "Aucune initiative ne correspond aux filtres. Élargissez les filtres ou créez une initiative.",
   "filtre_obligatoire_titre": "Choisissez un portefeuille",
   "filtre_obligatoire_texte": "Le référentiel compte {total} initiatives, au-delà de {limite} : le filtre par portefeuille est obligatoire pour afficher la matrice.",
-  "reduction_p1": "La matrice peut être réduite aux initiatives P1.",
+  "reduction_p1": "La matrice peut être réduite aux initiatives P0.",
   "mode": "Affichage",
   "mode_initiatives": "Initiatives",
   "mode_lots": "Lots",
@@ -94,7 +94,7 @@
   "exemple_score": "4",
   "exemple_debut": "2027-T1",
   "exemple_fin": "2028-T4",
-  "reduire_p1": "Réduire aux P1",
+  "reduire_p1": "Réduire aux P0",
   "filtre_priorites": "Priorités",
   "score_titre": "À quoi correspond ce score ?",
   "score_texte": "C'est une suggestion de l'outil, recalculée à chaque lecture et jamais enregistrée : chaque signal commun (même application, même gap, même capacité…) ajoute son poids. Au-dessus du seuil de {seuil}, l'outil pose la question ; rien n'est enregistré tant que vous n'avez pas répondu.",
@@ -110,5 +110,13 @@
   "abandon_valider": "Abandonner {id}",
   "abandonnee": "{id} est abandonnée.",
   "fleche_souhaitable": "○",
-  "a_traiter": "{n} adhérence(s) à traiter"
+  "a_traiter": "{n} adhérence(s) à traiter",
+  "priorite": {
+    "p1": "P0",
+    "p2": "P1",
+    "p3": "P2"
+  },
+  "cellule_conflit_priorite": "prérequis moins prioritaire que le projet",
+  "conflits_priorite": "{n} conflit(s) de priorité",
+  "legende_conflit_priorite": "prérequis moins prioritaire que le projet (conflit de priorité)"
 }

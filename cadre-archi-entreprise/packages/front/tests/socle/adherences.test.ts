@@ -9,7 +9,7 @@ import Carte from '~/components/socle/Carte.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { creerI18n } from '~/i18n/options'
-import { cellule, celluleVide, dansLaPeriode, FILTRES_VIDES, groupes, matriceAffichable, niveauScore, unites, type AdherenceApi, type MatriceAdherencesApi } from '~/utils/adherences'
+import { cellule, celluleVide, conflitDePriorite, nombreConflitsPriorite, dansLaPeriode, FILTRES_VIDES, groupes, matriceAffichable, niveauScore, unites, type AdherenceApi, type MatriceAdherencesApi } from '~/utils/adherences'
 import { RUBRIQUES } from '~/utils/menu'
 import PageAdherences from '~/pages/adherences.vue'
 
@@ -68,7 +68,7 @@ describe('utilitaires de la matrice', () => {
     expect(celluleVide(cellule(m, i1, i1, 'initiatives', FILTRES_VIDES))).toBe(true)
     expect(cellule(m, i1, i2, 'initiatives', FILTRES_VIDES).adherence).toMatchObject({ symbole: 'proposee', score: 4 })
     expect(cellule(m, i2, i1, 'initiatives', FILTRES_VIDES).adherence).toMatchObject({ symbole: 'proposee', score: 4 })
-    expect(cellule(m, i3, i1, 'initiatives', FILTRES_VIDES).fleche).toEqual({ criticite: 'bloquante', nonTenue: true })
+    expect(cellule(m, i3, i1, 'initiatives', FILTRES_VIDES).fleche).toEqual({ criticite: 'bloquante', nonTenue: true, conflitPriorite: false })
     expect(cellule(m, i1, i3, 'initiatives', FILTRES_VIDES).fleche).toBeNull()
   })
   it('symboles des qualifications : conflit ouvert rouge, doublon, voisinage, à requalifier', () => {
@@ -295,6 +295,25 @@ describe('page Adhérences', () => {
     const e = page()
     await flushPromises()
     expect(e.findComponent({ name: 'Erreur' }).exists() || e.html().includes('erreur')).toBe(true)
+  })
+})
+
+describe('conflit de priorité', () => {
+  it('le projet plus prioritaire que son prérequis : conflit ; même priorité ou prérequis plus prioritaire : aucun', () => {
+    const base = matrice()
+    const m = matrice({ initiatives: base.initiatives.map((i) => (i.id === 'INI-003' ? { ...i, priorite: 'p1' as const } : i)) })
+    expect(conflitDePriorite(m, 'INI-003', 'INI-001')).toBe(true)
+    expect(conflitDePriorite(m, 'INI-001', 'INI-003')).toBe(false)
+    expect(conflitDePriorite(base, 'INI-003', 'INI-001')).toBe(false)
+    expect(nombreConflitsPriorite(m)).toBe(1)
+    expect(nombreConflitsPriorite(base)).toBe(0)
+  })
+  it('les priorités s\'affichent P0, P1, P2', () => {
+    const m = matrice({ initiatives: matrice().initiatives.map((i) => (i.id === 'INI-003' ? { ...i, priorite: 'p1' as const } : i)) })
+    const w = monter(MatriceAdherences, { matrice: m, unites: unites(m, 'initiatives'), mode: 'initiatives', filtres: FILTRES_VIDES, selection: null })
+    expect(w.find('.priorite.prio-p1').text()).toBe('P0')
+    expect(w.find('.priorite.prio-p3').text()).toBe('P2')
+    w.unmount()
   })
 })
 

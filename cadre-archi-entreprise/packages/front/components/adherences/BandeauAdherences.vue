@@ -57,6 +57,7 @@ const { t } = useI18n()
       class="legende"
     >
       <li><span class="fleche pleine">{{ t('adherences.fleche') }}</span> {{ t('adherences.legende_fleche_pleine') }}</li>
+      <li><span class="pastille-conflit" /> {{ t('adherences.legende_conflit_priorite') }}</li>
       <li><span class="fleche pointillee">{{ t('adherences.fleche_souhaitable') }}</span> {{ t('adherences.legende_fleche_pointillee') }}</li>
       <li><span class="echelle n1" /><span class="echelle n2" /><span class="echelle n3" /> {{ t('adherences.legende_proposee') }}</li>
       <li><span class="point s-conflit_ouvert" /> {{ t('adherences.legende_conflit') }}</li>
@@ -89,4 +90,5 @@ h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color
 .s-doublon { background: var(--statut-derogation); }
 .s-voisinage { background: transparent; border-color: var(--statut-brouillon); }
 .carre { display: inline-block; width: 1.2rem; height: 1.2rem; vertical-align: middle; background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); border: 1px solid var(--bordure); }
+.pastille-conflit { display: inline-block; width: 1rem; height: 0.8rem; border-radius: 3px; background: color-mix(in srgb, var(--statut-ecart) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--statut-ecart) 30%, var(--bordure)); vertical-align: middle; }
 </style>

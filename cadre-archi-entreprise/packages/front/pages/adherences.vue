@@ -6,7 +6,7 @@ import FiltresAccordeon from '~/components/socle/FiltresAccordeon.vue'
 import FiltresAdherences from '~/components/adherences/FiltresAdherences.vue'
 import MatriceAdherences from '~/components/adherences/MatriceAdherences.vue'
 import PanneauAdherence from '~/components/adherences/PanneauAdherence.vue'
-import { adherenceEntre, FILTRES_VIDES, matriceAffichable, unites, type Filtres, type MatriceAdherencesApi, type Mode } from '~/utils/adherences'
+import { adherenceEntre, FILTRES_VIDES, matriceAffichable, nombreConflitsPriorite, unites, type Filtres, type MatriceAdherencesApi, type Mode } from '~/utils/adherences'
 
 /**
  * Matrice des adhérences (spec-roadmap › Écran : matrice des adhérences) : le pendant de la matrice des gaps. Initiatives en lignes et
@@ -60,6 +60,7 @@ const nbFiltres = computed(
   () => portefeuilles.value.length + origines.value.length + statuts.value.length + priorites.value.length + (filtres.value.de === '' ? 0 : 1) + (filtres.value.a === '' ? 0 : 1) + (filtres.value.seuil > (matrice.value?.seuil ?? 0) ? 1 : 0) + (filtres.value.nonQualifieesSeulement ? 1 : 0),
 )
 const lignes = computed(() => (matrice.value === undefined ? [] : unites(matrice.value, mode.value, filtres.value)))
+const conflitsPriorite = computed(() => (matrice.value === undefined ? 0 : nombreConflitsPriorite(matrice.value)))
 const affichable = computed(() => matrice.value !== undefined && matriceAffichable(matrice.value))
 const paire = computed(() => (selection.value === null || matrice.value === undefined ? undefined : adherenceEntre(matrice.value, selection.value.a, selection.value.b)))
 const choisir = (ligne: { id: string; initiative: string }, colonne: { id: string; initiative: string }): void => {
@@ -91,6 +92,12 @@ const apresChangement = async (): Promise<void> => {
       >
         {{ t('adherences.a_traiter', { n: matrice.bandeau.nonQualifiees }) }}
       </button>
+      <Pill
+        v-if="conflitsPriorite > 0"
+        class="conflits"
+        couleur="ecart"
+        :libelle="t('adherences.conflits_priorite', { n: conflitsPriorite })"
+      />
     </header>
     <FiltresAccordeon :nombre="nbFiltres">
       <FiltresAdherences
@@ -170,6 +177,7 @@ const apresChangement = async (): Promise<void> => {
 .entete p { margin: 0.2rem 0 0; color: var(--texte-secondaire); }
 .corps { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1.25rem; align-items: start; }
 .lateral { display: grid; gap: 1.25rem; }
+.conflits { margin-left: 0.5rem; }
 .compteur { margin-top: 0.5rem; padding: 0.25rem 0.8rem; border-radius: 999px; border: 1px solid var(--statut-attente); background: var(--surface); color: var(--texte); cursor: pointer; font: inherit; }
 .compteur[aria-pressed='true'] { background: var(--statut-attente); color: var(--couleur-sur-accent); }
 .discret { color: var(--texte-secondaire); margin: 0 0 0.5rem; }
