@@ -118,6 +118,8 @@ export const PERMISSIONS = {
   lireBudgetInitiative: TOUS,
   // Budget de la roadmap (UX-E03-F03) : permission propre, même famille que `lireBudget`
   lireBudgetRoadmap: TOUS,
+  // Budget et capacité sur le brouillon de roadmap (UX-E03-F05) : même famille, lecture seule
+  lireBudgetBrouillon: TOUS,
   definirChargeInitiative: ARCHITECTE_PORTEUR,
   definirChargeLot: ARCHITECTE_PORTEUR,
   ajouterSquadScenario: ARCHITECTE_PORTEUR,
