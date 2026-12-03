@@ -284,7 +284,7 @@ h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color
 .note summary { cursor: pointer; }
 .discret { color: var(--texte-secondaire); font-size: 0.875rem; }
 .signaux { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; }
-.elements { font-family: var(--police-mono); font-size: 0.8rem; color: var(--texte-secondaire); }
+.elements { margin-left: 0.4rem; font-family: var(--police-mono); font-size: 0.8rem; color: var(--texte-secondaire); }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
 .actions button, .proposition button { padding: 0.4rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 .proposition button.principale { background: var(--couleur-accent); color: var(--couleur-sur-accent); border-color: var(--couleur-accent); }

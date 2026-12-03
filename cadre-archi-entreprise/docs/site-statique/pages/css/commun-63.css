@@ -1,0 +1,33 @@
+.etiquette-bande[data-v-b631fae8] { display: grid; align-content: center; justify-items: start; gap: 0.3rem; min-width: 0px; padding: 0.5rem 0.75rem 0.5rem 0px; font-size: 0.9375rem; border-bottom: 1px solid var(--bordure-forte); }
+.etiquette-bande strong[data-v-b631fae8] { font-size: 1rem; }
+.meta[data-v-b631fae8] { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; min-width: 0px; }
+.etiquette-bande[data-v-b631fae8] .pill { flex: 0 0 auto; max-width: 100%; white-space: nowrap; }
+.statut[data-v-b631fae8] { color: var(--texte-secondaire); font-size: 0.8125rem; }
+.lien-planification[data-v-b631fae8] { font-size: 0.8125rem; }
+.separateur[data-v-b631fae8] { grid-column: 1 / -1; align-self: start; border-top: 1px solid var(--bordure-forte); margin-top: -0.25rem; pointer-events: none; }
+.barre[data-v-b631fae8] { --c: var(--origine-0); position: relative; z-index: 1; display: flex; align-items: center; gap: 0.45rem; margin: 0.2rem 0.1rem; padding: 0px 0.55rem; min-width: 0px; overflow: hidden; white-space: nowrap; font-size: 0.8125rem; border: 1.5px solid color-mix(in srgb, var(--c) 70%, var(--surface)); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--c) 14%, var(--surface)); color: var(--texte); }
+.barre.pointille[data-v-b631fae8] { border-style: dashed; background: color-mix(in srgb, var(--c) 9%, var(--surface)); }
+.barre.coupe-avant[data-v-b631fae8] { border-top-left-radius: 0px; border-bottom-left-radius: 0px; border-left-style: dashed; }
+.barre.coupe-apres[data-v-b631fae8] { border-top-right-radius: 0px; border-bottom-right-radius: 0px; border-right-style: dashed; }
+.reste[data-v-b631fae8] { --c: var(--origine-0); display: flex; align-items: center; min-width: 0px; margin: 0.2rem 0.1rem; padding: 0px 0.5rem; overflow: hidden; white-space: nowrap; font-size: 0.75rem; color: var(--texte-secondaire); z-index: 1; border-top-color: ; border-top-style: ; border-top-width: ; border-right-color: ; border-right-style: ; border-right-width: ; border-bottom-color: ; border-bottom-style: ; border-bottom-width: ; border-image-source: ; border-image-slice: ; border-image-width: ; border-image-outset: ; border-image-repeat: ; border-left: 0px; border-radius: 0 var(--rayon-petit) var(--rayon-petit) 0; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 12%, var(--surface)) 0 4px, var(--surface) 4px 8px); }
+.origine--1[data-v-b631fae8] { --c: var(--origine-1); }
+.origine--2[data-v-b631fae8] { --c: var(--origine-2); }
+.origine--3[data-v-b631fae8] { --c: var(--origine-3); }
+.origine--4[data-v-b631fae8] { --c: var(--origine-4); }
+.origine--5[data-v-b631fae8] { --c: var(--origine-5); }
+.origine--6[data-v-b631fae8] { --c: var(--origine-6); }
+.barre[data-v-b631fae8] .id-link { background: transparent; padding: 0px; font-weight: 700; font-family: var(--police-mono); font-size: 0.75rem; }
+.titre[data-v-b631fae8] { overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; min-width: 0px; }
+.badge[data-v-b631fae8] { flex: 0 0 auto; font-size: 0.8125rem; line-height: 1; }
+.badge.nontenu[data-v-b631fae8] { color: var(--statut-ecart); }
+.badge.nontenu.orange[data-v-b631fae8] { color: var(--statut-attente); }
+.badge.adherence[data-v-b631fae8] { color: var(--statut-ecart); }
+.losanges[data-v-b631fae8] { grid-column: 1 / -1; position: relative; z-index: 2; pointer-events: none; }
+.losange[data-v-b631fae8] { --pc: var(--texte); position: absolute; bottom: 0.1rem; width: 0.65rem; height: 0.65rem; transform: translateX(-50%) rotate(45deg); border: 1.5px solid var(--pc); }
+.losange.porte-a[data-v-b631fae8] { --pc: var(--couleur-accent); }
+.losange.porte-b[data-v-b631fae8] { --pc: var(--statut-derogation); }
+.losange.plein[data-v-b631fae8] { background: var(--pc); }
+.losange.vide[data-v-b631fae8] { background: var(--surface); }
+.losange.decale.porte-a[data-v-b631fae8] { margin-left: -0.5rem; }
+.losange.decale.porte-b[data-v-b631fae8] { margin-left: 0.5rem; }
+.rien[data-v-b631fae8] { grid-area: 1 / 1 / span 2 / -1; align-self: center; text-align: center; color: var(--texte-secondaire); margin: 0px; }

@@ -1,0 +1,24 @@
+.aide[data-v-e06cbdcd] { margin: 0px 0px 0.75rem; color: var(--texte-secondaire); }
+.synthese[data-v-e06cbdcd] { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 2rem; margin-bottom: 0.75rem; }
+.chiffre[data-v-e06cbdcd] { margin: 0px; }
+.chiffre dt[data-v-e06cbdcd] { font-size: 0.8125rem; color: var(--texte-secondaire); }
+.chiffre dd[data-v-e06cbdcd] { margin: 0.1rem 0px 0px; font-size: 2.25rem; font-weight: 600; line-height: 1.1; }
+.palier[data-v-e06cbdcd] { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; }
+.palier .aide[data-v-e06cbdcd] { margin: 0px; }
+.alertes[data-v-e06cbdcd] { list-style: none; margin: 0px 0px 0.75rem; padding: 0px; display: grid; gap: 0.4rem; }
+.alertes li[data-v-e06cbdcd] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
+.sous-titre[data-v-e06cbdcd] { margin: 1rem 0px 0.5rem; font-size: 0.9375rem; font-weight: 600; }
+.paliers[data-v-e06cbdcd] { list-style: none; margin: 0px; padding: 0px; display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.5rem; }
+.paliers li[data-v-e06cbdcd] { display: grid; gap: 0.1rem; padding: 0.5rem 0.65rem; align-content: start; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); font-size: 0.875rem; }
+.paliers li span[data-v-e06cbdcd] { color: var(--texte-secondaire); }
+.paliers li.actuel[data-v-e06cbdcd] { border-color: var(--couleur-accent); background: color-mix(in srgb, var(--couleur-accent) 8%, var(--surface)); }
+.barres[data-v-e06cbdcd] { list-style: none; margin: 0px 0px 1rem; padding: 0px; display: grid; grid-template-columns: repeat(12, minmax(0px, 1fr)); gap: 0.25rem; align-items: end; }
+.barres li[data-v-e06cbdcd] { display: grid; grid-template-rows: auto 6rem auto; gap: 0.2rem; justify-items: center; min-width: 0px; }
+.valeur[data-v-e06cbdcd], .mois[data-v-e06cbdcd] { font-size: 0.75rem; color: var(--texte-secondaire); max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+@media (max-width: 600px) {
+  .valeur[data-v-e06cbdcd], .mois[data-v-e06cbdcd] { font-size: 0.625rem; }
+}
+.colonne[data-v-e06cbdcd] { display: flex; align-items: flex-end; width: 100%; height: 100%; }
+.barre[data-v-e06cbdcd] { display: block; width: 100%; background: var(--couleur-accent); border-radius: 3px 3px 0px 0px; opacity: 0.7; }
+.encours .barre[data-v-e06cbdcd] { opacity: 1; }
+.encours .valeur[data-v-e06cbdcd], .encours .mois[data-v-e06cbdcd] { color: var(--texte); font-weight: 600; }
