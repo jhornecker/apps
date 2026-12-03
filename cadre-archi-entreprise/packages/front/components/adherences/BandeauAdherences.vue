@@ -57,7 +57,7 @@ const { t } = useI18n()
       class="legende"
     >
       <li><span class="fleche pleine">{{ t('adherences.fleche') }}</span> {{ t('adherences.legende_fleche_pleine') }}</li>
-      <li><span class="fleche pointillee">{{ t('adherences.fleche') }}</span> {{ t('adherences.legende_fleche_pointillee') }}</li>
+      <li><span class="fleche pointillee">{{ t('adherences.fleche_souhaitable') }}</span> {{ t('adherences.legende_fleche_pointillee') }}</li>
       <li><span class="echelle n1" /><span class="echelle n2" /><span class="echelle n3" /> {{ t('adherences.legende_proposee') }}</li>
       <li><span class="point s-conflit_ouvert" /> {{ t('adherences.legende_conflit') }}</li>
       <li><span class="point s-doublon" /> {{ t('adherences.legende_doublon') }}</li>

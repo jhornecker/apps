@@ -40,7 +40,7 @@
     "dependance": "qualifiée en dépendance"
   },
   "legende": "Légende",
-  "legende_fleche_pleine": "dépendance bloquante (la ligne dépend de la colonne)",
+  "legende_fleche_pleine": "dépendance obligatoire (la ligne dépend de la colonne)",
   "legende_fleche_pointillee": "dépendance souhaitable",
   "legende_proposee": "adhérence détectée, non qualifiée : plus la case est foncée, plus le score est élevé",
   "legende_conflit": "conflit qualifié, arbitrage ouvert",
@@ -89,7 +89,7 @@
   "proposition_inactive": "L'assistant n'est pas disponible : qualifiez manuellement.",
   "proposition_indisponible": "L'assistant est indisponible pour le moment : qualifiez manuellement.",
   "occupe": "En cours…",
-  "fleche": "→",
+  "fleche": "●",
   "croix": "×",
   "exemple_score": "4",
   "exemple_debut": "2027-T1",
@@ -108,5 +108,7 @@
   "abandon_motif_requis": "Le motif est obligatoire.",
   "abandon_effets": "{id} passe à « Abandonnée » avec ce motif et la date du jour ; une décision d'arbitrage est rattachée à {id} et {autre}. Vous pourrez la réactiver à tout moment.",
   "abandon_valider": "Abandonner {id}",
-  "abandonnee": "{id} est abandonnée."
+  "abandonnee": "{id} est abandonnée.",
+  "fleche_souhaitable": "○",
+  "a_traiter": "{n} adhérence(s) à traiter"
 }

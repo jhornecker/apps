@@ -83,6 +83,14 @@ const apresChangement = async (): Promise<void> => {
     <header class="entete">
       <h1>{{ t('adherences.titre') }}</h1>
       <p>{{ t('adherences.sous_titre') }}</p>
+      <button
+        type="button"
+        class="compteur"
+        :aria-pressed="filtres.nonQualifieesSeulement"
+        @click="filtres = { ...filtres, nonQualifieesSeulement: !filtres.nonQualifieesSeulement }"
+      >
+        {{ t('adherences.a_traiter', { n: matrice.bandeau.nonQualifiees }) }}
+      </button>
     </header>
     <FiltresAccordeon :nombre="nbFiltres">
       <FiltresAdherences
@@ -162,6 +170,8 @@ const apresChangement = async (): Promise<void> => {
 .entete p { margin: 0.2rem 0 0; color: var(--texte-secondaire); }
 .corps { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1.25rem; align-items: start; }
 .lateral { display: grid; gap: 1.25rem; }
+.compteur { margin-top: 0.5rem; padding: 0.25rem 0.8rem; border-radius: 999px; border: 1px solid var(--statut-attente); background: var(--surface); color: var(--texte); cursor: pointer; font: inherit; }
+.compteur[aria-pressed='true'] { background: var(--statut-attente); color: var(--couleur-sur-accent); }
 .discret { color: var(--texte-secondaire); margin: 0 0 0.5rem; }
 @media (max-width: 70rem) { .corps { grid-template-columns: minmax(0, 1fr); } }
 </style>

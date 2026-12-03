@@ -110,7 +110,7 @@ describe('MatriceAdherences', () => {
 
   it('montre les groupes de portefeuille, la diagonale sans bouton, le point gris avec son score, la flèche et le fond rouge pâle', () => {
     const w = rendre()
-    expect(w.findAll('tr.groupe').map((x) => x.text())).toEqual(['digital', 'finance'])
+    expect(w.findAll('th.portefeuille').map((x) => x.text())).toEqual(['digital', 'finance'])
     expect(w.findAll('td.diagonale')).toHaveLength(3)
     expect(w.findAll('td.diagonale button')).toHaveLength(0)
     expect(w.find('.point.s-proposee').text()).toBe('4')
