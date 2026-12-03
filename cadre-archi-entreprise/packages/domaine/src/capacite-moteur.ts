@@ -1,5 +1,5 @@
 import {
-  arrondi2, chargeJhDe, devDeJh, effectifEtendu, effectifNominal, finEffective, indexMois, moisDe, parametresDuGabarit,
+  arrondi2, chargeJhDe, devDeJh, effectifEtendu, effectifNominal, finEffective, indexMois, jhParPersonneTrimestre, moisDe, PARAMETRES_CAF_PAR_DEFAUT, parametresDuGabarit,
   type Confiance, type GabaritSquad, type MoisAnnee, type ParametresCaf, type SquadScenario, type TailleMacro,
 } from './capacite.ts'
 import { indexDe, trimestreDe, type Placement, type Trimestre } from './consolidation.ts'
@@ -26,6 +26,8 @@ export type LotCapacite = {
   readonly statut: StatutLot
   readonly taille: TailleMacro | null
   readonly chargeJh: number | null
+  /** Développeurs par trimestre (UX-E03-F06) : quand il est renseigné, il pilote la charge du lot. Absent : non chiffré en développeurs. */
+  readonly devParTrimestre?: number | null | undefined
   readonly confiance: Confiance | null
 }
 export type InitiativeCapacite = {
@@ -36,6 +38,7 @@ export type InitiativeCapacite = {
   readonly rang: number | null
   readonly taille: TailleMacro | null
   readonly chargeJh: number | null
+  readonly devParTrimestre?: number | null | undefined
   readonly confiance: Confiance | null
   readonly accompagnementPct: number | null
   readonly lots: readonly LotCapacite[]
@@ -58,6 +61,8 @@ export type LotChiffre = {
   readonly rang: number | null
   /** `null` : non chiffré, exclu des calculs et compté à part (RG-CAP-06). */
   readonly chargeJh: number | null
+  /** Développeurs par trimestre saisis (UX-E03-F06) ; `null` : la charge vient de la taille. */
+  readonly devParTrimestre: number | null
   readonly confiance: Confiance | null
   /** Part « faire faire » en % (portefeuille par défaut, 0 sans défaut). */
   readonly accompagnementPct: number
@@ -69,25 +74,33 @@ export type LotChiffre = {
  * répartie à parts égales (jamais comptée deux fois) ; sinon non chiffré. Une initiative sans lot a un lot implicite (RG-LOT-02).
  * Les lots abandonnés sont écartés. Tri par clé (déterministe).
  */
-export const chargerLots = (initiatives: readonly InitiativeCapacite[], p: Pick<ParametresCaf, 'taillesJh'>, accompagnementDefaut: number | null): readonly LotChiffre[] => {
+export const chargerLots = (
+  initiatives: readonly InitiativeCapacite[], p: Pick<ParametresCaf, 'taillesJh'> & Partial<Pick<ParametresCaf, 'joursProductifsTrimestre' | 'focalisation'>>, accompagnementDefaut: number | null,
+  placements: Readonly<Record<string, Pick<Placement, 'duree'>>> = {},
+): readonly LotChiffre[] => {
   const sortie: LotChiffre[] = []
+  const jhDev = jhParPersonneTrimestre({ joursProductifsTrimestre: p.joursProductifsTrimestre ?? PARAMETRES_CAF_PAR_DEFAUT.joursProductifsTrimestre, focalisation: p.focalisation ?? PARAMETRES_CAF_PAR_DEFAUT.focalisation })
+  // UX-E03-F06 : quand les développeurs par trimestre sont renseignés, ils pilotent ; la charge en j·h en est dérivée (durée du placement, un trimestre à défaut).
+  const chargeDe = (e: { readonly taille: TailleMacro | null; readonly chargeJh: number | null; readonly devParTrimestre?: number | null | undefined }, cle: string): number | null =>
+    e.devParTrimestre === null || e.devParTrimestre === undefined ? chargeJhDe(e, p) : e.devParTrimestre * jhDev * (placements[cle]?.duree ?? 1)
   for (const ini of initiatives) {
     const pct = ini.accompagnementPct ?? accompagnementDefaut ?? 0
     const commun = { initiative: ini.id, titreInitiative: ini.titre, priorite: ini.priorite, rang: ini.rang, accompagnementPct: pct }
-    const chargeIni = chargeJhDe(ini, p)
+    // Les développeurs de l'initiative ne servent que sans lot (lot implicite) ; avec des lots, seule sa taille se répartit.
+    const chargeIni = ini.lots.length === 0 ? chargeDe(ini, ini.id) : chargeJhDe(ini, p)
     const actifs = ini.lots.filter((l) => l.statut !== 'abandonne')
     if (ini.lots.length === 0) {
       if (statutImplicite(ini.statut) === 'abandonne') continue
-      sortie.push({ ...commun, cle: ini.id, titreLot: null, implicite: true, statut: statutImplicite(ini.statut), chargeJh: chargeIni, confiance: ini.confiance, origineCharge: chargeIni === null ? null : 'initiative' })
+      sortie.push({ ...commun, cle: ini.id, titreLot: null, implicite: true, statut: statutImplicite(ini.statut), chargeJh: chargeIni, devParTrimestre: ini.devParTrimestre ?? null, confiance: ini.confiance, origineCharge: chargeIni === null ? null : 'initiative' })
       continue
     }
-    const unPropre = actifs.some((l) => chargeJhDe(l, p) !== null)
+    const unPropre = actifs.some((l) => chargeDe(l, l.id) !== null)
     for (const l of actifs) {
-      const propre = chargeJhDe(l, p)
+      const propre = chargeDe(l, l.id)
       const charge = propre ?? (unPropre || chargeIni === null ? null : chargeIni / actifs.length)
       const origineChargeLot = propre === null ? 'repartie' : 'lot'
       sortie.push({
-        ...commun, cle: l.id, titreLot: l.titre, implicite: false, statut: l.statut, chargeJh: charge, confiance: l.confiance ?? ini.confiance,
+        ...commun, cle: l.id, titreLot: l.titre, implicite: false, statut: l.statut, chargeJh: charge, devParTrimestre: l.devParTrimestre ?? null, confiance: l.confiance ?? ini.confiance,
         origineCharge: charge === null ? null : origineChargeLot,
       })
     }
@@ -455,7 +468,7 @@ const pireEtat = (etats: readonly EtatVerdict[]): EtatVerdict => etats.reduce<Et
 export const calculerCapacite = (e: EntreeCalculCapacite): VueCapacite => {
   const principal = e.gabarits[0] ?? null
   const pp = parametresDuGabarit(e.parametres, principal)
-  const lots = chargerLots(e.initiatives, pp, e.accompagnementDefaut)
+  const lots = chargerLots(e.initiatives, pp, e.accompagnementDefaut, e.placements)
   const besoin = besoinParTrimestre(lots, e.placements, e.trimestres, pp)
   const caps = capaciteParTrimestre({ ...e, parametres: e.parametres })
   const brut = absorber(besoin.parTrimestre.map((b) => b.dev), caps)

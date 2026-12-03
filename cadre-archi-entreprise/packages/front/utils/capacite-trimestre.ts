@@ -6,7 +6,7 @@
 export const VERDICTS_VUE = ['dans_enveloppe', 'allonger', 'a_arbitrer', 'staffer_ou_supprimer'] as const
 export type VerdictVueApi = (typeof VERDICTS_VUE)[number]
 
-export type TrimestreVueApi = { trimestre: string; besoin: number; ecart: number; auDessus: boolean; depassement: number; engagement: 'engagee' | 'a_renouveler' }
+export type TrimestreVueApi = { trimestre: string; besoin: number; ecart: number; auDessus: boolean; depassement: number; coutDepassement?: number | null; engagement: 'engagee' | 'a_renouveler' }
 export type PortefeuilleVueApi = {
   portefeuille: string
   enveloppe: { squads: number; developpeurs: number; composition: readonly number[] }
@@ -16,6 +16,8 @@ export type PortefeuilleVueApi = {
   trimestresAuDessus: number
   suiteAuDessus: number
   pic: number
+  /** Budget du dépassement (UX-E03-F06), calculé par le serveur ; absent ou nul sans conversion. */
+  coutDepassement?: number | null
   verdict: VerdictVueApi
   coutSquads: number | null
 }
@@ -25,10 +27,11 @@ export type VueCapacitaireTrimestreApi = {
   seuils: { seuilAllongerTrimestres: number; seuilStafferTrimestres: number }
   portefeuilles: readonly PortefeuilleVueApi[]
   bandeau: {
-    portefeuilles: readonly { portefeuille: string; squads: number; developpeurs: number; besoinSoutenu: number; ecartSoutenu: number; trimestresAuDessus: number; verdict: VerdictVueApi; coutSquads: number | null }[]
+    portefeuilles: readonly { portefeuille: string; squads: number; developpeurs: number; besoinSoutenu: number; ecartSoutenu: number; trimestresAuDessus: number; pic?: number; coutDepassement?: number | null; verdict: VerdictVueApi; coutSquads: number | null }[]
     squads: number
     developpeurs: number
     coutSquads: number | null
+    coutDepassement?: number | null
   }
 }
 

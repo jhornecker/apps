@@ -15,7 +15,7 @@ import {
   ComparablesProposes, ContenuSchema, Disposition, Jurisprudence, FournisseurTranscription, Transcription, PropositionsRevue, TacheProposee, NiveauSchema, SourceSchema, LotImport, ObjetPrepare, ResumeLot, TYPES_IMPORTABLES, PreferencesNotifications, ReglagesNotifications,
   ok, VueSante, VueLicence,
   TYPES_LIEN,
-  Priorite, Wsjf, CodeParametre, ClicheId, MATURITES_CHIFFRAGE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, CmpId, SelectionPortefeuille, DateSouhaitee, LienLot, LotIniId, StatutLot, ScnId, StatutScenario, Trimestre, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance, CodePorte, IssuePorte, AvisArchitecture, StatutAttendu, QualificationAdherence, SquadScenario, TailleMacro, ChargeJh, Confiance, AccompagnementPct,
+  Priorite, Wsjf, CodeParametre, ClicheId, MATURITES_CHIFFRAGE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, CmpId, SelectionPortefeuille, DateSouhaitee, LienLot, LotIniId, StatutLot, ScnId, StatutScenario, Trimestre, ALERTES_RATTACHEMENT, ALERTES_DECISION, EXTENSIONS, NatureEcart, TypeDecision, TypeInstance, CodePorte, IssuePorte, AvisArchitecture, StatutAttendu, QualificationAdherence, SquadScenario, TailleMacro, ChargeJh, DevParTrimestre, Confiance, AccompagnementPct,
 } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -87,7 +87,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
 
   // Extension Capacité (L5-E01) : chaque use case exige l'extension active ; les lectures de l'initiative et du lot n'exposent rien sans elle (filtre de sortie)
   const squad = SquadScenario
-  const charge = { taille: nul(TailleMacro), chargeJh: nul(ChargeJh), confiance: nul(Confiance) }
+  const charge = { taille: nul(TailleMacro), chargeJh: nul(ChargeJh), confiance: nul(Confiance), devParTrimestre: nul(DevParTrimestre) }
   // Extension Budget (UX-E03) : le préfixe /budget est celui de l'extension (aucune trace quand elle est inactive)
   lecture(serveur, deps, '/budget/initiatives/:id', z.object({ id: IniId }), SortieBudgetInitiative, (c, e) => c.lireBudgetInitiative(e))
   lecture(serveur, deps, '/capacite/parametres',z.object({}), SortieParametresCapacite, (c) => c.lireParametresCapacite())

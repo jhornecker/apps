@@ -38,7 +38,7 @@ export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>
     { ...texte('echeance'), exemple: '2027-T3' }, parametre('portefeuille', 'portefeuilles'), parametre('origine', 'origines'),
     { ...texte('dateSouhaitee'), exemple: '2027-T3' }, nombre('dureeTrimestres'),
     // Extension Capacité (L5-E01) : le serveur ne les annonce modifiables que si elle est active.
-    choix('taille', 'taille', ['XS', 'S', 'M', 'L', 'XL'], false), nombre('chargeJh'), choix('confiance', 'confiance', ['faible', 'moyenne', 'haute'], false), nombre('accompagnementPct'),
+    choix('taille', 'taille', ['XS', 'S', 'M', 'L', 'XL'], false), nombre('chargeJh'), nombre('devParTrimestre'), choix('confiance', 'confiance', ['faible', 'moyenne', 'haute'], false), nombre('accompagnementPct'),
     TAGS,
     sous('valeur.valeurAttendue', long('valeur.valeurAttendue')), sous('valeur.horizonMois', nombre('valeur.horizonMois')),
     sous('valeur.cout.build', nombre('valeur.cout.build')), sous('valeur.cout.runAnnuel', nombre('valeur.cout.runAnnuel')),

@@ -32,7 +32,7 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
       texte('sponsor'), texte('porteur'), { cle: 'echeance', format: 'echeance' }, { cle: 'classementEcheance', format: 'echeance' },
       texte('motifAbandon'), date('dateAbandon'),
       // Extension Capacité (L5-E01) : absents de la réponse de l'API tant qu'elle est inactive, donc jamais affichés.
-      code('taille'), nombre('chargeJh'), code('confiance'), nombre('accompagnementPct'),
+      code('taille'), nombre('chargeJh'), nombre('devParTrimestre'), code('confiance'), nombre('accompagnementPct'),
     ],
     sections: [
       sortant('vise', ['gap'], [lien('niveau', 'lien_niveau')]),

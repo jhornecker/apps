@@ -90,13 +90,26 @@ const envoyer = (): void => {
       <label>
         {{ t('budget.cout.global') }}
         <input
-          v-model="saisie.coutJh"
+          v-model="saisie.coutJourSquad"
           type="text"
           inputmode="numeric"
           :disabled="!modifiable"
-          :aria-invalid="invalides.includes('coutJh')"
+          :aria-invalid="invalides.includes('coutJourSquad')"
         >
       </label>
+      <label>
+        {{ t('budget.cout.coefficient') }}
+        <input
+          v-model="saisie.coefficientProjet"
+          type="text"
+          inputmode="decimal"
+          :disabled="!modifiable"
+          :aria-invalid="invalides.includes('coefficientProjet')"
+        >
+      </label>
+      <p class="aide">
+        {{ t('budget.cout.coefficient_aide') }}
+      </p>
     </Carte>
 
     <Carte :titre="t('budget.globales.titre')">
@@ -134,12 +147,12 @@ const envoyer = (): void => {
       <label>
         {{ t('budget.portefeuille.cout') }}
         <input
-          v-model="p.coutJh"
+          v-model="p.coutJourSquad"
           type="text"
           inputmode="numeric"
-          :placeholder="t('budget.portefeuille.cout_defaut', { cout: saisie.coutJh })"
+          :placeholder="t('budget.portefeuille.cout_defaut', { cout: saisie.coutJourSquad })"
           :disabled="!modifiable"
-          :aria-invalid="invalides.includes(`portefeuilles.${String(k)}.coutJh`)"
+          :aria-invalid="invalides.includes(`portefeuilles.${String(k)}.coutJourSquad`)"
         >
       </label>
       <EnveloppesSaisie

@@ -3,7 +3,7 @@ import { lireBudgetInitiative, ParametragePortefeuillesMemoire } from '../src/in
 import { monde, objets } from './outils.ts'
 
 const PARAM = {
-  budget: { debutExerciceMois: 1, coutJh: 300 },
+  budget: { debutExerciceMois: 1, coutJourSquad: 300 },
   portefeuilles: [{ code: 'digital', libelle: 'Digital', enveloppes: [{ exercice: 2027, capex: 1_200_000, opex: 200_000 }] }],
 }
 const ACTIVE = ['architecture', 'capacite', 'budget'] as const
@@ -23,7 +23,7 @@ describe('lireBudgetInitiative', () => {
     const { deps } = await preparer([ini(), scn([{ lot: 'INI-001', debut: '2027-T1', duree: 4 }])])
     const r = await lireBudgetInitiative(deps)({ id: 'INI-001' })
     expect(r.ok && r.valeur).toMatchObject({
-      capex: 420_000, opexAnnuel: 60_000, chargeJh: 1400, coutTroisAns: 600_000, estime: false, source: 'scenario', coutJh: 300,
+      capex: 420_000, opexAnnuel: 60_000, chargeJh: 1400, coutTroisAns: 600_000, estime: false, source: 'scenario', coutJourSquad: 300,
       periode: { debut: '2027-T1', duree: 4 }, partEnveloppe: { exercice: 2027, enveloppe: 1_200_000 },
     })
     if (!r.ok) throw new Error('attendu ok')
@@ -49,10 +49,10 @@ describe('lireBudgetInitiative', () => {
   })
 
   it('sans build saisi : coût estimé (charge × coût du j·h du portefeuille, sinon global) et marqué', async () => {
-    const param = { ...PARAM, portefeuilles: [{ ...PARAM.portefeuilles[0], coutJh: 400 }] }
+    const param = { ...PARAM, portefeuilles: [{ ...PARAM.portefeuilles[0], coutJourSquad: 400 }] }
     const { deps } = await preparer([ini({ valeur: {} , chargeJh: 100 }), scn([{ lot: 'INI-001', debut: '2027-T2', duree: 1 }])], ACTIVE, param)
     const r = await lireBudgetInitiative(deps)({ id: 'INI-001' })
-    expect(r.ok && r.valeur).toMatchObject({ estime: true, capex: 40_000, opexAnnuel: 0, coutTroisAns: 40_000, coutJh: 400, ecartLots: null })
+    expect(r.ok && r.valeur).toMatchObject({ estime: true, capex: 40_000, opexAnnuel: 0, coutTroisAns: 40_000, coutJourSquad: 400, ecartLots: null })
   })
 
   it('sans scénario élu : période du trimestre souhaité ; sans rien : pas de période', async () => {
@@ -65,7 +65,7 @@ describe('lireBudgetInitiative', () => {
   })
 
   it('exercice commençant en avril : le build se répartit sur deux exercices', async () => {
-    const { deps } = await preparer([ini(), scn([{ lot: 'INI-001', debut: '2027-T1', duree: 4 }])], ACTIVE, { ...PARAM, budget: { debutExerciceMois: 4, coutJh: 300 } })
+    const { deps } = await preparer([ini(), scn([{ lot: 'INI-001', debut: '2027-T1', duree: 4 }])], ACTIVE, { ...PARAM, budget: { debutExerciceMois: 4, coutJourSquad: 300 } })
     const r = await lireBudgetInitiative(deps)({ id: 'INI-001' })
     expect(r.ok && r.valeur.exercices.slice(0, 2).map((e) => [e.exercice, e.capex])).toEqual([[2026, 105_000], [2027, 315_000]])
   })

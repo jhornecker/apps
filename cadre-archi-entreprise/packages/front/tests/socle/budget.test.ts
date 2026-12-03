@@ -10,8 +10,8 @@ import { corpsDepuis, periodeExercice, saisieDepuis, type ParametrageBudgetApi }
 
 const i18n = creerI18n()
 const DONNEES: ParametrageBudgetApi = {
-  budget: { debutExerciceMois: 4, coutJh: 300, enveloppesGlobales: [{ exercice: 2027, capex: 5_000_000, opex: null, revex: 800_000 }], seuilAllongerTrimestres: 1, seuilStafferTrimestres: 3 },
-  portefeuilles: [{ code: 'digital', libelle: 'Digital', coutJh: 350, enveloppes: [{ exercice: 2027, capex: 2_000_000, opex: null }] }, { code: 'finance', libelle: 'Finance', coutJh: null, enveloppes: [] }],
+  budget: { debutExerciceMois: 4, coutJourSquad: 700, coefficientProjet: 1.8, enveloppesGlobales: [{ exercice: 2027, capex: 5_000_000, opex: null, revex: 800_000 }], seuilAllongerTrimestres: 1, seuilStafferTrimestres: 3 },
+  portefeuilles: [{ code: 'digital', libelle: 'Digital', coutJourSquad: 350, enveloppes: [{ exercice: 2027, capex: 2_000_000, opex: null }] }, { code: 'finance', libelle: 'Finance', coutJourSquad: null, enveloppes: [] }],
   erreur: null,
 }
 const global = { plugins: [i18n], components: { Carte, EtatVide } }
@@ -19,21 +19,21 @@ const global = { plugins: [i18n], components: { Carte, EtatVide } }
 describe('utils budget', () => {
   it('passe de l\'API à la saisie et revient, sans revex par portefeuille et sans ligne vide', () => {
     const s = saisieDepuis(DONNEES)
-    expect(s).toMatchObject({ debut: '4', coutJh: '300', globales: [{ exercice: '2027', capex: '5000000', opex: '', revex: '800000' }] })
+    expect(s).toMatchObject({ debut: '4', coutJourSquad: '700', coefficientProjet: '1,8', globales: [{ exercice: '2027', capex: '5000000', opex: '', revex: '800000' }] })
     s.portefeuilles[1]?.enveloppes.push({ exercice: '', capex: '', opex: '', revex: '' })
     s.portefeuilles[0]?.enveloppes.push({ exercice: '2028', capex: '1 000', opex: '', revex: '99' })
     const r = corpsDepuis(s)
     expect(r.corps?.portefeuilles).toEqual([
-      { code: 'digital', coutJh: 350, enveloppes: [{ exercice: 2027, capex: 2_000_000, opex: null }, { exercice: 2028, capex: 1000, opex: null }] },
-      { code: 'finance', coutJh: null, enveloppes: [] },
+      { code: 'digital', coutJourSquad: 350, enveloppes: [{ exercice: 2027, capex: 2_000_000, opex: null }, { exercice: 2028, capex: 1000, opex: null }] },
+      { code: 'finance', coutJourSquad: null, enveloppes: [] },
     ])
     expect(r.corps?.budget.enveloppesGlobales).toEqual([{ exercice: 2027, capex: 5_000_000, opex: null, revex: 800_000 }])
   })
   it('signale les champs invalides au lieu d\'envoyer', () => {
     const s = saisieDepuis(DONNEES)
-    s.coutJh = 'abc'
+    s.coutJourSquad = 'abc'
     s.globales[0] = { exercice: '', capex: '1', opex: '', revex: '' }
-    expect(corpsDepuis(s)).toEqual({ corps: null, erreurs: ['coutJh', 'globales.0.exercice'] })
+    expect(corpsDepuis(s)).toEqual({ corps: null, erreurs: ['coutJourSquad', 'globales.0.exercice'] })
   })
   it('période d\'un exercice : avril 2027 à mars 2028, janvier à décembre', () => {
     expect(periodeExercice(4, 2027)).toEqual({ debut: 4, fin: 3, anneeFin: 2028 })

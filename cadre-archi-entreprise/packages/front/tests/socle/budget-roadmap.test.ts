@@ -33,7 +33,7 @@ const budget = (extra: Partial<BudgetRoadmapApi> = {}): BudgetRoadmapApi => ({
   exercice: 2027, exercices: [2027, 2028], debutExerciceMois: 1, trimestres: T, devise: 'EUR', avecEnveloppes: true,
   global: {
     capex: 1_582_000, opex: 19_000, revex: 600_000, total: 2_201_000, enveloppe: { capex: 1_000_000, opex: 20_000, revex: 600_000, total: 1_620_000 }, partCapex: 1.582, partOpex: 0.95, partTotal: 1.36,
-    ecartCapex: 582_000, ecartOpex: -1_000, depasseCapex: true, depasseOpex: false, chargeJh: 9300, coutJh: 300,
+    ecartCapex: 582_000, ecartOpex: -1_000, depasseCapex: true, depasseOpex: false, chargeJh: 9300, coutJourSquad: 300,
     capexParTrimestre: serie([475_000, 872_000, 0, 0, 0, 0, 0, 0]), opexParTrimestre: serie([0, 0, 18_000, 36_000, 0, 0, 0, 0]),
     revexParTrimestre: T.map((trimestre, i) => ({ trimestre, montant: i < 4 ? 150_000 : null })),
   },

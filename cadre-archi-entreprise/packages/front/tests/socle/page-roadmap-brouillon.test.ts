@@ -81,7 +81,7 @@ describe('page Roadmap en brouillon', () => {
     budget: {
       brouillon: {
         exercice: 2027, exercices: [2027], debutExerciceMois: 1, trimestres: [], devise: 'EUR', avecEnveloppes: true,
-        global: { capex: 500_000, opex: 0, revex: null, total: 500_000, enveloppe: { capex: 500_000, opex: null, revex: null, total: null }, partCapex: 1, partOpex: null, partTotal: null, ecartCapex: 0, ecartOpex: null, depasseCapex: false, depasseOpex: false, chargeJh: null, coutJh: 300, capexParTrimestre: [], opexParTrimestre: [], revexParTrimestre: [] },
+        global: { capex: 500_000, opex: 0, revex: null, total: 500_000, enveloppe: { capex: 500_000, opex: null, revex: null, total: null }, partCapex: 1, partOpex: null, partTotal: null, ecartCapex: 0, ecartOpex: null, depasseCapex: false, depasseOpex: false, chargeJh: null, coutJourSquad: 300, capexParTrimestre: [], opexParTrimestre: [], revexParTrimestre: [] },
         portefeuilles: [{ portefeuille: 'digital', capex: 500_000, opex: 0, enveloppeCapex: 400_000, enveloppeOpex: null, ecartCapex: 132_000, ecartOpex: null, depasseCapex: true, depasseOpex: false, partCapex: 1.3, partOpex: null, runAnnuel: 0, chargeJh: null, squads: null, capexParTrimestre: [], opexParTrimestre: [], initiatives: [], nonChiffrees: 0 }],
       },
       ecarts: {

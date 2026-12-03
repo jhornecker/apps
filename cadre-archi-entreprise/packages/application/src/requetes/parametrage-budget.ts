@@ -10,13 +10,13 @@ export type DepsParametrageBudget = DepsRequete & { portefeuilles?: LecteurParam
 /** Paramétrage du budget : global, puis coût du j·h et enveloppes de chaque portefeuille (le revex n'existe que dans `budget.enveloppesGlobales`). */
 export type ParametrageBudget = {
   readonly budget: ParametresBudget
-  readonly portefeuilles: readonly { readonly code: string; readonly libelle: string; readonly coutJh: number | null; readonly enveloppes: readonly EnveloppeExercice[] }[]
+  readonly portefeuilles: readonly { readonly code: string; readonly libelle: string; readonly coutJourSquad: number | null; readonly enveloppes: readonly EnveloppeExercice[] }[]
   readonly erreur: string | null
 }
 
 export const vueParametrageBudget = (p: ParametragePortefeuilles, erreur: string | null): ParametrageBudget => ({
   budget: p.budget,
-  portefeuilles: p.portefeuilles.map((x) => ({ code: x.code, libelle: x.libelle, coutJh: x.coutJh, enveloppes: x.enveloppes })),
+  portefeuilles: p.portefeuilles.map((x) => ({ code: x.code, libelle: x.libelle, coutJourSquad: x.coutJourSquad, enveloppes: x.enveloppes })),
   erreur,
 })
 

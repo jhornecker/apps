@@ -6,13 +6,13 @@
 export type PlacementBudgetApi = { debut: string; duree: number }
 export type MontantTrimestreApi = { trimestre: string; montant: number }
 export type LotBudgetApi = {
-  id: string | null; titre: string | null; statut: string; chargeJh: number | null; cout: number | null
+  id: string | null; titre: string | null; statut: string; devParTrimestre?: number | null; origine?: 'dev' | 'taille' | null; chargeJh: number | null; cout: number | null
   placement: PlacementBudgetApi | null; capexParTrimestre: readonly MontantTrimestreApi[]
 }
 export type LigneExerciceApi = { exercice: number; capex: number; opex: number; enveloppeCapex: number | null; partEnveloppe: number | null }
 export type BudgetInitiativeApi = {
   initiative: { id: string; titre: string; portefeuille: string | null }
-  devise: string; coutJh: number; estime: boolean
+  devise: string; coutJourSquad: number; coefficientProjet?: number; joursProductifsTrimestre?: number; origine?: 'dev' | 'taille' | 'mixte' | null; estime: boolean
   capex: number | null; opexAnnuel: number | null; chargeJh: number | null; coutTroisAns: number | null
   periode: PlacementBudgetApi | null; source: 'scenario' | 'souhaite' | null
   exercices: readonly LigneExerciceApi[]

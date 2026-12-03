@@ -59,7 +59,7 @@ export type BudgetGlobalApi = {
   depasseCapex: boolean
   depasseOpex: boolean
   chargeJh: number | null
-  coutJh: number
+  coutJourSquad: number
   capexParTrimestre: readonly MontantTrimestreApi[]
   opexParTrimestre: readonly MontantTrimestreApi[]
   revexParTrimestre: readonly MontantNullableTrimestreApi[]

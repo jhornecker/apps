@@ -1,4 +1,4 @@
-import { COUT_JH_PAR_DEFAUT, exerciceDeTrimestre, type DebutExercice, type Exercice } from './budget.ts'
+import { COUT_JOUR_SQUAD_PAR_DEFAUT, exerciceDeTrimestre, type DebutExercice, type Exercice } from './budget.ts'
 import { indexDe, periodeDe, trimestreDe, type Placement, type Trimestre } from './consolidation.ts'
 
 // Extension Budget (UX-E03-F02) : coûts d'une initiative et de ses lots. Fonctions pures, au trimestre (comme les placements).
@@ -50,22 +50,22 @@ export const coutSurTroisAns = (build: number, runAnnuel: number): number => bui
 /** Part d'une enveloppe consommée (0,35 = 35 %) ; `null` quand l'enveloppe n'est pas saisie ou nulle. */
 export const partEnveloppe = (montant: number, enveloppe: number | null): number | null => (enveloppe === null || enveloppe <= 0 ? null : montant / enveloppe)
 
-/** Coût moyen du j·h : celui du portefeuille, à défaut le global. */
-export const coutMoyenJh = (portefeuille: number | null | undefined, global: number = COUT_JH_PAR_DEFAUT): number => portefeuille ?? global
+/** Coût journalier d'une squad : celui du portefeuille, à défaut le global. */
+export const coutMoyenJourSquad = (portefeuille: number | null | undefined, global: number = COUT_JOUR_SQUAD_PAR_DEFAUT): number => portefeuille ?? global
 
-/** Coût d'un lot : charge × coût moyen du j·h ; `null` quand la charge n'est pas chiffrée. */
-export const coutDeLot = (chargeJh: number | null, coutJh: number): number | null => (chargeJh === null ? null : chargeJh * coutJh)
+/** Coût d'un lot : charge × coût journalier de la squad (taille T-shirt) ; `null` quand la charge n'est pas chiffrée. */
+export const coutDeLot = (chargeJh: number | null, coutJourSquad: number): number | null => (chargeJh === null ? null : chargeJh * coutJourSquad)
 
-export type CoutInitiative = { readonly build: number; readonly runAnnuel: number; readonly devise: string; /** Vrai : le build n'est pas saisi, il est estimé (charge × coût du j·h). */ readonly estime: boolean }
+export type CoutInitiative = { readonly build: number; readonly runAnnuel: number; readonly devise: string; /** Vrai : le build n'est pas saisi, il est estimé (développeurs ou taille × coût journalier de la squad). */ readonly estime: boolean }
 
 /**
- * Coût d'une initiative : `valeur.cout` quand il est saisi ; sinon une **estimation** (charge × coût moyen du j·h, run à zéro) marquée
+ * Coût d'une initiative : `valeur.cout` quand il est saisi ; sinon une **estimation** (`buildEstime` : somme des coûts des lots, run à zéro) marquée
  * `estime: true` ; `null` quand ni coût ni charge ne sont connus.
  */
-export const coutInitiative = (cout: { readonly build: number; readonly runAnnuel: number; readonly devise: string } | null, chargeJh: number | null, coutJh: number, devise = 'EUR'): CoutInitiative | null => {
+export const coutInitiative = (cout: { readonly build: number; readonly runAnnuel: number; readonly devise: string } | null, buildEstime: number | null, devise = 'EUR'): CoutInitiative | null => {
   if (cout !== null) return { build: cout.build, runAnnuel: cout.runAnnuel, devise: cout.devise, estime: false }
-  if (chargeJh === null) return null
-  return { build: chargeJh * coutJh, runAnnuel: 0, devise, estime: true }
+  if (buildEstime === null) return null
+  return { build: Math.round(buildEstime), runAnnuel: 0, devise, estime: true }
 }
 
 export type EcartLots = {

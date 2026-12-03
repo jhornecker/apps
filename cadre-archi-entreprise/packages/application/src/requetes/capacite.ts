@@ -1,11 +1,11 @@
 import {
-  cafSquadJh, effectifEtendu, effectifNominal, err, ok, parametresDuGabarit, ScnId,
+  cafSquadJh, coutDevTrimestre, coutMoyenJourSquad, effectifEtendu, effectifNominal, err, ok, parametresDuGabarit, ScnId,
   type EquipeTransverse, type GabaritSquad, type ParametresCaf, type Result, type Scenario, type StatutScenario, type VueCapacite,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { roleSurObjet } from '../commandes/modifier-objet.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
-import { exigerCapacite } from '../extensions.ts'
+import { budgetActif, exigerCapacite } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, type DepsRequete } from './commun.ts'
 import { contexteCapacite, SchemaHypotheses } from './capacite-contexte.ts'
@@ -66,7 +66,7 @@ export const lireParametresCapacite =
 
 // --- Capacité d'un scénario (F02, F03) ---
 
-export type SaisieLotCapacite = { readonly id: string; readonly titre: string; readonly statut: string; readonly taille: string | null; readonly chargeJh: number | null; readonly confiance: string | null }
+export type SaisieLotCapacite = { readonly id: string; readonly titre: string; readonly statut: string; readonly taille: string | null; readonly chargeJh: number | null; readonly devParTrimestre: number | null; readonly confiance: string | null }
 export type SaisieInitiativeCapacite = {
   readonly id: string
   readonly titre: string
@@ -74,6 +74,8 @@ export type SaisieInitiativeCapacite = {
   readonly priorite: string
   readonly taille: string | null
   readonly chargeJh: number | null
+  /** Développeurs par trimestre saisis (UX-E03-F06). */
+  readonly devParTrimestre: number | null
   readonly confiance: string | null
   readonly accompagnementPct: number | null
   /** Cet utilisateur peut renseigner la taille, la charge et l'accompagnement (le serveur décide). */
@@ -103,6 +105,8 @@ export type CapaciteScenario = {
   readonly saisies: readonly SaisieInitiativeCapacite[]
   /** Des hypothèses du bac à sable sont appliquées : rien n'est écrit. */
   readonly hypothetique: boolean
+  /** Coût d'un développeur pendant un trimestre (coefficient projet × jours productifs × coût journalier de squad) : aide de saisie ; `null` quand l'extension Budget est inactive (UX-E03-F06). */
+  readonly coutDevTrimestre: number | null
 }
 
 const EntreeCapacite = z.strictObject({ scenario: ScnId, annee: z.number().int().min(2000).max(2100).optional(), hypotheses: SchemaHypotheses.optional() })
@@ -140,11 +144,14 @@ export const lireCapacite =
         placement: c.placements[l.cle] ?? null,
       })),
       saisies: initiatives.map((i) => ({
-        id: i.id, titre: i.titre, statut: i.statut, priorite: i.priorite, taille: i.taille, chargeJh: i.chargeJh, confiance: i.confiance, accompagnementPct: i.accompagnementPct,
+        id: i.id, titre: i.titre, statut: i.statut, priorite: i.priorite, taille: i.taille, chargeJh: i.chargeJh, devParTrimestre: i.devParTrimestre, confiance: i.confiance, accompagnementPct: i.accompagnementPct,
         modifiable: roleSurObjet(i, acces.valeur) && i.statut !== 'cloturee' && i.statut !== 'abandonnee',
-        lots: i.lots.map((l) => ({ id: l.id, titre: l.titre, statut: l.statut, taille: l.taille, chargeJh: l.chargeJh, confiance: l.confiance })),
+        lots: i.lots.map((l) => ({ id: l.id, titre: l.titre, statut: l.statut, taille: l.taille, chargeJh: l.chargeJh, devParTrimestre: l.devParTrimestre, confiance: l.confiance })),
       })),
       hypothetique: lu.data.hypotheses !== undefined && Object.keys(lu.data.hypotheses).length > 0,
+      coutDevTrimestre: budgetActif(deps)
+        ? coutDevTrimestre({ coefficientProjet: c.parametrage.budget.coefficientProjet, joursProductifsTrimestre: parametresDuGabarit(c.parametrage.parametresCaf, c.portefeuille?.gabarits[0] ?? null).joursProductifsTrimestre, coutJourSquad: coutMoyenJourSquad(c.portefeuille?.coutJourSquad, c.parametrage.budget.coutJourSquad) })
+        : null,
     })
   }
 

@@ -10,7 +10,7 @@ import { creerServeur } from '../src/index.ts'
 
 const UTILISATEURS: Record<string, Utilisateur> = { arch: { id: 'a.durand', roles: ['architecte'] }, lecteur: { id: 'l.petit', roles: ['lecteur'] } }
 const auth = (j: string) => ({ authorization: `Bearer ${j}` })
-const BUDGET = { debutExerciceMois: 4, coutJh: 320, enveloppesGlobales: [{ exercice: 2027, capex: 5_000_000, revex: 800_000 }] }
+const BUDGET = { debutExerciceMois: 4, coutJourSquad: 320, enveloppesGlobales: [{ exercice: 2027, capex: 5_000_000, revex: 800_000 }] }
 
 const demarrer = async (extensions: readonly Extension[]) => {
   const horloge = new HorlogeFixe('2026-11-30T10:00:00.000Z')
@@ -33,13 +33,13 @@ const demarrer = async (extensions: readonly Extension[]) => {
 describe('API Budget : extension active', () => {
   it('l\'architecte définit le paramétrage, tout rôle le lit, les portefeuilles exposent budget, coût et enveloppes', async () => {
     const h = await demarrer(['architecture', 'budget'])
-    const r = await h.post({ budget: BUDGET, portefeuilles: [{ code: 'digital', coutJh: 350, enveloppes: [{ exercice: 2027, capex: 2_000_000 }] }] })
+    const r = await h.post({ budget: BUDGET, portefeuilles: [{ code: 'digital', coutJourSquad: 350, enveloppes: [{ exercice: 2027, capex: 2_000_000 }] }] })
     expect(r.statusCode).toBe(200)
-    expect(r.json().budget).toMatchObject({ debutExerciceMois: 4, coutJh: 320, seuilStafferTrimestres: 3 })
+    expect(r.json().budget).toMatchObject({ debutExerciceMois: 4, coutJourSquad: 320, seuilStafferTrimestres: 3 })
     const lu = await h.get('/budget/parametrage', 'lecteur')
-    expect(lu.json().portefeuilles[0]).toMatchObject({ code: 'digital', coutJh: 350, enveloppes: [{ exercice: 2027, capex: 2_000_000, opex: null }] })
+    expect(lu.json().portefeuilles[0]).toMatchObject({ code: 'digital', coutJourSquad: 350, enveloppes: [{ exercice: 2027, capex: 2_000_000, opex: null }] })
     const pf = (await h.get('/portefeuilles', 'lecteur')).json()
-    expect(pf).toMatchObject({ budget: { debutExerciceMois: 4 }, portefeuilles: [{ coutJh: 350 }] })
+    expect(pf).toMatchObject({ budget: { debutExerciceMois: 4 }, portefeuilles: [{ coutJourSquad: 350 }] })
   })
   it('refuse un non-architecte (403), un revex par portefeuille (400) et un mois invalide (400)', async () => {
     const h = await demarrer(['architecture', 'budget'])
@@ -98,6 +98,6 @@ describe('API Budget : extension inactive, aucune trace', () => {
     expect((await h.post({ budget: BUDGET })).json()).toMatchObject({ erreur: { code: 'extension_inactive' } })
     expect((await h.get('/budget/parametrage')).json()).toMatchObject({ erreur: { code: 'extension_inactive' } })
     const texte = (await h.get('/portefeuilles')).body
-    for (const mot of ['budget', 'coutJh', 'enveloppes', 'revex']) expect(texte).not.toContain(mot)
+    for (const mot of ['budget', 'coutJourSquad', 'enveloppes', 'revex']) expect(texte).not.toContain(mot)
   })
 })

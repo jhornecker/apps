@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  agregerParExercice, capexParTrimestre, coutDeLot, coutInitiative, coutMoyenJh, coutSurTroisAns, ecartLots, formaterMontant, opexParTrimestre, partEnveloppe, periodeDePlacements,
+  agregerParExercice, capexParTrimestre, coutDeLot, coutInitiative, coutMoyenJourSquad, coutSurTroisAns, ecartLots, formaterMontant, opexParTrimestre, partEnveloppe, periodeDePlacements,
 } from '../src/index.ts'
 
 const somme = (l: readonly { montant: number }[]) => l.reduce((s, x) => s + x.montant, 0)
@@ -64,9 +64,9 @@ describe('coût sur 3 ans, enveloppe, coût du j·h', () => {
     expect(partEnveloppe(420_000, 0)).toBeNull()
   })
   it('coût moyen : portefeuille sinon global', () => {
-    expect(coutMoyenJh(350, 300)).toBe(350)
-    expect(coutMoyenJh(null, 280)).toBe(280)
-    expect(coutMoyenJh(undefined)).toBe(300)
+    expect(coutMoyenJourSquad(350, 300)).toBe(350)
+    expect(coutMoyenJourSquad(null, 280)).toBe(280)
+    expect(coutMoyenJourSquad(undefined)).toBe(700)
   })
   it('lot de 200 j·h à 300 €/j·h = 60 k€ ; non chiffré : null', () => {
     expect(coutDeLot(200, 300)).toBe(60_000)
@@ -76,13 +76,13 @@ describe('coût sur 3 ans, enveloppe, coût du j·h', () => {
 
 describe('coût estimé', () => {
   it('build saisi : non estimé', () => {
-    expect(coutInitiative({ build: 420_000, runAnnuel: 60_000, devise: 'EUR' }, 1400, 300)).toEqual({ build: 420_000, runAnnuel: 60_000, devise: 'EUR', estime: false })
+    expect(coutInitiative({ build: 420_000, runAnnuel: 60_000, devise: 'EUR' }, 420_000)).toEqual({ build: 420_000, runAnnuel: 60_000, devise: 'EUR', estime: false })
   })
   it('1 400 j·h × 300 € = 420 k€, marqué estimé', () => {
-    expect(coutInitiative(null, 1400, 300)).toEqual({ build: 420_000, runAnnuel: 0, devise: 'EUR', estime: true })
+    expect(coutInitiative(null, 420_000)).toEqual({ build: 420_000, runAnnuel: 0, devise: 'EUR', estime: true })
   })
-  it('ni coût ni charge : null', () => expect(coutInitiative(null, null, 300)).toBeNull())
-  it('un build à zéro est une saisie, pas une estimation', () => expect(coutInitiative({ build: 0, runAnnuel: 0, devise: 'EUR' }, 100, 300)?.estime).toBe(false))
+  it('ni coût ni charge : null', () => expect(coutInitiative(null, null)).toBeNull())
+  it('un build à zéro est une saisie, pas une estimation', () => expect(coutInitiative({ build: 0, runAnnuel: 0, devise: 'EUR' }, 30_000)?.estime).toBe(false))
 })
 
 describe('écart somme des lots / build', () => {

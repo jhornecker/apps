@@ -42,7 +42,7 @@ const part = computed(() => ligne.value?.partEnveloppe ?? null)
     <div>
       <small>{{ t('budget_initiative.bandeau.charge') }}</small>
       <b data-test="charge">{{ budget.chargeJh === null ? t('budget_initiative.non_chiffre') : t('budget_initiative.bandeau.charge_valeur', { charge: n(budget.chargeJh, 'entier') }) }}</b>
-      <em>{{ t('budget_initiative.bandeau.charge_note', { cout: n(budget.coutJh, 'entier') }) }}</em>
+      <em>{{ t('budget_initiative.bandeau.charge_note', { cout: n(budget.coutJourSquad, 'entier') }) }}</em>
     </div>
     <div>
       <small>{{ t('budget_initiative.bandeau.trois_ans') }}</small>
