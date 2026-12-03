@@ -3,7 +3,7 @@ import { Personne } from './objets/commun.ts'
 import { ScnId } from './id.ts'
 import { CodeParametre } from './portefeuilles.ts'
 import { DateIso } from './temps.ts'
-import { placementsSouhaites, scenariosElus, type InitiativeScenario } from './scenarios.ts'
+import { initiativesDemarrees, placementsSouhaites, scenariosElus, type InitiativeScenario } from './scenarios.ts'
 import type { PlacementScenario, Scenario, StatutScenario } from './objets/scenario.ts'
 
 /** ID d'une composition enregistrée : `CMP-AAAA-NN` (numéro dans l'année). Pas un type d'objet : écrite une fois, jamais indexée. */
@@ -47,6 +47,8 @@ export type VuePortefeuille = {
   readonly alerte: 'choix_invalide' | null
   /** Placements affichés : ceux du scénario, ou les dates souhaitées des initiatives du portefeuille. */
   readonly placements: readonly PlacementScenario[]
+  /** Initiatives dont le placement vient d'un **démarrage décidé** (trait plein) ; vide quand un scénario est affiché. */
+  readonly demarrees: readonly string[]
 }
 
 export type Roadmap = {
@@ -62,6 +64,8 @@ export type EntreeComposition = {
   readonly initiatives: readonly InitiativeScenario[]
   /** Choix de l'utilisateur ; un portefeuille absent prend le défaut. */
   readonly selection?: readonly SelectionPortefeuille[] | undefined
+  /** Jour courant : donne l'année de référence de « année suivante » (UX-E03-F08). */
+  readonly aujourdhui?: DateIso | undefined
 }
 
 /**
@@ -97,9 +101,10 @@ export const composerRoadmap = (entree: EntreeComposition): Roadmap => {
       else cible = trouve
     }
     if (demande !== 'souhaite' && cible === undefined) cible = entree.scenarios.find((s) => s.id === elu)
-    const placements = cible === undefined ? placementsSouhaites(entree.initiatives, portefeuille) : cible.placements
+    const placements = cible === undefined ? placementsSouhaites(entree.initiatives, portefeuille, entree.aujourdhui) : cible.placements
+    const demarrees = cible === undefined ? initiativesDemarrees(entree.initiatives, portefeuille) : []
     const source: SourcePortefeuille = cible === undefined ? { type: 'souhaite' } : { type: 'scenario', id: cible.id, statut: cible.statut, titre: cible.titre }
-    return { portefeuille, source, elu, alerte, placements }
+    return { portefeuille, source, elu, alerte, placements, demarrees }
   })
   const { etat, simules, nonArbitres } = etatRoadmap(vues)
   return { portefeuilles: vues, etat, raisons: { simules, nonArbitres } }

@@ -55,6 +55,8 @@ export const PERMISSIONS = {
   // Priorisation (L4-E05) : priorité et notes du WSJF comme le rattachement ; lecture ouverte ; le brouillon et sa validation sont ceux du propriétaire de portefeuille (architecte)
   definirPriorite: ARCHITECTE_PORTEUR,
   noterWsjf: ARCHITECTE_PORTEUR,
+  // Démarrage décidé (UX-E03-F08) : même permission que la priorité
+  definirDemarrage: ARCHITECTE_PORTEUR,
   lirePriorisation: TOUS,
   enregistrerBrouillonPriorisation: ARCHITECTE,
   validerBrouillonPriorisation: ARCHITECTE,

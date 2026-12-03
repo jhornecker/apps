@@ -162,7 +162,8 @@ export const calculerVuesRoadmap = async (deps: DepsCompositions, entree: Entree
         return [{
           initiative: b.initiative, titre: i.titre, origine: i.origine ?? null, maturite: maturiteChiffrage(i), priorite: i.priorite, rang: i.rang,
           debut: b.debut, duree: b.duree, fin: b.fin, reste: resteADecouper(i.dureeTrimestres, i.lots), ligne: b.ligne, ligneMetro: ligneMetro.get(b.initiative) ?? -1, horsFenetre: b.horsFenetre,
-          pointille: p.source.type === 'souhaite', nonTenu: niveaux.get(b.initiative) ?? null, adherences: adh.get(b.initiative) ?? 0, enRelation: enRelation(b.initiative),
+          // Démarrage décidé : trait plein ; à défaut, date souhaitée (ou « année suivante », à affiner) en pointillé.
+          pointille: p.source.type === 'souhaite' && !p.demarrees.includes(b.initiative), nonTenu: niveaux.get(b.initiative) ?? null, adherences: adh.get(b.initiative) ?? 0, enRelation: enRelation(b.initiative),
           losanges: losangesDePorte(i).map((l) => ({ ...l, mois: moisDansFenetre(l.date, fenetre) })),
         }]
       }),

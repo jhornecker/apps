@@ -6,6 +6,7 @@ import { LotInitiative } from '../lots.ts'
 import { champsValidation } from '../validation.ts'
 import { champsCapaciteInitiative } from '../capacite.ts'
 import { Priorite, Rang, Wsjf } from '../priorisation.ts'
+import { Demarrage } from '../demarrage.ts'
 import { champsCommuns, Personne } from './commun.ts'
 
 export const StatutInitiative = z.enum([
@@ -106,6 +107,8 @@ export const Initiative = z.strictObject({
   origine: CodeParametre.nullable().default(null),
   /** Trimestre demandé (`2027-T3`), avant tout arbitrage. */
   dateSouhaitee: DateSouhaitee.nullable().default(null),
+  /** Démarrage décidé (UX-E03-F08) : trimestre absolu (`2026-T2`) ou `annee_suivante` ; omis du fichier tant qu'il est vide. La date souhaitée reste pour mémoire. */
+  demarrage: Demarrage.nullable().default(null),
   /** Taille en trimestres : durée proposée quand l'initiative (ou un de ses lots sans taille propre) est placée. Nulle : un trimestre. */
   dureeTrimestres: DureeTrimestres.nullable().default(null),
   /**
