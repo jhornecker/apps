@@ -110,6 +110,9 @@ export const PERMISSIONS = {
   lireParametresCapacite: TOUS,
   lireCapacite: TOUS,
   comparerCapacite: TOUS,
+  // Budget (UX-E03) : lecture ouverte à tout rôle aujourd'hui ; `lireBudget` est la permission de la famille (restriction prévue demain)
+  lireBudget: TOUS,
+  lireBudgetInitiative: TOUS,
   definirChargeInitiative: ARCHITECTE_PORTEUR,
   definirChargeLot: ARCHITECTE_PORTEUR,
   ajouterSquadScenario: ARCHITECTE_PORTEUR,
@@ -119,8 +122,6 @@ export const PERMISSIONS = {
   // Vues capacitaires (L5-E01b) : lectures calculées de la planification (une ligne par squad) et de la roadmap (courbe par portefeuille), ouvertes à tout rôle reconnu
   lireCapacitaireSquads: TOUS,
   lireCapacitaireRoadmap: TOUS,
-  // Budget (UX-E03) : lectures calculées (vue capacitaire au trimestre), ouvertes à tout rôle reconnu
-  lireBudget: TOUS,
   definirSurchargeTransverse: ARCHITECTE_PORTEUR,
   retirerSurchargeTransverse: ARCHITECTE_PORTEUR,
   // Export et import xlsx de la campagne budgétaire (L5-E01-F05) : l'export est une lecture ; l'import (aperçu des écarts puis application) est réservé à l'architecte

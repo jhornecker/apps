@@ -34,7 +34,7 @@ import {
   cloreRevue, gererActionRevue, redigerCompteRendu, gererTacheAdr, changerStatut, deciderAdr, desinscrireAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, soumettreDecision, proposerOrdreDuJour, redigerBrouillonDecision, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
-import { lireVueCapacitaire, lireCapacitaireRoadmap, lireCapacitaireSquads, lireTransverse, definirSurchargeTransverse, retirerSurchargeTransverse, exporterCapacite, previsualiserImportCapacite, appliquerImportCapacite, EcrivainClasseurMemoire, lireLissage, proposerPlacementLisse, proposerDecisionLissage, lireParametresCapacite, lireCapacite, comparerCapacite, definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario } from '../src/index.ts'
+import { lireVueCapacitaire, lireBudgetInitiative, lireCapacitaireRoadmap, lireCapacitaireSquads, lireTransverse, definirSurchargeTransverse, retirerSurchargeTransverse, exporterCapacite, previsualiserImportCapacite, appliquerImportCapacite, EcrivainClasseurMemoire, lireLissage, proposerPlacementLisse, proposerDecisionLissage, lireParametresCapacite, lireCapacite, comparerCapacite, definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario } from '../src/index.ts'
 import { definirPriorite, noterWsjf, lirePriorisation, enregistrerBrouillonPriorisation, validerBrouillonPriorisation, proposerClassement, redigerPriorisation } from '../src/index.ts'
 
 const ID = gap().id as ObjetId
@@ -302,6 +302,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   // Capacité (L5-E01) : l'extension est active dans ces essais, le rôle est la première chose contrôlée
   lireParametresCapacite: async (i, j) => lireParametresCapacite({ ...(await base(i, j)), extensions: ['capacite'] })(),
   lireCapacite: async (i, j) => lireCapacite({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
+  lireBudgetInitiative: async (i, j) => lireBudgetInitiative({ ...(await base(i, j)), extensions: ['budget'] })({ id: 'INI-001' }),
   comparerCapacite: async (i, j) => comparerCapacite({ ...(await avec(i, j, objets.scenario(), objets.scenario({ id: 'SCN-002' }))), extensions: ['capacite'] })({ scenarios: ['SCN-001', 'SCN-002'] }),
   definirChargeInitiative: async (i, j) => definirChargeInitiative({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['capacite'] })({ id: INI, taille: 'M' }),
   definirChargeLot: async (i, j) => definirChargeLot({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', lots: [{ id: 'INI-001-L1', titre: 'Lot', statut: 'a_planifier' }], compteurLots: 1 }))), extensions: ['capacite'] })({ lot: 'INI-001-L1' as never, taille: 'S' }),

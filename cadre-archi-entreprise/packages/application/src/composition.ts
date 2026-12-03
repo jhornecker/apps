@@ -35,6 +35,7 @@ import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.t
 import { listerLots } from './requetes/lots.ts'
 import { definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario, definirSurchargeTransverse, retirerSurchargeTransverse } from './commandes/capacite.ts'
 import { comparerCapacite, lireCapacite, lireParametresCapacite } from './requetes/capacite.ts'
+import { lireBudgetInitiative } from './requetes/budget-initiative.ts'
 import { lireLissage } from './requetes/lissage.ts'
 import { lireTransverse } from './requetes/transverse.ts'
 import { lireCapacitaireRoadmap, lireCapacitaireSquads } from './requetes/capacitaire.ts'
@@ -168,6 +169,7 @@ const composerBase = (deps: DepsApplication) => {
     // Extension Capacité (L5-E01) : chaque use case exige l'extension active
     lireParametresCapacite: lireParametresCapacite(deps),
     lireCapacite: lireCapacite(deps),
+    lireBudgetInitiative: lireBudgetInitiative(deps),
     comparerCapacite: comparerCapacite(deps),
     definirChargeInitiative: definirChargeInitiative(deps),
     definirChargeLot: definirChargeLot(deps),
