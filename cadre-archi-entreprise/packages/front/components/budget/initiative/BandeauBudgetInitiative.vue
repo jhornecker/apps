@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { debutOpex, formaterMontant, pourcentEntier, type BudgetInitiativeApi } from '~/utils/budget-initiative'
+import { debutOpex, type BudgetInitiativeApi } from '~/utils/budget-initiative'
+import { formaterMontant, pourcentEntier } from '~/utils/budget'
 
 /** Bandeau récapitulatif du budget d'une initiative (maquette 20) : capex, opex annuel, charge, coût sur 3 ans, part de l'enveloppe. Le serveur calcule tout. */
 const props = defineProps<{

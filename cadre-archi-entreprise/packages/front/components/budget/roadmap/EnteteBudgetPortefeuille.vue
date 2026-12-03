@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { budgetDe, depassementCourt, montantCourt, type BudgetRoadmapApi } from '~/utils/budget-roadmap'
+import { budgetDe, depassementCourt, type BudgetRoadmapApi } from '~/utils/budget-roadmap'
+import { formaterMontant } from '~/utils/budget'
 
 /**
  * Agrégats d'un portefeuille dans son en-tête de la roadmap (maquette 21) : capex / enveloppe avec le dépassement en rouge, opex /
@@ -10,7 +11,7 @@ import { budgetDe, depassementCourt, montantCourt, type BudgetRoadmapApi } from 
 const props = defineProps<{ budget: BudgetRoadmapApi; portefeuille: string }>()
 const { t, n } = useI18n()
 const p = computed(() => budgetDe(props.budget, props.portefeuille))
-const m = (v: number): string => montantCourt(v, props.budget.devise)
+const m = (v: number): string => formaterMontant(v, props.budget.devise)
 </script>
 
 <template>

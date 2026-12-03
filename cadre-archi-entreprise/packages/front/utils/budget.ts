@@ -90,3 +90,23 @@ export const corpsDepuis = (s: SaisieBudget): { corps: CorpsBudget; erreurs: rea
 export const periodeExercice = (debut: number, annee: number): { debut: number; fin: number; anneeFin: number } => ({
   debut, fin: ((debut + 10) % 12) + 1, anneeFin: debut === 1 ? annee : annee + 1,
 })
+
+const NBSP = ' '
+
+/**
+ * Montant court à virgule, seule copie côté front : « 420 k€ » sous un million, « 1,3 M€ » au-delà ; un zéro s'écrit « 0 k€ ». Même règle
+ * d'arrondi que `formaterMontant` du domaine (le front n'importe pas le domaine ; un test la fige) : k€ à l'unité, M€ à une décimale ;
+ * seul l'euro porte son symbole, une autre devise garde son code.
+ */
+export const formaterMontant = (valeur: number, devise = 'EUR', langue = 'fr'): string => {
+  const unite = devise === 'EUR' ? '€' : devise
+  const absolu = Math.abs(valeur)
+  const ko = Math.round(absolu / 1000)
+  const signe = valeur < 0 && ko !== 0 ? '−' : ''
+  if (ko < 1000) return `${signe}${new Intl.NumberFormat(langue).format(ko)}${NBSP}k${unite}`
+  const mo = new Intl.NumberFormat(langue, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.round(absolu / 100_000) / 10)
+  return `${signe}${mo}${NBSP}M${unite}`
+}
+
+/** Part en pourcentage entier (« 42 % ») : le serveur donne une fraction (1,13 → 113). */
+export const pourcentEntier = (part: number): number => Math.round(part * 100)

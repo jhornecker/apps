@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { fenetreBudget, formaterMontant, placeDansFenetreBudget, type BudgetInitiativeApi } from '~/utils/budget-initiative'
+import { fenetreBudget, placeDansFenetreBudget, type BudgetInitiativeApi } from '~/utils/budget-initiative'
+import { formaterMontant } from '~/utils/budget'
 
 /** Planning des lots (maquette 20) : une barre par lot placé, avec sa charge et la bulle de son capex. Grille de 8 trimestres fiscaux. */
 const props = defineProps<{ budget: BudgetInitiativeApi; debutMois: number; libelleTrimestre: (trimestre: string) => string }>()

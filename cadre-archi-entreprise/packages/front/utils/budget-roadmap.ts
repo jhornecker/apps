@@ -2,6 +2,8 @@
  * Budget de la roadmap (UX-E03-F03), tel que `GET /budget/roadmap` le rend. Tous les montants sont calculés par le serveur (capex linéaire,
  * opex dès le trimestre suivant, revex global, dépassements ligne par ligne) ; ici, seulement des formes et de la présentation.
  */
+import { formaterMontant } from '~/utils/budget'
+
 export type MontantTrimestreApi = { trimestre: string; montant: number }
 export type MontantNullableTrimestreApi = { trimestre: string; montant: number | null }
 
@@ -74,27 +76,8 @@ export type BudgetRoadmapApi = {
   portefeuilles: readonly BudgetPortefeuilleApi[]
 }
 
-const NBSP = ' '
-
-/**
- * Montant court à virgule : « 420 k€ » sous un million, « 1,3 M€ » au-delà ; un zéro s'écrit « 0 k€ ». Même règle d'arrondi que le serveur
- * (k€ à l'unité, M€ à une décimale) ; seul l'euro porte son symbole, une autre devise garde son code.
- */
-export const montantCourt = (valeur: number, devise = 'EUR', langue = 'fr'): string => {
-  const unite = devise === 'EUR' ? '€' : devise
-  const absolu = Math.abs(valeur)
-  const ko = Math.round(absolu / 1000)
-  const signe = valeur < 0 && ko !== 0 ? '−' : ''
-  if (ko < 1000) return `${signe}${new Intl.NumberFormat(langue).format(ko)}${NBSP}k${unite}`
-  const mo = new Intl.NumberFormat(langue, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.round(absolu / 100_000) / 10)
-  return `${signe}${mo}${NBSP}M${unite}`
-}
-
 /** Dépassement signé (« +132 k€ ») : le montant court précédé de « + ». */
-export const depassementCourt = (ecart: number, devise = 'EUR', langue = 'fr'): string => `+${montantCourt(ecart, devise, langue)}`
-
-/** Part d'enveloppe en pourcentage entier (1,13 → 113). */
-export const pourcentEntier = (part: number): number => Math.round(part * 100)
+export const depassementCourt = (ecart: number, devise = 'EUR', langue = 'fr'): string => `+${formaterMontant(ecart, devise, langue)}`
 
 /** Largeur de jauge (0 à 100) : la part, plafonnée à l'enveloppe entière. */
 export const largeurJauge = (part: number | null): number => (part === null ? 0 : Math.max(0, Math.min(100, Math.round(part * 100))))

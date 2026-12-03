@@ -3,7 +3,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import PastillePriorite from '~/components/socle/PastillePriorite.vue'
-import { budgetDe, montantCourt, trimestreFiscal, type BudgetRoadmapApi, type LigneBudgetInitiativeApi } from '~/utils/budget-roadmap'
+import { budgetDe, trimestreFiscal, type BudgetRoadmapApi, type LigneBudgetInitiativeApi } from '~/utils/budget-roadmap'
+import { formaterMontant } from '~/utils/budget'
 import { PRIORITES, type PrioriteApi } from '~/utils/priorisation'
 
 /**
@@ -13,7 +14,7 @@ import { PRIORITES, type PrioriteApi } from '~/utils/priorisation'
 const props = defineProps<{ budget: BudgetRoadmapApi; portefeuille: string; libelle: string }>()
 const { t, n } = useI18n()
 const p = computed(() => budgetDe(props.budget, props.portefeuille))
-const m = (v: number): string => montantCourt(v, props.budget.devise)
+const m = (v: number): string => formaterMontant(v, props.budget.devise)
 const exercice = computed(() => t('budget.roadmap.exercice', { annee: props.budget.exercice }))
 
 const libelleTrimestre = (q: string): string => {

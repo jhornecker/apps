@@ -9,7 +9,8 @@ import TableauInitiativesBudget from '~/components/budget/portefeuille/TableauIn
 import RoadmapSimplifiee from '~/components/roadmap/RoadmapSimplifiee.vue'
 import Carte from '~/components/socle/Carte.vue'
 import { creerI18n } from '~/i18n/options'
-import { depassementCourt, largeurJauge, montantCourt, pourcentEntier, tonBudget, trimestreFiscal, type BudgetPortefeuilleApi, type BudgetRoadmapApi } from '~/utils/budget-roadmap'
+import { depassementCourt, largeurJauge, tonBudget, trimestreFiscal, type BudgetPortefeuilleApi, type BudgetRoadmapApi } from '~/utils/budget-roadmap'
+import { formaterMontant, pourcentEntier } from '~/utils/budget'
 import type { BarreRoadmapApi, VueRoadmapApi } from '~/utils/roadmap'
 
 const i18n = creerI18n()
@@ -41,9 +42,9 @@ const budget = (extra: Partial<BudgetRoadmapApi> = {}): BudgetRoadmapApi => ({
 
 describe('formats du budget', () => {
   it('montants courts à virgule, dépassement signé, jauge plafonnée', () => {
-    expect(espaces(montantCourt(420_000))).toBe('420 k€')
-    expect(espaces(montantCourt(1_300_000))).toBe('1,3 M€')
-    expect(espaces(montantCourt(0))).toBe('0 k€')
+    expect(espaces(formaterMontant(420_000))).toBe('420 k€')
+    expect(espaces(formaterMontant(1_300_000))).toBe('1,3 M€')
+    expect(espaces(formaterMontant(0))).toBe('0 k€')
     expect(espaces(depassementCourt(132_000))).toBe('+132 k€')
     expect(pourcentEntier(1.13)).toBe(113)
     expect(largeurJauge(1.13)).toBe(100)

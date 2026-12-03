@@ -6,7 +6,8 @@ import Carte from '~/components/socle/Carte.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { creerI18n } from '~/i18n/options'
-import { debutOpex, fenetreBudget, formaterMontant, fiscalDe, partiesFiscales, placeDansFenetreBudget, type BudgetInitiativeApi } from '~/utils/budget-initiative'
+import { debutOpex, fenetreBudget, fiscalDe, partiesFiscales, placeDansFenetreBudget, type BudgetInitiativeApi } from '~/utils/budget-initiative'
+import { formaterMontant } from '~/utils/budget'
 
 const espaces = (s: string) => s.replaceAll(/[\u00a0\u202f]/g, ' ')
 const lot = (id: string, titre: string, chargeJh: number, cout: number, debut: string, duree: number) => ({ id, titre, statut: 'a_faire', chargeJh, cout, placement: { debut, duree }, capexParTrimestre: [] })

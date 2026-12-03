@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { debutOpex, finDePlacement, formaterMontant, type BudgetInitiativeApi } from '~/utils/budget-initiative'
+import { debutOpex, finDePlacement, type BudgetInitiativeApi } from '~/utils/budget-initiative'
+import { formaterMontant } from '~/utils/budget'
 
 /** Tableau « Lots · charge et coût » (maquette 20) : un lot par ligne, total (capex) et ligne opex. Écart avec le build signalé quand le serveur le dit. */
 const props = defineProps<{ budget: BudgetInitiativeApi; libelleTrimestre: (trimestre: string) => string }>()
