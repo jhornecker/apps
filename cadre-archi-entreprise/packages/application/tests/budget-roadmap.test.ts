@@ -3,7 +3,7 @@ import { calculerBudgetRoadmap, lireBudgetRoadmap, ParametragePortefeuillesMemoi
 import { monde, objets } from './outils.ts'
 
 const PARAM = {
-  budget: { debutExerciceMois: 1, coutJh: 300, enveloppesGlobales: [{ exercice: 2027, revex: 600_000 }] },
+  budget: { debutExerciceMois: 1, coutJourSquad: 300, enveloppesGlobales: [{ exercice: 2027, revex: 600_000 }] },
   portefeuilles: [
     { code: 'digital', libelle: 'Digital', enveloppeSquads: 4, enveloppes: [{ exercice: 2027, capex: 1_000_000, opex: 20_000 }] },
     { code: 'finance', libelle: 'Finance' },

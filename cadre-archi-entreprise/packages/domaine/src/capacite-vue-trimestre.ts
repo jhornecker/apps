@@ -75,6 +75,11 @@ export type EntreePortefeuilleTrimestre = {
   readonly trimestresEngages: number
   /** Coût annuel d'une squad ; `null` : non paramétré. */
   readonly coutSquadAn: number | null
+  /**
+   * Coût d'un développeur pendant un trimestre (coefficient projet × jours productifs × coût journalier de squad, UX-E03-F06) : convertit
+   * le dépassement de l'enveloppe en budget. Nul ou absent : aucune conversion (extension Budget inactive).
+   */
+  readonly coutDevTrimestre?: number | null | undefined
 }
 
 export type TrimestreVueCapacitaire = {
@@ -85,6 +90,8 @@ export type TrimestreVueCapacitaire = {
   readonly auDessus: boolean
   /** Part du besoin au-dessus de l'enveloppe (en rouge dans l'histogramme). */
   readonly depassement: number
+  /** Dépassement converti en budget (dépassement × coût d'un développeur par trimestre) ; `null` sans conversion. */
+  readonly coutDepassement: number | null
   readonly engagement: EngagementTrimestre
 }
 
@@ -99,6 +106,8 @@ export type PortefeuilleVueCapacitaire = {
   readonly suiteAuDessus: number
   /** Plus grand dépassement d'un trimestre (0 si dans l'enveloppe). */
   readonly pic: number
+  /** Budget du dépassement sur les trimestres affichés (somme, arrondie à l'unité) ; `null` sans conversion. */
+  readonly coutDepassement: number | null
   readonly verdict: VerdictVueCapacitaire
   readonly coutSquads: number | null
 }
@@ -106,11 +115,13 @@ export type PortefeuilleVueCapacitaire = {
 /** Vue d'un portefeuille : ses trimestres, son enveloppe, son besoin soutenu, son verdict. */
 export const calculerPortefeuilleTrimestre = (e: EntreePortefeuilleTrimestre, seuils: SeuilsVerdict = SEUILS_VERDICT_PAR_DEFAUT): PortefeuilleVueCapacitaire => {
   const developpeurs = e.squads.reduce((s, n) => s + n, 0)
+  const cout = e.coutDevTrimestre ?? null
   const trimestres = e.trimestres.map((trimestre, i): TrimestreVueCapacitaire => {
     const besoin = e.besoins[i] ?? 0
     const au = besoin > developpeurs + EPS
     return {
       trimestre, besoin: arrondi1(besoin), ecart: arrondi1(besoin - developpeurs), auDessus: au, depassement: au ? arrondi1(besoin - developpeurs) : 0,
+      coutDepassement: cout === null ? null : Math.round((au ? besoin - developpeurs : 0) * cout),
       engagement: i < e.trimestresEngages ? 'engagee' : 'a_renouveler',
     }
   })
@@ -123,6 +134,7 @@ export const calculerPortefeuilleTrimestre = (e: EntreePortefeuilleTrimestre, se
     trimestres, besoinSoutenu: soutenu, ecartSoutenu: developpeurs - soutenu,
     trimestresAuDessus: trimestres.filter((t) => t.auDessus).length, suiteAuDessus: suite,
     pic: trimestres.reduce((m, t) => Math.max(m, t.depassement), 0),
+    coutDepassement: cout === null ? null : trimestres.reduce((s, t) => s + (t.coutDepassement ?? 0), 0),
     verdict: verdictDeSuite(suite, seuils),
     coutSquads: e.coutSquadAn === null ? null : e.squads.length * e.coutSquadAn,
   }
@@ -130,22 +142,26 @@ export const calculerPortefeuilleTrimestre = (e: EntreePortefeuilleTrimestre, se
 
 export type BandeauVueCapacitaire = {
   /** Une ligne par portefeuille : jamais de besoin ni d'écart additionné entre portefeuilles. */
-  readonly portefeuilles: readonly { readonly portefeuille: string; readonly squads: number; readonly developpeurs: number; readonly besoinSoutenu: number; readonly ecartSoutenu: number; readonly trimestresAuDessus: number; readonly verdict: VerdictVueCapacitaire; readonly coutSquads: number | null }[]
+  readonly portefeuilles: readonly { readonly portefeuille: string; readonly squads: number; readonly developpeurs: number; readonly besoinSoutenu: number; readonly ecartSoutenu: number; readonly trimestresAuDessus: number; readonly pic: number; readonly coutDepassement: number | null; readonly verdict: VerdictVueCapacitaire; readonly coutSquads: number | null }[]
   /** Squads et coût sont additifs (des ressources engagées, pas un besoin qui se compense) ; `null` quand aucun portefeuille n'a de coût. */
   readonly squads: number
   readonly developpeurs: number
   readonly coutSquads: number | null
+  /** Budget des dépassements (additif : une dépense à prévoir par portefeuille) ; `null` sans conversion. */
+  readonly coutDepassement: number | null
 }
 
 export const bandeauVueCapacitaire = (lignes: readonly PortefeuilleVueCapacitaire[]): BandeauVueCapacitaire => {
   const couts = lignes.flatMap((l) => (l.coutSquads === null ? [] : [l.coutSquads]))
+  const depassements = lignes.flatMap((l) => (l.coutDepassement === null ? [] : [l.coutDepassement]))
   return {
     portefeuilles: lignes.map((l) => ({
       portefeuille: l.portefeuille, squads: l.enveloppe.squads, developpeurs: l.enveloppe.developpeurs, besoinSoutenu: l.besoinSoutenu,
-      ecartSoutenu: l.ecartSoutenu, trimestresAuDessus: l.trimestresAuDessus, verdict: l.verdict, coutSquads: l.coutSquads,
+      ecartSoutenu: l.ecartSoutenu, trimestresAuDessus: l.trimestresAuDessus, pic: l.pic, coutDepassement: l.coutDepassement, verdict: l.verdict, coutSquads: l.coutSquads,
     })),
     squads: lignes.reduce((s, l) => s + l.enveloppe.squads, 0),
     developpeurs: lignes.reduce((s, l) => s + l.enveloppe.developpeurs, 0),
     coutSquads: couts.length === 0 ? null : couts.reduce((s, c) => s + c, 0),
+    coutDepassement: depassements.length === 0 ? null : depassements.reduce((s, c) => s + c, 0),
   }
 }

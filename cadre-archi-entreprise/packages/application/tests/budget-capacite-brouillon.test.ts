@@ -7,7 +7,7 @@ const PARAM = {
   portefeuilles: [
     { code: 'digital', libelle: 'Digital', enveloppeSquads: 4, enveloppes: [{ exercice: 2027, capex: 500_000, opex: 100_000 }], gabarits: [{ code: 'sq', nominal: { dev: 4 }, coutAnnuel: 880000 }] },
   ],
-  budget: { debutExerciceMois: 1, coutJh: 300, seuilAllongerTrimestres: 1, seuilStafferTrimestres: 3 },
+  budget: { debutExerciceMois: 1, coutJourSquad: 300, seuilAllongerTrimestres: 1, seuilStafferTrimestres: 3 },
 }
 const TOUTES = ['architecture', 'capacite', 'budget'] as const
 const cout = (build: number) => ({ build, runAnnuel: 0, devise: 'EUR' })

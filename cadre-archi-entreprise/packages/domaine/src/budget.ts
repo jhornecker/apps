@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-// Extension Budget (UX-E03) : exercice fiscal, enveloppes capex / opex / revex, coût moyen du j·h, seuils de la vue capacitaire.
+// Extension Budget (UX-E03) : exercice fiscal, enveloppes capex / opex / revex, coût journalier d'une squad, coefficient projet, seuils de la vue capacitaire.
 // Les montants sont des entiers dans l'unité de la devise du référentiel (comme `valeur.cout`). Aucun calcul de budget ici
 // (F02 à F04) : schémas, conversions d'exercice et formatage des montants.
 
@@ -64,12 +64,15 @@ const sansDoublon = (liste: readonly { readonly exercice: number }[]): boolean =
 
 /** Champs de budget d'un portefeuille (`parametrage/portefeuilles.yaml`). Jamais de revex ici. */
 export const champsBudgetPortefeuille = {
-  /** Coût moyen du j·h du portefeuille ; nul : le coût moyen global. */
-  coutJh: montant.nullable().default(null),
+  /** Coût moyen journalier d'une squad du portefeuille (UX-E03-F06, remplace le coût du j·h) ; nul : le coût global. */
+  coutJourSquad: montant.nullable().default(null),
   enveloppes: z.array(EnveloppeExercice).max(20).default([]).refine(sansDoublon, { message: 'exercice_en_double' }),
 } as const
 
-export const COUT_JH_PAR_DEFAUT = 300
+/** Coût moyen journalier d'une squad (UX-E03-F06) : remplace le coût du j·h de 300 € de F01. */
+export const COUT_JOUR_SQUAD_PAR_DEFAUT = 700
+/** Abaque du passage d'un développeur à une équipe projet (PO, QA, chef de projet…) ; ce n'est pas un coût chargé. */
+export const COEFFICIENT_PROJET_PAR_DEFAUT = 1.8
 export const SEUIL_ALLONGER_TRIMESTRES = 1
 export const SEUIL_STAFFER_TRIMESTRES = 3
 
@@ -77,7 +80,9 @@ export const SEUIL_STAFFER_TRIMESTRES = 3
 export const ParametresBudget = z
   .strictObject({
     debutExerciceMois: DebutExercice.default(1),
-    coutJh: montant.default(COUT_JH_PAR_DEFAUT),
+    coutJourSquad: montant.default(COUT_JOUR_SQUAD_PAR_DEFAUT),
+    /** Passage d'un développeur à une équipe projet : multiplie le coût d'un trimestre chiffré en développeurs (UX-E03-F06). */
+    coefficientProjet: z.number().min(1).max(10).default(COEFFICIENT_PROJET_PAR_DEFAUT),
     enveloppesGlobales: z.array(EnveloppeGlobale).max(20).default([]).refine(sansDoublon, { message: 'exercice_en_double' }),
     /** Vue capacitaire : trimestres au-dessus de l'enveloppe à partir desquels « allonger » est proposé (au plus), puis « staffer ou supprimer » (au moins). */
     seuilAllongerTrimestres: entier(1, 8).default(SEUIL_ALLONGER_TRIMESTRES),
@@ -90,7 +95,26 @@ export type ParametresBudget = z.infer<typeof ParametresBudget>
 export const PARAMETRES_BUDGET_PAR_DEFAUT: ParametresBudget = ParametresBudget.parse({})
 
 /** Clés de budget d'un portefeuille retirées des lectures quand l'extension Budget est inactive. */
-export const CLES_BUDGET_PORTEFEUILLE = ['coutJh', 'enveloppes'] as const
+export const CLES_BUDGET_PORTEFEUILLE = ['coutJourSquad', 'enveloppes'] as const
+
+/**
+ * Compatibilité (UX-E03-F06) : l'ancienne clé `cout_jh` (coût du j·h, `coutJh` après conversion de casse) se lit encore comme `coutJourSquad`,
+ * globalement (`budget`) et par portefeuille ; la nouvelle clé l'emporte quand les deux sont présentes. Aucune réécriture du fichier.
+ */
+export const migrerCoutJh = (brut: unknown): unknown => {
+  const renommer = (o: unknown): unknown => {
+    if (o === null || typeof o !== 'object' || Array.isArray(o) || !('coutJh' in o)) return o
+    const { coutJh, ...reste } = o as Record<string, unknown>
+    return 'coutJourSquad' in reste ? reste : { ...reste, coutJourSquad: coutJh }
+  }
+  if (brut === null || typeof brut !== 'object' || Array.isArray(brut)) return brut
+  const o = brut as Record<string, unknown>
+  return {
+    ...o,
+    ...('budget' in o ? { budget: renommer(o['budget']) } : {}),
+    ...(Array.isArray(o['portefeuilles']) ? { portefeuilles: o['portefeuilles'].map(renommer) } : {}),
+  }
+}
 
 const NBSP = '\u00a0'
 

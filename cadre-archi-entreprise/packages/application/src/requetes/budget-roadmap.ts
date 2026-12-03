@@ -1,5 +1,5 @@
 import {
-  agregerBudgetRoadmap, anneeDeDepart, chargeJhDe, CmpId, coutInitiative, coutMoyenJh, effectifNominal, err, exerciceDeTrimestre, fenetreDe, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, parametresDuGabarit,
+  agregerBudgetRoadmap, anneeDeDepart, chargeJhDe, chiffrerInitiative, CmpId, coutInitiative, coutMoyenJourSquad, effectifNominal, err, exerciceDeTrimestre, fenetreDe, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, parametresDuGabarit,
   periodeDePlacements, SelectionPortefeuille,
   type BudgetRoadmap, type Initiative, type InitiativeBudgetee, type ParametragePortefeuilles, type Placement, type PortefeuilleBudgetable, type Result,
 } from '@cadre/domaine'
@@ -76,13 +76,19 @@ export const calculerBudgetRoadmap = async (
       parIni.set(ini.id, courant)
     }
     const pf = parametrage.portefeuilles.find((x) => x.code === g.portefeuille)
-    const coutJh = coutMoyenJh(pf?.coutJh, budget.coutJh)
+    const coutJourSquad = coutMoyenJourSquad(pf?.coutJourSquad, budget.coutJourSquad)
+    const caf = parametresDuGabarit(parametrage.parametresCaf, pf?.gabarits[0] ?? null)
+    const params = { coefficientProjet: budget.coefficientProjet, joursProductifsTrimestre: caf.joursProductifsTrimestre, coutJourSquad }
     for (const { ini, placements } of parIni.values()) {
       const periode = periodeDePlacements(placements)
       if (periode === null) continue
-      const chargeLots = ini.lots.map((l) => chargeJhDe(l, parametrage.parametresCaf)).filter((c): c is number => c !== null)
-      const chargeJh = avecCharge ? (chargeJhDe(ini, parametrage.parametresCaf) ?? (chargeLots.length === 0 ? null : chargeLots.reduce((s, c) => s + c, 0))) : null
-      const cout = coutInitiative(ini.valeur.cout, chargeJh, coutJh)
+      // Chaque lot coûte selon la durée de son propre placement ; les développeurs ne se lisent qu'avec l'extension Capacité (comme la taille).
+      const dureeDe = (id: string, repli: number | null): number => g.placements.find((p) => p.lot === id)?.duree ?? repli ?? ini.dureeTrimestres ?? periode.duree
+      const unite = (e: { taille: Parameters<typeof chargeJhDe>[0]['taille']; chargeJh: number | null; devParTrimestre: number | null }, trimestres: number) =>
+        ({ devParTrimestre: avecCharge ? e.devParTrimestre : null, chargeJh: avecCharge ? chargeJhDe(e, parametrage.parametresCaf) : null, trimestres })
+      const chiffrage = chiffrerInitiative({ propre: unite(ini, dureeDe(ini.id, periode.duree)), lots: ini.lots.map((l) => unite(l, dureeDe(l.id, l.dureeTrimestres))) }, params)
+      const chargeJh = chiffrage.chargeJh
+      const cout = coutInitiative(ini.valeur.cout, chiffrage.cout)
       if (cout !== null && !cout.estime) devise = cout.devise
       placees.push({ id: ini.id, titre: ini.titre, portefeuille: g.portefeuille, priorite: ini.priorite, build: cout?.build ?? null, runAnnuel: cout?.runAnnuel ?? null, estime: cout?.estime ?? false, chargeJh, periode })
     }
@@ -93,7 +99,7 @@ export const calculerBudgetRoadmap = async (
     enveloppes: parametrage.portefeuilles.find((p) => p.code === code)?.enveloppes ?? [],
     squads: avecCharge ? squadsDe(parametrage, code) : null,
   }))
-  const resultat = agregerBudgetRoadmap({ initiatives: placees, portefeuilles, enveloppesGlobales: budget.enveloppesGlobales, debutMois: budget.debutExerciceMois, exercice, trimestres, coutJh: budget.coutJh })
+  const resultat = agregerBudgetRoadmap({ initiatives: placees, portefeuilles, enveloppesGlobales: budget.enveloppesGlobales, debutMois: budget.debutExerciceMois, exercice, trimestres, coutJourSquad: budget.coutJourSquad })
   return ok({ ...resultat, devise })
 }
 

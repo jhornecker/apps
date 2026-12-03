@@ -1,5 +1,5 @@
 import {
-  agregerParExercice, capexParTrimestre, chargeJhDe, coutDeLot, coutInitiative, coutMoyenJh, coutSurTroisAns, DateSouhaitee, ecartLots, err, exerciceDeTrimestre, IniId, ok, opexParTrimestre,
+  agregerParExercice, capexParTrimestre, chargeJhDe, chiffrerInitiative, coutInitiative, coutMoyenJourSquad, parametresDuGabarit, coutSurTroisAns, DateSouhaitee, ecartLots, err, exerciceDeTrimestre, IniId, ok, opexParTrimestre,
   PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, partEnveloppe, periodeDe, periodeDePlacements,
   type EcartLots, type Exercice, type MontantTrimestre, type Placement, type Result,
 } from '@cadre/domaine'
@@ -16,8 +16,13 @@ export type LotBudget = {
   readonly id: string | null
   readonly titre: string | null
   readonly statut: string
+  /** Développeurs par trimestre saisis (UX-E03-F06) ; `null` : la taille donne la charge. */
+  readonly devParTrimestre: number | null
+  /** `dev` : les développeurs pilotent ; `taille` : charge de la taille ; `null` : non chiffré. */
+  readonly origine: 'dev' | 'taille' | null
+  /** Charge en j·h ; dérivée des développeurs quand ils sont saisis. */
   readonly chargeJh: number | null
-  /** Charge × coût moyen du j·h ; `null` : lot non chiffré. */
+  /** Coût du lot (développeurs × coefficient × jours × coût journalier, ou charge × coût journalier) ; `null` : lot non chiffré. */
   readonly cout: number | null
   readonly placement: Placement | null
   readonly capexParTrimestre: readonly MontantTrimestre[]
@@ -35,8 +40,12 @@ export type LigneExercice = {
 export type BudgetInitiative = {
   readonly initiative: { readonly id: string; readonly titre: string; readonly portefeuille: string | null }
   readonly devise: string
-  readonly coutJh: number
-  /** Le build n'est pas saisi : `capex` est une estimation (charge × coût du j·h). */
+  readonly coutJourSquad: number
+  readonly coefficientProjet: number
+  readonly joursProductifsTrimestre: number
+  /** Origine du chiffrage estimé : développeurs, taille, ou les deux ; `null` : rien n'est chiffré. */
+  readonly origine: 'dev' | 'taille' | 'mixte' | null
+  /** Le build n'est pas saisi : `capex` est une estimation (développeurs ou taille, valorisés au coût journalier de la squad). */
   readonly estime: boolean
   readonly capex: number | null
   readonly opexAnnuel: number | null
@@ -78,7 +87,9 @@ export const lireBudgetInitiative =
     const parametrage = etat.parametrage
     const budget = parametrage.budget
     const portefeuille = parametrage.portefeuilles.find((p) => p.code === ini.portefeuille) ?? null
-    const coutJh = coutMoyenJh(portefeuille?.coutJh, budget.coutJh)
+    const coutJourSquad = coutMoyenJourSquad(portefeuille?.coutJourSquad, budget.coutJourSquad)
+    const caf = parametresDuGabarit(parametrage.parametresCaf, portefeuille?.gabarits[0] ?? null)
+    const params = { coefficientProjet: budget.coefficientProjet, joursProductifsTrimestre: caf.joursProductifsTrimestre, coutJourSquad }
     const avecCharge = capaciteActive(deps)
     const charge = (e: { taille: Parameters<typeof chargeJhDe>[0]['taille']; chargeJh: number | null }): number | null => (avecCharge ? chargeJhDe(e, parametrage.parametresCaf) : null)
 
@@ -87,17 +98,24 @@ export const lireBudgetInitiative =
     const placements = new Map<string, Placement>()
     for (const s of elus) for (const p of s.placements) placements.set(p.lot, { debut: p.debut, duree: p.duree })
 
-    const lots: LotBudget[] = ini.lots.map((l) => {
-      const chargeJh = charge(l)
-      const cout = coutDeLot(chargeJh, coutJh)
+    const implicite = placements.get(ini.id)
+    const dureeLot = (l: { id: string; dureeTrimestres: number | null }): number => placements.get(l.id)?.duree ?? l.dureeTrimestres ?? ini.dureeTrimestres ?? 1
+    // Les développeurs par trimestre ne se lisent qu'avec l'extension Capacité active (comme la taille et la charge).
+    const dev = (e: { devParTrimestre: number | null }): number | null => (avecCharge ? e.devParTrimestre : null)
+    const chiffrage = chiffrerInitiative({
+      propre: { devParTrimestre: dev(ini), chargeJh: charge(ini), trimestres: implicite?.duree ?? ini.dureeTrimestres ?? 1 },
+      lots: ini.lots.map((l) => ({ devParTrimestre: dev(l), chargeJh: charge(l), trimestres: dureeLot(l) })),
+    }, params)
+
+    const lots: LotBudget[] = ini.lots.map((l, k) => {
+      const c = chiffrage.lots[k]
       const placement = placements.get(l.id) ?? null
-      return { id: l.id, titre: l.titre, statut: l.statut, chargeJh, cout, placement, capexParTrimestre: placement === null || cout === null ? [] : capexParTrimestre(cout, placement) }
+      const cout = c?.cout ?? null
+      return { id: l.id, titre: l.titre, statut: l.statut, devParTrimestre: dev(l), origine: c?.origine ?? null, chargeJh: c?.chargeJh ?? null, cout, placement, capexParTrimestre: placement === null || cout === null ? [] : capexParTrimestre(cout, placement) }
     })
 
-    const chargeLots = lots.some((l) => l.chargeJh !== null) ? lots.reduce((s, l) => s + (l.chargeJh ?? 0), 0) : null
-    const chargeJh = charge(ini) ?? chargeLots
+    const chargeJh = chiffrage.chargeJh
 
-    const implicite = placements.get(ini.id)
     let periode = periodeDePlacements([...(implicite === undefined ? [] : [implicite]), ...lots.flatMap((l) => (l.placement === null ? [] : [l.placement]))])
     let source: BudgetInitiative['source'] = periode === null ? null : 'scenario'
     if (periode === null && ini.dateSouhaitee !== null && DateSouhaitee.safeParse(ini.dateSouhaitee).success) {
@@ -105,7 +123,7 @@ export const lireBudgetInitiative =
       source = 'souhaite'
     }
 
-    const cout = coutInitiative(ini.valeur.cout, chargeJh, coutJh)
+    const cout = coutInitiative(ini.valeur.cout, chiffrage.cout)
     const devise = cout?.devise ?? 'EUR'
     const capex = periode === null || cout === null ? [] : capexParTrimestre(cout.build, periode)
     const opex = periode === null || cout === null ? [] : opexParTrimestre(cout.runAnnuel, periode)
@@ -122,7 +140,7 @@ export const lireBudgetInitiative =
 
     return ok({
       initiative: { id: ini.id, titre: ini.titre, portefeuille: ini.portefeuille },
-      devise, coutJh, estime: cout?.estime ?? false,
+      devise, coutJourSquad, coefficientProjet: budget.coefficientProjet, joursProductifsTrimestre: caf.joursProductifsTrimestre, origine: chiffrage.origine, estime: cout?.estime ?? false,
       capex: cout?.build ?? null, opexAnnuel: cout?.runAnnuel ?? null, chargeJh,
       coutTroisAns: cout === null ? null : coutSurTroisAns(cout.build, cout.runAnnuel),
       periode, source, exercices,

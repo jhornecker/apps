@@ -9,7 +9,7 @@ const entree = (extra: Partial<EntreeBudgetRoadmap> = {}): EntreeBudgetRoadmap =
   initiatives: [ini('INI-001', 'digital', 1_200_000, 60_000, '2027-T1', 2, { chargeJh: 1400 })],
   portefeuilles: [{ code: 'digital', enveloppes: [{ exercice: 2027, capex: 1_000_000, opex: 20_000 }], squads: { nombre: 4, dev: 16 } }],
   enveloppesGlobales: [{ exercice: 2027, capex: null, opex: null, revex: 600_000 }],
-  debutMois: 1, exercice: 2027, trimestres: FENETRE, coutJh: 300, ...extra,
+  debutMois: 1, exercice: 2027, trimestres: FENETRE, coutJourSquad: 700, ...extra,
 })
 
 describe('agregerBudgetRoadmap', () => {

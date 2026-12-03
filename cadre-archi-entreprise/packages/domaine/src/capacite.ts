@@ -17,6 +17,8 @@ export type Confiance = z.infer<typeof Confiance>
 
 /** Charge directe en jours-homme (prioritaire sur la taille). */
 export const ChargeJh = z.number().int().min(0).max(1_000_000)
+/** Développeurs par trimestre (UX-E03-F06) : entier ou décimal ≥ 0 ; pilote la charge et le coût quand il est renseigné. */
+export const DevParTrimestre = z.number().min(0).max(1000)
 export const AccompagnementPct = z.number().int().min(0).max(100)
 
 /** Taille, charge et confiance : portées par l'initiative **et** par chaque lot. Un lot sans taille hérite de l'initiative (`chargerLots`). */
@@ -24,6 +26,8 @@ export const champsChargeLot = {
   taille: TailleMacro.nullable().default(null),
   chargeJh: ChargeJh.nullable().default(null),
   confiance: Confiance.nullable().default(null),
+  /** Chiffrage en développeurs par trimestre (UX-E03-F06) : facultatif, omis du fichier tant qu'il est vide. */
+  devParTrimestre: DevParTrimestre.nullable().default(null),
 } as const
 
 /**
@@ -48,8 +52,8 @@ export const champsCapaciteInitiative = {
 } as const
 
 /** Clés retirées des lectures quand l'extension est inactive (initiative, lot, scénario). */
-export const CLES_CAPACITE_INITIATIVE = ['taille', 'chargeJh', 'confiance', 'accompagnementPct', 'chargeTransverse'] as const
-export const CLES_CAPACITE_LOT = ['taille', 'chargeJh', 'confiance'] as const
+export const CLES_CAPACITE_INITIATIVE = ['taille', 'chargeJh', 'confiance', 'devParTrimestre', 'accompagnementPct', 'chargeTransverse'] as const
+export const CLES_CAPACITE_LOT = ['taille', 'chargeJh', 'confiance', 'devParTrimestre'] as const
 export const CLES_CAPACITE_SCENARIO = ['squads'] as const
 
 // --- Paramétrage ---

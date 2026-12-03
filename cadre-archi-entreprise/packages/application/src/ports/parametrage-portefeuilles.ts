@@ -28,7 +28,7 @@ export type NouveauPortefeuille = {
 export interface EcrivainParametragePortefeuilles {
   ajouter(portefeuille: NouveauPortefeuille): Promise<boolean>
   /**
-   * Réécrit la partie budget (UX-E03) : la clé `budget` et, pour chaque portefeuille listé, `cout_jh` et `enveloppes`. Le reste du
+   * Réécrit la partie budget (UX-E03) : la clé `budget` et, pour chaque portefeuille listé, `cout_jour_squad` et `enveloppes`. Le reste du
    * fichier n'est pas touché ; les champs vides sont omis. L'ancienne version est conservée dans l'historique (auteur et instant).
    * `false` : un code de portefeuille est inconnu (rien n'est écrit).
    */
@@ -38,5 +38,5 @@ export interface EcrivainParametragePortefeuilles {
 /** Partie budget du paramétrage : paramètres globaux et champs de budget de chaque portefeuille listé (jamais de revex par portefeuille). */
 export type ParametrageBudgetEcrit = {
   readonly budget: ParametresBudget
-  readonly portefeuilles: readonly { readonly code: string; readonly coutJh: number | null; readonly enveloppes: readonly EnveloppeExercice[] }[]
+  readonly portefeuilles: readonly { readonly code: string; readonly coutJourSquad: number | null; readonly enveloppes: readonly EnveloppeExercice[] }[]
 }

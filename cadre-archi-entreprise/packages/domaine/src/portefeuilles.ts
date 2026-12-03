@@ -5,7 +5,7 @@ import { ParametrageValidation } from './parametrage-validation.ts'
 import { ParametrageAdherences } from './adherences.ts'
 import { PLAFOND_P1_PAR_DEFAUT } from './priorisation.ts'
 import { champsCapacitePortefeuille, EquipeTransverse, ParametresCaf } from './capacite.ts'
-import { champsBudgetPortefeuille, ParametresBudget } from './budget.ts'
+import { champsBudgetPortefeuille, migrerCoutJh, ParametresBudget } from './budget.ts'
 
 export { CodeParametre } from './codes.ts'
 
@@ -22,7 +22,7 @@ export const Portefeuille = z.object({
   plafondP1: z.number().int().min(0).nullable().default(null),
   /** Extension Capacité (L5-E01) : enveloppe de squads, gabarits, % d'accompagnement par défaut. Jamais rendus tant qu'elle est inactive. */
   ...champsCapacitePortefeuille,
-  /** Extension Budget (UX-E03) : coût moyen du j·h et enveloppes capex / opex par exercice. Jamais rendus tant qu'elle est inactive. */
+  /** Extension Budget (UX-E03) : coût journalier d'une squad et enveloppes capex / opex par exercice. Jamais rendus tant qu'elle est inactive. */
   ...champsBudgetPortefeuille,
 })
 export type Portefeuille = z.infer<typeof Portefeuille>
@@ -32,7 +32,7 @@ export type Portefeuille = z.infer<typeof Portefeuille>
  * portefeuille `enveloppe_squads`, `gabarits`, `accompagnement_pct`) sont lues (L5-E01) mais **jamais exposées** tant que l'extension
  * est inactive (`lirePortefeuilles`).
  */
-export const ParametragePortefeuilles = z
+export const ParametragePortefeuilles = z.preprocess(migrerCoutJh, z
   .object({
     origines: z.array(CodeParametre).max(30).default([...ORIGINES_PAR_DEFAUT]),
     unitePlanification: z.enum(['trimestre']).default('trimestre'),
@@ -48,14 +48,14 @@ export const ParametragePortefeuilles = z
     /** Extension Capacité : paramètres de dimensionnement globaux et équipes transverses. */
     parametresCaf: ParametresCaf.prefault({}),
     equipesTransverses: z.array(EquipeTransverse).max(30).default([]),
-    /** Extension Budget : exercice fiscal, coût moyen du j·h, enveloppes globales (dont le revex), seuils de la vue capacitaire. */
+    /** Extension Budget : exercice fiscal, coût journalier d'une squad, coefficient projet, enveloppes globales (dont le revex), seuils de la vue capacitaire. */
     budget: ParametresBudget.prefault({}),
   })
   .superRefine((p, ctx) => {
     if (new Set(p.origines).size !== p.origines.length) ctx.addIssue({ code: 'custom', path: ['origines'], message: 'code_en_double' })
     const codes = p.portefeuilles.map((x) => x.code)
     if (new Set(codes).size !== codes.length) ctx.addIssue({ code: 'custom', path: ['portefeuilles'], message: 'code_en_double' })
-  })
+  }))
 export type ParametragePortefeuilles = z.infer<typeof ParametragePortefeuilles>
 
 /** Paramétrage de repli (aucun fichier) : les origines illustratives, aucun portefeuille. */
