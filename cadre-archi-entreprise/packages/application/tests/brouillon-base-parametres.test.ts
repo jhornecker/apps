@@ -12,7 +12,7 @@ const jeu = async () => {
   const depot = new DepotBrouillonRoadmapMemoire()
   return { m, depot, d: { ...m.deps, brouillonRoadmap: depot } }
 }
-const BASE = { annee: 2027, exercice: 2027, origine: 'metier', priorite: 'p1', vue: 'dependances', mode: 'capacite', selection: [{ portefeuille: 'digital', choix: 'SCN-002' }] } as const
+const BASE = { annee: 2027, exercice: 2027, origine: 'metier', priorite: 'p1' as const, vue: 'dependances' as const, mode: 'capacite' as const, selection: [{ portefeuille: 'digital', choix: 'SCN-002' }] }
 
 describe('base du brouillon (UX-E03-F07)', () => {
   it('mémorise tous les paramètres de la vue affichée', async () => {
