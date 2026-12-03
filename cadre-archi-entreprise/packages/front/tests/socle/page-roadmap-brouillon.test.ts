@@ -13,12 +13,16 @@ const stubs = { IdLink: { props: ['id', 'titre'], template: '<a class="id">{{ id
 describe('page Roadmap en brouillon', () => {
   const lire = vi.fn()
   const ecrire = vi.fn()
+  let extensions: string[] = []
   beforeEach(() => {
+    extensions = []
     lire.mockReset()
     ecrire.mockReset()
     vi.stubGlobal('useApi', () => ({ lire, ecrire }))
     vi.stubGlobal('useSession', () => ({ aRole: () => true }))
     vi.stubGlobal('definirEcran', () => undefined)
+    vi.stubGlobal('useExtensions', () => ({ active: (e: string) => extensions.includes(e) }))
+    vi.stubGlobal('useParametrage', () => ({ charger: async () => undefined, libelle: (c: string) => c.charAt(0).toUpperCase() + c.slice(1) }))
     for (const [n, f] of Object.entries({ computed, onMounted, onBeforeUnmount, ref })) vi.stubGlobal(n, f)
   })
   afterEach(() => { vi.unstubAllGlobals() })
@@ -70,5 +74,58 @@ describe('page Roadmap en brouillon', () => {
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/jeterBrouillonRoadmap', 'POST', {})
     expect(w.text()).toContain('Aucun brouillon en cours')
+  })
+
+  const BUDGET = {
+    nom: 'Codir',
+    budget: {
+      brouillon: {
+        exercice: 2027, exercices: [2027], debutExerciceMois: 1, trimestres: [], devise: 'EUR', avecEnveloppes: true,
+        global: { capex: 500_000, opex: 0, revex: null, total: 500_000, enveloppe: { capex: 500_000, opex: null, revex: null, total: null }, partCapex: 1, partOpex: null, partTotal: null, ecartCapex: 0, ecartOpex: null, depasseCapex: false, depasseOpex: false, chargeJh: null, coutJh: 300, capexParTrimestre: [], opexParTrimestre: [], revexParTrimestre: [] },
+        portefeuilles: [{ portefeuille: 'digital', capex: 500_000, opex: 0, enveloppeCapex: 400_000, enveloppeOpex: null, ecartCapex: 132_000, ecartOpex: null, depasseCapex: true, depasseOpex: false, partCapex: 1.3, partOpex: null, runAnnuel: 0, chargeJh: null, squads: null, capexParTrimestre: [], opexParTrimestre: [], initiatives: [], nonChiffrees: 0 }],
+      },
+      ecarts: {
+        global: { capex: { montant: -40_000, depassement: -40_000 }, opex: { montant: 0, depassement: null }, total: -40_000 },
+        portefeuilles: [{ portefeuille: 'digital', capex: { montant: -40_000, depassement: -40_000 }, opex: { montant: 0, depassement: null } }],
+        modifie: true,
+      },
+    },
+    capacite: null,
+  }
+  const lireAvecBudget = (budget: unknown) => async (c: string) => {
+    if (c === 'roadmap/brouillon') return BROUILLON
+    if (c === 'budget/roadmap/brouillon') return budget
+    return c.endsWith('vue') ? VUE : IMPACT
+  }
+  it('extension Budget active : le budget du brouillon et ses écarts (« dépassement +132 k€ (−40 k€) »), relus après un geste', async () => {
+    extensions = ['budget']
+    lire.mockImplementation(lireAvecBudget(BUDGET))
+    ecrire.mockResolvedValue(BROUILLON)
+    const w = page()
+    await flushPromises()
+    const budget = w.find('[data-testid="budget-brouillon"]')
+    expect(budget.exists()).toBe(true)
+    expect(budget.find('[data-ecart="digital-capex"]').text()).toMatch(/dépassement \+132\s?k€ \(−40\s?k€\)/)
+    const avant = lire.mock.calls.filter((a) => a[0] === 'budget/roadmap/brouillon').length
+    await w.findAll('[role="toolbar"] button').find((b) => b.text() === 'Annuler')?.trigger('click')
+    await flushPromises()
+    expect(lire.mock.calls.filter((a) => a[0] === 'budget/roadmap/brouillon').length).toBe(avant + 1)
+    expect(ecrire).toHaveBeenCalledTimes(1)
+  })
+  it('extension Budget inactive : aucune requête ni trace du budget', async () => {
+    lire.mockImplementation(lireAvecBudget(BUDGET))
+    const w = page()
+    await flushPromises()
+    expect(lire.mock.calls.some((a) => String(a[0]).startsWith('budget'))).toBe(false)
+    expect(w.find('[data-testid="budget-brouillon"]').exists()).toBe(false)
+    expect(w.text()).not.toContain('Budget et capacité du brouillon')
+  })
+  it('budget en erreur : message et réessai, la roadmap reste éditable', async () => {
+    extensions = ['budget']
+    lire.mockImplementation(async (c: string) => { if (c === 'budget/roadmap/brouillon') throw new Error('x'); return lireAvecBudget(null)(c) })
+    const w = page()
+    await flushPromises()
+    expect(w.findAll('.ligne')).toHaveLength(1)
+    expect(w.find('erreur-stub').exists()).toBe(true)
   })
 })

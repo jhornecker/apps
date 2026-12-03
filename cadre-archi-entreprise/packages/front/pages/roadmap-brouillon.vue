@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import BudgetCapaciteBrouillon from '~/components/roadmap/BudgetCapaciteBrouillon.vue'
 import RoadmapBrouillon from '~/components/roadmap/RoadmapBrouillon.vue'
 import { lireErreurApi } from '~/utils/actions'
+import { type BudgetCapaciteBrouillonApi } from '~/utils/budget-brouillon'
+import { partiesTrimestre } from '~/utils/planification'
 import { ecartDePeriodes, type BrouillonApi, type ImpactBrouillonApi, type PeriodeApi, type PlanValidationApi, type PostitApi, type VueBrouillonApi } from '~/utils/brouillon-roadmap'
 
 /**
@@ -13,6 +16,9 @@ const { t, te } = useI18n()
 const api = useApi()
 const { aRole } = useSession()
 const architecte = computed(() => aRole('architecte'))
+const { active: extensionActive } = useExtensions()
+const { charger: chargerParametrage, libelle } = useParametrage()
+const budgetActif = computed(() => extensionActive('budget'))
 
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const brouillon = ref<BrouillonApi | null>(null)
@@ -35,13 +41,36 @@ const dire = (e: unknown): void => {
   erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
 }
 
+/**
+ * Budget et capacité du brouillon (extension Budget, UX-E03-F05) : relus après chaque geste, le serveur les recalcule sur les placements du
+ * brouillon. Sans l'extension, aucune requête ni trace à l'écran. Un échec n'empêche pas d'éditer la roadmap.
+ */
+const budgetBrouillon = ref<BudgetCapaciteBrouillonApi | undefined>(undefined)
+const etatBudget = ref<'chargement' | 'erreur' | 'pret'>('chargement')
+let sequenceBudget = 0
+const chargerBudget = async (): Promise<void> => {
+  if (!budgetActif.value) return
+  const mien = ++sequenceBudget
+  try {
+    const b = await api.lire<BudgetCapaciteBrouillonApi>('budget/roadmap/brouillon')
+    if (mien !== sequenceBudget) return
+    budgetBrouillon.value = b
+    etatBudget.value = 'pret'
+  } catch {
+    if (mien === sequenceBudget) etatBudget.value = 'erreur'
+  }
+}
+const libelleTrimestre = (q: string): string => t('planification.trimestre', { trimestre: partiesTrimestre(q).trimestre, annee: partiesTrimestre(q).annee })
+
 const rafraichir = async (): Promise<void> => {
   vue.value = await api.lire<VueBrouillonApi>('roadmap/brouillon/vue')
   impact.value = await api.lire<ImpactBrouillonApi>('roadmap/brouillon/impact')
+  await chargerBudget()
 }
 
 const charger = async (): Promise<void> => {
   try {
+    await chargerParametrage()
     brouillon.value = await api.lire<BrouillonApi | null>('roadmap/brouillon')
     if (brouillon.value !== null) await rafraichir()
     etat.value = 'pret'
@@ -529,6 +558,15 @@ definirEcran({ titre: t('brouillon.titre') })
         </template>
       </template>
     </Carte>
+
+    <BudgetCapaciteBrouillon
+      v-if="brouillon !== null && budgetActif"
+      :etat="etatBudget"
+      :donnees="budgetBrouillon"
+      :libelle-trimestre="libelleTrimestre"
+      :libelle-portefeuille="libelle"
+      @reessayer="chargerBudget"
+    />
 
     <Carte
       v-if="brouillon !== null"
