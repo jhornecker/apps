@@ -110,6 +110,9 @@ export const PERMISSIONS = {
   lireParametresCapacite: TOUS,
   lireCapacite: TOUS,
   comparerCapacite: TOUS,
+  // Budget (UX-E03) : lecture ouverte à tout rôle aujourd'hui ; `lireBudget` est la permission de la famille (restriction prévue demain)
+  lireBudget: TOUS,
+  lireBudgetInitiative: TOUS,
   definirChargeInitiative: ARCHITECTE_PORTEUR,
   definirChargeLot: ARCHITECTE_PORTEUR,
   ajouterSquadScenario: ARCHITECTE_PORTEUR,
