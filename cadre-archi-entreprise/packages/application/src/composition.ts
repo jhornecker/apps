@@ -26,7 +26,7 @@ import { exporterRoadmap } from './requetes/exporter-roadmap.ts'
 import { enregistrerComposition } from './commandes/compositions.ts'
 import { previsualiserValidationBrouillon, validerBrouillonRoadmap } from './commandes/valider-brouillon-roadmap.ts'
 import { lireImpactBrouillon, lireVueBrouillon } from './requetes/brouillon-roadmap.ts'
-import { creerBrouillonRoadmap, jeterBrouillonRoadmap, lireBrouillonRoadmap, modifierEcartBrouillon, retirerEcartBrouillon, annulerGesteBrouillon, retablirGesteBrouillon, reinitialiserBrouillon, poserPostit, modifierPostit, supprimerPostit } from './commandes/brouillon-roadmap.ts'
+import { creerBrouillonRoadmap, jeterBrouillonRoadmap, lireBrouillonRoadmap, modifierEcartBrouillon, retirerEcartBrouillon, annulerGesteBrouillon, retablirGesteBrouillon, reinitialiserBrouillon, modifierParametresBrouillon, poserPostit, modifierPostit, supprimerPostit } from './commandes/brouillon-roadmap.ts'
 import type { DepotBrouillonRoadmap } from './ports/depot-brouillon-roadmap.ts'
 import { creerCliche } from './commandes/cliches.ts'
 import { listerCliches, lireCliche, comparerAvecCliche } from './requetes/cliches.ts'
@@ -251,6 +251,7 @@ const composerBase = (deps: DepsApplication) => {
     annulerGesteBrouillon: annulerGesteBrouillon(deps),
     retablirGesteBrouillon: retablirGesteBrouillon(deps),
     reinitialiserBrouillon: reinitialiserBrouillon(deps),
+    modifierParametresBrouillon: modifierParametresBrouillon(deps),
     poserPostit: poserPostit(deps),
     modifierPostit: modifierPostit(deps),
     supprimerPostit: supprimerPostit(deps),

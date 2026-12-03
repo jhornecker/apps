@@ -1,6 +1,7 @@
 import { chargerDependances } from '../requetes/dependances.ts'
+import { figerSelection, parametresCoherents, selectionDeParametres } from '../requetes/parametres-brouillon.ts'
 import type { DepsCompositions } from '../requetes/compositions.ts'
-import { annulerDernierGeste, empreintePlacements, appliquerGestes, BrouillonRoadmap, ecartDe, ecartNul, err, IniId, ok, prochainGroupe, retablirGeste, Trimestre, type EcartBrouillon, type GesteBrouillon, type PostitBrouillon, type Result } from '@cadre/domaine'
+import { annulerDernierGeste, baseDe, empreintePlacements, appliquerGestes, BrouillonRoadmap, ecartDe, memeCompositionParametres, ParametresVueRoadmap, PARAMETRES_VUE_ROADMAP_PAR_DEFAUT, parametresDe, ecartNul, err, IniId, ok, prochainGroupe, retablirGeste, Trimestre, type EcartBrouillon, type GesteBrouillon, type PostitBrouillon, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import type { DepotBrouillonRoadmap } from '../ports/depot-brouillon-roadmap.ts'
 import { autoriser, type DepsSecurite } from '../securite/autoriser.ts'
@@ -14,12 +15,16 @@ export type DepsEditionBrouillon = DepsBrouillonRoadmap & Pick<DepsEcriture, 'de
 export const depotBrouillonRoadmap = (deps: DepsBrouillonRoadmap): Result<DepotBrouillonRoadmap, ErreurCommande> =>
   deps.brouillonRoadmap === undefined ? err(validation('brouillonRoadmap', 'depot_absent')) : ok(deps.brouillonRoadmap)
 
-const Entree = z.strictObject({ nom: z.string().trim().min(1).max(200) })
+const Entree = z.strictObject({ nom: z.string().trim().min(1).max(200), base: ParametresVueRoadmap.partial().optional() })
 
-/** Ouvre le brouillon de roadmap (architecte). Un seul à la fois : s'il existe déjà, refus `brouillon_existant`. */
+/**
+ * Ouvre le brouillon de roadmap (architecte). Un seul à la fois, pour tout le monde : s'il existe déjà, refus `brouillon_existant`.
+ * `base` (UX-E03-F07) : les paramètres de la vue affichée au clic sur « Brouillon », figés dans le brouillon (défauts pour ce qui manque ;
+ * sans composition ni sélection, la sélection du moment est figée).
+ */
 export const creerBrouillonRoadmap =
   (deps: DepsBrouillonRoadmap & DepsCompositions) =>
-  async (entree: { nom: string }): Promise<Result<BrouillonRoadmap, ErreurCommande>> => {
+  async (entree: { nom: string; base?: z.input<ReturnType<typeof ParametresVueRoadmap.partial>> | undefined }): Promise<Result<BrouillonRoadmap, ErreurCommande>> => {
     const acces = autoriser(deps, 'creerBrouillonRoadmap')
     if (!acces.ok) return acces
     const depot = depotBrouillonRoadmap(deps)
@@ -29,9 +34,17 @@ export const creerBrouillonRoadmap =
     return enEcriture(async () => {
       if ((await depot.valeur.lire()) !== undefined) return err(validation('brouillon', 'brouillon_existant'))
       const maintenant = deps.horloge.maintenant()
-      const vigueur = await chargerDependances(deps)
+      const complet = ParametresVueRoadmap.safeParse({ ...PARAMETRES_VUE_ROADMAP_PAR_DEFAUT, ...lu.data.base })
+      if (!complet.success) return err(validation(`base.${complet.error.issues[0]?.path.join('.') ?? ''}`, 'valeur_invalide'))
+      const coherent = parametresCoherents(complet.data)
+      if (!coherent.ok) return coherent
+      const base = await figerSelection(deps, coherent.valeur)
+      if (!base.ok) return base
+      const selection = await selectionDeParametres(deps, base.valeur)
+      if (!selection.ok) return selection
+      const vigueur = await chargerDependances(deps, selection.valeur)
       if (!vigueur.ok) return vigueur
-      const b = BrouillonRoadmap.parse({ nom: lu.data.nom, empreinteVigueur: empreintePlacements(vigueur.valeur.placements), creePar: acces.valeur.id, creeLe: maintenant, modifieLe: maintenant, version: 1, ecarts: [], journal: [], curseur: 0, postits: [] })
+      const b = BrouillonRoadmap.parse({ nom: lu.data.nom, base: base.valeur, empreinteVigueur: empreintePlacements(vigueur.valeur.placements), creePar: acces.valeur.id, creeLe: maintenant, modifieLe: maintenant, version: 1, ecarts: [], journal: [], curseur: 0, postits: [] })
       const ecrit = await depot.valeur.ecrire(b, 0)
       return ecrit.ok ? ok(ecrit.valeur) : err(validation('brouillon', ecrit.erreur.code))
     })
@@ -70,7 +83,7 @@ type Contexte = { readonly date: string; readonly auteur: string; readonly broui
 /** Lit le brouillon, applique le changement, l'écrit avec sa version suivante. Sans brouillon : introuvable. Architecte seulement. */
 const modifierBrouillon = (
   deps: DepsEditionBrouillon,
-  action: 'modifierEcartBrouillon' | 'retirerEcartBrouillon' | 'annulerGesteBrouillon' | 'retablirGesteBrouillon' | 'reinitialiserBrouillon' | 'poserPostit' | 'modifierPostit' | 'supprimerPostit',
+  action: 'modifierEcartBrouillon' | 'retirerEcartBrouillon' | 'annulerGesteBrouillon' | 'retablirGesteBrouillon' | 'reinitialiserBrouillon' | 'poserPostit' | 'modifierPostit' | 'supprimerPostit' | 'modifierParametresBrouillon',
   changer: (c: Contexte) => Result<BrouillonRoadmap | null, ErreurCommande> | Promise<Result<BrouillonRoadmap | null, ErreurCommande>>,
 ): Promise<Result<BrouillonRoadmap, ErreurCommande>> => {
   const acces = autoriser(deps, action)
@@ -219,3 +232,39 @@ export const supprimerPostit =
       if (avant === undefined) return err({ code: 'objet_introuvable', id: entree.id })
       return ok(appliquerGestes(c.brouillon, [{ type: 'postit', groupe: null, id: entree.id, avant, apres: null, date: c.date, auteur: c.auteur }]))
     })
+
+const EntreeParametres = z.strictObject({ parametres: ParametresVueRoadmap.partial(), confirmer: z.boolean().optional() })
+
+/**
+ * Change les paramètres courants du brouillon (UX-E03-F07) : la composition ou les scénarios sur lesquels portent les gestes, et les
+ * paramètres de la vue. La base figée ne change jamais. Changer de composition ou de scénario repart de la roadmap du nouveau choix : si
+ * des gestes existent, refus `gestes_perdus` tant que `confirmer` n'est pas vrai ; confirmé, ils sont retirés en un seul acte défaisable.
+ */
+export const modifierParametresBrouillon =
+  (deps: DepsEditionBrouillon & DepsCompositions) =>
+  async (entree: z.input<typeof EntreeParametres>): Promise<Result<BrouillonRoadmap, ErreurCommande>> => {
+    const lu = EntreeParametres.safeParse(entree)
+    if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
+    const { parametres: demandes, confirmer } = lu.data
+    return modifierBrouillon(deps, 'modifierParametresBrouillon', async (c) => {
+      const courant = parametresDe(c.brouillon)
+      let suivant: ParametresVueRoadmap = { ...courant }
+      for (const [cle, v] of Object.entries(demandes)) if (v !== undefined) suivant = { ...suivant, [cle]: v }
+      // Choisir une composition efface la sélection explicite, et inversement.
+      if (demandes.composition != null && demandes.selection === undefined) suivant = { ...suivant, selection: [] }
+      if (demandes.selection !== undefined && demandes.selection.length > 0 && demandes.composition === undefined) suivant = { ...suivant, composition: null }
+      const coherent = parametresCoherents(suivant)
+      if (!coherent.ok) return coherent
+      const base = baseDe(c.brouillon)
+      const resolue = await selectionDeParametres(deps, suivant)
+      if (!resolue.ok) return resolue
+      const change = !memeCompositionParametres(courant, suivant)
+      if (change && c.brouillon.ecarts.length > 0 && confirmer !== true) return err(validation('confirmer', 'gestes_perdus'))
+      let r: BrouillonRoadmap = { ...c.brouillon, base, parametres: suivant, modifieLe: c.date }
+      if (change && r.ecarts.length > 0) {
+        const groupe = prochainGroupe(r)
+        r = appliquerGestes(r, r.ecarts.map((e): GesteBrouillon => ({ type: 'ecart', groupe, initiative: e.initiative, avant: e, apres: null, date: c.date, auteur: c.auteur })))
+      }
+      return ok(r)
+    })
+  }

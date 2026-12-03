@@ -2,6 +2,10 @@ import { z } from 'zod'
 import { indexDe, trimestreDe, type Placement } from './consolidation.ts'
 import { IniId } from './id.ts'
 import { Personne } from './objets/commun.ts'
+import { CmpId, SelectionPortefeuille } from './compositions.ts'
+import { CodeParametre } from './portefeuilles.ts'
+import { Priorite } from './priorisation.ts'
+import { MATURITES_CHIFFRAGE } from './validation.ts'
 
 /** Trimestre `AAAA-Tn`. */
 const TrimestreBrouillon = z.string().regex(/^\d{4}-T[1-4]$/)
@@ -47,8 +51,34 @@ export const GesteBrouillon = z.discriminatedUnion('type', [
 ])
 export type GesteBrouillon = z.infer<typeof GesteBrouillon>
 
+/** Vues de la roadmap que le brouillon reprend de l'écran d'origine. */
+export const VUES_ROADMAP_BROUILLON = ['simplifiee', 'dependances', 'capacitaire'] as const
+export const MODES_ROADMAP_BROUILLON = ['planning', 'capacite'] as const
+
 /**
- * Brouillon de roadmap : **un seul à la fois**, enregistré automatiquement. `version` croît à chaque écriture (écritures concurrentes
+ * Paramètres de la vue de la roadmap (UX-E03-F07) : tout ce qui fait « la version affichée ». `composition` (enregistrée) et `selection`
+ * (un choix par portefeuille) s'excluent ; `annee` et `exercice` nuls : valeurs par défaut de la roadmap.
+ */
+export const ParametresVueRoadmap = z.strictObject({
+  annee: z.number().int().min(2000).max(2100).nullable(),
+  exercice: z.number().int().min(2000).max(2200).nullable(),
+  composition: CmpId.nullable(),
+  selection: z.array(SelectionPortefeuille).max(100),
+  origine: CodeParametre.nullable(),
+  maturite: z.enum(MATURITES_CHIFFRAGE).nullable(),
+  priorite: Priorite.nullable(),
+  vue: z.enum(VUES_ROADMAP_BROUILLON),
+  mode: z.enum(MODES_ROADMAP_BROUILLON),
+})
+export type ParametresVueRoadmap = z.infer<typeof ParametresVueRoadmap>
+
+/** Paramètres par défaut : la roadmap courante, sans filtre, vue simplifiée en mode planning. */
+export const PARAMETRES_VUE_ROADMAP_PAR_DEFAUT: ParametresVueRoadmap = {
+  annee: null, exercice: null, composition: null, selection: [], origine: null, maturite: null, priorite: null, vue: 'simplifiee', mode: 'planning',
+}
+
+/**
+ * Brouillon de roadmap : **un seul à la fois, pour tout le monde**, enregistré automatiquement. `version` croît à chaque écriture (écritures concurrentes
  * détectées). `curseur` : nombre de gestes appliqués (le reste du journal peut être rétabli).
  */
 export const BrouillonRoadmap = z.strictObject({
@@ -59,12 +89,28 @@ export const BrouillonRoadmap = z.strictObject({
   version: z.number().int().min(1),
   /** Empreinte des placements en vigueur à la création : sert à avertir, à la validation, que la roadmap a changé depuis. */
   empreinteVigueur: z.string().max(64),
+  /** Base figée à l'ouverture : la version de la roadmap affichée quand on a cliqué sur « Brouillon ». Absente des brouillons antérieurs (défauts). */
+  base: ParametresVueRoadmap.optional(),
+  /** Paramètres courants du brouillon (composition ou scénarios sur lesquels portent les gestes) ; absents : ceux de la base. */
+  parametres: ParametresVueRoadmap.optional(),
   ecarts: z.array(EcartBrouillon).max(ECARTS_BROUILLON_MAX),
   journal: z.array(GesteBrouillon).max(JOURNAL_BROUILLON_MAX),
   curseur: z.number().int().min(0).max(JOURNAL_BROUILLON_MAX),
   postits: z.array(PostitBrouillon).max(POSTITS_BROUILLON_MAX),
 })
 export type BrouillonRoadmap = z.infer<typeof BrouillonRoadmap>
+
+/** Base du brouillon, avec les défauts pour un brouillon créé avant UX-E03-F07. */
+export const baseDe = (b: Pick<BrouillonRoadmap, 'base'>): ParametresVueRoadmap => b.base ?? PARAMETRES_VUE_ROADMAP_PAR_DEFAUT
+
+/** Paramètres courants du brouillon : les siens, sinon ceux de la base. */
+export const parametresDe = (b: Pick<BrouillonRoadmap, 'base' | 'parametres'>): ParametresVueRoadmap => b.parametres ?? baseDe(b)
+
+/** Les deux jeux de paramètres composent-ils la même roadmap (même composition enregistrée, ou mêmes choix par portefeuille) ? */
+export const memeCompositionParametres = (a: ParametresVueRoadmap, b: ParametresVueRoadmap): boolean => {
+  const cle = (p: ParametresVueRoadmap): string => JSON.stringify([p.composition, p.selection.map((s) => `${s.portefeuille}:${s.choix}`).toSorted()])
+  return cle(a) === cle(b)
+}
 
 // --- Gestes ---
 

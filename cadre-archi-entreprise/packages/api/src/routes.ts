@@ -225,17 +225,23 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'enregistrerComposition', strict({ titre: z.string().max(200), selection: z.array(SelectionPortefeuille).max(100) }), SortieComposition, (c, e) => c.enregistrerComposition(e))
   // Brouillon de roadmap (UX-E02-F01) : un seul, enregistré automatiquement
   lecture(serveur, deps, '/roadmap/brouillon', z.object({}), SortieBrouillonRoadmap, (c) => c.lireBrouillonRoadmap())
-  commande(serveur, deps, 'creerBrouillonRoadmap', strict({ nom: z.string().max(200) }), SortieBrouillonRoadmap, (c, e) => c.creerBrouillonRoadmap(e))
+  const parametresVue = z.object({
+    annee: z.number().int().min(2000).max(2100).nullable(), exercice: z.number().int().min(2000).max(2200).nullable(), composition: CmpId.nullable(),
+    selection: z.array(SelectionPortefeuille).max(100), origine: CodeParametre.nullable(), maturite: z.enum(MATURITES_CHIFFRAGE).nullable(), priorite: Priorite.nullable(),
+    vue: z.enum(['simplifiee', 'dependances', 'capacitaire']), mode: z.enum(['planning', 'capacite']),
+  }).partial()
+  commande(serveur, deps, 'creerBrouillonRoadmap', strict({ nom: z.string().max(200), base: optionnel(parametresVue.strict()) }), SortieBrouillonRoadmap, (c, e) => c.creerBrouillonRoadmap(e))
   commande(serveur, deps, 'jeterBrouillonRoadmap', strict({}), z.object({ jete: z.literal(true) }), (c) => c.jeterBrouillonRoadmap())
   commande(serveur, deps, 'modifierEcartBrouillon', strict({ initiative: IniId, debut: optionnel(Trimestre.nullable()), fin: optionnel(Trimestre.nullable()), annulee: optionnel(z.boolean()) }), SortieBrouillonRoadmap, (c, e) => c.modifierEcartBrouillon(e))
   commande(serveur, deps, 'retirerEcartBrouillon', strict({ initiative: IniId }), SortieBrouillonRoadmap, (c, e) => c.retirerEcartBrouillon(e))
   commande(serveur, deps, 'annulerGesteBrouillon', strict({}), SortieBrouillonRoadmap, (c) => c.annulerGesteBrouillon())
   commande(serveur, deps, 'retablirGesteBrouillon', strict({}), SortieBrouillonRoadmap, (c) => c.retablirGesteBrouillon())
+  commande(serveur, deps, 'modifierParametresBrouillon', strict({ parametres: parametresVue.strict(), confirmer: optionnel(z.boolean()) }), SortieBrouillonRoadmap, (c, e) => c.modifierParametresBrouillon(e))
   commande(serveur, deps, 'reinitialiserBrouillon', strict({}), SortieBrouillonRoadmap, (c) => c.reinitialiserBrouillon())
   commande(serveur, deps, 'poserPostit', strict({ texte: z.string().max(2000), initiative: optionnel(IniId), x: optionnel(z.number().int()), y: optionnel(z.number().int()) }), SortieBrouillonRoadmap, (c, e) => c.poserPostit(e))
   commande(serveur, deps, 'modifierPostit', strict({ id: z.string().max(20), texte: optionnel(z.string().max(2000)), x: optionnel(z.number().int()), y: optionnel(z.number().int()) }), SortieBrouillonRoadmap, (c, e) => c.modifierPostit(e))
   commande(serveur, deps, 'supprimerPostit', strict({ id: z.string().max(20) }), SortieBrouillonRoadmap, (c, e) => c.supprimerPostit(e))
-  lecture(serveur, deps, '/roadmap/brouillon/vue', z.object({}), SortieVueBrouillon, (c) => c.lireVueBrouillon())
+  lecture(serveur, deps, '/roadmap/brouillon/vue', z.object({ origine: optionnel(CodeParametre), maturite: optionnel(z.enum(MATURITES_CHIFFRAGE)), priorite: optionnel(Priorite) }), SortieVueBrouillon, (c, e) => c.lireVueBrouillon(e))
   lecture(serveur, deps, '/roadmap/brouillon/impact', z.object({}), SortieImpactBrouillon, (c) => c.lireImpactBrouillon())
   lecture(serveur, deps, '/roadmap/brouillon/validation', z.object({}), SortiePlanValidation, (c) => c.previsualiserValidationBrouillon())
   commande(serveur, deps, 'validerBrouillonRoadmap', strict({ confirmer: z.boolean() }), SortieValidationBrouillon, (c, e) => c.validerBrouillonRoadmap(e))

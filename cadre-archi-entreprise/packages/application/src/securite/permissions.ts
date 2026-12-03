@@ -94,6 +94,7 @@ export const PERMISSIONS = {
   annulerGesteBrouillon: ARCHITECTE,
   retablirGesteBrouillon: ARCHITECTE,
   reinitialiserBrouillon: ARCHITECTE,
+  modifierParametresBrouillon: ARCHITECTE,
   poserPostit: ARCHITECTE,
   modifierPostit: ARCHITECTE,
   supprimerPostit: ARCHITECTE,

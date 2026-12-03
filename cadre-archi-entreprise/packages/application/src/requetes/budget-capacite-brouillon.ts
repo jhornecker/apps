@@ -1,5 +1,5 @@
 import {
-  anneeDeDepart, appliquerEcartsAuxPlacements, ecartsBudgetBrouillon, ecartsCapaciteBrouillon, err, ok,
+  anneeDeDepart, appliquerEcartsAuxPlacements, baseDe, parametresDe, ecartsBudgetBrouillon, ecartsCapaciteBrouillon, err, ok,
   type EcartsBudgetBrouillon, type EcartsCapaciteBrouillon, type Placement, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -9,6 +9,7 @@ import { capaciteActive, exigerBudget } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { calculerBudgetRoadmap, type BudgetRoadmapVue } from './budget-roadmap.ts'
 import { calculerRoadmap, type DepsCompositions } from './compositions.ts'
+import { selectionsDuBrouillon } from './parametres-brouillon.ts'
 import { calculerVueCapacitaire, type EntreeCalculVueCapacitaire, type VueCapacitaireTrimestre } from './vue-capacitaire.ts'
 
 // Budget et capacité calculés sur le brouillon de roadmap (UX-E03-F05) : les fonctions d'agrégation de F03 (`calculerBudgetRoadmap`) et de F04
@@ -47,19 +48,25 @@ export const lireBudgetBrouillon =
     if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
     const b = await depot.valeur.lire()
     if (b === undefined) return ok(null)
-    const roadmap = await calculerRoadmap(deps, {})
+    const sel = await selectionsDuBrouillon(deps, b)
+    if (!sel.ok) return sel
+    // Base : la roadmap figée à l'ouverture (UX-E03-F07) ; brouillon : la composition courante du brouillon, avec ses écarts.
+    const roadmap = await calculerRoadmap(deps, sel.valeur.base === undefined ? {} : { selection: sel.valeur.base })
     if (!roadmap.ok) return roadmap
+    const courante = await calculerRoadmap(deps, sel.valeur.courante === undefined ? {} : { selection: sel.valeur.courante })
+    if (!courante.ok) return courante
 
     const vigueur: PlacementsPortefeuille[] = roadmap.valeur.vue.portefeuilles.map((p) => ({ portefeuille: p.portefeuille, placements: p.placements }))
+    const depart: PlacementsPortefeuille[] = courante.valeur.vue.portefeuilles.map((p) => ({ portefeuille: p.portefeuille, placements: p.placements }))
     // Les écarts remplacent les dates (l'initiative n'appartient qu'à un portefeuille) ; même fenêtre pour les deux calculs.
-    const brouillon: PlacementsPortefeuille[] = vigueur.map((g) => {
+    const brouillon: PlacementsPortefeuille[] = depart.map((g) => {
       const parLot: Record<string, Placement> = {}
       for (const p of g.placements) parLot[p.lot] = { debut: p.debut, duree: p.duree }
       const apres = appliquerEcartsAuxPlacements(parLot, b.ecarts)
       return { portefeuille: g.portefeuille, placements: g.placements.flatMap((p) => { const n = apres[p.lot]; return n === undefined ? [] : [{ lot: p.lot, debut: n.debut, duree: n.duree }] }) }
     })
-    const annee = lu.data.annee ?? anneeDeDepart(vigueur.flatMap((g) => g.placements.map((p) => p.debut)), deps.horloge.aujourdhui())
-    const fenetre = { annee, exercice: lu.data.exercice }
+    const annee = lu.data.annee ?? parametresDe(b).annee ?? baseDe(b).annee ?? anneeDeDepart(vigueur.flatMap((g) => g.placements.map((p) => p.debut)), deps.horloge.aujourdhui())
+    const fenetre = { annee, exercice: lu.data.exercice ?? parametresDe(b).exercice ?? undefined }
 
     const budgetVigueur = await calculerBudgetRoadmap(deps, { portefeuilles: vigueur, ...fenetre })
     if (!budgetVigueur.ok) return budgetVigueur

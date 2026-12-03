@@ -621,11 +621,17 @@ export const SortieVueCapacitaire = z.object({
 
 const SortieEcartBrouillon =z.object({ initiative: z.string(), debut: z.string().nullable(), fin: z.string().nullable(), annulee: z.boolean() })
 const SortiePostit = z.object({ id: z.string(), initiative: z.string().nullable(), texte: z.string(), x: z.number().nullable(), y: z.number().nullable(), auteur: z.string(), date: z.string() })
-/** Brouillon de roadmap (UX-E02-F01) ; `null` quand aucun brouillon n'est ouvert. */
+const SortieParametresVue = z.object({
+  annee: z.number().nullable(), exercice: z.number().nullable(), composition: z.string().nullable(),
+  selection: z.array(z.object({ portefeuille: z.string(), choix: z.string() })),
+  origine: z.string().nullable(), maturite: z.string().nullable(), priorite: z.string().nullable(), vue: z.string(), mode: z.string(),
+})
+/** Brouillon de roadmap (UX-E02-F01) ; `null` quand aucun brouillon n'est ouvert. `base` et `parametres` : UX-E03-F07 (absents des brouillons antérieurs). */
 export const SortieBrouillonRoadmap = z.object({
   nom: z.string(), creePar: z.string(), creeLe: z.string(), modifieLe: z.string(), version: z.number(), curseur: z.number(),
   ecarts: z.array(SortieEcartBrouillon),
   empreinteVigueur: z.string(),
+  base: SortieParametresVue.optional(), parametres: SortieParametresVue.optional(),
   journal: z.array(z.discriminatedUnion('type', [
     z.object({ type: z.literal('ecart'), groupe: z.number().nullable(), initiative: z.string(), avant: SortieEcartBrouillon.nullable(), apres: SortieEcartBrouillon.nullable(), date: z.string(), auteur: z.string() }),
     z.object({ type: z.literal('postit'), groupe: z.number().nullable(), id: z.string(), avant: SortiePostit.nullable(), apres: SortiePostit.nullable(), date: z.string(), auteur: z.string() }),
