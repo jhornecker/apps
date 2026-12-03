@@ -394,6 +394,7 @@ const libelleScenario = (s: LigneScenarioApi): string =>
           :saisies="capacite.saisies"
           :lots="capacite.lots"
           :occupe="occupe"
+          :cout-dev-trimestre="capacite.coutDevTrimestre"
           @initiative="saisirInitiative"
           @lot="saisirLot"
         />

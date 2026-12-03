@@ -47,10 +47,12 @@
   },
   "tailles": {
     "titre": "Tailles et charges macro",
-    "aide": "Une taille (XS à XL) ou une charge directe en jours-homme, et un niveau de confiance. Une charge directe l'emporte. Un lot sans taille est non chiffré : il est exclu des calculs et compté à part.",
+    "aide": "Une taille (XS à XL) ou une charge directe en jours-homme, et un niveau de confiance. Une charge directe l'emporte sur la taille ; des développeurs par trimestre l'emportent sur les deux (la charge en j/h en est alors dérivée). Avec l'extension Budget, le coût induit d'un trimestre s'affiche. Un lot sans taille est non chiffré : il est exclu des calculs et compté à part.",
     "initiative": "Initiative / lot",
     "taille": "Taille",
     "charge": "Charge (j/h)",
+    "dev": "Développeurs par trimestre",
+    "cout_induit": "≈ {cout} par trimestre",
     "confiance": "Confiance",
     "accompagnement": "Accompagnement (%)",
     "retenue": "Charge retenue (j/h)",
@@ -444,6 +446,13 @@
       "montant_k": "{valeur} k€",
       "montant_e": "{valeur} €"
     },
+    "depassement": {
+      "titre": "Dépassement converti en budget",
+      "aucun": "aucun portefeuille au-dessus de son enveloppe",
+      "dev": "{dev} dev",
+      "dev_cout": "{dev} dev · {cout}",
+      "libelle": "dépassement : {valeur}"
+    },
     "verdicts": {
       "aria": "Verdict par portefeuille"
     },
@@ -472,6 +481,7 @@
       "col_besoin": "Besoin (dev)",
       "col_enveloppe": "Enveloppe (dev)",
       "col_ecart": "Écart (dev)",
+      "col_cout_depassement": "Budget du dépassement (€)",
       "col_engagement": "Engagement des squads",
       "engagee": "Engagée",
       "a_renouveler": "À renouveler"

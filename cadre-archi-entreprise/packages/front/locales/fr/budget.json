@@ -1,6 +1,6 @@
 {
   "titre": "Budget",
-  "intro": "Exercice fiscal, coût moyen du j·h, enveloppes capex, opex et revex, seuils de la vue capacitaire. Le planifié se compare à ce qui est autorisé ; rien n'est bloqué.",
+  "intro": "Exercice fiscal, coût journalier d'une squad, coefficient projet, enveloppes capex, opex et revex, seuils de la vue capacitaire. Le planifié se compare à ce qui est autorisé ; rien n'est bloqué.",
   "erreur_chargement": "Le paramétrage du budget n'a pas pu être lu.",
   "roadmap": {
     "exercice": "FY{annee}",
@@ -8,7 +8,7 @@
     "exercice_choix": "Exercice fiscal",
     "erreur": "Le budget de la roadmap n'a pas pu être lu.",
     "charge_unite": "{n} j·h",
-    "cout_moyen": "coût moyen {cout} €/j·h",
+    "cout_moyen": "coût journalier de squad {cout} €",
     "bandeau": {
       "aria": "Budget de l'exercice {exercice}",
       "capex": "Capex · build",
@@ -124,9 +124,11 @@
     "exemple": "FY{annee} : {debut} {annee} à {fin} {anneeFin}"
   },
   "cout": {
-    "titre": "Coût moyen du j·h",
-    "aide": "Sert à valoriser la charge des lots et, quand le build n'est pas saisi, à estimer le coût. Chaque portefeuille peut avoir le sien.",
-    "global": "Coût moyen du j·h (€), tous portefeuilles"
+    "titre": "Coût d'une squad et coefficient projet",
+    "aide": "Un seul tarif : le coût moyen journalier d'une squad. Il valorise la charge des lots (taille T-shirt) et le chiffrage en développeurs, et sert à estimer le coût quand le build n'est pas saisi. Chaque portefeuille peut avoir le sien.",
+    "global": "Coût journalier d'une squad (€), tous portefeuilles",
+    "coefficient": "Coefficient projet (développeur → équipe projet)",
+    "coefficient_aide": "Passage d'un développeur à une équipe projet (PO, QA, chef de projet…), pas un coût chargé. Coût d'un trimestre : développeurs × coefficient × jours productifs × coût journalier."
   },
   "globales": {
     "titre": "Enveloppes globales",
@@ -136,7 +138,7 @@
   "portefeuille": {
     "titre": "Portefeuille {portefeuille}",
     "aide": "Enveloppes capex et opex par exercice ; chaque montant est facultatif.",
-    "cout": "Coût moyen du j·h du portefeuille (€)",
+    "cout": "Coût journalier d'une squad du portefeuille (€)",
     "cout_defaut": "Défaut : {cout}",
     "aucun": "Aucun portefeuille n'est créé : créez-en dans la rubrique Portefeuilles pour leur donner des enveloppes."
   },

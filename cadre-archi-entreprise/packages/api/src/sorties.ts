@@ -484,10 +484,11 @@ export const SortieCapaciteScenario = z.object({
     placement: z.object({ debut: z.string(), duree: z.number().int() }).nullable(),
   })),
   saisies: z.array(z.object({
-    id: z.string(), titre: z.string(), statut: z.string(), priorite: z.string(), taille: z.string().nullable(), chargeJh: z.number().nullable(), confiance: z.string().nullable(), accompagnementPct: z.number().nullable(), modifiable: z.boolean(),
-    lots: z.array(z.object({ id: z.string(), titre: z.string(), statut: z.string(), taille: z.string().nullable(), chargeJh: z.number().nullable(), confiance: z.string().nullable() })),
+    id: z.string(), titre: z.string(), statut: z.string(), priorite: z.string(), taille: z.string().nullable(), chargeJh: z.number().nullable(), devParTrimestre: z.number().nullable(), confiance: z.string().nullable(), accompagnementPct: z.number().nullable(), modifiable: z.boolean(),
+    lots: z.array(z.object({ id: z.string(), titre: z.string(), statut: z.string(), taille: z.string().nullable(), chargeJh: z.number().nullable(), devParTrimestre: z.number().nullable(), confiance: z.string().nullable() })),
   })),
   hypothetique: z.boolean(),
+  coutDevTrimestre: z.number().nullable(),
 })
 
 export const SortieComparaisonCapacite = z.object({

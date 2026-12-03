@@ -164,6 +164,12 @@ const etiquetteSuite = computed(() => t('capacite.trimestre.graphique.suite', { 
           <th scope="col">
             {{ t('capacite.trimestre.graphique.col_ecart') }}
           </th>
+          <th
+            v-if="(portefeuille.coutDepassement ?? null) !== null"
+            scope="col"
+          >
+            {{ t('capacite.trimestre.graphique.col_cout_depassement') }}
+          </th>
           <th scope="col">
             {{ t('capacite.trimestre.graphique.col_engagement') }}
           </th>
@@ -180,6 +186,9 @@ const etiquetteSuite = computed(() => t('capacite.trimestre.graphique.suite', { 
           <td>{{ nombre(q.besoin) }}</td>
           <td>{{ nombre(developpeurs) }}</td>
           <td>{{ ecartAvecSigne(q.ecart, nombre) }}</td>
+          <td v-if="(portefeuille.coutDepassement ?? null) !== null">
+            {{ n(q.coutDepassement ?? 0, 'entier') }}
+          </td>
           <td>{{ t(`capacite.trimestre.graphique.${q.engagement === 'engagee' ? 'engagee' : 'a_renouveler'}`) }}</td>
         </tr>
       </tbody>

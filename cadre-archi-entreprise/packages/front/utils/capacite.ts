@@ -45,9 +45,9 @@ export type VueCapaciteApi = {
   cout: { parTrimestre: readonly { trimestre: string; existantes: number; extensions: number; nouvelles: number; total: number }[]; total: { existantes: number; extensions: number; nouvelles: number; total: number }; engagementNouvelles: number }
   alertes: readonly { code: string; objet: string | null; nombre?: number }[]
 }
-export type SaisieLotApi = { id: string; titre: string; statut: string; taille: string | null; chargeJh: number | null; confiance: string | null }
+export type SaisieLotApi = { id: string; titre: string; statut: string; taille: string | null; chargeJh: number | null; devParTrimestre?: number | null; confiance: string | null }
 export type SaisieInitiativeApi = {
-  id: string; titre: string; statut: string; priorite: string; taille: string | null; chargeJh: number | null; confiance: string | null
+  id: string; titre: string; statut: string; priorite: string; taille: string | null; chargeJh: number | null; devParTrimestre?: number | null; confiance: string | null
   accompagnementPct: number | null; modifiable: boolean; lots: readonly SaisieLotApi[]
 }
 export type LotCapaciteApi = {
@@ -58,6 +58,8 @@ export type CapaciteScenarioApi = {
   scenario: { id: string; titre: string; statut: string; portefeuille: string }
   portefeuille: { code: string; libelle: string | null }
   annee: number; annees: readonly number[]; vue: VueCapaciteApi; lots: readonly LotCapaciteApi[]; saisies: readonly SaisieInitiativeApi[]; hypothetique: boolean
+  /** Coût d'un développeur par trimestre, calculé par le serveur ; absent ou nul quand l'extension Budget est inactive. */
+  coutDevTrimestre?: number | null
 }
 
 /** Couleur de la pastille de verdict : vert (nominal), orange (étendu), rouge (ne rentre pas). Mêmes couleurs dans tous les thèmes. */

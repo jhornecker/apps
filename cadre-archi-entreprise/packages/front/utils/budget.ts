@@ -6,8 +6,8 @@ export type DebutExerciceApi = 1 | 4 | 7 | 10
 export type EnveloppeApi = { exercice: number; capex: number | null; opex: number | null }
 export type EnveloppeGlobaleApi = EnveloppeApi & { revex: number | null }
 export type ParametrageBudgetApi = {
-  budget: { debutExerciceMois: DebutExerciceApi; coutJh: number; enveloppesGlobales: readonly EnveloppeGlobaleApi[]; seuilAllongerTrimestres: number; seuilStafferTrimestres: number }
-  portefeuilles: readonly { code: string; libelle: string; coutJh: number | null; enveloppes: readonly EnveloppeApi[] }[]
+  budget: { debutExerciceMois: DebutExerciceApi; coutJourSquad: number; coefficientProjet: number; enveloppesGlobales: readonly EnveloppeGlobaleApi[]; seuilAllongerTrimestres: number; seuilStafferTrimestres: number }
+  portefeuilles: readonly { code: string; libelle: string; coutJourSquad: number | null; enveloppes: readonly EnveloppeApi[] }[]
   erreur: string | null
 }
 
@@ -15,8 +15,8 @@ export type ParametrageBudgetApi = {
 export const DEBUTS_EXERCICE: readonly DebutExerciceApi[] = [1, 4, 7, 10]
 
 export type LigneSaisie = { exercice: string; capex: string; opex: string; revex: string }
-export type SaisiePortefeuille = { code: string; libelle: string; coutJh: string; enveloppes: LigneSaisie[] }
-export type SaisieBudget = { debut: string; coutJh: string; seuilAllonger: string; seuilStaffer: string; globales: LigneSaisie[]; portefeuilles: SaisiePortefeuille[] }
+export type SaisiePortefeuille = { code: string; libelle: string; coutJourSquad: string; enveloppes: LigneSaisie[] }
+export type SaisieBudget = { debut: string; coutJourSquad: string; coefficientProjet: string; seuilAllonger: string; seuilStaffer: string; globales: LigneSaisie[]; portefeuilles: SaisiePortefeuille[] }
 
 const texte = (v: number | null): string => (v === null ? '' : String(v))
 const ligne = (e: { exercice: number; capex: number | null; opex: number | null; revex?: number | null }): LigneSaisie => ({ exercice: String(e.exercice), capex: texte(e.capex), opex: texte(e.opex), revex: texte(e.revex ?? null) })
@@ -25,11 +25,12 @@ export const ligneVide = (): LigneSaisie => ({ exercice: '', capex: '', opex: ''
 
 export const saisieDepuis = (d: ParametrageBudgetApi): SaisieBudget => ({
   debut: String(d.budget.debutExerciceMois),
-  coutJh: String(d.budget.coutJh),
+  coutJourSquad: String(d.budget.coutJourSquad),
+  coefficientProjet: String(d.budget.coefficientProjet).replace('.', ','),
   seuilAllonger: String(d.budget.seuilAllongerTrimestres),
   seuilStaffer: String(d.budget.seuilStafferTrimestres),
   globales: d.budget.enveloppesGlobales.map(ligne),
-  portefeuilles: d.portefeuilles.map((p) => ({ code: p.code, libelle: p.libelle, coutJh: texte(p.coutJh), enveloppes: p.enveloppes.map(ligne) })),
+  portefeuilles: d.portefeuilles.map((p) => ({ code: p.code, libelle: p.libelle, coutJourSquad: texte(p.coutJourSquad), enveloppes: p.enveloppes.map(ligne) })),
 })
 
 /** Entier positif ou nul saisi (espaces tolérés) ; `null` si vide ; `undefined` si invalide. */
@@ -40,8 +41,8 @@ const entier = (v: string): number | null | undefined => {
 }
 
 export type CorpsBudget = {
-  budget: { debutExerciceMois: number; coutJh: number; enveloppesGlobales: { exercice: number; capex: number | null; opex: number | null; revex: number | null }[]; seuilAllongerTrimestres: number; seuilStafferTrimestres: number }
-  portefeuilles: { code: string; coutJh: number | null; enveloppes: { exercice: number; capex: number | null; opex: number | null }[] }[]
+  budget: { debutExerciceMois: number; coutJourSquad: number; coefficientProjet: number; enveloppesGlobales: { exercice: number; capex: number | null; opex: number | null; revex: number | null }[]; seuilAllongerTrimestres: number; seuilStafferTrimestres: number }
+  portefeuilles: { code: string; coutJourSquad: number | null; enveloppes: { exercice: number; capex: number | null; opex: number | null }[] }[]
 }
 
 /** Corps de la commande, ou les champs invalides (chemin) : le serveur revalide dans tous les cas. */
@@ -50,6 +51,14 @@ export const corpsDepuis = (s: SaisieBudget): { corps: CorpsBudget; erreurs: rea
   const requis = (v: string, chemin: string): number => {
     const n = entier(v)
     if (n === null || n === undefined) {
+      erreurs.push(chemin)
+      return 0
+    }
+    return n
+  }
+  const decimal = (v: string, chemin: string): number => {
+    const n = Number(v.replaceAll(/\s/g, '').replace(',', '.'))
+    if (v.trim() === '' || !Number.isFinite(n)) {
       erreurs.push(chemin)
       return 0
     }
@@ -72,14 +81,15 @@ export const corpsDepuis = (s: SaisieBudget): { corps: CorpsBudget; erreurs: rea
       }))
   const budget = {
     debutExerciceMois: requis(s.debut, 'debut'),
-    coutJh: requis(s.coutJh, 'coutJh'),
+    coutJourSquad: requis(s.coutJourSquad, 'coutJourSquad'),
+    coefficientProjet: decimal(s.coefficientProjet, 'coefficientProjet'),
     enveloppesGlobales: lignes(s.globales, 'globales'),
     seuilAllongerTrimestres: requis(s.seuilAllonger, 'seuilAllonger'),
     seuilStafferTrimestres: requis(s.seuilStaffer, 'seuilStaffer'),
   }
   const portefeuilles = s.portefeuilles.map((p, k) => ({
     code: p.code,
-    coutJh: optionnel(p.coutJh, `portefeuilles.${String(k)}.coutJh`),
+    coutJourSquad: optionnel(p.coutJourSquad, `portefeuilles.${String(k)}.coutJourSquad`),
     // Le revex n'existe qu'au niveau global : il n'est jamais envoyé pour un portefeuille.
     enveloppes: lignes(p.enveloppes, `portefeuilles.${String(k)}.enveloppes`).map(({ exercice, capex, opex }) => ({ exercice, capex, opex })),
   }))

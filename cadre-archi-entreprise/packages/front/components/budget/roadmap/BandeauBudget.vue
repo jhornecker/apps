@@ -18,7 +18,7 @@ const exercice = computed(() => t('budget.roadmap.exercice', { annee: props.budg
 const charge = (v: number | null): string => (v === null ? '' : t('budget.roadmap.charge_unite', { n: n(v) }))
 const enveloppe = (env: number | null, part: number | null): string =>
   env === null ? '' : part === null ? t('budget.roadmap.bandeau.enveloppe_seule', { montant: m(env) }) : t('budget.roadmap.bandeau.enveloppe', { montant: m(env), pourcent: pourcentEntier(part) })
-const coutMoyen = computed(() => t('budget.roadmap.cout_moyen', { cout: n(props.budget.global.coutJh) }))
+const coutMoyen = computed(() => t('budget.roadmap.cout_moyen', { cout: n(props.budget.global.coutJourSquad) }))
 
 const cases = computed<Case[]>(() => {
   const b = props.budget
