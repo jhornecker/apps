@@ -5,10 +5,11 @@ import { estOrphelineBrute } from '~/utils/capacites'
 import type { FicheVue } from '~/utils/fiches/types'
 import PastilleChamp from './PastilleChamp.vue'
 import PastilleOrigine from '~/components/socle/PastilleOrigine.vue'
+import EnteteChiffrage from './EnteteChiffrage.vue'
 
 /** Bandeau de fiche : type, ID, statut et pastilles décrites par la configuration du type. */
 const props = defineProps<{ fiche: FicheVue; /** Pendant la modification de la fiche, les pastilles sont de simples pastilles : un changement relu serait écrasé à l'enregistrement. */ figee?: boolean }>()
-const emit = defineEmits<{ change: [] }>()
+const emit = defineEmits<{ change: []; ouvrir: [onglet: string] }>()
 const { t } = useI18n()
 const formater = useFormatChamp()
 const { parametrage, charger: chargerParametrage } = useParametrage()
@@ -54,6 +55,12 @@ const orpheline = computed(() => props.fiche.type === 'capacite' && estOrpheline
       :code="c.code"
       :libelle="c.format === 'note10' ? t('fiche.bandeau_champ', { champ: t(`fiche.champ.${c.cle}`), valeur: formater(c) }) : formater(c)"
       @change="emit('change')"
+    />
+    <EnteteChiffrage
+      v-if="fiche.type === 'initiative'"
+      :id="fiche.id"
+      :version="fiche.empreinte"
+      @ouvrir="emit('ouvrir', $event)"
     />
   </div>
 </template>

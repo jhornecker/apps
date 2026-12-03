@@ -5,7 +5,7 @@ import {
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
-import { capaciteActive, exigerBudget } from '../extensions.ts'
+import { budgetActif, capaciteActive, exigerBudget } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous } from './commun.ts'
 import type { DepsPortefeuilles } from './portefeuilles.ts'
@@ -68,7 +68,7 @@ const Entree = z.strictObject({ id: IniId })
 /**
  * Budget d'une initiative (UX-E03-F02) : capex (build réparti linéairement sur la période), opex annuel, charge, coût sur 3 ans, part
  * de l'enveloppe du portefeuille, lots avec charge et coût. La période vient du scénario **élu** du portefeuille, à défaut du trimestre
- * souhaité. Sans build saisi, le coût est estimé (`estime: true`). Extension Budget requise ; la charge n'est lue que si l'extension
+ * souhaité. Sans build saisi, le coût est estimé (`estime: true`). Extension Budget requise (ou Capacité seule : charge sans montants) ; la charge n'est lue que si l'extension
  * Capacité est active. Rien n'est écrit.
  */
 export const lireBudgetInitiative =
@@ -76,8 +76,12 @@ export const lireBudgetInitiative =
   async (entree: { id: string }): Promise<Result<BudgetInitiative, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireBudgetInitiative', typeof entree.id === 'string' ? entree.id : undefined)
     if (!acces.ok) return acces
-    const active = exigerBudget(deps)
-    if (!active.ok) return active
+    // Extension Budget requise, sauf pour la charge seule : l'en-tête de la fiche lit la charge avec la seule extension Capacité (les montants restent alors nuls).
+    if (!capaciteActive(deps)) {
+      const active = exigerBudget(deps)
+      if (!active.ok) return active
+    }
+    const avecBudget = budgetActif(deps)
     const lu = Entree.safeParse(entree)
     if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
     const ini = await deps.index.lire(lu.data.id)
@@ -115,6 +119,16 @@ export const lireBudgetInitiative =
     })
 
     const chargeJh = chiffrage.chargeJh
+
+    // Capacité active, Budget inactif : charge et lots en j·h seulement, aucun montant (RG-DEC-02 : l'extension inactive ne laisse aucune trace).
+    if (!avecBudget) {
+      return ok({
+        initiative: { id: ini.id, titre: ini.titre, portefeuille: ini.portefeuille },
+        devise: 'EUR', coutJourSquad, coefficientProjet: budget.coefficientProjet, joursProductifsTrimestre: caf.joursProductifsTrimestre, origine: chiffrage.origine, estime: false,
+        capex: null, opexAnnuel: null, chargeJh, coutTroisAns: null, periode: null, source: null, exercices: [], partEnveloppe: null,
+        lots: lots.map((l) => ({ ...l, cout: null, capexParTrimestre: [] })), ecartLots: null, capexParTrimestre: [], opexParTrimestre: [],
+      })
+    }
 
     let periode = periodeDePlacements([...(implicite === undefined ? [] : [implicite]), ...lots.flatMap((l) => (l.placement === null ? [] : [l.placement]))])
     let source: BudgetInitiative['source'] = periode === null ? null : 'scenario'

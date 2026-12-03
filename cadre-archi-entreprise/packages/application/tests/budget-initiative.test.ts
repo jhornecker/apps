@@ -83,8 +83,16 @@ describe('lireBudgetInitiative', () => {
     expect(r.ok && r.valeur).toMatchObject({ chargeJh: null, capex: 420_000 })
   })
 
-  it('extension Budget inactive : extension_inactive, aucune trace', async () => {
-    const { m, deps } = await preparer([ini()], ['architecture', 'capacite'])
+  it('extension Budget inactive, Capacité active : la charge seule, aucun montant', async () => {
+    const { deps } = await preparer([ini()], ['architecture', 'capacite'])
+    const r = await lireBudgetInitiative(deps)({ id: 'INI-001' })
+    expect(r.ok && r.valeur).toMatchObject({ chargeJh: 1400, estime: false, capex: null, opexAnnuel: null, coutTroisAns: null, exercices: [], partEnveloppe: null, periode: null, ecartLots: null })
+    expect(r.ok && r.valeur.lots.every((l) => l.cout === null && l.capexParTrimestre.length === 0)).toBe(true)
+  })
+
+  it('extensions Budget et Capacité inactives : extension_inactive, aucune trace', async () => {
+    const { m, deps: actives } = await preparer([ini()], ['architecture'])
+    const deps = actives
     expect(await lireBudgetInitiative(deps)({ id: 'INI-001' })).toEqual({ ok: false, erreur: { code: 'extension_inactive', extension: 'budget' } })
     const sansExtension = { ...m.deps, portefeuilles: deps.portefeuilles }
     expect(await lireBudgetInitiative(sansExtension)({ id: 'INI-001' })).toEqual({ ok: false, erreur: { code: 'extension_inactive', extension: 'budget' } })
