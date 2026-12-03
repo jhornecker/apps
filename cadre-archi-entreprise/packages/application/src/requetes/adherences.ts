@@ -1,6 +1,6 @@
 import {
   detecterAdherences, err, ok, pairesRelieesParDependance, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, SelectionPortefeuille, IniId,
-  type AdherenceDetectee, type ContexteAdherences, type Initiative, type ParametrageAdherences, type QualificationPosee, type Result, type SignalDetecte,
+  type AdherenceDetectee, type EcartBrouillon, type ContexteAdherences, type Initiative, type ParametrageAdherences, type QualificationPosee, type Result, type SignalDetecte,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
@@ -33,8 +33,8 @@ export const qualificationsPosees = (initiatives: readonly Initiative[]): readon
  * (paires déjà reliées), gaps et applications (capacités), extensions actives, paramétrage. Aucun contrôle d'accès : l'appelant l'a fait.
  * `parmi` limite le calcul aux paires d'une initiative (recalcul après modification) ; `selection` simule une autre composition.
  */
-export const chargerAdherences = async (deps: DepsCompositions, options: { parmi?: IniId | undefined; selection?: readonly SelectionPortefeuille[] | undefined; surcharge?: SurchargePlacements | undefined } = {}): Promise<Result<DonneesAdherences, ErreurCommande>> => {
-  const dependances = await chargerDependances(deps, options.selection, options.surcharge)
+export const chargerAdherences = async (deps: DepsCompositions, options: { parmi?: IniId | undefined; selection?: readonly SelectionPortefeuille[] | undefined; surcharge?: SurchargePlacements | undefined; ecarts?: readonly EcartBrouillon[] | undefined } = {}): Promise<Result<DonneesAdherences, ErreurCommande>> => {
+  const dependances = await chargerDependances(deps, options.selection, options.surcharge, options.ecarts)
   if (!dependances.ok) return dependances
   const placements: ContexteAdherences['placements'] = dependances.valeur.placements
   const extensions = extensionsActives(deps)

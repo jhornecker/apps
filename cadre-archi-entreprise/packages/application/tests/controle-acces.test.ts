@@ -24,7 +24,7 @@ import {
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, listerLotsImport, obtenirGabarit, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
-  rattacherInitiative, creerPortefeuille, ParametragePortefeuillesMemoire, preparerDossierPorte, lireValidation, planifierPorte, renseignerAttendu, proposerComplexite, validerComplexite, demanderAvisArchitecture, proposerPorte, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, proposerDerogationDependance, lirePortefeuilles, alertesInitiative, lireAgenda, lireAlertesDecision, lireExtensions, proposerArbitrage, creerScenario, placerLot, retirerPlacement, changerStatutScenario, proposerElection, listerScenarios, lireScenario, lirePlanification, lireRoadmapVues, exporterRoadmap, creerCliche, listerCliches, lireCliche, comparerAvecCliche, lireRoadmap, listerCompositions, enregistrerComposition, creerBrouillonRoadmap, jeterBrouillonRoadmap, lireBrouillonRoadmap, DepotBrouillonRoadmapMemoire, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
+  rattacherInitiative, creerPortefeuille, ParametragePortefeuillesMemoire, preparerDossierPorte, lireValidation, planifierPorte, renseignerAttendu, proposerComplexite, validerComplexite, demanderAvisArchitecture, proposerPorte, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, proposerDerogationDependance, lirePortefeuilles, alertesInitiative, lireAgenda, lireAlertesDecision, lireExtensions, proposerArbitrage, creerScenario, placerLot, retirerPlacement, changerStatutScenario, proposerElection, listerScenarios, lireScenario, lirePlanification, lireRoadmapVues, exporterRoadmap, creerCliche, listerCliches, lireCliche, comparerAvecCliche, lireRoadmap, listerCompositions, enregistrerComposition, creerBrouillonRoadmap, jeterBrouillonRoadmap, modifierEcartBrouillon, retirerEcartBrouillon, annulerGesteBrouillon, retablirGesteBrouillon, reinitialiserBrouillon, poserPostit, modifierPostit, supprimerPostit, lireImpactBrouillon, previsualiserValidationBrouillon, validerBrouillonRoadmap, lireBrouillonRoadmap, DepotBrouillonRoadmapMemoire, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
   accepterNcParDerogation, decisionsEnAttente, carteCapacites, matriceTime, creerCapacite, supprimerCapacite, rattacherCapacite, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher, chercherReferences, modifierObjet, gererLien,
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
@@ -57,6 +57,18 @@ const INI = objets.initiative().id as IniId
 const REV = objets.revue().id as InstanceId
 
 /** Base de test plus les objets donnés. */
+/** Un brouillon déjà ouvert (avec un écart, éventuellement un geste défait, un post-it) pour les use cases d'édition. */
+const avecBrouillon = async (i: Identite, j: JournalAccesMemoire, geste = false, defait = false, postit = false) => {
+  const d = await base(i, j)
+  const depot = new DepotBrouillonRoadmapMemoire()
+  const date = '2026-12-03T10:00:00Z'
+  const ecart = { initiative: 'INI-001' as never, debut: null, fin: null, annulee: true }
+  const gestes = geste || defait ? [{ type: 'ecart' as const, groupe: null, initiative: ecart.initiative, avant: null, apres: ecart, date, auteur: 'x' }] : []
+  const pi = { id: 'PI-001', initiative: null, texte: 'Note', x: null, y: null, auteur: 'x', date }
+  await depot.ecrire({ nom: 'Codir', creePar: 'x', creeLe: date, modifieLe: date, version: 1, empreinteVigueur: 'x', ecarts: gestes.length > 0 && !defait ? [ecart] : [ecart], journal: gestes, curseur: defait ? 0 : gestes.length, postits: postit ? [pi] : [] }, 0)
+  return { ...d, brouillonRoadmap: depot }
+}
+
 const avec = async (i: Identite, j: JournalAccesMemoire, ...objetsDeTest: Objet[]) => {
   const d = await base(i, j)
   for (const o of objetsDeTest) {
@@ -270,8 +282,19 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   listerCompositions: async (i, j) => listerCompositions({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })(),
   enregistrerComposition: async (i, j) => enregistrerComposition({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })({ titre: 'Composition', selection: [] }),
   creerBrouillonRoadmap: async (i, j) => creerBrouillonRoadmap({ ...(await base(i, j)), brouillonRoadmap: new DepotBrouillonRoadmapMemoire() })({ nom: 'Codir' }),
-  jeterBrouillonRoadmap: async (i, j) => { const depot = new DepotBrouillonRoadmapMemoire(); const deps = { ...(await base(i, j)), brouillonRoadmap: depot }; await depot.ecrire({ nom: 'A', creePar: 'x', creeLe: '2026-12-03T10:00:00Z', modifieLe: '2026-12-03T10:00:00Z', version: 1, ecarts: [], journal: [], curseur: 0, postits: [] }, 0); return jeterBrouillonRoadmap(deps)() },
+  jeterBrouillonRoadmap: async (i, j) => { const depot = new DepotBrouillonRoadmapMemoire(); const deps = { ...(await base(i, j)), brouillonRoadmap: depot }; await depot.ecrire({ nom: 'A', creePar: 'x', creeLe: '2026-12-03T10:00:00Z', modifieLe: '2026-12-03T10:00:00Z', version: 1, empreinteVigueur: 'x', ecarts: [], journal: [], curseur: 0, postits: [] }, 0); return jeterBrouillonRoadmap(deps)() },
   lireBrouillonRoadmap: async (i, j) => lireBrouillonRoadmap({ ...(await base(i, j)), brouillonRoadmap: new DepotBrouillonRoadmapMemoire() })(),
+  modifierEcartBrouillon: async (i, j) => modifierEcartBrouillon(await avecBrouillon(i, j))({ initiative: 'INI-001', annulee: true }),
+  retirerEcartBrouillon: async (i, j) => retirerEcartBrouillon(await avecBrouillon(i, j))({ initiative: 'INI-001' }),
+  annulerGesteBrouillon: async (i, j) => annulerGesteBrouillon(await avecBrouillon(i, j, true))(),
+  retablirGesteBrouillon: async (i, j) => retablirGesteBrouillon(await avecBrouillon(i, j, true, true))(),
+  reinitialiserBrouillon: async (i, j) => reinitialiserBrouillon(await avecBrouillon(i, j))(),
+  poserPostit: async (i, j) => poserPostit(await avecBrouillon(i, j))({ texte: 'Note' }),
+  modifierPostit: async (i, j) => modifierPostit(await avecBrouillon(i, j, false, false, true))({ id: 'PI-001', texte: 'Autre' }),
+  supprimerPostit: async (i, j) => supprimerPostit(await avecBrouillon(i, j, false, false, true))({ id: 'PI-001' }),
+  lireImpactBrouillon: async (i, j) => lireImpactBrouillon(await avecBrouillon(i, j))(),
+  previsualiserValidationBrouillon: async (i, j) => previsualiserValidationBrouillon(await avecBrouillon(i, j))(),
+  validerBrouillonRoadmap: async (i, j) => validerBrouillonRoadmap(await avecBrouillon(i, j))({ confirmer: true }),
   listerScenarios: async (i, j) => listerScenarios(await base(i, j))(),
   lireScenario: async (i, j) => lireScenario(await avec(i, j, objets.scenario()))({ id: 'SCN-001' as never }),
   lirePlanification: async (i, j) => lirePlanification(await avec(i, j, objets.scenario()))({ scenario: 'SCN-001' as never }),

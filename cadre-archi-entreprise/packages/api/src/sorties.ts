@@ -587,10 +587,31 @@ export const SortieCapacitaireRoadmap = z.object({
 })
 
 const SortieEcartBrouillon = z.object({ initiative: z.string(), debut: z.string().nullable(), fin: z.string().nullable(), annulee: z.boolean() })
+const SortiePostit = z.object({ id: z.string(), initiative: z.string().nullable(), texte: z.string(), x: z.number().nullable(), y: z.number().nullable(), auteur: z.string(), date: z.string() })
 /** Brouillon de roadmap (UX-E02-F01) ; `null` quand aucun brouillon n'est ouvert. */
 export const SortieBrouillonRoadmap = z.object({
   nom: z.string(), creePar: z.string(), creeLe: z.string(), modifieLe: z.string(), version: z.number(), curseur: z.number(),
   ecarts: z.array(SortieEcartBrouillon),
-  journal: z.array(z.object({ initiative: z.string(), avant: SortieEcartBrouillon.nullable(), apres: SortieEcartBrouillon.nullable(), date: z.string(), auteur: z.string() })),
-  postits: z.array(z.object({ id: z.string(), initiative: z.string().nullable(), texte: z.string(), auteur: z.string(), date: z.string() })),
+  empreinteVigueur: z.string(),
+  journal: z.array(z.discriminatedUnion('type', [
+    z.object({ type: z.literal('ecart'), groupe: z.number().nullable(), initiative: z.string(), avant: SortieEcartBrouillon.nullable(), apres: SortieEcartBrouillon.nullable(), date: z.string(), auteur: z.string() }),
+    z.object({ type: z.literal('postit'), groupe: z.number().nullable(), id: z.string(), avant: SortiePostit.nullable(), apres: SortiePostit.nullable(), date: z.string(), auteur: z.string() }),
+  ])),
+  postits: z.array(SortiePostit),
 }).nullable()
+
+const SortieLigneImpact = z.object({ id: z.string(), a: z.string(), b: z.string(), niveau: z.enum(['rouge', 'orange']).nullable(), aTitre: z.string(), bTitre: z.string() })
+const SortiePaireAdherence = z.object({ a: z.string(), b: z.string(), aTitre: z.string(), bTitre: z.string(), score: z.number() })
+const SortieCompteur = z.object({ vigueur: z.number(), brouillon: z.number(), ecart: z.number() })
+/** Ce que le brouillon change (UX-E02-F04) ; `null` sans brouillon. */
+export const SortieImpactBrouillon = z.object({
+  nom: z.string(), dependancesNonTenues: SortieCompteur, adherencesProposees: SortieCompteur,
+  nouvelles: z.array(SortieLigneImpact), resolues: z.array(SortieLigneImpact), caduques: z.array(SortieLigneImpact),
+  adherencesNouvelles: z.array(SortiePaireAdherence), adherencesResolues: z.array(SortiePaireAdherence), annulees: z.array(z.string()),
+}).nullable()
+const SortiePlan = z.object({
+  scenarios: z.array(z.object({ portefeuille: z.string(), titre: z.string(), placements: z.array(z.object({ lot: z.string(), debut: z.string(), duree: z.number() })), notes: z.array(z.string()) })),
+  abandons: z.array(z.object({ initiative: z.string(), titre: z.string() })), dejaFinales: z.array(z.string()), dependancesNonTenues: z.number(), roadmapChangee: z.boolean(),
+})
+export const SortiePlanValidation = SortiePlan
+export const SortieValidationBrouillon = z.object({ scenarios: z.array(z.string()), abandonnees: z.array(z.string()), plan: SortiePlan })

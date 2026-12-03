@@ -1,6 +1,6 @@
 import {
-  calculerDependances, dependancesNonTenues, dependDe, err, JOURS_PAR_TRIMESTRE, noeudsDependances, ok, requisPar, SelectionPortefeuille,
-  type DependanceCalculee, type IniId, type Initiative, type NoeudDependance, type Placement, type ResultatDependances, type Result,
+  appliquerEcartsAuxPlacements, calculerDependances, dependancesNonTenues, dependDe, err, JOURS_PAR_TRIMESTRE, noeudsDependances, ok, requisPar, SelectionPortefeuille,
+  type DependanceCalculee, type EcartBrouillon, type IniId, type Initiative, type NoeudDependance, type Placement, type ResultatDependances, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
@@ -25,15 +25,17 @@ export type DonneesDependances = {
  * l'extension reste résolue, son titre n'est simplement pas rendu), dérogations et **composition affichée** (`calculerRoadmap`). Aucun
  * contrôle d'accès : l'appelant l'a fait. `selection` simule une autre composition (rien n'est écrit).
  */
-export const chargerDependances = async (deps: DepsCompositions, selection?: readonly SelectionPortefeuille[], surcharge?: SurchargePlacements): Promise<Result<DonneesDependances, ErreurCommande>> => {
+export const chargerDependances = async (deps: DepsCompositions, selection?: readonly SelectionPortefeuille[], surcharge?: SurchargePlacements, ecarts?: readonly EcartBrouillon[]): Promise<Result<DonneesDependances, ErreurCommande>> => {
   const roadmap = await calculerRoadmap(deps, selection === undefined ? {} : { selection })
   if (!roadmap.ok) return roadmap
-  const placements: Record<string, Placement> = {}
+  const placementsVigueur: Record<string, Placement> = {}
   for (const vue of roadmap.valeur.vue.portefeuilles) {
     // La planification d'un scénario (même archivé) impose ses propres placements à son portefeuille ; les autres gardent leur choix.
     const retenus = surcharge?.portefeuille === vue.portefeuille ? surcharge.placements : vue.placements
-    for (const p of retenus) placements[p.lot] = { debut: p.debut, duree: p.duree }
+    for (const p of retenus) placementsVigueur[p.lot] = { debut: p.debut, duree: p.duree }
   }
+  // Brouillon de roadmap (UX-E02-F04) : les écarts remplacent les dates ; rien n'est écrit.
+  const placements = ecarts === undefined ? placementsVigueur : appliquerEcartsAuxPlacements(placementsVigueur, ecarts)
   const decisions = await tous(deps.index, 'decision')
   const derogations = decisions.flatMap((d) => d.liens.flatMap((l) => (l.type === 'deroge' && d.typeDecision === 'derogation' ? [{ decision: d.id, statut: d.statut, source: l.cible, dependance: l.dependance }] : [])))
   const resultat = calculerDependances(roadmap.valeur.initiatives, {

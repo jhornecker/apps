@@ -23,7 +23,7 @@ import { corpsErreur, statutHttp } from './erreurs.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import { enregistrerRoutesChat } from './chat.ts'
 import { limiteStricte } from './limite.ts'
-import { SortieCapacitaireRoadmap, SortieCapacitaireSquads, SortieVueTransverse, SortieExportCapacite, SortieAnalyseImport, SortieApplicationImport, SortieVueLissage, SortiePlacementLisse, SortieDecisionLissage, SortieParametresCapacite, SortieCapaciteScenario, SortieComparaisonCapacite, SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieBrouillonRoadmap, SortieScenarios, SortieVueScenario, SortieVuePlanification, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieCapacitaireRoadmap, SortieCapacitaireSquads, SortieVueTransverse, SortieExportCapacite, SortieAnalyseImport, SortieApplicationImport, SortieVueLissage, SortiePlacementLisse, SortieDecisionLissage, SortieParametresCapacite, SortieCapaciteScenario, SortieComparaisonCapacite, SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieBrouillonRoadmap, SortieImpactBrouillon, SortiePlanValidation, SortieValidationBrouillon, SortieScenarios, SortieVueScenario, SortieVuePlanification, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -146,7 +146,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'qualifierAdherence', strict({
     a: IniId, b: IniId, qualification: QualificationAdherence, sens: optionnel(z.enum(SENS_DEPENDANCE)), nature: optionnel(z.enum(NATURES_DEPENDANCE)), criticite: optionnel(z.enum(CRITICITES_DEPENDANCE)), justification: nul(z.string().max(1000)), aConfirmer: optionnel(z.boolean()),
   }), SortieQualificationAdherence, (c, e) => c.qualifierAdherence(e))
-  commande(serveur, deps, 'abandonnerInitiative', strict({ initiative: IniId, autre: IniId, motif: z.string().max(1000) }), sortieAbandon, (c, e) => c.abandonnerInitiative(e))
+  commande(serveur, deps, 'abandonnerInitiative', strict({ initiative: IniId, autre: optionnel(IniId), motif: z.string().max(1000) }), sortieAbandon, (c, e) => c.abandonnerInitiative(e))
   commande(serveur, deps, 'reactiverInitiative', strict({ initiative: IniId }), sortieReactivation, (c, e) => c.reactiverInitiative(e))
   commande(serveur, deps, 'proposerQualificationAdherence', strict({ a: IniId, b: IniId }), SortiePropositionAdherence, (c, e) => c.proposerQualificationAdherence(e))
   commande(serveur, deps, 'genererNoteArbitrage', strict({ a: IniId, b: IniId }), SortieNoteArbitrage, (c, e) => c.genererNoteArbitrage(e))
@@ -215,6 +215,17 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   lecture(serveur, deps, '/roadmap/brouillon', z.object({}), SortieBrouillonRoadmap, (c) => c.lireBrouillonRoadmap())
   commande(serveur, deps, 'creerBrouillonRoadmap', strict({ nom: z.string().max(200) }), SortieBrouillonRoadmap, (c, e) => c.creerBrouillonRoadmap(e))
   commande(serveur, deps, 'jeterBrouillonRoadmap', strict({}), z.object({ jete: z.literal(true) }), (c) => c.jeterBrouillonRoadmap())
+  commande(serveur, deps, 'modifierEcartBrouillon', strict({ initiative: IniId, debut: optionnel(Trimestre.nullable()), fin: optionnel(Trimestre.nullable()), annulee: optionnel(z.boolean()) }), SortieBrouillonRoadmap, (c, e) => c.modifierEcartBrouillon(e))
+  commande(serveur, deps, 'retirerEcartBrouillon', strict({ initiative: IniId }), SortieBrouillonRoadmap, (c, e) => c.retirerEcartBrouillon(e))
+  commande(serveur, deps, 'annulerGesteBrouillon', strict({}), SortieBrouillonRoadmap, (c) => c.annulerGesteBrouillon())
+  commande(serveur, deps, 'retablirGesteBrouillon', strict({}), SortieBrouillonRoadmap, (c) => c.retablirGesteBrouillon())
+  commande(serveur, deps, 'reinitialiserBrouillon', strict({}), SortieBrouillonRoadmap, (c) => c.reinitialiserBrouillon())
+  commande(serveur, deps, 'poserPostit', strict({ texte: z.string().max(2000), initiative: optionnel(IniId), x: optionnel(z.number().int()), y: optionnel(z.number().int()) }), SortieBrouillonRoadmap, (c, e) => c.poserPostit(e))
+  commande(serveur, deps, 'modifierPostit', strict({ id: z.string().max(20), texte: optionnel(z.string().max(2000)), x: optionnel(z.number().int()), y: optionnel(z.number().int()) }), SortieBrouillonRoadmap, (c, e) => c.modifierPostit(e))
+  commande(serveur, deps, 'supprimerPostit', strict({ id: z.string().max(20) }), SortieBrouillonRoadmap, (c, e) => c.supprimerPostit(e))
+  lecture(serveur, deps, '/roadmap/brouillon/impact', z.object({}), SortieImpactBrouillon, (c) => c.lireImpactBrouillon())
+  lecture(serveur, deps, '/roadmap/brouillon/validation', z.object({}), SortiePlanValidation, (c) => c.previsualiserValidationBrouillon())
+  commande(serveur, deps, 'validerBrouillonRoadmap', strict({ confirmer: z.boolean() }), SortieValidationBrouillon, (c, e) => c.validerBrouillonRoadmap(e))
 
   // Clichés (L4-E08-F03) : écrits une fois, motif obligatoire, création manuelle ; comparaison à la roadmap d'aujourd'hui
   commande(serveur, deps, 'creerCliche', strict({ motif: z.string().max(500), selection: optionnel(z.array(SelectionPortefeuille).max(100)), composition: optionnel(CmpId) }), SortieCliche, (c, e) => c.creerCliche(e), { bodyLimit: 64 * 1024 })

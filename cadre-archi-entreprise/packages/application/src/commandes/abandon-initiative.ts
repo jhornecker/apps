@@ -8,15 +8,17 @@ const MOTIF_MAX = 1000
 export type EntreeAbandonnerInitiative = {
   /** Initiative abandonnée (celle de la ligne de la matrice). */
   initiative: string
-  /** L'autre initiative de la paire : la décision du registre les rattache toutes les deux. */
-  autre: string
+  /** L'autre initiative de la paire (doublon) : la décision du registre les rattache toutes les deux. Absente : abandon sans partenaire (annulée en codir). */
+  autre?: string | undefined
   motif: string
+  /** Contexte de la décision, quand il n'y a pas de partenaire (par défaut : « Abandon décidé hors adhérence »). */
+  contexte?: string | undefined
 }
 
 export type ResultatAbandon = { initiative: Initiative; decision: Decision }
 
-const corpsDecision = (abandonnee: Initiative, autre: Initiative, motif: string): string =>
-  `## Contexte\nLes initiatives ${abandonnee.id} · ${abandonnee.titre} et ${autre.id} · ${autre.titre} se recoupent (adhérence détectée).\n\n## Décision\n${abandonnee.id} est abandonnée.\n\n## Motif\n${motif}\n`
+const corpsDecision = (abandonnee: Initiative, autre: Initiative | null, motif: string, contexte: string): string =>
+  `## Contexte\n${autre === null ? contexte : `Les initiatives ${abandonnee.id} · ${abandonnee.titre} et ${autre.id} · ${autre.titre} se recoupent (adhérence détectée).`}\n\n## Décision\n${abandonnee.id} est abandonnée.\n\n## Motif\n${motif}\n`
 
 /**
  * Abandonne une initiative en doublon (UX-E01-F06) : l'initiative passe à `abandonnee` avec son motif, sa date et son statut d'avant
@@ -30,32 +32,36 @@ export const abandonnerInitiative =
     const acces = autoriser(deps, 'abandonnerInitiative', entree.initiative)
     if (!acces.ok) return acces
     const id = IniId.safeParse(entree.initiative)
-    const autreId = IniId.safeParse(entree.autre)
+    const autreId = entree.autre === undefined ? null : IniId.safeParse(entree.autre)
     if (!id.success) return err(validation('initiative', 'id_invalide'))
-    if (!autreId.success) return err(validation('autre', 'id_invalide'))
-    if (id.data === autreId.data) return err(validation('autre', 'initiatives_identiques'))
+    if (autreId !== null && !autreId.success) return err(validation('autre', 'id_invalide'))
+    if (autreId?.data === id.data) return err(validation('autre', 'initiatives_identiques'))
     const motif = entree.motif.trim()
     if (motif === '') return err(validation('motif', 'requis'))
     if (motif.length > MOTIF_MAX) return err(validation('motif', 'trop_long'))
 
     const lue = await charger(deps.depot, id.data, 'initiative')
     if (!lue.ok) return lue
-    const autre = await charger(deps.depot, autreId.data, 'initiative')
-    if (!autre.ok) return autre
+    let autre: Initiative | null = null
+    if (autreId !== null && autreId.success) {
+      const chargee = await charger(deps.depot, autreId.data, 'initiative')
+      if (!chargee.ok) return chargee
+      autre = chargee.valeur
+    }
     const final = refuserSiFinal(lue.valeur, FINALS)
     if (!final.ok) return final
     const transition = verifierTransition('initiative', lue.valeur.statut, 'abandonnee')
     if (!transition.ok) return transition
 
-    const portefeuille = lue.valeur.portefeuille !== null && lue.valeur.portefeuille === autre.valeur.portefeuille ? lue.valeur.portefeuille : null
+    const portefeuille = lue.valeur.portefeuille !== null && lue.valeur.portefeuille === autre?.portefeuille ? lue.valeur.portefeuille : null
     const date = deps.horloge.aujourdhui()
     const cree = await creer(
       deps,
       'decision',
       (decisionId) => ({
-        id: decisionId, type: 'decision', typeDecision: 'arbitrage', statut: 'acceptee', titre: `Abandon de ${lue.valeur.id} (doublon avec ${autre.valeur.id})`,
-        decideur: acces.valeur.id, portefeuille, corps: corpsDecision(lue.valeur, autre.valeur, motif), dateDecision: date,
-        liens: [lue.valeur.id, autre.valeur.id].map((cible) => ({ type: 'decide_pour', cible, bloquant: false, requisAvant: null })),
+        id: decisionId, type: 'decision', typeDecision: 'arbitrage', statut: 'acceptee', titre: autre === null ? `Abandon de ${lue.valeur.id}` : `Abandon de ${lue.valeur.id} (doublon avec ${autre.id})`,
+        decideur: acces.valeur.id, portefeuille, corps: corpsDecision(lue.valeur, autre, motif, entree.contexte?.trim() || 'Abandon décidé hors détection d\'adhérence.'), dateDecision: date,
+        liens: [lue.valeur.id, ...(autre === null ? [] : [autre.id])].map((cible) => ({ type: 'decide_pour', cible, bloquant: false, requisAvant: null })),
         creeLe: date, creePar: acces.valeur.id,
       }),
       acces.valeur.id,

@@ -6,7 +6,7 @@ import { BrouillonRoadmap } from '@cadre/domaine'
 import { DepotBrouillonRoadmapFichiers } from '../src/index.ts'
 
 const brouillon = (version: number, nom = 'Codir'): BrouillonRoadmap =>
-  BrouillonRoadmap.parse({ nom, creePar: 'jean', creeLe: '2026-12-03T10:00:00Z', modifieLe: '2026-12-03T10:00:00Z', version, ecarts: [{ initiative: 'INI-001', debut: '2027-T1', fin: '2027-T2', annulee: false }], journal: [], curseur: 0, postits: [] })
+  BrouillonRoadmap.parse({ nom, creePar: 'jean', creeLe: '2026-12-03T10:00:00Z', modifieLe: '2026-12-03T10:00:00Z', version, empreinteVigueur: 'h', ecarts: [{ initiative: 'INI-001', debut: '2027-T1', fin: '2027-T2', annulee: false }], journal: [], curseur: 0, postits: [] })
 
 describe('DepotBrouillonRoadmapFichiers', () => {
   let racine: string

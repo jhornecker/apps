@@ -22,7 +22,9 @@ import type { ExportReferentiel } from './ports/export-referentiel.ts'
 import type { JournalExport } from './ports/journal-export.ts'
 import { exporterRoadmap } from './requetes/exporter-roadmap.ts'
 import { enregistrerComposition } from './commandes/compositions.ts'
-import { creerBrouillonRoadmap, jeterBrouillonRoadmap, lireBrouillonRoadmap } from './commandes/brouillon-roadmap.ts'
+import { previsualiserValidationBrouillon, validerBrouillonRoadmap } from './commandes/valider-brouillon-roadmap.ts'
+import { lireImpactBrouillon } from './requetes/brouillon-roadmap.ts'
+import { creerBrouillonRoadmap, jeterBrouillonRoadmap, lireBrouillonRoadmap, modifierEcartBrouillon, retirerEcartBrouillon, annulerGesteBrouillon, retablirGesteBrouillon, reinitialiserBrouillon, poserPostit, modifierPostit, supprimerPostit } from './commandes/brouillon-roadmap.ts'
 import type { DepotBrouillonRoadmap } from './ports/depot-brouillon-roadmap.ts'
 import { creerCliche } from './commandes/cliches.ts'
 import { listerCliches, lireCliche, comparerAvecCliche } from './requetes/cliches.ts'
@@ -228,6 +230,17 @@ const composerBase = (deps: DepsApplication) => {
     creerBrouillonRoadmap: creerBrouillonRoadmap(deps),
     jeterBrouillonRoadmap: jeterBrouillonRoadmap(deps),
     lireBrouillonRoadmap: lireBrouillonRoadmap(deps),
+    lireImpactBrouillon: lireImpactBrouillon(deps),
+    previsualiserValidationBrouillon: previsualiserValidationBrouillon(deps),
+    validerBrouillonRoadmap: validerBrouillonRoadmap(deps),
+    modifierEcartBrouillon: modifierEcartBrouillon(deps),
+    retirerEcartBrouillon: retirerEcartBrouillon(deps),
+    annulerGesteBrouillon: annulerGesteBrouillon(deps),
+    retablirGesteBrouillon: retablirGesteBrouillon(deps),
+    reinitialiserBrouillon: reinitialiserBrouillon(deps),
+    poserPostit: poserPostit(deps),
+    modifierPostit: modifierPostit(deps),
+    supprimerPostit: supprimerPostit(deps),
     creerCliche: creerCliche(deps),
     listerCliches: listerCliches(deps),
     lireCliche: lireCliche(deps),

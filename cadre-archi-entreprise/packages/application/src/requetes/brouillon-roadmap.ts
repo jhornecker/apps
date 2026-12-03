@@ -1,0 +1,78 @@
+import { dependancesNonTenues, ok, type BrouillonRoadmap, type DependanceCalculee, type Result } from '@cadre/domaine'
+import type { ErreurCommande } from '../commandes/commun.ts'
+import { depotBrouillonRoadmap, type DepsBrouillonRoadmap } from '../commandes/brouillon-roadmap.ts'
+import { autoriser } from '../securite/autoriser.ts'
+import type { DepsCompositions } from './compositions.ts'
+import { chargerAdherences } from './adherences.ts'
+
+export type LigneImpact = { readonly id: string; readonly a: string; readonly b: string; readonly niveau: 'rouge' | 'orange' | null; readonly aTitre: string; readonly bTitre: string }
+
+export type ImpactBrouillon = {
+  readonly nom: string
+  /** Dépendances non tenues : en vigueur, dans le brouillon, et l'écart (« +3 »). */
+  readonly dependancesNonTenues: { readonly vigueur: number; readonly brouillon: number; readonly ecart: number }
+  readonly adherencesProposees: { readonly vigueur: number; readonly brouillon: number; readonly ecart: number }
+  /** Dépendances non tenues dans le brouillon et pas en vigueur. */
+  readonly nouvelles: readonly LigneImpact[]
+  /** Non tenues en vigueur, tenues dans le brouillon. */
+  readonly resolues: readonly LigneImpact[]
+  /** Dépendances dont une initiative est annulée dans le brouillon. */
+  readonly caduques: readonly LigneImpact[]
+  /** Adhérences proposées dans le brouillon et pas en vigueur (souvent deux initiatives devenues simultanées). */
+  readonly adherencesNouvelles: readonly { readonly a: string; readonly b: string; readonly aTitre: string; readonly bTitre: string; readonly score: number }[]
+  readonly adherencesResolues: readonly { readonly a: string; readonly b: string; readonly aTitre: string; readonly bTitre: string; readonly score: number }[]
+  /** Initiatives annulées dans le brouillon. */
+  readonly annulees: readonly string[]
+}
+
+const ligne = (d: DependanceCalculee, titres: ReadonlyMap<string, string>): LigneImpact => ({
+  id: d.id, a: d.source, b: d.cible, niveau: d.alerte?.niveau === 'rouge' ? 'rouge' : d.alerte?.niveau === 'orange' ? 'orange' : null,
+  aTitre: titres.get(d.source) ?? d.source, bTitre: titres.get(d.cible) ?? d.cible,
+})
+
+const comparerIds = (x: { id: string }, y: { id: string }): number => Number(x.id > y.id) - Number(x.id < y.id)
+
+/**
+ * Ce que le brouillon change (UX-E02-F04) : mêmes calculs que la vue en vigueur (dépendances, adhérences), refaits avec les écarts
+ * du brouillon comme dates ; la différence est calculée ici, rien n'est écrit. Sans brouillon : `null`.
+ */
+export const lireImpactBrouillon =
+  (deps: DepsCompositions & DepsBrouillonRoadmap) =>
+  async (): Promise<Result<ImpactBrouillon | null, ErreurCommande>> => {
+    const acces = autoriser(deps, 'lireImpactBrouillon')
+    if (!acces.ok) return acces
+    const depot = depotBrouillonRoadmap(deps)
+    if (!depot.ok) return depot
+    const b: BrouillonRoadmap | undefined = await depot.valeur.lire()
+    if (b === undefined) return ok(null)
+    const vigueur = await chargerAdherences(deps)
+    if (!vigueur.ok) return vigueur
+    const brouillon = await chargerAdherences(deps, { ecarts: b.ecarts })
+    if (!brouillon.ok) return brouillon
+    const annulees = b.ecarts.filter((e) => e.annulee).map((e) => e.initiative as string)
+    const titres = brouillon.valeur.dependances.titres
+    const nonTenuesV = dependancesNonTenues(vigueur.valeur.dependances.resultat)
+    const nonTenuesB = dependancesNonTenues(brouillon.valeur.dependances.resultat).filter((d) => !annulees.includes(d.sourceInitiative) && !(d.cibleInitiative !== null && annulees.includes(d.cibleInitiative)))
+    const idsV = new Set(nonTenuesV.map((d) => d.id))
+    const idsB = new Set(nonTenuesB.map((d) => d.id))
+    const caduques = brouillon.valeur.dependances.resultat.dependances.filter((d) => annulees.includes(d.sourceInitiative) || (d.cibleInitiative !== null && annulees.includes(d.cibleInitiative)))
+    const proposees = (d: typeof vigueur.valeur) => d.adherences.filter((r) => r.etat === 'proposee' && !annulees.includes(r.a) && !annulees.includes(r.b))
+    const proposeesV = proposees(vigueur.valeur)
+    const proposeesB = proposees(brouillon.valeur)
+    const cle = (r: { a: string; b: string }): string => `${r.a}|${r.b}`
+    const cleV = new Set(proposeesV.map(cle))
+    const cleB = new Set(proposeesB.map(cle))
+    const titreIni = (id: string): string => titres.get(id) ?? id
+    const vueAdh = (r: (typeof proposeesB)[number]) => ({ a: r.a, b: r.b, aTitre: titreIni(r.a), bTitre: titreIni(r.b), score: r.score })
+    return ok({
+      nom: b.nom,
+      dependancesNonTenues: { vigueur: nonTenuesV.length, brouillon: nonTenuesB.length, ecart: nonTenuesB.length - nonTenuesV.length },
+      adherencesProposees: { vigueur: proposeesV.length, brouillon: proposeesB.length, ecart: proposeesB.length - proposeesV.length },
+      nouvelles: nonTenuesB.filter((d) => !idsV.has(d.id)).map((d) => ligne(d, titres)).toSorted(comparerIds),
+      resolues: nonTenuesV.filter((d) => !idsB.has(d.id) && !caduques.some((c) => c.id === d.id)).map((d) => ligne(d, titres)).toSorted(comparerIds),
+      caduques: caduques.map((d) => ligne(d, titres)).toSorted(comparerIds),
+      adherencesNouvelles: proposeesB.filter((r) => !cleV.has(cle(r))).map(vueAdh),
+      adherencesResolues: proposeesV.filter((r) => !cleB.has(cle(r)) && !annulees.includes(r.a) && !annulees.includes(r.b)).map((r) => vueAdh(r)),
+      annulees,
+    })
+  }
