@@ -29,6 +29,8 @@ import { SortieCapacitaireRoadmap, SortieCapacitaireSquads, SortieVueTransverse,
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
 
 const sortieObjet = Objet
+const sortieAbandon = z.object({ initiative: Objet, decision: Objet })
+const sortieReactivation = z.object({ initiative: Objet })
 const ZIP = 'application/zip'
 const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
 const optionnel = <T extends z.ZodType>(s: T) => s.optional()
@@ -113,7 +115,7 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   // Dépendances (L4-E02) : déclarées par l'architecte ou le porteur ; les alertes sont calculées à la lecture, rien ne bloque (sauf l'auto-dépendance)
   const dependance = { source: z.union([LotIniId, IniId]), cible: z.union([LotIniId, IniId, DecisionId]) }
   commande(serveur, deps, 'declarerDependance', strict({
-    ...dependance, nature: optionnel(z.enum(NATURES_DEPENDANCE)), criticite: optionnel(z.enum(CRITICITES_DEPENDANCE)), justification: nul(z.string().max(1000)), livrableAttendu: nul(z.string().max(500)),
+    ...dependance, nature: optionnel(z.enum(NATURES_DEPENDANCE)), criticite: optionnel(z.enum(CRITICITES_DEPENDANCE)), justification: nul(z.string().max(1000)), livrableAttendu: nul(z.string().max(500)), aConfirmer: optionnel(z.boolean()),
   }), SortieResultatDependance, (c, e) => c.declarerDependance(e))
   commande(serveur, deps, 'retirerDependance', strict(dependance), SortieResultatDependance, (c, e) => c.retirerDependance(e))
   commande(serveur, deps, 'proposerDerogationDependance', strict({ source: z.union([LotIniId, IniId]), dependance: nul(z.union([LotIniId, IniId, DecisionId])), motif: z.string().max(4000) }), sortieObjet, (c, e) => c.proposerDerogationDependance(e))
@@ -144,6 +146,8 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'qualifierAdherence', strict({
     a: IniId, b: IniId, qualification: QualificationAdherence, sens: optionnel(z.enum(SENS_DEPENDANCE)), nature: optionnel(z.enum(NATURES_DEPENDANCE)), criticite: optionnel(z.enum(CRITICITES_DEPENDANCE)), justification: nul(z.string().max(1000)),
   }), SortieQualificationAdherence, (c, e) => c.qualifierAdherence(e))
+  commande(serveur, deps, 'abandonnerInitiative', strict({ initiative: IniId, autre: IniId, motif: z.string().max(1000) }), sortieAbandon, (c, e) => c.abandonnerInitiative(e))
+  commande(serveur, deps, 'reactiverInitiative', strict({ initiative: IniId }), sortieReactivation, (c, e) => c.reactiverInitiative(e))
   commande(serveur, deps, 'proposerQualificationAdherence', strict({ a: IniId, b: IniId }), SortiePropositionAdherence, (c, e) => c.proposerQualificationAdherence(e))
   commande(serveur, deps, 'genererNoteArbitrage', strict({ a: IniId, b: IniId }), SortieNoteArbitrage, (c, e) => c.genererNoteArbitrage(e))
   // Matrice (L4-E03-F03) : filtres en listes séparées par des virgules

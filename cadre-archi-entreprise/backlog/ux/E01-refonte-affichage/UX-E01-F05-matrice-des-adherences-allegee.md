@@ -6,6 +6,20 @@
 **Dépend de** : L4-E03-F03 (matrice existante)  
 **Maquette** : `docs/maquettes/refonte/15_adherences_proposition.png`, `15_adherences_comparatif.png`
 
+## Copies d'écran
+
+**Avant** (écran actuel) et **référence** (slide de l'utilisateur) :
+
+![Matrice actuelle : cases colorées, panneau Lecture à droite](img/adherences-avant.webp)
+
+![Slide de référence : la matrice des dépendances](img/slide-matrice-dependances.png)
+
+**Après** (maquettes validées) :
+
+![Comparatif avant / après](img/15_adherences_comparatif.png)
+
+![Proposition : tableau, puces et popup au clic](img/15_adherences_proposition.png)
+
 ## Story
 
 En tant qu'architecte, je veux lire la matrice des dépendances et des adhérences d'un coup d'œil et voir le détail d'une paire là où je clique, pour savoir tout de suite ce qu'il reste à traiter.

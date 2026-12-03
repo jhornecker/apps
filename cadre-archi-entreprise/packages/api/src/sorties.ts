@@ -313,7 +313,7 @@ export const SortieValidation = z.object({
 const DependanceVue = z.object({
   id: z.string(), source: z.string(), sourceInitiative: IniId, sourceGenre: z.enum(['lot', 'implicite', 'initiative']), sourceTitre: z.string().nullable(),
   cible: z.string(), cibleType: z.enum(['noeud', 'decision', 'inconnue']), cibleResolue: z.string().nullable(), cibleInitiative: IniId.nullable(), cibleTitre: z.string().nullable(),
-  nature: z.enum(NATURES_DEPENDANCE), criticite: z.enum(CRITICITES_DEPENDANCE), justification: z.string().nullable(), livrableAttendu: z.string().nullable(),
+  nature: z.enum(NATURES_DEPENDANCE), criticite: z.enum(CRITICITES_DEPENDANCE), justification: z.string().nullable(), livrableAttendu: z.string().nullable(), aConfirmer: z.boolean(),
   etat: z.enum(ETATS_DEPENDANCE),
   alerte: z.object({ code: z.enum(ALERTES_DEPENDANCE), niveau: z.enum(NIVEAUX_ALERTE) }).nullable(),
   classeePar: DecisionId.nullable(), cycle: z.array(z.string()).nullable(), entrePortefeuilles: z.boolean(),

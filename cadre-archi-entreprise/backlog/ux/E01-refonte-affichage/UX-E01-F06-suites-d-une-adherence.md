@@ -6,6 +6,18 @@
 **Dépend de** : UX-E01-F05  
 **Maquette** : `docs/maquettes/refonte/16_adherence_popup.png`
 
+## Copies d'écran
+
+**Avant** : un panneau à six boutons, et un formulaire de dépendance à quatre champs.
+
+![Panneau actuel d'une adhérence](img/panneau-adherence-avant.png)
+
+![Formulaire de dépendance actuel](img/formulaire-dependance-avant.png)
+
+**Après** : la popup (détail et suites, puis abandon avec motif).
+
+![Popup : assistant, ignorer, abandonner](img/16_adherence_popup.png)
+
 ## Story
 
 En tant qu'architecte, je veux répondre à une adhérence en un geste simple (demander à l'assistant, l'ignorer ou abandonner l'initiative en doublon) sans connaître la mécanique d'arbitrage derrière, pour que la matrice se vide au fil de l'eau.

@@ -239,6 +239,8 @@ export type DependanceCalculee = {
   readonly criticite: CriticiteDependance
   readonly justification: string | null
   readonly livrableAttendu: string | null
+  /** Dépendance proposée et pas encore confirmée par un humain. */
+  readonly aConfirmer: boolean
   readonly etat: EtatDependance
   readonly alerte: { readonly code: AlerteDependance; readonly niveau: NiveauAlerte } | null
   /** Décision de dérogation acceptée qui classe l'alerte (RG-DEP-04). */
@@ -368,6 +370,7 @@ export const calculerDependances = (initiatives: readonly InitiativeDependance[]
       criticite,
       justification: d.lien.justification,
       livrableAttendu: d.lien.livrableAttendu,
+      aConfirmer: d.lien.aConfirmer,
       etat,
       alerte: code === undefined ? null : { code, niveau: niveauDependance(criticite) },
       classeePar: code === undefined || classee === undefined ? null : classee.decision,

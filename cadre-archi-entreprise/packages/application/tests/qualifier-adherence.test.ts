@@ -47,7 +47,7 @@ describe('qualifierAdherence (RG-ADH-04)', () => {
     await paire(m)
     const r = await qualifier(m, { qualification: 'dependance', sens: 'b_depend_de_a', nature: 'debut_debut', criticite: 'souhaitable', justification: 'Socle commun' })
     expect(r.ok && r.valeur.dependance).toEqual({ source: 'INI-002', cible: 'INI-001', cycle: null })
-    expect((await lue(m, 'INI-002')).liens).toContainEqual({ type: 'depend_de', cible: 'INI-001', nature: 'debut_debut', criticite: 'souhaitable', justification: 'Socle commun', livrableAttendu: null })
+    expect((await lue(m, 'INI-002')).liens).toContainEqual({ type: 'depend_de', cible: 'INI-001', nature: 'debut_debut', criticite: 'souhaitable', justification: 'Socle commun', livrableAttendu: null, aConfirmer: false })
     expect((await adhesion(m, 'INI-001'))[0]).toMatchObject({ qualification: 'dependance' })
   })
   it('dependance du plus petit vers le plus grand : les deux liens vont dans le même fichier sans se perdre', async () => {

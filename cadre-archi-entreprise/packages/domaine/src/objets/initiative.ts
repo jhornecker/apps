@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { IniId } from '../id.ts'
-import { DateSouhaitee, DureeTrimestres, Echeance } from '../temps.ts'
+import { DateIso, DateSouhaitee, DureeTrimestres, Echeance } from '../temps.ts'
 import { CodeParametre } from '../portefeuilles.ts'
 import { LotInitiative } from '../lots.ts'
 import { champsValidation } from '../validation.ts'
@@ -117,6 +117,10 @@ export const Initiative = z.strictObject({
   /** Notes du score WSJF (coût du retard et taille), saisies ; le score est calculé par le code (`scoreWsjf`). */
   wsjf: Wsjf.nullable().default(null),
   qualification: Qualification,
+  /** Abandon (UX-E01-F06) : motif, date et statut d'avant, pour pouvoir réactiver l'initiative dans l'état où elle était. Nuls tant qu'elle n'est pas abandonnée. */
+  motifAbandon: z.string().trim().min(1).max(1000).nullable().default(null),
+  dateAbandon: DateIso.nullable().default(null),
+  statutAvantAbandon: StatutInitiative.exclude(['abandonnee', 'cloturee']).nullable().default(null),
   /** Calculé (réponses validées sur 10), indicatif : ne bloque jamais un passage d'étape. */
   completude: z.number().int().min(0).max(10).default(0),
   valeur: Valeur.prefault({}),

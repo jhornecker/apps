@@ -130,6 +130,9 @@ export const PERMISSIONS = {
   lireParametrageAdherences: TOUS,
   lireMatriceAdherences: TOUS,
   qualifierAdherence: ARCHITECTE_PORTEUR,
+  // Abandon d'une initiative en doublon et réactivation (UX-E01-F06) : l'architecte seulement
+  abandonnerInitiative: ARCHITECTE,
+  reactiverInitiative: ARCHITECTE,
   proposerQualificationAdherence: ARCHITECTE_PORTEUR,
   // Note d'arbitrage pptx (faits calculés, sans IA) : l'architecte la prépare pour la revue
   genererNoteArbitrage: ARCHITECTE,

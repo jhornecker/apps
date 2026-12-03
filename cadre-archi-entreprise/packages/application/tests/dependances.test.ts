@@ -25,7 +25,7 @@ describe('declarerDependance (RG-DEP-01, RG-DEP-02)', () => {
     await m.poser(initiative('INI-001'), initiative('INI-002'))
     const r = await declarerDependance(m.deps)({ source: 'INI-001', cible: 'INI-002' })
     expect(r.ok && r.valeur.cycle).toBeNull()
-    expect((await lue(m)).liens).toEqual([{ type: 'depend_de', cible: 'INI-002', nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null }])
+    expect((await lue(m)).liens).toEqual([{ type: 'depend_de', cible: 'INI-002', nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null, aConfirmer: false }])
     expect((await m.index.dependancesEntrantes('INI-002' as never)).map((d) => d.source)).toEqual(['INI-001'])
   })
   it('un lot déclare dans l\'entrée de lot, avec nature, criticité et justification', async () => {
@@ -33,7 +33,7 @@ describe('declarerDependance (RG-DEP-01, RG-DEP-02)', () => {
     await m.poser(initiative('INI-001', { lots: [lot('INI-001', 1), lot('INI-001', 2)], compteurLots: 2 }))
     const r = await declarerDependance(m.deps)({ source: 'INI-001-L2', cible: 'INI-001-L1', nature: 'debut_debut', criticite: 'souhaitable', justification: 'Socle commun' })
     expect(r.ok).toBe(true)
-    expect((await lue(m)).lots[1]?.liens).toEqual([{ type: 'depend_de', cible: 'INI-001-L1', nature: 'debut_debut', criticite: 'souhaitable', justification: 'Socle commun', livrableAttendu: null }])
+    expect((await lue(m)).lots[1]?.liens).toEqual([{ type: 'depend_de', cible: 'INI-001-L1', nature: 'debut_debut', criticite: 'souhaitable', justification: 'Socle commun', livrableAttendu: null, aConfirmer: false }])
   })
   it('la nature livrable exige le livrable attendu', async () => {
     const m = monde()

@@ -92,7 +92,7 @@ describe('cohérence des lots', () => {
 describe('schéma du lot', () => {
   it('applique les défauts de la dépendance (fin_debut, bloquante)', () => {
     const l = LotInitiative.parse(lot(1, { liens: [{ type: 'depend_de', cible: 'INI-041-L2' }] }))
-    expect(l.liens[0]).toEqual({ type: 'depend_de', cible: 'INI-041-L2', nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null })
+    expect(l.liens[0]).toEqual({ type: 'depend_de', cible: 'INI-041-L2', nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null, aConfirmer: false })
   })
   it('refuse une période (un lot n\'en porte aucune) et un statut inconnu', () => {
     expect(LotInitiative.safeParse(lot(1, { debut: '2027-T1' })).success).toBe(false)

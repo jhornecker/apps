@@ -48,6 +48,7 @@ import { declarerDependance, retirerDependance } from './commandes/dependances.t
 import { proposerDerogationDependance } from './commandes/derogation-dependance.ts'
 import { lireDependancesInitiative, lireDependancesNonTenues } from './requetes/dependances.ts'
 import { lireAdherences, lireParametrageAdherences } from './requetes/adherences.ts'
+import { abandonnerInitiative, reactiverInitiative } from './commandes/abandon-initiative.ts'
 import { proposerQualificationAdherence, qualifierAdherence } from './commandes/qualifier-adherence.ts'
 import { lireMatriceAdherences } from './requetes/matrice-adherences.ts'
 import { genererNoteArbitrage } from './commandes/note-arbitrage.ts'
@@ -196,6 +197,8 @@ const composerBase = (deps: DepsApplication) => {
     lireParametrageAdherences: lireParametrageAdherences(deps),
     lireMatriceAdherences: lireMatriceAdherences(deps),
     qualifierAdherence: qualifierAdherence(deps),
+    abandonnerInitiative: abandonnerInitiative(deps),
+    reactiverInitiative: reactiverInitiative(deps),
     genererNoteArbitrage: genererNoteArbitrage(deps),
     proposerQualificationAdherence: proposerQualificationAdherence(deps),
     // Priorisation (L4-E05)
