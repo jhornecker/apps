@@ -23,7 +23,8 @@ import { corpsErreur, statutHttp } from './erreurs.ts'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import { enregistrerRoutesChat } from './chat.ts'
 import { limiteStricte } from './limite.ts'
-import { SortieCapacitaireRoadmap, SortieCapacitaireSquads, SortieVueTransverse, SortieExportCapacite, SortieAnalyseImport, SortieApplicationImport, SortieVueLissage, SortiePlacementLisse, SortieDecisionLissage, SortieParametresCapacite, SortieCapaciteScenario, SortieComparaisonCapacite, SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieBrouillonRoadmap, SortieImpactBrouillon, SortieVueBrouillon, SortiePlanValidation, SortieValidationBrouillon, SortieScenarios, SortieVueScenario, SortieVuePlanification, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieBudgetInitiative, SortieVueCapacitaire, SortieCapacitaireRoadmap, SortieCapacitaireSquads, SortieVueTransverse, SortieExportCapacite, SortieAnalyseImport, SortieApplicationImport, SortieVueLissage, SortiePlacementLisse, SortieDecisionLissage, SortieParametresCapacite, SortieCapaciteScenario, SortieComparaisonCapacite, SortieCliche, SortieCliches, SortieComparaison, SortieRoadmap, SortieCompositions, SortieComposition, SortieBrouillonRoadmap, SortieImpactBrouillon, SortieVueBrouillon, SortiePlanValidation, SortieValidationBrouillon, SortieScenarios, SortieVueScenario, SortieVuePlanification, SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieResumes, SortieVersions, SortieParametrageBudget } from './sorties.ts'
+import { champsBudgetPortefeuille, ParametresBudget } from '@cadre/domaine'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -77,6 +78,9 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
     return r.ok ? ok({ code: r.valeur.code, libelle: r.valeur.libelle, proprietaire: r.valeur.proprietaire, instance: r.valeur.instance, plafondP1: r.valeur.plafondP1 }) : r
   })
   lecture(serveur, deps, '/portefeuilles', z.object({}), SortiePortefeuilles, (c) => c.lirePortefeuilles())
+  // Extension Budget (UX-E03-F01) : paramétrage de l'exercice fiscal, du coût du j·h, des enveloppes et des seuils ; extension exigée par les use cases
+  lecture(serveur, deps, '/budget/parametrage', z.object({}), SortieParametrageBudget, (c) => c.lireParametrageBudget())
+  commande(serveur, deps, 'definirParametrageBudget', strict({ budget: ParametresBudget, portefeuilles: optionnel(z.array(z.strictObject({ code: CodeParametre, ...champsBudgetPortefeuille })).max(100)) }), SortieParametrageBudget, (c, e) => c.definirParametrageBudget(e))
   lecture(serveur, deps, '/objets/:id/alertes', z.object({ id: IniId }), z.object({ alertes: z.array(z.enum(ALERTES_RATTACHEMENT)) }), (c, e) => c.alertesInitiative(e))
   lecture(serveur, deps, '/objets/:id/lots', z.object({ id: IniId }), SortieLotsInitiative, (c, e) => c.lireLotsInitiative(e))
   lecture(serveur, deps, '/lots', z.object({ initiative: optionnel(IniId), statut: optionnel(StatutLot) }), SortieLots, (c, e) => c.listerLots(e))
@@ -84,7 +88,9 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   // Extension Capacité (L5-E01) : chaque use case exige l'extension active ; les lectures de l'initiative et du lot n'exposent rien sans elle (filtre de sortie)
   const squad = SquadScenario
   const charge = { taille: nul(TailleMacro), chargeJh: nul(ChargeJh), confiance: nul(Confiance) }
-  lecture(serveur, deps, '/capacite/parametres', z.object({}), SortieParametresCapacite, (c) => c.lireParametresCapacite())
+  // Extension Budget (UX-E03) : le préfixe /budget est celui de l'extension (aucune trace quand elle est inactive)
+  lecture(serveur, deps, '/budget/initiatives/:id', z.object({ id: IniId }), SortieBudgetInitiative, (c, e) => c.lireBudgetInitiative(e))
+  lecture(serveur, deps, '/capacite/parametres',z.object({}), SortieParametresCapacite, (c) => c.lireParametresCapacite())
   commande(serveur, deps, 'definirChargeInitiative', strict({ id: IniId, ...charge, accompagnementPct: nul(AccompagnementPct) }), sortieObjet, (c, e) => c.definirChargeInitiative(e))
   commande(serveur, deps, 'definirChargeLot', strict({ lot: LotIniId, ...charge }), sortieObjet, (c, e) => c.definirChargeLot(e))
   commande(serveur, deps, 'ajouterSquadScenario', strict({ id: ScnId, squad }), sortieObjet, (c, e) => c.ajouterSquadScenario(e))
@@ -198,6 +204,8 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   lecture(serveur, deps, '/roadmap', z.object({ selection: optionnel(selectionDeRequete), composition: optionnel(CmpId) }), SortieRoadmap, (c, e) => c.lireRoadmap(e))
   // Vue capacitaire de la roadmap (extension Capacité) : même composition et même fenêtre que `/roadmap/vues`
   lecture(serveur, deps, '/capacitaire/roadmap', z.object({ selection: optionnel(selectionDeRequete), composition: optionnel(CmpId), annee: optionnel(z.coerce.number().int().min(2000).max(2100)) }), SortieCapacitaireRoadmap, (c, e) => c.lireCapacitaireRoadmap(e))
+  // Vue capacitaire au trimestre (UX-E03-F04, extensions Capacité et Budget) : besoin par trimestre et verdict de chaque portefeuille
+  lecture(serveur, deps, '/capacite/vue-trimestre', z.object({ selection: optionnel(selectionDeRequete), composition: optionnel(CmpId), annee: optionnel(z.coerce.number().int().min(2000).max(2100)), exercice: optionnel(z.coerce.number().int().min(2000).max(2200)) }), SortieVueCapacitaire, (c, e) => c.lireVueCapacitaire(e))
   lecture(serveur, deps, '/roadmap/vues', z.object({
     selection: optionnel(selectionDeRequete), composition: optionnel(CmpId), annee: optionnel(z.coerce.number().int().min(2000).max(2100)), origine: optionnel(CodeParametre), maturite: optionnel(z.enum(MATURITES_CHIFFRAGE)), priorite: optionnel(Priorite),
   }), SortieVueRoadmap, (c, e) => c.lireRoadmapVues(e))

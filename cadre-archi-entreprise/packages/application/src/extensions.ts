@@ -20,6 +20,13 @@ export const capaciteActive = (deps: DepsExtensions): boolean => extensionsActiv
 export const exigerCapacite = (deps: DepsExtensions): Result<true, { readonly code: 'extension_inactive'; readonly extension: 'capacite' }> =>
   capaciteActive(deps) ? ok(true) : err({ code: 'extension_inactive', extension: 'capacite' })
 
+/** L'extension Budget est-elle active ? (UX-E03 ; inactive par défaut.) */
+export const budgetActif = (deps: DepsExtensions): boolean => extensionsActives(deps).includes('budget')
+
+/** Garde de tout use case de l'extension Budget : sans elle, `extension_inactive`. */
+export const exigerBudget = (deps: DepsExtensions): Result<true, { readonly code: 'extension_inactive'; readonly extension: 'budget' }> =>
+  budgetActif(deps) ? ok(true) : err({ code: 'extension_inactive', extension: 'budget' })
+
 /** Champs modifiables d'un objet, sans ceux de l'extension Capacité quand elle est inactive. */
 export const champsSansCapaciteInactive = (deps: DepsExtensions, champs: readonly string[]): readonly string[] =>
   capaciteActive(deps) ? champs : champs.filter((c) => !(CHAMPS_CAPACITE as readonly string[]).includes(c))

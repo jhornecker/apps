@@ -1,4 +1,4 @@
-import type { ParametragePortefeuilles } from '@cadre/domaine'
+import type { EnveloppeExercice, ParametragePortefeuilles, ParametresBudget } from '@cadre/domaine'
 
 /**
  * Paramétrage lu : celui du fichier quand il est valide, sinon le dernier valide, sinon le défaut.
@@ -27,4 +27,16 @@ export type NouveauPortefeuille = {
 /** Ajoute un portefeuille au paramétrage sans toucher au reste du fichier. `false` : le code existe déjà (rien n'est écrit). */
 export interface EcrivainParametragePortefeuilles {
   ajouter(portefeuille: NouveauPortefeuille): Promise<boolean>
+  /**
+   * Réécrit la partie budget (UX-E03) : la clé `budget` et, pour chaque portefeuille listé, `cout_jh` et `enveloppes`. Le reste du
+   * fichier n'est pas touché ; les champs vides sont omis. L'ancienne version est conservée dans l'historique (auteur et instant).
+   * `false` : un code de portefeuille est inconnu (rien n'est écrit).
+   */
+  definirBudget(parametrage: ParametrageBudgetEcrit, auteur: string, instant: string): Promise<boolean>
+}
+
+/** Partie budget du paramétrage : paramètres globaux et champs de budget de chaque portefeuille listé (jamais de revex par portefeuille). */
+export type ParametrageBudgetEcrit = {
+  readonly budget: ParametresBudget
+  readonly portefeuilles: readonly { readonly code: string; readonly coutJh: number | null; readonly enveloppes: readonly EnveloppeExercice[] }[]
 }

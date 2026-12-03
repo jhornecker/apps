@@ -12,6 +12,8 @@ import { creerApplication, creerCapacite, creerEnjeu, creerGap, creerRegle, mett
 import { modifierObjet } from './commandes/modifier-objet.ts'
 import { rattacherInitiative } from './commandes/rattacher-initiative.ts'
 import { creerPortefeuille } from './commandes/creer-portefeuille.ts'
+import { definirParametrageBudget } from './commandes/definir-parametrage-budget.ts'
+import { lireParametrageBudget } from './requetes/parametrage-budget.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
 import { creerScenario, placerLot, retirerPlacement, changerStatutScenario, proposerElection } from './commandes/scenarios.ts'
 import { listerScenarios, lireScenario } from './requetes/scenarios.ts'
@@ -35,9 +37,11 @@ import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.t
 import { listerLots } from './requetes/lots.ts'
 import { definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario, definirSurchargeTransverse, retirerSurchargeTransverse } from './commandes/capacite.ts'
 import { comparerCapacite, lireCapacite, lireParametresCapacite } from './requetes/capacite.ts'
+import { lireBudgetInitiative } from './requetes/budget-initiative.ts'
 import { lireLissage } from './requetes/lissage.ts'
 import { lireTransverse } from './requetes/transverse.ts'
 import { lireCapacitaireRoadmap, lireCapacitaireSquads } from './requetes/capacitaire.ts'
+import { lireVueCapacitaire } from './requetes/vue-capacitaire.ts'
 import { appliquerImportCapacite, exporterCapacite, previsualiserImportCapacite } from './commandes/capacite-echanges.ts'
 import { proposerDecisionLissage, proposerPlacementLisse } from './commandes/lissage.ts'
 import { lireAgenda, lireAlertesDecision } from './requetes/registre-decisions.ts'
@@ -164,9 +168,12 @@ const composerBase = (deps: DepsApplication) => {
     rattacherInitiative: rattacherInitiative(deps),
     lirePortefeuilles: lirePortefeuilles(deps),
     creerPortefeuille: creerPortefeuille(deps),
+    lireParametrageBudget: lireParametrageBudget(deps),
+    definirParametrageBudget: definirParametrageBudget(deps),
     // Extension Capacité (L5-E01) : chaque use case exige l'extension active
     lireParametresCapacite: lireParametresCapacite(deps),
     lireCapacite: lireCapacite(deps),
+    lireBudgetInitiative: lireBudgetInitiative(deps),
     comparerCapacite: comparerCapacite(deps),
     definirChargeInitiative: definirChargeInitiative(deps),
     definirChargeLot: definirChargeLot(deps),
@@ -176,6 +183,7 @@ const composerBase = (deps: DepsApplication) => {
     lireTransverse: lireTransverse(deps),
     lireCapacitaireSquads: lireCapacitaireSquads(deps),
     lireCapacitaireRoadmap: lireCapacitaireRoadmap(deps),
+    lireVueCapacitaire: lireVueCapacitaire(deps),
     definirSurchargeTransverse: definirSurchargeTransverse(deps),
     retirerSurchargeTransverse: retirerSurchargeTransverse(deps),
     exporterCapacite: exporterCapacite(deps),

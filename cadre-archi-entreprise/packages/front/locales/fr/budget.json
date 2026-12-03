@@ -1,0 +1,65 @@
+{
+  "titre": "Budget",
+  "intro": "Exercice fiscal, coût moyen du j·h, enveloppes capex, opex et revex, seuils de la vue capacitaire. Le planifié se compare à ce qui est autorisé ; rien n'est bloqué.",
+  "erreur_chargement": "Le paramétrage du budget n'a pas pu être lu.",
+  "fichier_invalide": "Le fichier de paramétrage est invalide ({erreur}) : le dernier paramétrage valide reste en vigueur.",
+  "lecture_seule": "Seul un architecte peut modifier le paramétrage du budget.",
+  "valeurs_invalides": "Une valeur saisie n'est pas un nombre entier positif.",
+  "enregistrer": "Enregistrer le paramétrage",
+  "enregistrement": "Enregistrement…",
+  "enregistre": "Paramétrage du budget enregistré.",
+  "mois": {
+    "1": "Janvier",
+    "2": "Février",
+    "3": "Mars",
+    "4": "Avril",
+    "5": "Mai",
+    "6": "Juin",
+    "7": "Juillet",
+    "8": "Août",
+    "9": "Septembre",
+    "10": "Octobre",
+    "11": "Novembre",
+    "12": "Décembre"
+  },
+  "exercice": {
+    "titre": "Exercice fiscal",
+    "aide": "Les périodes s'affichent « FY2027 » et « T1 FY27 » à partir du mois de début. Un exercice commence au premier mois d'un trimestre.",
+    "debut": "Mois de début d'exercice",
+    "exemple": "FY{annee} : {debut} {annee} à {fin} {anneeFin}"
+  },
+  "cout": {
+    "titre": "Coût moyen du j·h",
+    "aide": "Sert à valoriser la charge des lots et, quand le build n'est pas saisi, à estimer le coût. Chaque portefeuille peut avoir le sien.",
+    "global": "Coût moyen du j·h (€), tous portefeuilles"
+  },
+  "globales": {
+    "titre": "Enveloppes globales",
+    "aide": "Capex (build), opex (run) et revex (coût de structure) par exercice. Le revex n'est estimé qu'ici, jamais par portefeuille.",
+    "ligne": "FY{exercice} : capex {capex}, opex {opex}, revex {revex}"
+  },
+  "portefeuille": {
+    "titre": "Portefeuille {portefeuille}",
+    "aide": "Enveloppes capex et opex par exercice ; chaque montant est facultatif.",
+    "cout": "Coût moyen du j·h du portefeuille (€)",
+    "cout_defaut": "Défaut : {cout}",
+    "aucun": "Aucun portefeuille n'est créé : créez-en dans la rubrique Portefeuilles pour leur donner des enveloppes."
+  },
+  "enveloppes": {
+    "aucune": "Aucune enveloppe saisie.",
+    "exercice": "Exercice",
+    "capex": "Capex (€)",
+    "opex": "Opex (€)",
+    "revex": "Revex (€)",
+    "facultatif": "Facultatif",
+    "actions": "Actions",
+    "ajouter": "Ajouter un exercice",
+    "retirer": "Retirer"
+  },
+  "seuils": {
+    "titre": "Seuils de la vue capacitaire",
+    "aide": "Nombre de trimestres au-dessus de l'enveloppe avant de proposer « allonger », puis « staffer ou supprimer ». Entre les deux, le verdict est « à arbitrer ».",
+    "allonger": "Trimestres avant « allonger » (au plus)",
+    "staffer": "Trimestres avant « staffer ou supprimer » (au moins)"
+  }
+}

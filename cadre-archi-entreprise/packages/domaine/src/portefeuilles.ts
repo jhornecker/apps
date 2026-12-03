@@ -5,6 +5,7 @@ import { ParametrageValidation } from './parametrage-validation.ts'
 import { ParametrageAdherences } from './adherences.ts'
 import { PLAFOND_P1_PAR_DEFAUT } from './priorisation.ts'
 import { champsCapacitePortefeuille, EquipeTransverse, ParametresCaf } from './capacite.ts'
+import { champsBudgetPortefeuille, ParametresBudget } from './budget.ts'
 
 export { CodeParametre } from './codes.ts'
 
@@ -21,6 +22,8 @@ export const Portefeuille = z.object({
   plafondP1: z.number().int().min(0).nullable().default(null),
   /** Extension Capacité (L5-E01) : enveloppe de squads, gabarits, % d'accompagnement par défaut. Jamais rendus tant qu'elle est inactive. */
   ...champsCapacitePortefeuille,
+  /** Extension Budget (UX-E03) : coût moyen du j·h et enveloppes capex / opex par exercice. Jamais rendus tant qu'elle est inactive. */
+  ...champsBudgetPortefeuille,
 })
 export type Portefeuille = z.infer<typeof Portefeuille>
 
@@ -45,6 +48,8 @@ export const ParametragePortefeuilles = z
     /** Extension Capacité : paramètres de dimensionnement globaux et équipes transverses. */
     parametresCaf: ParametresCaf.prefault({}),
     equipesTransverses: z.array(EquipeTransverse).max(30).default([]),
+    /** Extension Budget : exercice fiscal, coût moyen du j·h, enveloppes globales (dont le revex), seuils de la vue capacitaire. */
+    budget: ParametresBudget.prefault({}),
   })
   .superRefine((p, ctx) => {
     if (new Set(p.origines).size !== p.origines.length) ctx.addIssue({ code: 'custom', path: ['origines'], message: 'code_en_double' })

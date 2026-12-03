@@ -6,7 +6,7 @@ export type Rubrique = {
   readonly route: string
   readonly groupe: 'principal' | 'extension' | 'extension_capacite' | 'configuration'
   /** Rubrique d'une extension : absente du menu (et de tout écran) tant qu'elle est inactive. */
-  readonly extension?: 'architecture' | 'capacite'
+  readonly extension?: 'architecture' | 'capacite' | 'budget'
   /** Rubrique réservée à certains rôles (le contrôle reste dans le use case) : absente du menu des autres, et tant que les rôles ne sont pas connus. */
   readonly roles?: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]
   readonly badge?: SourceBadge
@@ -34,6 +34,8 @@ export const RUBRIQUES: readonly Rubrique[] = [
   { cle: 'portefeuilles', route: '/portefeuilles', groupe: 'configuration' },
   { cle: 'import', route: '/import', groupe: 'configuration' },
   { cle: 'parametrage', route: '/parametrage', groupe: 'configuration' },
+  // Extension Budget (UX-E03) : paramétrage de l'exercice fiscal et des enveloppes ; absent du menu tant qu'elle est inactive.
+  { cle: 'budget', route: '/budget', groupe: 'configuration', extension: 'budget' },
   // Santé de l'outil (L5-E02) : réservée à l'administrateur, c'est-à-dire l'architecte.
   { cle: 'sante', route: '/sante', groupe: 'configuration', roles: ['architecte'] },
 ]

@@ -2,7 +2,8 @@ import { alertesRattachement, err, InstanceId, objetVisible, ok, PARAMETRAGE_POR
 import type { EtatParametragePortefeuilles, LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
-import { extensionsActives } from '../extensions.ts'
+import { budgetActif, extensionsActives } from '../extensions.ts'
+import { PERMISSIONS } from '../securite/permissions.ts'
 import type { DepsRequete } from './commun.ts'
 
 export type DepsPortefeuilles = DepsRequete & { portefeuilles?: LecteurParametragePortefeuilles | undefined }
@@ -31,12 +32,15 @@ export const lirePortefeuilles =
     if (!acces.ok) return acces
     const etat = await (deps.portefeuilles?.lire() ?? DEFAUT())
     const p = etat.parametrage
+    // Extension Budget : exercice, coût du j·h et enveloppes ne sortent que si elle est active et que le rôle a la permission `lireBudget` (aucune trace sinon).
+    const budget = budgetActif(deps) && acces.valeur.roles.some((r) => PERMISSIONS.lireBudget.includes(r))
     return ok({
       origines: p.origines,
       // Les champs de l'extension Capacité (enveloppe, gabarits, accompagnement) n'en sortent jamais : `lireParametresCapacite` les porte.
-      portefeuilles: await Promise.all(p.portefeuilles.map(async (x) => ({ code: x.code, libelle: x.libelle, proprietaire: x.proprietaire, instance: x.instance, plafondP1: x.plafondP1, instanceLien: await resoudreInstance(deps, x.instance) }))),
+      portefeuilles: await Promise.all(p.portefeuilles.map(async (x) => ({ code: x.code, libelle: x.libelle, proprietaire: x.proprietaire, instance: x.instance, plafondP1: x.plafondP1, instanceLien: await resoudreInstance(deps, x.instance), ...(budget ? { coutJh: x.coutJh, enveloppes: x.enveloppes } : {}) }))),
       unitePlanification: p.unitePlanification,
       horizonMois: p.horizonMois,
+      ...(budget ? { budget: p.budget } : {}),
       erreur: etat.erreur,
       source: etat.source,
     })
