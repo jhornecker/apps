@@ -266,6 +266,24 @@ describe('proposerQualificationAdherence (l\'IA propose, ne crée rien)', () => 
     expect(await lancer(m, assistant, { exclure }).r).toEqual({ ok: true, valeur: { proposition: null, raison: 'aucune_autre' } })
     expect(assistant.demandes).toEqual([])
   })
+  it('autre suggestion : cinq exclusions exactement (dépendance dans les deux sens explicites) sont acceptées et épuisent les propositions, sans appel', async () => {
+    const m = monde()
+    await paire(m)
+    const assistant = new AssistantFactice([sortie])
+    const exclure = [{ qualification: 'conflit' }, { qualification: 'doublon' }, { qualification: 'voisinage' }, { qualification: 'dependance', sens: 'a_depend_de_b' }, { qualification: 'dependance', sens: 'b_depend_de_a' }]
+    expect(exclure).toHaveLength(5)
+    expect(await lancer(m, assistant, { exclure }).r).toEqual({ ok: true, valeur: { proposition: null, raison: 'aucune_autre' } })
+    expect(assistant.demandes).toEqual([])
+  })
+  it('autre suggestion : une exclusion qui n\'est pas une dépendance ignore son `sens` (la proposition de cette qualification reste exclue)', async () => {
+    const m = monde()
+    await paire(m)
+    const assistant = new AssistantFactice([sortie])
+    const { r, traces } = lancer(m, assistant, { exclure: [{ qualification: 'conflit', sens: 'a_depend_de_b' }] })
+    expect(await r).toMatchObject({ ok: false, erreur: { chemin: 'sortie', detail: 'sortie_assistant_invalide' } })
+    expect(traces.traces.map((t) => t.statut)).toEqual(['sortie_invalide'])
+    expect(assistant.demandes[0]?.donnees[2]?.contenu).toBe('- conflit')
+  })
   it('refuse des exclusions invalides sans appeler l\'assistant', async () => {
     const m = monde()
     await paire(m)
