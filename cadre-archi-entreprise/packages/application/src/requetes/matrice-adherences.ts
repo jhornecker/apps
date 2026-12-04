@@ -7,6 +7,7 @@ import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous } from './commun.ts'
 import type { DepsCompositions } from './compositions.ts'
+import type { Assistant } from '../ports/assistant.ts'
 import { chargerAdherences, vueAdherence, type AdherenceVue } from './adherences.ts'
 
 export type InitiativeMatrice = {
@@ -58,6 +59,8 @@ export type MatriceAdherences = {
   readonly total: number
   /** Au-delà de 150 initiatives sans filtre de portefeuille : aucune matrice, le filtre est obligatoire. */
   readonly filtreObligatoire: boolean
+  /** Assistant configuré et actif : sans lui, le bloc « Assistant » de la popup est absent (mode dégradé, UX-E05-F03). */
+  readonly assistantActif: boolean
   readonly limite: number
   readonly portefeuilles: readonly string[]
   readonly origines: readonly string[]
@@ -86,7 +89,7 @@ const VIDE: Bandeau = { nonQualifiees: 0, dependancesNonTenues: 0, conflitsOuver
  * sont des filtres d'affichage du front.
  */
 export const lireMatriceAdherences =
-  (deps: DepsCompositions) =>
+  (deps: DepsCompositions & { assistant?: Assistant | undefined }) =>
   async (entree: EntreeMatriceAdherences = {}): Promise<Result<MatriceAdherences, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireMatriceAdherences')
     if (!acces.ok) return acces
@@ -98,7 +101,7 @@ export const lireMatriceAdherences =
     const filtres = lu.data
     const portefeuilles = [...new Set(initiatives.flatMap((i) => (i.portefeuille === null ? [] : [i.portefeuille])))].sort((x, y) => Number(x > y) - Number(x < y))
     const origines = [...new Set(initiatives.flatMap((i) => (i.origine === null ? [] : [i.origine])))].sort((x, y) => Number(x > y) - Number(x < y))
-    const base = { seuil: parametrage.seuil, total: initiatives.length, limite: SEUIL_FILTRE_OBLIGATOIRE, portefeuilles, origines }
+    const base = { seuil: parametrage.seuil, assistantActif: deps.assistant?.actif === true, total: initiatives.length, limite: SEUIL_FILTRE_OBLIGATOIRE, portefeuilles, origines }
     if (filtreObligatoire(initiatives.length, filtres.portefeuilles ?? [])) {
       return ok({ ...base, filtreObligatoire: true, initiatives: [], adherences: [], dependances: [], bandeau: VIDE })
     }
