@@ -1,6 +1,6 @@
 import {
   ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, reliquatsEngages, runNouveauParPortefeuille, syntheseExercice,
-  type Exercice, type ExerciceId, type Result, type SyntheseExercice,
+  type Exercice, type ExerciceId, type MontantsInitiative, type Result, type SyntheseExercice,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { empreinteObjet } from '../commandes/empreinte.ts'
@@ -58,7 +58,65 @@ const exerciceSansEtp = (e: Exercice): Exercice => ({
   transverses: e.transverses.map((t) => ({ ...t, capaciteEtp: null })),
 })
 
-export type LectureExercice = { readonly exercice: Exercice; readonly empreinte: string; readonly synthese: SyntheseExercice }
+/** Chiffres de l'écran « Paramètres » que la synthèse du domaine ne porte pas : demandé, capacité en j/h, charge des demandes sur les pools. */
+export type ComplementsExercice = {
+  /** Initiatives en reliquat engagé (leur part est déjà dans les charges fixes). */
+  readonly reliquatsInitiatives: number
+  /** Demandé de la campagne (build + run de l'exercice des initiatives retenues, hors reliquats engagés), au total et par portefeuille. */
+  readonly demande: number
+  readonly runNouveau: number
+  readonly portefeuilles: Readonly<Record<string, { readonly demande: number; readonly capaciteJh?: number; readonly capaciteJhTrimestre?: number; readonly capaciteEuros?: number }>>
+  /** Capacité interne totale ; absente si l'extension Capacité est inactive. */
+  readonly capacite?: { readonly etp: number; readonly jh: number; readonly jhTrimestre: number; readonly euros: number }
+  readonly transverses: {
+    readonly pourcentage: number
+    readonly poolEtp?: number
+    readonly chargeEtp?: number
+    /** Charge des demandes par fonction (ETP) : % de chaque initiative × build hors accompagnement ÷ TJ global ÷ jours productifs par ETP. */
+    readonly parFonction: Readonly<Record<string, { readonly chargeEtp?: number }>>
+  }
+}
+
+export type LectureExercice = { readonly exercice: Exercice; readonly empreinte: string; readonly synthese: SyntheseExercice; readonly complements: ComplementsExercice }
+
+const somme = (valeurs: readonly number[]): number => valeurs.reduce((a, b) => a + b, 0)
+const arrondi2 = (n: number): number => Math.round(n * 100) / 100
+
+const complementsExercice = (exercice: Exercice, synthese: SyntheseExercice, lignes: readonly (MontantsInitiative & { portefeuille: string | null })[], avecEtp: boolean): ComplementsExercice => {
+  const comptees = lignes.filter((l) => l.dansLaCampagne && l.statutBudget !== 'non_retenue' && !l.reliquatEngage)
+  const demandeDe = (code: string): number => r(somme(comptees.filter((l) => l.portefeuille === code).map((l) => l.totalExercice)))
+  const jours = exercice.joursProductifsEtpAn
+  const portefeuilles = Object.fromEntries(
+    synthese.portefeuilles.map((p) => {
+      const jh = p.capaciteEtp === null ? undefined : p.capaciteEtp * jours
+      return [p.portefeuille, {
+        demande: demandeDe(p.portefeuille),
+        ...(avecEtp && jh !== undefined ? { capaciteJh: r(jh), capaciteJhTrimestre: r(jh / 4), capaciteEuros: r(jh * p.tjEffectif) } : {}),
+      }]
+    }),
+  )
+  const capaciteEtp = somme(synthese.portefeuilles.map((p) => p.capaciteEtp ?? 0))
+  const capaciteJh = somme(synthese.portefeuilles.map((p) => (p.capaciteEtp ?? 0) * jours))
+  const parFonction = Object.fromEntries(
+    synthese.transversesActives.map((f) => {
+      const jh = somme(comptees.flatMap((l) => l.trimestresExercice.flatMap((t) => t.transverses.filter((x) => x.code === f.code).map((x) => x.jh))))
+      return [f.code, avecEtp ? { chargeEtp: arrondi2(jh / jours) } : {}]
+    }),
+  )
+  const pool = somme(synthese.transversesActives.map((f) => f.capaciteEtp ?? 0))
+  return {
+    reliquatsInitiatives: lignes.filter((l) => l.reliquatEngage).length,
+    demande: r(somme(comptees.map((l) => l.totalExercice))),
+    runNouveau: r(somme(synthese.portefeuilles.map((p) => p.runNouveau))),
+    portefeuilles,
+    ...(avecEtp ? { capacite: { etp: capaciteEtp, jh: r(capaciteJh), jhTrimestre: r(capaciteJh / 4), euros: r(somme(synthese.portefeuilles.map((p) => (p.capaciteEtp ?? 0) * jours * p.tjEffectif))) } } : {}),
+    transverses: {
+      pourcentage: somme(synthese.transversesActives.map((f) => f.pourcentage)),
+      ...(avecEtp ? { poolEtp: arrondi2(pool), chargeEtp: arrondi2(somme(Object.values(parFonction).map((f) => ('chargeEtp' in f ? (f.chargeEtp ?? 0) : 0)))) } : {}),
+      parFonction,
+    },
+  }
+}
 
 /**
  * Un exercice et sa synthèse : disponible (enveloppe − structure − run existant global − reliquats engagés), réserve, lignes par portefeuille
@@ -84,5 +142,5 @@ export const lireExercice =
       codesConnus: etat.parametrage.portefeuilles.map((p) => p.code),
     })
     const etp = capaciteActive(deps)
-    return ok({ exercice: etp ? exercice : exerciceSansEtp(exercice), empreinte: empreinteObjet(exercice), synthese: sortieSynthese(synthese, etp) })
+    return ok({ exercice: etp ? exercice : exerciceSansEtp(exercice), empreinte: empreinteObjet(exercice), synthese: sortieSynthese(synthese, etp), complements: complementsExercice(exercice, synthese, lignes, etp) })
   }

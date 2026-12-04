@@ -47,6 +47,11 @@ describe('API Budget : extension active', () => {
     expect(lu.statusCode).toBe(200)
     expect(lu.json().synthese.detail).toEqual({ enveloppe: 7_200_000, fraisStructure: 1_500_000, runExistant: 2_600_000, reliquatsEngages: 0, disponible: 3_100_000 })
     expect(lu.json().synthese.portefeuilles[0].capaciteEtp).toBeNull()
+    // Compléments de l'écran Paramètres : sans l'extension Capacité, aucun chiffre de capacité ne sort.
+    expect(lu.json().complements).toEqual({
+      reliquatsInitiatives: 0, demande: 0, runNouveau: 0, portefeuilles: { digital: { demande: 0 }, data: { demande: 0 } },
+      transverses: { pourcentage: 25, parFonction: { architecture: {}, securite: {}, devops: {}, production: {}, data: {}, pmo: {} } },
+    })
     expect((await h.get('/budget/exercices', 'lecteur')).json()).toEqual([{ id: 'EXE-2027', titre: 'Budget 2027', annee: 2027, debutMois: 1, statut: 'ouvert' }])
     expect((await h.get('/budget/exercices/EXE-2099')).statusCode).toBe(404)
     expect((await h.get('/budget/exercices/n-importe-quoi')).statusCode).toBe(400)
@@ -84,6 +89,10 @@ describe('API Budget : extension active', () => {
     expect(m.statusCode).toBe(200)
     expect(m.json().montants).toMatchObject({ coutTotalDemande: 664_000, accompagnement: { demande: 24_000 } })
     expect(m.json().montants.trimestresExercice[0].chargeInterneEtp).toBeUndefined()
+    // Charge interne du coût total : 480 + 24 = 504 K€ au TJ du portefeuille (700) ; transverses sur le build hors accompagnement (640 K€), PMO surchargé à 4 %.
+    expect(m.json().complements.chargeInterne).toEqual({ euros: 504_000, jh: 720 })
+    expect(m.json().complements.transverses.find((x: { code: string }) => x.code === 'architecture')).toEqual({ code: 'architecture', pourcentage: 5, surcharge: false, euros: 32_000, jh: 45.71 })
+    expect(m.json().complements.transverses.find((x: { code: string }) => x.code === 'pmo')).toMatchObject({ pourcentage: 4, surcharge: true })
     const l = await h.get('/budget/exercices/EXE-2027/montants?portefeuille=digital', 'lecteur')
     expect(l.statusCode).toBe(200)
     expect(l.json().lignes.map((x: { id: string }) => x.id)).toEqual(['INI-001'])
@@ -96,7 +105,10 @@ describe('API Budget : extension active', () => {
     const h = await demarrer(['architecture', 'capacite', 'budget'])
     await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })
     await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', capaciteEtp: 9 })
-    expect((await h.get('/budget/exercices/EXE-2027')).json().synthese.portefeuilles[0].capaciteEtp).toBe(9)
+    const lu = (await h.get('/budget/exercices/EXE-2027')).json()
+    expect(lu.synthese.portefeuilles[0].capaciteEtp).toBe(9)
+    expect(lu.complements.capacite).toEqual({ etp: 9, jh: 1800, jhTrimestre: 450, euros: 1_260_000 })
+    expect(lu.complements.portefeuilles.digital).toMatchObject({ capaciteJh: 1800, capaciteJhTrimestre: 450, capaciteEuros: 1_260_000 })
   })
 })
 
