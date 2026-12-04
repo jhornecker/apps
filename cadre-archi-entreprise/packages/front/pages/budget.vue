@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ParametresExercice from '~/components/budget/ParametresExercice.vue'
+import BasculeEdition from '~/components/socle/BasculeEdition.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
@@ -31,7 +32,7 @@ const message = ref('')
 const occupe = ref(false)
 
 const onglets = computed(() => [{ cle: 'parametres', libelle: t('budget.onglet.parametres') }])
-/** Exercice ouvert et rôle permettant la saisie : annoncé par le serveur, rien n'est recalculé ici. */
+/** Exercice ouvert et rôle permettant la saisie : annoncé par le serveur, rien n'est recalculé ici. Le mode édition (masque) est appliqué par `ParametresExercice`. */
 const modifiable = computed(() => lecture.value?.modifiable === true)
 
 const dire = (e: unknown): void => {
@@ -126,6 +127,7 @@ const saisir = async (commande: string, champs: Record<string, unknown>): Promis
             {{ t('budget.intro') }}
           </p>
         </div>
+        <BasculeEdition />
         <label
           v-if="exercices.length > 1"
           class="choix"

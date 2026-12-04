@@ -260,5 +260,65 @@
   "symbole": {
     "alerte": "⚠",
     "retirer": "✕"
+  },
+  "mode": {
+    "titre": "Mode d'affichage de la campagne",
+    "lecture": "Lecture",
+    "edition": "✎ Édition"
+  },
+  "snapshot": {
+    "pastille": {
+      "travail": "de travail",
+      "auto": "auto",
+      "officiel": "officiel",
+      "acte": "acté · {decision}"
+    }
+  },
+  "comparaison": {
+    "colonne": {
+      "objet": "Objet",
+      "champ": "Champ",
+      "ecart": "Écart",
+      "avant": "Avant",
+      "apres": "Après"
+    },
+    "section": {
+      "enveloppes": "Enveloppes",
+      "initiatives": "Initiatives"
+    },
+    "champ": {
+      "enveloppe": "enveloppe",
+      "fraisStructure": "frais de structure",
+      "runExistant": "run existant",
+      "priorite": "priorité",
+      "statutBudget": "statut budget",
+      "coutTotalDemande": "coût total demandé",
+      "coutTotalAlloue": "coût total alloué",
+      "buildExercice": "build {annee}",
+      "runAnnuel": "run annuel"
+    },
+    "exercice": "Exercice",
+    "apres_la_photo": "créée après la photo",
+    "apres_la_photo_aide": "laissée en l'état par une restauration",
+    "sortie": "sortie de la campagne",
+    "sortie_aide": "plus dans la campagne aujourd'hui",
+    "total": "Total build {annee} de la campagne",
+    "aucun_ecart": "Aucun écart.",
+    "plus": "+{valeur}",
+    "moins": "−{valeur}",
+    "zero": "0",
+    "monte": "↑",
+    "baisse": "↓"
+  },
+  "arbitrage": {
+    "titre": "Différentiel de l'arbitrage budgétaire",
+    "snapshot": "Snapshot acté",
+    "depuis": "Différentiel depuis « {nom} »",
+    "premier": "Premier arbitrage de l'exercice : aucun snapshot de référence, donc aucun différentiel.",
+    "enveloppes_modifiees": "enveloppes modifiées",
+    "initiatives_modifiees": "initiatives modifiées",
+    "build": "build {annee} de la campagne",
+    "build_valeur": "{avant} → {apres}",
+    "en_k_euros": "en K€"
   }
 }

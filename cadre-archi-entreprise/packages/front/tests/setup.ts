@@ -1,11 +1,13 @@
 import { computed, ref } from 'vue'
 import { beforeEach, vi } from 'vitest'
+import { remettreCookies } from './cookies'
 
 /**
  * Les composables auto-importés par Nuxt (`useExtensions`…) sont des globaux en test. Par défaut l'extension Architecture est active
  * (un référentiel du MVP est un référentiel d'architecture) ; un test qui en veut une autre re-stubbe `useExtensions`.
  */
 beforeEach(() => {
+  remettreCookies()
   // Rôles inconnus par défaut : aucune rubrique réservée (Santé) dans le menu ; un test qui en veut une re-stubbe `useSession`.
   vi.stubGlobal('useSession', () => ({ etat: ref({ chargee: true, connecte: true, nom: null, roles: [] as readonly string[] }) }))
   // Menu épinglé par défaut (état d'origine) ; le test du menu latéral re-stubbe `useMenu`.

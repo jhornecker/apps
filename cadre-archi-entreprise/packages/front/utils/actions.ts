@@ -68,6 +68,7 @@ const ARCH: readonly Role[] = ['architecte']
 /** Types de décision et d'instance (codes du domaine) ; ceux de l'extension Architecture sont retirés tant qu'elle est inactive. */
 const TYPES_DECISION = ['priorisation', 'arbitrage', 'derogation', 'planification', 'porte', 'avis_architecture', 'adr'] as const
 const TYPES_DECISION_ARCHITECTURE = ['adr'] as const
+// `arbitrage_budgetaire` (extension Budget) n'est volontairement pas proposé ici : une décision de ce type n'est créée que par l'acte d'un snapshot (F04).
 const TYPES_INSTANCE = ['comite_portefeuille', 'comite_dsi', 'revue_architecture'] as const
 const TYPES_INSTANCE_ARCHITECTURE = ['revue_architecture'] as const
 export const EXTENSIONS_TOUTES: readonly string[] = ['architecture']

@@ -14,6 +14,7 @@ const props = defineProps<{ choix: Readonly<Record<string, string>>; composition
 const { t, te } = useI18n()
 const api = useApi()
 const session = useSession()
+const { active } = useExtensions()
 const { libelle } = useParametrage()
 
 const cliches = ref<readonly ResumeClicheApi[]>([])
@@ -161,6 +162,29 @@ const periode = (p: { debut: string; fin: string }): string => t('scenarios.pann
           >
             <th scope="row">
               <code>{{ c.id }}</code>
+              <template v-if="active('budget')">
+                <Pill
+                  v-if="c.officiel === true"
+                  class="pastille"
+                  :libelle="t('budget.snapshot.pastille.officiel')"
+                  couleur="derogation"
+                  data-testid="pastille-officiel"
+                />
+                <Pill
+                  v-if="c.nature !== undefined && c.nature !== 'manuel'"
+                  class="pastille"
+                  :libelle="t('budget.snapshot.pastille.auto')"
+                  couleur="brouillon"
+                  data-testid="pastille-auto"
+                />
+                <Pill
+                  v-if="c.acte"
+                  class="pastille"
+                  :libelle="t('budget.snapshot.pastille.acte', { decision: c.acte.decision })"
+                  couleur="conforme"
+                  data-testid="pastille-acte"
+                />
+              </template>
             </th>
             <td>{{ c.date }}</td>
             <td>{{ c.auteur }}</td>
@@ -261,6 +285,7 @@ label { display: grid; gap: 0.25rem; color: var(--texte-secondaire); min-width: 
 input, button { font: inherit; padding: 0.3rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 button { cursor: pointer; }
 .defile { overflow-x: auto; margin-top: 0.75rem; }
+.pastille { margin-left: 0.4rem; }
 .comparaison { margin-top: 1.25rem; }
 .glisses, .apparus, .disparus { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.25rem; }
 h3, h4 { margin: 0.75rem 0 0.25rem; }

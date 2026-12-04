@@ -4,6 +4,7 @@ import { construireFiche } from '~/utils/fiches/construire'
 import type { FicheApi, FicheVue } from '~/utils/fiches/types'
 import EnteteBudgetInitiative from '~/components/budget/EnteteBudgetInitiative.vue'
 import OngletBudget from '~/components/budget/OngletBudget.vue'
+import DifferentielArbitrage from '~/components/fiches/DifferentielArbitrage.vue'
 import OngletLots from '~/components/fiches/OngletLots.vue'
 import OngletPlanning from '~/components/fiches/OngletPlanning.vue'
 import CarteValeur from '~/components/fiches/CarteValeur.vue'
@@ -176,6 +177,10 @@ const type = computed(() => typeDeId(id.value))
         <BlocArbitrage
           v-if="!edition && fiche.type === 'decision' && fiche.brut['arbitrage']"
           :arbitrage="fiche.brut['arbitrage'] as never"
+        />
+        <DifferentielArbitrage
+          v-if="!edition && fiche.type === 'decision' && extensionActive('budget') && fiche.brut['arbitrageBudgetaire']"
+          :arbitrage="fiche.brut['arbitrageBudgetaire'] as never"
         />
         <Carte
           v-if="!edition && fiche.corps"

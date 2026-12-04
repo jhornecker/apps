@@ -1,0 +1,14 @@
+import { useI18n } from 'vue-i18n'
+import { libelleAction, libelleChamp, sourceModification, valeurHistorique, type FormateurHistorique, type NoteApi, type ValeurHistoriqueApi } from '~/utils/historique'
+
+/** Valeurs, champs et sources de l'historique, formatés par vue-i18n : aucun libellé ni format en dur dans les composants. */
+export const useFormatHistorique = () => {
+  const { n, t, te } = useI18n()
+  const f: FormateurHistorique = { n: (v, format) => n(v, format), t: (cle, parametres) => t(cle, parametres ?? {}), te: (cle) => te(cle) }
+  return {
+    valeur: (champ: string, v: ValeurHistoriqueApi, forme: 'tableau' | 'phrase'): string => valeurHistorique(champ, v, f, forme),
+    champ: (champ: string): string => libelleChamp(champ, f),
+    action: (action: string): string => libelleAction(action, f),
+    source: (note: NoteApi | null, nomSnapshot?: (id: string) => string | undefined): string => sourceModification(note, f, nomSnapshot),
+  }
+}
