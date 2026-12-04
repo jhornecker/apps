@@ -1,17 +1,17 @@
 import { z } from 'zod'
 import { consoliderInitiative, indexDe, periodeDe, Trimestre } from './consolidation.ts'
 import { ETATS_ROADMAP, SelectionPortefeuille, type Roadmap } from './compositions.ts'
-import { IniId, ScnId } from './id.ts'
+import { ClicheId, IniId, ScnId } from './id.ts'
+import { BudgetCliche, NatureCliche } from './budget-snapshots.ts'
 import { CRITICITES_DEPENDANCE, NATURES_DEPENDANCE } from './dependances.ts'
 import type { LotInitiative } from './lots.ts'
 import { Personne } from './objets/commun.ts'
 import { StatutScenario, type CleLot } from './objets/scenario.ts'
 import { CodeParametre } from './portefeuilles.ts'
-import { DateIso } from './temps.ts'
+import { DateIso, Instant } from './temps.ts'
 
-/** ID d'un cliché : `CLI-AAAA-NN` (numéro dans l'année). Pas un type d'objet : écrit une fois, jamais indexé comme source de vérité. */
-export const ClicheId = z.string().regex(/^CLI-\d{4}-\d{2,}$/).brand<'CLI'>()
-export type ClicheId = z.infer<typeof ClicheId>
+/** `ClicheId` vit dans `id.ts` (UX-E04-F04) ; réexporté ici pour ne casser aucun import. */
+export { ClicheId }
 
 const PeriodeCliche = z.strictObject({ debut: Trimestre, fin: Trimestre })
 const CleLotCliche = z.string().regex(/^INI-\d{3,}(?:-L[1-9]\d{0,3})?$/)
@@ -73,6 +73,18 @@ export const Cliche = z.strictObject({
   initiatives: z.array(InitiativeCliche).max(5000),
   /** Verdicts « ça rentre ? » : extension Capacité, vides tant qu'elle n'existe pas. */
   verdicts: z.array(z.strictObject({ portefeuille: CodeParametre, verdict: z.string() })).max(100),
+  /** Instant de la prise (ordre, âge, « modifications depuis ») ; nul pour un cliché d'avant : `date` fait foi (UX-E04-F04). */
+  horodatage: Instant.nullable().default(null),
+  nature: NatureCliche.default('manuel'),
+  officiel: z.boolean().default(false),
+  /** Snapshot restauré, pour un snapshot `avant_restauration`. */
+  restaure: ClicheId.nullable().default(null),
+  /** Contenu budget de la campagne ; nul : cliché de roadmap seul (L4-E08). */
+  budget: BudgetCliche.nullable().default(null),
+}).superRefine((c, ctx) => {
+  if (c.officiel && c.nature !== 'ouverture_exercice') ctx.addIssue({ code: 'custom', path: ['officiel'], message: 'officiel_exige_ouverture' })
+  if ((c.restaure !== null) !== (c.nature === 'avant_restauration')) ctx.addIssue({ code: 'custom', path: ['restaure'], message: 'restaure_exige_avant_restauration' })
+  if (c.nature !== 'manuel' && c.budget === null) ctx.addIssue({ code: 'custom', path: ['budget'], message: 'budget_requis' })
 })
 export type Cliche = z.infer<typeof Cliche>
 
@@ -138,6 +150,11 @@ export const construireCliche = (entree: {
     portefeuilles,
     initiatives: initiatives.toSorted((a, b) => (a.id < b.id ? -1 : 1)),
     verdicts: [],
+    horodatage: null,
+    nature: 'manuel',
+    officiel: false,
+    restaure: null,
+    budget: null,
   }
 }
 

@@ -9,7 +9,7 @@ import { monde, objets } from './outils.ts'
 const PAS_D_EXTENSION = { extensions: [] as const }
 
 describe('RedigerBrouillonDecision : types de décision et instance', () => {
-  it.each(TypeDecision.options.filter((t) => t !== 'adr'))('crée une décision de type %s en brouillon, ID DEC-NNN', async (typeDecision) => {
+  it.each(TypeDecision.options.filter((t) => t !== 'adr' && t !== 'arbitrage_budgetaire'))('crée une décision de type %s en brouillon, ID DEC-NNN', async (typeDecision) => {
     const m = monde()
     const r = await redigerBrouillonDecision(m.deps)({ typeDecision, titre: 'Classer les P1', decideur: 'DSI', corps: 'Contexte', portefeuille: 'digital' })
     expect(r).toMatchObject({ ok: true, valeur: { id: 'DEC-001', type: 'decision', typeDecision, statut: 'brouillon', typeInstance: null, portefeuille: 'digital' } })

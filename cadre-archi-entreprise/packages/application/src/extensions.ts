@@ -1,4 +1,4 @@
-import { CHAMPS_CAPACITE, CLES_BUDGET_INITIATIVE, err, EXTENSIONS_PAR_DEFAUT, ok, typesDecisionDisponibles, typesInstanceDisponibles, type Extension, type Initiative, type Result, type TypeDecision, type TypeInstance } from '@cadre/domaine'
+import { CHAMPS_CAPACITE, CLES_BUDGET_INITIATIVE, err, EXTENSIONS_PAR_DEFAUT, ok, TYPES_DECISION_BUDGET, typesDecisionDisponibles, typesInstanceDisponibles, type Extension, type Initiative, type Result, type TypeDecision, type TypeInstance } from '@cadre/domaine'
 
 /** Extensions actives, portées par les dépendances (défaut : `architecture`, voir l'ADR projet « ID, statuts et séances »). */
 export type DepsExtensions = { readonly extensions?: readonly Extension[] | undefined }
@@ -6,8 +6,10 @@ export type DepsExtensions = { readonly extensions?: readonly Extension[] | unde
 export const extensionsActives = (deps: DepsExtensions): readonly Extension[] => deps.extensions ?? EXTENSIONS_PAR_DEFAUT
 
 /** RG-DEC-02 : un type de décision réservé à une extension inactive n'existe pas (`extension_inactive`). */
-export const typeDecisionPermis = (deps: DepsExtensions, type: TypeDecision): Result<TypeDecision, { readonly code: 'extension_inactive'; readonly extension: 'architecture' }> =>
-  typesDecisionDisponibles(extensionsActives(deps)).includes(type) ? ok(type) : err({ code: 'extension_inactive', extension: 'architecture' })
+export const typeDecisionPermis = (deps: DepsExtensions, type: TypeDecision): Result<TypeDecision, { readonly code: 'extension_inactive'; readonly extension: 'architecture' | 'budget' }> =>
+  typesDecisionDisponibles(extensionsActives(deps)).includes(type)
+    ? ok(type)
+    : err({ code: 'extension_inactive', extension: (TYPES_DECISION_BUDGET as readonly string[]).includes(type) ? 'budget' : 'architecture' })
 
 /** RG-DEC-02 : idem pour un type d'instance (`revue_architecture`). */
 export const typeInstancePermis = (deps: DepsExtensions, type: TypeInstance): Result<TypeInstance, { readonly code: 'extension_inactive'; readonly extension: 'architecture' }> =>

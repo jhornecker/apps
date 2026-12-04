@@ -19,6 +19,38 @@ const roadmap = (selection?: { portefeuille: string; choix: string }[]) =>
   })
 const figer = (r = roadmap()) => construireCliche({ id: 'CLI-2026-01' as never, date: '2026-12-01', auteur: 'a.durand', motif: 'Comité DSI de décembre', roadmap: r, initiatives: INITIATIVES })
 
+const BUDGET = {
+  exercice: 'EXE-2027', enveloppe: 3_000_000, fraisStructure: null, runExistant: null, portefeuilles: [{ portefeuille: 'data', enveloppe: 600_000 }], initiatives: [], buildExercice: 0,
+}
+
+describe('Cliche élargi (UX-E04-F04) : contraintes croisées et défauts', () => {
+  it('un cliché d\'avant (sans les champs nouveaux) reste valide, avec les défauts', () => {
+    const { horodatage, nature, officiel, restaure, budget, ...avant } = figer()
+    void [horodatage, nature, officiel, restaure, budget]
+    const lu = Cliche.parse(avant)
+    expect(lu).toMatchObject({ horodatage: null, nature: 'manuel', officiel: false, restaure: null, budget: null })
+  })
+  it('officiel exige la nature ouverture_exercice', () => {
+    const base = { ...figer(), budget: BUDGET }
+    expect(Cliche.safeParse({ ...base, nature: 'ouverture_exercice', officiel: true }).success).toBe(true)
+    expect(Cliche.safeParse({ ...base, nature: 'manuel', officiel: true }).success).toBe(false)
+  })
+  it('restaure non nul ⇔ nature avant_restauration', () => {
+    const base = { ...figer(), budget: BUDGET }
+    expect(Cliche.safeParse({ ...base, nature: 'avant_restauration', restaure: 'CLI-2026-02' }).success).toBe(true)
+    expect(Cliche.safeParse({ ...base, nature: 'avant_restauration', restaure: null }).success).toBe(false)
+    expect(Cliche.safeParse({ ...base, nature: 'manuel', restaure: 'CLI-2026-02' }).success).toBe(false)
+  })
+  it('nature autre que manuel ⇒ budget non nul', () => {
+    expect(Cliche.safeParse({ ...figer(), nature: 'ouverture_exercice', budget: null }).success).toBe(false)
+    expect(Cliche.safeParse({ ...figer(), budget: BUDGET, horodatage: '2026-12-04T09:00:00.000Z' }).success).toBe(true)
+  })
+  it('ClicheId est réexporté par cliches.ts et vit dans id.ts', () => {
+    expect(ClicheId.safeParse('CLI-2026-01').success).toBe(true)
+    expect(ClicheId.safeParse('CLI-26-1').success).toBe(false)
+  })
+})
+
 describe('construireCliche (RG-SCN-04)', () => {
   it('copie complète : composition, état, placements avec période, dépendances, consolidation, rubriques futures vides', () => {
     const c = figer()

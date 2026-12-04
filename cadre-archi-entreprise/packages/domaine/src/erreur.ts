@@ -63,6 +63,13 @@ export type ErreurMetier =
   | { readonly code: 'etat_incompatible'; readonly id: string; readonly statut: string }
   /** Suppression refusée : des objets pointent encore vers la capacité (`references` : source, type de la source, nom du lien). */
   | { readonly code: 'capacite_referencee'; readonly id: string; readonly references: readonly { readonly id: string; readonly type: TypeObjet; readonly lien: string }[] }
+  /** Snapshots (UX-E04-F04). */
+  | { readonly code: 'snapshot_sans_budget'; readonly id: string }
+  | { readonly code: 'snapshot_officiel_non_restaurable'; readonly id: string }
+  | { readonly code: 'snapshot_non_actable'; readonly id: string }
+  | { readonly code: 'snapshot_deja_acte'; readonly id: string; readonly decision: string }
+  /** Restauration interrompue : `ecrits` sont restaurés, `echec` n'a pas pu l'être, `auto` est le snapshot pris avant. */
+  | { readonly code: 'restauration_partielle'; readonly snapshot: string; readonly auto: string; readonly ecrits: readonly string[]; readonly echec: string }
   /** L'objet a changé depuis la lecture qui a servi à la modification (empreinte du contenu différente). */
   | { readonly code: 'conflit_modification'; readonly id: string }
 

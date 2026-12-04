@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { lstat, mkdir, open, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { err, ok, ObjetId as SchemaObjetId, TYPES_OBJET, type Objet, type ObjetId, type Result, type TypeObjet } from '@cadre/domaine'
+import { err, ok, ObjetId as SchemaObjetId, TYPES_OBJET, type NoteModification, type Objet, type ObjetId, type Result, type TypeObjet } from '@cadre/domaine'
 import type { DepotObjets, ErreurStockage, Horloge, Version } from '@cadre/application'
 import { cheminCorbeille, cheminHistorique, cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
 import { analyser, serialiser } from './format.ts'
@@ -74,7 +74,9 @@ export class DepotFichiers implements DepotObjets {
     return { objets, anomalies }
   }
 
-  ecrire(objet: Objet, auteur: string): Promise<Result<Objet, ErreurStockage>> {
+  ecrire(objet: Objet, auteur: string, note?: NoteModification): Promise<Result<Objet, ErreurStockage>> {
+    // La note est acceptée par le contrat (UX-E04-F03 S2) ; son compagnon `.note.yaml` est écrit à l'étape S4.
+    void note
     return this.#verrouille(objet.id, () => this.#ecrire(objet, auteur))
   }
 
@@ -153,14 +155,14 @@ export class DepotFichiers implements DepotObjets {
       if (!m) continue
       const [, date, auteur, n, hors] = m
       if (date === undefined || auteur === undefined) continue
-      versions.push({ id, ref, date: date.replace(/T(\d{2})-(\d{2})-(\d{2})/, 'T$1:$2:$3'), auteur, horsApplication: hors !== undefined, n: Number(n ?? 1) })
+      versions.push({ id, ref, date: date.replace(/T(\d{2})-(\d{2})-(\d{2})/, 'T$1:$2:$3'), auteur, horsApplication: hors !== undefined, note: null, n: Number(n ?? 1) })
     }
     versions.sort((a, b) => {
       if (a.date === b.date) return a.n - b.n
       if (a.date < b.date) return -1
       return 1
     })
-    return versions.map((v) => ({ id: v.id, ref: v.ref, date: v.date, auteur: v.auteur, horsApplication: v.horsApplication }))
+    return versions.map((v) => ({ id: v.id, ref: v.ref, date: v.date, auteur: v.auteur, horsApplication: v.horsApplication, note: null }))
   }
 
   async lireVersion(id: ObjetId, ref: string): Promise<Result<Objet, ErreurStockage>> {
