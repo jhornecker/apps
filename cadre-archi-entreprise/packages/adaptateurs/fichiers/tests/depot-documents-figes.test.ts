@@ -2,7 +2,7 @@ import { mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/prom
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Composition } from '@cadre/domaine'
+import { BudgetCliche, Cliche, composerRoadmap, Composition, construireCliche, type ClicheId } from '@cadre/domaine'
 import { contratDepotDocumentsFiges, type DocumentTest } from '@cadre/application/contrats'
 import { DepotDocumentsFigesFichiers, DOSSIER_PAR_TYPE } from '../src/index.ts'
 
@@ -60,5 +60,71 @@ describe('DepotDocumentsFigesFichiers : stockage', () => {
   it('les dossiers figés ne sont pas ceux des objets : ni observateur, ni index, ni reconstruction ne les voient', () => {
     expect(Object.values(DOSSIER_PAR_TYPE)).not.toContain('cliches')
     expect(Object.values(DOSSIER_PAR_TYPE)).not.toContain('compositions')
+  })
+})
+
+describe('DepotDocumentsFigesFichiers : clichés et snapshots (UX-E04-F04)', () => {
+  const roadmap = composerRoadmap({ portefeuilles: ['data'], initiatives: [], scenarios: [] })
+  const photo = {
+    exercice: 'EXE-2027', enveloppe: 7_200_000, fraisStructure: null, runExistant: 2_600_000, buildExercice: 515_000,
+    portefeuilles: [{ portefeuille: 'data', enveloppe: 600_000 }],
+    initiatives: [{
+      id: 'INI-001', titre: 'Portail', portefeuille: 'data', priorite: 'p1', rang: 1, statutBudget: 'qualifiee',
+      sousEnveloppes: [{ libelle: null, montant: 400_000, nature: 'capex', source: 'interne' }], coutTotalAlloue: null, run: { annuel: 60_000, debut: 'livraison', nature: 'tma' },
+      etalement: { exercice: 'EXE-2027', build: 515_000 }, calcule: { coutTotalDemande: 515_000, coutTotalAlloue: 515_000, buildExercice: 515_000, runExercice: 30_000 },
+    }],
+  }
+  const cliche = (extra: Record<string, unknown> = {}) =>
+    Cliche.parse(construireCliche({ id: 'CLI-2027-01' as ClicheId, date: '2027-01-09', auteur: 'a.durand', motif: 'Avant council du 12/01', roadmap, initiatives: [], ...extra }))
+
+  it('aller-retour d\'un snapshot : clés snake_case dans l\'ordre du schéma, budget imbriqué converti', async () => {
+    const r = await racine()
+    const depot = new DepotDocumentsFigesFichiers(r, 'cliches', Cliche)
+    const c = cliche({ horodatage: '2027-01-09T09:00:00.000Z', nature: 'ouverture_exercice', officiel: true, budget: BudgetCliche.parse(photo) })
+    expect((await depot.ajouter(c)).ok).toBe(true)
+    const texte = await readFile(join(r, 'cliches', 'CLI-2027-01.md'), 'utf8')
+    expect(texte).toContain('horodatage: 2027-01-09T09:00:00.000Z')
+    expect(texte).toContain('nature: ouverture_exercice')
+    expect(texte).toContain('officiel: true')
+    expect(texte).toContain('frais_structure: null')
+    expect(texte).toContain('cout_total_demande: 515000')
+    expect(texte).toContain('sous_enveloppes:')
+    expect(texte).not.toMatch(/fraisStructure|sousEnveloppes|coutTotal|restaure/)
+    const cles = [...texte.matchAll(/^([a-z_]+):/gm)].map((m) => m[1])
+    expect(cles.indexOf('verdicts')).toBeLessThan(cles.indexOf('horodatage'))
+    expect(cles.indexOf('horodatage')).toBeLessThan(cles.indexOf('nature'))
+    expect(cles.indexOf('nature')).toBeLessThan(cles.indexOf('officiel'))
+    expect(cles.indexOf('officiel')).toBeLessThan(cles.indexOf('budget'))
+    expect(await depot.lire('CLI-2027-01')).toEqual(c)
+    expect(await depot.ajouter({ ...c, motif: 'Autre' })).toMatchObject({ ok: false, erreur: { code: 'objet_deja_existant' } })
+    expect(await readFile(join(r, 'cliches', 'CLI-2027-01.md'), 'utf8')).toBe(texte)
+  })
+
+  it('cliché de roadmap seule : les champs par défaut du snapshot ne sont pas écrits (aucune trace du budget)', async () => {
+    const r = await racine()
+    const depot = new DepotDocumentsFigesFichiers(r, 'cliches', Cliche)
+    await depot.ajouter(cliche())
+    const texte = await readFile(join(r, 'cliches', 'CLI-2027-01.md'), 'utf8')
+    expect(texte).not.toMatch(/^(horodatage|nature|officiel|restaure|budget):/m)
+    expect(await depot.lire('CLI-2027-01')).toMatchObject({ horodatage: null, nature: 'manuel', officiel: false, restaure: null, budget: null })
+  })
+
+  it('un cliché d\'avant (fichier L4-E08 sans les champs nouveaux) est lu avec les défauts', async () => {
+    const r = await racine()
+    const depot = new DepotDocumentsFigesFichiers(r, 'cliches', Cliche)
+    await depot.ajouter(cliche())
+    const avant = (await readFile(join(r, 'cliches', 'CLI-2027-01.md'), 'utf8')).replace('id: CLI-2027-01', 'id: CLI-2027-02')
+    await writeFile(join(r, 'cliches', 'CLI-2027-02.md'), avant)
+    expect(await depot.lire('CLI-2027-02')).toMatchObject({ id: 'CLI-2027-02', nature: 'manuel', officiel: false, budget: null })
+    expect((await depot.lister()).map((c) => c.id)).toEqual(['CLI-2027-01', 'CLI-2027-02'])
+  })
+
+  it('un snapshot incohérent (officiel sans ouverture) est refusé à l\'écriture, ignoré à la lecture', async () => {
+    const r = await racine()
+    const depot = new DepotDocumentsFigesFichiers(r, 'cliches', Cliche)
+    const incoherent = { ...cliche({ budget: BudgetCliche.parse(photo) }), officiel: true }
+    expect(await depot.ajouter(incoherent)).toMatchObject({ ok: false, erreur: { code: 'fichier_invalide' } })
+    await writeFile(join(r, 'cliches', 'CLI-2027-03.md'), '---\nid: CLI-2027-03\n---\n').catch(() => undefined)
+    expect(await depot.lire('CLI-2027-03')).toBeUndefined()
   })
 })

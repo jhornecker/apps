@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { RegId, TypeObjet } from './id.ts'
 import { TYPES_LIEN } from './liens.ts'
+import { Instant } from './temps.ts'
 
 /**
  * Conversation de l'assistant (L3-E01) : contrat de **stockage** par utilisateur, hors du référentiel des objets. Ce n'est
@@ -11,9 +12,8 @@ import { TYPES_LIEN } from './liens.ts'
 export const ConvId = z.string().regex(/^CNV-[0-9a-f]{12}$/).brand<'CNV'>()
 export type ConvId = z.infer<typeof ConvId>
 
-/** Instant ISO complet (`2026-11-30T10:15:00.000Z`) : les conversations ont des horodatages, les objets des dates. */
-export const Instant = z.iso.datetime()
-export type Instant = z.infer<typeof Instant>
+/** `Instant` vit dans `temps.ts` (UX-E04-F03) ; réexporté ici pour ne casser aucun import. */
+export { Instant }
 
 /** Fichier déposé dans le chat : rang `F1` à `F9` dans la conversation, jamais un nom de fichier. */
 export const FichierId = z.string().regex(/^F[1-9]$/)

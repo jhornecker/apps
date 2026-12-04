@@ -143,6 +143,105 @@ export type ComplementsInitiativeApi = {
 export type BornesApi = { debut: string; fin: string }
 export type LectureMontantsInitiativeApi = { montants: MontantsInitiativeApi; empreinte: string; complements: ComplementsInitiativeApi }
 
+// --- Snapshots, comparaison et arbitrages (UX-E04-F04) : réponses de `GET /budget/*`, jamais recalculées ici ---
+
+export type NatureSnapshot = 'manuel' | 'ouverture_exercice' | 'avant_restauration'
+export type ResumeSnapshotApi = {
+  id: string
+  nom: string
+  nature: NatureSnapshot
+  officiel: boolean
+  restaure: string | null
+  horodatage: string
+  auteur: string
+  ageJours: number
+  nbInitiatives: number
+  /** Décision d'arbitrage budgétaire qui acte ce snapshot (déduite de la décision, jamais stockée dans le cliché). */
+  acte: { decision: string; titre: string } | null
+  /** Annoncés par le serveur (snapshot manuel de l'exercice ouvert, pour Acter ; ni officiel ni sans budget, pour Restaurer). */
+  restaurable: boolean
+  actable: boolean
+}
+export type ListeSnapshotsApi = { snapshots: readonly ResumeSnapshotApi[]; dernier: string | null; depuisDernierSnapshot: number }
+
+export type ChampEcartInitiativeApi = 'priorite' | 'statutBudget' | 'coutTotalDemande' | 'coutTotalAlloue' | 'buildExercice' | 'runAnnuel'
+export type EcartBudgetApi =
+  | { portee: 'exercice'; champ: 'enveloppe' | 'fraisStructure' | 'runExistant'; avant: number | null; apres: number | null }
+  | { portee: 'portefeuille'; portefeuille: string; champ: 'enveloppe'; avant: number | null; apres: number | null }
+  | { portee: 'initiative'; initiative: string; titre: string; champ: ChampEcartInitiativeApi; avant: number | string | null; apres: number | string | null }
+export type InitiativeCiteeApi = { id: string; titre: string }
+export type ComparaisonBudgetApi = {
+  ecarts: readonly EcartBudgetApi[]
+  apresLaPhoto: readonly InitiativeCiteeApi[]
+  sortiesDeLaCampagne: readonly InitiativeCiteeApi[]
+  synthese: { enveloppesModifiees: number; initiativesModifiees: number; buildExerciceAvant: number; buildExerciceApres: number }
+}
+export type ComparaisonSnapshotApi = { snapshot: ResumeSnapshotApi; comparaison: ComparaisonBudgetApi }
+/** Porté par la décision d'arbitrage budgétaire : le différentiel est copié, la décision se lit sans le cliché. */
+/** Ce que porterait l'acte d'un snapshot (`GET /budget/snapshots/:id/acte`) : le snapshot de référence et le différentiel depuis lui. */
+export type PrevisualisationActeApi = {
+  snapshot: ResumeSnapshotApi
+  /** `decision` : la décision qui a acté la référence (nulle pour un officiel ou le plus ancien) ; la référence elle-même est nulle sans snapshot antérieur. */
+  reference: { id: string; nom: string; officiel: boolean; decision: string | null } | null
+  comparaison: ComparaisonBudgetApi
+}
+export type ArbitrageBudgetaireApi = { exercice: string; snapshot: string; depuis: string | null; comparaison: ComparaisonBudgetApi }
+
+export type AlerteRestaurationApi = { code: 'photo_ancienne'; jours: number } | { code: 'modifie_par_d_autres'; nombre: number; auteurs: readonly string[]; objets: readonly string[] }
+export type ApercuRestaurationApi = {
+  enveloppes: number
+  initiatives: number
+  apresLaPhoto: readonly InitiativeCiteeApi[]
+  ignorees: readonly { id: string; raison: 'introuvable' | 'etat_final' }[]
+  prioritesConservees: readonly string[]
+  alertes: readonly AlerteRestaurationApi[]
+}
+export type PrevisualisationRestaurationApi = ApercuRestaurationApi & { snapshot: ResumeSnapshotApi }
+export type ResultatRestaurationApi = ApercuRestaurationApi & { auto: string; ecrits: readonly string[] }
+export type LigneArbitrageApi = {
+  decision: string
+  titre: string
+  statut: string
+  seance: { id: string; titre: string; date: string } | null
+  snapshot: { id: string; nom: string; officiel: boolean }
+  synthese: ComparaisonBudgetApi['synthese']
+}
+
+/** Année d'un exercice, lue de son ID (`EXE-2027` → 2027) : sert aux libellés « build 2027 » quand la page ne la porte pas. */
+export const anneeDeExercice = (id: string): number | undefined => {
+  const m = /^EXE-(\d{4})$/.exec(id)
+  return m === null ? undefined : Number(m[1])
+}
+
+/** Ordre d'affichage des priorités (flèche ↑ quand l'initiative monte) : une présentation, la valeur vient du serveur. */
+const ORDRE_PRIORITE: readonly string[] = ['p1', 'p2', 'p3']
+
+/** Écart entre deux montants en euros, en K€ avec son signe (« +50 », « −146 », « 0 ») ; vide si une des valeurs manque. */
+export const ecartK = (avant: number | string | null, apres: number | string | null, f: Formateur): string => {
+  if (typeof avant !== 'number' || typeof apres !== 'number') return ''
+  const k = Math.round(apres / 1_000) - Math.round(avant / 1_000)
+  if (k === 0) return f.t('budget.comparaison.zero')
+  return f.t(k > 0 ? 'budget.comparaison.plus' : 'budget.comparaison.moins', { valeur: f.n(Math.abs(k), 'entier') })
+}
+/** Écart du build de la campagne entre deux valeurs, en K€ avec son unité et son signe (« −390 k€ ») ; « — » s'il n'a pas bougé. */
+export const ecartBuild = (avant: number, apres: number, f: Formateur): string => {
+  if (avant === apres) return f.t('socle.cellule.vide')
+  return f.t(apres > avant ? 'budget.arbitrages.build_plus' : 'budget.arbitrages.build_moins', { valeur: formaterMontantK(Math.abs(apres - avant), f) })
+}
+/** Sens d'un écart, pour sa couleur : `plus`, `moins` ou rien (priorité, statut, valeur absente). */
+export const sensEcart = (avant: number | string | null, apres: number | string | null): 'plus' | 'moins' | undefined => {
+  if (typeof avant !== 'number' || typeof apres !== 'number') return undefined
+  return apres > avant ? 'plus' : apres < avant ? 'moins' : undefined
+}
+/** Flèche d'une priorité qui change (↑ monte, ↓ descend) ; vide pour tout autre champ. */
+export const flechePriorite = (avant: number | string | null, apres: number | string | null, f: Formateur): string => {
+  if (typeof avant !== 'string' || typeof apres !== 'string') return ''
+  const a = ORDRE_PRIORITE.indexOf(avant)
+  const b = ORDRE_PRIORITE.indexOf(apres)
+  if (a < 0 || b < 0 || a === b) return ''
+  return f.t(b < a ? 'budget.comparaison.monte' : 'budget.comparaison.baisse')
+}
+
 /** Lecture du chiffrage d'une initiative sur l'exercice ouvert le plus récent (à défaut, le plus récent) ; `null` si aucun exercice n'existe. */
 export const lireBudgetInitiative = async (
   api: { lire: <T>(chemin: string) => Promise<T> },
@@ -222,3 +321,12 @@ export const actionFonctionTransverse = (empreinte: string): ActionConfig => ({
 
 /** Corps de commande d'une saisie : l'identifiant et l'empreinte de la dernière lecture, puis les champs saisis. */
 export const corpsSaisie = (id: string, empreinte: string, champs: Record<string, unknown>): Record<string, unknown> => ({ id, empreinte, ...champs })
+
+/** « Prendre un snapshot » : l'exercice est l'objet de l'action, le nom est prérempli par l'écran (« Snapshot du 08/01 »). */
+export const actionPrendreSnapshot = (nomParDefaut: string): ActionConfig => ({
+  cle: 'prendre_snapshot',
+  commande: 'prendreSnapshot',
+  roles: ['architecte', 'decideur'],
+  champId: 'exercice',
+  champs: [{ cle: 'nom', kind: 'texte', requis: true, defaut: nomParDefaut }],
+})

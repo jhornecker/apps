@@ -1,6 +1,6 @@
 import { err, ok, Priorite, Wsjf, type IniId, type Initiative, type Result } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
-import { charger, ecrireObjet, enEcriture, preparer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { charger, ecrireObjet, enEcriture, noteAction, preparer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { roleSurObjet } from './modifier-objet.ts'
 import { contenuStable } from './empreinte.ts'
 
@@ -31,7 +31,8 @@ const modifierPriorisation = async (
     if (!prepare.ok) return prepare
     // Sans changement réel : rien n'est écrit, pas même une version d'historique.
     if (contenuStable(prepare.valeur) === contenuStable(lue.valeur)) return ok(lue.valeur)
-    const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id)
+    // Seule la priorité est tracée comme un geste de la campagne (UX-E04-F03) ; les notes du WSJF restent sans note.
+    const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id, action === 'definirPriorite' ? noteAction(action) : undefined)
     return ecrit.ok ? ok(ecrit.valeur as Initiative) : ecrit
   })
 }

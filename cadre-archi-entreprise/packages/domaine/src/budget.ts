@@ -102,14 +102,17 @@ export const champsBudgetInitiative = {
 /** Clés budget de l'initiative, retirées des lectures quand l'extension est inactive et omises des fichiers tant que vides. */
 export const CLES_BUDGET_INITIATIVE = ['sousEnveloppes', 'coutTotalAlloue', 'run', 'demarrage', 'etalement', 'statutBudget', 'transversesPct'] as const
 /** Les clés budget par type d'objet qui les porte. */
-export const CHAMPS_BUDGET = { initiative: CLES_BUDGET_INITIATIVE } as const
+/** Clé budget de la décision (UX-E04-F04) : le différentiel d'un snapshot acté. */
+export const CLES_BUDGET_DECISION = ['arbitrageBudgetaire'] as const
+export const CHAMPS_BUDGET = { initiative: CLES_BUDGET_INITIATIVE, decision: CLES_BUDGET_DECISION } as const
 
 // --- Extension inactive : aucune trace ---
 
-const clesBudgetDe = (o: Record<string, unknown>): readonly string[] => (o['type'] === 'initiative' ? CLES_BUDGET_INITIATIVE : [])
+const clesBudgetDe = (o: Record<string, unknown>): readonly string[] =>
+  o['type'] === 'initiative' ? CLES_BUDGET_INITIATIVE : o['type'] === 'decision' ? CLES_BUDGET_DECISION : []
 
 /**
- * Retire d'une valeur JSON (réponse d'API) toute notion de budget : clés budget de l'initiative. Copie profonde ; l'entrée n'est pas
+ * Retire d'une valeur JSON (réponse d'API) toute notion de budget : clés budget de l'initiative et de la décision. Copie profonde ; l'entrée n'est pas
  * modifiée. À appliquer quand l'extension Budget est inactive. L'objet `exercice` n'est pas retiré ici : il est invisible (`objetVisible`).
  */
 export const masquerBudget = (valeur: unknown): unknown => {
@@ -124,7 +127,7 @@ const vide = (v: unknown): boolean =>
   v === null || (Array.isArray(v) && v.length === 0) || (typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 0)
 
 /**
- * Pour l'écriture des fichiers : retire les clés budget **vides** (nulles, listes ou objets vides) d'une initiative. Un référentiel
+ * Pour l'écriture des fichiers : retire les clés budget **vides** (nulles, listes ou objets vides) d'une initiative ou d'une décision. Un référentiel
  * qui n'utilise pas l'extension garde des fichiers sans aucune clé budget ; un champ renseigné est écrit.
  */
 export const sansBudgetVide = (valeur: unknown): unknown => {

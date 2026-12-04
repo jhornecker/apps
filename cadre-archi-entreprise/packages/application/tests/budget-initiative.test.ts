@@ -155,6 +155,23 @@ describe('lectures de montants', () => {
     expect(r.valeur.empreinte).toMatch(/^[0-9a-f]+$/)
   })
 
+  it('composition de l\'exercice : 480 interne + 160 externe, moitié dans l\'exercice, rend 252 000 interne et 80 000 externe', async () => {
+    const { m, deps } = avec(['lecteur'], 'l.petit')
+    await m.poser(
+      objets.exercice({ portefeuilles: [{ portefeuille: 'data', tj: 750, enveloppe: 600_000, capaciteEtp: 6 }] }),
+      objets.initiative({
+        id: 'INI-001', portefeuille: 'data', statutBudget: 'qualifiee', demarrage: '2027-T3', dureeTrimestres: 4,
+        sousEnveloppes: [{ montant: 480_000, nature: 'capex', source: 'interne' }, { montant: 160_000, nature: 'opex', source: 'externe' }],
+      }),
+    )
+    const r = await lireMontantsInitiative(deps)({ id: INI, exercice: EXE })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    const c = r.valeur.montants.compositionExercice
+    expect(c.chargeInterneEuros).toBe(252_000)
+    expect(c.externe).toBe(80_000)
+  })
+
   it('affichage annoncé : huit trimestres, run hors exercice, bornes, pic de charge, transverses regroupées', async () => {
     const { m, deps } = avec(['architecte'], 'a.durand', ['architecture', 'capacite', 'budget'])
     await m.poser(

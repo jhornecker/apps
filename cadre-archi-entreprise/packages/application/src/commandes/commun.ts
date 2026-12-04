@@ -10,6 +10,7 @@ import {
   type Decision,
   type Instance,
   type Lien,
+  type NoteModification,
   prochaineSeance,
   type ErreurMetier,
   type ObjetDuType,
@@ -71,17 +72,27 @@ export const preparer = async (deps: DepsEcriture, candidat: object, auteur: str
   return ok(objet)
 }
 
-/** Écrit un objet déjà préparé, puis met l'index à jour. */
-export const ecrireObjet = async (deps: DepsEcriture, objet: Objet, auteur: string): Promise<Result<Objet, ErreurCommande>> => {
-  const ecrit = await deps.depot.ecrire(objet, auteur)
+/**
+ * Note d'une écriture (UX-E04-F03) : le **use case** qui écrit, jamais le client. `action` est le nom du use case (code neutre, libellé
+ * dans `locales/fr`) ; `motif` et `snapshot` ne sont posés que par les écritures qui les portent.
+ */
+export const noteAction = (action: string, complement: Partial<Pick<NoteModification, 'motif' | 'snapshot'>> = {}): NoteModification => ({
+  action,
+  motif: complement.motif ?? null,
+  snapshot: complement.snapshot ?? null,
+})
+
+/** Écrit un objet déjà préparé (avec la note facultative de l'écriture), puis met l'index à jour. */
+export const ecrireObjet = async (deps: DepsEcriture, objet: Objet, auteur: string, note?: NoteModification): Promise<Result<Objet, ErreurCommande>> => {
+  const ecrit = await deps.depot.ecrire(objet, auteur, note)
   if (ecrit.ok) await deps.index.indexer(ecrit.valeur)
   return ecrit
 }
 
 /** Enregistre un objet : `preparer` puis `ecrireObjet`. */
-export const enregistrer = async (deps: DepsEcriture, candidat: object, auteur: string): Promise<Result<Objet, ErreurCommande>> => {
+export const enregistrer = async (deps: DepsEcriture, candidat: object, auteur: string, note?: NoteModification): Promise<Result<Objet, ErreurCommande>> => {
   const prepare = await preparer(deps, candidat, auteur)
-  return prepare.ok ? ecrireObjet(deps, prepare.valeur, auteur) : prepare
+  return prepare.ok ? ecrireObjet(deps, prepare.valeur, auteur, note) : prepare
 }
 
 /**
@@ -150,12 +161,13 @@ export const modifier = <T extends TypeObjet>(
   id: string,
   auteur: string,
   transformer: (o: ObjetDuType<T>) => Result<object, ErreurCommande>,
+  note?: NoteModification,
 ): Promise<Result<Objet, ErreurCommande>> =>
   enEcriture(async () => {
     const lu = await charger(deps.depot, id, type)
     if (!lu.ok) return lu
     const nouveau = transformer(lu.valeur)
-    return nouveau.ok ? enregistrer(deps, nouveau.valeur, auteur) : nouveau
+    return nouveau.ok ? enregistrer(deps, nouveau.valeur, auteur, note) : nouveau
   })
 
 /**

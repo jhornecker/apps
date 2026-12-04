@@ -6,10 +6,12 @@ import ChargesInitiative from '~/components/budget/ChargesInitiative.vue'
 import PhasageInitiative from '~/components/budget/PhasageInitiative.vue'
 import RunInitiative from '~/components/budget/RunInitiative.vue'
 import SousEnveloppesInitiative from '~/components/budget/SousEnveloppesInitiative.vue'
+import BasculeEdition from '~/components/socle/BasculeEdition.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
+import { useModeEdition } from '~/composables/useModeEdition'
 import { lireErreurApi } from '~/utils/actions'
 import { corpsSaisie, lireBudgetInitiative, type LectureMontantsInitiativeApi, type ResumeExerciceApi, type RunApi, type SousEnveloppeApi, type StatutBudget } from '~/utils/budget'
 import type { FicheApi } from '~/utils/fiches/types'
@@ -19,7 +21,9 @@ import type { FicheApi } from '~/utils/fiches/types'
  * récent (le cartouche des chiffres clés est dans l'en-tête de la fiche : `EnteteBudgetInitiative`). Les chiffres viennent de
  * `GET /budget/initiatives/:id/montants` ; les saisies (sous-enveloppes, calendrier, run, % transverses, statut budget) sont des
  * commandes avec l'empreinte de la dernière lecture, suivies d'une relecture. Le serveur annonce ce que l'utilisateur peut saisir
- * (`complements.droits`) ; le front n'affiche les champs qu'à ceux-là (le contrôle reste dans les use cases).
+ * (`complements.droits`) ; le front n'affiche les champs qu'à ceux-là (le contrôle reste dans les use cases). Les saisies n'existent aussi
+ * qu'en mode édition (masque d'affichage de la campagne, `BasculeEdition` : mêmes cookie et bascule que la page Budget) ; en lecture,
+ * aucune commande n'est proposée ni envoyée, même si le serveur annonce le droit.
  */
 const props = defineProps<{ id: string }>()
 const emit = defineEmits<{ change: [] }>()
@@ -27,6 +31,7 @@ const { t, te } = useI18n()
 const { formaterMontant } = useFormatBudget()
 const api = useApi()
 const { libelle, charger: chargerParametrage } = useParametrage()
+const { edition } = useModeEdition()
 
 const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
 const exercice = ref<ResumeExerciceApi | undefined>(undefined)
@@ -35,8 +40,9 @@ const objet = ref<Record<string, unknown>>({})
 const message = ref('')
 const occupe = ref(false)
 
-const peutChiffrer = computed(() => lecture.value?.complements.droits.chiffrer === true)
-const peutStatuer = computed(() => lecture.value?.complements.droits.statuer === true)
+/** Droit annoncé par le serveur **et** mode édition : le mode ne fait que masquer, il n'ajoute aucun droit. */
+const peutChiffrer = computed(() => edition.value && lecture.value?.complements.droits.chiffrer === true)
+const peutStatuer = computed(() => edition.value && lecture.value?.complements.droits.statuer === true)
 
 const sousEnveloppes = computed<readonly SousEnveloppeApi[]>(() => (Array.isArray(objet.value['sousEnveloppes']) ? (objet.value['sousEnveloppes'] as SousEnveloppeApi[]) : []))
 const run = computed<RunApi | null>(() => (objet.value['run'] as RunApi | null | undefined) ?? null)
@@ -121,6 +127,9 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
       :texte="t('budget.initiative.aucun_exercice')"
     />
     <template v-else-if="lecture && exercice">
+      <div class="mode">
+        <BasculeEdition compact />
+      </div>
       <p
         v-if="message !== ''"
         class="erreur"
@@ -192,6 +201,7 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
 .bloc { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1.1rem; align-items: start; }
 .bloc > :first-child { grid-column: span 1; }
 .colonne { display: grid; gap: 1.1rem; align-content: start; }
+.mode { display: flex; justify-content: flex-end; }
 .erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); }
 .alertes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .alerte { padding: 0.6rem 0.8rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--statut-attente) 50%, var(--bordure)); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); font-size: 0.86rem; }

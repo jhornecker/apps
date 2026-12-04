@@ -208,7 +208,10 @@
     "aucun_texte": "L'historique apparaît à la première modification.",
     "hors_application": "modifié hors application",
     "version": "Version du {date}",
-    "par": "par {auteur}"
+    "par": "par {auteur}",
+    "devient": "devient",
+    "corps_modifie": "Description modifiée",
+    "sans_changement": "Aucun champ de l'en-tête n'a changé."
   },
   "bandeau_champ": "{champ} : {valeur}",
   "valeur_manquante": "valeur non renseignée",

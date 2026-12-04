@@ -102,7 +102,7 @@ describe('clichés (L4-E08-F03)', () => {
     const cree = await post('creerCliche', { motif: 'Comité DSI de décembre' })
     expect(cree.statusCode).toBe(200)
     expect(cree.json()).toMatchObject({ id: 'CLI-2026-01', motif: 'Comité DSI de décembre', etat: 'non_arbitree', portefeuilles: [{ portefeuille: 'digital', source: 'souhaite' }] })
-    expect((await get('/cliches', 'lecteur')).json()).toEqual([{ id: 'CLI-2026-01', date: '2026-11-29', auteur: 'a.durand', motif: 'Comité DSI de décembre', etat: 'non_arbitree' }])
+    expect((await get('/cliches', 'lecteur')).json()).toMatchObject([{ id: 'CLI-2026-01', date: '2026-11-29', auteur: 'a.durand', motif: 'Comité DSI de décembre', etat: 'non_arbitree', nature: 'manuel', officiel: false, exercice: null, acte: null }])
     expect((await get('/cliches/CLI-2026-01', 'lecteur')).json()).toMatchObject({ id: 'CLI-2026-01', verdicts: [] })
     await post('placerLot', { id: 'SCN-001', lot: 'INI-001', debut: '2028-T3', duree: 1 })
     const cmp = await get('/cliches/CLI-2026-01/comparaison?selection=digital:SCN-001', 'lecteur')

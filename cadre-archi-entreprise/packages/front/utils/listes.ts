@@ -3,8 +3,8 @@ import type { TypeObjet } from '~/composables/useI18nStatut'
 
 /** Une liste de rubrique : le type, les colonnes de l'extrait de l'API (`COLONNES_LISTE`) et les filtres. */
 export type FiltreListe =
-  /** `reservees` : options de l'extension Architecture, retirées tant qu'elle est inactive. */
-  | { cle: string; kind: 'code'; espace: string; options: readonly string[]; reservees?: readonly string[] }
+  /** `reservees` : options de l'extension Architecture, retirées tant qu'elle est inactive ; `reserveesBudget` : celles de l'extension Budget. */
+  | { cle: string; kind: 'code'; espace: string; options: readonly string[]; reservees?: readonly string[]; reserveesBudget?: readonly string[] }
   | { cle: string; kind: 'texte' }
   /** Options tirées du paramétrage (`GET /portefeuilles`) : les portefeuilles ou les origines. */
   | { cle: string; kind: 'parametre'; source: 'portefeuilles' | 'origines' }
@@ -31,7 +31,7 @@ export const LISTES: Readonly<Record<string, ListeConfig>> = {
     groupePar: 'typeDecision',
     colonnes: [code('typeDecision', 'type_decision'), texte('decideur'), code('typeInstance', 'type_instance'), { cle: 'portefeuille', format: 'portefeuille' }, { cle: 'dateDecision', format: 'date' }],
     filtres: [
-      { cle: 'typeDecision', kind: 'code', espace: 'type_decision', options: ['priorisation', 'arbitrage', 'derogation', 'planification', 'porte', 'avis_architecture', 'adr'], reservees: ['adr'] },
+      { cle: 'typeDecision', kind: 'code', espace: 'type_decision', options: ['priorisation', 'arbitrage', 'derogation', 'planification', 'porte', 'avis_architecture', 'adr', 'arbitrage_budgetaire'], reservees: ['adr'], reserveesBudget: ['arbitrage_budgetaire'] },
       { cle: 'portefeuille', kind: 'parametre', source: 'portefeuilles' },
     ],
   },

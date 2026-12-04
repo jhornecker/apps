@@ -11,6 +11,10 @@ export const datetimeFormats = {
     moisBref: { month: 'short', timeZone: 'UTC' },
     moisCourt: { month: 'short', year: '2-digit', timeZone: 'UTC' },
     heure: { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' },
+    /** Jour et mois seuls (nom d'un snapshot automatique : « avant restauration du 06/01 »). */
+    jourMois: { day: '2-digit', month: '2-digit' },
+    /** Jour, mois et heure sans l'année (historique de la campagne : « 10/01 09:12 »). */
+    jourHeure: { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' },
   },
 } satisfies I18nOptions['datetimeFormats']
 

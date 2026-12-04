@@ -15,6 +15,9 @@ const ARCHITECTE_DECIDEUR: readonly Role[] = ['architecte', 'decideur']
 export const PERMISSIONS = {
   // Lecture : tout rôle reconnu
   listerVersions: TOUS,
+  // Historique par objet et de la campagne (UX-E04-F03) : lecture ouverte à tout rôle reconnu
+  lireHistoriqueObjet: TOUS,
+  listerHistoriqueExercice: TOUS,
   comparerVersions: TOUS,
   // Requêtes et vues de pilotage
   lireFiche: TOUS,
@@ -120,6 +123,15 @@ export const PERMISSIONS = {
   definirDemarrage: ARCHITECTE_PORTEUR,
   definirTransversesInitiative: ARCHITECTE_PORTEUR,
   definirStatutBudget: ARCHITECTE_DECIDEUR,
+  // Snapshots de la campagne (UX-E04-F04) : lecture ouverte ; prendre, restaurer et acter pour tout rôle sauf lecteur (décision du porteur : pas de droits fins)
+  prendreSnapshot: SAUF_LECTEUR,
+  restaurerSnapshot: SAUF_LECTEUR,
+  acterSnapshot: SAUF_LECTEUR,
+  listerSnapshots: TOUS,
+  comparerSnapshot: TOUS,
+  preparerRestauration: TOUS,
+  previsualiserActe: TOUS,
+  listerArbitragesBudgetaires: TOUS,
   // Export et import xlsx de la campagne budgétaire (L5-E01-F05) : l'export est une lecture ; l'import (aperçu des écarts puis application) est réservé à l'architecte
   exporterCapacite: TOUS,
   previsualiserImportCapacite: ARCHITECTE,
