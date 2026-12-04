@@ -11,7 +11,11 @@ export type DependanceApi = {
   sourcePortefeuille: string | null; sourceOrigine: string | null
 }
 export type NoeudDependancesApi = { noeud: string; genre: 'lot' | 'implicite' | 'initiative'; titre: string; statut: string; dependDe: readonly DependanceApi[]; requisPar: readonly DependanceApi[] }
-export type DependancesInitiativeApi = { initiative: string; modifiable: boolean; noeuds: readonly NoeudDependancesApi[] }
+export type DependancesInitiativeApi = {
+  initiative: string; modifiable: boolean; noeuds: readonly NoeudDependancesApi[]
+  /** Périodes estimées par le serveur des projets liés qu'aucun scénario ne place (par ID de lot ou d'initiative). */
+  periodesEstimees: Readonly<Record<string, { debut: string; fin: string }>>
+}
 export type DependancesNonTenuesApi = { dependances: readonly DependanceApi[]; rouges: number; oranges: number; classees: number }
 
 const COULEURS_NIVEAU: Readonly<Record<string, CouleurStatut>> = { rouge: 'ecart', orange: 'attente' }

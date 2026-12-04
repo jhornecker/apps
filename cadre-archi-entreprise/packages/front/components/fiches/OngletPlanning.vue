@@ -10,8 +10,8 @@ import { couleurNiveauDependance, type DependanceApi, type DependancesInitiative
 import type { LotsInitiativeApi } from '~/utils/lots'
 import { cheminCoude, indexTrimestre, partiesTrimestre, placeDansFenetre } from '~/utils/planification'
 import {
-  anneesDisponibles, departPlanning, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetreDepuisAnnee, fenetrePlanning, lignesExternes, lireBrutInitiative,
-  periodeEstimee, sequenceLots, trimestreDepuisIndex, type BrutInitiative,
+  anneesDisponibles, departPlanning, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetreDepuisAnnee, fenetrePlanning, lignesExternes,
+  sequenceLots, trimestreDepuisIndex,
 } from '~/utils/planning-initiative'
 
 /**
@@ -29,7 +29,6 @@ const api = useApi()
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const lots = ref<LotsInitiativeApi | undefined>(undefined)
 const deps = ref<DependancesInitiativeApi | undefined>(undefined)
-const bruts = ref<Record<string, BrutInitiative | null>>({})
 const choisi = ref<string | undefined>(undefined)
 const nouveau = ref(false)
 /** Lot depuis lequel on choisit une cible dans le graphique (mode « lier »). */
@@ -44,17 +43,6 @@ const erreur = ref('')
 const occupe = ref(false)
 const grille = ref<InstanceType<typeof GrilleTemps> | null>(null)
 
-const chargerVoisins = async (): Promise<void> => {
-  const manquants = [...new Set(externes.value.filter((e) => e.periode === null && e.initiative !== null).map((e) => e.initiative as string))].filter((i) => !(i in bruts.value))
-  await Promise.all(manquants.map(async (i) => {
-    try {
-      const fiche = await api.lire<{ objet: unknown }>(`objets/${encodeURIComponent(i)}`)
-      bruts.value = { ...bruts.value, [i]: lireBrutInitiative(fiche.objet) }
-    } catch {
-      bruts.value = { ...bruts.value, [i]: null }
-    }
-  }))
-}
 const charger = async (): Promise<void> => {
   try {
     const [l, d] = await Promise.all([
@@ -64,7 +52,6 @@ const charger = async (): Promise<void> => {
     lots.value = l
     deps.value = d
     etat.value = 'pret'
-    void chargerVoisins()
   } catch {
     etat.value = 'erreur'
   }
@@ -88,15 +75,13 @@ const anneeFigee = ref<number | null>(null)
 const depart = computed(() => trimestreDepuisIndex(indexTrimestre(departBase.value) + decalage.value))
 const externes = computed(() => externesDe(deps.value?.noeuds ?? []))
 
-/** Période d'un projet lié : celle du scénario, sinon une estimation (date souhaitée et durées de sa propre initiative). */
-const periodeExterne = (cle: string, initiative: string | null, propre: { debut: string; fin: string } | null): { debut: string; fin: string; estimee: boolean } | null => {
+/** Période d'un projet lié : celle du scénario, sinon l'estimation que le serveur sert avec les dépendances (date souhaitée et durées de sa propre initiative). */
+const periodeExterne = (cle: string, propre: { debut: string; fin: string } | null): { debut: string; fin: string; estimee: boolean } | null => {
   if (propre !== null) return { ...propre, estimee: false }
-  const brut = initiative === null ? undefined : bruts.value[initiative]
-  if (brut === undefined || brut === null) return null
-  const p = periodeEstimee(brut, cle, aujourdhui)
-  return p === null ? null : { ...p, estimee: true }
+  const p = deps.value?.periodesEstimees[cle]
+  return p === undefined ? null : { ...p, estimee: true }
 }
-const lignes = computed(() => lignesExternes(externes.value).map((x) => ({ ...x, periodeAffichee: periodeExterne(x.cle, x.initiative, x.periode) })))
+const lignes = computed(() => lignesExternes(externes.value).map((x) => ({ ...x, periodeAffichee: periodeExterne(x.cle, x.periode) })))
 
 /** Durée en cours de réglage (tirage du bord) par lot : les lots suivants se décalent en direct. */
 const apercu = ref<Record<string, number>>({})

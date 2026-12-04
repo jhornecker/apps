@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { DependanceApi, NoeudDependancesApi } from '~/utils/dependances'
-import { anneesDisponibles, departPlanning, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetreDepuisAnnee, fenetrePlanning, lignesExternes, lireBrutInitiative, periodeEstimee, sequenceLots, trimestreDeDate } from '~/utils/planning-initiative'
+import { anneesDisponibles, departPlanning, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetreDepuisAnnee, fenetrePlanning, lignesExternes, sequenceLots, trimestreDeDate } from '~/utils/planning-initiative'
 
 /** Lien d'ID réduit à son texte (le vrai composant dépend de la navigation Nuxt). */
 const IdLink = defineComponent({ props: { id: { type: String, required: true } }, setup: (p) => () => h('a', p.id) })
@@ -68,7 +68,7 @@ describe('OngletPlanning', () => {
   })
   const lotApi = (id: string, titre: string, d: number | null) => ({ id, titre, statut: 'a_planifier', livrables: null, dureeTrimestres: d, liens: [], statutsAtteignables: [], supprimable: true, alertes: [], periode: null, alertesDependances: [] })
   const lots = { initiative: 'INI-001', etape: 'en_instruction', modifiable: true, demarrage: '2027-T1', dureeTrimestres: 3, minimum: 3, reste: 0, lots: [lotApi('INI-001-L1', 'Un', 1), lotApi('INI-001-L2', 'Deux', 2)], consolidation: {} }
-  const deps = { initiative: 'INI-001', modifiable: true, noeuds: [{ noeud: 'INI-001-L1', genre: 'lot', titre: 'Un', statut: 'a_planifier', dependDe: [dependance()], requisPar: [] }, { noeud: 'INI-001-L2', genre: 'lot', titre: 'Deux', statut: 'a_planifier', dependDe: [], requisPar: [] }] }
+  const deps = { initiative: 'INI-001', modifiable: true, noeuds: [{ noeud: 'INI-001-L1', genre: 'lot', titre: 'Un', statut: 'a_planifier', dependDe: [dependance()], requisPar: [] }, { noeud: 'INI-001-L2', genre: 'lot', titre: 'Deux', statut: 'a_planifier', dependDe: [], requisPar: [] }], periodesEstimees: {} }
 
   const monter = async (sansPeriode = false, surchargeLots: object = {}) => {
     const { flushPromises, mount } = await import('@vue/test-utils')
@@ -80,13 +80,15 @@ describe('OngletPlanning', () => {
     const { default: EtatVide } = await import('~/components/socle/EtatVide.vue')
     const { default: Onglet } = await import('~/components/fiches/OngletPlanning.vue')
     const ecrire = vi.fn(async () => ({}))
-    const donneesDeps = sansPeriode ? { ...deps, noeuds: [{ ...deps.noeuds[0], dependDe: [dependance({ periodeCible: null })] }, deps.noeuds[1]] } : deps
-    vi.stubGlobal('useApi', () => ({ lire: async (c: string) => (c.endsWith('/lots') ? { ...lots, ...surchargeLots } : c === 'objets/INI-004' ? { objet: { dateSouhaitee: '2027-T1', dureeTrimestres: 2, lots: [] } } : donneesDeps), ecrire }))
+    // Voisin hors scénario : l'estimation vient du serveur, avec les dépendances (aucune lecture de l'objet voisin).
+    const donneesDeps = sansPeriode ? { ...deps, noeuds: [{ ...deps.noeuds[0], dependDe: [dependance({ periodeCible: null })] }, deps.noeuds[1]], periodesEstimees: { 'INI-004': { debut: '2027-T1', fin: '2027-T2' } } } : deps
+    const lire = vi.fn(async (c: string) => (c.endsWith('/lots') ? { ...lots, ...surchargeLots } : donneesDeps))
+    vi.stubGlobal('useApi', () => ({ lire, ecrire }))
     for (const [nom, f] of Object.entries({ computed, onMounted, ref, watch })) vi.stubGlobal(nom, f)
     const w = mount(Onglet, { props: { id: 'INI-001' }, global: { plugins: [creerI18n()], components: { Carte, Pill, EtatVide, IdLink }, stubs: { Chargement: true, Erreur: true, FormulaireDependance: true } } })
     await flushPromises()
     await flushPromises()
-    return { w, ecrire, flushPromises }
+    return { w, ecrire, flushPromises, lire }
   }
 
   it('dessine les lots en escalier, le projet lié et la lecture des dépendances', async () => {
@@ -112,11 +114,12 @@ describe('OngletPlanning', () => {
   })
 
   it('un projet lié hors scénario est placé par estimation (date souhaitée et durée), et relié au lot', async () => {
-    const { w } = await monter(true)
+    const { w, lire } = await monter(true)
     const externe = w.get('.bloc.externe')
     expect(externe.classes()).toContain('estimee')
     expect(w.text()).toContain('période estimée')
     expect(w.findAll('svg.liens path.tenue').length).toBeGreaterThan(0)
+    expect(lire).not.toHaveBeenCalledWith('objets/INI-004')
     w.unmount()
   })
 
@@ -190,18 +193,7 @@ describe('années du planning', () => {
 })
 
 describe('estimation et redimensionnement', () => {
-  it('lecture tolérante de l\'objet voisin : champ absent ou mal typé = inconnu', () => {
-    expect(lireBrutInitiative(undefined)).toEqual({ dateSouhaitee: null, dureeTrimestres: null, lots: [] })
-    const b = lireBrutInitiative({ dateSouhaitee: '2027-T2', dureeTrimestres: 2, lots: [{ id: 'INI-004-L1', titre: 'Un', dureeTrimestres: 1 }, { titre: 'sans id' }, 'x', { id: 'INI-004-L2', dureeTrimestres: 'deux' }] })
-    expect(b.dateSouhaitee).toBe('2027-T2')
-    expect(b.lots.map((l) => [l.id, l.dureeTrimestres])).toEqual([['INI-004-L1', 1], ['INI-004-L2', null]])
-  })
-
-  it('période estimée : un lot, l\'initiative entière, ou un seul bloc sans lot', () => {
-    const b = lireBrutInitiative({ dateSouhaitee: '2027-T1', dureeTrimestres: 2, lots: [{ id: 'INI-004-L1', dureeTrimestres: 1 }, { id: 'INI-004-L2', dureeTrimestres: null }] })
-    expect(periodeEstimee(b, 'INI-004-L2', '2026-12-01')).toEqual({ debut: '2027-T2', fin: '2027-T2' })
-    expect(periodeEstimee(b, 'INI-004', '2026-12-01')).toEqual({ debut: '2027-T1', fin: '2027-T2' })
-    expect(periodeEstimee(lireBrutInitiative({ dateSouhaitee: null, dureeTrimestres: 3 }), 'INI-009', '2026-12-01')).toEqual({ debut: '2026-T4', fin: '2027-T2' })
+  it('durée d\'une période en trimestres', () => {
     expect(dureeDePeriode({ debut: '2027-T2', fin: '2027-T3' })).toBe(2)
   })
 
@@ -232,7 +224,7 @@ describe('OngletPlanning : date de démarrage partagée et reste à découper', 
     const { default: Onglet } = await import('~/components/fiches/OngletPlanning.vue')
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 400, width: 800, height: 400, toJSON: () => ({}) }) as DOMRect)
     const ecrire = vi.fn(async () => ({}))
-    vi.stubGlobal('useApi', () => ({ lire: async (c: string) => (c.endsWith('/lots') ? lots : { initiative: 'INI-001', modifiable: true, noeuds: [] }), ecrire }))
+    vi.stubGlobal('useApi', () => ({ lire: async (c: string) => (c.endsWith('/lots') ? lots : { initiative: 'INI-001', modifiable: true, noeuds: [], periodesEstimees: {} }), ecrire }))
     for (const [nom, f] of Object.entries({ computed, onMounted, ref, watch })) vi.stubGlobal(nom, f)
     const w = mount(Onglet, { props: { id: 'INI-001' }, global: { plugins: [creerI18n()], components: { Carte, Pill, EtatVide, IdLink }, stubs: { Chargement: true, Erreur: true, FormulaireDependance: true } } })
     await flushPromises()
@@ -314,7 +306,7 @@ describe('OngletPlanning : projets liés hors de la période affichée', () => {
     const { default: Onglet } = await import('~/components/fiches/OngletPlanning.vue')
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 400, width: 800, height: 400, toJSON: () => ({}) }) as DOMRect)
     const lots = { initiative: 'INI-001', etape: 'en_instruction', modifiable: true, demarrage: '2024-T1', dureeTrimestres: 3, minimum: 3, reste: 0, lots: [lotApi('INI-001-L1', 3)], consolidation: {} }
-    const deps = { initiative: 'INI-001', modifiable: true, noeuds: [{ noeud: 'INI-001-L1', genre: 'lot', titre: 'L1', statut: 'a_planifier', requisPar: [], dependDe: [dep({ cibleInitiative: 'INI-004', periodeCible: { debut: '2026-T3', fin: '2026-T4' } })] }] }
+    const deps = { initiative: 'INI-001', modifiable: true, noeuds: [{ noeud: 'INI-001-L1', genre: 'lot', titre: 'L1', statut: 'a_planifier', requisPar: [], dependDe: [dep({ cibleInitiative: 'INI-004', periodeCible: { debut: '2026-T3', fin: '2026-T4' } })] }], periodesEstimees: {} }
     vi.stubGlobal('useApi', () => ({ lire: async (c: string) => (c.endsWith('/lots') ? lots : c.endsWith('/dependances') ? deps : { objet: {} }), ecrire }))
     for (const [nom, f] of Object.entries({ computed, onMounted, ref, watch })) vi.stubGlobal(nom, f)
     const w = mount(Onglet, { props: { id: 'INI-001' }, global: { plugins: [creerI18n()], components: { Carte, Pill, EtatVide, IdLink }, stubs: { Chargement: true, Erreur: true, FormulaireDependance: true } } })

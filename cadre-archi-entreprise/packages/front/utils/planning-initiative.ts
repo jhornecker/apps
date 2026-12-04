@@ -121,39 +121,6 @@ export const lignesExternes = (externes: readonly Externe[]): readonly { cle: st
   return [...vues.values()]
 }
 
-/** Ce que l'on lit d'une initiative voisine pour estimer sa période : sa date souhaitée, sa taille et ses lots dans l'ordre. */
-export type BrutInitiative = { dateSouhaitee: string | null; dureeTrimestres: number | null; lots: readonly LotEntree[] }
-
-const nombreOuNull = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 1 ? v : null)
-
-/** Lecture tolérante de l'objet reçu (`brut` de la fiche) : un champ absent ou d'un autre type vaut « inconnu », jamais une erreur. */
-export const lireBrutInitiative = (brut: unknown): BrutInitiative => {
-  const o = typeof brut === 'object' && brut !== null ? (brut as Record<string, unknown>) : {}
-  const lots = Array.isArray(o['lots']) ? (o['lots'] as unknown[]) : []
-  return {
-    dateSouhaitee: typeof o['dateSouhaitee'] === 'string' ? o['dateSouhaitee'] : null,
-    dureeTrimestres: nombreOuNull(o['dureeTrimestres']),
-    lots: lots.flatMap((l): LotEntree[] => {
-      const x = typeof l === 'object' && l !== null ? (l as Record<string, unknown>) : {}
-      return typeof x['id'] === 'string' ? [{ id: x['id'], titre: typeof x['titre'] === 'string' ? x['titre'] : x['id'], statut: typeof x['statut'] === 'string' ? x['statut'] : 'a_planifier', dureeTrimestres: nombreOuNull(x['dureeTrimestres']) }] : []
-    }),
-  }
-}
-
-/**
- * Période estimée d'un projet lié qui n'est dans aucun scénario : même règle que pour l'initiative affichée (date souhaitée, lots à la suite,
- * durées en trimestres). Pour un lot, la sienne ; pour l'initiative entière, son enveloppe ; sans lot, un seul bloc de la taille de l'initiative.
- */
-export const periodeEstimee = (brut: BrutInitiative, cle: string, aujourdhui: string): { debut: string; fin: string } | null => {
-  const depart = departPlanning(brut.dateSouhaitee, aujourdhui)
-  if (brut.lots.length === 0) return { debut: depart, fin: trimestreDepuisIndex(indexTrimestre(depart) + (brut.dureeTrimestres ?? DUREE_PAR_DEFAUT) - 1) }
-  const sequence = sequenceLots(brut.lots, depart)
-  const lot = sequence.find((l) => l.id === cle)
-  if (lot !== undefined) return { debut: lot.debut, fin: lot.fin }
-  const e = enveloppe(sequence)
-  return e === null ? null : { debut: e.debut, fin: e.fin }
-}
-
 /** Durée en trimestres d'une période (`debut` et `fin` inclus). */
 export const dureeDePeriode = (p: { debut: string; fin: string }): number => Math.max(1, indexTrimestre(p.fin) - indexTrimestre(p.debut) + 1)
 

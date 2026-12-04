@@ -20,7 +20,7 @@ const dep = (surcharge: Partial<DependanceApi> = {}): DependanceApi => ({
   periodeSource: { debut: '2027-T2', fin: '2027-T2' }, periodeCible: { debut: '2027-T2', fin: '2027-T3' }, sourcePortefeuille: 'digital', sourceOrigine: 'metier', ...surcharge,
 })
 const section = (surcharge: Partial<DependancesInitiativeApi> = {}): DependancesInitiativeApi => ({
-  initiative: 'INI-001', modifiable: true,
+  initiative: 'INI-001', modifiable: true, periodesEstimees: {},
   noeuds: [
     { noeud: 'INI-001', genre: 'initiative', titre: 'Portail', statut: 'en_cours', dependDe: [], requisPar: [dep({ id: 'INI-050>INI-001', source: 'INI-050', sourceInitiative: 'INI-050', sourceTitre: 'Reporting', cible: 'INI-001', cibleTitre: 'Portail', alerte: null, etat: 'tenue', ecartTrimestres: 0 })] },
     { noeud: 'INI-001-L1', genre: 'lot', titre: 'Souscription', statut: 'planifie', dependDe: [dep()], requisPar: [] },

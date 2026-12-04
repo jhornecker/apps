@@ -343,6 +343,7 @@ export const SortieDependancesInitiative = z.object({
   noeuds: z.array(z.object({
     noeud: z.string(), genre: z.enum(['lot', 'implicite', 'initiative']), titre: z.string(), statut: StatutLot, dependDe: z.array(DependanceVue), requisPar: z.array(DependanceVue),
   })),
+  periodesEstimees: z.record(z.string(), PeriodeSortie),
 })
 
 export const SortieDependancesNonTenues = z.object({ dependances: z.array(DependanceVue), rouges: z.number().int(), oranges: z.number().int(), classees: z.number().int() })

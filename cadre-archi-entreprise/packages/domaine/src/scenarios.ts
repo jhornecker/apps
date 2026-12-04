@@ -1,5 +1,5 @@
 import type { IniId, ScnId, DecisionId } from './id.ts'
-import { indexDe, periodeDe, trimestreDe, type Placement, type Trimestre } from './consolidation.ts'
+import { indexDe, periodeDe, trimestreDe, type Periode, type Placement, type Trimestre } from './consolidation.ts'
 import { statutLotImplicite, type LotInitiative } from './lots.ts'
 import type { CleLot, PlacementScenario, Scenario, StatutScenario } from './objets/scenario.ts'
 import { err, ok, type Result } from './result.ts'
@@ -190,3 +190,25 @@ export const lotDeInitiative = (lot: string, initiative: IniId): boolean => lot 
 
 /** ID de la référence migrée d'un portefeuille : `ma_dsi` → `SCN-MA-DSI-REF`. */
 export const idScenarioReference = (portefeuille: string): string => `SCN-${portefeuille.toUpperCase().replaceAll('_', '-')}-REF`
+
+/**
+ * Période estimée d'un projet qu'aucun scénario ne place : ses lots se suivent à partir de sa date souhaitée (à défaut le trimestre du
+ * jour), chacun pour sa durée (un trimestre sans taille). Pour un lot, la sienne ; pour l'initiative entière, son enveloppe ; sans lot,
+ * un seul bloc de la taille de l'initiative. Même règle que `placementsSouhaites`, appliquée sans scénario : indicative, jamais un engagement.
+ */
+export const periodeEstimee = (ini: Pick<InitiativeScenario, 'dateSouhaitee' | 'dureeTrimestres' | 'lots'>, cle: string, aujourdhui: DateIso): Periode | null => {
+  const depart = ini.dateSouhaitee !== null && DateSouhaitee.safeParse(ini.dateSouhaitee).success ? indexDe(ini.dateSouhaitee as Trimestre) : indexDe(trimestreDeDate(aujourdhui))
+  if (ini.lots.length === 0) return { debut: trimestreDe(depart), fin: trimestreDe(depart + (ini.dureeTrimestres ?? DUREE_PAR_DEFAUT) - 1) }
+  let courant = depart
+  const sequence = ini.lots.map((l) => {
+    const duree = l.dureeTrimestres ?? DUREE_PAR_DEFAUT
+    const p = { id: l.id as string, debut: courant, fin: courant + duree - 1 }
+    courant += duree
+    return p
+  })
+  const lot = sequence.find((l) => l.id === cle)
+  if (lot !== undefined) return { debut: trimestreDe(lot.debut), fin: trimestreDe(lot.fin) }
+  const premier = sequence[0]
+  const dernier = sequence.at(-1)
+  return premier === undefined || dernier === undefined ? null : { debut: trimestreDe(premier.debut), fin: trimestreDe(dernier.fin) }
+}
