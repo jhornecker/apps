@@ -106,6 +106,7 @@ definirEcran({ titre: t('portefeuilles.page.titre') })
           :lignes="parametrage.portefeuilles"
           cle-ligne="code"
           lisible
+          deborde
         >
           <template #cell-code="{ ligne }">
             <code>{{ ligne['code'] }}</code>

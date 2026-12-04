@@ -34,6 +34,8 @@ const props = defineProps<{
   compact?: boolean
   /** Liste de consultation : cellules aérées (0,85 rem), sans filet d'accent au survol de la ligne. */
   lisible?: boolean
+  /** Tableau plus large que son conteneur : il le déborde au lieu d'y défiler, comme le tableau natif qu'il remplace (rendu inchangé de la liste des lots, de la lecture du planning et des portefeuilles). */
+  deborde?: boolean
   /** Classe ajoutée à une ligne (ligne de total, ligne secondaire…). */
   classeLigne?: (ligne: Ligne) => string | undefined
   /** Cellule qui s'étend sur les suivantes (`colspan`) : nombre de colonnes couvertes par la cellule de cette colonne, 1 par défaut. */
@@ -93,7 +95,7 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
 <template>
   <div
     class="tableau"
-    :class="{ dense, lisible, compact }"
+    :class="{ dense, lisible, compact, deborde }"
   >
     <label
       v-if="filtrable"
@@ -183,6 +185,7 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
 <style scoped>
 /* Écran étroit : un tableau plus large que son conteneur défile dans la carte au lieu de la déborder. */
 .tableau { overflow-x: auto; }
+.tableau.deborde { overflow-x: visible; }
 .filtre {
   display: block;
   margin-bottom: 0.75rem;

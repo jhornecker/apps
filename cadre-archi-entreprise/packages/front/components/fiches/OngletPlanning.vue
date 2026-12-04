@@ -834,6 +834,7 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
         :lignes="tableau"
         cle-ligne="cle"
         lisible
+        deborde
       >
         <template #cell-sens="{ ligne }">
           <strong>{{ t(`planning.sens.${ligneTableau(ligne).sens}`) }}</strong>

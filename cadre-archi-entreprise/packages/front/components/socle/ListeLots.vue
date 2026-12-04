@@ -49,6 +49,7 @@ onMounted(charger)
       :lignes="lots"
       cle-ligne="id"
       lisible
+      deborde
     >
       <template #cell-id="{ ligne }">
         <a :href="`${lienFiche(ligne['parent'] as string)}`">{{ ligne['id'] }}</a>
