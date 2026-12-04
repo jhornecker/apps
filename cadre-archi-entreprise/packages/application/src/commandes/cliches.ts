@@ -1,4 +1,4 @@
-import { Cliche, CmpId, construireCliche, err, ok, SelectionPortefeuille, type ClicheId, type Result } from '@cadre/domaine'
+import { Cliche, CmpId, construireCliche, err, ok, SelectionPortefeuille, type BudgetCliche, type ClicheId, type NatureCliche, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { calculerRoadmap, type DepsCompositions } from '../requetes/compositions.ts'
 import type { DepotDocumentsFiges } from '../ports/depot-documents-figes.ts'
@@ -36,15 +36,37 @@ export const creerCliche =
     if (!depot.ok) return depot
     const lu = Entree.safeParse(entree)
     if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? '', lu.error.issues[0]?.path[0] === 'motif' ? 'motif_requis' : 'valeur_invalide'))
-    return enEcriture(async () => {
-      const calcul = await calculerRoadmap(deps, { selection: lu.data.selection, composition: lu.data.composition })
-      if (!calcul.ok) return calcul
-      const date = deps.horloge.aujourdhui()
-      const id = prochainIdFige('CLI', date.slice(0, 4), await depot.valeur.lister()) as ClicheId
-      const cliche = construireCliche({ id, date, auteur: acces.valeur.id, motif: lu.data.motif, roadmap: calcul.valeur.vue, initiatives: calcul.valeur.initiatives })
-      const valide = Cliche.safeParse(cliche)
-      if (!valide.success) return err(validation(valide.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
-      const ajoute = await depot.valeur.ajouter(valide.data)
-      return ajoute.ok ? ok(ajoute.valeur) : ajoute
-    })
+    return enEcriture(() => figer(deps, depot.valeur, { motif: lu.data.motif, auteur: acces.valeur.id, selection: lu.data.selection, composition: lu.data.composition }))
   }
+
+/** Contenu budget d'un snapshot de campagne (UX-E04-F04) : sa nature, l'éventuel snapshot restauré et la photo. */
+export type BudgetAFiger = { readonly nature: NatureCliche; readonly officiel: boolean; readonly restaure: ClicheId | null; readonly budget: BudgetCliche }
+
+export type EntreeFiger = {
+  readonly motif: string
+  readonly auteur: string
+  readonly selection?: readonly SelectionPortefeuille[] | undefined
+  readonly composition?: string | undefined
+  readonly budget?: BudgetAFiger | undefined
+}
+
+/**
+ * Fige la roadmap (composition par défaut, sélection ou composition enregistrée) et, si `budget` est fourni, la photo de la campagne :
+ * `CLI-AAAA-NN`, horodaté, écrit une fois. **À appeler sous le verrou d'écriture de l'appelant** (`enEcriture` n'est pas réentrant).
+ * Interne : `creerCliche` l'appelle sans budget, les snapshots avec.
+ */
+export const figer = async (deps: DepsCliches, depot: DepotDocumentsFiges<Cliche>, entree: EntreeFiger): Promise<Result<Cliche, ErreurCommande>> => {
+  const calcul = await calculerRoadmap(deps, { selection: entree.selection, composition: entree.composition })
+  if (!calcul.ok) return calcul
+  const date = deps.horloge.aujourdhui()
+  const id = prochainIdFige('CLI', date.slice(0, 4), await depot.lister()) as ClicheId
+  const cliche = construireCliche({
+    id, date, auteur: entree.auteur, motif: entree.motif, roadmap: calcul.valeur.vue, initiatives: calcul.valeur.initiatives,
+    horodatage: deps.horloge.maintenant(),
+    ...(entree.budget === undefined ? {} : { nature: entree.budget.nature, officiel: entree.budget.officiel, restaure: entree.budget.restaure, budget: entree.budget.budget }),
+  })
+  const valide = Cliche.safeParse(cliche)
+  if (!valide.success) return err(validation(valide.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
+  const ajoute = await depot.ajouter(valide.data)
+  return ajoute.ok ? ok(ajoute.valeur) : ajoute
+}

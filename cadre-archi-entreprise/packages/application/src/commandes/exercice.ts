@@ -1,8 +1,12 @@
 import {
-  AnneeExercice, CodeParametre, DebutExercice, err, Etp, ExerciceId, idExercice, MontantEuros, ok, Pourcentage, Tj, FONCTIONS_TRANSVERSES_PAR_DEFAUT,
+  AnneeExercice, CodeParametre, photographierBudget, DebutExercice, err, Etp, ExerciceId, idExercice, MontantEuros, ok, Pourcentage, Tj, FONCTIONS_TRANSVERSES_PAR_DEFAUT,
   type Exercice, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
+import type { Journal } from '../ports/journal.ts'
+import { calculerLignes } from '../requetes/budget-initiative.ts'
+import type { DepsCliches } from './cliches.ts'
+import { figer } from './cliches.ts'
 import { exigerBudget } from '../extensions.ts'
 import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -14,7 +18,8 @@ import { empreinteObjet } from './empreinte.ts'
 // de l'objet (transferts d'enveloppe compris : saisie directe, aucun écran ni commande dédiés, décision du porteur V1-15). Rien ne
 // bloque une saisie sur le fond : les écarts (enveloppes > disponible…) sont des alertes de lecture.
 
-export type DepsExercice = DepsEcriture & { portefeuilles?: LecteurParametragePortefeuilles | undefined }
+/** `cliches` (et `compositions`) : sans eux, l'exercice est créé sans snapshot d'ouverture. `journalTechnique` : trace l'échec de ce snapshot. */
+export type DepsExercice = DepsEcriture & { portefeuilles?: LecteurParametragePortefeuilles | undefined; cliches?: DepsCliches['cliches']; compositions?: DepsCliches['compositions']; journalTechnique?: Journal | undefined }
 
 const Empreinte = z.string().min(1).max(64).optional()
 const Jours = z.number().int().min(1).max(366)
@@ -119,7 +124,20 @@ export const creerExercice =
         acces.valeur.id,
       ),
     )
-    return ecrit.ok ? ok(ecrit.valeur as Exercice) : ecrit
+    if (!ecrit.ok) return ecrit
+    const exercice = ecrit.valeur as Exercice
+    // Snapshot d'ouverture, officiel (A4-1) : un échec est journalisé, l'exercice reste créé.
+    if (deps.cliches !== undefined) {
+      const depotCliches = deps.cliches
+      const ouverture = await enEcriture(async () =>
+        figer(deps, depotCliches, {
+          motif: exercice.titre, auteur: acces.valeur.id,
+          budget: { nature: 'ouverture_exercice', officiel: true, restaure: null, budget: photographierBudget(exercice, await calculerLignes(deps, exercice)) },
+        }),
+      )
+      if (!ouverture.ok) deps.journalTechnique?.ecrire('avertissement', 'snapshot_ouverture_echec', { exercice: exercice.id, code: ouverture.erreur.code })
+    }
+    return ok(exercice)
   }
 
 /** Enveloppe, frais, run existant (global), TJ, jours productifs, accompagnement, lissage, début de l'exercice. Absent : inchangé ; `null` : effacé. */

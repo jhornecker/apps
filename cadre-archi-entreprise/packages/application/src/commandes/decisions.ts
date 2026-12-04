@@ -59,6 +59,8 @@ export const redigerBrouillonDecision =
     const typeDecision = entree.typeDecision ?? 'adr'
     const permis = typeDecisionPermis(deps, typeDecision)
     if (!permis.ok) return permis
+    // Le type `arbitrage_budgetaire` n'est créé que par `acterSnapshot` (V4-11).
+    if (typeDecision === 'arbitrage_budgetaire') return err(validation('typeDecision', 'type_reserve'))
     const liens: Lien[] = []
     if (entree.initiative !== undefined) {
       // Un ADR bloquant non tranché ne peut viser une initiative déjà décidée (même règle que `gererLien`).

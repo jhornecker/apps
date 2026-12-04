@@ -123,6 +123,14 @@ export const PERMISSIONS = {
   definirDemarrage: ARCHITECTE_PORTEUR,
   definirTransversesInitiative: ARCHITECTE_PORTEUR,
   definirStatutBudget: ARCHITECTE_DECIDEUR,
+  // Snapshots de la campagne (UX-E04-F04) : lecture ouverte ; prendre, restaurer et acter pour tout rôle sauf lecteur (décision du porteur : pas de droits fins)
+  prendreSnapshot: SAUF_LECTEUR,
+  restaurerSnapshot: SAUF_LECTEUR,
+  acterSnapshot: SAUF_LECTEUR,
+  listerSnapshots: TOUS,
+  comparerSnapshot: TOUS,
+  preparerRestauration: TOUS,
+  listerArbitragesBudgetaires: TOUS,
   // Export et import xlsx de la campagne budgétaire (L5-E01-F05) : l'export est une lecture ; l'import (aperçu des écarts puis application) est réservé à l'architecte
   exporterCapacite: TOUS,
   previsualiserImportCapacite: ARCHITECTE,
