@@ -14,6 +14,7 @@ import PageBudget from '~/pages/budget.vue'
 import {
   corpsSaisie, eurosVersK, formaterK, formaterMontant, formaterMontantK, formaterNombre, kVersEuros, lireTrimestre, trimestresDemarrage, type Formateur,
 } from '~/utils/budget'
+import { fixerMode } from '../cookies'
 import { exercice2027, FICHE_INI, LIBELLES_PORTEFEUILLES, montantsIni012, RESUME_EXERCICE } from './budget-fixtures'
 
 const i18n = creerI18n()
@@ -56,8 +57,11 @@ describe('Cartouche : l\'unité est séparée de la valeur', () => {
   })
 })
 
-const monterExercice = (avecCapacite: boolean, modifiable: boolean) =>
-  monter(ParametresExercice, { lecture: exercice2027({ capacite: avecCapacite, modifiable }), modifiable, libelle: (c: string) => LIBELLES_PORTEFEUILLES[c] ?? c, avecCapacite })
+/** Les paramètres de l'exercice se saisissent en mode édition : ces tests le règlent (le mode lecture a ses propres tests, `mode-edition.test.ts`). */
+const monterExercice = (avecCapacite: boolean, modifiable: boolean) => {
+  fixerMode('edition')
+  return monter(ParametresExercice, { lecture: exercice2027({ capacite: avecCapacite, modifiable }), modifiable, libelle: (c: string) => LIBELLES_PORTEFEUILLES[c] ?? c, avecCapacite })
+}
 
 describe('Paramètres de l\'exercice (maquette 30)', () => {
   it('cartouche conforme au seed : 7,2 M€, 4,1 M€, 895 k€, 2,21 M€ et 22 ETP', () => {
@@ -201,8 +205,9 @@ describe('Onglet Budget de l\'initiative (maquette 31) : composants', () => {
 })
 
 /** API fictive : lectures d'un exercice 2027 et d'INI-012 conformes au seed, écritures enregistrées. */
-const installerApi = (opts: { capacite?: boolean; budgetActif?: boolean; modifiable?: boolean; droits?: { chiffrer: boolean; statuer: boolean }; chiffree?: boolean } = {}) => {
+const installerApi = (opts: { mode?: 'lecture' | 'edition'; capacite?: boolean; budgetActif?: boolean; modifiable?: boolean; droits?: { chiffrer: boolean; statuer: boolean }; chiffree?: boolean } = {}) => {
   const capacite = opts.capacite ?? true
+  fixerMode(opts.mode ?? 'edition')
   const lire = vi.fn(async (chemin: string): Promise<unknown> => {
     if (chemin === 'budget/exercices') return [RESUME_EXERCICE]
     if (chemin.startsWith('budget/exercices/')) return exercice2027({ capacite, modifiable: opts.modifiable ?? true })
@@ -315,6 +320,8 @@ describe('Fiche initiative : en-tête et onglet Budget avec les chiffres du seed
     expect(texte(w.get('[data-testid="accompagnement"]'))).toBe('24 12')
     expect(texte(w.get('[data-testid="capex-opex"]'))).toBe('624 · 40')
     expect(texte(w.get('[data-testid="capex-opex-exercice"]'))).toBe('312 · 20')
+    expect(texte(w.get('[data-testid="interne-externe"]'))).toBe('504 · 160')
+    expect(texte(w.get('[data-testid="interne-externe-exercice"]'))).toBe('252 · 80')
     expect(texte(w.get('[data-testid="charge-transverse-note"]'))).toContain('664 k€')
     expect(w.findAll('[data-trimestre]')).toHaveLength(8)
     expect(texte(w.get('[data-testid="charge-euros"]'))).toBe('480 + 24 = 504 k€')

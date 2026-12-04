@@ -65,7 +65,8 @@
     "modifier_tache": "Modifier la tâche",
     "abandonner_tache": "Abandonner la tâche",
     "lier_accepte": "Ajouter une non-conformité acceptée",
-    "creer_capacite": "Nouvelle capacité"
+    "creer_capacite": "Nouvelle capacité",
+    "prendre_snapshot": "Prendre un snapshot"
   },
   "champ": {
     "vers": "Nouvelle étape",
@@ -203,6 +204,9 @@
     "lier_accepte": {
       "lien_cible": "Non-conformité acceptée",
       "lien_dateRevue": "Date de revue de la dérogation"
+    },
+    "prendre_snapshot": {
+      "nom": "Nom du snapshot"
     }
   },
   "lien": {

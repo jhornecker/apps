@@ -156,7 +156,10 @@ const k = (v: number): string => formaterK(v)
           {{ t('budget.initiative.dont_interne_externe') }}
         </dt>
         <dd class="aide">
-          {{ k(complements.chargeInterne.euros) }} · {{ k(comp().externe) }}
+          <span data-testid="interne-externe">{{ k(complements.chargeInterne.euros) }} · {{ k(comp().externe) }}</span>{{ ' ' }}<span
+            class="aide"
+            data-testid="interne-externe-exercice"
+          >{{ k(montants.compositionExercice.chargeInterneEuros) }} · {{ k(montants.compositionExercice.externe) }}</span>
         </dd>
       </dl>
       <p class="aide note">
@@ -174,7 +177,7 @@ const k = (v: number): string => formaterK(v)
 .calcul { margin-top: 0.75rem; }
 dl { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem 1rem; margin: 0; padding: 0.8rem 1rem; background: var(--surface-douce); border-radius: var(--rayon); font-variant-numeric: tabular-nums; }
 dt, dd { margin: 0; }
-dd [data-testid="capex-opex-exercice"] { margin-left: 0.6rem; opacity: 0.8; }
+dd [data-testid="capex-opex-exercice"], dd [data-testid="interne-externe-exercice"] { margin-left: 0.6rem; opacity: 0.8; }
 dd { text-align: right; }
 .total { font-weight: 700; border-top: 1px solid var(--bordure); padding-top: 0.4rem; }
 .note { margin: 0.75rem 0 0; }

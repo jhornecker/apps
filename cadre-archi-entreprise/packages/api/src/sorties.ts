@@ -1,6 +1,6 @@
 import type { VuePlanification, CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version } from '@cadre/application'
 import { SENS_DEPENDANCE } from '@cadre/application'
-import { CODES_ALERTE_CAPACITE, CODES_ALERTE_TRANSVERSE, NIVEAUX_OCCUPATION, EquipeTransverse, ETATS_VERDICT, MoisAnnee, ParametresCaf, TYPES_PROPOSITION, Confiance, TailleMacro, ALERTES_CLASSEMENT, ALERTES_PRIORISATION, NATURES_CHANGEMENT, Priorite, Wsjf, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille, ClicheId, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, CODES_INSIGHT, ETATS_CORRESPONDANCE, PieceJointe } from '@cadre/domaine'
+import { CODES_ALERTE_CAPACITE, CODES_ALERTE_TRANSVERSE, NIVEAUX_OCCUPATION, EquipeTransverse, ETATS_VERDICT, MoisAnnee, ParametresCaf, TYPES_PROPOSITION, Confiance, TailleMacro, ALERTES_CLASSEMENT, ALERTES_PRIORISATION, NATURES_CHANGEMENT, Priorite, Wsjf, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NatureCliche, ExerciceId, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille, ClicheId, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, CODES_INSIGHT, ETATS_CORRESPONDANCE, PieceJointe } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -102,7 +102,11 @@ export const SortieDecisionsEnAttente = z.array(z.object({
 })) satisfies z.ZodType<readonly GroupeDecisionsEnAttente[]>
 
 /** Historique d'un objet : versions enregistrées, de la plus ancienne à la plus récente (ordre du dépôt ; l'affichage inverse). */
-export const SortieVersions = z.array(z.object({ id: ObjetId, ref: z.string(), date: z.string(), auteur: z.string(), horsApplication: z.boolean() })) satisfies z.ZodType<readonly Version[]>
+export const SortieHistoriqueObjet = z.array(z.object({
+  instant: z.string(), auteur: z.string(), horsApplication: z.boolean(), note: NoteModification.nullable(), changements: z.array(ChangementChamp), corpsModifie: z.boolean(),
+}))
+
+export const SortieVersions = z.array(z.object({ id: ObjetId, ref: z.string(), date: z.string(), auteur: z.string(), horsApplication: z.boolean(), note: NoteModification.nullable() })) satisfies z.ZodType<readonly Version[]>
 
 export const SortiePortefeuilles = z.object({
   origines: z.array(CodeParametre),
@@ -273,7 +277,11 @@ export const SortieComposition = z.object({ id: CmpId, titre: z.string(), auteur
 
 // --- Clichés et comparaison (L4-E08-F03) -------------------------------------------------------------------------------------
 export { Cliche as SortieCliche } from '@cadre/domaine'
-const ResumeClicheSortie = z.object({ id: ClicheId, date: DateIso, auteur: z.string(), motif: z.string(), etat: z.enum(ETATS_ROADMAP) })
+const ResumeClicheSortie = z.object({
+  id: ClicheId, date: DateIso, auteur: z.string(), motif: z.string(), etat: z.enum(ETATS_ROADMAP),
+  horodatage: z.string().nullable(), nature: NatureCliche, officiel: z.boolean(), exercice: ExerciceId.nullable(),
+  acte: z.object({ decision: DecisionId, titre: z.string() }).nullable(),
+})
 export const SortieCliches = z.array(ResumeClicheSortie)
 const PlacementComparaison = z.object({ portefeuille: z.string(), debut: Trimestre, duree: z.number().int(), fin: Trimestre })
 export const SortieComparaison = z.object({

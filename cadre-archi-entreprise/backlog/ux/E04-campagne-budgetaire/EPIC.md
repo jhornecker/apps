@@ -55,8 +55,8 @@ Snapshot (= cliché) : enveloppes, montants, priorités d'un instant ; nommé ; 
 | --- | --- | --- | --- |
 | UX-E04-F01 | Exercice et paramètres (enveloppes, charges fixes, TJ, capacités, transverses) | § 2 | à faire |
 | UX-E04-F02 | Modèle de montants : sous-enveloppes, coût total, run, phasage, part de l'exercice, report | § 3, § 9 | à faire |
-| UX-E04-F03 | Mode édition et historique par objet | § 6 | à faire |
-| UX-E04-F04 | Snapshots : prendre, comparer, restaurer, acter en décision | § 6 | à faire |
+| UX-E04-F03 | Mode édition et historique par objet | § 6 | fait (lot L2) |
+| UX-E04-F04 | Snapshots : prendre, comparer, restaurer, acter en décision | § 6 | fait (lot L2), purge des snapshots non implémentée |
 | UX-E04-F05 | Grille d'arbitrage : colonnes, deux affichages, ordre, cumul et flottaison, sélection multiple, alertes | § 4 | à faire |
 | UX-E04-F06 | Étaler et réduire | § 4.3, § 4.4 | à faire |
 | UX-E04-F07 | Fiche initiative commune : Arbitrer, Détail, Réduire | § 5 | à faire |

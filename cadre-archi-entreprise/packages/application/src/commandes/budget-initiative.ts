@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { exigerBudget } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Action } from '../securite/permissions.ts'
-import { charger, ecrireObjet, enEcriture, preparer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { charger, ecrireObjet, enEcriture, noteAction, preparer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { empreinteObjet } from './empreinte.ts'
 import { roleSurObjet } from './modifier-objet.ts'
 import { synchroniserInitiative } from './scenarios-sync.ts'
@@ -59,7 +59,7 @@ const modifierInitiative = (
     if (!modifiee.ok) return modifiee
     const prepare = await preparer(deps, modifiee.valeur, utilisateur.id)
     if (!prepare.ok) return prepare
-    const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id)
+    const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id, noteAction(action))
     if (!ecrit.ok) return ecrit
     const ecrite = ecrit.valeur as Initiative
     if (apres !== undefined) await apres(lue.valeur, ecrite, utilisateur.id)

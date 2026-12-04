@@ -17,18 +17,23 @@ export const TYPES_DECISION_ARCHITECTURE: readonly TypeDecision[] = ['adr']
 /** Types d'instance qui n'existent qu'avec l'extension Architecture (RG-DEC-02). */
 export const TYPES_INSTANCE_ARCHITECTURE: readonly TypeInstance[] = ['revue_architecture']
 
-const TOUS_TYPES_DECISION: readonly TypeDecision[] = ['priorisation', 'arbitrage', 'derogation', 'planification', 'porte', 'avis_architecture', 'adr']
+/** Types de décision qui n'existent qu'avec l'extension Budget (UX-E04-F04) : créés par `acterSnapshot` seulement. */
+export const TYPES_DECISION_BUDGET: readonly TypeDecision[] = ['arbitrage_budgetaire']
+
+const TOUS_TYPES_DECISION: readonly TypeDecision[] = ['priorisation', 'arbitrage', 'derogation', 'planification', 'porte', 'avis_architecture', 'adr', 'arbitrage_budgetaire']
 const TOUS_TYPES_INSTANCE: readonly TypeInstance[] = ['comite_portefeuille', 'comite_dsi', 'revue_architecture']
 
 export const typesDecisionDisponibles = (extensions: readonly Extension[]): readonly TypeDecision[] =>
-  extensions.includes('architecture') ? TOUS_TYPES_DECISION : TOUS_TYPES_DECISION.filter((t) => !TYPES_DECISION_ARCHITECTURE.includes(t))
+  TOUS_TYPES_DECISION.filter((t) =>
+    (extensions.includes('architecture') || !TYPES_DECISION_ARCHITECTURE.includes(t)) && (extensions.includes('budget') || !TYPES_DECISION_BUDGET.includes(t)))
 
 export const typesInstanceDisponibles = (extensions: readonly Extension[]): readonly TypeInstance[] =>
   extensions.includes('architecture') ? TOUS_TYPES_INSTANCE : TOUS_TYPES_INSTANCE.filter((t) => !TYPES_INSTANCE_ARCHITECTURE.includes(t))
 
-/** L'objet est-il visible avec ces extensions ? Les décisions `adr`, les instances `revue_architecture` et l'exercice (extension Budget) en dépendent. */
+/** L'objet est-il visible avec ces extensions ? Les décisions `adr` et `arbitrage_budgetaire`, les instances `revue_architecture` et l'exercice (extension Budget) en dépendent. */
 export const objetVisible = (objet: { readonly type: string; readonly typeDecision?: string; readonly typeInstance?: string }, extensions: readonly Extension[]): boolean => {
   if (objet.type === 'exercice') return extensions.includes('budget')
+  if (objet.type === 'decision' && objet.typeDecision !== undefined && !extensions.includes('budget') && (TYPES_DECISION_BUDGET as readonly string[]).includes(objet.typeDecision)) return false
   if (extensions.includes('architecture')) return true
   if (objet.type === 'decision') return objet.typeDecision === undefined || !(TYPES_DECISION_ARCHITECTURE as readonly string[]).includes(objet.typeDecision)
   if (objet.type === 'instance') return objet.typeInstance === undefined || !(TYPES_INSTANCE_ARCHITECTURE as readonly string[]).includes(objet.typeInstance)
@@ -45,6 +50,7 @@ export const instanceParDefaut = (type: TypeDecision): TypeInstance => {
     case 'arbitrage':
     case 'derogation':
     case 'planification':
+    case 'arbitrage_budgetaire':
       return 'comite_portefeuille'
     case 'porte':
       return 'comite_dsi'

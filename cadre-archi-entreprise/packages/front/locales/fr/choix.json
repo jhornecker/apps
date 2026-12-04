@@ -87,7 +87,8 @@
     "planification": "Planification",
     "porte": "Porte",
     "avis_architecture": "Avis d'architecture",
-    "adr": "ADR (décision d'architecture)"
+    "adr": "ADR (décision d'architecture)",
+    "arbitrage_budgetaire": "Arbitrage budgétaire"
   },
   "type_instance": {
     "comite_portefeuille": "Comité de portefeuille",

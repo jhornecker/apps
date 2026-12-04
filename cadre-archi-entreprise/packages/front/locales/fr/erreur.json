@@ -31,6 +31,11 @@
   "fichier_invalide": "Le fichier de l'objet est illisible.",
   "notification_indisponible": "Le service de mail est indisponible. Réessayez plus tard.",
   "notification_refusee": "Le service de mail a refusé le message.",
+  "snapshot_sans_budget": "Ce cliché ne contient pas de budget : il ne se restaure ni ne s'acte.",
+  "snapshot_officiel_non_restaurable": "Le snapshot officiel d'ouverture ne se restaure pas : il se compare.",
+  "snapshot_non_actable": "Seul un snapshot de travail se met en décision.",
+  "snapshot_deja_acte": "Ce snapshot est déjà acté en décision.",
+  "restauration_partielle": "La restauration s'est arrêtée en cours de route : un snapshot automatique permet de revenir.",
   "detail": {
     "copie_sans_source": "Choisissez le scénario à copier.",
     "copie_non_attendue": "Un scénario à copier ne se choisit que pour une copie.",

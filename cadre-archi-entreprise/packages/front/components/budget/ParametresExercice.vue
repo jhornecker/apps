@@ -8,14 +8,20 @@ import FonctionsTransverses from '~/components/budget/FonctionsTransverses.vue'
 import LissageAccompagnement from '~/components/budget/LissageAccompagnement.vue'
 import Cartouche, { type ChiffreCartouche } from '~/components/socle/Cartouche.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
+import { useModeEdition } from '~/composables/useModeEdition'
 import { type LectureExerciceApi } from '~/utils/budget'
 
 /**
  * Onglet « Paramètres » de l'exercice (maquette 30) : le cartouche des cinq chiffres, puis l'enveloppe et les charges fixes, les
  * enveloppes par portefeuille, la capacité interne (extension Capacité), les fonctions transverses, le lissage et l'accompagnement.
  * Présentation seule : les chiffres viennent de `GET /budget/exercices/:id`, les saisies remontent par `saisir` (commande, champs).
+ * Une saisie n'est proposée que si le serveur l'annonce (`modifiable`) **et** que la campagne est en mode édition (masque d'affichage) :
+ * en lecture, les valeurs s'affichent sans champ et aucune commande n'est émise.
  */
 const props = defineProps<{ lecture: LectureExerciceApi; modifiable: boolean; libelle: (code: string) => string; avecCapacite: boolean }>()
+const { edition } = useModeEdition()
+/** Droit annoncé par le serveur et mode édition : le mode ne fait que masquer, il n'ajoute aucun droit. */
+const saisissable = computed(() => props.modifiable && edition.value)
 const emit = defineEmits<{ saisir: [commande: string, champs: Record<string, unknown>]; change: [] }>()
 const { t } = useI18n()
 const { formaterMontant, formaterNombre } = useFormatBudget()
@@ -60,12 +66,12 @@ const chiffres = computed<readonly ChiffreCartouche[]>(() => {
     <div class="deuxcol">
       <EnveloppeChargesFixes
         :lecture="lecture"
-        :modifiable="modifiable"
+        :modifiable="saisissable"
         @saisir="(c, ch) => emit('saisir', c, ch)"
       />
       <EnveloppesPortefeuilles
         :lecture="lecture"
-        :modifiable="modifiable"
+        :modifiable="saisissable"
         :libelle="libelle"
         @saisir="(c, ch) => emit('saisir', c, ch)"
       />
@@ -73,21 +79,21 @@ const chiffres = computed<readonly ChiffreCartouche[]>(() => {
     <CapaciteInterne
       v-if="avecCapacite"
       :lecture="lecture"
-      :modifiable="modifiable"
+      :modifiable="saisissable"
       :libelle="libelle"
       @saisir="(c, ch) => emit('saisir', c, ch)"
     />
     <div class="deuxcol">
       <FonctionsTransverses
         :lecture="lecture"
-        :modifiable="modifiable"
+        :modifiable="saisissable"
         :avec-etp="avecCapacite"
         @saisir="(c, ch) => emit('saisir', c, ch)"
         @change="emit('change')"
       />
       <LissageAccompagnement
         :lecture="lecture"
-        :modifiable="modifiable"
+        :modifiable="saisissable"
         :libelle="libelle"
         @saisir="(c, ch) => emit('saisir', c, ch)"
       />

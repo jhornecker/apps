@@ -49,6 +49,21 @@ export const contratDepotObjets = (nom: string, creer: FabriqueDepot): void => {
       expect(ancienne.ok && ancienne.valeur.titre).toBe('Premier titre')
     })
 
+    it('range la note d\'une écriture avec la version qu\'elle remplace ; sans note, note nulle', async () => {
+      await depot.ecrire(gap('Premier titre'), 'a.durand', { action: 'creerGap', motif: null, snapshot: null })
+      expect(await depot.versions(gap().id)).toEqual([])
+      horloge.avancer()
+      await depot.ecrire(gap('Second titre'), 'b.martin', { action: 'definirPriorite', motif: 'Réduction décidée', snapshot: 'CLI-2027-03' as never })
+      horloge.avancer()
+      await depot.ecrire(gap('Troisième titre'), 'b.martin')
+      const versions = await depot.versions(gap().id)
+      expect(versions).toHaveLength(2)
+      expect(versions[0]).toMatchObject({ auteur: 'b.martin', note: { action: 'definirPriorite', motif: 'Réduction décidée', snapshot: 'CLI-2027-03' } })
+      expect(versions[1]).toMatchObject({ auteur: 'b.martin', note: null })
+      const ancienne = await depot.lireVersion(gap().id, versions[0]?.ref ?? '')
+      expect(ancienne.ok && ancienne.valeur.titre).toBe('Premier titre')
+    })
+
     it('chaque version a une référence unique, même à l\'instant identique', async () => {
       await depot.ecrire(gap('A'), 'a.durand')
       await depot.ecrire(gap('B'), 'a.durand')

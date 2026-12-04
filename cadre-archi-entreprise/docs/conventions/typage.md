@@ -28,6 +28,7 @@ export const AppId = id('APP', /^APP-\d{3,}$/)
 export const RevId = id('REV', /^REV-\d{4}-\d{2}$/)
 export const NcId  = id('NC', /^NC-\d{3,}$/)
 export const ScnId = id('SCN', /^SCN-(?:\d{3,}|[A-Z0-9]{1,40}(?:-[A-Z0-9]{1,40}){0,20})$/)   // SCN-001 ou SCN-DIG-B (ADR projet scénarios)
+export const ClicheId = z.string().regex(/^CLI-\d{4}-\d{2,}$/).brand<'CLI'>()   // UX-E04-F04 : défini dans id.ts, réexporté par cliches.ts
 export type IniId = z.infer<typeof IniId>
 ```
 
@@ -39,6 +40,10 @@ Le compilateur refuse de passer un `DecisionId` là où un `IniId` est attendu. 
 - Exemple : `capacite.niveau` vaut `zone | quartier | ilot | capacite_metier` (ADR projet `ADR-PROJET-niveaux-capacites-pos.md`), libellés « Zone fonctionnelle », « Quartier », « Îlot », « Capacité métier » dans `locales/fr`. `capacite.parent` est nullable : hors zone, l'absence de parent désigne une orpheline (état dérivé, `docs/adr/ADR-PROJET-capacites-orphelines.md`).
 - Jamais de libellé dans le domaine : les libellés sont dans les fichiers de langue (`statut.decision.soumise`).
 - Pas d'`enum` TypeScript.
+
+## Types de décision
+
+`decision.type` : `adr`, `arbitrage_budgetaire`, … `arbitrage_budgetaire` est **réservé à l'extension Budget** et n'est créé que par la commande `acterSnapshot` (`redigerBrouillonDecision` le refuse, `type_reserve`). La décision porte `arbitrage_budgetaire` (`{ exercice, snapshot, depuis, comparaison }`), le différentiel depuis le snapshot de référence ; elle se rattache à une séance par le lien existant `inscrit_a`.
 
 ## Liens typés
 
@@ -79,6 +84,7 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 ## Dates et nombres
 
 - Dates en **chaînes ISO** (`'2026-12-03'`), jamais en objets `Date` dans le domaine ni dans les fichiers. Le parseur YAML est configuré pour ne pas convertir les dates (`yaml` avec `schema: 'core'` ou équivalent).
+- Instants (horodatage d'une écriture, d'un snapshot, d'une ligne d'historique) : type `Instant` (`z.iso.datetime()`, `'2027-01-09T11:04:00.000Z'`), défini dans `domaine/src/temps.ts` (et réexporté par `conversation.ts`). Une date de séance ou d'exercice reste une date ISO sans heure.
 - Montants en nombres entiers dans l'unité indiquée (`devise: EUR`) ; extension Budget : euros entiers dans les fichiers, arrondi à l'euro en sortie seulement.
 
 ## Vocabulaire

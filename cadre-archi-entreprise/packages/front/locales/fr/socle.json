@@ -65,5 +65,6 @@
     "titre": "Filtres",
     "aucun": "Aucun filtre actif",
     "actifs": "aucun filtre actif | {n} filtre actif | {n} filtres actifs"
-  }
+  },
+  "avatar": "Avatar de {auteur}"
 }

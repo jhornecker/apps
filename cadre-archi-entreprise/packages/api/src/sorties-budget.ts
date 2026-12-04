@@ -1,4 +1,4 @@
-import { AgregatsCapexOpex, CodeParametre, ConsommationEnveloppe, Exercice, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
+import { AgregatsCapexOpex, AlerteRestauration, ClicheId, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
 import { z } from 'zod'
 
 // Extension Budget (UX-E04) : schémas de sortie. Les ETP sont facultatifs : l'application les retire quand l'extension Capacité est inactive.
@@ -58,3 +58,47 @@ export const SortieStatutBudget = z.object({
   initiative: Objet,
   alertes: z.array(z.strictObject({ code: z.literal('statut_budget_incoherent'), statut: StatutBudget })),
 })
+
+// --- Historique par objet et de la campagne (UX-E04-F03) ----------------------------------------------------------------------
+
+export const SortieHistoriqueExercice = z.object({
+  lignes: z.array(LigneHistorique),
+  total: z.number().int(),
+  depuisDernierSnapshot: z.number().int(),
+  reperes: z.array(z.object({ snapshot: ClicheId, motif: z.string(), instant: z.string() })),
+  titres: z.record(z.string(), z.string()),
+})
+
+// --- Snapshots de la campagne (UX-E04-F04) ------------------------------------------------------------------------------------
+
+export const SortieResumeSnapshot = z.object({
+  id: ClicheId, nom: z.string(), nature: NatureCliche, officiel: z.boolean(), restaure: ClicheId.nullable(), horodatage: z.string(), auteur: z.string(), ageJours: z.number().int(),
+  nbInitiatives: z.number().int(), acte: z.object({ decision: DecisionId, titre: z.string() }).nullable(), restaurable: z.boolean(), actable: z.boolean(),
+})
+export const SortieListeSnapshots = z.object({ snapshots: z.array(SortieResumeSnapshot), dernier: ClicheId.nullable(), depuisDernierSnapshot: z.number().int() })
+export const SortieComparaisonSnapshot = z.object({ snapshot: SortieResumeSnapshot, comparaison: ComparaisonBudget })
+
+export const SortiePrevisualisationActe = z.object({
+  snapshot: SortieResumeSnapshot,
+  reference: z.object({ id: ClicheId, nom: z.string(), officiel: z.boolean(), decision: DecisionId.nullable() }).nullable(),
+  comparaison: ComparaisonBudget,
+})
+
+const CiteeSortie = z.object({ id: IniId, titre: z.string() })
+const ApercuRestauration = {
+  enveloppes: z.number().int(),
+  initiatives: z.number().int(),
+  apresLaPhoto: z.array(CiteeSortie),
+  ignorees: z.array(z.object({ id: IniId, raison: z.enum(['introuvable', 'etat_final']) })),
+  prioritesConservees: z.array(IniId),
+  alertes: z.array(AlerteRestauration),
+}
+export const SortiePrevisualisationRestauration = z.object({ snapshot: SortieResumeSnapshot, ...ApercuRestauration })
+export const SortieRestauration = z.object({ ...ApercuRestauration, auto: ClicheId, ecrits: z.array(z.string()) })
+
+export const SortieArbitragesBudgetaires = z.array(z.object({
+  decision: DecisionId, titre: z.string(), statut: StatutDecision,
+  seance: z.object({ id: InstanceId, titre: z.string(), date: z.string() }).nullable(),
+  snapshot: z.object({ id: ClicheId, nom: z.string(), officiel: z.boolean() }),
+  synthese: ComparaisonBudget.shape.synthese,
+}))

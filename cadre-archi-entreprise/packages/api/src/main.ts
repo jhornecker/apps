@@ -92,6 +92,7 @@ try {
     ecrivainPortefeuilles: portefeuilles,
     compositions: new DepotDocumentsFigesFichiers(configuration.racineReferentiel, 'compositions', Composition),
     cliches: new DepotDocumentsFigesFichiers(configuration.racineReferentiel, 'cliches', Cliche),
+    journalTechnique: journal,
     // Export complet (L4-E06) : fichiers du référentiel seulement ; une ligne de journal par export (qui, quand, taille), jamais de contenu
     exportReferentiel: new ExportReferentielFichiers(configuration.racineReferentiel),
     journalExport: { exporte: (t: Readonly<Record<string, string | number>>) => journal.ecrire('info', 'export_referentiel', { ...t }) },

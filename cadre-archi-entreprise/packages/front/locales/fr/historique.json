@@ -1,0 +1,91 @@
+{
+  "champ": {
+    "priorite": "priorité",
+    "rang": "rang",
+    "statutBudget": "statut budget",
+    "sousEnveloppes": "sous-enveloppes (total)",
+    "coutTotalAlloue": "coût total alloué",
+    "run": "run annuel",
+    "demarrage": "démarrage",
+    "dureeTrimestres": "durée (trimestres)",
+    "etalement": "build étalé",
+    "transversesPct": "% transverse",
+    "statut": "statut",
+    "enveloppe": "enveloppe",
+    "fraisStructure": "frais de structure",
+    "runExistant": "run existant",
+    "tjInterne": "TJ interne",
+    "joursProductifsEtpAn": "jours productifs par ETP",
+    "accompagnementExternePct": "accompagnement de l'externe",
+    "plafondMonteeChargePct": "plafond de montée en charge",
+    "coutIntegrationEtpJours": "coût d'intégration (j)",
+    "debutMois": "mois de début",
+    "tj": "TJ",
+    "capaciteEtp": "capacité (ETP)",
+    "libelle": "libellé",
+    "pourcentage": "pourcentage",
+    "active": "active"
+  },
+  "action": {
+    "definirParametresExercice": "paramètres de l'exercice",
+    "definirParametresPortefeuilleExercice": "paramètres du portefeuille",
+    "definirFonctionTransverse": "fonction transverse",
+    "definirSousEnveloppes": "sous-enveloppes",
+    "definirRunInitiative": "run",
+    "definirDemarrage": "démarrage",
+    "definirStatutBudget": "statut budget",
+    "definirTransversesInitiative": "% transverses",
+    "definirPriorite": "priorité",
+    "restaurerVersion": "restauration d'une version",
+    "restaurerSnapshot": "restauration d'un snapshot"
+  },
+  "source": {
+    "avec_motif": "« {motif} » · {source}",
+    "restauration": "restauration de « {snapshot} »"
+  },
+  "valeur": {
+    "oui": "oui",
+    "non": "non",
+    "pourcent": "{valeur} %"
+  },
+  "exercice": {
+    "titre": "Historique des modifications",
+    "depuis_ouverture": "depuis l'ouverture de l'exercice",
+    "depuis_snapshot": "depuis le dernier snapshot",
+    "filtrer": "Filtrer :",
+    "tous_objets": "Tous les objets",
+    "tous_auteurs": "Tous les auteurs",
+    "periode_ouverture": "Depuis l'ouverture",
+    "periode_snapshot": "Depuis le dernier snapshot",
+    "filtre_objet": "Filtrer par objet",
+    "filtre_auteur": "Filtrer par auteur",
+    "filtre_periode": "Filtrer par période",
+    "compteur": "{depuis} depuis le dernier snapshot · {total} en tout",
+    "colonne": {
+      "quand": "Quand",
+      "qui": "Qui",
+      "objet": "Objet",
+      "champ": "Champ",
+      "avant": "Avant",
+      "apres": "Après",
+      "source": "Motif / source"
+    },
+    "repere": "— Snapshot « {nom} » pris le {date} —",
+    "vide_titre": "Aucune modification.",
+    "vide_texte": "Passez en mode édition pour modifier l'exercice : chaque changement apparaît ici, avec son auteur.",
+    "en_k_euros": "montants en K€",
+    "note": "Le même historique, filtré sur l'objet, apparaît dans l'onglet Historique de chaque fiche (initiative, exercice). Les montants sont en K€.",
+    "erreur": "L'historique n'a pas pu être lu.",
+    "objet_exercice": "Exercice",
+    "champ_ligne": "{champ} ({cle})",
+    "deplier": "Afficher le détail de la restauration",
+    "replier": "Masquer le détail de la restauration",
+    "restauration_de": "« {nom} »",
+    "restauration_compte": "snapshot automatique pris avant · {n} modification | snapshot automatique pris avant · {n} modifications"
+  },
+  "symbole": {
+    "deplie": "▸",
+    "replie": "▾"
+  },
+  "fleche": "→"
+}

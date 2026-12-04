@@ -43,4 +43,5 @@ const texte = computed(() => props.libelle ?? (props.type && props.code ? libell
 .pill--ecart { --pill-couleur: var(--statut-ecart); }
 .pill--derogation { --pill-couleur: var(--statut-derogation); }
 .pill--brouillon { --pill-couleur: var(--statut-brouillon); }
+.pill--accent { --pill-couleur: var(--couleur-accent); }
 </style>

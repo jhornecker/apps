@@ -70,7 +70,19 @@ export const selectionEnCorps = (choix: Readonly<Record<string, string>>): reado
   Object.entries(choix).filter(([, v]) => v !== '').map(([portefeuille, c]) => ({ portefeuille, choix: c }))
 
 // --- Clichés et comparaison (F03) ------------------------------------------------------------------------------------------
-export type ResumeClicheApi = { id: string; date: string; auteur: string; motif: string; etat: EtatRoadmapApi }
+/** `nature`, `officiel` et `acte` ne sont renseignés que par l'extension Budget (snapshots de campagne, UX-E04-F04) : sans elle, un cliché de roadmap seul. */
+export type ResumeClicheApi = {
+  id: string
+  date: string
+  auteur: string
+  motif: string
+  etat: EtatRoadmapApi
+  horodatage?: string | null
+  nature?: 'manuel' | 'ouverture_exercice' | 'avant_restauration'
+  officiel?: boolean
+  exercice?: string | null
+  acte?: { decision: string; titre: string } | null
+}
 type PlacementComparaisonApi = { portefeuille: string; debut: string; duree: number; fin: string }
 export type ComparaisonApi = {
   cliche: ResumeClicheApi

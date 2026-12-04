@@ -10,6 +10,13 @@ const DELIMITEUR = '---\n'
 /** Un document figé est court (une roadmap) : au-delà, le fichier n'est pas lu. */
 const TAILLE_MAX = 8 * 1024 * 1024
 
+/** Valeurs par défaut des champs d'un snapshot (UX-E04-F04) : omises du fichier d'un cliché de roadmap seule, qui reste celui d'avant. */
+const DEFAUTS_CLICHE: Readonly<Record<string, unknown>> = { horodatage: null, nature: 'manuel', officiel: false, restaure: null, budget: null }
+const sansDefautsCliche = (valeur: unknown): unknown =>
+  valeur !== null && typeof valeur === 'object' && !Array.isArray(valeur)
+    ? Object.fromEntries(Object.entries(valeur).filter(([cle, v]) => !(cle in DEFAUTS_CLICHE && DEFAUTS_CLICHE[cle] === v)))
+    : valeur
+
 /**
  * Documents écrits une fois (`compositions/`, `cliches/`) : en-tête YAML `snake_case`, rien d'autre. Écriture **exclusive** (fichier
  * temporaire puis `link`, qui échoue si la cible existe : jamais d'écrasement, même en concurrence). Jamais modifiés, jamais supprimés,
@@ -73,7 +80,7 @@ export class DepotDocumentsFigesFichiers<T extends { readonly id: string }> impl
     if (!valide.success) return err({ code: 'fichier_invalide', id: document.id, detail: 'schema_invalide' })
     await mkdir(dossier, { recursive: true })
     const temporaire = `${chemin}.${randomUUID()}.tmp`
-    await writeFile(temporaire, `${DELIMITEUR}${stringify(versSnakeCase(valide.data), { schema: 'core', lineWidth: 0 })}${DELIMITEUR}`, { encoding: 'utf8', flag: 'wx' })
+    await writeFile(temporaire, `${DELIMITEUR}${stringify(versSnakeCase(this.#dossier === 'cliches' ? sansDefautsCliche(valide.data) : valide.data), { schema: 'core', lineWidth: 0 })}${DELIMITEUR}`, { encoding: 'utf8', flag: 'wx' })
     try {
       await link(temporaire, chemin)
     } catch (e) {

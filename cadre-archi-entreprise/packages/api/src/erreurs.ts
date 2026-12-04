@@ -20,8 +20,13 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'etat_incompatible':
     case 'capacite_referencee':
     case 'conflit_modification':
+    case 'snapshot_sans_budget':
+    case 'snapshot_officiel_non_restaurable':
+    case 'snapshot_non_actable':
+    case 'snapshot_deja_acte':
       return 409
     case 'fichier_invalide':
+    case 'restauration_partielle':
       return 500
     case 'notification_indisponible':
     case 'transcription_indisponible':

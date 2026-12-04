@@ -74,6 +74,16 @@ describe('ExportReferentielFichiers (L4-E06-F01)', () => {
     expect(Manifeste.safeParse({ ...brut, versionFormat: 1, genereLe: META.genereLe, generePar: 'ana.b', totalObjets: 4, versionsHistorique: 1, fichiers }).success).toBe(true)
   })
 
+  it('emporte les compagnons de notes d\'historique, sans les compter comme des versions (UX-E04-F03)', async () => {
+    await peupler()
+    await ecrire('_historique/INI-001/2026-11-29T10-00-00.000Z-ana_b.note.yaml', 'action: definirPriorite\n')
+    const { zip, a } = await exporter()
+    const racineZip = 'cadre-export-2026-12-01/'
+    expect(strFromU8(zip[`${racineZip}_historique/INI-001/2026-11-29T10-00-00.000Z-ana_b.note.yaml`] ?? new Uint8Array())).toBe('action: definirPriorite\n')
+    expect(a.manifeste.versionsHistorique).toBe(1)
+    expect(a.manifeste.ignores).toBe(0)
+  })
+
   it('le LISEZMOI explique le contenu, les exclusions et la restauration', async () => {
     await peupler()
     const { zip } = await exporter()

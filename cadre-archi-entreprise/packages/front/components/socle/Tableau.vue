@@ -30,6 +30,8 @@ const props = defineProps<{
   dense?: boolean
   /** Classe ajoutée à une ligne (ligne de total, ligne secondaire…). */
   classeLigne?: (ligne: Ligne) => string | undefined
+  /** Cellule qui s'étend sur les suivantes (`colspan`) : nombre de colonnes couvertes par la cellule de cette colonne, 1 par défaut. */
+  etendue?: (ligne: Ligne, cle: string) => number
 }>()
 const emit = defineEmits<{ ouvrir: [ligne: Ligne] }>()
 const { t } = useI18n()
@@ -52,6 +54,21 @@ const ouvrirLigne = (e: Event, l: Ligne): void => {
   if ((e.target as HTMLElement | null)?.closest('a, button, input, select, textarea')) return
   if (e instanceof KeyboardEvent && e.key === ' ') e.preventDefault()
   emit('ouvrir', l)
+}
+/** Cellules d'une ligne : celles couvertes par l'étendue d'une cellule précédente ne sont pas rendues. */
+const cellules = (l: Ligne): readonly { colonne: Colonne; colspan: number }[] => {
+  const sortie: { colonne: Colonne; colspan: number }[] = []
+  let reste = 0
+  for (const colonne of props.colonnes) {
+    if (reste > 0) {
+      reste -= 1
+      continue
+    }
+    const colspan = Math.max(1, Math.min(props.etendue?.(l, colonne.cle) ?? 1, props.colonnes.length))
+    reste = colspan - 1
+    sortie.push({ colonne, colspan })
+  }
+  return sortie
 }
 const trier = (c: Colonne): void => {
   if (c.tri === false) return
@@ -124,9 +141,10 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
           @keydown.space="ouvrirLigne($event, l)"
         >
           <td
-            v-for="c in colonnes"
+            v-for="{ colonne: c, colspan } in cellules(l)"
             :key="c.cle"
-            :class="{ droite: c.aligne === 'droite' }"
+            :colspan="colspan > 1 ? colspan : undefined"
+            :class="{ droite: c.aligne === 'droite' && colspan === 1 }"
           >
             <slot
               :name="`cell-${c.cle}`"

@@ -34,6 +34,8 @@ import { comparerCapacite, lireCapacite, lireParametresCapacite } from './requet
 import { creerExercice, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice } from './commandes/exercice.ts'
 import { definirDemarrage, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative } from './commandes/budget-initiative.ts'
 import { listerExercices, lireExercice } from './requetes/exercice.ts'
+import { acterSnapshot, prendreSnapshot, restaurerSnapshot } from './commandes/snapshots.ts'
+import { comparerSnapshot, listerArbitragesBudgetaires, listerSnapshots, preparerRestauration, previsualiserActe } from './requetes/snapshots.ts'
 import { lireMontantsInitiative, listerMontantsExercice } from './requetes/budget-initiative.ts'
 import { lireLissage } from './requetes/lissage.ts'
 import { lireTransverse } from './requetes/transverse.ts'
@@ -75,7 +77,8 @@ import { reindexer } from './commandes/reindexer.ts'
 import { lireLicence, type DepsLicence } from './requetes/licence.ts'
 import { lireSante, type DepsSante } from './requetes/sante.ts'
 import { joindreDocument, telechargerPieceJointe } from './documents/pieces-jointes.ts'
-import { comparerVersions, listerVersions, restaurerVersion } from './historique/usecases.ts'
+import { comparerVersions, lireHistoriqueObjet, listerVersions, restaurerVersion } from './historique/usecases.ts'
+import { listerHistoriqueExercice } from './requetes/historique-exercice.ts'
 import {
   arbitrerObjetImporteParAdr, corrigerObjetImporte, extraireDepuisDocuments, fusionnerObjetImporte, importerDocuments, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes, type DepsImport,
 } from './commandes/import.ts'
@@ -148,6 +151,8 @@ const composerBase = (deps: DepsApplication) => {
     listerVersions: listerVersions(deps),
     comparerVersions: comparerVersions(deps),
     restaurerVersion: restaurerVersion(deps),
+    lireHistoriqueObjet: lireHistoriqueObjet(deps),
+    listerHistoriqueExercice: listerHistoriqueExercice(deps),
     // Commentaires et pièces jointes
     ajouterCommentaire: ajouterCommentaire(deps),
     joindreDocument: joindreDocument(documents),
@@ -186,6 +191,15 @@ const composerBase = (deps: DepsApplication) => {
     definirDemarrage: definirDemarrage(deps),
     definirStatutBudget: definirStatutBudget(deps),
     definirTransversesInitiative: definirTransversesInitiative(deps),
+    // Snapshots de la campagne (UX-E04-F04)
+    prendreSnapshot: prendreSnapshot(deps),
+    restaurerSnapshot: restaurerSnapshot(deps),
+    acterSnapshot: acterSnapshot(deps),
+    listerSnapshots: listerSnapshots(deps),
+    comparerSnapshot: comparerSnapshot(deps),
+    preparerRestauration: preparerRestauration(deps),
+    previsualiserActe: previsualiserActe(deps),
+    listerArbitragesBudgetaires: listerArbitragesBudgetaires(deps),
     lireLissage: lireLissage(deps),
     lireTransverse: lireTransverse(deps),
     lireCapacitaireSquads: lireCapacitaireSquads(deps),
