@@ -322,7 +322,7 @@ const CHAMPS_COUVERTS = {
 } as const
 
 /** Instant à partir duquel une ligne d'historique est « postérieure » à la photo. */
-const instantPhoto = (c: Pick<ClicheLu, 'date' | 'horodatage'>): string => c.horodatage ?? `${c.date}T23:59:59.999Z`
+export const instantPhoto = (c: Pick<ClicheLu, 'date' | 'horodatage'>): string => c.horodatage ?? `${c.date}T23:59:59.999Z`
 
 /**
  * RG-SNP-05 : alertes d'une restauration, jamais bloquantes. `photo_ancienne` si l'âge dépasse `AGE_ALERTE_JOURS` ;

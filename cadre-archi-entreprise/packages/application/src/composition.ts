@@ -75,7 +75,8 @@ import { reindexer } from './commandes/reindexer.ts'
 import { lireLicence, type DepsLicence } from './requetes/licence.ts'
 import { lireSante, type DepsSante } from './requetes/sante.ts'
 import { joindreDocument, telechargerPieceJointe } from './documents/pieces-jointes.ts'
-import { comparerVersions, listerVersions, restaurerVersion } from './historique/usecases.ts'
+import { comparerVersions, lireHistoriqueObjet, listerVersions, restaurerVersion } from './historique/usecases.ts'
+import { listerHistoriqueExercice } from './requetes/historique-exercice.ts'
 import {
   arbitrerObjetImporteParAdr, corrigerObjetImporte, extraireDepuisDocuments, fusionnerObjetImporte, importerDocuments, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes, type DepsImport,
 } from './commandes/import.ts'
@@ -148,6 +149,8 @@ const composerBase = (deps: DepsApplication) => {
     listerVersions: listerVersions(deps),
     comparerVersions: comparerVersions(deps),
     restaurerVersion: restaurerVersion(deps),
+    lireHistoriqueObjet: lireHistoriqueObjet(deps),
+    listerHistoriqueExercice: listerHistoriqueExercice(deps),
     // Commentaires et pièces jointes
     ajouterCommentaire: ajouterCommentaire(deps),
     joindreDocument: joindreDocument(documents),

@@ -7,7 +7,7 @@ import { exigerBudget } from '../extensions.ts'
 import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Action } from '../securite/permissions.ts'
-import { charger, creerAvecId, ecrireObjet, enEcriture, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { charger, creerAvecId, ecrireObjet, enEcriture, noteAction, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { empreinteObjet } from './empreinte.ts'
 
 // Extension Budget (UX-E04-F01) : création de l'exercice et saisie de ses paramètres. Une saisie = un appel, tracée par l'historique
@@ -90,7 +90,7 @@ const modifierExercice = (
     if (!modifie.ok) return modifie
     const prepare = await preparer(deps, modifie.valeur, acces.valeur.id)
     if (!prepare.ok) return prepare
-    const ecrit = await ecrireObjet(deps, prepare.valeur, acces.valeur.id)
+    const ecrit = await ecrireObjet(deps, prepare.valeur, acces.valeur.id, noteAction(action))
     return ecrit.ok ? ok(ecrit.valeur as Exercice) : ecrit
   })
 }

@@ -15,6 +15,9 @@ const ARCHITECTE_DECIDEUR: readonly Role[] = ['architecte', 'decideur']
 export const PERMISSIONS = {
   // Lecture : tout rôle reconnu
   listerVersions: TOUS,
+  // Historique par objet et de la campagne (UX-E04-F03) : lecture ouverte à tout rôle reconnu
+  lireHistoriqueObjet: TOUS,
+  listerHistoriqueExercice: TOUS,
   comparerVersions: TOUS,
   // Requêtes et vues de pilotage
   lireFiche: TOUS,

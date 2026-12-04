@@ -1,10 +1,13 @@
-import { CLES_BUDGET_INITIATIVE, err, ExerciceId, ok, Objet, type ErreurMetier, type ObjetId, type Result } from '@cadre/domaine'
+import { changementsEntete, CHAMPS_BUDGET, CLES_BUDGET_INITIATIVE, err, ExerciceId, ok, Objet, ObjetId as SchemaObjetId, type ChangementChamp, type ErreurMetier, type NoteModification, type ObjetId, type Result } from '@cadre/domaine'
+import { z } from 'zod'
+import { noteAction, validation } from '../commandes/commun.ts'
 import { budgetActif, initiativeSansBudget, type DepsExtensions } from '../extensions.ts'
 import type { DepotObjets, ErreurStockage, Version } from '../ports/depot-objets.ts'
 import type { Horloge } from '../ports/horloge.ts'
 import type { Index } from '../ports/index-objets.ts'
 import { autoriser, type DepsSecurite } from '../securite/autoriser.ts'
 import { comparerObjets, type Comparaison } from './comparer.ts'
+import { transitionsDe } from './campagne.ts'
 
 /** Référence de la version courante, pour comparer avec la version enregistrée. */
 export const COURANTE = 'courante'
@@ -69,8 +72,49 @@ export const restaurerVersion =
         restauree = { ...restauree, trace: [...adr.trace, evt], taches: adr.taches, validePar: adr.validePar }
       }
     }
-    const ecrit = await deps.depot.ecrire(restauree, auteur)
+    const ecrit = await deps.depot.ecrire(restauree, auteur, noteAction('restaurerVersion'))
     if (!ecrit.ok) return ecrit
     await deps.index.indexer(ecrit.valeur)
     return ok(sansBudget(deps, ecrit.valeur))
+  }
+
+/** Une écriture d'un objet, telle que l'onglet Historique d'une fiche l'affiche. */
+export type EntreeHistoriqueObjet = {
+  readonly instant: string
+  readonly auteur: string
+  readonly horsApplication: boolean
+  readonly note: NoteModification | null
+  readonly changements: readonly ChangementChamp[]
+  readonly corpsModifie: boolean
+}
+
+const LIMITE_HISTORIQUE_OBJET = 200
+const EntreeHistorique = z.strictObject({ id: SchemaObjetId, limite: z.number().int().min(1).max(LIMITE_HISTORIQUE_OBJET).optional() })
+
+/**
+ * Historique d'un objet (RG-HIS-05) : pour chaque écriture, du plus récent au plus ancien, les champs de l'en-tête qui changent
+ * (avant → après), la note (use case, motif, snapshot) et le signe d'un corps modifié. Un objet supprimé garde son historique ;
+ * un objet jamais écrit est introuvable. Sans l'extension Budget : l'exercice est invisible, aucune clé budget ne sort.
+ */
+export const lireHistoriqueObjet =
+  (deps: { depot: DepotObjets } & DepsSecurite & DepsExtensions) =>
+  async (entree: { id: ObjetId; limite?: number | undefined }): Promise<Result<readonly EntreeHistoriqueObjet[], ErreurStockage | ErreurMetier>> => {
+    const acces = autoriser(deps, 'lireHistoriqueObjet', entree.id)
+    if (!acces.ok) return acces
+    const lu = EntreeHistorique.safeParse({ id: entree.id, ...(entree.limite === undefined ? {} : { limite: entree.limite }) })
+    if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
+    if (exerciceMasque(deps, entree.id)) return err({ code: 'objet_introuvable', id: entree.id })
+    const courant = await deps.depot.lire(entree.id)
+    if (!courant.ok && (await deps.depot.versions(entree.id)).length === 0) return err(courant.erreur)
+    const budget = budgetActif(deps)
+    const entrees: EntreeHistoriqueObjet[] = []
+    for (const t of (await transitionsDe(deps.depot, entree.id)).toReversed()) {
+      const { changements, corpsModifie } = changementsEntete(t.avant, t.apres)
+      const cles: readonly string[] = t.apres.type === 'initiative' ? CHAMPS_BUDGET.initiative : t.apres.type === 'decision' ? CHAMPS_BUDGET.decision : []
+      const visibles = budget ? changements : changements.filter((c) => !cles.includes(c.champ))
+      // Extension inactive : une écriture qui n'a touché que des clés budget ne laisse aucune trace.
+      if (!budget && visibles.length === 0 && !corpsModifie && changements.length > 0) continue
+      entrees.push({ instant: t.instant, auteur: t.auteur, horsApplication: t.horsApplication, note: t.note, changements: visibles, corpsModifie })
+    }
+    return ok(entrees.slice(0, lu.data.limite ?? 100))
   }
