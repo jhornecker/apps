@@ -38,6 +38,7 @@ export const LIENS_GERABLES = {
   instance: [{ lien: 'traite', cibles: ['initiative'] }],
   // Le lien `elit` est posé par `proposerElection`, jamais à la main : le scénario n'a pas de lien sortant.
   scenario: [],
+  exercice: [],
 } as const satisfies Record<TypeObjet, ReadonlyArray<{ lien: Lien['type']; cibles: readonly TypeObjet[] }>>
 
 export type LienGerable = { readonly lien: Lien['type']; readonly cibles: readonly TypeObjet[] }

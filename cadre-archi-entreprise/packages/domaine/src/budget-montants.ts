@@ -1,0 +1,587 @@
+import { z } from 'zod'
+import { IniId, ExerciceId } from './id.ts'
+import { CodeParametre } from './codes.ts'
+import { indexDe, trimestreDe, Trimestre } from './consolidation.ts'
+import { NatureMontant, Pourcentage, SousEnveloppe, StatutBudget, Tj, type RunInitiative } from './budget.ts'
+import { FonctionTransverse } from './objets/exercice.ts'
+import { porteBAtteinte, porteFranchie } from './validation.ts'
+import type { Initiative } from './objets/initiative.ts'
+
+// Modèle de montants de l'initiative (UX-E04-F02, RG-BUD-01 à 20) : sous-enveloppes, coût total, phasage, part de l'exercice, report,
+// run, charge interne et transverse. Fonctions pures et déterministes (aucune horloge, aucun fichier) : c'est le **seul** calcul de
+// montants de l'application. Montants en euros, **non arrondis** (l'arrondi à l'euro est fait en sortie de requête, jamais ici).
+//
+// Décision du porteur (V2-1) : l'accompagnement de l'externe **s'ajoute**, en interne. Pour chaque euro externe saisi, on ajoute
+// `taux` d'accompagnement interne ; il est **calculé**, jamais saisi, de nature capex par défaut.
+
+/** Les champs de l'initiative que lit le calcul. */
+export type InitiativeMontants = Pick<
+  Initiative,
+  'id' | 'sousEnveloppes' | 'coutTotalAlloue' | 'run' | 'demarrage' | 'etalement' | 'statutBudget' | 'transversesPct' | 'dateSouhaitee' | 'dureeTrimestres' | 'validation' | 'portes'
+>
+
+// --- Schémas de sortie et de contexte ---
+
+export const ContexteMontants = z.strictObject({
+  exercice: ExerciceId,
+  trimestres: z.tuple([Trimestre, Trimestre, Trimestre, Trimestre]),
+  accompagnementExternePct: Pourcentage,
+  /** TJ du portefeuille de l'initiative (F01 RG-EXE-05). */
+  tj: Tj,
+  /** TJ global (F01 V1-10). */
+  tjTransverse: Tj,
+  joursProductifsTrimestre: z.number().positive(),
+  /** Fonctions transverses **actives**. */
+  transverses: z.array(FonctionTransverse),
+})
+export type ContexteMontants = z.infer<typeof ContexteMontants>
+
+/** Répartition d'un coût : sous-enveloppes saisies par source, accompagnement calculé (en plus), nature. */
+export const CompositionMontants = z.strictObject({
+  interne: z.number(),
+  externe: z.number(),
+  accompagnement: z.number(),
+  capex: z.number(),
+  opex: z.number(),
+  chargeInterneEuros: z.number(),
+})
+export type CompositionMontants = z.infer<typeof CompositionMontants>
+
+export const TrimestreMontants = z.strictObject({
+  trimestre: Trimestre,
+  build: z.number(),
+  run: z.number(),
+  total: z.number(),
+  chargeInterneEuros: z.number(),
+  chargeInterneJh: z.number(),
+  chargeInterneEtp: z.number(),
+  transverses: z.array(z.strictObject({ code: CodeParametre, jh: z.number(), etp: z.number() })),
+})
+export type TrimestreMontants = z.infer<typeof TrimestreMontants>
+
+export const AlerteMontants = z.discriminatedUnion('code', [
+  z.strictObject({ code: z.literal('sans_trimestre') }),
+  z.strictObject({ code: z.literal('statut_budget_incoherent'), statut: StatutBudget }),
+  z.strictObject({ code: z.literal('alloue_superieur_au_demande'), alloue: z.number(), demande: z.number() }),
+  z.strictObject({ code: z.literal('transverse_inconnue'), fonction: CodeParametre }),
+])
+export type AlerteMontants = z.infer<typeof AlerteMontants>
+
+export const MontantsInitiative = z.strictObject({
+  initiative: IniId,
+  chiffree: z.boolean(),
+  /** Non datée : calcul sur le trimestre souhaité. */
+  provisoire: z.boolean(),
+  /** `demarrage ?? dateSouhaitee`. */
+  debutEffectif: Trimestre.nullable(),
+  dureeReference: z.number().int(),
+  dureeEffective: z.number().int(),
+  etalee: z.boolean(),
+  finEffective: Trimestre.nullable(),
+  debutRun: Trimestre.nullable(),
+  /** Σ des sous-enveloppes saisies. */
+  coutSaisi: z.number(),
+  /** Ligne calculée (V2-1) : taux × externes saisis, interne, capex par défaut. */
+  accompagnement: z.strictObject({ demande: z.number(), alloue: z.number(), nature: NatureMontant }),
+  /** `coutSaisi + accompagnement.demande`. */
+  coutTotalDemande: z.number(),
+  coutTotalAlloue: z.number(),
+  reduction: z.number(),
+  /** Sous-enveloppes saisies, au prorata (l'accompagnement suit les externes). */
+  sousEnveloppesAllouees: z.array(SousEnveloppe),
+  partAnterieure: z.number(),
+  buildExercice: z.number(),
+  buildNominalExercice: z.number(),
+  report: z.number(),
+  runExercice: z.number(),
+  totalExercice: z.number(),
+  compositionExercice: CompositionMontants,
+  /** Tous les trimestres du build. */
+  phasage: z.array(z.strictObject({ trimestre: Trimestre, build: z.number() })),
+  trimestresExercice: z.array(TrimestreMontants).length(4),
+  statutBudget: StatutBudget.nullable(),
+  /** RG-BUD-19 : `statutBudget` non nul et au moins une sous-enveloppe. */
+  dansLaCampagne: z.boolean(),
+  /** RG-BUD-18 : engagée et démarrée avant l'exercice. */
+  reliquatEngage: z.boolean(),
+  alertes: z.array(AlerteMontants),
+})
+export type MontantsInitiative = z.infer<typeof MontantsInitiative>
+
+export const AgregatsCapexOpex = z.strictObject({
+  /** Nul : tout l'exercice. */
+  portefeuille: CodeParametre.nullable(),
+  capex: z.number(),
+  opex: z.number(),
+  interne: z.number(),
+  externe: z.number(),
+  accompagnement: z.number(),
+  run: z.number(),
+})
+export type AgregatsCapexOpex = z.infer<typeof AgregatsCapexOpex>
+
+// --- Outils ---
+
+const somme = (valeurs: readonly number[]): number => valeurs.reduce((a, b) => a + b, 0)
+const EPSILON = 1e-9
+
+const compositionNulle = (): CompositionMontants => ({ interne: 0, externe: 0, accompagnement: 0, capex: 0, opex: 0, chargeInterneEuros: 0 })
+const echelle = (c: CompositionMontants, k: number): CompositionMontants => ({
+  interne: c.interne * k,
+  externe: c.externe * k,
+  accompagnement: c.accompagnement * k,
+  capex: c.capex * k,
+  opex: c.opex * k,
+  chargeInterneEuros: c.chargeInterneEuros * k,
+})
+
+// --- Sous-enveloppes, coût total, accompagnement ---
+
+/** RG-BUD-01 : sans découpage, une seule sous-enveloppe capex interne, libellé nul. */
+export const sousEnveloppeParDefaut = (montant: number): SousEnveloppe => ({ libelle: null, montant, nature: 'capex', source: 'interne' })
+
+/** Σ des sous-enveloppes saisies (l'accompagnement n'en fait pas partie). */
+export const coutSaisi = (sousEnveloppes: readonly SousEnveloppe[]): number => somme(sousEnveloppes.map((s) => s.montant))
+
+/** Σ des montants externes saisis. */
+export const montantExterne = (sousEnveloppes: readonly SousEnveloppe[]): number => somme(sousEnveloppes.filter((s) => s.source === 'externe').map((s) => s.montant))
+
+/** RG-BUD-02 : accompagnement interne de l'externe = taux × externes saisis (calculé, jamais saisi). */
+export const accompagnement = (sousEnveloppes: readonly SousEnveloppe[], tauxAccompagnementPct: number): number => (montantExterne(sousEnveloppes) * tauxAccompagnementPct) / 100
+
+/** RG-BUD-02 : coût total demandé = Σ sous-enveloppes saisies + accompagnement ; 0 si l'initiative n'est pas chiffrée. */
+export const coutTotalDemande = (i: Pick<InitiativeMontants, 'sousEnveloppes'>, tauxAccompagnementPct: number): number =>
+  coutSaisi(i.sousEnveloppes) + accompagnement(i.sousEnveloppes, tauxAccompagnementPct)
+
+/** RG-BUD-03 : coût total alloué = `min(alloué ?? demandé, demandé)`. */
+export const coutTotalAlloue = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'coutTotalAlloue'>, tauxAccompagnementPct: number): number => {
+  const demande = coutTotalDemande(i, tauxAccompagnementPct)
+  return Math.min(i.coutTotalAlloue ?? demande, demande)
+}
+
+export const reduction = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'coutTotalAlloue'>, tauxAccompagnementPct: number): number =>
+  coutTotalDemande(i, tauxAccompagnementPct) - coutTotalAlloue(i, tauxAccompagnementPct)
+
+/** Facteur de prorata `alloué / demandé` (1 si rien n'est demandé). */
+export const facteurAlloue = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'coutTotalAlloue'>, tauxAccompagnementPct: number): number => {
+  const demande = coutTotalDemande(i, tauxAccompagnementPct)
+  return demande > 0 ? coutTotalAlloue(i, tauxAccompagnementPct) / demande : 1
+}
+
+/**
+ * RG-BUD-04 : sous-enveloppes **saisies** réduites au prorata, arrondies à l'euro par la méthode du plus fort reste : leur somme vaut
+ * exactement `round(Σ saisies × k)`. L'accompagnement alloué suit les externes allouées (`accompagnementAlloue`).
+ */
+export const sousEnveloppesAllouees = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'coutTotalAlloue'>, tauxAccompagnementPct: number): SousEnveloppe[] => {
+  const k = facteurAlloue(i, tauxAccompagnementPct)
+  const exacts = i.sousEnveloppes.map((s) => s.montant * k)
+  const bas = exacts.map((x) => Math.floor(x + EPSILON))
+  const cible = Math.round(coutSaisi(i.sousEnveloppes) * k)
+  let reste = cible - somme(bas)
+  const ordre = exacts
+    .map((x, rang) => ({ rang, partie: x - Math.floor(x + EPSILON) }))
+    .sort((a, b) => b.partie - a.partie || a.rang - b.rang)
+  const montants = [...bas]
+  for (const { rang } of ordre) {
+    if (reste <= 0) break
+    montants[rang] = (montants[rang] ?? 0) + 1
+    reste -= 1
+  }
+  return i.sousEnveloppes.map((s, rang) => ({ ...s, montant: montants[rang] ?? 0 }))
+}
+
+/** Accompagnement alloué : taux × externes allouées (il suit les externes, il n'est pas réduit à part). */
+export const accompagnementAlloue = (alloues: readonly SousEnveloppe[], tauxAccompagnementPct: number): number => accompagnement(alloues, tauxAccompagnementPct)
+
+/**
+ * RG-BUD-05 : composition d'une liste de sous-enveloppes saisies. L'accompagnement s'ajoute (interne, capex) ;
+ * `interne + externe + accompagnement = capex + opex = coût total` ; `chargeInterneEuros = interne + accompagnement`.
+ */
+export const composition = (sousEnveloppes: readonly SousEnveloppe[], tauxAccompagnementPct: number): CompositionMontants => {
+  const interne = somme(sousEnveloppes.filter((s) => s.source === 'interne').map((s) => s.montant))
+  const externe = montantExterne(sousEnveloppes)
+  const acc = (externe * tauxAccompagnementPct) / 100
+  return {
+    interne,
+    externe,
+    accompagnement: acc,
+    capex: somme(sousEnveloppes.filter((s) => s.nature === 'capex').map((s) => s.montant)) + acc,
+    opex: somme(sousEnveloppes.filter((s) => s.nature === 'opex').map((s) => s.montant)),
+    chargeInterneEuros: interne + acc,
+  }
+}
+
+/**
+ * RG-BUD-06 : chaque grandeur de la composition ÷ coût total demandé, accompagnement compris. Les proportions sont les mêmes pour
+ * l'alloué (le prorata les conserve) : la composition d'une part (trimestre, exercice) se calcule au prorata, jamais saisie.
+ */
+export const ratiosComposition = (i: Pick<InitiativeMontants, 'sousEnveloppes'>, tauxAccompagnementPct: number): CompositionMontants => {
+  const demande = coutTotalDemande(i, tauxAccompagnementPct)
+  return demande > 0 ? echelle(composition(i.sousEnveloppes, tauxAccompagnementPct), 1 / demande) : compositionNulle()
+}
+
+/** CompositionMontants du coût **alloué** (la composition demandée × le facteur de prorata). */
+export const compositionAllouee = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'coutTotalAlloue'>, tauxAccompagnementPct: number): CompositionMontants =>
+  echelle(composition(i.sousEnveloppes, tauxAccompagnementPct), facteurAlloue(i, tauxAccompagnementPct))
+
+// --- Début, durée, phasage ---
+
+/** RG-BUD-07 : `demarrage ?? dateSouhaitee` ; nul si l'initiative n'est ni datée ni souhaitée. */
+export const debutEffectif = (i: Pick<InitiativeMontants, 'demarrage' | 'dateSouhaitee'>): Trimestre | null => i.demarrage ?? i.dateSouhaitee ?? null
+
+/** Provisoire : non datée (`demarrage` nul) mais calculée sur le trimestre souhaité. */
+export const estProvisoire = (i: Pick<InitiativeMontants, 'demarrage' | 'dateSouhaitee'>): boolean => i.demarrage === null && i.dateSouhaitee !== null
+
+/** Durée de référence : `dureeTrimestres`, nulle = 1 trimestre (V2-17). */
+export const dureeReference = (i: Pick<InitiativeMontants, 'dureeTrimestres'>): number => i.dureeTrimestres ?? 1
+
+type LignePhasage = { readonly trimestre: Trimestre; readonly build: number }
+
+const trier = (m: ReadonlyMap<number, number>): LignePhasage[] => [...m.entries()].sort((a, b) => a[0] - b[0]).map(([q, build]) => ({ trimestre: trimestreDe(q), build }))
+
+/**
+ * RG-BUD-08 : phasage **linéaire** (`total / duree` sur `duree` trimestres depuis `debut`). Avec un build plafonné sur l'exercice
+ * (étalement, F06) : trimestres antérieurs inchangés ; les trimestres du phasage nominal qui tombent dans l'exercice reçoivent
+ * `build / n` chacun ; le reste s'écoule après l'exercice au même rythme, jusqu'à épuisement. Le build est borné à `total − antérieur`.
+ */
+export const phasage = (
+  total: number,
+  debut: Trimestre,
+  duree: number,
+  etalementBuild: number | null,
+  trimestresExercice: readonly [Trimestre, Trimestre, Trimestre, Trimestre],
+): LignePhasage[] => {
+  const d0 = indexDe(debut)
+  const e0 = indexDe(trimestresExercice[0])
+  const e3 = e0 + 3
+  const nominal = new Map<number, number>()
+  for (let q = d0; q < d0 + Math.max(1, duree); q++) nominal.set(q, total / Math.max(1, duree))
+  if (etalementBuild === null) return trier(nominal)
+  const dansExercice = [...nominal.keys()].filter((q) => q >= e0 && q <= e3)
+  if (dansExercice.length === 0) return trier(nominal)
+  const anterieur = somme([...nominal.entries()].filter(([q]) => q < e0).map(([, v]) => v))
+  const build = Math.max(0, Math.min(etalementBuild, total - anterieur))
+  const rythme = build / dansExercice.length
+  const sortie = new Map<number, number>([...nominal.entries()].filter(([q]) => q < e0))
+  for (const q of dansExercice) sortie.set(q, rythme)
+  let reste = total - anterieur - build
+  let q = e3 + 1
+  for (let n = 0; n < 40 && reste > 0.01 && rythme > 0; n++, q++) {
+    const part = Math.min(rythme, reste)
+    sortie.set(q, part)
+    reste -= part
+  }
+  return trier(sortie)
+}
+
+/** RG-BUD-09 : part antérieure, part de l'exercice et report ; `antérieure + exercice + report = total`. */
+export const partsExercice = (
+  phasageBuild: readonly LignePhasage[],
+  trimestresExercice: readonly [Trimestre, Trimestre, Trimestre, Trimestre],
+  total: number,
+): { readonly partAnterieure: number; readonly buildExercice: number; readonly report: number } => {
+  const e0 = indexDe(trimestresExercice[0])
+  const e3 = e0 + 3
+  const partAnterieure = somme(phasageBuild.filter((l) => indexDe(l.trimestre) < e0).map((l) => l.build))
+  const buildExercice = somme(phasageBuild.filter((l) => indexDe(l.trimestre) >= e0 && indexDe(l.trimestre) <= e3).map((l) => l.build))
+  return { partAnterieure, buildExercice, report: Math.max(0, total - partAnterieure - buildExercice) }
+}
+
+/** RG-BUD-10 : build de l'exercice sans étalement. */
+export const buildNominalExercice = (
+  total: number,
+  debut: Trimestre,
+  duree: number,
+  trimestresExercice: readonly [Trimestre, Trimestre, Trimestre, Trimestre],
+): number => partsExercice(phasage(total, debut, duree, null, trimestresExercice), trimestresExercice, total).buildExercice
+
+/** Étalée si le build de l'exercice s'écarte du nominal de plus de 0,5 €. */
+export const estEtalee = (buildExercice: number, buildNominal: number): boolean => Math.abs(buildExercice - buildNominal) > 0.5
+
+/** Durée effective = dernier trimestre du phasage − début + 1 (la durée de référence si le phasage est vide). */
+export const dureeEffective = (phasageBuild: readonly LignePhasage[], debut: Trimestre | null, reference: number): number => {
+  const dernier = phasageBuild[phasageBuild.length - 1]
+  return dernier === undefined || debut === null ? reference : indexDe(dernier.trimestre) - indexDe(debut) + 1
+}
+
+export const finEffectiveBuild = (debut: Trimestre | null, duree: number): Trimestre | null => (debut === null ? null : trimestreDe(indexDe(debut) + duree - 1))
+
+// --- Run ---
+
+/** RG-BUD-11 : début du run = le démarrage si `demarrage`, sinon le trimestre qui suit la fin effective. */
+export const debutRun = (run: RunInitiative | null, debut: Trimestre | null, fin: Trimestre | null): Trimestre | null => {
+  if (run === null) return null
+  if (run.debut === 'demarrage') return debut
+  return fin === null ? null : trimestreDe(indexDe(fin) + 1)
+}
+
+/** `annuel / 4` par trimestre à partir du début du run ; peut être négatif ; ne consomme pas de capacité. */
+export const runParTrimestre = (run: RunInitiative | null, debut: Trimestre | null, t: Trimestre): number =>
+  run === null || debut === null || indexDe(t) < indexDe(debut) ? 0 : run.annuel / 4
+
+export const runExercice = (run: RunInitiative | null, debut: Trimestre | null, trimestresExercice: readonly Trimestre[]): number =>
+  somme(trimestresExercice.map((t) => runParTrimestre(run, debut, t)))
+
+/** RG-BUD-12 : build + run = total de l'exercice. */
+export const totalExercice = (buildExercice: number, runDeLExercice: number): number => buildExercice + runDeLExercice
+
+// --- Charges ---
+
+/** RG-BUD-13 : charge interne d'un trimestre = build × part de charge interne ; j/h = € ÷ TJ ; ETP = j/h ÷ jours productifs du trimestre. */
+export const chargeInterne = (buildTrimestre: number, ratioChargeInterne: number, tj: number, joursTrimestre: number): { readonly euros: number; readonly jh: number; readonly etp: number } => {
+  const euros = buildTrimestre * ratioChargeInterne
+  const jh = euros / tj
+  return { euros, jh, etp: jh / joursTrimestre }
+}
+
+/** Pourcentage d'une fonction transverse pour une initiative : la surcharge, sinon celui de l'exercice. */
+export const pourcentageTransverse = (fonction: Pick<FonctionTransverse, 'code' | 'pourcentage'>, surcharge: Readonly<Record<string, number>>): number => surcharge[fonction.code] ?? fonction.pourcentage
+
+/**
+ * RG-BUD-14 : charge d'une fonction transverse = % × coût total **accompagnement compris** (décision du porteur), converti
+ * en j/h au TJ global puis en ETP. Aucun euro n'est ajouté à l'initiative : c'est de la charge sur le pool, imputée en structure.
+ */
+export const chargeTransverse = (
+  baseBuildTrimestre: number,
+  fonction: Pick<FonctionTransverse, 'code' | 'pourcentage'>,
+  surcharge: Readonly<Record<string, number>>,
+  tjTransverse: number,
+  joursTrimestre: number,
+): { readonly code: string; readonly euros: number; readonly jh: number; readonly etp: number } => {
+  const euros = (pourcentageTransverse(fonction, surcharge) / 100) * baseBuildTrimestre
+  const jh = euros / tjTransverse
+  return { code: fonction.code, euros, jh, etp: jh / joursTrimestre }
+}
+
+// --- Lecture d'une initiative : trimestres affichés, bornes, pic de charge, regroupement des transverses ---
+
+/** Un trimestre du phasage affiché : le build et le run qu'il porte. */
+export type TrimestrePhasage = { readonly trimestre: Trimestre; readonly dansExercice: boolean; readonly build: number; readonly run: number }
+export type BornesTrimestres = { readonly debut: Trimestre; readonly fin: Trimestre }
+
+const bornes = (trimestres: readonly Trimestre[]): BornesTrimestres | null => {
+  const premier = trimestres[0]
+  const dernier = trimestres[trimestres.length - 1]
+  return premier === undefined || dernier === undefined ? null : { debut: premier, fin: dernier }
+}
+
+/**
+ * RG-BUD-21 : les huit trimestres du phasage affiché (l'exercice, puis les quatre suivants) avec le build et le run de chacun. Le run d'un
+ * trimestre hors exercice est le quart du run annuel dès le début du run ; dans l'exercice, c'est celui du calcul de l'exercice.
+ */
+export const trimestresDuPhasage = (m: Pick<MontantsInitiative, 'trimestresExercice' | 'phasage' | 'debutRun'>, run: RunInitiative | null): TrimestrePhasage[] => {
+  const dedans = m.trimestresExercice.map((q): TrimestrePhasage => ({ trimestre: q.trimestre, dansExercice: true, build: q.build, run: q.run }))
+  const dernier = m.trimestresExercice[m.trimestresExercice.length - 1]
+  if (dernier === undefined) return dedans
+  const suite = [1, 2, 3, 4].map((i): TrimestrePhasage => {
+    const trimestre = trimestreDe(indexDe(dernier.trimestre) + i)
+    return { trimestre, dansExercice: false, build: m.phasage.find((l) => l.trimestre === trimestre)?.build ?? 0, run: runParTrimestre(run, m.debutRun, trimestre) }
+  })
+  return [...dedans, ...suite]
+}
+
+/** RG-BUD-21 : premier et dernier trimestre portant du build dans l'exercice, et ceux du report après l'exercice ; nuls s'il n'y en a pas. */
+export const bornesDuPhasage = (m: Pick<MontantsInitiative, 'trimestresExercice' | 'phasage'>): { readonly exercice: BornesTrimestres | null; readonly report: BornesTrimestres | null } => {
+  const dernier = m.trimestresExercice[m.trimestresExercice.length - 1]
+  const connus = new Set(m.trimestresExercice.map((q) => q.trimestre))
+  return {
+    exercice: bornes(m.trimestresExercice.filter((q) => q.build > 0).map((q) => q.trimestre)),
+    report: bornes(m.phasage.filter((l) => dernier !== undefined && !connus.has(l.trimestre) && indexDe(l.trimestre) > indexDe(dernier.trimestre) && l.build > 0).map((l) => l.trimestre)),
+  }
+}
+
+/** Build du premier trimestre qui en porte (le « par trimestre » du phasage linéaire) ; 0 sans build. */
+export const buildParTrimestre = (phasageAffiche: readonly TrimestrePhasage[]): number => phasageAffiche.find((q) => q.build > 0)?.build ?? 0
+
+/** RG-BUD-21 : charge interne de l'exercice en j/h, et trimestre le plus chargé (le premier en cas d'égalité). */
+export const chargeDeLExercice = (m: Pick<MontantsInitiative, 'trimestresExercice'>): { readonly jh: number; readonly pic: { readonly jh: number; readonly etp: number } } => {
+  const pic = m.trimestresExercice.reduce<TrimestreMontants | undefined>((p, q) => (p === undefined || q.chargeInterneJh > p.chargeInterneJh ? q : p), undefined)
+  return { jh: somme(m.trimestresExercice.map((q) => q.chargeInterneJh)), pic: { jh: pic?.chargeInterneJh ?? 0, etp: pic?.chargeInterneEtp ?? 0 } }
+}
+
+/** La charge d'une fonction transverse pour une initiative. */
+export type LigneTransverse = { readonly code: string; readonly pourcentage: number; readonly surcharge: boolean; readonly euros: number; readonly jh: number }
+/** Une ligne affichée de la charge transverse : une fonction, ou un groupe de fonctions (`codes`). */
+export type GroupeTransverse = { readonly codes: readonly string[]; readonly pourcentage: number; readonly surcharge: boolean; readonly euros: number; readonly jh: number }
+
+/** Fonctions toujours montrées seules ; les autres se regroupent tant qu'elles sont aux valeurs de l'exercice. */
+export const TRANSVERSES_SEPAREES: readonly string[] = ['architecture', 'securite']
+
+/**
+ * RG-BUD-22 : lignes affichées de la charge transverse. Architecture et sécurité, et toute fonction surchargée pour l'initiative, ont
+ * leur ligne ; les autres fonctions (aux valeurs de l'exercice) sont regroupées en une seule, placée où apparaît la première.
+ */
+export const grouperTransverses = (lignes: readonly LigneTransverse[]): GroupeTransverse[] => {
+  const seule = (l: LigneTransverse): boolean => l.surcharge || TRANSVERSES_SEPAREES.includes(l.code)
+  const groupees = lignes.filter((l) => !seule(l))
+  const sortie: GroupeTransverse[] = []
+  let place = false
+  for (const l of lignes) {
+    if (seule(l)) sortie.push({ codes: [l.code], pourcentage: l.pourcentage, surcharge: l.surcharge, euros: l.euros, jh: l.jh })
+    else if (!place) {
+      place = true
+      sortie.push({ codes: groupees.map((g) => g.code), pourcentage: somme(groupees.map((g) => g.pourcentage)), surcharge: false, euros: somme(groupees.map((g) => g.euros)), jh: somme(groupees.map((g) => g.jh)) })
+    }
+  }
+  return sortie
+}
+
+// --- Cohérence avec les portes ---
+
+/** RG-BUD-15 : `qualifiee` suppose la porte A franchie, `engagee` la porte B atteinte. Jamais bloquant. */
+export const statutBudgetCoherent = (i: Pick<InitiativeMontants, 'statutBudget' | 'validation' | 'portes'>): boolean => {
+  if (i.statutBudget === 'qualifiee') return porteFranchie(i.portes.a)
+  if (i.statutBudget === 'engagee') return porteBAtteinte(i)
+  return true
+}
+
+/** RG-BUD-19 : dans la campagne = statut budget non nul et au moins une sous-enveloppe. */
+export const dansLaCampagne = (i: Pick<InitiativeMontants, 'statutBudget' | 'sousEnveloppes'>): boolean => i.statutBudget !== null && i.sousEnveloppes.length > 0
+
+// --- Assemblage ---
+
+/** RG-BUD-16 : assemble les règles en `MontantsInitiative` pour un exercice. Une initiative non chiffrée vaut zéro partout. */
+export const montantsInitiative = (i: InitiativeMontants, ctx: ContexteMontants): MontantsInitiative => {
+  const taux = ctx.accompagnementExternePct
+  const chiffree = i.sousEnveloppes.length > 0
+  const demande = coutTotalDemande(i, taux)
+  const alloue = coutTotalAlloue(i, taux)
+  const alloues = sousEnveloppesAllouees(i, taux)
+  const debut = debutEffectif(i)
+  const duree = dureeReference(i)
+  const etalement = i.etalement !== null && i.etalement.exercice === ctx.exercice ? i.etalement.build : null
+  const calculable = chiffree && debut !== null
+  const ph = calculable ? phasage(alloue, debut, duree, etalement, ctx.trimestres) : []
+  const parts = partsExercice(ph, ctx.trimestres, calculable ? alloue : 0)
+  const nominal = calculable ? buildNominalExercice(alloue, debut, duree, ctx.trimestres) : 0
+  const dureeEff = calculable ? dureeEffective(ph, debut, duree) : duree
+  const fin = calculable ? finEffectiveBuild(debut, dureeEff) : null
+  const debutDuRun = calculable ? debutRun(i.run, debut, fin) : null
+  const run = calculable ? runExercice(i.run, debutDuRun, ctx.trimestres) : 0
+  const ratios = ratiosComposition(i, taux)
+  const dansExercice = new Map(ph.map((l) => [l.trimestre, l.build]))
+
+  const surcharges = i.transversesPct
+  const connues = new Set(ctx.transverses.map((f) => f.code))
+  const inconnues = Object.keys(surcharges).filter((c) => !connues.has(c))
+
+  const trimestresExercice: TrimestreMontants[] = ctx.trimestres.map((t) => {
+    const build = dansExercice.get(t) ?? 0
+    const runT = calculable ? runParTrimestre(i.run, debutDuRun, t) : 0
+    const charge = chargeInterne(build, ratios.chargeInterneEuros, ctx.tj, ctx.joursProductifsTrimestre)
+    const base = build
+    return {
+      trimestre: t,
+      build,
+      run: runT,
+      total: build + runT,
+      chargeInterneEuros: charge.euros,
+      chargeInterneJh: charge.jh,
+      chargeInterneEtp: charge.etp,
+      transverses: ctx.transverses.map((f) => {
+        const c = chargeTransverse(base, f, surcharges, ctx.tjTransverse, ctx.joursProductifsTrimestre)
+        return { code: f.code, jh: c.jh, etp: c.etp }
+      }),
+    }
+  })
+
+  const alertes: AlerteMontants[] = []
+  if (chiffree && debut === null) alertes.push({ code: 'sans_trimestre' })
+  if (i.statutBudget !== null && !statutBudgetCoherent(i)) alertes.push({ code: 'statut_budget_incoherent', statut: i.statutBudget })
+  if (i.coutTotalAlloue !== null && i.coutTotalAlloue > demande) alertes.push({ code: 'alloue_superieur_au_demande', alloue: i.coutTotalAlloue, demande })
+  for (const fonction of inconnues) alertes.push({ code: 'transverse_inconnue', fonction })
+
+  return {
+    initiative: i.id,
+    chiffree,
+    provisoire: estProvisoire(i),
+    debutEffectif: debut,
+    dureeReference: duree,
+    dureeEffective: dureeEff,
+    etalee: calculable && estEtalee(parts.buildExercice, nominal),
+    finEffective: fin,
+    debutRun: debutDuRun,
+    coutSaisi: coutSaisi(i.sousEnveloppes),
+    accompagnement: { demande: accompagnement(i.sousEnveloppes, taux), alloue: accompagnementAlloue(alloues, taux), nature: 'capex' },
+    coutTotalDemande: demande,
+    coutTotalAlloue: alloue,
+    reduction: demande - alloue,
+    sousEnveloppesAllouees: alloues,
+    partAnterieure: parts.partAnterieure,
+    buildExercice: parts.buildExercice,
+    buildNominalExercice: nominal,
+    report: parts.report,
+    runExercice: run,
+    totalExercice: totalExercice(parts.buildExercice, run),
+    compositionExercice: echelle(ratios, parts.buildExercice),
+    phasage: ph,
+    trimestresExercice,
+    statutBudget: i.statutBudget,
+    dansLaCampagne: dansLaCampagne(i),
+    reliquatEngage: calculable && estReliquatEngage(i.statutBudget, debut, ctx.trimestres),
+    alertes,
+  }
+}
+
+// --- Agrégats d'exercice ---
+
+/** Une ligne de campagne : les montants d'une initiative et son portefeuille. */
+export type LigneMontants = Pick<
+  MontantsInitiative,
+  'statutBudget' | 'dansLaCampagne' | 'reliquatEngage' | 'runExercice' | 'totalExercice' | 'compositionExercice'
+> & { readonly portefeuille: string | null }
+
+/** RG-BUD-18 : reliquat engagé = `engagee` et début effectif antérieur au premier trimestre de l'exercice (F01 V1-5). */
+export const estReliquatEngage = (statut: StatutBudget | null, debut: Trimestre | null, trimestresExercice: readonly Trimestre[]): boolean => {
+  const premier = trimestresExercice[0]
+  return statut === 'engagee' && debut !== null && premier !== undefined && indexDe(debut) < indexDe(premier)
+}
+
+/** RG-BUD-18 : reliquats engagés (montant = `totalExercice`, build **et** run), au total et par portefeuille. */
+export const reliquatsEngages = (lignes: readonly LigneMontants[]): { readonly total: number; readonly parPortefeuille: Readonly<Record<string, number>> } => {
+  const parPortefeuille: Record<string, number> = {}
+  let total = 0
+  for (const l of lignes) {
+    if (!l.reliquatEngage) continue
+    total += l.totalExercice
+    if (l.portefeuille !== null) parPortefeuille[l.portefeuille] = (parPortefeuille[l.portefeuille] ?? 0) + l.totalExercice
+  }
+  return { total, parPortefeuille }
+}
+
+/**
+ * RG-BUD-20 : run **nouveau** de l'exercice par portefeuille (règle « porté un an ») : Σ du run de l'exercice des initiatives de la
+ * campagne, hors non retenues et hors reliquats engagés (leur run est dans les reliquats). Il se défalque de l'enveloppe du
+ * portefeuille, jamais du run existant global.
+ */
+export const runNouveauParPortefeuille = (lignes: readonly LigneMontants[]): Readonly<Record<string, number>> => {
+  const sortie: Record<string, number> = {}
+  for (const l of lignes) {
+    if (l.portefeuille === null || !l.dansLaCampagne || l.statutBudget === 'non_retenue' || l.reliquatEngage) continue
+    sortie[l.portefeuille] = (sortie[l.portefeuille] ?? 0) + l.runExercice
+  }
+  return sortie
+}
+
+const agregat = (portefeuille: string | null, lignes: readonly LigneMontants[]): AgregatsCapexOpex => ({
+  portefeuille,
+  capex: somme(lignes.map((l) => l.compositionExercice.capex)),
+  opex: somme(lignes.map((l) => l.compositionExercice.opex)),
+  interne: somme(lignes.map((l) => l.compositionExercice.interne)),
+  externe: somme(lignes.map((l) => l.compositionExercice.externe)),
+  accompagnement: somme(lignes.map((l) => l.compositionExercice.accompagnement)),
+  run: somme(lignes.map((l) => l.runExercice)),
+})
+
+/**
+ * RG-BUD-17 : Σ de la composition **de l'exercice** par nature et source, global (portefeuille nul) puis, si demandé, par portefeuille
+ * (ordre alphabétique). Les initiatives hors campagne et les non retenues n'y comptent pas. Axe d'information : aucune enveloppe dédiée.
+ */
+export const agregatsCapexOpex = (lignes: readonly LigneMontants[], parPortefeuille: boolean): AgregatsCapexOpex[] => {
+  const comptees = lignes.filter((l) => l.dansLaCampagne && l.statutBudget !== 'non_retenue')
+  const sortie: AgregatsCapexOpex[] = [agregat(null, comptees)]
+  if (!parPortefeuille) return sortie
+  const codes = [...new Set(comptees.map((l) => l.portefeuille).filter((p): p is string => p !== null))].sort()
+  for (const code of codes) sortie.push(agregat(code, comptees.filter((l) => l.portefeuille === code)))
+  return sortie
+}

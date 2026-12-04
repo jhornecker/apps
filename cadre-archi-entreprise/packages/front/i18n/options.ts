@@ -18,6 +18,9 @@ export const numberFormats = {
   fr: {
     entier: { maximumFractionDigits: 0 },
     decimal: { minimumFractionDigits: 0, maximumFractionDigits: 2 },
+    decimal1: { minimumFractionDigits: 0, maximumFractionDigits: 1 },
+    /** Valeur d'un champ de saisie : jusqu'au millième (un montant en k€ vient d'euros entiers). */
+    saisie: { minimumFractionDigits: 0, maximumFractionDigits: 3 },
     montant: { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 },
     pourcentage: { style: 'percent', maximumFractionDigits: 0 },
   },

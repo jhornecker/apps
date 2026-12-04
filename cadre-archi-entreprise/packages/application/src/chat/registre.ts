@@ -1,4 +1,4 @@
-import { EXTENSIONS_PAR_DEFAUT, masquerCapacite, NiveauSchema, ObjetId, TypeObjet, IniId, type Extension, type Result, type Role } from '@cadre/domaine'
+import { EXTENSIONS_PAR_DEFAUT, masquerBudget, masquerCapacite, NiveauSchema, ObjetId, TypeObjet, IniId, type Extension, type Result, type Role } from '@cadre/domaine'
 import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { OutilModele } from '../ports/conversation.ts'
@@ -283,6 +283,8 @@ export const creerRegistre = (cas: CasOutils, extensions: readonly Extension[] =
       return erreur('erreur_interne')
     }
     if (!r.ok) return { ok: false, contenu: plafonnerResultat(JSON.stringify({ ok: false, erreur: erreurVisible(r.erreur) })), code: r.erreur.code }
-    return { ok: true, contenu: plafonnerResultat(JSON.stringify({ ok: true, donnee: extensions.includes('capacite') ? o.projeter(r.valeur) : masquerCapacite(o.projeter(r.valeur)) })), code: null }
+    const projete = o.projeter(r.valeur)
+    const sansCapacite = extensions.includes('capacite') ? projete : masquerCapacite(projete)
+    return { ok: true, contenu: plafonnerResultat(JSON.stringify({ ok: true, donnee: extensions.includes('budget') ? sansCapacite : masquerBudget(sansCapacite) })), code: null }
   },
 })

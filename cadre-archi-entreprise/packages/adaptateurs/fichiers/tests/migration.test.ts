@@ -161,9 +161,9 @@ describe('migration : étape initiatives (L4-E01)', () => {
     await cp(SEEDS, racine, { recursive: true })
     const r = await migrer(racine, horloge())
     expect(r.resume.modifie).toBe(0)
-    // Dix initiatives, trois portefeuilles qui ont déjà leur scénario élu, dix initiatives au cycle de validation, dix initiatives aux dépendances déjà explicites, dix à la priorité déjà explicite ; quatre initiatives avancées sans décision de porte.
-    expect(r.resume.ignore).toBe(43)
-    expect(r.resume.a_saisir).toBe(6)
+    // Dix initiatives, quatre portefeuilles qui ont déjà leur scénario élu, dix initiatives au cycle de validation, dix initiatives aux dépendances déjà explicites, dix à la priorité déjà explicite ; trois initiatives avancées sans décision de porte (le bus d’événements a ses portes tracées).
+    expect(r.resume.ignore).toBe(44)
+    expect(r.resume.a_saisir).toBe(5)
   })
 })
 

@@ -109,6 +109,8 @@ describe('extensions inactives : aucune trace (RG-OBS-09)', () => {
     expect(extensionDeRoute('/capacitaire/roadmap')).toBe('capacite')
     expect(extensionDeRoute('/commandes/definirChargeLot')).toBe('capacite')
     expect(extensionDeRoute('/commandes/creerCapacite')).toBe('architecture')
+    for (const c of ['creerExercice', 'definirParametresExercice', 'definirParametresPortefeuilleExercice', 'definirFonctionTransverse', 'definirSousEnveloppes', 'definirRunInitiative', 'definirDemarrage', 'definirStatutBudget', 'definirTransversesInitiative'])
+      expect(extensionDeRoute(`/commandes/${c}`), c).toBe('budget')
     expect(extensionDeRoute('/matrice-gaps')).toBe('architecture')
     expect(extensionDeRoute('/objets/:id')).toBeUndefined()
     expect(extensionDeRoute('/capacites-autres')).toBeUndefined()

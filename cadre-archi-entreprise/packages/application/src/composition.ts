@@ -31,6 +31,10 @@ import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.t
 import { listerLots } from './requetes/lots.ts'
 import { definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario, definirSurchargeTransverse, retirerSurchargeTransverse } from './commandes/capacite.ts'
 import { comparerCapacite, lireCapacite, lireParametresCapacite } from './requetes/capacite.ts'
+import { creerExercice, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice } from './commandes/exercice.ts'
+import { definirDemarrage, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative } from './commandes/budget-initiative.ts'
+import { listerExercices, lireExercice } from './requetes/exercice.ts'
+import { lireMontantsInitiative, listerMontantsExercice } from './requetes/budget-initiative.ts'
 import { lireLissage } from './requetes/lissage.ts'
 import { lireTransverse } from './requetes/transverse.ts'
 import { lireCapacitaireRoadmap, lireCapacitaireSquads } from './requetes/capacitaire.ts'
@@ -168,6 +172,20 @@ const composerBase = (deps: DepsApplication) => {
     definirChargeLot: definirChargeLot(deps),
     ajouterSquadScenario: ajouterSquadScenario(deps),
     retirerSquadScenario: retirerSquadScenario(deps),
+    // Extension Budget (UX-E04) : chaque use case exige l'extension active
+    listerExercices: listerExercices(deps),
+    lireExercice: lireExercice(deps),
+    creerExercice: creerExercice(deps),
+    definirParametresExercice: definirParametresExercice(deps),
+    definirParametresPortefeuilleExercice: definirParametresPortefeuilleExercice(deps),
+    definirFonctionTransverse: definirFonctionTransverse(deps),
+    lireMontantsInitiative: lireMontantsInitiative(deps),
+    listerMontantsExercice: listerMontantsExercice(deps),
+    definirSousEnveloppes: definirSousEnveloppes(deps),
+    definirRunInitiative: definirRunInitiative(deps),
+    definirDemarrage: definirDemarrage(deps),
+    definirStatutBudget: definirStatutBudget(deps),
+    definirTransversesInitiative: definirTransversesInitiative(deps),
     lireLissage: lireLissage(deps),
     lireTransverse: lireTransverse(deps),
     lireCapacitaireSquads: lireCapacitaireSquads(deps),

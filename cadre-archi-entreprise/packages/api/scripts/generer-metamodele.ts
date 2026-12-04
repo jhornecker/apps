@@ -29,6 +29,7 @@ const NOEUDS: Record<TypeObjet, Noeud> = {
   regle: { x: 1180, y: 430, couleur: '#7c4dce', famille: 'Référentiel', id: 'REG-FAM-nn' },
   nc: { x: 1180, y: 840, couleur: '#c93c3c', famille: 'Démarche', id: 'NC-nnn' },
   scenario: { x: 640, y: 1090, couleur: '#2f5bea', famille: 'Démarche', id: 'SCN-nnn' },
+  exercice: { x: 1180, y: 1090, couleur: '#b9770e', famille: 'Budget', id: 'EXE-aaaa' },
 }
 const echapper = (s: string): string => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const hauteurDe = (t: TypeObjet): number => 120 + Math.ceil(Object.keys(TRANSITIONS[t]).length / 3) * 24

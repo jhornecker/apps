@@ -5,7 +5,7 @@ import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
   {
-    ignores: ['**/node_modules/**', '**/dist/**', '**/.nuxt/**', '**/.output/**', '**/coverage/**', 'outillage/tests/fixtures/**'],
+    ignores: ['**/node_modules/**', '**/dist/**', '**/.nuxt/**', '**/.output/**', '**/coverage/**', 'outillage/tests/fixtures/**', 'docs/maquettes/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.strict,

@@ -1,0 +1,224 @@
+/**
+ * Extension Budget (UX-E04) : types des réponses de l'API et mise en forme des montants. Le front n'importe pas le domaine : ces types
+ * décrivent ce que `GET /budget/*` rend. Aucune règle de gestion ici : tout chiffre vient du serveur, ce fichier ne fait que le
+ * présenter (formats, conversions d'unité de saisie, part d'une barre).
+ */
+import type { ActionConfig } from '~/utils/actions'
+
+// --- Réponses de l'API ---
+
+export type ResumeExerciceApi = { id: string; titre: string; annee: number; debutMois: number; statut: string }
+
+export type ParametresPortefeuilleApi = { portefeuille: string; enveloppe: number | null; tj: number | null; capaciteEtp: number | null }
+export type FonctionTransverseApi = { code: string; libelle: string | null; pourcentage: number; capaciteEtp: number | null; active: boolean }
+export type ExerciceApi = {
+  id: string
+  type: 'exercice'
+  statut: string
+  annee: number
+  debutMois: number
+  titre: string
+  enveloppe: number | null
+  fraisStructure: number | null
+  runExistant: number | null
+  tjInterne: number
+  joursProductifsEtpAn: number
+  accompagnementExternePct: number
+  plafondMonteeChargePct: number
+  coutIntegrationEtpJours: number
+  portefeuilles: readonly ParametresPortefeuilleApi[]
+  transverses: readonly FonctionTransverseApi[]
+}
+
+export type LignePortefeuilleApi = {
+  portefeuille: string
+  enveloppe: number | null
+  surReserve: boolean
+  reference: number | null
+  runNouveau: number
+  referenceApresRun: number | null
+  tjEffectif: number
+  capaciteEtp: number | null
+  reliquatsEngages: number
+}
+export type AlerteExerciceApi =
+  | { code: 'enveloppes_depassent_disponible'; somme: number; disponible: number }
+  | { code: 'portefeuille_inconnu'; portefeuille: string }
+  | { code: 'portefeuille_sans_parametres'; portefeuille: string }
+  | { code: 'disponible_negatif'; disponible: number }
+export type SyntheseExerciceApi = {
+  detail: { enveloppe: number | null; fraisStructure: number; runExistant: number; reliquatsEngages: number; disponible: number | null }
+  sommeEnveloppes: number
+  reserve: number | null
+  portefeuilles: readonly LignePortefeuilleApi[]
+  transversesActives: readonly FonctionTransverseApi[]
+  joursProductifsTrimestre: number
+  trimestres: readonly string[]
+  alertes: readonly AlerteExerciceApi[]
+}
+/** Consommation de la référence (enveloppe, ou réserve) par le demandé, calculée par le serveur : niveau, part en % et écart au-delà. */
+export type NiveauConsommation = 'depasse' | 'attention' | 'ok'
+export type ConsommationApi = { niveau: NiveauConsommation; pourcent: number; ecart: number }
+/** Chiffres de l'écran Paramètres que la synthèse ne porte pas ; les champs de capacité sont absents sans l'extension Capacité. */
+export type ComplementsExerciceApi = {
+  reliquatsInitiatives: number
+  chargesFixes: number
+  demande: number
+  runNouveau: number
+  portefeuilles: Readonly<Record<string, { demande: number; consommation: ConsommationApi | null; capaciteJh?: number; capaciteJhTrimestre?: number; capaciteEuros?: number }>>
+  capacite?: { etp: number; jh: number; jhTrimestre: number; euros: number }
+  transverses: { pourcentage: number; poolEtp?: number; chargeEtp?: number; parFonction: Readonly<Record<string, { chargeEtp?: number; depasse?: boolean }>> }
+}
+export type LectureExerciceApi = { exercice: ExerciceApi; empreinte: string; /** Exercice ouvert et rôle permettant la saisie : annoncé par le serveur. */ modifiable: boolean; synthese: SyntheseExerciceApi; complements: ComplementsExerciceApi }
+
+export type NatureMontant = 'capex' | 'opex'
+export type SourceMontant = 'interne' | 'externe'
+export type SousEnveloppeApi = { libelle: string | null; montant: number; nature: NatureMontant; source: SourceMontant }
+export type RunApi = { annuel: number; debut: 'livraison' | 'demarrage'; nature: 'licences' | 'tma' | 'hebergement' | 'autre' }
+export type StatutBudget = 'entrant_roadmap' | 'qualifiee' | 'engagee' | 'non_retenue'
+export type CompositionApi = { interne: number; externe: number; accompagnement: number; capex: number; opex: number; chargeInterneEuros: number }
+export type TrimestreMontantsApi = {
+  trimestre: string
+  build: number
+  run: number
+  total: number
+  chargeInterneEuros: number
+  chargeInterneJh: number
+  chargeInterneEtp?: number
+  transverses: readonly { code: string; jh: number; etp?: number }[]
+}
+export type AlerteMontantsApi =
+  | { code: 'sans_trimestre' }
+  | { code: 'statut_budget_incoherent'; statut: StatutBudget }
+  | { code: 'alloue_superieur_au_demande'; alloue: number; demande: number }
+  | { code: 'transverse_inconnue'; fonction: string }
+export type MontantsInitiativeApi = {
+  initiative: string
+  chiffree: boolean
+  provisoire: boolean
+  debutEffectif: string | null
+  dureeReference: number
+  dureeEffective: number
+  etalee: boolean
+  finEffective: string | null
+  debutRun: string | null
+  coutSaisi: number
+  accompagnement: { demande: number; alloue: number; nature: NatureMontant }
+  coutTotalDemande: number
+  coutTotalAlloue: number
+  reduction: number
+  sousEnveloppesAllouees: readonly SousEnveloppeApi[]
+  partAnterieure: number
+  buildExercice: number
+  report: number
+  runExercice: number
+  totalExercice: number
+  compositionExercice: CompositionApi
+  phasage: readonly { trimestre: string; build: number }[]
+  trimestresExercice: readonly TrimestreMontantsApi[]
+  statutBudget: StatutBudget | null
+  alertes: readonly AlerteMontantsApi[]
+}
+export type ComplementsInitiativeApi = {
+  tj: number
+  tjTransverse: number
+  joursProductifsTrimestre: number
+  accompagnementPct: number
+  composition: { interne: number; externe: number; accompagnement: number; capex: number; opex: number }
+  partsExercice: { sousEnveloppes: readonly number[]; accompagnement: number }
+  chargeInterne: { euros: number; jh: number }
+  transverses: readonly { code: string; pourcentage: number; surcharge: boolean; euros: number; jh: number }[]
+  /** Lignes affichées : architecture, sécurité et fonctions surchargées seules, les autres regroupées (`codes`). */
+  transversesAffichees: readonly { codes: readonly string[]; pourcentage: number; surcharge: boolean; euros: number; jh: number }[]
+  totalTransverses: { pourcentage: number; euros: number; jh: number }
+  phasage: {
+    trimestres: readonly { trimestre: string; dansExercice: boolean; build: number; run: number }[]
+    parTrimestre: number
+    bornes: { exercice: BornesApi | null; report: BornesApi | null }
+  }
+  chargeExercice: { jh: number; pic: { jh: number; etp?: number } }
+  /** Ce que l'utilisateur peut saisir sur cette initiative (annoncé par le serveur). */
+  droits: { chiffrer: boolean; statuer: boolean }
+}
+export type BornesApi = { debut: string; fin: string }
+export type LectureMontantsInitiativeApi = { montants: MontantsInitiativeApi; empreinte: string; complements: ComplementsInitiativeApi }
+
+/** Lecture du chiffrage d'une initiative sur l'exercice ouvert le plus récent (à défaut, le plus récent) ; `null` si aucun exercice n'existe. */
+export const lireBudgetInitiative = async (
+  api: { lire: <T>(chemin: string) => Promise<T> },
+  id: string,
+): Promise<{ exercice: ResumeExerciceApi; lecture: LectureMontantsInitiativeApi } | null> => {
+  const exercices = await api.lire<ResumeExerciceApi[]>('budget/exercices')
+  const exercice = exercices.find((x) => x.statut === 'ouvert') ?? exercices[0]
+  if (exercice === undefined) return null
+  const lecture = await api.lire<LectureMontantsInitiativeApi>(`budget/initiatives/${encodeURIComponent(id)}/montants?exercice=${encodeURIComponent(exercice.id)}`)
+  return { exercice, lecture }
+}
+
+// --- Codes neutres affichés en pastilles et listes (libellés dans `budget.*`) ---
+
+export const NATURES_MONTANT: readonly NatureMontant[] = ['capex', 'opex']
+export const SOURCES_MONTANT: readonly SourceMontant[] = ['interne', 'externe']
+export const NATURES_RUN: readonly RunApi['nature'][] = ['licences', 'tma', 'hebergement', 'autre']
+export const DEBUTS_RUN: readonly RunApi['debut'][] = ['livraison', 'demarrage']
+export const STATUTS_BUDGET: readonly StatutBudget[] = ['entrant_roadmap', 'qualifiee', 'engagee', 'non_retenue']
+
+// --- Montants ---
+
+/**
+ * Ce qu'il faut de vue-i18n pour formater : `n` (formats nommés de `i18n/options.ts`) et `t` (unités dans la locale, `budget.format.*`).
+ * Les fonctions ci-dessous sont pures : le composable `useFormatBudget` leur donne le formateur de la langue courante.
+ */
+export type Formateur = {
+  readonly n: (valeur: number, format: string) => string
+  readonly t: (cle: string, parametres?: Record<string, unknown>) => string
+}
+
+const FORMAT_DECIMALES: Readonly<Record<number, string>> = { 0: 'entier', 1: 'decimal1', 2: 'decimal' }
+
+/** Nombre à `decimales` décimales au plus (0, 1 ou 2) : ETP, j/h, montants en k€. */
+export const formaterNombre = (v: number, f: Formateur, decimales = 2): string => f.n(v, FORMAT_DECIMALES[decimales] ?? 'decimal')
+
+/**
+ * Montant en euros, lisible : « 2,21 M€ » dès un million (deux décimales au plus), « 895 k€ » dès mille, « 850 € » en dessous.
+ * Les unités viennent de la locale (`budget.format.montant_m`, `_k`, `_e`) ; une seule implémentation (le domaine et l'API rendent des euros).
+ */
+export const formaterMontant = (euros: number, f: Formateur): string => {
+  const abs = Math.abs(euros)
+  if (abs >= 1_000_000) return f.t('budget.format.montant_m', { valeur: f.n(euros / 1_000_000, 'decimal') })
+  if (abs >= 1_000) return f.t('budget.format.montant_k', { valeur: f.n(Math.round(euros / 1_000), 'entier') })
+  return f.t('budget.format.montant_e', { valeur: f.n(Math.round(euros), 'entier') })
+}
+
+/** Montant d'un tableau « en k€ » : le nombre seul, sans unité (l'unité est dans l'en-tête), avec séparateur de milliers. */
+export const formaterK = (euros: number, f: Formateur): string => f.n(Math.round(euros / 1_000), 'entier')
+
+/** Montant toujours en k€, unité comprise (« 1 250 k€ ») : pour une phrase ou un total isolé. */
+export const formaterMontantK = (euros: number, f: Formateur): string => f.t('budget.format.montant_k', { valeur: formaterK(euros, f) })
+
+/** Les montants se saisissent en k€ ; l'API reçoit des euros entiers. */
+export const kVersEuros = (k: number): number => Math.round(k * 1_000)
+export const eurosVersK = (euros: number | null): number | null => (euros === null ? null : euros / 1_000)
+
+// --- Trimestres (`2027-T3`) ---
+
+export const lireTrimestre = (t: string): { annee: number; rang: number } | undefined => {
+  const m = /^(\d{4})-T([1-4])$/.exec(t)
+  return m === null ? undefined : { annee: Number(m[1]), rang: Number(m[2]) }
+}
+
+/** Trimestres proposés pour un démarrage : l'année avant l'exercice, l'exercice et les deux suivantes. */
+export const trimestresDemarrage = (anneeExercice: number): readonly string[] =>
+  [anneeExercice - 1, anneeExercice, anneeExercice + 1, anneeExercice + 2].flatMap((a) => [1, 2, 3, 4].map((q) => `${String(a)}-T${String(q)}`))
+
+/** « + Fonction » : crée une fonction transverse (code, libellé facultatif, % du build) ; l'empreinte de la lecture est jointe au corps. */
+export const actionFonctionTransverse = (empreinte: string): ActionConfig => ({
+  cle: 'ajouter_fonction_transverse',
+  commande: 'definirFonctionTransverse',
+  roles: ['architecte', 'decideur'],
+  constantes: { empreinte },
+  champs: [{ cle: 'code', kind: 'texte', requis: true, exemple: 'qualite' }, { cle: 'libelle', kind: 'texte' }, { cle: 'pourcentage', kind: 'nombre', requis: true }],
+})
+
+/** Corps de commande d'une saisie : l'identifiant et l'empreinte de la dernière lecture, puis les champs saisis. */
+export const corpsSaisie = (id: string, empreinte: string, champs: Record<string, unknown>): Record<string, unknown> => ({ id, empreinte, ...champs })

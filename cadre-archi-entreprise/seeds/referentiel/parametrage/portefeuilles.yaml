@@ -18,6 +18,10 @@ portefeuilles:
     proprietaire: DSI
     instance: INS-03
     plafond_p1: 4
+  - code: data
+    libelle: Data
+    proprietaire: Directeur de la donnée
+    plafond_p1: 3
 # Cycle de validation (L4-E10) : noms, attendus et issues des portes sont paramétrables ; le principe des deux portes ne l'est pas.
 complexites: [simple, moyenne, complexe]
 portes:

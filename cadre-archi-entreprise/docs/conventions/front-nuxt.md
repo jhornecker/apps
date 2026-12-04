@@ -58,6 +58,7 @@ Une liste d'objets, un ajout, un statut : **un seul composant chacun**, piloté 
 | Les listes de liens d'une fiche | `SectionLiens` (sur `ListeGeree`) | `utils/fiches/configuration.ts`, `LIENS_GERABLES` (serveur), `utils/liens.ts` |
 | Un statut ou une valeur énumérée cliquable | `PastilleEditable` ← `MenuStatut`, `PastilleChamp`, `CelluleLien` | `statutsAtteignables` / `modifiable` annoncés par le serveur |
 | Une cellule de tableau modifiable | `CelluleChamp` (choix : pastille ; texte, nombre, date : saisie sur place) | `modifiable` de la ligne, descripteurs de `utils/edition.ts` |
+| Une cellule de tableau numérique du budget (k€, %, ETP, j/h) | `ChampSaisie` (socle) dans un slot de `Tableau` (`aligne`, `dense`, `classeLigne`) | écart connu : `CelluleChamp` ne gère ni le séparateur de milliers ni le repli grisé « valeur reprise », d'où `ChampSaisie` pour l'extension Budget ; à fusionner dans `CelluleChamp` au prochain lot |
 | Un formulaire de commande | `FormulaireCommande` | `ActionConfig` (`utils/actions.ts`) |
 
 Règles : un « + » n'apparaît que si l'utilisateur peut ajouter (le serveur l'annonce) ; toute pastille de statut ou de valeur est une `PastilleEditable` — modifiable si le serveur le dit, simple pastille sinon ; aucune liste n'a son propre bouton « Ajouter » ni son propre champ de recherche.

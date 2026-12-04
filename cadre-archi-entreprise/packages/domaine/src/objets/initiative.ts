@@ -5,6 +5,7 @@ import { CodeParametre } from '../portefeuilles.ts'
 import { LotInitiative } from '../lots.ts'
 import { champsValidation } from '../validation.ts'
 import { champsCapaciteInitiative } from '../capacite.ts'
+import { champsBudgetInitiative } from '../budget.ts'
 import { Priorite, Rang, Wsjf } from '../priorisation.ts'
 import { champsCommuns, Personne } from './commun.ts'
 
@@ -132,6 +133,8 @@ export const Initiative = z.strictObject({
   ...champsValidation,
   /** Taille, charge, confiance, % d'accompagnement et surcharges transverses (extension Capacité, L5-E01, ADR projet « Capacité »). */
   ...champsCapaciteInitiative,
+  /** Sous-enveloppes, coût alloué, run, démarrage, statut budget (extension Budget, UX-E04-F02) : omis du fichier tant que vides. */
+  ...champsBudgetInitiative,
   ...champsCommuns,
 })
 export type Initiative = z.infer<typeof Initiative>

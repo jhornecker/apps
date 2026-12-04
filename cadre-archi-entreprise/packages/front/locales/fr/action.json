@@ -9,6 +9,7 @@
   "actions": "Actions",
   "succes": "Action effectuée.",
   "titre": {
+    "ajouter_fonction_transverse": "Ajouter une fonction transverse",
     "changer_etape": "Changer d'étape",
     "classer": "Classer l'initiative",
     "viser_gap": "Viser un gap",
@@ -141,6 +142,11 @@
   "adr_genere": "Brouillon d'ADR rédigé par l'assistant : à relire et à valider.",
   "adr_gabarit": "Assistant indisponible : ADR créé avec le gabarit, sections à écrire.",
   "libelle": {
+    "ajouter_fonction_transverse": {
+      "code": "Code (minuscules, chiffres et _)",
+      "libelle": "Libellé (facultatif)",
+      "pourcentage": "% du build"
+    },
     "inscrire_adr": {
       "id": "ADR à inscrire"
     },
