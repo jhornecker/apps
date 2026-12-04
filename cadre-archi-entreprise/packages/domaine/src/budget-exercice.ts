@@ -131,6 +131,24 @@ export const alertesExercice = (e: Pick<SurExercice, 'portefeuilles'>, disponibl
   return alertes
 }
 
+/** Seuil à partir duquel la consommation d'une enveloppe passe en « attention » (part du demandé dans la référence). */
+export const SEUIL_ATTENTION_CONSOMMATION = 0.95
+
+export const NiveauConsommation = z.enum(['ok', 'attention', 'depasse'])
+export type NiveauConsommation = z.infer<typeof NiveauConsommation>
+export const ConsommationEnveloppe = z.strictObject({ niveau: NiveauConsommation, pourcent: z.number().int(), ecart: z.number() })
+export type ConsommationEnveloppe = z.infer<typeof ConsommationEnveloppe>
+
+/**
+ * RG-EXE-11 : consommation de la référence d'un portefeuille (son enveloppe, ou la réserve sans enveloppe) par le demandé :
+ * `depasse` au-delà de 100 %, `attention` dès 95 %, `ok` sinon ; l'écart est ce qui dépasse la référence. Nulle sans référence ou à référence nulle.
+ */
+export const consommationEnveloppe = (demande: number, reference: number | null): ConsommationEnveloppe | null => {
+  if (reference === null || reference <= 0) return null
+  const part = demande / reference
+  return { niveau: part > 1 ? 'depasse' : part >= SEUIL_ATTENTION_CONSOMMATION ? 'attention' : 'ok', pourcent: Math.round(part * 100), ecart: Math.max(0, demande - reference) }
+}
+
 /** RG-EXE-10 : assemble les règles en synthèse. Les portefeuilles : ceux du paramétrage, puis ceux seulement présents dans l'exercice. */
 export const syntheseExercice = (e: SurExercice, entree: EntreeSynthese): SyntheseExercice => {
   const detail = detailDisponible(e, entree.reliquatsEngages)

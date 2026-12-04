@@ -270,6 +270,42 @@ describe('listerExercices et lireExercice', () => {
     expect(b.ok && b.valeur.synthese.portefeuilles.map((p) => p.capaciteEtp)).toEqual([9, 4, 6, 3])
   })
 
+  it('le serveur annonce la consommation de chaque référence : enveloppe, ou réserve pour le portefeuille sans enveloppe', async () => {
+    const { deps } = await monde2027(['architecture', 'budget'])
+    const r = await lireExercice(deps)({ id: EXE })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    const p = r.valeur.complements.portefeuilles
+    // INI-001 (400 000 sur 2 T) dans l'enveloppe Digital de 900 000 ; les autres portefeuilles n'ont pas de demande
+    expect(p['digital']?.consommation).toEqual({ niveau: 'ok', pourcent: Math.round(((p['digital']?.demande ?? 0) / 900_000) * 100), ecart: 0 })
+    expect(p['finance']?.consommation).toEqual({ niveau: 'ok', pourcent: 0, ecart: 0 })
+    // Socle n'a pas d'enveloppe : sa référence est la réserve (305 000)
+    expect(p['socle']?.consommation).toMatchObject({ niveau: 'ok' })
+  })
+
+  it('niveaux de consommation : attention dès 95 %, dépassement avec son écart', async () => {
+    const m = monde(['lecteur'])
+    await m.poser(
+      objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 100_000 }, { portefeuille: 'data', enveloppe: 100_000 }] }),
+      objets.initiative({ id: 'INI-001', portefeuille: 'digital', statutBudget: 'qualifiee', demarrage: '2027-T1', dureeTrimestres: 1, sousEnveloppes: [{ montant: 96_000 }] }),
+      objets.initiative({ id: 'INI-002', portefeuille: 'data', statutBudget: 'qualifiee', demarrage: '2027-T1', dureeTrimestres: 1, sousEnveloppes: [{ montant: 130_000 }] }),
+    )
+    const r = await lireExercice({ ...m.deps, extensions: BUDGET, portefeuilles: PTF })({ id: EXE })
+    expect(r.ok && r.valeur.complements.portefeuilles['digital']?.consommation).toEqual({ niveau: 'attention', pourcent: 96, ecart: 0 })
+    expect(r.ok && r.valeur.complements.portefeuilles['data']?.consommation).toEqual({ niveau: 'depasse', pourcent: 130, ecart: 30_000 })
+  })
+
+  it('modifiable : exercice ouvert et rôle architecte ou décideur seulement', async () => {
+    for (const [roles, statut, attendu] of [
+      [['architecte'], 'ouvert', true], [['decideur'], 'ouvert', true], [['porteur'], 'ouvert', false], [['lecteur'], 'ouvert', false], [['architecte'], 'clos', false],
+    ] as const) {
+      const m = monde([...roles])
+      await m.poser(objets.exercice({ statut }))
+      const r = await lireExercice({ ...m.deps, extensions: BUDGET, portefeuilles: PTF })({ id: EXE })
+      expect(r.ok && r.valeur.modifiable, `${roles.join()} ${statut}`).toBe(attendu)
+    }
+  })
+
   it('une enveloppe nulle laisse le disponible indéfini, sans alerte de dépassement', async () => {
     const m = monde(['lecteur'])
     await m.poser(objets.exercice({ enveloppe: null, portefeuilles: [{ portefeuille: 'digital', enveloppe: 100 }] }))

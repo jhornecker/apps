@@ -1,12 +1,13 @@
 import {
-  ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, reliquatsEngages, runNouveauParPortefeuille, syntheseExercice,
-  type Exercice, type ExerciceId, type MontantsInitiative, type Result, type SyntheseExercice,
+  consommationEnveloppe, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, reliquatsEngages, runNouveauParPortefeuille, syntheseExercice,
+  type ConsommationEnveloppe, type Exercice, type ExerciceId, type MontantsInitiative, type Result, type SyntheseExercice,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { empreinteObjet } from '../commandes/empreinte.ts'
 import { capaciteActive, exigerBudget } from '../extensions.ts'
 import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { PERMISSIONS } from '../securite/permissions.ts'
 import { tousVisibles, type DepsRequete } from './commun.ts'
 import { calculerLignes, lireExerciceIndex } from './budget-initiative.ts'
 
@@ -67,7 +68,7 @@ export type ComplementsExercice = {
   /** Demandé de la campagne (build + run de l'exercice des initiatives retenues, hors reliquats engagés), au total et par portefeuille. */
   readonly demande: number
   readonly runNouveau: number
-  readonly portefeuilles: Readonly<Record<string, { readonly demande: number; readonly capaciteJh?: number; readonly capaciteJhTrimestre?: number; readonly capaciteEuros?: number }>>
+  readonly portefeuilles: Readonly<Record<string, { readonly demande: number; /** Consommation de la référence (enveloppe, ou réserve) par le demandé ; nulle sans référence. */ readonly consommation: ConsommationEnveloppe | null; readonly capaciteJh?: number; readonly capaciteJhTrimestre?: number; readonly capaciteEuros?: number }>>
   /** Capacité interne totale ; absente si l'extension Capacité est inactive. */
   readonly capacite?: { readonly etp: number; readonly jh: number; readonly jhTrimestre: number; readonly euros: number }
   readonly transverses: {
@@ -79,7 +80,8 @@ export type ComplementsExercice = {
   }
 }
 
-export type LectureExercice = { readonly exercice: Exercice; readonly empreinte: string; readonly synthese: SyntheseExercice; readonly complements: ComplementsExercice }
+/** `modifiable` : l'exercice est ouvert et le rôle de l'utilisateur permet de saisir ses paramètres (le serveur revalide chaque saisie). */
+export type LectureExercice = { readonly exercice: Exercice; readonly empreinte: string; readonly modifiable: boolean; readonly synthese: SyntheseExercice; readonly complements: ComplementsExercice }
 
 const somme = (valeurs: readonly number[]): number => valeurs.reduce((a, b) => a + b, 0)
 const arrondi2 = (n: number): number => Math.round(n * 100) / 100
@@ -91,8 +93,11 @@ const complementsExercice = (exercice: Exercice, synthese: SyntheseExercice, lig
   const portefeuilles = Object.fromEntries(
     synthese.portefeuilles.map((p) => {
       const jh = p.capaciteEtp === null ? undefined : p.capaciteEtp * jours
+      const demande = demandeDe(p.portefeuille)
+      const c = consommationEnveloppe(demande, p.reference)
       return [p.portefeuille, {
-        demande: demandeDe(p.portefeuille),
+        demande,
+        consommation: c === null ? null : { ...c, ecart: r(c.ecart) },
         ...(avecEtp && jh !== undefined ? { capaciteJh: r(jh), capaciteJhTrimestre: r(jh / 4), capaciteEuros: r(jh * p.tjEffectif) } : {}),
       }]
     }),
@@ -146,5 +151,6 @@ export const lireExercice =
       codesConnus: etat.parametrage.portefeuilles.map((p) => p.code),
     })
     const etp = capaciteActive(deps)
-    return ok({ exercice: etp ? exercice : exerciceSansEtp(exercice), empreinte: empreinteObjet(exercice), synthese: sortieSynthese(synthese, etp), complements: complementsExercice(exercice, synthese, lignes, etp) })
+    const modifiable = exercice.statut === 'ouvert' && acces.valeur.roles.some((role) => PERMISSIONS.definirParametresExercice.includes(role))
+    return ok({ exercice: etp ? exercice : exerciceSansEtp(exercice), empreinte: empreinteObjet(exercice), modifiable, synthese: sortieSynthese(synthese, etp), complements: complementsExercice(exercice, synthese, lignes, etp) })
   }

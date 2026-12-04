@@ -47,9 +47,10 @@ describe('API Budget : extension active', () => {
     expect(lu.statusCode).toBe(200)
     expect(lu.json().synthese.detail).toEqual({ enveloppe: 7_200_000, fraisStructure: 1_500_000, runExistant: 2_600_000, reliquatsEngages: 0, disponible: 3_100_000 })
     expect(lu.json().synthese.portefeuilles[0].capaciteEtp).toBeNull()
+    expect(lu.json().modifiable).toBe(false)
     // Compléments de l'écran Paramètres : sans l'extension Capacité, aucun chiffre de capacité ne sort.
     expect(lu.json().complements).toEqual({
-      reliquatsInitiatives: 0, chargesFixes: 4_100_000, demande: 0, runNouveau: 0, portefeuilles: { digital: { demande: 0 }, data: { demande: 0 } },
+      reliquatsInitiatives: 0, chargesFixes: 4_100_000, demande: 0, runNouveau: 0, portefeuilles: { digital: { demande: 0, consommation: { niveau: 'ok', pourcent: 0, ecart: 0 } }, data: { demande: 0, consommation: { niveau: 'ok', pourcent: 0, ecart: 0 } } },
       transverses: { pourcentage: 25, parFonction: { architecture: {}, securite: {}, devops: {}, production: {}, data: {}, pmo: {} } },
     })
     expect((await h.get('/budget/exercices', 'lecteur')).json()).toEqual([{ id: 'EXE-2027', titre: 'Budget 2027', annee: 2027, debutMois: 1, statut: 'ouvert' }])
@@ -96,6 +97,10 @@ describe('API Budget : extension active', () => {
     expect(m.json().complements.partsExercice).toEqual({ sousEnveloppes: [480_000, 160_000], accompagnement: 24_000 })
     expect(m.json().complements.transverses.find((x: { code: string }) => x.code === 'architecture')).toEqual({ code: 'architecture', pourcentage: 5, surcharge: false, euros: 32_000, jh: 45.71 })
     expect(m.json().complements.transverses.find((x: { code: string }) => x.code === 'pmo')).toMatchObject({ pourcentage: 4, surcharge: true })
+    // Ce que le front affiche, annoncé par le serveur : lignes regroupées, huit trimestres, droits du lecteur.
+    expect(m.json().complements.transversesAffichees.map((g: { codes: string[] }) => g.codes)).toEqual([['architecture'], ['securite'], ['devops', 'production', 'data'], ['pmo']])
+    expect(m.json().complements.phasage.trimestres).toHaveLength(8)
+    expect(m.json().complements.droits).toEqual({ chiffrer: false, statuer: false })
     const l = await h.get('/budget/exercices/EXE-2027/montants?portefeuille=digital', 'lecteur')
     expect(l.statusCode).toBe(200)
     expect(l.json().lignes.map((x: { id: string }) => x.id)).toEqual(['INI-001'])

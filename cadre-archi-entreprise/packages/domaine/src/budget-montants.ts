@@ -353,6 +353,79 @@ export const chargeTransverse = (
   return { code: fonction.code, euros, jh, etp: jh / joursTrimestre }
 }
 
+// --- Lecture d'une initiative : trimestres affichés, bornes, pic de charge, regroupement des transverses ---
+
+/** Un trimestre du phasage affiché : le build et le run qu'il porte. */
+export type TrimestrePhasage = { readonly trimestre: Trimestre; readonly dansExercice: boolean; readonly build: number; readonly run: number }
+export type BornesTrimestres = { readonly debut: Trimestre; readonly fin: Trimestre }
+
+const bornes = (trimestres: readonly Trimestre[]): BornesTrimestres | null => {
+  const premier = trimestres[0]
+  const dernier = trimestres[trimestres.length - 1]
+  return premier === undefined || dernier === undefined ? null : { debut: premier, fin: dernier }
+}
+
+/**
+ * RG-BUD-21 : les huit trimestres du phasage affiché (l'exercice, puis les quatre suivants) avec le build et le run de chacun. Le run d'un
+ * trimestre hors exercice est le quart du run annuel dès le début du run ; dans l'exercice, c'est celui du calcul de l'exercice.
+ */
+export const trimestresDuPhasage = (m: Pick<MontantsInitiative, 'trimestresExercice' | 'phasage' | 'debutRun'>, run: RunInitiative | null): TrimestrePhasage[] => {
+  const dedans = m.trimestresExercice.map((q): TrimestrePhasage => ({ trimestre: q.trimestre, dansExercice: true, build: q.build, run: q.run }))
+  const dernier = m.trimestresExercice[m.trimestresExercice.length - 1]
+  if (dernier === undefined) return dedans
+  const suite = [1, 2, 3, 4].map((i): TrimestrePhasage => {
+    const trimestre = trimestreDe(indexDe(dernier.trimestre) + i)
+    return { trimestre, dansExercice: false, build: m.phasage.find((l) => l.trimestre === trimestre)?.build ?? 0, run: runParTrimestre(run, m.debutRun, trimestre) }
+  })
+  return [...dedans, ...suite]
+}
+
+/** RG-BUD-21 : premier et dernier trimestre portant du build dans l'exercice, et ceux du report après l'exercice ; nuls s'il n'y en a pas. */
+export const bornesDuPhasage = (m: Pick<MontantsInitiative, 'trimestresExercice' | 'phasage'>): { readonly exercice: BornesTrimestres | null; readonly report: BornesTrimestres | null } => {
+  const dernier = m.trimestresExercice[m.trimestresExercice.length - 1]
+  const connus = new Set(m.trimestresExercice.map((q) => q.trimestre))
+  return {
+    exercice: bornes(m.trimestresExercice.filter((q) => q.build > 0).map((q) => q.trimestre)),
+    report: bornes(m.phasage.filter((l) => dernier !== undefined && !connus.has(l.trimestre) && indexDe(l.trimestre) > indexDe(dernier.trimestre) && l.build > 0).map((l) => l.trimestre)),
+  }
+}
+
+/** Build du premier trimestre qui en porte (le « par trimestre » du phasage linéaire) ; 0 sans build. */
+export const buildParTrimestre = (phasageAffiche: readonly TrimestrePhasage[]): number => phasageAffiche.find((q) => q.build > 0)?.build ?? 0
+
+/** RG-BUD-21 : charge interne de l'exercice en j/h, et trimestre le plus chargé (le premier en cas d'égalité). */
+export const chargeDeLExercice = (m: Pick<MontantsInitiative, 'trimestresExercice'>): { readonly jh: number; readonly pic: { readonly jh: number; readonly etp: number } } => {
+  const pic = m.trimestresExercice.reduce<TrimestreMontants | undefined>((p, q) => (p === undefined || q.chargeInterneJh > p.chargeInterneJh ? q : p), undefined)
+  return { jh: somme(m.trimestresExercice.map((q) => q.chargeInterneJh)), pic: { jh: pic?.chargeInterneJh ?? 0, etp: pic?.chargeInterneEtp ?? 0 } }
+}
+
+/** La charge d'une fonction transverse pour une initiative. */
+export type LigneTransverse = { readonly code: string; readonly pourcentage: number; readonly surcharge: boolean; readonly euros: number; readonly jh: number }
+/** Une ligne affichée de la charge transverse : une fonction, ou un groupe de fonctions (`codes`). */
+export type GroupeTransverse = { readonly codes: readonly string[]; readonly pourcentage: number; readonly surcharge: boolean; readonly euros: number; readonly jh: number }
+
+/** Fonctions toujours montrées seules ; les autres se regroupent tant qu'elles sont aux valeurs de l'exercice. */
+export const TRANSVERSES_SEPAREES: readonly string[] = ['architecture', 'securite']
+
+/**
+ * RG-BUD-22 : lignes affichées de la charge transverse. Architecture et sécurité, et toute fonction surchargée pour l'initiative, ont
+ * leur ligne ; les autres fonctions (aux valeurs de l'exercice) sont regroupées en une seule, placée où apparaît la première.
+ */
+export const grouperTransverses = (lignes: readonly LigneTransverse[]): GroupeTransverse[] => {
+  const seule = (l: LigneTransverse): boolean => l.surcharge || TRANSVERSES_SEPAREES.includes(l.code)
+  const groupees = lignes.filter((l) => !seule(l))
+  const sortie: GroupeTransverse[] = []
+  let place = false
+  for (const l of lignes) {
+    if (seule(l)) sortie.push({ codes: [l.code], pourcentage: l.pourcentage, surcharge: l.surcharge, euros: l.euros, jh: l.jh })
+    else if (!place) {
+      place = true
+      sortie.push({ codes: groupees.map((g) => g.code), pourcentage: somme(groupees.map((g) => g.pourcentage)), surcharge: false, euros: somme(groupees.map((g) => g.euros)), jh: somme(groupees.map((g) => g.jh)) })
+    }
+  }
+  return sortie
+}
+
 // --- Cohérence avec les portes ---
 
 /** RG-BUD-15 : `qualifiee` suppose la porte A franchie, `engagee` la porte B atteinte. Jamais bloquant. */

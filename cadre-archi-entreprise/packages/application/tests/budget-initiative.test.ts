@@ -155,6 +155,51 @@ describe('lectures de montants', () => {
     expect(r.valeur.empreinte).toMatch(/^[0-9a-f]+$/)
   })
 
+  it('affichage annoncé : huit trimestres, run hors exercice, bornes, pic de charge, transverses regroupées', async () => {
+    const { m, deps } = avec(['architecte'], 'a.durand', ['architecture', 'capacite', 'budget'])
+    await m.poser(
+      objets.exercice({ portefeuilles: [{ portefeuille: 'data', tj: 750, enveloppe: 600_000, capaciteEtp: 6 }] }),
+      objets.initiative({
+        id: 'INI-001', portefeuille: 'data', statutBudget: 'qualifiee', demarrage: '2027-T3', dureeTrimestres: 4, transversesPct: { securite: 5 },
+        run: { annuel: 40_000, debut: 'livraison', nature: 'licences' },
+        sousEnveloppes: [{ montant: 480_000, nature: 'capex', source: 'interne' }, { montant: 160_000, nature: 'opex', source: 'externe' }],
+      }),
+    )
+    const r = await lireMontantsInitiative(deps)({ id: INI, exercice: EXE })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    const c = r.valeur.complements
+    expect(c.phasage.trimestres.map((q) => [q.trimestre, q.dansExercice])).toEqual([
+      ['2027-T1', true], ['2027-T2', true], ['2027-T3', true], ['2027-T4', true], ['2028-T1', false], ['2028-T2', false], ['2028-T3', false], ['2028-T4', false],
+    ])
+    // 664 000 sur 4 T = 166 000 par trimestre ; le run (10 000 par trimestre) démarre en 2028-T3, hors exercice
+    expect(c.phasage.parTrimestre).toBe(166_000)
+    expect(c.phasage.trimestres.map((q) => q.build)).toEqual([0, 0, 166_000, 166_000, 166_000, 166_000, 0, 0])
+    expect(c.phasage.trimestres.map((q) => q.run)).toEqual([0, 0, 0, 0, 0, 0, 10_000, 10_000])
+    expect(c.phasage.bornes).toEqual({ exercice: { debut: '2027-T3', fin: '2027-T4' }, report: { debut: '2028-T1', fin: '2028-T2' } })
+    expect(c.chargeExercice.jh).toBeCloseTo(336, 0)
+    expect(c.chargeExercice.pic.jh).toBeCloseTo(168, 0)
+    expect(c.chargeExercice.pic.etp).toBeGreaterThan(0)
+    // sécurité surchargée : sa ligne ; architecture seule ; les autres fonctions regroupées
+    expect(c.transversesAffichees.map((g) => g.codes)).toEqual([['architecture'], ['securite'], ['devops', 'production', 'data', 'pmo']])
+    expect(c.transversesAffichees[1]?.surcharge).toBe(true)
+    expect(c.totalTransverses.pourcentage).toBe(c.transverses.reduce((s, l) => s + l.pourcentage, 0))
+    expect(c.droits).toEqual({ chiffrer: true, statuer: true })
+  })
+
+  it('droits annoncés : le porteur chiffre ses initiatives sans fixer le statut ; le lecteur ne saisit rien', async () => {
+    const porteur = avec(['porteur'], 'p.martin', BUDGET)
+    await porteur.m.poser(objets.exercice(), objets.initiative({ id: 'INI-001', porteur: 'p.martin', statut: 'brouillon' }), objets.initiative({ id: 'INI-002', porteur: 'autre.personne', statut: 'brouillon' }))
+    const sien = await lireMontantsInitiative(porteur.deps)({ id: 'INI-001' as IniId, exercice: EXE })
+    const autre = await lireMontantsInitiative(porteur.deps)({ id: 'INI-002' as IniId, exercice: EXE })
+    expect(sien.ok && sien.valeur.complements.droits).toEqual({ chiffrer: true, statuer: false })
+    expect(autre.ok && autre.valeur.complements.droits).toEqual({ chiffrer: false, statuer: false })
+    const lecteur = avec(['lecteur'], 'l.petit', BUDGET)
+    await lecteur.m.poser(objets.exercice(), objets.initiative({ id: 'INI-001' }))
+    const lu = await lireMontantsInitiative(lecteur.deps)({ id: INI, exercice: EXE })
+    expect(lu.ok && lu.valeur.complements.droits).toEqual({ chiffrer: false, statuer: false })
+  })
+
   it('les ETP sortent avec l’extension Capacité', async () => {
     const deps = await peupler(['architecture', 'capacite', 'budget'])
     const r = await lireMontantsInitiative(deps)({ id: INI, exercice: EXE })
