@@ -2,6 +2,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Pill from '~/components/socle/Pill.vue'
+import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
+import type { Ligne } from '~/utils/tableau'
 import { couleurStatutScenario, statutsScenarioAtteignables, type PlacementApi, type VueScenarioApi } from '~/utils/scenarios'
 import FormulaireScenario from './FormulaireScenario.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -19,6 +21,7 @@ const { t } = useI18n()
 const api = useApi()
 const session = useSession()
 
+const placement = (l: Ligne): PlacementApi => l as PlacementApi
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const vue = ref<VueScenarioApi | undefined>(undefined)
 const { erreur, dire } = useEnvoi()
@@ -41,6 +44,13 @@ onMounted(charger)
 watch(() => props.id, () => { etat.value = 'chargement'; duplication.value = false; info.value = ''; void charger() })
 
 const trimestres = computed(() => trimestresProposes(props.depart ?? trimestreCourant(), 12, vue.value?.lignes.map((l) => l.debut) ?? []))
+const colonnes = computed<readonly Colonne[]>(() => [
+  { cle: 'lot', libelle: t('scenarios.panneau.colonne.lot'), tri: false, entete: true },
+  { cle: 'debut', libelle: t('scenarios.panneau.colonne.debut'), tri: false },
+  { cle: 'duree', libelle: t('scenarios.panneau.colonne.duree'), tri: false },
+  { cle: 'periode', libelle: t('scenarios.panneau.colonne.periode'), tri: false },
+  ...(vue.value?.modifiable === true ? [{ cle: 'actions', libelle: t('scenarios.panneau.colonne.actions'), tri: false }] : []),
+])
 const saisie = (cle: string): { debut: string; duree: number } => (saisies.value[cle] ??= { debut: trimestres.value[0] ?? '', duree: 1 })
 
 const ecrire = async (commande: string, corps: Record<string, unknown>): Promise<boolean> => {
@@ -173,98 +183,78 @@ const alertesDuLot = (lot: string): readonly string[] => vue.value?.alertes.filt
         v-else
         class="defile"
       >
-        <table class="tableau-lisible">
-          <thead>
-            <tr>
-              <th scope="col">
-                {{ t('scenarios.panneau.colonne.lot') }}
-              </th>
-              <th scope="col">
-                {{ t('scenarios.panneau.colonne.debut') }}
-              </th>
-              <th scope="col">
-                {{ t('scenarios.panneau.colonne.duree') }}
-              </th>
-              <th scope="col">
-                {{ t('scenarios.panneau.colonne.periode') }}
-              </th>
-              <th
-                v-if="vue.modifiable"
-                scope="col"
-              >
-                {{ t('scenarios.panneau.colonne.actions') }}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="l in vue.lignes"
-              :key="l.lot"
+        <Tableau
+          :colonnes="colonnes"
+          :lignes="vue.lignes"
+          cle-ligne="lot"
+          lisible
+        >
+          <template #cell-lot="{ ligne }">
+            <IdLink
+              v-if="placement(ligne).initiative"
+              :id="placement(ligne).initiative ?? ''"
+              :titre="placement(ligne).titreInitiative ?? undefined"
+            />
+            <code>{{ placement(ligne).lot }}</code>
+            <span class="meta">{{ placement(ligne).titreLot ?? t('scenarios.panneau.implicite') }}</span>
+            <Pill
+              v-for="a in alertesDuLot(placement(ligne).lot)"
+              :key="a"
+              couleur="attente"
+              :libelle="t(`scenarios.alerte.${a}`, { lot: placement(ligne).lot })"
+            />
+          </template>
+          <template #cell-debut="{ ligne }">
+            <select
+              v-if="vue.modifiable"
+              v-model="saisie(placement(ligne).lot).debut"
+              :aria-label="`${t('scenarios.panneau.colonne.debut')} ${placement(ligne).lot}`"
             >
-              <th scope="row">
-                <IdLink
-                  v-if="l.initiative"
-                  :id="l.initiative"
-                  :titre="l.titreInitiative ?? undefined"
-                />
-                <code>{{ l.lot }}</code>
-                <span class="meta">{{ l.titreLot ?? t('scenarios.panneau.implicite') }}</span>
-                <Pill
-                  v-for="a in alertesDuLot(l.lot)"
-                  :key="a"
-                  couleur="attente"
-                  :libelle="t(`scenarios.alerte.${a}`, { lot: l.lot })"
-                />
-              </th>
-              <template v-if="vue.modifiable">
-                <td>
-                  <select
-                    v-model="saisie(l.lot).debut"
-                    :aria-label="`${t('scenarios.panneau.colonne.debut')} ${l.lot}`"
-                  >
-                    <option
-                      v-for="q in trimestres"
-                      :key="q"
-                      :value="q"
-                    >
-                      {{ q }}
-                    </option>
-                  </select>
-                </td>
-                <td>
-                  <input
-                    v-model.number="saisie(l.lot).duree"
-                    type="number"
-                    min="1"
-                    max="40"
-                    :aria-label="`${t('scenarios.panneau.colonne.duree')} ${l.lot}`"
-                  >
-                </td>
-              </template>
-              <template v-else>
-                <td>{{ l.debut }}</td>
-                <td>{{ l.duree }}</td>
-              </template>
-              <td>{{ t('scenarios.panneau.periode_valeur', { debut: l.periode.debut, fin: l.periode.fin }) }}</td>
-              <td v-if="vue.modifiable">
-                <button
-                  type="button"
-                  :disabled="occupe"
-                  @click="placer(l.lot)"
-                >
-                  {{ t('scenarios.panneau.enregistrer') }}
-                </button>
-                <button
-                  type="button"
-                  :disabled="occupe"
-                  @click="retirer(l)"
-                >
-                  {{ t('scenarios.panneau.retirer') }}
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+              <option
+                v-for="q in trimestres"
+                :key="q"
+                :value="q"
+              >
+                {{ q }}
+              </option>
+            </select>
+            <template v-else>
+              {{ placement(ligne).debut }}
+            </template>
+          </template>
+          <template #cell-duree="{ ligne }">
+            <input
+              v-if="vue.modifiable"
+              v-model.number="saisie(placement(ligne).lot).duree"
+              type="number"
+              min="1"
+              max="40"
+              :aria-label="`${t('scenarios.panneau.colonne.duree')} ${placement(ligne).lot}`"
+            >
+            <template v-else>
+              {{ placement(ligne).duree }}
+            </template>
+          </template>
+          <template #cell-periode="{ ligne }">
+            {{ t('scenarios.panneau.periode_valeur', { debut: placement(ligne).periode.debut, fin: placement(ligne).periode.fin }) }}
+          </template>
+          <template #cell-actions="{ ligne }">
+            <button
+              type="button"
+              :disabled="occupe"
+              @click="placer(placement(ligne).lot)"
+            >
+              {{ t('scenarios.panneau.enregistrer') }}
+            </button>
+            <button
+              type="button"
+              :disabled="occupe"
+              @click="retirer(placement(ligne))"
+            >
+              {{ t('scenarios.panneau.retirer') }}
+            </button>
+          </template>
+        </Tableau>
       </div>
     </Carte>
 

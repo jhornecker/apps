@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import type { AnalyseImportApi, ApplicationImportApi, ExportCapaciteApi } from '~/utils/capacite'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -23,6 +24,14 @@ const props = defineProps<{
 const emit = defineEmits<{ exporter: []; deposer: [fichier: File]; refuser: [noms: string[]]; appliquer: [ids: readonly string[]]; abandonner: [] }>()
 const { t, n } = useI18n()
 
+const colonnes: readonly Colonne[] = [
+  { cle: 'retenir', libelle: t('capacite.echanges.colonne_retenir'), tri: false },
+  { cle: 'cle', libelle: t('capacite.echanges.colonne_objet'), tri: false, entete: true },
+  { cle: 'champ', libelle: t('capacite.echanges.colonne_champ'), tri: false },
+  { cle: 'avant', libelle: t('capacite.echanges.colonne_avant'), tri: false },
+  { cle: 'apres', libelle: t('capacite.echanges.colonne_apres'), tri: false },
+  { cle: 'ligne', libelle: t('capacite.echanges.colonne_ligne'), tri: false },
+]
 const retenus = ref<string[]>([])
 watch(() => props.apercu, (a) => {
   retenus.value = a === null ? [] : a.ecarts.map((e) => e.id)
@@ -116,52 +125,27 @@ const nombre = computed(() => retenus.value.length)
             {{ t('capacite.echanges.rien_retenir') }}
           </button>
         </div>
-        <table class="tableau">
-          <thead>
-            <tr>
-              <th scope="col">
-                {{ t('capacite.echanges.colonne_retenir') }}
-              </th>
-              <th scope="col">
-                {{ t('capacite.echanges.colonne_objet') }}
-              </th>
-              <th scope="col">
-                {{ t('capacite.echanges.colonne_champ') }}
-              </th>
-              <th scope="col">
-                {{ t('capacite.echanges.colonne_avant') }}
-              </th>
-              <th scope="col">
-                {{ t('capacite.echanges.colonne_apres') }}
-              </th>
-              <th scope="col">
-                {{ t('capacite.echanges.colonne_ligne') }}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="e in apercu.ecarts"
-              :key="e.id"
+        <Tableau
+          :colonnes="colonnes"
+          :lignes="apercu.ecarts"
+          cle-ligne="id"
+          compact
+        >
+          <template #cell-retenir="{ ligne }">
+            <input
+              type="checkbox"
+              :checked="retenus.includes(ligne['id'] as string)"
+              :aria-label="t('capacite.echanges.retenir', { objet: ligne['cle'] as string, champ: ligne['champ'] as string })"
+              @change="basculer(ligne['id'] as string)"
             >
-              <td>
-                <input
-                  type="checkbox"
-                  :checked="retenus.includes(e.id)"
-                  :aria-label="t('capacite.echanges.retenir', { objet: e.cle, champ: e.champ })"
-                  @change="basculer(e.id)"
-                >
-              </td>
-              <th scope="row">
-                {{ e.cle }}
-              </th>
-              <td>{{ e.champ }}</td>
-              <td>{{ valeur(e.avant) }}</td>
-              <td>{{ valeur(e.apres) }}</td>
-              <td>{{ e.ligne }}</td>
-            </tr>
-          </tbody>
-        </table>
+          </template>
+          <template #cell-avant="{ ligne }">
+            {{ valeur(ligne['avant'] as string | number | null) }}
+          </template>
+          <template #cell-apres="{ ligne }">
+            {{ valeur(ligne['apres'] as string | number | null) }}
+          </template>
+        </Tableau>
       </div>
       <template v-if="apercu.erreurs.length > 0">
         <h3>{{ t('capacite.echanges.erreurs', { total: apercu.erreurs.length }) }}</h3>
@@ -210,9 +194,6 @@ h3 { margin: 1rem 0 0.5rem; font-size: 0.95rem; }
 .ok { color: var(--statut-conforme); }
 .erreur { color: var(--statut-ecart); }
 .defilement { overflow-x: auto; }
-.tableau { width: 100%; border-collapse: collapse; }
-.tableau th, .tableau td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--bordure); }
-.tableau thead th { font-size: 0.8125rem; color: var(--texte-secondaire); }
 .erreurs { margin: 0; padding-left: 1.2rem; color: var(--statut-ecart); display: grid; gap: 0.25rem; }
 .gestes { display: flex; gap: 0.75rem; margin-bottom: 0.5rem; }
 .pied { margin-top: 1rem; }

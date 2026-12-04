@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import GrilleTemps from '~/components/planification/GrilleTemps.vue'
 import FormulaireDependance from '~/components/dependances/FormulaireDependance.vue'
 import Pill from '~/components/socle/Pill.vue'
+import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
+import type { Ligne } from '~/utils/tableau'
 import FormulaireLot from './FormulaireLot.vue'
 import { type DependanceApi, type DependancesInitiativeApi } from '~/utils/dependances'
 import type { LotsInitiativeApi } from '~/utils/lots'
@@ -396,6 +398,16 @@ const tableau = computed<readonly LigneTableau[]>(() =>
     ...x.requisPar.map((d) => ({ cle: `${d.id}-r`, sens: 'requis' as const, lot: x.noeud, d })),
   ]),
 )
+const ligneTableau = (l: Ligne): LigneTableau => l as LigneTableau
+const colonnesLecture: readonly Colonne[] = [
+  { cle: 'sens', libelle: t('planning.col.sens'), tri: false },
+  { cle: 'lot', libelle: t('planning.col.lot'), tri: false },
+  { cle: 'projet', libelle: t('planning.col.projet'), tri: false },
+  { cle: 'nature', libelle: t('planning.col.nature'), tri: false },
+  { cle: 'criticite', libelle: t('planning.col.criticite'), tri: false },
+  { cle: 'etat', libelle: t('planning.col.etat'), tri: false },
+  { cle: 'actions', libelle: '', tri: false },
+]
 const autreProjet = (l: LigneTableau): { id: string; titre: string | null } =>
   l.sens === 'depend' ? { id: l.d.cibleResolue ?? l.d.cible, titre: l.d.cibleTitre } : { id: l.d.source, titre: l.d.sourceTitre }
 const etatLibelle = (d: DependanceApi): string => (te(`dependances.etat.${d.etat}`) ? t(`dependances.etat.${d.etat}`) : d.etat)
@@ -815,63 +827,47 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
         v-if="tableau.length === 0"
         :texte="t('planning.aucune_dependance')"
       />
-      <table
+      <Tableau
         v-else
-        class="tableau-lisible"
+        class="lecture"
+        :colonnes="colonnesLecture"
+        :lignes="tableau"
+        cle-ligne="cle"
+        lisible
       >
-        <thead>
-          <tr>
-            <th scope="col">
-              {{ t('planning.col.sens') }}
-            </th>
-            <th scope="col">
-              {{ t('planning.col.lot') }}
-            </th>
-            <th scope="col">
-              {{ t('planning.col.projet') }}
-            </th>
-            <th scope="col">
-              {{ t('planning.col.nature') }}
-            </th>
-            <th scope="col">
-              {{ t('planning.col.criticite') }}
-            </th>
-            <th scope="col">
-              {{ t('planning.col.etat') }}
-            </th>
-            <th scope="col" />
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="x in tableau"
-            :key="x.cle"
+        <template #cell-sens="{ ligne }">
+          <strong>{{ t(`planning.sens.${ligneTableau(ligne).sens}`) }}</strong>
+        </template>
+        <template #cell-lot="{ ligne }">
+          <IdLink :id="ligneTableau(ligne).lot" /> {{ libelleLot(ligneTableau(ligne).lot) }}
+        </template>
+        <template #cell-projet="{ ligne }">
+          <IdLink :id="autreProjet(ligneTableau(ligne)).id" /> {{ autreProjet(ligneTableau(ligne)).titre ?? '' }}
+        </template>
+        <template #cell-nature="{ ligne }">
+          {{ t(`lots.nature.${ligneTableau(ligne).d.nature}`) }}
+        </template>
+        <template #cell-criticite="{ ligne }">
+          {{ t(`lots.criticite.${ligneTableau(ligne).d.criticite}`) }}
+        </template>
+        <template #cell-etat="{ ligne }">
+          <Pill
+            :couleur="couleurEtat(ligneTableau(ligne).d)"
+            :libelle="etatLibelle(ligneTableau(ligne).d)"
+          />
+        </template>
+        <template #cell-actions="{ ligne }">
+          <button
+            v-if="modifiable"
+            type="button"
+            class="lien"
+            :disabled="occupe"
+            @click="retirer(ligneTableau(ligne).d)"
           >
-            <td><strong>{{ t(`planning.sens.${x.sens}`) }}</strong></td>
-            <td><IdLink :id="x.lot" /> {{ libelleLot(x.lot) }}</td>
-            <td><IdLink :id="autreProjet(x).id" /> {{ autreProjet(x).titre ?? '' }}</td>
-            <td>{{ t(`lots.nature.${x.d.nature}`) }}</td>
-            <td>{{ t(`lots.criticite.${x.d.criticite}`) }}</td>
-            <td>
-              <Pill
-                :couleur="couleurEtat(x.d)"
-                :libelle="etatLibelle(x.d)"
-              />
-            </td>
-            <td>
-              <button
-                v-if="modifiable"
-                type="button"
-                class="lien"
-                :disabled="occupe"
-                @click="retirer(x.d)"
-              >
-                {{ t('dependances.retirer') }}
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            {{ t('dependances.retirer') }}
+          </button>
+        </template>
+      </Tableau>
     </Carte>
   </div>
 </template>
@@ -898,7 +894,7 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
 .defile { overflow-x: auto; }
 /* Colonne d'étiquettes plus large que celle des timelines : un titre de lot y reste lisible. */
 .defile :deep(.grille) { --etiquettes: 17rem; }
-.tableau-lisible td:nth-child(1), .tableau-lisible td:nth-child(4) { white-space: nowrap; }
+.lecture :deep(td:nth-child(1)), .lecture :deep(td:nth-child(4)) { white-space: nowrap; }
 .etiquette-ligne { display: grid; align-content: center; gap: 0.1rem; min-width: 0; padding-right: 0.75rem; font-size: 0.875rem; line-height: 1.25; border-bottom: 1px solid var(--bordure); }
 .etiquette-ligne strong, .etiquette-ligne > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .etiquette-ligne > span:not(.section) { color: var(--texte-secondaire); font-size: 0.8125rem; }

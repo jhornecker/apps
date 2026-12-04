@@ -2,7 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Pill from '~/components/socle/Pill.vue'
-import { couleurEtatRoadmap, ecartSigne, selectionEnCorps, selectionEnRequete, type ComparaisonApi, type ResumeClicheApi } from '~/utils/scenarios'
+import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
+import { couleurEtatRoadmap, ecartSigne, type EtatRoadmapApi, selectionEnCorps, selectionEnRequete, type ComparaisonApi, type ResumeClicheApi } from '~/utils/scenarios'
 import { useEnvoi } from '~/composables/useEnvoi'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 
@@ -18,6 +19,14 @@ const session = useSession()
 const { active } = useExtensions()
 const { libelle } = useParametrage()
 
+const colonnes: readonly Colonne[] = [
+  { cle: 'id', libelle: t('scenarios.cliche.colonne.id'), tri: false, entete: true },
+  { cle: 'date', libelle: t('scenarios.cliche.colonne.date'), tri: false },
+  { cle: 'auteur', libelle: t('scenarios.cliche.colonne.auteur'), tri: false },
+  { cle: 'motif', libelle: t('scenarios.cliche.colonne.motif'), tri: false },
+  { cle: 'etat', libelle: t('scenarios.cliche.colonne.etat'), tri: false },
+  { cle: 'actions', libelle: t('scenarios.cliche.colonne.actions'), tri: false },
+]
 const cliches = ref<readonly ResumeClicheApi[]>([])
 const motif = ref('')
 const message = ref('')
@@ -125,81 +134,54 @@ const periode = (p: { debut: string; fin: string }): string => t('scenarios.pann
       v-else
       class="defile"
     >
-      <table class="tableau-lisible">
-        <thead>
-          <tr>
-            <th scope="col">
-              {{ t('scenarios.cliche.colonne.id') }}
-            </th>
-            <th scope="col">
-              {{ t('scenarios.cliche.colonne.date') }}
-            </th>
-            <th scope="col">
-              {{ t('scenarios.cliche.colonne.auteur') }}
-            </th>
-            <th scope="col">
-              {{ t('scenarios.cliche.colonne.motif') }}
-            </th>
-            <th scope="col">
-              {{ t('scenarios.cliche.colonne.etat') }}
-            </th>
-            <th scope="col">
-              {{ t('scenarios.cliche.colonne.actions') }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="c in cliches"
-            :key="c.id"
+      <Tableau
+        :colonnes="colonnes"
+        :lignes="cliches"
+        cle-ligne="id"
+        lisible
+      >
+        <template #cell-id="{ ligne }">
+          <code>{{ ligne['id'] }}</code>
+          <template v-if="active('budget')">
+            <Pill
+              v-if="ligne['officiel'] === true"
+              class="pastille"
+              :libelle="t('budget.snapshot.pastille.officiel')"
+              couleur="accent"
+              data-testid="pastille-officiel"
+            />
+            <Pill
+              v-if="ligne['nature'] !== undefined && ligne['nature'] !== 'manuel'"
+              class="pastille"
+              :libelle="t('budget.snapshot.pastille.auto')"
+              couleur="brouillon"
+              data-testid="pastille-auto"
+            />
+            <Pill
+              v-if="ligne['acte']"
+              class="pastille"
+              :libelle="t('budget.snapshot.pastille.acte', { decision: (ligne['acte'] as { decision: string }).decision })"
+              couleur="conforme"
+              data-testid="pastille-acte"
+            />
+          </template>
+        </template>
+        <template #cell-etat="{ ligne }">
+          <Pill
+            :couleur="couleurEtatRoadmap(ligne['etat'] as EtatRoadmapApi)"
+            :libelle="t(`scenarios.etat.${ligne['etat'] as string}`)"
+          />
+        </template>
+        <template #cell-actions="{ ligne }">
+          <button
+            type="button"
+            :aria-label="`${t('scenarios.cliche.comparer')} : ${ligne['id'] as string}`"
+            @click="comparer(ligne['id'] as string)"
           >
-            <th scope="row">
-              <code>{{ c.id }}</code>
-              <template v-if="active('budget')">
-                <Pill
-                  v-if="c.officiel === true"
-                  class="pastille"
-                  :libelle="t('budget.snapshot.pastille.officiel')"
-                  couleur="accent"
-                  data-testid="pastille-officiel"
-                />
-                <Pill
-                  v-if="c.nature !== undefined && c.nature !== 'manuel'"
-                  class="pastille"
-                  :libelle="t('budget.snapshot.pastille.auto')"
-                  couleur="brouillon"
-                  data-testid="pastille-auto"
-                />
-                <Pill
-                  v-if="c.acte"
-                  class="pastille"
-                  :libelle="t('budget.snapshot.pastille.acte', { decision: c.acte.decision })"
-                  couleur="conforme"
-                  data-testid="pastille-acte"
-                />
-              </template>
-            </th>
-            <td>{{ c.date }}</td>
-            <td>{{ c.auteur }}</td>
-            <td>{{ c.motif }}</td>
-            <td>
-              <Pill
-                :couleur="couleurEtatRoadmap(c.etat)"
-                :libelle="t(`scenarios.etat.${c.etat}`)"
-              />
-            </td>
-            <td>
-              <button
-                type="button"
-                :aria-label="`${t('scenarios.cliche.comparer')} : ${c.id}`"
-                @click="comparer(c.id)"
-              >
-                {{ t('scenarios.cliche.comparer') }}
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            {{ t('scenarios.cliche.comparer') }}
+          </button>
+        </template>
+      </Tableau>
     </div>
 
     <section

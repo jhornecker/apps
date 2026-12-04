@@ -14,6 +14,8 @@ export type Colonne = {
   filtre?: boolean
   /** Colonne de nombres : valeurs et en-tête alignés à droite. */
   aligne?: 'droite'
+  /** Cellule d'en-tête de ligne (`<th scope="row">`) : la colonne qui nomme la ligne (identifiant, libellé). */
+  entete?: boolean
   /** Texte affiché pour la ligne (libellé traduit d'un statut…) : le tri et le filtre portent dessus, pas sur le code brut. */
   texte?: (ligne: Ligne) => string
 }
@@ -28,6 +30,10 @@ const props = defineProps<{
   triInitial?: { cle: string; sens: Sens }
   /** Cellules resserrées (tableaux de chiffres d'un écran de saisie). */
   dense?: boolean
+  /** Grille de saisie des écrans de capacité : cellules serrées, en-têtes discrets (ni majuscules ni fond), ni zébrure ni survol. */
+  compact?: boolean
+  /** Liste de consultation : cellules aérées (0,85 rem), sans filet d'accent au survol de la ligne. */
+  lisible?: boolean
   /** Classe ajoutée à une ligne (ligne de total, ligne secondaire…). */
   classeLigne?: (ligne: Ligne) => string | undefined
   /** Cellule qui s'étend sur les suivantes (`colspan`) : nombre de colonnes couvertes par la cellule de cette colonne, 1 par défaut. */
@@ -87,7 +93,7 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
 <template>
   <div
     class="tableau"
-    :class="{ dense }"
+    :class="{ dense, lisible, compact }"
   >
     <label
       v-if="filtrable"
@@ -140,9 +146,11 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
           @keydown.enter="ouvrirLigne($event, l)"
           @keydown.space="ouvrirLigne($event, l)"
         >
-          <td
+          <component
+            :is="c.entete ? 'th' : 'td'"
             v-for="{ colonne: c, colspan } in cellules(l)"
             :key="c.cle"
+            :scope="c.entete ? 'row' : undefined"
             :colspan="colspan > 1 ? colspan : undefined"
             :class="{ droite: c.aligne === 'droite' && colspan === 1 }"
           >
@@ -153,7 +161,7 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
             >
               {{ l[c.cle] }}
             </slot>
-          </td>
+          </component>
         </tr>
       </tbody>
     </table>
@@ -241,14 +249,26 @@ td {
 }
 .droite { text-align: right; font-variant-numeric: tabular-nums; }
 .dense th, .dense td { padding: 0.5rem 0.75rem; }
-.ligne:nth-child(even) td { background: var(--tableau-zebre); }
+.ligne:nth-child(even) > * { background: var(--tableau-zebre); }
 /* Ligne de total ou ligne secondaire d'un tableau de chiffres : posées par `classeLigne`. */
 .ligne.total td { font-weight: 700; border-top: 2px solid var(--bordure-forte); }
 .ligne.secondaire td { color: var(--texte-secondaire); font-size: 0.84rem; }
 /* Survol : fond teinté et filet d'accent à gauche de la ligne. */
-.ligne:hover td,
-.ligne:focus-visible td { background: var(--tableau-survol); }
-.ligne:hover td:first-child,
-.ligne:focus-visible td:first-child { box-shadow: inset 3px 0 0 var(--couleur-accent); }
+.ligne:hover > *,
+.ligne:focus-visible > * { background: var(--tableau-survol); }
+.ligne:hover > :first-child,
+.ligne:focus-visible > :first-child { box-shadow: inset 3px 0 0 var(--couleur-accent); }
 .ligne[tabindex] { cursor: pointer; }
+/* Grille de saisie : l'en-tête de ligne reste en gras, les cellules s'alignent au milieu, aucun fond. */
+.compact th, .compact td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--bordure); vertical-align: middle; }
+.compact thead th { font-size: 0.8125rem; font-weight: 700; letter-spacing: normal; text-transform: none; color: var(--texte-secondaire); background: none; border-radius: 0; }
+.compact tbody th { font-weight: 700; }
+.compact .ligne > *, .compact .ligne:nth-child(even) > *, .compact .ligne:hover > * { background: none; }
+.compact .ligne:hover > :first-child { box-shadow: none; }
+/* Liste de consultation : en-tête de ligne léger, cellules aérées, pas de filet d'accent ni d'angles arrondis. */
+tbody th { font-size: inherit; font-weight: 400; letter-spacing: normal; text-transform: none; color: inherit; background: none; padding: 0.95rem 1rem; border-bottom: 1px solid var(--bordure); vertical-align: top; transition: background-color var(--duree-effet) ease; }
+.dense tbody th { padding: 0.5rem 0.75rem; }
+.lisible th, .lisible td { padding: 0.85rem 1rem; }
+.lisible th:first-child, .lisible th:last-child { border-radius: 0; }
+.lisible .ligne:hover > :first-child, .lisible .ligne:focus-visible > :first-child { box-shadow: none; }
 </style>

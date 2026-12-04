@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import Pill from '~/components/socle/Pill.vue'
+import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { couleurStatutScenario, type LigneScenarioApi } from '~/utils/scenarios'
 import FormulaireScenario from './FormulaireScenario.vue'
 
@@ -13,6 +14,15 @@ const api = useApi()
 const session = useSession()
 const { parametrage, charger: chargerParametrage, libelle } = useParametrage()
 
+const colonnes: readonly Colonne[] = [
+  { cle: 'id', libelle: t('scenarios.liste.colonne.id'), tri: false, entete: true },
+  { cle: 'titre', libelle: t('scenarios.liste.colonne.titre'), tri: false },
+  { cle: 'portefeuille', libelle: t('scenarios.liste.colonne.portefeuille'), tri: false },
+  { cle: 'statut', libelle: t('scenarios.liste.colonne.statut'), tri: false },
+  { cle: 'placements', libelle: t('scenarios.liste.colonne.placements'), tri: false },
+  { cle: 'eluPar', libelle: t('scenarios.liste.colonne.elu_par'), tri: false },
+  { cle: 'alertes', libelle: t('scenarios.liste.colonne.alertes'), tri: false },
+]
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const lignes = ref<readonly LigneScenarioApi[]>([])
 const filtre = ref('')
@@ -79,82 +89,50 @@ defineExpose({ charger })
       :titre="t('scenarios.titre')"
       :texte="t('scenarios.liste.vide')"
     />
-    <div
+    <Tableau
       v-else
-      class="defile"
+      :colonnes="colonnes"
+      :lignes="lignes"
+      cle-ligne="id"
+      lisible
     >
-      <table class="tableau-lisible">
-        <thead>
-          <tr>
-            <th scope="col">
-              {{ t('scenarios.liste.colonne.id') }}
-            </th>
-            <th scope="col">
-              {{ t('scenarios.liste.colonne.titre') }}
-            </th>
-            <th scope="col">
-              {{ t('scenarios.liste.colonne.portefeuille') }}
-            </th>
-            <th scope="col">
-              {{ t('scenarios.liste.colonne.statut') }}
-            </th>
-            <th scope="col">
-              {{ t('scenarios.liste.colonne.placements') }}
-            </th>
-            <th scope="col">
-              {{ t('scenarios.liste.colonne.elu_par') }}
-            </th>
-            <th scope="col">
-              {{ t('scenarios.liste.colonne.alertes') }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="l in lignes"
-            :key="l.id"
-          >
-            <th scope="row">
-              <button
-                type="button"
-                class="lien"
-                :aria-label="`${t('scenarios.liste.ouvrir')} : ${l.id}`"
-                @click="emit('ouvrir', l.id)"
-              >
-                {{ l.id }}
-              </button>
-            </th>
-            <td>{{ l.titre }}</td>
-            <td>{{ libelle(l.portefeuille) }}</td>
-            <td>
-              <Pill
-                :couleur="couleurStatutScenario(l.statut)"
-                :libelle="t(`statut.scenario.${l.statut}`)"
-              />
-            </td>
-            <td>{{ l.placements }}</td>
-            <td>
-              <IdLink
-                v-if="l.eluPar"
-                :id="l.eluPar"
-              />
-            </td>
-            <td>
-              <Pill
-                v-if="l.alertes > 0"
-                couleur="attente"
-                :libelle="t('scenarios.liste.alertes', { n: l.alertes })"
-              />
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+      <template #cell-id="{ ligne }">
+        <button
+          type="button"
+          class="lien"
+          :aria-label="`${t('scenarios.liste.ouvrir')} : ${ligne['id'] as string}`"
+          @click="emit('ouvrir', ligne['id'] as string)"
+        >
+          {{ ligne['id'] }}
+        </button>
+      </template>
+      <template #cell-portefeuille="{ ligne }">
+        {{ libelle(ligne['portefeuille'] as string) }}
+      </template>
+      <template #cell-statut="{ ligne }">
+        <Pill
+          :couleur="couleurStatutScenario(ligne['statut'] as string)"
+          :libelle="t(`statut.scenario.${ligne['statut'] as string}`)"
+        />
+      </template>
+      <template #cell-eluPar="{ ligne }">
+        <IdLink
+          v-if="ligne['eluPar']"
+          :id="ligne['eluPar'] as string"
+        />
+      </template>
+      <template #cell-alertes="{ ligne }">
+        <Pill
+          v-if="(ligne['alertes'] as number) > 0"
+          couleur="attente"
+          :libelle="t('scenarios.liste.alertes', { n: ligne['alertes'] as number })"
+        />
+      </template>
+    </Tableau>
   </Carte>
 </template>
 
 <style scoped>
 .filtre { display: inline-grid; gap: 0.25rem; margin-bottom: 0.75rem; color: var(--texte-secondaire); }
 select { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-.defile { overflow-x: auto; }
 </style>
