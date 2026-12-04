@@ -66,4 +66,5 @@
   3. le serveur de développement ne se lance que sur le poste du développeur, jamais exposé au réseau ;
   4. `pnpm audit` reste exécuté en CI : toute nouvelle alerte, ou toute alerte de gravité haute ou critique, rouvre cette décision et bloque.
 - **Jalon** : migration vers Nuxt 4 planifiée la **semaine du 7 décembre 2026**, dans une **epic dédiée** (montée de version, test sur la stack complète : Nuxt, BFF, CSRF, OIDC, parcours Playwright). La fermeture des 11 alertes en est un critère d'acceptation.
+- **Mise à jour du 4 décembre 2026 (audit global)** : 19 alertes supplémentaires sur `tar` (18 hautes), tiré au build par `nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp`, faisaient échouer l'étape `pnpm audit --audit-level high` de la CI. Corrigé par un `overrides` dans `pnpm-workspace.yaml` (`tar` ≥ 8.0.2), build du front vérifié. Restent les 11 alertes Nuxt ci-dessus (3 faibles, 8 modérées), aucune haute.
 - **Revue** : cette acceptation expire à la fin de la migration, et au plus tard le **31 janvier 2027** ; passé ce délai sans migration, elle est à reconduire par décision écrite.
