@@ -17,7 +17,7 @@ export type DependanceMatriceApi = {
   criticite: 'bloquante' | 'souhaitable'; nature: string; etat: string; nonTenue: boolean
 }
 export type MatriceAdherencesApi = {
-  seuil: number; total: number; filtreObligatoire: boolean; limite: number; portefeuilles: readonly string[]; origines: readonly string[]
+  seuil: number; assistantActif: boolean; total: number; filtreObligatoire: boolean; limite: number; portefeuilles: readonly string[]; origines: readonly string[]
   initiatives: readonly InitiativeMatriceApi[]; adherences: readonly AdherenceApi[]; dependances: readonly DependanceMatriceApi[]
   bandeau: { nonQualifiees: number; dependancesNonTenues: number; conflitsOuverts: number; plusAdherentes: readonly { id: string; titre: string; score: number }[] }
 }
@@ -35,15 +35,13 @@ export type Filtres = {
   a: string
 }
 /**
- * Intensité d'une adhérence proposée, pour teinter sa case : relative au seuil de proposition du serveur (jamais un score en dur).
- * 1 : juste au-dessus du seuil ; 2 : à partir d'une fois et demie le seuil ; 3 : à partir de deux fois et demie.
+ * Deux intensités de puce (décision du porteur) : pâle sous le seuil « élevé », foncée au-dessus. Le seuil « élevé » est relatif au seuil de
+ * proposition du serveur (deux fois et demie), jamais un score en dur.
  */
-export type NiveauScore = 1 | 2 | 3
-export const niveauScore = (score: number, seuil: number): NiveauScore => {
-  const base = Math.max(1, seuil)
-  if (score >= base * 2.5) return 3
-  return score >= base * 1.5 ? 2 : 1
-}
+export const scoreEleve = (score: number, seuil: number): boolean => score >= Math.max(1, seuil) * 2.5
+
+/** Nom de portefeuille tel qu'on l'affiche : majuscule initiale (le code reste intact côté données). */
+export const nomPortefeuille = (nom: string): string => nom.charAt(0).toLocaleUpperCase('fr') + nom.slice(1)
 
 export const FILTRES_VIDES: Filtres = { seuil: 0, nonQualifieesSeulement: false, de: '', a: '' }
 
@@ -116,9 +114,29 @@ const rangDe = (m: Pick<MatriceAdherencesApi, 'initiatives'>, id: string): numbe
 /** Conflit de priorité : le projet (ligne) est plus prioritaire que son prérequis (colonne). Calculé à l'affichage, rien n'est stocké. */
 export const conflitDePriorite = (m: Pick<MatriceAdherencesApi, 'initiatives'>, source: string, cible: string): boolean => source !== cible && rangDe(m, cible) > rangDe(m, source)
 
-/** Nombre de dépendances obligatoires dont le prérequis est moins prioritaire que le projet. */
-export const nombreConflitsPriorite = (m: Pick<MatriceAdherencesApi, 'initiatives' | 'dependances'>): number =>
-  m.dependances.filter((d) => d.criticite === 'bloquante' && conflitDePriorite(m, d.sourceInitiative, d.cibleInitiative)).length
+export type ConflitPriorite = { source: string; cible: string; prioriteSource: 'p1' | 'p2' | 'p3'; prioriteCible: 'p1' | 'p2' | 'p3' }
+
+/**
+ * Conflits de priorité : une ligne par couple (projet, prérequis) dont la dépendance est obligatoire et le prérequis moins prioritaire
+ * que le projet. Calculé à partir des dépendances et des priorités déjà servies (rien n'est stocké) ; les dépendances de plusieurs lots
+ * d'un même couple d'initiatives ne comptent qu'une fois.
+ */
+export const conflitsDePriorite = (m: Pick<MatriceAdherencesApi, 'initiatives' | 'dependances'>): readonly ConflitPriorite[] => {
+  const vus = new Set<string>()
+  const r: ConflitPriorite[] = []
+  const prio = (id: string): 'p1' | 'p2' | 'p3' => m.initiatives.find((i) => i.id === id)?.priorite ?? 'p3'
+  for (const d of m.dependances) {
+    if (d.criticite !== 'bloquante' || !conflitDePriorite(m, d.sourceInitiative, d.cibleInitiative)) continue
+    const cle = `${d.sourceInitiative}>${d.cibleInitiative}`
+    if (vus.has(cle)) continue
+    vus.add(cle)
+    r.push({ source: d.sourceInitiative, cible: d.cibleInitiative, prioriteSource: prio(d.sourceInitiative), prioriteCible: prio(d.cibleInitiative) })
+  }
+  return r
+}
+
+/** Nombre de couples (projet, prérequis obligatoire) dont le prérequis est moins prioritaire que le projet. */
+export const nombreConflitsPriorite = (m: Pick<MatriceAdherencesApi, 'initiatives' | 'dependances'>): number => conflitsDePriorite(m).length
 
 const flecheDe = (m: MatriceAdherencesApi, ligne: Unite, colonne: Unite, mode: Mode): Cellule['fleche'] => {
   const trouvees = m.dependances.filter((d) => {
@@ -127,7 +145,7 @@ const flecheDe = (m: MatriceAdherencesApi, ligne: Unite, colonne: Unite, mode: M
     return (d.source === ligne.id || d.source === ligne.initiative) && (d.cibleResolue === colonne.id || d.cible === colonne.id || (d.cibleResolue === colonne.initiative && !colonne.lot))
   })
   if (trouvees.length === 0) return null
-  return { criticite: trouvees.some((d) => d.criticite === 'bloquante') ? 'bloquante' : 'souhaitable', nonTenue: trouvees.some((d) => d.nonTenue), conflitPriorite: conflitDePriorite(m, ligne.initiative, colonne.initiative) }
+  return { criticite: trouvees.some((d) => d.criticite === 'bloquante') ? 'bloquante' : 'souhaitable', nonTenue: trouvees.some((d) => d.nonTenue), conflitPriorite: trouvees.some((d) => d.criticite === 'bloquante') && conflitDePriorite(m, ligne.initiative, colonne.initiative) }
 }
 
 /** Contenu d'une cellule (ligne = source, colonne = cible), les filtres d'affichage appliqués. La diagonale est vide. */
@@ -146,6 +164,23 @@ export const cellule = (m: MatriceAdherencesApi, ligne: Unite, colonne: Unite, m
   return { fleche: f.nonQualifieesSeulement ? null : flecheDe(m, ligne, colonne, mode), adherence }
 }
 
+/** Ce que la case dessine (maquette 17) : le disque ou l'anneau d'une dépendance, la puce d'une adhérence à traiter, le cercle gris d'une adhérence qualifiée. */
+export type AffichageCellule = {
+  dependance: 'obligatoire' | 'souhaitable' | null
+  nonTenue: boolean
+  adherence: { type: 'puce'; score: number; forte: boolean } | { type: 'cercle' } | null
+}
+export const affichageCellule = (c: Cellule, seuil: number): AffichageCellule => ({
+  dependance: c.fleche === null ? null : c.fleche.criticite === 'bloquante' ? 'obligatoire' : 'souhaitable',
+  nonTenue: c.fleche?.nonTenue === true,
+  adherence:
+    c.adherence === null
+      ? null
+      : c.adherence.symbole === 'proposee' || c.adherence.symbole === 'a_requalifier'
+        ? { type: 'puce', score: c.adherence.score, forte: scoreEleve(c.adherence.score, seuil) }
+        : { type: 'cercle' },
+})
+
 export const celluleVide = (c: Cellule): boolean => c.fleche === null && c.adherence === null
 
 /** Les deux initiatives d'une paire d'unités, pour « Proposer un arbitrage » et le panneau : l'adhérence qui les relie, si elle existe. */
@@ -157,3 +192,58 @@ export const elementsDuSignal = (s: SignalAdherenceApi): string => s.elements.jo
 
 /** Au-delà de la limite sans filtre de portefeuille, la matrice ne s'affiche pas : le serveur le dit, le front obéit. */
 export const matriceAffichable = (m: Pick<MatriceAdherencesApi, 'filtreObligatoire' | 'initiatives'>): boolean => !m.filtreObligatoire && m.initiatives.length > 0
+
+/**
+ * Adhérences à traiter (non qualifiées, au-dessus du seuil d'affichage) dans l'ordre de lecture : score décroissant, puis paire.
+ * Chaque entrée dit où est sa case dans la matrice affichée (la ligne est l'unité de `a`, la colonne celle de `b`).
+ */
+export type AdherenceATraiter = { adherence: AdherenceApi; ligne: string; colonne: string; score: number }
+export const adherencesATraiter = (m: MatriceAdherencesApi, lignes: readonly Unite[], mode: Mode, f: Filtres): readonly AdherenceATraiter[] => {
+  const r: AdherenceATraiter[] = []
+  for (const adh of m.adherences) {
+    if (adh.etat === 'qualifiee') continue
+    for (const ligne of lignes.filter((u) => u.initiative === adh.a)) {
+      const colonne = lignes.find((u) => u.initiative === adh.b && cellule(m, ligne, u, mode, f).adherence?.paire === adh)
+      if (colonne === undefined) continue
+      r.push({ adherence: adh, ligne: ligne.id, colonne: colonne.id, score: cellule(m, ligne, colonne, mode, f).adherence?.score ?? adh.score })
+      break
+    }
+  }
+  return r.sort((x, y) => y.score - x.score || x.ligne.localeCompare(y.ligne) || x.colonne.localeCompare(y.colonne))
+}
+
+/** La prochaine adhérence à traiter : celle qui suit la paire courante dans l'ordre de lecture (la première si aucune n'est ouverte). */
+export const prochaineAdherence = (liste: readonly AdherenceATraiter[], courante: { ligne: string; colonne: string } | null): AdherenceATraiter | undefined => {
+  const rang = courante === null ? -1 : liste.findIndex((x) => x.ligne === courante.ligne && x.colonne === courante.colonne)
+  return liste[(rang + 1) % Math.max(liste.length, 1)]
+}
+
+export type CoteAncrage = 'gauche' | 'droite' | 'dessous' | 'dessus'
+export type Rectangle = { left: number; top: number; right: number; bottom: number }
+export type PositionPopup = { cote: CoteAncrage; left: number; top: number; fleche: number }
+const MARGE_ECRAN = 12
+const ECART_FLECHE = 14
+const bornes = (valeur: number, min: number, max: number): number => Math.max(min, Math.min(valeur, Math.max(min, max)))
+
+/**
+ * Place la popup d'une paire contre sa case : à gauche (flèche sur son bord droit) ; rabattue à droite si elle sort de l'écran, puis
+ * dessous (ou dessus faute de place). `fleche` est le décalage de la flèche le long du bord, pour viser le centre de la case.
+ */
+export const positionnerPopup = (ancre: Rectangle, popup: { largeur: number; hauteur: number }, fenetre: { largeur: number; hauteur: number }): PositionPopup => {
+  const milieuY = (ancre.top + ancre.bottom) / 2
+  const milieuX = (ancre.left + ancre.right) / 2
+  const hautMax = fenetre.hauteur - MARGE_ECRAN - popup.hauteur
+  const lateral = (cote: 'gauche' | 'droite', left: number): PositionPopup => {
+    const top = bornes(ancre.top - 22, MARGE_ECRAN, hautMax)
+    return { cote, left, top, fleche: bornes(milieuY - top - 6, 14, popup.hauteur - 30) }
+  }
+  const aGauche = ancre.left - ECART_FLECHE - popup.largeur
+  if (aGauche >= MARGE_ECRAN) return lateral('gauche', aGauche)
+  const aDroite = ancre.right + ECART_FLECHE
+  if (aDroite + popup.largeur <= fenetre.largeur - MARGE_ECRAN) return lateral('droite', aDroite)
+  const left = bornes(milieuX - popup.largeur / 2, MARGE_ECRAN, fenetre.largeur - MARGE_ECRAN - popup.largeur)
+  const fleche = bornes(milieuX - left - 6, 14, popup.largeur - 30)
+  const dessous = ancre.bottom + ECART_FLECHE
+  if (dessous + popup.hauteur <= fenetre.hauteur - MARGE_ECRAN) return { cote: 'dessous', left, top: dessous, fleche }
+  return { cote: 'dessus', left, top: bornes(ancre.top - ECART_FLECHE - popup.hauteur, MARGE_ECRAN, hautMax), fleche }
+}

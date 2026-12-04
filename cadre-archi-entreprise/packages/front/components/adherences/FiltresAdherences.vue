@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { FILTRES_VIDES, type Filtres, type Mode } from '~/utils/adherences'
+import { FILTRES_VIDES, nomPortefeuille, type Filtres, type Mode } from '~/utils/adherences'
 import { PRIORITES } from '~/utils/priorisation'
 
 /**
@@ -73,7 +73,7 @@ const reinitialiser = (): void => {
         type="checkbox"
         :checked="portefeuilles.includes(p)"
         @change="emit('update:portefeuilles', basculer(portefeuilles, p))"
-      > {{ p }}</label>
+      > {{ nomPortefeuille(p) }}</label>
     </fieldset>
     <fieldset v-if="choixOrigines.length > 0">
       <legend>{{ t('adherences.filtre_origines') }}</legend>
