@@ -8,6 +8,7 @@ import Pill from '~/components/socle/Pill.vue'
 import { barreEngagement, classeVerdict, echelleBande, segmentsTrimestre, texteInsightCapacite, type BandeCapaciteApi, type VueCapacitaireRoadmapApi } from '~/utils/capacitaire'
 import { couleurStatutScenario } from '~/utils/scenarios'
 import { teintePortefeuille } from '~/utils/roadmap'
+import { pct } from '~/utils/pourcentage'
 
 /**
  * Vue capacitaire de la roadmap (L4-E09-F03, extension Capacité) : **une bande par portefeuille** avec la courbe du besoin en dev, la capacité
@@ -54,7 +55,6 @@ const rangs = computed(() => {
 const nbLignes = computed(() => rangs.value.reduce((s, r) => s + r.nb, 0))
 
 const teinte = (code: string): number => teintePortefeuille(portefeuilles.value, code)
-const pct = (x: number): string => `${String(x)}%`
 const geo = (b: BandeCapaciteApi) => {
   const e = echelleBande(b.vue.trimestres)
   return { e, segments: b.vue.trimestres.map((q) => ({ q, s: segmentsTrimestre(q, e) })) }

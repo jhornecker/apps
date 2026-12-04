@@ -290,6 +290,13 @@ export const formaterMontant = (euros: number, f: Formateur): string => {
   return f.t('budget.format.montant_e', { valeur: f.n(Math.round(euros), 'entier') })
 }
 
+/**
+ * Montant dans sa devise (celle que le serveur annonce : coût de build ou de run d'une initiative), sans décimale : « 120 000 € ».
+ * Distinct de `formaterMontant`, qui abrège en k€ ou M€ pour le budget ; `n` est le formateur de nombres de la langue courante.
+ */
+export const formaterMontantDevise = (valeur: number, devise: string, n: (valeur: number, options: Intl.NumberFormatOptions) => string): string =>
+  n(valeur, { style: 'currency', currency: devise, maximumFractionDigits: 0 })
+
 /** Montant d'un tableau « en k€ » : le nombre seul, sans unité (l'unité est dans l'en-tête), avec séparateur de milliers. */
 export const formaterK = (euros: number, f: Formateur): string => f.n(Math.round(euros / 1_000), 'entier')
 

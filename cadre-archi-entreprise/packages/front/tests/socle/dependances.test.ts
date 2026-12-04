@@ -10,7 +10,8 @@ import Carte from '~/components/socle/Carte.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { creerI18n } from '~/i18n/options'
-import { arbitrable, couleurNiveauDependance, idFicheDe, initiativesArbitrage, type DependanceApi, type DependancesInitiativeApi } from '~/utils/dependances'
+import { arbitrable, idFicheDe, initiativesArbitrage, type DependanceApi, type DependancesInitiativeApi } from '~/utils/dependances'
+import { couleurNiveauAlerte } from '~/utils/statuts'
 
 const i18n = creerI18n()
 const dep = (surcharge: Partial<DependanceApi> = {}): DependanceApi => ({
@@ -32,7 +33,7 @@ const monter = (composant: object, props: object) => mount(composant, { props, g
 
 describe('utilitaires des dépendances', () => {
   it('couleur par niveau ; lot → fiche de son initiative', () => {
-    expect(['rouge', 'orange', 'x'].map(couleurNiveauDependance)).toEqual(['ecart', 'attente', 'brouillon'])
+    expect(['rouge', 'orange', 'x'].map(couleurNiveauAlerte)).toEqual(['ecart', 'attente', 'brouillon'])
     expect(idFicheDe('INI-009-L3')).toBe('INI-009')
     expect(idFicheDe('INI-009')).toBe('INI-009')
     expect(idFicheDe('DEC-004')).toBe('DEC-004')

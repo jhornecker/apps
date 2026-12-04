@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import type { CouleurStatut } from '~/utils/statuts'
 
 /**
  * Pastille qui, si on lui donne des options, s'ouvre d'un clic sur la liste des valeurs disponibles : le même geste pour un statut
- * comme pour toute valeur énumérée (catégorie, classement…). Sans option, c'est une simple pastille. Elle n'appelle rien : elle
- * annonce le choix (`choisi`), l'appelant écrit et affiche l'éventuelle erreur (`erreur`).
+ * comme pour toute valeur énumérée (catégorie, classement…). Sans option, c'est une simple pastille. Deux usages : l'appelant écrit
+ * lui-même (elle annonce le choix, `choisi`, et affiche l'éventuelle `erreur`), ou il donne `ecrire` et la pastille porte tout
+ * l'envoi : un appel à la fois, message d'erreur traduit, menu refermé, puis `change` quand l'écriture a réussi. `ecrire` rend
+ * `false` quand il n'a rien écrit (le choix est traité ailleurs, un dialogue de motif par exemple) : pas de `change` alors.
  */
 export type PastilleOption = { valeur: string; type?: TypeObjet; code?: string; libelle?: string; couleur?: CouleurStatut }
-defineProps<{
+const props = defineProps<{
   /** La pastille affichée. */
   type?: TypeObjet
   code?: string
@@ -22,8 +25,11 @@ defineProps<{
   menu: string
   occupe?: boolean
   erreur?: string
+  /** L'écriture du choix, confiée à la pastille (voir plus haut). */
+  ecrire?: (valeur: string) => Promise<unknown>
 }>()
-const emit = defineEmits<{ choisi: [valeur: string] }>()
+const emit = defineEmits<{ choisi: [valeur: string]; change: [] }>()
+const { envoi, erreur: erreurEnvoi, executer } = useEnvoi()
 const ouvert = ref(false)
 const racine = ref<HTMLElement | null>(null)
 const declencheur = ref<HTMLButtonElement | null>(null)
@@ -44,7 +50,17 @@ const clavier = (e: KeyboardEvent): void => {
 }
 onMounted(() => document.addEventListener('click', clicDehors))
 onBeforeUnmount(() => document.removeEventListener('click', clicDehors))
-const choisir = (valeur: string): void => emit('choisi', valeur)
+const choisir = async (valeur: string): Promise<void> => {
+  emit('choisi', valeur)
+  const ecrire = props.ecrire
+  if (ecrire === undefined || envoi.value) return
+  let ecrit = true
+  const ok = await executer(async () => {
+    ecrit = (await ecrire(valeur)) !== false
+  })
+  fermer()
+  if (ok && ecrit) emit('change')
+}
 </script>
 
 <template>
@@ -88,7 +104,7 @@ const choisir = (valeur: string): void => emit('choisi', valeur)
         :key="o.valeur"
         type="button"
         role="menuitem"
-        :disabled="occupe"
+        :disabled="occupe || envoi"
         @click.stop="choisir(o.valeur)"
       >
         <Pill
@@ -100,7 +116,7 @@ const choisir = (valeur: string): void => emit('choisi', valeur)
       </button>
     </div>
     <MessageErreur
-      :message="erreur"
+      :message="erreur || erreurEnvoi"
       balise="span"
     />
   </span>

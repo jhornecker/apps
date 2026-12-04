@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PastilleEditable from '~/components/socle/PastilleEditable.vue'
-import { useEnvoi } from '~/composables/useEnvoi'
 import type { LienApi } from '~/utils/fiches/types'
 import { corpsMiseAJourLien, optionsAttributLien } from '~/utils/liens'
 
@@ -14,8 +12,6 @@ const props = defineProps<{ idObjet: string; lien: LienApi; attribut: string; li
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
 const api = useApi()
-const { envoi, erreur, executer } = useEnvoi()
-const pastille = ref<InstanceType<typeof PastilleEditable> | null>(null)
 const choix = optionsAttributLien(props.lien.type, props.attribut)
 const libelleDe = (v: string): string => {
   if (te(`code.${props.code}.${v}`)) return t(`code.${props.code}.${v}`)
@@ -24,24 +20,17 @@ const libelleDe = (v: string): string => {
 }
 const options = (choix?.options ?? []).map((o) => ({ valeur: o, libelle: libelleDe(o), couleur: 'brouillon' as const }))
 
-const choisir = async (valeur: string): Promise<void> => {
-  if (envoi.value) return
-  const ok = await executer(() => api.ecrire('commandes/gererLien', 'POST', corpsMiseAJourLien(props.idObjet, props.lien, props.attribut, valeur)))
-  pastille.value?.fermer()
-  if (ok) emit('change')
-}
+const ecrire = (valeur: string): Promise<unknown> => api.ecrire('commandes/gererLien', 'POST', corpsMiseAJourLien(props.idObjet, props.lien, props.attribut, valeur))
 </script>
 
 <template>
   <PastilleEditable
-    ref="pastille"
     :libelle="libelle"
     couleur="brouillon"
     :options="options"
     :etiquette="`${t('socle.pastille.changer')} : ${libelle}`"
     :menu="t('socle.pastille.menu')"
-    :occupe="envoi"
-    :erreur="erreur"
-    @choisi="choisir"
+    :ecrire="ecrire"
+    @change="emit('change')"
   />
 </template>

@@ -3,6 +3,13 @@ import type { TypeObjet } from '~/composables/useI18nStatut'
 /** Les cinq couleurs de statut de la spec (identiques dans tous les thèmes) et `accent`, la couleur d'accent du thème (pastille « officiel » d'un snapshot). */
 export type CouleurStatut = 'conforme' | 'attente' | 'ecart' | 'derogation' | 'brouillon' | 'accent'
 
+/**
+ * Couleur d'un niveau d'alerte ou de gravité, la même partout : rouge ou critique → écart, orange ou avertissement → attente, le reste
+ * (information…) → gris. Le niveau vient toujours du serveur.
+ */
+const COULEURS_ALERTE: Readonly<Record<string, CouleurStatut>> = { rouge: 'ecart', critique: 'ecart', orange: 'attente', avertissement: 'attente' }
+export const couleurNiveauAlerte = (niveau: string): CouleurStatut => COULEURS_ALERTE[niveau] ?? 'brouillon'
+
 /** Couleur de chaque code neutre de statut. Un code absent (ou un type inconnu) est gris. */
 const COULEURS: Record<TypeObjet, Record<string, CouleurStatut>> = {
   regle: { brouillon: 'brouillon', active: 'conforme', retiree: 'brouillon' },

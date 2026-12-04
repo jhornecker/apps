@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ChoixDependance from '~/components/dependances/ChoixDependance.vue'
 import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
 import type { LienLotApi, LotInitApi } from '~/utils/lots'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -34,22 +35,10 @@ const { envoi, erreur, executer } = useEnvoi()
 
 // Nouvelle dépendance
 const initiativeCible = ref('')
-const lotsCible = ref<readonly { id: string; titre: string }[]>([])
 const cible = ref('')
 const nature = ref('fin_debut')
 const criticite = ref('bloquante')
 const justification = ref('')
-watch(initiativeCible, async (id) => {
-  cible.value = ''
-  lotsCible.value = []
-  if (id === '') return
-  try {
-    const lots = await api.lire<{ id: string; titre: string }[]>(`lots?initiative=${encodeURIComponent(id)}`)
-    lotsCible.value = lots.filter((l) => l.id !== props.lot?.id)
-  } catch {
-    lotsCible.value = []
-  }
-})
 const cibleRetenue = computed(() => (cible.value === '' ? initiativeCible.value : cible.value))
 const ajouterDependance = (): void => {
   if (initiativeCible.value === '') return
@@ -162,29 +151,13 @@ const enregistrer = async (): Promise<void> => {
           </li>
         </template>
       </ul>
-      <label :for="`${base}-ini`">{{ t('lots.formulaire.dependance_initiative') }}</label>
-      <ReferenceRecherche
-        :id="`${base}-ini`"
-        v-model="initiativeCible"
-        :types="['initiative']"
+      <ChoixDependance
+        v-model:initiative="initiativeCible"
+        v-model:lot="cible"
+        :libelle="t('lots.formulaire.dependance_initiative')"
+        :exclure="lot?.id"
       />
       <template v-if="initiativeCible !== ''">
-        <label :for="`${base}-cible`">{{ t('lots.formulaire.dependance_cible') }}</label>
-        <select
-          :id="`${base}-cible`"
-          v-model="cible"
-        >
-          <option value="">
-            {{ t('lots.formulaire.dependance_entiere') }}
-          </option>
-          <option
-            v-for="o in lotsCible"
-            :key="o.id"
-            :value="o.id"
-          >
-            {{ o.id }} · {{ o.titre }}
-          </option>
-        </select>
         <label :for="`${base}-nature`">{{ t('lots.formulaire.dependance_nature') }}</label>
         <select
           :id="`${base}-nature`"

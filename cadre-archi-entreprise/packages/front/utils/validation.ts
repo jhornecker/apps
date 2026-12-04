@@ -31,11 +31,9 @@ export type SyntheseGouvernanceApi = {
 export const STATUTS_ATTENDU = ['fourni', 'partiel', 'non_demarre'] as const
 
 const COULEURS_ETAT_PORTE: Readonly<Record<string, CouleurStatut>> = { franchie: 'conforme', ajournee: 'attente', refusee: 'ecart', prevue: 'attente', a_preparer: 'attente' }
-const COULEURS_ALERTE: Readonly<Record<string, CouleurStatut>> = { rouge: 'ecart', orange: 'attente' }
 const COULEURS_AVIS: Readonly<Record<string, CouleurStatut>> = { favorable: 'conforme', avec_reserves: 'attente', defavorable: 'ecart' }
 
 export const couleurEtatPorte = (etat: string): CouleurStatut => COULEURS_ETAT_PORTE[etat] ?? 'brouillon'
-export const couleurAlerteValidation = (niveau: string): CouleurStatut => COULEURS_ALERTE[niveau] ?? 'brouillon'
 export const couleurAvis = (avis: string): CouleurStatut => COULEURS_AVIS[avis] ?? 'brouillon'
 
 /** Une porte B dont l'avis est requis mais ni demandé ni rendu : la ligne est mise en évidence (alerte rouge de la spec). */

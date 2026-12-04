@@ -3,7 +3,6 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import FormulaireCommande from '~/components/socle/FormulaireCommande.vue'
-import { useEnvoi } from '~/composables/useEnvoi'
 import type { ActionConfig } from '~/utils/actions'
 import { configMotifStatut, motifRequisPourStatut } from '~/utils/decision'
 import PastilleEditable from './PastilleEditable.vue'
@@ -18,41 +17,34 @@ const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { libelleStatut } = useI18nStatut()
 const api = useApi()
-const { envoi, erreur, executer } = useEnvoi()
-const pastille = ref<InstanceType<typeof PastilleEditable> | null>(null)
 
 /** Transition qui défait ou retire une décision (ADR) : le statut ne change qu'avec un motif, demandé dans un dialogue. */
 const motif = ref<ActionConfig | undefined>(undefined)
-const demander = (vers: string): void => {
-  if (motifRequisPourStatut(props.type, props.statut, vers)) {
-    motif.value = configMotifStatut(vers)
-    pastille.value?.fermer()
-  } else void choisir(vers)
-}
 const motifDonne = (): void => {
   motif.value = undefined
   emit('change')
 }
 
-const choisir = async (vers: string): Promise<void> => {
-  if (envoi.value) return
-  const ok = await executer(() => api.ecrire('commandes/changerStatut', 'POST', { id: props.id, vers, ...(props.empreinte ? { empreinte: props.empreinte } : {}) }))
-  pastille.value?.fermer()
-  if (ok) emit('change')
+/** Écrit le statut choisi ; rend `false` quand un motif est d'abord requis (le dialogue prend le relais). */
+const ecrire = async (vers: string): Promise<boolean> => {
+  if (motifRequisPourStatut(props.type, props.statut, vers)) {
+    motif.value = configMotifStatut(vers)
+    return false
+  }
+  await api.ecrire('commandes/changerStatut', 'POST', { id: props.id, vers, ...(props.empreinte ? { empreinte: props.empreinte } : {}) })
+  return true
 }
 </script>
 
 <template>
   <PastilleEditable
-    ref="pastille"
     :type="type"
     :code="statut"
     :options="(atteignables ?? []).map((s) => ({ valeur: s, type, code: s }))"
     :etiquette="`${t('socle.statut.changer')} : ${libelleStatut(type, statut)}`"
     :menu="t('socle.statut.menu')"
-    :occupe="envoi"
-    :erreur="erreur"
-    @choisi="demander"
+    :ecrire="ecrire"
+    @change="emit('change')"
   />
   <!-- Le dialogue vit dans une cellule de tableau « ouvrable » : ses clics ne doivent pas atteindre la ligne (ils ouvriraient la fiche). -->
   <span

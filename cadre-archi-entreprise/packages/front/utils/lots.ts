@@ -21,11 +21,9 @@ export const STATUTS_LOT = ['a_planifier', 'planifie', 'en_cours', 'livre', 'aba
 
 const COULEURS_LOT: Readonly<Record<string, CouleurStatut>> = { a_planifier: 'brouillon', planifie: 'attente', en_cours: 'derogation', livre: 'conforme', abandonne: 'brouillon' }
 const COULEURS_ETAT: Readonly<Record<string, CouleurStatut>> = { non_demarree: 'brouillon', en_cours: 'attente', livree: 'conforme' }
-const COULEURS_ALERTE: Readonly<Record<string, CouleurStatut>> = { orange: 'attente', rouge: 'ecart' }
 
 export const couleurStatutLot = (statut: string): CouleurStatut => COULEURS_LOT[statut] ?? 'brouillon'
 export const couleurEtat = (etat: string): CouleurStatut => COULEURS_ETAT[etat] ?? 'brouillon'
-export const couleurAlerte = (niveau: string): CouleurStatut => COULEURS_ALERTE[niveau] ?? 'brouillon'
 
 /** Part d'avancement en pourcentage entier (0 si rien à livrer) : affichage seulement, le calcul fait foi côté serveur. */
 export const pourcentage = (a: { livres: number; total: number }): number => (a.total === 0 ? 0 : Math.round((a.livres / a.total) * 100))

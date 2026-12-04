@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue'
+import { ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
+import ChoixDependance from './ChoixDependance.vue'
 import type { NoeudDependancesApi } from '~/utils/dependances'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -19,26 +19,12 @@ const base = useId()
 const source = ref(props.sourceInitiale ?? props.noeuds[0]?.noeud ?? props.initiative)
 /** Cible choisie dans le graphique (initiative ou lot) : la recherche est préremplie, le lot sélectionné une fois ses lots lus. */
 const cibleRecherche = ref((props.cibleInitiale ?? '').replace(/-L\d+$/, ''))
-const lotsCible = ref<readonly { id: string; titre: string }[]>([])
 const lotCible = ref('')
 const nature = ref('fin_debut')
 const criticite = ref('bloquante')
 const livrable = ref('')
 const justification = ref('')
 const { envoi, erreur, executer } = useEnvoi()
-
-const estInitiative = computed(() => /^INI-\d+$/.test(cibleRecherche.value))
-watch(cibleRecherche, async (id) => {
-  lotCible.value = ''
-  lotsCible.value = []
-  if (!/^INI-\d+$/.test(id)) return
-  try {
-    lotsCible.value = await api.lire<{ id: string; titre: string }[]>(`lots?initiative=${encodeURIComponent(id)}`)
-    if (props.cibleInitiale !== undefined && /-L\d+$/.test(props.cibleInitiale) && props.cibleInitiale.startsWith(`${id}-L`)) lotCible.value = props.cibleInitiale
-  } catch {
-    lotsCible.value = []
-  }
-}, { immediate: true })
 
 const enregistrer = async (): Promise<void> => {
   if (envoi.value || cibleRecherche.value === '') return
@@ -73,31 +59,13 @@ const enregistrer = async (): Promise<void> => {
         {{ n.noeud }} · {{ n.titre }}
       </option>
     </select>
-    <label :for="`${base}-cible`">{{ t('dependances.formulaire.cible') }}</label>
-    <ReferenceRecherche
-      :id="`${base}-cible`"
-      v-model="cibleRecherche"
-      :types="['initiative']"
+    <ChoixDependance
+      v-model:initiative="cibleRecherche"
+      v-model:lot="lotCible"
+      :libelle="t('dependances.formulaire.cible')"
+      :lot-initial="cibleInitiale"
     />
     <template v-if="cibleRecherche !== ''">
-      <template v-if="estInitiative">
-        <label :for="`${base}-lot`">{{ t('lots.formulaire.dependance_cible') }}</label>
-        <select
-          :id="`${base}-lot`"
-          v-model="lotCible"
-        >
-          <option value="">
-            {{ t('lots.formulaire.dependance_entiere') }}
-          </option>
-          <option
-            v-for="o in lotsCible"
-            :key="o.id"
-            :value="o.id"
-          >
-            {{ o.id }} · {{ o.titre }}
-          </option>
-        </select>
-      </template>
       <label :for="`${base}-nature`">{{ t('lots.formulaire.dependance_nature') }}</label>
       <select
         :id="`${base}-nature`"

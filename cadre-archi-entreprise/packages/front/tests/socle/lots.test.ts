@@ -9,7 +9,8 @@ import InterrupteurNiveau from '~/components/socle/InterrupteurNiveau.vue'
 import ListeLots from '~/components/socle/ListeLots.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { creerI18n } from '~/i18n/options'
-import { couleurAlerte, couleurEtat, couleurStatutLot, dependances, estCibleLot, pourcentage, touches, type LotsInitiativeApi } from '~/utils/lots'
+import { couleurEtat, couleurStatutLot, dependances, estCibleLot, pourcentage, touches, type LotsInitiativeApi } from '~/utils/lots'
+import { couleurNiveauAlerte } from '~/utils/statuts'
 
 const i18n = creerI18n()
 const lot = (n: number, statut: string, surcharge: object = {}) => ({
@@ -31,8 +32,8 @@ describe('utilitaires des lots', () => {
     expect(couleurStatutLot('inconnu')).toBe('brouillon')
     expect(couleurEtat('livree')).toBe('conforme')
     expect(couleurEtat('en_cours')).toBe('attente')
-    expect(couleurAlerte('rouge')).toBe('ecart')
-    expect(couleurAlerte('orange')).toBe('attente')
+    expect(couleurNiveauAlerte('rouge')).toBe('ecart')
+    expect(couleurNiveauAlerte('orange')).toBe('attente')
   })
   it('pourcentage d\'avancement : 0 sans lot à livrer', () => {
     expect(pourcentage({ livres: 1, total: 4 })).toBe(25)

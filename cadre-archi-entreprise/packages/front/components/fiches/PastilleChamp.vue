@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useEnvoi } from '~/composables/useEnvoi'
 import { pastilleModifiable } from '~/utils/edition'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import type { ObjetApi } from '~/utils/fiches/types'
@@ -16,8 +15,6 @@ const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
 const { aRole } = useSession()
 const api = useApi()
-const { envoi, erreur, executer } = useEnvoi()
-const pastille = ref<InstanceType<typeof PastilleEditable> | null>(null)
 
 const modifiable = computed(() => pastilleModifiable(props.type, props.cle, props.modifiable, aRole('architecte')))
 const libelleDe = (valeur: string): string => {
@@ -26,26 +23,23 @@ const libelleDe = (valeur: string): string => {
 }
 const options = computed(() => (modifiable.value?.options ?? []).map((o) => ({ valeur: o, libelle: libelleDe(o), couleur: 'brouillon' as const })))
 
-const choisir = async (valeur: string): Promise<void> => {
+const ecrire = async (valeur: string): Promise<boolean> => {
   const m = modifiable.value
-  if (m === undefined || envoi.value) return
+  if (m === undefined) return false
   const { commande, corps } = m.ecrire(props.objet, valeur, props.empreinte ?? null)
-  const ok = await executer(() => api.ecrire(`commandes/${commande}`, 'POST', corps))
-  pastille.value?.fermer()
-  if (ok) emit('change')
+  await api.ecrire(`commandes/${commande}`, 'POST', corps)
+  return true
 }
 </script>
 
 <template>
   <PastilleEditable
-    ref="pastille"
     :libelle="libelle"
     couleur="brouillon"
     :options="options"
     :etiquette="`${t('socle.pastille.changer')} : ${libelle}`"
     :menu="t('socle.pastille.menu')"
-    :occupe="envoi"
-    :erreur="erreur"
-    @choisi="choisir"
+    :ecrire="ecrire"
+    @change="emit('change')"
   />
 </template>

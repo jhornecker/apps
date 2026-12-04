@@ -1,5 +1,3 @@
-import type { CouleurStatut } from '~/utils/statuts'
-
 /** Forme de `GET /objets/:id/dependances` et `GET /dependances/non-tenues` telle que le front la lit (le contrat complet est côté API). */
 export type DependanceApi = {
   id: string; source: string; sourceInitiative: string; sourceGenre: 'lot' | 'implicite' | 'initiative'; sourceTitre: string | null
@@ -17,9 +15,6 @@ export type DependancesInitiativeApi = {
   periodesEstimees: Readonly<Record<string, { debut: string; fin: string }>>
 }
 export type DependancesNonTenuesApi = { dependances: readonly DependanceApi[]; rouges: number; oranges: number; classees: number }
-
-const COULEURS_NIVEAU: Readonly<Record<string, CouleurStatut>> = { rouge: 'ecart', orange: 'attente' }
-export const couleurNiveauDependance = (niveau: string): CouleurStatut => COULEURS_NIVEAU[niveau] ?? 'brouillon'
 
 /** Un lot (`INI-009-L1`) n'a pas de fiche : le lien mène à l'initiative qui le porte. */
 export const idFicheDe = (id: string): string => id.replace(/-L\d+$/, '')

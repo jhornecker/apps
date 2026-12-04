@@ -8,9 +8,10 @@ import AjoutDependanceRapide from './AjoutDependanceRapide.vue'
 import CarteLot from './CarteLot.vue'
 import FormulaireLot from './FormulaireLot.vue'
 import type { DependancesInitiativeApi } from '~/utils/dependances'
-import { alertesAffichees, couleurAlerte, couleurEtat, livrablesDe, pourcentage, type LotInitApi, type LotsInitiativeApi } from '~/utils/lots'
+import { alertesAffichees, couleurEtat, livrablesDe, pourcentage, type LotInitApi, type LotsInitiativeApi } from '~/utils/lots'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
+import { couleurNiveauAlerte } from '~/utils/statuts'
 
 /**
  * Onglet « Lots » de la fiche d'une initiative : consolidation calculée par le serveur (période, avancement, état d'exécution, pire
@@ -127,7 +128,7 @@ const ajoutFait = async (): Promise<void> => {
         <dd>
           <Pill
             v-if="conso.alerte"
-            :couleur="couleurAlerte(conso.alerte)"
+            :couleur="couleurNiveauAlerte(conso.alerte)"
             :libelle="t(`lots.alerte.${conso.alerte}`)"
           />
           <template v-else>
@@ -258,7 +259,7 @@ const ajoutFait = async (): Promise<void> => {
           :key="i"
         >
           <Pill
-            :couleur="couleurAlerte(a.niveau)"
+            :couleur="couleurNiveauAlerte(a.niveau)"
             :libelle="libelleAlerte(a.code)"
           />
           <code>{{ a.lot }}</code>

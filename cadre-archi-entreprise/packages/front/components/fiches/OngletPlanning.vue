@@ -5,13 +5,14 @@ import GrilleTemps from '~/components/planification/GrilleTemps.vue'
 import FormulaireDependance from '~/components/dependances/FormulaireDependance.vue'
 import Pill from '~/components/socle/Pill.vue'
 import FormulaireLot from './FormulaireLot.vue'
-import { couleurNiveauDependance, type DependanceApi, type DependancesInitiativeApi } from '~/utils/dependances'
+import { type DependanceApi, type DependancesInitiativeApi } from '~/utils/dependances'
 import type { LotsInitiativeApi } from '~/utils/lots'
 import { cheminCoude, placeDansFenetre } from '~/utils/planification'
 import { anneesDisponibles, departPlanning, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetrePlanning, lignesExternes, sequenceLots } from '~/utils/planning-initiative'
 import { useEnvoi } from '~/composables/useEnvoi'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { fenetreDepuisAnnee, indexTrimestre, partiesTrimestre, trimestreDepuisIndex } from '~/utils/trimestres'
+import { couleurNiveauAlerte } from '~/utils/statuts'
 
 /**
  * Onglet « Planning » d'une initiative : les lots se succèdent dans l'ordre (durée en trimestres, à partir de la date souhaitée), les autres
@@ -398,7 +399,7 @@ const tableau = computed<readonly LigneTableau[]>(() =>
 const autreProjet = (l: LigneTableau): { id: string; titre: string | null } =>
   l.sens === 'depend' ? { id: l.d.cibleResolue ?? l.d.cible, titre: l.d.cibleTitre } : { id: l.d.source, titre: l.d.sourceTitre }
 const etatLibelle = (d: DependanceApi): string => (te(`dependances.etat.${d.etat}`) ? t(`dependances.etat.${d.etat}`) : d.etat)
-const couleurEtat = (d: DependanceApi) => (d.alerte === null ? (d.etat === 'tenue' ? 'conforme' : 'brouillon') : couleurNiveauDependance(d.alerte.niveau))
+const couleurEtat = (d: DependanceApi) => (d.alerte === null ? (d.etat === 'tenue' ? 'conforme' : 'brouillon') : couleurNiveauAlerte(d.alerte.niveau))
 const nbNonTenues = computed(() => tableau.value.filter((l) => l.d.alerte?.niveau === 'rouge').length)
 const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id === id)?.titre ?? id
 </script>
