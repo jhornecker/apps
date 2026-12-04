@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Cadre — Registre et historique</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<main>
+  <h1>Registre des décisions & historique</h1>
+  <p class="lead">Le <b>registre</b> reçoit une décision quand un snapshot est <b>acté</b> (différentiel depuis le précédent snapshot acté ou officiel) : pas de micro-décision par cellule. L'<b>historique</b> trace chaque modification de la version courante (qui, quand, avant → après, source).</p>
+  <h2>Décisions</h2><div id="dec"></div>
+  <h2>Historique des modifications</h2>
+  <table class="list" id="histo"></table>
+</main>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const C = Cadre, S = C.state();
+  C.renderShell("registre");
+  const v = (f, x) => x == null ? (f === "part27" ? "nominal" : "—") : f === "prio" ? C.PRIO_LABEL[x] : f === "demarrage" ? C.qLabel(x) : f === "duree" ? x + " T" : typeof x === "number" ? C.fmt(x) : C.esc(x);
+  document.getElementById("dec").innerHTML = S.registre.length ? S.registre.map(d => {
+    const I = S.instances.find(i => i.id === d.instance);
+    return `<div class="card"><div style="display:flex;justify-content:space-between"><b>${d.id} · ${C.esc(d.libelle)}</b><span class="small muted">${new Date(d.date).toLocaleString("fr-FR")}</span></div>
+      <div class="small muted">${d.type} · instance : ${I ? C.esc(I.nom) : d.instance} · snapshot « ${C.esc(d.snapshot)} »${d.depuis ? ` · depuis « ${C.esc(d.depuis)} »` : ""}</div>
+      <details style="margin-top:6px"><summary class="small">${d.changements.length} changement(s)</summary>
+        <table class="list small">${d.changements.map(c => `<tr><td>${c.id}</td><td>${C.CHAMPS[c.champ] || c.champ}</td><td class="muted">${v(c.champ, c.avant)}</td><td>→ ${v(c.champ, c.apres)}</td></tr>`).join("")}</table></details></div>`;
+  }).join("") : `<div class="card muted">Aucune décision. Prenez un snapshot puis <a href="snapshots.html">actez-le</a>.</div>`;
+  document.getElementById("histo").innerHTML = `<tr><th>Date</th><th>Auteur</th><th>Objet</th><th>Champ</th><th>Avant</th><th>Après</th><th>Source</th></tr>` +
+    (S.historique.length ? S.historique.slice(0, 200).map(h => `<tr><td class="small">${new Date(h.date).toLocaleString("fr-FR")}</td><td class="small">${C.esc(h.auteur)}</td>
+      <td>${h.id} <span class="small muted">${C.baseInit(h.id) ? C.esc(C.baseInit(h.id).titre) : ""}</span></td><td>${C.CHAMPS[h.champ] || C.esc(h.champ)}</td>
+      <td class="muted">${v(h.champ, h.avant)}</td><td><b>${v(h.champ, h.apres)}</b></td><td class="small muted">${C.esc(h.source)}</td></tr>`).join("")
+    : `<tr><td colspan="7" class="muted">Aucune modification. Passez en mode édition depuis la grille ou la Roadmap.</td></tr>`);
+  C.makeSortable(document.getElementById("histo"));
+</script>
+</body></html>
