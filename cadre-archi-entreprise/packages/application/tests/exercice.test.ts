@@ -249,6 +249,7 @@ describe('listerExercices et lireExercice', () => {
     if (!r.ok) return
     const s = r.valeur.synthese
     expect(s.detail).toEqual({ enveloppe: 7_200_000, fraisStructure: 1_500_000, runExistant: 2_600_000, reliquatsEngages: 895_000, disponible: 2_205_000 })
+    expect(r.valeur.complements.reliquatsInitiatives).toBe(2)
     expect(s.sommeEnveloppes).toBe(1_900_000)
     expect(s.reserve).toBe(305_000)
     // INI-001 : 400 000 sur 2 T depuis 2027-T1, run 30 000/an à la livraison (2027-T3) : 2 trimestres = 15 000

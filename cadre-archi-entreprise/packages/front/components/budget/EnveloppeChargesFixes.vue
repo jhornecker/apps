@@ -50,7 +50,10 @@ const poser = (cle: 'enveloppe' | 'fraisStructure' | 'runExistant', v: number | 
         effacable
         @valider="poser('runExistant', $event)"
       />
-      <span>{{ t('budget.param.reliquats') }} <span class="aide">· {{ t('budget.param.reliquats_aide', lecture.complements.reliquatsInitiatives) }}</span></span>
+      <span>{{ t('budget.param.reliquats') }} <span
+        class="aide"
+        data-testid="reliquats-aide"
+      >· {{ t('budget.param.reliquats_aide', lecture.complements.reliquatsInitiatives) }}</span></span>
       <span class="calcule">{{ formaterK(detail().reliquatsEngages) }}</span>
     </div>
     <dl class="calcul">

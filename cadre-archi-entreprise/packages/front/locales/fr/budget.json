@@ -253,7 +253,7 @@
     "transverse_detailler": "Détailler par fonction",
     "transverse_regrouper": "Regrouper les fonctions",
     "transverse_surcharge": "Surchargé pour cette initiative : {liste}.",
-    "transverse_note": "% × build total hors accompagnement ({base}) ÷ TJ global.",
+    "transverse_note": "% × coût total accompagnement compris ({base}) ÷ TJ global.",
     "transverse_pct_libelle": "Pourcentage de {fonction}",
     "transverse_retablir": "Rétablir le pourcentage de l'exercice pour {fonction}"
   },

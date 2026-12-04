@@ -248,9 +248,18 @@ describe('montantsInitiative', () => {
     expect(m.trimestresExercice[0]?.transverses.map((x) => x.code)).toEqual(['architecture'])
   })
 
-  it('la base des transverses exclut l’accompagnement', () => {
+  it('la base des transverses est le coût total, accompagnement compris (décision du porteur)', () => {
+    // 100 000 externes + 15 % d'accompagnement = 115 000 ; 5 % de 115 000 = 5 750 € de charge, au TJ 700, 50 j par trimestre.
     const m = montantsInitiative(ini({ sousEnveloppes: [se(100_000, 'externe')], demarrage: '2027-T1', dureeTrimestres: 1 }), CTX)
-    expect(m.trimestresExercice[0]?.transverses[0]?.etp).toBeCloseTo(5000 / 700 / 50, 9)
+    expect(m.trimestresExercice[0]?.transverses[0]?.etp).toBeCloseTo(5750 / 700 / 50, 9)
+  })
+
+  it('INI-012 : l’accompagnement est capex, capex 624 000 et opex 40 000 au total, 312 000 et 20 000 sur l’exercice (démarrage 2027-T3, 4 trimestres)', () => {
+    const sousEnveloppes = [se(400_000), se(80_000), se(120_000, 'externe'), se(40_000, 'externe', 'opex')]
+    const tout = montantsInitiative(ini({ sousEnveloppes, demarrage: '2027-T1', dureeTrimestres: 4 }), CTX)
+    expect(tout.compositionExercice).toMatchObject({ capex: 624_000, opex: 40_000, interne: 480_000, externe: 160_000, accompagnement: 24_000 })
+    const moitie = montantsInitiative(ini({ sousEnveloppes, demarrage: '2027-T3', dureeTrimestres: 4 }), CTX)
+    expect(moitie.compositionExercice).toMatchObject({ capex: 312_000, opex: 20_000 })
   })
 
   it('invariants : antérieure + exercice + report = alloué ; build + run = total ; composition = build', () => {

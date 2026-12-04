@@ -51,7 +51,7 @@ export const exercice2027 = (opts: { capacite: boolean; modifiable?: boolean } =
       alertes: [],
     },
     complements: {
-      reliquatsInitiatives: 6, chargesFixes: 4_100 * K, demande: 2_360 * K, runNouveau: 115 * K,
+      reliquatsInitiatives: 2, chargesFixes: 4_100 * K, demande: 2_360 * K, runNouveau: 115 * K,
       portefeuilles: Object.fromEntries(PORTEFEUILLES.map((x) => [x.p, {
         demande: x.dem * K,
         consommation: { niveau: x.conso.niveau, pourcent: x.conso.pourcent, ecart: x.conso.ecart * K },
@@ -103,7 +103,7 @@ export const montantsIni012 = (opts: { capacite: boolean; droits?: { chiffrer: b
   },
   complements: {
     tj: 700, tjTransverse: 700, joursProductifsTrimestre: 50, accompagnementPct: 15,
-    composition: { interne: 480 * K, externe: 160 * K, accompagnement: 24 * K, capex: 504 * K, opex: 160 * K },
+    composition: { interne: 480 * K, externe: 160 * K, accompagnement: 24 * K, capex: 624 * K, opex: 40 * K },
     partsExercice: { sousEnveloppes: [200 * K, 40 * K, 60 * K, 20 * K], accompagnement: 12 * K },
     chargeInterne: { euros: 504 * K, jh: 720 },
     transverses: [['architecture', 5, 33, 47, false], ['securite', 5, 33, 47, true], ['devops', 5, 33, 47, false], ['production', 5, 33, 47, false], ['data', 3, 20, 28, false], ['pmo', 2, 13, 19, false]]

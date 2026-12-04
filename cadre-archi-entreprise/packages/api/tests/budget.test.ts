@@ -90,12 +90,12 @@ describe('API Budget : extension active', () => {
     expect(m.statusCode).toBe(200)
     expect(m.json().montants).toMatchObject({ coutTotalDemande: 664_000, accompagnement: { demande: 24_000 } })
     expect(m.json().montants.trimestresExercice[0].chargeInterneEtp).toBeUndefined()
-    // Charge interne du coût total : 480 + 24 = 504 K€ au TJ du portefeuille (700) ; transverses sur le build hors accompagnement (640 K€), PMO surchargé à 4 %.
+    // Charge interne du coût total : 480 + 24 = 504 K€ au TJ du portefeuille (700) ; transverses sur le coût total accompagnement compris (664 K€), PMO surchargé à 4 %.
     expect(m.json().complements.chargeInterne).toEqual({ euros: 504_000, jh: 720 })
     // Composition du coût total (664 K€) et part de l'exercice (démarrage 2027-T1 sur 4 trimestres : tout l'exercice).
     expect(m.json().complements.composition).toEqual({ interne: 480_000, externe: 160_000, accompagnement: 24_000, capex: 504_000, opex: 160_000 })
     expect(m.json().complements.partsExercice).toEqual({ sousEnveloppes: [480_000, 160_000], accompagnement: 24_000 })
-    expect(m.json().complements.transverses.find((x: { code: string }) => x.code === 'architecture')).toEqual({ code: 'architecture', pourcentage: 5, surcharge: false, euros: 32_000, jh: 45.71 })
+    expect(m.json().complements.transverses.find((x: { code: string }) => x.code === 'architecture')).toEqual({ code: 'architecture', pourcentage: 5, surcharge: false, euros: 33_200, jh: 47.43 })
     expect(m.json().complements.transverses.find((x: { code: string }) => x.code === 'pmo')).toMatchObject({ pourcentage: 4, surcharge: true })
     // Ce que le front affiche, annoncé par le serveur : lignes regroupées, huit trimestres, droits du lecteur.
     expect(m.json().complements.transversesAffichees.map((g: { codes: string[] }) => g.codes)).toEqual([['architecture'], ['securite'], ['devops', 'production', 'data'], ['pmo']])

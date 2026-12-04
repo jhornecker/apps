@@ -147,7 +147,11 @@ const k = (v: number): string => formaterK(v)
           {{ t('budget.initiative.dont_capex_opex') }}
         </dt>
         <dd class="aide">
-          {{ k(comp().capex) }} · {{ k(comp().opex) }}
+          <span data-testid="capex-opex">{{ k(comp().capex) }} · {{ k(comp().opex) }}</span>
+          <span
+            class="aide"
+            data-testid="capex-opex-exercice"
+          >{{ k(montants.compositionExercice.capex) }} · {{ k(montants.compositionExercice.opex) }}</span>
         </dd>
         <dt class="aide">
           {{ t('budget.initiative.dont_interne_externe') }}

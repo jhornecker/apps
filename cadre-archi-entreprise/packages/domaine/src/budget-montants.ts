@@ -338,7 +338,7 @@ export const chargeInterne = (buildTrimestre: number, ratioChargeInterne: number
 export const pourcentageTransverse = (fonction: Pick<FonctionTransverse, 'code' | 'pourcentage'>, surcharge: Readonly<Record<string, number>>): number => surcharge[fonction.code] ?? fonction.pourcentage
 
 /**
- * RG-BUD-14 : charge d'une fonction transverse = % × build **hors accompagnement** (interne + externe, comme le prototype), converti
+ * RG-BUD-14 : charge d'une fonction transverse = % × coût total **accompagnement compris** (décision du porteur), converti
  * en j/h au TJ global puis en ETP. Aucun euro n'est ajouté à l'initiative : c'est de la charge sur le pool, imputée en structure.
  */
 export const chargeTransverse = (
@@ -469,7 +469,7 @@ export const montantsInitiative = (i: InitiativeMontants, ctx: ContexteMontants)
     const build = dansExercice.get(t) ?? 0
     const runT = calculable ? runParTrimestre(i.run, debutDuRun, t) : 0
     const charge = chargeInterne(build, ratios.chargeInterneEuros, ctx.tj, ctx.joursProductifsTrimestre)
-    const base = build * (ratios.interne + ratios.externe)
+    const base = build
     return {
       trimestre: t,
       build,

@@ -75,7 +75,7 @@ export type ComplementsExercice = {
     readonly pourcentage: number
     readonly poolEtp?: number
     readonly chargeEtp?: number
-    /** Charge des demandes par fonction (ETP) : % de chaque initiative × build hors accompagnement ÷ TJ global ÷ jours productifs par ETP. */
+    /** Charge des demandes par fonction (ETP) : % de chaque initiative × coût total accompagnement compris ÷ TJ global ÷ jours productifs par ETP. */
     readonly parFonction: Readonly<Record<string, { readonly chargeEtp?: number; readonly depasse?: boolean }>>
   }
 }

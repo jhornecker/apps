@@ -87,7 +87,7 @@ export type ComplementsInitiative = {
   readonly partsExercice: { readonly sousEnveloppes: readonly number[]; readonly accompagnement: number }
   /** Charge interne du coût total alloué : sous-enveloppes internes + accompagnement, en euros puis en j/h au TJ du portefeuille. */
   readonly chargeInterne: { readonly euros: number; readonly jh: number }
-  /** Une ligne par fonction transverse active : % (surchargé ou celui de l'exercice) × build hors accompagnement, en euros et j/h au TJ global. */
+  /** Une ligne par fonction transverse active : % (surchargé ou celui de l'exercice) × coût total accompagnement compris, en euros et j/h au TJ global. */
   readonly transverses: readonly { readonly code: string; readonly pourcentage: number; readonly surcharge: boolean; readonly euros: number; readonly jh: number }[]
   /** Les mêmes lignes telles qu'affichées : architecture, sécurité et les fonctions surchargées seules, les autres regroupées. */
   readonly transversesAffichees: readonly GroupeTransverse[]
@@ -114,7 +114,7 @@ const complementsInitiative = (initiative: Initiative, exercice: Exercice, m: Mo
   const alloue = coutTotalAlloue(initiative, taux)
   const ratios = ratiosComposition(initiative, taux)
   const charge = chargeInterne(alloue, ratios.chargeInterneEuros, ctx.tj, ctx.joursProductifsTrimestre)
-  const base = alloue * (ratios.interne + ratios.externe)
+  const base = alloue
   const comp = compositionAllouee(initiative, taux)
   const partDeLExercice = alloue > 0 ? m.buildExercice / alloue : 0
   const transverses = ctx.transverses.map((f) => {

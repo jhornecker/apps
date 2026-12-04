@@ -127,11 +127,14 @@ const seule = (l: Readonly<Record<string, unknown>>): boolean => (l['codes'] as 
           {{ detaille ? t('budget.initiative.transverse_regrouper') : t('budget.initiative.transverse_detailler') }}
         </button>
       </p>
-      <p class="aide note">
+      <p
+        class="aide note"
+        data-testid="charge-transverse-note"
+      >
         <template v-if="surchargees !== ''">
           {{ t('budget.initiative.transverse_surcharge', { liste: surchargees }) }}
         </template>
-        {{ t('budget.initiative.transverse_note', { base: formaterMontantK(montants.coutSaisi) }) }}
+        {{ t('budget.initiative.transverse_note', { base: formaterMontantK(montants.coutTotalAlloue) }) }}
       </p>
     </Carte>
   </div>
