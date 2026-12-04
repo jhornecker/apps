@@ -104,7 +104,10 @@ const COMMANDES_EXTENSION: Readonly<Record<Extension, readonly string[]>> = {
     'definirSurchargeTransverse', 'retirerSurchargeTransverse', 'exporterCapacite', 'previsualiserImportCapacite', 'appliquerImportCapacite',
   ],
   architecture: ['ouvrirNc', 'accepterNcParDerogation', 'rattacherNcAGap', 'leverNc', 'creerRegle', 'modifierRegle', 'creerGap', 'creerEnjeu', 'creerCapacite', 'supprimerCapacite', 'rattacherCapacite'],
-  budget: ['creerExercice', 'definirParametresExercice', 'definirParametresPortefeuilleExercice', 'definirFonctionTransverse'],
+  budget: [
+    'creerExercice', 'definirParametresExercice', 'definirParametresPortefeuilleExercice', 'definirFonctionTransverse',
+    'definirSousEnveloppes', 'definirRunInitiative', 'definirDemarrage', 'definirStatutBudget', 'definirTransversesInitiative',
+  ],
 }
 /** Usages de l'assistant propres à une extension. */
 export const USAGES_EXTENSION: Readonly<Record<Extension, readonly string[]>> = { capacite: ['rediger_lissage'], architecture: [], budget: [] }
