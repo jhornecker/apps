@@ -1,4 +1,4 @@
-import { EXTENSIONS_PAR_DEFAUT, masquerBudget, masquerCapacite, NiveauSchema, ObjetId, TypeObjet, IniId, type Extension, type Result, type Role } from '@cadre/domaine'
+import { EXTENSIONS_PAR_DEFAUT, NiveauSchema, ObjetId, TypeObjet, IniId, type Extension, type Result, type Role } from '@cadre/domaine'
 import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { OutilModele } from '../ports/conversation.ts'
@@ -16,6 +16,7 @@ import type { matriceTime } from '../requetes/matrice-time.ts'
 import type { chercherReferences } from '../requetes/references.ts'
 import type { rechercher } from '../requetes/rechercher.ts'
 import type { lireSchema } from '../requetes/schema.ts'
+import { masquerExtensions } from '../extensions.ts'
 import { LIMITES_CHAT } from './limites.ts'
 
 /**
@@ -284,7 +285,6 @@ export const creerRegistre = (cas: CasOutils, extensions: readonly Extension[] =
     }
     if (!r.ok) return { ok: false, contenu: plafonnerResultat(JSON.stringify({ ok: false, erreur: erreurVisible(r.erreur) })), code: r.erreur.code }
     const projete = o.projeter(r.valeur)
-    const sansCapacite = extensions.includes('capacite') ? projete : masquerCapacite(projete)
-    return { ok: true, contenu: plafonnerResultat(JSON.stringify({ ok: true, donnee: extensions.includes('budget') ? sansCapacite : masquerBudget(sansCapacite) })), code: null }
+    return { ok: true, contenu: plafonnerResultat(JSON.stringify({ ok: true, donnee: masquerExtensions(projete, extensions) })), code: null }
   },
 })
