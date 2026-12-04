@@ -49,7 +49,7 @@ describe('API Budget : extension active', () => {
     expect(lu.json().synthese.portefeuilles[0].capaciteEtp).toBeNull()
     // Compléments de l'écran Paramètres : sans l'extension Capacité, aucun chiffre de capacité ne sort.
     expect(lu.json().complements).toEqual({
-      reliquatsInitiatives: 0, demande: 0, runNouveau: 0, portefeuilles: { digital: { demande: 0 }, data: { demande: 0 } },
+      reliquatsInitiatives: 0, chargesFixes: 4_100_000, demande: 0, runNouveau: 0, portefeuilles: { digital: { demande: 0 }, data: { demande: 0 } },
       transverses: { pourcentage: 25, parFonction: { architecture: {}, securite: {}, devops: {}, production: {}, data: {}, pmo: {} } },
     })
     expect((await h.get('/budget/exercices', 'lecteur')).json()).toEqual([{ id: 'EXE-2027', titre: 'Budget 2027', annee: 2027, debutMois: 1, statut: 'ouvert' }])
@@ -91,6 +91,9 @@ describe('API Budget : extension active', () => {
     expect(m.json().montants.trimestresExercice[0].chargeInterneEtp).toBeUndefined()
     // Charge interne du coût total : 480 + 24 = 504 K€ au TJ du portefeuille (700) ; transverses sur le build hors accompagnement (640 K€), PMO surchargé à 4 %.
     expect(m.json().complements.chargeInterne).toEqual({ euros: 504_000, jh: 720 })
+    // Composition du coût total (664 K€) et part de l'exercice (démarrage 2027-T1 sur 4 trimestres : tout l'exercice).
+    expect(m.json().complements.composition).toEqual({ interne: 480_000, externe: 160_000, accompagnement: 24_000, capex: 504_000, opex: 160_000 })
+    expect(m.json().complements.partsExercice).toEqual({ sousEnveloppes: [480_000, 160_000], accompagnement: 24_000 })
     expect(m.json().complements.transverses.find((x: { code: string }) => x.code === 'architecture')).toEqual({ code: 'architecture', pourcentage: 5, surcharge: false, euros: 32_000, jh: 45.71 })
     expect(m.json().complements.transverses.find((x: { code: string }) => x.code === 'pmo')).toMatchObject({ pourcentage: 4, surcharge: true })
     const l = await h.get('/budget/exercices/EXE-2027/montants?portefeuille=digital', 'lecteur')

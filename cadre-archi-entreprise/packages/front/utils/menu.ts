@@ -4,9 +4,9 @@ export type SourceBadge = 'initiativesEnInstruction' | 'gapsSansInitiative' | 'd
 export type Rubrique = {
   readonly cle: string
   readonly route: string
-  readonly groupe: 'principal' | 'extension' | 'extension_capacite' | 'configuration'
+  readonly groupe: 'principal' | 'extension' | 'extension_capacite' | 'extension_budget' | 'configuration'
   /** Rubrique d'une extension : absente du menu (et de tout écran) tant qu'elle est inactive. */
-  readonly extension?: 'architecture' | 'capacite'
+  readonly extension?: 'architecture' | 'capacite' | 'budget'
   /** Rubrique réservée à certains rôles (le contrôle reste dans le use case) : absente du menu des autres, et tant que les rôles ne sont pas connus. */
   readonly roles?: readonly ('architecte' | 'decideur' | 'porteur' | 'lecteur')[]
   readonly badge?: SourceBadge
@@ -31,6 +31,8 @@ export const RUBRIQUES: readonly Rubrique[] = [
   { cle: 'capacites', route: '/capacites', groupe: 'extension', extension: 'architecture' },
   // Extension Capacité (L5-E01), sous son propre titre : rien n'apparaît tant qu'elle est inactive.
   { cle: 'capacite', route: '/capacite', groupe: 'extension_capacite', extension: 'capacite' },
+  // Extension Budget (UX-E04), sous son propre titre : rien n'apparaît tant qu'elle est inactive.
+  { cle: 'budget', route: '/budget', groupe: 'extension_budget', extension: 'budget' },
   { cle: 'portefeuilles', route: '/portefeuilles', groupe: 'configuration' },
   { cle: 'import', route: '/import', groupe: 'configuration' },
   { cle: 'parametrage', route: '/parametrage', groupe: 'configuration' },

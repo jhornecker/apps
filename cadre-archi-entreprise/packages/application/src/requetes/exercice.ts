@@ -62,6 +62,8 @@ const exerciceSansEtp = (e: Exercice): Exercice => ({
 export type ComplementsExercice = {
   /** Initiatives en reliquat engagé (leur part est déjà dans les charges fixes). */
   readonly reliquatsInitiatives: number
+  /** Frais de structure + run existant. */
+  readonly chargesFixes: number
   /** Demandé de la campagne (build + run de l'exercice des initiatives retenues, hors reliquats engagés), au total et par portefeuille. */
   readonly demande: number
   readonly runNouveau: number
@@ -73,7 +75,7 @@ export type ComplementsExercice = {
     readonly poolEtp?: number
     readonly chargeEtp?: number
     /** Charge des demandes par fonction (ETP) : % de chaque initiative × build hors accompagnement ÷ TJ global ÷ jours productifs par ETP. */
-    readonly parFonction: Readonly<Record<string, { readonly chargeEtp?: number }>>
+    readonly parFonction: Readonly<Record<string, { readonly chargeEtp?: number; readonly depasse?: boolean }>>
   }
 }
 
@@ -100,12 +102,14 @@ const complementsExercice = (exercice: Exercice, synthese: SyntheseExercice, lig
   const parFonction = Object.fromEntries(
     synthese.transversesActives.map((f) => {
       const jh = somme(comptees.flatMap((l) => l.trimestresExercice.flatMap((t) => t.transverses.filter((x) => x.code === f.code).map((x) => x.jh))))
-      return [f.code, avecEtp ? { chargeEtp: arrondi2(jh / jours) } : {}]
+      const chargeEtp = arrondi2(jh / jours)
+      return [f.code, avecEtp ? { chargeEtp, depasse: f.active && f.capaciteEtp !== null && chargeEtp > f.capaciteEtp } : {}]
     }),
   )
   const pool = somme(synthese.transversesActives.map((f) => f.capaciteEtp ?? 0))
   return {
     reliquatsInitiatives: lignes.filter((l) => l.reliquatEngage).length,
+    chargesFixes: r(synthese.detail.fraisStructure + synthese.detail.runExistant),
     demande: r(somme(comptees.map((l) => l.totalExercice))),
     runNouveau: r(somme(synthese.portefeuilles.map((p) => p.runNouveau))),
     portefeuilles,

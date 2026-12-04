@@ -8,13 +8,14 @@ export const SortieExercices = z.array(z.object({ id: ExerciceId, titre: z.strin
 /** Chiffres de l'écran « Paramètres » (demandé, capacité en j/h, charge des pools) ; les champs de capacité sont retirés quand l'extension Capacité est inactive. */
 export const ComplementsExerciceSortie = z.strictObject({
   reliquatsInitiatives: z.number().int(),
+  chargesFixes: z.number(),
   demande: z.number(),
   runNouveau: z.number(),
   portefeuilles: z.record(z.string(), z.strictObject({ demande: z.number(), capaciteJh: z.number().optional(), capaciteJhTrimestre: z.number().optional(), capaciteEuros: z.number().optional() })),
   capacite: z.strictObject({ etp: z.number(), jh: z.number(), jhTrimestre: z.number(), euros: z.number() }).optional(),
   transverses: z.strictObject({
     pourcentage: z.number(), poolEtp: z.number().optional(), chargeEtp: z.number().optional(),
-    parFonction: z.record(z.string(), z.strictObject({ chargeEtp: z.number().optional() })),
+    parFonction: z.record(z.string(), z.strictObject({ chargeEtp: z.number().optional(), depasse: z.boolean().optional() })),
   }),
 })
 
@@ -29,6 +30,8 @@ export const MontantsSortie = MontantsInitiative.extend({ trimestresExercice: z.
 
 export const ComplementsInitiativeSortie = z.strictObject({
   tj: z.number(), tjTransverse: z.number(), joursProductifsTrimestre: z.number(), accompagnementPct: z.number(),
+  composition: z.strictObject({ interne: z.number(), externe: z.number(), accompagnement: z.number(), capex: z.number(), opex: z.number() }),
+  partsExercice: z.strictObject({ sousEnveloppes: z.array(z.number()), accompagnement: z.number() }),
   chargeInterne: z.strictObject({ euros: z.number(), jh: z.number() }),
   transverses: z.array(z.strictObject({ code: CodeParametre, pourcentage: z.number(), surcharge: z.boolean(), euros: z.number(), jh: z.number() })),
 })

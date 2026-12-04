@@ -1,5 +1,5 @@
 import {
-  agregatsCapexOpex, chargeInterne, chargeTransverse, comparerIds, contexteMontants, coutTotalAlloue, err, ExerciceId, montantsInitiative, ok, pourcentageTransverse, ratiosComposition,
+  agregatsCapexOpex, chargeInterne, compositionAllouee, chargeTransverse, comparerIds, contexteMontants, coutTotalAlloue, err, ExerciceId, montantsInitiative, ok, pourcentageTransverse, ratiosComposition,
   type AgregatsCapexOpex, type CodeParametre, type IniId, type CompositionMontants, type Exercice, type Initiative, type MontantsInitiative, type Result, type TrimestreMontants,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -78,24 +78,32 @@ export type ComplementsInitiative = {
   readonly tjTransverse: number
   readonly joursProductifsTrimestre: number
   readonly accompagnementPct: number
+  /** Composition du coût total alloué (interne, externe, accompagnement, capex, opex), en euros. */
+  readonly composition: { readonly interne: number; readonly externe: number; readonly accompagnement: number; readonly capex: number; readonly opex: number }
+  /** Part de l'exercice de chaque sous-enveloppe saisie (même ordre que `sousEnveloppes`) et de l'accompagnement, en euros. */
+  readonly partsExercice: { readonly sousEnveloppes: readonly number[]; readonly accompagnement: number }
   /** Charge interne du coût total alloué : sous-enveloppes internes + accompagnement, en euros puis en j/h au TJ du portefeuille. */
   readonly chargeInterne: { readonly euros: number; readonly jh: number }
   /** Une ligne par fonction transverse active : % (surchargé ou celui de l'exercice) × build hors accompagnement, en euros et j/h au TJ global. */
   readonly transverses: readonly { readonly code: string; readonly pourcentage: number; readonly surcharge: boolean; readonly euros: number; readonly jh: number }[]
 }
 
-const complementsInitiative = (initiative: Initiative, exercice: Exercice): ComplementsInitiative => {
+const complementsInitiative = (initiative: Initiative, exercice: Exercice, m: MontantsInitiative): ComplementsInitiative => {
   const ctx = contexteMontants(exercice, initiative.portefeuille)
   const taux = ctx.accompagnementExternePct
   const alloue = coutTotalAlloue(initiative, taux)
   const ratios = ratiosComposition(initiative, taux)
   const charge = chargeInterne(alloue, ratios.chargeInterneEuros, ctx.tj, ctx.joursProductifsTrimestre)
   const base = alloue * (ratios.interne + ratios.externe)
+  const comp = compositionAllouee(initiative, taux)
+  const partDeLExercice = alloue > 0 ? m.buildExercice / alloue : 0
   return {
     tj: ctx.tj,
     tjTransverse: ctx.tjTransverse,
     joursProductifsTrimestre: ctx.joursProductifsTrimestre,
     accompagnementPct: taux,
+    composition: { interne: r(comp.interne), externe: r(comp.externe), accompagnement: r(comp.accompagnement), capex: r(comp.capex), opex: r(comp.opex) },
+    partsExercice: { sousEnveloppes: m.sousEnveloppesAllouees.map((x) => r(x.montant * partDeLExercice)), accompagnement: r(m.accompagnement.alloue * partDeLExercice) },
     chargeInterne: { euros: r(charge.euros), jh: Math.round(charge.jh * 100) / 100 },
     transverses: ctx.transverses.map((f) => {
       const c = chargeTransverse(base, f, initiative.transversesPct, ctx.tjTransverse, ctx.joursProductifsTrimestre)
@@ -119,7 +127,7 @@ export const lireMontantsInitiative =
     const initiative = await deps.index.lire(entree.id)
     if (initiative?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
     const m = montantsInitiative(initiative, contexteMontants(exercice.valeur, initiative.portefeuille))
-    return ok({ montants: sortieMontants(m, capaciteActive(deps)), empreinte: empreinteObjet(initiative), complements: complementsInitiative(initiative, exercice.valeur) })
+    return ok({ montants: sortieMontants(m, capaciteActive(deps)), empreinte: empreinteObjet(initiative), complements: complementsInitiative(initiative, exercice.valeur, m) })
   }
 
 export type EntreeListerMontantsExercice = { exercice: ExerciceId; portefeuille?: CodeParametre | undefined }
