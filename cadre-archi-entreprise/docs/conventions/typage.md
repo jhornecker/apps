@@ -2,7 +2,7 @@
 
 ## Une seule source de vérité par type
 
-Chaque type d'objet (`regle`, `enjeu`, `capacite`, `gap`, `initiative`, `application`, `decision`, `instance`, `nc`, `scenario`) est défini **une seule fois**, par un schéma zod dans `packages/domaine/objets/<type>.ts`. On en dérive :
+Chaque type d'objet (`regle`, `enjeu`, `capacite`, `gap`, `initiative`, `application`, `decision`, `instance`, `nc`, `scenario`, `exercice`) est défini **une seule fois**, par un schéma zod dans `packages/domaine/objets/<type>.ts`. On en dérive :
 
 - le type TypeScript (`z.infer`) ;
 - la validation à la lecture des fichiers YAML (adaptateur `fichiers`) ;
@@ -79,7 +79,7 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 ## Dates et nombres
 
 - Dates en **chaînes ISO** (`'2026-12-03'`), jamais en objets `Date` dans le domaine ni dans les fichiers. Le parseur YAML est configuré pour ne pas convertir les dates (`yaml` avec `schema: 'core'` ou équivalent).
-- Montants en nombres entiers dans l'unité indiquée (`devise: EUR`).
+- Montants en nombres entiers dans l'unité indiquée (`devise: EUR`) ; extension Budget : euros entiers dans les fichiers, arrondi à l'euro en sortie seulement.
 
 ## Vocabulaire
 

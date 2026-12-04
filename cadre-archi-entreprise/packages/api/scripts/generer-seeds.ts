@@ -323,6 +323,17 @@ const PRIORITES_DEMO: Record<string, Record<string, unknown>> = {
   'INI-007': { priorite: 'p2' },
   'INI-008': { priorite: 'p2' },
 }
+/** Chiffrage fictif de démonstration (UX-E04-F02) : euros entiers ; clés omises du fichier tant qu'elles sont vides. */
+const interne = (montant: number, nature: 'capex' | 'opex' = 'capex') => ({ montant, nature, source: 'interne' })
+const externe = (montant: number, nature: 'capex' | 'opex' = 'capex') => ({ montant, nature, source: 'externe' })
+const BUDGET_DEMO: Record<string, Record<string, unknown>> = {
+  'INI-001': { statutBudget: 'qualifiee', demarrage: '2027-T2', sousEnveloppes: [interne(400_000), externe(100_000)], run: { annuel: 60_000, debut: 'livraison', nature: 'tma' } },
+  'INI-002': { statutBudget: 'entrant_roadmap', sousEnveloppes: [interne(1_500_000), externe(900_000)], run: { annuel: 380_000, debut: 'livraison', nature: 'autre' } },
+  'INI-003': { statutBudget: 'qualifiee', demarrage: '2027-T1', sousEnveloppes: [interne(350_000), externe(250_000, 'opex')], run: { annuel: 90_000, debut: 'livraison', nature: 'hebergement' } },
+  'INI-004': { statutBudget: 'engagee', demarrage: '2026-T3', sousEnveloppes: [interne(300_000), externe(200_000)], run: { annuel: 40_000, debut: 'livraison', nature: 'licences' } },
+  'INI-006': { statutBudget: 'entrant_roadmap', sousEnveloppes: [interne(180_000)], run: { annuel: 25_000, debut: 'demarrage', nature: 'licences' } },
+  'INI-007': { statutBudget: 'qualifiee', demarrage: '2027-T3', sousEnveloppes: [interne(120_000), externe(200_000, 'opex')], run: { annuel: 70_000, debut: 'livraison', nature: 'hebergement' } },
+}
 const rattachement = (id: string): Record<string, unknown> => {
   const r = RATTACHEMENT[id]
   if (r === undefined) return {}
@@ -342,6 +353,7 @@ for (const d of INITIATIVES) {
     validation: validationDepuisStatut(d.statut), ...VALIDATION_INI[d.id],
     ...rattachement(d.id),
     ...PRIORITES_DEMO[d.id],
+    ...BUDGET_DEMO[d.id],
     liens: [
       ...d.vise.map(([cible, niveau]) => ({ type: 'vise', cible, niveau })),
       ...d.touche.map(([cible, nature]) => ({ type: 'touche', cible, nature })),
@@ -350,6 +362,20 @@ for (const d of INITIATIVES) {
     commentaires: d.id === 'INI-002' ? [comm(ARCHI, '2026-11-12', 'Deux options à comparer avant l\'arbitrage : progiciel SaaS ou évolution de l\'existant.'), comm(DECIDEUR, '2026-11-18', 'Merci de chiffrer le coût de sortie du SaaS avant la revue.')] : [],
   })
 }
+
+// --- Exercice budgétaire 2027 (UX-E04-F01) : valeurs fictives du prototype (K€ → €) --------------------------------------------
+ajouter({
+  ...commun('2026-11-20', ARCHI, '2026-11-27'), id: 'EXE-2027', type: 'exercice', statut: 'ouvert', annee: 2027, debutMois: 1, titre: 'Budget 2027',
+  enveloppe: 7_200_000, fraisStructure: 1_500_000, runExistant: 2_600_000,
+  tjInterne: 700, joursProductifsEtpAn: 200, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20,
+  portefeuilles: [
+    { portefeuille: 'digital', enveloppe: 900_000, tj: null, capaciteEtp: 9 },
+    { portefeuille: 'finance', enveloppe: 400_000, tj: 650, capaciteEtp: 4 },
+    { portefeuille: 'data', enveloppe: 600_000, tj: 750, capaciteEtp: 6 },
+    { portefeuille: 'socle', enveloppe: null, tj: null, capaciteEtp: 3 },
+  ],
+  liens: [], corps: '',
+})
 
 // --- Revues -----------------------------------------------------------------------------------------------------------------
 type Action = { libelle: string; responsable: string; echeance: string; statut: 'a_faire' | 'fait' | 'abandonne' }
@@ -504,6 +530,7 @@ const SCENARIOS: { id: string; portefeuille: string; titre: string; statut: 'bro
   { id: 'SCN-FINANCE-B', portefeuille: 'finance', titre: 'Scénario B, à construire', statut: 'brouillon', placements: [], eluPar: null, corps: '' },
   { id: 'SCN-SOCLE-REF', portefeuille: 'socle', titre: 'Référence Socle technique', statut: 'elu', placements: souhaites('socle'), eluPar: null, corps: 'Dates souhaitées à la mise en service de Cadre.\n' },
   { id: 'SCN-SOCLE-A', portefeuille: 'socle', titre: 'Scénario A, SSO d\'abord', statut: 'brouillon', placements: decale('socle', -1), eluPar: null, corps: '' },
+  { id: 'SCN-DATA-REF', portefeuille: 'data', titre: 'Référence Data', statut: 'elu', placements: [], eluPar: null, corps: 'Portefeuille sans initiative à la mise en service de Cadre.\n' },
   { id: 'SCN-SOCLE-B', portefeuille: 'socle', titre: 'Scénario B, abandonné', statut: 'archive', placements: decale('socle', 2), eluPar: null, corps: 'Écarté : trop tardif pour le SSO.\n' },
 ]
 for (const sc of SCENARIOS) {
@@ -595,6 +622,10 @@ portefeuilles:
     proprietaire: DSI
     instance: INS-03
     plafond_p1: 4
+  - code: data
+    libelle: Data
+    proprietaire: Directeur de la donnée
+    plafond_p1: 3
 # Cycle de validation (L4-E10) : noms, attendus et issues des portes sont paramétrables ; le principe des deux portes ne l'est pas.
 complexites: [simple, moyenne, complexe]
 portes:
