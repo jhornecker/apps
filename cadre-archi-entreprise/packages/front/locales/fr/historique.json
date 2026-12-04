@@ -75,7 +75,9 @@
     "vide_texte": "Passez en mode édition pour modifier l'exercice : chaque changement apparaît ici, avec son auteur.",
     "en_k_euros": "montants en K€",
     "note": "Le même historique, filtré sur l'objet, apparaît dans l'onglet Historique de chaque fiche (initiative, exercice). Les montants sont en K€.",
-    "erreur": "L'historique n'a pas pu être lu."
+    "erreur": "L'historique n'a pas pu être lu.",
+    "objet_exercice": "Exercice",
+    "champ_ligne": "{champ} ({cle})"
   },
   "fleche": "→"
 }

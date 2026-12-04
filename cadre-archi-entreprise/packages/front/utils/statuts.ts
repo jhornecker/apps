@@ -1,7 +1,7 @@
 import type { TypeObjet } from '~/composables/useI18nStatut'
 
-/** Les cinq couleurs de statut de la spec : identiques dans tous les thèmes. */
-export type CouleurStatut = 'conforme' | 'attente' | 'ecart' | 'derogation' | 'brouillon'
+/** Les cinq couleurs de statut de la spec (identiques dans tous les thèmes) et `accent`, la couleur d'accent du thème (pastille « officiel » d'un snapshot). */
+export type CouleurStatut = 'conforme' | 'attente' | 'ecart' | 'derogation' | 'brouillon' | 'accent'
 
 /** Couleur de chaque code neutre de statut. Un code absent (ou un type inconnu) est gris. */
 const COULEURS: Record<TypeObjet, Record<string, CouleurStatut>> = {

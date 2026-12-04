@@ -13,7 +13,7 @@ export const SNAP_TRAVAIL: ResumeSnapshotApi = {
   ageJours: 2, nbInitiatives: 14, acte: null, restaurable: true, actable: true,
 }
 export const SNAP_AUTO: ResumeSnapshotApi = {
-  id: 'CLI-2027-02', nom: 'Auto — avant restauration du 06/01', nature: 'avant_restauration', officiel: false, restaure: 'CLI-2026-02', horodatage: '2027-01-06T10:15:00.000Z', auteur: 'c.lemaire',
+  id: 'CLI-2027-02', nom: 'Arbitrage comité de décembre', nature: 'avant_restauration', officiel: false, restaure: 'CLI-2026-02', horodatage: '2027-01-06T10:15:00.000Z', auteur: 'c.lemaire',
   ageJours: 4, nbInitiatives: 12, acte: null, restaurable: true, actable: false,
 }
 export const SNAP_ACTE: ResumeSnapshotApi = {

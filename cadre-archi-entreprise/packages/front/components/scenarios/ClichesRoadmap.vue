@@ -167,7 +167,7 @@ const periode = (p: { debut: string; fin: string }): string => t('scenarios.pann
                   v-if="c.officiel === true"
                   class="pastille"
                   :libelle="t('budget.snapshot.pastille.officiel')"
-                  couleur="derogation"
+                  couleur="accent"
                   data-testid="pastille-officiel"
                 />
                 <Pill

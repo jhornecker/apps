@@ -309,3 +309,12 @@ export const actionFonctionTransverse = (empreinte: string): ActionConfig => ({
 
 /** Corps de commande d'une saisie : l'identifiant et l'empreinte de la dernière lecture, puis les champs saisis. */
 export const corpsSaisie = (id: string, empreinte: string, champs: Record<string, unknown>): Record<string, unknown> => ({ id, empreinte, ...champs })
+
+/** « Prendre un snapshot » : l'exercice est l'objet de l'action, le nom est prérempli par l'écran (« Snapshot du 08/01 »). */
+export const actionPrendreSnapshot = (nomParDefaut: string): ActionConfig => ({
+  cle: 'prendre_snapshot',
+  commande: 'prendreSnapshot',
+  roles: ['architecte', 'decideur'],
+  champId: 'exercice',
+  champs: [{ cle: 'nom', kind: 'texte', requis: true, defaut: nomParDefaut }],
+})

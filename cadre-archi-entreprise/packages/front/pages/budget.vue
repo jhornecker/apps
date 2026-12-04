@@ -1,27 +1,34 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ArbitragesBudgetaires from '~/components/budget/ArbitragesBudgetaires.vue'
+import BarreCampagne from '~/components/budget/BarreCampagne.vue'
+import HistoriqueExercice from '~/components/budget/HistoriqueExercice.vue'
 import ParametresExercice from '~/components/budget/ParametresExercice.vue'
-import BasculeEdition from '~/components/socle/BasculeEdition.vue'
+import SnapshotsExercice from '~/components/budget/SnapshotsExercice.vue'
+import FormulaireCommande from '~/components/socle/FormulaireCommande.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import Onglets from '~/components/socle/Onglets.vue'
 import Pill from '~/components/socle/Pill.vue'
-import { lireErreurApi } from '~/utils/actions'
-import { corpsSaisie, type LectureExerciceApi, type ResumeExerciceApi } from '~/utils/budget'
+import { actionPrendreSnapshot, corpsSaisie, type ListeSnapshotsApi, type LectureExerciceApi, type ResumeExerciceApi } from '~/utils/budget'
+import { messageErreur } from '~/utils/erreurs'
+import { useModeEdition } from '~/composables/useModeEdition'
+import { useFormatSnapshot } from '~/composables/useFormatSnapshot'
 
 /**
- * Budget (extension Budget, UX-E04) : l'exercice et ses paramètres. Tout chiffre vient du serveur (`GET /budget/exercices/:id`) ;
+ * Budget (extension Budget, UX-E04) : l'exercice (Paramètres), ses snapshots et l'historique de la campagne. Tout chiffre vient du serveur (`GET /budget/exercices/:id`) ;
  * la page présente et émet les saisies (une saisie = une commande avec l'empreinte de la dernière lecture, puis relecture).
- * Les autres rubriques de l'exercice (arbitrage, snapshots, historique) arrivent avec leurs lots. Sans l'extension, la page
+ * Le compteur « N modifications depuis le dernier snapshot » vient de la liste des snapshots (serveur). Sans l'extension, la page
  * n'existe pas : elle renvoie au Flash.
  */
-const { t, te } = useI18n()
+const { t, te, d } = useI18n()
 const api = useApi()
 const route = useRoute()
 const { active, charger: chargerExtensions } = useExtensions()
 const { charger: chargerParametrage, libelle } = useParametrage()
+const { edition } = useModeEdition()
 
 const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
 const exercices = ref<readonly ResumeExerciceApi[]>([])
@@ -31,15 +38,27 @@ const onglet = ref('parametres')
 const message = ref('')
 const occupe = ref(false)
 
-const onglets = computed(() => [{ cle: 'parametres', libelle: t('budget.onglet.parametres') }])
+const snapshots = ref<ListeSnapshotsApi | undefined>(undefined)
+const actualisation = ref(0)
+const prendre = ref(false)
+const { nom: nomSnapshot } = useFormatSnapshot()
+const onglets = computed(() => [
+  { cle: 'parametres', libelle: t('budget.onglet.parametres') },
+  { cle: 'snapshots', libelle: t('budget.onglet.snapshots') },
+  { cle: 'historique', libelle: t('budget.onglet.historique') },
+])
+const annee = computed(() => exercices.value.find((x) => x.id === courant.value)?.annee ?? 0)
+const nomDe = (id: string): string | undefined => {
+  const s = snapshots.value?.snapshots.find((x) => x.id === id)
+  return s === undefined ? undefined : nomSnapshot(s)
+}
+const dernierInstant = computed(() => snapshots.value?.snapshots.find((x) => x.id === snapshots.value?.dernier)?.horodatage)
+const nomParDefaut = computed(() => t('budget.snapshot.nom_defaut', { date: d(new Date(), 'jourMois') }))
 /** Exercice ouvert et rôle permettant la saisie : annoncé par le serveur, rien n'est recalculé ici. Le mode édition (masque) est appliqué par `ParametresExercice`. */
 const modifiable = computed(() => lecture.value?.modifiable === true)
 
 const dire = (e: unknown): void => {
-  const err = lireErreurApi(e)
-  const detail = `erreur.detail.${err.detail ?? ''}`
-  const code = `erreur.${err.code}`
-  message.value = err.detail !== undefined && te(detail) ? t(detail) : te(code) ? t(code, { champ: err.chemin ?? '' }) : t('erreur.generique')
+  message.value = messageErreur(e, t, te)
 }
 
 const chargerExercice = async (): Promise<void> => {
@@ -50,6 +69,18 @@ const chargerExercice = async (): Promise<void> => {
   } catch {
     etat.value = 'erreur'
   }
+  await chargerSnapshots()
+}
+
+/** Liste des snapshots : sert à l'onglet Snapshots, au compteur de la barre et au nom des repères de l'historique. */
+const chargerSnapshots = async (): Promise<void> => {
+  if (courant.value === '') return
+  try {
+    snapshots.value = await api.lire<ListeSnapshotsApi>(`budget/exercices/${encodeURIComponent(courant.value)}/snapshots`)
+  } catch {
+    snapshots.value = undefined
+  }
+  actualisation.value += 1
 }
 
 const charger = async (): Promise<void> => {
@@ -77,6 +108,7 @@ const charger = async (): Promise<void> => {
 onMounted(charger)
 watch(courant, () => {
   message.value = ''
+  information.value = ''
   void chargerExercice()
 })
 
@@ -95,6 +127,15 @@ const saisir = async (commande: string, champs: Record<string, unknown>): Promis
   }
   await chargerExercice()
 }
+
+/** Une écriture d'un onglet (snapshot pris, restauré, acté) : message de confirmation, puis relecture de la page. */
+const ecrit = async (info: string): Promise<void> => {
+  prendre.value = false
+  message.value = ''
+  information.value = info
+  await chargerExercice()
+}
+const information = ref('')
 </script>
 
 <template>
@@ -124,10 +165,15 @@ const saisir = async (commande: string, champs: Record<string, unknown>): Promis
             />
           </h2>
           <p class="intro">
-            {{ t('budget.intro') }}
+            {{ t(`budget.intro_${onglet}`) }}
           </p>
         </div>
-        <BasculeEdition />
+        <BarreCampagne
+          :compteur="snapshots?.depuisDernierSnapshot ?? 0"
+          :modifiable="modifiable"
+          :avec-snapshot="onglet === 'snapshots'"
+          @prendre="prendre = true"
+        />
         <label
           v-if="exercices.length > 1"
           class="choix"
@@ -152,6 +198,14 @@ const saisir = async (commande: string, champs: Record<string, unknown>): Promis
       >
         {{ message }}
       </p>
+      <p
+        v-if="information !== ''"
+        class="info"
+        role="status"
+        data-testid="information"
+      >
+        {{ information }}
+      </p>
       <Onglets
         v-model="onglet"
         :onglets="onglets"
@@ -166,16 +220,45 @@ const saisir = async (commande: string, champs: Record<string, unknown>): Promis
           @saisir="saisir"
           @change="chargerExercice"
         />
+        <SnapshotsExercice
+          v-else-if="onglet === 'snapshots' && snapshots"
+          :liste="snapshots"
+          :annee="annee"
+          :libelle="libelle"
+          :edition="edition"
+          @change="ecrit"
+        />
+        <template v-else-if="onglet === 'historique'">
+          <ArbitragesBudgetaires
+            :exercice="lecture.exercice.id"
+            :actualisation="actualisation"
+          />
+          <HistoriqueExercice
+            :exercice="lecture.exercice.id"
+            :actualisation="actualisation"
+            :dernier-snapshot="dernierInstant"
+            :nom-snapshot="nomDe"
+            :libelle="libelle"
+          />
+        </template>
       </Onglets>
+      <FormulaireCommande
+        v-if="prendre"
+        :action="actionPrendreSnapshot(nomParDefaut)"
+        :id-objet="lecture.exercice.id"
+        @fait="ecrit(t('budget.snapshot.pris'))"
+        @ferme="prendre = false"
+      />
     </template>
   </div>
 </template>
 
 <style scoped>
 .budget { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
-.tete { display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap; justify-content: space-between; }
+.tete { display: flex; align-items: flex-start; gap: 1rem; flex-wrap: wrap; justify-content: space-between; }
 h2 { margin: 0; font-size: 1.45rem; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
-.intro { margin: 0.2rem 0 0; color: var(--texte-secondaire); max-width: 70rem; }
+.intro { margin: 0.2rem 0 0; color: var(--texte-secondaire); max-width: 44rem; }
 .choix { display: grid; gap: 0.3rem; font-weight: 600; }
+.info { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-conforme); }
 .erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); }
 </style>
