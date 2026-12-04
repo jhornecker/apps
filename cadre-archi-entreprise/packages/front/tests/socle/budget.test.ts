@@ -315,6 +315,8 @@ describe('Fiche initiative : en-tête et onglet Budget avec les chiffres du seed
     expect(texte(w.get('[data-testid="accompagnement"]'))).toBe('24 12')
     expect(texte(w.get('[data-testid="capex-opex"]'))).toBe('624 · 40')
     expect(texte(w.get('[data-testid="capex-opex-exercice"]'))).toBe('312 · 20')
+    expect(texte(w.get('[data-testid="interne-externe"]'))).toBe('504 · 160')
+    expect(texte(w.get('[data-testid="interne-externe-exercice"]'))).toBe('252 · 80')
     expect(texte(w.get('[data-testid="charge-transverse-note"]'))).toContain('664 k€')
     expect(w.findAll('[data-trimestre]')).toHaveLength(8)
     expect(texte(w.get('[data-testid="charge-euros"]'))).toBe('480 + 24 = 504 k€')
