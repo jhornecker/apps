@@ -1,0 +1,105 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import CapaciteInterne from '~/components/budget/CapaciteInterne.vue'
+import EnveloppeChargesFixes from '~/components/budget/EnveloppeChargesFixes.vue'
+import EnveloppesPortefeuilles from '~/components/budget/EnveloppesPortefeuilles.vue'
+import FonctionsTransverses from '~/components/budget/FonctionsTransverses.vue'
+import LissageAccompagnement from '~/components/budget/LissageAccompagnement.vue'
+import Cartouche, { type ChiffreCartouche } from '~/components/socle/Cartouche.vue'
+import { useFormatBudget } from '~/composables/useFormatBudget'
+import { type LectureExerciceApi } from '~/utils/budget'
+
+/**
+ * Onglet « Paramètres » de l'exercice (maquette 30) : le cartouche des cinq chiffres, puis l'enveloppe et les charges fixes, les
+ * enveloppes par portefeuille, la capacité interne (extension Capacité), les fonctions transverses, le lissage et l'accompagnement.
+ * Présentation seule : les chiffres viennent de `GET /budget/exercices/:id`, les saisies remontent par `saisir` (commande, champs).
+ */
+const props = defineProps<{ lecture: LectureExerciceApi; modifiable: boolean; libelle: (code: string) => string; avecCapacite: boolean }>()
+const emit = defineEmits<{ saisir: [commande: string, champs: Record<string, unknown>]; change: [] }>()
+const { t } = useI18n()
+const { formaterMontant, formaterNombre } = useFormatBudget()
+
+const chiffres = computed<readonly ChiffreCartouche[]>(() => {
+  const { exercice: e, synthese: s, complements: c } = props.lecture
+  const d = s.detail
+  const liste: ChiffreCartouche[] = [
+    {
+      cle: 'enveloppe', libelle: t('budget.cartouche.enveloppe'),
+      valeur: d.enveloppe === null ? t('socle.cellule.vide') : formaterMontant(d.enveloppe),
+      precision: d.enveloppe === null ? t('budget.cartouche.enveloppe_inconnue') : t('budget.cartouche.enveloppe_precision', { annee: e.annee }),
+    },
+    {
+      cle: 'charges', libelle: t('budget.cartouche.charges'), valeur: formaterMontant(c.chargesFixes),
+      precision: t('budget.cartouche.charges_precision', { structure: formaterMontant(d.fraisStructure), run: formaterMontant(d.runExistant) }),
+    },
+    { cle: 'reliquats', libelle: t('budget.cartouche.reliquats'), valeur: formaterMontant(d.reliquatsEngages), precision: t('budget.cartouche.reliquats_precision', { annee: e.annee }) },
+    {
+      cle: 'disponible', libelle: t('budget.cartouche.disponible'), accent: true,
+      valeur: d.disponible === null ? t('socle.cellule.vide') : formaterMontant(d.disponible),
+      precision: t('budget.cartouche.disponible_precision'),
+      ...(d.disponible !== null && d.disponible < 0 ? { couleur: 'ecart' as const } : {}),
+    },
+  ]
+  if (props.avecCapacite && c.capacite !== undefined) {
+    liste.push({
+      cle: 'capacite', libelle: t('budget.cartouche.capacite'), valeur: formaterNombre(c.capacite.etp), unite: t('budget.cartouche.etp'),
+      precision: t('budget.cartouche.capacite_precision', { jh: formaterNombre(c.capacite.jh, 0), jours: e.joursProductifsEtpAn }),
+    })
+  }
+  return liste
+})
+</script>
+
+<template>
+  <div class="parametres">
+    <Cartouche
+      :chiffres="chiffres"
+      :etiquette="t('budget.cartouche.titre')"
+    />
+    <div class="deuxcol">
+      <EnveloppeChargesFixes
+        :lecture="lecture"
+        :modifiable="modifiable"
+        @saisir="(c, ch) => emit('saisir', c, ch)"
+      />
+      <EnveloppesPortefeuilles
+        :lecture="lecture"
+        :modifiable="modifiable"
+        :libelle="libelle"
+        @saisir="(c, ch) => emit('saisir', c, ch)"
+      />
+    </div>
+    <CapaciteInterne
+      v-if="avecCapacite"
+      :lecture="lecture"
+      :modifiable="modifiable"
+      :libelle="libelle"
+      @saisir="(c, ch) => emit('saisir', c, ch)"
+    />
+    <div class="deuxcol">
+      <FonctionsTransverses
+        :lecture="lecture"
+        :modifiable="modifiable"
+        :avec-etp="avecCapacite"
+        @saisir="(c, ch) => emit('saisir', c, ch)"
+        @change="emit('change')"
+      />
+      <LissageAccompagnement
+        :lecture="lecture"
+        :modifiable="modifiable"
+        :libelle="libelle"
+        @saisir="(c, ch) => emit('saisir', c, ch)"
+      />
+    </div>
+    <p class="note">
+      {{ t('budget.param.trace_note') }}
+    </p>
+  </div>
+</template>
+
+<style scoped>
+.parametres { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.deuxcol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: 1.1rem; align-items: start; }
+.note { margin: 0; color: var(--texte-secondaire); font-size: 0.82rem; }
+</style>

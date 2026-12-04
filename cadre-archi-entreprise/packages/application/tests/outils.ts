@@ -42,6 +42,8 @@ export const objets = {
     Objet.parse({ ...communs, id: 'REV-2026-12', type: 'instance', statut: 'planifiee', typeInstance: 'revue_architecture', organe: 'design_authority', date: '2026-12-03', dureeMin: 90, titre: 'Design authority de décembre', ...surcharge }),
   scenario: (surcharge: object = {}) =>
     Objet.parse({ ...communs, id: 'SCN-001', type: 'scenario', statut: 'brouillon', portefeuille: 'digital', titre: 'Scénario A', placements: [], eluPar: null, ...surcharge }),
+  exercice: (surcharge: object = {}) =>
+    Objet.parse({ ...communs, id: 'EXE-2027', type: 'exercice', statut: 'ouvert', annee: 2027, titre: 'Budget 2027', enveloppe: 7_200_000, fraisStructure: 1_500_000, runExistant: 2_600_000, ...surcharge }),
   nc: (surcharge: object = {}) =>
     Objet.parse({
       ...communs, id: 'NC-001', type: 'nc', statut: 'ouverte', gravite: 'majeure', source: 'instruction', titre: 'Pas de clause de réversibilité',

@@ -26,7 +26,9 @@ export const construireProposition = async (
   if (objets.length === 0 || objets.length > LIMITES_CHAT.propositionObjets) return { erreur: { code: 'nombre_objets_invalide' } }
   // Rôle de l'utilisateur pour chaque commande visée : refus journalisé comme tout refus.
   for (const type of new Set(objets.map((x) => x.type))) {
-    const acces = autoriser(c.deps, ACTION_CREATION[type])
+    const action = ACTION_CREATION[type]
+    if (action === null) return { erreur: { code: 'type_non_creable', detail: type } }
+    const acces = autoriser(c.deps, action)
     if (!acces.ok) return { erreur: { code: 'non_autorise', detail: type } }
   }
   const connus = new Set(c.conversation.fichiers.map((f) => f.id))
@@ -91,6 +93,7 @@ export const decrireTypeOutil: OutilChat = {
   action: 'envoyerMessage',
   async executer(_ctx, brut) {
     const { type } = brut as { type: (typeof TYPES_OBJET)[number] }
+    if (ACTION_CREATION[type] === null) return { contenu: JSON.stringify({ ok: false, erreur: { code: 'type_non_creable' } }), erreur: true }
     return { contenu: JSON.stringify({ ok: true, donnee: { type, champs: decrireType(type) } }), erreur: false }
   },
 }

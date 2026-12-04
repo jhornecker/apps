@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Cadre — Exercice</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<main>
+  <h1 id="titre"></h1>
+  <p class="lead">Prototype de navigation de la campagne budgétaire (extension Capacité &amp; Budget activée). Données fictives. On travaille toujours sur la <b>version courante</b> : en <b>mode édition</b>, les modifications s'appliquent directement (tracées dans l'historique). Un <b>snapshot</b> fige les enveloppes, montants et priorités pour pouvoir y revenir ; un snapshot peut être acté comme décision au registre.</p>
+
+  <div class="chain">
+    <a href="parametres.html"><b>1. Setup</b><span>Enveloppes, structure, run existant, TJ, capacités, transverses</span></a><div class="arrow">→</div>
+    <a href="grille.html"><b>2. Collecte</b><span>Initiatives « Entrant roadmap », chiffrées interne / externe / run</span></a><div class="arrow">→</div>
+    <a href="grille.html"><b>3. Arbitrage</b><span>Grille : priorités, alloué vs demandé, ligne de flottaison</span></a><div class="arrow">→</div>
+    <a href="grille.html#dater"><b>4. Datation</b><span>Trimestre de démarrage, au kilomètre dans la grille</span></a><div class="arrow">→</div>
+    <a href="roadmap-simplifiee.html"><b>5. Roadmap</b><span>Macro graphique, capacitaire, budget</span></a><div class="arrow">→</div>
+    <a href="snapshots.html"><b>6. Snapshots</b><span>Figer, comparer, restaurer, acter en décision</span></a><div class="arrow">→</div>
+    <a class="na"><b>7. Lots</b><span>Planification fine au lancement (hors prototype)</span></a>
+  </div>
+
+  <div id="bandeau" class="bandeau" style="position:static"></div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>État de la campagne</h3>
+      <div id="etat"></div>
+    </div>
+    <div class="card">
+      <h3>Pour tester la navigation</h3>
+      <ol class="small">
+        <li>Passez en <b>✎ mode édition</b> (barre de vue de la grille ou de la Roadmap) et prenez un <b>📷 snapshot</b> « avant ».</li>
+        <li>Dans la <a href="grille.html">grille</a> : priorisez, datez (sélection multiple), baissez un <b>Build 2027</b> pour étaler, ✎ sur un coût total pour réduire.</li>
+        <li>Basculez sur la <a href="roadmap-simplifiee.html">Roadmap</a> : même bandeau, même fiche au clic sur un bloc ; glissez les « à placer ».</li>
+        <li>Vue <a href="roadmap-capacitaire.html">capacitaire</a> : pics, moyenne, coût du pic, proposition de lissage.</li>
+        <li>Pas content ? <a href="snapshots.html">Restaurez</a> le snapshot (enveloppes, montants, priorités ; la planification reste). Content ? <b>Actez</b>-le en décision au <a href="registre.html">registre</a>.</li>
+      </ol>
+    </div>
+  </div>
+</main>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const C = Cadre, S = C.state();
+  C.renderShell("index");
+  document.getElementById("titre").textContent = S.exercice.nom + " — campagne budgétaire";
+  C.bandeau(document.getElementById("bandeau"));
+  const all = C.inits().filter(i => !i.reliquat);
+  const cnt = (f) => all.filter(f).length;
+  document.getElementById("etat").innerHTML = `
+    <div class="calc">
+      <div><span>Initiatives (nouvelles demandes)</span><b>${all.length}</b></div>
+      <div><span>dont Entrant roadmap</span><b>${cnt(i => i.statut === "Entrant roadmap")}</b></div>
+      <div><span>dont Qualifiées</span><b>${cnt(i => i.statut === "Qualifiée")}</b></div>
+      <div><span>Priorisées P1 / P2 / P3</span><b>${cnt(i => i.prio === "P1")} / ${cnt(i => i.prio === "P2")} / ${cnt(i => i.prio === "P3")}</b></div>
+      <div><span>Non triées</span><b>${cnt(i => !i.prio)}</b></div>
+      <div><span>Non retenues</span><b>${cnt(i => i.prio === "NR")}</b></div>
+      <div><span>Datées</span><b>${cnt(i => C.estDatee(i))}</b></div>
+      <div><span>Reliquats engagés repris de 2026</span><b>${C.inits().filter(i => i.reliquat).length}</b></div>
+      <div class="tot"><span>Mode</span><b>${C.edition() ? "édition" : "lecture"}</b></div>
+      <div><span>Modifications depuis le dernier snapshot</span><b>${C.modifsDepuis().length}</b></div>
+      <div><span>Snapshots</span><b>${S.snapshots.length}</b></div>
+      <div><span>Décisions au registre</span><b>${S.registre.length}</b></div>
+    </div>`;
+</script>
+</body></html>

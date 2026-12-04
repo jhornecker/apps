@@ -202,6 +202,18 @@ export const SCENARIO = {
   eluPar: null,
 }
 
+export const EXERCICE = {
+  ...communs,
+  id: 'EXE-2027',
+  type: 'exercice',
+  titre: 'Budget 2027',
+  statut: 'ouvert',
+  annee: 2027,
+  enveloppe: 7_200_000,
+  fraisStructure: 1_500_000,
+  runExistant: 2_600_000,
+}
+
 export const EXEMPLES = {
   regle: REGLE,
   enjeu: ENJEU,
@@ -213,4 +225,5 @@ export const EXEMPLES = {
   instance: REVUE,
   nc: NC,
   scenario: SCENARIO,
+  exercice: EXERCICE,
 } as const

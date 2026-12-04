@@ -2,6 +2,8 @@
 import { useI18n } from 'vue-i18n'
 import { construireFiche } from '~/utils/fiches/construire'
 import type { FicheApi, FicheVue } from '~/utils/fiches/types'
+import EnteteBudgetInitiative from '~/components/budget/EnteteBudgetInitiative.vue'
+import OngletBudget from '~/components/budget/OngletBudget.vue'
 import OngletLots from '~/components/fiches/OngletLots.vue'
 import OngletPlanning from '~/components/fiches/OngletPlanning.vue'
 import CarteValeur from '~/components/fiches/CarteValeur.vue'
@@ -29,6 +31,8 @@ const onglet = ref('synthese')
 /** Mode modification : la synthèse passe en saisie, seuls les champs modifiables pour cet utilisateur sont éditables. */
 const edition = ref(false)
 const formater = useFormatChamp()
+const { active: extensionActive, charger: chargerExtensions } = useExtensions()
+onMounted(chargerExtensions)
 
 const charger = async (): Promise<void> => {
   const demande = id.value
@@ -82,7 +86,7 @@ const enfantsVisibles = computed(() => parentCapacite.value !== undefined && niv
 
 const onglets = computed(() => [
   { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
-  ...(fiche.value?.type === 'initiative' ? [{ cle: 'qualification', libelle: t('fiche.onglet.qualification') }, { cle: 'lots', libelle: t('fiche.onglet.lots'), compteur: Array.isArray(fiche.value.brut['lots']) ? fiche.value.brut['lots'].length : 0 }, { cle: 'planning', libelle: t('fiche.onglet.planning') }, { cle: 'gouvernance', libelle: t('fiche.onglet.gouvernance') }, { cle: 'schemas', libelle: t('fiche.onglet.schemas') }, { cle: 'decisions', libelle: t('fiche.onglet.decisions') }] : []),
+  ...(fiche.value?.type === 'initiative' ? [{ cle: 'qualification', libelle: t('fiche.onglet.qualification') }, { cle: 'lots', libelle: t('fiche.onglet.lots'), compteur: Array.isArray(fiche.value.brut['lots']) ? fiche.value.brut['lots'].length : 0 }, { cle: 'planning', libelle: t('fiche.onglet.planning') }, ...(extensionActive('budget') ? [{ cle: 'budget', libelle: t('fiche.onglet.budget') }] : []), { cle: 'gouvernance', libelle: t('fiche.onglet.gouvernance') }, { cle: 'schemas', libelle: t('fiche.onglet.schemas') }, { cle: 'decisions', libelle: t('fiche.onglet.decisions') }] : []),
   ...(fiche.value?.type === 'scenario' ? [{ cle: 'placements', libelle: t('fiche.onglet.placements'), compteur: Array.isArray(fiche.value.brut['placements']) ? fiche.value.brut['placements'].length : 0 }] : []),
   ...(fiche.value?.type === 'instance' ? [{ cle: 'seance', libelle: t('fiche.onglet.seance') }] : []),
   ...(fiche.value?.type === 'decision' ? [{ cle: 'decisions', libelle: t('fiche.onglet.decisions'), compteur: (Array.isArray(fiche.value.brut['taches']) ? (fiche.value.brut['taches'] as { statut: string }[]).filter((x) => x.statut === 'todo').length : 0) }] : []),
@@ -132,6 +136,12 @@ const type = computed(() => typeDeId(id.value))
       :nb-enfants="fiche.hierarchie?.enfants.length ?? 0"
       @change="charger"
       @supprimee="navigateTo('/capacites')"
+    />
+    <EnteteBudgetInitiative
+      v-if="!edition && fiche.type === 'initiative' && extensionActive('budget')"
+      :id="fiche.id"
+      :objet="fiche.brut"
+      :version="fiche.empreinte"
     />
     <Onglets
       v-model="onglet"
@@ -252,6 +262,11 @@ const type = computed(() => typeDeId(id.value))
       />
       <OngletPlanning
         v-else-if="onglet === 'planning' && fiche.type === 'initiative'"
+        :id="fiche.id"
+        @change="charger"
+      />
+      <OngletBudget
+        v-else-if="onglet === 'budget' && fiche.type === 'initiative' && extensionActive('budget')"
         :id="fiche.id"
         @change="charger"
       />

@@ -1,0 +1,98 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Maquette 31 · Budget d'une initiative</title><style>
+:root{--fond:#f4f6fa;--texte:#1d2433;--texte2:#5b6475;--accent:#2f5bea;--bordure:#dfe3eb;--ecart:#c93c3c;--conforme:#1f9d55;--attente:#e08a00;--doux:#eef1fb}
+*{box-sizing:border-box}body{margin:0;padding:1.5rem 2rem 2.5rem;background:var(--fond);color:var(--texte);font:15px/1.45 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;width:1600px}
+.page{display:grid;gap:1.1rem}
+h1{font-size:1.45rem;margin:0}.intro{color:var(--texte2);margin:.2rem 0 0;font-size:.92rem;max-width:70rem}
+.tete{display:flex;align-items:flex-end;gap:1rem}.tete .droite{margin-left:auto;display:flex;gap:.5rem;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:.3rem;padding:.12rem .6rem;border-radius:99px;font-size:.78rem;font-weight:600;background:#eceff4;color:var(--texte2)}
+.pill.att{background:#fdf0d8;color:#8a5600}.pill.ok{background:#dcf3e5;color:#176f3d}.pill.ko{background:#fbe1e1;color:#9e2a2a}.pill.bleu{background:#e3eafd;color:#2a45b0}
+.btn{border:1px solid var(--bordure);background:#fff;border-radius:8px;padding:.4rem .8rem;font-weight:600;font-size:.85rem}.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:.76rem;background:#eceff4;padding:.05rem .4rem;border-radius:5px}
+.onglets{display:flex;gap:1.6rem;border-bottom:1px solid var(--bordure);color:var(--texte2)}.onglets span{padding:.55rem 0}.onglets .on{color:var(--texte);font-weight:700;border-bottom:3px solid var(--accent)}
+.carte{background:#fff;border:1px solid var(--bordure);border-radius:12px;box-shadow:0 1px 2px rgb(16 24 40/6%)}
+.carte>header{padding:.85rem 1.2rem;border-bottom:1px solid var(--bordure);font-weight:700;display:flex;gap:1rem;align-items:center}
+.carte>header small{font-weight:500;color:var(--texte2)}.carte>header .d{margin-left:auto}
+.corps{padding:1.1rem 1.2rem}
+.k{font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);display:block;margin-bottom:.3rem}
+.cartouche{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.cartouche>div{padding:1rem 1.2rem;border-left:1px solid var(--bordure)}.cartouche>div:first-child{border-left:0}
+.big{font-size:1.7rem;font-weight:700;line-height:1.1}.big small{font-size:.9rem;color:var(--texte2);font-weight:500}.big.rouge{color:var(--ecart)}
+.sub{color:var(--texte2);font-size:.82rem;margin-top:.3rem}
+.deuxcol{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th{text-align:left;font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--texte2);font-weight:700;padding:.55rem .7rem;border-bottom:1px solid var(--bordure);background:#f8f9fc}
+td{padding:.55rem .7rem;border-bottom:1px solid #edf0f5}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}tr.tot td{font-weight:700;background:#f8f9fc}tr.sec td{color:var(--texte2);font-size:.84rem}
+.champ{display:inline-block;min-width:5.5rem;text-align:right;border:1px solid var(--bordure);border-radius:7px;padding:.25rem .55rem;background:#fff;font-variant-numeric:tabular-nums}
+.champ.l{text-align:left;min-width:16rem}.sel{display:inline-flex;gap:.3rem;border:1px solid var(--bordure);border-radius:7px;padding:.22rem .5rem;background:#fff}.sel:after{content:"▾";color:var(--texte2)}
+.lignes{display:grid;grid-template-columns:1fr auto;gap:.55rem 1rem;align-items:center;font-size:.92rem}.lignes .u{color:var(--texte2);font-size:.8rem}
+.calc{background:#f8f9fc;border-radius:10px;padding:.8rem 1rem;display:grid;grid-template-columns:1fr auto;gap:.35rem 1rem;font-size:.92rem;font-variant-numeric:tabular-nums}.calc .eg{border-top:1px solid var(--bordure);padding-top:.4rem;font-weight:700}.calc span:nth-child(even){text-align:right}
+.note{color:var(--texte2);font-size:.82rem}.alerte{display:flex;gap:.6rem;padding:.6rem .8rem;border-radius:10px;background:#fdf0d8;border:1px solid #f1d39a;color:#6b4300;font-size:.86rem}
+.bulle{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.4rem;vertical-align:middle}
+.mode{display:inline-flex;border:1px solid var(--bordure);border-radius:8px;overflow:hidden;font-size:.82rem;font-weight:600}.mode span{padding:.3rem .7rem;background:#fff;color:var(--texte2)}.mode .on{background:var(--accent);color:#fff}
+.q{border:2px dashed #e0a43a;border-radius:10px;padding:.7rem .9rem;background:#fffaf0;font-size:.86rem;color:#6b4300}.q b{color:#8a5600}
+.barre{display:flex;height:.7rem;border-radius:99px;overflow:hidden;background:var(--doux)}.barre i{display:block;height:100%}
+.trim{display:grid;grid-template-columns:repeat(8,1fr);gap:.35rem;font-size:.8rem;text-align:center}.trim div{border-radius:8px;padding:.45rem .2rem;background:#f8f9fc;color:var(--texte2)}
+.trim .b{background:#e3eafd;color:#2a45b0;font-weight:700}.trim .r{background:#eceff4;color:var(--texte2);font-weight:700;border:1px dashed #b9c0cd}.trim .t{background:none;font-weight:700;color:var(--texte)}
+.bloc{display:grid;grid-template-columns:1.55fr 1fr;gap:1.1rem}
+</style></head><body><div class="page">
+<div class="tete"><div><h1><span class="id">INI-012</span> Portail client unifié <span class="pill bleu">Digital</span> <span class="pill">qualifiée</span></h1>
+<p class="intro">Onglet Budget de la fiche. L'en-tête reprend le coût total, la part 2027, le report et la charge interne ; le détail se saisit ici, à grosse maille.</p></div>
+<div class="droite"><span class="mode"><span>Consultation</span><span class="on">Édition</span></span></div></div>
+
+<section class="carte cartouche">
+<div><span class="k">Coût total demandé</span><div class="big">664 <small>K€</small></div><div class="sub">4 sous-enveloppes + accompagnement · alloué 664</div></div>
+<div><span class="k">Part 2027</span><div class="big">332 <small>K€</small></div><div class="sub">T3 → T4 2027 · build</div></div>
+<div><span class="k">Report 2028</span><div class="big">332 <small>K€</small></div><div class="sub">T1 → T2 2028</div></div>
+<div><span class="k">Run nouveau</span><div class="big">45 <small>K€/an</small></div><div class="sub">licences dès T3 2028 · 0 sur 2027</div></div>
+<div><span class="k">Charge interne 2027</span><div class="big">3,6 <small>ETP</small></div><div class="sub">360 j/h sur l'exercice · capacité Digital</div></div>
+</section>
+
+<div class="onglets"><span>Synthèse</span><span>Instruction</span><span class="on">Budget</span><span>Décisions</span><span>Historique</span></div>
+
+<div class="bloc">
+<section class="carte"><header>Sous-enveloppes <small>le coût total est leur somme · en K€</small><span class="d"><button class="btn">+ Sous-enveloppe</button></span></header>
+<table><thead><tr><th>Libellé</th><th>Nature</th><th>Source</th><th class="n">Montant</th><th class="n">Part 2027</th><th></th></tr></thead><tbody>
+<tr><td><span class="champ l">Développement du portail</span></td><td><span class="sel">capex</span></td><td><span class="sel">interne</span></td><td class="n"><span class="champ">400</span></td><td class="n">200</td><td class="note">✕</td></tr>
+<tr><td><span class="champ l">Paramétrage de la plateforme</span></td><td><span class="sel">capex</span></td><td><span class="sel">interne</span></td><td class="n"><span class="champ">80</span></td><td class="n">40</td><td class="note">✕</td></tr>
+<tr><td><span class="champ l">Intégrateur (lot front)</span></td><td><span class="sel">capex</span></td><td><span class="sel">externe</span></td><td class="n"><span class="champ">120</span></td><td class="n">60</td><td class="note">✕</td></tr>
+<tr><td><span class="champ l">Licences SaaS pendant le build</span></td><td><span class="sel">opex</span></td><td><span class="sel">externe</span></td><td class="n"><span class="champ">40</span></td><td class="n">20</td><td class="note">✕</td></tr>
+<tr style="background:#f8f9fc"><td><i>Accompagnement interne de l'externe</i> <span class="note">· 15 % de 160, calculé</span></td><td class="note">capex</td><td class="note">interne</td><td class="n">24</td><td class="n">12</td><td></td></tr>
+<tr class="tot"><td colspan="3">Coût total demandé</td><td class="n">664</td><td class="n">332</td><td></td></tr>
+<tr class="sec"><td colspan="3">dont capex · opex</td><td class="n">624 · 40</td><td class="n">312 · 20</td><td></td></tr>
+<tr class="sec"><td colspan="3">dont interne · externe</td><td class="n">504 · 160</td><td class="n">252 · 80</td><td></td></tr>
+</tbody></table>
+<div class="corps note">Tout montant externe (forfait) appelle 15 % d'accompagnement interne, ajouté au coût et à la charge interne. Sans découpage, l'initiative a une seule sous-enveloppe « capex interne ». Coût alloué = demandé tant qu'aucune réduction n'a été décidée (motif obligatoire, F06).</div></section>
+
+<div style="display:grid;gap:1.1rem;align-content:start">
+<section class="carte"><header>Calendrier</header><div class="corps lignes">
+<span>Démarrage</span><span class="sel">T3 2027</span>
+<span>Durée</span><span><span class="champ" style="min-width:3.5rem">4</span> trimestres</span>
+<span>Trimestre souhaité <span class="u">· pour mémoire</span></span><span class="note">T2 2027</span>
+<span>Statut budget</span><span class="sel">qualifiée</span>
+</div></section>
+<section class="carte"><header>Run nouveau <small>porté par le projet un an, puis versé au run existant</small></header><div class="corps lignes">
+<span>Montant annuel <span class="u">· négatif pour un décommissionnement</span></span><span><span class="champ">45</span> K€</span>
+<span>Début <span class="u">· défaut : livraison</span></span><span class="sel">T3 2028</span>
+<span>Nature</span><span class="sel">licences</span>
+</div></section>
+</div></div>
+
+<section class="carte"><header>Phasage <small>linéaire par trimestre depuis le démarrage · 166 K€ par trimestre</small></header><div class="corps" style="display:grid;gap:.9rem">
+<div class="trim"><div>T1 2027</div><div>T2 2027</div><div class="b">T3 2027<br>166</div><div class="b">T4 2027<br>166</div><div class="r">T1 2028<br>166</div><div class="r">T2 2028<br>166</div><div>T3 2028<br>run 11</div><div>T4 2028<br>run 11</div></div>
+<div class="calc" style="grid-template-columns:repeat(4,1fr auto)"><span>Part antérieure</span><span>0</span><span>+ build 2027</span><span>332</span><span>+ report 2028</span><span>332</span><span class="eg" style="border:0;padding:0">= coût total</span><span class="eg" style="border:0;padding:0">664</span>
+<span>Build 2027</span><span>332</span><span>+ run 2027</span><span>0</span><span></span><span></span><span class="eg" style="border:0;padding:0">= total 2027</span><span class="eg" style="border:0;padding:0">332</span></div>
+</div></section>
+
+<div class="deuxcol">
+<section class="carte"><header>Charge interne <small>ce que l'initiative consomme de la capacité Digital (TJ 700 €, 50 j par trimestre)</small></header><div class="corps" style="display:grid;gap:.8rem">
+<div class="calc"><span>Internes + accompagnement</span><span>480 + 24 = 504 K€</span><span>÷ TJ</span><span>720 j/h au total</span><span>Part 2027 (T3, T4)</span><span>360 j/h</span><span class="eg">Par trimestre en 2027</span><span class="eg">180 j/h · 3,6 ETP</span></div>
+<p class="note" style="margin:0">Le run ne consomme pas de capacité build.</p></div></section>
+<section class="carte"><header>Charge transverse <small>imputée en structure · aucun € ajouté</small></header>
+<table><thead><tr><th>Fonction</th><th class="n">%</th><th class="n">Équivalent K€</th><th class="n">j/h</th></tr></thead><tbody>
+<tr><td>Architecture</td><td class="n">5</td><td class="n">33</td><td class="n">47</td></tr>
+<tr><td>Sécurité</td><td class="n"><span class="champ" style="min-width:3rem">5</span></td><td class="n">33</td><td class="n">47</td></tr>
+<tr><td>DevOps · Production · Data · PMO</td><td class="n">15</td><td class="n">100</td><td class="n">143</td></tr>
+<tr class="tot"><td>Total</td><td class="n">25</td><td class="n">166</td><td class="n">237</td></tr>
+</tbody></table><div class="corps note" style="padding-top:.5rem">Sécurité surchargée pour cette initiative (5 % au lieu de 3 %). % × build total 664 K€ ÷ TJ.</div></section>
+</div>
+<p class="note">Toutes les sous-enveloppes suivent le même phasage linéaire.</p>
+</div></body></html>

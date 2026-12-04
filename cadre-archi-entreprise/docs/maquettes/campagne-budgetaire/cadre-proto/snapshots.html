@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Cadre — Snapshots</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<main>
+  <h1>Snapshots</h1>
+  <p class="lead">Outil de travail de courte durée : on fige, on change, on recharge si le résultat ne convient pas. On travaille toujours sur la version courante. Une restauration remet en place les <b>enveloppes, montants et priorités</b> ; elle ne touche pas à la planification (démarrage, durée de référence, lots). Un snapshot automatique est pris avant chaque restauration. Le cliché officiel est un snapshot au statut <i>officiel</i>.</p>
+  <div style="display:flex;gap:8px;margin-bottom:12px"><button id="snap">📷 Prendre un snapshot</button><span class="small muted" id="info"></span></div>
+  <div id="liste"></div>
+</main>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const C = Cadre, S = C.state();
+  C.renderShell("snapshots");
+  const k = C.fmt;
+  document.getElementById("snap").onclick = () => {
+    const nom = prompt("Nom du snapshot :", "Snapshot du " + new Date().toLocaleString("fr-FR"));
+    if (nom) { C.prendreSnapshot(nom); render(); }
+  };
+  const v = (f, x) => x == null ? (f === "part27" ? "nominal" : "—") : f === "prio" ? C.PRIO_LABEL[x] : typeof x === "number" ? k(x) : x;
+  const ageJ = (d) => Math.floor((Date.now() - new Date(d)) / 86400000);
+
+  function render() {
+    document.getElementById("info").textContent = `${C.modifsDepuis().length} modification(s) depuis le dernier snapshot · mode ${C.edition() ? "édition" : "lecture"}`;
+    document.getElementById("liste").innerHTML = S.snapshots.map((s, n) => {
+      const ec = C.ecartSnapshot(s);
+      const age = ageJ(s.date);
+      return `<div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><b>${C.esc(s.nom)}</b> ${s.officiel ? '<span class="pill">officiel</span>' : ""} ${s.auto ? '<span class="pill">auto</span>' : ""} ${s.decision ? `<span class="pill warn">acté : ${s.decision}</span>` : ""}
+            <div class="small muted">${new Date(s.date).toLocaleString("fr-FR")} · ${C.esc(s.auteur)}${age > 7 ? ` · <span class="ko">${age} jours</span>` : ""}</div></div>
+          <div style="display:flex;gap:6px">
+            <button class="small ghost" data-cmp="${s.id}">Comparer à la version courante (${ec.length})</button>
+            <button class="small ghost" data-rest="${s.id}" ${C.edition() ? "" : 'disabled title="Passez en mode édition pour restaurer"'}>↶ Restaurer</button>
+            ${s.decision ? "" : `<button class="small" data-act="${s.id}">Acter en décision</button>`}
+            ${s.officiel ? "" : `<button class="small ghost" data-off="${s.id}">Marquer officiel</button>`}
+          </div>
+        </div>
+        <div class="cmp" id="cmp-${s.id}" style="display:none;margin-top:10px">
+          ${ec.length ? `<table class="list small"><tr><th class="nosort">Objet</th><th class="nosort">Champ</th><th class="nosort">Dans le snapshot</th><th class="nosort">Version courante</th></tr>
+            ${ec.map(d => `<tr><td>${d.id} ${C.baseInit(d.id) ? C.esc(C.baseInit(d.id).titre) : ""}</td><td>${C.CHAMPS[d.champ] || d.champ}</td><td class="muted">${v(d.champ, d.avant)}</td><td><b>${v(d.champ, d.apres)}</b></td></tr>`).join("")}</table>`
+            : '<span class="small muted">Identique à la version courante (enveloppes, montants, priorités).</span>'}
+        </div>
+        <div class="act" id="act-${s.id}" style="display:none;margin-top:10px">
+          <div class="form-row" style="grid-template-columns:120px 1fr"><label>Instance</label><select id="inst-${s.id}">${S.instances.map(i => `<option value="${i.id}">${C.esc(i.nom)}</option>`).join("")}</select></div>
+          <div class="form-row" style="grid-template-columns:120px 1fr"><label>Libellé</label><input id="lib-${s.id}" style="text-align:left" value="Arbitrage — ${C.esc(s.nom)}"></div>
+          <button class="small" data-actok="${s.id}" style="margin-top:6px">Créer la décision</button>
+          <span class="small muted">Différentiel depuis le dernier snapshot acté ou officiel.</span>
+        </div>
+      </div>`;
+    }).join("");
+    document.querySelectorAll("[data-cmp]").forEach(b => b.onclick = () => { const e = document.getElementById("cmp-" + b.dataset.cmp); e.style.display = e.style.display === "none" ? "" : "none"; });
+    document.querySelectorAll("[data-act]").forEach(b => b.onclick = () => { const e = document.getElementById("act-" + b.dataset.act); e.style.display = e.style.display === "none" ? "" : "none"; });
+    document.querySelectorAll("[data-actok]").forEach(b => b.onclick = () => {
+      const id = b.dataset.actok;
+      C.acterSnapshot(id, document.getElementById("inst-" + id).value, document.getElementById("lib-" + id).value);
+      location.href = "registre.html";
+    });
+    document.querySelectorAll("[data-off]").forEach(b => b.onclick = () => { S.snapshots.find(s => s.id === b.dataset.off).officiel = true; C.save(); render(); });
+    document.querySelectorAll("[data-rest]").forEach(b => b.onclick = () => {
+      const s = S.snapshots.find(x => x.id === b.dataset.rest), age = ageJ(s.date);
+      const autres = C.modifsDepuis(s).filter(h => h.auteur !== "Utilisateur courant").length;
+      const msg = `Restaurer « ${s.nom} » ?\n\nRemet en place les enveloppes, montants et priorités. La planification (démarrage, durée, lots) n'est pas touchée. Un snapshot automatique de l'état actuel sera pris avant.` +
+        (age > 7 ? `\n\n⚠ Ce snapshot a ${age} jours.` : "") + (autres ? `\n⚠ ${autres} modification(s) d'autres personnes depuis.` : "");
+      if (confirm(msg)) { C.restaurer(s.id); location.reload(); }
+    });
+  }
+  render();
+</script>
+</body></html>

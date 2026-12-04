@@ -39,7 +39,7 @@ const peupler = async (): Promise<void> => {
 describe('ExportReferentielFichiers (L4-E06-F01)', () => {
   it('même table de dossiers que le dépôt de fichiers', () => {
     expect(DOSSIER_EXPORT_PAR_TYPE).toEqual(DOSSIER_PAR_TYPE)
-    expect(CATEGORIES_EXPORT).toHaveLength(12)
+    expect(CATEGORIES_EXPORT).toHaveLength(13)
   })
 
   it('archive tout le référentiel sous une racine unique, relisible : markdown, yaml, binaires intacts', async () => {

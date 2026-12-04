@@ -1,0 +1,93 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import Carte from '~/components/socle/Carte.vue'
+import ChampSaisie from '~/components/socle/ChampSaisie.vue'
+import { useFormatBudget } from '~/composables/useFormatBudget'
+import { eurosVersK, kVersEuros, type LectureExerciceApi } from '~/utils/budget'
+
+/**
+ * Enveloppe globale et charges fixes (maquette 30) : trois saisies en k€, les reliquats calculés et le calcul du disponible pour les
+ * nouvelles demandes. Tout chiffre vient du serveur (`synthese.detail`) ; le composant émet les saisies (`saisir`).
+ */
+const props = defineProps<{ lecture: LectureExerciceApi; modifiable: boolean }>()
+const emit = defineEmits<{ saisir: [commande: string, champs: Record<string, unknown>] }>()
+const { t } = useI18n()
+const { formaterK } = useFormatBudget()
+const e = (): LectureExerciceApi['exercice'] => props.lecture.exercice
+const detail = (): LectureExerciceApi['synthese']['detail'] => props.lecture.synthese.detail
+const poser = (cle: 'enveloppe' | 'fraisStructure' | 'runExistant', v: number | string | null): void => {
+  emit('saisir', 'definirParametresExercice', { [cle]: v === null ? null : kVersEuros(Number(v)) })
+}
+</script>
+
+<template>
+  <Carte :titre="t('budget.param.enveloppe_titre')">
+    <template #action>
+      <small class="aide">{{ t('budget.param.en_k_euros') }}</small>
+    </template>
+    <div class="lignes">
+      <span>{{ t('budget.param.enveloppe_globale') }}</span>
+      <ChampSaisie
+        :model-value="eurosVersK(e().enveloppe)"
+        :modifiable="modifiable"
+        :etiquette="t('budget.param.enveloppe_globale')"
+        effacable
+        @valider="poser('enveloppe', $event)"
+      />
+      <span>{{ t('budget.param.frais_structure') }} <span class="aide">· {{ t('budget.param.frais_structure_aide') }}</span></span>
+      <ChampSaisie
+        :model-value="eurosVersK(e().fraisStructure)"
+        :modifiable="modifiable"
+        :etiquette="t('budget.param.frais_structure')"
+        effacable
+        @valider="poser('fraisStructure', $event)"
+      />
+      <span>{{ t('budget.param.run_existant') }} <span class="aide">· {{ t('budget.param.run_existant_aide') }}</span></span>
+      <ChampSaisie
+        :model-value="eurosVersK(e().runExistant)"
+        :modifiable="modifiable"
+        :etiquette="t('budget.param.run_existant')"
+        effacable
+        @valider="poser('runExistant', $event)"
+      />
+      <span>{{ t('budget.param.reliquats') }} <span
+        class="aide"
+        data-testid="reliquats-aide"
+      >· {{ t('budget.param.reliquats_aide', lecture.complements.reliquatsInitiatives) }}</span></span>
+      <span class="calcule">{{ formaterK(detail().reliquatsEngages) }}</span>
+    </div>
+    <dl class="calcul">
+      <dt>{{ t('budget.param.calcul_enveloppe') }}</dt>
+      <dd>{{ detail().enveloppe === null ? t('socle.cellule.vide') : formaterK(detail().enveloppe ?? 0) }}</dd>
+      <dt>{{ t('budget.param.calcul_structure') }}</dt>
+      <dd>{{ formaterK(detail().fraisStructure) }}</dd>
+      <dt>{{ t('budget.param.calcul_run') }}</dt>
+      <dd>{{ formaterK(detail().runExistant) }}</dd>
+      <dt>{{ t('budget.param.calcul_reliquats') }}</dt>
+      <dd>{{ formaterK(detail().reliquatsEngages) }}</dd>
+      <dt class="total">
+        {{ t('budget.param.calcul_disponible') }}
+      </dt>
+      <dd
+        class="total"
+        data-testid="disponible"
+      >
+        {{ detail().disponible === null ? t('socle.cellule.vide') : formaterK(detail().disponible ?? 0) }}
+      </dd>
+    </dl>
+    <p class="aide note">
+      {{ t('budget.param.enveloppe_note') }}
+    </p>
+  </Carte>
+</template>
+
+<style scoped>
+.lignes { display: grid; grid-template-columns: 1fr auto; gap: 0.55rem 1rem; align-items: center; margin-bottom: 1rem; }
+.aide { color: var(--texte-secondaire); font-size: 0.8rem; }
+.calcule { min-width: 5.5rem; text-align: right; padding: 0.25rem 0.55rem; border: 1px dashed var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface-douce); font-variant-numeric: tabular-nums; }
+.calcul { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 1rem; margin: 0 0 1rem; padding: 0.8rem 1rem; background: var(--surface-douce); border-radius: var(--rayon); font-variant-numeric: tabular-nums; }
+.calcul dt, .calcul dd { margin: 0; }
+.calcul dd { text-align: right; }
+.total { border-top: 1px solid var(--bordure); padding-top: 0.4rem; font-weight: 700; }
+.note { margin: 0; font-size: 0.82rem; }
+</style>

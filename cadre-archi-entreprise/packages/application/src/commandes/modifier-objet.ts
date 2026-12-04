@@ -2,7 +2,7 @@ import {
   type TypeInstance,
   CHAMPS_CAPACITE, dureeDesLots, err, champsModifiables, champsModifiablesDansEtat, estModifiable, ok, TYPES_A_COMMANDE_DEDIEE, typeDepuisId, type Objet, type ObjetId, type Result, type TypeObjet,
 } from '@cadre/domaine'
-import { exigerCapacite, typeInstancePermis } from '../extensions.ts'
+import { exigerBudget, exigerCapacite, typeInstancePermis } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { contenuStable, empreinteObjet } from './empreinte.ts'
@@ -68,6 +68,11 @@ export const modifierObjet =
     if (noms.some((n) => (CHAMPS_CAPACITE as readonly string[]).includes(n))) {
       const active = exigerCapacite(deps)
       if (!active.ok) return active
+    }
+    // L'exercice n'existe pas tant que l'extension Budget est inactive (UX-E04-F01).
+    if (type === 'exercice') {
+      const budget = exigerBudget(deps)
+      if (!budget.ok) return budget
     }
     const corps = entree.champs['corps']
     if (typeof corps === 'string' && corps.length > CORPS_MAX) return err(validation('corps', 'trop_long'))

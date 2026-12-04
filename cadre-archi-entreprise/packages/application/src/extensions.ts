@@ -1,4 +1,4 @@
-import { CHAMPS_CAPACITE, err, EXTENSIONS_PAR_DEFAUT, ok, typesDecisionDisponibles, typesInstanceDisponibles, type Extension, type Result, type TypeDecision, type TypeInstance } from '@cadre/domaine'
+import { CHAMPS_CAPACITE, CLES_BUDGET_INITIATIVE, err, EXTENSIONS_PAR_DEFAUT, ok, typesDecisionDisponibles, typesInstanceDisponibles, type Extension, type Initiative, type Result, type TypeDecision, type TypeInstance } from '@cadre/domaine'
 
 /** Extensions actives, portées par les dépendances (défaut : `architecture`, voir l'ADR projet « ID, statuts et séances »). */
 export type DepsExtensions = { readonly extensions?: readonly Extension[] | undefined }
@@ -23,3 +23,17 @@ export const exigerCapacite = (deps: DepsExtensions): Result<true, { readonly co
 /** Champs modifiables d'un objet, sans ceux de l'extension Capacité quand elle est inactive. */
 export const champsSansCapaciteInactive = (deps: DepsExtensions, champs: readonly string[]): readonly string[] =>
   capaciteActive(deps) ? champs : champs.filter((c) => !(CHAMPS_CAPACITE as readonly string[]).includes(c))
+
+/** L'extension Budget est-elle active ? (UX-E04 ; inactive par défaut : ni exercice ni clé budget n'est exposé.) */
+export const budgetActif = (deps: DepsExtensions): boolean => extensionsActives(deps).includes('budget')
+
+/** Garde de tout use case de l'extension Budget : sans elle, `extension_inactive` (le type de donnée existe, jamais la fonction). */
+export const exigerBudget = (deps: DepsExtensions): Result<true, { readonly code: 'extension_inactive'; readonly extension: 'budget' }> =>
+  budgetActif(deps) ? ok(true) : err({ code: 'extension_inactive', extension: 'budget' })
+
+/** Champs modifiables d'un objet, sans ceux de l'extension Budget quand elle est inactive. */
+export const champsSansBudgetInactive = (deps: DepsExtensions, champs: readonly string[]): readonly string[] =>
+  budgetActif(deps) ? champs : champs.filter((c) => !(CLES_BUDGET_INITIATIVE as readonly string[]).includes(c))
+
+/** Initiative sans aucune valeur budget (extension Budget inactive : aucune trace). Les clés reprennent leur valeur vide. */
+export const initiativeSansBudget = (i: Initiative): Initiative => ({ ...i, sousEnveloppes: [], coutTotalAlloue: null, run: null, demarrage: null, etalement: null, statutBudget: null, transversesPct: {} })

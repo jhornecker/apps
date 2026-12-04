@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Cadre — Roadmap capacitaire</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<main>
+  <div class="toolbar">
+    <label>Portefeuille <select id="f-ptf"><option value="">Tous (somme, sans compensation)</option></select></label>
+    <button class="ghost small" id="lissage">✦ Proposer un lissage (IA)</button>
+    <span class="small muted">Capacité <b>interne</b> uniquement, en ETP : (interne + accompagnement de l'externe) ÷ TJ ÷ jours par trimestre.</span>
+  </div>
+  <div id="msg"></div>
+  <div class="indic" id="indic"></div>
+  <div class="chart"><svg id="svg" viewBox="0 0 960 330"></svg>
+    <div class="legend" id="legend"></div>
+  </div>
+  <h2>Par portefeuille</h2>
+  <table class="list" id="t-ptf"></table>
+  <h2>Pools transverses <span class="small muted">(% du build interne + externe, imputés en structure)</span></h2>
+  <table class="list" id="t-trv"></table>
+</main>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const C = Cadre, S = C.state(), P = S.params;
+  const fPtf = document.getElementById("f-ptf");
+  S.portefeuilles.forEach(p => fPtf.insertAdjacentHTML("beforeend", `<option value="${p.id}">${C.esc(p.nom)}</option>`));
+  fPtf.onchange = () => render();
+
+  function shell() {
+    document.querySelectorAll(".topbar,.draftbar,.subtabs").forEach(e => e.remove());
+    C.renderShell("roadmap", { vue: "roadmap", sub: "capacitaire", bandeau: true });
+  }
+
+  function stats(besoin, cap) {
+    const nz = besoin.filter(v => v > 0.05);
+    const moy = nz.length ? nz.reduce((a, b) => a + b, 0) / nz.length : 0;
+    const pic = Math.max(...besoin);
+    const deltas = besoin.map((v, q) => q ? v - besoin[q - 1] : 0);
+    const over = besoin.filter(v => v > cap).length;
+    const tempo = Math.max(0, pic - cap);
+    const tj = fPtf.value ? C.tjOf(fPtf.value) : P.tj;
+    const coutPic = tempo * P.integrationJours * tj / 1000;
+    // tendance : régression linéaire sur les trimestres non vides
+    const pts = besoin.map((v, q) => [q, v]).filter(p => p[1] > 0.05);
+    let pente = 0;
+    if (pts.length > 1) {
+      const mx = pts.reduce((s, p) => s + p[0], 0) / pts.length, my = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+      pente = pts.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0) / (pts.reduce((s, p) => s + (p[0] - mx) ** 2, 0) || 1);
+    }
+    return { moy, pic, deltas, over, tempo, coutPic, pente,
+      montee: Math.max(0, ...deltas), descente: Math.min(0, ...deltas) };
+  }
+
+  function render(info) {
+    shell();
+    const fp = fPtf.value;
+    const ptfs = S.portefeuilles.filter(p => !fp || p.id === fp);
+    const series = ptfs.map(p => ({ p, v: C.chargePtf(p.id) }));
+    const besoin = Array.from({ length: 8 }, (_, q) => series.reduce((s, x) => s + x.v[q], 0));
+    const cap = C.capacite(fp || null);
+    const st = stats(besoin, cap);
+
+    document.getElementById("msg").innerHTML = info || "";
+    document.getElementById("indic").innerHTML = `
+      <div class="kpi"><label>Pic / moyenne</label><b>${st.moy ? C.fmt1(st.pic / st.moy) : "—"}×</b><div class="small muted">pic ${C.fmt1(st.pic)} · moy. ${C.fmt1(st.moy)} ETP</div></div>
+      <div class="kpi ${st.over ? "ko" : ""}"><label>Trimestres > capacité</label><b>${st.over}</b><div class="small muted">capacité ${cap} ETP</div></div>
+      <div class="kpi"><label>Plus forte montée / descente</label><b>+${C.fmt1(st.montee)} / ${C.fmt1(st.descente)}</b><div class="small muted">ETP d'un trimestre à l'autre</div></div>
+      <div class="kpi ${st.coutPic ? "ko" : ""}"><label>Coût du pic</label><b>${C.fmt(st.coutPic)}</b><div class="small muted">${C.fmt1(st.tempo)} ETP temporaires × ${P.integrationJours} j d'intégration</div></div>
+      <div class="kpi"><label>Tendance</label><b>${st.pente > 0.3 ? "↗ croissance" : st.pente < -0.3 ? "↘ décroissance" : "→ stable"}</b>
+        <div class="small muted">${st.pente > 0.3 && st.over > 2 ? "durable : recrutement interne" : st.over ? "pic : régie / forfait temporaire" : "absorbable"}</div></div>`;
+
+    // --- SVG ---
+    const W = 960, H = 330, L = 50, R = 20, T = 20, B = 50;
+    const max = Math.max(cap, st.pic, 1) * 1.15;
+    const cw = (W - L - R) / 8, y = v => T + (H - T - B) * (1 - v / max);
+    let svg = "";
+    for (let g = 0; g <= 4; g++) {
+      const v = max * g / 4;
+      svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#eef0f4"/><text x="${L - 8}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="#6b7280">${C.fmt1(v)}</text>`;
+    }
+    for (let q = 0; q < 8; q++) {
+      let acc = 0;
+      series.forEach(s => {
+        const v = s.v[q];
+        if (v > 0) {
+          const contrib = C.inits().filter(i => i.ptf === s.p.id && C.actif(i) && (C.estDatee(i) || i.reliquat)).map(i => [i, C.etpQ(i, q)]).filter(x => x[1] > 0.05).sort((a, b) => b[1] - a[1]);
+          const tip = C.tipHtml(`${C.esc(s.p.nom)} · ${C.qLabel(q)}`, [
+            ["Besoin interne", C.fmt1(v) + " ETP"], ["Capacité du portefeuille", s.p.capacite + " ETP"],
+            ["Écart", (s.p.capacite - v >= 0 ? "+" : "") + C.fmt1(s.p.capacite - v) + " ETP", v > s.p.capacite ? "ko" : "ok"],
+            ["Besoin total (tous ptf) / capacité", C.fmt1(besoin[q]) + " / " + cap + " ETP", besoin[q] > cap ? "ko" : ""]
+          ], contrib.slice(0, 6).map(([i, e]) => [`${i.id} ${C.esc(i.titre)}`, C.fmt1(e) + " ETP"]), "Initiatives contributrices");
+          svg += `<rect class="hov" data-tip="${tip}" x="${L + q * cw + cw * .2}" width="${cw * .6}" y="${y(acc + v)}" height="${y(acc) - y(acc + v)}" fill="${s.p.couleur}" opacity=".85"></rect>`;
+        }
+        acc += v;
+      });
+      if (besoin[q] > cap) svg += `<text x="${L + q * cw + cw / 2}" y="${y(besoin[q]) - 6}" font-size="11" text-anchor="middle" fill="#d9480f">+${C.fmt1(besoin[q] - cap)}</text>`;
+      svg += `<text x="${L + q * cw + cw / 2}" y="${H - B + 16}" font-size="11" text-anchor="middle" fill="#1f2430">${C.qLabel(q)}</text>`;
+      const d = st.deltas[q], lim = q && besoin[q - 1] ? besoin[q - 1] * P.montéeMaxPct / 100 : Infinity;
+      if (q && Math.abs(d) > 0.05) svg += `<text x="${L + q * cw + cw / 2}" y="${H - B + 32}" font-size="10" text-anchor="middle" fill="${Math.abs(d) > lim ? "#d9480f" : "#6b7280"}">${d > 0 ? "+" : ""}${C.fmt1(d)}${Math.abs(d) > lim ? " ⚠" : ""}</text>`;
+    }
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y(cap)}" y2="${y(cap)}" stroke="#1f2430" stroke-width="2"/><text x="${W - R}" y="${y(cap) - 5}" font-size="11" text-anchor="end">capacité ${cap}</text>`;
+    if (st.moy) svg += `<line x1="${L}" x2="${W - R}" y1="${y(st.moy)}" y2="${y(st.moy)}" stroke="#3b5bdb" stroke-dasharray="6 4" stroke-width="1.5"/><text x="${L + 4}" y="${y(st.moy) - 5}" font-size="11" fill="#3b5bdb">moyenne ${C.fmt1(st.moy)}</text>`;
+    document.getElementById("svg").innerHTML = svg;
+    C.bindTips(document.getElementById("svg"));
+    document.getElementById("legend").innerHTML = series.map(s => `<span><i style="background:${s.p.couleur}"></i>${C.esc(s.p.nom)}</span>`).join("") +
+      `<span><i style="background:#1f2430;height:2px"></i>capacité</span><span><i style="border-top:2px dashed #3b5bdb;height:0"></i>moyenne de charge (trimestres non vides)</span>
+       <span>variations en bas : ⚠ au-delà du plafond de montée (${P.montéeMaxPct} %)</span>`;
+
+    // --- tableau par portefeuille ---
+    const head = `<tr><th>Portefeuille</th><th>Capacité</th>${Array.from({ length: 8 }, (_, q) => `<th>${C.qLabel(q)}</th>`).join("")}</tr>`;
+    const allSeries = S.portefeuilles.map(p => ({ p, v: C.chargePtf(p.id) }));
+    document.getElementById("t-ptf").innerHTML = head + allSeries.map(s => `<tr><td><i class="dot" style="background:${s.p.couleur}"></i>${C.esc(s.p.nom)}</td><td>${s.p.capacite}</td>
+      ${s.v.map(v => `<td class="${v > s.p.capacite ? "ko" : ""}">${v ? C.fmt1(v) : '<span class="muted">·</span>'}${v > s.p.capacite ? " ⚠" : ""}</td>`).join("")}</tr>`).join("");
+    const comp = [];
+    for (let q = 0; q < 8; q++) {
+      const o = allSeries.filter(s => s.v[q] > s.p.capacite), u = allSeries.filter(s => s.v[q] < s.p.capacite * 0.7);
+      if (o.length && u.length) comp.push(`${C.qLabel(q)} : ${o.map(s => s.p.id).join(", ")} en surcharge pendant que ${u.map(s => s.p.id).join(", ")} est sous-chargé`);
+    }
+    const old = document.getElementById("comp"); if (old) old.remove();
+    if (comp.length && !fp) document.getElementById("t-ptf").insertAdjacentHTML("afterend",
+      `<div class="callout info small" id="comp">Pas de compensation entre portefeuilles : ${comp.join(" · ")}.</div>`);
+
+    // --- transverses ---
+    const trv = S.transverses.filter(t => t.actif);
+    const actifs = C.inits().filter(i => C.actif(i) && (C.estDatee(i) || i.reliquat));
+    document.getElementById("t-trv").innerHTML = `<tr><th>Fonction</th><th>% · capacité</th>${Array.from({ length: 8 }, (_, q) => `<th>${C.qLabel(q)}</th>`).join("")}</tr>` +
+      trv.map(t => {
+        const v = Array.from({ length: 8 }, (_, q) => actifs.reduce((s, i) => s + C.etpTransverseQ(i, q, t), 0));
+        return `<tr><td>${C.esc(t.nom)}</td><td>${t.pct} % · ${t.capacite} ETP</td>${v.map(x => `<td class="${x > t.capacite ? "ko" : ""}">${x ? C.fmt1(x) : '<span class="muted">·</span>'}${x > t.capacite ? " ⚠" : ""}</td>`).join("")}</tr>`;
+      }).join("");
+    C.makeSortable(document.getElementById("t-ptf"));
+    C.makeSortable(document.getElementById("t-trv"));
+  }
+
+  // --- Lissage glouton : décale P2 / P3 / non triées hors des pics, en respectant les dépendances ---
+  function lissage() {
+    const avant = S.portefeuilles.map(p => Math.max(...C.chargePtf(p.id)));
+    const moves = [];
+    S.portefeuilles.forEach(p => {
+      for (let round = 0; round < 12; round++) {
+        const ch = C.chargePtf(p.id), maxV = Math.max(...ch);
+        if (maxV <= p.capacite) break;
+        const qPic = ch.indexOf(maxV);
+        const cands = C.inits().filter(i => i.ptf === p.id && !i.reliquat && C.estDatee(i) && C.actif(i)
+          && i.prio !== "P1" && C.start(i) <= qPic && C.fin(i) >= qPic);
+        let best = null;
+        cands.forEach(i => {
+          for (let k = 1; k <= 4; k++) {
+            const ns = i.demarrage + k;
+            if (ns + C.dur(i) > C.NB_Q) break;
+            const depsOk = (i.deps || []).every(d => { const x = C.init(d); return !C.estDatee(x) && !x.reliquat ? true : ns > C.fin(x); });
+            const succOk = C.inits().filter(x => (x.deps || []).includes(i.id) && C.estDatee(x)).every(x => C.start(x) > ns + C.dur(i) - 1);
+            if (!depsOk || !succOk) continue;
+            const old = i.demarrage;
+            C.setField(i.id, "demarrage", ns, "lissage IA", { silent: true });
+            const m = Math.max(...C.chargePtf(p.id));
+            C.setField(i.id, "demarrage", old, "lissage IA", { silent: true });
+            if (m < maxV - 0.05 && (!best || m < best.m)) best = { i, ns, m, old };
+          }
+        });
+        if (!best) break;
+        C.setField(best.i.id, "demarrage", best.ns, "lissage IA");
+        moves.push(best);
+      }
+    });
+    moves.forEach(m => C.setNote(m.i.id, `Lissage IA : décalée de ${C.qLabel(m.old)} à ${C.qLabel(m.ns)} pour réduire le pic de charge.`));
+    const apres = S.portefeuilles.map(p => Math.max(...C.chargePtf(p.id)));
+    const gain = S.portefeuilles.map((p, k) => avant[k] - apres[k] > 0.05 ? `${p.id} : pic ${C.fmt1(avant[k])} → ${C.fmt1(apres[k])} ETP` : null).filter(Boolean);
+    return moves.length
+      ? `<div class="callout info"><b>Proposition de lissage appliquée au brouillon</b> — ${moves.length} initiative(s) décalée(s) : ${moves.map(m => `${m.i.id} (${C.qLabel(m.old)} → ${C.qLabel(m.ns)})`).join(", ")}. ${gain.join(" · ")}. Les P1 ne sont jamais déplacées. Appliqué directement à la version courante (historique) — prenez un snapshot avant pour pouvoir revenir en arrière.</div>`
+      : `<div class="callout">Aucun décalage possible sans casser une dépendance ou toucher une P1. Leviers restants : externaliser une partie de l'interne, réduire un périmètre, ou accepter le pic (régie temporaire).</div>`;
+  }
+  document.getElementById("lissage").onclick = () => {
+    if (!C.edition()) { render('<div class="callout info">Le lissage modifie les dates : passez d\'abord en mode édition (et prenez un 📷 snapshot si vous voulez pouvoir revenir en arrière).</div>'); return; }
+    render(lissage());
+  };
+  render();
+</script>
+</body></html>
