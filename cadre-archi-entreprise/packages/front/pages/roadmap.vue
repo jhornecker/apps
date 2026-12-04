@@ -15,6 +15,7 @@ import { estVueRoadmap, MATURITES, teintePortefeuille, type MaturiteApi, type Vu
 import { PRIORITES, type PrioriteApi } from '~/utils/priorisation'
 import { selectionEnCorps, selectionEnRequete } from '~/utils/scenarios'
 import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * Roadmap (spec-roadmap › Écran : roadmap), **en lecture seule** : on la compose (un scénario par portefeuille), on la lit, on la fige
@@ -354,13 +355,10 @@ const titreLecture = computed(() => t(vueEcran.value === 'dependances' ? 'roadma
     >
       {{ info }}
     </p>
-    <p
-      v-if="erreur"
-      class="alerte"
-      role="alert"
-    >
-      {{ erreur }}
-    </p>
+    <MessageErreur
+      :message="erreur"
+      classe="alerte"
+    />
     <BarreComposition
       v-model:vue="vueEcran"
       :capacite="capaciteActive"

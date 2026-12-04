@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import type { AnalyseImportApi, ApplicationImportApi, ExportCapaciteApi } from '~/utils/capacite'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * Export et import xlsx de la campagne budgétaire (L5-E01-F05). L'export est une lecture. L'import se fait en deux temps : l'**aperçu des
@@ -79,13 +80,7 @@ const nombre = computed(() => retenus.value.length)
           @fichiers="ligneDeposee"
           @refus="emit('refuser', $event)"
         />
-        <p
-          v-if="refus.length > 0"
-          class="erreur"
-          role="alert"
-        >
-          {{ t('capacite.echanges.refus_fichier', { noms: refus.join(', ') }) }}
-        </p>
+        <MessageErreur :message="refus.length > 0 ? t('capacite.echanges.refus_fichier', { noms: refus.join(', ') }) : ''" />
       </template>
     </Carte>
 

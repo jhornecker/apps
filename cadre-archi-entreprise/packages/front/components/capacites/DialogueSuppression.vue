@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import IdLink from '~/components/socle/IdLink.vue'
 import { lireErreurApi, type ReferenceBloquante } from '~/utils/actions'
 import type { CibleSuppression } from '~/utils/capacites'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * Confirmation de la suppression d'une capacité (ADR projet `capacites-orphelines`) : annonce la conséquence (« N enfants directs
@@ -97,13 +98,9 @@ const lien = (l: string): string => (te(`capacites.supprimer.lien.${l}`) ? t(`ca
         </li>
       </ul>
     </div>
-    <p
-      v-if="message"
-      class="erreur"
-      role="alert"
-    >
-      {{ message }}
-    </p>
+    <MessageErreur
+      :message="message"
+    />
     <div class="boutons">
       <button
         type="button"

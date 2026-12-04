@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi } from '~/utils/actions'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /** Les dix questions de qualification : réponse, source (document ou saisie), validation humaine. Ne bloque aucun passage d'étape. */
 type Reponse = { reponse: string | null; source?: string; valide: boolean }
@@ -12,6 +14,7 @@ const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
 const { aRole } = useSession()
 const api = useApi()
+const { traduire } = useEnvoi()
 const peutRepondre = computed(() => aRole('architecte', 'porteur'))
 const brouillons = ref<Record<string, { reponse: string; source: string; valide: boolean }>>({})
 const erreur = ref('')
@@ -34,9 +37,7 @@ const proposer = async (): Promise<void> => {
     resultat.value = await api.ecrire<Resultat>('commandes/qualifierDepuisEdb', 'POST', { id: props.id, documents: [{ nom, nature: doc.value.nature, texte: doc.value.texte }] })
     if (!resultat.value.degrade) emit('change')
   } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreurAssistant.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
+    erreurAssistant.value = traduire(e)
   } finally {
     proposition.value = false
   }
@@ -71,13 +72,9 @@ const enregistrer = async (q: string): Promise<void> => {
     <p class="aide">
       {{ t('qualification.aide') }}
     </p>
-    <p
-      v-if="erreur"
-      role="alert"
-      class="erreur"
-    >
-      {{ erreur }}
-    </p>
+    <MessageErreur
+      :message="erreur"
+    />
     <section
       v-if="peutRepondre"
       class="assistant"
@@ -130,13 +127,9 @@ const enregistrer = async (q: string): Promise<void> => {
       >
         {{ proposition ? t('action.envoi') : t('qualification.assistant.proposer') }}
       </button>
-      <p
-        v-if="erreurAssistant"
-        role="alert"
-        class="erreur"
-      >
-        {{ erreurAssistant }}
-      </p>
+      <MessageErreur
+        :message="erreurAssistant"
+      />
       <div
         v-if="resultat"
         role="status"
@@ -241,7 +234,6 @@ const enregistrer = async (q: string): Promise<void> => {
 
 <style scoped>
 .aide { margin: 0 0 1.25rem; color: var(--texte-secondaire); }
-.erreur { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 .assistant { display: grid; gap: 0.9rem; margin: 0 0 2rem; padding: 1.25rem 1.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); }
 .assistant h3 { margin: 0; font-size: 1rem; }
 .assistant .aide { margin: 0; }

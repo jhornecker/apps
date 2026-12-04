@@ -12,11 +12,12 @@ import LegendeOrigines from '~/components/planification/LegendeOrigines.vue'
 import TimelineDependances from '~/components/planification/TimelineDependances.vue'
 import TimelineSimplifiee from '~/components/planification/TimelineSimplifiee.vue'
 import FormulaireScenario from '~/components/scenarios/FormulaireScenario.vue'
-import { lireErreurApi } from '~/utils/actions'
 import { texteInsightCapacite, type TraducteurCapacite, type VueCapacitaireSquadsApi } from '~/utils/capacitaire'
 import type { VueTransverseApi } from '~/utils/capacite'
 import { decaler, estImplicite, estVue, VUES, figerDisposition, partiesTrimestre, tailleApresEtirement, tailleDe, vueApresGeste, type Disposition, type VueEcran, type VuePlanificationApi } from '~/utils/planification'
 import type { LigneScenarioApi } from '~/utils/scenarios'
+import { useEnvoi } from '~/composables/useEnvoi'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * Planification d'un portefeuille (spec-roadmap › Écran : planification). L'écran où l'on déplace des blocs : il écrit par les
@@ -36,10 +37,9 @@ const portefeuille = ref('')
 const scenarioId = ref('')
 const annee = ref<number | null>(null)
 const vue = ref<VuePlanificationApi | undefined>(undefined)
-const erreur = ref('')
+const { erreur, dire, envoi: occupe, executer } = useEnvoi()
 const info = ref('')
 const annonce = ref('')
-const occupe = ref(false)
 const creation = ref(false)
 const duplication = ref(false)
 const cliche = ref(false)
@@ -100,11 +100,6 @@ watch(vueEcran, (v) => {
 })
 
 const libelleTrimestre = (q: string): string => t('planification.trimestre', { trimestre: partiesTrimestre(q).trimestre, annee: partiesTrimestre(q).annee })
-const dire = (e: unknown): void => {
-  const err = lireErreurApi(e)
-  const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-  erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-}
 
 const chargerScenarios = async (): Promise<void> => {
   scenarios.value = await api.lire<LigneScenarioApi[]>('scenarios')
@@ -252,19 +247,14 @@ const comparer = async (): Promise<void> => {
   await navigateTo('/scenarios?onglet=composition')
 }
 const figer = async (): Promise<void> => {
-  if (occupe.value || motif.value.trim() === '' || vue.value === undefined) return
-  occupe.value = true
-  erreur.value = ''
-  try {
-    const cree = await api.ecrire<{ id: string }>('commandes/creerCliche', 'POST', { motif: motif.value.trim(), selection: [{ portefeuille: vue.value.scenario.portefeuille, choix: vue.value.scenario.id }] })
+  const v = vue.value
+  if (occupe.value || motif.value.trim() === '' || v === undefined) return
+  await executer(async () => {
+    const cree = await api.ecrire<{ id: string }>('commandes/creerCliche', 'POST', { motif: motif.value.trim(), selection: [{ portefeuille: v.scenario.portefeuille, choix: v.scenario.id }] })
     info.value = t('planification.en_tete.cliche_fait', { id: cree.id })
     cliche.value = false
     motif.value = ''
-  } catch (e) {
-    dire(e)
-  } finally {
-    occupe.value = false
-  }
+  })
 }
 const soumettre = async (): Promise<void> => {
   const v = vue.value
@@ -409,13 +399,10 @@ const zoneTimeline = (): HTMLElement | null => timeline.value?.zone() ?? null
       >
         {{ info }}
       </p>
-      <p
-        v-if="erreur"
-        class="alerte"
-        role="alert"
-      >
-        {{ erreur }}
-      </p>
+      <MessageErreur
+        :message="erreur"
+        classe="alerte"
+      />
       <p
         v-if="vue?.election"
         class="note"

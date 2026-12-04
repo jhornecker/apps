@@ -17,7 +17,7 @@ packages/front/
     fiches/            sections de fiche génériques (liens, commentaires, pièces jointes)
     <rubrique>/        composants propres à une rubrique
   pages/               une page par écran de la spec (flash, revues, initiatives…)
-  composables/         useApi, useObjet, useListe, useI18nStatut
+  composables/         useApi, useEnvoi, useObjet, useListe, useI18nStatut
   locales/fr/          fichiers de langue (un par rubrique)
   assets/themes/       clair.css (défaut), ardoise.css, sombre.css, chaud.css
 ```
@@ -60,6 +60,7 @@ Une liste d'objets, un ajout, un statut : **un seul composant chacun**, piloté 
 | Une cellule de tableau modifiable | `CelluleChamp` (choix : pastille ; texte, nombre, date : saisie sur place) | `modifiable` de la ligne, descripteurs de `utils/edition.ts` |
 | Une cellule de tableau numérique du budget (k€, %, ETP, j/h) | `ChampSaisie` (socle) dans un slot de `Tableau` (`aligne`, `dense`, `classeLigne`) | écart connu : `CelluleChamp` ne gère ni le séparateur de milliers ni le repli grisé « valeur reprise », d'où `ChampSaisie` pour l'extension Budget ; à fusionner dans `CelluleChamp` au prochain lot |
 | Un formulaire de commande | `FormulaireCommande` | `ActionConfig` (`utils/actions.ts`) |
+| Un appel à l'API et son erreur | `useEnvoi()` (états `envoi` et `erreur`, `executer`, `dire`, `traduire`) + `MessageErreur` | l'erreur est traduite une seule fois : détail connu (`erreur.detail.<x>`), code (`erreur.<code>`), sinon `erreur.generique` |
 
 Règles : un « + » n'apparaît que si l'utilisateur peut ajouter (le serveur l'annonce) ; toute pastille de statut ou de valeur est une `PastilleEditable` — modifiable si le serveur le dit, simple pastille sinon ; aucune liste n'a son propre bouton « Ajouter » ni son propre champ de recherche.
 

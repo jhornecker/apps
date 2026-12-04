@@ -9,11 +9,12 @@ import BandeTransverse from '~/components/capacite/BandeTransverse.vue'
 import EchangesCapacite from '~/components/capacite/EchangesCapacite.vue'
 import LissageCapacite from '~/components/capacite/LissageCapacite.vue'
 import VerdictCapacite from '~/components/capacite/VerdictCapacite.vue'
-import { lireErreurApi } from '~/utils/actions'
 import { base64 } from '~/utils/base64'
 import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
 import { hypothesesVides, type AnalyseImportApi, type ApplicationImportApi, type CapaciteScenarioApi, type ExportCapaciteApi, type HypothesesApi, type LigneComparaisonApi, type ParametresCapaciteApi, type VueLissageApi, type VueTransverseApi } from '~/utils/capacite'
 import type { LigneScenarioApi } from '~/utils/scenarios'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Capacité (extension, L5-E01) : la capacité à faire en squads d'un scénario de portefeuille. Un onglet par sujet : paramétrage des
@@ -34,8 +35,7 @@ const scenario = ref(typeof route.query['scenario'] === 'string' ? route.query['
 const onglet = ref(typeof route.query['onglet'] === 'string' ? route.query['onglet'] : 'verdict')
 const donnees = ref<ParametresCapaciteApi | undefined>(undefined)
 const capacite = ref<CapaciteScenarioApi | undefined>(undefined)
-const erreur = ref('')
-const occupe = ref(false)
+const { erreur, dire, envoi: occupe, executer } = useEnvoi({ champ: '' })
 const hypotheses = ref<HypothesesApi>({})
 const comparaison = ref<readonly LigneComparaisonApi[]>([])
 const selection = ref<readonly string[]>([])
@@ -58,15 +58,6 @@ const onglets = computed(() => [
   { cle: 'echanges', libelle: t('capacite.onglet.echanges') },
   { cle: 'parametrage', libelle: t('capacite.onglet.parametrage') },
 ])
-
-const dire = (e: unknown): void => {
-  const err = lireErreurApi(e)
-  const detail = `erreur.detail.${err.detail ?? ''}`
-  const code = `erreur.${err.code}`
-  if (err.detail !== undefined && t(detail) !== detail) erreur.value = t(detail)
-  else if (t(code) === code) erreur.value = t('erreur.generique')
-  else erreur.value = t(code)
-}
 
 /** Lit la capacité du scénario ; avec des hypothèses, par la lecture « bac à sable » (POST, rien n'est écrit). La dernière réponse seule compte. */
 const chargerScenario = async (): Promise<void> => {
@@ -163,17 +154,10 @@ const portefeuille = computed(() => capacite.value?.portefeuille.code ?? '')
 
 const ecrire = async (commande: string, corps: Record<string, unknown>): Promise<void> => {
   if (occupe.value) return
-  occupe.value = true
-  erreur.value = ''
-  try {
+  if (!(await executer(async () => {
     await api.ecrire(`commandes/${commande}`, 'POST', corps)
     await chargerScenario()
-  } catch (e) {
-    dire(e)
-    await chargerScenario()
-  } finally {
-    occupe.value = false
-  }
+  }))) await chargerScenario()
 }
 const changerHypotheses = async (h: HypothesesApi): Promise<void> => {
   hypotheses.value = h
@@ -186,31 +170,19 @@ const ajouterSquad = (squad: { code: string; debut: string; fin: string; pretePa
 const retirerSquad = (code: string): Promise<void> => ecrire('retirerSquadScenario', { id: scenario.value, code })
 const proposerLisse = async (squads: number, tolerance: number): Promise<void> => {
   if (occupe.value) return
-  occupe.value = true
-  erreur.value = ''
-  try {
+  await executer(async () => {
     const r = await api.ecrire<{ scenario: { id: string }; horsTolerance: readonly string[] }>('commandes/proposerPlacementLisse', 'POST', { scenario: scenario.value, squads, tolerance })
     propose.value = { id: r.scenario.id, horsTolerance: r.horsTolerance }
     decision.value = null
     scenarios.value = await api.lire<LigneScenarioApi[]>('scenarios')
-  } catch (e) {
-    dire(e)
-  } finally {
-    occupe.value = false
-  }
+  })
 }
 const preparerDecision = async (id: string): Promise<void> => {
   if (occupe.value) return
-  occupe.value = true
-  erreur.value = ''
-  try {
+  await executer(async () => {
     const r = await api.ecrire<{ decision: { id: string }; mode: 'propose' | 'indisponible' }>('commandes/proposerDecisionLissage', 'POST', { scenario: id })
     decision.value = { id: r.decision.id, mode: r.mode }
-  } catch (e) {
-    dire(e)
-  } finally {
-    occupe.value = false
-  }
+  })
 }
 const surcharger = async (s: { initiative: string; equipe: string; pourcentage: number | null; jours: number | null; justification: string }): Promise<void> => {
   await ecrire('definirSurchargeTransverse', { id: s.initiative, equipe: s.equipe, pourcentage: s.pourcentage, jours: s.jours, justification: s.justification })
@@ -222,17 +194,11 @@ const retirerSurcharge = async (initiative: string, equipe: string): Promise<voi
 }
 const exporter = async (): Promise<void> => {
   if (occupe.value || portefeuille.value === '') return
-  occupe.value = true
-  erreur.value = ''
-  try {
+  await executer(async () => {
     const r = await api.ecrire<ExportCapaciteApi>('commandes/exporterCapacite', 'POST', { portefeuille: portefeuille.value, annee: capacite.value?.annee })
     declencherTelechargement(r.nom, r.type, octetsDepuisBase64(r.contenuBase64))
     exporte.value = { nom: r.nom, taille: r.taille }
-  } catch (e) {
-    dire(e)
-  } finally {
-    occupe.value = false
-  }
+  })
 }
 const deposer = async (fichier: File): Promise<void> => {
   if (occupe.value) return
@@ -253,20 +219,14 @@ const deposer = async (fichier: File): Promise<void> => {
 }
 const appliquer = async (ids: readonly string[]): Promise<void> => {
   if (occupe.value || fichierImport === null) return
-  occupe.value = true
-  erreur.value = ''
-  try {
+  await executer(async () => {
     resultatImport.value = await api.ecrire<ApplicationImportApi>('commandes/appliquerImportCapacite', 'POST', { ...fichierImport, retenus: ids })
     apercu.value = null
     fichierImport = null
     await chargerScenario()
     transverse.value = undefined
     lissage.value = undefined
-  } catch (e) {
-    dire(e)
-  } finally {
-    occupe.value = false
-  }
+  })
 }
 const abandonner = (): void => {
   apercu.value = null
@@ -312,13 +272,9 @@ const libelleScenario = (s: LigneScenarioApi): string =>
           >{{ libelleScenario(s) }}</option>
         </select>
       </label>
-      <p
-        v-if="erreur !== ''"
-        class="erreur"
-        role="alert"
-      >
-        {{ erreur }}
-      </p>
+      <MessageErreur
+        :message="erreur"
+      />
       <Onglets
         v-model="onglet"
         :onglets="onglets"
@@ -407,5 +363,5 @@ const libelleScenario = (s: LigneScenarioApi): string =>
 .intro { margin: 0; color: var(--texte-secondaire); }
 .choix { display: grid; gap: 0.3rem; max-width: 34rem; font-weight: 600; }
 .choix select { width: 100%; max-width: 34rem; font: inherit; padding: 0.4rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
-.erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); }
+.erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); color: inherit; }
 </style>

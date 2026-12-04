@@ -3,7 +3,8 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import FormulaireCommande from '~/components/socle/FormulaireCommande.vue'
-import { lireErreurApi, type ActionConfig } from '~/utils/actions'
+import { useEnvoi } from '~/composables/useEnvoi'
+import type { ActionConfig } from '~/utils/actions'
 import { configMotifStatut, motifRequisPourStatut } from '~/utils/decision'
 import PastilleEditable from './PastilleEditable.vue'
 
@@ -14,11 +15,10 @@ import PastilleEditable from './PastilleEditable.vue'
  */
 const props = defineProps<{ id: string; type: TypeObjet; statut: string; atteignables?: readonly string[] | undefined; empreinte?: string | null }>()
 const emit = defineEmits<{ change: [] }>()
-const { t, te } = useI18n()
+const { t } = useI18n()
 const { libelleStatut } = useI18nStatut()
 const api = useApi()
-const envoi = ref(false)
-const erreur = ref('')
+const { envoi, erreur, executer } = useEnvoi()
 const pastille = ref<InstanceType<typeof PastilleEditable> | null>(null)
 
 /** Transition qui défait ou retire une décision (ADR) : le statut ne change qu'avec un motif, demandé dans un dialogue. */
@@ -36,20 +36,9 @@ const motifDonne = (): void => {
 
 const choisir = async (vers: string): Promise<void> => {
   if (envoi.value) return
-  envoi.value = true
-  erreur.value = ''
-  try {
-    await api.ecrire('commandes/changerStatut', 'POST', { id: props.id, vers, ...(props.empreinte ? { empreinte: props.empreinte } : {}) })
-    pastille.value?.fermer()
-    emit('change')
-  } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-    pastille.value?.fermer()
-  } finally {
-    envoi.value = false
-  }
+  const ok = await executer(() => api.ecrire('commandes/changerStatut', 'POST', { id: props.id, vers, ...(props.empreinte ? { empreinte: props.empreinte } : {}) }))
+  pastille.value?.fermer()
+  if (ok) emit('change')
 }
 </script>
 

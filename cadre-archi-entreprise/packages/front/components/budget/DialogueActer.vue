@@ -9,7 +9,8 @@ import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { useFormatSnapshot } from '~/composables/useFormatSnapshot'
 import { anneeDeExercice, sensEcart, type ArbitrageBudgetaireApi, type PrevisualisationActeApi, type ResumeSnapshotApi } from '~/utils/budget'
-import { messageErreur } from '~/utils/erreurs'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Acter un snapshot en décision (maquette 32) : le type est imposé (arbitrage budgétaire), la séance se retrouve par recherche libre
@@ -23,15 +24,14 @@ const props = defineProps<{ snapshot: ResumeSnapshotApi; annee: number }>()
 const emit = defineEmits<{ fait: [decision: DecisionActee]; ferme: [] }>()
 type DecisionActee = { id: string; titre: string; arbitrageBudgetaire?: ArbitrageBudgetaireApi | null }
 
-const { t, te } = useI18n()
+const { t } = useI18n()
 const api = useApi()
 const { nom } = useFormatSnapshot()
 const { ecartBuild } = useFormatBudget()
 const base = useId()
 const seance = ref('')
 const titre = ref(t('budget.acter.titre_defaut', { nom: nom(props.snapshot) }))
-const message = ref('')
-const envoi = ref(false)
+const { envoi, erreur: message, dire, executer } = useEnvoi()
 const cree = ref<DecisionActee | undefined>(undefined)
 const complet = computed(() => seance.value !== '' && titre.value.trim() !== '')
 const apercu = ref<PrevisualisationActeApi | undefined>(undefined)
@@ -44,7 +44,7 @@ onMounted(async () => {
   try {
     apercu.value = await api.lire<PrevisualisationActeApi>(`budget/snapshots/${encodeURIComponent(props.snapshot.id)}/acte`)
   } catch (e) {
-    message.value = messageErreur(e, t, te)
+    dire(e)
   } finally {
     chargement.value = false
   }
@@ -52,16 +52,10 @@ onMounted(async () => {
 
 const acter = async (): Promise<void> => {
   if (envoi.value || !complet.value) return
-  envoi.value = true
-  message.value = ''
-  try {
+  await executer(async () => {
     cree.value = await api.ecrire<DecisionActee>('commandes/acterSnapshot', 'POST', { id: props.snapshot.id, seance: seance.value, titre: titre.value.trim() })
     emit('fait', cree.value)
-  } catch (e) {
-    message.value = messageErreur(e, t, te)
-  } finally {
-    envoi.value = false
-  }
+  })
 }
 </script>
 
@@ -167,13 +161,9 @@ const acter = async (): Promise<void> => {
         </dd>
       </dl>
     </template>
-    <p
-      v-if="message !== ''"
-      class="erreur"
-      role="alert"
-    >
-      {{ message }}
-    </p>
+    <MessageErreur
+      :message="message"
+    />
     <template #pied>
       <button
         type="button"
@@ -209,7 +199,7 @@ const acter = async (): Promise<void> => {
 .ecart--plus { color: color-mix(in srgb, var(--statut-conforme) 75%, var(--texte)); }
 .ecart--moins { color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); }
 .calc .eg { border-top: 1px solid var(--bordure); padding-top: 0.4rem; font-weight: 700; }
-.erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-weight: 600; }
+.erreur { margin: 0; font-weight: 600; }
 .btn { font: inherit; font-weight: 600; font-size: 0.85rem; padding: 0.4rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; white-space: nowrap; }
 .btn.primaire { background: var(--couleur-accent); border-color: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }

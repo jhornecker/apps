@@ -3,7 +3,8 @@ import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PastilleChamp from '~/components/fiches/PastilleChamp.vue'
 import type { TypeObjet } from '~/composables/useI18nStatut'
-import { lireErreurApi } from '~/utils/actions'
+import { useEnvoi } from '~/composables/useEnvoi'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { CHAMPS_EDITION, commandeEdition, construireModification, racineDe } from '~/utils/edition'
 import type { ObjetApi } from '~/utils/fiches/types'
 
@@ -24,15 +25,14 @@ const props = defineProps<{
   valeur: string | number | null | undefined
 }>()
 const emit = defineEmits<{ change: [] }>()
-const { t, te } = useI18n()
+const { t } = useI18n()
 const api = useApi()
 const descripteur = computed(() => CHAMPS_EDITION[props.type].find((c) => c.cle === props.cle && props.modifiable.includes(racineDe(c))))
 const genre = computed(() => descripteur.value?.kind)
 const enLigne = computed(() => genre.value === 'texte' || genre.value === 'nombre' || genre.value === 'date')
 const edition = ref(false)
 const saisie = ref('')
-const erreur = ref('')
-const envoi = ref(false)
+const { envoi, erreur, executer } = useEnvoi()
 const champ = ref<HTMLInputElement | null>(null)
 const bouton = ref<HTMLButtonElement | null>(null)
 
@@ -61,17 +61,9 @@ const enregistrer = async (): Promise<void> => {
     await fermer()
     return
   }
-  envoi.value = true
-  try {
-    await api.ecrire(`commandes/${commandeEdition(props.type).commande}`, 'POST', corps)
+  if (await executer(() => api.ecrire(`commandes/${commandeEdition(props.type).commande}`, 'POST', corps))) {
     edition.value = false
     emit('change')
-  } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-  } finally {
-    envoi.value = false
   }
 }
 const clavier = (e: KeyboardEvent): void => {
@@ -124,11 +116,10 @@ const clavier = (e: KeyboardEvent): void => {
     >
       {{ libelle === '' ? t('socle.cellule.vide') : libelle }}
     </button>
-    <span
-      v-if="erreur"
-      class="erreur"
-      role="alert"
-    >{{ erreur }}</span>
+    <MessageErreur
+      :message="erreur"
+      balise="span"
+    />
   </span>
   <span v-else>{{ libelle }}</span>
 </template>
@@ -138,5 +129,5 @@ const clavier = (e: KeyboardEvent): void => {
 .valeur { font: inherit; color: inherit; text-align: left; padding: 0.1rem 0.3rem; margin: 0 -0.3rem; border: 1px dashed transparent; border-radius: var(--rayon-petit); background: none; cursor: text; }
 .valeur:hover, .valeur:focus-visible { border-color: var(--bordure); background: var(--surface-douce); outline: none; }
 input { font: inherit; width: 100%; min-width: 7rem; padding: 0.2rem 0.4rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-.erreur { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.8125rem; }
+.erreur { font-size: 0.8125rem; }
 </style>

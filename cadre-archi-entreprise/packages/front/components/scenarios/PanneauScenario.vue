@@ -2,11 +2,12 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Pill from '~/components/socle/Pill.vue'
-import { lireErreurApi } from '~/utils/actions'
 import {
   couleurStatutScenario, statutsScenarioAtteignables, trimestreCourant, trimestresProposes, type PlacementApi, type VueScenarioApi,
 } from '~/utils/scenarios'
 import FormulaireScenario from './FormulaireScenario.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * Un scénario : placements des lots (début et durée en trimestres), bac des lots à placer, alertes calculées par le serveur,
@@ -15,13 +16,13 @@ import FormulaireScenario from './FormulaireScenario.vue'
  */
 const props = defineProps<{ id: string; depart?: { annee: number; trimestre: number } | undefined }>()
 const emit = defineEmits<{ change: [] }>()
-const { t, te } = useI18n()
+const { t } = useI18n()
 const api = useApi()
 const session = useSession()
 
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const vue = ref<VueScenarioApi | undefined>(undefined)
-const erreur = ref('')
+const { erreur, dire } = useEnvoi()
 const info = ref('')
 const occupe = ref(false)
 const duplication = ref(false)
@@ -43,11 +44,6 @@ watch(() => props.id, () => { etat.value = 'chargement'; duplication.value = fal
 const trimestres = computed(() => trimestresProposes(props.depart ?? trimestreCourant(), 12, vue.value?.lignes.map((l) => l.debut) ?? []))
 const saisie = (cle: string): { debut: string; duree: number } => (saisies.value[cle] ??= { debut: trimestres.value[0] ?? '', duree: 1 })
 
-const dire = (e: unknown): void => {
-  const err = lireErreurApi(e)
-  const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-  erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-}
 const ecrire = async (commande: string, corps: Record<string, unknown>): Promise<boolean> => {
   if (occupe.value) return false
   occupe.value = true
@@ -154,13 +150,10 @@ const alertesDuLot = (lot: string): readonly string[] => vue.value?.alertes.filt
       >
         {{ t('scenarios.panneau.lecture_seule') }}
       </p>
-      <p
-        v-if="erreur"
-        class="alerte"
-        role="alert"
-      >
-        {{ erreur }}
-      </p>
+      <MessageErreur
+        :message="erreur"
+        classe="alerte"
+      />
       <FormulaireScenario
         v-if="duplication"
         :portefeuille="vue.scenario.portefeuille"

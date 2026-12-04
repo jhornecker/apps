@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type StyleV
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi } from '~/utils/actions'
 import { positionnerPopup, type AdherenceApi, type MatriceAdherencesApi, type PositionPopup } from '~/utils/adherences'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * Popup d'une paire d'initiatives (ligne = `a`, colonne = `b`), ancrée sur la case cliquée (maquettes 16 et 15), sans voile.
@@ -428,13 +429,9 @@ onBeforeUnmount(() => {
       >
         {{ info }}
       </p>
-      <p
-        v-if="erreur"
-        role="alert"
-        class="erreur"
-      >
-        {{ erreur }}
-      </p>
+      <MessageErreur
+        :message="erreur"
+      />
     </div>
   </section>
 </template>

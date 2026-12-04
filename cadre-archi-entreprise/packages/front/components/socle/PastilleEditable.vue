@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import type { CouleurStatut } from '~/utils/statuts'
 
@@ -98,11 +99,10 @@ const choisir = (valeur: string): void => emit('choisi', valeur)
         />
       </button>
     </div>
-    <span
-      v-if="erreur"
-      class="erreur"
-      role="alert"
-    >{{ erreur }}</span>
+    <MessageErreur
+      :message="erreur"
+      balise="span"
+    />
   </span>
 </template>
 
@@ -118,5 +118,5 @@ const choisir = (valeur: string): void => emit('choisi', valeur)
 }
 .menu button { width: 100%; padding: 0.3rem 0.5rem; border: 0; border-radius: var(--rayon-petit); background: none; text-align: left; cursor: pointer; font: inherit; }
 .menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--surface-douce); outline: none; }
-.erreur { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.8125rem; }
+.erreur { font-size: 0.8125rem; }
 </style>

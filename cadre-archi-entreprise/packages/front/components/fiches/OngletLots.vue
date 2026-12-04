@@ -7,9 +7,10 @@ import AjoutDependanceRapide from './AjoutDependanceRapide.vue'
 import CarteLot from './CarteLot.vue'
 import FormulaireLot from './FormulaireLot.vue'
 import PopupLot from './PopupLot.vue'
-import { lireErreurApi } from '~/utils/actions'
 import type { DependancesInitiativeApi } from '~/utils/dependances'
 import { alertesAffichees, couleurAlerte, couleurEtat, livrablesDe, pourcentage, type LotInitApi, type LotsInitiativeApi } from '~/utils/lots'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Onglet « Lots » de la fiche d'une initiative : consolidation calculée par le serveur (période, avancement, état d'exécution, pire
@@ -26,8 +27,7 @@ const formulaire = ref<{ lot?: LotInitApi } | undefined>(undefined)
 const popup = ref<{ genre: 'livrables' | 'alertes'; lot?: LotInitApi } | undefined>(undefined)
 const ajoutRapide = ref<{ lot: string; sens: 'depend_de' | 'requis_par' } | undefined>(undefined)
 const liensEntrants = ref<DependancesInitiativeApi | undefined>(undefined)
-const erreur = ref('')
-const occupe = ref(false)
+const { erreur, envoi: occupe, executer } = useEnvoi()
 
 const charger = async (): Promise<void> => {
   try {
@@ -51,18 +51,10 @@ const periodeTexte = (p: { debut: string; fin: string } | null): string => (p ==
 
 const ecrire = async (commande: string, corps: Record<string, unknown>): Promise<void> => {
   if (occupe.value) return
-  occupe.value = true
-  erreur.value = ''
-  try {
+  await executer(async () => {
     await api.ecrire(`commandes/${commande}`, 'POST', corps)
     await charger()
-  } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-  } finally {
-    occupe.value = false
-  }
+  })
 }
 const changerStatut = (lot: LotInitApi, vers: string): Promise<void> => ecrire('changerStatutLot', { lot: lot.id, vers })
 const supprimer = async (lot: LotInitApi): Promise<void> => {
@@ -169,13 +161,9 @@ const ajoutFait = async (): Promise<void> => {
           @click="formulaire = {}"
         />
       </template>
-      <p
-        v-if="erreur"
-        class="erreur"
-        role="alert"
-      >
-        {{ erreur }}
-      </p>
+      <MessageErreur
+        :message="erreur"
+      />
       <p
         v-if="donnees.lots.length === 0"
         class="vide"
@@ -296,7 +284,6 @@ dt { color: var(--texte-secondaire); }
 dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 progress { width: 8rem; accent-color: var(--couleur-accent); }
 .note, .vide { margin: 0.75rem 0 0; color: var(--texte-secondaire); }
-.erreur { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 .frise-cartes { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.75rem; }
 .decouper { display: grid; place-items: center; min-height: 6rem; border: 2px dashed var(--bordure); border-radius: var(--rayon); }
 .decouper button, .synthese { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; }

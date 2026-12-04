@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { lireErreurApi } from '~/utils/actions'
 import { PARAMETRAGE_VIDE, type ParametrageApi, type PortefeuilleApi } from '~/utils/parametrage'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Portefeuilles (L4-E01-F01) : liste du paramétrage et création d'un portefeuille (architecte). Le serveur valide (code neutre,
@@ -20,8 +20,7 @@ const libelle = ref('')
 const proprietaire = ref('')
 const instance = ref('')
 const plafond = ref('')
-const envoi = ref(false)
-const erreur = ref('')
+const { envoi, erreur, executer } = useEnvoi()
 const confirmation = ref('')
 
 const charger = async (): Promise<void> => {
@@ -49,21 +48,14 @@ const creer = async (): Promise<void> => {
     erreur.value = t('erreur.validation', { champ: 'plafondP1' })
     return
   }
-  envoi.value = true
-  try {
+  await executer(async () => {
     const cree = await api.ecrire<PortefeuilleApi>('commandes/creerPortefeuille', 'POST', {
       code: code.value.trim(), libelle: libelle.value.trim(), proprietaire: texte(proprietaire.value), instance: texte(instance.value), plafondP1: borne === null ? null : Number(borne),
     })
     confirmation.value = t('portefeuilles.page.cree', { libelle: cree.libelle })
     code.value = libelle.value = proprietaire.value = instance.value = plafond.value = ''
     await charger()
-  } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-  } finally {
-    envoi.value = false
-  }
+  })
 }
 
 onMounted(charger)

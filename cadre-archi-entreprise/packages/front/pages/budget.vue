@@ -13,9 +13,10 @@ import EtatVide from '~/components/socle/EtatVide.vue'
 import Onglets from '~/components/socle/Onglets.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { actionPrendreSnapshot, corpsSaisie, type ListeSnapshotsApi, type LectureExerciceApi, type ResumeExerciceApi } from '~/utils/budget'
-import { messageErreur } from '~/utils/erreurs'
 import { useModeEdition } from '~/composables/useModeEdition'
 import { useFormatSnapshot } from '~/composables/useFormatSnapshot'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Budget (extension Budget, UX-E04) : l'exercice (Paramètres), ses snapshots et l'historique de la campagne. Tout chiffre vient du serveur (`GET /budget/exercices/:id`) ;
@@ -23,7 +24,7 @@ import { useFormatSnapshot } from '~/composables/useFormatSnapshot'
  * Le compteur « N modifications depuis le dernier snapshot » vient de la liste des snapshots (serveur). Sans l'extension, la page
  * n'existe pas : elle renvoie au Flash.
  */
-const { t, te, d } = useI18n()
+const { t, d } = useI18n()
 const api = useApi()
 const route = useRoute()
 const { active, charger: chargerExtensions } = useExtensions()
@@ -35,7 +36,7 @@ const exercices = ref<readonly ResumeExerciceApi[]>([])
 const courant = ref(typeof route.query['exercice'] === 'string' ? route.query['exercice'] : '')
 const lecture = ref<LectureExerciceApi | undefined>(undefined)
 const onglet = ref('parametres')
-const message = ref('')
+const { erreur: message, dire } = useEnvoi()
 const occupe = ref(false)
 
 const snapshots = ref<ListeSnapshotsApi | undefined>(undefined)
@@ -56,10 +57,6 @@ const dernierInstant = computed(() => snapshots.value?.snapshots.find((x) => x.i
 const nomParDefaut = computed(() => t('budget.snapshot.nom_defaut', { date: d(new Date(), 'jourMois') }))
 /** Exercice ouvert et rôle permettant la saisie : annoncé par le serveur, rien n'est recalculé ici. Le mode édition (masque) est appliqué par `ParametresExercice`. */
 const modifiable = computed(() => lecture.value?.modifiable === true)
-
-const dire = (e: unknown): void => {
-  message.value = messageErreur(e, t, te)
-}
 
 const chargerExercice = async (): Promise<void> => {
   if (courant.value === '') return
@@ -197,13 +194,9 @@ const information = ref('')
           </select>
         </label>
       </header>
-      <p
-        v-if="message !== ''"
-        class="erreur"
-        role="alert"
-      >
-        {{ message }}
-      </p>
+      <MessageErreur
+        :message="message"
+      />
       <p
         v-if="information !== ''"
         class="info"
@@ -267,5 +260,5 @@ h2 { margin: 0; font-size: 1.45rem; display: flex; align-items: center; gap: 0.7
 .intro { margin: 0.2rem 0 0; color: var(--texte-secondaire); max-width: 44rem; }
 .choix { display: grid; gap: 0.3rem; font-weight: 600; }
 .info { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-conforme); }
-.erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); }
+.erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); color: inherit; }
 </style>

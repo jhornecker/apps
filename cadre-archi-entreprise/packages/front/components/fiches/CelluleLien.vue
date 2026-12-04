@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PastilleEditable from '~/components/socle/PastilleEditable.vue'
-import { lireErreurApi } from '~/utils/actions'
+import { useEnvoi } from '~/composables/useEnvoi'
 import type { LienApi } from '~/utils/fiches/types'
 import { corpsMiseAJourLien, optionsAttributLien } from '~/utils/liens'
 
@@ -14,8 +14,7 @@ const props = defineProps<{ idObjet: string; lien: LienApi; attribut: string; li
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
 const api = useApi()
-const envoi = ref(false)
-const erreur = ref('')
+const { envoi, erreur, executer } = useEnvoi()
 const pastille = ref<InstanceType<typeof PastilleEditable> | null>(null)
 const choix = optionsAttributLien(props.lien.type, props.attribut)
 const libelleDe = (v: string): string => {
@@ -27,20 +26,9 @@ const options = (choix?.options ?? []).map((o) => ({ valeur: o, libelle: libelle
 
 const choisir = async (valeur: string): Promise<void> => {
   if (envoi.value) return
-  envoi.value = true
-  erreur.value = ''
-  try {
-    await api.ecrire('commandes/gererLien', 'POST', corpsMiseAJourLien(props.idObjet, props.lien, props.attribut, valeur))
-    pastille.value?.fermer()
-    emit('change')
-  } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-    pastille.value?.fermer()
-  } finally {
-    envoi.value = false
-  }
+  const ok = await executer(() => api.ecrire('commandes/gererLien', 'POST', corpsMiseAJourLien(props.idObjet, props.lien, props.attribut, valeur)))
+  pastille.value?.fermer()
+  if (ok) emit('change')
 }
 </script>
 

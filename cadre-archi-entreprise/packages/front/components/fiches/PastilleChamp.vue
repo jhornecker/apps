@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { lireErreurApi } from '~/utils/actions'
+import { useEnvoi } from '~/composables/useEnvoi'
 import { pastilleModifiable } from '~/utils/edition'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import type { ObjetApi } from '~/utils/fiches/types'
@@ -16,8 +16,7 @@ const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
 const { aRole } = useSession()
 const api = useApi()
-const envoi = ref(false)
-const erreur = ref('')
+const { envoi, erreur, executer } = useEnvoi()
 const pastille = ref<InstanceType<typeof PastilleEditable> | null>(null)
 
 const modifiable = computed(() => pastilleModifiable(props.type, props.cle, props.modifiable, aRole('architecte')))
@@ -30,21 +29,10 @@ const options = computed(() => (modifiable.value?.options ?? []).map((o) => ({ v
 const choisir = async (valeur: string): Promise<void> => {
   const m = modifiable.value
   if (m === undefined || envoi.value) return
-  envoi.value = true
-  erreur.value = ''
-  try {
-    const { commande, corps } = m.ecrire(props.objet, valeur, props.empreinte ?? null)
-    await api.ecrire(`commandes/${commande}`, 'POST', corps)
-    pastille.value?.fermer()
-    emit('change')
-  } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-    pastille.value?.fermer()
-  } finally {
-    envoi.value = false
-  }
+  const { commande, corps } = m.ecrire(props.objet, valeur, props.empreinte ?? null)
+  const ok = await executer(() => api.ecrire(`commandes/${commande}`, 'POST', corps))
+  pastille.value?.fermer()
+  if (ok) emit('change')
 }
 </script>
 

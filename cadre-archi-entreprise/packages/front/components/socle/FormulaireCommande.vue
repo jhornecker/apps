@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { champVisible, construireCorps, lireErreurApi, type ActionConfig, type ChampForm, type Saisie } from '~/utils/actions'
 import ReferenceRecherche from './ReferenceRecherche.vue'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * Formulaire d'une commande décrite par configuration, dans un dialogue natif (focus piégé, Échap). Il fabrique le
@@ -182,13 +183,9 @@ const valider = async (): Promise<void> => {
           {{ erreursChamp[c.cle] }}
         </p>
       </div>
-      <p
-        v-if="message"
-        class="erreur"
-        role="alert"
-      >
-        {{ message }}
-      </p>
+      <MessageErreur
+        :message="message"
+      />
       <div class="boutons">
         <button
           type="button"

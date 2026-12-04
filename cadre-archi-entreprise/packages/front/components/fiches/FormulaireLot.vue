@@ -2,8 +2,9 @@
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
-import { lireErreurApi } from '~/utils/actions'
 import type { LienLotApi, LotInitApi } from '~/utils/lots'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Création ou modification d'un lot : titre, livrables, dépendances (vers une initiative entière ou l'un de ses lots) et applications
@@ -29,8 +30,7 @@ const croissance = computed(() => {
   return manque > 0 ? props.dureeInitiative + manque : null
 })
 const prendreLeReste = (): void => { duree.value = String(propre.value + (props.reste ?? 0)) }
-const erreur = ref('')
-const envoi = ref(false)
+const { envoi, erreur, executer } = useEnvoi()
 
 // Nouvelle dépendance
 const initiativeCible = ref('')
@@ -84,19 +84,12 @@ const enregistrer = async (): Promise<void> => {
     erreur.value = t('erreur.validation', { champ: 'dureeTrimestres' })
     return
   }
-  envoi.value = true
-  try {
+  await executer(async () => {
     const commun = { titre: titre.value.trim(), livrables: livrables.value.trim() === '' ? null : livrables.value.trim(), dureeTrimestres: borne === '' ? null : Number(borne), liens: liens.value }
     if (props.lot === undefined) await api.ecrire('commandes/ajouterLot', 'POST', { initiative: props.initiative, ...commun })
     else await api.ecrire('commandes/modifierLot', 'POST', { lot: props.lot.id, ...commun })
     emit('fait')
-  } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-  } finally {
-    envoi.value = false
-  }
+  })
 }
 </script>
 
@@ -287,13 +280,9 @@ const enregistrer = async (): Promise<void> => {
       </template>
     </fieldset>
 
-    <p
-      v-if="erreur"
-      class="erreur"
-      role="alert"
-    >
-      {{ erreur }}
-    </p>
+    <MessageErreur
+      :message="erreur"
+    />
     <div class="actions">
       <button
         type="submit"
@@ -325,5 +314,5 @@ button.secondaire, .liens button { background: var(--surface); color: var(--coul
 button:disabled { opacity: 0.6; cursor: default; }
 .avertissement { margin: 0; color: color-mix(in srgb, var(--statut-attente) 70%, var(--texte)); }
 .reste { justify-self: start; }
-.erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
+.erreur { margin: 0; }
 </style>

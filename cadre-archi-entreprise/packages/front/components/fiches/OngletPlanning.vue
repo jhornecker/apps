@@ -5,7 +5,6 @@ import GrilleTemps from '~/components/planification/GrilleTemps.vue'
 import FormulaireDependance from '~/components/dependances/FormulaireDependance.vue'
 import Pill from '~/components/socle/Pill.vue'
 import FormulaireLot from './FormulaireLot.vue'
-import { lireErreurApi } from '~/utils/actions'
 import { couleurNiveauDependance, type DependanceApi, type DependancesInitiativeApi } from '~/utils/dependances'
 import type { LotsInitiativeApi } from '~/utils/lots'
 import { cheminCoude, indexTrimestre, partiesTrimestre, placeDansFenetre } from '~/utils/planification'
@@ -13,6 +12,8 @@ import {
   anneesDisponibles, departPlanning, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetreDepuisAnnee, fenetrePlanning, lignesExternes,
   sequenceLots, trimestreDepuisIndex,
 } from '~/utils/planning-initiative'
+import { useEnvoi } from '~/composables/useEnvoi'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * Onglet « Planning » d'une initiative : les lots se succèdent dans l'ordre (durée en trimestres, à partir de la date souhaitée), les autres
@@ -39,7 +40,7 @@ const modifierLot = ref<string | undefined>(undefined)
 const titre = ref('')
 const duree = ref('1')
 const dureeChoisi = ref('')
-const erreur = ref('')
+const { erreur, dire } = useEnvoi()
 const occupe = ref(false)
 const grille = ref<InstanceType<typeof GrilleTemps> | null>(null)
 
@@ -194,11 +195,6 @@ const choisir = (id: string): void => {
   erreur.value = ''
 }
 
-const dire = (e: unknown): void => {
-  const err = lireErreurApi(e)
-  const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-  erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-}
 const dureeValide = (v: string): number | null => (/^\d{1,2}$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 40 ? Number(v) : null)
 const executer = async (action: () => Promise<unknown>): Promise<boolean> => {
   if (occupe.value) return false
@@ -419,13 +415,10 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
     v-else
     class="planning"
   >
-    <p
-      v-if="erreur"
-      class="alerte"
-      role="alert"
-    >
-      {{ erreur }}
-    </p>
+    <MessageErreur
+      :message="erreur"
+      classe="alerte"
+    />
 
     <Carte :titre="t('planning.titre')">
       <template #action>
@@ -943,5 +936,5 @@ const libelleLot = (id: string): string => lots.value?.lots.find((l) => l.id ===
 .liens path.orange { stroke: var(--statut-attente); }
 .note { margin: 0.6rem 0 0; color: var(--texte-secondaire); font-size: 0.875rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.alerte { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
+.alerte { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: inherit; background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
 </style>

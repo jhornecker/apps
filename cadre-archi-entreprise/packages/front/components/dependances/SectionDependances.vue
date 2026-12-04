@@ -8,6 +8,7 @@ import FormulaireDependance from './FormulaireDependance.vue'
 import LigneDependance from './LigneDependance.vue'
 import { lireErreurApi } from '~/utils/actions'
 import type { DependanceApi, DependancesInitiativeApi } from '~/utils/dependances'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * « Dépend de » et « requis par » d'une initiative et de chacun de ses lots (fiche et onglet Lots). Tout est calculé par le serveur sur la
@@ -94,13 +95,9 @@ const confirmer = async (d: DependanceApi): Promise<void> => {
       @fait="fait"
       @annule="formulaire = false"
     />
-    <p
-      v-if="erreur"
-      role="alert"
-      class="erreur"
-    >
-      {{ erreur }}
-    </p>
+    <MessageErreur
+      :message="erreur"
+    />
     <EtatVide
       v-if="vide"
       :titre="t('dependances.vide')"
@@ -165,5 +162,5 @@ h3, h4 { margin: 0; }
 h4 { font-size: 0.85rem; color: var(--texte-secondaire); text-transform: uppercase; letter-spacing: 0.03em; }
 .liste { list-style: none; margin: 0; padding: 0; }
 .aucune { margin: 0; color: var(--texte-secondaire); font-size: 0.85rem; }
-.erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
+.erreur { margin: 0; }
 </style>
