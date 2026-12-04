@@ -5,7 +5,7 @@ Les maquettes validées de la matrice des adhérences (17, 15) et de la popup (1
 **Branche** : `epic/UX-E05-refonte-adherences`, dérivée de `develop-cadre` ; développée **après** le lot L2 d'UX-E04 (un chantier à la fois)  
 **Maquettes qui font foi** : `docs/maquettes/refonte/17_matrice_slide.html` (référence), `15_adherences_proposition.html` (en cas de silence de 17), `16_adherence_popup.html`  
 **Remplace** : les critères non tenus d'UX-E01-F05 et F06 (rouverts ici, pas réécrits là-bas)  
-**État** : à faire (backlog validé le 4 décembre 2026)
+**État** : réalisée (F01 à F03, lots L1 et L2), en attente de validation du porteur avant fusion dans `develop-cadre`
 
 ## Écart constaté (comparaison du 4 décembre 2026)
 

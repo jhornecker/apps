@@ -4,8 +4,9 @@ import { CODES_ALERTE_CAPACITE, CODES_ALERTE_TRANSVERSE, NIVEAUX_OCCUPATION, Equ
 import { z } from 'zod'
 
 /**
- * Schémas de sortie des requêtes. Chacun est lié au type du use case par `satisfies z.ZodType<…>` : si le type
- * change, la compilation échoue ici plutôt que le client ne reçoive une forme inattendue.
+ * Schémas de sortie des requêtes. Une partie est liée au type du use case par `satisfies z.ZodType<…>` : si le type
+ * change, la compilation échoue ici. Les autres (dont `sorties-budget.ts` et les schémas en ligne de `routes.ts`) ne le
+ * sont pas encore : un écart s'y voit à l'exécution (`sortie_invalide`, 500), pas à la compilation. À généraliser.
  */
 const Resume = z.object({ id: ObjetId, type: TypeObjet, titre: z.string(), statut: z.string() }) satisfies z.ZodType<ResumeObjet>
 
