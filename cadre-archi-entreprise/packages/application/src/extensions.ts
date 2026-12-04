@@ -1,4 +1,4 @@
-import { CHAMPS_CAPACITE, CLES_BUDGET_INITIATIVE, err, EXTENSIONS_PAR_DEFAUT, ok, typesDecisionDisponibles, typesInstanceDisponibles, type Extension, type Result, type TypeDecision, type TypeInstance } from '@cadre/domaine'
+import { CHAMPS_CAPACITE, CLES_BUDGET_INITIATIVE, err, EXTENSIONS_PAR_DEFAUT, ok, typesDecisionDisponibles, typesInstanceDisponibles, type Extension, type Initiative, type Result, type TypeDecision, type TypeInstance } from '@cadre/domaine'
 
 /** Extensions actives, portées par les dépendances (défaut : `architecture`, voir l'ADR projet « ID, statuts et séances »). */
 export type DepsExtensions = { readonly extensions?: readonly Extension[] | undefined }
@@ -34,3 +34,6 @@ export const exigerBudget = (deps: DepsExtensions): Result<true, { readonly code
 /** Champs modifiables d'un objet, sans ceux de l'extension Budget quand elle est inactive. */
 export const champsSansBudgetInactive = (deps: DepsExtensions, champs: readonly string[]): readonly string[] =>
   budgetActif(deps) ? champs : champs.filter((c) => !(CLES_BUDGET_INITIATIVE as readonly string[]).includes(c))
+
+/** Initiative sans aucune valeur budget (extension Budget inactive : aucune trace). Les clés reprennent leur valeur vide. */
+export const initiativeSansBudget = (i: Initiative): Initiative => ({ ...i, sousEnveloppes: [], coutTotalAlloue: null, run: null, demarrage: null, etalement: null, statutBudget: null, transversesPct: {} })

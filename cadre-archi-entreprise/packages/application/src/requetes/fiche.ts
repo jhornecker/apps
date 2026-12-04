@@ -3,7 +3,7 @@ import type { ErreurCommande } from '../commandes/commun.ts'
 import { empreinteObjet } from '../commandes/empreinte.ts'
 import { avecStatutsAtteignables, statutsAtteignablesPour, type ResumeModifiable } from '../commandes/changer-statut.ts'
 import { liensGerablesPour } from '../commandes/gerer-lien.ts'
-import { champsSansCapaciteInactive } from '../extensions.ts'
+import { budgetActif, champsSansBudgetInactive, champsSansCapaciteInactive, initiativeSansBudget } from '../extensions.ts'
 import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { resume, tous, type DepsRequete } from './commun.ts'
@@ -59,6 +59,8 @@ export const lireFiche =
     if (!acces.ok) return acces
     const objet = await deps.index.lire(entree.id)
     if (objet === undefined) return err({ code: 'objet_introuvable', id: entree.id })
+    // Extension Budget inactive : l'exercice n'existe pas et l'initiative ne porte aucune clé budget (aucune trace).
+    if (objet.type === 'exercice' && !budgetActif(deps)) return err({ code: 'objet_introuvable', id: entree.id })
     const sortants = []
     for (const lien of objet.liens) {
       const visee = objetCible(lien)
@@ -71,5 +73,7 @@ export const lireFiche =
       if (source !== undefined) entrants.push({ source: avecStatutsAtteignables(resume(source), acces.valeur), lien: e.lien })
     }
     const hierarchie = objet.type === 'capacite' ? await hierarchieDe(deps, objet) : null
-    return ok({ objet, sortants, entrants, modifiable: champsSansCapaciteInactive(deps, champsModifiablesPour(objet, acces.valeur)), liensGerables: liensGerablesPour(objet, acces.valeur), statutsAtteignables: statutsAtteignablesPour(objet, acces.valeur), hierarchie, empreinte: empreinteObjet(objet) })
+    const empreinte = empreinteObjet(objet)
+    const visible = objet.type === 'initiative' && !budgetActif(deps) ? initiativeSansBudget(objet) : objet
+    return ok({ objet: visible, sortants, entrants, modifiable: champsSansBudgetInactive(deps, champsSansCapaciteInactive(deps, champsModifiablesPour(objet, acces.valeur))), liensGerables: liensGerablesPour(objet, acces.valeur), statutsAtteignables: statutsAtteignablesPour(objet, acces.valeur), hierarchie, empreinte })
   }

@@ -105,6 +105,21 @@ export const PERMISSIONS = {
   lireCapacitaireRoadmap: TOUS,
   definirSurchargeTransverse: ARCHITECTE_PORTEUR,
   retirerSurchargeTransverse: ARCHITECTE_PORTEUR,
+  // Extension Budget (UX-E04) : lecture ouverte à tout rôle reconnu ; l'architecte et le décideur posent le cadre de l'exercice et le statut budget ;
+  // l'architecte et le porteur (sur ses initiatives) chiffrent, datent et surchargent les transverses (« tout le monde peut tout » pour l'instant : décision de l'epic, F01 V1-11)
+  listerExercices: TOUS,
+  lireExercice: TOUS,
+  creerExercice: ARCHITECTE_DECIDEUR,
+  definirParametresExercice: ARCHITECTE_DECIDEUR,
+  definirParametresPortefeuilleExercice: ARCHITECTE_DECIDEUR,
+  definirFonctionTransverse: ARCHITECTE_DECIDEUR,
+  lireMontantsInitiative: TOUS,
+  listerMontantsExercice: TOUS,
+  definirSousEnveloppes: ARCHITECTE_PORTEUR,
+  definirRunInitiative: ARCHITECTE_PORTEUR,
+  definirDemarrage: ARCHITECTE_PORTEUR,
+  definirTransversesInitiative: ARCHITECTE_PORTEUR,
+  definirStatutBudget: ARCHITECTE_DECIDEUR,
   // Export et import xlsx de la campagne budgétaire (L5-E01-F05) : l'export est une lecture ; l'import (aperçu des écarts puis application) est réservé à l'architecte
   exporterCapacite: TOUS,
   previsualiserImportCapacite: ARCHITECTE,

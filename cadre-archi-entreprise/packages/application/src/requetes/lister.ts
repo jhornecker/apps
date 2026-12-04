@@ -1,6 +1,6 @@
 import { err, ok, type EnjId, type Objet, type Result, type TypeObjet } from '@cadre/domaine'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
-import { champsSansCapaciteInactive } from '../extensions.ts'
+import { champsSansBudgetInactive, champsSansCapaciteInactive } from '../extensions.ts'
 import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
 import { avecStatutsAtteignables, type ResumeModifiable } from '../commandes/changer-statut.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -74,7 +74,7 @@ export const listerObjets =
       if (retenus !== undefined && !retenus.has(o.id)) continue
       const extrait = extraire(o)
       if (Object.entries(entree.filtres ?? {}).some(([cle, valeur]) => extrait[cle] === null || String(extrait[cle]) !== valeur)) continue
-      lignes.push({ ...avecStatutsAtteignables(resume(o), acces.valeur), modifiable: champsSansCapaciteInactive(deps, champsModifiablesPour(o, acces.valeur)), extrait })
+      lignes.push({ ...avecStatutsAtteignables(resume(o), acces.valeur), modifiable: champsSansBudgetInactive(deps, champsSansCapaciteInactive(deps, champsModifiablesPour(o, acces.valeur))), extrait })
     }
     return ok(lignes)
   }

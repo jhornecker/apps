@@ -1,0 +1,123 @@
+import {
+  agregatsCapexOpex, comparerIds, contexteMontants, err, ExerciceId, montantsInitiative, ok,
+  type AgregatsCapexOpex, type CodeParametre, type IniId, type CompositionMontants, type Exercice, type Initiative, type MontantsInitiative, type Result, type TrimestreMontants,
+} from '@cadre/domaine'
+import type { ErreurCommande } from '../commandes/commun.ts'
+import { empreinteObjet } from '../commandes/empreinte.ts'
+import { capaciteActive, exigerBudget } from '../extensions.ts'
+import { autoriser } from '../securite/autoriser.ts'
+import { tousVisibles, type DepsRequete } from './commun.ts'
+
+// Montants d'une initiative sur un exercice (UX-E04-F02) : lectures calculées par le domaine (`montantsInitiative`), jamais stockées.
+// Les montants en euros sont arrondis à l'euro **en sortie** seulement ; les j/h et les ETP gardent leurs décimales. Les ETP sont retirés
+// quand l'extension Capacité est inactive (F01 V1-8).
+
+export type TrimestreSortie = Omit<TrimestreMontants, 'chargeInterneEtp' | 'transverses'> & {
+  readonly chargeInterneEtp?: number
+  readonly transverses: readonly { readonly code: string; readonly jh: number; readonly etp?: number }[]
+}
+export type MontantsInitiativeSortie = Omit<MontantsInitiative, 'trimestresExercice'> & { readonly trimestresExercice: readonly TrimestreSortie[] }
+
+const r = Math.round
+const composition = (c: CompositionMontants): CompositionMontants => ({
+  interne: r(c.interne), externe: r(c.externe), accompagnement: r(c.accompagnement), capex: r(c.capex), opex: r(c.opex), chargeInterneEuros: r(c.chargeInterneEuros),
+})
+
+/** Arrondit les euros et retire les ETP si besoin. */
+export const sortieMontants = (m: MontantsInitiative, avecEtp: boolean): MontantsInitiativeSortie => ({
+  ...m,
+  coutSaisi: r(m.coutSaisi),
+  accompagnement: { ...m.accompagnement, demande: r(m.accompagnement.demande), alloue: r(m.accompagnement.alloue) },
+  coutTotalDemande: r(m.coutTotalDemande),
+  coutTotalAlloue: r(m.coutTotalAlloue),
+  reduction: r(m.reduction),
+  partAnterieure: r(m.partAnterieure),
+  buildExercice: r(m.buildExercice),
+  buildNominalExercice: r(m.buildNominalExercice),
+  report: r(m.report),
+  runExercice: r(m.runExercice),
+  totalExercice: r(m.totalExercice),
+  compositionExercice: composition(m.compositionExercice),
+  phasage: m.phasage.map((l) => ({ ...l, build: r(l.build) })),
+  trimestresExercice: m.trimestresExercice.map(({ chargeInterneEtp, transverses, ...t }) => ({
+    ...t,
+    build: r(t.build), run: r(t.run), total: r(t.total), chargeInterneEuros: r(t.chargeInterneEuros),
+    ...(avecEtp ? { chargeInterneEtp } : {}),
+    transverses: transverses.map(({ etp, ...x }) => (avecEtp ? { ...x, etp } : x)),
+  })),
+})
+
+export const sortieAgregats = (a: AgregatsCapexOpex): AgregatsCapexOpex => ({
+  ...a, capex: r(a.capex), opex: r(a.opex), interne: r(a.interne), externe: r(a.externe), accompagnement: r(a.accompagnement), run: r(a.run),
+})
+
+/** Une initiative et ses montants bruts (non arrondis) sur l'exercice. */
+export type LigneCalculee = { readonly initiative: Initiative; readonly montants: MontantsInitiative; readonly portefeuille: string | null }
+
+/** Lit un exercice dans l'index (visible seulement si l'extension est active : le garde est appelé avant). */
+export const lireExerciceIndex = async (deps: DepsRequete, id: string): Promise<Result<Exercice, ErreurCommande>> => {
+  const valide = ExerciceId.safeParse(id)
+  if (!valide.success) return err({ code: 'validation', chemin: 'id', detail: 'id_invalide' })
+  const objet = await deps.index.lire(valide.data)
+  return objet?.type === 'exercice' ? ok(objet) : err({ code: 'objet_introuvable', id })
+}
+
+/** Montants de **toutes** les initiatives visibles sur l'exercice (le périmètre de la campagne se filtre ensuite). */
+export const calculerLignes = async (deps: DepsRequete, exercice: Exercice): Promise<readonly LigneCalculee[]> => {
+  const lignes: LigneCalculee[] = []
+  for (const initiative of await tousVisibles(deps, 'initiative')) {
+    lignes.push({ initiative, portefeuille: initiative.portefeuille, montants: montantsInitiative(initiative, contexteMontants(exercice, initiative.portefeuille)) })
+  }
+  return lignes
+}
+
+export type EntreeLireMontantsInitiative = { id: IniId; exercice: ExerciceId }
+
+/** Situation chiffrée d'une initiative sur un exercice : demandé, alloué, antérieure, exercice, report, run, phasage, charge interne et transverse. */
+export const lireMontantsInitiative =
+  (deps: DepsRequete) =>
+  async (entree: EntreeLireMontantsInitiative): Promise<Result<{ readonly montants: MontantsInitiativeSortie; readonly empreinte: string }, ErreurCommande>> => {
+    const acces = autoriser(deps, 'lireMontantsInitiative', entree.id)
+    if (!acces.ok) return acces
+    const active = exigerBudget(deps)
+    if (!active.ok) return active
+    const exercice = await lireExerciceIndex(deps, entree.exercice)
+    if (!exercice.ok) return exercice
+    const initiative = await deps.index.lire(entree.id)
+    if (initiative?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
+    const m = montantsInitiative(initiative, contexteMontants(exercice.valeur, initiative.portefeuille))
+    return ok({ montants: sortieMontants(m, capaciteActive(deps)), empreinte: empreinteObjet(initiative) })
+  }
+
+export type EntreeListerMontantsExercice = { exercice: ExerciceId; portefeuille?: CodeParametre | undefined }
+
+export type LigneMontantsExercice = MontantsInitiativeSortie & {
+  readonly id: IniId
+  readonly titre: string
+  readonly portefeuille: string | null
+  readonly priorite: Initiative['priorite']
+  readonly rang: number | null
+}
+
+/**
+ * Initiatives **dans la campagne** (statut budget non nul et au moins une sous-enveloppe, V2-12), dans l'ordre des ID, avec leurs montants et
+ * les agrégats capex / opex de l'exercice. `non_retenue` reste listée mais ne compte dans aucun agrégat. Le tri de la grille est F05.
+ */
+export const listerMontantsExercice =
+  (deps: DepsRequete) =>
+  async (entree: EntreeListerMontantsExercice): Promise<Result<{ readonly lignes: readonly LigneMontantsExercice[]; readonly agregats: readonly AgregatsCapexOpex[] }, ErreurCommande>> => {
+    const acces = autoriser(deps, 'listerMontantsExercice', entree.exercice)
+    if (!acces.ok) return acces
+    const active = exigerBudget(deps)
+    if (!active.ok) return active
+    const exercice = await lireExerciceIndex(deps, entree.exercice)
+    if (!exercice.ok) return exercice
+    const calculees = (await calculerLignes(deps, exercice.valeur))
+      .filter((l) => l.montants.dansLaCampagne && (entree.portefeuille === undefined || l.portefeuille === entree.portefeuille))
+      .toSorted((a, b) => comparerIds(a.initiative.id, b.initiative.id))
+    const etp = capaciteActive(deps)
+    return ok({
+      lignes: calculees.map((l) => ({ ...sortieMontants(l.montants, etp), id: l.initiative.id, titre: l.initiative.titre, portefeuille: l.portefeuille, priorite: l.initiative.priorite, rang: l.initiative.rang })),
+      agregats: agregatsCapexOpex(calculees.map((l) => ({ ...l.montants, portefeuille: l.portefeuille })), entree.portefeuille === undefined).map(sortieAgregats),
+    })
+  }
