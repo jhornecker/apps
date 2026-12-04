@@ -1,6 +1,7 @@
 import {
   composerUseCases,
   SENS_DEPENDANCE,
+  MAX_EXCLUSIONS,
   FICHIER_TRANSCRIPTION_MAX,
   FORMATS_DOSSIER,
   MAX_CARACTERES,
@@ -148,7 +149,9 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   }), SortieQualificationAdherence, (c, e) => c.qualifierAdherence(e))
   commande(serveur, deps, 'abandonnerInitiative', strict({ initiative: IniId, autre: IniId, motif: z.string().max(1000) }), sortieAbandon, (c, e) => c.abandonnerInitiative(e))
   commande(serveur, deps, 'reactiverInitiative', strict({ initiative: IniId }), sortieReactivation, (c, e) => c.reactiverInitiative(e))
-  commande(serveur, deps, 'proposerQualificationAdherence', strict({ a: IniId, b: IniId }), SortiePropositionAdherence, (c, e) => c.proposerQualificationAdherence(e))
+  commande(serveur, deps, 'proposerQualificationAdherence', strict({
+    a: IniId, b: IniId, exclure: optionnel(z.array(strict({ qualification: QualificationAdherence, sens: optionnel(z.enum(SENS_DEPENDANCE)) })).max(MAX_EXCLUSIONS)),
+  }), SortiePropositionAdherence, (c, e) => c.proposerQualificationAdherence(e))
   commande(serveur, deps, 'genererNoteArbitrage', strict({ a: IniId, b: IniId }), SortieNoteArbitrage, (c, e) => c.genererNoteArbitrage(e))
   // Matrice (L4-E03-F03) : filtres en listes séparées par des virgules
   const listeCsv = <T extends z.ZodType>(x: T) =>
