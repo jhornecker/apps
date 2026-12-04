@@ -20,6 +20,9 @@ Arbitrer le budget d'un exercice : poser le cadre (enveloppes, charges fixes, ca
 | Étaler, réduire | S'appliquent **au coût total et à chaque sous-enveloppe, au prorata** ; les projets réaffinent ensuite leurs sous-enveloppes |
 | Développeurs, squads | **Hors campagne** : on ne parle ni de développeurs ni de squads. La capacité se lit en **ETP** déduits des montants internes. L'opérationnalisation (squads, staffing, lots) viendra plus tard, au lancement de l'initiative |
 | Capacité | Interne uniquement, par portefeuille, sans compensation entre portefeuilles ; l'externe ne consomme que son accompagnement (15 %) |
+| Accompagnement | Tout montant externe (forfait) appelle **15 % d'accompagnement interne, ajouté** au coût de l'initiative et à sa charge interne (480 interne + 160 externe → +24 → 664 K€) |
+| Run par portefeuille | Le **run existant est centralisé** (global). Le run d'un portefeuille est le **run nouveau de l'année** porté par ses projets : il se défalque de l'enveloppe du portefeuille, pas du run existant |
+| Transferts d'enveloppe | Saisis dans les paramètres ; l'arbitrage est tracé (historique), sans écran dédié |
 
 ## Modèle
 
@@ -43,7 +46,7 @@ Snapshot (= cliché) : enveloppes, montants, priorités d'un instant ; nommé ; 
 ```
 
 - **Phasage** linéaire par trimestre depuis le démarrage (ou le trimestre souhaité tant que l'initiative n'est pas datée) ; la **part de l'exercice** en découle ; le reste part en **report N+1**.
-- **Charge interne** (ETP) = part de l'exercice × (sous-enveloppes internes + 15 % des externes) ÷ TJ du portefeuille ÷ jours productifs par trimestre. Le run ne consomme pas de capacité build.
+- **Charge interne** (ETP) = part de l'exercice × (sous-enveloppes internes + accompagnement de 15 % des externes) ÷ TJ du portefeuille ÷ jours productifs par trimestre. Le run ne consomme pas de capacité build.
 - **Charges transverses** = % par fonction × build (interne + externe), imputées en structure : aucun € ajouté à l'initiative, seulement de la charge sur les pools transverses.
 
 ## Features

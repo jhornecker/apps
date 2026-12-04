@@ -15,7 +15,7 @@ En tant qu'architecte, je veux poser une fois le cadre d'un exercice (enveloppes
 
 - [ ] Nouvel objet **Exercice** (un par année budgétaire, ex. « Budget 2027 »), stocké en fichier `.md` avec historique ; exercice fiscal paramétrable (début de mois, janvier par défaut)
 - [ ] **Enveloppes** : globale ; par portefeuille, optionnelle ; la **réserve non affectée** est calculée (disponible − Σ enveloppes de portefeuille) ; alerte si Σ portefeuilles > disponible
-- [ ] **Charges fixes** : frais de structure ; run existant (global ou par portefeuille)
+- [ ] **Charges fixes** : frais de structure ; run existant, **global uniquement** (centralisé) ; le run nouveau de l'année porté par les projets d'un portefeuille se défalque de l'enveloppe de ce portefeuille, pas du run existant
 - [ ] **Disponible pour les nouvelles demandes** = enveloppe − frais de structure − run existant (dont run induit de N−1) − reliquats engagés (part de l'exercice), calculé dans le domaine et affiché avec son détail
 - [ ] **TJ moyen interne global** (salariés et régie confondus, 700 € par défaut), surchargeable par portefeuille ; TJ vide = TJ global
 - [ ] **Capacité interne en ETP par portefeuille** ; jours productifs par ETP et par an (200 par défaut)

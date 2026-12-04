@@ -39,9 +39,9 @@ td{padding:.55rem .7rem;border-bottom:1px solid #edf0f5}td.n,th.n{text-align:rig
 <div class="droite"><span class="mode"><span>Consultation</span><span class="on">Édition</span></span></div></div>
 
 <section class="carte cartouche">
-<div><span class="k">Coût total demandé</span><div class="big">640 <small>K€</small></div><div class="sub">4 sous-enveloppes · alloué 640</div></div>
-<div><span class="k">Part 2027</span><div class="big">320 <small>K€</small></div><div class="sub">T3 → T4 2027 · build</div></div>
-<div><span class="k">Report 2028</span><div class="big">320 <small>K€</small></div><div class="sub">T1 → T2 2028</div></div>
+<div><span class="k">Coût total demandé</span><div class="big">664 <small>K€</small></div><div class="sub">4 sous-enveloppes + accompagnement · alloué 664</div></div>
+<div><span class="k">Part 2027</span><div class="big">332 <small>K€</small></div><div class="sub">T3 → T4 2027 · build</div></div>
+<div><span class="k">Report 2028</span><div class="big">332 <small>K€</small></div><div class="sub">T1 → T2 2028</div></div>
 <div><span class="k">Run nouveau</span><div class="big">45 <small>K€/an</small></div><div class="sub">licences dès T3 2028 · 0 sur 2027</div></div>
 <div><span class="k">Charge interne 2027</span><div class="big">3,6 <small>ETP</small></div><div class="sub">360 j/h sur l'exercice · capacité Digital</div></div>
 </section>
@@ -55,12 +55,12 @@ td{padding:.55rem .7rem;border-bottom:1px solid #edf0f5}td.n,th.n{text-align:rig
 <tr><td><span class="champ l">Paramétrage de la plateforme</span></td><td><span class="sel">capex</span></td><td><span class="sel">interne</span></td><td class="n"><span class="champ">80</span></td><td class="n">40</td><td class="note">✕</td></tr>
 <tr><td><span class="champ l">Intégrateur (lot front)</span></td><td><span class="sel">capex</span></td><td><span class="sel">externe</span></td><td class="n"><span class="champ">120</span></td><td class="n">60</td><td class="note">✕</td></tr>
 <tr><td><span class="champ l">Licences SaaS pendant le build</span></td><td><span class="sel">opex</span></td><td><span class="sel">externe</span></td><td class="n"><span class="champ">40</span></td><td class="n">20</td><td class="note">✕</td></tr>
-<tr class="tot"><td colspan="3">Coût total demandé</td><td class="n">640</td><td class="n">320</td><td></td></tr>
-<tr class="sec"><td colspan="3">dont capex · opex</td><td class="n">600 · 40</td><td class="n">300 · 20</td><td></td></tr>
-<tr class="sec"><td colspan="3">dont interne · externe</td><td class="n">480 · 160</td><td class="n">240 · 80</td><td></td></tr>
-<tr class="sec"><td colspan="3">dont accompagnement de l'externe (15 %, inclus, pas ajouté)</td><td class="n">24</td><td class="n">12</td><td></td></tr>
+<tr style="background:#f8f9fc"><td><i>Accompagnement interne de l'externe</i> <span class="note">· 15 % de 160, calculé</span></td><td class="note">capex</td><td class="note">interne</td><td class="n">24</td><td class="n">12</td><td></td></tr>
+<tr class="tot"><td colspan="3">Coût total demandé</td><td class="n">664</td><td class="n">332</td><td></td></tr>
+<tr class="sec"><td colspan="3">dont capex · opex</td><td class="n">624 · 40</td><td class="n">312 · 20</td><td></td></tr>
+<tr class="sec"><td colspan="3">dont interne · externe</td><td class="n">504 · 160</td><td class="n">252 · 80</td><td></td></tr>
 </tbody></table>
-<div class="corps note">Sans découpage, l'initiative a une seule sous-enveloppe « capex interne » égale au coût total. Coût alloué = demandé tant qu'aucune réduction n'a été décidée (motif obligatoire, F06).</div></section>
+<div class="corps note">Tout montant externe (forfait) appelle 15 % d'accompagnement interne, ajouté au coût et à la charge interne. Sans découpage, l'initiative a une seule sous-enveloppe « capex interne ». Coût alloué = demandé tant qu'aucune réduction n'a été décidée (motif obligatoire, F06).</div></section>
 
 <div style="display:grid;gap:1.1rem;align-content:start">
 <section class="carte"><header>Calendrier</header><div class="corps lignes">
@@ -76,23 +76,23 @@ td{padding:.55rem .7rem;border-bottom:1px solid #edf0f5}td.n,th.n{text-align:rig
 </div></section>
 </div></div>
 
-<section class="carte"><header>Phasage <small>linéaire par trimestre depuis le démarrage · 160 K€ par trimestre</small></header><div class="corps" style="display:grid;gap:.9rem">
-<div class="trim"><div>T1 2027</div><div>T2 2027</div><div class="b">T3 2027<br>160</div><div class="b">T4 2027<br>160</div><div class="r">T1 2028<br>160</div><div class="r">T2 2028<br>160</div><div>T3 2028<br>run 11</div><div>T4 2028<br>run 11</div></div>
-<div class="calc" style="grid-template-columns:repeat(4,1fr auto)"><span>Part antérieure</span><span>0</span><span>+ build 2027</span><span>320</span><span>+ report 2028</span><span>320</span><span class="eg" style="border:0;padding:0">= coût total</span><span class="eg" style="border:0;padding:0">640</span>
-<span>Build 2027</span><span>320</span><span>+ run 2027</span><span>0</span><span></span><span></span><span class="eg" style="border:0;padding:0">= total 2027</span><span class="eg" style="border:0;padding:0">320</span></div>
+<section class="carte"><header>Phasage <small>linéaire par trimestre depuis le démarrage · 166 K€ par trimestre</small></header><div class="corps" style="display:grid;gap:.9rem">
+<div class="trim"><div>T1 2027</div><div>T2 2027</div><div class="b">T3 2027<br>166</div><div class="b">T4 2027<br>166</div><div class="r">T1 2028<br>166</div><div class="r">T2 2028<br>166</div><div>T3 2028<br>run 11</div><div>T4 2028<br>run 11</div></div>
+<div class="calc" style="grid-template-columns:repeat(4,1fr auto)"><span>Part antérieure</span><span>0</span><span>+ build 2027</span><span>332</span><span>+ report 2028</span><span>332</span><span class="eg" style="border:0;padding:0">= coût total</span><span class="eg" style="border:0;padding:0">664</span>
+<span>Build 2027</span><span>332</span><span>+ run 2027</span><span>0</span><span></span><span></span><span class="eg" style="border:0;padding:0">= total 2027</span><span class="eg" style="border:0;padding:0">332</span></div>
 </div></section>
 
 <div class="deuxcol">
 <section class="carte"><header>Charge interne <small>ce que l'initiative consomme de la capacité Digital (TJ 700 €, 50 j par trimestre)</small></header><div class="corps" style="display:grid;gap:.8rem">
-<div class="calc"><span>Internes + 15 % des externes</span><span>480 + 24 = 504 K€</span><span>÷ TJ</span><span>720 j/h au total</span><span>Part 2027 (T3, T4)</span><span>360 j/h</span><span class="eg">Par trimestre en 2027</span><span class="eg">180 j/h · 3,6 ETP</span></div>
+<div class="calc"><span>Internes + accompagnement</span><span>480 + 24 = 504 K€</span><span>÷ TJ</span><span>720 j/h au total</span><span>Part 2027 (T3, T4)</span><span>360 j/h</span><span class="eg">Par trimestre en 2027</span><span class="eg">180 j/h · 3,6 ETP</span></div>
 <p class="note" style="margin:0">Le run ne consomme pas de capacité build.</p></div></section>
 <section class="carte"><header>Charge transverse <small>imputée en structure · aucun € ajouté</small></header>
 <table><thead><tr><th>Fonction</th><th class="n">%</th><th class="n">Équivalent K€</th><th class="n">j/h</th></tr></thead><tbody>
-<tr><td>Architecture</td><td class="n">5</td><td class="n">32</td><td class="n">46</td></tr>
-<tr><td>Sécurité</td><td class="n"><span class="champ" style="min-width:3rem">5</span></td><td class="n">32</td><td class="n">46</td></tr>
-<tr><td>DevOps · Production · Data · PMO</td><td class="n">15</td><td class="n">96</td><td class="n">137</td></tr>
-<tr class="tot"><td>Total</td><td class="n">25</td><td class="n">160</td><td class="n">229</td></tr>
-</tbody></table><div class="corps note" style="padding-top:.5rem">Sécurité surchargée pour cette initiative (5 % au lieu de 3 %). % × build total 640 K€ ÷ TJ.</div></section>
+<tr><td>Architecture</td><td class="n">5</td><td class="n">33</td><td class="n">47</td></tr>
+<tr><td>Sécurité</td><td class="n"><span class="champ" style="min-width:3rem">5</span></td><td class="n">33</td><td class="n">47</td></tr>
+<tr><td>DevOps · Production · Data · PMO</td><td class="n">15</td><td class="n">100</td><td class="n">143</td></tr>
+<tr class="tot"><td>Total</td><td class="n">25</td><td class="n">166</td><td class="n">237</td></tr>
+</tbody></table><div class="corps note" style="padding-top:.5rem">Sécurité surchargée pour cette initiative (5 % au lieu de 3 %). % × build total 664 K€ ÷ TJ.</div></section>
 </div>
-<div class="q"><b>À valider</b> · Toutes les sous-enveloppes suivent le même phasage linéaire (les licences opex ne démarrent pas à part). Libellé de l'onglet : « Budget » ?</div>
+<p class="note">Toutes les sous-enveloppes suivent le même phasage linéaire.</p>
 </div></body></html>
