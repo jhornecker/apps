@@ -6,28 +6,26 @@ import ChargesInitiative from '~/components/budget/ChargesInitiative.vue'
 import PhasageInitiative from '~/components/budget/PhasageInitiative.vue'
 import RunInitiative from '~/components/budget/RunInitiative.vue'
 import SousEnveloppesInitiative from '~/components/budget/SousEnveloppesInitiative.vue'
-import Cartouche, { type ChiffreCartouche } from '~/components/socle/Cartouche.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
+import { useFormatBudget } from '~/composables/useFormatBudget'
 import { lireErreurApi } from '~/utils/actions'
-import {
-  bornesPhasage, chargeDeLExercice, corpsSaisie, formaterMontant, formaterNombre, lireTrimestre,
-  type LectureMontantsInitiativeApi, type ResumeExerciceApi, type RunApi, type SousEnveloppeApi, type StatutBudget,
-} from '~/utils/budget'
+import { corpsSaisie, lireBudgetInitiative, type LectureMontantsInitiativeApi, type ResumeExerciceApi, type RunApi, type SousEnveloppeApi, type StatutBudget } from '~/utils/budget'
 import type { FicheApi } from '~/utils/fiches/types'
 
 /**
  * Onglet « Budget » de la fiche initiative (maquette 31, extension Budget) : le chiffrage de l'initiative sur l'exercice ouvert le plus
- * récent. Les chiffres viennent de `GET /budget/initiatives/:id/montants` ; les saisies (sous-enveloppes, calendrier, run, % transverses,
- * statut budget) sont des commandes avec l'empreinte de la dernière lecture, suivies d'une relecture. Le serveur annonce les rôles
- * qui peuvent écrire ; le front masque les champs aux autres (le contrôle reste dans les use cases).
+ * récent (le cartouche des chiffres clés est dans l'en-tête de la fiche : `EnteteBudgetInitiative`). Les chiffres viennent de
+ * `GET /budget/initiatives/:id/montants` ; les saisies (sous-enveloppes, calendrier, run, % transverses, statut budget) sont des
+ * commandes avec l'empreinte de la dernière lecture, suivies d'une relecture. Le serveur annonce ce que l'utilisateur peut saisir
+ * (`complements.droits`) ; le front n'affiche les champs qu'à ceux-là (le contrôle reste dans les use cases).
  */
 const props = defineProps<{ id: string }>()
 const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
+const { formaterMontant } = useFormatBudget()
 const api = useApi()
-const session = useSession()
 const { libelle, charger: chargerParametrage } = useParametrage()
 
 const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
@@ -37,8 +35,8 @@ const objet = ref<Record<string, unknown>>({})
 const message = ref('')
 const occupe = ref(false)
 
-const peutChiffrer = computed(() => session.aRole('architecte', 'porteur'))
-const peutStatuer = computed(() => session.aRole('architecte', 'decideur'))
+const peutChiffrer = computed(() => lecture.value?.complements.droits.chiffrer === true)
+const peutStatuer = computed(() => lecture.value?.complements.droits.statuer === true)
 
 const sousEnveloppes = computed<readonly SousEnveloppeApi[]>(() => (Array.isArray(objet.value['sousEnveloppes']) ? (objet.value['sousEnveloppes'] as SousEnveloppeApi[]) : []))
 const run = computed<RunApi | null>(() => (objet.value['run'] as RunApi | null | undefined) ?? null)
@@ -47,44 +45,7 @@ const duree = computed<number | null>(() => (typeof objet.value['dureeTrimestres
 const souhaite = computed<string | null>(() => (typeof objet.value['dateSouhaitee'] === 'string' ? objet.value['dateSouhaitee'] : null))
 const surcharges = computed<Record<string, number>>(() => (objet.value['transversesPct'] ?? {}) as Record<string, number>)
 const portefeuille = computed(() => (typeof objet.value['portefeuille'] === 'string' ? libelle(objet.value['portefeuille']) : ''))
-
-const trimestre = (q: string): string => {
-  const l = lireTrimestre(q)
-  return l === undefined ? q : t('budget.trimestre', { rang: l.rang, annee: l.annee })
-}
 const k = (euros: number): string => formaterMontant(euros)
-
-const chiffres = computed<readonly ChiffreCartouche[]>(() => {
-  const l = lecture.value
-  const e = exercice.value
-  if (l === undefined || e === undefined) return []
-  const m = l.montants
-  const b = bornesPhasage(m)
-  const charge = chargeDeLExercice(m)
-  return [
-    {
-      cle: 'cout', libelle: t('budget.initiative.cartouche.cout'), valeur: m.chiffree ? k(m.coutTotalDemande) : t('socle.cellule.vide'),
-      precision: m.chiffree ? t('budget.initiative.cartouche.cout_precision', { n: sousEnveloppes.value.length, alloue: k(m.coutTotalAlloue) }, sousEnveloppes.value.length) : t('budget.initiative.cartouche.cout_non_chiffre'),
-    },
-    {
-      cle: 'part', libelle: t('budget.initiative.cartouche.part', { annee: e.annee }), valeur: k(m.buildExercice),
-      precision: b.exercice === null ? t('budget.initiative.cartouche.part_vide') : t('budget.initiative.cartouche.part_precision', { debut: trimestre(b.exercice.debut), fin: trimestre(b.exercice.fin) }),
-    },
-    {
-      cle: 'report', libelle: t('budget.initiative.cartouche.report'), valeur: k(m.report),
-      precision: b.report === null ? t('budget.initiative.cartouche.report_vide') : t('budget.initiative.cartouche.report_precision', { debut: trimestre(b.report.debut), fin: trimestre(b.report.fin) }),
-    },
-    {
-      cle: 'run', libelle: t('budget.initiative.cartouche.run'), valeur: run.value === null ? t('socle.cellule.vide') : k(run.value.annuel), unite: run.value === null ? undefined : t('budget.unite.par_an'),
-      precision: run.value === null || m.debutRun === null ? t('budget.initiative.cartouche.run_vide') : t('budget.initiative.cartouche.run_precision', { debut: trimestre(m.debutRun), run: k(m.runExercice), annee: e.annee }),
-    },
-    {
-      cle: 'charge', libelle: t('budget.initiative.cartouche.charge', { annee: e.annee }),
-      valeur: charge.pic.etp === undefined ? formaterNombre(charge.jh, 0) : formaterNombre(charge.pic.etp, 1), unite: charge.pic.etp === undefined ? t('budget.unite.jh') : t('budget.unite.etp'),
-      precision: t('budget.initiative.cartouche.charge_precision', { jh: formaterNombre(charge.jh, 0), portefeuille: portefeuille.value }),
-    },
-  ]
-})
 
 const dire = (e: unknown): void => {
   const err = lireErreurApi(e)
@@ -94,17 +55,14 @@ const dire = (e: unknown): void => {
 }
 
 const lire = async (): Promise<void> => {
-  const exercices = await api.lire<ResumeExerciceApi[]>('budget/exercices')
-  exercice.value = exercices.find((x) => x.statut === 'ouvert') ?? exercices[0]
-  if (exercice.value === undefined) {
+  const lu = await lireBudgetInitiative(api, props.id)
+  if (lu === null) {
     etat.value = 'vide'
     return
   }
-  const [montants, fiche] = await Promise.all([
-    api.lire<LectureMontantsInitiativeApi>(`budget/initiatives/${encodeURIComponent(props.id)}/montants?exercice=${encodeURIComponent(exercice.value.id)}`),
-    api.lire<FicheApi>(`objets/${encodeURIComponent(props.id)}`),
-  ])
-  lecture.value = montants
+  const fiche = await api.lire<FicheApi>(`objets/${encodeURIComponent(props.id)}`)
+  exercice.value = lu.exercice
+  lecture.value = lu.lecture
   objet.value = fiche.objet
   etat.value = 'pret'
 }
@@ -163,10 +121,6 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
       :texte="t('budget.initiative.aucun_exercice')"
     />
     <template v-else-if="lecture && exercice">
-      <Cartouche
-        :chiffres="chiffres"
-        :etiquette="t('budget.initiative.titre')"
-      />
       <p
         v-if="message !== ''"
         class="erreur"
@@ -218,7 +172,7 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
       </div>
       <PhasageInitiative
         :montants="lecture.montants"
-        :run-annuel="run?.annuel ?? null"
+        :complements="lecture.complements"
         :annee="exercice.annee"
       />
       <ChargesInitiative

@@ -56,7 +56,7 @@ const saisirDuree = (v: number | string | null): void => {
           :model-value="duree"
           :modifiable="modifiable"
           :etiquette="t('budget.initiative.duree')"
-          repli="—"
+          :repli="t('socle.cellule.vide')"
           :largeur="3"
           @valider="saisirDuree"
         /> {{ t('budget.initiative.trimestres') }}

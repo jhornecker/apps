@@ -1,32 +1,41 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
-import ParametresExercice from '~/components/budget/ParametresExercice.vue'
+import { flushPromises, mount } from '@vue/test-utils'
+import { computed, ref } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ChargesInitiative from '~/components/budget/ChargesInitiative.vue'
+import EnteteBudgetInitiative from '~/components/budget/EnteteBudgetInitiative.vue'
+import OngletBudget from '~/components/budget/OngletBudget.vue'
+import ParametresExercice from '~/components/budget/ParametresExercice.vue'
 import PhasageInitiative from '~/components/budget/PhasageInitiative.vue'
 import RunInitiative from '~/components/budget/RunInitiative.vue'
 import Cartouche from '~/components/socle/Cartouche.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
 import { creerI18n } from '~/i18n/options'
+import PageBudget from '~/pages/budget.vue'
 import {
-  bornesPhasage, chargeDeLExercice, consommation, corpsSaisie, eurosVersK, formaterK, formaterMontant, formaterNombre, kVersEuros, lireTrimestre,
-  totauxTransverses, trimestresAffiches, trimestresDemarrage,
-  type ComplementsInitiativeApi, type LectureExerciceApi, type MontantsInitiativeApi,
+  corpsSaisie, eurosVersK, formaterK, formaterMontant, formaterMontantK, formaterNombre, kVersEuros, lireTrimestre, trimestresDemarrage, type Formateur,
 } from '~/utils/budget'
+import { exercice2027, FICHE_INI, LIBELLES_PORTEFEUILLES, montantsIni012, RESUME_EXERCICE } from './budget-fixtures'
 
 const i18n = creerI18n()
 const monter = (composant: object, props: object) => mount(composant, { props, global: { plugins: [i18n] } })
 const sansEspaceInsecable = (s: string): string => s.replace(new RegExp('[\\u00a0\\u202f]', 'g'), ' ')
+const texte = (w: { html: () => string }): string => sansEspaceInsecable(w.html().replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;|&#8239;/g, ' ')).replace(/\s+/g, ' ').trim()
+const formateur: Formateur = { n: (v, f) => i18n.global.n(v, f), t: (c, p) => i18n.global.t(c, p ?? {}) }
 
-describe('utils budget : formats et conversions, aucune règle de gestion', () => {
-  it('montants lisibles : M€ dès un million, k€ dès mille, € en dessous', () => {
-    expect(sansEspaceInsecable(formaterMontant(2_210_000))).toBe('2,21 M€')
-    expect(sansEspaceInsecable(formaterMontant(895_000))).toBe('895 k€')
-    expect(sansEspaceInsecable(formaterMontant(850))).toBe('850 €')
-    expect(sansEspaceInsecable(formaterMontant(-240_000))).toBe('-240 k€')
+describe('utils budget : formats par vue-i18n et conversions, aucune règle de gestion', () => {
+  it('montants lisibles : M€ dès un million, k€ dès mille, € en dessous, unités de la locale', () => {
+    expect(sansEspaceInsecable(formaterMontant(2_210_000, formateur))).toBe('2,21 M€')
+    expect(sansEspaceInsecable(formaterMontant(7_200_000, formateur))).toBe('7,2 M€')
+    expect(sansEspaceInsecable(formaterMontant(895_000, formateur))).toBe('895 k€')
+    expect(sansEspaceInsecable(formaterMontant(850, formateur))).toBe('850 €')
+    expect(sansEspaceInsecable(formaterMontant(-240_000, formateur))).toBe('-240 k€')
   })
-  it('k€ seul pour les tableaux, nombres à décimales bornées, conversions de saisie', () => {
-    expect(sansEspaceInsecable(formaterK(1_250_000))).toBe('1 250')
-    expect(formaterNombre(4.456, 1)).toBe('4,5')
+  it('k€ seul pour les tableaux (séparateur de milliers), avec unité à la demande, décimales bornées, conversions de saisie', () => {
+    expect(sansEspaceInsecable(formaterK(1_250_000, formateur))).toBe('1 250')
+    expect(sansEspaceInsecable(formaterMontantK(1_250_000, formateur))).toBe('1 250 k€')
+    expect(formaterNombre(4.456, formateur, 1)).toBe('4,5')
+    expect(formaterNombre(4.456, formateur)).toBe('4,46')
+    expect(formaterNombre(4.6, formateur, 0)).toBe('5')
     expect(kVersEuros(12.5)).toBe(12_500)
     expect(eurosVersK(12_500)).toBe(12.5)
     expect(eurosVersK(null)).toBeNull()
@@ -38,55 +47,28 @@ describe('utils budget : formats et conversions, aucune règle de gestion', () =
     expect(trimestresDemarrage(2027)[0]).toBe('2026-T1')
     expect(corpsSaisie('EXE-2027', 'e1', { enveloppe: 5 })).toEqual({ id: 'EXE-2027', empreinte: 'e1', enveloppe: 5 })
   })
-  it('consommation : part, écart et niveau de la barre', () => {
-    expect(consommation(50, null)).toBeNull()
-    expect(consommation(50, 0)).toBeNull()
-    expect(consommation(50, 100)).toMatchObject({ part: 0.5, ecart: 0, niveau: 'ok' })
-    expect(consommation(96, 100)?.niveau).toBe('attention')
-    expect(consommation(120, 100)).toMatchObject({ ecart: 20, niveau: 'depasse' })
-  })
-  it('totaux de charge transverse : somme des lignes du serveur', () => {
-    expect(totauxTransverses([{ pourcentage: 5, euros: 10, jh: 1 }, { pourcentage: 3, euros: 6, jh: 2 }])).toEqual({ pourcentage: 8, euros: 16, jh: 3 })
+})
+
+describe('Cartouche : l\'unité est séparée de la valeur', () => {
+  it('« 22 ETP », pas « 22ETP »', () => {
+    const w = monter(Cartouche, { etiquette: 'x', chiffres: [{ cle: 'capacite', libelle: 'Capacité', valeur: '22', unite: 'ETP' }] })
+    expect(w.get('dd').text()).toBe('22 ETP')
   })
 })
 
-const exercice = (avecCapacite: boolean): LectureExerciceApi => ({
-  empreinte: 'emp-1',
-  exercice: {
-    id: 'EXE-2027', type: 'exercice', statut: 'ouvert', annee: 2027, debutMois: 1, titre: 'Exercice 2027', enveloppe: 3_000_000, fraisStructure: 400_000, runExistant: 500_000,
-    tjInterne: 600, joursProductifsEtpAn: 200, accompagnementExternePct: 10, plafondMonteeChargePct: 30, coutIntegrationEtpJours: 20,
-    portefeuilles: [{ portefeuille: 'digital', enveloppe: 1_200_000, tj: 600, capaciteEtp: avecCapacite ? 6 : null }],
-    transverses: [{ code: 'securite', libelle: null, pourcentage: 5, capaciteEtp: avecCapacite ? 2 : null, active: true }],
-  },
-  synthese: {
-    detail: { enveloppe: 3_000_000, fraisStructure: 400_000, runExistant: 500_000, reliquatsEngages: 100_000, disponible: 2_000_000 },
-    sommeEnveloppes: 1_200_000,
-    reserve: 800_000,
-    portefeuilles: [{ portefeuille: 'digital', enveloppe: 1_200_000, surReserve: false, reference: 1_200_000, runNouveau: 50_000, referenceApresRun: 1_150_000, tjEffectif: 600, capaciteEtp: avecCapacite ? 6 : null, reliquatsEngages: 100_000 }],
-    transversesActives: [],
-    joursProductifsTrimestre: 50,
-    trimestres: ['2027-T1', '2027-T2', '2027-T3', '2027-T4'],
-    alertes: [],
-  },
-  complements: {
-    reliquatsInitiatives: 100_000, chargesFixes: 900_000, demande: 1_000_000, runNouveau: 50_000,
-    portefeuilles: { digital: { demande: 1_000_000, ...(avecCapacite ? { capaciteJh: 1_200, capaciteJhTrimestre: 300, capaciteEuros: 720_000 } : {}) } },
-    ...(avecCapacite ? { capacite: { etp: 8, jh: 1_600, jhTrimestre: 400, euros: 960_000 } } : {}),
-    transverses: { pourcentage: 5, parFonction: {} },
-  },
-})
 const monterExercice = (avecCapacite: boolean, modifiable: boolean) =>
-  monter(ParametresExercice, { lecture: exercice(avecCapacite), modifiable, libelle: (c: string) => c, avecCapacite })
+  monter(ParametresExercice, { lecture: exercice2027({ capacite: avecCapacite, modifiable }), modifiable, libelle: (c: string) => LIBELLES_PORTEFEUILLES[c] ?? c, avecCapacite })
 
 describe('Paramètres de l\'exercice (maquette 30)', () => {
-  it('affiche le cartouche des chiffres clés dont le disponible calculé par le serveur', () => {
-    const w = monterExercice(false, false)
-    const cartouche = w.findComponent(Cartouche)
-    expect(cartouche.exists()).toBe(true)
-    const texte = sansEspaceInsecable(cartouche.text())
-    expect(texte).toContain('3,00 M€'.replace(',00', ''))
-    expect(texte).toContain('2 M€')
-    expect(texte).toContain('900 k€')
+  it('cartouche conforme au seed : 7,2 M€, 4,1 M€, 895 k€, 2,21 M€ et 22 ETP', () => {
+    const w = monterExercice(true, false)
+    const dd = (cle: string): string => texte(w.get(`[data-chiffre="${cle}"] dd`))
+    expect(dd('enveloppe')).toBe('7,2 M€')
+    expect(dd('charges')).toBe('4,1 M€')
+    expect(dd('reliquats')).toBe('895 k€')
+    expect(dd('disponible')).toBe('2,21 M€')
+    expect(dd('capacite')).toBe('22 ETP')
+    expect(texte(w.get('[data-chiffre="charges"] .precision'))).toBe('structure 1,5 M€ · run existant 2,6 M€')
   })
   it('extension Capacité inactive : aucun chiffre ni colonne en ETP', () => {
     const sans = monterExercice(false, false)
@@ -97,78 +79,109 @@ describe('Paramètres de l\'exercice (maquette 30)', () => {
     expect(avec.text()).toContain(i18n.global.t('budget.param.capacite_titre'))
   })
   it('lecture seule : aucun champ éditable ; modifiable : les champs de saisie sont proposés', () => {
-    expect(monterExercice(false, false).findAll('button').length).toBeLessThan(monterExercice(false, true).findAll('button').length)
-    expect(monterExercice(false, true).findAllComponents(ChampSaisie).length).toBeGreaterThan(0)
+    expect(monterExercice(false, false).findAll('input').length).toBe(0)
+    expect(monterExercice(false, true).findAll('input').length).toBeGreaterThan(0)
+  })
+  it('les tableaux sont des `Tableau` du socle, aucune table écrite à la main', () => {
+    expect(monterExercice(true, true).findAll('.tableau').length).toBe(3)
+  })
+  it('enveloppes par portefeuille : niveau annoncé par le serveur, barre grise de la réserve pour Socle, réserve 305', () => {
+    const w = monterExercice(true, false)
+    const ligne = (code: string) => w.findAll('tr').find((r) => r.text().includes(LIBELLES_PORTEFEUILLES[code] ?? code) && r.find('.barre').exists())
+    expect(texte(ligne('digital') as never)).toContain('+280 au-delà')
+    expect(ligne('digital')?.get('.barre i').classes()).toContain('niveau-depasse')
+    expect(ligne('finance')?.get('.barre i').classes()).toContain('niveau-ok')
+    expect(ligne('data')?.get('.barre i').classes()).toContain('niveau-attention')
+    expect(ligne('socle')?.get('.barre i').classes()).toContain('niveau-reserve')
+    expect(texte(ligne('socle') as never)).toContain('79 % de la réserve')
+    expect(w.get('[data-testid="reserve"]').text()).toBe('305')
+  })
+  it('« — » du champ vide vient de la locale', () => {
+    const w = monterExercice(true, true)
+    const socle = w.findAll('tr').find((r) => r.text().includes('Socle') && r.find('input').exists())
+    expect(socle?.get('input').attributes('placeholder')).toBe(i18n.global.t('socle.cellule.vide'))
+  })
+  it('fonctions transverses : l\'état oui/non est une pastille éditable, « dépasse » pour DevOps', async () => {
+    const w = monterExercice(true, true)
+    const devops = w.get('[data-fonction="devops"]').element.closest('tr') as HTMLElement
+    expect(devops.textContent).toContain('dépasse')
+    const declencheur = devops.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement
+    expect(declencheur).not.toBeNull()
+    declencheur.click()
+    await flushPromises()
+    const non = [...devops.querySelectorAll('[role="menuitem"]')].find((b) => b.innerHTML.includes('libelle="non"')) as HTMLButtonElement
+    non.click()
+    const emis = w.findComponent({ name: 'FonctionsTransverses' }).emitted('saisir')
+    expect(emis?.[0]).toEqual(['definirFonctionTransverse', { code: 'devops', active: false }])
+  })
+  it('lecture seule : les pastilles oui/non n\'ouvrent aucun menu', () => {
+    const w = monterExercice(true, false)
+    expect(w.findAll('button[aria-haspopup="menu"]').length).toBe(0)
   })
 })
 
 describe('ChampSaisie', () => {
-  it('lecture seule : la valeur seule, sans champ ; modifiable : un champ qui valide à la sortie', async () => {
-    const lecture = monter(ChampSaisie, { modelValue: 12, modifiable: false, etiquette: 'Enveloppe' })
+  it('lecture seule : la valeur seule, avec séparateur de milliers ; modifiable : un champ qui valide à la sortie', async () => {
+    const lecture = monter(ChampSaisie, { modelValue: 7200, modifiable: false, etiquette: 'Enveloppe' })
     expect(lecture.find('input').exists()).toBe(false)
-    expect(lecture.text()).toContain('12')
-    const edition = monter(ChampSaisie, { modelValue: 12, modifiable: true, etiquette: 'Enveloppe', effacable: true })
+    expect(texte(lecture)).toBe('7 200')
+    const edition = monter(ChampSaisie, { modelValue: 7200, modifiable: true, etiquette: 'Enveloppe', effacable: true })
     const champ = edition.get('input')
+    expect(sansEspaceInsecable((champ.element as HTMLInputElement).value)).toBe('7 200')
     await champ.setValue('15,5')
+    await champ.trigger('blur')
+    await champ.setValue('7 800')
     await champ.trigger('blur')
     await champ.setValue('')
     await champ.trigger('blur')
-    expect(edition.emitted('valider')).toEqual([[15.5], [null]])
+    expect(edition.emitted('valider')).toEqual([[15.5], [7800], [null]])
+  })
+  it('un champ non modifié n\'annonce rien', async () => {
+    const edition = monter(ChampSaisie, { modelValue: 7200, modifiable: true, etiquette: 'Enveloppe' })
+    await edition.get('input').trigger('blur')
+    expect(edition.emitted('valider')).toBeUndefined()
   })
 })
 
-const montants = (): MontantsInitiativeApi => ({
-  initiative: 'INI-001', chiffree: true, provisoire: false, debutEffectif: '2027-T1', dureeReference: 4, dureeEffective: 4, etalee: false, finEffective: '2027-T4', debutRun: '2028-T1',
-  coutSaisi: 800_000,
-  accompagnement: { demande: 80_000, alloue: 80_000, nature: 'opex' },
-  coutTotalDemande: 880_000, coutTotalAlloue: 880_000, reduction: 0,
-  sousEnveloppesAllouees: [{ libelle: 'Socle', montant: 800_000, nature: 'capex', source: 'interne' }],
-  partAnterieure: 0, buildExercice: 880_000, report: 0, runExercice: 0, totalExercice: 880_000,
-  compositionExercice: { interne: 800_000, externe: 0, accompagnement: 80_000, capex: 800_000, opex: 80_000, chargeInterneEuros: 800_000 },
-  phasage: [{ trimestre: '2027-T1', build: 220_000 }, { trimestre: '2027-T2', build: 220_000 }, { trimestre: '2027-T3', build: 220_000 }, { trimestre: '2027-T4', build: 220_000 }],
-  trimestresExercice: ['2027-T1', '2027-T2', '2027-T3', '2027-T4'].map((trimestre, i) => ({
-    trimestre, build: 220_000, run: 0, total: 220_000, chargeInterneEuros: 200_000, chargeInterneJh: 330 + i, transverses: [],
-  })),
-  statutBudget: 'qualifiee', alertes: [],
-})
-const complementsInitiative = (): ComplementsInitiativeApi => ({
-  tj: 600, tjTransverse: 600, joursProductifsTrimestre: 50, accompagnementPct: 10,
-  composition: { interne: 800_000, externe: 0, accompagnement: 80_000, capex: 800_000, opex: 80_000 },
-  partsExercice: { sousEnveloppes: [800_000], accompagnement: 80_000 },
-  chargeInterne: { euros: 800_000, jh: 1_333 },
-  transverses: [{ code: 'securite', pourcentage: 5, surcharge: false, euros: 40_000, jh: 67 }, { code: 'data', pourcentage: 8, surcharge: true, euros: 64_000, jh: 107 }],
-})
-
-describe('Onglet Budget de l\'initiative (maquette 31)', () => {
-  it('helpers d\'affichage : bornes, trimestres affichés (exercice puis quatre suivants), charge de l\'exercice', () => {
-    const m = montants()
-    expect(bornesPhasage(m).exercice).toEqual({ debut: '2027-T1', fin: '2027-T4' })
-    expect(bornesPhasage(m).report).toBeNull()
-    expect(trimestresAffiches(m)).toEqual(['2027-T1', '2027-T2', '2027-T3', '2027-T4', '2028-T1', '2028-T2', '2028-T3', '2028-T4'])
-    expect(chargeDeLExercice(m)).toEqual({ jh: 1_326, pic: { jh: 333, etp: undefined } })
-  })
-  it('phasage : un quart par trimestre, décompte et total de l\'exercice du serveur', () => {
-    const w = monter(PhasageInitiative, { montants: montants(), runAnnuel: null, annee: 2027 })
+describe('Onglet Budget de l\'initiative (maquette 31) : composants', () => {
+  const lecture = montantsIni012()
+  it('phasage : huit trimestres annoncés par le serveur, run hors exercice, total de l\'exercice', () => {
+    const w = monter(PhasageInitiative, { montants: lecture.montants, complements: lecture.complements, annee: 2027 })
     expect(w.findAll('[data-trimestre]')).toHaveLength(8)
-    expect(sansEspaceInsecable(w.get('[data-testid="total-exercice"]').text())).toBe('880')
+    expect(texte(w.get('[data-trimestre="2028-T3"]'))).toBe('T3 2028 run 11')
+    expect(texte(w.get('[data-trimestre="2027-T3"]'))).toBe('T3 2027 166')
+    expect(texte(w)).toContain('166 k€ par trimestre')
+    expect(texte(w.get('[data-testid="total-exercice"]'))).toBe('332')
   })
   it('phasage : sans chiffrage, un message plutôt qu\'un tableau vide', () => {
-    const w = monter(PhasageInitiative, { montants: { ...montants(), chiffree: false }, runAnnuel: null, annee: 2027 })
+    const w = monter(PhasageInitiative, { montants: { ...lecture.montants, chiffree: false }, complements: lecture.complements, annee: 2027 })
     expect(w.findAll('[data-trimestre]')).toHaveLength(0)
     expect(w.find('dl').exists()).toBe(false)
   })
-  it('charge interne et transverse : % surchargés signalés, lecture seule sans saisie', () => {
-    const w = monter(ChargesInitiative, { montants: montants(), complements: complementsInitiative(), annee: 2027, libelle: 'Digital', modifiable: false })
-    expect(w.findAll('tr[data-fonction]')).toHaveLength(2)
-    expect(w.text()).toContain('Data')
-    expect(w.find('button').exists()).toBe(false)
+  const monterCharges = (modifiable: boolean) => monter(ChargesInitiative, { montants: lecture.montants, complements: lecture.complements, annee: 2027, libelle: 'Digital', modifiable })
+  it('charge interne : « 480 + 24 = 504 k€ », 720 j/h, 360 j/h sur l\'exercice, 180 j/h · 3,6 ETP par trimestre', () => {
+    const w = monterCharges(false)
+    expect(texte(w.get('[data-testid="charge-euros"]'))).toBe('480 + 24 = 504 k€')
+    expect(texte(w)).toContain('720 j/h au total')
+    expect(texte(w.get('[data-testid="charge-exercice"]'))).toBe('360 j/h')
+    expect(texte(w.get('[data-testid="charge-trimestre"]'))).toBe('180 j/h · 3,6 ETP')
   })
-  it('charge transverse modifiable : vider un % rétablit celui de l\'exercice', async () => {
-    const w = monter(ChargesInitiative, { montants: montants(), complements: complementsInitiative(), annee: 2027, libelle: 'Digital', modifiable: true })
+  it('charge transverse : une ligne architecture, une ligne sécurité surchargée, « DevOps · Production · Data · PMO » regroupés, total 25 %', () => {
+    const w = monterCharges(false)
+    const lignes = w.findAll('tbody tr').map((r) => texte(r))
+    expect(lignes).toEqual(['Architecture 5 33 47', 'Sécurité 5 33 47', 'DevOps · Production · Data · PMO 15 100 143', 'Total 25 166 237'])
+    expect(w.find('input').exists()).toBe(false)
+  })
+  it('charge transverse modifiable : on détaille par fonction, vider un % rétablit celui de l\'exercice', async () => {
+    const w = monterCharges(true)
+    // Les lignes seules sont éditables ; le groupe se détaille d'abord.
+    expect(w.findAllComponents(ChampSaisie)).toHaveLength(2)
+    await w.get('button.lien').trigger('click')
+    expect(w.findAll('tbody tr')).toHaveLength(7)
     const champs = w.findAllComponents(ChampSaisie)
-    expect(champs).toHaveLength(2)
+    expect(champs).toHaveLength(6)
     champs[1]?.vm.$emit('valider', null)
-    expect(w.emitted('surcharger')?.[0]).toEqual(['data', null])
+    expect(w.emitted('surcharger')?.[0]).toEqual(['securite', null])
   })
   it('run nouveau : sans run, un seul champ ; un run affiche début et nature', () => {
     const sans = monter(RunInitiative, { run: null, modifiable: true })
@@ -184,5 +197,147 @@ describe('Onglet Budget de l\'initiative (maquette 31)', () => {
     champ.vm.$emit('valider', null)
     expect(w.emitted('changer')?.[0]).toEqual([{ debut: 'livraison', nature: 'autre', annuel: 30_000 }])
     expect(w.emitted('changer')?.[1]).toEqual([null])
+  })
+})
+
+/** API fictive : lectures d'un exercice 2027 et d'INI-012 conformes au seed, écritures enregistrées. */
+const installerApi = (opts: { capacite?: boolean; budgetActif?: boolean; modifiable?: boolean; droits?: { chiffrer: boolean; statuer: boolean }; chiffree?: boolean } = {}) => {
+  const capacite = opts.capacite ?? true
+  const lire = vi.fn(async (chemin: string): Promise<unknown> => {
+    if (chemin === 'budget/exercices') return [RESUME_EXERCICE]
+    if (chemin.startsWith('budget/exercices/')) return exercice2027({ capacite, modifiable: opts.modifiable ?? true })
+    if (chemin.startsWith('budget/initiatives/')) {
+      const l = montantsIni012({ capacite, ...(opts.droits ? { droits: opts.droits } : {}) })
+      return opts.chiffree === false ? { ...l, montants: { ...l.montants, chiffree: false } } : l
+    }
+    if (chemin.startsWith('objets/')) return FICHE_INI
+    return []
+  })
+  const ecrire = vi.fn(async () => ({}))
+  const navigateTo = vi.fn(async () => undefined)
+  vi.stubGlobal('useApi', () => ({ lire, ecrire }))
+  vi.stubGlobal('useRoute', () => ({ query: {} }))
+  vi.stubGlobal('navigateTo', navigateTo)
+  vi.stubGlobal('useExtensions', () => ({
+    actives: computed(() => []), charger: async () => undefined, active: (e: string) => (e === 'budget' ? opts.budgetActif !== false : e === 'capacite' && capacite),
+  }))
+  vi.stubGlobal('useParametrage', () => ({ charger: async () => undefined, libelle: (c: string) => LIBELLES_PORTEFEUILLES[c] ?? c }))
+  vi.stubGlobal('useState', (_cle: string, init: () => unknown) => ref(init()))
+  return { lire, ecrire, navigateTo }
+}
+const monterAvecApi = async (composant: object, props: object = {}) => {
+  const w = mount(composant, { props, global: { plugins: [i18n], stubs: { Onglets: false } } })
+  await flushPromises()
+  return w
+}
+
+describe('Page Budget (pages/budget.vue) avec les chiffres du seed', () => {
+  beforeEach(() => vi.unstubAllGlobals())
+
+  it('affiche l\'exercice : 7,2 M€, 4,1 M€, 895 k€, 2,21 M€, réserve 305, 22 ETP, champs « 7 200 »', async () => {
+    const { lire } = installerApi()
+    const w = await monterAvecApi(PageBudget)
+    expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2027')
+    const cartouche = texte(w.getComponent(Cartouche))
+    for (const attendu of ['7,2 M€', '4,1 M€', '895 k€', '2,21 M€', '22 ETP']) expect(cartouche).toContain(attendu)
+    expect(w.get('[data-testid="reserve"]').text()).toBe('305')
+    const valeurs = w.findAll('input').map((i) => sansEspaceInsecable((i.element as HTMLInputElement).value))
+    expect(valeurs).toContain('7 200')
+    expect(valeurs).toContain('1 500')
+    expect(valeurs).toContain('2 600')
+  })
+
+  it('exercice ouvert et rôle autorisé (annoncé par le serveur) : saisie possible ; sinon aucun champ', async () => {
+    installerApi({ modifiable: false })
+    const w = await monterAvecApi(PageBudget)
+    expect(w.findAll('input')).toHaveLength(0)
+  })
+
+  it('extension Budget inactive : la page est redirigée vers le Flash, rien n\'est lu ni affiché', async () => {
+    const { lire, navigateTo } = installerApi({ budgetActif: false })
+    const w = await monterAvecApi(PageBudget)
+    expect(navigateTo).toHaveBeenCalledWith('/flash')
+    expect(lire).not.toHaveBeenCalledWith('budget/exercices')
+    expect(w.find('.budget').exists()).toBe(false)
+  })
+
+  it('une saisie : commande avec l\'empreinte de la lecture, puis relecture de l\'exercice', async () => {
+    const { lire, ecrire } = installerApi()
+    const w = await monterAvecApi(PageBudget)
+    const lecturesAvant = lire.mock.calls.filter(([c]) => c === 'budget/exercices/EXE-2027').length
+    const champ = w.findAll('input').find((i) => i.attributes('aria-label') === i18n.global.t('budget.param.enveloppe_globale'))
+    expect(champ).toBeDefined()
+    await champ?.setValue('7 500')
+    await champ?.trigger('blur')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/definirParametresExercice', 'POST', { id: 'EXE-2027', empreinte: 'emp-exe', enveloppe: 7_500_000 })
+    expect(lire.mock.calls.filter(([c]) => c === 'budget/exercices/EXE-2027').length).toBe(lecturesAvant + 1)
+  })
+})
+
+describe('Fiche initiative : en-tête et onglet Budget avec les chiffres du seed (INI-012, 664 k€)', () => {
+  beforeEach(() => vi.unstubAllGlobals())
+
+  it('l\'en-tête porte le cartouche : 664 k€, 332 k€, 332 k€, 45 k€/an, 3,6 ETP', async () => {
+    installerApi()
+    const w = await monterAvecApi(EnteteBudgetInitiative, { id: 'INI-012', objet: FICHE_INI.objet })
+    const dd = (cle: string): string => texte(w.get(`[data-chiffre="${cle}"] dd`))
+    expect(dd('cout')).toBe('664 k€')
+    expect(dd('part')).toBe('332 k€')
+    expect(dd('report')).toBe('332 k€')
+    expect(dd('run')).toBe('45 k€/an')
+    expect(dd('run')).not.toContain('k€k€')
+    expect(dd('charge')).toBe('3,6 ETP')
+    expect(texte(w.get('[data-chiffre="report"] dt'))).toBe('Report 2028')
+    expect(texte(w.get('[data-chiffre="part"] .precision'))).toBe('T3 2027 → T4 2027 · build')
+    expect(texte(w.get('[data-chiffre="run"] .precision'))).toBe('licences dès T3 2028 · 0 € sur 2027')
+    expect(texte(w.get('[data-chiffre="cout"] .precision'))).toBe('4 sous-enveloppes + accompagnement · alloué 664 k€')
+  })
+
+  it('sans l\'extension Capacité, la charge se lit en j/h', async () => {
+    installerApi({ capacite: false })
+    const w = await monterAvecApi(EnteteBudgetInitiative, { id: 'INI-012', objet: FICHE_INI.objet })
+    expect(texte(w.get('[data-chiffre="charge"] dd'))).toBe('360 j/h')
+  })
+
+  it('une initiative non chiffrée n\'a pas d\'en-tête budget', async () => {
+    installerApi({ chiffree: false })
+    const w = await monterAvecApi(EnteteBudgetInitiative, { id: 'INI-012', objet: FICHE_INI.objet })
+    expect(w.find('[data-testid="entete-budget"]').exists()).toBe(false)
+  })
+
+  it('l\'onglet n\'a plus de cartouche : coût total 664, ligne d\'accompagnement 24, phasage et charges', async () => {
+    installerApi()
+    const w = await monterAvecApi(OngletBudget, { id: 'INI-012' })
+    expect(w.findComponent(Cartouche).exists()).toBe(false)
+    expect(texte(w.get('[data-testid="cout-total"]'))).toBe('664 332')
+    expect(texte(w.get('[data-testid="accompagnement"]'))).toBe('24 12')
+    expect(w.findAll('[data-trimestre]')).toHaveLength(8)
+    expect(texte(w.get('[data-testid="charge-euros"]'))).toBe('480 + 24 = 504 k€')
+    expect(w.findAll('tbody tr').length).toBeGreaterThan(5)
+  })
+
+  it('droits annoncés par le serveur : sans eux, aucun champ de saisie', async () => {
+    installerApi({ droits: { chiffrer: false, statuer: false } })
+    const w = await monterAvecApi(OngletBudget, { id: 'INI-012' })
+    expect(w.findAll('input')).toHaveLength(0)
+    const avec = installerApi()
+    const w2 = await monterAvecApi(OngletBudget, { id: 'INI-012' })
+    expect(avec.lire).toHaveBeenCalled()
+    expect(w2.findAll('input').length).toBeGreaterThan(0)
+  })
+
+  it('une saisie : commande de l\'initiative avec l\'empreinte, relecture de l\'onglet, fiche prévenue', async () => {
+    const { lire, ecrire } = installerApi()
+    const w = await monterAvecApi(OngletBudget, { id: 'INI-012' })
+    const lecturesAvant = lire.mock.calls.filter(([c]) => c.startsWith('budget/initiatives/')).length
+    const champ = w.findAll('input').find((i) => i.attributes('aria-label') === i18n.global.t('budget.initiative.run_montant'))
+    expect(champ).toBeDefined()
+    await champ?.setValue('50')
+    await champ?.trigger('blur')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/definirRunInitiative', 'POST', { id: 'INI-012', empreinte: 'emp-ini', run: { annuel: 50_000, debut: 'livraison', nature: 'licences' } })
+    expect(lire.mock.calls.filter(([c]) => c.startsWith('budget/initiatives/')).length).toBe(lecturesAvant + 1)
+    expect(w.emitted('change')).toHaveLength(1)
   })
 })

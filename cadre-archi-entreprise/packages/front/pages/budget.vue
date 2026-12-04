@@ -21,7 +21,6 @@ const api = useApi()
 const route = useRoute()
 const { active, charger: chargerExtensions } = useExtensions()
 const { charger: chargerParametrage, libelle } = useParametrage()
-const session = useSession()
 
 const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
 const exercices = ref<readonly ResumeExerciceApi[]>([])
@@ -32,7 +31,8 @@ const message = ref('')
 const occupe = ref(false)
 
 const onglets = computed(() => [{ cle: 'parametres', libelle: t('budget.onglet.parametres') }])
-const modifiable = computed(() => lecture.value?.exercice.statut === 'ouvert' && session.aRole('architecte', 'decideur'))
+/** Exercice ouvert et rôle permettant la saisie : annoncé par le serveur, rien n'est recalculé ici. */
+const modifiable = computed(() => lecture.value?.modifiable === true)
 
 const dire = (e: unknown): void => {
   const err = lireErreurApi(e)

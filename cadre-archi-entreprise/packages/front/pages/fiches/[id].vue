@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { construireFiche } from '~/utils/fiches/construire'
 import type { FicheApi, FicheVue } from '~/utils/fiches/types'
+import EnteteBudgetInitiative from '~/components/budget/EnteteBudgetInitiative.vue'
 import OngletBudget from '~/components/budget/OngletBudget.vue'
 import OngletLots from '~/components/fiches/OngletLots.vue'
 import OngletPlanning from '~/components/fiches/OngletPlanning.vue'
@@ -135,6 +136,12 @@ const type = computed(() => typeDeId(id.value))
       :nb-enfants="fiche.hierarchie?.enfants.length ?? 0"
       @change="charger"
       @supprimee="navigateTo('/capacites')"
+    />
+    <EnteteBudgetInitiative
+      v-if="!edition && fiche.type === 'initiative' && extensionActive('budget')"
+      :id="fiche.id"
+      :objet="fiche.brut"
+      :version="fiche.empreinte"
     />
     <Onglets
       v-model="onglet"

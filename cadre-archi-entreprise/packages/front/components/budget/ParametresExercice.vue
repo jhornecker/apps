@@ -7,7 +7,8 @@ import EnveloppesPortefeuilles from '~/components/budget/EnveloppesPortefeuilles
 import FonctionsTransverses from '~/components/budget/FonctionsTransverses.vue'
 import LissageAccompagnement from '~/components/budget/LissageAccompagnement.vue'
 import Cartouche, { type ChiffreCartouche } from '~/components/socle/Cartouche.vue'
-import { formaterMontant, formaterNombre, type LectureExerciceApi } from '~/utils/budget'
+import { useFormatBudget } from '~/composables/useFormatBudget'
+import { type LectureExerciceApi } from '~/utils/budget'
 
 /**
  * Onglet « Paramètres » de l'exercice (maquette 30) : le cartouche des cinq chiffres, puis l'enveloppe et les charges fixes, les
@@ -17,6 +18,7 @@ import { formaterMontant, formaterNombre, type LectureExerciceApi } from '~/util
 const props = defineProps<{ lecture: LectureExerciceApi; modifiable: boolean; libelle: (code: string) => string; avecCapacite: boolean }>()
 const emit = defineEmits<{ saisir: [commande: string, champs: Record<string, unknown>]; change: [] }>()
 const { t } = useI18n()
+const { formaterMontant, formaterNombre } = useFormatBudget()
 
 const chiffres = computed<readonly ChiffreCartouche[]>(() => {
   const { exercice: e, synthese: s, complements: c } = props.lecture

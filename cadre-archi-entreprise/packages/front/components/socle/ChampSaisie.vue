@@ -23,9 +23,12 @@ const props = withDefaults(defineProps<{
   erreur?: string
 }>(), { modifiable: false, type: 'nombre', repli: '', effacable: false, largeur: 6, gauche: false, erreur: '' })
 const emit = defineEmits<{ valider: [valeur: number | string | null] }>()
-const { t } = useI18n()
+const { t, n } = useI18n()
 const saisie = ref('')
-const montre = (v: number | string | null): string => (v === null ? '' : String(v))
+/** Un nombre se montre avec ses séparateurs de milliers (« 7 200 »), selon la langue ; un texte tel quel. */
+const montre = (v: number | string | null): string => (v === null ? '' : typeof v === 'number' ? n(v, 'saisie') : String(v))
+/** Espaces de groupement (insécables compris) retirés avant lecture : « 7 200 » se lit 7200. */
+const ESPACES = new RegExp('[\\s\\u00a0\\u202f]', 'g')
 watch(() => props.modelValue, (v) => (saisie.value = montre(v)), { immediate: true })
 
 const valider = (): void => {
@@ -38,12 +41,12 @@ const valider = (): void => {
     return
   }
   if (props.type === 'nombre') {
-    const n = Number(brut.replace(',', '.'))
-    if (!Number.isFinite(n)) {
+    const lu = Number(brut.replace(ESPACES, '').replace(',', '.'))
+    if (!Number.isFinite(lu)) {
       saisie.value = avant
       return
     }
-    emit('valider', n)
+    emit('valider', lu)
   } else emit('valider', brut)
 }
 const clavier = (e: KeyboardEvent): void => {
@@ -80,7 +83,7 @@ const repliAffiche = (): string => (props.repli === '' ? t('socle.cellule.vide')
       v-else
       class="lecture"
       :class="{ repli: vide() }"
-    >{{ vide() ? repliAffiche() : modelValue }}</span>
+    >{{ vide() ? repliAffiche() : montre(modelValue) }}</span>
     <span
       v-if="erreur"
       class="erreur"

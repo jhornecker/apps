@@ -3,35 +3,50 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
-import { consommation, eurosVersK, formaterK, kVersEuros, type LectureExerciceApi } from '~/utils/budget'
+import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
+import { useFormatBudget } from '~/composables/useFormatBudget'
+import { eurosVersK, kVersEuros, type LectureExerciceApi } from '~/utils/budget'
 import { teintePortefeuille } from '~/utils/roadmap'
 
 /**
  * Enveloppes par portefeuille (maquette 30) : enveloppe saisissable (optionnelle), run nouveau et demandé calculés par le serveur, barre
- * de consommation du demandé dans la référence (l'enveloppe, ou la réserve sans enveloppe), total et réserve non affectée.
+ * de consommation du demandé dans la référence (l'enveloppe, ou la réserve sans enveloppe : barre grise « x % de la réserve »), total et
+ * réserve non affectée. Le niveau de consommation (ok, attention, dépasse) et l'écart sont annoncés par l'API : on les affiche.
  */
 const props = defineProps<{ lecture: LectureExerciceApi; modifiable: boolean; libelle: (code: string) => string }>()
 const emit = defineEmits<{ saisir: [commande: string, champs: Record<string, unknown>] }>()
 const { t } = useI18n()
+const { formaterK } = useFormatBudget()
 const codes = computed(() => props.lecture.synthese.portefeuilles.map((p) => p.portefeuille))
-const lignes = computed(() =>
-  props.lecture.synthese.portefeuilles.map((p) => {
-    const demande = props.lecture.complements.portefeuilles[p.portefeuille]?.demande ?? 0
-    const c = consommation(demande, p.reference)
-    return {
-      ...p,
-      demande,
-      teinte: teintePortefeuille(codes.value, p.portefeuille),
-      conso: c,
-      pourcent: c === null ? 0 : Math.round(c.part * 100),
-      enveloppeK: eurosVersK(exerciceEnveloppe(p.portefeuille)),
-    }
-  }),
-)
-const exerciceEnveloppe = (code: string): number | null => props.lecture.exercice.portefeuilles.find((x) => x.portefeuille === code)?.enveloppe ?? null
+const enveloppeDe = (code: string): number | null => props.lecture.exercice.portefeuilles.find((x) => x.portefeuille === code)?.enveloppe ?? null
 const surReserve = computed(() => props.lecture.synthese.portefeuilles.filter((p) => p.surReserve).map((p) => props.libelle(p.portefeuille)))
+
+const lignes = computed(() => [
+  ...props.lecture.synthese.portefeuilles.map((p) => ({
+    cle: p.portefeuille,
+    nature: 'portefeuille',
+    portefeuille: p.portefeuille,
+    surReserve: p.surReserve,
+    teinte: teintePortefeuille(codes.value, p.portefeuille),
+    enveloppeK: eurosVersK(enveloppeDe(p.portefeuille)),
+    runNouveau: p.runNouveau,
+    demande: props.lecture.complements.portefeuilles[p.portefeuille]?.demande ?? 0,
+    conso: props.lecture.complements.portefeuilles[p.portefeuille]?.consommation ?? null,
+  })),
+  { cle: 'total', nature: 'total' },
+  ...(props.lecture.synthese.reserve === null ? [] : [{ cle: 'reserve', nature: 'reserve' }]),
+])
+const colonnes = computed<readonly Colonne[]>(() => [
+  { cle: 'portefeuille', libelle: t('budget.param.portefeuille'), tri: false, filtre: false },
+  { cle: 'enveloppe', libelle: t('budget.param.enveloppe'), tri: false, filtre: false, aligne: 'droite' },
+  { cle: 'run', libelle: t('budget.param.run_nouveau'), tri: false, filtre: false, aligne: 'droite' },
+  { cle: 'demande', libelle: t('budget.param.demande'), tri: false, filtre: false, aligne: 'droite' },
+  { cle: 'consommation', libelle: t('budget.param.consommation'), tri: false, filtre: false },
+])
+const classeLigne = (l: Readonly<Record<string, unknown>>): string | undefined => (l['nature'] === 'total' ? 'total' : l['nature'] === 'reserve' ? 'secondaire' : undefined)
 const saisir = (portefeuille: string, v: number | string | null): void =>
   emit('saisir', 'definirParametresPortefeuilleExercice', { portefeuille, enveloppe: v === null ? null : kVersEuros(Number(v)) })
+const est = (l: Readonly<Record<string, unknown>>, nature: string): boolean => l['nature'] === nature
 </script>
 
 <template>
@@ -39,138 +54,100 @@ const saisir = (portefeuille: string, v: number | string | null): void =>
     <template #action>
       <small class="aide">{{ t('budget.param.portefeuilles_aide') }}</small>
     </template>
-    <div class="defile">
-      <table class="tableau-lisible">
-        <thead>
-          <tr>
-            <th scope="col">
-              {{ t('budget.param.portefeuille') }}
-            </th>
-            <th
-              scope="col"
-              class="n"
+    <Tableau
+      :colonnes="colonnes"
+      :lignes="lignes"
+      cle-ligne="cle"
+      :classe-ligne="classeLigne"
+      dense
+    >
+      <template #cell-portefeuille="{ ligne }">
+        <template v-if="est(ligne, 'portefeuille')">
+          <span
+            class="bulle"
+            :class="`portefeuille--${ligne['teinte']}`"
+            aria-hidden="true"
+          />{{ libelle(ligne['portefeuille'] as string) }}
+        </template>
+        <template v-else-if="est(ligne, 'total')">
+          {{ t('budget.param.total_enveloppes') }}
+        </template>
+        <template v-else>
+          {{ t('budget.param.reserve') }}
+        </template>
+      </template>
+      <template #cell-enveloppe="{ ligne }">
+        <ChampSaisie
+          v-if="est(ligne, 'portefeuille')"
+          :model-value="(ligne['enveloppeK'] as number | null)"
+          :modifiable="modifiable"
+          :etiquette="`${t('budget.param.enveloppe')} · ${libelle(ligne['portefeuille'] as string)}`"
+          :repli="t('socle.cellule.vide')"
+          effacable
+          @valider="saisir(ligne['portefeuille'] as string, $event)"
+        />
+        <template v-else-if="est(ligne, 'total')">
+          {{ formaterK(lecture.synthese.sommeEnveloppes) }}
+        </template>
+        <span
+          v-else
+          data-testid="reserve"
+        >{{ formaterK(lecture.synthese.reserve ?? 0) }}</span>
+      </template>
+      <template #cell-run="{ ligne }">
+        <template v-if="est(ligne, 'portefeuille')">
+          {{ formaterK(ligne['runNouveau'] as number) }}
+        </template>
+        <template v-else-if="est(ligne, 'total')">
+          {{ formaterK(lecture.complements.runNouveau) }}
+        </template>
+      </template>
+      <template #cell-demande="{ ligne }">
+        <template v-if="est(ligne, 'portefeuille')">
+          {{ formaterK(ligne['demande'] as number) }}
+        </template>
+        <template v-else-if="est(ligne, 'total')">
+          {{ formaterK(lecture.complements.demande) }}
+        </template>
+      </template>
+      <template #cell-consommation="{ ligne }">
+        <template v-if="est(ligne, 'portefeuille')">
+          <template v-if="ligne['conso']">
+            <div
+              class="barre"
+              role="meter"
+              :aria-valuenow="(ligne['conso'] as { pourcent: number }).pourcent"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              :aria-label="`${t('budget.param.consommation')} · ${libelle(ligne['portefeuille'] as string)}`"
             >
-              {{ t('budget.param.enveloppe') }}
-            </th>
-            <th
-              scope="col"
-              class="n"
-            >
-              {{ t('budget.param.run_nouveau') }}
-            </th>
-            <th
-              scope="col"
-              class="n"
-            >
-              {{ t('budget.param.demande') }}
-            </th>
-            <th scope="col">
-              {{ t('budget.param.consommation') }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="l in lignes"
-            :key="l.portefeuille"
-            :data-portefeuille="l.portefeuille"
-          >
-            <th scope="row">
-              <span
-                class="bulle"
-                :class="`portefeuille--${l.teinte}`"
-                aria-hidden="true"
-              />{{ libelle(l.portefeuille) }}
-            </th>
-            <td class="n">
-              <ChampSaisie
-                :model-value="l.enveloppeK"
-                :modifiable="modifiable"
-                :etiquette="`${t('budget.param.enveloppe')} · ${libelle(l.portefeuille)}`"
-                repli="—"
-                effacable
-                @valider="saisir(l.portefeuille, $event)"
+              <i
+                :class="ligne['surReserve'] && (ligne['conso'] as { niveau: string }).niveau !== 'depasse' ? 'niveau-reserve' : `niveau-${(ligne['conso'] as { niveau: string }).niveau}`"
+                :style="{ width: `${Math.min(100, (ligne['conso'] as { pourcent: number }).pourcent)}%` }"
               />
-            </td>
-            <td class="n">
-              {{ formaterK(l.runNouveau) }}
-            </td>
-            <td class="n">
-              {{ formaterK(l.demande) }}
-            </td>
-            <td>
-              <template v-if="l.conso">
-                <div
-                  class="barre"
-                  role="meter"
-                  :aria-valuenow="l.pourcent"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  :aria-label="`${t('budget.param.consommation')} · ${libelle(l.portefeuille)}`"
-                >
-                  <i
-                    :class="`niveau-${l.conso.niveau}`"
-                    :style="{ width: `${Math.min(100, l.pourcent)}%` }"
-                  />
-                </div>
-                <span
-                  class="aide"
-                  :class="{ rouge: l.conso.niveau === 'depasse' }"
-                >{{ l.conso.niveau === 'depasse' ? t('budget.param.au_dela', { montant: formaterK(l.conso.ecart) }) : t(l.surReserve ? 'budget.param.part_reserve' : 'budget.param.part', { part: l.pourcent }) }}</span>
-              </template>
-              <span
-                v-else
-                class="aide"
-              >{{ t('budget.param.sans_reference') }}</span>
-            </td>
-          </tr>
-          <tr class="tot">
-            <th scope="row">
-              {{ t('budget.param.total_enveloppes') }}
-            </th>
-            <td class="n">
-              {{ formaterK(lecture.synthese.sommeEnveloppes) }}
-            </td>
-            <td class="n">
-              {{ formaterK(lecture.complements.runNouveau) }}
-            </td>
-            <td class="n">
-              {{ formaterK(lecture.complements.demande) }}
-            </td>
-            <td />
-          </tr>
-          <tr
-            v-if="lecture.synthese.reserve !== null"
-            class="sec"
-          >
-            <th scope="row">
-              {{ t('budget.param.reserve') }}
-            </th>
-            <td
-              class="n"
-              data-testid="reserve"
-            >
-              {{ formaterK(lecture.synthese.reserve) }}
-            </td>
-            <td
-              colspan="3"
+            </div>
+            <span
               class="aide"
-            >
-              {{ t('budget.param.reserve_detail', { disponible: formaterK(lecture.synthese.detail.disponible ?? 0), somme: formaterK(lecture.synthese.sommeEnveloppes) }) }}
-              <template v-if="surReserve.length > 0">
-                · {{ t('budget.param.reserve_portefeuilles', { liste: surReserve.join(', ') }, surReserve.length) }}
-              </template>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+              :class="{ rouge: (ligne['conso'] as { niveau: string }).niveau === 'depasse' }"
+            >{{ (ligne['conso'] as { niveau: string }).niveau === 'depasse' ? t('budget.param.au_dela', { montant: formaterK((ligne['conso'] as { ecart: number }).ecart) }) : t(ligne['surReserve'] ? 'budget.param.part_reserve' : 'budget.param.part', { part: (ligne['conso'] as { pourcent: number }).pourcent }) }}</span>
+          </template>
+          <span
+            v-else
+            class="aide"
+          >{{ t('budget.param.sans_reference') }}</span>
+        </template>
+        <template v-else-if="est(ligne, 'reserve')">
+          {{ t('budget.param.reserve_detail', { disponible: formaterK(lecture.synthese.detail.disponible ?? 0), somme: formaterK(lecture.synthese.sommeEnveloppes) }) }}
+          <template v-if="surReserve.length > 0">
+            · {{ t('budget.param.reserve_portefeuilles', { liste: surReserve.join(', ') }, surReserve.length) }}
+          </template>
+        </template>
+      </template>
+    </Tableau>
   </Carte>
 </template>
 
 <style scoped>
-.defile { overflow-x: auto; }
-.n { text-align: right; font-variant-numeric: tabular-nums; }
 .aide { color: var(--texte-secondaire); font-size: 0.8rem; }
 .rouge { color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); }
 .bulle { display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 0.4rem; border-radius: 50%; vertical-align: middle; background: var(--c, var(--portefeuille-0)); }
@@ -185,6 +162,5 @@ const saisir = (portefeuille: string, v: number | string | null): void =>
 .niveau-ok { background: var(--statut-conforme); }
 .niveau-attention { background: var(--statut-attente); }
 .niveau-depasse { background: var(--statut-ecart); }
-tr.tot > * { font-weight: 700; }
-tr.sec > * { color: var(--texte-secondaire); font-size: 0.84rem; }
+.niveau-reserve { background: var(--statut-brouillon); }
 </style>

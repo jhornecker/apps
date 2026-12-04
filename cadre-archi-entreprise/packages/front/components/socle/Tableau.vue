@@ -12,6 +12,8 @@ export type Colonne = {
   libelle: string
   tri?: boolean
   filtre?: boolean
+  /** Colonne de nombres : valeurs et en-tête alignés à droite. */
+  aligne?: 'droite'
   /** Texte affiché pour la ligne (libellé traduit d'un statut…) : le tri et le filtre portent dessus, pas sur le code brut. */
   texte?: (ligne: Ligne) => string
 }
@@ -24,6 +26,10 @@ const props = defineProps<{
   ouvrable?: boolean
   /** Tri initial. */
   triInitial?: { cle: string; sens: Sens }
+  /** Cellules resserrées (tableaux de chiffres d'un écran de saisie). */
+  dense?: boolean
+  /** Classe ajoutée à une ligne (ligne de total, ligne secondaire…). */
+  classeLigne?: (ligne: Ligne) => string | undefined
 }>()
 const emit = defineEmits<{ ouvrir: [ligne: Ligne] }>()
 const { t } = useI18n()
@@ -62,7 +68,10 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
 </script>
 
 <template>
-  <div class="tableau">
+  <div
+    class="tableau"
+    :class="{ dense }"
+  >
     <label
       v-if="filtrable"
       class="filtre"
@@ -81,6 +90,7 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
             v-for="c in colonnes"
             :key="c.cle"
             scope="col"
+            :class="{ droite: c.aligne === 'droite' }"
             :aria-sort="sensAria(c)"
           >
             <button
@@ -107,6 +117,7 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
           v-for="(l, i) in affichees"
           :key="String(l[cleLigne] ?? i)"
           class="ligne"
+          :class="classeLigne?.(l)"
           :tabindex="ouvrable ? 0 : undefined"
           @click="ouvrirLigne($event, l)"
           @keydown.enter="ouvrirLigne($event, l)"
@@ -115,6 +126,7 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
           <td
             v-for="c in colonnes"
             :key="c.cle"
+            :class="{ droite: c.aligne === 'droite' }"
           >
             <slot
               :name="`cell-${c.cle}`"
@@ -209,7 +221,12 @@ td {
   vertical-align: top;
   transition: background-color var(--duree-effet) ease;
 }
+.droite { text-align: right; font-variant-numeric: tabular-nums; }
+.dense th, .dense td { padding: 0.5rem 0.75rem; }
 .ligne:nth-child(even) td { background: var(--tableau-zebre); }
+/* Ligne de total ou ligne secondaire d'un tableau de chiffres : posées par `classeLigne`. */
+.ligne.total td { font-weight: 700; border-top: 2px solid var(--bordure-forte); }
+.ligne.secondaire td { color: var(--texte-secondaire); font-size: 0.84rem; }
 /* Survol : fond teinté et filet d'accent à gauche de la ligne. */
 .ligne:hover td,
 .ligne:focus-visible td { background: var(--tableau-survol); }

@@ -26,6 +26,11 @@
     "capacite_precision": "{jh} j/h à {jours} j par ETP",
     "etp": "ETP"
   },
+  "format": {
+    "montant_m": "{valeur} M€",
+    "montant_k": "{valeur} k€",
+    "montant_e": "{valeur} €"
+  },
   "unite": {
     "k_euros": "k€",
     "etp": "ETP",
@@ -154,11 +159,11 @@
       "part": "Part {annee}",
       "part_precision": "{debut} → {fin} · build",
       "part_vide": "aucun build sur l'exercice",
-      "report": "Report",
+      "report": "Report {annee}",
       "report_precision": "{debut} → {fin}",
       "report_vide": "rien après l'exercice",
       "run": "Run nouveau",
-      "run_precision": "dès {debut} · {run} sur {annee}",
+      "run_precision": "{nature} dès {debut} · {run} sur {annee}",
       "run_vide": "aucun run",
       "charge": "Charge interne {annee}",
       "charge_precision": "{jh} j/h sur l'exercice · capacité {portefeuille}"
@@ -230,6 +235,7 @@
     "charge_interne": "Charge interne",
     "charge_interne_aide": "ce que l'initiative consomme de la capacité {portefeuille} (TJ {tj} €, {jours} j par trimestre)",
     "charge_internes": "Internes + accompagnement",
+    "charge_euros": "{interne} + {accompagnement} = {total}",
     "charge_tj": "÷ TJ",
     "charge_jh_total": "{jh} j/h au total",
     "charge_part": "Part {annee}",
@@ -244,6 +250,8 @@
     "transverse_k": "Équivalent k€",
     "transverse_jh": "j/h",
     "transverse_total": "Total",
+    "transverse_detailler": "Détailler par fonction",
+    "transverse_regrouper": "Regrouper les fonctions",
     "transverse_surcharge": "Surchargé pour cette initiative : {liste}.",
     "transverse_note": "% × build total hors accompagnement ({base}) ÷ TJ global.",
     "transverse_pct_libelle": "Pourcentage de {fonction}",

@@ -2,7 +2,8 @@
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
-import { formaterK, type AlerteExerciceApi, type LectureExerciceApi } from '~/utils/budget'
+import { useFormatBudget } from '~/composables/useFormatBudget'
+import { type AlerteExerciceApi, type LectureExerciceApi } from '~/utils/budget'
 
 /**
  * Lissage et accompagnement (maquette 30) : trois paramètres de l'exercice saisissables, puis les alertes de l'exercice
@@ -11,7 +12,8 @@ import { formaterK, type AlerteExerciceApi, type LectureExerciceApi } from '~/ut
 const props = defineProps<{ lecture: LectureExerciceApi; modifiable: boolean; libelle: (code: string) => string }>()
 const emit = defineEmits<{ saisir: [commande: string, champs: Record<string, unknown>] }>()
 const { t } = useI18n()
-const k = (euros: number): string => `${formaterK(euros)} ${t('budget.unite.k_euros')}`
+const { formaterMontantK } = useFormatBudget()
+const k = (euros: number): string => formaterMontantK(euros)
 const saisir = (champ: 'accompagnementExternePct' | 'plafondMonteeChargePct' | 'coutIntegrationEtpJours', v: number | string | null): void => {
   if (v !== null) emit('saisir', 'definirParametresExercice', { [champ]: v })
 }

@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n'
 import PastilleValeur from '~/components/budget/PastilleValeur.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
 import ListeGeree from '~/components/socle/ListeGeree.vue'
-import { eurosVersK, formaterK, kVersEuros, NATURES_MONTANT, SOURCES_MONTANT, type ComplementsInitiativeApi, type MontantsInitiativeApi, type NatureMontant, type SousEnveloppeApi, type SourceMontant } from '~/utils/budget'
+import { useFormatBudget } from '~/composables/useFormatBudget'
+import { eurosVersK, kVersEuros, NATURES_MONTANT, SOURCES_MONTANT, type ComplementsInitiativeApi, type MontantsInitiativeApi, type NatureMontant, type SousEnveloppeApi, type SourceMontant } from '~/utils/budget'
 
 /**
  * Sous-enveloppes de l'initiative (maquette 31) : libellé, nature, source et montant saisissables, ajout (« + ») et retrait par ligne ;
@@ -20,6 +21,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ changer: [liste: readonly SousEnveloppeApi[]] }>()
 const { t } = useI18n()
+const { formaterK } = useFormatBudget()
 
 const lignes = computed(() =>
   props.sousEnveloppes.map((s, i) => ({ cle: String(i), indice: i, ...s, part: props.complements.partsExercice.sousEnveloppes[i] ?? 0 })),

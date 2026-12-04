@@ -22,7 +22,7 @@ defineProps<{ chiffres: readonly ChiffreCartouche[]; etiquette: string }>()
       >
         <dt>{{ c.libelle }}</dt>
         <dd :class="c.couleur ? `c-${c.couleur}` : undefined">
-          {{ c.valeur }}<small v-if="c.unite"> {{ c.unite }}</small>
+          {{ c.valeur }}<small v-if="c.unite">{{ ` ${c.unite}` }}</small>
         </dd>
         <p
           v-if="c.precision"

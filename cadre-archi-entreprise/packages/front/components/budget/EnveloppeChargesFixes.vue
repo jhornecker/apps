@@ -2,7 +2,8 @@
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
-import { eurosVersK, formaterK, kVersEuros, type LectureExerciceApi } from '~/utils/budget'
+import { useFormatBudget } from '~/composables/useFormatBudget'
+import { eurosVersK, kVersEuros, type LectureExerciceApi } from '~/utils/budget'
 
 /**
  * Enveloppe globale et charges fixes (maquette 30) : trois saisies en k€, les reliquats calculés et le calcul du disponible pour les
@@ -11,6 +12,7 @@ import { eurosVersK, formaterK, kVersEuros, type LectureExerciceApi } from '~/ut
 const props = defineProps<{ lecture: LectureExerciceApi; modifiable: boolean }>()
 const emit = defineEmits<{ saisir: [commande: string, champs: Record<string, unknown>] }>()
 const { t } = useI18n()
+const { formaterK } = useFormatBudget()
 const e = (): LectureExerciceApi['exercice'] => props.lecture.exercice
 const detail = (): LectureExerciceApi['synthese']['detail'] => props.lecture.synthese.detail
 const poser = (cle: 'enveloppe' | 'fraisStructure' | 'runExistant', v: number | string | null): void => {

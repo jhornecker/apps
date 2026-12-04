@@ -2,38 +2,29 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
-import { formaterK, lireTrimestre, trimestresAffiches, type MontantsInitiativeApi } from '~/utils/budget'
+import { useFormatBudget } from '~/composables/useFormatBudget'
+import { lireTrimestre, type ComplementsInitiativeApi, type MontantsInitiativeApi } from '~/utils/budget'
 
 /**
  * Phasage par trimestre (maquette 31) : les quatre trimestres de l'exercice puis les quatre suivants, le build de chaque trimestre
  * (accentué dans l'exercice, en pointillés après) et le run une fois démarré ; en dessous, le décompte part antérieure, build, report,
- * run. Tous les montants viennent de l'API ; le run des trimestres après l'exercice est le quart du run annuel.
+ * run. Tout vient de l'API (`complements.phasage` : trimestres affichés, build et run de chacun, build par trimestre) : on affiche.
  */
-const props = defineProps<{ montants: MontantsInitiativeApi; runAnnuel: number | null; annee: number }>()
+const props = defineProps<{ montants: MontantsInitiativeApi; complements: ComplementsInitiativeApi; annee: number }>()
 const { t } = useI18n()
-const exercice = computed(() => new Set(props.montants.trimestresExercice.map((q) => q.trimestre)))
-const cases = computed(() =>
-  trimestresAffiches(props.montants).map((q) => {
-    const dansExercice = exercice.value.has(q)
-    const build = dansExercice ? (props.montants.trimestresExercice.find((x) => x.trimestre === q)?.build ?? 0) : (props.montants.phasage.find((l) => l.trimestre === q)?.build ?? 0)
-    const run = dansExercice
-      ? (props.montants.trimestresExercice.find((x) => x.trimestre === q)?.run ?? 0)
-      : (props.montants.debutRun !== null && props.runAnnuel !== null && q >= props.montants.debutRun ? props.runAnnuel / 4 : 0)
-    return { q, dansExercice, build, run }
-  }),
-)
+const { formaterK, formaterMontantK } = useFormatBudget()
+const cases = computed(() => props.complements.phasage.trimestres)
 const libelle = (q: string): string => {
   const l = lireTrimestre(q)
   return l === undefined ? q : t('budget.trimestre', { rang: l.rang, annee: l.annee })
 }
-const parTrimestre = computed(() => cases.value.find((c) => c.build > 0)?.build ?? 0)
 const k = (v: number): string => formaterK(v)
 </script>
 
 <template>
   <Carte :titre="t('budget.initiative.phasage')">
     <template #action>
-      <small class="aide">{{ t('budget.initiative.phasage_aide', { montant: `${k(parTrimestre)} ${t('budget.unite.k_euros')}` }) }}</small>
+      <small class="aide">{{ t('budget.initiative.phasage_aide', { montant: formaterMontantK(complements.phasage.parTrimestre) }) }}</small>
     </template>
     <p
       v-if="!montants.chiffree || montants.debutEffectif === null"
@@ -45,11 +36,11 @@ const k = (v: number): string => formaterK(v)
       <ol class="trim">
         <li
           v-for="c in cases"
-          :key="c.q"
+          :key="c.trimestre"
           :class="{ exercice: c.dansExercice && c.build > 0, report: !c.dansExercice && c.build > 0 }"
-          :data-trimestre="c.q"
+          :data-trimestre="c.trimestre"
         >
-          <span>{{ libelle(c.q) }}</span>
+          <span>{{ libelle(c.trimestre) }}</span>
           <strong v-if="c.build > 0">{{ k(c.build) }}</strong>
           <em v-if="c.run !== 0">{{ t('budget.initiative.phasage_run', { montant: k(c.run) }) }}</em>
         </li>
