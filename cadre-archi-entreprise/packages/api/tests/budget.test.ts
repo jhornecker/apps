@@ -1,0 +1,125 @@
+import {
+  DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, ParametragePortefeuillesMemoire,
+  JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, type Utilisateur,
+} from '@cadre/application'
+import { EcrivainXlsx, FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
+import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
+import type { Extension } from '@cadre/domaine'
+import type { FastifyInstance } from 'fastify'
+import { describe, expect, it } from 'vitest'
+import { creerServeur } from '../src/index.ts'
+
+const UTILISATEURS: Record<string, Utilisateur> = {
+  arch: { id: 'a.durand', roles: ['architecte'] }, decideur: { id: 'c.bernard', roles: ['decideur'] },
+  porteur: { id: 'm.martin', roles: ['porteur'] }, lecteur: { id: 'l.petit', roles: ['lecteur'] },
+}
+const auth = (j: string) => ({ authorization: `Bearer ${j}` })
+const PARAM = { portefeuilles: [{ code: 'digital', libelle: 'Digital' }, { code: 'data', libelle: 'Data' }], origines: ['metier'] }
+
+const demarrer = async (extensions: readonly Extension[]) => {
+  const horloge = new HorlogeFixe('2026-11-30T10:00:00.000Z')
+  const serveur: FastifyInstance = await creerServeur({
+    authentifier: async (j) => UTILISATEURS[j],
+    application: {
+      depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(),
+      tailleMaxDocument: 1024, preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(), ecrivain: new EcrivainXlsx(),
+      notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
+      portefeuilles: new ParametragePortefeuillesMemoire(PARAM), extensions,
+    },
+  })
+  const post = (usecase: string, corps: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps as object })
+  const get = (url: string, qui = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
+  return { post, get }
+}
+
+describe('API Budget : extension active', () => {
+  it('exercice : création, paramètres, portefeuille, transverse, lecture et liste', async () => {
+    const h = await demarrer(['architecture', 'budget'])
+    const c = await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })
+    expect(c.statusCode).toBe(200)
+    expect(c.json()).toMatchObject({ id: 'EXE-2027', statut: 'ouvert', tjInterne: 700, accompagnementExternePct: 15 })
+    expect((await h.post('creerExercice', { annee: 2027, titre: 'Doublon' })).statusCode).toBe(409)
+    expect((await h.post('definirParametresExercice', { id: 'EXE-2027', enveloppe: 7_200_000, fraisStructure: 1_500_000, runExistant: 2_600_000 }, 'decideur')).json()).toMatchObject({ enveloppe: 7_200_000 })
+    expect((await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 900_000, capaciteEtp: 9 })).json().portefeuilles).toHaveLength(1)
+    expect((await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'inconnu', enveloppe: 1 })).statusCode).toBe(400)
+    expect((await h.post('definirFonctionTransverse', { id: 'EXE-2027', code: 'pmo', pourcentage: 4 })).json().transverses.find((t: { code: string }) => t.code === 'pmo')).toMatchObject({ pourcentage: 4 })
+    const lu = await h.get('/budget/exercices/EXE-2027', 'lecteur')
+    expect(lu.statusCode).toBe(200)
+    expect(lu.json().synthese.detail).toEqual({ enveloppe: 7_200_000, fraisStructure: 1_500_000, runExistant: 2_600_000, reliquatsEngages: 0, disponible: 3_100_000 })
+    expect(lu.json().synthese.portefeuilles[0].capaciteEtp).toBeNull()
+    expect((await h.get('/budget/exercices', 'lecteur')).json()).toEqual([{ id: 'EXE-2027', titre: 'Budget 2027', annee: 2027, debutMois: 1, statut: 'ouvert' }])
+    expect((await h.get('/budget/exercices/EXE-2099')).statusCode).toBe(404)
+    expect((await h.get('/budget/exercices/n-importe-quoi')).statusCode).toBe(400)
+  })
+
+  it('rôles : lecteur et porteur ne saisissent pas l’exercice ; entrées invalides refusées', async () => {
+    const h = await demarrer(['architecture', 'budget'])
+    await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })
+    for (const qui of ['lecteur', 'porteur']) {
+      expect((await h.post('definirParametresExercice', { id: 'EXE-2027', enveloppe: 1 }, qui)).statusCode).toBe(403)
+      expect((await h.post('creerExercice', { annee: 2030, titre: 'x' }, qui)).statusCode).toBe(403)
+    }
+    expect((await h.post('definirParametresExercice', { id: 'EXE-2027', tjInterne: 0 })).statusCode).toBe(400)
+    expect((await h.post('definirParametresExercice', { id: 'EXE-2027', runExistantParPortefeuille: 1 })).statusCode).toBe(400)
+    expect((await h.post('creerExercice', { annee: 2030, debutMois: 5, titre: 'x' })).statusCode).toBe(400)
+  })
+
+  it('initiative : sous-enveloppes, run, démarrage, statut, transverses ; montants et agrégats', async () => {
+    const h = await demarrer(['architecture', 'budget'])
+    await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })
+    await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 900_000, tj: 700 })
+    await h.post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital' }, 'porteur')
+    const se = await h.post('definirSousEnveloppes', { id: 'INI-001', sousEnveloppes: [{ montant: 480_000, nature: 'capex', source: 'interne' }, { montant: 160_000, nature: 'opex', source: 'externe' }] }, 'porteur')
+    expect(se.statusCode).toBe(200)
+    expect(se.json().sousEnveloppes).toHaveLength(2)
+    expect((await h.post('definirRunInitiative', { id: 'INI-001', run: { annuel: 60_000, debut: 'livraison', nature: 'tma' } }, 'porteur')).json().run).toMatchObject({ annuel: 60_000 })
+    expect((await h.post('definirDemarrage', { id: 'INI-001', demarrage: '2027-T1', dureeTrimestres: 4 }, 'porteur')).json()).toMatchObject({ demarrage: '2027-T1', dureeTrimestres: 4 })
+    expect((await h.post('definirTransversesInitiative', { id: 'INI-001', transversesPct: { pmo: 4 } }, 'porteur')).json().transversesPct).toEqual({ pmo: 4 })
+    // le porteur ne fixe pas le statut budget : architecte ou décideur
+    expect((await h.post('definirStatutBudget', { id: 'INI-001', statut: 'qualifiee' }, 'porteur')).statusCode).toBe(403)
+    const st = await h.post('definirStatutBudget', { id: 'INI-001', statut: 'qualifiee' }, 'decideur')
+    expect(st.statusCode).toBe(200)
+    expect(st.json().initiative.statutBudget).toBe('qualifiee')
+    const m = await h.get('/budget/initiatives/INI-001/montants?exercice=EXE-2027', 'lecteur')
+    expect(m.statusCode).toBe(200)
+    expect(m.json().montants).toMatchObject({ coutTotalDemande: 664_000, accompagnement: { demande: 24_000 } })
+    expect(m.json().montants.trimestresExercice[0].chargeInterneEtp).toBeUndefined()
+    const l = await h.get('/budget/exercices/EXE-2027/montants?portefeuille=digital', 'lecteur')
+    expect(l.statusCode).toBe(200)
+    expect(l.json().lignes.map((x: { id: string }) => x.id)).toEqual(['INI-001'])
+    expect((await h.get('/budget/exercices/EXE-2027/montants?portefeuille=data', 'lecteur')).json().lignes).toEqual([])
+    expect((await h.post('definirSousEnveloppes', { id: 'INI-001', sousEnveloppes: [{ montant: -1 }] }, 'porteur')).statusCode).toBe(400)
+    expect((await h.post('definirSousEnveloppes', { id: 'INI-001', sousEnveloppes: [] }, 'lecteur')).statusCode).toBe(403)
+  })
+
+  it('les ETP sortent avec l’extension Capacité', async () => {
+    const h = await demarrer(['architecture', 'capacite', 'budget'])
+    await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })
+    await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', capaciteEtp: 9 })
+    expect((await h.get('/budget/exercices/EXE-2027')).json().synthese.portefeuilles[0].capaciteEtp).toBe(9)
+  })
+})
+
+describe('API Budget : extension inactive, aucune trace', () => {
+  it('chaque route répond extension_inactive, l’exercice est invisible, les clés budget sont retirées', async () => {
+    const h = await demarrer(['architecture'])
+    for (const [usecase, corps] of [
+      ['creerExercice', { annee: 2027, titre: 'x' }], ['definirParametresExercice', { id: 'EXE-2027', enveloppe: 1 }],
+      ['definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital' }], ['definirFonctionTransverse', { id: 'EXE-2027', code: 'pmo', pourcentage: 1 }],
+      ['definirSousEnveloppes', { id: 'INI-001', sousEnveloppes: [] }], ['definirRunInitiative', { id: 'INI-001', run: null }],
+      ['definirDemarrage', { id: 'INI-001', demarrage: null }], ['definirStatutBudget', { id: 'INI-001', statut: null }], ['definirTransversesInitiative', { id: 'INI-001', transversesPct: {} }],
+    ] as const) {
+      const r = await h.post(usecase, corps)
+      expect(r.statusCode, usecase).toBe(422)
+      expect(r.json().erreur.code, usecase).toBe('extension_inactive')
+    }
+    for (const url of ['/budget/exercices', '/budget/exercices/EXE-2027', '/budget/exercices/EXE-2027/montants', '/budget/initiatives/INI-001/montants?exercice=EXE-2027']) {
+      const r = await h.get(url)
+      expect(r.json().erreur.code, url).toBe('extension_inactive')
+    }
+    await h.post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital' })
+    const fiche = JSON.stringify((await h.get('/objets/INI-001')).json())
+    expect(fiche).not.toMatch(/sousEnveloppes|statutBudget|transversesPct|coutTotalAlloue/)
+    expect((await h.get('/objets?type=exercice')).json()).toEqual([])
+  })
+})
