@@ -1,3 +1,5 @@
+import { estTrimestre, indexTrimestre } from '~/utils/trimestres'
+
 /** Forme de `GET /adherences/matrice` telle que le front la lit (le contrat complet est côté API). Aucun calcul métier ici : seulement de la présentation. */
 export type SignalAdherenceApi = { code: string; poids: number; elements: readonly string[] }
 export type AdherenceApi = {
@@ -45,13 +47,11 @@ export const nomPortefeuille = (nom: string): string => nom.charAt(0).toLocaleUp
 
 export const FILTRES_VIDES: Filtres = { seuil: 0, nonQualifieesSeulement: false, de: '', a: '' }
 
-const indexTrimestre = (t: string): number => Number(t.slice(0, 4)) * 4 + Number(t.slice(6)) - 1
-const trimestreValide = (t: string): boolean => /^\d{4}-T[1-4]$/.test(t)
 
 /** Une initiative passe le filtre de période quand elle se recouvre avec l'intervalle choisi ; sans filtre, toutes passent. */
 export const dansLaPeriode = (periode: { debut: string; fin: string } | null, f: Pick<Filtres, 'de' | 'a'>): boolean => {
-  const de = trimestreValide(f.de) ? indexTrimestre(f.de) : null
-  const a = trimestreValide(f.a) ? indexTrimestre(f.a) : null
+  const de = estTrimestre(f.de) ? indexTrimestre(f.de) : null
+  const a = estTrimestre(f.a) ? indexTrimestre(f.a) : null
   if (de === null && a === null) return true
   if (periode === null) return false
   return (a === null || indexTrimestre(periode.debut) <= a) && (de === null || indexTrimestre(periode.fin) >= de)

@@ -10,12 +10,13 @@ import RoadmapDependances from '~/components/roadmap/RoadmapDependances.vue'
 import RoadmapSimplifiee from '~/components/roadmap/RoadmapSimplifiee.vue'
 import { lireErreurApi } from '~/utils/actions'
 import type { VueCapacitaireRoadmapApi } from '~/utils/capacitaire'
-import { partiesTrimestre, type InsightApi } from '~/utils/planification'
+import { type InsightApi } from '~/utils/planification'
 import { estVueRoadmap, MATURITES, teintePortefeuille, type MaturiteApi, type VueRoadmapApi, type VueRoadmapEcran } from '~/utils/roadmap'
 import { PRIORITES, type PrioriteApi } from '~/utils/priorisation'
 import { selectionEnCorps, selectionEnRequete } from '~/utils/scenarios'
 import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { partiesTrimestre } from '~/utils/trimestres'
 
 /**
  * Roadmap (spec-roadmap › Écran : roadmap), **en lecture seule** : on la compose (un scénario par portefeuille), on la lit, on la fige

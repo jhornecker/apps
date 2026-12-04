@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SchemaSvg from '~/components/schemas/SchemaSvg.vue'
-import { contenuEditable, lireContenu, NIVEAUX, type Niveau, type ResultatSchemaApi, type VueSchemaApi } from '~/utils/schemas'
+import { contenuEditable, lireContenu, NIVEAUX_SCHEMA, type Niveau, type ResultatSchemaApi, type VueSchemaApi } from '~/utils/schemas'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 
@@ -39,7 +39,7 @@ const charger = async (n: Niveau): Promise<void> => {
     e.chargement = false
   }
 }
-onMounted(() => NIVEAUX.forEach((n) => void charger(n)))
+onMounted(() => NIVEAUX_SCHEMA.forEach((n) => void charger(n)))
 
 const lancer = async (n: Niveau, commande: 'genererSchema' | 'regenererSchema', corps: object): Promise<void> => {
   const e = etats.value[n]
@@ -73,7 +73,7 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
 <template>
   <div class="schemas">
     <Carte
-      v-for="n in NIVEAUX"
+      v-for="n in NIVEAUX_SCHEMA"
       :key="n"
       :titre="t(`schemas.${n}.titre`)"
     >

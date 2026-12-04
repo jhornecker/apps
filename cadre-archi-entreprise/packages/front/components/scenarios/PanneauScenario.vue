@@ -2,12 +2,11 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Pill from '~/components/socle/Pill.vue'
-import {
-  couleurStatutScenario, statutsScenarioAtteignables, trimestreCourant, trimestresProposes, type PlacementApi, type VueScenarioApi,
-} from '~/utils/scenarios'
+import { couleurStatutScenario, statutsScenarioAtteignables, type PlacementApi, type VueScenarioApi } from '~/utils/scenarios'
 import FormulaireScenario from './FormulaireScenario.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { trimestreCourant, trimestresProposes } from '~/utils/trimestres'
 
 /**
  * Un scénario : placements des lots (début et durée en trimestres), bac des lots à placer, alertes calculées par le serveur,

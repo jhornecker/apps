@@ -7,13 +7,11 @@ import Pill from '~/components/socle/Pill.vue'
 import FormulaireLot from './FormulaireLot.vue'
 import { couleurNiveauDependance, type DependanceApi, type DependancesInitiativeApi } from '~/utils/dependances'
 import type { LotsInitiativeApi } from '~/utils/lots'
-import { cheminCoude, indexTrimestre, partiesTrimestre, placeDansFenetre } from '~/utils/planification'
-import {
-  anneesDisponibles, departPlanning, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetreDepuisAnnee, fenetrePlanning, lignesExternes,
-  sequenceLots, trimestreDepuisIndex,
-} from '~/utils/planning-initiative'
+import { cheminCoude, placeDansFenetre } from '~/utils/planification'
+import { anneesDisponibles, departPlanning, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetrePlanning, lignesExternes, sequenceLots } from '~/utils/planning-initiative'
 import { useEnvoi } from '~/composables/useEnvoi'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { fenetreDepuisAnnee, indexTrimestre, partiesTrimestre, trimestreDepuisIndex } from '~/utils/trimestres'
 
 /**
  * Onglet « Planning » d'une initiative : les lots se succèdent dans l'ordre (durée en trimestres, à partir de la date souhaitée), les autres

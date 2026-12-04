@@ -93,7 +93,7 @@ import BacASable from '~/components/capacite/BacASable.vue'
 import ComparaisonCapacite from '~/components/capacite/ComparaisonCapacite.vue'
 import LissageCapacite from '~/components/capacite/LissageCapacite.vue'
 import VerdictCapacite from '~/components/capacite/VerdictCapacite.vue'
-import { hypothesesVides, trimestresDesAnnees, type CapaciteScenarioApi, type HypothesesApi, type VueLissageApi } from '~/utils/capacite'
+import { hypothesesVides, type CapaciteScenarioApi, type HypothesesApi, type VueLissageApi } from '~/utils/capacite'
 
 beforeEach(() => {
   vi.stubGlobal('useFormat', () => ({ echeance: (v: string) => v.replace(/^(\d{4})-T(\d)$/, 'T$2 $1') }))
@@ -265,6 +265,7 @@ describe('LissageCapacite (F04)', () => {
 import BandeTransverse from '~/components/capacite/BandeTransverse.vue'
 import EchangesCapacite from '~/components/capacite/EchangesCapacite.vue'
 import { couleurOccupation, type AnalyseImportApi, type VueTransverseApi } from '~/utils/capacite'
+import { trimestresDesAnnees } from '~/utils/trimestres'
 
 const ZoneDepot = { props: ['acceptees', 'occupe'], emits: ['fichiers', 'refus'], template: '<div class="zone-depot" />' }
 

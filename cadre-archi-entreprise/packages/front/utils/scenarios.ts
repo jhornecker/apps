@@ -28,19 +28,6 @@ export const statutsScenarioAtteignables = (statut: string): readonly ('brouillo
   return []
 }
 
-/**
- * Trimestres proposés à la saisie : `n` trimestres consécutifs à partir de celui de `depart` (année et trimestre courants), plus
- * `inclure` (valeur déjà saisie, qui reste sélectionnable même hors horizon). Aucune règle métier : c'est une aide de saisie,
- * le serveur valide le format et signale tout dépassement d'horizon.
- */
-export const trimestresProposes = (depart: { annee: number; trimestre: number }, n = 12, inclure: readonly string[] = []): readonly string[] => {
-  const base = depart.annee * 4 + depart.trimestre - 1
-  const liste = Array.from({ length: n }, (_, i) => `${String(Math.floor((base + i) / 4))}-T${String(((base + i) % 4) + 1)}`)
-  return [...new Set([...inclure, ...liste])].toSorted((x, y) => Number(x > y) - Number(x < y))
-}
-
-export const trimestreCourant = (maintenant: Date = new Date()): { annee: number; trimestre: number } => ({ annee: maintenant.getFullYear(), trimestre: Math.floor(maintenant.getMonth() / 3) + 1 })
-
 // --- Composition de la roadmap (F02) ---------------------------------------------------------------------------------------
 export type EtatRoadmapApi = 'officielle' | 'simulee' | 'non_arbitree'
 export type VuePortefeuilleApi = {

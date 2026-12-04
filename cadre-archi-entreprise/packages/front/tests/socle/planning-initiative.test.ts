@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { DependanceApi, NoeudDependancesApi } from '~/utils/dependances'
-import { anneesDisponibles, departPlanning, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetreDepuisAnnee, fenetrePlanning, lignesExternes, sequenceLots, trimestreDeDate } from '~/utils/planning-initiative'
+import { anneesDisponibles, departPlanning, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetrePlanning, lignesExternes, sequenceLots } from '~/utils/planning-initiative'
+import { fenetreDepuisAnnee, trimestreDeDate } from '~/utils/trimestres'
 
 /** Lien d'ID réduit à son texte (le vrai composant dépend de la navigation Nuxt). */
 const IdLink = defineComponent({ props: { id: { type: String, required: true } }, setup: (p) => () => h('a', p.id) })

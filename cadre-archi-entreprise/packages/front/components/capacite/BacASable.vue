@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { hypothesesVides, trimestresDesAnnees, type CapaciteScenarioApi, type HypothesesApi } from '~/utils/capacite'
+import { hypothesesVides, type CapaciteScenarioApi, type HypothesesApi } from '~/utils/capacite'
+import { trimestresDesAnnees } from '~/utils/trimestres'
 
 /**
  * Bac à sable (L5-E01-F03) : des hypothèses « et si… » (début et durée d'un lot, exclusion, squads en plus) qui recalculent le verdict en

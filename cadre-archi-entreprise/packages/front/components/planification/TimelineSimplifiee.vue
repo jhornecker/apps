@@ -3,11 +3,10 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PastillePriorite from '~/components/socle/PastillePriorite.vue'
 import { teinteOrigine } from '~/utils/parametrage'
-import {
-  decaler, ecartEnTrimestres, estImplicite, gesteDeTouche, indexTrimestre, placeDansFenetre, SEUIL_GLISSEMENT, tailleApresEtirement, type BlocInitiativeApi, type VuePlanificationApi,
-} from '~/utils/planification'
+import { ecartEnTrimestres, estImplicite, gesteDeTouche, placeDansFenetre, SEUIL_GLISSEMENT, tailleApresEtirement, type BlocInitiativeApi, type VuePlanificationApi } from '~/utils/planification'
 import GrilleTemps from './GrilleTemps.vue'
 import LigneOccupation from './LigneOccupation.vue'
+import { decaler, indexTrimestre } from '~/utils/trimestres'
 
 /**
  * Vue simplifiée (L4-E04-F01) : une ligne par initiative rangée automatiquement par le serveur, blocs dimensionnés en trimestres et

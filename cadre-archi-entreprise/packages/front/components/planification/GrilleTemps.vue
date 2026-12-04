@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { fractionAujourdhui, initialesMois, partiesTrimestre } from '~/utils/planification'
+import { fractionAujourdhui, initialesMois } from '~/utils/planification'
+import { partiesTrimestre } from '~/utils/trimestres'
 
 /**
  * Grille de la timeline (L4-E04) : années, trimestres (segments de 3 mois) et 24 mois en en-tête, zone des lignes en colonnes de

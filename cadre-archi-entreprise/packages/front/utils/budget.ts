@@ -4,6 +4,7 @@
  * présenter (formats, conversions d'unité de saisie, part d'une barre).
  */
 import type { ActionConfig } from '~/utils/actions'
+import { trimestresDesAnnees } from '~/utils/trimestres'
 
 // --- Réponses de l'API ---
 
@@ -301,14 +302,9 @@ export const eurosVersK = (euros: number | null): number | null => (euros === nu
 
 // --- Trimestres (`2027-T3`) ---
 
-export const lireTrimestre = (t: string): { annee: number; rang: number } | undefined => {
-  const m = /^(\d{4})-T([1-4])$/.exec(t)
-  return m === null ? undefined : { annee: Number(m[1]), rang: Number(m[2]) }
-}
-
 /** Trimestres proposés pour un démarrage : l'année avant l'exercice, l'exercice et les deux suivantes. */
 export const trimestresDemarrage = (anneeExercice: number): readonly string[] =>
-  [anneeExercice - 1, anneeExercice, anneeExercice + 1, anneeExercice + 2].flatMap((a) => [1, 2, 3, 4].map((q) => `${String(a)}-T${String(q)}`))
+  trimestresDesAnnees([anneeExercice - 1, anneeExercice, anneeExercice + 1, anneeExercice + 2])
 
 /** « + Fonction » : crée une fonction transverse (code, libellé facultatif, % du build) ; l'empreinte de la lecture est jointe au corps. */
 export const actionFonctionTransverse = (empreinte: string): ActionConfig => ({

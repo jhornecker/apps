@@ -1,4 +1,4 @@
-import { indexTrimestre } from '~/utils/planification'
+import { estTrimestre, fenetreDepuisAnnee, indexTrimestre, trimestreDeDate, trimestreDepuisIndex } from '~/utils/trimestres'
 import type { DependanceApi, NoeudDependancesApi } from '~/utils/dependances'
 
 /**
@@ -8,17 +8,6 @@ import type { DependanceApi, NoeudDependancesApi } from '~/utils/dependances'
  */
 export const DUREE_PAR_DEFAUT = 1
 export const NB_TRIMESTRES = 8
-
-export const trimestreDepuisIndex = (i: number): string => `${String(Math.floor(i / 4))}-T${String((i % 4) + 1)}`
-
-/** Trimestre (`AAAA-Tn`) d'une date ISO ; `null` si la date est illisible. */
-export const trimestreDeDate = (iso: string): string | null => {
-  const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(iso)
-  const mois = Number(m?.[2])
-  return m === null || mois < 1 || mois > 12 ? null : `${m[1] ?? ''}-T${String(Math.floor((mois - 1) / 3) + 1)}`
-}
-
-const estTrimestre = (v: string | null | undefined): v is string => typeof v === 'string' && /^\d{4}-T[1-4]$/.test(v)
 
 /** Début du planning : la date souhaitée de l'initiative si elle est valide, sinon le trimestre du jour. */
 export const departPlanning = (dateSouhaitee: string | null | undefined, aujourdhui: string): string =>
@@ -30,11 +19,8 @@ export const departPlanning = (dateSouhaitee: string | null | undefined, aujourd
  */
 export const fenetrePlanning = (depart: string, autresDebuts: readonly string[] = []): readonly string[] => {
   const annee = Math.min(Number(depart.slice(0, 4)), ...autresDebuts.filter(estTrimestre).map((d) => Number(d.slice(0, 4))))
-  return Array.from({ length: NB_TRIMESTRES }, (_, i) => trimestreDepuisIndex(annee * 4 + i))
+  return fenetreDepuisAnnee(annee, NB_TRIMESTRES)
 }
-
-/** Fenêtre de 8 trimestres qui commence en janvier de l'année donnée. */
-export const fenetreDepuisAnnee = (annee: number): readonly string[] => Array.from({ length: NB_TRIMESTRES }, (_, i) => trimestreDepuisIndex(annee * 4 + i))
 
 /**
  * Années proposées au sélecteur (une fenêtre de 24 mois par année de départ) : de l'année qui précède la plus ancienne date en jeu à celle qui

@@ -14,10 +14,11 @@ import TimelineSimplifiee from '~/components/planification/TimelineSimplifiee.vu
 import FormulaireScenario from '~/components/scenarios/FormulaireScenario.vue'
 import { texteInsightCapacite, type TraducteurCapacite, type VueCapacitaireSquadsApi } from '~/utils/capacitaire'
 import type { VueTransverseApi } from '~/utils/capacite'
-import { decaler, estImplicite, estVue, VUES, figerDisposition, partiesTrimestre, tailleApresEtirement, tailleDe, vueApresGeste, type Disposition, type VueEcran, type VuePlanificationApi } from '~/utils/planification'
+import { estImplicite, estVue, VUES, figerDisposition, tailleApresEtirement, tailleDe, vueApresGeste, type Disposition, type VueEcran, type VuePlanificationApi } from '~/utils/planification'
 import type { LigneScenarioApi } from '~/utils/scenarios'
 import { useEnvoi } from '~/composables/useEnvoi'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { decaler, partiesTrimestre } from '~/utils/trimestres'
 
 /**
  * Planification d'un portefeuille (spec-roadmap › Écran : planification). L'écran où l'on déplace des blocs : il écrit par les

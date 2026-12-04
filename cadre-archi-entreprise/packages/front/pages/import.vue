@@ -6,7 +6,7 @@ import type { Colonne } from '~/components/socle/Tableau.vue'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import { lireErreurApi, type ActionConfig } from '~/utils/actions'
 import {
-  arbitrable, circuitDuDepot, compter, EXTENSIONS_DEPOT, filtrer, FILTRES, repartition, sansAlerte, titreDe, validable,
+  circuitDuDepot, compter, EXTENSIONS_DEPOT, filtrer, FILTRES, objetArbitrable, repartition, sansAlerte, titreDe, validable,
   type FiltreImport, type LotApi, type ObjetImporteApi, type ResumeLotApi,
 } from '~/utils/import'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -401,7 +401,7 @@ const bilan = computed(() => ({
                   {{ t('import.fusionner') }}
                 </button>
                 <button
-                  v-if="arbitrable(objetDe(ligne['cle']) as ObjetImporteApi)"
+                  v-if="objetArbitrable(objetDe(ligne['cle']) as ObjetImporteApi)"
                   type="button"
                   @click="arbitrer(objetDe(ligne['cle']) as ObjetImporteApi)"
                 >

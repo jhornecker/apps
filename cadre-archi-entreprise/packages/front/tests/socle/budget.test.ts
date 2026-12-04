@@ -11,11 +11,10 @@ import Cartouche from '~/components/socle/Cartouche.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
 import { creerI18n } from '~/i18n/options'
 import PageBudget from '~/pages/budget.vue'
-import {
-  corpsSaisie, eurosVersK, formaterK, formaterMontant, formaterMontantK, formaterNombre, kVersEuros, lireTrimestre, trimestresDemarrage, type Formateur,
-} from '~/utils/budget'
+import { corpsSaisie, eurosVersK, formaterK, formaterMontant, formaterMontantK, formaterNombre, kVersEuros, trimestresDemarrage, type Formateur } from '~/utils/budget'
 import { fixerMode } from '../cookies'
 import { exercice2027, FICHE_INI, LIBELLES_PORTEFEUILLES, montantsIni012, RESUME_EXERCICE } from './budget-fixtures'
+import { lireTrimestre } from '~/utils/trimestres'
 
 const i18n = creerI18n()
 const monter = (composant: object, props: object) => mount(composant, { props, global: { plugins: [i18n] } })
