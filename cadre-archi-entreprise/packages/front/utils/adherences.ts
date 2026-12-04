@@ -2,8 +2,10 @@
 export type SignalAdherenceApi = { code: string; poids: number; elements: readonly string[] }
 export type AdherenceApi = {
   a: string; b: string; lotA: string | null; lotB: string | null; signaux: readonly SignalAdherenceApi[]; score: number
+  /** Score au-dessus du seuil « élevé » (règle du serveur) : puce foncée. */
+  eleve: boolean
   etat: 'proposee' | 'a_requalifier' | 'qualifiee'; qualification: 'dependance' | 'conflit' | 'doublon' | 'voisinage' | null; nouveauxSignaux: readonly string[]
-  parLots: readonly { a: string; b: string; score: number; signaux: readonly SignalAdherenceApi[] }[]
+  parLots: readonly { a: string; b: string; score: number; eleve: boolean; signaux: readonly SignalAdherenceApi[] }[]
   aTitre: string; bTitre: string; aPortefeuille: string | null; bPortefeuille: string | null; entrePortefeuilles: boolean
   qualifiee: { qualifiePar: string; date: string; decision: string | null; score: number; signaux: readonly string[] } | null
   conflitOuvert: boolean; statutDecision: string | null
@@ -15,10 +17,14 @@ export type InitiativeMatriceApi = {
 export type DependanceMatriceApi = {
   source: string; sourceInitiative: string; cible: string; cibleResolue: string | null; cibleInitiative: string
   criticite: 'bloquante' | 'souhaitable'; nature: string; etat: string; nonTenue: boolean
+  /** Dépendance obligatoire dont le prérequis est moins prioritaire que le projet (règle du serveur). */
+  conflitPriorite: boolean
 }
+export type ConflitPriorite = { source: string; cible: string; prioriteSource: 'p1' | 'p2' | 'p3'; prioriteCible: 'p1' | 'p2' | 'p3' }
 export type MatriceAdherencesApi = {
   seuil: number; assistantActif: boolean; total: number; filtreObligatoire: boolean; limite: number; portefeuilles: readonly string[]; origines: readonly string[]
   initiatives: readonly InitiativeMatriceApi[]; adherences: readonly AdherenceApi[]; dependances: readonly DependanceMatriceApi[]
+  conflitsPriorite: readonly ConflitPriorite[]
   bandeau: { nonQualifiees: number; dependancesNonTenues: number; conflitsOuverts: number; plusAdherentes: readonly { id: string; titre: string; score: number }[] }
 }
 
@@ -34,12 +40,6 @@ export type Filtres = {
   de: string
   a: string
 }
-/**
- * Deux intensités de puce (décision du porteur) : pâle sous le seuil « élevé », foncée au-dessus. Le seuil « élevé » est relatif au seuil de
- * proposition du serveur (deux fois et demie), jamais un score en dur.
- */
-export const scoreEleve = (score: number, seuil: number): boolean => score >= Math.max(1, seuil) * 2.5
-
 /** Nom de portefeuille tel qu'on l'affiche : majuscule initiale (le code reste intact côté données). */
 export const nomPortefeuille = (nom: string): string => nom.charAt(0).toLocaleUpperCase('fr') + nom.slice(1)
 
@@ -82,7 +82,7 @@ export type SymboleAdherence = 'proposee' | 'a_requalifier' | 'conflit_ouvert' |
 export type Cellule = {
   /** Flèche : la ligne dépend de la colonne. */
   fleche: { criticite: 'bloquante' | 'souhaitable'; nonTenue: boolean; conflitPriorite: boolean } | null
-  adherence: { symbole: SymboleAdherence; score: number; paire: AdherenceApi } | null
+  adherence: { symbole: SymboleAdherence; score: number; eleve: boolean; paire: AdherenceApi } | null
 }
 
 export const SYMBOLE_PAR_QUALIFICATION = { dependance: 'dependance', conflit: 'conflit', doublon: 'doublon', voisinage: 'voisinage' } as const
@@ -95,48 +95,18 @@ const symboleDe = (r: AdherenceApi): SymboleAdherence => {
 }
 
 /** Affichage au niveau d'une paire d'unités : en mode lots, la paire de lots du score (ou la meilleure paire pour une qualification). */
-const adherenceDe = (r: AdherenceApi, ligne: Unite, colonne: Unite, mode: Mode): { symbole: SymboleAdherence; score: number; paire: AdherenceApi } | null => {
+const adherenceDe = (r: AdherenceApi, ligne: Unite, colonne: Unite, mode: Mode): { symbole: SymboleAdherence; score: number; eleve: boolean; paire: AdherenceApi } | null => {
   const sensInverse = ligne.initiative === r.b && colonne.initiative === r.a ? 'ba' : null
   const sens = ligne.initiative === r.a && colonne.initiative === r.b ? 'ab' : sensInverse
   if (sens === null) return null
-  if (mode === 'initiatives') return { symbole: symboleDe(r), score: r.score, paire: r }
+  if (mode === 'initiatives') return { symbole: symboleDe(r), score: r.score, eleve: r.eleve, paire: r }
   const [x, y] = sens === 'ab' ? [ligne.id, colonne.id] : [colonne.id, ligne.id]
   const lot = r.parLots.find((p) => p.a === x && p.b === y)
-  if (lot !== undefined) return { symbole: symboleDe(r), score: lot.score, paire: r }
+  if (lot !== undefined) return { symbole: symboleDe(r), score: lot.score, eleve: lot.eleve, paire: r }
   // Qualifiée : le symbole se pose sur la meilleure paire de lots (celle du score remonté).
-  if (r.etat === 'qualifiee' && r.lotA === x && r.lotB === y) return { symbole: symboleDe(r), score: r.score, paire: r }
+  if (r.etat === 'qualifiee' && r.lotA === x && r.lotB === y) return { symbole: symboleDe(r), score: r.score, eleve: r.eleve, paire: r }
   return null
 }
-
-const RANG_PRIORITE = { p1: 1, p2: 2, p3: 3 } as const
-const rangDe = (m: Pick<MatriceAdherencesApi, 'initiatives'>, id: string): number => RANG_PRIORITE[m.initiatives.find((i) => i.id === id)?.priorite ?? 'p3']
-
-/** Conflit de priorité : le projet (ligne) est plus prioritaire que son prérequis (colonne). Calculé à l'affichage, rien n'est stocké. */
-export const conflitDePriorite = (m: Pick<MatriceAdherencesApi, 'initiatives'>, source: string, cible: string): boolean => source !== cible && rangDe(m, cible) > rangDe(m, source)
-
-export type ConflitPriorite = { source: string; cible: string; prioriteSource: 'p1' | 'p2' | 'p3'; prioriteCible: 'p1' | 'p2' | 'p3' }
-
-/**
- * Conflits de priorité : une ligne par couple (projet, prérequis) dont la dépendance est obligatoire et le prérequis moins prioritaire
- * que le projet. Calculé à partir des dépendances et des priorités déjà servies (rien n'est stocké) ; les dépendances de plusieurs lots
- * d'un même couple d'initiatives ne comptent qu'une fois.
- */
-export const conflitsDePriorite = (m: Pick<MatriceAdherencesApi, 'initiatives' | 'dependances'>): readonly ConflitPriorite[] => {
-  const vus = new Set<string>()
-  const r: ConflitPriorite[] = []
-  const prio = (id: string): 'p1' | 'p2' | 'p3' => m.initiatives.find((i) => i.id === id)?.priorite ?? 'p3'
-  for (const d of m.dependances) {
-    if (d.criticite !== 'bloquante' || !conflitDePriorite(m, d.sourceInitiative, d.cibleInitiative)) continue
-    const cle = `${d.sourceInitiative}>${d.cibleInitiative}`
-    if (vus.has(cle)) continue
-    vus.add(cle)
-    r.push({ source: d.sourceInitiative, cible: d.cibleInitiative, prioriteSource: prio(d.sourceInitiative), prioriteCible: prio(d.cibleInitiative) })
-  }
-  return r
-}
-
-/** Nombre de couples (projet, prérequis obligatoire) dont le prérequis est moins prioritaire que le projet. */
-export const nombreConflitsPriorite = (m: Pick<MatriceAdherencesApi, 'initiatives' | 'dependances'>): number => conflitsDePriorite(m).length
 
 const flecheDe = (m: MatriceAdherencesApi, ligne: Unite, colonne: Unite, mode: Mode): Cellule['fleche'] => {
   const trouvees = m.dependances.filter((d) => {
@@ -145,7 +115,7 @@ const flecheDe = (m: MatriceAdherencesApi, ligne: Unite, colonne: Unite, mode: M
     return (d.source === ligne.id || d.source === ligne.initiative) && (d.cibleResolue === colonne.id || d.cible === colonne.id || (d.cibleResolue === colonne.initiative && !colonne.lot))
   })
   if (trouvees.length === 0) return null
-  return { criticite: trouvees.some((d) => d.criticite === 'bloquante') ? 'bloquante' : 'souhaitable', nonTenue: trouvees.some((d) => d.nonTenue), conflitPriorite: trouvees.some((d) => d.criticite === 'bloquante') && conflitDePriorite(m, ligne.initiative, colonne.initiative) }
+  return { criticite: trouvees.some((d) => d.criticite === 'bloquante') ? 'bloquante' : 'souhaitable', nonTenue: trouvees.some((d) => d.nonTenue), conflitPriorite: trouvees.some((d) => d.conflitPriorite) }
 }
 
 /** Contenu d'une cellule (ligne = source, colonne = cible), les filtres d'affichage appliqués. La diagonale est vide. */
@@ -170,14 +140,14 @@ export type AffichageCellule = {
   nonTenue: boolean
   adherence: { type: 'puce'; score: number; forte: boolean } | { type: 'cercle' } | null
 }
-export const affichageCellule = (c: Cellule, seuil: number): AffichageCellule => ({
+export const affichageCellule = (c: Cellule): AffichageCellule => ({
   dependance: c.fleche === null ? null : c.fleche.criticite === 'bloquante' ? 'obligatoire' : 'souhaitable',
   nonTenue: c.fleche?.nonTenue === true,
   adherence:
     c.adherence === null
       ? null
       : c.adherence.symbole === 'proposee' || c.adherence.symbole === 'a_requalifier'
-        ? { type: 'puce', score: c.adherence.score, forte: scoreEleve(c.adherence.score, seuil) }
+        ? { type: 'puce', score: c.adherence.score, forte: c.adherence.eleve }
         : { type: 'cercle' },
 })
 

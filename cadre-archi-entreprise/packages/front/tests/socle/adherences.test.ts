@@ -11,7 +11,7 @@ import MatriceAdherences from '~/components/adherences/MatriceAdherences.vue'
 import Carte from '~/components/socle/Carte.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import Pill from '~/components/socle/Pill.vue'
-import { nomPortefeuille, adherencesATraiter, affichageCellule, cellule, celluleVide, conflitDePriorite, conflitsDePriorite, nombreConflitsPriorite, dansLaPeriode, FILTRES_VIDES, groupes, matriceAffichable, scoreEleve, positionnerPopup, prochaineAdherence, unites } from '~/utils/adherences'
+import { nomPortefeuille, adherencesATraiter, affichageCellule, cellule, celluleVide, dansLaPeriode, FILTRES_VIDES, groupes, matriceAffichable, positionnerPopup, prochaineAdherence, unites } from '~/utils/adherences'
 import { RUBRIQUES } from '~/utils/menu'
 import PageAdherences from '~/pages/adherences.vue'
 import { adh, i18n, matrice, monter, stubs, unite } from './adherences-donnees'
@@ -116,11 +116,11 @@ describe('MatriceAdherences', () => {
     const base = matrice()
     const m = matrice({
       initiatives: base.initiatives.map((i) => (i.id === 'INI-003' ? { ...i, priorite: 'p1' as const } : i)),
-      adherences: [adh({ a: 'INI-001', b: 'INI-002', score: 10 }), adh({ a: 'INI-002', b: 'INI-003', etat: 'qualifiee', qualification: 'doublon' })],
+      adherences: [adh({ a: 'INI-001', b: 'INI-002', score: 10, eleve: true }), adh({ a: 'INI-002', b: 'INI-003', etat: 'qualifiee', qualification: 'doublon' })],
       dependances: [
-        { source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleResolue: null, cibleInitiative: 'INI-001', criticite: 'bloquante', nature: 'fin_debut', etat: 'tenue', nonTenue: false },
-        { source: 'INI-001', sourceInitiative: 'INI-001', cible: 'INI-002', cibleResolue: null, cibleInitiative: 'INI-002', criticite: 'bloquante', nature: 'fin_debut', etat: 'tenue', nonTenue: false },
-        { source: 'INI-002', sourceInitiative: 'INI-002', cible: 'INI-001', cibleResolue: null, cibleInitiative: 'INI-001', criticite: 'souhaitable', nature: 'fin_debut', etat: 'tenue', nonTenue: false },
+        { source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleResolue: null, cibleInitiative: 'INI-001', criticite: 'bloquante', nature: 'fin_debut', etat: 'tenue', nonTenue: false, conflitPriorite: true },
+        { source: 'INI-001', sourceInitiative: 'INI-001', cible: 'INI-002', cibleResolue: null, cibleInitiative: 'INI-002', criticite: 'bloquante', nature: 'fin_debut', etat: 'tenue', nonTenue: false, conflitPriorite: false },
+        { source: 'INI-002', sourceInitiative: 'INI-002', cible: 'INI-001', cibleResolue: null, cibleInitiative: 'INI-001', criticite: 'souhaitable', nature: 'fin_debut', etat: 'tenue', nonTenue: false, conflitPriorite: false },
       ],
     })
     const w = rendre(m)
@@ -138,7 +138,7 @@ describe('MatriceAdherences', () => {
     const base = matrice()
     const m = matrice({
       initiatives: base.initiatives.map((i) => (i.id === 'INI-003' ? { ...i, priorite: 'p1' as const } : i)),
-      dependances: [{ source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleResolue: null, cibleInitiative: 'INI-001', criticite: 'souhaitable', nature: 'fin_debut', etat: 'tenue', nonTenue: false }],
+      dependances: [{ source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleResolue: null, cibleInitiative: 'INI-001', criticite: 'souhaitable', nature: 'fin_debut', etat: 'tenue', nonTenue: false, conflitPriorite: false }],
     })
     const w = rendre(m)
     const td = w.find('button[data-ligne="INI-003"][data-colonne="INI-001"]').element.closest('td')
@@ -228,9 +228,7 @@ describe('BandeauAdherences et FiltresAdherences', () => {
     ])
   })
   it('bloc rosé des conflits de priorité : chaque couple cité avec ses priorités ; absent sans conflit', () => {
-    const base = matrice()
-    const m = matrice({ initiatives: base.initiatives.map((i) => (i.id === 'INI-003' ? { ...i, priorite: 'p1' as const } : i)) })
-    const w = monter(ConflitsPriorite, { conflits: conflitsDePriorite(m) })
+    const w = monter(ConflitsPriorite, { conflits: [{ source: 'INI-003', cible: 'INI-001', prioriteSource: 'p1', prioriteCible: 'p3' }] })
     expect(w.text()).toContain('Conflits de priorité :')
     expect(w.text()).toContain('INI-003 (P0) dépend de INI-001 (P2)')
     expect(i18n.global.t('adherences.conflits_tiret')).toBe('—')
@@ -343,16 +341,7 @@ describe('page Adhérences', () => {
   })
 })
 
-describe('conflit de priorité', () => {
-  it('le projet plus prioritaire que son prérequis : conflit ; même priorité ou prérequis plus prioritaire : aucun', () => {
-    const base = matrice()
-    const m = matrice({ initiatives: base.initiatives.map((i) => (i.id === 'INI-003' ? { ...i, priorite: 'p1' as const } : i)) })
-    expect(conflitDePriorite(m, 'INI-003', 'INI-001')).toBe(true)
-    expect(conflitDePriorite(m, 'INI-001', 'INI-003')).toBe(false)
-    expect(conflitDePriorite(base, 'INI-003', 'INI-001')).toBe(false)
-    expect(nombreConflitsPriorite(m)).toBe(1)
-    expect(nombreConflitsPriorite(base)).toBe(0)
-  })
+describe('priorités', () => {
   it('les priorités s\'affichent P0, P1, P2', () => {
     const m = matrice({ initiatives: matrice().initiatives.map((i) => (i.id === 'INI-003' ? { ...i, priorite: 'p1' as const } : i)) })
     const w = monter(MatriceAdherences, { matrice: m, unites: unites(m, 'initiatives'), mode: 'initiatives', filtres: FILTRES_VIDES, selection: null })
@@ -363,33 +352,15 @@ describe('conflit de priorité', () => {
 })
 
 describe('intensité de la puce de score', () => {
-  it('« élevé » relatif au seuil du serveur : à partir de deux fois et demie le seuil', () => {
-    expect([4, 6, 9, 10, 14].map((x) => scoreEleve(x, 4))).toEqual([false, false, false, true, true])
-    expect(scoreEleve(0, 0)).toBe(false)
-    expect(scoreEleve(3, 0)).toBe(true)
-  })
-  it('deux intensités : pâle sous le seuil « élevé » (deux fois et demie le seuil), foncée au-dessus ; cercle gris pour une qualifiée', () => {
-    const m = matrice()
-    const c = (score: number, symbole: 'proposee' | 'doublon') => affichageCellule({ fleche: null, adherence: { symbole, score, paire: adh() } }, m.seuil).adherence
-    expect(c(4, 'proposee')).toEqual({ type: 'puce', score: 4, forte: false })
-    expect(c(9, 'proposee')).toEqual({ type: 'puce', score: 9, forte: false })
-    expect(c(10, 'proposee')).toEqual({ type: 'puce', score: 10, forte: true })
-    expect(c(10, 'doublon')).toEqual({ type: 'cercle' })
+  it('deux intensités selon le `eleve` servi : pâle, foncée ; cercle gris pour une qualifiée', () => {
+    const c = (score: number, eleve: boolean, symbole: 'proposee' | 'doublon') => affichageCellule({ fleche: null, adherence: { symbole, score, eleve, paire: adh() } }).adherence
+    expect(c(9, false, 'proposee')).toEqual({ type: 'puce', score: 9, forte: false })
+    expect(c(10, true, 'proposee')).toEqual({ type: 'puce', score: 10, forte: true })
+    expect(c(10, true, 'doublon')).toEqual({ type: 'cercle' })
   })
 })
 
 describe('lecture et ancrage (utilitaires)', () => {
-  it('conflits de priorité : une ligne par couple, dépendances souhaitables exclues', () => {
-    const base = matrice()
-    const dep = base.dependances[0]
-    if (dep === undefined) throw new Error('dépendance')
-    const m = matrice({
-      initiatives: base.initiatives.map((i) => (i.id === 'INI-003' ? { ...i, priorite: 'p1' as const } : i)),
-      dependances: [dep, { ...dep, source: 'INI-003-L1', cible: 'INI-001-L2' }, { ...dep, cibleInitiative: 'INI-002', criticite: 'souhaitable' }],
-    })
-    expect(conflitsDePriorite(m)).toEqual([{ source: 'INI-003', cible: 'INI-001', prioriteSource: 'p1', prioriteCible: 'p3' }])
-    expect(nombreConflitsPriorite(m)).toBe(1)
-  })
   it('adhérences à traiter : score décroissant, qualifiées exclues ; la suivante tourne en boucle', () => {
     const m = matrice({ adherences: [adh({ score: 5 }), adh({ a: 'INI-001', b: 'INI-003', score: 9 }), adh({ a: 'INI-002', b: 'INI-003', score: 20, etat: 'qualifiee', qualification: 'doublon' })] })
     const liste = adherencesATraiter(m, unites(m, 'initiatives'), 'initiatives', FILTRES_VIDES)

@@ -376,3 +376,46 @@ export const conflitOuvert = (qualification: QualificationAdherence | null, stat
 /** Initiatives les plus adhérentes : score cumulé décroissant, puis ID ; les scores nuls n'y figurent pas. */
 export const plusAdherentes = (scores: ReadonlyMap<string, number>, n: number): readonly { readonly id: string; readonly score: number }[] =>
   [...scores].filter(([, s]) => s > 0).map(([id, score]) => ({ id, score })).sort((x, y) => y.score - x.score || comparerIds(x.id, y.id)).slice(0, n)
+
+// --- Lecture de la matrice : intensité des scores et conflits de priorité (règles servies, jamais recalculées par le front) ---
+
+/** Le seuil « élevé » d'un score vaut ce facteur fois le seuil de proposition du paramétrage (puce foncée au-dessus, pâle en dessous). */
+export const FACTEUR_SCORE_ELEVE = 2.5
+
+export const scoreAdherenceEleve = (score: number, seuil: number): boolean => score >= Math.max(1, seuil) * FACTEUR_SCORE_ELEVE
+
+const RANG_PRIORITE = { p1: 1, p2: 2, p3: 3 } as const
+export type PrioriteAdherence = keyof typeof RANG_PRIORITE
+
+export type ConflitPriorite = {
+  readonly source: string
+  readonly cible: string
+  readonly prioriteSource: PrioriteAdherence
+  readonly prioriteCible: PrioriteAdherence
+}
+
+/** Conflit de priorité : le projet est plus prioritaire que son prérequis (priorité absente : P3). */
+export const conflitDePriorite = (priorites: ReadonlyMap<string, PrioriteAdherence>, source: string, cible: string): boolean =>
+  source !== cible && RANG_PRIORITE[priorites.get(cible) ?? 'p3'] > RANG_PRIORITE[priorites.get(source) ?? 'p3']
+
+/**
+ * Conflits de priorité : une ligne par couple (projet, prérequis) dont la dépendance est obligatoire (`bloquante`) et le prérequis moins
+ * prioritaire que le projet. Les dépendances de plusieurs lots d'un même couple d'initiatives ne comptent qu'une fois. Rien n'est stocké.
+ */
+export const conflitsDePriorite = (
+  initiatives: readonly { readonly id: string; readonly priorite: PrioriteAdherence }[],
+  dependances: readonly { readonly sourceInitiative: string; readonly cibleInitiative: string; readonly criticite: string }[],
+): readonly ConflitPriorite[] => {
+  const priorites = new Map(initiatives.map((i) => [i.id, i.priorite] as const))
+  const prio = (id: string): PrioriteAdherence => priorites.get(id) ?? 'p3'
+  const vus = new Set<string>()
+  const r: ConflitPriorite[] = []
+  for (const d of dependances) {
+    if (d.criticite !== 'bloquante' || !conflitDePriorite(priorites, d.sourceInitiative, d.cibleInitiative)) continue
+    const cle = `${d.sourceInitiative}>${d.cibleInitiative}`
+    if (vus.has(cle)) continue
+    vus.add(cle)
+    r.push({ source: d.sourceInitiative, cible: d.cibleInitiative, prioriteSource: prio(d.sourceInitiative), prioriteCible: prio(d.cibleInitiative) })
+  }
+  return r
+}

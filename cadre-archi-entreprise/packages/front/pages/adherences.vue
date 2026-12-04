@@ -7,7 +7,7 @@ import FiltresAdherences from '~/components/adherences/FiltresAdherences.vue'
 import LegendeAdherences from '~/components/adherences/LegendeAdherences.vue'
 import MatriceAdherences from '~/components/adherences/MatriceAdherences.vue'
 import PanneauAdherence from '~/components/adherences/PanneauAdherence.vue'
-import { adherenceEntre, adherencesATraiter, conflitsDePriorite, FILTRES_VIDES, matriceAffichable, prochaineAdherence, unites, type Filtres, type MatriceAdherencesApi, type Mode, type Unite } from '~/utils/adherences'
+import { adherenceEntre, adherencesATraiter, FILTRES_VIDES, matriceAffichable, prochaineAdherence, unites, type Filtres, type MatriceAdherencesApi, type Mode, type Unite } from '~/utils/adherences'
 
 /**
  * Matrice des adhérences (spec-roadmap › Écran : matrice des adhérences) : le pendant de la matrice des gaps. Initiatives en lignes et
@@ -64,7 +64,7 @@ const nbFiltres = computed(
   () => portefeuilles.value.length + origines.value.length + statuts.value.length + priorites.value.length + (filtres.value.de === '' ? 0 : 1) + (filtres.value.a === '' ? 0 : 1) + (filtres.value.seuil > (matrice.value?.seuil ?? 0) ? 1 : 0) + (filtres.value.nonQualifieesSeulement ? 1 : 0),
 )
 const lignes = computed(() => (matrice.value === undefined ? [] : unites(matrice.value, mode.value, filtres.value)))
-const conflits = computed(() => (matrice.value === undefined ? [] : conflitsDePriorite(matrice.value)))
+const conflits = computed(() => (matrice.value?.conflitsPriorite ?? []))
 const affichable = computed(() => matrice.value !== undefined && matriceAffichable(matrice.value))
 const paire = computed(() => (selection.value === null || matrice.value === undefined ? undefined : adherenceEntre(matrice.value, selection.value.a, selection.value.b)))
 /** Un second clic sur la même case referme la popup. */
