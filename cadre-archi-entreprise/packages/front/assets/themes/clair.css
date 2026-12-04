@@ -23,6 +23,10 @@
   --tableau-zebre: #fafbfd;
   --tableau-survol: #eef3ff;
   --bordure-forte: #c5ccd9;
+  /* Matrice des adhérences (maquette 17) : en-têtes marine, texte sur marine, disques et anneaux de dépendance. */
+  --marine: #10233f;
+  --sur-marine: #ffffff;
+  --symbole: #10233f;
   /* Contour des contrôles (boutons, sélecteurs, champs) : au moins 3:1 sur la surface (WCAG 1.4.11), vérifié thème par thème. */
   --bordure-controle: #7d8798;
   --duree-effet: 150ms;
