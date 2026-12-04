@@ -13,8 +13,6 @@ export const ParametresPortefeuilleExercice = z.strictObject({
   portefeuille: CodeParametre,
   /** Nul : le portefeuille puise dans la réserve. */
   enveloppe: MontantEuros.nullable().default(null),
-  /** Répartition indicative du run existant. */
-  runExistant: MontantEuros.nullable().default(null),
   /** Nul : TJ global. */
   tj: Tj.nullable().default(null),
   /** Capacité interne, en ETP (extension Capacité pour l'affichage). */
@@ -61,7 +59,7 @@ export const Exercice = z
     /** Nulle : fixée avant ou après la collecte, le disponible est alors indéfini. */
     enveloppe: MontantEuros.nullable().default(null),
     fraisStructure: MontantEuros.nullable().default(null),
-    /** Dont run induit de N-1 (rempli par F10). */
+    /** Run existant, **global** (centralisé) : le seul run existant du modèle, aucune ligne par portefeuille. Dont run induit de N-1 (rempli par F10). */
     runExistant: MontantEuros.nullable().default(null),
     // TJ et capacités
     tjInterne: Tj.default(700),

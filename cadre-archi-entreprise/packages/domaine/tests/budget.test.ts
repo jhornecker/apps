@@ -35,6 +35,10 @@ describe('schéma Exercice', () => {
     expect([e.enveloppe, e.fraisStructure, e.runExistant]).toEqual([null, null, null])
   })
 
+  it('refuse un run existant par portefeuille (le run existant est global, V1-4)', () => {
+    expect(Exercice.safeParse({ ...EXERCICE, portefeuilles: [{ portefeuille: 'digital', runExistant: 100 }] }).success).toBe(false)
+  })
+
   it('refuse un code de portefeuille ou de fonction en double', () => {
     const ligne = { portefeuille: 'digital' }
     const r1 = Exercice.safeParse({ ...EXERCICE, portefeuilles: [ligne, ligne] })
