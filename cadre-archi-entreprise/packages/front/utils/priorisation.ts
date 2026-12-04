@@ -56,11 +56,3 @@ export const decalerDansListe = <T>(liste: readonly T[], index: number, sens: -1
   return copie
 }
 
-/** Déplace l'élément à l'index cible (glisser-déplacer). */
-export const deplacerElement = <T>(liste: readonly T[], de: number, vers: number): readonly T[] => {
-  if (de < 0 || de >= liste.length || vers < 0 || vers >= liste.length || de === vers) return liste
-  const copie = [...liste]
-  const [x] = copie.splice(de, 1)
-  copie.splice(vers, 0, x)
-  return copie
-}

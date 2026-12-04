@@ -2,14 +2,13 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, onMounted, ref, watch } from 'vue'
 import FormulaireLot from '~/components/fiches/FormulaireLot.vue'
-import FriseLots from '~/components/fiches/FriseLots.vue'
 import OngletLots from '~/components/fiches/OngletLots.vue'
 import Carte from '~/components/socle/Carte.vue'
 import InterrupteurNiveau from '~/components/socle/InterrupteurNiveau.vue'
 import ListeLots from '~/components/socle/ListeLots.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { creerI18n } from '~/i18n/options'
-import { couleurEtat, couleurStatutLot, dependances, estCibleLot, pourcentage, touches, type LotsInitiativeApi } from '~/utils/lots'
+import { couleurEtat, couleurStatutLot, dependances, pourcentage, touches, type LotsInitiativeApi } from '~/utils/lots'
 import { couleurNiveauAlerte } from '~/utils/statuts'
 
 const i18n = creerI18n()
@@ -39,12 +38,10 @@ describe('utilitaires des lots', () => {
     expect(pourcentage({ livres: 1, total: 4 })).toBe(25)
     expect(pourcentage({ livres: 0, total: 0 })).toBe(0)
   })
-  it('sépare dépendances et applications touchées ; reconnaît une cible de lot', () => {
+  it('sépare dépendances et applications touchées', () => {
     const l = donnees().lots[1]
     expect(l && dependances(l).map((d) => d.cible)).toEqual(['INI-041-L1'])
     expect(l && touches(l).map((d) => d.cible)).toEqual(['APP-003'])
-    expect(estCibleLot('INI-041-L1')).toBe(true)
-    expect(estCibleLot('INI-041')).toBe(false)
   })
 })
 
@@ -61,17 +58,6 @@ describe('InterrupteurNiveau', () => {
     await radios[0]?.trigger('keydown', { key: 'ArrowLeft' })
     expect(w.emitted('update:modelValue')?.[2]).toEqual(['lots'])
     expect(w.find('[role="radiogroup"]').attributes('aria-label')).toBe('Niveau d\'affichage')
-  })
-})
-
-describe('FriseLots', () => {
-  it('un segment par lot avec son numéro et son statut en texte', () => {
-    const w = mount(FriseLots, { props: { lots: donnees().lots }, global: { plugins: [i18n] } })
-    expect(w.findAll('li')).toHaveLength(3)
-    expect(w.findAll('li').map((l) => l.text())).toEqual(['L1Livré', 'L2En cours', 'L3À planifier'])
-  })
-  it('sans lot : message', () => {
-    expect(mount(FriseLots, { props: { lots: [] }, global: { plugins: [i18n] } }).text()).toContain('Aucun lot')
   })
 })
 

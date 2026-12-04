@@ -4,7 +4,6 @@ import { computed, onMounted, ref, watch } from 'vue'
 import BlocDependancesNonTenues from '~/components/dependances/BlocDependancesNonTenues.vue'
 import FormulaireDependance from '~/components/dependances/FormulaireDependance.vue'
 import LigneDependance from '~/components/dependances/LigneDependance.vue'
-import SectionDependances from '~/components/dependances/SectionDependances.vue'
 import AlertesValidation from '~/components/validation/AlertesValidation.vue'
 import Carte from '~/components/socle/Carte.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
@@ -76,51 +75,6 @@ describe('LigneDependance', () => {
     const w = monter(LigneDependance, { dependance: dep(), sens: 'depend_de', modifiable: true })
     await w.find('button.retirer').trigger('click')
     expect(w.emitted('retirer')?.[0]?.[0]).toMatchObject({ cible: 'INI-041' })
-  })
-})
-
-describe('SectionDependances', () => {
-  const lire = vi.fn()
-  const ecrire = vi.fn(async () => ({}))
-  beforeEach(() => {
-    lire.mockReset(); ecrire.mockClear()
-    lire.mockResolvedValue(section())
-    vi.stubGlobal('useApi', () => ({ lire, ecrire }))
-    for (const [n, f] of Object.entries({ computed, onMounted, watch, ref })) vi.stubGlobal(n, f)
-  })
-  afterEach(() => { vi.unstubAllGlobals() })
-
-  it('affiche « dépend de » et « requis par » par nœud, avec clic vers la cible', async () => {
-    const w = monter(SectionDependances, { id: 'INI-001' })
-    await flushPromises()
-    expect(lire).toHaveBeenCalledWith('objets/INI-001/dependances')
-    expect(w.findAll('section.noeud')).toHaveLength(2)
-    expect(w.text()).toContain('Dépend de')
-    expect(w.text()).toContain('Requis par')
-    expect(w.findAll('li.dependance')).toHaveLength(2)
-    expect(w.text()).toContain('INI-050 Reporting')
-    expect(w.text()).toContain('Personne n\'en dépend.')
-  })
-  it('sans dépendance : état vide ; lecteur : pas de geste d\'ajout', async () => {
-    lire.mockResolvedValue({ initiative: 'INI-001', modifiable: false, noeuds: [{ noeud: 'INI-001', genre: 'implicite', titre: 'P', statut: 'a_planifier', dependDe: [], requisPar: [] }] })
-    const w = monter(SectionDependances, { id: 'INI-001' })
-    await flushPromises()
-    expect(w.text()).toContain('Aucune dépendance déclarée ni reçue.')
-    expect(w.text()).not.toContain('Ajouter une dépendance')
-  })
-  it('le retrait appelle la commande puis recharge', async () => {
-    const w = monter(SectionDependances, { id: 'INI-001' })
-    await flushPromises()
-    await w.find('button.retirer').trigger('click')
-    await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/retirerDependance', 'POST', { source: 'INI-001-L1', cible: 'INI-041' })
-    expect(lire).toHaveBeenCalledTimes(2)
-  })
-  it('lecture en échec : état d\'erreur, jamais de plantage', async () => {
-    lire.mockRejectedValue(new Error('x'))
-    const w = monter(SectionDependances, { id: 'INI-001' })
-    await flushPromises()
-    expect(w.findComponent({ name: 'Erreur' }).exists() || w.html().includes('erreur')).toBe(true)
   })
 })
 

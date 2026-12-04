@@ -157,9 +157,6 @@ export const celluleVide = (c: Cellule): boolean => c.fleche === null && c.adher
 export const adherenceEntre = (m: Pick<MatriceAdherencesApi, 'adherences'>, x: string, y: string): AdherenceApi | undefined =>
   m.adherences.find((r) => (r.a === x && r.b === y) || (r.a === y && r.b === x))
 
-/** Un code de signal et ses éléments, en une ligne lisible (les libellés viennent de vue-i18n). */
-export const elementsDuSignal = (s: SignalAdherenceApi): string => s.elements.join(', ')
-
 /** Au-delà de la limite sans filtre de portefeuille, la matrice ne s'affiche pas : le serveur le dit, le front obéit. */
 export const matriceAffichable = (m: Pick<MatriceAdherencesApi, 'filtreObligatoire' | 'initiatives'>): boolean => !m.filtreObligatoire && m.initiatives.length > 0
 

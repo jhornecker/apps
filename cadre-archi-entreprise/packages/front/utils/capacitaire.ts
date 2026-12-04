@@ -7,8 +7,6 @@ import { estTrimestre } from '~/utils/trimestres'
  * et aides de présentation. **Aucun calcul métier** : le serveur répartit les lots entre squads, rend les relais, le hors capacité, le verdict,
  * les courbes et les phrases (un code et des paramètres) ; ici de la géométrie (fractions de hauteur, positions en mois) et des libellés.
  */
-export const VUE_CAPACITAIRE = 'capacitaire'
-
 export type InsightCapaciteApi = { code: string; ton: 'ok' | 'neutre' | 'info' | 'alerte'; params: Readonly<Record<string, string | number | readonly string[]>> }
 
 export type BlocSquadApi = {
