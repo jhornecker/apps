@@ -289,6 +289,8 @@ const VALIDATION_INI: Record<string, Record<string, unknown>> = {
       },
     },
   },
+  // Bus d'événements décidé : porte B franchie (sans décision tracée), cohérente avec le statut budget `engagee` (reliquat 2027).
+  'INI-003': { portes: { a: { issue: 'go', franchieLe: '2026-02-12', prevue: '2026-02-12', instance: 'comite_portefeuille' }, b: { issue: 'go', franchieLe: '2026-06-18', prevue: '2026-06-18', instance: 'comite_dsi' } } },
   'INI-004': {
     complexite: 'moyenne', complexiteProposee: 'moyenne', complexiteValidePar: ARCHI,
     portes: {
@@ -329,10 +331,13 @@ const externe = (montant: number, nature: 'capex' | 'opex' = 'capex') => ({ mont
 const BUDGET_DEMO: Record<string, Record<string, unknown>> = {
   'INI-001': { statutBudget: 'qualifiee', demarrage: '2027-T2', sousEnveloppes: [interne(400_000), externe(100_000)], run: { annuel: 60_000, debut: 'livraison', nature: 'tma' } },
   'INI-002': { statutBudget: 'entrant_roadmap', sousEnveloppes: [interne(1_500_000), externe(900_000)], run: { annuel: 380_000, debut: 'livraison', nature: 'autre' } },
-  'INI-003': { statutBudget: 'qualifiee', demarrage: '2027-T1', sousEnveloppes: [interne(350_000), externe(250_000, 'opex')], run: { annuel: 90_000, debut: 'livraison', nature: 'hebergement' } },
-  'INI-004': { statutBudget: 'engagee', demarrage: '2026-T3', sousEnveloppes: [interne(300_000), externe(200_000)], run: { annuel: 40_000, debut: 'livraison', nature: 'licences' } },
+  // Reliquats engagés du cas de référence : deux initiatives `engagee` démarrées avant 2027, part 2027 (build + run) de 445 000 et 450 000
+  // (895 000 au total) ; accompagnement de 15 % sur l'externe : 600 000 + 200 000 × 1,15 = 830 000 sur 4 trimestres dont 2 en 2027 → 415 000
+  // de build + 30 000 de run ; 250 000 + 200 000 × 1,15 = 480 000 sur 4 trimestres dont 3 en 2027 → 360 000 de build + 90 000 de run.
+  'INI-003': { statutBudget: 'engagee', demarrage: '2026-T4', dureeTrimestres: 4, sousEnveloppes: [interne(250_000), externe(200_000, 'opex')], run: { annuel: 90_000, debut: 'demarrage', nature: 'hebergement' } },
+  'INI-004': { statutBudget: 'engagee', demarrage: '2026-T3', dureeTrimestres: 4, sousEnveloppes: [interne(600_000), externe(200_000)], run: { annuel: 30_000, debut: 'demarrage', nature: 'licences' } },
   'INI-006': { statutBudget: 'entrant_roadmap', sousEnveloppes: [interne(180_000)], run: { annuel: 25_000, debut: 'demarrage', nature: 'licences' } },
-  'INI-007': { statutBudget: 'qualifiee', demarrage: '2027-T3', sousEnveloppes: [interne(120_000), externe(200_000, 'opex')], run: { annuel: 70_000, debut: 'livraison', nature: 'hebergement' } },
+  'INI-007': { statutBudget: 'entrant_roadmap', demarrage: '2027-T3', sousEnveloppes: [interne(120_000), externe(200_000, 'opex')], run: { annuel: 70_000, debut: 'livraison', nature: 'hebergement' } },
 }
 const rattachement = (id: string): Record<string, unknown> => {
   const r = RATTACHEMENT[id]
