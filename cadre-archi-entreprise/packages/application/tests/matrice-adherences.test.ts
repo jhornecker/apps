@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lireMatriceAdherences, qualifierAdherence } from '../src/index.ts'
+import { AssistantFactice, lireMatriceAdherences, qualifierAdherence } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
 const touche = (app: string, nature = 'modifie') => ({ type: 'touche', cible: app, nature })
@@ -24,7 +24,17 @@ describe('lireMatriceAdherences (L4-E03-F03)', () => {
     expect(r.valeur.adherences.map((a) => [a.a, a.b, a.score, a.etat])).toEqual([['INI-001', 'INI-002', 7, 'proposee'], ['INI-003', 'INI-004', 4, 'proposee']])
     expect(r.valeur.bandeau).toMatchObject({ nonQualifiees: 2, conflitsOuverts: 0, dependancesNonTenues: 0 })
     expect(r.valeur.bandeau.plusAdherentes).toEqual([{ id: 'INI-001', titre: 'Initiative INI-001', score: 7 }, { id: 'INI-002', titre: 'Initiative INI-002', score: 7 }, { id: 'INI-003', titre: 'Initiative INI-003', score: 4 }, { id: 'INI-004', titre: 'Initiative INI-004', score: 4 }])
-    expect(r.valeur).toMatchObject({ filtreObligatoire: false, total: 4, seuil: 4, portefeuilles: ['digital', 'finance'], origines: ['metier', 'technique'] })
+    expect(r.valeur).toMatchObject({ filtreObligatoire: false, assistantActif: false, total: 4, seuil: 4, portefeuilles: ['digital', 'finance'], origines: ['metier', 'technique'] })
+  })
+  it('annonce si l\'assistant est actif (bloc « Assistant » de la popup), sans l\'appeler', async () => {
+    const m = monde()
+    await decor(m)
+    const assistant = new AssistantFactice([])
+    const r = await lireMatriceAdherences({ ...m.deps, assistant })()
+    expect(r.ok && r.valeur.assistantActif).toBe(true)
+    expect(assistant.demandes).toEqual([])
+    const inactif = await lireMatriceAdherences({ ...m.deps, assistant: new AssistantFactice([], false) })()
+    expect(inactif.ok && inactif.valeur.assistantActif).toBe(false)
   })
   it('ordonne par priorité et rang dans le portefeuille ; le filtre de priorités réduit la matrice (aux P1)', async () => {
     const m = monde()

@@ -156,17 +156,19 @@ describe('qualifierAdherence (RG-ADH-04)', () => {
 
 describe('proposerQualificationAdherence (l\'IA propose, ne crée rien)', () => {
   const sortie = JSON.stringify({ qualification: 'conflit', justification: 'Les deux modifient la même application sur la même période. Un arbitrage est utile.' })
-  const lancer = (m: Monde, assistant: AssistantFactice | undefined) => {
+  const lancer = (m: Monde, assistant: AssistantFactice | undefined, entree: object = {}) => {
     const traces = new JournalIaMemoire()
-    return { traces, r: proposerQualificationAdherence({ ...m.deps, assistant, traces })({ a: 'INI-001', b: 'INI-002' }) }
+    return { traces, r: proposerQualificationAdherence({ ...m.deps, assistant, traces })({ a: 'INI-001', b: 'INI-002', ...entree }) }
   }
+  const dependance = (sens: string, plus: object = {}) =>
+    JSON.stringify({ qualification: 'dependance', justification: 'INI-001 décommissionne ce que INI-002 modifie. Mieux vaut caler les dates.', sens, nature: 'fin_debut', criticite: 'bloquante', ...plus })
 
   it('rend la qualification et la justification, trace l\'appel, n\'écrit rien', async () => {
     const m = monde()
     await paire(m)
     const assistant = new AssistantFactice([sortie])
     const { traces, r } = lancer(m, assistant)
-    expect(await r).toEqual({ ok: true, valeur: { proposition: { qualification: 'conflit', justification: expect.stringContaining('même application') }, raison: null } })
+    expect(await r).toEqual({ ok: true, valeur: { proposition: { qualification: 'conflit', justification: expect.stringContaining('même application'), dependance: null }, raison: null } })
     expect(traces.traces[0]).toMatchObject({ usage: 'qualifier_adherence', objet: 'INI-001+INI-002', statut: 'ok' })
     expect(assistant.demandes[0]?.donnees.map((d) => d.nom)).toEqual(['faits', 'initiatives'])
     expect(assistant.demandes[0]?.donnees[0]?.contenu).toContain('meme_application (poids 4) : APP-001')
@@ -195,6 +197,83 @@ describe('proposerQualificationAdherence (l\'IA propose, ne crée rien)', () => 
       expect(await r).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'sortie' } })
       expect(traces.traces[0]).toMatchObject({ statut: 'sortie_invalide' })
     }
+  })
+  it('dependance : rend sens, nature et criticité ; le sens est traduit selon l\'ordre de l\'entrée, source et cible posées par le code', async () => {
+    const m = monde()
+    await paire(m)
+    const assistant = new AssistantFactice([dependance('premiere_depend_de_seconde'), dependance('premiere_depend_de_seconde', { nature: 'debut_debut', criticite: 'souhaitable' })])
+    const droit = await proposerQualificationAdherence({ ...m.deps, assistant })({ a: 'INI-001', b: 'INI-002' })
+    expect(droit.ok && droit.valeur.proposition?.dependance).toEqual({ sens: 'a_depend_de_b', source: 'INI-001', cible: 'INI-002', nature: 'fin_debut', criticite: 'bloquante' })
+    // Entrée dans l'autre ordre : la même proposition de l'assistant (la plus petite ID dépend de l'autre) donne le sens inverse.
+    const inverse = await proposerQualificationAdherence({ ...m.deps, assistant })({ a: 'INI-002', b: 'INI-001' })
+    expect(inverse.ok && inverse.valeur.proposition?.dependance).toEqual({ sens: 'b_depend_de_a', source: 'INI-001', cible: 'INI-002', nature: 'debut_debut', criticite: 'souhaitable' })
+    const schema = JSON.stringify(assistant.demandes[0]?.schemaSortie)
+    for (const attendu of ['premiere_depend_de_seconde', 'fin_debut', 'debut_debut', 'souhaitable']) expect(schema).toContain(attendu)
+    expect(schema).not.toContain('livrable')
+    expect(await adhesion(m, 'INI-001')).toEqual([])
+    // Confirmer en un clic : la suggestion se renvoie telle quel à qualifierAdherence, en dépendance à confirmer.
+    const d = droit.ok ? droit.valeur.proposition?.dependance : null
+    const q = await qualifier(m, { qualification: 'dependance', sens: d?.sens, nature: d?.nature, criticite: d?.criticite, aConfirmer: true })
+    expect(q.ok && q.valeur.dependance).toEqual({ source: 'INI-001', cible: 'INI-002', cycle: null })
+    expect((await lue(m, 'INI-001')).liens).toContainEqual(expect.objectContaining({ type: 'depend_de', cible: 'INI-002', nature: 'fin_debut', criticite: 'bloquante', aConfirmer: true }))
+  })
+  it('rejette sans la réparer une dépendance incomplète, une nature livrable, un sens sur une autre qualification, un ID écrit par l\'assistant', async () => {
+    const m = monde()
+    await paire(m)
+    const mauvaises = [
+      JSON.stringify({ qualification: 'dependance', justification: 'x', sens: 'premiere_depend_de_seconde', nature: 'fin_debut' }),
+      dependance('premiere_depend_de_seconde', { nature: 'livrable' }),
+      dependance('INI-001_depend_de_INI-002'),
+      dependance('premiere_depend_de_seconde', { source: 'INI-001' }),
+      JSON.stringify({ qualification: 'voisinage', justification: 'x', sens: 'premiere_depend_de_seconde', nature: 'fin_debut', criticite: 'bloquante' }),
+    ]
+    for (const mauvaise of mauvaises) {
+      const { r, traces } = lancer(m, new AssistantFactice([mauvaise]))
+      expect(await r).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'sortie', detail: 'sortie_assistant_invalide' } })
+      expect(traces.traces[0]).toMatchObject({ statut: 'sortie_invalide' })
+    }
+  })
+  it('autre suggestion : les propositions déjà vues sont passées en données et une proposition exclue est rejetée, tracée', async () => {
+    const m = monde()
+    await paire(m)
+    const exclure = [{ qualification: 'conflit' }, { qualification: 'dependance', sens: 'a_depend_de_b' }]
+    const assistant = new AssistantFactice([sortie, dependance('premiere_depend_de_seconde'), dependance('seconde_depend_de_premiere', { criticite: 'souhaitable' })])
+    const traces = new JournalIaMemoire()
+    const proposer = proposerQualificationAdherence({ ...m.deps, assistant, traces })
+    expect(await proposer({ a: 'INI-001', b: 'INI-002', exclure })).toMatchObject({ ok: false, erreur: { chemin: 'sortie', detail: 'sortie_assistant_invalide' } })
+    expect(await proposer({ a: 'INI-001', b: 'INI-002', exclure })).toMatchObject({ ok: false, erreur: { chemin: 'sortie', detail: 'sortie_assistant_invalide' } })
+    const autre = await proposer({ a: 'INI-001', b: 'INI-002', exclure })
+    expect(autre.ok && autre.valeur.proposition?.dependance).toEqual({ sens: 'b_depend_de_a', source: 'INI-002', cible: 'INI-001', nature: 'fin_debut', criticite: 'souhaitable' })
+    expect(traces.traces.map((t) => t.statut)).toEqual(['sortie_invalide', 'sortie_invalide', 'ok'])
+    expect(assistant.demandes[0]?.donnees.map((d) => d.nom)).toEqual(['faits', 'initiatives', 'exclusions'])
+    expect(assistant.demandes[0]?.donnees[2]?.contenu).toBe('- conflit\n- dependance, sens premiere_depend_de_seconde (INI-001 dépend de INI-002)')
+  })
+  it('autre suggestion : l\'exclusion suit l\'ordre de l\'entrée ; une dépendance sans sens exclut les deux sens', async () => {
+    const m = monde()
+    await paire(m)
+    const assistant = new AssistantFactice([dependance('premiere_depend_de_seconde')])
+    const r = await proposerQualificationAdherence({ ...m.deps, assistant })({ a: 'INI-002', b: 'INI-001', exclure: [{ qualification: 'dependance', sens: 'a_depend_de_b' }] })
+    expect(r.ok && r.valeur.proposition?.dependance?.source).toBe('INI-001')
+    expect(assistant.demandes[0]?.donnees[2]?.contenu).toBe('- dependance, sens seconde_depend_de_premiere (INI-002 dépend de INI-001)')
+    const deux = new AssistantFactice([dependance('seconde_depend_de_premiere')])
+    expect(await proposerQualificationAdherence({ ...m.deps, assistant: deux })({ a: 'INI-001', b: 'INI-002', exclure: [{ qualification: 'dependance' }] })).toMatchObject({ ok: false, erreur: { chemin: 'sortie' } })
+  })
+  it('autre suggestion : tout est exclu, aucune autre proposition et aucun appel', async () => {
+    const m = monde()
+    await paire(m)
+    const assistant = new AssistantFactice([sortie])
+    const exclure = [{ qualification: 'conflit' }, { qualification: 'doublon' }, { qualification: 'voisinage' }, { qualification: 'dependance' }]
+    expect(await lancer(m, assistant, { exclure }).r).toEqual({ ok: true, valeur: { proposition: null, raison: 'aucune_autre' } })
+    expect(assistant.demandes).toEqual([])
+  })
+  it('refuse des exclusions invalides sans appeler l\'assistant', async () => {
+    const m = monde()
+    await paire(m)
+    const assistant = new AssistantFactice([sortie])
+    for (const exclure of [[{ qualification: 'amitie' }], [{ qualification: 'dependance', sens: 'x' }], [{ qualification: 'conflit', source: 'INI-001' }], Array.from({ length: 6 }, () => ({ qualification: 'conflit' }))]) {
+      expect(await lancer(m, assistant, { exclure }).r).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: expect.stringMatching(/^exclure/) } })
+    }
+    expect(assistant.demandes).toEqual([])
   })
   it('traite le contenu des fiches comme des données : une consigne dans un titre ne change ni l\'appel ni l\'écriture', async () => {
     const m = monde()
