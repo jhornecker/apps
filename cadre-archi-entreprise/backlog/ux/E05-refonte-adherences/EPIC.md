@@ -5,7 +5,7 @@ Les maquettes validées de la matrice des adhérences (17, 15) et de la popup (1
 **Branche** : `epic/UX-E05-refonte-adherences`, dérivée de `develop-cadre` ; développée **après** le lot L2 d'UX-E04 (un chantier à la fois)  
 **Maquettes qui font foi** : `docs/maquettes/refonte/17_matrice_slide.html` (référence), `15_adherences_proposition.html` (en cas de silence de 17), `16_adherence_popup.html`  
 **Remplace** : les critères non tenus d'UX-E01-F05 et F06 (rouverts ici, pas réécrits là-bas)  
-**État** : à faire (backlog rédigé le 4 décembre 2026, non validé)
+**État** : à faire (backlog validé le 4 décembre 2026)
 
 ## Écart constaté (comparaison du 4 décembre 2026)
 
@@ -29,9 +29,9 @@ Lotissement : **L1** = F01 + F02 (front, en séquence) ; **L2** = F03.
 
 - Vue des adhérences sur un brouillon (maquette 19) : abandonnée avec le brouillon de roadmap ; une comparaison à un snapshot pourra venir avec UX-E04.
 
-## À valider par le porteur
+## Décisions du porteur (4 décembre 2026)
 
-1. Symboles hors maquette (conflit qualifié rouge, doublon violet, dépendance qualifiée bleue) : proposition, un **cercle gris** pour toute adhérence qualifiée, le détail dans la popup.
-2. « Dépendance non tenue dans les périodes » : 17 ne la montre plus, 15 la montrait (disque rouge sur case rosée). Proposition : la garder, en pastille du bandeau et en case rosée, comme 15.
-3. Puce de score : pâle sous le seuil « élevé », foncée au-dessus (15), alors que 17 ne montre que des puces pâles. Proposition : deux intensités.
-4. « Autre suggestion » de l'assistant (maquette 16, absente de F06) : à garder ?
+1. Symboles hors maquette (conflit qualifié, doublon, dépendance qualifiée) : un **cercle gris** pour toute adhérence qualifiée, le détail dans la popup.
+2. « Dépendance non tenue dans les périodes » : **gardée**, en pastille du bandeau et en case rosée, comme 15.
+3. Puce de score : **deux intensités**, pâle sous le seuil « élevé », foncée au-dessus (15).
+4. « Autre suggestion » de l'assistant : **gardée** (F03).

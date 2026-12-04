@@ -13,6 +13,6 @@ En tant qu'architecte, je veux que l'assistant me propose une dépendance compl�
 - [ ] La sortie de `proposerQualificationAdherence` porte, pour une qualification « dépendance », `sens`, `nature` (ex. fin → début) et `criticite` (bloquante ou non), en plus de la justification ; schéma de sortie validé (règles IA : sortie structurée, rejetée si invalide, jamais réparée)
 - [ ] Le bloc affiche « Suggestion : dépendance. … » puis « Sens : INI-006 dépend de INI-002 · Fin → début · Bloquante »
 - [ ] « Créer la dépendance (à confirmer) » crée la dépendance avec le sens, la nature et la criticité suggérés (plus de sens codé en dur dans le front), en statut proposé
-- [ ] « Autre suggestion » (si le porteur la garde) relance en excluant la proposition précédente
+- [ ] « Autre suggestion » relance en excluant la proposition précédente
 - [ ] Mode dégradé sans assistant : bloc absent, rien ne casse ; traces de l'appel comme les autres usages
 - [ ] Tests : use case avec `AssistantFactice` (sortie valide, invalide), jeu de calibrage mis à jour
