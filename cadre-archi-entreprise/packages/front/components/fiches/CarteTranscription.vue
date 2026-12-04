@@ -304,7 +304,7 @@ input, select { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--
 .invitation { margin-top: 1.25rem; }
 h3 { margin: 1rem 0 0.4rem; font-size: 0.95rem; }
 .invitation h3 { margin: 0 0 0.4rem; font-size: 0.95rem; }
-pre { white-space: pre-wrap; margin: 0 0 0.6rem; padding: 0.6rem 0.75rem; background: var(--surface-secondaire, var(--surface)); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); font: inherit; }
+pre { white-space: pre-wrap; margin: 0 0 0.6rem; padding: 0.6rem 0.75rem; background: var(--surface-secondaire); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); font: inherit; }
 button { font: inherit; padding: 0.4rem 1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
 button.discret { background: var(--surface); color: var(--couleur-accent); padding: 0.2rem 0.7rem; }
 button:disabled { opacity: 0.55; cursor: not-allowed; }

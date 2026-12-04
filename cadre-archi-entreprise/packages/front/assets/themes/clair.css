@@ -3,6 +3,8 @@
   --fond: #f7f8fa;
   --surface: #ffffff;
   --surface-douce: #eef1fb;
+  /* Fond des blocs de texte brut posés sur une surface (transcription) : celui de la surface, dans tous les thèmes. */
+  --surface-secondaire: #ffffff;
   --texte: #1d2433;
   --texte-secondaire: #5b6475;
   --couleur-accent: #2f5bea;

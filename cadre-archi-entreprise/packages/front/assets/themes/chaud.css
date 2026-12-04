@@ -13,4 +13,29 @@
   --tableau-survol: #f8ecdc;
   --bordure-forte: #d3c2aa;
   --bordure-controle: #8f7f6a;
+  --surface-secondaire: #fffdf9;
+  --ombre: 0 1px 2px rgb(43 33 24 / 7%);
+  --ombre-panneau: 0 8px 24px rgb(43 33 24 / 16%);
+  /* Matrice des adhérences : en-têtes, symboles et pastilles lisibles sur la surface du thème (AA). */
+  --marine: #40291a;
+  --sur-marine: #fffdf9;
+  --symbole: #40291a;
+  --matrice-p0: #1c1612;
+  --matrice-p1: #a8200f;
+  --matrice-p2: #2b6694;
+  /* Teintes d'origine et de portefeuille : mêmes familles que le thème clair (même rang, même teinte), ajustées au fond du thème. */
+  --origine-0: #7d6f60;
+  --origine-1: #2f5fa8;
+  --origine-2: #7a4fb0;
+  --origine-3: #5c5148;
+  --origine-4: #ad5d08;
+  --origine-5: #3d7a3a;
+  --origine-6: #1b7a78;
+  --portefeuille-0: #7d6f60;
+  --portefeuille-1: #2f5fa8;
+  --portefeuille-2: #5c5148;
+  --portefeuille-3: #9a6a08;
+  --portefeuille-4: #3d7a3a;
+  --portefeuille-5: #7a4fb0;
+  --portefeuille-6: #1b7a78;
 }

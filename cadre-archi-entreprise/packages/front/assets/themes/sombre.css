@@ -21,5 +21,21 @@
   --matrice-p0: #e8ebf2;
   --matrice-p1: #ee7b7b;
   --matrice-p2: #7fb2e6;
+  --surface-secondaire: #1b2029;
+  /* Teintes d'origine et de portefeuille : mêmes familles que le thème clair (même rang, même teinte), ajustées au fond du thème. */
+  --origine-0: #8f99ab;
+  --origine-1: #7da2ff;
+  --origine-2: #b39df0;
+  --origine-3: #b8c2d6;
+  --origine-4: #e8a04c;
+  --origine-5: #4fc59a;
+  --origine-6: #3fc4c4;
+  --portefeuille-0: #8f99ab;
+  --portefeuille-1: #7da2ff;
+  --portefeuille-2: #b8c2d6;
+  --portefeuille-3: #dba646;
+  --portefeuille-4: #4fc59a;
+  --portefeuille-5: #b39df0;
+  --portefeuille-6: #3fc4c4;
   color-scheme: dark;
 }
