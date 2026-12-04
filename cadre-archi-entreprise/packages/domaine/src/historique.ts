@@ -3,6 +3,8 @@ import { ClicheId, ObjetId } from './id.ts'
 import { CodeParametre } from './codes.ts'
 import { Personne } from './objets/commun.ts'
 import { Instant } from './temps.ts'
+import { comparerIds } from './ordre-ids.ts'
+import type { Objet } from './objets/index.ts'
 
 // Historique par objet et de la campagne (UX-E04-F03). Pas de second journal : l'historique du dépôt reste la seule trace,
 // « champ, avant → après » est calculé par différence de versions successives. Les règles (RG-HIS-01 à 05) suivent ces schémas.
@@ -57,3 +59,155 @@ export const CHAMPS_SUIVIS = {
     'plafondMonteeChargePct', 'coutIntegrationEtpJours', 'debutMois', 'portefeuilles', 'transverses',
   ],
 } as const
+
+// --- Règles (RG-HIS-01 à 05) : fonctions pures, déterministes ---
+
+/** Une écriture d'un objet : de la version `avant` (archivée) au contenu suivant `apres` (version suivante ou courante). */
+export type TransitionObjet = {
+  readonly instant: string
+  readonly auteur: string
+  readonly horsApplication: boolean
+  readonly note: NoteModification | null
+  readonly avant: Objet
+  readonly apres: Objet
+}
+
+/** Version archivée telle que le dépôt la décrit (`Version` du port) : seuls les champs utiles à la transition. */
+export type VersionTransition = {
+  readonly date: string
+  readonly auteur: string
+  readonly horsApplication: boolean
+  readonly note: NoteModification | null
+}
+
+/**
+ * RG-HIS-01 : une version archivée `v_k` (nommée à l'instant et à l'auteur de l'écriture qui l'a remplacée) et le contenu suivant
+ * forment **une transition** : instant, auteur et note de `v_k`. L'assemblage (lecture des versions) est fait par l'application.
+ */
+export const transitionDe = (version: VersionTransition, contenuK: Objet, contenuSuivant: Objet): TransitionObjet => ({
+  instant: version.date,
+  auteur: version.auteur,
+  horsApplication: version.horsApplication,
+  note: version.horsApplication ? null : version.note,
+  avant: contenuK,
+  apres: contenuSuivant,
+})
+
+const memeValeur = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+const lire = (o: object, cle: string): unknown => (o as Record<string, unknown>)[cle]
+const estObjet = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
+const scalaire = (v: unknown): v is number | string | boolean => typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean'
+
+/**
+ * RG-HIS-03 : résumé scalaire d'un champ composé. `sousEnveloppes` → Σ `montant` (0 si vide) ; `etalement` → `build` ou `null` ;
+ * `run` → `annuel` ou `null` ; nombre, chaîne, booléen, `null` tels quels ; tout autre objet ou tableau → `null` (jamais d'objet brut).
+ */
+export const resumerValeur = (champ: string, valeur: unknown): ValeurHistorique => {
+  if (champ === 'sousEnveloppes') {
+    return Array.isArray(valeur) ? valeur.reduce((somme: number, s: unknown) => somme + (estObjet(s) && typeof s['montant'] === 'number' ? s['montant'] : 0), 0) : 0
+  }
+  if (champ === 'etalement') return estObjet(valeur) && typeof valeur['build'] === 'number' ? valeur['build'] : null
+  if (champ === 'run') return estObjet(valeur) && typeof valeur['annuel'] === 'number' ? valeur['annuel'] : null
+  return scalaire(valeur) ? valeur : null
+}
+
+/** Sous-champs dépliés par code, dans l'ordre d'affichage. */
+const SOUS_CHAMPS_PAR_CODE = {
+  portefeuilles: { cle: 'portefeuille', sous: ['enveloppe', 'tj', 'capaciteEtp'] },
+  transverses: { cle: 'code', sous: ['libelle', 'pourcentage', 'capaciteEtp', 'active'] },
+} as const
+
+const parCode = (valeur: unknown, cle: string): Map<string, Record<string, unknown>> => {
+  const m = new Map<string, Record<string, unknown>>()
+  if (!Array.isArray(valeur)) return m
+  for (const ligne of valeur) if (estObjet(ligne) && typeof ligne[cle] === 'string') m.set(ligne[cle], ligne)
+  return m
+}
+const triCodes = (codes: Iterable<string>): string[] => [...new Set(codes)].toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+
+/** Changements d'**un** champ : déplié par code pour `portefeuilles`, `transverses` et `transversesPct`, résumé sinon (RG-HIS-02, RG-HIS-03). */
+const changementsChamp = (champ: string, avant: unknown, apres: unknown, tableaux: boolean): ChangementChamp[] => {
+  if (memeValeur(avant, apres)) return []
+  if (champ === 'portefeuilles' || champ === 'transverses') {
+    const { cle, sous } = SOUS_CHAMPS_PAR_CODE[champ]
+    const a = parCode(avant, cle)
+    const b = parCode(apres, cle)
+    const lignes: ChangementChamp[] = []
+    for (const code of triCodes([...a.keys(), ...b.keys()])) {
+      for (const champSous of sous) {
+        const va = resumerValeur(champSous, a.get(code)?.[champSous] ?? null)
+        const vb = resumerValeur(champSous, b.get(code)?.[champSous] ?? null)
+        if (va !== vb) lignes.push({ champ: champSous, cle: code, avant: va, apres: vb })
+      }
+    }
+    return lignes
+  }
+  if (champ === 'transversesPct') {
+    const a = estObjet(avant) ? avant : {}
+    const b = estObjet(apres) ? apres : {}
+    return triCodes([...Object.keys(a), ...Object.keys(b)]).flatMap((code) => {
+      const va = resumerValeur(champ, a[code] ?? null)
+      const vb = resumerValeur(champ, b[code] ?? null)
+      return va === vb ? [] : [{ champ, cle: code, avant: va, apres: vb }]
+    })
+  }
+  const resume = (v: unknown): ValeurHistorique => (tableaux && Array.isArray(v) && champ !== 'sousEnveloppes' ? v.length : resumerValeur(champ, v))
+  return [{ champ, cle: null, avant: resume(avant), apres: resume(apres) }]
+}
+
+/**
+ * RG-HIS-02 : pour `initiative` et `exercice`, les champs de `CHAMPS_SUIVIS` dont la valeur diffère (égalité JSON) ; `portefeuilles`,
+ * `transverses` et `transversesPct` sont **dépliés par code** (une ligne par code et par sous-champ ; ligne ajoutée : `avant: null`,
+ * retirée : `apres: null` ; les sous-champs nuls des deux côtés ne font pas de ligne). Ordre : celui de `CHAMPS_SUIVIS`, puis code.
+ */
+export const changementsSuivis = (type: TypeSuivi, avant: object, apres: object): ChangementChamp[] =>
+  CHAMPS_SUIVIS[type].flatMap((champ) => changementsChamp(champ, lire(avant, champ), lire(apres, champ), false))
+
+export type FiltreHistorique = {
+  /** Instant exclu : seules les lignes postérieures. */
+  readonly depuis?: string | undefined
+  readonly objet?: string | undefined
+  readonly auteur?: string | undefined
+}
+
+/**
+ * RG-HIS-04 : RG-HIS-02 sur chaque transition d'un objet suivi (initiative, exercice). Filtre facultatif (`depuis` exclu, `objet`,
+ * `auteur`). Tri : instant décroissant, puis ID d'objet, puis transition la plus récente d'abord, puis ordre des champs.
+ */
+export const lignesHistorique = (transitions: readonly TransitionObjet[], filtre: FiltreHistorique = {}): LigneHistorique[] => {
+  const lignes: { ligne: LigneHistorique; rang: number; ordre: number }[] = []
+  transitions.forEach((t, rang) => {
+    const type = t.apres.type
+    if (type !== 'initiative' && type !== 'exercice') return
+    if (filtre.objet !== undefined && t.apres.id !== filtre.objet) return
+    if (filtre.auteur !== undefined && t.auteur !== filtre.auteur) return
+    if (filtre.depuis !== undefined && !(t.instant > filtre.depuis)) return
+    changementsSuivis(type, t.avant, t.apres).forEach((c, ordre) => {
+      lignes.push({ ligne: { instant: t.instant, auteur: t.auteur, horsApplication: t.horsApplication, objet: t.apres.id, typeObjet: type, ...c, note: t.note }, rang, ordre })
+    })
+  })
+  return lignes
+    .toSorted((x, y) => {
+      if (x.ligne.instant !== y.ligne.instant) return x.ligne.instant < y.ligne.instant ? 1 : -1
+      const id = comparerIds(x.ligne.objet, y.ligne.objet)
+      if (id !== 0) return id
+      return x.rang !== y.rang ? y.rang - x.rang : x.ordre - y.ordre
+    })
+    .map((l) => l.ligne)
+}
+
+/** Clés de l'en-tête qui ne sont jamais des modifications (RG-HIS-05). */
+const CLES_IGNOREES = ['modifieLe', 'modifiePar', 'corps']
+
+/**
+ * RG-HIS-05 : pour l'onglet Historique de **toute** fiche, les champs de l'en-tête qui diffèrent (sans `modifieLe`, `modifiePar`,
+ * `corps`), valeurs par RG-HIS-03 ; les tableaux non dépliés (liens, commentaires…) sont résumés par leur nombre d'éléments ;
+ * `corpsModifie` à part. Ordre : celui des clés de la version `apres`, puis celles qui n'y sont plus.
+ */
+export const changementsEntete = (avant: Objet, apres: Objet): { readonly changements: ChangementChamp[]; readonly corpsModifie: boolean } => {
+  const cles = [...new Set([...Object.keys(apres), ...Object.keys(avant)])].filter((c) => !CLES_IGNOREES.includes(c))
+  return {
+    changements: cles.flatMap((champ) => changementsChamp(champ, lire(avant, champ), lire(apres, champ), true)),
+    corpsModifie: avant.corps !== apres.corps,
+  }
+}

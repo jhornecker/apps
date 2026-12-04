@@ -112,6 +112,12 @@ export const construireCliche = (entree: {
   readonly motif: string
   readonly roadmap: Roadmap
   readonly initiatives: readonly InitiativeAFiger[]
+  /** Snapshot de campagne (UX-E04-F04) : instant de la prise, nature, officiel, snapshot restauré, contenu budget. Absents : cliché de roadmap seul. */
+  readonly horodatage?: Instant | null
+  readonly nature?: NatureCliche
+  readonly officiel?: boolean
+  readonly restaure?: ClicheId | null
+  readonly budget?: BudgetCliche | null
 }): Cliche => {
   const lotsConnus = new Map<string, { initiative: IniId; lot: LotInitiative | null }>()
   for (const i of entree.initiatives) {
@@ -150,11 +156,11 @@ export const construireCliche = (entree: {
     portefeuilles,
     initiatives: initiatives.toSorted((a, b) => (a.id < b.id ? -1 : 1)),
     verdicts: [],
-    horodatage: null,
-    nature: 'manuel',
-    officiel: false,
-    restaure: null,
-    budget: null,
+    horodatage: entree.horodatage ?? null,
+    nature: entree.nature ?? 'manuel',
+    officiel: entree.officiel ?? false,
+    restaure: entree.restaure ?? null,
+    budget: entree.budget ?? null,
   }
 }
 
