@@ -1,0 +1,84 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Maquette 32 · Mode édition et snapshots</title><style>
+:root{--fond:#f4f6fa;--texte:#1d2433;--texte2:#5b6475;--accent:#2f5bea;--bordure:#dfe3eb;--ecart:#c93c3c;--conforme:#1f9d55;--attente:#e08a00;--doux:#eef1fb}
+*{box-sizing:border-box}body{margin:0;padding:1.5rem 2rem 2.5rem;background:var(--fond);color:var(--texte);font:15px/1.45 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;width:1600px}
+.page{display:grid;gap:1.1rem}
+h1{font-size:1.45rem;margin:0}.intro{color:var(--texte2);margin:.2rem 0 0;font-size:.92rem;max-width:70rem}
+.tete{display:flex;align-items:flex-end;gap:1rem}.tete .droite{margin-left:auto;display:flex;gap:.5rem;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:.3rem;padding:.12rem .6rem;border-radius:99px;font-size:.78rem;font-weight:600;background:#eceff4;color:var(--texte2)}
+.pill.att{background:#fdf0d8;color:#8a5600}.pill.ok{background:#dcf3e5;color:#176f3d}.pill.ko{background:#fbe1e1;color:#9e2a2a}.pill.bleu{background:#e3eafd;color:#2a45b0}
+.btn{white-space:nowrap;border:1px solid var(--bordure);background:#fff;border-radius:8px;padding:.4rem .8rem;font-weight:600;font-size:.85rem}.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:.76rem;background:#eceff4;padding:.05rem .4rem;border-radius:5px}
+.onglets{display:flex;gap:1.6rem;border-bottom:1px solid var(--bordure);color:var(--texte2)}.onglets span{padding:.55rem 0}.onglets .on{color:var(--texte);font-weight:700;border-bottom:3px solid var(--accent)}
+.carte{background:#fff;border:1px solid var(--bordure);border-radius:12px;box-shadow:0 1px 2px rgb(16 24 40/6%)}
+.carte>header{padding:.85rem 1.2rem;border-bottom:1px solid var(--bordure);font-weight:700;display:flex;gap:1rem;align-items:center}
+.carte>header small{font-weight:500;color:var(--texte2)}.carte>header .d{margin-left:auto}
+.corps{padding:1.1rem 1.2rem}
+.k{font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);display:block;margin-bottom:.3rem}
+.cartouche{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.cartouche>div{padding:1rem 1.2rem;border-left:1px solid var(--bordure)}.cartouche>div:first-child{border-left:0}
+.big{font-size:1.7rem;font-weight:700;line-height:1.1}.big small{font-size:.9rem;color:var(--texte2);font-weight:500}.big.rouge{color:var(--ecart)}
+.sub{color:var(--texte2);font-size:.82rem;margin-top:.3rem}
+.deuxcol{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th{text-align:left;font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--texte2);font-weight:700;padding:.55rem .7rem;border-bottom:1px solid var(--bordure);background:#f8f9fc}
+td{padding:.55rem .7rem;border-bottom:1px solid #edf0f5}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}tr.tot td{font-weight:700;background:#f8f9fc}tr.sec td{color:var(--texte2);font-size:.84rem}
+.champ{display:inline-block;min-width:5.5rem;text-align:right;border:1px solid var(--bordure);border-radius:7px;padding:.25rem .55rem;background:#fff;font-variant-numeric:tabular-nums}
+.champ.l{text-align:left;min-width:16rem}.sel{display:inline-flex;gap:.3rem;border:1px solid var(--bordure);border-radius:7px;padding:.22rem .5rem;background:#fff}.sel:after{content:"▾";color:var(--texte2)}
+.lignes{display:grid;grid-template-columns:1fr auto;gap:.55rem 1rem;align-items:center;font-size:.92rem}.lignes .u{color:var(--texte2);font-size:.8rem}
+.calc{background:#f8f9fc;border-radius:10px;padding:.8rem 1rem;display:grid;grid-template-columns:1fr auto;gap:.35rem 1rem;font-size:.92rem;font-variant-numeric:tabular-nums}.calc .eg{border-top:1px solid var(--bordure);padding-top:.4rem;font-weight:700}.calc span:nth-child(even){text-align:right}
+.note{color:var(--texte2);font-size:.82rem}.alerte{display:flex;gap:.6rem;padding:.6rem .8rem;border-radius:10px;background:#fdf0d8;border:1px solid #f1d39a;color:#6b4300;font-size:.86rem}
+.bulle{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.4rem;vertical-align:middle}
+.mode{display:inline-flex;border:1px solid var(--bordure);border-radius:8px;overflow:hidden;font-size:.82rem;font-weight:600}.mode span{white-space:nowrap;padding:.3rem .7rem;background:#fff;color:var(--texte2)}.mode .on{background:var(--accent);color:#fff}
+.q{border:2px dashed #e0a43a;border-radius:10px;padding:.7rem .9rem;background:#fffaf0;font-size:.86rem;color:#6b4300}.q b{color:#8a5600}
+.barre{display:flex;height:.7rem;border-radius:99px;overflow:hidden;background:var(--doux)}.barre i{display:block;height:100%}
+.snap{display:grid;grid-template-columns:1fr auto;gap:.3rem 1rem;align-items:center;padding:.9rem 1.2rem;border-bottom:1px solid #edf0f5}.snap:last-child{border-bottom:0}.snap .t{font-weight:700}.snap .m{color:var(--texte2);font-size:.82rem}.snap .g{display:flex;gap:.45rem}.snap.sel{background:var(--doux)}
+.plus{color:var(--conforme);font-weight:600}.moins{color:var(--ecart);font-weight:600}.av{display:inline-flex;align-items:center;justify-content:center;width:1.6rem;height:1.6rem;border-radius:50%;background:#e3eafd;color:#2a45b0;font-size:.7rem;font-weight:700;margin-right:.4rem}
+.dlg{background:#fff;border:1px solid var(--bordure);border-radius:14px;box-shadow:0 12px 32px rgb(16 24 40/16%);max-width:38rem}.dlg header{padding:1rem 1.2rem;font-weight:700;border-bottom:1px solid var(--bordure)}.dlg .corps{display:grid;gap:.8rem}.dlg footer{padding:.8rem 1.2rem;border-top:1px solid var(--bordure);display:flex;justify-content:flex-end;gap:.5rem}
+.compteur{white-space:nowrap;display:inline-flex;align-items:center;gap:.4rem;font-size:.84rem;color:var(--texte2)}.compteur b{color:var(--attente)}.trois{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem;align-items:start}
+.filtres{display:flex;gap:.5rem;align-items:center;padding:.7rem 1.2rem;border-bottom:1px solid var(--bordure);font-size:.85rem;color:var(--texte2)}
+</style></head><body><div class="page">
+<div class="tete"><div><h1>Budget 2027 <span class="pill att">ouvert</span></h1>
+<p class="intro">On travaille toujours sur la version courante. Un snapshot fige enveloppes, montants et priorités pour pouvoir revenir en arrière ; il ne touche jamais la planification (démarrage, durée de référence, lots).</p></div>
+<div class="droite"><span class="compteur">✎ <b>5 modifications</b> depuis le dernier snapshot</span><span class="mode"><span>Lecture</span><span class="on">✎ Édition</span></span><button class="btn p">Prendre un snapshot</button></div></div>
+<div class="onglets"><span>Paramètres</span><span class="on">Snapshots</span><span>Historique</span></div>
+
+<div class="trois">
+<section class="carte"><header>Snapshots <small>du plus récent au plus ancien</small></header>
+<div class="snap sel"><div><span class="t">Avant council du 12/01</span> <span class="pill">de travail</span><div class="m"><span class="av">JH</span>J. Hornecker · 08/01/2027 18:42 · 14 initiatives · il y a 2 jours</div></div><div class="g"><button class="btn">Comparer</button><button class="btn">Restaurer</button><button class="btn">Acter en décision</button></div></div>
+<div class="snap"><div><span class="t">Auto — avant restauration du 06/01</span> <span class="pill">auto</span><div class="m"><span class="av">CL</span>C. Lemaire · 06/01/2027 10:15 · il y a 4 jours</div></div><div class="g"><button class="btn">Comparer</button><button class="btn">Restaurer</button></div></div>
+<div class="snap"><div><span class="t">Arbitrage comité de décembre</span> <span class="pill ok">acté · DEC-214</span><div class="m"><span class="av">JH</span>J. Hornecker · 18/12/2026 · il y a 23 jours</div></div><div class="g"><button class="btn">Comparer</button><button class="btn">Restaurer</button></div></div>
+<div class="snap"><div><span class="t">Ouverture de l'exercice</span> <span class="pill bleu">officiel</span> <span class="pill">auto</span><div class="m">04/12/2026 · enveloppes votées</div></div><div class="g"><button class="btn">Comparer</button></div></div>
+<div class="corps note">Les snapshots ni officiels ni actés pourront être purgés (règle à fixer). Le cliché officiel est un snapshot au statut officiel ; les clichés de roadmap existants restent lisibles.</div>
+</section>
+
+<section class="carte"><header>Comparer « Avant council du 12/01 » à la version courante <small>en K€</small></header>
+<table><thead><tr><th>Objet</th><th>Champ</th><th class="n">Snapshot</th><th class="n">Courant</th><th class="n">Écart</th></tr></thead><tbody>
+<tr class="sec"><td colspan="5"><b>Enveloppes</b></td></tr>
+<tr><td>Digital</td><td>enveloppe</td><td class="n">900</td><td class="n">950</td><td class="n plus">+50</td></tr>
+<tr><td>Data</td><td>enveloppe</td><td class="n">600</td><td class="n">550</td><td class="n moins">−50</td></tr>
+<tr class="sec"><td colspan="5"><b>Initiatives</b></td></tr>
+<tr><td><span class="id">INI-009</span> Facturation électronique</td><td>build 2027</td><td class="n">730</td><td class="n">584</td><td class="n moins">−146</td></tr>
+<tr><td><span class="id">INI-021</span> Data platform</td><td>coût total alloué</td><td class="n">1 000</td><td class="n">800</td><td class="n moins">−200</td></tr>
+<tr><td><span class="id">INI-014</span> Refonte CRM</td><td>priorité</td><td class="n">P2</td><td class="n">P1</td><td class="n">↑</td></tr>
+<tr><td><span class="id">INI-031</span> Chatbot RH</td><td colspan="4"><span class="pill att">créée après la photo</span> <span class="note">laissée en l'état par une restauration</span></td></tr>
+<tr class="tot"><td colspan="2">Total build 2027 de la campagne</td><td class="n">2 410</td><td class="n">2 064</td><td class="n moins">−346</td></tr>
+</tbody></table>
+<div class="corps note">Démarrages et durées ne figurent pas dans la comparaison : la planification n'est pas restaurée. Report et durée étalée se recalculent après restauration.</div>
+</section>
+</div>
+
+<div class="deuxcol">
+<div class="dlg"><header>Restaurer « Avant council du 12/01 » ?</header><div class="corps">
+<div class="lignes"><span>Remis en place</span><span>enveloppes, montants, priorités</span><span>Inchangé</span><span>démarrage, durée de référence, lots</span><span>Initiative créée depuis</span><span>INI-031, laissée en l'état</span></div>
+<div class="alerte">⚠ 2 montants ont été modifiés depuis par C. Lemaire (INI-021, Data). Ils seront remplacés.</div>
+<p class="note" style="margin:0">Un snapshot automatique « Auto — avant restauration du 10/01 » est pris juste avant : on peut toujours revenir.</p>
+</div><footer><button class="btn">Annuler</button><button class="btn p">Restaurer</button></footer></div>
+
+<div class="dlg"><header>Acter « Avant council du 12/01 » en décision</header><div class="corps">
+<div class="lignes"><span>Type</span><span class="pill bleu">arbitrage budgétaire</span><span>Instance</span><span class="champ l">Council du 12/01/2027</span><span>Titre</span><span class="champ l">Arbitrage budget 2027 — council de janvier</span></div>
+<div class="calc" style="grid-template-columns:1fr auto"><span>Différentiel depuis « Arbitrage comité de décembre » (DEC-214)</span><span></span><span>enveloppes modifiées</span><span>2</span><span>initiatives modifiées</span><span>7</span><span class="eg">build 2027 de la campagne</span><span class="eg moins">−390 K€</span></div>
+<p class="note" style="margin:0">La décision rejoint le registre avec ce différentiel. Le snapshot passe « acté » et ne peut plus être purgé.</p>
+</div><footer><button class="btn">Annuler</button><button class="btn p">Acter</button></footer></div>
+</div>
+<p class="note">En mode Lecture, les boutons Prendre, Restaurer et Acter sont grisés et les champs ✎ des autres écrans ne s'ouvrent pas. Le mode est mémorisé par utilisateur ; le serveur reste seul juge des droits.</p>
+<p class="note">Alerte de fraîcheur : un snapshot de plus de 7 jours affiche « photo du 18/12, il y a 23 jours » dans le dialogue de restauration, sans bloquer.</p>
+</div></body></html>
