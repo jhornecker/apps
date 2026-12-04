@@ -290,6 +290,9 @@ describe('lireValidation (F02) : parcours, cartes de porte, score, alertes', () 
     expect(b?.attendus.find((x) => x.code === 'hld')).toEqual({ code: 'hld', statut: 'partiel', calcule: false, note: 'v0.6' })
     expect(v.alertes).toEqual([{ code: 'porte_b_sans_avis', niveau: 'rouge' }])
     expect(v.modifiable).toBe(true)
+    // Météo calculée par le serveur à la date de l'horloge (alerte rouge, échéance de la porte B lointaine).
+    expect(v.gouvernance).toMatchObject({ etape: 'avant_projet', meteo: 'orage', raison: 'alerte_rouge', prochaine: { porte: 'b', date: '2027-06-10', pourcent: 17 } })
+    expect(v.gouvernance.prochaine?.jours).toBe(Math.round((Date.parse('2027-06-10T00:00:00Z') - Date.parse(`${m.horloge.aujourdhui()}T00:00:00Z`)) / 86_400_000))
   })
   it('l\'avis demandé et la prochaine séance de l\'instance d\'architecture sont rendus ; l\'avis accepté lève l\'alerte rouge', async () => {
     const m = monde(); await m.poser(complet(), objets.revue({ id: 'REV-2027-01', date: '2027-01-12' }))

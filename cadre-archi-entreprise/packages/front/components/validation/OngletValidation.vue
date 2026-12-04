@@ -8,7 +8,6 @@ import CartePorte from './CartePorte.vue'
 import MeteoGouvernance from './MeteoGouvernance.vue'
 import ParcoursValidation from './ParcoursValidation.vue'
 import { lireErreurApi } from '~/utils/actions'
-import { syntheseGouvernance } from '~/utils/gouvernance'
 import type { ValidationApi } from '~/utils/validation'
 
 /**
@@ -41,7 +40,7 @@ const charger = async (): Promise<void> => {
 onMounted(charger)
 watch(() => props.id, () => { etat.value = 'chargement'; void charger() })
 
-const gouvernance = computed(() => (donnees.value === undefined ? undefined : syntheseGouvernance(donnees.value, new Date().toISOString().slice(0, 10))))
+const gouvernance = computed(() => donnees.value?.gouvernance)
 const architecte = computed(() => session.aRole('architecte'))
 
 const ecrire = async (commande: string, corps: Record<string, unknown>): Promise<unknown> => {
