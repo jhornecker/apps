@@ -77,6 +77,12 @@ const lignes = computed<readonly Ligne[]>(() => {
     },
   ]
 })
+/** Sections, ligne « créée après la photo » et total : une cellule étendue (maquette 32), pas une cellule vide à droite. */
+const etendue = (l: Ligne, cle: string): number => {
+  if (cle === 'objet') return l['nature'] === 'section' ? 5 : l['nature'] === 'total' ? 2 : 1
+  if (cle === 'champ' && l['nature'] === 'citee') return 4
+  return 1
+}
 const classeLigne = (l: Ligne): string | undefined => (l['nature'] === 'total' ? 'total' : l['nature'] === 'section' ? 'secondaire' : undefined)
 const est = (l: Ligne, nature: string): boolean => l['nature'] === nature
 </script>
@@ -89,6 +95,7 @@ const est = (l: Ligne, nature: string): boolean => l['nature'] === nature
     cle-ligne="cle"
     dense
     :classe-ligne="classeLigne"
+    :etendue="etendue"
   >
     <template #cell-objet="{ ligne }">
       <strong v-if="est(ligne, 'section')">{{ ligne['objet'] }}</strong>
@@ -99,6 +106,7 @@ const est = (l: Ligne, nature: string): boolean => l['nature'] === nature
         <IdLink
           :id="String(ligne['initiative'])"
           :titre="String(ligne['titre'])"
+          en-ligne
         />
       </span>
       <template v-else>

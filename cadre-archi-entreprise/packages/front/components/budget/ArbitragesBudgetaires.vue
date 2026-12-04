@@ -18,7 +18,7 @@ import type { LigneArbitrageApi } from '~/utils/budget'
 const props = defineProps<{ exercice: string; actualisation: number }>()
 const { t, d } = useI18n()
 const api = useApi()
-const { formaterMontantK } = useFormatBudget()
+const { ecartBuild } = useFormatBudget()
 const lignes = ref<readonly LigneArbitrageApi[]>([])
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 
@@ -43,12 +43,7 @@ const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'statut', libelle: t('budget.arbitrages.colonne.statut'), tri: false, filtre: false },
 ])
 const nombre = (n: number): string => (n === 0 ? t('socle.cellule.vide') : String(n))
-const build = (l: LigneArbitrageApi): string => {
-  const { buildExerciceAvant: av, buildExerciceApres: ap } = l.synthese
-  if (av === ap) return t('socle.cellule.vide')
-  const ecart = ap - av
-  return t(ecart > 0 ? 'budget.arbitrages.build_plus' : 'budget.arbitrages.build_moins', { valeur: formaterMontantK(Math.abs(ecart)) })
-}
+const build = (l: LigneArbitrageApi): string => ecartBuild(l.synthese.buildExerciceAvant, l.synthese.buildExerciceApres)
 const lignesTableau = computed(() =>
   lignes.value.map((l) => ({
     id: l.decision,

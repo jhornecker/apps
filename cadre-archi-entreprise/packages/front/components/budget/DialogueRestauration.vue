@@ -6,6 +6,7 @@ import Dialogue from '~/components/socle/Dialogue.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import { useFormatSnapshot } from '~/composables/useFormatSnapshot'
 import type { PrevisualisationRestaurationApi, ResultatRestaurationApi, ResumeSnapshotApi } from '~/utils/budget'
+import { lireErreurApi } from '~/utils/actions'
 import { messageErreur } from '~/utils/erreurs'
 
 /**
@@ -14,7 +15,7 @@ import { messageErreur } from '~/utils/erreurs'
  * pris juste avant. L'aperçu vient de `GET /budget/snapshots/:id/restauration`, la restauration de `POST restaurerSnapshot`.
  */
 const props = defineProps<{ snapshot: ResumeSnapshotApi }>()
-const emit = defineEmits<{ fait: [resultat: ResultatRestaurationApi]; ferme: [] }>()
+const emit = defineEmits<{ fait: [resultat: ResultatRestaurationApi]; partielle: [auto: string, echec: string]; ferme: [] }>()
 const { t, te, d } = useI18n()
 const api = useApi()
 const { nom, quand } = useFormatSnapshot()
@@ -41,7 +42,10 @@ const confirmer = async (): Promise<void> => {
   try {
     emit('fait', await api.ecrire<ResultatRestaurationApi>('commandes/restaurerSnapshot', 'POST', { id: props.snapshot.id }))
   } catch (e) {
-    message.value = messageErreur(e, t, te)
+    const err = lireErreurApi(e)
+    // Restauration interrompue : une partie est écrite. On rend la main à l'écran, qui relit la page et dit où ça s'est arrêté.
+    if (err.code === 'restauration_partielle' && err.auto !== undefined && err.echec !== undefined) emit('partielle', err.auto, err.echec)
+    else message.value = messageErreur(e, t, te)
   } finally {
     envoi.value = false
   }

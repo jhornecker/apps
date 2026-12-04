@@ -18,7 +18,7 @@ import type { HistoriqueExerciceApi, LigneHistoriqueApi } from '~/utils/historiq
 const props = defineProps<{ exercice: string; actualisation: number; dernierSnapshot: string | undefined; nomSnapshot: (id: string) => string | undefined; libelle: (code: string) => string }>()
 const { t, d } = useI18n()
 const api = useApi()
-const { valeur, champ, source } = useFormatHistorique()
+const { valeur, champ, source, action } = useFormatHistorique()
 
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const historique = ref<HistoriqueExerciceApi | undefined>(undefined)
@@ -50,13 +50,27 @@ const charger = async (): Promise<void> => {
 onMounted(charger)
 watch([() => props.exercice, () => props.actualisation, () => props.dernierSnapshot, objet, auteur, periode], charger)
 
+const COLONNES = ['quand', 'qui', 'objet', 'champ', 'avant', 'apres', 'source'] as const
+const ouvertes = ref<ReadonlySet<string>>(new Set())
+const basculer = (cle: string): void => {
+  const suite = new Set(ouvertes.value)
+  if (!suite.delete(cle)) suite.add(cle)
+  ouvertes.value = suite
+}
+const nomDuSnapshot = (id: string): string => props.nomSnapshot(id) ?? id
+
 const titreObjet = (l: LigneHistoriqueApi): string | undefined => historique.value?.titres[l.objet]
 /** Objet d'une ligne de l'exercice : le portefeuille (libellé) ou l'exercice lui-même. */
 const nomObjet = (l: LigneHistoriqueApi): string => (l.cle !== null ? props.libelle(l.cle) : t('historique.exercice.objet_exercice'))
 const champCle = (l: LigneHistoriqueApi): string => (l.typeObjet === 'initiative' && l.cle !== null ? t('historique.exercice.champ_ligne', { champ: champ(l.champ), cle: l.cle }) : champ(l.champ))
 
 /** Lignes et repères de snapshots intercalés par instant décroissant : un repère se place avant la première ligne plus ancienne que lui. */
-type Rang = { type: 'ligne'; ligne: LigneHistoriqueApi; cle: string } | { type: 'repere'; nom: string; quand: string; cle: string }
+type Rang =
+  | { type: 'ligne'; ligne: LigneHistoriqueApi; cle: string }
+  | { type: 'repere'; nom: string; quand: string; cle: string }
+  /** Une restauration de snapshot : les lignes qu'elle a écrites, regroupées sous une ligne de synthèse dépliable (maquette 33). */
+  | { type: 'restauration'; lignes: readonly LigneHistoriqueApi[]; snapshot: string; cle: string }
+const estRestauration = (l: LigneHistoriqueApi): boolean => l.note?.action === 'restaurerSnapshot' && l.note.snapshot !== null
 const rangs = computed<readonly Rang[]>(() => {
   const h = historique.value
   if (h === undefined) return []
@@ -68,6 +82,17 @@ const rangs = computed<readonly Rang[]>(() => {
       const r = reperes[i]
       if (r !== undefined) sortie.push({ type: 'repere', nom: props.nomSnapshot(r.snapshot) ?? r.motif, quand: d(new Date(r.instant), 'heure'), cle: `r-${r.snapshot}` })
       i += 1
+    }
+    const precedent = sortie.at(-1)
+    const snapshot = ligne.note?.snapshot ?? null
+    if (estRestauration(ligne) && snapshot !== null) {
+      // Lignes consécutives d'une même restauration (même snapshot, même auteur, aucun repère entre elles) : un seul groupe.
+      if (precedent?.type === 'restauration' && precedent.snapshot === snapshot && precedent.lignes[0]?.auteur === ligne.auteur) {
+        sortie[sortie.length - 1] = { ...precedent, lignes: [...precedent.lignes, ligne] }
+      } else {
+        sortie.push({ type: 'restauration', lignes: [ligne], snapshot, cle: `restauration-${String(k)}` })
+      }
+      return
     }
     sortie.push({ type: 'ligne', ligne, cle: `l-${String(k)}` })
   })
@@ -153,17 +178,13 @@ const rangs = computed<readonly Rang[]>(() => {
         <table class="histo">
           <thead>
             <tr>
-              <th>{{ t('historique.exercice.colonne.quand') }}</th>
-              <th>{{ t('historique.exercice.colonne.qui') }}</th>
-              <th>{{ t('historique.exercice.colonne.objet') }}</th>
-              <th>{{ t('historique.exercice.colonne.champ') }}</th>
-              <th class="num">
-                {{ t('historique.exercice.colonne.avant') }}
+              <th
+                v-for="c in COLONNES"
+                :key="c"
+                :class="{ num: c === 'avant' || c === 'apres' }"
+              >
+                {{ t(`historique.exercice.colonne.${c}`) }}
               </th>
-              <th class="num">
-                {{ t('historique.exercice.colonne.apres') }}
-              </th>
-              <th>{{ t('historique.exercice.colonne.source') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -176,10 +197,73 @@ const rangs = computed<readonly Rang[]>(() => {
                 class="repere"
                 data-testid="repere-snapshot"
               >
-                <td colspan="7">
+                <td :colspan="COLONNES.length">
                   {{ t('historique.exercice.repere', { nom: r.nom, date: r.quand }) }}
                 </td>
               </tr>
+              <template v-else-if="r.type === 'restauration'">
+                <tr
+                  class="synthese"
+                  data-testid="restauration-synthese"
+                >
+                  <td>{{ d(new Date(r.lignes[0]?.instant ?? ''), 'jourHeure') }}</td>
+                  <td><Auteur :nom="r.lignes[0]?.auteur ?? ''" /></td>
+                  <td>
+                    <button
+                      type="button"
+                      class="deplier"
+                      :aria-expanded="ouvertes.has(r.cle)"
+                      :aria-label="t(ouvertes.has(r.cle) ? 'historique.exercice.replier' : 'historique.exercice.deplier')"
+                      data-testid="deplier-restauration"
+                      @click="basculer(r.cle)"
+                    >
+                      <span aria-hidden="true">{{ t(ouvertes.has(r.cle) ? 'historique.symbole.replie' : 'historique.symbole.deplie') }}</span>
+                    </button>
+                    {{ t('historique.exercice.objet_exercice') }}
+                  </td>
+                  <td>{{ action('restaurerSnapshot') }}</td>
+                  <td
+                    class="num"
+                    colspan="2"
+                  >
+                    {{ t('historique.exercice.restauration_de', { nom: nomDuSnapshot(r.snapshot) }) }}
+                  </td>
+                  <td class="source">
+                    {{ t('historique.exercice.restauration_compte', { n: r.lignes.length }, r.lignes.length) }}
+                  </td>
+                </tr>
+                <template v-if="ouvertes.has(r.cle)">
+                  <tr
+                    v-for="(l, j) in r.lignes"
+                    :key="`${r.cle}-${String(j)}`"
+                    class="detail"
+                    data-testid="ligne-historique"
+                  >
+                    <td>{{ d(new Date(l.instant), 'jourHeure') }}</td>
+                    <td><Auteur :nom="l.auteur" /></td>
+                    <td>
+                      <IdLink
+                        v-if="l.typeObjet === 'initiative'"
+                        :id="l.objet"
+                        :titre="titreObjet(l)"
+                      />
+                      <template v-else>
+                        {{ nomObjet(l) }}
+                      </template>
+                    </td>
+                    <td>{{ champCle(l) }}</td>
+                    <td class="num">
+                      {{ valeur(l.champ, l.avant, 'tableau') }}
+                    </td>
+                    <td class="num">
+                      {{ valeur(l.champ, l.apres, 'tableau') }}
+                    </td>
+                    <td class="source">
+                      {{ source(l.note, nomSnapshot) }}
+                    </td>
+                  </tr>
+                </template>
+              </template>
               <tr
                 v-else
                 data-testid="ligne-historique"
@@ -229,6 +313,10 @@ const rangs = computed<readonly Rang[]>(() => {
 .histo td { padding: 0.55rem 0.6rem; border-top: 1px solid var(--bordure); vertical-align: top; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .source { color: var(--texte-secondaire); }
+.synthese td { background: var(--surface-douce); }
+.detail td:first-child { padding-left: 1.4rem; }
+.deplier { font: inherit; border: 0; background: none; color: var(--couleur-accent); cursor: pointer; padding: 0 0.3rem 0 0; }
+.deplier:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .repere td { text-align: center; color: var(--texte-secondaire); font-size: 0.82rem; background: var(--surface-douce); }
 .note { margin: 0.9rem 0 0; color: var(--texte-secondaire); font-size: 0.82rem; }
 </style>

@@ -178,6 +178,13 @@ export type ComparaisonBudgetApi = {
 }
 export type ComparaisonSnapshotApi = { snapshot: ResumeSnapshotApi; comparaison: ComparaisonBudgetApi }
 /** Porté par la décision d'arbitrage budgétaire : le différentiel est copié, la décision se lit sans le cliché. */
+/** Ce que porterait l'acte d'un snapshot (`GET /budget/snapshots/:id/acte`) : le snapshot de référence et le différentiel depuis lui. */
+export type PrevisualisationActeApi = {
+  snapshot: ResumeSnapshotApi
+  /** `decision` : la décision qui a acté la référence (nulle pour un officiel ou le plus ancien) ; la référence elle-même est nulle sans snapshot antérieur. */
+  reference: { id: string; nom: string; officiel: boolean; decision: string | null } | null
+  comparaison: ComparaisonBudgetApi
+}
 export type ArbitrageBudgetaireApi = { exercice: string; snapshot: string; depuis: string | null; comparaison: ComparaisonBudgetApi }
 
 export type AlerteRestaurationApi = { code: 'photo_ancienne'; jours: number } | { code: 'modifie_par_d_autres'; nombre: number; auteurs: readonly string[]; objets: readonly string[] }
@@ -215,6 +222,11 @@ export const ecartK = (avant: number | string | null, apres: number | string | n
   const k = Math.round(apres / 1_000) - Math.round(avant / 1_000)
   if (k === 0) return f.t('budget.comparaison.zero')
   return f.t(k > 0 ? 'budget.comparaison.plus' : 'budget.comparaison.moins', { valeur: f.n(Math.abs(k), 'entier') })
+}
+/** Écart du build de la campagne entre deux valeurs, en K€ avec son unité et son signe (« −390 k€ ») ; « — » s'il n'a pas bougé. */
+export const ecartBuild = (avant: number, apres: number, f: Formateur): string => {
+  if (avant === apres) return f.t('socle.cellule.vide')
+  return f.t(apres > avant ? 'budget.arbitrages.build_plus' : 'budget.arbitrages.build_moins', { valeur: formaterMontantK(Math.abs(apres - avant), f) })
 }
 /** Sens d'un écart, pour sa couleur : `plus`, `moins` ou rien (priorité, statut, valeur absente). */
 export const sensEcart = (avant: number | string | null, apres: number | string | null): 'plus' | 'moins' | undefined => {

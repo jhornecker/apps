@@ -22,7 +22,7 @@ const { edition } = useModeEdition()
     <span
       class="compteur"
       data-testid="compteur-modifications"
-    >{{ t('budget.barre.compteur', { n: props.compteur }, props.compteur) }}</span>
+    ><span aria-hidden="true">{{ t('budget.symbole.edition') }}</span> <strong class="nombre">{{ t('budget.barre.compteur_n', { n: props.compteur }, props.compteur) }}</strong> {{ t('budget.barre.compteur_suite') }}</span>
     <BasculeEdition />
     <button
       v-if="props.avecSnapshot"
@@ -39,6 +39,7 @@ const { edition } = useModeEdition()
 </template>
 
 <style scoped>
-.barre { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
-.compteur { color: var(--texte-secondaire); font-size: 0.88rem; font-weight: 600; }
+.barre { display: flex; align-items: center; justify-content: flex-end; gap: 0.9rem; flex-wrap: wrap; margin-left: auto; }
+.compteur { color: var(--texte-secondaire); font-size: 0.88rem; }
+.nombre { color: color-mix(in srgb, var(--statut-attente) 80%, var(--texte)); }
 </style>

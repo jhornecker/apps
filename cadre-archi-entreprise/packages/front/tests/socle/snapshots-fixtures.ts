@@ -1,4 +1,4 @@
-import type { ArbitrageBudgetaireApi, ComparaisonBudgetApi, ListeSnapshotsApi, LigneArbitrageApi, PrevisualisationRestaurationApi, ResumeSnapshotApi } from '~/utils/budget'
+import type { ArbitrageBudgetaireApi, ComparaisonBudgetApi, ListeSnapshotsApi, LigneArbitrageApi, PrevisualisationActeApi, PrevisualisationRestaurationApi, ResumeSnapshotApi } from '~/utils/budget'
 import type { HistoriqueExerciceApi } from '~/utils/historique'
 
 /**
@@ -52,6 +52,12 @@ export const ARBITRAGE: ArbitrageBudgetaireApi = {
   comparaison: { ...COMPARAISON, synthese: { enveloppesModifiees: 2, initiativesModifiees: 7, buildExerciceAvant: 2_454 * K, buildExerciceApres: 2_064 * K } },
 }
 
+export const PREVISUALISATION_ACTE: PrevisualisationActeApi = {
+  snapshot: SNAP_TRAVAIL,
+  reference: { id: 'CLI-2026-02', nom: 'Arbitrage comité de décembre', officiel: false, decision: 'DEC-214' },
+  comparaison: ARBITRAGE.comparaison,
+}
+
 export const ARBITRAGES: readonly LigneArbitrageApi[] = [
   {
     decision: 'DEC-214', titre: 'Arbitrage budget 2027 — comité de décembre', statut: 'acceptee', seance: { id: 'INS-0042', titre: 'Comité d\'investissement', date: '2026-12-18' },
@@ -70,9 +76,10 @@ export const HISTORIQUE_EXERCICE: HistoriqueExerciceApi = {
     { instant: '2027-01-09T17:30:00.000Z', auteur: 'c.lemaire', horsApplication: false, objet: 'INI-021', typeObjet: 'initiative', champ: 'coutTotalAlloue', cle: null, avant: 1_000 * K, apres: 800 * K, note: { action: 'definirSousEnveloppes', motif: 'Lot 3 décalé en 2028', snapshot: null } },
     { instant: '2027-01-09T16:20:00.000Z', auteur: 'j.hornecker', horsApplication: false, objet: 'INI-014', typeObjet: 'initiative', champ: 'priorite', cle: null, avant: 'p2', apres: 'p1', note: { action: 'definirPriorite', motif: null, snapshot: null } },
     { instant: '2027-01-09T11:04:00.000Z', auteur: 'j.hornecker', horsApplication: false, objet: 'INI-009', typeObjet: 'initiative', champ: 'etalement', cle: null, avant: 730 * K, apres: 584 * K, note: { action: 'definirSousEnveloppes', motif: null, snapshot: null } },
+    { instant: '2027-01-06T10:15:40.000Z', auteur: 'c.lemaire', horsApplication: false, objet: 'INI-014', typeObjet: 'initiative', champ: 'priorite', cle: null, avant: 'p1', apres: 'p2', note: { action: 'restaurerSnapshot', motif: null, snapshot: 'CLI-2026-02' } },
     { instant: '2027-01-06T10:15:00.000Z', auteur: 'c.lemaire', horsApplication: false, objet: 'EXE-2027', typeObjet: 'exercice', champ: 'enveloppe', cle: null, avant: 7_000 * K, apres: 7_200 * K, note: { action: 'restaurerSnapshot', motif: null, snapshot: 'CLI-2026-02' } },
   ],
-  total: 6,
+  total: 7,
   depuisDernierSnapshot: 5,
   reperes: [{ snapshot: 'CLI-2027-03', motif: 'Avant council du 12/01', instant: '2027-01-08T18:42:00.000Z' }],
   titres: { 'EXE-2027': 'Budget 2027', 'INI-021': 'Data platform', 'INI-014': 'Refonte CRM', 'INI-009': 'Facturation électronique' },

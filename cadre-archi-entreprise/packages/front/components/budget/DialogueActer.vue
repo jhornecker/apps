@@ -1,29 +1,32 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Chargement from '~/components/socle/Chargement.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import Pill from '~/components/socle/Pill.vue'
 import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { useFormatSnapshot } from '~/composables/useFormatSnapshot'
-import { anneeDeExercice, type ArbitrageBudgetaireApi, type ResumeSnapshotApi } from '~/utils/budget'
+import { anneeDeExercice, sensEcart, type ArbitrageBudgetaireApi, type PrevisualisationActeApi, type ResumeSnapshotApi } from '~/utils/budget'
 import { messageErreur } from '~/utils/erreurs'
 
 /**
  * Acter un snapshot en décision (maquette 32) : le type est imposé (arbitrage budgétaire), la séance se retrouve par recherche libre
  * (`ReferenceRecherche`, jamais un ID tapé de mémoire), le titre est prérempli. La décision rejoint le registre avec le différentiel
- * depuis le snapshot de référence ; ce différentiel est calculé par le serveur à l'acte et affiché ici une fois la décision créée
+ * depuis le snapshot de référence ; ce différentiel est calculé par le serveur et affiché avant la confirmation puis une fois la décision créée
  * (`POST acterSnapshot` rend la décision avec son `arbitrageBudgetaire`).
+ * Avant confirmation, le même différentiel est montré tel que le serveur le calculerait (`GET /budget/snapshots/:id/acte`) : rien n'est
+ * recalculé ici.
  */
-const props = defineProps<{ snapshot: ResumeSnapshotApi }>()
+const props = defineProps<{ snapshot: ResumeSnapshotApi; annee: number }>()
 const emit = defineEmits<{ fait: [decision: DecisionActee]; ferme: [] }>()
 type DecisionActee = { id: string; titre: string; arbitrageBudgetaire?: ArbitrageBudgetaireApi | null }
 
 const { t, te } = useI18n()
 const api = useApi()
 const { nom } = useFormatSnapshot()
-const { formaterMontantK } = useFormatBudget()
+const { ecartBuild } = useFormatBudget()
 const base = useId()
 const seance = ref('')
 const titre = ref(t('budget.acter.titre_defaut', { nom: nom(props.snapshot) }))
@@ -31,8 +34,21 @@ const message = ref('')
 const envoi = ref(false)
 const cree = ref<DecisionActee | undefined>(undefined)
 const complet = computed(() => seance.value !== '' && titre.value.trim() !== '')
-const synthese = computed(() => cree.value?.arbitrageBudgetaire?.comparaison.synthese)
-const annee = computed(() => anneeDeExercice(cree.value?.arbitrageBudgetaire?.exercice ?? '') ?? 0)
+const apercu = ref<PrevisualisationActeApi | undefined>(undefined)
+const chargement = ref(true)
+const synthese = computed(() => cree.value?.arbitrageBudgetaire?.comparaison.synthese ?? apercu.value?.comparaison.synthese)
+const anneeBuild = computed(() => anneeDeExercice(cree.value?.arbitrageBudgetaire?.exercice ?? '') ?? props.annee)
+const sens = computed(() => (synthese.value === undefined ? undefined : sensEcart(synthese.value.buildExerciceAvant, synthese.value.buildExerciceApres)))
+
+onMounted(async () => {
+  try {
+    apercu.value = await api.lire<PrevisualisationActeApi>(`budget/snapshots/${encodeURIComponent(props.snapshot.id)}/acte`)
+  } catch (e) {
+    message.value = messageErreur(e, t, te)
+  } finally {
+    chargement.value = false
+  }
+})
 
 const acter = async (): Promise<void> => {
   if (envoi.value || !complet.value) return
@@ -77,6 +93,49 @@ const acter = async (): Promise<void> => {
           class="champ"
         >
       </div>
+      <Chargement v-if="chargement" />
+      <section
+        v-else-if="apercu && synthese"
+        class="differentiel"
+        data-testid="differentiel-acte"
+      >
+        <p class="depuis">
+          <template v-if="apercu.reference === null">
+            {{ t('budget.arbitrage.premier') }}
+          </template>
+          <i18n-t
+            v-else-if="apercu.reference.decision !== null"
+            keypath="budget.arbitrage.depuis_decision"
+            tag="span"
+          >
+            <template #nom>
+              {{ apercu.reference.nom }}
+            </template>
+            <template #decision>
+              <IdLink :id="apercu.reference.decision" />
+            </template>
+          </i18n-t>
+          <template v-else>
+            {{ t('budget.arbitrage.depuis', { nom: apercu.reference.nom }) }}
+          </template>
+        </p>
+        <dl class="calc">
+          <dt>{{ t('budget.arbitrage.enveloppes_modifiees') }}</dt>
+          <dd>{{ synthese.enveloppesModifiees }}</dd>
+          <dt>{{ t('budget.arbitrage.initiatives_modifiees') }}</dt>
+          <dd>{{ synthese.initiativesModifiees }}</dd>
+          <dt class="eg">
+            {{ t('budget.arbitrage.build', { annee: anneeBuild }) }}
+          </dt>
+          <dd
+            class="eg"
+            :class="sens ? `ecart--${sens}` : undefined"
+            data-testid="build-acte"
+          >
+            {{ ecartBuild(synthese.buildExerciceAvant, synthese.buildExerciceApres) }}
+          </dd>
+        </dl>
+      </section>
       <p class="note">
         {{ t('budget.acter.note') }}
       </p>
@@ -101,10 +160,10 @@ const acter = async (): Promise<void> => {
         <dt>{{ t('budget.arbitrage.initiatives_modifiees') }}</dt>
         <dd>{{ synthese.initiativesModifiees }}</dd>
         <dt class="eg">
-          {{ t('budget.arbitrage.build', { annee }) }}
+          {{ t('budget.arbitrage.build', { annee: anneeBuild }) }}
         </dt>
         <dd class="eg">
-          {{ t('budget.arbitrage.build_valeur', { avant: formaterMontantK(synthese.buildExerciceAvant), apres: formaterMontantK(synthese.buildExerciceApres) }) }}
+          {{ ecartBuild(synthese.buildExerciceAvant, synthese.buildExerciceApres) }}
         </dd>
       </dl>
     </template>
@@ -127,7 +186,7 @@ const acter = async (): Promise<void> => {
         v-if="cree === undefined"
         type="button"
         class="btn primaire"
-        :disabled="envoi || !complet"
+        :disabled="envoi || !complet || apercu === undefined"
         data-testid="confirmer-acte"
         @click="acter"
       >
@@ -145,6 +204,10 @@ const acter = async (): Promise<void> => {
 .calc { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 1rem; margin: 0; padding: 0.8rem 1rem; border-radius: var(--rayon); background: var(--surface-douce); font-variant-numeric: tabular-nums; }
 .calc dt, .calc dd { margin: 0; }
 .calc dd { text-align: right; }
+.differentiel { display: grid; gap: 0.5rem; }
+.depuis { margin: 0; font-weight: 600; }
+.ecart--plus { color: color-mix(in srgb, var(--statut-conforme) 75%, var(--texte)); }
+.ecart--moins { color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); }
 .calc .eg { border-top: 1px solid var(--bordure); padding-top: 0.4rem; font-weight: 700; }
 .erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-weight: 600; }
 .btn { font: inherit; font-weight: 600; font-size: 0.85rem; padding: 0.4rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; white-space: nowrap; }

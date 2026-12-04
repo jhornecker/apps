@@ -135,6 +135,12 @@ const ecrit = async (info: string): Promise<void> => {
   information.value = info
   await chargerExercice()
 }
+/** Une restauration interrompue : le message dit où elle s'est arrêtée, et la page est relue (une partie des objets est déjà écrite). */
+const echoue = async (texte: string): Promise<void> => {
+  information.value = ''
+  message.value = texte
+  await chargerExercice()
+}
 const information = ref('')
 </script>
 
@@ -227,6 +233,7 @@ const information = ref('')
           :libelle="libelle"
           :edition="edition"
           @change="ecrit"
+          @echec="echoue"
         />
         <template v-else-if="onglet === 'historique'">
           <ArbitragesBudgetaires

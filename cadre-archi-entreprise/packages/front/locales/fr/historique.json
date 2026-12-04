@@ -77,7 +77,15 @@
     "note": "Le même historique, filtré sur l'objet, apparaît dans l'onglet Historique de chaque fiche (initiative, exercice). Les montants sont en K€.",
     "erreur": "L'historique n'a pas pu être lu.",
     "objet_exercice": "Exercice",
-    "champ_ligne": "{champ} ({cle})"
+    "champ_ligne": "{champ} ({cle})",
+    "deplier": "Afficher le détail de la restauration",
+    "replier": "Masquer le détail de la restauration",
+    "restauration_de": "« {nom} »",
+    "restauration_compte": "snapshot automatique pris avant · {n} modification | snapshot automatique pris avant · {n} modifications"
+  },
+  "symbole": {
+    "deplie": "▸",
+    "replie": "▾"
   },
   "fleche": "→"
 }

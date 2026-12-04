@@ -60,6 +60,16 @@ describe('EcartsBudget (maquette 32) : enveloppes, initiatives, après la photo,
       'Total build 2027 de la campagne 2 410 2 064 −346',
     ])
   })
+  it('cellules étendues : sections sur les 5 colonnes, total libellé sur 2, « créée après la photo » sur 4 ; l\'ID et son libellé sur une ligne', () => {
+    const w = monter()
+    const lignes = w.findAll('tbody tr')
+    expect(lignes[0]?.findAll('td')).toHaveLength(1)
+    expect(lignes[0]?.get('td').attributes('colspan')).toBe('5')
+    expect(lignes[7]?.findAll('td').map((c) => c.attributes('colspan'))).toEqual([undefined, '4'])
+    const total = lignes[8]?.findAll('td')
+    expect(total?.map((c) => c.attributes('colspan'))).toEqual(['2', undefined, undefined, undefined])
+    expect(w.findAll('.ref.en-ligne')).toHaveLength(4)
+  })
   it('aucune unité dans une cellule : jamais « k€k€ » ni « K€ » dans le corps', () => {
     const t = monter().find('tbody').text()
     expect(t).not.toMatch(/k€/i)

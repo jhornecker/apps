@@ -276,7 +276,7 @@
       "officiel": "officiel",
       "acte": "acté · {decision}"
     },
-    "titre": "Snapshots de la campagne",
+    "titre": "Snapshots",
     "ordre": "du plus récent au plus ancien",
     "age": "aujourd'hui | il y a {n} jour | il y a {n} jours",
     "initiatives": "{n} initiative | {n} initiatives",
@@ -288,7 +288,7 @@
     "lecture": "Passez en mode édition pour utiliser ce geste.",
     "vide_titre": "Aucun snapshot.",
     "vide_texte": "Prenez un snapshot pour garder une photo de la campagne avant un arbitrage.",
-    "note_purge": "Les snapshots sont conservés sans limite pour l'instant ; la purge des plus anciens n'est pas encore disponible.",
+    "note_purge": "Les snapshots ni officiels ni actés pourront être purgés (règle à fixer). Le cliché officiel est un snapshot au statut officiel ; les clichés de roadmap existants restent lisibles.",
     "nom_defaut": "Snapshot du {date}",
     "pris": "Snapshot pris."
   },
@@ -332,6 +332,7 @@
     "titre": "Différentiel de l'arbitrage budgétaire",
     "snapshot": "Snapshot acté",
     "depuis": "Différentiel depuis « {nom} »",
+    "depuis_decision": "Différentiel depuis « {nom} » ({decision})",
     "premier": "Premier arbitrage de l'exercice : aucun snapshot de référence, donc aucun différentiel.",
     "enveloppes_modifiees": "enveloppes modifiées",
     "initiatives_modifiees": "initiatives modifiées",
@@ -340,10 +341,11 @@
     "en_k_euros": "en K€"
   },
   "intro_parametres": "Les paramètres de l'exercice : enveloppes, frais de structure, run existant, transverses et capacité.",
-  "intro_snapshots": "Les photos de la campagne : prenez-en une avant un arbitrage, comparez-la à l'état courant, restaurez-la ou actez-la en décision.",
-  "intro_historique": "Qui a changé quoi sur la campagne, et les décisions d'arbitrage budgétaire qui en résultent.",
+  "intro_snapshots": "On travaille toujours sur la version courante. Un snapshot fige enveloppes, montants et priorités pour pouvoir revenir en arrière ; il ne touche jamais la planification (démarrage, durée de référence, lots).",
+  "intro_historique": "L'historique trace chaque modification de la version courante (qui, quand, avant → après). Le registre ne reçoit une décision que lorsqu'un snapshot est acté : pas de micro-décision par cellule.",
   "barre": {
-    "compteur": "✎ {n} modification depuis le dernier snapshot | ✎ {n} modifications depuis le dernier snapshot",
+    "compteur_n": "{n} modification | {n} modifications",
+    "compteur_suite": "depuis le dernier snapshot",
     "prendre": "Prendre un snapshot"
   },
   "compare": {
@@ -376,6 +378,7 @@
     "annuler": "Annuler",
     "chargement": "L'aperçu n'a pas pu être lu.",
     "faite": "« {nom} » restauré : {enveloppes} enveloppes et {initiatives} initiatives remises en place.",
+    "partielle": "La restauration s'est arrêtée sur {echec} : les objets déjà traités sont restaurés, les autres sont inchangés. Le snapshot automatique {auto} garde l'état d'avant : restaurez-le pour revenir en arrière.",
     "remis_compte": "({enveloppes} enveloppes · {initiatives} initiatives)",
     "inchange_valeur": "Démarrages, durées et liens"
   },

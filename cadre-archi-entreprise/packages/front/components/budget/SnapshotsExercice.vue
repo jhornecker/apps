@@ -20,7 +20,7 @@ import type { ComparaisonSnapshotApi, ListeSnapshotsApi, ResultatRestaurationApi
  * lecture, Restaurer et Acter sont grisés (masque d'affichage : le serveur reste l'autorité).
  */
 const props = defineProps<{ liste: ListeSnapshotsApi; annee: number; libelle: (code: string) => string; edition: boolean }>()
-const emit = defineEmits<{ change: [message: string] }>()
+const emit = defineEmits<{ change: [message: string]; echec: [message: string] }>()
 const { t } = useI18n()
 const api = useApi()
 const { nom, quand, age } = useFormatSnapshot()
@@ -57,6 +57,10 @@ const restauree = (r: ResultatRestaurationApi): void => {
   const nomRestaure = restaurer.value === undefined ? '' : nom(restaurer.value)
   restaurer.value = undefined
   emit('change', t('budget.restauration.faite', { nom: nomRestaure, enveloppes: r.enveloppes, initiatives: r.initiatives }))
+}
+const restaurationPartielle = (auto: string, echec: string): void => {
+  restaurer.value = undefined
+  emit('echec', t('budget.restauration.partielle', { auto, echec }))
 }
 const actee = (d: { id: string }): void => {
   emit('change', t('budget.acter.faite', { id: d.id }))
@@ -179,11 +183,13 @@ const grise = (s: ResumeSnapshotApi, droit: boolean): boolean => !props.edition 
       v-if="restaurer"
       :snapshot="restaurer"
       @fait="restauree"
+      @partielle="restaurationPartielle"
       @ferme="restaurer = undefined"
     />
     <DialogueActer
       v-if="acter"
       :snapshot="acter"
+      :annee="annee"
       @fait="actee"
       @ferme="acter = undefined"
     />
