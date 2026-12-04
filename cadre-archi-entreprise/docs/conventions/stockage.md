@@ -11,6 +11,7 @@
 
 - **Atomique** : écrire un fichier temporaire dans le même dossier, puis `rename`.
 - Avant chaque écriture, copier la version courante dans `_historique/<ID>/<date ISO>-<utilisateur>.md`.
+- **Note d'écriture (UX-E04-F03)** : une écriture peut porter une note `{ action, motif, snapshot }` (use case qui écrit, motif libre, snapshot restauré). Elle est rangée avec la version archivée dans un **fichier compagnon** `_historique/<ID>/<ref>.note.yaml` (création exclusive, même verrou, mêmes contrôles de liens symboliques), jamais dans le fichier de l'objet. Pas d'archive (doublon de contenu) : pas de note. Compagnon illisible ou invalide : `note: null`, jamais d'erreur. Une version « hors application » n'a jamais de note. L'export complet emporte les compagnons.
 - Les fichiers modifiés hors application sont détectés par un observateur (`chokidar`) : l'index est mis à jour et l'historique marque la version « hors application ». En cas d'écritures simultanées, la dernière gagne ; l'autre reste dans l'historique.
 - L'ordre des clés YAML est stable (ordre du schéma) pour des fichiers lisibles et comparables.
 
@@ -26,6 +27,14 @@
 
 - Le référentiel s'exporte en une archive zip relisible sans l'outil (commande `exporterReferentiel`, architecte, journalisée) : même arborescence que le répertoire (types, `compositions/`, `cliches/`, `_historique/`, `_corbeille/`, `documents/`, `parametrage/`), `manifeste.yaml` (version, date, objets par type, SHA-256) et `LISEZMOI.md`. Restaurer = extraire et pointer `CADRE_REFERENTIEL` dessus.
 - Exclus : index SQLite, conversations du chat, traces IA, zone de préparation, `_migrations/`, fichiers cachés et temporaires, liens symboliques.
+
+## Snapshots de la campagne budgétaire (UX-E04-F04)
+
+- Un snapshot est un **cliché** (`cliches/`, document écrit une fois). Aucune migration : les champs ajoutés ont des défauts, un cliché d'avant reste valide.
+- Champs ajoutés au cliché (en `snake_case`) : `horodatage` (instant ISO de la prise ; nul pour un cliché d'avant, `date` fait foi), `nature` (`manuel`, `ouverture_exercice`, `avant_restauration` ; `manuel` par défaut), `officiel` (roadmap votée), `restaure` (snapshot restauré, pour un snapshot `avant_restauration`) et `budget` (**contenu budget** : enveloppes et champs budget des initiatives ; nul pour un cliché de roadmap seul).
+- **Snapshots automatiques** : pris sans geste de l'utilisateur à l'ouverture d'un exercice (cliché officiel, non restaurable) et juste avant chaque restauration (« Auto — avant restauration du … »), pour pouvoir revenir en arrière.
+- **« Acté » est déduit, jamais stocké dans le cliché** : un snapshot est acté quand une décision de type `arbitrage_budgetaire` le référence (`arbitrage_budgetaire.snapshot`). Le champ `arbitrage_budgetaire` de la décision est omis du fichier tant qu'il est nul.
+- **Purge non implémentée** : les snapshots sont conservés sans limite ; la règle de purge (ni officiels ni actés) reste à fixer. L'écran l'annonce.
 
 ## Liens, commentaires, pièces jointes
 
