@@ -124,7 +124,6 @@
     "aucune": "Aucune"
   },
   "popup": {
-    "fermer": "Fermer",
     "livrables": "Livrables de {lot}",
     "alertes": "Alertes des lots",
     "alertes_vide": "Aucune alerte."

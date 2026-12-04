@@ -122,7 +122,7 @@ describe('OngletLots', () => {
     expect(w.findAll('li.carte .livrables li')).toHaveLength(5)
     const autres = w.findAll('button').find((b) => b.text() === '+ 2 autres')
     await autres?.trigger('click')
-    expect(w.find('[role="dialog"]').text()).toContain('G')
+    expect(w.find('dialog').text()).toContain('G')
   })
   it('alertes : avertissement cliquable qui ouvre le détail', async () => {
     lire.mockResolvedValue(donnees({ lots: [lot(1, 'en_cours', { alertes: ['lot_en_cours_avant_porte_b'], alertesDependances: [{ code: 'prerequis_non_tenu', niveau: 'rouge', cible: 'INI-006-L1', classeePar: null }] })] }))
@@ -131,7 +131,7 @@ describe('OngletLots', () => {
     const bouton = w.find('li.carte .alerte')
     expect(bouton.exists()).toBe(true)
     await bouton.trigger('click')
-    const dialogue = w.find('[role="dialog"]').text()
+    const dialogue = w.find('dialog').text()
     expect(dialogue).toContain('En cours avant la porte B')
     expect(dialogue).toContain('Prérequis non tenu')
     expect(dialogue).toContain('INI-006-L1')

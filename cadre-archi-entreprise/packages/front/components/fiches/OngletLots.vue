@@ -2,11 +2,11 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
+import Dialogue from '~/components/socle/Dialogue.vue'
 import Pill from '~/components/socle/Pill.vue'
 import AjoutDependanceRapide from './AjoutDependanceRapide.vue'
 import CarteLot from './CarteLot.vue'
 import FormulaireLot from './FormulaireLot.vue'
-import PopupLot from './PopupLot.vue'
 import type { DependancesInitiativeApi } from '~/utils/dependances'
 import { alertesAffichees, couleurAlerte, couleurEtat, livrablesDe, pourcentage, type LotInitApi, type LotsInitiativeApi } from '~/utils/lots'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -203,12 +203,11 @@ const ajoutFait = async (): Promise<void> => {
       </ol>
     </Carte>
 
-    <aside
+    <Dialogue
       v-if="formulaire"
-      class="panneau"
-      role="dialog"
-      aria-modal="true"
-      :aria-label="formulaire.lot ? t('lots.formulaire.titre_modif', { id: formulaire.lot.id }) : t('lots.formulaire.titre_ajout')"
+      variante="tiroir"
+      :titre="formulaire.lot ? t('lots.formulaire.titre_modif', { id: formulaire.lot.id }) : t('lots.formulaire.titre_ajout')"
+      @ferme="formulaire = undefined"
     >
       <p class="somme">
         {{ t('lots.panneau.somme', { somme: donnees.minimum, total: donnees.dureeTrimestres ?? donnees.minimum }) }}
@@ -222,10 +221,12 @@ const ajoutFait = async (): Promise<void> => {
         @fait="fait"
         @annule="formulaire = undefined"
       />
-    </aside>
+    </Dialogue>
 
-    <PopupLot
+    <Dialogue
       v-if="popup?.genre === 'livrables' && popup.lot"
+      variante="popup"
+      croix
       :titre="t('lots.popup.livrables', { lot: popup.lot.id })"
       @ferme="popup = undefined"
     >
@@ -237,9 +238,11 @@ const ajoutFait = async (): Promise<void> => {
           {{ l }}
         </li>
       </ul>
-    </PopupLot>
-    <PopupLot
+    </Dialogue>
+    <Dialogue
       v-if="popup?.genre === 'alertes'"
+      variante="popup"
+      croix
       :titre="t('lots.popup.alertes')"
       @ferme="popup = undefined"
     >
@@ -265,7 +268,7 @@ const ajoutFait = async (): Promise<void> => {
           />
         </li>
       </ul>
-    </PopupLot>
+    </Dialogue>
     <AjoutDependanceRapide
       v-if="ajoutRapide"
       :lot="ajoutRapide.lot"
@@ -288,7 +291,6 @@ progress { width: 8rem; accent-color: var(--couleur-accent); }
 .decouper { display: grid; place-items: center; min-height: 6rem; border: 2px dashed var(--bordure); border-radius: var(--rayon); }
 .decouper button, .synthese { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; }
 .synthese { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); border-color: var(--statut-ecart); margin-right: 0.5rem; }
-.panneau { position: fixed; top: 0; right: 0; bottom: 0; z-index: 40; width: min(34rem, 100vw); overflow: auto; padding: 1rem; display: grid; align-content: start; gap: 0.75rem; border-left: 1px solid var(--bordure); background: var(--surface); }
 .somme { margin: 0; display: flex; gap: 1rem; flex-wrap: wrap; color: var(--texte-secondaire); }
 .liste-popup { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
 .liste-popup li { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }

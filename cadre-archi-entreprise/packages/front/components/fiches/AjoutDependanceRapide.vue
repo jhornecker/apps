@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Dialogue from '~/components/socle/Dialogue.vue'
 import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
-import PopupLot from './PopupLot.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 
@@ -48,7 +48,9 @@ const ajouter = async (): Promise<void> => {
 </script>
 
 <template>
-  <PopupLot
+  <Dialogue
+    variante="popup"
+    croix
     :titre="t(`lots.ajout_rapide.titre_${sens}`, { lot })"
     @ferme="emit('annule')"
   >
@@ -113,7 +115,7 @@ const ajouter = async (): Promise<void> => {
         </button>
       </div>
     </form>
-  </PopupLot>
+  </Dialogue>
 </template>
 
 <style scoped>

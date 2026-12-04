@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Dialogue from '~/components/socle/Dialogue.vue'
 import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
 import { niveauParentAttendu, type NiveauCapacite } from '~/utils/capacites'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -15,25 +16,19 @@ const props = defineProps<{ cible: { id: string; titre: string; niveau: NiveauCa
 const emit = defineEmits<{ rattachee: [] }>()
 const { t } = useI18n()
 const api = useApi()
-const dialogue = ref<HTMLDialogElement | null>(null)
+const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
 const ouvert = ref(false)
 const parent = ref('')
 const { envoi, erreur: message, executer } = useEnvoi({ champ: '' })
 const attendu = niveauParentAttendu(props.cible.niveau)
 const declencheur = ref<HTMLButtonElement | null>(null)
 
-watch(ouvert, async (o) => {
-  if (!o) return
-  await nextTick()
-  dialogue.value?.showModal()
-})
 const fermer = (): void => {
   ouvert.value = false
   parent.value = ''
   message.value = ''
   declencheur.value?.focus()
 }
-onBeforeUnmount(() => { if (dialogue.value?.open) dialogue.value.close() })
 
 const rattacher = async (): Promise<void> => {
   if (envoi.value) return
@@ -61,17 +56,14 @@ const rattacher = async (): Promise<void> => {
     >
       {{ t('capacites.rattacher.bouton') }}
     </button>
-    <dialog
+    <Dialogue
       v-if="ouvert"
       ref="dialogue"
-      class="dialogue"
-      aria-labelledby="dlg-rattacher"
-      @close="fermer"
-      @cancel="fermer"
+      :titre="t('capacites.rattacher.titre', { id: cible.id, titre: cible.titre })"
+      variante="simple"
+      espace-titre="moyen"
+      @ferme="fermer"
     >
-      <h2 id="dlg-rattacher">
-        {{ t('capacites.rattacher.titre', { id: cible.id, titre: cible.titre }) }}
-      </h2>
       <p class="aide">
         {{ attendu === null ? '' : t('capacites.rattacher.aide', { niveau: t(`code.niveau_capacite.${attendu}`) }) }}
       </p>
@@ -87,11 +79,11 @@ const rattacher = async (): Promise<void> => {
       <MessageErreur
         :message="message"
       />
-      <div class="boutons">
+      <template #pied>
         <button
           type="button"
           class="secondaire"
-          @click="dialogue?.close()"
+          @click="dialogue?.fermer()"
         >
           {{ t('action.annuler') }}
         </button>
@@ -102,8 +94,8 @@ const rattacher = async (): Promise<void> => {
         >
           {{ t('capacites.rattacher.confirmer') }}
         </button>
-      </div>
-    </dialog>
+      </template>
+    </Dialogue>
   </span>
 </template>
 
@@ -115,13 +107,9 @@ const rattacher = async (): Promise<void> => {
 }
 .rattacher:hover { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .rattacher:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
-.dialogue { width: min(32rem, 92vw); padding: 1.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
-.dialogue::backdrop { background: color-mix(in srgb, var(--texte) 45%, transparent); }
-h2 { margin: 0 0 0.5rem; font-size: 1.15rem; overflow-wrap: anywhere; }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.875rem; }
 label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.3rem; }
 .erreur { margin: 0.5rem 0 0; font-size: 0.875rem; }
-.boutons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; margin-top: 1rem; }
 .boutons button { font: inherit; padding: 0.45rem 1.1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
 .boutons button.secondaire { background: var(--surface); color: var(--couleur-accent); }
 .boutons button:disabled { opacity: 0.55; cursor: not-allowed; }

@@ -1,22 +1,22 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { champVisible, construireCorps, lireErreurApi, type ActionConfig, type ChampForm, type Saisie } from '~/utils/actions'
 import ReferenceRecherche from './ReferenceRecherche.vue'
+import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
- * Formulaire d'une commande décrite par configuration, dans un dialogue natif (focus piégé, Échap). Il fabrique le
+ * Formulaire d'une commande décrite par configuration, dans un `Dialogue` (focus piégé, Échap). Il fabrique le
  * corps, appelle la commande par le BFF et rend le résultat à l'appelant ; la validation qui fait foi est côté serveur.
  */
 const props = defineProps<{ action: ActionConfig; idObjet?: string }>()
 const emit = defineEmits<{ fait: [resultat: unknown]; ferme: [] }>()
 const { t, te } = useI18n()
 const api = useApi()
-const dialogue = ref<HTMLDialogElement | null>(null)
+const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
 /** Valeurs initiales : la valeur actuelle quand elle est fournie, sinon vide (un `choix` affiche « Choisir… »). */
 const saisie = ref<Record<string, string | boolean | undefined>>(Object.fromEntries(props.action.champs.map((c) => [c.cle, c.kind === 'booleen' ? false : (c.defaut ?? '')])))
-const precedent = typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null)
 const erreursChamp = ref<Record<string, string>>({})
 const message = ref('')
 const envoi = ref(false)
@@ -34,13 +34,6 @@ const libelleChamp = (cle: string): string => {
   if (te(`action.champ.${nom(cle)}`)) return t(`action.champ.${nom(cle)}`)
   return te(`fiche.champ.${dernier}`) ? t(`fiche.champ.${dernier}`) : dernier
 }
-
-onMounted(() => dialogue.value?.showModal())
-// Le focus revient au déclencheur à la fermeture, qu'elle vienne d'Échap, d'Annuler ou d'un succès.
-onBeforeUnmount(() => {
-  if (dialogue.value?.open) dialogue.value.close()
-  precedent?.focus()
-})
 
 /** Options d'un `choix` : fixes, ou — s'il dépend d'un autre champ — celles du champ déjà choisi (aucune tant qu'il ne l'est pas). */
 const optionsDe = (c: ChampForm): readonly string[] =>
@@ -94,128 +87,116 @@ const valider = async (): Promise<void> => {
 </script>
 
 <template>
-  <dialog
+  <Dialogue
     ref="dialogue"
-    class="dialogue"
-    :aria-labelledby="`dlg-${action.cle}`"
-    @close="emit('ferme')"
-    @cancel="emit('ferme')"
+    :titre="te(`action.titre.${action.cle}`) ? t(`action.titre.${action.cle}`) : action.cle"
+    variante="simple"
+    soumettre
+    @ferme="emit('ferme')"
+    @soumet="valider"
   >
-    <form
-      method="dialog"
-      novalidate
-      @submit.prevent="valider"
+    <div
+      v-for="c in action.champs.filter((x) => champVisible(x, saisie as Saisie))"
+      :key="c.cle"
+      class="champ"
     >
-      <h2 :id="`dlg-${action.cle}`">
-        {{ te(`action.titre.${action.cle}`) ? t(`action.titre.${action.cle}`) : action.cle }}
-      </h2>
-      <div
-        v-for="c in action.champs.filter((x) => champVisible(x, saisie as Saisie))"
-        :key="c.cle"
-        class="champ"
+      <label :for="`f-${nom(c.cle)}`">
+        {{ libelleChamp(c.cle) }}<span v-if="c.requis"> *</span>
+      </label>
+      <input
+        v-if="c.verrouille"
+        :id="`f-${nom(c.cle)}`"
+        class="verrouille"
+        type="text"
+        readonly
+        :value="valeurVerrouillee(c)"
       >
-        <label :for="`f-${nom(c.cle)}`">
-          {{ libelleChamp(c.cle) }}<span v-if="c.requis"> *</span>
-        </label>
-        <input
-          v-if="c.verrouille"
-          :id="`f-${nom(c.cle)}`"
-          class="verrouille"
-          type="text"
-          readonly
-          :value="valeurVerrouillee(c)"
+      <select
+        v-else-if="c.kind === 'choix' && (c.options || c.dependDe) && c.espace"
+        :id="`f-${nom(c.cle)}`"
+        v-model="saisie[c.cle]"
+      >
+        <option value="">
+          {{ t('action.choisir') }}
+        </option>
+        <option
+          v-for="o in optionsDe(c)"
+          :key="o"
+          :value="o"
         >
-        <select
-          v-else-if="c.kind === 'choix' && (c.options || c.dependDe) && c.espace"
-          :id="`f-${nom(c.cle)}`"
-          v-model="saisie[c.cle]"
-        >
-          <option value="">
-            {{ t('action.choisir') }}
-          </option>
-          <option
-            v-for="o in optionsDe(c)"
-            :key="o"
-            :value="o"
-          >
-            {{ libelleOption(c.espace, o) }}
-          </option>
-        </select>
-        <ReferenceRecherche
-          v-else-if="c.kind === 'reference' && c.types"
-          :id="`f-${nom(c.cle)}`"
-          :model-value="String(saisie[c.cle] ?? '')"
-          :types="c.types"
-          :statuts="c.statuts"
-          :niveaux="niveauxDe(c)"
-          :fixes="c.fixes"
-          :invalide="Boolean(erreursChamp[c.cle])"
-          :decrit="erreursChamp[c.cle] ? `e-${nom(c.cle)}` : undefined"
-          @update:model-value="(v: string) => (saisie[c.cle] = v)"
-        />
-        <input
-          v-else-if="c.kind === 'booleen'"
-          :id="`f-${nom(c.cle)}`"
-          v-model="saisie[c.cle]"
-          type="checkbox"
-        >
-        <textarea
-          v-else-if="c.kind === 'long'"
-          :id="`f-${nom(c.cle)}`"
-          v-model="saisie[c.cle] as string"
-          rows="4"
-        />
-        <input
-          v-else
-          :id="`f-${nom(c.cle)}`"
-          v-model="saisie[c.cle] as string"
-          :type="c.kind === 'date' ? 'date' : 'text'"
-          :inputmode="c.kind === 'nombre' ? 'numeric' : undefined"
-          :placeholder="c.exemple"
-          :aria-invalid="erreursChamp[c.cle] ? 'true' : undefined"
-          :aria-describedby="erreursChamp[c.cle] ? `e-${nom(c.cle)}` : undefined"
-        >
-        <p
-          v-if="erreursChamp[c.cle]"
-          :id="`e-${nom(c.cle)}`"
-          class="erreur"
-        >
-          {{ erreursChamp[c.cle] }}
-        </p>
-      </div>
-      <MessageErreur
-        :message="message"
+          {{ libelleOption(c.espace, o) }}
+        </option>
+      </select>
+      <ReferenceRecherche
+        v-else-if="c.kind === 'reference' && c.types"
+        :id="`f-${nom(c.cle)}`"
+        :model-value="String(saisie[c.cle] ?? '')"
+        :types="c.types"
+        :statuts="c.statuts"
+        :niveaux="niveauxDe(c)"
+        :fixes="c.fixes"
+        :invalide="Boolean(erreursChamp[c.cle])"
+        :decrit="erreursChamp[c.cle] ? `e-${nom(c.cle)}` : undefined"
+        @update:model-value="(v: string) => (saisie[c.cle] = v)"
       />
-      <div class="boutons">
-        <button
-          type="button"
-          class="secondaire"
-          @click="dialogue?.close()"
-        >
-          {{ t('action.annuler') }}
-        </button>
-        <button
-          type="submit"
-          :disabled="envoi"
-        >
-          {{ envoi ? t('action.envoi') : t('action.valider') }}
-        </button>
-      </div>
-    </form>
-  </dialog>
+      <input
+        v-else-if="c.kind === 'booleen'"
+        :id="`f-${nom(c.cle)}`"
+        v-model="saisie[c.cle]"
+        type="checkbox"
+      >
+      <textarea
+        v-else-if="c.kind === 'long'"
+        :id="`f-${nom(c.cle)}`"
+        v-model="saisie[c.cle] as string"
+        rows="4"
+      />
+      <input
+        v-else
+        :id="`f-${nom(c.cle)}`"
+        v-model="saisie[c.cle] as string"
+        :type="c.kind === 'date' ? 'date' : 'text'"
+        :inputmode="c.kind === 'nombre' ? 'numeric' : undefined"
+        :placeholder="c.exemple"
+        :aria-invalid="erreursChamp[c.cle] ? 'true' : undefined"
+        :aria-describedby="erreursChamp[c.cle] ? `e-${nom(c.cle)}` : undefined"
+      >
+      <p
+        v-if="erreursChamp[c.cle]"
+        :id="`e-${nom(c.cle)}`"
+        class="erreur"
+      >
+        {{ erreursChamp[c.cle] }}
+      </p>
+    </div>
+    <MessageErreur
+      :message="message"
+    />
+    <template #pied>
+      <button
+        type="button"
+        class="secondaire"
+        @click="dialogue?.fermer()"
+      >
+        {{ t('action.annuler') }}
+      </button>
+      <button
+        type="submit"
+        :disabled="envoi"
+      >
+        {{ envoi ? t('action.envoi') : t('action.valider') }}
+      </button>
+    </template>
+  </Dialogue>
 </template>
 
 <style scoped>
-.dialogue { width: min(32rem, 92vw); padding: 1.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
-.dialogue::backdrop { background: color-mix(in srgb, var(--texte) 45%, transparent); }
-h2 { margin: 0 0 1rem; font-size: 1.15rem; }
 .champ { display: grid; gap: 0.3rem; margin-bottom: 0.9rem; }
 label { font-weight: 600; font-size: 0.9rem; }
 input[type='text'], input[type='date'], select, textarea { font: inherit; padding: 0.45rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 input.verrouille { background: var(--surface-douce); color: var(--texte); cursor: default; }
 input[type='checkbox'] { justify-self: start; }
 .erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.875rem; }
-.boutons { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1rem; }
 button { font: inherit; padding: 0.45rem 1.1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
 button.secondaire { background: var(--surface); color: var(--couleur-accent); }
 button:disabled { opacity: 0.55; cursor: not-allowed; }

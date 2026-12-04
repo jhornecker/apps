@@ -1,20 +1,46 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 /**
- * Dialogue natif (focus piégé, Échap) : un titre, un corps et un pied d'actions (maquette 32). Le contenu et les boutons viennent des
- * slots `default` et `pied` ; le dialogue annonce `ferme` quand il se ferme (Échap, Annuler ou succès) et rend le focus au déclencheur.
+ * Le seul `<dialog>` natif de l'application (focus piégé, Échap, fond inerte) : un titre, un corps et un pied d'actions. Le contenu et
+ * les boutons viennent des slots `default` et `pied` ; le dialogue annonce `ferme` quand il se ferme (Échap, Annuler ou succès) et rend
+ * le focus au déclencheur. Un test interdit tout autre `<dialog>`.
+ *
+ * Variantes de mise en page :
+ * - `sections` (défaut, maquette 32) : en-tête, corps et pied séparés par des filets ;
+ * - `simple` : titre, contenu et pied sur un seul bloc (`largeur` moyenne ou large, `espaceTitre` sous le titre) ;
+ * - `popup` : petite fenêtre flottante, avec une croix de fermeture (`croix`) et la fermeture d'un clic hors de la fenêtre ;
+ * - `tiroir` : panneau latéral pleine hauteur ; le titre n'est pas affiché, il nomme seulement le panneau.
+ * Avec `soumettre`, le corps et le pied sont un seul formulaire : la touche Entrée ou le bouton `type="submit"` du pied annonce `soumet`.
  */
-defineProps<{ titre: string }>()
-const emit = defineEmits<{ ferme: [] }>()
+export type VarianteDialogue = 'sections' | 'simple' | 'popup' | 'tiroir'
+const props = withDefaults(defineProps<{
+  titre: string
+  variante?: VarianteDialogue
+  largeur?: 'moyenne' | 'large'
+  espaceTitre?: 'normal' | 'moyen' | 'serre'
+  soumettre?: boolean
+  croix?: boolean
+}>(), { variante: 'sections', largeur: 'moyenne', espaceTitre: 'normal', soumettre: false, croix: false })
+const { t } = useI18n()
+const emit = defineEmits<{ ferme: []; soumet: [] }>()
 const dialogue = ref<HTMLDialogElement | null>(null)
 const idTitre = `dlg-${useId()}`
 const precedent = typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null)
-onMounted(() => dialogue.value?.showModal())
+onMounted(() => {
+  dialogue.value?.showModal()
+  // Popups et tiroir : le focus reste sur la fenêtre (sans anneau), comme avant ; les autres prennent le premier champ.
+  if (props.variante === 'popup' || props.variante === 'tiroir') dialogue.value?.focus()
+})
 onBeforeUnmount(() => {
   if (dialogue.value?.open) dialogue.value.close()
   precedent?.focus()
 })
+/** Un clic sur le fond (le `<dialog>` lui-même, hors de sa fenêtre) ferme la popup. */
+const clicFond = (e: MouseEvent): void => {
+  if (props.variante === 'popup' && e.target === dialogue.value) emit('ferme')
+}
 defineExpose({ fermer: (): void => dialogue.value?.close() })
 </script>
 
@@ -22,29 +48,88 @@ defineExpose({ fermer: (): void => dialogue.value?.close() })
   <dialog
     ref="dialogue"
     class="dialogue"
-    :aria-labelledby="idTitre"
+    :tabindex="variante === 'popup' || variante === 'tiroir' ? -1 : undefined"
+    :class="[variante, `largeur-${largeur}`, `titre-${espaceTitre}`]"
+    :aria-labelledby="variante === 'tiroir' ? undefined : idTitre"
+    :aria-label="variante === 'tiroir' ? titre : undefined"
     @close="emit('ferme')"
     @cancel="emit('ferme')"
+    @click="clicFond"
   >
-    <header>
-      <h2 :id="idTitre">
-        {{ titre }}
-      </h2>
-    </header>
-    <div class="corps">
-      <slot />
-    </div>
-    <footer v-if="$slots['pied']">
-      <slot name="pied" />
-    </footer>
+    <component
+      :is="soumettre ? 'form' : 'div'"
+      class="contenu"
+      v-bind="soumettre ? { method: 'dialog', novalidate: true } : {}"
+      @submit.prevent="emit('soumet')"
+    >
+      <header v-if="variante !== 'tiroir'">
+        <h2
+          v-if="variante !== 'popup'"
+          :id="idTitre"
+        >
+          {{ titre }}
+        </h2>
+        <h3
+          v-else
+          :id="idTitre"
+        >
+          {{ titre }}
+        </h3>
+        <button
+          v-if="croix"
+          type="button"
+          class="fermer"
+          :aria-label="t('socle.dialogue.fermer')"
+          @click="emit('ferme')"
+        >
+          {{ t('socle.dialogue.croix') }}
+        </button>
+      </header>
+      <div class="corps">
+        <slot />
+      </div>
+      <footer
+        v-if="$slots['pied']"
+        class="boutons"
+      >
+        <slot name="pied" />
+      </footer>
+    </component>
   </dialog>
 </template>
 
 <style scoped>
-.dialogue { width: min(38rem, 92vw); padding: 0; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); color: var(--texte); box-shadow: var(--ombre-panneau); }
+.dialogue { border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
 .dialogue::backdrop { background: color-mix(in srgb, var(--texte) 45%, transparent); }
-header { padding: 1rem 1.2rem; border-bottom: 1px solid var(--bordure); }
-h2 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
-.corps { padding: 1.1rem 1.2rem; display: grid; gap: 0.8rem; }
-footer { padding: 0.8rem 1.2rem; border-top: 1px solid var(--bordure); display: flex; justify-content: flex-end; gap: 0.5rem; }
+h2, h3 { overflow-wrap: anywhere; }
+
+/* sections : en-tête, corps et pied séparés par des filets */
+.sections { width: min(38rem, 92vw); padding: 0; box-shadow: var(--ombre-panneau); }
+.sections header { padding: 1rem 1.2rem; border-bottom: 1px solid var(--bordure); }
+.sections h2 { margin: 0; font-size: 1.05rem; }
+.sections .corps { padding: 1.1rem 1.2rem; display: grid; gap: 0.8rem; }
+.sections footer { padding: 0.8rem 1.2rem; border-top: 1px solid var(--bordure); display: flex; justify-content: flex-end; gap: 0.5rem; }
+
+/* simple : un seul bloc */
+.simple { padding: 1.5rem; }
+.simple.largeur-moyenne { width: min(32rem, 92vw); }
+.simple.largeur-large { width: min(40rem, 94vw); }
+.simple h2 { margin: 0 0 1rem; font-size: 1.15rem; }
+.simple.titre-moyen h2 { margin-bottom: 0.5rem; }
+.simple.titre-serre h2 { margin-bottom: 0.25rem; }
+.simple footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; margin-top: 1rem; }
+
+/* popup : petite fenêtre flottante */
+.popup:focus, .tiroir:focus { outline: none; }
+.popup::backdrop { background: color-mix(in srgb, var(--texte) 35%, transparent); }
+.popup { width: min(32rem, calc(100vw - 2rem)); max-width: none; max-height: 80vh; overflow: auto; padding: 1rem 1.25rem; }
+.popup header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 0.75rem; }
+.popup h3 { margin: 0; font-size: 1.0625rem; }
+.popup .fermer { font: inherit; border: 0; background: transparent; color: var(--texte-secondaire); cursor: pointer; font-size: 1.25rem; }
+
+/* tiroir : panneau latéral pleine hauteur, sans voile */
+.tiroir::backdrop { background: transparent; }
+.tiroir { position: fixed; inset: 0 0 auto auto; margin: 0; width: min(34rem, 100vw); max-width: none; height: 100%; max-height: none; overflow: auto; padding: 1rem; border-width: 0 0 0 1px; border-radius: 0; }
+.tiroir[open] { display: grid; align-content: start; gap: 0.75rem; }
+.tiroir .contenu, .tiroir .corps { display: contents; }
 </style>
