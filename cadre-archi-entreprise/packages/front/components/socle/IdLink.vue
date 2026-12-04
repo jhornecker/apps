@@ -41,7 +41,7 @@ const valide = computed(() => estId(props.id))
 </template>
 
 <style scoped>
-.ref.en-ligne { display: inline-flex; align-items: baseline; gap: 0.5rem; max-width: none; }
+.ref.en-ligne { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.5rem; max-width: none; }
 .ref.en-ligne .id-libelle { display: inline; font-size: inherit; line-clamp: unset; }
 .ref { display: inline-grid; gap: 0.2rem; justify-items: start; max-width: 11rem; }
 .id-libelle {
