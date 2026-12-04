@@ -87,6 +87,27 @@ describe('format', () => {
     expect(analyser(texte)).toEqual({ ok: true, valeur: o })
   })
 
+  it('décision : arbitrage_budgetaire nul omis du fichier ; renseigné, écrit en snake_case et relu à l\'identique (UX-E04-F04)', () => {
+    const d = Objet.parse(EXEMPLES.decision)
+    expect(serialiser(d)).not.toMatch(/arbitrage_budgetaire|arbitrageBudgetaire/)
+    const arbitrage = {
+      exercice: 'EXE-2027', snapshot: 'CLI-2027-03', depuis: 'CLI-2026-01',
+      comparaison: {
+        ecarts: [{ portee: 'portefeuille', portefeuille: 'data', champ: 'enveloppe', avant: 600_000, apres: 550_000 }],
+        apresLaPhoto: [], sortiesDeLaCampagne: [], synthese: { enveloppesModifiees: 1, initiativesModifiees: 0, buildExerciceAvant: 100, buildExerciceApres: 100 },
+      },
+    }
+    const b = Objet.parse({ ...EXEMPLES.decision, typeDecision: 'arbitrage_budgetaire', arbitrageBudgetaire: arbitrage })
+    const texte = serialiser(b)
+    expect(texte).toContain('arbitrage_budgetaire:')
+    expect(texte).toContain('enveloppes_modifiees: 1')
+    expect(texte).toContain('apres_la_photo: []')
+    expect(texte).not.toMatch(/arbitrageBudgetaire|apresLaPhoto/)
+    expect(analyser(texte)).toEqual({ ok: true, valeur: b })
+    const cles = [...texte.matchAll(/^([a-z_]+):/gm)].map((m) => m[1])
+    expect(cles.indexOf('arbitrage')).toBeLessThan(cles.indexOf('arbitrage_budgetaire'))
+  })
+
   it('sépare l\'en-tête et le corps, même vide', () => {
     const o = Objet.parse({ ...EXEMPLES.enjeu, corps: '' })
     const t = serialiser(o)
@@ -284,5 +305,96 @@ describe('concurrence et historique piégé', () => {
     const depot = new DepotFichiers(racine, new HorlogeFixe())
     await expect(depot.ecrire(gap(), 'a.durand')).rejects.toThrow('lien symbolique')
     expect(await readdir(dehors)).toEqual([])
+  })
+})
+
+describe('notes d\'historique (UX-E04-F03) : compagnons .note.yaml', () => {
+  const NOTE = { action: 'reduireCoutTotal', motif: 'Lot 3 décalé en 2028', snapshot: null } as const
+  const dossierHistorique = (racine: string) => join(racine, '_historique', 'G-03')
+
+  it('écrit le compagnon à côté de la version archivée (snake_case, vides omis) et le relit par versions', async () => {
+    const racine = await nouvelleRacine()
+    const depot = new DepotFichiers(racine, new HorlogeFixe('2026-11-29T10:00:00.000Z'))
+    await depot.ecrire(gap('A'), 'a.durand')
+    await depot.ecrire(gap('B'), 'b.martin', NOTE)
+    const noms = (await readdir(dossierHistorique(racine))).filter((n) => !n.startsWith('_')).sort()
+    expect(noms).toEqual(['2026-11-29T10-00-00.000Z-b.martin.md', '2026-11-29T10-00-00.000Z-b.martin.note.yaml'])
+    expect(await readFile(join(dossierHistorique(racine), '2026-11-29T10-00-00.000Z-b.martin.note.yaml'), 'utf8')).toBe('action: reduireCoutTotal\nmotif: Lot 3 décalé en 2028\n')
+    const versions = await depot.versions(gap().id)
+    expect(versions).toHaveLength(1)
+    expect(versions[0]).toMatchObject({ auteur: 'b.martin', note: { action: 'reduireCoutTotal', motif: 'Lot 3 décalé en 2028', snapshot: null } })
+  })
+
+  it('snapshot restauré en YAML ; une écriture sans note n\'écrit aucun compagnon', async () => {
+    const racine = await nouvelleRacine()
+    const horloge = new HorlogeFixe('2026-11-29T10:00:00.000Z')
+    const depot = new DepotFichiers(racine, horloge)
+    await depot.ecrire(gap('A'), 'a.durand')
+    horloge.avancer()
+    await depot.ecrire(gap('B'), 'a.durand', { action: 'restaurerSnapshot', motif: null, snapshot: 'CLI-2027-03' as never })
+    horloge.avancer()
+    await depot.ecrire(gap('C'), 'c.roux')
+    const noms = (await readdir(dossierHistorique(racine))).filter((n) => n.endsWith('.note.yaml'))
+    expect(noms).toHaveLength(1)
+    expect(await readFile(join(dossierHistorique(racine), noms[0] ?? ''), 'utf8')).toBe('action: restaurerSnapshot\nsnapshot: CLI-2027-03\n')
+    expect((await depot.versions(gap().id)).map((v) => v.note?.action ?? null)).toEqual(['restaurerSnapshot', null])
+  })
+
+  it('compagnon invalide, illisible ou lien symbolique : note nulle, jamais d\'erreur ; il n\'apparaît pas comme version', async () => {
+    const racine = await nouvelleRacine()
+    const depot = new DepotFichiers(racine, new HorlogeFixe('2026-11-29T10:00:00.000Z'))
+    await depot.ecrire(gap('A'), 'a.durand')
+    await depot.ecrire(gap('B'), 'a.durand', NOTE)
+    const note = join(dossierHistorique(racine), '2026-11-29T10-00-00.000Z-a.durand.note.yaml')
+    await writeFile(note, 'action: "pas valide !"\nautre: 1\n')
+    expect((await depot.versions(gap().id))[0]?.note).toBeNull()
+    await writeFile(note, ':\n  - [\n')
+    expect((await depot.versions(gap().id))[0]?.note).toBeNull()
+    await rm(note)
+    const ailleurs = join(racine, 'ailleurs.yaml')
+    await writeFile(ailleurs, 'action: reduireCoutTotal\n')
+    await symlink(ailleurs, note)
+    const versions = await depot.versions(gap().id)
+    expect(versions).toHaveLength(1)
+    expect(versions[0]?.note).toBeNull()
+  })
+
+  it('doublon de contenu : ni archive ni note ; la création ignore la note', async () => {
+    const racine = await nouvelleRacine()
+    const horloge = new HorlogeFixe('2026-11-29T10:00:00.000Z')
+    const depot = new DepotFichiers(racine, horloge)
+    await depot.ecrire(gap('A'), 'a.durand', NOTE)
+    expect((await readdir(dossierHistorique(racine)).catch(() => [])).filter((n) => !n.startsWith('_'))).toEqual([])
+    for (const note of [undefined, undefined, NOTE]) {
+      horloge.avancer()
+      await depot.ecrire(gap('B'), 'a.durand', note)
+    }
+    expect((await readdir(dossierHistorique(racine))).filter((n) => n.endsWith('.note.yaml'))).toEqual([])
+    expect((await depot.versions(gap().id)).map((v) => v.note)).toEqual([null, null])
+  })
+
+  it('une version hors application n\'a jamais de note', async () => {
+    const racine = await nouvelleRacine()
+    const depot = new DepotFichiers(racine, new HorlogeFixe('2026-11-29T10:00:00.000Z'))
+    await depot.ecrire(gap('A'), 'a.durand')
+    await writeFile(join(racine, 'gaps', 'G-03.md'), serialiser(gap('Modifié à la main')))
+    await depot.enregistrerModificationExterne(gap().id)
+    await depot.ecrire(gap('B'), 'a.durand', NOTE)
+    const versions = await depot.versions(gap().id)
+    expect(versions.some((v) => v.horsApplication)).toBe(true)
+    expect(versions.filter((v) => v.horsApplication).every((v) => v.note === null)).toBe(true)
+  })
+
+  it('un compagnon posé en lien symbolique avant l\'écriture n\'est ni suivi ni remplacé', async () => {
+    const racine = await nouvelleRacine()
+    const depot = new DepotFichiers(racine, new HorlogeFixe('2026-11-29T10:00:00.000Z'))
+    await depot.ecrire(gap('A'), 'a.durand')
+    const dehors = join(racine, 'dehors.yaml')
+    await writeFile(dehors, 'intact\n')
+    await mkdir(dossierHistorique(racine), { recursive: true })
+    await symlink(dehors, join(dossierHistorique(racine), '2026-11-29T10-00-00.000Z-a.durand.note.yaml'))
+    await depot.ecrire(gap('B'), 'a.durand', NOTE)
+    expect(await readFile(dehors, 'utf8')).toBe('intact\n')
+    expect((await depot.versions(gap().id))[0]?.note).toBeNull()
   })
 })

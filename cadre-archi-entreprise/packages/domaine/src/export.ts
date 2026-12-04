@@ -120,7 +120,8 @@ export const construireManifeste = (entree: {
     objets,
     totalObjets: Object.values(objets).reduce((s, n) => s + n, 0),
     pieces: sous(chemins, 'documents'),
-    versionsHistorique: sous(chemins, '_historique'),
+    // Les compagnons de notes (`<version>.note.yaml`) accompagnent une version : ils ne sont pas des versions (UX-E04-F03).
+    versionsHistorique: chemins.filter((c) => c.startsWith('_historique/') && !c.endsWith('.note.yaml')).length,
     ignores: entree.ignores,
     fichiers,
   }
