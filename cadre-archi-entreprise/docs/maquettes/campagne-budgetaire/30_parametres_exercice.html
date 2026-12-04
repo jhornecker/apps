@@ -1,0 +1,103 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Maquette 30 · Paramètres de l'exercice</title><style>
+:root{--fond:#f4f6fa;--texte:#1d2433;--texte2:#5b6475;--accent:#2f5bea;--bordure:#dfe3eb;--ecart:#c93c3c;--conforme:#1f9d55;--attente:#e08a00;--doux:#eef1fb}
+*{box-sizing:border-box}body{margin:0;padding:1.5rem 2rem 2.5rem;background:var(--fond);color:var(--texte);font:15px/1.45 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;width:1600px}
+.page{display:grid;gap:1.1rem}
+h1{font-size:1.45rem;margin:0}.intro{color:var(--texte2);margin:.2rem 0 0;font-size:.92rem;max-width:70rem}
+.tete{display:flex;align-items:flex-end;gap:1rem}.tete .droite{margin-left:auto;display:flex;gap:.5rem;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:.3rem;padding:.12rem .6rem;border-radius:99px;font-size:.78rem;font-weight:600;background:#eceff4;color:var(--texte2)}
+.pill.att{background:#fdf0d8;color:#8a5600}.pill.ok{background:#dcf3e5;color:#176f3d}.pill.ko{background:#fbe1e1;color:#9e2a2a}.pill.bleu{background:#e3eafd;color:#2a45b0}
+.btn{border:1px solid var(--bordure);background:#fff;border-radius:8px;padding:.4rem .8rem;font-weight:600;font-size:.85rem}.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:.76rem;background:#eceff4;padding:.05rem .4rem;border-radius:5px}
+.onglets{display:flex;gap:1.6rem;border-bottom:1px solid var(--bordure);color:var(--texte2)}.onglets span{padding:.55rem 0}.onglets .on{color:var(--texte);font-weight:700;border-bottom:3px solid var(--accent)}
+.carte{background:#fff;border:1px solid var(--bordure);border-radius:12px;box-shadow:0 1px 2px rgb(16 24 40/6%)}
+.carte>header{padding:.85rem 1.2rem;border-bottom:1px solid var(--bordure);font-weight:700;display:flex;gap:1rem;align-items:center}
+.carte>header small{font-weight:500;color:var(--texte2)}.carte>header .d{margin-left:auto}
+.corps{padding:1.1rem 1.2rem}
+.k{font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);display:block;margin-bottom:.3rem}
+.cartouche{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.cartouche>div{padding:1rem 1.2rem;border-left:1px solid var(--bordure)}.cartouche>div:first-child{border-left:0}
+.big{font-size:1.7rem;font-weight:700;line-height:1.1}.big small{font-size:.9rem;color:var(--texte2);font-weight:500}.big.rouge{color:var(--ecart)}
+.sub{color:var(--texte2);font-size:.82rem;margin-top:.3rem}
+.deuxcol{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th{text-align:left;font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--texte2);font-weight:700;padding:.55rem .7rem;border-bottom:1px solid var(--bordure);background:#f8f9fc}
+td{padding:.55rem .7rem;border-bottom:1px solid #edf0f5}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}tr.tot td{font-weight:700;background:#f8f9fc}tr.sec td{color:var(--texte2);font-size:.84rem}
+.champ{display:inline-block;min-width:5.5rem;text-align:right;border:1px solid var(--bordure);border-radius:7px;padding:.25rem .55rem;background:#fff;font-variant-numeric:tabular-nums}
+.champ.l{text-align:left;min-width:16rem}.sel{display:inline-flex;gap:.3rem;border:1px solid var(--bordure);border-radius:7px;padding:.22rem .5rem;background:#fff}.sel:after{content:"▾";color:var(--texte2)}
+.lignes{display:grid;grid-template-columns:1fr auto;gap:.55rem 1rem;align-items:center;font-size:.92rem}.lignes .u{color:var(--texte2);font-size:.8rem}
+.calc{background:#f8f9fc;border-radius:10px;padding:.8rem 1rem;display:grid;grid-template-columns:1fr auto;gap:.35rem 1rem;font-size:.92rem;font-variant-numeric:tabular-nums}.calc .eg{border-top:1px solid var(--bordure);padding-top:.4rem;font-weight:700}.calc span:nth-child(even){text-align:right}
+.note{color:var(--texte2);font-size:.82rem}.alerte{display:flex;gap:.6rem;padding:.6rem .8rem;border-radius:10px;background:#fdf0d8;border:1px solid #f1d39a;color:#6b4300;font-size:.86rem}
+.bulle{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.4rem;vertical-align:middle}
+.mode{display:inline-flex;border:1px solid var(--bordure);border-radius:8px;overflow:hidden;font-size:.82rem;font-weight:600}.mode span{padding:.3rem .7rem;background:#fff;color:var(--texte2)}.mode .on{background:var(--accent);color:#fff}
+.q{border:2px dashed #e0a43a;border-radius:10px;padding:.7rem .9rem;background:#fffaf0;font-size:.86rem;color:#6b4300}.q b{color:#8a5600}
+.barre{display:flex;height:.7rem;border-radius:99px;overflow:hidden;background:var(--doux)}.barre i{display:block;height:100%}
+</style></head><body><div class="page">
+<div class="tete"><div><h1>Budget 2027 <span class="pill att">campagne en cours</span></h1>
+<p class="intro">Le cadre de l'exercice : ce que l'on a, ce qui est déjà pris, ce qui reste pour les nouvelles demandes, et la capacité interne pour les réaliser. Exercice fiscal de janvier à décembre.</p></div>
+<div class="droite"><span class="mode"><span>Consultation</span><span class="on">Édition</span></span><button class="btn">Prendre un snapshot</button></div></div>
+<div class="onglets"><span>Exercice</span><span class="on">Paramètres</span><span>Arbitrage</span><span>Snapshots</span><span>Historique</span></div>
+
+<section class="carte cartouche">
+<div><span class="k">Enveloppe globale</span><div class="big">7,2 <small>M€</small></div><div class="sub">votée pour 2027</div></div>
+<div><span class="k">Charges fixes</span><div class="big">4,1 <small>M€</small></div><div class="sub">structure 1,5 · run existant 2,6</div></div>
+<div><span class="k">Reliquats engagés</span><div class="big">895 <small>K€</small></div><div class="sub">part 2027 des initiatives engagées en 2026</div></div>
+<div style="background:var(--doux)"><span class="k">Disponible nouvelles demandes</span><div class="big" style="color:var(--accent)">2,21 <small>M€</small></div><div class="sub">enveloppe − charges fixes − reliquats</div></div>
+<div><span class="k">Capacité interne</span><div class="big">22 <small>ETP</small></div><div class="sub">4 400 j/h à 200 j par ETP</div></div>
+</section>
+
+<div class="deuxcol">
+<section class="carte"><header>Enveloppe et charges fixes <small>en K€</small></header><div class="corps" style="display:grid;gap:1rem">
+<div class="lignes">
+<span>Enveloppe globale</span><span class="champ">7 200</span>
+<span>Frais de structure <span class="u">· salaires du socle, outillage, locaux</span></span><span class="champ">1 500</span>
+<span>Run existant <span class="u">· dont 310 K€ de run induit par les projets 2026</span></span><span class="champ">2 600</span>
+<span>Reliquats engagés <span class="u">· calculé, 6 initiatives</span></span><span class="champ" style="background:#f8f9fc;border-style:dashed">895</span>
+</div>
+<div class="calc"><span>Enveloppe globale</span><span>7 200</span><span>− frais de structure</span><span>1 500</span><span>− run existant</span><span>2 600</span><span>− reliquats engagés</span><span>895</span><span class="eg">Disponible pour les nouvelles demandes</span><span class="eg">2 205</span></div>
+<p class="note" style="margin:0">Le run existant se saisit en global ou par portefeuille (tableau ci-contre). Les reliquats viennent des initiatives engagées : on ne les saisit pas.</p>
+</div></section>
+
+<section class="carte"><header>Enveloppes par portefeuille <small>optionnelles, en K€</small></header>
+<table><thead><tr><th>Portefeuille</th><th class="n">Enveloppe</th><th class="n">Run existant</th><th class="n">Demandé</th><th style="width:28%">Consommation</th></tr></thead><tbody>
+<tr><td><span class="bulle" style="background:#2f5bea"></span>Digital</td><td class="n"><span class="champ">900</span></td><td class="n">1 100</td><td class="n">1 180</td><td><div class="barre"><i style="width:100%;background:var(--ecart)"></i></div><span class="note" style="color:var(--ecart)">+280 au-delà</span></td></tr>
+<tr><td><span class="bulle" style="background:#7a4fd6"></span>Finance</td><td class="n"><span class="champ">400</span></td><td class="n">620</td><td class="n">350</td><td><div class="barre"><i style="width:88%;background:var(--conforme)"></i></div><span class="note">88 %</span></td></tr>
+<tr><td><span class="bulle" style="background:#0f9aa8"></span>Data</td><td class="n"><span class="champ">600</span></td><td class="n">480</td><td class="n">590</td><td><div class="barre"><i style="width:98%;background:var(--attente)"></i></div><span class="note">98 %</span></td></tr>
+<tr><td><span class="bulle" style="background:#8a93a6"></span>Socle</td><td class="n"><span class="champ" style="color:var(--texte2)">—</span></td><td class="n">400</td><td class="n">240</td><td><div class="barre"><i style="width:79%;background:#8a93a6"></i></div><span class="note">79 % de la réserve</span></td></tr>
+<tr class="tot"><td>Total des enveloppes</td><td class="n">1 900</td><td class="n">2 600</td><td class="n">2 360</td><td></td></tr>
+<tr class="sec"><td>Réserve non affectée</td><td class="n">305</td><td colspan="3">disponible 2 205 − enveloppes 1 900 · Socle, sans enveloppe, y puise</td></tr>
+</tbody></table></section>
+</div>
+
+<section class="carte"><header>Capacité interne <small>en ETP, par portefeuille, sans compensation entre portefeuilles</small><span class="d note">TJ moyen interne global <span class="champ" style="min-width:4rem">700</span> € · jours productifs par ETP et par an <span class="champ" style="min-width:3.5rem">200</span></span></header>
+<table><thead><tr><th>Portefeuille</th><th class="n">TJ</th><th class="n">ETP</th><th class="n">Capacité j/h par an</th><th class="n">par trimestre</th><th class="n">Équivalent K€</th></tr></thead><tbody>
+<tr><td>Digital</td><td class="n"><span class="champ" style="min-width:4rem;color:var(--texte2)">700</span></td><td class="n"><span class="champ" style="min-width:4rem">9</span></td><td class="n">1 800</td><td class="n">450</td><td class="n">1 260</td></tr>
+<tr><td>Finance</td><td class="n"><span class="champ" style="min-width:4rem">650</span></td><td class="n"><span class="champ" style="min-width:4rem">4</span></td><td class="n">800</td><td class="n">200</td><td class="n">520</td></tr>
+<tr><td>Data</td><td class="n"><span class="champ" style="min-width:4rem">750</span></td><td class="n"><span class="champ" style="min-width:4rem">6</span></td><td class="n">1 200</td><td class="n">300</td><td class="n">900</td></tr>
+<tr><td>Socle</td><td class="n"><span class="champ" style="min-width:4rem;color:var(--texte2)">700</span></td><td class="n"><span class="champ" style="min-width:4rem">3</span></td><td class="n">600</td><td class="n">150</td><td class="n">420</td></tr>
+<tr class="tot"><td>Total</td><td></td><td class="n">22</td><td class="n">4 400</td><td class="n">1 100</td><td class="n">3 100</td></tr>
+</tbody></table>
+<div class="corps note" style="padding-top:.6rem">TJ en gris : valeur globale reprise (champ vide). Le TJ couvre salariés et régie confondus. La capacité ne sert qu'à l'interne ; l'externe ne consomme que son accompagnement.</div></section>
+
+<div class="deuxcol">
+<section class="carte"><header>Fonctions transverses <small>imputées en structure : de la charge, aucun € ajouté aux initiatives · charge = % × build demandé (2 360 K€) ÷ TJ ÷ 200 j</small><span class="d"><button class="btn">+ Fonction</button></span></header>
+<table><thead><tr><th>Fonction</th><th class="n">% du build</th><th class="n">Pool ETP</th><th class="n">Charge des demandes</th><th>Active</th></tr></thead><tbody>
+<tr><td>Architecture</td><td class="n"><span class="champ" style="min-width:3.5rem">5</span></td><td class="n"><span class="champ" style="min-width:3.5rem">2</span></td><td class="n">0,84 ETP</td><td><span class="pill ok">oui</span></td></tr>
+<tr><td>Sécurité</td><td class="n"><span class="champ" style="min-width:3.5rem">3</span></td><td class="n"><span class="champ" style="min-width:3.5rem">1</span></td><td class="n">0,51 ETP</td><td><span class="pill ok">oui</span></td></tr>
+<tr><td>DevOps</td><td class="n"><span class="champ" style="min-width:3.5rem">5</span></td><td class="n"><span class="champ" style="min-width:3.5rem">0,5</span></td><td class="n">0,84 ETP</td><td><span class="pill ko">dépasse</span></td></tr>
+<tr><td>Production</td><td class="n"><span class="champ" style="min-width:3.5rem">5</span></td><td class="n"><span class="champ" style="min-width:3.5rem">2</span></td><td class="n">0,84 ETP</td><td><span class="pill ok">oui</span></td></tr>
+<tr><td>Data</td><td class="n"><span class="champ" style="min-width:3.5rem">3</span></td><td class="n"><span class="champ" style="min-width:3.5rem">1</span></td><td class="n">0,51 ETP</td><td><span class="pill ok">oui</span></td></tr>
+<tr><td>PMO</td><td class="n"><span class="champ" style="min-width:3.5rem">2</span></td><td class="n"><span class="champ" style="min-width:3.5rem">1</span></td><td class="n">0,34 ETP</td><td><span class="pill ok">oui</span></td></tr>
+<tr class="tot"><td>Total</td><td class="n">23 %</td><td class="n">7,5</td><td class="n">3,88 ETP</td><td></td></tr>
+</tbody></table></section>
+
+<section class="carte"><header>Lissage et accompagnement</header><div class="corps" style="display:grid;gap:1rem">
+<div class="lignes">
+<span>Accompagnement de l'externe <span class="u">· part des montants externes qui consomme de la capacité interne</span></span><span><span class="champ" style="min-width:3.5rem">15</span> %</span>
+<span>Plafond de montée en charge <span class="u">· hausse maximale de la charge d'un portefeuille d'un trimestre à l'autre</span></span><span><span class="champ" style="min-width:3.5rem">20</span> %</span>
+<span>Coût d'intégration d'un ETP <span class="u">· jours perdus à chaque arrivée</span></span><span><span class="champ" style="min-width:3.5rem">20</span> j</span>
+</div>
+<div class="alerte">⚠ Les enveloppes Digital + Finance + Data (1 900 K€) restent sous le disponible. Si leur somme le dépassait, une alerte s'afficherait ici, sans rien bloquer.</div>
+<div class="q"><b>À valider</b> · Une révision d'enveloppe en cours d'exercice (transfert entre portefeuilles) se saisit-elle directement ici, tracée dans l'historique et actée par un snapshot, ou faut-il un écran dédié aux transferts ?</div>
+</div></section>
+</div>
+<p class="note">Modifiable en mode Édition seulement ; chaque révision est tracée dans l'historique de l'exercice (avant → après). En Consultation, les champs deviennent du texte.</p>
+</div></body></html>
