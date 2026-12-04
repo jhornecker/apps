@@ -110,6 +110,17 @@ describe('definirParametresExercice', () => {
     expect((await lire(m, 'EXE-2027'))?.tjInterne).toBe(700)
   })
 
+  it('valide l’entrée avant de charger l’exercice : validation, jamais objet_introuvable', async () => {
+    const { deps } = avecBudget()
+    const absent = 'EXE-2099' as ExerciceId
+    const attendu = (chemin: string) => ({ ok: false, erreur: { code: 'validation', chemin, detail: 'valeur_invalide' } })
+    expect(await definirParametresExercice(deps)({ id: absent, tjInterne: 0 })).toEqual(attendu('tjInterne'))
+    expect(await definirParametresPortefeuilleExercice(deps)({ id: absent, portefeuille: 'digital', enveloppe: -1 })).toEqual(attendu('enveloppe'))
+    expect(await definirFonctionTransverse(deps)({ id: absent, code: 'pmo', pourcentage: 101 })).toEqual(attendu('pourcentage'))
+    // Entrée valide sur un exercice absent : introuvable.
+    expect(await definirParametresExercice(deps)({ id: absent, enveloppe: 1 })).toEqual({ ok: false, erreur: { code: 'objet_introuvable', id: 'EXE-2099' } })
+  })
+
   it('l’historique de l’objet trace chaque saisie (transfert d’enveloppe compris)', async () => {
     const { m, deps } = avecBudget()
     await m.poser(objets.exercice())

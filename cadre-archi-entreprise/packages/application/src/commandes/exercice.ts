@@ -72,18 +72,21 @@ const invalide = (erreur: z.ZodError): ErreurCommande => validation(erreur.issue
 
 /** Garde commune : rôle, extension active, exercice ouvert, concurrence optimiste, écriture sous verrou. */
 const modifierExercice = (
-  deps: DepsExercice, action: Action, id: string, empreinte: string | undefined, transformer: (e: Exercice) => Promise<Result<Exercice, ErreurCommande>> | Result<Exercice, ErreurCommande>,
+  deps: DepsExercice, action: Action, id: string, lu: z.ZodSafeParseResult<{ readonly empreinte?: string | undefined }>, transformer: (e: Exercice) => Promise<Result<Exercice, ErreurCommande>> | Result<Exercice, ErreurCommande>,
 ): Promise<Result<Exercice, ErreurCommande>> | Result<never, ErreurCommande> => {
   const acces = autoriser(deps, action, id)
   if (!acces.ok) return acces
   const active = exigerBudget(deps)
   if (!active.ok) return active
+  // Entrée invalide : `validation`, avant tout chargement (jamais `objet_introuvable` pour une entrée mal formée).
+  if (!lu.success) return err(invalide(lu.error))
+  const empreinte = lu.data.empreinte
   return enEcriture(async () => {
-    const lu = await charger(deps.depot, id, 'exercice')
-    if (!lu.ok) return lu
-    if (lu.valeur.statut === 'clos') return err({ code: 'etat_incompatible', id: lu.valeur.id, statut: lu.valeur.statut })
-    if (empreinte !== undefined && empreinte !== empreinteObjet(lu.valeur)) return err({ code: 'conflit_modification', id: lu.valeur.id })
-    const modifie = await transformer(lu.valeur)
+    const charge = await charger(deps.depot, id, 'exercice')
+    if (!charge.ok) return charge
+    if (charge.valeur.statut === 'clos') return err({ code: 'etat_incompatible', id: charge.valeur.id, statut: charge.valeur.statut })
+    if (empreinte !== undefined && empreinte !== empreinteObjet(charge.valeur)) return err({ code: 'conflit_modification', id: charge.valeur.id })
+    const modifie = await transformer(charge.valeur)
     if (!modifie.ok) return modifie
     const prepare = await preparer(deps, modifie.valeur, acces.valeur.id)
     if (!prepare.ok) return prepare
@@ -124,8 +127,8 @@ export const definirParametresExercice =
   (deps: DepsExercice) =>
   async (entree: EntreeParametresExercice): Promise<Result<Exercice, ErreurCommande>> => {
     const lu = EntreeParametres.safeParse(entree)
-    return modifierExercice(deps, 'definirParametresExercice', String(entree.id), lu.success ? lu.data.empreinte : undefined, (e) => {
-      if (!lu.success) return err(invalide(lu.error))
+    return modifierExercice(deps, 'definirParametresExercice', String(entree.id), lu, (e) => {
+      if (!lu.success) return err(invalide(lu.error)) // déjà écarté avant le chargement ; resserre le type
       return ok({ ...e, ...champsSaisis(lu.data) })
     })
   }
@@ -135,8 +138,8 @@ export const definirParametresPortefeuilleExercice =
   (deps: DepsExercice) =>
   async (entree: EntreeParametresPortefeuilleExercice): Promise<Result<Exercice, ErreurCommande>> => {
     const lu = EntreePortefeuille.safeParse(entree)
-    return modifierExercice(deps, 'definirParametresPortefeuilleExercice', String(entree.id), lu.success ? lu.data.empreinte : undefined, async (e) => {
-      if (!lu.success) return err(invalide(lu.error))
+    return modifierExercice(deps, 'definirParametresPortefeuilleExercice', String(entree.id), lu, async (e) => {
+      if (!lu.success) return err(invalide(lu.error)) // idem
       const portefeuille = lu.data.portefeuille
       const champs = champsSaisis(lu.data, 'portefeuille')
       if (deps.portefeuilles !== undefined) {
@@ -154,8 +157,8 @@ export const definirFonctionTransverse =
   (deps: DepsExercice) =>
   async (entree: EntreeFonctionTransverse): Promise<Result<Exercice, ErreurCommande>> => {
     const lu = EntreeTransverse.safeParse(entree)
-    return modifierExercice(deps, 'definirFonctionTransverse', String(entree.id), lu.success ? lu.data.empreinte : undefined, (e) => {
-      if (!lu.success) return err(invalide(lu.error))
+    return modifierExercice(deps, 'definirFonctionTransverse', String(entree.id), lu, (e) => {
+      if (!lu.success) return err(invalide(lu.error)) // idem
       const code = lu.data.code
       const champs = lu.data
       const existante = e.transverses.find((t) => t.code === code)
