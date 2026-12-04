@@ -17,6 +17,7 @@ export const CHAMPS_MODIFIABLES = {
   capacite: ['titre', 'responsableMetier', 'maturiteActuelle', 'maturiteCible', 'criticite', 'tags', 'corps'],
   nc: ['titre', 'gravite', 'source', 'responsable', 'echeance', 'tags', 'corps'],
   scenario: ['titre', 'tags', 'corps'],
+  exercice: ['titre', 'tags', 'corps'],
   instance: ['titre', 'typeInstance', 'organe', 'portefeuille', 'date', 'dureeMin', 'membres', 'tags', 'corps'],
   // Commandes dédiées (`modifierRegle`, `mettreAJourApplication`) ; listés ici pour que le formulaire ait une seule source.
   regle: ['titre', 'niveau', 'force', 'verification', 'critere', 'applicabilite', 'source', 'corps'],
@@ -37,6 +38,7 @@ export const STATUTS_MODIFIABLES = {
   nc: ['ouverte', 'en_remediation'],
   instance: ['planifiee', 'ordre_du_jour_valide'],
   scenario: ['brouillon', 'soumis'],
+  exercice: ['ouvert'],
   regle: ['brouillon', 'active'],
   application: ['actuelle', 'cible', 'a_decommissionner', 'decommissionnee'],
 } as const satisfies Record<TypeObjet, readonly string[]>

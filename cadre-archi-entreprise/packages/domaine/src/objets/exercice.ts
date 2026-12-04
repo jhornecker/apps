@@ -1,0 +1,82 @@
+import { z } from 'zod'
+import { ExerciceId } from '../id.ts'
+import { CodeParametre } from '../codes.ts'
+import { AnneeExercice, DebutExercice, Etp, MontantEuros, Pourcentage, Tj } from '../budget.ts'
+import { champsCommuns } from './commun.ts'
+
+/** Cycle : ouvert → clos. `clos` n'est posé que par la clôture de l'exercice (UX-E04-F10). */
+export const StatutExercice = z.enum(['ouvert', 'clos'])
+export type StatutExercice = z.infer<typeof StatutExercice>
+
+/** Une ligne par portefeuille du paramétrage ; tout champ nul = « non saisi ». */
+export const ParametresPortefeuilleExercice = z.strictObject({
+  portefeuille: CodeParametre,
+  /** Nul : le portefeuille puise dans la réserve. */
+  enveloppe: MontantEuros.nullable().default(null),
+  /** Répartition indicative du run existant. */
+  runExistant: MontantEuros.nullable().default(null),
+  /** Nul : TJ global. */
+  tj: Tj.nullable().default(null),
+  /** Capacité interne, en ETP (extension Capacité pour l'affichage). */
+  capaciteEtp: Etp.nullable().default(null),
+})
+export type ParametresPortefeuilleExercice = z.infer<typeof ParametresPortefeuilleExercice>
+
+/** Fonction transverse (pool) : % du build et capacité en ETP. Libellé nul : celui du code dans les fichiers de langue. */
+export const FonctionTransverse = z.strictObject({
+  code: CodeParametre,
+  libelle: z.string().trim().min(1).max(120).nullable().default(null),
+  pourcentage: Pourcentage,
+  capaciteEtp: Etp.nullable().default(null),
+  /** Désactivée, jamais supprimée. */
+  active: z.boolean().default(true),
+})
+export type FonctionTransverse = z.infer<typeof FonctionTransverse>
+
+/** Fonctions transverses d'un nouvel exercice ; libellés dans `locales/fr` (`budget.transverse.<code>`). */
+export const FONCTIONS_TRANSVERSES_PAR_DEFAUT = [
+  { code: 'architecture', pourcentage: 5 },
+  { code: 'securite', pourcentage: 3 },
+  { code: 'devops', pourcentage: 5 },
+  { code: 'production', pourcentage: 5 },
+  { code: 'data', pourcentage: 3 },
+  { code: 'pmo', pourcentage: 2 },
+] as const
+
+const defautsTransverses = (): FonctionTransverse[] =>
+  FONCTIONS_TRANSVERSES_PAR_DEFAUT.map((f) => ({ code: f.code, libelle: null, pourcentage: f.pourcentage, capaciteEtp: null, active: true }))
+
+const doublons = (codes: readonly string[]): boolean => new Set(codes).size !== codes.length
+
+/** Un exercice budgétaire : le cadre de la campagne (enveloppes, charges fixes, TJ, capacités, transverses, lissage). Montants en euros. */
+export const Exercice = z
+  .strictObject({
+    id: ExerciceId,
+    type: z.literal('exercice'),
+    statut: StatutExercice,
+    /** Année de début ; égale à celle de l'ID (RG-EXE-00). */
+    annee: AnneeExercice,
+    debutMois: DebutExercice.default(1),
+    // Enveloppes et charges fixes
+    /** Nulle : fixée avant ou après la collecte, le disponible est alors indéfini. */
+    enveloppe: MontantEuros.nullable().default(null),
+    fraisStructure: MontantEuros.nullable().default(null),
+    /** Dont run induit de N-1 (rempli par F10). */
+    runExistant: MontantEuros.nullable().default(null),
+    // TJ et capacités
+    tjInterne: Tj.default(700),
+    joursProductifsEtpAn: z.number().int().min(1).max(366).default(200),
+    // Accompagnement et lissage ; nom distinct de `accompagnementPct` (L5-E01, « faire faire »)
+    accompagnementExternePct: Pourcentage.default(15),
+    plafondMonteeChargePct: Pourcentage.default(20),
+    coutIntegrationEtpJours: z.number().int().min(0).max(365).default(20),
+    portefeuilles: z.array(ParametresPortefeuilleExercice).max(100).default([]),
+    transverses: z.array(FonctionTransverse).max(30).default(defautsTransverses),
+    ...champsCommuns,
+  })
+  .superRefine((e, ctx) => {
+    if (doublons(e.portefeuilles.map((p) => p.portefeuille))) ctx.addIssue({ code: 'custom', path: ['portefeuilles'], message: 'code_en_double' })
+    if (doublons(e.transverses.map((t) => t.code))) ctx.addIssue({ code: 'custom', path: ['transverses'], message: 'code_en_double' })
+    if (e.id !== `EXE-${String(e.annee).padStart(4, '0')}`) ctx.addIssue({ code: 'custom', path: ['annee'], message: 'annee_incoherente' })
+  })
+export type Exercice = z.infer<typeof Exercice>

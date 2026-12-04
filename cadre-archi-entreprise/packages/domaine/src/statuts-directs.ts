@@ -20,6 +20,8 @@ const INTERDITS_DIRECTS: Readonly<Record<TypeObjet, readonly string[] | 'tous'>>
   instance: 'tous',
   // `elu` ne se pose que par l'acceptation d'une décision de planification.
   scenario: ['elu'],
+  // `clos` ne se pose que par la clôture de l'exercice (UX-E04-F10).
+  exercice: 'tous',
 }
 
 /** Statuts atteignables directement depuis `statut` (le domaine valide ensuite la transition et la cohérence). */

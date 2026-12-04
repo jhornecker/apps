@@ -39,7 +39,7 @@ const SPEC: ReadonlyArray<readonly [TypeObjet, string, TypeObjet]> = [
 ]
 
 const ID_PAR_TYPE: Record<TypeObjet, string> = {
-  regle: 'REG-SAAS-02', enjeu: 'ENJ-02', capacite: 'CAP-05', gap: 'G-03', application: 'APP-030', initiative: 'INI-009', decision: 'ADR-034', instance: 'REV-2026-12', nc: 'NC-014', scenario: 'SCN-DIG-B',
+  regle: 'REG-SAAS-02', enjeu: 'ENJ-02', capacite: 'CAP-05', gap: 'G-03', application: 'APP-030', initiative: 'INI-009', decision: 'ADR-034', instance: 'REV-2026-12', nc: 'NC-014', scenario: 'SCN-DIG-B', exercice: 'EXE-2027',
 }
 
 /** Attributs minimaux valides de chaque type de lien. */

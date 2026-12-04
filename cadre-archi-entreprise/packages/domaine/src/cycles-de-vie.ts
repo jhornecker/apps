@@ -12,6 +12,7 @@ import { StatutNc } from './objets/nc.ts'
 import { StatutRegle } from './objets/regle.ts'
 import { StatutInstance } from './objets/instance.ts'
 import { StatutScenario } from './objets/scenario.ts'
+import { StatutExercice } from './objets/exercice.ts'
 
 type Statut<T extends TypeObjet> = z.infer<(typeof SCHEMA_STATUT)[T]>
 
@@ -26,6 +27,7 @@ const SCHEMA_STATUT = {
   instance: StatutInstance,
   nc: StatutNc,
   scenario: StatutScenario,
+  exercice: StatutExercice,
 } as const satisfies Record<TypeObjet, z.ZodType>
 
 export type StatutDe<T extends TypeObjet> = Statut<T>
@@ -87,6 +89,10 @@ export const TRANSITIONS = {
     ordre_du_jour_valide: ['tenue', 'planifiee'],
     tenue: ['close'],
     close: [],
+  },
+  exercice: {
+    ouvert: ['clos'],
+    clos: [],
   },
   scenario: {
     brouillon: ['soumis', 'archive'],

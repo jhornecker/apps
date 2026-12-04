@@ -96,6 +96,7 @@ export const assainirChampsJournal = (champs: Readonly<Record<string, unknown>>)
 const PREFIXES_ROUTES: Readonly<Record<Extension, readonly string[]>> = {
   capacite: ['/capacite', '/capacitaire'],
   architecture: ['/matrice-gaps', '/carte-capacites'],
+  budget: ['/budget'],
 }
 const COMMANDES_EXTENSION: Readonly<Record<Extension, readonly string[]>> = {
   capacite: [
@@ -103,13 +104,14 @@ const COMMANDES_EXTENSION: Readonly<Record<Extension, readonly string[]>> = {
     'definirSurchargeTransverse', 'retirerSurchargeTransverse', 'exporterCapacite', 'previsualiserImportCapacite', 'appliquerImportCapacite',
   ],
   architecture: ['ouvrirNc', 'accepterNcParDerogation', 'rattacherNcAGap', 'leverNc', 'creerRegle', 'modifierRegle', 'creerGap', 'creerEnjeu', 'creerCapacite', 'supprimerCapacite', 'rattacherCapacite'],
+  budget: ['creerExercice', 'definirParametresExercice', 'definirParametresPortefeuilleExercice', 'definirFonctionTransverse'],
 }
 /** Usages de l'assistant propres à une extension. */
-export const USAGES_EXTENSION: Readonly<Record<Extension, readonly string[]>> = { capacite: ['rediger_lissage'], architecture: [] }
+export const USAGES_EXTENSION: Readonly<Record<Extension, readonly string[]>> = { capacite: ['rediger_lissage'], architecture: [], budget: [] }
 
 /** Extension à laquelle appartient une route (motif Fastify, par exemple `/capacite/:scenario` ou `/commandes/leverNc`), ou `undefined` pour le cœur. */
 export const extensionDeRoute = (route: string): Extension | undefined => {
-  for (const extension of ['capacite', 'architecture'] as const) {
+  for (const extension of ['capacite', 'architecture', 'budget'] as const) {
     if (PREFIXES_ROUTES[extension].some((p) => route === p || route.startsWith(`${p}/`))) return extension
     const commande = /^\/commandes\/([A-Za-z0-9]+)$/.exec(route)?.[1]
     if (commande !== undefined && COMMANDES_EXTENSION[extension].includes(commande)) return extension
@@ -126,7 +128,7 @@ export const mesureVisible = (e: EvenementObservabilite, extensions: readonly Ex
     case 'erreur':
       return actif(e.route === undefined ? undefined : extensionDeRoute(e.route))
     case 'ia':
-      return (['capacite', 'architecture'] as const).every((x) => extensions.includes(x) || !USAGES_EXTENSION[x].includes(e.usage))
+      return (['capacite', 'architecture', 'budget'] as const).every((x) => extensions.includes(x) || !USAGES_EXTENSION[x].includes(e.usage))
     case 'rendu':
     case 'index':
       return true

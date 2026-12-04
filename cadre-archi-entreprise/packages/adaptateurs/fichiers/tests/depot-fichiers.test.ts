@@ -42,6 +42,51 @@ describe('format', () => {
     expect(serialiser(Objet.parse(EXEMPLES.decision))).toBe(texte)
   })
 
+  it('exercice : clés snake_case dans l\'ordre du schéma, aller-retour sans perte', () => {
+    const e = Objet.parse({ ...EXEMPLES.exercice, debutMois: 4, portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, capaciteEtp: 12.5 }] })
+    const texte = serialiser(e)
+    const cles = [...texte.matchAll(/^([a-z_]+):/gm)].map((m) => m[1])
+    expect(cles.indexOf('debut_mois')).toBeLessThan(cles.indexOf('frais_structure'))
+    expect(cles.indexOf('frais_structure')).toBeLessThan(cles.indexOf('run_existant'))
+    expect(cles.indexOf('tj_interne')).toBeLessThan(cles.indexOf('jours_productifs_etp_an'))
+    expect(cles.indexOf('accompagnement_externe_pct')).toBeLessThan(cles.indexOf('plafond_montee_charge_pct'))
+    expect(texte).toContain('capacite_etp: 12.5')
+    expect(texte).not.toMatch(/debutMois|fraisStructure|tjInterne/)
+    expect(analyser(texte)).toEqual({ ok: true, valeur: e })
+  })
+
+  it('initiative sans clé budget : aucune clé budget écrite, relue identique', () => {
+    const o = Objet.parse(EXEMPLES.initiative)
+    const texte = serialiser(o)
+    expect(texte).not.toMatch(/^(sous_enveloppes|cout_total_alloue|run|demarrage|etalement|statut_budget|transverses_pct):/m)
+    expect(analyser(texte)).toEqual({ ok: true, valeur: o })
+  })
+
+  it('initiative avec clés budget : écrites en snake_case, codes de transverses conservés, aller-retour sans perte', () => {
+    const o = Objet.parse({
+      ...EXEMPLES.initiative,
+      sousEnveloppes: [{ libelle: null, montant: 415_000, nature: 'capex', source: 'interne' }, { libelle: 'Forfait', montant: 30_000, nature: 'opex', source: 'externe' }],
+      coutTotalAlloue: 400_000,
+      run: { annuel: 20_000, debut: 'demarrage', nature: 'licences' },
+      demarrage: '2027-T2',
+      etalement: { exercice: 'EXE-2027', build: 200_000 },
+      statutBudget: 'qualifiee',
+      transversesPct: { architecture: 4, securite_donnees: 2 },
+    })
+    const texte = serialiser(o)
+    for (const cle of ['sous_enveloppes', 'cout_total_alloue', 'run', 'demarrage', 'etalement', 'statut_budget', 'transverses_pct']) expect(texte).toMatch(new RegExp(`^${cle}:`, 'm'))
+    expect(texte).toContain('securite_donnees: 2')
+    expect(analyser(texte)).toEqual({ ok: true, valeur: o })
+  })
+
+  it('initiative dont seules certaines clés budget sont vides : les vides sont omises', () => {
+    const o = Objet.parse({ ...EXEMPLES.initiative, demarrage: '2027-T3' })
+    const texte = serialiser(o)
+    expect(texte).toMatch(/^demarrage: 2027-T3$/m)
+    expect(texte).not.toMatch(/^(sous_enveloppes|cout_total_alloue|run|etalement|statut_budget|transverses_pct):/m)
+    expect(analyser(texte)).toEqual({ ok: true, valeur: o })
+  })
+
   it('sépare l\'en-tête et le corps, même vide', () => {
     const o = Objet.parse({ ...EXEMPLES.enjeu, corps: '' })
     const t = serialiser(o)

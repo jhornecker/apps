@@ -5,7 +5,7 @@ import type { Instance, TypeInstance } from './objets/instance.ts'
 import { effetPriorise, type Priorite } from './priorisation.ts'
 
 /** Extensions de Cadre. Le cœur ne dépend d'aucune ; une extension inactive ne laisse aucune trace (spec-roadmap › Périmètres produit). */
-export const EXTENSIONS = ['architecture', 'capacite'] as const
+export const EXTENSIONS = ['architecture', 'capacite', 'budget'] as const
 export const Extension = z.enum(EXTENSIONS)
 export type Extension = z.infer<typeof Extension>
 
@@ -26,8 +26,9 @@ export const typesDecisionDisponibles = (extensions: readonly Extension[]): read
 export const typesInstanceDisponibles = (extensions: readonly Extension[]): readonly TypeInstance[] =>
   extensions.includes('architecture') ? TOUS_TYPES_INSTANCE : TOUS_TYPES_INSTANCE.filter((t) => !TYPES_INSTANCE_ARCHITECTURE.includes(t))
 
-/** L'objet est-il visible avec ces extensions ? Seules les décisions `adr` et les instances `revue_architecture` en dépendent. */
+/** L'objet est-il visible avec ces extensions ? Les décisions `adr`, les instances `revue_architecture` et l'exercice (extension Budget) en dépendent. */
 export const objetVisible = (objet: { readonly type: string; readonly typeDecision?: string; readonly typeInstance?: string }, extensions: readonly Extension[]): boolean => {
+  if (objet.type === 'exercice') return extensions.includes('budget')
   if (extensions.includes('architecture')) return true
   if (objet.type === 'decision') return objet.typeDecision === undefined || !(TYPES_DECISION_ARCHITECTURE as readonly string[]).includes(objet.typeDecision)
   if (objet.type === 'instance') return objet.typeInstance === undefined || !(TYPES_INSTANCE_ARCHITECTURE as readonly string[]).includes(objet.typeInstance)
