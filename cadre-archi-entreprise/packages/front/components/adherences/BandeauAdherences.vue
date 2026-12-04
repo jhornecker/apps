@@ -13,12 +13,17 @@ const { t } = useI18n()
 
 const classementOuvert = ref(false)
 const racine = ref<HTMLElement | null>(null)
+const boutonClassement = ref<HTMLButtonElement | null>(null)
 const idClassement = useId()
 const dehors = (e: Event): void => {
   if (racine.value !== null && e.target instanceof Node && !racine.value.contains(e.target)) classementOuvert.value = false
 }
+/** Échap referme la liste et rend le focus à « Classement » ; l'événement est marqué pour que la popup ouverte ne se ferme pas en même temps. */
 const echap = (e: KeyboardEvent): void => {
-  if (e.key === 'Escape') classementOuvert.value = false
+  if (e.key !== 'Escape' || !classementOuvert.value) return
+  classementOuvert.value = false
+  e.preventDefault()
+  boutonClassement.value?.focus({ preventScroll: true })
 }
 onMounted(() => {
   document.addEventListener('pointerdown', dehors)
@@ -39,6 +44,7 @@ onBeforeUnmount(() => {
       type="button"
       class="aller"
       :disabled="bandeau.nonQualifiees === 0"
+      data-garde-popup
       :title="t('adherences.bandeau_a_traiter_aller')"
       @click="emit('aller')"
     >
@@ -61,6 +67,7 @@ onBeforeUnmount(() => {
       class="classement"
     >
       <button
+        ref="boutonClassement"
         type="button"
         class="bouton"
         :aria-expanded="classementOuvert"

@@ -1,4 +1,6 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, onMounted, ref, watch } from 'vue'
 import PanneauAdherence from '~/components/adherences/PanneauAdherence.vue'
@@ -6,6 +8,8 @@ import Carte from '~/components/socle/Carte.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { adh, i18n, matrice, stubs } from './adherences-donnees'
 import type { AdherenceApi } from '~/utils/adherences'
+
+enableAutoUnmount(afterEach)
 
 describe('PanneauAdherence : popup ancrée (16)', () => {
   const ecrire = vi.fn()
@@ -99,22 +103,67 @@ describe('PanneauAdherence : popup ancrée (16)', () => {
     expect(w.emitted('change')).toHaveLength(1)
   })
 
-  it('l\'assistant propose sans rien créer, sur fond violet ; la dépendance est créée à confirmer sur clic', async () => {
-    ecrire.mockResolvedValueOnce({ proposition: { qualification: 'dependance', justification: 'Même application.' }, raison: null })
+  const propositionDependance = (surcharge: object = {}) => ({
+    qualification: 'dependance', justification: 'Même application.',
+    dependance: { sens: 'b_depend_de_a', source: 'INI-002', cible: 'INI-001', nature: 'debut_debut', criticite: 'souhaitable' }, ...surcharge,
+  })
+  it('l\'assistant propose sans rien créer : suggestion puis sens ; la dépendance est créée à confirmer avec le sens, la nature et la criticité de la proposition', async () => {
+    ecrire.mockResolvedValueOnce({ proposition: propositionDependance(), raison: null })
     const w = panneau()
     await bouton(w, '✦ Demander à l\'assistant')?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledTimes(1)
-    expect(w.find('section.proposition').exists()).toBe(true)
-    expect(w.text()).toContain('Même application.')
+    expect(ecrire).toHaveBeenCalledWith('commandes/proposerQualificationAdherence', 'POST', { a: 'INI-001', b: 'INI-002' })
+    const bloc = w.find('section.proposition')
+    expect(bloc.find('h3').text()).toBe('Assistant')
+    expect(bloc.find('strong').text()).toBe('Suggestion : dépendance.')
+    expect(bloc.text()).toContain('Même application.')
+    expect(bloc.find('.sens').text()).toBe('Sens : INI-002 dépend de INI-001 · Début → début · Souhaitable')
     ecrire.mockResolvedValueOnce({})
     await bouton(w, 'Créer la dépendance (à confirmer)')?.trigger('click')
     await flushPromises()
-    expect(ecrire).toHaveBeenLastCalledWith('commandes/qualifierAdherence', 'POST', { a: 'INI-001', b: 'INI-002', qualification: 'dependance', sens: 'a_depend_de_b', aConfirmer: true, justification: 'Même application.' })
-    expect(w.text()).toContain('INI-001 dépend de INI-002')
+    expect(ecrire).toHaveBeenLastCalledWith('commandes/qualifierAdherence', 'POST', { a: 'INI-001', b: 'INI-002', qualification: 'dependance', sens: 'b_depend_de_a', nature: 'debut_debut', criticite: 'souhaitable', aConfirmer: true, justification: 'Même application.' })
+    expect(w.text()).toContain('INI-002 dépend de INI-001')
+    expect(w.emitted('change')).toHaveLength(1)
   })
 
-  it('sans assistant : le dit, les autres actions restent', async () => {
+  it('une proposition qui n\'est pas une dépendance : pas de sens ni de bouton de création, mais « Autre suggestion »', async () => {
+    ecrire.mockResolvedValueOnce({ proposition: { qualification: 'doublon', justification: 'Même périmètre.', dependance: null }, raison: null })
+    const w = panneau()
+    await bouton(w, '✦ Demander')?.trigger('click')
+    await flushPromises()
+    expect(w.find('section.proposition strong').text()).toBe('Suggestion : doublon.')
+    expect(w.find('.sens').exists()).toBe(false)
+    expect(bouton(w, 'Créer la dépendance')).toBeUndefined()
+    expect(bouton(w, 'Autre suggestion')).toBeDefined()
+  })
+
+  it('« Autre suggestion » renvoie toutes les propositions déjà vues ; plus rien à proposer : le message, la dernière proposition reste', async () => {
+    ecrire.mockResolvedValueOnce({ proposition: propositionDependance(), raison: null })
+    const w = panneau()
+    await bouton(w, '✦ Demander')?.trigger('click')
+    await flushPromises()
+    ecrire.mockResolvedValueOnce({ proposition: { qualification: 'voisinage', justification: 'Simple proximité.', dependance: null }, raison: null })
+    await bouton(w, 'Autre suggestion')?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenLastCalledWith('commandes/proposerQualificationAdherence', 'POST', { a: 'INI-001', b: 'INI-002', exclure: [{ qualification: 'dependance', sens: 'b_depend_de_a' }] })
+    expect(w.find('section.proposition strong').text()).toBe('Suggestion : voisinage.')
+    ecrire.mockResolvedValueOnce({ proposition: null, raison: 'aucune_autre' })
+    await bouton(w, 'Autre suggestion')?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenLastCalledWith('commandes/proposerQualificationAdherence', 'POST', { a: 'INI-001', b: 'INI-002', exclure: [{ qualification: 'dependance', sens: 'b_depend_de_a' }, { qualification: 'voisinage' }] })
+    expect(w.text()).toContain('Plus d\'autre suggestion')
+    expect(w.find('section.proposition strong').text()).toBe('Suggestion : voisinage.')
+  })
+
+  it('assistant inactif côté serveur : ni bloc « Assistant » ni bouton de demande ; les autres actions restent', () => {
+    const w = panneau(adh(), { matrice: matrice({ assistantActif: false }) })
+    expect(w.find('section.proposition').exists()).toBe(false)
+    expect(bouton(w, '✦ Demander')).toBeUndefined()
+    expect(w.findAll('.actions button').map((x) => x.text())).toEqual(['Ignorer l\'adhérence', 'Abandonner INI-001…'])
+  })
+
+  it('assistant actif mais indisponible : le dit, les autres actions restent', async () => {
     ecrire.mockResolvedValue({ proposition: null, raison: 'assistant_inactif' })
     const w = panneau()
     await bouton(w, '✦ Demander')?.trigger('click')
@@ -140,6 +189,51 @@ describe('PanneauAdherence : popup ancrée (16)', () => {
     expect(w.findAll('.abandon .actions button').map((x) => x.text())).toEqual(['Annuler', 'Abandonner INI-001'])
     expect(w.find('.abandon .actions button.danger').attributes('type')).toBe('submit')
     expect(document.activeElement).toBe(w.find('textarea').element)
+  })
+
+  it('Échap à l\'étape 2 revient à l\'étape 1 sans perdre le motif ; un second Échap ferme', async () => {
+    const w = panneau()
+    await bouton(w, 'Abandonner INI-001…')?.trigger('click')
+    await w.find('textarea').setValue('Mon motif')
+    const e = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+    document.dispatchEvent(e)
+    await flushPromises()
+    expect(e.defaultPrevented).toBe(true)
+    expect(w.emitted('ferme')).toBeUndefined()
+    expect(w.find('form.abandon').exists()).toBe(false)
+    expect(w.find('details.info').exists()).toBe(true)
+    await bouton(w, 'Abandonner INI-001…')?.trigger('click')
+    expect((w.find('textarea').element as HTMLTextAreaElement).value).toBe('Mon motif')
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    await flushPromises()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    expect(w.emitted('ferme')).toHaveLength(1)
+  })
+
+  it('une touche Échap déjà prise par un autre contrôle ne ferme pas la popup', () => {
+    const w = panneau()
+    const e = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+    e.preventDefault()
+    document.dispatchEvent(e)
+    expect(w.emitted('ferme')).toBeUndefined()
+  })
+
+  it('un pointerdown sur un contrôle de navigation (data-garde-popup) ne ferme pas la popup', () => {
+    const w = panneau()
+    const nav = document.createElement('button')
+    nav.setAttribute('data-garde-popup', '')
+    document.body.appendChild(nav)
+    nav.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(w.emitted('ferme')).toBeUndefined()
+  })
+
+  it('note bleue : première phrase en gras ; titres sans troncature ; largeur de 26 rem au plus ; filet au-dessus du pied', () => {
+    const w = panneau()
+    expect(w.find('.note p b').text()).toBe('Une adhérence est une suggestion de l\'appli.')
+    const src = readFileSync(resolve(__dirname, '../../components/adherences/PanneauAdherence.vue'), 'utf8')
+    expect(src).toContain('width: min(26rem,')
+    expect(src).not.toContain('text-overflow')
+    expect(src).toMatch(/\.actions \{[^}]*flex-wrap: wrap[^}]*border-top: 1px solid var\(--bordure\)/)
   })
 
   it('étape 2 : Annuler revient au détail', async () => {

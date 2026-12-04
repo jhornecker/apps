@@ -1,4 +1,6 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, onMounted, ref, watch } from 'vue'
 import BandeauAdherences from '~/components/adherences/BandeauAdherences.vue'
@@ -9,10 +11,12 @@ import MatriceAdherences from '~/components/adherences/MatriceAdherences.vue'
 import Carte from '~/components/socle/Carte.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import Pill from '~/components/socle/Pill.vue'
-import { adherencesATraiter, affichageCellule, cellule, celluleVide, conflitDePriorite, conflitsDePriorite, nombreConflitsPriorite, dansLaPeriode, FILTRES_VIDES, groupes, matriceAffichable, niveauScore, positionnerPopup, prochaineAdherence, unites } from '~/utils/adherences'
+import { nomPortefeuille, adherencesATraiter, affichageCellule, cellule, celluleVide, conflitDePriorite, conflitsDePriorite, nombreConflitsPriorite, dansLaPeriode, FILTRES_VIDES, groupes, matriceAffichable, scoreEleve, positionnerPopup, prochaineAdherence, unites } from '~/utils/adherences'
 import { RUBRIQUES } from '~/utils/menu'
 import PageAdherences from '~/pages/adherences.vue'
 import { adh, i18n, matrice, monter, stubs, unite } from './adherences-donnees'
+
+enableAutoUnmount(afterEach)
 
 describe('utilitaires de la matrice', () => {
   it('le menu a la rubrique Adhérences', () => {
@@ -90,7 +94,7 @@ describe('MatriceAdherences', () => {
     expect(w.find('thead th.colonne b').text()).toBe('Portail')
     expect(w.find('thead th.colonne span').text()).toBe('INI-001')
     expect(w.find('thead .vertical').exists()).toBe(false)
-    expect(w.findAll('th.portefeuille').map((x) => x.text())).toEqual(['digital', 'finance'])
+    expect(w.findAll('th.portefeuille').map((x) => x.text())).toEqual(['Digital', 'Finance'])
     expect(w.findAll('th.portefeuille').every((x) => x.attributes('scope') === 'rowgroup')).toBe(true)
     expect(w.find('th.ligne b').text()).toBe('Portail')
     expect(w.find('th.ligne .id').text()).toBe('INI-001')
@@ -130,6 +134,30 @@ describe('MatriceAdherences', () => {
     expect(conflit?.classList.contains('conflit-priorite')).toBe(true)
     expect(conflit?.getAttribute('title')).toBe('Prérequis obligatoire moins prioritaire que le projet')
   })
+  it('un prérequis souhaitable moins prioritaire n\'est pas un conflit : ni case rosée, ni infobulle, ni cas « souple »', () => {
+    const base = matrice()
+    const m = matrice({
+      initiatives: base.initiatives.map((i) => (i.id === 'INI-003' ? { ...i, priorite: 'p1' as const } : i)),
+      dependances: [{ source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleResolue: null, cibleInitiative: 'INI-001', criticite: 'souhaitable', nature: 'fin_debut', etat: 'tenue', nonTenue: false }],
+    })
+    const w = rendre(m)
+    const td = w.find('button[data-ligne="INI-003"][data-colonne="INI-001"]').element.closest('td')
+    expect(td?.className).not.toMatch(/conflit/)
+    expect(td?.getAttribute('title')).toBeNull()
+    expect(w.find('button[data-ligne="INI-003"][data-colonne="INI-001"] .anneau').exists()).toBe(true)
+    expect(JSON.stringify(i18n.global.getLocaleMessage('fr'))).not.toContain('conflit_infobulle_souhaitable')
+  })
+  it('noms de portefeuille : majuscule initiale à l\'affichage', () => {
+    expect(nomPortefeuille('digital')).toBe('Digital')
+    expect(nomPortefeuille('')).toBe('')
+  })
+  it('priorités : P0 noir, P1 rouge, P2 bleu par des variables propres à la matrice', () => {
+    const css = readFileSync(resolve(__dirname, '../../assets/themes/clair.css'), 'utf8')
+    for (const v of ['--matrice-p0', '--matrice-p1', '--matrice-p2']) expect(css).toContain(`${v}:`)
+    const src = readFileSync(resolve(__dirname, '../../components/adherences/MatriceAdherences.vue'), 'utf8')
+    expect(src).toContain('.prio-p1 { background: var(--matrice-p0); }')
+    expect(src).not.toMatch(/#[0-9a-f]{3,6}\b/i)
+  })
   it('aucune case teintée par le score ni glyphe « ● ○ » dans les locales', () => {
     const w = rendre()
     expect(w.html()).not.toMatch(/niveau-\d/)
@@ -168,6 +196,23 @@ describe('BandeauAdherences et FiltresAdherences', () => {
     expect(w.find('.liste').text()).toContain('INI-001 Portail')
     expect(w.find('.liste').text()).toContain('score 4')
   })
+  it('Échap referme « Classement » et rend le focus à son bouton, sans rien faire quand la liste est fermée', async () => {
+    const w = mount(BandeauAdherences, { props: { bandeau: matrice().bandeau, conflits: 0, nbFiltres: 0, filtresOuverts: false, idFiltres: 'f' }, attachTo: document.body, global: { plugins: [i18n], components: { Pill }, stubs } })
+    const bouton = w.findAll('button.bouton')[0]
+    await bouton?.trigger('click')
+    expect(bouton?.attributes('aria-expanded')).toBe('true')
+    const e = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+    document.dispatchEvent(e)
+    await flushPromises()
+    expect(bouton?.attributes('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(bouton?.element)
+    expect(e.defaultPrevented).toBe(true)
+    const libre = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+    document.dispatchEvent(libre)
+    expect(libre.defaultPrevented).toBe(false)
+    expect(w.find('button.aller').attributes('data-garde-popup')).toBeDefined()
+    w.unmount()
+  })
   it('« à traiter » mène à la prochaine adhérence ; « Filtres » déplie les filtres avec son compteur', async () => {
     const w = bandeau({ nbFiltres: 2 })
     await w.find('button.aller').trigger('click')
@@ -188,6 +233,8 @@ describe('BandeauAdherences et FiltresAdherences', () => {
     const w = monter(ConflitsPriorite, { conflits: conflitsDePriorite(m) })
     expect(w.text()).toContain('Conflits de priorité :')
     expect(w.text()).toContain('INI-003 (P0) dépend de INI-001 (P2)')
+    expect(i18n.global.t('adherences.conflits_tiret')).toBe('—')
+    expect(i18n.global.t('adherences.conflits_separateur')).toBe('·')
     expect(w.text()).toContain('chaque conflit se traite par un arbitrage de priorité ou en relevant la priorité du prérequis')
     expect(monter(ConflitsPriorite, { conflits: [] }).find('[data-test="conflits"]').exists()).toBe(false)
   })
@@ -252,6 +299,22 @@ describe('page Adhérences', () => {
     await w.findAll('button.bouton').find((b) => b.text().startsWith('Filtres'))?.trigger('click')
     expect(w.find('.volet-filtres').attributes('style') ?? '').not.toContain('display: none')
   })
+  it('« à traiter » parcourt la liste même quand la souris fait pointerdown avant click (la popup ne se ferme pas entre les deux)', async () => {
+    lire.mockResolvedValue(matrice({ adherences: [adh({ score: 5 }), adh({ a: 'INI-001', b: 'INI-003', score: 9 })] }))
+    const w = mount(PageAdherences, { attachTo: document.body, global: { plugins: [i18n], components: { Carte, Pill, EtatVide }, stubs: { ...stubs, MatriceAdherences: false } } })
+    await flushPromises()
+    const cliquer = async () => {
+      const b = w.find('button.aller').element
+      b.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+      await w.find('button.aller').trigger('click')
+      await flushPromises()
+      return w.find('[role="dialog"]').text()
+    }
+    expect(await cliquer()).toContain('INI-001 et INI-003')
+    expect(await cliquer()).toContain('INI-001 et INI-002')
+    expect(await cliquer()).toContain('INI-001 et INI-003')
+    w.unmount()
+  })
   it('un filtre de portefeuille recharge avec la requête filtrée', async () => {
     lire.mockResolvedValue(matrice())
     const w = page()
@@ -300,10 +363,10 @@ describe('conflit de priorité', () => {
 })
 
 describe('intensité de la puce de score', () => {
-  it('relative au seuil du serveur : juste au-dessus du seuil, une fois et demie, deux fois et demie', () => {
-    expect([4, 5, 6, 9, 10, 14].map((s) => niveauScore(s, 4))).toEqual([1, 1, 2, 2, 3, 3])
-    expect(niveauScore(0, 0)).toBe(1)
-    expect(niveauScore(3, 0)).toBe(3)
+  it('« élevé » relatif au seuil du serveur : à partir de deux fois et demie le seuil', () => {
+    expect([4, 6, 9, 10, 14].map((x) => scoreEleve(x, 4))).toEqual([false, false, false, true, true])
+    expect(scoreEleve(0, 0)).toBe(false)
+    expect(scoreEleve(3, 0)).toBe(true)
   })
   it('deux intensités : pâle sous le seuil « élevé » (deux fois et demie le seuil), foncée au-dessus ; cercle gris pour une qualifiée', () => {
     const m = matrice()

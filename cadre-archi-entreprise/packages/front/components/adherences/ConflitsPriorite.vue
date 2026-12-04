@@ -20,7 +20,7 @@ const { t } = useI18n()
       :key="`${c.source}>${c.cible}`"
     >
       <template v-if="i > 0">
-        ·
+        {{ t('adherences.conflits_separateur') }}
       </template>
       <i18n-t
         keypath="adherences.conflit_ligne"
@@ -41,7 +41,7 @@ const { t } = useI18n()
         </template>
       </i18n-t>
     </template>
-    — {{ t('adherences.conflits_bloc_fin') }}
+    {{ t('adherences.conflits_tiret') }} {{ t('adherences.conflits_bloc_fin') }}
   </p>
 </template>
 

@@ -13,7 +13,7 @@ export const adh = (surcharge: Partial<AdherenceApi> = {}): AdherenceApi => ({
   entrePortefeuilles: true, qualifiee: null, conflitOuvert: false, statutDecision: null, ...surcharge,
 })
 export const matrice = (surcharge: Partial<MatriceAdherencesApi> = {}): MatriceAdherencesApi => ({
-  seuil: 4, total: 3, filtreObligatoire: false, limite: 150, portefeuilles: ['digital', 'finance'], origines: ['metier'],
+  seuil: 4, assistantActif: true, total: 3, filtreObligatoire: false, limite: 150, portefeuilles: ['digital', 'finance'], origines: ['metier'],
   initiatives: [
     { id: 'INI-001', titre: 'Portail', statut: 'en_instruction', portefeuille: 'digital', origine: 'metier', priorite: 'p3', rang: null, periode: { debut: '2027-T1', fin: '2027-T2' }, scoreCumule: 4, lots: [{ id: 'INI-001-L1', titre: 'Socle', statut: 'a_planifier' }, { id: 'INI-001-L2', titre: 'Abandonné', statut: 'abandonne' }] },
     { id: 'INI-003', titre: 'Data', statut: 'en_instruction', portefeuille: 'digital', origine: 'metier', priorite: 'p3', rang: null, periode: null, scoreCumule: 0, lots: [] },

@@ -27,6 +27,10 @@
   --marine: #10233f;
   --sur-marine: #ffffff;
   --symbole: #10233f;
+  /* Pastilles de priorité de la matrice des adhérences (maquette 17) : P0 noir, P1 rouge, P2 bleu. Propres à la matrice : `--priorite-*` reste celui des autres écrans. */
+  --matrice-p0: #111111;
+  --matrice-p1: #b80f0f;
+  --matrice-p2: #2a6fb0;
   /* Contour des contrôles (boutons, sélecteurs, champs) : au moins 3:1 sur la surface (WCAG 1.4.11), vérifié thème par thème. */
   --bordure-controle: #7d8798;
   --duree-effet: 150ms;

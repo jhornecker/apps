@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { affichageCellule, cellule, celluleVide, groupes, type Cellule, type Filtres, type MatriceAdherencesApi, type Mode, type Unite } from '~/utils/adherences'
+import { affichageCellule, cellule, celluleVide, groupes, nomPortefeuille, type Cellule, type Filtres, type MatriceAdherencesApi, type Mode, type Unite } from '~/utils/adherences'
 
 /**
  * Matrice des dépendances et des adhérences (maquette 17) : lignes et colonnes dans le même ordre, groupées par portefeuille, diagonale en
@@ -41,7 +41,7 @@ const cellules = (ligne: Unite) =>
   })
 const infobulle = (c: Cellule): string | undefined => {
   if (c.fleche?.nonTenue) return t('adherences.non_tenue_infobulle')
-  if (c.fleche?.conflitPriorite) return t(c.fleche.criticite === 'bloquante' ? 'adherences.conflit_infobulle' : 'adherences.conflit_infobulle_souhaitable')
+  if (c.fleche?.conflitPriorite) return t('adherences.conflit_infobulle')
   return undefined
 }
 
@@ -115,7 +115,7 @@ defineExpose({ trouverCase })
               scope="rowgroup"
               class="portefeuille"
             >
-              {{ g.portefeuille ?? t('adherences.sans_portefeuille') }}
+              {{ g.portefeuille === null ? t('adherences.sans_portefeuille') : nomPortefeuille(g.portefeuille) }}
             </th>
             <th
               scope="row"
@@ -139,7 +139,6 @@ defineExpose({ trouverCase })
                 diagonale: x.diagonale,
                 'non-tenue': x.c.fleche?.nonTenue,
                 'conflit-priorite': x.c.fleche?.conflitPriorite && !x.c.fleche?.nonTenue,
-                'conflit-souple': x.c.fleche?.conflitPriorite && x.c.fleche?.criticite === 'souhaitable' && !x.c.fleche?.nonTenue,
                 choisie: selection?.ligne === ligne.id && selection?.colonne === x.colonne.id,
               }"
               :title="infobulle(x.c)"
@@ -213,12 +212,11 @@ tbody tr.fin td, tbody tr.fin th { border-bottom: 2px solid var(--bordure-forte)
 .ligne b { display: block; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ligne :deep(.id-link) { font-size: 0.7rem; padding: 0; background: none; color: var(--texte-secondaire); }
 .priorite { display: inline-block; min-width: 2.1rem; padding: 0.1rem 0.3rem; border-radius: 4px; color: var(--surface); font-weight: 800; font-size: 0.75rem; }
-.prio-p1 { background: var(--priorite-1); }
-.prio-p2 { background: var(--priorite-2); }
-.prio-p3 { background: var(--priorite-3); }
+.prio-p1 { background: var(--matrice-p0); }
+.prio-p2 { background: var(--matrice-p1); }
+.prio-p3 { background: var(--matrice-p2); }
 .cellule.diagonale { background: var(--tableau-entete); }
 .cellule.conflit-priorite, .cellule.non-tenue { background: color-mix(in srgb, var(--statut-ecart) 14%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--statut-ecart) 35%, var(--surface)); }
-.cellule.conflit-souple { background: color-mix(in srgb, var(--statut-ecart) 6%, var(--surface)); box-shadow: none; }
 .cellule.choisie { outline: 2px solid var(--couleur-accent); outline-offset: -2px; border-radius: 6px; }
 .case { display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; width: 100%; height: 100%; min-height: 2.4rem; border: 0; background: transparent; cursor: pointer; padding: 0; color: inherit; }
 .case:hover, .case:focus-visible { box-shadow: inset 0 0 0 2px var(--couleur-accent); }

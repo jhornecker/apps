@@ -6,9 +6,11 @@ import { positionnerPopup, type AdherenceApi, type MatriceAdherencesApi, type Po
 
 /**
  * Popup d'une paire d'initiatives (ligne = `a`, colonne = `b`), ancrée sur la case cliquée (maquettes 16 et 15), sans voile.
- * Étape 1 : les deux initiatives, le score avec sa note, les signaux, la suggestion de l'assistant (qui ne crée rien) et trois actions :
- * demander à l'assistant, ignorer l'adhérence (voisinage, réversible), abandonner l'initiative de la ligne.
- * Étape 2 : l'abandon (motif obligatoire, conséquences listées). Fermeture par ×, Échap ou clic hors de la popup ; le focus revient sur la case.
+ * Étape 1 : les deux initiatives, le score avec sa note, les signaux, le bloc « Assistant » (seulement si le serveur l'annonce actif ; il ne crée
+ * rien : la dépendance proposée se crée à confirmer, avec le sens, la nature et la criticité de la proposition ; « Autre suggestion » exclut
+ * ce qui a déjà été vu) et trois actions : demander à l'assistant, ignorer l'adhérence (voisinage, réversible), abandonner l'initiative de la ligne.
+ * Étape 2 : l'abandon (motif obligatoire, conséquences listées ; Échap revient à l'étape 1 sans perdre le motif). Fermeture par ×, Échap ou clic hors
+ * de la popup (sauf sur un contrôle marqué `data-garde-popup`, comme la pastille « à traiter ») ; le focus revient sur la case.
  * Le serveur contrôle les rôles ; le front masque.
  */
 const props = defineProps<{ matrice: MatriceAdherencesApi; a: string; b: string; adherence: AdherenceApi | undefined; ancre?: HTMLElement | null }>()
@@ -23,7 +25,12 @@ const peutAbandonner = computed(() => aRole('architecte'))
 const occupe = ref(false)
 const erreur = ref('')
 const info = ref('')
-const proposition = ref<{ qualification: string; justification: string } | null>(null)
+type Dependance = { sens: string; source: string; cible: string; nature: string; criticite: string }
+type Proposition = { qualification: string; justification: string; dependance: Dependance | null }
+type Reponse = { proposition: Proposition | null; raison: string | null }
+const proposition = ref<Proposition | null>(null)
+/** Tout ce que l'assistant a déjà proposé pour cette paire : renvoyé en `exclure` pour obtenir « une autre suggestion ». */
+const vues = ref<{ qualification: string; sens?: string }[]>([])
 const raisonProposition = ref('')
 const etape = ref<'detail' | 'abandon'>('detail')
 const motif = ref('')
@@ -35,6 +42,7 @@ watch(() => [props.a, props.b], () => {
   erreur.value = ''
   info.value = ''
   proposition.value = null
+  vues.value = []
   raisonProposition.value = ''
   etape.value = 'detail'
   motif.value = ''
@@ -66,26 +74,43 @@ const agir = async (appel: () => Promise<void>, reussite: string): Promise<void>
 const ignorer = (): Promise<void> =>
   agir(async () => { await api.ecrire('commandes/qualifierAdherence', 'POST', { a: props.a, b: props.b, qualification: 'voisinage' }) }, t('adherences.ignoree'))
 
-const demanderAssistant = async (): Promise<void> => {
+/** Interroge l'assistant : sans `exclure` pour une première demande, avec les propositions déjà vues pour « Autre suggestion ». */
+const interroger = async (autre: boolean): Promise<void> => {
   if (occupe.value) return
   occupe.value = true
   erreur.value = ''
+  info.value = ''
   try {
-    const r = await api.ecrire<{ proposition: { qualification: string; justification: string } | null; raison: string | null }>('commandes/proposerQualificationAdherence', 'POST', { a: props.a, b: props.b })
-    proposition.value = r.proposition
-    raisonProposition.value = r.proposition !== null ? '' : r.raison === 'indisponible' ? t('adherences.proposition_indisponible') : t('adherences.proposition_inactive')
+    if (!autre) vues.value = []
+    const corps = autre ? { a: props.a, b: props.b, exclure: vues.value } : { a: props.a, b: props.b }
+    const r = await api.ecrire<Reponse>('commandes/proposerQualificationAdherence', 'POST', corps)
+    if (r.proposition !== null) {
+      proposition.value = r.proposition
+      vues.value = [...vues.value, r.proposition.dependance === null ? { qualification: r.proposition.qualification } : { qualification: r.proposition.qualification, sens: r.proposition.dependance.sens }]
+      raisonProposition.value = ''
+    } else {
+      if (!autre) proposition.value = null
+      raisonProposition.value = t(r.raison === 'aucune_autre' ? 'adherences.proposition_aucune_autre' : r.raison === 'indisponible' ? 'adherences.proposition_indisponible' : 'adherences.proposition_inactive')
+    }
   } catch (e) {
     erreur.value = messageErreur(e)
   } finally {
     occupe.value = false
   }
 }
+const demanderAssistant = (): Promise<void> => interroger(false)
+const autreSuggestion = (): Promise<void> => interroger(true)
 
-/** « Créer la dépendance (à confirmer) » : la ligne dépend de la colonne ; les porteurs la confirment ou la modifient dans l'onglet Lots. */
-const creerDependance = (): Promise<void> =>
-  agir(async () => {
-    await api.ecrire('commandes/qualifierAdherence', 'POST', { a: props.a, b: props.b, qualification: 'dependance', sens: 'a_depend_de_b', aConfirmer: true, justification: proposition.value?.justification ?? null })
-  }, t('adherences.dependance_creee', { a: props.a, b: props.b }))
+/** « Créer la dépendance (à confirmer) » : sens, nature et criticité sont ceux de la proposition ; les porteurs la confirment ou la modifient dans l'onglet Lots. */
+const creerDependance = (): Promise<void> => {
+  const d = proposition.value?.dependance
+  if (d === null || d === undefined) return Promise.resolve()
+  return agir(async () => {
+    await api.ecrire('commandes/qualifierAdherence', 'POST', { a: props.a, b: props.b, qualification: 'dependance', sens: d.sens, nature: d.nature, criticite: d.criticite, aConfirmer: true, justification: proposition.value?.justification ?? null })
+    proposition.value = null
+    vues.value = []
+  }, t('adherences.dependance_creee', { a: d.source, b: d.cible }))
+}
 
 const ouvrirAbandon = async (): Promise<void> => {
   erreur.value = ''
@@ -130,11 +155,21 @@ watch([etape, proposition, raisonProposition, info, erreur, () => props.adherenc
 const dehors = (e: Event): void => {
   const cible = e.target
   if (!(cible instanceof Node)) return
+  // Un contrôle de navigation (pastille « à traiter ») garde la popup ouverte : il la repositionne lui-même au `click`.
+  if (cible instanceof Element && cible.closest('[data-garde-popup]') !== null) return
   if (popup.value?.contains(cible) === true || props.ancre?.contains(cible) === true) return
   emit('ferme')
 }
+/** Échap : à l'étape d'abandon, revient d'abord au détail (le motif saisi est gardé) ; sinon ferme. Ignoré si un autre contrôle l'a déjà pris (liste « Classement »). */
 const echap = (e: KeyboardEvent): void => {
-  if (e.key === 'Escape') emit('ferme')
+  if (e.key !== 'Escape' || e.defaultPrevented) return
+  if (etape.value === 'abandon') {
+    e.preventDefault()
+    annulerAbandon()
+    popup.value?.focus({ preventScroll: true })
+    return
+  }
+  emit('ferme')
 }
 onMounted(() => {
   positionner()
@@ -215,7 +250,7 @@ onBeforeUnmount(() => {
           >
             <summary>{{ t('adherences.score_titre') }}</summary>
             <div class="note">
-              <p>{{ t('adherences.score_texte_1') }}</p>
+              <p><b>{{ t('adherences.score_texte_1_titre') }}</b> {{ t('adherences.score_texte_1') }}</p>
               <p>{{ t('adherences.score_texte_2', { seuil: matrice.seuil }) }}</p>
             </div>
           </details>
@@ -247,25 +282,60 @@ onBeforeUnmount(() => {
         </p>
 
         <section
-          v-if="proposition"
+          v-if="matrice.assistantActif && proposition"
           class="proposition"
+          data-test="assistant"
         >
-          <h3>{{ t('adherences.proposition_titre') }}</h3>
+          <h3>{{ t('adherences.assistant_titre') }}</h3>
           <p>
-            <strong>{{ t(`adherences.qualification.${proposition.qualification}`) }}</strong> · {{ proposition.justification }}
+            <strong>{{ t('adherences.suggestion', { qualification: t(`adherences.qualification_minuscule.${proposition.qualification}`) }) }}</strong> {{ proposition.justification }}
+            <small
+              v-if="proposition.dependance"
+              class="sens"
+            >
+              <i18n-t
+                keypath="adherences.sens"
+                tag="span"
+              >
+                <template #source>
+                  <IdLink :id="proposition.dependance.source" />
+                </template>
+                <template #cible>
+                  <IdLink :id="proposition.dependance.cible" />
+                </template>
+                <template #nature>
+                  {{ t(`lots.nature.${proposition.dependance.nature}`) }}
+                </template>
+                <template #criticite>
+                  {{ t(`lots.criticite.${proposition.dependance.criticite}`) }}
+                </template>
+              </i18n-t>
+            </small>
           </p>
-          <button
-            v-if="peutQualifier && proposition.qualification === 'dependance'"
-            type="button"
-            class="principale"
-            :disabled="occupe"
-            @click="creerDependance"
+          <div
+            v-if="peutQualifier"
+            class="boutons"
           >
-            {{ t('adherences.action_dependance_confirmer') }}
-          </button>
+            <button
+              v-if="proposition.dependance"
+              type="button"
+              class="principale"
+              :disabled="occupe"
+              @click="creerDependance"
+            >
+              {{ t('adherences.action_dependance_confirmer') }}
+            </button>
+            <button
+              type="button"
+              :disabled="occupe"
+              @click="autreSuggestion"
+            >
+              {{ t('adherences.action_autre_suggestion') }}
+            </button>
+          </div>
         </section>
         <p
-          v-if="raisonProposition"
+          v-if="matrice.assistantActif && raisonProposition"
           role="status"
           class="discret"
         >
@@ -283,6 +353,7 @@ onBeforeUnmount(() => {
           class="actions"
         >
           <button
+            v-if="matrice.assistantActif"
             type="button"
             :disabled="occupe"
             @click="demanderAssistant"
@@ -369,7 +440,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.popup { position: fixed; z-index: 40; box-sizing: border-box; width: min(35rem, calc(100vw - 1.5rem)); text-align: left; background: var(--surface); color: var(--texte); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre-panneau); }
+.popup { position: fixed; z-index: 40; box-sizing: border-box; width: min(26rem, calc(100vw - 1.5rem)); text-align: left; background: var(--surface); color: var(--texte); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre-panneau); }
 .contenu { box-sizing: border-box; max-height: calc(100vh - 1.5rem); overflow-y: auto; padding: 0.9rem 1.1rem; border-radius: var(--rayon); }
 .popup:focus { outline: none; }
 .popup:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: -2px; }
@@ -403,6 +474,9 @@ h3 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; colo
 .proposition { background: color-mix(in srgb, var(--statut-derogation) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--statut-derogation) 30%, var(--surface)); border-radius: var(--rayon); padding: 0.6rem 0.9rem; margin-top: 0.8rem; }
 .proposition h3 { margin-top: 0; color: color-mix(in srgb, var(--statut-derogation) 75%, var(--texte)); }
 .proposition p { margin: 0.25rem 0 0.5rem; font-size: 0.88rem; }
+.proposition .sens { display: block; margin-top: 0.15rem; color: var(--texte-secondaire); font-size: 0.78rem; }
+.proposition .sens :deep(.id-link) { font-size: inherit; padding: 0; background: none; }
+.boutons { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .lien { position: absolute; right: 0.7rem; top: 0.5rem; background: none; border: 0; cursor: pointer; font-size: 1.3rem; line-height: 1; color: var(--texte-secondaire); }
 .erreur { color: var(--statut-ecart); }
 </style>

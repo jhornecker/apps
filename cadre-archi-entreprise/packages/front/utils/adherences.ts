@@ -17,7 +17,7 @@ export type DependanceMatriceApi = {
   criticite: 'bloquante' | 'souhaitable'; nature: string; etat: string; nonTenue: boolean
 }
 export type MatriceAdherencesApi = {
-  seuil: number; total: number; filtreObligatoire: boolean; limite: number; portefeuilles: readonly string[]; origines: readonly string[]
+  seuil: number; assistantActif: boolean; total: number; filtreObligatoire: boolean; limite: number; portefeuilles: readonly string[]; origines: readonly string[]
   initiatives: readonly InitiativeMatriceApi[]; adherences: readonly AdherenceApi[]; dependances: readonly DependanceMatriceApi[]
   bandeau: { nonQualifiees: number; dependancesNonTenues: number; conflitsOuverts: number; plusAdherentes: readonly { id: string; titre: string; score: number }[] }
 }
@@ -35,15 +35,13 @@ export type Filtres = {
   a: string
 }
 /**
- * Intensité d'une adhérence proposée, pour teinter sa case : relative au seuil de proposition du serveur (jamais un score en dur).
- * 1 : juste au-dessus du seuil ; 2 : à partir d'une fois et demie le seuil ; 3 : à partir de deux fois et demie.
+ * Deux intensités de puce (décision du porteur) : pâle sous le seuil « élevé », foncée au-dessus. Le seuil « élevé » est relatif au seuil de
+ * proposition du serveur (deux fois et demie), jamais un score en dur.
  */
-export type NiveauScore = 1 | 2 | 3
-export const niveauScore = (score: number, seuil: number): NiveauScore => {
-  const base = Math.max(1, seuil)
-  if (score >= base * 2.5) return 3
-  return score >= base * 1.5 ? 2 : 1
-}
+export const scoreEleve = (score: number, seuil: number): boolean => score >= Math.max(1, seuil) * 2.5
+
+/** Nom de portefeuille tel qu'on l'affiche : majuscule initiale (le code reste intact côté données). */
+export const nomPortefeuille = (nom: string): string => nom.charAt(0).toLocaleUpperCase('fr') + nom.slice(1)
 
 export const FILTRES_VIDES: Filtres = { seuil: 0, nonQualifieesSeulement: false, de: '', a: '' }
 
@@ -147,7 +145,7 @@ const flecheDe = (m: MatriceAdherencesApi, ligne: Unite, colonne: Unite, mode: M
     return (d.source === ligne.id || d.source === ligne.initiative) && (d.cibleResolue === colonne.id || d.cible === colonne.id || (d.cibleResolue === colonne.initiative && !colonne.lot))
   })
   if (trouvees.length === 0) return null
-  return { criticite: trouvees.some((d) => d.criticite === 'bloquante') ? 'bloquante' : 'souhaitable', nonTenue: trouvees.some((d) => d.nonTenue), conflitPriorite: conflitDePriorite(m, ligne.initiative, colonne.initiative) }
+  return { criticite: trouvees.some((d) => d.criticite === 'bloquante') ? 'bloquante' : 'souhaitable', nonTenue: trouvees.some((d) => d.nonTenue), conflitPriorite: trouvees.some((d) => d.criticite === 'bloquante') && conflitDePriorite(m, ligne.initiative, colonne.initiative) }
 }
 
 /** Contenu d'une cellule (ligne = source, colonne = cible), les filtres d'affichage appliqués. La diagonale est vide. */
@@ -179,7 +177,7 @@ export const affichageCellule = (c: Cellule, seuil: number): AffichageCellule =>
     c.adherence === null
       ? null
       : c.adherence.symbole === 'proposee' || c.adherence.symbole === 'a_requalifier'
-        ? { type: 'puce', score: c.adherence.score, forte: niveauScore(c.adherence.score, seuil) === 3 }
+        ? { type: 'puce', score: c.adherence.score, forte: scoreEleve(c.adherence.score, seuil) }
         : { type: 'cercle' },
 })
 
