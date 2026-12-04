@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import {
   SortieArbitragesBudgetaires, SortieComparaisonSnapshot, SortieExercices, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative,
-  SortiePrevisualisationRestauration, SortieResumeSnapshot, SortieRestauration, SortieStatutBudget,
+  SortiePrevisualisationActe, SortiePrevisualisationRestauration, SortieResumeSnapshot, SortieRestauration, SortieStatutBudget,
 } from './sorties-budget.ts'
 
 // Extension Budget (UX-E04) : une route par use case, aucune règle ici. Extension inactive : chaque use case répond `extension_inactive`
@@ -57,6 +57,7 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   lecture(serveur, deps, '/budget/exercices/:id/arbitrages', z.object({ id: ExerciceId }), SortieArbitragesBudgetaires, (c, e) => c.listerArbitragesBudgetaires({ exercice: e.id }))
   lecture(serveur, deps, '/budget/snapshots/:id/comparaison', z.object({ id: ClicheId }), SortieComparaisonSnapshot, (c, e) => c.comparerSnapshot(e))
   lecture(serveur, deps, '/budget/snapshots/:id/restauration', z.object({ id: ClicheId }), SortiePrevisualisationRestauration, (c, e) => c.preparerRestauration(e))
+  lecture(serveur, deps, '/budget/snapshots/:id/acte', z.object({ id: ClicheId }), SortiePrevisualisationActe, (c, e) => c.previsualiserActe(e))
   commande(serveur, deps, 'prendreSnapshot', strict({ exercice: ExerciceId, nom: z.string().max(500) }), SortieResumeSnapshot, (c, e) => c.prendreSnapshot(e))
   commande(serveur, deps, 'restaurerSnapshot', strict({ id: ClicheId }), SortieRestauration, (c, e) => c.restaurerSnapshot(e))
   commande(serveur, deps, 'acterSnapshot', strict({ id: ClicheId, seance: InstanceId, titre: z.string().max(300), corps: optionnel(z.string().max(20_000)) }), sortieDecision, (c, e) => c.acterSnapshot(e), { bodyLimit: 64 * 1024 })

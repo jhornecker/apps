@@ -1,6 +1,6 @@
 import {
-  ageJours, alertesRestauration, ClicheId, comparerBudget, dernierSnapshot, err, estActable, estRestaurable, estSnapshot, ExerciceId, instantPhoto, ok,
-  ordreSnapshots, photographierBudget, planRestauration, snapshotsActes,
+  ageJours, alertesRestauration, arbitrageBudgetaire, ClicheId, comparerBudget, dernierSnapshot, err, estActable, estRestaurable, estSnapshot, ExerciceId, instantPhoto, ok,
+  ordreSnapshots, photographierBudget, planRestauration, referenceActe, snapshotsActes,
   type AlerteRestauration, type BudgetCliche, type Cliche, type ClicheBudget, type ComparaisonBudget, type DateIso, type DecisionId, type Exercice, type Initiative,
   type InstanceId, type IniId, type NatureCliche, type PlanRestauration, type Result, type SnapshotsActes, type StatutDecision,
 } from '@cadre/domaine'
@@ -125,7 +125,7 @@ export const listerSnapshots =
     const dernier = dernierSnapshot(snapshots, exercice.valeur.id)
     const depuis = dernier === null ? {} : { depuis: instantPhoto(dernier) }
     const modifications = await historiqueCampagne(deps, exercice.valeur, depuis)
-    const ouvert = exercice.valeur.statut === 'ouvert'
+    const ouvert = exercice.valeur.statut !== 'clos'
     return ok({
       snapshots: snapshots.map((c) => resumeSnapshot(c, actes, ouvert, deps.horloge.aujourdhui())),
       dernier: dernier?.id ?? null,
@@ -149,7 +149,7 @@ export const comparerSnapshot =
     if (!exercice.ok) return exercice
     const courante = await photoCourante(deps, exercice.valeur)
     return ok({
-      snapshot: resumeSnapshot(cliche.valeur, await actesDeLaCampagne(deps), exercice.valeur.statut === 'ouvert', deps.horloge.aujourdhui()),
+      snapshot: resumeSnapshot(cliche.valeur, await actesDeLaCampagne(deps), exercice.valeur.statut !== 'clos', deps.horloge.aujourdhui()),
       comparaison: comparerBudget(cliche.valeur.budget, courante),
     })
   }
@@ -186,6 +186,42 @@ export const preparerRestauration =
       ignorees: plan.ignorees,
       prioritesConservees: plan.prioritesConservees,
       alertes,
+    })
+  }
+
+/** Ce que porterait l'acte d'un snapshot : le snapshot de référence (RG-SNP-08) et le différentiel depuis cette référence (RG-SNP-09). */
+export type PrevisualisationActe = {
+  readonly snapshot: ResumeSnapshot
+  /** Snapshot de référence ; `decision` : la décision d'arbitrage qui l'a acté (`null` pour un officiel ou le plus ancien). `null` sans référence. */
+  readonly reference: { readonly id: ClicheId; readonly nom: string; readonly officiel: boolean; readonly decision: DecisionId | null } | null
+  readonly comparaison: ComparaisonBudget
+}
+
+/** Prévisualise l'acte d'un snapshot (V4-11), avant confirmation : rien n'est écrit. Mêmes refus que `acterSnapshot` pour un snapshot non actable. */
+export const previsualiserActe =
+  (deps: DepsSnapshots) =>
+  async (entree: { id: string }): Promise<Result<PrevisualisationActe, ErreurCommande>> => {
+    const acces = autoriser(deps, 'previsualiserActe', entree.id)
+    if (!acces.ok) return acces
+    const active = exigerBudget(deps)
+    if (!active.ok) return active
+    const lu = EntreeSnapshot.safeParse(entree)
+    if (!lu.success) return err(validation('id', 'id_invalide'))
+    const cliche = await chargerSnapshot(deps, lu.data.id)
+    if (!cliche.ok) return cliche.erreur.code === 'snapshot_sans_budget' ? err({ code: 'snapshot_non_actable', id: lu.data.id }) : cliche
+    const exercice = await lireExerciceIndex(deps, cliche.valeur.budget.exercice)
+    if (!exercice.ok) return exercice
+    const actes = await actesDeLaCampagne(deps)
+    const deja = actes.get(cliche.valeur.id)
+    if (deja !== undefined) return err({ code: 'snapshot_deja_acte', id: cliche.valeur.id, decision: deja.decision })
+    if (!estActable(cliche.valeur, actes)) return err({ code: 'snapshot_non_actable', id: cliche.valeur.id })
+    const snapshots = await snapshotsDe(deps, exercice.valeur.id)
+    const reference = referenceActe(snapshots, cliche.valeur, actes)
+    const arbitrage = arbitrageBudgetaire(cliche.valeur, reference)
+    return ok({
+      snapshot: resumeSnapshot(cliche.valeur, actes, exercice.valeur.statut !== 'clos', deps.horloge.aujourdhui()),
+      reference: reference === null ? null : { id: reference.id, nom: reference.motif, officiel: reference.officiel, decision: actes.get(reference.id)?.decision ?? null },
+      comparaison: arbitrage.comparaison,
     })
   }
 

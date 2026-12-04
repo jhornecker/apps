@@ -78,6 +78,12 @@ export const SortieResumeSnapshot = z.object({
 export const SortieListeSnapshots = z.object({ snapshots: z.array(SortieResumeSnapshot), dernier: ClicheId.nullable(), depuisDernierSnapshot: z.number().int() })
 export const SortieComparaisonSnapshot = z.object({ snapshot: SortieResumeSnapshot, comparaison: ComparaisonBudget })
 
+export const SortiePrevisualisationActe = z.object({
+  snapshot: SortieResumeSnapshot,
+  reference: z.object({ id: ClicheId, nom: z.string(), officiel: z.boolean(), decision: DecisionId.nullable() }).nullable(),
+  comparaison: ComparaisonBudget,
+})
+
 const CiteeSortie = z.object({ id: IniId, titre: z.string() })
 const ApercuRestauration = {
   enveloppes: z.number().int(),

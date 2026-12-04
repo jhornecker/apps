@@ -35,7 +35,7 @@ import { creerExercice, definirFonctionTransverse, definirParametresExercice, de
 import { definirDemarrage, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative } from './commandes/budget-initiative.ts'
 import { listerExercices, lireExercice } from './requetes/exercice.ts'
 import { acterSnapshot, prendreSnapshot, restaurerSnapshot } from './commandes/snapshots.ts'
-import { comparerSnapshot, listerArbitragesBudgetaires, listerSnapshots, preparerRestauration } from './requetes/snapshots.ts'
+import { comparerSnapshot, listerArbitragesBudgetaires, listerSnapshots, preparerRestauration, previsualiserActe } from './requetes/snapshots.ts'
 import { lireMontantsInitiative, listerMontantsExercice } from './requetes/budget-initiative.ts'
 import { lireLissage } from './requetes/lissage.ts'
 import { lireTransverse } from './requetes/transverse.ts'
@@ -198,6 +198,7 @@ const composerBase = (deps: DepsApplication) => {
     listerSnapshots: listerSnapshots(deps),
     comparerSnapshot: comparerSnapshot(deps),
     preparerRestauration: preparerRestauration(deps),
+    previsualiserActe: previsualiserActe(deps),
     listerArbitragesBudgetaires: listerArbitragesBudgetaires(deps),
     lireLissage: lireLissage(deps),
     lireTransverse: lireTransverse(deps),

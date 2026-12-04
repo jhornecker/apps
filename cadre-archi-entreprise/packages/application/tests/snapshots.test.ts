@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ExerciceId, IniId, InstanceId, Objet, ObjetId, Result } from '@cadre/domaine'
 import {
   acterSnapshot, comparerSnapshot, creerCliche, creerExercice, definirDemarrage, definirParametresPortefeuilleExercice, definirSousEnveloppes, IdentiteMemoire, lireCliche, listerArbitragesBudgetaires,
-  listerCliches, listerSnapshots, ParametragePortefeuillesMemoire, preparerRestauration, prendreSnapshot, redigerBrouillonDecision, restaurerSnapshot, type DepotObjets, type ErreurStockage,
+  listerCliches, listerSnapshots, ParametragePortefeuillesMemoire, preparerRestauration, previsualiserActe, prendreSnapshot, redigerBrouillonDecision, restaurerSnapshot, type DepotObjets, type ErreurStockage,
 } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
@@ -204,6 +204,26 @@ describe('acterSnapshot', () => {
     const lignes = ok(await listerArbitragesBudgetaires(deps(m))({ exercice: EXE }))
     expect(lignes).toEqual([{ decision: d.id, titre: d.titre, statut: 'acceptee', seance: { id: 'INS-01', titre: 'Comité portefeuille de janvier', date: '2027-01-12' }, snapshot: { id: b.id, nom: 'Avant council du 12/01', officiel: false }, synthese: expect.objectContaining({ initiativesModifiees: 1 }) }])
     expect((await listerCliches(deps(m))()).ok && ok(await listerCliches(deps(m))()).find((c) => c.id === b.id)?.acte?.decision).toBe(d.id)
+  })
+
+  it('previsualiserActe : référence, décision de la référence et différentiel, sans rien écrire ; mêmes refus que acterSnapshot', async () => {
+    const { m, a, b } = await deuxSnapshots()
+    const avant = (await m.depot.lister('decision')).length
+    const previsu = ok(await previsualiserActe(deps(m))({ id: b.id }))
+    expect(previsu.snapshot).toMatchObject({ id: b.id, actable: true })
+    expect(previsu.reference).toEqual({ id: a.id, nom: 'Premier', officiel: false, decision: null })
+    expect(previsu.comparaison.synthese.initiativesModifiees).toBe(1)
+    expect((await m.depot.lister('decision')).length).toBe(avant)
+    // la prévisualisation annonce ce que l'acte écrit
+    const d = ok(await acterSnapshot(deps(m))({ id: b.id, seance: 'INS-01', titre: 'Arbitrage' }))
+    expect(d.arbitrageBudgetaire?.comparaison).toEqual(previsu.comparaison)
+    expect(await previsualiserActe(deps(m))({ id: b.id })).toEqual({ ok: false, erreur: { code: 'snapshot_deja_acte', id: b.id, decision: d.id } })
+    // la référence est désormais un snapshot acté : on cite sa décision
+    apres(m)
+    const c = await prendre(m, 'Suivant')
+    expect(ok(await previsualiserActe(deps(m))({ id: c.id })).reference).toMatchObject({ id: b.id, decision: d.id })
+    expect(await previsualiserActe(deps(m))({ id: 'CLI-2026-99' })).toMatchObject({ ok: false })
+    expect(await previsualiserActe(m.deps)({ id: a.id })).toEqual({ ok: false, erreur: { code: 'extension_inactive', extension: 'budget' } })
   })
 
   it('un snapshot s’acte une seule fois ; un automatique, un officiel, une séance inconnue, un exercice clos sont refusés', async () => {

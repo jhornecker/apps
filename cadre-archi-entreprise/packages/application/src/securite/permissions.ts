@@ -130,6 +130,7 @@ export const PERMISSIONS = {
   listerSnapshots: TOUS,
   comparerSnapshot: TOUS,
   preparerRestauration: TOUS,
+  previsualiserActe: TOUS,
   listerArbitragesBudgetaires: TOUS,
   // Export et import xlsx de la campagne budgétaire (L5-E01-F05) : l'export est une lecture ; l'import (aperçu des écarts puis application) est réservé à l'architecte
   exporterCapacite: TOUS,

@@ -36,7 +36,7 @@ import {
 
 import { lireCapacitaireRoadmap, lireCapacitaireSquads, lireTransverse, definirSurchargeTransverse, retirerSurchargeTransverse, exporterCapacite, previsualiserImportCapacite, appliquerImportCapacite, EcrivainClasseurMemoire, lireLissage, proposerPlacementLisse, proposerDecisionLissage, lireParametresCapacite, lireCapacite, comparerCapacite, definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario } from '../src/index.ts'
 import { creerExercice, definirDemarrage, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireExercice, lireMontantsInitiative, listerExercices, listerMontantsExercice } from '../src/index.ts'
-import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, restaurerSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, preparerRestauration, listerArbitragesBudgetaires } from '../src/index.ts'
+import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, restaurerSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, preparerRestauration, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
 import { definirPriorite, noterWsjf, lirePriorisation, enregistrerBrouillonPriorisation, validerBrouillonPriorisation, proposerClassement, redigerPriorisation } from '../src/index.ts'
 
 const ID = gap().id as ObjetId
@@ -363,6 +363,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   listerSnapshots: async (i, j) => listerSnapshots(await avecSnapshot(i, j))({ exercice: EXE }),
   comparerSnapshot: async (i, j) => comparerSnapshot(await avecSnapshot(i, j))({ id: 'CLI-2026-01' }),
   preparerRestauration: async (i, j) => preparerRestauration(await avecSnapshot(i, j))({ id: 'CLI-2026-01' }),
+  previsualiserActe: async (i, j) => previsualiserActe(await avecSnapshot(i, j))({ id: 'CLI-2026-01' }),
   listerArbitragesBudgetaires: async (i, j) => listerArbitragesBudgetaires(await avecSnapshot(i, j))({ exercice: EXE }),
   lireHistoriqueObjet: async (i, j) => lireHistoriqueObjet(await avec(i, j))({ id: ID }),
   listerHistoriqueExercice: async (i, j) => listerHistoriqueExercice({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
