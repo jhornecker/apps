@@ -72,7 +72,7 @@ describe('RG-ARB-03 à 06 : ordre « construction », cumul et flottaison (affic
   })
 
   it('INI-012 et INI-018 : tout en report, cumul inchangé', () => {
-    const l = b.lignes.map((x) => x.ligne.initiative)
+    const l: string[] = b.lignes.map((x) => x.ligne.initiative)
     for (const id of ['INI-012', 'INI-018']) {
       const k = l.indexOf(id)
       expect(parId(id).montants.totalExercice).toBe(0)
