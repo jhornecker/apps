@@ -123,6 +123,10 @@ export const PERMISSIONS = {
   definirDemarrage: ARCHITECTE_PORTEUR,
   definirTransversesInitiative: ARCHITECTE_PORTEUR,
   definirStatutBudget: ARCHITECTE_DECIDEUR,
+  // Cadre commun et grille d'arbitrage de la campagne (UX-E04-F05, F08) : lectures ouvertes ; l'architecte et le porteur (sur ses initiatives) arbitrent en lot
+  lireBandeauCampagne: TOUS,
+  lireGrilleArbitrage: TOUS,
+  arbitrerInitiatives: ARCHITECTE_PORTEUR,
   // Snapshots de la campagne (UX-E04-F04) : lecture ouverte ; prendre, restaurer et acter pour tout rôle sauf lecteur (décision du porteur : pas de droits fins)
   prendreSnapshot: SAUF_LECTEUR,
   restaurerSnapshot: SAUF_LECTEUR,
