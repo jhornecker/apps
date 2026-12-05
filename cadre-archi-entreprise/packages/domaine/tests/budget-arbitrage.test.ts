@@ -82,6 +82,19 @@ describe('RG-ARB-03 à 06 : ordre « construction », cumul et flottaison (affic
     expect(ke(parId('INI-018').montants.report)).toBe(437.5)
   })
 
+  it('construction, deux P1 classées datées d\'un même portefeuille : le rang passe avant le début (RG-ARB-03)', () => {
+    const base = parId('INI-001')
+    const tard = { ...base, initiative: 'INI-211' as LigneCampagne['initiative'], priorite: 'p1' as const, rang: 1, montants: { ...base.montants, debutEffectif: '2027-T3', provisoire: false } }
+    const tot = { ...base, initiative: 'INI-212' as LigneCampagne['initiative'], priorite: 'p1' as const, rang: 2, montants: { ...base.montants, debutEffectif: '2027-T1', provisoire: false } }
+    expect(tard.portefeuille).toBe(tot.portefeuille)
+    expect(ids(ordonner([tot, tard], 'construction'))).toEqual(['INI-211', 'INI-212'])
+    expect(ids(ordonner([tard, tot], 'construction'))).toEqual(['INI-211', 'INI-212'])
+    expect(ids(ordonner([tot, tard], 'arbitrage'))).toEqual(['INI-211', 'INI-212'])
+    // Portefeuilles différents : le rang ne départage pas, le début reste la règle.
+    const ailleurs = { ...tard, portefeuille: 'autre' }
+    expect(ids(ordonner([ailleurs, tot], 'construction'))).toEqual(['INI-212', 'INI-211'])
+  })
+
   it('une P2 datée T1 et une P1 non datée : construction la P2 d\'abord, arbitrage la P1 d\'abord', () => {
     const p2datee = { ...parId('INI-001'), initiative: 'INI-201' as LigneCampagne['initiative'], priorite: 'p2' as const }
     const p1nonDatee = { ...parId('INI-002'), initiative: 'INI-202' as LigneCampagne['initiative'], priorite: 'p1' as const }
