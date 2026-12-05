@@ -19,6 +19,9 @@ const etatArrondi = (e: EtatArbitrage): EtatArbitrage => ({
   totalExercice: r(e.totalExercice), sousEnveloppesAllouees: e.sousEnveloppesAllouees.map((s) => ({ ...s, montant: r(s.montant) })),
 })
 
+/** Sortie de `previsualiserArbitrage` : le schéma de l'API s'y lie par `satisfies` (un champ qui change ici casse la route à la compilation). */
+export type { ApercuArbitrage }
+
 /** Impact d'une hypothèse (build, coût total, démarrage, durée) sur une initiative et un exercice : l'état avant, l'état après, le refus éventuel. Tout rôle reconnu. */
 export const previsualiserArbitrage =
   (deps: DepsRequete) =>

@@ -1,4 +1,4 @@
-import type { BandeauCampagne, FicheArbitrage, ListeExercices, ResultatArbitrage } from '@cadre/application'
+import type { ApercuArbitrage as ApercuApplication, BandeauCampagne, FicheArbitrage, ListeExercices, ResultatArbitrage } from '@cadre/application'
 import { AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, AlerteRestauration, ClicheId, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, GrilleArbitrage, SyntheseCampagne, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
 import { z } from 'zod'
 
@@ -119,7 +119,7 @@ export const SortieArbitrage = z.strictObject({
 }) satisfies z.ZodType<ResultatArbitrage>
 
 // Étaler, réduire (UX-E04-F06) et fiche d'arbitrage (F07) : l'aperçu est le schéma du domaine ; la fiche compose la lecture des montants de F02.
-export const SortieApercuArbitrage = ApercuArbitrage
+export const SortieApercuArbitrage = ApercuArbitrage satisfies z.ZodType<ApercuApplication>
 export const SortieFicheArbitrage = z.strictObject({
   initiative: IniId,
   titre: z.string(),
