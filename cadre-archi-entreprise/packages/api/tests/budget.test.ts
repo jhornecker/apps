@@ -130,12 +130,14 @@ describe('API Budget : extension inactive, aucune trace', () => {
       ['definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital' }], ['definirFonctionTransverse', { id: 'EXE-2027', code: 'pmo', pourcentage: 1 }],
       ['definirSousEnveloppes', { id: 'INI-001', sousEnveloppes: [] }], ['definirRunInitiative', { id: 'INI-001', run: null }],
       ['definirDemarrage', { id: 'INI-001', demarrage: null }], ['definirStatutBudget', { id: 'INI-001', statut: null }], ['definirTransversesInitiative', { id: 'INI-001', transversesPct: {} }],
+      ['arbitrerInitiatives', { exercice: 'EXE-2027', initiatives: ['INI-001'], priorite: 'p1' }],
     ] as const) {
       const r = await h.post(usecase, corps)
       expect(r.statusCode, usecase).toBe(422)
       expect(r.json().erreur.code, usecase).toBe('extension_inactive')
     }
-    for (const url of ['/budget/exercices', '/budget/exercices/EXE-2027', '/budget/exercices/EXE-2027/montants', '/budget/initiatives/INI-001/montants?exercice=EXE-2027']) {
+    for (const url of ['/budget/exercices', '/budget/exercices/EXE-2027', '/budget/exercices/EXE-2027/montants', '/budget/initiatives/INI-001/montants?exercice=EXE-2027',
+      '/budget/exercices/EXE-2027/bandeau', '/budget/exercices/EXE-2027/grille']) {
       const r = await h.get(url)
       expect(r.json().erreur.code, url).toBe('extension_inactive')
     }
@@ -143,5 +145,56 @@ describe('API Budget : extension inactive, aucune trace', () => {
     const fiche = JSON.stringify((await h.get('/objets/INI-001')).json())
     expect(fiche).not.toMatch(/sousEnveloppes|statutBudget|transversesPct|coutTotalAlloue/)
     expect((await h.get('/objets?type=exercice')).json()).toEqual([])
+  })
+})
+
+describe('API Budget : cadre commun (F08) et grille d\'arbitrage (F05)', () => {
+  const preparer = async () => {
+    const h = await demarrer(['architecture', 'budget'])
+    await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })
+    await h.post('definirParametresExercice', { id: 'EXE-2027', enveloppe: 7_200_000, fraisStructure: 1_500_000, runExistant: 2_600_000 })
+    await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 900_000, tj: 700 })
+    await h.post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital' }, 'porteur')
+    await h.post('definirSousEnveloppes', { id: 'INI-001', sousEnveloppes: [{ montant: 480_000, nature: 'capex', source: 'interne' }] }, 'porteur')
+    await h.post('definirStatutBudget', { id: 'INI-001', statut: 'qualifiee' }, 'decideur')
+    await h.post('definirDemarrage', { id: 'INI-001', demarrage: '2027-T1', dureeTrimestres: 2 }, 'porteur')
+    return h
+  }
+
+  it('bandeau : synthèse, édition ; 404 exercice inconnu, 400 identifiant invalide', async () => {
+    const h = await preparer()
+    const r = await h.get('/budget/exercices/EXE-2027/bandeau', 'lecteur')
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({ statut: 'ouvert', synthese: { exercice: 'EXE-2027', enveloppe: 7_200_000, capacite: null }, edition: { peutPrendre: false } })
+    expect((await h.get('/budget/exercices/EXE-2027/bandeau', 'arch')).json().edition.peutPrendre).toBe(true)
+    expect((await h.get('/budget/exercices/EXE-2099/bandeau')).statusCode).toBe(404)
+    expect((await h.get('/budget/exercices/xx/bandeau')).statusCode).toBe(400)
+  })
+
+  it('grille : critères de la chaîne de requête, lignes, droits ; 400 sur critère invalide', async () => {
+    const h = await preparer()
+    const r = await h.get('/budget/exercices/EXE-2027/grille?affichage=portefeuille&tri=initiative:desc&priorites=p3,p2&planification=datees', 'arch')
+    expect(r.statusCode).toBe(200)
+    const g = r.json()
+    expect(g.criteres).toEqual({ affichage: 'portefeuille', ordre: 'construction', tri: { colonne: 'initiative', sens: 'desc' }, portefeuille: null, priorites: ['p3', 'p2'], planification: 'datees' })
+    expect(g.droits).toEqual({ arbitrer: true, statuer: true })
+    expect(g.blocs.flatMap((b: { lignes: { initiative: string }[] }) => b.lignes.map((l) => l.initiative))).toEqual(['INI-001'])
+    expect((await h.get('/budget/exercices/EXE-2027/grille', 'lecteur')).json().droits).toEqual({ arbitrer: false, statuer: false })
+    for (const q of ['tri=inconnue:asc', 'tri=initiative', 'priorites=p9', 'ordre=x', 'planification=y']) expect((await h.get(`/budget/exercices/EXE-2027/grille?${q}`)).statusCode, q).toBe(400)
+    expect((await h.get('/budget/exercices/EXE-2027/grille?portefeuille=inconnu')).statusCode).toBe(400)
+    expect((await h.get('/budget/exercices/EXE-2099/grille')).statusCode).toBe(404)
+  })
+
+  it('arbitrerInitiatives : applique, refuse par initiative, 403 lecteur, 400 entrée invalide', async () => {
+    const h = await preparer()
+    const ok = await h.post('arbitrerInitiatives', { exercice: 'EXE-2027', initiatives: ['INI-001', 'INI-099'], priorite: 'p1' })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.json()).toEqual({ appliquees: ['INI-001'], refusees: [{ initiative: 'INI-099', code: 'objet_introuvable' }] })
+    const g = (await h.get('/budget/exercices/EXE-2027/grille')).json()
+    expect(g.blocs[0].lignes[0]).toMatchObject({ initiative: 'INI-001', priorite: 'p1' })
+    expect((await h.post('arbitrerInitiatives', { exercice: 'EXE-2027', initiatives: ['INI-001'], priorite: 'p2' }, 'lecteur')).statusCode).toBe(403)
+    for (const corps of [{ exercice: 'EXE-2027', initiatives: [], priorite: 'p1' }, { exercice: 'EXE-2027', initiatives: ['INI-001'] }, { exercice: 'EXE-2027', initiatives: ['INI-001'], priorite: 'p1', extra: 1 }]) {
+      expect((await h.post('arbitrerInitiatives', corps)).statusCode, JSON.stringify(corps)).toBe(400)
+    }
   })
 })
