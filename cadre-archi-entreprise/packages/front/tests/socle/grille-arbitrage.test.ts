@@ -161,14 +161,52 @@ describe('GrilleArbitrage (F05)', () => {
       expect(w.findAll('[data-testid^="cocher-"]').map((c) => c.attributes('data-testid'))).toEqual(['cocher-INI-001', 'cocher-INI-002', 'cocher-INI-004'])
       expect(w.find('[data-testid="tout-cocher"]').exists()).toBe(true)
     })
-    it('une ligne que le serveur dit non modifiable n\'a ni case ni pastille modifiable (reliquat, P1 classée)', () => {
+    it('une ligne que le serveur dit non modifiable n\'a ni case ni pastille modifiable (reliquat) ; une P1 classée garde la case', () => {
       const g = grille()
       const l = el(g.blocs[0]).lignes.map((x) => x.initiative === 'INI-001' ? { ...x, rang: 1, modifiable: { priorite: false, planification: true, statut: true } } : x)
       const w = monter({ mode: 'edition', grille: { ...g, blocs: [{ ...el(g.blocs[0]), lignes: l }] } })
       const ligne = el(lignes(w)[1])
-      expect(ligne.find('td:nth-child(5) button.declencheur').exists()).toBe(false)
       expect(ligne.find('td:nth-child(6) button.declencheur').exists()).toBe(true)
       expect(el(lignes(w)[0]).find('button.declencheur').exists()).toBe(false)
+    })
+  })
+
+  describe('cellule Priorité : droits (V5-14)', () => {
+    const droits = (priorite: boolean, planification: boolean, statut: boolean) => ({ priorite, planification, statut })
+    const avec = (id: string, surcharge: Partial<GrilleApi['blocs'][number]['lignes'][number]>) => {
+      const g = grille()
+      return { ...g, blocs: [{ ...el(g.blocs[0]), lignes: el(g.blocs[0]).lignes.map((x) => x.initiative === id ? { ...x, ...surcharge } : x) }] }
+    }
+    const options = async (w: ReturnType<typeof monter>, ligne: number) => {
+      await el(lignes(w)[ligne]).get('td:nth-child(5) button.declencheur').trigger('click')
+      return w.findAll('[role="menuitem"]').map((b) => net(b.text()))
+    }
+    it('décideur (statut sans arbitrer) : une ligne retenue propose seulement « Non retenue », qui écrit le statut', async () => {
+      const w = monter({ mode: 'edition', grille: avec('INI-001', { modifiable: droits(false, false, true) }) })
+      expect(await options(w, 1)).toEqual(['Non retenue'])
+      await w.findAll('[role="menuitem"]').find((b) => net(b.text()) === 'Non retenue')?.trigger('click')
+      await flushPromises()
+      expect(api.ecrire).toHaveBeenCalledWith('commandes/definirStatutBudget', 'POST', { id: 'INI-001', empreinte: 'emp-INI-001', statut: 'non_retenue' })
+    })
+    it('P1 classée : pas de P1/P2/P3 (priorité figée) mais « Non retenue » reste proposée', async () => {
+      const w = monter({ mode: 'edition', grille: avec('INI-001', { priorite: 'p1', rang: 1, modifiable: droits(false, true, true) }) })
+      expect(await options(w, 1)).toEqual(['Non retenue'])
+    })
+    it('retenue sans droit de statut : P1/P2/P3 seulement', async () => {
+      const w = monter({ mode: 'edition', grille: avec('INI-001', { modifiable: droits(true, true, false) }) })
+      expect(await options(w, 1)).toEqual(['P1', 'P2', 'P3'])
+    })
+    it('non retenue, décideur : retour à retenue par le statut seul, la priorité n\'est pas écrite', async () => {
+      const w = monter({ mode: 'edition', grille: avec('INI-004', { modifiable: droits(false, false, true) }) })
+      await options(w, 4)
+      await w.findAll('[role="menuitem"]').find((b) => net(b.text()) === 'P2')?.trigger('click')
+      await flushPromises()
+      expect(api.ecrire.mock.calls.map((c) => c[0])).toEqual(['commandes/definirStatutBudget'])
+      expect(api.ecrire.mock.calls[0]?.[2]).toMatchObject({ id: 'INI-004', statut: 'entrant_roadmap' })
+    })
+    it('non retenue sans droit de statut : pastille non modifiable', () => {
+      const w = monter({ mode: 'edition', grille: avec('INI-004', { modifiable: droits(true, true, false) }) })
+      expect(el(lignes(w)[4]).find('td:nth-child(5) button.declencheur').exists()).toBe(false)
     })
   })
 

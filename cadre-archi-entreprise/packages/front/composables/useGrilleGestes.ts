@@ -24,8 +24,10 @@ export const useGrilleGestes = (modifie: () => void, enEdition?: Ref<boolean>) =
     modifie()
   }
   const valeurPriorite = (l: LigneGrilleApi): string => (l.retenue ? l.priorite : 'non_retenue')
-  const optionsPriorite = (l: LigneGrilleApi): string[] => [...PRIORITES, ...(l.modifiable.statut ? ['non_retenue'] : [])]
-  const editablePriorite = (l: LigneGrilleApi): boolean => edition.value && l.modifiable.priorite && (l.retenue || l.modifiable.statut)
+  // Ligne retenue : P1/P2/P3 si `modifiable.priorite`, « Non retenue » si `modifiable.statut`. Ligne non retenue : le retour à retenue passe par le statut.
+  const optionsPriorite = (l: LigneGrilleApi): string[] =>
+    l.retenue ? [...(l.modifiable.priorite ? PRIORITES : []), ...(l.modifiable.statut ? ['non_retenue'] : [])] : [...PRIORITES, 'non_retenue']
+  const editablePriorite = (l: LigneGrilleApi): boolean => edition.value && (l.retenue ? l.modifiable.priorite || l.modifiable.statut : l.modifiable.statut)
   const editablePlanification = (l: LigneGrilleApi): boolean => edition.value && l.modifiable.planification
   const statut = (l: LigneGrilleApi, valeur: string): Promise<unknown> => api.ecrire('commandes/definirStatutBudget', 'POST', { id: l.initiative, empreinte: l.empreinte, statut: valeur })
   const choisirPriorite = (l: LigneGrilleApi, v: string | null): Promise<void> => ecrire(async () => {
@@ -35,7 +37,7 @@ export const useGrilleGestes = (modifie: () => void, enEdition?: Ref<boolean>) =
       return
     }
     if (!l.retenue) await statut(l, 'entrant_roadmap')
-    await api.ecrire('commandes/definirPriorite', 'POST', { id: l.initiative, priorite: v })
+    if (l.modifiable.priorite) await api.ecrire('commandes/definirPriorite', 'POST', { id: l.initiative, priorite: v })
   })
   const choisirDemarrage = (l: LigneGrilleApi, v: string | null): Promise<void> =>
     ecrire(async () => { await api.ecrire('commandes/definirDemarrage', 'POST', { id: l.initiative, empreinte: l.empreinte, demarrage: v }) })
