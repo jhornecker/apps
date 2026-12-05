@@ -175,32 +175,51 @@ const debutDe = (l: LigneCampagne): number | null => (l.montants.debutEffectif =
 const nulEnDernier = (a: number | null, b: number | null): number => (a === b ? 0 : a === null ? 1 : b === null ? -1 : a - b)
 const texte = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0)
 
-/** Deux P1 retenues d'un même portefeuille : `rang` croissant, le nul en dernier ; sinon égalité. */
-const comparerRangP1 = (a: LigneCampagne, b: LigneCampagne): number =>
-  a.priorite === 'p1' && b.priorite === 'p1' && a.portefeuille === b.portefeuille && estRetenue(a.montants) && estRetenue(b.montants) ? nulEnDernier(a.rang, b.rang) : 0
-/** Priorité, puis (deux P1 d'un même portefeuille) rang croissant, le nul en dernier. */
-const comparerPriorite = (a: LigneCampagne, b: LigneCampagne): number => rangPriorite(a) - rangPriorite(b) || comparerRangP1(a, b)
 const dateeAvant = (a: LigneCampagne, b: LigneCampagne): number => Number(!estDatee(a.montants)) - Number(!estDatee(b.montants))
 /** Reliquats d'abord, non retenues en dernier. */
 const groupe = (l: LigneCampagne): number => (estNonRetenue(l) ? 2 : estReliquat(l) ? 0 : 1)
 
+/** Ordre global de RG-ARB-03, sans le rang : un ordre total (ID en dernier départage), donc transitif. */
+const comparerGlobal = (ordre: OrdreGrille) => (a: LigneCampagne, b: LigneCampagne): number => {
+  const g = groupe(a) - groupe(b)
+  if (g !== 0) return g
+  if (groupe(a) === 0) return nulEnDernier(debutDe(a), debutDe(b)) || comparerIds(a.initiative, b.initiative)
+  const dates = dateeAvant(a, b)
+  const debut = nulEnDernier(debutDe(a), debutDe(b))
+  if (ordre === 'arbitrage') return rangPriorite(a) - rangPriorite(b) || dates || debut || comparerIds(a.initiative, b.initiative)
+  // Construction : datées par début, non datées par priorité puis début.
+  if (dates !== 0) return dates
+  return (estDatee(a.montants) ? 0 : rangPriorite(a) - rangPriorite(b)) || debut || comparerIds(a.initiative, b.initiative)
+}
+
+/**
+ * Les P1 retenues (hors reliquat) d'un même portefeuille se classent par `rang`. Les positions qu'elles occupent restent celles de l'ordre global,
+ * seule l'affectation suit le rang (croissant, nul en dernier, ex æquo dans l'ordre global). Construction : le rang joue entre P1 datées, et entre
+ * P1 non datées, jamais d'une datée à une non datée (les datées restent avant). Arbitrage : entre toutes les P1 du portefeuille.
+ */
+const redistribuerRangP1 = (triees: LigneCampagne[], ordre: OrdreGrille): LigneCampagne[] => {
+  const cles = new Map<string, number[]>()
+  triees.forEach((l, k) => {
+    if (l.priorite !== 'p1' || groupe(l) !== 1 || l.portefeuille === null) return
+    const cle = `${l.portefeuille}|${ordre === 'construction' && estDatee(l.montants) ? 'd' : 'n'}`
+    cles.set(cle, [...(cles.get(cle) ?? []), k])
+  })
+  const sortie = [...triees]
+  for (const positions of cles.values()) {
+    const classees = positions.map((k) => triees[k]).filter((l): l is LigneCampagne => l !== undefined).sort((a, b) => nulEnDernier(a.rang, b.rang))
+    positions.forEach((k, i) => { const l = classees[i]; if (l !== undefined) sortie[k] = l })
+  }
+  return sortie
+}
+
 /**
  * RG-ARB-03 : ordre de la grille. **Construction** : reliquats, puis datées par début croissant, puis non datées par priorité puis début ;
- * **arbitrage** : reliquats, puis priorité, puis datées avant non datées, puis début. Dans les deux : non retenues en dernier, ID en dernier départage,
- * et, à égalité entre deux P1 d'un même portefeuille, `rang` croissant (nul en dernier) avant le début.
+ * **arbitrage** : reliquats, puis priorité, puis datées avant non datées, puis début. Dans les deux : non retenues en dernier, ID en dernier départage.
+ * Le rang des P1 d'un même portefeuille n'entre pas dans un comparateur (il le rendrait non transitif) : il redistribue les positions des P1 du portefeuille
+ * (voir `redistribuerRangP1`). Le résultat ne dépend pas de l'ordre d'entrée.
  */
 export const ordonner = (lignes: readonly LigneCampagne[], ordre: OrdreGrille): LigneCampagne[] =>
-  lignes.toSorted((a, b) => {
-    const g = groupe(a) - groupe(b)
-    if (g !== 0) return g
-    if (groupe(a) === 0) return nulEnDernier(debutDe(a), debutDe(b)) || comparerIds(a.initiative, b.initiative)
-    const dates = dateeAvant(a, b)
-    const debut = nulEnDernier(debutDe(a), debutDe(b))
-    if (ordre === 'arbitrage') return comparerPriorite(a, b) || dates || debut || comparerIds(a.initiative, b.initiative)
-    if (dates !== 0) return dates
-    // Datées : le rang des P1 d'un même portefeuille avant le début ; non datées : la priorité (rang compris), puis le début.
-    return (estDatee(a.montants) ? comparerRangP1(a, b) : comparerPriorite(a, b)) || debut || comparerIds(a.initiative, b.initiative)
-  })
+  redistribuerRangP1(lignes.toSorted(comparerGlobal(ordre)), ordre)
 
 const valeurDeColonne = (l: LigneCampagne, colonne: ColonneTriGrille): number | string | null => {
   const m = l.montants

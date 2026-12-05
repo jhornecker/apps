@@ -118,6 +118,46 @@ describe('RG-ARB-03 à 06 : ordre « construction », cumul et flottaison (affic
     expect(ids(ordonner([c, a, b2], 'arbitrage'))).toEqual(['INI-302', 'INI-301', 'INI-303'])
   })
 
+  describe('ordre indépendant de l\'entrée (comparateur transitif)', () => {
+    const base = parId('INI-001')
+    const mk = (id: string, portefeuille: string, rang: number | null, debut: string): LigneCampagne => ({
+      ...base, initiative: id as LigneCampagne['initiative'], portefeuille, priorite: 'p1', rang, montants: { ...base.montants, debutEffectif: debut, provisoire: false },
+    })
+    // A digital rang 1 début T3, C digital rang 2 début T1, B data début T2 : un comparateur mêlant rang et début n'est pas transitif.
+    const A = mk('INI-401', 'digital', 1, '2027-T3')
+    const B = mk('INI-402', 'data', null, '2027-T2')
+    const C = mk('INI-403', 'digital', 2, '2027-T1')
+    const permutations = <T>(xs: readonly T[]): T[][] => (xs.length <= 1 ? [[...xs]] : xs.flatMap((x, i) => permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((r) => [x, ...r])))
+
+    it('A/B/C : positions T1, T2, T3 conservées, le rang affecte A puis C aux positions digital', () => {
+      for (const ordre of ['construction', 'arbitrage'] as const) {
+        for (const p of permutations([A, B, C])) expect(ids(ordonner(p, ordre))).toEqual(['INI-401', 'INI-402', 'INI-403'])
+      }
+    })
+
+    it('permutations de l\'entrée : sortie identique, avec reliquat, non retenue, P2 et non datées', () => {
+      const reliquat = { ...parId('INI-101') }
+      const nonRetenue = { ...mk('INI-404', 'digital', 3, '2027-T1'), montants: { ...C.montants, statutBudget: 'non_retenue' as const } }
+      const p2 = { ...mk('INI-405', 'digital', null, '2027-T1'), priorite: 'p2' as const }
+      const nonDatee = { ...mk('INI-406', 'digital', 3, '2027-T2'), montants: { ...C.montants, debutEffectif: '2027-T2', provisoire: true } }
+      const nonDatee2 = { ...mk('INI-407', 'data', 1, '2027-T4'), montants: { ...C.montants, debutEffectif: '2027-T4', provisoire: true } }
+      const jeu = [A, B, C, reliquat, nonRetenue, p2, nonDatee, nonDatee2]
+      for (const ordre of ['construction', 'arbitrage'] as const) {
+        const reference = ids(ordonner(jeu, ordre))
+        // Permutations pseudo-aléatoires déterministes (LCG) de l'entrée.
+        let graine = 12345
+        const hasard = (): number => { graine = (graine * 1103515245 + 12345) % 2147483648; return graine / 2147483648 }
+        for (let k = 0; k < 200; k++) {
+          const melange = [...jeu].sort(() => hasard() - 0.5)
+          expect(ids(ordonner(melange, ordre))).toEqual(reference)
+        }
+        // Les datées gardent leur place avant les non datées en construction ; le rang respecte l'ordre dans chaque portefeuille.
+        const digital = ordonner(jeu, ordre).filter((l) => l.portefeuille === 'digital' && l.priorite === 'p1' && l.rang !== null && l.montants.statutBudget !== 'non_retenue' && !l.montants.provisoire)
+        expect(digital.map((l) => l.rang)).toEqual([1, 2])
+      }
+    })
+  })
+
   it('cumuler : un reliquat ou une non retenue ne modifie pas le cumul', () => {
     const l = cumuler([parId('INI-101'), parId('INI-001'), { ...parId('INI-006'), montants: { ...parId('INI-006').montants, statutBudget: 'non_retenue' } }, parId('INI-009')])
     expect(l.map((x) => ke(x.cumul))).toEqual([null, 415, null, 1265])
