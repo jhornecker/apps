@@ -11,7 +11,7 @@ import type { LigneGrilleApi } from '~/utils/grille'
  * de saisie en k€ quand le serveur l'annonce modifiable (étaler, F06 : le plafond est contrôlé par le serveur, le refus s'affiche, rien n'est corrigé en
  * silence) ; le crayon du coût total ouvre l'onglet Réduire de la fiche commune.
  */
-const props = defineProps<{ colonne: 'build' | 'total' | 'cumul' | 'coutTotal' | 'report' | 'alertes'; ligne: LigneGrilleApi; modifiable?: boolean }>()
+const props = withDefaults(defineProps<{ colonne: 'build' | 'total' | 'cumul' | 'coutTotal' | 'report' | 'alertes'; ligne: LigneGrilleApi; modifiable?: boolean; /** Refus de la dernière saisie du build de cette ligne. */ refus?: string }>(), { modifiable: false, refus: '' })
 const emit = defineEmits<{ build: [kEuros: number | string | null]; reduire: [] }>()
 const { t } = useI18n()
 const { formaterK, formaterMontantK, formaterNombre } = useFormatBudget()
@@ -25,6 +25,7 @@ const reduction = (): string => (props.ligne.reduction === null ? '' : `−${for
       :model-value="ligne.buildExercice / 1000"
       :etiquette="t('budget.grille.changer_build', { id: ligne.initiative })"
       :largeur="5"
+      :erreur="refus"
       modifiable
       effacable
       @valider="(v) => emit('build', v)"

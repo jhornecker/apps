@@ -24,7 +24,7 @@ const props = defineProps<{ grille: GrilleApi; libelle: (code: string) => string
 const emit = defineEmits<{ criteres: [criteres: CriteresGrilleApi]; modifie: []; ouvrir: [id: string, onglet: OngletFiche] }>()
 const { t } = useI18n()
 const { formaterK } = useFormatBudget()
-const { edition, erreur, valeurPriorite, optionsPriorite, libelleOption, editablePriorite, editablePlanification, choisirPriorite, choisirDemarrage, choisirDuree, choisirBuild, libelleTrimestre, videDemarrage } = useGrilleGestes(() => emit('modifie'), undefined, () => props.grille.exercice)
+const { edition, erreur, refusBuild, valeurPriorite, optionsPriorite, libelleOption, editablePriorite, editablePlanification, choisirPriorite, choisirDemarrage, choisirDuree, choisirBuild, libelleTrimestre, videDemarrage } = useGrilleGestes(() => emit('modifie'), undefined, () => props.grille.exercice)
 
 const lignes = computed(() => lignesTableau(props.grille.blocs, props.grille.criteres.affichage))
 const { selection, toutesCochees, ordonnables, cocher, cocherTout, vider } = useSelectionGrille(computed(() => props.grille.blocs))
@@ -74,7 +74,7 @@ const texteFlottaison = (b: BlocGrilleApi): string =>
         {{ t('budget.grille.tri_retour') }}
       </button>
     </p>
-    <MessageErreur :message="erreur" />
+    <MessageErreur :message="refusBuild === null ? erreur : ''" />
     <div class="defilement">
       <Tableau
         :colonnes="colonnes"
@@ -170,7 +170,7 @@ const texteFlottaison = (b: BlocGrilleApi): string =>
             @choisi="(v) => choisirDuree(ligne(l), v)"
           />
           <small
-            v-if="ligne(l).etalee"
+            v-if="ligne(l).etalee && ligne(l).report > 0"
             class="discret"
           >{{ t('budget.grille.etalee', { de: ligne(l).dureeReference, a: ligne(l).dureeEffective }) }}</small>
         </template>
@@ -179,6 +179,7 @@ const texteFlottaison = (b: BlocGrilleApi): string =>
             colonne="build"
             :ligne="ligne(l)"
             :modifiable="edition && ligne(l).modifiable.etalement"
+            :refus="refusBuild?.initiative === ligne(l).initiative ? refusBuild.message : ''"
             @build="(v) => choisirBuild(ligne(l), v)"
           />
         </template>

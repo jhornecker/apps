@@ -1,4 +1,4 @@
-import { computed, type Ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useModeEdition } from '~/composables/useModeEdition'
@@ -22,8 +22,11 @@ export const useGrilleGestes = (modifie: () => void, enEdition?: Ref<boolean>, e
   const api = useApi()
   const { erreur, executer } = useEnvoi()
   const edition = enEdition ?? useModeEdition().edition
-  const ecrire = async (appel: () => Promise<unknown>): Promise<void> => {
-    await executer(appel)
+  /** Refus de la dernière saisie du build (étaler) : la case concernée est marquée invalide et porte le message ; tout autre geste l'efface. */
+  const refusBuild = ref<{ readonly initiative: string; readonly message: string } | null>(null)
+  const ecrire = async (appel: () => Promise<unknown>, build?: LigneGeste): Promise<void> => {
+    const ok = await executer(appel)
+    refusBuild.value = build !== undefined && !ok ? { initiative: build.initiative, message: erreur.value } : null
     modifie()
   }
   const valeurPriorite = (l: LigneGeste): string => (l.retenue ? l.priorite : 'non_retenue')
@@ -58,11 +61,11 @@ export const useGrilleGestes = (modifie: () => void, enEdition?: Ref<boolean>, e
     ecrire(async () => { if (v !== null) await api.ecrire('commandes/definirDemarrage', 'POST', { id: l.initiative, empreinte: l.empreinte, demarrage: l.demarrage, dureeTrimestres: Number(v) }) })
   /** Étaler (F06) : `kEuros` saisi en k€ (`null` = annuler l'étalement) ; le serveur arrondit, contrôle le plafond et refuse sans rien écrire. */
   const choisirBuild = (l: LigneGeste, kEuros: number | string | null): Promise<void> =>
-    ecrire(async () => { await api.ecrire('commandes/definirEtalement', 'POST', { id: l.initiative, empreinte: l.empreinte, exercice: exercice(), build: typeof kEuros === 'number' ? kVersEuros(kEuros) : null }) })
+    ecrire(async () => { await api.ecrire('commandes/definirEtalement', 'POST', { id: l.initiative, empreinte: l.empreinte, exercice: exercice(), build: typeof kEuros === 'number' ? kVersEuros(kEuros) : null }) }, l)
   const libelleTrimestre = (q: string): string => t('budget.grille.trimestre', { n: partiesTrimestre(q).trimestre, annee: partiesTrimestre(q).annee })
   const videDemarrage = (l: LigneGeste): string => (l.souhaite === null ? t('budget.grille.a_placer') : t('budget.grille.souhaite', { trimestre: libelleTrimestre(l.souhaite) }))
   return {
-    edition: computed(() => edition.value), erreur, valeurPriorite, optionsPriorite, libelleOption, editablePriorite, editablePlanification,
+    edition: computed(() => edition.value), erreur, refusBuild, valeurPriorite, optionsPriorite, libelleOption, editablePriorite, editablePlanification,
     choisirPriorite, choisirDemarrage, choisirDuree, choisirBuild, libelleTrimestre, videDemarrage,
   }
 }

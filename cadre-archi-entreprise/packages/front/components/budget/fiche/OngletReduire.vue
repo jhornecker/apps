@@ -6,6 +6,7 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormatBudget } from '~/composables/useFormatBudget'
+import { lireErreurApi } from '~/utils/actions'
 import { kVersEuros } from '~/utils/budget'
 import { urlApercu, type ApercuArbitrageApi, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
 
@@ -33,9 +34,20 @@ const message = computed(() => acteEnvoi.erreur.value || refus.value || apercuEn
 const apercuAJour = computed(() => apercu.value !== null && saisi.value !== null && apercuPour.value === saisi.value)
 const peutActer = computed(() => peut.value && apercuAJour.value && apercu.value?.refus === null && motif.value.trim() !== '' && !acteEnvoi.envoi.value)
 
+/** Lit l'aperçu de `cible` ; seule la réponse de la dernière saisie compte, une réponse périmée est jetée. */
+const lireApercu = async (cible: number, mien: number): Promise<void> => {
+  try {
+    const lu = await api.lire<ApercuArbitrageApi>(urlApercu(props.fiche.initiative, props.fiche.exercice, { coutTotal: cible }))
+    if (mien !== numero) return
+    apercu.value = lu
+    apercuPour.value = cible
+  } catch (e) {
+    if (mien === numero) apercuEnvoi.dire(e)
+  }
+}
 /**
  * Saisie validée (Entrée ou sortie du champ) : l'aperçu précédent est retiré aussitôt, le serveur prévisualise la nouvelle valeur. Plusieurs saisies peuvent se
- * chevaucher (pas de `useEnvoi.executer`, qui ignorerait la seconde) : seule la réponse de la dernière compte, une réponse périmée est jetée.
+ * chevaucher (pas de `useEnvoi.executer`, qui ignorerait la seconde) : seule la réponse de la dernière compte.
  */
 let numero = 0
 const previsualiser = async (kEuros: number | string | null): Promise<void> => {
@@ -50,22 +62,33 @@ const previsualiser = async (kEuros: number | string | null): Promise<void> => {
   }
   const cible = kVersEuros(kEuros)
   saisi.value = cible
-  try {
-    const lu = await api.lire<ApercuArbitrageApi>(urlApercu(props.fiche.initiative, props.fiche.exercice, { coutTotal: cible }))
-    if (mien !== numero) return
-    apercu.value = lu
-    apercuPour.value = cible
-  } catch (e) {
-    if (mien === numero) apercuEnvoi.dire(e)
-  }
+  await lireApercu(cible, mien)
 }
 const acter = async (): Promise<void> => {
   if (!peutActer.value || saisi.value === null) return
   const cible = saisi.value
-  const ok = await acteEnvoi.executer(() => api.ecrire('commandes/acterReduction', 'POST', {
-    id: props.fiche.initiative, empreinte: props.fiche.budget.empreinte, exercice: props.fiche.exercice, coutTotal: cible, motif: motif.value.trim(),
-  }))
-  if (!ok) return
+  let conflit = false
+  const ok = await acteEnvoi.executer(async () => {
+    try {
+      await api.ecrire('commandes/acterReduction', 'POST', {
+        id: props.fiche.initiative, empreinte: props.fiche.budget.empreinte, exercice: props.fiche.exercice, coutTotal: cible, motif: motif.value.trim(),
+      })
+    } catch (e) {
+      conflit = lireErreurApi(e).code === 'conflit_modification'
+      throw e
+    }
+  })
+  if (!ok) {
+    // Quelqu'un a modifié l'initiative depuis la lecture : le message s'affiche, la fiche est relue et l'aperçu refait sur l'état courant (le motif est gardé).
+    if (conflit) {
+      emit('modifie')
+      const mien = ++numero
+      apercu.value = null
+      apercuPour.value = null
+      await lireApercu(cible, mien)
+    }
+    return
+  }
   numero++
   saisi.value = null
   apercu.value = null

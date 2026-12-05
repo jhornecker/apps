@@ -8,6 +8,7 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { COULEURS_PRIORITE, useGrilleGestes } from '~/composables/useGrilleGestes'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormatBudget } from '~/composables/useFormatBudget'
+import { lireErreurApi } from '~/utils/actions'
 import { ligneDeFiche, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
 
 /**
@@ -23,7 +24,7 @@ const ligne = computed(() => ligneDeFiche(props.fiche))
 const a = computed(() => props.fiche.arbitrage)
 const droits = computed(() => props.fiche.droits)
 const gestes = useGrilleGestes(() => emit('modifie'), computed(() => props.edition), () => props.fiche.exercice)
-const { valeurPriorite, optionsPriorite, libelleOption, editablePriorite, choisirPriorite, choisirDemarrage, choisirDuree, choisirBuild, libelleTrimestre, videDemarrage } = gestes
+const { refusBuild, valeurPriorite, optionsPriorite, libelleOption, editablePriorite, choisirPriorite, choisirDemarrage, choisirDuree, choisirBuild, libelleTrimestre, videDemarrage } = gestes
 const annee = computed(() => Number(props.fiche.exercice.slice(-4)))
 const k = (euros: number): string => formaterK(euros)
 
@@ -32,8 +33,17 @@ watch(() => a.value.annotation, (v) => { annotation.value = v ?? '' })
 const { erreur: erreurNote, executer } = useEnvoi()
 const enregistrerNote = async (): Promise<void> => {
   const texte = annotation.value.trim()
-  const ok = await executer(() => api.ecrire('commandes/definirAnnotationArbitrage', 'POST', { id: props.fiche.initiative, empreinte: props.fiche.budget.empreinte, exercice: props.fiche.exercice, annotation: texte === '' ? null : texte }))
-  if (ok) emit('modifie')
+  let conflit = false
+  const ok = await executer(async () => {
+    try {
+      await api.ecrire('commandes/definirAnnotationArbitrage', 'POST', { id: props.fiche.initiative, empreinte: props.fiche.budget.empreinte, exercice: props.fiche.exercice, annotation: texte === '' ? null : texte })
+    } catch (e) {
+      conflit = lireErreurApi(e).code === 'conflit_modification'
+      throw e
+    }
+  })
+  // Conflit d'empreinte : le message reste affiché et la fiche est relue ; si la note a changé entre-temps, le champ reprend la note à jour.
+  if (ok || conflit) emit('modifie')
 }
 const noteModifiee = computed(() => annotation.value.trim() !== (a.value.annotation ?? ''))
 </script>
@@ -50,7 +60,7 @@ const noteModifiee = computed(() => annotation.value.trim() !== (a.value.annotat
     >
       {{ t('budget.fiche.lecture') }}
     </p>
-    <MessageErreur :message="gestes.erreur.value" />
+    <MessageErreur :message="refusBuild === null ? gestes.erreur.value : ''" />
     <dl class="champs">
       <dt>{{ t('budget.fiche.priorite') }}</dt>
       <dd>
@@ -99,6 +109,7 @@ const noteModifiee = computed(() => annotation.value.trim() !== (a.value.annotat
           :model-value="a.buildExercice / 1000"
           :etiquette="t('budget.grille.changer_build', { id: fiche.initiative })"
           :modifiable="edition && droits.etalement"
+          :erreur="refusBuild?.message ?? ''"
           effacable
           @valider="(v) => choisirBuild(ligne, v)"
         />
@@ -114,7 +125,7 @@ const noteModifiee = computed(() => annotation.value.trim() !== (a.value.annotat
       <dd data-testid="fiche-duree-effective">
         {{ t('budget.grille.duree', { n: a.dureeEffective }) }}
         <small
-          v-if="a.etalee"
+          v-if="a.etalee && a.report > 0"
           class="discret"
         >{{ t('budget.grille.etalee', { de: a.dureeReference, a: a.dureeEffective }) }}</small>
       </dd>

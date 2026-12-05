@@ -150,7 +150,9 @@ describe('FicheArbitrage (F07)', () => {
     await champ.setValue('900')
     await champ.trigger('blur')
     await flushPromises()
+    expect(w.findAll('[role="alert"]')).toHaveLength(1)
     expect(w.get('[role="alert"]').text()).toContain('plafond')
+    expect(champ.attributes('aria-invalid')).toBe('true')
     expect((champ.element as HTMLInputElement).value).toBe('900')
   })
   it('annotation : Enregistrer écrit la note (vide = effacer) et prévient la page', async () => {
@@ -162,6 +164,31 @@ describe('FicheArbitrage (F07)', () => {
     await flushPromises()
     expect(api.ecrire).toHaveBeenCalledWith('commandes/definirAnnotationArbitrage', 'POST', { id: 'INI-009', empreinte: 'emp-ini', exercice: 'EXE-2027', annotation: 'Nouvelle note' })
     expect(w.emitted('modifie')).toHaveLength(1)
+  })
+  it('annotation : un conflit d\'empreinte affiche le message et relit la fiche', async () => {
+    api.ecrire.mockRejectedValueOnce({ statusCode: 409, data: { erreur: { code: 'conflit_modification', id: 'INI-009' } } })
+    const w = await monter()
+    const lecturesAvant = api.lire.mock.calls.filter(([c]) => String(c).includes('fiche-arbitrage')).length
+    await w.get('[data-testid="annotation"]').setValue('Autre note')
+    await w.get('[data-testid="annotation-enregistrer"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[role="alert"]').exists()).toBe(true)
+    expect(w.emitted('modifie')).toHaveLength(1)
+    expect(api.lire.mock.calls.filter(([c]) => String(c).includes('fiche-arbitrage')).length).toBe(lecturesAvant + 1)
+  })
+  it('annotation : un refus autre qu\'un conflit ne relit pas la fiche', async () => {
+    api.ecrire.mockRejectedValueOnce({ statusCode: 400, data: { erreur: { code: 'validation', chemin: 'annotation', detail: 'valeur_invalide' } } })
+    const w = await monter()
+    await w.get('[data-testid="annotation"]').setValue('Autre note')
+    await w.get('[data-testid="annotation-enregistrer"]').trigger('click')
+    await flushPromises()
+    expect(w.emitted('modifie')).toBeUndefined()
+  })
+  it('durée effective : « étalé » seulement avec un report', async () => {
+    const avec = await monter()
+    expect(net(avec.get('[data-testid="fiche-duree-effective"]').text())).toContain('étalé')
+    const sans = await monter({ arbitrage: { etalee: true, report: 0, dureeEffective: 3 } })
+    expect(net(sans.get('[data-testid="fiche-duree-effective"]').text())).not.toContain('étalé')
   })
   it('alertes de la grille et dépendances non tenues sont listées', async () => {
     const w = await monter()
@@ -266,6 +293,20 @@ describe('FicheArbitrage (F07)', () => {
       await saisir(w, '800')
       expect(w.findAll('[role="alert"]')).toHaveLength(1)
       expect(w.findAll('tbody tr')).toHaveLength(0)
+    })
+    it('un conflit d\'empreinte à « Acter » : message, fiche relue, aperçu refait sur l\'état courant, motif gardé', async () => {
+      const w = await monter({ onglet: 'reduire' })
+      await saisir(w, '600')
+      await w.get('[data-testid="reduire-motif"]').setValue('Motif')
+      api.ecrire.mockRejectedValueOnce({ statusCode: 409, data: { erreur: { code: 'conflit_modification', id: 'INI-009' } } })
+      const apercusAvant = api.lire.mock.calls.filter(([c]) => String(c).includes('apercu-arbitrage')).length
+      await w.get('[data-testid="reduire-acter"]').trigger('click')
+      await flushPromises()
+      expect(w.emitted('modifie')).toHaveLength(1)
+      expect(w.findAll('[role="alert"]')).toHaveLength(1)
+      expect(api.lire.mock.calls.filter(([c]) => String(c).includes('apercu-arbitrage')).length).toBe(apercusAvant + 1)
+      expect((w.get('[data-testid="reduire-motif"]').element as HTMLTextAreaElement).value).toBe('Motif')
+      expect(w.findAll('tbody tr').length).toBeGreaterThan(0)
     })
     it('lecture : ni champ, ni motif, ni bouton ; sans droit de réduire, le dit', async () => {
       const lecture = await monter({ onglet: 'reduire', mode: 'lecture' })
