@@ -175,6 +175,31 @@ describe('lireGrilleArbitrage', () => {
     expect(ligne(await grille(m), 'INI-001')?.modifiable).toEqual({ priorite: false, planification: false, statut: false })
   })
 
+  it('exercice clos : aucune ligne n\'est modifiable (ni priorité, ni planification, ni statut), même pour l\'architecte', async () => {
+    const m = await jeu()
+    await m.poser(objets.exercice({ statut: 'clos', portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, tj: null, capaciteEtp: 3 }] }))
+    const g = await grille(m)
+    const toutes = g.blocs.flatMap((b) => b.lignes)
+    expect(toutes.length).toBeGreaterThan(0)
+    for (const l of toutes) expect(l.modifiable).toEqual({ priorite: false, planification: false, statut: false })
+  })
+
+  it('portefeuille inconnu de l\'exercice : validation `portefeuille_inconnu`, dans les deux affichages', async () => {
+    const m = await jeu()
+    const attendu = { ok: false, erreur: { code: 'validation', chemin: 'portefeuille', detail: 'portefeuille_inconnu' } }
+    expect(await lireGrilleArbitrage(deps(m))({ exercice: EXE, portefeuille: 'sante' })).toEqual(attendu)
+    expect(await lireGrilleArbitrage(deps(m))({ exercice: EXE, portefeuille: 'sante', affichage: 'portefeuille' })).toEqual(attendu)
+  })
+
+  it('portefeuille vide après filtre : un bloc sans ligne, pas de flottaison, aucune ligne affichée', async () => {
+    const m = await jeu()
+    const g = await grille(m, { portefeuille: 'data', priorites: ['p2'] })
+    expect(g.compteurs).toEqual({ affichees: 0, total: 4 })
+    expect(g.blocs).toHaveLength(1)
+    expect(g.blocs[0]?.lignes).toEqual([])
+    expect(g.blocs[0]?.flottaison).toBeNull()
+  })
+
   it('« modifiée depuis le dernier snapshot » : seules les initiatives écrites depuis', async () => {
     const m = await jeu()
     ok(await prendreSnapshot(deps(m))({ exercice: EXE, nom: 'Photo' }))
@@ -221,6 +246,15 @@ describe('arbitrerInitiatives', () => {
     const i = await initiative(m, 'INI-001')
     expect(i.demarrage).toBeNull()
     expect(i.dureeTrimestres).toBe(2)
+  })
+
+  it('exercice clos : etat_incompatible, aucune écriture', async () => {
+    const m = await jeu()
+    await m.poser(objets.exercice({ statut: 'clos' }))
+    const avant = (await m.depot.versions('INI-001' as ObjetId)).length
+    expect(await arbitrerInitiatives(deps(m))({ exercice: EXE, initiatives: id('INI-001'), priorite: 'p3' })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    expect((await m.depot.versions('INI-001' as ObjetId)).length).toBe(avant)
+    expect((await initiative(m, 'INI-001')).priorite).toBe('p1')
   })
 
   it('une initiative déjà à la valeur demandée est comptée sans écriture', async () => {
