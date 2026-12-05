@@ -1,6 +1,6 @@
 import {
   consommationEnveloppe, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, reliquatsEngages, runNouveauParPortefeuille, syntheseExercice,
-  type ConsommationEnveloppe, type Exercice, type ExerciceId, type MontantsInitiative, type Result, type SyntheseExercice,
+  type ConsommationEnveloppe, type Exercice, type ExerciceId, type IniId, type MontantsInitiative, type NatureRun, type Result, type SyntheseExercice,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { empreinteObjet } from '../commandes/empreinte.ts'
@@ -87,7 +87,18 @@ export type ComplementsExercice = {
 }
 
 /** `modifiable` : l'exercice est ouvert et le rôle de l'utilisateur permet de saisir ses paramètres (le serveur revalide chaque saisie). */
-export type LectureExercice = { readonly exercice: Exercice; readonly empreinte: string; readonly modifiable: boolean; readonly synthese: SyntheseExercice; readonly complements: ComplementsExercice }
+export type LectureExercice = {
+  readonly exercice: Exercice
+  readonly empreinte: string
+  readonly modifiable: boolean
+  readonly synthese: SyntheseExercice
+  readonly complements: ComplementsExercice
+  /** UX-E04-F10 : le détail du run repris à l'ouverture (titres des initiatives basculées) ; nul pour un exercice créé à la main. */
+  readonly reprise: RepriseDetaillee | null
+  /** Rôle de l'architecte et exercice ouvert : le passage à l'exercice suivant est possible (le serveur revalide). */
+  readonly peutPasser: boolean
+}
+export type RepriseDetaillee = { readonly depuis: ExerciceId; readonly runExistantReconduit: number; readonly runBascule: readonly { readonly initiative: IniId; readonly titre: string; readonly nature: NatureRun; readonly annuel: number }[] }
 
 const somme = (valeurs: readonly number[]): number => valeurs.reduce((a, b) => a + b, 0)
 const arrondi2 = (n: number): number => Math.round(n * 100) / 100
@@ -147,7 +158,8 @@ export const lireExercice =
     const lu = await lireExerciceIndex(deps, entree.id)
     if (!lu.ok) return lu
     const exercice = lu.valeur
-    const lignes = (await calculerLignes(deps, exercice)).map((l) => ({ ...l.montants, portefeuille: l.portefeuille }))
+    const calculees = await calculerLignes(deps, exercice)
+    const lignes = calculees.map((l) => ({ ...l.montants, portefeuille: l.portefeuille }))
     const reliquats = reliquatsEngages(lignes)
     const etat = await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))
     const synthese = syntheseExercice(exercice, {
@@ -158,5 +170,8 @@ export const lireExercice =
     })
     const etp = capaciteActive(deps)
     const modifiable = exercice.statut === 'ouvert' && acces.valeur.roles.some((role) => PERMISSIONS.definirParametresExercice.includes(role))
-    return ok({ exercice: etp ? exercice : exerciceSansEtp(exercice), empreinte: empreinteObjet(exercice), modifiable, synthese: sortieSynthese(synthese, etp), complements: complementsExercice(exercice, synthese, lignes, etp) })
+    const titres = new Map(calculees.map((l) => [l.initiative.id, l.initiative.titre]))
+    const reprise = exercice.reprise === null ? null : { ...exercice.reprise, runBascule: exercice.reprise.runBascule.map((b) => ({ ...b, titre: titres.get(b.initiative) ?? b.initiative })) }
+    const peutPasser = exercice.statut === 'ouvert' && acces.valeur.roles.some((role) => PERMISSIONS.ouvrirExerciceSuivant.includes(role))
+    return ok({ exercice: etp ? exercice : exerciceSansEtp(exercice), empreinte: empreinteObjet(exercice), modifiable, synthese: sortieSynthese(synthese, etp), complements: complementsExercice(exercice, synthese, lignes, etp), reprise, peutPasser })
   }

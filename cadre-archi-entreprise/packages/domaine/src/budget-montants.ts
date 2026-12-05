@@ -33,6 +33,8 @@ export const ContexteMontants = z.strictObject({
   joursProductifsTrimestre: z.number().positive(),
   /** Fonctions transverses **actives**. */
   transverses: z.array(FonctionTransverse),
+  /** RG-PAS-04 : exercice ouvert par passage (`reprise` non nulle), le run commencé avant l'exercice est dans le run existant global. */
+  runAnterieurAuGlobal: z.boolean().exactOptional(),
 })
 export type ContexteMontants = z.infer<typeof ContexteMontants>
 
@@ -338,6 +340,24 @@ export const dureeEffective = (phasageBuild: readonly LignePhasage[], debut: Tri
 
 export const finEffectiveBuild = (debut: Trimestre | null, duree: number): Trimestre | null => (debut === null ? null : trimestreDe(indexDe(debut) + duree - 1))
 
+// --- Étalement d'un exercice antérieur (RG-PAS-05) ---
+
+/** Année d'un ID d'exercice `EXE-AAAA`. */
+export const anneeDeExercice = (id: string): number => Number(id.slice(4))
+
+/** Vrai si l'exercice de l'étalement est **postérieur** à l'exercice regardé : l'étalement n'agit pas encore (comportement de F06). */
+const etalementPosterieur = (exerciceEtalement: string, exercice: string): boolean => anneeDeExercice(exerciceEtalement) > anneeDeExercice(exercice)
+
+/** Trimestres de référence du phasage : ceux de l'exercice **de l'étalement** (RG-PAS-05), sinon ceux de l'exercice regardé. */
+const trimestresPourEtalement = (etalement: InitiativeMontants['etalement'], ctx: Pick<ContexteMontants, 'exercice' | 'trimestres'>): [Trimestre, Trimestre, Trimestre, Trimestre] =>
+  etalement === null || etalementPosterieur(etalement.exercice, ctx.exercice) ? ctx.trimestres : trimestresDecales(ctx.trimestres, anneeDeExercice(etalement.exercice) - anneeDeExercice(ctx.exercice))
+
+/** Les quatre trimestres de l'exercice décalés de `annees` années (l'exercice d'un étalement antérieur : même début de mois, RG-PAS-01). */
+export const trimestresDecales = (trimestres: readonly [Trimestre, Trimestre, Trimestre, Trimestre], annees: number): [Trimestre, Trimestre, Trimestre, Trimestre] => {
+  const d = (t: Trimestre): Trimestre => trimestreDe(indexDe(t) + annees * 4)
+  return [d(trimestres[0]), d(trimestres[1]), d(trimestres[2]), d(trimestres[3])]
+}
+
 // --- Run ---
 
 /** RG-BUD-11 : début du run = le démarrage si `demarrage`, sinon le trimestre qui suit la fin effective. */
@@ -412,6 +432,38 @@ export const trimestresDuPhasage = (m: Pick<MontantsInitiative, 'trimestresExerc
   return [...dedans, ...suite]
 }
 
+/** Un trimestre de l'horizon de la Roadmap de campagne (RG-ROA-01) : le build, le run et la charge interne et transverse qu'il porte. */
+export type TrimestreHorizon = TrimestreMontants & { readonly dansExercice: boolean }
+
+/** Nombre de trimestres de l'horizon de la Roadmap de campagne : l'exercice et les quatre suivants (V9-2). */
+export const TRIMESTRES_HORIZON = 8
+
+/**
+ * RG-ROA-01 : pour chacun des huit trimestres de l'horizon (l'exercice, puis les quatre suivants), `build` (phasage RG-BUD-08), `run` (RG-BUD-11),
+ * charge interne (RG-BUD-13 : build × part interne, accompagnement compris ; j/h au TJ du portefeuille ; ETP sur les jours productifs du trimestre)
+ * et charge transverse (RG-BUD-14 : % × build, au TJ global). Les quatre premiers sont égaux à `trimestresExercice` de `montantsInitiative`.
+ */
+export const trimestresHorizon = (i: InitiativeMontants, m: MontantsInitiative, ctx: ContexteMontants): TrimestreHorizon[] => {
+  const ratio = ratiosComposition(i, ctx.accompagnementExternePct).chargeInterneEuros
+  const calculable = m.chiffree && m.debutEffectif !== null
+  const premier = indexDe(ctx.trimestres[0])
+  const build = new Map(m.phasage.map((l) => [l.trimestre, l.build]))
+  return Array.from({ length: TRIMESTRES_HORIZON }, (_, k): TrimestreHorizon => {
+    const trimestre = trimestreDe(premier + k)
+    const b = build.get(trimestre) ?? 0
+    const run = calculable ? runParTrimestre(i.run, m.debutRun, trimestre) : 0
+    const charge = chargeInterne(b, ratio, ctx.tj, ctx.joursProductifsTrimestre)
+    return {
+      trimestre, dansExercice: k < 4, build: b, run, total: b + run,
+      chargeInterneEuros: charge.euros, chargeInterneJh: charge.jh, chargeInterneEtp: charge.etp,
+      transverses: ctx.transverses.map((f) => {
+        const c = chargeTransverse(b, f, i.transversesPct, ctx.tjTransverse, ctx.joursProductifsTrimestre)
+        return { code: f.code, jh: c.jh, etp: c.etp }
+      }),
+    }
+  })
+}
+
 /** RG-BUD-21 : premier et dernier trimestre portant du build dans l'exercice, et ceux du report après l'exercice ; nuls s'il n'y en a pas. */
 export const bornesDuPhasage = (m: Pick<MontantsInitiative, 'trimestresExercice' | 'phasage'>): { readonly exercice: BornesTrimestres | null; readonly report: BornesTrimestres | null } => {
   const dernier = m.trimestresExercice[m.trimestresExercice.length - 1]
@@ -481,15 +533,18 @@ export const montantsInitiative = (i: InitiativeMontants, ctx: ContexteMontants)
   const alloues = sousEnveloppesAllouees(i, taux)
   const debut = debutEffectif(i)
   const duree = dureeReference(i)
-  const etalement = i.etalement !== null && i.etalement.exercice === ctx.exercice ? i.etalement.build : null
+  const etalement = i.etalement !== null && !etalementPosterieur(i.etalement.exercice, ctx.exercice) ? i.etalement.build : null
   const calculable = chiffree && debut !== null
-  const ph = calculable ? phasage(alloue, debut, duree, etalement, ctx.trimestres, demande) : []
+  const ph = calculable ? phasage(alloue, debut, duree, etalement, trimestresPourEtalement(i.etalement, ctx), demande) : []
   const parts = partsExercice(ph, ctx.trimestres, calculable ? alloue : 0)
   const nominal = calculable ? buildNominalExercice(alloue, debut, duree, ctx.trimestres, demande) : 0
   const plafond = calculable ? plafondBuildExercice(buildNominalExercice(demande, debut, duree, ctx.trimestres), alloue, parts.partAnterieure) : 0
   const dureeEff = calculable ? dureeEffective(ph, debut, duree) : duree
   const fin = calculable ? finEffectiveBuild(debut, dureeEff) : null
-  const debutDuRun = calculable ? debutRun(i.run, debut, fin) : null
+  const debutDuRunBrut = calculable ? debutRun(i.run, debut, fin) : null
+  // RG-PAS-04 : dans un exercice ouvert par passage, un run commencé avant l'exercice est dans le run existant (global) : il ne compte plus ici.
+  const premier = ctx.trimestres[0]
+  const debutDuRun = ctx.runAnterieurAuGlobal === true && debutDuRunBrut !== null && indexDe(debutDuRunBrut) < indexDe(premier) ? null : debutDuRunBrut
   const run = calculable ? runExercice(i.run, debutDuRun, ctx.trimestres) : 0
   const ratios = ratiosComposition(i, taux)
   const dansExercice = new Map(ph.map((l) => [l.trimestre, l.build]))
@@ -555,6 +610,15 @@ export const montantsInitiative = (i: InitiativeMontants, ctx: ContexteMontants)
     reliquatEngage: calculable && estReliquatEngage(i.statutBudget, debut, ctx.trimestres),
     alertes,
   }
+}
+
+/**
+ * RG-PAS-08 : une initiative **hors exercice** a un début effectif, une fin effective antérieure au premier trimestre de l'exercice, aucun report
+ * et aucun run compté. Elle sort de la grille, du bandeau et des vues Roadmap de cet exercice (elle reste dans `listerMontantsExercice`).
+ */
+export const horsExercice = (m: Pick<MontantsInitiative, 'debutEffectif' | 'finEffective' | 'report' | 'runExercice' | 'chiffree'>, trimestresExercice: readonly Trimestre[]): boolean => {
+  const premier = trimestresExercice[0]
+  return m.chiffree && m.debutEffectif !== null && m.finEffective !== null && premier !== undefined && indexDe(m.finEffective) < indexDe(premier) && m.report < 0.5 && Math.abs(m.runExercice) < 0.5
 }
 
 // --- Agrégats d'exercice ---

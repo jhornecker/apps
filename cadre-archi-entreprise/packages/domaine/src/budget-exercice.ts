@@ -13,6 +13,7 @@ import type { ContexteMontants } from './budget-montants.ts'
 
 type SurExercice = Pick<Exercice, 'annee' | 'debutMois' | 'enveloppe' | 'fraisStructure' | 'runExistant' | 'tjInterne' | 'joursProductifsEtpAn' | 'accompagnementExternePct' | 'portefeuilles' | 'transverses'> & {
   readonly id: Exercice['id']
+  readonly reprise?: Exercice['reprise']
 }
 
 export const DetailDisponible = z.strictObject({
@@ -190,4 +191,5 @@ export const contexteMontants = (e: SurExercice, portefeuille: string | null): C
   tjTransverse: e.tjInterne,
   joursProductifsTrimestre: joursProductifsTrimestre(e),
   transverses: transversesActives(e),
+  ...((e.reprise ?? null) === null ? {} : { runAnterieurAuGlobal: true }),
 })

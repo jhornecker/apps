@@ -101,3 +101,13 @@ export const initiative021 = (): Initiative =>
     sousEnveloppes: [{ libelle: null, montant: 1_000_000, nature: 'capex', source: 'interne' }], statutBudget: 'qualifiee',
     dateSouhaitee: t(1), dureeTrimestres: 4, demarrage: t(1),
   }) as Initiative
+
+// --- Huit trimestres (UX-E04-F09) ---
+
+import { ligneHorizon, type LigneHorizon } from '../../src/index.ts'
+
+/** Lignes de campagne avec l'horizon de huit trimestres (la requête de l'application les assemble de même). */
+export const lignesHorizon = (exercice: ExerciceType = exercice2027(), initiatives: readonly Initiative[] = initiatives2027(), lots: Readonly<Record<string, number>> = {}): LigneHorizon[] => {
+  const lignes = lignesCampagne(exercice, initiatives, lots)
+  return lignes.map((l, k) => ligneHorizon(l, initiatives[k] as Initiative, contexteMontants(exercice, l.portefeuille)))
+}

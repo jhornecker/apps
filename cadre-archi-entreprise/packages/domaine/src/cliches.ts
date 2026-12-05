@@ -82,7 +82,7 @@ export const Cliche = z.strictObject({
   /** Contenu budget de la campagne ; nul : cliché de roadmap seul (L4-E08). */
   budget: BudgetCliche.nullable().default(null),
 }).superRefine((c, ctx) => {
-  if (c.officiel && c.nature !== 'ouverture_exercice') ctx.addIssue({ code: 'custom', path: ['officiel'], message: 'officiel_exige_ouverture' })
+  if (c.officiel && c.nature !== 'ouverture_exercice' && c.nature !== 'cloture_exercice') ctx.addIssue({ code: 'custom', path: ['officiel'], message: 'officiel_exige_ouverture' })
   if ((c.restaure !== null) !== (c.nature === 'avant_restauration')) ctx.addIssue({ code: 'custom', path: ['restaure'], message: 'restaure_exige_avant_restauration' })
   if (c.nature !== 'manuel' && c.budget === null) ctx.addIssue({ code: 'custom', path: ['budget'], message: 'budget_requis' })
 })

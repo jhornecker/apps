@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import { ExerciceId } from '../id.ts'
+import { ExerciceId, IniId } from '../id.ts'
 import { CodeParametre } from '../codes.ts'
-import { AnneeExercice, DebutExercice, Etp, MontantEuros, Pourcentage, Tj } from '../budget.ts'
+import { AnneeExercice, DebutExercice, Etp, MontantEuros, MontantSigne, NatureRun, Pourcentage, Tj } from '../budget.ts'
 import { champsCommuns } from './commun.ts'
 
 /** Cycle : ouvert → clos. `clos` n'est posé que par la clôture de l'exercice (UX-E04-F10). */
@@ -41,6 +41,15 @@ export const FONCTIONS_TRANSVERSES_PAR_DEFAUT = [
   { code: 'pmo', pourcentage: 2 },
 ] as const
 
+/** Trace du passage d'exercice (UX-E04-F10) : l'exercice d'origine, le run existant reconduit et le run basculé initiative par initiative. */
+export const RepriseExercice = z.strictObject({
+  depuis: ExerciceId,
+  /** Run existant de l'exercice d'origine (0 si nul). */
+  runExistantReconduit: MontantEuros,
+  runBascule: z.array(z.strictObject({ initiative: IniId, nature: NatureRun, annuel: MontantSigne })).max(500),
+})
+export type RepriseExercice = z.infer<typeof RepriseExercice>
+
 const defautsTransverses = (): FonctionTransverse[] =>
   FONCTIONS_TRANSVERSES_PAR_DEFAUT.map((f) => ({ code: f.code, libelle: null, pourcentage: f.pourcentage, capaciteEtp: null, active: true }))
 
@@ -70,6 +79,8 @@ export const Exercice = z
     coutIntegrationEtpJours: z.number().int().min(0).max(365).default(20),
     portefeuilles: z.array(ParametresPortefeuilleExercice).max(100).default([]),
     transverses: z.array(FonctionTransverse).max(30).default(defautsTransverses),
+    /** Nulle pour un exercice créé à la main ; posée par `ouvrirExerciceSuivant`. Omise du fichier tant qu'elle est nulle. */
+    reprise: RepriseExercice.nullable().default(null),
     ...champsCommuns,
   })
   .superRefine((e, ctx) => {
