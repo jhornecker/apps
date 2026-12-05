@@ -53,7 +53,8 @@ const classe = (l: Readonly<Record<string, unknown>>): string | undefined => ((l
 </template>
 
 <style scoped>
-.tableaux { display: grid; gap: 0.75rem; }
+.tableaux { display: grid; gap: 0.75rem; min-width: 0; max-width: 100%; overflow-x: auto; }
+.tableaux > :deep(.tableau) { min-width: 0; }
 h3 { margin: 0.5rem 0 0; font-size: 1.05rem; }
 .tableaux :deep(tr.depasse td) { color: var(--statut-ecart); }
 </style>

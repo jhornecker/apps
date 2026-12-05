@@ -161,7 +161,8 @@ const trimestre = (cle: string) => serie.value?.trimestres.find((q) => q.trimest
 
 <style scoped>
 .vue-capacitaire { display: grid; gap: 1rem; min-width: 0; }
-.outils { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+.outils :deep(.interrupteur) { flex-wrap: wrap; max-width: 100%; }
+.outils { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
 .indicateurs { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.75rem; }
 .indicateurs :deep(.valeur) { font-size: 1.25rem; }
 .detail { margin: 0.3rem 0 0; padding-left: 1rem; }
