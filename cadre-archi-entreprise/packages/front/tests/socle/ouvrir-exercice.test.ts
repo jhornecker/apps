@@ -136,6 +136,10 @@ describe('utils : actionOuvrirExercice', () => {
     expect(anneeSuivante([RESUME_EXERCICE, NOUVEAU], new Date('2026-12-05'))).toBe(2029)
     expect(anneeSuivante([], new Date('2026-12-05'))).toBe(2027)
   })
+  it('l\'année de l\'horloge se lit en UTC, pas en heure locale', () => {
+    expect(anneeSuivante([], new Date('2026-12-31T23:30:00Z'))).toBe(2027)
+    expect(anneeSuivante([], new Date('2027-01-01T00:30:00Z'))).toBe(2028)
+  })
   it('le corps porte l\'année et le mois en nombres', () => {
     const { corps, erreurs } = construireCorps(actionOuvrirExercice(2028), { annee: '2028', titre: ' Budget ', debutMois: '7' })
     expect(erreurs).toEqual([])

@@ -354,4 +354,4 @@ export const actionOuvrirExercice = (anneeParDefaut: number): ActionConfig => ({
 
 /** Année proposée à l'ouverture : celle qui suit le dernier exercice de la liste, sinon l'année suivante de l'horloge. */
 export const anneeSuivante = (exercices: readonly ResumeExerciceApi[], maintenant: Date): number =>
-  exercices.length === 0 ? maintenant.getFullYear() + 1 : Math.max(...exercices.map((x) => x.annee)) + 1
+  exercices.length === 0 ? maintenant.getUTCFullYear() + 1 : Math.max(...exercices.map((x) => x.annee)) + 1
