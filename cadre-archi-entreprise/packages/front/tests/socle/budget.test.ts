@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { flushPromises, mount } from '@vue/test-utils'
 import { computed, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -335,6 +337,25 @@ describe('Fiche initiative : en-tête et onglet Budget avec les chiffres du seed
     const w2 = await monterAvecApi(OngletBudget, { id: 'INI-012' })
     expect(avec.lire).toHaveBeenCalled()
     expect(w2.findAll('input').length).toBeGreaterThan(0)
+  })
+
+  it('mise en page : la fiche complète suit la fenêtre (70 rem), seul le tiroir de la fiche d\'arbitrage suit sa propre largeur', async () => {
+    installerApi()
+    const complete = await monterAvecApi(OngletBudget, { id: 'INI-012' })
+    expect(complete.get('.budget-initiative').classes()).not.toContain('en-tiroir')
+    const tiroir = await monterAvecApi(OngletBudget, { id: 'INI-012', tiroir: true })
+    expect(tiroir.get('.budget-initiative').classes()).toContain('en-tiroir')
+    const source = readFileSync(join(import.meta.dirname, '../../components/budget/OngletBudget.vue'), 'utf8')
+    expect(source).toContain('@media (min-width: 70rem) { .budget-initiative:not(.en-tiroir) .bloc')
+    expect(source).toMatch(/\.budget-initiative\.en-tiroir \{ container-type: inline-size; \}/)
+  })
+
+  it('la fiche d\'arbitrage peut fermer les saisies (`modifiable` faux, exercice clos) malgré le droit annoncé par le serveur', async () => {
+    const { ecrire } = installerApi({ droits: { chiffrer: true, statuer: false } })
+    const w = await monterAvecApi(OngletBudget, { id: 'INI-012', modifiable: false })
+    expect(w.findAll('input')).toHaveLength(0)
+    expect(w.findAll('button[aria-haspopup="menu"]')).toHaveLength(0)
+    expect(ecrire).not.toHaveBeenCalled()
   })
 
   it('une saisie : commande de l\'initiative avec l\'empreinte, relecture de l\'onglet, fiche prévenue', async () => {

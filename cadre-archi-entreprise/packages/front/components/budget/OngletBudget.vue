@@ -34,7 +34,9 @@ const props = withDefaults(defineProps<{
   sansBascule?: boolean
   /** Droit de chiffrer de la fiche d'arbitrage (`droits.chiffrage`) : `false` ferme les saisies, même si le serveur annonce `chiffrer`. Absent : le droit du serveur seul. */
   modifiable?: boolean
-}>(), { exerciceId: undefined, sansBascule: false, modifiable: true })
+  /** Dans le tiroir de la fiche d'arbitrage : la mise en page suit la largeur du tiroir. Sinon (fiche complète) elle suit celle de la fenêtre, comme avant la fiche commune. */
+  tiroir?: boolean
+}>(), { exerciceId: undefined, sansBascule: false, modifiable: true, tiroir: false })
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { formaterMontant } = useFormatBudget()
@@ -118,7 +120,10 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
 </script>
 
 <template>
-  <div class="budget-initiative">
+  <div
+    class="budget-initiative"
+    :class="{ 'en-tiroir': tiroir }"
+  >
     <Chargement v-if="etat === 'chargement'" />
     <Erreur
       v-else-if="etat === 'erreur'"
@@ -200,7 +205,8 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
 </template>
 
 <style scoped>
-.budget-initiative { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; container-type: inline-size; }
+.budget-initiative { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.budget-initiative.en-tiroir { container-type: inline-size; }
 .bloc { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1.1rem; align-items: start; }
 .bloc > :first-child { grid-column: span 1; }
 .colonne { display: grid; gap: 1.1rem; align-content: start; }
@@ -208,6 +214,7 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
 .erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); color: inherit; }
 .alertes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .alerte { padding: 0.6rem 0.8rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--statut-attente) 50%, var(--bordure)); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); font-size: 0.86rem; }
-/* Selon la largeur de l'onglet (page ou tiroir de la fiche d'arbitrage), non celle de la fenêtre. */
+/* Fiche complète : deux colonnes dès 70 rem de fenêtre (comportement d'origine). Dans le tiroir de la fiche d'arbitrage : selon la largeur du tiroir, non celle de la fenêtre. */
+@media (min-width: 70rem) { .budget-initiative:not(.en-tiroir) .bloc { grid-template-columns: 1.55fr 1fr; } }
 @container (min-width: 56rem) { .bloc { grid-template-columns: 1.55fr 1fr; } }
 </style>

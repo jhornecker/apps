@@ -28,7 +28,7 @@ const etat = (surcharge: Partial<EtatArbitrageApi> = {}): EtatArbitrageApi => ({
   coutTotalDemande: 730 * K, coutTotalAlloue: 730 * K, partAnterieure: 0, buildExercice: 584 * K, buildNominalExercice: 730 * K, plafondBuildExercice: 730 * K, report: 146 * K,
   runExercice: 0, totalExercice: 584 * K, dureeReference: 4, dureeEffective: 5, etalee: true, debutEffectif: '2027-T1', finEffective: '2028-T1', ...surcharge,
 })
-const stubs = { IdLink: { props: ['id'], template: '<a class="id">{{ id }}</a>' }, NuxtLink: { template: '<a><slot /></a>' }, OngletBudget: { props: ['id', 'exerciceId', 'sansBascule', 'modifiable'], template: '<div data-testid="onglet-budget" :data-exercice="exerciceId" :data-modifiable="String(modifiable)">{{ id }}</div>' } }
+const stubs = { IdLink: { props: ['id'], template: '<a class="id">{{ id }}</a>' }, NuxtLink: { template: '<a><slot /></a>' }, OngletBudget: { props: { id: String, exerciceId: String, sansBascule: Boolean, modifiable: Boolean, tiroir: Boolean }, template: '<div data-testid="onglet-budget" :data-exercice="exerciceId" :data-modifiable="String(modifiable)" :data-tiroir="String(tiroir)">{{ id }}</div>' } }
 const global = { plugins: [creerI18n()], components: { EtatVide, Pill }, stubs }
 
 describe('useFicheArbitrage : l\'état de la fiche est dans l\'URL', () => {
@@ -76,6 +76,7 @@ describe('FicheArbitrage (F07)', () => {
     expect(w.get('dialog').classes()).toEqual(expect.arrayContaining(['tiroir', 'voile']))
     expect(w.get('[role="tab"][aria-selected="true"]').text()).toContain('Détail')
     expect(w.get('[data-testid="onglet-budget"]').attributes('data-exercice')).toBe('EXE-2027')
+    expect(w.get('[data-testid="onglet-budget"]').attributes('data-tiroir')).toBe('true')
     expect(net(w.get('[data-testid="fiche-lots"]').text())).toContain('Lot socle')
   })
   it('Détail : le droit de chiffrage de la fiche ferme les saisies de l\'onglet Budget (exercice clos, rôle sans droit)', async () => {

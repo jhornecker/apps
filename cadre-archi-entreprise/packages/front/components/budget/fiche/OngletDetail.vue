@@ -27,6 +27,7 @@ const colonnes: readonly Colonne[] = [
       :id="id"
       :exercice-id="exercice"
       sans-bascule
+      tiroir
       :modifiable="chiffrage"
       @change="emit('modifie')"
     />
