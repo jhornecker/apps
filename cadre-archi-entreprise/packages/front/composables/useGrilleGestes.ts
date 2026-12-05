@@ -1,0 +1,50 @@
+import { computed, type Ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useEnvoi } from '~/composables/useEnvoi'
+import { useModeEdition } from '~/composables/useModeEdition'
+import type { LigneGrilleApi } from '~/utils/grille'
+import type { CouleurStatut } from '~/utils/statuts'
+import { partiesTrimestre } from '~/utils/trimestres'
+
+/**
+ * Gestes d'une cellule de la grille (F05) : chacun est une commande existante (`definirPriorite`, `definirStatutBudget`, `definirDemarrage`)
+ * avec l'empreinte de la dernière lecture ; la grille est relue ensuite (`modifie`), refus compris. Le mode Lecture / Édition masque les gestes,
+ * `modifiable` (annoncé par le serveur) les autorise : le front ne décide d'aucun droit.
+ */
+export const PRIORITES = ['p1', 'p2', 'p3'] as const
+export const COULEURS_PRIORITE: Readonly<Record<string, CouleurStatut>> = { p1: 'ecart', p2: 'attente', p3: 'brouillon', non_retenue: 'derogation' }
+
+export const useGrilleGestes = (modifie: () => void, enEdition?: Ref<boolean>) => {
+  const { t } = useI18n()
+  const api = useApi()
+  const { erreur, executer } = useEnvoi()
+  const edition = enEdition ?? useModeEdition().edition
+  const ecrire = async (appel: () => Promise<unknown>): Promise<void> => {
+    await executer(appel)
+    modifie()
+  }
+  const valeurPriorite = (l: LigneGrilleApi): string => (l.retenue ? l.priorite : 'non_retenue')
+  const optionsPriorite = (l: LigneGrilleApi): string[] => [...PRIORITES, ...(l.modifiable.statut ? ['non_retenue'] : [])]
+  const editablePriorite = (l: LigneGrilleApi): boolean => edition.value && l.modifiable.priorite && (l.retenue || l.modifiable.statut)
+  const editablePlanification = (l: LigneGrilleApi): boolean => edition.value && l.modifiable.planification
+  const statut = (l: LigneGrilleApi, valeur: string): Promise<unknown> => api.ecrire('commandes/definirStatutBudget', 'POST', { id: l.initiative, empreinte: l.empreinte, statut: valeur })
+  const choisirPriorite = (l: LigneGrilleApi, v: string | null): Promise<void> => ecrire(async () => {
+    if (v === null || v === valeurPriorite(l)) return
+    if (v === 'non_retenue') {
+      await statut(l, 'non_retenue')
+      return
+    }
+    if (!l.retenue) await statut(l, 'entrant_roadmap')
+    await api.ecrire('commandes/definirPriorite', 'POST', { id: l.initiative, priorite: v })
+  })
+  const choisirDemarrage = (l: LigneGrilleApi, v: string | null): Promise<void> =>
+    ecrire(async () => { await api.ecrire('commandes/definirDemarrage', 'POST', { id: l.initiative, empreinte: l.empreinte, demarrage: v }) })
+  const choisirDuree = (l: LigneGrilleApi, v: string | null): Promise<void> =>
+    ecrire(async () => { if (v !== null) await api.ecrire('commandes/definirDemarrage', 'POST', { id: l.initiative, empreinte: l.empreinte, demarrage: l.demarrage, dureeTrimestres: Number(v) }) })
+  const libelleTrimestre = (q: string): string => t('budget.grille.trimestre', { n: partiesTrimestre(q).trimestre, annee: partiesTrimestre(q).annee })
+  const videDemarrage = (l: LigneGrilleApi): string => (l.souhaite === null ? t('budget.grille.a_placer') : t('budget.grille.souhaite', { trimestre: libelleTrimestre(l.souhaite) }))
+  return {
+    edition: computed(() => edition.value), erreur, valeurPriorite, optionsPriorite, editablePriorite, editablePlanification,
+    choisirPriorite, choisirDemarrage, choisirDuree, libelleTrimestre, videDemarrage,
+  }
+}
