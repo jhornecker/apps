@@ -42,8 +42,8 @@ export type LigneGrilleApi = {
   dependancesNonTenues: readonly string[]
   alertes: readonly AlerteLigneApi[]
   modifieeDepuisSnapshot: boolean
-  /** Une annotation d'arbitrage existe (UX-E04-F07). */
-  annotation: boolean
+  /** Annotation d'arbitrage (UX-E04-F07), texte brut ; nulle sans note. */
+  annotation: string | null
   modifiable: { priorite: boolean; prioriteSiRetenue: boolean; planification: boolean; statut: boolean; etalement: boolean; reduction: boolean }
 }
 

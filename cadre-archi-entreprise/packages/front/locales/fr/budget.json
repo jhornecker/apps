@@ -269,6 +269,7 @@
     "retirer": "✕",
     "edition": "✎",
     "reduire": "✎",
+    "annotation": "✎",
     "detail": "🔍"
   },
   "mode": {
@@ -604,6 +605,7 @@
       "objet_introuvable": "Initiative introuvable",
       "validation": "Refusé : la priorité d'une P1 classée ne change que par décision de priorisation"
     },
+    "annotation_ligne": "Annotation d'arbitrage",
     "changer_build": "Build de {id} sur l'exercice, en k€",
     "ouvrir_fiche": "Arbitrer {id}",
     "detail_ouvrir": "Détail de {id}",

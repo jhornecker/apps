@@ -77,8 +77,8 @@ export const LigneGrille = z.strictObject({
   dependancesNonTenues: z.array(IniId),
   alertes: z.array(AlerteLigne),
   modifieeDepuisSnapshot: z.boolean(),
-  /** L'initiative porte une annotation d'arbitrage (F07) : le texte est lu dans la fiche. */
-  annotation: z.boolean(),
+  /** Annotation d'arbitrage de l'initiative (F07), texte brut, nulle sans note : la grille la montre en infobulle (✎). */
+  annotation: z.string().nullable(),
   /** `prioriteSiRetenue` : la priorité serait modifiable une fois la ligne retenue (vrai aussi pour une retenue modifiable) ; `priorite` reste faux pour une non retenue. */
   modifiable: z.strictObject({
     priorite: z.boolean(), prioriteSiRetenue: z.boolean(), planification: z.boolean(), statut: z.boolean(),

@@ -58,7 +58,7 @@ const ligneGrille = (
     buildExercice: r(m.buildExercice), buildNominal: r(m.buildNominalExercice), plafondBuild: r(m.plafondBuildExercice), runExercice: r(m.runExercice), totalExercice: r(m.totalExercice), cumul: arrondi(cumul),
     coutTotalDemande: r(m.coutTotalDemande), coutTotalAlloue: r(m.coutTotalAlloue), reduction: reduction === null ? null : { montant: r(reduction.montant), pct: reduction.pct },
     partAnterieure: r(m.partAnterieure), report: r(m.report), dependancesNonTenues: nonTenues, alertes: alertesDeLigne(l, nonTenues), modifieeDepuisSnapshot: modifiees.has(l.initiative),
-    annotation: i.annotationArbitrage !== null, modifiable: gestesDeLigne(m, l.priorite, l.rang, i, utilisateur, ouvert),
+    annotation: i.annotationArbitrage, modifiable: gestesDeLigne(m, l.priorite, l.rang, i, utilisateur, ouvert),
   }
 }
 

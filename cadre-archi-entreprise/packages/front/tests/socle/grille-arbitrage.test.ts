@@ -115,6 +115,20 @@ describe('GrilleArbitrage (F05)', () => {
     await flushPromises()
     expect(w.get('[role="tooltip"]').text()).toContain('INI-001')
   })
+  it('annotation : ✎ dans la colonne des alertes, le texte brut en infobulle ; rien sans annotation', async () => {
+    const g = grille()
+    const lignesG = el(g.blocs[0]).lignes
+    el(lignesG.find((l) => l.initiative === 'INI-001')).annotation = '<b>À revoir</b> avec le DSI'
+    const w = monter({ grille: g })
+    expect(w.findAll('[data-testid^="annotation-ligne-"]')).toHaveLength(1)
+    const icone = w.get('[data-testid="annotation-ligne-INI-001"]')
+    expect(icone.text()).toBe('✎')
+    await icone.element.parentElement?.dispatchEvent(new Event('mouseenter'))
+    await flushPromises()
+    const bulle = w.get('[role="tooltip"]')
+    expect(bulle.text()).toBe('<b>À revoir</b> avec le DSI')
+    expect(bulle.find('b').exists()).toBe(false)
+  })
   it('barre d\'alertes : le plafond de P1 se lit en infobulle, une alerte pose le filtre qui la montre', async () => {
     const w = monter()
     expect(net(w.get('[data-testid="alerte-p1"]').text())).toBe('⚠ 6 P1')

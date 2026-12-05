@@ -46,7 +46,7 @@ export const ligneGrille = (id: string, surcharge: Partial<LigneGrilleApi> = {})
   initiative: id, titre: `Initiative ${id}`, portefeuille: 'digital', empreinte: `emp-${id}`, reliquat: false, retenue: true, priorite: 'p2', rang: null, statutBudget: 'qualifiee',
   datee: true, demarrage: '2027-T1', souhaite: null, dureeReference: 2, dureeEffective: 2, etalee: false, buildExercice: 400 * K, buildNominal: 400 * K, plafondBuild: 400 * K, runExercice: 0,
   totalExercice: 400 * K, cumul: 400 * K, coutTotalDemande: 400 * K, coutTotalAlloue: 400 * K, reduction: null, partAnterieure: 0, report: 0, dependancesNonTenues: [], alertes: [],
-  modifieeDepuisSnapshot: false, annotation: false, modifiable, ...surcharge,
+  modifieeDepuisSnapshot: false, annotation: null, modifiable, ...surcharge,
 })
 const RELIQUAT: Partial<LigneGrilleApi> = { reliquat: true, cumul: null, modifiable: { priorite: false, prioriteSiRetenue: false, planification: false, statut: false, etalement: false, reduction: false }, demarrage: '2026-T4' }
 

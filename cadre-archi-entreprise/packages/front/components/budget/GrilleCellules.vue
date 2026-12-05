@@ -95,6 +95,18 @@ const reduction = (): string => (props.ligne.reduction === null ? '' : `−${for
         :data-testid="`alerte-ligne-${a}`"
       >{{ a === 'dependance_non_tenue' ? '⛓' : a === 'datee_sans_p1' ? '↑P1' : '⚠' }}</span>
     </Infobulle>
+    <!-- L'annotation d'arbitrage (F07) : texte brut en infobulle, jamais de HTML injecté. -->
+    <Infobulle
+      v-if="ligne.annotation !== null && ligne.annotation !== ''"
+      :titre="ligne.annotation"
+    >
+      <span
+        class="icone note"
+        role="img"
+        :aria-label="t('budget.grille.annotation_ligne')"
+        :data-testid="`annotation-ligne-${ligne.initiative}`"
+      >{{ t('budget.symbole.annotation') }}</span>
+    </Infobulle>
   </template>
 </template>
 
@@ -102,5 +114,6 @@ const reduction = (): string => (props.ligne.reduction === null ? '' : `−${for
 .discret { color: var(--texte-secondaire); display: block; font-size: 0.78rem; }
 .crayon { font: inherit; border: 0; background: none; cursor: pointer; color: var(--texte-secondaire); padding: 0 0.2rem; }
 .provisoire { font-style: italic; color: var(--texte-secondaire); }
+.icone.note { color: var(--texte-secondaire); font-weight: 400; }
 .icone { margin-right: 0.3rem; font-weight: 700; color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); }
 </style>

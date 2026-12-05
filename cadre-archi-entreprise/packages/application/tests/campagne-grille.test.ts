@@ -197,7 +197,7 @@ describe('lireGrilleArbitrage', () => {
     const arch = await grille(await jeu())
     expect(ligne(arch, 'INI-001')?.modifiable).toMatchObject({ etalement: true, reduction: true })
     expect(ligne(arch, 'INI-001')?.plafondBuild).toBeGreaterThan(0)
-    expect(ligne(arch, 'INI-001')?.annotation).toBe(false)
+    expect(ligne(arch, 'INI-001')?.annotation).toBeNull()
     // reliquat engagé : étaler et réduire sont permis (A6-7)
     expect(ligne(arch, 'INI-003')?.modifiable.reduction).toBe(true)
     expect(ligne(arch, 'INI-004')?.modifiable).toMatchObject({ etalement: false, reduction: false })
@@ -210,7 +210,7 @@ describe('lireGrilleArbitrage', () => {
     expect(ligne(lecteur, 'INI-001')?.modifiable).toMatchObject({ etalement: false, reduction: false })
     const note = await jeu()
     await note.poser(ini('INI-001', { annotationArbitrage: 'À revoir' }))
-    expect(ligne(await grille(note), 'INI-001')?.annotation).toBe(true)
+    expect(ligne(await grille(note), 'INI-001')?.annotation).toBe('À revoir')
   })
 
   it('portefeuille inconnu de l\'exercice : validation `portefeuille_inconnu`, dans les deux affichages', async () => {
