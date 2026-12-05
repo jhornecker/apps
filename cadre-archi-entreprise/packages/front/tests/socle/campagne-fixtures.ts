@@ -56,7 +56,7 @@ export const grille = (opts: { affichage?: 'classique' | 'portefeuille'; edition
     ligneGrille('INI-003', RELIQUAT),
     ligneGrille('INI-001', { priorite: 'p1', cumul: 400 * K }),
     ligneGrille('INI-002', { datee: false, demarrage: null, souhaite: '2027-T2', cumul: 1_000 * K, totalExercice: 600 * K, dependancesNonTenues: ['INI-001'], alertes: ['dependance_non_tenue'] }),
-    ligneGrille('INI-004', { retenue: false, cumul: null, alertes: ['lots_sur_non_retenue'], modifieeDepuisSnapshot: true }),
+    ligneGrille('INI-004', { retenue: false, cumul: null, alertes: ['lots_sur_non_retenue'], modifieeDepuisSnapshot: true, modifiable: { priorite: false, planification: false, statut: true } }),
   ]
   const classique = opts.affichage !== 'portefeuille'
   const bloc: BlocGrilleApi = {

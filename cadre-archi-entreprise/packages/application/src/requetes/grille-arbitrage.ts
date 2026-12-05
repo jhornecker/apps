@@ -30,7 +30,8 @@ const ligneGrille = (
   const reliquat = m.reliquatEngage
   const retenue = m.statutBudget !== 'non_retenue'
   const final = FINALS.includes(i.statut)
-  const arbitrer = ouvert && !reliquat && !final && permis(utilisateur, 'arbitrerInitiatives') && roleSurObjet(i, utilisateur)
+  // Une non retenue n'est pas arbitrable (`arbitrerInitiatives` la refuse) : seul `statut` (retour à retenue) reste ouvert.
+  const arbitrer = ouvert && !reliquat && !final && retenue && permis(utilisateur, 'arbitrerInitiatives') && roleSurObjet(i, utilisateur)
   const datee = estDatee(m)
   const reduction = reductionAffichee(m)
   return {

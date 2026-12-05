@@ -155,6 +155,8 @@ describe('lireGrilleArbitrage', () => {
     expect(ligne(arch, 'INI-001')?.modifiable).toEqual({ priorite: true, planification: true, statut: true })
     expect(ligne(arch, 'INI-003')?.modifiable).toEqual({ priorite: false, planification: false, statut: false })
     expect(ligne(arch, 'INI-003')?.reliquat).toBe(true)
+    // Une non retenue n'est pas arbitrable (`arbitrerInitiatives` la refuse) : seul le statut reste ouvert, pour la remettre en retenue.
+    expect(ligne(arch, 'INI-004')?.modifiable).toEqual({ priorite: false, planification: false, statut: true })
     const lecteur = await grille(await jeu(['lecteur'], 'l.martin'))
     expect(lecteur.droits).toEqual({ arbitrer: false, statuer: false })
     expect(ligne(lecteur, 'INI-001')?.modifiable).toEqual({ priorite: false, planification: false, statut: false })

@@ -48,7 +48,7 @@ describe('utils/grille : rien qu\'un rangement', () => {
   })
   it('sélection : jamais un reliquat ni une ligne non modifiable ; conservée seulement pour les lignes encore affichées', () => {
     const g = grille()
-    expect(cochables(g.blocs)).toEqual(['INI-001', 'INI-002', 'INI-004'])
+    expect(cochables(g.blocs)).toEqual(['INI-001', 'INI-002'])
     expect([...selectionConservee(new Set(['INI-001', 'INI-009']), g.blocs)]).toEqual(['INI-001'])
   })
 })
@@ -158,7 +158,7 @@ describe('GrilleArbitrage (F05)', () => {
     })
     it('édition : une case par ligne modifiable, jamais sur un reliquat ; « tout sélectionner » dans l\'en-tête', () => {
       const w = monter({ mode: 'edition' })
-      expect(w.findAll('[data-testid^="cocher-"]').map((c) => c.attributes('data-testid'))).toEqual(['cocher-INI-001', 'cocher-INI-002', 'cocher-INI-004'])
+      expect(w.findAll('[data-testid^="cocher-"]').map((c) => c.attributes('data-testid'))).toEqual(['cocher-INI-001', 'cocher-INI-002'])
       expect(w.find('[data-testid="tout-cocher"]').exists()).toBe(true)
     })
     it('une ligne que le serveur dit non modifiable n\'a ni case ni pastille modifiable (reliquat) ; une P1 classée garde la case', () => {
@@ -221,10 +221,10 @@ describe('GrilleArbitrage (F05)', () => {
       await w.get('[data-testid="action-effacer"]').trigger('click')
       expect(w.find('[data-testid="grille-actions"]').exists()).toBe(false)
     })
-    it('tout sélectionner coche toutes les lignes modifiables, pas le reliquat', async () => {
+    it('tout sélectionner coche les lignes arbitrables : ni le reliquat ni la non retenue', async () => {
       const w = monter({ mode: 'edition' })
       await w.get('[data-testid="tout-cocher"]').setValue(true)
-      expect(net(w.get('[data-testid="grille-actions"] strong').text())).toBe('3 sélectionnées')
+      expect(net(w.get('[data-testid="grille-actions"] strong').text())).toBe('2 sélectionnées')
       expect(el(lignes(w)[0]).classes()).not.toContain('selectionnee')
     })
     it('« Démarrer en » : une seule commande pour toute la sélection, puis relecture ; le détail des refus est listé', async () => {
@@ -287,10 +287,10 @@ describe('GrilleArbitrage (F05)', () => {
       expect(api.ecrire).toHaveBeenLastCalledWith('commandes/definirStatutBudget', 'POST', { id: 'INI-001', empreinte: 'emp-INI-001', statut: 'non_retenue' })
       expect(w.emitted('modifie')).toHaveLength(2)
     })
-    it('priorité d\'une non retenue : retour à « entrant roadmap » avant la priorité', async () => {
+    it('priorité d\'une non retenue : retour à « entrant roadmap » (le serveur ne l\'ouvre qu\'au statut)', async () => {
       const w = monter({ mode: 'edition' })
       await choisir(w, 4, 5, 'P2')
-      expect(api.ecrire.mock.calls.map((c) => c[0])).toEqual(['commandes/definirStatutBudget', 'commandes/definirPriorite'])
+      expect(api.ecrire.mock.calls.map((c) => c[0])).toEqual(['commandes/definirStatutBudget'])
       expect(api.ecrire.mock.calls[0]?.[2]).toMatchObject({ id: 'INI-004', statut: 'entrant_roadmap' })
     })
     it('démarrage : definirDemarrage ; « À placer » (effacer) remet à null ; durée : le démarrage reste', async () => {
