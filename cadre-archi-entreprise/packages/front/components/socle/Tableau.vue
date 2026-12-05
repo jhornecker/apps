@@ -40,11 +40,20 @@ const props = defineProps<{
   classeLigne?: (ligne: Ligne) => string | undefined
   /** Cellule qui s'étend sur les suivantes (`colspan`) : nombre de colonnes couvertes par la cellule de cette colonne, 1 par défaut. */
   etendue?: (ligne: Ligne, cle: string) => number
+  /** Première ligne d'en-tête : groupes de colonnes (`colonnes` = nombre de colonnes couvertes, dans l'ordre). Les libellés des colonnes passent sur la seconde ligne. */
+  groupes?: readonly { libelle: string; colonnes: number }[]
+  /**
+   * Tri piloté par l'appelant (le serveur ordonne : un cumul dépend de l'ordre). Présent, même à `null`, le tableau ne trie ni ne filtre rien :
+   * il affiche la flèche du tri reçu et annonce le geste par `trier`. Absent, le tableau trie lui-même.
+   */
+  triExterne?: { cle: string; sens: Sens } | null
 }>()
-const emit = defineEmits<{ ouvrir: [ligne: Ligne] }>()
+const emit = defineEmits<{ ouvrir: [ligne: Ligne]; trier: [tri: { cle: string; sens: Sens }] }>()
 const { t } = useI18n()
 
-const tri = ref<{ cle: string; sens: Sens } | undefined>(props.triInitial)
+const interne = ref<{ cle: string; sens: Sens } | undefined>(props.triInitial)
+const externe = computed(() => props.triExterne !== undefined)
+const tri = computed<{ cle: string; sens: Sens } | undefined>(() => (externe.value ? (props.triExterne ?? undefined) : interne.value))
 const filtre = ref('')
 const clesFiltre = computed(() => props.colonnes.filter((c) => c.filtre !== false).map((c) => c.cle))
 const LIGNE = '__ligne'
@@ -53,6 +62,7 @@ const preparees = computed(() =>
   props.lignes.map((l) => ({ ...Object.fromEntries(props.colonnes.map((c) => [c.cle, c.texte ? c.texte(l) : l[c.cle]])), [LIGNE]: l })),
 )
 const affichees = computed(() => {
+  if (externe.value) return props.lignes
   const filtrees = filtrerLignes(preparees.value, filtre.value, clesFiltre.value)
   const triees = tri.value ? trierLignes(filtrees, tri.value.cle, tri.value.sens) : filtrees
   return triees.map((p) => p[LIGNE] as Ligne)
@@ -80,7 +90,9 @@ const cellules = (l: Ligne): readonly { colonne: Colonne; colspan: number }[] =>
 }
 const trier = (c: Colonne): void => {
   if (c.tri === false) return
-  tri.value = tri.value?.cle === c.cle && tri.value.sens === 'asc' ? { cle: c.cle, sens: 'desc' } : { cle: c.cle, sens: 'asc' }
+  const suivant: { cle: string; sens: Sens } = tri.value?.cle === c.cle && tri.value.sens === 'asc' ? { cle: c.cle, sens: 'desc' } : { cle: c.cle, sens: 'asc' }
+  if (externe.value) emit('trier', suivant)
+  else interne.value = suivant
 }
 const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined => {
   if (c.tri === false) return undefined
@@ -110,6 +122,20 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
     </label>
     <table>
       <thead>
+        <tr
+          v-if="groupes"
+          class="groupes"
+        >
+          <th
+            v-for="(g, i) in groupes"
+            :key="i"
+            scope="colgroup"
+            :colspan="g.colonnes"
+            class="groupe"
+          >
+            {{ g.libelle }}
+          </th>
+        </tr>
         <tr>
           <th
             v-for="c in colonnes"
@@ -118,22 +144,27 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
             :class="{ droite: c.aligne === 'droite' }"
             :aria-sort="sensAria(c)"
           >
-            <button
-              v-if="c.tri !== false"
-              type="button"
-              class="tri"
-              :aria-label="t('socle.tableau.trier', { colonne: c.libelle })"
-              @click="trier(c)"
+            <slot
+              :name="`entete-${c.cle}`"
+              :colonne="c"
             >
-              {{ c.libelle }}
-              <span
-                class="fleche"
-                aria-hidden="true"
-              >{{ tri?.cle === c.cle ? (tri.sens === 'asc' ? '↑' : '↓') : '' }}</span>
-            </button>
-            <template v-else>
-              {{ c.libelle }}
-            </template>
+              <button
+                v-if="c.tri !== false"
+                type="button"
+                class="tri"
+                :aria-label="t('socle.tableau.trier', { colonne: c.libelle })"
+                @click="trier(c)"
+              >
+                {{ c.libelle }}
+                <span
+                  class="fleche"
+                  aria-hidden="true"
+                >{{ tri?.cle === c.cle ? (tri.sens === 'asc' ? '↑' : '↓') : '' }}</span>
+              </button>
+              <template v-else>
+                {{ c.libelle }}
+              </template>
+            </slot>
           </th>
         </tr>
       </thead>
@@ -223,6 +254,9 @@ th {
   vertical-align: bottom;
   border-bottom: 2px solid var(--bordure-forte);
 }
+/* Groupes de colonnes : ligne d'en-tête du dessus, centrée, sans arrondi (celui du coin reste sur la première ligne). */
+th.groupe { text-align: center; border-bottom: 1px solid var(--bordure); border-left: 1px solid var(--bordure); }
+th.groupe:first-child { border-left: 0; }
 th:first-child { border-top-left-radius: var(--rayon-petit); }
 th:last-child { border-top-right-radius: var(--rayon-petit); }
 .tri {

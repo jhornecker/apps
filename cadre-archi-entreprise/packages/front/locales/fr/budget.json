@@ -419,5 +419,185 @@
     "build_moins": "−{valeur}",
     "registre": "au registre des décisions",
     "instance": "{titre} {date}"
+  },
+  "campagne": {
+    "titre": "Arbitrage de la campagne",
+    "intro": "Grille d'arbitrage des initiatives de l'exercice : le cumul, la ligne de flottaison et les alertes sont calculés par le serveur.",
+    "erreur_chargement": "La campagne n'a pas pu être chargée.",
+    "exercice_clos": "Exercice clos : la campagne se lit, elle ne se modifie plus.",
+    "a_venir": "Vue à venir",
+    "non_saisi": "non saisi",
+    "sans_portefeuille": "Sans portefeuille",
+    "sur_reserve": "sur réserve ({montant})",
+    "enveloppe_de": "enveloppe {montant}",
+    "reserve": "Réserve non affectée",
+    "total": "Total",
+    "vue": {
+      "etiquette": "Vue de la campagne",
+      "sous_etiquette": "Vue Roadmap",
+      "grille": "Grille",
+      "roadmap": "Roadmap",
+      "simplifiee": "Simplifiée",
+      "capacitaire": "Capacitaire",
+      "budget": "Budget"
+    },
+    "bandeau": {
+      "etiquette": "Synthèse de la campagne",
+      "replier": "Replier le bandeau",
+      "deplier": "Déplier le bandeau"
+    },
+    "indicateur": {
+      "enveloppe": "Enveloppe globale",
+      "disponible": "Disponible",
+      "ferme": "Total ferme",
+      "avec_a_placer": "Avec « à placer »",
+      "ecart": "Écart"
+    },
+    "detail": {
+      "titre_enveloppe": "De l'enveloppe au disponible",
+      "frais_structure": "Frais de structure",
+      "run_existant": "Run existant",
+      "reliquats": "Reliquats engagés",
+      "ecart_ferme": "Écart sur le ferme seul",
+      "dont_provisoire": "dont provisoire"
+    },
+    "colonne": {
+      "enveloppe": "Enveloppe",
+      "reference": "Référence",
+      "total": "Total",
+      "provisoire": "Dont provisoire",
+      "report": "Report",
+      "ecart": "Écart"
+    },
+    "alerte": {
+      "enveloppes_superieures_au_disponible": "La somme des enveloppes ({somme}) dépasse le disponible ({disponible})."
+    },
+    "capacite": {
+      "titre": "Capacité interne (ETP datées / dispo)",
+      "trimestre": "T{trimestre}",
+      "sur": "{charge} / {capacite}",
+      "depassent": "Portefeuilles en dépassement",
+      "depasse": "Capacité dépassée"
+    }
+  },
+  "grille": {
+    "trimestre": "T{n} {annee}",
+    "a_placer": "À placer",
+    "souhaite": "souhaité {trimestre}",
+    "non_retenue": "Non retenue",
+    "reliquat": "reliquat",
+    "hors_cumul": "hors cumul",
+    "changer_priorite": "Changer la priorité de {id}",
+    "menu_priorite": "Priorités",
+    "changer_demarrage": "Changer le démarrage de {id}",
+    "menu_demarrage": "Trimestres de démarrage",
+    "changer_duree": "Changer la durée de {id}",
+    "menu_duree": "Durées",
+    "duree": "{n} T",
+    "etalee": "{de} → {a} T étalé",
+    "nominal": "nominal {montant}",
+    "part_anterieure": "dont avant l'exercice {montant}",
+    "dont_run": "dont run {montant}",
+    "cocher": "Sélectionner {id}",
+    "tout_cocher": "Tout sélectionner",
+    "tri_note": "Tri par « {colonne} » : le cumul et la ligne de flottaison suivent cet ordre.",
+    "tri_retour": "Revenir à l'ordre par défaut",
+    "compteur": "{affichees} / {total} initiatives",
+    "colonne": {
+      "initiative": "ID",
+      "titre": "Initiative",
+      "portefeuille": "Ptf",
+      "priorite": "Prio",
+      "demarrage": "Démarrage",
+      "duree": "Durée",
+      "build": "Build",
+      "total": "Total",
+      "cumul": "Cumul",
+      "coutTotal": "Coût total",
+      "report": "Report"
+    },
+    "groupe": {
+      "identite": "Identité",
+      "planification": "Planification",
+      "budget": "Budget de l'exercice",
+      "enveloppe": "Enveloppe totale"
+    },
+    "affichage": {
+      "etiquette": "Affichage",
+      "classique": "Classique",
+      "portefeuille": "Par portefeuille"
+    },
+    "ordre": {
+      "etiquette": "Ordre des lignes",
+      "construction": "Construction",
+      "arbitrage": "Arbitrage"
+    },
+    "filtre": {
+      "portefeuille": "Portefeuille",
+      "tous": "Tous",
+      "toutes": "Toutes",
+      "priorite": "Priorité",
+      "planification": "Planification",
+      "priorites": {
+        "p1": "P1",
+        "p2": "P2",
+        "p3": "P3",
+        "non_retenue": "Non retenues"
+      },
+      "planifications": {
+        "datees": "Datées",
+        "a_placer": "À placer"
+      }
+    },
+    "alerte": {
+      "p1": "Initiatives P1 (plafond par portefeuille)",
+      "p1_nombre": "{n} P1",
+      "plafond_ligne": "{portefeuille} : {p1} P1 pour un plafond de {plafond}",
+      "p1_non_qualifiee": "P1 non qualifiée (porte A non passée)",
+      "p1_non_qualifiee_nombre": "{n} P1 non qualifiée | {n} P1 non qualifiées",
+      "dependance_non_tenue": "Démarre avant la fin d'une initiative dont elle dépend",
+      "dependance_non_tenue_nombre": "{n} dépendance non tenue | {n} dépendances non tenues",
+      "datee_sans_p1": "Démarrage fixé sans être P1",
+      "datee_sans_p1_nombre": "{n} datée sans être P1 | {n} datées sans être P1",
+      "lots_sur_non_retenue": "Lots actifs sur une initiative non retenue",
+      "lots_sur_non_retenue_nombre": "{n} non retenue avec lots actifs | {n} non retenues avec lots actifs",
+      "a_placer_nombre": "{n} priorisée à placer | {n} priorisées à placer"
+    },
+    "flottaison": {
+      "disponible": "Ligne de flottaison : le cumul ({cumul}) dépasse le disponible ({reference})",
+      "enveloppe": "Ligne de flottaison : le cumul ({cumul}) dépasse l'enveloppe ({reference})",
+      "reserve": "Ligne de flottaison : le cumul ({cumul}) dépasse la réserve ({reference})",
+      "provisoire": "(provisoire : la ligne suivante n'est pas datée)"
+    },
+    "entete": {
+      "enveloppe": "Enveloppe",
+      "sur_reserve": "sur réserve ({montant})",
+      "total": "Total",
+      "report": "Report",
+      "dont_provisoire": "dont provisoire {montant}",
+      "charge": "Charge de l'exercice, reliquats compris :",
+      "interne": "Interne",
+      "externe": "Externe",
+      "accompagnement": "Accomp.",
+      "jh": "{n} j/h",
+      "run": "Run",
+      "capacite": "Capacité (ETP datées / dispo) :"
+    },
+    "actions": {
+      "etiquette": "Actions sur la sélection",
+      "selection": "{n} sélectionnée | {n} sélectionnées",
+      "demarrer_en": "Démarrer en",
+      "appliquer": "Appliquer",
+      "priorite": "Priorité",
+      "a_placer": "Remettre « à placer »",
+      "deselectionner": "Désélectionner",
+      "appliquees": "{n} initiative appliquée | {n} initiatives appliquées"
+    },
+    "refus": {
+      "etat_incompatible": "Reliquat, non retenue ou hors campagne : non modifiable ici",
+      "non_autorise": "Réservé à l'architecte ou au porteur de l'initiative",
+      "objet_introuvable": "Initiative introuvable",
+      "validation": "Refusé : la priorité d'une P1 classée ne change que par décision de priorisation"
+    }
   }
 }
