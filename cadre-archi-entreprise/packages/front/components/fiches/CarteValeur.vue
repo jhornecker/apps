@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { formaterMontantDevise } from '~/utils/budget'
 
 /** Valeur et coût d'une initiative : les champs du chiffrage (coût de build et de run, nature, valeur attendue, horizon), jusque-là absents de l'écran. */
 type Valeur = { cout: { build: number; runAnnuel: number; devise: string } | null; nature: readonly string[]; valeurAttendue: string | null; horizonMois: number | null }
 const props = defineProps<{ valeur: Valeur | undefined }>()
 const { t, te, n } = useI18n()
-const montant = (v: number, devise: string): string => n(v, { style: 'currency', currency: devise, maximumFractionDigits: 0 })
+const montant = (v: number, devise: string): string => formaterMontantDevise(v, devise, n)
 const natures = computed(() => (props.valeur?.nature ?? []).map((c) => (te(`priorisation.nature.${c}`) ? t(`priorisation.nature.${c}`) : c)).join(', '))
 const renseignee = computed(() => props.valeur !== undefined && (props.valeur.cout !== null || props.valeur.nature.length > 0 || props.valeur.valeurAttendue !== null || props.valeur.horizonMois !== null))
 </script>

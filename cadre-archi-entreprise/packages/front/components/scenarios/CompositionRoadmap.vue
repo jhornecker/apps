@@ -3,15 +3,16 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Pill from '~/components/socle/Pill.vue'
 import ClichesRoadmap from './ClichesRoadmap.vue'
-import { lireErreurApi } from '~/utils/actions'
 import { couleurEtatRoadmap, selectionEnCorps, selectionEnRequete, type CompositionResumeApi, type RoadmapApi } from '~/utils/scenarios'
+import { useEnvoi } from '~/composables/useEnvoi'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * Composition de la roadmap : un sélecteur de scénario par portefeuille et l'état (officielle, simulée, non arbitrée), **toujours
  * affiché**. Changer un sélecteur relit une composition simulée (rien n'est écrit) ; elle peut être enregistrée et partagée par son ID.
  * L'état, les périodes et les alertes sont calculés par le serveur.
  */
-const { t, te } = useI18n()
+const { t } = useI18n()
 const api = useApi()
 const session = useSession()
 const { libelle, charger: chargerParametrage } = useParametrage()
@@ -24,8 +25,7 @@ const choix = ref<Record<string, string>>({})
 const ouverte = ref('')
 const titre = ref('')
 const message = ref('')
-const erreur = ref('')
-const occupe = ref(false)
+const { erreur, envoi: occupe, executer } = useEnvoi()
 
 const charger = async (): Promise<void> => {
   try {
@@ -95,8 +95,7 @@ const enregistrer = async (): Promise<void> => {
     erreur.value = t('edition.erreur.requis')
     return
   }
-  occupe.value = true
-  try {
+  await executer(async () => {
     const selection = ouverte.value === '' || roadmap.value === undefined
       ? selectionEnCorps(choix.value)
       : roadmap.value.portefeuilles.map((p) => ({ portefeuille: p.portefeuille, choix: p.source.type === 'souhaite' ? 'souhaite' : p.source.id }))
@@ -104,13 +103,7 @@ const enregistrer = async (): Promise<void> => {
     message.value = t('scenarios.composition.enregistree', { id: cree.id })
     titre.value = ''
     await chargerCompositions()
-  } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-  } finally {
-    occupe.value = false
-  }
+  })
 }
 const liste = (codes: readonly string[]): string => codes.map((c) => libelle(c)).join(', ')
 defineExpose({ charger })
@@ -291,13 +284,10 @@ defineExpose({ charger })
       >
         {{ message }}
       </p>
-      <p
-        v-if="erreur"
-        class="alerte"
-        role="alert"
-      >
-        {{ erreur }}
-      </p>
+      <MessageErreur
+        :message="erreur"
+        classe="alerte"
+      />
     </Carte>
 
     <ClichesRoadmap

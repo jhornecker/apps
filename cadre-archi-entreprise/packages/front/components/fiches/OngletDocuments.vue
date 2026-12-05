@@ -5,6 +5,7 @@ import GenererDossier from '~/components/fiches/GenererDossier.vue'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import { EXTENSIONS_ACCEPTEES, extensionDe, familleDe } from '~/utils/depot'
 import type { PieceJointeApi } from '~/utils/fiches/types'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /** Documents joints : liste, téléchargement (en pièce jointe, via le proxy du BFF) et dépôt (glisser-déposer) pour l'architecte et le porteur. */
 const props = defineProps<{ id: string; pieces: readonly PieceJointeApi[] }>()
@@ -106,13 +107,7 @@ const masquer = (cle: number): void => {
         @fichiers="deposer"
         @refus="refus = $event"
       />
-      <p
-        v-if="refus.length > 0"
-        role="alert"
-        class="erreur"
-      >
-        {{ t('depot.refuses', { noms: refus.join(', ') }) }}
-      </p>
+      <MessageErreur :message="refus.length > 0 ? t('depot.refuses', { noms: refus.join(', ') }) : ''" />
       <ul
         v-if="envois.length > 0"
         class="envois"

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue'
+import { ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
-import { lireErreurApi } from '~/utils/actions'
+import ChoixDependance from './ChoixDependance.vue'
 import type { NoeudDependancesApi } from '~/utils/dependances'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Déclarer une dépendance : la source (l'initiative ou l'un de ses lots), la cible choisie par recherche (initiative ou décision, puis un
@@ -11,53 +12,30 @@ import type { NoeudDependancesApi } from '~/utils/dependances'
  */
 const props = defineProps<{ initiative: string; noeuds: readonly NoeudDependancesApi[]; sourceInitiale?: string | undefined; cibleInitiale?: string | undefined }>()
 const emit = defineEmits<{ fait: []; annule: [] }>()
-const { t, te } = useI18n()
+const { t } = useI18n()
 const api = useApi()
 const base = useId()
 
 const source = ref(props.sourceInitiale ?? props.noeuds[0]?.noeud ?? props.initiative)
 /** Cible choisie dans le graphique (initiative ou lot) : la recherche est préremplie, le lot sélectionné une fois ses lots lus. */
 const cibleRecherche = ref((props.cibleInitiale ?? '').replace(/-L\d+$/, ''))
-const lotsCible = ref<readonly { id: string; titre: string }[]>([])
 const lotCible = ref('')
 const nature = ref('fin_debut')
 const criticite = ref('bloquante')
 const livrable = ref('')
 const justification = ref('')
-const erreur = ref('')
-const envoi = ref(false)
-
-const estInitiative = computed(() => /^INI-\d+$/.test(cibleRecherche.value))
-watch(cibleRecherche, async (id) => {
-  lotCible.value = ''
-  lotsCible.value = []
-  if (!/^INI-\d+$/.test(id)) return
-  try {
-    lotsCible.value = await api.lire<{ id: string; titre: string }[]>(`lots?initiative=${encodeURIComponent(id)}`)
-    if (props.cibleInitiale !== undefined && /-L\d+$/.test(props.cibleInitiale) && props.cibleInitiale.startsWith(`${id}-L`)) lotCible.value = props.cibleInitiale
-  } catch {
-    lotsCible.value = []
-  }
-}, { immediate: true })
+const { envoi, erreur, executer } = useEnvoi()
 
 const enregistrer = async (): Promise<void> => {
   if (envoi.value || cibleRecherche.value === '') return
-  envoi.value = true
-  erreur.value = ''
-  try {
+  await executer(async () => {
     await api.ecrire('commandes/declarerDependance', 'POST', {
       source: source.value, cible: lotCible.value === '' ? cibleRecherche.value : lotCible.value, nature: nature.value, criticite: criticite.value,
       ...(justification.value.trim() === '' ? {} : { justification: justification.value.trim() }),
       ...(nature.value === 'livrable' ? { livrableAttendu: livrable.value.trim() } : {}),
     })
     emit('fait')
-  } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-  } finally {
-    envoi.value = false
-  }
+  })
 }
 </script>
 
@@ -81,31 +59,13 @@ const enregistrer = async (): Promise<void> => {
         {{ n.noeud }} · {{ n.titre }}
       </option>
     </select>
-    <label :for="`${base}-cible`">{{ t('dependances.formulaire.cible') }}</label>
-    <ReferenceRecherche
-      :id="`${base}-cible`"
-      v-model="cibleRecherche"
-      :types="['initiative']"
+    <ChoixDependance
+      v-model:initiative="cibleRecherche"
+      v-model:lot="lotCible"
+      :libelle="t('dependances.formulaire.cible')"
+      :lot-initial="cibleInitiale"
     />
     <template v-if="cibleRecherche !== ''">
-      <template v-if="estInitiative">
-        <label :for="`${base}-lot`">{{ t('lots.formulaire.dependance_cible') }}</label>
-        <select
-          :id="`${base}-lot`"
-          v-model="lotCible"
-        >
-          <option value="">
-            {{ t('lots.formulaire.dependance_entiere') }}
-          </option>
-          <option
-            v-for="o in lotsCible"
-            :key="o.id"
-            :value="o.id"
-          >
-            {{ o.id }} · {{ o.titre }}
-          </option>
-        </select>
-      </template>
       <label :for="`${base}-nature`">{{ t('lots.formulaire.dependance_nature') }}</label>
       <select
         :id="`${base}-nature`"
@@ -150,13 +110,9 @@ const enregistrer = async (): Promise<void> => {
         maxlength="1000"
       >
     </template>
-    <p
-      v-if="erreur"
-      class="erreur"
-      role="alert"
-    >
-      {{ erreur }}
-    </p>
+    <MessageErreur
+      :message="erreur"
+    />
     <div class="actions">
       <button
         type="submit"
@@ -183,5 +139,5 @@ input, select { font: inherit; padding: 0.4rem 0.65rem; border: 1px solid var(--
 button { font: inherit; padding: 0.4rem 0.9rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
 button.secondaire { background: var(--surface); color: var(--couleur-accent); }
 button:disabled { opacity: 0.6; cursor: default; }
-.erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
+.erreur { margin: 0; }
 </style>

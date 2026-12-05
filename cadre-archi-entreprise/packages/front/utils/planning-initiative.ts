@@ -1,4 +1,4 @@
-import { indexTrimestre } from '~/utils/planification'
+import { estTrimestre, fenetreDepuisAnnee, indexTrimestre, trimestreDeDate, trimestreDepuisIndex } from '~/utils/trimestres'
 import type { DependanceApi, NoeudDependancesApi } from '~/utils/dependances'
 
 /**
@@ -8,17 +8,6 @@ import type { DependanceApi, NoeudDependancesApi } from '~/utils/dependances'
  */
 export const DUREE_PAR_DEFAUT = 1
 export const NB_TRIMESTRES = 8
-
-export const trimestreDepuisIndex = (i: number): string => `${String(Math.floor(i / 4))}-T${String((i % 4) + 1)}`
-
-/** Trimestre (`AAAA-Tn`) d'une date ISO ; `null` si la date est illisible. */
-export const trimestreDeDate = (iso: string): string | null => {
-  const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(iso)
-  const mois = Number(m?.[2])
-  return m === null || mois < 1 || mois > 12 ? null : `${m[1] ?? ''}-T${String(Math.floor((mois - 1) / 3) + 1)}`
-}
-
-const estTrimestre = (v: string | null | undefined): v is string => typeof v === 'string' && /^\d{4}-T[1-4]$/.test(v)
 
 /** Début du planning : la date souhaitée de l'initiative si elle est valide, sinon le trimestre du jour. */
 export const departPlanning = (dateSouhaitee: string | null | undefined, aujourdhui: string): string =>
@@ -30,11 +19,8 @@ export const departPlanning = (dateSouhaitee: string | null | undefined, aujourd
  */
 export const fenetrePlanning = (depart: string, autresDebuts: readonly string[] = []): readonly string[] => {
   const annee = Math.min(Number(depart.slice(0, 4)), ...autresDebuts.filter(estTrimestre).map((d) => Number(d.slice(0, 4))))
-  return Array.from({ length: NB_TRIMESTRES }, (_, i) => trimestreDepuisIndex(annee * 4 + i))
+  return fenetreDepuisAnnee(annee, NB_TRIMESTRES)
 }
-
-/** Fenêtre de 8 trimestres qui commence en janvier de l'année donnée. */
-export const fenetreDepuisAnnee = (annee: number): readonly string[] => Array.from({ length: NB_TRIMESTRES }, (_, i) => trimestreDepuisIndex(annee * 4 + i))
 
 /**
  * Années proposées au sélecteur (une fenêtre de 24 mois par année de départ) : de l'année qui précède la plus ancienne date en jeu à celle qui
@@ -119,39 +105,6 @@ export const lignesExternes = (externes: readonly Externe[]): readonly { cle: st
   const vues = new Map<string, { cle: string; initiative: string | null; titre: string; periode: Externe['periode'] }>()
   for (const e of externes) if (!vues.has(e.cle)) vues.set(e.cle, { cle: e.cle, initiative: e.initiative, titre: e.titre, periode: e.periode })
   return [...vues.values()]
-}
-
-/** Ce que l'on lit d'une initiative voisine pour estimer sa période : sa date souhaitée, sa taille et ses lots dans l'ordre. */
-export type BrutInitiative = { dateSouhaitee: string | null; dureeTrimestres: number | null; lots: readonly LotEntree[] }
-
-const nombreOuNull = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 1 ? v : null)
-
-/** Lecture tolérante de l'objet reçu (`brut` de la fiche) : un champ absent ou d'un autre type vaut « inconnu », jamais une erreur. */
-export const lireBrutInitiative = (brut: unknown): BrutInitiative => {
-  const o = typeof brut === 'object' && brut !== null ? (brut as Record<string, unknown>) : {}
-  const lots = Array.isArray(o['lots']) ? (o['lots'] as unknown[]) : []
-  return {
-    dateSouhaitee: typeof o['dateSouhaitee'] === 'string' ? o['dateSouhaitee'] : null,
-    dureeTrimestres: nombreOuNull(o['dureeTrimestres']),
-    lots: lots.flatMap((l): LotEntree[] => {
-      const x = typeof l === 'object' && l !== null ? (l as Record<string, unknown>) : {}
-      return typeof x['id'] === 'string' ? [{ id: x['id'], titre: typeof x['titre'] === 'string' ? x['titre'] : x['id'], statut: typeof x['statut'] === 'string' ? x['statut'] : 'a_planifier', dureeTrimestres: nombreOuNull(x['dureeTrimestres']) }] : []
-    }),
-  }
-}
-
-/**
- * Période estimée d'un projet lié qui n'est dans aucun scénario : même règle que pour l'initiative affichée (date souhaitée, lots à la suite,
- * durées en trimestres). Pour un lot, la sienne ; pour l'initiative entière, son enveloppe ; sans lot, un seul bloc de la taille de l'initiative.
- */
-export const periodeEstimee = (brut: BrutInitiative, cle: string, aujourdhui: string): { debut: string; fin: string } | null => {
-  const depart = departPlanning(brut.dateSouhaitee, aujourdhui)
-  if (brut.lots.length === 0) return { debut: depart, fin: trimestreDepuisIndex(indexTrimestre(depart) + (brut.dureeTrimestres ?? DUREE_PAR_DEFAUT) - 1) }
-  const sequence = sequenceLots(brut.lots, depart)
-  const lot = sequence.find((l) => l.id === cle)
-  if (lot !== undefined) return { debut: lot.debut, fin: lot.fin }
-  const e = enveloppe(sequence)
-  return e === null ? null : { debut: e.debut, fin: e.fin }
 }
 
 /** Durée en trimestres d'une période (`debut` et `fin` inclus). */

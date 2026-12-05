@@ -11,7 +11,7 @@ import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import { creerI18n } from '~/i18n/options'
 import Page from '~/pages/import.vue'
 import {
-  arbitrable, circuitDuDepot, compter, filtrer, repartition, sansAlerte, validable, type LotApi, type ObjetImporteApi,
+  circuitDuDepot, compter, filtrer, objetArbitrable, repartition, sansAlerte, validable, type LotApi, type ObjetImporteApi,
 } from '~/utils/import'
 
 const objet = (cle: string, type: string, titre: string, extra: Partial<ObjetImporteApi> = {}): ObjetImporteApi => ({
@@ -43,8 +43,8 @@ describe('vues du lot (utils/import)', () => {
     expect(LOT.objets.filter(sansAlerte).map((o) => o.cle)).toEqual(['ia:4'])
     expect(validable(LOT.objets[5] as ObjetImporteApi)).toBe(false)
     expect(validable(LOT.objets[0] as ObjetImporteApi)).toBe(true)
-    expect(arbitrable(LOT.objets[1] as ObjetImporteApi)).toBe(true)
-    expect(arbitrable(LOT.objets[3] as ObjetImporteApi)).toBe(false)
+    expect(objetArbitrable(LOT.objets[1] as ObjetImporteApi)).toBe(true)
+    expect(objetArbitrable(LOT.objets[3] as ObjetImporteApi)).toBe(false)
   })
   it('choisit le circuit du dépôt : documents, gabarit xlsx seul, ou refus', () => {
     expect(circuitDuDepot(['a.pptx', 'b.PDF'])).toBe('documents')

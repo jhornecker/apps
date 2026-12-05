@@ -1,7 +1,7 @@
 import {
   alertesValidation, attendusDerives, err, etatPorte, maturiteChiffrage, NIVEAU_ALERTE_VALIDATION, ok, placementsParLot, porteBAtteinte, porteFranchie, scoreAttendus, statutAttendu,
   CODES_PORTE, type AlerteValidation, type CodePorte, type DecisionId, type EtatPorte, type IniId, type InstanceId, type IssuePorte, type MaturiteChiffrage, type NiveauAlerteValidation,
-  type AlerteDependance, type Result, type ScoreAttendus, type StatutAttendu, type TypeInstance, type AvisArchitecture, type ValidationInitiative, type DateIso,
+  type AlerteDependance, type SyntheseGouvernance, syntheseGouvernance, type Result, type ScoreAttendus, type StatutAttendu, type TypeInstance, type AvisArchitecture, type ValidationInitiative, type DateIso,
 } from '@cadre/domaine'
 import { parametrageValidation } from '../commandes/validation.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -62,6 +62,8 @@ export type ValidationVue = {
   readonly parcours: readonly EtapeParcours[]
   readonly portes: readonly PorteVue[]
   readonly alertes: readonly AlerteValidationVue[]
+  /** Météo de la gouvernance (prochaine échéance, avancement des attendus, alertes), calculée par le domaine à la date de l'horloge. */
+  readonly gouvernance: SyntheseGouvernance
 }
 
 /**
@@ -71,8 +73,8 @@ export type ValidationVue = {
 export type AlerteValidationVue = {
   readonly code: AlerteValidation | AlerteDependance
   readonly niveau: NiveauAlerteValidation
-  readonly cible?: string
-  readonly classeePar?: DecisionId
+  readonly cible?: string | undefined
+  readonly classeePar?: DecisionId | undefined
 }
 
 const ORDRE_PARCOURS = ['idee', 'porte_a', 'avant_projet', 'porte_b', 'construction', 'livree'] as const
@@ -166,20 +168,23 @@ export const lireValidation =
         if (a.id < b.id) return -1
         return a.id > b.id ? 1 : 0
       })
+    const parcours = ORDRE_PARCOURS.map((code, i) => ({ code, etat: etatParcours(i, courante) }))
+    const alertesVue: AlerteValidationVue[] = [
+      ...alertes.map((code): AlerteValidationVue => ({ code, niveau: NIVEAU_ALERTE_VALIDATION[code] })),
+      ...dependances.flatMap((d): AlerteValidationVue[] => {
+        if (d.alerte === null) return []
+        return [{ code: d.alerte.code, niveau: d.alerte.niveau, cible: d.cible, ...(d.classeePar === null ? {} : { classeePar: d.classeePar }) }]
+      }),
+    ]
     return ok({
       initiative: ini.id,
       validation: ini.validation,
       modifiable: roleSurObjet(ini, acces.valeur) && ini.statut !== 'cloturee' && ini.statut !== 'abandonnee',
       complexite: { valeur: ini.complexite, proposee: ini.complexiteProposee, validePar: ini.complexiteValidePar, choix: param.complexites },
       maturiteChiffrage: maturiteChiffrage(ini),
-      parcours: ORDRE_PARCOURS.map((code, i) => ({ code, etat: etatParcours(i, courante) })),
+      parcours,
       portes,
-      alertes: [
-        ...alertes.map((code): AlerteValidationVue => ({ code, niveau: NIVEAU_ALERTE_VALIDATION[code] })),
-        ...dependances.flatMap((d): AlerteValidationVue[] => {
-          if (d.alerte === null) return []
-          return [{ code: d.alerte.code, niveau: d.alerte.niveau, cible: d.cible, ...(d.classeePar === null ? {} : { classeePar: d.classeePar }) }]
-        }),
-      ],
+      alertes: alertesVue,
+      gouvernance: syntheseGouvernance({ parcours, portes: portes.map((p) => ({ code: p.code, etat: p.etat, prevue: p.prevue, pourcent: p.score.pourcent })), alertes: alertesVue }, aujourdhui),
     })
   }

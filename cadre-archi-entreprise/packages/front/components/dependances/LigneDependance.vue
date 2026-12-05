@@ -3,7 +3,8 @@ import { useI18n } from 'vue-i18n'
 import BoutonProposerArbitrage from '~/components/fiches/BoutonProposerArbitrage.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import Pill from '~/components/socle/Pill.vue'
-import { arbitrable, couleurNiveauDependance, idFicheDe, initiativesArbitrage, type DependanceApi } from '~/utils/dependances'
+import { arbitrable, idFicheDe, initiativesArbitrage, type DependanceApi } from '~/utils/dependances'
+import { couleurNiveauAlerte } from '~/utils/statuts'
 
 /**
  * Une dépendance : l'autre extrémité (cible pour « dépend de », source pour « requis par ») cliquable, nature, criticité, état calculé par
@@ -40,7 +41,7 @@ const arbitrage = (): readonly [string, string] | null => (arbitrable(props.depe
     <span class="meta">{{ t(`lots.nature.${dependance.nature}`) }} · {{ t(`lots.criticite.${dependance.criticite}`) }}</span>
     <Pill
       v-if="dependance.alerte"
-      :couleur="couleurNiveauDependance(dependance.alerte.niveau)"
+      :couleur="couleurNiveauAlerte(dependance.alerte.niveau)"
       :libelle="t(`dependances.alerte.${dependance.alerte.code}`)"
     />
     <span

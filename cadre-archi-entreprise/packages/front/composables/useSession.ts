@@ -1,6 +1,6 @@
+import type { Role } from '~/utils/actions'
 import { terminerSession } from '~/utils/session'
 
-export type Role = 'architecte' | 'decideur' | 'porteur' | 'lecteur'
 type EtatSession = { chargee: boolean; connecte: boolean; nom: string | null; roles: readonly string[] }
 
 /** Utilisateur courant et rôles, pour afficher la barre haute et masquer ce qui n'est pas permis (le contrôle reste dans les use cases). */

@@ -30,7 +30,6 @@ export type FicheApi = {
   /** Empreinte du contenu, renvoyée à `modifierObjet` pour détecter une modification concurrente. */
   empreinte?: string
 }
-export type VersionApi = { id: string; ref: string; date: string; auteur: string; horsApplication: boolean }
 
 /** Façon d'afficher une valeur : l'affichage traduit les codes et formate dates et nombres (Intl). */
 export type FormatChamp = 'texte' | 'code' | 'date' | 'nombre' | 'annee' | 'echeance' | 'liste' | 'note5' | 'note10' | 'oui_non' | 'modification' | 'portefeuille' | 'origine'

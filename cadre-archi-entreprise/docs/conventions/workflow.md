@@ -16,7 +16,7 @@ backlog/<lot>/<EPIC>/<FEATURE>.md
 | --- | --- |
 | Domaine, ports, règles de cohérence, sécurité | complète : refinement → LLD → dev-back → audit |
 | Adaptateurs | LLD court → dev-back → audit |
-| Écrans | maquette + schéma = LLD ; dev-front → audit |
+| Écrans | maquette HTML **validée par le porteur** + schéma = LLD ; dev-front → audit |
 | Correctif simple | dev → audit |
 
 ## Séquence et parallélisme

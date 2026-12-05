@@ -3,7 +3,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Cartouche, { type ChiffreCartouche } from '~/components/socle/Cartouche.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import { lireBudgetInitiative, lireTrimestre, type BornesApi, type LectureMontantsInitiativeApi, type ResumeExerciceApi, type RunApi } from '~/utils/budget'
+import { lireBudgetInitiative, type BornesApi, type LectureMontantsInitiativeApi, type ResumeExerciceApi, type RunApi } from '~/utils/budget'
+import { lireTrimestre } from '~/utils/trimestres'
 
 /**
  * Cartouche budget de l'en-tête de la fiche initiative (maquette 31) : coût total, part de l'exercice, report, run nouveau et charge

@@ -1,4 +1,4 @@
-import type { LigneLienVue, SectionVue } from '~/utils/fiches/types'
+import type { LigneLienVue } from '~/utils/fiches/types'
 import { couleurStatut, type CouleurStatut } from '~/utils/statuts'
 
 /** État d'une pastille de l'arbre : conforme (✓), à surveiller (⚠), risque, ou sans objet (branche vide). */
@@ -40,7 +40,6 @@ export const niveauLigne = (l: Pick<LigneLienVue, 'type' | 'statut'>): NiveauEta
 export const niveauBranche = (niveaux: readonly NiveauEtat[]): NiveauEtat =>
   niveaux.reduce<NiveauEtat>((pire, n) => (GRAVITE[n] > GRAVITE[pire] ? n : pire), 'neutre')
 
-export const sectionDe = (sections: readonly SectionVue[], cle: string): SectionVue | undefined => sections.find((s) => s.cle === cle)
 
 /** Valeur d'un attribut de lien d'une ligne (code), pour l'afficher à côté de l'élément. */
 export const attributDe = (l: LigneLienVue, cle: string | undefined): string | null => {

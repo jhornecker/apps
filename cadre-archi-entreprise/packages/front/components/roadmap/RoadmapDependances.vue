@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import GrilleTemps from '~/components/planification/GrilleTemps.vue'
 import { placeDansFenetre } from '~/utils/planification'
 import { cheminCorrespondance, FRACTION_LIGNE_METRO, ordonneePalier, pourcentTrimestre, rangeesDesBandes, teintePortefeuille, traceCorrespondance, type BarreRoadmapApi, type VueRoadmapApi } from '~/utils/roadmap'
+import { pct } from '~/utils/pourcentage'
 
 /**
  * Vue dépendances de la roadmap, en plan de métro (L4-E09-F02). Lecture seule. Chaque initiative est un **tronçon** (petit rond au
@@ -48,7 +49,6 @@ const traces = computed(() =>
 const rubans = computed(() => traces.value.filter((x) => x.c.etat === 'non_tenue' && x.trace.xTenable !== null))
 const marges = computed(() => traces.value.filter((x) => x.c.etat === 'tenue' && x.c.margeMois !== null))
 
-const pct = (x: number): string => `${String(x)}%`
 /** Ordonnée (CSS) de la ligne d'un tronçon, `decalage` en plus : mêmes unités que le dessin, rangée par rangée. */
 const y = (ligne: number, decalage = '0rem'): string => `calc(0.25rem + ${String(ligne + FRACTION_LIGNE_METRO)} * var(--hauteur-ligne) + ${decalage})`
 const libelleTroncon = (x: Troncon): string =>

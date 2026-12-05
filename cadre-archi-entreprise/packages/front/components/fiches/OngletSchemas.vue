@@ -2,8 +2,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SchemaSvg from '~/components/schemas/SchemaSvg.vue'
-import { lireErreurApi } from '~/utils/actions'
-import { contenuEditable, lireContenu, NIVEAUX, type Niveau, type ResultatSchemaApi, type VueSchemaApi } from '~/utils/schemas'
+import { contenuEditable, lireContenu, NIVEAUX_SCHEMA, type Niveau, type ResultatSchemaApi, type VueSchemaApi } from '~/utils/schemas'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Schémas C1 et C2 d'une initiative : générés à la demande (l'assistant propose la structure, le moteur Python dessine
@@ -11,10 +12,11 @@ import { contenuEditable, lireContenu, NIVEAUX, type Niveau, type ResultatSchema
  */
 const props = defineProps<{ id: string }>()
 const emit = defineEmits<{ change: [] }>()
-const { t, te } = useI18n()
+const { t } = useI18n()
 const { date } = useFormat()
 const { aRole } = useSession()
 const api = useApi()
+const { traduire } = useEnvoi()
 const peutGenerer = computed(() => aRole('architecte'))
 
 type Etat = { chargement: boolean; vue: VueSchemaApi | null; occupe: boolean; erreur: string; degrade: boolean; precision: string; edition: boolean; source: string }
@@ -24,11 +26,6 @@ const etats = ref<Record<Niveau, Etat>>({
 })
 const lien = (chemin: string): string => `/api/objets/${encodeURIComponent(props.id)}/documents?chemin=${encodeURIComponent(chemin)}`
 
-const message = (e: unknown): string => {
-  const err = lireErreurApi(e)
-  const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-  return te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-}
 
 const charger = async (n: Niveau): Promise<void> => {
   const e = etats.value[n]
@@ -37,12 +34,12 @@ const charger = async (n: Niveau): Promise<void> => {
     e.source = e.vue === null ? '' : contenuEditable(e.vue.source)
     e.erreur = ''
   } catch (error_) {
-    e.erreur = message(error_)
+    e.erreur = traduire(error_)
   } finally {
     e.chargement = false
   }
 }
-onMounted(() => NIVEAUX.forEach((n) => void charger(n)))
+onMounted(() => NIVEAUX_SCHEMA.forEach((n) => void charger(n)))
 
 const lancer = async (n: Niveau, commande: 'genererSchema' | 'regenererSchema', corps: object): Promise<void> => {
   const e = etats.value[n]
@@ -56,7 +53,7 @@ const lancer = async (n: Niveau, commande: 'genererSchema' | 'regenererSchema', 
     await charger(n)
     emit('change')
   } catch (error_) {
-    e.erreur = message(error_)
+    e.erreur = traduire(error_)
   } finally {
     e.occupe = false
   }
@@ -76,7 +73,7 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
 <template>
   <div class="schemas">
     <Carte
-      v-for="n in NIVEAUX"
+      v-for="n in NIVEAUX_SCHEMA"
       :key="n"
       :titre="t(`schemas.${n}.titre`)"
     >
@@ -85,13 +82,9 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
       </p>
       <Chargement v-if="etats[n].chargement" />
       <template v-else>
-        <p
-          v-if="etats[n].erreur"
-          role="alert"
-          class="erreur"
-        >
-          {{ etats[n].erreur }}
-        </p>
+        <MessageErreur
+          :message="etats[n].erreur"
+        />
         <p
           v-if="etats[n].degrade"
           role="status"
@@ -197,7 +190,7 @@ const enregistrerSource = async (n: Niveau): Promise<void> => {
 .aide, .meta { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.875rem; }
 .meta { margin: 0.5rem 0 0; }
 .liens { display: flex; gap: 1.25rem; margin: 0.5rem 0 0; }
-.erreur { margin: 0 0 0.75rem; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
+.erreur { margin: 0 0 0.75rem; }
 .degrade { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 16%, var(--surface)); }
 .actions { display: grid; gap: 0.75rem; margin-top: 1rem; }
 .actions label { display: grid; gap: 0.25rem; font-size: 0.875rem; }

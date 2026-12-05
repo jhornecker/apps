@@ -3,8 +3,9 @@ import { useI18n } from 'vue-i18n'
 import PastilleValeur from '~/components/budget/PastilleValeur.vue'
 import Carte from '~/components/socle/Carte.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
-import { lireTrimestre, STATUTS_BUDGET, trimestresDemarrage, type StatutBudget } from '~/utils/budget'
+import { STATUTS_BUDGET, trimestresDemarrage, type StatutBudget } from '~/utils/budget'
 import type { CouleurStatut } from '~/utils/statuts'
+import { lireTrimestre } from '~/utils/trimestres'
 
 /**
  * Calendrier de l'initiative (maquette 31) : trimestre de démarrage, durée, trimestre souhaité (pour mémoire) et statut budget.

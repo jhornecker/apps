@@ -30,11 +30,6 @@ export const couleurSante = (statut: VueSanteApi['statut']): CouleurStatut => {
   if (statut === 'degrade') return 'attente'
   return 'ecart'
 }
-export const couleurGravite = (g: AlerteSanteApi['gravite']): CouleurStatut => {
-  if (g === 'critique') return 'ecart'
-  if (g === 'avertissement') return 'attente'
-  return 'brouillon'
-}
 
 /** Une durée en millisecondes ou, au-delà de 10 s, en secondes (une décimale) : le libellé est `sante.duree.ms` ou `sante.duree.s`. */
 export const decomposerDuree = (ms: number): { cle: 'ms' | 's'; valeur: number } =>

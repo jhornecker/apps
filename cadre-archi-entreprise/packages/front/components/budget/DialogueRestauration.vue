@@ -7,7 +7,8 @@ import IdLink from '~/components/socle/IdLink.vue'
 import { useFormatSnapshot } from '~/composables/useFormatSnapshot'
 import type { PrevisualisationRestaurationApi, ResultatRestaurationApi, ResumeSnapshotApi } from '~/utils/budget'
 import { lireErreurApi } from '~/utils/actions'
-import { messageErreur } from '~/utils/erreurs'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Restaurer un snapshot (maquette 32) : ce qui est remis en place, ce qui reste inchangé, les initiatives créées depuis (laissées en
@@ -16,20 +17,19 @@ import { messageErreur } from '~/utils/erreurs'
  */
 const props = defineProps<{ snapshot: ResumeSnapshotApi }>()
 const emit = defineEmits<{ fait: [resultat: ResultatRestaurationApi]; partielle: [auto: string, echec: string]; ferme: [] }>()
-const { t, te, d } = useI18n()
+const { t, d } = useI18n()
 const api = useApi()
 const { nom, quand } = useFormatSnapshot()
 
 const apercu = ref<PrevisualisationRestaurationApi | undefined>(undefined)
 const chargement = ref(true)
-const message = ref('')
-const envoi = ref(false)
+const { envoi, erreur: message, dire, traduire } = useEnvoi()
 
 onMounted(async () => {
   try {
     apercu.value = await api.lire<PrevisualisationRestaurationApi>(`budget/snapshots/${encodeURIComponent(props.snapshot.id)}/restauration`)
   } catch (e) {
-    message.value = messageErreur(e, t, te)
+    dire(e)
   } finally {
     chargement.value = false
   }
@@ -45,7 +45,7 @@ const confirmer = async (): Promise<void> => {
     const err = lireErreurApi(e)
     // Restauration interrompue : une partie est écrite. On rend la main à l'écran, qui relit la page et dit où ça s'est arrêté.
     if (err.code === 'restauration_partielle' && err.auto !== undefined && err.echec !== undefined) emit('partielle', err.auto, err.echec)
-    else message.value = messageErreur(e, t, te)
+    else message.value = traduire(e)
   } finally {
     envoi.value = false
   }
@@ -126,13 +126,9 @@ const auteurs = (liste: readonly string[]): string => liste.join(', ')
         {{ t('budget.restauration.auto', { nom: nomAuto }) }}
       </p>
     </template>
-    <p
-      v-if="message !== ''"
-      class="erreur"
-      role="alert"
-    >
-      {{ message }}
-    </p>
+    <MessageErreur
+      :message="message"
+    />
     <template #pied>
       <button
         type="button"
@@ -161,7 +157,7 @@ const auteurs = (liste: readonly string[]): string => liste.join(', ')
 .aide { color: var(--texte-secondaire); font-size: 0.82rem; }
 .alerte { margin: 0; display: flex; gap: 0.6rem; padding: 0.6rem 0.8rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--statut-attente) 50%, var(--bordure)); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); font-size: 0.86rem; }
 .note { margin: 0; color: var(--texte-secondaire); font-size: 0.82rem; }
-.erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-weight: 600; }
+.erreur { margin: 0; font-weight: 600; }
 .btn { font: inherit; font-weight: 600; font-size: 0.85rem; padding: 0.4rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; white-space: nowrap; }
 .btn.primaire { background: var(--couleur-accent); border-color: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }

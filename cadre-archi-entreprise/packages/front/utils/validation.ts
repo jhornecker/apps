@@ -16,16 +16,24 @@ export type ValidationApi = {
   complexite: { valeur: string | null; proposee: string | null; validePar: string | null; choix: readonly string[] }
   maturiteChiffrage: 'indicative' | 'macro' | 'fermee'
   parcours: readonly EtapeParcoursApi[]; portes: readonly PorteApi[]; alertes: readonly AlerteValidationApi[]
+  /** Météo calculée par le serveur (seuils, horloge) : le front ne garde que la mise en forme. */
+  gouvernance: SyntheseGouvernanceApi
+}
+export type MeteoCode = 'soleil' | 'nuage' | 'orage' | 'neutre'
+export type RaisonMeteo = 'sans_echeance' | 'echeance_depassee' | 'alerte_rouge' | 'retard' | 'alerte_orange' | 'a_jour'
+export type SyntheseGouvernanceApi = {
+  etape: EtapeParcoursApi['code'] | null
+  prochaine: { porte: 'a' | 'b'; date: string; jours: number; pourcent: number } | null
+  meteo: MeteoCode
+  raison: RaisonMeteo
 }
 
 export const STATUTS_ATTENDU = ['fourni', 'partiel', 'non_demarre'] as const
 
 const COULEURS_ETAT_PORTE: Readonly<Record<string, CouleurStatut>> = { franchie: 'conforme', ajournee: 'attente', refusee: 'ecart', prevue: 'attente', a_preparer: 'attente' }
-const COULEURS_ALERTE: Readonly<Record<string, CouleurStatut>> = { rouge: 'ecart', orange: 'attente' }
 const COULEURS_AVIS: Readonly<Record<string, CouleurStatut>> = { favorable: 'conforme', avec_reserves: 'attente', defavorable: 'ecart' }
 
 export const couleurEtatPorte = (etat: string): CouleurStatut => COULEURS_ETAT_PORTE[etat] ?? 'brouillon'
-export const couleurAlerteValidation = (niveau: string): CouleurStatut => COULEURS_ALERTE[niveau] ?? 'brouillon'
 export const couleurAvis = (avis: string): CouleurStatut => COULEURS_AVIS[avis] ?? 'brouillon'
 
 /** Une porte B dont l'avis est requis mais ni demandé ni rendu : la ligne est mise en évidence (alerte rouge de la spec). */

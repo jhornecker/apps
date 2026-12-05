@@ -3,7 +3,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import { lireTrimestre, type ComplementsInitiativeApi, type MontantsInitiativeApi } from '~/utils/budget'
+import { type ComplementsInitiativeApi, type MontantsInitiativeApi } from '~/utils/budget'
+import { lireTrimestre } from '~/utils/trimestres'
 
 /**
  * Phasage par trimestre (maquette 31) : les quatre trimestres de l'exercice puis les quatre suivants, le build de chaque trimestre

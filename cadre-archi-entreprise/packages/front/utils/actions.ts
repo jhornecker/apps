@@ -42,6 +42,8 @@ export type ChampForm = {
   niveauParent?: { cle: string; parNiveau: Readonly<Record<string, string>> }
   /** Valeur initiale (correction d'un import : la valeur actuelle). */
   defaut?: string
+  /** `choix` dont les codes sont des nombres (mois de début) : la valeur retenue part en nombre dans le corps. */
+  numerique?: boolean
   /** Champ préréglé par l'écran qui ouvre le formulaire : affiché en lecture seule, valeur = `defaut`. */
   verrouille?: boolean
   /** `reference` verrouillée : libellé de l'objet désigné par `defaut` (affiché « ID · libellé »). */
@@ -57,6 +59,8 @@ export type ActionConfig = {
   constantes?: Readonly<Record<string, unknown>>
   /** Chemin qui reçoit l'ID de l'objet de la fiche (défaut `id`). */
   champId?: string
+  /** Message propre à un code d'erreur du serveur : code → clé i18n (p. ex. `objet_deja_existant` pour un exercice dont l'année est prise). */
+  erreurs?: Readonly<Record<string, string>>
   /** Action réservée à une extension : masquée tant qu'elle est inactive. */
   extension?: 'architecture'
   visible?: (objet: ObjetApi) => boolean
@@ -171,7 +175,7 @@ export const construireCorps = (action: ActionConfig, saisie: Saisie, idObjet?: 
       if (c.requis) erreurs.push({ cle: c.cle, code: 'requis' })
       continue
     }
-    if (c.kind === 'nombre') {
+    if (c.kind === 'nombre' || (c.kind === 'choix' && c.numerique)) {
       const n = Number(texte)
       if (Number.isFinite(n)) poser(corps, c.cle, n)
       else erreurs.push({ cle: c.cle, code: 'nombre_invalide' })

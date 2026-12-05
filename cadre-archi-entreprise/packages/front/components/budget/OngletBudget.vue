@@ -12,9 +12,10 @@ import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { useModeEdition } from '~/composables/useModeEdition'
-import { lireErreurApi } from '~/utils/actions'
 import { corpsSaisie, lireBudgetInitiative, type LectureMontantsInitiativeApi, type ResumeExerciceApi, type RunApi, type SousEnveloppeApi, type StatutBudget } from '~/utils/budget'
 import type { FicheApi } from '~/utils/fiches/types'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Onglet « Budget » de la fiche initiative (maquette 31, extension Budget) : le chiffrage de l'initiative sur l'exercice ouvert le plus
@@ -27,7 +28,7 @@ import type { FicheApi } from '~/utils/fiches/types'
  */
 const props = defineProps<{ id: string }>()
 const emit = defineEmits<{ change: [] }>()
-const { t, te } = useI18n()
+const { t } = useI18n()
 const { formaterMontant } = useFormatBudget()
 const api = useApi()
 const { libelle, charger: chargerParametrage } = useParametrage()
@@ -37,7 +38,7 @@ const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
 const exercice = ref<ResumeExerciceApi | undefined>(undefined)
 const lecture = ref<LectureMontantsInitiativeApi | undefined>(undefined)
 const objet = ref<Record<string, unknown>>({})
-const message = ref('')
+const { erreur: message, dire } = useEnvoi()
 const occupe = ref(false)
 
 /** Droit annoncé par le serveur **et** mode édition : le mode ne fait que masquer, il n'ajoute aucun droit. */
@@ -52,13 +53,6 @@ const souhaite = computed<string | null>(() => (typeof objet.value['dateSouhaite
 const surcharges = computed<Record<string, number>>(() => (objet.value['transversesPct'] ?? {}) as Record<string, number>)
 const portefeuille = computed(() => (typeof objet.value['portefeuille'] === 'string' ? libelle(objet.value['portefeuille']) : ''))
 const k = (euros: number): string => formaterMontant(euros)
-
-const dire = (e: unknown): void => {
-  const err = lireErreurApi(e)
-  const detail = `erreur.detail.${err.detail ?? ''}`
-  const code = `erreur.${err.code}`
-  message.value = err.detail !== undefined && te(detail) ? t(detail) : te(code) ? t(code, { champ: err.chemin ?? '' }) : t('erreur.generique')
-}
 
 const lire = async (): Promise<void> => {
   const lu = await lireBudgetInitiative(api, props.id)
@@ -130,13 +124,9 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
       <div class="mode">
         <BasculeEdition compact />
       </div>
-      <p
-        v-if="message !== ''"
-        class="erreur"
-        role="alert"
-      >
-        {{ message }}
-      </p>
+      <MessageErreur
+        :message="message"
+      />
       <ul
         v-if="lecture.montants.alertes.length > 0"
         class="alertes"
@@ -202,7 +192,7 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
 .bloc > :first-child { grid-column: span 1; }
 .colonne { display: grid; gap: 1.1rem; align-content: start; }
 .mode { display: flex; justify-content: flex-end; }
-.erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); }
+.erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); color: inherit; }
 .alertes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .alerte { padding: 0.6rem 0.8rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--statut-attente) 50%, var(--bordure)); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); font-size: 0.86rem; }
 @media (min-width: 70rem) { .bloc { grid-template-columns: 1.55fr 1fr; } }

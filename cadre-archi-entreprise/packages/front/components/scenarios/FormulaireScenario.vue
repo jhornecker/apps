@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { lireErreurApi } from '~/utils/actions'
 import { MODES_CREATION, type LigneScenarioApi, type ModeCreation } from '~/utils/scenarios'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Création d'un scénario : portefeuille, titre et point de départ (de zéro, des dates souhaitées, d'une copie du même portefeuille).
@@ -10,7 +11,7 @@ import { MODES_CREATION, type LigneScenarioApi, type ModeCreation } from '~/util
  */
 const props = defineProps<{ portefeuille?: string | undefined; copieDe?: string | undefined }>()
 const emit = defineEmits<{ fait: [id: string]; annule: [] }>()
-const { t, te } = useI18n()
+const { t } = useI18n()
 const api = useApi()
 const { parametrage, charger: chargerParametrage, libelle } = useParametrage()
 
@@ -19,8 +20,7 @@ const titre = ref('')
 const mode = ref<ModeCreation>(props.copieDe === undefined ? 'vide' : 'copie')
 const copieDe = ref(props.copieDe ?? '')
 const sources = ref<readonly LigneScenarioApi[]>([])
-const erreur = ref('')
-const envoi = ref(false)
+const { envoi, erreur, executer } = useEnvoi()
 
 const chargerSources = async (): Promise<void> => {
   sources.value = []
@@ -47,19 +47,12 @@ const valider = async (): Promise<void> => {
     erreur.value = t('edition.erreur.requis')
     return
   }
-  envoi.value = true
-  try {
+  await executer(async () => {
     const cree = await api.ecrire<{ id: string }>('commandes/creerScenario', 'POST', {
       portefeuille: portefeuille.value, titre: titre.value.trim(), mode: mode.value, ...(mode.value === 'copie' ? { copieDe: copieDe.value } : {}),
     })
     emit('fait', cree.id)
-  } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-  } finally {
-    envoi.value = false
-  }
+  })
 }
 </script>
 
@@ -113,13 +106,9 @@ const valider = async (): Promise<void> => {
         >{{ s.id }} · {{ s.titre }}</option>
       </select>
     </label>
-    <p
-      v-if="erreur"
-      class="erreur"
-      role="alert"
-    >
-      {{ erreur }}
-    </p>
+    <MessageErreur
+      :message="erreur"
+    />
     <div class="gestes">
       <button
         type="submit"
@@ -141,7 +130,7 @@ const valider = async (): Promise<void> => {
 .formulaire { display: grid; gap: 0.75rem; max-width: 32rem; margin-bottom: 1rem; }
 label { display: grid; gap: 0.25rem; color: var(--texte-secondaire); }
 input, select { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-.erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
+.erreur { margin: 0; }
 .gestes { display: flex; gap: 0.5rem; }
 button { font: inherit; padding: 0.3rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 </style>

@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { couleurMeteo, etapeCourante, syntheseGouvernance } from '~/utils/gouvernance'
-import type { PorteApi, ValidationApi } from '~/utils/validation'
+import { etapeCourante, syntheseGouvernance, type EntreeMeteo } from '../src/index.ts'
 
-const porte = (code: 'a' | 'b', etat: PorteApi['etat'], prevue: string | null, pourcent: number): PorteApi => ({
-  code, libelle: code, etat, issue: null, issuesPermises: [], prevue, franchieLe: null, instance: 'comite_dsi', decision: null, decisionOuverte: null,
-  attendus: [], score: { fournis: pourcent / 10, total: 10, pourcent }, avis: null,
-})
-const base = (portes: PorteApi[], alertes: ValidationApi['alertes'] = []): ValidationApi => ({
-  initiative: 'INI-001', validation: 'idee', modifiable: true, complexite: { valeur: null, proposee: null, validePar: null, choix: [] }, maturiteChiffrage: 'indicative',
+const porte = (code: 'a' | 'b', etat: EntreeMeteo['portes'][number]['etat'], prevue: string | null, pourcent: number): EntreeMeteo['portes'][number] => ({ code, etat, prevue, pourcent })
+const base = (portes: EntreeMeteo['portes'][number][], alertes: EntreeMeteo['alertes'] = []): EntreeMeteo => ({
   parcours: [{ code: 'idee', etat: 'fait' }, { code: 'porte_a', etat: 'courant' }, { code: 'avant_projet', etat: 'a_venir' }],
   portes, alertes,
 })
@@ -16,7 +11,7 @@ const AUJOURDHUI = '2026-12-02'
 describe('météo de la gouvernance', () => {
   it('sans porte planifiée : neutre, ou orage si une alerte rouge', () => {
     expect(syntheseGouvernance(base([porte('a', 'a_preparer', null, 0)]), AUJOURDHUI)).toMatchObject({ meteo: 'neutre', raison: 'sans_echeance', prochaine: null })
-    expect(syntheseGouvernance(base([porte('a', 'a_preparer', null, 0)], [{ code: 'porte_b_sans_avis', niveau: 'rouge' }]), AUJOURDHUI).meteo).toBe('orage')
+    expect(syntheseGouvernance(base([porte('a', 'a_preparer', null, 0)], [{ niveau: 'rouge' }]), AUJOURDHUI).meteo).toBe('orage')
   })
   it('prochaine échéance : la plus proche des portes encore ouvertes, jours restants calculés', () => {
     const s = syntheseGouvernance(base([porte('a', 'franchie', '2026-01-10', 100), porte('b', 'prevue', '2027-01-01', 100)]), AUJOURDHUI)
@@ -35,12 +30,11 @@ describe('météo de la gouvernance', () => {
     expect(syntheseGouvernance(base([porte('a', 'prevue', '2027-03-01', 10)]), AUJOURDHUI)).toMatchObject({ meteo: 'soleil', raison: 'a_jour' })
   })
   it('les alertes pèsent : rouge = orage, orange = nuage (même sans retard)', () => {
-    expect(syntheseGouvernance(base([porte('a', 'prevue', '2027-03-01', 90)], [{ code: 'porte_b_sans_avis', niveau: 'rouge' }]), AUJOURDHUI)).toMatchObject({ meteo: 'orage', raison: 'alerte_rouge' })
-    expect(syntheseGouvernance(base([porte('a', 'prevue', '2027-03-01', 90)], [{ code: 'porte_b_sans_avis', niveau: 'orange' }]), AUJOURDHUI)).toMatchObject({ meteo: 'nuage', raison: 'alerte_orange' })
+    expect(syntheseGouvernance(base([porte('a', 'prevue', '2027-03-01', 90)], [{ niveau: 'rouge' }]), AUJOURDHUI)).toMatchObject({ meteo: 'orage', raison: 'alerte_rouge' })
+    expect(syntheseGouvernance(base([porte('a', 'prevue', '2027-03-01', 90)], [{ niveau: 'orange' }]), AUJOURDHUI)).toMatchObject({ meteo: 'nuage', raison: 'alerte_orange' })
   })
-  it('étape courante et couleur', () => {
+  it('étape courante', () => {
     expect(etapeCourante(base([]).parcours)).toBe('porte_a')
     expect(etapeCourante([{ code: 'idee', etat: 'fait' }, { code: 'livree', etat: 'fait' }])).toBe('livree')
-    expect([couleurMeteo('soleil'), couleurMeteo('nuage'), couleurMeteo('orage'), couleurMeteo('neutre')]).toEqual(['conforme', 'attente', 'ecart', 'brouillon'])
   })
 })

@@ -2,14 +2,14 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, onMounted, ref, watch } from 'vue'
 import FormulaireLot from '~/components/fiches/FormulaireLot.vue'
-import FriseLots from '~/components/fiches/FriseLots.vue'
 import OngletLots from '~/components/fiches/OngletLots.vue'
 import Carte from '~/components/socle/Carte.vue'
 import InterrupteurNiveau from '~/components/socle/InterrupteurNiveau.vue'
 import ListeLots from '~/components/socle/ListeLots.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { creerI18n } from '~/i18n/options'
-import { couleurAlerte, couleurEtat, couleurStatutLot, dependances, estCibleLot, pourcentage, touches, type LotsInitiativeApi } from '~/utils/lots'
+import { couleurEtat, couleurStatutLot, dependances, pourcentage, touches, type LotsInitiativeApi } from '~/utils/lots'
+import { couleurNiveauAlerte } from '~/utils/statuts'
 
 const i18n = creerI18n()
 const lot = (n: number, statut: string, surcharge: object = {}) => ({
@@ -31,19 +31,17 @@ describe('utilitaires des lots', () => {
     expect(couleurStatutLot('inconnu')).toBe('brouillon')
     expect(couleurEtat('livree')).toBe('conforme')
     expect(couleurEtat('en_cours')).toBe('attente')
-    expect(couleurAlerte('rouge')).toBe('ecart')
-    expect(couleurAlerte('orange')).toBe('attente')
+    expect(couleurNiveauAlerte('rouge')).toBe('ecart')
+    expect(couleurNiveauAlerte('orange')).toBe('attente')
   })
   it('pourcentage d\'avancement : 0 sans lot à livrer', () => {
     expect(pourcentage({ livres: 1, total: 4 })).toBe(25)
     expect(pourcentage({ livres: 0, total: 0 })).toBe(0)
   })
-  it('sépare dépendances et applications touchées ; reconnaît une cible de lot', () => {
+  it('sépare dépendances et applications touchées', () => {
     const l = donnees().lots[1]
     expect(l && dependances(l).map((d) => d.cible)).toEqual(['INI-041-L1'])
     expect(l && touches(l).map((d) => d.cible)).toEqual(['APP-003'])
-    expect(estCibleLot('INI-041-L1')).toBe(true)
-    expect(estCibleLot('INI-041')).toBe(false)
   })
 })
 
@@ -60,17 +58,6 @@ describe('InterrupteurNiveau', () => {
     await radios[0]?.trigger('keydown', { key: 'ArrowLeft' })
     expect(w.emitted('update:modelValue')?.[2]).toEqual(['lots'])
     expect(w.find('[role="radiogroup"]').attributes('aria-label')).toBe('Niveau d\'affichage')
-  })
-})
-
-describe('FriseLots', () => {
-  it('un segment par lot avec son numéro et son statut en texte', () => {
-    const w = mount(FriseLots, { props: { lots: donnees().lots }, global: { plugins: [i18n] } })
-    expect(w.findAll('li')).toHaveLength(3)
-    expect(w.findAll('li').map((l) => l.text())).toEqual(['L1Livré', 'L2En cours', 'L3À planifier'])
-  })
-  it('sans lot : message', () => {
-    expect(mount(FriseLots, { props: { lots: [] }, global: { plugins: [i18n] } }).text()).toContain('Aucun lot')
   })
 })
 
@@ -122,7 +109,7 @@ describe('OngletLots', () => {
     expect(w.findAll('li.carte .livrables li')).toHaveLength(5)
     const autres = w.findAll('button').find((b) => b.text() === '+ 2 autres')
     await autres?.trigger('click')
-    expect(w.find('[role="dialog"]').text()).toContain('G')
+    expect(w.find('dialog').text()).toContain('G')
   })
   it('alertes : avertissement cliquable qui ouvre le détail', async () => {
     lire.mockResolvedValue(donnees({ lots: [lot(1, 'en_cours', { alertes: ['lot_en_cours_avant_porte_b'], alertesDependances: [{ code: 'prerequis_non_tenu', niveau: 'rouge', cible: 'INI-006-L1', classeePar: null }] })] }))
@@ -131,7 +118,7 @@ describe('OngletLots', () => {
     const bouton = w.find('li.carte .alerte')
     expect(bouton.exists()).toBe(true)
     await bouton.trigger('click')
-    const dialogue = w.find('[role="dialog"]').text()
+    const dialogue = w.find('dialog').text()
     expect(dialogue).toContain('En cours avant la porte B')
     expect(dialogue).toContain('Prérequis non tenu')
     expect(dialogue).toContain('INI-006-L1')

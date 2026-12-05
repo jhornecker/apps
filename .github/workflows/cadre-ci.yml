@@ -65,3 +65,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose build
+        # Valeurs FACTICES, sans secret : docker-compose.yml exige ces variables au parse (`${VAR:?…}`), elles ne servent
+        # qu'à l'interpolation au build. Aucune image n'est lancée ni poussée avec.
+        env:
+          CADRE_URL_PUBLIQUE: https://cadre.exemple.test
+          CADRE_OIDC_ISSUER: https://oidc.exemple.test
+          CADRE_OIDC_AUDIENCE: cadre-ci
+          CADRE_OIDC_CLIENT_ID: cadre-ci
+          CADRE_OIDC_CLIENT_SECRET: ci-seulement-pas-un-secret
+          CADRE_SESSION_CLE: ci-seulement-cle-factice-de-32-caracteres-minimum

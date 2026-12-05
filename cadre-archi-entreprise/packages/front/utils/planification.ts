@@ -1,4 +1,5 @@
 import type { PrioriteApi } from '~/utils/priorisation'
+import { decaler, indexTrimestre } from '~/utils/trimestres'
 /**
  * Écran de planification (L4-E04) : formes de `GET /planification/:id` et aides de présentation. Aucune règle de gestion : le serveur
  * rend les blocs, le rangement, les alertes et les insights ; ici on ne fait que de la géométrie de timeline et des libellés.
@@ -72,11 +73,7 @@ export const estVue = (v: unknown, capacite = false): v is VueEcran => typeof v 
 
 // --- Trimestres --------------------------------------------------------------------------------------------------------------
 
-export const indexTrimestre = (t: string): number => Number(t.slice(0, 4)) * 4 + Number(t.slice(6)) - 1
-export const trimestreDepuisIndex = (i: number): string => `${String(Math.floor(i / 4))}-T${String((i % 4) + 1)}`
-export const decaler = (t: string, n: number): string => trimestreDepuisIndex(indexTrimestre(t) + n)
 export const finDeBloc = (debut: string, duree: number): string => decaler(debut, duree - 1)
-export const partiesTrimestre = (t: string): { annee: string; trimestre: string; an: string } => ({ annee: t.slice(0, 4), trimestre: t.slice(6), an: t.slice(2, 4) })
 
 // --- Géométrie de la timeline ------------------------------------------------------------------------------------------------
 

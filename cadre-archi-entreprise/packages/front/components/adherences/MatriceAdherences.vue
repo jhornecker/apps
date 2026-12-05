@@ -37,7 +37,7 @@ const libelleDe = (u: Unite): string => `${u.id} ${u.titre}`
 const cellules = (ligne: Unite) =>
   props.unites.map((colonne) => {
     const c = cellule(props.matrice, ligne, colonne, props.mode, props.filtres)
-    return { colonne, c, vue: affichageCellule(c, props.matrice.seuil), diagonale: ligne.id === colonne.id }
+    return { colonne, c, vue: affichageCellule(c), diagonale: ligne.id === colonne.id }
   })
 const infobulle = (c: Cellule): string | undefined => {
   if (c.fleche?.nonTenue) return t('adherences.non_tenue_infobulle')

@@ -19,6 +19,7 @@
     "rediger_adr": "Rédiger un ADR",
     "rediger_adr_assistant": "Rédiger un ADR avec l'assistant",
     "ouvrir_nc": "Ouvrir une non-conformité",
+    "ouvrir_exercice": "Ouvrir un exercice",
     "proposer": "Soumettre la décision",
     "inscrire": "Inscrire à une séance",
     "generer_slide": "Générer la slide de décision",
@@ -143,6 +144,11 @@
   "adr_genere": "Brouillon d'ADR rédigé par l'assistant : à relire et à valider.",
   "adr_gabarit": "Assistant indisponible : ADR créé avec le gabarit, sections à écrire.",
   "libelle": {
+    "ouvrir_exercice": {
+      "annee": "Année",
+      "titre": "Titre de l'exercice",
+      "debutMois": "Mois de début"
+    },
     "ajouter_fonction_transverse": {
       "code": "Code (minuscules, chiffres et _)",
       "libelle": "Libellé (facultatif)",
