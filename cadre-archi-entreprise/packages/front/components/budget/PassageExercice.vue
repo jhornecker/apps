@@ -15,7 +15,7 @@ import type { PassageExerciceApi, ResultatOuvertureApi } from '~/utils/passage'
  * (paramètres recopiés, run existant de l'exercice suivant, engagés reconduits, reste à faire projeté, non retenues, alertes) puis, au choix de l'architecte, ouvre
  * l'exercice par **une seule commande** (`ouvrirExerciceSuivant`) : snapshot de clôture, création, clôture, snapshot d'ouverture. `deja_ouvert` et `suivant_existant` : un message, pas de bouton.
  */
-const props = defineProps<{ exercice: string; titre: string; peutPasser: boolean; annee: number }>()
+const props = defineProps<{ exercice: string; titre: string; peutPasser: boolean; annee: number; empreinte?: string | undefined }>()
 const emit = defineEmits<{ ouvert: [resultat: ResultatOuvertureApi] }>()
 const { t } = useI18n()
 const api = useApi()
@@ -50,7 +50,7 @@ const confirmer = async (): Promise<void> => {
   if (!peutOuvrir.value) return
   let resultat: ResultatOuvertureApi | undefined
   const ok = await executer(async () => {
-    resultat = await api.ecrire<ResultatOuvertureApi>('commandes/ouvrirExerciceSuivant', 'POST', { exercice: props.exercice, titre: titreSuivant.value.trim() })
+    resultat = await api.ecrire<ResultatOuvertureApi>('commandes/ouvrirExerciceSuivant', 'POST', { exercice: props.exercice, ...(props.empreinte === undefined ? {} : { empreinte: props.empreinte }), titre: titreSuivant.value.trim() })
   })
   if (ok && resultat !== undefined) {
     fermer()

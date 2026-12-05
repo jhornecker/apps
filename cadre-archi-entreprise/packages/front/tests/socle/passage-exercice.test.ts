@@ -41,8 +41,8 @@ afterEach(() => {
   for (const w of montes.splice(0)) w.unmount()
   document.body.innerHTML = ''
 })
-const monter = (peutPasser = true) => {
-  const w = mount(PassageExercice, { props: { exercice: 'EXE-2027', titre: 'Budget 2027', annee: 2027, peutPasser }, global, attachTo: document.body })
+const monter = (peutPasser = true, empreinte?: string) => {
+  const w = mount(PassageExercice, { props: { exercice: 'EXE-2027', titre: 'Budget 2027', annee: 2027, peutPasser, empreinte }, global, attachTo: document.body })
   montes.push(w)
   return w
 }
@@ -97,6 +97,14 @@ describe('PassageExercice', () => {
     expect(ecrire).toHaveBeenCalledTimes(1)
     expect(ecrire).toHaveBeenCalledWith('commandes/ouvrirExerciceSuivant', 'POST', { exercice: 'EXE-2027', titre: 'Budget 2028 révisé' })
     expect(w.emitted('ouvert')?.[0]?.[0]).toMatchObject({ suivant: 'EXE-2028', dejaOuvert: false })
+  })
+
+  it('la commande porte l\'empreinte de l\'exercice lu (le serveur refuse si N a changé)', async () => {
+    const { ecrire } = installer(passage())
+    await ouvrir(monter(true, 'abc123'))
+    ;(document.body.querySelector('[data-testid="passage-confirmer"]') as HTMLButtonElement).click()
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/ouvrirExerciceSuivant', 'POST', { exercice: 'EXE-2027', empreinte: 'abc123', titre: 'Budget 2028' })
   })
 
   it('titre vide : pas de commande', async () => {

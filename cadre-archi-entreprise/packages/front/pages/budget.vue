@@ -226,6 +226,7 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
           :titre="lecture.exercice.titre"
           :annee="lecture.exercice.annee"
           :peut-passer="lecture.peutPasser"
+          :empreinte="lecture.empreinte"
           @ouvert="passe"
         />
       </header>
