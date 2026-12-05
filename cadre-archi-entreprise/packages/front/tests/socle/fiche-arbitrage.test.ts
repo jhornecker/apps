@@ -188,6 +188,71 @@ describe('FicheArbitrage (F07)', () => {
       expect(api.ecrire).toHaveBeenCalledWith('commandes/acterReduction', 'POST', { id: 'INI-009', empreinte: 'emp-ini', exercice: 'EXE-2027', coutTotal: 600_000, motif: 'Motif' })
       expect(w.emitted('modifie')).toHaveLength(1)
     })
+    /** Une réponse d'aperçu que le test libère à la main. */
+    const differe = () => {
+      let resoudre: (a: ApercuArbitrageApi) => void = () => undefined
+      const promesse = new Promise<ApercuArbitrageApi>((r) => { resoudre = r })
+      return { promesse, resoudre }
+    }
+    const apercuPour = (cout: number): ApercuArbitrageApi => ({ avant: etat(), apres: etat({ coutTotalAlloue: cout * K }), refus: null })
+    it('« Acter » est inactif tant que l\'aperçu de la valeur saisie n\'est pas revenu (600, puis 650)', async () => {
+      const reponses = new Map<number, ReturnType<typeof differe>>()
+      const w = await monter({ onglet: 'reduire' })
+      api.lire.mockImplementation(async (chemin: string) => {
+        if (!chemin.includes('apercu-arbitrage')) return fiche()
+        const cout = Number(/coutTotal=(\d+)/.exec(chemin)?.[1])
+        const d = differe()
+        reponses.set(cout, d)
+        return d.promesse
+      })
+      await w.get('[data-testid="reduire-motif"]').setValue('Motif')
+      await saisir(w, '600')
+      reponses.get(600_000)?.resoudre(apercuPour(600))
+      await flushPromises()
+      expect(w.get('[data-testid="reduire-acter"]').attributes('disabled')).toBeUndefined()
+      await saisir(w, '650')
+      expect(w.get('[data-testid="reduire-acter"]').attributes('disabled')).toBeDefined()
+      expect(w.findAll('tbody tr')).toHaveLength(0)
+      await w.get('[data-testid="reduire-acter"]').trigger('click')
+      expect(api.ecrire).not.toHaveBeenCalled()
+      reponses.get(650_000)?.resoudre(apercuPour(650))
+      await flushPromises()
+      expect(w.get('[data-testid="reduire-acter"]').attributes('disabled')).toBeUndefined()
+      await w.get('[data-testid="reduire-acter"]').trigger('click')
+      await flushPromises()
+      expect(api.ecrire).toHaveBeenCalledWith('commandes/acterReduction', 'POST', expect.objectContaining({ coutTotal: 650_000 }))
+    })
+    it('une réponse d\'aperçu périmée est ignorée (600 revient après 650)', async () => {
+      const reponses = new Map<number, ReturnType<typeof differe>>()
+      const w = await monter({ onglet: 'reduire' })
+      api.lire.mockImplementation(async (chemin: string) => {
+        if (!chemin.includes('apercu-arbitrage')) return fiche()
+        const d = differe()
+        reponses.set(Number(/coutTotal=(\d+)/.exec(chemin)?.[1]), d)
+        return d.promesse
+      })
+      await w.get('[data-testid="reduire-motif"]').setValue('Motif')
+      await saisir(w, '600')
+      await saisir(w, '650')
+      reponses.get(650_000)?.resoudre(apercuPour(650))
+      await flushPromises()
+      reponses.get(600_000)?.resoudre(apercuPour(600))
+      await flushPromises()
+      expect(net(w.findAll('tbody tr')[0]?.text() ?? '')).toContain('650')
+      expect(net(w.findAll('tbody tr')[0]?.text() ?? '')).not.toContain('600')
+      await w.get('[data-testid="reduire-acter"]').trigger('click')
+      await flushPromises()
+      expect(api.ecrire).toHaveBeenCalledWith('commandes/acterReduction', 'POST', expect.objectContaining({ coutTotal: 650_000 }))
+    })
+    it('un seul message d\'erreur à la fois : le refus du serveur, ou l\'échec de l\'aperçu', async () => {
+      const w = await monter({ onglet: 'reduire', apercu: () => ({ avant: etat(), apres: etat(), refus: 'hausse_interdite' }) })
+      await saisir(w, '900')
+      expect(w.findAll('[role="alert"]')).toHaveLength(1)
+      api.lire.mockRejectedValueOnce(new Error('réseau'))
+      await saisir(w, '800')
+      expect(w.findAll('[role="alert"]')).toHaveLength(1)
+      expect(w.findAll('tbody tr')).toHaveLength(0)
+    })
     it('lecture : ni champ, ni motif, ni bouton ; sans droit de réduire, le dit', async () => {
       const lecture = await monter({ onglet: 'reduire', mode: 'lecture' })
       expect(lecture.find('input.champ').exists()).toBe(false)

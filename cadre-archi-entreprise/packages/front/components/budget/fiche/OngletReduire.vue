@@ -22,28 +22,42 @@ const { formaterK, formaterMontantK, ecartBuild } = useFormatBudget()
 const peut = computed(() => props.edition && props.fiche.droits.reduction)
 const saisi = ref<number | null>(null)
 const apercu = ref<ApercuArbitrageApi | null>(null)
+/** Coût (euros) que l'aperçu affiché prévisualise : « Acter » n'est actif que si c'est celui de la saisie. */
+const apercuPour = ref<number | null>(null)
 const motif = ref('')
 const apercuEnvoi = useEnvoi({ generique: 'erreur.generique' })
 const acteEnvoi = useEnvoi()
 const refus = computed(() => (apercu.value?.refus ? t(`erreur.detail.${apercu.value.refus}`) : ''))
-const peutActer = computed(() => peut.value && apercu.value !== null && apercu.value.refus === null && motif.value.trim() !== '' && !acteEnvoi.envoi.value)
+/** Un seul message : l'échec de l'acte, sinon le refus du serveur, sinon l'échec de l'aperçu. */
+const message = computed(() => acteEnvoi.erreur.value || refus.value || apercuEnvoi.erreur.value)
+const apercuAJour = computed(() => apercu.value !== null && saisi.value !== null && apercuPour.value === saisi.value)
+const peutActer = computed(() => peut.value && apercuAJour.value && apercu.value?.refus === null && motif.value.trim() !== '' && !acteEnvoi.envoi.value)
 
-/** Saisie validée (Entrée ou sortie du champ) : le serveur prévisualise ; une réponse périmée est ignorée. */
+/**
+ * Saisie validée (Entrée ou sortie du champ) : l'aperçu précédent est retiré aussitôt, le serveur prévisualise la nouvelle valeur. Plusieurs saisies peuvent se
+ * chevaucher (pas de `useEnvoi.executer`, qui ignorerait la seconde) : seule la réponse de la dernière compte, une réponse périmée est jetée.
+ */
 let numero = 0
 const previsualiser = async (kEuros: number | string | null): Promise<void> => {
   const mien = ++numero
+  apercu.value = null
+  apercuPour.value = null
+  apercuEnvoi.erreur.value = ''
+  acteEnvoi.erreur.value = ''
   if (typeof kEuros !== 'number') {
     saisi.value = null
-    apercu.value = null
     return
   }
-  saisi.value = kVersEuros(kEuros)
-  const cible = saisi.value
-  const ok = await apercuEnvoi.executer(async () => {
+  const cible = kVersEuros(kEuros)
+  saisi.value = cible
+  try {
     const lu = await api.lire<ApercuArbitrageApi>(urlApercu(props.fiche.initiative, props.fiche.exercice, { coutTotal: cible }))
-    if (mien === numero) apercu.value = lu
-  })
-  if (!ok && mien === numero) apercu.value = null
+    if (mien !== numero) return
+    apercu.value = lu
+    apercuPour.value = cible
+  } catch (e) {
+    if (mien === numero) apercuEnvoi.dire(e)
+  }
 }
 const acter = async (): Promise<void> => {
   if (!peutActer.value || saisi.value === null) return
@@ -52,8 +66,10 @@ const acter = async (): Promise<void> => {
     id: props.fiche.initiative, empreinte: props.fiche.budget.empreinte, exercice: props.fiche.exercice, coutTotal: cible, motif: motif.value.trim(),
   }))
   if (!ok) return
+  numero++
   saisi.value = null
   apercu.value = null
+  apercuPour.value = null
   motif.value = ''
   emit('modifie')
 }
@@ -113,8 +129,7 @@ const lignes = computed(() => {
         @valider="previsualiser"
       />
     </label>
-    <MessageErreur :message="apercuEnvoi.erreur.value" />
-    <MessageErreur :message="refus" />
+    <MessageErreur :message="message" />
     <Tableau
       v-if="lignes.length > 0"
       :colonnes="colonnes"
@@ -124,7 +139,7 @@ const lignes = computed(() => {
       lisible
     />
     <p
-      v-else-if="peut && refus === ''"
+      v-else-if="peut && message === ''"
       class="discret"
     >
       {{ t('budget.reduire.aucun_apercu') }}
@@ -140,7 +155,6 @@ const lignes = computed(() => {
           data-testid="reduire-motif"
         />
       </label>
-      <MessageErreur :message="acteEnvoi.erreur.value" />
       <button
         type="button"
         class="bouton"
