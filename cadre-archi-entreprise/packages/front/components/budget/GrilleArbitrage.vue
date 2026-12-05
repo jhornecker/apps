@@ -25,7 +25,7 @@ const props = defineProps<{ grille: GrilleApi; libelle: (code: string) => string
 const emit = defineEmits<{ criteres: [criteres: CriteresGrilleApi]; modifie: [] }>()
 const { t } = useI18n()
 const { formaterK } = useFormatBudget()
-const { edition, erreur, valeurPriorite, optionsPriorite, editablePriorite, editablePlanification, choisirPriorite, choisirDemarrage, choisirDuree, libelleTrimestre, videDemarrage } = useGrilleGestes(() => emit('modifie'))
+const { edition, erreur, valeurPriorite, optionsPriorite, libelleOption, editablePriorite, editablePlanification, choisirPriorite, choisirDemarrage, choisirDuree, libelleTrimestre, videDemarrage } = useGrilleGestes(() => emit('modifie'))
 
 const lignes = computed(() => lignesTableau(props.grille.blocs, props.grille.criteres.affichage))
 const { selection, toutesCochees, ordonnables, cocher, cocherTout, vider } = useSelectionGrille(computed(() => props.grille.blocs))
@@ -145,7 +145,7 @@ const texteFlottaison = (b: BlocGrilleApi): string =>
           <PastilleValeur
             :valeur="valeurPriorite(ligne(l))"
             :options="optionsPriorite(ligne(l))"
-            :libelles="(c) => c === 'non_retenue' ? t('budget.grille.non_retenue') : t(`priorisation.court.${c}`)"
+            :libelles="libelleOption"
             :vide="t('budget.grille.non_retenue')"
             :couleurs="COULEURS_PRIORITE"
             :etiquette="t('budget.grille.changer_priorite', { id: ligne(l).initiative })"

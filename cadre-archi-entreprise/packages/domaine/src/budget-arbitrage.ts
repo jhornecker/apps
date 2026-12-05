@@ -75,7 +75,8 @@ export const LigneGrille = z.strictObject({
   dependancesNonTenues: z.array(IniId),
   alertes: z.array(AlerteLigne),
   modifieeDepuisSnapshot: z.boolean(),
-  modifiable: z.strictObject({ priorite: z.boolean(), planification: z.boolean(), statut: z.boolean() }),
+  /** `prioriteSiRetenue` : la priorité serait modifiable une fois la ligne retenue (vrai aussi pour une retenue modifiable) ; `priorite` reste faux pour une non retenue. */
+  modifiable: z.strictObject({ priorite: z.boolean(), prioriteSiRetenue: z.boolean(), planification: z.boolean(), statut: z.boolean() }),
 })
 export type LigneGrille = z.infer<typeof LigneGrille>
 

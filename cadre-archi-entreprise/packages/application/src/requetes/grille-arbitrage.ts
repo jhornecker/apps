@@ -30,8 +30,11 @@ const ligneGrille = (
   const reliquat = m.reliquatEngage
   const retenue = m.statutBudget !== 'non_retenue'
   const final = FINALS.includes(i.statut)
-  // Une non retenue n'est pas arbitrable (`arbitrerInitiatives` la refuse) : seul `statut` (retour à retenue) reste ouvert.
-  const arbitrer = ouvert && !reliquat && !final && retenue && permis(utilisateur, 'arbitrerInitiatives') && roleSurObjet(i, utilisateur)
+  // Une non retenue n'est pas arbitrable (`arbitrerInitiatives` la refuse) : seul `statut` (retour à retenue) reste ouvert ;
+  // `prioriteSiRetenue` dit si le droit d'arbitrer s'appliquerait une fois retenue (V5-14).
+  const arbitrerSiRetenue = ouvert && !reliquat && !final && permis(utilisateur, 'arbitrerInitiatives') && roleSurObjet(i, utilisateur)
+  const arbitrer = arbitrerSiRetenue && retenue
+  const p1Classee = l.priorite === 'p1' && l.rang !== null
   const datee = estDatee(m)
   const reduction = reductionAffichee(m)
   return {
@@ -42,7 +45,7 @@ const ligneGrille = (
     coutTotalDemande: r(m.coutTotalDemande), coutTotalAlloue: r(m.coutTotalAlloue), reduction: reduction === null ? null : { montant: r(reduction.montant), pct: reduction.pct },
     partAnterieure: r(m.partAnterieure), report: r(m.report), dependancesNonTenues: nonTenues, alertes: alertesDeLigne(l, nonTenues), modifieeDepuisSnapshot: modifiees.has(l.initiative),
     modifiable: {
-      priorite: arbitrer && !(l.priorite === 'p1' && l.rang !== null), planification: arbitrer,
+      priorite: arbitrer && !p1Classee, prioriteSiRetenue: arbitrerSiRetenue && !p1Classee, planification: arbitrer,
       statut: ouvert && !reliquat && !final && permis(utilisateur, 'definirStatutBudget'),
     },
   }

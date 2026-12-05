@@ -41,14 +41,14 @@ export const bandeau = (opts: { capacite?: boolean; clos?: boolean; modification
   }
 }
 
-const modifiable = { priorite: true, planification: true, statut: true }
+const modifiable = { priorite: true, prioriteSiRetenue: true, planification: true, statut: true }
 export const ligneGrille = (id: string, surcharge: Partial<LigneGrilleApi> = {}): LigneGrilleApi => ({
   initiative: id, titre: `Initiative ${id}`, portefeuille: 'digital', empreinte: `emp-${id}`, reliquat: false, retenue: true, priorite: 'p2', rang: null, statutBudget: 'qualifiee',
   datee: true, demarrage: '2027-T1', souhaite: null, dureeReference: 2, dureeEffective: 2, etalee: false, buildExercice: 400 * K, buildNominal: 400 * K, runExercice: 0,
   totalExercice: 400 * K, cumul: 400 * K, coutTotalDemande: 400 * K, coutTotalAlloue: 400 * K, reduction: null, partAnterieure: 0, report: 0, dependancesNonTenues: [], alertes: [],
   modifieeDepuisSnapshot: false, modifiable, ...surcharge,
 })
-const RELIQUAT: Partial<LigneGrilleApi> = { reliquat: true, cumul: null, modifiable: { priorite: false, planification: false, statut: false }, demarrage: '2026-T4' }
+const RELIQUAT: Partial<LigneGrilleApi> = { reliquat: true, cumul: null, modifiable: { priorite: false, prioriteSiRetenue: false, planification: false, statut: false }, demarrage: '2026-T4' }
 
 /** Une grille classique : un reliquat en tête (hors cumul), INI-001 P1 datée, INI-002 à placer (la flottaison passe avant), INI-004 non retenue en dernier. */
 export const grille = (opts: { affichage?: 'classique' | 'portefeuille'; edition?: boolean; capacite?: boolean } = {}): GrilleApi => {
@@ -56,7 +56,7 @@ export const grille = (opts: { affichage?: 'classique' | 'portefeuille'; edition
     ligneGrille('INI-003', RELIQUAT),
     ligneGrille('INI-001', { priorite: 'p1', cumul: 400 * K }),
     ligneGrille('INI-002', { datee: false, demarrage: null, souhaite: '2027-T2', cumul: 1_000 * K, totalExercice: 600 * K, dependancesNonTenues: ['INI-001'], alertes: ['dependance_non_tenue'] }),
-    ligneGrille('INI-004', { retenue: false, cumul: null, alertes: ['lots_sur_non_retenue'], modifieeDepuisSnapshot: true, modifiable: { priorite: false, planification: false, statut: true } }),
+    ligneGrille('INI-004', { retenue: false, cumul: null, alertes: ['lots_sur_non_retenue'], modifieeDepuisSnapshot: true, modifiable: { priorite: false, prioriteSiRetenue: true, planification: false, statut: true } }),
   ]
   const classique = opts.affichage !== 'portefeuille'
   const bloc: BlocGrilleApi = {

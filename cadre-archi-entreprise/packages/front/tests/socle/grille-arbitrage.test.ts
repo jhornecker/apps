@@ -168,7 +168,7 @@ describe('GrilleArbitrage (F05)', () => {
     })
     it('une ligne que le serveur dit non modifiable n\'a ni case ni pastille modifiable (reliquat) ; une P1 classée garde la case', () => {
       const g = grille()
-      const l = el(g.blocs[0]).lignes.map((x) => x.initiative === 'INI-001' ? { ...x, rang: 1, modifiable: { priorite: false, planification: true, statut: true } } : x)
+      const l = el(g.blocs[0]).lignes.map((x) => x.initiative === 'INI-001' ? { ...x, rang: 1, modifiable: { priorite: false, prioriteSiRetenue: false, planification: true, statut: true } } : x)
       const w = monter({ mode: 'edition', grille: { ...g, blocs: [{ ...el(g.blocs[0]), lignes: l }] } })
       const ligne = el(lignes(w)[1])
       expect(ligne.find('td:nth-child(6) button.declencheur').exists()).toBe(true)
@@ -177,7 +177,7 @@ describe('GrilleArbitrage (F05)', () => {
   })
 
   describe('cellule Priorité : droits (V5-14)', () => {
-    const droits = (priorite: boolean, planification: boolean, statut: boolean) => ({ priorite, planification, statut })
+    const droits = (priorite: boolean, planification: boolean, statut: boolean, prioriteSiRetenue = priorite || planification) => ({ priorite, prioriteSiRetenue, planification, statut })
     const avec = (id: string, surcharge: Partial<GrilleApi['blocs'][number]['lignes'][number]>) => {
       const g = grille()
       return { ...g, blocs: [{ ...el(g.blocs[0]), lignes: el(g.blocs[0]).lignes.map((x) => x.initiative === id ? { ...x, ...surcharge } : x) }] }
@@ -201,13 +201,21 @@ describe('GrilleArbitrage (F05)', () => {
       const w = monter({ mode: 'edition', grille: avec('INI-001', { modifiable: droits(true, true, false) }) })
       expect(await options(w, 1)).toEqual(['P1', 'P2', 'P3'])
     })
-    it('non retenue, décideur : retour à retenue par le statut seul, la priorité n\'est pas écrite', async () => {
-      const w = monter({ mode: 'edition', grille: avec('INI-004', { modifiable: droits(false, false, true) }) })
-      await options(w, 4)
-      await w.findAll('[role="menuitem"]').find((b) => net(b.text()) === 'P2')?.trigger('click')
+    it('non retenue, décideur sans droit d\'arbitrer : une seule option « Retenir (P<ancienne>) », qui ne fait que le retour à retenue', async () => {
+      const w = monter({ mode: 'edition', grille: avec('INI-004', { priorite: 'p2', modifiable: droits(false, false, true, false) }) })
+      expect(await options(w, 4)).toEqual(['Retenir (P2)'])
+      await w.findAll('[role="menuitem"]').find((b) => net(b.text()) === 'Retenir (P2)')?.trigger('click')
       await flushPromises()
       expect(api.ecrire.mock.calls.map((c) => c[0])).toEqual(['commandes/definirStatutBudget'])
       expect(api.ecrire.mock.calls[0]?.[2]).toMatchObject({ id: 'INI-004', statut: 'entrant_roadmap' })
+    })
+    it('non retenue, architecte : P1/P2/P3 proposées, retour à retenue puis la priorité choisie est appliquée', async () => {
+      const w = monter({ mode: 'edition', grille: avec('INI-004', { priorite: 'p2', modifiable: droits(false, false, true, true) }) })
+      expect(await options(w, 4)).toEqual(['P1', 'P2', 'P3'])
+      await w.findAll('[role="menuitem"]').find((b) => net(b.text()) === 'P1')?.trigger('click')
+      await flushPromises()
+      expect(api.ecrire.mock.calls.map((c) => c[0])).toEqual(['commandes/definirStatutBudget', 'commandes/definirPriorite'])
+      expect(api.ecrire.mock.calls[1]?.[2]).toEqual({ id: 'INI-004', priorite: 'p1' })
     })
     it('non retenue sans droit de statut : pastille non modifiable', () => {
       const w = monter({ mode: 'edition', grille: avec('INI-004', { modifiable: droits(true, true, false) }) })
@@ -291,12 +299,6 @@ describe('GrilleArbitrage (F05)', () => {
       await choisir(w, 1, 5, 'Non retenue')
       expect(api.ecrire).toHaveBeenLastCalledWith('commandes/definirStatutBudget', 'POST', { id: 'INI-001', empreinte: 'emp-INI-001', statut: 'non_retenue' })
       expect(w.emitted('modifie')).toHaveLength(2)
-    })
-    it('priorité d\'une non retenue : retour à « entrant roadmap » (le serveur ne l\'ouvre qu\'au statut)', async () => {
-      const w = monter({ mode: 'edition' })
-      await choisir(w, 4, 5, 'P2')
-      expect(api.ecrire.mock.calls.map((c) => c[0])).toEqual(['commandes/definirStatutBudget'])
-      expect(api.ecrire.mock.calls[0]?.[2]).toMatchObject({ id: 'INI-004', statut: 'entrant_roadmap' })
     })
     it('démarrage : definirDemarrage ; « À placer » (effacer) remet à null ; durée : le démarrage reste', async () => {
       const w = monter({ mode: 'edition' })

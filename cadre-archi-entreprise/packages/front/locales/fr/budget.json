@@ -487,6 +487,7 @@
     "a_placer": "À placer",
     "souhaite": "souhaité {trimestre}",
     "non_retenue": "Non retenue",
+    "retenir": "Retenir ({priorite})",
     "reliquat": "reliquat",
     "hors_cumul": "hors cumul",
     "changer_priorite": "Changer la priorité de {id}",

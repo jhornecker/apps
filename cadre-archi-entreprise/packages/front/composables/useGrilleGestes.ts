@@ -12,7 +12,7 @@ import { partiesTrimestre } from '~/utils/trimestres'
  * `modifiable` (annoncé par le serveur) les autorise : le front ne décide d'aucun droit.
  */
 export const PRIORITES = ['p1', 'p2', 'p3'] as const
-export const COULEURS_PRIORITE: Readonly<Record<string, CouleurStatut>> = { p1: 'ecart', p2: 'attente', p3: 'brouillon', non_retenue: 'derogation' }
+export const COULEURS_PRIORITE: Readonly<Record<string, CouleurStatut>> = { p1: 'ecart', p2: 'attente', p3: 'brouillon', non_retenue: 'derogation', retenir_p1: 'ecart', retenir_p2: 'attente', retenir_p3: 'brouillon' }
 
 export const useGrilleGestes = (modifie: () => void, enEdition?: Ref<boolean>) => {
   const { t } = useI18n()
@@ -24,9 +24,18 @@ export const useGrilleGestes = (modifie: () => void, enEdition?: Ref<boolean>) =
     modifie()
   }
   const valeurPriorite = (l: LigneGrilleApi): string => (l.retenue ? l.priorite : 'non_retenue')
-  // Ligne retenue : P1/P2/P3 si `modifiable.priorite`, « Non retenue » si `modifiable.statut`. Ligne non retenue : le retour à retenue passe par le statut.
-  const optionsPriorite = (l: LigneGrilleApi): string[] =>
-    l.retenue ? [...(l.modifiable.priorite ? PRIORITES : []), ...(l.modifiable.statut ? ['non_retenue'] : [])] : [...PRIORITES, 'non_retenue']
+  // Ligne retenue : P1/P2/P3 si `modifiable.priorite`, « Non retenue » si `modifiable.statut`. Ligne non retenue (V5-14) : P1/P2/P3 si `prioriteSiRetenue`
+  // (retour à retenue puis priorité choisie), sinon une seule option « Retenir (P<ancienne>) » qui ne fait que le retour à retenue.
+  const optionsPriorite = (l: LigneGrilleApi): string[] => {
+    if (l.retenue) return [...(l.modifiable.priorite ? PRIORITES : []), ...(l.modifiable.statut ? ['non_retenue'] : [])]
+    if (!l.modifiable.statut) return []
+    return l.modifiable.prioriteSiRetenue ? [...PRIORITES] : [`retenir_${l.priorite}`]
+  }
+  const libelleOption = (c: string): string => {
+    if (c === 'non_retenue') return t('budget.grille.non_retenue')
+    if (c.startsWith('retenir_')) return t('budget.grille.retenir', { priorite: t(`priorisation.court.${c.slice(8)}`) })
+    return t(`priorisation.court.${c}`)
+  }
   const editablePriorite = (l: LigneGrilleApi): boolean => edition.value && (l.retenue ? l.modifiable.priorite || l.modifiable.statut : l.modifiable.statut)
   const editablePlanification = (l: LigneGrilleApi): boolean => edition.value && l.modifiable.planification
   const statut = (l: LigneGrilleApi, valeur: string): Promise<unknown> => api.ecrire('commandes/definirStatutBudget', 'POST', { id: l.initiative, empreinte: l.empreinte, statut: valeur })
@@ -37,7 +46,8 @@ export const useGrilleGestes = (modifie: () => void, enEdition?: Ref<boolean>) =
       return
     }
     if (!l.retenue) await statut(l, 'entrant_roadmap')
-    if (l.modifiable.priorite) await api.ecrire('commandes/definirPriorite', 'POST', { id: l.initiative, priorite: v })
+    if (v.startsWith('retenir_')) return
+    if (l.retenue ? l.modifiable.priorite : l.modifiable.prioriteSiRetenue) await api.ecrire('commandes/definirPriorite', 'POST', { id: l.initiative, priorite: v })
   })
   const choisirDemarrage = (l: LigneGrilleApi, v: string | null): Promise<void> =>
     ecrire(async () => { await api.ecrire('commandes/definirDemarrage', 'POST', { id: l.initiative, empreinte: l.empreinte, demarrage: v }) })
@@ -46,7 +56,7 @@ export const useGrilleGestes = (modifie: () => void, enEdition?: Ref<boolean>) =
   const libelleTrimestre = (q: string): string => t('budget.grille.trimestre', { n: partiesTrimestre(q).trimestre, annee: partiesTrimestre(q).annee })
   const videDemarrage = (l: LigneGrilleApi): string => (l.souhaite === null ? t('budget.grille.a_placer') : t('budget.grille.souhaite', { trimestre: libelleTrimestre(l.souhaite) }))
   return {
-    edition: computed(() => edition.value), erreur, valeurPriorite, optionsPriorite, editablePriorite, editablePlanification,
+    edition: computed(() => edition.value), erreur, valeurPriorite, optionsPriorite, libelleOption, editablePriorite, editablePlanification,
     choisirPriorite, choisirDemarrage, choisirDuree, libelleTrimestre, videDemarrage,
   }
 }

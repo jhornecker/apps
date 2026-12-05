@@ -40,7 +40,7 @@ export type LigneGrilleApi = {
   dependancesNonTenues: readonly string[]
   alertes: readonly AlerteLigneApi[]
   modifieeDepuisSnapshot: boolean
-  modifiable: { priorite: boolean; planification: boolean; statut: boolean }
+  modifiable: { priorite: boolean; prioriteSiRetenue: boolean; planification: boolean; statut: boolean }
 }
 
 export type CapaciteGrilleApi = { trimestre: string; etpDatees: number; etpTous: number; capaciteEtp: number | null; depasse: boolean; portefeuillesEnDepassement: readonly string[] }
