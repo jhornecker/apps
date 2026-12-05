@@ -11,7 +11,7 @@ import { useI18n } from 'vue-i18n'
  * - `sections` (défaut, maquette 32) : en-tête, corps et pied séparés par des filets ;
  * - `simple` : titre, contenu et pied sur un seul bloc (`largeur` moyenne ou large, `espaceTitre` sous le titre) ;
  * - `popup` : petite fenêtre flottante, avec une croix de fermeture (`croix`) et la fermeture d'un clic hors de la fenêtre ;
- * - `tiroir` : panneau latéral pleine hauteur ; le titre n'est pas affiché, il nomme seulement le panneau.
+ * - `tiroir` : panneau latéral pleine hauteur, non modal (ni voile ni Échap : la saisie en cours n'est jamais perdue) ; le titre n'est pas affiché, il nomme seulement le panneau.
  * Avec `soumettre`, le corps et le pied sont un seul formulaire : la touche Entrée ou le bouton `type="submit"` du pied annonce `soumet`.
  */
 export type VarianteDialogue = 'sections' | 'simple' | 'popup' | 'tiroir'
@@ -29,7 +29,9 @@ const dialogue = ref<HTMLDialogElement | null>(null)
 const idTitre = `dlg-${useId()}`
 const precedent = typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null)
 onMounted(() => {
-  dialogue.value?.showModal()
+  // Le tiroir reste non modal, comme l'ancien panneau : le reste de la page garde la main et Échap ne ferme pas (la saisie en cours est conservée).
+  if (props.variante === 'tiroir') dialogue.value?.show()
+  else dialogue.value?.showModal()
   // Popups et tiroir : le focus reste sur la fenêtre (sans anneau), comme avant ; les autres prennent le premier champ.
   if (props.variante === 'popup' || props.variante === 'tiroir') dialogue.value?.focus()
 })
@@ -37,9 +39,13 @@ onBeforeUnmount(() => {
   if (dialogue.value?.open) dialogue.value.close()
   precedent?.focus()
 })
-/** Un clic sur le fond (le `<dialog>` lui-même, hors de sa fenêtre) ferme la popup. */
+/** Un clic sur le fond ferme la popup. Le padding étant sur le `<dialog>`, `e.target` ne suffit pas : on teste la position du clic. */
 const clicFond = (e: MouseEvent): void => {
-  if (props.variante === 'popup' && e.target === dialogue.value) emit('ferme')
+  const d = dialogue.value
+  if (props.variante !== 'popup' || !d || e.target !== d) return
+  const r = d.getBoundingClientRect()
+  const dedans = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
+  if (!dedans) emit('ferme')
 }
 defineExpose({ fermer: (): void => dialogue.value?.close() })
 </script>
@@ -129,7 +135,7 @@ h2, h3 { overflow-wrap: anywhere; }
 
 /* tiroir : panneau latéral pleine hauteur, sans voile */
 .tiroir::backdrop { background: transparent; }
-.tiroir { position: fixed; inset: 0 0 auto auto; margin: 0; width: min(34rem, 100vw); max-width: none; height: 100%; max-height: none; overflow: auto; padding: 1rem; border-width: 0 0 0 1px; border-radius: 0; }
+.tiroir { position: fixed; inset: 0 0 auto auto; z-index: 40; margin: 0; width: min(34rem, 100vw); max-width: none; height: 100%; max-height: none; overflow: auto; padding: 1rem; border-width: 0 0 0 1px; border-radius: 0; }
 .tiroir[open] { display: grid; align-content: start; gap: 0.75rem; }
 .tiroir .contenu, .tiroir .corps { display: contents; }
 </style>
