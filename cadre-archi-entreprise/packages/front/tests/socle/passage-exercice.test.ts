@@ -76,6 +76,15 @@ describe('PassageExercice', () => {
     expect((document.body.querySelector('[data-testid="passage-titre"]') as HTMLInputElement).value).toBe('Budget 2028')
   })
 
+  it('sans l\'extension Capacité, le libellé des portefeuilles ne parle que du TJ', async () => {
+    installer(passage())
+    vi.stubGlobal('useExtensions', () => ({ actives: computed(() => ['architecture', 'budget']), charger: async () => undefined, active: (e: string) => e !== 'capacite' }))
+    await ouvrir(monter())
+    const t = net(document.body.textContent ?? '')
+    expect(t).toContain('2 portefeuilles (TJ)')
+    expect(t).not.toContain('capacité')
+  })
+
   it('« Ouvrir l\'exercice » : une seule commande, avec le titre saisi ; l\'exercice suivant est annoncé', async () => {
     const { ecrire } = installer(passage())
     const w = monter()

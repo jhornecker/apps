@@ -1,6 +1,6 @@
 import { CLES_BUDGET_DECISION, CLES_BUDGET_INITIATIVE, CLES_CAPACITE_INITIATIVE, CLES_CAPACITE_LOT, CLES_CAPACITE_SCENARIO, type Cliche, type Extension, type ExerciceId, type IniId, type InstanceId, type Result, type ScnId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
-import { acterSnapshot, composerUseCases, masquerExtensions, ParametragePortefeuillesMemoire, prendreSnapshot, type DepsApplication } from '../src/index.ts'
+import { acterSnapshot, ouvrirExerciceSuivant, composerUseCases, masquerExtensions, ParametragePortefeuillesMemoire, prendreSnapshot, type DepsApplication } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
 /**
@@ -47,7 +47,7 @@ const initiative = (id: string, surcharge: object = {}) =>
 const monter = async () => {
   const m = monde(['architecte'])
   await m.poser(
-    objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, tj: null, capaciteEtp: null }] }),
+    objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, tj: null, capaciteEtp: 3 }], transverses: [{ code: 'pmo', libelle: null, pourcentage: 2, capaciteEtp: 1.5, active: true }] }),
     initiative('INI-001'), initiative('INI-002', { dateSouhaitee: '2027-T2' }),
     objets.scenario({
       id: SCN, portefeuille: 'digital', statut: 'brouillon',
@@ -260,5 +260,34 @@ describe('extensions inactives : aucune trace dans la sortie d\'aucune lecture',
     expect(JSON.stringify(compare)).not.toContain('ne_rentre_pas')
     // Capacité active, Budget inactif : le verdict reste lisible.
     expect(ok(await composer(m, ['architecture', 'capacite']).lireCliche({ id: 'CLI-2026-90' })).verdicts).toHaveLength(1)
+  })
+
+  // Budget actif, Capacité inactive : l'exercice et ses lectures ne montrent aucun ETP (le passage d'exercice les recopie, il ne les montre pas).
+  const ETP = new Set(['capaciteEtp', 'poolEtp', 'chargeEtp'])
+  const fuitesEtp = (valeur: unknown, chemin = '$'): string[] => {
+    if (valeur instanceof Uint8Array || valeur === null || typeof valeur !== 'object') return []
+    if (Array.isArray(valeur)) return valeur.flatMap((v, i) => fuitesEtp(v, `${chemin}[${i}]`))
+    return Object.entries(valeur as Record<string, unknown>).flatMap(([k, v]) => (ETP.has(k) && v !== null && v !== undefined ? [`${chemin}.${k}`] : fuitesEtp(v, `${chemin}.${k}`)))
+  }
+
+  it('Budget actif, Capacité inactive : aucune lecture ne montre d\'ETP', async () => {
+    const { m, photo, libre } = await monter()
+    const actives = composer(m, TOUTES)
+    const budgetSeul = composer(m, ['architecture', 'budget'])
+    expect(fuitesEtp(ok(await actives.previsualiserPassageExercice({ exercice: EXE }))).length, 'le test n\'est pas vide').toBeGreaterThan(0)
+    for (const [nom, entree] of Object.entries(ENTREES(photo, libre))) {
+      if (typeof entree !== 'function' || !/(Exercice|Roadmap|Budget|Montants|Snapshot|Cliche|Arbitrage|Passage|Campagne|Fiche)/.test(nom)) continue
+      const sans = await entree(budgetSeul)
+      if (!sans.ok) continue
+      expect(fuitesEtp(masquerExtensions(sans.valeur, ['architecture', 'budget'])), nom).toEqual([])
+    }
+  })
+
+  it('Budget actif, Capacité inactive : la commande de passage ne montre pas d\'ETP dans sa sortie, N+1 les garde', async () => {
+    const { m } = await monter()
+    const r = ok(await ouvrirExerciceSuivant({ ...m.deps, extensions: ['architecture', 'budget'] as const, portefeuilles: PTF })({ exercice: EXE, titre: 'Budget 2028' }))
+    expect(fuitesEtp(masquerExtensions(r, ['architecture', 'budget']))).toEqual([])
+    const suivant = await m.depot.lire('EXE-2028' as never)
+    expect(suivant.ok && JSON.stringify(suivant.valeur)).toContain('"capaciteEtp":3')
   })
 })

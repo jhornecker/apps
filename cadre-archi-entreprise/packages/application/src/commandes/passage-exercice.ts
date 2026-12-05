@@ -2,7 +2,7 @@ import { err, ExerciceId, exerciceSuivantACreer, MAX_RUN_BASCULE, ok, photograph
 import { z } from 'zod'
 import { exigerBudget } from '../extensions.ts'
 import { calculerLignes } from '../requetes/budget-initiative.ts'
-import { calculerPassage, type DepsPassage } from '../requetes/passage-exercice.ts'
+import { calculerPassage, sortiePassage, type DepsPassage } from '../requetes/passage-exercice.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { snapshotsDe } from '../requetes/snapshots.ts'
 import { depotCliches, figer, preparerCliche } from './cliches.ts'
@@ -68,7 +68,7 @@ export const ouvrirExerciceSuivant =
       if (passage.etat === 'deja_ouvert' && cliches.ouverture) {
         const cloture = await dernierCliche(deps, courant.id, 'cloture_exercice')
         const ouverture = await dernierCliche(deps, passage.suivant, 'ouverture_exercice')
-        return ok({ suivant: passage.suivant, dejaOuvert: true, snapshotCloture: cloture?.id ?? null, snapshotOuverture: ouverture?.id ?? null, passage })
+        return ok({ suivant: passage.suivant, dejaOuvert: true, snapshotCloture: cloture?.id ?? null, snapshotOuverture: ouverture?.id ?? null, passage: sortiePassage(deps, passage) })
       }
       // 3. Tout se prépare et se valide ici : N+1 (recalculée d'après N actuel, même si une reprise l'avait déjà créée), N clos, cliché de clôture.
       const aEcrire = courant.statut !== 'clos'
@@ -158,6 +158,6 @@ export const ouvrirExerciceSuivant =
           deps.journalTechnique?.ecrire('avertissement', 'snapshot_ouverture_echec', { exercice: passage.suivant, code: 'exception' })
         }
       }
-      return ok({ suivant: passage.suivant, dejaOuvert: false, snapshotCloture, snapshotOuverture, passage })
+      return ok({ suivant: passage.suivant, dejaOuvert: false, snapshotCloture, snapshotOuverture, passage: sortiePassage(deps, passage) })
     })
   }

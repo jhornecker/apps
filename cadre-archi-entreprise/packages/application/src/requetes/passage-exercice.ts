@@ -1,7 +1,7 @@
 import { err, ExerciceId, exerciceSuivant, ok, passageExercice, type Exercice, type PassageExercice, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
-import { exigerBudget } from '../extensions.ts'
+import { capaciteActive, exigerBudget } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { chargerRoadmap, type DepsRoadmap } from './roadmap-campagne.ts'
 import { snapshotsDe, type DepsSnapshots } from './snapshots.ts'
@@ -37,6 +37,19 @@ export const calculerPassage = async (deps: DepsPassage, id: string): Promise<Re
   return ok({ exercice, suivant, passage: passageExercice(exercice, suivant, lignesHorizon, cliches.cloture), cliches })
 }
 
+/** Sans l'extension Capacité, les ETP recopiés ne sortent pas (N+1 les garde : ils sont écrits par la commande, pas montrés). */
+export const passageSansEtp = (p: PassageExercice): PassageExercice => ({
+  ...p,
+  parametres: {
+    ...p.parametres,
+    portefeuilles: p.parametres.portefeuilles.map((x) => ({ ...x, capaciteEtp: null })),
+    transverses: p.parametres.transverses.map((x) => ({ ...x, capaciteEtp: null })),
+  },
+})
+
+/** La sortie du passage telle que la voit l'appelant : ETP retirés si Capacité est inactive. */
+export const sortiePassage = (deps: DepsPassage, p: PassageExercice): PassageExercice => (capaciteActive(deps) ? p : passageSansEtp(p))
+
 /** L'aperçu du passage vers l'exercice suivant : paramètres recopiés, run existant, engagés reconduits, reste à faire projeté, non retenues, alertes. Tout rôle reconnu peut lire. */
 export const previsualiserPassageExercice =
   (deps: DepsPassage) =>
@@ -48,5 +61,5 @@ export const previsualiserPassageExercice =
     const lu = Entree.safeParse(entree)
     if (!lu.success) return err(validation('exercice', 'id_invalide'))
     const calcule = await calculerPassage(deps, lu.data.exercice)
-    return calcule.ok ? ok(calcule.valeur.passage) : calcule
+    return calcule.ok ? ok(sortiePassage(deps, calcule.valeur.passage)) : calcule
   }
