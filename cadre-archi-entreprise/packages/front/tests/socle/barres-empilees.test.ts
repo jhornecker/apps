@@ -60,6 +60,14 @@ describe('BarresEmpilees (socle, F09)', () => {
     expect(w.get('[role="tooltip"]').text()).toContain('Détail T2')
   })
 
+  it('la position de la bulle passe par une variable CSS posée par le CSSOM (CSP), jamais par un style du gabarit', async () => {
+    const w = monter({}, { infobulle: '<template #infobulle="{ colonne }">Détail {{ colonne.libelle }}</template>' })
+    await w.get('[data-colonne="2027-T2"]').trigger('mouseenter')
+    const bulle = w.get('[role="tooltip"]').element as HTMLElement
+    expect(bulle.style.getPropertyValue('--gauche')).toMatch(/^\d+(\.\d+)?%$/)
+    expect(bulle.style.left).toBe('')
+  })
+
   it('tableau équivalent pour les lecteurs d\'écran : une ligne par colonne, totaux compris', () => {
     const w = monter()
     const lignes = w.findAll('.equivalent tbody tr').map((r) => r.findAll('th, td').map((c) => c.text()))
