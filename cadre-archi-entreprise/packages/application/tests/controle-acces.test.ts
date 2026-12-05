@@ -36,7 +36,7 @@ import {
 
 import { lireCapacitaireRoadmap, lireCapacitaireSquads, lireTransverse, definirSurchargeTransverse, retirerSurchargeTransverse, exporterCapacite, previsualiserImportCapacite, appliquerImportCapacite, EcrivainClasseurMemoire, lireLissage, proposerPlacementLisse, proposerDecisionLissage, lireParametresCapacite, lireCapacite, comparerCapacite, definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario } from '../src/index.ts'
 import { creerExercice, definirDemarrage, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireExercice, lireMontantsInitiative, listerExercices, listerMontantsExercice } from '../src/index.ts'
-import { arbitrerInitiatives, lireBandeauCampagne, lireGrilleArbitrage } from '../src/index.ts'
+import { acterReduction, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireBandeauCampagne, lireFicheArbitrage, lireGrilleArbitrage, previsualiserArbitrage } from '../src/index.ts'
 import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, restaurerSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, preparerRestauration, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
 import { definirPriorite, noterWsjf, lirePriorisation, enregistrerBrouillonPriorisation, validerBrouillonPriorisation, proposerClassement, redigerPriorisation } from '../src/index.ts'
 
@@ -58,6 +58,7 @@ const base = async (identite: Identite, journal: JournalAccesMemoire) => {
 }
 const INI = objets.initiative().id as IniId
 const EXE = objets.exercice().id as ExerciceId
+const CHIFFREE = { sousEnveloppes: [{ libelle: null, montant: 1_000, nature: 'capex', source: 'interne' }], statutBudget: 'qualifiee', demarrage: '2027-T1', dureeTrimestres: 4 } as const
 const REV = objets.revue().id as InstanceId
 
 /** Base de test plus les objets donnés. */
@@ -306,6 +307,11 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lireBandeauCampagne: async (i, j) => lireBandeauCampagne({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
   lireGrilleArbitrage: async (i, j) => lireGrilleArbitrage({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
   arbitrerInitiatives: async (i, j) => arbitrerInitiatives({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ exercice: EXE, initiatives: [INI], priorite: 'p2' }),
+  definirEtalement: async (i, j) => definirEtalement({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI, exercice: EXE, build: 100 }),
+  acterReduction: async (i, j) => acterReduction({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI, exercice: EXE, coutTotal: 100, motif: 'Périmètre réduit' }),
+  previsualiserArbitrage: async (i, j) => previsualiserArbitrage({ ...(await avec(i, j, objets.exercice(), objets.initiative())), extensions: ['budget'] })({ id: INI, exercice: EXE, coutTotal: 1 }),
+  lireFicheArbitrage: async (i, j) => lireFicheArbitrage({ ...(await avec(i, j, objets.exercice(), objets.initiative())), extensions: ['budget'] })({ id: INI, exercice: EXE }),
+  definirAnnotationArbitrage: async (i, j) => definirAnnotationArbitrage({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ id: INI, annotation: 'Note' }),
   definirStatutBudget: async (i, j) => definirStatutBudget({ ...(await avec(i, j, objets.initiative())), extensions: ['budget'] })({ id: INI, statut: 'qualifiee' }),
   lireLissage: async (i, j) => lireLissage({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
   proposerPlacementLisse: async (i, j) => proposerPlacementLisse({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),

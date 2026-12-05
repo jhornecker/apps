@@ -1,0 +1,103 @@
+import { alertesDeLigne, dependancesCampagneNonTenues, DUREES_PROPOSEES, demarragesProposes, err, estDatee, ExerciceId, IniId, ok, type AlerteLigne, type Priorite, type Result, type StatutBudget, type StatutLot, type Trimestre } from '@cadre/domaine'
+import { z } from 'zod'
+import { roleSurObjet } from '../commandes/modifier-objet.ts'
+import { validation, type ErreurCommande } from '../commandes/commun.ts'
+import { exigerBudget } from '../extensions.ts'
+import { autoriser } from '../securite/autoriser.ts'
+import { PERMISSIONS } from '../securite/permissions.ts'
+import { lectureMontants, type LectureMontantsInitiative } from './budget-initiative.ts'
+import { chargerCampagne, type DepsCampagne } from './campagne.ts'
+import { gestesDeLigne } from './grille-arbitrage.ts'
+
+// Fiche d'arbitrage d'une initiative (UX-E04-F07) : une seule lecture pour le panneau commun (Arbitrer, Détail, Réduire). Elle embarque la lecture des montants
+// de F02 telle quelle (V7-2) et ajoute ce qui est propre à l'arbitrage. Aucun second calcul : les alertes et les droits sont ceux de la grille.
+
+const Entree = z.strictObject({ id: IniId, exercice: ExerciceId })
+export type EntreeLireFicheArbitrage = z.input<typeof Entree>
+
+export type FicheArbitrage = {
+  readonly initiative: IniId
+  readonly titre: string
+  readonly portefeuille: string | null
+  readonly exercice: ExerciceId
+  readonly budget: LectureMontantsInitiative
+  readonly arbitrage: {
+    readonly reliquat: boolean
+    readonly retenue: boolean
+    readonly priorite: Priorite
+    readonly rang: number | null
+    readonly statutBudget: StatutBudget
+    readonly demarrage: Trimestre | null
+    readonly souhaite: Trimestre | null
+    readonly dureeReference: number
+    readonly dureeEffective: number
+    readonly etalee: boolean
+    readonly buildExercice: number
+    readonly buildNominalExercice: number
+    readonly plafondBuildExercice: number
+    readonly report: number
+    readonly annotation: string | null
+    readonly alertes: readonly AlerteLigne[]
+    readonly dependancesNonTenues: readonly IniId[]
+  }
+  readonly lots: readonly { readonly id: string; readonly titre: string; readonly statut: StatutLot; readonly dureeTrimestres: number | null }[]
+  readonly options: { readonly demarrages: readonly Trimestre[]; readonly durees: readonly number[] }
+  readonly droits: {
+    readonly priorite: boolean
+    readonly planification: boolean
+    readonly statut: boolean
+    readonly etalement: boolean
+    readonly reduction: boolean
+    readonly annotation: boolean
+    readonly chiffrage: boolean
+  }
+}
+
+/**
+ * La fiche d'une initiative sur un exercice : montants (F02), situation d'arbitrage, alertes de la grille (RG-FIC-02), lots, options et droits (RG-FIC-01).
+ * Tout rôle reconnu peut lire ; les droits disent ce qu'il pourra écrire (l'exercice clos les ferme tous).
+ */
+export const lireFicheArbitrage =
+  (deps: DepsCampagne) =>
+  async (entree: EntreeLireFicheArbitrage): Promise<Result<FicheArbitrage, ErreurCommande>> => {
+    const acces = autoriser(deps, 'lireFicheArbitrage', entree.id)
+    if (!acces.ok) return acces
+    const active = exigerBudget(deps)
+    if (!active.ok) return active
+    const lu = Entree.safeParse(entree)
+    if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
+    const charge = await chargerCampagne(deps, lu.data.exercice)
+    if (!charge.ok) return charge
+    const { exercice, lignes, initiatives, campagne } = charge.valeur
+    const i = initiatives.get(lu.data.id)
+    const ligne = lignes.find((l) => l.initiative === lu.data.id)
+    if (i === undefined || ligne === undefined) return err({ code: 'objet_introuvable', id: lu.data.id })
+    const utilisateur = acces.valeur
+    const m = ligne.montants
+    const ouvert = exercice.statut !== 'clos'
+    const nonTenues = dependancesCampagneNonTenues(ligne, charge.valeur.cibles)
+    const budget = lectureMontants(deps, i, exercice, utilisateur)
+    const gestes = gestesDeLigne(m, ligne.priorite, ligne.rang, i, utilisateur, ouvert)
+    const permis = (action: keyof typeof PERMISSIONS): boolean => utilisateur.roles.some((role) => PERMISSIONS[action].includes(role))
+    const final = i.statut === 'cloturee' || i.statut === 'abandonnee'
+    return ok({
+      initiative: i.id,
+      titre: i.titre,
+      portefeuille: i.portefeuille,
+      exercice: exercice.id,
+      budget,
+      arbitrage: {
+        reliquat: m.reliquatEngage, retenue: m.statutBudget !== 'non_retenue', priorite: ligne.priorite, rang: ligne.rang, statutBudget: m.statutBudget ?? 'entrant_roadmap',
+        demarrage: i.demarrage, souhaite: estDatee(m) ? null : m.debutEffectif, dureeReference: m.dureeReference, dureeEffective: m.dureeEffective, etalee: m.etalee,
+        buildExercice: budget.montants.buildExercice, buildNominalExercice: budget.montants.buildNominalExercice, plafondBuildExercice: budget.montants.plafondBuildExercice, report: budget.montants.report,
+        annotation: i.annotationArbitrage, alertes: alertesDeLigne(ligne, nonTenues), dependancesNonTenues: nonTenues,
+      },
+      lots: i.lots.map((l) => ({ id: l.id, titre: l.titre, statut: l.statut, dureeTrimestres: l.dureeTrimestres })),
+      options: { demarrages: demarragesProposes(campagne.trimestres), durees: [...DUREES_PROPOSEES] },
+      droits: {
+        priorite: gestes.priorite, planification: gestes.planification, statut: gestes.statut, etalement: gestes.etalement, reduction: gestes.reduction,
+        annotation: ouvert && !final && permis('definirAnnotationArbitrage') && (roleSurObjet(i, utilisateur) || utilisateur.roles.some((r) => r === 'decideur')),
+        chiffrage: ouvert && budget.complements.droits.chiffrer,
+      },
+    })
+  }

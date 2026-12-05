@@ -34,7 +34,7 @@ const initiative = (id: string, surcharge: object = {}) =>
     taille: 'L', chargeJh: 300, confiance: 'moyenne', accompagnementPct: 20,
     chargeTransverse: [{ equipe: 'archi', pourcentage: 10, jours: null, justification: 'Cadrage' }],
     sousEnveloppes: sous, coutTotalAlloue: 400_000, run: { annuel: 50_000, debut: 'livraison', nature: 'licences' }, demarrage: '2027-T1',
-    etalement: { exercice: EXE, build: 300_000 }, statutBudget: 'qualifiee', transversesPct: { archi: 5 },
+    etalement: { exercice: EXE, build: 300_000 }, statutBudget: 'qualifiee', transversesPct: { archi: 5 }, annotationArbitrage: 'Note d’arbitrage',
     compteurLots: 2,
     lots: [
       { id: `${id}-L1`, titre: 'Socle', statut: 'a_planifier', dureeTrimestres: 2, taille: 'M', chargeJh: 100, confiance: 'haute' },
@@ -153,6 +153,8 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   listerMontantsExercice: (c) => c.listerMontantsExercice({ exercice: EXE }),
   lireBandeauCampagne: (c) => c.lireBandeauCampagne({ exercice: EXE }),
   lireGrilleArbitrage: (c) => c.lireGrilleArbitrage({ exercice: EXE }),
+  previsualiserArbitrage: (c) => c.previsualiserArbitrage({ id: INI, exercice: EXE, coutTotal: 1 }),
+  lireFicheArbitrage: (c) => c.lireFicheArbitrage({ id: INI, exercice: EXE }),
   listerHistoriqueExercice: (c) => c.listerHistoriqueExercice({ exercice: EXE }),
   listerSnapshots: (c) => c.listerSnapshots({ exercice: EXE }),
   comparerSnapshot: (c) => c.comparerSnapshot({ id: photo }),

@@ -90,3 +90,14 @@ export const syntheseDe = (exercice: ExerciceType, lignes: readonly LigneCampagn
     reliquatsEngages: reliquats.total, reliquatsParPortefeuille: reliquats.parPortefeuille, runNouveauParPortefeuille: runNouveauParPortefeuille(brut), codesConnus: [...CODES_PORTEFEUILLES],
   })
 }
+
+/**
+ * INI-021 (UX-E04-F06) : 1 000 K€ sur 4 trimestres depuis 2027-T2 (build 2027 de 750, report de 250, sans part antérieure). Hors de la liste par défaut :
+ * l'ajouter aux 20 initiatives changerait les totaux de la campagne que d'autres tests figent.
+ */
+export const initiative021 = (): Initiative =>
+  Objet.parse({
+    ...communs, id: 'INI-021', type: 'initiative', statut: 'en_instruction', categorie: 'evolution', titre: 'Initiative à réduire', portefeuille: 'digital', priorite: 'p2',
+    sousEnveloppes: [{ libelle: null, montant: 1_000_000, nature: 'capex', source: 'interne' }], statutBudget: 'qualifiee',
+    dateSouhaitee: t(1), dureeTrimestres: 4, demarrage: t(1),
+  }) as Initiative

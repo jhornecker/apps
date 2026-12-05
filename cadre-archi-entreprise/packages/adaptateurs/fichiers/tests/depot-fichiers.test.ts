@@ -58,7 +58,7 @@ describe('format', () => {
   it('initiative sans clé budget : aucune clé budget écrite, relue identique', () => {
     const o = Objet.parse(EXEMPLES.initiative)
     const texte = serialiser(o)
-    expect(texte).not.toMatch(/^(sous_enveloppes|cout_total_alloue|run|demarrage|etalement|statut_budget|transverses_pct):/m)
+    expect(texte).not.toMatch(/^(sous_enveloppes|cout_total_alloue|run|demarrage|etalement|statut_budget|transverses_pct|annotation_arbitrage):/m)
     expect(analyser(texte)).toEqual({ ok: true, valeur: o })
   })
 
@@ -72,9 +72,10 @@ describe('format', () => {
       etalement: { exercice: 'EXE-2027', build: 200_000 },
       statutBudget: 'qualifiee',
       transversesPct: { architecture: 4, securite_donnees: 2 },
+      annotationArbitrage: 'À revoir en comité',
     })
     const texte = serialiser(o)
-    for (const cle of ['sous_enveloppes', 'cout_total_alloue', 'run', 'demarrage', 'etalement', 'statut_budget', 'transverses_pct']) expect(texte).toMatch(new RegExp(`^${cle}:`, 'm'))
+    for (const cle of ['sous_enveloppes', 'cout_total_alloue', 'run', 'demarrage', 'etalement', 'statut_budget', 'transverses_pct', 'annotation_arbitrage']) expect(texte).toMatch(new RegExp(`^${cle}:`, 'm'))
     expect(texte).toContain('securite_donnees: 2')
     expect(analyser(texte)).toEqual({ ok: true, valeur: o })
   })
@@ -83,7 +84,7 @@ describe('format', () => {
     const o = Objet.parse({ ...EXEMPLES.initiative, demarrage: '2027-T3' })
     const texte = serialiser(o)
     expect(texte).toMatch(/^demarrage: 2027-T3$/m)
-    expect(texte).not.toMatch(/^(sous_enveloppes|cout_total_alloue|run|etalement|statut_budget|transverses_pct):/m)
+    expect(texte).not.toMatch(/^(sous_enveloppes|cout_total_alloue|run|etalement|statut_budget|transverses_pct|annotation_arbitrage):/m)
     expect(analyser(texte)).toEqual({ ok: true, valeur: o })
   })
 

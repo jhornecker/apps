@@ -1,0 +1,279 @@
+import { describe, expect, it } from 'vitest'
+import type { ExerciceId, IniId, ObjetId, Result } from '@cadre/domaine'
+import {
+  acterReduction, arbitrerInitiatives, definirAnnotationArbitrage, definirDemarrage, definirEtalement, lireFicheArbitrage, lireHistoriqueObjet, lireMontantsInitiative, listerVersions, ParametragePortefeuillesMemoire, previsualiserArbitrage,
+} from '../src/index.ts'
+import { monde, objets, type Monde } from './outils.ts'
+
+// Étaler, réduire (UX-E04-F06) et fiche d'arbitrage (F07) : commandes et requêtes avec adaptateurs en mémoire.
+const EXE = 'EXE-2027' as ExerciceId
+const I21 = 'INI-021' as IniId
+const PTF = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'Digital' }] })
+const BUDGET = ['architecture', 'budget'] as const
+const deps = (m: Monde) => ({ ...m.deps, extensions: BUDGET, portefeuilles: PTF })
+const ok = <T>(r: Result<T, unknown>): T => {
+  if (!r.ok) throw new Error(`échec inattendu : ${JSON.stringify(r.erreur)}`)
+  return r.valeur
+}
+const sous = (montant: number, source: 'interne' | 'externe' = 'interne') => [{ libelle: null, montant, nature: 'capex' as const, source }]
+/** INI-021 : 1 000 K€ sur 4 trimestres depuis 2027-T2 (build 750, report 250). */
+const i21 = (surcharge: object = {}) =>
+  objets.initiative({ id: I21, portefeuille: 'digital', statut: 'en_instruction', statutBudget: 'qualifiee', sousEnveloppes: sous(1_000_000), demarrage: '2027-T2', dureeTrimestres: 4, titre: 'INI-021', ...surcharge })
+/** INI-009 : 730 K€ sur 4 trimestres depuis 2027-T1, run 120 K€ dès le démarrage. */
+const i09 = (surcharge: object = {}) =>
+  objets.initiative({
+    id: 'INI-009', portefeuille: 'digital', statut: 'en_instruction', statutBudget: 'qualifiee', sousEnveloppes: [...sous(500_000), ...sous(200_000, 'externe')], demarrage: '2027-T1', dureeTrimestres: 4,
+    run: { annuel: 120_000, debut: 'demarrage', nature: 'hebergement' }, titre: 'INI-009', ...surcharge,
+  })
+const monter = async (roles: Parameters<typeof monde>[0] = ['architecte'], id = 'a.durand', ...autres: ReturnType<typeof i21>[]) => {
+  const m = monde(roles, id)
+  await m.poser(objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 3_000_000, tj: null, capaciteEtp: 8 }] }), ...(autres.length === 0 ? [i21(), i09()] : autres))
+  return m
+}
+const lue = async (m: Monde, id: string) => {
+  const r = await m.depot.lire(id as ObjetId)
+  if (!r.ok || r.valeur.type !== 'initiative') throw new Error(id)
+  return r.valeur
+}
+const montants = async (m: Monde, id: IniId) => ok(await lireMontantsInitiative(deps(m))({ id, exercice: EXE })).montants
+
+describe('definirEtalement', () => {
+  it('584 : écrit l’étalement, report 146, durée 5 T, coût inchangé ; trace dans l’historique', async () => {
+    const m = await monter()
+    ok(await definirEtalement(deps(m))({ id: 'INI-009' as IniId, exercice: EXE, build: 584_000 }))
+    expect((await lue(m, 'INI-009')).etalement).toEqual({ exercice: EXE, build: 584_000 })
+    const mt = await montants(m, 'INI-009' as IniId)
+    expect(mt).toMatchObject({ report: 146_000, dureeEffective: 5, etalee: true, coutTotalAlloue: 730_000, plafondBuildExercice: 730_000, buildExercice: 584_000 })
+    expect((await lue(m, 'INI-009')).coutTotalAlloue).toBeNull()
+    const v = ok(await listerVersions(deps(m))({ id: 'INI-009' as IniId }))
+    expect(v.length).toBeGreaterThan(0)
+  })
+
+  it('730 ou null : retour au nominal, étalement effacé', async () => {
+    const m = await monter()
+    ok(await definirEtalement(deps(m))({ id: 'INI-009' as IniId, exercice: EXE, build: 584_000 }))
+    ok(await definirEtalement(deps(m))({ id: 'INI-009' as IniId, exercice: EXE, build: 730_000 }))
+    expect((await lue(m, 'INI-009')).etalement).toBeNull()
+    ok(await definirEtalement(deps(m))({ id: 'INI-009' as IniId, exercice: EXE, build: 500_000 }))
+    ok(await definirEtalement(deps(m))({ id: 'INI-009' as IniId, exercice: EXE, build: null }))
+    expect((await lue(m, 'INI-009')).etalement).toBeNull()
+  })
+
+  it('refus : au-dessus du plafond, nul, sans trimestre dans l’exercice ; rien n’est écrit', async () => {
+    const m = await monter()
+    const d = definirEtalement(deps(m))
+    expect(await d({ id: 'INI-009' as IniId, exercice: EXE, build: 800_000 })).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'build', detail: 'build_superieur_au_plafond' } })
+    expect(await d({ id: 'INI-009' as IniId, exercice: EXE, build: 0 })).toMatchObject({ ok: false, erreur: { detail: 'build_nul' } })
+    await m.poser(i09({ id: 'INI-010', demarrage: '2029-T1' }))
+    expect(await d({ id: 'INI-010' as IniId, exercice: EXE, build: 100_000 })).toMatchObject({ ok: false, erreur: { detail: 'sans_build_sur_l_exercice' } })
+    expect((await lue(m, 'INI-009')).etalement).toBeNull()
+  })
+
+  it('exercice clos, exercice inconnu, non retenue, hors campagne : refusés', async () => {
+    const m = await monter()
+    await m.poser(i09({ id: 'INI-011', statutBudget: 'non_retenue' }), i09({ id: 'INI-012', statutBudget: null }))
+    const d = definirEtalement(deps(m))
+    expect(await d({ id: 'INI-011' as IniId, exercice: EXE, build: 100_000 })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    expect(await d({ id: 'INI-012' as IniId, exercice: EXE, build: 100_000 })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    expect(await d({ id: 'INI-009' as IniId, exercice: 'EXE-2099' as ExerciceId, build: 100_000 })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    await m.poser(objets.exercice({ statut: 'clos' }))
+    expect(await d({ id: 'INI-009' as IniId, exercice: EXE, build: 100_000 })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+  })
+
+  it('rôles : porteur et lecteur refusés (journalisés), décideur accepté ; empreinte périmée : conflit', async () => {
+    for (const role of ['porteur', 'lecteur'] as const) {
+      const m = await monter([role], 'p.leroy', i09({ porteur: 'p.leroy' }))
+      expect(await definirEtalement(deps(m))({ id: 'INI-009' as IniId, exercice: EXE, build: 500_000 })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    }
+    const m = await monter(['decideur'], 'd.martin')
+    expect((await definirEtalement(deps(m))({ id: 'INI-009' as IniId, exercice: EXE, build: 500_000 })).ok).toBe(true)
+    expect(await definirEtalement(deps(m))({ id: 'INI-009' as IniId, exercice: EXE, empreinte: 'perimee', build: 400_000 })).toMatchObject({ ok: false, erreur: { code: 'conflit_modification' } })
+  })
+
+  it('entrée invalide : champ inconnu, build non numérique', async () => {
+    const m = await monter()
+    expect((await definirEtalement(deps(m))({ id: 'INI-009' as IniId, exercice: EXE, build: 'x' as never })).ok).toBe(false)
+    expect((await definirEtalement(deps(m))({ id: 'INI-009' as IniId, exercice: EXE, build: 1, inconnu: 1 } as never)).ok).toBe(false)
+  })
+})
+
+describe('acterReduction', () => {
+  it('à 800 : alloué 800, étalement 750 conservé, report 50, demandé intact, motif dans la note', async () => {
+    const m = await monter()
+    ok(await acterReduction(deps(m))({ id: I21, exercice: EXE, coutTotal: 800_000, motif: '  Reprise des historiques abandonnée ' }))
+    const i = await lue(m, 'INI-021')
+    expect(i).toMatchObject({ coutTotalAlloue: 800_000, etalement: { exercice: EXE, build: 750_000 } })
+    expect(i.sousEnveloppes).toEqual(sous(1_000_000).map((s) => ({ ...s })))
+    expect(await montants(m, I21)).toMatchObject({ coutTotalDemande: 1_000_000, coutTotalAlloue: 800_000, report: 50_000, buildExercice: 750_000, reduction: 200_000 })
+    const histo = ok(await lireHistoriqueObjet(deps(m))({ id: I21 }))
+    expect(histo[0]?.note).toMatchObject({ action: 'acterReduction', motif: 'Reprise des historiques abandonnée' })
+    expect(histo[0]?.changements.find((c) => c.champ === 'coutTotalAlloue')).toMatchObject({ avant: null, apres: 800_000 })
+    expect(histo[0]?.changements.find((c) => c.champ === 'etalement')).toMatchObject({ avant: null, apres: 750_000 })
+  })
+
+  it('à 700 : build 700, durée effective 3 T', async () => {
+    const m = await monter()
+    ok(await acterReduction(deps(m))({ id: I21, exercice: EXE, coutTotal: 700_000, motif: 'Périmètre réduit' }))
+    expect(await montants(m, I21)).toMatchObject({ report: 0, buildExercice: 700_000, dureeEffective: 3 })
+  })
+
+  it('refus : hausse, aucun changement, motif vide ou trop court, coût nul, sous la part antérieure', async () => {
+    const m = await monter()
+    const a = acterReduction(deps(m))
+    expect(await a({ id: I21, exercice: EXE, coutTotal: 1_100_000, motif: 'Hausse' })).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'coutTotal', detail: 'hausse_interdite' } })
+    expect(await a({ id: I21, exercice: EXE, coutTotal: 1_000_000, motif: 'Rien' })).toMatchObject({ ok: false, erreur: { detail: 'aucun_changement' } })
+    expect(await a({ id: I21, exercice: EXE, coutTotal: 800_000, motif: '' })).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'motif', detail: 'motif_requis' } })
+    expect(await a({ id: I21, exercice: EXE, coutTotal: 800_000, motif: '  ab ' })).toMatchObject({ ok: false, erreur: { detail: 'motif_requis' } })
+    expect(await a({ id: I21, exercice: EXE, coutTotal: 0, motif: 'Zéro' })).toMatchObject({ ok: false, erreur: { detail: 'cout_nul' } })
+    await m.poser(i21({ id: 'INI-022', sousEnveloppes: sous(800_000), demarrage: '2026-T3' }))
+    expect(await a({ id: 'INI-022' as IniId, exercice: EXE, coutTotal: 300_000, motif: 'Trop bas' })).toMatchObject({ ok: false, erreur: { detail: 'inferieur_a_la_part_anterieure' } })
+    expect((await lue(m, 'INI-021')).coutTotalAlloue).toBeNull()
+  })
+
+  it('part antérieure figée : 800 depuis 2026-T3 réduit à 600 → antérieur 400, build 200, report 0', async () => {
+    const m = await monter(['architecte'], 'a.durand', i21({ sousEnveloppes: sous(800_000), demarrage: '2026-T3' }))
+    ok(await acterReduction(deps(m))({ id: I21, exercice: EXE, coutTotal: 600_000, motif: 'Coupe franche' }))
+    expect(await montants(m, I21)).toMatchObject({ partAnterieure: 400_000, buildExercice: 200_000, report: 0 })
+    expect((await lue(m, 'INI-021')).etalement).toBeNull()
+  })
+
+  it('exercice clos, rôles porteur et lecteur : refusés', async () => {
+    const m = await monter()
+    await m.poser(objets.exercice({ statut: 'clos' }))
+    expect(await acterReduction(deps(m))({ id: I21, exercice: EXE, coutTotal: 800_000, motif: 'Clos' })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    const l = await monter(['lecteur'], 'l.petit')
+    expect(await acterReduction(deps(l))({ id: I21, exercice: EXE, coutTotal: 800_000, motif: 'Lecteur' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+  })
+})
+
+describe('étalement et changement de calendrier (RG-ETA-05, RG-ETA-06)', () => {
+  it('définirDemarrage : durée changée annule l’étalement ; démarrage valide le conserve, invalide l’annule', async () => {
+    const m = await monter()
+    ok(await definirEtalement(deps(m))({ id: 'INI-009' as IniId, exercice: EXE, build: 500_000 }))
+    ok(await definirDemarrage(deps(m))({ id: 'INI-009' as IniId, demarrage: '2027-T2' }))
+    expect((await lue(m, 'INI-009')).etalement).toEqual({ exercice: EXE, build: 500_000 })
+    ok(await definirDemarrage(deps(m))({ id: 'INI-009' as IniId, demarrage: '2027-T4' }))
+    expect((await lue(m, 'INI-009')).etalement).toBeNull()
+    ok(await definirEtalement(deps(m))({ id: 'INI-009' as IniId, exercice: EXE, build: 100_000 }))
+    ok(await definirDemarrage(deps(m))({ id: 'INI-009' as IniId, demarrage: '2027-T4', dureeTrimestres: 6 }))
+    expect((await lue(m, 'INI-009')).etalement).toBeNull()
+  })
+
+  it('une durée inchangée garde l’étalement', async () => {
+    const m = await monter()
+    ok(await definirEtalement(deps(m))({ id: 'INI-009' as IniId, exercice: EXE, build: 500_000 }))
+    ok(await definirDemarrage(deps(m))({ id: 'INI-009' as IniId, demarrage: '2027-T1', dureeTrimestres: 4 }))
+    expect((await lue(m, 'INI-009')).etalement).not.toBeNull()
+  })
+
+  it('arbitrerInitiatives (démarrage en lot) applique la même règle', async () => {
+    const m = await monter()
+    ok(await definirEtalement(deps(m))({ id: 'INI-009' as IniId, exercice: EXE, build: 500_000 }))
+    const r = ok(await arbitrerInitiatives(deps(m))({ exercice: EXE, initiatives: ['INI-009' as IniId], demarrage: '2027-T4' }))
+    expect(r.appliquees).toEqual(['INI-009'])
+    expect((await lue(m, 'INI-009')).etalement).toBeNull()
+  })
+})
+
+describe('previsualiserArbitrage', () => {
+  it('avant / après arrondis, refus rendu, tout rôle', async () => {
+    const m = await monter(['lecteur'], 'l.petit')
+    const a = ok(await previsualiserArbitrage(deps(m))({ id: 'INI-009' as IniId, exercice: EXE, build: 584_000 }))
+    expect(a.refus).toBeNull()
+    expect(a.apres).toMatchObject({ report: 146_000, dureeEffective: 5, etalee: true })
+    expect(Number.isInteger(a.apres.buildExercice)).toBe(true)
+    expect(ok(await previsualiserArbitrage(deps(m))({ id: I21, exercice: EXE, coutTotal: 1_100_000 })).refus).toBe('hausse_interdite')
+    expect(ok(await previsualiserArbitrage(deps(m))({ id: I21, exercice: EXE, coutTotal: 800_000 })).apres).toMatchObject({ report: 50_000, buildExercice: 750_000 })
+  })
+
+  it('erreurs : extension inactive, initiative ou exercice inconnu, entrée invalide', async () => {
+    const m = await monter()
+    expect(await previsualiserArbitrage(m.deps)({ id: I21, exercice: EXE, coutTotal: 1 })).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
+    expect(await previsualiserArbitrage(deps(m))({ id: 'INI-099' as IniId, exercice: EXE })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    expect(await previsualiserArbitrage(deps(m))({ id: I21, exercice: 'EXE-2099' as ExerciceId })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    expect((await previsualiserArbitrage(deps(m))({ id: I21, exercice: EXE, coutTotal: 'x' as never })).ok).toBe(false)
+  })
+})
+
+describe('definirAnnotationArbitrage', () => {
+  it('écrit, remplace, efface ; trop longue refusée', async () => {
+    const m = await monter()
+    const d = definirAnnotationArbitrage(deps(m))
+    ok(await d({ id: I21, annotation: '  À revoir en comité  ' }))
+    expect((await lue(m, 'INI-021')).annotationArbitrage).toBe('À revoir en comité')
+    ok(await d({ id: I21, annotation: 'Autre' }))
+    expect((await lue(m, 'INI-021')).annotationArbitrage).toBe('Autre')
+    expect(await d({ id: I21, annotation: 'x'.repeat(501) })).toMatchObject({ ok: false, erreur: { chemin: 'annotation' } })
+    ok(await d({ id: I21, annotation: '   ' }))
+    expect((await lue(m, 'INI-021')).annotationArbitrage).toBeNull()
+    ok(await d({ id: I21, annotation: 'Encore' }))
+    ok(await d({ id: I21, annotation: null }))
+    expect((await lue(m, 'INI-021')).annotationArbitrage).toBeNull()
+  })
+
+  it('rôles : architecte, décideur ; porteur de l’initiative seulement ; lecteur refusé', async () => {
+    const dec = await monter(['decideur'], 'd.martin')
+    expect((await definirAnnotationArbitrage(deps(dec))({ id: I21, annotation: 'Décideur' })).ok).toBe(true)
+    const p = await monter(['porteur'], 'p.leroy', i21({ porteur: 'p.leroy' }), i09({ porteur: 'autre' }))
+    expect((await definirAnnotationArbitrage(deps(p))({ id: I21, annotation: 'Mienne' })).ok).toBe(true)
+    expect(await definirAnnotationArbitrage(deps(p))({ id: 'INI-009' as IniId, annotation: 'Pas la mienne' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    const l = await monter(['lecteur'], 'l.petit')
+    expect(await definirAnnotationArbitrage(deps(l))({ id: I21, annotation: 'Lecteur' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+  })
+
+  it('extension Budget inactive : refusée, rien d’écrit', async () => {
+    const m = await monter()
+    expect(await definirAnnotationArbitrage(m.deps)({ id: I21, annotation: 'x' })).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
+    expect((await lue(m, 'INI-021')).annotationArbitrage).toBeNull()
+  })
+})
+
+describe('lireFicheArbitrage', () => {
+  it('fiche d’INI-009 étalée : situation, plafond, report, durée, lots, options, droits de l’architecte', async () => {
+    const m = await monter()
+    ok(await definirEtalement(deps(m))({ id: 'INI-009' as IniId, exercice: EXE, build: 584_000 }))
+    const f = ok(await lireFicheArbitrage(deps(m))({ id: 'INI-009' as IniId, exercice: EXE }))
+    expect(f.arbitrage).toMatchObject({ etalee: true, dureeEffective: 5, report: 146_000, plafondBuildExercice: 730_000, buildExercice: 584_000, buildNominalExercice: 730_000, annotation: null, reliquat: false, retenue: true })
+    expect(f.budget.montants.coutTotalAlloue).toBe(730_000)
+    expect(f.options.durees).toContain(6)
+    expect(f.options.demarrages).toHaveLength(8)
+    expect(f.droits).toEqual({ priorite: true, planification: true, statut: true, etalement: true, reduction: true, annotation: true, chiffrage: true })
+  })
+
+  it('lecteur : tous les droits faux ; décideur : étaler et réduire, pas de priorité ; porteur d’une autre initiative : pas d’annotation', async () => {
+    const l = ok(await lireFicheArbitrage(deps(await monter(['lecteur'], 'l.petit')))({ id: I21, exercice: EXE }))
+    expect(Object.values(l.droits).every((d) => d === false)).toBe(true)
+    const d = ok(await lireFicheArbitrage(deps(await monter(['decideur'], 'd.martin')))({ id: I21, exercice: EXE }))
+    expect(d.droits).toMatchObject({ priorite: false, etalement: true, reduction: true, annotation: true })
+    const p = ok(await lireFicheArbitrage(deps(await monter(['porteur'], 'p.leroy', i21({ porteur: 'autre' }))))({ id: I21, exercice: EXE }))
+    expect(p.droits).toMatchObject({ annotation: false, etalement: false, reduction: false })
+  })
+
+  it('reliquat engagé : priorité et planification fermées, étaler ouvert ; exercice clos : tout fermé', async () => {
+    const m = await monter(['architecte'], 'a.durand', i21({ statutBudget: 'engagee', demarrage: '2026-T3', sousEnveloppes: sous(800_000) }))
+    const f = ok(await lireFicheArbitrage(deps(m))({ id: I21, exercice: EXE }))
+    expect(f.arbitrage.reliquat).toBe(true)
+    expect(f.droits).toMatchObject({ priorite: false, planification: false, etalement: true, reduction: true })
+    await m.poser(objets.exercice({ statut: 'clos' }))
+    expect(Object.values(ok(await lireFicheArbitrage(deps(m))({ id: I21, exercice: EXE })).droits).every((x) => x === false)).toBe(true)
+  })
+
+  it('annotation et lots dans la fiche ; alertes de la grille (P1 non qualifiée) ; erreurs', async () => {
+    const m = await monter(['architecte'], 'a.durand', i21({ priorite: 'p1', statutBudget: 'entrant_roadmap', annotationArbitrage: 'Note', compteurLots: 1, lots: [{ id: 'INI-021-L1', titre: 'Socle', statut: 'en_cours', dureeTrimestres: 2 }] }))
+    const f = ok(await lireFicheArbitrage(deps(m))({ id: I21, exercice: EXE }))
+    expect(f.arbitrage.annotation).toBe('Note')
+    expect(f.arbitrage.alertes).toEqual(['p1_non_qualifiee'])
+    expect(f.lots).toEqual([{ id: 'INI-021-L1', titre: 'Socle', statut: 'en_cours', dureeTrimestres: 2 }])
+    expect(await lireFicheArbitrage(m.deps)({ id: I21, exercice: EXE })).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
+    expect(await lireFicheArbitrage(deps(m))({ id: 'INI-099' as IniId, exercice: EXE })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    expect(await lireFicheArbitrage(deps(m))({ id: I21, exercice: 'EXE-2099' as ExerciceId })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+  })
+
+  it('montants à zéro : initiative non chiffrée, plafond nul, étaler fermé', async () => {
+    const m = await monter(['architecte'], 'a.durand', i21({ sousEnveloppes: [], statutBudget: null }))
+    const f = ok(await lireFicheArbitrage(deps(m))({ id: I21, exercice: EXE }))
+    expect(f.arbitrage.plafondBuildExercice).toBe(0)
+    expect(f.droits.etalement).toBe(false)
+    expect(f.droits.reduction).toBe(false)
+  })
+})

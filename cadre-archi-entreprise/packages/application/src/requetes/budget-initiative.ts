@@ -37,6 +37,7 @@ export const sortieMontants = (m: MontantsInitiative, avecEtp: boolean): Montant
   partAnterieure: r(m.partAnterieure),
   buildExercice: r(m.buildExercice),
   buildNominalExercice: r(m.buildNominalExercice),
+  plafondBuildExercice: r(m.plafondBuildExercice),
   report: r(m.report),
   runExercice: r(m.runExercice),
   totalExercice: r(m.totalExercice),
@@ -151,10 +152,18 @@ const complementsInitiative = (initiative: Initiative, exercice: Exercice, m: Mo
 
 export type EntreeLireMontantsInitiative = { id: IniId; exercice: ExerciceId }
 
+export type LectureMontantsInitiative = { readonly montants: MontantsInitiativeSortie; readonly empreinte: string; readonly complements: ComplementsInitiative }
+
+/** La lecture d'une initiative déjà chargée (montants arrondis, empreinte, compléments) : une seule fonction pour l'onglet Budget et la fiche d'arbitrage (F07 V7-2). */
+export const lectureMontants = (deps: DepsRequete, initiative: Initiative, exercice: Exercice, utilisateur: Utilisateur): LectureMontantsInitiative => {
+  const m = montantsInitiative(initiative, contexteMontants(exercice, initiative.portefeuille))
+  return { montants: sortieMontants(m, capaciteActive(deps)), empreinte: empreinteObjet(initiative), complements: complementsInitiative(initiative, exercice, m, utilisateur, capaciteActive(deps)) }
+}
+
 /** Situation chiffrée d'une initiative sur un exercice : demandé, alloué, antérieure, exercice, report, run, phasage, charge interne et transverse. */
 export const lireMontantsInitiative =
   (deps: DepsRequete) =>
-  async (entree: EntreeLireMontantsInitiative): Promise<Result<{ readonly montants: MontantsInitiativeSortie; readonly empreinte: string; readonly complements: ComplementsInitiative }, ErreurCommande>> => {
+  async (entree: EntreeLireMontantsInitiative): Promise<Result<LectureMontantsInitiative, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireMontantsInitiative', entree.id)
     if (!acces.ok) return acces
     const active = exigerBudget(deps)
@@ -163,8 +172,7 @@ export const lireMontantsInitiative =
     if (!exercice.ok) return exercice
     const initiative = await deps.index.lire(entree.id)
     if (initiative?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
-    const m = montantsInitiative(initiative, contexteMontants(exercice.valeur, initiative.portefeuille))
-    return ok({ montants: sortieMontants(m, capaciteActive(deps)), empreinte: empreinteObjet(initiative), complements: complementsInitiative(initiative, exercice.valeur, m, acces.valeur, capaciteActive(deps)) })
+    return ok(lectureMontants(deps, initiative, exercice.valeur, acces.valeur))
   }
 
 export type EntreeListerMontantsExercice = { exercice: ExerciceId; portefeuille?: CodeParametre | undefined }

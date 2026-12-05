@@ -153,8 +153,8 @@ describe('initiative et clés budget', () => {
     expect(SousEnveloppe.parse({ montant: 10 })).toEqual({ libelle: null, montant: 10, nature: 'capex', source: 'interne' })
   })
 
-  it('les sept clés sont exactement celles du schéma', () => {
-    expect([...CLES_BUDGET_INITIATIVE].sort()).toEqual(['coutTotalAlloue', 'demarrage', 'etalement', 'run', 'sousEnveloppes', 'statutBudget', 'transversesPct'])
+  it('les huit clés sont exactement celles du schéma', () => {
+    expect([...CLES_BUDGET_INITIATIVE].sort()).toEqual(['annotationArbitrage', 'coutTotalAlloue', 'demarrage', 'etalement', 'run', 'sousEnveloppes', 'statutBudget', 'transversesPct'])
     const cles = Object.keys(Initiative.shape)
     for (const c of CLES_BUDGET_INITIATIVE) expect(cles).toContain(c)
   })
@@ -197,5 +197,15 @@ describe('sansBudgetVide', () => {
   it('ne retire rien d’un exercice : ses valeurs nulles restent écrites', () => {
     const e = Exercice.parse(sans(EXERCICE, 'enveloppe'))
     expect(sansBudgetVide(e)).toEqual(e)
+  })
+})
+
+describe('annotation d’arbitrage (UX-E04-F07)', () => {
+  it('bornée à 500 caractères, nulle par défaut, vide refusée', async () => {
+    const { AnnotationArbitrage } = await import('../src/index.ts')
+    expect(AnnotationArbitrage.safeParse('x'.repeat(500)).success).toBe(true)
+    expect(AnnotationArbitrage.safeParse('x'.repeat(501)).success).toBe(false)
+    expect(AnnotationArbitrage.safeParse('   ').success).toBe(false)
+    expect(AnnotationArbitrage.parse('  note  ')).toBe('note')
   })
 })
