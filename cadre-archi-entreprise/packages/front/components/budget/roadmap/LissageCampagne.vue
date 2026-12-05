@@ -155,7 +155,7 @@ const motif = (r: RefusArbitrageApi): string => traduire({ data: { erreur: { cod
       <template #pied>
         <button
           type="button"
-          class="btn"
+          class="bouton"
           @click="abandonner"
         >
           {{ proposition ? t('budget.roadmap.lissage.abandonner') : t('socle.recherche.fermer') }}
@@ -163,7 +163,7 @@ const motif = (r: RefusArbitrageApi): string => traduire({ data: { erreur: { cod
         <button
           v-if="proposition && proposition.proposition.decalages.length > 0"
           type="button"
-          class="btn primaire"
+          class="bouton principal"
           :disabled="envoi"
           data-testid="appliquer-lissage"
           @click="appliquer"
