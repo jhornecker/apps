@@ -2,9 +2,12 @@ import { z } from 'zod'
 import { CodeParametre } from './codes.ts'
 import { ExerciceId, IniId } from './id.ts'
 import { MontantEuros, MontantSigne, Pourcentage, StatutBudget, Tj } from './budget.ts'
-import { CapaciteTrimestreCampagne } from './budget-campagne.ts'
-import { Trimestre } from './consolidation.ts'
-import { Priorite } from './priorisation.ts'
+import { tjDuPortefeuille } from './budget-exercice.ts'
+import { CapaciteTrimestreCampagne, estDatee, estRetenue, type LigneCampagne, type LigneEnveloppeCampagne, type SyntheseCampagne } from './budget-campagne.ts'
+import { indexDe, trimestreDe, Trimestre } from './consolidation.ts'
+import type { Exercice } from './objets/exercice.ts'
+import { comparerIds } from './ordre-ids.ts'
+import { etatsPlafond, Priorite, type InitiativeClassable, type ParametragePlafond } from './priorisation.ts'
 import { DureeTrimestres } from './temps.ts'
 
 // Grille d'arbitrage de la campagne (UX-E04-F05) : critères, lignes, blocs, alertes, RG-ARB-01 à 14.
@@ -142,3 +145,258 @@ export const GrilleArbitrage = z.strictObject({
   droits: z.strictObject({ arbitrer: z.boolean(), statuer: z.boolean() }),
 })
 export type GrilleArbitrage = z.infer<typeof GrilleArbitrage>
+
+// --- Règles de la grille (RG-ARB-01 à 14) ---
+
+const somme = (valeurs: readonly number[]): number => valeurs.reduce((a, b) => a + b, 0)
+const EPSILON = 1e-6
+
+/** Durées proposées dans la liste de la colonne Durée (prototype), en trimestres. */
+export const DUREES_PROPOSEES: readonly number[] = [1, 2, 3, 4, 5, 6, 8]
+
+/** Les huit trimestres depuis le premier de l'exercice : les démarrages proposés. */
+export const demarragesProposes = (trimestres: readonly Trimestre[]): Trimestre[] => {
+  const premier = trimestres[0]
+  return premier === undefined ? [] : Array.from({ length: 8 }, (_, k) => trimestreDe(indexDe(premier) + k))
+}
+
+const estReliquat = (l: LigneCampagne): boolean => l.montants.reliquatEngage
+const estNonRetenue = (l: LigneCampagne): boolean => !estRetenue(l.montants)
+const estATraiter = (l: LigneCampagne): boolean => estRetenue(l.montants) && !estReliquat(l)
+
+/** RG-ARB-01 : périmètre de la grille, les initiatives de la campagne (les non retenues y figurent). */
+export const lignesDeLaGrille = (lignes: readonly LigneCampagne[]): LigneCampagne[] => lignes.filter((l) => l.montants.dansLaCampagne)
+
+/** RG-ARB-02 : rang d'affichage de la priorité ; une non retenue vaut 3, quelle que soit sa priorité. */
+export const rangPriorite = (l: Pick<LigneCampagne, 'priorite' | 'montants'>): number => (estRetenue(l.montants) ? ['p1', 'p2', 'p3'].indexOf(l.priorite) : 3)
+
+const debutDe = (l: LigneCampagne): number | null => (l.montants.debutEffectif === null ? null : indexDe(l.montants.debutEffectif))
+/** Croissant, le nul en dernier. */
+const nulEnDernier = (a: number | null, b: number | null): number => (a === b ? 0 : a === null ? 1 : b === null ? -1 : a - b)
+const texte = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0)
+
+/** Priorité, puis (deux P1 d'un même portefeuille) rang croissant, le nul en dernier. */
+const comparerPriorite = (a: LigneCampagne, b: LigneCampagne): number => {
+  const d = rangPriorite(a) - rangPriorite(b)
+  if (d !== 0) return d
+  return a.priorite === 'p1' && b.priorite === 'p1' && a.portefeuille === b.portefeuille && estRetenue(a.montants) ? nulEnDernier(a.rang, b.rang) : 0
+}
+const dateeAvant = (a: LigneCampagne, b: LigneCampagne): number => Number(!estDatee(a.montants)) - Number(!estDatee(b.montants))
+/** Reliquats d'abord, non retenues en dernier. */
+const groupe = (l: LigneCampagne): number => (estNonRetenue(l) ? 2 : estReliquat(l) ? 0 : 1)
+
+/**
+ * RG-ARB-03 : ordre de la grille. **Construction** : reliquats, puis datées par début croissant, puis non datées par priorité puis début ;
+ * **arbitrage** : reliquats, puis priorité, puis datées avant non datées, puis début. Dans les deux : non retenues en dernier, ID en dernier départage.
+ */
+export const ordonner = (lignes: readonly LigneCampagne[], ordre: OrdreGrille): LigneCampagne[] =>
+  lignes.toSorted((a, b) => {
+    const g = groupe(a) - groupe(b)
+    if (g !== 0) return g
+    if (groupe(a) === 0) return nulEnDernier(debutDe(a), debutDe(b)) || comparerIds(a.initiative, b.initiative)
+    const dates = dateeAvant(a, b)
+    const debut = nulEnDernier(debutDe(a), debutDe(b))
+    if (ordre === 'arbitrage') return comparerPriorite(a, b) || dates || debut || comparerIds(a.initiative, b.initiative)
+    if (dates !== 0) return dates
+    return (estDatee(a.montants) ? 0 : comparerPriorite(a, b)) || debut || comparerIds(a.initiative, b.initiative)
+  })
+
+const valeurDeColonne = (l: LigneCampagne, colonne: ColonneTriGrille): number | string | null => {
+  const m = l.montants
+  switch (colonne) {
+    case 'initiative': return Number(/(\d+)$/.exec(l.initiative)?.[1] ?? 0)
+    case 'titre': return l.titre.toLocaleLowerCase('fr')
+    case 'portefeuille': return l.portefeuille
+    case 'priorite': return rangPriorite(l)
+    case 'demarrage': return debutDe(l)
+    case 'duree': return m.dureeEffective
+    case 'build': return m.buildExercice
+    case 'total': return m.totalExercice
+    case 'coutTotal': return m.coutTotalAlloue
+    case 'report': return m.report
+  }
+}
+
+/**
+ * RG-ARB-04 : tri de colonne (remplace RG-ARB-03). Les valeurs nulles (démarrage, portefeuille) sont en dernier dans les deux sens ; départage par ID ;
+ * les reliquats se mêlent aux autres lignes, les non retenues restent en dernier.
+ */
+export const trierParColonne = (lignes: readonly LigneCampagne[], tri: TriGrille): LigneCampagne[] =>
+  lignes.toSorted((a, b) => {
+    const ga = estNonRetenue(a) ? 1 : 0
+    const gb = estNonRetenue(b) ? 1 : 0
+    if (ga !== gb) return ga - gb
+    const x = valeurDeColonne(a, tri.colonne)
+    const y = valeurDeColonne(b, tri.colonne)
+    let d = 0
+    if (x === null || y === null) d = x === y ? 0 : x === null ? 1 : -1
+    else d = (typeof x === 'string' && typeof y === 'string' ? texte(x, y) : Number(x) - Number(y)) * (tri.sens === 'asc' ? 1 : -1)
+    return d || comparerIds(a.initiative, b.initiative)
+  })
+
+/**
+ * RG-ARB-05 : filtres (cumulés). `p1`, `p2`, `p3` gardent les retenues de cette priorité, `non_retenue` les non retenues ; `datees` : datée ou reliquat ;
+ * `a_placer` : non datée, retenue, hors reliquat.
+ */
+export const filtrer = (lignes: readonly LigneCampagne[], c: Pick<CriteresGrille, 'portefeuille' | 'priorites' | 'planification'>): LigneCampagne[] =>
+  lignes.filter((l) => {
+    if (c.portefeuille !== null && l.portefeuille !== c.portefeuille) return false
+    if (c.priorites.length > 0 && !(estNonRetenue(l) ? c.priorites.includes('non_retenue') : c.priorites.includes(l.priorite))) return false
+    if (c.planification === 'datees' && !(estDatee(l.montants) || estReliquat(l))) return false
+    if (c.planification === 'a_placer' && !(!estDatee(l.montants) && estATraiter(l))) return false
+    return true
+  })
+
+export type LigneCumulee = { readonly ligne: LigneCampagne; readonly cumul: number | null }
+
+/** RG-ARB-06 : cumul, dans l'ordre et après filtres, du total de l'exercice des retenues hors reliquats ; nul pour un reliquat ou une non retenue. */
+export const cumuler = (lignes: readonly LigneCampagne[]): LigneCumulee[] => {
+  let cumul = 0
+  return lignes.map((ligne) => {
+    if (!estATraiter(ligne)) return { ligne, cumul: null }
+    cumul += ligne.montants.totalExercice
+    return { ligne, cumul }
+  })
+}
+
+type ReferenceBloc = { readonly nature: NatureReference; readonly montant: number | null }
+
+/**
+ * RG-ARB-07 : référence du bloc. Classique sans filtre de portefeuille : le disponible de l'exercice. Sinon (bloc de portefeuille, ou classique
+ * filtré) : l'enveloppe du portefeuille, ou la réserve non affectée sans enveloppe (V5-3 : le cumul est brut, run compris).
+ */
+export const referenceDuBloc = (synthese: Pick<SyntheseCampagne, 'disponible' | 'reserve' | 'portefeuilles'>, affichage: AffichageGrille, portefeuille: string | null): ReferenceBloc => {
+  if (affichage === 'classique' && portefeuille === null) return { nature: 'disponible', montant: synthese.disponible }
+  const l = synthese.portefeuilles.find((x) => x.portefeuille === portefeuille)
+  if (l !== undefined && l.enveloppe !== null) return { nature: 'enveloppe', montant: l.enveloppe }
+  return { nature: 'reserve', montant: synthese.reserve }
+}
+
+/** RG-ARB-08 : la première ligne dont le cumul dépasse strictement la référence ; nulle si aucune. Une seule par bloc. */
+export const flottaison = (lignes: readonly LigneCumulee[], reference: number | null): Flottaison | null => {
+  if (reference === null) return null
+  const x = lignes.find((l) => l.cumul !== null && l.cumul - reference > EPSILON)
+  return x === undefined || x.cumul === null ? null : { avant: x.ligne.initiative, cumul: x.cumul, provisoire: !estDatee(x.ligne.montants) }
+}
+
+/** RG-ARB-14 : charge de l'exercice d'un portefeuille (reliquats compris) : interne, externe, accompagnement, run, convertis en j/h au TJ du portefeuille. */
+export const chargePortefeuille = (lignes: readonly LigneCampagne[], exercice: Pick<Exercice, 'portefeuilles' | 'tjInterne'>, code: string): ChargePortefeuille => {
+  const retenues = lignes.filter((l) => l.portefeuille === code && estRetenue(l.montants))
+  const tj = tjDuPortefeuille(exercice, code)
+  const interneEuros = somme(retenues.map((l) => l.montants.compositionExercice.interne))
+  const accompagnementEuros = somme(retenues.map((l) => l.montants.compositionExercice.accompagnement))
+  return {
+    interneEuros, interneJh: interneEuros / tj, externeEuros: somme(retenues.map((l) => l.montants.compositionExercice.externe)),
+    accompagnementEuros, accompagnementJh: accompagnementEuros / tj, run: somme(retenues.map((l) => l.montants.runExercice)), tj,
+  }
+}
+
+/** RG-ARB-14 : les deux lignes d'en-tête d'un portefeuille. Calculé sur toutes les lignes du portefeuille, jamais sur le filtre ; nul si le portefeuille n'est pas dans la synthèse. */
+export const entetePortefeuille = (lignes: readonly LigneCampagne[], synthese: Pick<SyntheseCampagne, 'portefeuilles'>, exercice: Pick<Exercice, 'portefeuilles' | 'tjInterne'>, code: string): EntetePortefeuille | null => {
+  const l: LigneEnveloppeCampagne | undefined = synthese.portefeuilles.find((x) => x.portefeuille === code)
+  if (l === undefined) return null
+  return {
+    portefeuille: code, enveloppe: l.enveloppe, surReserve: l.surReserve, reference: l.reference, total: l.total, ecart: l.ecart, report: l.report, provisoire: l.provisoire,
+    charge: chargePortefeuille(lignes, exercice, code), capacite: l.capacite,
+  }
+}
+
+export type BlocCalcule = {
+  readonly portefeuille: string | null
+  readonly reference: ReferenceBloc
+  readonly entete: EntetePortefeuille | null
+  readonly lignes: readonly LigneCumulee[]
+  readonly flottaison: Flottaison | null
+}
+
+/**
+ * RG-ARB-09 : blocs de la grille. Classique : un bloc. Par portefeuille : un bloc par portefeuille de l'exercice ayant au moins une ligne après filtres, dans
+ * l'ordre de l'exercice, puis un bloc `null` pour les initiatives sans portefeuille. Chaque bloc : ordre (RG-ARB-03 ou 04), cumul, référence, flottaison.
+ */
+export const blocs = (lignes: readonly LigneCampagne[], criteres: CriteresGrille, synthese: SyntheseCampagne, exercice: Pick<Exercice, 'portefeuilles' | 'tjInterne'>): BlocCalcule[] => {
+  const base = lignesDeLaGrille(lignes)
+  const ordonnees = (ls: readonly LigneCampagne[]): LigneCampagne[] => (criteres.tri === null ? ordonner(ls, criteres.ordre) : trierParColonne(ls, criteres.tri))
+  const filtrees = filtrer(base, criteres)
+  const construire = (portefeuille: string | null, ls: readonly LigneCampagne[], affichage: AffichageGrille, filtre: string | null): BlocCalcule => {
+    const cumulees = cumuler(ordonnees(ls))
+    const reference = referenceDuBloc(synthese, affichage, filtre)
+    return {
+      portefeuille, reference, lignes: cumulees, flottaison: flottaison(cumulees, reference.montant),
+      entete: affichage === 'portefeuille' && portefeuille !== null ? entetePortefeuille(base, synthese, exercice, portefeuille) : null,
+    }
+  }
+  if (criteres.affichage === 'classique') return [construire(null, filtrees, 'classique', criteres.portefeuille)]
+  const codes = synthese.portefeuilles.map((x) => x.portefeuille).filter((c): c is string => c !== null)
+  for (const l of filtrees) if (l.portefeuille !== null && !codes.includes(l.portefeuille)) codes.push(l.portefeuille)
+  const sortie = codes.map((c) => ({ c, ls: filtrees.filter((l) => l.portefeuille === c) })).filter((x) => x.ls.length > 0).map((x) => construire(x.c, x.ls, 'portefeuille', x.c))
+  const sans = filtrees.filter((l) => l.portefeuille === null)
+  if (sans.length > 0) sortie.push(construire(null, sans, 'portefeuille', null))
+  return sortie
+}
+
+/** RG-ARB-10 : P1 non qualifiée, une P1 retenue (hors reliquat) restée « entrant roadmap ». */
+export const alerteP1NonQualifiee = (l: LigneCampagne): boolean => l.priorite === 'p1' && l.montants.statutBudget === 'entrant_roadmap' && estATraiter(l)
+
+/** RG-ARB-11 : datée sans être P1. */
+export const alerteDateeSansP1 = (l: LigneCampagne): boolean => estDatee(l.montants) && l.priorite !== 'p1' && estATraiter(l)
+
+/** Ce que la règle de dépendance lit d'une initiative cible : datée ou non, reliquat, trimestre de fin. */
+export type CibleDependanceCampagne = { readonly datee: boolean; readonly reliquat: boolean; readonly fin: Trimestre | null }
+
+/** Cible issue d'une ligne de la campagne : sa fin effective (phasage compris). */
+export const cibleDeLigne = (l: LigneCampagne): CibleDependanceCampagne => ({ datee: estDatee(l.montants), reliquat: estReliquat(l), fin: l.montants.finEffective })
+
+/** Cible hors campagne : datée par son démarrage, fin = démarrage + durée − 1 (durée de référence : un trimestre si nulle). */
+export const cibleHorsCampagne = (i: { readonly demarrage: Trimestre | null; readonly dureeTrimestres: number | null }): CibleDependanceCampagne => ({
+  datee: i.demarrage !== null, reliquat: false, fin: i.demarrage === null ? null : trimestreDe(indexDe(i.demarrage) + (i.dureeTrimestres ?? 1) - 1),
+})
+
+/**
+ * RG-ARB-12 : dépendances non tenues sur les dates de la campagne. Vide si l'initiative n'est pas datée (ou pas retenue hors reliquat). Une dépendance est non
+ * tenue si sa cible est inconnue, non datée (hors reliquat), sans fin, ou si l'initiative démarre avant (ou pendant) le dernier trimestre de la cible.
+ */
+export const dependancesCampagneNonTenues = (l: LigneCampagne, cibles: ReadonlyMap<string, CibleDependanceCampagne>): IniId[] => {
+  const debut = debutDe(l)
+  if (!estDatee(l.montants) || debut === null || !estATraiter(l)) return []
+  const nonTenues = [...new Set(l.dependances)].filter((x) => {
+    const c = cibles.get(x)
+    if (c === undefined || (!c.datee && !c.reliquat) || c.fin === null) return true
+    return debut <= indexDe(c.fin)
+  })
+  return nonTenues.flatMap((x) => { const id = IniId.safeParse(x); return id.success ? [id.data] : [] }).sort(comparerIds)
+}
+
+/** Alertes de la ligne, dans un ordre fixe. */
+export const alertesDeLigne = (l: LigneCampagne, nonTenues: readonly IniId[]): AlerteLigne[] => {
+  const a: AlerteLigne[] = []
+  if (alerteP1NonQualifiee(l)) a.push('p1_non_qualifiee')
+  if (alerteDateeSansP1(l)) a.push('datee_sans_p1')
+  if (nonTenues.length > 0) a.push('dependance_non_tenue')
+  if (estNonRetenue(l) && l.lotsActifs > 0) a.push('lots_sur_non_retenue')
+  return a
+}
+
+const classable = (l: LigneCampagne): InitiativeClassable => ({ id: l.initiative, portefeuille: l.portefeuille, statut: l.statut, priorite: l.priorite, rang: l.rang })
+
+/**
+ * RG-ARB-13 : alertes du bandeau d'outils, sur **toutes** les lignes de la campagne (jamais sur le filtre). `p1` : P1 retenues hors reliquats ; `plafonds` :
+ * portefeuilles dont le plafond de P1 (L4-E05) est dépassé ; `aPlacerPriorisees` : non datées P1 ou P2.
+ */
+export const alertesGrille = (lignes: readonly LigneCampagne[], plafond: ParametragePlafond, cibles: ReadonlyMap<string, CibleDependanceCampagne>): AlertesGrille => {
+  const base = lignesDeLaGrille(lignes)
+  const ids = (ls: readonly LigneCampagne[]): IniId[] => ls.map((l) => l.initiative).sort(comparerIds)
+  const aTraiter = base.filter(estATraiter)
+  return {
+    p1: aTraiter.filter((l) => l.priorite === 'p1').length,
+    plafonds: etatsPlafond(base.filter((l) => estRetenue(l.montants)).map(classable), plafond).filter((e) => e.depasse).map((e) => ({ portefeuille: e.portefeuille, p1: e.nombre, plafond: e.plafond })),
+    p1NonQualifiees: ids(base.filter(alerteP1NonQualifiee)),
+    dateesSansP1: ids(base.filter(alerteDateeSansP1)),
+    dependancesNonTenues: ids(base.filter((l) => dependancesCampagneNonTenues(l, cibles).length > 0)),
+    aPlacerPriorisees: ids(aTraiter.filter((l) => !estDatee(l.montants) && (l.priorite === 'p1' || l.priorite === 'p2'))),
+    lotsSurNonRetenue: ids(base.filter((l) => estNonRetenue(l) && l.lotsActifs > 0)),
+  }
+}
+
+/** Réduction affichée (« −200 K€ · −20 % ») : nulle sans réduction ; pourcentage entier du coût demandé. */
+export const reductionAffichee = (m: Pick<LigneCampagne['montants'], 'reduction' | 'coutTotalDemande'>): { readonly montant: number; readonly pct: number } | null =>
+  m.reduction > 0.5 && m.coutTotalDemande > 0 ? { montant: m.reduction, pct: Math.round((m.reduction / m.coutTotalDemande) * 100) } : null
