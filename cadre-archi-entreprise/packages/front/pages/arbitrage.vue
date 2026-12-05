@@ -1,0 +1,237 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import BandeauCampagne from '~/components/budget/BandeauCampagne.vue'
+import BarreCampagne from '~/components/budget/BarreCampagne.vue'
+import BarreVue from '~/components/budget/BarreVue.vue'
+import BoutonOuvrirExercice from '~/components/budget/BoutonOuvrirExercice.vue'
+import GrilleArbitrage from '~/components/budget/GrilleArbitrage.vue'
+import SelecteurExercice from '~/components/budget/SelecteurExercice.vue'
+import Chargement from '~/components/socle/Chargement.vue'
+import Erreur from '~/components/socle/Erreur.vue'
+import EtatVide from '~/components/socle/EtatVide.vue'
+import FormulaireCommande from '~/components/socle/FormulaireCommande.vue'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import Pill from '~/components/socle/Pill.vue'
+import { useBandeauCampagne } from '~/composables/useBandeauCampagne'
+import { actionPrendreSnapshot, type ListeExercicesApi, type ResumeExerciceApi } from '~/utils/budget'
+import { VUE_PAR_DEFAUT, vueLivree, type CleVue } from '~/utils/campagne'
+import { chaineDeCriteres, criteresDeRequete, requeteDeCriteres, type CriteresGrilleApi, type GrilleApi } from '~/utils/grille'
+
+/**
+ * Campagne budgétaire (UX-E04-F08, F05) : le cadre commun (barre de vue, bandeau) et la vue courante, choisie par `?vue=`. L'exercice, la vue et
+ * les critères de la grille sont dans l'URL (lien partageable). Tout chiffre vient du serveur ; après chaque écriture, la grille et le bandeau sont relus.
+ * Sans l'extension Budget, la page n'existe pas : elle renvoie au Flash.
+ */
+const { t, d } = useI18n()
+const api = useApi()
+const route = useRoute()
+const { active, charger: chargerExtensions } = useExtensions()
+const { charger: chargerParametrage, libelle } = useParametrage()
+const requete = (): Record<string, unknown> => (route.query ?? {}) as Record<string, unknown>
+
+const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
+const exercices = ref<readonly ResumeExerciceApi[]>([])
+const peutCreer = ref(false)
+const courant = ref(typeof requete()['exercice'] === 'string' ? String(requete()['exercice']) : '')
+const vue = ref<CleVue>(vueLivree(requete()['vue']))
+const criteres = ref<CriteresGrilleApi>(criteresDeRequete(requete()))
+const grille = ref<GrilleApi | undefined>(undefined)
+const prendre = ref(false)
+const information = ref('')
+const { bandeau, erreur: erreurBandeau, deplie, basculer, charger: chargerBandeau } = useBandeauCampagne(vue)
+const resume = computed(() => exercices.value.find((x) => x.id === courant.value))
+const clos = computed(() => bandeau.value?.statut === 'clos')
+const nomParDefaut = computed(() => t('budget.snapshot.nom_defaut', { date: d(new Date(), 'jourMois') }))
+
+/** URL de la page : exercice, vue et critères qui s'écartent du défaut. */
+const synchroniserUrl = (): void => {
+  void navigateTo({ path: '/arbitrage', query: { ...(courant.value === '' ? {} : { exercice: courant.value }), vue: vue.value, ...requeteDeCriteres(criteres.value) } }, { replace: true })
+}
+const chargerGrille = async (): Promise<void> => {
+  if (courant.value === '' || vue.value !== VUE_PAR_DEFAUT) return
+  try {
+    grille.value = await api.lire<GrilleApi>(`budget/exercices/${encodeURIComponent(courant.value)}/grille${chaineDeCriteres(criteres.value)}`)
+    etat.value = 'pret'
+  } catch {
+    etat.value = 'erreur'
+  }
+}
+/** Relecture après une écriture : la grille et le bandeau (le compteur de modifications, les totaux). */
+const relire = async (): Promise<void> => {
+  await Promise.all([chargerGrille(), chargerBandeau(courant.value)])
+}
+const charger = async (): Promise<void> => {
+  etat.value = 'chargement'
+  await chargerExtensions()
+  if (!active('budget')) {
+    await navigateTo('/flash')
+    return
+  }
+  await chargerParametrage()
+  try {
+    const liste = await api.lire<ListeExercicesApi>('budget/exercices')
+    exercices.value = liste.exercices
+    peutCreer.value = liste.peutCreer
+  } catch {
+    etat.value = 'erreur'
+    return
+  }
+  // Par défaut, l'exercice ouvert le plus récent (la liste est du plus récent au plus ancien).
+  if (!exercices.value.some((x) => x.id === courant.value)) courant.value = (exercices.value.find((x) => x.statut === 'ouvert') ?? exercices.value[0])?.id ?? ''
+  if (courant.value === '') {
+    etat.value = 'vide'
+    return
+  }
+  await relire()
+  if (etat.value === 'chargement') etat.value = 'pret'
+}
+onMounted(charger)
+
+const choisirVue = (v: CleVue): void => {
+  vue.value = vueLivree(v)
+  synchroniserUrl()
+}
+const changerCriteres = (c: CriteresGrilleApi): void => {
+  criteres.value = c
+  synchroniserUrl()
+  void chargerGrille()
+}
+const changerExercice = (id: string): void => {
+  courant.value = id
+  information.value = ''
+  synchroniserUrl()
+  void relire()
+}
+// Retour arrière, lien collé : l'URL redevient la source des critères.
+watch(() => route.query, () => {
+  const c = criteresDeRequete(requete())
+  if (JSON.stringify(c) !== JSON.stringify(criteres.value)) {
+    criteres.value = c
+    void chargerGrille()
+  }
+  vue.value = vueLivree(requete()['vue'])
+})
+const ouvert = async (resultat: unknown): Promise<void> => {
+  const id = (resultat as { id?: unknown } | null)?.id
+  if (typeof id === 'string') courant.value = id
+  await charger()
+  synchroniserUrl()
+}
+const snapshotPris = async (): Promise<void> => {
+  prendre.value = false
+  information.value = t('budget.snapshot.pris')
+  await relire()
+}
+</script>
+
+<template>
+  <div
+    v-if="active('budget')"
+    class="campagne"
+  >
+    <Chargement v-if="etat === 'chargement'" />
+    <Erreur
+      v-else-if="etat === 'erreur'"
+      :texte="t('budget.campagne.erreur_chargement')"
+      @reessayer="charger"
+    />
+    <EtatVide
+      v-else-if="etat === 'vide'"
+      :titre="t('budget.aucun_exercice')"
+      :texte="peutCreer ? t('budget.aucun_exercice_texte') : t('budget.aucun_exercice_demander')"
+    >
+      <template
+        v-if="peutCreer"
+        #action
+      >
+        <BoutonOuvrirExercice
+          :peut-creer="peutCreer"
+          :exercices="exercices"
+          @ouvert="ouvert"
+        />
+      </template>
+    </EtatVide>
+    <template v-else>
+      <header class="tete">
+        <h2>
+          {{ t('budget.campagne.titre') }}
+          <Pill
+            v-if="resume"
+            type="exercice"
+            :code="resume.statut"
+          />
+        </h2>
+        <p class="intro">
+          {{ clos ? t('budget.campagne.exercice_clos') : t('budget.campagne.intro') }}
+        </p>
+      </header>
+      <div
+        class="cadre"
+        data-testid="cadre-campagne"
+      >
+        <SelecteurExercice
+          :exercices="exercices"
+          :model-value="courant"
+          @update:model-value="changerExercice"
+        />
+        <BarreVue
+          :vue="vue"
+          :avec-capacite="bandeau?.synthese.capacite != null"
+          @choisir="choisirVue"
+        />
+        <BarreCampagne
+          :compteur="bandeau?.edition.modifications ?? 0"
+          :modifiable="bandeau?.edition.peutPrendre === true"
+          :clos="clos"
+          avec-snapshot
+          @prendre="prendre = true"
+        />
+        <BoutonOuvrirExercice
+          discret
+          :peut-creer="peutCreer"
+          :exercices="exercices"
+          @ouvert="ouvert"
+        />
+      </div>
+      <BandeauCampagne
+        v-if="bandeau"
+        :synthese="bandeau.synthese"
+        :deplie="deplie"
+        :libelle="libelle"
+        @basculer="basculer"
+      />
+      <MessageErreur :message="erreurBandeau" />
+      <p
+        v-if="information !== ''"
+        class="info"
+        role="status"
+        data-testid="information"
+      >
+        {{ information }}
+      </p>
+      <GrilleArbitrage
+        v-if="vue === 'grille' && grille"
+        :grille="grille"
+        :libelle="libelle"
+        @criteres="changerCriteres"
+        @modifie="relire"
+      />
+    </template>
+    <FormulaireCommande
+      v-if="prendre && resume"
+      :action="actionPrendreSnapshot(nomParDefaut)"
+      :id-objet="resume.id"
+      @fait="snapshotPris"
+      @ferme="prendre = false"
+    />
+  </div>
+</template>
+
+<style scoped>
+.campagne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.tete h2 { margin: 0; font-size: 1.45rem; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.intro { margin: 0.2rem 0 0; color: var(--texte-secondaire); max-width: 48rem; }
+.cadre { position: sticky; top: 0; z-index: 10; display: flex; align-items: flex-end; flex-wrap: wrap; gap: 0.75rem 1.25rem; padding: 0.5rem 0; background: var(--fond); }
+.info { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-conforme); }
+</style>
