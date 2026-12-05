@@ -65,3 +65,28 @@ export const initiatives2027 = (): Initiative[] =>
   })
 
 export const DEPENDANCES_2027: Readonly<Record<string, readonly string[]>> = Object.fromEntries(SOURCES.map((s) => [s.id, s.deps]))
+
+// --- Calcul de la campagne à partir de la fixture (ce que fait la requête de l'application) ---
+
+import { contexteMontants, montantsInitiative, reliquatsEngages, runNouveauParPortefeuille, syntheseExercice, type Exercice as ExerciceType, type LigneCampagne, type SyntheseExercice } from '../../src/index.ts'
+
+export const CODES_PORTEFEUILLES = ['digital', 'finance', 'data', 'socle'] as const
+
+/** Lignes de campagne d'initiatives données (la fixture par défaut). `lots` : nombre de lots actifs par initiative. */
+export const lignesCampagne = (
+  exercice: ExerciceType = exercice2027(), initiatives: readonly Initiative[] = initiatives2027(), lots: Readonly<Record<string, number>> = {},
+): LigneCampagne[] =>
+  initiatives.map((i) => ({
+    initiative: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille, priorite: i.priorite, rang: i.rang,
+    dependances: i.liens.filter((l) => l.type === 'depend_de').map((l) => l.cible),
+    lotsActifs: lots[i.id] ?? 0,
+    montants: montantsInitiative(i, contexteMontants(exercice, i.portefeuille)),
+  }))
+
+export const syntheseDe = (exercice: ExerciceType, lignes: readonly LigneCampagne[]): SyntheseExercice => {
+  const brut = lignes.map((l) => ({ ...l.montants, portefeuille: l.portefeuille }))
+  const reliquats = reliquatsEngages(brut)
+  return syntheseExercice(exercice, {
+    reliquatsEngages: reliquats.total, reliquatsParPortefeuille: reliquats.parPortefeuille, runNouveauParPortefeuille: runNouveauParPortefeuille(brut), codesConnus: [...CODES_PORTEFEUILLES],
+  })
+}
