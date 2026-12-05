@@ -616,6 +616,8 @@
     "titre": "Fiche d'arbitrage de {id}",
     "fermer": "Fermer la fiche",
     "erreur_chargement": "La fiche n'a pas pu être lue.",
+    "introuvable": "Initiative introuvable",
+    "introuvable_texte": "{id} n'existe pas ou n'est plus visible. Fermez la fiche pour revenir à la grille.",
     "fiche_complete": "Fiche complète",
     "reliquat": "Reliquat",
     "onglets": "Onglets de la fiche d'arbitrage",
