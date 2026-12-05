@@ -11,6 +11,7 @@ import { empreinteObjet } from './empreinte.ts'
 import { roleSurObjet } from './modifier-objet.ts'
 import { synchroniserInitiative } from './scenarios-sync.ts'
 import { lireExerciceIndex } from '../requetes/budget-initiative.ts'
+import { tousVisibles } from '../requetes/commun.ts'
 
 // Extension Budget (UX-E04-F02) : saisie du chiffrage d'une initiative (sous-enveloppes, run, démarrage, statut budget, % transverses).
 // Rien ne bloque une saisie sur le fond : seuls le format et le rôle sont contrôlés ; les écarts sont des alertes de lecture.
@@ -91,9 +92,18 @@ export const etalementApresChangement = async (deps: DepsEcriture, avant: Initia
   return apresChangementDeDemarrage(avant, sansDuree, contexteMontants(exercice.valeur, apres.portefeuille))
 }
 
-/** Refuse l'écriture quand l'exercice désigné par la saisie est clos (`etat_incompatible`) ou introuvable ; sans exercice désigné, rien à contrôler. */
+/**
+ * Refuse l'écriture quand l'exercice concerné est clos (`etat_incompatible`) ou introuvable. Ces données sont portées par l'initiative, pas par un exercice :
+ * l'exercice désigné par la saisie (celui que la fiche affiche) est contrôlé ; **sans exercice désigné, le serveur retient celui que la fiche lit par défaut**
+ * (le plus récent ouvert, à défaut le plus récent) et refuse s'il est clos, donc quand plus aucun exercice n'est ouvert. Aucun exercice : rien à figer.
+ */
 export const exerciceModifiable = async (deps: DepsEcriture, exercice: ExerciceId | undefined): Promise<Result<null, ErreurCommande>> => {
-  if (exercice === undefined) return ok(null)
+  if (exercice === undefined) {
+    const tous = await tousVisibles(deps, 'exercice')
+    if (tous.some((e) => e.statut !== 'clos')) return ok(null)
+    const recent = [...tous].sort((a, b) => b.annee - a.annee)[0]
+    return recent === undefined ? ok(null) : err({ code: 'etat_incompatible', id: recent.id, statut: recent.statut })
+  }
   const lu = await lireExerciceIndex(deps, exercice)
   if (!lu.ok) return lu
   return lu.valeur.statut === 'clos' ? err({ code: 'etat_incompatible', id: lu.valeur.id, statut: lu.valeur.statut }) : ok(null)
@@ -135,7 +145,13 @@ export const definirDemarrage =
       deps, 'definirDemarrage', entree.id, lu.success ? lu.data.empreinte : undefined, SIENNES,
       async (i) => {
         if (!lu.success) return err(invalide(lu.error))
-        return ok(await etalementApresChangement(deps, i, appliquerDemarrage(i, lu.data.demarrage, lu.data.dureeTrimestres)))
+        const apres = await etalementApresChangement(deps, i, appliquerDemarrage(i, lu.data.demarrage, lu.data.dureeTrimestres))
+        // Le démarrage est porté par l'initiative (hors budget) : il reste modifiable. Mais l'étalement d'un exercice clos ne se recalcule ni ne s'annule.
+        if (i.etalement !== null && JSON.stringify(apres.etalement) !== JSON.stringify(i.etalement)) {
+          const ouvert = await exerciceModifiable(deps, i.etalement.exercice)
+          if (!ouvert.ok) return ouvert
+        }
+        return ok(apres)
       },
       // La taille d'une initiative sans lot : son placement dans les scénarios modifiables suit (comme `modifierObjet`).
       async (avant, ecrite, auteur) => synchroniserInitiative(deps, auteur, avant, ecrite),
@@ -149,9 +165,11 @@ export const definirStatutBudget =
   (deps: DepsEcriture) =>
   async (entree: EntreeDefinirStatutBudget): Promise<Result<SortieStatutBudget, ErreurCommande>> => {
     const lu = EntreeStatut.safeParse(entree)
-    const ecrit = await modifierInitiative(deps, 'definirStatutBudget', entree.id, lu.success ? lu.data.empreinte : undefined, { porteurSeulementSurLesSiennes: false }, (i) =>
-      lu.success ? ok({ ...i, statutBudget: lu.data.statut }) : err(invalide(lu.error)),
-    )
+    const ecrit = await modifierInitiative(deps, 'definirStatutBudget', entree.id, lu.success ? lu.data.empreinte : undefined, { porteurSeulementSurLesSiennes: false }, async (i) => {
+      if (!lu.success) return err(invalide(lu.error))
+      const ouvert = await exerciceModifiable(deps, undefined)
+      return ouvert.ok ? ok({ ...i, statutBudget: lu.data.statut }) : ouvert
+    })
     if (!ecrit.ok) return ecrit
     const i = ecrit.valeur
     return ok({ initiative: i, alertes: i.statutBudget !== null && !statutBudgetCoherent(i) ? [{ code: 'statut_budget_incoherent', statut: i.statutBudget }] : [] })

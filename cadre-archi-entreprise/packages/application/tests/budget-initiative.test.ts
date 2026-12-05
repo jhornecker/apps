@@ -271,6 +271,31 @@ describe('exercice clos : le chiffrage ne s’écrit plus (UX-E04-F07)', () => {
     expect(i?.transversesPct ?? {}).toEqual({})
   })
 
+  it.each([
+    ['definirSousEnveloppes', (d: ReturnType<typeof avec>['deps']) => definirSousEnveloppes(d)({ id: INI, sousEnveloppes: [{ montant: 5 }] })],
+    ['definirRunInitiative', (d: ReturnType<typeof avec>['deps']) => definirRunInitiative(d)({ id: INI, run: null })],
+    ['definirTransversesInitiative', (d: ReturnType<typeof avec>['deps']) => definirTransversesInitiative(d)({ id: INI, transversesPct: { securite: 10 } })],
+    ['definirAnnotationArbitrage', (d: ReturnType<typeof avec>['deps']) => definirAnnotationArbitrage(d)({ id: INI, annotation: 'Note' })],
+    ['definirStatutBudget', (d: ReturnType<typeof avec>['deps']) => definirStatutBudget(d)({ id: INI, statut: 'engagee' })],
+  ])('%s sans exercice, quand tous les exercices sont clos : etat_incompatible, rien n’est écrit', async (_nom, appeler) => {
+    const { m, deps } = await clos()
+    expect(await appeler(deps)).toMatchObject(refus)
+    const i = await lireIni(m)
+    expect(i?.sousEnveloppes).toEqual([{ montant: 100_000, nature: 'capex', source: 'interne', libelle: null }])
+    expect(i?.annotationArbitrage ?? null).toBeNull()
+    expect(i?.transversesPct ?? {}).toEqual({})
+  })
+
+  it('définirDémarrage : permis sur un exercice clos, sauf si l’étalement de cet exercice en serait modifié', async () => {
+    const { m, deps } = avec()
+    await m.poser(objets.exercice({ statut: 'clos' }), objets.initiative({ id: 'INI-001', statut: 'brouillon', demarrage: '2027-T1', dureeTrimestres: 4, etalement: { exercice: EXE, build: 1000 } }))
+    expect(await definirDemarrage(deps)({ id: INI, demarrage: '2027-T1', dureeTrimestres: 6 })).toMatchObject(refus)
+    expect((await lireIni(m))?.etalement).toEqual({ exercice: EXE, build: 1000 })
+    const libre = avec()
+    await libre.m.poser(objets.exercice({ statut: 'clos' }), objets.initiative({ id: 'INI-001', statut: 'brouillon' }))
+    expect((await definirDemarrage(libre.deps)({ id: INI, demarrage: '2027-T2' })).ok).toBe(true)
+  })
+
   it('exercice ouvert ou non désigné : l’écriture passe ; exercice inconnu : objet_introuvable', async () => {
     const { m, deps } = avec()
     await m.poser(objets.exercice(), objets.initiative({ id: 'INI-001', statut: 'brouillon' }))
