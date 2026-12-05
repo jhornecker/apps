@@ -1,6 +1,6 @@
 import {
-  conflitOuvert, err, filtreObligatoire, indexDe, ok, ordreMatrice, plusAdherentes, scoresCumules, SEUIL_FILTRE_OBLIGATOIRE, CodeParametre, Priorite, StatutInitiative,
-  type Periode, type Result, type StatutLot,
+  conflitDePriorite, conflitOuvert, conflitsDePriorite, err, filtreObligatoire, indexDe, ok, ordreMatrice, plusAdherentes, scoreAdherenceEleve, scoresCumules, SEUIL_FILTRE_OBLIGATOIRE, CodeParametre, Priorite, StatutInitiative,
+  type ConflitPriorite, type ParLots, type Periode, type PrioriteAdherence, type Result, type StatutLot,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
@@ -26,7 +26,11 @@ export type InitiativeMatrice = {
   readonly lots: readonly { readonly id: string; readonly titre: string; readonly statut: StatutLot }[]
 }
 
-export type AdherenceMatrice = AdherenceVue & {
+export type AdherenceMatrice = Omit<AdherenceVue, 'parLots'> & {
+  /** Score au-dessus du seuil « élevé » (facteur du domaine × seuil de proposition) : puce foncée ; pâle sinon. */
+  readonly eleve: boolean
+  /** Paires de lots du score, chacune avec son intensité. */
+  readonly parLots: readonly (ParLots & { readonly eleve: boolean })[]
   /** Conflit dont la décision d'arbitrage n'est pas tranchée (point rouge). */
   readonly conflitOuvert: boolean
   /** Statut de la décision d'arbitrage liée, si le lien en porte une. */
@@ -44,6 +48,8 @@ export type DependanceMatrice = {
   readonly etat: string
   /** Fond rouge pâle : la dépendance n'est pas tenue dans les périodes actuelles (non tenue ou en retard), non classée par une dérogation. */
   readonly nonTenue: boolean
+  /** Dépendance obligatoire dont le prérequis est moins prioritaire que le projet (calculé, jamais stocké). */
+  readonly conflitPriorite: boolean
 }
 
 export type Bandeau = {
@@ -67,6 +73,8 @@ export type MatriceAdherences = {
   readonly initiatives: readonly InitiativeMatrice[]
   readonly adherences: readonly AdherenceMatrice[]
   readonly dependances: readonly DependanceMatrice[]
+  /** Un conflit de priorité par couple (projet, prérequis obligatoire) ; sert le bloc « conflits » et son compteur. */
+  readonly conflitsPriorite: readonly ConflitPriorite[]
   readonly bandeau: Bandeau
 }
 
@@ -103,7 +111,7 @@ export const lireMatriceAdherences =
     const origines = [...new Set(initiatives.flatMap((i) => (i.origine === null ? [] : [i.origine])))].sort((x, y) => Number(x > y) - Number(x < y))
     const base = { seuil: parametrage.seuil, assistantActif: deps.assistant?.actif === true, total: initiatives.length, limite: SEUIL_FILTRE_OBLIGATOIRE, portefeuilles, origines }
     if (filtreObligatoire(initiatives.length, filtres.portefeuilles ?? [])) {
-      return ok({ ...base, filtreObligatoire: true, initiatives: [], adherences: [], dependances: [], bandeau: VIDE })
+      return ok({ ...base, filtreObligatoire: true, initiatives: [], adherences: [], dependances: [], conflitsPriorite: [], bandeau: VIDE })
     }
 
     const retenues = initiatives.filter(
@@ -119,7 +127,10 @@ export const lireMatriceAdherences =
     const vues: AdherenceMatrice[] = affichees.map((r) => {
       const v = vueAdherence(r, initiatives)
       const statutDecision = v.qualifiee?.decision == null ? null : (decisions.get(v.qualifiee.decision) ?? null)
-      return { ...v, statutDecision, conflitOuvert: conflitOuvert(r.qualification, statutDecision) }
+      return {
+        ...v, statutDecision, conflitOuvert: conflitOuvert(r.qualification, statutDecision),
+        eleve: scoreAdherenceEleve(v.score, parametrage.seuil), parLots: v.parLots.map((p) => ({ ...p, eleve: scoreAdherenceEleve(p.score, parametrage.seuil) })),
+      }
     })
 
     const cumules = scoresCumules(affichees)
@@ -137,17 +148,20 @@ export const lireMatriceAdherences =
       }
     })
 
+    const priorites = new Map<string, PrioriteAdherence>(retenues.map((i) => [i.id as string, i.priorite]))
     const dependancesAffichees: DependanceMatrice[] = dependances.resultat.dependances.flatMap((d) =>
       d.cibleInitiative !== null && d.cibleInitiative !== d.sourceInitiative && ids.has(d.sourceInitiative) && ids.has(d.cibleInitiative)
         ? [{
             source: d.source, sourceInitiative: d.sourceInitiative, cible: d.cible, cibleResolue: d.cibleResolue, cibleInitiative: d.cibleInitiative, criticite: d.criticite, nature: d.nature,
             etat: d.etat, nonTenue: (d.etat === 'non_tenue' || d.etat === 'en_retard') && d.classeePar === null,
+            conflitPriorite: d.criticite === 'bloquante' && conflitDePriorite(priorites, d.sourceInitiative, d.cibleInitiative),
           }]
         : [],
     )
     const titres = new Map(retenues.map((i) => [i.id as string, i.titre]))
     return ok({
       ...base, filtreObligatoire: false, initiatives: lignes, adherences: vues, dependances: dependancesAffichees,
+      conflitsPriorite: conflitsDePriorite(retenues.map((i) => ({ id: i.id, priorite: i.priorite })), dependancesAffichees),
       bandeau: {
         nonQualifiees: vues.filter((r) => r.etat !== 'qualifiee').length,
         dependancesNonTenues: dependancesAffichees.filter((d) => d.nonTenue).length,

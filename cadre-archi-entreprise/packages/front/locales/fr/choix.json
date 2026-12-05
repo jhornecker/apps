@@ -1,4 +1,10 @@
 {
+  "mois_debut_exercice": {
+    "1": "Janvier",
+    "4": "Avril",
+    "7": "Juillet",
+    "10": "Octobre"
+  },
   "statut_initiative": {
     "brouillon": "Brouillon",
     "en_qualification": "En qualification",

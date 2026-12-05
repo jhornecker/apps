@@ -1,11 +1,12 @@
+import type { EtatRoadmapApi } from '~/utils/scenarios'
 import type { PrioriteApi } from '~/utils/priorisation'
 import type { InsightApi, NiveauApi } from '~/utils/planification'
+import { indexTrimestre } from '~/utils/trimestres'
 
 /**
  * Écran de la roadmap (L4-E09) : formes de `GET /roadmap/vues` et aides de présentation. Aucune règle de gestion : le serveur rend les
  * barres, leur rangement, les badges, les losanges, les correspondances et les insights ; ici, de la géométrie et des libellés.
  */
-export type EtatRoadmapApi = 'officielle' | 'simulee' | 'non_arbitree'
 export type MaturiteApi = 'indicative' | 'macro' | 'fermee'
 export const MATURITES: readonly MaturiteApi[] = ['indicative', 'macro', 'fermee']
 
@@ -109,8 +110,7 @@ export const pourcentMois = (mois: number, nbMois = 24): number => Math.round((m
 export const pourcentTrimestre = (fenetre: readonly string[], trimestre: string, fin = false): number | null => {
   const premier = fenetre[0]
   if (premier === undefined) return null
-  const index = (t: string): number => Number(t.slice(0, 4)) * 4 + Number(t.slice(6)) - 1
-  const x = index(trimestre) - index(premier) + (fin ? 1 : 0)
+  const x = indexTrimestre(trimestre) - indexTrimestre(premier) + (fin ? 1 : 0)
   return x < 0 || x > fenetre.length ? null : Math.round((x / fenetre.length) * 10000) / 100
 }
 

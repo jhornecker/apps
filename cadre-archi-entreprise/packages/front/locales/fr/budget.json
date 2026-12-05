@@ -4,7 +4,12 @@
   "exercice": "Exercice",
   "exercice_titre": "{titre}",
   "aucun_exercice": "Aucun exercice budgétaire",
-  "aucun_exercice_texte": "Aucun exercice n'est ouvert pour l'instant. L'exercice se crée par la commande de création de l'API.",
+  "aucun_exercice_texte": "Aucun exercice n'est ouvert pour l'instant. Ouvrez-en un pour saisir l'enveloppe, les snapshots et suivre la campagne.",
+  "aucun_exercice_demander": "Aucun exercice n'est ouvert pour l'instant. Demandez à l'architecte ou au décideur d'ouvrir l'exercice.",
+  "ouvrir_exercice": {
+    "bouton": "Ouvrir un exercice",
+    "deja_existant": "Un exercice existe déjà pour cette année."
+  },
   "erreur_chargement": "Le budget n'a pas pu être lu.",
   "onglets": "Rubriques du budget",
   "onglet": {

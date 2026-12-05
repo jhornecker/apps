@@ -7,7 +7,7 @@ Arbitrer le budget d'un exercice : poser le cadre (enveloppes, charges fixes, ca
 **Spec qui fait foi** : [`spec-campagne-budgetaire.md`](spec-campagne-budgetaire.md) (décisions du 4 décembre 2026), complétée par les décisions du porteur ci-dessous  
 **Référence ergonomique** : prototype `docs/maquettes/campagne-budgetaire/cadre-proto/` (ouvrir `index.html` ; jetable, son style n'est pas à copier) ; captures dans `img/`  
 **Ordre d'autorité** : décisions ci-dessous > spec > prototype > PNG  
-**État** : à faire (backlog rédigé, non validé)  
+**État** : en cours (F01 à F04 livrées, lots L1 et L2 ; F05 à F10 à faire, maquettes à valider)  
 **Méthode** : pas d'ADR (décision du porteur) ; maquette HTML validée avant chaque écran codé ; les ajouts de modèle sont décrits dans la feature concernée.
 
 ## Décisions du porteur (4 décembre 2026, après la spec)
@@ -53,8 +53,8 @@ Snapshot (= cliché) : enveloppes, montants, priorités d'un instant ; nommé ; 
 
 | Feature | Titre | Spec | État |
 | --- | --- | --- | --- |
-| UX-E04-F01 | Exercice et paramètres (enveloppes, charges fixes, TJ, capacités, transverses) | § 2 | à faire |
-| UX-E04-F02 | Modèle de montants : sous-enveloppes, coût total, run, phasage, part de l'exercice, report | § 3, § 9 | à faire |
+| UX-E04-F01 | Exercice et paramètres (enveloppes, charges fixes, TJ, capacités, transverses) | § 2 | fait (lot L1) |
+| UX-E04-F02 | Modèle de montants : sous-enveloppes, coût total, run, phasage, part de l'exercice, report | § 3, § 9 | fait (lot L1) |
 | UX-E04-F03 | Mode édition et historique par objet | § 6 | fait (lot L2) |
 | UX-E04-F04 | Snapshots : prendre, comparer, restaurer, acter en décision | § 6 | fait (lot L2), purge des snapshots non implémentée |
 | UX-E04-F05 | Grille d'arbitrage : colonnes, deux affichages, ordre, cumul et flottaison, sélection multiple, alertes | § 4 | à faire |

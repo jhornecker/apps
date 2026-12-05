@@ -6,9 +6,10 @@ import type { Colonne } from '~/components/socle/Tableau.vue'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import { lireErreurApi, type ActionConfig } from '~/utils/actions'
 import {
-  arbitrable, circuitDuDepot, compter, EXTENSIONS_DEPOT, filtrer, FILTRES, repartition, sansAlerte, titreDe, validable,
+  circuitDuDepot, compter, EXTENSIONS_DEPOT, filtrer, FILTRES, objetArbitrable, repartition, sansAlerte, titreDe, validable,
   type FiltreImport, type LotApi, type ObjetImporteApi, type ResumeLotApi,
 } from '~/utils/import'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * Import et revue (architecte) : dépôt de documents (pptx, docx, pdf, md : l'assistant propose des objets) ou d'un classeur de
@@ -185,13 +186,9 @@ const bilan = computed(() => ({
     v-else
     class="import"
   >
-    <p
-      v-if="message"
-      role="alert"
-      class="erreur"
-    >
-      {{ message }}
-    </p>
+    <MessageErreur
+      :message="message"
+    />
     <p
       v-if="info"
       role="status"
@@ -404,7 +401,7 @@ const bilan = computed(() => ({
                   {{ t('import.fusionner') }}
                 </button>
                 <button
-                  v-if="arbitrable(objetDe(ligne['cle']) as ObjetImporteApi)"
+                  v-if="objetArbitrable(objetDe(ligne['cle']) as ObjetImporteApi)"
                   type="button"
                   @click="arbitrer(objetDe(ligne['cle']) as ObjetImporteApi)"
                 >
@@ -458,7 +455,7 @@ const bilan = computed(() => ({
 .option { display: flex; gap: 0.5rem; align-items: center; margin: 0 0 0.75rem; font-size: 0.875rem; }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.875rem; }
 .trace { margin: 0.75rem 0 0; color: var(--texte-secondaire); font-size: 0.8125rem; }
-.erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
+.erreur { margin: 0; }
 .info { margin: 0; color: color-mix(in srgb, var(--statut-attente) 60%, var(--texte)); }
 ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; }
 .lots, .documents { list-style: none; padding: 0; }

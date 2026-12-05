@@ -5,7 +5,7 @@ Travailler la roadmap directement dans l'outil, en séance de codir, comme sur u
 **Périmètre** : Cœur (domaine, application, API, front)  
 **Branche** : `epic/UX-E02-roadmap-brouillon`  
 **Maquettes** : `docs/maquettes/refonte/18_roadmap_brouillon.png`, `19_adherences_brouillon.png` (validées en principe le 3 décembre 2026)  
-**État** : à faire  
+**État** : **abandonnée**, non fusionnée (remplacée par UX-E04, voir « Ce que l'epic remplace » dans `backlog/ux/E04-campagne-budgetaire/EPIC.md`). Les fiches et maquettes 18 et 19 sont conservées pour mémoire.  
 **Décision de méthode** : pas d'ADR projet à ce stade (décision du porteur, 3 décembre 2026) ; les ajouts de modèle sont décrits dans chaque feature. À régulariser avant la mise en production. Avant de coder un écran, une maquette HTML cliquable est validée.
 
 ## Intention

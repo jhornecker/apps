@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   alertesScenario, elireScenario, erreursScenario, idScenarioReference, lotDeInitiative, lotsAPlacer, lotsDuPortefeuille, placementsParLot, placementsSouhaites, recaleInitiative, dureeDesLots, tailleApresChangementDeLots, resteADecouper, decalerInitiative,
-  placementVersPremierLot, placementsModifiables, sansPlacements, scenariosElus, trimestreDeDate, consoliderInitiative, statutsDirects, verifierTransition,
+  periodeEstimee, placementVersPremierLot, placementsModifiables, sansPlacements, scenariosElus, trimestreDeDate, consoliderInitiative, statutsDirects, verifierTransition,
   Scenario, type InitiativeScenario, type DecisionId, type IniId, type LotIniId,
 } from '../src/index.ts'
 import { SCENARIO } from './fixtures/exemples.ts'
@@ -213,5 +213,17 @@ describe('taille d\'une initiative à lots', () => {
     expect(decalerInitiative(s, 'INI-001' as IniId, -2).placements.map((p) => [p.lot, p.debut])).toEqual([['INI-001-L1', '2027-T2'], ['INI-001-L2', '2027-T3'], ['INI-002', '2027-T1']])
     expect(decalerInitiative(s, 'INI-001' as IniId, 0)).toBe(s)
     expect(decalerInitiative(s, 'INI-009' as IniId, 3)).toBe(s)
+  })
+})
+
+describe('periodeEstimee : projet qu\'aucun scénario ne place', () => {
+  const b = ini('INI-004', { dateSouhaitee: '2027-T1', dureeTrimestres: 2, lots: [{ ...lot('INI-004-L1'), dureeTrimestres: 1 }, lot('INI-004-L2')] })
+  it('un lot, l\'initiative entière, ou un seul bloc sans lot', () => {
+    expect(periodeEstimee(b, 'INI-004-L2', '2026-12-01')).toEqual({ debut: '2027-T2', fin: '2027-T2' })
+    expect(periodeEstimee(b, 'INI-004', '2026-12-01')).toEqual({ debut: '2027-T1', fin: '2027-T2' })
+    expect(periodeEstimee(ini('INI-009', { dureeTrimestres: 3 }), 'INI-009', '2026-12-01')).toEqual({ debut: '2026-T4', fin: '2027-T2' })
+  })
+  it('un format de date souhaitée inconnu retombe sur le trimestre du jour', () => {
+    expect(periodeEstimee(ini('INI-009', { dateSouhaitee: 'bientôt' }), 'INI-009', '2026-12-01')).toEqual({ debut: '2026-T4', fin: '2026-T4' })
   })
 })

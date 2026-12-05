@@ -218,7 +218,19 @@ describe('listerExercices et lireExercice', () => {
     const { m, deps } = avecBudget(['lecteur'])
     await m.poser(objets.exercice(), objets.exercice({ id: 'EXE-2028', annee: 2028, titre: 'Budget 2028', statut: 'ouvert' }), objets.exercice({ id: 'EXE-2026', annee: 2026, titre: 'Budget 2026', statut: 'clos' }))
     const r = await listerExercices(deps)()
-    expect(r.ok && r.valeur.map((e) => [e.id, e.statut])).toEqual([['EXE-2028', 'ouvert'], ['EXE-2027', 'ouvert'], ['EXE-2026', 'clos']])
+    expect(r.ok && r.valeur.exercices.map((e) => [e.id, e.statut])).toEqual([['EXE-2028', 'ouvert'], ['EXE-2027', 'ouvert'], ['EXE-2026', 'clos']])
+  })
+
+  it('annonce si l\'utilisateur peut ouvrir un exercice, même sans aucun exercice : architecte et décideur, ni le porteur ni le lecteur', async () => {
+    for (const [role, attendu] of [['architecte', true], ['decideur', true], ['lecteur', false], ['porteur', false]] as const) {
+      const { m, deps } = avecBudget([role])
+      expect(await listerExercices(deps)()).toEqual({ ok: true, valeur: { exercices: [], peutCreer: attendu } })
+      await m.poser(objets.exercice())
+      const r = await listerExercices(deps)()
+      expect(r.ok && r.valeur.peutCreer).toBe(attendu)
+      // L'annonce et la commande disent la même chose : le serveur revalide.
+      expect((await creerExercice(deps)({ annee: 2028, titre: 'Budget 2028' })).ok).toBe(attendu)
+    }
   })
 
   it('exercice introuvable', async () => {

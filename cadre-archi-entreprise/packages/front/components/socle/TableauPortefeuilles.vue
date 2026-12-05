@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import PastilleOrigine from '~/components/socle/PastilleOrigine.vue'
 import { lireErreurApi } from '~/utils/actions'
 import type { ResumeApi } from '~/utils/fiches/types'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * Initiatives en cartes, une colonne par portefeuille et une colonne « Non affectées » : glisser une carte dans une colonne la rattache
@@ -93,13 +94,9 @@ const surChoix = (id: string, e: Event): void => {
     <p class="aide">
       {{ peutDeplacer ? t('portefeuilles.vue.aide') : t('portefeuilles.vue.lecture_seule') }}
     </p>
-    <p
-      v-if="erreur"
-      role="alert"
-      class="erreur"
-    >
-      {{ erreur }}
-    </p>
+    <MessageErreur
+      :message="erreur"
+    />
     <p
       role="status"
       class="visuel-cache"
@@ -184,7 +181,6 @@ const surChoix = (id: string, e: Event): void => {
 
 <style scoped>
 .aide { margin: 0 0 1rem; color: var(--texte-secondaire); }
-.erreur { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 .colonnes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(16rem, 1fr); gap: 1rem; overflow-x: auto; padding-bottom: 0.5rem; align-items: start; }
 .colonne { display: grid; gap: 0.7rem; align-content: start; min-height: 12rem; padding: 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); transition: border-color var(--duree-effet) ease, background-color var(--duree-effet) ease; }
 .colonne--libre { border-style: dashed; }

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { fractionAujourdhui, initialesMois, partiesTrimestre } from '~/utils/planification'
+import { fractionAujourdhui, initialesMois } from '~/utils/planification'
+import { partiesTrimestre } from '~/utils/trimestres'
+import { pct } from '~/utils/pourcentage'
 
 /**
  * Grille de la timeline (L4-E04) : années, trimestres (segments de 3 mois) et 24 mois en en-tête, zone des lignes en colonnes de
@@ -14,7 +16,7 @@ const mois = computed(() => initialesMois(props.annee, locale.value))
 const annees = computed(() => [props.annee, props.annee + 1])
 /** Ligne « vous êtes ici » : le jour (celui du système, ou `aujourdhui` en test) en fraction de la fenêtre ; rien quand il est hors fenêtre. */
 const ici = computed(() => fractionAujourdhui(props.annee, props.aujourdhui ?? new Date().toISOString().slice(0, 10)))
-const positionIci = computed(() => (ici.value === null ? undefined : `${String(Math.round(ici.value * 10000) / 100)}%`))
+const positionIci = computed(() => (ici.value === null ? undefined : pct(Math.round(ici.value * 10000) / 100)))
 /** Élément de la zone des lignes : l'écran s'en sert pour convertir une abscisse de pointeur en trimestre (glisser-déposer). */
 const zone = ref<HTMLElement | null>(null)
 defineExpose({ zone })

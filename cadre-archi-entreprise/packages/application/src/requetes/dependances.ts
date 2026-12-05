@@ -1,6 +1,6 @@
 import {
-  calculerDependances, dependancesNonTenues, dependDe, err, JOURS_PAR_TRIMESTRE, noeudsDependances, ok, requisPar, SelectionPortefeuille,
-  type DependanceCalculee, type IniId, type Initiative, type NoeudDependance, type Placement, type ResultatDependances, type Result,
+  calculerDependances, dependancesNonTenues, dependDe, err, JOURS_PAR_TRIMESTRE, noeudsDependances, ok, periodeEstimee, requisPar, SelectionPortefeuille,
+  type DependanceCalculee, type IniId, type Initiative, type NoeudDependance, type Periode, type Placement, type ResultatDependances, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
@@ -82,6 +82,11 @@ export type DependancesInitiative = {
   readonly modifiable: boolean
   /** L'initiative d'abord (ses propres dépendances, et ce qui dépend d'un de ses éléments), puis chaque lot. */
   readonly noeuds: readonly DependancesNoeud[]
+  /**
+   * Périodes estimées des projets liés (par ID de lot ou d'initiative) qu'aucun scénario ne place : date souhaitée et durées de leur propre
+   * initiative, calculées d'un coup côté serveur (jamais une lecture par voisin). Les projets placés par le scénario affiché n'y figurent pas.
+   */
+  readonly periodesEstimees: Readonly<Record<string, Periode>>
 }
 
 const EntreeInitiative = z.strictObject({ id: z.string(), selection: z.array(SelectionPortefeuille).max(100).optional() })
@@ -112,7 +117,17 @@ export const lireDependancesInitiative =
       dependDe: dependDe(r, [n.id]).map((d) => vue(d, donnees.valeur)),
       requisPar: (n.genre === 'initiative' ? requisPar(r, siens).filter((d) => d.sourceInitiative !== ini.id) : requisPar(r, [n.id])).map((d) => vue(d, donnees.valeur)),
     }))
-    return ok({ initiative: ini.id, modifiable: roleSurObjet(ini, acces.valeur) && ini.statut !== 'cloturee' && ini.statut !== 'abandonnee', noeuds })
+    const periodesEstimees: Record<string, Periode> = {}
+    for (const n of noeuds) {
+      const voisins = [...n.dependDe.map((d) => ({ cle: d.cibleResolue ?? d.cible, initiative: d.cibleInitiative, periode: d.periodeCible })), ...n.requisPar.map((d) => ({ cle: d.source, initiative: d.sourceInitiative, periode: d.periodeSource }))]
+      for (const v of voisins) {
+        if (v.periode !== null || v.initiative === null || v.initiative === ini.id || v.cle in periodesEstimees) continue
+        const voisine = donnees.valeur.initiatives.find((i) => i.id === v.initiative)
+        const p = voisine === undefined ? null : periodeEstimee(voisine, v.cle, deps.horloge.aujourdhui())
+        if (p !== null) periodesEstimees[v.cle] = p
+      }
+    }
+    return ok({ initiative: ini.id, modifiable: roleSurObjet(ini, acces.valeur) && ini.statut !== 'cloturee' && ini.statut !== 'abandonnee', noeuds, periodesEstimees })
   }
 
 export type EntreeDependancesNonTenues = {

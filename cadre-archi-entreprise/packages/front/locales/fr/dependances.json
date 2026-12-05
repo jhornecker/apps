@@ -1,11 +1,4 @@
 {
-  "titre": "Dépendances",
-  "ajouter": "Ajouter une dépendance",
-  "vide": "Aucune dépendance déclarée ni reçue.",
-  "depend_de": "Dépend de",
-  "requis_par": "Requis par",
-  "aucune_depend_de": "Ne dépend de rien.",
-  "aucune_requis_par": "Personne n'en dépend.",
   "retirer": "Retirer",
   "retirer_cible": "Retirer la dépendance vers {cible}",
   "fleche": "→",

@@ -2,7 +2,9 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi } from '~/utils/actions'
-import { bornesPaliers, couleurGraviteLicence, hauteurBarre, type VueLicenceApi } from '~/utils/licence'
+import { bornesPaliers, hauteurBarre, type VueLicenceApi } from '~/utils/licence'
+import { couleurNiveauAlerte } from '~/utils/statuts'
+import { pct } from '~/utils/pourcentage'
 
 /**
  * Licence (L6-E01-F01, RG-TRV-01) : nombre courant de contributeurs actifs, palier et historique mensuel. Tout chiffre vient du serveur
@@ -77,7 +79,7 @@ onMounted(charger)
         >
           <Pill
             :libelle="t(`licence.gravite.${a.gravite}`)"
-            :couleur="couleurGraviteLicence(a.gravite)"
+            :couleur="couleurNiveauAlerte(a.gravite)"
           />
           <span>{{ libelleAlerte(a) }}</span>
         </li>
@@ -122,7 +124,7 @@ onMounted(charger)
           <span class="valeur">{{ n(p.nombre) }}</span>
           <span class="colonne"><span
             class="barre"
-            :style="{ height: `${String(hauteurBarre(p.nombre, maximum(vue)))}%` }"
+            :style="{ height: pct(hauteurBarre(p.nombre, maximum(vue))) }"
           /></span>
           <span class="mois">{{ libelleMoisBref(p.mois) }}</span>
         </li>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { lireErreurApi } from '~/utils/actions'
 import { ecrireAnnuaire, lireAnnuaire, type EntreeAnnuaire } from '~/utils/annuaire'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /** Règles d'alerte, résumé hebdomadaire et adresses (architecte). Le contrôle des rôles reste dans les use cases. */
 type Regle = { actif: boolean; delaiJours: number; destinataires: string[] }
@@ -24,7 +24,7 @@ const REGLES = [
 const ROLES = ['architecte', 'decideur', 'porteur', 'membre'] as const
 const JOURS = [1, 2, 3, 4, 5, 6, 7] as const
 
-const { t, te } = useI18n()
+const { t } = useI18n()
 const api = useApi()
 const reglages = ref<Reglages | undefined>(undefined)
 const annuaire = ref('')
@@ -33,11 +33,7 @@ const message = ref('')
 const occupe = ref(false)
 const erreurMessage = ref(false)
 
-const erreur = (e: unknown): string => {
-  const { code, chemin, detail } = lireErreurApi(e)
-  const cle = detail !== undefined && te(`erreur.detail.${detail}`) ? `erreur.detail.${detail}` : `erreur.${code}`
-  return te(cle) ? t(cle, { champ: chemin ?? '' }) : t('erreur.generique')
-}
+const { traduire } = useEnvoi()
 const charger = (r: Reglages): void => {
   reglages.value = r
   annuaire.value = ecrireAnnuaire(r.annuaire)
@@ -69,7 +65,7 @@ const enregistrer = async (): Promise<void> => {
     charger(await api.ecrire<Reglages>('commandes/configurerNotifications', 'POST', { ...reglages.value, domaineMail: domaine === '' ? null : domaine, annuaire: lu.entrees }))
     message.value = t('notifications.enregistre')
   } catch (e) {
-    message.value = erreur(e)
+    message.value = traduire(e)
     erreurMessage.value = true
   } finally {
     occupe.value = false
@@ -86,7 +82,7 @@ const envoyer = async (): Promise<void> => {
       ? t('notifications.interrompu')
       : t('notifications.bilan', { envoyees: b.alertesEnvoyees, resumes: b.resumesEnvoyes, coupes: b.coupes, sans: b.sansAdresse.length, echecs: b.echecs })
   } catch (e) {
-    message.value = erreur(e)
+    message.value = traduire(e)
     erreurMessage.value = true
   } finally {
     occupe.value = false

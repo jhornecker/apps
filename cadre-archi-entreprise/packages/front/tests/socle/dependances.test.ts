@@ -4,13 +4,13 @@ import { computed, onMounted, ref, watch } from 'vue'
 import BlocDependancesNonTenues from '~/components/dependances/BlocDependancesNonTenues.vue'
 import FormulaireDependance from '~/components/dependances/FormulaireDependance.vue'
 import LigneDependance from '~/components/dependances/LigneDependance.vue'
-import SectionDependances from '~/components/dependances/SectionDependances.vue'
 import AlertesValidation from '~/components/validation/AlertesValidation.vue'
 import Carte from '~/components/socle/Carte.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { creerI18n } from '~/i18n/options'
-import { arbitrable, couleurNiveauDependance, idFicheDe, initiativesArbitrage, type DependanceApi, type DependancesInitiativeApi } from '~/utils/dependances'
+import { arbitrable, idFicheDe, initiativesArbitrage, type DependanceApi, type DependancesInitiativeApi } from '~/utils/dependances'
+import { couleurNiveauAlerte } from '~/utils/statuts'
 
 const i18n = creerI18n()
 const dep = (surcharge: Partial<DependanceApi> = {}): DependanceApi => ({
@@ -20,7 +20,7 @@ const dep = (surcharge: Partial<DependanceApi> = {}): DependanceApi => ({
   periodeSource: { debut: '2027-T2', fin: '2027-T2' }, periodeCible: { debut: '2027-T2', fin: '2027-T3' }, sourcePortefeuille: 'digital', sourceOrigine: 'metier', ...surcharge,
 })
 const section = (surcharge: Partial<DependancesInitiativeApi> = {}): DependancesInitiativeApi => ({
-  initiative: 'INI-001', modifiable: true,
+  initiative: 'INI-001', modifiable: true, periodesEstimees: {},
   noeuds: [
     { noeud: 'INI-001', genre: 'initiative', titre: 'Portail', statut: 'en_cours', dependDe: [], requisPar: [dep({ id: 'INI-050>INI-001', source: 'INI-050', sourceInitiative: 'INI-050', sourceTitre: 'Reporting', cible: 'INI-001', cibleTitre: 'Portail', alerte: null, etat: 'tenue', ecartTrimestres: 0 })] },
     { noeud: 'INI-001-L1', genre: 'lot', titre: 'Souscription', statut: 'planifie', dependDe: [dep()], requisPar: [] },
@@ -32,7 +32,7 @@ const monter = (composant: object, props: object) => mount(composant, { props, g
 
 describe('utilitaires des dépendances', () => {
   it('couleur par niveau ; lot → fiche de son initiative', () => {
-    expect(['rouge', 'orange', 'x'].map(couleurNiveauDependance)).toEqual(['ecart', 'attente', 'brouillon'])
+    expect(['rouge', 'orange', 'x'].map(couleurNiveauAlerte)).toEqual(['ecart', 'attente', 'brouillon'])
     expect(idFicheDe('INI-009-L3')).toBe('INI-009')
     expect(idFicheDe('INI-009')).toBe('INI-009')
     expect(idFicheDe('DEC-004')).toBe('DEC-004')
@@ -75,51 +75,6 @@ describe('LigneDependance', () => {
     const w = monter(LigneDependance, { dependance: dep(), sens: 'depend_de', modifiable: true })
     await w.find('button.retirer').trigger('click')
     expect(w.emitted('retirer')?.[0]?.[0]).toMatchObject({ cible: 'INI-041' })
-  })
-})
-
-describe('SectionDependances', () => {
-  const lire = vi.fn()
-  const ecrire = vi.fn(async () => ({}))
-  beforeEach(() => {
-    lire.mockReset(); ecrire.mockClear()
-    lire.mockResolvedValue(section())
-    vi.stubGlobal('useApi', () => ({ lire, ecrire }))
-    for (const [n, f] of Object.entries({ computed, onMounted, watch, ref })) vi.stubGlobal(n, f)
-  })
-  afterEach(() => { vi.unstubAllGlobals() })
-
-  it('affiche « dépend de » et « requis par » par nœud, avec clic vers la cible', async () => {
-    const w = monter(SectionDependances, { id: 'INI-001' })
-    await flushPromises()
-    expect(lire).toHaveBeenCalledWith('objets/INI-001/dependances')
-    expect(w.findAll('section.noeud')).toHaveLength(2)
-    expect(w.text()).toContain('Dépend de')
-    expect(w.text()).toContain('Requis par')
-    expect(w.findAll('li.dependance')).toHaveLength(2)
-    expect(w.text()).toContain('INI-050 Reporting')
-    expect(w.text()).toContain('Personne n\'en dépend.')
-  })
-  it('sans dépendance : état vide ; lecteur : pas de geste d\'ajout', async () => {
-    lire.mockResolvedValue({ initiative: 'INI-001', modifiable: false, noeuds: [{ noeud: 'INI-001', genre: 'implicite', titre: 'P', statut: 'a_planifier', dependDe: [], requisPar: [] }] })
-    const w = monter(SectionDependances, { id: 'INI-001' })
-    await flushPromises()
-    expect(w.text()).toContain('Aucune dépendance déclarée ni reçue.')
-    expect(w.text()).not.toContain('Ajouter une dépendance')
-  })
-  it('le retrait appelle la commande puis recharge', async () => {
-    const w = monter(SectionDependances, { id: 'INI-001' })
-    await flushPromises()
-    await w.find('button.retirer').trigger('click')
-    await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/retirerDependance', 'POST', { source: 'INI-001-L1', cible: 'INI-041' })
-    expect(lire).toHaveBeenCalledTimes(2)
-  })
-  it('lecture en échec : état d\'erreur, jamais de plantage', async () => {
-    lire.mockRejectedValue(new Error('x'))
-    const w = monter(SectionDependances, { id: 'INI-001' })
-    await flushPromises()
-    expect(w.findComponent({ name: 'Erreur' }).exists() || w.html().includes('erreur')).toBe(true)
   })
 })
 

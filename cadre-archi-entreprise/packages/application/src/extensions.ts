@@ -1,4 +1,4 @@
-import { CHAMPS_CAPACITE, CLES_BUDGET_INITIATIVE, err, EXTENSIONS_PAR_DEFAUT, ok, TYPES_DECISION_BUDGET, typesDecisionDisponibles, typesInstanceDisponibles, type Extension, type Initiative, type Result, type TypeDecision, type TypeInstance } from '@cadre/domaine'
+import { CHAMPS_CAPACITE, CLES_BUDGET_INITIATIVE, err, EXTENSIONS_PAR_DEFAUT, masquerBudget, masquerCapacite, ok, TYPES_DECISION_BUDGET, typesDecisionDisponibles, typesInstanceDisponibles, type Extension, type Initiative, type Result, type TypeDecision, type TypeInstance } from '@cadre/domaine'
 
 /** Extensions actives, portées par les dépendances (défaut : `architecture`, voir l'ADR projet « ID, statuts et séances »). */
 export type DepsExtensions = { readonly extensions?: readonly Extension[] | undefined }
@@ -39,3 +39,13 @@ export const champsSansBudgetInactive = (deps: DepsExtensions, champs: readonly 
 
 /** Initiative sans aucune valeur budget (extension Budget inactive : aucune trace). Les clés reprennent leur valeur vide. */
 export const initiativeSansBudget = (i: Initiative): Initiative => ({ ...i, sousEnveloppes: [], coutTotalAlloue: null, run: null, demarrage: null, etalement: null, statutBudget: null, transversesPct: {} })
+
+/**
+ * Point unique du masquage de sortie (« extension inactive, aucune trace ») : retire d'une valeur JSON les clés des extensions inactives.
+ * Appelé par l'API (après validation par le schéma de sortie, qui ré-injecterait les valeurs par défaut s'il passait après) et par le
+ * registre d'outils du chat et du MCP. Les gardes de use case et `objetVisible` écartent, eux, les objets et fonctions réservés.
+ */
+export const masquerExtensions = (valeur: unknown, extensions: readonly Extension[]): unknown => {
+  const sansCapacite = extensions.includes('capacite') ? valeur : masquerCapacite(valeur)
+  return extensions.includes('budget') ? sansCapacite : masquerBudget(sansCapacite)
+}

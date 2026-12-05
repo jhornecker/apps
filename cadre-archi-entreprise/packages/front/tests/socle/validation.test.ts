@@ -6,7 +6,8 @@ import OngletValidation from '~/components/validation/OngletValidation.vue'
 import ParcoursValidation from '~/components/validation/ParcoursValidation.vue'
 import Carte from '~/components/socle/Carte.vue'
 import { creerI18n } from '~/i18n/options'
-import { avisManquant, couleurAlerteValidation, couleurAvis, couleurEtatPorte, symboleAttendu, type PorteApi, type ValidationApi } from '~/utils/validation'
+import { avisManquant, couleurAvis, couleurEtatPorte, symboleAttendu, type PorteApi, type ValidationApi } from '~/utils/validation'
+import { couleurNiveauAlerte } from '~/utils/statuts'
 
 const i18n = creerI18n()
 
@@ -29,6 +30,7 @@ const donnees = (surcharge: Partial<ValidationApi> = {}): ValidationApi => ({
   parcours: [{ code: 'idee', etat: 'fait' }, { code: 'porte_a', etat: 'fait' }, { code: 'avant_projet', etat: 'courant' }, { code: 'porte_b', etat: 'a_venir' }, { code: 'construction', etat: 'a_venir' }, { code: 'livree', etat: 'a_venir' }],
   portes: [porteA(), porteB()],
   alertes: [{ code: 'porte_b_sans_avis', niveau: 'rouge' }, { code: 'chiffrage_non_ferme', niveau: 'orange' }],
+  gouvernance: { etape: 'avant_projet', prochaine: { porte: 'b', date: '2027-06-10', jours: 190, pourcent: 50 }, meteo: 'orage', raison: 'alerte_rouge' },
   ...surcharge,
 })
 
@@ -38,7 +40,7 @@ const monterAvec = (composant: object, props: object) =>
 describe('utilitaires de validation', () => {
   it('couleurs : porte franchie verte, prévue orange ; alerte rouge et orange ; avis ; symboles d\'attendu', () => {
     expect(['franchie', 'ajournee', 'refusee', 'prevue', 'a_preparer', 'x'].map(couleurEtatPorte)).toEqual(['conforme', 'attente', 'ecart', 'attente', 'attente', 'brouillon'])
-    expect(['rouge', 'orange', 'x'].map(couleurAlerteValidation)).toEqual(['ecart', 'attente', 'brouillon'])
+    expect(['rouge', 'orange', 'x'].map(couleurNiveauAlerte)).toEqual(['ecart', 'attente', 'brouillon'])
     expect(['favorable', 'avec_reserves', 'defavorable'].map(couleurAvis)).toEqual(['conforme', 'attente', 'ecart'])
     expect(['fourni', 'partiel', 'non_demarre'].map(symboleAttendu)).toEqual(['coche', 'points', 'cercle'])
   })

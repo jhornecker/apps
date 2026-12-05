@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n'
 import Chiffre from '~/components/sante/Chiffre.vue'
 import Duree from '~/components/sante/Duree.vue'
 import { lireErreurApi } from '~/utils/actions'
-import { couleurGravite, couleurSante, FENETRES, part, type VueSanteApi } from '~/utils/sante'
+import { couleurSante, FENETRES, part, type VueSanteApi } from '~/utils/sante'
+import { couleurNiveauAlerte } from '~/utils/statuts'
 
 /**
  * Santé de l'outil (L5-E02) : page réservée à l'administrateur (l'architecte). Tout chiffre vient du serveur
@@ -100,7 +101,7 @@ definirEcran({ titre: t('sante.titre') })
           >
             <Pill
               :libelle="t(`sante.gravite.${a.gravite}`)"
-              :couleur="couleurGravite(a.gravite)"
+              :couleur="couleurNiveauAlerte(a.gravite)"
             />
             <span>{{ libelleAlerte(a) }}</span>
           </li>

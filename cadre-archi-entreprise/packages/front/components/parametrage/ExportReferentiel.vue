@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi } from '~/utils/actions'
 import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * Export complet du référentiel (L4-E06-F01, RG-TRV-02) : un clic produit une archive zip relisible sans l'outil. Le serveur la monte,
@@ -72,13 +73,9 @@ const exporter = async (): Promise<void> => {
       {{ t('export.fait', { nom: dernier.nom, objets: n(dernier.totalObjets), fichiers: n(dernier.fichiers), taille: n(Math.max(1, Math.round(dernier.taille / 1024))) }) }}
       <span v-if="dernier.ignores > 0">{{ t('export.ignores', { n: dernier.ignores }) }}</span>
     </p>
-    <p
-      v-if="erreur"
-      role="alert"
-      class="erreur"
-    >
-      {{ erreur }}
-    </p>
+    <MessageErreur
+      :message="erreur"
+    />
   </Carte>
 </template>
 

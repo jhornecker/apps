@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import PastillePriorite from '~/components/socle/PastillePriorite.vue'
 import { creerI18n } from '~/i18n/options'
 import { texteInsight, type InsightApi } from '~/utils/planification'
-import { decalerDansListe, deplacerElement, ECHELLE_WSJF, PRIORITES } from '~/utils/priorisation'
+import { decalerDansListe, ECHELLE_WSJF, PRIORITES } from '~/utils/priorisation'
 
 const i18n = creerI18n()
 
@@ -41,13 +41,6 @@ describe('aides de classement (alternative clavier au glisser-déplacer)', () =>
     expect(decalerDansListe(['a', 'b', 'c'], 0, -1)).toEqual(['a', 'b', 'c'])
     expect(decalerDansListe(['a', 'b', 'c'], 2, 1)).toEqual(['a', 'b', 'c'])
     expect(decalerDansListe(['a', 'b', 'c'], 5, 1)).toEqual(['a', 'b', 'c'])
-  })
-  it('déplace à un index cible (glisser-déplacer), sans modifier la liste d\'origine', () => {
-    const l = ['a', 'b', 'c', 'd']
-    expect(deplacerElement(l, 0, 2)).toEqual(['b', 'c', 'a', 'd'])
-    expect(deplacerElement(l, 3, 0)).toEqual(['d', 'a', 'b', 'c'])
-    expect(deplacerElement(l, 1, 1)).toBe(l)
-    expect(l).toEqual(['a', 'b', 'c', 'd'])
   })
   it('l\'échelle du WSJF est celle du serveur', () => {
     expect(ECHELLE_WSJF).toEqual([1, 2, 3, 5, 8])

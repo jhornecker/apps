@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import MeteoGouvernance from '~/components/validation/MeteoGouvernance.vue'
 import type { FicheVue } from '~/utils/fiches/types'
-import { couleurMeteo, syntheseGouvernance, type SyntheseGouvernance } from '~/utils/gouvernance'
+import { couleurMeteo, type SyntheseGouvernance } from '~/utils/gouvernance'
 import type { ValidationApi } from '~/utils/validation'
 
 /**
@@ -35,8 +35,7 @@ const applications = computed(() => lignes('sortant_touche'))
 const EN_ATTENTE = ['brouillon', 'soumise'] as const
 const decisions = computed(() => lignes('entrant_decide_pour_decision').filter((d) => (EN_ATTENTE as readonly string[]).includes(d.statut ?? '')))
 const bloquantes = computed(() => decisions.value.filter((d) => d.champs.some((c) => c.cle === 'bloquant' && c.valeur === true)).length)
-const aujourdhui = (): string => new Date().toISOString().slice(0, 10)
-const gouvernance = computed<SyntheseGouvernance | undefined>(() => (validation.value === undefined ? undefined : syntheseGouvernance(validation.value, aujourdhui())))
+const gouvernance = computed<SyntheseGouvernance | undefined>(() => validation.value?.gouvernance)
 </script>
 
 <template>

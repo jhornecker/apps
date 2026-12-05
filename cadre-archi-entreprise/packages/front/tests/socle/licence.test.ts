@@ -3,7 +3,8 @@ import { createI18n } from 'vue-i18n'
 import { describe, expect, it, vi } from 'vitest'
 import { datetimeFormats, numberFormats } from '~/i18n/options'
 import { messages } from '~/i18n/messages'
-import { bornesPaliers, couleurGraviteLicence, hauteurBarre, type VueLicenceApi } from '~/utils/licence'
+import { bornesPaliers, hauteurBarre, type VueLicenceApi } from '~/utils/licence'
+import { couleurNiveauAlerte } from '~/utils/statuts'
 
 const fr = messages['fr'] as Record<string, Record<string, unknown>>
 
@@ -19,8 +20,8 @@ describe('utilitaires de licence', () => {
     expect(bornesPaliers([25, 50])).toEqual([{ rang: 1, min: 0, plafond: 25 }, { rang: 2, min: 26, plafond: 50 }, { rang: 3, min: 51, plafond: null }])
   })
   it('couleur de gravité', () => {
-    expect(couleurGraviteLicence('avertissement')).toBe('attente')
-    expect(couleurGraviteLicence('information')).toBe('brouillon')
+    expect(couleurNiveauAlerte('avertissement')).toBe('attente')
+    expect(couleurNiveauAlerte('information')).toBe('brouillon')
   })
   it('toute alerte et toute gravité ont leur libellé', () => {
     const l = fr['licence'] as Record<string, Record<string, string>>

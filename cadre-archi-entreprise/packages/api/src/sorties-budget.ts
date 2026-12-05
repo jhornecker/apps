@@ -1,3 +1,4 @@
+import type { ListeExercices } from '@cadre/application'
 import { AgregatsCapexOpex, AlerteRestauration, ClicheId, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
 import { z } from 'zod'
 
@@ -5,7 +6,9 @@ import { z } from 'zod'
 
 const Bornes = z.strictObject({ debut: Trimestre, fin: Trimestre })
 
-export const SortieExercices = z.array(z.object({ id: ExerciceId, titre: z.string(), annee: z.number().int(), debutMois: z.number().int(), statut: z.string() }))
+const ResumeExerciceSortie = z.object({ id: ExerciceId, titre: z.string(), annee: z.number().int(), debutMois: z.number().int(), statut: z.string() })
+/** Les exercices et `peutCreer` : le rôle permet d'ouvrir un exercice, annoncé même sans aucun exercice (le front ne connaît aucun rôle). */
+export const SortieExercices = z.object({ exercices: z.array(ResumeExerciceSortie), peutCreer: z.boolean() }) satisfies z.ZodType<ListeExercices>
 
 /** Chiffres de l'écran « Paramètres » (demandé, capacité en j/h, charge des pools) ; les champs de capacité sont retirés quand l'extension Capacité est inactive. */
 export const ComplementsExerciceSortie = z.strictObject({

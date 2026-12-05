@@ -4,10 +4,13 @@
  * présenter (formats, conversions d'unité de saisie, part d'une barre).
  */
 import type { ActionConfig } from '~/utils/actions'
+import { trimestresDesAnnees } from '~/utils/trimestres'
 
 // --- Réponses de l'API ---
 
 export type ResumeExerciceApi = { id: string; titre: string; annee: number; debutMois: number; statut: string }
+/** `GET /budget/exercices` : les exercices (du plus récent au plus ancien) et `peutCreer`, annoncé par le serveur même sans exercice. */
+export type ListeExercicesApi = { exercices: readonly ResumeExerciceApi[]; peutCreer: boolean }
 
 export type ParametresPortefeuilleApi = { portefeuille: string; enveloppe: number | null; tj: number | null; capaciteEtp: number | null }
 export type FonctionTransverseApi = { code: string; libelle: string | null; pourcentage: number; capaciteEtp: number | null; active: boolean }
@@ -247,7 +250,7 @@ export const lireBudgetInitiative = async (
   api: { lire: <T>(chemin: string) => Promise<T> },
   id: string,
 ): Promise<{ exercice: ResumeExerciceApi; lecture: LectureMontantsInitiativeApi } | null> => {
-  const exercices = await api.lire<ResumeExerciceApi[]>('budget/exercices')
+  const { exercices } = await api.lire<ListeExercicesApi>('budget/exercices')
   const exercice = exercices.find((x) => x.statut === 'ouvert') ?? exercices[0]
   if (exercice === undefined) return null
   const lecture = await api.lire<LectureMontantsInitiativeApi>(`budget/initiatives/${encodeURIComponent(id)}/montants?exercice=${encodeURIComponent(exercice.id)}`)
@@ -289,6 +292,13 @@ export const formaterMontant = (euros: number, f: Formateur): string => {
   return f.t('budget.format.montant_e', { valeur: f.n(Math.round(euros), 'entier') })
 }
 
+/**
+ * Montant dans sa devise (celle que le serveur annonce : coût de build ou de run d'une initiative), sans décimale : « 120 000 € ».
+ * Distinct de `formaterMontant`, qui abrège en k€ ou M€ pour le budget ; `n` est le formateur de nombres de la langue courante.
+ */
+export const formaterMontantDevise = (valeur: number, devise: string, n: (valeur: number, options: Intl.NumberFormatOptions) => string): string =>
+  n(valeur, { style: 'currency', currency: devise, maximumFractionDigits: 0 })
+
 /** Montant d'un tableau « en k€ » : le nombre seul, sans unité (l'unité est dans l'en-tête), avec séparateur de milliers. */
 export const formaterK = (euros: number, f: Formateur): string => f.n(Math.round(euros / 1_000), 'entier')
 
@@ -301,14 +311,9 @@ export const eurosVersK = (euros: number | null): number | null => (euros === nu
 
 // --- Trimestres (`2027-T3`) ---
 
-export const lireTrimestre = (t: string): { annee: number; rang: number } | undefined => {
-  const m = /^(\d{4})-T([1-4])$/.exec(t)
-  return m === null ? undefined : { annee: Number(m[1]), rang: Number(m[2]) }
-}
-
 /** Trimestres proposés pour un démarrage : l'année avant l'exercice, l'exercice et les deux suivantes. */
 export const trimestresDemarrage = (anneeExercice: number): readonly string[] =>
-  [anneeExercice - 1, anneeExercice, anneeExercice + 1, anneeExercice + 2].flatMap((a) => [1, 2, 3, 4].map((q) => `${String(a)}-T${String(q)}`))
+  trimestresDesAnnees([anneeExercice - 1, anneeExercice, anneeExercice + 1, anneeExercice + 2])
 
 /** « + Fonction » : crée une fonction transverse (code, libellé facultatif, % du build) ; l'empreinte de la lecture est jointe au corps. */
 export const actionFonctionTransverse = (empreinte: string): ActionConfig => ({
@@ -330,3 +335,23 @@ export const actionPrendreSnapshot = (nomParDefaut: string): ActionConfig => ({
   champId: 'exercice',
   champs: [{ cle: 'nom', kind: 'texte', requis: true, defaut: nomParDefaut }],
 })
+
+/** Mois de début d'un exercice (codes ; libellés dans `choix.mois_debut_exercice`) : le serveur n'accepte que ceux-là. */
+export const MOIS_DEBUT_EXERCICE = ['1', '4', '7', '10'] as const
+
+/** « Ouvrir un exercice » : l'année proposée est celle qui suit le dernier exercice ; le serveur valide (année, doublon, rôle). */
+export const actionOuvrirExercice = (anneeParDefaut: number): ActionConfig => ({
+  cle: 'ouvrir_exercice',
+  commande: 'creerExercice',
+  roles: ['architecte', 'decideur'],
+  champs: [
+    { cle: 'annee', kind: 'nombre', requis: true, defaut: String(anneeParDefaut) },
+    { cle: 'titre', kind: 'texte', requis: true },
+    { cle: 'debutMois', kind: 'choix', espace: 'mois_debut_exercice', options: MOIS_DEBUT_EXERCICE, numerique: true },
+  ],
+  erreurs: { objet_deja_existant: 'budget.ouvrir_exercice.deja_existant' },
+})
+
+/** Année proposée à l'ouverture : celle qui suit le dernier exercice de la liste, sinon l'année suivante de l'horloge. */
+export const anneeSuivante = (exercices: readonly ResumeExerciceApi[], maintenant: Date): number =>
+  exercices.length === 0 ? maintenant.getUTCFullYear() + 1 : Math.max(...exercices.map((x) => x.annee)) + 1

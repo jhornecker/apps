@@ -1,7 +1,7 @@
 import { ClicheId, comparerCliche, err, ok, snapshotsActes, type Cliche, type Comparaison, type DecisionId, type ExerciceId, type NatureCliche, type Result, type SnapshotsActes } from '@cadre/domaine'
 import { depotCliches, type DepsCliches } from '../commandes/cliches.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
-import { budgetActif } from '../extensions.ts'
+import { budgetActif, capaciteActive } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tousVisibles } from './commun.ts'
 import { calculerRoadmap, type EntreeRoadmap } from './compositions.ts'
@@ -63,7 +63,8 @@ export const lireCliche =
     if (!id.success) return err(validation('id', 'id_invalide'))
     const c = await depot.valeur.lire(id.data)
     if (c === undefined) return err({ code: 'objet_introuvable', id: entree.id })
-    return ok(budgetActif(deps) ? c : sansBudget(c))
+    const sansVerdicts = capaciteActive(deps) ? c : { ...c, verdicts: [] }
+    return ok(budgetActif(deps) ? sansVerdicts : sansBudget(sansVerdicts))
   }
 
 export type ResultatComparaison = { readonly cliche: ResumeCliche; readonly comparaison: Comparaison }

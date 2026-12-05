@@ -88,7 +88,7 @@ describe('masque d\'édition des paramètres de l\'exercice', () => {
 
 const installerApi = (droits = { chiffrer: true, statuer: true }) => {
   const lire = vi.fn(async (chemin: string): Promise<unknown> => {
-    if (chemin === 'budget/exercices') return [RESUME_EXERCICE]
+    if (chemin === 'budget/exercices') return { exercices: [RESUME_EXERCICE], peutCreer: false }
     if (chemin.startsWith('budget/initiatives/')) return montantsIni012({ capacite: true, droits })
     if (chemin.startsWith('objets/')) return FICHE_INI
     return []

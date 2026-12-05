@@ -54,7 +54,7 @@ export const sansAlerte = (o: ObjetImporteApi): boolean => o.statut === 'a_revoi
 export const validable = (o: ObjetImporteApi): boolean => o.statut === 'a_revoir' && o.erreurs.length === 0 && !o.doublons.some((d) => d.nature === 'id_referentiel')
 
 /** L'arbitrage par ADR se propose quand l'agent signale une contradiction (ou un doublon : désaccord sur l'existant). */
-export const arbitrable = (o: ObjetImporteApi): boolean => o.statut === 'a_revoir' && (aSignal(o, 'contradiction') || o.signaux.some((s) => s.nature === 'doublon'))
+export const objetArbitrable = (o: ObjetImporteApi): boolean => o.statut === 'a_revoir' && (aSignal(o, 'contradiction') || o.signaux.some((s) => s.nature === 'doublon'))
 
 /** Titre à montrer : la cellule `titre` (jamais vide pour un objet valide) ; à défaut la clé de ligne. */
 export const titreDe = (o: Pick<ObjetImporteApi, 'brut' | 'cle'>): string => o.brut['titre'] || o.cle

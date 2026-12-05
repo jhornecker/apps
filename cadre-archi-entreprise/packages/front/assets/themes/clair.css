@@ -3,6 +3,8 @@
   --fond: #f7f8fa;
   --surface: #ffffff;
   --surface-douce: #eef1fb;
+  /* Fond des blocs de texte brut posés sur une surface (transcription) : celui de la surface, dans tous les thèmes. */
+  --surface-secondaire: #ffffff;
   --texte: #1d2433;
   --texte-secondaire: #5b6475;
   --couleur-accent: #2f5bea;
@@ -63,15 +65,6 @@
   --portefeuille-5: #7a5acf;
   --portefeuille-6: #0e8f8f;
 }
-/* Tableau de lecture simple (liste sans tri ni filtre) : même rendu que le composant Tableau (en-tête marqué, lignes alternées, survol). */
-table.tableau-lisible { width: 100%; border-collapse: collapse; }
-.tableau-lisible th,
-.tableau-lisible td { text-align: left; padding: 0.85rem 1rem; border-bottom: 1px solid var(--bordure); vertical-align: top; }
-.tableau-lisible thead th { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); background: var(--tableau-entete); border-bottom: 2px solid var(--bordure-forte); vertical-align: bottom; }
-.tableau-lisible tbody th { font-weight: 400; }
-.tableau-lisible tbody tr:nth-child(even) > * { background: var(--tableau-zebre); }
-.tableau-lisible tbody tr:hover > * { background: var(--tableau-survol); }
-.tableau-lisible tbody tr > * { transition: background-color var(--duree-effet) ease; }
 /* Boutons, sélecteurs et liens-boutons : une seule définition pour toute l'application (les écrans ne gardent que leurs variantes). */
 .bouton,
 .selecteur {

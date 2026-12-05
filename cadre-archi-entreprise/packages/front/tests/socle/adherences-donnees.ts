@@ -8,8 +8,8 @@ import { unites, type AdherenceApi, type MatriceAdherencesApi } from '~/utils/ad
 /** Données et aides communes aux tests de la matrice et de la popup des adhérences. */
 export const i18n = creerI18n()
 export const adh = (surcharge: Partial<AdherenceApi> = {}): AdherenceApi => ({
-  a: 'INI-001', b: 'INI-002', lotA: 'INI-001-L1', lotB: 'INI-002', signaux: [{ code: 'meme_application', poids: 4, elements: ['APP-001'] }], score: 4, etat: 'proposee', qualification: null,
-  nouveauxSignaux: [], parLots: [{ a: 'INI-001-L1', b: 'INI-002', score: 4, signaux: [] }], aTitre: 'Portail', bTitre: 'ERP', aPortefeuille: 'digital', bPortefeuille: 'finance',
+  a: 'INI-001', b: 'INI-002', lotA: 'INI-001-L1', lotB: 'INI-002', signaux: [{ code: 'meme_application', poids: 4, elements: ['APP-001'] }], score: 4, eleve: false, etat: 'proposee', qualification: null,
+  nouveauxSignaux: [], parLots: [{ a: 'INI-001-L1', b: 'INI-002', score: 4, eleve: false, signaux: [] }], aTitre: 'Portail', bTitre: 'ERP', aPortefeuille: 'digital', bPortefeuille: 'finance',
   entrePortefeuilles: true, qualifiee: null, conflitOuvert: false, statutDecision: null, ...surcharge,
 })
 export const matrice = (surcharge: Partial<MatriceAdherencesApi> = {}): MatriceAdherencesApi => ({
@@ -20,7 +20,8 @@ export const matrice = (surcharge: Partial<MatriceAdherencesApi> = {}): MatriceA
     { id: 'INI-002', titre: 'ERP', statut: 'en_instruction', portefeuille: 'finance', origine: 'metier', priorite: 'p3', rang: null, periode: { debut: '2028-T1', fin: '2028-T1' }, scoreCumule: 4, lots: [] },
   ],
   adherences: [adh()],
-  dependances: [{ source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleResolue: 'INI-001-L1', cibleInitiative: 'INI-001', criticite: 'bloquante', nature: 'fin_debut', etat: 'non_tenue', nonTenue: true }],
+  dependances: [{ source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleResolue: 'INI-001-L1', cibleInitiative: 'INI-001', criticite: 'bloquante', nature: 'fin_debut', etat: 'non_tenue', nonTenue: true, conflitPriorite: false }],
+  conflitsPriorite: [],
   bandeau: { nonQualifiees: 1, dependancesNonTenues: 1, conflitsOuverts: 0, plusAdherentes: [{ id: 'INI-001', titre: 'Portail', score: 4 }] },
   ...surcharge,
 })

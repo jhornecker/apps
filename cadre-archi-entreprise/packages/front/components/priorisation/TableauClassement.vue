@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formaterMontantDevise } from '~/utils/budget'
 import { nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PastilleOrigine from '~/components/socle/PastilleOrigine.vue'
@@ -85,7 +86,7 @@ const alertesDe = (id: string): readonly AlerteClassementApi[] => props.alertes.
 const texteAlerte = (a: AlerteClassementApi): string => t(`priorisation.alerte.${a.code}`, { id: a.id, avec: a.avec })
 const natures = (l: LignePriorisationApi): string => l.valeur.nature.map((x) => (te(`priorisation.nature.${x}`) ? t(`priorisation.nature.${x}`) : x)).join(', ')
 const cout = (l: LignePriorisationApi): string =>
-  l.cout === null ? t('priorisation.ligne.cout_vide') : t('priorisation.ligne.cout', { build: n(l.cout.build, { style: 'currency', currency: l.cout.devise, maximumFractionDigits: 0 }), run: n(l.cout.runAnnuel, { style: 'currency', currency: l.cout.devise, maximumFractionDigits: 0 }) })
+  l.cout === null ? t('priorisation.ligne.cout_vide') : t('priorisation.ligne.cout', { build: formaterMontantDevise(l.cout.build, l.cout.devise, n), run: formaterMontantDevise(l.cout.runAnnuel, l.cout.devise, n) })
 const rangVigueur = (l: LignePriorisationApi, index: number): string =>
   t('priorisation.classement.rang_vigueur', { avant: l.priorite === 'p1' && l.rang !== null ? String(l.rang) : t('priorisation.classement.rang_non_classe'), apres: String(props.rangsProposes.get(l.id) ?? index + 1) })
 

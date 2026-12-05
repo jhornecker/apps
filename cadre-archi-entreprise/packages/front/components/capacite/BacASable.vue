@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { hypothesesVides, trimestresDesAnnees, type CapaciteScenarioApi, type HypothesesApi } from '~/utils/capacite'
+import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
+import { hypothesesVides, type CapaciteScenarioApi, type HypothesesApi } from '~/utils/capacite'
+import { trimestresDesAnnees } from '~/utils/trimestres'
 
 /**
  * Bac à sable (L5-E01-F03) : des hypothèses « et si… » (début et durée d'un lot, exclusion, squads en plus) qui recalculent le verdict en
@@ -16,6 +18,12 @@ const placements = ref<Record<string, { debut: string; duree: number }>>({})
 const exclus = ref<string[]>([])
 const squadsEnPlus = ref(0)
 
+const colonnes: readonly Colonne[] = [
+  { cle: 'cle', libelle: t('capacite.sable.lot'), tri: false, entete: true },
+  { cle: 'debut', libelle: t('capacite.sable.debut'), tri: false },
+  { cle: 'duree', libelle: t('capacite.sable.duree'), tri: false },
+  { cle: 'exclure', libelle: t('capacite.sable.exclure'), tri: false },
+]
 const lots = computed(() => props.capacite.lots.filter((l) => l.placement !== null))
 const trimestres = computed(() => trimestresDesAnnees(props.capacite.annees))
 const valeur = (cle: string): { debut: string; duree: number } => placements.value[cle] ?? lots.value.find((l) => l.cle === cle)?.placement ?? { debut: '', duree: 1 }
@@ -93,73 +101,55 @@ const reinitialiser = (): void => {
       v-else
       class="defilement"
     >
-      <table class="tableau">
-        <thead>
-          <tr>
-            <th scope="col">
-              {{ t('capacite.sable.lot') }}
-            </th>
-            <th scope="col">
-              {{ t('capacite.sable.debut') }}
-            </th>
-            <th scope="col">
-              {{ t('capacite.sable.duree') }}
-            </th>
-            <th scope="col">
-              {{ t('capacite.sable.exclure') }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="l in lots"
-            :key="l.cle"
-            :class="{ exclu: exclus.includes(l.cle) }"
+      <Tableau
+        :colonnes="colonnes"
+        :lignes="lots"
+        cle-ligne="cle"
+        :classe-ligne="(l) => (exclus.includes(l['cle'] as string) ? 'exclu' : undefined)"
+        compact
+      >
+        <template #cell-cle="{ ligne }">
+          <IdLink
+            :id="ligne['cle'] as string"
+            :titre="(ligne['titreLot'] ?? ligne['titreInitiative']) as string"
+          />
+        </template>
+        <template #cell-debut="{ ligne }">
+          <select
+            :aria-label="`${t('capacite.sable.debut')} ${ligne['cle'] as string}`"
+            :value="valeur(ligne['cle'] as string).debut"
+            :disabled="exclus.includes(ligne['cle'] as string)"
+            @change="changerDebut(ligne['cle'] as string, ($event.target as HTMLSelectElement).value)"
           >
-            <th scope="row">
-              <IdLink
-                :id="l.cle"
-                :titre="l.titreLot ?? l.titreInitiative"
-              />
-            </th>
-            <td>
-              <select
-                :aria-label="`${t('capacite.sable.debut')} ${l.cle}`"
-                :value="valeur(l.cle).debut"
-                :disabled="exclus.includes(l.cle)"
-                @change="changerDebut(l.cle, ($event.target as HTMLSelectElement).value)"
-              >
-                <option
-                  v-for="q in trimestres"
-                  :key="q"
-                  :value="q"
-                >
-                  {{ echeance(q) }}
-                </option>
-              </select>
-            </td>
-            <td>
-              <input
-                type="number"
-                min="1"
-                max="40"
-                :aria-label="`${t('capacite.sable.duree')} ${l.cle}`"
-                :value="valeur(l.cle).duree"
-                :disabled="exclus.includes(l.cle)"
-                @change="changerDuree(l.cle, Number(($event.target as HTMLInputElement).value))"
-              >
-            </td>
-            <td>
-              <input
-                type="checkbox"
-                :aria-label="`${t('capacite.sable.exclure')} ${l.cle}`"
-                :checked="exclus.includes(l.cle)"
-                @change="basculer(l.cle)"
-              >
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            <option
+              v-for="q in trimestres"
+              :key="q"
+              :value="q"
+            >
+              {{ echeance(q) }}
+            </option>
+          </select>
+        </template>
+        <template #cell-duree="{ ligne }">
+          <input
+            type="number"
+            min="1"
+            max="40"
+            :aria-label="`${t('capacite.sable.duree')} ${ligne['cle'] as string}`"
+            :value="valeur(ligne['cle'] as string).duree"
+            :disabled="exclus.includes(ligne['cle'] as string)"
+            @change="changerDuree(ligne['cle'] as string, Number(($event.target as HTMLInputElement).value))"
+          >
+        </template>
+        <template #cell-exclure="{ ligne }">
+          <input
+            type="checkbox"
+            :aria-label="`${t('capacite.sable.exclure')} ${ligne['cle'] as string}`"
+            :checked="exclus.includes(ligne['cle'] as string)"
+            @change="basculer(ligne['cle'] as string)"
+          >
+        </template>
+      </Tableau>
     </div>
   </Carte>
 </template>
@@ -170,10 +160,7 @@ const reinitialiser = (): void => {
 .squads { display: inline-flex; align-items: center; gap: 0.6rem; margin-bottom: 0.75rem; }
 .squads input { width: 5rem; }
 .defilement { overflow-x: auto; }
-.tableau { width: 100%; border-collapse: collapse; }
-.tableau th, .tableau td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--bordure); }
-.tableau thead th { font-size: 0.8125rem; color: var(--texte-secondaire); }
-.exclu { opacity: 0.55; }
+:deep(.exclu) { opacity: 0.55; }
 select, input[type='number'] { font: inherit; padding: 0.25rem 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); color: var(--texte); }
 input[type='number'] { width: 5rem; }
 </style>

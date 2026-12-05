@@ -7,9 +7,9 @@ import AlertesValidation from './AlertesValidation.vue'
 import CartePorte from './CartePorte.vue'
 import MeteoGouvernance from './MeteoGouvernance.vue'
 import ParcoursValidation from './ParcoursValidation.vue'
-import { lireErreurApi } from '~/utils/actions'
-import { syntheseGouvernance } from '~/utils/gouvernance'
 import type { ValidationApi } from '~/utils/validation'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Onglet « Gouvernance » de la fiche d'une initiative (maquette 10) : parcours, une carte par porte (attendus, score indicatif,
@@ -23,7 +23,7 @@ const session = useSession()
 
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const donnees = ref<ValidationApi | undefined>(undefined)
-const erreur = ref('')
+const { erreur, dire } = useEnvoi()
 const message = ref('')
 const occupe = ref(false)
 const choix = ref('')
@@ -41,7 +41,7 @@ const charger = async (): Promise<void> => {
 onMounted(charger)
 watch(() => props.id, () => { etat.value = 'chargement'; void charger() })
 
-const gouvernance = computed(() => (donnees.value === undefined ? undefined : syntheseGouvernance(donnees.value, new Date().toISOString().slice(0, 10))))
+const gouvernance = computed(() => donnees.value?.gouvernance)
 const architecte = computed(() => session.aRole('architecte'))
 
 const ecrire = async (commande: string, corps: Record<string, unknown>): Promise<unknown> => {
@@ -54,9 +54,7 @@ const ecrire = async (commande: string, corps: Record<string, unknown>): Promise
     await charger()
     return r
   } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
+    dire(e)
     return undefined
   } finally {
     occupe.value = false
@@ -144,13 +142,9 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
       </span>
     </div>
 
-    <p
-      v-if="erreur"
-      class="erreur"
-      role="alert"
-    >
-      {{ erreur }}
-    </p>
+    <MessageErreur
+      :message="erreur"
+    />
     <p
       v-if="message"
       class="message"
@@ -257,7 +251,7 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
 .colonnes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
 .droite { display: grid; gap: 1.25rem; }
 .meta { margin: 0 0 0.5rem; color: var(--texte-secondaire); font-size: 0.875rem; }
-.erreur { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); margin: 0; }
+.erreur { margin: 0; }
 .message { color: color-mix(in srgb, var(--statut-conforme) 70%, var(--texte)); margin: 0; }
 .complexite { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; }
 .complexite label { display: grid; gap: 0.2rem; font-size: 0.875rem; color: var(--texte-secondaire); }
