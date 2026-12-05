@@ -249,9 +249,10 @@ export const flechePriorite = (avant: number | string | null, apres: number | st
 export const lireBudgetInitiative = async (
   api: { lire: <T>(chemin: string) => Promise<T> },
   id: string,
+  exerciceId?: string,
 ): Promise<{ exercice: ResumeExerciceApi; lecture: LectureMontantsInitiativeApi } | null> => {
   const { exercices } = await api.lire<ListeExercicesApi>('budget/exercices')
-  const exercice = exercices.find((x) => x.statut === 'ouvert') ?? exercices[0]
+  const exercice = exercices.find((x) => x.id === exerciceId) ?? exercices.find((x) => x.statut === 'ouvert') ?? exercices[0]
   if (exercice === undefined) return null
   const lecture = await api.lire<LectureMontantsInitiativeApi>(`budget/initiatives/${encodeURIComponent(id)}/montants?exercice=${encodeURIComponent(exercice.id)}`)
   return { exercice, lecture }

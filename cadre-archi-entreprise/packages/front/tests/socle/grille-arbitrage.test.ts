@@ -168,7 +168,7 @@ describe('GrilleArbitrage (F05)', () => {
     })
     it('une ligne que le serveur dit non modifiable n\'a ni case ni pastille modifiable (reliquat) ; une P1 classée garde la case', () => {
       const g = grille()
-      const l = el(g.blocs[0]).lignes.map((x) => x.initiative === 'INI-001' ? { ...x, rang: 1, modifiable: { priorite: false, prioriteSiRetenue: false, planification: true, statut: true } } : x)
+      const l = el(g.blocs[0]).lignes.map((x) => x.initiative === 'INI-001' ? { ...x, rang: 1, modifiable: { priorite: false, prioriteSiRetenue: false, planification: true, statut: true, etalement: true, reduction: true } } : x)
       const w = monter({ mode: 'edition', grille: { ...g, blocs: [{ ...el(g.blocs[0]), lignes: l }] } })
       const ligne = el(lignes(w)[1])
       expect(ligne.find('td:nth-child(6) button.declencheur').exists()).toBe(true)
@@ -177,7 +177,7 @@ describe('GrilleArbitrage (F05)', () => {
   })
 
   describe('cellule Priorité : droits (V5-14)', () => {
-    const droits = (priorite: boolean, planification: boolean, statut: boolean, prioriteSiRetenue = priorite || planification) => ({ priorite, prioriteSiRetenue, planification, statut })
+    const droits = (priorite: boolean, planification: boolean, statut: boolean, prioriteSiRetenue = priorite || planification) => ({ priorite, prioriteSiRetenue, planification, statut, etalement: true, reduction: true })
     const avec = (id: string, surcharge: Partial<GrilleApi['blocs'][number]['lignes'][number]>) => {
       const g = grille()
       return { ...g, blocs: [{ ...el(g.blocs[0]), lignes: el(g.blocs[0]).lignes.map((x) => x.initiative === id ? { ...x, ...surcharge } : x) }] }
@@ -334,6 +334,57 @@ describe('GrilleArbitrage (F05)', () => {
       expect(net(cellule.text())).toContain('800')
       expect(net(cellule.get('.pill').text())).toBe('−200 k€ · −20 %')
       expect(cellule.find('s').exists()).toBe(true)
+    })
+  })
+
+  describe('étaler, réduire et ouvrir la fiche (F06, F07)', () => {
+    const avecDroits = (etalement: boolean, reduction: boolean) => {
+      const g = grille()
+      return { ...g, blocs: [{ ...el(g.blocs[0]), lignes: el(g.blocs[0]).lignes.map((l) => l.initiative === 'INI-001' ? { ...l, modifiable: { ...l.modifiable, etalement, reduction } } : l) }] }
+    }
+    const cellule = (w: ReturnType<typeof monter>, n: number) => el(lignes(w)[1]).get(`td:nth-child(${n})`)
+    it('édition avec droit : la case Build est une saisie en k€ qui écrit definirEtalement en euros ; vider annule l\'étalement', async () => {
+      const w = monter({ mode: 'edition' })
+      const champ = cellule(w, 8).get('input.champ')
+      expect((champ.element as HTMLInputElement).value).toBe('400')
+      await champ.setValue('300')
+      await champ.trigger('blur')
+      await flushPromises()
+      expect(api.ecrire).toHaveBeenCalledWith('commandes/definirEtalement', 'POST', { id: 'INI-001', empreinte: 'emp-INI-001', exercice: 'EXE-2027', build: 300_000 })
+      expect(w.emitted('modifie')).toHaveLength(1)
+      await champ.setValue('')
+      await champ.trigger('blur')
+      await flushPromises()
+      expect(api.ecrire).toHaveBeenLastCalledWith('commandes/definirEtalement', 'POST', { id: 'INI-001', empreinte: 'emp-INI-001', exercice: 'EXE-2027', build: null })
+    })
+    it('lecture, ou serveur qui ne l\'annonce pas : le build est un texte, le crayon n\'existe pas', () => {
+      const lecture = monter({ mode: 'lecture' })
+      expect(cellule(lecture, 8).find('input').exists()).toBe(false)
+      expect(lecture.find('[data-testid^="reduire-"]').exists()).toBe(false)
+      const sans = monter({ mode: 'edition', grille: avecDroits(false, false) })
+      expect(cellule(sans, 8).find('input').exists()).toBe(false)
+      expect(sans.find('[data-testid="reduire-INI-001"]').exists()).toBe(false)
+    })
+    it('un refus du plafond par le serveur s\'affiche au-dessus de la grille sans corriger la saisie', async () => {
+      api.ecrire.mockRejectedValue(Object.assign(new Error('x'), { data: { erreur: { code: 'validation', detail: 'build_superieur_au_plafond', chemin: 'build' } } }))
+      const w = monter({ mode: 'edition' })
+      const champ = cellule(w, 8).get('input.champ')
+      await champ.setValue('900')
+      await champ.trigger('blur')
+      await flushPromises()
+      expect(w.get('[role="alert"]').text()).toContain('plafond')
+    })
+    it('le crayon ouvre l\'onglet Réduire, l\'ID l\'onglet Arbitrer, la loupe le Détail', async () => {
+      const w = monter({ mode: 'edition' })
+      await w.get('[data-testid="reduire-INI-001"]').trigger('click')
+      await w.get('[data-testid="ouvrir-INI-001"]').trigger('click')
+      await w.get('[data-testid="detail-INI-001"]').trigger('click')
+      expect(w.emitted('ouvrir')).toEqual([['INI-001', 'reduire'], ['INI-001', 'arbitrer'], ['INI-001', 'detail']])
+    })
+    it('en lecture, l\'ID et la loupe ouvrent quand même la fiche (consultation)', async () => {
+      const w = monter({ mode: 'lecture' })
+      await w.get('[data-testid="ouvrir-INI-002"]').trigger('click')
+      expect(w.emitted('ouvrir')).toEqual([['INI-002', 'arbitrer']])
     })
   })
 })

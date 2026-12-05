@@ -1,0 +1,201 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import FicheArbitrage from '~/components/budget/fiche/FicheArbitrage.vue'
+import EtatVide from '~/components/socle/EtatVide.vue'
+import Pill from '~/components/socle/Pill.vue'
+import { useFicheArbitrage } from '~/composables/useFicheArbitrage'
+import { creerI18n } from '~/i18n/options'
+import { ligneDeFiche, ongletFiche, urlApercu, type ApercuArbitrageApi, type EtatArbitrageApi, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
+import { fixerMode } from '../cookies'
+import { LIBELLES_PORTEFEUILLES, montantsIni012 } from './budget-fixtures'
+
+const K = 1000
+const net = (texte: string): string => texte.replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim()
+const libelle = (c: string): string => LIBELLES_PORTEFEUILLES[c] ?? c
+
+const fiche = (droits: Partial<FicheArbitrageApi['droits']> = {}, arbitrage: Partial<FicheArbitrageApi['arbitrage']> = {}): FicheArbitrageApi => ({
+  initiative: 'INI-009', titre: 'Plateforme de données', portefeuille: 'digital', exercice: 'EXE-2027', budget: montantsIni012(),
+  arbitrage: {
+    reliquat: false, retenue: true, priorite: 'p1', rang: null, statutBudget: 'qualifiee', demarrage: '2027-T1', souhaite: null, dureeReference: 4, dureeEffective: 5, etalee: true,
+    buildExercice: 584 * K, buildNominalExercice: 730 * K, plafondBuildExercice: 730 * K, report: 146 * K, annotation: 'Étalé à la demande du DSI',
+    alertes: ['dependance_non_tenue'], dependancesNonTenues: ['INI-001'], ...arbitrage,
+  },
+  lots: [{ id: 'INI-009-L1', titre: 'Lot socle', statut: 'planifie', dureeTrimestres: 2 }],
+  options: { demarrages: ['2027-T1', '2027-T2'], durees: [2, 4, 6] },
+  droits: { priorite: true, planification: true, statut: true, etalement: true, reduction: true, annotation: true, chiffrage: true, ...droits },
+})
+const etat = (surcharge: Partial<EtatArbitrageApi> = {}): EtatArbitrageApi => ({
+  coutTotalDemande: 730 * K, coutTotalAlloue: 730 * K, partAnterieure: 0, buildExercice: 584 * K, buildNominalExercice: 730 * K, plafondBuildExercice: 730 * K, report: 146 * K,
+  runExercice: 0, totalExercice: 584 * K, dureeReference: 4, dureeEffective: 5, etalee: true, debutEffectif: '2027-T1', finEffective: '2028-T1', ...surcharge,
+})
+const stubs = { IdLink: { props: ['id'], template: '<a class="id">{{ id }}</a>' }, NuxtLink: { template: '<a><slot /></a>' }, OngletBudget: { props: ['id', 'exerciceId', 'sansBascule'], template: '<div data-testid="onglet-budget" :data-exercice="exerciceId">{{ id }}</div>' } }
+const global = { plugins: [creerI18n()], components: { EtatVide, Pill }, stubs }
+
+describe('useFicheArbitrage : l\'état de la fiche est dans l\'URL', () => {
+  it('ouvrir pose l\'initiative et l\'onglet, fermer les retire, la requête est aller-retour', () => {
+    const f = useFicheArbitrage()
+    expect(f.requete()).toEqual({})
+    f.ouvrir('INI-009', 'detail')
+    expect(f.requete()).toEqual({ fiche: 'INI-009', onglet: 'detail' })
+    const g = useFicheArbitrage()
+    g.depuisRequete(f.requete())
+    expect([g.initiative.value, g.onglet.value]).toEqual(['INI-009', 'detail'])
+    f.fermer()
+    expect(f.requete()).toEqual({})
+  })
+  it('un ID mal formé ou un onglet inconnu sont ramenés à fermé / Arbitrer', () => {
+    const f = useFicheArbitrage()
+    f.depuisRequete({ fiche: '../etc', onglet: 'x' })
+    expect([f.initiative.value, f.onglet.value]).toEqual([null, 'arbitrer'])
+    expect(ongletFiche('reduire')).toBe('reduire')
+  })
+})
+
+describe('FicheArbitrage (F07)', () => {
+  const api = { lire: vi.fn(), ecrire: vi.fn() }
+  beforeEach(() => {
+    document.body.innerHTML = ''
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
+    HTMLDialogElement.prototype.show = function () { this.setAttribute('open', '') }
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
+    api.lire.mockReset().mockImplementation(async (chemin: string) => (chemin.includes('apercu-arbitrage') ? ({ avant: etat(), apres: etat(), refus: null } satisfies ApercuArbitrageApi) : fiche()))
+    api.ecrire.mockReset().mockResolvedValue({})
+    vi.stubGlobal('useApi', () => api)
+  })
+  const monter = async (opts: { mode?: 'lecture' | 'edition'; onglet?: 'arbitrer' | 'detail' | 'reduire'; droits?: Partial<FicheArbitrageApi['droits']>; arbitrage?: Partial<FicheArbitrageApi['arbitrage']>; apercu?: () => ApercuArbitrageApi } = {}) => {
+    fixerMode(opts.mode ?? 'edition')
+    api.lire.mockImplementation(async (chemin: string) => (chemin.includes('apercu-arbitrage') ? (opts.apercu ?? (() => ({ avant: etat(), apres: etat(), refus: null })))() : fiche(opts.droits, opts.arbitrage)))
+    const w = mount(FicheArbitrage, { props: { id: 'INI-009', exercice: 'EXE-2027', onglet: opts.onglet ?? 'arbitrer', libelle }, global, attachTo: document.body })
+    await flushPromises()
+    return w
+  }
+
+  it('s\'ouvre en tiroir modal sur l\'onglet demandé et lit la fiche de l\'exercice', async () => {
+    const w = await monter({ onglet: 'detail' })
+    expect(api.lire).toHaveBeenCalledWith('budget/initiatives/INI-009/fiche-arbitrage?exercice=EXE-2027')
+    expect(w.get('dialog').classes()).toEqual(expect.arrayContaining(['tiroir', 'voile']))
+    expect(w.get('[role="tab"][aria-selected="true"]').text()).toContain('Détail')
+    expect(w.get('[data-testid="onglet-budget"]').attributes('data-exercice')).toBe('EXE-2027')
+    expect(net(w.get('[data-testid="fiche-lots"]').text())).toContain('Lot socle')
+  })
+  it('l\'en-tête donne l\'ID, le portefeuille, la priorité et le titre ; changer d\'onglet est annoncé', async () => {
+    const w = await monter()
+    expect(net(w.get('.entete').text())).toContain('INI-009')
+    expect(net(w.get('.entete').text())).toContain('Digital')
+    expect(net(w.get('.entete').text())).toContain('Plateforme de données')
+    await w.findAll('[role="tab"]')[2]?.trigger('click')
+    expect(w.emitted('onglet')?.[0]).toEqual(['reduire'])
+  })
+  it('fermeture par la croix, par Échap et par un clic hors du panneau', async () => {
+    const w = await monter()
+    await w.get('button.fermer').trigger('click')
+    expect(w.emitted('ferme')).toHaveLength(1)
+    await w.get('dialog').trigger('cancel')
+    expect(w.emitted('ferme')).toHaveLength(2)
+  })
+  it('lecture : aucun contrôle actif, le serveur n\'est pas appelé en écriture ; les chiffres du serveur restent visibles', async () => {
+    const w = await monter({ mode: 'lecture' })
+    expect(w.find('[data-testid="fiche-lecture"]').exists()).toBe(true)
+    expect(w.find('button.declencheur').exists()).toBe(false)
+    expect(w.find('input.champ').exists()).toBe(false)
+    expect(w.find('textarea').exists()).toBe(false)
+    expect(net(w.get('[data-testid="fiche-report"]').text())).toBe('146')
+    expect(net(w.get('[data-testid="fiche-duree-effective"]').text())).toContain('5 T')
+    expect(w.get('[data-testid="annotation-lecture"]').text()).toBe('Étalé à la demande du DSI')
+    expect(api.ecrire).not.toHaveBeenCalled()
+  })
+  it('édition sans droit : contrôle inactif (build, annotation, priorité)', async () => {
+    const w = await monter({ droits: { etalement: false, annotation: false, priorite: false, statut: false, planification: false } })
+    expect(w.find('input.champ').exists()).toBe(false)
+    expect(w.find('textarea').exists()).toBe(false)
+    expect(w.find('button.declencheur').exists()).toBe(false)
+  })
+  it('étaler : la case écrit definirEtalement en euros ; vider la case annule l\'étalement ; la page est prévenue', async () => {
+    const w = await monter()
+    const champ = w.get('input.champ')
+    await champ.setValue('600')
+    await champ.trigger('blur')
+    await flushPromises()
+    expect(api.ecrire).toHaveBeenCalledWith('commandes/definirEtalement', 'POST', { id: 'INI-009', empreinte: 'emp-ini', exercice: 'EXE-2027', build: 600_000 })
+    expect(w.emitted('modifie')).toHaveLength(1)
+    await champ.setValue('')
+    await champ.trigger('blur')
+    await flushPromises()
+    expect(api.ecrire).toHaveBeenLastCalledWith('commandes/definirEtalement', 'POST', { id: 'INI-009', empreinte: 'emp-ini', exercice: 'EXE-2027', build: null })
+  })
+  it('un refus du serveur s\'affiche, rien n\'est corrigé en silence', async () => {
+    api.ecrire.mockRejectedValueOnce({ data: { erreur: { code: 'validation', detail: 'build_superieur_au_plafond', chemin: 'build' } } })
+    const w = await monter()
+    const champ = w.get('input.champ')
+    await champ.setValue('900')
+    await champ.trigger('blur')
+    await flushPromises()
+    expect(w.get('[role="alert"]').text()).toContain('plafond')
+    expect((champ.element as HTMLInputElement).value).toBe('900')
+  })
+  it('annotation : Enregistrer écrit la note (vide = effacer) et prévient la page', async () => {
+    const w = await monter()
+    const bouton = w.get('[data-testid="annotation-enregistrer"]')
+    expect(bouton.attributes('disabled')).toBeDefined()
+    await w.get('[data-testid="annotation"]').setValue('  Nouvelle note  ')
+    await bouton.trigger('click')
+    await flushPromises()
+    expect(api.ecrire).toHaveBeenCalledWith('commandes/definirAnnotationArbitrage', 'POST', { id: 'INI-009', empreinte: 'emp-ini', annotation: 'Nouvelle note' })
+    expect(w.emitted('modifie')).toHaveLength(1)
+  })
+  it('alertes de la grille et dépendances non tenues sont listées', async () => {
+    const w = await monter()
+    expect(net(w.get('.alertes').text())).toContain('INI-001')
+  })
+
+  describe('onglet Réduire', () => {
+    const saisir = async (w: Awaited<ReturnType<typeof monter>>, valeur: string) => {
+      const champ = w.get('input.champ')
+      await champ.setValue(valeur)
+      await champ.trigger('blur')
+      await flushPromises()
+    }
+    it('l\'aperçu du serveur est affiché tel quel (avant, après, écart) ; « Acter » reste inactif sans motif', async () => {
+      const w = await monter({ onglet: 'reduire', apercu: () => ({ avant: etat(), apres: etat({ coutTotalAlloue: 600 * K, report: 16 * K, buildExercice: 584 * K }), refus: null }) })
+      await saisir(w, '600')
+      expect(api.lire).toHaveBeenCalledWith(urlApercu('INI-009', 'EXE-2027', { coutTotal: 600_000 }))
+      const lignes = w.findAll('tbody tr').map((r) => net(r.text()))
+      expect(lignes[0]).toContain('730')
+      expect(lignes[0]).toContain('600')
+      expect(lignes[1]).toContain('146')
+      expect(lignes[1]).toContain('16')
+      expect(w.get('[data-testid="reduire-acter"]').attributes('disabled')).toBeDefined()
+      await w.get('[data-testid="reduire-motif"]').setValue('Arbitrage comité')
+      expect(w.get('[data-testid="reduire-acter"]').attributes('disabled')).toBeUndefined()
+    })
+    it('un refus du serveur désactive « Acter » et se lit ; sans refus et avec motif, acterReduction part avec les euros saisis', async () => {
+      let refus: string | null = 'hausse_interdite'
+      const w = await monter({ onglet: 'reduire', apercu: () => ({ avant: etat(), apres: etat({ coutTotalAlloue: 600 * K }), refus }) })
+      await w.get('[data-testid="reduire-motif"]').setValue('Motif')
+      await saisir(w, '900')
+      expect(w.get('[role="alert"]').text()).toContain('On ne fait que réduire')
+      expect(w.get('[data-testid="reduire-acter"]').attributes('disabled')).toBeDefined()
+      refus = null
+      await saisir(w, '600')
+      await w.get('[data-testid="reduire-acter"]').trigger('click')
+      await flushPromises()
+      expect(api.ecrire).toHaveBeenCalledWith('commandes/acterReduction', 'POST', { id: 'INI-009', empreinte: 'emp-ini', exercice: 'EXE-2027', coutTotal: 600_000, motif: 'Motif' })
+      expect(w.emitted('modifie')).toHaveLength(1)
+    })
+    it('lecture : ni champ, ni motif, ni bouton ; sans droit de réduire, le dit', async () => {
+      const lecture = await monter({ onglet: 'reduire', mode: 'lecture' })
+      expect(lecture.find('input.champ').exists()).toBe(false)
+      expect(lecture.find('[data-testid="reduire-acter"]').exists()).toBe(false)
+      expect(lecture.find('[data-testid="reduire-lecture"]').exists()).toBe(true)
+      const sans = await monter({ onglet: 'reduire', droits: { reduction: false } })
+      expect(sans.find('[data-testid="reduire-non-modifiable"]').exists()).toBe(true)
+      expect(sans.find('[data-testid="reduire-acter"]').exists()).toBe(false)
+    })
+  })
+
+  it('ligneDeFiche : les droits de la fiche sont ceux des gestes de la grille', () => {
+    const l = ligneDeFiche(fiche({ priorite: false, planification: true }))
+    expect(l.modifiable).toMatchObject({ priorite: false, planification: true, etalement: true, reduction: true })
+    expect(l.empreinte).toBe('emp-ini')
+  })
+})

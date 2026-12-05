@@ -1,0 +1,142 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import OngletArbitrer from '~/components/budget/fiche/OngletArbitrer.vue'
+import OngletDetail from '~/components/budget/fiche/OngletDetail.vue'
+import OngletReduire from '~/components/budget/fiche/OngletReduire.vue'
+import BasculeEdition from '~/components/socle/BasculeEdition.vue'
+import Chargement from '~/components/socle/Chargement.vue'
+import Dialogue from '~/components/socle/Dialogue.vue'
+import Erreur from '~/components/socle/Erreur.vue'
+import IdLink from '~/components/socle/IdLink.vue'
+import Onglets from '~/components/socle/Onglets.vue'
+import Pill from '~/components/socle/Pill.vue'
+import { COULEURS_PRIORITE } from '~/composables/useGrilleGestes'
+import { useModeEdition } from '~/composables/useModeEdition'
+import { ongletFiche, urlFiche, type FicheArbitrageApi, type OngletFiche } from '~/utils/fiche-arbitrage'
+
+/**
+ * Fiche d'arbitrage commune (UX-E04-F07) : le panneau qui s'ouvre depuis la grille et les autres vues de la campagne (Arbitrer, Détail, Réduire).
+ * Elle n'a aucune règle : elle lit `GET /budget/initiatives/:id/fiche-arbitrage`, relit après chaque écriture et prévient la page (`modifie`)
+ * pour que la vue et le bandeau soient relus. Lecture / Édition n'est qu'un masque ; les droits viennent du serveur.
+ */
+const props = defineProps<{ id: string; exercice: string; onglet: OngletFiche; libelle: (code: string) => string }>()
+const emit = defineEmits<{ ferme: []; onglet: [onglet: OngletFiche]; modifie: [] }>()
+const { t } = useI18n()
+const api = useApi()
+const { edition } = useModeEdition()
+const fiche = ref<FicheArbitrageApi | undefined>(undefined)
+const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
+let numero = 0
+
+const charger = async (): Promise<void> => {
+  const mien = ++numero
+  try {
+    const lue = await api.lire<FicheArbitrageApi>(urlFiche(props.id, props.exercice))
+    if (mien !== numero) return
+    fiche.value = lue
+    etat.value = 'pret'
+  } catch {
+    if (mien !== numero) return
+    etat.value = 'erreur'
+  }
+}
+onMounted(charger)
+watch(() => [props.id, props.exercice], () => {
+  etat.value = 'chargement'
+  void charger()
+})
+/** Après une écriture : la fiche est relue, la page est prévenue. */
+const modifie = async (): Promise<void> => {
+  await charger()
+  emit('modifie')
+}
+const onglets = computed(() => (['arbitrer', 'detail', 'reduire'] as const).map((cle) => ({ cle, libelle: t(`budget.fiche.onglet.${cle}`) })))
+</script>
+
+<template>
+  <Dialogue
+    :titre="t('budget.fiche.titre', { id })"
+    variante="tiroir"
+    voile
+    croix
+    @ferme="emit('ferme')"
+  >
+    <div
+      class="fiche"
+      data-testid="fiche-arbitrage"
+    >
+      <Chargement v-if="etat === 'chargement'" />
+      <Erreur
+        v-else-if="etat === 'erreur'"
+        :texte="t('budget.fiche.erreur_chargement')"
+        @reessayer="charger"
+      />
+      <template v-else-if="fiche">
+        <header class="entete">
+          <p class="ligne-id">
+            <IdLink :id="fiche.initiative" />
+            <span
+              v-if="fiche.portefeuille !== null"
+              class="discret"
+            >{{ libelle(fiche.portefeuille) }}</span>
+            <Pill
+              :libelle="fiche.arbitrage.retenue ? t(`priorisation.court.${fiche.arbitrage.priorite}`) : t('budget.grille.non_retenue')"
+              :couleur="COULEURS_PRIORITE[fiche.arbitrage.retenue ? fiche.arbitrage.priorite : 'non_retenue'] ?? 'brouillon'"
+            />
+            <Pill
+              v-if="fiche.arbitrage.reliquat"
+              :libelle="t('budget.fiche.reliquat')"
+              couleur="brouillon"
+            />
+          </p>
+          <h3>{{ fiche.titre }}</h3>
+          <div class="mode">
+            <BasculeEdition compact />
+            <NuxtLink
+              :to="`/fiches/${fiche.initiative}`"
+              class="complete"
+            >
+              {{ t('budget.fiche.fiche_complete') }}
+            </NuxtLink>
+          </div>
+        </header>
+        <Onglets
+          :onglets="onglets"
+          :model-value="ongletFiche(onglet)"
+          :etiquette="t('budget.fiche.onglets')"
+          @update:model-value="(o) => emit('onglet', ongletFiche(o))"
+        >
+          <OngletArbitrer
+            v-if="onglet === 'arbitrer'"
+            :fiche="fiche"
+            :edition="edition"
+            @modifie="modifie"
+          />
+          <OngletDetail
+            v-else-if="onglet === 'detail'"
+            :id="fiche.initiative"
+            :exercice="fiche.exercice"
+            :lots="fiche.lots"
+            @modifie="modifie"
+          />
+          <OngletReduire
+            v-else
+            :fiche="fiche"
+            :edition="edition"
+            @modifie="modifie"
+          />
+        </Onglets>
+      </template>
+    </div>
+  </Dialogue>
+</template>
+
+<style scoped>
+.fiche { display: grid; gap: 0.9rem; min-width: 0; }
+.entete h3 { margin: 0.2rem 0 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+.ligne-id { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.discret { color: var(--texte-secondaire); font-size: 0.85rem; }
+.mode { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-top: 0.4rem; }
+.complete { color: var(--couleur-accent); font-size: 0.85rem; }
+</style>

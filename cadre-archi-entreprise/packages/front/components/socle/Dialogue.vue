@@ -12,6 +12,7 @@ import { useI18n } from 'vue-i18n'
  * - `simple` : titre, contenu et pied sur un seul bloc (`largeur` moyenne ou large, `espaceTitre` sous le titre) ;
  * - `popup` : petite fenêtre flottante, avec une croix de fermeture (`croix`) et la fermeture d'un clic hors de la fenêtre ;
  * - `tiroir` : panneau latéral pleine hauteur, non modal (ni voile ni Échap : la saisie en cours n'est jamais perdue) ; le titre n'est pas affiché, il nomme seulement le panneau.
+ *   Avec `voile` (fiche commune de la campagne, UX-E04-F07), le tiroir devient modal : voile, focus piégé, fermeture par ✕ (`croix`), Échap et clic sur le voile.
  * Avec `soumettre`, le corps et le pied sont un seul formulaire : la touche Entrée ou le bouton `type="submit"` du pied annonce `soumet`.
  */
 export type VarianteDialogue = 'sections' | 'simple' | 'popup' | 'tiroir'
@@ -22,7 +23,10 @@ const props = withDefaults(defineProps<{
   espaceTitre?: 'normal' | 'moyen' | 'serre'
   soumettre?: boolean
   croix?: boolean
-}>(), { variante: 'sections', largeur: 'moyenne', espaceTitre: 'normal', soumettre: false, croix: false })
+  /** Tiroir seulement : fenêtre modale avec voile (fermeture par ✕, Échap ou clic sur le voile). */
+  voile?: boolean
+}>(), { variante: 'sections', largeur: 'moyenne', espaceTitre: 'normal', soumettre: false, croix: false, voile: false })
+const modalTiroir = (): boolean => props.variante === 'tiroir' && props.voile
 const { t } = useI18n()
 const emit = defineEmits<{ ferme: []; soumet: [] }>()
 const dialogue = ref<HTMLDialogElement | null>(null)
@@ -30,7 +34,7 @@ const idTitre = `dlg-${useId()}`
 const precedent = typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null)
 onMounted(() => {
   // Le tiroir reste non modal, comme l'ancien panneau : le reste de la page garde la main et Échap ne ferme pas (la saisie en cours est conservée).
-  if (props.variante === 'tiroir') dialogue.value?.show()
+  if (props.variante === 'tiroir' && !props.voile) dialogue.value?.show()
   else dialogue.value?.showModal()
   // Popups et tiroir : le focus reste sur la fenêtre (sans anneau), comme avant ; les autres prennent le premier champ.
   if (props.variante === 'popup' || props.variante === 'tiroir') dialogue.value?.focus()
@@ -42,7 +46,7 @@ onBeforeUnmount(() => {
 /** Un clic sur le fond ferme la popup. Le padding étant sur le `<dialog>`, `e.target` ne suffit pas : on teste la position du clic. */
 const clicFond = (e: MouseEvent): void => {
   const d = dialogue.value
-  if (props.variante !== 'popup' || !d || e.target !== d) return
+  if ((props.variante !== 'popup' && !modalTiroir()) || !d || e.target !== d) return
   const r = d.getBoundingClientRect()
   const dedans = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
   if (!dedans) emit('ferme')
@@ -55,9 +59,9 @@ defineExpose({ fermer: (): void => dialogue.value?.close() })
     ref="dialogue"
     class="dialogue"
     :tabindex="variante === 'popup' || variante === 'tiroir' ? -1 : undefined"
-    :class="[variante, `largeur-${largeur}`, `titre-${espaceTitre}`]"
-    :aria-labelledby="variante === 'tiroir' ? undefined : idTitre"
-    :aria-label="variante === 'tiroir' ? titre : undefined"
+    :class="[variante, `largeur-${largeur}`, `titre-${espaceTitre}`, { voile }]"
+    :aria-labelledby="variante === 'tiroir' && !voile ? undefined : idTitre"
+    :aria-label="variante === 'tiroir' && !voile ? titre : undefined"
     @close="emit('ferme')"
     @cancel="emit('ferme')"
     @click="clicFond"
@@ -68,10 +72,14 @@ defineExpose({ fermer: (): void => dialogue.value?.close() })
       v-bind="soumettre ? { method: 'dialog', novalidate: true } : {}"
       @submit.prevent="emit('soumet')"
     >
-      <header v-if="variante !== 'tiroir'">
+      <header
+        v-if="variante !== 'tiroir' || voile"
+        :class="{ 'entete-voile': voile }"
+      >
         <h2
           v-if="variante !== 'popup'"
           :id="idTitre"
+          :class="{ 'visuellement-cache': variante === 'tiroir' }"
         >
           {{ titre }}
         </h2>
@@ -138,4 +146,8 @@ h2, h3 { overflow-wrap: anywhere; }
 .tiroir { position: fixed; inset: 0 0 auto auto; z-index: 40; margin: 0; width: min(34rem, 100vw); max-width: none; height: 100%; max-height: none; overflow: auto; padding: 1rem; border-width: 0 0 0 1px; border-radius: 0; }
 .tiroir[open] { display: grid; align-content: start; gap: 0.75rem; }
 .tiroir .contenu, .tiroir .corps { display: contents; }
+.tiroir.voile::backdrop { background: color-mix(in srgb, var(--texte) 35%, transparent); }
+.tiroir .entete-voile { display: flex; justify-content: flex-end; }
+.tiroir .entete-voile .fermer { font: inherit; border: 0; background: transparent; color: var(--texte-secondaire); cursor: pointer; font-size: 1.25rem; }
+.visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

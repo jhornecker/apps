@@ -26,7 +26,7 @@ import { useEnvoi } from '~/composables/useEnvoi'
  * qu'en mode édition (masque d'affichage de la campagne, `BasculeEdition` : mêmes cookie et bascule que la page Budget) ; en lecture,
  * aucune commande n'est proposée ni envoyée, même si le serveur annonce le droit.
  */
-const props = defineProps<{ id: string }>()
+const props = defineProps<{ id: string; /** Exercice à lire (fiche d'arbitrage) ; sinon le plus récent ouvert. */ exerciceId?: string; /** Sans la bascule Lecture / Édition (déjà dans l'en-tête de la fiche d'arbitrage). */ sansBascule?: boolean }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { formaterMontant } = useFormatBudget()
@@ -55,7 +55,7 @@ const portefeuille = computed(() => (typeof objet.value['portefeuille'] === 'str
 const k = (euros: number): string => formaterMontant(euros)
 
 const lire = async (): Promise<void> => {
-  const lu = await lireBudgetInitiative(api, props.id)
+  const lu = await lireBudgetInitiative(api, props.id, props.exerciceId)
   if (lu === null) {
     etat.value = 'vide'
     return
@@ -121,7 +121,10 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
       :texte="t('budget.initiative.aucun_exercice')"
     />
     <template v-else-if="lecture && exercice">
-      <div class="mode">
+      <div
+        v-if="sansBascule !== true"
+        class="mode"
+      >
         <BasculeEdition compact />
       </div>
       <MessageErreur
