@@ -53,9 +53,12 @@ const resume = computed(() => exercices.value.find((x) => x.id === courant.value
 const clos = computed(() => bandeau.value?.statut === 'clos')
 const nomParDefaut = computed(() => t('budget.snapshot.nom_defaut', { date: d(new Date(), 'jourMois') }))
 
-/** URL de la page : exercice, vue et critères qui s'écartent du défaut. */
-const synchroniserUrl = (): void => {
-  void navigateTo({ path: '/arbitrage', query: { ...(courant.value === '' ? {} : { exercice: courant.value }), vue: vue.value, ...requeteDeCriteres(criteres.value), ...fiche.requete() } }, { replace: true })
+/**
+ * URL de la page : exercice, vue, critères qui s'écartent du défaut et fiche ouverte. Elle remplace l'entrée courante de l'historique, sauf à l'ouverture de la
+ * fiche (ou au changement d'initiative) : `remplacer = false` ajoute une entrée, pour que le retour arrière ferme la fiche (V7-6).
+ */
+const synchroniserUrl = (remplacer = true): void => {
+  void navigateTo({ path: '/arbitrage', query: { ...(courant.value === '' ? {} : { exercice: courant.value }), vue: vue.value, ...requeteDeCriteres(criteres.value), ...fiche.requete() } }, { replace: remplacer })
 }
 const chargerGrille = async (): Promise<void> => {
   if (courant.value === '' || vue.value !== VUE_PAR_DEFAUT) return
@@ -134,8 +137,9 @@ watch(() => route.query, () => {
   fiche.depuisRequete(requete())
 })
 const ouvrirFiche = (id: string, onglet: OngletFiche): void => {
+  const autreInitiative = fiche.initiative.value !== id
   fiche.ouvrir(id, onglet)
-  synchroniserUrl()
+  synchroniserUrl(!autreInitiative)
 }
 const fermerFiche = (): void => {
   fiche.fermer()
