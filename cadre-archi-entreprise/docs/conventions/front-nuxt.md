@@ -70,6 +70,15 @@ Règles : un « + » n'apparaît que si l'utilisateur peut ajouter (le serveur l
 - **Jamais l'`<input type="file">` natif brut** : on utilise `ZoneDepot` (glisser-déposer ou « parcourir »). L'`input` reste dans le DOM, masqué visuellement, pour garder le clavier et le focus. Le type est vérifié tout de suite, le serveur reste l'autorité sur le type et la taille.
 - **Une personne se montre par son avatar** (initiales) à côté de son nom.
 
+## Campagne budgétaire : tableau étendu, infobulle, cadre commun (UX-E04-F05, F08)
+
+- **`Tableau`** accepte `groupes` (première ligne d'en-tête : `{ libelle, colonnes }`), `triExterne` (tri piloté par l'appelant : le tableau ne trie ni ne filtre, affiche la flèche reçue et annonce `trier`) et le slot `entete-<cle>` (contenu libre d'un en-tête : case « tout sélectionner »). Ajouts additifs : sans eux, rendu inchangé. Une ligne synthétique (flottaison, en-tête de bloc) s'écrit par `etendue` et `classeLigne`.
+- **`Infobulle`** : bulle `role="tooltip"` au survol et au focus, fermée par Échap ; contenu structuré (titre, lignes libellé / valeur, liste) déjà traduit par l'appelant, jamais de HTML injecté. `focalisable: false` quand la cible est un bouton. Aucun `title` natif pour un contenu structuré.
+- **`InterrupteurChoix`** : segments radio génériques (un segment `desactive` reste affiché et dit pourquoi). `InterrupteurVue` reste propre à « liste / portefeuilles ».
+- **Cadre commun** : `pages/arbitrage.vue` porte `SelecteurExercice`, `BarreVue`, `BarreCampagne` et `BandeauCampagne` ; la vue courante (`?vue=`) est un composant. `VUES_CAMPAGNE` (`utils/campagne.ts`) décrit les vues et leur état (`livree`) : une vue à venir reste affichée, désactivée. Le bandeau est un accordéon dont l'état est mémorisé par vue dans le cookie `cadre_bandeau` (déplié en grille, replié en Roadmap).
+- **Grille d'arbitrage** : le serveur ordonne, filtre, cumule, place la ligne de flottaison et dit ce qui est modifiable ; le front range (`lignesTableau`), formate et porte les gestes (une cellule = une commande existante, une sélection = `arbitrerInitiatives`). Critères dans l'URL (`utils/grille.ts`). Aucun composant au-delà de 250 lignes.
+- Variables de thème : `--grille-flottaison`, `--grille-reliquat`, `--grille-provisoire`, `--grille-modifiee`, `--grille-selection`, `--bandeau-fond`, `--bandeau-alerte`, définies dans les quatre thèmes (garde de parité).
+
 ## Tests front
 
 - Composants du socle : tests unitaires (Vitest + Vue Test Utils).

@@ -5,10 +5,10 @@ Arbitrer le budget d'un exercice : poser le cadre (enveloppes, charges fixes, ca
 **Périmètre** : extension Budget (et Capacité pour la vue en ETP) ; un macro-chiffrage en K€ dans le cœur reste un point ouvert (spec § 0, § 10)  
 **Branche** : `epic/UX-E04-campagne-budgetaire`, dérivée de `develop-cadre` (branche parallèle : UX-E02 et UX-E03 ne sont pas fusionnées, voir « Ce que l'epic remplace »)  
 **Spec qui fait foi** : [`spec-campagne-budgetaire.md`](spec-campagne-budgetaire.md) (décisions du 4 décembre 2026), complétée par les décisions du porteur ci-dessous  
-**Référence ergonomique** : prototype `docs/maquettes/campagne-budgetaire/cadre-proto/` (ouvrir `index.html` ; jetable, son style n'est pas à copier) ; captures dans `img/`  
+**Référence ergonomique** : prototype `docs/maquettes/campagne-budgetaire/cadre-proto/` (ouvrir `index.html`) : **maquette validée par le porteur le 4 décembre 2026** pour les écrans restants (F05 à F10). Son comportement fait référence ; son style n'est pas copié (composants du socle) ; captures dans `img/`  
 **Ordre d'autorité** : décisions ci-dessous > spec > prototype > PNG  
-**État** : en cours (F01 à F04 livrées, lots L1 et L2 ; F05 à F10 à faire, maquettes à valider)  
-**Méthode** : pas d'ADR (décision du porteur) ; maquette HTML validée avant chaque écran codé ; les ajouts de modèle sont décrits dans la feature concernée.
+**État** : en cours. F01 à F04 livrées (lots L1 et L2) ; F05 et F08 développées (lot L3, branche `lot/UX-E04-L3`, en attente d'audit), avec le bouton « Ouvrir un exercice » ; F06, F07 (lot L4) et F09, F10 (lot L5) : LLD rédigés (`docs/lld/UX-E04-F06.md` à `F10.md`), à développer  
+**Méthode** : pas d'ADR (décision du porteur) ; le prototype HTML tient lieu de maquette validée (4 décembre 2026) ; chaque choix structurant et chaque écart au prototype est écrit dans le LLD de la feature (« Décisions prises », « À valider par le porteur ») ; les ajouts de modèle sont décrits dans la feature concernée.
 
 ## Décisions du porteur (4 décembre 2026, après la spec)
 
@@ -47,7 +47,7 @@ Snapshot (= cliché) : enveloppes, montants, priorités d'un instant ; nommé ; 
 
 - **Phasage** linéaire par trimestre depuis le démarrage (ou le trimestre souhaité tant que l'initiative n'est pas datée) ; la **part de l'exercice** en découle ; le reste part en **report N+1**.
 - **Charge interne** (ETP) = part de l'exercice × (sous-enveloppes internes + accompagnement de 15 % des externes) ÷ TJ du portefeuille ÷ jours productifs par trimestre. Le run ne consomme pas de capacité build.
-- **Charges transverses** = % par fonction × build (interne + externe), imputées en structure : aucun € ajouté à l'initiative, seulement de la charge sur les pools transverses.
+- **Charges transverses** = % par fonction × build **accompagnement compris** (décision du porteur, livrée en F02 ; le prototype prend interne + externe), imputées en structure : aucun € ajouté à l'initiative, seulement de la charge sur les pools transverses.
 
 ## Features
 
@@ -57,12 +57,12 @@ Snapshot (= cliché) : enveloppes, montants, priorités d'un instant ; nommé ; 
 | UX-E04-F02 | Modèle de montants : sous-enveloppes, coût total, run, phasage, part de l'exercice, report | § 3, § 9 | fait (lot L1) |
 | UX-E04-F03 | Mode édition et historique par objet | § 6 | fait (lot L2) |
 | UX-E04-F04 | Snapshots : prendre, comparer, restaurer, acter en décision | § 6 | fait (lot L2), purge des snapshots non implémentée |
-| UX-E04-F05 | Grille d'arbitrage : colonnes, deux affichages, ordre, cumul et flottaison, sélection multiple, alertes | § 4 | à faire |
-| UX-E04-F06 | Étaler et réduire | § 4.3, § 4.4 | à faire |
-| UX-E04-F07 | Fiche initiative commune : Arbitrer, Détail, Réduire | § 5 | à faire |
-| UX-E04-F08 | Cadre commun des vues : barre de vue, bandeau en accordéon, infobulles | § 3 bis | à faire |
-| UX-E04-F09 | Roadmap pendant la campagne : simplifiée, budget, capacitaire en ETP, lissage | § 7, § 8 | à faire |
-| UX-E04-F10 | Passage d'exercice : engagé reconduit, run induit vers run existant | § 9 | à faire |
+| UX-E04-F05 | Grille d'arbitrage : colonnes, deux affichages, ordre, cumul et flottaison, sélection multiple, alertes | § 4 | développée, lot L3, en attente d'audit |
+| UX-E04-F06 | Étaler et réduire | § 4.3, § 4.4 | LLD rédigé, lot L4 |
+| UX-E04-F07 | Fiche initiative commune : Arbitrer, Détail, Réduire | § 5 | LLD rédigé, lot L4 |
+| UX-E04-F08 | Cadre commun des vues : barre de vue, bandeau en accordéon, infobulles | § 3 bis | développée, lot L3, en attente d'audit |
+| UX-E04-F09 | Roadmap pendant la campagne : simplifiée, budget, capacitaire en ETP, lissage | § 7, § 8 | LLD rédigé, lot L5 |
+| UX-E04-F10 | Passage d'exercice : engagé reconduit, run induit vers run existant | § 9 | LLD rédigé, lot L5 |
 
 ### Lotissement
 
@@ -70,9 +70,11 @@ Snapshot (= cliché) : enveloppes, montants, priorités d'un instant ; nommé ; 
 | --- | --- | --- |
 | L1 | F01, F02 | Domaine et paramètres : le contrat commun, en séquence |
 | L2 | F03, F04 | Écriture directe et retour arrière, avant tout écran qui modifie |
-| L3 | F05, F06, F07 | La grille, ses deux gestes d'arbitrage et la fiche qu'elle ouvre |
-| L4 | F08, F09 | Le cadre commun des vues et les trois vues Roadmap |
-| L5 | F10 | Clôture et ouverture d'exercice |
+| L3 | F05, F08 (+ bouton « Ouvrir un exercice ») | La grille et le cadre commun qui la porte (barre de vue, bandeau, infobulles) ; 10 étapes séquentielles, après fusion de `lot/UX-E05-L3` (socle) |
+| L4 | F06, F07 | Les deux gestes d'arbitrage et la fiche commune qui les porte ; 9 étapes |
+| L5 | F09, F10 | Les trois vues Roadmap, le lissage et le passage d'exercice ; 14 étapes |
+
+Lotissement revu le 4 décembre 2026 (décision du porteur : enchaîner les features restantes lot par lot). Un seul agent à la fois par branche de lot ; les étapes de chaque lot sont dans le § 11 du premier LLD du lot (F05, F06, F09).
 
 ## Ce que l'epic remplace
 
@@ -86,16 +88,16 @@ Snapshot (= cliché) : enveloppes, montants, priorités d'un instant ; nommé ; 
 | --- | --- | --- |
 | `index.html` (exercice, état de la campagne) | page `budget` (nouvelle rubrique « Exercice ») | à créer |
 | `parametres.html` | page `budget`, onglet Paramètres ; composants `socle/Carte`, `socle/Tableau` | à créer (remplace le paramétrage budget d'UX-E03-F01) |
-| `grille.html` (deux affichages) | nouvelle page `arbitrage` ; `socle/Tableau` (sélection multiple, tri), `PastilleEditable` pour la priorité | à créer ; **conflit à trancher** : la liste `initiatives` n'est pas la grille (spec § 4) |
-| `roadmap-simplifiee.html` | `pages/roadmap.vue`, `RoadmapSimplifiee.vue` | à modifier : datées seulement, compteur « à placer », glisser pour dater en édition |
-| `roadmap-budget.html` | `pages/roadmap.vue`, nouveau composant de vue Budget | à créer |
-| `roadmap-capacitaire.html` | `pages/roadmap.vue` ; la vue capacitaire L4-E09 (`CapaciteRoadmap.vue`) | à remplacer en campagne : ETP, pic contre moyenne, transverses |
+| `grille.html` (deux affichages) | nouvelle page `arbitrage` ; `socle/Tableau` (sélection multiple, tri), `PastilleEditable` pour la priorité | à créer (F05) : page `/arbitrage`, menu « Arbitrage » du groupe Budget ; la liste `initiatives` reste inchangée |
+| `roadmap-simplifiee.html` | `pages/arbitrage.vue?vue=simplifiee` ; piste extraite de `RoadmapSimplifiee.vue` | à créer (F09) ; `/roadmap` (scénarios) reste inchangée : écart au tableau d'origine, LLD F08 A8-1 |
+| `roadmap-budget.html` | `pages/arbitrage.vue?vue=budget`, `CampagneBudget.vue` | à créer (F09) |
+| `roadmap-capacitaire.html` | `pages/arbitrage.vue?vue=capacitaire`, `CampagneCapacitaire.vue` | à créer (F09) : ETP tirés du budget ; la vue L4-E09 (`CapaciteRoadmap.vue`, squads) n'est ni utilisée ni modifiée |
 | `snapshots.html` | `pages/scenarios.vue`, `scenarios/ClichesRoadmap.vue` (clichés L4-E08) | à modifier : snapshot = cliché, restauration, acter |
 | `registre.html` | `pages/decisions.vue` (registre L4-E07), `socle/Historique.vue`, `fiches/OngletHistorique.vue` | à modifier : type « arbitrage budgétaire », historique avant → après |
 | Panneau fiche (Arbitrer / Détail / Réduire) | nouveau panneau latéral commun ; `fiches/FicheBandeau.vue` pour l'en-tête | à créer |
 | Barre de vue et bandeau en accordéon | nouveaux composants de mise en page | à créer |
 
-**Conflit à signaler** : les maquettes `docs/maquettes/refonte/20` à `24` (UX-E03) montrent capex / opex / revex et la capacité en squads ; elles sont **périmées** pour la campagne. Les maquettes de cet epic seront produites et validées avant chaque écran.
+**Conflit à signaler** : les maquettes `docs/maquettes/refonte/20` à `24` (UX-E03) montrent capex / opex / revex et la capacité en squads ; elles sont **périmées** pour la campagne. Pour F05 à F10, la maquette validée est le prototype (4 décembre 2026).
 
 ## Hors périmètre
 

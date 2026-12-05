@@ -3,6 +3,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ArbitragesBudgetaires from '~/components/budget/ArbitragesBudgetaires.vue'
 import BarreCampagne from '~/components/budget/BarreCampagne.vue'
+import BoutonOuvrirExercice from '~/components/budget/BoutonOuvrirExercice.vue'
+import SelecteurExercice from '~/components/budget/SelecteurExercice.vue'
 import HistoriqueExercice from '~/components/budget/HistoriqueExercice.vue'
 import ParametresExercice from '~/components/budget/ParametresExercice.vue'
 import SnapshotsExercice from '~/components/budget/SnapshotsExercice.vue'
@@ -12,7 +14,7 @@ import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import Onglets from '~/components/socle/Onglets.vue'
 import Pill from '~/components/socle/Pill.vue'
-import { actionOuvrirExercice, actionPrendreSnapshot, anneeSuivante, corpsSaisie, type ListeExercicesApi, type ListeSnapshotsApi, type LectureExerciceApi, type ResumeExerciceApi } from '~/utils/budget'
+import { actionPrendreSnapshot, corpsSaisie, type ListeExercicesApi, type ListeSnapshotsApi, type LectureExerciceApi, type ResumeExerciceApi } from '~/utils/budget'
 import { useModeEdition } from '~/composables/useModeEdition'
 import { useFormatSnapshot } from '~/composables/useFormatSnapshot'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -35,7 +37,6 @@ const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
 const exercices = ref<readonly ResumeExerciceApi[]>([])
 /** Annoncé par le serveur (rôle architecte ou décideur) : le front ne connaît aucun rôle ; `creerExercice` revalide. */
 const peutCreer = ref(false)
-const ouvrir = ref(false)
 const courant = ref(typeof route.query['exercice'] === 'string' ? route.query['exercice'] : '')
 const lecture = ref<LectureExerciceApi | undefined>(undefined)
 const onglet = ref('parametres')
@@ -147,13 +148,11 @@ const information = ref('')
 
 /** Un exercice vient d'être ouvert : la page se recharge sur lui, à l'onglet Paramètres. */
 const ouvert = async (resultat: unknown): Promise<void> => {
-  ouvrir.value = false
   const id = (resultat as { id?: unknown } | null)?.id
   if (typeof id === 'string') courant.value = id
   onglet.value = 'parametres'
   await charger()
 }
-const anneeProposee = computed(() => anneeSuivante(exercices.value, new Date()))
 </script>
 
 <template>
@@ -176,13 +175,11 @@ const anneeProposee = computed(() => anneeSuivante(exercices.value, new Date()))
         v-if="peutCreer"
         #action
       >
-        <button
-          type="button"
-          data-testid="ouvrir-exercice"
-          @click="ouvrir = true"
-        >
-          {{ t('budget.ouvrir_exercice.bouton') }}
-        </button>
+        <BoutonOuvrirExercice
+          :peut-creer="peutCreer"
+          :exercices="exercices"
+          @ouvert="ouvert"
+        />
       </template>
     </EtatVide>
     <template v-else-if="lecture">
@@ -205,31 +202,17 @@ const anneeProposee = computed(() => anneeSuivante(exercices.value, new Date()))
           :avec-snapshot="onglet === 'snapshots'"
           @prendre="prendre = true"
         />
-        <label
+        <SelecteurExercice
           v-if="exercices.length > 1"
-          class="choix"
-        >
-          {{ t('budget.exercice') }}
-          <select
-            v-model="courant"
-            class="selecteur"
-          >
-            <option
-              v-for="x in exercices"
-              :key="x.id"
-              :value="x.id"
-            >{{ x.titre }}</option>
-          </select>
-        </label>
-        <button
-          v-if="peutCreer"
-          type="button"
-          class="secondaire"
-          data-testid="ouvrir-exercice"
-          @click="ouvrir = true"
-        >
-          {{ t('budget.ouvrir_exercice.bouton') }}
-        </button>
+          v-model="courant"
+          :exercices="exercices"
+        />
+        <BoutonOuvrirExercice
+          discret
+          :peut-creer="peutCreer"
+          :exercices="exercices"
+          @ouvert="ouvert"
+        />
       </header>
       <MessageErreur
         :message="message"
@@ -287,12 +270,6 @@ const anneeProposee = computed(() => anneeSuivante(exercices.value, new Date()))
         @ferme="prendre = false"
       />
     </template>
-    <FormulaireCommande
-      v-if="ouvrir"
-      :action="actionOuvrirExercice(anneeProposee)"
-      @fait="ouvert"
-      @ferme="ouvrir = false"
-    />
   </div>
 </template>
 
@@ -303,7 +280,6 @@ h2 { margin: 0; font-size: 1.45rem; display: flex; align-items: center; gap: 0.7
 .intro { margin: 0.2rem 0 0; color: var(--texte-secondaire); max-width: 44rem; }
 button { font: inherit; padding: 0.45rem 1.1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
 button.secondaire { background: var(--surface); color: var(--couleur-accent); }
-.choix { display: grid; gap: 0.3rem; font-weight: 600; }
 .info { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-conforme); }
 .erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); color: inherit; }
 </style>

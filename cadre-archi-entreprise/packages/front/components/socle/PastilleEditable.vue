@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { positionMenu } from '~/utils/position-menu'
 import { useEnvoi } from '~/composables/useEnvoi'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import type { CouleurStatut } from '~/utils/statuts'
@@ -33,6 +34,34 @@ const { envoi, erreur: erreurEnvoi, executer } = useEnvoi()
 const ouvert = ref(false)
 const racine = ref<HTMLElement | null>(null)
 const declencheur = ref<HTMLButtonElement | null>(null)
+const menuEl = ref<HTMLElement | null>(null)
+
+/** Position fixe du menu, calculée sur le déclencheur (`positionMenu`) : jamais rogné par un conteneur à défilement ; posée par le CSSOM (pas d'attribut `style`, CSP). */
+const positionner = (): void => {
+  const m = menuEl.value
+  const d = declencheur.value
+  if (!ouvert.value || m === null || d === null) return
+  const r = d.getBoundingClientRect()
+  const taille = m.getBoundingClientRect()
+  const p = positionMenu(r, taille, { width: window.innerWidth, height: window.innerHeight })
+  m.style.top = `${p.top}px`
+  m.style.left = `${p.left}px`
+  m.dataset.dessus = String(p.dessus)
+}
+const defilement = (e: Event): void => {
+  if (ouvert.value && !(e.target instanceof Node && menuEl.value?.contains(e.target))) fermer()
+}
+watch(ouvert, async (o) => {
+  if (o) {
+    await nextTick()
+    positionner()
+    window.addEventListener('scroll', defilement, true)
+    window.addEventListener('resize', defilement)
+  } else {
+    window.removeEventListener('scroll', defilement, true)
+    window.removeEventListener('resize', defilement)
+  }
+})
 
 const fermer = (rendreLeFocus = false): void => {
   ouvert.value = false
@@ -49,7 +78,11 @@ const clavier = (e: KeyboardEvent): void => {
   }
 }
 onMounted(() => document.addEventListener('click', clicDehors))
-onBeforeUnmount(() => document.removeEventListener('click', clicDehors))
+onBeforeUnmount(() => {
+  document.removeEventListener('click', clicDehors)
+  window.removeEventListener('scroll', defilement, true)
+  window.removeEventListener('resize', defilement)
+})
 const choisir = async (valeur: string): Promise<void> => {
   emit('choisi', valeur)
   const ecrire = props.ecrire
@@ -95,6 +128,7 @@ const choisir = async (valeur: string): Promise<void> => {
     />
     <div
       v-if="ouvert"
+      ref="menuEl"
       class="menu"
       role="menu"
       :aria-label="menu"
@@ -129,7 +163,7 @@ const choisir = async (valeur: string): Promise<void> => {
 .declencheur:hover { outline: 2px solid var(--bordure); outline-offset: 2px; }
 .declencheur:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .menu {
-  position: absolute; top: calc(100% + 0.35rem); left: 0; z-index: 20; display: grid; gap: 0.25rem; min-width: 11rem; margin: 0; padding: 0.4rem;
+  position: fixed; top: 0; left: 0; z-index: 50; display: grid; gap: 0.25rem; min-width: 11rem; margin: 0; padding: 0.4rem;
   background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre-panneau);
 }
 .menu button { width: 100%; padding: 0.3rem 0.5rem; border: 0; border-radius: var(--rayon-petit); background: none; text-align: left; cursor: pointer; font: inherit; }

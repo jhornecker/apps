@@ -34,6 +34,9 @@ import { comparerCapacite, lireCapacite, lireParametresCapacite } from './requet
 import { creerExercice, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice } from './commandes/exercice.ts'
 import { definirDemarrage, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative } from './commandes/budget-initiative.ts'
 import { listerExercices, lireExercice } from './requetes/exercice.ts'
+import { arbitrerInitiatives } from './commandes/arbitrage-campagne.ts'
+import { lireBandeauCampagne } from './requetes/bandeau-campagne.ts'
+import { lireGrilleArbitrage } from './requetes/grille-arbitrage.ts'
 import { acterSnapshot, prendreSnapshot, restaurerSnapshot } from './commandes/snapshots.ts'
 import { comparerSnapshot, listerArbitragesBudgetaires, listerSnapshots, preparerRestauration, previsualiserActe } from './requetes/snapshots.ts'
 import { lireMontantsInitiative, listerMontantsExercice } from './requetes/budget-initiative.ts'
@@ -191,6 +194,10 @@ const composerBase = (deps: DepsApplication) => {
     definirDemarrage: definirDemarrage(deps),
     definirStatutBudget: definirStatutBudget(deps),
     definirTransversesInitiative: definirTransversesInitiative(deps),
+    // Cadre commun et grille d'arbitrage de la campagne (UX-E04-F05, F08)
+    lireBandeauCampagne: lireBandeauCampagne(deps),
+    lireGrilleArbitrage: lireGrilleArbitrage(deps),
+    arbitrerInitiatives: arbitrerInitiatives(deps),
     // Snapshots de la campagne (UX-E04-F04)
     prendreSnapshot: prendreSnapshot(deps),
     restaurerSnapshot: restaurerSnapshot(deps),

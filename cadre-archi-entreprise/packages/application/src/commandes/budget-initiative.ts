@@ -67,6 +67,11 @@ const modifierInitiative = (
   })
 }
 
+/** Transformation de `definirDemarrage` : trimestre de démarrage (`null` : « à placer ») et, facultativement, durée de référence. Partagée avec `arbitrerInitiatives`. */
+export const appliquerDemarrage = (i: Initiative, demarrage: Trimestre | null, dureeTrimestres?: DureeTrimestres): Initiative => ({
+  ...i, demarrage, ...(dureeTrimestres === undefined ? {} : { dureeTrimestres }),
+})
+
 const invalide = (erreur: z.ZodError): ErreurCommande => validation(erreur.issues[0]?.path.join('.') ?? '', 'valeur_invalide')
 const SIENNES: Garde = { porteurSeulementSurLesSiennes: true }
 
@@ -99,7 +104,7 @@ export const definirDemarrage =
       deps, 'definirDemarrage', entree.id, lu.success ? lu.data.empreinte : undefined, SIENNES,
       (i) => {
         if (!lu.success) return err(invalide(lu.error))
-        return ok({ ...i, demarrage: lu.data.demarrage, ...(lu.data.dureeTrimestres === undefined ? {} : { dureeTrimestres: lu.data.dureeTrimestres }) })
+        return ok(appliquerDemarrage(i, lu.data.demarrage, lu.data.dureeTrimestres))
       },
       // La taille d'une initiative sans lot : son placement dans les scénarios modifiables suit (comme `modifierObjet`).
       async (avant, ecrite, auteur) => synchroniserInitiative(deps, auteur, avant, ecrite),

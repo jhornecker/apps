@@ -29,7 +29,7 @@ const objetMasque = async (deps: { depot: DepotObjets } & DepsExtensions, id: Ob
 }
 
 /** Actions de l'extension Budget : sans l'extension, la note qui les nomme n'existe pas. */
-const ACTIONS_BUDGET: readonly string[] = ['restaurerSnapshot', 'prendreSnapshot', 'acterSnapshot', 'definirSousEnveloppes', 'definirRunInitiative', 'definirDemarrage', 'definirStatutBudget', 'definirTransversesInitiative']
+const ACTIONS_BUDGET: readonly string[] = ['restaurerSnapshot', 'prendreSnapshot', 'acterSnapshot', 'definirSousEnveloppes', 'definirRunInitiative', 'definirDemarrage', 'definirStatutBudget', 'definirTransversesInitiative', 'arbitrerInitiatives']
 
 /** Une note posée par une action de l'extension Budget (ou liée à un snapshot) : sans l'extension, elle n'existe pas. */
 const noteBudget = (note: NoteModification | null): boolean => note !== null && (note.snapshot !== null || ACTIONS_BUDGET.includes(note.action))

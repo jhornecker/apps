@@ -38,4 +38,12 @@
   --portefeuille-4: #3d7a3a;
   --portefeuille-5: #7a4fb0;
   --portefeuille-6: #1b7a78;
+  /* Cadre commun et grille d'arbitrage de la campagne (UX-E04-F05, F08). */
+  --grille-flottaison: #a8312b;
+  --grille-reliquat: #f3ebdc;
+  --grille-provisoire: #fbecc9;
+  --grille-modifiee: #ecefe0;
+  --grille-selection: #f1e3c4;
+  --bandeau-fond: #fbf5ea;
+  --bandeau-alerte: #f8e0d8;
 }
