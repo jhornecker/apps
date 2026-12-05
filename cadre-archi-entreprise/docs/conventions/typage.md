@@ -101,3 +101,7 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 
 - `any`, `as unknown as`, `// @ts-ignore` (sauf justification écrite dans le code et validée en audit).
 - `!` (non-null assertion) dans le domaine et l'application.
+
+## Passage d'exercice et Roadmap de campagne (UX-E04-F09, F10)
+
+`Exercice.reprise` (nullable, omis tant que nul), `NatureCliche` gagne `cloture_exercice`. Les sorties des trois vues Roadmap, du lissage et du passage sont des schémas zod (`sorties-budget.ts`, `satisfies z.ZodType`) ; les indicateurs sans base valent `null`, jamais 0.

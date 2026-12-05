@@ -85,3 +85,10 @@ Règles : un « + » n'apparaît que si l'utilisateur peut ajouter (le serveur l
 - Composants du socle : tests unitaires (Vitest + Vue Test Utils).
 - Parcours clés en Playwright : se connecter, ouvrir une initiative, rédiger un ADR, l'inscrire en revue, saisir l'issue.
 - Capture d'écran Playwright des écrans principaux, comparée aux maquettes lors de l'audit.
+
+## Roadmap de campagne et passage d'exercice (UX-E04-F09, F10)
+
+- `PisteTrimestres` (`components/roadmap`) : piste commune à `/roadmap` et à la vue Simplifiée de la campagne (colonnes, bandes, rangées, slots `bande`, `vide`). Les rangées de blocs se calculent dans `utils/roadmap-campagne.ts` (`rangerBlocs`).
+- `BarresEmpilees` (socle) : histogramme SVG sans `style` en ligne, `Infobulle` par segment, tableau équivalent pour l'accessibilité. Variables de thème `--graphe-run`, `-reliquat`, `-capacite`, `-moyenne`, `-repere`, `-alerte`, `-axe`, définies dans les quatre thèmes.
+- Les trois vues (`CampagneSimplifiee`, `CampagneBudget`, `CampagneCapacitaire`) sont montées par `pages/arbitrage.vue`; la vue Capacitaire n'existe qu'avec l'extension Capacité. Le front ne somme rien : il affiche les séries et les infobulles du serveur. Le lissage (`LissageCampagne`) est un `Dialogue` : proposition affichée, jamais stockée, application par un geste.
+- `PassageExercice` (`components/budget`) : dialogue de la page Budget, aperçu serveur puis `ouvrirExerciceSuivant` (une commande, idempotente).

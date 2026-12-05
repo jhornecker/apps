@@ -63,3 +63,9 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 - Un champ filtré souvent devient une colonne générée, sans migration des données.
 - L'index se reconstruit entièrement au démarrage et via la commande `Reindexer` ; il n'est jamais la source de vérité.
 - Navigation : fiche = objet + voisins directs (liens sortants et entrants) ; parcours longs uniquement dans des vues nommées (Flash, matrice des gaps, ADR en attente).
+
+## Passage d'exercice (UX-E04-F10)
+
+- Aucune migration. `exercice.reprise` (`{ depuis, runExistantReconduit, runBascule[] }`) est nul par défaut et **omis du fichier** ; il trace l'exercice d'origine et le run basculé. Il est suivi par l'historique.
+- Nature de cliché ajoutée : `cloture_exercice` (cliché officiel pris sur N avant le passage). Le libellé se compose à l'écran (`budget.snapshot.nom_cloture`).
+- Les engagés reconduits ne sont pas copiés : ils se calculent (RG-BUD-18). Un étalement posé sur un exercice antérieur est conservé et figé (RG-PAS-06).
