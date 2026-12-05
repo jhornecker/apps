@@ -75,7 +75,8 @@ const valider = async (): Promise<void> => {
   } catch (e) {
     const err = lireErreurApi(e)
     // Un détail connu (ex. sortie de l'assistant invalide) a son propre message ; sinon le message du code.
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
+    const propre = props.action.erreurs?.[err.code]
+    const cle = propre ?? (err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`)
     const fautif = err.chemin === undefined ? undefined : props.action.champs.find((c) => err.chemin === c.cle || err.chemin?.startsWith(`${c.cle}.`))
     // Erreur de champ : message sous le champ fautif ; sinon message général avec le champ libellé.
     if (fautif) erreursChamp.value = { [fautif.cle]: te(cle) ? t(cle, { champ: libelleChamp(fautif.cle) }) : t('erreur.generique') }

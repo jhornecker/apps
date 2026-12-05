@@ -208,7 +208,7 @@ const installerApi = (opts: { mode?: 'lecture' | 'edition'; capacite?: boolean; 
   const capacite = opts.capacite ?? true
   fixerMode(opts.mode ?? 'edition')
   const lire = vi.fn(async (chemin: string): Promise<unknown> => {
-    if (chemin === 'budget/exercices') return [RESUME_EXERCICE]
+    if (chemin === 'budget/exercices') return { exercices: [RESUME_EXERCICE], peutCreer: false }
     if (chemin.startsWith('budget/exercices/')) return exercice2027({ capacite, modifiable: opts.modifiable ?? true })
     if (chemin.startsWith('budget/initiatives/')) {
       const l = montantsIni012({ capacite, ...(opts.droits ? { droits: opts.droits } : {}) })
