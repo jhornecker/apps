@@ -77,148 +77,150 @@ const texteFlottaison = (b: BlocGrilleApi): string =>
       </button>
     </p>
     <MessageErreur :message="erreur" />
-    <Tableau
-      :colonnes="colonnes"
-      :lignes="lignes"
-      cle-ligne="_cle"
-      :groupes="groupes"
-      :tri-externe="triExterne"
-      :etendue="etendue"
-      :classe-ligne="classe"
-      dense
-      lisible
-      deborde
-      @trier="trier"
-    >
-      <template #entete-selection>
-        <input
-          v-if="edition && ordonnables.length > 0"
-          type="checkbox"
-          :checked="toutesCochees"
-          :aria-label="t('budget.grille.tout_cocher')"
-          data-testid="tout-cocher"
-          @change="cocherTout(($event.target as HTMLInputElement).checked)"
-        >
-      </template>
-      <template #cell-selection="{ ligne: l }">
-        <GrilleEntetePortefeuille
-          v-if="genre(l) === 'entete'"
-          :entete="enteteDe(l)"
-          :libelle="libelle"
-        />
-        <span
-          v-else-if="genre(l) === 'flottaison'"
-          class="texte-flottaison"
-          data-testid="flottaison"
-        >{{ texteFlottaison(bloc(l)) }}</span>
-        <input
-          v-else-if="cochable(ligne(l))"
-          type="checkbox"
-          :checked="selection.has(ligne(l).initiative)"
-          :aria-label="t('budget.grille.cocher', { id: ligne(l).initiative })"
-          :data-testid="`cocher-${ligne(l).initiative}`"
-          @change="cocher(ligne(l).initiative, ($event.target as HTMLInputElement).checked)"
-        >
-      </template>
-      <template #cell-initiative="{ ligne: l }">
-        <span
-          :id="`ligne-${ligne(l).initiative}`"
-        ><IdLink :id="ligne(l).initiative" /></span>
-      </template>
-      <template #cell-titre="{ ligne: l }">
-        {{ ligne(l).titre }}
-        <Pill
-          v-if="ligne(l).reliquat"
-          :libelle="t('budget.grille.reliquat')"
-          couleur="brouillon"
-        />
-      </template>
-      <template #cell-portefeuille="{ ligne: l }">
-        <span
-          v-if="ligne(l).portefeuille !== null"
-          class="portefeuille"
-          :class="portefeuilleClasse(ligne(l).portefeuille ?? '')"
-        >{{ libelle(ligne(l).portefeuille ?? '') }}</span>
-      </template>
-      <template #cell-priorite="{ ligne: l }">
-        <PastilleValeur
-          :valeur="valeurPriorite(ligne(l))"
-          :options="optionsPriorite(ligne(l))"
-          :libelles="(c) => c === 'non_retenue' ? t('budget.grille.non_retenue') : t(`priorisation.court.${c}`)"
-          :vide="t('budget.grille.non_retenue')"
-          :couleurs="COULEURS_PRIORITE"
-          :etiquette="t('budget.grille.changer_priorite', { id: ligne(l).initiative })"
-          :menu="t('budget.grille.menu_priorite')"
-          :modifiable="editablePriorite(ligne(l))"
-          @choisi="(v) => choisirPriorite(ligne(l), v)"
-        />
-      </template>
-      <template #cell-demarrage="{ ligne: l }">
-        <PastilleValeur
-          :valeur="ligne(l).demarrage"
-          :options="grille.options.demarrages"
-          :libelles="libelleTrimestre"
-          :vide="videDemarrage(ligne(l))"
-          :etiquette="t('budget.grille.changer_demarrage', { id: ligne(l).initiative })"
-          :menu="t('budget.grille.menu_demarrage')"
-          :modifiable="editablePlanification(ligne(l))"
-          :effacable="ligne(l).demarrage !== null"
-          @choisi="(v) => choisirDemarrage(ligne(l), v)"
-        />
-      </template>
-      <template #cell-duree="{ ligne: l }">
-        <PastilleValeur
-          :valeur="String(ligne(l).dureeReference)"
-          :options="grille.options.durees.map(String)"
-          :libelles="(c) => t('budget.grille.duree', { n: c })"
-          :vide="''"
-          :etiquette="t('budget.grille.changer_duree', { id: ligne(l).initiative })"
-          :menu="t('budget.grille.menu_duree')"
-          :modifiable="editablePlanification(ligne(l))"
-          @choisi="(v) => choisirDuree(ligne(l), v)"
-        />
-        <small
-          v-if="ligne(l).etalee"
-          class="discret"
-        >{{ t('budget.grille.etalee', { de: ligne(l).dureeReference, a: ligne(l).dureeEffective }) }}</small>
-      </template>
-      <template #cell-build="{ ligne: l }">
-        <GrilleCellules
-          colonne="build"
-          :ligne="ligne(l)"
-        />
-      </template>
-      <template #cell-total="{ ligne: l }">
-        <GrilleCellules
-          colonne="total"
-          :ligne="ligne(l)"
-        />
-      </template>
-      <template #cell-cumul="{ ligne: l }">
-        <GrilleCellules
-          colonne="cumul"
-          :ligne="ligne(l)"
-        />
-      </template>
-      <template #cell-coutTotal="{ ligne: l }">
-        <GrilleCellules
-          colonne="coutTotal"
-          :ligne="ligne(l)"
-        />
-      </template>
-      <template #cell-report="{ ligne: l }">
-        <GrilleCellules
-          colonne="report"
-          :ligne="ligne(l)"
-        />
-      </template>
-      <template #cell-alertes="{ ligne: l }">
-        <GrilleCellules
-          colonne="alertes"
-          :ligne="ligne(l)"
-        />
-      </template>
-    </Tableau>
+    <div class="defilement">
+      <Tableau
+        :colonnes="colonnes"
+        :lignes="lignes"
+        cle-ligne="_cle"
+        :groupes="groupes"
+        :tri-externe="triExterne"
+        :etendue="etendue"
+        :classe-ligne="classe"
+        dense
+        lisible
+        deborde
+        @trier="trier"
+      >
+        <template #entete-selection>
+          <input
+            v-if="edition && ordonnables.length > 0"
+            type="checkbox"
+            :checked="toutesCochees"
+            :aria-label="t('budget.grille.tout_cocher')"
+            data-testid="tout-cocher"
+            @change="cocherTout(($event.target as HTMLInputElement).checked)"
+          >
+        </template>
+        <template #cell-selection="{ ligne: l }">
+          <GrilleEntetePortefeuille
+            v-if="genre(l) === 'entete'"
+            :entete="enteteDe(l)"
+            :libelle="libelle"
+          />
+          <span
+            v-else-if="genre(l) === 'flottaison'"
+            class="texte-flottaison"
+            data-testid="flottaison"
+          >{{ texteFlottaison(bloc(l)) }}</span>
+          <input
+            v-else-if="cochable(ligne(l))"
+            type="checkbox"
+            :checked="selection.has(ligne(l).initiative)"
+            :aria-label="t('budget.grille.cocher', { id: ligne(l).initiative })"
+            :data-testid="`cocher-${ligne(l).initiative}`"
+            @change="cocher(ligne(l).initiative, ($event.target as HTMLInputElement).checked)"
+          >
+        </template>
+        <template #cell-initiative="{ ligne: l }">
+          <span
+            :id="`ligne-${ligne(l).initiative}`"
+          ><IdLink :id="ligne(l).initiative" /></span>
+        </template>
+        <template #cell-titre="{ ligne: l }">
+          {{ ligne(l).titre }}
+          <Pill
+            v-if="ligne(l).reliquat"
+            :libelle="t('budget.grille.reliquat')"
+            couleur="brouillon"
+          />
+        </template>
+        <template #cell-portefeuille="{ ligne: l }">
+          <span
+            v-if="ligne(l).portefeuille !== null"
+            class="portefeuille"
+            :class="portefeuilleClasse(ligne(l).portefeuille ?? '')"
+          >{{ libelle(ligne(l).portefeuille ?? '') }}</span>
+        </template>
+        <template #cell-priorite="{ ligne: l }">
+          <PastilleValeur
+            :valeur="valeurPriorite(ligne(l))"
+            :options="optionsPriorite(ligne(l))"
+            :libelles="(c) => c === 'non_retenue' ? t('budget.grille.non_retenue') : t(`priorisation.court.${c}`)"
+            :vide="t('budget.grille.non_retenue')"
+            :couleurs="COULEURS_PRIORITE"
+            :etiquette="t('budget.grille.changer_priorite', { id: ligne(l).initiative })"
+            :menu="t('budget.grille.menu_priorite')"
+            :modifiable="editablePriorite(ligne(l))"
+            @choisi="(v) => choisirPriorite(ligne(l), v)"
+          />
+        </template>
+        <template #cell-demarrage="{ ligne: l }">
+          <PastilleValeur
+            :valeur="ligne(l).demarrage"
+            :options="grille.options.demarrages"
+            :libelles="libelleTrimestre"
+            :vide="videDemarrage(ligne(l))"
+            :etiquette="t('budget.grille.changer_demarrage', { id: ligne(l).initiative })"
+            :menu="t('budget.grille.menu_demarrage')"
+            :modifiable="editablePlanification(ligne(l))"
+            :effacable="ligne(l).demarrage !== null"
+            @choisi="(v) => choisirDemarrage(ligne(l), v)"
+          />
+        </template>
+        <template #cell-duree="{ ligne: l }">
+          <PastilleValeur
+            :valeur="String(ligne(l).dureeReference)"
+            :options="grille.options.durees.map(String)"
+            :libelles="(c) => t('budget.grille.duree', { n: c })"
+            :vide="''"
+            :etiquette="t('budget.grille.changer_duree', { id: ligne(l).initiative })"
+            :menu="t('budget.grille.menu_duree')"
+            :modifiable="editablePlanification(ligne(l))"
+            @choisi="(v) => choisirDuree(ligne(l), v)"
+          />
+          <small
+            v-if="ligne(l).etalee"
+            class="discret"
+          >{{ t('budget.grille.etalee', { de: ligne(l).dureeReference, a: ligne(l).dureeEffective }) }}</small>
+        </template>
+        <template #cell-build="{ ligne: l }">
+          <GrilleCellules
+            colonne="build"
+            :ligne="ligne(l)"
+          />
+        </template>
+        <template #cell-total="{ ligne: l }">
+          <GrilleCellules
+            colonne="total"
+            :ligne="ligne(l)"
+          />
+        </template>
+        <template #cell-cumul="{ ligne: l }">
+          <GrilleCellules
+            colonne="cumul"
+            :ligne="ligne(l)"
+          />
+        </template>
+        <template #cell-coutTotal="{ ligne: l }">
+          <GrilleCellules
+            colonne="coutTotal"
+            :ligne="ligne(l)"
+          />
+        </template>
+        <template #cell-report="{ ligne: l }">
+          <GrilleCellules
+            colonne="report"
+            :ligne="ligne(l)"
+          />
+        </template>
+        <template #cell-alertes="{ ligne: l }">
+          <GrilleCellules
+            colonne="alertes"
+            :ligne="ligne(l)"
+          />
+        </template>
+      </Tableau>
+    </div>
     <GrilleActions
       v-if="edition && selection.size > 0"
       :exercice="grille.exercice"
@@ -231,16 +233,14 @@ const texteFlottaison = (b: BlocGrilleApi): string =>
 </template>
 
 <style scoped>
-.grille { display: grid; gap: 0.9rem; }
-.note-tri { margin: 0; color: var(--texte-secondaire); font-size: 0.9rem; }
+.grille { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+/* Plus large que la page : la grille défile ici, la page non. */ .defilement { overflow-x: auto; max-width: 100%; }
+.note-tri { margin: 0; color: var(--texte-secondaire); font-size: 0.9rem; } .discret { color: var(--texte-secondaire); display: block; font-size: 0.78rem; }
 .lien { font: inherit; border: 0; background: none; color: var(--couleur-accent); text-decoration: underline; cursor: pointer; padding: 0; }
-.discret { color: var(--texte-secondaire); display: block; font-size: 0.78rem; }
 .portefeuille { display: inline-block; padding: 0 0.5rem; border-radius: 999px; font-size: 0.8rem; border: 2px solid var(--portefeuille-0); }
-.teinte-1 { border-color: var(--portefeuille-1); } .teinte-2 { border-color: var(--portefeuille-2); }
-.teinte-3 { border-color: var(--portefeuille-3); } .teinte-4 { border-color: var(--portefeuille-4); }
-.teinte-5 { border-color: var(--portefeuille-5); } .teinte-6 { border-color: var(--portefeuille-6); }
-.texte-flottaison { color: var(--grille-flottaison); font-weight: 700; }
-:deep(.ligne.flottaison > *) { background: none; border-top: 2px dashed var(--grille-flottaison); }
+.teinte-1 { border-color: var(--portefeuille-1); } .teinte-2 { border-color: var(--portefeuille-2); } .teinte-3 { border-color: var(--portefeuille-3); }
+.teinte-4 { border-color: var(--portefeuille-4); } .teinte-5 { border-color: var(--portefeuille-5); } .teinte-6 { border-color: var(--portefeuille-6); }
+.texte-flottaison { color: var(--grille-flottaison); font-weight: 700; } :deep(.ligne.flottaison > *) { background: none; border-top: 2px dashed var(--grille-flottaison); }
 :deep(.ligne.entete-portefeuille > *) { background: var(--tableau-entete); border-top: 2px solid var(--bordure-forte); }
 :deep(.ligne.reliquat > *) { background: var(--grille-reliquat); }
 :deep(.ligne.non-retenue > *) { color: var(--texte-secondaire); text-decoration: line-through; }

@@ -138,6 +138,11 @@ describe('GrilleArbitrage (F05)', () => {
     await w.get('button[data-cle="arbitrage"]').trigger('click')
     expect(w.emitted('criteres')?.[4]?.[0]).toMatchObject({ ordre: 'arbitrage', tri: null })
   })
+  it('la grille est dans un conteneur qui défile (la page ne défile pas horizontalement) ; les filtres restent hors du conteneur', () => {
+    const w = monter()
+    expect(w.find('.defilement > .tableau table').exists()).toBe(true)
+    expect(w.find('.defilement [data-testid="grille-outils"]').exists()).toBe(false)
+  })
   it('affichage par portefeuille : en-tête sur deux lignes ; ETP seulement si le serveur les sert', () => {
     const sans = monter({ grille: grille({ affichage: 'portefeuille' }) })
     const entete = sans.get('[data-testid="entete-digital"]')
