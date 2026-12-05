@@ -481,6 +481,8 @@
     }
   },
   "grille": {
+    "erreur_lecture": "La grille n'a pas pu être lue avec ces critères.",
+    "reinitialiser_criteres": "Réinitialiser les critères",
     "trimestre": "T{n} {annee}",
     "a_placer": "À placer",
     "souhaite": "souhaité {trimestre}",

@@ -10,6 +10,7 @@ import EtatVide from '~/components/socle/EtatVide.vue'
 import PageArbitrage from '~/pages/arbitrage.vue'
 import { useBandeauCampagne } from '~/composables/useBandeauCampagne'
 import { creerI18n } from '~/i18n/options'
+import { CRITERES_PAR_DEFAUT } from '~/utils/grille'
 import { COOKIE_BANDEAU, depliParDefaut, estDeplie, etatsValides, vueLivree, VUES_CAMPAGNE, type CleVue } from '~/utils/campagne'
 import { fixerMode, remettreCookies } from '../cookies'
 import { RESUME_EXERCICE, LIBELLES_PORTEFEUILLES } from './budget-fixtures'
@@ -195,12 +196,12 @@ describe('BarreCampagne : lecture, édition, snapshot', () => {
 
 describe('page Arbitrage : cadre commun', () => {
   beforeEach(() => { vi.unstubAllGlobals(); remettreCookies(); document.body.innerHTML = '' })
-  const installer = (opts: { peutCreer?: boolean; exercices?: readonly (typeof RESUME_EXERCICE)[]; budgetActif?: boolean; query?: Record<string, string>; clos?: boolean } = {}) => {
+  const installer = (opts: { peutCreer?: boolean; exercices?: readonly (typeof RESUME_EXERCICE)[]; budgetActif?: boolean; query?: Record<string, string>; clos?: boolean; grille?: (chemin: string) => unknown } = {}) => {
     fixerMode('lecture')
     const lire = vi.fn(async (chemin: string): Promise<unknown> => {
       if (chemin === 'budget/exercices') return { exercices: opts.exercices ?? [RESUME_EXERCICE], peutCreer: opts.peutCreer ?? true }
       if (/\/bandeau$/.test(chemin)) return bandeau({ clos: opts.clos })
-      if (/\/grille/.test(chemin)) return grille()
+      if (/\/grille/.test(chemin)) return opts.grille === undefined ? grille() : opts.grille(chemin)
       return []
     })
     const navigateTo = vi.fn(async () => undefined)
@@ -257,6 +258,51 @@ describe('page Arbitrage : cadre commun', () => {
     const w = await monter()
     expect(w.findAll('[data-testid="bascule-edition"] button').every((b) => b.attributes('disabled') !== undefined)).toBe(true)
     expect(w.get('[data-testid="prendre-snapshot"]').attributes('disabled')).toBeDefined()
+  })
+  const EXERCICE_2028 = { ...RESUME_EXERCICE, id: 'EXE-2028', titre: 'Budget 2028', annee: 2028 }
+  it('portefeuille inconnu (lien partagé) : l\'erreur est dans la zone de la grille, le cadre reste, « Réinitialiser » en sort', async () => {
+    installer({ query: { exercice: 'EXE-2027', portefeuille: 'inconnu' }, grille: (c) => { if (c.includes('portefeuille=')) throw new Error('portefeuille_inconnu'); return grille() } })
+    const w = await monter()
+    expect(w.find('[data-testid="cadre-campagne"]').exists()).toBe(true)
+    expect(w.find('[data-testid="barre-vue"]').exists()).toBe(true)
+    expect(w.find('[data-testid="erreur-grille"]').exists()).toBe(true)
+    expect(w.find('[data-testid="grille-arbitrage"]').exists()).toBe(false)
+    await w.get('[data-testid="grille-reinitialiser"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="erreur-grille"]').exists()).toBe(false)
+    expect(w.find('[data-testid="grille-arbitrage"]').exists()).toBe(true)
+  })
+  it('changer d\'exercice remet le filtre portefeuille à null : la grille de l\'autre exercice est lue sans lui', async () => {
+    const { lire, navigateTo } = installer({
+      exercices: [RESUME_EXERCICE, EXERCICE_2028], query: { exercice: 'EXE-2027', portefeuille: 'data' },
+      grille: (c) => { if (c.includes('EXE-2028') && c.includes('portefeuille=')) throw new Error('portefeuille_inconnu'); return grille() },
+    })
+    const w = await monter()
+    expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2027/grille?portefeuille=data')
+    await w.get('[data-testid="selecteur-exercice"]').setValue('EXE-2028')
+    await flushPromises()
+    expect(lire).toHaveBeenLastCalledWith('budget/exercices/EXE-2028/bandeau')
+    expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2028/grille')
+    expect(navigateTo).toHaveBeenLastCalledWith({ path: '/arbitrage', query: { exercice: 'EXE-2028', vue: 'grille' } }, { replace: true })
+    expect(w.find('[data-testid="erreur-grille"]').exists()).toBe(false)
+    expect(w.find('[data-testid="grille-arbitrage"]').exists()).toBe(true)
+  })
+  it('une réponse de grille périmée est ignorée quand les critères changent vite', async () => {
+    const attente: Array<(g: unknown) => void> = []
+    installer({ grille: (c) => (c.includes('ordre=') ? new Promise((resolve) => { attente.push(resolve) }) : grille()) })
+    const w = await monter()
+    const ancienne = { ...grille(), compteurs: { affichees: 1, total: 1 } }
+    const recente = { ...grille(), compteurs: { affichees: 99, total: 99 } }
+    w.getComponent({ name: 'GrilleArbitrage' }).vm.$emit('criteres', { ...CRITERES_PAR_DEFAUT, ordre: 'arbitrage' })
+    await flushPromises()
+    w.getComponent({ name: 'GrilleArbitrage' }).vm.$emit('criteres', { ...CRITERES_PAR_DEFAUT, ordre: 'arbitrage', tri: { colonne: 'total', sens: 'desc' } })
+    await flushPromises()
+    expect(attente).toHaveLength(2)
+    attente[1]?.(recente)
+    await flushPromises()
+    attente[0]?.(ancienne)
+    await flushPromises()
+    expect(w.getComponent({ name: 'GrilleArbitrage' }).props('grille')).toMatchObject({ compteurs: { affichees: 99 } })
   })
   it('extension Budget inactive : la page renvoie au Flash et ne rend rien', async () => {
     const { navigateTo } = installer({ budgetActif: false })

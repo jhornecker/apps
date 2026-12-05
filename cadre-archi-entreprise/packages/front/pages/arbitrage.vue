@@ -16,7 +16,7 @@ import Pill from '~/components/socle/Pill.vue'
 import { useBandeauCampagne } from '~/composables/useBandeauCampagne'
 import { actionPrendreSnapshot, type ListeExercicesApi, type ResumeExerciceApi } from '~/utils/budget'
 import { VUE_PAR_DEFAUT, vueLivree, type CleVue } from '~/utils/campagne'
-import { chaineDeCriteres, criteresDeRequete, requeteDeCriteres, type CriteresGrilleApi, type GrilleApi } from '~/utils/grille'
+import { CRITERES_PAR_DEFAUT, chaineDeCriteres, criteresDeRequete, requeteDeCriteres, type CriteresGrilleApi, type GrilleApi } from '~/utils/grille'
 
 /**
  * Campagne budgétaire (UX-E04-F08, F05) : le cadre commun (barre de vue, bandeau) et la vue courante, choisie par `?vue=`. L'exercice, la vue et
@@ -37,6 +37,9 @@ const courant = ref(typeof requete()['exercice'] === 'string' ? String(requete()
 const vue = ref<CleVue>(vueLivree(requete()['vue']))
 const criteres = ref<CriteresGrilleApi>(criteresDeRequete(requete()))
 const grille = ref<GrilleApi | undefined>(undefined)
+/** La relecture de la grille seule a échoué : l'erreur se montre dans la zone de la grille, le cadre reste. */
+const erreurGrille = ref(false)
+let requeteGrille = 0
 const prendre = ref(false)
 const information = ref('')
 const { bandeau, erreur: erreurBandeau, deplie, basculer, charger: chargerBandeau } = useBandeauCampagne(vue)
@@ -50,11 +53,17 @@ const synchroniserUrl = (): void => {
 }
 const chargerGrille = async (): Promise<void> => {
   if (courant.value === '' || vue.value !== VUE_PAR_DEFAUT) return
+  // Une réponse périmée (critères ou exercice changés entre-temps) est ignorée.
+  const numero = ++requeteGrille
   try {
-    grille.value = await api.lire<GrilleApi>(`budget/exercices/${encodeURIComponent(courant.value)}/grille${chaineDeCriteres(criteres.value)}`)
-    etat.value = 'pret'
+    const lue = await api.lire<GrilleApi>(`budget/exercices/${encodeURIComponent(courant.value)}/grille${chaineDeCriteres(criteres.value)}`)
+    if (numero !== requeteGrille) return
+    grille.value = lue
+    erreurGrille.value = false
   } catch {
-    etat.value = 'erreur'
+    if (numero !== requeteGrille) return
+    grille.value = undefined
+    erreurGrille.value = true
   }
 }
 /** Relecture après une écriture : la grille et le bandeau (le compteur de modifications, les totaux). */
@@ -97,8 +106,13 @@ const changerCriteres = (c: CriteresGrilleApi): void => {
   synchroniserUrl()
   void chargerGrille()
 }
+const reinitialiserCriteres = (): void => changerCriteres({ ...CRITERES_PAR_DEFAUT })
 const changerExercice = (id: string): void => {
   courant.value = id
+  // Le filtre portefeuille d'un exercice peut être inconnu de l'autre : on repart sans.
+  criteres.value = { ...criteres.value, portefeuille: null }
+  grille.value = undefined
+  erreurGrille.value = false
   information.value = ''
   synchroniserUrl()
   void relire()
@@ -210,8 +224,26 @@ const snapshotPris = async (): Promise<void> => {
       >
         {{ information }}
       </p>
+      <div
+        v-if="vue === 'grille' && erreurGrille"
+        class="erreur-grille"
+        data-testid="erreur-grille"
+      >
+        <Erreur
+          :texte="t('budget.grille.erreur_lecture')"
+          @reessayer="chargerGrille"
+        />
+        <button
+          type="button"
+          class="reinitialiser"
+          data-testid="grille-reinitialiser"
+          @click="reinitialiserCriteres"
+        >
+          {{ t('budget.grille.reinitialiser_criteres') }}
+        </button>
+      </div>
       <GrilleArbitrage
-        v-if="vue === 'grille' && grille"
+        v-else-if="vue === 'grille' && grille"
         :grille="grille"
         :libelle="libelle"
         @criteres="changerCriteres"
@@ -233,5 +265,7 @@ const snapshotPris = async (): Promise<void> => {
 .tete h2 { margin: 0; font-size: 1.45rem; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 .intro { margin: 0.2rem 0 0; color: var(--texte-secondaire); max-width: 48rem; }
 .cadre { position: sticky; top: 0; z-index: 10; display: flex; align-items: flex-end; flex-wrap: wrap; gap: 0.75rem 1.25rem; padding: 0.5rem 0; background: var(--fond); }
+.erreur-grille { display: grid; gap: 0.6rem; justify-items: center; }
+.reinitialiser { font: inherit; padding: 0.4rem 1rem; border-radius: var(--rayon-petit); border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); cursor: pointer; }
 .info { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-conforme); }
 </style>
