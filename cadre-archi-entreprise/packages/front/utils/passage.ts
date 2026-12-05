@@ -27,5 +27,5 @@ export type PassageExerciceApi = {
   nonRetenues: readonly { initiative: string; titre: string }[]
   alertes: readonly AlertePassageApi[]
 }
-export type ResultatOuvertureApi = { suivant: string; dejaOuvert: boolean; snapshotCloture: string | null; passage: PassageExerciceApi }
+export type ResultatOuvertureApi = { suivant: string; dejaOuvert: boolean; snapshotCloture: string | null; snapshotOuverture: string | null; passage: PassageExerciceApi }
 export type RepriseApi = { depuis: string; runExistantReconduit: number; runBascule: readonly RunBasculeApi[] }

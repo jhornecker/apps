@@ -154,4 +154,4 @@ export const SortieProposerLissage = z.strictObject({
   proposition: PropositionLissage, empreintes: z.record(z.string(), z.string()), commentaire: z.string().nullable(), genereParAssistant: z.boolean(),
 }) satisfies z.ZodType<ResultatProposerLissage>
 export const SortiePassageExercice = PassageExercice
-export const SortieOuvertureSuivant = z.strictObject({ suivant: ExerciceId, dejaOuvert: z.boolean(), snapshotCloture: ClicheId.nullable(), passage: PassageExercice }) satisfies z.ZodType<ResultatOuvertureSuivant>
+export const SortieOuvertureSuivant = z.strictObject({ suivant: ExerciceId, dejaOuvert: z.boolean(), snapshotCloture: ClicheId.nullable(), snapshotOuverture: ClicheId.nullable(), passage: PassageExercice }) satisfies z.ZodType<ResultatOuvertureSuivant>

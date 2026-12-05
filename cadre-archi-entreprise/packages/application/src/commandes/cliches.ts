@@ -51,11 +51,10 @@ export type EntreeFiger = {
 }
 
 /**
- * Fige la roadmap (composition par défaut, sélection ou composition enregistrée) et, si `budget` est fourni, la photo de la campagne :
- * `CLI-AAAA-NN`, horodaté, écrit une fois. **À appeler sous le verrou d'écriture de l'appelant** (`enEcriture` n'est pas réentrant).
- * Interne : `creerCliche` l'appelle sans budget, les snapshots avec.
+ * Construit et valide le cliché (composition par défaut, sélection ou composition enregistrée et, si `budget` est fourni, photo de la campagne) **sans rien écrire** :
+ * `CLI-AAAA-NN` est le prochain ID libre. Sous le verrou d'écriture de l'appelant, l'ID reste libre jusqu'à `ajouter`.
  */
-export const figer = async (deps: DepsCliches, depot: DepotDocumentsFiges<Cliche>, entree: EntreeFiger): Promise<Result<Cliche, ErreurCommande>> => {
+export const preparerCliche = async (deps: DepsCliches, depot: DepotDocumentsFiges<Cliche>, entree: EntreeFiger): Promise<Result<Cliche, ErreurCommande>> => {
   const calcul = await calculerRoadmap(deps, { selection: entree.selection, composition: entree.composition })
   if (!calcul.ok) return calcul
   const date = deps.horloge.aujourdhui()
@@ -66,7 +65,16 @@ export const figer = async (deps: DepsCliches, depot: DepotDocumentsFiges<Cliche
     ...(entree.budget === undefined ? {} : { nature: entree.budget.nature, officiel: entree.budget.officiel, restaure: entree.budget.restaure, budget: entree.budget.budget }),
   })
   const valide = Cliche.safeParse(cliche)
-  if (!valide.success) return err(validation(valide.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
-  const ajoute = await depot.ajouter(valide.data)
+  return valide.success ? ok(valide.data) : err(validation(valide.error.issues[0]?.path.join('.') ?? '', 'valeur_invalide'))
+}
+
+/**
+ * Fige la roadmap (voir `preparerCliche`) : `CLI-AAAA-NN`, horodaté, écrit une fois. **À appeler sous le verrou d'écriture de l'appelant**
+ * (`enEcriture` n'est pas réentrant). Interne : `creerCliche` l'appelle sans budget, les snapshots avec.
+ */
+export const figer = async (deps: DepsCliches, depot: DepotDocumentsFiges<Cliche>, entree: EntreeFiger): Promise<Result<Cliche, ErreurCommande>> => {
+  const prepare = await preparerCliche(deps, depot, entree)
+  if (!prepare.ok) return prepare
+  const ajoute = await depot.ajouter(prepare.valeur)
   return ajoute.ok ? ok(ajoute.valeur) : ajoute
 }

@@ -41,12 +41,15 @@ export const FONCTIONS_TRANSVERSES_PAR_DEFAUT = [
   { code: 'pmo', pourcentage: 2 },
 ] as const
 
+/** Borne de la trace du run basculé (une ligne par initiative) ; le passage d'exercice la contrôle avant toute écriture. */
+export const MAX_RUN_BASCULE = 2000
+
 /** Trace du passage d'exercice (UX-E04-F10) : l'exercice d'origine, le run existant reconduit et le run basculé initiative par initiative. */
 export const RepriseExercice = z.strictObject({
   depuis: ExerciceId,
   /** Run existant de l'exercice d'origine (0 si nul). */
   runExistantReconduit: MontantEuros,
-  runBascule: z.array(z.strictObject({ initiative: IniId, nature: NatureRun, annuel: MontantSigne })).max(500),
+  runBascule: z.array(z.strictObject({ initiative: IniId, nature: NatureRun, annuel: MontantSigne })).max(MAX_RUN_BASCULE),
 })
 export type RepriseExercice = z.infer<typeof RepriseExercice>
 

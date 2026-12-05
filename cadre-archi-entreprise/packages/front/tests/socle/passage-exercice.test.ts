@@ -26,7 +26,7 @@ const installer = (p: PassageExerciceApi, refus?: { code: string }) => {
   const ecrire = vi.fn(async (...appel: unknown[]): Promise<unknown> => {
     void appel
     if (refus) throw Object.assign(new Error('refus'), { data: { erreur: refus } })
-    return { suivant: 'EXE-2028', dejaOuvert: false, snapshotCloture: 'CLI-2027-01', passage: p }
+    return { suivant: 'EXE-2028', dejaOuvert: false, snapshotCloture: 'CLI-2027-01', snapshotOuverture: 'CLI-2028-01', passage: p }
   })
   vi.stubGlobal('useApi', () => ({ lire, ecrire }))
   return { lire, ecrire }
