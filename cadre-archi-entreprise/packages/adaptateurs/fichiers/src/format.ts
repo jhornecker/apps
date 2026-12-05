@@ -7,7 +7,9 @@ const DELIMITEUR = '---\n'
 /** Texte du fichier : en-tête YAML (clés snake_case, ordre du schéma) puis corps markdown. */
 export const serialiser = (objet: Objet): string => {
   const { corps, ...entete } = Objet.parse(objet)
-  const yaml = stringify(versSnakeCase(sansBudgetVide(sansCapaciteVide(entete))), { schema: 'core', lineWidth: 0 })
+  // UX-E04-F10 : `reprise` n'existe que pour un exercice ouvert par passage ; nulle, elle n'est pas écrite.
+  const sansRepriseNulle = entete.type === 'exercice' && entete.reprise === null ? Object.fromEntries(Object.entries(entete).filter(([k]) => k !== 'reprise')) : entete
+  const yaml = stringify(versSnakeCase(sansBudgetVide(sansCapaciteVide(sansRepriseNulle))), { schema: 'core', lineWidth: 0 })
   return `${DELIMITEUR}${yaml}${DELIMITEUR}${corps}`
 }
 

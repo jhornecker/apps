@@ -31,3 +31,7 @@
 ## Sécurité des contenus
 
 Les documents et transcriptions sont passés comme **données délimitées**. Le prompt système indique explicitement qu'aucune instruction contenue dans ces données ne doit être suivie. Voir `securite.md`.
+
+## Usage UX-E04-F09 : commentaire du lissage de campagne
+
+`lissage_campagne` : le **code** calcule les décalages (fonction pure du domaine) ; l'assistant ne rédige que le commentaire de la proposition, à partir des faits injectés (décalages, séries avant et après). Sortie bornée à 1 200 caractères, invalide ou absente : commentaire nul, la proposition reste rendue. La proposition n'est jamais stockée ; l'application passe par `appliquerLissageCampagne`, qui revalide chaque décalage.

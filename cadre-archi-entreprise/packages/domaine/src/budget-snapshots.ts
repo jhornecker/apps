@@ -13,7 +13,7 @@ import type { DateIso } from './temps.ts'
 // Snapshots de la campagne budgétaire (UX-E04-F04). Un snapshot est un `Cliche` (cliches.ts) dont la section `budget` est renseignée.
 // Schémas ici ; les règles RG-SNP-01 à 12 suivent. Aucun import de valeur depuis `objets/` autre que `commun` : pas de cycle avec `objets/decision.ts`.
 
-export const NatureCliche = z.enum(['manuel', 'ouverture_exercice', 'avant_restauration'])
+export const NatureCliche = z.enum(['manuel', 'ouverture_exercice', 'cloture_exercice', 'avant_restauration'])
 export type NatureCliche = z.infer<typeof NatureCliche>
 
 /** Au-delà de ce nombre de jours, une photo à restaurer est signalée « ancienne » (V4-9). */

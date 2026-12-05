@@ -1,5 +1,5 @@
 import {
-  DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, ParametragePortefeuillesMemoire,
+  DepotDocumentsFigesMemoire, DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, ParametragePortefeuillesMemoire,
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, type Utilisateur,
 } from '@cadre/application'
 import { EcrivainXlsx, FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
@@ -24,7 +24,7 @@ const demarrer = async (extensions: readonly Extension[]) => {
       depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(),
       tailleMaxDocument: 1024, preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(), ecrivain: new EcrivainXlsx(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
-      portefeuilles: new ParametragePortefeuillesMemoire(PARAM), extensions,
+      portefeuilles: new ParametragePortefeuillesMemoire(PARAM), extensions, compositions: new DepotDocumentsFigesMemoire(), cliches: new DepotDocumentsFigesMemoire(),
     },
   })
   const post = (usecase: string, corps: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps as object })
@@ -133,6 +133,8 @@ describe('API Budget : extension inactive, aucune trace', () => {
       ['arbitrerInitiatives', { exercice: 'EXE-2027', initiatives: ['INI-001'], priorite: 'p1' }],
       ['definirEtalement', { id: 'INI-001', exercice: 'EXE-2027', build: 1 }], ['acterReduction', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 1, motif: 'Motif' }],
       ['definirAnnotationArbitrage', { id: 'INI-001', annotation: 'x' }], ['retenirInitiative', { id: 'INI-001', exercice: 'EXE-2027' }],
+      ['proposerLissageCampagne', { exercice: 'EXE-2027' }], ['ouvrirExerciceSuivant', { exercice: 'EXE-2027', titre: 'Suivant' }],
+      ['appliquerLissageCampagne', { exercice: 'EXE-2027', decalages: [{ initiative: 'INI-001', empreinte: 'x', de: '2027-T1', a: '2027-T2' }] }],
     ] as const) {
       const r = await h.post(usecase, corps)
       expect(r.statusCode, usecase).toBe(422)
@@ -140,7 +142,8 @@ describe('API Budget : extension inactive, aucune trace', () => {
     }
     for (const url of ['/budget/exercices', '/budget/exercices/EXE-2027', '/budget/exercices/EXE-2027/montants', '/budget/initiatives/INI-001/montants?exercice=EXE-2027',
       '/budget/exercices/EXE-2027/bandeau', '/budget/exercices/EXE-2027/grille', '/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&coutTotal=1',
-      '/budget/initiatives/INI-001/fiche-arbitrage?exercice=EXE-2027']) {
+      '/budget/initiatives/INI-001/fiche-arbitrage?exercice=EXE-2027', '/budget/exercices/EXE-2027/roadmap', '/budget/exercices/EXE-2027/roadmap-budget',
+      '/budget/exercices/EXE-2027/roadmap-capacitaire', '/budget/exercices/EXE-2027/passage']) {
       const r = await h.get(url)
       expect(r.json().erreur.code, url).toBe('extension_inactive')
     }
@@ -286,5 +289,80 @@ describe('API Budget : étaler, réduire et fiche d\'arbitrage (F06, F07)', () =
     expect(Object.values(lecteur.droits).every((d) => d === false)).toBe(true)
     expect((await h.get('/budget/initiatives/INI-099/fiche-arbitrage?exercice=EXE-2027')).statusCode).toBe(404)
     expect((await h.get('/budget/initiatives/INI-001/fiche-arbitrage')).statusCode).toBe(400)
+  })
+})
+
+describe('API Budget : Roadmap de campagne (F09) et passage d\'exercice (F10)', () => {
+  const preparer = async (extensions: readonly Extension[] = ['architecture', 'budget', 'capacite']) => {
+    const h = await demarrer(extensions)
+    await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })
+    await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 900_000, tj: 700, capaciteEtp: 4 })
+    await h.post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital' }, 'porteur')
+    await h.post('definirSousEnveloppes', { id: 'INI-001', sousEnveloppes: [{ montant: 480_000, nature: 'capex', source: 'interne' }] }, 'porteur')
+    await h.post('definirStatutBudget', { id: 'INI-001', statut: 'qualifiee' }, 'decideur')
+    await h.post('definirDemarrage', { id: 'INI-001', demarrage: '2027-T1', dureeTrimestres: 2 }, 'porteur')
+    return h
+  }
+
+  it('les trois vues : 200 pour tout rôle ; 8 trimestres ; 404 exercice inconnu, 400 identifiant ou portefeuille invalide', async () => {
+    const h = await preparer()
+    for (const qui of ['arch', 'lecteur']) {
+      const frise = (await h.get('/budget/exercices/EXE-2027/roadmap', qui)).json()
+      expect(frise.trimestres).toHaveLength(8)
+      expect((await h.get('/budget/exercices/EXE-2027/roadmap-budget', qui)).json().trimestres).toHaveLength(8)
+      expect((await h.get('/budget/exercices/EXE-2027/roadmap-capacitaire', qui)).statusCode).toBe(200)
+    }
+    expect((await h.get('/budget/exercices/EXE-2027/roadmap-capacitaire', 'lecteur')).json().droits.lisser).toBe(false)
+    expect((await h.get('/budget/exercices/EXE-2027/roadmap-capacitaire', 'arch')).json().droits.lisser).toBe(true)
+    expect((await h.get('/budget/exercices/EXE-2099/roadmap')).statusCode).toBe(404)
+    expect((await h.get('/budget/exercices/xx/roadmap-budget')).statusCode).toBe(400)
+    expect((await h.get('/budget/exercices/EXE-2027/roadmap?portefeuille=Zz!')).statusCode).toBe(400)
+    expect((await h.get('/budget/exercices/EXE-2027/roadmap?portefeuille=inconnu')).statusCode).toBe(400)
+  })
+
+  it('Capacité inactive : la vue capacitaire répond extension_inactive, les autres restent servies', async () => {
+    const h = await preparer(['architecture', 'budget'])
+    expect((await h.get('/budget/exercices/EXE-2027/roadmap-capacitaire')).json().erreur.code).toBe('extension_inactive')
+    expect((await h.get('/budget/exercices/EXE-2027/roadmap-budget')).statusCode).toBe(200)
+    expect((await h.post('proposerLissageCampagne', { exercice: 'EXE-2027' })).json().erreur.code).toBe('extension_inactive')
+  })
+
+  it('lissage : proposition sans écriture ; 403 porteur, décideur, lecteur ; 400 entrée invalide', async () => {
+    const h = await preparer()
+    const ok = await h.post('proposerLissageCampagne', { exercice: 'EXE-2027' })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.json().proposition).toBeDefined()
+    for (const qui of ['porteur', 'decideur', 'lecteur']) {
+      expect((await h.post('proposerLissageCampagne', { exercice: 'EXE-2027' }, qui)).statusCode, qui).toBe(403)
+      expect((await h.post('appliquerLissageCampagne', { exercice: 'EXE-2027', decalages: [{ initiative: 'INI-001', empreinte: 'x', de: '2027-T1', a: '2027-T2' }] }, qui)).statusCode, qui).toBe(403)
+    }
+    expect((await h.post('appliquerLissageCampagne', { exercice: 'EXE-2027', decalages: [] })).statusCode).toBe(400)
+    expect((await h.post('appliquerLissageCampagne', { exercice: 'EXE-2027', decalages: [{ initiative: 'INI-001', empreinte: 'x', de: '2027-T1', a: '2027-T2', en_trop: 1 }] })).statusCode).toBe(400)
+    const refus = await h.post('appliquerLissageCampagne', { exercice: 'EXE-2027', decalages: [{ initiative: 'INI-001', empreinte: 'périmée', de: '2027-T1', a: '2027-T2' }] })
+    expect(refus.statusCode).toBe(200)
+    expect(refus.json().appliquees).toEqual([])
+  })
+
+  it('passage : aperçu, ouverture, rejeu sans doublon ; 403 hors architecte ; 404 ; exercice clos refusé', async () => {
+    const h = await preparer()
+    const apercu = (await h.get('/budget/exercices/EXE-2027/passage', 'lecteur')).json()
+    expect(apercu).toMatchObject({ depuis: 'EXE-2027', suivant: 'EXE-2028', etat: 'a_ouvrir' })
+    expect((await h.get('/budget/exercices/EXE-2099/passage')).statusCode).toBe(404)
+    for (const qui of ['porteur', 'decideur', 'lecteur']) expect((await h.post('ouvrirExerciceSuivant', { exercice: 'EXE-2027', titre: 'Budget 2028' }, qui)).statusCode, qui).toBe(403)
+    expect((await h.post('ouvrirExerciceSuivant', { exercice: 'EXE-2027' })).statusCode).toBe(400)
+    const r = await h.post('ouvrirExerciceSuivant', { exercice: 'EXE-2027', titre: 'Budget 2028' })
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({ suivant: 'EXE-2028', dejaOuvert: false })
+    const suivant = (await h.get('/budget/exercices/EXE-2028')).json()
+    expect(suivant.exercice.reprise.depuis).toBe('EXE-2027')
+    expect(suivant.reprise.depuis).toBe('EXE-2027')
+    expect((await h.get('/budget/exercices/EXE-2027')).json()).toMatchObject({ exercice: { statut: 'clos' }, peutPasser: false })
+    const rejeu = await h.post('ouvrirExerciceSuivant', { exercice: 'EXE-2027', titre: 'Budget 2028' })
+    expect(rejeu.statusCode).toBe(200)
+    expect(rejeu.json().dejaOuvert).toBe(true)
+    expect((await h.get('/objets?type=exercice')).json()).toHaveLength(2)
+    // L'exercice clos est figé, y compris pour un composant réutilisé (démarrage d'une initiative sur cet exercice).
+    const fige = await h.post('definirDemarrage', { id: 'INI-001', exercice: 'EXE-2027', demarrage: '2027-T3' }, 'porteur')
+    expect(fige.statusCode).toBe(409)
   })
 })

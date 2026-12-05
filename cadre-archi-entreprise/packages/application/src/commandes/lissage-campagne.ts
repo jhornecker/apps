@@ -1,0 +1,147 @@
+import {
+  CodeParametre, controlerDecalages, Decalage, err, ExerciceId, ok, proposerLissage, type IniId, type Initiative, type PropositionLissage, type Result,
+} from '@cadre/domaine'
+import { z } from 'zod'
+import { exigerBudget, exigerCapacite } from '../extensions.ts'
+import { chargerRoadmap, type DepsRoadmap } from '../requetes/roadmap-campagne.ts'
+import { autoriser } from '../securite/autoriser.ts'
+import { actif, appeler, type DepsAssistant } from './appel-assistant.ts'
+import { appliquerDemarrage, etalementApresChangement } from './budget-initiative.ts'
+import { charger, ecrireObjet, enEcriture, noteAction, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { empreinteObjet } from './empreinte.ts'
+import { synchroniserInitiative } from './scenarios-sync.ts'
+import type { ResultatArbitrage } from './arbitrage-campagne.ts'
+
+// Lissage de la campagne (UX-E04-F09, V9-6 et V9-7) : le **code** calcule la proposition (RG-LIS-04), l'assistant ne rédige que son commentaire ;
+// la proposition n'est jamais stockée ; seule `appliquerLissageCampagne`, lancée par un architecte, écrit, et elle revalide chaque décalage (RG-LIS-05).
+
+export type DepsLissageCampagne = DepsRoadmap & DepsAssistant & DepsEcriture
+
+const EntreeProposer = z.strictObject({ exercice: ExerciceId, portefeuille: CodeParametre.optional() })
+export type EntreeProposerLissageCampagne = { exercice: string; portefeuille?: string | undefined }
+
+/** RG-LIS-06 : le texte de l'assistant ne modifie jamais la proposition ; borné à 1 200 caractères, rejeté sinon. */
+const SortieCommentaire = z.strictObject({ commentaire: z.string().trim().min(1).max(1200) })
+
+export type ResultatProposerLissage = {
+  readonly proposition: PropositionLissage
+  /** Empreinte de chaque initiative décalée, à renvoyer à l'application (contrôle de concurrence). */
+  readonly empreintes: Readonly<Record<string, string>>
+  readonly commentaire: string | null
+  readonly genereParAssistant: boolean
+}
+
+/** Faits remis à l'assistant : les décalages et les séries avant et après, en texte, délimités par l'appelant (jamais des instructions). */
+const faitsDeLaProposition = (p: PropositionLissage): string =>
+  JSON.stringify({
+    decalages: p.decalages,
+    portefeuilles: p.avant.map((s, k) => ({ portefeuille: s.portefeuille, capaciteEtp: s.capaciteEtp, avant: s.trimestres.map((q) => q.besoin), apres: p.apres[k]?.trimestres.map((q) => q.besoin) ?? [] })),
+    restants: p.restants,
+  })
+
+/** Garde commune : rôle, extensions Budget et Capacité, exercice ouvert (`etat_incompatible` sinon, contrôlé côté serveur). */
+const garde = async (deps: DepsLissageCampagne, action: 'proposerLissageCampagne' | 'appliquerLissageCampagne', exercice: unknown) => {
+  const acces = autoriser(deps, action, typeof exercice === 'string' ? exercice : undefined)
+  if (!acces.ok) return acces
+  const budget = exigerBudget(deps)
+  if (!budget.ok) return budget
+  const capacite = exigerCapacite(deps)
+  if (!capacite.ok) return capacite
+  return acces
+}
+
+/**
+ * Propose un lissage de la campagne : décalages calculés par le domaine (P1 jamais déplacées), séries avant et après, portefeuilles restés en dépassement. **N'écrit rien.**
+ * Si l'assistant est actif, il commente la proposition déjà calculée ; sans lui, ou en cas d'échec, de quota ou de sortie invalide, le commentaire est nul et la proposition reste rendue.
+ */
+export const proposerLissageCampagne =
+  (deps: DepsLissageCampagne) =>
+  async (entree: EntreeProposerLissageCampagne): Promise<Result<ResultatProposerLissage, ErreurCommande>> => {
+    const acces = await garde(deps, 'proposerLissageCampagne', entree.exercice)
+    if (!acces.ok) return acces
+    const lu = EntreeProposer.safeParse(entree)
+    if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? 'exercice', 'valeur_invalide'))
+    const charge = await chargerRoadmap(deps, lu.data.exercice)
+    if (!charge.ok) return charge
+    const { exercice, lignesHorizon, codes, horizon, initiatives } = charge.valeur
+    if (exercice.statut === 'clos') return err({ code: 'etat_incompatible', id: exercice.id, statut: exercice.statut })
+    const portefeuille = lu.data.portefeuille ?? null
+    if (portefeuille !== null && !codes.includes(portefeuille)) return err(validation('portefeuille', 'portefeuille_inconnu'))
+    const proposition = proposerLissage(lignesHorizon, exercice, horizon, portefeuille)
+    const empreintes = Object.fromEntries(proposition.decalages.flatMap((d) => { const i = initiatives.get(d.initiative); return i === undefined ? [] : [[d.initiative, empreinteObjet(i)] as const] }))
+    let commentaire: string | null = null
+    if (actif(deps)) {
+      const r = await appeler(deps, acces.valeur.id, { usage: 'lissage_campagne', objet: exercice.id, donnees: [{ nom: 'proposition', contenu: faitsDeLaProposition(proposition) }] }, SortieCommentaire)
+      if (r.ok) commentaire = r.valeur.sortie.commentaire
+    }
+    return ok({ proposition, empreintes, commentaire, genereParAssistant: commentaire !== null })
+  }
+
+const EntreeAppliquer = z.strictObject({
+  exercice: ExerciceId,
+  decalages: z.array(z.strictObject({ ...Decalage.shape, empreinte: z.string().min(1).max(64) })).min(1).max(50),
+})
+export type EntreeAppliquerLissageCampagne = { exercice: string; decalages: readonly { initiative: string; empreinte: string; de: string; a: string }[] }
+
+/**
+ * Applique les décalages d'un lissage (un geste de l'architecte). Ne fait **pas confiance** à la proposition reçue : sous le verrou global, chaque décalage est revalidé (RG-LIS-05 :
+ * encore daté à `de`, ni P1 ni reliquat, permis dans l'état obtenu en les appliquant tous) et son empreinte contrôlée ; un refus ne bloque pas les autres (résultat partiel,
+ * comme `arbitrerInitiatives`), sauf ceux qui n'étaient permis qu'avec lui (dépendance) : ils sont revalidés sans lui et refusés à leur tour, avant toute écriture. Chaque écriture suit `definirDemarrage` : placements synchronisés (RG-ETA-06), historique `appliquerLissageCampagne`.
+ */
+export const appliquerLissageCampagne =
+  (deps: DepsLissageCampagne) =>
+  async (entree: EntreeAppliquerLissageCampagne): Promise<Result<ResultatArbitrage, ErreurCommande>> => {
+    const acces = await garde(deps, 'appliquerLissageCampagne', entree.exercice)
+    if (!acces.ok) return acces
+    const lu = EntreeAppliquer.safeParse(entree)
+    if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? 'exercice', 'valeur_invalide'))
+    const utilisateur = acces.valeur
+    return enEcriture(async () => {
+      const charge = await chargerRoadmap(deps, lu.data.exercice)
+      if (!charge.ok) return charge
+      const { exercice, lignesHorizon } = charge.valeur
+      if (exercice.statut === 'clos') return err({ code: 'etat_incompatible', id: exercice.id, statut: exercice.statut })
+      const demandes = lu.data.decalages.map(({ initiative, de, a }) => ({ initiative, de, a }))
+      const controle = controlerDecalages(demandes, lignesHorizon)
+      const refusees: { initiative: IniId; code: string }[] = controle.refuses.map((r) => ({ initiative: r.initiative, code: r.code }))
+      // Lecture et contrôle d'empreinte de chaque décalage valide, avant toute écriture : un refus par conflit retire le décalage, puis les autres sont
+      // revalidés sans lui (un décalage qui n'était permis qu'avec lui, par dépendance, est refusé à son tour : rien d'incohérent n'est écrit).
+      const lues = new Map<string, Initiative>()
+      const retenus: Decalage[] = []
+      for (const d of controle.valides) {
+        const attendue = lu.data.decalages.find((x) => x.initiative === d.initiative)?.empreinte
+        const lue = await charger(deps.depot, d.initiative, 'initiative')
+        if (!lue.ok) {
+          refusees.push({ initiative: d.initiative, code: lue.erreur.code })
+          continue
+        }
+        if (attendue !== empreinteObjet(lue.valeur)) {
+          refusees.push({ initiative: d.initiative, code: 'conflit_modification' })
+          continue
+        }
+        lues.set(d.initiative, lue.valeur)
+        retenus.push(d)
+      }
+      const recontrole = controlerDecalages(retenus, lignesHorizon)
+      for (const r of recontrole.refuses) refusees.push({ initiative: r.initiative, code: r.code })
+      const appliquees: IniId[] = []
+      for (const d of recontrole.valides) {
+        const avant = lues.get(d.initiative)
+        if (avant === undefined) continue
+        const modifiee = await etalementApresChangement(deps, avant, appliquerDemarrage(avant, d.a))
+        const prepare = await preparer(deps, modifiee, utilisateur.id)
+        if (!prepare.ok) {
+          refusees.push({ initiative: d.initiative, code: prepare.erreur.code })
+          continue
+        }
+        const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id, noteAction('appliquerLissageCampagne'))
+        if (!ecrit.ok) {
+          refusees.push({ initiative: d.initiative, code: ecrit.erreur.code })
+          continue
+        }
+        if (ecrit.valeur.type === 'initiative') await synchroniserInitiative(deps, utilisateur.id, avant, ecrit.valeur)
+        appliquees.push(d.initiative)
+      }
+      return ok({ appliquees, refusees })
+    })
+  }

@@ -1,5 +1,5 @@
 import {
-  arrondi2, cibleDeLigne, cibleHorsCampagne, contexteMontants, err, montantsInitiative, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, reliquatsEngages, runNouveauParPortefeuille, syntheseCampagne,
+  arrondi2, cibleDeLigne, cibleHorsCampagne, contexteMontants, err, horsExercice, montantsInitiative, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, reliquatsEngages, runNouveauParPortefeuille, syntheseCampagne,
   syntheseExercice, type CibleDependanceCampagne, type Exercice, type Initiative, type LigneCampagne, type ParametragePortefeuilles, type Result, type SyntheseCampagne, type SyntheseExercice,
   type CapaciteTrimestreCampagne, type LigneEnveloppeCampagne,
 } from '@cadre/domaine'
@@ -41,10 +41,12 @@ export const chargerCampagne = async (deps: DepsCampagne, id: string): Promise<R
   if (!lu.ok) return err(lu.erreur)
   const exercice = lu.valeur
   const initiatives = await tousVisibles(deps, 'initiative')
-  const lignes: LigneCampagne[] = initiatives.map((i) => ({
+  const toutes: LigneCampagne[] = initiatives.map((i) => ({
     initiative: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille, priorite: i.priorite, rang: i.rang,
     dependances: dependancesDeLInitiative(i), lotsActifs: lotsActifs(i), montants: montantsInitiative(i, contexteMontants(exercice, i.portefeuille)),
   }))
+  // RG-PAS-08 : une initiative terminée avant l'exercice, sans report ni run compté, sort de la grille, du bandeau et des vues Roadmap (elle reste dans `listerMontantsExercice`).
+  const lignes = toutes.filter((l) => !horsExercice(l.montants, contexteMontants(exercice, l.portefeuille).trimestres))
   const brut = lignes.map((l) => ({ ...l.montants, portefeuille: l.portefeuille }))
   const reliquats = reliquatsEngages(brut)
   const parametrage = (await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))).parametrage
@@ -52,7 +54,7 @@ export const chargerCampagne = async (deps: DepsCampagne, id: string): Promise<R
     reliquatsEngages: reliquats.total, reliquatsParPortefeuille: reliquats.parPortefeuille, runNouveauParPortefeuille: runNouveauParPortefeuille(brut),
     codesConnus: parametrage.portefeuilles.map((p) => p.code),
   })
-  const cibles = new Map(lignes.map((l, k) => [l.initiative, l.montants.dansLaCampagne ? cibleDeLigne(l) : cibleHorsCampagne({ demarrage: initiatives[k]?.demarrage ?? null, dureeTrimestres: initiatives[k]?.dureeTrimestres ?? null })] as const))
+  const cibles = new Map(toutes.map((l, k) => [l.initiative, l.montants.dansLaCampagne ? cibleDeLigne(l) : cibleHorsCampagne({ demarrage: initiatives[k]?.demarrage ?? null, dureeTrimestres: initiatives[k]?.dureeTrimestres ?? null })] as const))
   return ok({ exercice, initiatives: new Map(initiatives.map((i) => [i.id, i])), lignes, synthese, campagne: syntheseCampagne(exercice, synthese, lignes), cibles, parametrage })
 }
 

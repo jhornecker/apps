@@ -1,0 +1,78 @@
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import BarresEmpilees, { type ColonneBarres } from '~/components/socle/BarresEmpilees.vue'
+import { creerI18n } from '~/i18n/options'
+
+const global = { plugins: [creerI18n()] }
+const formater = (v: number): string => `${String(Math.round(v))} u`
+const colonnes: ColonneBarres[] = [
+  { cle: '2027-T1', libelle: 'T1', segments: [{ cle: 'a', libelle: 'A', valeur: 40, genre: 'teinte', teinte: 1 }, { cle: 'r', libelle: 'Reliquats', valeur: 10, genre: 'reliquat' }] },
+  { cle: '2027-T2', libelle: 'T2', alerte: true, separateurApres: true, segments: [{ cle: 'a', libelle: 'A', valeur: 100, genre: 'teinte', teinte: 1 }, { cle: 'run', libelle: 'Run', valeur: -20, genre: 'run' }] },
+  { cle: '2028-T1', libelle: 'T3', estompee: true, segments: [{ cle: 'a', libelle: 'A', valeur: 0, genre: 'teinte', teinte: 1 }] },
+]
+const monter = (props: Record<string, unknown> = {}, slots: Record<string, string> = {}) =>
+  mount(BarresEmpilees, { props: { colonnes, titre: 'Budget', formater, reperes: [{ cle: 'repere', libelle: 'Repère', valeur: 80, genre: 'repere' }], libelleSeparateur: 'Exercice suivant', ...props }, slots, global })
+
+describe('BarresEmpilees (socle, F09)', () => {
+  it('dessine un rectangle par segment non nul, sans aucun attribut style dans le SVG', () => {
+    const w = monter()
+    expect(w.findAll('svg rect.segment')).toHaveLength(4)
+    expect(w.get('svg').html()).not.toMatch(/\sstyle=/)
+    expect(w.findAll('svg rect.segment.teinte-1')).toHaveLength(2)
+    expect(w.findAll('svg rect.segment.run')).toHaveLength(1)
+  })
+
+  it('reliquat hachuré par un motif SVG, valeur négative sous la ligne zéro', () => {
+    const w = monter()
+    const reliquat = w.get('rect.segment.reliquat')
+    expect(reliquat.attributes('fill')).toMatch(/^url\(#/)
+    const zero = Number(w.get('line.zero').attributes('y1'))
+    const negatif = w.get('rect.segment.run')
+    expect(Number(negatif.attributes('y'))).toBeCloseTo(zero, 5)
+  })
+
+  it('échelle = maximum des valeurs reçues : la colonne la plus haute, ou le repère s\'il la dépasse', () => {
+    const haut = Number(monter().findAll('svg rect.segment.teinte-1')[1]?.attributes('height'))
+    const avecRepere = monter({ reperes: [{ cle: 'repere', libelle: 'Repère', valeur: 400, genre: 'repere' }] })
+    const reduit = Number(avecRepere.findAll('svg rect.segment.teinte-1')[1]?.attributes('height'))
+    expect(reduit).toBeLessThan(haut)
+  })
+
+  it('repère, séparateur d\'exercice et colonne en alerte', () => {
+    const w = monter()
+    expect(w.find('line[data-repere="repere"]').exists()).toBe(true)
+    expect(w.find('line.separateur').exists()).toBe(true)
+    expect(w.text()).toContain('Exercice suivant')
+    expect(w.get('[data-colonne="2027-T2"]').classes()).toContain('alerte')
+    expect(w.get('[data-colonne="2028-T1"]').classes()).toContain('estompee')
+  })
+
+  it('chaque colonne se focalise et ouvre l\'infobulle au survol et au focus ; Échap la ferme', async () => {
+    const w = monter({}, { infobulle: '<template #infobulle="{ colonne }">Détail {{ colonne.libelle }}</template>' })
+    const c = w.get('[data-colonne="2027-T1"]')
+    expect(c.attributes('tabindex')).toBe('0')
+    expect(w.find('[role="tooltip"]').exists()).toBe(false)
+    await c.trigger('mouseenter')
+    expect(w.get('[role="tooltip"]').text()).toContain('Détail T1')
+    await c.trigger('keydown', { key: 'Escape' })
+    expect(w.find('[role="tooltip"]').exists()).toBe(false)
+    await w.get('[data-colonne="2027-T2"]').trigger('focus')
+    expect(w.get('[role="tooltip"]').text()).toContain('Détail T2')
+  })
+
+  it('la position de la bulle passe par une variable CSS posée par le CSSOM (CSP), jamais par un style du gabarit', async () => {
+    const w = monter({}, { infobulle: '<template #infobulle="{ colonne }">Détail {{ colonne.libelle }}</template>' })
+    await w.get('[data-colonne="2027-T2"]').trigger('mouseenter')
+    const bulle = w.get('[role="tooltip"]').element as HTMLElement
+    expect(bulle.style.getPropertyValue('--gauche')).toMatch(/^\d+(\.\d+)?%$/)
+    expect(bulle.style.left).toBe('')
+  })
+
+  it('tableau équivalent pour les lecteurs d\'écran : une ligne par colonne, totaux compris', () => {
+    const w = monter()
+    const lignes = w.findAll('.equivalent tbody tr').map((r) => r.findAll('th, td').map((c) => c.text()))
+    expect(lignes[0]).toEqual(['T1', '40 u', '10 u', '0 u', '50 u'])
+    expect(lignes[1]?.at(-1)).toBe('80 u')
+    expect(w.get('.equivalent caption').text()).toBe('Budget')
+  })
+})

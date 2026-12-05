@@ -36,6 +36,7 @@ import {
 
 import { lireCapacitaireRoadmap, lireCapacitaireSquads, lireTransverse, definirSurchargeTransverse, retirerSurchargeTransverse, exporterCapacite, previsualiserImportCapacite, appliquerImportCapacite, EcrivainClasseurMemoire, lireLissage, proposerPlacementLisse, proposerDecisionLissage, lireParametresCapacite, lireCapacite, comparerCapacite, definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario } from '../src/index.ts'
 import { creerExercice, definirDemarrage, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireExercice, lireMontantsInitiative, listerExercices, listerMontantsExercice } from '../src/index.ts'
+import { appliquerLissageCampagne, lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire, ouvrirExerciceSuivant, previsualiserPassageExercice, proposerLissageCampagne } from '../src/index.ts'
 import { acterReduction, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireBandeauCampagne, lireFicheArbitrage, lireGrilleArbitrage, previsualiserArbitrage, retenirInitiative } from '../src/index.ts'
 import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, restaurerSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, preparerRestauration, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
 import { definirPriorite, noterWsjf, lirePriorisation, enregistrerBrouillonPriorisation, validerBrouillonPriorisation, proposerClassement, redigerPriorisation } from '../src/index.ts'
@@ -304,6 +305,13 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   definirRunInitiative: async (i, j) => definirRunInitiative({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ id: INI, run: { annuel: 10, debut: 'livraison', nature: 'tma' } }),
   definirDemarrage: async (i, j) => definirDemarrage({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ id: INI, demarrage: '2027-T1' }),
   definirTransversesInitiative: async (i, j) => definirTransversesInitiative({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ id: INI, transversesPct: { architecture: 10 } }),
+  lireRoadmapCampagne: async (i, j) => lireRoadmapCampagne({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
+  lireRoadmapBudget: async (i, j) => lireRoadmapBudget({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
+  lireRoadmapCapacitaire: async (i, j) => lireRoadmapCapacitaire({ ...(await avec(i, j, objets.exercice())), extensions: ['budget', 'capacite'] })({ exercice: EXE }),
+  proposerLissageCampagne: async (i, j) => proposerLissageCampagne({ ...(await avec(i, j, objets.exercice())), extensions: ['budget', 'capacite'] })({ exercice: EXE }),
+  appliquerLissageCampagne: async (i, j) => appliquerLissageCampagne({ ...(await avec(i, j, objets.exercice())), extensions: ['budget', 'capacite'] })({ exercice: EXE, decalages: [{ initiative: INI, empreinte: 'x', de: '2027-T1', a: '2027-T2' }] }),
+  previsualiserPassageExercice: async (i, j) => previsualiserPassageExercice({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'], cliches: new DepotDocumentsFigesMemoire<Cliche>() })({ exercice: EXE }),
+  ouvrirExerciceSuivant: async (i, j) => ouvrirExerciceSuivant({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'], compositions: new DepotDocumentsFigesMemoire<Composition>(), cliches: new DepotDocumentsFigesMemoire<Cliche>() })({ exercice: EXE, titre: 'Budget suivant' }),
   lireBandeauCampagne: async (i, j) => lireBandeauCampagne({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
   lireGrilleArbitrage: async (i, j) => lireGrilleArbitrage({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
   arbitrerInitiatives: async (i, j) => arbitrerInitiatives({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ exercice: EXE, initiatives: [INI], priorite: 'p2' }),

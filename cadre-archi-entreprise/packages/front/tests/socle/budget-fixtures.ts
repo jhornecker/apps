@@ -31,6 +31,8 @@ export const exercice2027 = (opts: { capacite: boolean; modifiable?: boolean } =
   return {
     empreinte: 'emp-exe',
     modifiable: opts.modifiable ?? true,
+    reprise: null,
+    peutPasser: false,
     exercice: {
       id: 'EXE-2027', type: 'exercice', statut: 'ouvert', annee: 2027, debutMois: 1, titre: 'Budget 2027', enveloppe: 7_200 * K, fraisStructure: 1_500 * K, runExistant: 2_600 * K,
       tjInterne: 700, joursProductifsEtpAn: 200, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20,

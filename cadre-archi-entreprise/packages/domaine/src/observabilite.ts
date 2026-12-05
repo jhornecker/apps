@@ -106,11 +106,11 @@ const COMMANDES_EXTENSION: Readonly<Record<Extension, readonly string[]>> = {
   architecture: ['ouvrirNc', 'accepterNcParDerogation', 'rattacherNcAGap', 'leverNc', 'creerRegle', 'modifierRegle', 'creerGap', 'creerEnjeu', 'creerCapacite', 'supprimerCapacite', 'rattacherCapacite'],
   budget: [
     'creerExercice', 'definirParametresExercice', 'definirParametresPortefeuilleExercice', 'definirFonctionTransverse',
-    'definirSousEnveloppes', 'definirRunInitiative', 'definirDemarrage', 'definirStatutBudget', 'definirTransversesInitiative', 'arbitrerInitiatives', 'retenirInitiative', 'definirEtalement', 'acterReduction', 'definirAnnotationArbitrage',
+    'definirSousEnveloppes', 'definirRunInitiative', 'definirDemarrage', 'definirStatutBudget', 'definirTransversesInitiative', 'arbitrerInitiatives', 'retenirInitiative', 'definirEtalement', 'acterReduction', 'definirAnnotationArbitrage', 'proposerLissageCampagne', 'appliquerLissageCampagne', 'ouvrirExerciceSuivant',
   ],
 }
 /** Usages de l'assistant propres à une extension. */
-export const USAGES_EXTENSION: Readonly<Record<Extension, readonly string[]>> = { capacite: ['rediger_lissage'], architecture: [], budget: [] }
+export const USAGES_EXTENSION: Readonly<Record<Extension, readonly string[]>> = { capacite: ['rediger_lissage', 'lissage_campagne'], architecture: [], budget: ['lissage_campagne'] }
 
 /** Extension à laquelle appartient une route (motif Fastify, par exemple `/capacite/:scenario` ou `/commandes/leverNc`), ou `undefined` pour le cœur. */
 export const extensionDeRoute = (route: string): Extension | undefined => {
