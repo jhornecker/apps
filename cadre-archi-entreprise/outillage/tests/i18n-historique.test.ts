@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { CHAMPS_SUIVIS } from '@cadre/domaine'
+import { ACTIONS_BUDGET, CHAMPS_SUIVIS } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
-import { ACTIONS_BUDGET } from '../src/historique/usecases.ts'
 
-// Libellés de l'historique (UX-E04-F03) : chaque champ suivi et chaque action de l'extension Budget a son libellé dans `locales/fr` ; sans lui, l'écran
-// afficherait le code neutre (« annotationArbitrage », « definirEtalement »).
-const lire = (fichier: string): Record<string, Record<string, unknown>> => JSON.parse(readFileSync(fileURLToPath(new URL(`../../front/locales/fr/${fichier}`, import.meta.url)), 'utf8')) as Record<string, Record<string, unknown>>
+/**
+ * Garde-fou entre le domaine et le front (le front n'importe pas le domaine) : chaque champ suivi par l'historique et chaque action de l'extension Budget
+ * a son libellé dans `locales/fr`. Sans lui, l'écran afficherait le code neutre (« annotationArbitrage », « definirEtalement »).
+ */
+const lire = (fichier: string): Record<string, Record<string, unknown>> =>
+  JSON.parse(readFileSync(fileURLToPath(new URL(`../../packages/front/locales/fr/${fichier}`, import.meta.url)), 'utf8')) as Record<string, Record<string, unknown>>
 const historique = lire('historique.json')
 const fiche = lire('fiche.json')
 // Champs structurés dont l'historique détaille les sous-champs (une ligne par portefeuille ou fonction) : leur libellé est celui des sous-champs.
