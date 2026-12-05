@@ -8,7 +8,7 @@ import { partiesTrimestre } from '~/utils/trimestres'
 import { kVersEuros } from '~/utils/budget'
 
 /**
- * Gestes d'une cellule de la grille (F05) : chacun est une commande existante (`definirPriorite`, `definirStatutBudget`, `definirDemarrage`)
+ * Gestes d'une cellule de la grille (F05) : chacun est une commande existante (`definirPriorite`, `definirStatutBudget`, `retenirInitiative`, `definirDemarrage`)
  * avec l'empreinte de la dernière lecture ; la grille est relue ensuite (`modifie`), refus compris. Le mode Lecture / Édition masque les gestes,
  * `modifiable` (annoncé par le serveur) les autorise : le front ne décide d'aucun droit.
  */
@@ -44,16 +44,19 @@ export const useGrilleGestes = (modifie: () => void, enEdition?: Ref<boolean>, e
   }
   const editablePriorite = (l: LigneGeste): boolean => edition.value && (l.retenue ? l.modifiable.priorite || l.modifiable.statut : l.modifiable.statut)
   const editablePlanification = (l: LigneGeste): boolean => edition.value && l.modifiable.planification
-  const statut = (l: LigneGeste, valeur: string): Promise<unknown> => api.ecrire('commandes/definirStatutBudget', 'POST', { id: l.initiative, empreinte: l.empreinte, statut: valeur })
   const choisirPriorite = (l: LigneGeste, v: string | null): Promise<void> => ecrire(async () => {
     if (v === null || v === valeurPriorite(l)) return
     if (v === 'non_retenue') {
-      await statut(l, 'non_retenue')
+      await api.ecrire('commandes/definirStatutBudget', 'POST', { id: l.initiative, empreinte: l.empreinte, statut: 'non_retenue' })
       return
     }
-    if (!l.retenue) await statut(l, 'entrant_roadmap')
-    if (v.startsWith('retenir_')) return
-    if (l.retenue ? l.modifiable.priorite : l.modifiable.prioriteSiRetenue) await api.ecrire('commandes/definirPriorite', 'POST', { id: l.initiative, priorite: v })
+    // Une non retenue revient dans la campagne par UNE commande : le statut et la priorité choisie s'écrivent ensemble, ou pas du tout (V5-14).
+    if (!l.retenue) {
+      const priorite = !v.startsWith('retenir_') && l.modifiable.prioriteSiRetenue ? { priorite: v } : {}
+      await api.ecrire('commandes/retenirInitiative', 'POST', { id: l.initiative, empreinte: l.empreinte, exercice: exercice(), ...priorite })
+      return
+    }
+    if (l.modifiable.priorite) await api.ecrire('commandes/definirPriorite', 'POST', { id: l.initiative, priorite: v })
   })
   const choisirDemarrage = (l: LigneGeste, v: string | null): Promise<void> =>
     ecrire(async () => { await api.ecrire('commandes/definirDemarrage', 'POST', { id: l.initiative, empreinte: l.empreinte, demarrage: v }) })

@@ -125,6 +125,7 @@ export const PERMISSIONS = {
   definirStatutBudget: ARCHITECTE_DECIDEUR,
   // Étaler, réduire et prévisualiser (UX-E04-F06) : des arbitrages, donc architecte et décideur ; l'aperçu est une lecture. Fiche d'arbitrage (F07) : lecture ouverte,
   // annotation pour tout rôle sauf lecteur (le porteur sur ses initiatives seulement, vérifié dans le use case)
+  retenirInitiative: ARCHITECTE_DECIDEUR,
   definirEtalement: ARCHITECTE_DECIDEUR,
   acterReduction: ARCHITECTE_DECIDEUR,
   previsualiserArbitrage: TOUS,

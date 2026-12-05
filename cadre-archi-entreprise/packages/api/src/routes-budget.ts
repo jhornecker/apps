@@ -70,6 +70,7 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   commande(serveur, deps, 'definirSousEnveloppes', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), sousEnveloppes: z.array(SousEnveloppe).max(20) }), sortieInitiative, (c, e) => c.definirSousEnveloppes(e))
   commande(serveur, deps, 'definirRunInitiative', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), run: RunInitiative.nullable() }), sortieInitiative, (c, e) => c.definirRunInitiative(e))
   commande(serveur, deps, 'definirDemarrage', strict({ id: IniId, empreinte, demarrage: Trimestre.nullable(), dureeTrimestres: optionnel(DureeTrimestres) }), sortieInitiative, (c, e) => c.definirDemarrage(e))
+  commande(serveur, deps, 'retenirInitiative', strict({ id: IniId, empreinte, exercice: ExerciceId, priorite: optionnel(Priorite) }), sortieInitiative, (c, e) => c.retenirInitiative(e))
   commande(serveur, deps, 'definirEtalement', strict({ id: IniId, empreinte, exercice: ExerciceId, build: z.number().nullable() }), sortieInitiative, (c, e) => c.definirEtalement(e))
   commande(serveur, deps, 'acterReduction', strict({ id: IniId, empreinte, exercice: ExerciceId, coutTotal: z.number(), motif: z.string().max(500) }), sortieInitiative, (c, e) => c.acterReduction(e))
   commande(serveur, deps, 'definirAnnotationArbitrage', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), annotation: z.string().max(2000).nullable() }), sortieInitiative, (c, e) => c.definirAnnotationArbitrage(e))

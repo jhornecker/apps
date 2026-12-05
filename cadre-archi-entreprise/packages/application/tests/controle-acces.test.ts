@@ -36,7 +36,7 @@ import {
 
 import { lireCapacitaireRoadmap, lireCapacitaireSquads, lireTransverse, definirSurchargeTransverse, retirerSurchargeTransverse, exporterCapacite, previsualiserImportCapacite, appliquerImportCapacite, EcrivainClasseurMemoire, lireLissage, proposerPlacementLisse, proposerDecisionLissage, lireParametresCapacite, lireCapacite, comparerCapacite, definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario } from '../src/index.ts'
 import { creerExercice, definirDemarrage, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireExercice, lireMontantsInitiative, listerExercices, listerMontantsExercice } from '../src/index.ts'
-import { acterReduction, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireBandeauCampagne, lireFicheArbitrage, lireGrilleArbitrage, previsualiserArbitrage } from '../src/index.ts'
+import { acterReduction, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireBandeauCampagne, lireFicheArbitrage, lireGrilleArbitrage, previsualiserArbitrage, retenirInitiative } from '../src/index.ts'
 import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, restaurerSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, preparerRestauration, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
 import { definirPriorite, noterWsjf, lirePriorisation, enregistrerBrouillonPriorisation, validerBrouillonPriorisation, proposerClassement, redigerPriorisation } from '../src/index.ts'
 
@@ -307,6 +307,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lireBandeauCampagne: async (i, j) => lireBandeauCampagne({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
   lireGrilleArbitrage: async (i, j) => lireGrilleArbitrage({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
   arbitrerInitiatives: async (i, j) => arbitrerInitiatives({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ exercice: EXE, initiatives: [INI], priorite: 'p2' }),
+  retenirInitiative: async (i, j) => retenirInitiative({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE, statutBudget: 'non_retenue' }))), extensions: ['budget'] })({ id: INI, exercice: EXE }),
   definirEtalement: async (i, j) => definirEtalement({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI, exercice: EXE, build: 100 }),
   acterReduction: async (i, j) => acterReduction({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI, exercice: EXE, coutTotal: 100, motif: 'Périmètre réduit' }),
   previsualiserArbitrage: async (i, j) => previsualiserArbitrage({ ...(await avec(i, j, objets.exercice(), objets.initiative())), extensions: ['budget'] })({ id: INI, exercice: EXE, coutTotal: 1 }),

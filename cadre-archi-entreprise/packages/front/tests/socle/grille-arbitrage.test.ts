@@ -220,16 +220,16 @@ describe('GrilleArbitrage (F05)', () => {
       expect(await options(w, 4)).toEqual(['Retenir (P2)'])
       await w.findAll('[role="menuitem"]').find((b) => net(b.text()) === 'Retenir (P2)')?.trigger('click')
       await flushPromises()
-      expect(api.ecrire.mock.calls.map((c) => c[0])).toEqual(['commandes/definirStatutBudget'])
-      expect(api.ecrire.mock.calls[0]?.[2]).toMatchObject({ id: 'INI-004', statut: 'entrant_roadmap' })
+      expect(api.ecrire.mock.calls.map((c) => c[0])).toEqual(['commandes/retenirInitiative'])
+      expect(api.ecrire.mock.calls[0]?.[2]).toEqual({ id: 'INI-004', empreinte: 'emp-INI-004', exercice: 'EXE-2027' })
     })
-    it('non retenue, architecte : P1/P2/P3 proposées, retour à retenue puis la priorité choisie est appliquée', async () => {
+    it('non retenue, architecte : P1/P2/P3 proposées, le retour à retenue et la priorité choisie partent en UNE commande', async () => {
       const w = monter({ mode: 'edition', grille: avec('INI-004', { priorite: 'p2', modifiable: droits(false, false, true, true) }) })
       expect(await options(w, 4)).toEqual(['P1', 'P2', 'P3'])
       await w.findAll('[role="menuitem"]').find((b) => net(b.text()) === 'P1')?.trigger('click')
       await flushPromises()
-      expect(api.ecrire.mock.calls.map((c) => c[0])).toEqual(['commandes/definirStatutBudget', 'commandes/definirPriorite'])
-      expect(api.ecrire.mock.calls[1]?.[2]).toEqual({ id: 'INI-004', priorite: 'p1' })
+      expect(api.ecrire.mock.calls.map((c) => c[0])).toEqual(['commandes/retenirInitiative'])
+      expect(api.ecrire.mock.calls[0]?.[2]).toEqual({ id: 'INI-004', empreinte: 'emp-INI-004', exercice: 'EXE-2027', priorite: 'p1' })
     })
     it('non retenue sans droit de statut : pastille non modifiable', () => {
       const w = monter({ mode: 'edition', grille: avec('INI-004', { modifiable: droits(true, true, false) }) })

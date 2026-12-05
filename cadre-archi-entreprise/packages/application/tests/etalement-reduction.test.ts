@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ExerciceId, IniId, ObjetId, Result } from '@cadre/domaine'
 import {
-  acterReduction, arbitrerInitiatives, definirAnnotationArbitrage, definirDemarrage, definirEtalement, lireFicheArbitrage, lireHistoriqueObjet, lireMontantsInitiative, listerVersions, ParametragePortefeuillesMemoire, previsualiserArbitrage,
+  acterReduction, arbitrerInitiatives, definirAnnotationArbitrage, definirDemarrage, definirEtalement, lireFicheArbitrage, lireHistoriqueObjet, lireMontantsInitiative, listerVersions, ParametragePortefeuillesMemoire, previsualiserArbitrage, retenirInitiative,
 } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
@@ -275,5 +275,58 @@ describe('lireFicheArbitrage', () => {
     expect(f.arbitrage.plafondBuildExercice).toBe(0)
     expect(f.droits.etalement).toBe(false)
     expect(f.droits.reduction).toBe(false)
+  })
+})
+
+describe('retenirInitiative : retour dans la campagne en une seule écriture (F05 V5-14, F07 V7-9)', () => {
+  const NR = (surcharge: object = {}) => i21({ statutBudget: 'non_retenue', priorite: 'p3', ...surcharge })
+  const retenir = (m: Monde) => retenirInitiative(deps(m))
+
+  it('avec une priorité : statut `entrant_roadmap` et priorité dans une seule version d’historique', async () => {
+    const m = await monter(['architecte'], 'a.durand', NR())
+    const avant = ok(await listerVersions(deps(m))({ id: I21 })).length
+    ok(await retenir(m)({ id: I21, exercice: EXE, priorite: 'p1' }))
+    expect(await lue(m, 'INI-021')).toMatchObject({ statutBudget: 'entrant_roadmap', priorite: 'p1' })
+    expect(ok(await listerVersions(deps(m))({ id: I21 })).length).toBe(avant + 1)
+    const histo = ok(await lireHistoriqueObjet(deps(m))({ id: I21 }))
+    expect(histo[0]?.note).toMatchObject({ action: 'retenirInitiative' })
+    expect(histo.filter((h) => h.note?.action === 'retenirInitiative').flatMap((h) => h.changements.map((c) => c.champ)).toSorted()).toEqual(['priorite', 'statutBudget'])
+  })
+
+  it('sans priorité : seul le statut change ; le décideur le peut, pas le porteur ni le lecteur', async () => {
+    const m = await monter(['decideur'], 'd.martin', NR({ priorite: 'p2' }))
+    ok(await retenir(m)({ id: I21, exercice: EXE }))
+    expect(await lue(m, 'INI-021')).toMatchObject({ statutBudget: 'entrant_roadmap', priorite: 'p2' })
+    for (const role of ['porteur', 'lecteur'] as const) {
+      const autre = await monter([role], 'p.leroy', NR({ porteur: 'p.leroy' }))
+      expect(await retenir(autre)({ id: I21, exercice: EXE })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+      expect((await lue(autre, 'INI-021')).statutBudget).toBe('non_retenue')
+    }
+  })
+
+  it('une priorité demande aussi le droit de la fixer : le décideur est refusé, rien n’est écrit', async () => {
+    const m = await monter(['decideur'], 'd.martin', NR())
+    expect(await retenir(m)({ id: I21, exercice: EXE, priorite: 'p1' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    expect((await lue(m, 'INI-021')).statutBudget).toBe('non_retenue')
+  })
+
+  it('priorité refusée (P1 classée vers P2) : rien n’est écrit, l’initiative reste non retenue', async () => {
+    const m = await monter(['architecte'], 'a.durand', NR({ priorite: 'p1', rang: 1 }))
+    expect(await retenir(m)({ id: I21, exercice: EXE, priorite: 'p2' })).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'priorite', detail: 'priorite_par_decision' } })
+    expect(await lue(m, 'INI-021')).toMatchObject({ statutBudget: 'non_retenue', priorite: 'p1' })
+    ok(await retenir(m)({ id: I21, exercice: EXE }))
+    expect(await lue(m, 'INI-021')).toMatchObject({ statutBudget: 'entrant_roadmap', priorite: 'p1', rang: 1 })
+  })
+
+  it('refus : exercice clos ou inconnu, initiative déjà retenue ou hors campagne, entrée invalide, empreinte périmée, extension inactive', async () => {
+    const m = await monter(['architecte'], 'a.durand', NR(), i09())
+    expect(await retenir(m)({ id: 'INI-009' as IniId, exercice: EXE })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    expect(await retenir(m)({ id: I21, exercice: 'EXE-2099' as ExerciceId })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    expect((await retenir(m)({ id: I21, exercice: EXE, priorite: 'p9' as never })).ok).toBe(false)
+    expect(await retenir(m)({ id: I21, exercice: EXE, empreinte: 'perimee' })).toMatchObject({ ok: false, erreur: { code: 'conflit_modification' } })
+    expect(await retenirInitiative(m.deps)({ id: I21, exercice: EXE })).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
+    await m.poser(objets.exercice({ statut: 'clos' }))
+    expect(await retenir(m)({ id: I21, exercice: EXE })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    expect((await lue(m, 'INI-021')).statutBudget).toBe('non_retenue')
   })
 })

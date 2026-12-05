@@ -190,6 +190,15 @@ describe('FicheArbitrage (F07)', () => {
     const sans = await monter({ arbitrage: { etalee: true, report: 0, dureeEffective: 3 } })
     expect(net(sans.get('[data-testid="fiche-duree-effective"]').text())).not.toContain('étalé')
   })
+  it('non retenue : le retour dans la campagne avec la priorité choisie est UNE commande, comme dans la grille', async () => {
+    const w = await monter({ arbitrage: { retenue: false, priorite: 'p2' } })
+    await w.get('.champs button.declencheur').trigger('click')
+    await w.findAll('[role="menuitem"]').find((b) => net(b.text()) === 'P1')?.trigger('click')
+    await flushPromises()
+    expect(api.ecrire.mock.calls.map((c) => c[0])).toEqual(['commandes/retenirInitiative'])
+    expect(api.ecrire).toHaveBeenCalledWith('commandes/retenirInitiative', 'POST', { id: 'INI-009', empreinte: 'emp-ini', exercice: 'EXE-2027', priorite: 'p1' })
+    expect(w.emitted('modifie')).toHaveLength(1)
+  })
   it('alertes de la grille et dépendances non tenues sont listées', async () => {
     const w = await monter()
     expect(net(w.get('.alertes').text())).toContain('INI-001')

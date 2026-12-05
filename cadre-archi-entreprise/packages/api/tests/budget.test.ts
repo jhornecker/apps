@@ -132,7 +132,7 @@ describe('API Budget : extension inactive, aucune trace', () => {
       ['definirDemarrage', { id: 'INI-001', demarrage: null }], ['definirStatutBudget', { id: 'INI-001', statut: null }], ['definirTransversesInitiative', { id: 'INI-001', transversesPct: {} }],
       ['arbitrerInitiatives', { exercice: 'EXE-2027', initiatives: ['INI-001'], priorite: 'p1' }],
       ['definirEtalement', { id: 'INI-001', exercice: 'EXE-2027', build: 1 }], ['acterReduction', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 1, motif: 'Motif' }],
-      ['definirAnnotationArbitrage', { id: 'INI-001', annotation: 'x' }],
+      ['definirAnnotationArbitrage', { id: 'INI-001', annotation: 'x' }], ['retenirInitiative', { id: 'INI-001', exercice: 'EXE-2027' }],
     ] as const) {
       const r = await h.post(usecase, corps)
       expect(r.statusCode, usecase).toBe(422)
@@ -238,6 +238,17 @@ describe('API Budget : étaler, réduire et fiche d\'arbitrage (F06, F07)', () =
     expect((await h.post('definirAnnotationArbitrage', { id: 'INI-001', exercice: 'EXE-2027', annotation: 'Note' })).statusCode).toBe(200)
     expect((await h.post('definirAnnotationArbitrage', { id: 'INI-001', exercice: 'EXE-2099', annotation: 'Note' })).statusCode).toBe(404)
     expect((await h.post('definirSousEnveloppes', { id: 'INI-001', exercice: 'x', sousEnveloppes: [] }, 'porteur')).statusCode).toBe(400)
+  })
+
+  it('retenirInitiative : 200 avec statut et priorité en une écriture ; 409 si déjà retenue ; 403 porteur et lecteur ; 400 priorité inconnue', async () => {
+    const h = await preparer()
+    expect((await h.post('retenirInitiative', { id: 'INI-001', exercice: 'EXE-2027' })).statusCode).toBe(409)
+    expect((await h.post('definirStatutBudget', { id: 'INI-001', statut: 'non_retenue' })).statusCode).toBe(200)
+    for (const qui of ['porteur', 'lecteur']) expect((await h.post('retenirInitiative', { id: 'INI-001', exercice: 'EXE-2027' }, qui)).statusCode).toBe(403)
+    expect((await h.post('retenirInitiative', { id: 'INI-001', exercice: 'EXE-2027', priorite: 'p9' })).statusCode).toBe(400)
+    const r = await h.post('retenirInitiative', { id: 'INI-001', exercice: 'EXE-2027', priorite: 'p1' })
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({ statutBudget: 'entrant_roadmap', priorite: 'p1' })
   })
 
   it('acterReduction : 200, motif dans l’historique ; 400 hausse et motif ; 403 porteur', async () => {
