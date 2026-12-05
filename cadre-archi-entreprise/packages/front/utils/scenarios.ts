@@ -65,7 +65,7 @@ export type ResumeClicheApi = {
   motif: string
   etat: EtatRoadmapApi
   horodatage?: string | null
-  nature?: 'manuel' | 'ouverture_exercice' | 'avant_restauration'
+  nature?: 'manuel' | 'ouverture_exercice' | 'cloture_exercice' | 'avant_restauration'
   officiel?: boolean
   exercice?: string | null
   acte?: { decision: string; titre: string } | null

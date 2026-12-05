@@ -66,12 +66,12 @@ export type VueCampagne = {
   /** Sous-vue qui n'a de sens qu'avec l'extension Capacité (absente de la barre sinon). */
   readonly capacite?: true
 }
-/** L5 passe `livree` à vrai ; la barre n'est pas touchée. */
+/** Les trois vues Roadmap sont livrées (L5, UX-E04-F09) ; la barre n'a pas changé de forme. */
 export const VUES_CAMPAGNE: readonly VueCampagne[] = [
   { cle: 'grille', groupe: 'principal', livree: true },
-  { cle: 'simplifiee', groupe: 'roadmap', livree: false },
-  { cle: 'capacitaire', groupe: 'roadmap', livree: false, capacite: true },
-  { cle: 'budget', groupe: 'roadmap', livree: false },
+  { cle: 'simplifiee', groupe: 'roadmap', livree: true },
+  { cle: 'capacitaire', groupe: 'roadmap', livree: true, capacite: true },
+  { cle: 'budget', groupe: 'roadmap', livree: true },
 ]
 export const VUE_PAR_DEFAUT: CleVue = 'grille'
 export const vueDeCle = (cle: unknown): VueCampagne | undefined => VUES_CAMPAGNE.find((v) => v.cle === cle)

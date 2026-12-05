@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import IdLink from '~/components/socle/IdLink.vue'
 import Carte from '~/components/socle/Carte.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
@@ -13,6 +15,7 @@ const props = defineProps<{ lecture: LectureExerciceApi; modifiable: boolean }>(
 const emit = defineEmits<{ saisir: [commande: string, champs: Record<string, unknown>] }>()
 const { t } = useI18n()
 const { formaterK } = useFormatBudget()
+const reprise = ref(false)
 const e = (): LectureExerciceApi['exercice'] => props.lecture.exercice
 const detail = (): LectureExerciceApi['synthese']['detail'] => props.lecture.synthese.detail
 const poser = (cle: 'enveloppe' | 'fraisStructure' | 'runExistant', v: number | string | null): void => {
@@ -56,6 +59,31 @@ const poser = (cle: 'enveloppe' | 'fraisStructure' | 'runExistant', v: number | 
       >· {{ t('budget.param.reliquats_aide', lecture.complements.reliquatsInitiatives) }}</span></span>
       <span class="calcule">{{ formaterK(detail().reliquatsEngages) }}</span>
     </div>
+    <section
+      v-if="lecture.reprise"
+      class="reprise"
+      data-testid="reprise"
+    >
+      <button
+        type="button"
+        class="bascule"
+        :aria-expanded="reprise"
+        @click="reprise = !reprise"
+      >
+        {{ t('budget.param.reprise_titre', { depuis: lecture.reprise.depuis, reconduit: formaterK(lecture.reprise.runExistantReconduit), bascule: formaterK(lecture.reprise.runBascule.reduce((s, b) => s + b.annuel, 0)) }) }}
+      </button>
+      <ul v-if="reprise">
+        <li
+          v-for="b in lecture.reprise.runBascule"
+          :key="b.initiative"
+        >
+          <IdLink
+            :id="b.initiative"
+            :titre="b.titre"
+          /> · {{ t(`budget.run_nature.${b.nature}`) }} : {{ formaterK(b.annuel) }}
+        </li>
+      </ul>
+    </section>
     <dl class="calcul">
       <dt>{{ t('budget.param.calcul_enveloppe') }}</dt>
       <dd>{{ detail().enveloppe === null ? t('socle.cellule.vide') : formaterK(detail().enveloppe ?? 0) }}</dd>
@@ -83,6 +111,9 @@ const poser = (cle: 'enveloppe' | 'fraisStructure' | 'runExistant', v: number | 
 
 <style scoped>
 .lignes { display: grid; grid-template-columns: 1fr auto; gap: 0.55rem 1rem; align-items: center; margin-bottom: 1rem; }
+.reprise { margin: 0 0 1rem; font-size: 0.875rem; }
+.bascule { font: inherit; padding: 0; border: 0; background: none; color: var(--couleur-accent); cursor: pointer; text-align: left; }
+.reprise ul { margin: 0.4rem 0 0; padding-left: 1.1rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.8rem; }
 .calcule { min-width: 5.5rem; text-align: right; padding: 0.25rem 0.55rem; border: 1px dashed var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface-douce); font-variant-numeric: tabular-nums; }
 .calcul { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 1rem; margin: 0 0 1rem; padding: 0.8rem 1rem; background: var(--surface-douce); border-radius: var(--rayon); font-variant-numeric: tabular-nums; }

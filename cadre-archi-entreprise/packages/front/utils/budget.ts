@@ -4,6 +4,7 @@
  * présenter (formats, conversions d'unité de saisie, part d'une barre).
  */
 import type { ActionConfig } from '~/utils/actions'
+import type { RepriseApi } from '~/utils/passage'
 import { trimestresDesAnnees } from '~/utils/trimestres'
 
 // --- Réponses de l'API ---
@@ -72,7 +73,18 @@ export type ComplementsExerciceApi = {
   capacite?: { etp: number; jh: number; jhTrimestre: number; euros: number }
   transverses: { pourcentage: number; poolEtp?: number; chargeEtp?: number; parFonction: Readonly<Record<string, { chargeEtp?: number; depasse?: boolean }>> }
 }
-export type LectureExerciceApi = { exercice: ExerciceApi; empreinte: string; /** Exercice ouvert et rôle permettant la saisie : annoncé par le serveur. */ modifiable: boolean; synthese: SyntheseExerciceApi; complements: ComplementsExerciceApi }
+export type LectureExerciceApi = {
+  exercice: ExerciceApi
+  empreinte: string
+  /** Exercice ouvert et rôle permettant la saisie : annoncé par le serveur. */
+  modifiable: boolean
+  synthese: SyntheseExerciceApi
+  complements: ComplementsExerciceApi
+  /** UX-E04-F10 : le run repris à l'ouverture de l'exercice (nul pour un exercice créé à la main). */
+  reprise: RepriseApi | null
+  /** Rôle de l'architecte et exercice ouvert : le passage à l'exercice suivant est possible (le serveur revalide). */
+  peutPasser: boolean
+}
 
 export type NatureMontant = 'capex' | 'opex'
 export type SourceMontant = 'interne' | 'externe'
@@ -148,7 +160,7 @@ export type LectureMontantsInitiativeApi = { montants: MontantsInitiativeApi; em
 
 // --- Snapshots, comparaison et arbitrages (UX-E04-F04) : réponses de `GET /budget/*`, jamais recalculées ici ---
 
-export type NatureSnapshot = 'manuel' | 'ouverture_exercice' | 'avant_restauration'
+export type NatureSnapshot = 'manuel' | 'ouverture_exercice' | 'cloture_exercice' | 'avant_restauration'
 export type ResumeSnapshotApi = {
   id: string
   nom: string

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import ArbitragesBudgetaires from '~/components/budget/ArbitragesBudgetaires.vue'
 import BarreCampagne from '~/components/budget/BarreCampagne.vue'
 import BoutonOuvrirExercice from '~/components/budget/BoutonOuvrirExercice.vue'
+import PassageExercice from '~/components/budget/PassageExercice.vue'
 import SelecteurExercice from '~/components/budget/SelecteurExercice.vue'
 import HistoriqueExercice from '~/components/budget/HistoriqueExercice.vue'
 import ParametresExercice from '~/components/budget/ParametresExercice.vue'
@@ -153,6 +154,13 @@ const ouvert = async (resultat: unknown): Promise<void> => {
   onglet.value = 'parametres'
   await charger()
 }
+/** Le passage à l'exercice suivant est fait (une seule commande côté serveur) : la page s'ouvre sur le nouvel exercice, à l'onglet Paramètres, où les enveloppes vides sont à saisir. */
+const passe = async (resultat: { suivant: string }): Promise<void> => {
+  courant.value = resultat.suivant
+  onglet.value = 'parametres'
+  await charger()
+  information.value = t('budget.passage.fait', { suivant: resultat.suivant })
+}
 </script>
 
 <template>
@@ -212,6 +220,13 @@ const ouvert = async (resultat: unknown): Promise<void> => {
           :peut-creer="peutCreer"
           :exercices="exercices"
           @ouvert="ouvert"
+        />
+        <PassageExercice
+          :exercice="lecture.exercice.id"
+          :titre="lecture.exercice.titre"
+          :annee="lecture.exercice.annee"
+          :peut-passer="lecture.peutPasser"
+          @ouvert="passe"
         />
       </header>
       <MessageErreur

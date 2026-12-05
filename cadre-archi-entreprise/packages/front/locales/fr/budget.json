@@ -109,7 +109,8 @@
     "integration_aide": "jours perdus à chaque arrivée",
     "transfert_note": "Un transfert d'enveloppe entre portefeuilles se saisit ici, directement ; l'arbitrage est tracé dans l'historique de l'exercice.",
     "alertes": "Alertes de l'exercice",
-    "trace_note": "Chaque révision est tracée dans l'historique de l'exercice (avant → après)."
+    "trace_note": "Chaque révision est tracée dans l'historique de l'exercice (avant → après).",
+    "reprise_titre": "Repris de {depuis} : reconduit {reconduit}, basculé {bascule}"
   },
   "alerte": {
     "enveloppes_depassent_disponible": "Les enveloppes des portefeuilles ({somme}) dépassent le disponible ({disponible}). Rien n'est bloqué.",
@@ -298,7 +299,8 @@
     "vide_texte": "Prenez un snapshot pour garder une photo de la campagne avant un arbitrage.",
     "note_purge": "Les snapshots ni officiels ni actés pourront être purgés (règle à fixer). Le cliché officiel est un snapshot au statut officiel ; les clichés de roadmap existants restent lisibles.",
     "nom_defaut": "Snapshot du {date}",
-    "pris": "Snapshot pris."
+    "pris": "Snapshot pris.",
+    "nom_cloture": "Clôture : {nom}"
   },
   "comparaison": {
     "colonne": {
@@ -672,5 +674,163 @@
     "lecture": "Lecture seule : passez en mode édition pour réduire.",
     "non_modifiable": "La réduction n'est pas possible pour vous sur cette initiative.",
     "acte": "Réduction actée."
+  },
+  "roadmap": {
+    "erreur_lecture": "La Roadmap n'a pas pu être lue.",
+    "montrer_a_placer": "Montrer les à placer",
+    "sans_portefeuille": "Sans portefeuille",
+    "a_placer": "{n} à placer | {n} à placer",
+    "tout_place": "Tout est placé",
+    "vide": "Aucune initiative dans la campagne.",
+    "legende": {
+      "bloc": "Bloc : priorité, titre, coût total alloué",
+      "fantome": "Pointillé : initiative à placer (date souhaitée)",
+      "reliquat": "Hachuré : reliquat engagé"
+    },
+    "bloc": {
+      "periode": "Période",
+      "souhaite": "Souhaité",
+      "etale": "étalée",
+      "build": "Build sur l'exercice",
+      "total": "Total sur l'exercice",
+      "cout": "Coût total",
+      "cout_alloue": "Coût alloué",
+      "cout_demande": "Coût demandé",
+      "report": "Report",
+      "charge": "Charge interne",
+      "jh": "{n} j/h",
+      "dependances": "Dépendances non tenues : {ids}",
+      "dependance_non_tenue": "Dépendance non tenue",
+      "annotation": "Annotation d'arbitrage",
+      "glyphe_annotation": "✎",
+      "deplacer_clavier": "flèches gauche et droite pour décaler d'un trimestre"
+    },
+    "trimestre_court": "T{n} {an}",
+    "etp": "{valeur} ETP",
+    "indefini": "à définir",
+    "total": "Total",
+    "ecart": "Écart",
+    "reliquats": "reliquats",
+    "run_induit": "Run induit",
+    "reliquats_de": "Reliquats {portefeuille}",
+    "repere": "Repère : budget ÷ 4",
+    "exercice_suivant": "Exercice suivant",
+    "graphe_budget": "Budget par trimestre : portefeuilles, reliquats et run induit",
+    "graphe_capacite": "Besoin en ETP par trimestre face à la capacité",
+    "indicateur": {
+      "budget_projets": "Budget projets",
+      "projete": "Projeté",
+      "ecart": "Écart",
+      "run_induit": "Run induit",
+      "engage_suivant": "Engagé sur l'exercice suivant"
+    },
+    "nature": {
+      "nouvelles": "nouvelles",
+      "reliquats": "reliquats"
+    },
+    "capex": "Capex",
+    "opex": "Opex",
+    "suivant": {
+      "titre": "Ce qui pèse déjà sur l'exercice suivant",
+      "rien": "Rien n'est engagé au-delà de l'exercice.",
+      "initiative": "Initiative",
+      "nature": "Nature",
+      "montant": "Montant",
+      "engage_reconduit": "Engagé reconduit",
+      "reste_a_faire_projete": "Reste à faire projeté",
+      "run_basculant": "Run basculant ({nature})",
+      "par_an": "{montant} par an"
+    },
+    "tous": "Tous (somme, sans compensation)",
+    "selection": "Portefeuille affiché",
+    "capacite": "Capacité",
+    "capacite_etp": "Capacité (ETP)",
+    "moyenne": "Moyenne",
+    "besoin": "Besoin",
+    "pool": "Pool transverse",
+    "transverses": "Fonctions transverses",
+    "sans_compensation": "Pas de compensation entre portefeuilles en {trimestre} : surcharge ({surcharges}) pendant que {sous} a de la marge.",
+    "stats": {
+      "pic_moyenne": "Pic / moyenne",
+      "ratio": "Rapport pic sur moyenne : {ratio}",
+      "au_dessus": "Trimestres au-dessus de la capacité",
+      "montee_descente": "Plus forte montée / descente",
+      "plafond": "Plafond de montée en charge : {pct} %",
+      "cout_pic": "Coût du pic",
+      "temporaires": "{etp} ETP temporaires",
+      "tendance": "Tendance"
+    },
+    "tendance": {
+      "croissance": "Croissante",
+      "decroissance": "Décroissante",
+      "stable": "Stable"
+    },
+    "conseil": {
+      "recrutement": "Recruter",
+      "renfort_temporaire": "Renfort temporaire",
+      "absorbable": "Absorbable"
+    },
+    "lissage": {
+      "proposer": "Proposer un lissage",
+      "titre": "Proposition de lissage",
+      "note": "Proposition calculée, rien n'est encore écrit. Les initiatives P1 ne sont jamais décalées.",
+      "aucun_decalage": "Aucun décalage ne réduit le dépassement.",
+      "pic": "Pic de charge avant → après (capacité)",
+      "restants": "Encore en dépassement",
+      "raison": {
+        "aucun_candidat": "aucune initiative décalable",
+        "aucun_gain": "aucun décalage ne réduit le pic",
+        "limite_atteinte": "limite de décalages atteinte"
+      },
+      "assistant": "Commentaire rédigé par l'assistant",
+      "appliquer": "Appliquer",
+      "abandonner": "Abandonner",
+      "appliquees": "{n} décalage appliqué | {n} décalages appliqués",
+      "refus_generique": "refusé",
+      "decalage": "{de} → {a}",
+      "ligne_pic": "{nom} : {avant} → {apres} ({capacite})",
+      "ligne_restant": "{nom} : {trimestres} · {raison}",
+      "ligne_refus": ": {motif}"
+    }
+  },
+  "passage": {
+    "bouton": "Passer à l'exercice suivant",
+    "titre": "Passer à l'exercice suivant depuis {titre}",
+    "titre_defaut": "Budget {annee}",
+    "note": "Ouvrir {suivant} à partir de {depuis} : les paramètres sont recopiés, le run existant est calculé, les enveloppes sont à saisir.",
+    "deja_ouvert": "L'exercice {suivant} est déjà ouvert à partir de celui-ci.",
+    "suivant_existant": "L'exercice {suivant} existe déjà, créé à la main : il n'est pas fusionné. Le passage est refusé.",
+    "parametres": "Paramètres recopiés",
+    "p": {
+      "tj": "TJ interne : {valeur} €",
+      "jours": "Jours productifs par ETP : {valeur}",
+      "accompagnement": "Accompagnement de l'externe : {valeur} %",
+      "plafond": "Plafond de montée en charge : {valeur} %",
+      "structure": "Frais de structure : {valeur}",
+      "portefeuilles": "{n} portefeuille (TJ et capacité) | {n} portefeuilles (TJ et capacité)",
+      "transverses": "{n} fonction transverse | {n} fonctions transverses",
+      "enveloppes_vides": "Les enveloppes (globale et par portefeuille) restent à saisir."
+    },
+    "run": "Run existant {annee}",
+    "run_total": "{total} dont {reconduit} reconduit de l'exercice précédent, plus le run des initiatives qui basculent :",
+    "initiative": "Initiative",
+    "nature": "Nature",
+    "par_an": "Par an",
+    "engages": "Engagés reconduits",
+    "projetes": "Reste à faire projeté",
+    "non_retenues": "Non retenues (restent dans la campagne)",
+    "reste_a_faire": "Reste à faire",
+    "part_suivant": "Dont sur {annee}",
+    "au_dela": "Au-delà",
+    "rien": "Aucun engagé à reconduire.",
+    "alerte": {
+      "enveloppes_a_saisir": "Pensez à saisir les enveloppes du nouvel exercice.",
+      "a_placer_restantes": "Des initiatives retenues ne sont pas encore datées.",
+      "snapshot_cloture_existant": "Un snapshot de clôture existe déjà pour cet exercice."
+    },
+    "titre_champ": "Titre de l'exercice suivant",
+    "cloture": "L'exercice courant sera clos : plus aucune écriture sur sa campagne.",
+    "confirmer": "Ouvrir l'exercice {annee}",
+    "fait": "Exercice {suivant} ouvert."
   }
 }
