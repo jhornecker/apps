@@ -23,10 +23,10 @@ const net = (texte: string): string => texte.replace(/[\u00a0\u202f]/g, ' ')
 const libelle = (c: string): string => LIBELLES_PORTEFEUILLES[c] ?? c
 
 describe('vues de la campagne (V8-2) et mémoire du bandeau (V8-4)', () => {
-  it('seule la grille est livrée en L3 ; une vue inconnue ou à venir ouvre la grille', () => {
-    expect(VUES_CAMPAGNE.filter((v) => v.livree).map((v) => v.cle)).toEqual(['grille'])
-    expect(vueLivree('grille')).toBe('grille')
-    for (const v of ['simplifiee', 'capacitaire', 'budget', 'nimporte', undefined, 3]) expect(vueLivree(v)).toBe('grille')
+  it('les quatre vues sont livrées (L5) ; une vue inconnue ouvre la grille', () => {
+    expect(VUES_CAMPAGNE.filter((v) => v.livree).map((v) => v.cle)).toEqual(['grille', 'simplifiee', 'capacitaire', 'budget'])
+    for (const v of ['grille', 'simplifiee', 'capacitaire', 'budget']) expect(vueLivree(v)).toBe(v)
+    for (const v of ['nimporte', undefined, 3]) expect(vueLivree(v)).toBe('grille')
   })
   it('accordéon : déplié en grille, replié en Roadmap ; le cookie ne retient que des booléens par vue connue', () => {
     expect(depliParDefaut('grille')).toBe(true)
@@ -75,19 +75,17 @@ describe('vues de la campagne (V8-2) et mémoire du bandeau (V8-4)', () => {
 
 describe('BarreVue : les mêmes segments sur toutes les vues', () => {
   const segments = (w: ReturnType<typeof mount>) => w.findAll('button[role="radio"]').map((b) => [b.text(), b.attributes('aria-disabled') ?? 'false'])
-  it('en grille : [Grille | Roadmap] ; Roadmap est désactivée, avec « Vue à venir »', async () => {
+  it('en grille : [Grille | Roadmap], aucun segment désactivé ; Roadmap ouvre la première sous-vue', async () => {
     const w = mount(BarreVue, { props: { vue: 'grille', avecCapacite: true }, global })
-    expect(segments(w)).toEqual([['Grille', 'false'], ['Roadmap', 'true']])
+    expect(segments(w)).toEqual([['Grille', 'false'], ['Roadmap', 'false']])
     expect(w.find('button[data-cle="grille"]').attributes('aria-checked')).toBe('true')
     await w.find('button[data-cle="roadmap"]').trigger('click')
-    expect(w.emitted('choisir')).toBeUndefined()
-    await w.find('button[data-cle="roadmap"]').trigger('focusin')
-    expect(w.find('[role="tooltip"]').text()).toContain('Vue à venir')
+    expect(w.emitted('choisir')).toEqual([['simplifiee']])
   })
-  it('en Roadmap : les mêmes deux segments, puis les sous-vues (désactivées) ; Capacitaire seulement avec la capacité', () => {
+  it('en Roadmap : les mêmes deux segments, puis les sous-vues ; Capacitaire seulement avec la capacité', () => {
     const avec = mount(BarreVue, { props: { vue: 'simplifiee', avecCapacite: true }, global })
-    expect(segments(avec).slice(0, 2)).toEqual([['Grille', 'false'], ['Roadmap', 'true']])
-    expect(segments(avec).slice(2)).toEqual([['Simplifiée', 'true'], ['Capacitaire', 'true'], ['Budget', 'true']])
+    expect(segments(avec).slice(0, 2)).toEqual([['Grille', 'false'], ['Roadmap', 'false']])
+    expect(segments(avec).slice(2)).toEqual([['Simplifiée', 'false'], ['Capacitaire', 'false'], ['Budget', 'false']])
     const sans = mount(BarreVue, { props: { vue: 'simplifiee', avecCapacite: false }, global })
     expect(segments(sans).slice(2).map((s) => s[0])).toEqual(['Simplifiée', 'Budget'])
   })
@@ -230,8 +228,8 @@ describe('page Arbitrage : cadre commun', () => {
     expect(w.find('[data-testid="grille-arbitrage"]').exists()).toBe(true)
     expect(w.get('[data-testid="compteur-modifications"]').text()).toContain('3')
   })
-  it('les critères de l\'URL partent au serveur ; une vue à venir ouvre la grille', async () => {
-    const { lire } = installer({ query: { exercice: 'EXE-2027', vue: 'simplifiee', ordre: 'arbitrage', tri: 'total:desc', priorites: 'p1,p2' } })
+  it('les critères de l\'URL partent au serveur ; une vue inconnue ouvre la grille', async () => {
+    const { lire } = installer({ query: { exercice: 'EXE-2027', vue: 'nimporte', ordre: 'arbitrage', tri: 'total:desc', priorites: 'p1,p2' } })
     const w = await monter()
     expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2027/grille?ordre=arbitrage&tri=total%3Adesc&priorites=p1%2Cp2')
     expect(w.find('[data-testid="grille-arbitrage"]').exists()).toBe(true)

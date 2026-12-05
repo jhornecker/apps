@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GrilleTemps from '~/components/planification/GrilleTemps.vue'
+import PisteTrimestres, { type BandePiste } from '~/components/roadmap/PisteTrimestres.vue'
 import PastillePriorite from '~/components/socle/PastillePriorite.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { teinteOrigine } from '~/utils/parametrage'
 import { dateIsoVersDate } from '~/utils/dates'
 import { placeDansFenetre } from '~/utils/planification'
-import { couleurEtatRoadmapBarre, pourcentMois, rangeesDesBandes, type BarreRoadmapApi, type BandeRoadmapApi, type VueRoadmapApi } from '~/utils/roadmap'
+import { couleurEtatRoadmapBarre, pourcentMois, type BarreRoadmapApi, type BandeRoadmapApi, type VueRoadmapApi } from '~/utils/roadmap'
 import { couleurStatutScenario } from '~/utils/scenarios'
 import { pct } from '~/utils/pourcentage'
 
@@ -20,10 +20,7 @@ import { pct } from '~/utils/pourcentage'
 const props = defineProps<{ vue: VueRoadmapApi; origines: readonly string[]; libelleTrimestre: (t: string) => string; libellePortefeuille: (code: string) => string }>()
 const { t, d } = useI18n()
 
-/** Une bande occupe au moins deux rangées : son étiquette (portefeuille, scénario, statut, lien) y tient sans déborder sur la bande voisine. */
-const RANGEES_MIN = 2
-const rangees = computed(() => rangeesDesBandes(props.vue.bandes.map((b) => Math.max(RANGEES_MIN, b.lignes))))
-const nbLignes = computed(() => rangees.value.reduce((s, r) => s + r.nombre, 0))
+const bandesPiste = computed<BandePiste[]>(() => props.vue.bandes.map((b) => ({ cle: b.portefeuille, lignes: b.lignes, aria: t('roadmap.bande.aria', { portefeuille: props.libellePortefeuille(b.portefeuille) }) })))
 const nbTrimestres = computed(() => props.vue.fenetre.trimestres.length)
 const vide = computed(() => props.vue.bandes.every((b) => b.barres.length === 0))
 
@@ -59,62 +56,43 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
 </script>
 
 <template>
-  <GrilleTemps
+  <PisteTrimestres
     :annee="vue.fenetre.annee"
     :trimestres="vue.fenetre.trimestres"
-    :lignes="Math.max(nbLignes, 3)"
-    etiquettes
+    :bandes="bandesPiste"
+    :vide="vide"
   >
-    <template #etiquettes>
-      <div
-        v-for="(bande, i) in vue.bandes"
-        :key="bande.portefeuille"
-        class="etiquette-bande"
-        role="group"
-        :aria-label="t('roadmap.bande.aria', { portefeuille: libellePortefeuille(bande.portefeuille) })"
-        :style="{ gridRow: `${String(rangees[i]?.debut ?? 1)} / span ${String(rangees[i]?.nombre ?? 1)}` }"
-      >
-        <strong>{{ libellePortefeuille(bande.portefeuille) }}</strong>
+    <template #etiquette="{ index }">
+      <template v-if="vue.bandes[index]">
+        <strong>{{ libellePortefeuille(vue.bandes[index].portefeuille) }}</strong>
         <div class="meta">
           <Pill
-            v-if="bande.source.type === 'scenario'"
-            :couleur="couleurStatutScenario(bande.source.statut)"
-            :libelle="t('roadmap.bande.scenario', { titre: bande.source.titre })"
+            v-if="vue.bandes[index].source.type === 'scenario'"
+            :couleur="couleurStatutScenario(vue.bandes[index].source.statut)"
+            :libelle="t('roadmap.bande.scenario', { titre: vue.bandes[index].source.titre })"
           />
           <Pill
             v-else
             :couleur="couleurEtatRoadmapBarre('non_arbitree')"
             :libelle="t('roadmap.bande.non_arbitre')"
           />
-          <span class="statut">{{ statutScenario(bande) }}</span>
+          <span class="statut">{{ statutScenario(vue.bandes[index]) }}</span>
         </div>
         <NuxtLink
-          v-if="bande.source.type === 'scenario'"
+          v-if="vue.bandes[index].source.type === 'scenario'"
           class="lien-planification"
-          :to="`/planification?scenario=${bande.source.id}`"
+          :to="`/planification?scenario=${vue.bandes[index].source.id}`"
         >
           {{ t('roadmap.bande.planification') }}
         </NuxtLink>
-      </div>
+      </template>
     </template>
-    <p
-      v-if="vide"
-      class="rien"
-    >
+    <template #vide>
       {{ t('roadmap.etat_vide.texte') }}
-    </p>
-    <template
-      v-for="(bande, i) in vue.bandes"
-      :key="bande.portefeuille"
-    >
-      <div
-        v-if="i > 0"
-        class="separateur"
-        aria-hidden="true"
-        :style="{ gridRow: String(rangees[i]?.debut ?? 1) }"
-      />
+    </template>
+    <template #bande="{ index, rangee }">
       <template
-        v-for="b in barresVisibles(bande)"
+        v-for="b in barresVisibles(vue.bandes[index] as BandeRoadmapApi)"
         :key="b.initiative"
       >
         <div
@@ -125,7 +103,7 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
           :aria-label="etiquette(b)"
           :title="`${b.initiative} · ${b.titre}`"
           :data-initiative="b.initiative"
-          :style="{ gridColumn: `${String(place(b)?.colonne ?? 1)} / span ${String(place(b)?.etendue ?? 1)}`, gridRow: String((rangees[i]?.debut ?? 1) + b.ligne) }"
+          :style="{ gridColumn: `${String(place(b)?.colonne ?? 1)} / span ${String(place(b)?.etendue ?? 1)}`, gridRow: String(rangee + b.ligne) }"
         >
           <IdLink :id="b.initiative" />
           <span class="titre">{{ b.titre }}</span>
@@ -155,7 +133,7 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
           aria-hidden="true"
           :class="`origine--${teinte(b)}`"
           :title="t('roadmap.barre.reste', { n: b.reste })"
-          :style="{ gridColumn: `${String(reste(b)?.colonne ?? 1)} / span ${String(reste(b)?.etendue ?? 1)}`, gridRow: String((rangees[i]?.debut ?? 1) + b.ligne) }"
+          :style="{ gridColumn: `${String(reste(b)?.colonne ?? 1)} / span ${String(reste(b)?.etendue ?? 1)}`, gridRow: String(rangee + b.ligne) }"
         >
           {{ t('roadmap.barre.reste_court', { n: b.reste }) }}
         </div>
@@ -163,7 +141,7 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
           v-if="b.losanges.some((l) => l.mois !== null)"
           class="losanges"
           aria-hidden="true"
-          :style="{ gridRow: String((rangees[i]?.debut ?? 1) + b.ligne) }"
+          :style="{ gridRow: String(rangee + b.ligne) }"
         >
           <template
             v-for="l in b.losanges"
@@ -180,17 +158,15 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
         </div>
       </template>
     </template>
-  </GrilleTemps>
+  </PisteTrimestres>
 </template>
 
 <style scoped>
-.etiquette-bande { display: grid; align-content: center; justify-items: start; gap: 0.3rem; min-width: 0; padding: 0.5rem 0.75rem 0.5rem 0; font-size: 0.9375rem; border-bottom: 1px solid var(--bordure-forte); }
 .etiquette-bande strong { font-size: 1rem; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; min-width: 0; }
 .etiquette-bande :deep(.pill) { flex: none; max-width: 100%; white-space: nowrap; }
 .statut { color: var(--texte-secondaire); font-size: 0.8125rem; }
 .lien-planification { font-size: 0.8125rem; }
-.separateur { grid-column: 1 / -1; align-self: start; border-top: 1px solid var(--bordure-forte); margin-top: -0.25rem; pointer-events: none; }
 .barre {
   --c: var(--origine-0);
   position: relative; z-index: 1; display: flex; align-items: center; gap: 0.45rem; margin: 0.2rem 0.1rem; padding: 0 0.55rem; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 0.8125rem;
@@ -229,5 +205,4 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
 .losange.vide { background: var(--surface); }
 .losange.decale.porte-a { margin-left: -0.5rem; }
 .losange.decale.porte-b { margin-left: 0.5rem; }
-.rien { grid-column: 1 / -1; grid-row: 1 / span 2; align-self: center; text-align: center; color: var(--texte-secondaire); margin: 0; }
 </style>

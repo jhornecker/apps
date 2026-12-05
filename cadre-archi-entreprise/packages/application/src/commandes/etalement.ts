@@ -1,4 +1,4 @@
-import { contexteMontants, controlerEtalement, err, etalementAEcrire, ExerciceId, IniId, MontantSaisi, montantsInitiative, ok, type ContexteMontants, type Initiative, type Result } from '@cadre/domaine'
+import { contexteMontants, controlerEtalement, err, etalementAEcrire, etalementFige, ExerciceId, IniId, MontantSaisi, montantsInitiative, ok, type ContexteMontants, type Initiative, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { lireExerciceIndex } from '../requetes/budget-initiative.ts'
 import { modifierInitiative, invalide } from './budget-initiative.ts'
@@ -25,6 +25,8 @@ export const contexteDuGeste = async (deps: DepsEcriture, i: Initiative, exercic
 export const appliquerEtalement = async (deps: DepsEcriture, i: Initiative, exercice: ExerciceId, build: number | null): Promise<Result<Initiative, ErreurCommande>> => {
   const ctx = await contexteDuGeste(deps, i, exercice)
   if (!ctx.ok) return ctx
+  // RG-PAS-06 : un étalement posé sur un exercice antérieur est figé (il façonne ce qui a été financé) ; seule la réduction le laisse en place.
+  if (etalementFige(i.etalement, exercice)) return err(validation('build', 'etalement_anterieur'))
   if (build !== null) {
     const refus = controlerEtalement(i, ctx.valeur, build)
     if (refus !== null) return err(validation('build', refus))

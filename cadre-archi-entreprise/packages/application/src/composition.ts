@@ -42,6 +42,10 @@ import { previsualiserArbitrage } from './requetes/apercu-arbitrage.ts'
 import { lireFicheArbitrage } from './requetes/fiche-arbitrage.ts'
 import { lireBandeauCampagne } from './requetes/bandeau-campagne.ts'
 import { lireGrilleArbitrage } from './requetes/grille-arbitrage.ts'
+import { lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire } from './requetes/roadmap-campagne.ts'
+import { appliquerLissageCampagne, proposerLissageCampagne } from './commandes/lissage-campagne.ts'
+import { previsualiserPassageExercice } from './requetes/passage-exercice.ts'
+import { ouvrirExerciceSuivant } from './commandes/passage-exercice.ts'
 import { acterSnapshot, prendreSnapshot, restaurerSnapshot } from './commandes/snapshots.ts'
 import { comparerSnapshot, listerArbitragesBudgetaires, listerSnapshots, preparerRestauration, previsualiserActe } from './requetes/snapshots.ts'
 import { lireMontantsInitiative, listerMontantsExercice } from './requetes/budget-initiative.ts'
@@ -210,6 +214,14 @@ const composerBase = (deps: DepsApplication) => {
     lireBandeauCampagne: lireBandeauCampagne(deps),
     lireGrilleArbitrage: lireGrilleArbitrage(deps),
     arbitrerInitiatives: arbitrerInitiatives(deps),
+    // Roadmap de campagne et lissage (UX-E04-F09), passage d'exercice (UX-E04-F10)
+    lireRoadmapCampagne: lireRoadmapCampagne(deps),
+    lireRoadmapBudget: lireRoadmapBudget(deps),
+    lireRoadmapCapacitaire: lireRoadmapCapacitaire(deps),
+    proposerLissageCampagne: proposerLissageCampagne(deps),
+    appliquerLissageCampagne: appliquerLissageCampagne(deps),
+    previsualiserPassageExercice: previsualiserPassageExercice(deps),
+    ouvrirExerciceSuivant: ouvrirExerciceSuivant(deps),
     // Snapshots de la campagne (UX-E04-F04)
     prendreSnapshot: prendreSnapshot(deps),
     restaurerSnapshot: restaurerSnapshot(deps),

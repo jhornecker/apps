@@ -1,6 +1,6 @@
 import {
-  apresChangementDeDemarrage, apresChangementDeDuree, AnnotationArbitrage, contexteMontants, CodeParametre, DureeTrimestres, err, ExerciceId, IniId, ok, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, statutBudgetCoherent, Trimestre,
-  type Initiative, type Result,
+  apresChangementDeDemarrage, apresChangementDeDuree, AnnotationArbitrage, contexteMontants, CodeParametre, DureeTrimestres, err, etalementFige, ExerciceId, IniId, ok, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, statutBudgetCoherent, Trimestre, trimestresDeLExercice, trimestresDepuis,
+  type Exercice as ExerciceObjet, type Initiative, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { exigerBudget } from '../extensions.ts'
@@ -24,7 +24,7 @@ const Exercice = ExerciceId.optional()
 
 const EntreeSousEnveloppes = z.strictObject({ id: IniId, empreinte: Empreinte, exercice: Exercice, sousEnveloppes: z.array(SousEnveloppe).max(20) })
 const EntreeRun = z.strictObject({ id: IniId, empreinte: Empreinte, exercice: Exercice, run: RunInitiative.nullable() })
-const EntreeDemarrage = z.strictObject({ id: IniId, empreinte: Empreinte, demarrage: Trimestre.nullable(), dureeTrimestres: DureeTrimestres.optional() })
+const EntreeDemarrage = z.strictObject({ id: IniId, empreinte: Empreinte, exercice: Exercice, demarrage: Trimestre.nullable(), dureeTrimestres: DureeTrimestres.optional() })
 const EntreeStatut = z.strictObject({ id: IniId, empreinte: Empreinte, statut: StatutBudget.nullable() })
 const EntreeTransverses = z.strictObject({ id: IniId, empreinte: Empreinte, exercice: Exercice, transversesPct: z.record(CodeParametre, Pourcentage) })
 
@@ -109,6 +109,20 @@ export const exerciceModifiable = async (deps: DepsEcriture, exercice: ExerciceI
   return lu.valeur.statut === 'clos' ? err({ code: 'etat_incompatible', id: lu.valeur.id, statut: lu.valeur.statut }) : ok(null)
 }
 
+/**
+ * Les exercices qui portent l'initiative, déterminés par le serveur sans se fier à l'écran : celui de son étalement, ceux dont la reprise porte son run basculé et,
+ * si son budget est **engagé**, ceux dont un trimestre est couvert par son calendrier (démarrage et durée), avant comme après le changement. Une initiative non engagée
+ * n'a pas d'argent figé dans un exercice : son démarrage reste libre (UX-E04-F07).
+ */
+export const exercicesPortantInitiative = async (deps: DepsEcriture, avant: Initiative, apres: Initiative): Promise<readonly ExerciceObjet[]> => {
+  const engagee = avant.statutBudget === 'engagee' || apres.statutBudget === 'engagee'
+  const couverts = new Set(engagee ? [avant, apres].flatMap((i) => (i.demarrage === null ? [] : trimestresDepuis(i.demarrage, i.dureeTrimestres ?? 1))) : [])
+  return (await tousVisibles(deps, 'exercice')).filter((e) =>
+    avant.etalement?.exercice === e.id || apres.etalement?.exercice === e.id
+    || (e.reprise?.runBascule.some((r) => r.initiative === avant.id) ?? false)
+    || trimestresDeLExercice(e).some((t) => couverts.has(t)))
+}
+
 export const invalide = (erreur: z.ZodError): ErreurCommande => validation(erreur.issues[0]?.path.join('.') ?? '', 'valeur_invalide')
 export const SIENNES: Garde = { porteurSeulementSurLesSiennes: true }
 
@@ -145,11 +159,26 @@ export const definirDemarrage =
       deps, 'definirDemarrage', entree.id, lu.success ? lu.data.empreinte : undefined, SIENNES,
       async (i) => {
         if (!lu.success) return err(invalide(lu.error))
+        // Un exercice désigné et clos (la Roadmap de campagne le désigne) : tout est figé, contrôlé ici et non côté client (UX-E04-F09).
+        if (lu.data.exercice !== undefined) {
+          const ouvert = await exerciceModifiable(deps, lu.data.exercice)
+          if (!ouvert.ok) return ouvert
+        }
         const apres = await etalementApresChangement(deps, i, appliquerDemarrage(i, lu.data.demarrage, lu.data.dureeTrimestres))
+        const calendrierChange = apres.demarrage !== i.demarrage || apres.dureeTrimestres !== i.dureeTrimestres
+        if (i.etalement !== null && calendrierChange) {
+          // RG-PAS-06 : un étalement d'un exercice antérieur est figé : on ne redate pas l'initiative (date ou durée) depuis un exercice postérieur.
+          if (lu.data.exercice !== undefined && etalementFige(i.etalement, lu.data.exercice)) return err({ code: 'etat_incompatible', id: i.id, statut: 'etalement_anterieur' })
+        }
         // Le démarrage est porté par l'initiative (hors budget) : il reste modifiable. Mais l'étalement d'un exercice clos ne se recalcule ni ne s'annule.
-        if (i.etalement !== null && JSON.stringify(apres.etalement) !== JSON.stringify(i.etalement)) {
+        if (i.etalement !== null && (calendrierChange || JSON.stringify(apres.etalement) !== JSON.stringify(i.etalement))) {
           const ouvert = await exerciceModifiable(deps, i.etalement.exercice)
           if (!ouvert.ok) return ouvert
+        }
+        // `exercice` fourni ou non : un exercice clos qui porte l'initiative (calendrier, étalement, reprise) ne se touche pas (UX-E04-F09 et F10, C1).
+        if (calendrierChange || JSON.stringify(apres.etalement) !== JSON.stringify(i.etalement)) {
+          const clos = (await exercicesPortantInitiative(deps, i, apres)).find((e) => e.statut === 'clos')
+          if (clos !== undefined) return err({ code: 'etat_incompatible', id: clos.id, statut: clos.statut })
         }
         return ok(apres)
       },

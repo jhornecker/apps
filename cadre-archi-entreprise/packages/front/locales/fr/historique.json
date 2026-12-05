@@ -25,7 +25,8 @@
     "capaciteEtp": "capacité (ETP)",
     "libelle": "libellé",
     "pourcentage": "pourcentage",
-    "active": "active"
+    "active": "active",
+    "reprise": "reprise de l'exercice précédent"
   },
   "action": {
     "definirParametresExercice": "paramètres de l'exercice",
@@ -45,7 +46,9 @@
     "restaurerVersion": "restauration d'une version",
     "restaurerSnapshot": "restauration d'un snapshot",
     "prendreSnapshot": "prise d'un snapshot",
-    "acterSnapshot": "acte d'un snapshot"
+    "acterSnapshot": "acte d'un snapshot",
+    "appliquerLissageCampagne": "lissage de la campagne",
+    "ouvrirExerciceSuivant": "passage à l'exercice suivant"
   },
   "source": {
     "avec_motif": "« {motif} » · {source}",

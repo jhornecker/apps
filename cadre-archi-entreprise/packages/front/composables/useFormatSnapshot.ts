@@ -10,7 +10,7 @@ export const useFormatSnapshot = () => {
   /** Instant de la prise, date et heure selon la langue (« 08/01/2027 18:42 »). */
   const quand = (s: Pick<ResumeSnapshotApi, 'horodatage'>): string => d(new Date(s.horodatage), 'heure')
   const nom = (s: Pick<ResumeSnapshotApi, 'nom' | 'nature' | 'horodatage'>): string =>
-    s.nature === 'avant_restauration' ? t('budget.snapshot.nom_auto', { nom: s.nom, date: d(new Date(s.horodatage), 'jourMois') }) : s.nom
+    s.nature === 'avant_restauration' ? t('budget.snapshot.nom_auto', { nom: s.nom, date: d(new Date(s.horodatage), 'jourMois') }) : s.nature === 'cloture_exercice' ? t('budget.snapshot.nom_cloture', { nom: s.nom }) : s.nom
   const age = (jours: number): string => t('budget.snapshot.age', { n: jours }, jours)
   return { quand, nom, age }
 }

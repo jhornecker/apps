@@ -17,6 +17,7 @@ export type ActionModification = z.infer<typeof ActionModification>
 export const ACTIONS_BUDGET: readonly string[] = [
   'restaurerSnapshot', 'prendreSnapshot', 'acterSnapshot', 'definirSousEnveloppes', 'definirRunInitiative', 'definirDemarrage', 'definirStatutBudget', 'definirTransversesInitiative',
   'arbitrerInitiatives', 'retenirInitiative', 'definirEtalement', 'acterReduction', 'definirAnnotationArbitrage',
+  'appliquerLissageCampagne', 'ouvrirExerciceSuivant',
 ]
 
 /** Note d'une écriture, rangée avec la version archivée par l'écriture (jamais dans le fichier de l'objet, jamais fournie par le client). */
@@ -62,7 +63,7 @@ export const CHAMPS_SUIVIS = {
   initiative: ['priorite', 'rang', 'statutBudget', 'sousEnveloppes', 'coutTotalAlloue', 'run', 'demarrage', 'dureeTrimestres', 'etalement', 'transversesPct', 'annotationArbitrage'],
   exercice: [
     'statut', 'enveloppe', 'fraisStructure', 'runExistant', 'tjInterne', 'joursProductifsEtpAn', 'accompagnementExternePct',
-    'plafondMonteeChargePct', 'coutIntegrationEtpJours', 'debutMois', 'portefeuilles', 'transverses',
+    'plafondMonteeChargePct', 'coutIntegrationEtpJours', 'debutMois', 'portefeuilles', 'transverses', 'reprise',
   ],
 } as const
 

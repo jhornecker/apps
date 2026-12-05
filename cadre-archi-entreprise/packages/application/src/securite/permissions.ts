@@ -135,6 +135,15 @@ export const PERMISSIONS = {
   lireBandeauCampagne: TOUS,
   lireGrilleArbitrage: TOUS,
   arbitrerInitiatives: ARCHITECTE_PORTEUR,
+  // Roadmap de campagne (UX-E04-F09) : trois lectures ouvertes ; le lissage touche plusieurs portefeuilles, donc l'architecte seul le propose et l'applique (A9-6).
+  // Passage d'exercice (UX-E04-F10) : l'aperçu est ouvert ; ouvrir l'exercice suivant (clôture de l'exercice courant) est réservé à l'architecte (A10-3)
+  lireRoadmapCampagne: TOUS,
+  lireRoadmapBudget: TOUS,
+  lireRoadmapCapacitaire: TOUS,
+  proposerLissageCampagne: ARCHITECTE,
+  appliquerLissageCampagne: ARCHITECTE,
+  previsualiserPassageExercice: TOUS,
+  ouvrirExerciceSuivant: ARCHITECTE,
   // Snapshots de la campagne (UX-E04-F04) : lecture ouverte ; prendre, restaurer et acter pour tout rôle sauf lecteur (décision du porteur : pas de droits fins)
   prendreSnapshot: SAUF_LECTEUR,
   restaurerSnapshot: SAUF_LECTEUR,

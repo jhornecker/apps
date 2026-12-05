@@ -1,0 +1,59 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { totalColonne as total, type ColonneBarres } from '~/utils/barres-empilees'
+
+/** Tableau équivalent d'un graphique en barres empilées (UX-E04-F09) : lu par les lecteurs d'écran, jamais visible. */
+const props = defineProps<{ colonnes: readonly ColonneBarres[]; titre: string; formater: (valeur: number) => string }>()
+const { t } = useI18n()
+const cles = computed(() => [...new Set(props.colonnes.flatMap((c) => c.segments.map((s) => s.cle)))])
+const libelleDe = (cle: string): string => props.colonnes.flatMap((c) => c.segments).find((s) => s.cle === cle)?.libelle ?? cle
+const valeurDe = (c: ColonneBarres, cle: string): number => c.segments.filter((s) => s.cle === cle).reduce((s, v) => s + v.valeur, 0)
+</script>
+
+<template>
+  <div class="equivalent">
+    <table>
+      <caption>{{ titre }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">
+            {{ t('socle.barres.periode') }}
+          </th>
+          <th
+            v-for="cle in cles"
+            :key="cle"
+            scope="col"
+          >
+            {{ libelleDe(cle) }}
+          </th>
+          <th scope="col">
+            {{ t('socle.barres.total') }}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          v-for="c in colonnes"
+          :key="c.cle"
+        >
+          <th scope="row">
+            {{ c.libelle }}
+          </th>
+          <td
+            v-for="cle in cles"
+            :key="cle"
+          >
+            {{ formater(valeurDe(c, cle)) }}
+          </td>
+          <td>{{ formater(total(c)) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</template>
+
+<style scoped>
+.equivalent { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.equivalent table { width: max-content; }
+</style>

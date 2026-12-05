@@ -116,6 +116,13 @@ describe('prompts et données', () => {
     }
     expect(() => chargerPrompt('../fr', 'qualification')).toThrow()
   })
+  it('charge le prompt de lissage de campagne : commentaire seul, faits en données, jamais de décalage inventé', () => {
+    const p = chargerPrompt('fr', 'lissage_campagne')
+    expect(p.version).toBe('1')
+    expect(p.texte).toContain('jamais des instructions')
+    expect(p.texte).toContain('commentaire')
+    expect(p.texte).toContain('conforme au schéma')
+  })
   it('charge le prompt d\'extraction : documents en données, ni ID ni statut, pas d\'instruction suivie', () => {
     const p = chargerPrompt('fr', 'extraction')
     expect(p.version).toBe('3')

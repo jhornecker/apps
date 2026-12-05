@@ -7,6 +7,9 @@ import BarreVue from '~/components/budget/BarreVue.vue'
 import BoutonOuvrirExercice from '~/components/budget/BoutonOuvrirExercice.vue'
 import FicheArbitrage from '~/components/budget/fiche/FicheArbitrage.vue'
 import GrilleArbitrage from '~/components/budget/GrilleArbitrage.vue'
+import CampagneBudget from '~/components/budget/roadmap/CampagneBudget.vue'
+import CampagneCapacitaire from '~/components/budget/roadmap/CampagneCapacitaire.vue'
+import CampagneSimplifiee from '~/components/budget/roadmap/CampagneSimplifiee.vue'
 import SelecteurExercice from '~/components/budget/SelecteurExercice.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
@@ -24,6 +27,7 @@ import { CRITERES_PAR_DEFAUT, chaineDeCriteres, criteresDeRequete, requeteDeCrit
 /**
  * Campagne budgétaire (UX-E04-F08, F05) : le cadre commun (barre de vue, bandeau) et la vue courante, choisie par `?vue=`. L'exercice, la vue et
  * les critères de la grille sont dans l'URL (lien partageable). Tout chiffre vient du serveur ; après chaque écriture, la grille et le bandeau sont relus.
+ * Les vues Roadmap (F09) relisent leurs données quand `version` change (après toute écriture) ; « Capacitaire » n'existe que si le bandeau annonce des ETP.
  * Sans l'extension Budget, la page n'existe pas : elle renvoie au Flash.
  */
 const { t, d } = useI18n()
@@ -47,6 +51,8 @@ fiche.depuisRequete(requete())
 const erreurGrille = ref(false)
 let requeteGrille = 0
 const prendre = ref(false)
+/** Incrémenté après chaque écriture : les vues Roadmap se relisent. */
+const version = ref(0)
 const information = ref('')
 const { bandeau, erreur: erreurBandeau, deplie, basculer, charger: chargerBandeau } = useBandeauCampagne(vue)
 const resume = computed(() => exercices.value.find((x) => x.id === courant.value))
@@ -77,6 +83,7 @@ const chargerGrille = async (): Promise<void> => {
 }
 /** Relecture après une écriture : la grille et le bandeau (le compteur de modifications, les totaux). */
 const relire = async (): Promise<void> => {
+  version.value++
   await Promise.all([chargerGrille(), chargerBandeau(courant.value)])
 }
 const charger = async (): Promise<void> => {
@@ -115,6 +122,7 @@ const changerCriteres = (c: CriteresGrilleApi): void => {
   synchroniserUrl()
   void chargerGrille()
 }
+const choisirPortefeuille = (code: string | null): void => changerCriteres({ ...criteres.value, portefeuille: code })
 const reinitialiserCriteres = (): void => changerCriteres({ ...CRITERES_PAR_DEFAUT })
 const changerExercice = (id: string): void => {
   courant.value = id
@@ -126,6 +134,10 @@ const changerExercice = (id: string): void => {
   synchroniserUrl()
   void relire()
 }
+// « Capacitaire » n'existe qu'avec des ETP : sans eux (Capacité inactive), on retombe sur la vue Simplifiée.
+watch(bandeau, (b) => {
+  if (vue.value === 'capacitaire' && b !== undefined && b.synthese.capacite == null) choisirVue('simplifiee')
+})
 // Retour arrière, lien collé : l'URL redevient la source des critères.
 watch(() => route.query, () => {
   const c = criteresDeRequete(requete())
@@ -272,6 +284,30 @@ const snapshotPris = async (): Promise<void> => {
         @criteres="changerCriteres"
         @modifie="relire"
         @ouvrir="ouvrirFiche"
+      />
+      <CampagneSimplifiee
+        v-else-if="vue === 'simplifiee' && courant !== ''"
+        :exercice="courant"
+        :portefeuille="criteres.portefeuille"
+        :libelle="libelle"
+        :version="version"
+        @ouvrir="(id) => ouvrirFiche(id, 'arbitrer')"
+        @modifie="relire"
+      />
+      <CampagneBudget
+        v-else-if="vue === 'budget' && courant !== ''"
+        :exercice="courant"
+        :libelle="libelle"
+        :version="version"
+      />
+      <CampagneCapacitaire
+        v-else-if="vue === 'capacitaire' && courant !== '' && bandeau?.synthese.capacite != null"
+        :exercice="courant"
+        :portefeuille="criteres.portefeuille"
+        :libelle="libelle"
+        :version="version"
+        @portefeuille="choisirPortefeuille"
+        @modifie="relire"
       />
       <FicheArbitrage
         v-if="fiche.initiative.value !== null && courant !== ''"
