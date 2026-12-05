@@ -34,7 +34,7 @@ const initiative = (id: string, surcharge: object = {}) =>
     taille: 'L', chargeJh: 300, confiance: 'moyenne', accompagnementPct: 20,
     chargeTransverse: [{ equipe: 'archi', pourcentage: 10, jours: null, justification: 'Cadrage' }],
     sousEnveloppes: sous, coutTotalAlloue: 400_000, run: { annuel: 50_000, debut: 'livraison', nature: 'licences' }, demarrage: '2027-T1',
-    etalement: { exercice: EXE, build: 300_000 }, statutBudget: 'qualifiee', transversesPct: { archi: 5 },
+    etalement: { exercice: EXE, build: 300_000 }, statutBudget: 'qualifiee', transversesPct: { archi: 5 }, annotationArbitrage: 'Note d’arbitrage',
     compteurLots: 2,
     lots: [
       { id: `${id}-L1`, titre: 'Socle', statut: 'a_planifier', dureeTrimestres: 2, taille: 'M', chargeJh: 100, confiance: 'haute' },
@@ -85,7 +85,7 @@ const SELECTION = { selection: [{ portefeuille: 'digital', choix: 'souhaite' as 
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
 const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|Referentiel)$|telecharger|alertes|flash$|matrice|carte|decisionsEnAttente$)/
-const ECRITURE = /^(creer|definir|ajouter|retirer|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|acter|appliquer|reindexer|abandonner|reactiver|declarer|noter|demander|marquer|annuler|confirmer|deposer|supprimer)/
+const ECRITURE = /^(creer|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|acter|appliquer|reindexer|abandonner|reactiver|declarer|noter|demander|marquer|annuler|confirmer|deposer|supprimer)/
 
 /**
  * Entrées plausibles des use cases de lecture. Un use case de lecture de la composition absent de cette table fait échouer le test.
@@ -153,6 +153,8 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   listerMontantsExercice: (c) => c.listerMontantsExercice({ exercice: EXE }),
   lireBandeauCampagne: (c) => c.lireBandeauCampagne({ exercice: EXE }),
   lireGrilleArbitrage: (c) => c.lireGrilleArbitrage({ exercice: EXE }),
+  previsualiserArbitrage: (c) => c.previsualiserArbitrage({ id: INI, exercice: EXE, coutTotal: 1 }),
+  lireFicheArbitrage: (c) => c.lireFicheArbitrage({ id: INI, exercice: EXE }),
   listerHistoriqueExercice: (c) => c.listerHistoriqueExercice({ exercice: EXE }),
   listerSnapshots: (c) => c.listerSnapshots({ exercice: EXE }),
   comparerSnapshot: (c) => c.comparerSnapshot({ id: photo }),

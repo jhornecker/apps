@@ -129,7 +129,14 @@
     "attendu_calcule": "Cet attendu est calculé à partir des données de l'initiative : on ne le déclare pas.",
     "complexite_invalide": "Complexité invalide.",
     "date_invalide": "Date invalide.",
-    "instance_inconnue": "Instance inconnue."
+    "instance_inconnue": "Instance inconnue.",
+    "build_nul": "Le build doit être positif : pour tout reporter, changez le démarrage.",
+    "build_superieur_au_plafond": "Le build dépasse le plafond de l'exercice.",
+    "sans_build_sur_l_exercice": "Aucun trimestre de l'initiative ne tombe dans l'exercice : il n'y a rien à étaler.",
+    "hausse_interdite": "On ne fait que réduire : le nouveau coût dépasse le coût alloué.",
+    "aucun_changement": "Le nouveau coût est le coût alloué actuel.",
+    "inferieur_a_la_part_anterieure": "Le nouveau coût ne peut pas passer sous la part déjà consommée avant l'exercice.",
+    "cout_nul": "Le nouveau coût doit être d'au moins 1 €."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",

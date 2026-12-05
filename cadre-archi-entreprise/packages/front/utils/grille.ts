@@ -29,6 +29,8 @@ export type LigneGrilleApi = {
   etalee: boolean
   buildExercice: number
   buildNominal: number
+  /** Plafond du build de l'exercice (RG-ETA-02), annoncé par le serveur. */
+  plafondBuild: number
   runExercice: number
   totalExercice: number
   cumul: number | null
@@ -40,7 +42,9 @@ export type LigneGrilleApi = {
   dependancesNonTenues: readonly string[]
   alertes: readonly AlerteLigneApi[]
   modifieeDepuisSnapshot: boolean
-  modifiable: { priorite: boolean; prioriteSiRetenue: boolean; planification: boolean; statut: boolean }
+  /** Annotation d'arbitrage (UX-E04-F07), texte brut ; nulle sans note. */
+  annotation: string | null
+  modifiable: { priorite: boolean; prioriteSiRetenue: boolean; planification: boolean; statut: boolean; etalement: boolean; reduction: boolean }
 }
 
 export type CapaciteGrilleApi = { trimestre: string; etpDatees: number; etpTous: number; capaciteEtp: number | null; depasse: boolean; portefeuillesEnDepassement: readonly string[] }

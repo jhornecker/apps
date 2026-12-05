@@ -32,9 +32,14 @@ import { listerLots } from './requetes/lots.ts'
 import { definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario, definirSurchargeTransverse, retirerSurchargeTransverse } from './commandes/capacite.ts'
 import { comparerCapacite, lireCapacite, lireParametresCapacite } from './requetes/capacite.ts'
 import { creerExercice, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice } from './commandes/exercice.ts'
-import { definirDemarrage, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative } from './commandes/budget-initiative.ts'
+import { definirAnnotationArbitrage, definirDemarrage, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative } from './commandes/budget-initiative.ts'
 import { listerExercices, lireExercice } from './requetes/exercice.ts'
 import { arbitrerInitiatives } from './commandes/arbitrage-campagne.ts'
+import { definirEtalement } from './commandes/etalement.ts'
+import { retenirInitiative } from './commandes/retention.ts'
+import { acterReduction } from './commandes/reduction.ts'
+import { previsualiserArbitrage } from './requetes/apercu-arbitrage.ts'
+import { lireFicheArbitrage } from './requetes/fiche-arbitrage.ts'
 import { lireBandeauCampagne } from './requetes/bandeau-campagne.ts'
 import { lireGrilleArbitrage } from './requetes/grille-arbitrage.ts'
 import { acterSnapshot, prendreSnapshot, restaurerSnapshot } from './commandes/snapshots.ts'
@@ -194,6 +199,13 @@ const composerBase = (deps: DepsApplication) => {
     definirDemarrage: definirDemarrage(deps),
     definirStatutBudget: definirStatutBudget(deps),
     definirTransversesInitiative: definirTransversesInitiative(deps),
+    // Étaler, réduire, fiche d'arbitrage (UX-E04-F06, F07)
+    retenirInitiative: retenirInitiative(deps),
+    definirEtalement: definirEtalement(deps),
+    acterReduction: acterReduction(deps),
+    previsualiserArbitrage: previsualiserArbitrage(deps),
+    lireFicheArbitrage: lireFicheArbitrage(deps),
+    definirAnnotationArbitrage: definirAnnotationArbitrage(deps),
     // Cadre commun et grille d'arbitrage de la campagne (UX-E04-F05, F08)
     lireBandeauCampagne: lireBandeauCampagne(deps),
     lireGrilleArbitrage: lireGrilleArbitrage(deps),

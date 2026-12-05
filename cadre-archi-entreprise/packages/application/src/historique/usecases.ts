@@ -1,4 +1,4 @@
-import { changementsEntete, CHAMPS_BUDGET, CLES_BUDGET_INITIATIVE, err, ok, objetVisible, Objet, ObjetId as SchemaObjetId, type ChangementChamp, type ErreurMetier, type NoteModification, type ObjetId, type Result } from '@cadre/domaine'
+import { ACTIONS_BUDGET, changementsEntete, CHAMPS_BUDGET, CLES_BUDGET_INITIATIVE, err, ok, objetVisible, Objet, ObjetId as SchemaObjetId, type ChangementChamp, type ErreurMetier, type NoteModification, type ObjetId, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { noteAction, validation } from '../commandes/commun.ts'
 import { budgetActif, extensionsActives, initiativeSansBudget, type DepsExtensions } from '../extensions.ts'
@@ -27,9 +27,6 @@ const objetMasque = async (deps: { depot: DepotObjets } & DepsExtensions, id: Ob
   }
   return objet !== undefined && !objetVisible(objet as { type: string; typeDecision?: string; typeInstance?: string }, extensionsActives(deps))
 }
-
-/** Actions de l'extension Budget : sans l'extension, la note qui les nomme n'existe pas. */
-const ACTIONS_BUDGET: readonly string[] = ['restaurerSnapshot', 'prendreSnapshot', 'acterSnapshot', 'definirSousEnveloppes', 'definirRunInitiative', 'definirDemarrage', 'definirStatutBudget', 'definirTransversesInitiative', 'arbitrerInitiatives']
 
 /** Une note posée par une action de l'extension Budget (ou liée à un snapshot) : sans l'extension, elle n'existe pas. */
 const noteBudget = (note: NoteModification | null): boolean => note !== null && (note.snapshot !== null || ACTIONS_BUDGET.includes(note.action))

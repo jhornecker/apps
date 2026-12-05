@@ -6,7 +6,7 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import {
-  SortieArbitrage, SortieArbitragesBudgetaires, SortieBandeauCampagne, SortieComparaisonSnapshot, SortieGrilleArbitrage, SortieExercices, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative,
+  SortieApercuArbitrage, SortieArbitrage, SortieArbitragesBudgetaires, SortieBandeauCampagne, SortieComparaisonSnapshot, SortieGrilleArbitrage, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative,
   SortiePrevisualisationActe, SortiePrevisualisationRestauration, SortieResumeSnapshot, SortieRestauration, SortieStatutBudget,
 } from './sorties-budget.ts'
 
@@ -29,6 +29,18 @@ const prioritesRequete = z.string().max(60).transform((v, ctx) => {
   const lu = z.array(FiltrePriorite).max(4).safeParse(v === '' ? [] : v.split(','))
   if (!lu.success) ctx.addIssue({ code: 'custom', message: 'priorites_invalides' })
   return lu.success ? lu.data : z.NEVER
+})
+/** Nombre d'une chaîne de requête ; `null` (le mot) annule (build). Découpé ici, jamais dans le gestionnaire. */
+const nombreRequete = z.string().max(20).transform((v, ctx) => {
+  const n = Number(v)
+  if (v === '' || !Number.isFinite(n)) ctx.addIssue({ code: 'custom', message: 'nombre_invalide' })
+  return n
+})
+const buildRequete = z.string().max(20).transform((v, ctx) => {
+  if (v === 'null') return null
+  const n = Number(v)
+  if (v === '' || !Number.isFinite(n)) ctx.addIssue({ code: 'custom', message: 'nombre_invalide' })
+  return n
 })
 const empreinte = optionnel(z.string().min(1).max(64))
 
@@ -55,11 +67,19 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   lecture(serveur, deps, '/budget/exercices/:id/montants', z.object({ id: ExerciceId, portefeuille: optionnel(CodeParametre) }), SortieMontantsExercice,
     (c, e) => c.listerMontantsExercice({ exercice: e.id, portefeuille: e.portefeuille }))
   lecture(serveur, deps, '/budget/initiatives/:id/montants', z.object({ id: IniId, exercice: ExerciceId }), SortieMontantsInitiative, (c, e) => c.lireMontantsInitiative(e))
-  commande(serveur, deps, 'definirSousEnveloppes', strict({ id: IniId, empreinte, sousEnveloppes: z.array(SousEnveloppe).max(20) }), sortieInitiative, (c, e) => c.definirSousEnveloppes(e))
-  commande(serveur, deps, 'definirRunInitiative', strict({ id: IniId, empreinte, run: RunInitiative.nullable() }), sortieInitiative, (c, e) => c.definirRunInitiative(e))
+  commande(serveur, deps, 'definirSousEnveloppes', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), sousEnveloppes: z.array(SousEnveloppe).max(20) }), sortieInitiative, (c, e) => c.definirSousEnveloppes(e))
+  commande(serveur, deps, 'definirRunInitiative', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), run: RunInitiative.nullable() }), sortieInitiative, (c, e) => c.definirRunInitiative(e))
   commande(serveur, deps, 'definirDemarrage', strict({ id: IniId, empreinte, demarrage: Trimestre.nullable(), dureeTrimestres: optionnel(DureeTrimestres) }), sortieInitiative, (c, e) => c.definirDemarrage(e))
+  commande(serveur, deps, 'retenirInitiative', strict({ id: IniId, empreinte, exercice: ExerciceId, priorite: optionnel(Priorite) }), sortieInitiative, (c, e) => c.retenirInitiative(e))
+  commande(serveur, deps, 'definirEtalement', strict({ id: IniId, empreinte, exercice: ExerciceId, build: z.number().nullable() }), sortieInitiative, (c, e) => c.definirEtalement(e))
+  commande(serveur, deps, 'acterReduction', strict({ id: IniId, empreinte, exercice: ExerciceId, coutTotal: z.number(), motif: z.string().max(500) }), sortieInitiative, (c, e) => c.acterReduction(e))
+  commande(serveur, deps, 'definirAnnotationArbitrage', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), annotation: z.string().max(2000).nullable() }), sortieInitiative, (c, e) => c.definirAnnotationArbitrage(e))
+  lecture(serveur, deps, '/budget/initiatives/:id/apercu-arbitrage', z.object({
+    id: IniId, exercice: ExerciceId, build: optionnel(buildRequete), coutTotal: optionnel(nombreRequete), demarrage: optionnel(Trimestre), duree: optionnel(z.coerce.number().pipe(DureeTrimestres)),
+  }), SortieApercuArbitrage, (c, e) => c.previsualiserArbitrage({ id: e.id, exercice: e.exercice, build: e.build, coutTotal: e.coutTotal, demarrage: e.demarrage, dureeTrimestres: e.duree }))
+  lecture(serveur, deps, '/budget/initiatives/:id/fiche-arbitrage', z.object({ id: IniId, exercice: ExerciceId }), SortieFicheArbitrage, (c, e) => c.lireFicheArbitrage(e))
   commande(serveur, deps, 'definirStatutBudget', strict({ id: IniId, empreinte, statut: StatutBudget.nullable() }), SortieStatutBudget, (c, e) => c.definirStatutBudget(e))
-  commande(serveur, deps, 'definirTransversesInitiative', strict({ id: IniId, empreinte, transversesPct: z.record(CodeParametre, Pourcentage) }), sortieInitiative, (c, e) => c.definirTransversesInitiative(e))
+  commande(serveur, deps, 'definirTransversesInitiative', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), transversesPct: z.record(CodeParametre, Pourcentage) }), sortieInitiative, (c, e) => c.definirTransversesInitiative(e))
 
   // Historique de la campagne (F03) et snapshots (F04). Aucune route de « mode édition » : le mode n'est qu'un masque d'affichage.
   lecture(serveur, deps, '/budget/exercices/:id/historique', z.object({

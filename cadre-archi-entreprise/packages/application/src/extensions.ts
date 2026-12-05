@@ -38,7 +38,7 @@ export const champsSansBudgetInactive = (deps: DepsExtensions, champs: readonly 
   budgetActif(deps) ? champs : champs.filter((c) => !(CLES_BUDGET_INITIATIVE as readonly string[]).includes(c))
 
 /** Initiative sans aucune valeur budget (extension Budget inactive : aucune trace). Les clés reprennent leur valeur vide. */
-export const initiativeSansBudget = (i: Initiative): Initiative => ({ ...i, sousEnveloppes: [], coutTotalAlloue: null, run: null, demarrage: null, etalement: null, statutBudget: null, transversesPct: {} })
+export const initiativeSansBudget = (i: Initiative): Initiative => ({ ...i, sousEnveloppes: [], coutTotalAlloue: null, run: null, demarrage: null, etalement: null, statutBudget: null, transversesPct: {}, annotationArbitrage: null })
 
 /**
  * Point unique du masquage de sortie (« extension inactive, aucune trace ») : retire d'une valeur JSON les clés des extensions inactives.

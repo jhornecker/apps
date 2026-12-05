@@ -1,5 +1,5 @@
 import {
-  CodeParametre, DureeTrimestres, err, IniId, ok, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, statutBudgetCoherent, Trimestre,
+  apresChangementDeDemarrage, apresChangementDeDuree, AnnotationArbitrage, contexteMontants, CodeParametre, DureeTrimestres, err, ExerciceId, IniId, ok, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, statutBudgetCoherent, Trimestre,
   type Initiative, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -10,6 +10,8 @@ import { charger, ecrireObjet, enEcriture, noteAction, preparer, refuserSiFinal,
 import { empreinteObjet } from './empreinte.ts'
 import { roleSurObjet } from './modifier-objet.ts'
 import { synchroniserInitiative } from './scenarios-sync.ts'
+import { lireExerciceIndex } from '../requetes/budget-initiative.ts'
+import { tousVisibles } from '../requetes/commun.ts'
 
 // Extension Budget (UX-E04-F02) : saisie du chiffrage d'une initiative (sous-enveloppes, run, démarrage, statut budget, % transverses).
 // Rien ne bloque une saisie sur le fond : seuls le format et le rôle sont contrôlés ; les écarts sont des alertes de lecture.
@@ -17,11 +19,14 @@ import { synchroniserInitiative } from './scenarios-sync.ts'
 const FINALS = ['cloturee', 'abandonnee']
 const Empreinte = z.string().min(1).max(64).optional()
 
-const EntreeSousEnveloppes = z.strictObject({ id: IniId, empreinte: Empreinte, sousEnveloppes: z.array(SousEnveloppe).max(20) })
-const EntreeRun = z.strictObject({ id: IniId, empreinte: Empreinte, run: RunInitiative.nullable() })
+/** Exercice sur lequel l'utilisateur travaille (fiche, onglet Budget) : s'il est clos, l'écriture est refusée (`etat_incompatible`). */
+const Exercice = ExerciceId.optional()
+
+const EntreeSousEnveloppes = z.strictObject({ id: IniId, empreinte: Empreinte, exercice: Exercice, sousEnveloppes: z.array(SousEnveloppe).max(20) })
+const EntreeRun = z.strictObject({ id: IniId, empreinte: Empreinte, exercice: Exercice, run: RunInitiative.nullable() })
 const EntreeDemarrage = z.strictObject({ id: IniId, empreinte: Empreinte, demarrage: Trimestre.nullable(), dureeTrimestres: DureeTrimestres.optional() })
 const EntreeStatut = z.strictObject({ id: IniId, empreinte: Empreinte, statut: StatutBudget.nullable() })
-const EntreeTransverses = z.strictObject({ id: IniId, empreinte: Empreinte, transversesPct: z.record(CodeParametre, Pourcentage) })
+const EntreeTransverses = z.strictObject({ id: IniId, empreinte: Empreinte, exercice: Exercice, transversesPct: z.record(CodeParametre, Pourcentage) })
 
 export type EntreeDefinirSousEnveloppes = Omit<z.input<typeof EntreeSousEnveloppes>, 'id'> & { id: IniId }
 export type EntreeDefinirRunInitiative = Omit<z.input<typeof EntreeRun>, 'id'> & { id: IniId }
@@ -29,16 +34,18 @@ export type EntreeDefinirDemarrage = Omit<z.input<typeof EntreeDemarrage>, 'id'>
 export type EntreeDefinirStatutBudget = Omit<z.input<typeof EntreeStatut>, 'id'> & { id: IniId }
 export type EntreeDefinirTransversesInitiative = Omit<z.input<typeof EntreeTransverses>, 'id'> & { id: IniId }
 
-type Garde = { readonly porteurSeulementSurLesSiennes: boolean }
+/** `dispenses` : rôles qui n'ont pas à être « sur l'objet » (le décideur annote toute initiative ; le porteur, seulement les siennes). */
+export type Garde = { readonly porteurSeulementSurLesSiennes: boolean; readonly dispenses?: readonly string[] }
 
 /**
  * Garde commune : rôle de la matrice, extension active, initiative chargée, rôle sur l'objet (architecte, ou porteur de la sienne),
  * initiative non finale, empreinte, puis écriture sous verrou. `apres` : effet de bord sous le même verrou (placements de scénarios).
  */
-const modifierInitiative = (
+export const modifierInitiative = (
   deps: DepsEcriture, action: Action, id: IniId, empreinte: string | undefined, garde: Garde,
-  transformer: (i: Initiative) => Result<Initiative, ErreurCommande>,
+  transformer: (i: Initiative) => Result<Initiative, ErreurCommande> | Promise<Result<Initiative, ErreurCommande>>,
   apres?: (avant: Initiative, ecrite: Initiative, auteur: string) => Promise<void>,
+  motif?: string,
 ): Promise<Result<Initiative, ErreurCommande>> | Result<never, ErreurCommande> => {
   const acces = autoriser(deps, action, id)
   if (!acces.ok) return acces
@@ -48,18 +55,18 @@ const modifierInitiative = (
   return enEcriture(async () => {
     const lue = await charger(deps.depot, id, 'initiative')
     if (!lue.ok) return lue
-    if (garde.porteurSeulementSurLesSiennes && !roleSurObjet(lue.valeur, utilisateur)) {
+    if (garde.porteurSeulementSurLesSiennes && !roleSurObjet(lue.valeur, utilisateur) && !(garde.dispenses ?? []).some((r) => utilisateur.roles.some((x) => x === r))) {
       deps.journal.refus({ utilisateur: utilisateur.id, usecase: action, raison: 'role_insuffisant', objet: id })
       return err({ code: 'non_autorise', usecase: action })
     }
     const final = refuserSiFinal(lue.valeur, FINALS)
     if (!final.ok) return final
     if (empreinte !== undefined && empreinte !== empreinteObjet(lue.valeur)) return err({ code: 'conflit_modification', id })
-    const modifiee = transformer(lue.valeur)
+    const modifiee = await transformer(lue.valeur)
     if (!modifiee.ok) return modifiee
     const prepare = await preparer(deps, modifiee.valeur, utilisateur.id)
     if (!prepare.ok) return prepare
-    const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id, noteAction(action))
+    const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id, noteAction(action, motif === undefined ? {} : { motif }))
     if (!ecrit.ok) return ecrit
     const ecrite = ecrit.valeur as Initiative
     if (apres !== undefined) await apres(lue.valeur, ecrite, utilisateur.id)
@@ -72,17 +79,49 @@ export const appliquerDemarrage = (i: Initiative, demarrage: Trimestre | null, d
   ...i, demarrage, ...(dureeTrimestres === undefined ? {} : { dureeTrimestres }),
 })
 
-const invalide = (erreur: z.ZodError): ErreurCommande => validation(erreur.issues[0]?.path.join('.') ?? '', 'valeur_invalide')
-const SIENNES: Garde = { porteurSeulementSurLesSiennes: true }
+/**
+ * RG-ETA-05 et RG-ETA-06 (F06) : l'étalement suit un changement de durée (annulé) ou de démarrage (conservé s'il reste valide). Le contexte est celui de
+ * l'exercice de l'étalement, relu ici ; un exercice introuvable annule l'étalement (il ne pourrait plus être jugé).
+ */
+export const etalementApresChangement = async (deps: DepsEcriture, avant: Initiative, apres: Initiative): Promise<Initiative> => {
+  if (avant.etalement === null) return apres
+  const sansDuree = apresChangementDeDuree(avant, apres)
+  if (sansDuree.etalement === null || avant.demarrage === apres.demarrage) return sansDuree
+  const exercice = await lireExerciceIndex(deps, avant.etalement.exercice)
+  if (!exercice.ok) return { ...sansDuree, etalement: null }
+  return apresChangementDeDemarrage(avant, sansDuree, contexteMontants(exercice.valeur, apres.portefeuille))
+}
+
+/**
+ * Refuse l'écriture quand l'exercice concerné est clos (`etat_incompatible`) ou introuvable. Ces données sont portées par l'initiative, pas par un exercice :
+ * l'exercice désigné par la saisie (celui que la fiche affiche) est contrôlé ; **sans exercice désigné, le serveur retient celui que la fiche lit par défaut**
+ * (le plus récent ouvert, à défaut le plus récent) et refuse s'il est clos, donc quand plus aucun exercice n'est ouvert. Aucun exercice : rien à figer.
+ */
+export const exerciceModifiable = async (deps: DepsEcriture, exercice: ExerciceId | undefined): Promise<Result<null, ErreurCommande>> => {
+  if (exercice === undefined) {
+    const tous = await tousVisibles(deps, 'exercice')
+    if (tous.some((e) => e.statut !== 'clos')) return ok(null)
+    const recent = [...tous].sort((a, b) => b.annee - a.annee)[0]
+    return recent === undefined ? ok(null) : err({ code: 'etat_incompatible', id: recent.id, statut: recent.statut })
+  }
+  const lu = await lireExerciceIndex(deps, exercice)
+  if (!lu.ok) return lu
+  return lu.valeur.statut === 'clos' ? err({ code: 'etat_incompatible', id: lu.valeur.id, statut: lu.valeur.statut }) : ok(null)
+}
+
+export const invalide = (erreur: z.ZodError): ErreurCommande => validation(erreur.issues[0]?.path.join('.') ?? '', 'valeur_invalide')
+export const SIENNES: Garde = { porteurSeulementSurLesSiennes: true }
 
 /** Remplace les sous-enveloppes (0 à 20) ; `[]` efface le chiffrage. Une seule ligne sans libellé = « sans découpage ». */
 export const definirSousEnveloppes =
   (deps: DepsEcriture) =>
   async (entree: EntreeDefinirSousEnveloppes): Promise<Result<Initiative, ErreurCommande>> => {
     const lu = EntreeSousEnveloppes.safeParse(entree)
-    return modifierInitiative(deps, 'definirSousEnveloppes', entree.id, lu.success ? lu.data.empreinte : undefined, SIENNES, (i) =>
-      lu.success ? ok({ ...i, sousEnveloppes: lu.data.sousEnveloppes }) : err(invalide(lu.error)),
-    )
+    return modifierInitiative(deps, 'definirSousEnveloppes', entree.id, lu.success ? lu.data.empreinte : undefined, SIENNES, async (i) => {
+      if (!lu.success) return err(invalide(lu.error))
+      const ouvert = await exerciceModifiable(deps, lu.data.exercice)
+      return ouvert.ok ? ok({ ...i, sousEnveloppes: lu.data.sousEnveloppes }) : ouvert
+    })
   }
 
 /** Run nouveau de l'initiative (annuel, début, nature) ; `null` l'efface. Peut être négatif (décommissionnement). */
@@ -90,9 +129,11 @@ export const definirRunInitiative =
   (deps: DepsEcriture) =>
   async (entree: EntreeDefinirRunInitiative): Promise<Result<Initiative, ErreurCommande>> => {
     const lu = EntreeRun.safeParse(entree)
-    return modifierInitiative(deps, 'definirRunInitiative', entree.id, lu.success ? lu.data.empreinte : undefined, SIENNES, (i) =>
-      lu.success ? ok({ ...i, run: lu.data.run }) : err(invalide(lu.error)),
-    )
+    return modifierInitiative(deps, 'definirRunInitiative', entree.id, lu.success ? lu.data.empreinte : undefined, SIENNES, async (i) => {
+      if (!lu.success) return err(invalide(lu.error))
+      const ouvert = await exerciceModifiable(deps, lu.data.exercice)
+      return ouvert.ok ? ok({ ...i, run: lu.data.run }) : ouvert
+    })
   }
 
 /** Trimestre de démarrage (`null` : « à placer ») et, facultativement, durée : le rythme change, sans report (spec § 4.3). */
@@ -102,9 +143,15 @@ export const definirDemarrage =
     const lu = EntreeDemarrage.safeParse(entree)
     return modifierInitiative(
       deps, 'definirDemarrage', entree.id, lu.success ? lu.data.empreinte : undefined, SIENNES,
-      (i) => {
+      async (i) => {
         if (!lu.success) return err(invalide(lu.error))
-        return ok(appliquerDemarrage(i, lu.data.demarrage, lu.data.dureeTrimestres))
+        const apres = await etalementApresChangement(deps, i, appliquerDemarrage(i, lu.data.demarrage, lu.data.dureeTrimestres))
+        // Le démarrage est porté par l'initiative (hors budget) : il reste modifiable. Mais l'étalement d'un exercice clos ne se recalcule ni ne s'annule.
+        if (i.etalement !== null && JSON.stringify(apres.etalement) !== JSON.stringify(i.etalement)) {
+          const ouvert = await exerciceModifiable(deps, i.etalement.exercice)
+          if (!ouvert.ok) return ouvert
+        }
+        return ok(apres)
       },
       // La taille d'une initiative sans lot : son placement dans les scénarios modifiables suit (comme `modifierObjet`).
       async (avant, ecrite, auteur) => synchroniserInitiative(deps, auteur, avant, ecrite),
@@ -118,9 +165,11 @@ export const definirStatutBudget =
   (deps: DepsEcriture) =>
   async (entree: EntreeDefinirStatutBudget): Promise<Result<SortieStatutBudget, ErreurCommande>> => {
     const lu = EntreeStatut.safeParse(entree)
-    const ecrit = await modifierInitiative(deps, 'definirStatutBudget', entree.id, lu.success ? lu.data.empreinte : undefined, { porteurSeulementSurLesSiennes: false }, (i) =>
-      lu.success ? ok({ ...i, statutBudget: lu.data.statut }) : err(invalide(lu.error)),
-    )
+    const ecrit = await modifierInitiative(deps, 'definirStatutBudget', entree.id, lu.success ? lu.data.empreinte : undefined, { porteurSeulementSurLesSiennes: false }, async (i) => {
+      if (!lu.success) return err(invalide(lu.error))
+      const ouvert = await exerciceModifiable(deps, undefined)
+      return ouvert.ok ? ok({ ...i, statutBudget: lu.data.statut }) : ouvert
+    })
     if (!ecrit.ok) return ecrit
     const i = ecrit.valeur
     return ok({ initiative: i, alertes: i.statutBudget !== null && !statutBudgetCoherent(i) ? [{ code: 'statut_budget_incoherent', statut: i.statutBudget }] : [] })
@@ -131,7 +180,28 @@ export const definirTransversesInitiative =
   (deps: DepsEcriture) =>
   async (entree: EntreeDefinirTransversesInitiative): Promise<Result<Initiative, ErreurCommande>> => {
     const lu = EntreeTransverses.safeParse(entree)
-    return modifierInitiative(deps, 'definirTransversesInitiative', entree.id, lu.success ? lu.data.empreinte : undefined, SIENNES, (i) =>
-      lu.success ? ok({ ...i, transversesPct: lu.data.transversesPct }) : err(invalide(lu.error)),
-    )
+    return modifierInitiative(deps, 'definirTransversesInitiative', entree.id, lu.success ? lu.data.empreinte : undefined, SIENNES, async (i) => {
+      if (!lu.success) return err(invalide(lu.error))
+      const ouvert = await exerciceModifiable(deps, lu.data.exercice)
+      return ouvert.ok ? ok({ ...i, transversesPct: lu.data.transversesPct }) : ouvert
+    })
+  }
+
+const EntreeAnnotation = z.strictObject({ id: IniId, empreinte: Empreinte, exercice: Exercice, annotation: z.string().nullable() })
+export type EntreeDefinirAnnotationArbitrage = Omit<z.input<typeof EntreeAnnotation>, 'id'> & { id: IniId }
+
+/** Annotation d'arbitrage (F07) : une note courte, remplacée à chaque enregistrement ; `null` ou vide l'efface. Le porteur n'écrit que sur les siennes. */
+export const definirAnnotationArbitrage =
+  (deps: DepsEcriture) =>
+  async (entree: EntreeDefinirAnnotationArbitrage): Promise<Result<Initiative, ErreurCommande>> => {
+    const lu = EntreeAnnotation.safeParse(entree)
+    return modifierInitiative(deps, 'definirAnnotationArbitrage', entree.id, lu.success ? lu.data.empreinte : undefined, { porteurSeulementSurLesSiennes: true, dispenses: ['decideur'] }, async (i) => {
+      if (!lu.success) return err(invalide(lu.error))
+      const ouvert = await exerciceModifiable(deps, lu.data.exercice)
+      if (!ouvert.ok) return ouvert
+      const brute = lu.data.annotation?.trim() ?? ''
+      if (brute === '') return ok({ ...i, annotationArbitrage: null })
+      const valide = AnnotationArbitrage.safeParse(brute)
+      return valide.success ? ok({ ...i, annotationArbitrage: valide.data }) : err(validation('annotation', 'valeur_invalide'))
+    })
   }
