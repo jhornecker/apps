@@ -125,6 +125,7 @@ const complementsInitiative = (initiative: Initiative, exercice: Exercice, m: Mo
   const phasageAffiche = trimestresDuPhasage(m, initiative.run)
   const chargeEx = chargeDeLExercice(m)
   const final = FINALS_BUDGET.includes(initiative.statut)
+  const ouvert = exercice.statut !== 'clos'
   const permis = (action: Action): boolean => PERMISSIONS[action].some((role) => utilisateur.roles.includes(role))
   return {
     tj: ctx.tj,
@@ -143,9 +144,10 @@ const complementsInitiative = (initiative: Initiative, exercice: Exercice, m: Mo
       bornes: bornesDuPhasage(m),
     },
     chargeExercice: { jh: r2(chargeEx.jh), pic: { jh: r2(chargeEx.pic.jh), ...(avecEtp ? { etp: r2(chargeEx.pic.etp) } : {}) } },
+    // Un exercice clos ne se modifie plus : ni chiffrage ni statut (le serveur refuse aussi les commandes, `etat_incompatible`).
     droits: {
-      chiffrer: !final && permis('definirSousEnveloppes') && roleSurObjet(initiative, utilisateur),
-      statuer: !final && permis('definirStatutBudget'),
+      chiffrer: ouvert && !final && permis('definirSousEnveloppes') && roleSurObjet(initiative, utilisateur),
+      statuer: ouvert && !final && permis('definirStatutBudget'),
     },
   }
 }

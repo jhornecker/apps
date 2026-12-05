@@ -118,6 +118,7 @@ const onglets = computed(() => (['arbitrer', 'detail', 'reduire'] as const).map(
             :id="fiche.initiative"
             :exercice="fiche.exercice"
             :lots="fiche.lots"
+            :chiffrage="fiche.droits.chiffrage"
             @modifie="modifie"
           />
           <OngletReduire

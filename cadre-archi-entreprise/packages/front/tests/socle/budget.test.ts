@@ -346,7 +346,7 @@ describe('Fiche initiative : en-tête et onglet Budget avec les chiffres du seed
     await champ?.setValue('50')
     await champ?.trigger('blur')
     await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/definirRunInitiative', 'POST', { id: 'INI-012', empreinte: 'emp-ini', run: { annuel: 50_000, debut: 'livraison', nature: 'licences' } })
+    expect(ecrire).toHaveBeenCalledWith('commandes/definirRunInitiative', 'POST', { id: 'INI-012', empreinte: 'emp-ini', exercice: 'EXE-2027', run: { annuel: 50_000, debut: 'livraison', nature: 'licences' } })
     expect(lire.mock.calls.filter(([c]) => c.startsWith('budget/initiatives/')).length).toBe(lecturesAvant + 1)
     expect(w.emitted('change')).toHaveLength(1)
   })

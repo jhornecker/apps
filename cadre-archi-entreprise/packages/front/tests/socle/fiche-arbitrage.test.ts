@@ -28,7 +28,7 @@ const etat = (surcharge: Partial<EtatArbitrageApi> = {}): EtatArbitrageApi => ({
   coutTotalDemande: 730 * K, coutTotalAlloue: 730 * K, partAnterieure: 0, buildExercice: 584 * K, buildNominalExercice: 730 * K, plafondBuildExercice: 730 * K, report: 146 * K,
   runExercice: 0, totalExercice: 584 * K, dureeReference: 4, dureeEffective: 5, etalee: true, debutEffectif: '2027-T1', finEffective: '2028-T1', ...surcharge,
 })
-const stubs = { IdLink: { props: ['id'], template: '<a class="id">{{ id }}</a>' }, NuxtLink: { template: '<a><slot /></a>' }, OngletBudget: { props: ['id', 'exerciceId', 'sansBascule'], template: '<div data-testid="onglet-budget" :data-exercice="exerciceId">{{ id }}</div>' } }
+const stubs = { IdLink: { props: ['id'], template: '<a class="id">{{ id }}</a>' }, NuxtLink: { template: '<a><slot /></a>' }, OngletBudget: { props: ['id', 'exerciceId', 'sansBascule', 'modifiable'], template: '<div data-testid="onglet-budget" :data-exercice="exerciceId" :data-modifiable="String(modifiable)">{{ id }}</div>' } }
 const global = { plugins: [creerI18n()], components: { EtatVide, Pill }, stubs }
 
 describe('useFicheArbitrage : l\'état de la fiche est dans l\'URL', () => {
@@ -77,6 +77,12 @@ describe('FicheArbitrage (F07)', () => {
     expect(w.get('[role="tab"][aria-selected="true"]').text()).toContain('Détail')
     expect(w.get('[data-testid="onglet-budget"]').attributes('data-exercice')).toBe('EXE-2027')
     expect(net(w.get('[data-testid="fiche-lots"]').text())).toContain('Lot socle')
+  })
+  it('Détail : le droit de chiffrage de la fiche ferme les saisies de l\'onglet Budget (exercice clos, rôle sans droit)', async () => {
+    const ouvert = await monter({ onglet: 'detail' })
+    expect(ouvert.get('[data-testid="onglet-budget"]').attributes('data-modifiable')).toBe('true')
+    const clos = await monter({ onglet: 'detail', droits: { chiffrage: false } })
+    expect(clos.get('[data-testid="onglet-budget"]').attributes('data-modifiable')).toBe('false')
   })
   it('l\'en-tête donne l\'ID, le portefeuille, la priorité et le titre ; changer d\'onglet est annoncé', async () => {
     const w = await monter()
@@ -140,7 +146,7 @@ describe('FicheArbitrage (F07)', () => {
     await w.get('[data-testid="annotation"]').setValue('  Nouvelle note  ')
     await bouton.trigger('click')
     await flushPromises()
-    expect(api.ecrire).toHaveBeenCalledWith('commandes/definirAnnotationArbitrage', 'POST', { id: 'INI-009', empreinte: 'emp-ini', annotation: 'Nouvelle note' })
+    expect(api.ecrire).toHaveBeenCalledWith('commandes/definirAnnotationArbitrage', 'POST', { id: 'INI-009', empreinte: 'emp-ini', exercice: 'EXE-2027', annotation: 'Nouvelle note' })
     expect(w.emitted('modifie')).toHaveLength(1)
   })
   it('alertes de la grille et dépendances non tenues sont listées', async () => {

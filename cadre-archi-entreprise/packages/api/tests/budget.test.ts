@@ -230,6 +230,16 @@ describe('API Budget : étaler, réduire et fiche d\'arbitrage (F06, F07)', () =
     expect((await h.post('definirEtalement', { id: 'INI-001', exercice: 'EXE-2027', build: null })).json().etalement).toBeNull()
   })
 
+  it('chiffrage et annotation avec l’exercice de la saisie : 200 sur un exercice ouvert, 404 sur un exercice inconnu, 400 sur un ID mal formé', async () => {
+    const h = await preparer()
+    expect((await h.post('definirSousEnveloppes', { id: 'INI-001', exercice: 'EXE-2027', sousEnveloppes: [{ montant: 400_000, nature: 'capex', source: 'interne' }] }, 'porteur')).statusCode).toBe(200)
+    expect((await h.post('definirRunInitiative', { id: 'INI-001', exercice: 'EXE-2027', run: null }, 'porteur')).statusCode).toBe(200)
+    expect((await h.post('definirTransversesInitiative', { id: 'INI-001', exercice: 'EXE-2027', transversesPct: {} }, 'porteur')).statusCode).toBe(200)
+    expect((await h.post('definirAnnotationArbitrage', { id: 'INI-001', exercice: 'EXE-2027', annotation: 'Note' })).statusCode).toBe(200)
+    expect((await h.post('definirAnnotationArbitrage', { id: 'INI-001', exercice: 'EXE-2099', annotation: 'Note' })).statusCode).toBe(404)
+    expect((await h.post('definirSousEnveloppes', { id: 'INI-001', exercice: 'x', sousEnveloppes: [] }, 'porteur')).statusCode).toBe(400)
+  })
+
   it('acterReduction : 200, motif dans l’historique ; 400 hausse et motif ; 403 porteur', async () => {
     const h = await preparer()
     const r = await h.post('acterReduction', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 400_000, motif: 'Périmètre réduit' }, 'decideur')

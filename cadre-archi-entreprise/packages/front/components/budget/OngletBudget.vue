@@ -26,7 +26,15 @@ import { useEnvoi } from '~/composables/useEnvoi'
  * qu'en mode édition (masque d'affichage de la campagne, `BasculeEdition` : mêmes cookie et bascule que la page Budget) ; en lecture,
  * aucune commande n'est proposée ni envoyée, même si le serveur annonce le droit.
  */
-const props = defineProps<{ id: string; /** Exercice à lire (fiche d'arbitrage) ; sinon le plus récent ouvert. */ exerciceId?: string; /** Sans la bascule Lecture / Édition (déjà dans l'en-tête de la fiche d'arbitrage). */ sansBascule?: boolean }>()
+const props = withDefaults(defineProps<{
+  id: string
+  /** Exercice à lire (fiche d'arbitrage) ; sinon le plus récent ouvert. */
+  exerciceId?: string
+  /** Sans la bascule Lecture / Édition (déjà dans l'en-tête de la fiche d'arbitrage). */
+  sansBascule?: boolean
+  /** Droit de chiffrer de la fiche d'arbitrage (`droits.chiffrage`) : `false` ferme les saisies, même si le serveur annonce `chiffrer`. Absent : le droit du serveur seul. */
+  modifiable?: boolean
+}>(), { exerciceId: undefined, sansBascule: false, modifiable: true })
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { formaterMontant } = useFormatBudget()
@@ -42,7 +50,7 @@ const { erreur: message, dire } = useEnvoi()
 const occupe = ref(false)
 
 /** Droit annoncé par le serveur **et** mode édition : le mode ne fait que masquer, il n'ajoute aucun droit. */
-const peutChiffrer = computed(() => edition.value && lecture.value?.complements.droits.chiffrer === true)
+const peutChiffrer = computed(() => edition.value && props.modifiable && lecture.value?.complements.droits.chiffrer === true)
 const peutStatuer = computed(() => edition.value && lecture.value?.complements.droits.statuer === true)
 
 const sousEnveloppes = computed<readonly SousEnveloppeApi[]>(() => (Array.isArray(objet.value['sousEnveloppes']) ? (objet.value['sousEnveloppes'] as SousEnveloppeApi[]) : []))
@@ -80,14 +88,16 @@ watch(() => props.id, () => {
   void charger()
 })
 
-/** Une saisie : commande de l'initiative avec l'empreinte de la dernière lecture ; l'onglet est relu (refus compris) et la fiche prévenue. */
+/** Une saisie : commande de l'initiative avec l'empreinte de la dernière lecture ; l'onglet est relu (refus compris) et la fiche prévenue. Les commandes de chiffrage portent l'exercice affiché : le serveur refuse l'écriture s'il est clos. */
+const COMMANDES_DE_CHIFFRAGE = ['definirSousEnveloppes', 'definirRunInitiative', 'definirTransversesInitiative']
 const ecrire = async (commande: string, champs: Record<string, unknown>): Promise<void> => {
   const l = lecture.value
   if (l === undefined || occupe.value) return
+  const avecExercice = COMMANDES_DE_CHIFFRAGE.includes(commande) && exercice.value !== undefined ? { exercice: exercice.value.id } : {}
   occupe.value = true
   message.value = ''
   try {
-    await api.ecrire(`commandes/${commande}`, 'POST', corpsSaisie(props.id, l.empreinte, champs))
+    await api.ecrire(`commandes/${commande}`, 'POST', corpsSaisie(props.id, l.empreinte, { ...avecExercice, ...champs }))
   } catch (e) {
     dire(e)
   } finally {

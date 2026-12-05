@@ -10,7 +10,7 @@ import { couleurStatutLot } from '~/utils/lots'
  * Détail de la fiche d'arbitrage (UX-E04-F07, V7-2) : l'onglet Budget de l'initiative (F02) monté tel quel, sur l'exercice de la fiche et sans sa propre
  * bascule de mode (elle est dans l'en-tête de la fiche), puis les lots en lecture seule. Chaque écriture prévient la fiche (`modifie`).
  */
-defineProps<{ id: string; exercice: string; lots: FicheArbitrageApi['lots'] }>()
+defineProps<{ id: string; exercice: string; lots: FicheArbitrageApi['lots']; /** `droits.chiffrage` de la fiche : faux (exercice clos, pas de rôle) = aucune saisie dans l'onglet. */ chiffrage: boolean }>()
 const emit = defineEmits<{ modifie: [] }>()
 const { t } = useI18n()
 const colonnes: readonly Colonne[] = [
@@ -27,6 +27,7 @@ const colonnes: readonly Colonne[] = [
       :id="id"
       :exercice-id="exercice"
       sans-bascule
+      :modifiable="chiffrage"
       @change="emit('modifie')"
     />
     <section

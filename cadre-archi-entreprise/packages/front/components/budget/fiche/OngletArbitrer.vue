@@ -32,7 +32,7 @@ watch(() => a.value.annotation, (v) => { annotation.value = v ?? '' })
 const { erreur: erreurNote, executer } = useEnvoi()
 const enregistrerNote = async (): Promise<void> => {
   const texte = annotation.value.trim()
-  const ok = await executer(() => api.ecrire('commandes/definirAnnotationArbitrage', 'POST', { id: props.fiche.initiative, empreinte: props.fiche.budget.empreinte, annotation: texte === '' ? null : texte }))
+  const ok = await executer(() => api.ecrire('commandes/definirAnnotationArbitrage', 'POST', { id: props.fiche.initiative, empreinte: props.fiche.budget.empreinte, exercice: props.fiche.exercice, annotation: texte === '' ? null : texte }))
   if (ok) emit('modifie')
 }
 const noteModifiee = computed(() => annotation.value.trim() !== (a.value.annotation ?? ''))
