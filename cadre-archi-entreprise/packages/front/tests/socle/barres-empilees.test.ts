@@ -62,9 +62,9 @@ describe('BarresEmpilees (socle, F09)', () => {
 
   it('tableau équivalent pour les lecteurs d\'écran : une ligne par colonne, totaux compris', () => {
     const w = monter()
-    const lignes = w.findAll('table.equivalent tbody tr').map((r) => r.findAll('th, td').map((c) => c.text()))
+    const lignes = w.findAll('.equivalent tbody tr').map((r) => r.findAll('th, td').map((c) => c.text()))
     expect(lignes[0]).toEqual(['T1', '40 u', '10 u', '0 u', '50 u'])
     expect(lignes[1]?.at(-1)).toBe('80 u')
-    expect(w.get('table.equivalent caption').text()).toBe('Budget')
+    expect(w.get('.equivalent caption').text()).toBe('Budget')
   })
 })

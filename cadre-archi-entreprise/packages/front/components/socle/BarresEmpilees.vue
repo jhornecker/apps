@@ -234,43 +234,45 @@ const etiquette = (c: ColonneBarres): string => `${c.libelle} : ${props.formater
         :index="actif"
       />
     </div>
-    <table class="equivalent">
-      <caption>{{ titre }}</caption>
-      <thead>
-        <tr>
-          <th scope="col">
-            {{ t('socle.barres.periode') }}
-          </th>
-          <th
-            v-for="cle in cles"
-            :key="cle"
-            scope="col"
+    <div class="equivalent">
+      <table>
+        <caption>{{ titre }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">
+              {{ t('socle.barres.periode') }}
+            </th>
+            <th
+              v-for="cle in cles"
+              :key="cle"
+              scope="col"
+            >
+              {{ libelleDe(cle) }}
+            </th>
+            <th scope="col">
+              {{ t('socle.barres.total') }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="c in colonnes"
+            :key="c.cle"
           >
-            {{ libelleDe(cle) }}
-          </th>
-          <th scope="col">
-            {{ t('socle.barres.total') }}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr
-          v-for="c in colonnes"
-          :key="c.cle"
-        >
-          <th scope="row">
-            {{ c.libelle }}
-          </th>
-          <td
-            v-for="cle in cles"
-            :key="cle"
-          >
-            {{ formater(valeurDe(c, cle)) }}
-          </td>
-          <td>{{ formater(total(c)) }}</td>
-        </tr>
-      </tbody>
-    </table>
+            <th scope="row">
+              {{ c.libelle }}
+            </th>
+            <td
+              v-for="cle in cles"
+              :key="cle"
+            >
+              {{ formater(valeurDe(c, cle)) }}
+            </td>
+            <td>{{ formater(total(c)) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </figure>
 </template>
 
@@ -313,4 +315,5 @@ const etiquette = (c: ColonneBarres): string => `${c.libelle} : ${props.formater
   background: var(--surface); color: var(--texte); border: 1px solid var(--bordure-forte); border-radius: var(--rayon); box-shadow: var(--ombre); pointer-events: none;
 }
 .equivalent { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.equivalent table { width: max-content; }
 </style>
