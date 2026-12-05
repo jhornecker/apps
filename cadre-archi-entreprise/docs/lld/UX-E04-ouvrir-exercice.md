@@ -12,6 +12,7 @@ Pas d'ADR. Aucune commande nouvelle, aucun champ nouveau dans les fichiers. Le s
 | VO-2 | **Forme de la sortie** | `listerExercices` rend un objet `{ exercices, peutCreer }` au lieu d'un tableau nu. Changement de contrat fait en S1 (type), S4 (requête), S5 (route), S6 (front), dans cet ordre. | Une requête de plus (`lireDroitsBudget`) : un aller-retour et un use case pour un booléen. |
 | VO-3 | **Formulaire** | `FormulaireCommande` avec une `ActionConfig` déclarée dans `utils/budget.ts` (`actionOuvrirExercice`), comme `actionPrendreSnapshot`. Champs : année, titre, mois de début. | Dialogue écrit à la main. |
 | VO-4 | **Mode Lecture / Édition** | Le bouton ne dépend pas du mode d'édition : sans exercice il n'y a rien à protéger, et le mode n'est qu'un masque des écrans de la campagne. | Le griser en lecture : l'état vide deviendrait une impasse. |
+| VO-5 | **Ce que la livraison de L3 a trouvé** | Une version était déjà livrée sur `pages/budget.vue` (sortie `{ exercices, peutCreer }`, `actionOuvrirExercice`, `anneeSuivante`, bouton dans l'état vide et l'en-tête, tests `ouvrir-exercice.test.ts`). Écart comblé en L3 : la page `pages/arbitrage.vue` (état vide et en-tête). Le bouton et son formulaire sont extraits en `components/budget/BoutonOuvrirExercice.vue`, réemployé par les deux pages ; aucun comportement de `budget.vue` n'a changé (mêmes `data-testid`, mêmes tests). | Recopier le bouton et le formulaire dans la seconde page. |
 
 ## 1. Objectif
 
