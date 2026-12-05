@@ -215,6 +215,28 @@ describe('ouvrirExerciceSuivant et previsualiserPassageExercice', () => {
     expect(await lue(m, 'INI-021')).toMatchObject({ demarrage: '2027-T1' })
   })
 
+  it('C1 : sans `exercice`, le serveur retrouve les exercices qui portent l\'initiative et refuse si l\'un est clos', async () => {
+    const run = { annuel: 120_000, debut: 'livraison', nature: 'licences' }
+    const m = await monter(['architecte'],
+      ini('INI-030', { demarrage: '2027-T3', dureeTrimestres: 4, statutBudget: 'engagee' }), ini('INI-032', { demarrage: '2028-T2', dureeTrimestres: 2 }),
+      ini('INI-033', { demarrage: null, dureeTrimestres: null }), ini('INI-034', { run }))
+    ok(await ouvrirExerciceSuivant(deps(m))({ exercice: EXE, titre: 'Budget 2028' }))
+    const id = (x: string) => x as IniId
+    const refus = { ok: false, erreur: { code: 'etat_incompatible', id: EXE } }
+    // INI-030 est engagée et commence dans 2027 (clos) ; refus, `exercice` fourni ou non.
+    expect(await definirDemarrage(deps(m))({ id: id('INI-030'), demarrage: '2028-T2' })).toMatchObject(refus)
+    expect(await definirDemarrage(deps(m))({ id: id('INI-030'), exercice: SUIV, demarrage: '2027-T3', dureeTrimestres: 2 })).toMatchObject(refus)
+    // INI-034 : son run est tracé dans la reprise de 2028, ouvert : modifiable ; une fois 2028 clos, la reprise le fige.
+    expect(await definirDemarrage(deps(m))({ id: id('INI-034'), demarrage: '2027-T2' })).toMatchObject({ ok: true })
+    await m.poser({ ...(await lue(m, SUIV)), statut: 'clos' } as never)
+    expect(await definirDemarrage(deps(m))({ id: id('INI-034'), demarrage: '2027-T3' })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible', id: SUIV } })
+    expect(await lue(m, 'INI-030')).toMatchObject({ demarrage: '2027-T3', dureeTrimestres: 4 })
+    expect(await lue(m, 'INI-034')).toMatchObject({ demarrage: '2027-T2' })
+    // Une initiative qui n'est portée que par l'exercice ouvert, ou pas encore placée, reste modifiable sans `exercice`.
+    expect(await definirDemarrage(deps(m))({ id: id('INI-032'), demarrage: '2028-T3' })).toMatchObject({ ok: true })
+    expect(await definirDemarrage(deps(m))({ id: id('INI-033'), demarrage: '2028-T1', dureeTrimestres: 2 })).toMatchObject({ ok: true })
+  })
+
   it('RG-PAS-06 : un étalement posé sur l’exercice antérieur est figé dans le suivant', async () => {
     const m = await monter(['architecte'], ini('INI-030', { demarrage: '2027-T3', dureeTrimestres: 4, etalement: { exercice: EXE, build: 500_000 } }))
     ok(await ouvrirExerciceSuivant(deps(m))({ exercice: EXE, titre: 'Budget 2028' }))
