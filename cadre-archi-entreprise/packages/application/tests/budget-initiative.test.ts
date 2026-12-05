@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ExerciceId, IniId } from '@cadre/domaine'
 import {
-  definirDemarrage, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireMontantsInitiative, listerMontantsExercice,
+  definirAnnotationArbitrage, definirDemarrage, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireMontantsInitiative, listerMontantsExercice,
 } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
@@ -217,6 +217,13 @@ describe('lectures de montants', () => {
     expect(lu.ok && lu.valeur.complements.droits).toEqual({ chiffrer: false, statuer: false })
   })
 
+  it('exercice clos : les droits de chiffrage et de statut sont fermés, même pour l’architecte', async () => {
+    const { m, deps } = avec()
+    await m.poser(objets.exercice({ statut: 'clos' }), objets.initiative({ id: 'INI-001', statut: 'brouillon' }))
+    const lu = await lireMontantsInitiative(deps)({ id: INI, exercice: EXE })
+    expect(lu.ok && lu.valeur.complements.droits).toEqual({ chiffrer: false, statuer: false })
+  })
+
   it('les ETP sortent avec l’extension Capacité', async () => {
     const deps = await peupler(['architecture', 'capacite', 'budget'])
     const r = await lireMontantsInitiative(deps)({ id: INI, exercice: EXE })
@@ -238,5 +245,62 @@ describe('lectures de montants', () => {
     const data = await listerMontantsExercice(deps)({ exercice: EXE, portefeuille: 'data' })
     expect(data.ok && data.valeur.lignes).toHaveLength(1)
     expect(data.ok && data.valeur.lignes[0]?.portefeuille).toBe('data')
+  })
+})
+
+describe('exercice clos : le chiffrage ne s’écrit plus (UX-E04-F07)', () => {
+  const clos = async () => {
+    const { m, deps } = avec()
+    await m.poser(objets.exercice({ statut: 'clos' }), objets.initiative({ id: 'INI-001', statut: 'brouillon', sousEnveloppes: [{ montant: 100_000, nature: 'capex', source: 'interne' }] }))
+    return { m, deps }
+  }
+  const refus = { ok: false, erreur: { code: 'etat_incompatible' } }
+
+  it.each([
+    ['definirSousEnveloppes', (d: ReturnType<typeof avec>['deps']) => definirSousEnveloppes(d)({ id: INI, exercice: EXE, sousEnveloppes: [{ montant: 5 }] })],
+    ['definirRunInitiative', (d: ReturnType<typeof avec>['deps']) => definirRunInitiative(d)({ id: INI, exercice: EXE, run: null })],
+    ['definirTransversesInitiative', (d: ReturnType<typeof avec>['deps']) => definirTransversesInitiative(d)({ id: INI, exercice: EXE, transversesPct: { securite: 10 } })],
+    ['definirAnnotationArbitrage', (d: ReturnType<typeof avec>['deps']) => definirAnnotationArbitrage(d)({ id: INI, exercice: EXE, annotation: 'Note' })],
+  ])('%s : etat_incompatible, rien n’est écrit', async (_nom, appeler) => {
+    const { m, deps } = await clos()
+    expect(await appeler(deps)).toMatchObject(refus)
+    const i = await lireIni(m)
+    expect(i?.sousEnveloppes).toEqual([{ montant: 100_000, nature: 'capex', source: 'interne', libelle: null }])
+    expect(i?.run ?? null).toBeNull()
+    expect(i?.annotationArbitrage ?? null).toBeNull()
+    expect(i?.transversesPct ?? {}).toEqual({})
+  })
+
+  it.each([
+    ['definirSousEnveloppes', (d: ReturnType<typeof avec>['deps']) => definirSousEnveloppes(d)({ id: INI, sousEnveloppes: [{ montant: 5 }] })],
+    ['definirRunInitiative', (d: ReturnType<typeof avec>['deps']) => definirRunInitiative(d)({ id: INI, run: null })],
+    ['definirTransversesInitiative', (d: ReturnType<typeof avec>['deps']) => definirTransversesInitiative(d)({ id: INI, transversesPct: { securite: 10 } })],
+    ['definirAnnotationArbitrage', (d: ReturnType<typeof avec>['deps']) => definirAnnotationArbitrage(d)({ id: INI, annotation: 'Note' })],
+    ['definirStatutBudget', (d: ReturnType<typeof avec>['deps']) => definirStatutBudget(d)({ id: INI, statut: 'engagee' })],
+  ])('%s sans exercice, quand tous les exercices sont clos : etat_incompatible, rien n’est écrit', async (_nom, appeler) => {
+    const { m, deps } = await clos()
+    expect(await appeler(deps)).toMatchObject(refus)
+    const i = await lireIni(m)
+    expect(i?.sousEnveloppes).toEqual([{ montant: 100_000, nature: 'capex', source: 'interne', libelle: null }])
+    expect(i?.annotationArbitrage ?? null).toBeNull()
+    expect(i?.transversesPct ?? {}).toEqual({})
+  })
+
+  it('définirDémarrage : permis sur un exercice clos, sauf si l’étalement de cet exercice en serait modifié', async () => {
+    const { m, deps } = avec()
+    await m.poser(objets.exercice({ statut: 'clos' }), objets.initiative({ id: 'INI-001', statut: 'brouillon', demarrage: '2027-T1', dureeTrimestres: 4, etalement: { exercice: EXE, build: 1000 } }))
+    expect(await definirDemarrage(deps)({ id: INI, demarrage: '2027-T1', dureeTrimestres: 6 })).toMatchObject(refus)
+    expect((await lireIni(m))?.etalement).toEqual({ exercice: EXE, build: 1000 })
+    const libre = avec()
+    await libre.m.poser(objets.exercice({ statut: 'clos' }), objets.initiative({ id: 'INI-001', statut: 'brouillon' }))
+    expect((await definirDemarrage(libre.deps)({ id: INI, demarrage: '2027-T2' })).ok).toBe(true)
+  })
+
+  it('exercice ouvert ou non désigné : l’écriture passe ; exercice inconnu : objet_introuvable', async () => {
+    const { m, deps } = avec()
+    await m.poser(objets.exercice(), objets.initiative({ id: 'INI-001', statut: 'brouillon' }))
+    expect((await definirSousEnveloppes(deps)({ id: INI, exercice: EXE, sousEnveloppes: [{ montant: 5 }] })).ok).toBe(true)
+    expect((await definirRunInitiative(deps)({ id: INI, run: null })).ok).toBe(true)
+    expect(await definirAnnotationArbitrage(deps)({ id: INI, exercice: 'EXE-2099' as ExerciceId, annotation: 'x' })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
   })
 })

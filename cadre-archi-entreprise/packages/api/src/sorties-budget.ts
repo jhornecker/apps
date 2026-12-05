@@ -1,5 +1,5 @@
-import type { BandeauCampagne, ListeExercices, ResultatArbitrage } from '@cadre/application'
-import { AgregatsCapexOpex, AlerteRestauration, ClicheId, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, GrilleArbitrage, SyntheseCampagne, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
+import type { ApercuArbitrage as ApercuApplication, BandeauCampagne, FicheArbitrage, ListeExercices, ResultatArbitrage } from '@cadre/application'
+import { AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, AlerteRestauration, ClicheId, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, GrilleArbitrage, SyntheseCampagne, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
 import { z } from 'zod'
 
 // Extension Budget (UX-E04) : schémas de sortie. Les ETP sont facultatifs : l'application les retire quand l'extension Capacité est inactive.
@@ -27,8 +27,8 @@ export const ComplementsExerciceSortie = z.strictObject({
 export const SortieLectureExercice = z.object({ exercice: Exercice, empreinte: z.string(), modifiable: z.boolean(), synthese: SyntheseExercice, complements: ComplementsExerciceSortie })
 
 const TrimestreSortie = TrimestreMontants.omit({ chargeInterneEtp: true, transverses: true }).extend({
-  chargeInterneEtp: z.number().optional(),
-  transverses: z.array(z.strictObject({ code: CodeParametre, jh: z.number(), etp: z.number().optional() })),
+  chargeInterneEtp: z.number().exactOptional(),
+  transverses: z.array(z.strictObject({ code: CodeParametre, jh: z.number(), etp: z.number().exactOptional() })),
 })
 
 export const MontantsSortie = MontantsInitiative.extend({ trimestresExercice: z.array(TrimestreSortie).length(4) })
@@ -46,7 +46,7 @@ export const ComplementsInitiativeSortie = z.strictObject({
     parTrimestre: z.number(),
     bornes: z.strictObject({ exercice: Bornes.nullable(), report: Bornes.nullable() }),
   }),
-  chargeExercice: z.strictObject({ jh: z.number(), pic: z.strictObject({ jh: z.number(), etp: z.number().optional() }) }),
+  chargeExercice: z.strictObject({ jh: z.number(), pic: z.strictObject({ jh: z.number(), etp: z.number().exactOptional() }) }),
   droits: z.strictObject({ chiffrer: z.boolean(), statuer: z.boolean() }),
 })
 
@@ -117,3 +117,24 @@ export const SortieArbitrage = z.strictObject({
   appliquees: z.array(IniId),
   refusees: z.array(z.strictObject({ initiative: IniId, code: z.string(), champ: z.string().exactOptional() })),
 }) satisfies z.ZodType<ResultatArbitrage>
+
+// Étaler, réduire (UX-E04-F06) et fiche d'arbitrage (F07) : l'aperçu est le schéma du domaine ; la fiche compose la lecture des montants de F02.
+export const SortieApercuArbitrage = ApercuArbitrage satisfies z.ZodType<ApercuApplication>
+export const SortieFicheArbitrage = z.strictObject({
+  initiative: IniId,
+  titre: z.string(),
+  portefeuille: CodeParametre.nullable(),
+  exercice: ExerciceId,
+  budget: SortieMontantsInitiative,
+  arbitrage: z.strictObject({
+    reliquat: z.boolean(), retenue: z.boolean(), priorite: Priorite, rang: z.number().int().positive().nullable(), statutBudget: StatutBudget,
+    demarrage: Trimestre.nullable(), souhaite: Trimestre.nullable(), dureeReference: DureeTrimestres, dureeEffective: DureeTrimestres, etalee: z.boolean(),
+    buildExercice: z.number(), buildNominalExercice: z.number(), plafondBuildExercice: z.number(), report: z.number(),
+    annotation: z.string().nullable(), alertes: z.array(AlerteLigne), dependancesNonTenues: z.array(IniId),
+  }),
+  lots: z.array(z.strictObject({ id: z.string(), titre: z.string(), statut: StatutLot, dureeTrimestres: z.number().int().nullable() })),
+  options: z.strictObject({ demarrages: z.array(Trimestre), durees: z.array(z.number().int()) }),
+  droits: z.strictObject({
+    priorite: z.boolean(), planification: z.boolean(), statut: z.boolean(), etalement: z.boolean(), reduction: z.boolean(), annotation: z.boolean(), chiffrage: z.boolean(),
+  }),
+}) satisfies z.ZodType<FicheArbitrage>

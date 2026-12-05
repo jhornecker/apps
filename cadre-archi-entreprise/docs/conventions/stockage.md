@@ -36,6 +36,11 @@
 - **« Acté » est déduit, jamais stocké dans le cliché** : un snapshot est acté quand une décision de type `arbitrage_budgetaire` le référence (`arbitrage_budgetaire.snapshot`). Le champ `arbitrage_budgetaire` de la décision est omis du fichier tant qu'il est nul.
 - **Purge non implémentée** : les snapshots sont conservés sans limite ; la règle de purge (ni officiels ni actés) reste à fixer. L'écran l'annonce.
 
+## Étalement, réduction et annotation d'arbitrage (UX-E04-F06, F07)
+
+- Aucune migration. Étaler écrit `etalement` (`{ exercice, build }`, euros entiers) ; réduire écrit `coutTotalAlloue` (et `etalement` quand le build conservé diffère du nominal) ; le coût demandé et les sous-enveloppes ne sont jamais touchés (le prorata se calcule en lecture). Le report, le rythme et la durée effective ne sont pas stockés.
+- Nouvelle clé de l'initiative : `annotation_arbitrage` (texte brut, 500 caractères au plus), placée après `transverses_pct`, **omise du fichier tant qu'elle est vide**. Tracée par l'historique (`CHAMPS_SUIVIS`), masquée avec l'extension Budget (`CLES_BUDGET_INITIATIVE`), non figée dans les snapshots (le snapshot fige montants et priorités).
+
 ## Liens, commentaires, pièces jointes
 
 - Les liens sont dans l'en-tête de l'objet **source**, sous `liens`.

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 
@@ -21,6 +21,7 @@ const props = withDefaults(defineProps<{
   /** Largeur du champ en caractères. */
   largeur?: number
   gauche?: boolean
+  /** Message d'un refus de la valeur saisie : le champ est marqué invalide (`aria-invalid`) et le dit, tant que la saisie diffère de la valeur réelle (`modelValue`). */
   erreur?: string
 }>(), { modifiable: false, type: 'nombre', repli: '', effacable: false, largeur: 6, gauche: false, erreur: '' })
 const emit = defineEmits<{ valider: [valeur: number | string | null] }>()
@@ -31,6 +32,8 @@ const montre = (v: number | string | null): string => (v === null ? '' : typeof 
 /** Espaces de groupement (insécables compris) retirés avant lecture : « 7 200 » se lit 7200. */
 const ESPACES = new RegExp('[\\s\\u00a0\\u202f]', 'g')
 watch(() => props.modelValue, (v) => (saisie.value = montre(v)), { immediate: true })
+/** Un refus ne vaut que pour la valeur refusée : une saisie revenue à la valeur réelle (Échap, retour à la valeur) n'est plus en erreur. */
+const refus = computed(() => (props.erreur !== '' && saisie.value.trim() !== montre(props.modelValue) ? props.erreur : ''))
 
 const valider = (): void => {
   const brut = saisie.value.trim()
@@ -76,7 +79,7 @@ const repliAffiche = (): string => (props.repli === '' ? t('socle.cellule.vide')
       :size="largeur"
       :placeholder="repliAffiche()"
       :aria-label="etiquette"
-      :aria-invalid="erreur !== ''"
+      :aria-invalid="refus !== ''"
       @blur="valider"
       @keydown="clavier"
     >
@@ -86,7 +89,7 @@ const repliAffiche = (): string => (props.repli === '' ? t('socle.cellule.vide')
       :class="{ repli: vide() }"
     >{{ vide() ? repliAffiche() : montre(modelValue) }}</span>
     <MessageErreur
-      :message="erreur"
+      :message="refus"
       balise="span"
     />
   </span>

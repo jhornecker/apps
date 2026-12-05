@@ -267,7 +267,10 @@
   "symbole": {
     "alerte": "⚠",
     "retirer": "✕",
-    "edition": "✎"
+    "edition": "✎",
+    "reduire": "✎",
+    "annotation": "✎",
+    "detail": "🔍"
   },
   "mode": {
     "titre": "Mode d'affichage de la campagne",
@@ -601,6 +604,73 @@
       "non_autorise": "Réservé à l'architecte ou au porteur de l'initiative",
       "objet_introuvable": "Initiative introuvable",
       "validation": "Refusé : la priorité d'une P1 classée ne change que par décision de priorisation"
-    }
+    },
+    "annotation_ligne": "Annotation d'arbitrage",
+    "changer_build": "Build de {id} sur l'exercice, en k€",
+    "ouvrir_fiche": "Arbitrer {id}",
+    "detail_ouvrir": "Détail de {id}",
+    "reduire_ouvrir": "Réduire le coût total de {id}",
+    "annotation": "Annotation d'arbitrage"
+  },
+  "fiche": {
+    "titre": "Fiche d'arbitrage de {id}",
+    "fermer": "Fermer la fiche",
+    "erreur_chargement": "La fiche n'a pas pu être lue.",
+    "introuvable": "Initiative introuvable",
+    "introuvable_texte": "{id} n'existe pas ou n'est plus visible. Fermez la fiche pour revenir à la grille.",
+    "fiche_complete": "Fiche complète",
+    "reliquat": "Reliquat",
+    "onglets": "Onglets de la fiche d'arbitrage",
+    "onglet": {
+      "arbitrer": "Arbitrer",
+      "detail": "🔍 Détail",
+      "reduire": "✂ Réduire"
+    },
+    "lecture": "Lecture seule : passez en mode édition pour arbitrer.",
+    "priorite": "Priorité",
+    "demarrage": "Démarrage",
+    "duree": "Durée de référence",
+    "build": "Build {annee}",
+    "report": "Report",
+    "duree_effective": "Durée effective",
+    "plafond": "plafond {montant}",
+    "annotation": "Annotation d'arbitrage",
+    "annotation_placeholder": "Contexte, condition, arbitrage rendu…",
+    "annotation_compteur": "{n} / 500",
+    "annotation_enregistrer": "Enregistrer l'annotation",
+    "alertes": "Alertes",
+    "aucune_alerte": "Aucune alerte.",
+    "lots": "Lots",
+    "aucun_lot": "Aucun lot sur cette initiative.",
+    "lot_duree": "{n} T",
+    "dependances": "Dépendances non tenues"
+  },
+  "etaler": {
+    "champ": "Build financé sur l'exercice, en k€",
+    "nominal": "nominal {montant}",
+    "annuler": "Vider la case revient au nominal."
+  },
+  "reduire": {
+    "intro": "Réduire le coût total alloué de l'initiative. La coupe est imputée d'abord sur le report, puis sur le build de l'exercice ; le demandé reste inchangé.",
+    "situation": "Situation : demandé {demande}, alloué {alloue}, part antérieure à l'exercice {anterieure}.",
+    "nouveau": "Nouveau coût total, en k€",
+    "colonne": {
+      "ligne": "",
+      "avant": "Avant",
+      "apres": "Après",
+      "delta": "Écart"
+    },
+    "ligne": {
+      "coutTotal": "Coût total alloué",
+      "report": "Report (imputé en premier)",
+      "build": "Build de l'exercice"
+    },
+    "motif": "Motif de la réduction",
+    "motif_placeholder": "Pourquoi réduire ?",
+    "acter": "Acter la réduction",
+    "aucun_apercu": "Saisissez le nouveau coût total pour voir l'effet de la réduction.",
+    "lecture": "Lecture seule : passez en mode édition pour réduire.",
+    "non_modifiable": "La réduction n'est pas possible pour vous sur cette initiative.",
+    "acte": "Réduction actée."
   }
 }

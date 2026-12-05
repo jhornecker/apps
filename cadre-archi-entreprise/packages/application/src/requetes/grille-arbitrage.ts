@@ -22,11 +22,11 @@ const FINALS: readonly string[] = ['cloturee', 'abandonnee']
 const permis = (utilisateur: Utilisateur, action: Action): boolean => utilisateur.roles.some((role) => PERMISSIONS[action].includes(role))
 const tj2 = (n: number): number => arrondi2(n)
 
-const ligneGrille = (
-  l: LigneCampagne, cumul: number | null, i: Initiative, charge: CampagneChargee, utilisateur: Utilisateur, ouvert: boolean, modifiees: ReadonlySet<string>,
-): LigneGrille => {
-  const m = l.montants
-  const nonTenues = dependancesCampagneNonTenues(l, charge.cibles)
+/** Gestes permis sur une ligne (F05 § 5, F06 § 5) : rôle, exercice ouvert, état de l'initiative. Partagé avec la fiche d'arbitrage (RG-FIC-01). */
+export const gestesDeLigne = (
+  m: Pick<LigneCampagne['montants'], 'reliquatEngage' | 'statutBudget' | 'plafondBuildExercice' | 'dansLaCampagne'>, priorite: string, rang: number | null,
+  i: Initiative, utilisateur: Utilisateur, ouvert: boolean,
+): LigneGrille['modifiable'] => {
   const reliquat = m.reliquatEngage
   const retenue = m.statutBudget !== 'non_retenue'
   const final = FINALS.includes(i.statut)
@@ -34,20 +34,31 @@ const ligneGrille = (
   // `prioriteSiRetenue` dit si le droit d'arbitrer s'appliquerait une fois retenue (V5-14).
   const arbitrerSiRetenue = ouvert && !reliquat && !final && permis(utilisateur, 'arbitrerInitiatives') && roleSurObjet(i, utilisateur)
   const arbitrer = arbitrerSiRetenue && retenue
-  const p1Classee = l.priorite === 'p1' && l.rang !== null
+  const p1Classee = priorite === 'p1' && rang !== null
+  // Étaler et réduire : arbitrage de l'architecte et du décideur, reliquat compris (A6-7) ; étaler exige un trimestre nominal dans l'exercice (plafond non nul).
+  const geste = (action: Action): boolean => ouvert && !final && retenue && m.dansLaCampagne && permis(utilisateur, action)
+  return {
+    priorite: arbitrer && !p1Classee, prioriteSiRetenue: arbitrerSiRetenue && !p1Classee, planification: arbitrer,
+    statut: ouvert && !reliquat && !final && permis(utilisateur, 'definirStatutBudget'),
+    etalement: geste('definirEtalement') && m.plafondBuildExercice > 0.5, reduction: geste('acterReduction'),
+  }
+}
+
+const ligneGrille = (
+  l: LigneCampagne, cumul: number | null, i: Initiative, charge: CampagneChargee, utilisateur: Utilisateur, ouvert: boolean, modifiees: ReadonlySet<string>,
+): LigneGrille => {
+  const m = l.montants
+  const nonTenues = dependancesCampagneNonTenues(l, charge.cibles)
   const datee = estDatee(m)
   const reduction = reductionAffichee(m)
   return {
-    initiative: l.initiative, titre: l.titre, portefeuille: l.portefeuille, empreinte: empreinteObjet(i), reliquat, retenue,
+    initiative: l.initiative, titre: l.titre, portefeuille: l.portefeuille, empreinte: empreinteObjet(i), reliquat: m.reliquatEngage, retenue: m.statutBudget !== 'non_retenue',
     priorite: l.priorite, rang: l.rang, statutBudget: m.statutBudget ?? 'entrant_roadmap', datee,
     demarrage: i.demarrage, souhaite: datee ? null : m.debutEffectif, dureeReference: m.dureeReference, dureeEffective: m.dureeEffective, etalee: m.etalee,
-    buildExercice: r(m.buildExercice), buildNominal: r(m.buildNominalExercice), runExercice: r(m.runExercice), totalExercice: r(m.totalExercice), cumul: arrondi(cumul),
+    buildExercice: r(m.buildExercice), buildNominal: r(m.buildNominalExercice), plafondBuild: r(m.plafondBuildExercice), runExercice: r(m.runExercice), totalExercice: r(m.totalExercice), cumul: arrondi(cumul),
     coutTotalDemande: r(m.coutTotalDemande), coutTotalAlloue: r(m.coutTotalAlloue), reduction: reduction === null ? null : { montant: r(reduction.montant), pct: reduction.pct },
     partAnterieure: r(m.partAnterieure), report: r(m.report), dependancesNonTenues: nonTenues, alertes: alertesDeLigne(l, nonTenues), modifieeDepuisSnapshot: modifiees.has(l.initiative),
-    modifiable: {
-      priorite: arbitrer && !p1Classee, prioriteSiRetenue: arbitrerSiRetenue && !p1Classee, planification: arbitrer,
-      statut: ouvert && !reliquat && !final && permis(utilisateur, 'definirStatutBudget'),
-    },
+    annotation: i.annotationArbitrage, modifiable: gestesDeLigne(m, l.priorite, l.rang, i, utilisateur, ouvert),
   }
 }
 

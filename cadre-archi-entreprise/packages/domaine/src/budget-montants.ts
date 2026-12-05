@@ -92,6 +92,8 @@ export const MontantsInitiative = z.strictObject({
   partAnterieure: z.number(),
   buildExercice: z.number(),
   buildNominalExercice: z.number(),
+  /** RG-ETA-02 : plus grand build saisissable sur l'exercice (étaler). */
+  plafondBuildExercice: z.number(),
   report: z.number(),
   runExercice: z.number(),
   totalExercice: z.number(),
@@ -240,9 +242,11 @@ type LignePhasage = { readonly trimestre: Trimestre; readonly build: number }
 const trier = (m: ReadonlyMap<number, number>): LignePhasage[] => [...m.entries()].sort((a, b) => a[0] - b[0]).map(([q, build]) => ({ trimestre: trimestreDe(q), build }))
 
 /**
- * RG-BUD-08 : phasage **linéaire** (`total / duree` sur `duree` trimestres depuis `debut`). Avec un build plafonné sur l'exercice
- * (étalement, F06) : trimestres antérieurs inchangés ; les trimestres du phasage nominal qui tombent dans l'exercice reçoivent
- * `build / n` chacun ; le reste s'écoule après l'exercice au même rythme, jusqu'à épuisement. Le build est borné à `total − antérieur`.
+ * RG-BUD-08 et RG-RED-06 : phasage **linéaire** (`total / duree` sur `duree` trimestres depuis `debut`). Les trimestres **antérieurs** à l'exercice
+ * portent chacun `demande / duree` (le rythme de la demande : une réduction ne réécrit pas le passé, V6-5), plafonné pour que l'antérieur ne dépasse
+ * pas `total` ; le reste (`total − antérieur`) se répartit sur les trimestres nominaux restants. `demande` vaut `total` sans réduction : le résultat est
+ * alors celui de F02. Avec un build plafonné sur l'exercice (étalement, F06) : trimestres antérieurs inchangés ; les trimestres nominaux qui tombent
+ * dans l'exercice reçoivent `build / n` chacun ; le reste s'écoule après l'exercice au même rythme, jusqu'à épuisement. Le build est borné à `total − antérieur`.
  */
 export const phasage = (
   total: number,
@@ -250,19 +254,25 @@ export const phasage = (
   duree: number,
   etalementBuild: number | null,
   trimestresExercice: readonly [Trimestre, Trimestre, Trimestre, Trimestre],
+  demande: number = total,
 ): LignePhasage[] => {
   const d0 = indexDe(debut)
   const e0 = indexDe(trimestresExercice[0])
   const e3 = e0 + 3
+  const d = Math.max(1, duree)
+  const trimestres = Array.from({ length: d }, (_, k) => d0 + k)
+  const anterieurs = trimestres.filter((q) => q < e0)
+  const restants = trimestres.filter((q) => q >= e0)
+  const anterieur = Math.min(total, (anterieurs.length * demande) / d)
   const nominal = new Map<number, number>()
-  for (let q = d0; q < d0 + Math.max(1, duree); q++) nominal.set(q, total / Math.max(1, duree))
+  for (const q of anterieurs) nominal.set(q, anterieur / anterieurs.length)
+  for (const q of restants) nominal.set(q, (total - anterieur) / restants.length)
   if (etalementBuild === null) return trier(nominal)
-  const dansExercice = [...nominal.keys()].filter((q) => q >= e0 && q <= e3)
+  const dansExercice = restants.filter((q) => q <= e3)
   if (dansExercice.length === 0) return trier(nominal)
-  const anterieur = somme([...nominal.entries()].filter(([q]) => q < e0).map(([, v]) => v))
   const build = Math.max(0, Math.min(etalementBuild, total - anterieur))
   const rythme = build / dansExercice.length
-  const sortie = new Map<number, number>([...nominal.entries()].filter(([q]) => q < e0))
+  const sortie = new Map<number, number>(anterieurs.map((q) => [q, anterieur / anterieurs.length]))
   for (const q of dansExercice) sortie.set(q, rythme)
   let reste = total - anterieur - build
   let q = e3 + 1
@@ -287,13 +297,35 @@ export const partsExercice = (
   return { partAnterieure, buildExercice, report: Math.max(0, total - partAnterieure - buildExercice) }
 }
 
-/** RG-BUD-10 : build de l'exercice sans étalement. */
+/** RG-BUD-10 et RG-ETA-01 : build de l'exercice sans étalement (`demande` : le coût demandé, qui fixe le rythme de l'antérieur, RG-RED-06). */
 export const buildNominalExercice = (
   total: number,
   debut: Trimestre,
   duree: number,
   trimestresExercice: readonly [Trimestre, Trimestre, Trimestre, Trimestre],
-): number => partsExercice(phasage(total, debut, duree, null, trimestresExercice), trimestresExercice, total).buildExercice
+  demande: number = total,
+): number => partsExercice(phasage(total, debut, duree, null, trimestresExercice, demande), trimestresExercice, total).buildExercice
+
+/** RG-ETA-03 : nombre de trimestres du phasage nominal qui tombent dans l'exercice (`n`) ; zéro : rien à étaler sur cet exercice. */
+export const trimestresNominauxDansExercice = (
+  debut: Trimestre | null,
+  duree: number,
+  trimestresExercice: readonly [Trimestre, Trimestre, Trimestre, Trimestre],
+): number => {
+  if (debut === null) return 0
+  const d0 = indexDe(debut)
+  const e0 = indexDe(trimestresExercice[0])
+  const debutRang = Math.max(d0, e0)
+  const finRang = Math.min(d0 + Math.max(1, duree) - 1, e0 + 3)
+  return Math.max(0, finRang - debutRang + 1)
+}
+
+/**
+ * RG-ETA-02 : plafond du build de l'exercice = le plus petit du build nominal **au coût demandé** et de `alloué − part antérieure` (V6-4).
+ * Sans réduction, c'est le nominal ; après une réduction imputée sur le report, le build conservé reste saisissable.
+ */
+export const plafondBuildExercice = (buildNominalDemande: number, alloue: number, partAnterieure: number): number =>
+  Math.max(0, Math.min(buildNominalDemande, alloue - partAnterieure))
 
 /** Étalée si le build de l'exercice s'écarte du nominal de plus de 0,5 €. */
 export const estEtalee = (buildExercice: number, buildNominal: number): boolean => Math.abs(buildExercice - buildNominal) > 0.5
@@ -451,9 +483,10 @@ export const montantsInitiative = (i: InitiativeMontants, ctx: ContexteMontants)
   const duree = dureeReference(i)
   const etalement = i.etalement !== null && i.etalement.exercice === ctx.exercice ? i.etalement.build : null
   const calculable = chiffree && debut !== null
-  const ph = calculable ? phasage(alloue, debut, duree, etalement, ctx.trimestres) : []
+  const ph = calculable ? phasage(alloue, debut, duree, etalement, ctx.trimestres, demande) : []
   const parts = partsExercice(ph, ctx.trimestres, calculable ? alloue : 0)
-  const nominal = calculable ? buildNominalExercice(alloue, debut, duree, ctx.trimestres) : 0
+  const nominal = calculable ? buildNominalExercice(alloue, debut, duree, ctx.trimestres, demande) : 0
+  const plafond = calculable ? plafondBuildExercice(buildNominalExercice(demande, debut, duree, ctx.trimestres), alloue, parts.partAnterieure) : 0
   const dureeEff = calculable ? dureeEffective(ph, debut, duree) : duree
   const fin = calculable ? finEffectiveBuild(debut, dureeEff) : null
   const debutDuRun = calculable ? debutRun(i.run, debut, fin) : null
@@ -510,6 +543,7 @@ export const montantsInitiative = (i: InitiativeMontants, ctx: ContexteMontants)
     partAnterieure: parts.partAnterieure,
     buildExercice: parts.buildExercice,
     buildNominalExercice: nominal,
+    plafondBuildExercice: plafond,
     report: parts.report,
     runExercice: run,
     totalExercice: totalExercice(parts.buildExercice, run),

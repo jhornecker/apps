@@ -9,6 +9,7 @@
     "demarrage": "démarrage",
     "dureeTrimestres": "durée (trimestres)",
     "etalement": "build étalé",
+    "annotationArbitrage": "annotation d'arbitrage",
     "transversesPct": "% transverse",
     "statut": "statut",
     "enveloppe": "enveloppe",
@@ -33,12 +34,18 @@
     "definirSousEnveloppes": "sous-enveloppes",
     "definirRunInitiative": "run",
     "definirDemarrage": "démarrage",
+    "definirEtalement": "étalement du build",
+    "acterReduction": "réduction du coût total",
+    "definirAnnotationArbitrage": "annotation d'arbitrage",
     "definirStatutBudget": "statut budget",
     "definirTransversesInitiative": "% transverses",
     "definirPriorite": "priorité",
     "arbitrerInitiatives": "arbitrage de la grille",
+    "retenirInitiative": "retour dans la campagne",
     "restaurerVersion": "restauration d'une version",
-    "restaurerSnapshot": "restauration d'un snapshot"
+    "restaurerSnapshot": "restauration d'un snapshot",
+    "prendreSnapshot": "prise d'un snapshot",
+    "acterSnapshot": "acte d'un snapshot"
   },
   "source": {
     "avec_motif": "« {motif} » · {source}",

@@ -3,18 +3,17 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import GrilleActions from '~/components/budget/GrilleActions.vue'
 import GrilleCellules from '~/components/budget/GrilleCellules.vue'
+import GrilleCellulesIdentite from '~/components/budget/GrilleCellulesIdentite.vue'
 import GrilleEntetePortefeuille from '~/components/budget/GrilleEntetePortefeuille.vue'
 import GrilleOutils from '~/components/budget/GrilleOutils.vue'
 import PastilleValeur from '~/components/budget/PastilleValeur.vue'
-import IdLink from '~/components/socle/IdLink.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
-import Pill from '~/components/socle/Pill.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useSelectionGrille } from '~/composables/useSelectionGrille'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { COULEURS_PRIORITE, useGrilleGestes } from '~/composables/useGrilleGestes'
 import { classesLigne, COLONNES_GRILLE, colonnesDuGroupe, GROUPES_GRILLE, lignesTableau, type BlocGrilleApi, type ColonneTri, type EnteteGrilleApi, type CriteresGrilleApi, type GrilleApi, type LigneGrilleApi, type LigneTableau } from '~/utils/grille'
-import { teintePortefeuille } from '~/utils/roadmap'
+import type { OngletFiche } from '~/utils/fiche-arbitrage'
 
 /**
  * Grille d'arbitrage (F05) : une ligne par initiative de la campagne ; le cumul et la ligne de flottaison arrivent du serveur. Ce composant
@@ -22,10 +21,10 @@ import { teintePortefeuille } from '~/utils/roadmap'
  * par `arbitrerInitiatives` (`GrilleActions`). Lecture / Édition n'est qu'un masque ; `modifiable` est annoncé par le serveur.
  */
 const props = defineProps<{ grille: GrilleApi; libelle: (code: string) => string }>()
-const emit = defineEmits<{ criteres: [criteres: CriteresGrilleApi]; modifie: [] }>()
+const emit = defineEmits<{ criteres: [criteres: CriteresGrilleApi]; modifie: []; ouvrir: [id: string, onglet: OngletFiche] }>()
 const { t } = useI18n()
 const { formaterK } = useFormatBudget()
-const { edition, erreur, valeurPriorite, optionsPriorite, libelleOption, editablePriorite, editablePlanification, choisirPriorite, choisirDemarrage, choisirDuree, libelleTrimestre, videDemarrage } = useGrilleGestes(() => emit('modifie'))
+const { edition, erreur, refusBuild, valeurPriorite, optionsPriorite, libelleOption, editablePriorite, editablePlanification, choisirPriorite, choisirDemarrage, choisirDuree, choisirBuild, libelleTrimestre, videDemarrage } = useGrilleGestes(() => emit('modifie'), undefined, () => props.grille.exercice)
 
 const lignes = computed(() => lignesTableau(props.grille.blocs, props.grille.criteres.affichage))
 const { selection, toutesCochees, ordonnables, cocher, cocherTout, vider } = useSelectionGrille(computed(() => props.grille.blocs))
@@ -43,7 +42,6 @@ const bloc = (l: Readonly<Record<string, unknown>>): BlocGrilleApi => l['bloc'] 
 const enteteDe = (l: Readonly<Record<string, unknown>>): EnteteGrilleApi => bloc(l).entete as EnteteGrilleApi
 const cochable = (l: LigneGrilleApi): boolean => edition.value && !l.reliquat && (l.modifiable.priorite || l.modifiable.planification)
 const aller = (ids: readonly string[]): void => { (document.getElementById(`ligne-${ids[0] ?? ''}`) as { scrollIntoView?: () => void } | null)?.scrollIntoView?.() }
-const portefeuilleClasse = (code: string): string => `teinte-${String(teintePortefeuille(props.grille.options.portefeuilles, code))}`
 const texteFlottaison = (b: BlocGrilleApi): string =>
   t(`budget.grille.flottaison.${b.reference.nature}`, { cumul: formaterK(b.flottaison?.cumul ?? 0), reference: formaterK(b.reference.montant ?? 0) }) + (b.flottaison?.provisoire === true ? ` ${t('budget.grille.flottaison.provisoire')}` : '')
 </script>
@@ -76,7 +74,7 @@ const texteFlottaison = (b: BlocGrilleApi): string =>
         {{ t('budget.grille.tri_retour') }}
       </button>
     </p>
-    <MessageErreur :message="erreur" />
+    <MessageErreur :message="refusBuild === null ? erreur : ''" />
     <div class="defilement">
       <Tableau
         :colonnes="colonnes"
@@ -121,25 +119,18 @@ const texteFlottaison = (b: BlocGrilleApi): string =>
             @change="cocher(ligne(l).initiative, ($event.target as HTMLInputElement).checked)"
           >
         </template>
-        <template #cell-initiative="{ ligne: l }">
-          <span
-            :id="`ligne-${ligne(l).initiative}`"
-          ><IdLink :id="ligne(l).initiative" /></span>
-        </template>
-        <template #cell-titre="{ ligne: l }">
-          {{ ligne(l).titre }}
-          <Pill
-            v-if="ligne(l).reliquat"
-            :libelle="t('budget.grille.reliquat')"
-            couleur="brouillon"
+        <template
+          v-for="c in (['initiative', 'titre', 'portefeuille'] as const)"
+          #[`cell-${c}`]="{ ligne: l }"
+          :key="c"
+        >
+          <GrilleCellulesIdentite
+            :colonne="c"
+            :ligne="ligne(l)"
+            :portefeuilles="grille.options.portefeuilles"
+            :libelle="libelle"
+            @ouvrir="(id, onglet) => emit('ouvrir', id, onglet)"
           />
-        </template>
-        <template #cell-portefeuille="{ ligne: l }">
-          <span
-            v-if="ligne(l).portefeuille !== null"
-            class="portefeuille"
-            :class="portefeuilleClasse(ligne(l).portefeuille ?? '')"
-          >{{ libelle(ligne(l).portefeuille ?? '') }}</span>
         </template>
         <template #cell-priorite="{ ligne: l }">
           <PastilleValeur
@@ -179,7 +170,7 @@ const texteFlottaison = (b: BlocGrilleApi): string =>
             @choisi="(v) => choisirDuree(ligne(l), v)"
           />
           <small
-            v-if="ligne(l).etalee"
+            v-if="ligne(l).etalee && ligne(l).report > 0"
             class="discret"
           >{{ t('budget.grille.etalee', { de: ligne(l).dureeReference, a: ligne(l).dureeEffective }) }}</small>
         </template>
@@ -187,6 +178,9 @@ const texteFlottaison = (b: BlocGrilleApi): string =>
           <GrilleCellules
             colonne="build"
             :ligne="ligne(l)"
+            :modifiable="edition && ligne(l).modifiable.etalement"
+            :refus="refusBuild?.initiative === ligne(l).initiative ? refusBuild.message : ''"
+            @build="(v) => choisirBuild(ligne(l), v)"
           />
         </template>
         <template #cell-total="{ ligne: l }">
@@ -205,6 +199,8 @@ const texteFlottaison = (b: BlocGrilleApi): string =>
           <GrilleCellules
             colonne="coutTotal"
             :ligne="ligne(l)"
+            :modifiable="edition && ligne(l).modifiable.reduction"
+            @reduire="emit('ouvrir', ligne(l).initiative, 'reduire')"
           />
         </template>
         <template #cell-report="{ ligne: l }">
@@ -237,9 +233,6 @@ const texteFlottaison = (b: BlocGrilleApi): string =>
 /* Plus large que la page : la grille défile ici, la page non. */ .defilement { overflow-x: auto; max-width: 100%; }
 .note-tri { margin: 0; color: var(--texte-secondaire); font-size: 0.9rem; } .discret { color: var(--texte-secondaire); display: block; font-size: 0.78rem; }
 .lien { font: inherit; border: 0; background: none; color: var(--couleur-accent); text-decoration: underline; cursor: pointer; padding: 0; }
-.portefeuille { display: inline-block; padding: 0 0.5rem; border-radius: 999px; font-size: 0.8rem; border: 2px solid var(--portefeuille-0); }
-.teinte-1 { border-color: var(--portefeuille-1); } .teinte-2 { border-color: var(--portefeuille-2); } .teinte-3 { border-color: var(--portefeuille-3); }
-.teinte-4 { border-color: var(--portefeuille-4); } .teinte-5 { border-color: var(--portefeuille-5); } .teinte-6 { border-color: var(--portefeuille-6); }
 .texte-flottaison { color: var(--grille-flottaison); font-weight: 700; } :deep(.ligne.flottaison > *) { background: none; border-top: 2px dashed var(--grille-flottaison); }
 :deep(.ligne.entete-portefeuille > *) { background: var(--tableau-entete); border-top: 2px solid var(--bordure-forte); }
 :deep(.ligne.reliquat > *) { background: var(--grille-reliquat); }

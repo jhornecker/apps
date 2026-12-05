@@ -83,6 +83,10 @@ export type StatutBudget = z.infer<typeof StatutBudget>
 export const EtalementExercice = z.strictObject({ exercice: ExerciceId, build: MontantEuros })
 export type EtalementExercice = z.infer<typeof EtalementExercice>
 
+/** Annotation d'arbitrage (UX-E04-F07) : une note courte, texte brut, une seule valeur courante (historisée). */
+export const AnnotationArbitrage = z.string().trim().min(1).max(500)
+export type AnnotationArbitrage = z.infer<typeof AnnotationArbitrage>
+
 /** Champs budget de l'initiative : tous facultatifs, omis du fichier tant qu'ils sont vides (aucune migration). */
 export const champsBudgetInitiative = {
   /** Vide : non chiffrée. Sans découpage, une seule sous-enveloppe capex interne, libellé nul. */
@@ -97,10 +101,12 @@ export const champsBudgetInitiative = {
   statutBudget: StatutBudget.nullable().default(null),
   /** Surcharge du % des fonctions transverses (code → %) ; `{}` : % de l'exercice. */
   transversesPct: z.record(CodeParametre, Pourcentage).default({}),
+  /** Note libre posée à l'arbitrage (F07), 500 caractères au plus ; nulle par défaut. */
+  annotationArbitrage: AnnotationArbitrage.nullable().default(null),
 } as const
 
 /** Clés budget de l'initiative, retirées des lectures quand l'extension est inactive et omises des fichiers tant que vides. */
-export const CLES_BUDGET_INITIATIVE = ['sousEnveloppes', 'coutTotalAlloue', 'run', 'demarrage', 'etalement', 'statutBudget', 'transversesPct'] as const
+export const CLES_BUDGET_INITIATIVE = ['sousEnveloppes', 'coutTotalAlloue', 'run', 'demarrage', 'etalement', 'statutBudget', 'transversesPct', 'annotationArbitrage'] as const
 /** Les clés budget par type d'objet qui les porte. */
 /** Clé budget de la décision (UX-E04-F04) : le différentiel d'un snapshot acté. */
 export const CLES_BUDGET_DECISION = ['arbitrageBudgetaire'] as const

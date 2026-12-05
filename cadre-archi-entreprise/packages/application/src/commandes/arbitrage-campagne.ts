@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { exigerBudget } from '../extensions.ts'
 import { lireExerciceIndex } from '../requetes/budget-initiative.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import { appliquerDemarrage } from './budget-initiative.ts'
+import { appliquerDemarrage, etalementApresChangement } from './budget-initiative.ts'
 import { charger, ecrireObjet, enEcriture, noteAction, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { contenuStable } from './empreinte.ts'
 import { roleSurObjet } from './modifier-objet.ts'
@@ -77,7 +77,7 @@ export const arbitrerInitiatives =
           }
           modifiee = p.valeur
         }
-        if (demarrage !== undefined) modifiee = appliquerDemarrage(modifiee, demarrage)
+        if (demarrage !== undefined) modifiee = await etalementApresChangement(deps, modifiee, appliquerDemarrage(modifiee, demarrage))
         const prepare = await preparer(deps, modifiee, utilisateur.id)
         if (!prepare.ok) {
           refusees.push({ initiative: id, code: prepare.erreur.code })

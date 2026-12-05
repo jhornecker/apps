@@ -131,19 +131,22 @@ describe('API Budget : extension inactive, aucune trace', () => {
       ['definirSousEnveloppes', { id: 'INI-001', sousEnveloppes: [] }], ['definirRunInitiative', { id: 'INI-001', run: null }],
       ['definirDemarrage', { id: 'INI-001', demarrage: null }], ['definirStatutBudget', { id: 'INI-001', statut: null }], ['definirTransversesInitiative', { id: 'INI-001', transversesPct: {} }],
       ['arbitrerInitiatives', { exercice: 'EXE-2027', initiatives: ['INI-001'], priorite: 'p1' }],
+      ['definirEtalement', { id: 'INI-001', exercice: 'EXE-2027', build: 1 }], ['acterReduction', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 1, motif: 'Motif' }],
+      ['definirAnnotationArbitrage', { id: 'INI-001', annotation: 'x' }], ['retenirInitiative', { id: 'INI-001', exercice: 'EXE-2027' }],
     ] as const) {
       const r = await h.post(usecase, corps)
       expect(r.statusCode, usecase).toBe(422)
       expect(r.json().erreur.code, usecase).toBe('extension_inactive')
     }
     for (const url of ['/budget/exercices', '/budget/exercices/EXE-2027', '/budget/exercices/EXE-2027/montants', '/budget/initiatives/INI-001/montants?exercice=EXE-2027',
-      '/budget/exercices/EXE-2027/bandeau', '/budget/exercices/EXE-2027/grille']) {
+      '/budget/exercices/EXE-2027/bandeau', '/budget/exercices/EXE-2027/grille', '/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&coutTotal=1',
+      '/budget/initiatives/INI-001/fiche-arbitrage?exercice=EXE-2027']) {
       const r = await h.get(url)
       expect(r.json().erreur.code, url).toBe('extension_inactive')
     }
     await h.post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital' })
     const fiche = JSON.stringify((await h.get('/objets/INI-001')).json())
-    expect(fiche).not.toMatch(/sousEnveloppes|statutBudget|transversesPct|coutTotalAlloue/)
+    expect(fiche).not.toMatch(/sousEnveloppes|statutBudget|transversesPct|coutTotalAlloue|annotationArbitrage/)
     expect((await h.get('/objets?type=exercice')).json()).toEqual([])
   })
 })
@@ -196,5 +199,92 @@ describe('API Budget : cadre commun (F08) et grille d\'arbitrage (F05)', () => {
     for (const corps of [{ exercice: 'EXE-2027', initiatives: [], priorite: 'p1' }, { exercice: 'EXE-2027', initiatives: ['INI-001'] }, { exercice: 'EXE-2027', initiatives: ['INI-001'], priorite: 'p1', extra: 1 }]) {
       expect((await h.post('arbitrerInitiatives', corps)).statusCode, JSON.stringify(corps)).toBe(400)
     }
+  })
+})
+
+describe('API Budget : étaler, réduire et fiche d\'arbitrage (F06, F07)', () => {
+  const preparer = async () => {
+    const h = await demarrer(['architecture', 'budget'])
+    await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })
+    await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 900_000, tj: 700 })
+    await h.post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital' }, 'porteur')
+    await h.post('definirSousEnveloppes', { id: 'INI-001', sousEnveloppes: [{ montant: 480_000, nature: 'capex', source: 'interne' }] }, 'porteur')
+    await h.post('definirStatutBudget', { id: 'INI-001', statut: 'qualifiee' }, 'decideur')
+    await h.post('definirDemarrage', { id: 'INI-001', demarrage: '2027-T1', dureeTrimestres: 4 }, 'porteur')
+    return h
+  }
+
+  it('definirEtalement : 200 et report ; 400 au-dessus du plafond ; 403 porteur et lecteur ; 400 entrée invalide ; 409 empreinte périmée', async () => {
+    const h = await preparer()
+    const r = await h.post('definirEtalement', { id: 'INI-001', exercice: 'EXE-2027', build: 360_000 })
+    expect(r.statusCode).toBe(200)
+    expect(r.json().etalement).toEqual({ exercice: 'EXE-2027', build: 360_000 })
+    const fiche = (await h.get('/budget/initiatives/INI-001/fiche-arbitrage?exercice=EXE-2027')).json()
+    expect(fiche.arbitrage).toMatchObject({ etalee: true, report: 120_000, dureeEffective: 6, plafondBuildExercice: 480_000 })
+    const refus = await h.post('definirEtalement', { id: 'INI-001', exercice: 'EXE-2027', build: 900_000 })
+    expect(refus.statusCode).toBe(400)
+    expect(refus.json().erreur).toMatchObject({ code: 'validation', chemin: 'build', detail: 'build_superieur_au_plafond' })
+    for (const qui of ['porteur', 'lecteur']) expect((await h.post('definirEtalement', { id: 'INI-001', exercice: 'EXE-2027', build: 100_000 }, qui)).statusCode).toBe(403)
+    expect((await h.post('definirEtalement', { id: 'INI-001', exercice: 'EXE-2027', build: 1, extra: 1 })).statusCode).toBe(400)
+    expect((await h.post('definirEtalement', { id: 'INI-001', exercice: 'EXE-2027', empreinte: 'perimee', build: 1000 })).statusCode).toBe(409)
+    expect((await h.post('definirEtalement', { id: 'INI-001', exercice: 'EXE-2027', build: null })).json().etalement).toBeNull()
+  })
+
+  it('chiffrage et annotation avec l’exercice de la saisie : 200 sur un exercice ouvert, 404 sur un exercice inconnu, 400 sur un ID mal formé', async () => {
+    const h = await preparer()
+    expect((await h.post('definirSousEnveloppes', { id: 'INI-001', exercice: 'EXE-2027', sousEnveloppes: [{ montant: 400_000, nature: 'capex', source: 'interne' }] }, 'porteur')).statusCode).toBe(200)
+    expect((await h.post('definirRunInitiative', { id: 'INI-001', exercice: 'EXE-2027', run: null }, 'porteur')).statusCode).toBe(200)
+    expect((await h.post('definirTransversesInitiative', { id: 'INI-001', exercice: 'EXE-2027', transversesPct: {} }, 'porteur')).statusCode).toBe(200)
+    expect((await h.post('definirAnnotationArbitrage', { id: 'INI-001', exercice: 'EXE-2027', annotation: 'Note' })).statusCode).toBe(200)
+    expect((await h.post('definirAnnotationArbitrage', { id: 'INI-001', exercice: 'EXE-2099', annotation: 'Note' })).statusCode).toBe(404)
+    expect((await h.post('definirSousEnveloppes', { id: 'INI-001', exercice: 'x', sousEnveloppes: [] }, 'porteur')).statusCode).toBe(400)
+  })
+
+  it('retenirInitiative : 200 avec statut et priorité en une écriture ; 409 si déjà retenue ; 403 porteur et lecteur ; 400 priorité inconnue', async () => {
+    const h = await preparer()
+    expect((await h.post('retenirInitiative', { id: 'INI-001', exercice: 'EXE-2027' })).statusCode).toBe(409)
+    expect((await h.post('definirStatutBudget', { id: 'INI-001', statut: 'non_retenue' })).statusCode).toBe(200)
+    for (const qui of ['porteur', 'lecteur']) expect((await h.post('retenirInitiative', { id: 'INI-001', exercice: 'EXE-2027' }, qui)).statusCode).toBe(403)
+    expect((await h.post('retenirInitiative', { id: 'INI-001', exercice: 'EXE-2027', priorite: 'p9' })).statusCode).toBe(400)
+    const r = await h.post('retenirInitiative', { id: 'INI-001', exercice: 'EXE-2027', priorite: 'p1' })
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({ statutBudget: 'entrant_roadmap', priorite: 'p1' })
+  })
+
+  it('acterReduction : 200, motif dans l’historique ; 400 hausse et motif ; 403 porteur', async () => {
+    const h = await preparer()
+    const r = await h.post('acterReduction', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 400_000, motif: 'Périmètre réduit' }, 'decideur')
+    expect(r.statusCode).toBe(200)
+    expect(r.json().coutTotalAlloue).toBe(400_000)
+    expect((await h.post('acterReduction', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 500_000, motif: 'Hausse' })).json().erreur.detail).toBe('hausse_interdite')
+    expect((await h.post('acterReduction', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 300_000, motif: '' })).json().erreur).toMatchObject({ chemin: 'motif', detail: 'motif_requis' })
+    expect((await h.post('acterReduction', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 300_000, motif: 'Porteur' }, 'porteur')).statusCode).toBe(403)
+    const g = (await h.get('/budget/exercices/EXE-2027/grille')).json()
+    expect(g.blocs[0].lignes[0]).toMatchObject({ coutTotalAlloue: 400_000, coutTotalDemande: 480_000, reduction: { montant: 80_000, pct: 17 } })
+  })
+
+  it('aperçu : chaîne de requête convertie, refus rendu, 400 valeur invalide, tout rôle', async () => {
+    const h = await preparer()
+    const r = await h.get('/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&build=360000', 'lecteur')
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({ refus: null, avant: { report: 0 }, apres: { report: 120_000, dureeEffective: 6 } })
+    expect((await h.get('/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&coutTotal=900000')).json().refus).toBe('hausse_interdite')
+    expect((await h.get('/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&coutTotal=300000&duree=6')).json().apres.dureeReference).toBe(6)
+    expect((await h.get('/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&build=null')).json().refus).toBeNull()
+    for (const q of ['build=abc', 'coutTotal=', 'duree=99', 'demarrage=x']) expect((await h.get(`/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&${q}`)).statusCode, q).toBe(400)
+    expect((await h.get('/budget/initiatives/INI-099/apercu-arbitrage?exercice=EXE-2027')).statusCode).toBe(404)
+  })
+
+  it('fiche : droits par rôle, annotation écrite par le porteur ; 404 et 400', async () => {
+    const h = await preparer()
+    expect((await h.post('definirAnnotationArbitrage', { id: 'INI-001', annotation: 'À revoir' }, 'porteur')).statusCode).toBe(200)
+    expect((await h.post('definirAnnotationArbitrage', { id: 'INI-001', annotation: 'Lecteur' }, 'lecteur')).statusCode).toBe(403)
+    const arch = (await h.get('/budget/initiatives/INI-001/fiche-arbitrage?exercice=EXE-2027')).json()
+    expect(arch).toMatchObject({ initiative: 'INI-001', arbitrage: { annotation: 'À revoir' }, droits: { etalement: true, reduction: true, annotation: true } })
+    expect(arch.budget.montants.plafondBuildExercice).toBe(480_000)
+    const lecteur = (await h.get('/budget/initiatives/INI-001/fiche-arbitrage?exercice=EXE-2027', 'lecteur')).json()
+    expect(Object.values(lecteur.droits).every((d) => d === false)).toBe(true)
+    expect((await h.get('/budget/initiatives/INI-099/fiche-arbitrage?exercice=EXE-2027')).statusCode).toBe(404)
+    expect((await h.get('/budget/initiatives/INI-001/fiche-arbitrage')).statusCode).toBe(400)
   })
 })

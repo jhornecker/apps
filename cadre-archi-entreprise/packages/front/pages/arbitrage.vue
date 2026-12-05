@@ -5,6 +5,7 @@ import BandeauCampagne from '~/components/budget/BandeauCampagne.vue'
 import BarreCampagne from '~/components/budget/BarreCampagne.vue'
 import BarreVue from '~/components/budget/BarreVue.vue'
 import BoutonOuvrirExercice from '~/components/budget/BoutonOuvrirExercice.vue'
+import FicheArbitrage from '~/components/budget/fiche/FicheArbitrage.vue'
 import GrilleArbitrage from '~/components/budget/GrilleArbitrage.vue'
 import SelecteurExercice from '~/components/budget/SelecteurExercice.vue'
 import Chargement from '~/components/socle/Chargement.vue'
@@ -14,7 +15,9 @@ import FormulaireCommande from '~/components/socle/FormulaireCommande.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { useBandeauCampagne } from '~/composables/useBandeauCampagne'
+import { useFicheArbitrage } from '~/composables/useFicheArbitrage'
 import { actionPrendreSnapshot, type ListeExercicesApi, type ResumeExerciceApi } from '~/utils/budget'
+import type { OngletFiche } from '~/utils/fiche-arbitrage'
 import { VUE_PAR_DEFAUT, vueLivree, type CleVue } from '~/utils/campagne'
 import { CRITERES_PAR_DEFAUT, chaineDeCriteres, criteresDeRequete, requeteDeCriteres, type CriteresGrilleApi, type GrilleApi } from '~/utils/grille'
 
@@ -37,6 +40,9 @@ const courant = ref(typeof requete()['exercice'] === 'string' ? String(requete()
 const vue = ref<CleVue>(vueLivree(requete()['vue']))
 const criteres = ref<CriteresGrilleApi>(criteresDeRequete(requete()))
 const grille = ref<GrilleApi | undefined>(undefined)
+/** Fiche d'arbitrage commune (F07) : une seule instance, ouverte depuis la vue courante, état dans l'URL (`?fiche=&onglet=`). */
+const fiche = useFicheArbitrage()
+fiche.depuisRequete(requete())
 /** La relecture de la grille seule a échoué : l'erreur se montre dans la zone de la grille, le cadre reste. */
 const erreurGrille = ref(false)
 let requeteGrille = 0
@@ -47,9 +53,12 @@ const resume = computed(() => exercices.value.find((x) => x.id === courant.value
 const clos = computed(() => bandeau.value?.statut === 'clos')
 const nomParDefaut = computed(() => t('budget.snapshot.nom_defaut', { date: d(new Date(), 'jourMois') }))
 
-/** URL de la page : exercice, vue et critères qui s'écartent du défaut. */
-const synchroniserUrl = (): void => {
-  void navigateTo({ path: '/arbitrage', query: { ...(courant.value === '' ? {} : { exercice: courant.value }), vue: vue.value, ...requeteDeCriteres(criteres.value) } }, { replace: true })
+/**
+ * URL de la page : exercice, vue, critères qui s'écartent du défaut et fiche ouverte. Elle remplace l'entrée courante de l'historique, sauf à l'ouverture de la
+ * fiche (ou au changement d'initiative) : `remplacer = false` ajoute une entrée, pour que le retour arrière ferme la fiche (V7-6).
+ */
+const synchroniserUrl = (remplacer = true): void => {
+  void navigateTo({ path: '/arbitrage', query: { ...(courant.value === '' ? {} : { exercice: courant.value }), vue: vue.value, ...requeteDeCriteres(criteres.value), ...fiche.requete() } }, { replace: remplacer })
 }
 const chargerGrille = async (): Promise<void> => {
   if (courant.value === '' || vue.value !== VUE_PAR_DEFAUT) return
@@ -125,7 +134,21 @@ watch(() => route.query, () => {
     void chargerGrille()
   }
   vue.value = vueLivree(requete()['vue'])
+  fiche.depuisRequete(requete())
 })
+const ouvrirFiche = (id: string, onglet: OngletFiche): void => {
+  const autreInitiative = fiche.initiative.value !== id
+  fiche.ouvrir(id, onglet)
+  synchroniserUrl(!autreInitiative)
+}
+const fermerFiche = (): void => {
+  fiche.fermer()
+  synchroniserUrl()
+}
+const changerOnglet = (onglet: OngletFiche): void => {
+  if (fiche.initiative.value !== null) fiche.ouvrir(fiche.initiative.value, onglet)
+  synchroniserUrl()
+}
 const ouvert = async (resultat: unknown): Promise<void> => {
   const id = (resultat as { id?: unknown } | null)?.id
   if (typeof id === 'string') courant.value = id
@@ -247,6 +270,17 @@ const snapshotPris = async (): Promise<void> => {
         :grille="grille"
         :libelle="libelle"
         @criteres="changerCriteres"
+        @modifie="relire"
+        @ouvrir="ouvrirFiche"
+      />
+      <FicheArbitrage
+        v-if="fiche.initiative.value !== null && courant !== ''"
+        :id="fiche.initiative.value"
+        :exercice="courant"
+        :onglet="fiche.onglet.value"
+        :libelle="libelle"
+        @ferme="fermerFiche"
+        @onglet="changerOnglet"
         @modifie="relire"
       />
     </template>

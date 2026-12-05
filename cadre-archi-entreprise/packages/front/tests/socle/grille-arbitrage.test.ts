@@ -115,6 +115,20 @@ describe('GrilleArbitrage (F05)', () => {
     await flushPromises()
     expect(w.get('[role="tooltip"]').text()).toContain('INI-001')
   })
+  it('annotation : ✎ dans la colonne des alertes, le texte brut en infobulle ; rien sans annotation', async () => {
+    const g = grille()
+    const lignesG = el(g.blocs[0]).lignes
+    el(lignesG.find((l) => l.initiative === 'INI-001')).annotation = '<b>À revoir</b> avec le DSI'
+    const w = monter({ grille: g })
+    expect(w.findAll('[data-testid^="annotation-ligne-"]')).toHaveLength(1)
+    const icone = w.get('[data-testid="annotation-ligne-INI-001"]')
+    expect(icone.text()).toBe('✎')
+    await icone.element.parentElement?.dispatchEvent(new Event('mouseenter'))
+    await flushPromises()
+    const bulle = w.get('[role="tooltip"]')
+    expect(bulle.text()).toBe('<b>À revoir</b> avec le DSI')
+    expect(bulle.find('b').exists()).toBe(false)
+  })
   it('barre d\'alertes : le plafond de P1 se lit en infobulle, une alerte pose le filtre qui la montre', async () => {
     const w = monter()
     expect(net(w.get('[data-testid="alerte-p1"]').text())).toBe('⚠ 6 P1')
@@ -168,7 +182,7 @@ describe('GrilleArbitrage (F05)', () => {
     })
     it('une ligne que le serveur dit non modifiable n\'a ni case ni pastille modifiable (reliquat) ; une P1 classée garde la case', () => {
       const g = grille()
-      const l = el(g.blocs[0]).lignes.map((x) => x.initiative === 'INI-001' ? { ...x, rang: 1, modifiable: { priorite: false, prioriteSiRetenue: false, planification: true, statut: true } } : x)
+      const l = el(g.blocs[0]).lignes.map((x) => x.initiative === 'INI-001' ? { ...x, rang: 1, modifiable: { priorite: false, prioriteSiRetenue: false, planification: true, statut: true, etalement: true, reduction: true } } : x)
       const w = monter({ mode: 'edition', grille: { ...g, blocs: [{ ...el(g.blocs[0]), lignes: l }] } })
       const ligne = el(lignes(w)[1])
       expect(ligne.find('td:nth-child(6) button.declencheur').exists()).toBe(true)
@@ -177,7 +191,7 @@ describe('GrilleArbitrage (F05)', () => {
   })
 
   describe('cellule Priorité : droits (V5-14)', () => {
-    const droits = (priorite: boolean, planification: boolean, statut: boolean, prioriteSiRetenue = priorite || planification) => ({ priorite, prioriteSiRetenue, planification, statut })
+    const droits = (priorite: boolean, planification: boolean, statut: boolean, prioriteSiRetenue = priorite || planification) => ({ priorite, prioriteSiRetenue, planification, statut, etalement: true, reduction: true })
     const avec = (id: string, surcharge: Partial<GrilleApi['blocs'][number]['lignes'][number]>) => {
       const g = grille()
       return { ...g, blocs: [{ ...el(g.blocs[0]), lignes: el(g.blocs[0]).lignes.map((x) => x.initiative === id ? { ...x, ...surcharge } : x) }] }
@@ -206,16 +220,16 @@ describe('GrilleArbitrage (F05)', () => {
       expect(await options(w, 4)).toEqual(['Retenir (P2)'])
       await w.findAll('[role="menuitem"]').find((b) => net(b.text()) === 'Retenir (P2)')?.trigger('click')
       await flushPromises()
-      expect(api.ecrire.mock.calls.map((c) => c[0])).toEqual(['commandes/definirStatutBudget'])
-      expect(api.ecrire.mock.calls[0]?.[2]).toMatchObject({ id: 'INI-004', statut: 'entrant_roadmap' })
+      expect(api.ecrire.mock.calls.map((c) => c[0])).toEqual(['commandes/retenirInitiative'])
+      expect(api.ecrire.mock.calls[0]?.[2]).toEqual({ id: 'INI-004', empreinte: 'emp-INI-004', exercice: 'EXE-2027' })
     })
-    it('non retenue, architecte : P1/P2/P3 proposées, retour à retenue puis la priorité choisie est appliquée', async () => {
+    it('non retenue, architecte : P1/P2/P3 proposées, le retour à retenue et la priorité choisie partent en UNE commande', async () => {
       const w = monter({ mode: 'edition', grille: avec('INI-004', { priorite: 'p2', modifiable: droits(false, false, true, true) }) })
       expect(await options(w, 4)).toEqual(['P1', 'P2', 'P3'])
       await w.findAll('[role="menuitem"]').find((b) => net(b.text()) === 'P1')?.trigger('click')
       await flushPromises()
-      expect(api.ecrire.mock.calls.map((c) => c[0])).toEqual(['commandes/definirStatutBudget', 'commandes/definirPriorite'])
-      expect(api.ecrire.mock.calls[1]?.[2]).toEqual({ id: 'INI-004', priorite: 'p1' })
+      expect(api.ecrire.mock.calls.map((c) => c[0])).toEqual(['commandes/retenirInitiative'])
+      expect(api.ecrire.mock.calls[0]?.[2]).toEqual({ id: 'INI-004', empreinte: 'emp-INI-004', exercice: 'EXE-2027', priorite: 'p1' })
     })
     it('non retenue sans droit de statut : pastille non modifiable', () => {
       const w = monter({ mode: 'edition', grille: avec('INI-004', { modifiable: droits(true, true, false) }) })
@@ -320,10 +334,16 @@ describe('GrilleArbitrage (F05)', () => {
       const w = monter()
       expect(net(el(lignes(w)[3]).get('td:nth-child(6)').text())).toContain('souhaité T2 2027')
       const g = grille()
-      const etalee = el(g.blocs[0]).lignes.map((l) => l.initiative === 'INI-001' ? ligneGrille('INI-001', { etalee: true, dureeReference: 4, dureeEffective: 5, buildNominal: 500_000 }) : l)
+      const etalee = el(g.blocs[0]).lignes.map((l) => l.initiative === 'INI-001' ? ligneGrille('INI-001', { etalee: true, dureeReference: 4, dureeEffective: 5, buildNominal: 500_000, report: 125_000 }) : l)
       const e = monter({ grille: { ...g, blocs: [{ ...el(g.blocs[0]), lignes: etalee }] } })
       expect(net(el(lignes(e)[1]).text())).toContain('4 → 5 T étalé')
       expect(net(el(lignes(e)[1]).text())).toContain('nominal 500')
+    })
+    it('« étalé » seulement s\'il y a un report : une durée raccourcie par une réduction (build au-dessus du nominal) n\'est pas un étalement', () => {
+      const g = grille()
+      const reduite = el(g.blocs[0]).lignes.map((l) => l.initiative === 'INI-001' ? ligneGrille('INI-001', { etalee: true, dureeReference: 4, dureeEffective: 3, buildNominal: 525_000, buildExercice: 700_000, report: 0 }) : l)
+      const w = monter({ grille: { ...g, blocs: [{ ...el(g.blocs[0]), lignes: reduite }] } })
+      expect(net(el(lignes(w)[1]).text())).not.toContain('étalé')
     })
     it('réduction du coût total : demandé barré, alloué, écart en pastille', () => {
       const g = grille()
@@ -334,6 +354,65 @@ describe('GrilleArbitrage (F05)', () => {
       expect(net(cellule.text())).toContain('800')
       expect(net(cellule.get('.pill').text())).toBe('−200 k€ · −20 %')
       expect(cellule.find('s').exists()).toBe(true)
+    })
+  })
+
+  describe('étaler, réduire et ouvrir la fiche (F06, F07)', () => {
+    const avecDroits = (etalement: boolean, reduction: boolean) => {
+      const g = grille()
+      return { ...g, blocs: [{ ...el(g.blocs[0]), lignes: el(g.blocs[0]).lignes.map((l) => l.initiative === 'INI-001' ? { ...l, modifiable: { ...l.modifiable, etalement, reduction } } : l) }] }
+    }
+    const cellule = (w: ReturnType<typeof monter>, n: number) => el(lignes(w)[1]).get(`td:nth-child(${n})`)
+    it('édition avec droit : la case Build est une saisie en k€ qui écrit definirEtalement en euros ; vider annule l\'étalement', async () => {
+      const w = monter({ mode: 'edition' })
+      const champ = cellule(w, 8).get('input.champ')
+      expect((champ.element as HTMLInputElement).value).toBe('400')
+      await champ.setValue('300')
+      await champ.trigger('blur')
+      await flushPromises()
+      expect(api.ecrire).toHaveBeenCalledWith('commandes/definirEtalement', 'POST', { id: 'INI-001', empreinte: 'emp-INI-001', exercice: 'EXE-2027', build: 300_000 })
+      expect(w.emitted('modifie')).toHaveLength(1)
+      await champ.setValue('')
+      await champ.trigger('blur')
+      await flushPromises()
+      expect(api.ecrire).toHaveBeenLastCalledWith('commandes/definirEtalement', 'POST', { id: 'INI-001', empreinte: 'emp-INI-001', exercice: 'EXE-2027', build: null })
+    })
+    it('lecture, ou serveur qui ne l\'annonce pas : le build est un texte, le crayon n\'existe pas', () => {
+      const lecture = monter({ mode: 'lecture' })
+      expect(cellule(lecture, 8).find('input').exists()).toBe(false)
+      expect(lecture.find('[data-testid^="reduire-"]').exists()).toBe(false)
+      const sans = monter({ mode: 'edition', grille: avecDroits(false, false) })
+      expect(cellule(sans, 8).find('input').exists()).toBe(false)
+      expect(sans.find('[data-testid="reduire-INI-001"]').exists()).toBe(false)
+    })
+    it('un refus du plafond par le serveur marque la case invalide et s\'affiche une seule fois, sans corriger la saisie ; Échap la remet', async () => {
+      api.ecrire.mockRejectedValue(Object.assign(new Error('x'), { data: { erreur: { code: 'validation', detail: 'build_superieur_au_plafond', chemin: 'build' } } }))
+      const w = monter({ mode: 'edition' })
+      const champ = cellule(w, 8).get('input.champ')
+      await champ.setValue('900')
+      expect(champ.attributes('aria-invalid')).toBe('false')
+      await champ.trigger('blur')
+      await flushPromises()
+      expect(w.findAll('[role="alert"]')).toHaveLength(1)
+      expect(w.get('[role="alert"]').text()).toContain('plafond')
+      expect(cellule(w, 8).find('[role="alert"]').exists()).toBe(true)
+      expect(champ.attributes('aria-invalid')).toBe('true')
+      expect((champ.element as HTMLInputElement).value).toBe('900')
+      await champ.trigger('keydown', { key: 'Escape' })
+      expect(champ.attributes('aria-invalid')).toBe('false')
+      expect(w.find('[role="alert"]').exists()).toBe(false)
+    })
+    it('le crayon ouvre l\'onglet Réduire, l\'ID l\'onglet Arbitrer, la loupe le Détail', async () => {
+      const w = monter({ mode: 'edition' })
+      await w.get('[data-testid="reduire-INI-001"]').trigger('click')
+      await w.get('[data-testid="ouvrir-INI-001"]').trigger('click')
+      await w.get('[data-testid="detail-INI-001"]').trigger('click')
+      expect(w.emitted('ouvrir')).toEqual([['INI-001', 'reduire'], ['INI-001', 'arbitrer'], ['INI-001', 'detail']])
+    })
+    it('en lecture, l\'ID et la loupe ouvrent quand même la fiche (consultation)', async () => {
+      const w = monter({ mode: 'lecture' })
+      await w.get('[data-testid="ouvrir-INI-002"]').trigger('click')
+      expect(w.emitted('ouvrir')).toEqual([['INI-002', 'arbitrer']])
     })
   })
 })

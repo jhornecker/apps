@@ -26,7 +26,17 @@ import { useEnvoi } from '~/composables/useEnvoi'
  * qu'en mode édition (masque d'affichage de la campagne, `BasculeEdition` : mêmes cookie et bascule que la page Budget) ; en lecture,
  * aucune commande n'est proposée ni envoyée, même si le serveur annonce le droit.
  */
-const props = defineProps<{ id: string }>()
+const props = withDefaults(defineProps<{
+  id: string
+  /** Exercice à lire (fiche d'arbitrage) ; sinon le plus récent ouvert. */
+  exerciceId?: string
+  /** Sans la bascule Lecture / Édition (déjà dans l'en-tête de la fiche d'arbitrage). */
+  sansBascule?: boolean
+  /** Droit de chiffrer de la fiche d'arbitrage (`droits.chiffrage`) : `false` ferme les saisies, même si le serveur annonce `chiffrer`. Absent : le droit du serveur seul. */
+  modifiable?: boolean
+  /** Dans le tiroir de la fiche d'arbitrage : la mise en page suit la largeur du tiroir. Sinon (fiche complète) elle suit celle de la fenêtre, comme avant la fiche commune. */
+  tiroir?: boolean
+}>(), { exerciceId: undefined, sansBascule: false, modifiable: true, tiroir: false })
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { formaterMontant } = useFormatBudget()
@@ -42,7 +52,7 @@ const { erreur: message, dire } = useEnvoi()
 const occupe = ref(false)
 
 /** Droit annoncé par le serveur **et** mode édition : le mode ne fait que masquer, il n'ajoute aucun droit. */
-const peutChiffrer = computed(() => edition.value && lecture.value?.complements.droits.chiffrer === true)
+const peutChiffrer = computed(() => edition.value && props.modifiable && lecture.value?.complements.droits.chiffrer === true)
 const peutStatuer = computed(() => edition.value && lecture.value?.complements.droits.statuer === true)
 
 const sousEnveloppes = computed<readonly SousEnveloppeApi[]>(() => (Array.isArray(objet.value['sousEnveloppes']) ? (objet.value['sousEnveloppes'] as SousEnveloppeApi[]) : []))
@@ -55,7 +65,7 @@ const portefeuille = computed(() => (typeof objet.value['portefeuille'] === 'str
 const k = (euros: number): string => formaterMontant(euros)
 
 const lire = async (): Promise<void> => {
-  const lu = await lireBudgetInitiative(api, props.id)
+  const lu = await lireBudgetInitiative(api, props.id, props.exerciceId)
   if (lu === null) {
     etat.value = 'vide'
     return
@@ -80,14 +90,16 @@ watch(() => props.id, () => {
   void charger()
 })
 
-/** Une saisie : commande de l'initiative avec l'empreinte de la dernière lecture ; l'onglet est relu (refus compris) et la fiche prévenue. */
+/** Une saisie : commande de l'initiative avec l'empreinte de la dernière lecture ; l'onglet est relu (refus compris) et la fiche prévenue. Les commandes de chiffrage portent l'exercice affiché : le serveur refuse l'écriture s'il est clos. */
+const COMMANDES_DE_CHIFFRAGE = ['definirSousEnveloppes', 'definirRunInitiative', 'definirTransversesInitiative']
 const ecrire = async (commande: string, champs: Record<string, unknown>): Promise<void> => {
   const l = lecture.value
   if (l === undefined || occupe.value) return
+  const avecExercice = COMMANDES_DE_CHIFFRAGE.includes(commande) && exercice.value !== undefined ? { exercice: exercice.value.id } : {}
   occupe.value = true
   message.value = ''
   try {
-    await api.ecrire(`commandes/${commande}`, 'POST', corpsSaisie(props.id, l.empreinte, champs))
+    await api.ecrire(`commandes/${commande}`, 'POST', corpsSaisie(props.id, l.empreinte, { ...avecExercice, ...champs }))
   } catch (e) {
     dire(e)
   } finally {
@@ -108,7 +120,10 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
 </script>
 
 <template>
-  <div class="budget-initiative">
+  <div
+    class="budget-initiative"
+    :class="{ 'en-tiroir': tiroir }"
+  >
     <Chargement v-if="etat === 'chargement'" />
     <Erreur
       v-else-if="etat === 'erreur'"
@@ -121,7 +136,10 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
       :texte="t('budget.initiative.aucun_exercice')"
     />
     <template v-else-if="lecture && exercice">
-      <div class="mode">
+      <div
+        v-if="sansBascule !== true"
+        class="mode"
+      >
         <BasculeEdition compact />
       </div>
       <MessageErreur
@@ -188,6 +206,7 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
 
 <style scoped>
 .budget-initiative { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.budget-initiative.en-tiroir { container-type: inline-size; }
 .bloc { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1.1rem; align-items: start; }
 .bloc > :first-child { grid-column: span 1; }
 .colonne { display: grid; gap: 1.1rem; align-content: start; }
@@ -195,5 +214,7 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
 .erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); color: inherit; }
 .alertes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .alerte { padding: 0.6rem 0.8rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--statut-attente) 50%, var(--bordure)); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); font-size: 0.86rem; }
-@media (min-width: 70rem) { .bloc { grid-template-columns: 1.55fr 1fr; } }
+/* Fiche complète : deux colonnes dès 70 rem de fenêtre (comportement d'origine). Dans le tiroir de la fiche d'arbitrage : selon la largeur du tiroir, non celle de la fenêtre. */
+@media (min-width: 70rem) { .budget-initiative:not(.en-tiroir) .bloc { grid-template-columns: 1.55fr 1fr; } }
+@container (min-width: 56rem) { .bloc { grid-template-columns: 1.55fr 1fr; } }
 </style>

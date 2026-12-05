@@ -62,4 +62,31 @@ describe('Dialogue', () => {
       expect(show).not.toHaveBeenCalled()
     })
   })
+
+  describe('tiroir avec voile (fiche commune, UX-E04-F07)', () => {
+    const avecVoile = () => mount(Dialogue, { props: { titre: 'Fiche', variante: 'tiroir', voile: true, croix: true }, slots: { default: '<p>Contenu</p>' }, global: { plugins: [creerI18n()] }, attachTo: document.body })
+    it('s\'ouvre modal (voile, focus piégé) au lieu de non modal', () => {
+      avecVoile()
+      expect(showModal).toHaveBeenCalledOnce()
+      expect(show).not.toHaveBeenCalled()
+    })
+    it('se ferme par la croix, par Échap et par un clic hors du panneau, mais pas dans son contenu', async () => {
+      const w = avecVoile()
+      await w.get('button.fermer').trigger('click')
+      expect(w.emitted('ferme')).toHaveLength(1)
+      await w.get('dialog').trigger('cancel')
+      expect(w.emitted('ferme')).toHaveLength(2)
+      const d = w.get('dialog').element
+      d.getBoundingClientRect = () => ({ left: 100, top: 0, right: 500, bottom: 400, width: 400, height: 400, x: 100, y: 0, toJSON: () => ({}) })
+      await w.get('p').trigger('click')
+      expect(w.emitted('ferme')).toHaveLength(2)
+      d.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 20, clientY: 20 }))
+      expect(w.emitted('ferme')).toHaveLength(3)
+    })
+    it('le titre nomme le panneau sans s\'afficher', () => {
+      const w = avecVoile()
+      expect(w.get('dialog').attributes('aria-labelledby')).toBeDefined()
+      expect(w.get('h2').classes()).toContain('visuellement-cache')
+    })
+  })
 })
