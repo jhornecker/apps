@@ -96,6 +96,12 @@ describe('Tableau', () => {
     expect(ids(w)).toEqual(['ADR-002', 'ADR-001'])
     expect(w.find('th').attributes('aria-sort')).toBe('descending')
   })
+  it('variantes de présentation : lisible, compact, deborde posent leur classe ; aucune par défaut', () => {
+    expect(mount(Tableau, { props: { colonnes, lignes, cleLigne: 'id' }, global }).find('.tableau').classes()).toEqual(['tableau'])
+    const w = mount(Tableau, { props: { colonnes, lignes, cleLigne: 'id', lisible: true, deborde: true }, global })
+    expect(w.find('.tableau').classes()).toEqual(expect.arrayContaining(['lisible', 'deborde']))
+    expect(mount(Tableau, { props: { colonnes, lignes, cleLigne: 'id', compact: true }, global }).find('.tableau').classes()).toContain('compact')
+  })
   it('une colonne sans tri n’a pas de bouton', () => {
     const w = mount(Tableau, { props: { colonnes, lignes, cleLigne: 'id' }, global })
     expect(w.findAll('th')[2]?.find('button').exists()).toBe(false)

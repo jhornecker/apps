@@ -2,14 +2,16 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
+import Dialogue from '~/components/socle/Dialogue.vue'
 import Pill from '~/components/socle/Pill.vue'
 import AjoutDependanceRapide from './AjoutDependanceRapide.vue'
 import CarteLot from './CarteLot.vue'
 import FormulaireLot from './FormulaireLot.vue'
-import PopupLot from './PopupLot.vue'
-import { lireErreurApi } from '~/utils/actions'
 import type { DependancesInitiativeApi } from '~/utils/dependances'
-import { alertesAffichees, couleurAlerte, couleurEtat, livrablesDe, pourcentage, type LotInitApi, type LotsInitiativeApi } from '~/utils/lots'
+import { alertesAffichees, couleurEtat, livrablesDe, pourcentage, type LotInitApi, type LotsInitiativeApi } from '~/utils/lots'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
+import { couleurNiveauAlerte } from '~/utils/statuts'
 
 /**
  * Onglet « Lots » de la fiche d'une initiative : consolidation calculée par le serveur (période, avancement, état d'exécution, pire
@@ -26,8 +28,7 @@ const formulaire = ref<{ lot?: LotInitApi } | undefined>(undefined)
 const popup = ref<{ genre: 'livrables' | 'alertes'; lot?: LotInitApi } | undefined>(undefined)
 const ajoutRapide = ref<{ lot: string; sens: 'depend_de' | 'requis_par' } | undefined>(undefined)
 const liensEntrants = ref<DependancesInitiativeApi | undefined>(undefined)
-const erreur = ref('')
-const occupe = ref(false)
+const { erreur, envoi: occupe, executer } = useEnvoi()
 
 const charger = async (): Promise<void> => {
   try {
@@ -51,18 +52,10 @@ const periodeTexte = (p: { debut: string; fin: string } | null): string => (p ==
 
 const ecrire = async (commande: string, corps: Record<string, unknown>): Promise<void> => {
   if (occupe.value) return
-  occupe.value = true
-  erreur.value = ''
-  try {
+  await executer(async () => {
     await api.ecrire(`commandes/${commande}`, 'POST', corps)
     await charger()
-  } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-  } finally {
-    occupe.value = false
-  }
+  })
 }
 const changerStatut = (lot: LotInitApi, vers: string): Promise<void> => ecrire('changerStatutLot', { lot: lot.id, vers })
 const supprimer = async (lot: LotInitApi): Promise<void> => {
@@ -135,7 +128,7 @@ const ajoutFait = async (): Promise<void> => {
         <dd>
           <Pill
             v-if="conso.alerte"
-            :couleur="couleurAlerte(conso.alerte)"
+            :couleur="couleurNiveauAlerte(conso.alerte)"
             :libelle="t(`lots.alerte.${conso.alerte}`)"
           />
           <template v-else>
@@ -169,13 +162,9 @@ const ajoutFait = async (): Promise<void> => {
           @click="formulaire = {}"
         />
       </template>
-      <p
-        v-if="erreur"
-        class="erreur"
-        role="alert"
-      >
-        {{ erreur }}
-      </p>
+      <MessageErreur
+        :message="erreur"
+      />
       <p
         v-if="donnees.lots.length === 0"
         class="vide"
@@ -215,12 +204,11 @@ const ajoutFait = async (): Promise<void> => {
       </ol>
     </Carte>
 
-    <aside
+    <Dialogue
       v-if="formulaire"
-      class="panneau"
-      role="dialog"
-      aria-modal="true"
-      :aria-label="formulaire.lot ? t('lots.formulaire.titre_modif', { id: formulaire.lot.id }) : t('lots.formulaire.titre_ajout')"
+      variante="tiroir"
+      :titre="formulaire.lot ? t('lots.formulaire.titre_modif', { id: formulaire.lot.id }) : t('lots.formulaire.titre_ajout')"
+      @ferme="formulaire = undefined"
     >
       <p class="somme">
         {{ t('lots.panneau.somme', { somme: donnees.minimum, total: donnees.dureeTrimestres ?? donnees.minimum }) }}
@@ -234,10 +222,12 @@ const ajoutFait = async (): Promise<void> => {
         @fait="fait"
         @annule="formulaire = undefined"
       />
-    </aside>
+    </Dialogue>
 
-    <PopupLot
+    <Dialogue
       v-if="popup?.genre === 'livrables' && popup.lot"
+      variante="popup"
+      croix
       :titre="t('lots.popup.livrables', { lot: popup.lot.id })"
       @ferme="popup = undefined"
     >
@@ -249,9 +239,11 @@ const ajoutFait = async (): Promise<void> => {
           {{ l }}
         </li>
       </ul>
-    </PopupLot>
-    <PopupLot
+    </Dialogue>
+    <Dialogue
       v-if="popup?.genre === 'alertes'"
+      variante="popup"
+      croix
       :titre="t('lots.popup.alertes')"
       @ferme="popup = undefined"
     >
@@ -267,7 +259,7 @@ const ajoutFait = async (): Promise<void> => {
           :key="i"
         >
           <Pill
-            :couleur="couleurAlerte(a.niveau)"
+            :couleur="couleurNiveauAlerte(a.niveau)"
             :libelle="libelleAlerte(a.code)"
           />
           <code>{{ a.lot }}</code>
@@ -277,7 +269,7 @@ const ajoutFait = async (): Promise<void> => {
           />
         </li>
       </ul>
-    </PopupLot>
+    </Dialogue>
     <AjoutDependanceRapide
       v-if="ajoutRapide"
       :lot="ajoutRapide.lot"
@@ -296,12 +288,10 @@ dt { color: var(--texte-secondaire); }
 dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 progress { width: 8rem; accent-color: var(--couleur-accent); }
 .note, .vide { margin: 0.75rem 0 0; color: var(--texte-secondaire); }
-.erreur { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 .frise-cartes { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.75rem; }
 .decouper { display: grid; place-items: center; min-height: 6rem; border: 2px dashed var(--bordure); border-radius: var(--rayon); }
 .decouper button, .synthese { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; }
 .synthese { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); border-color: var(--statut-ecart); margin-right: 0.5rem; }
-.panneau { position: fixed; top: 0; right: 0; bottom: 0; z-index: 40; width: min(34rem, 100vw); overflow: auto; padding: 1rem; display: grid; align-content: start; gap: 0.75rem; border-left: 1px solid var(--bordure); background: var(--surface); }
 .somme { margin: 0; display: flex; gap: 1rem; flex-wrap: wrap; color: var(--texte-secondaire); }
 .liste-popup { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
 .liste-popup li { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }

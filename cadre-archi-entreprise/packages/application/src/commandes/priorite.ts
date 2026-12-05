@@ -39,6 +39,10 @@ const modifierPriorisation = async (
 
 export type EntreeDefinirPriorite = { id: IniId; priorite: Priorite }
 
+/** Transformation de `definirPriorite` : une P1 classée ne change de priorité que par décision (`priorite_par_decision`). Partagée avec `arbitrerInitiatives`. */
+export const appliquerPriorite = (i: Initiative, priorite: Priorite): Result<Initiative, ErreurCommande> =>
+  i.priorite === 'p1' && i.rang !== null && priorite !== 'p1' ? err(validation('priorite', 'priorite_par_decision')) : ok({ ...i, priorite })
+
 /**
  * Fixe la priorité d'une initiative (P2 et P3 : librement, RG-PRI-01). Promouvoir en P1 ne donne **aucun rang** : l'initiative devient une
  * « P1 non classée » ; dépasser le plafond n'est jamais refusé (alerte permanente). Une P1 **qui porte un rang** ne change de priorité
@@ -49,10 +53,7 @@ export const definirPriorite =
   async (entree: EntreeDefinirPriorite): Promise<Result<Initiative, ErreurCommande>> => {
     const priorite = Priorite.safeParse(entree.priorite)
     if (!priorite.success) return err(validation('priorite', 'valeur_invalide'))
-    return modifierPriorisation(deps, 'definirPriorite', entree.id, (i) => {
-      if (i.priorite === 'p1' && i.rang !== null && priorite.data !== 'p1') return err(validation('priorite', 'priorite_par_decision'))
-      return ok({ ...i, priorite: priorite.data })
-    })
+    return modifierPriorisation(deps, 'definirPriorite', entree.id, (i) => appliquerPriorite(i, priorite.data))
   }
 
 export type EntreeNoterWsjf = { id: IniId; wsjf: Wsjf | null }

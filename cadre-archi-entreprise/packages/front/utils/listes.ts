@@ -61,6 +61,3 @@ export const LISTES: Readonly<Record<string, ListeConfig>> = {
     ],
   },
 }
-
-/** Rubrique (clé de `LISTES`) → type pour la création ; les clés de rubrique et de type diffèrent (`regles` / `regle`). */
-export const typeDeListe = (rubrique: string): TypeObjet | undefined => LISTES[rubrique]?.type

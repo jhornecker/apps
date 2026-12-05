@@ -9,6 +9,7 @@ import { dateIsoVersDate } from '~/utils/dates'
 import { placeDansFenetre } from '~/utils/planification'
 import { couleurEtatRoadmapBarre, pourcentMois, rangeesDesBandes, type BarreRoadmapApi, type BandeRoadmapApi, type VueRoadmapApi } from '~/utils/roadmap'
 import { couleurStatutScenario } from '~/utils/scenarios'
+import { pct } from '~/utils/pourcentage'
 
 /**
  * Vue simplifiée de la roadmap (L4-E09-F01) : une bande par portefeuille, des barres d'initiative rangées par le serveur sur le moins
@@ -173,7 +174,7 @@ const statutScenario = (bande: BandeRoadmapApi): string => (bande.source.type ==
               class="losange"
               :class="[l.etat === 'franchie' ? 'plein' : 'vide', `porte-${l.porte}`, { decale: b.losanges.filter((x) => x.mois === l.mois).length > 1 }]"
               :title="libelleLosange(b, l)"
-              :style="{ left: `${String(pourcentMois(l.mois, nbTrimestres * 3))}%` }"
+              :style="{ left: pct(pourcentMois(l.mois, nbTrimestres * 3)) }"
             />
           </template>
         </div>

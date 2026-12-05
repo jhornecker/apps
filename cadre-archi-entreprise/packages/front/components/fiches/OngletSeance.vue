@@ -12,6 +12,7 @@ import ListeGeree from '~/components/socle/ListeGeree.vue'
 import PropositionsTranscription from '~/components/fiches/PropositionsTranscription.vue'
 import CarteTranscription from '~/components/fiches/CarteTranscription.vue'
 import ZoneMarkdown from '~/components/socle/ZoneMarkdown.vue'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * Fiche séance : ordre du jour (proposé automatiquement, l'architecte retient et valide), ADR inscrits avec leur issue,
@@ -192,13 +193,9 @@ const decider = (adr: string): void => {
 
 <template>
   <div class="seance">
-    <p
-      v-if="message"
-      role="alert"
-      class="erreur"
-    >
-      {{ message }}
-    </p>
+    <MessageErreur
+      :message="message"
+    />
     <ListeGeree
       :titre="t('seance.odj')"
       :colonnes="colonnesInscrits"

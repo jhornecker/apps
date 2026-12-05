@@ -157,6 +157,18 @@ describe('lireDependancesInitiative (F03 : dépend de, requis par)', () => {
     const cote = await lireDependancesInitiative(m.deps)({ id: 'INI-041' as IniId })
     expect(cote.ok && cote.valeur.noeuds.map((n) => [n.noeud, n.requisPar.map((d) => d.source)])).toEqual([['INI-041', ['INI-001-L1']]])
   })
+  it('rend en une réponse la période estimée des voisins qu\'aucun scénario ne place (aucune lecture par voisin)', async () => {
+    const m = monde()
+    await m.poser(
+      initiative('INI-001', { lots: [lot('INI-001', 1)], compteurLots: 1 }),
+      initiative('INI-050', { portefeuille: null, dateSouhaitee: '2027-T1', dureeTrimestres: 3, lots: [lot('INI-050', 1, 'a_planifier', { dureeTrimestres: 2 }), lot('INI-050', 2)], compteurLots: 2 }),
+      initiative('INI-060', { portefeuille: null, dateSouhaitee: '2027-T3', dureeTrimestres: 2 }),
+    )
+    await declarerDependance(m.deps)({ source: 'INI-001-L1', cible: 'INI-050-L2' })
+    await declarerDependance(m.deps)({ source: 'INI-060', cible: 'INI-001-L1' })
+    const r = await lireDependancesInitiative(m.deps)({ id: INI })
+    expect(r.ok && r.valeur.periodesEstimees).toEqual({ 'INI-050-L2': { debut: '2027-T3', fin: '2027-T3' }, 'INI-060': { debut: '2027-T3', fin: '2027-T4' } })
+  })
   it('une dépendance sur une initiative qui a des lots vise son dernier lot et se lit côté initiative', async () => {
     const m = await monde2({})
     await declarerDependance(m.deps)({ source: 'INI-041', cible: 'INI-001' })

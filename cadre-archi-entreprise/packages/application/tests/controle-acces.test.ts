@@ -36,6 +36,7 @@ import {
 
 import { lireCapacitaireRoadmap, lireCapacitaireSquads, lireTransverse, definirSurchargeTransverse, retirerSurchargeTransverse, exporterCapacite, previsualiserImportCapacite, appliquerImportCapacite, EcrivainClasseurMemoire, lireLissage, proposerPlacementLisse, proposerDecisionLissage, lireParametresCapacite, lireCapacite, comparerCapacite, definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario } from '../src/index.ts'
 import { creerExercice, definirDemarrage, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireExercice, lireMontantsInitiative, listerExercices, listerMontantsExercice } from '../src/index.ts'
+import { arbitrerInitiatives, lireBandeauCampagne, lireGrilleArbitrage } from '../src/index.ts'
 import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, restaurerSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, preparerRestauration, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
 import { definirPriorite, noterWsjf, lirePriorisation, enregistrerBrouillonPriorisation, validerBrouillonPriorisation, proposerClassement, redigerPriorisation } from '../src/index.ts'
 
@@ -302,6 +303,9 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   definirRunInitiative: async (i, j) => definirRunInitiative({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ id: INI, run: { annuel: 10, debut: 'livraison', nature: 'tma' } }),
   definirDemarrage: async (i, j) => definirDemarrage({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ id: INI, demarrage: '2027-T1' }),
   definirTransversesInitiative: async (i, j) => definirTransversesInitiative({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ id: INI, transversesPct: { architecture: 10 } }),
+  lireBandeauCampagne: async (i, j) => lireBandeauCampagne({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
+  lireGrilleArbitrage: async (i, j) => lireGrilleArbitrage({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
+  arbitrerInitiatives: async (i, j) => arbitrerInitiatives({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ exercice: EXE, initiatives: [INI], priorite: 'p2' }),
   definirStatutBudget: async (i, j) => definirStatutBudget({ ...(await avec(i, j, objets.initiative())), extensions: ['budget'] })({ id: INI, statut: 'qualifiee' }),
   lireLissage: async (i, j) => lireLissage({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
   proposerPlacementLisse: async (i, j) => proposerPlacementLisse({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
@@ -407,15 +411,13 @@ const avecProposition = Object.assign(
 )
 let ultime = ''
 
-/** Fonctions exportées qui ne sont pas des use cases. */
-const AIDES = new Set(['figer', 'actesDeLIndex', 'resumeDe', 'photoCourante', 'snapshotsDe', 'actesDeLaCampagne', 'resumeSnapshot', 'chargerSnapshot', 'initiativesDuDepot', 'preparerPlan', 'snapshotRestaurable', 'noteAction', 'donneesCapaciteRoadmap', 'calculerCapacitaireRoadmap', 'initiativesTransverses', 'capaciteActive', 'exigerCapacite', 'champsSansCapaciteInactive', 'budgetActif', 'exigerBudget', 'initiativeSansBudget', 'sortieMontants', 'sortieAgregats', 'calculerLignes', 'lireExerciceIndex', 'champsSansBudgetInactive', 'corpsPriorisation', 'effetPriorisation', 'chargerPriorisation', 'parametragePlafond', 'brouillonOuvert', 'classementDeDecision', 'positions', 'calculerVuesRoadmap', 'donneesRoadmap', 'nomExportRoadmap', 'nomDossierPorte', 'nomNoteArbitrage', 'versionSuivanteNoteArbitrage', 'versionSuivanteDossierPorte', 'lignesDeFaitsPorte', 'donneesNarrationPorte', 'narrationPorteDegradee', 'parametrageValidation', 'effetValidation', 'calculerRoadmap', 'chargerDependances', 'chargerAdherences', 'creerArbitrage', 'parametrageAdherences', 'qualificationsPosees', 'vueAdherence', 'depotCliches', 'prochainIdFige', 'depotCompositions', 'ajouterLotSousVerrou', 'donneesExtraction', 'schemaExtraction', 'verifierSortie', 'signauxDeLiens', 'signauxMisAJour', 'colonnesExtraites', 'prochainIdRegle', 'composerUseCases', 'autoriser', 'comparerObjets', 'differenceLignes', 'lireParametres', 'decrireErreurConfiguration', 'feuilleDeType', 'construire', 'interpreter', 'evaluer', 'normaliser', 'lireExistants', 'preparerObjets', 'contexteLot', 'champsModifiablesPour', 'liensGerablesPour', 'statutsAtteignablesPour', 'avecStatutsAtteignables', 'motifRequisPourAdr', 'motifValide', 'evenementDecision', 'inscriptionProchaineSeance', 'extensionsActives', 'typeDecisionPermis', 'typeInstancePermis', 'prochainIdInstance', 'prochaineTache', 'tachesDeDecision', 'tachesOuvertes', 'roleSurObjet', 'contenuStable', 'empreinteObjet', 'lireSource', 'nomPptxSchema', 'nomSourceSchema', 'sourceVersMarkdown', 'sourceDepuisMarkdown', 'versOctets', 'versTexte', 'ancrerApplications', 'idsApplications', 'verifierContenu', 'squelette', 'donneesSchema', 'joindrePiecesGenerees', 'rassemblerFaits', 'donneesNarration', 'narrationDegradee', 'lignesDeFaits', 'nomDossier', 'versionSuivante', 'empreinteTexte', 'lireVtt', 'lireTexte', 'lireTranscriptionTexte', 'nettoyer', 'nomTranscription', 'transcriptionVersMarkdown', 'transcriptionDepuisMarkdown', 'empreinteTranscription', 'mentionEnregistrement', 'texteInvitation', 'lireTranscription', 'lirePropositions', 'reperePassage', 'texteCommentaireImporte', 'donneesTranscription', 'verifierSortieTranscription', 'motifTrace', 'nomPropositions', 'propositionsVersMarkdown', 'propositionsDepuisMarkdown', 'estDecision', 'decisionsDeRegle', 'plafonner', 'reglesEnEcart', 'comparablesPour', 'candidats', 'donneesJurisprudence', 'verifierSortieJurisprudence', 'delimiter', 'estimerJetons', 'construireContexte', 'texteFichier', 'resultatDelimite', 'creerRegistre', 'outilsDisponibles', 'definitionModele', 'plafonnerResultat', 'appelerTour', 'majConversation', 'tourEnCours', 'contratDepotConversations', 'creerObjet', 'estRef', 'ordreExecution', 'resoudre', 'decrireType', 'resumeTypesCreables', 'verifierProposition', 'synthetiser', 'construireProposition', 'vueProposition', 'decrireTypeOutil'])
+/** Les use cases sont ceux de la composition (ce que l'API et le chat exposent), pas les exports de l'index. */
+const COMPOSES = Object.keys(application.composerUseCases({} as application.DepsApplication))
 
 describe('contrôle d\'accès dans chaque use case', () => {
-  it('garde : chaque use case exporté est déclaré dans la matrice et dans ce test', () => {
-    const exportes = Object.entries(application)
-      .filter(([nom, v]) => typeof v === 'function' && !/^class\s/.test(v.toString()) && !AIDES.has(nom))
-      .map(([nom]) => nom)
-    for (const nom of exportes) {
+  it('garde : chaque use case de la composition est déclaré dans la matrice et dans ce test', () => {
+    expect(COMPOSES.length).toBeGreaterThan(100)
+    for (const nom of COMPOSES) {
       expect(Object.keys(PERMISSIONS), `${nom} absent de PERMISSIONS`).toContain(nom)
       expect(Object.keys(USECASES), `${nom} sans test de refus`).toContain(nom)
     }

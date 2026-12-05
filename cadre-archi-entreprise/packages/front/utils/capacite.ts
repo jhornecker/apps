@@ -67,9 +67,6 @@ export const couleurVerdict = (etat: EtatVerdictApi): CouleurStatut => {
   return 'ecart'
 }
 
-/** Trimestres proposés à la saisie des hypothèses : ceux des années données (aide de saisie, aucune règle métier). */
-export const trimestresDesAnnees = (annees: readonly number[]): readonly string[] => annees.flatMap((a) => [1, 2, 3, 4].map((q) => `${String(a)}-T${String(q)}`))
-
 /** Hypothèses du bac à sable envoyées à `lireCapacite` : transitoires, jamais écrites. */
 export type HypothesesApi = {
   placements?: readonly { lot: string; debut: string; duree: number }[]

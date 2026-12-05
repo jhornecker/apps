@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * Champ de saisie sur place d'un nombre ou d'un texte : un champ quand l'utilisateur peut modifier (Entrée ou sortie du champ valide,
@@ -84,11 +85,10 @@ const repliAffiche = (): string => (props.repli === '' ? t('socle.cellule.vide')
       class="lecture"
       :class="{ repli: vide() }"
     >{{ vide() ? repliAffiche() : montre(modelValue) }}</span>
-    <span
-      v-if="erreur"
-      class="erreur"
-      role="alert"
-    >{{ erreur }}</span>
+    <MessageErreur
+      :message="erreur"
+      balise="span"
+    />
   </span>
 </template>
 
@@ -102,5 +102,5 @@ const repliAffiche = (): string => (props.repli === '' ? t('socle.cellule.vide')
 .champ:hover { border-color: var(--couleur-accent); }
 .champ.repli::placeholder, .repli { color: var(--texte-secondaire); }
 .lecture { font-variant-numeric: tabular-nums; }
-.erreur { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.8125rem; }
+.erreur { font-size: 0.8125rem; }
 </style>

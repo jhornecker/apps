@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { lireErreurApi } from '~/utils/actions'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /** Choix de l'utilisateur courant : couper ses alertes, ou ne recevoir que le résumé hebdomadaire. */
 type Preferences = { alertes: boolean; mode: 'immediat' | 'hebdomadaire' }
-const { t, te } = useI18n()
+const { t } = useI18n()
 const api = useApi()
 const prefs = ref<Preferences>({ alertes: true, mode: 'immediat' })
 const etat = ref<'chargement' | 'pret' | 'erreur'>('chargement')
@@ -13,11 +13,7 @@ const message = ref('')
 const occupe = ref(false)
 const erreurMessage = ref(false)
 
-const erreur = (e: unknown): string => {
-  const { code, detail } = lireErreurApi(e)
-  const cle = detail !== undefined && te(`erreur.detail.${detail}`) ? `erreur.detail.${detail}` : `erreur.${code}`
-  return te(cle) ? t(cle, { champ: '' }) : t('erreur.generique')
-}
+const { traduire } = useEnvoi({ champ: '' })
 onMounted(async () => {
   try {
     prefs.value = await api.lire<Preferences>('notifications/preferences')
@@ -34,7 +30,7 @@ const enregistrer = async (): Promise<void> => {
     prefs.value = await api.ecrire<Preferences>('commandes/definirPreferencesNotifications', 'POST', prefs.value)
     message.value = t('notifications.preferences_enregistre')
   } catch (e) {
-    message.value = erreur(e)
+    message.value = traduire(e)
     erreurMessage.value = true
   } finally {
     occupe.value = false

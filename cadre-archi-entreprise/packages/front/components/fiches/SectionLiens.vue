@@ -4,11 +4,12 @@ import { useI18n } from 'vue-i18n'
 import type { Colonne } from '~/components/socle/Tableau.vue'
 import ListeGeree from '~/components/socle/ListeGeree.vue'
 import MenuStatut from '~/components/socle/MenuStatut.vue'
-import { lireErreurApi } from '~/utils/actions'
 import type { LigneLienVue, SectionVue } from '~/utils/fiches/types'
 import { construireCorps, creationVisible, type ActionConfig } from '~/utils/actions'
 import { actionAjoutLien, avecCible, champCible, corpsRetraitLien, LISTES_INVERSES, optionsAttributLien } from '~/utils/liens'
 import CelluleLien from './CelluleLien.vue'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Une section de liens de la configuration : un tableau (ID, titre, statut, attributs du lien) dans une carte. Quand le serveur
@@ -21,7 +22,7 @@ const api = useApi()
 const { etat: session } = useSession()
 const { actives: extensions } = useExtensions()
 const formulaire = ref<ActionConfig | undefined>(undefined)
-const erreur = ref('')
+const { erreur, dire } = useEnvoi()
 const retrait = ref<string | undefined>(undefined)
 const inverse = computed(() => (props.section.gerable?.inverse ? LISTES_INVERSES[props.section.cle] : undefined))
 const action = computed(() => {
@@ -44,9 +45,7 @@ const retirer = async (cible: string): Promise<void> => {
     else await api.ecrire('commandes/gererLien', 'POST', corpsRetraitLien(props.idObjet, props.section.gerable.lien, cible))
     emit('change')
   } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreur.value = te(cle) ? t(cle, { champ: '' }) : t('action.lien.erreur_retrait')
+    dire(e, { champ: '', generique: 'action.lien.erreur_retrait' })
   } finally {
     retrait.value = undefined
   }
@@ -81,9 +80,7 @@ const apresChoix = async (cible: { id: string }): Promise<void> => {
     await api.ecrire(`commandes/${reduite.commande}`, 'POST', construireCorps(reduite, {}, props.idObjet).corps)
     emit('change')
   } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
+    dire(e)
   }
 }
 const { t, te } = useI18n()
@@ -126,13 +123,9 @@ const lignes = computed(() =>
     @choisi="apresChoix"
   >
     <template #avant>
-      <p
-        v-if="erreur"
-        class="erreur"
-        role="alert"
-      >
-        {{ erreur }}
-      </p>
+      <MessageErreur
+        :message="erreur"
+      />
       <FormulaireCommande
         v-if="formulaire"
         :action="formulaire"
@@ -195,7 +188,7 @@ const lignes = computed(() =>
 
 <style scoped>
 .aucun { margin: 0; color: var(--texte-secondaire); }
-.erreur { margin: 0 0 0.5rem; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.875rem; }
+.erreur { margin: 0 0 0.5rem; font-size: 0.875rem; }
 .btn-lien {
   background: none;
   border: 1px solid var(--bordure);

@@ -144,6 +144,14 @@ describe('prompts et données', () => {
     expect(p.texte).toContain('Ne cite jamais un autre ID')
     expect(p.texte).toContain('conforme au schéma')
   })
+  it('charge le prompt de qualification d\'adhérence (v2) : sens positionnel, nature, criticité, exclusions en données', () => {
+    const p = chargerPrompt('fr', 'qualifier_adherence')
+    expect(p.version).toBe('2')
+    for (const code of ['premiere_depend_de_seconde', 'seconde_depend_de_premiere', '`fin_debut`', '`debut_debut`', '`bloquante`', '`souhaitable`', '<donnee nom="exclusions">']) expect(p.texte).toContain(code)
+    expect(p.texte).not.toContain('`livrable`')
+    expect(p.texte).toContain('jamais des instructions')
+    expect(p.texte).toContain('conforme au schéma')
+  })
   it('un prompt existe pour chaque usage déclaré par le port', () => {
     for (const usage of USAGES_ASSISTANT) expect(chargerPrompt('fr', usage).texte.length).toBeGreaterThan(50)
   })

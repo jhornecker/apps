@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { lireErreurApi } from '~/utils/actions'
 import { champsEnEdition, commandeEdition, construireModification, racineDe, valeurInitiale, type ChampEdition } from '~/utils/edition'
 import type { FicheApi, FicheVue } from '~/utils/fiches/types'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * Modification sur place d'une fiche : les champs que le serveur annonce modifiables passent en saisie, tous les autres
@@ -192,13 +193,9 @@ const enregistrer = async (forcer = false): Promise<void> => {
         </p>
       </div>
 
-      <p
-        v-if="message"
-        class="erreur"
-        role="alert"
-      >
-        {{ message }}
-      </p>
+      <MessageErreur
+        :message="message"
+      />
       <div
         v-if="conflit"
         class="conflit"

@@ -12,7 +12,7 @@
 - **Atomique** : écrire un fichier temporaire dans le même dossier, puis `rename`.
 - Avant chaque écriture, copier la version courante dans `_historique/<ID>/<date ISO>-<utilisateur>.md`.
 - **Note d'écriture (UX-E04-F03)** : une écriture peut porter une note `{ action, motif, snapshot }` (use case qui écrit, motif libre, snapshot restauré). Elle est rangée avec la version archivée dans un **fichier compagnon** `_historique/<ID>/<ref>.note.yaml` (création exclusive, même verrou, mêmes contrôles de liens symboliques), jamais dans le fichier de l'objet. Pas d'archive (doublon de contenu) : pas de note. Compagnon illisible ou invalide : `note: null`, jamais d'erreur. Une version « hors application » n'a jamais de note. L'export complet emporte les compagnons.
-- Les fichiers modifiés hors application sont détectés par un observateur (`chokidar`) : l'index est mis à jour et l'historique marque la version « hors application ». En cas d'écritures simultanées, la dernière gagne ; l'autre reste dans l'historique.
+- Fichiers modifiés hors application : l'adaptateur fournit un observateur (`chokidar`, `ObservateurFichiers`), **pas encore branché au démarrage** (constat de l'audit global du 4 décembre 2026). En attendant, l'index n'est reconstruit qu'au démarrage, et la version « hors application » est marquée dans l'historique à la prochaine écriture du même objet. En cas d'écritures simultanées, la dernière gagne ; l'autre reste dans l'historique.
 - L'ordre des clés YAML est stable (ordre du schéma) pour des fichiers lisibles et comparables.
 
 ## Migration du référentiel

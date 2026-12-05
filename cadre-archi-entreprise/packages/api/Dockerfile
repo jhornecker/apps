@@ -2,7 +2,8 @@
 # Contexte de build : racine du projet (cadre-archi-entreprise/).
 FROM node:22-alpine AS build
 RUN corepack enable
-# better-sqlite3 est un module natif : sans binaire précompilé pour la plateforme (alpine/musl, arm64), il se compile.
+# better-sqlite3 est un module natif : pnpm lance son `node-gyp rebuild` à l'installation (python3, make et g++ requis) ; le module
+# livre ses binaires précompilés (`prebuilds/`, dont alpine/musl) et ne dépend plus d'aucun paquet à l'exécution.
 RUN apk add --no-cache python3 make g++
 WORKDIR /src
 COPY . .
@@ -14,7 +15,6 @@ RUN --mount=type=secret,id=ca,required=false \
  && pnpm --filter @cadre/api build \
  && mkdir -p /out/node_modules \
  && cp -rL packages/adaptateurs/sqlite/node_modules/better-sqlite3 /out/node_modules/ \
- && cp -rL node_modules/.pnpm/node_modules/bindings node_modules/.pnpm/node_modules/file-uri-to-path /out/node_modules/ \
  && rm -rf /out/node_modules/better-sqlite3/deps /out/node_modules/better-sqlite3/src
 
 FROM node:22-alpine

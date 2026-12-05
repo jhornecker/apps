@@ -1,5 +1,5 @@
 import {
-  comparerIds, err, evaluerPaireInitiatives, IniId, ok, optionsDoublon, QualificationAdherence,
+  comparerIds, CriticiteDependance, err, evaluerPaireInitiatives, IniId, NatureDependance, ok, optionsDoublon, QualificationAdherence,
   type Decision, type Initiative, type Lien, type OptionDoublon, type Result, type SignalDetecte,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -163,17 +163,89 @@ export const qualifierAdherence =
 
 // --- Proposition de l'assistant (ne crée rien) ---
 
-export const SortieQualificationAdherence = z.object({
-  qualification: QualificationAdherence,
-  justification: z.string().trim().min(1).max(1500),
-})
-export type PropositionQualificationAdherence = z.infer<typeof SortieQualificationAdherence>
+const Justification = z.string().trim().min(1).max(1500)
+
+/**
+ * Sens vu par l'assistant : « première » et « seconde » sont les deux initiatives dans l'ordre du bloc `initiatives` (la plus petite ID
+ * d'abord). L'assistant n'écrit aucun ID : le code traduit ce sens en `sens` relatif à l'entrée et pose `source` et `cible`.
+ */
+export const SENS_ASSISTANT = ['premiere_depend_de_seconde', 'seconde_depend_de_premiere'] as const
+
+/** Natures que l'assistant peut proposer : `livrable` exige un livrable attendu, texte que le code ne sait pas vérifier (LLD UX-E05-F03). */
+const NatureProposable = NatureDependance.exclude(['livrable'])
+
+/** Sortie de l'assistant, dérivée du domaine : une dépendance porte sens, nature et criticité ; les autres qualifications n'en portent pas. */
+export const SortieQualificationAdherence = z.discriminatedUnion('qualification', [
+  z.strictObject({ qualification: z.literal('dependance'), justification: Justification, sens: z.enum(SENS_ASSISTANT), nature: NatureProposable, criticite: CriticiteDependance }),
+  z.strictObject({ qualification: QualificationAdherence.exclude(['dependance']), justification: Justification }),
+])
+type SortieAssistantAdherence = z.infer<typeof SortieQualificationAdherence>
+
+/**
+ * Proposition déjà vue, à exclure d'« Autre suggestion ». Deux propositions sont les mêmes si elles ont la même qualification et, pour une
+ * dépendance, le même sens (`sens` relatif à l'entrée ; absent : les deux sens). Nature et criticité ne font pas une autre suggestion.
+ */
+export const PropositionExclue = z.strictObject({ qualification: QualificationAdherence, sens: Sens.optional() })
+export type PropositionExclue = z.infer<typeof PropositionExclue>
+/** Cinq propositions distinctes au plus : trois qualifications sans sens, une dépendance dans chaque sens. */
+export const MAX_EXCLUSIONS = 5
+const Exclusions = z.array(PropositionExclue).max(MAX_EXCLUSIONS)
+
+export type PropositionQualificationAdherence = {
+  readonly qualification: QualificationAdherence
+  readonly justification: string
+  /** Rempli pour `dependance` seulement. `sens` est relatif à l'entrée (`a`, `b`) : à renvoyer tel quel à `qualifierAdherence`. */
+  readonly dependance: {
+    readonly sens: SensDependance
+    readonly source: IniId
+    readonly cible: IniId
+    readonly nature: NatureDependance
+    readonly criticite: CriticiteDependance
+  } | null
+}
 
 export type ResultatPropositionAdherence = {
-  /** `null` : sans assistant ou indisponible (la qualification manuelle reste entière). */
+  /** `null` : sans assistant, indisponible, ou plus aucune autre proposition possible (la qualification manuelle reste entière). */
   proposition: PropositionQualificationAdherence | null
-  raison: 'assistant_inactif' | 'indisponible' | null
+  raison: 'assistant_inactif' | 'indisponible' | 'aucune_autre' | null
 }
+
+export type EntreeProposerQualificationAdherence = {
+  a: string
+  b: string
+  /** « Autre suggestion » : propositions déjà vues, que l'assistant ne doit pas reproposer (validées ici par `PropositionExclue`). */
+  exclure?: readonly { readonly qualification: string; readonly sens?: string | undefined }[] | undefined
+}
+
+const CANDIDATES: readonly string[] = ['voisinage', 'conflit', 'doublon', 'dependance:a_depend_de_b', 'dependance:b_depend_de_a']
+const cle = (qualification: QualificationAdherence, sens: SensDependance | null): string => (qualification === 'dependance' && sens !== null ? `dependance:${sens}` : qualification)
+const clesExclues = (exclusions: readonly PropositionExclue[]): ReadonlySet<string> =>
+  new Set(exclusions.flatMap((e) => (e.qualification === 'dependance' && e.sens === undefined ? ['dependance:a_depend_de_b', 'dependance:b_depend_de_a'] : [cle(e.qualification, e.sens ?? null)])))
+
+/** Sens de l'assistant (positionnel, la plus petite ID en premier) vers le sens relatif à l'entrée (`a`, `b`). */
+const versSens = (p: Paire, s: (typeof SENS_ASSISTANT)[number]): SensDependance =>
+  (s === 'premiere_depend_de_seconde') === (p.a.id === p.petite.id) ? 'a_depend_de_b' : 'b_depend_de_a'
+/** Sens relatif à l'entrée vers le sens positionnel de l'assistant. */
+const versSensAssistant = (p: Paire, s: SensDependance): (typeof SENS_ASSISTANT)[number] =>
+  (s === 'a_depend_de_b') === (p.a.id === p.petite.id) ? 'premiere_depend_de_seconde' : 'seconde_depend_de_premiere'
+
+const enProposition = (p: Paire, s: SortieAssistantAdherence): PropositionQualificationAdherence => {
+  if (s.qualification !== 'dependance') return { qualification: s.qualification, justification: s.justification, dependance: null }
+  const sens = versSens(p, s.sens)
+  const [source, cible] = sens === 'a_depend_de_b' ? [p.a.id, p.b.id] : [p.b.id, p.a.id]
+  return { qualification: 'dependance', justification: s.justification, dependance: { sens, source, cible, nature: s.nature, criticite: s.criticite } }
+}
+
+/** Bloc `exclusions` : écrit par le code, dans les termes de la sortie de l'assistant (qualification, sens positionnel). */
+const texteExclusions = (p: Paire, exclues: ReadonlySet<string>): string =>
+  CANDIDATES.filter((c) => exclues.has(c))
+    .map((c) => {
+      if (!c.startsWith('dependance:')) return `- ${c}`
+      const sens = c.slice('dependance:'.length) as SensDependance
+      const [source, cible] = sens === 'a_depend_de_b' ? [p.a.id, p.b.id] : [p.b.id, p.a.id]
+      return `- dependance, sens ${versSensAssistant(p, sens)} (${source} dépend de ${cible})`
+    })
+    .join('\n')
 
 const resume = (i: Initiative): string =>
   [
@@ -186,28 +258,37 @@ const resume = (i: Initiative): string =>
   ].join('\n')
 
 /**
- * Proposition de qualification par l'assistant (L4-E03-F02) : lit les deux fiches (titres, lots, livrables, applications touchées) et les
- * signaux **calculés par le code**, rend une qualification et une justification de deux ou trois phrases. **Ne crée rien** et ne stocke
- * rien : l'architecte accepte, modifie ou rejette ; l'appel est tracé. Sans assistant ou indisponible : `proposition: null`. Une sortie
- * invalide est rejetée, jamais « réparée ». Les fiches sont des données délimitées, jamais des instructions.
+ * Proposition de qualification par l'assistant (L4-E03-F02, UX-E05-F03) : lit les deux fiches (titres, lots, livrables, applications
+ * touchées) et les signaux **calculés par le code**, rend une qualification, une justification de deux ou trois phrases et, pour une
+ * dépendance, le sens, la nature et la criticité (les ID `source` et `cible` sont posés par le code). « Autre suggestion » : `exclure`
+ * liste les propositions déjà vues ; une sortie qui en reprend une est rejetée comme invalide ; tout exclu : `aucune_autre`, sans appel.
+ * **Ne crée rien** et ne stocke rien : l'architecte accepte, modifie ou rejette ; l'appel est tracé. Sans assistant ou indisponible :
+ * `proposition: null`. Une sortie invalide est rejetée, jamais « réparée ». Les fiches sont des données délimitées, jamais des instructions.
  */
 export const proposerQualificationAdherence =
   (deps: DepsAdherences) =>
-  async (entree: { a: string; b: string }): Promise<Result<ResultatPropositionAdherence, ErreurCommande>> => {
+  async (entree: EntreeProposerQualificationAdherence): Promise<Result<ResultatPropositionAdherence, ErreurCommande>> => {
     const ouverte = await ouvrirPaire(deps, 'proposerQualificationAdherence', entree)
     if (!ouverte.ok) return ouverte
     const { utilisateur, paire } = ouverte.valeur
+    const exclusions = Exclusions.safeParse(entree.exclure ?? [])
+    if (!exclusions.success) return err(validation(['exclure', ...exclusions.error.issues[0]?.path ?? []].join('.'), 'valeur_invalide'))
     if (!actif(deps)) return ok({ proposition: null, raison: 'assistant_inactif' })
+    const exclues = clesExclues(exclusions.data)
+    if (CANDIDATES.every((c) => exclues.has(c))) return ok({ proposition: null, raison: 'aucune_autre' })
     const evaluation = await evaluer(deps, paire)
     if (!evaluation.ok) return evaluation
     const signaux = evaluation.valeur.signaux.map((s) => `  ${s.code} (poids ${String(s.poids)}) : ${s.elements.join(', ')}`).join('\n')
     const faits = [`Score : ${String(evaluation.valeur.score)}`, 'Signaux calculés :', signaux === '' ? '  aucun' : signaux].join('\n')
-    const r = await appeler(
-      deps, utilisateur.id,
-      { usage: 'qualifier_adherence', objet: `${paire.petite.id}+${paire.grande.id}`, donnees: [{ nom: 'faits', contenu: faits }, { nom: 'initiatives', contenu: `${resume(paire.petite)}\n\n${resume(paire.grande)}` }] },
-      SortieQualificationAdherence,
-    )
-    if (r.ok) return ok({ proposition: r.valeur.sortie, raison: null })
+    const donnees = [
+      { nom: 'faits', contenu: faits },
+      { nom: 'initiatives', contenu: `${resume(paire.petite)}\n\n${resume(paire.grande)}` },
+      ...(exclues.size === 0 ? [] : [{ nom: 'exclusions', contenu: texteExclusions(paire, exclues) }]),
+    ]
+    // Une proposition déjà vue n'est pas une autre suggestion : rejetée comme sortie invalide (tracée), jamais remplacée par le code.
+    const schema = SortieQualificationAdherence.refine((s) => !exclues.has(cle(s.qualification, s.qualification === 'dependance' ? versSens(paire, s.sens) : null)))
+    const r = await appeler(deps, utilisateur.id, { usage: 'qualifier_adherence', objet: `${paire.petite.id}+${paire.grande.id}`, donnees }, schema)
+    if (r.ok) return ok({ proposition: enProposition(paire, r.valeur.sortie), raison: null })
     if (ouvreDegrade(r.erreur)) return ok({ proposition: null, raison: 'indisponible' })
     return err(enErreurCommande(r.erreur))
   }

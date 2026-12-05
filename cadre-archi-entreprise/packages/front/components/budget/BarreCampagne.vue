@@ -8,7 +8,7 @@ import { useModeEdition } from '~/composables/useModeEdition'
  * et « Prendre un snapshot ». Le compteur vient du serveur ; le bouton est grisé en lecture (masque d'affichage, le serveur reste l'autorité)
  * et sur un exercice clos.
  */
-const props = defineProps<{ compteur: number; modifiable: boolean; avecSnapshot: boolean }>()
+const props = defineProps<{ compteur: number; modifiable: boolean; avecSnapshot: boolean; clos?: boolean }>()
 const emit = defineEmits<{ prendre: [] }>()
 const { t } = useI18n()
 const { edition } = useModeEdition()
@@ -23,7 +23,7 @@ const { edition } = useModeEdition()
       class="compteur"
       data-testid="compteur-modifications"
     ><span aria-hidden="true">{{ t('budget.symbole.edition') }}</span> <strong class="nombre">{{ t('budget.barre.compteur_n', { n: props.compteur }, props.compteur) }}</strong> {{ t('budget.barre.compteur_suite') }}</span>
-    <BasculeEdition />
+    <BasculeEdition :desactive="props.clos" />
     <button
       v-if="props.avecSnapshot"
       type="button"

@@ -3,6 +3,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ArbitragesBudgetaires from '~/components/budget/ArbitragesBudgetaires.vue'
 import BarreCampagne from '~/components/budget/BarreCampagne.vue'
+import BoutonOuvrirExercice from '~/components/budget/BoutonOuvrirExercice.vue'
+import SelecteurExercice from '~/components/budget/SelecteurExercice.vue'
 import HistoriqueExercice from '~/components/budget/HistoriqueExercice.vue'
 import ParametresExercice from '~/components/budget/ParametresExercice.vue'
 import SnapshotsExercice from '~/components/budget/SnapshotsExercice.vue'
@@ -12,10 +14,11 @@ import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import Onglets from '~/components/socle/Onglets.vue'
 import Pill from '~/components/socle/Pill.vue'
-import { actionPrendreSnapshot, corpsSaisie, type ListeSnapshotsApi, type LectureExerciceApi, type ResumeExerciceApi } from '~/utils/budget'
-import { messageErreur } from '~/utils/erreurs'
+import { actionPrendreSnapshot, corpsSaisie, type ListeExercicesApi, type ListeSnapshotsApi, type LectureExerciceApi, type ResumeExerciceApi } from '~/utils/budget'
 import { useModeEdition } from '~/composables/useModeEdition'
 import { useFormatSnapshot } from '~/composables/useFormatSnapshot'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Budget (extension Budget, UX-E04) : l'exercice (Paramètres), ses snapshots et l'historique de la campagne. Tout chiffre vient du serveur (`GET /budget/exercices/:id`) ;
@@ -23,7 +26,7 @@ import { useFormatSnapshot } from '~/composables/useFormatSnapshot'
  * Le compteur « N modifications depuis le dernier snapshot » vient de la liste des snapshots (serveur). Sans l'extension, la page
  * n'existe pas : elle renvoie au Flash.
  */
-const { t, te, d } = useI18n()
+const { t, d } = useI18n()
 const api = useApi()
 const route = useRoute()
 const { active, charger: chargerExtensions } = useExtensions()
@@ -32,10 +35,12 @@ const { edition } = useModeEdition()
 
 const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
 const exercices = ref<readonly ResumeExerciceApi[]>([])
+/** Annoncé par le serveur (rôle architecte ou décideur) : le front ne connaît aucun rôle ; `creerExercice` revalide. */
+const peutCreer = ref(false)
 const courant = ref(typeof route.query['exercice'] === 'string' ? route.query['exercice'] : '')
 const lecture = ref<LectureExerciceApi | undefined>(undefined)
 const onglet = ref('parametres')
-const message = ref('')
+const { erreur: message, dire } = useEnvoi()
 const occupe = ref(false)
 
 const snapshots = ref<ListeSnapshotsApi | undefined>(undefined)
@@ -56,10 +61,6 @@ const dernierInstant = computed(() => snapshots.value?.snapshots.find((x) => x.i
 const nomParDefaut = computed(() => t('budget.snapshot.nom_defaut', { date: d(new Date(), 'jourMois') }))
 /** Exercice ouvert et rôle permettant la saisie : annoncé par le serveur, rien n'est recalculé ici. Le mode édition (masque) est appliqué par `ParametresExercice`. */
 const modifiable = computed(() => lecture.value?.modifiable === true)
-
-const dire = (e: unknown): void => {
-  message.value = messageErreur(e, t, te)
-}
 
 const chargerExercice = async (): Promise<void> => {
   if (courant.value === '') return
@@ -92,7 +93,9 @@ const charger = async (): Promise<void> => {
   }
   await chargerParametrage()
   try {
-    exercices.value = await api.lire<ResumeExerciceApi[]>('budget/exercices')
+    const liste = await api.lire<ListeExercicesApi>('budget/exercices')
+    exercices.value = liste.exercices
+    peutCreer.value = liste.peutCreer
   } catch {
     etat.value = 'erreur'
     return
@@ -142,6 +145,14 @@ const echoue = async (texte: string): Promise<void> => {
   await chargerExercice()
 }
 const information = ref('')
+
+/** Un exercice vient d'être ouvert : la page se recharge sur lui, à l'onglet Paramètres. */
+const ouvert = async (resultat: unknown): Promise<void> => {
+  const id = (resultat as { id?: unknown } | null)?.id
+  if (typeof id === 'string') courant.value = id
+  onglet.value = 'parametres'
+  await charger()
+}
 </script>
 
 <template>
@@ -158,8 +169,19 @@ const information = ref('')
     <EtatVide
       v-else-if="etat === 'vide'"
       :titre="t('budget.aucun_exercice')"
-      :texte="t('budget.aucun_exercice_texte')"
-    />
+      :texte="peutCreer ? t('budget.aucun_exercice_texte') : t('budget.aucun_exercice_demander')"
+    >
+      <template
+        v-if="peutCreer"
+        #action
+      >
+        <BoutonOuvrirExercice
+          :peut-creer="peutCreer"
+          :exercices="exercices"
+          @ouvert="ouvert"
+        />
+      </template>
+    </EtatVide>
     <template v-else-if="lecture">
       <header class="tete">
         <div>
@@ -180,30 +202,21 @@ const information = ref('')
           :avec-snapshot="onglet === 'snapshots'"
           @prendre="prendre = true"
         />
-        <label
+        <SelecteurExercice
           v-if="exercices.length > 1"
-          class="choix"
-        >
-          {{ t('budget.exercice') }}
-          <select
-            v-model="courant"
-            class="selecteur"
-          >
-            <option
-              v-for="x in exercices"
-              :key="x.id"
-              :value="x.id"
-            >{{ x.titre }}</option>
-          </select>
-        </label>
+          v-model="courant"
+          :exercices="exercices"
+        />
+        <BoutonOuvrirExercice
+          discret
+          :peut-creer="peutCreer"
+          :exercices="exercices"
+          @ouvert="ouvert"
+        />
       </header>
-      <p
-        v-if="message !== ''"
-        class="erreur"
-        role="alert"
-      >
-        {{ message }}
-      </p>
+      <MessageErreur
+        :message="message"
+      />
       <p
         v-if="information !== ''"
         class="info"
@@ -265,7 +278,8 @@ const information = ref('')
 .tete { display: flex; align-items: flex-start; gap: 1rem; flex-wrap: wrap; justify-content: space-between; }
 h2 { margin: 0; font-size: 1.45rem; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 .intro { margin: 0.2rem 0 0; color: var(--texte-secondaire); max-width: 44rem; }
-.choix { display: grid; gap: 0.3rem; font-weight: 600; }
+button { font: inherit; padding: 0.45rem 1.1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
+button.secondaire { background: var(--surface); color: var(--couleur-accent); }
 .info { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-conforme); }
-.erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); }
+.erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); color: inherit; }
 </style>

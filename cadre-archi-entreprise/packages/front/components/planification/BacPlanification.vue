@@ -3,7 +3,8 @@ import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PastillePriorite from '~/components/socle/PastillePriorite.vue'
 import { teinteOrigine } from '~/utils/parametrage'
-import { partiesTrimestre, SEUIL_GLISSEMENT, trimestrePoseClavier, trimestreSousPointeur, type CarteBacApi } from '~/utils/planification'
+import { SEUIL_GLISSEMENT, trimestrePoseClavier, trimestreSousPointeur, type CarteBacApi } from '~/utils/planification'
+import { partiesTrimestre } from '~/utils/trimestres'
 
 /**
  * Bac des lots à placer (L4-E04-F01). On glisse une carte vers la timeline (pointeur) ou on appuie sur Entrée / Espace : le lot se

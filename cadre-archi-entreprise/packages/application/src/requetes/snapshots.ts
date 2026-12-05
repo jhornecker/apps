@@ -2,7 +2,7 @@ import {
   ageJours, alertesRestauration, arbitrageBudgetaire, ClicheId, comparerBudget, dernierSnapshot, err, estActable, estRestaurable, estSnapshot, ExerciceId, instantPhoto, ok,
   ordreSnapshots, photographierBudget, planRestauration, referenceActe, snapshotsActes,
   type AlerteRestauration, type BudgetCliche, type Cliche, type ClicheBudget, type ComparaisonBudget, type DateIso, type DecisionId, type Exercice, type Initiative,
-  type InstanceId, type IniId, type NatureCliche, type PlanRestauration, type Result, type SnapshotsActes, type StatutDecision,
+  type InstanceId, type IniId, type LigneHistorique, type NatureCliche, type PlanRestauration, type Result, type SnapshotsActes, type StatutDecision,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { depotCliches, type DepsCliches } from '../commandes/cliches.ts'
@@ -67,6 +67,17 @@ export const photoCourante = async (deps: DepsSnapshots, exercice: Exercice): Pr
 export const snapshotsDe = async (deps: DepsSnapshots, exercice: Exercice['id']): Promise<readonly ClicheBudget<Cliche>[]> =>
   ordreSnapshots((await clichesDeLExercice(deps, exercice)).filter((c): c is ClicheBudget<Cliche> => estSnapshot(c)))
 
+/**
+ * Le dernier snapshot de l'exercice et les modifications suivies depuis sa prise (toutes, ou toute la campagne sans snapshot) : le compteur de la
+ * barre de campagne et les initiatives « modifiées depuis le dernier snapshot » de la grille (F05, F08). Partagé avec `listerSnapshots`.
+ */
+export const modificationsDepuisDernierSnapshot = async (
+  deps: DepsSnapshots, exercice: Exercice, snapshots?: readonly ClicheBudget<Cliche>[],
+): Promise<{ readonly dernier: ClicheBudget<Cliche> | null; readonly modifications: readonly LigneHistorique[] }> => {
+  const dernier = dernierSnapshot(snapshots ?? (await snapshotsDe(deps, exercice.id)), exercice.id)
+  return { dernier, modifications: await historiqueCampagne(deps, exercice, dernier === null ? {} : { depuis: instantPhoto(dernier) }) }
+}
+
 /** Snapshots actés : déduits des décisions `arbitrage_budgetaire` de l'index (RG-SNP-10). */
 export const actesDeLaCampagne = async (deps: DepsSnapshots): Promise<SnapshotsActes> => snapshotsActes(await tousVisibles(deps, 'decision'))
 
@@ -122,9 +133,7 @@ export const listerSnapshots =
     if (!exercice.ok) return exercice
     const snapshots = await snapshotsDe(deps, exercice.valeur.id)
     const actes = await actesDeLaCampagne(deps)
-    const dernier = dernierSnapshot(snapshots, exercice.valeur.id)
-    const depuis = dernier === null ? {} : { depuis: instantPhoto(dernier) }
-    const modifications = await historiqueCampagne(deps, exercice.valeur, depuis)
+    const { dernier, modifications } = await modificationsDepuisDernierSnapshot(deps, exercice.valeur, snapshots)
     const ouvert = exercice.valeur.statut !== 'clos'
     return ok({
       snapshots: snapshots.map((c) => resumeSnapshot(c, actes, ouvert, deps.horloge.aujourdhui())),

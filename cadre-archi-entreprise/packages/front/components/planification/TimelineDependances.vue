@@ -7,6 +7,7 @@ import {
 } from '~/utils/planification'
 import GrilleTemps from './GrilleTemps.vue'
 import LigneOccupation from './LigneOccupation.vue'
+import { pct } from '~/utils/pourcentage'
 
 /**
  * Vue dépendances (L4-E04-F02) : une ligne = une suite de lots reliés (chaîne) ; les lots sont des blocs, les dépendances des **tenons**
@@ -44,7 +45,7 @@ const blocs = computed(() => props.vue.lots.flatMap((l) => {
 const teinte = (l: BlocLotApi): number => teinteOrigine(props.origines, l.origine)
 const titre = (l: BlocLotApi): string => (l.titreLot === null ? l.titreInitiative : `${l.titreInitiative} · ${l.titreLot}`)
 const etiquette = (l: BlocLotApi): string => t('planification.bloc.etiquette', { titre: `${l.cle} ${titre(l)}`, debut: props.libelleTrimestre(l.debut), fin: props.libelleTrimestre(l.fin), duree: t('planification.duree_trimestres', { n: l.duree }, l.duree) })
-const gauche = (x: number): string => `${String(Math.round(x * 10000) / 100)}%`
+const gauche = (x: number): string => pct(Math.round(x * 10000) / 100)
 const centre = (ligne: number): string => `calc(0.25rem + ${String(ligne + 0.5)} * var(--hauteur-ligne))`
 const classeTenon = (nonTenu: string | null): string => (nonTenu === null ? 'tenu' : `non-tenu-${nonTenu}`)
 

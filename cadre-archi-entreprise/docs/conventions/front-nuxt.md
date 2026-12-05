@@ -17,7 +17,7 @@ packages/front/
     fiches/            sections de fiche génériques (liens, commentaires, pièces jointes)
     <rubrique>/        composants propres à une rubrique
   pages/               une page par écran de la spec (flash, revues, initiatives…)
-  composables/         useApi, useObjet, useListe, useI18nStatut
+  composables/         useApi, useEnvoi, useObjet, useListe, useI18nStatut
   locales/fr/          fichiers de langue (un par rubrique)
   assets/themes/       clair.css (défaut), ardoise.css, sombre.css, chaud.css
 ```
@@ -60,6 +60,7 @@ Une liste d'objets, un ajout, un statut : **un seul composant chacun**, piloté 
 | Une cellule de tableau modifiable | `CelluleChamp` (choix : pastille ; texte, nombre, date : saisie sur place) | `modifiable` de la ligne, descripteurs de `utils/edition.ts` |
 | Une cellule de tableau numérique du budget (k€, %, ETP, j/h) | `ChampSaisie` (socle) dans un slot de `Tableau` (`aligne`, `dense`, `classeLigne`) | écart connu : `CelluleChamp` ne gère ni le séparateur de milliers ni le repli grisé « valeur reprise », d'où `ChampSaisie` pour l'extension Budget ; à fusionner dans `CelluleChamp` au prochain lot |
 | Un formulaire de commande | `FormulaireCommande` | `ActionConfig` (`utils/actions.ts`) |
+| Un appel à l'API et son erreur | `useEnvoi()` (états `envoi` et `erreur`, `executer`, `dire`, `traduire`) + `MessageErreur` | l'erreur est traduite une seule fois : détail connu (`erreur.detail.<x>`), code (`erreur.<code>`), sinon `erreur.generique` |
 
 Règles : un « + » n'apparaît que si l'utilisateur peut ajouter (le serveur l'annonce) ; toute pastille de statut ou de valeur est une `PastilleEditable` — modifiable si le serveur le dit, simple pastille sinon ; aucune liste n'a son propre bouton « Ajouter » ni son propre champ de recherche.
 
@@ -68,6 +69,15 @@ Règles : un « + » n'apparaît que si l'utilisateur peut ajouter (le serveur l
 - **Une zone de texte occupe la largeur de son conteneur**, grandit avec le contenu (bornée, puis défile) et reste redimensionnable en hauteur ; `Ctrl/Cmd+Entrée` envoie un commentaire. La hauteur se règle par le CSSOM, jamais par un attribut `style` en ligne (CSP).
 - **Jamais l'`<input type="file">` natif brut** : on utilise `ZoneDepot` (glisser-déposer ou « parcourir »). L'`input` reste dans le DOM, masqué visuellement, pour garder le clavier et le focus. Le type est vérifié tout de suite, le serveur reste l'autorité sur le type et la taille.
 - **Une personne se montre par son avatar** (initiales) à côté de son nom.
+
+## Campagne budgétaire : tableau étendu, infobulle, cadre commun (UX-E04-F05, F08)
+
+- **`Tableau`** accepte `groupes` (première ligne d'en-tête : `{ libelle, colonnes }`), `triExterne` (tri piloté par l'appelant : le tableau ne trie ni ne filtre, affiche la flèche reçue et annonce `trier`) et le slot `entete-<cle>` (contenu libre d'un en-tête : case « tout sélectionner »). Ajouts additifs : sans eux, rendu inchangé. Une ligne synthétique (flottaison, en-tête de bloc) s'écrit par `etendue` et `classeLigne`.
+- **`Infobulle`** : bulle `role="tooltip"` au survol et au focus, fermée par Échap ; contenu structuré (titre, lignes libellé / valeur, liste) déjà traduit par l'appelant, jamais de HTML injecté. `focalisable: false` quand la cible est un bouton. Aucun `title` natif pour un contenu structuré.
+- **`InterrupteurChoix`** : segments radio génériques (un segment `desactive` reste affiché et dit pourquoi). `InterrupteurVue` reste propre à « liste / portefeuilles ».
+- **Cadre commun** : `pages/arbitrage.vue` porte `SelecteurExercice`, `BarreVue`, `BarreCampagne` et `BandeauCampagne` ; la vue courante (`?vue=`) est un composant. `VUES_CAMPAGNE` (`utils/campagne.ts`) décrit les vues et leur état (`livree`) : une vue à venir reste affichée, désactivée. Le bandeau est un accordéon dont l'état est mémorisé par vue dans le cookie `cadre_bandeau` (déplié en grille, replié en Roadmap).
+- **Grille d'arbitrage** : le serveur ordonne, filtre, cumule, place la ligne de flottaison et dit ce qui est modifiable ; le front range (`lignesTableau`), formate et porte les gestes (une cellule = une commande existante, une sélection = `arbitrerInitiatives`). Critères dans l'URL (`utils/grille.ts`). Aucun composant au-delà de 250 lignes.
+- Variables de thème : `--grille-flottaison`, `--grille-reliquat`, `--grille-provisoire`, `--grille-modifiee`, `--grille-selection`, `--bandeau-fond`, `--bandeau-alerte`, définies dans les quatre thèmes (garde de parité).
 
 ## Tests front
 

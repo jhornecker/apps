@@ -5,8 +5,9 @@ import Carte from '~/components/socle/Carte.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import Pill from '~/components/socle/Pill.vue'
 import Tableau from '~/components/socle/Tableau.vue'
-import { lireErreurApi } from '~/utils/actions'
 import { typeDeId } from '~/utils/ids'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Jurisprudence d'une règle, d'un ADR ou d'une initiative : décisions rendues (relation, statut, date, évaluation) et, pour une
@@ -21,26 +22,20 @@ type Proposees = { degrade: boolean; propositions: { adr: string; titre: string;
 
 const props = defineProps<{ id: string }>()
 const MAX_AFFICHEES = 50
-const { t, te } = useI18n()
+const { t } = useI18n()
 const { aRole } = useSession()
 const { date } = useFormat()
 const api = useApi()
 
 const vue = ref<Vue | null>(null)
-const erreur = ref('')
+const { erreur, envoi: occupe, executer } = useEnvoi()
 const chargement = ref(true)
-const occupe = ref(false)
 const proposees = ref<Proposees | null>(null)
 
 const estInitiative = computed(() => typeDeId(props.id) === 'initiative')
 const aide = computed(() => t(`jurisprudence.aide_${typeDeId(props.id) ?? 'regle'}`))
 const peutProposer = computed(() => estInitiative.value && aRole('architecte'))
 
-const message = (e: unknown): string => {
-  const err = lireErreurApi(e)
-  const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-  return te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-}
 
 const charger = async (): Promise<void> => {
   chargement.value = true
@@ -94,15 +89,9 @@ const lignesProposees = computed(() => (proposees.value?.propositions ?? []).map
 
 const proposer = async (): Promise<void> => {
   if (occupe.value) return
-  occupe.value = true
-  erreur.value = ''
-  try {
+  await executer(async () => {
     proposees.value = await api.ecrire<Proposees>('commandes/proposerDecisionsComparables', 'POST', { initiative: props.id })
-  } catch (e) {
-    erreur.value = message(e)
-  } finally {
-    occupe.value = false
-  }
+  })
 }
 </script>
 
@@ -118,13 +107,9 @@ const proposer = async (): Promise<void> => {
     >
       {{ t('jurisprudence.chargement') }}
     </p>
-    <p
-      v-if="erreur"
-      role="alert"
-      class="erreur"
-    >
-      {{ erreur }}
-    </p>
+    <MessageErreur
+      :message="erreur"
+    />
     <template v-if="vue">
       <div
         v-if="vue.regles.length === 0"
@@ -290,7 +275,7 @@ const proposer = async (): Promise<void> => {
 
 <style scoped>
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.875rem; }
-.erreur { margin: 0.5rem 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
+.erreur { margin: 0.5rem 0; }
 .groupe { margin-top: 1rem; }
 h3 { margin: 0 0 0.5rem; font-size: 0.95rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
 h3 small { color: var(--texte-secondaire); font-weight: 400; }

@@ -13,4 +13,37 @@
   --tableau-survol: #e1e9f5;
   --bordure-forte: #aab6c8;
   --bordure-controle: #768092;
+  --surface-secondaire: #f6f8fa;
+  --ombre: 0 1px 2px rgb(27 36 48 / 8%);
+  --ombre-panneau: 0 8px 24px rgb(27 36 48 / 16%);
+  /* Matrice des adhérences : en-têtes, symboles et pastilles lisibles sur la surface du thème (AA). */
+  --marine: #1f3350;
+  --sur-marine: #ffffff;
+  --symbole: #1f3350;
+  --matrice-p0: #141a22;
+  --matrice-p1: #a81212;
+  --matrice-p2: #245f99;
+  /* Teintes d'origine et de portefeuille : mêmes familles que le thème clair (même rang, même teinte), ajustées au fond du thème. */
+  --origine-0: #667185;
+  --origine-1: #2d4f8a;
+  --origine-2: #6a4fbf;
+  --origine-3: #46505f;
+  --origine-4: #a85c0c;
+  --origine-5: #1a7453;
+  --origine-6: #0b7676;
+  --portefeuille-0: #667185;
+  --portefeuille-1: #2d4f8a;
+  --portefeuille-2: #46505f;
+  --portefeuille-3: #946008;
+  --portefeuille-4: #1a7453;
+  --portefeuille-5: #6a4fbf;
+  --portefeuille-6: #0b7676;
+  /* Cadre commun et grille d'arbitrage de la campagne (UX-E04-F05, F08). */
+  --grille-flottaison: #a82c2c;
+  --grille-reliquat: #e6eaf1;
+  --grille-provisoire: #fbf1dc;
+  --grille-modifiee: #e2ecfb;
+  --grille-selection: #d6e3fa;
+  --bandeau-fond: #eef1f6;
+  --bandeau-alerte: #f9e3e3;
 }

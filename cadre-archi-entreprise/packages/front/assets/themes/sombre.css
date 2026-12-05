@@ -15,5 +15,35 @@
   --bordure-controle: #6b778c;
   --ombre: 0 1px 2px rgb(0 0 0 / 40%);
   --ombre-panneau: 0 8px 24px rgb(0 0 0 / 50%);
+  --marine: #2a3a5a;
+  --sur-marine: #f1f4fb;
+  --symbole: #c7d3ee;
+  --matrice-p0: #e8ebf2;
+  --matrice-p1: #ee7b7b;
+  --matrice-p2: #7fb2e6;
+  --surface-secondaire: #1b2029;
+  /* Teintes d'origine et de portefeuille : mêmes familles que le thème clair (même rang, même teinte), ajustées au fond du thème. */
+  --origine-0: #8f99ab;
+  --origine-1: #7da2ff;
+  --origine-2: #b39df0;
+  --origine-3: #b8c2d6;
+  --origine-4: #e8a04c;
+  --origine-5: #4fc59a;
+  --origine-6: #3fc4c4;
+  --portefeuille-0: #8f99ab;
+  --portefeuille-1: #7da2ff;
+  --portefeuille-2: #b8c2d6;
+  --portefeuille-3: #dba646;
+  --portefeuille-4: #4fc59a;
+  --portefeuille-5: #b39df0;
+  --portefeuille-6: #3fc4c4;
   color-scheme: dark;
+  /* Cadre commun et grille d'arbitrage de la campagne (UX-E04-F05, F08). */
+  --grille-flottaison: #f08a8a;
+  --grille-reliquat: #252c3a;
+  --grille-provisoire: #3a3220;
+  --grille-modifiee: #22314d;
+  --grille-selection: #2a3d63;
+  --bandeau-fond: #1b2029;
+  --bandeau-alerte: #4a2626;
 }

@@ -1,11 +1,14 @@
-import { AgregatsCapexOpex, AlerteRestauration, ClicheId, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
+import type { BandeauCampagne, ListeExercices, ResultatArbitrage } from '@cadre/application'
+import { AgregatsCapexOpex, AlerteRestauration, ClicheId, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, GrilleArbitrage, SyntheseCampagne, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
 import { z } from 'zod'
 
 // Extension Budget (UX-E04) : schémas de sortie. Les ETP sont facultatifs : l'application les retire quand l'extension Capacité est inactive.
 
 const Bornes = z.strictObject({ debut: Trimestre, fin: Trimestre })
 
-export const SortieExercices = z.array(z.object({ id: ExerciceId, titre: z.string(), annee: z.number().int(), debutMois: z.number().int(), statut: z.string() }))
+const ResumeExerciceSortie = z.object({ id: ExerciceId, titre: z.string(), annee: z.number().int(), debutMois: z.number().int(), statut: z.string() })
+/** Les exercices et `peutCreer` : le rôle permet d'ouvrir un exercice, annoncé même sans aucun exercice (le front ne connaît aucun rôle). */
+export const SortieExercices = z.object({ exercices: z.array(ResumeExerciceSortie), peutCreer: z.boolean() }) satisfies z.ZodType<ListeExercices>
 
 /** Chiffres de l'écran « Paramètres » (demandé, capacité en j/h, charge des pools) ; les champs de capacité sont retirés quand l'extension Capacité est inactive. */
 export const ComplementsExerciceSortie = z.strictObject({
@@ -102,3 +105,15 @@ export const SortieArbitragesBudgetaires = z.array(z.object({
   snapshot: z.object({ id: ClicheId, nom: z.string(), officiel: z.boolean() }),
   synthese: ComparaisonBudget.shape.synthese,
 }))
+
+// Campagne (UX-E04-F05, F08) : le schéma de sortie est celui du domaine, jamais une copie.
+export const SortieBandeauCampagne = z.strictObject({
+  synthese: SyntheseCampagne,
+  edition: z.strictObject({ modifications: z.number().int(), dernierSnapshot: z.strictObject({ id: ClicheId, nom: z.string() }).nullable(), peutPrendre: z.boolean() }),
+  statut: z.enum(['ouvert', 'clos']),
+}) satisfies z.ZodType<BandeauCampagne>
+export const SortieGrilleArbitrage = GrilleArbitrage
+export const SortieArbitrage = z.strictObject({
+  appliquees: z.array(IniId),
+  refusees: z.array(z.strictObject({ initiative: IniId, code: z.string(), champ: z.string().exactOptional() })),
+}) satisfies z.ZodType<ResultatArbitrage>

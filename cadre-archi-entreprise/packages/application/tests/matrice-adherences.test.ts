@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lireMatriceAdherences, qualifierAdherence } from '../src/index.ts'
+import { AssistantFactice, lireMatriceAdherences, qualifierAdherence } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
 const touche = (app: string, nature = 'modifie') => ({ type: 'touche', cible: app, nature })
@@ -24,7 +24,17 @@ describe('lireMatriceAdherences (L4-E03-F03)', () => {
     expect(r.valeur.adherences.map((a) => [a.a, a.b, a.score, a.etat])).toEqual([['INI-001', 'INI-002', 7, 'proposee'], ['INI-003', 'INI-004', 4, 'proposee']])
     expect(r.valeur.bandeau).toMatchObject({ nonQualifiees: 2, conflitsOuverts: 0, dependancesNonTenues: 0 })
     expect(r.valeur.bandeau.plusAdherentes).toEqual([{ id: 'INI-001', titre: 'Initiative INI-001', score: 7 }, { id: 'INI-002', titre: 'Initiative INI-002', score: 7 }, { id: 'INI-003', titre: 'Initiative INI-003', score: 4 }, { id: 'INI-004', titre: 'Initiative INI-004', score: 4 }])
-    expect(r.valeur).toMatchObject({ filtreObligatoire: false, total: 4, seuil: 4, portefeuilles: ['digital', 'finance'], origines: ['metier', 'technique'] })
+    expect(r.valeur).toMatchObject({ filtreObligatoire: false, assistantActif: false, total: 4, seuil: 4, portefeuilles: ['digital', 'finance'], origines: ['metier', 'technique'] })
+  })
+  it('annonce si l\'assistant est actif (bloc « Assistant » de la popup), sans l\'appeler', async () => {
+    const m = monde()
+    await decor(m)
+    const assistant = new AssistantFactice([])
+    const r = await lireMatriceAdherences({ ...m.deps, assistant })()
+    expect(r.ok && r.valeur.assistantActif).toBe(true)
+    expect(assistant.demandes).toEqual([])
+    const inactif = await lireMatriceAdherences({ ...m.deps, assistant: new AssistantFactice([], false) })()
+    expect(inactif.ok && inactif.valeur.assistantActif).toBe(false)
   })
   it('ordonne par priorité et rang dans le portefeuille ; le filtre de priorités réduit la matrice (aux P1)', async () => {
     const m = monde()
@@ -56,6 +66,23 @@ describe('lireMatriceAdherences (L4-E03-F03)', () => {
     const apres = await lireMatriceAdherences(m.deps)()
     expect(apres.ok && apres.valeur.dependances[0]).toMatchObject({ nonTenue: true, etat: 'non_tenue' })
     expect(apres.ok && apres.valeur.bandeau.dependancesNonTenues).toBe(1)
+  })
+  it('sert l\'intensité des scores et les conflits de priorité (rien à recalculer côté front)', async () => {
+    const m = monde()
+    await decor(m)
+    const r0 = await lireMatriceAdherences(m.deps)()
+    expect(r0.ok && r0.valeur.adherences.map((a) => [a.score, a.eleve])).toEqual([[7, false], [4, false]])
+    expect(r0.ok && r0.valeur.adherences[0]?.parLots.every((p) => typeof p.eleve === 'boolean')).toBe(true)
+    expect(r0.ok && r0.valeur.conflitsPriorite).toEqual([])
+    // INI-003 (P1) dépend de façon obligatoire de INI-001 (P3) : conflit de priorité, une seule ligne.
+    await m.poser(ini('INI-003', { priorite: 'p1', rang: 1, liens: [touche('APP-002'), { type: 'depend_de', cible: 'INI-001', criticite: 'bloquante' }] }))
+    const r = await lireMatriceAdherences(m.deps)()
+    expect(r.ok && r.valeur.conflitsPriorite).toEqual([{ source: 'INI-003', cible: 'INI-001', prioriteSource: 'p1', prioriteCible: 'p3' }])
+    expect(r.ok && r.valeur.dependances[0]).toMatchObject({ criticite: 'bloquante', conflitPriorite: true })
+    await m.poser(ini('INI-003', { priorite: 'p1', rang: 1, liens: [touche('APP-002'), { type: 'depend_de', cible: 'INI-001', criticite: 'souhaitable' }] }))
+    const s = await lireMatriceAdherences(m.deps)()
+    expect(s.ok && s.valeur.conflitsPriorite).toEqual([])
+    expect(s.ok && s.valeur.dependances[0]?.conflitPriorite).toBe(false)
   })
   it('filtre par portefeuille, origine et statut : la matrice reste carrée', async () => {
     const m = monde()

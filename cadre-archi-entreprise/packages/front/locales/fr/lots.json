@@ -45,7 +45,6 @@
   },
   "frise": {
     "titre": "Frise des lots",
-    "vide": "Aucun lot à représenter.",
     "ajouter": "Découper un lot"
   },
   "action": {
@@ -124,7 +123,6 @@
     "aucune": "Aucune"
   },
   "popup": {
-    "fermer": "Fermer",
     "livrables": "Livrables de {lot}",
     "alertes": "Alertes des lots",
     "alertes_vide": "Aucune alerte."

@@ -3,8 +3,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TableauClassement from '~/components/priorisation/TableauClassement.vue'
 import PastillePriorite from '~/components/socle/PastillePriorite.vue'
-import { lireErreurApi } from '~/utils/actions'
 import type { DeclasseApi, LignePriorisationApi, NotesWsjfApi, VuePriorisationApi } from '~/utils/priorisation'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Écran d'arbitrage (L4-E05-F02 et F03) d'un portefeuille : ses P1 par rang en vigueur puis non classées, un **brouillon de classement**
@@ -24,7 +24,7 @@ const portefeuille = ref(typeof route.query['portefeuille'] === 'string' ? route
 const ordre = ref<string[]>([])
 const declasses = ref<DeclasseApi[]>([])
 const evaluation = ref<VuePriorisationApi['evaluation'] | undefined>(undefined)
-const erreur = ref('')
+const { erreur, dire } = useEnvoi()
 const info = ref('')
 const annonce = ref('')
 const occupe = ref(false)
@@ -53,14 +53,6 @@ const cle = (d: readonly DeclasseApi[]): string => d.map((x) => `${x.id}:${x.pri
 const modifie = computed(() => ordre.value.join() !== referenceOrdre.value.join() || cle(declasses.value) !== cle(referenceDeclasses.value))
 const changements = computed(() => evaluation.value?.changements ?? [])
 const alertes = computed(() => evaluation.value?.alertes ?? [])
-
-const dire = (e: unknown): void => {
-  const err = lireErreurApi(e)
-  const cleDetail = `erreur.detail.${err.detail ?? ''}`
-  if (t(cleDetail) !== cleDetail) erreur.value = t(cleDetail)
-  else if (t(`erreur.${err.code}`) === `erreur.${err.code}`) erreur.value = t('erreur.generique')
-  else erreur.value = t(`erreur.${err.code}`, { champ: err.chemin ?? '' })
-}
 
 const requete = (avecClassement: boolean): string => {
   const p = new URLSearchParams({ portefeuille: portefeuille.value })

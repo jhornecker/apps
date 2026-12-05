@@ -2,6 +2,8 @@
 # Contexte de build : racine du projet (cadre-archi-entreprise/).
 FROM node:22-alpine AS build
 RUN corepack enable
+# `--filter @cadre/front...` installe aussi better-sqlite3, module natif : sans binaire précompilé pour la plateforme (alpine/musl), il se compile.
+RUN apk add --no-cache python3 make g++
 WORKDIR /src
 COPY . .
 # Secret optionnel `ca` : certificat d'un proxy d'entreprise (docker build --secret id=ca,src=...).

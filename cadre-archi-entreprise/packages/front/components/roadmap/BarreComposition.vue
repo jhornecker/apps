@@ -3,7 +3,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import InterrupteurVue from '~/components/planification/InterrupteurVue.vue'
 import Pill from '~/components/socle/Pill.vue'
-import { couleurEtatRoadmapBarre, VUES_ROADMAP, VUES_ROADMAP_AVEC_CAPACITE, type EtatRoadmapApi, type VueRoadmapApi } from '~/utils/roadmap'
+import { couleurEtatRoadmapBarre, VUES_ROADMAP, VUES_ROADMAP_AVEC_CAPACITE, type VueRoadmapApi } from '~/utils/roadmap'
+import type { EtatRoadmapApi } from '~/utils/scenarios'
 
 /**
  * Barre de composition de la roadmap (L4-E09-F01) : un sélecteur par portefeuille (scénario ou dates souhaitées) et l'état de la

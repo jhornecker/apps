@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ChoixDependance from '~/components/dependances/ChoixDependance.vue'
 import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
-import { lireErreurApi } from '~/utils/actions'
 import type { LienLotApi, LotInitApi } from '~/utils/lots'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Création ou modification d'un lot : titre, livrables, dépendances (vers une initiative entière ou l'un de ses lots) et applications
@@ -29,27 +31,14 @@ const croissance = computed(() => {
   return manque > 0 ? props.dureeInitiative + manque : null
 })
 const prendreLeReste = (): void => { duree.value = String(propre.value + (props.reste ?? 0)) }
-const erreur = ref('')
-const envoi = ref(false)
+const { envoi, erreur, executer } = useEnvoi()
 
 // Nouvelle dépendance
 const initiativeCible = ref('')
-const lotsCible = ref<readonly { id: string; titre: string }[]>([])
 const cible = ref('')
 const nature = ref('fin_debut')
 const criticite = ref('bloquante')
 const justification = ref('')
-watch(initiativeCible, async (id) => {
-  cible.value = ''
-  lotsCible.value = []
-  if (id === '') return
-  try {
-    const lots = await api.lire<{ id: string; titre: string }[]>(`lots?initiative=${encodeURIComponent(id)}`)
-    lotsCible.value = lots.filter((l) => l.id !== props.lot?.id)
-  } catch {
-    lotsCible.value = []
-  }
-})
 const cibleRetenue = computed(() => (cible.value === '' ? initiativeCible.value : cible.value))
 const ajouterDependance = (): void => {
   if (initiativeCible.value === '') return
@@ -84,19 +73,12 @@ const enregistrer = async (): Promise<void> => {
     erreur.value = t('erreur.validation', { champ: 'dureeTrimestres' })
     return
   }
-  envoi.value = true
-  try {
+  await executer(async () => {
     const commun = { titre: titre.value.trim(), livrables: livrables.value.trim() === '' ? null : livrables.value.trim(), dureeTrimestres: borne === '' ? null : Number(borne), liens: liens.value }
     if (props.lot === undefined) await api.ecrire('commandes/ajouterLot', 'POST', { initiative: props.initiative, ...commun })
     else await api.ecrire('commandes/modifierLot', 'POST', { lot: props.lot.id, ...commun })
     emit('fait')
-  } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-  } finally {
-    envoi.value = false
-  }
+  })
 }
 </script>
 
@@ -169,29 +151,13 @@ const enregistrer = async (): Promise<void> => {
           </li>
         </template>
       </ul>
-      <label :for="`${base}-ini`">{{ t('lots.formulaire.dependance_initiative') }}</label>
-      <ReferenceRecherche
-        :id="`${base}-ini`"
-        v-model="initiativeCible"
-        :types="['initiative']"
+      <ChoixDependance
+        v-model:initiative="initiativeCible"
+        v-model:lot="cible"
+        :libelle="t('lots.formulaire.dependance_initiative')"
+        :exclure="lot?.id"
       />
       <template v-if="initiativeCible !== ''">
-        <label :for="`${base}-cible`">{{ t('lots.formulaire.dependance_cible') }}</label>
-        <select
-          :id="`${base}-cible`"
-          v-model="cible"
-        >
-          <option value="">
-            {{ t('lots.formulaire.dependance_entiere') }}
-          </option>
-          <option
-            v-for="o in lotsCible"
-            :key="o.id"
-            :value="o.id"
-          >
-            {{ o.id }} · {{ o.titre }}
-          </option>
-        </select>
         <label :for="`${base}-nature`">{{ t('lots.formulaire.dependance_nature') }}</label>
         <select
           :id="`${base}-nature`"
@@ -287,13 +253,9 @@ const enregistrer = async (): Promise<void> => {
       </template>
     </fieldset>
 
-    <p
-      v-if="erreur"
-      class="erreur"
-      role="alert"
-    >
-      {{ erreur }}
-    </p>
+    <MessageErreur
+      :message="erreur"
+    />
     <div class="actions">
       <button
         type="submit"
@@ -325,5 +287,5 @@ button.secondaire, .liens button { background: var(--surface); color: var(--coul
 button:disabled { opacity: 0.6; cursor: default; }
 .avertissement { margin: 0; color: color-mix(in srgb, var(--statut-attente) 70%, var(--texte)); }
 .reste { justify-self: start; }
-.erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
+.erreur { margin: 0; }
 </style>

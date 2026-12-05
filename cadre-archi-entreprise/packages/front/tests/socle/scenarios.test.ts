@@ -9,11 +9,12 @@ import PanneauScenario from '~/components/scenarios/PanneauScenario.vue'
 import Carte from '~/components/socle/Carte.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import { creerI18n } from '~/i18n/options'
-import { couleurEtatRoadmap, ecartSigne, couleurStatutScenario, selectionEnCorps, selectionEnRequete, statutsScenarioAtteignables, trimestresProposes, type RoadmapApi, type VueScenarioApi } from '~/utils/scenarios'
+import { couleurEtatRoadmap, ecartSigne, couleurStatutScenario, selectionEnCorps, selectionEnRequete, statutsScenarioAtteignables, type RoadmapApi, type VueScenarioApi } from '~/utils/scenarios'
 import { configurationDe } from '~/utils/fiches/configuration'
 import { estId, typeDeId } from '~/utils/ids'
 import { rubriqueDeType } from '~/utils/menu'
 import { CHAMPS_EDITION } from '~/utils/edition'
+import { trimestresProposes } from '~/utils/trimestres'
 
 const i18n = creerI18n()
 const PARAM = { origines: [], portefeuilles: [{ code: 'digital', libelle: 'Digital', proprietaire: null, instance: null, plafondP1: null }, { code: 'finance', libelle: 'Finance', proprietaire: null, instance: null, plafondP1: null }], erreur: null, source: 'fichier' }

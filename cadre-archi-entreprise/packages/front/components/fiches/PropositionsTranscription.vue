@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { lireErreurApi } from '~/utils/actions'
 import Carte from '~/components/socle/Carte.vue'
 import IdLink from '~/components/socle/IdLink.vue'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Issues et actions proposées par l'assistant à partir de la transcription : un brouillon. L'architecte retient ou écarte ;
@@ -20,13 +21,12 @@ type Vue = { propositions: { modele: string; versionPrompt: string; issues: Prop
 const props = defineProps<{ revue: string; statut: string }>()
 const emit = defineEmits<{ change: [] }>()
 const ISSUES: readonly Issue[] = ['accepte', 'refuse', 'reporte', 'complement_demande']
-const { t, te } = useI18n()
+const { t } = useI18n()
 const { aRole } = useSession()
 const api = useApi()
 
 const vue = ref<Vue | null>(null)
-const occupe = ref(false)
-const erreur = ref('')
+const { erreur, envoi: occupe, executer: lancer } = useEnvoi()
 const info = ref('')
 const degrade = ref(false)
 const brouillonIssue = reactive<Record<string, { issue: Issue; commentaire: string; libelle: string; responsable: string; echeance: string }>>({})
@@ -38,11 +38,6 @@ const peutAppliquer = computed(() => aRole('decideur') && props.statut === 'ordr
 const modifiable = computed(() => estArchitecte.value && !(vue.value?.obsolete ?? true))
 const reporte = (i: Issue): boolean => i === 'reporte' || i === 'complement_demande'
 
-const message = (e: unknown): string => {
-  const err = lireErreurApi(e)
-  const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-  return te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-}
 const preparer = (v: Vue | null): void => {
   for (const i of v?.propositions.issues ?? []) {
     brouillonIssue[i.adr] ??= { issue: i.issueRetenue ?? i.issue, commentaire: i.commentaire, libelle: i.taches[0]?.libelle ?? '', responsable: i.taches[0]?.responsable ?? '', echeance: i.taches[0]?.echeance ?? '' }
@@ -62,18 +57,12 @@ onMounted(() => { void charger() })
 
 const executer = async (fait: () => Promise<string>): Promise<void> => {
   if (occupe.value) return
-  occupe.value = true
-  erreur.value = ''
   info.value = ''
-  try {
+  await lancer(async () => {
     info.value = await fait()
     await charger()
     emit('change')
-  } catch (e) {
-    erreur.value = message(e)
-  } finally {
-    occupe.value = false
-  }
+  })
 }
 const proposer = (): Promise<void> => executer(async () => {
   degrade.value = false
@@ -133,13 +122,7 @@ const commenter = (p: PropIssue): Promise<void> => executer(async () => {
     >
       {{ t('transcription.propositions.degrade') }}
     </p>
-    <p
-      v-if="vue?.obsolete"
-      role="alert"
-      class="erreur"
-    >
-      {{ t('transcription.propositions.obsolete') }}
-    </p>
+    <MessageErreur :message="vue?.obsolete ? t('transcription.propositions.obsolete') : ''" />
 
     <div
       v-if="!vue && !degrade"
@@ -372,13 +355,9 @@ const commenter = (p: PropIssue): Promise<void> => executer(async () => {
       </div>
     </template>
 
-    <p
-      v-if="erreur"
-      role="alert"
-      class="erreur"
-    >
-      {{ erreur }}
-    </p>
+    <MessageErreur
+      :message="erreur"
+    />
     <p
       v-if="info"
       role="status"

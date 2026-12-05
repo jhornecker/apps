@@ -1,12 +1,12 @@
 import {
   AnneeExercice, ClicheId, InstanceId, Instant, ObjetId, Personne, CodeParametre, DebutExercice, DureeTrimestres, Etp, ExerciceId, IniId, MontantEuros, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, Tj, Trimestre,
-  Objet,
+  Objet, AffichageGrille, ColonneTriGrille, FiltrePlanification, FiltrePriorite, OrdreGrille, Priorite,
 } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import {
-  SortieArbitragesBudgetaires, SortieComparaisonSnapshot, SortieExercices, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative,
+  SortieArbitrage, SortieArbitragesBudgetaires, SortieBandeauCampagne, SortieComparaisonSnapshot, SortieGrilleArbitrage, SortieExercices, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative,
   SortiePrevisualisationActe, SortiePrevisualisationRestauration, SortieResumeSnapshot, SortieRestauration, SortieStatutBudget,
 } from './sorties-budget.ts'
 
@@ -18,6 +18,18 @@ const sortieInitiative = Objet
 const sortieDecision = Objet
 const optionnel = <T extends z.ZodType>(s: T) => s.optional()
 const nul = <T extends z.ZodType>(s: T) => s.nullable().optional()
+/** Chaîne de requête de la grille : `tri=colonne:sens`, `priorites=p1,p2` (découpés ici, jamais dans le gestionnaire). */
+const triRequete = z.string().max(40).transform((v, ctx) => {
+  const [colonne, sens] = v.split(':')
+  const lu = z.strictObject({ colonne: ColonneTriGrille, sens: z.enum(['asc', 'desc']) }).safeParse({ colonne, sens })
+  if (!lu.success) ctx.addIssue({ code: 'custom', message: 'tri_invalide' })
+  return lu.success ? lu.data : z.NEVER
+})
+const prioritesRequete = z.string().max(60).transform((v, ctx) => {
+  const lu = z.array(FiltrePriorite).max(4).safeParse(v === '' ? [] : v.split(','))
+  if (!lu.success) ctx.addIssue({ code: 'custom', message: 'priorites_invalides' })
+  return lu.success ? lu.data : z.NEVER
+})
 const empreinte = optionnel(z.string().min(1).max(64))
 
 export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRoutes): void => {
@@ -61,4 +73,16 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   commande(serveur, deps, 'prendreSnapshot', strict({ exercice: ExerciceId, nom: z.string().max(500) }), SortieResumeSnapshot, (c, e) => c.prendreSnapshot(e))
   commande(serveur, deps, 'restaurerSnapshot', strict({ id: ClicheId }), SortieRestauration, (c, e) => c.restaurerSnapshot(e))
   commande(serveur, deps, 'acterSnapshot', strict({ id: ClicheId, seance: InstanceId, titre: z.string().max(300), corps: optionnel(z.string().max(20_000)) }), sortieDecision, (c, e) => c.acterSnapshot(e), { bodyLimit: 64 * 1024 })
+
+  // Cadre commun (F08) et grille d'arbitrage (F05)
+  lecture(serveur, deps, '/budget/exercices/:id/bandeau', z.object({ id: ExerciceId }), SortieBandeauCampagne, (c, e) => c.lireBandeauCampagne({ exercice: e.id }))
+  lecture(serveur, deps, '/budget/exercices/:id/grille', z.object({
+    id: ExerciceId, affichage: optionnel(AffichageGrille), ordre: optionnel(OrdreGrille), tri: optionnel(triRequete), portefeuille: optionnel(CodeParametre),
+    priorites: optionnel(prioritesRequete), planification: optionnel(FiltrePlanification),
+  }), SortieGrilleArbitrage, (c, e) => c.lireGrilleArbitrage({
+    exercice: e.id, affichage: e.affichage, ordre: e.ordre, tri: e.tri, portefeuille: e.portefeuille, priorites: e.priorites, planification: e.planification,
+  }))
+  commande(serveur, deps, 'arbitrerInitiatives', strict({
+    exercice: ExerciceId, initiatives: z.array(IniId).min(1).max(200), priorite: optionnel(Priorite), demarrage: nul(Trimestre),
+  }), SortieArbitrage, (c, e) => c.arbitrerInitiatives(e), { bodyLimit: 64 * 1024 })
 }

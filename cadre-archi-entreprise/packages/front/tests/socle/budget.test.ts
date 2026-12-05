@@ -11,11 +11,10 @@ import Cartouche from '~/components/socle/Cartouche.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
 import { creerI18n } from '~/i18n/options'
 import PageBudget from '~/pages/budget.vue'
-import {
-  corpsSaisie, eurosVersK, formaterK, formaterMontant, formaterMontantK, formaterNombre, kVersEuros, lireTrimestre, trimestresDemarrage, type Formateur,
-} from '~/utils/budget'
+import { corpsSaisie, eurosVersK, formaterK, formaterMontant, formaterMontantK, formaterNombre, kVersEuros, trimestresDemarrage, type Formateur } from '~/utils/budget'
 import { fixerMode } from '../cookies'
 import { exercice2027, FICHE_INI, LIBELLES_PORTEFEUILLES, montantsIni012, RESUME_EXERCICE } from './budget-fixtures'
+import { lireTrimestre } from '~/utils/trimestres'
 
 const i18n = creerI18n()
 const monter = (composant: object, props: object) => mount(composant, { props, global: { plugins: [i18n] } })
@@ -209,7 +208,7 @@ const installerApi = (opts: { mode?: 'lecture' | 'edition'; capacite?: boolean; 
   const capacite = opts.capacite ?? true
   fixerMode(opts.mode ?? 'edition')
   const lire = vi.fn(async (chemin: string): Promise<unknown> => {
-    if (chemin === 'budget/exercices') return [RESUME_EXERCICE]
+    if (chemin === 'budget/exercices') return { exercices: [RESUME_EXERCICE], peutCreer: false }
     if (chemin.startsWith('budget/exercices/')) return exercice2027({ capacite, modifiable: opts.modifiable ?? true })
     if (chemin.startsWith('budget/initiatives/')) {
       const l = montantsIni012({ capacite, ...(opts.droits ? { droits: opts.droits } : {}) })

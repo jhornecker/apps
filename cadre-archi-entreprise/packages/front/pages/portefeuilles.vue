@@ -1,14 +1,22 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { lireErreurApi } from '~/utils/actions'
 import { PARAMETRAGE_VIDE, type ParametrageApi, type PortefeuilleApi } from '~/utils/parametrage'
+import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 
 /**
  * Portefeuilles (L4-E01-F01) : liste du paramétrage et création d'un portefeuille (architecte). Le serveur valide (code neutre,
  * code unique) et écrit `parametrage/portefeuilles.yaml` ; cette page ne fait que présenter et envoyer.
  */
 const { t, te, n } = useI18n()
+const colonnes: readonly Colonne[] = [
+  { cle: 'code', libelle: t('portefeuilles.page.col.code'), tri: false },
+  { cle: 'libelle', libelle: t('portefeuilles.page.col.libelle'), tri: false },
+  { cle: 'proprietaire', libelle: t('portefeuilles.page.col.proprietaire'), tri: false },
+  { cle: 'instance', libelle: t('portefeuilles.page.col.instance'), tri: false },
+  { cle: 'plafondP1', libelle: t('portefeuilles.page.col.plafond'), tri: false },
+]
 const api = useApi()
 const { aRole } = useSession()
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
@@ -20,8 +28,7 @@ const libelle = ref('')
 const proprietaire = ref('')
 const instance = ref('')
 const plafond = ref('')
-const envoi = ref(false)
-const erreur = ref('')
+const { envoi, erreur, executer } = useEnvoi()
 const confirmation = ref('')
 
 const charger = async (): Promise<void> => {
@@ -49,21 +56,14 @@ const creer = async (): Promise<void> => {
     erreur.value = t('erreur.validation', { champ: 'plafondP1' })
     return
   }
-  envoi.value = true
-  try {
+  await executer(async () => {
     const cree = await api.ecrire<PortefeuilleApi>('commandes/creerPortefeuille', 'POST', {
       code: code.value.trim(), libelle: libelle.value.trim(), proprietaire: texte(proprietaire.value), instance: texte(instance.value), plafondP1: borne === null ? null : Number(borne),
     })
     confirmation.value = t('portefeuilles.page.cree', { libelle: cree.libelle })
     code.value = libelle.value = proprietaire.value = instance.value = plafond.value = ''
     await charger()
-  } catch (e) {
-    const err = lireErreurApi(e)
-    const cle = err.detail !== undefined && te(`erreur.detail.${err.detail}`) ? `erreur.detail.${err.detail}` : `erreur.${err.code}`
-    erreur.value = te(cle) ? t(cle, { champ: err.chemin ?? '' }) : t('erreur.generique')
-  } finally {
-    envoi.value = false
-  }
+  })
 }
 
 onMounted(charger)
@@ -100,41 +100,34 @@ definirEcran({ titre: t('portefeuilles.page.titre') })
           v-if="parametrage.portefeuilles.length === 0"
           :texte="t('portefeuilles.page.vide')"
         />
-        <table
+        <Tableau
           v-else
-          class="tableau-lisible"
+          :colonnes="colonnes"
+          :lignes="parametrage.portefeuilles"
+          cle-ligne="code"
+          lisible
+          deborde
         >
-          <thead>
-            <tr>
-              <th>{{ t('portefeuilles.page.col.code') }}</th>
-              <th>{{ t('portefeuilles.page.col.libelle') }}</th>
-              <th>{{ t('portefeuilles.page.col.proprietaire') }}</th>
-              <th>{{ t('portefeuilles.page.col.instance') }}</th>
-              <th>{{ t('portefeuilles.page.col.plafond') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="p in parametrage.portefeuilles"
-              :key="p.code"
-            >
-              <td><code>{{ p.code }}</code></td>
-              <td>{{ p.libelle }}</td>
-              <td>{{ p.proprietaire ?? '' }}</td>
-              <td>
-                <IdLink
-                  v-if="p.instanceLien"
-                  :id="p.instanceLien.id"
-                  :titre="p.instanceLien.titre"
-                />
-                <template v-else>
-                  {{ p.instance ?? '' }}
-                </template>
-              </td>
-              <td>{{ p.plafondP1 === null ? '' : n(p.plafondP1) }}</td>
-            </tr>
-          </tbody>
-        </table>
+          <template #cell-code="{ ligne }">
+            <code>{{ ligne['code'] }}</code>
+          </template>
+          <template #cell-proprietaire="{ ligne }">
+            {{ ligne['proprietaire'] ?? '' }}
+          </template>
+          <template #cell-instance="{ ligne }">
+            <IdLink
+              v-if="ligne['instanceLien']"
+              :id="(ligne['instanceLien'] as { id: string }).id"
+              :titre="(ligne['instanceLien'] as { titre: string }).titre"
+            />
+            <template v-else>
+              {{ ligne['instance'] ?? '' }}
+            </template>
+          </template>
+          <template #cell-plafondP1="{ ligne }">
+            {{ ligne['plafondP1'] === null ? '' : n(ligne['plafondP1'] as number) }}
+          </template>
+        </Tableau>
       </template>
     </Carte>
 

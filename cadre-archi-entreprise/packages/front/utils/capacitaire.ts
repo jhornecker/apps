@@ -1,13 +1,12 @@
 import type { EtatVerdictApi, VueCapaciteApi, VueTransverseApi } from '~/utils/capacite'
 import type { PrioriteApi } from '~/utils/priorisation'
+import { estTrimestre } from '~/utils/trimestres'
 
 /**
  * Vues capacitaires de la planification et de la roadmap (L5-E01b) : formes de `GET /capacite/:scenario/squads` et `GET /capacitaire/roadmap`
  * et aides de présentation. **Aucun calcul métier** : le serveur répartit les lots entre squads, rend les relais, le hors capacité, le verdict,
  * les courbes et les phrases (un code et des paramètres) ; ici de la géométrie (fractions de hauteur, positions en mois) et des libellés.
  */
-export const VUE_CAPACITAIRE = 'capacitaire'
-
 export type InsightCapaciteApi = { code: string; ton: 'ok' | 'neutre' | 'info' | 'alerte'; params: Readonly<Record<string, string | number | readonly string[]>> }
 
 export type BlocSquadApi = {
@@ -107,7 +106,6 @@ export type TraducteurCapacite = {
   nombre: (n: number) => string
   montant: (n: number) => string
 }
-const TRIMESTRE = /^\d{4}-T[1-4]$/
 
 /** Phrase d'un insight de capacité : `prefixe` est `capacite.squads.insight` (planification) ou `capacite.roadmap.insight` (roadmap). Un code inconnu s'affiche tel quel. */
 export const texteInsightCapacite = (i: InsightCapaciteApi, prefixe: string, tr: TraducteurCapacite): string => {
@@ -116,7 +114,7 @@ export const texteInsightCapacite = (i: InsightCapaciteApi, prefixe: string, tr:
   const valeur = (cleParam: string, v: string | number | readonly string[]): string | number => {
     if (typeof v === 'number') return cleParam === 'cout' ? tr.montant(v) : tr.nombre(v)
     const un = (x: string): string => {
-      if (TRIMESTRE.test(x)) return tr.trimestre(x)
+      if (estTrimestre(x)) return tr.trimestre(x)
       if (cleParam === 'portefeuille') return tr.portefeuille(x)
       return x
     }
