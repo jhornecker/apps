@@ -190,7 +190,7 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
 </template>
 
 <style scoped>
-.budget-initiative { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.budget-initiative { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; container-type: inline-size; }
 .bloc { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1.1rem; align-items: start; }
 .bloc > :first-child { grid-column: span 1; }
 .colonne { display: grid; gap: 1.1rem; align-content: start; }
@@ -198,5 +198,6 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
 .erreur { margin: 0; padding: 0.6rem 0.9rem; border-radius: var(--rayon); border: 1px solid var(--statut-ecart); color: inherit; }
 .alertes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .alerte { padding: 0.6rem 0.8rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--statut-attente) 50%, var(--bordure)); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); font-size: 0.86rem; }
-@media (min-width: 70rem) { .bloc { grid-template-columns: 1.55fr 1fr; } }
+/* Selon la largeur de l'onglet (page ou tiroir de la fiche d'arbitrage), non celle de la fenêtre. */
+@container (min-width: 56rem) { .bloc { grid-template-columns: 1.55fr 1fr; } }
 </style>

@@ -146,6 +146,7 @@ h2, h3 { overflow-wrap: anywhere; }
 .tiroir { position: fixed; inset: 0 0 auto auto; z-index: 40; margin: 0; width: min(34rem, 100vw); max-width: none; height: 100%; max-height: none; overflow: auto; padding: 1rem; border-width: 0 0 0 1px; border-radius: 0; }
 .tiroir[open] { display: grid; align-content: start; gap: 0.75rem; }
 .tiroir .contenu, .tiroir .corps { display: contents; }
+.tiroir.voile { width: min(42rem, 100vw); }
 .tiroir.voile::backdrop { background: color-mix(in srgb, var(--texte) 35%, transparent); }
 .tiroir .entete-voile { display: flex; justify-content: flex-end; }
 .tiroir .entete-voile .fermer { font: inherit; border: 0; background: transparent; color: var(--texte-secondaire); cursor: pointer; font-size: 1.25rem; }
