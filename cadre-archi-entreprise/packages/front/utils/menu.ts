@@ -33,6 +33,8 @@ export const RUBRIQUES: readonly Rubrique[] = [
   { cle: 'capacite', route: '/capacite', groupe: 'extension_capacite', extension: 'capacite' },
   // Extension Budget (UX-E04), sous son propre titre : rien n'apparaît tant qu'elle est inactive.
   { cle: 'budget', route: '/budget', groupe: 'extension_budget', extension: 'budget' },
+  // Campagne budgétaire (UX-E04-F08) : cadre commun des vues (barre de vue, bandeau) ; la grille d'arbitrage en est la première vue.
+  { cle: 'arbitrage', route: '/arbitrage', groupe: 'extension_budget', extension: 'budget' },
   { cle: 'portefeuilles', route: '/portefeuilles', groupe: 'configuration' },
   { cle: 'import', route: '/import', groupe: 'configuration' },
   { cle: 'parametrage', route: '/parametrage', groupe: 'configuration' },

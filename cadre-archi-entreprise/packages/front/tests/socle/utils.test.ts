@@ -108,8 +108,10 @@ describe('menu', () => {
     expect(RUBRIQUES.filter((r) => r.groupe === 'extension').every((r) => r.extension === 'architecture')).toBe(true)
     // Extension Capacité (L5-E01) : son propre groupe, sous son propre titre.
     expect(RUBRIQUES.filter((r) => r.groupe === 'extension_capacite').map((r) => [r.cle, r.extension])).toEqual([['capacite', 'capacite']])
-    // Extension Budget (UX-E04) : son propre groupe, une seule rubrique.
-    expect(RUBRIQUES.filter((r) => r.groupe === 'extension_budget').map((r) => [r.cle, r.extension])).toEqual([['budget', 'budget']])
+    // Extension Budget (UX-E04) : son propre groupe ; Budget (paramètres, snapshots) et Arbitrage (campagne : grille, vues Roadmap).
+    expect(RUBRIQUES.filter((r) => r.groupe === 'extension_budget').map((r) => [r.cle, r.extension])).toEqual([['budget', 'budget'], ['arbitrage', 'budget']])
+    expect(rubriquesVisibles(['architecture']).map((r) => r.cle)).not.toContain('arbitrage')
+    expect(rubriquesVisibles(['budget']).map((r) => r.cle)).toContain('arbitrage')
     expect(rubriquesVisibles(['architecture', 'capacite']).map((r) => r.cle)).not.toContain('budget')
     expect(rubriquesVisibles(['budget']).map((r) => r.cle)).toContain('budget')
     expect(RUBRIQUES.filter((r) => r.groupe === 'configuration').map((r) => r.cle)).toEqual(['portefeuilles', 'import', 'parametrage', 'sante'])
@@ -123,7 +125,7 @@ describe('menu', () => {
   it('extension Architecture inactive : ses rubriques disparaissent du menu, le cœur reste', () => {
     expect(rubriquesVisibles([]).map((r) => r.cle)).toEqual(['flash', 'roadmap', 'planification', 'priorisation', 'initiatives', 'adherences', 'decisions', 'instances', 'scenarios', 'applications', 'portefeuilles', 'import', 'parametrage'])
     expect(rubriquesVisibles(['architecture', 'capacite', 'budget'], ['architecte'])).toHaveLength(RUBRIQUES.length)
-    expect(rubriquesVisibles(['architecture', 'capacite'], ['architecte'])).toHaveLength(RUBRIQUES.length - 1)
+    expect(rubriquesVisibles(['architecture', 'capacite'], ['architecte'])).toHaveLength(RUBRIQUES.length - 2)
   })
   it('retrouve la rubrique d’une route, sous-pages comprises', () => {
     expect(rubriqueDeRoute('/initiatives')?.cle).toBe('initiatives')
