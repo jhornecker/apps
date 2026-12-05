@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import BoutonFiche from '~/components/budget/fiche/BoutonFiche.vue'
+import ZoneTexteFiche from '~/components/budget/fiche/ZoneTexteFiche.vue'
 import PastilleValeur from '~/components/budget/PastilleValeur.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
 import IdLink from '~/components/socle/IdLink.vue'
@@ -159,11 +161,10 @@ const noteModifiee = computed(() => annotation.value.trim() !== (a.value.annotat
     </section>
     <section>
       <label for="annotation-arbitrage"><h4>{{ t('budget.fiche.annotation') }}</h4></label>
-      <textarea
+      <ZoneTexteFiche
         v-if="edition && droits.annotation"
         id="annotation-arbitrage"
         v-model="annotation"
-        class="note"
         rows="3"
         maxlength="500"
         :placeholder="t('budget.fiche.annotation_placeholder')"
@@ -179,15 +180,13 @@ const noteModifiee = computed(() => annotation.value.trim() !== (a.value.annotat
       <template v-if="edition && droits.annotation">
         <small class="discret">{{ t('budget.fiche.annotation_compteur', { n: annotation.length }) }}</small>
         <MessageErreur :message="erreurNote" />
-        <button
-          type="button"
-          class="bouton"
+        <BoutonFiche
           :disabled="!noteModifiee"
           data-testid="annotation-enregistrer"
           @click="enregistrerNote"
         >
           {{ t('budget.fiche.annotation_enregistrer') }}
-        </button>
+        </BoutonFiche>
       </template>
     </section>
   </div>
@@ -201,8 +200,5 @@ const noteModifiee = computed(() => annotation.value.trim() !== (a.value.annotat
 h4 { margin: 0 0 0.3rem; }
 .discret { margin: 0; color: var(--texte-secondaire); font-size: 0.8rem; }
 .alertes { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; }
-.note { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; padding: 0.5rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .texte-note { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.bouton { justify-self: start; font: inherit; padding: 0.4rem 1rem; border-radius: var(--rayon-petit); border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); cursor: pointer; }
-.bouton:disabled { opacity: 0.5; cursor: default; }
 </style>

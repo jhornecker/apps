@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import BoutonFiche from '~/components/budget/fiche/BoutonFiche.vue'
+import ZoneTexteFiche from '~/components/budget/fiche/ZoneTexteFiche.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
@@ -170,7 +172,7 @@ const lignes = computed(() => {
     <template v-if="peut">
       <label class="motif">
         <span>{{ t('budget.reduire.motif') }}</span>
-        <textarea
+        <ZoneTexteFiche
           v-model="motif"
           rows="2"
           maxlength="500"
@@ -178,15 +180,13 @@ const lignes = computed(() => {
           data-testid="reduire-motif"
         />
       </label>
-      <button
-        type="button"
-        class="bouton"
+      <BoutonFiche
         :disabled="!peutActer"
         data-testid="reduire-acter"
         @click="acter"
       >
         {{ t('budget.reduire.acter') }}
-      </button>
+      </BoutonFiche>
     </template>
   </div>
 </template>
@@ -197,7 +197,4 @@ const lignes = computed(() => {
 .discret { color: var(--texte-secondaire); }
 .nouveau { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 .motif { display: grid; gap: 0.3rem; }
-.motif textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; padding: 0.5rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-.bouton { justify-self: start; font: inherit; padding: 0.4rem 1rem; border-radius: var(--rayon-petit); border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); cursor: pointer; }
-.bouton:disabled { opacity: 0.5; cursor: default; }
 </style>
