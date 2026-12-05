@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import OngletArbitrer from '~/components/budget/fiche/OngletArbitrer.vue'
 import OngletDetail from '~/components/budget/fiche/OngletDetail.vue'
@@ -28,6 +28,7 @@ const { t } = useI18n()
 const api = useApi()
 const { edition } = useModeEdition()
 const fiche = ref<FicheArbitrageApi | undefined>(undefined)
+const racine = ref<HTMLElement | null>(null)
 const etat = ref<'chargement' | 'erreur' | 'introuvable' | 'pret'>('chargement')
 let numero = 0
 
@@ -36,8 +37,14 @@ const charger = async (): Promise<void> => {
   try {
     const lue = await api.lire<FicheArbitrageApi>(urlFiche(props.id, props.exercice))
     if (mien !== numero) return
+    const ouverture = etat.value !== 'pret'
     fiche.value = lue
     etat.value = 'pret'
+    // À l'ouverture (et au changement d'initiative), le focus va sur le premier onglet ; une relecture après écriture ne le déplace pas.
+    if (ouverture) {
+      await nextTick()
+      racine.value?.querySelector<HTMLElement>('[role="tab"]')?.focus()
+    }
   } catch (e) {
     if (mien !== numero) return
     // Un ID inconnu (lien collé, initiative supprimée) n'a rien à réessayer : on le dit et on propose de fermer. Une erreur technique garde « Réessayer ».
@@ -54,7 +61,11 @@ const modifie = async (): Promise<void> => {
   await charger()
   emit('modifie')
 }
-const onglets = computed(() => (['arbitrer', 'detail', 'reduire'] as const).map((cle) => ({ cle, libelle: t(`budget.fiche.onglet.${cle}`) })))
+/** Réduire n'existe que pour qui peut réduire, ou quand il y a une réduction à montrer (coût alloué sous le coût demandé). */
+const reduireVisible = computed(() => fiche.value !== undefined && (fiche.value.droits.reduction || fiche.value.budget.montants.reduction > 0))
+const onglets = computed(() => (['arbitrer', 'detail', 'reduire'] as const).filter((cle) => cle !== 'reduire' || reduireVisible.value).map((cle) => ({ cle, libelle: t(`budget.fiche.onglet.${cle}`) })))
+/** Un lien vers l'onglet Réduire d'une fiche qui n'en a pas retombe sur Arbitrer. */
+const ongletAffiche = computed<OngletFiche>(() => (ongletFiche(props.onglet) === 'reduire' && !reduireVisible.value ? 'arbitrer' : ongletFiche(props.onglet)))
 </script>
 
 <template>
@@ -66,6 +77,7 @@ const onglets = computed(() => (['arbitrer', 'detail', 'reduire'] as const).map(
     @ferme="emit('ferme')"
   >
     <div
+      ref="racine"
       class="fiche"
       data-testid="fiche-arbitrage"
     >
@@ -123,18 +135,18 @@ const onglets = computed(() => (['arbitrer', 'detail', 'reduire'] as const).map(
         </header>
         <Onglets
           :onglets="onglets"
-          :model-value="ongletFiche(onglet)"
+          :model-value="ongletAffiche"
           :etiquette="t('budget.fiche.onglets')"
           @update:model-value="(o) => emit('onglet', ongletFiche(o))"
         >
           <OngletArbitrer
-            v-if="onglet === 'arbitrer'"
+            v-if="ongletAffiche === 'arbitrer'"
             :fiche="fiche"
             :edition="edition"
             @modifie="modifie"
           />
           <OngletDetail
-            v-else-if="onglet === 'detail'"
+            v-else-if="ongletAffiche === 'detail'"
             :id="fiche.initiative"
             :exercice="fiche.exercice"
             :lots="fiche.lots"
