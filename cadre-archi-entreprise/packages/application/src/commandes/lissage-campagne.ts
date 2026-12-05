@@ -1,5 +1,5 @@
 import {
-  CodeParametre, controlerDecalages, Decalage, err, ExerciceId, ok, proposerLissage, type IniId, type PropositionLissage, type Result,
+  CodeParametre, controlerDecalages, Decalage, err, ExerciceId, ok, proposerLissage, type IniId, type Initiative, type PropositionLissage, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { exigerBudget, exigerCapacite } from '../extensions.ts'
@@ -86,7 +86,7 @@ export type EntreeAppliquerLissageCampagne = { exercice: string; decalages: read
 /**
  * Applique les décalages d'un lissage (un geste de l'architecte). Ne fait **pas confiance** à la proposition reçue : sous le verrou global, chaque décalage est revalidé (RG-LIS-05 :
  * encore daté à `de`, ni P1 ni reliquat, permis dans l'état obtenu en les appliquant tous) et son empreinte contrôlée ; un refus ne bloque pas les autres (résultat partiel,
- * comme `arbitrerInitiatives`). Chaque écriture suit `definirDemarrage` : placements synchronisés (RG-ETA-06), historique `appliquerLissageCampagne`.
+ * comme `arbitrerInitiatives`), sauf ceux qui n'étaient permis qu'avec lui (dépendance) : ils sont revalidés sans lui et refusés à leur tour, avant toute écriture. Chaque écriture suit `definirDemarrage` : placements synchronisés (RG-ETA-06), historique `appliquerLissageCampagne`.
  */
 export const appliquerLissageCampagne =
   (deps: DepsLissageCampagne) =>
@@ -101,9 +101,13 @@ export const appliquerLissageCampagne =
       if (!charge.ok) return charge
       const { exercice, lignesHorizon } = charge.valeur
       if (exercice.statut === 'clos') return err({ code: 'etat_incompatible', id: exercice.id, statut: exercice.statut })
-      const controle = controlerDecalages(lu.data.decalages.map(({ initiative, de, a }) => ({ initiative, de, a })), lignesHorizon)
+      const demandes = lu.data.decalages.map(({ initiative, de, a }) => ({ initiative, de, a }))
+      const controle = controlerDecalages(demandes, lignesHorizon)
       const refusees: { initiative: IniId; code: string }[] = controle.refuses.map((r) => ({ initiative: r.initiative, code: r.code }))
-      const appliquees: IniId[] = []
+      // Lecture et contrôle d'empreinte de chaque décalage valide, avant toute écriture : un refus par conflit retire le décalage, puis les autres sont
+      // revalidés sans lui (un décalage qui n'était permis qu'avec lui, par dépendance, est refusé à son tour : rien d'incohérent n'est écrit).
+      const lues = new Map<string, Initiative>()
+      const retenus: Decalage[] = []
       for (const d of controle.valides) {
         const attendue = lu.data.decalages.find((x) => x.initiative === d.initiative)?.empreinte
         const lue = await charger(deps.depot, d.initiative, 'initiative')
@@ -111,11 +115,19 @@ export const appliquerLissageCampagne =
           refusees.push({ initiative: d.initiative, code: lue.erreur.code })
           continue
         }
-        const avant = lue.valeur
-        if (attendue !== empreinteObjet(avant)) {
+        if (attendue !== empreinteObjet(lue.valeur)) {
           refusees.push({ initiative: d.initiative, code: 'conflit_modification' })
           continue
         }
+        lues.set(d.initiative, lue.valeur)
+        retenus.push(d)
+      }
+      const recontrole = controlerDecalages(retenus, lignesHorizon)
+      for (const r of recontrole.refuses) refusees.push({ initiative: r.initiative, code: r.code })
+      const appliquees: IniId[] = []
+      for (const d of recontrole.valides) {
+        const avant = lues.get(d.initiative)
+        if (avant === undefined) continue
         const modifiee = await etalementApresChangement(deps, avant, appliquerDemarrage(avant, d.a))
         const prepare = await preparer(deps, modifiee, utilisateur.id)
         if (!prepare.ok) {

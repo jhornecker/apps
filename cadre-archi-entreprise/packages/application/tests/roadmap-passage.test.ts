@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { empreinteObjet } from '../src/commandes/empreinte.ts'
 import type { ExerciceId, IniId, ObjetId, Result } from '@cadre/domaine'
 import {
   appliquerLissageCampagne, AssistantFactice, definirDemarrage, definirEtalement, lireExercice, lireGrilleArbitrage, lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire, ouvrirExerciceSuivant,
@@ -123,6 +124,35 @@ describe('proposerLissageCampagne et appliquerLissageCampagne', () => {
     expect(r.refusees).toEqual([{ initiative: premier?.initiative, code: 'conflit_modification' }])
     expect(r.appliquees).toHaveLength(reste.length)
     expect(await lue(m, premier?.initiative ?? '')).toMatchObject({ demarrage: '2027-T1' })
+  })
+
+  it('un décalage refusé par conflit entraîne le refus des décalages qui en dépendaient (dependance_non_tenue), rien d\'incohérent n\'est écrit', async () => {
+    // INI-B (T1 et T2) précède INI-A (T3) : décaler B en T3 n'est permis que si A passe en T5 en même temps.
+    const m = monde(['architecte'])
+    await m.poser(exercice(), ini('INI-040', { demarrage: '2027-T1', dureeTrimestres: 2 }), ini('INI-041', { demarrage: '2027-T3', dureeTrimestres: 1, liens: [{ type: 'depend_de', cible: 'INI-040' }] }))
+    const decalage = async (id: string, a: string) => {
+      const o = await lue(m, id)
+      return { initiative: id, empreinte: empreinteObjet(o), de: (o as { demarrage: string }).demarrage, a }
+    }
+    const ensemble = ok(await appliquerLissageCampagne(deps(m))({ exercice: EXE, decalages: [await decalage('INI-040', '2027-T3'), await decalage('INI-041', '2028-T1')] }))
+    expect(ensemble.refusees).toEqual([])
+    expect([...ensemble.appliquees].sort()).toEqual(['INI-040', 'INI-041'])
+    // Même demande, mais l'aval (INI-041) est en conflit : INI-040 seule casserait la dépendance, elle est refusée aussi.
+    const m2 = monde(['architecte'])
+    await m2.poser(exercice(), ini('INI-040', { demarrage: '2027-T1', dureeTrimestres: 2 }), ini('INI-041', { demarrage: '2027-T3', dureeTrimestres: 1, liens: [{ type: 'depend_de', cible: 'INI-040' }] }))
+    const o40 = await lue(m2, 'INI-040')
+    const r = ok(await appliquerLissageCampagne(deps(m2))({
+      exercice: EXE,
+      decalages: [
+        { initiative: 'INI-040', empreinte: empreinteObjet(o40), de: '2027-T1', a: '2027-T3' },
+        { initiative: 'INI-041', empreinte: 'périmée', de: '2027-T3', a: '2028-T1' },
+      ],
+    }))
+    expect(r.appliquees).toEqual([])
+    expect([...r.refusees].sort((a, b) => a.initiative.localeCompare(b.initiative))).toEqual([
+      { initiative: 'INI-040', code: 'dependance_non_tenue' }, { initiative: 'INI-041', code: 'conflit_modification' },
+    ])
+    expect(await lue(m2, 'INI-040')).toMatchObject({ demarrage: '2027-T1' })
   })
 
   it('une initiative P1 n’est jamais déplacée, même si le client le demande', async () => {
