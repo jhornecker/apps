@@ -1,0 +1,231 @@
+import { describe, expect, it } from 'vitest'
+import type { ExerciceId, IniId, ObjetId, Result } from '@cadre/domaine'
+import {
+  appliquerLissageCampagne, AssistantFactice, definirDemarrage, definirEtalement, lireExercice, lireGrilleArbitrage, lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire, ouvrirExerciceSuivant,
+  ParametragePortefeuillesMemoire, previsualiserPassageExercice, proposerLissageCampagne,
+} from '../src/index.ts'
+import { monde, objets, type Monde } from './outils.ts'
+
+// Roadmap de campagne (UX-E04-F09), lissage et passage d'exercice (F10) : use cases avec adaptateurs en mémoire.
+const EXE = 'EXE-2027' as ExerciceId
+const SUIV = 'EXE-2028' as ExerciceId
+const PTF = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'Digital' }] })
+const TOUT = ['architecture', 'budget', 'capacite'] as const
+const deps = (m: Monde, extensions: readonly ('architecture' | 'budget' | 'capacite')[] = TOUT) => ({ ...m.deps, extensions, portefeuilles: PTF })
+const ok = <T>(r: Result<T, unknown>): T => {
+  if (!r.ok) throw new Error(`échec inattendu : ${JSON.stringify(r.erreur)}`)
+  return r.valeur
+}
+const sous = (montant: number) => [{ libelle: null, montant, nature: 'capex' as const, source: 'interne' as const }]
+const ini = (id: string, surcharge: object = {}) =>
+  objets.initiative({ id, portefeuille: 'digital', statut: 'en_instruction', statutBudget: 'qualifiee', sousEnveloppes: sous(1_000_000), demarrage: '2027-T1', dureeTrimestres: 2, titre: id, priorite: 'p2', ...surcharge })
+const exercice = (surcharge: object = {}) => objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 9_000_000, tj: 700, capaciteEtp: 2 }], ...surcharge })
+/** Trois initiatives de 1 M€ qui démarrent ensemble sur 2 ETP de capacité : un lissage est possible. */
+const monter = async (roles: Parameters<typeof monde>[0] = ['architecte'], ...extra: object[]) => {
+  const m = monde(roles)
+  await m.poser(exercice(), ini('INI-021'), ini('INI-022'), ini('INI-023', { priorite: 'p3' }), ...(extra as never[]))
+  return m
+}
+const lue = async (m: Monde, id: string) => {
+  const r = await m.depot.lire(id as ObjetId)
+  if (!r.ok) throw new Error(id)
+  return r.valeur
+}
+
+describe('lectures de la Roadmap de campagne', () => {
+  it('frise, budget et capacité : huit trimestres, tout rôle', async () => {
+    for (const roles of [['lecteur'], ['porteur'], ['architecte']] as const) {
+      const m = await monter(roles)
+      expect(ok(await lireRoadmapCampagne(deps(m))({ exercice: EXE })).trimestres).toHaveLength(8)
+      expect(ok(await lireRoadmapBudget(deps(m))({ exercice: EXE })).trimestres).toHaveLength(8)
+      expect(ok(await lireRoadmapCapacitaire(deps(m))({ exercice: EXE })).total.trimestres).toHaveLength(8)
+    }
+  })
+
+  it('Capacité inactive : aucun ETP, la vue capacitaire est refusée ; Budget inactif : tout est refusé', async () => {
+    const m = await monter()
+    expect(await lireRoadmapCapacitaire(deps(m, ['architecture', 'budget']))({ exercice: EXE })).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
+    expect(JSON.stringify(ok(await lireRoadmapBudget(deps(m, ['architecture', 'budget']))({ exercice: EXE })))).not.toMatch(/Etp"|"etp|Etp[A-Z]/)
+    for (const lire of [lireRoadmapCampagne, lireRoadmapBudget, lireRoadmapCapacitaire]) expect(await lire(deps(m, ['architecture']))({ exercice: EXE })).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
+  })
+
+  it('portefeuille inconnu, exercice inconnu, entrée invalide', async () => {
+    const m = await monter()
+    expect(await lireRoadmapCampagne(deps(m))({ exercice: EXE, portefeuille: 'zzz' })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'portefeuille' } })
+    expect(await lireRoadmapCampagne(deps(m))({ exercice: 'EXE-2099' })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    expect(await lireRoadmapBudget(deps(m))({ exercice: 'x' })).toMatchObject({ ok: false })
+  })
+
+  it('droits.lisser : architecte et exercice ouvert seulement', async () => {
+    const m = await monter()
+    expect(ok(await lireRoadmapCapacitaire(deps(m))({ exercice: EXE })).droits.lisser).toBe(true)
+    const l = await monter(['lecteur'])
+    expect(ok(await lireRoadmapCapacitaire(deps(l))({ exercice: EXE })).droits.lisser).toBe(false)
+    await m.poser(exercice({ statut: 'clos' }))
+    expect(ok(await lireRoadmapCapacitaire(deps(m))({ exercice: EXE })).droits.lisser).toBe(false)
+  })
+})
+
+describe('proposerLissageCampagne et appliquerLissageCampagne', () => {
+  it('la proposition n’écrit rien ; sans assistant, pas de commentaire', async () => {
+    const m = await monter()
+    const avant = await Promise.all(['INI-021', 'INI-022', 'INI-023'].map((i) => lue(m, i)))
+    const r = ok(await proposerLissageCampagne(deps(m))({ exercice: EXE }))
+    expect(r).toMatchObject({ commentaire: null, genereParAssistant: false })
+    expect(r.proposition.decalages.length).toBeGreaterThan(0)
+    expect(await Promise.all(['INI-021', 'INI-022', 'INI-023'].map((i) => lue(m, i)))).toEqual(avant)
+  })
+
+  it('l’assistant commente sans toucher à la proposition ; sortie invalide ou indisponible : commentaire nul', async () => {
+    const m = await monter()
+    const sans = ok(await proposerLissageCampagne(deps(m))({ exercice: EXE }))
+    const comme = ok(await proposerLissageCampagne({ ...deps(m), assistant: new AssistantFactice([JSON.stringify({ commentaire: 'Décaler deux projets.' })]) })({ exercice: EXE }))
+    expect(comme).toMatchObject({ commentaire: 'Décaler deux projets.', genereParAssistant: true })
+    expect(comme.proposition).toEqual(sans.proposition)
+    for (const sortie of ['pas du json', JSON.stringify({ commentaire: 'x'.repeat(1300) }), JSON.stringify({ autre: 1 })]) {
+      const r = ok(await proposerLissageCampagne({ ...deps(m), assistant: new AssistantFactice([sortie]) })({ exercice: EXE }))
+      expect(r.commentaire, sortie.slice(0, 20)).toBeNull()
+      expect(r.proposition).toEqual(sans.proposition)
+    }
+    expect(ok(await proposerLissageCampagne({ ...deps(m), assistant: new AssistantFactice() })({ exercice: EXE })).commentaire).toBeNull()
+  })
+
+  it('rôles, extensions, exercice clos', async () => {
+    for (const roles of [['lecteur'], ['porteur'], ['decideur']] as const) {
+      const m = await monter(roles)
+      expect(await proposerLissageCampagne(deps(m))({ exercice: EXE })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    }
+    const m = await monter()
+    expect(await proposerLissageCampagne(deps(m, ['architecture', 'budget']))({ exercice: EXE })).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
+    await m.poser(exercice({ statut: 'clos' }))
+    expect(await proposerLissageCampagne(deps(m))({ exercice: EXE })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+  })
+
+  it('applique la proposition : démarrages décalés, historique, rien pour les autres ; rejeu refusé (plus daté à `de`)', async () => {
+    const m = await monter()
+    const p = ok(await proposerLissageCampagne(deps(m))({ exercice: EXE }))
+    const decalages = p.proposition.decalages.map((d) => ({ initiative: d.initiative, empreinte: p.empreintes[d.initiative] ?? '', de: d.de, a: d.a }))
+    const r = ok(await appliquerLissageCampagne(deps(m))({ exercice: EXE, decalages }))
+    expect([...r.appliquees].sort()).toEqual(decalages.map((d) => d.initiative).sort())
+    expect(r.refusees).toEqual([])
+    for (const d of decalages) expect(await lue(m, d.initiative)).toMatchObject({ demarrage: d.a })
+    const rejeu = ok(await appliquerLissageCampagne(deps(m))({ exercice: EXE, decalages }))
+    expect(rejeu.appliquees).toEqual([])
+    expect(rejeu.refusees).toHaveLength(decalages.length)
+  })
+
+  it('résultat partiel : empreinte périmée refusée (conflit_modification), les autres appliquées', async () => {
+    const m = await monter()
+    const p = ok(await proposerLissageCampagne(deps(m))({ exercice: EXE }))
+    expect(p.proposition.decalages.length).toBeGreaterThan(1)
+    const [premier, ...reste] = p.proposition.decalages.map((d) => ({ initiative: d.initiative, empreinte: p.empreintes[d.initiative] ?? '', de: d.de, a: d.a }))
+    const r = ok(await appliquerLissageCampagne(deps(m))({ exercice: EXE, decalages: [{ ...(premier as NonNullable<typeof premier>), empreinte: 'périmée' }, ...reste] }))
+    expect(r.refusees).toEqual([{ initiative: premier?.initiative, code: 'conflit_modification' }])
+    expect(r.appliquees).toHaveLength(reste.length)
+    expect(await lue(m, premier?.initiative ?? '')).toMatchObject({ demarrage: '2027-T1' })
+  })
+
+  it('une initiative P1 n’est jamais déplacée, même si le client le demande', async () => {
+    const m = await monter(['architecte'], ini('INI-024', { priorite: 'p1' }))
+    const p = ok(await proposerLissageCampagne(deps(m))({ exercice: EXE }))
+    expect(p.proposition.decalages.map((d) => d.initiative)).not.toContain('INI-024')
+    const r = ok(await appliquerLissageCampagne(deps(m))({ exercice: EXE, decalages: [{ initiative: 'INI-024', empreinte: 'x', de: '2027-T1', a: '2027-T2' }] }))
+    expect(r.appliquees).toEqual([])
+    expect(r.refusees).toHaveLength(1)
+    expect(await lue(m, 'INI-024')).toMatchObject({ demarrage: '2027-T1' })
+  })
+
+  it('exercice clos : rien n’est appliqué ; rôles et extensions refusés', async () => {
+    const m = await monter()
+    const entree = { exercice: EXE, decalages: [{ initiative: 'INI-021', empreinte: 'x', de: '2027-T1', a: '2027-T2' }] }
+    expect(await appliquerLissageCampagne(deps(m, ['architecture', 'budget']))(entree)).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
+    await m.poser(exercice({ statut: 'clos' }))
+    expect(await appliquerLissageCampagne(deps(m))(entree)).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    expect(await lue(m, 'INI-021')).toMatchObject({ demarrage: '2027-T1' })
+    const l = await monter(['porteur'])
+    expect(await appliquerLissageCampagne(deps(l))(entree)).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    expect(await appliquerLissageCampagne(deps(m))({ ...entree, decalages: [] })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+  })
+})
+
+describe('ouvrirExerciceSuivant et previsualiserPassageExercice', () => {
+  it('ouvre N+1 : paramètres recopiés, enveloppes vides, reprise tracée, N clos, deux clichés officiels', async () => {
+    const m = await monter()
+    const apercu = ok(await previsualiserPassageExercice(deps(m))({ exercice: EXE }))
+    expect(apercu).toMatchObject({ depuis: EXE, suivant: SUIV, etat: 'a_ouvrir' })
+    const r = ok(await ouvrirExerciceSuivant(deps(m))({ exercice: EXE, titre: 'Budget 2028' }))
+    expect(r).toMatchObject({ suivant: SUIV, dejaOuvert: false })
+    const n1 = await lue(m, SUIV)
+    expect(n1).toMatchObject({ statut: 'ouvert', annee: 2028, enveloppe: null, reprise: { depuis: EXE } })
+    expect((n1 as { portefeuilles: { enveloppe: number | null; capaciteEtp: number | null; tj: number | null }[] }).portefeuilles[0]).toMatchObject({ enveloppe: null, capaciteEtp: 2, tj: 700 })
+    expect(await lue(m, EXE)).toMatchObject({ statut: 'clos' })
+    const cliches = await m.deps.cliches.lister()
+    expect(cliches.filter((c) => c.nature === 'cloture_exercice' && c.officiel)).toHaveLength(1)
+    expect(cliches.filter((c) => c.nature === 'ouverture_exercice' && c.officiel)).toHaveLength(1)
+    const lecture = ok(await lireExercice(deps(m))({ id: SUIV }))
+    expect(lecture.reprise).toMatchObject({ depuis: EXE })
+    expect(ok(await lireExercice(deps(m))({ id: EXE })).peutPasser).toBe(false)
+  })
+
+  it('rejouer ne double rien : dejaOuvert, un seul exercice suivant, deux clichés', async () => {
+    const m = await monter()
+    ok(await ouvrirExerciceSuivant(deps(m))({ exercice: EXE, titre: 'Budget 2028' }))
+    const nb = (await m.deps.cliches.lister()).length
+    expect(ok(await ouvrirExerciceSuivant(deps(m))({ exercice: EXE, titre: 'Budget 2028' })).dejaOuvert).toBe(true)
+    expect((await m.deps.cliches.lister()).length).toBe(nb)
+    expect(ok(await previsualiserPassageExercice(deps(m))({ exercice: EXE })).etat).toBe('deja_ouvert')
+  })
+
+  it('l’exercice suivant créé à la main bloque le passage : exercice_suivant_existant, rien d’écrit', async () => {
+    const m = await monter()
+    await m.poser(exercice({ id: SUIV, annee: 2028 }))
+    expect(await ouvrirExerciceSuivant(deps(m))({ exercice: EXE, titre: 'Budget 2028' })).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'exercice_suivant_existant' } })
+    expect(await lue(m, EXE)).toMatchObject({ statut: 'ouvert' })
+    expect(await m.deps.cliches.lister()).toEqual([])
+  })
+
+  it('exercice clos sans suivant : etat_incompatible ; empreinte périmée : conflit ; rôles et extensions', async () => {
+    const m = await monter()
+    expect(await ouvrirExerciceSuivant(deps(m))({ exercice: EXE, titre: 'T', empreinte: 'périmée' })).toMatchObject({ ok: false, erreur: { code: 'conflit_modification' } })
+    for (const roles of [['lecteur'], ['porteur'], ['decideur']] as const) {
+      const x = await monter(roles)
+      expect(await ouvrirExerciceSuivant(deps(x))({ exercice: EXE, titre: 'T' }), roles[0]).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    }
+    expect(await ouvrirExerciceSuivant(deps(m, ['architecture']))({ exercice: EXE, titre: 'T' })).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
+    await m.poser(exercice({ statut: 'clos' }))
+    expect(await ouvrirExerciceSuivant(deps(m))({ exercice: EXE, titre: 'T' })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+  })
+
+  it('atomicité : sans dépôt de clichés, rien n’est écrit ; si la création échoue le passage s’arrête sans clore N', async () => {
+    const m = await monter()
+    const r = await ouvrirExerciceSuivant({ ...deps(m), cliches: undefined })({ exercice: EXE, titre: 'T' })
+    expect(r.ok).toBe(false)
+    expect(await lue(m, EXE)).toMatchObject({ statut: 'ouvert' })
+    expect((await m.depot.lire(SUIV as unknown as ObjetId)).ok).toBe(false)
+    const titreInvalide = await ouvrirExerciceSuivant(deps(m))({ exercice: EXE, titre: ' ' })
+    expect(titreInvalide).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    expect(await lue(m, EXE)).toMatchObject({ statut: 'ouvert' })
+  })
+
+  it('exercice clos : tout est figé, y compris sur les composants réutilisés (démarrage, étalement)', async () => {
+    const m = await monter()
+    ok(await ouvrirExerciceSuivant(deps(m))({ exercice: EXE, titre: 'Budget 2028' }))
+    expect(await definirDemarrage(deps(m))({ id: 'INI-021' as IniId, exercice: EXE, demarrage: '2027-T3' })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    expect(await definirEtalement(deps(m))({ id: 'INI-021' as IniId, exercice: EXE, build: 500_000 })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    expect(await lue(m, 'INI-021')).toMatchObject({ demarrage: '2027-T1' })
+  })
+
+  it('RG-PAS-06 : un étalement posé sur l’exercice antérieur est figé dans le suivant', async () => {
+    const m = await monter(['architecte'], ini('INI-030', { demarrage: '2027-T3', dureeTrimestres: 4, etalement: { exercice: EXE, build: 500_000 } }))
+    ok(await ouvrirExerciceSuivant(deps(m))({ exercice: EXE, titre: 'Budget 2028' }))
+    expect(await definirEtalement(deps(m))({ id: 'INI-030' as IniId, exercice: SUIV, build: 400_000 })).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'etalement_anterieur' } })
+    expect(await definirDemarrage(deps(m))({ id: 'INI-030' as IniId, exercice: SUIV, demarrage: '2028-T2' })).toMatchObject({ ok: false })
+  })
+
+  it('la grille de N+1 exclut ce qui est hors exercice (RG-PAS-08)', async () => {
+    const m = await monter(['architecte'], ini('INI-031', { demarrage: '2027-T1', dureeTrimestres: 2 }))
+    ok(await ouvrirExerciceSuivant(deps(m))({ exercice: EXE, titre: 'Budget 2028' }))
+    const grille = ok(await lireGrilleArbitrage(deps(m))({ exercice: SUIV }))
+    expect(JSON.stringify(grille)).not.toContain('INI-031')
+  })
+})

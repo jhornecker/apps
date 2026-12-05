@@ -1,5 +1,5 @@
-import type { ApercuArbitrage as ApercuApplication, BandeauCampagne, FicheArbitrage, ListeExercices, ResultatArbitrage } from '@cadre/application'
-import { AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, AlerteRestauration, ClicheId, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, GrilleArbitrage, SyntheseCampagne, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
+import type { ApercuArbitrage as ApercuApplication, BandeauCampagne, FicheArbitrage, ListeExercices, ResultatArbitrage, ResultatOuvertureSuivant, ResultatProposerLissage } from '@cadre/application'
+import { PassageExercice, PropositionLissage, RoadmapBudget, RoadmapCampagne, RoadmapCapacitaire, NatureRun, MontantSigne, AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, AlerteRestauration, ClicheId, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, GrilleArbitrage, SyntheseCampagne, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
 import { z } from 'zod'
 
 // Extension Budget (UX-E04) : schémas de sortie. Les ETP sont facultatifs : l'application les retire quand l'extension Capacité est inactive.
@@ -24,7 +24,14 @@ export const ComplementsExerciceSortie = z.strictObject({
   }),
 })
 
-export const SortieLectureExercice = z.object({ exercice: Exercice, empreinte: z.string(), modifiable: z.boolean(), synthese: SyntheseExercice, complements: ComplementsExerciceSortie })
+/** UX-E04-F10 : le run repris à l'ouverture (titres des initiatives basculées) et le droit de passer à l'exercice suivant. */
+const RepriseSortie = z.strictObject({
+  depuis: ExerciceId, runExistantReconduit: z.number(),
+  runBascule: z.array(z.strictObject({ initiative: IniId, titre: z.string(), nature: NatureRun, annuel: MontantSigne })),
+})
+export const SortieLectureExercice = z.object({
+  exercice: Exercice, empreinte: z.string(), modifiable: z.boolean(), synthese: SyntheseExercice, complements: ComplementsExerciceSortie, reprise: RepriseSortie.nullable(), peutPasser: z.boolean(),
+})
 
 const TrimestreSortie = TrimestreMontants.omit({ chargeInterneEtp: true, transverses: true }).extend({
   chargeInterneEtp: z.number().exactOptional(),
@@ -138,3 +145,13 @@ export const SortieFicheArbitrage = z.strictObject({
     priorite: z.boolean(), planification: z.boolean(), statut: z.boolean(), etalement: z.boolean(), reduction: z.boolean(), annotation: z.boolean(), chiffrage: z.boolean(),
   }),
 }) satisfies z.ZodType<FicheArbitrage>
+
+// Roadmap de campagne (UX-E04-F09) et passage d'exercice (F10) : les schémas de sortie sont ceux du domaine, jamais une copie.
+export const SortieRoadmapCampagne = RoadmapCampagne
+export const SortieRoadmapBudget = RoadmapBudget
+export const SortieRoadmapCapacitaire = RoadmapCapacitaire
+export const SortieProposerLissage = z.strictObject({
+  proposition: PropositionLissage, empreintes: z.record(z.string(), z.string()), commentaire: z.string().nullable(), genereParAssistant: z.boolean(),
+}) satisfies z.ZodType<ResultatProposerLissage>
+export const SortiePassageExercice = PassageExercice
+export const SortieOuvertureSuivant = z.strictObject({ suivant: ExerciceId, dejaOuvert: z.boolean(), snapshotCloture: ClicheId.nullable(), passage: PassageExercice }) satisfies z.ZodType<ResultatOuvertureSuivant>

@@ -55,6 +55,19 @@ describe('format', () => {
     expect(analyser(texte)).toEqual({ ok: true, valeur: e })
   })
 
+  it('exercice : `reprise` en snake_case (depuis, run_existant_reconduit, run_bascule), omise tant qu\'elle est nulle, aller-retour sans perte', () => {
+    const sans = Objet.parse({ ...EXEMPLES.exercice })
+    expect(serialiser(sans)).not.toMatch(/^reprise:/m)
+    expect(analyser(serialiser(sans))).toEqual({ ok: true, valeur: sans })
+    const e = Objet.parse({ ...EXEMPLES.exercice, reprise: { depuis: 'EXE-2026', runExistantReconduit: 2_600_000, runBascule: [{ initiative: 'INI-009', nature: 'hebergement', annuel: 120_000 }] } })
+    const texte = serialiser(e)
+    expect(texte).toMatch(/^reprise:/m)
+    expect(texte).toContain('run_existant_reconduit: 2600000')
+    expect(texte).toContain('run_bascule:')
+    expect(texte).not.toMatch(/runExistantReconduit|runBascule/)
+    expect(analyser(texte)).toEqual({ ok: true, valeur: e })
+  })
+
   it('initiative sans clé budget : aucune clé budget écrite, relue identique', () => {
     const o = Objet.parse(EXEMPLES.initiative)
     const texte = serialiser(o)

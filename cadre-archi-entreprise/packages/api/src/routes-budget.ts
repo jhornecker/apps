@@ -5,8 +5,10 @@ import {
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
+import { limiteStricte } from './limite.ts'
+import { Decalage } from '@cadre/domaine'
 import {
-  SortieApercuArbitrage, SortieArbitrage, SortieArbitragesBudgetaires, SortieBandeauCampagne, SortieComparaisonSnapshot, SortieGrilleArbitrage, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative,
+  SortieApercuArbitrage, SortieArbitrage, SortieOuvertureSuivant, SortiePassageExercice, SortieProposerLissage, SortieRoadmapBudget, SortieRoadmapCampagne, SortieRoadmapCapacitaire, SortieArbitragesBudgetaires, SortieBandeauCampagne, SortieComparaisonSnapshot, SortieGrilleArbitrage, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative,
   SortiePrevisualisationActe, SortiePrevisualisationRestauration, SortieResumeSnapshot, SortieRestauration, SortieStatutBudget,
 } from './sorties-budget.ts'
 
@@ -69,7 +71,7 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   lecture(serveur, deps, '/budget/initiatives/:id/montants', z.object({ id: IniId, exercice: ExerciceId }), SortieMontantsInitiative, (c, e) => c.lireMontantsInitiative(e))
   commande(serveur, deps, 'definirSousEnveloppes', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), sousEnveloppes: z.array(SousEnveloppe).max(20) }), sortieInitiative, (c, e) => c.definirSousEnveloppes(e))
   commande(serveur, deps, 'definirRunInitiative', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), run: RunInitiative.nullable() }), sortieInitiative, (c, e) => c.definirRunInitiative(e))
-  commande(serveur, deps, 'definirDemarrage', strict({ id: IniId, empreinte, demarrage: Trimestre.nullable(), dureeTrimestres: optionnel(DureeTrimestres) }), sortieInitiative, (c, e) => c.definirDemarrage(e))
+  commande(serveur, deps, 'definirDemarrage', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), demarrage: Trimestre.nullable(), dureeTrimestres: optionnel(DureeTrimestres) }), sortieInitiative, (c, e) => c.definirDemarrage(e))
   commande(serveur, deps, 'retenirInitiative', strict({ id: IniId, empreinte, exercice: ExerciceId, priorite: optionnel(Priorite) }), sortieInitiative, (c, e) => c.retenirInitiative(e))
   commande(serveur, deps, 'definirEtalement', strict({ id: IniId, empreinte, exercice: ExerciceId, build: z.number().nullable() }), sortieInitiative, (c, e) => c.definirEtalement(e))
   commande(serveur, deps, 'acterReduction', strict({ id: IniId, empreinte, exercice: ExerciceId, coutTotal: z.number(), motif: z.string().max(500) }), sortieInitiative, (c, e) => c.acterReduction(e))
@@ -105,4 +107,17 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   commande(serveur, deps, 'arbitrerInitiatives', strict({
     exercice: ExerciceId, initiatives: z.array(IniId).min(1).max(200), priorite: optionnel(Priorite), demarrage: nul(Trimestre),
   }), SortieArbitrage, (c, e) => c.arbitrerInitiatives(e), { bodyLimit: 64 * 1024 })
+
+  // Roadmap pendant la campagne (F09) : trois lectures, une par vue ; lissage proposé par le code, appliqué par l'architecte.
+  lecture(serveur, deps, '/budget/exercices/:id/roadmap', z.object({ id: ExerciceId, portefeuille: optionnel(CodeParametre) }), SortieRoadmapCampagne, (c, e) => c.lireRoadmapCampagne({ exercice: e.id, portefeuille: e.portefeuille }))
+  lecture(serveur, deps, '/budget/exercices/:id/roadmap-budget', z.object({ id: ExerciceId }), SortieRoadmapBudget, (c, e) => c.lireRoadmapBudget({ exercice: e.id }))
+  lecture(serveur, deps, '/budget/exercices/:id/roadmap-capacitaire', z.object({ id: ExerciceId, portefeuille: optionnel(CodeParametre) }), SortieRoadmapCapacitaire, (c, e) => c.lireRoadmapCapacitaire({ exercice: e.id, portefeuille: e.portefeuille }))
+  commande(serveur, deps, 'proposerLissageCampagne', strict({ exercice: ExerciceId, portefeuille: optionnel(CodeParametre) }), SortieProposerLissage, (c, e) => c.proposerLissageCampagne(e), { bodyLimit: 4096, config: limiteStricte(10, 60_000) })
+  commande(serveur, deps, 'appliquerLissageCampagne', strict({
+    exercice: ExerciceId, decalages: z.array(strict({ ...Decalage.shape, empreinte: z.string().min(1).max(64) })).min(1).max(50),
+  }), SortieArbitrage, (c, e) => c.appliquerLissageCampagne(e), { bodyLimit: 64 * 1024 })
+
+  // Passage d'exercice (F10) : l'aperçu, puis une commande atomique.
+  lecture(serveur, deps, '/budget/exercices/:id/passage', z.object({ id: ExerciceId }), SortiePassageExercice, (c, e) => c.previsualiserPassageExercice({ exercice: e.id }))
+  commande(serveur, deps, 'ouvrirExerciceSuivant', strict({ exercice: ExerciceId, empreinte, titre: z.string().max(120) }), SortieOuvertureSuivant, (c, e) => c.ouvrirExerciceSuivant(e))
 }
