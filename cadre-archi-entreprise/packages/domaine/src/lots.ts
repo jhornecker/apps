@@ -4,7 +4,7 @@ import { attributsDependance, CibleDependance, livrableAttenduManquant } from '.
 import { err, ok, type Result } from './result.ts'
 import { champsChargeLot } from './capacite.ts'
 import type { ErreurMetier } from './erreur.ts'
-import { DureeTrimestres } from './temps.ts'
+import { DateIso, DureeTrimestres } from './temps.ts'
 
 // Lot d'initiative : tranche livrable adressable (`INI-009-L1`, `LotIniId`), rangée dans le fichier de l'initiative (aucun fichier propre).
 // Aucune période : elle vient du placement dans un scénario (L4-E08).
@@ -33,6 +33,8 @@ export const LotInitiative = z.strictObject({
   liens: z.array(LienLot).max(50).default([]),
   /** Taille en trimestres du lot ; nulle, il prend celle de l'initiative, à défaut un trimestre. */
   dureeTrimestres: DureeTrimestres.nullable().default(null),
+  /** Date de livraison (UX-E10-F03) : posée par le code au passage à `livre` ; omise du fichier tant que nulle. */
+  livreLe: DateIso.nullable().default(null),
   /** Taille, charge et confiance (extension Capacité, L5-E01). */
   ...champsChargeLot,
 })

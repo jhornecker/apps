@@ -3,7 +3,7 @@ import { dirname } from 'node:path'
 import { creerAssistant, creerConversationnel, JournalIaFichier } from '@cadre/adaptateur-assistant'
 import { creerBaseConnaissance, LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
-import { AleatoireSysteme, DepotConversationsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, ParametrageNotificationsFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
+import { AleatoireSysteme, DepotConversationsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notification'
 import { indexObservable, JournalIaObservable, JournalJson, ObservatoireProcessus, RenduObservable } from '@cadre/adaptateur-observabilite'
@@ -90,6 +90,8 @@ try {
     parametrage,
     portefeuilles,
     ecrivainPortefeuilles: portefeuilles,
+    // Seuils de la notation des applications (UX-E10) : `parametrage/notation.yaml`, défauts du domaine si absent
+    seuilsNotation: new ParametrageNotationFichiers(configuration.racineReferentiel),
     compositions: new DepotDocumentsFigesFichiers(configuration.racineReferentiel, 'compositions', Composition),
     cliches: new DepotDocumentsFigesFichiers(configuration.racineReferentiel, 'cliches', Cliche),
     journalTechnique: journal,

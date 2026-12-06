@@ -1,4 +1,4 @@
-import { err, ok, Objet, origineDepuisRoadmaps, sansBudgetVide, sansCapaciteVide, validationDepuisStatut, type Result } from '@cadre/domaine'
+import { err, ok, Objet, origineDepuisRoadmaps, sansBudgetVide, sansCapaciteVide, sansNotationVide, validationDepuisStatut, type Result } from '@cadre/domaine'
 import { parse, stringify } from 'yaml'
 import { versCamelCase, versSnakeCase } from './casse.ts'
 
@@ -12,7 +12,8 @@ const sans = (o: object, omettre: (cle: string, valeur: unknown) => boolean): Re
  * d'un portefeuille et `portefeuilles` vide d'une campagne (UX-E04-F11 : l'annuelle n'en porte jamais).
  */
 const entete = (objet: Objet): Record<string, unknown> => {
-  const sansCorps = sans(objet, (k) => k === 'corps')
+  // UX-E10-L1 : champs de notation (application) et dates de livraison (initiative, lot) omis tant que vides.
+  const sansCorps = sansNotationVide(sans(objet, (k) => k === 'corps'))
   if (objet.type !== 'exercice') return sansCorps
   const compact = sans(sansCorps, (k, v) => (k === 'reprise' && v === null) || (k === 'campagnes' && Array.isArray(v) && v.length === 0))
   compact['portefeuilles'] = objet.portefeuilles.map((p) => sans(p, (k, v) => k === 'cadence' && v === null))

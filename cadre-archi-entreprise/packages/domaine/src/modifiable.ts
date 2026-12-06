@@ -23,7 +23,8 @@ export const CHAMPS_MODIFIABLES = {
   regle: ['titre', 'niveau', 'force', 'verification', 'critere', 'applicabilite', 'source', 'corps'],
   application: [
     'titre', 'domaine', 'responsableMetier', 'responsableIt', 'nature', 'editeur', 'version', 'stack', 'hebergement', 'finSupport',
-    'time', 'timeJustification', 'criticite', 'adequationFonctionnelle', 'santeTechnique', 'corps',
+    // UX-E10-F02 (RG-NRE-12) : les notes `adequationFonctionnelle` et `santeTechnique` passent par `retenirNotes`.
+    'time', 'timeJustification', 'criticite', 'corps',
   ],
 } as const satisfies Record<TypeObjet, readonly string[]>
 

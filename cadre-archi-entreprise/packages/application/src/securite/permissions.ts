@@ -240,6 +240,13 @@ export const PERMISSIONS = {
   rattacherCapacite: ARCHITECTE,
   mettreAJourApplication: ARCHITECTE,
   creerApplication: ARCHITECTE,
+  // Notation des applications (UX-E10-L1) : lecture ouverte, saisie et seuils réservés à l'architecte
+  lireNotationApplication: TOUS,
+  renseignerCriteres: ARCHITECTE,
+  retenirNotes: ARCHITECTE,
+  marquerNotationRevue: ARCHITECTE,
+  lireSeuilsNotation: TOUS,
+  modifierSeuilsNotation: ARCHITECTE,
   // Import par gabarits : réservé à l'architecte (spec : « valider l'import »)
   obtenirGabarit: ARCHITECTE,
   importerDocuments: ARCHITECTE,

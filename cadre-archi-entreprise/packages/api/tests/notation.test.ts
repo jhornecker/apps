@@ -1,0 +1,63 @@
+import {
+  DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, StockageDocumentsMemoire, RenduFactice, ZonePreparationMemoire, ParametrageNotationMemoire,
+  JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, type Utilisateur,
+} from '@cadre/application'
+import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
+import { LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
+import type { FastifyInstance } from 'fastify'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { creerServeur } from '../src/index.ts'
+
+// Notation des applications (UX-E10-L1) : une route par use case, entrées strictes, sorties validées. Données fictives.
+const UTILISATEURS: Record<string, Utilisateur> = { arch: { id: 'a.durand', roles: ['architecte'] }, lecteur: { id: 'l.petit', roles: ['lecteur'] } }
+const auth = (j: keyof typeof UTILISATEURS) => ({ authorization: `Bearer ${j}` })
+
+let serveur: FastifyInstance
+
+beforeEach(async () => {
+  const horloge = new HorlogeFixe()
+  serveur = await creerServeur({
+    authentifier: async (j) => UTILISATEURS[j],
+    application: {
+      depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), tailleMaxDocument: 1024,
+      preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
+      notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
+      seuilsNotation: new ParametrageNotationMemoire(),
+    },
+  })
+})
+
+const post = (usecase: string, corps: unknown, qui: keyof typeof UTILISATEURS = 'arch') =>
+  serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps as object })
+const get = (url: string, qui: keyof typeof UTILISATEURS = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
+
+describe('routes de la notation', () => {
+  it('critères, note retenue, lecture, revue', async () => {
+    expect((await post('mettreAJourApplication', { id: 'APP-001', titre: 'Portail distributeurs', statut: 'actuelle', nature: 'developpement', hebergement: 'cloud', criticite: 'haute' })).statusCode).toBe(200)
+    const c = await post('renseignerCriteres', { id: 'APP-001', criteres: { dette: 'faible', completude: 'partielle' }, nombreUtilisateurs: 1400 })
+    expect(c.statusCode).toBe(200)
+    expect(c.json()).toMatchObject({ criteres: { dette: { valeur: 'faible', provenance: 'saisi' } }, nombreUtilisateurs: { valeur: 1400 } })
+    expect((await post('renseignerCriteres', { id: 'APP-001', criteres: { dette: 'enorme' } })).statusCode).toBe(400)
+    expect((await post('renseignerCriteres', { id: 'APP-001', autre: 1 })).statusCode).toBe(400)
+
+    const r = await post('retenirNotes', { id: 'APP-001', sante: { mode: 'forcee', note: 4, motif: 'Socle à jour' }, adequation: { mode: 'proposee' } })
+    expect(r.statusCode).toBe(200)
+    expect((await post('retenirNotes', { id: 'APP-001', sante: { mode: 'proposee' }, adequation: { mode: 'manuelle', note: 2 } })).json()).toMatchObject({ erreur: { detail: 'note_proposee_presente' } })
+
+    const n = await get('/applications/APP-001/notation', 'lecteur')
+    expect(n.statusCode).toBe(200)
+    expect(n.json()).toMatchObject({ sante: { retenue: 4, mode: 'forcee', proposition: { note: 5 } }, adequation: { retenue: 3 }, time: { propose: 'invest' }, prioriteRefonte: 'haute', revue: { statut: 'a_jour' } })
+    expect((await post('marquerNotationRevue', { id: 'APP-001' })).statusCode).toBe(200)
+    expect((await post('marquerNotationRevue', { id: 'APP-001' }, 'lecteur')).statusCode).toBe(403)
+    expect((await get('/applications/INI-001/notation')).statusCode).toBe(400)
+  })
+
+  it('seuils : lecture ouverte, modification par l\'architecte, entrée stricte', async () => {
+    expect((await get('/parametrage/notation', 'lecteur')).json()).toMatchObject({ source: 'defaut', seuils: { delaiRevueMois: 12 } })
+    const m = await post('modifierSeuilsNotation', { seuils: { horizonFinSupportMois: 3 }, motif: 'Essai' })
+    expect(m.statusCode).toBe(200)
+    expect(m.json()).toMatchObject({ source: 'fichier', seuils: { horizonFinSupportMois: 3 }, modifications: [{ par: 'a.durand', motif: 'Essai' }] })
+    expect((await post('modifierSeuilsNotation', { seuils: { inconnu: 1 } })).statusCode).toBe(400)
+    expect((await post('modifierSeuilsNotation', { seuils: {} }, 'lecteur')).statusCode).toBe(403)
+  })
+})
