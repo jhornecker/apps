@@ -73,10 +73,10 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 
 ## Campagnes de l'exercice et retenue par campagne (UX-E04-F11, F12)
 
-- Aucune migration. Clés de l'exercice **omises tant qu'elles sont vides** : `campagnes` (liste vide), `cadence` d'une ligne de `portefeuilles` (nulle), `portefeuilles` d'une campagne (vide : l'annuelle n'en porte jamais). Une campagne s'écrit `{ periode, portefeuilles, etat }`, rangée dans l'ordre des périodes (annuelle, T1 à T4, S1, S2).
+- Aucune migration. Clés de l'exercice **omises tant qu'elles sont vides** : `campagnes` (liste vide), `portefeuilles` d'une campagne (vide : l'annuelle n'en porte jamais). La clé `cadence` d'une ligne de `portefeuilles` (lot L7) est retirée en L9 : **ignorée à la lecture** d'un fichier qui la porte encore, jamais réécrite. Une campagne s'écrit `{ periode, portefeuilles, etat }`, rangée dans l'ordre des périodes (annuelle, T1 à T4, S1, S2).
 - Clé de l'initiative `campagne_retenue` (`EXE-2027-T1`), placée après `annotation_arbitrage`, omise tant qu'elle est nulle (règle des clés budget vides), masquée avec l'extension Budget, suivie par l'historique. Elle est **figée dans le snapshot** (lecture et comparaison) et omise du cliché quand elle est nulle : un snapshot d'avant reste identique.
 - Notes d'écriture : `ouvrirCampagne`, `ajouterPortefeuilleACampagne`, `annulerOuvertureCampagne`, `rouvrirCampagne` (avec le motif facultatif) sur l'exercice ; `retenirDansCampagne`, `retirerDeCampagne`, `reprendreEngagees` sur l'initiative.
-- L'historique déplie `campagnes` par période (`etat`, `portefeuilles`) et `cadence` par portefeuille.
+- L'historique déplie `campagnes` par période (`etat`, `portefeuilles`).
 
 ## Reste à faire (UX-E04-F14)
 

@@ -20,8 +20,8 @@ describe('libellés de l\'historique', () => {
       champs.filter((c) => !STRUCTURES.includes(c) && historique['champ']?.[c] === undefined && fiche['champ']?.[c] === undefined).map((c) => `${type}.${c}`))
     expect(manquants).toEqual([])
   })
-  it('les sous-champs des campagnes et la cadence d\'un portefeuille ont leur libellé (UX-E04-F11)', () => {
-    for (const c of ['etat', 'portefeuilles', 'cadence']) expect(historique['champ']?.[c], c).toBeDefined()
+  it('les sous-champs des campagnes ont leur libellé (UX-E04-F11 ; cadence retirée en L9)', () => {
+    for (const c of ['etat', 'portefeuilles']) expect(historique['champ']?.[c], c).toBeDefined()
   })
   it('chaque action de l\'extension Budget a son libellé', () => {
     expect(ACTIONS_BUDGET.filter((a) => historique['action']?.[a] === undefined)).toEqual([])

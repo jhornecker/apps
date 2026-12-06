@@ -207,7 +207,8 @@ describe('API snapshots : refus 409, acte', () => {
     expect((await h.post('ajouterPortefeuilleACampagne', { campagne: 'EXE-2027-T1', portefeuilles: ['digital'] })).statusCode).toBe(404)
     expect((await h.post('rouvrirCampagne', { campagne: 'EXE-2027-A' })).statusCode).toBe(409)
     expect((await h.post('reprendreEngagees', { exercice: 'EXE-2027', initiatives: ['INI-002'] })).json()).toEqual({ appliquees: ['INI-002'], refusees: [] })
-    expect((await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', cadence: 'trimestre' })).json().portefeuilles[0].cadence).toBe('trimestre')
+    // L9 (F16 Q1) : la cadence est retirée ; la clé est refusée en entrée (schéma strict).
+    expect((await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', cadence: 'trimestre' })).statusCode).toBe(400)
   })
 })
 

@@ -1,14 +1,17 @@
 import { z } from 'zod'
 import { ExerciceId, IniId } from '../id.ts'
 import { CodeParametre } from '../codes.ts'
-import { AnneeExercice, Cadence, DebutExercice, EtatCampagne, Etp, MontantEuros, MontantSigne, NatureRun, PeriodeCampagne, Pourcentage, Tj } from '../budget.ts'
+import { AnneeExercice, DebutExercice, EtatCampagne, Etp, MontantEuros, MontantSigne, NatureRun, PeriodeCampagne, Pourcentage, Tj } from '../budget.ts'
 import { champsCommuns } from './commun.ts'
 
 /** Cycle : ouvert → clos. `clos` n'est posé que par la clôture de l'exercice (UX-E04-F10). */
 export const StatutExercice = z.enum(['ouvert', 'clos'])
 export type StatutExercice = z.infer<typeof StatutExercice>
 
-/** Une ligne par portefeuille du paramétrage ; tout champ nul = « non saisi ». */
+/**
+ * Une ligne par portefeuille du paramétrage ; tout champ nul = « non saisi ». La cadence (UX-E04-F11) est retirée en L9 (F16 Q1) : une clé `cadence` d'un fichier
+ * d'avant est ignorée à la lecture (adaptateur `fichiers`) et n'est plus écrite.
+ */
 export const ParametresPortefeuilleExercice = z.strictObject({
   portefeuille: CodeParametre,
   /** Nul : le portefeuille puise dans la réserve. */
@@ -17,8 +20,6 @@ export const ParametresPortefeuilleExercice = z.strictObject({
   tj: Tj.nullable().default(null),
   /** Capacité interne, en ETP (extension Capacité pour l'affichage). */
   capaciteEtp: Etp.nullable().default(null),
-  /** Repère facultatif (UX-E04-F11 Q5) : pré-coche le portefeuille à l'ouverture d'une campagne et donne ses cases « à ouvrir ». Nulle : omise du fichier. */
-  cadence: Cadence.nullable().default(null),
 })
 export type ParametresPortefeuilleExercice = z.infer<typeof ParametresPortefeuilleExercice>
 

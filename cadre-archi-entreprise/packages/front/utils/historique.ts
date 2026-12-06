@@ -44,7 +44,7 @@ export const estMontant = (champ: string): boolean => CHAMPS_MONTANT.includes(ch
 
 /** Espace de traduction des codes neutres d'un champ : une priorité est `p1`, un statut budget `qualifiee`, un statut d'exercice `ouvert`. */
 const ESPACE_PAR_CHAMP: Readonly<Record<string, string>> = {
-  priorite: 'code.priorite_initiative.', statutBudget: 'budget.statut.', statut: 'statut.exercice.', etat: 'budget.etat_campagne.', cadence: 'budget.cadence.',
+  priorite: 'code.priorite_initiative.', statutBudget: 'budget.statut.', statut: 'statut.exercice.', etat: 'budget.etat_campagne.',
 }
 
 /** Sous-champs d'une campagne de l'exercice (UX-E04-F11) : leur clé est une période (`t1`), pas un portefeuille. */

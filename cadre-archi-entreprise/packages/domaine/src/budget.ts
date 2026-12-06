@@ -93,9 +93,6 @@ export type NatureCampagne = z.infer<typeof NatureCampagne>
 /** Pas d'état « prévue » : une campagne n'existe qu'ouverte (F11 Q1). `cloturee` est posé par la clôture (F15). */
 export const EtatCampagne = z.enum(['en_cours', 'cloturee'])
 export type EtatCampagne = z.infer<typeof EtatCampagne>
-/** Cadence d'un portefeuille : un repère facultatif, sans défaut (F11 Q5). */
-export const Cadence = z.enum(['trimestre', 'semestre'])
-export type Cadence = z.infer<typeof Cadence>
 
 /** Annotation d'arbitrage (UX-E04-F07) : une note courte, texte brut, une seule valeur courante (historisée). */
 export const AnnotationArbitrage = z.string().trim().min(1).max(500)

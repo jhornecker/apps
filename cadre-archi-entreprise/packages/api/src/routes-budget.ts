@@ -9,7 +9,7 @@ import { limiteStricte } from './limite.ts'
 import { Decalage } from '@cadre/domaine'
 import {
   SortieApercuArbitrage, SortieArbitrage, SortieOuvertureSuivant, SortiePassageExercice, SortieProposerLissage, SortieRoadmapBudget, SortieRoadmapCampagne, SortieRoadmapCapacitaire, SortieArbitragesBudgetaires, SortieBandeauCampagne, SortieComparaisonSnapshot, SortieGrilleArbitrage, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative,
-  SortieApercuResteAFaire, SortieSynthesesCampagnes, SortieSyntheseCampagnePeriode, SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, CadenceEntree, SortieListeCampagnes, SortieOuvertureCampagne, SortieReprise, SortieRepriseEngagees,
+  SortieApercuResteAFaire, SortieSynthesesCampagnes, SortieSyntheseCampagnePeriode, SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, SortieListeCampagnes, SortieOuvertureCampagne, SortieReprise, SortieRepriseEngagees,
 } from './sorties-budget.ts'
 
 // Extension Budget (UX-E04) : une route par use case, aucune règle ici. Extension inactive : chaque use case répond `extension_inactive`
@@ -59,7 +59,7 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
     coutIntegrationEtpJours: optionnel(z.number().int().min(0).max(365)), debutMois: optionnel(DebutExercice),
   }), sortieExercice, (c, e) => c.definirParametresExercice(e))
   commande(serveur, deps, 'definirParametresPortefeuilleExercice', strict({
-    id: ExerciceId, empreinte, portefeuille: CodeParametre, enveloppe: nul(MontantEuros), tj: nul(Tj), capaciteEtp: nul(Etp), cadence: nul(CadenceEntree),
+    id: ExerciceId, empreinte, portefeuille: CodeParametre, enveloppe: nul(MontantEuros), tj: nul(Tj), capaciteEtp: nul(Etp),
   }), sortieExercice, (c, e) => c.definirParametresPortefeuilleExercice(e))
   commande(serveur, deps, 'definirFonctionTransverse', strict({
     id: ExerciceId, empreinte, code: CodeParametre, libelle: nul(z.string().max(120)), pourcentage: optionnel(Pourcentage), capaciteEtp: nul(Etp), active: optionnel(z.boolean()),

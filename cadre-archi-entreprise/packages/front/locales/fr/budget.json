@@ -838,9 +838,5 @@
   "etat_campagne": {
     "en_cours": "en cours",
     "cloturee": "clôturée"
-  },
-  "cadence": {
-    "trimestre": "trimestre",
-    "semestre": "semestre"
   }
 }

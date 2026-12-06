@@ -128,7 +128,7 @@ export const resumerValeur = (champ: string, valeur: unknown): ValeurHistorique 
 
 /** Sous-champs dépliés par code, dans l'ordre d'affichage. */
 const SOUS_CHAMPS_PAR_CODE = {
-  portefeuilles: { cle: 'portefeuille', sous: ['enveloppe', 'tj', 'capaciteEtp', 'cadence'] },
+  portefeuilles: { cle: 'portefeuille', sous: ['enveloppe', 'tj', 'capaciteEtp'] },
   transverses: { cle: 'code', sous: ['libelle', 'pourcentage', 'capaciteEtp', 'active'] },
   /** UX-E04-F11 : une campagne par période ; ouverte : `avant: null`, annulée : `apres: null`. */
   campagnes: { cle: 'periode', sous: ['etat', 'portefeuilles'] },

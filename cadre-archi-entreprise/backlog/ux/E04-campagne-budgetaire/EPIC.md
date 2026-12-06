@@ -152,7 +152,7 @@ Relevés sur la grille d'arbitrage (`/arbitrage`, exercice 2027, données des se
 
 ### Ce qui change
 
-- Une **campagne** devient un objet de l'exercice : une **annuelle** (projection, tous portefeuilles, ouverte toute l'année, clôturable seulement à la fin) et des **campagnes de période** (trimestre ou semestre), chacune sur les portefeuilles de sa **cadence** ; elles coexistent (RV3, RV7, RV22).
+- Une **campagne** devient un objet de l'exercice : une **annuelle** (projection, tous portefeuilles, ouverte toute l'année, clôturable seulement à la fin) et des **campagnes de période** (trimestre ou semestre), chacune sur les portefeuilles cochés à son ouverture (la cadence par portefeuille, livrée en L7, est retirée en L9 : F16 Q1) ; elles coexistent (RV3, RV7, RV22).
 - Deux gestes distincts : **projeter** dans l'annuelle (l'actuelle « retenue » au sens `statutBudget ≠ non_retenue`, aucun état ajouté : réponse à C11) et **retenir** dans une campagne de période (ajout, C3).
 - Une campagne de période compare sa **base** (enveloppe − passé, au prorata des mois restants) au **build qui tombe dans sa période** ; l'exercice se pilote par son **atterrissage à périmètre constant** ; Cadre indique le dépassement, le comité décide (RV1, RV27, RV28, RV29).
 - En fin de période, on revoit le **reste à faire** des engagées, aussi revu à tout moment depuis la fiche ; une hausse du coût total est tracée comme un ajustement (RV29, RV30).
@@ -168,7 +168,7 @@ Relevés sur la grille d'arbitrage (`/arbitrage`, exercice 2027, données des se
 | [UX-E04-F13](UX-E04-F13-calculs-de-periode-et-atterrissage.md) | Calculs de période : passé, base, retenu, atterrissage, arrondi des ETP | C4, C5, C10 ; RV1, RV24, RV27, RV28, RV29 | domaine, requêtes | réalisée, lot L8, en attente d'audit |
 | [UX-E04-F14](UX-E04-F14-reste-a-faire.md) | Reste à faire des initiatives engagées | C5, C6, C7 ; RV29, RV30 | domaine, application, fichiers | réalisée, lot L8, en attente d'audit |
 | [UX-E04-F15](UX-E04-F15-cloture-de-campagne.md) | Clôture de campagne : snapshot final, projection, décision, clôture de l'exercice | C8, C9 ; RV21, RV22, RV26, RV27, RV28 | domaine, application, fichiers | à faire (L9) |
-| [UX-E04-F16](UX-E04-F16-ecran-exercice-et-campagnes.md) | Écran « Exercice et campagnes » (et cadence dans les paramètres) | RV1, RV7, RV20, RV22 | front | à faire (L9) |
+| [UX-E04-F16](UX-E04-F16-ecran-exercice-et-campagnes.md) | Écran « Exercice et campagnes » (sans cadence : F16 Q1) | RV1, RV7, RV20, RV22 | front | à faire (L9) |
 | [UX-E04-F17](UX-E04-F17-ecran-arbitrer.md) | Écran « Arbitrer » : étapes, sélecteur, bandeau, grille de période | RV4, RV5, RV8, RV20, RV21, RV25, RV27 | front, requête de grille | à faire (L10) |
 | [UX-E04-F18](UX-E04-F18-ecran-planifier.md) | Écran « Planifier » : Roadmap de campagne par portefeuille | RV8, RV11, RV18, RV19, RV23, RV24 | front, requêtes Roadmap | à faire (L11) |
 | [UX-E04-F19](UX-E04-F19-ecran-cloturer.md) | Écran « Clôturer » : bilan, reste à faire, et après ; clôture de l'exercice | RV21, RV22, RV26, RV28, RV29 | front | à faire (L11) |

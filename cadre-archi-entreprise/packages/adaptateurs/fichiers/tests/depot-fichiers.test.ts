@@ -68,23 +68,31 @@ describe('format', () => {
     expect(analyser(texte)).toEqual({ ok: true, valeur: e })
   })
 
-  it('exercice (UX-E04-F11) : `campagnes`, `cadence` et `portefeuilles` d’une campagne omis tant qu’ils sont vides ; aller-retour sans perte', () => {
+  it('exercice (UX-E04-F11) : `campagnes` et `portefeuilles` d’une campagne omis tant qu’ils sont vides ; aller-retour sans perte', () => {
     const sans = Objet.parse({ ...EXEMPLES.exercice, portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000 }] })
     const texteSans = serialiser(sans)
     expect(texteSans).not.toMatch(/^campagnes:|cadence:/m)
     expect(analyser(texteSans)).toEqual({ ok: true, valeur: sans })
     const e = Objet.parse({
       ...EXEMPLES.exercice,
-      portefeuilles: [{ portefeuille: 'data', enveloppe: 600_000 }, { portefeuille: 'digital', enveloppe: 900_000, cadence: 'trimestre' }],
+      portefeuilles: [{ portefeuille: 'data', enveloppe: 600_000 }, { portefeuille: 'digital', enveloppe: 900_000 }],
       campagnes: [{ periode: 'annuelle' }, { periode: 't1', portefeuilles: ['digital'], etat: 'cloturee' }],
     })
     const texte = serialiser(e)
     expect(texte).toMatch(/^campagnes:/m)
-    expect(texte.match(/cadence:/g)).toHaveLength(1)
-    expect(texte).toContain('cadence: trimestre')
+    expect(texte).not.toContain('cadence')
     expect(texte).toMatch(/- periode: annuelle\n {4}etat: en_cours/)
     expect(texte).toContain('etat: cloturee')
     expect(analyser(texte)).toEqual({ ok: true, valeur: e })
+  })
+
+  it('exercice (L9, F16 Q1) : une clé `cadence` écrite par le lot L7 est ignorée à la lecture, puis n’est plus écrite', () => {
+    const e = Objet.parse({ ...EXEMPLES.exercice, portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000 }] })
+    const ancien = serialiser(e).replace('enveloppe: 900000\n', 'enveloppe: 900000\n    cadence: trimestre\n')
+    expect(ancien).toContain('cadence: trimestre')
+    const lu = analyser(ancien)
+    expect(lu).toEqual({ ok: true, valeur: e })
+    expect(lu.ok && serialiser(lu.valeur)).not.toContain('cadence')
   })
 
   it('initiative (UX-E04-F12) : `campagne_retenue` omise tant qu’elle est nulle, écrite en snake_case sinon', () => {

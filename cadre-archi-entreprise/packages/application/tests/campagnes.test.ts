@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ObjetId, type CampagneId, type ExerciceId, type IniId, type Result } from '@cadre/domaine'
 import {
-  ajouterPortefeuilleACampagne, annulerOuvertureCampagne, definirParametresPortefeuilleExercice, definirStatutBudget, empreinteObjet, listerCampagnes, listerRepriseEngagees, ouvrirCampagne, ParametragePortefeuillesMemoire,
+  ajouterPortefeuilleACampagne, annulerOuvertureCampagne, definirStatutBudget, empreinteObjet, listerCampagnes, listerRepriseEngagees, ouvrirCampagne, ParametragePortefeuillesMemoire,
   reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne,
 } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
@@ -249,9 +249,8 @@ describe('listerCampagnes et listerRepriseEngagees', () => {
     expect(r.campagnes[1]).toMatchObject({ nature: 'periode', debut: 1, dureeTrimestres: 1, trimestres: ['2027-T1'], retenues: 1, etat: 'en_cours' })
     expect(r.campagnes[1]?.sansBudget).toEqual({ nombre: 1, initiatives: [{ id: 'INI-005', titre: 'Sans budget' }] })
     expect(r.aOuvrir.some((p) => p.periode === 'annuelle')).toBe(false)
-    expect(r.aOuvrir).toEqual([]) // aucune cadence : aucune période proposée (Q5)
-    ok(await definirParametresPortefeuilleExercice(deps(m))({ id: EXE, portefeuille: 'data', cadence: 'trimestre' }))
-    expect(ok(await listerCampagnes(deps(m))({ exercice: EXE })).aOuvrir).toEqual(['t2', 't3', 't4'].map((periode) => ({ periode, portefeuilles: ['data'] })))
+    // L9 (F16 Q1, sans cadence) : les trimestres non ouverts, avec les portefeuilles de la dernière campagne de même durée (T1 : Digital) ; aucun semestre
+    expect(r.aOuvrir).toEqual(['t2', 't3', 't4'].map((periode) => ({ periode, portefeuilles: ['digital'] })))
     const lecteur = await jeu([], ['lecteur'])
     expect(ok(await listerCampagnes(deps(lecteur))({ exercice: EXE })).campagnes).toEqual([])
     expect(await listerCampagnes(m.deps)({ exercice: EXE })).toEqual({ ok: false, erreur: { code: 'extension_inactive', extension: 'budget' } })

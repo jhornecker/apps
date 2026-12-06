@@ -8,14 +8,13 @@ const sans = (o: object, omettre: (cle: string, valeur: unknown) => boolean): Re
   Object.fromEntries(Object.entries(o).filter(([k, v]) => !omettre(k, v)))
 
 /**
- * Champs facultatifs de l'exercice omis tant qu'ils sont vides (aucune migration) : `reprise` nulle (UX-E04-F10), `campagnes` vide, `cadence` nulle
- * d'un portefeuille et `portefeuilles` vide d'une campagne (UX-E04-F11 : l'annuelle n'en porte jamais).
+ * Champs facultatifs de l'exercice omis tant qu'ils sont vides (aucune migration) : `reprise` nulle (UX-E04-F10), `campagnes` vide et `portefeuilles` vide
+ * d'une campagne (UX-E04-F11 : l'annuelle n'en porte jamais).
  */
 const entete = (objet: Objet): Record<string, unknown> => {
   const sansCorps = sans(objet, (k) => k === 'corps')
   if (objet.type !== 'exercice') return sansCorps
   const compact = sans(sansCorps, (k, v) => (k === 'reprise' && v === null) || (k === 'campagnes' && Array.isArray(v) && v.length === 0))
-  compact['portefeuilles'] = objet.portefeuilles.map((p) => sans(p, (k, v) => k === 'cadence' && v === null))
   if (objet.campagnes.length > 0) compact['campagnes'] = objet.campagnes.map((c) => sans(c, (k, v) => k === 'portefeuilles' && Array.isArray(v) && v.length === 0))
   return compact
 }
@@ -53,9 +52,20 @@ export const decisionOuInstanceDuMvp = (entete: Record<string, unknown>): Record
   return entete
 }
 
+/**
+ * UX-E04-L9 (F16 Q1) : la cadence d'un portefeuille est retirée du modèle. Une clé `cadence` écrite par le lot L7 est **ignorée** à la lecture (aucune migration) ;
+ * la prochaine écriture de l'exercice ne l'écrit plus.
+ */
+const sansCadence = (entete: Record<string, unknown>): Record<string, unknown> => {
+  const portefeuilles = entete['portefeuilles']
+  if (entete['type'] !== 'exercice' || !Array.isArray(portefeuilles)) return entete
+  return { ...entete, portefeuilles: portefeuilles.map((p: unknown) => (p !== null && typeof p === 'object' && 'cadence' in p ? sans(p, (k) => k === 'cadence') : p)) }
+}
+
 const tolerer = (entete: Record<string, unknown>): Record<string, unknown> => {
   const courant = decisionOuInstanceDuMvp(entete)
   if (courant !== entete) return courant
+  if (entete['type'] === 'exercice') return sansCadence(entete)
   if (entete['type'] !== 'initiative') return entete
   // L4-E10 : une initiative d'avant le cycle de validation en reçoit un d'après son étape d'instruction (la migration le journalise).
   const avecValidation = entete['validation'] === undefined && typeof entete['statut'] === 'string' ? { ...entete, validation: validationDepuisStatut(entete['statut']) } : entete
