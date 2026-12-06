@@ -43,7 +43,16 @@ export const CHAMPS_POURCENT: readonly string[] = ['accompagnementExternePct', '
 export const estMontant = (champ: string): boolean => CHAMPS_MONTANT.includes(champ)
 
 /** Espace de traduction des codes neutres d'un champ : une priorité est `p1`, un statut budget `qualifiee`, un statut d'exercice `ouvert`. */
-const ESPACE_PAR_CHAMP: Readonly<Record<string, string>> = { priorite: 'code.priorite_initiative.', statutBudget: 'budget.statut.', statut: 'statut.exercice.' }
+const ESPACE_PAR_CHAMP: Readonly<Record<string, string>> = {
+  priorite: 'code.priorite_initiative.', statutBudget: 'budget.statut.', statut: 'statut.exercice.', etat: 'budget.etat_campagne.', cadence: 'budget.cadence.',
+}
+
+/** Sous-champs d'une campagne de l'exercice (UX-E04-F11) : leur clé est une période (`t1`), pas un portefeuille. */
+const CHAMPS_CAMPAGNE: readonly string[] = ['etat', 'portefeuilles']
+export const estChampCampagne = (champ: string): boolean => CHAMPS_CAMPAGNE.includes(champ)
+/** Nom court d'une campagne à partir de sa période : « Annuelle », « T1 », « S2 » ; un code inconnu reste tel quel. */
+export const nomCampagneCourt = (periode: string, f: FormateurHistorique): string =>
+  f.te(`budget.periode_campagne.${periode}`) ? f.t(`budget.periode_campagne.${periode}`) : periode
 
 /**
  * Valeur affichable : « — » si vide, oui/non, nombre ; un montant en K€ (`tableau` : le nombre seul, l'unité est dans l'en-tête ;

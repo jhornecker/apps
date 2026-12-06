@@ -227,6 +227,18 @@ describe('Historique de la campagne (maquette 33)', () => {
     expect(tout).toContain('Facturation électronique')
   })
 
+  it('une ligne de campagne nomme la campagne (« T1 »), pas la clé brute, et traduit son état (UX-E04-F11)', async () => {
+    const ligne = { instant: '2027-01-11T09:00:00.000Z', auteur: 'c.lemaire', horsApplication: false, objet: 'EXE-2027', typeObjet: 'exercice', champ: 'etat', cle: 't1', avant: 'cloturee', apres: 'en_cours', note: { action: 'rouvrirCampagne', motif: 'Oubli', snapshot: null } } as const
+    installerApi({ historique: { ...HISTORIQUE_EXERCICE, lignes: [ligne], total: 1, depuisDernierSnapshot: 1, reperes: [] } })
+    const w = await monterHistorique()
+    const l = texte(w.get('[data-testid="ligne-historique"]'))
+    expect(l).toContain('T1')
+    expect(l).not.toMatch(/\bt1\b/)
+    expect(l).toContain('clôturée')
+    expect(l).toContain('en cours')
+    expect(l).toContain('réouverture d\'une campagne')
+  })
+
   it('une restauration est une ligne de synthèse repliée, dépliable en ses écritures (A3-4)', async () => {
     installerApi()
     const w = await monterHistorique()

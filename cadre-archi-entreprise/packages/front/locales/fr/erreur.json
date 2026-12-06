@@ -145,7 +145,9 @@
     "portefeuilles_requis": "Choisissez au moins un portefeuille pour une campagne de période.",
     "portefeuilles_annuelle": "La campagne annuelle porte tous les portefeuilles : n'en choisissez aucun.",
     "portefeuille_inconnu": "Ce portefeuille n'est pas paramétré.",
-    "campagne_annuelle": "La campagne annuelle porte déjà tous les portefeuilles."
+    "campagne_annuelle": "La campagne annuelle porte déjà tous les portefeuilles.",
+    "debut_requis": "Choisissez le trimestre de début de la campagne.",
+    "doublon": "Une initiative est citée deux fois."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",

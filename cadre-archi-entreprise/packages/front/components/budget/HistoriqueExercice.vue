@@ -8,7 +8,7 @@ import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import { useFormatHistorique } from '~/composables/useFormatHistorique'
-import type { HistoriqueExerciceApi, LigneHistoriqueApi } from '~/utils/historique'
+import { estChampCampagne, type HistoriqueExerciceApi, type LigneHistoriqueApi } from '~/utils/historique'
 
 /**
  * Historique de la campagne (maquette 33) : qui a changé quoi, quand, avec quel motif, tous objets confondus. Les lignes (valeurs avant
@@ -18,7 +18,7 @@ import type { HistoriqueExerciceApi, LigneHistoriqueApi } from '~/utils/historiq
 const props = defineProps<{ exercice: string; actualisation: number; dernierSnapshot: string | undefined; nomSnapshot: (id: string) => string | undefined; libelle: (code: string) => string }>()
 const { t, d } = useI18n()
 const api = useApi()
-const { valeur, champ, source, action } = useFormatHistorique()
+const { valeur, champ, source, action, campagne } = useFormatHistorique()
 
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const historique = ref<HistoriqueExerciceApi | undefined>(undefined)
@@ -60,8 +60,11 @@ const basculer = (cle: string): void => {
 const nomDuSnapshot = (id: string): string => props.nomSnapshot(id) ?? id
 
 const titreObjet = (l: LigneHistoriqueApi): string | undefined => historique.value?.titres[l.objet]
-/** Objet d'une ligne de l'exercice : le portefeuille (libellé) ou l'exercice lui-même. */
-const nomObjet = (l: LigneHistoriqueApi): string => (l.cle !== null ? props.libelle(l.cle) : t('historique.exercice.objet_exercice'))
+/** Objet d'une ligne de l'exercice : la campagne (« T1 »), le portefeuille (libellé) ou l'exercice lui-même. */
+const nomObjet = (l: LigneHistoriqueApi): string => {
+  if (l.cle === null) return t('historique.exercice.objet_exercice')
+  return l.typeObjet === 'exercice' && estChampCampagne(l.champ) ? campagne(l.cle) : props.libelle(l.cle)
+}
 const champCle = (l: LigneHistoriqueApi): string => (l.typeObjet === 'initiative' && l.cle !== null ? t('historique.exercice.champ_ligne', { champ: champ(l.champ), cle: l.cle }) : champ(l.champ))
 
 /** Lignes et repères de snapshots intercalés par instant décroissant : un repère se place avant la première ligne plus ancienne que lui. */

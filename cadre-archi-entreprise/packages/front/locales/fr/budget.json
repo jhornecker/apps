@@ -825,5 +825,22 @@
     "cloture": "L'exercice courant sera clos : plus aucune écriture sur sa campagne.",
     "confirmer": "Ouvrir l'exercice {annee}",
     "fait": "Exercice {suivant} ouvert."
+  },
+  "periode_campagne": {
+    "annuelle": "Annuelle",
+    "t1": "T1",
+    "t2": "T2",
+    "t3": "T3",
+    "t4": "T4",
+    "s1": "S1",
+    "s2": "S2"
+  },
+  "etat_campagne": {
+    "en_cours": "en cours",
+    "cloturee": "clôturée"
+  },
+  "cadence": {
+    "trimestre": "trimestre",
+    "semestre": "semestre"
   }
 }
