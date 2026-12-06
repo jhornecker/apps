@@ -73,6 +73,7 @@ Snapshot (= cliché) : enveloppes, montants, priorités d'un instant ; nommé ; 
 | L3 | F05, F08 (+ bouton « Ouvrir un exercice ») | La grille et le cadre commun qui la porte (barre de vue, bandeau, infobulles) ; 10 étapes séquentielles, après fusion de `lot/UX-E05-L3` (socle) |
 | L4 | F06, F07 | Les deux gestes d'arbitrage et la fiche commune qui les porte ; 9 étapes |
 | L5 | F09, F10 | Les trois vues Roadmap, le lissage et le passage d'exercice ; 14 étapes |
+| L6 | Retours du porteur R1, R3, R4, R5 (F05, F06, F07, F09) | Corrections après essai : contraste de la grille, ajustement du coût total au prorata, barres et infobulles par portefeuille, alertes en accordéon ; 9 étapes, LLD `docs/lld/UX-E04-L6-retours.md`, maquette `docs/maquettes/campagne-budgetaire/l6/` à valider |
 
 Lotissement revu le 4 décembre 2026 (décision du porteur : enchaîner les features restantes lot par lot). Un seul agent à la fois par branche de lot ; les étapes de chaque lot sont dans le § 11 du premier LLD du lot (F05, F06, F09).
 
@@ -106,14 +107,16 @@ Lotissement revu le 4 décembre 2026 (décision du porteur : enchaîner les feat
 - Levier d'externalisation et capacité datée (non implémentés dans le prototype).
 - Droits fins (restauration réservée, lecture restreinte) : tout le monde peut tout pour l'instant.
 
-## Retours du porteur après essai (6 décembre 2026, à traiter)
+## Retours du porteur après essai (6 décembre 2026)
+
+État : R1, R3, R4 et R5 **LLD rédigé, lot L6** (`docs/lld/UX-E04-L6-retours.md`, décisions L6-1 à L6-8, points « À valider » A-L6-1 à 4, maquette `docs/maquettes/campagne-budgetaire/l6/`) ; R2 **à trancher**, hors lot.
 
 Relevés sur la grille d'arbitrage (`/arbitrage`, exercice 2027, données des seeds), à reprendre avec les arbitrages :
 
-- **R1. Affichage « Par portefeuille » : manque de contraste.** Les en-têtes de portefeuille (enveloppe, total, report, charge, capacité) se distinguent mal des lignes d'initiatives ; les blocs ne se détachent pas les uns des autres.
-- **R2. L'ordre « Arbitrage » n'apporte rien par rapport à « Construction ».** Sur les données d'essai, les deux ordres donnent la même grille. À revoir : différence réelle entre les deux ordres (RG-ARB-03), utilité de la bascule, ou suppression.
-- **R3. Le coût total s'arbitre à la hausse comme à la baisse.** Aujourd'hui l'onglet « Réduire » de la fiche refuse une hausse (« On ne fait que réduire : le nouveau coût dépasse le coût alloué », refus `hausse_interdite`, RG-RED du LLD F06). Le porteur veut pouvoir aussi augmenter le coût alloué. Change la règle de F06 et le libellé de l'onglet (« Réduire » → par exemple « Ajuster ») . **Décidé par le porteur (6 décembre 2026)** : en arbitrage, les décideurs font ce qu'ils veulent : **aucun plafond** (une hausse peut dépasser le demandé) et **motif facultatif**, à la hausse comme à la baisse. Imputation d'une hausse : le montant alloué suit la répartition existante **au prorata** (build de l'exercice et report augmentent dans la même proportion). **La baisse passe aussi au prorata** (décision du porteur, 6 décembre 2026) : elle remplace la règle actuelle « report d'abord, puis build ».
-- **R4. Vues Roadmap Capacitaire et Budget : empiler par portefeuille, pas par initiative.** Le porteur juge la vue capacitaire « pas mal », mais :
+- *(LLD rédigé, lot L6)* **R1. Affichage « Par portefeuille » : manque de contraste.** Les en-têtes de portefeuille (enveloppe, total, report, charge, capacité) se distinguent mal des lignes d'initiatives ; les blocs ne se détachent pas les uns des autres.
+- *(à trancher, hors L6)* **R2. L'ordre « Arbitrage » n'apporte rien par rapport à « Construction ».** Sur les données d'essai, les deux ordres donnent la même grille. À revoir : différence réelle entre les deux ordres (RG-ARB-03), utilité de la bascule, ou suppression.
+- *(LLD rédigé, lot L6)* **R3. Le coût total s'arbitre à la hausse comme à la baisse.** Aujourd'hui l'onglet « Réduire » de la fiche refuse une hausse (« On ne fait que réduire : le nouveau coût dépasse le coût alloué », refus `hausse_interdite`, RG-RED du LLD F06). Le porteur veut pouvoir aussi augmenter le coût alloué. Change la règle de F06 et le libellé de l'onglet (« Réduire » → par exemple « Ajuster ») . **Décidé par le porteur (6 décembre 2026)** : en arbitrage, les décideurs font ce qu'ils veulent : **aucun plafond** (une hausse peut dépasser le demandé) et **motif facultatif**, à la hausse comme à la baisse. Imputation d'une hausse : le montant alloué suit la répartition existante **au prorata** (build de l'exercice et report augmentent dans la même proportion). **La baisse passe aussi au prorata** (décision du porteur, 6 décembre 2026) : elle remplace la règle actuelle « report d'abord, puis build ».
+- *(LLD rédigé, lot L6)* **R4. Vues Roadmap Capacitaire et Budget : empiler par portefeuille, pas par initiative.** Le porteur juge la vue capacitaire « pas mal », mais :
   - chaque barre trimestrielle doit être découpée par **portefeuille, chacun avec sa couleur** (la couleur du portefeuille déjà utilisée ailleurs), pour voir lequel pèse le plus ; même chose pour la vue **Budget** ;
   - **légende** rappelant le code couleur des portefeuilles sous le graphique ;
   - **infobulle de survol, dans les deux vues (Capacitaire et Budget)**, plus lisible (validé par le porteur le 6 décembre 2026) :
@@ -137,7 +140,7 @@ Relevés sur la grille d'arbitrage (`/arbitrage`, exercice 2027, données des se
     - vue Capacitaire : même structure en ETP, l'en-tête rappelle la capacité et l'écart du trimestre ;
     - un coût annexe (« licences », « hébergement ») reste rattaché à son initiative.
   - **Défaut à vérifier** : dans l'infobulle actuelle de la vue Budget (T4 27 · 1 133 k€), le détail des initiatives ne correspond pas aux totaux par portefeuille (INI-003, 23 k€ d'hébergement, listée alors que Finance et Data sont à 0 k€). Vérifier la cohérence détail ↔ totaux et la couvrir par un test.
-- **R5. Vue Capacitaire : alertes « Pas de compensation entre portefeuilles » en accordéon.** La liste des alertes (une ligne par trimestre en surcharge) occupe trop de place au-dessus des indicateurs. La regrouper dans un accordéon repliable, **ouvert à l'ouverture de la vue** ; l'en-tête replié garde le nombre d'alertes.
+- *(LLD rédigé, lot L6)* **R5. Vue Capacitaire : alertes « Pas de compensation entre portefeuilles » en accordéon.** La liste des alertes (une ligne par trimestre en surcharge) occupe trop de place au-dessus des indicateurs. La regrouper dans un accordéon repliable, **ouvert à l'ouverture de la vue** ; l'en-tête replié garde le nombre d'alertes.
 
 ## Points ouverts (spec § 10, ne deviennent pas des stories)
 
