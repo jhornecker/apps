@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cadre · Référentiel des technologies</title>
+<link rel="stylesheet" href="qe.css">
+<style>
+.pos{display:inline-flex;align-items:center;gap:.3rem;padding:.1rem .55rem;border-radius:99px;font-size:.76rem;font-weight:600;white-space:nowrap}
+.pos:before{content:"";width:.45rem;height:.45rem;border-radius:50%;background:currentColor}
+.pos.inv{background:#dcf3e5;color:#176f3d}.pos.mai{background:#e3eafd;color:#2a45b0}.pos.con{background:#fdf0d8;color:#8a5600}.pos.ret{background:#fbe1e1;color:#9e2a2a}.pos.non{background:#fff;color:#5b6475;border:1px dashed #c5ccd9}
+.fin.depassee{color:#9e2a2a;font-weight:700}.fin.proche{color:#8a5600;font-weight:600}
+tr.choisie td{background:var(--surface-douce)}tr.choisie td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+tr[data-t]{cursor:pointer}
+.alerte-bandeau{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;padding:.65rem 1rem;font-size:.88rem;color:#8f2525}
+.versions{list-style:none;margin:0;padding:0}.versions li{padding:.6rem 1.1rem;border-top:1px solid var(--bordure);display:grid;grid-template-columns:4.5rem minmax(0,1fr) auto;gap:.6rem;align-items:center;font-size:.86rem}
+.versions li:first-child{border-top:0}.versions .apps{display:flex;gap:.3rem;flex-wrap:wrap}
+.def{list-style:none;margin:0;padding:0;font-size:.84rem}.def li{padding:.3rem 0;border-top:1px solid var(--bordure)}.def li:first-child{border-top:0}
+</style></head>
+<body>
+<nav class="parcours" aria-label="Parcours de la maquette"><b>Maquette</b><a href="index.html">Sommaire</a><a href="01_fiche_qualification.html">1 · Fiche qualification</a><a href="02_carte_time.html">2 · Carte TIME</a><a href="03_evaluation_sources_graphe.html">3 · Sources et graphe</a><a href="04_evaluation.html">4 · Évaluation</a><a href="05_regles_import.html">5 · Import de règles</a><a href="06_saisie_criteres.html">6 · Saisie des critères</a><a href="07_referentiel_techno.html" class=on aria-current=page>7 · Référentiel techno</a></nav>
+<div class="app">
+<nav class="menu">
+ <div class="marque"><b>Cad<span>re</span></b><small>Animation d'architecture</small></div>
+ <a href="#">Flash</a><a href="#">Revues d'archi <em>J-5</em></a><a href="#">Initiatives <em>12</em></a><a href="#">Matrice des gaps</a>
+ <a href="#">Décisions / ADR <em>4</em></a><a href="04_evaluation.html">Non-conformités <em>5</em></a><a href="05_regles_import.html">Règles <em>10</em></a><a href="#">Enjeux</a><a href="#">Capacités métier</a>
+ <a href="02_carte_time.html">Applications <em>10</em></a><a href="07_referentiel_techno.html" class="actif">Technologies <em>24</em></a>
+ <hr><div class="groupe">Configuration</div><a href="05_regles_import.html">Import et revue</a><a href="#">Paramétrage</a>
+ <div class="pied">LLM : tenant client<br>Index : 214 objets · à jour</div>
+</nav>
+<div class="main">
+<header class="barre"><h1>Technologies</h1><span class="sous">24 technologies · catalogue importé le 01/12/2026 · 2 non positionnées</span><span class="recherche">Rechercher une technologie…</span><span class="avatar">AD</span></header>
+<div class="page">
+
+<div class="outils">
+ <span class="sel">Catégorie : toutes</span><span class="sel">Position : toutes</span><span class="sel">Fin de support : toutes</span>
+ <span class="espace"></span>
+ <button class="btn">Importer (xlsx, CMDB)</button><button class="btn">Mettre à jour les dates de fin</button><button class="btn p">+ Technologie</button>
+</div>
+
+<div class="kpis">
+ <span class="kpi"><b>24</b>technologies</span>
+ <span class="kpi ok"><b>6</b>Investir</span><span class="kpi" style="color:#2a45b0"><b>10</b>Maintenir</span>
+ <span class="kpi att"><b>4</b>Contenir</span><span class="kpi ko"><b>2</b>Retirer</span><span class="kpi"><b>2</b>non positionnées</span>
+</div>
+
+<section class="carte alerte"><div class="alerte-bandeau"><span>⚠ <b>4 technologies en fin de support avant fin 2027</b> touchent <b>4 applications</b>, dont 2 de criticité haute. Elles font baisser la santé technique proposée de ces applications.</span><span class="espace"></span><a class="btn petit" href="02_carte_time.html" style="text-decoration:none">Voir sur la carte TIME</a></div></section>
+
+<div class="grille2">
+ <section class="carte"><header>Catalogue <small>une ligne par technologie et version majeure ; clic pour le détail</small></header>
+ <div class="defile"><table class="t" id="cat">
+  <thead><tr><th>Technologie</th><th>Version</th><th>Position</th><th>Fin de support</th><th>Applis</th></tr></thead>
+  <tbody>
+  <tr class="groupe"><td colspan="5">Socles d'exécution</td></tr>
+  <tr data-t="node" class="choisie"><td><b>Node.js</b></td><td>22</td><td><span class="pos mai">Maintenir</span></td><td class="fin proche">avril 2027</td><td>2</td></tr>
+  <tr data-t="node"><td><b>Node.js</b></td><td>24</td><td><span class="pos inv">Investir</span></td><td>avril 2028</td><td>0</td></tr>
+  <tr><td><b>Java (Temurin)</b></td><td>11</td><td><span class="pos con">Contenir</span></td><td class="fin proche">oct. 2027</td><td>1</td></tr>
+  <tr><td><b>Java (Temurin)</b></td><td>21</td><td><span class="pos inv">Investir</span></td><td>déc. 2029</td><td>0</td></tr>
+  <tr><td><b>.NET Framework</b></td><td>4.8</td><td><span class="pos ret">Retirer</span></td><td>suit l'OS</td><td>1</td></tr>
+  <tr class="groupe"><td colspan="5">Bases de données</td></tr>
+  <tr><td><b>PostgreSQL</b></td><td>15</td><td><span class="pos mai">Maintenir</span></td><td>nov. 2027</td><td>1</td></tr>
+  <tr><td><b>PostgreSQL</b></td><td>17</td><td><span class="pos inv">Investir</span></td><td>nov. 2029</td><td>0</td></tr>
+  <tr><td><b>SQL Server</b></td><td>2019</td><td><span class="pos con">Contenir</span></td><td>janv. 2030</td><td>1</td></tr>
+  <tr class="groupe"><td colspan="5">Systèmes</td></tr>
+  <tr><td><b>Windows Server</b></td><td>2016</td><td><span class="pos ret">Retirer</span></td><td class="fin proche">janv. 2027</td><td>1</td></tr>
+  <tr><td><b>Red Hat Enterprise Linux</b></td><td>9</td><td><span class="pos mai">Maintenir</span></td><td>mai 2032</td><td>3</td></tr>
+  <tr class="groupe"><td colspan="5">Intergiciels et plateformes</td></tr>
+  <tr><td><b>Kubernetes managé</b></td><td>—</td><td><span class="pos inv">Investir</span></td><td class="m">service de la plateforme</td><td>4</td></tr>
+  <tr><td><b>Kafka</b></td><td>3</td><td><span class="pos mai">Maintenir</span></td><td class="m">pas de calendrier publié</td><td>1</td></tr>
+  <tr><td><b>Redis</b></td><td>7</td><td><span class="pos non">Non positionnée</span></td><td class="m">—</td><td>0</td></tr>
+  <tr class="groupe"><td colspan="5">Frameworks</td></tr>
+  <tr><td><b>Vue</b></td><td>3</td><td><span class="pos non">Non positionnée</span></td><td class="m">—</td><td>2</td></tr>
+  <tr class="groupe"><td colspan="5">Progiciels</td></tr>
+  <tr><td><b>Progiciel ERP</b></td><td>v7</td><td><span class="pos con">Contenir</span></td><td>déc. 2028</td><td>1</td></tr>
+  <tr><td colspan="5" class="m petit">… 9 autres lignes</td></tr>
+  </tbody></table></div>
+ </section>
+
+ <div class="col">
+  <section class="carte"><header>Node.js <small>socle d'exécution</small></header>
+   <div class="corps petit">
+    <span class="k">Position par version</span>
+    <span class="m">Changer une position prépare une décision, comme pour le TIME d'une application.</span>
+   </div>
+   <ul class="versions">
+    <li><b>22</b><div><span class="pos mai">Maintenir</span> <span class="fin proche">fin avril 2027</span><div class="apps" style="margin-top:.3rem"><a class="id" href="06_saisie_criteres.html">APP-002</a><a class="id" href="06_saisie_criteres.html#parc">APP-009</a></div></div><button class="btn petit">Changer</button></li>
+    <li><b>24</b><div><span class="pos inv">Investir</span> fin avril 2028<div class="apps m petit" style="margin-top:.3rem">aucune application</div></div><button class="btn petit">Changer</button></li>
+    <li><b>20</b><div><span class="pos ret">Retirer</span> <span class="fin depassee">fin dépassée (avril 2026)</span><div class="apps m petit" style="margin-top:.3rem">aucune application, conservée pour l'historique</div></div><button class="btn petit">Changer</button></li>
+   </ul>
+   <div class="corps petit" style="border-top:1px solid var(--bordure)">
+    <span class="k">Positions décidées</span><span class="id">DEC-021</span> du 12/05/2026 : Node.js 24 en Investir, 22 en Maintenir.
+    <span class="k" style="margin-top:.6rem">Dates de fin</span><span class="prov import">Importé</span> calendrier de l'éditeur, le 01/12/2026. <button class="btn petit lien">Corriger</button>
+   </div>
+  </section>
+  <section class="carte"><header>Effet sur les applications</header><div class="corps">
+   <ul class="def">
+    <li><b>Fin de support d'une application</b> = la date la plus proche de sa stack.</li>
+    <li><b>Santé technique proposée</b> : −1 si cette date tombe dans les 2 ans ; −1 si une technologie de la stack est en « Retirer ».</li>
+    <li><b>Règle CMDB et catalogue</b> (INF-09) : conforme si chaque technologie de la stack est au catalogue et positionnée.</li>
+   </ul></div></section>
+  <section class="carte"><header>Positions</header><div class="corps">
+   <ul class="def">
+    <li><span class="pos inv">Investir</span> choix par défaut pour un nouveau développement.</li>
+    <li><span class="pos mai">Maintenir</span> admis, sans nouvel usage encouragé.</li>
+    <li><span class="pos con">Contenir</span> plus de nouvel usage ; l'existant reste.</li>
+    <li><span class="pos ret">Retirer</span> à sortir : écart si présent dans une stack.</li>
+   </ul></div></section>
+  <div class="avalider"><b>À valider</b><ul>
+   <li>Vocabulaire des positions : celui-ci, ou celui de ton catalogue (Invest, Strategic, Tolerate, Decommission) ?</li>
+   <li>Granularité : la <b>version majeure</b> (Node.js 22), pas la version mineure.</li>
+   <li>Dates de fin : importées (catalogue, CMDB, calendrier éditeur), corrigeables à la main, avec la source.</li>
+   <li>Une technologie proposée par l'assistant (lue sur un diagramme) entre « non positionnée » et ne pénalise rien.</li>
+   <li>Dates et versions de la maquette : indicatives.</li>
+  </ul></div>
+ </div>
+</div>
+
+</div></div></div>
+<script>
+document.querySelectorAll('#cat tr[data-t]').forEach(r=>r.onclick=()=>{document.querySelectorAll('#cat tr').forEach(o=>o.classList.toggle('choisie',o===r))})
+</script>
+</body></html>

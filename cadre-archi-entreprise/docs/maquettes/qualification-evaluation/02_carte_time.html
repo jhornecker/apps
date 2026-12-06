@@ -20,13 +20,13 @@ svg.carte-time{width:100%;height:auto;display:block}
 .taille i{display:block;border-radius:50%;background:#c5ccd9}
 </style></head>
 <body>
-<nav class="parcours" aria-label="Parcours de la maquette"><b>Maquette</b><a href="index.html">Sommaire</a><a href="01_fiche_qualification.html">1 · Fiche qualification</a><a href="02_carte_time.html" class=on aria-current=page>2 · Carte TIME</a><a href="03_evaluation_sources_graphe.html">3 · Sources et graphe</a><a href="04_evaluation.html">4 · Évaluation</a><a href="05_regles_import.html">5 · Import de règles</a></nav>
+<nav class="parcours" aria-label="Parcours de la maquette"><b>Maquette</b><a href="index.html">Sommaire</a><a href="01_fiche_qualification.html">1 · Fiche qualification</a><a href="02_carte_time.html" class=on aria-current=page>2 · Carte TIME</a><a href="03_evaluation_sources_graphe.html">3 · Sources et graphe</a><a href="04_evaluation.html">4 · Évaluation</a><a href="05_regles_import.html">5 · Import de règles</a><a href="06_saisie_criteres.html">6 · Saisie des critères</a><a href="07_referentiel_techno.html">7 · Référentiel techno</a></nav>
 <div class="app">
 <nav class="menu">
  <div class="marque"><b>Cad<span>re</span></b><small>Animation d'architecture</small></div>
  <a href="#">Flash</a><a href="#">Revues d'archi <em>J-5</em></a><a href="#">Initiatives <em>12</em></a><a href="#">Matrice des gaps</a>
  <a href="#">Décisions / ADR <em>4</em></a><a href="04_evaluation.html">Non-conformités <em>5</em></a><a href="05_regles_import.html">Règles <em>10</em></a><a href="#">Enjeux</a><a href="#">Capacités métier</a>
- <a href="02_carte_time.html" class="actif">Applications <em>10</em></a>
+ <a href="02_carte_time.html" class="actif">Applications <em>10</em></a><a href="07_referentiel_techno.html">Technologies <em>24</em></a>
  <hr><div class="groupe">Configuration</div><a href="05_regles_import.html">Import et revue</a><a href="#">Paramétrage</a>
  <div class="pied">LLM : tenant client<br>Index : 214 objets · à jour</div>
 </nav>
@@ -59,8 +59,8 @@ svg.carte-time{width:100%;height:auto;display:block}
  <div class="col">
   <section class="carte"><header>Non classables <span class="pill ko">2</span></header>
    <ul class="liste">
-    <li><div class="tete"><span class="id">APP-009</span>Application mobile terrain</div><span class="manque">Manque : dette technique</span><div class="outils"><span class="pill invest">Décidé : Invest</span><span class="espace"></span><button class="btn petit">Qualifier</button></div></li>
-    <li><div class="tete"><span class="id">APP-010</span>GED documentaire</div><span class="manque">Manque : adéquation fonctionnelle</span><span class="petit m">Une proposition de l'assistant attend validation.</span><div class="outils"><span class="pill eliminate">Décidé : Eliminate</span><span class="espace"></span><button class="btn petit">Qualifier</button></div></li>
+    <li><div class="tete"><span class="id">APP-009</span>Application mobile terrain</div><span class="manque">Manque : dette technique</span><div class="outils"><span class="pill invest">Décidé : Invest</span><span class="espace"></span><a class="btn petit" href="06_saisie_criteres.html" style="text-decoration:none">Qualifier</a></div></li>
+    <li><div class="tete"><span class="id">APP-010</span>GED documentaire</div><span class="manque">Manque : adéquation fonctionnelle</span><span class="petit m">Une proposition de l'assistant attend validation.</span><div class="outils"><span class="pill eliminate">Décidé : Eliminate</span><span class="espace"></span><a class="btn petit" href="06_saisie_criteres.html" style="text-decoration:none">Qualifier</a></div></li>
    </ul>
   </section>
   <section class="carte"><header>Écarts proposé / décidé <span class="pill ko">3</span></header>
@@ -68,6 +68,7 @@ svg.carte-time{width:100%;height:auto;display:block}
     <li><div class="tete"><span class="id">APP-001</span>ERP gestion commerciale</div><div class="outils"><span class="pill eliminate">Proposé : Eliminate</span><span class="pill migrate">Décidé : Migrate</span></div></li>
     <li><div class="tete"><span class="id">APP-002</span>Portail distributeurs</div><div class="outils"><span class="pill invest">Proposé : Invest</span><span class="pill tolerate">Décidé : Tolerate</span></div></li>
     <li><div class="tete"><span class="id">APP-008</span>Annuaire et SSO</div><div class="outils"><span class="pill invest">Proposé : Invest</span><span class="pill tolerate">Décidé : Tolerate</span></div></li>
+    <li><div class="outils"><a class="btn petit" href="06_saisie_criteres.html#parc" style="text-decoration:none">Qualifier le parc</a></div></li>
     <li><div class="outils"><span class="petit m">Un classement ne change que par une décision.</span><span class="espace"></span><button class="btn petit p">Inscrire en revue</button></div></li>
    </ul>
   </section>
