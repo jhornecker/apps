@@ -4,11 +4,16 @@
 <link rel="stylesheet" href="commun.css"><script src="donnees.js"></script>
 <style>
 .famille{--f-met:#3b5bdb;--f-det:#c2410c;--f-soc:#0f766e;--f-reg:#6b7280}
-.pile2{display:flex;height:1.15rem;border-radius:6px;overflow:hidden;min-width:11rem;background:var(--doux)}
+.pile2{display:flex;width:100%;height:1.15rem;border-radius:6px;overflow:hidden;min-width:11rem;background:var(--doux)}
 .pile2 i{display:block;height:100%;color:#fff;font-size:.68rem;font-style:normal;font-weight:600;line-height:1.15rem;text-align:center;overflow:hidden;white-space:nowrap}
 .f-met{background:var(--f-met)}.f-det{background:var(--f-det)}.f-soc{background:var(--f-soc)}.f-reg{background:var(--f-reg)}
 .analyse{min-width:15rem;max-width:22rem;white-space:normal}
 .analyse .fl{font-weight:600;margin:.15rem 0}
+.lecture td{vertical-align:top}
+.lecture .l{display:block;line-height:1.45}
+.barre3{min-width:16rem}
+.barre3 .h{display:flex;font-size:.7rem;color:var(--texte2);height:1rem;line-height:1rem}
+.barre3 .h span{text-align:center;overflow:visible;white-space:nowrap}
 .puce{display:inline-block;width:.65rem;height:.65rem;border-radius:3px;margin-right:.3rem;vertical-align:-.05rem}
 </style></head>
 <body>
@@ -22,25 +27,12 @@
 
 <section class="carte cartouche" id="kpis"></section>
 
-<div class="deuxcol">
-<section class="carte">
- <header><h2>Coût : prévu, engagé, réalisé</h2><span class="m petit">écart décomposé par cause · en K€</span></header>
- <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Prévu</th><th class="n">Réalisé</th><th class="n">Écart</th><th>Cause</th><th>Décision tracée</th></tr></thead><tbody id="cout"></tbody></table></div>
- <div class="corps m petit">Causes : <b>capacité</b> (l'équipe a grossi), <b>périmètre</b> (l'initiative a grossi), <b>délai</b> (même périmètre, plus long), <b>taux</b> (TJ, mix interne / externe). Un écart sans décision tracée ressort en revue.</div>
-</section>
-
-<section class="carte">
- <header><h2>Valeur</h2><span class="m petit">prévisibilité, débit, bénéfices</span></header>
- <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Livré ÷ engagé</th><th class="n">Livraisons</th><th class="n">Délai moyen</th><th class="n">Bénéfices tenus</th></tr></thead><tbody id="valeur"></tbody></table></div>
- <div class="corps m petit">Bénéfice attendu et indicateur déclarés à la porte A ; vérifiés à la porte B ou 6 mois après la livraison.</div>
-</section>
-</div>
-
 <section class="carte famille">
- <header><h2>Lecture par portefeuille</h2><span class="m petit">coût × valeur, métier et technique · nombre d'initiatives et build en K€ ; plancher technique (dette + socle) : 20 % du build</span></header>
- <div class="corps petit" style="padding-bottom:0;display:flex;flex-wrap:wrap;gap:.4rem 1rem"><span><i class="puce f-met"></i>Métier</span><span><i class="puce f-det"></i>Technique : réduction de la dette</span><span><i class="puce f-soc"></i>Technique : socle</span><span><i class="puce f-reg"></i>Réglementaire</span></div>
- <div class="defile"><table><thead><tr><th>Portefeuille</th><th>Répartition du build</th><th class="n">Métier</th><th class="n">Dette</th><th class="n">Socle</th><th class="n">Réglementaire</th><th class="n">Technique / plancher</th><th>Le socle débloque</th></tr></thead><tbody id="familles"></tbody></table></div>
- </section>
+ <header><h2>Lecture budgétaire de l'exercice, par portefeuille</h2><span class="m petit">coût, valeur, métier et technique · en K€ · plancher technique (dette + socle) : 20 % du build</span></header>
+ <div class="corps petit" style="padding-bottom:0;display:flex;flex-wrap:wrap;gap:.4rem 1rem"><span><i class="puce f-met"></i>Métier</span><span><i class="puce f-det"></i>Technique : réduction de la dette</span><span><i class="puce f-soc"></i>Technique : socle</span><span><i class="puce f-reg"></i>Réglementaire</span><span class="m">K€ au-dessus de la barre, part du build dedans, nombre d'initiatives dessous</span></div>
+ <div class="defile"><table class="lecture"><thead><tr><th>Portefeuille et analyse</th><th>Build réalisé par famille</th><th>Coût</th><th>Valeur</th><th>Technique</th></tr></thead><tbody id="familles"></tbody></table></div>
+ <div class="corps m petit">Causes d'écart : <b>capacité</b> (l'équipe a grossi), <b>périmètre</b> (l'initiative a grossi), <b>délai</b> (même périmètre, plus long), <b>taux</b> (TJ, mix interne / externe) ; un écart sans décision tracée ressort en revue. Bénéfice attendu et indicateur déclarés à la porte A, vérifiés à la porte B ou 6 mois après la livraison.</div>
+</section>
 
 <section class="carte">
  <header><h2>TCO des applications</h2><span class="m petit">le run induit des livraisons s'ajoute au TCO ; une décommission le retire · K€ par an</span></header>
@@ -52,6 +44,7 @@
  <li><b>Réalisé</b> : saisi par portefeuille chaque trimestre, ou importé (contrôle de gestion, temps passés) ? La maquette suppose une saisie trimestrielle.</li>
  <li><b>Cause d'un écart</b> : choisie à la main dans les quatre causes, ou proposée (taux et capacité se déduisent des paramètres ; périmètre d'un ajustement tracé) ?</li>
  <li><b>Valeur</b> : prévisibilité et débit se calculent (livraisons de Cadre) ; les bénéfices demandent une vérification à la porte B. Obligatoire ?</li>
+ <li><b>Features et releases</b> : saisies dans Cadre, ou lues dans JIRA (connecteur MCP) ? À voir plus tard ; la maquette suppose qu'elles sont connues par portefeuille.</li>
  <li><b>Famille d'investissement</b> (Métier, Technique : réduction de la dette, Technique : socle, Réglementaire) : l'initiative porte aujourd'hui <code>origine</code> (métier, architecture, technique, modernisation, réglementaire, paramétrable) et <code>categorie</code> (nouveau produit, évolution, remplacement, tactique). Aucun des deux ne sépare dette et socle : faire évoluer la liste des origines, ou ajouter un champ dédié renseigné à la porte A ?</li>
  <li><b>Plancher technique</b> : 20 % du build par portefeuille, paramétrable par portefeuille ? Alerte sous le plancher, et alerte quand le technique reste à zéro deux campagnes de suite.</li>
  <li><b>« Le socle débloque »</b> : initiatives métier qui dépendent (lien « dépend de ») d'une initiative socle du portefeuille, quel que soit leur portefeuille.</li>
@@ -63,9 +56,9 @@
 barreParcours('realisation.html')
 const D = {
   T1: {
-    kpis: [['Prévu T1', '2 350', 'build planifié du trimestre'], ['Réalisé T1', '2 480', '+130 · +6 %', 'att'], ['Livré ÷ engagé', '80 %', '4 livraisons sur 5'], ['Bénéfices tenus', '2 / 3', 'vérifiés à la porte B'], ['TCO du parc', '7 620', '+120 de run induit · K€/an']],
+    kpis: [['Prévu T1', '2 350', 'build planifié du trimestre'], ['Réalisé T1', '2 480', '+130 · +6 %', 'att'], ['Features livrées', '23 / 32', '72 % · 11 releases'], ['Bénéfices tenus', '2 / 3', 'vérifiés à la porte B'], ['TCO du parc', '7 620', '+120 de run induit · K€/an']],
     cout: [['dig', 1050, 1180, 'périmètre', 'DEC-112 · ajustement INI-001'], ['fin', 640, 600, 'taux', '—'], ['dat', 660, 700, 'capacité', '<span class="pill ko">aucune</span>']],
-    valeur: [['dig', '2 / 2', 2, '5,5 mois', '1 / 1'], ['fin', '1 / 1', 1, '4 mois', '1 / 1'], ['dat', '1 / 2', 1, '7 mois', '0 / 1']],
+    valeur: { dig: [14, 18, 6, 1, 1], fin: [5, 5, 2, 1, 1], dat: [4, 9, 3, 0, 1] },
     lecture: [['dig', '↑', '↑', 'La croissance paie, à confirmer.', 'ok'], ['fin', '↓', '→', 'Gain d\'efficience à capitaliser.', 'ok'], ['dat', '↑', '↓', 'Surconsommation sans effet, à examiner en priorité : capacité +1 ETP sans décision tracée.', 'ko']],
     fam: [['dig', [2, 820], [0, 0], [1, 250], [1, 110], [2, 500]], ['fin', [1, 380], [0, 0], [0, 0], [1, 220], [0, 0]], ['dat', [1, 300], [1, 150], [1, 250], [0, 0], [1, 300]]],
     famTxt: { dig: ['', 'Technique au niveau du plancher ; le socle débloque 2 initiatives métier.'], fin: ['ko', 'Aucun technique au T1, déjà aucun au S2 2026 : deux campagnes à zéro.'], dat: ['', '57 % de technique : le socle porte le data lake.'] },
@@ -73,9 +66,9 @@ const D = {
     proj: [['TCO du parc à 3 ans, sans rien faire', '8 400'], ['TCO du parc à 3 ans, avec les initiatives retenues', '7 900'], ['Écart', '−500']],
   },
   AN: {
-    kpis: [['Prévu 2027', '10 000', 'disponible de l\'exercice'], ['Réalisé + projeté', '10 330', '+330 · +3 % (T1 réel, T2-T4 projetés)', 'att'], ['Livré ÷ engagé', '84 %', 'projection sur l\'année'], ['Bénéfices tenus', '5 / 8', '3 à vérifier en 2028'], ['TCO du parc', '7 790', '+290 de run induit · K€/an']],
+    kpis: [['Prévu 2027', '10 000', 'disponible de l\'exercice'], ['Réalisé + projeté', '10 330', '+330 · +3 % (T1 réel, T2-T4 projetés)', 'att'], ['Features livrées', '88 / 115', '77 % · 41 releases (projection)'], ['Bénéfices tenus', '5 / 8', '3 à vérifier en 2028'], ['TCO du parc', '7 790', '+290 de run induit · K€/an']],
     cout: [['dig', 4000, 4490, 'périmètre', 'DEC-112, DEC-120'], ['fin', 2400, 1930, 'délai', '—'], ['dat', 2400, 2710, 'capacité', '<span class="pill ko">aucune</span>']],
-    valeur: [['dig', '7 / 8', 8, '5 mois', '3 / 4'], ['fin', '3 / 3', 3, '4 mois', '2 / 2'], ['dat', '3 / 5', 3, '6,5 mois', '0 / 2']],
+    valeur: { dig: [52, 64, 22, 3, 4], fin: [19, 20, 8, 2, 2], dat: [17, 31, 11, 0, 2] },
     lecture: [['dig', '↑', '↑', 'La croissance paie, à confirmer.', 'ok'], ['fin', '↓', '→', 'Gain d\'efficience à capitaliser.', 'ok'], ['dat', '↑', '↓', 'Surconsommation sans effet : à traiter à la prochaine campagne Data.', 'ko']],
     fam: [['dig', [5, 3100], [1, 350], [2, 740], [1, 300], [3, 1900]], ['fin', [2, 1180], [0, 0], [0, 0], [1, 750], [0, 0]], ['dat', [2, 1210], [1, 400], [2, 1100], [0, 0], [2, 1210]]],
     famTxt: { dig: ['', 'Technique au-dessus du plancher ; le socle débloque 3 initiatives métier (1 900 K€).'], fin: ['ko', 'Aucun technique sur l\'année (S2 2026 et S1 2027 à zéro) : à traiter à la campagne S2.'], dat: ['', '55 % de technique ; le socle débloque 2 initiatives métier (1 210 K€) qui arrivent en 2028.'] },
@@ -87,25 +80,32 @@ function rendre(p) {
   const x = D[p]
   document.querySelectorAll('#periode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.p === p)))
   document.getElementById('kpis').innerHTML = x.kpis.map(([k, v, s, ton], n) => `<div${n === 1 ? ' class="fort"' : ''}><span class="k">${k}</span><div class="big"${ton ? ` style="color:var(--${ton})"` : ''}>${v}${/[0-9] ?[0-9]{3}$|^[0-9 ]+$/.test(v) ? ' <small>K€</small>' : ''}</div><div class="m petit">${s}</div></div>`).join('')
-  document.getElementById('cout').innerHTML = x.cout.map(([id, pr, re, cause, dec]) => `<tr><td><span class="ptf t-${id}">${nomPtf(id)}</span></td><td class="n">${fmt(pr)}</td><td class="n">${fmt(re)}</td><td class="n" style="color:${couleur(re - pr)}">${signe(re - pr)}</td><td>${cause}</td><td>${dec}</td></tr>`).join('')
-    + (() => { const pr = x.cout.reduce((s, c) => s + c[1], 0), re = x.cout.reduce((s, c) => s + c[2], 0); return `<tr class="tot"><td>Total</td><td class="n">${fmt(pr)}</td><td class="n">${fmt(re)}</td><td class="n" style="color:${couleur(re - pr)}">${signe(re - pr)}</td><td></td><td></td></tr>` })()
-  document.getElementById('valeur').innerHTML = x.valeur.map(([id, le, n, del, ben]) => `<tr><td><span class="ptf t-${id}">${nomPtf(id)}</span></td><td class="n">${le}</td><td class="n">${n}</td><td class="n">${del}</td><td class="n">${ben}</td></tr>`).join('')
-  const cel = ([n, k]) => n ? `${n} · ${fmt(k)}` : '<span class="m">—</span>'
-  const fams = ['met', 'det', 'soc', 'reg']
-  const ligneFam = (nom, f, deb) => {
-    const tot = f.reduce((s, c) => s + c[1], 0), tech = Math.round((f[1][1] + f[2][1]) / tot * 100)
-    const pile = f.map((c, k) => { const pc = Math.round(c[1] / tot * 100); return pc ? `<i class="f-${fams[k]}" style="width:${pc}%" title="${pc} %">${pc >= 9 ? pc + ' %' : ''}</i>` : '' }).join('')
-    return `<td><span class="pile2">${pile}</span></td>${f.map((c) => `<td class="n">${cel(c)}</td>`).join('')}<td class="n"><span class="pill ${tech === 0 ? 'ko' : tech < 20 ? 'att' : 'ok'}">${tech} % / 20 %</span></td><td>${deb}</td>`
-  }
+  const fams = ['met', 'det', 'soc', 'reg'], nomsFam = ['métier', 'dette', 'socle', 'régl.']
   const ton = (t) => t === 'ko' ? 'color:var(--ko)' : t === 'att' ? 'color:var(--att)' : 'color:var(--texte2)'
+  const barre = (f) => {
+    const tot = f.reduce((s, c) => s + c[1], 0), pc = f.map((c) => Math.round(c[1] / tot * 100))
+    const haut = f.map((c, k) => pc[k] ? `<span style="width:${pc[k]}%">${pc[k] >= 12 ? fmt(c[1]) : ''}</span>` : '').join('')
+    const pile = f.map((c, k) => pc[k] ? `<i class="f-${fams[k]}" style="width:${pc[k]}%" title="${nomsFam[k]} : ${c[0]} initiative(s), ${fmt(c[1])} K€, ${pc[k]} %">${pc[k] >= 9 ? pc[k] + ' %' : ''}</i>` : '').join('')
+    const nb = f.map((c, k) => c[0] ? `${c[0]} ${nomsFam[k]}` : '').filter(Boolean).join(' · ')
+    return `<div class="barre3"><div class="h">${haut}</div><span class="pile2">${pile}</span><span class="l petit m" style="margin-top:.2rem">${nb}</span></div>`
+  }
+  const cellCout = (pr, re, cause, dec) => `<span class="l">${fmt(pr)} → <b>${fmt(re)}</b></span><span class="l" style="color:${couleur(re - pr)}">${signe(re - pr)}${cause ? ' · ' + cause : ''}</span>${dec ? `<span class="l petit">décision : ${dec}</span>` : ''}`
+  const cellValeur = ([fl, fa, rel, bt, ba]) => `<span class="l" style="white-space:nowrap">features <b>${fl} / ${fa}</b> <span class="m">(${Math.round(fl / fa * 100)} %)</span></span><span class="l">${rel} releases</span><span class="l">bénéfices tenus ${bt} / ${ba}</span>`
+  const cellTech = (f, deb) => { const tot = f.reduce((s, c) => s + c[1], 0), tech = Math.round((f[1][1] + f[2][1]) / tot * 100); return `<span class="pill ${tech === 0 ? 'ko' : tech < 20 ? 'att' : 'ok'}">${tech} % / 20 %</span><span class="l petit" style="margin-top:.3rem">le socle débloque : ${deb}</span>` }
   const analyse = (id) => {
     const [, c, v, txt, t] = x.lecture.find((l) => l[0] === id), [t2, txt2] = x.famTxt[id]
     return `<span class="ptf t-${id}"><b>${nomPtf(id)}</b></span><div class="fl">coût ${c} · valeur ${v}</div><div class="petit" style="${ton(t === 'ko' ? 'att' : '')}">${txt}</div><div class="petit" style="${ton(t2)}">${txt2}</div>`
   }
-  const somme = [0, 1, 2, 3].map((k) => [x.fam.reduce((s, l) => s + l[k + 1][0], 0), x.fam.reduce((s, l) => s + l[k + 1][1], 0)])
-  const debTot = [x.fam.reduce((s, l) => s + l[5][0], 0), x.fam.reduce((s, l) => s + l[5][1], 0)]
-  document.getElementById('familles').innerHTML = x.fam.map(([id, ...f]) => `<tr><td class="analyse">${analyse(id)}</td>${ligneFam(id, f.slice(0, 4), f[4][0] ? `${f[4][0]} métier · ${fmt(f[4][1])} K€` : '<span class="m">rien</span>')}</tr>`).join('')
-    + `<tr class="tot"><td>Exercice</td>${ligneFam('tot', somme, `${debTot[0]} métier · ${fmt(debTot[1])} K€`)}</tr>`
+  const debTxt = (d) => d[0] ? `${d[0]} métier · ${fmt(d[1])} K€` : '<span class="m">rien</span>'
+  const lignes = x.fam.map(([id, ...f]) => {
+    const [, pr, re, cause, dec] = x.cout.find((c) => c[0] === id)
+    return `<tr><td class="analyse">${analyse(id)}</td><td>${barre(f.slice(0, 4))}</td><td>${cellCout(pr, re, cause, dec)}</td><td>${cellValeur(x.valeur[id])}</td><td>${cellTech(f.slice(0, 4), debTxt(f[4]))}</td></tr>`
+  }).join('')
+  const somme = [0, 1, 2, 3, 4].map((k) => [x.fam.reduce((s, l) => s + l[k + 1][0], 0), x.fam.reduce((s, l) => s + l[k + 1][1], 0)])
+  const sv = [0, 1, 2, 3, 4].map((k) => Object.values(x.valeur).reduce((s, v) => s + v[k], 0))
+  const prT = x.cout.reduce((s, c) => s + c[1], 0), reT = x.cout.reduce((s, c) => s + c[2], 0)
+  document.getElementById('familles').innerHTML = lignes
+    + `<tr class="tot"><td>Exercice</td><td>${barre(somme.slice(0, 4))}</td><td>${cellCout(prT, reT, '', '')}</td><td>${cellValeur(sv)}</td><td>${cellTech(somme.slice(0, 4), debTxt(somme[4]))}</td></tr>`
   document.getElementById('tco').innerHTML = x.tco.map(([app, d, r, dc]) => `<tr><td>${app}</td><td class="n">${fmt(d)}</td><td class="n">${r ? '+' + fmt(r) : '—'}</td><td class="n">${dc ? signe(dc) : '—'}</td><td class="n">${fmt(d + r + dc)}</td></tr>`).join('')
   document.getElementById('tco-proj').innerHTML = x.proj.map(([l, v], n) => `<span${n === 2 ? ' class="eg"' : ''}>${l}</span><span${n === 2 ? ' class="eg" style="color:var(--ok)"' : ''}>${v}</span>`).join('')
 }

@@ -17,6 +17,7 @@ Notés au fil de la revue, **non traités** : on les traite après la revue, un 
 | RV11 | Roadmap : un clic sur une initiative renvoie vers la grille. | maquette : la fiche s'ouvre à droite sans quitter la Roadmap (fiche commune grille / Roadmap) |
 | RV12 | Qualifier la valeur : combien d'initiatives métier et techniques, par portefeuille, pour montrer la valeur métier sans oublier le socle. Familles : Métier, Technique : réduction de la dette, Technique : socle, Réglementaire. | maquette, page Réalisation ; à trancher : l'initiative porte `origine` et `categorie`, aucun ne sépare dette et socle |
 | RV13 | Page Réalisation : la lecture croisée coût × valeur en cartes est redondante ; garder la liste, avec l'analyse en texte sous le nom du portefeuille. | maquette |
+| RV14 | Trop de tableaux : agréger les familles dans la barre (% dedans, K€ au-dessus), ajouter features livrées / attendues et nombre de releases, lecture budgétaire de l'exercice en pleine largeur. Source des features et releases : JIRA par MCP, à voir plus tard. | maquette ; source JIRA notée, non traitée |
 
 ## RV1 : pilotage de l'atterrissage (ajout du porteur)
 
