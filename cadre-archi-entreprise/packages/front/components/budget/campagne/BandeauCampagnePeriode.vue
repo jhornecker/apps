@@ -1,0 +1,120 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Pill from '~/components/socle/Pill.vue'
+import { useFormatBudget } from '~/composables/useFormatBudget'
+import type { SyntheseCampagnePeriodeApi } from '~/utils/grille-campagne'
+
+/**
+ * Bandeau d'une campagne (UX-E04-F17, RG-VAR-03) : base de travail (ou disponible), retenu (ou retenu + projeté), écart à la base (ou reste à affecter) et
+ * atterrissage projeté de l'exercice, puis la phrase d'atterrissage. Lit `GET /budget/campagnes/:id/synthese` ; tout chiffre, toute part et la formule de la
+ * base viennent du serveur. Pas d'accordéon : le bandeau d'une campagne est toujours déplié.
+ */
+const props = defineProps<{ synthese: SyntheseCampagnePeriodeApi; portee: string; libelle: (code: string) => string }>()
+const { t } = useI18n()
+const { formaterK, ecartK, partSignee } = useFormatBudget()
+const s = computed(() => props.synthese.synthese)
+const b = computed(() => props.synthese.bandeau)
+const a = computed(() => props.synthese.atterrissage)
+const annuelle = computed(() => s.value.nature === 'annuelle')
+const court = computed(() => t(`budget.periode_campagne.${s.value.periode}`))
+const k = (v: number | null): string => (v === null ? '—' : formaterK(v))
+const depasse = computed(() => (a.value.ecart ?? 0) > 0)
+const parPortefeuille = computed(() => a.value.portefeuilles.filter((p) => p.portefeuille !== null && p.ecart !== null)
+  .map((p) => t('budget.arbitrer.bandeau.ecart_portefeuille', { portefeuille: props.libelle(p.portefeuille ?? ''), ecart: ecartK(p.ecart) })).join(' · '))
+</script>
+
+<template>
+  <section
+    class="bandeau"
+    :aria-label="t('budget.arbitrer.bandeau.etiquette')"
+    data-testid="bandeau-campagne-periode"
+  >
+    <div class="cartouche">
+      <div class="fort">
+        <span class="k">{{ annuelle ? t('budget.arbitrer.bandeau.disponible') : t('budget.arbitrer.bandeau.base', { periode: court }) }}</span>
+        <p class="grand base">
+          {{ k(s.base) }} <small>{{ t('budget.arbitrer.unite') }}</small>
+        </p>
+        <p class="petit">
+          {{ annuelle ? t('budget.arbitrer.bandeau.mois_annuelle') : t('budget.arbitrer.bandeau.mois', { n: b.mois, portee }) }}
+          <template v-if="b.moisRestants !== null">
+            <br>{{ t('budget.arbitrer.bandeau.formule', { passe: k(b.passe), mois: b.mois, restants: b.moisRestants }) }}
+          </template>
+        </p>
+      </div>
+      <div>
+        <span class="k">{{ annuelle ? t('budget.arbitrer.bandeau.retenu_annuelle') : t('budget.arbitrer.bandeau.retenu', { periode: court }) }}</span>
+        <p class="grand">
+          {{ formaterK(s.retenu) }} <small>{{ t('budget.arbitrer.unite') }}</small>
+        </p>
+        <p class="petit">
+          {{ annuelle && s.annuelle ? t('budget.arbitrer.bandeau.detail_annuelle', { retenu: formaterK(s.annuelle.retenu), projete: formaterK(s.annuelle.projete) })
+            : t('budget.arbitrer.bandeau.detail_periode', { periode: court, n: b.initiatives ?? 0 }, b.initiatives ?? 0) }}
+        </p>
+      </div>
+      <div>
+        <span class="k">{{ annuelle ? t('budget.arbitrer.bandeau.reste') : t('budget.arbitrer.bandeau.ecart') }}</span>
+        <p
+          class="grand"
+          :class="{ depasse: !annuelle && (s.ecart ?? 0) > 0 }"
+        >
+          {{ annuelle ? k(s.annuelle?.resteAAffecter ?? null) : ecartK(s.ecart) }} <small>{{ t('budget.arbitrer.unite') }}</small>
+        </p>
+        <p class="petit">
+          <template v-if="annuelle">
+            {{ t('budget.arbitrer.bandeau.reste_detail') }}
+          </template>
+          <Pill
+            v-else-if="b.ecartPart !== null"
+            :libelle="(s.ecart ?? 0) > 0 ? t('budget.arbitrer.bandeau.part_autorisee', { part: partSignee(b.ecartPart) }) : partSignee(b.ecartPart)"
+            :couleur="(s.ecart ?? 0) > 0 ? 'attente' : 'conforme'"
+          />
+        </p>
+      </div>
+      <div class="fort">
+        <span class="k">{{ t('budget.arbitrer.bandeau.atterrissage') }}</span>
+        <p
+          class="grand"
+          :class="depasse ? 'depasse' : 'dedans'"
+        >
+          {{ k(a.total) }} <small>{{ t('budget.arbitrer.unite') }}</small>
+        </p>
+        <p class="petit">
+          {{ t('budget.arbitrer.bandeau.atterrissage_detail', { ecart: ecartK(a.ecart), disponible: k(a.disponible) }) }}
+        </p>
+      </div>
+    </div>
+    <p
+      v-if="a.total !== null"
+      class="phrase"
+      :class="depasse ? 'alerte' : 'ok'"
+      data-testid="bandeau-phrase"
+    >
+      <span aria-hidden="true">{{ depasse ? t('budget.symbole.alerte') : t('budget.arbitrer.bandeau.coche') }}</span>
+      {{ depasse
+        ? t('budget.arbitrer.bandeau.phrase_depasse', { total: k(a.total), ecart: ecartK(a.ecart), part: partSignee(a.ecartPart) })
+        : t('budget.arbitrer.bandeau.phrase_dedans', { total: k(a.total), ecart: ecartK(a.ecart) }) }}
+      <template v-if="depasse && parPortefeuille !== ''">
+        {{ t('budget.arbitrer.bandeau.phrase_portefeuilles', { portefeuilles: parPortefeuille }) }}
+      </template>
+    </p>
+  </section>
+</template>
+
+<style scoped>
+.bandeau { border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); overflow: hidden; }
+.cartouche { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); }
+.cartouche > div { padding: 0.85rem 1.1rem; border-left: 1px solid var(--bordure); min-width: 0; }
+.cartouche > div:first-child { border-left: 0; }
+.cartouche > .fort { background: var(--surface-douce); }
+.k { font-size: 0.78rem; color: var(--texte-secondaire); font-weight: 600; }
+.grand { margin: 0.15rem 0; font-size: 1.45rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.grand small { font-size: 0.8rem; font-weight: 500; color: var(--texte-secondaire); }
+.base { color: var(--grille-base); }
+.depasse { color: var(--grille-atterrissage); } .dedans { color: var(--grille-dedans); }
+.petit { margin: 0; font-size: 0.8rem; color: var(--texte-secondaire); }
+.phrase { margin: 0; display: flex; gap: 0.5rem; padding: 0.6rem 1.1rem; font-size: 0.86rem; border-top: 1px solid var(--bordure); }
+.phrase.alerte { background: var(--bandeau-depasse-fond); }
+.phrase.ok { background: var(--bandeau-dedans-fond); }
+</style>

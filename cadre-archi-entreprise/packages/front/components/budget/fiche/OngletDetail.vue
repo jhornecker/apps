@@ -1,18 +1,24 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import OngletBudget from '~/components/budget/OngletBudget.vue'
 import Pill from '~/components/socle/Pill.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
+import { useFormatBudget } from '~/composables/useFormatBudget'
 import type { FicheArbitrageApi } from '~/utils/fiche-arbitrage'
+import { lienFiche } from '~/utils/ids'
 import { couleurStatutLot } from '~/utils/lots'
 
 /**
- * Détail de la fiche d'arbitrage (UX-E04-F07, V7-2) : l'onglet Budget de l'initiative (F02) monté tel quel, sur l'exercice de la fiche et sans sa propre
- * bascule de mode (elle est dans l'en-tête de la fiche), puis les lots en lecture seule. Chaque écriture prévient la fiche (`modifie`).
+ * Détail de la fiche latérale (UX-E04-F20, maquette `fiche.js`) : le résumé des montants de l'initiative (coût demandé et alloué, « dont années précédentes » si
+ * non nul, build de l'exercice, report), le lien vers la fiche complète (nouvel onglet, où se chiffrent les sous-enveloppes et s'ajuste le coût), puis les lots.
+ * Lecture seule : les montants viennent du serveur.
  */
-defineProps<{ id: string; exercice: string; lots: FicheArbitrageApi['lots']; /** `droits.chiffrage` de la fiche : faux (exercice clos, pas de rôle) = aucune saisie dans l'onglet. */ chiffrage: boolean }>()
-const emit = defineEmits<{ modifie: [] }>()
+const props = defineProps<{ fiche: FicheArbitrageApi }>()
 const { t } = useI18n()
+const { formaterK } = useFormatBudget()
+const lots = computed(() => props.fiche.lots)
+const m = computed(() => props.fiche.budget.montants)
+const annee = computed(() => props.fiche.exercice.slice(-4))
 const colonnes: readonly Colonne[] = [
   { cle: 'id', libelle: t('lots.colonne.id'), entete: true },
   { cle: 'titre', libelle: t('lots.colonne.titre') },
@@ -22,15 +28,26 @@ const colonnes: readonly Colonne[] = [
 </script>
 
 <template>
-  <div class="detail">
-    <OngletBudget
-      :id="id"
-      :exercice-id="exercice"
-      sans-bascule
-      tiroir
-      :modifiable="chiffrage"
-      @change="emit('modifie')"
-    />
+  <div
+    class="detail"
+    data-testid="onglet-detail"
+  >
+    <dl class="calc">
+      <dt>{{ t('budget.fiche.cout_demande') }}</dt><dd>{{ formaterK(m.coutTotalDemande) }}</dd>
+      <dt>{{ t('budget.fiche.cout_alloue') }}</dt><dd>{{ formaterK(m.coutTotalAlloue) }}</dd>
+      <template v-if="m.partAnterieure > 0">
+        <dt>{{ t('budget.fiche.dont_anterieures') }}</dt><dd>{{ formaterK(m.partAnterieure) }}</dd>
+      </template>
+      <dt>{{ t('budget.fiche.dont_exercice', { annee }) }}</dt><dd>{{ formaterK(m.buildExercice) }}</dd>
+      <dt>{{ t('budget.fiche.dont_suivantes') }}</dt><dd>{{ formaterK(fiche.arbitrage.report) }}</dd>
+    </dl>
+    <a
+      :href="`${lienFiche(fiche.initiative)}?onglet=budget`"
+      target="_blank"
+      rel="noopener"
+      class="complete"
+      data-testid="fiche-complete"
+    >{{ t('budget.fiche.ouvrir_complete', { id: fiche.initiative }) }}<span class="visuel-cache"> {{ t('budget.arbitrer.nouvel_onglet') }}</span></a>
     <section
       class="lots"
       data-testid="fiche-lots"
@@ -67,5 +84,9 @@ const colonnes: readonly Colonne[] = [
 <style scoped>
 .detail { display: grid; gap: 1.1rem; min-width: 0; }
 .lots h4 { margin: 0 0 0.4rem; }
+.calc { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem 1rem; margin: 0; padding: 0.7rem 0.9rem; background: var(--surface-douce); border-radius: var(--rayon); font-variant-numeric: tabular-nums; }
+.calc dt { color: var(--texte-secondaire); } .calc dd { margin: 0; text-align: right; }
+.complete { color: var(--couleur-accent); font-size: 0.9rem; }
 .discret { margin: 0; color: var(--texte-secondaire); }
+.visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

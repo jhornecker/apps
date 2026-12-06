@@ -13,7 +13,8 @@ import { kVersEuros } from '~/utils/budget'
 import { urlApercu, type ApercuArbitrageApi, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
 
 /**
- * Onglet « Ajuster » de la fiche commune (UX-E04-F06, F07, L6) : le nouveau coût total, à la hausse ou à la baisse, se saisit en k€ ; le serveur calcule
+ * Ajustement du coût total (UX-E04-F06, F07, L6) ; depuis F20 (Q2), dans l'onglet Budget de la fiche complète (`AjustementInitiative`), la fiche latérale
+ * gardant la revue du reste à faire. Le nouveau coût total, à la hausse ou à la baisse, se saisit en k€ ; le serveur calcule
  * l'avant / après (l'écart est imputé au prorata du build de l'exercice et du report, RG-AJU-02) et le refus éventuel (`previsualiserArbitrage`).
  * « Acter l'ajustement » n'est actif que sur un aperçu à jour sans refus ; le motif est facultatif ; la commande est `acterAjustement`. Le front n'affiche que
  * les valeurs du serveur.
@@ -119,7 +120,7 @@ const lignes = computed(() => {
 <template>
   <div
     class="ajuster"
-    data-testid="onglet-ajuster"
+    data-testid="ajuster-cout"
   >
     <p class="discret">
       {{ t('budget.ajuster.intro') }}

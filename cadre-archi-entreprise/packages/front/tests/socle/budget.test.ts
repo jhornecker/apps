@@ -213,6 +213,8 @@ const installerApi = (opts: { mode?: 'lecture' | 'edition'; capacite?: boolean; 
     if (chemin === 'budget/exercices') return { exercices: [RESUME_EXERCICE], peutCreer: false }
     if (chemin.endsWith('/syntheses-campagnes')) return synthesesSansCampagne()
     if (chemin.startsWith('budget/exercices/')) return exercice2027({ capacite, modifiable: opts.modifiable ?? true })
+    // Ajustement du coût (F20) : sa lecture échoue ici, la carte ne s'affiche pas (testé dans fiche-arbitrage.test.ts).
+    if (chemin.includes('/fiche-arbitrage')) throw new Error('hors sujet')
     if (chemin.startsWith('budget/initiatives/')) {
       const l = montantsIni012({ capacite, ...(opts.droits ? { droits: opts.droits } : {}) })
       return opts.chiffree === false ? { ...l, montants: { ...l.montants, chiffree: false } } : l
@@ -325,16 +327,17 @@ describe('Fiche initiative : en-tête et onglet Budget avec les chiffres du seed
     installerApi()
     const w = await monterAvecApi(OngletBudget, { id: 'INI-012' })
     expect(w.findComponent(Cartouche).exists()).toBe(false)
-    expect(texte(w.get('[data-testid="cout-total"]'))).toBe('664 332')
-    expect(texte(w.get('[data-testid="accompagnement"]'))).toBe('24 12')
-    expect(texte(w.get('[data-testid="capex-opex"]'))).toBe('624 · 40')
-    expect(texte(w.get('[data-testid="capex-opex-exercice"]'))).toBe('312 · 20')
-    expect(texte(w.get('[data-testid="interne-externe"]'))).toBe('504 · 160')
-    expect(texte(w.get('[data-testid="interne-externe-exercice"]'))).toBe('252 · 80')
+    // Tableau des sous-enveloppes (F20, RV6) : lignes et colonnes du serveur ; sans part antérieure, la colonne « années précédentes » n'existe pas (Q3).
+    const tableau = w.get('[data-testid="tableau-sous-enveloppes"]')
+    expect(tableau.findAll('th[scope="col"]').map((c) => texte(c))).toEqual(['Ligne', 'Total', 'dont 2027', 'dont années suivantes (report)'])
+    const ligne = (n: number): string => texte(tableau.findAll('tbody tr')[n] ?? tableau)
+    expect([ligne(0), ligne(1), ligne(2)]).toEqual(['Capex 624 312 312', 'Opex 40 20 20', 'Total par nature 664 332 332'])
+    expect([ligne(3), ligne(4), ligne(5), ligne(6)]).toEqual(['Interne 504 252 252', 'Externe 160 80 80', 'Total par réalisation 664 332 332', 'dont accompagnement (15 % de l\'externe) 24 12 12'])
     expect(texte(w.get('[data-testid="charge-transverse-note"]'))).toContain('664 k€')
     expect(w.findAll('[data-trimestre]')).toHaveLength(8)
     expect(texte(w.get('[data-testid="charge-euros"]'))).toBe('480 + 24 = 504 k€')
     expect(w.findAll('tbody tr').length).toBeGreaterThan(5)
+    expect(w.find('[data-testid="initiative-sans-budget"]').exists()).toBe(false)
   })
 
   it('droits annoncés par le serveur : sans eux, aucun champ de saisie', async () => {
@@ -369,14 +372,14 @@ describe('Fiche initiative : en-tête et onglet Budget avec les chiffres du seed
   it('une saisie : commande de l\'initiative avec l\'empreinte, relecture de l\'onglet, fiche prévenue', async () => {
     const { lire, ecrire } = installerApi()
     const w = await monterAvecApi(OngletBudget, { id: 'INI-012' })
-    const lecturesAvant = lire.mock.calls.filter(([c]) => c.startsWith('budget/initiatives/')).length
+    const lecturesAvant = lire.mock.calls.filter(([c]) => c.startsWith('budget/initiatives/') && !c.includes('fiche-arbitrage')).length
     const champ = w.findAll('input').find((i) => i.attributes('aria-label') === i18n.global.t('budget.initiative.run_montant'))
     expect(champ).toBeDefined()
     await champ?.setValue('50')
     await champ?.trigger('blur')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/definirRunInitiative', 'POST', { id: 'INI-012', empreinte: 'emp-ini', exercice: 'EXE-2027', run: { annuel: 50_000, debut: 'livraison', nature: 'licences' } })
-    expect(lire.mock.calls.filter(([c]) => c.startsWith('budget/initiatives/')).length).toBe(lecturesAvant + 1)
+    expect(lire.mock.calls.filter(([c]) => c.startsWith('budget/initiatives/') && !c.includes('fiche-arbitrage')).length).toBe(lecturesAvant + 1)
     expect(w.emitted('change')).toHaveLength(1)
   })
 })

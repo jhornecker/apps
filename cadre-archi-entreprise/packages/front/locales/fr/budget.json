@@ -263,7 +263,27 @@
     "transverse_surcharge": "Surchargé pour cette initiative : {liste}.",
     "transverse_note": "% × coût total accompagnement compris ({base}) ÷ TJ global.",
     "transverse_pct_libelle": "Pourcentage de {fonction}",
-    "transverse_retablir": "Rétablir le pourcentage de l'exercice pour {fonction}"
+    "transverse_retablir": "Rétablir le pourcentage de l'exercice pour {fonction}",
+    "tableau": {
+      "ligne": "Ligne",
+      "total": "Total",
+      "anterieur": "dont années précédentes",
+      "exercice": "dont {annee}",
+      "report": "dont années suivantes (report)",
+      "capex": "Capex",
+      "opex": "Opex",
+      "total_nature": "Total par nature",
+      "interne": "Interne",
+      "externe": "Externe",
+      "total_realisation": "Total par réalisation",
+      "accompagnement": "dont accompagnement ({pct} % de l'externe)",
+      "note": "Deux découpages du même coût : par nature (capex, opex) et par réalisation (interne, externe) ; chacun retombe sur le coût total. L'accompagnement vaut {pct} % de l'externe, compté en interne et affiché à part."
+    },
+    "sans_budget": {
+      "titre": "Sans budget :",
+      "texte": "cette initiative n'entre dans aucune campagne tant qu'elle n'a pas de montant.",
+      "chiffrer": "Chiffrer"
+    }
   },
   "symbole": {
     "alerte": "⚠",
@@ -602,7 +622,7 @@
       "detail": "🔍 Détail",
       "ajuster": "✎ Ajuster"
     },
-    "lecture": "Lecture seule : passez en mode édition pour arbitrer.",
+    "lecture": "Cliquez sur ✎ en haut de la fiche pour modifier cette initiative seule.",
     "priorite": "Priorité",
     "demarrage": "Démarrage",
     "duree": "Durée de référence",
@@ -619,7 +639,24 @@
     "lots": "Lots",
     "aucun_lot": "Aucun lot sur cette initiative.",
     "lot_duree": "{n} T",
-    "dependances": "Dépendances non tenues"
+    "dependances": "Dépendances non tenues",
+    "stylo": "Modifier cette initiative seulement, sans passer toute la page en édition",
+    "ouvrir_nouvel_onglet": "(ouvrir la fiche de l'initiative dans un nouvel onglet)",
+    "situation": {
+      "retenue": "retenue",
+      "projetee": "projetée",
+      "ni_ni": "ni retenue ni projetée"
+    },
+    "retenue_periode": "Retenue dans la campagne de période",
+    "projetee_annuelle": "Projetée dans l'annuelle",
+    "dont_anterieures": "dont années précédentes (K€)",
+    "dont_suivantes": "dont années suivantes, report (K€)",
+    "dont_exercice": "dont {annee} (build)",
+    "atterrissage": "Atterrissage projeté de l'exercice",
+    "atterrissage_valeur": "{total} K€ ({ecart})",
+    "cout_demande": "Coût total demandé (K€)",
+    "cout_alloue": "Coût total alloué",
+    "ouvrir_complete": "Ouvrir la fiche complète de {id} ↗"
   },
   "etaler": {
     "champ": "Build financé sur l'exercice, en k€",
@@ -650,7 +687,8 @@
     "aucun_apercu": "Saisissez le nouveau coût total pour voir l'effet de l'ajustement.",
     "lecture": "Lecture seule : passez en mode édition pour ajuster.",
     "non_modifiable": "L'ajustement n'est pas possible pour vous sur cette initiative.",
-    "acte": "Ajustement acté."
+    "acte": "Ajustement acté.",
+    "titre": "Ajuster le coût total"
   },
   "roadmap": {
     "erreur_lecture": "La Roadmap n'a pas pu être lue.",
@@ -987,5 +1025,137 @@
       "ouverte": "Campagne {campagne} ouverte.",
       "tous": "Tous les portefeuilles (projection)"
     }
+  },
+  "arbitrer": {
+    "fil": "Budget {annee}",
+    "separateur": "›",
+    "nom": "Campagne {periode}",
+    "nom_annuelle": "Campagne annuelle {annee}",
+    "titre_periode": "Arbitrage : {nom}",
+    "titre_annuelle": "Projection : {nom}",
+    "tous_portefeuilles": "tous les portefeuilles",
+    "unite": "K€",
+    "nouvel_onglet": "(nouvel onglet)",
+    "erreur_lecture": "La campagne n'a pas pu être lue.",
+    "aucune_campagne": "Aucune campagne ouverte",
+    "aucune_campagne_texte": "Ouvrez une campagne depuis la page Budget, onglet « Exercice et campagnes ».",
+    "etapes": {
+      "etiquette": "Étapes de la campagne",
+      "arbitrer": "1 · Arbitrer",
+      "arbitrer_aide": "retenir, montants, priorités",
+      "arbitrer_annuelle": "projeter, montants, priorités",
+      "planifier": "2 · Planifier",
+      "planifier_aide": "dates, budget par trimestre, capacité",
+      "cloturer": "3 · Clôturer",
+      "cloturer_aide": "bilan, snapshot, décision",
+      "a_venir": "L'étape Clôturer arrive avec le lot L11."
+    },
+    "selecteur": {
+      "libelle": "Campagne :",
+      "etiquette": "Campagne",
+      "option": "{periode} · {portee}",
+      "projection": "projection"
+    },
+    "bandeau": {
+      "etiquette": "Synthèse de la campagne",
+      "base": "Base de travail {periode}",
+      "disponible": "Disponible de l'exercice",
+      "mois": "{n} mois · {portee} · indicatif",
+      "mois_annuelle": "12 mois · tous portefeuilles",
+      "formule": "(enveloppes − passé {passe}) × {mois} ÷ {restants} mois restants",
+      "retenu": "Retenu sur {periode}",
+      "retenu_annuelle": "Retenu + projeté",
+      "detail_periode": "build qui tombe dans {periode} · {n} initiative | build qui tombe dans {periode} · {n} initiatives",
+      "detail_annuelle": "retenu {retenu} · projeté {projete}",
+      "ecart": "Écart à la base",
+      "reste": "Reste à affecter",
+      "reste_detail": "initiatives encore inconnues",
+      "part_autorisee": "{part}, autorisé",
+      "atterrissage": "Atterrissage projeté",
+      "atterrissage_detail": "à périmètre constant · {ecart} sur {disponible}",
+      "ecart_portefeuille": "{portefeuille} {ecart}",
+      "coche": "✓",
+      "phrase_depasse": "Si chaque portefeuille consomme sa base (ou ce qui y est déjà engagé, si c'est plus) sur les trimestres qui lui restent, l'exercice atterrit à {total} K€, soit {ecart} ({part}) au-delà du disponible.",
+      "phrase_portefeuilles": "{portefeuilles}.",
+      "phrase_dedans": "À périmètre constant, l'exercice atterrit à {total} K€ : dans le disponible ({ecart})."
+    },
+    "titre_carte": "Initiatives",
+    "aide_periode": "retenir une ligne l'impute à la campagne : le build qui tombe dans la période consomme la base · {portee}",
+    "aide_annuelle": "projeter une initiative la compte dans la projection de l'année, sans la retenir · {portee}",
+    "affichage": {
+      "etiquette": "Affichage",
+      "classique": "Classique",
+      "portefeuille": "Par portefeuille"
+    },
+    "groupe_colonnes": {
+      "identite": "Identité",
+      "planification": "Planification",
+      "budget": "Budget de l'exercice {annee}"
+    },
+    "colonne": {
+      "retenue": "Retenue",
+      "projetee": "Projetée",
+      "initiative": "ID",
+      "titre": "Initiative",
+      "portefeuille": "Ptf",
+      "priorite": "Prio",
+      "demarrage": "Démarrage",
+      "build": "Build {annee} (K€)",
+      "cumul": "Cumul (K€)"
+    },
+    "groupe": {
+      "engagees_avant": "Engagées dans une campagne précédente, en cours sur {periode} ({n})",
+      "retenues": "Retenues dans {periode} ({n})",
+      "a_arbitrer_dabord": "À arbitrer d'abord : projetées pour {periode} ou restées des campagnes précédentes ({n})",
+      "autres": "Non retenues ({n})",
+      "autres_suite": "Autres non retenues ({n})",
+      "ni_retenues_ni_projetees": "Ni retenues ni projetées ({n})"
+    },
+    "base_periode": "Base de travail {nom} : {montant} K€ (indicative, on peut dépasser)",
+    "base_annuelle": "Disponible de l'exercice : {montant} K€",
+    "base_annuelle_portefeuille": "Disponible du portefeuille : {montant} K€",
+    "reste": "reste {montant} K€",
+    "bloc_periode": "· base {periode} {base} · retenu sur {periode} {retenu}",
+    "bloc_annuelle": "· enveloppe {base} · retenu + projeté {retenu}",
+    "hors_portefeuille": "Hors portefeuilles de l'exercice",
+    "atterrissage": "Disponible de l'exercice : {disponible} K€ · atterrissage projeté {total} K€",
+    "dont": "dont {periode} {montant}",
+    "alertes": "Alertes",
+    "alertes_ligne": "{n} alerte | {n} alertes",
+    "choix": {
+      "retenir": "Retenir {id}",
+      "projeter": "Projeter {id}",
+      "engagee": "Retenue dans {campagne} ; se modifie depuis cette campagne ou la fiche",
+      "retenue_dans": "Retenue dans {campagne}",
+      "retenue": "retenue {campagne}"
+    },
+    "sans_budget": {
+      "titre": "{n} initiative sans budget | {n} initiatives sans budget",
+      "texte": "dans {portee} : elles n'entrent dans aucune campagne tant qu'elles ne sont pas chiffrées.",
+      "chiffrer": "{id} {titre} · chiffrer ↗"
+    }
+  },
+  "reste": {
+    "intro": "Reste à faire, revu à tout moment : l'initiative vit sa vie, indépendamment de l'arbitrage du trimestre. Passé arrêté à fin {arrete}.",
+    "non_retenue": "Le reste à faire ne se revoit que sur une initiative retenue dans une campagne de l'exercice. Le coût total s'ajuste dans l'onglet Budget de la fiche complète.",
+    "non_datee": "Pas encore datée : rien à revoir. Le coût total s'ajuste dans l'onglet Budget de la fiche complète.",
+    "cout_total": "Coût total (K€)",
+    "passe": "Passé",
+    "reste_au_budget": "Reste au budget",
+    "features": "Features livrées (%)",
+    "reste_a_faire": "Reste à faire (K€)",
+    "duree_restante": "Durée restante",
+    "duree": "{n} trim.",
+    "plan": "(plan)",
+    "motif": "Motif",
+    "motif_placeholder": "facultatif, conseillé",
+    "cout_revu": "Coût total revu",
+    "inchange": "inchangé",
+    "revu": "{avant} → {apres} ({ecart})",
+    "par_trimestre": "Par trimestre",
+    "hausse": "Hausse du coût total : tracée comme un ajustement (historique, motif). Une campagne déjà close ne bouge pas ; la hausse se voit tout de suite dans l'atterrissage et dans le reste à faire de la campagne suivante.",
+    "enregistrer": "Enregistrer la revue",
+    "lecture": "Cliquez sur ✎ en haut de la fiche pour modifier.",
+    "non_modifiable": "Vous ne pouvez pas revoir le reste à faire de cette initiative."
   }
 }

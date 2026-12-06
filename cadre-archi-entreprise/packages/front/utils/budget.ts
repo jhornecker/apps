@@ -156,7 +156,10 @@ export type ComplementsInitiativeApi = {
   chargeExercice: { jh: number; pic: { jh: number; etp?: number } }
   /** Ce que l'utilisateur peut saisir sur cette initiative (annoncé par le serveur). */
   droits: { chiffrer: boolean; statuer: boolean }
+  /** Tableau des sous-enveloppes (UX-E04-F20, RV6) : deux découpages du coût, par colonne, calculés par le domaine ; vide sans coût. */
+  tableau: readonly LigneSousEnveloppesApi[]
 }
+export type LigneSousEnveloppesApi = { ligne: 'capex' | 'opex' | 'total_nature' | 'interne' | 'externe' | 'total_realisation' | 'accompagnement'; total: number; anterieur: number; exercice: number; report: number }
 export type BornesApi = { debut: string; fin: string }
 export type LectureMontantsInitiativeApi = { montants: MontantsInitiativeApi; empreinte: string; complements: ComplementsInitiativeApi }
 

@@ -47,7 +47,8 @@ const lignes = computed(() => props.lignes.map((l) => ({
   campagne: l.campagne, nom: nom(l), portee: l.annuelle ? '' : l.portefeuilles.map(props.libelle).join(' · '), periode: placeDansFrise(l.trimestres, props.trimestres).debut,
   etat: t(`budget.exercice_campagnes.frise.etat.${l.etat}`), base: l.base, retenu: l.retenu, ecart: l.annuelle ? null : l.ecart,
 })))
-const lienGrille = computed(() => `/arbitrage?exercice=${encodeURIComponent(props.exercice)}`)
+/** Étape « 1 · Arbitrer » de la campagne (UX-E04-F17). */
+const lienGrille = (campagne: string): string => `/arbitrage?exercice=${encodeURIComponent(props.exercice)}&campagne=${encodeURIComponent(campagne)}&vue=grille`
 </script>
 
 <template>
@@ -120,7 +121,7 @@ const lienGrille = computed(() => `/arbitrage?exercice=${encodeURIComponent(prop
         <template v-if="ligneDe(ligne)!.etat === 'en_cours'">
           <NuxtLink
             class="bouton principal petit"
-            :to="lienGrille"
+            :to="lienGrille(ligneDe(ligne)!.campagne)"
           >{{ t(ligneDe(ligne)!.annuelle ? 'budget.exercice_campagnes.campagnes.projeter' : 'budget.exercice_campagnes.campagnes.arbitrer') }}</NuxtLink>
           <Infobulle
             :titre="ligneDe(ligne)!.annuelle ? t('budget.exercice_campagnes.campagnes.annuelle_fin') : t('budget.exercice_campagnes.campagnes.ecran_a_venir')"

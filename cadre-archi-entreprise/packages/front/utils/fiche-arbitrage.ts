@@ -38,7 +38,9 @@ export type FicheArbitrageApi = {
   }
   lots: readonly { id: string; titre: string; statut: string; dureeTrimestres: number | null }[]
   options: { demarrages: readonly string[]; durees: readonly number[] }
-  droits: { priorite: boolean; planification: boolean; statut: boolean; etalement: boolean; ajustement: boolean; annotation: boolean; chiffrage: boolean }
+  droits: { priorite: boolean; planification: boolean; statut: boolean; etalement: boolean; ajustement: boolean; annotation: boolean; chiffrage: boolean; resteAFaire: boolean }
+  /** UX-E04-F20 : cases Retenue (campagne désignée) et Projetée (annuelle), leurs droits, atterrissage de l'exercice. */
+  campagne: { retenueDans: string | null; projetee: boolean; droits: { retenir: boolean; projeter: boolean }; atterrissage: { total: number | null; ecart: number | null } }
 }
 
 export type EtatArbitrageApi = {
@@ -73,10 +75,44 @@ export const ligneDeFiche = (f: FicheArbitrageApi): LigneGeste => ({
   },
 })
 
-export const urlFiche = (id: string, exercice: string): string => `budget/initiatives/${encodeURIComponent(id)}/fiche-arbitrage?exercice=${encodeURIComponent(exercice)}`
+export const urlFiche = (id: string, exercice: string, campagne: string | null = null): string =>
+  `budget/initiatives/${encodeURIComponent(id)}/fiche-arbitrage?exercice=${encodeURIComponent(exercice)}${campagne === null ? '' : `&campagne=${encodeURIComponent(campagne)}`}`
 export const urlApercu = (id: string, exercice: string, hypothese: { build?: number | null; coutTotal?: number }): string => {
   const p = new URLSearchParams({ exercice })
   if (hypothese.build !== undefined && hypothese.build !== null) p.set('build', String(hypothese.build))
   if (hypothese.coutTotal !== undefined) p.set('coutTotal', String(hypothese.coutTotal))
   return `budget/initiatives/${encodeURIComponent(id)}/apercu-arbitrage?${p.toString()}`
+}
+
+/** Revue du reste à faire (UX-E04-F14, onglet Ajuster de F20) : réponse de `GET /budget/initiatives/:id/reste-a-faire`, jamais recalculée ici. */
+export type EtatResteAFaireApi = { coutTotal: number; partAnterieure: number; buildExercice: number; report: number; fin: string | null }
+export type ApercuResteAFaireApi = {
+  initiative: string
+  exercice: string
+  arrete: string
+  passe: number
+  dontAnterieur: number
+  coutTotal: number
+  resteAuBudget: number
+  resteAFaire: number
+  dureeRestante: number
+  dureeParDefaut: number
+  dureeMax: number
+  debutReste: string
+  parTrimestre: number
+  featuresLivreesPct: number | null
+  coutTotalRevu: number
+  ecart: number
+  dejaRevue: boolean
+  avant: EtatResteAFaireApi
+  apres: EtatResteAFaireApi
+  refus: string | null
+}
+/** Durée restante saisie de 1 à 8 trimestres (F14 Q3). */
+export const DUREES_RESTANTES: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8]
+export const urlResteAFaire = (id: string, exercice: string, hypothese: { resteAFaire?: number; duree?: number }): string => {
+  const p = new URLSearchParams({ exercice })
+  if (hypothese.resteAFaire !== undefined) p.set('resteAFaire', String(hypothese.resteAFaire))
+  if (hypothese.duree !== undefined) p.set('duree', String(hypothese.duree))
+  return `budget/initiatives/${encodeURIComponent(id)}/reste-a-faire?${p.toString()}`
 }

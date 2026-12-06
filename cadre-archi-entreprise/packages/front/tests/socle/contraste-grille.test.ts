@@ -36,6 +36,16 @@ describe.each(THEMES)('en-tête de portefeuille, thème %s', (theme) => {
   })
 })
 
+/** En-tête sur deux lignes de l'étape Arbitrer (UX-E04-F17, RV4) : une teinte par groupe, texte foncé sur fond clair (ou l'inverse), lisible partout. */
+describe.each(THEMES)('en-tête à deux lignes de l\'étape Arbitrer, thème %s', (theme) => {
+  const v = lire(theme)
+  const val = (nom: string): string => v.get(nom) ?? ''
+  it.each(['id', 'id-fort', 'plan', 'plan-fort', 'budget', 'budget-fort'])('RV4 : le texte est lisible sur la teinte %s (au moins 4,5:1)', (n) => {
+    expect(val(`--grille-groupe-${n}`)).toMatch(/^#[0-9a-f]{6}$/i)
+    expect(rapport(val('--grille-groupe-texte'), val(`--grille-groupe-${n}`))).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
 /** Texte « écart » de l'infobulle de trimestre (UX-E04-L6, RG-ACC-02) : teinte rouge, lisible sur le fond de l'infobulle (`--surface`) dans chaque thème. */
 describe.each(THEMES)('texte écart de l\'infobulle, thème %s', (theme) => {
   const v = lire(theme)

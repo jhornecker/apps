@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AjustementInitiative from '~/components/budget/AjustementInitiative.vue'
 import CalendrierInitiative from '~/components/budget/CalendrierInitiative.vue'
 import ChargesInitiative from '~/components/budget/ChargesInitiative.vue'
 import PhasageInitiative from '~/components/budget/PhasageInitiative.vue'
 import RunInitiative from '~/components/budget/RunInitiative.vue'
+import SansBudgetInitiative from '~/components/budget/SansBudgetInitiative.vue'
 import SousEnveloppesInitiative from '~/components/budget/SousEnveloppesInitiative.vue'
 import BasculeEdition from '~/components/socle/BasculeEdition.vue'
 import Chargement from '~/components/socle/Chargement.vue'
@@ -40,7 +42,7 @@ const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const api = useApi()
 const { libelle, charger: chargerParametrage } = useParametrage()
-const { edition } = useModeEdition()
+const { edition, mode } = useModeEdition()
 
 const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
 const exercice = ref<ResumeExerciceApi | undefined>(undefined)
@@ -48,6 +50,16 @@ const lecture = ref<LectureMontantsInitiativeApi | undefined>(undefined)
 const objet = ref<Record<string, unknown>>({})
 const { erreur: message, dire } = useEnvoi()
 const occupe = ref(false)
+/** Incrémenté à chaque relecture : l'ajustement du coût (F20) se relit avec l'onglet. */
+const version = ref(0)
+/** RV5 (UX-E04-F20) : sans montant, l'initiative n'entre dans aucune campagne ; « Chiffrer » passe en Édition et mène aux sous-enveloppes. */
+const sansBudget = computed(() => lecture.value !== undefined && lecture.value.montants.coutTotalDemande === 0)
+const racine = ref<HTMLElement | null>(null)
+const chiffrer = async (): Promise<void> => {
+  mode.value = 'edition'
+  await nextTick()
+  racine.value?.querySelector<HTMLElement>('.bloc button, .bloc input')?.focus()
+}
 
 /** Droit annoncé par le serveur **et** mode édition : le mode ne fait que masquer, il n'ajoute aucun droit. */
 const peutChiffrer = computed(() => edition.value && props.modifiable && lecture.value?.complements.droits.chiffrer === true)
@@ -71,6 +83,7 @@ const lire = async (): Promise<void> => {
   exercice.value = lu.exercice
   lecture.value = lu.lecture
   objet.value = fiche.objet
+  version.value++
   etat.value = 'pret'
 }
 const charger = async (): Promise<void> => {
@@ -118,6 +131,7 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
 
 <template>
   <div
+    ref="racine"
     class="budget-initiative"
     :class="{ 'en-tiroir': tiroir }"
   >
@@ -141,6 +155,11 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
       </div>
       <MessageErreur
         :message="message"
+      />
+      <SansBudgetInitiative
+        v-if="sansBudget"
+        :peut-chiffrer="lecture.complements.droits.chiffrer && modifiable"
+        @chiffrer="chiffrer"
       />
       <ul
         v-if="lecture.montants.alertes.length > 0"
@@ -196,6 +215,13 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
         :libelle="portefeuille"
         :modifiable="peutChiffrer"
         @surcharger="surcharger"
+      />
+      <AjustementInitiative
+        v-if="!tiroir"
+        :id="id"
+        :exercice="exercice.id"
+        :version="version"
+        @modifie="charger(); emit('change')"
       />
     </template>
   </div>

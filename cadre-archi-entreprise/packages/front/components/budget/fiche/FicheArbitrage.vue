@@ -3,26 +3,26 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import OngletArbitrer from '~/components/budget/fiche/OngletArbitrer.vue'
 import OngletDetail from '~/components/budget/fiche/OngletDetail.vue'
-import OngletAjuster from '~/components/budget/fiche/OngletAjuster.vue'
-import BasculeEdition from '~/components/socle/BasculeEdition.vue'
+import OngletResteAFaire from '~/components/budget/fiche/OngletResteAFaire.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
-import IdLink from '~/components/socle/IdLink.vue'
 import Onglets from '~/components/socle/Onglets.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { COULEURS_PRIORITE } from '~/composables/useGrilleGestes'
 import { useModeEdition } from '~/composables/useModeEdition'
 import { lireErreurApi } from '~/utils/actions'
+import { lienFiche } from '~/utils/ids'
 import { ongletFiche, urlFiche, type FicheArbitrageApi, type OngletFiche } from '~/utils/fiche-arbitrage'
 
 /**
- * Fiche d'arbitrage commune (UX-E04-F07) : le panneau qui s'ouvre depuis la grille et les autres vues de la campagne (Arbitrer, Détail, Ajuster).
- * Elle n'a aucune règle : elle lit `GET /budget/initiatives/:id/fiche-arbitrage`, relit après chaque écriture et prévient la page (`modifie`)
- * pour que la vue et le bandeau soient relus. Lecture / Édition n'est qu'un masque ; les droits viennent du serveur.
+ * Fiche latérale (UX-E04-F07, F20) : le panneau qui s'ouvre depuis la grille et les autres vues de la campagne (Arbitrer, Détail, Ajuster = revue du reste à
+ * faire). Elle n'a aucune règle : elle lit `GET /budget/initiatives/:id/fiche-arbitrage` (avec la campagne de la page), relit après chaque écriture et prévient
+ * la page (`modifie`). Le stylo ✎ (Q4) modifie cette initiative seule sans passer la page en Édition : un masque local à la fiche, absent quand la page est déjà
+ * en Édition, relâché à la fermeture. L'ID ouvre la fiche complète dans un nouvel onglet. Les droits viennent du serveur.
  */
-const props = defineProps<{ id: string; exercice: string; onglet: OngletFiche; libelle: (code: string) => string }>()
+const props = withDefaults(defineProps<{ id: string; exercice: string; onglet: OngletFiche; libelle: (code: string) => string; campagne?: string | null }>(), { campagne: null })
 const emit = defineEmits<{ ferme: []; onglet: [onglet: OngletFiche]; modifie: [] }>()
 const { t } = useI18n()
 const api = useApi()
@@ -30,12 +30,15 @@ const { edition } = useModeEdition()
 const fiche = ref<FicheArbitrageApi | undefined>(undefined)
 const racine = ref<HTMLElement | null>(null)
 const etat = ref<'chargement' | 'erreur' | 'introuvable' | 'pret'>('chargement')
+/** Stylo de la fiche : relâché à chaque ouverture (nouvelle initiative). */
+const stylo = ref(false)
+const editionFiche = computed(() => edition.value || stylo.value)
 let numero = 0
 
 const charger = async (): Promise<void> => {
   const mien = ++numero
   try {
-    const lue = await api.lire<FicheArbitrageApi>(urlFiche(props.id, props.exercice))
+    const lue = await api.lire<FicheArbitrageApi>(urlFiche(props.id, props.exercice, props.campagne))
     if (mien !== numero) return
     const ouverture = etat.value !== 'pret'
     fiche.value = lue
@@ -54,18 +57,19 @@ const charger = async (): Promise<void> => {
 onMounted(charger)
 watch(() => [props.id, props.exercice], () => {
   etat.value = 'chargement'
+  stylo.value = false
   void charger()
 })
+watch(() => props.campagne, () => { void charger() })
 /** Après une écriture : la fiche est relue, la page est prévenue. */
 const modifie = async (): Promise<void> => {
   await charger()
   emit('modifie')
 }
-/** Ajuster n'existe que pour qui peut ajuster, ou quand il y a un écart à montrer (coût alloué différent du coût demandé, à la hausse ou à la baisse). */
-const ajusterVisible = computed(() => fiche.value !== undefined && (fiche.value.droits.ajustement || Math.abs(fiche.value.budget.montants.reduction) > 0.5))
-const onglets = computed(() => (['arbitrer', 'detail', 'ajuster'] as const).filter((cle) => cle !== 'ajuster' || ajusterVisible.value).map((cle) => ({ cle, libelle: t(`budget.fiche.onglet.${cle}`) })))
-/** Un lien vers l'onglet Ajuster (ou l'ancien `reduire`) d'une fiche qui n'en a pas retombe sur Arbitrer. */
-const ongletAffiche = computed<OngletFiche>(() => (ongletFiche(props.onglet) === 'ajuster' && !ajusterVisible.value ? 'arbitrer' : ongletFiche(props.onglet)))
+const onglets = computed(() => (['arbitrer', 'detail', 'ajuster'] as const).map((cle) => ({ cle, libelle: t(`budget.fiche.onglet.${cle}`) })))
+const ongletAffiche = computed<OngletFiche>(() => ongletFiche(props.onglet))
+/** « retenue », « projetée » ou « ni retenue ni projetée » (sous-titre de la maquette). */
+const situation = computed(() => (fiche.value === undefined ? '' : fiche.value.campagne.retenueDans !== null ? 'retenue' : fiche.value.campagne.projetee ? 'projetee' : 'ni_ni'))
 </script>
 
 <template>
@@ -106,32 +110,41 @@ const ongletAffiche = computed<OngletFiche>(() => (ongletFiche(props.onglet) ===
       />
       <template v-else-if="fiche">
         <header class="entete">
-          <p class="ligne-id">
-            <IdLink :id="fiche.initiative" />
-            <span
-              v-if="fiche.portefeuille !== null"
-              class="discret"
-            >{{ libelle(fiche.portefeuille) }}</span>
-            <Pill
-              :libelle="fiche.arbitrage.retenue ? t(`priorisation.court.${fiche.arbitrage.priorite}`) : t('budget.grille.non_retenue')"
-              :couleur="COULEURS_PRIORITE[fiche.arbitrage.retenue ? fiche.arbitrage.priorite : 'non_retenue'] ?? 'brouillon'"
-            />
-            <Pill
-              v-if="fiche.arbitrage.reliquat"
-              :libelle="t('budget.fiche.reliquat')"
-              couleur="brouillon"
-            />
-          </p>
-          <h3>{{ fiche.titre }}</h3>
-          <div class="mode">
-            <BasculeEdition compact />
-            <NuxtLink
-              :to="`/fiches/${fiche.initiative}`"
-              class="complete"
-            >
-              {{ t('budget.fiche.fiche_complete') }}
-            </NuxtLink>
+          <div class="identite">
+            <a
+              :href="lienFiche(fiche.initiative)"
+              target="_blank"
+              rel="noopener"
+              class="id"
+              data-testid="fiche-id"
+            >{{ fiche.initiative }}<span class="visuel-cache"> {{ t('budget.fiche.ouvrir_nouvel_onglet') }}</span></a>
+            <h3>{{ fiche.titre }}</h3>
+            <p class="sous">
+              <span v-if="fiche.portefeuille !== null">{{ libelle(fiche.portefeuille) }} · </span>
+              <Pill
+                :libelle="t(`priorisation.court.${fiche.arbitrage.priorite}`)"
+                :couleur="COULEURS_PRIORITE[fiche.arbitrage.priorite] ?? 'brouillon'"
+              />
+              · {{ t(`budget.fiche.situation.${situation}`) }}
+              <Pill
+                v-if="fiche.arbitrage.reliquat"
+                :libelle="t('budget.fiche.reliquat')"
+                couleur="brouillon"
+              />
+            </p>
           </div>
+          <button
+            v-if="!edition"
+            type="button"
+            class="stylo"
+            :class="{ actif: stylo }"
+            :aria-pressed="stylo"
+            :aria-label="t('budget.fiche.stylo')"
+            data-testid="fiche-stylo"
+            @click="stylo = !stylo"
+          >
+            {{ t('budget.symbole.edition') }}
+          </button>
         </header>
         <Onglets
           :onglets="onglets"
@@ -142,21 +155,18 @@ const ongletAffiche = computed<OngletFiche>(() => (ongletFiche(props.onglet) ===
           <OngletArbitrer
             v-if="ongletAffiche === 'arbitrer'"
             :fiche="fiche"
-            :edition="edition"
+            :edition="editionFiche"
+            :campagne="campagne"
             @modifie="modifie"
           />
           <OngletDetail
             v-else-if="ongletAffiche === 'detail'"
-            :id="fiche.initiative"
-            :exercice="fiche.exercice"
-            :lots="fiche.lots"
-            :chiffrage="fiche.droits.chiffrage"
-            @modifie="modifie"
+            :fiche="fiche"
           />
-          <OngletAjuster
+          <OngletResteAFaire
             v-else
             :fiche="fiche"
-            :edition="edition"
+            :edition="editionFiche"
             @modifie="modifie"
           />
         </Onglets>
@@ -167,10 +177,13 @@ const ongletAffiche = computed<OngletFiche>(() => (ongletFiche(props.onglet) ===
 
 <style scoped>
 .fiche { display: grid; gap: 0.9rem; min-width: 0; }
+.entete { display: flex; align-items: flex-start; gap: 0.6rem; }
+.identite { min-width: 0; flex: 1; }
+.id { color: var(--couleur-accent); font-weight: 700; }
 .entete h3 { margin: 0.2rem 0 0; font-size: 1.1rem; overflow-wrap: anywhere; }
-.ligne-id { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
-.discret { color: var(--texte-secondaire); font-size: 0.85rem; }
-.mode { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-top: 0.4rem; }
-.complete { color: var(--couleur-accent); font-size: 0.85rem; }
+.sous { margin: 0.2rem 0 0; color: var(--texte-secondaire); font-size: 0.85rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.stylo { font: inherit; font-size: 1rem; border: 1px solid var(--bordure); background: none; border-radius: var(--rayon-petit); padding: 0.1rem 0.45rem; cursor: pointer; color: var(--texte-secondaire); }
+.stylo.actif { background: var(--couleur-accent); border-color: transparent; color: var(--surface); }
 .fermer-introuvable { font: inherit; padding: 0.4rem 1rem; border-radius: var(--rayon-petit); border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); cursor: pointer; }
+.visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonFiche from '~/components/budget/fiche/BoutonFiche.vue'
+import FicheCasesCampagne from '~/components/budget/fiche/FicheCasesCampagne.vue'
 import ZoneTexteFiche from '~/components/budget/fiche/ZoneTexteFiche.vue'
 import PastilleValeur from '~/components/budget/PastilleValeur.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
@@ -14,19 +15,20 @@ import { lireErreurApi } from '~/utils/actions'
 import { ligneDeFiche, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
 
 /**
- * Onglet « Arbitrer » de la fiche commune (UX-E04-F07) : priorité, démarrage, durée, build de l'exercice et annotation, chacun écrit dès le choix par la
- * commande existante (V7-4) ; le report et la durée effective sont ceux du serveur. Un contrôle n'est actif que si `edition` ET le droit annoncé.
+ * Onglet « Arbitrer » de la fiche commune (UX-E04-F07, F20) : cases Retenue et Projetée, priorité, démarrage, build de l'exercice et annotation, chacun écrit
+ * dès le choix par la commande existante (V7-4) ; « dont années précédentes » (si non nul, Q3), « dont années suivantes (report) » et l'atterrissage de
+ * l'exercice sont ceux du serveur. Un contrôle n'est actif que si `edition` (page en Édition ou stylo de la fiche) ET le droit annoncé.
  */
-const props = defineProps<{ fiche: FicheArbitrageApi; edition: boolean }>()
+const props = defineProps<{ fiche: FicheArbitrageApi; edition: boolean; campagne: string | null }>()
 const emit = defineEmits<{ modifie: [] }>()
 const { t } = useI18n()
 const api = useApi()
-const { formaterK } = useFormatBudget()
+const { formaterK, ecartK } = useFormatBudget()
 const ligne = computed(() => ligneDeFiche(props.fiche))
 const a = computed(() => props.fiche.arbitrage)
 const droits = computed(() => props.fiche.droits)
 const gestes = useGrilleGestes(() => emit('modifie'), computed(() => props.edition), () => props.fiche.exercice)
-const { refusBuild, valeurPriorite, optionsPriorite, libelleOption, editablePriorite, choisirPriorite, choisirDemarrage, choisirDuree, choisirBuild, libelleTrimestre, videDemarrage } = gestes
+const { refusBuild, valeurPriorite, optionsPriorite, libelleOption, editablePriorite, choisirPriorite, choisirDemarrage, choisirBuild, libelleTrimestre, videDemarrage } = gestes
 const annee = computed(() => Number(props.fiche.exercice.slice(-4)))
 const k = (euros: number): string => formaterK(euros)
 
@@ -63,6 +65,12 @@ const noteModifiee = computed(() => annotation.value.trim() !== (a.value.annotat
       {{ t('budget.fiche.lecture') }}
     </p>
     <MessageErreur :message="refusBuild === null ? gestes.erreur.value : ''" />
+    <FicheCasesCampagne
+      :fiche="fiche"
+      :campagne="campagne"
+      :edition="edition"
+      @modifie="emit('modifie')"
+    />
     <dl class="champs">
       <dt>{{ t('budget.fiche.priorite') }}</dt>
       <dd>
@@ -92,19 +100,6 @@ const noteModifiee = computed(() => annotation.value.trim() !== (a.value.annotat
           @choisi="(v) => choisirDemarrage(ligne, v)"
         />
       </dd>
-      <dt>{{ t('budget.fiche.duree') }}</dt>
-      <dd>
-        <PastilleValeur
-          :valeur="String(a.dureeReference)"
-          :options="fiche.options.durees.map(String)"
-          :libelles="(c) => t('budget.grille.duree', { n: c })"
-          :vide="''"
-          :etiquette="t('budget.grille.changer_duree', { id: fiche.initiative })"
-          :menu="t('budget.grille.menu_duree')"
-          :modifiable="edition && droits.planification"
-          @choisi="(v) => choisirDuree(ligne, v)"
-        />
-      </dd>
       <dt>{{ t('budget.fiche.build', { annee }) }}</dt>
       <dd>
         <ChampSaisie
@@ -119,19 +114,25 @@ const noteModifiee = computed(() => annotation.value.trim() !== (a.value.annotat
           {{ t('budget.etaler.nominal', { montant: k(a.buildNominalExercice) }) }} · {{ t('budget.fiche.plafond', { montant: k(a.plafondBuildExercice) }) }}
         </small>
       </dd>
-      <dt>{{ t('budget.fiche.report') }}</dt>
+      <template v-if="fiche.budget.montants.partAnterieure > 0">
+        <dt>{{ t('budget.fiche.dont_anterieures') }}</dt>
+        <dd data-testid="fiche-anterieure">
+          {{ k(fiche.budget.montants.partAnterieure) }}
+        </dd>
+      </template>
+      <dt>{{ t('budget.fiche.dont_suivantes') }}</dt>
       <dd data-testid="fiche-report">
-        {{ a.report > 0 ? k(a.report) : '—' }}
-      </dd>
-      <dt>{{ t('budget.fiche.duree_effective') }}</dt>
-      <dd data-testid="fiche-duree-effective">
-        {{ t('budget.grille.duree', { n: a.dureeEffective }) }}
-        <small
-          v-if="a.etalee && a.report > 0"
-          class="discret"
-        >{{ t('budget.grille.etalee', { de: a.dureeReference, a: a.dureeEffective }) }}</small>
+        {{ k(a.report) }}
       </dd>
     </dl>
+    <p
+      v-if="fiche.campagne.atterrissage.total !== null"
+      class="atterrissage"
+      data-testid="fiche-atterrissage"
+    >
+      <span>{{ t('budget.fiche.atterrissage') }}</span>
+      <b :class="(fiche.campagne.atterrissage.ecart ?? 0) > 0 ? 'depasse' : 'dedans'">{{ t('budget.fiche.atterrissage_valeur', { total: k(fiche.campagne.atterrissage.total), ecart: ecartK(fiche.campagne.atterrissage.ecart) }) }}</b>
+    </p>
     <section>
       <h4>{{ t('budget.fiche.alertes') }}</h4>
       <p
@@ -194,11 +195,13 @@ const noteModifiee = computed(() => annotation.value.trim() !== (a.value.annotat
 
 <style scoped>
 .arbitrer { display: grid; gap: 1rem; min-width: 0; }
-.champs { display: grid; grid-template-columns: minmax(8rem, auto) 1fr; gap: 0.6rem 1rem; margin: 0; align-items: center; }
+.champs { display: grid; grid-template-columns: minmax(7rem, 1fr) auto; gap: 0.6rem 1rem; margin: 0; align-items: center; }
 .champs dt { color: var(--texte-secondaire); }
 .champs dd { margin: 0; display: grid; gap: 0.2rem; justify-items: start; }
 h4 { margin: 0 0 0.3rem; }
 .discret { margin: 0; color: var(--texte-secondaire); font-size: 0.8rem; }
 .alertes { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; }
+.atterrissage { margin: 0; display: flex; justify-content: space-between; gap: 1rem; padding: 0.6rem 0.9rem; border-radius: var(--rayon); background: var(--surface-douce); }
+.depasse { color: var(--grille-atterrissage); } .dedans { color: var(--grille-dedans); }
 .texte-note { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
