@@ -61,3 +61,23 @@ describe('routes de la notation', () => {
     expect((await post('modifierSeuilsNotation', { seuils: {} }, 'lecteur')).statusCode).toBe(403)
   })
 })
+
+describe('routes des écrans de la notation (UX-E10-L4)', () => {
+  it('parc, carte, onglet, aperçu, synthèse : sorties validées, entrées refusées', async () => {
+    await post('mettreAJourApplication', { id: 'APP-001', titre: 'Portail distributeurs', statut: 'actuelle', nature: 'developpement', hebergement: 'cloud', criticite: 'haute' })
+    await post('renseignerCriteres', { id: 'APP-001', criteres: { dette: 'faible', completude: 'partielle' }, nombreUtilisateurs: 1400 })
+    await post('retenirNotes', { id: 'APP-001', sante: { mode: 'proposee' }, adequation: { mode: 'proposee' } })
+    const parc = await get('/notation/parc?tri=utilisateurs&sens=desc', 'lecteur')
+    expect(parc.statusCode).toBe(200)
+    expect(parc.json()).toMatchObject({ compteurs: { applications: 1, placees: 1 }, lignes: [{ application: 'APP-001', modifiable: false, prioriteRefonte: 'haute' }] })
+    expect((await get('/notation/parc?tri=rien')).statusCode).toBe(400)
+    const carte = await get('/notation/carte-time?criticite=haute')
+    expect(carte.json()).toMatchObject({ points: [{ application: 'APP-001', sante: 5, adequation: 3, propose: 'invest' }] })
+    expect((await get('/applications/APP-001/notation/onglet')).json()).toMatchObject({ choix: { sante: 'proposee' }, gestes: { noter: { permis: true } } })
+    const apercu = await get('/applications/APP-001/notation/apercu?dette=forte&sante=proposee&familles=securite:conforme')
+    expect(apercu.statusCode).toBe(200)
+    expect(apercu.json()).toMatchObject({ sante: { proposition: { note: 2, plafonnee: true }, choix: { mode: 'proposee', note: 2 } }, architecture: { note: 5, niveau: 'familles' } })
+    expect((await get('/applications/APP-001/notation/apercu?dette=enorme')).statusCode).toBe(400)
+    expect((await get('/applications/APP-001/notation/synthese', 'lecteur')).json()).toMatchObject({ decisionTime: null, noter: { permis: false, raison: 'role' } })
+  })
+})

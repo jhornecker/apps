@@ -156,6 +156,8 @@ import { creerNcDepuisEvaluation } from './commandes/creer-nc-depuis-evaluation.
 import { redigerAdrEvaluation } from './commandes/rediger-adr-evaluation.ts'
 import { validerEvaluation } from './commandes/valider-evaluation.ts'
 import { lireNoteArchitecture } from './requetes/lire-note-architecture.ts'
+import { lireCarteTime, lireNotationParc } from './requetes/notation-parc.ts'
+import { apercuNotation, lireOngletNotation, lireSyntheseNotation } from './requetes/onglet-notation.ts'
 import { lireEvaluation } from './requetes/lire-evaluation.ts'
 import { listerEvaluations } from './requetes/lister-evaluations.ts'
 import { telechargerSchemaEvaluation } from './requetes/telecharger-schema-evaluation.ts'
@@ -390,6 +392,11 @@ const composerBase = (deps: DepsApplication) => {
     creerApplication: creerApplication(deps),
     // Notation des applications (UX-E10-L1)
     lireNotationApplication: lireNotationApplication(deps),
+    lireNotationParc: lireNotationParc(deps),
+    lireCarteTime: lireCarteTime(deps),
+    lireOngletNotation: lireOngletNotation(deps),
+    apercuNotation: apercuNotation(deps),
+    lireSyntheseNotation: lireSyntheseNotation(deps),
     renseignerCriteres: renseignerCriteres(deps),
     retenirNotes: retenirNotes(deps),
     marquerNotationRevue: marquerNotationRevue(deps),

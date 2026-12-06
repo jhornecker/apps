@@ -1,0 +1,130 @@
+import {
+  AppId, ChoixRetenue, ClassementTime, CleTriParc, Criticite, DateIso, DecisionId, ModeNote, NiveauFinDeSupport, NiveauNoteArchitecture, NotationApplication,
+  NoteSurCinq, OptionRetenue, PrioriteRefonte, PropositionNote, SensTri, SignalRevue, StatutRevue, TecId, TrancheFin,
+} from '@cadre/domaine'
+import { z } from 'zod'
+import { NoteArchitectureApplication } from './lire-note-architecture.ts'
+
+// Sorties des requêtes des écrans de la notation (UX-E10-L4, LLD docs/lld/UX-E10-F09.md) : le front affiche, il ne calcule rien.
+
+/** Un geste de l'écran : permis, ou refusé avec sa raison (rôle, fonction livrée plus tard). */
+export const Geste = z.strictObject({ permis: z.boolean(), raison: z.enum(['role', 'a_venir']).nullable() })
+export type Geste = z.infer<typeof Geste>
+
+const Marques = z.strictObject({ placeeALaMain: z.boolean(), forcee: z.boolean(), sansMotif: z.boolean() })
+const TimeLigne = z.strictObject({ propose: ClassementTime.nullable(), decide: ClassementTime.nullable(), ecart: z.boolean() })
+
+export const AxeParc = z.strictObject({
+  retenue: NoteSurCinq.nullable(),
+  mode: ModeNote.nullable(),
+  motif: z.string().nullable(),
+  /** Note proposée du moment (critères), `null` sans critère. */
+  proposee: NoteSurCinq.nullable(),
+  /** Options de la case (vides hors droit d'écriture). */
+  options: z.array(OptionRetenue),
+})
+
+export const LigneParc = z.strictObject({
+  application: AppId,
+  titre: z.string(),
+  criticite: Criticite,
+  utilisateurs: z.number().int().nullable(),
+  sante: AxeParc,
+  adequation: AxeParc,
+  time: TimeLigne,
+  marques: Marques,
+  prioriteRefonte: PrioriteRefonte.nullable(),
+  revue: z.strictObject({ statut: StatutRevue, motifs: z.array(SignalRevue) }),
+  modifiable: z.boolean(),
+})
+export type LigneParc = z.infer<typeof LigneParc>
+
+export const NotationParc = z.strictObject({
+  compteurs: z.strictObject({ applications: z.number().int(), placees: z.number().int(), sansNoteNiTime: z.number().int(), aRevoir: z.number().int(), propositions: z.number().int() }),
+  tri: z.strictObject({ cle: CleTriParc, sens: SensTri }).nullable(),
+  lignes: z.array(LigneParc),
+  gestes: z.strictObject({ exporter: Geste, importer: Geste, assistant: Geste }),
+})
+export type NotationParc = z.infer<typeof NotationParc>
+
+const Ref = { application: AppId, titre: z.string() }
+
+export const PointCarte = z.strictObject({
+  ...Ref,
+  criticite: Criticite,
+  sante: NoteSurCinq,
+  adequation: NoteSurCinq,
+  utilisateurs: z.number().int().nullable(),
+  /** Rayon en unités du SVG ; `null` : utilisateurs inconnus (bulle fixe en contour). */
+  rayon: z.number().nullable(),
+  /** Rang parmi les bulles de mêmes notes (0 pour la première). */
+  rang: z.number().int(),
+  tranche: TrancheFin,
+  propose: ClassementTime,
+  decide: ClassementTime.nullable(),
+  ecart: z.boolean(),
+  aRevoir: z.boolean(),
+  marques: Marques,
+})
+export type PointCarte = z.infer<typeof PointCarte>
+
+export const CarteTime = z.strictObject({
+  compteurs: z.strictObject({ applications: z.number().int(), placees: z.number().int(), nonPlacees: z.number().int(), ecarts: z.number().int(), aRevoir: z.number().int() }),
+  points: z.array(PointCarte),
+  priorites: z.array(z.strictObject({ ...Ref, utilisateurs: z.number().int().nullable(), adequation: NoteSurCinq, priorite: PrioriteRefonte, propose: ClassementTime.nullable() })),
+  nonPlacees: z.array(z.strictObject({ ...Ref, manques: z.array(z.strictObject({ axe: z.enum(['sante', 'adequation']), proposee: NoteSurCinq.nullable() })), decide: ClassementTime.nullable() })),
+  aRevoir: z.array(z.strictObject({ ...Ref, motif: SignalRevue })),
+  ecarts: z.array(z.strictObject({ ...Ref, propose: ClassementTime, decide: ClassementTime, justification: z.string().nullable() })),
+  legende: z.strictObject({
+    tailles: z.array(z.strictObject({ utilisateurs: z.number().int(), rayon: z.number() })),
+    tranches: z.array(z.strictObject({ code: TrancheFin, de: z.number().int().nullable(), a: z.number().int().nullable() })),
+  }),
+  filtres: z.strictObject({ domaines: z.array(z.string()), domaine: z.string().nullable(), criticite: Criticite.nullable() }),
+  gestes: z.strictObject({ exporterPptx: Geste, noter: Geste }),
+})
+export type CarteTime = z.infer<typeof CarteTime>
+
+export const AxeApercu = z.strictObject({
+  proposition: PropositionNote,
+  options: z.array(OptionRetenue),
+  /** Note et mode qui seraient retenus, `null` : rien à retenir sur cet axe. */
+  choix: ChoixRetenue.nullable(),
+  motifDemande: z.boolean(),
+})
+
+export const ApercuNotation = z.strictObject({
+  sante: AxeApercu,
+  adequation: AxeApercu,
+  architecture: z.strictObject({ note: NoteSurCinq.nullable(), niveau: NiveauNoteArchitecture.nullable() }),
+  finDeSupport: z.strictObject({ niveau: NiveauFinDeSupport, le: DateIso.nullable(), ref: z.string().nullable() }).nullable(),
+  time: TimeLigne,
+  prioriteRefonte: PrioriteRefonte.nullable(),
+})
+export type ApercuNotation = z.infer<typeof ApercuNotation>
+
+export const TechnologieUtilisee = z.strictObject({
+  technologie: TecId,
+  titre: z.string(),
+  versions: z.array(z.strictObject({ cycle: z.string(), fin: DateIso.nullable(), atteinte: z.boolean(), niveau: NiveauFinDeSupport.nullable() })),
+  /** Le plus mauvais niveau de ses versions, `null` sans date. */
+  niveau: NiveauFinDeSupport.nullable(),
+})
+
+export const OngletNotation = z.strictObject({
+  application: z.strictObject({ id: AppId, titre: z.string(), criticite: Criticite }),
+  notation: NotationApplication,
+  apercu: ApercuNotation,
+  choix: z.strictObject({ sante: z.string().nullable(), adequation: z.string().nullable() }),
+  technologies: z.array(TechnologieUtilisee),
+  architecture: NoteArchitectureApplication,
+  gestes: z.strictObject({ noter: Geste, revue: Geste, architecture: Geste, technologies: Geste, assistant: Geste }),
+})
+export type OngletNotation = z.infer<typeof OngletNotation>
+
+export const SyntheseNotation = z.strictObject({
+  notation: NotationApplication,
+  decisionTime: z.strictObject({ id: DecisionId, le: DateIso }).nullable(),
+  noter: Geste,
+})
+export type SyntheseNotation = z.infer<typeof SyntheseNotation>
+

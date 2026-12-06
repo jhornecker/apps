@@ -1,4 +1,4 @@
-import { AppId, ciblesAvis, CibleAvis, ComptesFamille, comptesParFamille, DateIso, err, EvaId, noteArchitecture, NoteArchitecture, ok, type Result } from '@cadre/domaine'
+import { AppId, ciblesAvis, CibleAvis, ComptesFamille, comptesParFamille, DateIso, err, EvaId, noteArchitecture, NoteArchitecture, ok, type Application, type Evaluation, type Regle, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -28,12 +28,17 @@ export const lireNoteArchitecture =
     const app = await deps.index.lire(id.data)
     if (app?.type !== 'application') return err({ code: 'objet_introuvable', id: entree.id })
     const [evaluations, regles] = await Promise.all([tous(deps.index, 'evaluation'), tous(deps.index, 'regle')])
-    const retenue = evaluationRetenueDe(app, evaluations)
-    return ok({
-      application: app.id,
-      ...noteArchitecture(app.architecture, retenue),
-      cibles: ciblesAvis(regles),
-      comptesParFamille: retenue === null ? [] : comptesParFamille(retenue, regles),
-      evaluation: retenue === null || retenue.valideeLe === null ? null : { id: retenue.id, titre: retenue.titre, valideeLe: retenue.valideeLe },
-    })
+    return ok(noteArchitectureDe(app, evaluations, regles))
   }
+
+/** Note d'architecture d'une application, sur ce qui a été lu (partagée avec l'onglet Notation, UX-E10-F08). */
+export const noteArchitectureDe = (app: Application, evaluations: readonly Evaluation[], regles: readonly Regle[]): NoteArchitectureApplication => {
+  const retenue = evaluationRetenueDe(app, evaluations)
+  return {
+    application: app.id,
+    ...noteArchitecture(app.architecture, retenue),
+    cibles: ciblesAvis(regles),
+    comptesParFamille: retenue === null ? [] : comptesParFamille(retenue, regles),
+    evaluation: retenue === null || retenue.valideeLe === null ? null : { id: retenue.id, titre: retenue.titre, valideeLe: retenue.valideeLe },
+  }
+}

@@ -1,3 +1,4 @@
+import { ApercuNotation, CarteTime, NotationParc, OngletNotation, SyntheseNotation } from '@cadre/application'
 import { AppId, EtatSeuilsNotation, ModeNote, NiveauCompletude, NiveauContournements, NiveauDette, NiveauSatisfaction, NiveauStabilite, NotationApplication, Objet } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -28,5 +29,15 @@ export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRo
     motif: nul(z.string().max(2000)),
   }), EtatSeuilsNotation, (c, e) => c.modifierSeuilsNotation(e), { bodyLimit: 4096 })
   lecture(serveur, deps, '/applications/:id/notation', z.object({ id: AppId }), NotationApplication, (c, e) => c.lireNotationApplication(e))
+  // Écrans de la notation (UX-E10-L4, LLD docs/lld/UX-E10-F09.md) : une requête par écran.
+  const court = (max: number) => z.string().max(max).optional()
+  lecture(serveur, deps, '/notation/parc', z.object({ tri: court(20), sens: court(4) }), NotationParc, (c, e) => c.lireNotationParc(e))
+  lecture(serveur, deps, '/notation/carte-time', z.object({ domaine: court(200), criticite: court(10) }), CarteTime, (c, e) => c.lireCarteTime(e))
+  lecture(serveur, deps, '/applications/:id/notation/onglet', z.object({ id: AppId }), OngletNotation, (c, e) => c.lireOngletNotation(e))
+  lecture(serveur, deps, '/applications/:id/notation/synthese', z.object({ id: AppId }), SyntheseNotation, (c, e) => c.lireSyntheseNotation(e))
+  lecture(serveur, deps, '/applications/:id/notation/apercu', z.object({
+    id: AppId, dette: court(20), stabilite: court(20), completude: court(20), satisfaction: court(20), contournements: court(20),
+    utilisateurs: court(12), architecte: court(1), familles: court(2000), sante: court(10), adequation: court(10),
+  }), ApercuNotation, (c, e) => c.apercuNotation(e))
   lecture(serveur, deps, '/parametrage/notation', z.object({}), EtatSeuilsNotation, (c) => c.lireSeuilsNotation())
 }

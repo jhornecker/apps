@@ -85,7 +85,7 @@ type Lanceur = (c: Cas) => Promise<Result<unknown, unknown>> | Result<unknown, u
 const SELECTION = { selection: [{ portefeuille: 'digital', choix: 'souhaite' as const }] }
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
-const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|Referentiel)$|telecharger|alertes|flash$|matrice|carte|decisionsEnAttente$)/
+const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|Referentiel)$|telecharger|alertes|apercu|flash$|matrice|carte|decisionsEnAttente$)/
 const ECRITURE = /^(creer|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|declarer|noter|demander|marquer|annuler|confirmer|deposer|supprimer|lancer|trancher)/
 
 /**
@@ -103,6 +103,11 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   matriceTime: (c) => c.matriceTime(),
   lireNotationApplication: (c) => c.lireNotationApplication({ id: objets.application().id }),
   lireSeuilsNotation: (c) => c.lireSeuilsNotation(),
+  lireNotationParc: (c) => c.lireNotationParc(),
+  lireCarteTime: (c) => c.lireCarteTime(),
+  lireOngletNotation: (c) => c.lireOngletNotation({ id: objets.application().id }),
+  apercuNotation: (c) => c.apercuNotation({ id: objets.application().id }),
+  lireSyntheseNotation: (c) => c.lireSyntheseNotation({ id: objets.application().id }),
   lireCatalogueTechnologies: (c) => c.lireCatalogueTechnologies(),
   lireTechnologie: (c) => c.lireTechnologie({ id: 'TEC-001' }),
   lireCorrespondancesStack: (c) => c.lireCorrespondancesStack({ id: objets.application().id }),
