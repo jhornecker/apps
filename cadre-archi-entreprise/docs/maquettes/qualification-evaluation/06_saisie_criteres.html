@@ -117,13 +117,15 @@ textarea{min-height:3.2rem;resize:vertical}input.saisie{max-width:12rem}
      <label><input type="radio" name="archg" value="4"><b>4</b><span>écarts mineurs</span></label>
      <label><input type="radio" name="archg" value="5"><b>5</b><span>conforme</span></label></div></div>
     <div id="arch-famille"><table class="t" style="font-size:.84rem"><thead><tr><th>Principe ou famille</th><th>Évaluation</th></tr></thead><tbody>
-     <tr><td>Sécurité et identité</td><td><select class="fam"><option value="">—</option><option value="5">conforme</option><option value="3" selected>écarts mineurs</option><option value="1">écart majeur</option></select></td></tr>
-     <tr><td>Intégration et échanges</td><td><select class="fam"><option value="">—</option><option value="5">conforme</option><option value="3" selected>écarts mineurs</option><option value="1">écart majeur</option></select></td></tr>
-     <tr><td>Données</td><td><select class="fam"><option value="">—</option><option value="5" selected>conforme</option><option value="3">écarts mineurs</option><option value="1">écart majeur</option></select></td></tr>
-     <tr><td>Hébergement et exploitation</td><td><select class="fam"><option value="" selected>—</option><option value="5">conforme</option><option value="3">écarts mineurs</option><option value="1">écart majeur</option></select></td></tr>
+     <tr><td>Intégration</td><td><select class="fam"><option value="">—</option><option value="5">conforme</option><option value="3" selected>écarts mineurs</option><option value="1">écart majeur</option></select></td></tr>
+     <tr><td>API</td><td><select class="fam"><option value="">—</option><option value="5" selected>conforme</option><option value="3">écarts mineurs</option><option value="1">écart majeur</option></select></td></tr>
+     <tr><td>Événements</td><td><select class="fam"><option value="">—</option><option value="5">conforme</option><option value="3" selected>écarts mineurs</option><option value="1">écart majeur</option></select></td></tr>
+     <tr><td>Données</td><td><select class="fam"><option value="">—</option><option value="5">conforme</option><option value="3" selected>écarts mineurs</option><option value="1">écart majeur</option></select></td></tr>
+     <tr><td>Sécurité</td><td><select class="fam"><option value="">—</option><option value="5" selected>conforme</option><option value="3">écarts mineurs</option><option value="1">écart majeur</option></select></td></tr>
+     <tr><td>Code et build</td><td><select class="fam"><option value="" selected>—</option><option value="5">conforme</option><option value="3">écarts mineurs</option><option value="1">écart majeur</option></select></td></tr>
     </tbody></table></div>
-    <div id="arch-regle" hidden><p class="m petit" style="margin:.2rem 0">12 règles évaluées sur 31 applicables : 9 conformes, 2 NC proposées, 1 indéterminée → <b>4</b>. <a href="04_evaluation.html">Ouvrir l'évaluation par règle</a></p></div>
-    <div class="propose"><span class="prov ia">Assistant</span><span id="arch-txt">analyse sur 3 familles évaluées, la revue du 03/12/2026 et 2 NC proposées : note <b>3</b>.</span><a class="petit" href="03_evaluation_sources_graphe.html">Sources</a></div>
+    <div id="arch-regle" hidden><p class="m petit" style="margin:.2rem 0">11 règles tranchées sur 16 applicables : 8 conformes, 3 NC proposées (5 indéterminées ne comptent pas) → <b>4</b>. <a href="04_evaluation.html">Ouvrir l'évaluation</a></p></div>
+    <div class="propose"><span class="prov ia">Assistant</span><span id="arch-txt">analyse sur 5 familles évaluées, la revue du 03/12/2026 et 3 NC proposées : note <b>3</b>.</span><a class="petit" href="03_evaluation_sources_graphe.html">Sources</a></div>
    </div></div>
 
   <div class="champ"><span class="lib">Note proposée</span><div class="petit" id="s-calc"></div></div>
@@ -238,7 +240,7 @@ function calculer(){
  const t=quad(rs,ra), p=$('#r-time'); p.textContent=t??'à saisir'; p.className='pill '+(t?t.toLowerCase():'ko')
  $('#r-prio').textContent=prio(+$('#users').value.replace(/\D/g,''),ra)
  const c=$('input[name=crit]:checked').value; $('#r-risque').textContent=c==='haute'?'Élevé':c==='moyenne'?'Moyen':'Faible'
- $('#arch-txt').innerHTML=`analyse sur ${$$('.fam').filter(s=>s.value).length} familles évaluées, la revue du 03/12/2026 et 2 NC proposées : note <b>${archNote()??'–'}</b>.`}
+ $('#arch-txt').innerHTML=`analyse sur ${$$('.fam').filter(s=>s.value).length} familles évaluées, la revue du 03/12/2026 et 3 NC proposées : note <b>${archNote()??'–'}</b>.`}
 $$('input,select').forEach(e=>e.addEventListener('input',calculer))
 $('#ret-s').addEventListener('change',calculer); $('#ret-a').addEventListener('change',calculer)
 $$('#arch-mode button').forEach(b=>b.onclick=()=>{$$('#arch-mode button').forEach(o=>o.classList.toggle('on',o===b))

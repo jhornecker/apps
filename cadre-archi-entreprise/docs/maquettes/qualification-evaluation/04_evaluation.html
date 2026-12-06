@@ -37,6 +37,29 @@ tr.cache{display:none}
  <span class="espace"></span><span class="pill att">Brouillon</span><span class="pill ok">Graphe validé le 06/12/2026 · a.durand</span>
 </div>
 
+
+<section class="carte" id="note-archi"><header>Note d'architecture <small>critère « évaluation de l'architecture » de la santé technique · trois façons, toutes facultatives</small><span class="espace"></span><a class="btn petit" href="06_saisie_criteres.html" style="text-decoration:none">Voir dans la notation →</a></header>
+ <div class="corps">
+  <div class="seg" id="mode"><button data-m="globale">Note de l'architecte</button><button class="on" data-m="famille">Par principe ou famille</button><button data-m="regle">Règle par règle</button></div>
+  <div id="m-globale" hidden>
+   <p class="m petit" style="margin:.6rem 0 .4rem">Une note d'ensemble, sans détail. Le commentaire est fortement conseillé.</p>
+   <div class="seg" id="globale"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button></div>
+   <textarea class="saisie" style="margin-top:.5rem;width:100%;min-height:3rem;font:inherit;font-size:.86rem;border:1px solid var(--bordure-forte);border-radius:8px;padding:.45rem .6rem" placeholder="Pourquoi cette note ?"></textarea>
+  </div>
+  <div id="m-famille">
+   <p class="m petit" style="margin:.6rem 0 .4rem">Un avis par principe ou famille de règles, sans descendre sur chaque règle. La dernière colonne rappelle ce que disent les règles, quand elles ont été évaluées.</p>
+   <div class="defile"><table class="t" style="font-size:.86rem"><thead><tr><th>Principe ou famille</th><th>Évaluation</th><th>Règle par règle (si faite)</th></tr></thead><tbody><tr><td><b>Intégration</b></td><td><select class="fam saisie" style="max-width:11rem"><option value="">—</option><option value="5">conforme</option><option value="3" selected>écarts mineurs</option><option value="1">écart majeur</option></select></td><td class="m petit">1 NC proposée, 1 conforme</td></tr><tr><td><b>API</b></td><td><select class="fam saisie" style="max-width:11rem"><option value="">—</option><option value="5" selected>conforme</option><option value="3">écarts mineurs</option><option value="1">écart majeur</option></select></td><td class="m petit">2 conformes, 2 indéterminées</td></tr><tr><td><b>Événements</b></td><td><select class="fam saisie" style="max-width:11rem"><option value="">—</option><option value="5">conforme</option><option value="3" selected>écarts mineurs</option><option value="1">écart majeur</option></select></td><td class="m petit">1 NC proposée, 2 conformes, 1 indéterminée</td></tr><tr><td><b>Données</b></td><td><select class="fam saisie" style="max-width:11rem"><option value="">—</option><option value="5">conforme</option><option value="3" selected>écarts mineurs</option><option value="1">écart majeur</option></select></td><td class="m petit">1 NC proposée, 1 conforme</td></tr><tr><td><b>Sécurité</b></td><td><select class="fam saisie" style="max-width:11rem"><option value="">—</option><option value="5" selected>conforme</option><option value="3">écarts mineurs</option><option value="1">écart majeur</option></select></td><td class="m petit">2 conformes</td></tr><tr><td><b>Code et build</b></td><td><select class="fam saisie" style="max-width:11rem"><option value="" selected>—</option><option value="5">conforme</option><option value="3">écarts mineurs</option><option value="1">écart majeur</option></select></td><td class="m petit">2 indéterminées</td></tr></tbody></table></div>
+  </div>
+  <div id="m-regle" hidden>
+   <p class="m petit" style="margin:.6rem 0 0">Facultatif. Chaque règle tranchée compte : conforme = 5, NC = 1 ; une règle indéterminée ne compte pas. Le détail est ci-dessous.</p>
+  </div>
+  <div class="propose" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-top:.7rem;font-size:.84rem;background:#faf8ff;border:1px solid #e6defa;border-radius:8px;padding:.4rem .65rem"><span class="prov ia">Assistant</span><span>analyse sur le graphe validé, la revue du 03/12/2026, 3 NC proposées et les familles évaluées : propose <b>3</b> (« l'intégration directe à l'ERP et le request / reply sur le bus pèsent »).</span><a class="petit" href="03_evaluation_sources_graphe.html">Sources</a><span class="espace"></span><button class="btn petit p" id="ret-ia">Retenir 3</button></div>
+  <div class="resultat-archi" style="display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin-top:.7rem;padding:.55rem .75rem;border:1px solid var(--bordure);border-radius:10px">
+   <span>Note d'architecture</span><b id="na-val" style="font-size:1.4rem">–</b><span class="m petit" id="na-src"></span><span class="espace"></span><span class="petit m">alimente la santé technique (N2)</span>
+  </div>
+ </div>
+</section>
+<div id="vue-regles" hidden>
 <div class="kpis" id="kpis">
  <span class="kpi on" data-f="tous"><b>16</b>règles applicables</span>
  <span class="kpi ok" data-f="conforme"><b>8</b>conformes</span>
@@ -140,6 +163,12 @@ tr.cache{display:none}
  </ul></div>
 </div>
 </div>
+</div>
+<div class="avalider" id="av-gen"><b>À valider</b><ul>
+ <li>Trois façons d'évaluer, toutes facultatives (N3 ter) ; si plusieurs sont remplies, compte la plus fine : règle par règle, puis famille, puis note de l'architecte. L'assistant propose à partir de tout ce qui existe ; l'architecte retient.</li>
+ <li>Barème : conforme = 5, écarts mineurs = 3, écart majeur = 1 ; note = moyenne arrondie de ce qui est rempli.</li>
+ <li>Les familles évaluées une fois pour l'application restent valables d'une évaluation à l'autre, sauf changement.</li>
+</ul></div>
 
 </div></div></div>
 <script>
@@ -150,5 +179,22 @@ function filtrer(f){
  document.querySelectorAll('#regles tbody tr.groupe').forEach(g=>{let n=g.nextElementSibling,vis=false;while(n&&!n.classList.contains('groupe')){if(!n.classList.contains('cache'))vis=true;n=n.nextElementSibling}g.classList.toggle('cache',!vis)})
 }
 document.querySelectorAll('#filtre button,#kpis .kpi[data-f]:not([data-f=na])').forEach(b=>b.onclick=()=>filtrer(b.dataset.f))
+let mode='famille', globale=null, retenueIa=false
+const moy=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null
+function noteArchi(){
+ if(retenueIa) return [3,"proposée par l'assistant, retenue par a.durand (vous)"]
+ if(mode==='globale') return [globale,"note de l'architecte"]
+ if(mode==='famille'){const v=[...document.querySelectorAll('.fam')].map(x=>x.value).filter(Boolean).map(Number);return [moy(v),`moyenne de ${v.length} famille${v.length>1?'s':''} évaluée${v.length>1?'s':''}`]}
+ const c=document.querySelectorAll('#regles tr[data-s=conforme]').length,n=document.querySelectorAll('#regles tr[data-s=nc]').length
+ return [moy([...Array(c).fill(5),...Array(n).fill(1)]),`${c+n} règles tranchées : ${c} conformes, ${n} NC proposées ; les indéterminées ne comptent pas`]}
+function majNote(){const [v,src]=noteArchi();document.getElementById('na-val').textContent=v??'–';document.getElementById('na-src').textContent=v==null?"rien d'évalué":src}
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;retenueIa=false
+ document.querySelectorAll('#mode button').forEach(o=>o.classList.toggle('on',o===b))
+ ;['globale','famille','regle'].forEach(m=>document.getElementById('m-'+m).hidden=m!==mode)
+ document.getElementById('vue-regles').hidden=mode!=='regle';majNote()})
+document.querySelectorAll('#globale button').forEach(b=>b.onclick=()=>{globale=+b.dataset.v;retenueIa=false;document.querySelectorAll('#globale button').forEach(o=>o.classList.toggle('on',o===b));majNote()})
+document.querySelectorAll('.fam').forEach(x=>x.onchange=()=>{retenueIa=false;majNote()})
+document.getElementById('ret-ia').onclick=e=>{retenueIa=true;const sp=document.createElement('span');sp.className='m petit';sp.textContent='retenue';e.target.replaceWith(sp);majNote()}
+majNote()
 </script>
 </body></html>
