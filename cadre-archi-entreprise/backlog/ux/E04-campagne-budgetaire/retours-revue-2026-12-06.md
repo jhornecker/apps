@@ -28,6 +28,7 @@ Notés au fil de la revue, **non traités** : on les traite après la revue, un 
 | RV22 | Une campagne annuelle ne se clôture qu'à la fin. | maquette : clôturable une fois toutes les campagnes de période clôturées ; vaut clôture de l'exercice (snapshot `cloture_exercice`) et prépare le passage à 2028 |
 | RV23 | Roadmap, vues Budget et Capacitaire : sous les graphes, il y avait le détail en tableaux (L6). | maquette : tableau par portefeuille et par trimestre (K€ ou ETP, rouge au-dessus de la capacité), fonctions transverses en Capacitaire ; maquette limitée à 2027, l'appli va sur 8 trimestres |
 | RV24 | ETP et fonctions transverses : arrondir à l'entier supérieur, afficher la valeur calculée en petit (0,35 → 1, 0,35 en petit), retenir l'entier. | maquette ; à trancher : niveau d'arrondi (initiative, portefeuille ou total), car les entiers ne s'additionnent pas (5 + 4 ≠ 8) |
+| RV25 | Bascule Grille / Roadmap peu claire : la Roadmap ouvre d'autres fonctions, ce sont deux fonctions différentes, pas deux affichages. | à trancher : proposition d'étapes Arbitrer, Planifier, Clôturer |
 
 ## RV1 : pilotage de l'atterrissage (ajout du porteur)
 
