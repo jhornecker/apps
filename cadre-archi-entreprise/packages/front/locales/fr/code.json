@@ -64,7 +64,8 @@
     "audit": "Audit",
     "edb": "Expression de besoin",
     "etude_opportunite": "Étude d'opportunité",
-    "saisie": "Saisie"
+    "saisie": "Saisie",
+    "evaluation": "Évaluation d'architecture"
   },
   "type_decision": {
     "priorisation": "Priorisation",

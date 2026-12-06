@@ -172,7 +172,8 @@
       "parent": "Parent",
       "initiative": "Initiative",
       "regle": "Règle",
-      "regles": "Règles"
+      "regles": "Règles",
+      "cite": "cite"
     }
   }
 }

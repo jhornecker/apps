@@ -29,7 +29,7 @@ La fiche application porte `santeTechnique` et `adequationFonctionnelle` (notes 
 
 ## Features et lots
 
-**État** : découpé le 6 décembre 2026 ; **lots L1 et L2 développés (F01 à F05 : domaine, use cases, adaptateurs, API ; aucun écran), 9 features sur 14 non développées**. L2 : sans import hors ligne (F05 Q4) ; synchronisation pilotée par le réglage `synchronisationAuto` (stockage et commande prêts, écran de la maquette 08 à venir) et verrouillable par le déploiement (`CADRE_ENDOFLIFE`). Les décisions de schéma sont écrites dans chaque feature (section « Impacts modèle et stockage ») ; pas d'ADR. Aucune migration prévue : tous les champs ajoutés sont facultatifs et **omis du fichier tant qu'ils sont vides**.
+**État** : découpé le 6 décembre 2026 ; **lots L1 à L3 développés (F01 à F07 : domaine, use cases, adaptateurs, API ; aucun écran), 7 features sur 14 non développées**. L3 : type `evaluation` (`EVA-NNN`, dossier `evaluations/`), lien `cite`, source de NC `evaluation`, clé `architecture` de l'application ; le critère « évaluation de l'architecture » et le signal `revue_architecture` sont alimentés (dérivés). L2 : sans import hors ligne (F05 Q4) ; synchronisation pilotée par le réglage `synchronisationAuto` (stockage et commande prêts, écran de la maquette 08 à venir) et verrouillable par le déploiement (`CADRE_ENDOFLIFE`). Les décisions de schéma sont écrites dans chaque feature (section « Impacts modèle et stockage ») ; pas d'ADR. Aucune migration prévue : tous les champs ajoutés sont facultatifs et **omis du fichier tant qu'ils sont vides**.
 
 | Feature | Titre | Couche |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ L1 à L3 sont le domaine et les ports : en séquence, un seul agent par branche 
 
 ### Conventions à mettre à jour au fil des lots
 
-L1 : `typage.md` et `stockage.md` ont leur section « Notation des applications (UX-E10-L1) ». L2 : sections « Référentiel des technologies et endoflife.date (UX-E10-L2) » dans `typage.md`, `stockage.md`, `architecture.md` et `securite.md` (le type `technologie`, `TecId`, le couple `application utilise technologie`, le dossier `technologies/`, le journal, le port `SourceCycleDeVie` sont écrits). Reste à écrire, au fil des lots suivants :
+L1 : `typage.md` et `stockage.md` ont leur section « Notation des applications (UX-E10-L1) ». L2 : sections « Référentiel des technologies et endoflife.date (UX-E10-L2) » dans `typage.md`, `stockage.md`, `architecture.md` et `securite.md` (le type `technologie`, `TecId`, le couple `application utilise technologie`, le dossier `technologies/`, le journal, le port `SourceCycleDeVie` sont écrits). L3 : sections « Note d'architecture et évaluation datée (UX-E10-L3) » dans `typage.md` et `stockage.md` (type `evaluation`, `EvaId`, graphe, verdicts, lien `cite`, clé `architecture`, dossier `evaluations/`). Reste à écrire, au fil des lots suivants :
 
 - `typage.md` : schéma `application` (critères, provenance, `nombreUtilisateurs`, `retenueSante` / `retenueAdequation`, revue, signaux, architecture, propositions), nouveau type `technologie` et `TecId`, couple `application utilise technologie`, objet ou cliché d'évaluation (et son ID), extensions de `ElementSchema` / `RelationSchema` (mode, preuve, confiance), énumérations en codes neutres.
 - `stockage.md` : clés ajoutées de l'application (omises tant que vides), dossiers `technologies/` (et `evaluations/` si retenu), journal de synchronisation, notes d'écriture (`renseignerCriteres`, `retenirNotes`, `marquerNotationRevue`, `importerNotation`…), signal posé par une autre commande.

@@ -34,7 +34,8 @@
     "capacite": "Capacité métier",
     "lot": "Lot",
     "scenario": "Scénario",
-    "technologie": "Technologie"
+    "technologie": "Technologie",
+    "evaluation": "Évaluation d'architecture"
   },
   "type_pluriel": {
     "regle": "Règles",
@@ -48,7 +49,8 @@
     "capacite": "Capacités métier",
     "lot": "Lots",
     "scenario": "Scénarios",
-    "technologie": "Technologies"
+    "technologie": "Technologies",
+    "evaluation": "Évaluations d'architecture"
   },
   "champ": {
     "categorie": "Catégorie",
