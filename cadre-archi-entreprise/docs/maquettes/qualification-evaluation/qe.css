@@ -84,3 +84,16 @@ details.depli>div{margin-top:.4rem;padding:.5rem .7rem;background:#f6f8fc;border
 /* Écrans étroits */
 @media (max-width:1000px){.app{grid-template-columns:1fr}.menu{display:none}.grille2{grid-template-columns:1fr}.recherche{display:none}}
 @media (max-width:600px){.page{padding:1rem}.barre{padding:.5rem 1rem}.preuve .bulle{width:17rem}}
+
+/* Barre de parcours de la maquette (hors application) */
+.parcours{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;padding:6px max(16px,2vw);background:#1e293b;color:#e2e8f0;font-size:13px}
+.parcours b{margin-right:6px;font-weight:600;color:#fbbf24}
+.parcours a{color:#e2e8f0;text-decoration:none;padding:3px 9px;border-radius:999px}
+.parcours a:hover{background:#334155}
+.parcours a.on{background:#fbbf24;color:#1e293b;font-weight:600}
+.onglets a,.etapes a{color:inherit;text-decoration:none}
+.onglets a{padding:.5rem 0}
+.etapes a{display:inline-flex;align-items:center;gap:.45rem;padding:.3rem .8rem;border-radius:99px;background:#fff;border:1px solid var(--bordure);color:var(--texte2)}
+.etapes a i{font-style:normal;width:1.3rem;height:1.3rem;border-radius:50%;display:grid;place-items:center;background:#eceff4;font-size:.72rem;font-weight:700}
+.etapes a.on{border-color:var(--accent);color:var(--accent);font-weight:600;background:var(--surface-douce)}.etapes a.on i{background:var(--accent);color:#fff}
+.etapes a:hover,.onglets a:hover{color:var(--accent)}
