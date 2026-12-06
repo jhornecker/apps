@@ -22,7 +22,7 @@
  <li><b>Tranché (RV27)</b> : le bilan compare la base au build qui tombe dans la période. À la clôture, il est figé dans le snapshot final ; une retenue modifiée ensuite change l'atterrissage, pas ce bilan ni le reliquat transmis.</li>
  <li><b>Tranché (RV26)</b> : campagne annuelle clôturable seulement quand toutes les campagnes de période de l'exercice sont clôturées ; sa clôture vaut clôture de l'exercice (snapshot <code>cloture_exercice</code>) et prépare le passage à 2028.</li>
  <li><b>Tranché (RV26)</b> : la campagne suivante <b>hérite d'un reliquat</b> (base − retenu de la précédente, négatif si dépassement) ; sa base au prorata reste affichée à côté.</li>
- <li>L'atterrissage compte-t-il la base avec reliquat (le dépassement se rattrape d'office dans la projection) ou garde-t-il la base au prorata (le dépassement reste visible tant qu'il n'est pas rattrapé) ? La maquette montre les deux.</li>
+ <li><b>Tranché (RV28)</b> : l'atterrissage garde la base au prorata ; le dépassement reste visible tant qu'il n'est pas rattrapé. Cadre indique que ça dépasse ; la façon de gérer (rattraper, reporter, demander une augmentation, réarbitrer) reste au comité.</li>
 </ul></div>
 </main>
 <script>
@@ -75,12 +75,11 @@ function rendre() {
      <span style="color:var(--base)">Base ${suivante.court} (${suivante.mois} mois ÷ 12)</span><span style="color:var(--base)">${fmt(baseCampagne(suivante))}</span>
      <span>Reliquat hérité de ${c.court}</span><span style="color:${couleur(-reliquat)}">${signe(reliquat)}</span>
      <span class="eg"><b>Base ${suivante.court} avec reliquat</b></span><span class="eg"><b>${fmt(baseCampagne(suivante) + reliquat)}</b></span>
-     <span style="color:${couleur(a.ecart)}">Atterrissage si ${suivante.court} fait sa base au prorata</span><span style="color:${couleur(a.ecart)}">${fmt(a.total)} (${signe(a.ecart)})</span>
-     <span style="color:${couleur(a.ecart + reliquat)}">Atterrissage si ${suivante.court} fait sa base avec reliquat</span><span style="color:${couleur(a.ecart + reliquat)}">${fmt(a.total + reliquat)} (${signe(a.ecart + reliquat)})</span>
+     <span class="eg" style="color:${couleur(a.ecart)}">Atterrissage de l'exercice</span><span class="eg" style="color:${couleur(a.ecart)}">${fmt(a.total)} (${signe(a.ecart)})</span>
     </div>
     <div style="display:grid;gap:.5rem;align-content:start">
-     <p class="petit">${suivante.court} hérite du reliquat de ${c.court} : ${reliquat < 0 ? 'le dépassement se retranche de sa base' : 'le non consommé s\'ajoute à sa base'}. La base au prorata reste affichée à côté.</p>
-     <p class="petit m">Choix possibles au comité : viser la base avec reliquat, étaler le rattrapage, ou accepter l'écart (l'atterrissage reste affiché).</p>
+     <p class="petit">${reliquat < 0 ? `<b style="color:var(--att)">Ça dépasse de ${fmt(-reliquat)} K€.</b> ` : ''}${suivante.court} hérite du reliquat de ${c.court} ; sa base au prorata reste affichée à côté. L'atterrissage garde l'écart tant qu'il n'est pas rattrapé pour de vrai.</p>
+     <p class="petit m">Cadre l'indique, il ne décide pas : rattraper sur ${suivante.court}, reporter sur la campagne d'après, demander une augmentation d'enveloppe ou réarbitrer entre portefeuilles, c'est au comité.</p>
      <a class="btn" href="budget.html">Ouvrir ${suivante.court} depuis la page Budget</a>
     </div>
    </div></section>` : ''}`
