@@ -56,6 +56,7 @@
  <div class="corps gp"><div><div class="barres" id="barres-cap"></div><div class="axeb"><span>T1</span><span>T2</span><span>T3</span><span>T4</span></div>
  <div class="legende" style="margin-top:.6rem"><span><span class="ptf t-dig">Digital</span></span><span><span class="ptf t-fin">Finance</span></span><span><span class="ptf t-dat">Data</span></span><span><i style="border-color:var(--ko);border-top-style:dashed"></i>capacité totale</span><span class="seul-annuelle"><i style="border-color:var(--texte2);opacity:.4"></i>projetées (campagne annuelle)</span></div></div>
  <aside class="panneau" id="pan-cap" aria-live="polite"></aside></div>
+ <p class="corps m petit" id="note-cap" style="margin:0;padding-top:0"></p>
  <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Capacité (ETP)</th><th class="n">T1 27</th><th class="n">T2 27</th><th class="n">T3 27</th><th class="n">T4 27</th></tr></thead><tbody id="tab-cap"></tbody></table></div>
  <h3 class="corps" style="margin:0;padding-bottom:0;font-size:.95rem">Fonctions transverses</h3>
  <div class="defile"><table><thead><tr><th>Pool transverse</th><th class="n">Part du besoin</th><th class="n">T1 27</th><th class="n">T2 27</th><th class="n">T3 27</th><th class="n">T4 27</th></tr></thead><tbody id="tab-transverse"></tbody></table></div>
@@ -167,10 +168,15 @@ function rendreGraphes(c) {
     <div class="ln"><span>Base du trimestre</span><span>${fmt(Math.round(baseT))}</span></div>
     <div class="ln"><span>Écart${ann ? ' (projection)' : ''}</span><b style="color:${couleur(e)}">${signe(Math.round(e))}</b></div>
     <div class="sep"></div><span class="k">Initiatives du trimestre</span>${inis(p)}`
-  document.getElementById('note-budget').textContent = 'Par trimestre : ' + parT.map((q, k) => `T${k + 1} ${fmt(Math.round(tot3(q)))}`).join(' · ') + ' K€. C\'est la même mesure que la grille et la clôture : le build qui tombe dans le trimestre (RV27).'
+  /* F18 Q4 : trois indicateurs gardés de F09, dans la ligne sous le graphe : pic, moyenne, déjà engagé sur l'exercice suivant */
+  const totT = parT.map((q) => tot3(q) + totProj(q)), kPic = totT.indexOf(Math.max(...totT)), moy = totT.reduce((a, b) => a + b, 0) / 4
+  const n1 = toutes().filter((i) => i.retenue).reduce((a, i) => a + Math.max(0, i.cout - i.build), 0)
+  document.getElementById('note-budget').innerHTML = `<b>Pic</b> T${kPic + 1} ${fmt(Math.round(totT[kPic]))} · <b>moyenne</b> ${fmt(Math.round(moy))} · <b>déjà engagé sur 2028</b> ${fmt(n1)} K€. Par trimestre : ` + parT.map((q, k) => `T${k + 1} ${fmt(Math.round(tot3(q)))}`).join(' · ') + ' K€ : la même mesure que la grille et la clôture, le build qui tombe dans le trimestre (RV27).'
   /* Capacitaire */
   const etp = parT.map((q) => ({ dig: q.dig / ETP, fin: q.fin / ETP, dat: q.dat / ETP, inis: q.inis, proj: ann ? { dig: q.proj.dig / ETP, fin: q.proj.fin / ETP, dat: q.proj.dat / ETP } : null }))
   const capT = CAPA.dig + CAPA.fin + CAPA.dat
+  const etpT = etp.map((q) => tot3(q) + totProj(q)), kP = etpT.indexOf(Math.max(...etpT))
+  document.getElementById('note-cap').innerHTML = `<b>Pic</b> T${kP + 1} ${virg(sup(etpT[kP]))} ETP · <b>moyenne</b> ${virg(sup(etpT.reduce((a, b) => a + b, 0) / 4))} ETP · <b>déjà engagé sur 2028</b> ${virg(sup(n1 / ETP))} ETP·trimestre.`
   dessiner(document.getElementById('barres-cap'), etp, capT, { texte: `capacité ${capT} ETP`, couleur: 'var(--ko)' }, tChoisi, choisir)
   const q = etp[tChoisi], sur = (x) => sup(q[x]) > CAPA[x]
   document.getElementById('pan-cap').innerHTML = `<h3>T${tChoisi + 1} 2027</h3>
