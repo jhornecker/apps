@@ -22,6 +22,7 @@
  <li><b>Tranché (RV27)</b> : le bilan compare la base au build qui tombe dans la période. À la clôture, il est figé dans le snapshot final ; une retenue modifiée ensuite change l'atterrissage, pas ce bilan ni le reliquat transmis.</li>
  <li><b>Tranché (RV26)</b> : campagne annuelle clôturable seulement quand toutes les campagnes de période de l'exercice sont clôturées ; sa clôture vaut clôture de l'exercice (snapshot <code>cloture_exercice</code>) et prépare le passage à 2028.</li>
  <li><b>Tranché (RV26)</b> : la campagne suivante <b>hérite d'un reliquat</b> (base − retenu de la précédente, négatif si dépassement) ; sa base au prorata reste affichée à côté.</li>
+ <li><b>Tranché (RV21)</b> : chaque clôture de campagne de période prend aussi un snapshot de l'annuelle (« Projection après T1 ») ; le bilan de l'exercice les liste. On trace tout.</li>
  <li><b>Tranché (RV28)</b> : l'atterrissage garde la base au prorata ; le dépassement reste visible tant qu'il n'est pas rattrapé. Cadre indique que ça dépasse ; la façon de gérer (rattraper, reporter, demander une augmentation, réarbitrer) reste au comité.</li>
 </ul></div>
 </main>
@@ -58,6 +59,7 @@ function rendre() {
    <div class="corps" style="display:grid;gap:.6rem">
     <ol style="margin:0;padding-left:1.2rem;display:grid;gap:.35rem">
      <li><b>Snapshot final</b> « Clôture ${c.nom} » : montants, priorités, initiatives retenues. Distinct des snapshots de travail pris pendant l'arbitrage.</li>
+     <li>Snapshot automatique de l'annuelle <b>« Projection après ${c.court} »</b> : on garde la trace de chaque révision de la projection (RV21).</li>
      ${suivante ? `<li>${suivante.court} hérite du reliquat de ${c.court} : <b style="color:${couleur(r - b)}">${signe(b - r)}</b>.</li>` : ''}
      <li>Décision <b>arbitrage budgétaire</b> au registre, rattachée à la séance choisie, avec le différentiel et l'écart d'atterrissage.</li>
      <li>Les non retenues restent projetées dans l'annuelle et passent à la campagne suivante, sans ressaisie.</li>
@@ -96,7 +98,7 @@ function rendreAnnuelle(c, e) {
    <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Enveloppe</th><th class="n">Retenu</th><th class="n">Atterrissage</th><th class="n">Écart</th></tr></thead><tbody>${lignes}
     <tr class="fixe"><td>Réserve non affectée</td><td class="n">${fmt(RESERVE)}</td><td class="n">0</td><td class="n">${fmt(RESERVE)}</td><td class="n">0</td></tr>
     <tr class="tot"><td>Exercice</td><td class="n">${fmt(disponible())}</td><td class="n">${fmt(retenuPtf())}</td><td class="n">${fmt(a.total)}</td><td class="n" style="color:${couleur(a.ecart)}">${signe(a.ecart)}</td></tr></tbody></table></div>
-   <div class="defile"><table><thead><tr><th>Campagne de période</th><th>Portée</th><th>État</th></tr></thead><tbody>${periodes.map((x) => `<tr><td>${x.nom}</td><td>${portee(x)}</td><td><span class="pill ${etatCampagne(x) === 'cloturee' ? 'ok' : etatCampagne(x) === 'en_cours' ? 'bleu' : ''}">${LIBELLE_ETAT[etatCampagne(x)]}</span></td></tr>`).join('')}</tbody></table></div>
+   <div class="defile"><table><thead><tr><th>Campagne de période</th><th>Portée</th><th>État</th><th class="n">Projection tracée à sa clôture</th><th class="n">Atterrissage alors</th></tr></thead><tbody>${periodes.map((x) => `<tr><td>${x.nom}</td><td>${portee(x)}</td><td><span class="pill ${etatCampagne(x) === 'cloturee' ? 'ok' : etatCampagne(x) === 'en_cours' ? 'bleu' : ''}">${LIBELLE_ETAT[etatCampagne(x)]}</span></td><td class="n">${etat.bilans[x.id]?.projection != null ? fmt(etat.bilans[x.id].projection) : '—'}</td><td class="n">${etat.bilans[x.id]?.atterrissage != null ? fmt(etat.bilans[x.id].atterrissage) : '—'}</td></tr>`).join('')}</tbody></table></div>
   </section>
   <section class="carte">
    <header><h2>Ce que fait la clôture de l'annuelle</h2></header>

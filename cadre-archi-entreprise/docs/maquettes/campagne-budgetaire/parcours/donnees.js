@@ -109,7 +109,9 @@ function retenuCampagne(c) {
 /* Fige le bilan d'une campagne de période dans son snapshot final (maquette : dans l'état local). */
 function figerBilan(c) {
   const parPtf = Object.fromEntries(c.ptfs.map((p) => [p, consoPtf(p, c)]))
-  etat.bilans[c.id] = { base: baseCampagne(c), parPtf, retenu: Object.values(parPtf).reduce((s, x) => s + x, 0) }
+  /* RV21 (B) : la clôture d'une campagne de période trace aussi la projection de l'annuelle (« Projection après T1 »). */
+  const at = atterrissage()
+  etat.bilans[c.id] = { base: baseCampagne(c), parPtf, retenu: Object.values(parPtf).reduce((s, x) => s + x, 0), projection: at.projection, atterrissage: at.total }
 }
 /* Reliquat hérité (RV26) : la campagne de période précédente, même portée, clôturée, laisse base − retenu, pris dans son
    bilan figé (négatif en cas de dépassement). La base au prorata ne bouge pas ; le reliquat s'affiche à côté. */
