@@ -33,13 +33,13 @@ const appliquer = async (deps: DepsEcriture, i: Initiative, e: z.output<typeof E
   return ok({ ...i, ...r.valeur })
 }
 
-/** Révise le reste à faire : tout rôle sauf lecteur, le porteur sur ses initiatives seulement (le décideur en est dispensé) ; motif facultatif dans la note. */
+/** Révise le reste à faire : tout rôle sauf lecteur, le chef de projet (porteur ou créateur) sur ses initiatives seulement, quel que soit leur statut non final (Q5) ; architecte et décideur sur toutes ; motif facultatif dans la note. */
 export const reviserResteAFaire =
   (deps: DepsEcriture) =>
   async (entree: EntreeReviserResteAFaire): Promise<Result<Initiative, ErreurCommande>> => {
     const lu = Entree.safeParse(entree)
     return modifierInitiative(
-      deps, 'reviserResteAFaire', entree.id, lu.success ? lu.data.empreinte : undefined, { porteurSeulementSurLesSiennes: true, dispenses: ['decideur'] },
+      deps, 'reviserResteAFaire', entree.id, lu.success ? lu.data.empreinte : undefined, { porteurSeulementSurLesSiennes: true, dispenses: ['decideur'], porteurTousStatuts: true },
       (i) => (lu.success ? appliquer(deps, i, lu.data) : err(invalide(lu.error))),
       undefined,
       lu.success && (lu.data.motif?.trim() ?? '') !== '' ? lu.data.motif?.trim() : undefined,

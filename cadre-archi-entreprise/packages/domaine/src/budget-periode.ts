@@ -21,8 +21,10 @@ const somme = (valeurs: readonly number[]): number => valeurs.reduce((a, b) => a
 export type LignePeriode = {
   readonly initiative: IniId
   readonly portefeuille: string | null
-  /** V13-3 : retenue dans une campagne de l'exercice, dans la campagne, pas `non_retenue`, vivante, pas un reliquat engagé. */
+  /** V13-3 : retenue dans une campagne de l'exercice, dans la campagne, pas `non_retenue`, pas un reliquat engagé (close ou abandonnée comprise : voir `finale`). */
   readonly retenue: boolean
+  /** V13-3 (révisé après audit) : close ou abandonnée. Son consommé compte au passé (trimestres traités, passé, base réévaluée), jamais à l'avenir (trimestres non traités). */
+  readonly finale: boolean
   /** V13-4 : projetée (dans la campagne, pas `non_retenue`) et non retenue ; vivante, pas un reliquat. */
   readonly projetee: boolean
   /** RG-BUD-18 : reliquat engagé (déjà retiré du disponible). */
@@ -54,11 +56,11 @@ export const lignePeriode = (
   i: Pick<Initiative, 'id' | 'portefeuille' | 'campagneRetenue' | 'statut'>,
   m: Pick<MontantsInitiative, 'dansLaCampagne' | 'statutBudget' | 'reliquatEngage' | 'trimestresExercice' | 'buildExercice'>,
 ): LignePeriode => {
-  const vivante = !FINALS.includes(i.statut)
-  const compte = vivante && !m.reliquatEngage && estProjetee(m)
+  const finale = FINALS.includes(i.statut)
+  const compte = !m.reliquatEngage && estProjetee(m)
   const retenue = compte && estRetenueSurExercice(i, exercice)
   return {
-    initiative: i.id, portefeuille: i.portefeuille, retenue, projetee: compte && !retenue, reliquat: m.reliquatEngage,
+    initiative: i.id, portefeuille: i.portefeuille, retenue, finale, projetee: compte && !retenue && !finale, reliquat: m.reliquatEngage,
     consommation: RANGS.map((r) => m.trimestresExercice[r - 1]?.build ?? 0),
     reliquatTrimestre: RANGS.map((r) => (m.reliquatEngage ? (m.trimestresExercice[r - 1]?.total ?? 0) : 0)),
     buildExercice: m.buildExercice,
@@ -73,9 +75,12 @@ const codes = (cadre: CadrePeriode): readonly string[] => cadre.exercice.portefe
 const duPortefeuille = (cadre: CadrePeriode, p: string | null) => (l: LignePeriode): boolean =>
   p === null ? l.portefeuille === null || !codes(cadre).includes(l.portefeuille) : l.portefeuille === p
 
-/** RG-PER-01, 03 : consommation des retenues comptées d'un portefeuille sur des rangs de l'exercice. */
-export const consommationPortefeuille = (cadre: CadrePeriode, lignes: readonly LignePeriode[], p: string | null, rangs: readonly number[]): number =>
-  somme(lignes.filter((l) => l.retenue && duPortefeuille(cadre, p)(l)).flatMap((l) => rangs.map((r) => l.consommation[r - 1] ?? 0)))
+/**
+ * RG-PER-01, 03 : consommation des retenues comptées d'un portefeuille sur des rangs de l'exercice. `avenir` : rangs à venir (trimestres non traités), où une
+ * initiative close ou abandonnée ne consomme plus ; sinon (passé, trimestres traités) elle compte (V13-3 révisé).
+ */
+export const consommationPortefeuille = (cadre: CadrePeriode, lignes: readonly LignePeriode[], p: string | null, rangs: readonly number[], avenir = false): number =>
+  somme(lignes.filter((l) => l.retenue && !(avenir && l.finale) && duPortefeuille(cadre, p)(l)).flatMap((l) => rangs.map((r) => l.consommation[r - 1] ?? 0)))
 
 const campagnesDePeriode = (cadre: CadrePeriode, p: string) => cadre.exercice.campagnes.filter((c) => c.periode !== 'annuelle' && c.portefeuilles.includes(p))
 
@@ -88,11 +93,16 @@ export const estTraite = (cadre: CadrePeriode, p: string | null, rang: number): 
 const bilanDe = (cadre: CadrePeriode, periode: PeriodeCampagne, p: string) =>
   campagneDe(cadre.exercice, periode)?.etat === 'cloturee' ? (cadre.bilans[periode]?.parPortefeuille[p] ?? null) : null
 
-/** RG-PER-05 : consommé des campagnes de période du portefeuille finies avant le début de `periode` (bilan figé s'il existe, sinon consommation courante). */
-export const passeAvant = (cadre: CadrePeriode, lignes: readonly LignePeriode[], p: string, periode: PeriodeCampagne): number =>
-  somme(campagnesDePeriode(cadre, p)
-    .filter((c) => debutPeriode(c.periode) + dureePeriode(c.periode) <= debutPeriode(periode))
-    .map((c) => bilanDe(cadre, c.periode, p)?.retenu ?? consommationPortefeuille(cadre, lignes, p, rangsPeriode(c.periode))))
+/**
+ * RG-PER-05 (révisé après audit) : passé du portefeuille avant le début de `periode`, trimestre par trimestre : le bilan figé de la campagne clôturée qui couvre le
+ * trimestre s'il existe (une fois par campagne), sinon la consommation constatée des retenues, que le trimestre ait été traité ou non (comme `passeAvant` de la maquette).
+ */
+export const passeAvant = (cadre: CadrePeriode, lignes: readonly LignePeriode[], p: string, periode: PeriodeCampagne): number => {
+  const avant = RANGS.filter((r) => r < debutPeriode(periode))
+  const figees = campagnesDePeriode(cadre, p).filter((c) => debutPeriode(c.periode) + dureePeriode(c.periode) <= debutPeriode(periode) && bilanDe(cadre, c.periode, p) !== null)
+  const couverts = new Set(figees.flatMap((c) => rangsPeriode(c.periode)))
+  return somme(figees.map((c) => bilanDe(cadre, c.periode, p)?.retenu ?? 0)) + consommationPortefeuille(cadre, lignes, p, avant.filter((r) => !couverts.has(r)))
+}
 
 /** RG-PER-06, Q4 : `(enveloppe − passé) × durée ÷ (5 − début)` en trimestres de l'exercice ; nulle sans enveloppe. */
 export const basePortefeuille = (cadre: CadrePeriode, lignes: readonly LignePeriode[], p: string, periode: PeriodeCampagne): number | null => {
@@ -134,7 +144,10 @@ export const SyntheseDeCampagne = z.strictObject({
 })
 export type SyntheseDeCampagne = z.infer<typeof SyntheseDeCampagne>
 
-const buildDe = (lignes: readonly LignePeriode[], filtre: (l: LignePeriode) => boolean): number => somme(lignes.filter(filtre).map((l) => l.buildExercice))
+/** Build de l'exercice compté pour une ligne : en entier, sauf une initiative close ou abandonnée, comptée sur les seuls trimestres traités de son portefeuille. */
+const buildCompte = (cadre: CadrePeriode, l: LignePeriode): number =>
+  l.finale ? somme(RANGS.filter((r) => estTraite(cadre, l.portefeuille, r)).map((r) => l.consommation[r - 1] ?? 0)) : l.buildExercice
+const buildDe = (cadre: CadrePeriode, lignes: readonly LignePeriode[], filtre: (l: LignePeriode) => boolean): number => somme(lignes.filter(filtre).map((l) => buildCompte(cadre, l)))
 
 /**
  * RG-PER-03, 04, 06, 07 : base, retenu et écart d'une campagne de l'exercice (`undefined` si elle n'existe pas). Période : par portefeuille, base de RG-PER-06
@@ -146,10 +159,10 @@ export const syntheseDeCampagne = (cadre: CadrePeriode, lignes: readonly LignePe
   if (c === undefined) return undefined
   const entete = { campagne: idCampagne(cadre.exercice.id, periode), periode, etat: c.etat, trimestres: trimestresPeriode(cadre.exercice, periode) }
   if (periode === 'annuelle') {
-    const retenu = buildDe(lignes, (l) => l.retenue)
-    const projete = buildDe(lignes, (l) => l.projetee)
+    const retenu = buildDe(cadre, lignes, (l) => l.retenue)
+    const projete = buildDe(cadre, lignes, (l) => l.projetee)
     const portefeuilles = cadre.exercice.portefeuilles.map((x): PortefeuilleCampagne => {
-      const r = buildDe(lignes, (l) => (l.retenue || l.projetee) && l.portefeuille === x.portefeuille)
+      const r = buildDe(cadre, lignes, (l) => (l.retenue || l.projetee) && l.portefeuille === x.portefeuille)
       return { portefeuille: x.portefeuille, enveloppe: x.enveloppe, passe: 0, base: x.enveloppe, retenu: r, ecart: x.enveloppe === null ? null : r - x.enveloppe }
     })
     const d = cadre.disponible
@@ -244,7 +257,8 @@ export const atterrissagePortefeuille = (cadre: CadrePeriode, lignes: readonly L
   const bq = baseReevaluee(cadre, lignes, p)
   const trimestres = RANGS.map((rang) => {
     const traite = estTraite(cadre, p, rang)
-    const consommation = consommationPortefeuille(cadre, lignes, p, [rang])
+    // V13-3 révisé : trimestre traité, tout le consommé (closes comprises) ; à venir, les closes et abandonnées ne consomment plus.
+    const consommation = consommationPortefeuille(cadre, lignes, p, [rang], !traite)
     return { rang, traite, consommation, base: baseTrimestre(cadre, lignes, p, rang), atterri: traite || bq === null ? consommation : Math.max(bq, consommation) }
   })
   const consomme = somme(trimestres.filter((t) => t.traite).map((t) => t.atterri))
@@ -266,7 +280,7 @@ export const atterrissageExercice = (cadre: CadrePeriode, lignes: readonly Ligne
   return {
     disponible: cadre.disponible, engage, restant, sansEnveloppe, reserve: cadre.reserve, reserveComptee, total,
     ecart: total === null || cadre.disponible === null ? null : total - cadre.disponible,
-    projection: buildDe(lignes, (l) => l.retenue || l.projetee), portefeuilles,
+    projection: buildDe(cadre, lignes, (l) => l.retenue || l.projetee), portefeuilles,
   }
 }
 

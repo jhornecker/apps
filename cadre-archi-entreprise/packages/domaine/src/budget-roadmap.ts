@@ -426,18 +426,18 @@ export const sansCompensation = (series: readonly SerieCharge[]): z.infer<typeof
   const premier = series[0]
   if (premier === undefined) return []
   return premier.trimestres.flatMap((q, k) => {
-    // UX-E04-F13 : la surcharge suit `depasse` (ETP arrondis, RG-PER-12).
+    // UX-E04-F13 : la surcharge suit `depasse` (ETP arrondis, RG-PER-12) ; la sous-charge (70 %) reste sur le besoin calculé (l'arrondir change l'exemple de L6 : à trancher).
     const surcharges = series.filter((s) => s.trimestres[k]?.depasse === true).flatMap((s) => (s.portefeuille === null ? [] : [s.portefeuille]))
     const sousCharges = series.filter((s) => s.capaciteEtp !== null && s.capaciteEtp > 0 && (s.trimestres[k]?.besoin ?? 0) < 0.7 * s.capaciteEtp).flatMap((s) => (s.portefeuille === null ? [] : [s.portefeuille]))
     return surcharges.length > 0 && sousCharges.length > 0 ? [{ trimestre: q.trimestre, surcharges, sousCharges }] : []
   })
 }
 
-/** RG-ROA-15 : pools des fonctions transverses actives : `charge = Σ ETP transverse` (RG-ROA-01, base accompagnement compris, V9-9) du périmètre ; dépassement si la capacité est renseignée. */
+/** RG-ROA-15 : pools des fonctions transverses actives : `charge = Σ ETP transverse` (RG-ROA-01, base accompagnement compris, V9-9) du périmètre ; dépassement (sur la charge arrondie, RG-PER-12) si la capacité est renseignée. */
 export const poolsTransverses = (lignes: readonly LigneHorizon[], exercice: Pick<Exercice, 'transverses'>, portefeuille: string | null = null): PoolTransverse[] => {
   const ici = datees(lignes).filter((l) => portefeuille === null || l.portefeuille === portefeuille)
   return exercice.transverses.filter((f) => f.active).map((f) => {
     const brut = Array.from({ length: TRIMESTRES_HORIZON }, (_, k) => somme(ici.map((l) => l.horizon[k]?.transverses.find((t) => t.code === f.code)?.etp ?? 0)))
-    return { code: f.code, pourcentage: f.pourcentage, capaciteEtp: f.capaciteEtp === null ? null : r2(f.capaciteEtp), charge: brut.map(r2), chargeArrondie: brut.map(arrondirEtp), depasse: brut.map((b) => f.capaciteEtp !== null && b > f.capaciteEtp) }
+    return { code: f.code, pourcentage: f.pourcentage, capaciteEtp: f.capaciteEtp === null ? null : r2(f.capaciteEtp), charge: brut.map(r2), chargeArrondie: brut.map(arrondirEtp), depasse: brut.map((b) => f.capaciteEtp !== null && arrondirEtp(b) > f.capaciteEtp) }
   })
 }

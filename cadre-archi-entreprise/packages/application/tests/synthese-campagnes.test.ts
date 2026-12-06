@@ -25,9 +25,9 @@ const monter = async (roles: Parameters<typeof monde>[0] = ['architecte'], exerc
     objets.exercice({
       enveloppe: 22_500 * K, fraisStructure: 5_000 * K, runExistant: 7_500 * K,
       portefeuilles: [
-        { portefeuille: 'dig', enveloppe: 4_000 * K, tj: null, capaciteEtp: 3, cadence: 'trimestre' },
-        { portefeuille: 'fin', enveloppe: 2_400 * K, tj: null, capaciteEtp: 1, cadence: 'semestre' },
-        { portefeuille: 'dat', enveloppe: 2_400 * K, tj: null, capaciteEtp: 2, cadence: 'trimestre' },
+        { portefeuille: 'dig', enveloppe: 4_000 * K, tj: null, capaciteEtp: 3 },
+        { portefeuille: 'fin', enveloppe: 2_400 * K, tj: null, capaciteEtp: 1 },
+        { portefeuille: 'dat', enveloppe: 2_400 * K, tj: null, capaciteEtp: 2 },
       ],
       campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }, { periode: 't1', portefeuilles: ['dig', 'dat'], etat: 'en_cours' }, { periode: 's1', portefeuilles: ['fin'], etat: 'en_cours' }],
       ...exercice,
@@ -112,7 +112,7 @@ describe('vues Roadmap (V13-10, V13-11)', () => {
   })
 
   it('Capacitaire : ETP arrondis au demi supérieur, dépassement sur l’arrondi, total = Σ des arrondis', async () => {
-    const m = await monter()
+    const m = await monter(['architecte'], { transverses: [{ code: 'pmo', libelle: null, pourcentage: 5, capaciteEtp: 0.1, active: true }] })
     const c = ok(await lireRoadmapCapacitaire(deps(m, ['architecture', 'budget', 'capacite']))({ exercice: EXE }))
     for (const s of c.series) {
       for (const q of s.trimestres) {
@@ -122,6 +122,10 @@ describe('vues Roadmap (V13-10, V13-11)', () => {
     }
     c.total.trimestres.forEach((q, k) => expect(q.arrondi).toBe(c.series.reduce((t, s) => t + (s.trimestres[k]?.arrondi ?? 0), 0)))
     expect(c.total.trimestres.some((q) => q.arrondi > 0)).toBe(true)
-    for (const p of c.transverses) expect(p.chargeArrondie).toEqual(p.charge.map(arrondirEtp))
+    for (const p of c.transverses) {
+      expect(p.chargeArrondie).toEqual(p.charge.map(arrondirEtp))
+      expect(p.depasse).toEqual(p.chargeArrondie.map((x) => p.capaciteEtp !== null && x > p.capaciteEtp))
+    }
+    expect(c.transverses.find((p) => p.code === 'pmo')?.depasse.some(Boolean)).toBe(true)
   })
 })

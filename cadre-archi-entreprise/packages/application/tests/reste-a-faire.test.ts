@@ -22,7 +22,7 @@ const monter = async (roles: Parameters<typeof monde>[0] = ['architecte'], id = 
   const m = monde(roles, id)
   await m.poser(
     objets.exercice({
-      portefeuilles: [{ portefeuille: 'finance', enveloppe: 2_400_000, tj: null, capaciteEtp: null, cadence: 'semestre' }, { portefeuille: 'digital', enveloppe: 4_000_000, tj: null, capaciteEtp: null, cadence: 'trimestre' }],
+      portefeuilles: [{ portefeuille: 'finance', enveloppe: 2_400_000, tj: null, capaciteEtp: null }, { portefeuille: 'digital', enveloppe: 4_000_000, tj: null, capaciteEtp: null }],
       campagnes: [{ periode: 's1', portefeuilles: ['finance'], etat: 'cloturee' }, { periode: 't1', portefeuilles: ['digital'], etat: 'en_cours' }],
     }),
     ...(inis.length === 0 ? [i09()] : inis),
@@ -88,6 +88,22 @@ describe('reviserResteAFaire', () => {
     ok(await reviserResteAFaire(deps(decideur))({ id: I09, exercice: EXE, resteAFaire: 900_000, dureeRestante: 2 }))
     const lecteur = await monter(['lecteur'], 'l.bernard')
     expect(await reviserResteAFaire(deps(lecteur))({ id: I09, exercice: EXE, resteAFaire: 900_000, dureeRestante: 2 })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+  })
+
+  it('Q5 : le chef de projet revoit la sienne quel que soit son statut non final (en_realisation, decidee), porteur ou créateur ; pas une autre, pas une clôturée', async () => {
+    for (const statut of ['en_realisation', 'decidee', 'en_arbitrage'] as const) {
+      const porteur = await monter(['porteur'], 'p.leroy', i09({ porteur: 'p.leroy', statut }))
+      ok(await reviserResteAFaire(deps(porteur))({ id: I09, exercice: EXE, resteAFaire: 900_000, dureeRestante: 2 }))
+      expect((await lue(porteur, I09)).resteAFaire).not.toBeNull()
+    }
+    const createur = await monter(['porteur'], 'p.leroy', i09({ porteur: 'autre', creePar: 'p.leroy', statut: 'en_realisation' }))
+    ok(await reviserResteAFaire(deps(createur))({ id: I09, exercice: EXE, resteAFaire: 900_000, dureeRestante: 2 }))
+    const autre = await monter(['porteur'], 'p.leroy', i09({ porteur: 'autre', statut: 'en_realisation' }))
+    expect(await reviserResteAFaire(deps(autre))({ id: I09, exercice: EXE, resteAFaire: 900_000, dureeRestante: 2 })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    const close = await monter(['porteur'], 'p.leroy', i09({ porteur: 'p.leroy', statut: 'cloturee' }))
+    expect(await reviserResteAFaire(deps(close))({ id: I09, exercice: EXE, resteAFaire: 900_000, dureeRestante: 2 })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    const architecte = await monter(['architecte'], 'a.durand', i09({ porteur: 'autre', statut: 'en_realisation' }))
+    ok(await reviserResteAFaire(deps(architecte))({ id: I09, exercice: EXE, resteAFaire: 900_000, dureeRestante: 2 }))
   })
 
   it('extension Budget inactive : refusé, rien d’écrit', async () => {

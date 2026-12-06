@@ -18,10 +18,12 @@ const PARAM = { portefeuilles: [{ code: 'digital', libelle: 'Digital' }, { code:
 
 const demarrer = async (extensions: readonly Extension[]) => {
   const horloge = new HorlogeFixe('2026-11-30T10:00:00.000Z')
+  const depot = new DepotObjetsMemoire(horloge)
+  const index = new IndexMemoire()
   const serveur: FastifyInstance = await creerServeur({
     authentifier: async (j) => UTILISATEURS[j],
     application: {
-      depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(),
+      depot, index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(),
       tailleMaxDocument: 1024, preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(), ecrivain: new EcrivainXlsx(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
       portefeuilles: new ParametragePortefeuillesMemoire(PARAM), extensions, compositions: new DepotDocumentsFigesMemoire(), cliches: new DepotDocumentsFigesMemoire(),
@@ -29,7 +31,15 @@ const demarrer = async (extensions: readonly Extension[]) => {
   })
   const post = (usecase: string, corps: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps as object })
   const get = (url: string, qui = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
-  return { post, get }
+  /** Pose un statut d'initiative sans passer par les portes (le parcours de validation n'est pas l'objet de ces tests). */
+  const poserStatut = async (id: string, statut: string) => {
+    const lu = await depot.lire(id as never)
+    if (!lu.ok || lu.valeur.type !== 'initiative') throw new Error(id)
+    const o = { ...lu.valeur, statut } as typeof lu.valeur
+    await depot.ecrire(o, 'a.durand')
+    await index.indexer(o)
+  }
+  return { post, get, poserStatut }
 }
 
 describe('API Budget : extension active', () => {
@@ -378,7 +388,7 @@ describe('API Budget : calculs de période (F13) et reste à faire (F14)', () =>
     const h = await demarrer(['architecture', 'budget'])
     await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })
     await h.post('definirParametresExercice', { id: 'EXE-2027', enveloppe: 3_000_000 })
-    await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 1_600_000, cadence: 'semestre' })
+    await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 1_600_000 })
     await h.post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital' }, 'porteur')
     await h.post('definirSousEnveloppes', { id: 'INI-001', sousEnveloppes: [{ montant: 1_600_000, nature: 'capex', source: 'interne' }] }, 'porteur')
     await h.post('definirStatutBudget', { id: 'INI-001', statut: 'engagee' }, 'decideur')
@@ -414,9 +424,10 @@ describe('API Budget : calculs de période (F13) et reste à faire (F14)', () =>
     const refus = await h.post('reviserResteAFaire', { id: 'INI-001', exercice: 'EXE-2027', campagne: 'EXE-2027-S1', resteAFaire: 1, dureeRestante: 9 })
     expect(refus.statusCode).toBe(400)
     expect(refus.json().erreur).toMatchObject({ chemin: 'dureeRestante', detail: 'duree_invalide' })
+    await h.poserStatut('INI-001', 'en_realisation')
     const r = await h.post('reviserResteAFaire', { id: 'INI-001', exercice: 'EXE-2027', campagne: 'EXE-2027-S1', resteAFaire: 1_000_000, dureeRestante: 2, featuresLivreesPct: 40, motif: 'Lot 2' }, 'porteur')
     expect(r.statusCode).toBe(200)
-    expect(r.json()).toMatchObject({ coutTotalAlloue: 1_800_000, resteAFaire: { arrete: '2027-T2', featuresLivreesPct: 40 } })
+    expect(r.json()).toMatchObject({ statut: 'en_realisation', coutTotalAlloue: 1_800_000, resteAFaire: { arrete: '2027-T2', featuresLivreesPct: 40 } })
     expect((await h.post('definirEtalement', { id: 'INI-001', exercice: 'EXE-2027', build: 1_000_000 })).json().erreur).toMatchObject({ detail: 'reste_a_faire_revu' })
   })
 })

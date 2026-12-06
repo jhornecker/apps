@@ -15,7 +15,7 @@ const cadre = (campagnes: Campagnes, p: Partial<CadrePeriode> = {}, portefeuille
 const campagne = (periode: PeriodeCampagne, portefeuilles: string[], etat: 'en_cours' | 'cloturee' = 'en_cours') => ({ periode, portefeuilles, etat })
 const DEPART: Campagnes = [campagne('annuelle', []), campagne('t1', ['dig', 'dat']), campagne('s1', ['fin'])]
 const ligne = (initiative: string, portefeuille: string | null, conso: number[], p: Partial<LignePeriode> = {}): LignePeriode => ({
-  initiative: initiative as IniId, portefeuille, retenue: true, projetee: false, reliquat: false, consommation: conso.map((x) => x * K), reliquatTrimestre: [0, 0, 0, 0],
+  initiative: initiative as IniId, portefeuille, retenue: true, finale: false, projetee: false, reliquat: false, consommation: conso.map((x) => x * K), reliquatTrimestre: [0, 0, 0, 0],
   buildExercice: conso.reduce((a, b) => a + b, 0) * K, ...p,
 })
 const LIGNES: LignePeriode[] = [
@@ -133,6 +133,31 @@ describe('atterrissage (RG-PER-09 à 11, Q1, Q4)', () => {
   })
 })
 
+describe('passé et initiatives finales (corrections d’audit L8)', () => {
+  it('passé trimestre par trimestre : une période jamais ouverte compte son consommé ; Digital sans T1, base T2 = (4 000 − 1 050) ÷ 3', () => {
+    const c = cadre([campagne('t2', ['dig', 'dat'])])
+    expect(kE(passeAvant(c, LIGNES, 'dig', 't2'))).toBe(1050)
+    expect(kE(syntheseDeCampagne(c, LIGNES, 't2')?.portefeuilles[0]?.base)).toBe(983.33)
+    // Bilan figé d'une campagne clôturée : il remplace la consommation de ses trimestres, le reste se lit sur la consommation.
+    const s2 = cadre([campagne('s1', ['fin'], 'cloturee'), campagne('t4', ['fin'])], { bilans: { s1: { parPortefeuille: { fin: { base: 1_200 * K, retenu: 700 * K } } } } })
+    expect(kE(passeAvant(s2, LIGNES, 'fin', 't4'))).toBe(700 + 400)
+  })
+  it('INI-012 close après T2 garde ses 900 dans le consommé de Digital ; une close ne consomme plus à l’avenir', () => {
+    const c = cadre([campagne('t1', ['dig', 'dat'], 'cloturee'), campagne('t2', ['dig', 'dat'])])
+    const close = LIGNES.map((l) => (l.initiative === 'INI-012' ? { ...l, finale: true } : l))
+    const dig = atterrissagePortefeuille(c, close, 'dig')
+    expect(kE(dig.consomme)).toBe(1200 + 900)
+    expect(kE(passeAvant(c, close, 'dig', 't3'))).toBe(2100)
+    // INI-001 abandonnée : ses 600 de T3 et T4 sortent de l'avenir ; base réévaluée (4 000 − 2 100) ÷ 2 = 950 > 130.
+    const abandon = close.map((l) => (l.initiative === 'INI-001' ? { ...l, finale: true } : l))
+    const a = atterrissagePortefeuille(c, abandon, 'dig')
+    expect(a.trimestres.map((t) => kE(t.consommation))).toEqual([1050, 1050, 130, 130])
+    expect([kE(a.baseReevaluee), kE(a.total)]).toEqual([950, 4000])
+    // Annuelle : une finale ne compte que ses trimestres traités.
+    expect(kE(syntheseDeCampagne(cadre([campagne('annuelle', []), ...c.exercice.campagnes]), abandon, 'annuelle')?.annuelle?.retenu)).toBe(6960 - 1200)
+  })
+})
+
 describe('repère trimestriel (Q3, V13-10)', () => {
   it('Σ des bases du trimestre + reliquats du trimestre ; nul sans aucune base', () => {
     const c = cadre(DEPART)
@@ -158,7 +183,8 @@ describe('lignePeriode (V13-2 à V13-4)', () => {
     expect(lignePeriode(EXE, i({ campagneRetenue: null }), m())).toMatchObject({ retenue: false, projetee: true })
     expect(lignePeriode(EXE, i({ campagneRetenue: 'EXE-2026-A' }), m())).toMatchObject({ retenue: false, projetee: true })
     expect(lignePeriode(EXE, i(), m({ reliquatEngage: true }))).toMatchObject({ retenue: false, projetee: false, reliquat: true, reliquatTrimestre: [110, 110, 110, 110] })
-    expect(lignePeriode(EXE, i({ statut: 'cloturee' }), m())).toMatchObject({ retenue: false, projetee: false })
+    expect(lignePeriode(EXE, i({ statut: 'cloturee' }), m())).toMatchObject({ retenue: true, finale: true, projetee: false })
+    expect(lignePeriode(EXE, i({ statut: 'abandonnee', campagneRetenue: null }), m())).toMatchObject({ retenue: false, finale: true, projetee: false })
     expect(lignePeriode(EXE, i(), m({ statutBudget: 'non_retenue' }))).toMatchObject({ retenue: false, projetee: false })
     expect(lignePeriode(EXE, i(), m({ dansLaCampagne: false }))).toMatchObject({ retenue: false, projetee: false })
   })
