@@ -20,7 +20,7 @@
 <section class="carte">
  <header><h2>Initiatives</h2><span class="m petit" id="aide"></span>
   <span class="d seg" role="group" aria-label="Affichage"><button aria-pressed="true" id="aff-classique">Classique</button><button aria-pressed="false" id="aff-ptf">Par portefeuille</button></span></header>
- <div class="defile"><table>
+ <div class="defile"><table data-tri="page">
   <thead class="entete2">
    <tr class="g"><th colspan="5" class="g-id">Identité</th><th class="g-plan">Planification</th><th colspan="2" class="g-bud">Budget de l'exercice 2027</th></tr>
    <tr class="s"><th class="g-id" id="col-choix">Retenue</th><th class="g-id">ID</th><th class="g-id">Initiative</th><th class="g-id">Ptf</th><th class="g-id">Prio</th><th class="g-plan">Démarrage</th><th class="n g-bud">Build 2027 (K€)</th><th class="n g-bud">Cumul (K€)</th></tr></thead>
@@ -47,7 +47,12 @@ if (q.get('campagne') && campagne(q.get('campagne'))) { etat.campagne = q.get('c
 let affichage = 'classique'
 const page = document.getElementById('page')
 const rang = { P1: 1, P2: 2, P3: 3, P4: 4 }
-const tri = (a, b) => rang[a.prio] - rang[b.prio] || (a.demarrage ?? 9) - (b.demarrage ?? 9)
+const triDefaut = (a, b) => rang[a.prio] - rang[b.prio] || (a.demarrage ?? 9) - (b.demarrage ?? 9)
+/* tri par colonne (RV20) : la page retrie et recalcule cumul et ligne de base, comme le tri serveur de l'appli */
+let triCol = null, triSens = null
+const CLES = [null, (i) => i.id, (i) => i.titre, (i) => nomPtf(i.ptf), (i) => rang[i.prio], (i) => i.demarrage ?? 9, (i) => i.build, null]
+const tri = (a, b) => { const k = triSens && CLES[triCol]; if (!k) return triDefaut(a, b); const x = k(a), y = k(b); return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'fr')) * (triSens === 'desc' ? -1 : 1) || triDefaut(a, b) }
+window.trierPage = (col, sens) => { triCol = col; triSens = sens; rendre() }
 
 function rendre() {
   const c = campagneCourante(), ann = c.nature === 'annuelle', dis = etat.edition ? '' : ' disabled'

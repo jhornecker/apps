@@ -149,3 +149,58 @@ function brancherChamps(racine, apres) {
   racine.querySelectorAll('[data-prio]').forEach((x) => x.onchange = () => { changer(x.dataset.prio, 'prio', x.value); apres() })
   racine.querySelectorAll('[data-dem]').forEach((x) => x.onchange = () => { changer(x.dataset.dem, 'demarrage', x.value); apres() })
 }
+
+/* Tous les tableaux sont triables (RV20) : clic sur un en-tête, second clic pour inverser, troisième pour revenir à l'ordre d'origine.
+   Les lignes de total et de séparation restent en place : on trie entre elles. Un tableau marqué data-tri="page" est trié par la page
+   elle-même (grille : le cumul et la ligne de base se recalculent, comme le tri serveur de l'appli). */
+const TRI = new WeakMap()
+const valeurTri = (cel) => {
+  if (!cel) return null
+  if (cel.dataset.tri !== undefined) return cel.dataset.tri === '' ? null : +cel.dataset.tri
+  const cb = cel.querySelector('input[type=checkbox]'); if (cb) return cb.checked ? 1 : 0
+  const ch = cel.querySelector('input,select'), t = (ch ? ch.value : cel.textContent).trim()
+  if (!t || t === '—') return null
+  const m = t.replace(/[\s  ]/g, '').replace('−', '-').replace(',', '.').match(/^[+-]?\d+(\.\d+)?/)
+  return m ? parseFloat(m[0]) : t.toLowerCase()
+}
+const comparer = (a, b) => a === null ? (b === null ? 0 : 1) : b === null ? -1 : typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'fr', { numeric: true })
+const speciale = (tr) => tr.classList.contains('tot') || tr.classList.contains('fixe') || !!tr.querySelector('td[colspan]')
+function appliquerTri(table) {
+  const t = TRI.get(table), tb = table.tBodies[0]; if (!tb) return
+  const rows = [...tb.rows]; rows.forEach((r, k) => { if (r.dataset.ordre === undefined) r.dataset.ordre = k })
+  const runs = []; let run = []
+  for (const r of rows) { if (speciale(r)) { runs.push(run, [r]); run = [] } else run.push(r) }
+  runs.push(run)
+  const cle = (r) => t && t.sens ? valeurTri(r.cells[t.col]) : null
+  const dir = t && t.sens === 'desc' ? -1 : 1
+  const cmp = (a, b) => { if (!t || !t.sens) return a.dataset.ordre - b.dataset.ordre; const x = cle(a), y = cle(b); if (x === null || y === null) return comparer(x, y) || a.dataset.ordre - b.dataset.ordre; return comparer(x, y) * dir || a.dataset.ordre - b.dataset.ordre }
+  for (const g of runs) if (g.length > 1) g.sort(cmp)
+  runs.flat().forEach((r) => tb.appendChild(r))
+}
+function marquerTableaux() {
+  document.querySelectorAll('table thead').forEach((th) => {
+    const table = th.closest('table'), last = th.rows[th.rows.length - 1]
+    ;[...last.cells].forEach((c, k) => { if (!c.classList.contains('triable')) { c.classList.add('triable'); c.tabIndex = 0; c.dataset.col = k } })
+    const t = TRI.get(table); [...last.cells].forEach((c, k) => c.setAttribute('aria-sort', t && t.col === k && t.sens ? (t.sens === 'asc' ? 'ascending' : 'descending') : 'none'))
+  })
+}
+let observateurTri
+function rejouerTri() {
+  marquerTableaux()
+  document.querySelectorAll('table').forEach((table) => { if (TRI.get(table)?.sens && table.dataset.tri !== 'page') appliquerTri(table) })
+  observateurTri?.takeRecords()
+}
+function cliquerTri(c) {
+  const table = c.closest('table'), col = +c.dataset.col, t = TRI.get(table) ?? { col, sens: null }
+  const sens = t.col !== col ? 'asc' : t.sens === null ? 'asc' : t.sens === 'asc' ? 'desc' : null
+  TRI.set(table, { col, sens })
+  if (table.dataset.tri === 'page') { window.trierPage?.(col, sens); rejouerTri(); return }
+  appliquerTri(table); rejouerTri()
+}
+document.addEventListener('click', (e) => { const c = e.target.closest('th.triable'); if (c && !e.target.closest('input,select,button,a')) cliquerTri(c) })
+document.addEventListener('keydown', (e) => { const c = e.target.closest?.('th.triable'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); cliquerTri(c) } })
+document.addEventListener('DOMContentLoaded', () => {
+  rejouerTri()
+  observateurTri = new MutationObserver(() => rejouerTri())
+  observateurTri.observe(document.body, { childList: true, subtree: true })
+})

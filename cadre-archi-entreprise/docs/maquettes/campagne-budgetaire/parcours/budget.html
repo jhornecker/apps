@@ -132,7 +132,7 @@ document.getElementById('calc-att').innerHTML = `
 document.getElementById('ptf').innerHTML = PORTEFEUILLES.map((p) => {
   const c = CAMPAGNES.find((x) => x.nature === 'periode' && x.ptfs.includes(p.id) && etatCampagne(x) === 'en_cours'), b = c ? p.enveloppe * c.mois / 12 : 0, at = atterrissagePtf(p.id)
   return `<tr><td><span class="ptf t-${p.id}">${p.nom}</span></td><td>${p.cadence === 'trimestre' ? 'trimestrielle' : 'semestrielle'}</td><td>${c ? c.court : '—'}</td><td class="n">${fmt(p.enveloppe)}</td><td class="n">${fmt(b)}</td><td class="n">${fmt(at.retenu)} <span class="petit" style="color:${couleur(at.retenu - b)}">(${signe(at.retenu - b)})</span></td><td class="n">${fmt(projetePtf(p.id))}</td><td class="n">${fmt(at.total)} <span class="petit" style="color:${couleur(at.ecart)}">(${signe(at.ecart)})</span></td></tr>`
-}).join('') + `<tr><td>Réserve non affectée</td><td>—</td><td>—</td><td class="n">${fmt(RESERVE)}</td><td class="n">—</td><td class="n">0</td><td class="n">0</td><td class="n">${fmt(RESERVE)} <span class="petit m">(0)</span></td></tr>`
+}).join('') + `<tr class="fixe"><td>Réserve non affectée</td><td>—</td><td>—</td><td class="n">${fmt(RESERVE)}</td><td class="n">—</td><td class="n">0</td><td class="n">0</td><td class="n">${fmt(RESERVE)} <span class="petit m">(0)</span></td></tr>`
   + `<tr class="tot"><td>Exercice</td><td></td><td></td><td class="n">${fmt(d)}</td><td></td><td class="n">${fmt(a.engage)}</td><td class="n">${fmt(projetePtf())}</td><td class="n" style="color:${couleur(a.ecart)}">${fmt(a.total)} (${signe(a.ecart)})</td></tr>`
 
 /* dialogue d'ouverture */

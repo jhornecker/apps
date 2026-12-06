@@ -99,7 +99,9 @@ const D = {
     proj: [['TCO du parc à 3 ans, sans rien faire', '8 400'], ['TCO du parc à 3 ans, avec les initiatives retenues', '8 050'], ['Écart', '−350']],
   },
 }
+let triL = { col: null, sens: null }, periodeCourante = 'T1'
 function rendre(p) {
+  periodeCourante = p
   const x = D[p]
   document.querySelectorAll('#periode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.p === p)))
   document.getElementById('kpis').innerHTML = x.kpis.map(([k, v, s, ton], n) => `<div${n === 1 ? ' class="fort"' : ''}><span class="k">${k}</span><div class="big"${ton ? ` style="color:var(--${ton})"` : ''}>${v}${/[0-9] ?[0-9]{3}$|^[0-9 ]+$/.test(v) ? ' <small>K€</small>' : ''}</div><div class="m petit">${s}</div></div>`).join('')
@@ -117,8 +119,13 @@ function rendre(p) {
   }
   const debTxt = (d) => d[0] ? `${d[0]} métier · ${fmt(d[1])}` : 'rien'
   const rang = (gauche, f, cout, valeur, tech, cls = '') => `<div class="rang ${cls}"><div class="c analyse">${gauche}</div>${cellsFam(f)}<div class="c sep"></div>${cout}${valeur}${tech}</div>`
-  const entete = '<div class="th vide0"></div>' + NOMS.map((n, i) => `<div class="th f-${fams[i]}">${n}</div>`).join('') + '<div class="th vide0"></div>' + ['Coût', 'Valeur', 'Technique'].map((n) => `<div class="th">${n}</div>`).join('')
-  const lignes = x.fam.map(([id, ...f]) => {
+  const as = (k) => `class="th triable" tabindex="0" role="button" data-tl="${k}" aria-sort="${triL.col === k && triL.sens ? (triL.sens === 'asc' ? 'ascending' : 'descending') : 'none'}"`
+  const entete = `<div ${as(0)} style="text-align:left;padding-left:1rem">Portefeuille</div>` + NOMS.map((n, i) => `<div ${as(i + 1).replace('class="th', `class="th f-${fams[i]}`)}>${n}</div>`).join('') + '<div class="th vide0"></div>' + ['Coût', 'Valeur', 'Technique'].map((n, i) => `<div ${as(i + 6)}>${n}</div>`).join('')
+  const cleL = ([id, ...f]) => { const c = x.cout.find((z) => z[0] === id), v = x.valeur[id], tot = f.slice(0, 4).reduce((s, z) => s + z[1], 0)
+    return [nomPtf(id), f[0][1], f[1][1], f[2][1], f[3][1], 0, c[2] - c[1], v[0] / v[1], (f[1][1] + f[2][1]) / tot][triL.col] }
+  const ordre = [...x.fam]
+  if (triL.sens) ordre.sort((a, b) => { const p = cleL(a), q = cleL(b); return (typeof p === 'number' ? p - q : String(p).localeCompare(String(q), 'fr')) * (triL.sens === 'desc' ? -1 : 1) })
+  const lignes = ordre.map(([id, ...f]) => {
     const [, pr, re, cause, dec] = x.cout.find((c) => c[0] === id)
     return rang(analyse(id), f.slice(0, 4), cellCout(pr, re, cause, dec), cellValeur(x.valeur[id]), cellTech(f.slice(0, 4), debTxt(f[4])))
   }).join('')
@@ -145,6 +152,10 @@ function rendre(p) {
    <span class="eg">Score global du SI (santé technique, parc entier)</span><span class="eg" style="color:var(--ok)">${fl(x.parc[0], x.parc[1])}</span>`
 }
 document.querySelectorAll('#periode button').forEach((b) => b.onclick = () => rendre(b.dataset.p))
+const trierL = (e) => { const c = e.target.closest('[data-tl]'); if (!c || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); const k = +c.dataset.tl
+  triL = { col: k, sens: triL.col !== k ? 'asc' : triL.sens === 'asc' ? 'desc' : triL.sens === 'desc' ? null : 'asc' }; rendre(periodeCourante); document.querySelector(`[data-tl="${k}"]`)?.focus() }
+document.getElementById('familles').addEventListener('click', trierL)
+document.getElementById('familles').addEventListener('keydown', trierL)
 rendre('T1')
 </script>
 </body></html>

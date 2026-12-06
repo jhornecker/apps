@@ -113,3 +113,10 @@ dialog .contenu{padding:1rem 1.1rem;display:grid;gap:.9rem}dialog footer{padding
 .entete2 tr.g th+th,.entete2 tr.s th.g-plan,.entete2 tr.s th.g-plan+th{border-left:3px solid var(--fond)}
 .piste .blocr.projete{background:var(--surface);color:var(--texte);border:2px solid var(--t)}
 .tete .seg button .m{color:inherit;opacity:.8}
+/* RV20 : tableaux triables */
+th.triable,.th.triable{cursor:pointer;user-select:none;white-space:nowrap}
+th.triable:hover,.th.triable:hover{color:var(--texte)}
+th.triable::after,.th.triable::after{content:'↕';margin-left:.3rem;opacity:.3;font-size:.85em}
+th.triable[aria-sort=ascending]::after,.th.triable[aria-sort=ascending]::after{content:'▲';opacity:.9}
+th.triable[aria-sort=descending]::after,.th.triable[aria-sort=descending]::after{content:'▼';opacity:.9}
+th.triable:focus-visible,.th.triable:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
