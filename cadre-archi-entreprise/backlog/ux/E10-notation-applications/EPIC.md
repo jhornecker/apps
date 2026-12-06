@@ -1,10 +1,10 @@
 # UX-E10 · Notation des applications
 
-> **En questions avec le porteur (depuis le 6 décembre 2026).** Epic distinct du TCO (UX-E07), à la demande du porteur.
+> **Maquette validée par le porteur le 6 décembre 2026** (`docs/maquettes/qualification-evaluation/`, écrans 1, 2, 3, 4, 6, 7) ; features et lots à écrire, puis développement lot par lot. Epic distinct du TCO (UX-E07), à la demande du porteur.
 
 **Numérotation** : la note de vision (`backlog/ux/vision-pilotage-portefeuille.md`, § 5) réserve UX-E06 à UX-E09 ; cet epic prend le numéro libre suivant.
 **Méthode** : pas d'ADR ; maquette HTML validée par le porteur avant tout écran.
-**Matière** : maquette gelée `docs/maquettes/qualification-evaluation/` (fiche qualification, saisie des critères, carte TIME), non validée.
+**Maquette de référence** : `docs/maquettes/qualification-evaluation/`, validée le 6 décembre 2026 (l'écran 5, import de règles, est hors de cet epic).
 
 ## Existant
 
