@@ -70,6 +70,6 @@ Réponses fictives de la source.
 
 1. ~~**Activée par défaut**~~ **Tranché (porteur, 6 décembre 2026)** : **activée par défaut**. Sans accès Internet, l'administrateur la désactive ; la **saisie à la main** des dates de fin de support reste toujours possible.
 2. ~~**Fréquence**~~ **Tranché (fidèle à la maquette, 6 décembre 2026)** : chaque semaine, au fil du planificateur.
-3. **Nouvelle version majeure** publiée par la source (Node.js 26) : ajoutée d'office au catalogue « non positionnée », ou seulement signalée ?
-4. **Fichier hors ligne** : format brut de l'API (proposé) ou fichier propre à Cadre ? Qui le télécharge et où (procédure à documenter) ?
+3. ~~**Nouvelle version majeure**~~ **Tranché (porteur, 6 décembre 2026)** : **signalée seulement**, jamais ajoutée d'office. Le catalogue est aligné sur les technologies réellement utilisées : l'architecte ajoute une version quand on l'utilise.
+4. ~~**Fichier hors ligne**~~ **Tranché (porteur, 6 décembre 2026)** : pas de fichier hors ligne dans cet epic ; sans Internet, la synchronisation est désactivée et les dates se saisissent à la main.
 5. **Valeurs `true` / `false`** de la source (« supportée sans date ») : à traduire en « sans calendrier » ; à confirmer au LLD avec des exemples fictifs.
