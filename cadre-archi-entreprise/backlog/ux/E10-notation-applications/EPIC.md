@@ -94,7 +94,7 @@ Consolidées depuis les features (le détail et la proposition par défaut sont 
 3. **Placement sur la carte TIME** par les notes retenues au lieu du TIME décidé (F09 Q3), et application avec TIME décidé sans note (F09 Q1).
 4. **« À revoir »** : signaux stockés et écrits par les commandes de lot et d'initiative (proposé) ou dérivés de l'historique ; applications notées avant l'epic (F03 Q1 à Q3).
 5. **endoflife.date** activée ou désactivée par défaut chez le client ; format du fichier hors ligne ; nouvelle version majeure ajoutée d'office ou signalée (F05 Q1, Q3, Q4).
-6. **Motif d'une note forcée** obligatoire ou conseillé (F02 Q1) ; valeur importée validée d'office (F01 Q3, F14 Q2).
+6. ~~**Motif d'une note forcée**~~ **Tranché (porteur, 6 décembre 2026)** : motif **facultatif**, fortement conseillé ; la note forcée reste repérée comme telle, l'historique garde qui et quand. Une valeur **importée** est enregistrée telle quelle, marquée « importée », sans validation une par une.
 7. **Familles API et Événements** à ajouter maintenant ou avec les familles paramétrables d'UX-E09 (F06 Q1).
 8. **Questions à la prochaine revue** : où les ranger dans l'instance (F07 Q2).
 9. **Vocabulaire et usage des positions** de technologies (F04 Q1, Q2).
