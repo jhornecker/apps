@@ -80,5 +80,7 @@
   --graphe-alerte: #b83232;
   /* Texte « écart » (montants négatifs de l'infobulle) : teinte rouge de la couleur de statut « écart » du thème clair, au moins 4,5:1 sur la surface du thème (RG-ACC-02), vérifié par contraste-grille.test.ts. */
   --texte-ecart: #b02a2a;
+  /* Texte en attente (hausse tracée, UX-E04-F19) : orange foncé, contraste AA sur la surface. */
+  --texte-attente: #8a4b00;
   --graphe-axe: #dccfb8;
 }

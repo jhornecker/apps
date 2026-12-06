@@ -8,6 +8,8 @@ import type { ColonneBarres, RectBarre } from '~/utils/barres-empilees'
 defineProps<{
   colonne: ColonneBarres; actif: boolean; etiquette: string; rects: readonly RectBarre[]
   zoneX: number; zoneY: number; zoneLargeur: number; zoneHauteur: number; largeurBarre: number; centre: number; yLibelle: number; idMotif: string
+  /** Ordonnée du repère propre à la colonne (UX-E04-F18) ; nul : aucun. */
+  yRepere?: number | null
 }>()
 defineEmits<{ viser: []; quitter: []; annuler: [] }>()
 </script>
@@ -25,6 +27,7 @@ defineEmits<{ viser: []; quitter: []; annuler: [] }>()
     @focus="$emit('viser')"
     @blur="$emit('quitter')"
     @keydown.esc="$emit('annuler')"
+    @click="$emit('viser')"
   >
     <rect
       class="zone-survol"
@@ -44,6 +47,8 @@ defineEmits<{ viser: []; quitter: []; annuler: [] }>()
         :width="largeurBarre"
         :height="r.hauteur"
         :fill="r.reliquat ? `url(#${idMotif})` : undefined"
+        :opacity="r.clair ? 0.4 : undefined"
+        :data-clair="r.clair ? '' : undefined"
       />
       <rect
         v-if="r.hachure"
@@ -56,6 +61,15 @@ defineEmits<{ viser: []; quitter: []; annuler: [] }>()
         aria-hidden="true"
       />
     </template>
+    <line
+      v-if="yRepere != null"
+      class="repere-colonne"
+      :x1="zoneX + 2"
+      :x2="zoneX + zoneLargeur - 2"
+      :y1="yRepere"
+      :y2="yRepere"
+      data-repere-colonne
+    />
     <text
       class="axe"
       :x="centre"
@@ -95,5 +109,7 @@ defineEmits<{ viser: []; quitter: []; annuler: [] }>()
 .segment.teinte-6 { fill: var(--portefeuille-6); }
 .segment.run { fill: var(--graphe-run); }
 .voile { pointer-events: none; }
+.repere-colonne { stroke: var(--graphe-repere); stroke-width: 1.75; stroke-dasharray: 6 4; pointer-events: none; }
+.colonne { cursor: pointer; }
 .segment.reliquat { stroke: var(--graphe-reliquat); stroke-width: 1; }
 </style>

@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { totalColonne as total, type ColonneBarres } from '~/utils/barres-empilees'
 
 /** Tableau équivalent d'un graphique en barres empilées (UX-E04-F09) : lu par les lecteurs d'écran, jamais visible. */
-const props = defineProps<{ colonnes: readonly ColonneBarres[]; titre: string; formater: (valeur: number) => string }>()
+const props = defineProps<{ colonnes: readonly ColonneBarres[]; titre: string; formater: (valeur: number) => string; libelleRepere?: string }>()
+const avecRepere = computed(() => props.libelleRepere !== undefined && props.colonnes.some((c) => c.repere != null))
 const { t } = useI18n()
 /** Une colonne du tableau par groupe (un portefeuille = nouvelles + reliquats), à défaut par segment. */
 const cleDe = (s: ColonneBarres['segments'][number]): string => s.groupe ?? s.cle
@@ -32,6 +33,12 @@ const valeurDe = (c: ColonneBarres, cle: string): number => c.segments.filter((s
           <th scope="col">
             {{ t('socle.barres.total') }}
           </th>
+          <th
+            v-if="avecRepere"
+            scope="col"
+          >
+            {{ libelleRepere }}
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -49,6 +56,9 @@ const valeurDe = (c: ColonneBarres, cle: string): number => c.segments.filter((s
             {{ formater(valeurDe(c, cle)) }}
           </td>
           <td>{{ formater(total(c)) }}</td>
+          <td v-if="avecRepere">
+            {{ c.repere == null ? t('socle.barres.sans_valeur') : formater(c.repere) }}
+          </td>
         </tr>
       </tbody>
     </table>

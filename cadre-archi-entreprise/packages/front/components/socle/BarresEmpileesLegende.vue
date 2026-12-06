@@ -38,6 +38,8 @@ defineProps<{ legende: readonly EntreeLegendeBarres[]; reperes: readonly RepereB
 .pastille.teinte-4 { background: var(--portefeuille-4); }
 .pastille.teinte-5 { background: var(--portefeuille-5); }
 .pastille.teinte-6 { background: var(--portefeuille-6); }
+.pastille.clair { background: var(--texte-secondaire); opacity: 0.4; }
+.pastille.repere { width: 1.25rem; height: 0; border-radius: 0; background: none; border-top: 2px dashed var(--graphe-repere); }
 .trait { display: inline-block; width: 1.25rem; border-top: 2px dashed var(--graphe-repere); }
 .trait.capacite { border-top: 2px solid var(--graphe-capacite); }
 .trait.moyenne { border-top: 2px dashed var(--graphe-moyenne); }

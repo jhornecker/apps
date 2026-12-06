@@ -11,16 +11,16 @@ const nom = (c: string | null): string => (c === null ? 'Sans portefeuille' : (n
 
 /** T4 2027 de l'essai du porteur : Socle 845, Digital 258, Finance 0, run induit 30 (INI-003 23, INI-004 7). */
 const essai: InfobulleTrimestreApi = {
-  total: 1_133_000, reference: 1_050_000, ecart: -83_000,
+  total: 1_133_000, reference: 1_050_000, ecart: -83_000, projete: null,
   groupes: [
-    { portefeuille: 'socle', teinte: 1, valeur: 845_000, lignes: [{ initiative: 'INI-002', titre: 'Socle données', valeur: 845_000, reliquat: false, nature: null }] },
-    { portefeuille: 'digital', teinte: 2, valeur: 258_000, lignes: [{ initiative: 'INI-001', titre: 'Parcours', valeur: 200_000, reliquat: false, nature: null }, { initiative: 'INI-009', titre: 'Reste', valeur: 58_000, reliquat: true, nature: null }] },
+    { portefeuille: 'socle', teinte: 1, valeur: 845_000, lignes: [{ initiative: 'INI-002', titre: 'Socle données', valeur: 845_000, reliquat: false, projetee: false, nature: null }] },
+    { portefeuille: 'digital', teinte: 2, valeur: 258_000, lignes: [{ initiative: 'INI-001', titre: 'Parcours', valeur: 200_000, reliquat: false, projetee: false, nature: null }, { initiative: 'INI-009', titre: 'Reste', valeur: 58_000, reliquat: true, projetee: false, nature: null }] },
     { portefeuille: 'finance', teinte: 3, valeur: 0, lignes: [] },
   ],
   global: [
     { cle: 'run_induit', code: null, valeur: 30_000, compte: true, capacite: null, lignes: [
-      { initiative: 'INI-003', titre: 'Hébergement', valeur: 23_000, reliquat: false, nature: 'tma' },
-      { initiative: 'INI-004', titre: 'Facturation', valeur: 7_000, reliquat: false, nature: 'licences' },
+      { initiative: 'INI-003', titre: 'Hébergement', valeur: 23_000, reliquat: false, projetee: false, nature: 'tma' },
+      { initiative: 'INI-004', titre: 'Facturation', valeur: 7_000, reliquat: false, projetee: false, nature: 'licences' },
     ] },
     { cle: 'accompagnement', code: null, valeur: 12_000, compte: false, capacite: null, lignes: [] },
   ],
@@ -57,6 +57,16 @@ describe('InfobulleTrimestre (L6, R4)', () => {
     expect(w.text()).toContain('capacité')
     expect(w.text()).not.toContain('repère')
     expect(w.find('.negatif').exists()).toBe(true)
+  })
+
+  it('F18 : « dont projeté » dans l\'annuelle, une projetée marquée ; initiatives ouvrables (boutons qui annoncent `ouvrir`)', async () => {
+    const lignes = [{ initiative: 'INI-012', titre: 'Lac de données', valeur: 150_000, reliquat: false, projetee: true, nature: null }]
+    const w = mount(InfobulleTrimestre, { props: { libelle: 'T2 2027', infobulle: { ...essai, projete: 150_000, groupes: [{ portefeuille: 'finance', teinte: 3, valeur: 150_000, lignes }] }, formater, nom, unite: 'budget', ouvrable: true }, global })
+    expect(w.get('[data-projete]').text().replace(/\s+/g, ' ')).toContain('150 k€')
+    expect(w.text()).toContain('projetée')
+    await w.get('[data-fiche="INI-012"]').trigger('click')
+    expect(w.emitted('ouvrir')).toEqual([['INI-012']])
+    expect(monter().find('[data-projete]').exists()).toBe(false)
   })
 
   it('sans référence : ni repère ni écart', () => {

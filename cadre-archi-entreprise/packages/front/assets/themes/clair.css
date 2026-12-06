@@ -106,6 +106,8 @@
   --graphe-alerte: #b83232;
   /* Texte « écart » (montants négatifs de l'infobulle) : teinte rouge de `--statut-ecart`, au moins 4,5:1 sur la surface du thème (RG-ACC-02), vérifié par contraste-grille.test.ts. */
   --texte-ecart: #b02a2a;
+  /* Texte en attente (hausse tracée, UX-E04-F19) : orange foncé, contraste AA sur la surface. */
+  --texte-attente: #8a4b00;
   --graphe-axe: #d5dae4;
 }
 /* Boutons, sélecteurs et liens-boutons : une seule définition pour toute l'application (les écrans ne gardent que leurs variantes). */
