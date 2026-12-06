@@ -123,11 +123,11 @@ export const PERMISSIONS = {
   definirDemarrage: ARCHITECTE_PORTEUR,
   definirTransversesInitiative: ARCHITECTE_PORTEUR,
   definirStatutBudget: ARCHITECTE_DECIDEUR,
-  // Étaler, réduire et prévisualiser (UX-E04-F06) : des arbitrages, donc architecte et décideur ; l'aperçu est une lecture. Fiche d'arbitrage (F07) : lecture ouverte,
+  // Étaler, ajuster et prévisualiser (UX-E04-F06, L6) : des arbitrages, donc architecte et décideur ; l'aperçu est une lecture. Fiche d'arbitrage (F07) : lecture ouverte,
   // annotation pour tout rôle sauf lecteur (le porteur sur ses initiatives seulement, vérifié dans le use case)
   retenirInitiative: ARCHITECTE_DECIDEUR,
   definirEtalement: ARCHITECTE_DECIDEUR,
-  acterReduction: ARCHITECTE_DECIDEUR,
+  acterAjustement: ARCHITECTE_DECIDEUR,
   previsualiserArbitrage: TOUS,
   lireFicheArbitrage: TOUS,
   definirAnnotationArbitrage: SAUF_LECTEUR,

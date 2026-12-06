@@ -249,11 +249,11 @@ describe('FicheArbitrage (F07)', () => {
       expect(w.get('[data-testid="reduire-acter"]').attributes('disabled')).toBeUndefined()
     })
     it('un refus du serveur désactive « Acter » et se lit ; sans refus et avec motif, acterReduction part avec les euros saisis', async () => {
-      let refus: string | null = 'hausse_interdite'
+      let refus: string | null = 'aucun_changement'
       const w = await monter({ onglet: 'reduire', apercu: () => ({ avant: etat(), apres: etat({ coutTotalAlloue: 600 * K }), refus }) })
       await w.get('[data-testid="reduire-motif"]').setValue('Motif')
       await saisir(w, '900')
-      expect(w.get('[role="alert"]').text()).toContain('On ne fait que réduire')
+      expect(w.get('[role="alert"]').text()).toContain('Le nouveau coût est le coût alloué actuel')
       expect(w.get('[data-testid="reduire-acter"]').attributes('disabled')).toBeDefined()
       refus = null
       await saisir(w, '600')
@@ -319,7 +319,7 @@ describe('FicheArbitrage (F07)', () => {
       expect(api.ecrire).toHaveBeenCalledWith('commandes/acterReduction', 'POST', expect.objectContaining({ coutTotal: 650_000 }))
     })
     it('un seul message d\'erreur à la fois : le refus du serveur, ou l\'échec de l\'aperçu', async () => {
-      const w = await monter({ onglet: 'reduire', apercu: () => ({ avant: etat(), apres: etat(), refus: 'hausse_interdite' }) })
+      const w = await monter({ onglet: 'reduire', apercu: () => ({ avant: etat(), apres: etat(), refus: 'aucun_changement' }) })
       await saisir(w, '900')
       expect(w.findAll('[role="alert"]')).toHaveLength(1)
       api.lire.mockRejectedValueOnce(new Error('réseau'))

@@ -6,6 +6,7 @@ import { NatureMontant, Pourcentage, SousEnveloppe, StatutBudget, Tj, type RunIn
 import { FonctionTransverse } from './objets/exercice.ts'
 import { porteBAtteinte, porteFranchie } from './validation.ts'
 import type { Initiative } from './objets/initiative.ts'
+import { repartirAuPlusFortReste } from './budget-arrondi.ts'
 
 // Modèle de montants de l'initiative (UX-E04-F02, RG-BUD-01 à 20) : sous-enveloppes, coût total, phasage, part de l'exercice, report,
 // run, charge interne et transverse. Fonctions pures et déterministes (aucune horloge, aucun fichier) : c'est le **seul** calcul de
@@ -64,7 +65,6 @@ export type TrimestreMontants = z.infer<typeof TrimestreMontants>
 export const AlerteMontants = z.discriminatedUnion('code', [
   z.strictObject({ code: z.literal('sans_trimestre') }),
   z.strictObject({ code: z.literal('statut_budget_incoherent'), statut: StatutBudget }),
-  z.strictObject({ code: z.literal('alloue_superieur_au_demande'), alloue: z.number(), demande: z.number() }),
   z.strictObject({ code: z.literal('transverse_inconnue'), fonction: CodeParametre }),
 ])
 export type AlerteMontants = z.infer<typeof AlerteMontants>
@@ -88,6 +88,7 @@ export const MontantsInitiative = z.strictObject({
   /** `coutSaisi + accompagnement.demande`. */
   coutTotalDemande: z.number(),
   coutTotalAlloue: z.number(),
+  /** `demandé − alloué`, **signé** : négatif quand le coût alloué dépasse le demandé (hausse actée, RG-AJU-10). */
   reduction: z.number(),
   /** Sous-enveloppes saisies, au prorata (l'accompagnement suit les externes). */
   sousEnveloppesAllouees: z.array(SousEnveloppe),
@@ -127,7 +128,6 @@ export type AgregatsCapexOpex = z.infer<typeof AgregatsCapexOpex>
 // --- Outils ---
 
 const somme = (valeurs: readonly number[]): number => valeurs.reduce((a, b) => a + b, 0)
-const EPSILON = 1e-9
 
 const compositionNulle = (): CompositionMontants => ({ interne: 0, externe: 0, accompagnement: 0, capex: 0, opex: 0, chargeInterneEuros: 0 })
 const echelle = (c: CompositionMontants, k: number): CompositionMontants => ({
@@ -157,16 +157,14 @@ export const accompagnement = (sousEnveloppes: readonly SousEnveloppe[], tauxAcc
 export const coutTotalDemande = (i: Pick<InitiativeMontants, 'sousEnveloppes'>, tauxAccompagnementPct: number): number =>
   coutSaisi(i.sousEnveloppes) + accompagnement(i.sousEnveloppes, tauxAccompagnementPct)
 
-/** RG-BUD-03 : coût total alloué = `min(alloué ?? demandé, demandé)`. */
-export const coutTotalAlloue = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'coutTotalAlloue'>, tauxAccompagnementPct: number): number => {
-  const demande = coutTotalDemande(i, tauxAccompagnementPct)
-  return Math.min(i.coutTotalAlloue ?? demande, demande)
-}
+/** RG-BUD-03 (modifiée, RG-AJU-10) : coût total alloué = `alloué ?? demandé`, sans plafond : un arbitrage peut dépasser le demandé. */
+export const coutTotalAlloue = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'coutTotalAlloue'>, tauxAccompagnementPct: number): number =>
+  i.coutTotalAlloue ?? coutTotalDemande(i, tauxAccompagnementPct)
 
 export const reduction = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'coutTotalAlloue'>, tauxAccompagnementPct: number): number =>
   coutTotalDemande(i, tauxAccompagnementPct) - coutTotalAlloue(i, tauxAccompagnementPct)
 
-/** Facteur de prorata `alloué / demandé` (1 si rien n'est demandé). */
+/** Facteur de prorata `alloué / demandé` (1 si rien n'est demandé) ; supérieur à 1 après une hausse. */
 export const facteurAlloue = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'coutTotalAlloue'>, tauxAccompagnementPct: number): number => {
   const demande = coutTotalDemande(i, tauxAccompagnementPct)
   return demande > 0 ? coutTotalAlloue(i, tauxAccompagnementPct) / demande : 1
@@ -174,23 +172,11 @@ export const facteurAlloue = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'co
 
 /**
  * RG-BUD-04 : sous-enveloppes **saisies** réduites au prorata, arrondies à l'euro par la méthode du plus fort reste : leur somme vaut
- * exactement `round(Σ saisies × k)`. L'accompagnement alloué suit les externes allouées (`accompagnementAlloue`).
+ * exactement `round(Σ saisies × k)` (`repartirAuPlusFortReste`). `k` peut dépasser 1 après une hausse (RG-AJU-10). L'accompagnement alloué suit les externes allouées (`accompagnementAlloue`).
  */
 export const sousEnveloppesAllouees = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'coutTotalAlloue'>, tauxAccompagnementPct: number): SousEnveloppe[] => {
   const k = facteurAlloue(i, tauxAccompagnementPct)
-  const exacts = i.sousEnveloppes.map((s) => s.montant * k)
-  const bas = exacts.map((x) => Math.floor(x + EPSILON))
-  const cible = Math.round(coutSaisi(i.sousEnveloppes) * k)
-  let reste = cible - somme(bas)
-  const ordre = exacts
-    .map((x, rang) => ({ rang, partie: x - Math.floor(x + EPSILON) }))
-    .sort((a, b) => b.partie - a.partie || a.rang - b.rang)
-  const montants = [...bas]
-  for (const { rang } of ordre) {
-    if (reste <= 0) break
-    montants[rang] = (montants[rang] ?? 0) + 1
-    reste -= 1
-  }
+  const montants = repartirAuPlusFortReste(i.sousEnveloppes.map((s) => s.montant * k), 1)
   return i.sousEnveloppes.map((s, rang) => ({ ...s, montant: montants[rang] ?? 0 }))
 }
 
@@ -279,6 +265,11 @@ export const phasage = (
   let reste = total - anterieur - build
   let q = e3 + 1
   for (let n = 0; n < 40 && reste > 0.01 && rythme > 0; n++, q++) {
+    // RG-AJU-07 : après `n` trimestres de report (n ≥ 1), un reste de moins de `n` euros (arrondi de l'étalement écrit à l'euro) s'ajoute au dernier trimestre posé.
+    if (n >= 1 && reste < n) {
+      sortie.set(q - 1, (sortie.get(q - 1) ?? 0) + reste)
+      break
+    }
     const part = Math.min(rythme, reste)
     sortie.set(q, part)
     reste -= part
@@ -323,11 +314,11 @@ export const trimestresNominauxDansExercice = (
 }
 
 /**
- * RG-ETA-02 : plafond du build de l'exercice = le plus petit du build nominal **au coût demandé** et de `alloué − part antérieure` (V6-4).
- * Sans réduction, c'est le nominal ; après une réduction imputée sur le report, le build conservé reste saisissable.
+ * RG-ETA-02 (modifiée, RG-AJU-10) : plafond du build de l'exercice = `min(max(B_nom(max(D, A)), B), A − part antérieure)`. Sans ajustement, c'est le nominal ;
+ * après un ajustement au prorata, le build courant reste saisissable (même au-dessus du nominal du demandé, après une hausse).
  */
-export const plafondBuildExercice = (buildNominalDemande: number, alloue: number, partAnterieure: number): number =>
-  Math.max(0, Math.min(buildNominalDemande, alloue - partAnterieure))
+export const plafondBuildExercice = (buildNominalMax: number, buildCourant: number, alloue: number, partAnterieure: number): number =>
+  Math.max(0, Math.min(Math.max(buildNominalMax, buildCourant), alloue - partAnterieure))
 
 /** Étalée si le build de l'exercice s'écarte du nominal de plus de 0,5 €. */
 export const estEtalee = (buildExercice: number, buildNominal: number): boolean => Math.abs(buildExercice - buildNominal) > 0.5
@@ -538,7 +529,7 @@ export const montantsInitiative = (i: InitiativeMontants, ctx: ContexteMontants)
   const ph = calculable ? phasage(alloue, debut, duree, etalement, trimestresPourEtalement(i.etalement, ctx), demande) : []
   const parts = partsExercice(ph, ctx.trimestres, calculable ? alloue : 0)
   const nominal = calculable ? buildNominalExercice(alloue, debut, duree, ctx.trimestres, demande) : 0
-  const plafond = calculable ? plafondBuildExercice(buildNominalExercice(demande, debut, duree, ctx.trimestres), alloue, parts.partAnterieure) : 0
+  const plafond = calculable ? plafondBuildExercice(buildNominalExercice(Math.max(demande, alloue), debut, duree, ctx.trimestres), parts.buildExercice, alloue, parts.partAnterieure) : 0
   const dureeEff = calculable ? dureeEffective(ph, debut, duree) : duree
   const fin = calculable ? finEffectiveBuild(debut, dureeEff) : null
   const debutDuRunBrut = calculable ? debutRun(i.run, debut, fin) : null
@@ -576,7 +567,6 @@ export const montantsInitiative = (i: InitiativeMontants, ctx: ContexteMontants)
   const alertes: AlerteMontants[] = []
   if (chiffree && debut === null) alertes.push({ code: 'sans_trimestre' })
   if (i.statutBudget !== null && !statutBudgetCoherent(i)) alertes.push({ code: 'statut_budget_incoherent', statut: i.statutBudget })
-  if (i.coutTotalAlloue !== null && i.coutTotalAlloue > demande) alertes.push({ code: 'alloue_superieur_au_demande', alloue: i.coutTotalAlloue, demande })
   for (const fonction of inconnues) alertes.push({ code: 'transverse_inconnue', fonction })
 
   return {

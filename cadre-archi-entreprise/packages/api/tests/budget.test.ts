@@ -131,7 +131,7 @@ describe('API Budget : extension inactive, aucune trace', () => {
       ['definirSousEnveloppes', { id: 'INI-001', sousEnveloppes: [] }], ['definirRunInitiative', { id: 'INI-001', run: null }],
       ['definirDemarrage', { id: 'INI-001', demarrage: null }], ['definirStatutBudget', { id: 'INI-001', statut: null }], ['definirTransversesInitiative', { id: 'INI-001', transversesPct: {} }],
       ['arbitrerInitiatives', { exercice: 'EXE-2027', initiatives: ['INI-001'], priorite: 'p1' }],
-      ['definirEtalement', { id: 'INI-001', exercice: 'EXE-2027', build: 1 }], ['acterReduction', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 1, motif: 'Motif' }],
+      ['definirEtalement', { id: 'INI-001', exercice: 'EXE-2027', build: 1 }], ['acterAjustement', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 1 }],
       ['definirAnnotationArbitrage', { id: 'INI-001', annotation: 'x' }], ['retenirInitiative', { id: 'INI-001', exercice: 'EXE-2027' }],
       ['proposerLissageCampagne', { exercice: 'EXE-2027' }], ['ouvrirExerciceSuivant', { exercice: 'EXE-2027', titre: 'Suivant' }],
       ['appliquerLissageCampagne', { exercice: 'EXE-2027', decalages: [{ initiative: 'INI-001', empreinte: 'x', de: '2027-T1', a: '2027-T2' }] }],
@@ -254,16 +254,19 @@ describe('API Budget : étaler, réduire et fiche d\'arbitrage (F06, F07)', () =
     expect(r.json()).toMatchObject({ statutBudget: 'entrant_roadmap', priorite: 'p1' })
   })
 
-  it('acterReduction : 200, motif dans l’historique ; 400 hausse et motif ; 403 porteur', async () => {
+  it('acterAjustement : 200 à la baisse et à la hausse, motif facultatif ; 400 aucun changement ; 403 porteur ; 404 sur l’ancienne route', async () => {
     const h = await preparer()
-    const r = await h.post('acterReduction', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 400_000, motif: 'Périmètre réduit' }, 'decideur')
+    const r = await h.post('acterAjustement', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 400_000, motif: 'Périmètre réduit' }, 'decideur')
     expect(r.statusCode).toBe(200)
     expect(r.json().coutTotalAlloue).toBe(400_000)
-    expect((await h.post('acterReduction', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 500_000, motif: 'Hausse' })).json().erreur.detail).toBe('hausse_interdite')
-    expect((await h.post('acterReduction', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 300_000, motif: '' })).json().erreur).toMatchObject({ chemin: 'motif', detail: 'motif_requis' })
-    expect((await h.post('acterReduction', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 300_000, motif: 'Porteur' }, 'porteur')).statusCode).toBe(403)
     const g = (await h.get('/budget/exercices/EXE-2027/grille')).json()
-    expect(g.blocs[0].lignes[0]).toMatchObject({ coutTotalAlloue: 400_000, coutTotalDemande: 480_000, reduction: { montant: 80_000, pct: 17 } })
+    expect(g.blocs[0].lignes[0]).toMatchObject({ coutTotalAlloue: 400_000, coutTotalDemande: 480_000, ajustement: { montant: -80_000, pct: -17 } })
+    const hausse = await h.post('acterAjustement', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 600_000 })
+    expect(hausse.statusCode).toBe(200)
+    expect((await h.get('/budget/exercices/EXE-2027/grille')).json().blocs[0].lignes[0]).toMatchObject({ coutTotalAlloue: 600_000, ajustement: { montant: 120_000, pct: 25 } })
+    expect((await h.post('acterAjustement', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 600_000 })).json().erreur).toMatchObject({ chemin: 'coutTotal', detail: 'aucun_changement' })
+    expect((await h.post('acterAjustement', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 300_000, motif: 'Porteur' }, 'porteur')).statusCode).toBe(403)
+    expect((await h.post('acterReduction', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 300_000, motif: 'Ancienne route' })).statusCode).toBe(404)
   })
 
   it('aperçu : chaîne de requête convertie, refus rendu, 400 valeur invalide, tout rôle', async () => {
@@ -271,7 +274,8 @@ describe('API Budget : étaler, réduire et fiche d\'arbitrage (F06, F07)', () =
     const r = await h.get('/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&build=360000', 'lecteur')
     expect(r.statusCode).toBe(200)
     expect(r.json()).toMatchObject({ refus: null, avant: { report: 0 }, apres: { report: 120_000, dureeEffective: 6 } })
-    expect((await h.get('/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&coutTotal=900000')).json().refus).toBe('hausse_interdite')
+    expect((await h.get('/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&coutTotal=480000')).json().refus).toBe('aucun_changement')
+    expect((await h.get('/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&coutTotal=900000')).json()).toMatchObject({ refus: null, apres: { coutTotalAlloue: 900_000 } })
     expect((await h.get('/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&coutTotal=300000&duree=6')).json().apres.dureeReference).toBe(6)
     expect((await h.get('/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&build=null')).json().refus).toBeNull()
     for (const q of ['build=abc', 'coutTotal=', 'duree=99', 'demarrage=x']) expect((await h.get(`/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&${q}`)).statusCode, q).toBe(400)
@@ -283,7 +287,7 @@ describe('API Budget : étaler, réduire et fiche d\'arbitrage (F06, F07)', () =
     expect((await h.post('definirAnnotationArbitrage', { id: 'INI-001', annotation: 'À revoir' }, 'porteur')).statusCode).toBe(200)
     expect((await h.post('definirAnnotationArbitrage', { id: 'INI-001', annotation: 'Lecteur' }, 'lecteur')).statusCode).toBe(403)
     const arch = (await h.get('/budget/initiatives/INI-001/fiche-arbitrage?exercice=EXE-2027')).json()
-    expect(arch).toMatchObject({ initiative: 'INI-001', arbitrage: { annotation: 'À revoir' }, droits: { etalement: true, reduction: true, annotation: true } })
+    expect(arch).toMatchObject({ initiative: 'INI-001', arbitrage: { annotation: 'À revoir' }, droits: { etalement: true, ajustement: true, annotation: true } })
     expect(arch.budget.montants.plafondBuildExercice).toBe(480_000)
     const lecteur = (await h.get('/budget/initiatives/INI-001/fiche-arbitrage?exercice=EXE-2027', 'lecteur')).json()
     expect(Object.values(lecteur.droits).every((d) => d === false)).toBe(true)

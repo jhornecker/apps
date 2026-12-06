@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { CodeParametre } from './codes.ts'
 import { ExerciceId, IniId } from './id.ts'
-import { MontantEuros, MontantSigne, Pourcentage, StatutBudget, Tj } from './budget.ts'
+import { MontantEuros, MontantSigne, StatutBudget, Tj } from './budget.ts'
 import { tjDuPortefeuille } from './budget-exercice.ts'
 import { CapaciteTrimestreCampagne, estDatee, estRetenue, type LigneCampagne, type LigneEnveloppeCampagne, type SyntheseCampagne } from './budget-campagne.ts'
 import { indexDe, trimestreDe, Trimestre } from './consolidation.ts'
@@ -71,7 +71,8 @@ export const LigneGrille = z.strictObject({
   cumul: MontantSigne.nullable(),
   coutTotalDemande: MontantEuros,
   coutTotalAlloue: MontantEuros,
-  reduction: z.strictObject({ montant: MontantEuros, pct: Pourcentage }).nullable(),
+  /** RG-AJU-08 : écart `alloué − demandé`, **signé** (négatif : baisse), nul sans écart. */
+  ajustement: z.strictObject({ montant: MontantSigne, pct: z.number().int() }).nullable(),
   partAnterieure: MontantEuros,
   report: MontantEuros,
   dependancesNonTenues: z.array(IniId),
@@ -82,8 +83,8 @@ export const LigneGrille = z.strictObject({
   /** `prioriteSiRetenue` : la priorité serait modifiable une fois la ligne retenue (vrai aussi pour une retenue modifiable) ; `priorite` reste faux pour une non retenue. */
   modifiable: z.strictObject({
     priorite: z.boolean(), prioriteSiRetenue: z.boolean(), planification: z.boolean(), statut: z.boolean(),
-    /** F06 : saisie du build (étaler) et réduction du coût total. */
-    etalement: z.boolean(), reduction: z.boolean(),
+    /** F06 : saisie du build (étaler) et ajustement du coût total (L6). */
+    etalement: z.boolean(), ajustement: z.boolean(),
   }),
 })
 export type LigneGrille = z.infer<typeof LigneGrille>
@@ -426,6 +427,9 @@ export const alertesGrille = (lignes: readonly LigneCampagne[], plafond: Paramet
   }
 }
 
-/** Réduction affichée (« −200 K€ · −20 % ») : nulle sans réduction ; pourcentage entier du coût demandé. */
-export const reductionAffichee = (m: Pick<LigneCampagne['montants'], 'reduction' | 'coutTotalDemande'>): { readonly montant: number; readonly pct: number } | null =>
-  m.reduction > 0.5 && m.coutTotalDemande > 0 ? { montant: m.reduction, pct: Math.round((m.reduction / m.coutTotalDemande) * 100) } : null
+/** RG-AJU-08 : ajustement affiché (« −200 K€ · −20 % », « +200 K€ · +20 % »), **signé** ; nul si l'écart est de 0,5 € ou moins, ou sans coût demandé. `m.reduction` vaut `demandé − alloué`. */
+export const ajustementAffiche = (m: Pick<LigneCampagne['montants'], 'reduction' | 'coutTotalDemande'>): { readonly montant: number; readonly pct: number } | null => {
+  if (Math.abs(m.reduction) <= 0.5 || m.coutTotalDemande <= 0) return null
+  const ecart = -m.reduction
+  return { montant: Math.round(ecart), pct: Math.round((ecart / m.coutTotalDemande) * 100) }
+}

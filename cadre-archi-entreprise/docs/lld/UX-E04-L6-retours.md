@@ -1,6 +1,6 @@
 # LLD — UX-E04 · Lot L6 : retours du porteur après essai (R1, R3, R4, R5)
 
-**Epic** : `backlog/ux/E04-campagne-budgetaire/EPIC.md`, section « Retours du porteur après essai (6 décembre 2026) » · **Lot** : L6, branche `lot/UX-E04-L6` · **Hors lot** : R2 (ordre « Arbitrage » / « Construction », non tranché) · **LLD amendés** : F05 (grille, R1), F06 (RG-RED, R3), F07 (onglet Réduire, R3), F09 (vues Budget et Capacitaire, R4, R5) · **Maquette à valider** : `docs/maquettes/campagne-budgetaire/l6/` (`index.html` : grille par portefeuille dans les quatre thèmes, vue Budget, vue Capacitaire) · **Dépend de** : lots L1 à L5 fusionnés dans `epic/UX-E04-campagne-budgetaire`.
+**Epic** : `backlog/ux/E04-campagne-budgetaire/EPIC.md`, section « Retours du porteur après essai (6 décembre 2026) » · **Lot** : L6, branche `lot/UX-E04-L6` · **Hors lot** : R2 (ordre « Arbitrage » / « Construction », non tranché) · **LLD amendés** : F05 (grille, R1), F06 (RG-RED, R3), F07 (onglet Réduire, R3), F09 (vues Budget et Capacitaire, R4, R5) · **Maquette validée par le porteur le 6 décembre 2026** : `docs/maquettes/campagne-budgetaire/l6/` (`index.html` : grille par portefeuille dans les quatre thèmes, vue Budget, vue Capacitaire) · **Dépend de** : lots L1 à L5 fusionnés dans `epic/UX-E04-campagne-budgetaire`.
 
 Pas d'ADR (décision du porteur) : les décisions sont ici et dans l'EPIC. Aucune migration de fichier (§ R3.6).
 
@@ -308,11 +308,11 @@ Un seul agent à la fois sur `lot/UX-E04-L6`, un commit au vert par étape (`pnp
 | S8 — Front, grille (R1) | variables `--grille-entete-*` dans les quatre thèmes, `GrilleArbitrage`, `GrilleEntetePortefeuille`, `classesLigne` | § R1.4 |
 | S9 — Documentation et contrôle visuel | `front-nuxt.md` (onglet Ajuster, infobulle commune, `Accordeon`, variables), `stockage.md` (« réduction » → « ajustement », prorata), bandeaux de renvoi dans F06, F07, F09 ; EPIC (état) ; captures Playwright des trois écrans dans les quatre thèmes comparées à `docs/maquettes/campagne-budgetaire/l6/` | — |
 
-## À valider par le porteur
+## Validé par le porteur le 6 décembre 2026
 
-Appliqués avec la proposition par défaut ; à confirmer sur la maquette `l6/`.
+La maquette `l6/` et les quatre propositions par défaut ci-dessous sont **validées par le porteur le 6 décembre 2026** ; elles sont appliquées telles quelles.
 
-| # | Point | Proposition par défaut |
+| # | Point | Décision (validée le 6 décembre 2026) |
 | --- | --- | --- |
 | A-L6-1 | Dans le croquis validé, INI-004 (licences, 8 k€) est sous Finance **et** le run induit (30 k€) est au global : le run serait compté deux fois (845 + 258 + 8 + 30 = 1 141 ≠ 1 133). | **Run au global**, détaillé par initiative avec sa nature (« INI-004 Facturation électronique · licences 7 k€ ») ; Finance à 0 k€ en T4 2027. Un coût annexe saisi en sous-enveloppe reste dans le build de son initiative. Le tableau des enveloppes sous le graphique compte toujours le run nouveau dans son portefeuille (RG-BUD-20, c'est lui qui consomme l'enveloppe). |
 | A-L6-2 | Un rechiffrage du porteur à la baisse sous un coût alloué : faut-il garder l'alloué ? | Si l'alloué était réduit ou égal, il suit le nouveau demandé (comportement actuel, RG-AJU-09) ; une **hausse actée** est conservée. |

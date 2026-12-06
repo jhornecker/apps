@@ -73,7 +73,7 @@ Snapshot (= cliché) : enveloppes, montants, priorités d'un instant ; nommé ; 
 | L3 | F05, F08 (+ bouton « Ouvrir un exercice ») | La grille et le cadre commun qui la porte (barre de vue, bandeau, infobulles) ; 10 étapes séquentielles, après fusion de `lot/UX-E05-L3` (socle) |
 | L4 | F06, F07 | Les deux gestes d'arbitrage et la fiche commune qui les porte ; 9 étapes |
 | L5 | F09, F10 | Les trois vues Roadmap, le lissage et le passage d'exercice ; 14 étapes |
-| L6 | Retours du porteur R1, R3, R4, R5 (F05, F06, F07, F09) | Corrections après essai : contraste de la grille, ajustement du coût total au prorata, barres et infobulles par portefeuille, alertes en accordéon ; 9 étapes, LLD `docs/lld/UX-E04-L6-retours.md`, maquette `docs/maquettes/campagne-budgetaire/l6/` à valider |
+| L6 | Retours du porteur R1, R3, R4, R5 (F05, F06, F07, F09) | Corrections après essai : contraste de la grille, ajustement du coût total au prorata, barres et infobulles par portefeuille, alertes en accordéon ; 9 étapes, LLD `docs/lld/UX-E04-L6-retours.md`, maquette `docs/maquettes/campagne-budgetaire/l6/` validée le 6 décembre 2026 |
 
 Lotissement revu le 4 décembre 2026 (décision du porteur : enchaîner les features restantes lot par lot). Un seul agent à la fois par branche de lot ; les étapes de chaque lot sont dans le § 11 du premier LLD du lot (F05, F06, F09).
 
@@ -109,7 +109,7 @@ Lotissement revu le 4 décembre 2026 (décision du porteur : enchaîner les feat
 
 ## Retours du porteur après essai (6 décembre 2026)
 
-État : R1, R3, R4 et R5 **LLD rédigé, lot L6** (`docs/lld/UX-E04-L6-retours.md`, décisions L6-1 à L6-8, points « À valider » A-L6-1 à 4, maquette `docs/maquettes/campagne-budgetaire/l6/`) ; R2 **à trancher**, hors lot.
+État : R1, R3, R4 et R5 **LLD rédigé, lot L6** (`docs/lld/UX-E04-L6-retours.md`, décisions L6-1 à L6-8, points A-L6-1 à 4 et maquette `docs/maquettes/campagne-budgetaire/l6/` **validés par le porteur le 6 décembre 2026**) ; R2 **à trancher**, hors lot.
 
 Relevés sur la grille d'arbitrage (`/arbitrage`, exercice 2027, données des seeds), à reprendre avec les arbitrages :
 

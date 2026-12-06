@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   alertesDeLigne, alertesGrille, blocs, cibleDeLigne, cibleHorsCampagne, CriteresGrille, cumuler, dependancesCampagneNonTenues, entetePortefeuille, filtrer, flottaison, lignesDeLaGrille,
-  ordonner, rangPriorite, referenceDuBloc, reductionAffichee, syntheseCampagne, trierParColonne, type CibleDependanceCampagne, type LigneCampagne,
+  ordonner, rangPriorite, referenceDuBloc, ajustementAffiche, syntheseCampagne, trierParColonne, type CibleDependanceCampagne, type LigneCampagne,
 } from '../src/index.ts'
 import { exercice2027, initiatives2027, lignesCampagne, syntheseDe } from './fixtures/campagne-2027.ts'
 
@@ -389,9 +389,12 @@ describe('RG-ARB-12 : dépendances non tenues', () => {
   })
 })
 
-describe('réduction affichée', () => {
-  it('nulle sans réduction ; −200 K€ sur 1 000 K€ : −20 %', () => {
-    expect(reductionAffichee({ reduction: 0, coutTotalDemande: 1_000_000 })).toBeNull()
-    expect(reductionAffichee({ reduction: 200_000, coutTotalDemande: 1_000_000 })).toEqual({ montant: 200_000, pct: 20 })
+describe('ajustement affiché (RG-AJU-08)', () => {
+  it('nul sans écart ou sans demandé ; −200 K€ : −20 % ; +200 K€ : +20 %, signés', () => {
+    expect(ajustementAffiche({ reduction: 0, coutTotalDemande: 1_000_000 })).toBeNull()
+    expect(ajustementAffiche({ reduction: 0.4, coutTotalDemande: 1_000_000 })).toBeNull()
+    expect(ajustementAffiche({ reduction: 200_000, coutTotalDemande: 0 })).toBeNull()
+    expect(ajustementAffiche({ reduction: 200_000, coutTotalDemande: 1_000_000 })).toEqual({ montant: -200_000, pct: -20 })
+    expect(ajustementAffiche({ reduction: -200_000, coutTotalDemande: 1_000_000 })).toEqual({ montant: 200_000, pct: 20 })
   })
 })

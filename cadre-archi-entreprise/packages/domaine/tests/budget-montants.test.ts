@@ -53,12 +53,12 @@ describe('sous-enveloppes et coût total (V2-1 : l’accompagnement s’ajoute)'
     expect(c).toMatchObject({ capex: 15_000, opex: 100_000, accompagnement: 15_000 })
   })
 
-  it('alloué borné au demandé, avec alerte', () => {
+  it('alloué non plafonné au demandé (RG-AJU-10) : hausse actée, réduction signée, plus d’alerte', () => {
     const i = ini({ sousEnveloppes: [se(100_000)], coutTotalAlloue: 150_000 })
-    expect(coutTotalAlloue(i, 15)).toBe(100_000)
+    expect(coutTotalAlloue(i, 15)).toBe(150_000)
     const m = montantsInitiative({ ...i, demarrage: '2027-T1' }, CTX)
-    expect(m.reduction).toBe(0)
-    expect(m.alertes).toContainEqual({ code: 'alloue_superieur_au_demande', alloue: 150_000, demande: 100_000 })
+    expect(m.reduction).toBe(-50_000)
+    expect(m.alertes).toEqual([])
   })
 
   it('prorata : 480/160, alloué 332 000 (k = 0,5) → 240 000 / 80 000, accompagnement 12 000', () => {

@@ -1,5 +1,5 @@
 import {
-  apresChangementDeDemarrage, apresChangementDeDuree, AnnotationArbitrage, contexteMontants, CodeParametre, DureeTrimestres, err, etalementFige, ExerciceId, IniId, ok, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, statutBudgetCoherent, Trimestre, trimestresDeLExercice, trimestresDepuis,
+  apresChangementDeDemarrage, apresChangementDeDuree, AnnotationArbitrage, contexteMontants, CodeParametre, coutTotalDemande, DureeTrimestres, err, etalementFige, ExerciceId, IniId, ok, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, statutBudgetCoherent, Trimestre, trimestresDeLExercice, trimestresDepuis,
   type Exercice as ExerciceObjet, type Initiative, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -126,6 +126,21 @@ export const exercicesPortantInitiative = async (deps: DepsEcriture, avant: Init
 export const invalide = (erreur: z.ZodError): ErreurCommande => validation(erreur.issues[0]?.path.join('.') ?? '', 'valeur_invalide')
 export const SIENNES: Garde = { porteurSeulementSurLesSiennes: true }
 
+/**
+ * RG-AJU-09 : un rechiffrage à la baisse sous un coût alloué qui était réduit ou égal au demandé remet le coût alloué au demandé (`null`, comme l'ancien `min`) ;
+ * une hausse actée (alloué au-dessus du demandé avant l'écriture) est conservée. Le taux d'accompagnement est celui de l'exercice désigné, à défaut le plus récent.
+ */
+const alloueApresRechiffrage = async (deps: DepsEcriture, i: Initiative, sousEnveloppes: SousEnveloppe[], exercice: ExerciceId | undefined): Promise<number | null> => {
+  if (i.coutTotalAlloue === null) return null
+  const lue = exercice === undefined ? undefined : await lireExerciceIndex(deps, exercice)
+  const lu = lue === undefined ? [...(await tousVisibles(deps, 'exercice'))].sort((a, b) => b.annee - a.annee)[0] : lue.ok ? lue.valeur : undefined
+  if (lu === undefined) return i.coutTotalAlloue
+  const taux = lu.accompagnementExternePct
+  const avant = coutTotalDemande(i, taux)
+  const apres = coutTotalDemande({ sousEnveloppes }, taux)
+  return i.coutTotalAlloue <= avant && apres < i.coutTotalAlloue ? null : i.coutTotalAlloue
+}
+
 /** Remplace les sous-enveloppes (0 à 20) ; `[]` efface le chiffrage. Une seule ligne sans libellé = « sans découpage ». */
 export const definirSousEnveloppes =
   (deps: DepsEcriture) =>
@@ -134,7 +149,8 @@ export const definirSousEnveloppes =
     return modifierInitiative(deps, 'definirSousEnveloppes', entree.id, lu.success ? lu.data.empreinte : undefined, SIENNES, async (i) => {
       if (!lu.success) return err(invalide(lu.error))
       const ouvert = await exerciceModifiable(deps, lu.data.exercice)
-      return ouvert.ok ? ok({ ...i, sousEnveloppes: lu.data.sousEnveloppes }) : ouvert
+      if (!ouvert.ok) return ouvert
+      return ok({ ...i, sousEnveloppes: lu.data.sousEnveloppes, coutTotalAlloue: await alloueApresRechiffrage(deps, i, lu.data.sousEnveloppes, lu.data.exercice) })
     })
   }
 

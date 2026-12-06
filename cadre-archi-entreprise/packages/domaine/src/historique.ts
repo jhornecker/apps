@@ -13,10 +13,10 @@ import type { Objet } from './objets/index.ts'
 export const ActionModification = z.string().regex(/^[a-z][A-Za-z]{2,60}$/)
 export type ActionModification = z.infer<typeof ActionModification>
 
-/** Use cases de l'extension Budget qui posent une note d'écriture : sans l'extension, la note qui les nomme n'existe pas. Chacun a son libellé dans `locales/fr` (un test l'exige). */
+/** Use cases de l'extension Budget qui posent une note d'écriture (`acterReduction` reste pour lire les notes écrites avant L6, L6-1) : sans l'extension, la note qui les nomme n'existe pas. Chacun a son libellé dans `locales/fr` (un test l'exige). */
 export const ACTIONS_BUDGET: readonly string[] = [
   'restaurerSnapshot', 'prendreSnapshot', 'acterSnapshot', 'definirSousEnveloppes', 'definirRunInitiative', 'definirDemarrage', 'definirStatutBudget', 'definirTransversesInitiative',
-  'arbitrerInitiatives', 'retenirInitiative', 'definirEtalement', 'acterReduction', 'definirAnnotationArbitrage',
+  'arbitrerInitiatives', 'retenirInitiative', 'definirEtalement', 'acterReduction', 'acterAjustement', 'definirAnnotationArbitrage',
   'appliquerLissageCampagne', 'ouvrirExerciceSuivant',
 ]
 

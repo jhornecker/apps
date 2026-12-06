@@ -33,7 +33,8 @@ export const BlocRoadmap = z.strictObject({
   reliquat: z.boolean(),
   datee: z.boolean(),
   etalee: z.boolean(),
-  reduite: z.boolean(),
+  /** `|alloué − demandé| > 0,5` : à la hausse comme à la baisse (L6). */
+  ajustee: z.boolean(),
   debut: Trimestre,
   fin: Trimestre,
   colonne: z.number().int().min(0).max(TRIMESTRES_HORIZON - 1),
@@ -209,7 +210,7 @@ export const blocRoadmap = (l: LigneHorizon, horizon: readonly Trimestre[], extr
   if (f < h0 || d > h1) return null
   return {
     initiative: l.initiative, titre: l.titre, portefeuille: l.portefeuille, priorite: l.priorite, reliquat: m.reliquatEngage, datee: estDatee(m) || m.reliquatEngage,
-    etalee: m.etalee, reduite: m.reduction > 0.5, debut: m.debutEffectif, fin: m.finEffective, colonne: Math.max(0, d - h0), etendue: Math.min(f, h1) - Math.max(d, h0) + 1,
+    etalee: m.etalee, ajustee: Math.abs(m.reduction) > 0.5, debut: m.debutEffectif, fin: m.finEffective, colonne: Math.max(0, d - h0), etendue: Math.min(f, h1) - Math.max(d, h0) + 1,
     coupeAvant: d < h0, coupeApres: f > h1, buildExercice: r(m.buildExercice), totalExercice: r(m.totalExercice), coutTotalAlloue: r(m.coutTotalAlloue), coutTotalDemande: r(m.coutTotalDemande),
     report: r(m.report), chargeInterneJhExercice: r2(somme(l.horizon.slice(0, 4).map((q) => q.chargeInterneJh))), dependancesNonTenues: [...extras.dependancesNonTenues],
     annotation: extras.annotation, empreinte: extras.empreinte, deplacable: extras.deplacable,

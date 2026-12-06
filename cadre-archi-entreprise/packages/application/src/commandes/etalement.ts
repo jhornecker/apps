@@ -25,7 +25,7 @@ export const contexteDuGeste = async (deps: DepsEcriture, i: Initiative, exercic
 export const appliquerEtalement = async (deps: DepsEcriture, i: Initiative, exercice: ExerciceId, build: number | null): Promise<Result<Initiative, ErreurCommande>> => {
   const ctx = await contexteDuGeste(deps, i, exercice)
   if (!ctx.ok) return ctx
-  // RG-PAS-06 : un étalement posé sur un exercice antérieur est figé (il façonne ce qui a été financé) ; seule la réduction le laisse en place.
+  // RG-PAS-06 : un étalement posé sur un exercice antérieur est figé (il façonne ce qui a été financé) ; seul l'ajustement le laisse en place.
   if (etalementFige(i.etalement, exercice)) return err(validation('build', 'etalement_anterieur'))
   if (build !== null) {
     const refus = controlerEtalement(i, ctx.valeur, build)
