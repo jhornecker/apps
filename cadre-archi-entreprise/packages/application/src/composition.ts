@@ -46,8 +46,10 @@ import { lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire } from '
 import { appliquerLissageCampagne, proposerLissageCampagne } from './commandes/lissage-campagne.ts'
 import { previsualiserPassageExercice } from './requetes/passage-exercice.ts'
 import { ouvrirExerciceSuivant } from './commandes/passage-exercice.ts'
-import { acterSnapshot, prendreSnapshot, restaurerSnapshot } from './commandes/snapshots.ts'
-import { comparerSnapshot, listerArbitragesBudgetaires, listerSnapshots, preparerRestauration, previsualiserActe } from './requetes/snapshots.ts'
+import { acterSnapshot, prendreSnapshot } from './commandes/snapshots.ts'
+import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from './commandes/campagnes.ts'
+import { listerCampagnes, listerRepriseEngagees } from './requetes/campagnes.ts'
+import { comparerSnapshot, listerArbitragesBudgetaires, listerSnapshots, previsualiserActe } from './requetes/snapshots.ts'
 import { lireMontantsInitiative, listerMontantsExercice } from './requetes/budget-initiative.ts'
 import { lireLissage } from './requetes/lissage.ts'
 import { lireTransverse } from './requetes/transverse.ts'
@@ -224,13 +226,21 @@ const composerBase = (deps: DepsApplication) => {
     ouvrirExerciceSuivant: ouvrirExerciceSuivant(deps),
     // Snapshots de la campagne (UX-E04-F04)
     prendreSnapshot: prendreSnapshot(deps),
-    restaurerSnapshot: restaurerSnapshot(deps),
     acterSnapshot: acterSnapshot(deps),
     listerSnapshots: listerSnapshots(deps),
     comparerSnapshot: comparerSnapshot(deps),
-    preparerRestauration: preparerRestauration(deps),
     previsualiserActe: previsualiserActe(deps),
     listerArbitragesBudgetaires: listerArbitragesBudgetaires(deps),
+    // Campagnes de l'exercice (UX-E04-F11) et retenue par campagne (UX-E04-F12)
+    listerCampagnes: listerCampagnes(deps),
+    listerRepriseEngagees: listerRepriseEngagees(deps),
+    ouvrirCampagne: ouvrirCampagne(deps),
+    ajouterPortefeuilleACampagne: ajouterPortefeuilleACampagne(deps),
+    annulerOuvertureCampagne: annulerOuvertureCampagne(deps),
+    rouvrirCampagne: rouvrirCampagne(deps),
+    retenirDansCampagne: retenirDansCampagne(deps),
+    retirerDeCampagne: retirerDeCampagne(deps),
+    reprendreEngagees: reprendreEngagees(deps),
     lireLissage: lireLissage(deps),
     lireTransverse: lireTransverse(deps),
     lireCapacitaireSquads: lireCapacitaireSquads(deps),

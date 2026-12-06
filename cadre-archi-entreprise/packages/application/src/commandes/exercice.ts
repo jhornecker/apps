@@ -1,5 +1,5 @@
 import {
-  AnneeExercice, CodeParametre, photographierBudget, DebutExercice, err, Etp, ExerciceId, idExercice, MontantEuros, ok, Pourcentage, Tj, FONCTIONS_TRANSVERSES_PAR_DEFAUT,
+  AnneeExercice, Cadence, CodeParametre, photographierBudget, DebutExercice, err, Etp, ExerciceId, idExercice, MontantEuros, ok, Pourcentage, Tj, FONCTIONS_TRANSVERSES_PAR_DEFAUT,
   type Exercice, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -51,6 +51,8 @@ const EntreePortefeuille = z.strictObject({
   enveloppe: MontantEuros.nullable().optional(),
   tj: Tj.nullable().optional(),
   capaciteEtp: Etp.nullable().optional(),
+  /** UX-E04-F11 : repère facultatif, `null` l'efface. */
+  cadence: Cadence.nullable().optional(),
 })
 export type EntreeParametresPortefeuilleExercice = Omit<z.input<typeof EntreePortefeuille>, 'id'> & { id: ExerciceId }
 
@@ -151,7 +153,7 @@ export const definirParametresExercice =
     })
   }
 
-/** Ligne d'un portefeuille (enveloppe, TJ, capacité en ETP) : créée si absente, le code doit exister dans le paramétrage des portefeuilles. */
+/** Ligne d'un portefeuille (enveloppe, TJ, capacité en ETP, cadence) : créée si absente, le code doit exister dans le paramétrage des portefeuilles. */
 export const definirParametresPortefeuilleExercice =
   (deps: DepsExercice) =>
   async (entree: EntreeParametresPortefeuilleExercice): Promise<Result<Exercice, ErreurCommande>> => {
@@ -165,7 +167,7 @@ export const definirParametresPortefeuilleExercice =
         if (!etat.parametrage.portefeuilles.some((p) => p.code === portefeuille)) return err(validation('portefeuille', 'portefeuille_inconnu'))
       }
       const existante = e.portefeuilles.find((p) => p.portefeuille === portefeuille)
-      const ligne = { portefeuille, enveloppe: null, tj: null, capaciteEtp: null, ...existante, ...champs }
+      const ligne = { portefeuille, enveloppe: null, tj: null, capaciteEtp: null, cadence: null, ...existante, ...champs }
       return ok({ ...e, portefeuilles: existante === undefined ? [...e.portefeuilles, ligne] : e.portefeuilles.map((p) => (p.portefeuille === portefeuille ? ligne : p)) })
     })
   }

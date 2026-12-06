@@ -213,7 +213,10 @@ export const definirStatutBudget =
     const ecrit = await modifierInitiative(deps, 'definirStatutBudget', entree.id, lu.success ? lu.data.empreinte : undefined, { porteurSeulementSurLesSiennes: false }, async (i) => {
       if (!lu.success) return err(invalide(lu.error))
       const ouvert = await exerciceModifiable(deps, undefined)
-      return ouvert.ok ? ok({ ...i, statutBudget: lu.data.statut }) : ouvert
+      if (!ouvert.ok) return ouvert
+      // RG-RET-03 (UX-E04-F12) : « ne plus projeter » (non retenue, ou sortie de la campagne) est refusé tant qu'elle est retenue dans une campagne.
+      if (i.campagneRetenue !== null && (lu.data.statut === null || lu.data.statut === 'non_retenue')) return err({ code: 'retenue_dans_une_campagne', initiative: i.id, campagne: i.campagneRetenue })
+      return ok({ ...i, statutBudget: lu.data.statut })
     })
     if (!ecrit.ok) return ecrit
     const i = ecrit.valeur
