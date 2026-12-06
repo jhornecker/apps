@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { CodeParametre } from './codes.ts'
-import { ExerciceId, IniId } from './id.ts'
-import { Etp, MontantEuros, MontantSigne, NatureRun, Pourcentage, type RunInitiative } from './budget.ts'
+import { CampagneId, ExerciceId, IniId } from './id.ts'
+import { Etp, MontantEuros, MontantSigne, NatureCampagne, NatureRun, Pourcentage, type RunInitiative } from './budget.ts'
 import { arrondi2 } from './capacite.ts'
 import { capacitePortefeuille, capaciteTotale, tjDuPortefeuille } from './budget-exercice.ts'
 import { AgregatsCapexOpex, TRIMESTRES_HORIZON, trimestresHorizon, type ContexteMontants, type InitiativeMontants, type TrimestreHorizon } from './budget-montants.ts'
@@ -50,16 +50,33 @@ export const BlocRoadmap = z.strictObject({
   annotation: z.string().nullable(),
   empreinte: z.string(),
   deplacable: z.boolean(),
+  /** UX-E04-F18 (V18-4) : retenue dans une campagne de l'exercice (bloc plein) ; sinon projetée (contour). `datee` faux : à placer (pointillé). */
+  retenue: z.boolean(),
 })
 export type BlocRoadmap = z.infer<typeof BlocRoadmap>
 
-export const BandeRoadmap = z.strictObject({ portefeuille: CodeParametre.nullable(), aPlacer: z.number().int(), sansDate: z.number().int(), blocs: z.array(BlocRoadmap) })
+/** UX-E04-F18 (V18-4) : en-tête de pilotage d'une bande de portefeuille (euros arrondis) ; nul pour « sans portefeuille » et sans campagne. */
+export const EnteteBande = z.strictObject({
+  initiatives: z.number().int(),
+  enveloppe: MontantEuros.nullable(),
+  engage: MontantSigne,
+  projete: MontantSigne,
+  atterrissage: MontantSigne,
+  ecart: MontantSigne.nullable(),
+})
+export type EnteteBande = z.infer<typeof EnteteBande>
+export const BandeRoadmap = z.strictObject({ portefeuille: CodeParametre.nullable(), aPlacer: z.number().int(), sansDate: z.number().int(), entete: EnteteBande.nullable(), blocs: z.array(BlocRoadmap) })
 export type BandeRoadmap = z.infer<typeof BandeRoadmap>
+
+/** UX-E04-F18 (V18-2) : la campagne choisie (trimestres mis en évidence, portefeuilles d'une période ; vide pour l'annuelle). */
+export const CampagneRoadmap = z.strictObject({ campagne: CampagneId, nature: NatureCampagne, trimestres: z.array(Trimestre), portefeuilles: z.array(CodeParametre) })
+export type CampagneRoadmap = z.infer<typeof CampagneRoadmap>
 
 export const RoadmapCampagne = z.strictObject({
   exercice: ExerciceId,
   trimestres: z.array(Trimestre).length(TRIMESTRES_HORIZON),
   bandes: z.array(BandeRoadmap),
+  campagne: CampagneRoadmap.nullable(),
 })
 export type RoadmapCampagne = z.infer<typeof RoadmapCampagne>
 
@@ -100,6 +117,24 @@ export const LigneTableauBudget = z.strictObject({
 })
 export type LigneTableauBudget = z.infer<typeof LigneTableauBudget>
 
+/** UX-E04-F18 (V18-6) : une case portefeuille × trimestre : consommation des retenues, base du trimestre, dépassement. */
+export const CaseTableauTrimestres = z.strictObject({ montant: MontantSigne, reference: MontantSigne.nullable(), depasse: z.boolean() })
+export const LigneTableauTrimestres = z.strictObject({
+  /** Nul : la ligne de total. */
+  portefeuille: CodeParametre.nullable(),
+  enveloppe: MontantEuros.nullable(),
+  trimestres: z.array(CaseTableauTrimestres).length(4),
+  total: MontantSigne,
+})
+export type LigneTableauTrimestres = z.infer<typeof LigneTableauTrimestres>
+export const TableauTrimestres = z.strictObject({ portefeuilles: z.array(LigneTableauTrimestres), total: LigneTableauTrimestres })
+export type TableauTrimestres = z.infer<typeof TableauTrimestres>
+/** UX-E04-F18 (V18-7, Q4) : la ligne sous le graphe ; `pic` nul sans trimestre. */
+export const LectureBudget = z.strictObject({ pic: z.strictObject({ trimestre: Trimestre, montant: MontantSigne }).nullable(), moyenne: MontantSigne, engageSuivant: MontantSigne })
+export type LectureBudget = z.infer<typeof LectureBudget>
+export const LectureCapacite = z.strictObject({ pic: z.strictObject({ trimestre: Trimestre, besoin: Etp }).nullable(), moyenne: Etp, engageSuivant: Etp })
+export type LectureCapacite = z.infer<typeof LectureCapacite>
+
 export const RoadmapBudget = z.strictObject({
   exercice: ExerciceId,
   trimestres: z.array(TrimestreBudget).length(TRIMESTRES_HORIZON),
@@ -111,6 +146,9 @@ export const RoadmapBudget = z.strictObject({
   tableau: z.array(LigneTableauBudget),
   suivant: z.strictObject({ engages: z.array(EngageSuivant), runBasculant: z.array(RunBasculant) }),
   capexOpex: AgregatsCapexOpex,
+  campagne: CampagneRoadmap.nullable(),
+  tableauTrimestres: TableauTrimestres,
+  lecture: LectureBudget,
 })
 export type RoadmapBudget = z.infer<typeof RoadmapBudget>
 
@@ -171,6 +209,8 @@ export const RoadmapCapacitaire = z.strictObject({
   plafondMonteePct: Pourcentage,
   /** Rôle et exercice ouvert, annoncés par le serveur. */
   droits: z.strictObject({ lisser: z.boolean() }),
+  campagne: CampagneRoadmap.nullable(),
+  lecture: LectureCapacite,
 })
 export type RoadmapCapacitaire = z.infer<typeof RoadmapCapacitaire>
 
@@ -181,6 +221,8 @@ export type LigneHorizon = LigneCampagne & {
   readonly source: InitiativeMontants
   readonly ctx: ContexteMontants
   readonly horizon: readonly TrimestreHorizon[]
+  /** UX-E04-F18 (V18-3) : projetée non retenue, posée par `perimetreRoadmap` ; absent = faux. */
+  readonly projetee?: boolean | undefined
 }
 
 /** Assemble une ligne de campagne et les huit trimestres de l'initiative. */
@@ -202,7 +244,7 @@ export const retenues = (lignes: readonly LigneHorizon[]): LigneHorizon[] => {
 
 // --- Frise ---
 
-export type ExtrasBloc = { readonly empreinte: string; readonly annotation: string | null; readonly deplacable: boolean; readonly dependancesNonTenues: readonly IniId[] }
+export type ExtrasBloc = { readonly empreinte: string; readonly annotation: string | null; readonly deplacable: boolean; readonly dependancesNonTenues: readonly IniId[]; readonly retenue?: boolean | undefined }
 
 /**
  * RG-ROA-02 : position d'une initiative dans l'horizon. `debut` / `fin` = début effectif et fin effective (durée allongée par un étalement) ;
@@ -223,7 +265,7 @@ export const blocRoadmap = (l: LigneHorizon, horizon: readonly Trimestre[], extr
     etalee: m.etalee, ajustee: Math.abs(m.reduction) > 0.5, debut: m.debutEffectif, fin: m.finEffective, colonne: Math.max(0, d - h0), etendue: Math.min(f, h1) - Math.max(d, h0) + 1,
     coupeAvant: d < h0, coupeApres: f > h1, buildExercice: r(m.buildExercice), totalExercice: r(m.totalExercice), coutTotalAlloue: r(m.coutTotalAlloue), coutTotalDemande: r(m.coutTotalDemande),
     report: r(m.report), chargeInterneJhExercice: r2(somme(l.horizon.slice(0, 4).map((q) => q.chargeInterneJh))), dependancesNonTenues: [...extras.dependancesNonTenues],
-    annotation: extras.annotation, empreinte: extras.empreinte, deplacable: extras.deplacable,
+    annotation: extras.annotation, empreinte: extras.empreinte, deplacable: extras.deplacable, retenue: extras.retenue === true,
   }
 }
 
@@ -233,6 +275,7 @@ export const blocRoadmap = (l: LigneHorizon, horizon: readonly Trimestre[], extr
  */
 export const bandesRoadmap = (
   lignes: readonly LigneHorizon[], codes: readonly string[], horizon: readonly Trimestre[], extras: (l: LigneHorizon) => ExtrasBloc, portefeuille: string | null = null,
+  ordre?: (a: BlocRoadmap, b: BlocRoadmap) => number,
 ): BandeRoadmap[] => {
   const toutes = retenues(lignes)
   const bandes: (string | null)[] = [...codes]
@@ -248,7 +291,7 @@ export const bandesRoadmap = (
           const b = blocRoadmap(l, horizon, extras(l))
           return b === null ? [] : [b]
         })
-      return { portefeuille: code, aPlacer: nonDatees.length, sansDate: nonDatees.filter((l) => l.montants.debutEffectif === null).length, blocs }
+      return { portefeuille: code, aPlacer: nonDatees.length, sansDate: nonDatees.filter((l) => l.montants.debutEffectif === null).length, entete: null, blocs: ordre === undefined ? blocs : blocs.toSorted(ordre) }
     })
 }
 
@@ -258,14 +301,14 @@ export const bandesRoadmap = (
  * RG-ROA-05 (modifiée par L6) : par trimestre, `runInduit` = Σ run de toutes les retenues, `total` = Σ build + run (à l'euro, pour les indicateurs) ; `segments` et `infobulle`
  * viennent de `budget-roadmap-infobulle.ts` (groupes par portefeuille, run au global, arrondis au millier au plus fort reste). `repere` : budget des projets ÷ 4.
  */
-export const budgetParTrimestre = (lignes: readonly LigneHorizon[], codes: readonly string[], trimestres: readonly Trimestre[], repere: number | null = null): TrimestreBudget[] => {
+export const budgetParTrimestre = (lignes: readonly LigneHorizon[], codes: readonly string[], trimestres: readonly Trimestre[], repere: number | null = null, avecProjetees = false): TrimestreBudget[] => {
   const toutes = retenues(lignes)
   return Array.from({ length: TRIMESTRES_HORIZON }, (_, k): TrimestreBudget => {
     const buildDe = (l: LigneHorizon): number => l.horizon[k]?.build ?? 0
     const runDe = (l: LigneHorizon): number => l.horizon[k]?.run ?? 0
     return {
       trimestre: trimestres[k] ?? '0000-T1', dansExercice: k < 4, runInduit: r(somme(toutes.map(runDe))), total: r(somme(toutes.map((l) => buildDe(l) + runDe(l)))),
-      segments: segmentsBudget(toutes, codes, k), infobulle: infobulleBudget(toutes, codes, k, repere),
+      segments: segmentsBudget(toutes, codes, k, avecProjetees), infobulle: infobulleBudget(toutes, codes, k, repere, avecProjetees),
     }
   })
 }

@@ -134,9 +134,12 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   }), SortieArbitrage, (c, e) => c.arbitrerInitiatives(e), { bodyLimit: 64 * 1024 })
 
   // Roadmap pendant la campagne (F09) : trois lectures, une par vue ; lissage proposé par le code, appliqué par l'architecte.
-  lecture(serveur, deps, '/budget/exercices/:id/roadmap', z.object({ id: ExerciceId, portefeuille: optionnel(CodeParametre) }), SortieRoadmapCampagne, (c, e) => c.lireRoadmapCampagne({ exercice: e.id, portefeuille: e.portefeuille }))
-  lecture(serveur, deps, '/budget/exercices/:id/roadmap-budget', z.object({ id: ExerciceId }), SortieRoadmapBudget, (c, e) => c.lireRoadmapBudget({ exercice: e.id }))
-  lecture(serveur, deps, '/budget/exercices/:id/roadmap-capacitaire', z.object({ id: ExerciceId, portefeuille: optionnel(CodeParametre) }), SortieRoadmapCapacitaire, (c, e) => c.lireRoadmapCapacitaire({ exercice: e.id, portefeuille: e.portefeuille }))
+  // UX-E04-F18 (V18-1) : `?campagne=` choisit la campagne (périmètre, trimestres mis en évidence, en-têtes de portefeuille).
+  lecture(serveur, deps, '/budget/exercices/:id/roadmap', z.object({ id: ExerciceId, portefeuille: optionnel(CodeParametre), campagne: optionnel(CampagneId) }), SortieRoadmapCampagne,
+    (c, e) => c.lireRoadmapCampagne({ exercice: e.id, portefeuille: e.portefeuille, campagne: e.campagne }))
+  lecture(serveur, deps, '/budget/exercices/:id/roadmap-budget', z.object({ id: ExerciceId, campagne: optionnel(CampagneId) }), SortieRoadmapBudget, (c, e) => c.lireRoadmapBudget({ exercice: e.id, campagne: e.campagne }))
+  lecture(serveur, deps, '/budget/exercices/:id/roadmap-capacitaire', z.object({ id: ExerciceId, portefeuille: optionnel(CodeParametre), campagne: optionnel(CampagneId) }), SortieRoadmapCapacitaire,
+    (c, e) => c.lireRoadmapCapacitaire({ exercice: e.id, portefeuille: e.portefeuille, campagne: e.campagne }))
   commande(serveur, deps, 'proposerLissageCampagne', strict({ exercice: ExerciceId, portefeuille: optionnel(CodeParametre) }), SortieProposerLissage, (c, e) => c.proposerLissageCampagne(e), { bodyLimit: 4096, config: limiteStricte(10, 60_000) })
   commande(serveur, deps, 'appliquerLissageCampagne', strict({
     exercice: ExerciceId, decalages: z.array(strict({ ...Decalage.shape, empreinte: z.string().min(1).max(64) })).min(1).max(50),

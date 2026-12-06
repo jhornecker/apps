@@ -203,11 +203,23 @@ export const SortieApercuResteAFaire = ApercuResteAFaire satisfies z.ZodType<Ape
 export const SortieCloture = z.strictObject({ campagne: CampagneId, dejaCloturee: z.boolean(), cloture: ClotureCampagne.nullable(), exercice: Exercice }) satisfies z.ZodType<ResultatCloture>
 export const SortieApercuCloture = z.strictObject({
   synthese: SyntheseDeCampagne, bilan: BilanCampagne, fige: z.boolean(), cloture: ClotureCampagne.nullable(),
-  aRevoir: z.array(z.strictObject({ initiative: IniId, titre: z.string() })), etApres: EtApres.nullable(),
+  aRevoir: z.array(z.strictObject({
+    initiative: IniId, titre: z.string(), empreinte: z.string(), modifiable: z.boolean(), partPasse: z.number().nullable(), apercu: ApercuResteAFaire.nullable(),
+  })),
+  etApres: EtApres.nullable(),
   annuelle: z.strictObject({
     enCours: z.array(CampagneId),
     periodes: z.array(z.strictObject({ campagne: CampagneId, etat: EtatCampagne, projection: z.number().nullable(), atterrissage: z.number().nullable() })),
+    definitif: z.boolean(),
+    jamaisOuvertes: z.array(PeriodeCampagne),
+    bilan: z.strictObject({
+      portefeuilles: z.array(z.strictObject({ portefeuille: CodeParametre.nullable(), enveloppe: z.number().nullable(), retenu: z.number(), atterrissage: z.number(), ecart: z.number().nullable() })),
+      reserve: z.strictObject({ enveloppe: z.number(), atterrissage: z.number().nullable(), ecart: z.number().nullable() }).nullable(),
+      total: z.strictObject({ disponible: z.number().nullable(), retenu: z.number(), atterrissage: z.number().nullable(), ecart: z.number().nullable() }),
+    }),
   }).nullable(),
   atterrissage: AtterrissageExercice,
+  empreinte: z.string(),
+  droits: z.strictObject({ cloturer: z.boolean(), creerSeance: z.boolean() }),
 }) satisfies z.ZodType<ApercuCloture>
 export const SortieApercuOuvertureCampagne = ApercuOuvertureCampagne

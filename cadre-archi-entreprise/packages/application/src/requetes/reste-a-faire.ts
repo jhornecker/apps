@@ -48,7 +48,7 @@ export const contexteResteAFaire = (exercice: Exercice, i: Initiative, campagne:
   return ok({ ctx, arrete: arreteDeCampagne(exercice, periode) })
 }
 
-const arrondir = (a: ApercuResteAFaire): ApercuResteAFaire => {
+export const arrondirApercuResteAFaire = (a: ApercuResteAFaire): ApercuResteAFaire => {
   const e = (x: ApercuResteAFaire['avant']): ApercuResteAFaire['avant'] => ({ ...x, coutTotal: Math.round(x.coutTotal), partAnterieure: Math.round(x.partAnterieure), buildExercice: Math.round(x.buildExercice), report: Math.round(x.report) })
   return {
     ...a, passe: Math.round(a.passe), dontAnterieur: Math.round(a.dontAnterieur), coutTotal: Math.round(a.coutTotal), resteAuBudget: Math.round(a.resteAuBudget),
@@ -78,5 +78,5 @@ export const previsualiserResteAFaire =
       ...(lu.data.dureeRestante === undefined ? {} : { dureeRestante: lu.data.dureeRestante }),
       ...(lu.data.featuresLivreesPct === undefined ? {} : { featuresLivreesPct: lu.data.featuresLivreesPct }),
     }
-    return ok(arrondir(apercuResteAFaire(initiative, c.valeur.ctx, c.valeur.arrete, saisie)))
+    return ok(arrondirApercuResteAFaire(apercuResteAFaire(initiative, c.valeur.ctx, c.valeur.arrete, saisie)))
   }
