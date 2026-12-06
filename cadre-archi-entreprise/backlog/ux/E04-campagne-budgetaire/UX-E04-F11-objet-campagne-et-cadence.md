@@ -4,7 +4,8 @@
 **Périmètre** : extension Budget ; domaine, application, API, fichiers (aucun écran : F16)  
 **Sources** : prérequis C1, C2 ; RV1, RV3, RV7, RV22, RV25 ; maquette figée `docs/maquettes/campagne-budgetaire/parcours/` (`donnees.js` : `CAMPAGNES`, `PORTEFEUILLES`, `etatCampagne` ; `budget.html` : dialogue « Ouvrir une campagne »)  
 **Dépend de** : F01 (exercice), F10 (passage d'exercice)  
-**LLD** : exigé, `docs/lld/UX-E04-F11.md` (schéma de l'exercice, ID, commande)
+**LLD** : exigé, `docs/lld/UX-E04-F11.md` (schéma de l'exercice, ID, commande)  
+**État** : réalisée, lot L7, en attente d'audit (décisions et écarts : `docs/lld/UX-E04-F11.md`)  
 
 ## Contexte
 
