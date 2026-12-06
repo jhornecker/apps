@@ -40,7 +40,7 @@ En tant qu'architecte, je veux corriger une initiative depuis la grille ou la Ro
 
 ## Questions ouvertes
 
-1. **Écart maquette / règle de l'epic** : la maquette affiche « dont accompagnement (8 %) » avec des répartitions fictives (70 / 30, 40 / 60) et le présente comme « fonctions transverses ». Fait foi la règle de l'epic : **15 % de l'externe**, accompagnement interne de l'externe (les fonctions transverses sont une autre notion, imputée en structure). Le libellé de la maquette n'est pas à reprendre.
+1. ~~**Écart maquette / règle de l'epic**~~ **Tranché (règle de l'epic, maquette corrigée le 6 décembre 2026)** : accompagnement = **15 % de l'externe** ; le libellé « fonctions transverses » de l'ancienne maquette n'est pas repris.
 2. **Écart avec L6** : l'onglet Ajuster de L6 ajuste le **coût total** (hausse ou baisse au prorata, `acterAjustement`) ; dans la maquette, il devient la revue du **reste à faire**, et le coût total « se change dans l'onglet Détail de la fiche complète ». Où se fait désormais l'ajustement L6 : supprimé de la fiche latérale, déplacé dans Détail, ou gardé à côté du RAF ?
 3. **Colonne « dont report »** : la maquette l'intitule « dont 2028 (report) » ; le report peut aller au-delà de N+1, et une initiative démarrée avant l'exercice a une part antérieure. Ajouter une colonne « antérieur » quand elle n'est pas nulle ?
 4. Le stylo vaut-il aussi dans la Roadmap (glisser un bloc d'une seule initiative), ou seulement dans la fiche ?

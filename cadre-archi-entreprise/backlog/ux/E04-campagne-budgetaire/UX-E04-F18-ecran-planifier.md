@@ -42,6 +42,6 @@ En tant qu'architecte, je veux dater les initiatives et voir le budget et la cap
 ## Questions ouvertes
 
 1. **Écart avec F09** : la Simplifiée de F09 n'affiche que ce qui est daté (compteur « N à placer ») et les retenues ; la maquette montre aussi les projetées (contour) et les à placer (pointillé) dans la piste. Confirmer la maquette.
-2. Périmètre des vues Budget et Capacitaire (retenues seulement, ou projetées aussi) et repère de la vue Budget (disponible ÷ 4 ou budget des projets ÷ 4) : voir F13, Q3 et Q6.
+2. ~~Périmètre et repère des vues Budget et Capacitaire~~ **Tranché par F13 Q3 et Q6 (6 décembre 2026)** : repère = base du trimestre + reliquats ; retenues en plein, projetées en segment clair dans l'annuelle seulement.
 3. Le lissage par l'IA de F09 n'apparaît pas dans la maquette : conservé tel quel dans la vue Capacitaire ?
 4. Les indicateurs de F09 (pic, moyenne, coût du pic, tendance, déjà engagé sur N+1) n'apparaissent pas dans la maquette : conservés ?
