@@ -14,6 +14,7 @@ import { StatutInstance } from './objets/instance.ts'
 import { StatutScenario } from './objets/scenario.ts'
 import { StatutExercice } from './objets/exercice.ts'
 import { StatutTechnologie } from './objets/technologie.ts'
+import { StatutEvaluation } from './objets/evaluation.ts'
 
 type Statut<T extends TypeObjet> = z.infer<(typeof SCHEMA_STATUT)[T]>
 
@@ -30,6 +31,7 @@ const SCHEMA_STATUT = {
   scenario: StatutScenario,
   exercice: StatutExercice,
   technologie: StatutTechnologie,
+  evaluation: StatutEvaluation,
 } as const satisfies Record<TypeObjet, z.ZodType>
 
 export type StatutDe<T extends TypeObjet> = Statut<T>
@@ -97,6 +99,11 @@ export const TRANSITIONS = {
     clos: [],
   },
   // UX-E10-F04 : une technologie retirée reste lisible (historique, calcul) et peut revenir.
+  // UX-E10-F07 : une évaluation validée est figée ; on en lance une nouvelle.
+  evaluation: {
+    brouillon: ['validee'],
+    validee: [],
+  },
   technologie: {
     active: ['retiree'],
     retiree: ['active'],

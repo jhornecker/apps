@@ -193,6 +193,18 @@ const TECHNOLOGIES: [string, string, CategorieTec, string | null, VersionDemo[]]
 for (const [id, titre, categorie, produitEndoflife, versions] of TECHNOLOGIES) {
   ajouter({ ...commun('2026-11-20', ARCHI, '2026-12-01'), id, type: 'technologie', statut: 'active', titre, categorie, produitEndoflife, versions, liens: [], corps: '' })
 }
+/** Note d'architecture des niveaux 1 et 2 (UX-E10-F06) : APP-002 seulement (maquette 04). */
+const ARCHITECTURE: Record<string, object> = {
+  'APP-002': {
+    noteArchitecte: { note: 3, commentaire: 'Écarts connus sur l\'intégration à l\'ERP.', par: ARCHI, le: '2026-11-25' },
+    avisFamilles: [
+      { cible: 'integration', avis: 'ecart_majeur', par: ARCHI, le: '2026-11-25' },
+      { cible: 'donnees', avis: 'ecarts_mineurs', par: ARCHI, le: '2026-11-25' },
+      { cible: 'securite', avis: 'conforme', par: ARCHI, le: '2026-11-25' },
+    ],
+  },
+}
+
 /** Liens `utilise` des applications : technologie et versions employées. */
 const UTILISE: Record<string, [string, string[]][]> = {
   'APP-001': [['TEC-003', ['11']], ['TEC-004', ['19']]],
@@ -213,6 +225,7 @@ APPS.forEach(([id, titre, statut, nature, hebergement, domaine, editeur, version
     finSupport, stack, responsableMetier: [PORTEUR.commerce, PORTEUR.finance, PORTEUR.ops][i % 3], responsableIt: PORTEUR.si,
     timeJustification: time === null ? null : `Classement ${time} retenu avec les responsables lors de la revue annuelle du portefeuille.`,
     adequationFonctionnelle: 2 + (i % 4), santeTechnique: 1 + ((i * 2) % 5),
+    ...(ARCHITECTURE[id] === undefined ? {} : { architecture: ARCHITECTURE[id] }),
     corps: `## Description\n\n${titre}, domaine ${domaine}.\n`,
   })
 })
@@ -626,6 +639,53 @@ for (const [id, titre, statut, gravite, source, regle, concerne, gap, echeance] 
     corps: `## Constat\n\n${titre}.\n\n## Règle concernée\n\n${regle}.\n`,
   })
 }
+
+// --- Évaluation d'architecture (UX-E10-F07) : APP-002, graphe saisi à la main et validé, verdicts, évaluation validée ---------
+const preuve = (source: string, repere: string | null = null, extrait: string | null = null) => ({ source, repere, extrait })
+const PPTX = 'Portail-distributeurs-architecture.pptx'
+const REVUE_DA = 'Transcription de la design authority du 03/12/2026'
+ajouter({
+  ...commun('2026-12-03', ARCHI, '2026-12-04'), id: 'EVA-001', type: 'evaluation', titre: 'Portail distributeurs · évaluation de décembre 2026', statut: 'validee',
+  graphe: {
+    elements: [
+      { cle: 'distributeur', type: 'acteur', nom: 'Distributeur', preuve: preuve(PPTX, 'diapositive 2', 'Forme « Distributeur (Internet) »'), confiance: 'haute' },
+      { cle: 'front', type: 'conteneur', nom: 'Application web distributeurs', preuve: preuve(PPTX, 'diapositive 3', 'Forme « Front SPA »'), confiance: 'haute' },
+      { cle: 'api', type: 'conteneur', nom: 'API commandes', preuve: preuve(PPTX, 'diapositive 3', 'Forme « API Commandes v2 »'), confiance: 'haute' },
+      { cle: 'base', type: 'conteneur', nom: 'Base commandes', description: 'PostgreSQL', confiance: 'moyenne' },
+      { cle: 'erp', type: 'systeme_externe', nom: 'ERP gestion commerciale', application: 'APP-001', preuve: preuve(PPTX, 'diapositive 2', 'Forme « ERP »'), confiance: 'haute' },
+      { cle: 'bus', type: 'systeme_externe', nom: 'Plateforme d\'échanges', application: 'APP-004', preuve: preuve(PPTX, 'diapositive 2', 'Forme « Bus »'), confiance: 'haute' },
+    ],
+    echanges: [
+      { cle: 'e1', de: 'distributeur', vers: 'front', mode: 'utilisation', libelle: 'Passe et suit ses commandes', confiance: 'haute' },
+      { cle: 'e2', de: 'front', vers: 'api', mode: 'api_synchrone', libelle: 'REST /v2/commandes', confiance: 'haute' },
+      { cle: 'e3', de: 'api', vers: 'base', mode: 'api_synchrone', libelle: 'SQL', confiance: 'moyenne' },
+      { cle: 'e4', de: 'api', vers: 'erp', mode: 'api_synchrone', libelle: 'Lire les tarifs du distributeur', preuve: preuve(REVUE_DA, '00:16:20', 'Les prix, on les lit encore en direct dans l\'ERP.'), confiance: 'haute' },
+      { cle: 'e5', de: 'api', vers: 'bus', mode: 'evenement', libelle: 'CommandeValidée', confiance: 'haute' },
+    ],
+    contradictions: [{
+      cle: 'c1', sujet: 'Création de la commande dans l\'ERP : appel direct ou par le bus', porteSur: 'e5',
+      versions: [preuve(PPTX, 'diapositive 3', 'Connecteur « Créer commande (REST) »'), preuve(REVUE_DA, '00:14:32', 'Depuis octobre, la commande part sur le bus.')], issue: 'retenue', retenue: 1,
+    }],
+  },
+  grapheValideLe: '2026-12-03', grapheValidePar: ARCHI,
+  verdicts: [
+    { regle: 'REG-INT-01', statut: 'ecart', gravite: 'moyenne', explication: 'L\'API commandes lit les tarifs directement dans l\'ERP, sans passer par la plateforme.', appui: 'e4', nc: 'NC-011', par: ARCHI, le: '2026-12-03' },
+    { regle: 'REG-INT-02', statut: 'conforme', preuve: preuve(PPTX, 'diapositive 4', 'Contrat : openapi-commandes-v2.yaml'), par: ARCHI, le: '2026-12-03' },
+    { regle: 'REG-DON-01', statut: 'a_confirmer', question: 'Qui est maître des contacts distributeurs : le portail ou le CRM ?', par: ARCHI, le: '2026-12-03' },
+    { regle: 'REG-SEC-01', statut: 'conforme', preuve: preuve(PPTX, 'diapositive 3', 'TLS 1.3 partout'), par: ARCHI, le: '2026-12-03' },
+    { regle: 'REG-SEC-02', statut: 'conforme', par: ARCHI, le: '2026-12-03' },
+    { regle: 'REG-SAAS-01', statut: 'non_applicable', raison: 'Développement spécifique, pas un SaaS.', par: ARCHI, le: '2026-12-03' },
+    { regle: 'REG-SAAS-02', statut: 'non_applicable', raison: 'Développement spécifique, pas un SaaS.', par: ARCHI, le: '2026-12-03' },
+  ],
+  valideeLe: '2026-12-04', valideePar: ARCHI,
+  liens: [{ type: 'porte_sur', cible: 'APP-002' }],
+  corps: '## Synthèse\n\nÉvaluation fictive de démonstration : lecture directe des tarifs dans l\'ERP, maître des contacts à confirmer en revue.\n',
+})
+ajouter({
+  ...commun('2026-12-04', ARCHI, '2026-12-04'), id: 'NC-011', type: 'nc', titre: 'Lecture directe des tarifs dans l\'ERP par le portail', statut: 'ouverte', gravite: 'moyenne', source: 'evaluation',
+  responsable: null, echeance: null, liens: [{ type: 'viole', cible: 'REG-INT-01' }, { type: 'concerne', cible: 'APP-002' }],
+  corps: '## Constat\n\nL\'API commandes lit les tarifs directement dans l\'ERP, sans passer par la plateforme.\n\n## Évaluation\n\nEVA-001.\n',
+})
 
 // --- Validation puis écriture -----------------------------------------------------------------------------------------------
 const objets = brut.map((o) => {

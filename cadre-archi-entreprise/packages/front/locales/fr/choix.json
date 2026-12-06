@@ -52,7 +52,8 @@
     "audit": "Audit",
     "edb": "Expression de besoin",
     "etude_opportunite": "Étude d'opportunité",
-    "saisie": "Saisie"
+    "saisie": "Saisie",
+    "evaluation": "Évaluation d'architecture"
   },
   "famille": {
     "donnees": "Données",

@@ -229,6 +229,34 @@ export const TECHNOLOGIE = {
   ],
 }
 
+/** Évaluation d'architecture fictive (UX-E10-F07) : APP-002, graphe validé, deux verdicts. */
+export const EVALUATION = {
+  ...communs,
+  id: 'EVA-001',
+  type: 'evaluation',
+  titre: 'Portail distributeurs · 2026-12-06',
+  statut: 'brouillon',
+  graphe: {
+    elements: [
+      { cle: 'distributeur', type: 'acteur', nom: 'Distributeur', preuve: { source: 'architecture.pptx', repere: 'diapositive 2' }, confiance: 'haute' },
+      { cle: 'api', type: 'conteneur', nom: 'API commandes' },
+      { cle: 'erp', type: 'systeme_externe', nom: 'ERP', application: 'APP-001' },
+    ],
+    echanges: [
+      { cle: 'e1', de: 'distributeur', vers: 'api', mode: 'utilisation', libelle: 'Passe ses commandes' },
+      { cle: 'e2', de: 'api', vers: 'erp', mode: 'api_synchrone', libelle: 'Lire les tarifs' },
+    ],
+    contradictions: [{ cle: 'c1', sujet: 'Création de la commande', porteSur: 'e2', versions: [{ source: 'architecture.pptx' }, { source: 'transcription' }], issue: 'retenue', retenue: 1 }],
+  },
+  grapheValideLe: '2026-12-06',
+  grapheValidePar: 'a.durand',
+  verdicts: [
+    { regle: 'REG-INT-01', statut: 'ecart', gravite: 'moyenne', appui: 'e2', par: 'a.durand', le: '2026-12-06' },
+    { regle: 'REG-SEC-01', statut: 'conforme', par: 'a.durand', le: '2026-12-06' },
+  ],
+  liens: [{ type: 'porte_sur', cible: 'APP-002' }],
+}
+
 export const EXEMPLES = {
   regle: REGLE,
   enjeu: ENJEU,
@@ -242,4 +270,5 @@ export const EXEMPLES = {
   scenario: SCENARIO,
   exercice: EXERCICE,
   technologie: TECHNOLOGIE,
+  evaluation: EVALUATION,
 } as const

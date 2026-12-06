@@ -103,7 +103,7 @@ const COMMANDES_EXTENSION: Readonly<Record<Extension, readonly string[]>> = {
     'definirChargeInitiative', 'definirChargeLot', 'ajouterSquadScenario', 'retirerSquadScenario', 'lireCapacite', 'proposerPlacementLisse', 'proposerDecisionLissage',
     'definirSurchargeTransverse', 'retirerSurchargeTransverse', 'exporterCapacite', 'previsualiserImportCapacite', 'appliquerImportCapacite',
   ],
-  architecture: ['ouvrirNc', 'accepterNcParDerogation', 'rattacherNcAGap', 'leverNc', 'creerRegle', 'modifierRegle', 'creerGap', 'creerEnjeu', 'creerCapacite', 'supprimerCapacite', 'rattacherCapacite'],
+  architecture: ['ouvrirNc', 'creerNcDepuisEvaluation', 'accepterNcParDerogation', 'rattacherNcAGap', 'leverNc', 'creerRegle', 'modifierRegle', 'creerGap', 'creerEnjeu', 'creerCapacite', 'supprimerCapacite', 'rattacherCapacite'],
   budget: [
     'creerExercice', 'definirParametresExercice', 'definirParametresPortefeuilleExercice', 'definirFonctionTransverse',
     'definirSousEnveloppes', 'definirRunInitiative', 'definirDemarrage', 'definirStatutBudget', 'definirTransversesInitiative', 'arbitrerInitiatives', 'retenirInitiative', 'definirEtalement', 'acterAjustement', 'definirAnnotationArbitrage', 'proposerLissageCampagne', 'appliquerLissageCampagne', 'ouvrirExerciceSuivant',

@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { Personne } from './objets/commun.ts'
+import { FamilleRegle } from './objets/regle.ts'
+import { RegId } from './id.ts'
 import { DateIso } from './temps.ts'
 
 // Énumérations et champs stockés de la notation (UX-E10-L1), à part de `notation.ts` pour que `objets/application.ts`
@@ -67,6 +69,37 @@ export const NoteRetenue = z.strictObject({
 })
 export type NoteRetenue = z.infer<typeof NoteRetenue>
 
+// --- Note d'architecture à trois niveaux (UX-E10-F06, LLD docs/lld/UX-E10-F06.md) ---
+
+/** Avis du niveau 2, par famille ou principe : barème 5, 3, 1 (RG-NAR-02). `AvisArchitecture` désigne déjà l'avis d'une initiative. */
+export const AvisFamilleArchitecture = z.enum(['conforme', 'ecarts_mineurs', 'ecart_majeur'])
+export type AvisFamilleArchitecture = z.infer<typeof AvisFamilleArchitecture>
+/** Cible d'un avis : une famille de règles, ou une règle de niveau `principe` (LLD N6-2). */
+export const CibleAvis = z.union([FamilleRegle, RegId])
+export type CibleAvis = z.infer<typeof CibleAvis>
+
+/** Niveau 1 : note d'ensemble de l'architecte (RG-NAR-01) ; `assistant` est réservé à une proposition retenue de F12. */
+export const NoteArchitecte = z.strictObject({
+  note: NoteSurCinq,
+  commentaire: z.string().trim().min(1).max(1000).nullable().default(null),
+  provenance: z.enum(['saisi', 'assistant']).default('saisi'),
+  par: Personne,
+  le: DateIso,
+})
+export type NoteArchitecte = z.infer<typeof NoteArchitecte>
+
+export const AvisFamille = z.strictObject({ cible: CibleAvis, avis: AvisFamilleArchitecture, par: Personne, le: DateIso })
+export type AvisFamille = z.infer<typeof AvisFamille>
+export const MAX_AVIS_FAMILLES = 50
+
+/** Niveaux 1 et 2, portés par l'application et valables d'une évaluation à l'autre (RG-NAR-05). Le niveau 3 vient de l'évaluation validée. */
+export const NotationArchitecture = z.strictObject({
+  noteArchitecte: NoteArchitecte.nullable().default(null),
+  avisFamilles: z.array(AvisFamille).max(MAX_AVIS_FAMILLES).default([])
+    .refine((a) => new Set(a.map((x) => x.cible)).size === a.length, { message: 'cible_en_double' }),
+})
+export type NotationArchitecture = z.infer<typeof NotationArchitecture>
+
 /** Champs de notation de l'application (UX-E10-L1), tous facultatifs et omis du fichier tant qu'ils sont vides (`sansNotationVide`). */
 export const champsNotationApplication = {
   criteres: CriteresNotation.prefault({}),
@@ -75,4 +108,6 @@ export const champsNotationApplication = {
   retenueAdequation: NoteRetenue.nullable().default(null),
   /** Date de la dernière revue de la notation (RG-REV-01) ; nulle : jamais revue par l'outil. */
   revueNotationLe: DateIso.nullable().default(null),
+  /** Note d'architecture, niveaux 1 et 2 (UX-E10-F06) ; omise du fichier tant qu'elle est vide. */
+  architecture: NotationArchitecture.prefault({}),
 } as const

@@ -41,6 +41,8 @@ export const LIENS_GERABLES = {
   scenario: [],
   exercice: [],
   technologie: [],
+  // UX-E10-F07 : `porte_sur` est posé à la création, `cite` (décision) par `redigerAdrEvaluation`.
+  evaluation: [],
 } as const satisfies Record<TypeObjet, ReadonlyArray<{ lien: Lien['type']; cibles: readonly TypeObjet[] }>>
 
 export type LienGerable = { readonly lien: Lien['type']; readonly cibles: readonly TypeObjet[] }

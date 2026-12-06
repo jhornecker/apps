@@ -327,6 +327,22 @@ export const PERMISSIONS = {
   accepterNcParDerogation: DECIDEUR,
   rattacherNcAGap: ARCHITECTE,
   leverNc: ARCHITECTE,
+  // Note d'architecture et évaluation datée (UX-E10-L3) : l'architecte écrit, tout rôle lit
+  noterArchitecture: ARCHITECTE,
+  evaluerFamilles: ARCHITECTE,
+  lireNoteArchitecture: TOUS,
+  lancerEvaluation: ARCHITECTE,
+  modifierGraphe: ARCHITECTE,
+  importerGrapheMarkdown: ARCHITECTE,
+  trancherContradiction: ARCHITECTE,
+  validerGraphe: ARCHITECTE,
+  enregistrerVerdict: ARCHITECTE,
+  creerNcDepuisEvaluation: ARCHITECTE,
+  redigerAdrEvaluation: ARCHITECTE,
+  validerEvaluation: ARCHITECTE,
+  lireEvaluation: TOUS,
+  listerEvaluations: TOUS,
+  telechargerSchemaEvaluation: TOUS,
 } as const satisfies Readonly<Record<string, readonly Role[]>>
 
 export type Action = keyof typeof PERMISSIONS

@@ -1,0 +1,54 @@
+{
+  "type_element": {
+    "acteur": "Acteur",
+    "systeme_externe": "Système externe",
+    "conteneur": "Conteneur"
+  },
+  "mode_echange": {
+    "utilisation": "Utilisation",
+    "api_synchrone": "API synchrone",
+    "api_asynchrone": "API asynchrone",
+    "commande": "Commande",
+    "evenement": "Événement",
+    "batch": "Batch"
+  },
+  "confiance": {
+    "haute": "Haute",
+    "moyenne": "Moyenne",
+    "basse": "Basse"
+  },
+  "verdict": {
+    "conforme": "Conforme",
+    "ecart": "Écart",
+    "a_confirmer": "À confirmer",
+    "non_applicable": "Non applicable"
+  },
+  "issue": {
+    "retenue": "Version retenue",
+    "ignoree": "Ignorée",
+    "question": "Question pour la revue"
+  },
+  "etape": {
+    "graphe": "Graphe à valider",
+    "verdicts": "Verdicts",
+    "validee": "Validée"
+  },
+  "avis": {
+    "conforme": "Conforme",
+    "ecarts_mineurs": "Écarts mineurs",
+    "ecart_majeur": "Écart majeur"
+  },
+  "niveau_note": {
+    "architecte": "Note de l'architecte",
+    "familles": "Avis par famille",
+    "regles": "Évaluation règle par règle"
+  },
+  "provenance": {
+    "saisi": "Saisie",
+    "assistant": "Assistant"
+  },
+  "schema": {
+    "c1": "Contexte (C1)",
+    "c2": "Conteneurs (C2)"
+  }
+}

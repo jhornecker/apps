@@ -60,6 +60,7 @@ const monter = async () => {
     }),
     objets.revue({ id: REV, typeInstance: 'comite_portefeuille', organe: null, titre: 'Comité', date: '2027-01-12' }),
     objets.application(), objets.technologie(), objets.regle(), objets.enjeu(), objets.gap(), objets.adr(),
+    objets.evaluation({ graphe: { elements: [{ cle: 'a', type: 'conteneur', nom: 'A' }, { cle: 'b', type: 'conteneur', nom: 'B' }], echanges: [{ cle: 'x', de: 'a', vers: 'b', mode: 'batch', libelle: 'X' }] } }),
   )
   const actives = { ...m.deps, extensions: TOUTES, portefeuilles: PTF }
   m.horloge.avancer(60)
@@ -85,7 +86,7 @@ const SELECTION = { selection: [{ portefeuille: 'digital', choix: 'souhaite' as 
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
 const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|Referentiel)$|telecharger|alertes|flash$|matrice|carte|decisionsEnAttente$)/
-const ECRITURE = /^(creer|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|declarer|noter|demander|marquer|annuler|confirmer|deposer|supprimer)/
+const ECRITURE = /^(creer|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|declarer|noter|demander|marquer|annuler|confirmer|deposer|supprimer|lancer|trancher)/
 
 /**
  * Entrées plausibles des use cases de lecture. Un use case de lecture de la composition absent de cette table fait échouer le test.
@@ -106,6 +107,10 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireTechnologie: (c) => c.lireTechnologie({ id: 'TEC-001' }),
   lireCorrespondancesStack: (c) => c.lireCorrespondancesStack({ id: objets.application().id }),
   lireSynchronisationTechnologies: (c) => c.lireSynchronisationTechnologies(),
+  lireNoteArchitecture: (c) => c.lireNoteArchitecture({ id: objets.application().id }),
+  lireEvaluation: (c) => c.lireEvaluation({ id: 'EVA-001' }),
+  listerEvaluations: (c) => c.listerEvaluations({ application: objets.application().id }),
+  telechargerSchemaEvaluation: (c) => c.telechargerSchemaEvaluation({ id: 'EVA-001', niveau: 'c2' }),
   decisionsEnAttente: (c) => c.decisionsEnAttente({ groupe: 'instance' }),
   lirePortefeuilles: (c) => c.lirePortefeuilles(),
   alertesInitiative: (c) => c.alertesInitiative({ id: INI }),
@@ -198,6 +203,8 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
 const HOMONYMES: Readonly<Record<string, readonly string[]>> = {
   // `demarrage` du lot = date souhaitée de l'initiative (planification), pas le trimestre de démarrage arbitré du budget.
   lireLotsInitiative: ['demarrage'],
+  // `confiance` d'un élément ou d'un échange du graphe d'évaluation (UX-E10-F07) : confiance dans la source, pas celle du chiffrage.
+  lireEvaluation: ['confiance'],
 }
 
 /** Parcourt une valeur JSON et relève chaque clé d'extension et chaque objet de type réservé. */

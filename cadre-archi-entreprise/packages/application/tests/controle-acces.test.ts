@@ -61,6 +61,11 @@ const base = async (identite: Identite, journal: JournalAccesMemoire) => {
   return { depot, index, horloge, identite, journal, documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), preparation: new ZonePreparationMemoire(), lecteur: new LecteurClasseurMemoire(), lecteurDocuments: new LecteurDocumentsMemoire(), gabarits: new FabriqueGabaritsMemoire() }
 }
 const INI = objets.initiative().id as IniId
+// Évaluation d'architecture (UX-E10-L3) : graphe, contradiction, graphe validé, écart.
+const GRAPHE_EVA = { elements: [{ cle: 'u', type: 'acteur', nom: 'U' }, { cle: 'a', type: 'conteneur', nom: 'A' }], echanges: [{ cle: 'x', de: 'u', vers: 'a', mode: 'utilisation', libelle: 'Utilise' }] }
+const GRAPHE_CONTRADICTION = { ...GRAPHE_EVA, contradictions: [{ cle: 'k', sujet: 'Mode', porteSur: 'x', versions: [{ source: 'S1' }, { source: 'S2' }] }] }
+const GRAPHE_VALIDE = { grapheValideLe: '2026-11-20', grapheValidePar: 'a.durand' }
+const EVA_ECART = { ...GRAPHE_VALIDE, verdicts: [{ regle: 'REG-SAAS-02', statut: 'ecart', gravite: 'majeure', par: 'a.durand', le: '2026-11-20' }] }
 const EXE = objets.exercice().id as ExerciceId
 const CHIFFREE = { sousEnveloppes: [{ libelle: null, montant: 1_000, nature: 'capex', source: 'interne' }], statutBudget: 'qualifiee', demarrage: '2027-T1', dureeTrimestres: 4 } as const
 const REV = objets.revue().id as InstanceId
@@ -185,6 +190,22 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lireTechnologie: async (i, j) => application.lireTechnologie(await avec(i, j, objets.technologie()))({ id: 'TEC-001' }),
   lireCorrespondancesStack: async (i, j) => application.lireCorrespondancesStack(await avec(i, j, objets.application(), objets.technologie()))({ id: 'APP-001' }),
   lireSynchronisationTechnologies: async (i, j) => application.lireSynchronisationTechnologies(await base(i, j))(),
+  // Note d'architecture et évaluation datée (UX-E10-L3)
+  noterArchitecture: async (i, j) => application.noterArchitecture(await avec(i, j, objets.application()))({ id: 'APP-001', note: 3 }),
+  evaluerFamilles: async (i, j) => application.evaluerFamilles(await avec(i, j, objets.application()))({ id: 'APP-001', avis: [{ cible: 'saas', avis: 'conforme' }] }),
+  lireNoteArchitecture: async (i, j) => application.lireNoteArchitecture(await avec(i, j, objets.application()))({ id: 'APP-001' }),
+  lancerEvaluation: async (i, j) => application.lancerEvaluation(await avec(i, j, objets.application()))({ application: 'APP-001' }),
+  modifierGraphe: async (i, j) => application.modifierGraphe(await avec(i, j, objets.application(), objets.evaluation()))({ id: 'EVA-001', graphe: GRAPHE_EVA }),
+  importerGrapheMarkdown: async (i, j) => application.importerGrapheMarkdown(await avec(i, j, objets.application(), objets.evaluation()))({ id: 'EVA-001', markdown: `\`\`\`json\n${JSON.stringify(GRAPHE_EVA)}\n\`\`\`` }),
+  trancherContradiction: async (i, j) => application.trancherContradiction(await avec(i, j, objets.application(), objets.evaluation({ graphe: GRAPHE_CONTRADICTION })))({ id: 'EVA-001', cle: 'k', issue: 'ignoree' }),
+  validerGraphe: async (i, j) => application.validerGraphe(await avec(i, j, objets.application(), objets.evaluation()))({ id: 'EVA-001' }),
+  enregistrerVerdict: async (i, j) => application.enregistrerVerdict(await avec(i, j, objets.application(), objets.regle(), objets.evaluation(GRAPHE_VALIDE)))({ id: 'EVA-001', regle: 'REG-SAAS-02', statut: 'conforme' }),
+  creerNcDepuisEvaluation: async (i, j) => application.creerNcDepuisEvaluation(await avec(i, j, objets.application(), objets.regle(), objets.evaluation(EVA_ECART)))({ id: 'EVA-001' }),
+  redigerAdrEvaluation: async (i, j) => application.redigerAdrEvaluation(await avec(i, j, objets.application(), objets.regle(), objets.evaluation(EVA_ECART)))({ id: 'EVA-001', decideur: 'DSI' }),
+  validerEvaluation: async (i, j) => application.validerEvaluation(await avec(i, j, objets.application(), objets.evaluation(GRAPHE_VALIDE)))({ id: 'EVA-001' }),
+  lireEvaluation: async (i, j) => application.lireEvaluation(await avec(i, j, objets.application(), objets.evaluation()))({ id: 'EVA-001' }),
+  listerEvaluations: async (i, j) => application.listerEvaluations(await avec(i, j, objets.application(), objets.evaluation()))({ application: 'APP-001' }),
+  telechargerSchemaEvaluation: async (i, j) => application.telechargerSchemaEvaluation(await avec(i, j, objets.application(), objets.evaluation({ graphe: GRAPHE_EVA })))({ id: 'EVA-001', niveau: 'c1' }),
   lireFiche: async (i, j) => lireFiche(await base(i, j))({ id: INI }),
   listerObjets: async (i, j) => listerObjets(await base(i, j))({ type: 'initiative' }),
   rechercher: async (i, j) => rechercher(await base(i, j))({ texte: 'portail' }),

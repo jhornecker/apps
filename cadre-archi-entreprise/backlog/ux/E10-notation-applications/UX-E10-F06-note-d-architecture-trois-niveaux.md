@@ -63,6 +63,6 @@ Données fictives de la maquette (APP-002).
 ## Questions ouvertes
 
 1. ~~**Familles API et Événements**~~ **Tranché (porteur, 6 décembre 2026)** : rien d'ajouté dans cet epic ; on attend les familles paramétrables d'UX-E09. Le niveau 2 montre les familles existantes (les règles API restent dans « Intégration »). Les règles et familles seront propres à chaque client ou apportées par la mission de conseil.
-2. **Principe ou famille** : les deux ensemble dans la même liste (proposé), ou un choix exclusif par application ?
-3. **« La plus fine compte »** même si le niveau 3 ne porte que sur 2 règles tranchées ? Proposition : oui (règle simple), l'écran montre le nombre de règles comptées.
-4. **Une évaluation brouillon** (non validée) compte-t-elle au niveau 3 ? Proposition : non, seule la dernière validée.
+2. ~~**Principe ou famille**~~ **Tranché au LLD (N6-2, au plus simple)** : les deux dans la même liste ; une cible est une famille ou une règle active de niveau `principe`.
+3. ~~**« La plus fine compte »** avec peu de règles~~ **Tranché au LLD (N6-3)** : oui, même avec deux règles tranchées ; la sortie donne le nombre de règles comptées.
+4. ~~**Une évaluation brouillon**~~ **Tranché au LLD (N6-4)** : non, seule la dernière évaluation validée compte.

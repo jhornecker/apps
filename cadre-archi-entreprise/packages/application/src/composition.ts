@@ -144,6 +144,21 @@ import { retirerVersion } from './commandes/retirer-version.ts'
 import { synchroniserTechnologies, type DepsCycleDeVie } from './commandes/synchroniser-technologies.ts'
 import { lireCatalogueTechnologies } from './requetes/catalogue-technologies.ts'
 import { lireTechnologie } from './requetes/lire-technologie.ts'
+import { noterArchitecture } from './commandes/noter-architecture.ts'
+import { evaluerFamilles } from './commandes/evaluer-familles.ts'
+import { lancerEvaluation } from './commandes/lancer-evaluation.ts'
+import { modifierGraphe } from './commandes/modifier-graphe.ts'
+import { importerGrapheMarkdown } from './commandes/importer-graphe-markdown.ts'
+import { trancherContradiction } from './commandes/trancher-contradiction.ts'
+import { validerGraphe } from './commandes/valider-graphe.ts'
+import { enregistrerVerdict } from './commandes/enregistrer-verdict.ts'
+import { creerNcDepuisEvaluation } from './commandes/creer-nc-depuis-evaluation.ts'
+import { redigerAdrEvaluation } from './commandes/rediger-adr-evaluation.ts'
+import { validerEvaluation } from './commandes/valider-evaluation.ts'
+import { lireNoteArchitecture } from './requetes/lire-note-architecture.ts'
+import { lireEvaluation } from './requetes/lire-evaluation.ts'
+import { listerEvaluations } from './requetes/lister-evaluations.ts'
+import { telechargerSchemaEvaluation } from './requetes/telecharger-schema-evaluation.ts'
 import { lireCorrespondancesStack } from './requetes/correspondances-stack.ts'
 import { lireSynchronisationTechnologies } from './requetes/synchronisation-technologies.ts'
 
@@ -391,6 +406,22 @@ const composerBase = (deps: DepsApplication) => {
     lireCorrespondancesStack: lireCorrespondancesStack(deps),
     synchroniserTechnologies: synchroniserTechnologies(deps),
     lireSynchronisationTechnologies: lireSynchronisationTechnologies(deps),
+    // Note d'architecture et évaluation datée (UX-E10-L3)
+    noterArchitecture: noterArchitecture(deps),
+    evaluerFamilles: evaluerFamilles(deps),
+    lireNoteArchitecture: lireNoteArchitecture(deps),
+    lancerEvaluation: lancerEvaluation(deps),
+    modifierGraphe: modifierGraphe(deps),
+    importerGrapheMarkdown: importerGrapheMarkdown(deps),
+    trancherContradiction: trancherContradiction(deps),
+    validerGraphe: validerGraphe(deps),
+    enregistrerVerdict: enregistrerVerdict(deps),
+    creerNcDepuisEvaluation: creerNcDepuisEvaluation(deps),
+    redigerAdrEvaluation: redigerAdrEvaluation(deps),
+    validerEvaluation: validerEvaluation(deps),
+    lireEvaluation: lireEvaluation(deps),
+    listerEvaluations: listerEvaluations(deps),
+    telechargerSchemaEvaluation: telechargerSchemaEvaluation(deps),
     // Requêtes (lecture seule sur l'index)
     lireFiche: lireFiche(deps),
     listerObjets: listerObjets(deps),
