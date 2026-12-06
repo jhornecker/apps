@@ -158,7 +158,6 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireRoadmapCapacitaire: (c) => c.lireRoadmapCapacitaire({ exercice: EXE }),
   previsualiserPassageExercice: (c) => c.previsualiserPassageExercice({ exercice: EXE }),
   lireBandeauCampagne: (c) => c.lireBandeauCampagne({ exercice: EXE }),
-  lireGrilleArbitrage: (c) => c.lireGrilleArbitrage({ exercice: EXE }),
   previsualiserArbitrage: (c) => c.previsualiserArbitrage({ id: INI, exercice: EXE, coutTotal: 1 }),
   lireFicheArbitrage: (c) => c.lireFicheArbitrage({ id: INI, exercice: EXE }),
   listerSynthesesCampagnes: (c) => c.listerSynthesesCampagnes({ exercice: EXE }),

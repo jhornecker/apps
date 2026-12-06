@@ -29,7 +29,7 @@ import { useModeEdition } from '~/composables/useModeEdition'
 import { actionPrendreSnapshot, type ListeExercicesApi, type ResumeExerciceApi } from '~/utils/budget'
 import { vueLivree, type CleVue } from '~/utils/campagne'
 import type { OngletFiche } from '~/utils/fiche-arbitrage'
-import { criteresCampagneDeRequete, etapeDeVue, exerciceDeCampagne, requeteDeCriteresCampagne, type CriteresCampagneApi, type EtapeCampagne } from '~/utils/grille-campagne'
+import { criteresCampagneDeRequete, etapeDeVue, exerciceDeCampagne, moisDeCampagne, requeteDeCriteresCampagne, type CriteresCampagneApi, type EtapeCampagne } from '~/utils/grille-campagne'
 
 /**
  * Campagne budgétaire (UX-E04-F17, F08) : les étapes, le sélecteur de campagne, puis l'étape courante. « 1 · Arbitrer » (`?vue=grille`) : bandeau de la
@@ -66,8 +66,12 @@ const grille = computed(() => campagnes.grille.value)
 const synthese = computed(() => campagnes.synthese.value?.synthese)
 const annuelle = computed(() => synthese.value?.nature === 'annuelle')
 const court = computed(() => (synthese.value === undefined ? '' : t(`budget.periode_campagne.${synthese.value.periode}`)))
-const nom = computed(() => (synthese.value === undefined ? '' : annuelle.value ? t('budget.arbitrer.nom_annuelle', { annee: resume.value?.annee ?? '' }) : t('budget.arbitrer.nom', { periode: court.value })))
+const nom = computed(() => (synthese.value === undefined ? '' : annuelle.value ? t('budget.arbitrer.nom_annuelle', { annee: resume.value?.annee ?? '' }) : t('budget.arbitrer.nom', { periode: court.value, annee: resume.value?.annee ?? '' })))
 const portee = computed(() => (synthese.value === undefined || annuelle.value ? t('budget.arbitrer.tous_portefeuilles') : synthese.value.portefeuilles.map((p) => libelle(p.portefeuille)).join(', ')))
+const mois = computed(() => {
+  const m = synthese.value === undefined || resume.value === undefined ? null : moisDeCampagne(synthese.value.trimestres, resume.value.annee, resume.value.debutMois)
+  return m === null ? '' : t('budget.arbitrer.fil_mois', { debut: d(m.debut, 'moisBref'), fin: d(m.fin, 'moisBref') })
+})
 const nomParDefaut = computed(() => t('budget.snapshot.nom_defaut', { date: d(new Date(), 'jourMois') }))
 
 /** URL de la page ; elle remplace l'entrée courante, sauf à l'ouverture de la fiche (le retour arrière la ferme, V7-6). */
@@ -211,7 +215,7 @@ const snapshotPris = async (): Promise<void> => {
               <span
                 class="sep"
                 aria-hidden="true"
-              >{{ t('budget.arbitrer.separateur') }}</span><b>{{ nom }}</b>
+              >{{ t('budget.arbitrer.separateur') }}</span><b>{{ nom }} {{ mois }}</b>
             </template>
           </p>
           <h2>
@@ -225,6 +229,7 @@ const snapshotPris = async (): Promise<void> => {
         </div>
         <div class="droite">
           <SelecteurExercice
+            v-if="etape === 'planifier'"
             :exercices="exercices"
             :model-value="courant"
             @update:model-value="changerExercice"
@@ -238,6 +243,7 @@ const snapshotPris = async (): Promise<void> => {
       <EtapesCampagne
         :etape="etape"
         :annuelle="annuelle"
+        :cloture-en-fin-exercice="campagnes.synthese.value?.bandeau.clotureEnFinExercice ?? false"
         @choisir="choisirEtape"
       />
       <SelecteurCampagne

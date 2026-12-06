@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { empreinteObjet } from '../src/commandes/empreinte.ts'
 import { RoadmapBudget, RoadmapCapacitaire, type ExerciceId, type IniId, type ObjetId, type Result } from '@cadre/domaine'
 import {
-  appliquerLissageCampagne, AssistantFactice, definirDemarrage, definirEtalement, lireExercice, lireGrilleArbitrage, lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire, ouvrirExerciceSuivant,
+  appliquerLissageCampagne, AssistantFactice, definirDemarrage, definirEtalement, lireExercice, lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire, ouvrirExerciceSuivant,
   ParametragePortefeuillesMemoire, previsualiserPassageExercice, proposerLissageCampagne,
 } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
@@ -319,10 +319,10 @@ describe('ouvrirExerciceSuivant et previsualiserPassageExercice', () => {
     expect(await definirDemarrage(deps(m))({ id: 'INI-030' as IniId, exercice: SUIV, demarrage: '2028-T2' })).toMatchObject({ ok: false })
   })
 
-  it('la grille de N+1 exclut ce qui est hors exercice (RG-PAS-08)', async () => {
+  it('la campagne de N+1 exclut ce qui est hors exercice (RG-PAS-08)', async () => {
     const m = await monter(['architecte'], ini('INI-031', { demarrage: '2027-T1', dureeTrimestres: 2 }))
     ok(await ouvrirExerciceSuivant(deps(m))({ exercice: EXE, titre: 'Budget 2028' }))
-    const grille = ok(await lireGrilleArbitrage(deps(m))({ exercice: SUIV }))
-    expect(JSON.stringify(grille)).not.toContain('INI-031')
+    const roadmap = ok(await lireRoadmapCampagne(deps(m))({ exercice: SUIV }))
+    expect(JSON.stringify(roadmap)).not.toContain('INI-031')
   })
 })

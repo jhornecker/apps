@@ -26,7 +26,7 @@ const { t } = useI18n()
         :key="i.id"
       >
         <template v-if="n > 0">
-          ·
+          {{ t('budget.symbole.point') }}
         </template>
         <a
           :href="`${lienFiche(i.id)}?onglet=budget`"

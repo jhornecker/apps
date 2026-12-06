@@ -21,7 +21,7 @@ const court = computed(() => t(`budget.periode_campagne.${s.value.periode}`))
 const k = (v: number | null): string => (v === null ? '—' : formaterK(v))
 const depasse = computed(() => (a.value.ecart ?? 0) > 0)
 const parPortefeuille = computed(() => a.value.portefeuilles.filter((p) => p.portefeuille !== null && p.ecart !== null)
-  .map((p) => t('budget.arbitrer.bandeau.ecart_portefeuille', { portefeuille: props.libelle(p.portefeuille ?? ''), ecart: ecartK(p.ecart) })).join(' · '))
+  .map((p) => t('budget.arbitrer.bandeau.ecart_portefeuille', { portefeuille: props.libelle(p.portefeuille ?? ''), ecart: ecartK(p.ecart) })).join(` ${t('budget.symbole.point')} `))
 </script>
 
 <template>
@@ -108,11 +108,11 @@ const parPortefeuille = computed(() => a.value.portefeuilles.filter((p) => p.por
 .cartouche > div { padding: 0.85rem 1.1rem; border-left: 1px solid var(--bordure); min-width: 0; }
 .cartouche > div:first-child { border-left: 0; }
 .cartouche > .fort { background: var(--surface-douce); }
-.k { font-size: 0.78rem; color: var(--texte-secondaire); font-weight: 600; }
+.k { display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
 .grand { margin: 0.15rem 0; font-size: 1.45rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .grand small { font-size: 0.8rem; font-weight: 500; color: var(--texte-secondaire); }
 .base { color: var(--grille-base); }
-.depasse { color: var(--grille-atterrissage); } .dedans { color: var(--grille-dedans); }
+.depasse { color: var(--grille-depasse); } .dedans { color: var(--grille-dedans); }
 .petit { margin: 0; font-size: 0.8rem; color: var(--texte-secondaire); }
 .phrase { margin: 0; display: flex; gap: 0.5rem; padding: 0.6rem 1.1rem; font-size: 0.86rem; border-top: 1px solid var(--bordure); }
 .phrase.alerte { background: var(--bandeau-depasse-fond); }

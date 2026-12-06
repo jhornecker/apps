@@ -1,5 +1,5 @@
 import {
-  alertesDeLigne, CampagneId, CriteresGrilleCampagne, campagneDe, dependancesCampagneNonTenues, demarragesProposes, err, estDatee, estRetenueSurExercice, grilleCampagne, lireCampagneId,
+  alertesDeLigne, CampagneId, controlerRetenue, CriteresGrilleCampagne, campagneDe, dependancesCampagneNonTenues, demarragesProposes, err, estDatee, estRetenueSurExercice, grilleCampagne, lireCampagneId,
   naturePeriode, ok, sansBudget, trimestresPeriode, atterrissageExercice, type AlerteLigne, type EntreeGrilleCampagne, type EtatCampagne, type ExerciceId, type GroupeGrilleCampagne, type IniId,
   type LigneGrilleCalculee, type LigneRetenue, type NatureCampagne, type PeriodeCampagne, type Priorite, type Result, type StatutBudget, type Trimestre,
 } from '@cadre/domaine'
@@ -79,9 +79,12 @@ const FINALS: readonly string[] = ['cloturee', 'abandonnee']
 const COMPTES: readonly GroupeGrilleCampagne[] = ['engagees_avant', 'retenues', 'retenues_ou_projetees']
 const permis = (u: Utilisateur, action: Action): boolean => u.roles.some((role) => PERMISSIONS[action].includes(role))
 
-/** Choix et droit de la case : retenir / retirer (période), projeter / ne plus projeter (annuelle) ; une engagée ou une retenue vue de l'annuelle n'a pas de case. */
+/**
+ * Choix et droit de la case : retenir / retirer (période), projeter / ne plus projeter (annuelle) ; une engagée ou une retenue vue de l'annuelle n'a pas de case.
+ * Retenir suit la règle de la commande (`controlerRetenue`, `retenable`), comme la fiche latérale.
+ */
 const choixDe = (
-  exercice: ExerciceId, periode: PeriodeCampagne, groupe: GroupeGrilleCampagne, l: LigneRetenue, reliquat: boolean, u: Utilisateur, ouverte: boolean,
+  exercice: ExerciceId, periode: PeriodeCampagne, groupe: GroupeGrilleCampagne, l: LigneRetenue, reliquat: boolean, u: Utilisateur, ouverte: boolean, retenable: boolean,
 ): { readonly choix: ChoixLigne; readonly droit: boolean } => {
   const retenueExercice = estRetenueSurExercice(l, exercice)
   const possible = ouverte && !FINALS.includes(l.statut)
@@ -92,7 +95,7 @@ const choixDe = (
   }
   if (groupe === 'engagees_avant') return { choix: { nature: 'engagee', coche: true, campagne: l.campagneRetenue }, droit: false }
   const coche = groupe === 'retenues'
-  return { choix: { nature: 'case', coche, campagne: coche ? l.campagneRetenue : null }, droit: possible && permis(u, coche ? 'retirerDeCampagne' : 'retenirDansCampagne') }
+  return { choix: { nature: 'case', coche, campagne: coche ? l.campagneRetenue : null }, droit: coche ? possible && permis(u, 'retirerDeCampagne') : retenable && permis(u, 'retenirDansCampagne') }
 }
 
 /** La grille d'une campagne de l'exercice : `objet_introuvable` si la campagne n'existe pas. Tout rôle reconnu peut lire ; les droits disent ce qu'il pourra écrire. */
@@ -136,7 +139,7 @@ export const lireGrilleCampagne =
       const m = lc.montants
       const nonTenues = dependancesCampagneNonTenues(lc, charge.valeur.cibles)
       const gestes = gestesDeLigne(m, lc.priorite, lc.rang, i, u, ouvert)
-      const { choix, droit } = choixDe(exercice.id, periode, groupe, l, m.reliquatEngage, u, ouverte)
+      const { choix, droit } = choixDe(exercice.id, periode, groupe, l, m.reliquatEngage, u, ouverte, ouvert && controlerRetenue(exercice, periode, i, m).ok)
       const datee = estDatee(m)
       return [{
         initiative: l.initiative, titre: l.titre, portefeuille: l.portefeuille, empreinte: empreinteObjet(i), priorite: lc.priorite, statutBudget: m.statutBudget ?? 'entrant_roadmap',

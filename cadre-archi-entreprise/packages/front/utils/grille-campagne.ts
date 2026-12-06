@@ -58,7 +58,7 @@ export type GrilleCampagneApi = {
   options: { demarrages: readonly string[] }
 }
 
-export type BandeauPeriodeApi = { mois: number; moisRestants: number | null; passe: number | null; initiatives: number | null; ecartPart: number | null }
+export type BandeauPeriodeApi = { mois: number; moisRestants: number | null; passe: number | null; initiatives: number | null; ecartPart: number | null; clotureEnFinExercice: boolean }
 export type SyntheseCampagnePeriodeApi = {
   synthese: SynthesePeriodeApi
   atterrissage: AtterrissageApi & { portefeuilles: readonly { portefeuille: string | null; ecart: number | null }[] }
@@ -83,6 +83,17 @@ export const periodeDeCampagne = (campagne: string | null): PeriodeCampagneApi |
   const m = campagne === null ? null : /^EXE-\d{4}-(A|T[1-4]|S[12])$/.exec(campagne)
   if (m === null || m[1] === undefined) return null
   return m[1] === 'A' ? 'annuelle' : (m[1].toLowerCase() as PeriodeCampagneApi)
+}
+/**
+ * Premier et dernier mois d'une campagne (fil d'Ariane : « janv. → mars »), d'après ses trimestres d'exercice (`2027-T1`) et le mois de début de l'exercice.
+ * Le front ne compte rien : il place les trimestres rendus par le serveur dans le calendrier, pour que `Intl` les nomme.
+ */
+export const moisDeCampagne = (trimestres: readonly string[], annee: number, debutMois: number): { debut: Date; fin: Date } | null => {
+  const rang = (t: string | undefined): number | null => { const m = /-T([1-4])$/.exec(t ?? ''); return m === null ? null : Number(m[1]) }
+  const premier = rang(trimestres[0])
+  const dernier = rang(trimestres.at(-1))
+  if (premier === null || dernier === null) return null
+  return { debut: new Date(Date.UTC(annee, debutMois - 1 + (premier - 1) * 3, 1)), fin: new Date(Date.UTC(annee, debutMois - 1 + (dernier - 1) * 3 + 2, 1)) }
 }
 export const exerciceDeCampagne = (campagne: unknown): string | null => (typeof campagne === 'string' && /^EXE-\d{4}-(A|T[1-4]|S[12])$/.test(campagne) ? campagne.slice(0, 8) : null)
 

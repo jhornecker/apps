@@ -14,6 +14,7 @@ export const useCampagneCourante = (criteres: Ref<CriteresCampagneApi>) => {
   const grille = ref<GrilleCampagneApi | undefined>(undefined)
   const erreur = ref(false)
   let numero = 0
+  let lecture = 0
   const ouvertes = computed(() => (syntheses.value === undefined ? [] : campagnesOuvertes(syntheses.value)))
 
   /** Relit la synthèse et la grille de la campagne courante (après une écriture, un changement de critères). */
@@ -37,13 +38,18 @@ export const useCampagneCourante = (criteres: Ref<CriteresCampagneApi>) => {
   }
   /** Lit les campagnes de l'exercice, retient la campagne demandée (ou celle par défaut), puis sa synthèse et sa grille. */
   const charger = async (exercice: string, demandee: unknown, avecGrille = true): Promise<void> => {
+    const mienne = ++lecture
+    let lues: SynthesesCampagnesApi
     try {
-      syntheses.value = await api.lire<SynthesesCampagnesApi>(`budget/exercices/${encodeURIComponent(exercice)}/syntheses-campagnes`)
+      lues = await api.lire<SynthesesCampagnesApi>(`budget/exercices/${encodeURIComponent(exercice)}/syntheses-campagnes`)
     } catch {
-      erreur.value = true
+      if (mienne === lecture) erreur.value = true
       return
     }
-    const choisie = campagneParDefaut(syntheses.value, demandee)
+    // Un autre exercice a été demandé entre-temps : cette lecture est périmée.
+    if (mienne !== lecture) return
+    syntheses.value = lues
+    const choisie = campagneParDefaut(lues, demandee)
     if (choisie !== campagne.value) grille.value = undefined
     campagne.value = choisie
     await relire(avecGrille)

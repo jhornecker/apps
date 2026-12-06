@@ -24,7 +24,7 @@ const texte = computed((): string => {
     const nom = r.bloc.portefeuille === null ? props.court : props.libelle(r.bloc.portefeuille)
     const cle = annuelle.value ? (r.bloc.portefeuille === null ? 'base_annuelle' : 'base_annuelle_portefeuille') : 'base_periode'
     const base = t(`budget.arbitrer.${cle}`, { nom, montant: k(r.bloc.base) })
-    return r.reste === null ? base : `${base} · ${t('budget.arbitrer.reste', { montant: k(r.reste) })}`
+    return r.reste === null ? base : t('budget.symbole.suite', { gauche: base, droite: t('budget.arbitrer.reste', { montant: k(r.reste) }) })
   }
   if (r.genre === 'atterrissage') return t('budget.arbitrer.atterrissage', { disponible: k(props.grille.atterrissage.disponible), total: k(props.grille.atterrissage.total) })
   return ''
@@ -43,7 +43,7 @@ const bloc = computed(() => (props.repere.genre === 'bloc' ? props.repere.bloc :
       :class="`teinte-${String(teintePortefeuille(portefeuilles, bloc.portefeuille ?? ''))}`"
     >{{ bloc.portefeuille === null ? t('budget.arbitrer.hors_portefeuille') : libelle(bloc.portefeuille) }}</span>
     {{ t(annuelle ? 'budget.arbitrer.bloc_annuelle' : 'budget.arbitrer.bloc_periode', { periode: court, base: k(bloc.base), retenu: formaterK(bloc.retenu) }) }}
-    · <b :class="bloc.ecart !== null && bloc.ecart > 0 ? 'depasse' : 'dedans'">{{ ecartK(bloc.ecart) }}</b>
+    {{ t('budget.symbole.point') }} <b :class="bloc.ecart !== null && bloc.ecart > 0 ? 'depasse' : 'dedans'">{{ ecartK(bloc.ecart) }}</b>
   </span>
   <span
     v-else
@@ -56,8 +56,9 @@ const bloc = computed(() => (props.repere.genre === 'bloc' ? props.repere.bloc :
 .texte-groupe { color: var(--texte-secondaire); font-size: 0.85rem; font-weight: 600; }
 .texte-base { color: var(--grille-base); font-weight: 700; }
 .texte-atterrissage { color: var(--grille-atterrissage); font-weight: 700; }
-.depasse { color: var(--grille-atterrissage); } .dedans { color: var(--grille-dedans); }
-.portefeuille { display: inline-block; padding: 0 0.5rem; border-radius: 999px; font-size: 0.8rem; border: 2px solid var(--portefeuille-0); font-weight: 600; }
-.teinte-1 { border-color: var(--portefeuille-1); } .teinte-2 { border-color: var(--portefeuille-2); } .teinte-3 { border-color: var(--portefeuille-3); }
-.teinte-4 { border-color: var(--portefeuille-4); } .teinte-5 { border-color: var(--portefeuille-5); } .teinte-6 { border-color: var(--portefeuille-6); }
+.depasse { color: var(--grille-depasse); } .dedans { color: var(--grille-dedans); }
+.portefeuille { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; --teinte: var(--portefeuille-0); }
+.portefeuille::before { content: ''; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--teinte); }
+.teinte-1 { --teinte: var(--portefeuille-1); } .teinte-2 { --teinte: var(--portefeuille-2); } .teinte-3 { --teinte: var(--portefeuille-3); }
+.teinte-4 { --teinte: var(--portefeuille-4); } .teinte-5 { --teinte: var(--portefeuille-5); } .teinte-6 { --teinte: var(--portefeuille-6); }
 </style>

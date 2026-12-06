@@ -126,7 +126,8 @@ const teinte = computed(() => `teinte-${String(teintePortefeuille(props.portefeu
 .id { font: inherit; border: 0; background: none; padding: 0; cursor: pointer; color: var(--couleur-accent); font-weight: 600; text-decoration: underline; white-space: nowrap; }
 .titre { overflow-wrap: break-word; }
 .alerte { margin-left: 0.3rem; font-weight: 700; color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); }
-.portefeuille { display: inline-block; padding: 0 0.5rem; border-radius: 999px; font-size: 0.8rem; border: 2px solid var(--portefeuille-0); white-space: nowrap; }
-.teinte-1 { border-color: var(--portefeuille-1); } .teinte-2 { border-color: var(--portefeuille-2); } .teinte-3 { border-color: var(--portefeuille-3); }
-.teinte-4 { border-color: var(--portefeuille-4); } .teinte-5 { border-color: var(--portefeuille-5); } .teinte-6 { border-color: var(--portefeuille-6); }
+.portefeuille { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; --teinte: var(--portefeuille-0); }
+.portefeuille::before { content: ''; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--teinte); }
+.teinte-1 { --teinte: var(--portefeuille-1); } .teinte-2 { --teinte: var(--portefeuille-2); } .teinte-3 { --teinte: var(--portefeuille-3); }
+.teinte-4 { --teinte: var(--portefeuille-4); } .teinte-5 { --teinte: var(--portefeuille-5); } .teinte-6 { --teinte: var(--portefeuille-6); }
 </style>

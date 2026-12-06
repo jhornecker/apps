@@ -6,15 +6,15 @@ import type { EtapeCampagne } from '~/utils/grille-campagne'
 
 /**
  * Étapes de la campagne (UX-E04-F17), communes à Arbitrer, Planifier et Clôturer : « 1 · Arbitrer », « 2 · Planifier » (la Roadmap ne s'ouvre que par là, Q4),
- * « 3 · Clôturer », affichée désactivée jusqu'au lot L11 (F19). La barre n'ouvre rien : elle annonce le choix, la page change `?vue=`.
+ * « 3 · Clôturer », affichée désactivée jusqu'au lot L11 (F19) ; dans l'annuelle, « en fin d'exercice » tant qu'une période est ouverte (le serveur le dit). La barre n'ouvre rien : elle annonce le choix, la page change `?vue=`.
  */
-const props = defineProps<{ etape: EtapeCampagne; annuelle: boolean }>()
+const props = withDefaults(defineProps<{ etape: EtapeCampagne; annuelle: boolean; clotureEnFinExercice?: boolean }>(), { clotureEnFinExercice: false })
 const emit = defineEmits<{ choisir: [etape: EtapeCampagne] }>()
 const { t } = useI18n()
 const etapes = computed(() => [
   { cle: 'arbitrer' as const, aide: t(props.annuelle ? 'budget.arbitrer.etapes.arbitrer_annuelle' : 'budget.arbitrer.etapes.arbitrer_aide'), active: true },
   { cle: 'planifier' as const, aide: t('budget.arbitrer.etapes.planifier_aide'), active: true },
-  { cle: 'cloturer' as const, aide: t('budget.arbitrer.etapes.cloturer_aide'), active: false },
+  { cle: 'cloturer' as const, aide: t(props.clotureEnFinExercice ? 'budget.arbitrer.etapes.cloturer_fin_exercice' : 'budget.arbitrer.etapes.cloturer_aide'), active: false },
 ])
 </script>
 

@@ -1,14 +1,16 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 import BandeauCampagnePeriode from '~/components/budget/campagne/BandeauCampagnePeriode.vue'
 import EtapesCampagne from '~/components/budget/campagne/EtapesCampagne.vue'
 import GrilleCampagne from '~/components/budget/campagne/GrilleCampagne.vue'
 import SansBudgetCampagne from '~/components/budget/campagne/SansBudgetCampagne.vue'
 import TableauSousEnveloppes from '~/components/budget/TableauSousEnveloppes.vue'
+import { useCampagneCourante } from '~/composables/useCampagneCourante'
 import { creerI18n } from '~/i18n/options'
 import type { LigneSousEnveloppesApi } from '~/utils/budget'
 import {
-  campagneParDefaut, classeLigneCampagne, criteresCampagneDeRequete, etapeDeVue, exerciceDeCampagne, lignesCampagne, periodeDeCampagne, requeteDeCriteresCampagne, urlGrilleCampagne,
+  campagneParDefaut, classeLigneCampagne, criteresCampagneDeRequete, etapeDeVue, exerciceDeCampagne, lignesCampagne, moisDeCampagne, periodeDeCampagne, requeteDeCriteresCampagne, urlGrilleCampagne,
   type GrilleCampagneApi,
 } from '~/utils/grille-campagne'
 import { synthesesSansCampagne } from './budget-fixtures'
@@ -43,22 +45,51 @@ describe('utils/grille-campagne', () => {
   it('lignes : intitulés de groupe, ligne de base avant la ligne désignée, atterrissage en dernier (période classique)', () => {
     const l = lignesCampagne(grilleT1())
     expect(l.map((x) => (x._type === 'repere' ? `[${x.repere?.genre ?? ''}${x.repere?.genre === 'groupe' ? `:${x.repere.groupe}` : ''}]` : x._cle))).toEqual([
-      '[groupe:engagees_avant]', 'INI-007', '[groupe:retenues]', 'INI-001', '[groupe:a_arbitrer_dabord]', '[base]', 'INI-002', '[groupe:autres]', 'INI-004', '[atterrissage]',
+      '[groupe:engagees_avant]', 'INI-007', '[groupe:retenues]', 'INI-001', '[base]', 'INI-003', '[groupe:a_arbitrer_dabord]', 'INI-002', '[groupe:autres]', 'INI-004',
+      '[atterrissage]',
     ])
     const autres = l.find((x) => x.repere?.genre === 'groupe' && x.repere.groupe === 'autres')
     expect(autres?.repere).toMatchObject({ suite: true, nombre: 1 })
-    expect(l.map((x) => classeLigneCampagne(x, 'periode')).filter((c) => c !== undefined && !c.startsWith('repere'))).toEqual(['au-dela', 'ecartee'])
+    expect(l.map((x) => classeLigneCampagne(x, 'periode')).filter((c) => c !== undefined && !c.startsWith('repere'))).toEqual(['au-dela', 'ecartee', 'ecartee'])
   })
   it('sans engagées, « Retenues » ne s\'intitule pas ; la ligne de base sans `avant` suit les lignes comptées, avec le reste ; par portefeuille, un en-tête de bloc', () => {
     const g = grilleT1()
     const bloc = g.blocs[0]
     if (bloc === undefined) throw new Error('fixture')
-    const sans: GrilleCampagneApi = { ...g, blocs: [{ ...bloc, groupes: bloc.groupes.filter((x) => x.groupe !== 'engagees_avant'), ligneBase: { avant: null, reste: 200 * K } }] }
+    // Sans INI-007, le cumul (240 + 180 = 420 k€) reste sous la base : la ligne de base suit les lignes comptées, avec un reste de 80 k€.
+    const retenues = bloc.groupes.filter((x) => x.groupe === 'retenues').map((x) => ({ ...x, lignes: x.lignes.map((l, i) => ({ ...l, cumul: (i === 0 ? 240 : 420) * K, auDela: false })) }))
+    const sans: GrilleCampagneApi = { ...g, blocs: [{ ...bloc, retenu: 420 * K, ecart: -80 * K, groupes: [...retenues, ...bloc.groupes.filter((x) => x.groupe !== 'engagees_avant' && x.groupe !== 'retenues')], ligneBase: { avant: null, reste: 80 * K } }] }
     const l = lignesCampagne(sans).map((x) => (x._type === 'repere' ? x.repere?.genre ?? '' : x._cle))
-    expect(l.slice(0, 3)).toEqual(['INI-001', 'base', 'groupe'])
+    expect(l.slice(0, 4)).toEqual(['INI-001', 'INI-003', 'base', 'groupe'])
     const p = lignesCampagne(grilleT1({ affichage: 'portefeuille' }))
     expect(p[0]?.repere?.genre).toBe('bloc')
+    expect(p.filter((x) => x.repere?.genre === 'bloc')).toHaveLength(2)
     expect(p.at(-1)?.repere?.genre).not.toBe('atterrissage')
+  })
+})
+
+describe('mois de campagne et campagne courante', () => {
+  it('moisDeCampagne : premier et dernier mois des trimestres rendus, d\'après le début de l\'exercice', () => {
+    const iso = (m: { debut: Date; fin: Date } | null) => (m === null ? null : [m.debut.toISOString().slice(0, 7), m.fin.toISOString().slice(0, 7)])
+    expect(iso(moisDeCampagne(['2027-T1'], 2027, 1))).toEqual(['2027-01', '2027-03'])
+    expect(iso(moisDeCampagne(['2027-T1', '2027-T2'], 2027, 7))).toEqual(['2027-07', '2027-12'])
+    expect(iso(moisDeCampagne(['2027-T4'], 2027, 7))).toEqual(['2028-04', '2028-06'])
+    expect(moisDeCampagne([], 2027, 1)).toBeNull()
+  })
+  it('charger : une lecture des campagnes périmée (autre exercice demandé entre-temps) est jetée', async () => {
+    const attente = new Map<string, (v: unknown) => void>()
+    const lire = vi.fn((chemin: string) => (chemin.endsWith('/syntheses-campagnes') ? new Promise((resolve) => { attente.set(chemin, resolve) }) : Promise.resolve(syntheseT1())))
+    vi.stubGlobal('useApi', () => ({ lire }))
+    const c = useCampagneCourante(ref({ affichage: 'classique', tri: null }))
+    const premier = c.charger('EXE-2027', null, false)
+    const second = c.charger('EXE-2028', null, false)
+    const en2028 = JSON.parse(JSON.stringify(synthesesAvecCampagnes()).replaceAll('2027', '2028')) as ReturnType<typeof synthesesAvecCampagnes>
+    attente.get('budget/exercices/EXE-2028/syntheses-campagnes')?.(en2028)
+    await second
+    attente.get('budget/exercices/EXE-2027/syntheses-campagnes')?.(synthesesAvecCampagnes())
+    await premier
+    expect(c.syntheses.value?.exercice).toBe('EXE-2028')
+    expect(c.campagne.value).toBe('EXE-2028-T1')
   })
 })
 
@@ -83,7 +114,7 @@ describe('GrilleCampagne', () => {
     expect(w.find('[data-testid="alerte-INI-002"]').exists()).toBe(true)
     expect(w.find('[data-testid="alerte-INI-001"]').exists()).toBe(false)
     expect(w.findAll('tr.au-dela')).toHaveLength(1)
-    expect(w.findAll('tr.ecartee')).toHaveLength(1)
+    expect(w.findAll('tr.ecartee')).toHaveLength(2)
   })
   it('cocher retient dans la campagne, décocher retire ; puis la grille se relit', async () => {
     const { ecrire } = installer()
@@ -157,6 +188,11 @@ describe('EtapesCampagne, SansBudgetCampagne, TableauSousEnveloppes', () => {
     await w.get('[data-testid="etape-planifier"]').trigger('click')
     await w.get('[data-testid="etape-cloturer"]').trigger('click')
     expect(w.emitted('choisir')).toEqual([['planifier']])
+  })
+  it('annuelle : l\'aide de Clôturer dit « en fin d\'exercice » quand le serveur l\'annonce', () => {
+    const aide = (cloture: boolean) => net(mount(EtapesCampagne, { props: { etape: 'arbitrer', annuelle: true, clotureEnFinExercice: cloture }, global }).get('[data-testid="etape-cloturer"]').text())
+    expect(aide(true)).toContain('en fin d\'exercice')
+    expect(aide(false)).not.toContain('en fin d\'exercice')
   })
   it('les initiatives sans budget mènent à l\'onglet Budget de leur fiche, dans un nouvel onglet', () => {
     const w = mount(SansBudgetCampagne, { props: { initiatives: [{ id: 'INI-011', titre: 'Sans chiffrage' }], portee: 'Digital' }, global })

@@ -1,4 +1,4 @@
-import { atterrissageExercice, CampagneId, controlerRetenue, estProjetee, estRetenueSurExercice, lireCampagneId, alertesDeLigne, dependancesCampagneNonTenues, DUREES_PROPOSEES, demarragesProposes, err, estDatee, ExerciceId, IniId, ok, type AlerteLigne, type Priorite, type Result, type StatutBudget, type StatutLot, type Trimestre } from '@cadre/domaine'
+import { ajustementAffiche, atterrissageExercice, CampagneId, controlerRetenue, estProjetee, estRetenueSurExercice, lireCampagneId, alertesDeLigne, dependancesCampagneNonTenues, DUREES_PROPOSEES, demarragesProposes, err, estDatee, ExerciceId, IniId, ok, type AlerteLigne, type Priorite, type Result, type StatutBudget, type StatutLot, type Trimestre } from '@cadre/domaine'
 import { z } from 'zod'
 import { roleSurObjet } from '../commandes/modifier-objet.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
@@ -37,6 +37,8 @@ export type FicheArbitrage = {
     readonly buildNominalExercice: number
     readonly plafondBuildExercice: number
     readonly report: number
+    /** Coût total ajusté (alloué ≠ demandé au-delà de l'arrondi, `ajustementAffiche`) : la carte d'ajustement de la fiche complète reste visible en lecture. */
+    readonly ajuste: boolean
     readonly annotation: string | null
     readonly alertes: readonly AlerteLigne[]
     readonly dependancesNonTenues: readonly IniId[]
@@ -111,7 +113,7 @@ export const lireFicheArbitrage =
         reliquat: m.reliquatEngage, retenue: m.statutBudget !== 'non_retenue', priorite: ligne.priorite, rang: ligne.rang, statutBudget: m.statutBudget ?? 'entrant_roadmap',
         demarrage: i.demarrage, souhaite: estDatee(m) ? null : m.debutEffectif, dureeReference: m.dureeReference, dureeEffective: m.dureeEffective, etalee: m.etalee,
         buildExercice: budget.montants.buildExercice, buildNominalExercice: budget.montants.buildNominalExercice, plafondBuildExercice: budget.montants.plafondBuildExercice, report: budget.montants.report,
-        annotation: i.annotationArbitrage, alertes: alertesDeLigne(ligne, nonTenues), dependancesNonTenues: nonTenues,
+        ajuste: ajustementAffiche(m) !== null, annotation: i.annotationArbitrage, alertes: alertesDeLigne(ligne, nonTenues), dependancesNonTenues: nonTenues,
       },
       campagne: {
         retenueDans, projetee,

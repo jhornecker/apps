@@ -27,7 +27,8 @@ const choix = useChoixCampagne(modifie)
 const annuelle = computed(() => props.grille.nature === 'annuelle')
 const court = computed(() => t(`budget.periode_campagne.${props.grille.periode}`))
 const annee = computed(() => props.grille.exercice.slice(-4))
-const portefeuilles = computed(() => props.grille.blocs.flatMap((b) => (b.portefeuille === null ? [] : [b.portefeuille])))
+/** Portefeuilles présents, dans un ordre stable d'un affichage à l'autre : chacun garde sa teinte (classique comme par portefeuille). */
+const portefeuilles = computed(() => [...new Set(props.grille.blocs.flatMap((b) => b.groupes.flatMap((g) => g.lignes.flatMap((l) => (l.portefeuille === null ? [] : [l.portefeuille])))))].sort())
 const lignes = computed(() => lignesCampagne(props.grille))
 const colonnes = computed<readonly Colonne[]>(() => COLONNES_CAMPAGNE.map((c) => ({
   cle: c.cle, tri: c.tri, ...(c.cle === 'build' || c.cle === 'cumul' ? { aligne: 'droite' as const } : {}),
@@ -124,7 +125,7 @@ const message = computed(() => choix.erreur.value || (refusBuild.value === null 
             :options="[...PRIORITES]"
             :libelles="(c) => t(`priorisation.court.${c}`)"
             :vide="''"
-            :couleurs="COULEURS_PRIORITE"
+            :couleurs="edition ? COULEURS_PRIORITE : undefined"
             :etiquette="t('budget.grille.changer_priorite', { id: ligne(l).initiative })"
             :menu="t('budget.grille.menu_priorite')"
             :modifiable="edition && ligne(l).modifiable.priorite"

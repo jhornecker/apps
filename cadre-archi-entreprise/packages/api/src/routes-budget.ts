@@ -1,6 +1,6 @@
 import {
   AnneeExercice, CampagneId, ClicheId, NatureCampagne, InstanceId, Instant, ObjetId, Personne, CodeParametre, DebutExercice, DureeTrimestres, Etp, ExerciceId, IniId, MontantEuros, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, Tj, Trimestre,
-  Objet, TriCampagne, AffichageGrille, ColonneTriGrille, FiltrePlanification, FiltrePriorite, OrdreGrille, Priorite,
+  Objet, TriCampagne, AffichageGrille, Priorite,
 } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -8,7 +8,7 @@ import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import { limiteStricte } from './limite.ts'
 import { Decalage } from '@cadre/domaine'
 import {
-  SortieApercuArbitrage, SortieArbitrage, SortieOuvertureSuivant, SortiePassageExercice, SortieProposerLissage, SortieRoadmapBudget, SortieRoadmapCampagne, SortieRoadmapCapacitaire, SortieArbitragesBudgetaires, SortieBandeauCampagne, SortieComparaisonSnapshot, SortieGrilleArbitrage, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative,
+  SortieApercuArbitrage, SortieArbitrage, SortieOuvertureSuivant, SortiePassageExercice, SortieProposerLissage, SortieRoadmapBudget, SortieRoadmapCampagne, SortieRoadmapCapacitaire, SortieArbitragesBudgetaires, SortieBandeauCampagne, SortieComparaisonSnapshot, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative,
   SortieApercuResteAFaire, SortieGrilleCampagne, SortieCloture, SortieApercuCloture, SortieApercuOuvertureCampagne, SortieSynthesesCampagnes, SortieSyntheseCampagnePeriode, SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, SortieListeCampagnes, SortieOuvertureCampagne, SortieReprise, SortieRepriseEngagees,
 } from './sorties-budget.ts'
 
@@ -21,22 +21,11 @@ const sortieInitiative = Objet
 const sortieDecision = Objet
 const optionnel = <T extends z.ZodType>(s: T) => s.optional()
 const nul = <T extends z.ZodType>(s: T) => s.nullable().optional()
-/** Chaîne de requête de la grille : `tri=colonne:sens`, `priorites=p1,p2` (découpés ici, jamais dans le gestionnaire). */
-const triRequete = z.string().max(40).transform((v, ctx) => {
-  const [colonne, sens] = v.split(':')
-  const lu = z.strictObject({ colonne: ColonneTriGrille, sens: z.enum(['asc', 'desc']) }).safeParse({ colonne, sens })
-  if (!lu.success) ctx.addIssue({ code: 'custom', message: 'tri_invalide' })
-  return lu.success ? lu.data : z.NEVER
-})
+/** Chaîne de requête de la grille de campagne : `tri=colonne:sens` (découpé ici, jamais dans le gestionnaire). */
 const triCampagneRequete = z.string().max(40).transform((v, ctx) => {
   const [colonne, sens] = v.split(':')
   const lu = TriCampagne.safeParse({ colonne, sens })
   if (!lu.success) ctx.addIssue({ code: 'custom', message: 'tri_invalide' })
-  return lu.success ? lu.data : z.NEVER
-})
-const prioritesRequete = z.string().max(60).transform((v, ctx) => {
-  const lu = z.array(FiltrePriorite).max(4).safeParse(v === '' ? [] : v.split(','))
-  if (!lu.success) ctx.addIssue({ code: 'custom', message: 'priorites_invalides' })
   return lu.success ? lu.data : z.NEVER
 })
 /** Nombre d'une chaîne de requête ; `null` (le mot) annule (build). Découpé ici, jamais dans le gestionnaire. */
@@ -140,12 +129,6 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
     portefeuilles: optionnel(z.string().max(2000).transform((v) => (v === '' ? [] : v.split(','))).pipe(portefeuillesApercu)),
   }), SortieApercuOuvertureCampagne, (c, e) => c.previsualiserOuvertureCampagne({ exercice: e.id, nature: e.nature, debut: e.debut, dureeTrimestres: e.duree, portefeuilles: e.portefeuilles }))
   lecture(serveur, deps, '/budget/exercices/:id/bandeau', z.object({ id: ExerciceId }), SortieBandeauCampagne, (c, e) => c.lireBandeauCampagne({ exercice: e.id }))
-  lecture(serveur, deps, '/budget/exercices/:id/grille', z.object({
-    id: ExerciceId, affichage: optionnel(AffichageGrille), ordre: optionnel(OrdreGrille), tri: optionnel(triRequete), portefeuille: optionnel(CodeParametre),
-    priorites: optionnel(prioritesRequete), planification: optionnel(FiltrePlanification),
-  }), SortieGrilleArbitrage, (c, e) => c.lireGrilleArbitrage({
-    exercice: e.id, affichage: e.affichage, ordre: e.ordre, tri: e.tri, portefeuille: e.portefeuille, priorites: e.priorites, planification: e.planification,
-  }))
   commande(serveur, deps, 'arbitrerInitiatives', strict({
     exercice: ExerciceId, initiatives: z.array(IniId).min(1).max(200), priorite: optionnel(Priorite), demarrage: nul(Trimestre),
   }), SortieArbitrage, (c, e) => c.arbitrerInitiatives(e), { bodyLimit: 64 * 1024 })

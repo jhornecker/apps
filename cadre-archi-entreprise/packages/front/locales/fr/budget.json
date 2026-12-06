@@ -291,7 +291,9 @@
     "edition": "✎",
     "ajuster": "✎",
     "annotation": "✎",
-    "detail": "🔍"
+    "detail": "🔍",
+    "point": "·",
+    "suite": "{gauche} · {droite}"
   },
   "mode": {
     "titre": "Mode d'affichage de la campagne",
@@ -626,7 +628,10 @@
     "priorite": "Priorité",
     "demarrage": "Démarrage",
     "duree": "Durée de référence",
-    "build": "Build {annee}",
+    "build": "Build {annee} (K€)",
+    "nominal_plafond": "{nominal} · {plafond}",
+    "duree_detail": "Durée",
+    "duree_valeur": "{n} trimestres (effective {effective})",
     "report": "Report",
     "duree_effective": "Durée effective",
     "plafond": "plafond {montant}",
@@ -1029,7 +1034,8 @@
   "arbitrer": {
     "fil": "Budget {annee}",
     "separateur": "›",
-    "nom": "Campagne {periode}",
+    "fil_mois": "· {debut} → {fin}",
+    "nom": "Campagne {periode} {annee}",
     "nom_annuelle": "Campagne annuelle {annee}",
     "titre_periode": "Arbitrage : {nom}",
     "titre_annuelle": "Projection : {nom}",
@@ -1048,6 +1054,7 @@
       "planifier_aide": "dates, budget par trimestre, capacité",
       "cloturer": "3 · Clôturer",
       "cloturer_aide": "bilan, snapshot, décision",
+      "cloturer_fin_exercice": "en fin d'exercice",
       "a_venir": "L'étape Clôturer arrive avec le lot L11."
     },
     "selecteur": {
@@ -1147,6 +1154,9 @@
     "duree_restante": "Durée restante",
     "duree": "{n} trim.",
     "plan": "(plan)",
+    "duree_option": "{duree} {ecart}",
+    "ecart_plus": "(+{n})",
+    "ecart_moins": "(−{n})",
     "motif": "Motif",
     "motif_placeholder": "facultatif, conseillé",
     "cout_revu": "Coût total revu",

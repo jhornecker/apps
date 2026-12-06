@@ -54,14 +54,18 @@ export type SynthesesCampagnes = {
 }
 /**
  * F17 (bandeau commun des étapes) : durée en mois, mois restants de l'exercice et passé des portefeuilles (formule de la base, nuls pour l'annuelle ou une période
- * qui commence au premier trimestre), nombre de retenues qui consomment sur la période (nul pour l'annuelle), écart rapporté à la base (nul sans base).
+ * qui commence au premier trimestre), nombre de retenues qui consomment sur la période (nul pour l'annuelle), écart rapporté à la base (nul sans base) ;
+ * `clotureEnFinExercice` : l'annuelle ne se clôture qu'une fois les campagnes de période clôturées (F15 Q4), l'étape Clôturer l'annonce « en fin d'exercice ».
  */
-export type BandeauPeriode = { readonly mois: number; readonly moisRestants: number | null; readonly passe: number | null; readonly initiatives: number | null; readonly ecartPart: number | null }
+export type BandeauPeriode = {
+  readonly mois: number; readonly moisRestants: number | null; readonly passe: number | null; readonly initiatives: number | null; readonly ecartPart: number | null
+  readonly clotureEnFinExercice: boolean
+}
 export type SyntheseCampagnePeriode = { readonly synthese: SyntheseDeCampagne; readonly atterrissage: AtterrissageExercice; readonly bandeau: BandeauPeriode }
 
 const part = (n: number): number => Math.round(n * 10_000) / 10_000
 /** RG-VAR-03 : les compléments du bandeau d'une campagne. */
-export const bandeauPeriode = (s: SyntheseDeCampagne, lignes: readonly LignePeriode[]): BandeauPeriode => {
+export const bandeauPeriode = (s: SyntheseDeCampagne, lignes: readonly LignePeriode[], periodesEnCours = false): BandeauPeriode => {
   const debut = debutPeriode(s.periode)
   const rangs = rangsPeriode(s.periode)
   const annuelle = s.periode === 'annuelle'
@@ -73,6 +77,7 @@ export const bandeauPeriode = (s: SyntheseDeCampagne, lignes: readonly LignePeri
     passe: annuelle || debut === 1 ? null : r(s.portefeuilles.reduce((t, p) => t + p.passe, 0)),
     initiatives: annuelle ? null : lignes.filter((l) => l.retenue && l.portefeuille !== null && codes.includes(l.portefeuille) && consomme(l)).length,
     ecartPart: s.base === null || s.ecart === null || s.base === 0 ? null : part(s.ecart / s.base),
+    clotureEnFinExercice: annuelle && periodesEnCours,
   }
 }
 
@@ -120,5 +125,5 @@ export const lireSyntheseCampagne =
     const { cadre, lignes } = chargerPeriode(charge.valeur)
     const s = syntheseDeCampagne(cadre, lignes, periode)
     if (s === undefined) return err({ code: 'objet_introuvable', id: lu.data.campagne })
-    return ok({ synthese: sortieSynthese(s), atterrissage: sortieAtterrissage(atterrissageExercice(cadre, lignes)), bandeau: bandeauPeriode(s, lignes) })
+    return ok({ synthese: sortieSynthese(s), atterrissage: sortieAtterrissage(atterrissageExercice(cadre, lignes)), bandeau: bandeauPeriode(s, lignes, cadre.exercice.campagnes.some((c) => c.periode !== 'annuelle' && c.etat === 'en_cours')) })
   }

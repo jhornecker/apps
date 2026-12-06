@@ -290,14 +290,21 @@ describe('page Arbitrage : étapes et campagne courante (UX-E04-F17)', () => {
     expect(w.text()).toContain('La campagne n\'a pas pu être lue.')
   })
   const EXERCICE_2028 = { ...RESUME_EXERCICE, id: 'EXE-2028', titre: 'Budget 2028', annee: 2028 }
-  it('changer d\'exercice relit ses campagnes et remet le portefeuille à null', async () => {
-    const { lire, navigateTo } = installer({ exercices: [RESUME_EXERCICE, EXERCICE_2028], query: { exercice: 'EXE-2027', portefeuille: 'data' } })
+  it('l\'étape Arbitrer n\'a pas de sélecteur d\'exercice (la campagne le porte) ; le titre nomme la campagne, son année et ses mois', async () => {
+    installer({ exercices: [RESUME_EXERCICE, EXERCICE_2028] })
     const w = await monter()
+    expect(w.find('[data-testid="selecteur-exercice"]').exists()).toBe(false)
+    expect(net(w.get('h2').text())).toContain('Campagne T1 2027')
+    expect(net(w.get('.fil').text())).toMatch(/Campagne T1 2027 · janv\.? → mars/)
+  })
+  it('changer d\'exercice (étape Planifier) relit ses campagnes et remet le portefeuille à null', async () => {
+    const { lire, navigateTo } = installer({ exercices: [RESUME_EXERCICE, EXERCICE_2028], query: { exercice: 'EXE-2027', portefeuille: 'data', vue: 'simplifiee' } })
+    const w = await monter({ CampagneSimplifiee: true })
     await w.get('[data-testid="selecteur-exercice"]').setValue('EXE-2028')
     await flushPromises()
     expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2028/syntheses-campagnes')
-    expect(lire).toHaveBeenCalledWith('budget/campagnes/EXE-2028-T1/grille')
-    expect(navigateTo).toHaveBeenLastCalledWith({ path: '/arbitrage', query: { exercice: 'EXE-2028', campagne: 'EXE-2028-T1', vue: 'grille' } }, { replace: true })
+    expect(lire).toHaveBeenCalledWith('budget/campagnes/EXE-2028-T1/synthese')
+    expect(navigateTo).toHaveBeenLastCalledWith({ path: '/arbitrage', query: { exercice: 'EXE-2028', campagne: 'EXE-2028-T1', vue: 'simplifiee' } }, { replace: true })
   })
   it('ouvrir la fiche ajoute une entrée d\'historique ; l\'onglet, les critères et la fermeture remplacent l\'entrée', async () => {
     const { navigateTo } = installer()
