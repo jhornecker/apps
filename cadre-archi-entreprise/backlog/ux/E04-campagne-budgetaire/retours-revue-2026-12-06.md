@@ -24,6 +24,7 @@ Notés au fil de la revue, **non traités** : on les traite après la revue, un 
 | RV18 | Roadmap, vue Simplifiée : mettre les portefeuilles en vision. | maquette : initiatives regroupées par portefeuille, avec en-tête (cadence, enveloppe, retenu, projeté, atterrissage) |
 | RV19 | Roadmap, vues Budget et Capacitaire : au clic, le détail s'ouvrait dans un panneau à droite (L6). | maquette : panneau à droite (détail du trimestre, initiatives cliquables vers la fiche) |
 | RV20 | Tous les tableaux sont triables. | maquette : clic sur un en-tête (croissant, décroissant, ordre d'origine), totaux et séparateurs restent en place ; la grille se retrie et recalcule cumul et base ; lecture par portefeuille triable |
+| RV21 | Campagne annuelle modifiable sur ce qui n'est pas engagé : ex. fin T1, projection +500, on réarbitre au global puis on fixe les sujets de T2. | à trancher (proposition en réponse) |
 
 ## RV1 : pilotage de l'atterrissage (ajout du porteur)
 
