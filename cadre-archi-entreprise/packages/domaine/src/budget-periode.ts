@@ -29,11 +29,18 @@ export type LignePeriode = {
   readonly projetee: boolean
   /** RG-BUD-18 : reliquat engagé (déjà retiré du disponible). */
   readonly reliquat: boolean
-  /** Build des quatre trimestres de l'exercice, par rang (phasage F02 ou phasage revu F14). */
+  /**
+   * Consommation des quatre trimestres de l'exercice, par rang : build (phasage F02 ou phasage revu F14) **+ run nouveau** du trimestre (Q7, V13-14 révisé :
+   * le run nouveau de l'année est porté par le budget projet ; même répartition que les barres de la vue Budget, `runParTrimestre`).
+   */
   readonly consommation: readonly number[]
+  /** Run nouveau des quatre trimestres (compris dans `consommation`), pour la consolidation « run de l'année » de l'annuelle. */
+  readonly runTrimestre: readonly number[]
   /** Build + run des quatre trimestres d'un reliquat engagé (0 sinon) : ce que la barre de la vue Budget hachure (V13-10). */
   readonly reliquatTrimestre: readonly number[]
-  readonly buildExercice: number
+  /** Build + run nouveau de l'exercice (`totalExercice` de F02). */
+  readonly montantExercice: number
+  readonly runExercice: number
 }
 
 /** Bilan figé d'une campagne de période clôturée (RG-PER-03) : écrit par la clôture (F15, lot L9), vide en L8 (V13-5). */
@@ -45,6 +52,8 @@ export type CadrePeriode = {
   readonly disponible: number | null
   /** Réserve non affectée (F01 RG-EXE-03) ; nulle avec le disponible. */
   readonly reserve: number | null
+  /** Run existant de l'exercice (F01), pour la consolidation « run de l'année » (affichage seulement : le disponible ne retire que lui). */
+  readonly runExistant: number
   readonly bilans: Partial<Record<PeriodeCampagne, BilanFige>>
 }
 
@@ -54,16 +63,18 @@ const FINALS: readonly string[] = ['cloturee', 'abandonnee']
 export const lignePeriode = (
   exercice: ExerciceId,
   i: Pick<Initiative, 'id' | 'portefeuille' | 'campagneRetenue' | 'statut'>,
-  m: Pick<MontantsInitiative, 'dansLaCampagne' | 'statutBudget' | 'reliquatEngage' | 'trimestresExercice' | 'buildExercice'>,
+  m: Pick<MontantsInitiative, 'dansLaCampagne' | 'statutBudget' | 'reliquatEngage' | 'trimestresExercice' | 'totalExercice' | 'runExercice'>,
 ): LignePeriode => {
   const finale = FINALS.includes(i.statut)
   const compte = !m.reliquatEngage && estProjetee(m)
   const retenue = compte && estRetenueSurExercice(i, exercice)
   return {
     initiative: i.id, portefeuille: i.portefeuille, retenue, finale, projetee: compte && !retenue && !finale, reliquat: m.reliquatEngage,
-    consommation: RANGS.map((r) => m.trimestresExercice[r - 1]?.build ?? 0),
+    consommation: RANGS.map((r) => m.trimestresExercice[r - 1]?.total ?? 0),
+    runTrimestre: RANGS.map((r) => m.trimestresExercice[r - 1]?.run ?? 0),
     reliquatTrimestre: RANGS.map((r) => (m.reliquatEngage ? (m.trimestresExercice[r - 1]?.total ?? 0) : 0)),
-    buildExercice: m.buildExercice,
+    montantExercice: m.totalExercice,
+    runExercice: m.runExercice,
   }
 }
 
@@ -138,37 +149,50 @@ export const SyntheseDeCampagne = z.strictObject({
   base: z.number().nullable(),
   retenu: z.number(),
   ecart: z.number().nullable(),
-  /** Annuelle seulement (RG-PER-04) : retenu des retenues, projeté des projetées, reste à affecter = disponible − (retenu + projeté). */
-  annuelle: z.strictObject({ retenu: z.number(), projete: z.number(), resteAAffecter: z.number().nullable() }).nullable(),
+  /**
+   * Annuelle seulement (RG-PER-04) : retenu des retenues, projeté des projetées (build + run nouveau, Q7), reste à affecter = disponible − (retenu + projeté) ;
+   * `run` : consolidation d'affichage du run de l'année = run existant + run nouveau des retenues et projetées (Q7 ; aucun double compte : le disponible ne retire que l'existant).
+   */
+  annuelle: z.strictObject({
+    retenu: z.number(), projete: z.number(), resteAAffecter: z.number().nullable(),
+    run: z.strictObject({ existant: z.number(), nouveau: z.number(), annee: z.number() }),
+  }).nullable(),
   portefeuilles: z.array(PortefeuilleCampagne),
 })
 export type SyntheseDeCampagne = z.infer<typeof SyntheseDeCampagne>
 
-/** Build de l'exercice compté pour une ligne : en entier, sauf une initiative close ou abandonnée, comptée sur les seuls trimestres traités de son portefeuille. */
-const buildCompte = (cadre: CadrePeriode, l: LignePeriode): number =>
-  l.finale ? somme(RANGS.filter((r) => estTraite(cadre, l.portefeuille, r)).map((r) => l.consommation[r - 1] ?? 0)) : l.buildExercice
-const buildDe = (cadre: CadrePeriode, lignes: readonly LignePeriode[], filtre: (l: LignePeriode) => boolean): number => somme(lignes.filter(filtre).map((l) => buildCompte(cadre, l)))
+/** Montant de l'exercice (build + run nouveau) compté pour une ligne : en entier, sauf une initiative close ou abandonnée, comptée sur les seuls trimestres traités de son portefeuille. */
+const montantCompte = (cadre: CadrePeriode, l: LignePeriode, run = false): number => {
+  const parRang = run ? l.runTrimestre : l.consommation
+  return l.finale ? somme(RANGS.filter((r) => estTraite(cadre, l.portefeuille, r)).map((r) => parRang[r - 1] ?? 0)) : run ? l.runExercice : l.montantExercice
+}
+const montantDe = (cadre: CadrePeriode, lignes: readonly LignePeriode[], filtre: (l: LignePeriode) => boolean, run = false): number =>
+  somme(lignes.filter(filtre).map((l) => montantCompte(cadre, l, run)))
 
 /**
  * RG-PER-03, 04, 06, 07 : base, retenu et écart d'une campagne de l'exercice (`undefined` si elle n'existe pas). Période : par portefeuille, base de RG-PER-06
  * (ou du bilan figé), retenu = consommation de ses trimestres (ou du bilan) ; base = Σ des bases non nulles (nulle si aucune), écart = retenu des portefeuilles
- * qui ont une base − base (V13-7). Annuelle : base = disponible, retenu = build de l'exercice des retenues et des projetées.
+ * qui ont une base − base (V13-7). Annuelle : base = disponible, retenu = build + run nouveau de l'exercice des retenues et des projetées (Q7).
  */
 export const syntheseDeCampagne = (cadre: CadrePeriode, lignes: readonly LignePeriode[], periode: PeriodeCampagne): SyntheseDeCampagne | undefined => {
   const c = campagneDe(cadre.exercice, periode)
   if (c === undefined) return undefined
   const entete = { campagne: idCampagne(cadre.exercice.id, periode), periode, etat: c.etat, trimestres: trimestresPeriode(cadre.exercice, periode) }
   if (periode === 'annuelle') {
-    const retenu = buildDe(cadre, lignes, (l) => l.retenue)
-    const projete = buildDe(cadre, lignes, (l) => l.projetee)
+    const retenu = montantDe(cadre, lignes, (l) => l.retenue)
+    const projete = montantDe(cadre, lignes, (l) => l.projetee)
+    const runNouveau = montantDe(cadre, lignes, (l) => l.retenue || l.projetee, true)
     const portefeuilles = cadre.exercice.portefeuilles.map((x): PortefeuilleCampagne => {
-      const r = buildDe(cadre, lignes, (l) => (l.retenue || l.projetee) && l.portefeuille === x.portefeuille)
+      const r = montantDe(cadre, lignes, (l) => (l.retenue || l.projetee) && l.portefeuille === x.portefeuille)
       return { portefeuille: x.portefeuille, enveloppe: x.enveloppe, passe: 0, base: x.enveloppe, retenu: r, ecart: x.enveloppe === null ? null : r - x.enveloppe }
     })
     const d = cadre.disponible
     return {
       ...entete, nature: 'annuelle', base: d, retenu: retenu + projete, ecart: d === null ? null : retenu + projete - d,
-      annuelle: { retenu, projete, resteAAffecter: d === null ? null : d - retenu - projete }, portefeuilles,
+      annuelle: {
+        retenu, projete, resteAAffecter: d === null ? null : d - retenu - projete,
+        run: { existant: cadre.runExistant, nouveau: runNouveau, annee: cadre.runExistant + runNouveau },
+      }, portefeuilles,
     }
   }
   const portefeuilles = c.portefeuilles.map((p): PortefeuilleCampagne => {
@@ -245,7 +269,7 @@ export const AtterrissageExercice = z.strictObject({
   /** `engage + restant + reserveComptee` ; nul sans disponible (RG-PER-13). */
   total: z.number().nullable(),
   ecart: z.number().nullable(),
-  /** RG-PER-11 : projection de l'annuelle = build de l'exercice des retenues et des projetées. */
+  /** RG-PER-11 : projection de l'annuelle = build + run nouveau de l'exercice des retenues et des projetées. */
   projection: z.number(),
   portefeuilles: z.array(AtterrissagePortefeuille),
 })
@@ -280,7 +304,7 @@ export const atterrissageExercice = (cadre: CadrePeriode, lignes: readonly Ligne
   return {
     disponible: cadre.disponible, engage, restant, sansEnveloppe, reserve: cadre.reserve, reserveComptee, total,
     ecart: total === null || cadre.disponible === null ? null : total - cadre.disponible,
-    projection: buildDe(cadre, lignes, (l) => l.retenue || l.projetee), portefeuilles,
+    projection: montantDe(cadre, lignes, (l) => l.retenue || l.projetee), portefeuilles,
   }
 }
 

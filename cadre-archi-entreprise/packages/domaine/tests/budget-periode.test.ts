@@ -10,13 +10,13 @@ type Campagnes = CadrePeriode['exercice']['campagnes']
 const ptf = (portefeuille: string, enveloppe: number | null) => ({ portefeuille, enveloppe: enveloppe === null ? null : enveloppe * K, tj: null, capaciteEtp: null, cadence: null })
 const cadre = (campagnes: Campagnes, p: Partial<CadrePeriode> = {}, portefeuilles = [ptf('dig', 4000), ptf('fin', 2400), ptf('dat', 2400)], debutMois: CadrePeriode['exercice']['debutMois'] = 1): CadrePeriode => ({
   exercice: { id: 'EXE-2027' as ExerciceId, annee: 2027, debutMois, portefeuilles: portefeuilles as CadrePeriode['exercice']['portefeuilles'], campagnes },
-  disponible: 10_000 * K, reserve: 1_200 * K, bilans: {}, ...p,
+  disponible: 10_000 * K, reserve: 1_200 * K, runExistant: 7_500 * K, bilans: {}, ...p,
 })
 const campagne = (periode: PeriodeCampagne, portefeuilles: string[], etat: 'en_cours' | 'cloturee' = 'en_cours') => ({ periode, portefeuilles, etat })
 const DEPART: Campagnes = [campagne('annuelle', []), campagne('t1', ['dig', 'dat']), campagne('s1', ['fin'])]
 const ligne = (initiative: string, portefeuille: string | null, conso: number[], p: Partial<LignePeriode> = {}): LignePeriode => ({
   initiative: initiative as IniId, portefeuille, retenue: true, finale: false, projetee: false, reliquat: false, consommation: conso.map((x) => x * K), reliquatTrimestre: [0, 0, 0, 0],
-  buildExercice: conso.reduce((a, b) => a + b, 0) * K, ...p,
+  runTrimestre: [0, 0, 0, 0], montantExercice: conso.reduce((a, b) => a + b, 0) * K, runExercice: 0, ...p,
 })
 const LIGNES: LignePeriode[] = [
   ligne('INI-001', 'dig', [600, 600, 600, 600]),
@@ -47,7 +47,7 @@ describe('synthèse des campagnes (RG-PER-03, 04, 06, 07)', () => {
   it('annuelle : base = disponible, retenu 7 920 (6 960 retenues + 960 projetées), reste à affecter 2 080', () => {
     const s = syntheseDeCampagne(c, LIGNES, 'annuelle')
     expect([kE(s?.base), kE(s?.retenu), kE(s?.ecart)]).toEqual([10_000, 7920, -2080])
-    expect(s?.annuelle).toEqual({ retenu: 6_960 * K, projete: 960 * K, resteAAffecter: 2_080 * K })
+    expect(s?.annuelle).toEqual({ retenu: 6_960 * K, projete: 960 * K, resteAAffecter: 2_080 * K, run: { existant: 7_500 * K, nouveau: 0, annee: 7_500 * K } })
     expect(s?.portefeuilles.map((p) => p.portefeuille)).toEqual(['dig', 'fin', 'dat'])
   })
   it('campagne absente : undefined ; toutes les campagnes dans l’ordre du fichier', () => {
@@ -133,6 +133,22 @@ describe('atterrissage (RG-PER-09 à 11, Q1, Q4)', () => {
   })
 })
 
+describe('run nouveau dans la consommation (Q7, V13-14 révisé)', () => {
+  // INI-060 retenue sur Finance : build 50 + run nouveau 50 par trimestre, soit 400 sur l'exercice dont 200 de run.
+  const avecRun = [...LIGNES, ligne('INI-060', 'fin', [100, 100, 100, 100], { runTrimestre: [50 * K, 50 * K, 50 * K, 50 * K], runExercice: 200 * K })]
+  it('une retenue avec run nouveau fait monter retenu et atterrissage de son build + run de l’année', () => {
+    const c = cadre(DEPART)
+    const avant = syntheseDeCampagne(c, LIGNES, 'annuelle')
+    const apres = syntheseDeCampagne(c, avecRun, 'annuelle')
+    expect(kE((apres?.annuelle?.retenu ?? 0) - (avant?.annuelle?.retenu ?? 0))).toBe(400)
+    expect(apres?.annuelle?.run).toEqual({ existant: 7_500 * K, nouveau: 200 * K, annee: 7_700 * K })
+    expect(kE((syntheseDeCampagne(c, avecRun, 's1')?.retenu ?? 0) - (syntheseDeCampagne(c, LIGNES, 's1')?.retenu ?? 0))).toBe(200)
+    const tout = cadre([campagne('s1', ['fin']), campagne('s2', ['fin'])])
+    expect(kE(atterrissagePortefeuille(tout, avecRun, 'fin').total)).toBe(2000)
+    expect(kE((atterrissageExercice(c, avecRun).projection) - atterrissageExercice(c, LIGNES).projection)).toBe(400)
+  })
+})
+
 describe('passé et initiatives finales (corrections d’audit L8)', () => {
   it('passé trimestre par trimestre : une période jamais ouverte compte son consommé ; Digital sans T1, base T2 = (4 000 − 1 050) ÷ 3', () => {
     const c = cadre([campagne('t2', ['dig', 'dat'])])
@@ -173,13 +189,13 @@ describe('repère trimestriel (Q3, V13-10)', () => {
 
 describe('lignePeriode (V13-2 à V13-4)', () => {
   const m = (p: Partial<MontantsInitiative> = {}) => ({
-    dansLaCampagne: true, statutBudget: 'engagee' as const, reliquatEngage: false, buildExercice: 400,
+    dansLaCampagne: true, statutBudget: 'engagee' as const, reliquatEngage: false, buildExercice: 400, runExercice: 40, totalExercice: 440,
     trimestresExercice: [100, 100, 100, 100].map((b, k) => ({ trimestre: `2027-T${String(k + 1)}`, build: b, run: 10, total: b + 10 })) as MontantsInitiative['trimestresExercice'], ...p,
   })
   const i = (p: object = {}) => ({ id: 'INI-001' as IniId, portefeuille: 'dig', campagneRetenue: 'EXE-2027-T1' as never, statut: 'en_instruction' as const, ...p })
   const EXE = 'EXE-2027' as ExerciceId
   it('retenue, projetée, reliquat, finale, non retenue, autre exercice', () => {
-    expect(lignePeriode(EXE, i(), m())).toMatchObject({ retenue: true, projetee: false, consommation: [100, 100, 100, 100], reliquatTrimestre: [0, 0, 0, 0] })
+    expect(lignePeriode(EXE, i(), m())).toMatchObject({ retenue: true, projetee: false, consommation: [110, 110, 110, 110], runTrimestre: [10, 10, 10, 10], montantExercice: 440, runExercice: 40, reliquatTrimestre: [0, 0, 0, 0] })
     expect(lignePeriode(EXE, i({ campagneRetenue: null }), m())).toMatchObject({ retenue: false, projetee: true })
     expect(lignePeriode(EXE, i({ campagneRetenue: 'EXE-2026-A' }), m())).toMatchObject({ retenue: false, projetee: true })
     expect(lignePeriode(EXE, i(), m({ reliquatEngage: true }))).toMatchObject({ retenue: false, projetee: false, reliquat: true, reliquatTrimestre: [110, 110, 110, 110] })

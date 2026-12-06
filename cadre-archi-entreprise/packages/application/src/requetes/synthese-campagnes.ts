@@ -17,7 +17,7 @@ export type PeriodeChargee = { readonly cadre: CadrePeriode; readonly lignes: re
 export const chargerPeriode = (charge: CampagneChargee): PeriodeChargee => {
   const { exercice, initiatives, lignes, synthese } = charge
   return {
-    cadre: { exercice, disponible: synthese.detail.disponible, reserve: synthese.reserve, bilans: {} },
+    cadre: { exercice, disponible: synthese.detail.disponible, reserve: synthese.reserve, runExistant: synthese.detail.runExistant, bilans: {} },
     lignes: lignes.flatMap((l) => {
       const i = initiatives.get(l.initiative)
       return i === undefined ? [] : [lignePeriode(exercice.id, i, l.montants)]
@@ -29,7 +29,10 @@ export const chargerPeriode = (charge: CampagneChargee): PeriodeChargee => {
 
 const sortieSynthese = (s: SyntheseDeCampagne): SyntheseDeCampagne => ({
   ...s, base: arrondi(s.base), retenu: r(s.retenu), ecart: arrondi(s.ecart),
-  annuelle: s.annuelle === null ? null : { retenu: r(s.annuelle.retenu), projete: r(s.annuelle.projete), resteAAffecter: arrondi(s.annuelle.resteAAffecter) },
+  annuelle: s.annuelle === null ? null : {
+    retenu: r(s.annuelle.retenu), projete: r(s.annuelle.projete), resteAAffecter: arrondi(s.annuelle.resteAAffecter),
+    run: { existant: r(s.annuelle.run.existant), nouveau: r(s.annuelle.run.nouveau), annee: r(s.annuelle.run.annee) },
+  },
   portefeuilles: s.portefeuilles.map((p) => ({ ...p, enveloppe: arrondi(p.enveloppe), passe: r(p.passe), base: arrondi(p.base), retenu: r(p.retenu), ecart: arrondi(p.ecart) })),
 })
 

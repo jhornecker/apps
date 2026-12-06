@@ -55,10 +55,24 @@ describe('listerSynthesesCampagnes', () => {
       ['EXE-2027-T1', 1_600 * K, 1_750 * K, 150 * K],
       ['EXE-2027-S1', 1_200 * K, 800 * K, -400 * K],
     ])
-    expect(s.campagnes[0]?.annuelle).toEqual({ retenu: 6_960 * K, projete: 960 * K, resteAAffecter: 2_080 * K })
+    expect(s.campagnes[0]?.annuelle).toEqual({ retenu: 6_960 * K, projete: 960 * K, resteAAffecter: 2_080 * K, run: { existant: 7_500 * K, nouveau: 0, annee: 7_500 * K } })
     const a = s.atterrissage
     expect(a.portefeuilles.map((p) => [p.portefeuille, p.total])).toEqual([['dig', 4_066_667], ['fin', 2_400 * K], ['dat', 2_733_333]])
     expect([a.reserve, a.reserveComptee, a.total, a.ecart, a.projection]).toEqual([1_200 * K, 1_200 * K, 10_400 * K, 400 * K, 7_920 * K])
+  })
+
+  it('run nouveau (Q7) : une retenue avec run fait monter retenu et atterrissage de son run de l’année ; run de l’année consolidé', async () => {
+    const m = await monter()
+    // INI-030 : build 400 sur 4 trimestres, run nouveau 800/an dès le démarrage, soit 100 + 200 par trimestre.
+    await m.poser(retenue('INI-030', 'fin', 400, '2027-T1', 4, 'EXE-2027-S1', { run: { annuel: 800 * K, debut: 'demarrage', nature: 'licences' } }))
+    const s = ok(await listerSynthesesCampagnes(deps(m))({ exercice: EXE }))
+    expect(s.campagnes[0]?.annuelle).toEqual({ retenu: 8_160 * K, projete: 960 * K, resteAAffecter: 880 * K, run: { existant: 7_500 * K, nouveau: 800 * K, annee: 8_300 * K } })
+    expect(s.campagnes[2]?.retenu).toBe(1_400 * K)
+    // Finance : T1, T2 traités 700 chacun ; base réévaluée (2 400 − 1 400) ÷ 2 = 500 < 700 : 2 800, soit +400 de run sur l'avenir.
+    expect(s.atterrissage.portefeuilles[1]).toMatchObject({ portefeuille: 'fin', total: 2_800 * K, ecart: 400 * K })
+    expect(s.atterrissage.projection).toBe(9_120 * K)
+    // Pas de double compte : le disponible n'ôte que le run existant.
+    expect(s.disponible).toBe(10_000 * K)
   })
 
   it('enveloppe globale non saisie : base de l’annuelle, total et écart nuls', async () => {
