@@ -67,7 +67,7 @@ Page Clôturer (F19).
 ## Questions ouvertes
 
 1. ~~**Officiel et restaurable**~~ **Sans objet (RV33, 6 décembre 2026)** : la restauration des snapshots est retirée ; aucun snapshot n'est restaurable. Le snapshot final et « Projection après T1 » restent en lecture et comparaison.
-2. **Séance** : obligatoire à la clôture, ou facultative (la décision reste alors sans `inscrit_a`) ? Choisie à la clôture (maquette) ou posée à l'ouverture de la campagne ?
+2. ~~**Séance**~~ **Tranché (porteur, 6 décembre 2026)** : **facultative, choisie à la clôture** (maquette). Sans séance, la décision d'arbitrage est créée sans `inscrit_a` ; on peut l'inscrire à une séance plus tard (lien existant).
 3. **Bilan** : stocké dans la campagne (exercice) en plus du cliché, pour que le calcul du passé ne relise pas les clichés ? Proposition : dans les deux, le cliché faisant foi.
 4. **Campagne prévue jamais ouverte** : bloque-t-elle la clôture de l'annuelle ? Dans la maquette, il faut l'ouvrir puis la clôturer.
 5. **Motif** : dans un champ de la décision ou dans son corps markdown ?
