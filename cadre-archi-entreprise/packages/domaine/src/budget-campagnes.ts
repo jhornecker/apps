@@ -1,4 +1,4 @@
-import { CampagneId, type ExerciceId, type IniId } from './id.ts'
+import { CampagneId, ExerciceId, type IniId } from './id.ts'
 import { trimestresDeExercice, type Cadence, type NatureCampagne, type PeriodeCampagne } from './budget.ts'
 import type { MontantsInitiative } from './budget-montants.ts'
 import { indexDe, type Trimestre } from './consolidation.ts'
@@ -61,7 +61,7 @@ export const lireCampagneId = (id: CampagneId): { readonly exercice: ExerciceId;
   const suffixe = id.slice(9)
   const d = PERIODES_CAMPAGNE.find((x) => x.suffixe === suffixe)
   if (d === undefined) throw new Error(`campagne invalide : ${id}`)
-  return { exercice: id.slice(0, 8) as ExerciceId, periode: d.periode }
+  return { exercice: ExerciceId.parse(id.slice(0, 8)), periode: d.periode }
 }
 
 /** Les trimestres civils couverts par la période (`debutMois` de l'exercice respecté). */
@@ -217,12 +217,15 @@ export const controlerRetenue = (
   return ok(null)
 }
 
-/** RG-RET-03 : retenir rattache à la campagne et projette (`non_retenue` → `entrant_roadmap`), dans la même écriture. */
-export const retenir = <I extends Pick<Initiative, 'campagneRetenue' | 'statutBudget'>>(i: I, campagne: CampagneId): I => ({
-  ...i,
-  campagneRetenue: campagne,
-  statutBudget: i.statutBudget === 'non_retenue' ? 'entrant_roadmap' : i.statutBudget,
-})
+/**
+ * RG-RET-03 : retenir rattache à la campagne et projette (`non_retenue` → `entrant_roadmap`), dans la même écriture.
+ * RG-RET-05 : déjà retenue dans une campagne du même exercice, l'initiative est rendue telle quelle (même référence : aucune écriture) ; changer de
+ * campagne, c'est retirer puis retenir. Une retenue d'un exercice antérieur est remplacée (un seul champ).
+ */
+export const retenir = <I extends Pick<Initiative, 'campagneRetenue' | 'statutBudget'>>(i: I, campagne: CampagneId): I =>
+  i.campagneRetenue !== null && estRetenueSurExercice(i, lireCampagneId(campagne).exercice)
+    ? i
+    : { ...i, campagneRetenue: campagne, statutBudget: i.statutBudget === 'non_retenue' ? 'entrant_roadmap' : i.statutBudget }
 
 /** Une initiative vue par les périmètres de campagne (F12). */
 export type LigneRetenue = {

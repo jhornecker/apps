@@ -1,5 +1,5 @@
 import {
-  ajouterPortefeuilles, annuler, CampagneId, CodeParametre, campagneDeRetenue, contexteMontants, controlerRetenue, err, ExerciceId, idCampagne, IniId, lireCampagneId, montantsInitiative,
+  ajouterPortefeuilles, annuler, CampagneId, estRetenueSurExercice, CodeParametre, campagneDeRetenue, contexteMontants, controlerRetenue, err, ExerciceId, idCampagne, IniId, lireCampagneId, montantsInitiative,
   NatureCampagne, ok, ouvrir, periodeDepuis, retenir, rouvrir, type Exercice, type Initiative, type PeriodeCampagne, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -23,21 +23,24 @@ const Empreinte = z.string().min(1).max(64).optional()
 const Portefeuilles = z.array(CodeParametre).max(100)
 const Motif = z.string().trim().min(1).max(500)
 
-const EntreeOuvrir = z.strictObject({
-  exercice: ExerciceId,
-  empreinte: Empreinte,
-  nature: NatureCampagne,
-  /** Rang (1 à 4) du premier trimestre ; l'annuelle commence au premier. */
-  debut: z.number().int().min(1).max(4).optional(),
-  dureeTrimestres: z.number().int().min(1).max(4).optional(),
-  portefeuilles: Portefeuilles.optional(),
-})
+const EntreeOuvrir = z
+  .strictObject({
+    exercice: ExerciceId,
+    empreinte: Empreinte,
+    nature: NatureCampagne,
+    /** Rang (1 à 4) du premier trimestre : obligatoire pour une campagne de période ; l'annuelle commence au premier. */
+    debut: z.number().int().min(1).max(4).optional(),
+    dureeTrimestres: z.number().int().min(1).max(4).optional(),
+    portefeuilles: Portefeuilles.optional(),
+  })
+  .refine((e) => e.nature === 'annuelle' || e.debut !== undefined, { path: ['debut'], message: 'debut_requis' })
 export type EntreeOuvrirCampagne = z.input<typeof EntreeOuvrir>
 const EntreeAjouter = z.strictObject({ campagne: CampagneId, empreinte: Empreinte, portefeuilles: Portefeuilles.min(1) })
 export type EntreeAjouterPortefeuilleACampagne = z.input<typeof EntreeAjouter>
 const EntreeAnnuler = z.strictObject({ campagne: CampagneId, empreinte: Empreinte })
 export type EntreeAnnulerOuvertureCampagne = z.input<typeof EntreeAnnuler>
-const EntreeRouvrir = z.strictObject({ campagne: CampagneId, empreinte: Empreinte, motif: Motif.optional() })
+/** Un motif vide ou blanc vaut absent (V11-10 : motif facultatif). */
+const EntreeRouvrir = z.strictObject({ campagne: CampagneId, empreinte: Empreinte, motif: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), Motif.optional()) })
 export type EntreeRouvrirCampagne = z.input<typeof EntreeRouvrir>
 const EntreeRetenir = z.strictObject({ id: IniId, campagne: CampagneId, empreinte: Empreinte })
 export type EntreeRetenirDansCampagne = Omit<z.input<typeof EntreeRetenir>, 'id'> & { id: IniId }
@@ -48,7 +51,11 @@ const EntreeReprendre = z
   .refine((e) => new Set(e.initiatives).size === e.initiatives.length, { path: ['initiatives'], message: 'doublon' })
 export type EntreeReprendreEngagees = z.input<typeof EntreeReprendre>
 
-const premierProbleme = (erreur: z.ZodError): ErreurCommande => validation(erreur.issues[0]?.path.join('.') ?? '', 'valeur_invalide')
+/** Premier problème de l'entrée ; une règle propre (`refine`) donne son détail (`debut_requis`, `doublon`), sinon `valeur_invalide`. */
+const premierProbleme = (erreur: z.ZodError): ErreurCommande => {
+  const probleme = erreur.issues[0]
+  return validation(probleme?.path.join('.') ?? '', probleme?.code === 'custom' ? probleme.message : 'valeur_invalide')
+}
 
 /** Les codes inconnus du paramétrage des portefeuilles (contrôle fait seulement quand le paramétrage est fourni, comme `definirParametresPortefeuilleExercice`). */
 const portefeuilleInconnu = async (deps: DepsCampagnes, codes: readonly string[]): Promise<Result<null, ErreurCommande>> => {
@@ -176,10 +183,14 @@ const exerciceOuvert = async (deps: DepsCampagnes, campagne: CampagneId): Promis
   return lu.valeur.statut === 'clos' ? err({ code: 'etat_incompatible', id: lu.valeur.id, statut: lu.valeur.statut }) : lu
 }
 
-/** RG-RET-02, 03, 07 et Q6 : la transformation commune de `retenirDansCampagne` et `reprendreEngagees`. */
+/**
+ * RG-RET-02, 03, 05, 07 et Q6 : la transformation commune de `retenirDansCampagne` et `reprendreEngagees`. Déjà retenue dans une campagne de cet
+ * exercice, l'initiative est rendue telle quelle, sans écriture (RG-RET-05 : changer de campagne, c'est retirer puis retenir).
+ */
 const retenirTransformation = async (deps: DepsCampagnes, i: Initiative, campagne: CampagneId): Promise<Result<Initiative, ErreurCommande>> => {
   const exercice = await exerciceOuvert(deps, campagne)
   if (!exercice.ok) return exercice
+  if (estRetenueSurExercice(i, exercice.valeur.id)) return ok(i)
   const demandee = lireCampagneId(campagne).periode
   const m = montantsInitiative(i, contexteMontants(exercice.valeur, i.portefeuille))
   const controle = controlerRetenue(exercice.valeur, demandee, i, m)
@@ -189,7 +200,7 @@ const retenirTransformation = async (deps: DepsCampagnes, i: Initiative, campagn
 
 /**
  * Retient l'initiative dans une campagne en cours (RG-RET-02) ; la projette si elle était non retenue (RG-RET-03). Depuis l'annuelle, elle est rattachée à la
- * campagne de période où tombe son build (Q6). Une initiative retenue ailleurs est déplacée. Architecte et décideur.
+ * campagne de période où tombe son build (Q6). Déjà retenue sur l'exercice : rendue telle quelle (RG-RET-05). Architecte et décideur.
  */
 export const retenirDansCampagne =
   (deps: DepsCampagnes) =>

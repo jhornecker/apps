@@ -168,6 +168,14 @@ describe('F12 : projetée, retenue', () => {
     expect(retenir(ini('INI-001', { statutBudget: 'non_retenue' }), t1)).toMatchObject({ campagneRetenue: t1, statutBudget: 'entrant_roadmap' })
     expect(retenir(ini('INI-001', { statutBudget: 'engagee' }), t1)).toMatchObject({ campagneRetenue: t1, statutBudget: 'engagee' })
   })
+  it('RG-RET-05 : déjà retenue sur le même exercice, rendue telle quelle (même référence) ; une retenue d\'un exercice antérieur est remplacée', () => {
+    const t1 = 'EXE-2027-T1' as CampagneId
+    const deja = ini('INI-001', { campagneRetenue: 'EXE-2027-S1', statutBudget: 'non_retenue' })
+    expect(retenir(deja, t1)).toBe(deja)
+    expect(retenir(deja, 'EXE-2027-A' as CampagneId)).toBe(deja)
+    const ancienne = ini('INI-001', { campagneRetenue: 'EXE-2026-T4' })
+    expect(retenir(ancienne, t1)).toMatchObject({ campagneRetenue: t1 })
+  })
   it('RG-RET-02, 07 : campagne en cours, portefeuille de la campagne, initiative dans la campagne et vivante', () => {
     const e = exe({ campagnes: [{ periode: 'annuelle' }, T1_DIG_DATA, S1_FIN, { periode: 't2', portefeuilles: ['digital'], etat: 'cloturee' }] })
     const m = { dansLaCampagne: true }

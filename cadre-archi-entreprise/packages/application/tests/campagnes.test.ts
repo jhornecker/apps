@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type CampagneId, type ExerciceId, type IniId, type ObjetId, type Result } from '@cadre/domaine'
+import { ObjetId, type CampagneId, type ExerciceId, type IniId, type Result } from '@cadre/domaine'
 import {
   ajouterPortefeuilleACampagne, annulerOuvertureCampagne, definirParametresPortefeuilleExercice, definirStatutBudget, empreinteObjet, listerCampagnes, listerRepriseEngagees, ouvrirCampagne, ParametragePortefeuillesMemoire,
   reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne,
@@ -11,6 +11,8 @@ import { monde, objets, type Monde } from './outils.ts'
 const EXE = 'EXE-2027' as ExerciceId
 const A = 'EXE-2027-A' as CampagneId
 const T1 = 'EXE-2027-T1' as CampagneId
+/** L'exercice vu comme objet du référentiel (dépôt, versions) : identifiant validé par son schéma. */
+const OBJET_EXE = ObjetId.parse(EXE)
 const T2 = 'EXE-2027-T2' as CampagneId
 const S1 = 'EXE-2027-S1' as CampagneId
 const BUDGET = ['architecture', 'budget'] as const
@@ -42,7 +44,7 @@ const jeu = async (campagnes: Campagnes = [], roles: Parameters<typeof monde>[0]
   return m
 }
 const exercice = async (m: Monde) => {
-  const r = await m.depot.lire(EXE as unknown as ObjetId)
+  const r = await m.depot.lire(OBJET_EXE)
   if (!r.ok || r.valeur.type !== 'exercice') throw new Error(EXE)
   return r.valeur
 }
@@ -80,6 +82,7 @@ describe('ouvrirCampagne (F11)', () => {
     expect(await o({ exercice: EXE, nature: 'periode', debut: 1, portefeuilles: ['data'] })).toEqual({ ok: false, erreur: { code: 'campagne_existante', campagne: T1 } })
     expect(await o({ exercice: EXE, nature: 'periode', debut: 1, dureeTrimestres: 2, portefeuilles: ['digital'] })).toEqual({ ok: false, erreur: { code: 'chevauchement_campagne', campagne: T1, portefeuille: 'digital' } })
     expect(await o({ exercice: EXE, nature: 'periode', debut: 2, dureeTrimestres: 2, portefeuilles: ['data'] })).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'debut', detail: 'periode_invalide' } })
+    expect(await o({ exercice: EXE, nature: 'periode', portefeuilles: ['data'] })).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'debut', detail: 'debut_requis' } })
     expect(await o({ exercice: EXE, nature: 'periode', debut: 3, portefeuilles: [] })).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'portefeuilles_requis' } })
     expect(await o({ exercice: EXE, nature: 'periode', debut: 3, portefeuilles: ['rh'] })).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'portefeuilles', detail: 'portefeuille_inconnu' } })
     expect((await exercice(m)).campagnes).toHaveLength(2)
@@ -110,9 +113,9 @@ describe('ajouterPortefeuilleACampagne (F11 Q4)', () => {
     expect(await a({ campagne: 'EXE-2027-T3' as CampagneId, portefeuilles: ['data'] })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
     expect(await a({ campagne: T2, portefeuilles: ['data'] })).toEqual({ ok: false, erreur: { code: 'objet_introuvable', id: T2 } })
     expect(await a({ campagne: T1, portefeuilles: ['rh'] })).toMatchObject({ ok: false, erreur: { detail: 'portefeuille_inconnu' } })
-    const avant = (await m.depot.versions(EXE as unknown as ObjetId)).length
+    const avant = (await m.depot.versions(OBJET_EXE)).length
     ok(await a({ campagne: T1, portefeuilles: ['digital'] }))
-    expect((await m.depot.versions(EXE as unknown as ObjetId)).length).toBe(avant)
+    expect((await m.depot.versions(OBJET_EXE)).length).toBe(avant)
     const m2 = await jeu([{ periode: 't1', portefeuilles: ['digital'] }])
     const r = ok(await ajouterPortefeuilleACampagne(deps(m2))({ campagne: T1, portefeuilles: ['data'] }))
     expect(r.campagnes[0]?.portefeuilles).toEqual(['digital', 'data'])
@@ -137,6 +140,10 @@ describe('annulerOuvertureCampagne et rouvrirCampagne (F11 Q3)', () => {
     expect(await derniereNote(m, EXE)).toMatchObject({ action: 'rouvrirCampagne', motif: 'Arbitrage oublié' })
     expect(await rouvrirCampagne(deps(m))({ campagne: T2 })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible', statut: 'en_cours' } })
     expect(await rouvrirCampagne(deps(m))({ campagne: T1, motif: 'x'.repeat(501) })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    // Un motif vide ou blanc vaut absent : la réouverture passe, sans motif dans la note.
+    const m2 = await jeu([{ periode: 't1', portefeuilles: ['digital'], etat: 'cloturee' }])
+    expect(ok(await rouvrirCampagne(deps(m2))({ campagne: T1, motif: '   ' })).campagnes[0]?.etat).toBe('en_cours')
+    expect((await derniereNote(m2, EXE))?.motif ?? null).toBeNull()
     expect(await rouvrirCampagne(deps(await jeu([], ['lecteur'])))({ campagne: T1 })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
   })
 })
@@ -148,6 +155,19 @@ describe('retenirDansCampagne et retirerDeCampagne (F12)', () => {
     expect(r).toMatchObject({ campagneRetenue: T1, statutBudget: 'qualifiee' })
     expect(await derniereNote(m, 'INI-001')).toMatchObject({ action: 'retenirDansCampagne' })
     expect(ok(await retenirDansCampagne(deps(m))({ id: 'INI-006' as IniId, campagne: T1 }))).toMatchObject({ campagneRetenue: T1, statutBudget: 'entrant_roadmap' })
+  })
+
+  it('RG-RET-05 : déjà retenue sur l’exercice, rendue telle quelle sans écriture ; changer de campagne = retirer puis retenir ; une retenue d’un exercice antérieur est remplacée', async () => {
+    const m = await jeu([{ periode: 'annuelle' }, { periode: 't1', portefeuilles: ['digital'] }, { periode: 't2', portefeuilles: ['digital'] }])
+    ok(await retenirDansCampagne(deps(m))({ id: 'INI-001' as IniId, campagne: T1 }))
+    const versions = (await m.depot.versions('INI-001' as ObjetId)).length
+    expect(ok(await retenirDansCampagne(deps(m))({ id: 'INI-001' as IniId, campagne: T2 })).campagneRetenue).toBe(T1)
+    expect(ok(await retenirDansCampagne(deps(m))({ id: 'INI-001' as IniId, campagne: A })).campagneRetenue).toBe(T1)
+    expect((await m.depot.versions('INI-001' as ObjetId)).length).toBe(versions)
+    ok(await retirerDeCampagne(deps(m))({ id: 'INI-001' as IniId }))
+    expect(ok(await retenirDansCampagne(deps(m))({ id: 'INI-001' as IniId, campagne: T2 })).campagneRetenue).toBe(T2)
+    await m.poser(ini('INI-009', { campagneRetenue: 'EXE-2026-T4' }))
+    expect(ok(await retenirDansCampagne(deps(m))({ id: 'INI-009' as IniId, campagne: T1 })).campagneRetenue).toBe(T1)
   })
 
   it('depuis l’annuelle : rattache à la campagne de période où tombe le build, sinon à l’annuelle', async () => {
@@ -203,6 +223,11 @@ describe('reprendreEngagees (F12 Q2)', () => {
     expect(r).toEqual({ appliquees: ['INI-004'], refusees: [{ initiative: 'INI-005', code: 'etat_incompatible' }] })
     expect((await initiative(m, 'INI-004')).campagneRetenue).toBe(T1)
     expect(await derniereNote(m, 'INI-004')).toMatchObject({ action: 'reprendreEngagees' })
+    // RG-RET-05 : reprendre une initiative déjà retenue ne la déplace pas et n'écrit rien.
+    const versions = (await m.depot.versions('INI-004' as ObjetId)).length
+    expect(ok(await reprendreEngagees(deps(m))({ exercice: EXE, initiatives: ['INI-004' as IniId] }))).toEqual({ appliquees: ['INI-004'], refusees: [] })
+    expect((await initiative(m, 'INI-004')).campagneRetenue).toBe(T1)
+    expect((await m.depot.versions('INI-004' as ObjetId)).length).toBe(versions)
   })
 
   it('refuse sans annuelle en cours, une liste vide ou en double, le lecteur', async () => {

@@ -64,6 +64,8 @@ export const modifierInitiative = (
     if (empreinte !== undefined && empreinte !== empreinteObjet(lue.valeur)) return err({ code: 'conflit_modification', id })
     const modifiee = await transformer(lue.valeur)
     if (!modifiee.ok) return modifiee
+    // Une transformation qui rend l'initiative elle-même (geste idempotent, RG-RET-05) n'écrit rien.
+    if (modifiee.valeur === lue.valeur) return ok(lue.valeur)
     const prepare = await preparer(deps, modifiee.valeur, utilisateur.id)
     if (!prepare.ok) return prepare
     const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id, noteAction(action, motif === undefined ? {} : { motif }))
