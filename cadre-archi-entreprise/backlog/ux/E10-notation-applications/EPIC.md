@@ -89,7 +89,7 @@ L1 à L3 sont le domaine et les ports : en séquence, un seul agent par branche 
 
 Consolidées depuis les features (le détail et la proposition par défaut sont dans chaque feature).
 
-1. **Frontière avec UX-E09** (F07 Q4, F13 Q4) : cet epic prend le noyau de l'évaluation (graphe, verdicts, NC, C1 / C2) ; l'extraction par l'assistant (F13) peut glisser dans UX-E09 sans bloquer la notation. À trancher avant L3.
+1. ~~**Frontière avec UX-E09**~~ **Tranché (porteur, 6 décembre 2026)** : UX-E10 livre l'évaluation avec un **graphe saisi à la main** ; l'assistant propose les notes. L'**extraction du graphe depuis un document** (pptx, transcription) passe dans **UX-E09**. « Avec l'assistant en déclaratif on peut déjà faire pas mal ; ça peut se travailler en dehors et recharger un .md ; ce n'est pas bloquant. »
 2. **Support de l'évaluation** (F07 Q1) : nouveau type `evaluation` (proposé) ou cliché ; et **technologie** (F04 Q3) : nouveau type (proposé) ou paramétrage.
 3. **Placement sur la carte TIME** par les notes retenues au lieu du TIME décidé (F09 Q3), et application avec TIME décidé sans note (F09 Q1).
 4. **« À revoir »** : signaux stockés et écrits par les commandes de lot et d'initiative (proposé) ou dérivés de l'historique ; applications notées avant l'epic (F03 Q1 à Q3).
