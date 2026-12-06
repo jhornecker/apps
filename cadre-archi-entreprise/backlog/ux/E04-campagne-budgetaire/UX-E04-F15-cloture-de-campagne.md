@@ -66,10 +66,10 @@ Page Clôturer (F19).
 
 ## Questions ouvertes
 
-1. **Officiel et restaurable** : le snapshot final d'une campagne est-il `officiel` (donc non restaurable, comme `cloture_exercice`) ? Le snapshot « Projection après T1 » est-il restaurable ? Proposition : ni l'un ni l'autre restaurables.
+1. ~~**Officiel et restaurable**~~ **Sans objet (RV33, 6 décembre 2026)** : la restauration des snapshots est retirée ; aucun snapshot n'est restaurable. Le snapshot final et « Projection après T1 » restent en lecture et comparaison.
 2. **Séance** : obligatoire à la clôture, ou facultative (la décision reste alors sans `inscrit_a`) ? Choisie à la clôture (maquette) ou posée à l'ouverture de la campagne ?
 3. **Bilan** : stocké dans la campagne (exercice) en plus du cliché, pour que le calcul du passé ne relise pas les clichés ? Proposition : dans les deux, le cliché faisant foi.
 4. **Campagne prévue jamais ouverte** : bloque-t-elle la clôture de l'annuelle ? Dans la maquette, il faut l'ouvrir puis la clôturer.
 5. **Motif** : dans un champ de la décision ou dans son corps markdown ?
 6. **Clôturer et passage** : la maquette sépare « Clôturer l'exercice » et « Ouvrir l'exercice 2028 » ; aujourd'hui `ouvrirExerciceSuivant` fait les deux. Garder le passage tel quel pour un exercice sans campagne annuelle ?
-7. **Rouvrir** une campagne clôturée (erreur de manipulation) : hors périmètre ?
+7. ~~**Rouvrir**~~ **Tranché par F11 Q3 (6 décembre 2026)** : rouvrir une campagne clôturée est permis, motif facultatif mais fortement conseillé ; le bilan figé est remplacé à la nouvelle clôture, l'ancien reste dans l'historique. Dans le périmètre de F15 (commande `rouvrirCampagne` de L7 à compléter : bilan, snapshot).

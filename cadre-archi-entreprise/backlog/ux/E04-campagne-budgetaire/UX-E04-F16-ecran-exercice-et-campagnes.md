@@ -44,5 +44,5 @@ En tant qu'architecte, je veux voir d'un coup d'œil les campagnes de l'exercice
 ## Questions ouvertes
 
 1. La saisie de la **cadence** dans les paramètres n'est pas dans la maquette figée. Une colonne de plus dans un tableau existant suffit-elle, ou faut-il la maquetter (règle « maquette validée avant tout écran ») ?
-2. **Écart dans la maquette** : la frise et le tableau « Par portefeuille » affichent la base au prorata fixe (`enveloppe × mois ÷ 12`), alors que le tableau des campagnes et le bandeau appliquent RV29 (`(enveloppe − passé) × mois ÷ mois restants`). Les deux coïncident au T1 et divergent ensuite. Proposition : RV29 partout (RG-PER-06).
+2. ~~**Écart dans la maquette**~~ **Corrigé (6 décembre 2026)** : la frise et le tableau « Par portefeuille » lisent la base de la campagne (`baseAffichee` : RV29, figée si clôturée), comme le bandeau ; RG-PER-06 partout. Repère trimestriel : F13 Q3.
 3. Le graphe de la maquette arrête le retenu à fin mars (valeur fixe) : dans l'application, fin du dernier trimestre traité de l'exercice (le plus avancé des portefeuilles ?) À préciser.
