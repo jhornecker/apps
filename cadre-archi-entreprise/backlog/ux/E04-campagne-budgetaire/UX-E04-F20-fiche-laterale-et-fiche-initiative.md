@@ -41,6 +41,6 @@ En tant qu'architecte, je veux corriger une initiative depuis la grille ou la Ro
 ## Questions ouvertes
 
 1. ~~**Écart maquette / règle de l'epic**~~ **Tranché (règle de l'epic, maquette corrigée le 6 décembre 2026)** : accompagnement = **15 % de l'externe** ; le libellé « fonctions transverses » de l'ancienne maquette n'est pas repris.
-2. **Écart avec L6** : l'onglet Ajuster de L6 ajuste le **coût total** (hausse ou baisse au prorata, `acterAjustement`) ; dans la maquette, il devient la revue du **reste à faire**, et le coût total « se change dans l'onglet Détail de la fiche complète ». Où se fait désormais l'ajustement L6 : supprimé de la fiche latérale, déplacé dans Détail, ou gardé à côté du RAF ?
+2. ~~**Écart avec L6**~~ **Tranché (porteur, 6 décembre 2026 : « si fidèle à la maquette, on valide »)** : l'onglet Ajuster de la fiche latérale devient la revue du **reste à faire** (F14) ; l'ajustement du coût total de L6 (`acterAjustement`) passe dans l'onglet Détail de la **fiche complète** de l'initiative.
 3. **Colonne « dont report »** : la maquette l'intitule « dont 2028 (report) » ; le report peut aller au-delà de N+1, et une initiative démarrée avant l'exercice a une part antérieure. Ajouter une colonne « antérieur » quand elle n'est pas nulle ?
-4. Le stylo vaut-il aussi dans la Roadmap (glisser un bloc d'une seule initiative), ou seulement dans la fiche ?
+4. ~~Stylo dans la Roadmap~~ **Tranché (porteur, 6 décembre 2026 : « si fidèle à la maquette, on valide »)** : le stylo ne vaut que dans la fiche ; glisser un bloc de la Roadmap demande le mode ✎ Édition.

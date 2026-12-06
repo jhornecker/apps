@@ -41,6 +41,6 @@ En tant qu'architecte, je veux clôturer une campagne en voyant son bilan, en re
 
 ## Questions ouvertes
 
-1. La maquette pré-remplit le motif quand le retenu dépasse la base (texte d'exemple) : dans l'application, champ vide (proposition) ?
+1. ~~Motif pré-rempli~~ **Tranché (porteur, 6 décembre 2026 : « si fidèle à la maquette, on valide »)** : le texte de la maquette est un exemple ; dans l'application le champ est vide, facultatif, fortement conseillé.
 2. La séance est affichée en dur dans la maquette (« Comité d'arbitrage du 28/03/2027 ») : choisir parmi les séances existantes de l'instance d'arbitrage, ou en créer une depuis l'écran ? Voir F15, Q2.
-3. Revoir le RAF dans le tableau exige-t-il le mode édition (la maquette ne le demande pas sur cette page) ?
+3. ~~Mode édition pour le RAF~~ **Tranché (porteur, 6 décembre 2026 : « si fidèle à la maquette, on valide »)** : la revue du RAF sur la page Clôturer ne demande pas le mode édition (les droits restent ceux de F14 : chef de projet, architecte, décideur).
