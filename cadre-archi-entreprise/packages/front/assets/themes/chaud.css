@@ -61,7 +61,7 @@
   --graphe-moyenne: #1f8a63;
   --graphe-repere: #5a4a3a;
   --graphe-alerte: #b83232;
-  /* Texte « écart » (montants négatifs de l'infobulle) : teinte rouge de `--statut-ecart`, au moins 4,5:1 sur la surface du thème (RG-ACC-02), vérifié par contraste-grille.test.ts. */
+  /* Texte « écart » (montants négatifs de l'infobulle) : teinte rouge de la couleur de statut « écart » du thème clair, au moins 4,5:1 sur la surface du thème (RG-ACC-02), vérifié par contraste-grille.test.ts. */
   --texte-ecart: #b02a2a;
   --graphe-axe: #dccfb8;
 }
