@@ -14,6 +14,20 @@
 .barre3{min-width:16rem}
 .barre3 .h{display:flex;font-size:.7rem;color:var(--texte2);height:1rem;line-height:1rem}
 .barre3 .h span{text-align:center;overflow:visible;white-space:nowrap}
+.lect>div{display:grid;grid-template-columns:16rem 1fr;gap:.6rem 1.2rem;padding:.9rem 1rem;border-top:1px solid var(--bordure)}
+.lect>div:first-child{border-top:0}
+.lect>div.tot{background:var(--doux)}
+.lect .l{display:block;line-height:1.45}
+.br{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem}
+.br .b{border:1px solid var(--bordure);border-radius:7px;overflow:hidden;background:var(--surface);text-align:center}
+.br .t{color:#fff;font-size:.72rem;font-weight:600;padding:.2rem 0}
+.br .v{font-size:1rem;font-weight:700;padding:.3rem 0 0}
+.br .s{font-size:.72rem;color:var(--texte2);padding:0 .2rem .35rem}
+.br .g{height:4px;margin:0 .5rem .45rem;background:var(--doux);border-radius:2px;overflow:hidden}.br .g i{display:block;height:100%}
+.br .vide .t{opacity:.35}.br .vide .v,.br .vide .s{color:var(--texte2);opacity:.6}
+.trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem 1rem;margin-top:.6rem;font-size:.88rem}
+.trois .k{display:block;margin-bottom:.15rem}
+@media (max-width:760px){.lect>div{grid-template-columns:1fr}.trois{grid-template-columns:1fr}.br .t{font-size:.62rem}}
 .puce{display:inline-block;width:.65rem;height:.65rem;border-radius:3px;margin-right:.3rem;vertical-align:-.05rem}
 </style></head>
 <body>
@@ -29,8 +43,7 @@
 
 <section class="carte famille">
  <header><h2>Lecture budgétaire de l'exercice, par portefeuille</h2><span class="m petit">coût, valeur, métier et technique · en K€ · plancher technique (dette + socle) : 20 % du build</span></header>
- <div class="corps petit" style="padding-bottom:0;display:flex;flex-wrap:wrap;gap:.4rem 1rem"><span><i class="puce f-met"></i>Métier</span><span><i class="puce f-det"></i>Technique : réduction de la dette</span><span><i class="puce f-soc"></i>Technique : socle</span><span><i class="puce f-reg"></i>Réglementaire</span><span class="m">K€ au-dessus de la barre, part du build dedans, nombre d'initiatives dessous</span></div>
- <div class="defile"><table class="lecture"><thead><tr><th>Portefeuille et analyse</th><th>Build réalisé par famille</th><th>Coût</th><th>Valeur</th><th>Technique</th></tr></thead><tbody id="familles"></tbody></table></div>
+ <div id="familles" class="lect"></div>
  <div class="corps m petit">Causes d'écart : <b>capacité</b> (l'équipe a grossi), <b>périmètre</b> (l'initiative a grossi), <b>délai</b> (même périmètre, plus long), <b>taux</b> (TJ, mix interne / externe) ; un écart sans décision tracée ressort en revue. Bénéfice attendu et indicateur déclarés à la porte A, vérifiés à la porte B ou 6 mois après la livraison.</div>
 </section>
 
@@ -89,12 +102,10 @@ function rendre(p) {
   document.getElementById('kpis').innerHTML = x.kpis.map(([k, v, s, ton], n) => `<div${n === 1 ? ' class="fort"' : ''}><span class="k">${k}</span><div class="big"${ton ? ` style="color:var(--${ton})"` : ''}>${v}${/[0-9] ?[0-9]{3}$|^[0-9 ]+$/.test(v) ? ' <small>K€</small>' : ''}</div><div class="m petit">${s}</div></div>`).join('')
   const fams = ['met', 'det', 'soc', 'reg'], nomsFam = ['métier', 'dette', 'socle', 'régl.']
   const ton = (t) => t === 'ko' ? 'color:var(--ko)' : t === 'att' ? 'color:var(--att)' : 'color:var(--texte2)'
-  const barre = (f) => {
-    const tot = f.reduce((s, c) => s + c[1], 0), pc = f.map((c) => Math.round(c[1] / tot * 100))
-    const haut = f.map((c, k) => pc[k] ? `<span style="width:${pc[k]}%">${pc[k] >= 12 ? fmt(c[1]) : ''}</span>` : '').join('')
-    const pile = f.map((c, k) => pc[k] ? `<i class="f-${fams[k]}" style="width:${pc[k]}%" title="${nomsFam[k]} : ${c[0]} initiative(s), ${fmt(c[1])} K€, ${pc[k]} %">${pc[k] >= 9 ? pc[k] + ' %' : ''}</i>` : '').join('')
-    const nb = f.map((c, k) => c[0] ? `${c[0]} ${nomsFam[k]}` : '').filter(Boolean).join(' · ')
-    return `<div class="barre3"><div class="h">${haut}</div><span class="pile2">${pile}</span><span class="l petit m" style="margin-top:.2rem">${nb}</span></div>`
+  const NOMS = ['Métier', 'Dette', 'Socle', 'Réglementaire']
+  const branches = (f) => {
+    const tot = f.reduce((s, c) => s + c[1], 0)
+    return `<div class="br">${f.map(([n, k], i) => { const pc = Math.round(k / tot * 100); return `<div class="b${n ? '' : ' vide'}"><div class="t f-${fams[i]}">${NOMS[i]}</div><div class="v">${n ? fmt(k) : '—'}</div><div class="s">${n ? `${pc} % · ${n} init.` : 'aucune'}</div><div class="g"><i class="f-${fams[i]}" style="width:${pc}%"></i></div></div>` }).join('')}</div>`
   }
   const cellCout = (pr, re, cause, dec) => `<span class="l">${fmt(pr)} → <b>${fmt(re)}</b></span><span class="l" style="color:${couleur(re - pr)}">${signe(re - pr)}${cause ? ' · ' + cause : ''}</span>${dec ? `<span class="l petit">décision : ${dec}</span>` : ''}`
   const cellValeur = ([fl, fa, rel, bt, ba]) => `<span class="l" style="white-space:nowrap">features <b>${fl} / ${fa}</b> <span class="m">(${Math.round(fl / fa * 100)} %)</span></span><span class="l">${rel} releases</span><span class="l">bénéfices tenus ${bt} / ${ba}</span>`
@@ -104,15 +115,15 @@ function rendre(p) {
     return `<span class="ptf t-${id}"><b>${nomPtf(id)}</b></span><div class="fl">coût ${c} · valeur ${v}</div><div class="petit" style="${ton(t === 'ko' ? 'att' : '')}">${txt}</div><div class="petit" style="${ton(t2)}">${txt2}</div>`
   }
   const debTxt = (d) => d[0] ? `${d[0]} métier · ${fmt(d[1])} K€` : '<span class="m">rien</span>'
+  const bloc = (gauche, f, cout, valeur, tech, cls = '') => `<div class="${cls}"><div class="analyse">${gauche}</div><div>${branches(f)}<div class="trois"><div><span class="k">Coût</span>${cout}</div><div><span class="k">Valeur</span>${valeur}</div><div><span class="k">Technique</span>${tech}</div></div></div></div>`
   const lignes = x.fam.map(([id, ...f]) => {
     const [, pr, re, cause, dec] = x.cout.find((c) => c[0] === id)
-    return `<tr><td class="analyse">${analyse(id)}</td><td>${barre(f.slice(0, 4))}</td><td>${cellCout(pr, re, cause, dec)}</td><td>${cellValeur(x.valeur[id])}</td><td>${cellTech(f.slice(0, 4), debTxt(f[4]))}</td></tr>`
+    return bloc(analyse(id), f.slice(0, 4), cellCout(pr, re, cause, dec), cellValeur(x.valeur[id]), cellTech(f.slice(0, 4), debTxt(f[4])))
   }).join('')
   const somme = [0, 1, 2, 3, 4].map((k) => [x.fam.reduce((s, l) => s + l[k + 1][0], 0), x.fam.reduce((s, l) => s + l[k + 1][1], 0)])
   const sv = [0, 1, 2, 3, 4].map((k) => Object.values(x.valeur).reduce((s, v) => s + v[k], 0))
   const prT = x.cout.reduce((s, c) => s + c[1], 0), reT = x.cout.reduce((s, c) => s + c[2], 0)
-  document.getElementById('familles').innerHTML = lignes
-    + `<tr class="tot"><td>Exercice</td><td>${barre(somme.slice(0, 4))}</td><td>${cellCout(prT, reT, '', '')}</td><td>${cellValeur(sv)}</td><td>${cellTech(somme.slice(0, 4), debTxt(somme[4]))}</td></tr>`
+  document.getElementById('familles').innerHTML = lignes + bloc('<b>Exercice</b><div class="petit m">les trois portefeuilles, hors réserve non affectée</div>', somme.slice(0, 4), cellCout(prT, reT, '', ''), cellValeur(sv), cellTech(somme.slice(0, 4), debTxt(somme[4])), 'tot')
   const LEVIER = { met: ['Métier', 'f-met'], det: ['Dette', 'f-det'], soc: ['Socle', 'f-soc'], reg: ['Réglementaire', 'f-reg'], dec: ['Décommission', 'f-reg'] }
   const note = (n) => n === null ? '—' : String(n).replace('.', ',')
   const fleche = (a, b) => a === null || b === null ? '' : b > a ? ' <b style="color:var(--ok)">↑</b>' : b < a ? ' <b style="color:var(--ko)">↓</b>' : ''
