@@ -216,8 +216,9 @@ function bandeauCampagne(conteneur) {
 function campagneDeRetenue(id) {
   const c = campagneCourante()
   if (c.nature !== 'annuelle') return c.id
+  /* Sans campagne de période (elles sont facultatives, F11 Q2), la retenue reste dans l'annuelle. */
   const i = initiative(id), cand = CAMPAGNES.filter((x) => x.nature === 'periode' && x.ptfs.includes(i.ptf) && etatCampagne(x) !== 'cloturee').sort((a, b) => a.debut - b.debut)
-  return (cand.find((x) => buildPeriode(i, x) > 0) ?? cand.find((x) => etatCampagne(x) === 'en_cours') ?? cand[0])?.id ?? null
+  return (cand.find((x) => buildPeriode(i, x) > 0) ?? cand.find((x) => etatCampagne(x) === 'en_cours') ?? cand[0])?.id ?? c.id
 }
 const baseAffichee = (p, c) => bilanFige(c)?.parPtfBase?.[p] ?? basePtf(p, c)
 
