@@ -34,6 +34,7 @@
  <li>Une initiative retenue dans T1 apparaît « retenue » dans l'annuelle, et l'inverse n'est pas vrai : projeter ne retient pas.</li>
  <li>Clique sur un ID : la fiche s'ouvre à droite (Arbitrer, Détail, Ajuster). Son petit <b>✎</b> modifie cette initiative seule, sans passer la page en édition ; un clic sur l'ID de la fiche l'ouvre dans un nouvel onglet.</li>
  <li><b>RV27</b> : en campagne de période, une ligne pèse le build <b>qui tombe dans la période</b> (« dont T1 ») : la base de 3 mois se compare à 3 mois de dépense. Une initiative est retenue <b>dans une campagne</b> ; celles retenues avant et qui courent encore sur la période apparaissent en tête (« Engagées dans une campagne précédente ») et comptent dans la base.</li>
+ <li><b>RV21</b> : dans une campagne de période, les initiatives projetées dans l'annuelle pour la période, ou restées non retenues des campagnes précédentes, passent en tête des non retenues (« À arbitrer d'abord »). Rien n'est coché d'office : on les arbitre ensuite.</li>
  <li><b>RV5</b> : les initiatives sans budget sont signalées au-dessus de la grille, avec un lien pour les chiffrer.</li>
  <li><b>RV4, en-tête sur deux lignes</b> : une teinte par groupe, pleine sur la ligne du groupe, pâle sur ses sous-colonnes ; filets alignés sur les deux lignes ; texte foncé sur fond clair.</li>
 </ul></div>
@@ -94,7 +95,11 @@ function rendre() {
     if (avant.length && ret.length) html += `<tr class="sep"><td colspan="8">Retenues dans ${c.court} (${ret.length})</td></tr>`
     ret.forEach((i) => poser(i, false))
     if (!place) html += `<tr class="base"><td colspan="8">${libBase} · reste ${fmt(g.base - cumul)} K€</td></tr>`
-    if (non.length) { html += `<tr class="sep"><td colspan="8">${ann ? 'Ni retenues ni projetées' : 'Non retenues'} (${non.length})</td></tr>`; for (const i of non) html += ligne(i, null, false, ann, dis, c, false) }
+    /* RV21 (B) : en campagne de période, les projetées prévues pour la période ou restées des campagnes d'avant passent en tête ; on les arbitre ensuite. */
+    const fin = Math.max(...trimestresDe(c)), prevue = (i) => !ann && i.projetee && (i.demarrage ?? i.souhait ?? 9) <= fin
+    const tete = non.filter(prevue), reste = non.filter((i) => !prevue(i))
+    if (tete.length) { html += `<tr class="sep"><td colspan="8">À arbitrer d'abord : projetées pour ${c.court} ou restées des campagnes précédentes (${tete.length})</td></tr>`; for (const i of tete) html += ligne(i, null, false, ann, dis, c, false) }
+    if (reste.length) { html += `<tr class="sep"><td colspan="8">${ann ? 'Ni retenues ni projetées' : tete.length ? 'Autres non retenues' : 'Non retenues'} (${reste.length})</td></tr>`; for (const i of reste) html += ligne(i, null, false, ann, dis, c, false) }
   }
   if (!ann && affichage === 'classique') html += `<tr><td colspan="8" style="border-top:2px solid var(--ko);color:var(--ko);font-weight:700">Disponible de l'exercice : ${fmt(disponible())} K€ · atterrissage projeté ${fmt(atterrissage().total)} K€</td></tr>`
   const tb = document.getElementById('lignes')

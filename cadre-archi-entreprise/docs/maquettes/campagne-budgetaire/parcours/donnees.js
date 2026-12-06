@@ -31,7 +31,7 @@ const INITIATIVES = [
   { id: 'INI-012', titre: 'Signature électronique des contrats', ptf: 'dig', prio: 'P2', demarrage: 1, duree: 2, build: 900, cout: 900 },
   { id: 'INI-015', titre: 'Tableau de bord du risque', ptf: 'dat', prio: 'P3', demarrage: 2, duree: 2, build: 400, cout: 400 },
   { id: 'INI-018', titre: 'Mobilité des équipes terrain', ptf: 'dig', prio: 'P3', demarrage: 3, duree: 2, build: 260, cout: 520 },
-  { id: 'INI-020', titre: 'Socle data lake', ptf: 'dat', prio: 'P3', demarrage: null, souhait: 3, duree: 3, build: 450, cout: 600 },
+  { id: 'INI-020', titre: 'Socle data lake', ptf: 'dat', prio: 'P3', demarrage: null, souhait: 2, duree: 3, build: 450, cout: 600 },
   { id: 'INI-022', titre: 'GED des pièces comptables', ptf: 'fin', prio: 'P4', demarrage: null, souhait: 3, duree: 2, build: 300, cout: 300 },
   { id: 'INI-024', titre: 'Assistant conversationnel client', ptf: 'dig', prio: 'P4', demarrage: null, souhait: 4, duree: 2, build: 210, cout: 210 },
   /* RV5 : créées sans montant ; elles n'entrent dans aucune campagne tant qu'elles ne sont pas chiffrées. */
