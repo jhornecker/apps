@@ -50,7 +50,7 @@ function rendreFiche() {
    <div class="lignes">
     <span>Features livrées (%)</span><input class="champ" type="number" min="0" max="100" step="5" id="a-feat" value="${v.features}" placeholder="%"${dis}>
     <span>Reste à faire (K€)</span><input class="champ" type="number" min="0" step="10" id="a-raf" value="${Math.round(v.raf)}"${dis}>
-    <span>Durée restante</span><select class="champ" style="width:auto" id="a-duree"${dis}>${[v.dureeDef, v.dureeDef + 1, v.dureeDef + 2].map((n) => `<option value="${n}"${n === v.duree ? ' selected' : ''}>${n} trim.${n > v.dureeDef ? ` (+${n - v.dureeDef})` : ''}</option>`).join('')}</select>
+    <span>Durée restante</span><select class="champ" style="width:auto" id="a-duree"${dis}>${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<option value="${n}"${n === v.duree ? ' selected' : ''}>${n} trim.${n === v.dureeDef ? ' (plan)' : n > v.dureeDef ? ` (+${n - v.dureeDef})` : ` (−${v.dureeDef - n})`}</option>`).join('')}</select>
     <span>Motif</span><input class="champ" style="width:14rem;text-align:left" id="a-motif" placeholder="facultatif, conseillé" value="${v.motif}"${dis}>
    </div>
    <div class="calc"><span class="eg">Coût total revu</span><span class="eg" style="color:${v.ecart > 0 ? 'var(--att)' : 'inherit'}">${v.ecart ? `${fmt(v.coutAvant)} → <b>${fmt(v.passe + v.raf)}</b> (${signe(v.ecart)})` : 'inchangé'}</span><span>Par trimestre</span><span>${fmt(v.raf / v.duree)}</span></div>

@@ -52,7 +52,7 @@ function rendre() {
      <td class="n"><input class="champ" type="number" min="0" max="100" step="5" style="width:4.5rem" aria-label="Features livrées de ${i.id} (%)" data-feat="${i.id}" value="${feat}" placeholder="%"></td>
      <td class="n">${fmt(resteBudget)}</td>
      <td class="n"><input class="champ" type="number" min="0" step="10" style="width:6rem" aria-label="Reste à faire de ${i.id}" data-raf="${i.id}" value="${Math.round(raf)}"></td>
-     <td class="n"><select class="champ" style="width:auto" aria-label="Durée restante de ${i.id}" data-duree="${i.id}">${[dureeDef, dureeDef + 1, dureeDef + 2].map((n) => `<option value="${n}"${n === duree ? ' selected' : ''}>${n} trim.${n > dureeDef ? ` (+${n - dureeDef})` : ''}</option>`).join('')}</select></td>
+     <td class="n"><select class="champ" style="width:auto" aria-label="Durée restante de ${i.id}" data-duree="${i.id}">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<option value="${n}"${n === duree ? ' selected' : ''}>${n} trim.${n === dureeDef ? ' (plan)' : n > dureeDef ? ` (+${n - dureeDef})` : ` (−${dureeDef - n})`}</option>`).join('')}</select></td>
      <td class="n">${fmt(raf / duree)}</td>
      <td class="n" style="color:${ecart > 0 ? 'var(--att)' : 'inherit'}">${ecart ? `${fmt(coutAvant)} → <b>${fmt(passe + raf)}</b> (${signe(ecart)})` : '='}</td></tr>`
   }
@@ -85,7 +85,7 @@ function rendre() {
   ${engagees.length ? `<section class="carte">
    <header><h2>Reste à faire des initiatives engagées</h2><span class="m petit">fin ${c.court} : ce qui reste à faire, et sur combien de trimestres · en K€ · RV29</span></header>
    <div class="defile"><table><thead><tr><th>Initiative</th><th class="n">Coût total</th><th class="n">Passé</th><th class="n">Features livrées</th><th class="n">Reste au budget</th><th class="n">Reste à faire</th><th class="n">Durée restante</th><th class="n">Par trimestre</th><th class="n">Coût total revu</th></tr></thead><tbody>${engagees.map(rafLigne).join('')}</tbody></table></div>
-   <p class="corps m petit" style="margin:0">Le passé est ce qui a été consommé jusqu'à fin ${c.court} ; le reste à faire s'estime au regard de ce qui est livré (features livrées / attendues). Il se répartit à parts égales sur la durée restante ; ajouter un trimestre allonge l'initiative, ce qui dépasse 2027 part en report. Si le reste à faire dépasse le reste au budget, le <b>coût total augmente</b> : c'est tracé comme un ajustement (historique, motif). Rien n'est obligatoire : sans revue, le plan d'origine continue.</p>
+   <p class="corps m petit" style="margin:0">Le passé est ce qui a été consommé jusqu'à fin ${c.court} ; le reste à faire s'estime au regard de ce qui est livré (features livrées / attendues). Il se répartit à parts égales sur la durée restante ; la durée se choisit à la main, dans les deux sens : garder la durée (on renforce, le trimestre coûte plus, et on arbitre autre chose) ou allonger pour garder le cap (ce qui dépasse 2027 part en report). L'atterrissage montre la conséquence ; Cadre ne choisit pas. Si le reste à faire dépasse le reste au budget, le <b>coût total augmente</b> : c'est tracé comme un ajustement (historique, motif). Rien n'est obligatoire : sans revue, le plan d'origine continue.</p>
   </section>` : ''}
   ${suivante ? `<section class="carte">
    <header><h2>Et après : ${suivante.nom}</h2><span class="m petit">piloter l'atterrissage · en K€</span></header>
