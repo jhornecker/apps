@@ -136,9 +136,19 @@ import { renseignerCriteres } from './commandes/renseigner-criteres.ts'
 import { retenirNotes } from './commandes/retenir-notes.ts'
 import { marquerNotationRevue } from './commandes/marquer-notation-revue.ts'
 import { modifierSeuilsNotation } from './commandes/seuils-notation.ts'
+import { creerTechnologie } from './commandes/creer-technologie.ts'
+import { modifierTechnologie } from './commandes/modifier-technologie.ts'
+import { enregistrerVersion } from './commandes/enregistrer-version.ts'
+import { positionnerVersion } from './commandes/positionner-version.ts'
+import { retirerVersion } from './commandes/retirer-version.ts'
+import { synchroniserTechnologies, type DepsCycleDeVie } from './commandes/synchroniser-technologies.ts'
+import { lireCatalogueTechnologies } from './requetes/catalogue-technologies.ts'
+import { lireTechnologie } from './requetes/lire-technologie.ts'
+import { lireCorrespondancesStack } from './requetes/correspondances-stack.ts'
+import { lireSynchronisationTechnologies } from './requetes/synchronisation-technologies.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined } & { compositions?: DepotDocumentsFiges<Composition> | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription } & DepsSeuilsNotation
+export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined } & { compositions?: DepotDocumentsFiges<Composition> | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription } & DepsSeuilsNotation & DepsCycleDeVie
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
@@ -370,6 +380,17 @@ const composerBase = (deps: DepsApplication) => {
     marquerNotationRevue: marquerNotationRevue(deps),
     lireSeuilsNotation: lireSeuilsNotation(deps),
     modifierSeuilsNotation: modifierSeuilsNotation(deps),
+    // Référentiel des technologies et endoflife.date (UX-E10-L2)
+    creerTechnologie: creerTechnologie(deps),
+    modifierTechnologie: modifierTechnologie(deps),
+    enregistrerVersion: enregistrerVersion(deps),
+    positionnerVersion: positionnerVersion(deps),
+    retirerVersion: retirerVersion(deps),
+    lireCatalogueTechnologies: lireCatalogueTechnologies(deps),
+    lireTechnologie: lireTechnologie(deps),
+    lireCorrespondancesStack: lireCorrespondancesStack(deps),
+    synchroniserTechnologies: synchroniserTechnologies(deps),
+    lireSynchronisationTechnologies: lireSynchronisationTechnologies(deps),
     // Requêtes (lecture seule sur l'index)
     lireFiche: lireFiche(deps),
     listerObjets: listerObjets(deps),

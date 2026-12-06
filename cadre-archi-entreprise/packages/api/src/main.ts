@@ -3,7 +3,8 @@ import { dirname } from 'node:path'
 import { creerAssistant, creerConversationnel, JournalIaFichier } from '@cadre/adaptateur-assistant'
 import { creerBaseConnaissance, LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
-import { AleatoireSysteme, DepotConversationsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
+import { creerSourceCycleDeVie } from '@cadre/adaptateur-cycle-de-vie'
+import { AleatoireSysteme, DepotConversationsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, JournalSynchronisationFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametragePortefeuillesFichiers, StockageDocumentsFichiers, ZonePreparationFichiers } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notification'
 import { indexObservable, JournalIaObservable, JournalJson, ObservatoireProcessus, RenduObservable } from '@cadre/adaptateur-observabilite'
@@ -14,7 +15,7 @@ import { EcrivainXlsx, FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptate
 import { assainirChampsJournal, Cliche, Composition, TYPES_OBJET, type Objet } from '@cadre/domaine'
 import { ErreurDemarrage, lireConfiguration } from './configuration.ts'
 import { horlogeSysteme } from './horloge.ts'
-import { demarrerPlanificateur } from './planificateur.ts'
+import { demarrerPlanificateur, demarrerSynchronisationTechnologies } from './planificateur.ts'
 import { creerServeur, journalAccesStructure } from './serveur.ts'
 
 /** Interrupteur de développement : `CADRE_DEBUG_JETON=1`, ignoré en production. */
@@ -92,6 +93,9 @@ try {
     ecrivainPortefeuilles: portefeuilles,
     // Seuils de la notation des applications (UX-E10) : `parametrage/notation.yaml`, défauts du domaine si absent
     seuilsNotation: new ParametrageNotationFichiers(configuration.racineReferentiel),
+    // endoflife.date (UX-E10-F05) : désactivable (`CADRE_ENDOFLIFE=inactif`, aucun appel ne part) ; journal `parametrage/synchronisation-technologies.yaml`
+    sourceCycleDeVie: creerSourceCycleDeVie(configuration.endoflife),
+    journalSynchronisation: new JournalSynchronisationFichiers(configuration.racineReferentiel),
     compositions: new DepotDocumentsFigesFichiers(configuration.racineReferentiel, 'compositions', Composition),
     cliches: new DepotDocumentsFigesFichiers(configuration.racineReferentiel, 'cliches', Cliche),
     journalTechnique: journal,
@@ -124,6 +128,8 @@ try {
   if (!(notification instanceof NotificationAucune)) {
     demarrerPlanificateur({ intervalleMin: configuration.notifications.intervalleMin, deps: application })
   }
+  // Synchronisation hebdomadaire des technologies : seulement si la source est active.
+  demarrerSynchronisationTechnologies({ deps: application, journaliser: ecrireLigne })
   await serveur.listen({ host: configuration.hote, port: configuration.port })
   console.info(`api Cadre à l'écoute sur ${configuration.hote}:${String(configuration.port)}`)
 } catch (e) {

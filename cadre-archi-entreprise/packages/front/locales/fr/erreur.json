@@ -162,7 +162,16 @@
     "montant_invalide": "Le reste à faire doit être un montant positif ou nul.",
     "duree_invalide": "La durée restante va de 1 à 8 trimestres (ou la durée du plan actuel si elle est plus longue).",
     "campagne_hors_portefeuille": "Cette campagne ne porte pas le portefeuille de l'initiative.",
-    "campagne_hors_exercice": "Cette campagne n'est pas une campagne de période de cet exercice."
+    "campagne_hors_exercice": "Cette campagne n'est pas une campagne de période de cet exercice.",
+    "version_inconnue": "Cette version n'est pas au catalogue de la technologie : ajoutez-la d'abord.",
+    "version_utilisee": "Des applications utilisent encore cette version : retirez-la d'abord de leurs liens.",
+    "version_en_double": "Une version est citée deux fois.",
+    "cycle_en_double": "Cette version est déjà au catalogue.",
+    "produit_absent": "Cette technologie n'est pas rattachée à un produit endoflife.date.",
+    "dates_incoherentes": "Les dates de la version sont incohérentes (fin avant la sortie).",
+    "catalogue_versions_plein": "Cette technologie a atteint le nombre maximal de versions.",
+    "desactive": "La synchronisation avec endoflife.date est désactivée sur ce déploiement : saisissez les dates à la main.",
+    "synchronisation_desactivee": "La synchronisation automatique avec endoflife.date est désactivée dans le paramétrage : aucun appel ne part. Saisissez les dates à la main ou réactivez-la."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",

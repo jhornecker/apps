@@ -143,7 +143,9 @@ describe('UX-E10-F02 : note retenue, TIME, priorité', () => {
   })
 
   it('seuils : défauts, seuil manquant = défaut, incohérence refusée, fusion partielle', () => {
-    expect(SEUILS_NOTATION_PAR_DEFAUT).toEqual({ prioriteRefonte: { adequationMax: 3, utilisateursHaute: 1000, utilisateursMoyenne: 300 }, delaiRevueMois: 12, horizonFinSupportMois: 6 })
+    expect(SEUILS_NOTATION_PAR_DEFAUT).toEqual({ prioriteRefonte: { adequationMax: 3, utilisateursHaute: 1000, utilisateursMoyenne: 300 }, delaiRevueMois: 12, horizonFinSupportMois: 6, synchronisationAuto: true })
+    expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { synchronisationAuto: false })).toMatchObject({ ok: true, valeur: { synchronisationAuto: false, delaiRevueMois: 12 } })
+    expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { synchronisationAuto: 'non' })).toMatchObject({ ok: false })
     expect(SeuilsNotation.parse({ delaiRevueMois: 6 })).toEqual({ ...SEUILS_NOTATION_PAR_DEFAUT, delaiRevueMois: 6 })
     expect(ParametrageNotation.parse({ prioriteRefonte: { utilisateursHaute: 2000 } }).seuils.prioriteRefonte).toEqual({ adequationMax: 3, utilisateursHaute: 2000, utilisateursMoyenne: 300 })
     expect(SeuilsNotation.safeParse({ prioriteRefonte: { utilisateursHaute: 100, utilisateursMoyenne: 300 } }).success).toBe(false)

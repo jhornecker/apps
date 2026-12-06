@@ -1,6 +1,7 @@
 import {
-  AppId, ecartTime, err, etatRevue, marquesNotation, modeEffectif, noteProposee, ok, prioriteRefonte, SEUILS_NOTATION_PAR_DEFAUT, signauxLivraison, timePropose,
-  type Application, type AxeNotation, type EntreesProposition, type EtatSeuilsNotation, type NotationApplication, type Result, type SeuilsNotation,
+  AppId, critereFinDeSupport, ecartTime, err, etatRevue, finDeSupportApplication, marquesNotation, modeEffectif, noteProposee, ok, prioriteRefonte, SEUILS_NOTATION_PAR_DEFAUT,
+  signauxLivraison, signauxReferentielTechno, timePropose,
+  type Application, type AxeNotation, type EntreesProposition, type EtatSeuilsNotation, type NotationApplication, type Objet, type ObjetId, type Result, type SeuilsNotation, type Technologie,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import type { ParametrageNotationPort } from '../ports/parametrage-notation.ts'
@@ -15,10 +16,21 @@ export const etatSeuils = async (deps: DepsSeuilsNotation): Promise<EtatSeuilsNo
   (await deps.seuilsNotation?.lire()) ?? { seuils: SEUILS_NOTATION_PAR_DEFAUT, source: 'defaut', erreur: null, modifications: [] }
 
 /**
- * Entrées du calcul de la note proposée (F01, LLD N1-5) : un seul point d'accroche. La fin de support (F04) et la note d'architecture
- * (F06) n'existent pas encore : critères vides, ignorés.
+ * Entrées du calcul de la note proposée (F01, LLD N1-5) : un seul point d'accroche. La fin de support se calcule depuis les technologies
+ * utilisées (F04, RG-TEC-07, 08) ; la note d'architecture (F06) n'existe pas encore : critère vide, ignoré.
  */
-export const entreesProposition = (app: Application): EntreesProposition => ({ criteres: app.criteres, finDeSupport: null, noteArchitecture: null })
+export const entreesProposition = (app: Application, technologies: readonly Technologie[], aujourdhui: string): EntreesProposition => ({
+  criteres: app.criteres,
+  finDeSupport: critereFinDeSupport(finDeSupportApplication(app, technologies), aujourdhui),
+  noteArchitecture: null,
+})
+
+/** Technologies citées par les liens `utilise` d'une application, lues par `lire` (l'index pour une requête, le dépôt pour une commande). */
+export const technologiesDe = async (app: Pick<Application, 'liens'>, lire: (id: ObjetId) => Promise<Objet | undefined>): Promise<Technologie[]> => {
+  const ids = [...new Set(app.liens.flatMap((l) => (l.type === 'utilise' ? [l.cible] : [])))]
+  const lues = await Promise.all(ids.map((id) => lire(id)))
+  return lues.filter((o): o is Technologie => o?.type === 'technologie')
+}
 
 const axe = (app: Application, nom: AxeNotation, entrees: EntreesProposition): NotationApplication['sante'] => {
   const proposition = noteProposee(nom, entrees)
@@ -34,8 +46,11 @@ const axe = (app: Application, nom: AxeNotation, entrees: EntreesProposition): N
 }
 
 /** Notation complète d'une application (pure, sur ce qui a été lu) : le front ne calcule rien. */
-export const notationDe = (app: Application, initiatives: Parameters<typeof signauxLivraison>[1], aujourdhui: string, seuils: SeuilsNotation): NotationApplication => {
-  const entrees = entreesProposition(app)
+export const notationDe = (
+  app: Application, initiatives: Parameters<typeof signauxLivraison>[1], aujourdhui: string, seuils: SeuilsNotation, technologies: readonly Technologie[] = [],
+): NotationApplication => {
+  const entrees = entreesProposition(app, technologies, aujourdhui)
+  const fin = finDeSupportApplication(app, technologies)
   const sante = axe(app, 'sante', entrees)
   const adequation = axe(app, 'adequation', entrees)
   const propose = timePropose(app.adequationFonctionnelle, app.santeTechnique)
@@ -48,7 +63,14 @@ export const notationDe = (app: Application, initiatives: Parameters<typeof sign
     time: { propose, decide: app.time, justification: app.timeJustification, ecart: ecartTime(app.time, propose) },
     marques: marquesNotation(sante, adequation),
     prioriteRefonte: prioriteRefonte(app.adequationFonctionnelle, app.nombreUtilisateurs?.valeur ?? null, seuils),
-    revue: etatRevue({ app, evenements: signauxLivraison(app.id, initiatives), finDeSupport: null, aujourdhui, seuils }),
+    finDeSupport: fin === null || entrees.finDeSupport === null ? null : { ...fin, niveau: entrees.finDeSupport },
+    revue: etatRevue({
+      app,
+      evenements: [...signauxLivraison(app.id, initiatives), ...signauxReferentielTechno(app, technologies)],
+      finDeSupport: fin === null ? null : { le: fin.le, connueLe: fin.connueLe, ref: fin.ref },
+      aujourdhui,
+      seuils,
+    }),
     seuils,
   }
 }
@@ -63,8 +85,8 @@ export const lireNotationApplication =
     if (!id.success) return err({ code: 'validation', chemin: 'id', detail: 'id_invalide' })
     const app = await deps.index.lire(id.data)
     if (app?.type !== 'application') return err({ code: 'objet_introuvable', id: entree.id })
-    const [etat, initiatives] = await Promise.all([etatSeuils(deps), tous(deps.index, 'initiative')])
-    return ok(notationDe(app, initiatives, deps.horloge.aujourdhui(), etat.seuils))
+    const [etat, initiatives, technologies] = await Promise.all([etatSeuils(deps), tous(deps.index, 'initiative'), technologiesDe(app, (i) => deps.index.lire(i))])
+    return ok(notationDe(app, initiatives, deps.horloge.aujourdhui(), etat.seuils, technologies))
   }
 
 /** Seuils de la notation et leur trace (tout rôle reconnu : ce sont des règles de calcul, pas des données personnelles sensibles). */

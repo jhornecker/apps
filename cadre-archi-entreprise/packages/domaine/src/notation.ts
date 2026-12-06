@@ -12,6 +12,7 @@ import {
   CritereNotation,
   CriteresNotation,
   ModeNote,
+  NiveauFinDeSupport as NiveauFinDeSupportSchema,
   MotifRevue,
   NombreUtilisateurs,
   NoteSurCinq,
@@ -39,6 +40,11 @@ export const SeuilsNotation = z
       .refine((p) => p.utilisateursMoyenne < p.utilisateursHaute, { message: 'seuils_incoherents', path: ['utilisateursMoyenne'] }),
     delaiRevueMois: z.number().int().min(1).max(60).default(12),
     horizonFinSupportMois: z.number().int().min(0).max(36).default(6),
+    /**
+     * Synchronisation automatique avec endoflife.date (UX-E10-F05, LLD N5-1 ; maquette 08) : réglage de l'outil, activé par défaut.
+     * Désactivé : aucun appel sortant, ni planifié ni à la demande. Sans effet si le déploiement l'interdit (`CADRE_ENDOFLIFE=inactif`).
+     */
+    synchronisationAuto: z.boolean().default(true),
   })
 export type SeuilsNotation = z.infer<typeof SeuilsNotation>
 export const SEUILS_NOTATION_PAR_DEFAUT: SeuilsNotation = SeuilsNotation.parse({})
@@ -53,6 +59,7 @@ export const ParametrageNotation = z.strictObject({
   prioriteRefonte: z.unknown().optional(),
   delaiRevueMois: z.unknown().optional(),
   horizonFinSupportMois: z.unknown().optional(),
+  synchronisationAuto: z.unknown().optional(),
   modifications: z.array(ModificationSeuils).max(MAX_MODIFICATIONS_SEUILS).default([]),
 }).transform((v, ctx) => {
   const { modifications, ...seuils } = v
@@ -71,6 +78,7 @@ export const fusionnerSeuils = (courants: SeuilsNotation, saisie: unknown): Resu
     prioriteRefonte: z.strictObject({ adequationMax: z.unknown(), utilisateursHaute: z.unknown(), utilisateursMoyenne: z.unknown() }).partial().optional(),
     delaiRevueMois: z.unknown().optional(),
     horizonFinSupportMois: z.unknown().optional(),
+    synchronisationAuto: z.unknown().optional(),
   })
   const partiel = Partiel.safeParse(saisie)
   if (!partiel.success) return err({ code: 'validation', chemin: partiel.error.issues[0]?.path.join('.') ?? '', detail: 'valeur_invalide' })
@@ -79,6 +87,7 @@ export const fusionnerSeuils = (courants: SeuilsNotation, saisie: unknown): Resu
     prioriteRefonte: { ...courants.prioriteRefonte, ...Object.fromEntries(Object.entries(p.prioriteRefonte ?? {}).filter(([, v]) => v !== undefined)) },
     delaiRevueMois: p.delaiRevueMois ?? courants.delaiRevueMois,
     horizonFinSupportMois: p.horizonFinSupportMois ?? courants.horizonFinSupportMois,
+    synchronisationAuto: p.synchronisationAuto ?? courants.synchronisationAuto,
   }
   const lu = SeuilsNotation.safeParse(fusion)
   if (!lu.success) {
@@ -283,7 +292,7 @@ export type EntreesRevue = {
   /** Événements datés (livraison ; plus tard référentiel techno, revue d'architecture). */
   readonly evenements: readonly SignalRevue[]
   /** Fin de support de l'application (F04) et sa référence, ou `null`. */
-  readonly finDeSupport: { readonly le: string; readonly ref: string | null } | null
+  readonly finDeSupport: { readonly le: string | null; readonly connueLe?: string | null; readonly ref: string | null } | null
   readonly aujourdhui: string
   readonly seuils: SeuilsNotation
 }
@@ -300,8 +309,10 @@ export const etatRevue = (e: EntreesRevue): EtatRevue => {
   const motifs: SignalRevue[] = []
   if (e.aujourdhui > prochaineRevue) motifs.push({ motif: 'revue_planifiee', ref: null, le: prochaineRevue })
   if (e.finDeSupport !== null) {
-    const naissance = ajouterMois(e.finDeSupport.le, -e.seuils.horizonFinSupportMois)
-    if (naissance < e.aujourdhui && naissance > revueLe) motifs.push({ motif: 'fin_support', ref: e.finDeSupport.ref, le: naissance })
+    // Fin atteinte sans date : le signal naît le jour où le fait est connu (et compte le jour même).
+    const atteinte = e.finDeSupport.le === null
+    const naissance = e.finDeSupport.le === null ? (e.finDeSupport.connueLe ?? null) : ajouterMois(e.finDeSupport.le, -e.seuils.horizonFinSupportMois)
+    if (naissance !== null && (atteinte ? naissance <= e.aujourdhui : naissance < e.aujourdhui) && naissance > revueLe) motifs.push({ motif: 'fin_support', ref: e.finDeSupport.ref, le: naissance })
   }
   for (const s of e.evenements) if (s.le > revueLe && s.le <= e.aujourdhui) motifs.push(s)
   const tries = motifs.toSorted((a, b) => (a.le === b.le ? a.motif.localeCompare(b.motif) || (a.ref ?? '').localeCompare(b.ref ?? '') : a.le < b.le ? 1 : -1))
@@ -372,6 +383,24 @@ export const signauxLivraison = (app: string, initiatives: readonly InitiativeLi
 
 // --- Fichier : clés omises tant que vides ---
 
+const sansVidesNiFaux = (o: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== false))
+
+/** UX-E10-F04 : technologie sans produit, versions sans leurs clés nulles ou fausses (`lts`, `sansCalendrier`), y compris dans `valeurSource`. */
+const sansTechnologieVide = (entete: Record<string, unknown>): Record<string, unknown> => {
+  const garde = Object.fromEntries(Object.entries(entete).filter(([k, v]) => !(k === 'produitEndoflife' && v === null)))
+  if (Array.isArray(garde['versions'])) {
+    garde['versions'] = garde['versions'].map((v: unknown) => {
+      if (v === null || typeof v !== 'object') return v
+      const compacte = sansVidesNiFaux(v as Record<string, unknown>)
+      const source = compacte['valeurSource']
+      if (source !== null && typeof source === 'object') compacte['valeurSource'] = sansVidesNiFaux(source as Record<string, unknown>)
+      return compacte
+    })
+  }
+  return garde
+}
+
 const CLES_NOTATION_APPLICATION = ['nombreUtilisateurs', 'retenueSante', 'retenueAdequation', 'revueNotationLe'] as const
 
 /**
@@ -389,6 +418,7 @@ export const sansNotationVide = (entete: Record<string, unknown>): Record<string
     }
     return garde
   }
+  if (entete['type'] === 'technologie') return sansTechnologieVide(entete)
   if (entete['type'] === 'initiative') {
     const garde = Object.fromEntries(Object.entries(entete).filter(([k, v]) => !(k === 'livreeLe' && v === null)))
     if (Array.isArray(garde['lots'])) {
@@ -399,7 +429,22 @@ export const sansNotationVide = (entete: Record<string, unknown>): Record<string
   return entete
 }
 
-// --- Sortie de la requête `lireNotationApplication` (F01 à F03) ---
+// --- F04 : fin de support d'une application (calculée depuis les technologies, `technologies.ts`) ---
+
+/** Fin de support d'une application (RG-TEC-07) : date retenue, version qui la fixe (`TEC-001:22`) ou repli sur l'année saisie. */
+export const FinDeSupportApplication = z.strictObject({
+  /** Date de fin retenue ; nulle quand la fin est atteinte sans date. */
+  le: DateIso.nullable(),
+  /** Fin atteinte sans date (`eol: true`, LLD N5-5) : hors support ; aucune date fabriquée. */
+  atteinte: z.boolean(),
+  /** Fin atteinte : date à laquelle le fait est connu (naissance du signal `fin_support`) ; nulle sinon. */
+  connueLe: DateIso.nullable(),
+  ref: z.string().nullable(),
+  source: z.enum(['technologie', 'repli']),
+})
+export type FinDeSupportApplication = z.infer<typeof FinDeSupportApplication>
+
+// --- Sortie de la requête `lireNotationApplication` (F01 à F04) ---
 
 const AxeNotationSortie = z.strictObject({
   proposition: PropositionNote,
@@ -429,6 +474,8 @@ export const NotationApplication = z.strictObject({
   }),
   marques: z.strictObject({ placeeALaMain: z.boolean(), forcee: z.boolean(), sansMotif: z.boolean() }),
   prioriteRefonte: PrioriteRefonte.nullable(),
+  /** UX-E10-F04 : fin de support calculée et son niveau (critère de la santé), `null` sans technologie datée ni année saisie. */
+  finDeSupport: FinDeSupportApplication.extend({ niveau: NiveauFinDeSupportSchema }).nullable(),
   revue: EtatRevue,
   seuils: SeuilsNotation,
 })

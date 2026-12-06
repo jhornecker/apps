@@ -33,7 +33,8 @@
     "nc": "Non-conformité",
     "capacite": "Capacité métier",
     "lot": "Lot",
-    "scenario": "Scénario"
+    "scenario": "Scénario",
+    "technologie": "Technologie"
   },
   "type_pluriel": {
     "regle": "Règles",
@@ -46,7 +47,8 @@
     "nc": "Non-conformités",
     "capacite": "Capacités métier",
     "lot": "Lots",
-    "scenario": "Scénarios"
+    "scenario": "Scénarios",
+    "technologie": "Technologies"
   },
   "champ": {
     "categorie": "Catégorie",

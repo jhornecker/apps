@@ -49,4 +49,14 @@ describe('configuration', () => {
     expect(m).not.toContain('abc')
     expect(m).not.toContain('idp.exemple.test')
   })
+
+  it('endoflife.date (UX-E10-F05) : active par défaut, désactivable, URL https sans identifiants, délai borné', async () => {
+    expect((await lireConfiguration(new ConfigurationMemoire(valide))).endoflife).toEqual({ etat: 'actif', url: 'https://endoflife.date', delaiMs: 10000 })
+    expect((await lireConfiguration(new ConfigurationMemoire({ ...valide, CADRE_ENDOFLIFE: 'inactif' }))).endoflife.etat).toBe('inactif')
+    for (const mauvais of [{ CADRE_ENDOFLIFE: 'oui' }, { CADRE_ENDOFLIFE_URL: 'http://endoflife.date' }, { CADRE_ENDOFLIFE_URL: 'https://u:p@miroir.test' }, { CADRE_ENDOFLIFE_DELAI_MS: '500' }]) {
+      const e = await lireConfiguration(new ConfigurationMemoire({ ...valide, ...mauvais })).catch((x: unknown) => x)
+      expect(e).toBeInstanceOf(ErreurDemarrage)
+      expect((e as Error).message).toContain(Object.keys(mauvais)[0])
+    }
+  })
 })

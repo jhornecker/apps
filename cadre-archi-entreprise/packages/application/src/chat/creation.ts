@@ -77,6 +77,8 @@ const SCHEMAS = {
   scenario: o({ portefeuille: CodeParametre, titre: court, corps: texte.optional() }),
   // L'exercice (extension Budget) ne se crée pas par le chat : refusé en tête de `verifierProposition`.
   exercice: o({}),
+  // La technologie (UX-E10-F04) se crée par `creerTechnologie`, pas par le chat (refusée comme l'exercice).
+  technologie: o({}),
   nc: o({
     titre: court, regle: z.union([RegId, Ref]), concerne: z.union([IniId, AppId, Ref]), gravite: GraviteNc, source: SourceNc,
     responsable: court.optional(), echeance: DateIso.optional(), corps: texte.optional(),
@@ -85,7 +87,7 @@ const SCHEMAS = {
 
 /** Champs qui portent un lien vers un autre objet : leur type de cible. Un `#oN` y est accepté et résolu à la création. */
 const REFERENCES: Record<TypeObjet, Readonly<Record<string, readonly TypeObjet[]>>> = {
-  regle: {}, enjeu: {}, application: {}, initiative: {}, instance: {}, scenario: {}, exercice: {},
+  regle: {}, enjeu: {}, application: {}, initiative: {}, instance: {}, scenario: {}, exercice: {}, technologie: {},
   capacite: { parent: ['capacite'] },
   gap: { enjeu: ['enjeu'], applications: ['application'] },
   decision: { initiative: ['initiative'] },
@@ -96,12 +98,12 @@ const REFERENCES: Record<TypeObjet, Readonly<Record<string, readonly TypeObjet[]
 /** `null` : type que le chat ne crée pas (l'exercice budgétaire). */
 export const ACTION_CREATION: Record<TypeObjet, Action | null> = {
   regle: 'creerRegle', enjeu: 'creerEnjeu', capacite: 'creerCapacite', gap: 'creerGap', application: 'creerApplication',
-  initiative: 'creerInitiative', decision: 'redigerBrouillonDecision', instance: 'planifierRevue', nc: 'ouvrirNc', scenario: 'creerScenario', exercice: null,
+  initiative: 'creerInitiative', decision: 'redigerBrouillonDecision', instance: 'planifierRevue', nc: 'ouvrirNc', scenario: 'creerScenario', exercice: null, technologie: null,
 }
 
 /** Statut que le code pose à la création (brouillon ou proposé quand le type en a un). */
 export const STATUT_POSE: Record<TypeObjet, string> = {
-  regle: 'brouillon', enjeu: 'propose', capacite: 'active', gap: 'ouvert', application: 'actuelle', initiative: 'brouillon', decision: 'brouillon', instance: 'planifiee', nc: 'ouverte', scenario: 'brouillon', exercice: 'ouvert',
+  regle: 'brouillon', enjeu: 'propose', capacite: 'active', gap: 'ouvert', application: 'actuelle', initiative: 'brouillon', decision: 'brouillon', instance: 'planifiee', nc: 'ouverte', scenario: 'brouillon', exercice: 'ouvert', technologie: 'active',
 }
 
 type Valeurs = Record<string, unknown>
@@ -123,7 +125,8 @@ export const creerObjet = (cas: CasCreation, type: TypeObjet, champs: Valeurs): 
     case 'application': return lancer(SCHEMAS.application, (c) => cas.creerApplication(c))(champs)
     case 'decision': return lancer(SCHEMAS.decision, ({ initiative, bloquant, requisAvant, ...c }) => cas.redigerBrouillonDecision({ ...c, ...(initiative === undefined ? {} : { initiative: { id: IniId.parse(initiative), bloquant: bloquant ?? false, requisAvant } }) }))(champs)
     case 'instance': return lancer(SCHEMAS.instance, (c) => cas.planifierRevue(c))(champs)
-    case 'exercice': return Promise.resolve(err(validation('type', 'type_non_creable')))
+    case 'exercice':
+    case 'technologie': return Promise.resolve(err(validation('type', 'type_non_creable')))
     case 'scenario': return lancer(SCHEMAS.scenario, (c) => cas.creerScenario({ ...c, mode: 'vide' }))(champs)
     case 'nc': return lancer(SCHEMAS.nc, (c) => cas.ouvrirNc({ ...c, regle: RegId.parse(c.regle), concerne: typeof c.concerne === 'string' && c.concerne.startsWith('INI') ? IniId.parse(c.concerne) : AppId.parse(c.concerne) }))(champs)
   }
@@ -166,7 +169,7 @@ export const resumeTypesCreables = (): string =>
 export type ErreurProposition = { code: string; chemin?: string; detail?: string; cle?: string }
 type DepsLecture = { depot: DepotObjets; index: Index }
 
-const PLACEHOLDER: Record<TypeObjet, string> = { regle: 'REG-XXX-99', enjeu: 'ENJ-99', capacite: 'CAP-99', gap: 'G-99', application: 'APP-999', initiative: 'INI-999', decision: 'DEC-999', instance: 'INS-99', nc: 'NC-999', scenario: 'SCN-999', exercice: 'EXE-9999' }
+const PLACEHOLDER: Record<TypeObjet, string> = { regle: 'REG-XXX-99', enjeu: 'ENJ-99', capacite: 'CAP-99', gap: 'G-99', application: 'APP-999', initiative: 'INI-999', decision: 'DEC-999', instance: 'INS-99', nc: 'NC-999', scenario: 'SCN-999', exercice: 'EXE-9999', technologie: 'TEC-999' }
 const NIVEAUX = NiveauCapacite.options
 
 const valeurs = (v: unknown): string[] => {

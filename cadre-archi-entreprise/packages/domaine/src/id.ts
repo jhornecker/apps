@@ -21,6 +21,8 @@ export const NcId = id('NC', /^NC-\d{3,}$/)
 export const ExerciceId = id('EXE', /^EXE-\d{4}$/)
 /** `SCN-NNN` (créé par l'outil) ou `SCN-<CODE>-<SUFFIXE>` en majuscules, chiffres et tirets (`SCN-DIG-B`, `SCN-MA-DSI-REF`). */
 export const ScnId = id('SCN', /^SCN-(?:\d{3,}|[A-Z0-9]{1,40}(?:-[A-Z0-9]{1,40}){0,20})$/)
+/** `TEC-NNN` : une technologie du catalogue (UX-E10-F04). */
+export const TecId = id('TEC', /^TEC-\d{3,}$/)
 
 /** ID d'un cliché ou snapshot : `CLI-AAAA-NN` (numéro dans l'année). Pas un type d'objet : écrit une fois, jamais indexé comme source de vérité. */
 export const ClicheId = z.string().regex(/^CLI-\d{4}-\d{2,}$/).brand<'CLI'>()
@@ -46,14 +48,15 @@ export type InstanceId = z.infer<typeof InstanceId>
 export type NcId = z.infer<typeof NcId>
 export type ScnId = z.infer<typeof ScnId>
 export type ExerciceId = z.infer<typeof ExerciceId>
+export type TecId = z.infer<typeof TecId>
 
-/** Les types d'objets, en codes neutres : ceux du MVP, `capacite` (lot 2), `decision` et `instance` (lot 4, ils remplacent `adr` et `revue`), `scenario` (L4-E08), `exercice` (UX-E04, extension Budget). */
-export const TYPES_OBJET = ['regle', 'enjeu', 'capacite', 'gap', 'application', 'initiative', 'decision', 'instance', 'nc', 'scenario', 'exercice'] as const
+/** Les types d'objets, en codes neutres : ceux du MVP, `capacite` (lot 2), `decision` et `instance` (lot 4, ils remplacent `adr` et `revue`), `scenario` (L4-E08), `exercice` (UX-E04, extension Budget), `technologie` (UX-E10-F04). */
+export const TYPES_OBJET = ['regle', 'enjeu', 'capacite', 'gap', 'application', 'initiative', 'decision', 'instance', 'nc', 'scenario', 'exercice', 'technologie'] as const
 export const TypeObjet = z.enum(TYPES_OBJET)
 export type TypeObjet = z.infer<typeof TypeObjet>
 
 /** Un ID d'objet quelconque. */
-export const ObjetId = z.union([IniId, DecisionId, RegId, GapId, EnjId, CapId, AppId, InstanceId, NcId, ScnId, ExerciceId])
+export const ObjetId = z.union([IniId, DecisionId, RegId, GapId, EnjId, CapId, AppId, InstanceId, NcId, ScnId, ExerciceId, TecId])
 export type ObjetId = z.infer<typeof ObjetId>
 
 const SCHEMA_ID_PAR_TYPE = {
@@ -68,6 +71,7 @@ const SCHEMA_ID_PAR_TYPE = {
   nc: NcId,
   scenario: ScnId,
   exercice: ExerciceId,
+  technologie: TecId,
 } as const satisfies Record<TypeObjet, z.ZodType>
 
 export type IdDuType<T extends TypeObjet> = z.infer<(typeof SCHEMA_ID_PAR_TYPE)[T]>
@@ -85,6 +89,7 @@ export const PREFIXE_PAR_TYPE = {
   nc: 'NC',
   scenario: 'SCN',
   exercice: 'EXE',
+  technologie: 'TEC',
 } as const satisfies Record<TypeObjet, string>
 
 /** Type d'objet d'un ID, `null` si ce n'est pas un ID valide. */

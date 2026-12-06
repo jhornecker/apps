@@ -61,6 +61,10 @@ export const Lien = z.discriminatedUnion('type', [
   // `prioriteAvant` gardent le classement précédent (contexte de la décision) ; acceptée, la décision écrit `priorite` et `rang` dans l'initiative.
   lien('priorise', { priorite: Priorite, rang: Rang.nullable().default(null), prioriteAvant: Priorite.nullable().default(null), rangAvant: Rang.nullable().default(null) }),
   lien('traite', { sujet: z.literal('information') }),
+  // UX-E10-F04 (LLD N4-3) : un seul lien par technologie, avec les versions utilisées (au moins une, sans doublon).
+  lien('utilise', {
+    versions: z.array(z.string().regex(/^[0-9A-Za-z][0-9A-Za-z._-]{0,39}$/)).min(1).max(20).refine((v) => new Set(v).size === v.length, { message: 'version_en_double' }),
+  }),
 ])
 export type Lien = z.infer<typeof Lien>
 

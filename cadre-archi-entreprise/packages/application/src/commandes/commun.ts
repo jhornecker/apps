@@ -8,6 +8,8 @@ import {
   verifierCoherence,
   daterLivraisons,
   figerRevueImplicite,
+  daterChangementsFin,
+  versionsInconnues,
   PREFIXE_PAR_TYPE,
   type Decision,
   type Instance,
@@ -57,9 +59,11 @@ export const adrsCourants = async (depot: DepotObjets): Promise<readonly Decisio
  */
 /** Dates posées au passage (UX-E10-L1) : livraison d'une initiative ou d'un lot ; date de revue implicite figée d'une application. */
 const avecDatesDeLivraison = async (deps: DepsEcriture, objet: Objet): Promise<Objet> => {
-  if (objet.type !== 'initiative' && objet.type !== 'application') return objet
+  if (objet.type !== 'initiative' && objet.type !== 'application' && objet.type !== 'technologie') return objet
   const avant = await deps.depot.lire(objet.id)
   if (!avant.ok) return objet
+  // UX-E10-F04 (LLD N4-6) : changement effectif d'une fin de support daté sur la version (signal `referentiel_techno` dérivé).
+  if (objet.type === 'technologie') return avant.valeur.type === 'technologie' ? daterChangementsFin(avant.valeur, objet, deps.horloge.aujourdhui()) : objet
   if (objet.type === 'application') return avant.valeur.type === 'application' ? figerRevueImplicite(avant.valeur, objet) : objet
   if (avant.valeur.type !== 'initiative') return objet
   return daterLivraisons(avant.valeur, objet, deps.horloge.aujourdhui())
@@ -84,6 +88,8 @@ export const preparer = async (deps: DepsEcriture, candidat: object, auteur: str
     if (visee === null) continue
     const cible = await deps.depot.lire(visee)
     if (!cible.ok) return err({ code: 'objet_introuvable', id: lien.cible })
+    // UX-E10-F04 (LLD N4-3) : une application n'utilise que des versions connues de la technologie.
+    if (cible.valeur.type === 'technologie' && versionsInconnues(lien, cible.valeur).length > 0) return err(validation('lien.versions', 'version_inconnue'))
   }
   return ok(objet)
 }

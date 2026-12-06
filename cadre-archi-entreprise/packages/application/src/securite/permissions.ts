@@ -251,6 +251,17 @@ export const PERMISSIONS = {
   marquerNotationRevue: ARCHITECTE,
   lireSeuilsNotation: TOUS,
   modifierSeuilsNotation: ARCHITECTE,
+  // Référentiel des technologies et endoflife.date (UX-E10-L2) : lecture ouverte, écriture et synchronisation réservées à l'architecte
+  creerTechnologie: ARCHITECTE,
+  modifierTechnologie: ARCHITECTE,
+  enregistrerVersion: ARCHITECTE,
+  positionnerVersion: ARCHITECTE,
+  retirerVersion: ARCHITECTE,
+  lireCatalogueTechnologies: TOUS,
+  lireTechnologie: TOUS,
+  lireCorrespondancesStack: TOUS,
+  synchroniserTechnologies: ARCHITECTE,
+  lireSynchronisationTechnologies: TOUS,
   // Import par gabarits : réservé à l'architecte (spec : « valider l'import »)
   obtenirGabarit: ARCHITECTE,
   importerDocuments: ARCHITECTE,

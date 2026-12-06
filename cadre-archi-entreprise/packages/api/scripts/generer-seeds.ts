@@ -163,10 +163,53 @@ const APPS: [string, string, string, Nature, Heberg, string, string | null, stri
   ['APP-009', 'Application mobile terrain', 'actuelle', 'developpement', 'cloud', 'Ventes', null, '1.8', 'moyenne', 'invest', null, ['flutter']],
   ['APP-010', 'GED documentaire', 'decommissionnee', 'progiciel', 'on_premise', 'Support', 'DocuSafe', '4.1', 'basse', 'eliminate', 2025, ['java']],
 ]
+// --- Technologies (UX-E10-F04) : catalogue fictif ; dates de cycle de vie indicatives, saisies ou « synchronisées » à la main -----
+type CategorieTec = 'socle_execution' | 'base_de_donnees' | 'systeme' | 'integration_plateforme' | 'framework' | 'progiciel' | 'autre'
+type VersionDemo = { cycle: string; sortie?: string; finSecurite?: string; lts?: boolean; source?: 'endoflife' | 'manuelle'; motif?: string; position?: 'invest' | 'strategic' | 'tolerate' | 'decommission' }
+const TECHNOLOGIES: [string, string, CategorieTec, string | null, VersionDemo[]][] = [
+  ['TEC-001', 'Node.js', 'socle_execution', 'nodejs', [
+    { cycle: '20', sortie: '2023-04-18', finSecurite: '2026-04-30', lts: true, source: 'endoflife', position: 'decommission' },
+    { cycle: '22', sortie: '2024-04-24', finSecurite: '2027-04-30', lts: true, source: 'endoflife', position: 'invest' },
+  ]],
+  ['TEC-002', 'PostgreSQL', 'base_de_donnees', 'postgresql', [
+    { cycle: '15', sortie: '2022-10-13', finSecurite: '2027-11-11', source: 'endoflife', position: 'tolerate' },
+    { cycle: '16', sortie: '2023-09-14', finSecurite: '2028-11-09', source: 'endoflife', position: 'strategic' },
+  ]],
+  ['TEC-003', 'Java (Temurin)', 'socle_execution', 'eclipse-temurin', [
+    { cycle: '11', sortie: '2018-09-25', finSecurite: '2027-10-31', lts: true, source: 'endoflife', position: 'tolerate' },
+    { cycle: '17', sortie: '2021-09-14', finSecurite: '2027-10-31', lts: true, source: 'endoflife', position: 'invest' },
+  ]],
+  ['TEC-004', 'Oracle Database', 'base_de_donnees', 'oracle-database', [{ cycle: '19', sortie: '2019-04-25', finSecurite: '2027-04-30', source: 'manuelle', motif: 'Support étendu souscrit', position: 'tolerate' }]],
+  ['TEC-005', 'Vue.js', 'framework', 'vue', [{ cycle: '3', sortie: '2020-09-18', source: 'endoflife', position: 'invest' }]],
+  ['TEC-006', 'Kubernetes', 'integration_plateforme', 'kubernetes', [{ cycle: '1.30', sortie: '2024-04-17', finSecurite: '2025-06-28', source: 'endoflife', position: 'decommission' }]],
+  ['TEC-007', 'Apache Kafka', 'integration_plateforme', 'apache-kafka', [{ cycle: '3.7', sortie: '2024-02-27', finSecurite: '2025-11-07', source: 'endoflife', position: 'tolerate' }]],
+  ['TEC-008', '.NET', 'socle_execution', 'dotnet', [
+    { cycle: '6', sortie: '2021-11-08', finSecurite: '2024-11-12', lts: true, source: 'endoflife', position: 'decommission' },
+    { cycle: '8', sortie: '2023-11-14', finSecurite: '2026-11-10', lts: true, source: 'endoflife', position: 'strategic' },
+  ]],
+  ['TEC-009', 'Flutter', 'framework', 'flutter', [{ cycle: '3', sortie: '2022-05-11', source: 'manuelle' }]],
+  ['TEC-010', 'Db2 pour z/OS', 'base_de_donnees', null, [{ cycle: '12', sortie: '2019-10-25', finSecurite: '2026-12-31', source: 'manuelle', motif: 'Date communiquée par l\'éditeur', position: 'decommission' }]],
+]
+for (const [id, titre, categorie, produitEndoflife, versions] of TECHNOLOGIES) {
+  ajouter({ ...commun('2026-11-20', ARCHI, '2026-12-01'), id, type: 'technologie', statut: 'active', titre, categorie, produitEndoflife, versions, liens: [], corps: '' })
+}
+/** Liens `utilise` des applications : technologie et versions employées. */
+const UTILISE: Record<string, [string, string[]][]> = {
+  'APP-001': [['TEC-003', ['11']], ['TEC-004', ['19']]],
+  'APP-002': [['TEC-001', ['20', '22']], ['TEC-002', ['15']], ['TEC-005', ['3']]],
+  'APP-004': [['TEC-006', ['1.30']], ['TEC-007', ['3.7']]],
+  'APP-006': [['TEC-010', ['12']]],
+  'APP-007': [['TEC-008', ['6']]],
+  'APP-009': [['TEC-009', ['3']]],
+}
+
 APPS.forEach(([id, titre, statut, nature, hebergement, domaine, editeur, version, criticite, time, finSupport, stack], i) => {
   ajouter({
     ...commun('2026-01-12', ARCHI, '2026-10-02'), id, type: 'application', titre, statut, nature, hebergement, domaine, editeur, version, criticite, time,
-    liens: Object.entries(SERVIE_PAR).flatMap(([cap, apps]) => apps.filter(([a]) => a === id).map(([, couverture]) => ({ type: 'sert', cible: cap, couverture }))),
+    liens: [
+      ...Object.entries(SERVIE_PAR).flatMap(([cap, apps]) => apps.filter(([a]) => a === id).map(([, couverture]) => ({ type: 'sert', cible: cap, couverture }))),
+      ...(UTILISE[id] ?? []).map(([cible, versions]) => ({ type: 'utilise', cible, versions })),
+    ],
     finSupport, stack, responsableMetier: [PORTEUR.commerce, PORTEUR.finance, PORTEUR.ops][i % 3], responsableIt: PORTEUR.si,
     timeJustification: time === null ? null : `Classement ${time} retenu avec les responsables lors de la revue annuelle du portefeuille.`,
     adequationFonctionnelle: 2 + (i % 4), santeTechnique: 1 + ((i * 2) % 5),

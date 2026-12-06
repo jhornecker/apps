@@ -78,6 +78,7 @@
     "utilisateurs_haute": "priorité haute dès (utilisateurs)",
     "utilisateurs_moyenne": "priorité moyenne dès (utilisateurs)",
     "delai_revue_mois": "délai de revue (mois)",
-    "horizon_fin_support_mois": "horizon de fin de support (mois)"
+    "horizon_fin_support_mois": "horizon de fin de support (mois)",
+    "synchronisation_auto": "synchronisation automatique avec endoflife.date"
   }
 }

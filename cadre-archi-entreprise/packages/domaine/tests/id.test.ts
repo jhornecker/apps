@@ -57,9 +57,9 @@ describe('ID typés', () => {
     for (const faux of ['SCN-', 'SCN-dig', 'SCN-DIG/..', 'SCN-DIG-', 'scn-001', 'SCN-DIG-B\n']) expect(ScnId.safeParse(faux).success, faux).toBe(false)
   })
 
-  it('couvre les onze types, chacun avec un préfixe distinct', () => {
-    expect(TYPES_OBJET).toHaveLength(11)
-    expect(new Set(Object.values(PREFIXE_PAR_TYPE)).size).toBe(11)
+  it('couvre les douze types, chacun avec un préfixe distinct', () => {
+    expect(TYPES_OBJET).toHaveLength(12)
+    expect(new Set(Object.values(PREFIXE_PAR_TYPE)).size).toBe(12)
   })
 })
 

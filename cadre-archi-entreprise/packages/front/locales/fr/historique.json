@@ -67,7 +67,13 @@
     "retenirNotes": "notes retenues",
     "marquerNotationRevue": "notation marquée comme revue",
     "cloturerCampagne": "clôture de la campagne",
-    "cloturerExercice": "clôture de l'exercice"
+    "cloturerExercice": "clôture de l'exercice",
+    "creerTechnologie": "création d'une technologie",
+    "modifierTechnologie": "modification d'une technologie",
+    "enregistrerVersion": "version enregistrée",
+    "positionnerVersion": "position d'une version",
+    "retirerVersion": "version retirée",
+    "synchroniserTechnologies": "synchronisation endoflife.date"
   },
   "source": {
     "avec_motif": "« {motif} » · {source}",

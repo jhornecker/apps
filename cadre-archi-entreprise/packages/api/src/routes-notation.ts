@@ -23,6 +23,7 @@ export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRo
       prioriteRefonte: strict({ adequationMax: entier.optional(), utilisateursHaute: entier.optional(), utilisateursMoyenne: entier.optional() }).optional(),
       delaiRevueMois: entier.optional(),
       horizonFinSupportMois: entier.optional(),
+      synchronisationAuto: z.boolean().optional(),
     }),
     motif: nul(z.string().max(2000)),
   }), EtatSeuilsNotation, (c, e) => c.modifierSeuilsNotation(e), { bodyLimit: 4096 })

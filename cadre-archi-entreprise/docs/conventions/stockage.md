@@ -97,3 +97,10 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 - Décision : `arbitrage_budgetaire.campagne` et `ecart_atterrissage` omis tant qu'ils sont nuls ; le motif de l'écart est dans le corps (`## Motif de l'écart`).
 - Notes d'écriture `cloturerCampagne`, `cloturerExercice` (avec le motif facultatif) sur l'exercice. L'historique déplie `cloture` par période, résumée par l'ID de la décision.
 - Écriture composite : décision, exercice, snapshot final, projection ; un échec défait l'exercice (réécrit seulement s'il a changé sur disque : aucune version d'historique en trop) puis la décision (retirée même si seule son indexation a échoué) ; un cliché déjà écrit (non acté, même photo) est réutilisé en rejouant.
+
+## Référentiel des technologies et endoflife.date (UX-E10-L2)
+
+- Aucune migration. Dossier `technologies/`, un fichier `TEC-NNN.md` (exporté avec les autres types). Clés : `categorie`, `produit_endoflife` (omis si nul), `versions` ; dans une version, les clés nulles ou fausses sont omises (`sortie`, `fin_support_actif`, `fin_securite`, `support_etendu`, `lts`, `derniere_version`, `sans_calendrier`, `fin_atteinte`, `support_actif_termine`, `support_etendu_termine`, `motif`, `position`, `valeur_source`, `synchronisee_le`, `fin_modifiee_le`). Lien de l'application : `{ type: utilise, cible: TEC-001, versions: ['22'] }`.
+- Notes d'écriture : `modifierTechnologie`, `enregistrerVersion` (avec le motif), `positionnerVersion`, `retirerVersion`, `synchroniserTechnologies`. Aucune écriture croisée : une fin modifiée est datée sur la version (`fin_modifiee_le`), le signal des applications est calculé à la lecture.
+- `parametrage/notation.yaml` gagne `synchronisation_auto` (booléen, vrai par défaut, clé sœur des seuils ; écrit et tracé par `modifierSeuilsNotation`).
+- `parametrage/synchronisation-technologies.yaml` : les 20 derniers passages (instant, auteur, produits lus ou en erreur, changements avec les applications concernées, nouvelles versions signalées), le plus récent en tête. Fichier invalide : `journal_invalide` (signalé par le planificateur, aucun passage), jamais d'exception, jamais écrasé. Écriture atomique, sérialisée.
