@@ -68,6 +68,6 @@ Données fictives de la maquette ; date du jour 6 décembre 2026.
 
 1. **Signaux stockés ou dérivés** : la proposition stocke les signaux d'événements (livraison, référentiel, revue d'architecture) et dérive les autres. Alternative : tout dériver de l'historique (plus coûteux, aucune écriture croisée). À trancher au LLD.
 2. **Écriture croisée** : changer le statut d'un lot écrit aussi les applications touchées. Acceptable (comme la clôture de campagne en UX-E04-F15), ou passer par une file de signaux lue à l'affichage ?
-3. **Applications notées avant l'epic** (date de revue inconnue) : « à revoir » d'office, ou date de revue = date de dernière modification de la fiche ? Proposition : date de modification, pour ne pas tout marquer d'un coup.
-4. **Délai de revue** : 12 mois pour toutes, ou selon la criticité (6 mois pour une criticité haute) ? Proposition : 12 mois pour toutes.
+3. ~~**Applications notées avant l'epic**~~ **Tranché (porteur, 6 décembre 2026)** : date de dernière modification de la fiche.  (date de revue inconnue) : « à revoir » d'office, ou date de revue = date de dernière modification de la fiche ? Proposition : date de modification, pour ne pas tout marquer d'un coup.
+4. ~~**Délai de revue**~~ **Tranché (porteur, 6 décembre 2026)** : 12 mois pour toutes.  : 12 mois pour toutes, ou selon la criticité (6 mois pour une criticité haute) ? Proposition : 12 mois pour toutes.
 5. **Lot livré** : faut-il un lot `livre` ou l'initiative `cloturee` seulement ? Proposition : les deux (maquette : « INI-014 livrée »).
