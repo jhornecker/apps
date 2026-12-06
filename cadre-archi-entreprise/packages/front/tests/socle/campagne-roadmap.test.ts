@@ -150,10 +150,23 @@ const budget = (): RoadmapBudgetApi => ({
   exercice: 'EXE-2027',
   trimestres: HORIZON.map((q, i) => ({
     trimestre: q, dansExercice: i < 4,
-    portefeuilles: [{ portefeuille: 'digital', reliquats: i === 0 ? 100_000 : 0, nouvelles: 300_000, contributeurs: [{ initiative: 'INI-001', titre: 'Parcours', valeur: 300_000, nature: null }] }],
-    runInduit: i > 1 ? 50_000 : 0, contributeursRun: i > 1 ? [{ initiative: 'INI-001', titre: 'Parcours', valeur: 50_000, nature: 'tma' }] : [], total: 400_000,
+    segments: [
+      { cle: 'p-digital', genre: 'portefeuille' as const, portefeuille: 'digital', teinte: 1, valeur: 300_000 },
+      { cle: 'r-digital', genre: 'reliquats' as const, portefeuille: 'digital', teinte: 1, valeur: i === 0 ? 100_000 : 0 },
+      { cle: 'run', genre: 'run' as const, portefeuille: null, teinte: 0, valeur: i > 1 ? 50_000 : 0 },
+    ],
+    runInduit: i > 1 ? 50_000 : 0, total: 400_000,
+    infobulle: {
+      total: 400_000, reference: 775_000, ecart: 375_000,
+      groupes: [
+        { portefeuille: 'digital', teinte: 1, valeur: 350_000, lignes: [{ initiative: 'INI-001', titre: 'Parcours', valeur: 300_000, reliquat: false, nature: null }, { initiative: 'INI-009', titre: 'Reliquat X', valeur: 50_000, reliquat: true, nature: null }] },
+        { portefeuille: 'finance', teinte: 2, valeur: 0, lignes: [] },
+      ],
+      global: [{ cle: 'run_induit' as const, code: null, valeur: 50_000, compte: true, capacite: null, lignes: i > 1 ? [{ initiative: 'INI-004', titre: 'Facturation', valeur: 50_000, reliquat: false, nature: 'licences' }] : [] }],
+    },
   })),
   repere: 775_000,
+  legende: [{ portefeuille: 'digital', teinte: 1 }, { portefeuille: 'finance', teinte: 2 }],
   indicateurs: { budgetProjets: 3_100_000, projete: 5_971_250, ecart: -2_871_250, runInduit: 291_250, engageSuivant: 1_553_250 },
   tableau: [{ portefeuille: 'digital', nature: 'nouvelles', parTrimestre: [300_000, 300_000, 300_000, 300_000], total: 1_200_000, enveloppe: 900_000, ecart: -300_000 }],
   suivant: { engages: [{ initiative: 'INI-101', titre: 'Refonte', nature: 'engage_reconduit', montant: 800_000 }], runBasculant: [{ initiative: 'INI-001', titre: 'Parcours', nature: 'tma', montantAnnuel: 30_000 }] },
@@ -180,16 +193,22 @@ describe('CampagneBudget', () => {
     expect(w.findAll('[data-colonne]')).toHaveLength(8)
     expect(w.find('line.separateur').exists()).toBe(true)
     expect(w.find('line[data-repere="repere"]').exists()).toBe(true)
-    expect(w.findAll('rect.segment.reliquat').length).toBeGreaterThan(0)
+    expect(w.findAll('rect.voile').length).toBeGreaterThan(0)
+    expect(w.findAll('.legende [data-legende]').map((l) => net(l.text()))).toEqual(['Digital', 'Finance', 'Reliquats (hachuré)', 'Run induit'])
     expect(w.get('[data-colonne="2028-T1"]').classes()).toContain('estompee')
   })
-  it('infobulle de barre : montant, reliquats, run induit et contributeurs (serveur)', async () => {
+  it('infobulle de barre : groupes par portefeuille puis run induit au global, tels que servis', async () => {
     const w = await monter()
     await w.get('[data-colonne="2027-T3"]').trigger('mouseenter')
     const bulle = net(w.get('[role="tooltip"]').text())
     expect(bulle).toContain('400 k€')
-    expect(bulle).toContain('Run induit : 50 k€')
-    expect(bulle).toContain('INI-001 Parcours')
+    expect(bulle).toContain('repère 775 k€')
+    expect(w.findAll('[data-groupe]').map((g) => net(g.text()))).toEqual(['Digital350 k€', 'Finance0 k€'])
+    expect(bulle).toContain('INI-009')
+    expect(bulle).toContain('reliquat')
+    expect(net(w.get('[data-global="run_induit"]').text())).toContain('Run induit50 k€')
+    expect(bulle).toContain('INI-004')
+    expect(bulle).toContain('licences')
   })
   it('tableau, « ce qui pèse déjà sur l\'exercice suivant » et capex / opex', async () => {
     const w = await monter()
@@ -202,12 +221,26 @@ describe('CampagneBudget', () => {
 
 const serie = (portefeuille: string | null, besoins: number[], capacite: number | null): SerieChargeApi => ({
   portefeuille, capaciteEtp: capacite,
-  trimestres: HORIZON.map((q, i) => ({ trimestre: q, besoin: besoins[i] ?? 0, depasse: capacite !== null && (besoins[i] ?? 0) > capacite, variation: i === 2 ? ('montee' as const) : null, contributeurs: [{ initiative: 'INI-001', titre: 'Parcours', valeur: besoins[i] ?? 0, nature: null }] })),
+  trimestres: HORIZON.map((q, i) => ({ trimestre: q, besoin: besoins[i] ?? 0, depasse: capacite !== null && (besoins[i] ?? 0) > capacite, variation: i === 2 ? ('montee' as const) : null })),
   stats: { moyenne: 4, pic: 7, ratioPicMoyenne: 1.75, trimestresAuDessus: 2, plusForteMontee: 3, plusForteDescente: -2, etpTemporaires: 1.5, coutDuPic: 120_000, pente: 0.2, tendance: 'croissance', conseil: 'renfort_temporaire' },
 })
 const capacitaire = (lisser = true): RoadmapCapacitaireApi => ({
   exercice: 'EXE-2027', selection: null,
   series: [serie('digital', [3, 4, 7, 7, 2, 1, 0, 0], 5), serie('finance', [6, 6, 1, 1, 0, 0, 0, 0], 4)],
+  legende: [{ portefeuille: 'digital', teinte: 1 }, { portefeuille: 'finance', teinte: 2 }],
+  barres: HORIZON.map((q, i) => {
+    const d = [3, 4, 7, 7, 2, 1, 0, 0][i] ?? 0
+    const f = [6, 6, 1, 1, 0, 0, 0, 0][i] ?? 0
+    return {
+      trimestre: q,
+      segments: [{ cle: 'p-digital', genre: 'portefeuille' as const, portefeuille: 'digital', teinte: 1, valeur: d }, { cle: 'p-finance', genre: 'portefeuille' as const, portefeuille: 'finance', teinte: 2, valeur: f }],
+      infobulle: {
+        total: d + f, reference: 9, ecart: 9 - d - f,
+        groupes: [{ portefeuille: 'digital', teinte: 1, valeur: d, lignes: [{ initiative: 'INI-001', titre: 'Parcours', valeur: d, reliquat: false, nature: null }] }, { portefeuille: 'finance', teinte: 2, valeur: f, lignes: [] }],
+        global: [{ cle: 'transverse' as const, code: 'architecture', valeur: 1.2, compte: false, capacite: 2, lignes: [] }],
+      },
+    }
+  }),
   total: serie(null, [9, 10, 8, 8, 2, 1, 0, 0], 9),
   sansCompensation: [{ trimestre: '2027-T1', surcharges: ['finance'], sousCharges: ['digital'] }, { trimestre: '2027-T2', surcharges: ['finance'], sousCharges: ['digital'] }],
   transverses: [{ code: 'architecture', pourcentage: 10, capaciteEtp: 1, charge: [0.5, 0.5, 1.2, 1.2, 0, 0, 0, 0], depasse: [false, false, true, true, false, false, false, false] }],
@@ -230,14 +263,20 @@ describe('CampagneCapacitaire et lissage', () => {
     const { w } = await monter('lecture')
     expect(w.findAll('[data-testid="indicateurs-capacite"] .tuile')).toHaveLength(5)
     expect(w.text()).toContain('Croissante')
-    expect(w.findAll('[role="alert"]')).toHaveLength(2)
-    expect(w.findAll('[role="alert"]').map((a) => a.text()).join(' ')).toContain('T1 27')
+    const accordeon = w.get('[data-testid="alertes-compensation"]')
+    expect(accordeon.get('button.entete').attributes('aria-expanded')).toBe('true')
+    expect(accordeon.get('.compteur').text()).toBe('2 trimestres')
+    expect(accordeon.findAll('li')).toHaveLength(2)
+    expect(accordeon.text()).toContain('T1 27')
     expect(w.get('[data-colonne="2027-T2"]').classes()).toContain('alerte')
     expect(w.get('[data-colonne="2028-T1"]').classes()).not.toContain('alerte')
   })
   it('« Tous » : une barre empilée par portefeuille ; un portefeuille : le sélecteur le renvoie à la page, qui relit', async () => {
     const { w } = await monter('lecture')
     expect(w.findAll('[data-colonne="2027-T1"] rect.segment')).toHaveLength(2)
+    await w.get('[data-colonne="2027-T3"]').trigger('mouseenter')
+    expect(w.findAll('[data-groupe]')).toHaveLength(2)
+    expect(net(w.get('[data-global="transverse"]').text())).toContain('1,2 ETP / 2 ETP')
     await w.get('button[data-cle="finance"]').trigger('click')
     expect(w.emitted('portefeuille')).toEqual([['finance']])
     await w.get('button[data-cle=""]').trigger('click')

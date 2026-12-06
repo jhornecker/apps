@@ -1,3 +1,4 @@
+import type { SegmentBarre } from '~/utils/barres-empilees'
 import { indexTrimestre, trimestreDepuisIndex } from '~/utils/trimestres'
 
 /**
@@ -35,19 +36,26 @@ export type BlocCampagneApi = {
 export type BandeCampagneApi = { portefeuille: string | null; aPlacer: number; sansDate: number; blocs: readonly BlocCampagneApi[] }
 export type RoadmapCampagneApi = { exercice: string; trimestres: readonly string[]; bandes: readonly BandeCampagneApi[] }
 
-export type ContributeurApi = { initiative: string; titre: string; valeur: number; nature: string | null }
+/** Infobulle et segments d'un trimestre (L6) : servis par le domaine, le front n'additionne, ne trie et ne filtre rien. */
+export type SegmentTrimestreApi = { cle: string; genre: 'portefeuille' | 'reliquats' | 'run'; portefeuille: string | null; teinte: number; valeur: number }
+export type LigneInfobulleApi = { initiative: string; titre: string; valeur: number; reliquat: boolean; nature: string | null }
+export type GroupeInfobulleApi = { portefeuille: string | null; teinte: number; valeur: number; lignes: readonly LigneInfobulleApi[] }
+export type LigneGlobaleApi = { cle: 'run_induit' | 'accompagnement' | 'transverse'; code: string | null; valeur: number; compte: boolean; capacite: number | null; lignes: readonly LigneInfobulleApi[] }
+export type InfobulleTrimestreApi = { total: number; reference: number | null; ecart: number | null; groupes: readonly GroupeInfobulleApi[]; global: readonly LigneGlobaleApi[] }
+export type EntreeLegendeApi = { portefeuille: string | null; teinte: number }
 export type TrimestreBudgetApi = {
   trimestre: string
   dansExercice: boolean
-  portefeuilles: readonly { portefeuille: string | null; reliquats: number; nouvelles: number; contributeurs: readonly ContributeurApi[] }[]
   runInduit: number
-  contributeursRun: readonly ContributeurApi[]
   total: number
+  segments: readonly SegmentTrimestreApi[]
+  infobulle: InfobulleTrimestreApi
 }
 export type RoadmapBudgetApi = {
   exercice: string
   trimestres: readonly TrimestreBudgetApi[]
   repere: number | null
+  legende: readonly EntreeLegendeApi[]
   indicateurs: { budgetProjets: number | null; projete: number; ecart: number | null; runInduit: number; engageSuivant: number }
   tableau: readonly { portefeuille: string | null; nature: 'nouvelles' | 'reliquats'; parTrimestre: readonly number[]; total: number; enveloppe: number | null; ecart: number | null }[]
   suivant: {
@@ -64,13 +72,15 @@ export type StatsChargeApi = {
 export type SerieChargeApi = {
   portefeuille: string | null
   capaciteEtp: number | null
-  trimestres: readonly { trimestre: string; besoin: number; depasse: boolean; variation: 'montee' | 'descente' | null; contributeurs: readonly ContributeurApi[] }[]
+  trimestres: readonly { trimestre: string; besoin: number; depasse: boolean; variation: 'montee' | 'descente' | null }[]
   stats: StatsChargeApi
 }
 export type RoadmapCapacitaireApi = {
   exercice: string
   selection: string | null
   series: readonly SerieChargeApi[]
+  barres: readonly { trimestre: string; segments: readonly SegmentTrimestreApi[]; infobulle: InfobulleTrimestreApi }[]
+  legende: readonly EntreeLegendeApi[]
   total: SerieChargeApi
   sansCompensation: readonly { trimestre: string; surcharges: readonly string[]; sousCharges: readonly string[] }[]
   transverses: readonly { code: string; pourcentage: number; capaciteEtp: number | null; charge: readonly number[]; depasse: readonly boolean[] }[]
@@ -117,3 +127,13 @@ export const trimestreCible = (horizon: readonly string[], debut: string, ecart:
   if (cible < indexTrimestre(premier) || cible > indexTrimestre(dernier)) return null
   return trimestreDepuisIndex(cible)
 }
+
+/** Segments du serveur vers ceux du graphique : un portefeuille et ses reliquats partagent la teinte (reliquats hachurés) et le groupe du tableau équivalent. */
+export const segmentsBarre = (
+  segments: readonly SegmentTrimestreApi[], nom: (code: string | null) => string, libelleReliquats: (portefeuille: string) => string, libelleRun: string,
+): SegmentBarre[] => segments.map((s): SegmentBarre => {
+  const groupe = s.portefeuille ?? '_'
+  if (s.genre === 'run') return { cle: s.cle, libelle: libelleRun, valeur: s.valeur, genre: 'run' }
+  if (s.genre === 'reliquats') return { cle: s.cle, libelle: libelleReliquats(nom(s.portefeuille)), valeur: s.valeur, genre: 'teinte', teinte: s.teinte, hachure: true, groupe }
+  return { cle: s.cle, libelle: nom(s.portefeuille), valeur: s.valeur, genre: 'teinte', teinte: s.teinte, groupe }
+})

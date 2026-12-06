@@ -158,3 +158,10 @@ describe('teinte', () => {
     expect(seg.map((s) => [s.cle, s.teinte])).toEqual([['p-socle', 1], ['r-socle', 1], ['p-digital', 2], ['r-digital', 2], ['p-finance', 3], ['r-finance', 3], ['p-data', 4], ['r-data', 4], ['p-_', 0], ['r-_', 0], ['run', 0]])
   })
 })
+
+/** Table partagée avec `packages/front/tests/socle/teintes-portefeuille.test.ts` (le front n'importe pas le domaine) : la même règle des deux côtés (L6-6). */
+describe('teinte d\'un portefeuille (RG-PAR-01)', () => {
+  const codes = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+  const attendu = [['a', 1], ['b', 2], ['c', 3], ['f', 6], ['g', 1], ['h', 2], ['inconnu', 0]] as const
+  it.each(attendu)('rang de %s : teinte %i', (code, teinte) => expect(teinteDeRang(codes, code)).toBe(teinte))
+})

@@ -793,6 +793,19 @@
       "ligne_pic": "{nom} : {avant} → {apres} ({capacite})",
       "ligne_restant": "{nom} : {trimestres} · {raison}",
       "ligne_refus": ": {motif}"
+    },
+    "legende_reliquats": "Reliquats (hachuré)",
+    "infobulle": {
+      "repere": "repère {valeur}",
+      "capacite": "capacité {valeur}",
+      "reliquat": "reliquat",
+      "run_induit": "Run induit",
+      "accompagnement": "dont accompagnement de l'externe (inclus)",
+      "pool": "{code}"
+    },
+    "accordeon": {
+      "titre": "⚠ Pas de compensation entre portefeuilles",
+      "compteur": "{n} trimestre | {n} trimestres"
     }
   },
   "passage": {

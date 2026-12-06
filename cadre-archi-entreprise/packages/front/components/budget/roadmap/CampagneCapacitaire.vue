@@ -2,18 +2,17 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CapaciteTableaux from '~/components/budget/roadmap/CapaciteTableaux.vue'
+import InfobulleTrimestre from '~/components/budget/roadmap/InfobulleTrimestre.vue'
 import LissageCampagne from '~/components/budget/roadmap/LissageCampagne.vue'
-import BarresEmpilees, { type ColonneBarres } from '~/components/socle/BarresEmpilees.vue'
+import BarresEmpilees, { type ColonneBarres, type EntreeLegendeBarres } from '~/components/socle/BarresEmpilees.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
-import IdLink from '~/components/socle/IdLink.vue'
 import Indicateur from '~/components/socle/Indicateur.vue'
 import InterrupteurChoix, { type OptionChoix } from '~/components/socle/InterrupteurChoix.vue'
-import MessageErreur from '~/components/socle/MessageErreur.vue'
+import Accordeon from '~/components/socle/Accordeon.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { useModeEdition } from '~/composables/useModeEdition'
-import { teintePortefeuille } from '~/utils/roadmap'
-import type { RoadmapCapacitaireApi, SerieChargeApi } from '~/utils/roadmap-campagne'
+import { segmentsBarre, type RoadmapCapacitaireApi, type SerieChargeApi } from '~/utils/roadmap-campagne'
 import { partiesTrimestre } from '~/utils/trimestres'
 
 /**
@@ -49,18 +48,21 @@ const codes = computed(() => (donnees.value?.series ?? []).flatMap((s) => (s.por
 const options = computed<OptionChoix[]>(() => [{ cle: '', libelle: t('budget.roadmap.tous') }, ...codes.value.map((c) => ({ cle: c, libelle: props.libelle(c) }))])
 const etp = (v: number): string => t('budget.roadmap.etp', { valeur: f.formaterNombre(v, 2) })
 const serie = computed<SerieChargeApi | undefined>(() => donnees.value?.total)
-/** « Tous » : une barre empilée par portefeuille ; un portefeuille : une seule série. */
+const nom = (code: string | null): string => (code === null ? t('budget.roadmap.sans_portefeuille') : props.libelle(code))
+/** Segments et infobulle viennent du serveur (un segment par portefeuille, un seul avec une sélection). */
 const colonnes = computed<ColonneBarres[]>(() => (serie.value?.trimestres ?? []).map((q, i) => ({
   cle: q.trimestre, libelle: t('budget.roadmap.trimestre_court', { n: partiesTrimestre(q.trimestre).trimestre, an: partiesTrimestre(q.trimestre).an }), alerte: q.depasse,
-  segments: props.portefeuille === null && (donnees.value?.series.length ?? 0) > 1
-    ? (donnees.value?.series ?? []).map((s) => ({ cle: s.portefeuille ?? '_', libelle: s.portefeuille === null ? t('budget.roadmap.sans_portefeuille') : props.libelle(s.portefeuille), valeur: s.trimestres[i]?.besoin ?? 0, genre: 'teinte' as const, teinte: teintePortefeuille(codes.value, s.portefeuille ?? '') }))
-    : [{ cle: 'besoin', libelle: t('budget.roadmap.besoin'), valeur: q.besoin, genre: 'teinte' as const, teinte: teintePortefeuille(codes.value, props.portefeuille ?? '') }],
+  segments: segmentsBarre(donnees.value?.barres[i]?.segments ?? [], nom, (p) => p, t('budget.roadmap.run_induit')),
 })))
+const legende = computed<EntreeLegendeBarres[]>(() => (donnees.value?.legende ?? []).map((e) => ({ cle: `p-${e.portefeuille ?? '_'}`, libelle: nom(e.portefeuille), genre: 'teinte' as const, teinte: e.teinte })))
+const barre = (cle: string) => donnees.value?.barres.find((b) => b.trimestre === cle)
+const libelleQ = (q: string): string => t('budget.roadmap.trimestre_court', { n: partiesTrimestre(q).trimestre, an: partiesTrimestre(q).an })
+const alertes = computed(() => (props.portefeuille === null ? (donnees.value?.sansCompensation ?? []) : []))
+const vide = { total: 0, reference: null, ecart: null, groupes: [], global: [] }
 const reperes = computed(() => [
   ...(serie.value?.capaciteEtp == null ? [] : [{ cle: 'capacite', libelle: t('budget.roadmap.capacite'), valeur: serie.value.capaciteEtp, genre: 'capacite' as const }]),
   ...(serie.value === undefined ? [] : [{ cle: 'moyenne', libelle: t('budget.roadmap.moyenne'), valeur: serie.value.stats.moyenne, genre: 'moyenne' as const }]),
 ])
-const trimestre = (cle: string) => serie.value?.trimestres.find((q) => q.trimestre === cle)
 </script>
 
 <template>
@@ -90,11 +92,23 @@ const trimestre = (cle: string) => serie.value?.trimestres.find((q) => q.trimest
           @modifie="emit('modifie')"
         />
       </div>
-      <MessageErreur
-        v-for="s in portefeuille === null ? donnees.sansCompensation : []"
-        :key="s.trimestre"
-        :message="t('budget.roadmap.sans_compensation', { trimestre: t('budget.roadmap.trimestre_court', { n: partiesTrimestre(s.trimestre).trimestre, an: partiesTrimestre(s.trimestre).an }), surcharges: s.surcharges.map(libelle).join(', '), sous: s.sousCharges.map(libelle).join(', ') })"
-      />
+      <Accordeon
+        v-if="alertes.length > 0"
+        :titre="t('budget.roadmap.accordeon.titre')"
+        :compteur="t('budget.roadmap.accordeon.compteur', alertes.length)"
+        ton="alerte"
+        ouvert-par-defaut
+        data-testid="alertes-compensation"
+      >
+        <ul class="alertes">
+          <li
+            v-for="s in alertes"
+            :key="s.trimestre"
+          >
+            {{ t('budget.roadmap.sans_compensation', { trimestre: libelleQ(s.trimestre), surcharges: s.surcharges.map(libelle).join(', '), sous: s.sousCharges.map(libelle).join(', ') }) }}
+          </li>
+        </ul>
+      </Accordeon>
       <div
         class="indicateurs"
         data-testid="indicateurs-capacite"
@@ -128,27 +142,19 @@ const trimestre = (cle: string) => serie.value?.trimestres.find((q) => q.trimest
       <BarresEmpilees
         :colonnes="colonnes"
         :reperes="reperes"
+        :legende="legende"
         :titre="t('budget.roadmap.graphe_capacite')"
         :formater="etp"
       >
         <template #infobulle="{ colonne }">
-          <template v-if="trimestre(colonne.cle)">
-            <strong>{{ colonne.libelle }} · {{ etp(trimestre(colonne.cle)?.besoin ?? 0) }}</strong>
-            <p v-if="serie.capaciteEtp !== null">
-              {{ t('budget.roadmap.capacite') }} : {{ etp(serie.capaciteEtp) }} ({{ t('budget.roadmap.ecart') }} {{ f.formaterNombre((trimestre(colonne.cle)?.besoin ?? 0) - serie.capaciteEtp, 2) }})
-            </p>
-            <ul class="detail">
-              <li
-                v-for="c in trimestre(colonne.cle)?.contributeurs ?? []"
-                :key="c.initiative"
-              >
-                <IdLink
-                  :id="c.initiative"
-                  :titre="c.titre"
-                /> : {{ etp(c.valeur) }}
-              </li>
-            </ul>
-          </template>
+          <InfobulleTrimestre
+            v-if="barre(colonne.cle)"
+            :libelle="colonne.libelle"
+            :infobulle="barre(colonne.cle)?.infobulle ?? vide"
+            :formater="etp"
+            :nom="nom"
+            unite="etp"
+          />
         </template>
       </BarresEmpilees>
       <CapaciteTableaux
@@ -165,6 +171,5 @@ const trimestre = (cle: string) => serie.value?.trimestres.find((q) => q.trimest
 .outils { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
 .indicateurs { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.75rem; }
 .indicateurs :deep(.valeur) { font-size: 1.25rem; }
-.detail { margin: 0.3rem 0 0; padding-left: 1rem; }
-p { margin: 0.2rem 0 0; }
+.alertes { margin: 0; padding: 0.75rem 1rem 0.9rem 2rem; color: var(--texte); display: grid; gap: 0.3rem; }
 </style>
