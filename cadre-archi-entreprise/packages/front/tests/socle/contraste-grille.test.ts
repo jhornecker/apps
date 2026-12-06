@@ -35,3 +35,18 @@ describe.each(THEMES)('en-tête de portefeuille, thème %s', (theme) => {
     expect(rapport(val(`--grille-entete-${n}`), val('--grille-entete-fond'))).toBeGreaterThanOrEqual(4.5)
   })
 })
+
+/** Texte « écart » de l'infobulle de trimestre (UX-E04-L6, RG-ACC-02) : teinte rouge, lisible sur le fond de l'infobulle (`--surface`) dans chaque thème. */
+describe.each(THEMES)('texte écart de l\'infobulle, thème %s', (theme) => {
+  const v = lire(theme)
+  const ecart = v.get('--texte-ecart') ?? ''
+  it('est une couleur hexadécimale à dominante rouge', () => {
+    expect(ecart).toMatch(/^#[0-9a-f]{6}$/i)
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(ecart.slice(i, i + 2), 16))
+    expect(r).toBeGreaterThan((g ?? 0) + 40)
+    expect(r).toBeGreaterThan((b ?? 0) + 40)
+  })
+  it('RG-ACC-02 : au moins 4,5:1 sur la surface', () => {
+    expect(rapport(ecart, v.get('--surface') ?? '')).toBeGreaterThanOrEqual(4.5)
+  })
+})

@@ -87,6 +87,8 @@
   --graphe-moyenne: #1f8a63;
   --graphe-repere: #4a5568;
   --graphe-alerte: #b83232;
+  /* Texte « écart » (montants négatifs de l'infobulle) : teinte rouge de `--statut-ecart`, au moins 4,5:1 sur la surface du thème (RG-ACC-02), vérifié par contraste-grille.test.ts. */
+  --texte-ecart: #b02a2a;
   --graphe-axe: #d5dae4;
 }
 /* Boutons, sélecteurs et liens-boutons : une seule définition pour toute l'application (les écrans ne gardent que leurs variantes). */

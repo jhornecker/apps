@@ -84,7 +84,7 @@ const reference = (): string => t(props.unite === 'budget' ? 'budget.roadmap.inf
 .ligne { display: grid; grid-template-columns: 1fr auto; gap: 0.75rem; align-items: baseline; }
 .entete { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.1rem 0.75rem; margin-bottom: 0.2rem; }
 .ref { font-size: 0.8125rem; }
-.negatif { color: var(--statut-ecart); font-weight: 600; }
+.negatif { color: var(--texte-ecart); font-weight: 600; }
 .valeur { text-align: right; }
 .detail { padding-left: 1.2rem; }
 .discret { color: var(--texte-secondaire); font-size: 0.8125rem; }

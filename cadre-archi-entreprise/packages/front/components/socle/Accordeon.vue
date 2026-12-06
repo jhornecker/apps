@@ -13,7 +13,7 @@ const volet = useId()
 
 <template>
   <section
-    class="filtres"
+    class="accordeon"
     :class="[{ ouvert }, ton]"
   >
     <button
@@ -60,7 +60,7 @@ const volet = useId()
 </template>
 
 <style scoped>
-.filtres { flex: 1; min-width: 0; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
+.accordeon { flex: 1; min-width: 0; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
 .entete {
   display: flex;
   align-items: center;

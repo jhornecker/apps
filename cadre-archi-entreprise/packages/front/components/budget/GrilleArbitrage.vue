@@ -236,16 +236,10 @@ const texteFlottaison = (b: BlocGrilleApi): string =>
 .texte-flottaison { color: var(--grille-flottaison); font-weight: 700; } :deep(.ligne.flottaison > *) { background: none; border-top: 2px dashed var(--grille-flottaison); }
 :deep(.ligne.entete-portefeuille > *) { background: var(--grille-entete-fond); color: var(--grille-entete-texte); border-top: 0.9rem solid var(--fond); border-bottom: 2px solid var(--grille-entete-bordure); }
 :deep(tbody > .ligne.entete-portefeuille:first-child > *) { border-top: 0; }
-:deep(.ligne.entete-portefeuille > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-0); }
-:deep(.ligne.entete-portefeuille.teinte-1 > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-1); }
-:deep(.ligne.entete-portefeuille.teinte-2 > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-2); }
-:deep(.ligne.entete-portefeuille.teinte-3 > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-3); }
-:deep(.ligne.entete-portefeuille.teinte-4 > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-4); }
-:deep(.ligne.entete-portefeuille.teinte-5 > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-5); }
-:deep(.ligne.entete-portefeuille.teinte-6 > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-6); }
 :deep(.ligne.reliquat > *) { background: var(--grille-reliquat); }
 :deep(.ligne.non-retenue > *) { color: var(--texte-secondaire); text-decoration: line-through; }
 :deep(.ligne.modifiee > *) { background: var(--grille-modifiee); }
 :deep(.ligne.provisoire > *) { background: var(--grille-provisoire); }
 :deep(.ligne.selectionnee > *) { background: var(--grille-selection); }
 </style>
+<style scoped src="./grille-teintes.css"></style>

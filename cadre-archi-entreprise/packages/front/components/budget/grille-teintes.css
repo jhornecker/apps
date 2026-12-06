@@ -1,0 +1,8 @@
+/* Liseré de teinte de l'en-tête de portefeuille de la grille d'arbitrage (rang dans l'exercice). */
+:deep(.ligne.entete-portefeuille > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-0); }
+:deep(.ligne.entete-portefeuille.teinte-1 > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-1); }
+:deep(.ligne.entete-portefeuille.teinte-2 > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-2); }
+:deep(.ligne.entete-portefeuille.teinte-3 > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-3); }
+:deep(.ligne.entete-portefeuille.teinte-4 > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-4); }
+:deep(.ligne.entete-portefeuille.teinte-5 > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-5); }
+:deep(.ligne.entete-portefeuille.teinte-6 > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-6); }
