@@ -50,6 +50,60 @@ tr.contra td{background:#fdf6f6}tr.contra td:first-child{box-shadow:inset 3px 0 
  <span class="espace"></span><span class="pill att">Brouillon</span><span class="pill">Graphe non validé</span>
 </div>
 
+<section class="carte apercu"><header>Aperçu C4 <small>produit par le code depuis le graphe, sans IA</small><span class="espace"></span>
+  <div class="seg" id="vue"><button class="on" data-v="c1">C1 · Contexte</button><button data-v="c2">C2 · Conteneurs</button></div></header>
+  <div class="corps">
+   <svg class="c4" id="c1" viewBox="0 0 900 340" role="img" aria-label="Diagramme de contexte C1">
+    <defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6475"/></marker>
+    <marker id="flr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c93c3c"/></marker></defs>
+    <g class="p"><circle cx="105" cy="52" r="16"/><rect x="40" y="70" width="130" height="62" rx="12"/><text class="t1" x="105" y="97" text-anchor="middle">Distributeur</text><text class="t2" x="105" y="114" text-anchor="middle">[Personne]</text></g>
+    <g class="p"><circle cx="105" cy="212" r="16"/><rect x="40" y="230" width="130" height="62" rx="12"/><text class="t1" x="105" y="257" text-anchor="middle">Assistant ADV</text><text class="t2" x="105" y="274" text-anchor="middle">[Personne]</text></g>
+    <g class="s"><rect x="330" y="125" width="210" height="90" rx="8"/><text class="t1" x="435" y="163" text-anchor="middle">Portail distributeurs</text><text class="t2" x="435" y="181" text-anchor="middle">[Système étudié · APP-002]</text></g>
+    <g class="e"><rect x="700" y="14" width="180" height="50" rx="8"/><text class="t1" x="790" y="37" text-anchor="middle">Annuaire et SSO</text><text class="t2" x="790" y="53" text-anchor="middle">[Système · APP-008]</text></g>
+    <g class="e"><rect x="700" y="84" width="180" height="50" rx="8"/><text class="t1" x="790" y="107" text-anchor="middle">ERP gestion commerciale</text><text class="t2" x="790" y="123" text-anchor="middle">[Système · APP-001]</text></g>
+    <g class="e"><rect x="700" y="154" width="180" height="50" rx="8"/><text class="t1" x="790" y="177" text-anchor="middle">Plateforme d'échanges</text><text class="t2" x="790" y="193" text-anchor="middle">[Système · APP-004]</text></g>
+    <g class="e"><rect x="700" y="224" width="180" height="50" rx="8"/><text class="t1" x="790" y="247" text-anchor="middle">CRM ventes</text><text class="t2" x="790" y="263" text-anchor="middle">[Système · APP-003]</text></g>
+    <g class="e"><rect x="700" y="284" width="180" height="50" rx="8"/><text class="t1" x="790" y="307" text-anchor="middle">Facturation clients</text><text class="t2" x="790" y="323" text-anchor="middle">[Système · APP-006]</text></g>
+    <path class="lien" d="M170 101 C250 101 260 150 330 150"/><text class="ll" x="185" y="128">Passe ses commandes</text>
+    <path class="lien" d="M170 261 C250 261 260 195 330 195"/><text class="ll" x="185" y="248">Valide les comptes</text>
+    <path class="lien" d="M540 140 C620 140 620 39 700 39"/><text class="ll" x="692" y="31" text-anchor="end">OIDC</text>
+    <path class="lien" d="M540 150 C620 150 620 100 700 100"/><text class="ll" x="692" y="93" text-anchor="end">Tarifs · API sync.</text>
+    <path class="lien douteux" d="M540 165 C620 165 620 124 700 124"/><text class="ll r" x="692" y="141" text-anchor="end">Commande ? (à trancher)</text>
+    <path class="lien" d="M540 185 C620 185 620 179 700 179"/><text class="ll" x="692" y="172" text-anchor="end">Événements, commande</text>
+    <path class="lien" d="M540 205 C620 205 620 249 700 249"/><text class="ll" x="692" y="242" text-anchor="end">Batch nocturne</text>
+    <path class="lien" d="M880 179 C895 179 895 309 880 309"/>
+   </svg>
+   <svg class="c4" id="c2" viewBox="0 0 900 400" role="img" aria-label="Diagramme de conteneurs C2" style="display:none">
+    <defs><marker id="fl2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6475"/></marker></defs>
+    <g class="p"><circle cx="85" cy="62" r="16"/><rect x="20" y="80" width="130" height="62" rx="12"/><text class="t1" x="85" y="107" text-anchor="middle">Distributeur</text><text class="t2" x="85" y="124" text-anchor="middle">[Personne]</text></g>
+    <rect class="front" x="210" y="20" width="370" height="365" rx="10"/><text class="tf" x="226" y="42">Portail distributeurs [Système · APP-002]</text>
+    <g class="ct"><rect x="285" y="62" width="220" height="68" rx="8"/><text class="t1" x="395" y="92" text-anchor="middle">Application web</text><text class="t2" x="395" y="110" text-anchor="middle">[Conteneur : SPA]</text></g>
+    <g class="ct"><rect x="285" y="180" width="220" height="68" rx="8"/><text class="t1" x="395" y="210" text-anchor="middle">API commandes</text><text class="t2" x="395" y="228" text-anchor="middle">[Conteneur : API REST v2]</text></g>
+    <g class="ct"><rect x="285" y="300" width="220" height="62" rx="18"/><text class="t1" x="395" y="327" text-anchor="middle">Base commandes</text><text class="t2" x="395" y="345" text-anchor="middle">[Conteneur : PostgreSQL]</text></g>
+    <g class="e"><rect x="700" y="20" width="180" height="50" rx="8"/><text class="t1" x="790" y="43" text-anchor="middle">Annuaire et SSO</text><text class="t2" x="790" y="59" text-anchor="middle">[APP-008]</text></g>
+    <g class="e"><rect x="700" y="100" width="180" height="50" rx="8"/><text class="t1" x="790" y="123" text-anchor="middle">ERP gestion commerciale</text><text class="t2" x="790" y="139" text-anchor="middle">[APP-001]</text></g>
+    <g class="e"><rect x="700" y="190" width="180" height="50" rx="8"/><text class="t1" x="790" y="213" text-anchor="middle">Plateforme d'échanges</text><text class="t2" x="790" y="229" text-anchor="middle">[APP-004]</text></g>
+    <g class="e"><rect x="700" y="270" width="180" height="50" rx="8"/><text class="t1" x="790" y="293" text-anchor="middle">CRM ventes</text><text class="t2" x="790" y="309" text-anchor="middle">[APP-003]</text></g>
+    <g class="e"><rect x="700" y="340" width="180" height="50" rx="8"/><text class="t1" x="790" y="363" text-anchor="middle">Facturation clients</text><text class="t2" x="790" y="379" text-anchor="middle">[APP-006]</text></g>
+    <path class="lien" style="marker-end:url(#fl2)" d="M150 111 L285 96"/><text class="ll" x="160" y="92">HTTPS</text>
+    <path class="lien" style="marker-end:url(#fl2)" d="M395 130 L395 180"/><text class="ll" x="402" y="160">API sync. · REST</text>
+    <path class="lien" style="marker-end:url(#fl2)" d="M395 248 L395 300"/><text class="ll" x="402" y="278">SQL</text>
+    <path class="lien" style="marker-end:url(#fl2)" d="M505 80 C600 80 610 45 700 45"/><text class="ll" x="692" y="39" text-anchor="end">OIDC</text>
+    <path class="lien" style="marker-end:url(#fl2)" d="M505 195 C600 195 610 125 700 125"/><text class="ll" x="692" y="119" text-anchor="end">Tarifs · API sync.</text>
+    <path class="lien douteux" d="M505 210 C610 210 620 140 700 140"/><text class="ll r" x="692" y="157" text-anchor="end">Commande ? (à trancher)</text>
+    <path class="lien" style="marker-end:url(#fl2)" d="M505 225 L700 215"/><text class="ll" x="692" y="207" text-anchor="end">CommandeValidée · DemandeStock</text>
+    <path class="lien" style="marker-end:url(#fl2)" d="M505 240 C600 240 610 295 700 295"/><text class="ll" x="692" y="289" text-anchor="end">Batch nocturne</text>
+    <path class="lien" style="marker-end:url(#fl2)" d="M880 215 C900 215 900 365 880 365"/>
+   </svg>
+  </div>
+  <div class="pied-graphe">
+   <button class="btn p" disabled title="2 contradictions à trancher">Valider le graphe</button>
+   <button class="btn">Exporter en pptx (C1, C2)</button>
+   <button class="btn">Redéposer un pptx modifié</button>
+   <span class="petit m">Le graphe validé est figé dans l'évaluation (cliché daté). Il ne crée aucun objet « flux » dans le référentiel.</span>
+  </div>
+ </section>
+
 <div class="grille2">
 <div class="col">
 
@@ -131,59 +185,7 @@ tr.contra td{background:#fdf6f6}tr.contra td:first-child{box-shadow:inset 3px 0 
 </div>
 </div>
 
-<section class="carte apercu"><header>Aperçu C4 <small>produit par le code depuis le graphe, sans IA</small><span class="espace"></span>
-  <div class="seg" id="vue"><button class="on" data-v="c1">C1 · Contexte</button><button data-v="c2">C2 · Conteneurs</button></div></header>
-  <div class="corps">
-   <svg class="c4" id="c1" viewBox="0 0 900 340" role="img" aria-label="Diagramme de contexte C1">
-    <defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6475"/></marker>
-    <marker id="flr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c93c3c"/></marker></defs>
-    <g class="p"><circle cx="105" cy="52" r="16"/><rect x="40" y="70" width="130" height="62" rx="12"/><text class="t1" x="105" y="97" text-anchor="middle">Distributeur</text><text class="t2" x="105" y="114" text-anchor="middle">[Personne]</text></g>
-    <g class="p"><circle cx="105" cy="212" r="16"/><rect x="40" y="230" width="130" height="62" rx="12"/><text class="t1" x="105" y="257" text-anchor="middle">Assistant ADV</text><text class="t2" x="105" y="274" text-anchor="middle">[Personne]</text></g>
-    <g class="s"><rect x="330" y="125" width="210" height="90" rx="8"/><text class="t1" x="435" y="163" text-anchor="middle">Portail distributeurs</text><text class="t2" x="435" y="181" text-anchor="middle">[Système étudié · APP-002]</text></g>
-    <g class="e"><rect x="700" y="14" width="180" height="50" rx="8"/><text class="t1" x="790" y="37" text-anchor="middle">Annuaire et SSO</text><text class="t2" x="790" y="53" text-anchor="middle">[Système · APP-008]</text></g>
-    <g class="e"><rect x="700" y="84" width="180" height="50" rx="8"/><text class="t1" x="790" y="107" text-anchor="middle">ERP gestion commerciale</text><text class="t2" x="790" y="123" text-anchor="middle">[Système · APP-001]</text></g>
-    <g class="e"><rect x="700" y="154" width="180" height="50" rx="8"/><text class="t1" x="790" y="177" text-anchor="middle">Plateforme d'échanges</text><text class="t2" x="790" y="193" text-anchor="middle">[Système · APP-004]</text></g>
-    <g class="e"><rect x="700" y="224" width="180" height="50" rx="8"/><text class="t1" x="790" y="247" text-anchor="middle">CRM ventes</text><text class="t2" x="790" y="263" text-anchor="middle">[Système · APP-003]</text></g>
-    <g class="e"><rect x="700" y="284" width="180" height="50" rx="8"/><text class="t1" x="790" y="307" text-anchor="middle">Facturation clients</text><text class="t2" x="790" y="323" text-anchor="middle">[Système · APP-006]</text></g>
-    <path class="lien" d="M170 101 C250 101 260 150 330 150"/><text class="ll" x="185" y="128">Passe ses commandes</text>
-    <path class="lien" d="M170 261 C250 261 260 195 330 195"/><text class="ll" x="185" y="248">Valide les comptes</text>
-    <path class="lien" d="M540 140 C620 140 620 39 700 39"/><text class="ll" x="692" y="31" text-anchor="end">OIDC</text>
-    <path class="lien" d="M540 150 C620 150 620 100 700 100"/><text class="ll" x="692" y="93" text-anchor="end">Tarifs · API sync.</text>
-    <path class="lien douteux" d="M540 165 C620 165 620 124 700 124"/><text class="ll r" x="692" y="141" text-anchor="end">Commande ? (à trancher)</text>
-    <path class="lien" d="M540 185 C620 185 620 179 700 179"/><text class="ll" x="692" y="172" text-anchor="end">Événements, commande</text>
-    <path class="lien" d="M540 205 C620 205 620 249 700 249"/><text class="ll" x="692" y="242" text-anchor="end">Batch nocturne</text>
-    <path class="lien" d="M880 179 C895 179 895 309 880 309"/>
-   </svg>
-   <svg class="c4" id="c2" viewBox="0 0 900 400" role="img" aria-label="Diagramme de conteneurs C2" style="display:none">
-    <defs><marker id="fl2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6475"/></marker></defs>
-    <g class="p"><circle cx="85" cy="62" r="16"/><rect x="20" y="80" width="130" height="62" rx="12"/><text class="t1" x="85" y="107" text-anchor="middle">Distributeur</text><text class="t2" x="85" y="124" text-anchor="middle">[Personne]</text></g>
-    <rect class="front" x="210" y="20" width="370" height="365" rx="10"/><text class="tf" x="226" y="42">Portail distributeurs [Système · APP-002]</text>
-    <g class="ct"><rect x="285" y="62" width="220" height="68" rx="8"/><text class="t1" x="395" y="92" text-anchor="middle">Application web</text><text class="t2" x="395" y="110" text-anchor="middle">[Conteneur : SPA]</text></g>
-    <g class="ct"><rect x="285" y="180" width="220" height="68" rx="8"/><text class="t1" x="395" y="210" text-anchor="middle">API commandes</text><text class="t2" x="395" y="228" text-anchor="middle">[Conteneur : API REST v2]</text></g>
-    <g class="ct"><rect x="285" y="300" width="220" height="62" rx="18"/><text class="t1" x="395" y="327" text-anchor="middle">Base commandes</text><text class="t2" x="395" y="345" text-anchor="middle">[Conteneur : PostgreSQL]</text></g>
-    <g class="e"><rect x="700" y="20" width="180" height="50" rx="8"/><text class="t1" x="790" y="43" text-anchor="middle">Annuaire et SSO</text><text class="t2" x="790" y="59" text-anchor="middle">[APP-008]</text></g>
-    <g class="e"><rect x="700" y="100" width="180" height="50" rx="8"/><text class="t1" x="790" y="123" text-anchor="middle">ERP gestion commerciale</text><text class="t2" x="790" y="139" text-anchor="middle">[APP-001]</text></g>
-    <g class="e"><rect x="700" y="190" width="180" height="50" rx="8"/><text class="t1" x="790" y="213" text-anchor="middle">Plateforme d'échanges</text><text class="t2" x="790" y="229" text-anchor="middle">[APP-004]</text></g>
-    <g class="e"><rect x="700" y="270" width="180" height="50" rx="8"/><text class="t1" x="790" y="293" text-anchor="middle">CRM ventes</text><text class="t2" x="790" y="309" text-anchor="middle">[APP-003]</text></g>
-    <g class="e"><rect x="700" y="340" width="180" height="50" rx="8"/><text class="t1" x="790" y="363" text-anchor="middle">Facturation clients</text><text class="t2" x="790" y="379" text-anchor="middle">[APP-006]</text></g>
-    <path class="lien" style="marker-end:url(#fl2)" d="M150 111 L285 96"/><text class="ll" x="160" y="92">HTTPS</text>
-    <path class="lien" style="marker-end:url(#fl2)" d="M395 130 L395 180"/><text class="ll" x="402" y="160">API sync. · REST</text>
-    <path class="lien" style="marker-end:url(#fl2)" d="M395 248 L395 300"/><text class="ll" x="402" y="278">SQL</text>
-    <path class="lien" style="marker-end:url(#fl2)" d="M505 80 C600 80 610 45 700 45"/><text class="ll" x="692" y="39" text-anchor="end">OIDC</text>
-    <path class="lien" style="marker-end:url(#fl2)" d="M505 195 C600 195 610 125 700 125"/><text class="ll" x="692" y="119" text-anchor="end">Tarifs · API sync.</text>
-    <path class="lien douteux" d="M505 210 C610 210 620 140 700 140"/><text class="ll r" x="692" y="157" text-anchor="end">Commande ? (à trancher)</text>
-    <path class="lien" style="marker-end:url(#fl2)" d="M505 225 L700 215"/><text class="ll" x="692" y="207" text-anchor="end">CommandeValidée · DemandeStock</text>
-    <path class="lien" style="marker-end:url(#fl2)" d="M505 240 C600 240 610 295 700 295"/><text class="ll" x="692" y="289" text-anchor="end">Batch nocturne</text>
-    <path class="lien" style="marker-end:url(#fl2)" d="M880 215 C900 215 900 365 880 365"/>
-   </svg>
-  </div>
-  <div class="pied-graphe">
-   <button class="btn p" disabled title="2 contradictions à trancher">Valider le graphe</button>
-   <button class="btn">Exporter en pptx (C1, C2)</button>
-   <button class="btn">Redéposer un pptx modifié</button>
-   <span class="petit m">Le graphe validé est figé dans l'évaluation (cliché daté). Il ne crée aucun objet « flux » dans le référentiel.</span>
-  </div>
- </section>
+
 
 </div></div></div>
 <script>
