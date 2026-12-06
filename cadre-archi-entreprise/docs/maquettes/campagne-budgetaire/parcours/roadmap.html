@@ -41,11 +41,11 @@
 </section>
 
 <section class="carte" id="v-budget" hidden>
- <header><h2>Budget</h2><span class="m petit">build 2027 des retenues, par trimestre et par portefeuille, face à la base d'un trimestre (disponible ÷ 4) · en K€ · clic ou survol sur un trimestre : détail à droite</span></header>
+ <header><h2>Budget</h2><span class="m petit">build 2027 des retenues, par trimestre et par portefeuille, face à la base de chaque trimestre (celle de sa campagne, sinon la base réévaluée ; la même que l'atterrissage) · en K€ · clic ou survol sur un trimestre : détail à droite</span></header>
  <div class="corps gp"><div><div class="barres" id="barres"></div><div class="axeb"><span>T1</span><span>T2</span><span>T3</span><span>T4</span></div>
- <div class="legende" style="margin-top:.6rem"><span><span class="ptf t-dig">Digital</span></span><span><span class="ptf t-fin">Finance</span></span><span><span class="ptf t-dat">Data</span></span><span><i style="border-color:var(--base);border-top-style:dashed"></i>base d'un trimestre</span></div></div>
+ <div class="legende" style="margin-top:.6rem"><span><span class="ptf t-dig">Digital</span></span><span><span class="ptf t-fin">Finance</span></span><span><span class="ptf t-dat">Data</span></span><span><i style="border-color:var(--base);border-top-style:dashed"></i>base du trimestre (réévaluée hors campagne)</span></div></div>
  <aside class="panneau" id="pan-budget" aria-live="polite"></aside></div>
- <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Enveloppe ÷ 4 (K€)</th><th class="n">T1 27</th><th class="n">T2 27</th><th class="n">T3 27</th><th class="n">T4 27</th><th class="n">Total 2027</th></tr></thead><tbody id="tab-budget"></tbody></table></div>
+ <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Enveloppe (K€)</th><th class="n">T1 27</th><th class="n">T2 27</th><th class="n">T3 27</th><th class="n">T4 27</th><th class="n">Total 2027</th></tr></thead><tbody id="tab-budget"></tbody></table></div>
  <p class="corps m petit" id="note-budget" style="margin:0;padding-top:0"></p>
 </section>
 
@@ -131,13 +131,15 @@ function parTrimestre() {
 }
 const tot3 = (p) => p.dig + p.fin + p.dat
 function dessiner(el, series, plafond, libelle, k0, choisir) {
-  const max = Math.max(plafond, ...series.map(tot3)) * 1.15
+  const pl = Array.isArray(plafond) ? plafond : null
+  const max = Math.max(...(pl ?? [plafond]), ...series.map(tot3)) * 1.15
   el.innerHTML = series.map((p, k) => `<div class="pile${k === k0 ? ' choisie' : ''}" data-t="${k}" tabindex="0" role="button" aria-label="T${k + 1}" style="height:${tot3(p) / max * 100}%">${['dig', 'fin', 'dat'].map((x) => `<i class="t-${x}" style="height:${p[x] / (tot3(p) || 1) * 100}%"></i>`).join('')}</div>`).join('')
-    + `<div class="ligne" style="bottom:${plafond / max * 100}%;${libelle.couleur ? 'border-color:' + libelle.couleur : ''}"><span style="${libelle.couleur ? 'color:' + libelle.couleur : ''}">${libelle.texte}</span></div>`
+    + (pl ? pl.map((v, k) => `<div class="ligne" style="bottom:${v / max * 100}%;left:calc(.5rem + ${k} * ((100% - 4rem) / 4 + 1rem));right:auto;width:calc((100% - 4rem) / 4)">${k === k0 ? `<span>${libelle.texte}</span>` : ''}</div>`).join('') : '')
+    + (pl ? '' : `<div class="ligne" style="bottom:${plafond / max * 100}%;${libelle.couleur ? 'border-color:' + libelle.couleur : ''}"><span style="${libelle.couleur ? 'color:' + libelle.couleur : ''}">${libelle.texte}</span></div>`)
   el.querySelectorAll('.pile').forEach((b) => { const f = () => choisir(+b.dataset.t); b.onclick = f; b.onmouseenter = f; b.onfocus = f })
 }
 function rendreGraphes(c) {
-  const parT = parTrimestre(), baseT = disponible() / 4
+  const parT = parTrimestre(), PB = ['dig', 'fin', 'dat'], baseQ = [1, 2, 3, 4].map((t) => PB.reduce((s, x) => s + baseTrimestre(x, t), 0)) /* L8 Q3 */
   if (tChoisi === null) tChoisi = Math.floor(c.debut / 3)
   const choisir = (k) => { if (k === tChoisi) return; tChoisi = k; rendreGraphes(c) }
   const inis = (p, etp) => p.inis.sort((a, b) => b[1] - a[1]).map(([i, m]) => `<button class="ini" data-fiche="${i.id}"><span><span class="ptf t-${i.ptf}" style="margin-right:.25rem"></span><b>${i.id}</b> ${i.titre}</span><span style="white-space:nowrap">${etp ? etpH(m / ETP) + ' ETP' : fmt(Math.round(m))}</span></button>`).join('') || '<span class="m petit">aucune initiative retenue</span>'
@@ -147,12 +149,13 @@ function rendreGraphes(c) {
   const etpH = (v, ko) => { const e = r2(v), c = sup(v); return `<b${ko ? ' style="color:var(--ko)"' : ''}>${virg(c)}</b>${e === c ? '' : ` <small class="m">${virg(e)}</small>`}` }
   const totR = (q) => ['dig', 'fin', 'dat'].reduce((s, x) => s + sup(q[x]), 0)
   /* Budget */
-  dessiner(document.getElementById('barres'), parT, baseT, { texte: `base ${fmt(baseT)} K€` }, tChoisi, choisir)
+  const baseT = baseQ[tChoisi]
+  dessiner(document.getElementById('barres'), parT, baseQ, { texte: `base T${tChoisi + 1} ${fmt(Math.round(baseT))} K€` }, tChoisi, choisir)
   const p = parT[tChoisi], e = tot3(p) - baseT
   document.getElementById('pan-budget').innerHTML = `<h3>T${tChoisi + 1} 2027</h3>
     ${['dig', 'fin', 'dat'].map((x) => `<div class="ln"><span class="ptf t-${x}">${nomPtf(x)}</span><b>${fmt(Math.round(p[x]))}</b></div>`).join('')}
     <div class="sep"></div><div class="ln"><span>Total</span><b>${fmt(Math.round(tot3(p)))} K€</b></div>
-    <div class="ln"><span>Base du trimestre</span><span>${fmt(baseT)}</span></div>
+    <div class="ln"><span>Base du trimestre</span><span>${fmt(Math.round(baseT))}</span></div>
     <div class="ln"><span>Écart</span><b style="color:${couleur(e)}">${signe(Math.round(e))}</b></div>
     <div class="sep"></div><span class="k">Initiatives du trimestre</span>${inis(p)}`
   document.getElementById('note-budget').textContent = 'Par trimestre : ' + parT.map((q, k) => `T${k + 1} ${fmt(Math.round(tot3(q)))}`).join(' · ') + ' K€. C\'est la même mesure que la grille et la clôture : le build qui tombe dans le trimestre (RV27).'
@@ -170,8 +173,8 @@ function rendreGraphes(c) {
   document.querySelectorAll('.panneau [data-fiche]').forEach((b) => b.onclick = () => ouvrirFiche(b.dataset.fiche))
   /* tableaux de détail sous les graphes (comme l'appli) */
   const PT = ['dig', 'fin', 'dat'], rouge = (x) => `<span style="color:var(--ko);font-weight:600">${x}</span>`
-  document.getElementById('tab-budget').innerHTML = PT.map((x) => { const b = ptf(x).enveloppe / 4; return `<tr><td><span class="ptf t-${x}">${nomPtf(x)}</span></td><td class="n">${fmt(b)}</td>${parT.map((q) => `<td class="n">${q[x] > b ? rouge(fmt(Math.round(q[x]))) : fmt(Math.round(q[x]))}</td>`).join('')}<td class="n">${fmt(Math.round(parT.reduce((s, q) => s + q[x], 0)))}</td></tr>` }).join('')
-    + `<tr class="tot"><td>Total</td><td class="n">${fmt(baseT)}</td>${parT.map((q) => `<td class="n">${fmt(Math.round(tot3(q)))}</td>`).join('')}<td class="n">${fmt(Math.round(parT.reduce((s, q) => s + tot3(q), 0)))}</td></tr>`
+  document.getElementById('tab-budget').innerHTML = PT.map((x) => { return `<tr><td><span class="ptf t-${x}">${nomPtf(x)}</span></td><td class="n">${fmt(ptf(x).enveloppe)}</td>${parT.map((q, k) => { const b = baseTrimestre(x, k + 1); return `<td class="n" title="base ${fmt(Math.round(b))}">${q[x] > b ? rouge(fmt(Math.round(q[x]))) : fmt(Math.round(q[x]))} <small class="m">/ ${fmt(Math.round(b))}</small></td>` }).join('')}<td class="n">${fmt(Math.round(parT.reduce((s, q) => s + q[x], 0)))}</td></tr>` }).join('')
+    + `<tr class="tot"><td>Total</td><td class="n">${fmt(PB.reduce((s, x) => s + ptf(x).enveloppe, 0))}</td>${parT.map((q, k) => `<td class="n">${fmt(Math.round(tot3(q)))} <small class="m">/ ${fmt(Math.round(baseQ[k]))}</small></td>`).join('')}<td class="n">${fmt(Math.round(parT.reduce((s, q) => s + tot3(q), 0)))}</td></tr>`
   document.getElementById('tab-cap').innerHTML = PT.map((x) => { const depasse = etp.some((q) => sup(q[x]) > CAPA[x]); return `<tr><td><span class="ptf t-${x}">${nomPtf(x)}</span></td><td class="n">${depasse ? rouge(CAPA[x]) : CAPA[x]}</td>${etp.map((q) => `<td class="n" data-tri="${sup(q[x])}">${etpH(q[x], sup(q[x]) > CAPA[x])}</td>`).join('')}</tr>` }).join('')
     + `<tr class="tot"><td>Total</td><td class="n">${capT}</td>${etp.map((q) => `<td class="n"><b>${virg(totR(q))}</b> <small class="m">${un(tot3(q))}</small></td>`).join('')}</tr>`
   const POOLS = [['architecture', 5], ['sécurité', 3], ['devops', 5], ['production', 5], ['data', 3], ['pmo', 2]]

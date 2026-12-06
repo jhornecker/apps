@@ -154,12 +154,25 @@ const initiativesDe = (c) => toutes().filter((i) => c.ptfs.includes(i.ptf))
 /* Trimestres traités pour un portefeuille : couverts par une de ses campagnes de période ouvertes ou clôturées. */
 const traite = (p, t) => CAMPAGNES.some((c) => c.nature === 'periode' && c.ptfs.includes(p) && etatCampagne(c) !== 'prevue' && trimestresDe(c).includes(t))
 const moisTraites = (p) => [1, 2, 3, 4].filter((t) => traite(p, t)).length * 3
+/* Base réévaluée d'un trimestre non traité : (enveloppe − consommé des trimestres traités) ÷ trimestres restants (L8, Q1). */
+function baseReevaluee(p) {
+  const T = [1, 2, 3, 4], tr = T.filter((t) => traite(p, t)), nt = T.length - tr.length
+  const consomme = tr.reduce((s, t) => s + toutes().filter((i) => i.retenue && i.ptf === p).reduce((a, i) => a + consoTrimestre(i, t), 0), 0)
+  return nt ? Math.max(0, ptf(p).enveloppe - consomme) / nt : 0
+}
+/* Repère d'un trimestre dans les vues Budget (L8, Q3) : la même base que l'atterrissage. Trimestre traité : base de sa
+   campagne (figée si clôturée) au prorata de ses trimestres ; non traité : base réévaluée. Dans l'appli, les reliquats
+   qui tombent dans le trimestre s'y ajoutent (ils sont dans la barre, en hachuré) ; la maquette n'en a pas par trimestre. */
+function baseTrimestre(p, t) {
+  const c = CAMPAGNES.find((x) => x.nature === 'periode' && x.ptfs.includes(p) && etatCampagne(x) !== 'prevue' && trimestresDe(x).includes(t))
+  return c ? baseAffichee(p, c) / trimestresDe(c).length : baseReevaluee(p)
+}
 function atterrissagePtf(p) {
   /* Décision du 6 décembre (L8, Q1) : une seule base. Pour un trimestre non traité, la base est la base de travail
      réévaluée, (enveloppe − consommé des trimestres traités) ÷ trimestres restants, ou le déjà engagé (RAF compris) si c'est plus. */
   const x = ptf(p), conso = (t) => toutes().filter((i) => i.retenue && i.ptf === p).reduce((s, i) => s + consoTrimestre(i, t), 0)
   const T = [1, 2, 3, 4], tr = T.filter((t) => traite(p, t)), consomme = tr.reduce((s, t) => s + conso(t), 0)
-  const nt = T.length - tr.length, bq = nt ? Math.max(0, x.enveloppe - consomme) / nt : 0
+  const nt = T.length - tr.length, bq = baseReevaluee(p)
   let restant = 0
   for (const t of T) if (!traite(p, t)) restant += Math.max(bq, conso(t))
   const total = consomme + restant
