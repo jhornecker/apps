@@ -116,7 +116,27 @@ Relevés sur la grille d'arbitrage (`/arbitrage`, exercice 2027, données des se
 - **R4. Vues Roadmap Capacitaire et Budget : empiler par portefeuille, pas par initiative.** Le porteur juge la vue capacitaire « pas mal », mais :
   - chaque barre trimestrielle doit être découpée par **portefeuille, chacun avec sa couleur** (la couleur du portefeuille déjà utilisée ailleurs), pour voir lequel pèse le plus ; même chose pour la vue **Budget** ;
   - **légende** rappelant le code couleur des portefeuilles sous le graphique ;
-  - **infobulle de survol, dans les deux vues (Capacitaire et Budget)** (ex. « T4 27 · 1133 k€ ») : à rendre **plus lisible** (texte plus grand et contrasté, montants alignés à droite, pastille de couleur du portefeuille). Ranger les initiatives **sous l'en-tête de leur portefeuille**, avec le **cumul par portefeuille** en tête de chaque groupe (aujourd'hui : totaux par portefeuille puis liste à plat des initiatives).
+  - **infobulle de survol, dans les deux vues (Capacitaire et Budget)**, plus lisible (validé par le porteur le 6 décembre 2026) :
+    ```
+    T4 2027 · 1 133 k€                 capacité 22 ETP · écart −6
+    ───────────────────────────────────────────────────────────────
+    ● Socle technique                                       845 k€
+        INI-002 Remplacement de l'ERP commercial            845 k€
+    ● Digital                                               258 k€
+        INI-001 Portail self-service distributeurs          258 k€
+    ● Finance                                                 8 k€
+        INI-004 Facturation électronique (licences)           8 k€
+    ● Data                                                    0 k€
+    ───────────────────────────────────────────────────────────────
+      Run induit                                             30 k€
+    ```
+    - un en-tête par portefeuille (pastille de sa couleur, nom en gras, cumul aligné à droite), ses initiatives dessous en retrait ;
+    - portefeuilles triés du plus lourd au plus léger ; **ceux à 0 sont affichés, à 0, en fin de liste** ;
+    - montants alignés à droite, texte plus grand et plus contrasté qu'aujourd'hui ;
+    - **run induit (et accompagnement, transverses) laissé au global**, en bas, hors des portefeuilles ;
+    - vue Capacitaire : même structure en ETP, l'en-tête rappelle la capacité et l'écart du trimestre ;
+    - un coût annexe (« licences », « hébergement ») reste rattaché à son initiative.
+  - **Défaut à vérifier** : dans l'infobulle actuelle de la vue Budget (T4 27 · 1 133 k€), le détail des initiatives ne correspond pas aux totaux par portefeuille (INI-003, 23 k€ d'hébergement, listée alors que Finance et Data sont à 0 k€). Vérifier la cohérence détail ↔ totaux et la couvrir par un test.
 - **R5. Vue Capacitaire : alertes « Pas de compensation entre portefeuilles » en accordéon.** La liste des alertes (une ligne par trimestre en surcharge) occupe trop de place au-dessus des indicateurs. La regrouper dans un accordéon repliable, **ouvert à l'ouverture de la vue** ; l'en-tête replié garde le nombre d'alertes.
 
 ## Points ouverts (spec § 10, ne deviennent pas des stories)
