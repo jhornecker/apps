@@ -4,30 +4,33 @@
 <link rel="stylesheet" href="commun.css"><script src="donnees.js"></script>
 <style>
 .famille{--f-met:#3b5bdb;--f-det:#c2410c;--f-soc:#0f766e;--f-reg:#6b7280}
-.pile2{display:flex;width:100%;height:1.15rem;border-radius:6px;overflow:hidden;min-width:11rem;background:var(--doux)}
-.pile2 i{display:block;height:100%;color:#fff;font-size:.68rem;font-style:normal;font-weight:600;line-height:1.15rem;text-align:center;overflow:hidden;white-space:nowrap}
 .f-met{background:var(--f-met)}.f-det{background:var(--f-det)}.f-soc{background:var(--f-soc)}.f-reg{background:var(--f-reg)}
 .analyse{min-width:15rem;max-width:22rem;white-space:normal}
 .analyse .fl{font-weight:600;margin:.15rem 0}
-.lecture td{vertical-align:top}
-.lecture .l{display:block;line-height:1.45}
-.barre3{min-width:16rem}
-.barre3 .h{display:flex;font-size:.7rem;color:var(--texte2);height:1rem;line-height:1rem}
-.barre3 .h span{text-align:center;overflow:visible;white-space:nowrap}
-.lect>div{display:grid;grid-template-columns:16rem 1fr;gap:.6rem 1.2rem;padding:.9rem 1rem;border-top:1px solid var(--bordure)}
-.lect>div:first-child{border-top:0}
-.lect>div.tot{background:var(--doux)}
-.lect .l{display:block;line-height:1.45}
-.br{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem}
-.br .b{border:1px solid var(--bordure);border-radius:7px;overflow:hidden;background:var(--surface);text-align:center}
-.br .t{color:#fff;font-size:.72rem;font-weight:600;padding:.2rem 0}
-.br .v{font-size:1rem;font-weight:700;padding:.3rem 0 0}
-.br .s{font-size:.72rem;color:var(--texte2);padding:0 .2rem .35rem}
-.br .g{height:4px;margin:0 .5rem .45rem;background:var(--doux);border-radius:2px;overflow:hidden}.br .g i{display:block;height:100%}
-.br .vide .t{opacity:.35}.br .vide .v,.br .vide .s{color:var(--texte2);opacity:.6}
-.trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem 1rem;margin-top:.6rem;font-size:.88rem}
-.trois .k{display:block;margin-bottom:.15rem}
-@media (max-width:760px){.lect>div{grid-template-columns:1fr}.trois{grid-template-columns:1fr}.br .t{font-size:.62rem}}
+.lect{display:grid;grid-template-columns:15rem repeat(4,minmax(0,1fr)) .6rem repeat(3,minmax(0,1.15fr));column-gap:.4rem}
+.lect .rang{display:contents}
+.lect .th{font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--texte2);padding:.65rem .2rem .4rem;text-align:center;border-bottom:3px solid var(--bordure)}
+.lect .th.vide0{border-color:transparent}
+.lect .th.f-met{border-color:var(--f-met)}.lect .th.f-det{border-color:var(--f-det)}.lect .th.f-soc{border-color:var(--f-soc)}.lect .th.f-reg{border-color:var(--f-reg)}
+.lect .th.f-met,.lect .th.f-det,.lect .th.f-soc,.lect .th.f-reg{background:none}
+.lect .c{padding:.75rem .2rem .7rem;text-align:center;border-bottom:1px solid var(--bordure)}
+.lect .c.analyse{text-align:left;padding-left:1rem;max-width:none}
+.lect .c.sep{border-left:1px dashed var(--bordure);padding:0}
+.lect .tot .c{background:var(--doux)}
+.lect .v{font-size:1.2rem;font-weight:700;line-height:1.15}
+.lect .s{font-size:.74rem;color:var(--texte2);margin-top:.15rem}
+.lect .vide .v{color:var(--texte2);opacity:.45;font-weight:500}.lect .vide .s{opacity:.55}
+.lect .g{height:4px;margin:.4rem .6rem 0;background:var(--doux);border-radius:2px;overflow:hidden}.lect .g i{display:block;height:100%}
+.lect .lbl{display:none}
+.lect .lbl.f-met,.lect .lbl.f-det,.lect .lbl.f-soc,.lect .lbl.f-reg{background:none}
+.lect .lbl.f-met{border-color:var(--f-met)}.lect .lbl.f-det{border-color:var(--f-det)}.lect .lbl.f-soc{border-color:var(--f-soc)}.lect .lbl.f-reg{border-color:var(--f-reg)}
+@media (max-width:900px){
+ .lect{display:block}.lect .th{display:none}
+ .lect .rang{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));border-bottom:1px solid var(--bordure)}
+ .lect .c{border:0;padding:.5rem .15rem}.lect .c.analyse{grid-column:span 12}.lect .c.fam{grid-column:span 3}.lect .c.kpi{grid-column:span 4}.lect .c.sep{display:none}
+ .lect .lbl{display:block;font-size:.62rem;font-weight:700;text-transform:uppercase;color:var(--texte2);border-bottom:2px solid var(--bordure);padding-bottom:.15rem;margin-bottom:.3rem}
+ .lect .v{font-size:1rem}
+}
 .puce{display:inline-block;width:.65rem;height:.65rem;border-radius:3px;margin-right:.3rem;vertical-align:-.05rem}
 </style></head>
 <body>
@@ -42,7 +45,7 @@
 <section class="carte cartouche" id="kpis"></section>
 
 <section class="carte famille">
- <header><h2>Lecture budgétaire de l'exercice, par portefeuille</h2><span class="m petit">coût, valeur, métier et technique · en K€ · plancher technique (dette + socle) : 20 % du build</span></header>
+ <header><h2>Lecture budgétaire de l'exercice, par portefeuille</h2><span class="m petit">mêmes colonnes pour tous les portefeuilles · en K€ · plancher technique (dette + socle) : 20 % du build</span></header>
  <div id="familles" class="lect"></div>
  <div class="corps m petit">Causes d'écart : <b>capacité</b> (l'équipe a grossi), <b>périmètre</b> (l'initiative a grossi), <b>délai</b> (même périmètre, plus long), <b>taux</b> (TJ, mix interne / externe) ; un écart sans décision tracée ressort en revue. Bénéfice attendu et indicateur déclarés à la porte A, vérifiés à la porte B ou 6 mois après la livraison.</div>
 </section>
@@ -103,27 +106,26 @@ function rendre(p) {
   const fams = ['met', 'det', 'soc', 'reg'], nomsFam = ['métier', 'dette', 'socle', 'régl.']
   const ton = (t) => t === 'ko' ? 'color:var(--ko)' : t === 'att' ? 'color:var(--att)' : 'color:var(--texte2)'
   const NOMS = ['Métier', 'Dette', 'Socle', 'Réglementaire']
-  const branches = (f) => {
-    const tot = f.reduce((s, c) => s + c[1], 0)
-    return `<div class="br">${f.map(([n, k], i) => { const pc = Math.round(k / tot * 100); return `<div class="b${n ? '' : ' vide'}"><div class="t f-${fams[i]}">${NOMS[i]}</div><div class="v">${n ? fmt(k) : '—'}</div><div class="s">${n ? `${pc} % · ${n} init.` : 'aucune'}</div><div class="g"><i class="f-${fams[i]}" style="width:${pc}%"></i></div></div>` }).join('')}</div>`
-  }
-  const cellCout = (pr, re, cause, dec) => `<span class="l">${fmt(pr)} → <b>${fmt(re)}</b></span><span class="l" style="color:${couleur(re - pr)}">${signe(re - pr)}${cause ? ' · ' + cause : ''}</span>${dec ? `<span class="l petit">décision : ${dec}</span>` : ''}`
-  const cellValeur = ([fl, fa, rel, bt, ba]) => `<span class="l" style="white-space:nowrap">features <b>${fl} / ${fa}</b> <span class="m">(${Math.round(fl / fa * 100)} %)</span></span><span class="l">${rel} releases</span><span class="l">bénéfices tenus ${bt} / ${ba}</span>`
-  const cellTech = (f, deb) => { const tot = f.reduce((s, c) => s + c[1], 0), tech = Math.round((f[1][1] + f[2][1]) / tot * 100); return `<span class="pill ${tech === 0 ? 'ko' : tech < 20 ? 'att' : 'ok'}">${tech} % / 20 %</span><span class="l petit" style="margin-top:.3rem">le socle débloque : ${deb}</span>` }
+  const lbl = (t, cls = '') => `<span class="lbl ${cls}">${t}</span>`
+  const cellsFam = (f) => { const tot = f.reduce((s, c) => s + c[1], 0); return f.map(([n, k], i) => { const pc = Math.round(k / tot * 100); return `<div class="c fam${n ? '' : ' vide'}">${lbl(NOMS[i], 'f-' + fams[i])}<div class="v">${n ? fmt(k) : '—'}</div><div class="s">${n ? `${pc} % · ${n} init.` : 'aucune'}</div><div class="g"><i class="f-${fams[i]}" style="width:${pc}%"></i></div></div>` }).join('') }
+  const cellCout = (pr, re, cause, dec) => `<div class="c kpi">${lbl('Coût')}<div class="v" style="color:${couleur(re - pr)}">${signe(re - pr)}</div><div class="s">${fmt(pr)} → ${fmt(re)}${cause ? ' · ' + cause : ''}</div>${dec ? `<div class="s">décision : ${dec}</div>` : ''}</div>`
+  const cellValeur = ([fl, fa, rel, bt, ba]) => `<div class="c kpi">${lbl('Valeur')}<div class="v">${fl} / ${fa}</div><div class="s">features · ${Math.round(fl / fa * 100)} %</div><div class="s">${rel} releases · bénéfices ${bt} / ${ba}</div></div>`
+  const cellTech = (f, deb) => { const tot = f.reduce((s, c) => s + c[1], 0), tech = Math.round((f[1][1] + f[2][1]) / tot * 100); return `<div class="c kpi">${lbl('Technique')}<div class="v" style="${tech === 0 ? 'color:var(--ko)' : ''}">${tech} %</div><div class="s"><span class="pill ${tech === 0 ? 'ko' : tech < 20 ? 'att' : 'ok'}">plancher 20 %</span></div><div class="s">débloque ${deb}</div></div>` }
   const analyse = (id) => {
     const [, c, v, txt, t] = x.lecture.find((l) => l[0] === id), [t2, txt2] = x.famTxt[id]
     return `<span class="ptf t-${id}"><b>${nomPtf(id)}</b></span><div class="fl">coût ${c} · valeur ${v}</div><div class="petit" style="${ton(t === 'ko' ? 'att' : '')}">${txt}</div><div class="petit" style="${ton(t2)}">${txt2}</div>`
   }
-  const debTxt = (d) => d[0] ? `${d[0]} métier · ${fmt(d[1])} K€` : '<span class="m">rien</span>'
-  const bloc = (gauche, f, cout, valeur, tech, cls = '') => `<div class="${cls}"><div class="analyse">${gauche}</div><div>${branches(f)}<div class="trois"><div><span class="k">Coût</span>${cout}</div><div><span class="k">Valeur</span>${valeur}</div><div><span class="k">Technique</span>${tech}</div></div></div></div>`
+  const debTxt = (d) => d[0] ? `${d[0]} métier · ${fmt(d[1])}` : 'rien'
+  const rang = (gauche, f, cout, valeur, tech, cls = '') => `<div class="rang ${cls}"><div class="c analyse">${gauche}</div>${cellsFam(f)}<div class="c sep"></div>${cout}${valeur}${tech}</div>`
+  const entete = '<div class="th vide0"></div>' + NOMS.map((n, i) => `<div class="th f-${fams[i]}">${n}</div>`).join('') + '<div class="th vide0"></div>' + ['Coût', 'Valeur', 'Technique'].map((n) => `<div class="th">${n}</div>`).join('')
   const lignes = x.fam.map(([id, ...f]) => {
     const [, pr, re, cause, dec] = x.cout.find((c) => c[0] === id)
-    return bloc(analyse(id), f.slice(0, 4), cellCout(pr, re, cause, dec), cellValeur(x.valeur[id]), cellTech(f.slice(0, 4), debTxt(f[4])))
+    return rang(analyse(id), f.slice(0, 4), cellCout(pr, re, cause, dec), cellValeur(x.valeur[id]), cellTech(f.slice(0, 4), debTxt(f[4])))
   }).join('')
   const somme = [0, 1, 2, 3, 4].map((k) => [x.fam.reduce((s, l) => s + l[k + 1][0], 0), x.fam.reduce((s, l) => s + l[k + 1][1], 0)])
   const sv = [0, 1, 2, 3, 4].map((k) => Object.values(x.valeur).reduce((s, v) => s + v[k], 0))
   const prT = x.cout.reduce((s, c) => s + c[1], 0), reT = x.cout.reduce((s, c) => s + c[2], 0)
-  document.getElementById('familles').innerHTML = lignes + bloc('<b>Exercice</b><div class="petit m">les trois portefeuilles, hors réserve non affectée</div>', somme.slice(0, 4), cellCout(prT, reT, '', ''), cellValeur(sv), cellTech(somme.slice(0, 4), debTxt(somme[4])), 'tot')
+  document.getElementById('familles').innerHTML = entete + lignes + rang('<b>Exercice</b><div class="petit m">les trois portefeuilles, hors réserve non affectée</div>', somme.slice(0, 4), cellCout(prT, reT, '', ''), cellValeur(sv), cellTech(somme.slice(0, 4), debTxt(somme[4])), 'tot')
   const LEVIER = { met: ['Métier', 'f-met'], det: ['Dette', 'f-det'], soc: ['Socle', 'f-soc'], reg: ['Réglementaire', 'f-reg'], dec: ['Décommission', 'f-reg'] }
   const note = (n) => n === null ? '—' : String(n).replace('.', ',')
   const fleche = (a, b) => a === null || b === null ? '' : b > a ? ' <b style="color:var(--ok)">↑</b>' : b < a ? ' <b style="color:var(--ko)">↓</b>' : ''

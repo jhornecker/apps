@@ -20,6 +20,7 @@ Notés au fil de la revue, **non traités** : on les traite après la revue, un 
 | RV14 | Trop de tableaux : agréger les familles dans la barre (% dedans, K€ au-dessus), ajouter features livrées / attendues et nombre de releases, lecture budgétaire de l'exercice en pleine largeur. Source des features et releases : JIRA par MCP, à voir plus tard. | maquette ; source JIRA notée, non traitée |
 | RV15 | TCO : chiffrer un niveau de qualité moyen des applications engagées, et dire si le score global du SI monte ou descend ; socle et décommission ont normalement un effet positif. | maquette : santé technique et adéquation (notes sur 5 de la fiche application) pondérées par le TCO, contribution par levier |
 | RV16 | Familles en branches de même largeur, en-tête puis valeur (variante B retenue : jauge fine sous la valeur). | maquette |
+| RV17 | Lecture en branches peu lisible : variante C retenue (une ligne par portefeuille, mêmes colonnes pour tous, une valeur forte par case), analyse à gauche sous le nom du portefeuille comme en B. | maquette |
 
 ## RV1 : pilotage de l'atterrissage (ajout du porteur)
 
