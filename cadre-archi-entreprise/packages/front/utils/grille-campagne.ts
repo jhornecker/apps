@@ -68,8 +68,10 @@ export type SyntheseCampagnePeriodeApi = {
 // --- Campagne courante et étapes ---
 
 export type EtapeCampagne = 'arbitrer' | 'planifier' | 'cloturer'
-/** `?vue=grille` est l'étape Arbitrer ; les vues Roadmap sont l'étape Planifier (Q4 : la Roadmap ne s'ouvre que par « 2 · Planifier »). */
-export const etapeDeVue = (vue: string): EtapeCampagne => (vue === 'grille' ? 'arbitrer' : 'planifier')
+/** `?vue=grille` est l'étape Arbitrer, `?vue=cloture` l'étape Clôturer (F19) ; les vues Roadmap sont l'étape Planifier (Q4 : la Roadmap ne s'ouvre que par « 2 · Planifier »). */
+export const etapeDeVue = (vue: string): EtapeCampagne => (vue === 'grille' ? 'arbitrer' : vue === 'cloture' ? 'cloturer' : 'planifier')
+/** Vue ouverte par une étape : la grille, la Simplifiée, la clôture. */
+export const vueDEtape = (e: EtapeCampagne): 'grille' | 'simplifiee' | 'cloture' => (e === 'arbitrer' ? 'grille' : e === 'cloturer' ? 'cloture' : 'simplifiee')
 /** Campagnes proposées par le sélecteur : celles en cours, dans l'ordre du serveur. */
 export const campagnesOuvertes = (s: SynthesesCampagnesApi): readonly SynthesePeriodeApi[] => s.campagnes.filter((c) => c.etat === 'en_cours')
 /** La campagne demandée si elle est ouverte ; sinon la première de période en cours, sinon l'annuelle, sinon aucune. */

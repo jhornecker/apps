@@ -10,7 +10,7 @@ import { useCampagneCourante } from '~/composables/useCampagneCourante'
 import { creerI18n } from '~/i18n/options'
 import type { LigneSousEnveloppesApi } from '~/utils/budget'
 import {
-  campagneParDefaut, classeLigneCampagne, criteresCampagneDeRequete, etapeDeVue, exerciceDeCampagne, lignesCampagne, moisDeCampagne, periodeDeCampagne, requeteDeCriteresCampagne, urlGrilleCampagne,
+  campagneParDefaut, classeLigneCampagne, criteresCampagneDeRequete, etapeDeVue, exerciceDeCampagne, lignesCampagne, moisDeCampagne, periodeDeCampagne, requeteDeCriteresCampagne, urlGrilleCampagne, vueDEtape,
   type GrilleCampagneApi,
 } from '~/utils/grille-campagne'
 import { synthesesSansCampagne } from './budget-fixtures'
@@ -27,7 +27,8 @@ afterEach(() => { vi.unstubAllGlobals(); document.body.innerHTML = '' })
 
 describe('utils/grille-campagne', () => {
   it('étape d\'une vue, campagne par défaut, période et exercice d\'un identifiant', () => {
-    expect([etapeDeVue('grille'), etapeDeVue('simplifiee'), etapeDeVue('budget')]).toEqual(['arbitrer', 'planifier', 'planifier'])
+    expect([etapeDeVue('grille'), etapeDeVue('simplifiee'), etapeDeVue('budget'), etapeDeVue('cloture')]).toEqual(['arbitrer', 'planifier', 'planifier', 'cloturer'])
+    expect((['arbitrer', 'planifier', 'cloturer'] as const).map(vueDEtape)).toEqual(['grille', 'simplifiee', 'cloture'])
     expect(campagneParDefaut(synthesesAvecCampagnes(), null)).toBe('EXE-2027-T1')
     expect(campagneParDefaut(synthesesAvecCampagnes(), 'EXE-2027-A')).toBe('EXE-2027-A')
     expect(campagneParDefaut(synthesesAvecCampagnes(), 'EXE-2027-T4')).toBe('EXE-2027-T1')
@@ -181,17 +182,18 @@ describe('BandeauCampagnePeriode', () => {
 })
 
 describe('EtapesCampagne, SansBudgetCampagne, TableauSousEnveloppes', () => {
-  it('les étapes annoncent le choix ; Clôturer est désactivé', async () => {
+  it('les étapes annoncent le choix, Clôturer compris (L11) ; l\'étape courante n\'annonce rien', async () => {
     const w = mount(EtapesCampagne, { props: { etape: 'arbitrer', annuelle: false }, global })
     await w.get('[data-testid="etape-arbitrer"]').trigger('click')
     expect(w.emitted('choisir')).toBeUndefined()
     await w.get('[data-testid="etape-planifier"]').trigger('click')
     await w.get('[data-testid="etape-cloturer"]').trigger('click')
-    expect(w.emitted('choisir')).toEqual([['planifier']])
+    expect(w.emitted('choisir')).toEqual([['planifier'], ['cloturer']])
   })
   it('annuelle : l\'aide de Clôturer dit « en fin d\'exercice » quand le serveur l\'annonce', () => {
     const aide = (cloture: boolean) => net(mount(EtapesCampagne, { props: { etape: 'arbitrer', annuelle: true, clotureEnFinExercice: cloture }, global }).get('[data-testid="etape-cloturer"]').text())
     expect(aide(true)).toContain('en fin d\'exercice')
+    expect(mount(EtapesCampagne, { props: { etape: 'arbitrer', annuelle: true, clotureEnFinExercice: true }, global }).get('[data-testid="etape-cloturer"]').classes()).toContain('attente')
     expect(aide(false)).not.toContain('en fin d\'exercice')
   })
   it('les initiatives sans budget mènent à l\'onglet Budget de leur fiche, dans un nouvel onglet', () => {

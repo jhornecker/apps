@@ -55,8 +55,8 @@ export type BandeauCampagneApi = {
 
 // --- Vues ---
 
-export type CleVue = 'grille' | 'simplifiee' | 'capacitaire' | 'budget'
-export type GroupeVue = 'principal' | 'roadmap'
+export type CleVue = 'grille' | 'simplifiee' | 'capacitaire' | 'budget' | 'cloture'
+export type GroupeVue = 'principal' | 'roadmap' | 'cloture'
 export type VueCampagne = {
   readonly cle: CleVue
   /** `principal` : segments de la barre (Grille, Roadmap) ; `roadmap` : sous-vues de la Roadmap. */
@@ -72,6 +72,8 @@ export const VUES_CAMPAGNE: readonly VueCampagne[] = [
   { cle: 'simplifiee', groupe: 'roadmap', livree: true },
   { cle: 'capacitaire', groupe: 'roadmap', livree: true, capacite: true },
   { cle: 'budget', groupe: 'roadmap', livree: true },
+  /** Étape « 3 · Clôturer » (UX-E04-F19, lot L11). */
+  { cle: 'cloture', groupe: 'cloture', livree: true },
 ]
 export const VUE_PAR_DEFAUT: CleVue = 'grille'
 export const vueDeCle = (cle: unknown): VueCampagne | undefined => VUES_CAMPAGNE.find((v) => v.cle === cle)

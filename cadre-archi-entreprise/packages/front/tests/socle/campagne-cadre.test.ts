@@ -23,9 +23,9 @@ const net = (texte: string): string => texte.replace(/[\u00a0\u202f]/g, ' ')
 const libelle = (c: string): string => LIBELLES_PORTEFEUILLES[c] ?? c
 
 describe('vues de la campagne (V8-2) et mémoire du bandeau (V8-4)', () => {
-  it('les quatre vues sont livrées (L5) ; une vue inconnue ouvre la grille', () => {
-    expect(VUES_CAMPAGNE.filter((v) => v.livree).map((v) => v.cle)).toEqual(['grille', 'simplifiee', 'capacitaire', 'budget'])
-    for (const v of ['grille', 'simplifiee', 'capacitaire', 'budget']) expect(vueLivree(v)).toBe(v)
+  it('les quatre vues sont livrées (L5), la clôture aussi (L11) ; une vue inconnue ouvre la grille', () => {
+    expect(VUES_CAMPAGNE.filter((v) => v.livree).map((v) => v.cle)).toEqual(['grille', 'simplifiee', 'capacitaire', 'budget', 'cloture'])
+    for (const v of ['grille', 'simplifiee', 'capacitaire', 'budget', 'cloture']) expect(vueLivree(v)).toBe(v)
     for (const v of ['nimporte', undefined, 3]) expect(vueLivree(v)).toBe('grille')
   })
   it('accordéon : déplié en grille, replié en Roadmap ; le cookie ne retient que des booléens par vue connue', () => {
@@ -225,7 +225,7 @@ describe('page Arbitrage : étapes et campagne courante (UX-E04-F17)', () => {
     expect(lire).toHaveBeenCalledWith('budget/campagnes/EXE-2027-T1/synthese')
     expect(lire).toHaveBeenCalledWith('budget/campagnes/EXE-2027-T1/grille')
     expect(w.get('[data-testid="etape-arbitrer"]').attributes('aria-current')).toBe('step')
-    expect(w.get('[data-testid="etape-cloturer"]').attributes('aria-disabled')).toBe('true')
+    expect(w.get('[data-testid="etape-cloturer"]').attributes('aria-disabled')).toBeUndefined()
     expect(w.find('[data-testid="selecteur-campagne"]').exists()).toBe(true)
     expect(w.find('[data-testid="bandeau-campagne-periode"]').exists()).toBe(true)
     expect(w.find('[data-testid="sans-budget"]').exists()).toBe(true)
@@ -240,14 +240,19 @@ describe('page Arbitrage : étapes et campagne courante (UX-E04-F17)', () => {
     expect(lire).toHaveBeenCalledWith('budget/campagnes/EXE-2027-A/grille?affichage=portefeuille&tri=build%3Adesc')
     expect(w.find('[data-testid="grille-campagne"]').exists()).toBe(true)
   })
-  it('« 2 · Planifier » ouvre la Roadmap sous son cadre F08 ; « 1 · Arbitrer » y revient', async () => {
+  it('« 2 · Planifier » (F18) : la Roadmap de la campagne, les vues et la bascule dans l\'en-tête, le bandeau de la campagne ; « 1 · Arbitrer » y revient', async () => {
     const { navigateTo } = installer()
-    const w = await monter({ CampagneSimplifiee: true })
+    const w = await monter({ CampagneSimplifiee: { props: ['campagne'], template: '<div data-testid="simplifiee-stub">{{ campagne }}</div>' } })
     await w.get('[data-testid="etape-planifier"]').trigger('click')
     await flushPromises()
     expect(navigateTo).toHaveBeenLastCalledWith({ path: '/arbitrage', query: expect.objectContaining({ vue: 'simplifiee' }) }, { replace: true })
-    expect(w.find('[data-testid="barre-vue"]').exists()).toBe(true)
-    expect(w.find('[data-testid="bandeau-campagne"]').exists()).toBe(true)
+    expect(w.find('.tete [data-testid="barre-vue"]').exists()).toBe(true)
+    expect(w.find('[data-testid="bandeau-campagne-periode"]').exists()).toBe(true)
+    expect(w.find('[data-testid="bandeau-campagne"]').exists()).toBe(false)
+    expect(w.find('[data-testid="cadre-campagne"]').exists()).toBe(false)
+    expect(w.get('[data-testid="simplifiee-stub"]').text()).toBe('EXE-2027-T1')
+    expect(net(w.get('h2').text())).toContain('Planifier : Campagne T1 2027')
+    expect(net(w.get('.fil').text())).toMatch(/›Planifier$/)
     expect(w.find('[data-testid="grille-campagne"]').exists()).toBe(false)
     await w.get('[data-testid="etape-arbitrer"]').trigger('click')
     await flushPromises()
@@ -297,14 +302,18 @@ describe('page Arbitrage : étapes et campagne courante (UX-E04-F17)', () => {
     expect(net(w.get('h2').text())).toContain('Campagne T1 2027')
     expect(net(w.get('.fil').text())).toMatch(/Campagne T1 2027 · janv\.? → mars/)
   })
-  it('changer d\'exercice (étape Planifier) relit ses campagnes et remet le portefeuille à null', async () => {
-    const { lire, navigateTo } = installer({ exercices: [RESUME_EXERCICE, EXERCICE_2028], query: { exercice: 'EXE-2027', portefeuille: 'data', vue: 'simplifiee' } })
-    const w = await monter({ CampagneSimplifiee: true })
-    await w.get('[data-testid="selecteur-exercice"]').setValue('EXE-2028')
+  it('« 3 · Clôturer » (F19) : l\'aperçu de clôture de la campagne, le titre « Clôturer … » ; « Revenir à l\'arbitrage » rouvre la grille', async () => {
+    const { lire, navigateTo } = installer({ query: { campagne: 'EXE-2027-T1', vue: 'cloture' } })
+    const w = await monter({ EtapeCloturer: { name: 'EtapeCloturer', props: ['campagne', 'nom'], emits: ['revenir'], template: '<div data-testid="cloturer-stub">{{ campagne }} {{ nom }}</div>' } })
+    expect(w.get('[data-testid="etape-cloturer"]').attributes('aria-current')).toBe('step')
+    expect(lire).not.toHaveBeenCalledWith(expect.stringContaining('/grille'))
+    expect(w.get('[data-testid="cloturer-stub"]').text()).toBe('EXE-2027-T1 Campagne T1 2027')
+    expect(net(w.get('h2').text())).toContain('Clôturer Campagne T1 2027')
+    expect(w.find('[data-testid="barre-vue"]').exists()).toBe(false)
+    expect(navigateTo).toHaveBeenLastCalledWith({ path: '/arbitrage', query: { exercice: 'EXE-2027', campagne: 'EXE-2027-T1', vue: 'cloture' } }, { replace: true })
+    w.getComponent({ name: 'EtapeCloturer' }).vm.$emit('revenir')
     await flushPromises()
-    expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2028/syntheses-campagnes')
-    expect(lire).toHaveBeenCalledWith('budget/campagnes/EXE-2028-T1/synthese')
-    expect(navigateTo).toHaveBeenLastCalledWith({ path: '/arbitrage', query: { exercice: 'EXE-2028', campagne: 'EXE-2028-T1', vue: 'simplifiee' } }, { replace: true })
+    expect(w.find('[data-testid="grille-campagne"]').exists()).toBe(true)
   })
   it('ouvrir la fiche ajoute une entrée d\'historique ; l\'onglet, les critères et la fermeture remplacent l\'entrée', async () => {
     const { navigateTo } = installer()
