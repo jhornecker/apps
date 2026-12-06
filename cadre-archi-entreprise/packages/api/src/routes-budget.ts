@@ -88,7 +88,7 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   lecture(serveur, deps, '/budget/exercices/:id/campagnes', z.object({ id: ExerciceId }), SortieListeCampagnes, (c, e) => c.listerCampagnes({ exercice: e.id }))
   lecture(serveur, deps, '/budget/exercices/:id/reprise-engagees', z.object({ id: ExerciceId }), SortieRepriseEngagees, (c, e) => c.listerRepriseEngagees({ exercice: e.id }))
   commande(serveur, deps, 'ouvrirCampagne', strict({
-    exercice: ExerciceId, empreinte, nature: NatureCampagne, debut: optionnel(z.number().int()), dureeTrimestres: optionnel(z.number().int()), portefeuilles: optionnel(portefeuilles),
+    exercice: ExerciceId, empreinte, nature: NatureCampagne, debut: optionnel(z.number().int().min(1).max(4)), dureeTrimestres: optionnel(z.number().int().min(1).max(4)), portefeuilles: optionnel(portefeuilles),
   }), SortieOuvertureCampagne, (c, e) => c.ouvrirCampagne(e))
   commande(serveur, deps, 'ajouterPortefeuilleACampagne', strict({ campagne: CampagneId, empreinte, portefeuilles }), sortieExercice, (c, e) => c.ajouterPortefeuilleACampagne(e))
   commande(serveur, deps, 'annulerOuvertureCampagne', strict({ campagne: CampagneId, empreinte }), sortieExercice, (c, e) => c.annulerOuvertureCampagne(e))
