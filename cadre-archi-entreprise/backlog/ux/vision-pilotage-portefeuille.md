@@ -1,0 +1,95 @@
+# Vision : pilotage par portefeuille (cadrage du 6 décembre 2026)
+
+**Statut** : cadrage issu d'une discussion avec le porteur, **aucun développement lancé**. Chaque epic ci-dessous sera instruit (spec, maquette HTML validée par le porteur, LLD) avant tout lot.
+**Point de départ** : la campagne budgétaire UX-E04 (exercice annuel, enveloppes, grille d'arbitrage, ligne de flottaison, réserve, vues capacitaire et budget, passage d'exercice) est livrée.
+
+## 1. Constat
+
+Le meilleur niveau actuel (Lean Portfolio Management, Beyond Budgeting, Flow Framework, TBM / FinOps) converge sur quelques principes :
+
+- séparer le run (piloté par l'efficience : TCO, FinOps) du build (piloté par la valeur) ;
+- financer de la **capacité** par portefeuille, puis prioriser le contenu dans cette capacité ;
+- une liste classée avec une ligne de coupe (déjà dans Cadre : la ligne de flottaison) et une réserve explicite (déjà : réserve non affectée) ;
+- un horizon glissant revu chaque trimestre, l'exercice annuel ne servant plus qu'au cadre et à la consolidation ;
+- des garde-fous en proportion (métier / dette / obligatoire / exploration) plutôt que la validation ligne à ligne ;
+- **mesurer ensemble coût et valeur**, et expliquer tout écart de coût par une cause.
+
+## 2. Modèle cible à trois niveaux
+
+| Niveau | Décision | Fréquence |
+|---|---|---|
+| **Capacité par portefeuille** | combien investir : équipes (stables si possible) + part variable (externe, licences, hébergement), en € et en ETP ; enveloppe par portefeuille ou unique (paramètre de l'exercice) | annuelle (exercice de projection, grosse maille), révisable à chaque trimestre |
+| **Contenu** | quoi faire : classement des initiatives dans la capacité | trimestrielle : on affine 1 à 2 trimestres à l'avance, ils sont figés (engagés), le reste de la roadmap est reprojeté |
+| **Résultats** | est-ce que ça marche : coût et valeur lus ensemble, santé du SI | trimestrielle |
+
+### 2.1 Exercice annuel de projection
+
+C'est la campagne actuelle : enveloppes, réserve, ventilation à grosse maille des initiatives en course. Il fixe la capacité de chaque portefeuille (ventilée par trimestre, uniforme ou selon un profil) et produit un snapshot « budget voté », référence de l'année.
+
+### 2.2 Revue trimestrielle de réajustement
+
+À chaque fin de trimestre, un arbitrage léger sur le même écran :
+
+- réalisé du trimestre écoulé face au prévu et à la capacité du portefeuille ;
+- reste à faire réestimé des initiatives en cours ;
+- prise en compte des retards et des nouvelles priorités : décaler, ajuster (à la hausse comme à la baisse, déjà possible : retour R3 d'UX-E04), arrêter, faire entrer un « à placer » ;
+- les 1 à 2 trimestres suivants sont figés (engagés) ; le reste est reprojeté ; l'horizon glisse d'un trimestre ;
+- un snapshot par revue (historique des décisions).
+
+### 2.3 Deux tableaux de bord, lus ensemble (souplesse sans dérive)
+
+Une équipe peut avoir grossi et surconsommer : on mesure **les deux**.
+
+**Coût** : prévu, engagé, réalisé par portefeuille et par trimestre ; **écart décomposé par cause** :
+- *capacité* (l'équipe a grossi : décision tracée ou dérive ?),
+- *périmètre* (l'initiative a grossi : rechiffrage, ajustement),
+- *délai* (le même périmètre a pris plus longtemps),
+- *taux* (TJ, mix interne / externe).
+
+**Valeur** : prévisibilité (livré ÷ engagé), débit (livraisons par trimestre, métier vs technique), délai de livraison, bénéfices tenus.
+
+| Coût | Valeur | Lecture |
+|---|---|---|
+| ↑ | ↑ | la croissance paie, à confirmer |
+| ↑ | → / ↓ | surconsommation sans effet, à examiner en priorité |
+| → | ↓ | perte d'efficience (dette, qualité, organisation) |
+| ↓ | → / ↑ | gain d'efficience à capitaliser |
+
+**Règle de gouvernance** : grossir une équipe reste possible à tout moment, mais c'est un événement tracé (registre des décisions L4-E07, nouveau type « changement de capacité », avec son effet sur la capacité du portefeuille). En revue, tout écart de coût sans décision tracée ressort automatiquement.
+
+## 3. Qualification de l'application (santé du SI)
+
+Enrichir les critères de l'application, dans le sens de l'automatisation des livrables et de la capacité d'audit (chaque note appuyée sur des faits traçables) :
+
+- **TCO annuel par application** : licences, hébergement, maintenance (TMA ou équipe interne en ETP × TJ), support. Le run induit des initiatives devient un apport au TCO de l'application concernée ; une décommission le supprime.
+- **Dette** : à partir de la notation existante (santé technique, classement TIME), de la fin de support et de la criticité ; « intérêts » = part du TCO due à la dette ; risque = fin de support × criticité.
+- **Qualité et vélocité de livraison** (indicateurs DORA, par application et par an) : livraisons majeures, patchs / hotfix, taux de patch, bugs ouverts et tendance, incidents de production et temps de rétablissement, délai de traitement. Source : Jira (versions, tickets), via une correspondance application ↔ projet / composant Jira ; import planifié par l'API REST pour l'historique, MCP Jira pour l'assistant qui **propose** une note de santé technique que l'architecte valide.
+- **Vue du parc** : carte TIME en bulles (taille = TCO, couleur = fin de support) ; projection du TCO sur 3 à 5 ans « sans rien faire » contre « avec les initiatives retenues ».
+- Grilles de qualification fournies par le porteur le 6 décembre 2026 (fiche de classification application et API, référentiel d'architecture, grille de maturité API) : **en cours d'analyse**, elles préciseront ce volet.
+
+## 4. Valeur
+
+Trois niveaux complémentaires :
+
+1. **Valeur estimée, relative, pour arbitrer** : axes notés de 1 à 5 (valeur métier, urgence, réduction de risque, effet de levier, à la manière du WSJF). Ils rendent comparables projets métier et projets techniques. Urgence et risque sont nourris par la fiche application (fin de support × criticité, TIME) ; le levier par le graphe des dépendances.
+2. **Valeur engagée puis vérifiée** : bénéfice attendu et indicateur déclarés à la porte A ; vérification à la porte B ou à 6 mois ; taux de bénéfices tenus par portefeuille et par porteur.
+3. **Mix d'investissement** : catégorie de chaque initiative (métier : grandir / transformer ; technique : dette / socle ; obligatoire : conformité / sécurité) ; part de chaque catégorie face à une cible (garde-fou) dans le bandeau ; livraisons par catégorie ; tendance du TCO et de la dette (seul endroit où la valeur des projets techniques se voit vraiment).
+
+## 5. Découpage en epics (à instruire)
+
+| Epic | Contenu |
+|---|---|
+| **UX-E06 Revue trimestrielle et capacité budgétaire** | capacité par portefeuille et par trimestre (€ et ETP), horizon glissant, réalisé, reste à faire, 1 à 2 trimestres figés, report des marges, changements de capacité tracés, tableau coût (écart par cause) |
+| **UX-E07 TCO, dette et qualité du parc** | critères enrichis de l'application (et de l'API) d'après les grilles du porteur, TCO, dette, import Jira, indicateurs de livraison, carte TIME en bulles, note proposée par l'assistant |
+| **UX-E08 Valeur** | axes de valeur, catégories et mix cible, bénéfice engagé à la porte A et vérifié après livraison, tableau valeur et lecture croisée coût × valeur |
+
+## 6. Questions ouvertes
+
+1. Capacité : enveloppe annuelle découpée par trimestre pour commencer, ou capacité récurrente (équipes stables) d'emblée ? Les équipes sont-elles stables par portefeuille aujourd'hui ?
+2. Marge non consommée d'un trimestre : reste au portefeuille, remonte à la réserve, ou paramètre de l'exercice ?
+3. Réalisé : saisi, importé (ERP, comptabilité analytique), ou « conforme au prévu » par défaut ?
+4. Seuil d'engagement : 1 ou 2 trimestres figés ?
+5. TCO actuel des applications : saisi, importé (contrats, factures cloud), ou seulement déduit des runs induits ? Porté par le portefeuille de l'application ou par un portefeuille run / socle ?
+6. Coût de la dette : calcul automatique (coefficients) ou saisie de l'architecte avec proposition calculée ?
+7. Valeur : quatre axes notés, ou une note unique pour démarrer ? Vérification des bénéfices obligatoire à la porte B ?
+8. Revue trimestrielle : même comité que la campagne annuelle, ou comité allégé ?
