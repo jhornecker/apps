@@ -87,6 +87,20 @@ Enrichir les critères de l'application, dans le sens de l'automatisation des li
 - Le graphe est le **support daté d'une évaluation** (cliché rattaché à l'application ou à l'initiative), pas un ensemble d'objets « flux » du référentiel (exclus par la spec du MVP).
 - Rien n'est créé sans validation de l'architecte (convention `ia.md`).
 
+### 3.3 Arbitrage des référentiels de règles (6 décembre 2026)
+
+Décision prise par Claude à la demande du porteur (« je te laisse départager »). Le référentiel consolidé (111 règles, à partir de 136) reste hors du dépôt : il contient des textes client.
+
+- **Une règle, un verdict** : deux règles qui jugent le même fait sont fusionnées ; la règle gardée liste toutes ses **sources** (ID d'origine, document), ce qui permet à la chaîne agentique de retrouver ses anciens ID.
+- **Une règle chapeau est décomposée** en règles vérifiables et n'est pas importée elle-même.
+- **La règle spécifique prime sur la générale** : une NC sur un même fait se lève sur la règle la plus précise, jamais sur les deux.
+- **Le texte d'une règle ne nomme pas un outil non choisi.**
+- **Statut à l'import selon la source** : source validée → `active` ; source « proposée » ou document non validé → `brouillon`, validé en revue par lot.
+- **Moins de questions** : une règle recommandée indéterminée ne pose pas de question ; les obligatoires indéterminées sont regroupées par thème, huit questions au plus par revue.
+- **Applicabilité par nature et par graphe** : natures `developpement`, `progiciel_heberge`, `saas`, `plateforme` ; familles conditionnées par la présence d'un échange (API, événement), la nouveauté ou la modernisation de l'application, la criticité, les données personnelles. Les règles qui visent la plateforme s'appliquent aux applications de nature `plateforme` : **pas de mode de vérification « plateforme »**.
+- **Non importées** : la démarche et la comitologie (elles ne se vérifient pas sur une application) et les règles propres à un seul référentiel métier.
+- **Changements de schéma induits** (règle) : `sources` (liste), `applicableSi`, familles paramétrables, modes `diagramme` et `contrat` ; (application) natures `progiciel_heberge` et `plateforme`.
+
 ## 4. Valeur
 
 Trois niveaux complémentaires :
