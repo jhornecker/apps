@@ -15,7 +15,7 @@ import { creerI18n } from '~/i18n/options'
 import PageBudget from '~/pages/budget.vue'
 import { corpsSaisie, eurosVersK, formaterK, formaterMontant, formaterMontantK, formaterNombre, kVersEuros, trimestresDemarrage, type Formateur } from '~/utils/budget'
 import { fixerMode } from '../cookies'
-import { exercice2027, FICHE_INI, LIBELLES_PORTEFEUILLES, montantsIni012, RESUME_EXERCICE } from './budget-fixtures'
+import { exercice2027, FICHE_INI, LIBELLES_PORTEFEUILLES, montantsIni012, RESUME_EXERCICE, synthesesSansCampagne } from './budget-fixtures'
 import { lireTrimestre } from '~/utils/trimestres'
 
 const i18n = creerI18n()
@@ -211,6 +211,7 @@ const installerApi = (opts: { mode?: 'lecture' | 'edition'; capacite?: boolean; 
   fixerMode(opts.mode ?? 'edition')
   const lire = vi.fn(async (chemin: string): Promise<unknown> => {
     if (chemin === 'budget/exercices') return { exercices: [RESUME_EXERCICE], peutCreer: false }
+    if (chemin.endsWith('/syntheses-campagnes')) return synthesesSansCampagne()
     if (chemin.startsWith('budget/exercices/')) return exercice2027({ capacite, modifiable: opts.modifiable ?? true })
     if (chemin.startsWith('budget/initiatives/')) {
       const l = montantsIni012({ capacite, ...(opts.droits ? { droits: opts.droits } : {}) })
@@ -237,12 +238,19 @@ const monterAvecApi = async (composant: object, props: object = {}) => {
   return w
 }
 
+/** La page s'ouvre sur « Exercice et campagnes » (F16) : les paramètres sont sur leur onglet. */
+const allerParametres = async (w: Awaited<ReturnType<typeof monterAvecApi>>) => {
+  await w.findAll('[role="tab"]').find((x) => x.text() === i18n.global.t('budget.onglet.parametres'))?.trigger('click')
+  await flushPromises()
+  return w
+}
+
 describe('Page Budget (pages/budget.vue) avec les chiffres du seed', () => {
   beforeEach(() => vi.unstubAllGlobals())
 
   it('affiche l\'exercice : 7,2 M€, 4,1 M€, 895 k€, 2,21 M€, réserve 305, 22 ETP, champs « 7 200 »', async () => {
     const { lire } = installerApi()
-    const w = await monterAvecApi(PageBudget)
+    const w = await allerParametres(await monterAvecApi(PageBudget))
     expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2027')
     const cartouche = texte(w.getComponent(Cartouche))
     for (const attendu of ['7,2 M€', '4,1 M€', '895 k€', '2,21 M€', '22 ETP']) expect(cartouche).toContain(attendu)
@@ -256,7 +264,7 @@ describe('Page Budget (pages/budget.vue) avec les chiffres du seed', () => {
 
   it('exercice ouvert et rôle autorisé (annoncé par le serveur) : saisie possible ; sinon aucun champ', async () => {
     installerApi({ modifiable: false })
-    const w = await monterAvecApi(PageBudget)
+    const w = await allerParametres(await monterAvecApi(PageBudget))
     expect(w.findAll('input')).toHaveLength(0)
   })
 
@@ -270,7 +278,7 @@ describe('Page Budget (pages/budget.vue) avec les chiffres du seed', () => {
 
   it('une saisie : commande avec l\'empreinte de la lecture, puis relecture de l\'exercice', async () => {
     const { lire, ecrire } = installerApi()
-    const w = await monterAvecApi(PageBudget)
+    const w = await allerParametres(await monterAvecApi(PageBudget))
     const lecturesAvant = lire.mock.calls.filter(([c]) => c === 'budget/exercices/EXE-2027').length
     const champ = w.findAll('input').find((i) => i.attributes('aria-label') === i18n.global.t('budget.param.enveloppe_globale'))
     expect(champ).toBeDefined()

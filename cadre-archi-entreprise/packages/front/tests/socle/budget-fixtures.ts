@@ -1,3 +1,4 @@
+import type { SynthesesCampagnesApi } from '~/utils/exercice-campagnes'
 import type { ComplementsInitiativeApi, LectureExerciceApi, LectureMontantsInitiativeApi, ResumeExerciceApi, SousEnveloppeApi } from '~/utils/budget'
 
 /**
@@ -129,4 +130,11 @@ export const montantsIni012 = (opts: { capacite: boolean; droits?: { chiffrer: b
     chargeExercice: { jh: 360, pic: { jh: 180, ...(opts.capacite ? { etp: 3.6 } : {}) } },
     droits: opts.droits ?? { chiffrer: true, statuer: true },
   } satisfies ComplementsInitiativeApi,
+})
+
+/** Synthèses des campagnes d'un exercice sans campagne (onglet « Exercice et campagnes », F16) : la page s'ouvre sur cet onglet. */
+export const synthesesSansCampagne = (): SynthesesCampagnesApi => ({
+  exercice: 'EXE-2027', disponible: 2_205 * K, campagnes: [],
+  atterrissage: { disponible: 2_205 * K, engage: 0, restant: 1_900 * K, sansEnveloppe: 0, reserve: 305 * K, reserveComptee: 305 * K, total: 2_205 * K, ecart: 0, projection: 0 },
+  aOuvrir: [], portefeuilles: [], dernierTraite: 0,
 })

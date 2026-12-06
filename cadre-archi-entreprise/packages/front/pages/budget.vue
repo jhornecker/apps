@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import ArbitragesBudgetaires from '~/components/budget/ArbitragesBudgetaires.vue'
 import BarreCampagne from '~/components/budget/BarreCampagne.vue'
 import BoutonOuvrirExercice from '~/components/budget/BoutonOuvrirExercice.vue'
+import ExerciceCampagnes from '~/components/budget/exercice/ExerciceCampagnes.vue'
 import PassageExercice from '~/components/budget/PassageExercice.vue'
 import SelecteurExercice from '~/components/budget/SelecteurExercice.vue'
 import HistoriqueExercice from '~/components/budget/HistoriqueExercice.vue'
@@ -40,7 +41,7 @@ const exercices = ref<readonly ResumeExerciceApi[]>([])
 const peutCreer = ref(false)
 const courant = ref(typeof route.query['exercice'] === 'string' ? route.query['exercice'] : '')
 const lecture = ref<LectureExerciceApi | undefined>(undefined)
-const onglet = ref('parametres')
+const onglet = ref('campagnes')
 const { erreur: message, dire } = useEnvoi()
 const occupe = ref(false)
 
@@ -49,6 +50,7 @@ const actualisation = ref(0)
 const prendre = ref(false)
 const { nom: nomSnapshot } = useFormatSnapshot()
 const onglets = computed(() => [
+  { cle: 'campagnes', libelle: t('budget.onglet.campagnes') },
   { cle: 'parametres', libelle: t('budget.onglet.parametres') },
   { cle: 'snapshots', libelle: t('budget.onglet.snapshots') },
   { cle: 'historique', libelle: t('budget.onglet.historique') },
@@ -240,8 +242,16 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
         :onglets="onglets"
         :etiquette="t('budget.onglets')"
       >
+        <ExerciceCampagnes
+          v-if="onglet === 'campagnes'"
+          :lecture="lecture"
+          :annee="annee"
+          :modifiable="modifiable"
+          :libelle="libelle"
+          @change="ecrit"
+        />
         <ParametresExercice
-          v-if="onglet === 'parametres'"
+          v-else-if="onglet === 'parametres'"
           :lecture="lecture"
           :modifiable="modifiable"
           :libelle="libelle"

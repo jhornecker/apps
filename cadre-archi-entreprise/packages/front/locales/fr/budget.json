@@ -13,6 +13,7 @@
   "erreur_chargement": "Le budget n'a pas pu être lu.",
   "onglets": "Rubriques du budget",
   "onglet": {
+    "campagnes": "Exercice et campagnes",
     "parametres": "Paramètres",
     "snapshots": "Snapshots",
     "historique": "Historique"
@@ -838,5 +839,142 @@
   "etat_campagne": {
     "en_cours": "en cours",
     "cloturee": "clôturée"
+  },
+  "intro_campagnes": "Les campagnes de l'exercice, leur base et ce qui est retenu, et l'atterrissage projeté à périmètre constant.",
+  "exercice_campagnes": {
+    "erreur_chargement": "Les campagnes de l'exercice n'ont pas pu être lues.",
+    "ouvrir": "+ Ouvrir une campagne",
+    "signe_plus": "+{valeur}",
+    "signe_moins": "−{valeur}",
+    "cartouche": {
+      "titre": "Chiffres de l'exercice",
+      "enveloppe": "Enveloppe globale",
+      "enveloppe_precision": "votée pour {annee}",
+      "non_saisie": "non saisie",
+      "charges": "Charges fixes",
+      "charges_precision": "structure {structure} · run {run}",
+      "reliquats": "Reliquats engagés",
+      "reliquats_precision": "initiatives d'avant {annee}",
+      "disponible": "Disponible de l'exercice",
+      "par_mois": "soit {montant} par mois",
+      "atterrissage": "Atterrissage projeté",
+      "atterrissage_precision": "{ecart} · {pourcent}",
+      "sans_disponible": "sans disponible"
+    },
+    "frise": {
+      "titre": "Frise des campagnes",
+      "annuelle": "Annuelle",
+      "projection": "projection",
+      "bloc_annuelle": "Campagne annuelle {annee} · {etat} · projeté {retenu} sur {base}",
+      "bloc_annuelle_prevue": "Campagne annuelle {annee} · prévue",
+      "bloc": "{periode} · base {base}",
+      "sans_base": "—",
+      "legende": "Légende de la frise",
+      "etat": {
+        "en_cours": "en cours",
+        "cloturee": "clôturée",
+        "prevue": "prévue"
+      }
+    },
+    "campagnes": {
+      "titre": "Campagnes",
+      "colonne": {
+        "campagne": "Campagne",
+        "portee": "Portée",
+        "periode": "Période",
+        "etat": "État",
+        "base": "Base (k€)",
+        "retenu": "Retenu (k€)",
+        "ecart": "Écart (k€)",
+        "gestes": "Gestes"
+      },
+      "nom_annuelle": "Campagne annuelle {annee}",
+      "nom": "{periode} {annee}",
+      "projection": "projection",
+      "tous": "tous les portefeuilles",
+      "base_prorata": "enveloppe − passé, au prorata",
+      "retenu_annuelle": "retenu + projeté",
+      "a_venir": "à venir",
+      "reste": "reste {montant}",
+      "mois": "{debut} → {fin}",
+      "arbitrer": "Arbitrer",
+      "projeter": "Projeter",
+      "cloturer": "Clôturer",
+      "voir_cloture": "Voir la clôture",
+      "ouvrir": "Ouvrir",
+      "ecran_a_venir": "L'écran de clôture arrive avec le lot L11.",
+      "annuelle_fin": "L'annuelle se clôture en fin d'exercice, une fois les campagnes de période clôturées."
+    },
+    "atterrissage": {
+      "titre": "Atterrissage de l'exercice",
+      "precision": "à périmètre constant : ce qui est retenu, plus la base des mois que chaque portefeuille n'a pas encore traités · en k€",
+      "consomme": "Consommé sur les trimestres traités (campagnes ouvertes ou clôturées)",
+      "non_traites": "+ trimestres non traités : base réévaluée (enveloppe − consommé) ÷ trimestres restants, ou ce qui y est déjà engagé si c'est plus",
+      "reserve": "+ réserve non affectée",
+      "total": "Atterrissage à périmètre constant",
+      "disponible": "− disponible de l'exercice",
+      "ecart": "Écart projeté",
+      "projection": "Projection de l'annuelle (retenu + projeté)",
+      "sans_disponible": "Enveloppe globale non saisie : l'atterrissage ne se compare à rien.",
+      "pastille": "{ecart} · {pourcent}"
+    },
+    "graphe": {
+      "titre": "Cumul retenu et projection de l'exercice",
+      "disponible": "disponible",
+      "retenus": "{montant} retenus",
+      "atterrissage": "{montant} ({ecart})",
+      "legende_reel": "retenu, jusqu'au dernier trimestre traité",
+      "legende_projection": "projection jusqu'à la fin de l'exercice",
+      "legende_base": "rythme du disponible"
+    },
+    "portefeuilles": {
+      "titre": "Par portefeuille",
+      "precision": "même règle pour chaque portefeuille, sur son enveloppe · en k€",
+      "colonne": {
+        "portefeuille": "Portefeuille",
+        "campagne": "Campagne en cours",
+        "enveloppe": "Enveloppe",
+        "base": "Base",
+        "retenu": "Retenu",
+        "projete": "Projeté (annuelle)",
+        "atterrissage": "Atterrissage"
+      },
+      "reserve": "Réserve non affectée",
+      "exercice": "Exercice",
+      "aucune": "—",
+      "ecart": "({ecart})"
+    },
+    "dialogue": {
+      "titre": "Ouvrir une campagne",
+      "exercice": "Exercice",
+      "type": "Type",
+      "types": {
+        "annuelle": "Annuelle",
+        "semestre": "Semestre",
+        "trimestre": "Trimestre"
+      },
+      "periode": "Période",
+      "portefeuilles": "Portefeuilles",
+      "calcul": {
+        "titre": "Calcul de la base",
+        "enveloppes": "Enveloppes des portefeuilles cochés",
+        "passe": "− passé (consommé avant la période)",
+        "base": "= base de la campagne",
+        "prorata": "× {mois} mois ÷ {restants} mois restants",
+        "annuelle": "Base de l'annuelle = disponible de l'exercice"
+      },
+      "note": "Elle coexiste avec la campagne annuelle. Les portefeuilles cochés reprennent ceux de la dernière campagne de même durée ; on coche ou décoche librement.",
+      "note_annuelle": "L'annuelle sert à projeter : on y place toutes les initiatives connues, sans les retenir.",
+      "conflit": {
+        "campagne_existante": "Cette campagne est déjà ouverte.",
+        "annuelle_existante": "La campagne annuelle est déjà ouverte.",
+        "chevauchement_campagne": "Le portefeuille {portefeuille} a déjà une campagne ouverte sur cette période ({campagne}) : un portefeuille n'a qu'une campagne de période à la fois.",
+        "portefeuilles_requis": "Cochez au moins un portefeuille."
+      },
+      "chargement": "Calcul de la base…",
+      "annuler": "Annuler",
+      "confirmer": "Ouvrir la campagne",
+      "ouverte": "Campagne {campagne} ouverte."
+    }
   }
 }

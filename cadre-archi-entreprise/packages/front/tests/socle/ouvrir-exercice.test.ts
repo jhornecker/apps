@@ -6,7 +6,7 @@ import PageBudget from '~/pages/budget.vue'
 import { actionOuvrirExercice, anneeSuivante } from '~/utils/budget'
 import { construireCorps } from '~/utils/actions'
 import { fixerMode } from '../cookies'
-import { exercice2027, LIBELLES_PORTEFEUILLES, RESUME_EXERCICE } from './budget-fixtures'
+import { exercice2027, LIBELLES_PORTEFEUILLES, RESUME_EXERCICE, synthesesSansCampagne } from './budget-fixtures'
 
 const i18n = creerI18n()
 const global = { plugins: [i18n], stubs: { Onglets: false } }
@@ -20,6 +20,7 @@ const installerApi = (opts: { exercices?: readonly (typeof RESUME_EXERCICE)[]; p
   const lire = vi.fn(async (chemin: string): Promise<unknown> => {
     if (chemin === 'budget/exercices') return { exercices: liste, peutCreer: opts.peutCreer }
     if (/\/snapshots$/.test(chemin)) return { snapshots: [], dernier: null, depuisDernierSnapshot: 0 }
+    if (chemin.endsWith('/syntheses-campagnes')) return synthesesSansCampagne()
     if (chemin.startsWith('budget/exercices/')) return exercice2027({ capacite: false, modifiable: true })
     return []
   })
