@@ -9,7 +9,7 @@
 <p id="sous" class="m"></p>
 <section class="carte" id="sans"></section>
 <section class="carte"><header><h2>Sous-enveloppes</h2><span class="m petit">en K€ · RV6</span></header>
- <div class="defile"><table><thead><tr><th>Ligne</th><th class="n">Total</th><th class="n">dont 2027</th><th class="n">dont 2028 (report)</th></tr></thead><tbody id="sous-env"></tbody></table></div>
+ <div class="defile"><table><thead><tr><th>Ligne</th><th class="n">Total</th><th class="n" id="col-ante">dont années précédentes</th><th class="n">dont 2027</th><th class="n">dont années suivantes (report)</th></tr></thead><tbody id="sous-env"></tbody></table></div>
  <p class="corps m petit" style="margin:0">Deux découpages du même coût : par nature (capex, opex) et par réalisation (interne, externe) ; chacun retombe sur le coût total. L'accompagnement (fonctions transverses) est une part du coût, affichée à part.</p>
 </section>
 <div class="avalider"><b>Maquette</b><ul>
@@ -26,11 +26,12 @@ document.title = `${i.id} · ${i.titre}`
 document.getElementById('fil').textContent = i.id
 document.getElementById('titre').innerHTML = `<span class="id">${i.id}</span> ${i.titre}`
 document.getElementById('sous').innerHTML = `<span class="ptf t-${i.ptf}">${nomPtf(i.ptf)}</span> · ${i.prio} · ${i.retenue ? 'retenue' : i.projetee ? 'projetée' : 'ni retenue ni projetée'}`
-const report = Math.max(0, i.cout - i.build), part = (x) => [x * i.cout, x * i.build, x * report]
+const report = reportDe(i), ante = i.anterieur ?? 0, part = (x) => [x * i.cout, x * ante, x * i.build, x * report]
+if (!ante) document.getElementById('col-ante').remove()
 const L = [['Capex', part(0.7)], ['Opex', part(0.3)], ['Total par nature', part(1), 'tot'], ['Interne', part(0.4)], ['Externe', part(0.6)], ['Total par réalisation', part(1), 'tot'], ['dont accompagnement (15 % de l\'externe)', part(0.6 * 0.15), 'fixe']]
 document.getElementById('sous-env').innerHTML = i.sansBudget
-  ? '<tr><td colspan="4" class="m">Aucun montant saisi.</td></tr>'
-  : L.map(([n, [t, a, r], cl]) => `<tr${cl ? ` class="${cl}"` : ''}><td>${n}</td><td class="n">${fmt(t)}</td><td class="n">${fmt(a)}</td><td class="n">${fmt(r)}</td></tr>`).join('')
+  ? `<tr><td colspan="${ante ? 5 : 4}" class="m">Aucun montant saisi.</td></tr>`
+  : L.map(([n, [t, p, a, r], cl]) => `<tr${cl ? ` class="${cl}"` : ''}><td>${n}</td><td class="n">${fmt(t)}</td>${ante ? `<td class="n">${fmt(p)}</td>` : ''}<td class="n">${fmt(a)}</td><td class="n">${fmt(r)}</td></tr>`).join('')
 const sans = document.getElementById('sans')
 if (i.sansBudget) sans.innerHTML = '<div class="corps alerte"><span>⚠ <b>Sans budget</b> : cette initiative n\'entre dans aucune campagne tant qu\'elle n\'a pas de montant (RV5). <button class="btn petit p" type="button">Chiffrer</button></span></div>'
 else sans.remove()

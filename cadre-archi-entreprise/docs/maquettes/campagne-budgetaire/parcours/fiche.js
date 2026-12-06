@@ -25,7 +25,7 @@ function rendreFiche() {
   document.getElementById('t-titre').textContent = i.titre
   document.getElementById('t-sous').innerHTML = `<span class="ptf t-${i.ptf}">${nomPtf(i.ptf)}</span> · ${i.prio} · ${i.retenue ? 'retenue' : i.projetee ? 'projetée' : 'ni retenue ni projetée'}`
   document.querySelectorAll('#tiroir .onglets button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.o === onglet)))
-  const report = Math.max(0, i.cout - i.build)
+  const report = reportDe(i), ante = i.anterieur ?? 0
   let h = ''
   if (onglet === 'arbitrer') h = `
    <div class="lignes">
@@ -34,13 +34,14 @@ function rendreFiche() {
     <span>Priorité</span>${champPrio(i, dis)}
     <span>Démarrage</span>${champDemarrage(i, dis)}
     <span>Build 2027 (K€)</span><input class="champ" type="number" step="10" id="f-build" value="${i.build}"${dis}>
-    <span>Report 2028 (K€)</span><span class="n">${fmt(report)}</span>
+    ${ante ? `<span>dont années précédentes (K€)</span><span class="n">${fmt(ante)}</span>` : ''}
+    <span>dont années suivantes, report (K€)</span><span class="n">${fmt(report)}</span>
    </div>
    <div class="calc"><span class="eg">Atterrissage projeté de l'exercice</span><span class="eg" style="color:${couleur(a.ecart)}">${fmt(a.total)} K€ (${signe(a.ecart)})</span></div>
    <label class="k" for="f-annot">Annotation d'arbitrage</label><textarea id="f-annot" rows="2" class="champ" style="width:100%;text-align:left"${dis}>${i.retenue ? '' : 'Reportée à la campagne suivante.'}</textarea>
    ${edite ? '' : '<p class="m petit">Clique sur ✎ en haut de la fiche pour modifier cette initiative seule.</p>'}`
   if (onglet === 'detail') h = `
-   <div class="calc"><span>Coût total demandé (K€)</span><span>${fmt(i.cout)}</span><span>Coût total alloué</span><span>${fmt(i.cout)}</span><span>Build 2027</span><span>${fmt(i.build)}</span><span>Report 2028</span><span>${fmt(report)}</span></div>
+   <div class="calc"><span>Coût total demandé (K€)</span><span>${fmt(i.cout)}</span><span>Coût total alloué</span><span>${fmt(i.cout)}</span>${ante ? `<span>dont années précédentes</span><span>${fmt(ante)}</span>` : ''}<span>dont 2027 (build)</span><span>${fmt(i.build)}</span><span>dont années suivantes (report)</span><span>${fmt(report)}</span></div>
    <a href="initiative.html?id=${i.id}" target="_blank" rel="noopener" class="petit">Ouvrir la fiche complète de ${i.id} ↗</a>`
   if (onglet === 'ajuster') {
     const k = dernierTrimestreClos(i.ptf), v = i.demarrage ? revueRaf(i, k) : null

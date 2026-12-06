@@ -170,7 +170,7 @@ function rendreGraphes(c) {
     <div class="sep"></div><span class="k">Initiatives du trimestre</span>${inis(p)}`
   /* F18 Q4 : trois indicateurs gardés de F09, dans la ligne sous le graphe : pic, moyenne, déjà engagé sur l'exercice suivant */
   const totT = parT.map((q) => tot3(q) + totProj(q)), kPic = totT.indexOf(Math.max(...totT)), moy = totT.reduce((a, b) => a + b, 0) / 4
-  const n1 = toutes().filter((i) => i.retenue).reduce((a, i) => a + Math.max(0, i.cout - i.build), 0)
+  const n1 = toutes().filter((i) => i.retenue).reduce((a, i) => a + reportDe(i), 0)
   document.getElementById('note-budget').innerHTML = `<b>Pic</b> T${kPic + 1} ${fmt(Math.round(totT[kPic]))} · <b>moyenne</b> ${fmt(Math.round(moy))} · <b>déjà engagé sur 2028</b> ${fmt(n1)} K€. Par trimestre : ` + parT.map((q, k) => `T${k + 1} ${fmt(Math.round(tot3(q)))}`).join(' · ') + ' K€ : la même mesure que la grille et la clôture, le build qui tombe dans le trimestre (RV27).'
   /* Capacitaire */
   const etp = parT.map((q) => ({ dig: q.dig / ETP, fin: q.fin / ETP, dat: q.dat / ETP, inis: q.inis, proj: ann ? { dig: q.proj.dig / ETP, fin: q.proj.fin / ETP, dat: q.proj.dat / ETP } : null }))

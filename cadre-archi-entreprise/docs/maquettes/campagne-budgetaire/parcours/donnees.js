@@ -11,6 +11,8 @@ const PORTEFEUILLES = [
   { id: 'dat', nom: 'Data', enveloppe: 2400 },
 ]
 const RESERVE = 1200
+/* F20 Q3 : report = ce qui tombe après l'exercice (coût total − années précédentes − build de l'exercice) */
+const reportDe = (i) => Math.max(0, i.cout - (i.anterieur ?? 0) - i.build)
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 /* Une campagne annuelle (projection, tous portefeuilles) coexiste avec les campagnes de période,
    chacune sur les portefeuilles cochés à son ouverture ; les campagnes « à ouvrir » reprennent ceux de la précédente de même durée. */
@@ -25,7 +27,7 @@ const CAMPAGNES = [
   { id: 'T4', nom: 'Campagne T4 2027', court: 'T4', nature: 'periode', debut: 9, mois: 3, ptfs: ['dig', 'dat'] },
 ]
 const INITIATIVES = [
-  { id: 'INI-001', titre: 'Portail self-service distributeurs', ptf: 'dig', prio: 'P1', demarrage: 1, duree: 4, build: 2400, cout: 2800 },
+  { id: 'INI-001', titre: 'Portail self-service distributeurs', ptf: 'dig', prio: 'P1', demarrage: 1, duree: 4, build: 2400, cout: 3100, anterieur: 300 }, /* commencée en 2026 : 300 dépensés avant 2027 (F20 Q3) */
   { id: 'INI-009', titre: 'Refonte de la facturation', ptf: 'fin', prio: 'P1', demarrage: 1, duree: 4, build: 1600, cout: 1600 },
   { id: 'INI-006', titre: 'Référentiel client unique', ptf: 'dat', prio: 'P2', demarrage: 1, duree: 2, build: 1400, cout: 1400 },
   { id: 'INI-012', titre: 'Signature électronique des contrats', ptf: 'dig', prio: 'P2', demarrage: 1, duree: 2, build: 900, cout: 900 },
@@ -140,7 +142,8 @@ function figerBilan(c) {
 const dernierTrimestreClos = (p) => Math.max(0, ...CAMPAGNES.filter((c) => c.nature === 'periode' && c.ptfs.includes(p) && etatCampagne(c) === 'cloturee').flatMap(trimestresDe))
 function revueRaf(i, k) {
   const r = i.raf && i.raf.k === k ? i.raf : null
-  const passe = r ? r.passe : [1, 2, 3, 4].filter((t) => t <= k).reduce((s, t) => s + consoTrimestre(i, t), 0)
+  /* F14 Q2 : le passé comprend ce qui a été dépensé avant l'exercice */
+  const passe = r ? r.passe : (i.anterieur ?? 0) + [1, 2, 3, 4].filter((t) => t <= k).reduce((s, t) => s + consoTrimestre(i, t), 0)
   const coutAvant = r ? r.coutAvant : i.cout, resteBudget = coutAvant - passe, raf = r ? r.raf : resteBudget
   const dureeDef = Math.max(1, i.demarrage + i.duree - 1 - k), duree = r ? r.duree : dureeDef
   return { k, passe, coutAvant, resteBudget, raf, duree, dureeDef, features: r?.features ?? '', ecart: raf - resteBudget, motif: r?.motif ?? '' }
