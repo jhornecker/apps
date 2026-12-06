@@ -145,6 +145,9 @@ const reperes = computed(() => [
         :legende="legende"
         :titre="t('budget.roadmap.graphe_capacite')"
         :formater="etp"
+        detail="panneau"
+        :libelle-detail="t('budget.roadmap.panneau_capacite')"
+        :texte-vide="t('budget.roadmap.panneau_vide')"
       >
         <template #infobulle="{ colonne }">
           <InfobulleTrimestre
