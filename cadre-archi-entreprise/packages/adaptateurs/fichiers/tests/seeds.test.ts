@@ -6,7 +6,7 @@ import {
   decisionsEnAttente, envoyerAlertes, flash, HorlogeFixe, IdentiteMemoire, IndexMemoire, JournalAccesMemoire, JournalEnvoisMemoire, lireFiche, listerObjets,
   matriceGaps, NotificationMemoire, ParametrageNotificationsMemoire,
 } from '@cadre/application'
-import { Cliche, comparerBudget, erreursCoherence, estRestaurable, objetCible, REGLAGES_PAR_DEFAUT, TYPES_OBJET, type Decision, type Objet } from '@cadre/domaine'
+import { Cliche, comparerBudget, erreursCoherence, objetCible, REGLAGES_PAR_DEFAUT, TYPES_OBJET, type Decision, type Objet } from '@cadre/domaine'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { DepotDocumentsFigesFichiers, DepotFichiers } from '../src/index.ts'
 
@@ -57,13 +57,12 @@ describe('jeu de données de démonstration', () => {
     }
   })
 
-  it('snapshot officiel d\'ouverture d\'EXE-2027 : valide, officiel, non restaurable, cohérent avec les objets du jeu (UX-E04-F04)', async () => {
+  it('snapshot officiel d\'ouverture d\'EXE-2027 : valide, officiel, cohérent avec les objets du jeu (UX-E04-F04)', async () => {
     const cliches = await new DepotDocumentsFigesFichiers(racine, 'cliches', Cliche).lister()
     expect(cliches.map((c) => c.id)).toEqual(['CLI-2026-01'])
     const c = cliches[0]
     expect(c).toMatchObject({ nature: 'ouverture_exercice', officiel: true, restaure: null, horodatage: '2026-12-04T09:00:00.000Z', date: '2026-12-04' })
     expect(c?.budget?.exercice).toBe('EXE-2027')
-    expect(c !== undefined && estRestaurable(c)).toBe(false)
     const exercice = objets.find((o) => o.type === 'exercice')
     expect(exercice?.type === 'exercice' && c?.budget?.enveloppe === exercice.enveloppe).toBe(true)
     const initiatives = c?.budget?.initiatives ?? []

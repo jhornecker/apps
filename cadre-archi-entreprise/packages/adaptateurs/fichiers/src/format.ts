@@ -4,13 +4,27 @@ import { versCamelCase, versSnakeCase } from './casse.ts'
 
 const DELIMITEUR = '---\n'
 
+const sans = (o: object, omettre: (cle: string, valeur: unknown) => boolean): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(o).filter(([k, v]) => !omettre(k, v)))
+
+/**
+ * Champs facultatifs de l'exercice omis tant qu'ils sont vides (aucune migration) : `reprise` nulle (UX-E04-F10), `campagnes` vide, `cadence` nulle
+ * d'un portefeuille et `portefeuilles` vide d'une campagne (UX-E04-F11 : l'annuelle n'en porte jamais).
+ */
+const entete = (objet: Objet): Record<string, unknown> => {
+  const sansCorps = sans(objet, (k) => k === 'corps')
+  if (objet.type !== 'exercice') return sansCorps
+  const compact = sans(sansCorps, (k, v) => (k === 'reprise' && v === null) || (k === 'campagnes' && Array.isArray(v) && v.length === 0))
+  compact['portefeuilles'] = objet.portefeuilles.map((p) => sans(p, (k, v) => k === 'cadence' && v === null))
+  if (objet.campagnes.length > 0) compact['campagnes'] = objet.campagnes.map((c) => sans(c, (k, v) => k === 'portefeuilles' && Array.isArray(v) && v.length === 0))
+  return compact
+}
+
 /** Texte du fichier : en-tête YAML (clés snake_case, ordre du schéma) puis corps markdown. */
 export const serialiser = (objet: Objet): string => {
-  const { corps, ...entete } = Objet.parse(objet)
-  // UX-E04-F10 : `reprise` n'existe que pour un exercice ouvert par passage ; nulle, elle n'est pas écrite.
-  const sansRepriseNulle = entete.type === 'exercice' && entete.reprise === null ? Object.fromEntries(Object.entries(entete).filter(([k]) => k !== 'reprise')) : entete
-  const yaml = stringify(versSnakeCase(sansBudgetVide(sansCapaciteVide(sansRepriseNulle))), { schema: 'core', lineWidth: 0 })
-  return `${DELIMITEUR}${yaml}${DELIMITEUR}${corps}`
+  const valide = Objet.parse(objet)
+  const yaml = stringify(versSnakeCase(sansBudgetVide(sansCapaciteVide(entete(valide)))), { schema: 'core', lineWidth: 0 })
+  return `${DELIMITEUR}${yaml}${DELIMITEUR}${valide.corps}`
 }
 
 /**
