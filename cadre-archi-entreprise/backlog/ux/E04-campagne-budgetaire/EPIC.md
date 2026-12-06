@@ -64,6 +64,8 @@ Snapshot (= cliché) : enveloppes, montants, priorités d'un instant ; nommé ; 
 | UX-E04-F09 | Roadmap pendant la campagne : simplifiée, budget, capacitaire en ETP, lissage | § 7, § 8 | réalisée, lot L5, auditée, en attente de validation |
 | UX-E04-F10 | Passage d'exercice : engagé reconduit, run induit vers run existant | § 9 | réalisée, lot L5, auditée, en attente de validation |
 
+F11 à F20 (campagnes de période, lots L7 à L11) : voir la section « Campagnes de période (revue du 6 décembre 2026) ».
+
 ### Lotissement
 
 | Lot | Features | Pourquoi ensemble |
@@ -141,6 +143,70 @@ Relevés sur la grille d'arbitrage (`/arbitrage`, exercice 2027, données des se
     - un coût annexe (« licences », « hébergement ») reste rattaché à son initiative.
   - **Défaut à vérifier** : dans l'infobulle actuelle de la vue Budget (T4 27 · 1 133 k€), le détail des initiatives ne correspond pas aux totaux par portefeuille (INI-003, 23 k€ d'hébergement, listée alors que Finance et Data sont à 0 k€). Vérifier la cohérence détail ↔ totaux et la couvrir par un test.
 - *(développé, lot L6, en attente d'audit)* **R5. Vue Capacitaire : alertes « Pas de compensation entre portefeuilles » en accordéon.** La liste des alertes (une ligne par trimestre en surcharge) occupe trop de place au-dessus des indicateurs. La regrouper dans un accordéon repliable, **ouvert à l'ouverture de la vue** ; l'en-tête replié garde le nombre d'alertes.
+
+## Campagnes de période (revue du 6 décembre 2026)
+
+**État** : découpé, non développé (0 feature sur 10). Maquette `docs/maquettes/campagne-budgetaire/parcours/` (Exercice et campagnes, Arbitrer, Planifier, Clôturer) **validée et figée par le porteur le 6 décembre 2026** (RV31), prérequis C1 à C13 validés. La page `realisation.html` (coût, valeur, TCO) est **hors périmètre** : epic TCO mis en attente (RV32 ; renuméroté UX-E07, `backlog/ux/E07-tco-dette-qualite-parc/`).  
+**Ordre d'autorité** : `retours-revue-2026-12-06.md` (RV1 à RV32 ; RV26 « reliquat hérité » remplacé par RV29) > maquette figée (règles de calcul en commentaires de `donnees.js`) > cette section et les features F11 à F20 > spec et sections précédentes pour ce qui ne change pas.  
+**Méthode** : pas d'ADR ; les décisions s'écrivent dans les features et ici ; ce qui n'est pas tranché est dans les « Questions ouvertes » de chaque feature.
+
+### Ce qui change
+
+- Une **campagne** devient un objet de l'exercice : une **annuelle** (projection, tous portefeuilles, ouverte toute l'année, clôturable seulement à la fin) et des **campagnes de période** (trimestre ou semestre), chacune sur les portefeuilles de sa **cadence** ; elles coexistent (RV3, RV7, RV22).
+- Deux gestes distincts : **projeter** dans l'annuelle (l'actuelle « retenue » au sens `statutBudget ≠ non_retenue`, aucun état ajouté : réponse à C11) et **retenir** dans une campagne de période (ajout, C3).
+- Une campagne de période compare sa **base** (enveloppe − passé, au prorata des mois restants) au **build qui tombe dans sa période** ; l'exercice se pilote par son **atterrissage à périmètre constant** ; Cadre indique le dépassement, le comité décide (RV1, RV27, RV28, RV29).
+- En fin de période, on revoit le **reste à faire** des engagées, aussi revu à tout moment depuis la fiche ; une hausse du coût total est tracée comme un ajustement (RV29, RV30).
+- La **clôture** fige le bilan dans un snapshot final, trace la projection de l'annuelle et acte en décision rattachée à une séance ; rien d'autre n'est figé (RV21, RV26, RV27).
+- Les écrans se mènent en trois **étapes** : 1 · Arbitrer, 2 · Planifier, 3 · Clôturer, à la place de la bascule Grille / Roadmap (RV25) ; tous les tableaux sont triables (RV20).
+
+### Features
+
+| Feature | Titre | Prérequis et retours | Couche |
+| --- | --- | --- | --- |
+| [UX-E04-F11](UX-E04-F11-objet-campagne-et-cadence.md) | Objet campagne et cadence des portefeuilles | C1, C2 ; RV3, RV7, RV22 | domaine, application, fichiers |
+| [UX-E04-F12](UX-E04-F12-retenue-par-campagne-et-projection.md) | Retenue par campagne, projection, initiatives sans budget | C3, C11, C12 ; RV5, RV21, RV27 | domaine, application, fichiers |
+| [UX-E04-F13](UX-E04-F13-calculs-de-periode-et-atterrissage.md) | Calculs de période : passé, base, retenu, atterrissage, arrondi des ETP | C4, C5, C10 ; RV1, RV24, RV27, RV28, RV29 | domaine, requêtes |
+| [UX-E04-F14](UX-E04-F14-reste-a-faire.md) | Reste à faire des initiatives engagées | C5, C6, C7 ; RV29, RV30 | domaine, application, fichiers |
+| [UX-E04-F15](UX-E04-F15-cloture-de-campagne.md) | Clôture de campagne : snapshot final, projection, décision, clôture de l'exercice | C8, C9 ; RV21, RV22, RV26, RV27, RV28 | domaine, application, fichiers |
+| [UX-E04-F16](UX-E04-F16-ecran-exercice-et-campagnes.md) | Écran « Exercice et campagnes » (et cadence dans les paramètres) | RV1, RV7, RV20, RV22 | front |
+| [UX-E04-F17](UX-E04-F17-ecran-arbitrer.md) | Écran « Arbitrer » : étapes, sélecteur, bandeau, grille de période | RV4, RV5, RV8, RV20, RV21, RV25, RV27 | front, requête de grille |
+| [UX-E04-F18](UX-E04-F18-ecran-planifier.md) | Écran « Planifier » : Roadmap de campagne par portefeuille | RV8, RV11, RV18, RV19, RV23, RV24 | front, requêtes Roadmap |
+| [UX-E04-F19](UX-E04-F19-ecran-cloturer.md) | Écran « Clôturer » : bilan, reste à faire, et après ; clôture de l'exercice | RV21, RV22, RV26, RV28, RV29 | front |
+| [UX-E04-F20](UX-E04-F20-fiche-laterale-et-fiche-initiative.md) | Fiche latérale (stylo, Ajuster le reste à faire) et fiche initiative (sous-enveloppes) | C12, C13 ; RV5, RV6, RV8, RV11, RV30 | front |
+
+Retours déjà clos ou hors de ces features : RV2 (clos), RV9, RV12 à RV17 (page Réalisation, epic TCO), RV10 (la maquette est la cible), RV31, RV32 (décisions de périmètre).
+
+### Lotissement
+
+| Lot | Features | LLD | Pourquoi ensemble |
+| --- | --- | --- | --- |
+| L7 | F11, F12 | **oui** : `docs/lld/UX-E04-F11.md`, `UX-E04-F12.md` (schéma de l'exercice et de l'initiative, ID de campagne, commandes) | Le contrat commun : l'objet campagne et le rattachement des initiatives ; en séquence, rien ne se parallélise |
+| L8 | F13, F14 | **oui** : `docs/lld/UX-E04-F13.md`, `UX-E04-F14.md` (fonctions pures, schémas de sortie, phasage qui fige le passé) | Tous les calculs de période ; le RAF modifie le phasage que F13 consomme |
+| L9 | F15, F16 | **oui pour F15** (`docs/lld/UX-E04-F15.md` : natures de cliché, bilan, décision, commande composite, F10 modifiée) ; F16 : non, maquette figée | Fin du domaine (clôture, d'abord), puis le premier écran, qui affiche états, bases et atterrissage |
+| L10 | F17, F20 | **LLD court** `docs/lld/UX-E04-F17.md` (requête de grille par campagne) ; écrans : maquette figée | L'étape Arbitrer et la fiche latérale qu'elle ouvre ; pose les composants communs (étapes, sélecteur, bandeau) |
+| L11 | F18, F19 | **LLD court** `docs/lld/UX-E04-F18.md` (requêtes Roadmap par campagne) ; F19 : non | Les étapes Planifier et Clôturer, sur les composants communs de L10 |
+
+L7 et L8 sont le domaine et les ports : en séquence, un seul agent par branche de lot, lot après lot (`branches.md`). Dans L9, F15 (domaine) passe avant F16. Les écrans de L10 et L11 peuvent se mener en worktrees séparés une fois L9 fusionné. Préalables : audit du lot L6 (en attente) ; R2 (ordre « Arbitrage ») à trancher ou réglé par la maquette (F17, Q2).
+
+### Conventions à mettre à jour au fil des lots (non modifiées à ce stade)
+
+- `typage.md` : schéma `exercice` (`campagnes`, `cadence`), ID typé de campagne, champs budget de l'initiative (`campagneRetenue`, `resteAFaire` : dix clés), natures de cliché (`cloture_campagne`, `projection_periode`), `arbitrage_budgetaire` créé aussi par la clôture (aujourd'hui « que par `acterSnapshot` »), nouvelles sorties et arrondi des ETP.
+- `stockage.md` : clés `campagnes`, `cadence`, `campagne_retenue`, `reste_a_faire` (omises tant que vides), bilan de campagne dans le cliché, notes d'écriture (`ouvrirCampagne`, `retenirDansCampagne`, `retirerDeCampagne`, `reviserResteAFaire`, `cloturerCampagne`), clôture de l'exercice avant le passage.
+- `front-nuxt.md` : étapes à la place de `BarreVue`, sélecteur de campagne, bandeau de campagne, en-têtes de portefeuille de `PisteTrimestres`, stylo de `FicheArbitrage`.
+- **Aucune migration** prévue : tous les champs sont facultatifs, à défaut nul ou vide. Point de vigilance sans migration de fichiers : un référentiel existant n'a aucune retenue rattachée à une campagne (F12, Q2).
+
+### Écarts relevés (maquette, décisions, code)
+
+- **Deux bases** : la base d'une campagne se recalcule (RV29), l'atterrissage garde la base au prorata fixe `enveloppe ÷ 4` pour les trimestres non traités (RV1, RV28). Conforme aux décisions et à la maquette, mais à confirmer (F13, Q1). Dans la maquette, la frise, le tableau « Par portefeuille » de la page Exercice et l'en-tête de bloc de la grille gardent l'ancienne base `enveloppe × mois ÷ 12` ; le commentaire de `donnees.js` aussi (F16, Q2).
+- **C7** : la trace de l'ajustement L6 se réutilise, pas son imputation au prorata ; le RAF se répartit à parts égales sur une durée choisie après un passé figé, ce que le phasage actuel ne sait pas faire (F14).
+- **Onglet Ajuster** : ajustement du coût total en L6, revue du RAF dans la maquette (F20, Q2).
+- **Accompagnement** : la maquette affiche 8 % et parle de fonctions transverses ; la règle de l'epic (15 % de l'externe) fait foi (F20, Q1).
+- **Passage d'exercice** : `ouvrirExerciceSuivant` refuse aujourd'hui un exercice clos sans exercice suivant (`etat_incompatible`) ; avec la clôture de l'annuelle (RV22), il doit l'accepter et réutiliser le cliché `cloture_exercice` (F15).
+- **Arrondi des ETP** : le code arrondit au centième au plus fort reste (RG-PAR-06) ; RV24 veut la demi-unité supérieure, total = somme des arrondis (F13). Le commentaire de `roadmap.html` parle encore de « l'entier supérieur ».
+- **Vues Roadmap** : la maquette ne compte que les retenues (dans une campagne) et compare au disponible ÷ 4 ; F09 compte les projetées et compare à (disponible + reliquats) ÷ 4 (F13, Q3 et Q6) ; la Simplifiée de la maquette montre projetées et « à placer » (F18, Q1).
+- **Grille** : la maquette a 8 colonnes et ni filtres ni bascule d'ordre ; F05 en a davantage (F17, Q1 à Q3).
+- **Retirer une retenue** dans la maquette rend l'initiative « ni retenue ni projetée » ; cocher « Retenue » depuis l'annuelle la rattache à l'annuelle (F12, Q1 et Q6).
+- **Numérotation** : la revue et la consigne citent l'epic TCO comme UX-E06 ; il a été renuméroté UX-E07 (`E07-tco-dette-qualite-parc`). La note de vision réserve UX-E06 à la « revue trimestrielle et capacité budgétaire » (reste à faire, horizon glissant, « 1 à 2 trimestres figés ») : ce périmètre recouvre en partie F11 à F15 et contredit RV21 (« rien n'est figé »). À arbitrer avant d'ouvrir UX-E06.
 
 ## Points ouverts (spec § 10, ne deviennent pas des stories)
 

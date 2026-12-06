@@ -1,0 +1,79 @@
+# UX-E04-F13 · Calculs de période : passé, base, retenu, atterrissage, arrondi des ETP
+
+**Epic** : UX-E04 · Campagne budgétaire, campagnes de période (revue du 6 décembre 2026)  
+**Périmètre** : extension Budget (ETP : extension Capacité) ; domaine, application (requêtes), API ; aucun écran  
+**Sources** : prérequis C4, C5, C10 ; RV1 (et son ajout « pilotage de l'atterrissage »), RV24, RV27 (1a), RV28, RV29 ; maquette `donnees.js` (`planT`, `consoTrimestre`, `buildPeriode`, `passeAvant`, `basePtf`, `baseCampagne`, `retenuCampagne`, `traite`, `atterrissagePtf`, `atterrissage`), `roadmap.html` (`sup`, `etpH`, `totR`), `index.html` (exemple chiffré)  
+**Dépend de** : F11, F12 ; F01 (disponible, réserve), F02 (phasage)  
+**LLD** : exigé, `docs/lld/UX-E04-F13.md` (fonctions pures, schémas de sortie)
+
+## Contexte
+
+Une campagne de période compare une **base** (indicative) au **build qui tombe dans sa période**, la même mesure que la Roadmap (RV27, 1a). L'exercice se pilote par son **atterrissage à périmètre constant** : si la campagne prend 3 au lieu de 2,5, on projette déjà +0,5 sur l'exercice (RV1). Après une campagne, la base suivante se recalcule sur ce qui reste (RV29). Tant que le réalisé n'existe pas (UX-E07, prérequis T1), le passé se prend sur le plan (C5). Toutes ces règles sont des fonctions pures du domaine, partagées par toutes les pages.
+
+**Vérification de C4** : le phasage existant (RG-BUD-08, `budget-montants.ts`) est linéaire, `total ÷ durée` par trimestre ; avec un étalement, chaque trimestre nominal de l'exercice reçoit `build ÷ n`. C'est bien **à parts égales**, comme la maquette (`planT` : build de l'exercice ÷ trimestres de l'exercice où l'initiative court). Seule nuance : le reste d'arrondi à l'euro va au dernier trimestre posé (RG-AJU-07).
+
+## Story
+
+En tant qu'architecte, je veux voir pour chaque campagne sa base, ce qui est retenu sur sa période et l'atterrissage de l'exercice, calculés partout de la même façon, pour savoir tout de suite si l'exercice dépasse.
+
+## Règles de gestion
+
+| RG | Règle | Source |
+| --- | --- | --- |
+| RG-PER-01 | **Consommation d'un trimestre** par une initiative = son phasage (RG-BUD-08, parts égales) ; après une revue du reste à faire, celui de F14 (RG-RAF-05). | C4, `consoTrimestre` |
+| RG-PER-02 | **Passé = plan** : tant que le réalisé n'existe pas (UX-E07, T1), ce qui est consommé sur un trimestre écoulé est ce que le plan y met. | C5 |
+| RG-PER-03 | **Retenu d'une campagne de période** = Σ, sur ses portefeuilles et ses trimestres, de la consommation des initiatives **retenues** (dans cette campagne ou une autre : RG-RET-05), hors projetées. Campagne prévue : rien (« à venir »). Campagne clôturée : son **bilan figé** (F15). | C10, RV27 (1a, 1b), `retenuCampagne` |
+| RG-PER-04 | **Retenu de l'annuelle** = build de l'exercice des retenues **et** des projetées (« retenu + projeté ») ; **reste à affecter** = disponible − ce montant. | `retenuCampagne` (annuelle), `bandeauCampagne` |
+| RG-PER-05 | **Passé d'un portefeuille avant une campagne `c`** = Σ, sur les campagnes de période de ce portefeuille **terminées avant le début de `c`**, de leur bilan figé si elles sont clôturées, sinon de leur consommation courante (RG-PER-03, par portefeuille). | RV29, `passeAvant` |
+| RG-PER-06 | **Base d'une campagne de période** = Σ sur ses portefeuilles de `(enveloppe − passé) × mois de la campagne ÷ mois restants de l'exercice à son début`. Au premier trimestre : `enveloppe × mois ÷ 12`. **Base de l'annuelle** = disponible de l'exercice (F01). Toujours calculée, jamais saisie ; indicative : on peut la dépasser, rien n'est bloqué. | C10, RV1, RV29, `basePtf`, `baseCampagne` |
+| RG-PER-07 | **Écart à la base** = retenu − base ; positif : dépassement « autorisé », signalé. | `bandeauCampagne` |
+| RG-PER-08 | **Trimestre traité** pour un portefeuille : couvert par une de ses campagnes de période en cours ou clôturée. | `traite` |
+| RG-PER-09 | **Atterrissage d'un portefeuille** = Σ sur les quatre trimestres de l'exercice : trimestre traité → consommation de ses retenues ; trimestre non traité → `max(enveloppe ÷ 4, consommation de ses retenues)` (la base **au prorata fixe** de l'année, ou le déjà engagé si c'est plus). | C10, RV1 (ajout), RV28 (option A), `atterrissagePtf` |
+| RG-PER-10 | **Atterrissage de l'exercice** = Σ atterrissages des portefeuilles + **réserve non affectée** (qui compte pour son montant tant qu'on n'y puise pas) ; **écart projeté** = atterrissage − disponible. Cadre **indique** le dépassement, par portefeuille et au total ; il ne propose ni ne décide (rattraper, reporter, demander une augmentation, réarbitrer : au comité). | C10, RV28, `atterrissage`, `budget.html` |
+| RG-PER-11 | **Projection de l'annuelle** = retenu + projeté (RG-PER-04), affichée à côté de l'atterrissage, sans s'y substituer. | `atterrissage().projection` |
+| RG-PER-12 | **Arrondi des ETP** : la valeur calculée (ramenée à deux décimales pour éviter le bruit de virgule flottante) est arrondie à la **demi-unité supérieure** (0,35 → 0,5 ; 4,67 → 5 ; 2 → 2), **par portefeuille et par trimestre** ; le total d'un trimestre est la **somme des portefeuilles arrondis** ; la comparaison à la capacité se fait sur la valeur arrondie ; la valeur calculée reste servie (affichée en petit) ; les graphes restent en valeur calculée. Pools transverses : même arrondi, par pool et par trimestre. Remplace, pour la vue Capacitaire, l'arrondi au centième au plus fort reste (RG-PAR-06). | C10, RV24, `roadmap.html` |
+| RG-PER-13 | Montants non arrondis dans le domaine ; euros arrondis à l'euro en sortie de requête seulement (convention existante). Indicateur sans base calculable (enveloppe globale non saisie) : `null`, jamais 0. | `typage.md` |
+
+## Critères d'acceptation
+
+- [ ] Fonctions pures pour RG-PER-01 à 12 dans un module du domaine (nom au LLD), testées sur l'exemple de la maquette
+- [ ] Schémas zod de sortie (`sorties-budget.ts`) : synthèse d'une campagne (base, retenu, écart, par portefeuille), atterrissage (consommé, trimestres non traités, réserve, total, écart, par portefeuille), projection, ETP arrondis et calculés
+- [ ] Requêtes d'application : synthèse de toutes les campagnes de l'exercice (page Exercice), synthèse d'une campagne (bandeau commun des étapes Arbitrer, Planifier, Clôturer)
+- [ ] La vue Capacitaire (F09, L6) sert les ETP arrondis de RG-PER-12 ; les vues Budget et Capacitaire restent sur l'horizon de huit trimestres (RV23), l'atterrissage sur les quatre de l'exercice
+- [ ] Aucun calcul dans le front
+
+## Critères Étant donné / Quand / Alors
+
+Exemple fictif de la maquette, en K€ (les tests en euros × 1 000) : enveloppe 24 000, structure 5 000, run 7 500, reliquats 1 500 → disponible 10 000 ; Digital 4 000 et Data 2 400 (trimestriels), Finance 2 400 (semestriel), réserve 1 200. Retenues : INI-001 (Digital, T1, 4 T, build 2 400), INI-012 (Digital, T1, 2 T, 900), INI-018 (Digital, T3, 2 T, 260), INI-006 (Data, T1, 2 T, 1 400), INI-015 (Data, T2, 2 T, 400), INI-009 (Finance, T1, 4 T, 1 600) ; projetées : INI-020 (450), INI-022 (300), INI-024 (210). T1 et S1 en cours.
+
+- Base T1 = (4 000 + 2 400) × 3 ÷ 12 = **1 600** ; retenu T1 = 600 + 450 + 700 = **1 750** ; écart **+150**.
+- Base S1 = 2 400 × 6 ÷ 12 = **1 200** ; retenu S1 = 400 × 2 = **800** ; écart **−400**.
+- Atterrissage : Digital 1 050 + 1 050 + 1 000 + 1 000 = 4 100 ; Data 700 + 900 + 600 + 600 = 2 800 ; Finance 400 + 400 + 600 + 600 = 2 000 ; + réserve 1 200 = **10 100**, écart **+100**.
+- Annuelle : retenu 6 960 + projeté 960 = **7 920** ; reste à affecter **2 080**.
+- T1 clôturée avec un bilan de 1 750 (Digital 1 050, Data 700) : base T2 = (4 000 − 1 050 + 2 400 − 700) × 3 ÷ 9 = **1 550** ; retenu T2 (plan) = 1 050 + 900 = 1 950, écart **+400**.
+- S1 clôturée avec un bilan de 800 : base S2 = (2 400 − 800) × 6 ÷ 6 = **1 600**.
+- ETP d'un trimestre : Digital 4,67 → **5**, Data 0,35 → **0,5**, Finance 2 → **2** ; total **7,5** (valeur calculée 7,02) ; Digital à 17,5 contre une capacité de 16 : au-dessus.
+
+## Impacts modèle et stockage
+
+- Aucun champ stocké : tout est calculé (le bilan figé vient de F15, le reste à faire de F14).
+- Sorties nouvelles dans `sorties-budget.ts` ; la synthèse de campagne actuelle (F08, `syntheseCampagne`, RG-CAD-02) reste pour l'exercice mais le bandeau d'une campagne de période lit la nouvelle synthèse (voir Q2).
+- Conventions à mettre à jour : `typage.md` (§ Roadmap de campagne : nouvelles sorties, arrondi des ETP) ; `front-nuxt.md` (vue Capacitaire : arrondi servi par le domaine).
+
+## Écrans
+
+Aucun ; servis à F16 à F19.
+
+## Tests
+
+- Domaine : chaque exemple ci-dessus ; trimestre non traité où l'engagé dépasse la base (Data T2 : 900 > 600) ; portefeuille sans campagne ouverte (tous ses trimestres non traités) ; exercice à `debutMois: 4` ; enveloppe globale non saisie (`null`) ; arrondi ETP aux bornes (0, 0,5 exactement, 0,51, 4,999 999 par bruit flottant).
+- Non-régression : vues Budget et Capacitaire de F09 et L6 (le seul changement attendu est l'arrondi des ETP).
+
+## Questions ouvertes
+
+1. **Deux bases différentes** : la base d'une campagne se recalcule (enveloppe − passé, au prorata des mois restants, RV29), alors que l'atterrissage prend pour les trimestres non traités la base **au prorata fixe** `enveloppe ÷ 4` (RV1, RV28). C'est ce que fait la maquette et ce que disent les décisions ; à confirmer que c'est voulu, car les deux chiffres s'affichent côte à côte.
+2. **Bandeau actuel (F08)** : `écart = disponible − avec à placer` sur tout l'exercice. Remplacé par le bandeau de campagne (base, retenu, écart, atterrissage), ou gardé pour l'annuelle ?
+3. **Repère des vues Budget** : la maquette compare au « disponible ÷ 4 » (et « enveloppe ÷ 4 » par portefeuille) ; le code (RG-ROA-06) prend « (disponible + reliquats) ÷ 4 », parce que ses barres comptent les reliquats engagés. Lequel garder ?
+4. **Portefeuille sans enveloppe** (F01 : il puise dans la réserve) : quelle base pour sa campagne, et quelle base trimestrielle d'atterrissage ? La maquette n'a que des portefeuilles avec enveloppe.
+5. **Retenu sur une période antérieure** : une initiative retenue dans T2 avec un démarrage en T1 consomme sur T1 ; ce montant entre-t-il dans le passé de T1 (déjà clôturée, bilan figé) ? Proposition : non pour le bilan, oui pour l'atterrissage.
+6. **Périmètre des vues Roadmap** : la maquette ne compte dans les vues Budget et Capacitaire que les **retenues** (dans une campagne) ; F09 compte aujourd'hui toutes les « retenues » au sens actuel, c'est-à-dire les projetées. À trancher, surtout en annuelle.
