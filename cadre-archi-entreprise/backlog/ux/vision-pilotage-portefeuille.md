@@ -134,6 +134,7 @@ Trois niveaux complémentaires :
 10. Diagrammes pptx : dessinés avec les formes PowerPoint, ou images collées (Visio, draw.io, captures) ? Notation libre ou ArchiMate / C4 ?
 11. Évaluation d'architecture : à l'instruction de l'initiative (porte A), sur l'application (revue périodique), ou les deux ? Démarrer avec les règles SOC et API, ou les 86 d'emblée ?
 12. Périmètre de Cadre : outil d'animation de l'architecture, ou logiciel de pilotage de la DSI (voir §7) ?
+    > Idée notée (porteur, 6 décembre 2026) : penche pour le pilotage de la DSI et envisage de renommer l'outil **MyDSI**. Rien n'est renommé tant que ce n'est pas décidé.
 
 ## 7. Décision du 6 décembre 2026 : on gèle, on valide le budget, on reprend
 
