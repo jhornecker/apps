@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cadre · APP-002 · Qualification</title>
+<link rel="stylesheet" href="qe.css">
+<style>
+.synthese{display:grid;grid-template-columns:1fr 1.25fr 1.45fr;gap:1rem}
+.synthese .corps{display:flex;flex-direction:column;gap:.55rem}
+.jauge{height:.45rem;border-radius:99px;background:var(--surface-douce);overflow:hidden}.jauge i{display:block;height:100%;background:var(--accent)}
+.ligne{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap}
+.note{font-size:1.6rem;font-weight:700;line-height:1}.note small{font-size:.85rem;color:var(--texte2);font-weight:500}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.duo>div{border:1px solid var(--bordure);border-radius:10px;padding:.6rem .75rem}
+.barre-note{display:flex;gap:3px;margin-top:.35rem}.barre-note i{flex:1;height:.4rem;border-radius:3px;background:#e6e9f0}.barre-note i.p{background:#b9c5ef}.barre-note i.r{background:var(--accent)}
+.time3{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem}
+.time3>div{border:1px solid var(--bordure);border-radius:10px;padding:.55rem .7rem}
+.time3 .ecart{border-color:#f0c4c4;background:#fdf6f6}
+.ecart-msg{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;font-size:.84rem;color:#8f2525;background:#fdeeee;border-radius:8px;padding:.45rem .7rem}
+.props{display:flex;flex-direction:column}
+.prop{display:grid;grid-template-columns:12rem minmax(0,1fr) auto;gap:.9rem;align-items:start;padding:.75rem 1.1rem;border-top:1px solid #ece6fa}
+.prop:first-child{border-top:0}
+.prop .val{font-weight:600}.prop .avant{color:var(--texte2);font-size:.82rem}
+.etat{font-size:.8rem;white-space:nowrap}.etat.v{color:#176f3d}.etat.v:before{content:"✓ "}.etat.a{color:#8a5600;font-weight:600}.etat.a:before{content:"● "}.etat.vide{color:var(--texte2)}
+.valeur b{font-weight:600}.valeur .com{display:block;color:var(--texte2);font-size:.82rem}
+.corrige{display:block;font-size:.8rem;color:#5a37a8;margin-top:.2rem}
+.echelle{margin:0;padding-left:1.1rem}.echelle li.on{font-weight:700}
+.vide{color:var(--texte2);font-style:italic}
+td.crit{font-weight:600;white-space:nowrap}td.crit small{display:block;font-weight:400;color:var(--texte2);font-size:.75rem}
+@media (max-width:1100px){.synthese{grid-template-columns:1fr}}
+@media (max-width:700px){.prop{grid-template-columns:1fr}.duo,.time3{grid-template-columns:1fr}}
+</style></head>
+<body><div class="app">
+<nav class="menu">
+ <div class="marque"><b>Cad<span>re</span></b><small>Animation d'architecture</small></div>
+ <a href="#">Flash</a><a href="#">Revues d'archi <em>J-5</em></a><a href="#">Initiatives <em>12</em></a><a href="#">Matrice des gaps</a>
+ <a href="#">Décisions / ADR <em>4</em></a><a href="#">Non-conformités <em>5</em></a><a href="#">Règles <em>10</em></a><a href="#">Enjeux</a><a href="#">Capacités métier</a>
+ <a href="#" class="actif">Applications <em>10</em></a>
+ <hr><div class="groupe">Configuration</div><a href="#">Import et revue</a><a href="#">Paramétrage</a>
+ <div class="pied">LLM : tenant client<br>Index : 214 objets · à jour</div>
+</nav>
+<div class="main">
+<header class="barre"><span class="fil">Applications /</span><h1>APP-002 · Portail distributeurs</h1><span class="recherche">Rechercher…</span><span class="avatar">AD</span></header>
+<div class="page">
+
+<div class="bandeau"><span class="pill bleu">Actuelle</span><span class="pill">Ventes</span><span class="pill">Développement</span><span class="pill">Cloud</span><span class="pill ko">Criticité haute</span><span class="pill tolerate">TIME décidé : Tolerate</span><span class="pill ok">Classable</span></div>
+<div class="onglets"><span>Synthèse</span><span class="on">Qualification</span><span>Évaluations (2)</span><span>Capacités (3)</span><span>Non-conformités (0)</span><span>Décisions (1)</span><span>Initiatives (1)</span><span>Historique</span></div>
+
+<!-- Synthèse de la qualification -->
+<div class="synthese">
+ <section class="carte"><header>Complétude</header><div class="corps">
+  <div class="ligne"><span class="note">4<small>/4</small></span><span class="m">critères obligatoires validés</span></div>
+  <div class="jauge"><i style="width:100%"></i></div>
+  <div class="ligne"><span class="note" style="font-size:1.15rem">0<small>/3</small></span><span class="m">facultatifs validés · 2 proposés en attente</span></div>
+  <div class="jauge"><i style="width:0"></i></div>
+  <span class="petit m">Un critère vide ou seulement proposé ne compte pas. Sans les 4 obligatoires, l'application est « non classable ».</span>
+ </div></section>
+
+ <section class="carte"><header>Position sur la carte TIME</header><div class="corps">
+  <div class="duo">
+   <div><span class="k">Adéquation fonctionnelle</span><div class="ligne"><span class="note">4<small>/5</small></span><span class="prov ia">Assistant</span></div>
+    <div class="barre-note"><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i><i></i></div>
+    <span class="petit m">Validée par a.durand le 03/12/2026</span></div>
+   <div><span class="k">Santé technique</span><div class="ligne"><span class="note">3<small>/5</small></span><span class="m petit">retenue</span></div>
+    <div class="barre-note"><i class="r"></i><i class="r"></i><i class="r"></i><i></i><i></i></div>
+    <span class="petit m">Proposée <b>2</b> <span class="prov calc">Calcul</span></span>
+    <span class="corrige">Corrigée par a.durand : « Montée de version du socle planifiée en T1 2027 (INI-001, lot 2). »</span></div>
+  </div>
+ </div></section>
+
+ <section class="carte"><header>Classement TIME</header><div class="corps">
+  <div class="time3">
+   <div><span class="k">Proposé</span><span class="pill invest">Invest</span><div class="petit m" style="margin-top:.3rem">calculé : adéquation 4, santé 3</div></div>
+   <div class="ecart"><span class="k">Décidé</span><span class="pill tolerate">Tolerate</span><div class="petit m" style="margin-top:.3rem"><span class="id">DEC-016</span> du 18/03/2026</div></div>
+   <div><span class="k">Cible</span><span class="pill invest">Invest</span><div class="petit m" style="margin-top:.3rem">échéance T4 2027 · <span class="id">INI-001</span></div></div>
+  </div>
+  <div class="ecart-msg">⚠ Proposé ≠ décidé : le classement ne change que par une décision.<span class="espace"></span><button class="btn petit">Préparer la décision</button></div>
+ </div></section>
+</div>
+
+<!-- Propositions de l'assistant -->
+<section class="carte assistant"><header>Propositions de l'assistant en attente <span class="pill vio">3</span><small>issues de l'évaluation du 06/12/2026 (pptx, design authority du 03/12/2026, fiche)</small><span class="espace"></span><button class="btn p">Tout valider (3)</button></header>
+ <div class="props">
+  <div class="prop"><div><span class="k">Dette technique</span><span class="val">2</span> <span class="avant">au lieu de 3 (validée)</span></div>
+   <div class="petit">« Module de tarification repris de l'ancien extranet, sans tests ; deux incidents de prix en novembre. »
+    <span class="preuve" tabindex="0">Preuve<span class="bulle"><b>Transcription · Design authority du 03/12/2026</b> <small>00:21:40 · k.leroy</small><q>Le calcul des remises vient encore du vieil extranet, il n'y a aucun test dessus et on a eu deux incidents de prix le mois dernier.</q></span></span></div>
+   <div class="outils"><button class="btn petit p">Valider</button><button class="btn petit">Corriger</button><button class="btn petit lien">Rejeter</button></div></div>
+  <div class="prop"><div><span class="k">Exposition</span><span class="val">Internet, partenaires authentifiés</span></div>
+   <div class="petit">Le portail est ouvert aux distributeurs depuis Internet, derrière l'annuaire et SSO (<span class="id">APP-008</span>).
+    <span class="preuve" tabindex="0">Preuve<span class="bulle"><b>Portail-distributeurs-architecture.pptx</b> <small>diapositive 2 · forme « Distributeur (Internet) » reliée à « Application web »</small><q>Accès distributeurs : Internet, authentification SSO entreprise.</q></span></span></div>
+   <div class="outils"><button class="btn petit p">Valider</button><button class="btn petit">Corriger</button><button class="btn petit lien">Rejeter</button></div></div>
+  <div class="prop"><div><span class="k">Données personnelles</span><span class="val">Oui : contacts des distributeurs</span></div>
+   <div class="petit">Nom, courriel et téléphone des interlocuteurs ; pas de donnée sensible.
+    <span class="preuve" tabindex="0">Preuve<span class="bulle"><b>Fiche application APP-002</b> <small>description</small><q>Gestion des comptes et des contacts distributeurs.</q><b>Transcription · 03/12/2026</b> <small>00:31:05 · m.martin</small><q>On stocke le nom, le mail et le téléphone de chaque contact.</q></span></span></div>
+   <div class="outils"><button class="btn petit p">Valider</button><button class="btn petit">Corriger</button><button class="btn petit lien">Rejeter</button></div></div>
+ </div>
+</section>
+
+<!-- Critères -->
+<section class="carte"><header>Critères <span class="espace"></span>
+ <span class="legende"><span class="prov saisi">Saisi</span><span class="prov import">Importé</span><span class="prov ia">Assistant</span><span class="prov calc">Calcul</span></span></header>
+<div class="defile"><table class="t">
+<thead><tr><th>Critère</th><th>Valeur</th><th>Provenance</th><th>Preuve</th><th>État</th><th></th></tr></thead>
+<tbody>
+<tr class="groupe"><td colspan="6">Obligatoires · 4 / 4</td></tr>
+<tr><td class="crit">Criticité<small>colore la carte, sert au risque</small></td><td class="valeur"><b>Haute</b></td><td><span class="prov saisi">Saisi</span></td>
+ <td><span class="preuve" tabindex="0">Saisie<span class="bulle">Saisi par a.durand le 12/03/2026 lors de la revue annuelle du portefeuille.</span></span></td><td><span class="etat v">Validé · a.durand</span></td><td class="gestes"><button class="btn petit">Corriger</button></td></tr>
+<tr><td class="crit">Adéquation fonctionnelle<small>de 1 à 5</small></td><td class="valeur"><b>4 · Couvre le besoin, contournements mineurs</b>
+ <details class="depli"><summary>Échelle</summary><div><ol class="echelle"><li>Ne couvre plus le besoin, contournements lourds</li><li>Couvre une partie du besoin, saisies doubles</li><li>Couvre l'essentiel, manques connus</li><li class="on">Couvre le besoin, contournements mineurs</li><li>Couvre le besoin, rien à signaler</li></ol></div></details></td>
+ <td><span class="prov ia">Assistant</span></td>
+ <td><span class="preuve" tabindex="0">Transcription<span class="bulle"><b>Design authority du 03/12/2026</b> <small>00:12:10 · m.martin</small><q>Les distributeurs passent leurs commandes seuls ; il reste les avoirs, qu'on traite encore par courriel.</q></span></span></td>
+ <td><span class="etat v">Validé · a.durand</span></td><td class="gestes"><button class="btn petit">Corriger</button></td></tr>
+<tr><td class="crit">Dette technique<small>de 1 à 5 + commentaire</small></td><td class="valeur"><b>3</b><span class="com">Module de tarification sans tests ; reste du code récent.</span><span class="corrige">● L'assistant propose 2 (voir plus haut)</span></td>
+ <td><span class="prov saisi">Saisi</span></td><td><span class="preuve" tabindex="0">Saisie<span class="bulle">Saisi par k.leroy le 20/06/2026.</span></span></td>
+ <td><span class="etat v">Validé · k.leroy</span></td><td class="gestes"><button class="btn petit">Corriger</button></td></tr>
+<tr><td class="crit">Fin de support</td><td class="valeur"><b>2027</b><span class="com">Socle d'exécution : Node.js 20</span></td><td><span class="prov import">Importé</span></td>
+ <td><span class="preuve" tabindex="0">Inventaire<span class="bulle"><b>Import de l'inventaire technique</b> <small>01/12/2026</small><br>Node.js 20 : fin de support avril 2027 (calendrier de l'éditeur).</span></span></td>
+ <td><span class="etat v">Validé · c.bernard</span></td><td class="gestes"><button class="btn petit">Corriger</button></td></tr>
+
+<tr class="groupe"><td colspan="6">Facultatifs · 0 / 3</td></tr>
+<tr><td class="crit">Exposition</td><td class="valeur"><span class="vide">Vide : aucune note</span></td><td><span class="prov ia">Assistant</span></td><td class="m petit">voir la proposition</td><td><span class="etat a">À valider</span></td><td class="gestes"><button class="btn petit p">Valider</button></td></tr>
+<tr><td class="crit">Données personnelles</td><td class="valeur"><span class="vide">Vide : aucune note</span></td><td><span class="prov ia">Assistant</span></td><td class="m petit">voir la proposition</td><td><span class="etat a">À valider</span></td><td class="gestes"><button class="btn petit p">Valider</button></td></tr>
+<tr><td class="crit">Coût d'exploitation annuel</td><td class="valeur"><span class="vide">Vide : aucune note</span><span class="com">Aucune source branchée (import du TCO à venir).</span></td><td class="m">—</td><td class="m">—</td><td><span class="etat vide">Non renseigné</span></td><td class="gestes"><button class="btn petit">Saisir</button></td></tr>
+
+<tr class="groupe"><td colspan="6">Calculés · aucune saisie</td></tr>
+<tr><td class="crit">Santé technique</td><td class="valeur"><b>Proposée 2 · retenue 3</b><span class="com">dette 3, fin de support avril 2027 (−1), 0 NC ouverte</span></td><td><span class="prov calc">Calcul</span></td>
+ <td><details class="depli"><summary>Détail</summary><div>Point de départ : la dette (3). Fin de support à moins de 2 ans : −1. NC ouvertes majeures : −1 chacune (aucune). Résultat : 2.</div></details></td>
+ <td><span class="etat v">Corrigée · a.durand</span></td><td class="gestes"><button class="btn petit">Revenir à 2</button></td></tr>
+<tr><td class="crit">Zone fonctionnelle</td><td class="valeur"><b>Frontaux et distribution</b></td><td><span class="prov calc">Calcul</span></td>
+ <td><span class="preuve" tabindex="0">Capacités<span class="bulle">Sert <b>CAP-05</b> Distribution multicanale (totale) et deux capacités du même quartier ; zone parente : CAP-01.</span></span></td><td class="m petit">—</td><td></td></tr>
+<tr><td class="crit">Risque</td><td class="valeur"><b>Élevé</b><span class="com">fin de support 2027 × criticité haute</span></td><td><span class="prov calc">Calcul</span></td><td class="m petit">règle de calcul</td><td class="m petit">—</td><td></td></tr>
+<tr><td class="crit">Obsolescence</td><td class="valeur"><b>Socle en fin de support dans 4 mois</b></td><td><span class="prov calc">Calcul</span></td><td class="m petit">fin de support</td><td class="m petit">—</td><td></td></tr>
+<tr><td class="crit">Alignement à la cible</td><td class="valeur"><b>Aligné · 0 NC ouverte</b><span class="com">3 NC proposées par l'évaluation du 06/12/2026, pas encore créées : elles ne comptent pas.</span></td><td><span class="prov calc">Calcul</span></td><td><a href="04_evaluation.html" class="petit">Évaluation →</a></td><td class="m petit">—</td><td></td></tr>
+</tbody></table></div>
+</section>
+
+<div class="avalider"><b>À valider par le porteur</b><ul>
+ <li>Le socle de critères (4 obligatoires, 3 facultatifs) : le porteur veut encore le revoir.</li>
+ <li>La règle de calcul de la santé technique proposée (départ = dette, −1 par fin de support à moins de 2 ans, −1 par NC majeure ouverte) et le seuil de bonne note (3).</li>
+ <li>Une proposition de l'assistant ne compte pas tant qu'elle n'est pas validée ; une valeur importée est-elle validée d'office ou à valider aussi ? (ici : validée en un geste).</li>
+</ul></div>
+
+</div></div></div>
+</body></html>

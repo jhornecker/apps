@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cadre · Règles · Import</title>
+<link rel="stylesheet" href="qe.css">
+<style>
+.verif{display:inline-flex;align-items:center;gap:.25rem;font-size:.74rem;border:1px solid var(--bordure-forte);border-radius:6px;padding:.08rem .45rem;white-space:nowrap;background:#fff}
+.verif:after{content:"▾";font-size:.6rem;color:var(--texte2)}.verif.nouveau{border-color:#c9bdf0;color:#5a37a8}
+.fam{display:inline-flex;align-items:center;gap:.35rem;white-space:nowrap}.fam i{width:.6rem;height:.6rem;border-radius:3px;display:inline-block}
+.neuf{font-size:.68rem;font-weight:700;color:#5a37a8;background:#ece6fa;border-radius:4px;padding:0 .3rem;margin-left:.25rem}
+.conflit td{background:#fdf6f6}.conflit td:first-child{box-shadow:inset 3px 0 0 var(--ecart)}
+.doublon{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem 1rem;padding:.75rem 1.1rem;border-top:1px solid var(--bordure);align-items:start}
+.doublon:first-of-type{border-top:0}
+.doublon .cote{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.35rem}
+.doublon .cote>div{border:1px solid var(--bordure);border-radius:8px;padding:.4rem .6rem;font-size:.83rem;background:#fafbfd}
+.doublon h4{margin:0;font-size:.9rem}
+.choix{display:flex;flex-direction:column;gap:.3rem;align-items:stretch}
+.famille{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15rem .6rem;padding:.55rem 1.1rem;border-top:1px solid var(--bordure);font-size:.86rem;align-items:center}
+.famille:first-of-type{border-top:0}.famille .regle-si{grid-column:1/-1;color:var(--texte2);font-size:.78rem}
+.modes{margin:0;padding:0;list-style:none;font-size:.84rem}.modes li{padding:.35rem 0;border-top:1px solid var(--bordure)}.modes li:first-child{border-top:0}
+.modes code{font-weight:700}
+.pied-action{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;padding:.8rem 1.1rem;border-top:1px solid var(--bordure);background:#fafbfd;border-radius:0 0 12px 12px}
+@media (max-width:700px){.doublon{grid-template-columns:1fr}.doublon .cote{grid-template-columns:1fr}.choix{flex-direction:row;flex-wrap:wrap}}
+</style></head>
+<body><div class="app">
+<nav class="menu">
+ <div class="marque"><b>Cad<span>re</span></b><small>Animation d'architecture</small></div>
+ <a href="#">Flash</a><a href="#">Revues d'archi <em>J-5</em></a><a href="#">Initiatives <em>12</em></a><a href="#">Matrice des gaps</a>
+ <a href="#">Décisions / ADR <em>4</em></a><a href="#">Non-conformités <em>5</em></a><a href="#" class="actif">Règles <em>10</em></a><a href="#">Enjeux</a><a href="#">Capacités métier</a>
+ <a href="#">Applications <em>10</em></a>
+ <hr><div class="groupe">Configuration</div><a href="#">Import et revue</a><a href="#">Paramétrage</a>
+ <div class="pied">LLM : tenant client<br>Index : 214 objets · à jour</div>
+</nav>
+<div class="main">
+<header class="barre"><span class="fil">Règles /</span><h1>Importer des règles</h1><span class="sous">regles-api-evenements.xlsx · 42 lignes lues · rien n'est encore écrit</span><span class="recherche">Rechercher…</span><span class="avatar">AD</span></header>
+<div class="page">
+
+<div class="kpis">
+ <span class="kpi"><b>42</b>règles lues</span>
+ <span class="kpi"><b>5</b>familles détectées, dont 4 nouvelles</span>
+ <span class="kpi att"><b>34</b>« proposées » → brouillon</span>
+ <span class="kpi ok"><b>8</b>« validées » → actives</span>
+ <span class="kpi ko"><b>3</b>doublons · 1 conflit</span>
+</div>
+
+<div class="grille2">
+<div class="col">
+
+ <section class="carte"><header>Familles détectées <small>correspondance avec les familles de Cadre</small></header>
+ <div class="defile"><table class="t">
+  <thead><tr><th>Dans le fichier</th><th>Règles</th><th>Famille dans Cadre</th><th>Préfixe</th><th>Applicable si</th></tr></thead>
+  <tbody>
+  <tr><td><b>API</b> · Conception des API</td><td>14</td><td><span class="sel">API <span class="neuf">nouvelle</span></span></td><td><span class="id">REG-API</span></td><td class="petit">un échange API (synchrone ou async) est présent</td></tr>
+  <tr><td><b>EVT</b> · Événements</td><td>10</td><td><span class="sel">Événements <span class="neuf">nouvelle</span></span></td><td><span class="id">REG-EVT</span></td><td class="petit">un échange « événement » est présent</td></tr>
+  <tr><td><b>CMD</b> · Commandes et messages</td><td>4</td><td><span class="sel">Commandes <span class="neuf">nouvelle</span></span></td><td><span class="id">REG-CMD</span></td><td class="petit">un échange « commande » est présent</td></tr>
+  <tr class="conflit"><td><b>SEC</b> · Sécurité des échanges</td><td>8</td><td><span class="sel">Sécurité (existante)</span><div class="petit" style="color:#9e2a2a;margin-top:.3rem">Conflit : REG-SEC-01 et 02 existent déjà. Les importées deviennent REG-SEC-03 à 09.</div></td><td><span class="id">REG-SEC</span></td><td class="petit">toujours</td></tr>
+  <tr><td><b>GOV</b> · Gouvernance des contrats</td><td>6</td><td><span class="sel">Gouvernance <span class="neuf">nouvelle</span></span></td><td><span class="id">REG-GOV</span></td><td class="petit">un échange API ou événement est présent</td></tr>
+  </tbody></table></div>
+ </section>
+
+ <section class="carte"><header>Doublons et conflits <span class="pill ko">4</span><small>à trancher avant l'import</small></header>
+  <div class="doublon"><div><h4>Doublon probable · REG-API-01 importée ≈ REG-INT-02</h4>
+   <div class="cote"><div><b>Importée</b> · « Toute API dispose d'un contrat OpenAPI publié. »</div><div><b>Existante</b> <span class="id">REG-INT-02</span> · « Une spécification OpenAPI versionnée accompagne chaque API. »</div></div></div>
+   <div class="choix"><button class="btn petit p">Fusionner dans REG-INT-02</button><button class="btn petit">Garder les deux</button><button class="btn petit lien">Ignorer l'importée</button></div></div>
+  <div class="doublon"><div><h4>Identique · SEC-03 importée = REG-SEC-01</h4>
+   <div class="cote"><div><b>Importée</b> · « TLS 1.2 minimum pour tout échange. »</div><div><b>Existante</b> <span class="id">REG-SEC-01</span> · « TLS 1.2 minimum sur tous les flux. »</div></div></div>
+   <div class="choix"><button class="btn petit p">Ignorer l'importée</button><button class="btn petit">Garder les deux</button></div></div>
+  <div class="doublon"><div><h4>Doublon dans le fichier · EVT-06 ≈ EVT-01</h4>
+   <div class="cote"><div><b>EVT-06</b> · « Les événements portent un verbe au participe passé. »</div><div><b>EVT-01</b> · « Un événement est nommé au passé. »</div></div></div>
+   <div class="choix"><button class="btn petit p">Garder EVT-01</button><button class="btn petit">Garder les deux</button></div></div>
+  <div class="doublon"><div><h4>Contradiction · EVT-07 contredit EVT-02</h4>
+   <div class="cote"><div><b>EVT-07</b> · « Une réponse peut transiter par le bus si elle est corrélée. »</div><div><b>EVT-02</b> · « Pas de request / reply sur un bus d'événements. »</div></div></div>
+   <div class="choix"><button class="btn petit p">Importer les deux en brouillon, trancher en revue</button><button class="btn petit lien">Ignorer EVT-07</button></div></div>
+ </section>
+
+ <section class="carte"><header>Aperçu des règles <small>8 sur 39 · ID après fusion des doublons</small><span class="espace"></span><span class="sel">Famille : toutes</span><span class="sel">Statut : tous</span></header>
+ <div class="defile"><table class="t">
+  <thead><tr><th>ID proposé</th><th>Règle</th><th>Force</th><th>Vérification proposée</th><th>À l'import</th></tr></thead>
+  <tbody>
+  <tr><td><span class="id">REG-API-01</span></td><td>Contrat écrit avant le code<div class="m petit">Le contrat OpenAPI est rédigé et revu avant tout développement.</div></td><td>Obligatoire</td><td><span class="verif nouveau">contrat</span></td><td><span class="pill ok">Active</span></td></tr>
+  <tr><td><span class="id">REG-API-02</span></td><td>Version majeure dans le chemin<div class="m petit">Toute API expose sa version majeure.</div></td><td>Obligatoire</td><td><span class="verif nouveau">contrat</span></td><td><span class="pill ok">Active</span></td></tr>
+  <tr><td><span class="id">REG-API-03</span></td><td>Erreurs au format normalisé<div class="m petit">Les erreurs suivent un format commun.</div></td><td>Recommandée</td><td><span class="verif nouveau">contrat</span></td><td><span class="pill att">Brouillon</span></td></tr>
+  <tr><td><span class="id">REG-EVT-01</span></td><td>Un événement est nommé au passé<div class="m petit">Le nom dit ce qui s'est produit, pas ce qu'il faut faire.</div></td><td>Obligatoire</td><td><span class="verif nouveau">diagramme</span></td><td><span class="pill att">Brouillon</span></td></tr>
+  <tr><td><span class="id">REG-EVT-02</span></td><td>Pas de request / reply sur un bus d'événements<div class="m petit">Un échange qui attend une réponse passe par une API.</div></td><td>Obligatoire</td><td><span class="verif">flux</span></td><td><span class="pill att">Brouillon</span></td></tr>
+  <tr><td><span class="id">REG-EVT-04</span></td><td>Schéma d'événement versionné au registre<div class="m petit">Tout schéma est enregistré et versionné.</div></td><td>Obligatoire</td><td><span class="verif nouveau">contrat</span></td><td><span class="pill att">Brouillon</span></td></tr>
+  <tr><td><span class="id">REG-CMD-01</span></td><td>Une commande a un seul destinataire<div class="m petit">Une commande est adressée à un système, pas diffusée.</div></td><td>Recommandée</td><td><span class="verif nouveau">diagramme</span></td><td><span class="pill att">Brouillon</span></td></tr>
+  <tr><td><span class="id">REG-GOV-01</span></td><td>Tout contrat a un propriétaire<div class="m petit">Chaque contrat d'API ou d'événement désigne son équipe propriétaire.</div></td><td>Obligatoire</td><td><span class="verif">entretien</span></td><td><span class="pill att">Brouillon</span></td></tr>
+  </tbody></table></div>
+  <div class="pied-action"><button class="btn p">Importer 39 règles</button><button class="btn">Annuler</button><span class="petit m">42 lues − 3 doublons ignorés ou fusionnés. Les brouillons s'inscrivent à la prochaine revue pour validation.</span></div>
+ </section>
+</div>
+
+<div class="col">
+ <section class="carte"><header>Familles <small>paramétrage</small><span class="espace"></span><button class="btn petit">+ Famille</button></header>
+  <div class="famille"><span class="fam"><i style="background:#2f5bea"></i>Intégration</span><span class="m petit">2 règles</span><span class="regle-si">toujours</span></div>
+  <div class="famille"><span class="fam"><i style="background:#1f8a63"></i>Données</span><span class="m petit">2</span><span class="regle-si">toujours</span></div>
+  <div class="famille"><span class="fam"><i style="background:#c93c3c"></i>Sécurité</span><span class="m petit">2 + 7</span><span class="regle-si">toujours</span></div>
+  <div class="famille"><span class="fam"><i style="background:#5d6678"></i>Build</span><span class="m petit">1</span><span class="regle-si">nature : développement</span></div>
+  <div class="famille"><span class="fam"><i style="background:#5d6678"></i>Code</span><span class="m petit">1</span><span class="regle-si">nature : développement</span></div>
+  <div class="famille"><span class="fam"><i style="background:#b9770e"></i>SaaS</span><span class="m petit">2</span><span class="regle-si">nature : SaaS</span></div>
+  <div class="famille"><span class="fam"><i style="background:#7a5acf"></i>API<span class="neuf">nouvelle</span></span><span class="m petit">+ 13</span><span class="regle-si">échange API présent</span></div>
+  <div class="famille"><span class="fam"><i style="background:#0e8f8f"></i>Événements<span class="neuf">nouvelle</span></span><span class="m petit">+ 9</span><span class="regle-si">échange « événement » présent</span></div>
+  <div class="famille"><span class="fam"><i style="background:#cc7414"></i>Commandes<span class="neuf">nouvelle</span></span><span class="m petit">+ 4</span><span class="regle-si">échange « commande » présent</span></div>
+  <div class="famille"><span class="fam"><i style="background:#434c5e"></i>Gouvernance<span class="neuf">nouvelle</span></span><span class="m petit">+ 6</span><span class="regle-si">échange API ou événement présent</span></div>
+ </section>
+ <section class="carte"><header>Modes de vérification</header><div class="corps">
+  <ul class="modes">
+   <li><code>code</code> · lu dans le code ou la chaîne CI</li>
+   <li><code>flux</code> · lu dans les échanges du graphe</li>
+   <li><code>entretien</code> · demandé en revue</li>
+   <li><code>diagramme</code> <span class="neuf">nouveau</span> · lu dans les éléments du graphe</li>
+   <li><code>contrat</code> <span class="neuf">nouveau</span> · lu dans un contrat OpenAPI ou Avro</li>
+  </ul>
+  <p class="petit m" style="margin:.5rem 0 0">Proposé par l'assistant pour chaque règle ; modifiable ligne à ligne.</p>
+ </div></section>
+ <div class="avalider"><b>À valider</b><ul>
+  <li>Périmètre initial : importer les 42 d'emblée, ou seulement API et Événements ?</li>
+  <li>Une règle « validée » dans le fichier entre-t-elle active, ou tout passe-t-il en brouillon jusqu'à la revue ? (ici : active)</li>
+  <li>Les familles deviennent un paramétrage (liste fermée aujourd'hui) : changement de schéma de la règle.</li>
+ </ul></div>
+</div>
+</div>
+
+</div></div></div>
+</body></html>

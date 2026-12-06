@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cadre · Évaluation APP-002 · Sources et graphe</title>
+<link rel="stylesheet" href="qe.css">
+<style>
+.mode{display:inline-flex;align-items:center;gap:.3rem;padding:.1rem .5rem;border-radius:6px;font-size:.74rem;font-weight:600;white-space:nowrap;border:1px solid transparent}
+.mode:after{content:"▾";font-size:.62rem;opacity:.7}
+.m-sync{background:#e3eafd;color:#2a45b0}.m-async{background:#dcf1f1;color:#0d6464}.m-cmd{background:#fdf0d8;color:#8a5600}.m-evt{background:#ece6fa;color:#5a37a8}.m-batch{background:#eceff4;color:#434c5e}.m-util{background:#fff;color:#5b6475;border-color:#dfe3eb}
+.conf{font-size:.78rem;white-space:nowrap}.conf i{display:inline-block;width:.42rem;height:.42rem;border-radius:50%;margin-right:.1rem;background:#dfe3eb}
+.conf.h i{background:var(--conforme)}.conf.mo i:nth-child(-n+2){background:var(--attente)}.conf.b i:first-child{background:var(--ecart)}
+tr.contra td{background:#fdf6f6}tr.contra td:first-child{box-shadow:inset 3px 0 0 var(--ecart)}
+.contradiction{padding:.8rem 1.1rem;border-top:1px solid #f0d2d2;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem 1rem;align-items:start}
+.contradiction:first-of-type{border-top:0}
+.contradiction h4{margin:0 0 .35rem;font-size:.92rem}
+.versus{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.versus>div{background:#fff;border:1px solid #efd9d9;border-radius:8px;padding:.45rem .65rem;font-size:.83rem}
+.versus q{font-style:italic;display:block;color:#434c5e}
+.choix{display:flex;flex-direction:column;gap:.35rem}
+.source{padding:.7rem 1.1rem;border-top:1px solid var(--bordure);display:flex;flex-direction:column;gap:.2rem;font-size:.86rem}
+.source b{font-size:.9rem}.source.off{color:var(--texte2);background:#fafbfd}
+.depot{margin:1rem 1.1rem;border:2px dashed var(--bordure-forte);border-radius:10px;padding:1rem;text-align:center;color:var(--texte2);font-size:.85rem}
+.depot b{color:var(--accent)}
+.apercu svg{width:100%;height:auto;display:block}
+.c4 text{font-family:Inter,system-ui,sans-serif}
+.c4 .p rect{fill:#0b3d79}.c4 .p circle{fill:#0b3d79}.c4 .s rect{fill:#2f5bea}.c4 .e rect{fill:#7d8798}.c4 .ct rect{fill:#5b85f0}
+.c4 .t1{fill:#fff;font-size:13px;font-weight:700}.c4 .t2{fill:#e8ecf7;font-size:10.5px}
+.c4 .lien{stroke:#5b6475;stroke-width:1.4;fill:none;marker-end:url(#fl)}.c4 .lien.douteux{stroke:#c93c3c;stroke-dasharray:6 4;marker-end:url(#flr)}
+.c4 .ll{font-size:10.5px;fill:#434c5e;paint-order:stroke;stroke:#fff;stroke-width:4px}.c4 .ll.r{fill:#9e2a2a}
+.c4 .front{fill:none;stroke:#2f5bea;stroke-dasharray:7 5;stroke-width:1.5}.c4 .tf{font-size:12px;fill:#2f5bea;font-weight:700}
+.pied-graphe{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;padding:.8rem 1.1rem;border-top:1px solid var(--bordure);background:#fafbfd;border-radius:0 0 12px 12px}
+@media (max-width:700px){.contradiction{grid-template-columns:1fr}.versus{grid-template-columns:1fr}.choix{flex-direction:row;flex-wrap:wrap}}
+</style></head>
+<body><div class="app">
+<nav class="menu">
+ <div class="marque"><b>Cad<span>re</span></b><small>Animation d'architecture</small></div>
+ <a href="#">Flash</a><a href="#">Revues d'archi <em>J-5</em></a><a href="#">Initiatives <em>12</em></a><a href="#">Matrice des gaps</a>
+ <a href="#">Décisions / ADR <em>4</em></a><a href="#">Non-conformités <em>5</em></a><a href="#">Règles <em>10</em></a><a href="#">Enjeux</a><a href="#">Capacités métier</a>
+ <a href="#" class="actif">Applications <em>10</em></a>
+ <hr><div class="groupe">Configuration</div><a href="#">Import et revue</a><a href="#">Paramétrage</a>
+ <div class="pied">LLM : tenant client<br>Index : 214 objets · à jour</div>
+</nav>
+<div class="main">
+<header class="barre"><span class="fil">Applications / APP-002 · Portail distributeurs /</span><h1>Évaluation d'architecture du 06/12/2026</h1><span class="recherche">Rechercher…</span><span class="avatar">AD</span></header>
+<div class="page">
+
+<div class="outils">
+ <div class="etapes"><span class="on"><i>1</i>Sources et graphe</span><span class="fl">→</span><span><i>2</i>Évaluation</span><span class="fl">→</span><span><i>3</i>Créations validées</span></div>
+ <span class="espace"></span><span class="pill att">Brouillon</span><span class="pill">Graphe non validé</span>
+</div>
+
+<div class="grille2">
+<div class="col">
+
+ <section class="carte alerte"><header>Contradictions entre sources <span class="pill ko">2</span><small>à trancher avant de valider le graphe</small></header>
+  <div class="contradiction">
+   <div><h4>Échange API commandes → ERP gestion commerciale (« Créer la commande »)</h4>
+    <div class="versus">
+     <div><b>Diapositive 3</b> · connecteur « Créer commande (REST) »<q>Appel direct de l'API de l'ERP, synchrone.</q></div>
+     <div><b>Transcription · 03/12/2026</b> · 00:14:32 · c.bernard<q>Depuis octobre, la commande part sur le bus et l'ERP la consomme ; on n'appelle plus l'ERP en direct.</q></div>
+    </div></div>
+   <div class="choix"><button class="btn petit">Retenir la diapositive</button><button class="btn petit p">Retenir la transcription</button><button class="btn petit lien">Question à la prochaine revue</button></div>
+  </div>
+  <div class="contradiction">
+   <div><h4>Application mobile terrain (<span class="id">APP-009</span>) : absente du diagramme</h4>
+    <div class="versus">
+     <div><b>Portail-distributeurs-architecture.pptx</b><q>Aucune forme ni connecteur ne la mentionne.</q></div>
+     <div><b>Transcription · 03/12/2026</b> · 00:40:12 · m.martin<q>L'appli des commerciaux lit aussi l'API commandes, pour l'historique client.</q></div>
+    </div></div>
+   <div class="choix"><button class="btn petit p">Ajouter au graphe</button><button class="btn petit">Ignorer</button><button class="btn petit lien">Question à la prochaine revue</button></div>
+  </div>
+ </section>
+
+ <section class="carte"><header>Éléments <span class="pill">10</span><small>acteurs, systèmes externes, conteneurs</small><span class="espace"></span><button class="btn petit">+ Ajouter un élément</button></header>
+ <div class="defile"><table class="t">
+  <thead><tr><th>Type</th><th>Nom</th><th>Dans le référentiel</th><th>Preuve</th><th>Confiance</th><th></th></tr></thead>
+  <tbody>
+  <tr><td>Acteur</td><td>Distributeur</td><td class="m">—</td><td><span class="preuve" tabindex="0">Diapo 2<span class="bulle"><b>Diapositive 2</b> <small>forme « Distributeur (Internet) »</small></span></span></td><td><span class="conf h"><i></i><i></i><i></i> haute</span></td><td class="gestes"><button class="btn petit lien">Modifier</button><button class="btn petit lien">Retirer</button></td></tr>
+  <tr><td>Acteur</td><td>Assistant ADV</td><td class="m">—</td><td><span class="preuve" tabindex="0">Transcription<span class="bulle"><b>03/12/2026</b> <small>00:12:10 · m.martin</small><q>L'ADV valide les nouveaux comptes distributeurs dans le portail.</q></span></span></td><td><span class="conf mo"><i></i><i></i><i></i> moyenne</span></td><td class="gestes"><button class="btn petit lien">Modifier</button><button class="btn petit lien">Retirer</button></td></tr>
+  <tr><td>Conteneur</td><td>Application web distributeurs</td><td class="m">de <span class="id">APP-002</span></td><td><span class="preuve" tabindex="0">Diapo 3<span class="bulle"><b>Diapositive 3</b> <small>forme « Front SPA »</small></span></span></td><td><span class="conf h"><i></i><i></i><i></i> haute</span></td><td class="gestes"><button class="btn petit lien">Modifier</button><button class="btn petit lien">Retirer</button></td></tr>
+  <tr><td>Conteneur</td><td>API commandes</td><td class="m">de <span class="id">APP-002</span></td><td><span class="preuve" tabindex="0">Diapo 3<span class="bulle"><b>Diapositive 3</b> <small>forme « API Commandes v2 »</small></span></span></td><td><span class="conf h"><i></i><i></i><i></i> haute</span></td><td class="gestes"><button class="btn petit lien">Modifier</button><button class="btn petit lien">Retirer</button></td></tr>
+  <tr><td>Conteneur</td><td>Base commandes</td><td class="m">de <span class="id">APP-002</span></td><td><span class="preuve" tabindex="0">Diapo 5 (image)<span class="bulle"><b>Diapositive 5</b> <small>image de diagramme lue par le modèle</small><br>Cylindre « PostgreSQL commandes » relié à l'API.</span></span></td><td><span class="conf mo"><i></i><i></i><i></i> moyenne</span></td><td class="gestes"><button class="btn petit lien">Modifier</button><button class="btn petit lien">Retirer</button></td></tr>
+  <tr><td>Système externe</td><td>ERP gestion commerciale</td><td><span class="id">APP-001</span></td><td><span class="preuve" tabindex="0">Diapo 2<span class="bulle"><b>Diapositive 2</b> <small>forme « ERP »</small> rapprochée de APP-001 par son nom.</span></span></td><td><span class="conf h"><i></i><i></i><i></i> haute</span></td><td class="gestes"><button class="btn petit lien">Modifier</button><button class="btn petit lien">Retirer</button></td></tr>
+  <tr><td>Système externe</td><td>Plateforme d'échanges</td><td><span class="id">APP-004</span></td><td><span class="preuve" tabindex="0">Diapo 2<span class="bulle"><b>Diapositive 2</b> <small>forme « Bus »</small></span></span></td><td><span class="conf h"><i></i><i></i><i></i> haute</span></td><td class="gestes"><button class="btn petit lien">Modifier</button><button class="btn petit lien">Retirer</button></td></tr>
+  <tr><td>Système externe</td><td>Facturation clients</td><td><span class="id">APP-006</span></td><td><span class="preuve" tabindex="0">Transcription<span class="bulle"><b>03/12/2026</b> <small>00:15:02 · c.bernard</small><q>La facturation s'abonne à CommandeValidée.</q></span></span></td><td><span class="conf mo"><i></i><i></i><i></i> moyenne</span></td><td class="gestes"><button class="btn petit lien">Modifier</button><button class="btn petit lien">Retirer</button></td></tr>
+  <tr><td>Système externe</td><td>CRM ventes</td><td><span class="id">APP-003</span></td><td><span class="preuve" tabindex="0">Diapo 2<span class="bulle"><b>Diapositive 2</b> <small>forme « CRM »</small></span></span></td><td><span class="conf h"><i></i><i></i><i></i> haute</span></td><td class="gestes"><button class="btn petit lien">Modifier</button><button class="btn petit lien">Retirer</button></td></tr>
+  <tr><td>Système externe</td><td>Annuaire et SSO</td><td><span class="id">APP-008</span></td><td><span class="preuve" tabindex="0">Diapo 3<span class="bulle"><b>Diapositive 3</b> <small>forme « SSO entreprise »</small></span></span></td><td><span class="conf h"><i></i><i></i><i></i> haute</span></td><td class="gestes"><button class="btn petit lien">Modifier</button><button class="btn petit lien">Retirer</button></td></tr>
+  </tbody></table></div>
+ </section>
+
+ <section class="carte"><header>Échanges <span class="pill">9</span><small>qualifiés par leur mode</small><span class="espace"></span>
+  <span class="legende"><span class="mode m-sync">API synchrone</span><span class="mode m-async">API async</span><span class="mode m-cmd">Commande</span><span class="mode m-evt">Événement</span><span class="mode m-batch">Batch</span></span></header>
+ <div class="defile"><table class="t">
+  <thead><tr><th>De → vers</th><th>Mode</th><th>Libellé</th><th>Preuve</th><th>Confiance</th><th></th></tr></thead>
+  <tbody>
+  <tr><td>Distributeur → Application web</td><td><span class="mode m-util">Utilisation</span></td><td>Passe et suit ses commandes</td><td><span class="preuve" tabindex="0">Diapo 2<span class="bulle">Connecteur « HTTPS » entre « Distributeur » et « Front SPA ».</span></span></td><td><span class="conf h"><i></i><i></i><i></i> haute</span></td><td class="gestes"><button class="btn petit lien">Modifier</button></td></tr>
+  <tr><td>Application web → API commandes</td><td><span class="mode m-sync">API synchrone</span></td><td>REST <code>/v2/commandes</code></td><td><span class="preuve" tabindex="0">Diapo 3<span class="bulle">Connecteur « REST v2 ».</span></span></td><td><span class="conf h"><i></i><i></i><i></i> haute</span></td><td class="gestes"><button class="btn petit lien">Modifier</button></td></tr>
+  <tr><td>Application web → Annuaire et SSO</td><td><span class="mode m-sync">API synchrone</span></td><td>Authentification OIDC</td><td><span class="preuve" tabindex="0">Diapo 3<span class="bulle">Connecteur « OIDC ».</span></span></td><td><span class="conf h"><i></i><i></i><i></i> haute</span></td><td class="gestes"><button class="btn petit lien">Modifier</button></td></tr>
+  <tr class="contra"><td>API commandes → ERP gestion commerciale</td><td><span class="mode m-sync">API synchrone</span></td><td>Créer la commande <span class="pill ko">contradiction</span></td><td><span class="preuve" tabindex="0">Diapo 3 · transcription<span class="bulle">Diapositive 3 : appel direct. Transcription 00:14:32 : passe par le bus depuis octobre.</span></span></td><td><span class="conf b"><i></i><i></i><i></i> basse</span></td><td class="gestes"><button class="btn petit lien">Modifier</button></td></tr>
+  <tr><td>API commandes → ERP gestion commerciale</td><td><span class="mode m-sync">API synchrone</span></td><td>Lire les tarifs du distributeur</td><td><span class="preuve" tabindex="0">Diapo 3 · transcription<span class="bulle">Connecteur « Tarifs ». Transcription 00:16:20 : « les prix, on les lit encore en direct dans l'ERP ».</span></span></td><td><span class="conf h"><i></i><i></i><i></i> haute</span></td><td class="gestes"><button class="btn petit lien">Modifier</button></td></tr>
+  <tr><td>API commandes → Plateforme d'échanges</td><td><span class="mode m-evt">Événement</span></td><td><code>CommandeValidée</code></td><td><span class="preuve" tabindex="0">Diapo 4 · transcription<span class="bulle">Diapositive 4 : flèche « CommandeValidée ». Transcription 00:14:32.</span></span></td><td><span class="conf h"><i></i><i></i><i></i> haute</span></td><td class="gestes"><button class="btn petit lien">Modifier</button></td></tr>
+  <tr><td>API commandes → Plateforme d'échanges</td><td><span class="mode m-cmd">Commande</span></td><td><code>DemandeStock</code>, attend <code>StockRéservé</code></td><td><span class="preuve" tabindex="0">Transcription<span class="bulle"><b>03/12/2026</b> <small>00:26:50 · k.leroy</small><q>On publie DemandeStock sur le bus et on attend la réponse StockRéservé avant de confirmer.</q></span></span></td><td><span class="conf mo"><i></i><i></i><i></i> moyenne</span></td><td class="gestes"><button class="btn petit lien">Modifier</button></td></tr>
+  <tr><td>Plateforme d'échanges → Facturation clients</td><td><span class="mode m-evt">Événement</span></td><td>Abonnement à <code>CommandeValidée</code></td><td><span class="preuve" tabindex="0">Transcription<span class="bulle">00:15:02 · c.bernard.</span></span></td><td><span class="conf mo"><i></i><i></i><i></i> moyenne</span></td><td class="gestes"><button class="btn petit lien">Modifier</button></td></tr>
+  <tr><td>API commandes → CRM ventes</td><td><span class="mode m-batch">Batch</span></td><td>Export nocturne des contacts</td><td><span class="preuve" tabindex="0">Diapo 4<span class="bulle">Connecteur « Export CSV 2 h ».</span></span></td><td><span class="conf h"><i></i><i></i><i></i> haute</span></td><td class="gestes"><button class="btn petit lien">Modifier</button></td></tr>
+  </tbody></table></div>
+ </section>
+
+</div>
+
+<div class="col">
+ <section class="carte"><header>Sources <span class="pill">3</span></header>
+  <div class="depot">Déposer un pptx, une transcription ou un document<br><b>ou parcourir</b></div>
+  <div class="source"><b>Portail-distributeurs-architecture.pptx</b><span class="m">6 diapositives · 41 formes et 23 connecteurs lus · 1 image de diagramme lue par le modèle (diapo 5)</span><span><span class="pill ok">Lu</span> <button class="btn petit lien">Retirer</button></span></div>
+  <div class="source"><b>Transcription de revue</b><span class="sel" style="align-self:flex-start">Design authority du 03/12/2026</span><span class="m">choisie parmi les revues où APP-002 est cité · 1 h 52 · 14 passages retenus</span><span><span class="pill ok">Lue</span></span></div>
+  <div class="source"><b>Fiche application APP-002</b><span class="m">toujours incluse : qualification, capacités servies, NC</span></div>
+  <div class="source off"><b>Contrats OpenAPI / Avro</b><span>à venir</span></div>
+  <div class="source off"><b>Rapports de revue de la chaîne agentique</b><span>à venir : verdicts par règle</span></div>
+  <div class="pied-graphe"><button class="btn">Relancer l'extraction</button><span class="petit m">Vos corrections sont conservées.</span></div>
+ </section>
+ <section class="carte"><header>Confiance</header><div class="corps petit">
+  <p style="margin:0 0 .4rem"><span class="conf h"><i></i><i></i><i></i> haute</span> : forme ou connecteur lu dans le pptx, confirmé ailleurs.</p>
+  <p style="margin:0 0 .4rem"><span class="conf mo"><i></i><i></i><i></i> moyenne</span> : une seule source, ou image lue par le modèle.</p>
+  <p style="margin:0"><span class="conf b"><i></i><i></i><i></i> basse</span> : sources en contradiction.</p>
+ </div></section>
+ <div class="avalider"><b>À valider</b><ul>
+  <li>Moment de l'évaluation : ici, lancée depuis la fiche application (« Évaluations » → « Nouvelle évaluation »). L'évaluer aussi à la porte A d'une initiative reste ouvert.</li>
+  <li>Trancher une contradiction est obligatoire avant de valider le graphe ; « Question à la prochaine revue » laisse l'échange en pointillé et rend « indéterminées » les règles qui en dépendent.</li>
+  <li>Rapprochement nom de forme → application du référentiel : proposé, à confirmer.</li>
+ </ul></div>
+</div>
+</div>
+
+<section class="carte apercu"><header>Aperçu C4 <small>produit par le code depuis le graphe, sans IA</small><span class="espace"></span>
+  <div class="seg" id="vue"><button class="on" data-v="c1">C1 · Contexte</button><button data-v="c2">C2 · Conteneurs</button></div></header>
+  <div class="corps">
+   <svg class="c4" id="c1" viewBox="0 0 900 340" role="img" aria-label="Diagramme de contexte C1">
+    <defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6475"/></marker>
+    <marker id="flr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c93c3c"/></marker></defs>
+    <g class="p"><circle cx="105" cy="52" r="16"/><rect x="40" y="70" width="130" height="62" rx="12"/><text class="t1" x="105" y="97" text-anchor="middle">Distributeur</text><text class="t2" x="105" y="114" text-anchor="middle">[Personne]</text></g>
+    <g class="p"><circle cx="105" cy="212" r="16"/><rect x="40" y="230" width="130" height="62" rx="12"/><text class="t1" x="105" y="257" text-anchor="middle">Assistant ADV</text><text class="t2" x="105" y="274" text-anchor="middle">[Personne]</text></g>
+    <g class="s"><rect x="330" y="125" width="210" height="90" rx="8"/><text class="t1" x="435" y="163" text-anchor="middle">Portail distributeurs</text><text class="t2" x="435" y="181" text-anchor="middle">[Système étudié · APP-002]</text></g>
+    <g class="e"><rect x="700" y="14" width="180" height="50" rx="8"/><text class="t1" x="790" y="37" text-anchor="middle">Annuaire et SSO</text><text class="t2" x="790" y="53" text-anchor="middle">[Système · APP-008]</text></g>
+    <g class="e"><rect x="700" y="84" width="180" height="50" rx="8"/><text class="t1" x="790" y="107" text-anchor="middle">ERP gestion commerciale</text><text class="t2" x="790" y="123" text-anchor="middle">[Système · APP-001]</text></g>
+    <g class="e"><rect x="700" y="154" width="180" height="50" rx="8"/><text class="t1" x="790" y="177" text-anchor="middle">Plateforme d'échanges</text><text class="t2" x="790" y="193" text-anchor="middle">[Système · APP-004]</text></g>
+    <g class="e"><rect x="700" y="224" width="180" height="50" rx="8"/><text class="t1" x="790" y="247" text-anchor="middle">CRM ventes</text><text class="t2" x="790" y="263" text-anchor="middle">[Système · APP-003]</text></g>
+    <g class="e"><rect x="700" y="284" width="180" height="50" rx="8"/><text class="t1" x="790" y="307" text-anchor="middle">Facturation clients</text><text class="t2" x="790" y="323" text-anchor="middle">[Système · APP-006]</text></g>
+    <path class="lien" d="M170 101 C250 101 260 150 330 150"/><text class="ll" x="185" y="128">Passe ses commandes</text>
+    <path class="lien" d="M170 261 C250 261 260 195 330 195"/><text class="ll" x="185" y="248">Valide les comptes</text>
+    <path class="lien" d="M540 140 C620 140 620 39 700 39"/><text class="ll" x="692" y="31" text-anchor="end">OIDC</text>
+    <path class="lien" d="M540 150 C620 150 620 100 700 100"/><text class="ll" x="692" y="93" text-anchor="end">Tarifs · API sync.</text>
+    <path class="lien douteux" d="M540 165 C620 165 620 124 700 124"/><text class="ll r" x="692" y="141" text-anchor="end">Commande ? (à trancher)</text>
+    <path class="lien" d="M540 185 C620 185 620 179 700 179"/><text class="ll" x="692" y="172" text-anchor="end">Événements, commande</text>
+    <path class="lien" d="M540 205 C620 205 620 249 700 249"/><text class="ll" x="692" y="242" text-anchor="end">Batch nocturne</text>
+    <path class="lien" d="M880 179 C895 179 895 309 880 309"/>
+   </svg>
+   <svg class="c4" id="c2" viewBox="0 0 900 400" role="img" aria-label="Diagramme de conteneurs C2" style="display:none">
+    <defs><marker id="fl2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6475"/></marker></defs>
+    <g class="p"><circle cx="85" cy="62" r="16"/><rect x="20" y="80" width="130" height="62" rx="12"/><text class="t1" x="85" y="107" text-anchor="middle">Distributeur</text><text class="t2" x="85" y="124" text-anchor="middle">[Personne]</text></g>
+    <rect class="front" x="210" y="20" width="370" height="365" rx="10"/><text class="tf" x="226" y="42">Portail distributeurs [Système · APP-002]</text>
+    <g class="ct"><rect x="285" y="62" width="220" height="68" rx="8"/><text class="t1" x="395" y="92" text-anchor="middle">Application web</text><text class="t2" x="395" y="110" text-anchor="middle">[Conteneur : SPA]</text></g>
+    <g class="ct"><rect x="285" y="180" width="220" height="68" rx="8"/><text class="t1" x="395" y="210" text-anchor="middle">API commandes</text><text class="t2" x="395" y="228" text-anchor="middle">[Conteneur : API REST v2]</text></g>
+    <g class="ct"><rect x="285" y="300" width="220" height="62" rx="18"/><text class="t1" x="395" y="327" text-anchor="middle">Base commandes</text><text class="t2" x="395" y="345" text-anchor="middle">[Conteneur : PostgreSQL]</text></g>
+    <g class="e"><rect x="700" y="20" width="180" height="50" rx="8"/><text class="t1" x="790" y="43" text-anchor="middle">Annuaire et SSO</text><text class="t2" x="790" y="59" text-anchor="middle">[APP-008]</text></g>
+    <g class="e"><rect x="700" y="100" width="180" height="50" rx="8"/><text class="t1" x="790" y="123" text-anchor="middle">ERP gestion commerciale</text><text class="t2" x="790" y="139" text-anchor="middle">[APP-001]</text></g>
+    <g class="e"><rect x="700" y="190" width="180" height="50" rx="8"/><text class="t1" x="790" y="213" text-anchor="middle">Plateforme d'échanges</text><text class="t2" x="790" y="229" text-anchor="middle">[APP-004]</text></g>
+    <g class="e"><rect x="700" y="270" width="180" height="50" rx="8"/><text class="t1" x="790" y="293" text-anchor="middle">CRM ventes</text><text class="t2" x="790" y="309" text-anchor="middle">[APP-003]</text></g>
+    <g class="e"><rect x="700" y="340" width="180" height="50" rx="8"/><text class="t1" x="790" y="363" text-anchor="middle">Facturation clients</text><text class="t2" x="790" y="379" text-anchor="middle">[APP-006]</text></g>
+    <path class="lien" style="marker-end:url(#fl2)" d="M150 111 L285 96"/><text class="ll" x="160" y="92">HTTPS</text>
+    <path class="lien" style="marker-end:url(#fl2)" d="M395 130 L395 180"/><text class="ll" x="402" y="160">API sync. · REST</text>
+    <path class="lien" style="marker-end:url(#fl2)" d="M395 248 L395 300"/><text class="ll" x="402" y="278">SQL</text>
+    <path class="lien" style="marker-end:url(#fl2)" d="M505 80 C600 80 610 45 700 45"/><text class="ll" x="692" y="39" text-anchor="end">OIDC</text>
+    <path class="lien" style="marker-end:url(#fl2)" d="M505 195 C600 195 610 125 700 125"/><text class="ll" x="692" y="119" text-anchor="end">Tarifs · API sync.</text>
+    <path class="lien douteux" d="M505 210 C610 210 620 140 700 140"/><text class="ll r" x="692" y="157" text-anchor="end">Commande ? (à trancher)</text>
+    <path class="lien" style="marker-end:url(#fl2)" d="M505 225 L700 215"/><text class="ll" x="692" y="207" text-anchor="end">CommandeValidée · DemandeStock</text>
+    <path class="lien" style="marker-end:url(#fl2)" d="M505 240 C600 240 610 295 700 295"/><text class="ll" x="692" y="289" text-anchor="end">Batch nocturne</text>
+    <path class="lien" style="marker-end:url(#fl2)" d="M880 215 C900 215 900 365 880 365"/>
+   </svg>
+  </div>
+  <div class="pied-graphe">
+   <button class="btn p" disabled title="2 contradictions à trancher">Valider le graphe</button>
+   <button class="btn">Exporter en pptx (C1, C2)</button>
+   <button class="btn">Redéposer un pptx modifié</button>
+   <span class="petit m">Le graphe validé est figé dans l'évaluation (cliché daté). Il ne crée aucun objet « flux » dans le référentiel.</span>
+  </div>
+ </section>
+
+</div></div></div>
+<script>
+document.querySelectorAll('#vue button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#vue button').forEach(o=>o.classList.toggle('on',o===b));document.getElementById('c1').style.display=b.dataset.v==='c1'?'':'none';document.getElementById('c2').style.display=b.dataset.v==='c2'?'':'none'})
+</script>
+</body></html>

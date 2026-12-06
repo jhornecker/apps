@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cadre · Carte TIME du parc</title>
+<link rel="stylesheet" href="qe.css">
+<style>
+svg.carte-time{width:100%;height:auto;display:block}
+.q{stroke:none}.q-mig{fill:#fcf3e3}.q-inv{fill:#e7f5ee}.q-eli{fill:#fbe9e9}.q-tol{fill:#f0f2f6}
+.qt{font-weight:700;font-size:15px;fill:#1d2433}.qs{font-size:12px;fill:#5b6475}
+.axe{font-size:12px;fill:#5b6475}.grad{stroke:#dfe3eb;stroke-width:1}.seuil{stroke:#fff;stroke-width:6}
+.bulle-app{stroke:#fff;stroke-width:2;fill-opacity:.85}.bulle-app.inconnu{fill:#fff!important;stroke-dasharray:4 3;stroke-width:2;fill-opacity:1}
+.lib{font-size:12.5px;fill:#1d2433;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round;font-weight:500}
+.lib-id{font-size:10.5px;fill:#5b6475;font-family:ui-monospace,Consolas,monospace;paint-order:stroke;stroke:#fff;stroke-width:4px}
+.anneau{fill:none;stroke:#c93c3c;stroke-width:2;stroke-dasharray:5 3}
+.ecart-lib{font-size:11px;font-weight:700;fill:#9e2a2a;paint-order:stroke;stroke:#fff;stroke-width:4px}
+.liste{list-style:none;margin:0;padding:0}.liste li{padding:.6rem 1.1rem;border-top:1px solid var(--bordure);display:flex;flex-direction:column;gap:.25rem}.liste li:first-child{border-top:0}
+.liste .tete{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;font-weight:600}
+.manque{font-size:.82rem;color:#8f2525}
+.pt{display:inline-block;width:.75rem;height:.75rem;border-radius:50%;vertical-align:-1px;margin-right:.3rem}
+.taille{display:flex;align-items:flex-end;gap:.8rem}.taille span{display:flex;flex-direction:column;align-items:center;gap:.2rem;font-size:.75rem;color:var(--texte2)}
+.taille i{display:block;border-radius:50%;background:#c5ccd9}
+</style></head>
+<body><div class="app">
+<nav class="menu">
+ <div class="marque"><b>Cad<span>re</span></b><small>Animation d'architecture</small></div>
+ <a href="#">Flash</a><a href="#">Revues d'archi <em>J-5</em></a><a href="#">Initiatives <em>12</em></a><a href="#">Matrice des gaps</a>
+ <a href="#">Décisions / ADR <em>4</em></a><a href="#">Non-conformités <em>5</em></a><a href="#">Règles <em>10</em></a><a href="#">Enjeux</a><a href="#">Capacités métier</a>
+ <a href="#" class="actif">Applications <em>10</em></a>
+ <hr><div class="groupe">Configuration</div><a href="#">Import et revue</a><a href="#">Paramétrage</a>
+ <div class="pied">LLM : tenant client<br>Index : 214 objets · à jour</div>
+</nav>
+<div class="main">
+<header class="barre"><h1>Applications</h1><span class="sous">10 applications · 8 classées · 2 non classables · 3 écarts TIME</span><span class="recherche">Filtrer par domaine, TIME, fin de support…</span><span class="avatar">AD</span></header>
+<div class="page">
+
+<div class="outils">
+ <div class="seg"><button class="on">Carte TIME</button><button>Liste</button></div>
+ <span class="sel">Domaine : tous</span><span class="sel">Criticité : toutes</span>
+ <span class="espace"></span>
+ <span class="m petit">Couleur</span>
+ <div class="seg" id="mode"><button class="on" data-mode="crit">Criticité</button><button data-mode="fin">Fin de support</button></div>
+ <button class="btn">Exporter en pptx</button>
+</div>
+
+<div class="grille2">
+ <section class="carte"><header>Classement TIME <small>santé technique (abscisse) × adéquation fonctionnelle (ordonnée) · notes retenues</small></header>
+  <div class="corps">
+   <svg class="carte-time" id="carte" viewBox="0 0 780 560" role="img" aria-label="Carte TIME des applications"></svg>
+   <div class="legende" style="margin-top:.6rem">
+    <span id="leg"></span>
+    <span class="taille"><span><i style="width:12px;height:12px"></i>60 k€</span><span><i style="width:22px;height:22px"></i>200 k€</span><span><i style="width:32px;height:32px"></i>420 k€</span></span>
+    <span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="#fff" stroke="#5b6475" stroke-width="2" stroke-dasharray="4 3"/></svg> coût inconnu</span>
+    <span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="none" stroke="#c93c3c" stroke-width="2" stroke-dasharray="5 3"/></svg> TIME décidé ≠ proposé</span>
+   </div>
+  </div>
+ </section>
+
+ <div class="col">
+  <section class="carte"><header>Non classables <span class="pill ko">2</span></header>
+   <ul class="liste">
+    <li><div class="tete"><span class="id">APP-009</span>Application mobile terrain</div><span class="manque">Manque : dette technique</span><div class="outils"><span class="pill invest">Décidé : Invest</span><span class="espace"></span><button class="btn petit">Qualifier</button></div></li>
+    <li><div class="tete"><span class="id">APP-010</span>GED documentaire</div><span class="manque">Manque : adéquation fonctionnelle</span><span class="petit m">Une proposition de l'assistant attend validation.</span><div class="outils"><span class="pill eliminate">Décidé : Eliminate</span><span class="espace"></span><button class="btn petit">Qualifier</button></div></li>
+   </ul>
+  </section>
+  <section class="carte"><header>Écarts proposé / décidé <span class="pill ko">3</span></header>
+   <ul class="liste">
+    <li><div class="tete"><span class="id">APP-001</span>ERP gestion commerciale</div><div class="outils"><span class="pill eliminate">Proposé : Eliminate</span><span class="pill migrate">Décidé : Migrate</span></div></li>
+    <li><div class="tete"><span class="id">APP-002</span>Portail distributeurs</div><div class="outils"><span class="pill invest">Proposé : Invest</span><span class="pill tolerate">Décidé : Tolerate</span></div></li>
+    <li><div class="tete"><span class="id">APP-008</span>Annuaire et SSO</div><div class="outils"><span class="pill invest">Proposé : Invest</span><span class="pill tolerate">Décidé : Tolerate</span></div></li>
+    <li><div class="outils"><span class="petit m">Un classement ne change que par une décision.</span><span class="espace"></span><button class="btn petit p">Inscrire en revue</button></div></li>
+   </ul>
+  </section>
+  <div class="avalider"><b>À valider</b><ul>
+   <li>Position = notes <b>retenues</b> ; le TIME décidé ne déplace pas la bulle, il l'entoure.</li>
+   <li>Seuil de bonne note : 3 (d'où des quadrants inégaux).</li>
+   <li>Coût = coût d'exploitation annuel ; inconnu pour la plupart des applications tant que le TCO n'est pas importé.</li>
+  </ul></div>
+ </div>
+</div>
+
+</div></div></div>
+<script>
+// Données fictives (seeds Distrinova). a = adéquation retenue, s = santé retenue, c = coût annuel en k€ (null = inconnu).
+const apps = [
+ {id:'APP-001',nom:'ERP gestion commerciale',a:2,s:1,crit:'haute',c:420,fin:2028,p:'Eliminate',d:'Migrate',lab:'b'},
+ {id:'APP-002',nom:'Portail distributeurs',a:4,s:3,crit:'haute',c:180,fin:2027,p:'Invest',d:'Tolerate'},
+ {id:'APP-003',nom:'CRM ventes',a:4,s:5,crit:'moyenne',c:95,fin:null,p:'Invest',d:'Invest',lab:'g'},
+ {id:'APP-004',nom:"Plateforme d'échanges",a:5,s:3,crit:'haute',c:null,fin:null,p:'Invest',d:'Invest',lab:'b'},
+ {id:'APP-005',nom:'Entrepôt de données',a:2,s:4,crit:'moyenne',c:130,fin:2030,p:'Tolerate',d:'Tolerate'},
+ {id:'APP-006',nom:'Facturation clients',a:2,s:2,crit:'haute',c:210,fin:2027,p:'Eliminate',d:'Eliminate'},
+ {id:'APP-007',nom:'Gestion des contrats',a:4,s:2,crit:'moyenne',c:60,fin:2027,p:'Migrate',d:'Migrate',lab:'g'},
+ {id:'APP-008',nom:'Annuaire et SSO',a:5,s:5,crit:'haute',c:70,fin:null,p:'Invest',d:'Tolerate',lab:'g'},
+]
+const X0=70,X1=760,Y0=20,Y1=500, x=s=>X0+(s-0.5)/5*(X1-X0), y=a=>Y0+(5.9-a)/5.7*(Y1-Y0)
+const COUL={crit:{haute:['#c93c3c','Haute'],moyenne:['#e08a00','Moyenne'],basse:['#5d6678','Basse']},
+ fin:[[v=>v!==null&&v<=2027,'#c93c3c','Fin de support ≤ 2027'],[v=>v!==null&&v<=2029,'#e08a00','2028 à 2029'],[v=>v!==null,'#1f9d55','2030 et après'],[v=>v===null,'#7d8798','Sans objet (SaaS, spécifique sans socle connu)']]}
+const svg=document.getElementById('carte'), NS='http://www.w3.org/2000/svg'
+const el=(n,at,txt)=>{const e=document.createElementNS(NS,n);for(const k in at)e.setAttribute(k,at[k]);if(txt)e.textContent=txt;svg.appendChild(e);return e}
+function dessiner(mode){
+ svg.innerHTML=''
+ const xs=x(2.5), ys=y(2.5)
+ el('rect',{x:X0,y:Y0,width:xs-X0,height:ys-Y0,class:'q q-mig',rx:8});el('rect',{x:xs,y:Y0,width:X1-xs,height:ys-Y0,class:'q q-inv',rx:8})
+ el('rect',{x:X0,y:ys,width:xs-X0,height:Y1-ys,class:'q q-eli',rx:8});el('rect',{x:xs,y:ys,width:X1-xs,height:Y1-ys,class:'q q-tol',rx:8})
+ el('line',{x1:xs,y1:Y0,x2:xs,y2:Y1,class:'seuil'});el('line',{x1:X0,y1:ys,x2:X1,y2:ys,class:'seuil'})
+ el('text',{x:X0+14,y:Y0+24,class:'qt'},'Migrate');el('text',{x:X0+14,y:Y0+41,class:'qs'},'bonne adéquation, technique faible')
+ el('text',{x:xs+14,y:Y0+24,class:'qt'},'Invest');el('text',{x:xs+14,y:Y0+41,class:'qs'},'bonne adéquation, technique saine')
+ el('text',{x:X0+14,y:Y1-26,class:'qt'},'Eliminate');el('text',{x:X0+14,y:Y1-10,class:'qs'},'faible adéquation, technique faible')
+ el('text',{x:xs+14,y:Y1-26,class:'qt'},'Tolerate');el('text',{x:xs+14,y:Y1-10,class:'qs'},'faible adéquation, technique saine')
+ for(let n=1;n<=5;n++){el('text',{x:x(n),y:Y1+18,class:'axe','text-anchor':'middle'},String(n));el('text',{x:X0-12,y:y(n)+4,class:'axe','text-anchor':'end'},String(n))}
+ el('text',{x:(X0+X1)/2,y:Y1+42,class:'axe','text-anchor':'middle'},'Santé technique →')
+ el('text',{x:18,y:(Y0+Y1)/2,class:'axe','text-anchor':'middle',transform:`rotate(-90 18 ${(Y0+Y1)/2})`},'Adéquation fonctionnelle →')
+ for(const p of apps){
+  const cx=x(p.s), cy=y(p.a), r=p.c?Math.max(9,Math.sqrt(p.c)*1.55):10
+  const col= mode==='crit'?COUL.crit[p.crit][0]:COUL.fin.find(f=>f[0](p.fin))[1]
+  const c=el('circle',{cx,cy,r,class:'bulle-app'+(p.c?'':' inconnu'),fill:col,style:p.c?'':'stroke:'+col})
+  const t=document.createElementNS(NS,'title');t.textContent=`${p.id} · ${p.nom} · adéquation ${p.a}, santé ${p.s} · coût ${p.c?p.c+' k€/an':'inconnu'} · proposé ${p.p}, décidé ${p.d}`;c.appendChild(t)
+  if(p.p!==p.d){el('circle',{cx,cy,r:r+6,class:'anneau'});el('text',{x:cx,y:cy-r-12,class:'ecart-lib','text-anchor':'middle'},'décidé : '+p.d)}
+  if(p.lab==='b'){const ly=cy+r+(p.p!==p.d?24:16);el('text',{x:cx,y:ly,class:'lib','text-anchor':'middle'},p.nom);el('text',{x:cx,y:ly+14,class:'lib-id','text-anchor':'middle'},p.id)}
+  else{const g=p.lab==='g', lx=g?cx-r-(p.p!==p.d?14:8):cx+r+(p.p!==p.d?14:8), an=g?'end':'start'
+   el('text',{x:lx,y:cy+1,class:'lib','text-anchor':an},p.nom);el('text',{x:lx,y:cy+15,class:'lib-id','text-anchor':an},p.id)}
+ }
+ const leg=document.getElementById('leg')
+ leg.innerHTML= mode==='crit' ? Object.values(COUL.crit).map(([c,l])=>`<span style="margin-right:.8rem"><i class="pt" style="background:${c}"></i>${l}</span>`).join('')
+  : COUL.fin.map(([,c,l])=>`<span style="margin-right:.8rem"><i class="pt" style="background:${c}"></i>${l}</span>`).join('')
+}
+dessiner('crit')
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#mode button').forEach(o=>o.classList.toggle('on',o===b));dessiner(b.dataset.mode)})
+</script>
+</body></html>

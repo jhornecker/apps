@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cadre · Évaluation APP-002 · Règles</title>
+<link rel="stylesheet" href="qe.css">
+<style>
+.verif{font-size:.72rem;color:var(--texte2);border:1px solid var(--bordure);border-radius:5px;padding:.02rem .35rem;white-space:nowrap}
+.verif.nouveau{border-color:#c9bdf0;color:#5a37a8}
+.statut{white-space:nowrap}
+.question{margin-top:.4rem;background:#fff8ea;border:1px solid #f0d9a8;border-radius:8px;padding:.45rem .65rem;font-size:.84rem}
+.question b{color:#8a5600;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;display:block}
+.nc-prop{margin-top:.4rem;background:#fdf3f3;border:1px solid #f0c4c4;border-radius:8px;padding:.45rem .65rem;font-size:.84rem}
+.nc-prop b.t{color:#9e2a2a;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;display:block}
+td.regle{min-width:17rem}td.regle .titre{font-weight:600}td.regle .crit{color:var(--texte2);font-size:.82rem}
+.pile{display:flex;flex-direction:column;gap:.3rem;align-items:flex-start;margin-top:.5rem}
+td.statut{min-width:10rem}td.preuve-c{max-width:11rem}
+.nonapp{list-style:none;margin:0;padding:0}.nonapp li{padding:.55rem 1.1rem;border-top:1px solid var(--bordure);font-size:.86rem}.nonapp li:first-child{border-top:0}
+.nonapp .pq{color:var(--texte2);font-size:.8rem;display:block}
+tr.cache{display:none}
+</style></head>
+<body><div class="app">
+<nav class="menu">
+ <div class="marque"><b>Cad<span>re</span></b><small>Animation d'architecture</small></div>
+ <a href="#">Flash</a><a href="#">Revues d'archi <em>J-5</em></a><a href="#">Initiatives <em>12</em></a><a href="#">Matrice des gaps</a>
+ <a href="#">Décisions / ADR <em>4</em></a><a href="#">Non-conformités <em>5</em></a><a href="#">Règles <em>10</em></a><a href="#">Enjeux</a><a href="#">Capacités métier</a>
+ <a href="#" class="actif">Applications <em>10</em></a>
+ <hr><div class="groupe">Configuration</div><a href="#">Import et revue</a><a href="#">Paramétrage</a>
+ <div class="pied">LLM : tenant client<br>Index : 214 objets · à jour</div>
+</nav>
+<div class="main">
+<header class="barre"><span class="fil">Applications / APP-002 · Portail distributeurs /</span><h1>Évaluation d'architecture du 06/12/2026</h1><span class="recherche">Rechercher…</span><span class="avatar">AD</span></header>
+<div class="page">
+
+<div class="outils">
+ <div class="etapes"><span class="fait"><i>✓</i>Sources et graphe</span><span class="fl">→</span><span class="on"><i>2</i>Évaluation</span><span class="fl">→</span><span><i>3</i>Créations validées</span></div>
+ <span class="espace"></span><span class="pill att">Brouillon</span><span class="pill ok">Graphe validé le 06/12/2026 · a.durand</span>
+</div>
+
+<div class="kpis" id="kpis">
+ <span class="kpi on" data-f="tous"><b>16</b>règles applicables</span>
+ <span class="kpi ok" data-f="conforme"><b>8</b>conformes</span>
+ <span class="kpi ko" data-f="nc"><b>3</b>NC proposées</span>
+ <span class="kpi att" data-f="ind"><b>5</b>indéterminées</span>
+ <span class="kpi" data-f="na" style="cursor:default"><b>4</b>non applicables</span>
+</div>
+
+<div class="grille2">
+<section class="carte"><header>Règles applicables <small>groupées par famille · référentiel du 06/12/2026</small><span class="espace"></span>
+ <div class="seg" id="filtre"><button class="on" data-f="tous">Toutes</button><button data-f="nc">NC proposées</button><button data-f="ind">Indéterminées</button><button data-f="conforme">Conformes</button></div>
+ <span class="sel">Famille : toutes</span><span class="sel">Vérification : toutes</span></header>
+<div class="defile"><table class="t" id="regles">
+<thead><tr><th>Règle</th><th>Vérification</th><th>Statut proposé</th><th>Preuve</th></tr></thead>
+<tbody>
+<tr class="groupe"><td colspan="4">Intégration · 2</td></tr>
+<tr data-s="nc"><td class="regle"><span class="id">REG-INT-01</span> <span class="titre">Pas d'intégration point à point</span><div class="crit">Tout échange passe par la plateforme d'échanges.</div>
+ <div class="nc-prop"><b class="t">NC proposée · gravité moyenne</b>L'API commandes lit les tarifs directement dans l'ERP (<span class="id">APP-001</span>), sans passer par la plateforme.</div></td>
+ <td><span class="verif">flux</span></td><td class="statut"><span class="pill ko">NC proposée</span><div class="pile"><button class="btn petit p">Créer la NC</button><button class="btn petit lien">Rejeter</button></div></td>
+ <td><span class="preuve" tabindex="0">Échange du graphe<span class="bulle"><b>API commandes → ERP · API synchrone · « Lire les tarifs »</b><br>Diapositive 3 ; transcription 00:16:20 · k.leroy<q>Les prix, on les lit encore en direct dans l'ERP.</q></span></span></td></tr>
+<tr data-s="conforme"><td class="regle"><span class="id">REG-INT-02</span> <span class="titre">Toute API est décrite en OpenAPI</span><div class="crit">Une spécification OpenAPI versionnée accompagne chaque API.</div></td>
+ <td><span class="verif">code</span></td><td class="statut"><span class="pill ok">Conforme</span><div class="pile"><button class="btn petit lien">Contester</button></div></td>
+ <td><span class="preuve" tabindex="0">Diapo 4<span class="bulle">Diapositive 4 : « Contrat : openapi-commandes-v2.yaml (dépôt du portail) ».</span></span></td></tr>
+
+<tr class="groupe"><td colspan="4">API · 4</td></tr>
+<tr data-s="ind"><td class="regle"><span class="id">REG-API-01</span> <span class="titre">Contrat écrit avant le code</span><div class="crit">Le contrat OpenAPI est rédigé et revu avant tout développement.</div>
+ <div class="question"><b>Question proposée pour la prochaine revue</b>« Le contrat OpenAPI de l'API commandes est-il écrit et revu avant le développement ? Qui le valide ? »</div></td>
+ <td><span class="verif nouveau">contrat</span></td><td class="statut"><span class="pill att">Indéterminée</span><div class="pile"><button class="btn petit p">Inscrire en revue</button><button class="btn petit lien">Modifier la question</button></div></td>
+ <td class="m petit">Aucune source ne le dit.</td></tr>
+<tr data-s="conforme"><td class="regle"><span class="id">REG-API-02</span> <span class="titre">Version majeure dans le chemin</span><div class="crit">Toute API expose sa version majeure (<code>/v2/</code>).</div></td>
+ <td><span class="verif nouveau">contrat</span></td><td class="statut"><span class="pill ok">Conforme</span><div class="pile"><button class="btn petit lien">Contester</button></div></td>
+ <td><span class="preuve" tabindex="0">Graphe<span class="bulle">Échange « REST /v2/commandes » (diapositive 3).</span></span></td></tr>
+<tr data-s="ind"><td class="regle"><span class="id">REG-API-03</span> <span class="titre">Erreurs au format normalisé</span><div class="crit">Les erreurs suivent un format commun (problem details).</div>
+ <div class="question"><b>Question proposée pour la prochaine revue</b>« Quel format d'erreur l'API commandes renvoie-t-elle ? Pouvez-vous montrer un exemple ? »</div></td>
+ <td><span class="verif nouveau">contrat</span></td><td class="statut"><span class="pill att">Indéterminée</span><div class="pile"><button class="btn petit p">Inscrire en revue</button><button class="btn petit lien">Modifier la question</button></div></td><td class="m petit">Vérifiable par le contrat, pas encore importé.</td></tr>
+<tr data-s="conforme"><td class="regle"><span class="id">REG-API-04</span> <span class="titre">Collections paginées</span><div class="crit">Toute ressource de type liste est paginée.</div></td>
+ <td><span class="verif nouveau">contrat</span></td><td class="statut"><span class="pill ok">Conforme</span><div class="pile"><button class="btn petit lien">Contester</button></div></td>
+ <td><span class="preuve" tabindex="0">Transcription<span class="bulle"><b>03/12/2026</b> <small>00:18:05 · k.leroy</small><q>L'historique des commandes est paginé par 50.</q></span></span></td></tr>
+
+<tr class="groupe"><td colspan="4">Événements · 4 <span class="pill vio" style="text-transform:none;letter-spacing:0">applicable : un échange « événement » est présent</span></td></tr>
+<tr data-s="conforme"><td class="regle"><span class="id">REG-EVT-01</span> <span class="titre">Un événement est nommé au passé</span><div class="crit">Le nom dit ce qui s'est produit, pas ce qu'il faut faire.</div></td>
+ <td><span class="verif nouveau">diagramme</span></td><td class="statut"><span class="pill ok">Conforme</span><div class="pile"><button class="btn petit lien">Contester</button></div></td>
+ <td><span class="preuve" tabindex="0">Graphe<span class="bulle">Événement « CommandeValidée » (diapositive 4).</span></span></td></tr>
+<tr data-s="nc"><td class="regle"><span class="id">REG-EVT-02</span> <span class="titre">Pas de request / reply sur un bus d'événements</span><div class="crit">Un échange qui attend une réponse passe par une API, pas par le bus.</div>
+ <div class="nc-prop"><b class="t">NC proposée · gravité moyenne</b>L'API commandes publie <code>DemandeStock</code> et attend <code>StockRéservé</code> sur la plateforme d'échanges avant de confirmer.</div></td>
+ <td><span class="verif">flux</span></td><td class="statut"><span class="pill ko">NC proposée</span><div class="pile"><button class="btn petit p">Créer la NC</button><button class="btn petit lien">Rejeter</button></div></td>
+ <td><span class="preuve" tabindex="0">Transcription<span class="bulle"><b>03/12/2026</b> <small>00:26:50 · k.leroy</small><q>On publie DemandeStock sur le bus et on attend la réponse StockRéservé avant de confirmer.</q></span></span></td></tr>
+<tr data-s="conforme"><td class="regle"><span class="id">REG-EVT-03</span> <span class="titre">Un seul producteur par événement</span><div class="crit">Un type d'événement n'est publié que par un système.</div></td>
+ <td><span class="verif nouveau">diagramme</span></td><td class="statut"><span class="pill ok">Conforme</span><div class="pile"><button class="btn petit lien">Contester</button></div></td>
+ <td><span class="preuve" tabindex="0">Graphe<span class="bulle">« CommandeValidée » n'a qu'un producteur : API commandes.</span></span></td></tr>
+<tr data-s="ind"><td class="regle"><span class="id">REG-EVT-04</span> <span class="titre">Schéma d'événement versionné au registre</span><div class="crit">Tout schéma est enregistré et versionné dans le registre de schémas.</div>
+ <div class="question"><b>Question proposée pour la prochaine revue</b>« Le schéma de CommandeValidée est-il enregistré au registre ? Quelle version ? »</div></td>
+ <td><span class="verif nouveau">contrat</span></td><td class="statut"><span class="pill att">Indéterminée</span><div class="pile"><button class="btn petit p">Inscrire en revue</button><button class="btn petit lien">Modifier la question</button></div></td><td class="m petit">Aucune source ne le dit.</td></tr>
+
+<tr class="groupe"><td colspan="4">Données · 2</td></tr>
+<tr data-s="nc"><td class="regle"><span class="id">REG-DON-01</span> <span class="titre">Un référentiel maître par donnée</span><div class="crit">Chaque donnée a un seul système maître identifié.</div>
+ <div class="nc-prop"><b class="t">NC proposée · gravité mineure</b>Les contacts distributeurs sont créés dans le portail et dans le CRM (<span class="id">APP-003</span>) ; l'export nocturne écrase les saisies du CRM.</div></td>
+ <td><span class="verif">entretien</span></td><td class="statut"><span class="pill ko">NC proposée</span><div class="pile"><button class="btn petit p">Créer la NC</button><button class="btn petit lien">Rejeter</button></div></td>
+ <td><span class="preuve" tabindex="0">Transcription<span class="bulle"><b>03/12/2026</b> <small>00:31:05 · m.martin</small><q>Les commerciaux créent aussi les contacts dans le CRM, et l'export de la nuit repasse par-dessus.</q></span></span></td></tr>
+<tr data-s="conforme"><td class="regle"><span class="id">REG-DON-02</span> <span class="titre">Données personnelles hébergées dans l'UE</span><div class="crit">Hébergement et sous-traitants situés dans l'Union européenne.</div></td>
+ <td><span class="verif">entretien</span></td><td class="statut"><span class="pill ok">Conforme</span><div class="pile"><button class="btn petit lien">Contester</button></div></td>
+ <td><span class="preuve" tabindex="0">Fiche<span class="bulle">Fiche APP-002 : hébergement cloud, région Europe de l'Ouest (importé).</span></span></td></tr>
+
+<tr class="groupe"><td colspan="4">Sécurité · 2</td></tr>
+<tr data-s="conforme"><td class="regle"><span class="id">REG-SEC-01</span> <span class="titre">Chiffrement des données en transit</span><div class="crit">TLS 1.2 minimum sur tous les flux.</div></td>
+ <td><span class="verif">flux</span></td><td class="statut"><span class="pill ok">Conforme</span><div class="pile"><button class="btn petit lien">Contester</button></div></td>
+ <td><span class="preuve" tabindex="0">Diapo 3<span class="bulle">Mention « TLS 1.3 partout » sur la diapositive 3 ; tous les échanges du graphe sont HTTPS ou bus chiffré.</span></span></td></tr>
+<tr data-s="conforme"><td class="regle"><span class="id">REG-SEC-02</span> <span class="titre">Journalisation centralisée des accès</span><div class="crit">Les accès sont journalisés dans le collecteur central.</div></td>
+ <td><span class="verif">code</span></td><td class="statut"><span class="pill ok">Conforme</span><div class="pile"><button class="btn petit lien">Contester</button></div></td>
+ <td><span class="preuve" tabindex="0">Transcription<span class="bulle"><b>03/12/2026</b> <small>00:44:30 · c.bernard</small><q>Tous les accès partent dans le collecteur central, c'est branché depuis l'an dernier.</q></span></span></td></tr>
+
+<tr class="groupe"><td colspan="4">Code et build · 2</td></tr>
+<tr data-s="ind"><td class="regle"><span class="id">REG-COD-01</span> <span class="titre">Revue de code et tests automatisés</span><div class="crit">Aucune livraison sans revue de code ni tests automatisés.</div>
+ <div class="question"><b>Question proposée pour la prochaine revue</b>« Le module de tarification a-t-il des tests automatisés aujourd'hui ? Lesquels manquent ? »</div></td>
+ <td><span class="verif">code</span></td><td class="statut"><span class="pill att">Indéterminée</span><div class="pile"><button class="btn petit p">Inscrire en revue</button><button class="btn petit lien">Modifier la question</button></div></td><td class="m petit">Vérifiable par les rapports de la chaîne agentique (à venir).</td></tr>
+<tr data-s="ind"><td class="regle"><span class="id">REG-BLD-01</span> <span class="titre">Chaîne CI/CD standard</span><div class="crit">Les builds passent par la chaîne d'intégration continue commune.</div>
+ <div class="question"><b>Question proposée pour la prochaine revue</b>« Le portail est-il construit et déployé par la chaîne commune ? »</div></td>
+ <td><span class="verif">code</span></td><td class="statut"><span class="pill att">Indéterminée</span><div class="pile"><button class="btn petit p">Inscrire en revue</button><button class="btn petit lien">Modifier la question</button></div></td><td class="m petit">Vérifiable par les rapports de la chaîne agentique (à venir).</td></tr>
+</tbody></table></div>
+</section>
+
+<div class="col">
+ <section class="carte"><header>À créer après validation</header><div class="corps petit">
+  <p style="margin:0 0 .5rem">Rien n'est créé sans votre geste. Chaque NC créée <b>viole</b> sa règle et <b>concerne</b> APP-002 ; elle entre « ouverte » et compte alors dans l'alignement à la cible.</p>
+  <div class="outils"><button class="btn p">Créer les 3 NC</button><button class="btn">Inscrire les 5 questions</button></div>
+  <p class="m" style="margin:.6rem 0 0">Prochaine revue : <b>Design authority du 17/12/2026</b>. Sa transcription complétera le graphe et relancera les règles indéterminées.</p>
+ </div></section>
+ <section class="carte"><header>Non applicables <span class="pill">4</span></header>
+  <ul class="nonapp">
+   <li><span class="id">REG-SAAS-01</span> SSO obligatoire pour tout SaaS<span class="pq">Famille SaaS : APP-002 est un développement.</span></li>
+   <li><span class="id">REG-SAAS-02</span> Clause de réversibilité<span class="pq">Famille SaaS : APP-002 est un développement.</span></li>
+   <li><span class="id">REG-API-05</span> Exposition externe par la passerelle partenaires<span class="pq">Aucune API exposée hors SI dans le graphe.</span></li>
+   <li><span class="id">REG-EVT-05</span> Consommateur idempotent<span class="pq">APP-002 ne consomme aucun événement dans le graphe.</span></li>
+  </ul>
+  <div class="corps" style="border-top:1px solid var(--bordure)"><button class="btn petit">Rendre applicable…</button></div>
+ </section>
+ <div class="avalider"><b>À valider</b><ul>
+  <li>Périmètre de règles : ici les 10 règles actives + les familles API et Événements importées. Démarrer avec SOC et API seulement, ou tout d'emblée ?</li>
+  <li>« Contester » une règle conforme la repasse en indéterminée avec une question.</li>
+  <li>Gravité proposée par l'assistant, modifiable à la création de la NC.</li>
+ </ul></div>
+</div>
+</div>
+
+</div></div></div>
+<script>
+function filtrer(f){
+ document.querySelectorAll('#filtre button').forEach(b=>b.classList.toggle('on',b.dataset.f===f))
+ document.querySelectorAll('#kpis .kpi').forEach(k=>k.classList.toggle('on',k.dataset.f===f))
+ document.querySelectorAll('#regles tbody tr[data-s]').forEach(r=>r.classList.toggle('cache',f!=='tous'&&r.dataset.s!==f))
+ document.querySelectorAll('#regles tbody tr.groupe').forEach(g=>{let n=g.nextElementSibling,vis=false;while(n&&!n.classList.contains('groupe')){if(!n.classList.contains('cache'))vis=true;n=n.nextElementSibling}g.classList.toggle('cache',!vis)})
+}
+document.querySelectorAll('#filtre button,#kpis .kpi[data-f]:not([data-f=na])').forEach(b=>b.onclick=()=>filtrer(b.dataset.f))
+</script>
+</body></html>
