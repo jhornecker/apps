@@ -180,7 +180,7 @@ Retours déjà clos ou hors de ces features : RV2 (clos), RV9, RV12 à RV17 (pag
 
 | Lot | Features | LLD | Pourquoi ensemble |
 | --- | --- | --- | --- |
-| L7 | F11, F12 | **oui** : `docs/lld/UX-E04-F11.md`, `UX-E04-F12.md` (schéma de l'exercice et de l'initiative, ID de campagne, commandes) | Le contrat commun : l'objet campagne et le rattachement des initiatives ; en séquence, rien ne se parallélise |
+| L7 | F11, F12, + retrait de la restauration (RV33) | **oui** : `docs/lld/UX-E04-F11.md`, `UX-E04-F12.md` (schéma de l'exercice et de l'initiative, ID de campagne, commandes) | Le contrat commun : l'objet campagne et le rattachement des initiatives ; en séquence, rien ne se parallélise |
 | L8 | F13, F14 | **oui** : `docs/lld/UX-E04-F13.md`, `UX-E04-F14.md` (fonctions pures, schémas de sortie, phasage qui fige le passé) | Tous les calculs de période ; le RAF modifie le phasage que F13 consomme |
 | L9 | F15, F16 | **oui pour F15** (`docs/lld/UX-E04-F15.md` : natures de cliché, bilan, décision, commande composite, F10 modifiée) ; F16 : non, maquette figée | Fin du domaine (clôture, d'abord), puis le premier écran, qui affiche états, bases et atterrissage |
 | L10 | F17, F20 | **LLD court** `docs/lld/UX-E04-F17.md` (requête de grille par campagne) ; écrans : maquette figée | L'étape Arbitrer et la fiche latérale qu'elle ouvre ; pose les composants communs (étapes, sélecteur, bandeau) |
