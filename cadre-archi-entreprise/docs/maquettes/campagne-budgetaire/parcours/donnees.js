@@ -1,7 +1,7 @@
 /* Maquette cliquable : données fictives et calculs partagés par les pages (montants en K€).
    Ce que l'on change dans une page (retenir, projeter, build, mode édition, clôture) est gardé dans le navigateur
    pour être vu dans les autres pages ; « Réinitialiser » remet la maquette à zéro. */
-const CLE = 'cadre-maquette-parcours-campagne-v4'
+const CLE = 'cadre-maquette-parcours-campagne-v5'
 
 const EXERCICE = { nom: 'Budget 2027', enveloppe: 24000, structure: 5000, run: 7500, reliquats: 1500 }
 /* Chaque portefeuille a sa cadence : trimestrielle ou semestrielle. */
@@ -45,7 +45,7 @@ function etatDepart() {
     retenues: ['INI-001', 'INI-009', 'INI-006', 'INI-012', 'INI-015', 'INI-018'],
     /* 1b : campagne dans laquelle chaque initiative a été retenue */
     dans: { 'INI-001': 'T1', 'INI-006': 'T1', 'INI-012': 'T1', 'INI-015': 'T1', 'INI-018': 'T1', 'INI-009': 'S1' },
-    bilans: {},
+    bilans: {}, raf: {},
     projetees: ['INI-020', 'INI-022', 'INI-024'],
     builds: {}, prios: {}, demarrages: {}, cloturees: [], ouvertes: ['A', 'T1', 'S1'],
   }
@@ -69,15 +69,30 @@ const campagne = (id) => CAMPAGNES.find((c) => c.id === id)
 function initiative(id) {
   const i = INITIATIVES.find((x) => x.id === id)
   const dem = (etat.demarrages || {})[id]
-  return { ...i, demarrage: dem === undefined ? i.demarrage : dem, build: etat.builds[id] ?? i.build, prio: etat.prios[id] ?? i.prio, retenue: etat.retenues.includes(id), dans: etat.retenues.includes(id) ? (etat.dans[id] ?? null) : null, projetee: !etat.retenues.includes(id) && etat.projetees.includes(id) }
+  const x = { ...i, demarrage: dem === undefined ? i.demarrage : dem, build: etat.builds[id] ?? i.build, prio: etat.prios[id] ?? i.prio, retenue: etat.retenues.includes(id), dans: etat.retenues.includes(id) ? (etat.dans[id] ?? null) : null, projetee: !etat.retenues.includes(id) && etat.projetees.includes(id) }
+  /* RV29 : reste à faire revu en fin de campagne. On garde le passé (plan des trimestres écoulés), on répartit le RAF
+     à parts égales sur la nouvelle durée restante ; ce qui dépasse 2027 part en report. Nouveau coût total = passé + RAF :
+     si le RAF dépasse le budget restant, le coût total augmente, tracé comme un ajustement (L6). */
+  const r = (etat.raf || {})[id]
+  if (!r || !x.demarrage) return x
+  const plan = [1, 2, 3, 4].map((t) => planT(x, t)), passe = plan.slice(0, r.k).reduce((s, v) => s + v, 0)
+  const dans2027 = Math.min(r.duree, 4 - r.k)
+  return { ...x, raf: { ...r, passe, plan, coutAvant: x.cout, report: r.raf - r.raf * dans2027 / r.duree }, build: passe + r.raf * dans2027 / r.duree, cout: passe + r.raf, coutAvant: x.cout }
 }
 const toutes = () => INITIATIVES.filter((i) => !i.sansBudget).map((i) => initiative(i.id))
 const sansBudget = (ptfs) => INITIATIVES.filter((i) => i.sansBudget && (!ptfs || ptfs.includes(i.ptf)))
 /* 1a : le build 2027 se répartit à parts égales sur les trimestres de 2027 où l'initiative court. */
-function consoTrimestre(i, t) {
+/* Plan d'origine : le build 2027 réparti à parts égales sur les trimestres de 2027 où l'initiative court. */
+function planT(i, t) {
   if (!i.demarrage) return 0
   const fin = Math.min(4, i.demarrage + i.duree - 1)
   return t >= i.demarrage && t <= fin ? i.build / (fin - i.demarrage + 1) : 0
+}
+/* 1a + RV29 : consommation d'un trimestre ; après un RAF revu, le RAF se répartit sur la nouvelle durée restante. */
+function consoTrimestre(i, t) {
+  if (!i.raf) return planT(i, t)
+  if (t <= i.raf.k) return i.raf.plan[t - 1]
+  return t <= i.raf.k + i.raf.duree ? i.raf.raf / i.raf.duree : 0
 }
 const trimestresDe = (c) => [1, 2, 3, 4].filter((t) => (t - 1) * 3 >= c.debut && (t - 1) * 3 < c.debut + c.mois)
 const buildPeriode = (i, c) => trimestresDe(c).reduce((s, t) => s + consoTrimestre(i, t), 0)
@@ -95,7 +110,14 @@ const etatCampagne = (c) => (etat.cloturees.includes(c.id) ? 'cloturee' : etat.o
 const LIBELLE_ETAT = { cloturee: 'clôturée', en_cours: 'en cours', prevue: 'prévue' }
 const periode = (c) => `${MOIS[c.debut]} → ${MOIS[c.debut + c.mois - 1]}`
 const portee = (c) => (c.nature === 'annuelle' ? 'tous les portefeuilles' : c.ptfs.map(nomPtf).join(', '))
-const baseCampagne = (c) => (c.nature === 'annuelle' ? disponible() : c.ptfs.reduce((s, p) => s + ptf(p).enveloppe, 0) * c.mois / 12)
+/* RV29 : la base d'une campagne de période = (enveloppe − passé des campagnes précédentes) au prorata des mois qui restent.
+   Le passé d'une campagne clôturée est son bilan figé ; sinon sa consommation courante. */
+function passeAvant(p, c) {
+  return CAMPAGNES.filter((x) => x.nature === 'periode' && x.ptfs.includes(p) && x.debut + x.mois <= c.debut)
+    .reduce((s, x) => s + (bilanFige(x)?.parPtf[p] ?? consoPtf(p, x)), 0)
+}
+const basePtf = (p, c) => (ptf(p).enveloppe - passeAvant(p, c)) * c.mois / (12 - c.debut)
+const baseCampagne = (c) => (c.nature === 'annuelle' ? disponible() : c.ptfs.reduce((s, p) => s + basePtf(p, c), 0))
 const retenuPtf = (p) => toutes().filter((i) => i.retenue && (!p || i.ptf === p)).reduce((s, i) => s + i.build, 0)
 const projetePtf = (p) => toutes().filter((i) => i.projetee && (!p || i.ptf === p)).reduce((s, i) => s + i.build, 0)
 const consoPtf = (p, c) => toutes().filter((i) => i.retenue && i.ptf === p).reduce((s, i) => s + buildPeriode(i, c), 0)
@@ -111,19 +133,7 @@ function figerBilan(c) {
   const parPtf = Object.fromEntries(c.ptfs.map((p) => [p, consoPtf(p, c)]))
   /* RV21 (B) : la clôture d'une campagne de période trace aussi la projection de l'annuelle (« Projection après T1 »). */
   const at = atterrissage()
-  etat.bilans[c.id] = { base: baseCampagne(c), parPtf, retenu: Object.values(parPtf).reduce((s, x) => s + x, 0), projection: at.projection, atterrissage: at.total }
-}
-/* Reliquat hérité (RV26) : la campagne de période précédente, même portée, clôturée, laisse base − retenu, pris dans son
-   bilan figé (négatif en cas de dépassement). La base au prorata ne bouge pas ; le reliquat s'affiche à côté. */
-function campagnePrecedente(c) {
-  if (c.nature !== 'periode') return null
-  return CAMPAGNES.find((x) => x.nature === 'periode' && x.debut + x.mois === c.debut && x.ptfs.join() === c.ptfs.join()) ?? null
-}
-function reliquatHerite(c) {
-  const prev = campagnePrecedente(c)
-  if (!prev || etatCampagne(prev) !== 'cloturee') return null
-  const f = bilanFige(prev)
-  return { de: prev, montant: f ? f.base - f.retenu : baseCampagne(prev) - retenuCampagne(prev) }
+  etat.bilans[c.id] = { base: baseCampagne(c), parPtfBase: Object.fromEntries(c.ptfs.map((p) => [p, basePtf(p, c)])), parPtf, retenu: Object.values(parPtf).reduce((s, x) => s + x, 0), projection: at.projection, atterrissage: at.total }
 }
 const initiativesDe = (c) => toutes().filter((i) => c.ptfs.includes(i.ptf))
 /* Trimestres traités pour un portefeuille : couverts par une de ses campagnes de période ouvertes ou clôturées. */
@@ -178,7 +188,7 @@ function bandeauCampagne(conteneur) {
   const annuelle = c.nature === 'annuelle'
   conteneur.innerHTML = `
   <div class="cartouche">
-    <div class="fort"><span class="k">${annuelle ? 'Disponible de l\'exercice' : 'Base de travail ' + c.court}</span><div class="big" style="color:var(--base)">${fmt(b)} <small>K€</small></div><div class="m petit">${annuelle ? '12 mois · tous portefeuilles' : `${c.mois} mois sur 12 · ${portee(c)} · indicatif${(() => { const h = reliquatHerite(c); return h ? `<br>reliquat ${h.de.court} <b style="color:${couleur(-h.montant)}">${signe(h.montant)}</b> → avec reliquat <b>${fmt(b + h.montant)}</b>` : '' })()}`}</div></div>
+    <div class="fort"><span class="k">${annuelle ? 'Disponible de l\'exercice' : 'Base de travail ' + c.court}</span><div class="big" style="color:var(--base)">${fmt(b)} <small>K€</small></div><div class="m petit">${annuelle ? '12 mois · tous portefeuilles' : `${c.mois} mois · ${portee(c)} · indicatif${c.debut > 0 && c.nature !== 'annuelle' ? `<br>(enveloppes − passé ${fmt(c.ptfs.reduce((s, p) => s + passeAvant(p, c), 0))}) × ${c.mois} ÷ ${12 - c.debut} mois restants` : ''}`}</div></div>
     <div><span class="k">${annuelle ? 'Retenu + projeté' : 'Retenu sur ' + c.court}</span><div class="big">${fmt(r)} <small>K€</small></div><div class="m petit">${annuelle ? `retenu ${fmt(retenuPtf())} · projeté ${fmt(projetePtf())}` : `build qui tombe dans ${c.court} · ${initiativesDe(c).filter((i) => i.retenue && buildPeriode(i, c) > 0).length} initiatives`}</div></div>
     <div><span class="k">${annuelle ? 'Reste à affecter' : 'Écart à la base'}</span><div class="big" style="color:${annuelle ? 'var(--texte)' : couleur(e)}">${annuelle ? fmt(b - r) : signe(e)} <small>K€</small></div><div class="m petit">${annuelle ? 'initiatives encore inconnues' : `<span class="pill ${e > 0 ? 'att' : 'ok'}">${pct(e, b)}${e > 0 ? ', autorisé' : ''}</span>`}</div></div>
     <div class="fort"><span class="k">Atterrissage projeté</span><div class="big" style="color:${couleur(a.ecart)}">${fmt(a.total)} <small>K€</small></div><div class="m petit">à périmètre constant · <b>${signe(a.ecart)}</b> sur ${fmt(d)}</div></div>

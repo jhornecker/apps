@@ -19,9 +19,9 @@
 <div class="avalider"><b>À valider</b><ul>
  <li><b>Tranché (RV26)</b> : la clôture prend le <b>snapshot final</b> de la campagne ; les snapshots de F04 restent des snapshots de travail.</li>
  <li><b>Tranché (RV26)</b> : le motif de l'écart est facultatif, fortement conseillé ; rien d'obligatoire qui freine l'usage.</li>
- <li><b>Tranché (RV27)</b> : le bilan compare la base au build qui tombe dans la période. À la clôture, il est figé dans le snapshot final ; une retenue modifiée ensuite change l'atterrissage, pas ce bilan ni le reliquat transmis.</li>
+ <li><b>Tranché (RV27)</b> : le bilan compare la base au build qui tombe dans la période. À la clôture, il est figé dans le snapshot final ; une retenue modifiée ensuite change l'atterrissage, pas ce bilan ni le passé repris par la campagne suivante.</li>
  <li><b>Tranché (RV26)</b> : campagne annuelle clôturable seulement quand toutes les campagnes de période de l'exercice sont clôturées ; sa clôture vaut clôture de l'exercice (snapshot <code>cloture_exercice</code>) et prépare le passage à 2028.</li>
- <li><b>Tranché (RV26)</b> : la campagne suivante <b>hérite d'un reliquat</b> (base − retenu de la précédente, négatif si dépassement) ; sa base au prorata reste affichée à côté.</li>
+ <li><b>Tranché (RV29, remplace le reliquat de RV26)</b> : la base de la campagne suivante se recalcule, enveloppe moins le passé, au prorata des mois qui restent. En fin de campagne, on revoit le <b>reste à faire</b> des initiatives engagées (features livrées, durée restante) ; s'il dépasse le reste au budget, le coût total augmente et c'est tracé.</li>
  <li><b>Tranché (RV21)</b> : chaque clôture de campagne de période prend aussi un snapshot de l'annuelle (« Projection après T1 ») ; le bilan de l'exercice les liste. On trace tout.</li>
  <li><b>Tranché (RV28)</b> : l'atterrissage garde la base au prorata ; le dépassement reste visible tant qu'il n'est pas rattrapé. Cadre indique que ça dépasse ; la façon de gérer (rattraper, reporter, demander une augmentation, réarbitrer) reste au comité.</li>
 </ul></div>
@@ -40,16 +40,30 @@ function rendre() {
   if (c.nature === 'annuelle') return rendreAnnuelle(c, e)
   const suivante = CAMPAGNES.find((x) => x.nature === 'periode' && x.debut === c.debut + c.mois && x.ptfs.join() === c.ptfs.join())
   const fige = bilanFige(c)
-  const bilan = c.ptfs.map((p) => { const b = ptf(p).enveloppe * c.mois / 12, r = fige ? fige.parPtf[p] : consoPtf(p, c); return `<tr><td><span class="ptf t-${p}">${nomPtf(p)}</span></td><td class="n">${fmt(b)}</td><td class="n">${fmt(r)}</td><td class="n" style="color:${couleur(r - b)}">${signe(r - b)}</td></tr>` }).join('')
+  const bilan = c.ptfs.map((p) => { const b = fige ? fige.parPtfBase?.[p] ?? basePtf(p, c) : basePtf(p, c), r = fige ? fige.parPtf[p] : consoPtf(p, c); return `<tr><td><span class="ptf t-${p}">${nomPtf(p)}</span></td><td class="n">${fmt(b)}</td><td class="n">${fmt(r)}</td><td class="n" style="color:${couleur(r - b)}">${signe(r - b)}</td></tr>` }).join('')
   const b = baseCampagne(c), r = retenuCampagne(c)
-  const reliquat = b - r, herite = reliquatHerite(c)
+  const k = Math.max(...trimestresDe(c))
+  const dejaPris = suivante ? toutes().filter((i) => i.retenue && suivante.ptfs.includes(i.ptf)).reduce((s, i) => s + buildPeriode(i, suivante), 0) : 0
+  /* RV29 : revue du reste à faire des initiatives engagées qui courent encore après la campagne */
+  const engagees = initiativesDe(c).filter((i) => i.retenue && i.demarrage && i.demarrage <= k && i.demarrage + i.duree - 1 > k || i.raf)
+  const rafLigne = (i) => {
+    const r = i.raf, passe = r ? r.passe : [1, 2, 3, 4].filter((t) => t <= k).reduce((s, t) => s + planT(i, t), 0)
+    const coutAvant = r ? r.coutAvant : i.cout, resteBudget = coutAvant - passe, raf = r ? r.raf : resteBudget
+    const dureeDef = Math.max(1, i.demarrage + i.duree - 1 - k), duree = r ? r.duree : dureeDef, ecart = raf - resteBudget, feat = r?.features ?? ''
+    return `<tr><td><button class="id" data-fiche="${i.id}">${i.id}</button> ${i.titre}</td><td class="n">${fmt(coutAvant)}</td><td class="n">${fmt(passe)} <small class="m">${Math.round(passe / coutAvant * 100)} %</small></td>
+     <td class="n"><input class="champ" type="number" min="0" max="100" step="5" style="width:4.5rem" aria-label="Features livrées de ${i.id} (%)" data-feat="${i.id}" value="${feat}" placeholder="%"></td>
+     <td class="n">${fmt(resteBudget)}</td>
+     <td class="n"><input class="champ" type="number" min="0" step="10" style="width:6rem" aria-label="Reste à faire de ${i.id}" data-raf="${i.id}" value="${Math.round(raf)}"></td>
+     <td class="n"><select class="champ" style="width:auto" aria-label="Durée restante de ${i.id}" data-duree="${i.id}">${[dureeDef, dureeDef + 1, dureeDef + 2].map((n) => `<option value="${n}"${n === duree ? ' selected' : ''}>${n} trim.${n > dureeDef ? ` (+${n - dureeDef})` : ''}</option>`).join('')}</select></td>
+     <td class="n">${fmt(raf / duree)}</td>
+     <td class="n" style="color:${ecart > 0 ? 'var(--att)' : 'inherit'}">${ecart ? `${fmt(coutAvant)} → <b>${fmt(passe + raf)}</b> (${signe(ecart)})` : '='}</td></tr>`
+  }
   document.getElementById('contenu').innerHTML = `
   <div class="deuxcol">
   <section class="carte">
    <header><h2>Bilan de la campagne</h2><span class="m petit">${portee(c)} · build qui tombe dans ${c.court} · en K€${fige ? ' · <b>figé au snapshot final</b>' : ''}</span></header>
    <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Base</th><th class="n">Retenu</th><th class="n">Écart</th></tr></thead><tbody>${bilan}
-    ${herite ? `<tr class="fixe"><td class="m">Reliquat hérité de ${herite.de.court}</td><td class="n" style="color:${couleur(-herite.montant)}">${signe(herite.montant)}</td><td></td><td></td></tr>` : ''}
-    <tr class="tot"><td>${c.court}</td><td class="n">${fmt(b)}</td><td class="n">${fmt(r)}</td><td class="n" style="color:${couleur(r - b)}">${signe(r - b)}</td></tr></tbody></table></div>
+        <tr class="tot"><td>${c.court}</td><td class="n">${fmt(b)}</td><td class="n">${fmt(r)}</td><td class="n" style="color:${couleur(r - b)}">${signe(r - b)}</td></tr></tbody></table></div>
    <div class="corps"><label class="k" for="motif">Motif de l'écart (repris dans la décision)</label>
    <p class="petit m" style="margin:.1rem 0 .3rem">Facultatif, mais fortement conseillé : il éclaire l'atterrissage et la campagne suivante.</p>
    <textarea id="motif" rows="2" class="champ" style="width:100%;text-align:left">${r > b ? 'Portail distributeurs avancé à la demande du comité ; compensé sur la campagne suivante si possible.' : ''}</textarea></div>
@@ -60,7 +74,7 @@ function rendre() {
     <ol style="margin:0;padding-left:1.2rem;display:grid;gap:.35rem">
      <li><b>Snapshot final</b> « Clôture ${c.nom} » : montants, priorités, initiatives retenues. Distinct des snapshots de travail pris pendant l'arbitrage.</li>
      <li>Snapshot automatique de l'annuelle <b>« Projection après ${c.court} »</b> : on garde la trace de chaque révision de la projection (RV21).</li>
-     ${suivante ? `<li>${suivante.court} hérite du reliquat de ${c.court} : <b style="color:${couleur(r - b)}">${signe(b - r)}</b>.</li>` : ''}
+     <li>Le <b>reste à faire</b> revu des initiatives engagées est figé dans le snapshot ; un coût total revu à la hausse est tracé comme un ajustement.</li>
      <li>Décision <b>arbitrage budgétaire</b> au registre, rattachée à la séance choisie, avec le différentiel et l'écart d'atterrissage.</li>
      <li>Les non retenues restent projetées dans l'annuelle et passent à la campagne suivante, sans ressaisie.</li>
     </ol>
@@ -70,23 +84,40 @@ function rendre() {
    </div>
   </section>
   </div>
+  ${engagees.length ? `<section class="carte">
+   <header><h2>Reste à faire des initiatives engagées</h2><span class="m petit">fin ${c.court} : ce qui reste à faire, et sur combien de trimestres · en K€ · RV29</span></header>
+   <div class="defile"><table><thead><tr><th>Initiative</th><th class="n">Coût total</th><th class="n">Passé</th><th class="n">Features livrées</th><th class="n">Reste au budget</th><th class="n">Reste à faire</th><th class="n">Durée restante</th><th class="n">Par trimestre</th><th class="n">Coût total revu</th></tr></thead><tbody>${engagees.map(rafLigne).join('')}</tbody></table></div>
+   <p class="corps m petit" style="margin:0">Le passé est ce qui a été consommé jusqu'à fin ${c.court} ; le reste à faire s'estime au regard de ce qui est livré (features livrées / attendues). Il se répartit à parts égales sur la durée restante ; ajouter un trimestre allonge l'initiative, ce qui dépasse 2027 part en report. Si le reste à faire dépasse le reste au budget, le <b>coût total augmente</b> : c'est tracé comme un ajustement (historique, motif). Rien n'est obligatoire : sans revue, le plan d'origine continue.</p>
+  </section>` : ''}
   ${suivante ? `<section class="carte">
    <header><h2>Et après : ${suivante.nom}</h2><span class="m petit">piloter l'atterrissage · en K€</span></header>
    <div class="corps deuxcol">
     <div class="calc">
-     <span style="color:var(--base)">Base ${suivante.court} (${suivante.mois} mois ÷ 12)</span><span style="color:var(--base)">${fmt(baseCampagne(suivante))}</span>
-     <span>Reliquat hérité de ${c.court}</span><span style="color:${couleur(-reliquat)}">${signe(reliquat)}</span>
-     <span class="eg"><b>Base ${suivante.court} avec reliquat</b></span><span class="eg"><b>${fmt(baseCampagne(suivante) + reliquat)}</b></span>
-     <span class="eg" style="color:${couleur(a.ecart)}">Atterrissage de l'exercice</span><span class="eg" style="color:${couleur(a.ecart)}">${fmt(a.total)} (${signe(a.ecart)})</span>
+     <span>Enveloppes ${portee(suivante)}</span><span>${fmt(suivante.ptfs.reduce((s, p) => s + ptf(p).enveloppe, 0))}</span>
+     <span>− passé jusqu'à fin ${c.court}</span><span>${fmt(suivante.ptfs.reduce((s, p) => s + passeAvant(p, suivante), 0))}</span>
+     <span style="color:var(--base)"><b>Base ${suivante.court}</b> : au prorata, ${suivante.mois} mois sur ${12 - suivante.debut} restants</span><span style="color:var(--base)"><b>${fmt(baseCampagne(suivante))}</b></span>
+     <span>Reste à faire des engagées sur ${suivante.court}</span><span>${fmt(dejaPris)}</span>
+     <span class="eg" style="color:${couleur(dejaPris - baseCampagne(suivante))}">Marge pour de nouvelles initiatives</span><span class="eg" style="color:${couleur(dejaPris - baseCampagne(suivante))}">${signe(baseCampagne(suivante) - dejaPris)}</span>
+     <span style="color:${couleur(a.ecart)}">Atterrissage de l'exercice</span><span style="color:${couleur(a.ecart)}">${fmt(a.total)} (${signe(a.ecart)})</span>
     </div>
     <div style="display:grid;gap:.5rem;align-content:start">
-     <p class="petit">${reliquat < 0 ? `<b style="color:var(--att)">Ça dépasse de ${fmt(-reliquat)} K€.</b> ` : ''}${suivante.court} hérite du reliquat de ${c.court} ; sa base au prorata reste affichée à côté. L'atterrissage garde l'écart tant qu'il n'est pas rattrapé pour de vrai.</p>
+     <p class="petit">${dejaPris > baseCampagne(suivante) ? `<b style="color:var(--att)">Ça dépasse de ${fmt(dejaPris - baseCampagne(suivante))} K€ avant toute nouvelle initiative.</b> ` : ''}La base de ${suivante.court} se recalcule : enveloppe moins le passé, au prorata des mois qui restent. Le dépassement de ${c.court} se répartit ainsi sur toute la suite de l'exercice.</p>
      <p class="petit m">Cadre l'indique, il ne décide pas : rattraper sur ${suivante.court}, reporter sur la campagne d'après, demander une augmentation d'enveloppe ou réarbitrer entre portefeuilles, c'est au comité.</p>
      <a class="btn" href="budget.html">Ouvrir ${suivante.court} depuis la page Budget</a>
     </div>
    </div></section>` : ''}`
   const btn = document.getElementById('cloturer')
   if (btn) btn.onclick = () => { if (!etat.cloturees.includes(c.id)) { figerBilan(c); etat.cloturees.push(c.id) } sauver(); rendre() }
+  const majRaf = (id, champ, v) => {
+    const i = initiative(id), cur = etat.raf[id]
+    const passe = i.raf ? i.raf.passe : [1, 2, 3, 4].filter((t) => t <= k).reduce((s, t) => s + planT(i, t), 0)
+    const base = cur ?? { k, raf: (i.raf ? i.raf.coutAvant : i.cout) - passe, duree: Math.max(1, i.demarrage + i.duree - 1 - k) }
+    etat.raf[id] = { ...base, [champ]: v }; sauver(); rendre()
+  }
+  document.querySelectorAll('[data-raf]').forEach((x) => x.onchange = () => majRaf(x.dataset.raf, 'raf', Math.max(0, +x.value || 0)))
+  document.querySelectorAll('[data-duree]').forEach((x) => x.onchange = () => majRaf(x.dataset.duree, 'duree', +x.value))
+  document.querySelectorAll('[data-feat]').forEach((x) => x.onchange = () => majRaf(x.dataset.feat, 'features', x.value === '' ? '' : +x.value))
+  document.querySelectorAll('#contenu [data-fiche]').forEach((x) => x.onclick = () => window.open(`initiative.html?id=${x.dataset.fiche}`, '_blank'))
 }
 function rendreAnnuelle(c, e) {
   const periodes = CAMPAGNES.filter((x) => x.nature === 'periode'), restent = periodes.filter((x) => etatCampagne(x) !== 'cloturee'), pret = !restent.length, a = atterrissage()
