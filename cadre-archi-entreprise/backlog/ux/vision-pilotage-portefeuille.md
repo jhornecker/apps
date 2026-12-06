@@ -1,5 +1,7 @@
 # Vision : pilotage par portefeuille (cadrage du 6 décembre 2026)
 
+> **Statut au 6 décembre 2026 : en pause.** L'idée est bonne et nécessaire, mais elle a grossi trop vite (§7). Rien ne se développe ni ne se maquette de plus tant que le porteur n'a pas validé la campagne budgétaire (UX-E04). À la reprise, on commence par le découpage noyau / options du §7.
+
 **Statut** : cadrage issu d'une discussion avec le porteur, **aucun développement lancé**. Chaque epic ci-dessous sera instruit (spec, maquette HTML validée par le porteur, LLD) avant tout lot.
 **Point de départ** : la campagne budgétaire UX-E04 (exercice annuel, enveloppes, grille d'arbitrage, ligne de flottaison, réserve, vues capacitaire et budget, passage d'exercice) est livrée.
 
@@ -131,3 +133,26 @@ Trois niveaux complémentaires :
 9. Référentiel de règles du porteur (chaîne agentique, API, événements…) : où est-il, sous quelle forme (fichiers, wiki, dépôt) ? Combien de règles ?
 10. Diagrammes pptx : dessinés avec les formes PowerPoint, ou images collées (Visio, draw.io, captures) ? Notation libre ou ArchiMate / C4 ?
 11. Évaluation d'architecture : à l'instruction de l'initiative (porte A), sur l'application (revue périodique), ou les deux ? Démarrer avec les règles SOC et API, ou les 86 d'emblée ?
+12. Périmètre de Cadre : outil d'animation de l'architecture, ou logiciel de pilotage de la DSI (voir §7) ?
+
+## 7. Décision du 6 décembre 2026 : on gèle, on valide le budget, on reprend
+
+**Constat.** Partie d'une idée à noter (qualifier l'application, évaluer l'architecture), la piste est devenue XXL en une journée : grille de 22 critères, référentiel des technologies (avec la piste endoflife.date), 111 règles et leur moteur d'applicabilité, extraction d'un graphe, export C4 en pptx avec aller-retour, campagne de qualification du parc. Chaque brique se défend ; l'ensemble n'est plus l'outil « moins je saisis, mieux c'est ». Cause : chaque idée a été ajoutée au lieu d'être arbitrée.
+
+**Décision du porteur.**
+
+1. L'idée est **bonne et on en a besoin** : rien n'est jeté. Note, maquettes (`docs/maquettes/qualification-evaluation/`, 7 écrans, non validées) et référentiel consolidé (hors dépôt) restent la matière de la reprise.
+2. **Tout est gelé** : aucun développement, aucune nouvelle maquette sur cette piste.
+3. **D'abord, le porteur valide le budget** (epic UX-E04, branche `epic/UX-E04-campagne-budgetaire`), puis on repart sur l'architecture.
+4. **Méthode** : une idée nouvelle se note en une ligne ici ; elle ne devient ni maquette ni spec sans demande explicite.
+
+**À la reprise : un noyau, le reste en options** (désactivées par défaut, sur le modèle du masquage de Budget et Capacité). Proposition à trancher :
+
+| Noyau | Plus tard (option) | Coupé |
+| --- | --- | --- |
+| Carte TIME et les 4 critères qui classent | Grille complète de 22 critères (import xlsx en lecture seule d'abord) | Campagne de qualification du parc en tableau |
+| Évaluation assistée mince : un pptx donne un graphe, évalué sur les règles SOC et API, NC proposées | Les 111 règles, le moteur d'applicabilité, les questions bornées | Aller-retour du pptx C4 modifié |
+| Fin de support en champ simple, importé | Référentiel des technologies, endoflife.date | Positions par version et décisions sur les technologies |
+
+**Ce que ça dit de Cadre.** Avec le portefeuille, la campagne budgétaire, la capacité, la qualification du parc et la conformité d'architecture, Cadre devient presque **un logiciel de pilotage de la DSI**, et plus seulement un outil d'animation de la démarche d'architecture. Question ouverte n° 12 : l'assumer (et le dire dans la spec), ou borner Cadre à l'architecture et laisser le reste à d'autres outils ?
+
