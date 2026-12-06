@@ -48,6 +48,6 @@ En tant qu'architecte, je veux noter une application dans un seul écran, voir l
 
 ## Questions ouvertes
 
-1. **Où placer la synthèse** : la maquette 01 la met dans un onglet « Qualification » au-dessus de la **grille de 22 critères**, qui est hors de cet epic (vision § 7 : « plus tard, option »). Proposition : la synthèse va dans l'onglet Synthèse existant ; l'onglet Qualification attend la grille.
+1. ~~**Où placer la synthèse**~~ **Tranché (porteur, 6 décembre 2026)** : dans l'onglet **Synthèse** existant ; l'onglet Qualification attend la grille. Détail d'origine : la maquette 01 la met dans un onglet « Qualification » au-dessus de la **grille de 22 critères**, qui est hors de cet epic (vision § 7 : « plus tard, option »). Proposition : la synthèse va dans l'onglet Synthèse existant ; l'onglet Qualification attend la grille.
 2. Les onglets « Évaluations (2) » de la maquette 01 : ajoutés par F11 (proposé).
 3. Enregistrer critères et retenue en **un seul** geste (une commande composite) ou deux appels successifs ? Proposition : une commande composite pour éviter un état intermédiaire tracé.
