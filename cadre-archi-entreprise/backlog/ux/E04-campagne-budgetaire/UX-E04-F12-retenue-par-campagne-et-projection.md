@@ -71,9 +71,9 @@ Grille (F17) et fiche latérale (F20). Aucun écran ici.
 
 ## Questions ouvertes
 
-1. **Retirer une retenue** : l'initiative reste-t-elle projetée (proposition, RG-RET-06) ? Dans la maquette, décocher « Retenue » la laisse « ni retenue ni projetée » quand elle n'était pas dans la liste des projetées : écart à trancher.
+1. ~~**Retirer une retenue**~~ **Tranché (porteur, 6 décembre 2026)** : l'initiative retirée reste projetée dans l'annuelle (RG-RET-06) ; la maquette est corrigée.
 2. **Existant** : les initiatives aujourd'hui `engagee` (porte B passée) doivent-elles être considérées comme retenues dans une campagne implicite, ou simplement projetées ? Sans réponse, l'atterrissage d'un référentiel existant ne compte rien de retenu.
 3. **Snapshot et restauration** : `campagneRetenue` est-il figé dans les snapshots de travail (F04) et remis par une restauration, comme le statut budget, ou laissé comme la planification ?
 4. **Sans budget** : quels statuts de cycle de vie exclure (close, abandonnée) ? Une initiative avec sous-enveloppes mais sans statut budget est-elle « sans budget » (proposition : oui, elle est invisible pour la même raison) ?
 5. **Lien entre retenue et `engagee`** : retenir dans une campagne doit-il proposer, ou exiger, la porte B ? Rien dans la revue ne le dit ; la proposition est de garder les deux notions indépendantes.
-6. **Retenir depuis l'annuelle** : la fiche ouverte depuis l'annuelle offre la case « Retenue dans la campagne de période » ; dans la maquette, cocher rattache l'initiative à l'annuelle elle-même. Proposition : la rattacher à la campagne de période en cours de son portefeuille, ou griser la case s'il n'y en a pas.
+6. ~~**Retenir depuis l'annuelle**~~ **Tranché (porteur, 6 décembre 2026)** : l'initiative est rattachée à la campagne de période de son portefeuille où tombe son build (à défaut, celle en cours) ; la maquette est corrigée.

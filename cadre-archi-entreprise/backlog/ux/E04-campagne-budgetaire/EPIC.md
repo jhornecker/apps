@@ -111,7 +111,7 @@ Lotissement revu le 4 décembre 2026 (décision du porteur : enchaîner les feat
 
 ## Retours du porteur après essai (6 décembre 2026)
 
-État : R1, R3, R4 et R5 **développés (lot L6), en attente d'audit** ; LLD (`docs/lld/UX-E04-L6-retours.md`, décisions L6-1 à L6-8, points A-L6-1 à 4 et maquette `docs/maquettes/campagne-budgetaire/l6/` **validés par le porteur le 6 décembre 2026**) ; R2 **à trancher**, hors lot.
+État : R1, R3, R4 et R5 **développés (lot L6), en attente d'audit** ; LLD (`docs/lld/UX-E04-L6-retours.md`, décisions L6-1 à L6-8, points A-L6-1 à 4 et maquette `docs/maquettes/campagne-budgetaire/l6/` **validés par le porteur le 6 décembre 2026**) ; R2 **clos par RV2** (la bascule disparaît avec les étapes, F17).
 
 Relevés sur la grille d'arbitrage (`/arbitrage`, exercice 2027, données des seeds), à reprendre avec les arbitrages :
 
@@ -186,7 +186,7 @@ Retours déjà clos ou hors de ces features : RV2 (clos), RV9, RV12 à RV17 (pag
 | L10 | F17, F20 | **LLD court** `docs/lld/UX-E04-F17.md` (requête de grille par campagne) ; écrans : maquette figée | L'étape Arbitrer et la fiche latérale qu'elle ouvre ; pose les composants communs (étapes, sélecteur, bandeau) |
 | L11 | F18, F19 | **LLD court** `docs/lld/UX-E04-F18.md` (requêtes Roadmap par campagne) ; F19 : non | Les étapes Planifier et Clôturer, sur les composants communs de L10 |
 
-L7 et L8 sont le domaine et les ports : en séquence, un seul agent par branche de lot, lot après lot (`branches.md`). Dans L9, F15 (domaine) passe avant F16. Les écrans de L10 et L11 peuvent se mener en worktrees séparés une fois L9 fusionné. Préalables : audit du lot L6 (en attente) ; R2 (ordre « Arbitrage ») à trancher ou réglé par la maquette (F17, Q2).
+L7 et L8 sont le domaine et les ports : en séquence, un seul agent par branche de lot, lot après lot (`branches.md`). Dans L9, F15 (domaine) passe avant F16. Les écrans de L10 et L11 peuvent se mener en worktrees séparés une fois L9 fusionné. Préalables levés le 6 décembre 2026 : audit du lot L6 fait (corrections fusionnées) ; R2 clos par RV2 (la bascule « Arbitrage » disparaît avec les étapes, F17).
 
 ### Conventions à mettre à jour au fil des lots (non modifiées à ce stade)
 
