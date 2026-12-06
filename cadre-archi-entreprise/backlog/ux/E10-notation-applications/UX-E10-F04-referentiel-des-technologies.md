@@ -68,8 +68,8 @@ Données fictives de la maquette ; date du jour 6 décembre 2026.
 
 ## Questions ouvertes
 
-1. **Vocabulaire des positions** : Investir, Maintenir, Contenir, Retirer (maquette) ou celui du catalogue du porteur (Invest, Strategic, Tolerate, Decommission) ?
-2. **Positions et décisions** : « changer une position prépare une décision » (maquette 07). La vision (§ 7) classait « positions par version et décisions sur les technologies » en **coupé**. Proposition : position saisie simplement, sans décision ; lien `decision modifie technologie` plus tard.
+1. ~~**Vocabulaire des positions**~~ **Tranché (porteur, 6 décembre 2026)** : **en anglais**, celui du catalogue du porteur : Invest, Strategic, Tolerate, Decommission (écart assumé avec la maquette 07). Codes neutres dans le domaine, libellés dans les fichiers de langue.
+2. **Positions et décisions** : « changer une position prépare une décision » (maquette 07). La vision (§ 7) classait « positions par version et décisions sur les technologies » en **coupé**. Proposition retenue par défaut (porteur informé le 6 décembre 2026, sans objection) : position changée directement par l'architecte, tracée par l'historique, sans décision ; lien `decision modifie technologie` plus tard.
 3. ~~**Type d'objet ou paramétrage**~~ **Tranché (porteur, 6 décembre 2026)** : nouveau type `technologie`, objet du référentiel (fichier, ID, historique). « Une techno bouge avec le temps » : versions et fins de support évoluent, il faut l'historique.
 4. **Reprise de `stack`** : proposer, à l'ouverture de la fiche, la correspondance des textes libres vers le catalogue (« Node.js 22 » → TEC-001, version 22), ou laisser l'architecte relier à la main ?
 5. **Règle INF-09** (« conforme si chaque technologie de la stack est au catalogue et positionnée », maquette 07) : hors epic (règles, UX-E09) ?
