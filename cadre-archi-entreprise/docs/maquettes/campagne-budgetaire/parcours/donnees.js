@@ -99,10 +99,10 @@ function bandeauCampagne(conteneur) {
   const c = campagneCourante(), b = baseCampagne(c), r = retenu(), e = r - b, a = atterrissage()
   conteneur.innerHTML = `
   <div class="cartouche">
-    <div class="fort"><span class="k">Base de travail ${c.id}</span><div class="big" style="color:var(--base)">${fmt(b)}</div><div class="m petit">${c.mois} mois sur 12 · indicatif</div></div>
-    <div><span class="k">Retenu dans la campagne</span><div class="big">${fmt(r)}</div><div class="m petit">build 2027 de ${toutes().filter((i) => i.retenue).length} initiatives</div></div>
-    <div><span class="k">Écart à la base</span><div class="big" style="color:${e > 0 ? 'var(--att)' : 'var(--ok)'}">${signe(e)}</div><div class="m petit"><span class="pill ${e > 0 ? 'att' : 'ok'}">${pct(e, b)}${e > 0 ? ', autorisé' : ''}</span></div></div>
-    <div class="fort"><span class="k">Atterrissage projeté</span><div class="big" style="color:${a.ecart > 0 ? 'var(--att)' : 'var(--ok)'}">${fmt(a.total)}</div><div class="m petit">à périmètre constant · <b>${signe(a.ecart)}</b> sur ${fmt(disponible())}</div></div>
+    <div class="fort"><span class="k">Base de travail ${c.id}</span><div class="big" style="color:var(--base)">${fmt(b)} <small>K€</small></div><div class="m petit">${c.mois} mois sur 12 · indicatif</div></div>
+    <div><span class="k">Retenu dans la campagne</span><div class="big">${fmt(r)} <small>K€</small></div><div class="m petit">build 2027 de ${toutes().filter((i) => i.retenue).length} initiatives</div></div>
+    <div><span class="k">Écart à la base</span><div class="big" style="color:${e > 0 ? 'var(--att)' : 'var(--ok)'}">${signe(e)} <small>K€</small></div><div class="m petit"><span class="pill ${e > 0 ? 'att' : 'ok'}">${pct(e, b)}${e > 0 ? ', autorisé' : ''}</span></div></div>
+    <div class="fort"><span class="k">Atterrissage projeté</span><div class="big" style="color:${a.ecart > 0 ? 'var(--att)' : 'var(--ok)'}">${fmt(a.total)} <small>K€</small></div><div class="m petit">à périmètre constant · <b>${signe(a.ecart)}</b> sur ${fmt(disponible())}</div></div>
   </div>
   <div class="corps petit ${a.ecart > 0 ? 'alerte' : 'alerte ok'}" style="border-radius:0 0 12px 12px"><span>${a.ecart > 0
     ? `⚠ Si la suite de l'exercice consomme exactement sa base (${fmt(a.restant)} sur ${a.moisRestants} mois), l'exercice atterrit à <b>${fmt(a.total)}</b>, soit <b>${signe(a.ecart)}</b> (${pct(a.ecart, disponible())}) au-delà du disponible. Pour atterrir à ${fmt(disponible())}, les ${a.moisRestants} mois restants devraient se contenter de ${fmt(disponible() - a.engage)} (${fmt(baseEquilibre(3))} par trimestre au lieu de ${fmt(disponible() / 4)}).`

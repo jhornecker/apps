@@ -14,16 +14,16 @@
 <section class="carte cartouche" id="cadre"></section>
 
 <section class="carte">
- <header><h2>Campagnes de l'exercice</h2><span class="m petit">chaque campagne reçoit une base de travail au prorata de sa durée ; non ferme</span></header>
+ <header><h2>Campagnes de l'exercice</h2><span class="m petit">chaque campagne reçoit une base de travail au prorata de sa durée ; non ferme · en K€</span></header>
  <div class="corps"><div class="frise" id="frise"></div></div>
  <div class="defile"><table>
-  <thead><tr><th>Campagne</th><th>Période</th><th>État</th><th class="n">Base</th><th class="n">Retenu</th><th class="n">Écart</th><th></th></tr></thead>
+  <thead><tr><th>Campagne</th><th>Période</th><th>État</th><th class="n">Base (K€)</th><th class="n">Retenu (K€)</th><th class="n">Écart (K€)</th><th></th></tr></thead>
   <tbody id="campagnes"></tbody>
  </table></div>
 </section>
 
 <section class="carte">
- <header><h2>Atterrissage de l'exercice</h2><span class="m petit">à périmètre constant : ce qui est retenu, plus la base des mois qui restent</span><span class="d" id="pastille-att"></span></header>
+ <header><h2>Atterrissage de l'exercice</h2><span class="m petit">à périmètre constant : ce qui est retenu, plus la base des mois qui restent · en K€</span><span class="d" id="pastille-att"></span></header>
  <div class="corps deuxcol" style="align-items:center">
   <div class="graphe"><svg id="graphe" viewBox="0 0 560 240" role="img" aria-label="Atterrissage cumulé de l'exercice"></svg>
    <div class="legende"><span><i style="border-color:var(--ko)"></i>disponible de l'exercice</span><span><i style="border-color:var(--base);border-top-style:dashed"></i>bases cumulées</span><span><i style="border-color:var(--texte)"></i>retenu</span><span><i style="border-color:var(--att);border-top-style:dotted"></i>projection à périmètre constant</span></div></div>
@@ -33,7 +33,7 @@
 
 <section class="carte">
  <header><h2>Par portefeuille, campagne T1</h2><span class="m petit">même prorata sur chaque enveloppe ; la réserve aussi</span></header>
- <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Enveloppe 2027</th><th class="n">Base T1</th><th class="n">Retenu T1</th><th class="n">Écart</th><th class="n">Atterrissage</th></tr></thead><tbody id="ptf"></tbody></table></div>
+ <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Enveloppe 2027 (K€)</th><th class="n">Base T1 (K€)</th><th class="n">Retenu T1 (K€)</th><th class="n">Écart (K€)</th><th class="n">Atterrissage (K€)</th></tr></thead><tbody id="ptf"></tbody></table></div>
 </section>
 
 <div class="avalider"><b>À valider sur cette page</b><ul>
@@ -62,11 +62,11 @@
 barreParcours('budget.html')
 const d = disponible(), a = atterrissage(), c1 = campagneCourante()
 document.getElementById('cadre').innerHTML = `
- <div><span class="k">Enveloppe globale</span><div class="big">${fmt(EXERCICE.enveloppe)}</div><div class="m petit">votée pour 2027</div></div>
- <div><span class="k">Charges fixes</span><div class="big">${fmt(EXERCICE.structure + EXERCICE.run)}</div><div class="m petit">structure ${fmt(EXERCICE.structure)} · run ${fmt(EXERCICE.run)}</div></div>
- <div><span class="k">Reliquats engagés</span><div class="big">${fmt(EXERCICE.reliquats)}</div><div class="m petit">initiatives de 2026</div></div>
- <div class="fort"><span class="k">Disponible de l'exercice</span><div class="big" style="color:var(--accent)">${fmt(d)}</div><div class="m petit">soit ${fmt(d / 12)} par mois</div></div>
- <div class="fort"><span class="k">Atterrissage projeté</span><div class="big" style="color:${a.ecart > 0 ? 'var(--att)' : 'var(--ok)'}">${fmt(a.total)}</div><div class="m petit">${signe(a.ecart)} · ${pct(a.ecart, d)}</div></div>`
+ <div><span class="k">Enveloppe globale</span><div class="big">${fmt(EXERCICE.enveloppe)} <small>K€</small></div><div class="m petit">votée pour 2027</div></div>
+ <div><span class="k">Charges fixes</span><div class="big">${fmt(EXERCICE.structure + EXERCICE.run)} <small>K€</small></div><div class="m petit">structure ${fmt(EXERCICE.structure)} · run ${fmt(EXERCICE.run)}</div></div>
+ <div><span class="k">Reliquats engagés</span><div class="big">${fmt(EXERCICE.reliquats)} <small>K€</small></div><div class="m petit">initiatives de 2026</div></div>
+ <div class="fort"><span class="k">Disponible de l'exercice</span><div class="big" style="color:var(--accent)">${fmt(d)} <small>K€</small></div><div class="m petit">soit ${fmt(d / 12)} par mois</div></div>
+ <div class="fort"><span class="k">Atterrissage projeté</span><div class="big" style="color:${a.ecart > 0 ? 'var(--att)' : 'var(--ok)'}">${fmt(a.total)} <small>K€</small></div><div class="m petit">${signe(a.ecart)} · ${pct(a.ecart, d)}</div></div>`
 
 let frise = MOIS.map((m) => `<span class="mois">${m}</span>`).join('')
 for (const c of CAMPAGNES) frise += `<a class="bloc ${etatCampagne(c)}" href="${c.id === 'T1' ? 'grille.html' : '#'}" style="grid-column:${c.debut + 1} / span ${c.mois};text-decoration:none">${c.id} · ${LIBELLE_ETAT[etatCampagne(c)]}<br><span style="font-weight:500">base ${fmt(baseCampagne(c))}</span></a>`
