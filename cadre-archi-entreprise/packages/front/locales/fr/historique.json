@@ -26,7 +26,11 @@
     "libelle": "libellé",
     "pourcentage": "pourcentage",
     "active": "active",
-    "reprise": "reprise de l'exercice précédent"
+    "reprise": "reprise de l'exercice précédent",
+    "campagneRetenue": "campagne de retenue",
+    "cadence": "cadence",
+    "etat": "état de la campagne",
+    "portefeuilles": "portefeuilles de la campagne"
   },
   "action": {
     "definirParametresExercice": "paramètres de l'exercice",
@@ -49,7 +53,14 @@
     "prendreSnapshot": "prise d'un snapshot",
     "acterSnapshot": "acte d'un snapshot",
     "appliquerLissageCampagne": "lissage de la campagne",
-    "ouvrirExerciceSuivant": "passage à l'exercice suivant"
+    "ouvrirExerciceSuivant": "passage à l'exercice suivant",
+    "ouvrirCampagne": "ouverture d'une campagne",
+    "ajouterPortefeuilleACampagne": "ajout d'un portefeuille à une campagne",
+    "annulerOuvertureCampagne": "annulation de l'ouverture d'une campagne",
+    "rouvrirCampagne": "réouverture d'une campagne",
+    "retenirDansCampagne": "retenue dans une campagne",
+    "retirerDeCampagne": "retrait d'une campagne",
+    "reprendreEngagees": "reprise des engagées"
   },
   "source": {
     "avec_motif": "« {motif} » · {source}",

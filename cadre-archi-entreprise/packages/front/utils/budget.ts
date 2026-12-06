@@ -173,13 +173,12 @@ export type ResumeSnapshotApi = {
   nbInitiatives: number
   /** Décision d'arbitrage budgétaire qui acte ce snapshot (déduite de la décision, jamais stockée dans le cliché). */
   acte: { decision: string; titre: string } | null
-  /** Annoncés par le serveur (snapshot manuel de l'exercice ouvert, pour Acter ; ni officiel ni sans budget, pour Restaurer). */
-  restaurable: boolean
+  /** Annoncé par le serveur (snapshot manuel de l'exercice ouvert). La restauration est retirée (RV33). */
   actable: boolean
 }
 export type ListeSnapshotsApi = { snapshots: readonly ResumeSnapshotApi[]; dernier: string | null; depuisDernierSnapshot: number }
 
-export type ChampEcartInitiativeApi = 'priorite' | 'statutBudget' | 'coutTotalDemande' | 'coutTotalAlloue' | 'buildExercice' | 'runAnnuel'
+export type ChampEcartInitiativeApi = 'priorite' | 'statutBudget' | 'coutTotalDemande' | 'coutTotalAlloue' | 'buildExercice' | 'runAnnuel' | 'campagneRetenue'
 export type EcartBudgetApi =
   | { portee: 'exercice'; champ: 'enveloppe' | 'fraisStructure' | 'runExistant'; avant: number | null; apres: number | null }
   | { portee: 'portefeuille'; portefeuille: string; champ: 'enveloppe'; avant: number | null; apres: number | null }
@@ -202,17 +201,6 @@ export type PrevisualisationActeApi = {
 }
 export type ArbitrageBudgetaireApi = { exercice: string; snapshot: string; depuis: string | null; comparaison: ComparaisonBudgetApi }
 
-export type AlerteRestaurationApi = { code: 'photo_ancienne'; jours: number } | { code: 'modifie_par_d_autres'; nombre: number; auteurs: readonly string[]; objets: readonly string[] }
-export type ApercuRestaurationApi = {
-  enveloppes: number
-  initiatives: number
-  apresLaPhoto: readonly InitiativeCiteeApi[]
-  ignorees: readonly { id: string; raison: 'introuvable' | 'etat_final' }[]
-  prioritesConservees: readonly string[]
-  alertes: readonly AlerteRestaurationApi[]
-}
-export type PrevisualisationRestaurationApi = ApercuRestaurationApi & { snapshot: ResumeSnapshotApi }
-export type ResultatRestaurationApi = ApercuRestaurationApi & { auto: string; ecrits: readonly string[] }
 export type LigneArbitrageApi = {
   decision: string
   titre: string
