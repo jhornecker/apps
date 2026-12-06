@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fiche initiative</title>
+<link rel="stylesheet" href="commun.css"><script src="donnees.js"></script></head>
+<body>
+<main style="max-width:56rem">
+<p class="petit m">Initiatives › <span id="fil"></span></p>
+<h1 id="titre"></h1>
+<p id="sous" class="m"></p>
+<section class="carte"><header><h2>Budget 2027</h2><span class="m petit">en K€</span></header><div class="corps calc" id="budget"></div></section>
+<div class="avalider"><b>Maquette</b><ul>
+ <li>Le clic sur l'ID dans la fiche latérale ouvre la fiche de l'initiative <b>dans un nouvel onglet</b> : on garde la grille ou la Roadmap ouverte.</li>
+ <li>Cette page n'est qu'un repère : la fiche réelle est la page Initiative existante (onglets Synthèse, Budget, Historique…), inchangée.</li>
+</ul></div>
+</main>
+<script>
+barreParcours('')
+const i = initiative(new URLSearchParams(location.search).get('id') ?? INITIATIVES[0].id)
+document.title = `${i.id} · ${i.titre}`
+document.getElementById('fil').textContent = i.id
+document.getElementById('titre').innerHTML = `<span class="id">${i.id}</span> ${i.titre}`
+document.getElementById('sous').innerHTML = `<span class="ptf t-${i.ptf}">${nomPtf(i.ptf)}</span> · ${i.prio} · ${i.retenue ? 'retenue' : i.projetee ? 'projetée' : 'ni retenue ni projetée'}`
+document.getElementById('budget').innerHTML = `<span>Coût total demandé</span><span>${fmt(i.cout)}</span><span>Build 2027</span><span>${fmt(i.build)}</span><span>Report 2028</span><span>${fmt(Math.max(0, i.cout - i.build))}</span>`
+</script>
+</body></html>

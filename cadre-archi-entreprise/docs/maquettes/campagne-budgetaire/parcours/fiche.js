@@ -4,7 +4,7 @@ function installerFiche(rafraichir) {
   apresFiche = rafraichir
   document.body.insertAdjacentHTML('beforeend', `<div class="voile" id="voile"></div>
 <aside class="tiroir" id="tiroir" role="dialog" aria-modal="true" aria-labelledby="t-titre">
- <header><div><span class="id" id="t-id" style="text-decoration:none;cursor:default"></span><h2 id="t-titre"></h2><span class="m petit" id="t-sous"></span></div><button class="x" aria-label="Fermer" id="t-fermer">×</button></header>
+ <header><div><a class="id" id="t-id" target="_blank" rel="noopener" title="Ouvrir la fiche de l'initiative dans un nouvel onglet"></a><h2 id="t-titre"></h2><span class="m petit" id="t-sous"></span></div><button class="x" aria-label="Fermer" id="t-fermer">×</button></header>
  <div class="onglets" role="tablist"><button role="tab" data-o="arbitrer" aria-selected="true">Arbitrer</button><button role="tab" data-o="detail" aria-selected="false">🔍 Détail</button><button role="tab" data-o="ajuster" aria-selected="false">✎ Ajuster</button></div>
  <div class="contenu" id="t-contenu"></div>
 </aside>`)
@@ -17,7 +17,8 @@ function ouvrirFiche(id) { fiche = id; onglet = 'arbitrer'; document.body.classL
 function fermerFiche() { fiche = null; document.body.classList.remove('ouvert') }
 function rendreFiche() {
   const i = initiative(fiche), a = atterrissage(), dis = etat.edition ? '' : ' disabled'
-  document.getElementById('t-id').textContent = i.id
+  const tid = document.getElementById('t-id')
+  tid.textContent = i.id; tid.href = `initiative.html?id=${i.id}`
   document.getElementById('t-titre').textContent = i.titre
   document.getElementById('t-sous').innerHTML = `<span class="ptf t-${i.ptf}">${nomPtf(i.ptf)}</span> · ${i.prio} · ${i.retenue ? 'retenue' : i.projetee ? 'projetée' : 'ni retenue ni projetée'}`
   document.querySelectorAll('#tiroir .onglets button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.o === onglet)))
@@ -37,7 +38,7 @@ function rendreFiche() {
    ${etat.edition ? '' : '<p class="m petit">Passe en ✎ Édition pour modifier.</p>'}`
   if (onglet === 'detail') h = `
    <div class="calc"><span>Coût total demandé (K€)</span><span>${fmt(i.cout)}</span><span>Coût total alloué</span><span>${fmt(i.cout)}</span><span>Build 2027</span><span>${fmt(i.build)}</span><span>Report 2028</span><span>${fmt(report)}</span></div>
-   <a href="#" class="petit">Ouvrir la fiche complète de ${i.id}</a>`
+   <a href="initiative.html?id=${i.id}" target="_blank" rel="noopener" class="petit">Ouvrir la fiche complète de ${i.id} ↗</a>`
   if (onglet === 'ajuster') h = `
    <div class="lignes"><span>Nouveau coût total (K€)</span><input class="champ" type="number" value="${i.cout}"${dis}><span>Motif</span><input class="champ" style="width:14rem;text-align:left" placeholder="facultatif"${dis}></div>
    <button class="btn p"${dis}>Acter l'ajustement</button><p class="m petit">Onglet inchangé depuis L6 (hausse ou baisse, sans plafond).</p>`
