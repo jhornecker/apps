@@ -47,7 +47,7 @@ En tant qu'architecte, je veux voir tout le parc noté dans un tableau triable o
 
 ## Questions ouvertes
 
-1. **Application avec un TIME décidé mais sans note** (maquette : APP-010 « M · placée à la main » en Tolerate dans la carte, mais sans santé ni adéquation dans le tableau ; incohérence de la maquette). Proposition : « M » = notes saisies à la main ; un TIME décidé sans notes ne place pas la bulle (liste « Non placée », TIME décidé rappelé).
+1. ~~**Application avec un TIME décidé mais sans note**~~ **Tranché (porteur, 6 décembre 2026)** : pas de bulle sans notes ; liste « Non placées » avec le TIME décidé rappelé. Détail d'origine : (maquette : APP-010 « M · placée à la main » en Tolerate dans la carte, mais sans santé ni adéquation dans le tableau ; incohérence de la maquette). Proposition : « M » = notes saisies à la main ; un TIME décidé sans notes ne place pas la bulle (liste « Non placée », TIME décidé rappelé).
 2. **Export pptx de la carte** : existant ailleurs ? Proposition : hors epic si le rendu ne sait pas dessiner la carte.
-3. **Changement de règle de placement** (décidé → notes retenues) : le confirmer, il change l'écran existant des applications.
+3. ~~**Changement de règle de placement**~~ **Tranché (porteur, 6 décembre 2026)** : on place **toujours selon les notes retenues** ; on peut forcer une note, mais la logique reste la même. Le TIME décidé est affiché à côté, et un écart avec la case des notes est signalé. Cela change l'écran existant des applications.
 4. Saisie des **critères** dans le tableau (N7 : « deux axes ou critères ») : la maquette ne montre que les deux axes. Proposition : les deux axes dans le tableau, les critères dans la fiche ou par l'import (F14).
