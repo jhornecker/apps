@@ -129,9 +129,14 @@ import type { BaseConnaissance } from './ports/connaissance.ts'
 import type { RenduDocuments } from './ports/rendu-documents.ts'
 import type { StockageDocuments } from './ports/stockage-documents.ts'
 import type { EcrivainClasseur } from './ports/import.ts'
+import { lireNotationApplication, lireSeuilsNotation, type DepsSeuilsNotation } from './requetes/notation.ts'
+import { renseignerCriteres } from './commandes/renseigner-criteres.ts'
+import { retenirNotes } from './commandes/retenir-notes.ts'
+import { marquerNotationRevue } from './commandes/marquer-notation-revue.ts'
+import { modifierSeuilsNotation } from './commandes/seuils-notation.ts'
 
 /** Tout ce qu'un use case peut demander : adaptateurs de la requête, dont l'identité de l'appelant. */
-export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined } & { compositions?: DepotDocumentsFiges<Composition> | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription }
+export type DepsApplication = DepsEcriture & DepsImport & DepsAssistant & DepsChat & { connaissance?: BaseConnaissance | undefined } & { portefeuilles?: LecteurParametragePortefeuilles | undefined; ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined } & { compositions?: DepotDocumentsFiges<Composition> | undefined } & { cliches?: DepotDocumentsFiges<Cliche> | undefined } & Pick<DepsNotifications, 'notification' | 'parametrage' | 'envois' | 'courrier'> & { exportReferentiel?: ExportReferentiel | undefined; journalExport?: JournalExport | undefined } & Pick<DepsSante, 'observabilite'> & Pick<DepsLicence, 'paliersLicence'> & { ecrivain?: EcrivainClasseur | undefined } & { documents: StockageDocuments; rendu: RenduDocuments; tailleMaxDocument?: number; transcriptions?: DepsTranscriptions['transcriptions']; fournisseurDefaut?: FournisseurTranscription } & DepsSeuilsNotation
 
 /**
  * Compose tous les use cases pour une requête. Les routes n'appellent que ce qui sort d'ici :
@@ -352,6 +357,13 @@ const composerBase = (deps: DepsApplication) => {
     rattacherCapacite: rattacherCapacite(deps),
     mettreAJourApplication: mettreAJourApplication(deps),
     creerApplication: creerApplication(deps),
+    // Notation des applications (UX-E10-L1)
+    lireNotationApplication: lireNotationApplication(deps),
+    renseignerCriteres: renseignerCriteres(deps),
+    retenirNotes: retenirNotes(deps),
+    marquerNotationRevue: marquerNotationRevue(deps),
+    lireSeuilsNotation: lireSeuilsNotation(deps),
+    modifierSeuilsNotation: modifierSeuilsNotation(deps),
     // Requêtes (lecture seule sur l'index)
     lireFiche: lireFiche(deps),
     listerObjets: listerObjets(deps),

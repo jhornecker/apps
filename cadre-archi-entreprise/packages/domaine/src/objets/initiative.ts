@@ -122,6 +122,8 @@ export const Initiative = z.strictObject({
   motifAbandon: z.string().trim().min(1).max(1000).nullable().default(null),
   dateAbandon: DateIso.nullable().default(null),
   statutAvantAbandon: StatutInitiative.exclude(['abandonnee', 'cloturee']).nullable().default(null),
+  /** Date de livraison (UX-E10-F03) : posée par le code quand l'initiative passe clôturée ou livrée ; omise du fichier tant que nulle. */
+  livreeLe: DateIso.nullable().default(null),
   /** Calculé (réponses validées sur 10), indicatif : ne bloque jamais un passage d'étape. */
   completude: z.number().int().min(0).max(10).default(0),
   valeur: Valeur.prefault({}),

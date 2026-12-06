@@ -6,6 +6,8 @@ import {
   schemaIdDuType,
   typeDepuisId,
   verifierCoherence,
+  daterLivraisons,
+  figerRevueImplicite,
   PREFIXE_PAR_TYPE,
   type Decision,
   type Instance,
@@ -50,6 +52,20 @@ export const adrsCourants = async (depot: DepotObjets): Promise<readonly Decisio
   (await depot.lister('decision')).filter((o): o is Decision => o.type === 'decision')
 
 /**
+ * UX-E10-F03 (LLD N3-3) : une initiative existante qui passe livrée (ou dont un lot passe `livre`) reçoit sa date de livraison, posée
+ * ici, sur le chemin commun de toute écriture : aucune commande ne peut l'oublier. Jamais à la création.
+ */
+/** Dates posées au passage (UX-E10-L1) : livraison d'une initiative ou d'un lot ; date de revue implicite figée d'une application. */
+const avecDatesDeLivraison = async (deps: DepsEcriture, objet: Objet): Promise<Objet> => {
+  if (objet.type !== 'initiative' && objet.type !== 'application') return objet
+  const avant = await deps.depot.lire(objet.id)
+  if (!avant.ok) return objet
+  if (objet.type === 'application') return avant.valeur.type === 'application' ? figerRevueImplicite(avant.valeur, objet) : objet
+  if (avant.valeur.type !== 'initiative') return objet
+  return daterLivraisons(avant.valeur, objet, deps.horloge.aujourdhui())
+}
+
+/**
  * Valide un objet sans rien écrire : schéma zod, cohérence du domaine (avec les ADR courants), liens vers des objets
  * existants. `modifieLe` et `modifiePar` viennent de l'horloge et de l'identité, jamais de l'appelant.
  */
@@ -59,7 +75,7 @@ export const preparer = async (deps: DepsEcriture, candidat: object, auteur: str
     const [probleme] = lu.error.issues
     return err(validation(probleme?.path.join('.') ?? '', probleme?.message ?? 'invalide'))
   }
-  const objet = lu.data
+  const objet = await avecDatesDeLivraison(deps, lu.data)
   const coherent = verifierCoherence(objet, { adrs: await adrsCourants(deps.depot) })
   if (!coherent.ok) return coherent
   for (const lien of objet.liens) {

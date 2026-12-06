@@ -1,0 +1,83 @@
+{
+  "critere": {
+    "fin_support": "fin de support",
+    "dette": "dette et vulnérabilités",
+    "stabilite": "stabilité en production",
+    "architecture": "évaluation de l'architecture",
+    "completude": "complétude fonctionnelle",
+    "satisfaction": "satisfaction utilisateurs et métier",
+    "contournements": "contournements manuels"
+  },
+  "niveau": {
+    "dette": {
+      "faible": "faible",
+      "moyenne": "moyenne",
+      "forte": "forte"
+    },
+    "stabilite": {
+      "bonne": "bonne",
+      "moyenne": "moyenne",
+      "mauvaise": "mauvaise"
+    },
+    "completude": {
+      "complete": "complète",
+      "partielle": "partielle",
+      "insuffisante": "insuffisante"
+    },
+    "satisfaction": {
+      "bonne": "bonne",
+      "moyenne": "moyenne",
+      "mauvaise": "mauvaise"
+    },
+    "contournements": {
+      "aucun": "aucun",
+      "quelques_uns": "quelques-uns",
+      "nombreux": "nombreux"
+    },
+    "fin_support": {
+      "supportee": "supportée",
+      "moins_de_2_ans": "fin dans moins de 2 ans",
+      "hors_support": "hors support"
+    }
+  },
+  "provenance": {
+    "saisi": "Saisi",
+    "importe": "Importé",
+    "assistant": "Assistant",
+    "calcul": "Calculé"
+  },
+  "axe": {
+    "sante": "Santé technique",
+    "adequation": "Adéquation fonctionnelle"
+  },
+  "mode": {
+    "proposee": "proposée",
+    "forcee": "forcée",
+    "manuelle": "manuelle"
+  },
+  "priorite": {
+    "haute": "Haute",
+    "moyenne": "Moyenne",
+    "basse": "Basse",
+    "aucune": "—"
+  },
+  "statut_revue": {
+    "a_noter": "à noter",
+    "a_jour": "à jour",
+    "a_revoir": "à revoir"
+  },
+  "motif_revue": {
+    "revue_planifiee": "revue planifiée dépassée",
+    "livraison": "livraison",
+    "fin_support": "fin de support qui approche",
+    "referentiel_techno": "référentiel des technologies",
+    "revue_architecture": "revue d'architecture"
+  },
+  "seuil": {
+    "adequation_max": "adéquation au plus",
+    "utilisateurs_haute": "priorité haute dès (utilisateurs)",
+    "utilisateurs_moyenne": "priorité moyenne dès (utilisateurs)",
+    "delai_revue_mois": "délai de revue (mois)",
+    "horizon_fin_support_mois": "horizon de fin de support (mois)"
+  }
+}

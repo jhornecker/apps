@@ -4,7 +4,7 @@
 **Périmètre** : cœur ; domaine, application, API, fichiers (aucun écran : F08, F09)  
 **Sources** : décisions N1, N2, N2 bis, N4, N8 ; maquette validée le 6 décembre 2026, `docs/maquettes/qualification-evaluation/06_saisie_criteres.html` (fonction `noteProposee`, encadré « À valider »), `07_referentiel_techno.html` (« Effet sur les applications »)  
 **Dépend de** : rien dans l'epic (premier lot). Le critère « fin de support » se calcule avec F04 ; le critère « évaluation de l'architecture » vient de F06 : tant qu'ils n'existent pas, ces critères sont vides et ignorés  
-**LLD** : exigé, `docs/lld/UX-E10-F01.md` (schéma de l'application, fonctions pures, commande)
+**LLD** : `docs/lld/UX-E10-F01.md` · **État** : développé (lot UX-E10-L1, sans écran)
 
 ## Contexte
 
@@ -71,6 +71,8 @@ Données fictives de la maquette (APP-002 Portail distributeurs).
 - Fichiers : aller-retour YAML, clés omises tant que vides, ordre stable.
 
 ## Questions ouvertes
+
+**Tranchées au LLD (lot L1)** : Q1 demi vers le haut, plafond sans effet sous 2 ; Q2 oui, une architecture à 1 plafonne ; Q3 décision du porteur (EPIC Q6) : valeur importée prise telle quelle, provenance `importe` ; Q4 hors epic ; Q5 une seule valeur. **Écart à cette feature** : `nombreUtilisateurs` passe par `renseignerCriteres` (il porte sa provenance, son auteur et sa date), pas par `mettreAJourApplication` ; `CHAMPS_MODIFIABLES.application` n'est pas élargi.
 
 1. **Arrondi** : demi vers le haut (proposition, comme la maquette) ou arrondi bancaire ? Un plafond à 2 s'applique-t-il aussi quand la moyenne est déjà sous 2 (sans effet) : oui, sans effet.
 2. **Plafond pour l'architecture** : une note d'architecture à 1 plafonne-t-elle la santé à 2 comme les autres critères au plus bas (proposition : oui), ou seulement les critères à trois crans ?

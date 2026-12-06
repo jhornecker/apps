@@ -1,8 +1,9 @@
 import {
-  err, erreurParent, FamilleRegle, IniId, LienLot, NiveauCapacite, ok, StatutLot, DecisionId as SchemaAdrId, LotId as SchemaLotId, schemaIdDuType, typeDepuisId, verifierTransition, TYPES_IMPORTABLES, TYPES_PREPARES,
-  type Capacite, type DocumentVerse, type ErreurMetier, type Lien, type LotImport, type ObjetId, type ObjetPrepare, type Result, type TypeImportable, type TypePrepare,
+  err, erreurParent, FamilleRegle, IniId, LienLot, NiveauCapacite, ok, StatutLot, DecisionId as SchemaAdrId, LotId as SchemaLotId, schemaIdDuType, typeDepuisId, verifierTransition, noteProposee, retenueImportee, TYPES_IMPORTABLES, TYPES_PREPARES,
+  type Application, type Capacite, type DocumentVerse, type ErreurMetier, type Lien, type LotImport, type ObjetId, type ObjetPrepare, type Result, type TypeImportable, type TypePrepare,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
+import { entreesProposition } from '../requetes/notation.ts'
 import { typeDecisionPermis } from '../extensions.ts'
 import type { FabriqueGabarits, LecteurClasseur, ZonePreparation } from '../ports/import.ts'
 import type { LecteurDocuments } from '../ports/documents.ts'
@@ -136,6 +137,32 @@ const ERREUR_INTEGRATION = (erreurs: readonly ObjetPrepare['erreurs'][number][])
 }
 
 const stable = (o: object): string => JSON.stringify({ ...o, modifieLe: '', modifiePar: '' })
+
+/**
+ * Notes d'une application existante changées par la fusion (UX-E10-L1, EPIC Q6) : chaque axe changé reçoit une retenue cohérente
+ * (`retenueImportee`, auteur et date de l'import) ; une note effacée efface sa retenue. Revue de la notation = aujourd'hui si une note est posée.
+ */
+const avecNotesImportees = <T extends { type: string }>(cible: { type: string }, fusion: T, par: string, le: string): T => {
+  if (cible.type !== 'application' || fusion.type !== 'application') return fusion
+  const avant = cible as Application
+  const apres = fusion as unknown as Application
+  const champs: Partial<Application> = {}
+  for (const [axe, cleNote, cleRetenue] of [['sante', 'santeTechnique', 'retenueSante'], ['adequation', 'adequationFonctionnelle', 'retenueAdequation']] as const) {
+    const note = apres[cleNote]
+    if (note === avant[cleNote]) continue
+    if (note === null) {
+      champs[cleRetenue] = null
+      continue
+    }
+    champs[cleRetenue] = retenueImportee(note, noteProposee(axe, entreesProposition(apres)).note, par, le)
+    champs.revueNotationLe = le
+  }
+  return Object.keys(champs).length === 0 ? fusion : { ...fusion, ...champs }
+}
+
+/** La date de revue implicite figée par `preparer` (`figerRevueImplicite`) ne suffit pas à rendre une fusion « changeante ». */
+const sansRevueFigee = (cible: { type: string }, prepare: object): object =>
+  cible.type === 'application' && (cible as Application).revueNotationLe === null ? { ...prepare, revueNotationLe: null } : prepare
 
 /** Résout les références internes (`#ia:3`) : la cible doit être déjà intégrée (validée ou fusionnée). */
 const resoudreRefs = (lot: LotImport, refs: readonly RefInterne[]): Result<Lien[], ErreurMetier> => {
@@ -390,10 +417,10 @@ export const fusionnerObjetImporte =
         if (!passage.ok) return passage
       }
       const liens = [...cible.liens, ...liensNouveaux(cible.liens, [...lu.liens, ...refs.valeur])]
-      const fusion = { ...cible, ...lu.champs, liens }
+      const fusion = avecNotesImportees(cible, { ...cible, ...lu.champs, liens }, auteur, deps.horloge.aujourdhui())
       const essai = await preparer(deps, fusion, auteur)
       if (!essai.ok) return essai
-      if (stable(essai.valeur) !== stable(cible)) {
+      if (stable(sansRevueFigee(cible, essai.valeur)) !== stable(cible)) {
         const final = cible.type === 'regle' && fusion.type === 'regle' ? { ...fusion, version: cible.version + 1, origine: 'architecte' } : fusion
         const ecrit = await enregistrer(deps, final, auteur)
         if (!ecrit.ok) return ecrit

@@ -29,7 +29,7 @@ La fiche application porte `santeTechnique` et `adequationFonctionnelle` (notes 
 
 ## Features et lots
 
-**État** : découpé le 6 décembre 2026, **non développé (0 feature sur 14)**. Les décisions de schéma sont écrites dans chaque feature (section « Impacts modèle et stockage ») ; pas d'ADR. Aucune migration prévue : tous les champs ajoutés sont facultatifs et **omis du fichier tant qu'ils sont vides**.
+**État** : découpé le 6 décembre 2026 ; **lot L1 développé (F01, F02, F03 : domaine, use cases, API ; aucun écran), 11 features sur 14 non développées**. Les décisions de schéma sont écrites dans chaque feature (section « Impacts modèle et stockage ») ; pas d'ADR. Aucune migration prévue : tous les champs ajoutés sont facultatifs et **omis du fichier tant qu'ils sont vides**.
 
 | Feature | Titre | Couche |
 | --- | --- | --- |
@@ -67,7 +67,9 @@ L1 à L3 sont le domaine et les ports : en séquence, un seul agent par branche 
 - Grille de qualification de 22 critères (onglet Qualification de la maquette 01, hors trois blocs de synthèse), risque global, TCO, import Jira, stabilité importée de l'outil d'incidents : UX-E07 ou plus tard.
 - TIME cible (maquette 01) ; positions de technologies qui préparent une décision.
 
-### Conventions à mettre à jour au fil des lots (non modifiées à ce stade)
+### Conventions à mettre à jour au fil des lots
+
+L1 : `typage.md` et `stockage.md` ont leur section « Notation des applications (UX-E10-L1) ». Reste à écrire, au fil des lots suivants :
 
 - `typage.md` : schéma `application` (critères, provenance, `nombreUtilisateurs`, `retenueSante` / `retenueAdequation`, revue, signaux, architecture, propositions), nouveau type `technologie` et `TecId`, couple `application utilise technologie`, objet ou cliché d'évaluation (et son ID), extensions de `ElementSchema` / `RelationSchema` (mode, preuve, confiance), énumérations en codes neutres.
 - `stockage.md` : clés ajoutées de l'application (omises tant que vides), dossiers `technologies/` (et `evaluations/` si retenu), journal de synchronisation, notes d'écriture (`renseignerCriteres`, `retenirNotes`, `marquerNotationRevue`, `importerNotation`…), signal posé par une autre commande.
@@ -92,7 +94,7 @@ Consolidées depuis les features (le détail et la proposition par défaut sont 
 1. ~~**Frontière avec UX-E09**~~ **Tranché (porteur, 6 décembre 2026)** : UX-E10 livre l'évaluation avec un **graphe saisi à la main** ; l'assistant propose les notes. L'**extraction du graphe depuis un document** (pptx, transcription) passe dans **UX-E09**. « Avec l'assistant en déclaratif on peut déjà faire pas mal ; ça peut se travailler en dehors et recharger un .md ; ce n'est pas bloquant. »
 2. ~~**Support de l'évaluation**~~ **Tranché (porteur, 6 décembre 2026)** : nouveau type `evaluation` du référentiel (F07 Q1), modifiable, une nouvelle évaluation = une nouvelle fiche. ~~**Technologie**~~ **Tranché (porteur, 6 décembre 2026)** : nouveau type `technologie` du référentiel (F04 Q3), parce qu'une technologie bouge avec le temps.
 3. ~~**Placement sur la carte TIME**~~ **Tranché (porteur, 6 décembre 2026)** : toujours selon les **notes retenues** (une note forcée compte comme retenue), TIME décidé affiché à côté avec l'écart signalé ; sans note, pas de bulle, liste « Non placées » (F09 Q1, Q3).
-4. **« À revoir »** : signaux stockés ou dérivés : au LLD (F03 Q1, Q2). ~~Applications notées avant l'epic, délai~~ **Tranché (porteur, 6 décembre 2026)** : date de revue d'une application notée avant l'epic = **date de dernière modification de sa fiche** (elles passent « à revoir » au fil de l'année, pas d'un coup) ; délai de revue **12 mois pour toutes**.
+4. ~~**« À revoir »** : signaux stockés ou dérivés~~ **Tranché au LLD (UX-E10-F03, N3-1)** : **tous dérivés** à la lecture ; seuls sont stockés la date de revue de l'application (`revue_notation_le`) et le fait daté sur l'objet qui le porte (`livree_le` de l'initiative, `livre_le` du lot, posés par le code au passage à l'état livré). Aucune écriture croisée (Q2 sans objet), aucun champ `signaux_revue`. ~~Applications notées avant l'epic, délai~~ **Tranché (porteur, 6 décembre 2026)** : date de revue d'une application notée avant l'epic = **date de dernière modification de sa fiche** (elles passent « à revoir » au fil de l'année, pas d'un coup) ; délai de revue **12 mois pour toutes**.
 5. **endoflife.date** : ~~activée ou désactivée par défaut~~ **tranché (porteur, 6 décembre 2026)** : activée par défaut, désactivée par l'administrateur sans accès Internet, saisie à la main toujours possible (F05 Q1). Nouvelle version majeure **signalée seulement** (le catalogue suit les technologies réellement utilisées) ; pas de fichier hors ligne (F05 Q3, Q4).
 
 > Idée notée (porteur, 6 décembre 2026), hors epic : plus tard, scanner les dépôts Git pour vérifier les versions réellement utilisées.

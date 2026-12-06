@@ -62,7 +62,10 @@
     "retenirDansCampagne": "retenue dans une campagne",
     "retirerDeCampagne": "retrait d'une campagne",
     "reprendreEngagees": "reprise des engagées",
-    "reviserResteAFaire": "revue du reste à faire"
+    "reviserResteAFaire": "revue du reste à faire",
+    "renseignerCriteres": "critères de notation",
+    "retenirNotes": "notes retenues",
+    "marquerNotationRevue": "notation marquée comme revue"
   },
   "source": {
     "avec_motif": "« {motif} » · {source}",

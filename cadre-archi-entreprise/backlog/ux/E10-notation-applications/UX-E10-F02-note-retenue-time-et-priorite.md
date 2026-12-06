@@ -4,7 +4,7 @@
 **Périmètre** : cœur ; domaine, application, API, fichiers (aucun écran : F08, F09)  
 **Sources** : décisions N1, N4, N6, N8 ; maquette validée le 6 décembre 2026, `06_saisie_criteres.html` (« Résultat, en direct », `quad`, `prio`, vue parc), `02_carte_time.html` (« Écart proposé / décidé », « M », « ✎ »), `01_fiche_qualification.html` (« Classement TIME »)  
 **Dépend de** : F01  
-**LLD** : exigé, `docs/lld/UX-E10-F02.md` (schéma de la retenue, commandes, fonctions TIME et priorité)
+**LLD** : `docs/lld/UX-E10-F02.md` · **État** : développé (lot UX-E10-L1, sans écran)
 
 ## Contexte
 
@@ -70,8 +70,10 @@ Données fictives de la maquette.
 
 ## Questions ouvertes
 
-1. **Motif d'une note forcée** : obligatoire (refus sans motif) ou « fortement conseillé » comme la maquette ? Proposition : facultatif, signalé.
+1. ~~**Motif d'une note forcée**~~ **Tranché (porteur, EPIC Q6)** : facultatif, signalé (`marques.sansMotif`), 500 caractères au plus.
 2. **TIME cible** (maquette 01 : « Cible Invest, échéance T4 2027 · INI-001 ») : n'existe pas dans le modèle. Proposition : hors epic (la trajectoire porte la cible), à confirmer.
-3. ~~**Seuils de la priorité de refonte**~~ **Tranché (porteur, 6 décembre 2026)** : modifiables dans l'outil dès cet epic (`parametrage/`), défauts 3, 1 000, 300 ; écran après maquette validée.
+3. ~~**Seuils de la priorité de refonte**~~ **Tranché (porteur, 6 décembre 2026)** : modifiables dans l'outil dès cet epic (`parametrage/`), défauts 3, 1 000, 300 ; écran après maquette validée. **Livré en L1** : `parametrage/notation.yaml`, requête `lireSeuilsNotation`, commande `modifierSeuilsNotation` (architecte, zod, tracée) ; pas d'écran.
+
+**Précisé au LLD** : `manuelle` alors qu'une proposée existe est refusé (`note_proposee_presente`, c'est `forcee`) ; `forcee` sans proposée est refusé (`note_proposee_absente`, c'est `manuelle`) ; `mettreAJourApplication` refuse une note sur une application existante (`modifier_par_retenir_notes`) et l'accepte à la création (mode `manuelle` implicite).
 4. **Risque** (criticité × obsolescence, maquette 06 « Résultat ») : indicateur calculé de la grille de qualification (vision § 3, UX-E07). Proposition : hors epic.
 5. **Retenir en lot** (« Tout retenir », parc) : une commande `retenirNotes` par application, ou une commande groupée ? Proposition : commande groupée `retenirNotesEnLot` en F12 (propositions de l'assistant) et F09 (parc).
