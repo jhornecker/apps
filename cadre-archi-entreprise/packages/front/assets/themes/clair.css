@@ -67,6 +67,13 @@
   /* Cadre commun et grille d'arbitrage de la campagne (UX-E04-F05, F08). */
   --grille-flottaison: #b83232;
   --grille-reliquat: #eef1f7;
+  /* Ligne d'en-tête de portefeuille de la grille (UX-E04-L6, R1) : fond soutenu, textes ≥ 4,5:1 dessus. */
+  --grille-entete-fond: #d5ddeb;
+  --grille-entete-texte: #1d2433;
+  --grille-entete-discret: #434c5e;
+  --grille-entete-ko: #a02828;
+  --grille-entete-ok: #156a39;
+  --grille-entete-bordure: #7f8ba3;
   --grille-provisoire: #fff6e0;
   --grille-modifiee: #e9f1ff;
   --grille-selection: #dfe9ff;

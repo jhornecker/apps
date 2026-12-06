@@ -5,8 +5,9 @@ import EtatVide from '~/components/socle/EtatVide.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { creerI18n } from '~/i18n/options'
 import {
-  chaineDeCriteres, cochables, CRITERES_PAR_DEFAUT, criteresDeRequete, lignesTableau, nombreFiltres, requeteDeCriteres, selectionConservee, type GrilleApi,
+  chaineDeCriteres, classesLigne, cochables, CRITERES_PAR_DEFAUT, criteresDeRequete, lignesTableau, nombreFiltres, requeteDeCriteres, selectionConservee, type GrilleApi,
 } from '~/utils/grille'
+import { teintePortefeuille } from '~/utils/roadmap'
 import { fixerMode } from '../cookies'
 import { LIBELLES_PORTEFEUILLES } from './budget-fixtures'
 import { grille, ligneGrille } from './campagne-fixtures'
@@ -29,6 +30,15 @@ describe('utils/grille : rien qu\'un rangement', () => {
     const g = grille({ affichage: 'portefeuille' })
     expect(lignesTableau(g.blocs, 'portefeuille')[0]?.['_type']).toBe('entete')
     expect(lignesTableau(g.blocs, 'classique').some((x) => x['_type'] === 'entete')).toBe(false)
+  })
+  it('R1 : l\'en-tête de bloc porte `entete-portefeuille teinte-N`, N de teintePortefeuille (rang dans les portefeuilles de l\'exercice)', () => {
+    const g = grille({ affichage: 'portefeuille' })
+    const entetes = lignesTableau(g.blocs, 'portefeuille').filter((x) => x['_type'] === 'entete')
+    expect(entetes.length).toBeGreaterThan(0)
+    for (const e of entetes) {
+      const code = (e['bloc'] as { portefeuille: string | null }).portefeuille ?? ''
+      expect(classesLigne(e as never, new Set(), g.options.portefeuilles)).toBe(`entete-portefeuille teinte-${String(teintePortefeuille(g.options.portefeuilles, code))}`)
+    }
   })
   it('pas de flottaison quand tout tient (le serveur n\'en annonce pas)', () => {
     const g = grille()

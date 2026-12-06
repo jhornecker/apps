@@ -1,3 +1,4 @@
+import { teintePortefeuille } from '~/utils/roadmap'
 import type { Ligne } from '~/utils/tableau'
 
 /**
@@ -210,9 +211,10 @@ export const selectionConservee = (selection: ReadonlySet<string>, blocs: readon
 }
 
 /** Classes d'une ligne (variables `--grille-*` dans le style de la grille). */
-export const classesLigne = (l: LigneTableau, selection: ReadonlySet<string>): string | undefined => {
+export const classesLigne = (l: LigneTableau, selection: ReadonlySet<string>, portefeuilles: readonly string[] = []): string | undefined => {
   if (l._type === 'flottaison') return 'flottaison'
-  if (l._type === 'entete') return 'entete-portefeuille'
+  // R1 : l'en-tête d'un bloc porte la teinte de son portefeuille (même règle que la Roadmap : rang parmi ceux de l'exercice).
+  if (l._type === 'entete') return `entete-portefeuille teinte-${String(teintePortefeuille(portefeuilles, (l['bloc'] as BlocGrilleApi).portefeuille ?? ''))}`
   const classes = [
     l['reliquat'] === true ? 'reliquat' : '',
     l['retenue'] === false ? 'non-retenue' : '',

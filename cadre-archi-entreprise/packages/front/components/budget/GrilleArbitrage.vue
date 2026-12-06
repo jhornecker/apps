@@ -35,7 +35,7 @@ const groupes = computed(() => GROUPES_GRILLE.map((g) => ({ libelle: g === 'aler
 const triExterne = computed(() => { const tri = props.grille.criteres.tri; return tri === null ? null : { cle: tri.colonne, sens: tri.sens } })
 const trier = (tri: { cle: string; sens: 'asc' | 'desc' }): void => emit('criteres', { ...props.grille.criteres, tri: { colonne: tri.cle as ColonneTri, sens: tri.sens } })
 const etendue = (l: Readonly<Record<string, unknown>>, cle: string): number => (l['_type'] !== 'ligne' && cle === 'selection' ? COLONNES_GRILLE.length : 1)
-const classe = (l: Readonly<Record<string, unknown>>): string | undefined => classesLigne(l as LigneTableau, selection.value)
+const classe = (l: Readonly<Record<string, unknown>>): string | undefined => classesLigne(l as LigneTableau, selection.value, props.grille.options.portefeuilles)
 const ligne = (l: Readonly<Record<string, unknown>>): LigneGrilleApi => l as LigneGrilleApi
 const genre = (l: Readonly<Record<string, unknown>>): string => String(l['_type'])
 const bloc = (l: Readonly<Record<string, unknown>>): BlocGrilleApi => l['bloc'] as BlocGrilleApi
@@ -234,7 +234,15 @@ const texteFlottaison = (b: BlocGrilleApi): string =>
 .note-tri { margin: 0; color: var(--texte-secondaire); font-size: 0.9rem; } .discret { color: var(--texte-secondaire); display: block; font-size: 0.78rem; }
 .lien { font: inherit; border: 0; background: none; color: var(--couleur-accent); text-decoration: underline; cursor: pointer; padding: 0; }
 .texte-flottaison { color: var(--grille-flottaison); font-weight: 700; } :deep(.ligne.flottaison > *) { background: none; border-top: 2px dashed var(--grille-flottaison); }
-:deep(.ligne.entete-portefeuille > *) { background: var(--tableau-entete); border-top: 2px solid var(--bordure-forte); }
+:deep(.ligne.entete-portefeuille > *) { background: var(--grille-entete-fond); color: var(--grille-entete-texte); border-top: 0.9rem solid var(--fond); border-bottom: 2px solid var(--grille-entete-bordure); }
+:deep(tbody > .ligne.entete-portefeuille:first-child > *) { border-top: 0; }
+:deep(.ligne.entete-portefeuille > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-0); }
+:deep(.ligne.entete-portefeuille.teinte-1 > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-1); }
+:deep(.ligne.entete-portefeuille.teinte-2 > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-2); }
+:deep(.ligne.entete-portefeuille.teinte-3 > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-3); }
+:deep(.ligne.entete-portefeuille.teinte-4 > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-4); }
+:deep(.ligne.entete-portefeuille.teinte-5 > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-5); }
+:deep(.ligne.entete-portefeuille.teinte-6 > :first-child) { box-shadow: inset 4px 0 0 var(--portefeuille-6); }
 :deep(.ligne.reliquat > *) { background: var(--grille-reliquat); }
 :deep(.ligne.non-retenue > *) { color: var(--texte-secondaire); text-decoration: line-through; }
 :deep(.ligne.modifiee > *) { background: var(--grille-modifiee); }
