@@ -1,4 +1,5 @@
-import { CHAMPS_CAPACITE, CLES_BUDGET_INITIATIVE, err, EXTENSIONS_PAR_DEFAUT, masquerBudget, masquerCapacite, ok, TYPES_DECISION_BUDGET, typesDecisionDisponibles, typesInstanceDisponibles, type Extension, type Initiative, type Result, type TypeDecision, type TypeInstance } from '@cadre/domaine'
+import { champsBudgetInitiative, CHAMPS_CAPACITE, CLES_BUDGET_INITIATIVE, err, EXTENSIONS_PAR_DEFAUT, masquerBudget, masquerCapacite, ok, TYPES_DECISION_BUDGET, typesDecisionDisponibles, typesInstanceDisponibles, type Extension, type Initiative, type Result, type TypeDecision, type TypeInstance } from '@cadre/domaine'
+import { z } from 'zod'
 
 /** Extensions actives, portées par les dépendances (défaut : `architecture`, voir l'ADR projet « ID, statuts et séances »). */
 export type DepsExtensions = { readonly extensions?: readonly Extension[] | undefined }
@@ -37,8 +38,10 @@ export const exigerBudget = (deps: DepsExtensions): Result<true, { readonly code
 export const champsSansBudgetInactive = (deps: DepsExtensions, champs: readonly string[]): readonly string[] =>
   budgetActif(deps) ? champs : champs.filter((c) => !(CLES_BUDGET_INITIATIVE as readonly string[]).includes(c))
 
-/** Initiative sans aucune valeur budget (extension Budget inactive : aucune trace). Les clés reprennent leur valeur vide. */
-export const initiativeSansBudget = (i: Initiative): Initiative => ({ ...i, sousEnveloppes: [], coutTotalAlloue: null, run: null, demarrage: null, etalement: null, statutBudget: null, transversesPct: {}, annotationArbitrage: null })
+/** Valeurs vides des champs budget de l'initiative, dérivées du schéma (`champsBudgetInitiative`) : une clé ajoutée y entre d'office. */
+const BUDGET_VIDE = z.strictObject(champsBudgetInitiative).parse({})
+/** Initiative sans aucune valeur budget (extension Budget inactive : aucune trace). Les clés `CLES_BUDGET_INITIATIVE` reprennent leur valeur vide. */
+export const initiativeSansBudget = (i: Initiative): Initiative => ({ ...i, ...BUDGET_VIDE })
 
 /**
  * Point unique du masquage de sortie (« extension inactive, aucune trace ») : retire d'une valeur JSON les clés des extensions inactives.
