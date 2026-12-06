@@ -83,3 +83,9 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 - Aucune migration. Clé de l'initiative `reste_a_faire` (`{ exercice, arrete, passe: [{ trimestre, montant }], features_livrees_pct }`), placée après `campagne_retenue`, **omise tant qu'elle est nulle**, masquée avec l'extension Budget, suivie par l'historique (résumée par son trimestre d'arrêt). Seul le passé figé est écrit ; le reste à faire se déduit du coût total alloué et de la durée.
 - Une revue écrit en une fois `reste_a_faire`, `duree_trimestres`, `etalement` (annulé) et, si le coût revu diffère du coût alloué d'au moins un euro, `cout_total_alloue`. Note d'écriture `reviserResteAFaire` avec le motif facultatif.
 - Pas encore figée dans le snapshot (F15). Les calculs de période (F13) ne stockent rien.
+
+## Notation des applications (UX-E10-L1)
+
+- Aucune migration. Clés de l'application **omises tant qu'elles sont vides** (`sansNotationVide`) : `criteres` (seuls les critères renseignés), `nombre_utilisateurs`, `retenue_sante`, `retenue_adequation`, `revue_notation_le`. Clés de l'initiative et du lot omises tant que nulles : `livree_le`, `livre_le`. Une application notée avant l'epic prend la date de dernière modification de sa fiche comme date de revue (EPIC Q4), sans réécriture.
+- Notes d'écriture : `renseignerCriteres`, `retenirNotes` (avec les motifs), `marquerNotationRevue` sur l'application. Aucune commande n'écrit un autre objet pour un signal « à revoir » : les signaux sont calculés à la lecture.
+- `parametrage/notation.yaml` : seuils de la notation (un seuil manquant ou un fichier absent vaut le défaut du domaine ; un fichier invalide rend les défauts et une erreur, jamais d'exception) et `modifications` (instant, auteur, motif, seuils posés ; 50 au plus, la plus récente en tête). Écrit par `modifierSeuilsNotation` (architecte), écriture atomique.

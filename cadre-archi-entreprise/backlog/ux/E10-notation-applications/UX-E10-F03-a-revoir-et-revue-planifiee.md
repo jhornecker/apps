@@ -4,7 +4,7 @@
 **Périmètre** : cœur ; domaine, application, API, fichiers (aucun écran : F08, F09)  
 **Sources** : décision N5 ; maquette validée le 6 décembre 2026, `06_saisie_criteres.html` (« À revoir »), `02_carte_time.html` (« À revoir 4 »), `01_fiche_qualification.html` (« Poids et état »), `07_referentiel_techno.html` (« Dernière synchronisation »)  
 **Dépend de** : F02. Les événements « fin de support » et « référentiel techno » se branchent en F04 et F05, « revue d'architecture » en F07  
-**LLD** : exigé, `docs/lld/UX-E10-F03.md` (signaux stockés ou dérivés, points d'accroche dans les commandes existantes)
+**LLD** : `docs/lld/UX-E10-F03.md` · **État** : développé (lot UX-E10-L1, sans écran ; signaux `fin_support`, `referentiel_techno`, `revue_architecture` calculés quand F04, F05, F07 fourniront leurs dates)
 
 ## Contexte
 
@@ -66,8 +66,8 @@ Données fictives de la maquette ; date du jour 6 décembre 2026.
 
 ## Questions ouvertes
 
-1. **Signaux stockés ou dérivés** : la proposition stocke les signaux d'événements (livraison, référentiel, revue d'architecture) et dérive les autres. Alternative : tout dériver de l'historique (plus coûteux, aucune écriture croisée). À trancher au LLD.
-2. **Écriture croisée** : changer le statut d'un lot écrit aussi les applications touchées. Acceptable (comme la clôture de campagne en UX-E04-F15), ou passer par une file de signaux lue à l'affichage ?
+1. ~~**Signaux stockés ou dérivés**~~ **Tranché au LLD (N3-1)** : tout dérivé ; on stocke le fait daté sur son objet (`livree_le` de l'initiative, `livre_le` du lot), pas de `signaux_revue` sur l'application. Critère d'acceptation « `signauxRevue` » remplacé par ce choix. Texte d'origine : : la proposition stocke les signaux d'événements (livraison, référentiel, revue d'architecture) et dérive les autres. Alternative : tout dériver de l'historique (plus coûteux, aucune écriture croisée). À trancher au LLD.
+2. ~~**Écriture croisée**~~ **Sans objet (N3-1)**. Texte d'origine : : changer le statut d'un lot écrit aussi les applications touchées. Acceptable (comme la clôture de campagne en UX-E04-F15), ou passer par une file de signaux lue à l'affichage ?
 3. ~~**Applications notées avant l'epic**~~ **Tranché (porteur, 6 décembre 2026)** : date de dernière modification de la fiche.  (date de revue inconnue) : « à revoir » d'office, ou date de revue = date de dernière modification de la fiche ? Proposition : date de modification, pour ne pas tout marquer d'un coup.
 4. ~~**Délai de revue**~~ **Tranché (porteur, 6 décembre 2026)** : 12 mois pour toutes, valeur modifiable au paramétrage (EPIC Q12).
-5. **Lot livré** : faut-il un lot `livre` ou l'initiative `cloturee` seulement ? Proposition : les deux (maquette : « INI-014 livrée »).
+5. ~~**Lot livré**~~ **Tranché au LLD (N3-4)** : les deux ; un lot sans `touche` vaut pour les applications de son initiative. Texte d'origine : : faut-il un lot `livre` ou l'initiative `cloturee` seulement ? Proposition : les deux (maquette : « INI-014 livrée »).
