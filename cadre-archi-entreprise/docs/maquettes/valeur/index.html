@@ -110,8 +110,8 @@ svg text{font-family:inherit}
 <div class="defile"><table class="mini"><thead><tr><th>Initiative</th><th>Portefeuille</th><th class="n">Build 2027</th><th class="n">Valeur</th><th class="n">Coût du retard</th></tr></thead><tbody id="grille"></tbody></table></div></section>
 
 <details class="carte"><summary class="corps" style="cursor:pointer">Tableau des données du graphique</summary>
-<div class="defile"><table><thead><tr><th>Initiative</th><th>Portefeuille</th><th class="n">Coût total</th><th class="n">Valeur</th><th class="n">Notes</th></tr></thead><tbody id="tableau"></tbody></table></div></details>
-<div class="avalider"><b>À valider.</b> Les initiatives sans aucune note ne sont pas placées : elles sont listées sous le graphique. Le « mix d'investissement » (part par catégorie face à une cible) est pour plus tard.</div>
+<div class="defile"><table><thead><tr><th>Initiative</th><th>Portefeuille</th><th class="n">Coût total</th><th class="n">Valeur</th><th>Quadrant</th><th class="n">Notes</th></tr></thead><tbody id="tableau"></tbody></table></div></details>
+<div class="avalider"><b>À valider.</b> Quatre quadrants : valeur au-dessus ou en dessous de 3 sur 5, coût au-dessus ou en dessous du <b>coût médian</b> des initiatives affichées (la ligne suit le filtre). Quick wins (forte valeur, coût bas), Projets majeurs (forte valeur, coût haut), Compléments (faible valeur, coût bas), À questionner (faible valeur, coût haut). Les initiatives sans aucune note ne sont pas placées : elles sont listées sous le graphique. Le « mix d'investissement » (part par catégorie face à une cible) est pour plus tard.</div>
 </section>
 </main>
 <div class="bulle" id="bulle" role="tooltip"></div>
@@ -150,9 +150,10 @@ $('#va').addEventListener('input',rendreFiche);
 
 // 3. Portefeuille
 const PTF={dig:['Digital','--p1','rond'],dat:['Data','--p3','carre'],fin:['Finance','--p4','triangle']};
-const INI=[['INI-001','Socle API',3100,'dat',[3,4,4,5]],['INI-002','Refonte paie',1800,'fin',[4,5,5,2]],['INI-003','Data lake',2400,'dat',[3,2,2,5]],['INI-004','Portail client unifié',2200,'dig',[4,3,2,5]],['INI-005','Appli mobile agents',900,'dig',[4,2,1,2]],['INI-006','Référentiel client unique',1200,'dat',[4,3,3,4]],['INI-007','Clôture accélérée',600,'fin',[3,3,2,1]],['INI-008','Chatbot RH',400,'dig',[2,1,1,1]],['INI-009','Migration ERP',4200,'fin',[5,5,4,3]],['INI-010','Tableaux de bord DG',350,'dig',[3,2,1,2]],['INI-011','Archivage légal',500,'fin',[null,null,null,null]]];
+const INI=[['INI-001','Socle API',3100,'dat',[3,4,4,5]],['INI-002','Refonte paie',1800,'fin',[4,5,5,2]],['INI-003','Data lake',2400,'dat',[2,2,2,3]],['INI-004','Portail client unifié',2200,'dig',[4,3,2,5]],['INI-005','Appli mobile agents',900,'dig',[4,2,1,2]],['INI-006','Référentiel client unique',1200,'dat',[4,3,3,4]],['INI-007','Clôture accélérée',600,'fin',[3,3,2,1]],['INI-008','Chatbot RH',400,'dig',[2,1,1,1]],['INI-009','Migration ERP',4200,'fin',[5,5,4,3]],['INI-010','Tableaux de bord DG',350,'dig',[3,2,1,2]],['INI-011','Archivage légal',500,'fin',[null,null,null,null]]];
 const moyenne=a=>{const v=a.filter(x=>x!=null);return v.length?v.reduce((s,x)=>s+x,0)/v.length:null};
 let filtre='tous';
+const quadrant=(i,med)=>{const v=moyenne(i[4]);if(v==null)return null;const hv=v>=3,cher=i[2]>med;return hv?(cher?'Projets majeurs':'Quick wins'):(cher?'À questionner':'Compléments')};let medCourant=0;
 $('#filtre').innerHTML=['tous','dig','dat','fin'].map(k=>`<button data-f="${k}" aria-pressed="${k===filtre}">${k==='tous'?'Tous':PTF[k][0]}</button>`).join('');
 $('#filtre').querySelectorAll('button').forEach(b=>b.onclick=()=>{filtre=b.dataset.f;$('#filtre').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));rendrePtf()});
 const forme=(f,x,y,c)=>f==='rond'?`<circle cx="${x}" cy="${y}" r="6" fill="var(${c})" stroke="var(--surface)" stroke-width="2"/>`:f==='carre'?`<rect x="${x-5.5}" y="${y-5.5}" width="11" height="11" rx="2" fill="var(${c})" stroke="var(--surface)" stroke-width="2"/>`:`<path d="M${x} ${y-7}L${x+7} ${y+5.5}L${x-7} ${y+5.5}Z" fill="var(${c})" stroke="var(--surface)" stroke-width="2" stroke-linejoin="round"/>`;
@@ -162,22 +163,27 @@ function rendrePtf(){
  const X=c=>g+(c/xmax)*(W-g-d),Y=v=>H-b-((v-1)/4)*(H-b-h);
  const vis=INI.filter(i=>filtre==='tous'||i[3]===filtre);
  const pl=vis.filter(i=>moyenne(i[4])!=null),np=vis.filter(i=>moyenne(i[4])==null);
+ {const c=pl.map(x=>x[2]).sort((a,b)=>a-b);medCourant=c.length?c[Math.floor((c.length-1)/2)]:0}
  let s=`<title id="nuage-t">Initiatives placées par coût total (abscisse) et valeur moyenne sur 5 (ordonnée)</title>`;
  for(let v=1;v<=5;v++)s+=`<line x1="${g}" x2="${W-d}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grille)"/><text x="${g-10}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--texte2)">${v}</text>`;
  for(let c=0;c<=4000;c+=1000)s+=`<text x="${X(c)}" y="${H-b+18}" text-anchor="middle" font-size="12" fill="var(--texte2)">${c.toLocaleString('fr-FR')}</text>`;
  s+=`<line x1="${g}" x2="${W-d}" y1="${H-b}" y2="${H-b}" stroke="var(--texte2)" stroke-opacity=".5"/>`;
  s+=`<text x="${(g+W-d)/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--texte2)">Coût total (k€)</text><text transform="translate(14 ${(h+H-b)/2}) rotate(-90)" text-anchor="middle" font-size="12" fill="var(--texte2)">Valeur (sur 5)</text>`;
- s+=`<text x="${g+8}" y="${h+14}" font-size="12" fill="var(--texte2)">forte valeur, faible coût</text><text x="${W-d-8}" y="${H-b-8}" text-anchor="end" font-size="12" fill="var(--texte2)">faible valeur, coût élevé</text>`;
+ const cs=pl.map(x=>x[2]).sort((a,b)=>a-b),med=cs.length?cs[Math.floor((cs.length-1)/2)]:0,xm=X(med),ym=Y(3);
+ s+=`<rect x="${g}" y="${h}" width="${xm-g}" height="${ym-h}" fill="var(--ok-f)" opacity=".55"/><line x1="${xm}" x2="${xm}" y1="${h}" y2="${H-b}" stroke="var(--texte2)" stroke-dasharray="4 4" stroke-opacity=".6"/><line x1="${g}" x2="${W-d}" y1="${ym}" y2="${ym}" stroke="var(--texte2)" stroke-dasharray="4 4" stroke-opacity=".6"/>`;
+ const Q=[[g+8,h+16,'start','Quick wins'],[W-d-8,h+16,'end','Projets majeurs'],[g+8,H-b-8,'start','Compléments'],[W-d-8,H-b-8,'end','À questionner']];
+ for(const [x,y,a,t] of Q)s+=`<text x="${x}" y="${y}" text-anchor="${a}" font-size="12.5" font-weight="700" fill="var(--texte2)">${t} (${pl.filter(i=>quadrant(i,med)===t).length})</text>`;
+ s+=`<text x="${xm+4}" y="${H-b-24}" font-size="11" fill="var(--texte2)">coût médian ${med.toLocaleString('fr-FR')} k€</text>`;
  for(const i of pl){const [id,t,c,p,n]=i,m=moyenne(n),[pn,col,f]=PTF[p],x=X(c),y=Y(m);
   s+=`<g class="pt" tabindex="0" data-id="${id}" aria-label="${id} ${t}, ${pn}, ${c} k€, valeur ${m.toFixed(1)} sur 5"><circle cx="${x}" cy="${y}" r="14" fill="transparent"/>${forme(f,x,y,col)}<text x="${x+10}" y="${y-8}" font-size="11.5" fill="var(--texte)">${id.slice(4)}</text></g>`}
  $('#nuage').innerHTML=s;
  const bulle=$('#bulle');
  $('#nuage').querySelectorAll('.pt').forEach(el=>{const i=INI.find(x=>x[0]===el.dataset.id);
-  const montrer=e=>{const r=el.getBoundingClientRect();bulle.innerHTML=`<b>${i[0]} · ${i[1]}</b><br>${PTF[i[3]][0]} · ${i[2].toLocaleString('fr-FR')} k€<br>Valeur ${moyenne(i[4]).toLocaleString('fr-FR',{maximumFractionDigits:1})} / 5<br><span class="m">métier ${i[4][0]??'—'} · urgence ${i[4][1]??'—'} · risque ${i[4][2]??'—'} · levier ${i[4][3]??'—'}</span>`;bulle.style.display='block';bulle.style.left=Math.min(innerWidth-bulle.offsetWidth-8,r.right+8)+'px';bulle.style.top=(r.top-8)+'px'};
+  const montrer=e=>{const r=el.getBoundingClientRect();bulle.innerHTML=`<b>${i[0]} · ${i[1]}</b><br>${quadrant(i,medCourant)}<br>${PTF[i[3]][0]} · ${i[2].toLocaleString('fr-FR')} k€<br>Valeur ${moyenne(i[4]).toLocaleString('fr-FR',{maximumFractionDigits:1})} / 5<br><span class="m">métier ${i[4][0]??'—'} · urgence ${i[4][1]??'—'} · risque ${i[4][2]??'—'} · levier ${i[4][3]??'—'}</span>`;bulle.style.display='block';bulle.style.left=Math.min(innerWidth-bulle.offsetWidth-8,r.right+8)+'px';bulle.style.top=(r.top-8)+'px'};
   el.addEventListener('mouseenter',montrer);el.addEventListener('focus',montrer);el.addEventListener('mouseleave',()=>bulle.style.display='none');el.addEventListener('blur',()=>bulle.style.display='none')});
  $('#lecture').textContent=np.length?`Non placée${np.length>1?'s':''} (aucune note) : ${np.map(i=>i[0]+' '+i[1]).join(', ')}.`:'Toutes les initiatives affichées ont au moins une note.';
  const fmt=m=>m==null?'—':m.toLocaleString('fr-FR',{maximumFractionDigits:1});
- $('#tableau').innerHTML=vis.map(i=>`<tr><td><span class="id">${i[0]}</span> ${i[1]}</td><td>${PTF[i[3]][0]}</td><td class="n">${i[2].toLocaleString('fr-FR')}</td><td class="n">${fmt(moyenne(i[4]))}</td><td class="n">${i[4].map(x=>x??'—').join(' · ')}</td></tr>`).join('');
+ $('#tableau').innerHTML=vis.map(i=>`<tr><td><span class="id">${i[0]}</span> ${i[1]}</td><td>${PTF[i[3]][0]}</td><td class="n">${i[2].toLocaleString('fr-FR')}</td><td class="n">${fmt(moyenne(i[4]))}</td><td>${quadrant(i,medCourant)??'—'}</td><td class="n">${i[4].map(x=>x??'—').join(' · ')}</td></tr>`).join('');
  const wsjf=n=>n.slice(0,3).every(x=>x!=null)?(n[0]+n[1]+n[2]).toString():'—';
  $('#grille').innerHTML=vis.slice().sort((a,b)=>(moyenne(b[4])??-1)-(moyenne(a[4])??-1)).slice(0,6).map(i=>`<tr><td><span class="id">${i[0]}</span> ${i[1]}</td><td>${PTF[i[3]][0]}</td><td class="n">${Math.round(i[2]*.45).toLocaleString('fr-FR')}</td><td class="n v">${fmt(moyenne(i[4]))}</td><td class="n">${wsjf(i[4])}</td></tr>`).join('');
 }
