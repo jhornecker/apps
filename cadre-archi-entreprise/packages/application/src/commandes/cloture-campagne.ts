@@ -1,7 +1,7 @@
 import {
-  arbitrageBudgetaire, atterrissageExercice, bilanDeCampagne, Cliche as ClicheSchema, CampagneId, campagneDe, cloturer, controlerCloture, controlerClotureExercice, err, ExerciceId, idCampagne,
+  arbitrageBudgetaire, atterrissageExercice, bilanDeCampagne, Cliche as ClicheSchema, CampagneId, campagneDe, cloturer, controlerCloture, controlerClotureExercice, DecisionId, err, ExerciceId, idCampagne,
   InstanceId, lireCampagneId, ok, referenceActe, syntheseDeCampagne,
-  type Cliche, type ClotureCampagne, type Decision, type Exercice, type Instance, type NatureCliche, type PeriodeCampagne, type Result,
+  type Cliche, type ClotureCampagne, type Exercice, type Instance, type NatureCliche, type PeriodeCampagne, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { exigerBudget } from '../extensions.ts'
@@ -113,7 +113,7 @@ const cloreSousVerrou = async (deps: DepsClotureCampagne, action: Action, auteur
     const arbitrage = arbitrageBudgetaire(cibleDecision, referenceActe([...existants.filter((x) => x.id !== snapshotFinal.id), cibleDecision], cibleDecision, actes), {
       campagne, ecartAtterrissage: bilan.ecartAtterrissage,
     })
-    const decisionId = await prochainId(deps.depot, 'decision')
+    const decisionId = DecisionId.parse(await prochainId(deps.depot, 'decision'))
     const decision = {
       id: decisionId, type: 'decision', typeDecision: 'arbitrage_budgetaire', statut: 'acceptee', titre: lu.titre, corps: corpsDecisionCloture(lu.motif), decideur: auteur,
       typeInstance: seance?.typeInstance ?? null, portefeuille: seance?.portefeuille ?? null, dateDecision: aujourdhui, arbitrageBudgetaire: arbitrage,
@@ -137,36 +137,48 @@ const cloreSousVerrou = async (deps: DepsClotureCampagne, action: Action, auteur
     }
     const idProjection = projectionExistante?.id ?? projection?.id ?? null
     // 5. Exercice clôturé : la campagne porte sa clôture (bilan, clichés, décision, séance).
-    const cloture = (projection: string | null): ClotureCampagne => ({
-      le: deps.horloge.maintenant(), par: auteur, snapshot: snapshotFinal.id, projection: projection as ClotureCampagne['projection'], decision: decisionId as ClotureCampagne['decision'],
+    const cloture = (projection: ClotureCampagne['projection']): ClotureCampagne => ({
+      le: deps.horloge.maintenant(), par: auteur, snapshot: snapshotFinal.id, projection, decision: decisionId,
       seance: seance?.id ?? null, bilan,
     })
-    const clos = await preparer(deps, cloturer(courant, periode, cloture(idProjection)), auteur)
-    if (!clos.ok) return clos
+    const prepare = await preparer(deps, cloturer(courant, periode, cloture(idProjection)), auteur)
+    if (!prepare.ok) return prepare
+    const clos = prepare.valeur
+    if (clos.type !== 'exercice') return err(validation('exercice', 'valeur_invalide'))
     // 6. Écritures, avec compensation.
     let decisionEcrite = false
     let exerciceEcrit = false
     const defaire = async (): Promise<void> => {
       const signaler = (etape: string): void => deps.journalTechnique?.ecrire('avertissement', 'cloture_compensation_echec', { campagne, etape })
+      // L'exercice n'est réécrit que s'il a changé sur disque : une écriture qui a échoué ne laisse pas de version d'historique en trop.
       if (exerciceEcrit) {
-        const retabli = await essayer(courant.id, () => ecrireObjet(deps, courant, auteur, noteAction(action)))
-        if (!retabli.ok) signaler('exercice')
+        const relu = await charger(deps.depot, courant.id, 'exercice').catch(() => null)
+        if (relu === null || !relu.ok || empreinteObjet(relu.valeur) !== empreinteObjet(courant)) {
+          const retabli = await essayer(courant.id, () => ecrireObjet(deps, courant, auteur, noteAction(action)))
+          if (!retabli.ok) signaler('exercice')
+        }
       }
       if (decisionEcrite) {
         try {
-          const retire = await deps.depot.supprimer(decisionId as Decision['id'], auteur)
-          if (retire.ok) await deps.index.retirer(decisionId as Decision['id'])
+          const retire = await deps.depot.supprimer(decisionId, auteur)
+          if (retire.ok) await deps.index.retirer(decisionId)
           else if (retire.erreur.code !== 'objet_introuvable') signaler('decision')
         } catch {
           signaler('decision')
         }
       }
     }
-    const ecrite = await essayer(decisionId, () => creerAvecId(deps, decisionId, decision, auteur))
-    if (!ecrite.ok) return ecrite
+    // Les drapeaux sont posés avant chaque écriture : une écriture faite à moitié (fichier écrit, index en échec) est défaite aussi.
+    // Un ID déjà pris n'est jamais compensé (la décision d'un autre ne doit pas être retirée).
+    if ((await deps.depot.lire(decisionId)).ok) return err({ code: 'objet_deja_existant', id: decisionId })
     decisionEcrite = true
+    const ecrite = await essayer(decisionId, () => creerAvecId(deps, decisionId, decision, auteur))
+    if (!ecrite.ok) {
+      await defaire()
+      return ecrite
+    }
     exerciceEcrit = true
-    const ecrit = await essayer(courant.id, () => ecrireObjet(deps, clos.valeur, auteur, noteAction(action, lu.motif === undefined ? {} : { motif: lu.motif })))
+    const ecrit = await essayer(courant.id, () => ecrireObjet(deps, clos, auteur, noteAction(action, lu.motif === undefined ? {} : { motif: lu.motif })))
     if (!ecrit.ok) {
       await defaire()
       return ecrit
@@ -185,7 +197,7 @@ const cloreSousVerrou = async (deps: DepsClotureCampagne, action: Action, auteur
         return fige
       }
     }
-    return ok({ campagne, dejaCloturee: false, cloture: campagneDe(clos.valeur as Exercice, periode)?.cloture ?? null, exercice: clos.valeur as Exercice })
+    return ok({ campagne, dejaCloturee: false, cloture: campagneDe(clos, periode)?.cloture ?? null, exercice: clos })
   })
 }
 

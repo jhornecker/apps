@@ -22,10 +22,10 @@ export const useFormatBudget = () => {
       euros === null ? t('budget.exercice_campagnes.frise.sans_base')
         : Math.round(euros / 1_000) === 0 ? formaterK(0, f)
           : t(euros > 0 ? 'budget.exercice_campagnes.signe_plus' : 'budget.exercice_campagnes.signe_moins', { valeur: formaterK(Math.abs(euros), f) }),
-    /** Part d'un écart dans sa référence (« +4 % ») ; « — » sans référence. */
-    partSignee: (ecart: number | null, reference: number | null): string =>
-      ecart === null || reference === null || reference === 0 ? t('budget.exercice_campagnes.frise.sans_base')
-        : t(ecart >= 0 ? 'budget.exercice_campagnes.signe_plus' : 'budget.exercice_campagnes.signe_moins', { valeur: n(Math.abs(ecart) / reference, 'pourcentage') }),
+    /** Part signée rendue par le serveur (0,1 → « +10 % ») ; « — » sans valeur. Le front ne divise rien. */
+    partSignee: (part: number | null): string =>
+      part === null ? t('budget.exercice_campagnes.frise.sans_base')
+        : t(part >= 0 ? 'budget.exercice_campagnes.signe_plus' : 'budget.exercice_campagnes.signe_moins', { valeur: n(Math.abs(part), 'pourcentage') }),
     /** Nombre à 0, 1 ou 2 décimales (2 par défaut). */
     formaterNombre: (v: number, decimales = 2): string => formaterNombre(v, f, decimales),
   }

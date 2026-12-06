@@ -67,6 +67,8 @@ export type ConsommationApi = { niveau: NiveauConsommation; pourcent: number; ec
 export type ComplementsExerciceApi = {
   reliquatsInitiatives: number
   chargesFixes: number
+  /** Disponible ÷ 12, calculé par le serveur ; nul sans enveloppe globale. */
+  disponibleParMois: number | null
   demande: number
   runNouveau: number
   portefeuilles: Readonly<Record<string, { demande: number; consommation: ConsommationApi | null; capaciteJh?: number; capaciteJhTrimestre?: number; capaciteEuros?: number }>>

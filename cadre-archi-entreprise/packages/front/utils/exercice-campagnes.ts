@@ -27,13 +27,22 @@ export type AtterrissageApi = {
   reserveComptee: number | null
   total: number | null
   ecart: number | null
+  /** Écart rapporté au disponible (0,1 = +10 %), calculé par le serveur. */
+  ecartPart: number | null
   projection: number
 }
-export type PeriodeAOuvrirApi = { campagne: string; periode: PeriodeCampagneApi; trimestres: readonly string[]; portefeuilles: readonly string[]; base: number | null }
+export type PeriodeAOuvrirApi = {
+  campagne: string
+  periode: PeriodeCampagneApi
+  trimestres: readonly string[]
+  portefeuilles: readonly { portefeuille: string; base: number | null }[]
+  base: number | null
+}
 export type LecturePortefeuilleApi = {
   portefeuille: string
   enveloppe: number | null
   campagne: string | null
+  periode: PeriodeCampagneApi | null
   base: number | null
   retenu: number
   ecart: number | null
@@ -49,6 +58,8 @@ export type SynthesesCampagnesApi = {
   aOuvrir: readonly PeriodeAOuvrirApi[]
   portefeuilles: readonly LecturePortefeuilleApi[]
   dernierTraite: number
+  /** Ordre des lignes du tableau des campagnes (campagnes et prévues confondues), donné par le serveur. */
+  ordre: readonly string[]
 }
 export type ApercuOuvertureApi = {
   campagne: string
@@ -81,21 +92,21 @@ export type LigneCampagne = {
   bases: Readonly<Record<string, number | null>>
 }
 
-const ORDRE: readonly PeriodeCampagneApi[] = ['annuelle', 't1', 's1', 't2', 't3', 's2', 't4']
-
-/** Campagnes ouvertes ou clôturées, puis les prévues, dans l'ordre des périodes (annuelle d'abord). */
-export const lignesCampagnes = (s: SynthesesCampagnesApi): LigneCampagne[] =>
-  [
+/** Campagnes ouvertes ou clôturées et prévues, dans l'ordre que donne le serveur (`ordre`). */
+export const lignesCampagnes = (s: SynthesesCampagnesApi): LigneCampagne[] => {
+  const lignes = [
     ...s.campagnes.map((c): LigneCampagne => ({
       campagne: c.campagne, periode: c.periode, annuelle: c.nature === 'annuelle', etat: c.etat, trimestres: c.trimestres,
       portefeuilles: c.portefeuilles.map((p) => p.portefeuille), base: c.base, retenu: c.retenu, ecart: c.nature === 'annuelle' ? null : c.ecart,
       resteAAffecter: c.annuelle?.resteAAffecter ?? null, bases: Object.fromEntries(c.portefeuilles.map((p) => [p.portefeuille, p.base])),
     })),
     ...s.aOuvrir.map((a): LigneCampagne => ({
-      campagne: a.campagne, periode: a.periode, annuelle: a.periode === 'annuelle', etat: 'prevue', trimestres: a.trimestres, portefeuilles: a.portefeuilles,
-      base: a.base, retenu: null, ecart: null, resteAAffecter: null, bases: a.portefeuilles.length === 1 && a.portefeuilles[0] !== undefined ? { [a.portefeuilles[0]]: a.base } : {},
+      campagne: a.campagne, periode: a.periode, annuelle: a.periode === 'annuelle', etat: 'prevue', trimestres: a.trimestres, portefeuilles: a.portefeuilles.map((p) => p.portefeuille),
+      base: a.base, retenu: null, ecart: null, resteAAffecter: null, bases: Object.fromEntries(a.portefeuilles.map((p) => [p.portefeuille, p.base])),
     })),
-  ].toSorted((a, b) => ORDRE.indexOf(a.periode) - ORDRE.indexOf(b.periode))
+  ]
+  return s.ordre.flatMap((id) => lignes.filter((l) => l.campagne === id))
+}
 
 /** Position d'une campagne dans la frise de douze mois : mois de début (0 à 11) et nombre de mois, d'après ses trimestres et ceux de l'exercice. */
 export const placeDansFrise = (trimestres: readonly string[], exercice: readonly string[]): { debut: number; duree: number } => {
@@ -131,7 +142,9 @@ export const geometrieGraphe = (disponible: number, total: number, dernierTraite
 }
 
 /** Type choisi dans le dialogue d'ouverture. */
-export type TypeOuverture = 'annuelle' | 'semestre' | 'trimestre'
+export const TYPES_OUVERTURE = ['annuelle', 'semestre', 'trimestre'] as const
+export type TypeOuverture = (typeof TYPES_OUVERTURE)[number]
+export const estTypeOuverture = (v: string): v is TypeOuverture => TYPES_OUVERTURE.some((t) => t === v)
 /** Débuts possibles (rang du premier trimestre) par type. */
 export const DEBUTS: Readonly<Record<TypeOuverture, readonly number[]>> = { annuelle: [1], semestre: [1, 3], trimestre: [1, 2, 3, 4] }
 /** Période correspondant à un choix (pour les libellés) ; les paramètres envoyés au serveur sont `nature`, `debut`, `dureeTrimestres`. */
@@ -154,8 +167,3 @@ export const requeteApercu = (exercice: string, type: TypeOuverture, debut: numb
 /** Sens d'un écart pour sa couleur : au-dessus de la base (ou du disponible), en dessous, ou nul. */
 export const sensEcartCampagne = (ecart: number | null): 'depasse' | 'sous' | 'nul' => (ecart === null || ecart === 0 ? 'nul' : ecart > 0 ? 'depasse' : 'sous')
 
-/** Période d'un `CampagneId` (`EXE-2027-T1` → `t1`, `EXE-2027-A` → `annuelle`), pour son libellé ; l'ID vient du serveur. */
-export const periodeDeCampagne = (campagne: string): PeriodeCampagneApi | null => {
-  const suffixe = /^EXE-\d{4}-(A|T[1-4]|S[12])$/.exec(campagne)?.[1]
-  return suffixe === undefined ? null : suffixe === 'A' ? 'annuelle' : (suffixe.toLowerCase() as PeriodeCampagneApi)
-}

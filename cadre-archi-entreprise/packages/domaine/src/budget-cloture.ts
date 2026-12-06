@@ -134,6 +134,8 @@ export const LecturePortefeuille = z.strictObject({
   enveloppe: z.number().nullable(),
   /** Campagne de période en cours du portefeuille (la première par son début) ; nulle sans campagne en cours. */
   campagne: CampagneId.nullable(),
+  /** Sa période (libellé à l'écran) ; nulle sans campagne en cours. */
+  periode: PeriodeCampagne.nullable(),
   /** Base de cette campagne (figée si clôturée : jamais ici, elle est en cours) ; nulle sans campagne ou sans enveloppe. */
   base: z.number().nullable(),
   /** Consommé des trimestres traités (RG-PER-09). */
@@ -156,7 +158,7 @@ export const lecturePortefeuilles = (cadre: CadrePeriode, lignes: readonly Ligne
     const a = atterrissagePortefeuille(cadre, lignes, p)
     const base = c === undefined ? null : baseAffichee(cadre, lignes, p, c.periode)
     return {
-      portefeuille: p, enveloppe: x.enveloppe, campagne: c === undefined ? null : idCampagne(cadre.exercice.id, c.periode), base, retenu: a.consomme,
+      portefeuille: p, enveloppe: x.enveloppe, campagne: c === undefined ? null : idCampagne(cadre.exercice.id, c.periode), periode: c?.periode ?? null, base, retenu: a.consomme,
       ecart: base === null ? null : a.consomme - base, projete: montantProjete(cadre, lignes, p), atterrissage: a.total, ecartAtterrissage: a.ecart,
     }
   })
@@ -169,8 +171,9 @@ export const PeriodeAOuvrirLue = z.strictObject({
   campagne: CampagneId,
   periode: PeriodeCampagne,
   trimestres: z.array(Trimestre),
-  portefeuilles: z.array(CodeParametre),
-  /** Base si la campagne s'ouvrait aujourd'hui avec ces portefeuilles ; nulle pour l'annuelle (le disponible) ou sans enveloppe. */
+  /** Portefeuilles proposés et la base de chacun si la campagne s'ouvrait aujourd'hui (nulle sans enveloppe) : la frise l'affiche par portefeuille. */
+  portefeuilles: z.array(z.strictObject({ portefeuille: CodeParametre, base: z.number().nullable() })),
+  /** Base si la campagne s'ouvrait aujourd'hui avec ces portefeuilles (somme des bases connues) ; le disponible pour l'annuelle ; nulle sans enveloppe. */
   base: z.number().nullable(),
 })
 export type PeriodeAOuvrirLue = z.infer<typeof PeriodeAOuvrirLue>
@@ -178,12 +181,22 @@ export type PeriodeAOuvrirLue = z.infer<typeof PeriodeAOuvrirLue>
 /** F16 RG-VEX-03 : les campagnes « prévues » (calculées, jamais stockées) et leur base à l'instant. */
 export const periodesAOuvrirLues = (cadre: CadrePeriode, lignes: readonly LignePeriode[]): PeriodeAOuvrirLue[] =>
   periodesAOuvrir(cadre.exercice).map((x) => {
-    const bases = x.portefeuilles.map((p) => basePortefeuille(cadre, lignes, p, x.periode)).filter((b): b is number => b !== null)
+    const parPortefeuille = x.portefeuilles.map((p) => ({ portefeuille: p, base: basePortefeuille(cadre, lignes, p, x.periode) }))
+    const bases = parPortefeuille.map((b) => b.base).filter((b): b is number => b !== null)
     return {
-      campagne: idCampagne(cadre.exercice.id, x.periode), periode: x.periode, trimestres: trimestresPeriode(cadre.exercice, x.periode), portefeuilles: [...x.portefeuilles],
+      campagne: idCampagne(cadre.exercice.id, x.periode), periode: x.periode, trimestres: trimestresPeriode(cadre.exercice, x.periode), portefeuilles: parPortefeuille,
       base: x.periode === 'annuelle' ? cadre.disponible : bases.length === 0 ? null : somme(bases),
     }
   })
+
+/**
+ * F16 RG-VEX-03 : l'ordre des lignes du tableau des campagnes, campagnes ouvertes ou clôturées et campagnes « prévues » confondues : l'annuelle d'abord, puis
+ * par début, la plus courte d'abord (ordre de `PERIODES_CAMPAGNE`). L'écran trie ensuite au clic, sans plus.
+ */
+export const ordreCampagnes = (exercice: Pick<Exercice, 'id' | 'portefeuilles' | 'campagnes'>): CampagneId[] => {
+  const prevues = new Set(periodesAOuvrir(exercice).map((x) => x.periode))
+  return PERIODES_CAMPAGNE.filter((d) => campagneDe(exercice, d.periode) !== undefined || prevues.has(d.periode)).map((d) => idCampagne(exercice.id, d.periode))
+}
 
 export const ApercuOuvertureCampagne = z.strictObject({
   campagne: CampagneId,

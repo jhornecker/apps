@@ -875,10 +875,15 @@
         "en_cours": "en cours",
         "cloturee": "clôturée",
         "prevue": "prévue"
-      }
+      },
+      "equivalent": "{portefeuille} : {blocs}",
+      "equivalent_bloc": "{periode} ({etat}, base {base})",
+      "equivalent_bloc_sans_base": "{periode} ({etat})",
+      "equivalent_aucun": "aucune campagne de période"
     },
     "campagnes": {
-      "titre": "Campagnes",
+      "titre": "Campagnes de l'exercice",
+      "precision": "la campagne annuelle couvre l'année ; chaque campagne de période porte les portefeuilles cochés à son ouverture · en k€",
       "colonne": {
         "campagne": "Campagne",
         "portee": "Portée",
@@ -909,6 +914,8 @@
     "atterrissage": {
       "titre": "Atterrissage de l'exercice",
       "precision": "à périmètre constant : ce qui est retenu, plus la base des mois que chaque portefeuille n'a pas encore traités · en k€",
+      "dernier_traite": "Retenu jusqu'à la fin de {trimestre}, dernier trimestre traité ; au-delà, projection.",
+      "aucun_traite": "Aucun trimestre traité : tout est projeté.",
       "consomme": "Consommé sur les trimestres traités (campagnes ouvertes ou clôturées)",
       "non_traites": "+ trimestres non traités : base réévaluée (enveloppe − consommé) ÷ trimestres restants, ou ce qui y est déjà engagé si c'est plus",
       "reserve": "+ réserve non affectée",
@@ -921,12 +928,12 @@
     },
     "graphe": {
       "titre": "Cumul retenu et projection de l'exercice",
-      "disponible": "disponible",
+      "disponible": "disponible de l'exercice",
       "retenus": "{montant} retenus",
       "atterrissage": "{montant} ({ecart})",
-      "legende_reel": "retenu, jusqu'au dernier trimestre traité",
-      "legende_projection": "projection jusqu'à la fin de l'exercice",
-      "legende_base": "rythme du disponible"
+      "legende_reel": "retenu",
+      "legende_projection": "projection à périmètre constant",
+      "legende_base": "bases cumulées"
     },
     "portefeuilles": {
       "titre": "Par portefeuille",
@@ -962,7 +969,9 @@
         "passe": "− passé (consommé avant la période)",
         "base": "= base de la campagne",
         "prorata": "× {mois} mois ÷ {restants} mois restants",
-        "annuelle": "Base de l'annuelle = disponible de l'exercice"
+        "prorata_valeur": "{mois} / {restants}",
+        "disponible": "Disponible de l'exercice",
+        "base_projection": "Base de la projection"
       },
       "note": "Elle coexiste avec la campagne annuelle. Les portefeuilles cochés reprennent ceux de la dernière campagne de même durée ; on coche ou décoche librement.",
       "note_annuelle": "L'annuelle sert à projeter : on y place toutes les initiatives connues, sans les retenir.",
@@ -975,7 +984,8 @@
       "chargement": "Calcul de la base…",
       "annuler": "Annuler",
       "confirmer": "Ouvrir la campagne",
-      "ouverte": "Campagne {campagne} ouverte."
+      "ouverte": "Campagne {campagne} ouverte.",
+      "tous": "Tous les portefeuilles (projection)"
     }
   }
 }

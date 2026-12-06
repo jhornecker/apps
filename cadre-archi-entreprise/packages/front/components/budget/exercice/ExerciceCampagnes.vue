@@ -67,19 +67,9 @@ const ouverte = (campagne: string): void => {
       <CartoucheCampagnes
         :annee="annee"
         :synthese="lecture.synthese"
+        :complements="lecture.complements"
         :atterrissage="syntheses.atterrissage"
       />
-      <Carte :titre="t('budget.exercice_campagnes.frise.titre')">
-        <FriseCampagnes
-          :exercice="ex.id"
-          :annee="annee"
-          :debut-mois="ex.debutMois"
-          :trimestres="lecture.synthese.trimestres"
-          :lignes="lignes"
-          :portefeuilles="codes"
-          :libelle="libelle"
-        />
-      </Carte>
       <Carte :titre="t('budget.exercice_campagnes.campagnes.titre')">
         <template
           v-if="modifiable"
@@ -94,6 +84,18 @@ const ouverte = (campagne: string): void => {
             {{ t('budget.exercice_campagnes.ouvrir') }}
           </button>
         </template>
+        <p class="m">
+          {{ t('budget.exercice_campagnes.campagnes.precision') }}
+        </p>
+        <FriseCampagnes
+          :exercice="ex.id"
+          :annee="annee"
+          :debut-mois="ex.debutMois"
+          :trimestres="lecture.synthese.trimestres"
+          :lignes="lignes"
+          :portefeuilles="codes"
+          :libelle="libelle"
+        />
         <TableauCampagnes
           :exercice="ex.id"
           :annee="annee"
@@ -135,4 +137,6 @@ const ouverte = (campagne: string): void => {
 <style scoped>
 .exercice-campagnes { display: grid; gap: 1rem; }
 .erreur { color: var(--statut-ecart); }
+.m { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.85rem; }
+:deep(.frise) { margin-bottom: 1rem; }
 </style>

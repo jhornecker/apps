@@ -71,6 +71,8 @@ export type ComplementsExercice = {
   readonly reliquatsInitiatives: number
   /** Frais de structure + run existant. */
   readonly chargesFixes: number
+  /** Disponible de l'exercice ÷ 12 (cartouche F16) ; nul sans enveloppe globale. */
+  readonly disponibleParMois: number | null
   /** Demandé de la campagne (build + run de l'exercice des initiatives retenues, hors reliquats engagés), au total et par portefeuille. */
   readonly demande: number
   readonly runNouveau: number
@@ -132,6 +134,7 @@ const complementsExercice = (exercice: Exercice, synthese: SyntheseExercice, lig
   return {
     reliquatsInitiatives: lignes.filter((l) => l.reliquatEngage).length,
     chargesFixes: r(synthese.detail.fraisStructure + synthese.detail.runExistant),
+    disponibleParMois: synthese.detail.disponible === null ? null : r(synthese.detail.disponible / 12),
     demande: r(somme(comptees.map((l) => l.totalExercice))),
     runNouveau: r(somme(synthese.portefeuilles.map((p) => p.runNouveau))),
     portefeuilles,

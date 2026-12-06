@@ -14,6 +14,7 @@ export const SortieExercices = z.object({ exercices: z.array(ResumeExerciceSorti
 export const ComplementsExerciceSortie = z.strictObject({
   reliquatsInitiatives: z.number().int(),
   chargesFixes: z.number(),
+  disponibleParMois: z.number().nullable(),
   demande: z.number(),
   runNouveau: z.number(),
   portefeuilles: z.record(z.string(), z.strictObject({ demande: z.number(), consommation: ConsommationEnveloppe.nullable(), capaciteJh: z.number().optional(), capaciteJhTrimestre: z.number().optional(), capaciteEuros: z.number().optional() })),
@@ -164,7 +165,7 @@ export const SortieReprise = z.object({ appliquees: z.array(IniId), refusees: z.
 
 export const SortieSynthesesCampagnes = z.strictObject({
   exercice: ExerciceId, disponible: z.number().nullable(), campagnes: z.array(SyntheseDeCampagne), atterrissage: AtterrissageExercice,
-  aOuvrir: z.array(PeriodeAOuvrirLue), portefeuilles: z.array(LecturePortefeuille), dernierTraite: z.number().int().min(0).max(4),
+  aOuvrir: z.array(PeriodeAOuvrirLue), portefeuilles: z.array(LecturePortefeuille), dernierTraite: z.number().int().min(0).max(4), ordre: z.array(CampagneId),
 }) satisfies z.ZodType<SynthesesCampagnes>
 export const SortieSyntheseCampagnePeriode = z.strictObject({ synthese: SyntheseDeCampagne, atterrissage: AtterrissageExercice }) satisfies z.ZodType<SyntheseCampagnePeriode>
 export const SortieApercuResteAFaire = ApercuResteAFaire satisfies z.ZodType<ApercuRafApplication>

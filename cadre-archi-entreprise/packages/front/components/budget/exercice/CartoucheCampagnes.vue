@@ -2,11 +2,11 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import type { SyntheseExerciceApi } from '~/utils/budget'
+import type { ComplementsExerciceApi, SyntheseExerciceApi } from '~/utils/budget'
 import { sensEcartCampagne, type AtterrissageApi } from '~/utils/exercice-campagnes'
 
-/** Cartouche de l'écran Exercice (F16) : enveloppe, charges fixes, reliquats, disponible et atterrissage, tels que le serveur les donne. */
-const props = defineProps<{ annee: number; synthese: SyntheseExerciceApi; atterrissage: AtterrissageApi }>()
+/** Cartouche de l'écran Exercice (F16) : enveloppe, charges fixes, reliquats, disponible (et par mois) et atterrissage, tels que le serveur les donne : rien n'est additionné ni divisé ici. */
+const props = defineProps<{ annee: number; synthese: SyntheseExerciceApi; complements: ComplementsExerciceApi; atterrissage: AtterrissageApi }>()
 const { t } = useI18n()
 const { formaterK, formaterMontantK, ecartK, partSignee } = useFormatBudget()
 const d = computed(() => props.synthese.detail)
@@ -26,7 +26,7 @@ const sens = computed(() => sensEcartCampagne(props.atterrissage.ecart))
     </div>
     <div>
       <span class="k">{{ t('budget.exercice_campagnes.cartouche.charges') }}</span>
-      <span class="grand">{{ formaterMontantK(d.fraisStructure + d.runExistant) }}</span>
+      <span class="grand">{{ formaterMontantK(complements.chargesFixes) }}</span>
       <span class="m">{{ t('budget.exercice_campagnes.cartouche.charges_precision', { structure: formaterK(d.fraisStructure), run: formaterK(d.runExistant) }) }}</span>
     </div>
     <div>
@@ -38,9 +38,9 @@ const sens = computed(() => sensEcartCampagne(props.atterrissage.ecart))
       <span class="k">{{ t('budget.exercice_campagnes.cartouche.disponible') }}</span>
       <span class="grand accent">{{ d.disponible === null ? t('budget.exercice_campagnes.cartouche.sans_disponible') : formaterMontantK(d.disponible) }}</span>
       <span
-        v-if="d.disponible !== null"
+        v-if="complements.disponibleParMois !== null"
         class="m"
-      >{{ t('budget.exercice_campagnes.cartouche.par_mois', { montant: formaterMontantK(d.disponible / 12) }) }}</span>
+      >{{ t('budget.exercice_campagnes.cartouche.par_mois', { montant: formaterMontantK(complements.disponibleParMois) }) }}</span>
     </div>
     <div class="fort">
       <span class="k">{{ t('budget.exercice_campagnes.cartouche.atterrissage') }}</span>
@@ -52,7 +52,7 @@ const sens = computed(() => sensEcartCampagne(props.atterrissage.ecart))
       <span
         v-if="atterrissage.total !== null"
         class="m"
-      >{{ t('budget.exercice_campagnes.cartouche.atterrissage_precision', { ecart: ecartK(atterrissage.ecart), pourcent: partSignee(atterrissage.ecart, atterrissage.disponible) }) }}</span>
+      >{{ t('budget.exercice_campagnes.cartouche.atterrissage_precision', { ecart: ecartK(atterrissage.ecart), pourcent: partSignee(atterrissage.ecartPart) }) }}</span>
     </div>
   </section>
 </template>

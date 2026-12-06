@@ -7,7 +7,7 @@ import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import { DEBUTS, parametresOuverture, periodeDuChoix, requeteApercu, type ApercuOuvertureApi, type TypeOuverture } from '~/utils/exercice-campagnes'
+import { DEBUTS, estTypeOuverture, parametresOuverture, periodeDuChoix, requeteApercu, TYPES_OUVERTURE, type ApercuOuvertureApi, type TypeOuverture } from '~/utils/exercice-campagnes'
 
 /**
  * « Ouvrir une campagne » (F16, RG-VEX-06) : type et période, portefeuilles cochés (pré-cochés par le serveur : ceux de la dernière campagne de même durée), calcul de
@@ -35,10 +35,11 @@ const apercu = ref<ApercuOuvertureApi | undefined>(undefined)
 const chargement = ref(false)
 let chargeePour = ''
 
-const types = computed(() => (['annuelle', 'semestre', 'trimestre'] as const).map((cle) => ({ cle, libelle: t(`budget.exercice_campagnes.dialogue.types.${cle}`) })))
+const types = computed(() => TYPES_OUVERTURE.map((cle) => ({ cle, libelle: t(`budget.exercice_campagnes.dialogue.types.${cle}`) })))
 const periodes = computed(() => DEBUTS[type.value].map((d) => ({ cle: String(d), libelle: t(`budget.periode_campagne.${periodeDuChoix(type.value, d)}`) })))
 const choisirType = (v: string): void => {
-  const nouveau = v as TypeOuverture
+  if (!estTypeOuverture(v)) return
+  const nouveau = v
   type.value = nouveau
   if (!DEBUTS[nouveau].includes(debut.value)) debut.value = DEBUTS[nouveau][0] ?? 1
   choisis.value = null
@@ -114,8 +115,16 @@ const confirmer = async (): Promise<void> => {
         @update:model-value="(v: string) => { debut = Number(v) }"
       />
     </div>
+    <p
+      v-if="annuelle"
+      class="tous"
+      data-testid="tous-portefeuilles"
+    >
+      <span class="k">{{ t('budget.exercice_campagnes.dialogue.portefeuilles') }}</span>
+      {{ t('budget.exercice_campagnes.dialogue.tous') }}
+    </p>
     <fieldset
-      v-if="!annuelle"
+      v-else
       class="choix"
     >
       <legend class="k">
@@ -141,8 +150,10 @@ const confirmer = async (): Promise<void> => {
       data-testid="calcul-base"
     >
       <template v-if="annuelle">
+        <dt>{{ t('budget.exercice_campagnes.dialogue.calcul.disponible') }}</dt>
+        <dd>{{ apercu.disponible === null ? t('budget.exercice_campagnes.frise.sans_base') : formaterK(apercu.disponible) }}</dd>
         <dt class="eg">
-          {{ t('budget.exercice_campagnes.dialogue.calcul.annuelle') }}
+          {{ t('budget.exercice_campagnes.dialogue.calcul.base_projection') }}
         </dt>
         <dd class="eg">
           {{ apercu.disponible === null ? t('budget.exercice_campagnes.frise.sans_base') : formaterK(apercu.disponible) }}
@@ -154,7 +165,7 @@ const confirmer = async (): Promise<void> => {
         <dt>{{ t('budget.exercice_campagnes.dialogue.calcul.passe') }}</dt>
         <dd>{{ formaterK(apercu.passe) }}</dd>
         <dt>{{ t('budget.exercice_campagnes.dialogue.calcul.prorata', { mois: apercu.mois, restants: apercu.moisRestants }) }}</dt>
-        <dd>{{ apercu.mois }} / {{ apercu.moisRestants }}</dd>
+        <dd>{{ t('budget.exercice_campagnes.dialogue.calcul.prorata_valeur', { mois: apercu.mois, restants: apercu.moisRestants }) }}</dd>
         <dt class="eg">
           {{ t('budget.exercice_campagnes.dialogue.calcul.base') }}
         </dt>
@@ -200,7 +211,8 @@ const confirmer = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.lignes { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem 1rem; align-items: center; margin-bottom: 1rem; }
+.lignes { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem 1rem; align-items: center; margin-bottom: 1rem; }
+@media (max-width: 480px) { .lignes { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; } }
 .k { color: var(--texte-secondaire); font-size: 0.85rem; }
 .choix { border: 0; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
 .choix legend { margin-bottom: 0.4rem; }
@@ -208,5 +220,6 @@ const confirmer = async (): Promise<void> => {
 .calc dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .eg { border-top: 1px solid var(--bordure); padding-top: 0.35rem; font-weight: 700; }
 .m { color: var(--texte-secondaire); font-size: 0.85rem; }
+.tous { margin: 0 0 1rem; display: flex; gap: 1rem; align-items: baseline; }
 .conflit { color: var(--statut-ecart); font-weight: 600; font-size: 0.88rem; }
 </style>

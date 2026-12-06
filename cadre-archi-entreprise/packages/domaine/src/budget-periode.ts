@@ -270,6 +270,8 @@ export const AtterrissageExercice = z.strictObject({
   /** `engage + restant + reserveComptee` ; nul sans disponible (RG-PER-13). */
   total: z.number().nullable(),
   ecart: z.number().nullable(),
+  /** Écart rapporté au disponible (0,1 = +10 %) ; nul sans disponible (F16 : pastille de l'atterrissage). */
+  ecartPart: z.number().nullable(),
   /** RG-PER-11 : projection de l'annuelle = build + run nouveau de l'exercice des retenues et des projetées. */
   projection: z.number(),
   portefeuilles: z.array(AtterrissagePortefeuille),
@@ -305,6 +307,7 @@ export const atterrissageExercice = (cadre: CadrePeriode, lignes: readonly Ligne
   return {
     disponible: cadre.disponible, engage, restant, sansEnveloppe, reserve: cadre.reserve, reserveComptee, total,
     ecart: total === null || cadre.disponible === null ? null : total - cadre.disponible,
+    ecartPart: total === null || cadre.disponible === null || cadre.disponible === 0 ? null : (total - cadre.disponible) / cadre.disponible,
     projection: montantDe(cadre, lignes, (l) => l.retenue || l.projetee), portefeuilles,
   }
 }

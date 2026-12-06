@@ -5,7 +5,7 @@ import Carte from '~/components/socle/Carte.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { trierLignes, type Sens } from '~/utils/tableau'
-import { periodeDeCampagne, sensEcartCampagne, type AtterrissageApi, type LecturePortefeuilleApi } from '~/utils/exercice-campagnes'
+import { sensEcartCampagne, type AtterrissageApi, type LecturePortefeuilleApi } from '~/utils/exercice-campagnes'
 
 /**
  * « Par portefeuille » (F16) : campagne en cours, enveloppe, base (figée pour une campagne clôturée), retenu, projeté et atterrissage de chaque portefeuille,
@@ -28,16 +28,13 @@ const colonnes = computed<Colonne[]>(() => (['portefeuille', 'campagne', 'envelo
   ...(['portefeuille', 'campagne'].includes(cle) ? {} : { aligne: 'droite' as const }),
 })))
 const trierParTri = (l: LigneP[]): LigneP[] => (tri.value === null ? l : trierLignes(l, CLE_TRI[tri.value.cle] ?? tri.value.cle, tri.value.sens))
-const nomCampagne = (c: string | null): string => {
-  const p = c === null ? null : periodeDeCampagne(c)
-  return p === null ? t('budget.exercice_campagnes.portefeuilles.aucune') : t(`budget.periode_campagne.${p}`)
-}
+const nomCampagne = (p: LecturePortefeuilleApi['periode']): string => (p === null ? t('budget.exercice_campagnes.portefeuilles.aucune') : t(`budget.periode_campagne.${p}`))
 // RG-VEX-08 : tri piloté ici (`triExterne`) pour que la réserve et la ligne « Exercice » restent en bas.
 const tri = ref<{ cle: string; sens: Sens } | null>(null)
 const CLE_TRI: Readonly<Record<string, keyof LigneP>> = { portefeuille: 'nom' }
 const lignes = computed<LigneP[]>(() => [
   ...trierParTri(props.portefeuilles.map((p): LigneP => ({
-    cle: p.portefeuille, nom: props.libelle(p.portefeuille), campagne: nomCampagne(p.campagne), enveloppe: p.enveloppe, base: p.base, retenu: p.retenu, ecart: p.ecart,
+    cle: p.portefeuille, nom: props.libelle(p.portefeuille), campagne: nomCampagne(p.periode), enveloppe: p.enveloppe, base: p.base, retenu: p.retenu, ecart: p.ecart,
     projete: p.projete, atterrissage: p.atterrissage, ecartAtterrissage: p.ecartAtterrissage, nature: 'ptf',
   }))),
   ...(props.atterrissage.reserve === null ? [] : [{

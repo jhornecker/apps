@@ -60,7 +60,7 @@ describe('API Budget : extension active', () => {
     expect(lu.json().modifiable).toBe(false)
     // Compléments de l'écran Paramètres : sans l'extension Capacité, aucun chiffre de capacité ne sort.
     expect(lu.json().complements).toEqual({
-      reliquatsInitiatives: 0, chargesFixes: 4_100_000, demande: 0, runNouveau: 0, portefeuilles: { digital: { demande: 0, consommation: { niveau: 'ok', pourcent: 0, ecart: 0 } }, data: { demande: 0, consommation: { niveau: 'ok', pourcent: 0, ecart: 0 } } },
+      reliquatsInitiatives: 0, chargesFixes: 4_100_000, disponibleParMois: 258_333, demande: 0, runNouveau: 0, portefeuilles: { digital: { demande: 0, consommation: { niveau: 'ok', pourcent: 0, ecart: 0 } }, data: { demande: 0, consommation: { niveau: 'ok', pourcent: 0, ecart: 0 } } },
       transverses: { pourcentage: 25, parFonction: { architecture: {}, securite: {}, devops: {}, production: {}, data: {}, pmo: {} } },
     })
     const resume = { id: 'EXE-2027', titre: 'Budget 2027', annee: 2027, debutMois: 1, statut: 'ouvert' }

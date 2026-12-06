@@ -8,7 +8,7 @@ import { geometrieGraphe, moisExercice, sensEcartCampagne } from '~/utils/exerci
  * Graphe cumulé de l'exercice (F16) : disponible (horizontale), rythme du disponible (tirets), retenu en trait plein jusqu'à la fin du trimestre traité le plus
  * avancé (`dernierTraite`, serveur), projection en pointillé jusqu'à la fin de l'exercice. SVG sans `style` en ligne (CSP) ; les montants viennent du serveur.
  */
-const props = defineProps<{ annee: number; debutMois: number; disponible: number; engage: number; total: number; ecart: number | null; dernierTraite: number }>()
+const props = defineProps<{ annee: number; debutMois: number; disponible: number; engage: number; total: number; ecart: number | null; dernierTraite: number; description?: string | undefined }>()
 const { t, locale } = useI18n()
 const { formaterK, ecartK } = useFormatBudget()
 const g = computed(() => geometrieGraphe(props.disponible, props.total, props.dernierTraite))
@@ -30,6 +30,7 @@ const sens = computed(() => sensEcartCampagne(props.ecart))
       :viewBox="`0 0 ${g.largeur} 230`"
       role="img"
       :aria-label="t('budget.exercice_campagnes.graphe.titre')"
+      :aria-describedby="description"
     >
       <line
         class="axe"
@@ -112,14 +113,14 @@ svg { width: 100%; height: auto; display: block; }
 .lib.fort { font-weight: 700; }
 .lib.depasse { fill: var(--statut-ecart); }
 .lib.sous { fill: var(--statut-conforme); }
-.dispo { stroke: var(--graphe-alerte); stroke-width: 1.5; }
-.base { fill: none; stroke: var(--graphe-moyenne); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.dispo { stroke: var(--statut-ecart); stroke-width: 2; }
+.base { fill: none; stroke: var(--couleur-accent); stroke-width: 2; stroke-dasharray: 6 4; }
 .reel { fill: none; stroke: var(--texte); stroke-width: 2.5; }
-.proj { fill: none; stroke: var(--couleur-accent); stroke-width: 2.5; stroke-dasharray: 2 4; stroke-linecap: round; }
-.point { fill: var(--couleur-accent); }
+.proj { fill: none; stroke: var(--statut-attente); stroke-width: 2.5; stroke-dasharray: 3 3; }
+.point { fill: var(--statut-attente); }
 .legende { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.8rem; color: var(--texte-secondaire); margin-top: 0.4rem; }
 .legende i { display: inline-block; width: 1.4rem; margin-right: 0.35rem; vertical-align: middle; border-top: 2px solid var(--texte); }
-.legende .l-dispo { border-color: var(--graphe-alerte); }
-.legende .l-base { border-color: var(--graphe-moyenne); border-top-style: dashed; }
-.legende .l-proj { border-color: var(--couleur-accent); border-top-style: dotted; }
+.legende .l-dispo { border-color: var(--statut-ecart); }
+.legende .l-base { border-color: var(--couleur-accent); border-top-style: dashed; }
+.legende .l-proj { border-color: var(--statut-attente); border-top-style: dotted; }
 </style>

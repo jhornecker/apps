@@ -154,6 +154,33 @@ describe('cloturerCampagne (RG-CLO-01 à 06, 09, 10)', () => {
     })
   }
 
+  it('compensation : décision écrite mais index en échec (exception) ; la décision est retirée, l’exercice n’a aucune version en plus', async () => {
+    const m = await jeu()
+    const avant = await exercice(m)
+    const versionsAvant = (await m.depot.versions(ObjetId.parse(EXE))).length
+    const reel = m.deps.index.indexer.bind(m.deps.index)
+    m.deps.index.indexer = async (o) => {
+      if (o.type === 'decision') throw new Error('panne')
+      return reel(o)
+    }
+    expect((await cloturerCampagne(deps(m))(ENTREE)).ok).toBe(false)
+    m.deps.index.indexer = reel
+    expect(await decisions(m)).toHaveLength(0)
+    expect(await exercice(m)).toEqual(avant)
+    expect((await m.depot.versions(ObjetId.parse(EXE))).length).toBe(versionsAvant)
+    ok(await cloturerCampagne(deps(m))(ENTREE))
+    expect(await decisions(m)).toHaveLength(1)
+  })
+
+  it('compensation : une panne à l’écriture de l’exercice ne laisse aucune version d’historique en trop', async () => {
+    const m = await jeu()
+    const versionsAvant = (await m.depot.versions(ObjetId.parse(EXE))).length
+    const retablir = panne(m, 2, 'erreur', 'depot')
+    expect((await cloturerCampagne(deps(m))(ENTREE)).ok).toBe(false)
+    retablir()
+    expect((await m.depot.versions(ObjetId.parse(EXE))).length).toBe(versionsAvant)
+  })
+
   it('rouvrir retire la clôture ; une nouvelle clôture écrit un nouveau bilan et une nouvelle décision (Q7)', async () => {
     const m = await jeu()
     const premiere = ok(await cloturerCampagne(deps(m))(ENTREE))
@@ -227,6 +254,8 @@ describe('aperçus (F15, F16) et synthèses de l’écran Exercice', () => {
     const avant = ok(await listerSynthesesCampagnes(deps(m))({ exercice: EXE }))
     expect(avant.dernierTraite).toBe(1)
     expect(avant.aOuvrir.map((x) => x.periode)).toEqual(['t2', 't3', 't4'])
+    expect(avant.ordre).toEqual(['EXE-2027-A', T1, 'EXE-2027-T2', 'EXE-2027-T3', 'EXE-2027-T4'])
+    expect(avant.aOuvrir.every((x) => Number.isInteger(x.base) && x.portefeuilles.every((p) => p.base === null || Number.isInteger(p.base)))).toBe(true)
     expect(avant.portefeuilles.map((p) => [p.portefeuille, p.campagne, p.retenu])).toEqual([['data', T1, 300_000], ['digital', T1, 400_000]])
     ok(await cloturerCampagne(deps(m))(ENTREE))
     const apres = ok(await listerSynthesesCampagnes(deps(m))({ exercice: EXE }))

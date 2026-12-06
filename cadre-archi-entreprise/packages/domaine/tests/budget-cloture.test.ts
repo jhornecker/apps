@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   apercuOuverture, arbitrageBudgetaire, atterrissageExercice, bilanDeCampagne, bilansFiges, BudgetCliche, campagneSuivante, cloturer, controlerCloture, controlerClotureExercice,
-  dernierTraite, etApres, Exercice, lecturePortefeuilles, NatureCliche, periodesAOuvrirLues, rouvrir, syntheseDeCampagne,
+  dernierTraite, etApres, Exercice, lecturePortefeuilles, NatureCliche, ordreCampagnes, periodesAOuvrirLues, rouvrir, syntheseDeCampagne,
   type CadrePeriode, type ClotureCampagne, type ExerciceId, type IniId, type LignePeriode, type PeriodeCampagne,
 } from '../src/index.ts'
 import { exercice2027 } from './fixtures/campagne-2027.ts'
@@ -132,10 +132,11 @@ describe('lectures de l’écran Exercice (F16)', () => {
   it('par portefeuille : campagne en cours, base, consommé, projeté, atterrissage', () => {
     const l = lecturePortefeuilles(cadre(DEPART), LIGNES)
     expect(l.map((x) => x.campagne)).toEqual(['EXE-2027-T1', 'EXE-2027-S1', 'EXE-2027-T1'])
+    expect(l.map((x) => x.periode)).toEqual(['t1', 's1', 't1'])
     const dig = l[0]
     expect([kE(dig?.base), kE(dig?.retenu), kE(dig?.ecart), kE(dig?.projete)]).toEqual([1000, 1050, 50, 210])
     const sans = lecturePortefeuilles(cadre([campagne('annuelle', [])]), LIGNES)[0]
-    expect(sans).toMatchObject({ campagne: null, base: null, ecart: null, retenu: 0 })
+    expect(sans).toMatchObject({ campagne: null, periode: null, base: null, ecart: null, retenu: 0 })
   })
   it('dernier trimestre traité', () => {
     expect(dernierTraite(cadre(DEPART))).toBe(2)
@@ -146,6 +147,17 @@ describe('lectures de l’écran Exercice (F16)', () => {
     expect(a.map((x) => x.periode)).toEqual(['t2', 't3', 's2', 't4'])
     expect(kE(a[0]?.base)).toBe(1550)
     expect(a[0]?.trimestres).toEqual(['2027-T2'])
+    // La base de chaque portefeuille, et leur somme : la même que celle du dialogue d'ouverture.
+    expect(a[0]?.portefeuilles.map((p) => p.portefeuille)).toEqual(['dig', 'dat'])
+    expect(kE(a[0]?.portefeuilles.reduce((s, p) => s + (p.base ?? 0), 0))).toBe(1550)
+    expect(a[0]?.base).toBe(apercuOuverture(cadre(DEPART), LIGNES, 't2').base)
+  })
+  it('ordre des lignes du tableau : annuelle, puis par début, la plus courte d’abord ; prévues comprises', () => {
+    expect(ordreCampagnes(cadre(DEPART).exercice)).toEqual(['EXE-2027-A', 'EXE-2027-T1', 'EXE-2027-S1', 'EXE-2027-T2', 'EXE-2027-T3', 'EXE-2027-S2', 'EXE-2027-T4'])
+  })
+  it('atterrissage : écart rapporté au disponible', () => {
+    const a = atterrissageExercice(cadre(DEPART), LIGNES)
+    expect(a.ecartPart).toBeCloseTo((a.ecart ?? 0) / (a.disponible ?? 1), 10)
   })
   it('aperçu d’ouverture : proposés, calcul, conflits', () => {
     const t2 = apercuOuverture(cadre(DEPART), LIGNES, 't2')

@@ -4,7 +4,7 @@ import ExerciceCampagnes from '~/components/budget/exercice/ExerciceCampagnes.vu
 import GrapheAtterrissage from '~/components/budget/exercice/GrapheAtterrissage.vue'
 import { creerI18n } from '~/i18n/options'
 import {
-  choixDePeriode, geometrieGraphe, lignesCampagnes, parametresOuverture, periodeDeCampagne, placeDansFrise, requeteApercu, sensEcartCampagne,
+  choixDePeriode, estTypeOuverture, geometrieGraphe, lignesCampagnes, parametresOuverture, placeDansFrise, requeteApercu, sensEcartCampagne,
   type ApercuOuvertureApi, type SynthesesCampagnesApi,
 } from '~/utils/exercice-campagnes'
 import { exercice2027 } from './budget-fixtures'
@@ -27,13 +27,14 @@ const syntheses = (surcharge: Partial<SynthesesCampagnesApi> = {}): SynthesesCam
     { campagne: 'EXE-2027-T2', periode: 't2', nature: 'periode', etat: 'en_cours', trimestres: ['2027-T2'], base: 120 * K, retenu: 100 * K, ecart: -20 * K, annuelle: null,
       portefeuilles: [{ portefeuille: 'digital', enveloppe: 1_000 * K, passe: 650 * K, base: 120 * K, retenu: 100 * K, ecart: -20 * K }] },
   ],
-  atterrissage: { disponible: 2_205 * K, engage: 750 * K, restant: 1_400 * K, sansEnveloppe: 0, reserve: 305 * K, reserveComptee: 305 * K, total: 2_455 * K, ecart: 250 * K, projection: 1_900 * K },
-  aOuvrir: [{ campagne: 'EXE-2027-T3', periode: 't3', trimestres: ['2027-T3'], portefeuilles: ['digital'], base: 115 * K }],
+  atterrissage: { disponible: 2_205 * K, engage: 750 * K, restant: 1_400 * K, sansEnveloppe: 0, reserve: 305 * K, reserveComptee: 305 * K, total: 2_455 * K, ecart: 250 * K, ecartPart: 0.1134, projection: 1_900 * K },
+  aOuvrir: [{ campagne: 'EXE-2027-T3', periode: 't3', trimestres: ['2027-T3'], portefeuilles: [{ portefeuille: 'digital', base: 125 * K }], base: 125 * K }],
   portefeuilles: [
-    { portefeuille: 'digital', enveloppe: 1_000 * K, campagne: 'EXE-2027-T2', base: 120 * K, retenu: 750 * K, ecart: 630 * K, projete: 400 * K, atterrissage: 1_100 * K, ecartAtterrissage: 100 * K },
-    { portefeuille: 'data', enveloppe: 900 * K, campagne: null, base: null, retenu: 0, ecart: null, projete: 300 * K, atterrissage: 1_050 * K, ecartAtterrissage: 150 * K },
+    { portefeuille: 'digital', enveloppe: 1_000 * K, campagne: 'EXE-2027-T2', periode: 't2', base: 120 * K, retenu: 750 * K, ecart: 630 * K, projete: 400 * K, atterrissage: 1_100 * K, ecartAtterrissage: 100 * K },
+    { portefeuille: 'data', enveloppe: 900 * K, campagne: null, periode: null, base: null, retenu: 0, ecart: null, projete: 300 * K, atterrissage: 1_050 * K, ecartAtterrissage: 150 * K },
   ],
   dernierTraite: 2,
+  ordre: ['EXE-2027-A', 'EXE-2027-T1', 'EXE-2027-T2', 'EXE-2027-T3'],
   ...surcharge,
 })
 const apercu = (surcharge: Partial<ApercuOuvertureApi> = {}): ApercuOuvertureApi => ({
@@ -63,12 +64,14 @@ const monter = async (modifiable = true) => {
 }
 
 describe('utils/exercice-campagnes', () => {
-  it('range les campagnes et les périodes prévues, annuelle d\'abord', () => {
+  it('range les campagnes et les périodes prévues dans l\'ordre du serveur', () => {
+    expect(lignesCampagnes(syntheses({ ordre: ['EXE-2027-T3', 'EXE-2027-A', 'EXE-2027-T2', 'EXE-2027-T1'] })).map((x) => x.periode)).toEqual(['t3', 'annuelle', 't2', 't1'])
     const l = lignesCampagnes(syntheses())
     expect(l.map((x) => [x.periode, x.etat])).toEqual([['annuelle', 'en_cours'], ['t1', 'cloturee'], ['t2', 'en_cours'], ['t3', 'prevue']])
     expect(l[0]?.ecart).toBeNull()
     expect(l[0]?.resteAAffecter).toBe(305 * K)
     expect(l[3]?.retenu).toBeNull()
+    expect(l[3]?.bases).toEqual({ digital: 125 * K })
   })
   it('place une campagne dans la frise de douze mois', () => {
     const ex = ['2027-T1', '2027-T2', '2027-T3', '2027-T4']
@@ -91,10 +94,8 @@ describe('utils/exercice-campagnes', () => {
     expect(g.y(0)).toBe(g.bas)
     expect(g.y(2_400)).toBeLessThan(g.y(2_000))
   })
-  it('période d\'un ID de campagne et sens d\'un écart', () => {
-    expect(periodeDeCampagne('EXE-2027-S2')).toBe('s2')
-    expect(periodeDeCampagne('EXE-2027-A')).toBe('annuelle')
-    expect(periodeDeCampagne('n/importe')).toBeNull()
+  it('type du dialogue et sens d\'un écart', () => {
+    expect([estTypeOuverture('semestre'), estTypeOuverture('mois')]).toEqual([true, false])
     expect([sensEcartCampagne(10), sensEcartCampagne(-1), sensEcartCampagne(0), sensEcartCampagne(null)]).toEqual(['depasse', 'sous', 'nul', 'nul'])
   })
 })
@@ -109,6 +110,9 @@ describe('ExerciceCampagnes', () => {
     expect(t).toContain('Campagne annuelle 2027')
     expect(t).toContain('reste 305')
     expect(t).toContain('+150')
+    expect(t).toContain('+11 %')
+    expect(t).toContain('Campagnes de l\'exercice')
+    expect(t).toContain('la campagne annuelle couvre l\'année')
     expect(t).toContain('−20')
     expect(t).toContain('Réserve non affectée')
     expect(t).toContain('Digital')
@@ -150,6 +154,57 @@ describe('ExerciceCampagnes', () => {
     expect(carte.findAll('tbody th').map((x) => x.text())).toEqual(['Data', 'Digital', 'Réserve non affectée', 'Exercice'])
     await bouton()?.trigger('click')
     expect(carte.findAll('tbody th').map((x) => x.text())).toEqual(['Digital', 'Data', 'Réserve non affectée', 'Exercice'])
+  })
+
+  it('accessibilité : équivalent textuel de la frise (base par portefeuille), graphe décrit par le détail du calcul', async () => {
+    installer(syntheses())
+    const w = await monter()
+    const eq = net(w.get('[data-testid="frise-equivalent"]').text())
+    expect(eq).toContain('Digital : T1 (clôturée, base 500 k€) ; T2 (en cours, base 120 k€) ; T3 (prévue, base 125 k€)')
+    expect(eq).toContain('Data : aucune campagne de période')
+    const svg = w.get('[data-testid="graphe-atterrissage"] svg')
+    const id = svg.attributes('aria-describedby')
+    expect(id).toBeTruthy()
+    const description = net(document.getElementById(String(id))?.textContent ?? '')
+    expect(description).toContain('Retenu jusqu\'à la fin de T2, dernier trimestre traité')
+    expect(description).toContain('Écart projeté')
+  })
+
+  it('dialogue : changer de type re-pré-coche les portefeuilles proposés par le serveur pour ce type ; l\'annuelle porte tous les portefeuilles', async () => {
+    const proposes: Record<string, string[]> = { '1': ['digital'], '2': ['data'] }
+    const { lire } = installer(syntheses(), (url) => {
+      const q = new URL(url, 'http://x').searchParams
+      if (q.get('nature') === 'annuelle') return apercu({ campagne: 'EXE-2027-A', periode: 'annuelle', portefeuilles: [], proposes: [], base: 2_205 * K, conflit: { code: 'annuelle_existante', campagne: 'EXE-2027-A', portefeuille: null } })
+      const p = q.get('portefeuilles')?.split(',') ?? proposes[q.get('duree') ?? '1'] ?? []
+      return apercu({ portefeuilles: p, proposes: proposes[q.get('duree') ?? '1'] ?? [] })
+    })
+    const w = await monter()
+    await w.get('[data-ouvrir="t3"]').trigger('click')
+    await flushPromises()
+    const dlg = () => document.body.querySelector('[data-testid="dialogue-ouvrir-campagne"]')
+    const coches = () => [...(dlg()?.querySelectorAll<HTMLInputElement>('[data-portefeuille]') ?? [])].filter((x) => x.checked).map((x) => x.dataset['portefeuille'])
+    expect(coches()).toEqual(['digital'])
+    // On décoche, puis on change de type : la proposition du serveur pour un semestre remplace le choix manuel.
+    ;(dlg()?.querySelector('[data-portefeuille="digital"]') as HTMLInputElement).click()
+    await flushPromises()
+    expect(coches()).toEqual([])
+    const segment = (libelle: string) => [...(dlg()?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find((b) => b.textContent?.trim() === libelle)
+    segment('Semestre')?.click()
+    await flushPromises()
+    expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2027/apercu-ouverture?nature=periode&debut=3&duree=2')
+    expect(coches()).toEqual(['data'])
+    segment('Trimestre')?.click()
+    await flushPromises()
+    expect(coches()).toEqual(['digital'])
+    segment('Annuelle')?.click()
+    await flushPromises()
+    expect(dlg()?.querySelector('[data-portefeuille]')).toBeNull()
+    expect(net(dlg()?.querySelector('[data-testid="tous-portefeuilles"]')?.textContent ?? '')).toContain('Tous les portefeuilles (projection)')
+    const calcul = net(dlg()?.querySelector('[data-testid="calcul-base"]')?.textContent ?? '')
+    expect(calcul).toContain('Disponible de l\'exercice')
+    expect(calcul).toContain('Base de la projection')
+    expect(net(dlg()?.querySelector('[data-testid="conflit-ouverture"]')?.textContent ?? '')).toContain('La campagne annuelle est déjà ouverte.')
+    expect((dlg()?.querySelector('[data-testid="confirmer-ouverture"]') as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('sans droit d\'écriture : ni « + Ouvrir une campagne » ni « Ouvrir »', async () => {
