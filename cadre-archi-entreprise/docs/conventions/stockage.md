@@ -77,3 +77,9 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 - Clé de l'initiative `campagne_retenue` (`EXE-2027-T1`), placée après `annotation_arbitrage`, omise tant qu'elle est nulle (règle des clés budget vides), masquée avec l'extension Budget, suivie par l'historique. Elle est **figée dans le snapshot** (lecture et comparaison) et omise du cliché quand elle est nulle : un snapshot d'avant reste identique.
 - Notes d'écriture : `ouvrirCampagne`, `ajouterPortefeuilleACampagne`, `annulerOuvertureCampagne`, `rouvrirCampagne` (avec le motif facultatif) sur l'exercice ; `retenirDansCampagne`, `retirerDeCampagne`, `reprendreEngagees` sur l'initiative.
 - L'historique déplie `campagnes` par période (`etat`, `portefeuilles`) et `cadence` par portefeuille.
+
+## Reste à faire (UX-E04-F14)
+
+- Aucune migration. Clé de l'initiative `reste_a_faire` (`{ exercice, arrete, passe: [{ trimestre, montant }], features_livrees_pct }`), placée après `campagne_retenue`, **omise tant qu'elle est nulle**, masquée avec l'extension Budget, suivie par l'historique (résumée par son trimestre d'arrêt). Seul le passé figé est écrit ; le reste à faire se déduit du coût total alloué et de la durée.
+- Une revue écrit en une fois `reste_a_faire`, `duree_trimestres`, `etalement` (annulé) et, si le coût revu diffère du coût alloué d'au moins un euro, `cout_total_alloue`. Note d'écriture `reviserResteAFaire` avec le motif facultatif.
+- Pas encore figée dans le snapshot (F15). Les calculs de période (F13) ne stockent rien.
