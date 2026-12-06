@@ -81,4 +81,19 @@
   /* Texte « écart » (montants négatifs de l'infobulle) : teinte rouge de la couleur de statut « écart » du thème clair, au moins 4,5:1 sur la surface du thème (RG-ACC-02), vérifié par contraste-grille.test.ts. */
   --texte-ecart: #b02a2a;
   --graphe-axe: #dccfb8;
+  /* Notation (UX-E10-L4) : pastilles de provenance (saisi, importé, assistant, calcul), fonds des quadrants de la carte TIME, criticité basse, fin de support sans objet. */
+  --provenance-saisi-fond: #f1e9dd;
+  --provenance-saisi-texte: #4a3d30;
+  --provenance-importe-fond: #e6eafb;
+  --provenance-importe-texte: #2a45b0;
+  --provenance-assistant-fond: #efe6f7;
+  --provenance-assistant-texte: #5a37a8;
+  --provenance-calcul-fond: #dff0ec;
+  --provenance-calcul-texte: #0d6464;
+  --carte-time-migrate: #fbeedb;
+  --carte-time-invest: #e5f2e6;
+  --carte-time-eliminate: #f9e4e0;
+  --carte-time-tolerate: #f2ece2;
+  --carte-time-basse: #6b5f53;
+  --carte-time-sans-objet: #8a7d6e;
 }

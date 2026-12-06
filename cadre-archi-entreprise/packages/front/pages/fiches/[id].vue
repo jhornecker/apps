@@ -20,6 +20,8 @@ import { estOrphelineBrute } from '~/utils/capacites'
 import { niveauCapacite, niveauEnfant, type ParentCapacite } from '~/utils/capacites-ajout'
 import { estId, lienFiche, typeDeId } from '~/utils/ids'
 import { rubriqueDeType } from '~/utils/menu'
+import OngletNotation from '~/components/notation/OngletNotation.vue'
+import SyntheseNotation from '~/components/notation/SyntheseNotation.vue'
 
 /** Fiche générique : le contenu vient de la configuration d'affichage du type, jamais d'un écran codé à la main. */
 const { t } = useI18n()
@@ -29,7 +31,13 @@ const id = computed(() => String(route.params['id']))
 const etat = ref<'chargement' | 'introuvable' | 'refuse' | 'erreur' | 'pret'>('chargement')
 const fiche = ref<FicheVue | undefined>(undefined)
 // `?onglet=budget` : lien « chiffrer » de l'étape Arbitrer (UX-E04-F17) et lien de la fiche latérale (F20), ouverts dans un nouvel onglet.
-const onglet = ref(route.query['onglet'] === 'budget' ? 'budget' : 'synthese')
+// `?onglet=notation` : liens « Noter » de la carte TIME et du parc (UX-E10-F08, F09).
+const ONGLETS_URL = ['budget', 'notation'] as const
+const ongletUrl = (): string => {
+  const q = route.query['onglet']
+  return typeof q === 'string' && (ONGLETS_URL as readonly string[]).includes(q) ? q : 'synthese'
+}
+const onglet = ref(ongletUrl())
 /** Mode modification : la synthèse passe en saisie, seuls les champs modifiables pour cet utilisateur sont éditables. */
 const edition = ref(false)
 const formater = useFormatChamp()
@@ -72,7 +80,7 @@ const charger = async (): Promise<void> => {
 onMounted(charger)
 watch(id, () => {
   etat.value = 'chargement'
-  onglet.value = 'synthese'
+  onglet.value = ongletUrl()
   edition.value = false
   void charger()
 })
@@ -89,6 +97,7 @@ const enfantsVisibles = computed(() => parentCapacite.value !== undefined && niv
 const onglets = computed(() => [
   { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
   ...(fiche.value?.type === 'initiative' ? [{ cle: 'qualification', libelle: t('fiche.onglet.qualification') }, { cle: 'lots', libelle: t('fiche.onglet.lots'), compteur: Array.isArray(fiche.value.brut['lots']) ? fiche.value.brut['lots'].length : 0 }, { cle: 'planning', libelle: t('fiche.onglet.planning') }, ...(extensionActive('budget') ? [{ cle: 'budget', libelle: t('fiche.onglet.budget') }] : []), { cle: 'gouvernance', libelle: t('fiche.onglet.gouvernance') }, { cle: 'schemas', libelle: t('fiche.onglet.schemas') }, { cle: 'decisions', libelle: t('fiche.onglet.decisions') }] : []),
+  ...(fiche.value?.type === 'application' ? [{ cle: 'notation', libelle: t('fiche.onglet.notation') }] : []),
   ...(fiche.value?.type === 'scenario' ? [{ cle: 'placements', libelle: t('fiche.onglet.placements'), compteur: Array.isArray(fiche.value.brut['placements']) ? fiche.value.brut['placements'].length : 0 }] : []),
   ...(fiche.value?.type === 'instance' ? [{ cle: 'seance', libelle: t('fiche.onglet.seance') }] : []),
   ...(fiche.value?.type === 'decision' ? [{ cle: 'decisions', libelle: t('fiche.onglet.decisions'), compteur: (Array.isArray(fiche.value.brut['taches']) ? (fiche.value.brut['taches'] as { statut: string }[]).filter((x) => x.statut === 'todo').length : 0) }] : []),
@@ -164,6 +173,12 @@ const type = computed(() => typeDeId(id.value))
           v-if="!edition && fiche.type === 'initiative'"
           :fiche="fiche"
           @ouvrir="onglet = $event"
+        />
+        <SyntheseNotation
+          v-if="!edition && fiche.type === 'application'"
+          :id="fiche.id"
+          :version="fiche.empreinte"
+          @noter="onglet = 'notation'"
         />
         <AlertesRattachement
           v-if="!edition && fiche.type === 'initiative'"
@@ -260,6 +275,11 @@ const type = computed(() => typeDeId(id.value))
       <OngletSeance
         v-else-if="onglet === 'seance'"
         :fiche="fiche"
+        @change="charger"
+      />
+      <OngletNotation
+        v-else-if="onglet === 'notation' && fiche.type === 'application'"
+        :id="fiche.id"
         @change="charger"
       />
       <OngletLots
