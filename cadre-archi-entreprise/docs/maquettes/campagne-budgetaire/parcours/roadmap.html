@@ -57,7 +57,7 @@
  <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Capacité (ETP)</th><th class="n">T1 27</th><th class="n">T2 27</th><th class="n">T3 27</th><th class="n">T4 27</th></tr></thead><tbody id="tab-cap"></tbody></table></div>
  <h3 class="corps" style="margin:0;padding-bottom:0;font-size:.95rem">Fonctions transverses</h3>
  <div class="defile"><table><thead><tr><th>Pool transverse</th><th class="n">Part du besoin</th><th class="n">T1 27</th><th class="n">T2 27</th><th class="n">T3 27</th><th class="n">T4 27</th></tr></thead><tbody id="tab-transverse"></tbody></table></div>
- <p class="corps m petit" style="margin:0;padding-top:0">Fictif : 1 ETP sur un trimestre ≈ 60 K€ ; capacité Digital 6, Finance 3, Data 4 ETP. Dans l'appli, besoin et capacité viennent de l'extension Capacité (L6), sur 8 trimestres (reports de 2028 compris) ; la maquette s'arrête à 2027. En rouge : besoin au-dessus de la capacité du portefeuille.</p>
+ <p class="corps m petit" style="margin:0;padding-top:0">Fictif : 1 ETP sur un trimestre ≈ 60 K€ ; capacité Digital 6, Finance 3, Data 4 ETP. Dans l'appli, besoin et capacité viennent de l'extension Capacité (L6), sur 8 trimestres (reports de 2028 compris) ; la maquette s'arrête à 2027. ETP : on retient l'entier supérieur (en gras), la valeur calculée est en petit à côté (0,35 → 1) ; la comparaison à la capacité se fait sur l'entier retenu. Le graphe reste en valeur calculée. En rouge : besoin au-dessus de la capacité du portefeuille.</p>
 </section>
 
 <div class="avalider"><b>À essayer, puis à valider</b><ul>
@@ -140,8 +140,12 @@ function rendreGraphes(c) {
   const parT = parTrimestre(), baseT = disponible() / 4
   if (tChoisi === null) tChoisi = Math.floor(c.debut / 3)
   const choisir = (k) => { if (k === tChoisi) return; tChoisi = k; rendreGraphes(c) }
-  const inis = (p, etp) => p.inis.sort((a, b) => b[1] - a[1]).map(([i, m]) => `<button class="ini" data-fiche="${i.id}"><span><span class="ptf t-${i.ptf}" style="margin-right:.25rem"></span><b>${i.id}</b> ${i.titre}</span><span style="white-space:nowrap">${etp ? un(m / ETP) + ' ETP' : fmt(Math.round(m))}</span></button>`).join('') || '<span class="m petit">aucune initiative retenue</span>'
+  const inis = (p, etp) => p.inis.sort((a, b) => b[1] - a[1]).map(([i, m]) => `<button class="ini" data-fiche="${i.id}"><span><span class="ptf t-${i.ptf}" style="margin-right:.25rem"></span><b>${i.id}</b> ${i.titre}</span><span style="white-space:nowrap">${etp ? etpH(m / ETP) + ' ETP' : fmt(Math.round(m))}</span></button>`).join('') || '<span class="m petit">aucune initiative retenue</span>'
   const un = (v) => String(Math.round(v * 10) / 10).replace('.', ',')
+  /* ETP (RV24) : on retient l'entier supérieur, la valeur exacte s'affiche en petit (0,35 → 1) */
+  const r2 = (v) => Math.round(v * 100) / 100, sup = (v) => Math.ceil(r2(v))
+  const etpH = (v, ko) => { const e = r2(v), c = sup(v); return `<b${ko ? ' style="color:var(--ko)"' : ''}>${c}</b>${e === c ? '' : ` <small class="m">${String(e).replace('.', ',')}</small>`}` }
+  const totR = (q) => ['dig', 'fin', 'dat'].reduce((s, x) => s + sup(q[x]), 0)
   /* Budget */
   dessiner(document.getElementById('barres'), parT, baseT, { texte: `base ${fmt(baseT)} K€` }, tChoisi, choisir)
   const p = parT[tChoisi], e = tot3(p) - baseT
@@ -156,11 +160,11 @@ function rendreGraphes(c) {
   const etp = parT.map((q) => ({ dig: q.dig / ETP, fin: q.fin / ETP, dat: q.dat / ETP, inis: q.inis }))
   const capT = CAPA.dig + CAPA.fin + CAPA.dat
   dessiner(document.getElementById('barres-cap'), etp, capT, { texte: `capacité ${capT} ETP`, couleur: 'var(--ko)' }, tChoisi, choisir)
-  const q = etp[tChoisi], sur = (x) => Math.round((q[x] - CAPA[x]) * 10) / 10 > 0
+  const q = etp[tChoisi], sur = (x) => sup(q[x]) > CAPA[x]
   document.getElementById('pan-cap').innerHTML = `<h3>T${tChoisi + 1} 2027</h3>
     <div class="ln m petit"><span>Portefeuille</span><span>besoin / capacité</span></div>
-    ${['dig', 'fin', 'dat'].map((x) => { const d = q[x] - CAPA[x]; return `<div class="ln"><span class="ptf t-${x}">${nomPtf(x)}</span><span><b>${un(q[x])}</b> / ${CAPA[x]} ETP ${sur(x) ? `<span class="pill ko">+${un(d)}</span>` : ''}</span></div>` }).join('')}
-    <div class="sep"></div><div class="ln"><span>Total</span><span><b>${un(tot3(q))}</b> / ${capT} ETP</span></div>
+    ${['dig', 'fin', 'dat'].map((x) => { const d = sup(q[x]) - CAPA[x]; return `<div class="ln"><span class="ptf t-${x}">${nomPtf(x)}</span><span>${etpH(q[x])} / ${CAPA[x]} ETP ${sur(x) ? `<span class="pill ko">+${d}</span>` : ''}</span></div>` }).join('')}
+    <div class="sep"></div><div class="ln"><span>Total</span><span><b>${totR(q)}</b> <small class="m">${un(tot3(q))}</small> / ${capT} ETP</span></div>
     ${['dig', 'fin', 'dat'].some(sur) ? '<div class="alerte"><span>Surcharge sans compensation dans le portefeuille : à lisser ou à décaler.</span></div>' : '<div class="alerte ok"><span>Capacité suffisante sur le trimestre.</span></div>'}
     <div class="sep"></div><span class="k">Initiatives du trimestre</span>${inis(q, true)}`
   document.querySelectorAll('.panneau [data-fiche]').forEach((b) => b.onclick = () => ouvrirFiche(b.dataset.fiche))
@@ -168,10 +172,10 @@ function rendreGraphes(c) {
   const PT = ['dig', 'fin', 'dat'], rouge = (x) => `<span style="color:var(--ko);font-weight:600">${x}</span>`
   document.getElementById('tab-budget').innerHTML = PT.map((x) => { const b = ptf(x).enveloppe / 4; return `<tr><td><span class="ptf t-${x}">${nomPtf(x)}</span></td><td class="n">${fmt(b)}</td>${parT.map((q) => `<td class="n">${q[x] > b ? rouge(fmt(Math.round(q[x]))) : fmt(Math.round(q[x]))}</td>`).join('')}<td class="n">${fmt(Math.round(parT.reduce((s, q) => s + q[x], 0)))}</td></tr>` }).join('')
     + `<tr class="tot"><td>Total</td><td class="n">${fmt(baseT)}</td>${parT.map((q) => `<td class="n">${fmt(Math.round(tot3(q)))}</td>`).join('')}<td class="n">${fmt(Math.round(parT.reduce((s, q) => s + tot3(q), 0)))}</td></tr>`
-  document.getElementById('tab-cap').innerHTML = PT.map((x) => { const depasse = etp.some((q) => Math.round(q[x] * 10) / 10 > CAPA[x]); return `<tr><td><span class="ptf t-${x}">${nomPtf(x)}</span></td><td class="n">${depasse ? rouge(CAPA[x]) : CAPA[x]}</td>${etp.map((q) => `<td class="n">${Math.round(q[x] * 10) / 10 > CAPA[x] ? rouge(un(q[x])) : un(q[x])}</td>`).join('')}</tr>` }).join('')
-    + `<tr class="tot"><td>Total</td><td class="n">${capT}</td>${etp.map((q) => `<td class="n">${un(tot3(q))}</td>`).join('')}</tr>`
+  document.getElementById('tab-cap').innerHTML = PT.map((x) => { const depasse = etp.some((q) => sup(q[x]) > CAPA[x]); return `<tr><td><span class="ptf t-${x}">${nomPtf(x)}</span></td><td class="n">${depasse ? rouge(CAPA[x]) : CAPA[x]}</td>${etp.map((q) => `<td class="n" data-tri="${sup(q[x])}">${etpH(q[x], sup(q[x]) > CAPA[x])}</td>`).join('')}</tr>` }).join('')
+    + `<tr class="tot"><td>Total</td><td class="n">${capT}</td>${etp.map((q) => `<td class="n"><b>${totR(q)}</b> <small class="m">${un(tot3(q))}</small></td>`).join('')}</tr>`
   const POOLS = [['architecture', 5], ['sécurité', 3], ['devops', 5], ['production', 5], ['data', 3], ['pmo', 2]]
-  document.getElementById('tab-transverse').innerHTML = POOLS.map(([n, pc]) => `<tr><td>${n}</td><td class="n">${pc} %</td>${etp.map((q) => `<td class="n">${String(Math.round(tot3(q) * pc) / 100).replace('.', ',')}</td>`).join('')}</tr>`).join('')
+  document.getElementById('tab-transverse').innerHTML = POOLS.map(([n, pc]) => `<tr><td>${n}</td><td class="n">${pc} %</td>${etp.map((q) => `<td class="n" data-tri="${sup(tot3(q) * pc / 100)}">${etpH(tot3(q) * pc / 100)}</td>`).join('')}</tr>`).join('')
 }
 document.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => {
   vue = b.dataset.v
