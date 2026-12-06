@@ -72,7 +72,7 @@ function rendre() {
   const base = baseCampagne(c), lignes = initiativesDe(c)
   const groupes = affichage === 'classique'
     ? [{ titre: null, lignes, base }]
-    : c.ptfs.map((p) => ({ titre: nomPtf(p), id: p, lignes: lignes.filter((i) => i.ptf === p), base: ann ? ptf(p).enveloppe : ptf(p).enveloppe * c.mois / 12 }))
+    : c.ptfs.map((p) => ({ titre: nomPtf(p), id: p, lignes: lignes.filter((i) => i.ptf === p), base: ann ? ptf(p).enveloppe : baseAffichee(p, c) }))
   let html = ''
   const sb = sansBudget(c.ptfs)
   document.getElementById('sans-budget').innerHTML = sb.length ? `<div class="alerte"><span>⚠ <b>${sb.length} initiative${sb.length > 1 ? 's' : ''} sans budget</b> dans ${portee(c)} : elles n'entrent dans aucune campagne tant qu'elles ne sont pas chiffrées (RV5). ${sb.map((i) => `<a href="initiative.html?id=${i.id}" target="_blank" rel="noopener">${i.id} ${i.titre} · chiffrer ↗</a>`).join(' · ')}</span></div>` : ''

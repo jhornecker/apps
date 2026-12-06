@@ -27,7 +27,7 @@ document.getElementById('fil').textContent = i.id
 document.getElementById('titre').innerHTML = `<span class="id">${i.id}</span> ${i.titre}`
 document.getElementById('sous').innerHTML = `<span class="ptf t-${i.ptf}">${nomPtf(i.ptf)}</span> · ${i.prio} · ${i.retenue ? 'retenue' : i.projetee ? 'projetée' : 'ni retenue ni projetée'}`
 const report = Math.max(0, i.cout - i.build), part = (x) => [x * i.cout, x * i.build, x * report]
-const L = [['Capex', part(0.7)], ['Opex', part(0.3)], ['Total par nature', part(1), 'tot'], ['Interne', part(0.4)], ['Externe', part(0.6)], ['Total par réalisation', part(1), 'tot'], ['dont accompagnement (8 %)', part(0.08), 'fixe']]
+const L = [['Capex', part(0.7)], ['Opex', part(0.3)], ['Total par nature', part(1), 'tot'], ['Interne', part(0.4)], ['Externe', part(0.6)], ['Total par réalisation', part(1), 'tot'], ['dont accompagnement (15 % de l\'externe)', part(0.6 * 0.15), 'fixe']]
 document.getElementById('sous-env').innerHTML = i.sansBudget
   ? '<tr><td colspan="4" class="m">Aucun montant saisi.</td></tr>'
   : L.map(([n, [t, a, r], cl]) => `<tr${cl ? ` class="${cl}"` : ''}><td>${n}</td><td class="n">${fmt(t)}</td><td class="n">${fmt(a)}</td><td class="n">${fmt(r)}</td></tr>`).join('')

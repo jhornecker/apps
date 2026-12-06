@@ -99,7 +99,7 @@ const buildPeriode = (i, c) => trimestresDe(c).reduce((s, t) => s + consoTrimest
 
 /* Règles (RV1, RV7, RV26, RV27) :
    - disponible de l'exercice = enveloppe − structure − run existant − reliquats ;
-   - base d'une campagne de période = Σ enveloppes de ses portefeuilles × mois ÷ 12 ; base de l'annuelle = disponible ;
+   - base d'une campagne de période = Σ (enveloppe − passé) de ses portefeuilles × mois ÷ mois restants (RV29) ; base de l'annuelle = disponible ;
    - retenu d'une campagne de période = build des initiatives retenues QUI TOMBE DANS SA PÉRIODE (1a), quelle que soit
      la campagne qui les a retenues ; l'annuelle compte le build 2027 entier des retenues et des projetées ;
    - chaque initiative retenue l'est dans une campagne (1b) ; à la clôture, le bilan est figé dans le snapshot final ;
@@ -213,9 +213,23 @@ function bandeauCampagne(conteneur) {
     : `✓ À périmètre constant, l'exercice atterrit à ${fmt(a.total)} K€ : dans le disponible (${signe(a.ecart)}).`}</span></div>`
 }
 
+function campagneDeRetenue(id) {
+  const c = campagneCourante()
+  if (c.nature !== 'annuelle') return c.id
+  const i = initiative(id), cand = CAMPAGNES.filter((x) => x.nature === 'periode' && x.ptfs.includes(i.ptf) && etatCampagne(x) !== 'cloturee').sort((a, b) => a.debut - b.debut)
+  return (cand.find((x) => buildPeriode(i, x) > 0) ?? cand.find((x) => etatCampagne(x) === 'en_cours') ?? cand[0])?.id ?? null
+}
+const baseAffichee = (p, c) => bilanFige(c)?.parPtfBase?.[p] ?? basePtf(p, c)
+
 /* Gestes communs (grille, roadmap, fiche) : écriture directe, en mode Édition seulement. */
 function changer(id, champ, valeur) {
-  if (champ === 'retenue') { etat.retenues = valeur ? [...new Set([...etat.retenues, id])] : etat.retenues.filter((x) => x !== id); if (valeur) etat.dans[id] = etat.dans[id] ?? campagneCourante().id; else delete etat.dans[id] }
+  /* Retirer une retenue la laisse projetée dans l'annuelle ; retenir depuis l'annuelle rattache à la campagne de période
+     où tombe son build (correctifs du 6 décembre). */
+  if (champ === 'retenue') {
+    etat.retenues = valeur ? [...new Set([...etat.retenues, id])] : etat.retenues.filter((x) => x !== id)
+    if (valeur) etat.dans[id] = etat.dans[id] ?? campagneDeRetenue(id)
+    else { delete etat.dans[id]; etat.projetees = [...new Set([...etat.projetees, id])] }
+  }
   if (champ === 'projetee') etat.projetees = valeur ? [...new Set([...etat.projetees, id])] : etat.projetees.filter((x) => x !== id)
   if (champ === 'build') etat.builds[id] = Math.max(0, Math.round(+valeur || 0))
   if (champ === 'prio') etat.prios[id] = valeur

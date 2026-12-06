@@ -91,7 +91,7 @@ for (const p of PORTEFEUILLES) {
   rg++
   f += `<span class="lib" style="grid-row:${rg}"><span class="ptf t-${p.id}">${p.nom}</span><small>${p.cadence === 'trimestre' ? 'trimestrielle' : 'semestrielle'}</small></span>`
   for (const c of CAMPAGNES.filter((x) => x.nature === 'periode' && x.ptfs.includes(p.id))) {
-    const base = p.enveloppe * c.mois / 12
+    const base = baseAffichee(p.id, c)
     f += `<a class="bloc ${etatCampagne(c)}" href="${lien(c)}" style="grid-row:${rg};grid-column:${c.debut + 2} / span ${c.mois}" title="${c.nom}">${c.court} · base ${fmt(base)}</a>`
   }
 }
@@ -130,7 +130,7 @@ document.getElementById('calc-att').innerHTML = `
 })()
 
 document.getElementById('ptf').innerHTML = PORTEFEUILLES.map((p) => {
-  const c = CAMPAGNES.find((x) => x.nature === 'periode' && x.ptfs.includes(p.id) && etatCampagne(x) === 'en_cours'), b = c ? p.enveloppe * c.mois / 12 : 0, at = atterrissagePtf(p.id)
+  const c = CAMPAGNES.find((x) => x.nature === 'periode' && x.ptfs.includes(p.id) && etatCampagne(x) === 'en_cours'), b = c ? baseAffichee(p.id, c) : 0, at = atterrissagePtf(p.id)
   return `<tr><td><span class="ptf t-${p.id}">${p.nom}</span></td><td>${p.cadence === 'trimestre' ? 'trimestrielle' : 'semestrielle'}</td><td>${c ? c.court : '—'}</td><td class="n">${fmt(p.enveloppe)}</td><td class="n">${fmt(b)}</td><td class="n">${fmt(at.retenu)} <span class="petit" style="color:${couleur(at.retenu - b)}">(${signe(at.retenu - b)})</span></td><td class="n">${fmt(projetePtf(p.id))}</td><td class="n">${fmt(at.total)} <span class="petit" style="color:${couleur(at.ecart)}">(${signe(at.ecart)})</span></td></tr>`
 }).join('') + `<tr class="fixe"><td>Réserve non affectée</td><td>—</td><td>—</td><td class="n">${fmt(RESERVE)}</td><td class="n">—</td><td class="n">0</td><td class="n">0</td><td class="n">${fmt(RESERVE)} <span class="petit m">(0)</span></td></tr>`
   + `<tr class="tot"><td>Exercice</td><td></td><td></td><td class="n">${fmt(d)}</td><td></td><td class="n">${fmt(a.engage)}</td><td class="n">${fmt(projetePtf())}</td><td class="n" style="color:${couleur(a.ecart)}">${fmt(a.total)} (${signe(a.ecart)})</td></tr>`
@@ -151,9 +151,10 @@ function rendreDialogue() {
   document.getElementById('dlg-ptfs').innerHTML = ann ? '<span class="m petit">Tous les portefeuilles (projection)</span>' : PORTEFEUILLES.map((p) => `<label><input type="checkbox" data-p="${p.id}"${choisis.has(p.id) ? ' checked' : ''}> <span class="ptf t-${p.id}">${p.nom}</span> <span class="m petit">(${p.cadence === 'trimestre' ? 'trimestrielle' : 'semestrielle'})</span></label>`).join('')
   document.querySelectorAll('#dlg-ptfs [data-p]').forEach((x) => x.onchange = () => { x.checked ? choisis.add(x.dataset.p) : choisis.delete(x.dataset.p); rendreDialogue() })
   const somme = PORTEFEUILLES.filter((p) => choisis.has(p.id)).reduce((s, p) => s + p.enveloppe, 0)
+  const nv = { debut, mois }, passeNv = [...choisis].reduce((s, p) => s + passeAvant(p, nv), 0), baseNv = [...choisis].reduce((s, p) => s + basePtf(p, nv), 0)
   document.getElementById('dlg-calc').innerHTML = ann
     ? `<span>Disponible de l'exercice</span><span>${fmt(d)}</span><span class="eg" style="color:var(--base)">Base de la projection</span><span class="eg" style="color:var(--base)">${fmt(d)}</span>`
-    : `<span>Enveloppes cochées (${[...choisis].map(nomPtf).join(', ') || 'aucune'})</span><span>${fmt(somme)}</span><span>× ${mois} mois ÷ 12</span><span>${mois} / 12</span><span class="eg" style="color:var(--base)">Base de travail</span><span class="eg" style="color:var(--base)">${fmt(somme * mois / 12)}</span>`
+    : `<span>Enveloppes cochées (${[...choisis].map(nomPtf).join(', ') || 'aucune'})</span><span>${fmt(somme)}</span><span>− passé des campagnes précédentes</span><span>${fmt(passeNv)}</span><span>× ${mois} mois ÷ ${12 - debut} mois restants</span><span>${mois} / ${12 - debut}</span><span class="eg" style="color:var(--base)">Base de travail</span><span class="eg" style="color:var(--base)">${fmt(baseNv)}</span>`
   const conflit = ann ? etat.ouvertes.includes('A') : CAMPAGNES.some((c) => c.nature === 'periode' && etatCampagne(c) !== 'prevue' && c.ptfs.some((p) => choisis.has(p)) && c.debut < debut + mois && debut < c.debut + c.mois)
   document.getElementById('dlg-note').textContent = ann ? (conflit ? '⚠ Une campagne annuelle est déjà ouverte sur 2027 : une seule par exercice.' : 'La campagne annuelle coexiste avec les campagnes de trimestre et de semestre.')
     : conflit ? '⚠ Un des portefeuilles cochés a déjà une campagne ouverte sur cette période : un portefeuille n\'a qu\'une campagne de période à la fois.' : 'Elle coexiste avec la campagne annuelle. Un portefeuille d\'une autre cadence peut y être ajouté.'
