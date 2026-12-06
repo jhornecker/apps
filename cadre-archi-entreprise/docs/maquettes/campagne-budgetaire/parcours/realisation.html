@@ -3,13 +3,12 @@
 <title>Réalisation coût valeur TCO</title>
 <link rel="stylesheet" href="commun.css"><script src="donnees.js"></script>
 <style>
-.quad{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.6rem}
-.quad>div{border:1px solid var(--bordure);border-radius:10px;padding:.6rem .8rem}
-.quad b.f{font-size:1.15rem}
 .famille{--f-met:#3b5bdb;--f-det:#c2410c;--f-soc:#0f766e;--f-reg:#6b7280}
 .pile2{display:flex;height:1.15rem;border-radius:6px;overflow:hidden;min-width:11rem;background:var(--doux)}
 .pile2 i{display:block;height:100%;color:#fff;font-size:.68rem;font-style:normal;font-weight:600;line-height:1.15rem;text-align:center;overflow:hidden;white-space:nowrap}
 .f-met{background:var(--f-met)}.f-det{background:var(--f-det)}.f-soc{background:var(--f-soc)}.f-reg{background:var(--f-reg)}
+.analyse{min-width:15rem;max-width:22rem;white-space:normal}
+.analyse .fl{font-weight:600;margin:.15rem 0}
 .puce{display:inline-block;width:.65rem;height:.65rem;border-radius:3px;margin-right:.3rem;vertical-align:-.05rem}
 </style></head>
 <body>
@@ -37,17 +36,11 @@
 </section>
 </div>
 
-<section class="carte">
- <header><h2>Lecture croisée coût × valeur</h2><span class="m petit">par portefeuille, sur la période</span></header>
- <div class="corps quad" id="lecture"></div>
-</section>
-
 <section class="carte famille">
- <header><h2>Métier et technique, par portefeuille</h2><span class="m petit">nombre d'initiatives et build en K€ ; plancher technique (dette + socle) : 20 % du build</span></header>
+ <header><h2>Lecture par portefeuille</h2><span class="m petit">coût × valeur, métier et technique · nombre d'initiatives et build en K€ ; plancher technique (dette + socle) : 20 % du build</span></header>
  <div class="corps petit" style="padding-bottom:0;display:flex;flex-wrap:wrap;gap:.4rem 1rem"><span><i class="puce f-met"></i>Métier</span><span><i class="puce f-det"></i>Technique : réduction de la dette</span><span><i class="puce f-soc"></i>Technique : socle</span><span><i class="puce f-reg"></i>Réglementaire</span></div>
  <div class="defile"><table><thead><tr><th>Portefeuille</th><th>Répartition du build</th><th class="n">Métier</th><th class="n">Dette</th><th class="n">Socle</th><th class="n">Réglementaire</th><th class="n">Technique / plancher</th><th>Le socle débloque</th></tr></thead><tbody id="familles"></tbody></table></div>
- <div class="corps" id="alertes-familles" style="display:grid;gap:.4rem"></div>
-</section>
+ </section>
 
 <section class="carte">
  <header><h2>TCO des applications</h2><span class="m petit">le run induit des livraisons s'ajoute au TCO ; une décommission le retire · K€ par an</span></header>
@@ -75,7 +68,7 @@ const D = {
     valeur: [['dig', '2 / 2', 2, '5,5 mois', '1 / 1'], ['fin', '1 / 1', 1, '4 mois', '1 / 1'], ['dat', '1 / 2', 1, '7 mois', '0 / 1']],
     lecture: [['dig', '↑', '↑', 'La croissance paie, à confirmer.', 'ok'], ['fin', '↓', '→', 'Gain d\'efficience à capitaliser.', 'ok'], ['dat', '↑', '↓', 'Surconsommation sans effet, à examiner en priorité : capacité +1 ETP sans décision tracée.', 'ko']],
     fam: [['dig', [2, 820], [0, 0], [1, 250], [1, 110], [2, 500]], ['fin', [1, 380], [0, 0], [0, 0], [1, 220], [0, 0]], ['dat', [1, 300], [1, 150], [1, 250], [0, 0], [1, 300]]],
-    alertes: [['ko', 'Finance : aucun investissement technique au T1, et déjà aucun au S2 2026. Deux campagnes de suite à zéro.'], ['att', 'Data : 57 % de technique, le socle porte le data lake ; il débloque 1 initiative métier.']],
+    famTxt: { dig: ['', 'Technique au niveau du plancher ; le socle débloque 2 initiatives métier.'], fin: ['ko', 'Aucun technique au T1, déjà aucun au S2 2026 : deux campagnes à zéro.'], dat: ['', '57 % de technique : le socle porte le data lake.'] },
     tco: [['APP-002 Portail distributeurs', 410, 60, 0], ['APP-005 Facturation', 620, 30, 0], ['APP-009 Ancien extranet', 180, 0, -180], ['APP-011 Référentiel client', 0, 210, 0]],
     proj: [['TCO du parc à 3 ans, sans rien faire', '8 400'], ['TCO du parc à 3 ans, avec les initiatives retenues', '7 900'], ['Écart', '−500']],
   },
@@ -85,7 +78,7 @@ const D = {
     valeur: [['dig', '7 / 8', 8, '5 mois', '3 / 4'], ['fin', '3 / 3', 3, '4 mois', '2 / 2'], ['dat', '3 / 5', 3, '6,5 mois', '0 / 2']],
     lecture: [['dig', '↑', '↑', 'La croissance paie, à confirmer.', 'ok'], ['fin', '↓', '→', 'Gain d\'efficience à capitaliser.', 'ok'], ['dat', '↑', '↓', 'Surconsommation sans effet : à traiter à la prochaine campagne Data.', 'ko']],
     fam: [['dig', [5, 3100], [1, 350], [2, 740], [1, 300], [3, 1900]], ['fin', [2, 1180], [0, 0], [0, 0], [1, 750], [0, 0]], ['dat', [2, 1210], [1, 400], [2, 1100], [0, 0], [2, 1210]]],
-    alertes: [['ko', 'Finance : aucun investissement technique sur l\'année (S2 2026 et S1 2027 à zéro). À traiter à la campagne S2.'], ['att', 'Data : 55 % de technique ; le socle débloque 2 initiatives métier (1 210 K€) qui arrivent en 2028.']],
+    famTxt: { dig: ['', 'Technique au-dessus du plancher ; le socle débloque 3 initiatives métier (1 900 K€).'], fin: ['ko', 'Aucun technique sur l\'année (S2 2026 et S1 2027 à zéro) : à traiter à la campagne S2.'], dat: ['', '55 % de technique ; le socle débloque 2 initiatives métier (1 210 K€) qui arrivent en 2028.'] },
     tco: [['APP-002 Portail distributeurs', 410, 60, 0], ['APP-005 Facturation', 620, 30, 0], ['APP-009 Ancien extranet', 180, 0, -180], ['APP-011 Référentiel client', 0, 210, 0], ['APP-014 Data lake', 0, 170, 0]],
     proj: [['TCO du parc à 3 ans, sans rien faire', '8 400'], ['TCO du parc à 3 ans, avec les initiatives retenues', '8 050'], ['Écart', '−350']],
   },
@@ -97,7 +90,6 @@ function rendre(p) {
   document.getElementById('cout').innerHTML = x.cout.map(([id, pr, re, cause, dec]) => `<tr><td><span class="ptf t-${id}">${nomPtf(id)}</span></td><td class="n">${fmt(pr)}</td><td class="n">${fmt(re)}</td><td class="n" style="color:${couleur(re - pr)}">${signe(re - pr)}</td><td>${cause}</td><td>${dec}</td></tr>`).join('')
     + (() => { const pr = x.cout.reduce((s, c) => s + c[1], 0), re = x.cout.reduce((s, c) => s + c[2], 0); return `<tr class="tot"><td>Total</td><td class="n">${fmt(pr)}</td><td class="n">${fmt(re)}</td><td class="n" style="color:${couleur(re - pr)}">${signe(re - pr)}</td><td></td><td></td></tr>` })()
   document.getElementById('valeur').innerHTML = x.valeur.map(([id, le, n, del, ben]) => `<tr><td><span class="ptf t-${id}">${nomPtf(id)}</span></td><td class="n">${le}</td><td class="n">${n}</td><td class="n">${del}</td><td class="n">${ben}</td></tr>`).join('')
-  document.getElementById('lecture').innerHTML = x.lecture.map(([id, c, v, txt, ton]) => `<div style="border-color:var(--${ton === 'ko' ? 'att' : 'bordure'})"><span class="ptf t-${id}"><b>${nomPtf(id)}</b></span><div style="margin:.3rem 0">coût <b class="f">${c}</b> · valeur <b class="f">${v}</b></div><div class="petit${ton === 'ko' ? '' : ' m'}" style="${ton === 'ko' ? 'color:var(--att);font-weight:600' : ''}">${txt}</div></div>`).join('')
   const cel = ([n, k]) => n ? `${n} · ${fmt(k)}` : '<span class="m">—</span>'
   const fams = ['met', 'det', 'soc', 'reg']
   const ligneFam = (nom, f, deb) => {
@@ -105,11 +97,15 @@ function rendre(p) {
     const pile = f.map((c, k) => { const pc = Math.round(c[1] / tot * 100); return pc ? `<i class="f-${fams[k]}" style="width:${pc}%" title="${pc} %">${pc >= 9 ? pc + ' %' : ''}</i>` : '' }).join('')
     return `<td><span class="pile2">${pile}</span></td>${f.map((c) => `<td class="n">${cel(c)}</td>`).join('')}<td class="n"><span class="pill ${tech === 0 ? 'ko' : tech < 20 ? 'att' : 'ok'}">${tech} % / 20 %</span></td><td>${deb}</td>`
   }
+  const ton = (t) => t === 'ko' ? 'color:var(--ko)' : t === 'att' ? 'color:var(--att)' : 'color:var(--texte2)'
+  const analyse = (id) => {
+    const [, c, v, txt, t] = x.lecture.find((l) => l[0] === id), [t2, txt2] = x.famTxt[id]
+    return `<span class="ptf t-${id}"><b>${nomPtf(id)}</b></span><div class="fl">coût ${c} · valeur ${v}</div><div class="petit" style="${ton(t === 'ko' ? 'att' : '')}">${txt}</div><div class="petit" style="${ton(t2)}">${txt2}</div>`
+  }
   const somme = [0, 1, 2, 3].map((k) => [x.fam.reduce((s, l) => s + l[k + 1][0], 0), x.fam.reduce((s, l) => s + l[k + 1][1], 0)])
   const debTot = [x.fam.reduce((s, l) => s + l[5][0], 0), x.fam.reduce((s, l) => s + l[5][1], 0)]
-  document.getElementById('familles').innerHTML = x.fam.map(([id, ...f]) => `<tr><td><span class="ptf t-${id}">${nomPtf(id)}</span></td>${ligneFam(id, f.slice(0, 4), f[4][0] ? `${f[4][0]} métier · ${fmt(f[4][1])} K€` : '<span class="m">rien</span>')}</tr>`).join('')
+  document.getElementById('familles').innerHTML = x.fam.map(([id, ...f]) => `<tr><td class="analyse">${analyse(id)}</td>${ligneFam(id, f.slice(0, 4), f[4][0] ? `${f[4][0]} métier · ${fmt(f[4][1])} K€` : '<span class="m">rien</span>')}</tr>`).join('')
     + `<tr class="tot"><td>Exercice</td>${ligneFam('tot', somme, `${debTot[0]} métier · ${fmt(debTot[1])} K€`)}</tr>`
-  document.getElementById('alertes-familles').innerHTML = x.alertes.map(([ton, t]) => `<div class="alerte ${ton}"><span>${t}</span></div>`).join('')
   document.getElementById('tco').innerHTML = x.tco.map(([app, d, r, dc]) => `<tr><td>${app}</td><td class="n">${fmt(d)}</td><td class="n">${r ? '+' + fmt(r) : '—'}</td><td class="n">${dc ? signe(dc) : '—'}</td><td class="n">${fmt(d + r + dc)}</td></tr>`).join('')
   document.getElementById('tco-proj').innerHTML = x.proj.map(([l, v], n) => `<span${n === 2 ? ' class="eg"' : ''}>${l}</span><span${n === 2 ? ' class="eg" style="color:var(--ok)"' : ''}>${v}</span>`).join('')
 }

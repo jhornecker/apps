@@ -16,6 +16,7 @@ Notés au fil de la revue, **non traités** : on les traite après la revue, un 
 | RV10 | « La maquette est beaucoup plus claire que ce qu'on a dans l'appli. » | à garder comme cible du développement |
 | RV11 | Roadmap : un clic sur une initiative renvoie vers la grille. | maquette : la fiche s'ouvre à droite sans quitter la Roadmap (fiche commune grille / Roadmap) |
 | RV12 | Qualifier la valeur : combien d'initiatives métier et techniques, par portefeuille, pour montrer la valeur métier sans oublier le socle. Familles : Métier, Technique : réduction de la dette, Technique : socle, Réglementaire. | maquette, page Réalisation ; à trancher : l'initiative porte `origine` et `categorie`, aucun ne sépare dette et socle |
+| RV13 | Page Réalisation : la lecture croisée coût × valeur en cartes est redondante ; garder la liste, avec l'analyse en texte sous le nom du portefeuille. | maquette |
 
 ## RV1 : pilotage de l'atterrissage (ajout du porteur)
 
