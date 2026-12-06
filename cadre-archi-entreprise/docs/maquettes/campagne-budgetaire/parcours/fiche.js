@@ -1,22 +1,25 @@
 /* Fiche d'arbitrage commune à la grille et à la Roadmap (tiroir à droite). */
-let fiche = null, onglet = 'arbitrer', apresFiche = () => {}
+let fiche = null, onglet = 'arbitrer', stylo = false, apresFiche = () => {}
 function installerFiche(rafraichir) {
   apresFiche = rafraichir
   document.body.insertAdjacentHTML('beforeend', `<div class="voile" id="voile"></div>
 <aside class="tiroir" id="tiroir" role="dialog" aria-modal="true" aria-labelledby="t-titre">
- <header><div><a class="id" id="t-id" target="_blank" rel="noopener" title="Ouvrir la fiche de l'initiative dans un nouvel onglet"></a><h2 id="t-titre"></h2><span class="m petit" id="t-sous"></span></div><button class="x" aria-label="Fermer" id="t-fermer">×</button></header>
+ <header><div><a class="id" id="t-id" target="_blank" rel="noopener" title="Ouvrir la fiche de l'initiative dans un nouvel onglet"></a><h2 id="t-titre"></h2><span class="m petit" id="t-sous"></span></div><button class="stylo" id="t-stylo" type="button" aria-pressed="false" title="Modifier cette initiative seulement, sans passer toute la page en édition">✎</button><button class="x" aria-label="Fermer" id="t-fermer">×</button></header>
  <div class="onglets" role="tablist"><button role="tab" data-o="arbitrer" aria-selected="true">Arbitrer</button><button role="tab" data-o="detail" aria-selected="false">🔍 Détail</button><button role="tab" data-o="ajuster" aria-selected="false">✎ Ajuster</button></div>
  <div class="contenu" id="t-contenu"></div>
 </aside>`)
   document.querySelectorAll('#tiroir .onglets button').forEach((b) => b.onclick = () => { onglet = b.dataset.o; rendreFiche() })
   document.getElementById('t-fermer').onclick = fermerFiche
+  document.getElementById('t-stylo').onclick = () => { stylo = !stylo; rendreFiche() }
   document.getElementById('voile').onclick = fermerFiche
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && fiche) fermerFiche() })
 }
-function ouvrirFiche(id) { fiche = id; onglet = 'arbitrer'; document.body.classList.add('ouvert'); rendreFiche(); document.getElementById('t-fermer').focus() }
+function ouvrirFiche(id) { fiche = id; onglet = 'arbitrer'; stylo = false; document.body.classList.add('ouvert'); rendreFiche(); document.getElementById('t-fermer').focus() }
 function fermerFiche() { fiche = null; document.body.classList.remove('ouvert') }
 function rendreFiche() {
-  const i = initiative(fiche), a = atterrissage(), dis = etat.edition ? '' : ' disabled'
+  const i = initiative(fiche), a = atterrissage(), edite = etat.edition || stylo, dis = edite ? '' : ' disabled'
+  const st = document.getElementById('t-stylo')
+  st.hidden = etat.edition; st.setAttribute('aria-pressed', String(stylo)); st.classList.toggle('on', stylo)
   const tid = document.getElementById('t-id')
   tid.textContent = i.id; tid.href = `initiative.html?id=${i.id}`
   document.getElementById('t-titre').textContent = i.titre
@@ -35,7 +38,7 @@ function rendreFiche() {
    </div>
    <div class="calc"><span class="eg">Atterrissage projeté de l'exercice</span><span class="eg" style="color:${couleur(a.ecart)}">${fmt(a.total)} K€ (${signe(a.ecart)})</span></div>
    <label class="k" for="f-annot">Annotation d'arbitrage</label><textarea id="f-annot" rows="2" class="champ" style="width:100%;text-align:left"${dis}>${i.retenue ? '' : 'Reportée à la campagne suivante.'}</textarea>
-   ${etat.edition ? '' : '<p class="m petit">Passe en ✎ Édition pour modifier.</p>'}`
+   ${edite ? '' : '<p class="m petit">Clique sur ✎ en haut de la fiche pour modifier cette initiative seule.</p>'}`
   if (onglet === 'detail') h = `
    <div class="calc"><span>Coût total demandé (K€)</span><span>${fmt(i.cout)}</span><span>Coût total alloué</span><span>${fmt(i.cout)}</span><span>Build 2027</span><span>${fmt(i.build)}</span><span>Report 2028</span><span>${fmt(report)}</span></div>
    <a href="initiative.html?id=${i.id}" target="_blank" rel="noopener" class="petit">Ouvrir la fiche complète de ${i.id} ↗</a>`

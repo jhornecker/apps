@@ -71,6 +71,7 @@ tr.sep td{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:u
 .tiroir{position:fixed;top:0;right:0;bottom:0;width:min(30rem,100%);background:var(--surface);border-left:1px solid var(--bordure);box-shadow:-8px 0 24px rgb(0 0 0/15%);display:none;flex-direction:column;z-index:11}
 .ouvert .voile{display:block}.ouvert .tiroir{display:flex}
 .tiroir header{padding:.9rem 1.1rem;border-bottom:1px solid var(--bordure);display:flex;gap:.6rem;align-items:flex-start}
+.tiroir header .stylo{margin-left:auto;border:1px solid var(--bordure);background:none;border-radius:6px;padding:.1rem .45rem;font-size:1rem;cursor:pointer;color:var(--texte2)}.tiroir header .stylo.on{background:var(--accent,#2f5bea);border-color:transparent;color:var(--surface)}.tiroir header .stylo+.x{margin-left:0}
 .tiroir header .x{margin-left:auto;border:0;background:none;font-size:1.3rem;cursor:pointer;color:var(--texte2)}
 .onglets{display:flex;gap:1.2rem;padding:0 1.1rem;border-bottom:1px solid var(--bordure)}
 .onglets button{border:0;background:none;padding:.55rem 0;font:inherit;color:var(--texte2);cursor:pointer}
