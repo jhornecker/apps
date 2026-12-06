@@ -26,50 +26,64 @@ tr[data-t]{cursor:pointer}
  <div class="pied">LLM : tenant client<br>Index : 214 objets · à jour</div>
 </nav>
 <div class="main">
-<header class="barre"><h1>Technologies</h1><span class="sous">24 technologies · catalogue importé le 01/12/2026 · 2 non positionnées</span><span class="recherche">Rechercher une technologie…</span><span class="avatar">AD</span></header>
+<header class="barre"><h1>Technologies</h1><span class="sous" id="sous">24 technologies · dates de endoflife.date, synchronisées le 06/12/2026 à 06:00 · 2 non positionnées</span><span class="recherche">Rechercher une technologie…</span><span class="avatar">AD</span></header>
 <div class="page">
 
 <div class="outils">
  <span class="sel">Catégorie : toutes</span><span class="sel">Position : toutes</span><span class="sel">Fin de support : toutes</span>
  <span class="espace"></span>
- <button class="btn">Importer (xlsx, CMDB)</button><button class="btn">Mettre à jour les dates de fin</button><button class="btn p">+ Technologie</button>
+ <button class="btn" id="synchro">Synchroniser avec endoflife.date</button><button class="btn" title="Quand l'outil ne peut pas sortir sur Internet">Importer un fichier (hors ligne)</button><button class="btn p">+ Technologie</button>
 </div>
 
 <div class="kpis">
  <span class="kpi"><b>24</b>technologies</span>
  <span class="kpi ok"><b>6</b>Investir</span><span class="kpi" style="color:#2a45b0"><b>10</b>Maintenir</span>
- <span class="kpi att"><b>4</b>Contenir</span><span class="kpi ko"><b>2</b>Retirer</span><span class="kpi"><b>2</b>non positionnées</span>
+ <span class="kpi att"><b>4</b>Contenir</span><span class="kpi ko"><b>2</b>Retirer</span><span class="kpi"><b>2</b>non positionnées</span><span class="kpi"><b>20</b>dates de endoflife.date</span><span class="kpi att"><b>4</b>dates à la main</span>
 </div>
+
+<section class="carte"><header>Source des dates de fin <span class="prov import">endoflife.date</span><small>site public, API gratuite · par produit et par version</small><span class="espace"></span><span class="m petit" id="etat-synchro">synchronisée le 06/12/2026 à 06:00 · automatique chaque semaine</span></header>
+ <div class="corps petit">
+  <span class="k">Ce que donne la source, par version</span>
+  <span>date de sortie · fin du support actif · <b>fin des correctifs de sécurité</b> (fin de support retenue) · support étendu · LTS · dernière version mineure.</span>
+  <span class="k" style="margin-top:.6rem">Dernière synchronisation : 3 changements</span>
+  <ul class="def" id="changements">
+   <li><b>Node.js 22</b> : fin du support actif atteinte ; sécurité jusqu'en avril 2027 (inchangée). <span class="pill att">APP-002, APP-009 à revoir</span></li>
+   <li><b>Windows Server 2016</b> : fin de sécurité janvier 2027 confirmée. <span class="pill att">APP-006 à revoir</span></li>
+   <li><b>PostgreSQL 17</b> : nouvelle version mineure 17.2. <span class="m">aucun effet sur les notes</span></li>
+  </ul>
+  <span class="m" style="margin-top:.4rem">Un changement de date marque « à revoir » les applications dont la stack contient la version (N5) ; leur note n'est jamais changée sans un humain.</span>
+ </div>
+</section>
 
 <section class="carte alerte"><div class="alerte-bandeau"><span>⚠ <b>4 technologies en fin de support avant fin 2027</b> touchent <b>4 applications</b>, dont 2 de criticité haute. Elles font baisser la santé technique proposée de ces applications.</span><span class="espace"></span><a class="btn petit" href="02_carte_time.html" style="text-decoration:none">Voir sur la carte TIME</a></div></section>
 
 <div class="grille2">
  <section class="carte"><header>Catalogue <small>une ligne par technologie et version majeure ; clic pour le détail</small></header>
  <div class="defile"><table class="t" id="cat">
-  <thead><tr><th>Technologie</th><th>Version</th><th>Position</th><th>Fin de support</th><th>Applis</th></tr></thead>
+  <thead><tr><th>Technologie</th><th>Version</th><th>Position</th><th>Fin de support</th><th>Source</th><th>Applis</th></tr></thead>
   <tbody>
-  <tr class="groupe"><td colspan="5">Socles d'exécution</td></tr>
-  <tr data-t="node" class="choisie"><td><b>Node.js</b></td><td>22</td><td><span class="pos mai">Maintenir</span></td><td class="fin proche">avril 2027</td><td>2</td></tr>
-  <tr data-t="node"><td><b>Node.js</b></td><td>24</td><td><span class="pos inv">Investir</span></td><td>avril 2028</td><td>0</td></tr>
-  <tr><td><b>Java (Temurin)</b></td><td>11</td><td><span class="pos con">Contenir</span></td><td class="fin proche">oct. 2027</td><td>1</td></tr>
-  <tr><td><b>Java (Temurin)</b></td><td>21</td><td><span class="pos inv">Investir</span></td><td>déc. 2029</td><td>0</td></tr>
-  <tr><td><b>.NET Framework</b></td><td>4.8</td><td><span class="pos ret">Retirer</span></td><td>suit l'OS</td><td>1</td></tr>
-  <tr class="groupe"><td colspan="5">Bases de données</td></tr>
-  <tr><td><b>PostgreSQL</b></td><td>15</td><td><span class="pos mai">Maintenir</span></td><td>nov. 2027</td><td>1</td></tr>
-  <tr><td><b>PostgreSQL</b></td><td>17</td><td><span class="pos inv">Investir</span></td><td>nov. 2029</td><td>0</td></tr>
-  <tr><td><b>SQL Server</b></td><td>2019</td><td><span class="pos con">Contenir</span></td><td>janv. 2030</td><td>1</td></tr>
-  <tr class="groupe"><td colspan="5">Systèmes</td></tr>
-  <tr><td><b>Windows Server</b></td><td>2016</td><td><span class="pos ret">Retirer</span></td><td class="fin proche">janv. 2027</td><td>1</td></tr>
-  <tr><td><b>Red Hat Enterprise Linux</b></td><td>9</td><td><span class="pos mai">Maintenir</span></td><td>mai 2032</td><td>3</td></tr>
-  <tr class="groupe"><td colspan="5">Intergiciels et plateformes</td></tr>
-  <tr><td><b>Kubernetes managé</b></td><td>—</td><td><span class="pos inv">Investir</span></td><td class="m">service de la plateforme</td><td>4</td></tr>
-  <tr><td><b>Kafka</b></td><td>3</td><td><span class="pos mai">Maintenir</span></td><td class="m">pas de calendrier publié</td><td>1</td></tr>
-  <tr><td><b>Redis</b></td><td>7</td><td><span class="pos non">Non positionnée</span></td><td class="m">—</td><td>0</td></tr>
-  <tr class="groupe"><td colspan="5">Frameworks</td></tr>
-  <tr><td><b>Vue</b></td><td>3</td><td><span class="pos non">Non positionnée</span></td><td class="m">—</td><td>2</td></tr>
-  <tr class="groupe"><td colspan="5">Progiciels</td></tr>
-  <tr><td><b>Progiciel ERP</b></td><td>v7</td><td><span class="pos con">Contenir</span></td><td>déc. 2028</td><td>1</td></tr>
-  <tr><td colspan="5" class="m petit">… 9 autres lignes</td></tr>
+  <tr class="groupe"><td colspan="6">Socles d'exécution</td></tr>
+  <tr data-t="node" class="choisie"><td><b>Node.js</b></td><td>22</td><td><span class="pos mai">Maintenir</span></td><td class="fin proche">avril 2027</td><td><span class="prov import">endoflife.date</span></td><td>2</td></tr>
+  <tr data-t="node"><td><b>Node.js</b></td><td>24</td><td><span class="pos inv">Investir</span></td><td>avril 2028</td><td><span class="prov import">endoflife.date</span></td><td>0</td></tr>
+  <tr><td><b>Java (Temurin)</b></td><td>11</td><td><span class="pos con">Contenir</span></td><td class="fin proche">oct. 2027</td><td><span class="prov import">endoflife.date</span></td><td>1</td></tr>
+  <tr><td><b>Java (Temurin)</b></td><td>21</td><td><span class="pos inv">Investir</span></td><td>déc. 2029</td><td><span class="prov import">endoflife.date</span></td><td>0</td></tr>
+  <tr><td><b>.NET Framework</b></td><td>4.8</td><td><span class="pos ret">Retirer</span></td><td>suit l'OS</td><td><span class="prov import">endoflife.date</span></td><td>1</td></tr>
+  <tr class="groupe"><td colspan="6">Bases de données</td></tr>
+  <tr><td><b>PostgreSQL</b></td><td>15</td><td><span class="pos mai">Maintenir</span></td><td>nov. 2027</td><td><span class="prov import">endoflife.date</span></td><td>1</td></tr>
+  <tr><td><b>PostgreSQL</b></td><td>17</td><td><span class="pos inv">Investir</span></td><td>nov. 2029</td><td><span class="prov import">endoflife.date</span></td><td>0</td></tr>
+  <tr><td><b>SQL Server</b></td><td>2019</td><td><span class="pos con">Contenir</span></td><td>janv. 2030</td><td><span class="prov import">endoflife.date</span></td><td>1</td></tr>
+  <tr class="groupe"><td colspan="6">Systèmes</td></tr>
+  <tr><td><b>Windows Server</b></td><td>2016</td><td><span class="pos ret">Retirer</span></td><td class="fin proche">janv. 2027</td><td><span class="prov import">endoflife.date</span></td><td>1</td></tr>
+  <tr><td><b>Red Hat Enterprise Linux</b></td><td>9</td><td><span class="pos mai">Maintenir</span></td><td>mai 2032</td><td><span class="prov import">endoflife.date</span></td><td>3</td></tr>
+  <tr class="groupe"><td colspan="6">Intergiciels et plateformes</td></tr>
+  <tr><td><b>Kubernetes managé</b></td><td>—</td><td><span class="pos inv">Investir</span></td><td class="m">service de la plateforme</td><td><span class="prov saisi">à la main</span></td><td>4</td></tr>
+  <tr><td><b>Kafka</b></td><td>3</td><td><span class="pos mai">Maintenir</span></td><td class="m">pas de calendrier publié</td><td><span class="prov saisi">à la main</span></td><td>1</td></tr>
+  <tr><td><b>Redis</b></td><td>7</td><td><span class="pos non">Non positionnée</span></td><td class="m">—</td><td><span class="prov import">endoflife.date</span></td><td>0</td></tr>
+  <tr class="groupe"><td colspan="6">Frameworks</td></tr>
+  <tr><td><b>Vue</b></td><td>3</td><td><span class="pos non">Non positionnée</span></td><td class="m">—</td><td><span class="prov import">endoflife.date</span></td><td>2</td></tr>
+  <tr class="groupe"><td colspan="6">Progiciels</td></tr>
+  <tr><td><b>Progiciel ERP</b></td><td>v7</td><td><span class="pos con">Contenir</span></td><td>déc. 2028</td><td><span class="prov saisi">à la main</span></td><td>1</td></tr>
+  <tr><td colspan="6" class="m petit">… 9 autres lignes</td></tr>
   </tbody></table></div>
  </section>
 
@@ -86,13 +100,22 @@ tr[data-t]{cursor:pointer}
    </ul>
    <div class="corps petit" style="border-top:1px solid var(--bordure)">
     <span class="k">Positions décidées</span><span class="id">DEC-021</span> du 12/05/2026 : Node.js 24 en Investir, 22 en Maintenir.
-    <span class="k" style="margin-top:.6rem">Dates de fin</span><span class="prov import">Importé</span> calendrier de l'éditeur, le 01/12/2026. <button class="btn petit lien">Corriger</button>
+    <span class="k" style="margin-top:.6rem">Dates de fin</span><span><span class="prov import">endoflife.date</span> produit « nodejs », synchronisé le 06/12/2026. <a href="https://endoflife.date/nodejs" target="_blank" rel="noopener">Voir la source ↗</a></span>
+    <span class="m">22 : support actif terminé, sécurité jusqu'en avril 2027 (LTS).</span>
+    <button class="btn petit lien" style="align-self:flex-start;padding-left:0">Corriger à la main (la source reste affichée)</button>
    </div>
   </section>
+  <section class="carte"><header>Dates saisies à la main <span class="pill att">4</span><small>absentes de la source, ou sans calendrier</small></header>
+   <div class="corps"><ul class="def">
+    <li><b>Progiciel ERP v7</b> : déc. 2028, contrat éditeur. <button class="btn petit lien">Modifier</button></li>
+    <li><b>Kubernetes managé</b> : service de la plateforme interne, sans date.</li>
+    <li><b>Kafka 3</b> : pas de calendrier publié. <button class="btn petit lien">Chercher dans la source</button></li>
+    <li><b>Socle batch maison</b> : à saisir. <button class="btn petit lien">Saisir</button></li>
+   </ul></div></section>
   <section class="carte"><header>Effet sur les applications</header><div class="corps">
    <ul class="def">
     <li><b>Fin de support d'une application</b> = la date la plus proche de sa stack.</li>
-    <li><b>Santé technique proposée</b> : −1 si cette date tombe dans les 2 ans ; −1 si une technologie de la stack est en « Retirer ».</li>
+    <li><b>Critère « fin de support »</b> de la santé technique (N2) : supportée = 5, fin dans moins de 2 ans = 3, hors support = 1 (au plus bas : plafonne la note à 2, N8).</li>
     <li><b>Règle CMDB et catalogue</b> (INF-09) : conforme si chaque technologie de la stack est au catalogue et positionnée.</li>
    </ul></div></section>
   <section class="carte"><header>Positions</header><div class="corps">
@@ -105,7 +128,9 @@ tr[data-t]{cursor:pointer}
   <div class="avalider"><b>À valider</b><ul>
    <li>Vocabulaire des positions : celui-ci, ou celui de ton catalogue (Invest, Strategic, Tolerate, Decommission) ?</li>
    <li>Granularité : la <b>version majeure</b> (Node.js 22), pas la version mineure.</li>
-   <li>Dates de fin : importées (catalogue, CMDB, calendrier éditeur), corrigeables à la main, avec la source.</li>
+   <li>Dates de fin : <b>endoflife.date</b> (N9), synchronisée chaque semaine et à la demande ; correction à la main possible, la source reste affichée. Hors ligne : import d'un fichier téléchargé.</li>
+   <li>Correspondance technologie du catalogue → produit endoflife.date (« Node.js » → « nodejs ») : proposée automatiquement, à confirmer une fois.</li>
+   <li>Fin de support retenue = fin des correctifs de sécurité (pas la fin du support actif).</li>
    <li>Une technologie proposée par l'assistant (lue sur un diagramme) entre « non positionnée » et ne pénalise rien.</li>
    <li>Dates et versions de la maquette : indicatives.</li>
   </ul></div>
@@ -114,6 +139,7 @@ tr[data-t]{cursor:pointer}
 
 </div></div></div>
 <script>
+document.getElementById('synchro').onclick=()=>{document.getElementById('etat-synchro').textContent='synchronisée à l\'instant · aucun nouveau changement';document.getElementById('sous').textContent='24 technologies · dates de endoflife.date, synchronisées à l\'instant · 2 non positionnées'}
 document.querySelectorAll('#cat tr[data-t]').forEach(r=>r.onclick=()=>{document.querySelectorAll('#cat tr').forEach(o=>o.classList.toggle('choisie',o===r))})
 </script>
 </body></html>
