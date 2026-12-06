@@ -98,7 +98,7 @@ Consolidées depuis les features (le détail et la proposition par défaut sont 
 > Idée notée (porteur, 6 décembre 2026), hors epic : plus tard, scanner les dépôts Git pour vérifier les versions réellement utilisées.
 6. ~~**Motif d'une note forcée**~~ **Tranché (porteur, 6 décembre 2026)** : motif **facultatif**, fortement conseillé ; la note forcée reste repérée comme telle, l'historique garde qui et quand. Une valeur **importée** est enregistrée telle quelle, marquée « importée », sans validation une par une.
 7. ~~**Familles API et Événements**~~ **Tranché (porteur, 6 décembre 2026)** : avec les familles paramétrables d'UX-E09, rien d'ajouté ici ; règles et familles propres à chaque client ou apportées par la mission de conseil (F06 Q1).
-8. **Questions à la prochaine revue** : où les ranger dans l'instance (F07 Q2).
+8. ~~**Questions à la prochaine revue**~~ **Tranché (porteur, 6 décembre 2026)** : l'évaluation produit un **ADR en brouillon** (points à trancher, verdicts) qui cite l'évaluation et s'inscrit à la séance ; parcours ADR existant, rien de nouveau dans la séance (F07 Q2).
 9. **Vocabulaire et usage des positions** de technologies (F04 Q1, Q2).
 10. **Synthèse de la notation** dans l'onglet Synthèse (proposé) tant que la grille de qualification n'existe pas (F08 Q1).
 11. **Assistant** : déclenchement à la demande seulement (proposé) ou aussi sur « à revoir » ; documents lus (F12 Q2, Q3).
