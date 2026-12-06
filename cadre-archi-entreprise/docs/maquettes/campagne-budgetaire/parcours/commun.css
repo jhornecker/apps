@@ -50,6 +50,7 @@ tr.tot td{font-weight:700}
 .calc>span:nth-child(even){text-align:right}.calc .eg{border-top:1px solid var(--bordure);padding-top:.35rem;font-weight:700}
 .alerte{display:flex;gap:.6rem;padding:.6rem .85rem;border-radius:10px;background:var(--att-f);color:var(--att);font-size:.88rem}
 .alerte.ok{background:var(--ok-f);color:var(--ok)}
+.alerte.ko{background:var(--ko-f);color:var(--ko)}
 .avalider{border:2px dashed #e0a43a;border-radius:10px;padding:.75rem 1rem;background:var(--att-f);color:var(--texte);font-size:.9rem}
 .avalider>b:first-child{display:block;color:var(--att);margin-bottom:.25rem}.avalider ol,.avalider ul{margin:0;padding-left:1.2rem}.avalider li{margin:.25rem 0}
 /* frise de l'exercice */
