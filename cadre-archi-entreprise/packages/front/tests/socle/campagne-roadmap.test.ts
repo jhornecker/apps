@@ -199,8 +199,13 @@ describe('CampagneBudget', () => {
   })
   it('infobulle de barre : groupes par portefeuille puis run induit au global, tels que servis', async () => {
     const w = await monter()
-    await w.get('[data-colonne="2027-T3"]').trigger('mouseenter')
-    const bulle = net(w.get('[role="tooltip"]').text())
+    const panneau = (): string => net(w.get('[data-testid="panneau-trimestre"]').text())
+    expect(w.find('[role="tooltip"]').exists()).toBe(false)
+    expect(w.get('[data-testid="panneau-trimestre"]').attributes('aria-live')).toBe('polite')
+    expect(panneau()).toContain('T4 27')
+    await w.get('[data-colonne="2027-T3"]').trigger('focus')
+    const bulle = panneau()
+    expect(bulle).toContain('T3 27')
     expect(bulle).toContain('400 k€')
     expect(bulle).toContain('repère 775 k€')
     expect(w.findAll('[data-groupe]').map((g) => net(g.text()))).toEqual(['Digital350 k€', 'Finance0 k€'])
@@ -274,6 +279,7 @@ describe('CampagneCapacitaire et lissage', () => {
   it('« Tous » : une barre empilée par portefeuille ; un portefeuille : le sélecteur le renvoie à la page, qui relit', async () => {
     const { w } = await monter('lecture')
     expect(w.findAll('[data-colonne="2027-T1"] rect.segment')).toHaveLength(2)
+    expect(w.find('[data-testid="panneau-trimestre"]').exists()).toBe(true)
     await w.get('[data-colonne="2027-T3"]').trigger('mouseenter')
     expect(w.findAll('[data-groupe]')).toHaveLength(2)
     expect(net(w.get('[data-global="transverse"]').text())).toContain('1,2 ETP / 2 ETP')

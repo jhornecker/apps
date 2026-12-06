@@ -795,6 +795,9 @@
       "ligne_refus": ": {motif}"
     },
     "legende_reliquats": "Reliquats (hachuré)",
+    "panneau_budget": "Détail du trimestre : budget par portefeuille",
+    "panneau_capacite": "Détail du trimestre : charge par portefeuille",
+    "panneau_vide": "Aucun trimestre à afficher.",
     "infobulle": {
       "repere": "repère {valeur}",
       "capacite": "capacité {valeur}",
