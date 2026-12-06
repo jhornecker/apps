@@ -54,6 +54,8 @@ export const objets = {
       ...communs, id: 'NC-001', type: 'nc', statut: 'ouverte', gravite: 'majeure', source: 'instruction', titre: 'Pas de clause de réversibilité',
       liens: [{ type: 'viole', cible: 'REG-SAAS-02' }, { type: 'concerne', cible: 'INI-001' }], ...surcharge,
     }),
+  evaluation: (surcharge: object = {}) =>
+    Objet.parse({ ...communs, id: 'EVA-001', type: 'evaluation', statut: 'brouillon', titre: 'Évaluation de Gestion des contrats', liens: [{ type: 'porte_sur', cible: 'APP-001' }], ...surcharge }),
 }
 
 export type Monde = ReturnType<typeof monde>

@@ -3,8 +3,8 @@ import { EvaId } from './id.ts'
 import { DateIso } from './temps.ts'
 import { echangesEnQuestion, verdictEffectif } from './evaluations.ts'
 import {
-  AvisFamille, CibleAvis, NoteArchitecte, NoteSurCinq,
-  type AvisFamilleArchitecture as Avis, type NotationArchitecture,
+  AvisFamille, NoteArchitecte, NoteSurCinq,
+  type AvisFamilleArchitecture as Avis, type CibleAvis, type NotationArchitecture,
 } from './notation-champs.ts'
 import type { Evaluation } from './objets/evaluation.ts'
 import { FamilleRegle, NiveauRegle, type Regle } from './objets/regle.ts'

@@ -1,6 +1,6 @@
 # Métamodèle de Cadre
 
-`metamodele.png` (et `metamodele.svg`) : les 10 types d'objets, leurs cycles de vie et les 20 types de liens (25 couples) (le lien est porté par l'objet source).
+`metamodele.svg` (et `metamodele.png`, rendu depuis le SVG) : les 13 types d'objets, leurs cycles de vie et les 24 types de liens (30 couples) (le lien est porté par l'objet source). Le PNG n'est pas encore régénéré depuis UX-E10-L3 (évaluation, lien `cite`).
 
 Le schéma est **généré depuis le domaine** (couples de liens, attributs des liens, statuts) : on ne le dessine pas à la main.
 
