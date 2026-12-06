@@ -135,6 +135,21 @@ function figerBilan(c) {
   const at = atterrissage()
   etat.bilans[c.id] = { base: baseCampagne(c), parPtfBase: Object.fromEntries(c.ptfs.map((p) => [p, basePtf(p, c)])), parPtf, retenu: Object.values(parPtf).reduce((s, x) => s + x, 0), projection: at.projection, atterrissage: at.total }
 }
+/* RV29 : revue du reste à faire, partagée par la clôture (k = dernier trimestre de la campagne) et par l'onglet Ajuster
+   de la fiche (k = dernier trimestre clos du portefeuille) : l'initiative vit sa vie, la hausse est tracée. */
+const dernierTrimestreClos = (p) => Math.max(0, ...CAMPAGNES.filter((c) => c.nature === 'periode' && c.ptfs.includes(p) && etatCampagne(c) === 'cloturee').flatMap(trimestresDe))
+function revueRaf(i, k) {
+  const r = i.raf && i.raf.k === k ? i.raf : null
+  const passe = r ? r.passe : [1, 2, 3, 4].filter((t) => t <= k).reduce((s, t) => s + consoTrimestre(i, t), 0)
+  const coutAvant = r ? r.coutAvant : i.cout, resteBudget = coutAvant - passe, raf = r ? r.raf : resteBudget
+  const dureeDef = Math.max(1, i.demarrage + i.duree - 1 - k), duree = r ? r.duree : dureeDef
+  return { k, passe, coutAvant, resteBudget, raf, duree, dureeDef, features: r?.features ?? '', ecart: raf - resteBudget, motif: r?.motif ?? '' }
+}
+function majRaf(id, k, champ, v) {
+  const v0 = revueRaf(initiative(id), k)
+  etat.raf[id] = { k, raf: v0.raf, duree: v0.duree, features: v0.features, motif: v0.motif, [champ]: v }
+  sauver()
+}
 const initiativesDe = (c) => toutes().filter((i) => c.ptfs.includes(i.ptf))
 /* Trimestres traités pour un portefeuille : couverts par une de ses campagnes de période ouvertes ou clôturées. */
 const traite = (p, t) => CAMPAGNES.some((c) => c.nature === 'periode' && c.ptfs.includes(p) && etatCampagne(c) !== 'prevue' && trimestresDe(c).includes(t))

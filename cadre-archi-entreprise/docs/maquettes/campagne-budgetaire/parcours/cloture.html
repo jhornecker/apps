@@ -47,9 +47,7 @@ function rendre() {
   /* RV29 : revue du reste à faire des initiatives engagées qui courent encore après la campagne */
   const engagees = initiativesDe(c).filter((i) => i.retenue && i.demarrage && i.demarrage <= k && i.demarrage + i.duree - 1 > k || i.raf)
   const rafLigne = (i) => {
-    const r = i.raf, passe = r ? r.passe : [1, 2, 3, 4].filter((t) => t <= k).reduce((s, t) => s + planT(i, t), 0)
-    const coutAvant = r ? r.coutAvant : i.cout, resteBudget = coutAvant - passe, raf = r ? r.raf : resteBudget
-    const dureeDef = Math.max(1, i.demarrage + i.duree - 1 - k), duree = r ? r.duree : dureeDef, ecart = raf - resteBudget, feat = r?.features ?? ''
+    const { passe, coutAvant, resteBudget, raf, duree, dureeDef, ecart, features: feat } = revueRaf(i, k)
     return `<tr><td><button class="id" data-fiche="${i.id}">${i.id}</button> ${i.titre}</td><td class="n">${fmt(coutAvant)}</td><td class="n">${fmt(passe)} <small class="m">${Math.round(passe / coutAvant * 100)} %</small></td>
      <td class="n"><input class="champ" type="number" min="0" max="100" step="5" style="width:4.5rem" aria-label="Features livrées de ${i.id} (%)" data-feat="${i.id}" value="${feat}" placeholder="%"></td>
      <td class="n">${fmt(resteBudget)}</td>
@@ -108,15 +106,10 @@ function rendre() {
    </div></section>` : ''}`
   const btn = document.getElementById('cloturer')
   if (btn) btn.onclick = () => { if (!etat.cloturees.includes(c.id)) { figerBilan(c); etat.cloturees.push(c.id) } sauver(); rendre() }
-  const majRaf = (id, champ, v) => {
-    const i = initiative(id), cur = etat.raf[id]
-    const passe = i.raf ? i.raf.passe : [1, 2, 3, 4].filter((t) => t <= k).reduce((s, t) => s + planT(i, t), 0)
-    const base = cur ?? { k, raf: (i.raf ? i.raf.coutAvant : i.cout) - passe, duree: Math.max(1, i.demarrage + i.duree - 1 - k) }
-    etat.raf[id] = { ...base, [champ]: v }; sauver(); rendre()
-  }
-  document.querySelectorAll('[data-raf]').forEach((x) => x.onchange = () => majRaf(x.dataset.raf, 'raf', Math.max(0, +x.value || 0)))
-  document.querySelectorAll('[data-duree]').forEach((x) => x.onchange = () => majRaf(x.dataset.duree, 'duree', +x.value))
-  document.querySelectorAll('[data-feat]').forEach((x) => x.onchange = () => majRaf(x.dataset.feat, 'features', x.value === '' ? '' : +x.value))
+  const maj = (id, champ, v) => { majRaf(id, k, champ, v); rendre() }
+  document.querySelectorAll('[data-raf]').forEach((x) => x.onchange = () => maj(x.dataset.raf, 'raf', Math.max(0, +x.value || 0)))
+  document.querySelectorAll('[data-duree]').forEach((x) => x.onchange = () => maj(x.dataset.duree, 'duree', +x.value))
+  document.querySelectorAll('[data-feat]').forEach((x) => x.onchange = () => maj(x.dataset.feat, 'features', x.value === '' ? '' : +x.value))
   document.querySelectorAll('#contenu [data-fiche]').forEach((x) => x.onclick = () => window.open(`initiative.html?id=${x.dataset.fiche}`, '_blank'))
 }
 function rendreAnnuelle(c, e) {

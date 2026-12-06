@@ -42,12 +42,29 @@ function rendreFiche() {
   if (onglet === 'detail') h = `
    <div class="calc"><span>Coût total demandé (K€)</span><span>${fmt(i.cout)}</span><span>Coût total alloué</span><span>${fmt(i.cout)}</span><span>Build 2027</span><span>${fmt(i.build)}</span><span>Report 2028</span><span>${fmt(report)}</span></div>
    <a href="initiative.html?id=${i.id}" target="_blank" rel="noopener" class="petit">Ouvrir la fiche complète de ${i.id} ↗</a>`
-  if (onglet === 'ajuster') h = `
-   <div class="lignes"><span>Nouveau coût total (K€)</span><input class="champ" type="number" value="${i.cout}"${dis}><span>Motif</span><input class="champ" style="width:14rem;text-align:left" placeholder="facultatif"${dis}></div>
-   <button class="btn p"${dis}>Acter l'ajustement</button><p class="m petit">Onglet inchangé depuis L6 (hausse ou baisse, sans plafond).</p>`
+  if (onglet === 'ajuster') {
+    const k = dernierTrimestreClos(i.ptf), v = i.demarrage ? revueRaf(i, k) : null
+    h = !v ? '<p class="m">Pas encore datée : rien à revoir. Le coût total se change dans l\'onglet Détail de la fiche complète.</p>' : `
+   <p class="petit m" style="margin:0">Reste à faire, revu à tout moment : l'initiative vit sa vie, indépendamment de l'arbitrage du trimestre (RV29). Passé arrêté à ${k ? 'fin T' + k : 'aujourd\'hui (aucun trimestre clos)'}.</p>
+   <div class="calc"><span>Coût total</span><span>${fmt(v.coutAvant)}</span><span>Passé</span><span>${fmt(v.passe)}</span><span>Reste au budget</span><span>${fmt(v.resteBudget)}</span></div>
+   <div class="lignes">
+    <span>Features livrées (%)</span><input class="champ" type="number" min="0" max="100" step="5" id="a-feat" value="${v.features}" placeholder="%"${dis}>
+    <span>Reste à faire (K€)</span><input class="champ" type="number" min="0" step="10" id="a-raf" value="${Math.round(v.raf)}"${dis}>
+    <span>Durée restante</span><select class="champ" style="width:auto" id="a-duree"${dis}>${[v.dureeDef, v.dureeDef + 1, v.dureeDef + 2].map((n) => `<option value="${n}"${n === v.duree ? ' selected' : ''}>${n} trim.${n > v.dureeDef ? ` (+${n - v.dureeDef})` : ''}</option>`).join('')}</select>
+    <span>Motif</span><input class="champ" style="width:14rem;text-align:left" id="a-motif" placeholder="facultatif, conseillé" value="${v.motif}"${dis}>
+   </div>
+   <div class="calc"><span class="eg">Coût total revu</span><span class="eg" style="color:${v.ecart > 0 ? 'var(--att)' : 'inherit'}">${v.ecart ? `${fmt(v.coutAvant)} → <b>${fmt(v.passe + v.raf)}</b> (${signe(v.ecart)})` : 'inchangé'}</span><span>Par trimestre</span><span>${fmt(v.raf / v.duree)}</span></div>
+   ${v.ecart > 0 ? '<div class="alerte"><span>Hausse du coût total : tracée comme un ajustement (historique, motif). Une campagne déjà close ne bouge pas ; la hausse se voit tout de suite dans l\'atterrissage et dans le reste à faire de la campagne suivante.</span></div>' : ''}
+   ${edite ? '' : '<p class="m petit">Clique sur ✎ en haut de la fiche pour modifier.</p>'}`
+  }
   const el = document.getElementById('t-contenu'); el.innerHTML = h
   brancherChamps(el, apresFiche)
   const r = document.getElementById('f-ret'); if (r) r.onchange = () => { changer(i.id, 'retenue', r.checked); apresFiche() }
   const p = document.getElementById('f-proj'); if (p) p.onchange = () => { changer(i.id, 'projetee', p.checked); apresFiche() }
+  const kA = dernierTrimestreClos(i.ptf), aRaf = (id, champ, v) => { majRaf(i.id, kA, champ, v); apresFiche() }
+  const ar = document.getElementById('a-raf'); if (ar) ar.onchange = () => aRaf(i.id, 'raf', Math.max(0, +ar.value || 0))
+  const ad = document.getElementById('a-duree'); if (ad) ad.onchange = () => aRaf(i.id, 'duree', +ad.value)
+  const af = document.getElementById('a-feat'); if (af) af.onchange = () => aRaf(i.id, 'features', af.value === '' ? '' : +af.value)
+  const am = document.getElementById('a-motif'); if (am) am.onchange = () => aRaf(i.id, 'motif', am.value)
   const b = document.getElementById('f-build'); if (b) b.onchange = () => { changer(i.id, 'build', b.value); apresFiche() }
 }
