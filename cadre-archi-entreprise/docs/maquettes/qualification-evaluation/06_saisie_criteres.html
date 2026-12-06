@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cadre · Qualifier APP-002</title>
+<title>Cadre · Noter APP-002</title>
 <link rel="stylesheet" href="qe.css">
 <style>
 .champ{padding:.9rem 1.1rem;border-top:1px solid var(--bordure);display:grid;grid-template-columns:13rem minmax(0,1fr);gap:.4rem 1.2rem;align-items:start}
@@ -59,93 +59,129 @@ textarea{min-height:3.2rem;resize:vertical}input.saisie{max-width:12rem}
 <div class="outils">
  <div class="seg" id="vue"><button class="on" data-v="fiche">Une application</button><button data-v="parc">Tout le parc (tableau)</button></div>
  <span class="espace"></span>
- <span class="m petit">4 obligatoires, 3 facultatifs. Tout le reste se calcule.</span>
+ <span class="pill att" id="etat-revoir" title="Signal, jamais un blocage">À revoir : INI-014 livrée le 28/11/2026, elle touche l'application</span>
 </div>
 
 <!-- ===================== Vue : une application ===================== -->
 <div id="vue-fiche" class="grille2">
 <div class="col">
 
- <section class="carte assistant"><header>3 propositions de l'assistant <small>évaluation du 06/12/2026 · elles ne comptent qu'une fois retenues</small><span class="espace"></span><button class="btn p" id="tout">Tout retenir (3)</button></header></section>
+ <section class="carte assistant"><header>3 propositions de l'assistant <small>depuis les documents de l'application (fiche, revue du 03/12/2026, transcription) · elles ne comptent qu'une fois retenues</small><span class="espace"></span><button class="btn p" id="tout">Tout retenir (3)</button></header></section>
 
- <section class="carte"><header>Obligatoires <span class="pill" id="compte-oblig">4 / 4</span><small>sans eux, l'application est « non classable »</small></header>
-
-  <div class="champ"><span class="lib oblig">Criticité<span class="aide">Ce que coûte un arrêt. Colore la carte, sert au risque.</span></span>
+ <section class="carte"><header>Criticité et poids <small>ne font pas la note</small></header>
+  <div class="champ"><span class="lib">Criticité<span class="aide">Ce que coûte un arrêt. Colore la carte, sert au risque.</span></span>
    <div class="choix-cartes" role="radiogroup" aria-label="Criticité">
     <label><input type="radio" name="crit" value="basse"><b>Basse</b><span>arrêt toléré plusieurs jours</span></label>
     <label><input type="radio" name="crit" value="moyenne"><b>Moyenne</b><span>arrêt toléré moins d'un jour</span></label>
     <label><input type="radio" name="crit" value="haute" checked><b>Haute</b><span>un arrêt bloque les ventes ou la production</span></label>
    </div></div>
+  <div class="champ"><label for="users">Nombre d'utilisateurs<span class="aide">Un poids, pas un critère : il n'entre pas dans la note. Il fait remonter une refonte (très utilisée et peu adaptée) et donne la taille de la bulle sur la carte TIME.</span></label>
+   <div class="outils"><input id="users" class="saisie" inputmode="numeric" value="1400"><span class="m petit">distributeurs et commerciaux</span></div></div>
+ </section>
 
-  <div class="champ"><span class="lib oblig">Adéquation fonctionnelle<span class="aide">Ordonnée de la carte TIME. Ce que disent les métiers.</span></span>
-   <div><div class="choix-cartes echelle5" role="radiogroup" aria-label="Adéquation fonctionnelle">
-    <label><input type="radio" name="adeq" value="1"><b>1</b><span>ne couvre plus le besoin</span></label>
-    <label><input type="radio" name="adeq" value="2"><b>2</b><span>en partie, saisies doubles</span></label>
-    <label><input type="radio" name="adeq" value="3"><b>3</b><span>l'essentiel, manques connus</span></label>
-    <label><input type="radio" name="adeq" value="4" checked><b>4</b><span>contournements mineurs</span></label>
-    <label><input type="radio" name="adeq" value="5"><b>5</b><span>rien à signaler</span></label>
-   </div>
-   <div class="propose"><span class="prov ia">Assistant</span><span>propose <b>4</b>, déjà retenu.</span><span class="preuve" tabindex="0">Preuve<span class="bulle"><b>Design authority du 03/12/2026</b> <small>00:12:10 · m.martin</small><q>Les distributeurs passent leurs commandes seuls ; il reste les avoirs, qu'on traite encore par courriel.</q></span></span></div></div></div>
+ <section class="carte"><header>Santé technique <small>abscisse de la carte TIME · 4 critères, tous facultatifs</small><span class="espace"></span><span class="m petit">proposée <b id="s-prop-h">–</b></span></header>
 
-  <div class="champ"><span class="lib oblig">Dette technique<span class="aide">Point de départ de la santé technique (abscisse).</span></span>
-   <div><div class="choix-cartes echelle5" role="radiogroup" aria-label="Dette technique">
-    <label><input type="radio" name="dette" value="1"><b>1</b><span>à réécrire</span></label>
-    <label><input type="radio" name="dette" value="2"><b>2</b><span>lourde, freine</span></label>
-    <label><input type="radio" name="dette" value="3" checked><b>3</b><span>maîtrisée</span></label>
-    <label><input type="radio" name="dette" value="4"><b>4</b><span>faible</span></label>
-    <label><input type="radio" name="dette" value="5"><b>5</b><span>aucune connue</span></label>
-   </div>
-   <div class="propose" id="prop-dette"><span class="prov ia">Assistant</span><span>propose <b>2</b> : module de tarification sans tests, deux incidents de prix en novembre.</span><span class="preuve" tabindex="0">Preuve<span class="bulle"><b>Transcription · 03/12/2026</b> <small>00:21:40 · k.leroy</small><q>Le calcul des remises vient encore du vieil extranet, il n'y a aucun test dessus et on a eu deux incidents de prix le mois dernier.</q></span></span><span class="espace"></span><button class="btn petit p" data-retenir="dette" data-val="2">Retenir 2</button><button class="btn petit lien">Rejeter</button></div>
-   <label class="k" for="com-dette" style="margin-top:.6rem">Commentaire <span class="m" style="text-transform:none;letter-spacing:0;font-weight:400" id="com-oblig">(facultatif à partir de 3)</span></label>
-   <textarea id="com-dette">Module de tarification sans tests ; reste du code récent.</textarea></div></div>
-
-  <div class="champ"><span class="lib oblig">Stack technique<span class="aide">Les technologies du <a href="07_referentiel_techno.html">référentiel</a>. La fin de support s'en déduit : rien à saisir.</span></span>
+  <div class="champ"><span class="lib">Fin de support<span class="aide">Calculée depuis la stack et le <a href="07_referentiel_techno.html">référentiel des technologies</a> : rien à saisir.</span></span>
    <div><div class="puces">
     <span class="techno alerte">Node.js 22 <small>fin avril 2027</small><button aria-label="Retirer Node.js 22">✕</button></span>
     <span class="techno">PostgreSQL 15 <small>fin nov. 2027</small><button aria-label="Retirer PostgreSQL 15">✕</button></span>
     <span class="techno">Vue 3 <small>non positionnée</small><button aria-label="Retirer Vue 3">✕</button></span>
-    <span class="techno">Kubernetes managé <small>plateforme</small><button aria-label="Retirer Kubernetes managé">✕</button></span>
-    <span class="ajout-techno">+ Ajouter une technologie (recherche dans le référentiel)</span>
+    <span class="ajout-techno">+ Ajouter une technologie</span>
    </div>
-   <div class="propose"><span class="prov ia">Assistant</span><span>a vu <b>Redis 7</b> sur le diagramme (diapositive 5), absent de la stack.</span><span class="espace"></span><button class="btn petit p">Ajouter</button><button class="btn petit lien">Ignorer</button></div></div></div>
+   <div class="propose" style="background:#f4f6f9;border-color:var(--bordure)"><span class="prov calc">Calculé</span><span>niveau <b>moins de 2 ans</b> (Node.js 22, avril 2027) → <b>3</b></span></div></div></div>
+
+  <div class="champ"><span class="lib">Dette et vulnérabilités<span class="aide">Ce qu'on sait : dette connue, failles ouvertes.</span></span>
+   <div><div class="choix-cartes" role="radiogroup" aria-label="Dette et vulnérabilités">
+    <label><input type="radio" name="dette" value=""><b>—</b><span>non renseigné</span></label>
+    <label><input type="radio" name="dette" value="5"><b>Faible</b><span>rien qui freine</span></label>
+    <label><input type="radio" name="dette" value="3" checked><b>Moyenne</b><span>maîtrisée</span></label>
+    <label><input type="radio" name="dette" value="1"><b>Forte</b><span>freine, ou faille ouverte</span></label>
+   </div>
+   <div class="propose" id="prop-dette"><span class="prov ia">Assistant</span><span>propose <b>Forte</b> : module de tarification sans tests, deux incidents de prix en novembre.</span><span class="preuve" tabindex="0">Preuve<span class="bulle"><b>Transcription · 03/12/2026</b> <small>00:21:40 · k.leroy</small><q>Le calcul des remises vient encore du vieil extranet, il n'y a aucun test dessus et on a eu deux incidents de prix le mois dernier.</q></span></span><span class="espace"></span><button class="btn petit p" data-retenir="dette" data-val="1">Retenir</button><button class="btn petit lien" data-rejeter>Rejeter</button></div></div></div>
+
+  <div class="champ"><span class="lib">Stabilité en production<span class="aide">Incidents, disponibilité. Importable plus tard depuis l'outil d'incidents.</span></span>
+   <div class="choix-cartes" role="radiogroup" aria-label="Stabilité en production">
+    <label><input type="radio" name="stab" value=""><b>—</b><span>non renseigné</span></label>
+    <label><input type="radio" name="stab" value="5" checked><b>Bonne</b><span>rares incidents</span></label>
+    <label><input type="radio" name="stab" value="3"><b>Moyenne</b><span>incidents récurrents</span></label>
+    <label><input type="radio" name="stab" value="1"><b>Mauvaise</b><span>indisponibilités</span></label>
+   </div></div>
+
+  <div class="champ"><span class="lib">Évaluation de l'architecture<span class="aide">Trois façons, toutes facultatives ; chacune nourrit l'analyse de l'assistant.</span></span>
+   <div><div class="seg" id="arch-mode" style="margin-bottom:.5rem">
+     <button data-m="globale">Note de l'architecte</button><button class="on" data-m="famille">Par principe ou famille</button><button data-m="regle">Règle par règle</button></div>
+    <div id="arch-globale" hidden><div class="choix-cartes echelle5" role="radiogroup" aria-label="Note de l'architecte">
+     <label><input type="radio" name="archg" value="1"><b>1</b><span>hors cadre</span></label>
+     <label><input type="radio" name="archg" value="2"><b>2</b><span>écarts lourds</span></label>
+     <label><input type="radio" name="archg" value="3"><b>3</b><span>écarts connus</span></label>
+     <label><input type="radio" name="archg" value="4"><b>4</b><span>écarts mineurs</span></label>
+     <label><input type="radio" name="archg" value="5"><b>5</b><span>conforme</span></label></div></div>
+    <div id="arch-famille"><table class="t" style="font-size:.84rem"><thead><tr><th>Principe ou famille</th><th>Évaluation</th></tr></thead><tbody>
+     <tr><td>Sécurité et identité</td><td><select class="fam"><option value="">—</option><option value="5">conforme</option><option value="3" selected>écarts mineurs</option><option value="1">écart majeur</option></select></td></tr>
+     <tr><td>Intégration et échanges</td><td><select class="fam"><option value="">—</option><option value="5">conforme</option><option value="3" selected>écarts mineurs</option><option value="1">écart majeur</option></select></td></tr>
+     <tr><td>Données</td><td><select class="fam"><option value="">—</option><option value="5" selected>conforme</option><option value="3">écarts mineurs</option><option value="1">écart majeur</option></select></td></tr>
+     <tr><td>Hébergement et exploitation</td><td><select class="fam"><option value="" selected>—</option><option value="5">conforme</option><option value="3">écarts mineurs</option><option value="1">écart majeur</option></select></td></tr>
+    </tbody></table></div>
+    <div id="arch-regle" hidden><p class="m petit" style="margin:.2rem 0">12 règles évaluées sur 31 applicables : 9 conformes, 2 NC proposées, 1 indéterminée → <b>4</b>. <a href="04_evaluation.html">Ouvrir l'évaluation par règle</a></p></div>
+    <div class="propose"><span class="prov ia">Assistant</span><span id="arch-txt">analyse sur 3 familles évaluées, la revue du 03/12/2026 et 2 NC proposées : note <b>3</b>.</span><a class="petit" href="03_evaluation_sources_graphe.html">Sources</a></div>
+   </div></div>
+
+  <div class="champ"><span class="lib">Note proposée</span><div class="petit" id="s-calc"></div></div>
  </section>
 
- <section class="carte"><header>Facultatifs <span class="pill" id="compte-fac">0 / 3</span><small>affinent le risque et le coût, ne bloquent rien</small></header>
-  <div class="champ"><label for="expo">Exposition</label>
-   <div><select id="expo" class="saisie" style="max-width:20rem"><option value="">— non renseignée —</option><option>Interne seulement</option><option>Partenaires authentifiés (Internet)</option><option>Public (Internet)</option></select>
-   <div class="propose"><span class="prov ia">Assistant</span><span>propose <b>Partenaires authentifiés (Internet)</b></span><span class="preuve" tabindex="0">Preuve<span class="bulle"><b>Portail-distributeurs-architecture.pptx</b> <small>diapositive 2</small><q>Accès distributeurs : Internet, authentification SSO entreprise.</q></span></span><span class="espace"></span><button class="btn petit p" data-retenir="expo" data-val="Partenaires authentifiés (Internet)">Retenir</button></div></div></div>
-  <div class="champ"><label for="dcp">Données personnelles</label>
-   <div><select id="dcp" class="saisie" style="max-width:20rem"><option value="">— non renseignée —</option><option>Non</option><option>Oui, non sensibles</option><option>Oui, sensibles (santé, financières…)</option></select>
-   <div class="propose"><span class="prov ia">Assistant</span><span>propose <b>Oui, non sensibles</b> : nom, courriel et téléphone des contacts.</span><span class="espace"></span><button class="btn petit p" data-retenir="dcp" data-val="Oui, non sensibles">Retenir</button></div></div></div>
-  <div class="champ"><label for="cout">Coût d'exploitation annuel</label>
-   <div class="outils"><input id="cout" class="saisie" inputmode="numeric" placeholder="k€ / an"><span class="m petit">ou</span><button class="btn petit">Importer le TCO du parc</button></div></div>
+ <section class="carte"><header>Adéquation fonctionnelle <small>ordonnée de la carte TIME · 3 critères, tous facultatifs</small><span class="espace"></span><span class="m petit">proposée <b id="a-prop-h">–</b></span></header>
+  <div class="champ"><span class="lib">Complétude fonctionnelle<span class="aide">Ce que l'application couvre du besoin.</span></span>
+   <div><div class="choix-cartes" role="radiogroup" aria-label="Complétude fonctionnelle">
+    <label><input type="radio" name="comp" value=""><b>—</b><span>non renseigné</span></label>
+    <label><input type="radio" name="comp" value="5"><b>Complète</b><span>tout le besoin</span></label>
+    <label><input type="radio" name="comp" value="3" checked><b>Partielle</b><span>manques connus</span></label>
+    <label><input type="radio" name="comp" value="1"><b>Insuffisante</b><span>ne couvre plus</span></label>
+   </div>
+   <div class="propose"><span class="prov ia">Assistant</span><span>propose <b>Partielle</b>, déjà retenue.</span><span class="preuve" tabindex="0">Preuve<span class="bulle"><b>Design authority du 03/12/2026</b> <small>00:12:10 · m.martin</small><q>Les distributeurs passent leurs commandes seuls ; il reste les avoirs, qu'on traite encore par courriel.</q></span></span></div></div></div>
+  <div class="champ"><span class="lib">Satisfaction<span class="aide">Utilisateurs et métier.</span></span>
+   <div class="choix-cartes" role="radiogroup" aria-label="Satisfaction">
+    <label><input type="radio" name="satis" value=""><b>—</b><span>non renseigné</span></label>
+    <label><input type="radio" name="satis" value="5"><b>Bonne</b><span></span></label>
+    <label><input type="radio" name="satis" value="3" checked><b>Moyenne</b><span></span></label>
+    <label><input type="radio" name="satis" value="1"><b>Mauvaise</b><span></span></label>
+   </div></div>
+  <div class="champ"><span class="lib">Contournements manuels<span class="aide">Courriels, tableurs, doubles saisies.</span></span>
+   <div><div class="choix-cartes" role="radiogroup" aria-label="Contournements manuels">
+    <label><input type="radio" name="cont" value="" checked><b>—</b><span>non renseigné</span></label>
+    <label><input type="radio" name="cont" value="5"><b>Aucun</b><span></span></label>
+    <label><input type="radio" name="cont" value="3"><b>Quelques-uns</b><span></span></label>
+    <label><input type="radio" name="cont" value="1"><b>Nombreux</b><span></span></label>
+   </div>
+   <div class="propose" id="prop-cont"><span class="prov ia">Assistant</span><span>propose <b>Quelques-uns</b> : les avoirs se traitent par courriel.</span><span class="espace"></span><button class="btn petit p" data-retenir="cont" data-val="3">Retenir</button><button class="btn petit lien" data-rejeter>Rejeter</button></div></div></div>
+  <div class="champ"><span class="lib">Note proposée</span><div class="petit" id="a-calc"></div></div>
  </section>
 
- <div class="pied-form"><button class="btn p">Enregistrer</button><a class="btn" href="01_fiche_qualification.html" style="text-decoration:none">Annuler</a><span class="espace"></span><span class="petit m">Chaque valeur enregistrée porte votre nom et la date (provenance « Saisi » ou « Assistant », validée).</span></div>
+ <div class="pied-form"><button class="btn p">Enregistrer</button><a class="btn" href="01_fiche_qualification.html" style="text-decoration:none">Annuler</a><span class="espace"></span><span class="petit m">Chaque valeur porte son auteur, sa date et sa provenance (saisi, calculé, importé, assistant retenu).</span></div>
 </div>
 
 <div class="col">
  <section class="carte resultat"><header>Résultat, en direct</header><div class="corps">
-  <div class="ligne"><span>Classement TIME proposé<br><span class="m petit">depuis la santé retenue</span></span><span class="pill" id="r-time">Invest</span></div>
-  <div class="ligne"><span>Adéquation</span><b id="r-adeq">4</b></div>
-  <div class="ligne"><span>Santé technique proposée</span><b id="r-sante">2</b></div>
-  <div class="ligne petit m"><span id="r-sante-det">dette 3, fin de support avril 2027 (−1)</span></div>
-  <div class="ligne"><span>Santé retenue</span><span><b>3</b> <span class="m petit" id="r-corr">corrigée par a.durand</span></span></div>
-  <div class="ligne"><span>Risque</span><b id="r-risque">Élevé</b></div>
+  <div class="ligne"><span>Santé technique proposée</span><b id="r-sante">–</b></div>
+  <div class="ligne"><span>Santé retenue</span><span><select id="ret-s" class="saisie" style="max-width:9rem"></select></span></div>
+  <div class="ligne"><span>Adéquation proposée</span><b id="r-adeq">–</b></div>
+  <div class="ligne"><span>Adéquation retenue</span><span><select id="ret-a" class="saisie" style="max-width:9rem"></select></span></div>
+  <div id="motif-box" hidden style="padding:.4rem 0"><label class="k" for="motif">Pourquoi tu forces la note ? <span class="m">(fortement conseillé)</span></label><textarea id="motif" placeholder="Ex. : la refonte du module de remises est livrée, les incidents de novembre ne sont plus d'actualité."></textarea></div>
+  <div class="ligne"><span>TIME<br><span class="m petit" id="r-time-src">depuis les notes retenues</span></span><span class="pill" id="r-time">–</span></div>
+  <div class="ligne"><span>Priorité de refonte<br><span class="m petit">utilisateurs × manque d'adéquation</span></span><b id="r-prio">–</b></div>
+  <div class="ligne"><span>Risque</span><b id="r-risque">–</b></div>
  </div></section>
- <section class="carte"><header>Déjà connu : rien à saisir</header>
-  <ul class="connu">
-   <li><span>Nature</span><span>Développement · cloud <a href="#" class="petit">modifier</a></span></li>
-   <li><span>Fin de support</span><span><b>avril 2027</b><br><span class="m petit">Node.js 22, la plus proche de la stack</span></span></li>
-   <li><span>Obsolescence</span><span>dans 5 mois</span></li>
-   <li><span>Zone fonctionnelle</span><span>Frontaux et distribution<br><span class="m petit">capacités servies</span></span></li>
-   <li><span>Alignement à la cible</span><span>0 NC ouverte<br><span class="m petit">3 proposées, non créées</span></span></li>
-   <li><span>Dernière qualification</span><span>03/12/2026</span></li>
-  </ul></section>
+
+ <section class="carte"><header>À revoir <small>un signal, jamais un blocage</small></header><div class="corps petit">
+  <p style="margin:0 0 .4rem"><b>Sur événement</b> : INI-014 (refonte du module de remises) livrée le 28/11/2026 touche l'application. Une nouvelle proposition de l'assistant est prête.</p>
+  <p style="margin:0 0 .6rem"><b>Revue planifiée</b> : annuelle ; dernière revue le 03/12/2026, prochaine le 03/12/2027.</p>
+  <p class="m" style="margin:0 0 .6rem">Autres événements qui marquent « à revoir » : fin de support qui approche (6 mois), revue d'architecture.</p>
+  <button class="btn petit" id="revu">Marquer comme revue</button></div></section>
+
  <div class="avalider"><b>À valider</b><ul>
-  <li>La <b>stack technique</b> remplace la saisie de la fin de support : elle se calcule depuis le référentiel des technologies (date la plus proche).</li>
-  <li>Commentaire de dette <b>obligatoire à 1 ou 2</b>, facultatif au-delà.</li>
-  <li>La nature (développement, progiciel hébergé, SaaS, plateforme) vit sur la fiche : elle décide des règles applicables.</li>
+  <li>Niveaux en 3 crans ramenés sur 1 à 5 : bon = 5, moyen = 3, mauvais = 1. Note proposée = moyenne des critères renseignés, arrondie ; un critère au plus bas la <b>plafonne à 2</b> (N8).</li>
+  <li>Évaluation de l'architecture : si plusieurs façons sont remplies, laquelle compte ? Proposé : la plus fine (règle par règle, puis famille, puis note de l'architecte).</li>
+  <li>Priorité de refonte : haute dès 1 000 utilisateurs avec une adéquation de 3 ou moins, moyenne dès 300. Seuils au paramétrage.</li>
+  <li>Une note forcée garde son motif ; le TIME suit les notes retenues, ou se choisit à la main.</li>
  </ul></div>
 </div>
 </div>
@@ -153,61 +189,102 @@ textarea{min-height:3.2rem;resize:vertical}input.saisie{max-width:12rem}
 <!-- ===================== Vue : tout le parc ===================== -->
 <div id="vue-parc" class="col">
  <div class="kpis">
-  <span class="kpi on"><b>10</b>applications</span><span class="kpi ok"><b>8</b>classables</span><span class="kpi ko"><b>2</b>non classables</span>
-  <span class="kpi att"><b>3</b>qualifications de plus de 12 mois</span><span class="kpi" style="color:#5a37a8"><b>3</b>propositions à retenir</span>
+  <span class="kpi on"><b>10</b>applications</span><span class="kpi ok"><b>9</b>placées sur la carte TIME</span><span class="kpi ko"><b>1</b>sans note ni TIME</span>
+  <span class="kpi att"><b>4</b>à revoir</span><span class="kpi" style="color:#5a37a8"><b>3</b>propositions à retenir</span>
  </div>
- <section class="carte"><header>Qualification du parc <small>une ligne par application (clic sur le nom : sa fiche) ; clic sur une case pour la changer ; ✓ retient la proposition</small><span class="espace"></span>
-  <span class="sel">Afficher : toutes</span><span class="sel">Colonnes : les 4 qui classent (ou toute la grille)</span><button class="btn">Exporter en xlsx</button><button class="btn">Importer un xlsx rempli</button></header>
- <div class="defile"><table class="t grille-parc">
-  <thead><tr><th>Application</th><th>Criticité</th><th>Adéquation</th><th>Dette</th><th>Stack (fin de support)</th><th>Classable</th><th>Dernière qualification</th></tr></thead>
-  <tbody>
-  <tr><td class="nom-app"><span class="id">APP-001</span> ERP gestion commerciale</td><td><span class="cel">Haute</span></td><td><span class="cel">2</span></td><td><span class="cel">1</span></td><td>Progiciel ERP v7 <span class="m petit">(déc. 2028)</span></td><td><span class="pill ok">oui</span></td><td class="vieux">14/09/2025</td></tr>
-  <tr><td class="nom-app"><span class="id">APP-002</span> Portail distributeurs</td><td><span class="cel">Haute</span></td><td><span class="cel">4</span></td><td><span class="cel ia">2 ? <button class="ok-mini" aria-label="Retenir 2">✓</button></span> <span class="m petit">au lieu de 3</span></td><td>Node.js 22 <span class="m petit">(avr. 2027)</span> +3</td><td><span class="pill ok">oui</span></td><td>03/12/2026</td></tr>
-  <tr><td class="nom-app"><span class="id">APP-003</span> CRM ventes</td><td><span class="cel">Moyenne</span></td><td><span class="cel">4</span></td><td><span class="cel">5</span></td><td class="m">SaaS : sans objet</td><td><span class="pill ok">oui</span></td><td>02/06/2026</td></tr>
-  <tr><td class="nom-app"><span class="id">APP-004</span> Plateforme d'échanges</td><td><span class="cel">Haute</span></td><td><span class="cel">5</span></td><td><span class="cel">3</span></td><td>Kafka 3 <span class="m petit">(pas de calendrier)</span> +2</td><td><span class="pill ok">oui</span></td><td>18/03/2026</td></tr>
-  <tr><td class="nom-app"><span class="id">APP-005</span> Entrepôt de données</td><td><span class="cel">Moyenne</span></td><td><span class="cel">2</span></td><td><span class="cel">4</span></td><td>SQL Server 2019 <span class="m petit">(janv. 2030)</span></td><td><span class="pill ok">oui</span></td><td class="vieux">21/10/2025</td></tr>
-  <tr><td class="nom-app"><span class="id">APP-006</span> Facturation clients</td><td><span class="cel">Haute</span></td><td><span class="cel">2</span></td><td><span class="cel">2</span></td><td>Windows Server 2016 <span class="m petit">(janv. 2027)</span> +1</td><td><span class="pill ok">oui</span></td><td>18/03/2026</td></tr>
-  <tr><td class="nom-app"><span class="id">APP-007</span> Gestion des contrats</td><td><span class="cel">Moyenne</span></td><td><span class="cel">4</span></td><td><span class="cel">2</span></td><td>Java 11 <span class="m petit">(oct. 2027)</span> +1</td><td><span class="pill ok">oui</span></td><td>18/03/2026</td></tr>
-  <tr><td class="nom-app"><span class="id">APP-008</span> Annuaire et SSO</td><td><span class="cel">Haute</span></td><td><span class="cel">5</span></td><td><span class="cel">5</span></td><td>Keycloak 26 <span class="m petit">(pas de calendrier)</span></td><td><span class="pill ok">oui</span></td><td class="vieux">05/11/2025</td></tr>
-  <tr><td class="nom-app"><span class="id">APP-009</span> Application mobile terrain</td><td><span class="cel">Moyenne</span></td><td><span class="cel">4</span></td><td><span class="cel vide">à saisir</span></td><td>Node.js 22 <span class="m petit">(avr. 2027)</span> +2</td><td><span class="pill ko">non</span></td><td class="m">jamais</td></tr>
-  <tr><td class="nom-app"><span class="id">APP-010</span> GED documentaire</td><td><span class="cel">Basse</span></td><td><span class="cel ia">2 ? <button class="ok-mini" aria-label="Retenir 2">✓</button></span></td><td><span class="cel">3</span></td><td><span class="cel ia">+ 2 proposées <button class="ok-mini" aria-label="Retenir">✓</button></span></td><td><span class="pill ko">non</span></td><td class="m">jamais</td></tr>
-  </tbody></table></div>
+ <section class="carte"><header>Notation du parc <small>clic sur un en-tête : trier ; clic sur une case : la changer ; ✓ retient la proposition de l'assistant</small><span class="espace"></span>
+  <button class="btn">Exporter en xlsx</button><button class="btn">Importer un xlsx rempli</button><button class="btn">Demander à l'assistant (applications sans note)</button></header>
+ <div class="defile"><table class="t grille-parc" id="tparc">
+  <thead><tr><th data-k="app">Application</th><th data-k="crit">Criticité</th><th data-k="users">Utilisateurs</th><th data-k="sante">Santé</th><th data-k="adeq">Adéquation</th><th data-k="time">TIME</th><th data-k="prio">Priorité refonte</th><th data-k="etat">État</th></tr></thead>
+  <tbody></tbody></table></div>
  </section>
  <div class="avalider"><b>À valider</b><ul>
-  <li>Campagne de qualification : tout le parc sur un seul tableau, ou par portefeuille ? Export xlsx pour les faire remplir, puis réimport (même contrôle que la saisie).</li>
-  <li>Une qualification vieillit : au-delà de <b>12 mois</b>, elle est signalée « à revoir » (elle compte toujours).</li>
-  <li>Par défaut, les 4 colonnes qui classent ; « Colonnes » affiche toute la grille (22) pour qui veut tout remplir, et l'export xlsx la contient toujours en entier.</li>
+  <li>La saisie directe (deux axes ou critères dans la fiche) et l'import xlsx sont là dès le départ ; l'assistant propose des notes au fil des documents récupérés (N7).</li>
+  <li>« M » : TIME ou note saisis à la main, sans critères (N6). « ✎ » : note forcée, avec son motif.</li>
+  <li>Par défaut, tri par priorité de refonte.</li>
  </ul></div>
 </div>
 
 </div></div></div>
 <script>
-let detteModifiee=false
-const $=s=>document.querySelector(s), val=n=>{const e=document.querySelector(`input[name=${n}]:checked`);return e?+e.value||e.value:null}
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
+const val=n=>{const e=$(`input[name=${n}]:checked`);return e&&e.value!==''?+e.value:null}
+const FIN=3
+const virg=x=>x.toFixed(1).replace('.',',')
+function noteProposee(crit){
+ const v=crit.filter(c=>c.v!=null); if(!v.length) return {n:null,txt:'aucun critère renseigné : la note se saisit à la main.'}
+ const moy=v.reduce((s,c)=>s+c.v,0)/v.length; let n=Math.round(moy); const bas=v.filter(c=>c.v===1)
+ let txt=`moyenne de ${v.length} critère${v.length>1?'s':''} (${v.map(c=>c.lib+' '+c.v).join(', ')}) = ${virg(moy)} → <b>${n}</b>`
+ if(bas.length&&n>2){n=2;txt+=` ; <b style="color:var(--ecart)">plafonnée à 2</b> : ${bas.map(c=>c.lib).join(', ')} au plus bas`}
+ return {n,txt}}
+function archNote(){
+ const m=$('#arch-mode .on').dataset.m
+ if(m==='globale') return val('archg')
+ if(m==='regle') return 4
+ const f=$$('.fam').map(s=>s.value).filter(x=>x!=='').map(Number); return f.length?Math.round(f.reduce((a,b)=>a+b,0)/f.length):null}
+function remplir(sel,prop){const cur=sel.value
+ sel.innerHTML=`<option value="p">= proposée${prop?' ('+prop+')':''}</option>`+[1,2,3,4,5].map(i=>`<option value="${i}">forcée à ${i}</option>`).join('')
+ sel.value=cur&&[...sel.options].some(o=>o.value===cur)?cur:'p'}
+const quad=(s,a)=>s==null||a==null?null:a>=3?(s>=3?'Invest':'Migrate'):(s>=3?'Tolerate':'Eliminate')
+const prio=(u,a)=>a==null||a>3?'—':u>=1000?'Haute':u>=300?'Moyenne':'Basse'
 function calculer(){
- const a=val('adeq'), d=val('dette'), fin=1, s=Math.max(1,d-fin), r=detteModifiee?s:3
- const t= a>=3 ? (r>=3?'Invest':'Migrate') : (r>=3?'Tolerate':'Eliminate')
- $('#r-corr').textContent=detteModifiee?'correction de a.durand à revoir : la dette a changé':'corrigée par a.durand'
- $('#r-adeq').textContent=a; $('#r-sante').textContent=s; $('#r-sante-det').textContent=`dette ${d}, fin de support avril 2027 (−1)`
- const p=$('#r-time'); p.textContent=t; p.className='pill '+t.toLowerCase()
- $('#r-risque').textContent= val('crit')==='haute'?'Élevé':val('crit')==='moyenne'?'Moyen':'Faible'
- $('#com-oblig').textContent= d<=2 ? '(obligatoire à 1 ou 2)' : '(facultatif à partir de 3)'
- const f=['expo','dcp','cout'].filter(i=>$('#'+i).value).length; $('#compte-fac').textContent=f+' / 3'
-}
-document.querySelectorAll('input[name=dette]').forEach(e=>e.addEventListener('input',()=>{detteModifiee=true}))
-document.querySelectorAll('input[type=radio],select,#cout').forEach(e=>e.addEventListener('input',calculer))
-function retenir(b){const k=b.dataset.retenir,v=b.dataset.val
- if(k==='dette'){detteModifiee=true;document.querySelector(`input[name=dette][value="${v}"]`).checked=true;$('#prop-dette').innerHTML='<span class="prov ia">Assistant</span>proposition <b>2</b> retenue.'}
- else{$('#'+k).value=v;b.closest('.propose').innerHTML='<span class="prov ia">Assistant</span>proposition retenue.'}
- calculer()}
-document.querySelectorAll('[data-retenir]').forEach(b=>b.onclick=()=>retenir(b))
-$('#tout').onclick=()=>{document.querySelectorAll('[data-retenir]').forEach(retenir);$('#tout').disabled=true}
-document.querySelectorAll('#vue button').forEach(b=>b.onclick=()=>{
- document.querySelectorAll('#vue button').forEach(o=>o.classList.toggle('on',o===b))
- const parc=b.dataset.v==='parc'; $('#vue-fiche').style.display=parc?'none':''; $('#vue-parc').style.display=parc?'flex':'none'
- $('#titre').textContent=parc?'Qualifier le parc':'Qualifier APP-002 · Portail distributeurs'})
-document.querySelectorAll('.ok-mini').forEach(b=>b.onclick=()=>{const c=b.parentElement;c.classList.remove('ia');c.textContent=c.textContent.replace(' ?','').replace('+ 2 proposées','Java 17, Tomcat 10').trim()})
-if(location.hash==='#parc')document.querySelector('#vue button[data-v=parc]').click()
+ const S=noteProposee([{lib:'fin de support',v:FIN},{lib:'dette',v:val('dette')},{lib:'stabilité',v:val('stab')},{lib:'architecture',v:archNote()}])
+ const A=noteProposee([{lib:'complétude',v:val('comp')},{lib:'satisfaction',v:val('satis')},{lib:'contournements',v:val('cont')}])
+ $('#s-calc').innerHTML=S.txt; $('#a-calc').innerHTML=A.txt
+ $('#s-prop-h').textContent=$('#r-sante').textContent=S.n??'–'; $('#a-prop-h').textContent=$('#r-adeq').textContent=A.n??'–'
+ remplir($('#ret-s'),S.n); remplir($('#ret-a'),A.n)
+ const rs=$('#ret-s').value==='p'?S.n:+$('#ret-s').value, ra=$('#ret-a').value==='p'?A.n:+$('#ret-a').value
+ $('#motif-box').hidden=!($('#ret-s').value!=='p'&&S.n!=null&&+$('#ret-s').value!==S.n || $('#ret-a').value!=='p'&&A.n!=null&&+$('#ret-a').value!==A.n)
+ const t=quad(rs,ra), p=$('#r-time'); p.textContent=t??'à saisir'; p.className='pill '+(t?t.toLowerCase():'ko')
+ $('#r-prio').textContent=prio(+$('#users').value.replace(/\D/g,''),ra)
+ const c=$('input[name=crit]:checked').value; $('#r-risque').textContent=c==='haute'?'Élevé':c==='moyenne'?'Moyen':'Faible'
+ $('#arch-txt').innerHTML=`analyse sur ${$$('.fam').filter(s=>s.value).length} familles évaluées, la revue du 03/12/2026 et 2 NC proposées : note <b>${archNote()??'–'}</b>.`}
+$$('input,select').forEach(e=>e.addEventListener('input',calculer))
+$('#ret-s').addEventListener('change',calculer); $('#ret-a').addEventListener('change',calculer)
+$$('#arch-mode button').forEach(b=>b.onclick=()=>{$$('#arch-mode button').forEach(o=>o.classList.toggle('on',o===b))
+ ;['globale','famille','regle'].forEach(m=>$('#arch-'+m).hidden=m!==b.dataset.m); calculer()})
+function retenir(b){const k=b.dataset.retenir,v=b.dataset.val; $(`input[name=${k}][value="${v}"]`).checked=true
+ b.closest('.propose').innerHTML='<span class="prov ia">Assistant</span>proposition retenue.'; majTout(); calculer()}
+const majTout=()=>{const n=$$('[data-retenir]').length; $('#tout').textContent=`Tout retenir (${n})`; $('#tout').disabled=!n}
+$$('[data-retenir]').forEach(b=>b.onclick=()=>retenir(b))
+$$('[data-rejeter]').forEach(b=>b.onclick=()=>{b.closest('.propose').innerHTML='<span class="prov ia">Assistant</span>proposition rejetée.';majTout()})
+$('#tout').onclick=()=>$$('[data-retenir]').forEach(retenir)
+$('#revu').onclick=()=>{$('#etat-revoir').className='pill ok';$('#etat-revoir').textContent='Revue le 06/12/2026';$('#revu').disabled=true}
+$$('#vue button').forEach(b=>b.onclick=()=>{
+ $$('#vue button').forEach(o=>o.classList.toggle('on',o===b))
+ const parc=b.dataset.v==='parc'; $('#vue-fiche').style.display=parc?'none':''; $('#vue-parc').style.display=parc?'flex':'none'; $('#etat-revoir').style.display=parc?'none':''
+ $('#titre').textContent=parc?'Noter le parc':'Qualifier APP-002 · Portail distributeurs'})
+
+// ---- Vue parc ----
+const PARC=[
+ {id:'APP-001',nom:'ERP gestion commerciale',crit:'Haute',users:850,sante:2,adeq:2,time:'Migrate',forceTime:'Eliminate proposé : remplacement par le futur ERP',etat:'plus de 12 mois (14/09/2025)'},
+ {id:'APP-002',nom:'Portail distributeurs',crit:'Haute',users:1400,sante:3,santeIa:2,adeq:3,etat:'INI-014 livrée'},
+ {id:'APP-003',nom:'CRM ventes',crit:'Moyenne',users:320,sante:4,adeq:4},
+ {id:'APP-004',nom:"Plateforme d'échanges",crit:'Haute',users:null,sante:3,adeq:5},
+ {id:'APP-005',nom:'Entrepôt de données',crit:'Moyenne',users:210,sante:4,adeq:2,etat:'plus de 12 mois (21/10/2025)'},
+ {id:'APP-006',nom:'Facturation clients',crit:'Haute',users:2100,sante:2,adeq:2,santeForcee:'1 proposé, forcé à 2 : correctifs de sécurité passés'},
+ {id:'APP-007',nom:'Gestion des contrats',crit:'Moyenne',users:140,sante:2,adeq:4,etat:'fin de support Java 11 dans 10 mois'},
+ {id:'APP-008',nom:'Annuaire et SSO',crit:'Haute',users:3800,sante:5,adeq:5,etat:'plus de 12 mois (05/11/2025)'},
+ {id:'APP-009',nom:'Application mobile terrain',crit:'Moyenne',users:600,sante:null,adeq:4,adeqIa:true},
+ {id:'APP-010',nom:'GED documentaire',crit:'Basse',users:90,sante:null,adeq:null,timeMain:'Tolerate'}]
+const ordre={Haute:3,Moyenne:2,Basse:1,'—':0}
+const tq=r=>r.timeMain||r.time||quad(r.sante,r.adeq)
+let tri={k:'prio',d:-1}
+function cle(r,k){switch(k){case 'app':return r.id;case 'crit':return ordre[r.crit];case 'users':return r.users??-1;case 'sante':return r.sante??-1;case 'adeq':return r.adeq??-1
+ case 'time':return tq(r)??'';case 'prio':return ordre[prio(r.users??0,r.adeq)]*1e5+(r.users??0);case 'etat':return r.etat?1:0}}
+function cel(v,extra=''){return v==null?'<span class="cel vide">à saisir</span>':`<span class="cel">${v}${extra}</span>`}
+function rendreParc(){
+ const rows=[...PARC].sort((a,b)=>{const x=cle(a,tri.k),y=cle(b,tri.k);return (x>y?1:x<y?-1:0)*tri.d})
+ $('#tparc tbody').innerHTML=rows.map(r=>{const t=tq(r)
+  const s=r.santeIa?`<span class="cel">${r.sante}</span> <span class="cel ia">${r.santeIa} ? <button class="ok-mini" aria-label="Retenir">✓</button></span>`:r.santeForcee?`<span class="cel" title="${r.santeForcee}">${r.sante} ✎</span>`:cel(r.sante)
+  const a=r.adeqIa?`<span class="cel ia">${r.adeq} ? <button class="ok-mini" aria-label="Retenir">✓</button></span>`:cel(r.adeq)
+  const time=t?`<span class="pill ${t.toLowerCase()}" title="${r.forceTime||''}">${t}${r.timeMain?' · M':''}${r.forceTime?' ✎':''}</span>`:'<span class="pill ko">non placée</span>'
+  return `<tr><td class="nom-app"><span class="id">${r.id}</span> ${r.nom}</td><td>${cel(r.crit)}</td><td style="text-align:right">${r.users?r.users.toLocaleString('fr-FR'):'<span class="m">s.o.</span>'}</td><td>${s}</td><td>${a}</td><td>${time}</td><td>${prio(r.users??0,r.adeq)}</td><td>${r.etat?`<span class="pill att">à revoir</span> <span class="m petit">${r.etat}</span>`:'<span class="m petit">à jour</span>'}</td></tr>`}).join('')
+ $$('#tparc th').forEach(th=>th.textContent=th.textContent.replace(/ [▲▼]$/,'')+(th.dataset.k===tri.k?(tri.d>0?' ▲':' ▼'):''))
+ $$('.ok-mini').forEach(b=>b.onclick=()=>{const c=b.parentElement;c.classList.remove('ia');c.textContent=c.textContent.replace(' ?','').trim();c.previousElementSibling?.classList.contains('cel')&&c.previousElementSibling.remove()})}
+$$('#tparc th').forEach(th=>{th.style.cursor='pointer';th.onclick=()=>{tri=tri.k===th.dataset.k?{k:tri.k,d:-tri.d}:{k:th.dataset.k,d:1};rendreParc()}})
+rendreParc()
+if(location.hash==='#parc')$('#vue button[data-v=parc]').click()
 calculer()
 </script>
 </body></html>
