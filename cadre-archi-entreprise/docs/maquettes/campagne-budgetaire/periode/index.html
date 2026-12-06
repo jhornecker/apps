@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cadre · Durée de campagne</title>
+<style>
+:root{--fond:#f4f6fa;--surface:#fff;--texte:#1d2433;--texte2:#5b6475;--accent:#2f5bea;--bordure:#dfe3eb;--doux:#eef1fb;--ko:#9e2a2a;--ko-f:#fbe1e1;--att:#8a5600;--att-f:#fdf0d8;--ok:#176f3d;--ok-f:#dcf3e5;--base:#2f5bea}
+@media (prefers-color-scheme:dark){:root{--fond:#12161f;--surface:#1b212d;--texte:#e6e9f0;--texte2:#a3adbf;--accent:#7d9bff;--bordure:#2c3444;--doux:#222a3a;--ko:#f29b9b;--ko-f:#3a1a1a;--att:#f2c26b;--att-f:#33280f;--ok:#7ddc9f;--ok-f:#16301f;--base:#7d9bff}}
+*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:72rem;margin:0 auto;padding:1.4rem 16px 3rem;display:grid;gap:1.1rem}main>*{min-width:0}
+h1{font-size:1.4rem;margin:0}h2{font-size:1.05rem;margin:0}p{margin:.3rem 0}
+.m{color:var(--texte2)}.petit{font-size:.84rem}
+.carte{background:var(--surface);border:1px solid var(--bordure);border-radius:12px}
+.carte>header{padding:.8rem 1.1rem;border-bottom:1px solid var(--bordure);display:flex;gap:.8rem;align-items:center;flex-wrap:wrap}
+.corps{padding:1rem 1.1rem}
+.k{font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);display:block;margin-bottom:.25rem}
+.big{font-size:1.55rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.big small{font-size:.85rem;color:var(--texte2);font-weight:500}
+.cartouche{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))}
+.cartouche>div{padding:.9rem 1.1rem;border-left:1px solid var(--bordure)}.cartouche>div:first-child{border-left:0}
+.pill{display:inline-block;padding:.1rem .6rem;border-radius:99px;font-size:.76rem;font-weight:600;background:var(--doux);color:var(--texte2)}
+.pill.att{background:var(--att-f);color:var(--att)}.pill.ok{background:var(--ok-f);color:var(--ok)}
+.btn{border:1px solid var(--bordure);background:var(--surface);color:var(--texte);border-radius:8px;padding:.4rem .8rem;font:inherit;font-weight:600;font-size:.85rem;cursor:pointer}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--bordure);border-radius:8px;overflow:hidden}.seg button{border:0;background:var(--surface);color:var(--texte2);padding:.35rem .75rem;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+/* frise */
+.frise{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin:.4rem 0 .2rem}
+.frise span{height:2.1rem;background:var(--doux);border-radius:4px;font-size:.7rem;color:var(--texte2);display:flex;align-items:flex-end;justify-content:center;padding-bottom:.15rem}
+.frise span.c{background:var(--accent);color:#fff}.frise span.suite{background:repeating-linear-gradient(45deg,var(--doux) 0 6px,transparent 6px 12px);outline:1px dashed var(--bordure)}
+.calc{background:var(--doux);border-radius:10px;padding:.8rem 1rem;display:grid;grid-template-columns:1fr auto;gap:.3rem 1rem;font-variant-numeric:tabular-nums}
+.calc span:nth-child(even){text-align:right}.calc .eg{border-top:1px solid var(--bordure);padding-top:.4rem;font-weight:700}
+.deuxcol{display:grid;grid-template-columns:repeat(auto-fit,minmax(20rem,1fr));gap:1.1rem}
+.lignes{display:grid;grid-template-columns:1fr auto;gap:.55rem 1rem;align-items:center}
+.champ{display:inline-block;min-width:6rem;text-align:right;border:1px solid var(--bordure);border-radius:7px;padding:.25rem .55rem;background:var(--surface)}
+.defile{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.88rem}th{text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--texte2);padding:.5rem .6rem;border-bottom:1px solid var(--bordure)}
+td{padding:.5rem .6rem;border-bottom:1px solid var(--bordure);white-space:nowrap}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:.78rem;color:var(--accent);font-weight:600}
+tr.base td{border-top:2px dashed var(--base);color:var(--base);font-weight:700;background:none;white-space:normal}
+tr.au-dela td{background:var(--att-f)}tr.au-dela td:first-child{box-shadow:inset 3px 0 0 var(--att)}
+tr.dispo td{border-top:2px solid var(--ko);color:var(--ko);font-weight:700;white-space:normal}
+tr.rel td{color:var(--texte2)}
+.barre{position:relative;height:1.1rem;border-radius:99px;background:var(--doux);overflow:visible;margin:.6rem 0 1.4rem}
+.barre i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--accent)}
+.barre b{position:absolute;top:-.25rem;bottom:-.25rem;width:2px;background:var(--texte)}
+.barre em{position:absolute;top:1.35rem;font-size:.72rem;font-style:normal;color:var(--texte2);transform:translateX(-50%);white-space:nowrap}
+.avalider{border:2px dashed #e0a43a;border-radius:10px;padding:.8rem 1rem;background:var(--att-f);color:var(--texte)}
+.avalider b:first-child{display:block;color:var(--att);margin-bottom:.3rem}.avalider ol{margin:0;padding-left:1.2rem}.avalider li{margin:.3rem 0}
+</style></head>
+<body><main>
+
+<div>
+<h1>Budget 2027 · Campagne T1 2027 <span class="pill att">campagne en cours</span></h1>
+<p class="m">Une campagne a une <b>durée</b>. On lui donne une <b>base de travail</b> : le reste disponible de l'exercice (hors structure, run et reliquats), au prorata de sa durée. Ce n'est <b>pas ferme</b> : on peut dépasser, Cadre le montre sans bloquer. Montants fictifs, en K€.</p>
+</div>
+
+<section class="carte">
+<header><h2>1 · Ouvrir la campagne</h2><span class="m petit">dialogue de la page Budget, onglet Exercice</span></header>
+<div class="corps" style="display:grid;gap:1rem">
+ <div class="lignes">
+  <span>Nom</span><span class="champ" style="min-width:12rem;text-align:left">Campagne T1 2027</span>
+  <span>Durée de la campagne</span><span class="seg" role="group" aria-label="Durée"><button data-mois="3" aria-pressed="true">3 mois</button><button data-mois="6" aria-pressed="false">6 mois</button><button data-mois="12" aria-pressed="false">12 mois</button></span>
+  <span>Période couverte</span><span id="periode">janvier → mars 2027</span>
+ </div>
+ <div>
+  <span class="k">Exercice 2027 · mois couverts par la campagne</span>
+  <div class="frise" id="frise" aria-hidden="true"></div>
+  <span class="m petit">En bleu : la campagne. Hachuré : ce qui reste de l'exercice pour les campagnes suivantes.</span>
+ </div>
+ <div class="calc" aria-live="polite">
+  <span>Enveloppe globale 2027</span><span>24 000</span>
+  <span>− frais de structure</span><span>5 000</span>
+  <span>− run existant</span><span>7 500</span>
+  <span>− reliquats engagés</span><span>1 500</span>
+  <span class="eg">Reste disponible à l'ouverture</span><span class="eg">10 000</span>
+  <span>× durée de la campagne ÷ durée restante de l'exercice</span><span id="ratio">3 / 12</span>
+  <span class="eg" style="color:var(--base)">Base de travail de la campagne</span><span class="eg" style="color:var(--base)" id="base">2 500</span>
+ </div>
+ <div style="display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end"><button class="btn">Annuler</button><button class="btn p">Ouvrir la campagne</button></div>
+</div>
+</section>
+
+<section class="carte">
+<header><h2>2 · Bandeau de la grille pendant la campagne</h2><span class="m petit">remplace « disponible » par la base de travail ; le disponible de l'exercice reste visible</span></header>
+<div class="cartouche">
+ <div style="background:var(--doux)"><span class="k">Base de travail T1</span><div class="big" style="color:var(--base)">2 500</div><div class="m petit">3 mois sur 12 · indicatif</div></div>
+ <div><span class="k">Retenu dans la campagne</span><div class="big">2 870</div><div class="m petit">build 2027 de 5 initiatives</div></div>
+ <div><span class="k">Au-delà de la base</span><div class="big" style="color:var(--att)">+370</div><div class="m petit"><span class="pill att">+15 %, autorisé</span></div></div>
+ <div><span class="k">Reste de l'exercice</span><div class="big">7 130</div><div class="m petit">pour 9 mois, campagnes suivantes</div></div>
+</div>
+<div class="corps">
+ <div class="barre" role="img" aria-label="Retenu 2 870 sur une base de 2 500 et un reste disponible de 10 000">
+  <i style="width:28.7%"></i><b style="left:25%"></b><em style="left:25%">base 2 500</em><b style="left:100%"></b><em style="left:96%">reste 10 000</em>
+ </div>
+</div>
+</section>
+
+<section class="carte">
+<header><h2>3 · Grille d'arbitrage, ligne de la base</h2><span class="m petit">la flottaison de la campagne suit la base (pointillé bleu) ; celle de l'exercice suit le reste disponible (trait rouge)</span></header>
+<div class="defile"><table>
+<thead><tr><th>ID</th><th>Initiative</th><th>Ptf</th><th>Prio</th><th>Démarrage</th><th class="n">Build 2027</th><th class="n">Cumul</th></tr></thead>
+<tbody>
+<tr class="rel"><td class="id">INI-004</td><td>🔒 Reliquat : migration du socle de paie</td><td>Finance</td><td>—</td><td>2026</td><td class="n">déjà déduit</td><td class="n">—</td></tr>
+<tr><td class="id">INI-001</td><td>Portail self-service distributeurs</td><td>Digital</td><td>P1</td><td>T1</td><td class="n">980</td><td class="n">980</td></tr>
+<tr><td class="id">INI-009</td><td>Refonte de la facturation</td><td>Finance</td><td>P1</td><td>T1</td><td class="n">730</td><td class="n">1 710</td></tr>
+<tr><td class="id">INI-006</td><td>Référentiel client unique</td><td>Data</td><td>P2</td><td>T2</td><td class="n">540</td><td class="n">2 250</td></tr>
+<tr class="base"><td colspan="7">Base de travail de la campagne T1 : 2 500 (indicatif, on peut dépasser)</td></tr>
+<tr class="au-dela"><td class="id">INI-012</td><td>Signature électronique des contrats</td><td>Digital</td><td>P2</td><td>T2</td><td class="n">380</td><td class="n">2 630</td></tr>
+<tr class="au-dela"><td class="id">INI-015</td><td>Tableau de bord du risque</td><td>Data</td><td>P3</td><td>T2</td><td class="n">240</td><td class="n">2 870</td></tr>
+<tr><td colspan="7" class="m petit" style="white-space:normal">… 7 initiatives « à placer », renvoyables à la campagne suivante (aucun montant compté)</td></tr>
+<tr class="dispo"><td colspan="7">Reste disponible de l'exercice : 10 000 (seuil dur de l'exercice, inchangé)</td></tr>
+</tbody></table></div>
+<div class="corps m petit">Les lignes au-delà de la base sont sur fond orangé : elles passent, mais elles réduisent d'autant la base des campagnes suivantes. Par portefeuille, la même règle s'applique à chaque enveloppe (base Digital = enveloppe Digital restante × 3 ÷ 12).</div>
+</section>
+
+<section class="carte">
+<header><h2>4 · Campagne suivante</h2><span class="m petit">la base se recalcule sur ce qui reste</span></header>
+<div class="corps">
+ <div class="calc">
+  <span>Reste disponible à l'ouverture de la campagne T2 (10 000 − 2 870 retenus en T1)</span><span>7 130</span>
+  <span>× 3 mois ÷ 9 mois restants</span><span>3 / 9</span>
+  <span class="eg" style="color:var(--base)">Base de travail T2</span><span class="eg" style="color:var(--base)">2 377</span>
+ </div>
+ <p class="m petit">Le dépassement de T1 (+370) se répartit sur les campagnes suivantes. Une campagne qui reste sous sa base rend la différence aux suivantes.</p>
+</div>
+</section>
+
+<div class="avalider"><b>À valider</b><ol>
+ <li><b>Ton exemple</b> : 10 M€ restants → 5 M€ correspond à une campagne de <b>6 mois</b>. Pour 3 mois (T1), la base serait 2,5 M€. Le bouton « 6 mois » en haut montre ton cas.</li>
+ <li><b>Prorata sur le temps restant</b> de l'exercice (proposé, la base se recalcule à chaque campagne) ou sur l'année entière (base fixe de 2,5 M€ par trimestre) ?</li>
+ <li><b>Ce qui consomme la base</b> : le build 2027 entier des initiatives retenues pendant la campagne (proposé), et non leur seule dépense pendant les 3 mois.</li>
+ <li><b>Par portefeuille</b> : même prorata appliqué à chaque enveloppe, la réserve suit la même règle ?</li>
+ <li><b>Base corrigeable à la main</b> (motif, historique), ou toujours calculée ?</li>
+ <li><b>Durée</b> : trimestre, semestre ou année seulement (proposé), ou des dates libres ?</li>
+</ol></div>
+
+</main>
+<script>
+const mois=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const noms=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const fmt=n=>Math.round(n).toLocaleString('fr-FR');
+function rendre(d){
+ document.getElementById('frise').innerHTML=mois.map((m,i)=>`<span class="${i<d?'c':'suite'}">${m}</span>`).join('');
+ document.getElementById('periode').textContent=`janvier → ${noms[d-1]} 2027`;
+ document.getElementById('ratio').textContent=`${d} / 12`;
+ document.getElementById('base').textContent=fmt(10000*d/12);
+ document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.mois===d)));
+}
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>rendre(+b.dataset.mois));
+rendre(3);
+</script>
+</body></html>
