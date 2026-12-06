@@ -11,14 +11,17 @@ const lire = (fichier: string): Record<string, Record<string, unknown>> =>
   JSON.parse(readFileSync(fileURLToPath(new URL(`../../packages/front/locales/fr/${fichier}`, import.meta.url)), 'utf8')) as Record<string, Record<string, unknown>>
 const historique = lire('historique.json')
 const fiche = lire('fiche.json')
-// Champs structurés dont l'historique détaille les sous-champs (une ligne par portefeuille ou fonction) : leur libellé est celui des sous-champs.
-const STRUCTURES = ['portefeuilles', 'transverses']
+// Champs structurés dont l'historique détaille les sous-champs (une ligne par portefeuille, fonction ou campagne) : leur libellé est celui des sous-champs.
+const STRUCTURES = ['portefeuilles', 'transverses', 'campagnes']
 
 describe('libellés de l\'historique', () => {
   it('chaque champ suivi (initiative, exercice) a un libellé dans l\'historique ou la fiche', () => {
     const manquants = Object.entries(CHAMPS_SUIVIS).flatMap(([type, champs]) =>
       champs.filter((c) => !STRUCTURES.includes(c) && historique['champ']?.[c] === undefined && fiche['champ']?.[c] === undefined).map((c) => `${type}.${c}`))
     expect(manquants).toEqual([])
+  })
+  it('les sous-champs des campagnes et la cadence d\'un portefeuille ont leur libellé (UX-E04-F11)', () => {
+    for (const c of ['etat', 'portefeuilles', 'cadence']) expect(historique['champ']?.[c], c).toBeDefined()
   })
   it('chaque action de l\'extension Budget a son libellé', () => {
     expect(ACTIONS_BUDGET.filter((a) => historique['action']?.[a] === undefined)).toEqual([])
