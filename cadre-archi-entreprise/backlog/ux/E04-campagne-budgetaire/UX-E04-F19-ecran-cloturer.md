@@ -42,5 +42,5 @@ En tant qu'architecte, je veux clôturer une campagne en voyant son bilan, en re
 ## Questions ouvertes
 
 1. ~~Motif pré-rempli~~ **Tranché (porteur, 6 décembre 2026 : « si fidèle à la maquette, on valide »)** : le texte de la maquette est un exemple ; dans l'application le champ est vide, facultatif, fortement conseillé.
-2. La séance est affichée en dur dans la maquette (« Comité d'arbitrage du 28/03/2027 ») : choisir parmi les séances existantes de l'instance d'arbitrage, ou en créer une depuis l'écran ? Voir F15, Q2.
+2. ~~Choix de la séance~~ **Tranché (porteur, 6 décembre 2026)** : « il faut que ce soit passant ; on la crée à la volée ». Le champ « Réunion » (facultatif) cherche parmi les réunions existantes **et** permet de **créer la réunion sur place** en un clic (nom proposé « Comité d'arbitrage budgétaire du <date> », date modifiable) ; la décision d'arbitrage budgétaire y est rattachée (`inscrit_a`). Création par la commande existante de création d'instance, mêmes droits. Maquette corrigée.
 3. ~~Mode édition pour le RAF~~ **Tranché (porteur, 6 décembre 2026 : « si fidèle à la maquette, on valide »)** : la revue du RAF sur la page Clôturer ne demande pas le mode édition (les droits restent ceux de F14 : chef de projet, architecte, décideur).

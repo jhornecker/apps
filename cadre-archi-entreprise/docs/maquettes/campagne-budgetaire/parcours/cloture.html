@@ -76,7 +76,9 @@ function rendre() {
      <li>Décision <b>arbitrage budgétaire</b> au registre, rattachée à la séance choisie, avec le différentiel et l'écart d'atterrissage.</li>
      <li>Les non retenues restent projetées dans l'annuelle et passent à la campagne suivante, sans ressaisie.</li>
     </ol>
-    <div class="lignes"><span>Séance</span><span class="champ" style="width:auto;text-align:left">Comité d'arbitrage du ${c.mois === 6 ? '24/06' : '28/03'}/2027</span></div>
+    <div class="lignes"><label for="seance">Réunion (facultatif)</label><span style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center"><input class="champ" id="seance" list="seances" style="width:15rem;text-align:left" placeholder="chercher une réunion…" value="${etat.seance?.[c.id] ?? ''}"><datalist id="seances"><option value="Comité d'arbitrage du 28/03/2027"><option value="Revue d'architecture du 15/03/2027"></datalist>
+     <button class="btn petit" type="button" id="creer-seance">+ Créer « Comité d'arbitrage budgétaire du ${c.mois === 6 ? '24/06' : '28/03'}/2027 »</button></span></div>
+    <p class="m petit" style="margin:0">On choisit une réunion existante, ou on la crée ici en un clic (date modifiable) ; la décision d'arbitrage budgétaire y est rattachée. Sans réunion, la décision est créée quand même (F19 Q2).</p>
     <div style="display:flex;gap:.5rem;justify-content:flex-end;flex-wrap:wrap"><a class="btn" href="grille.html">Revenir à l'arbitrage</a><button class="btn p" id="cloturer"${e === 'cloturee' ? ' disabled' : ''}>Clôturer et acter</button></div>
     ${e === 'cloturee' ? '<div class="alerte ok">✓ Campagne clôturée (maquette) : snapshot et décision créés.</div>' : ''}
    </div>
@@ -106,6 +108,9 @@ function rendre() {
    </div></section>` : ''}`
   const btn = document.getElementById('cloturer')
   if (btn) btn.onclick = () => { if (!etat.cloturees.includes(c.id)) { figerBilan(c); etat.cloturees.push(c.id) } sauver(); rendre() }
+  const se = document.getElementById('seance'), cs = document.getElementById('creer-seance')
+  if (se) se.onchange = () => { etat.seance = { ...(etat.seance ?? {}), [c.id]: se.value }; sauver() }
+  if (cs) cs.onclick = () => { const v = cs.textContent.replace(/^\+ Créer « (.*) »$/, '$1'); etat.seance = { ...(etat.seance ?? {}), [c.id]: v + ' (créée)' }; sauver(); rendre() }
   const maj = (id, champ, v) => { majRaf(id, k, champ, v); rendre() }
   document.querySelectorAll('[data-raf]').forEach((x) => x.onchange = () => maj(x.dataset.raf, 'raf', Math.max(0, +x.value || 0)))
   document.querySelectorAll('[data-duree]').forEach((x) => x.onchange = () => maj(x.dataset.duree, 'duree', +x.value))
