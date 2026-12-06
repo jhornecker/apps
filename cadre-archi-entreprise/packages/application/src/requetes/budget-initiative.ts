@@ -1,5 +1,5 @@
 import {
-  agregatsCapexOpex, bornesDuPhasage, buildParTrimestre, chargeDeLExercice, grouperTransverses, trimestresDuPhasage, chargeInterne, compositionAllouee, chargeTransverse, comparerIds, contexteMontants, coutTotalAlloue, err, ExerciceId, montantsInitiative, ok, pourcentageTransverse, ratiosComposition,
+  agregatsCapexOpex, tableauSousEnveloppes, type TableauSousEnveloppes, bornesDuPhasage, buildParTrimestre, chargeDeLExercice, grouperTransverses, trimestresDuPhasage, chargeInterne, compositionAllouee, chargeTransverse, comparerIds, contexteMontants, coutTotalAlloue, err, ExerciceId, montantsInitiative, ok, pourcentageTransverse, ratiosComposition,
   type AgregatsCapexOpex, type BornesTrimestres, type GroupeTransverse, type TrimestrePhasage, type CodeParametre, type IniId, type CompositionMontants, type Exercice, type Initiative, type MontantsInitiative, type Result, type TrimestreMontants,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -102,6 +102,8 @@ export type ComplementsInitiative = {
   }
   /** Charge interne de l'exercice en j/h, et trimestre le plus chargé (ETP absent sans l'extension Capacité). */
   readonly chargeExercice: { readonly jh: number; readonly pic: { readonly jh: number; readonly etp?: number } }
+  /** F20 (RV6) : tableau des sous-enveloppes, par nature et par réalisation, total, années précédentes, exercice, report. */
+  readonly tableau: TableauSousEnveloppes
   /** Ce que l'utilisateur peut saisir sur cette initiative : chiffrage, calendrier, run, % transverses ; statut budget. */
   readonly droits: { readonly chiffrer: boolean; readonly statuer: boolean }
 }
@@ -134,6 +136,7 @@ const complementsInitiative = (initiative: Initiative, exercice: Exercice, m: Mo
     accompagnementPct: taux,
     composition: { interne: r(comp.interne), externe: r(comp.externe), accompagnement: r(comp.accompagnement), capex: r(comp.capex), opex: r(comp.opex) },
     partsExercice: { sousEnveloppes: m.sousEnveloppesAllouees.map((x) => r(x.montant * partDeLExercice)), accompagnement: r(m.accompagnement.alloue * partDeLExercice) },
+    tableau: tableauSousEnveloppes(comp, { anterieur: m.partAnterieure, exercice: m.buildExercice, report: m.report }),
     chargeInterne: { euros: r(charge.euros), jh: Math.round(charge.jh * 100) / 100 },
     transverses,
     transversesAffichees: grouperTransverses(transverses).map((g) => ({ ...g, jh: r2(g.jh) })),

@@ -155,7 +155,7 @@ describe('API Budget : extension inactive, aucune trace', () => {
       '/budget/exercices/EXE-2027/bandeau', '/budget/exercices/EXE-2027/grille', '/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&coutTotal=1',
       '/budget/initiatives/INI-001/fiche-arbitrage?exercice=EXE-2027', '/budget/exercices/EXE-2027/roadmap', '/budget/exercices/EXE-2027/roadmap-budget',
       '/budget/exercices/EXE-2027/roadmap-capacitaire', '/budget/exercices/EXE-2027/passage', '/budget/exercices/EXE-2027/syntheses-campagnes',
-      '/budget/campagnes/EXE-2027-A/synthese', '/budget/initiatives/INI-001/reste-a-faire?exercice=EXE-2027']) {
+      '/budget/campagnes/EXE-2027-A/synthese', '/budget/campagnes/EXE-2027-A/grille', '/budget/initiatives/INI-001/reste-a-faire?exercice=EXE-2027']) {
       const r = await h.get(url)
       expect(r.json().erreur.code, url).toBe('extension_inactive')
     }
@@ -411,6 +411,21 @@ describe('API Budget : calculs de période (F13) et reste à faire (F14)', () =>
     expect((await h.get('/budget/campagnes/EXE-2027-T3/synthese')).statusCode).toBe(404)
     expect((await h.get('/budget/campagnes/EXE-2027-X/synthese')).statusCode).toBe(400)
     expect((await h.get('/budget/exercices/x/syntheses-campagnes')).statusCode).toBe(400)
+  })
+
+  it('grille de campagne (F17) : 200 pour tout rôle, schéma validé, tri et affichage en paramètres ; 404, 400', async () => {
+    const h = await preparer()
+    const r = await h.get('/budget/campagnes/EXE-2027-S1/grille', 'lecteur')
+    expect(r.statusCode).toBe(200)
+    expect(r.json().blocs[0]).toMatchObject({ base: 800_000, retenu: 800_000, ecart: 0 })
+    expect(r.json().blocs[0].groupes[1].lignes[0]).toMatchObject({ initiative: 'INI-001', partPeriode: 800_000, choix: { nature: 'case', coche: true }, modifiable: { choix: false } })
+    const t = await h.get('/budget/campagnes/EXE-2027-S1/grille?affichage=portefeuille&tri=build:desc')
+    expect(t.json().criteres).toEqual({ affichage: 'portefeuille', tri: { colonne: 'build', sens: 'desc' } })
+    expect(t.json().blocs[0].groupes[1].lignes[0].modifiable.choix).toBe(true)
+    expect((await h.get('/budget/campagnes/EXE-2027-T3/grille')).statusCode).toBe(404)
+    expect((await h.get('/budget/campagnes/EXE-2027-S1/grille?tri=x')).statusCode).toBe(400)
+    const f = await h.get('/budget/initiatives/INI-001/fiche-arbitrage?exercice=EXE-2027&campagne=EXE-2027-S1')
+    expect(f.json().campagne).toMatchObject({ retenueDans: 'EXE-2027-S1', droits: { retenir: true } })
   })
 
   it('reste à faire : aperçu, commande (porteur sur la sienne), refus 400 ; corps inconnu 400 ; lecteur 403', async () => {

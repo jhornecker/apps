@@ -1,6 +1,6 @@
 import {
   AnneeExercice, CampagneId, ClicheId, NatureCampagne, InstanceId, Instant, ObjetId, Personne, CodeParametre, DebutExercice, DureeTrimestres, Etp, ExerciceId, IniId, MontantEuros, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, Tj, Trimestre,
-  Objet, AffichageGrille, ColonneTriGrille, FiltrePlanification, FiltrePriorite, OrdreGrille, Priorite,
+  Objet, TriCampagne, AffichageGrille, ColonneTriGrille, FiltrePlanification, FiltrePriorite, OrdreGrille, Priorite,
 } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -9,7 +9,7 @@ import { limiteStricte } from './limite.ts'
 import { Decalage } from '@cadre/domaine'
 import {
   SortieApercuArbitrage, SortieArbitrage, SortieOuvertureSuivant, SortiePassageExercice, SortieProposerLissage, SortieRoadmapBudget, SortieRoadmapCampagne, SortieRoadmapCapacitaire, SortieArbitragesBudgetaires, SortieBandeauCampagne, SortieComparaisonSnapshot, SortieGrilleArbitrage, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative,
-  SortieApercuResteAFaire, SortieCloture, SortieApercuCloture, SortieApercuOuvertureCampagne, SortieSynthesesCampagnes, SortieSyntheseCampagnePeriode, SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, SortieListeCampagnes, SortieOuvertureCampagne, SortieReprise, SortieRepriseEngagees,
+  SortieApercuResteAFaire, SortieGrilleCampagne, SortieCloture, SortieApercuCloture, SortieApercuOuvertureCampagne, SortieSynthesesCampagnes, SortieSyntheseCampagnePeriode, SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, SortieListeCampagnes, SortieOuvertureCampagne, SortieReprise, SortieRepriseEngagees,
 } from './sorties-budget.ts'
 
 // Extension Budget (UX-E04) : une route par use case, aucune règle ici. Extension inactive : chaque use case répond `extension_inactive`
@@ -25,6 +25,12 @@ const nul = <T extends z.ZodType>(s: T) => s.nullable().optional()
 const triRequete = z.string().max(40).transform((v, ctx) => {
   const [colonne, sens] = v.split(':')
   const lu = z.strictObject({ colonne: ColonneTriGrille, sens: z.enum(['asc', 'desc']) }).safeParse({ colonne, sens })
+  if (!lu.success) ctx.addIssue({ code: 'custom', message: 'tri_invalide' })
+  return lu.success ? lu.data : z.NEVER
+})
+const triCampagneRequete = z.string().max(40).transform((v, ctx) => {
+  const [colonne, sens] = v.split(':')
+  const lu = TriCampagne.safeParse({ colonne, sens })
   if (!lu.success) ctx.addIssue({ code: 'custom', message: 'tri_invalide' })
   return lu.success ? lu.data : z.NEVER
 })
@@ -88,7 +94,7 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   lecture(serveur, deps, '/budget/initiatives/:id/reste-a-faire', z.object({
     id: IniId, exercice: ExerciceId, campagne: optionnel(CampagneId), resteAFaire: optionnel(nombreRequete), duree: optionnel(z.coerce.number().int().min(1).max(40)),
   }), SortieApercuResteAFaire, (c, e) => c.previsualiserResteAFaire({ id: e.id, exercice: e.exercice, campagne: e.campagne, resteAFaire: e.resteAFaire, dureeRestante: e.duree }))
-  lecture(serveur, deps, '/budget/initiatives/:id/fiche-arbitrage', z.object({ id: IniId, exercice: ExerciceId }), SortieFicheArbitrage, (c, e) => c.lireFicheArbitrage(e))
+  lecture(serveur, deps, '/budget/initiatives/:id/fiche-arbitrage', z.object({ id: IniId, exercice: ExerciceId, campagne: optionnel(CampagneId) }), SortieFicheArbitrage, (c, e) => c.lireFicheArbitrage(e))
   commande(serveur, deps, 'definirStatutBudget', strict({ id: IniId, empreinte, statut: StatutBudget.nullable() }), SortieStatutBudget, (c, e) => c.definirStatutBudget(e))
   commande(serveur, deps, 'definirTransversesInitiative', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), transversesPct: z.record(CodeParametre, Pourcentage) }), sortieInitiative, (c, e) => c.definirTransversesInitiative(e))
 
@@ -120,6 +126,9 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   // Cadre commun (F08) et grille d'arbitrage (F05)
   // Calculs de période (F13) : synthèses de toutes les campagnes de l'exercice et d'une campagne, avec l'atterrissage. Le bandeau F08 reste servi (V13-12).
   lecture(serveur, deps, '/budget/exercices/:id/syntheses-campagnes', z.object({ id: ExerciceId }), SortieSynthesesCampagnes, (c, e) => c.listerSynthesesCampagnes({ exercice: e.id }))
+  // Grille d'une campagne (F17) : `tri=colonne:sens`, découpé ici.
+  lecture(serveur, deps, '/budget/campagnes/:id/grille', z.object({ id: CampagneId, affichage: optionnel(AffichageGrille), tri: optionnel(triCampagneRequete) }), SortieGrilleCampagne,
+    (c, e) => c.lireGrilleCampagne({ campagne: e.id, affichage: e.affichage, tri: e.tri }))
   lecture(serveur, deps, '/budget/campagnes/:id/synthese', z.object({ id: CampagneId }), SortieSyntheseCampagnePeriode, (c, e) => c.lireSyntheseCampagne({ campagne: e.id }))
   // Clôture (F15) : deux commandes (période, annuelle = exercice) et l'aperçu de la page Clôturer ; aperçu du dialogue d'ouverture (F16).
   const clore = { empreinte, seance: optionnel(InstanceId), titre: z.string().max(300), motif: optionnel(z.string().max(4000)) }

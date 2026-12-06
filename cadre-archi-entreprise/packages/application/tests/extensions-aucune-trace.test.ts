@@ -162,6 +162,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   previsualiserArbitrage: (c) => c.previsualiserArbitrage({ id: INI, exercice: EXE, coutTotal: 1 }),
   lireFicheArbitrage: (c) => c.lireFicheArbitrage({ id: INI, exercice: EXE }),
   listerSynthesesCampagnes: (c) => c.listerSynthesesCampagnes({ exercice: EXE }),
+  lireGrilleCampagne: (c) => c.lireGrilleCampagne({ campagne: 'EXE-2027-A' }),
   lireSyntheseCampagne: (c) => c.lireSyntheseCampagne({ campagne: 'EXE-2027-A' }),
   previsualiserCloture: (c) => c.previsualiserCloture({ campagne: 'EXE-2027-A' }),
   previsualiserOuvertureCampagne: (c) => c.previsualiserOuvertureCampagne({ exercice: EXE, nature: 'periode', debut: 2 }),
