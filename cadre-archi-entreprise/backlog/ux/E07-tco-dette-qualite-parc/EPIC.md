@@ -1,7 +1,7 @@
 # UX-E07 · TCO, dette et qualité du parc (avec la page Réalisation)
 
-> **⏸ Volet TCO en attente : à reprendre plus tard (décision du porteur, 6 décembre 2026).** Le volet **notations applicatives** est repris (voir plus bas).
-> Le volet TCO est gardé ici pour mémoire. Il touche à des données lourdes (coût de détention, amortissement) : le porteur ne veut pas « mettre le doigt dans un truc ultra complexe » maintenant. Ni développement ni maquette nouvelle tant qu'il n'est pas repris.
+> **⏸ En attente : à reprendre plus tard (décision du porteur, 6 décembre 2026).**
+> Le sujet est gardé ici pour mémoire. Les notations applicatives sont un epic à part (UX-E10), pas celui-ci. Il touche à des données lourdes (coût de détention, amortissement) : le porteur ne veut pas « mettre le doigt dans un truc ultra complexe » maintenant. Ni développement ni maquette nouvelle tant qu'il n'est pas repris.
 
 **Origine** : page Réalisation de la maquette de campagne (`docs/maquettes/campagne-budgetaire/parcours/realisation.html`), sortie du périmètre de la campagne quand celle-ci a été figée (RV31, `backlog/ux/E04-campagne-budgetaire/retours-revue-2026-12-06.md`).
 **Numérotation** : d'après la note de vision (`backlog/ux/vision-pilotage-portefeuille.md`, § 5) : UX-E06 revue trimestrielle et capacité, **UX-E07 TCO, dette et qualité du parc**, UX-E08 valeur. La lecture de la valeur de la page Réalisation relève d'UX-E08.
@@ -57,11 +57,3 @@ Lire, par portefeuille, pour le trimestre clos et pour l'année :
 7. Notes de qualité : qui les met à jour après une livraison ?
 
 Liste reprise de la page Réalisation de la maquette (encadré « À valider »), qui reste la référence visuelle non validée.
-
-## Volet notations applicatives (repris le 6 décembre 2026)
-
-Existant : la fiche application porte `santeTechnique` et `adequationFonctionnelle` (notes de 1 à 5, saisies à la main, facultatives), qui placent l'application sur la carte TIME ; le classement TIME se saisit à part. Matière : maquette gelée `docs/maquettes/qualification-evaluation/` (fiche qualification, saisie des critères, carte TIME), non validée.
-
-| # | Question | Décision du porteur |
-| --- | --- | --- |
-| N1 | Comment obtient-on une note ? | **Proposée puis retenue** : quelques critères simples, dont certains déjà connus, donnent une note proposée ; un humain la retient ou la corrige, en écrivant pourquoi |
