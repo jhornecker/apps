@@ -8,6 +8,14 @@
 .piste .cellule.survol{background:var(--doux);outline:2px solid var(--accent)}
 .edition .piste .blocr{cursor:grab}
 .piste .blocr{position:relative;z-index:1}
+.gp{display:grid;grid-template-columns:minmax(0,1fr) 18rem;gap:1.2rem;align-items:start}
+@media (max-width:760px){.gp{grid-template-columns:minmax(0,1fr)}}
+.panneau{border:1px solid var(--bordure);border-radius:10px;padding:.7rem .85rem;font-size:.84rem;display:grid;gap:.45rem}
+.panneau h3{margin:0;font-size:.95rem}.panneau .ln{display:flex;justify-content:space-between;gap:.6rem}
+.panneau .sep{border-top:1px solid var(--bordure);margin:.1rem 0}
+.panneau button.ini{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:.5rem;font-size:.8rem;padding:.15rem .25rem;border-radius:4px}
+.panneau button.ini:hover,.panneau button.ini:focus-visible{background:var(--doux);outline:none}
+.barres .pile{cursor:pointer}.barres .pile.choisie{outline:2px solid var(--texte);outline-offset:3px}
 .piste .grp{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.2rem 1rem;align-items:baseline;font-size:.8rem;padding:.45rem .5rem;margin-top:.4rem;background:var(--doux);border-radius:6px}
 .piste .grp:first-of-type{margin-top:0}
 .piste .col.campagne{background:var(--accent);color:#fff}
@@ -33,22 +41,26 @@
 </section>
 
 <section class="carte" id="v-budget" hidden>
- <header><h2>Budget</h2><span class="m petit">build 2027 des retenues, par trimestre et par portefeuille, face à la base au prorata (disponible ÷ 4) · en K€</span></header>
- <div class="corps"><div class="barres" id="barres"></div><div class="axeb"><span>T1</span><span>T2</span><span>T3</span><span>T4</span></div>
- <div class="legende" style="margin-top:.6rem"><span><span class="ptf t-dig">Digital</span></span><span><span class="ptf t-fin">Finance</span></span><span><span class="ptf t-dat">Data</span></span><span><i style="border-color:var(--base);border-top-style:dashed"></i>base au prorata d'un trimestre</span></div>
- <p class="m petit" id="note-budget"></p></div>
+ <header><h2>Budget</h2><span class="m petit">build 2027 des retenues, par trimestre et par portefeuille, face à la base d'un trimestre (disponible ÷ 4) · en K€ · clic ou survol sur un trimestre : détail à droite</span></header>
+ <div class="corps gp"><div><div class="barres" id="barres"></div><div class="axeb"><span>T1</span><span>T2</span><span>T3</span><span>T4</span></div>
+ <div class="legende" style="margin-top:.6rem"><span><span class="ptf t-dig">Digital</span></span><span><span class="ptf t-fin">Finance</span></span><span><span class="ptf t-dat">Data</span></span><span><i style="border-color:var(--base);border-top-style:dashed"></i>base d'un trimestre</span></div></div>
+ <aside class="panneau" id="pan-budget" aria-live="polite"></aside></div>
+ <p class="corps m petit" id="note-budget" style="margin:0;padding-top:0"></p>
 </section>
 
 <section class="carte" id="v-capacitaire" hidden>
- <header><h2>Capacitaire</h2></header>
- <div class="corps"><p>Inchangée par rapport au lot L6 : besoin en ETP empilé par portefeuille, capacité, panneau de détail du trimestre à droite.</p>
- <p class="m petit">Seul ajout : les colonnes de la campagne choisie sont mises en évidence, comme dans la vue Simplifiée.</p></div>
+ <header><h2>Capacitaire</h2><span class="m petit">besoin en ETP des retenues, par trimestre et par portefeuille, face à la capacité · clic ou survol sur un trimestre : détail à droite</span></header>
+ <div class="corps gp"><div><div class="barres" id="barres-cap"></div><div class="axeb"><span>T1</span><span>T2</span><span>T3</span><span>T4</span></div>
+ <div class="legende" style="margin-top:.6rem"><span><span class="ptf t-dig">Digital</span></span><span><span class="ptf t-fin">Finance</span></span><span><span class="ptf t-dat">Data</span></span><span><i style="border-color:var(--ko);border-top-style:dashed"></i>capacité totale</span></div></div>
+ <aside class="panneau" id="pan-cap" aria-live="polite"></aside></div>
+ <p class="corps m petit" style="margin:0;padding-top:0">Fictif : 1 ETP sur un trimestre ≈ 60 K€ ; capacité Digital 6, Finance 3, Data 4 ETP. Dans l'appli, besoin et capacité viennent de l'extension Capacité (L6).</p>
 </section>
 
 <div class="avalider"><b>À essayer, puis à valider</b><ul>
  <li>En <b>✎ Édition</b>, la Roadmap reste éditable dans toutes les campagnes : glisse un bloc vers un autre trimestre pour changer son démarrage, glisse un « à placer » (pointillé) pour le dater. Au clavier : flèches ← → sur un bloc sélectionné.</li>
  <li>La campagne choisie ne limite pas ce qu'on voit : ses colonnes sont en bleu ; dans une campagne de période, on ne voit que ses portefeuilles.</li>
  <li>Dater une initiative ne la retient pas : retenir reste un geste de la grille ou de la fiche.</li>
+ <li>Vues <b>Budget</b> et <b>Capacitaire</b> : clic ou survol sur un trimestre, le détail s'affiche dans le panneau à droite du graphique (sous le graphique sur téléphone) ; un clic sur une initiative du panneau ouvre sa fiche. Trimestre affiché au départ : le premier de la campagne choisie.</li>
  <li>Clic sur un bloc : la fiche de l'initiative s'ouvre à droite, sans quitter la Roadmap (mêmes onglets que dans la grille).</li>
 </ul></div>
 </main>
@@ -100,16 +112,54 @@ function rendre() {
       cel.ondrop = (e) => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (id) { changer(id, 'demarrage', +cel.dataset.t); rendre() } }
     })
   }
-  /* vue Budget */
-  const parT = [1, 2, 3, 4].map(() => ({ dig: 0, fin: 0, dat: 0 }))
+  rendreGraphes(c)
+}
+/* vues Budget et Capacitaire : graphe + panneau de détail à droite */
+const ETP = 60, CAPA = { dig: 6, fin: 3, dat: 4 }
+let tChoisi = null
+function parTrimestre() {
+  const parT = [1, 2, 3, 4].map(() => ({ dig: 0, fin: 0, dat: 0, inis: [] }))
   for (const i of toutes().filter((x) => x.retenue && x.demarrage)) {
     const fin = Math.min(4, i.demarrage + i.duree - 1), n = fin - i.demarrage + 1
-    for (let t = i.demarrage; t <= fin; t++) parT[t - 1][i.ptf] += i.build / n
+    for (let t = i.demarrage; t <= fin; t++) { parT[t - 1][i.ptf] += i.build / n; parT[t - 1].inis.push([i, i.build / n]) }
   }
-  const baseT = disponible() / 4, tot = (p) => p.dig + p.fin + p.dat, max = Math.max(baseT, ...parT.map(tot)) * 1.15
-  document.getElementById('barres').innerHTML = parT.map((p, k) => `<div class="pile" title="T${k + 1} : ${fmt(tot(p))} K€" style="height:${tot(p) / max * 100}%">${['dig', 'fin', 'dat'].map((x) => `<i class="t-${x}" style="height:${p[x] / (tot(p) || 1) * 100}%"></i>`).join('')}</div>`).join('')
-    + `<div class="ligne" style="bottom:${baseT / max * 100}%"><span>base ${fmt(baseT)} K€ / trimestre</span></div>`
-  document.getElementById('note-budget').textContent = 'Par trimestre : ' + parT.map((p, k) => `T${k + 1} ${fmt(tot(p))}`).join(' · ') + ' K€. Ce qui est retenu se dépense sur toute l\'année : la base se compare au build 2027 entier, pas au seul trimestre de la campagne.'
+  return parT
+}
+const tot3 = (p) => p.dig + p.fin + p.dat
+function dessiner(el, series, plafond, libelle, k0, choisir) {
+  const max = Math.max(plafond, ...series.map(tot3)) * 1.15
+  el.innerHTML = series.map((p, k) => `<div class="pile${k === k0 ? ' choisie' : ''}" data-t="${k}" tabindex="0" role="button" aria-label="T${k + 1}" style="height:${tot3(p) / max * 100}%">${['dig', 'fin', 'dat'].map((x) => `<i class="t-${x}" style="height:${p[x] / (tot3(p) || 1) * 100}%"></i>`).join('')}</div>`).join('')
+    + `<div class="ligne" style="bottom:${plafond / max * 100}%;${libelle.couleur ? 'border-color:' + libelle.couleur : ''}"><span style="${libelle.couleur ? 'color:' + libelle.couleur : ''}">${libelle.texte}</span></div>`
+  el.querySelectorAll('.pile').forEach((b) => { const f = () => choisir(+b.dataset.t); b.onclick = f; b.onmouseenter = f; b.onfocus = f })
+}
+function rendreGraphes(c) {
+  const parT = parTrimestre(), baseT = disponible() / 4
+  if (tChoisi === null) tChoisi = Math.floor(c.debut / 3)
+  const choisir = (k) => { if (k === tChoisi) return; tChoisi = k; rendreGraphes(c) }
+  const inis = (p, etp) => p.inis.sort((a, b) => b[1] - a[1]).map(([i, m]) => `<button class="ini" data-fiche="${i.id}"><span><span class="ptf t-${i.ptf}" style="margin-right:.25rem"></span><b>${i.id}</b> ${i.titre}</span><span style="white-space:nowrap">${etp ? un(m / ETP) + ' ETP' : fmt(Math.round(m))}</span></button>`).join('') || '<span class="m petit">aucune initiative retenue</span>'
+  const un = (v) => String(Math.round(v * 10) / 10).replace('.', ',')
+  /* Budget */
+  dessiner(document.getElementById('barres'), parT, baseT, { texte: `base ${fmt(baseT)} K€` }, tChoisi, choisir)
+  const p = parT[tChoisi], e = tot3(p) - baseT
+  document.getElementById('pan-budget').innerHTML = `<h3>T${tChoisi + 1} 2027</h3>
+    ${['dig', 'fin', 'dat'].map((x) => `<div class="ln"><span class="ptf t-${x}">${nomPtf(x)}</span><b>${fmt(Math.round(p[x]))}</b></div>`).join('')}
+    <div class="sep"></div><div class="ln"><span>Total</span><b>${fmt(Math.round(tot3(p)))} K€</b></div>
+    <div class="ln"><span>Base du trimestre</span><span>${fmt(baseT)}</span></div>
+    <div class="ln"><span>Écart</span><b style="color:${couleur(e)}">${signe(Math.round(e))}</b></div>
+    <div class="sep"></div><span class="k">Initiatives du trimestre</span>${inis(p)}`
+  document.getElementById('note-budget').textContent = 'Par trimestre : ' + parT.map((q, k) => `T${k + 1} ${fmt(Math.round(tot3(q)))}`).join(' · ') + ' K€. Ce qui est retenu se dépense sur toute l\'année : la base se compare au build 2027 entier, pas au seul trimestre de la campagne.'
+  /* Capacitaire */
+  const etp = parT.map((q) => ({ dig: q.dig / ETP, fin: q.fin / ETP, dat: q.dat / ETP, inis: q.inis }))
+  const capT = CAPA.dig + CAPA.fin + CAPA.dat
+  dessiner(document.getElementById('barres-cap'), etp, capT, { texte: `capacité ${capT} ETP`, couleur: 'var(--ko)' }, tChoisi, choisir)
+  const q = etp[tChoisi], sur = (x) => Math.round((q[x] - CAPA[x]) * 10) / 10 > 0
+  document.getElementById('pan-cap').innerHTML = `<h3>T${tChoisi + 1} 2027</h3>
+    <div class="ln m petit"><span>Portefeuille</span><span>besoin / capacité</span></div>
+    ${['dig', 'fin', 'dat'].map((x) => { const d = q[x] - CAPA[x]; return `<div class="ln"><span class="ptf t-${x}">${nomPtf(x)}</span><span><b>${un(q[x])}</b> / ${CAPA[x]} ETP ${sur(x) ? `<span class="pill ko">+${un(d)}</span>` : ''}</span></div>` }).join('')}
+    <div class="sep"></div><div class="ln"><span>Total</span><span><b>${un(tot3(q))}</b> / ${capT} ETP</span></div>
+    ${['dig', 'fin', 'dat'].some(sur) ? '<div class="alerte"><span>Surcharge sans compensation dans le portefeuille : à lisser ou à décaler.</span></div>' : '<div class="alerte ok"><span>Capacité suffisante sur le trimestre.</span></div>'}
+    <div class="sep"></div><span class="k">Initiatives du trimestre</span>${inis(q, true)}`
+  document.querySelectorAll('.panneau [data-fiche]').forEach((b) => b.onclick = () => ouvrirFiche(b.dataset.fiche))
 }
 document.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => {
   vue = b.dataset.v
