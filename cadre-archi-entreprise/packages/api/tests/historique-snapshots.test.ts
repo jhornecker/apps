@@ -44,16 +44,17 @@ const demarrer = async (extensions: readonly Extension[]) => {
 }
 
 describe('API historique et snapshots : extension Budget active', () => {
-  it('historique par objet, snapshot d’ouverture, prise, comparaison, restauration, acte', async () => {
+  it('historique par objet, snapshot d’ouverture, prise, comparaison, acte ; plus de restauration (RV33)', async () => {
     const h = await demarrer(['architecture', 'budget'])
     expect((await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })).statusCode).toBe(200)
     await h.post('definirParametresExercice', { id: 'EXE-2027', enveloppe: 7_200_000 })
 
-    // Le snapshot d'ouverture est officiel et ne se restaure pas.
+    // Le snapshot d'ouverture est officiel.
     const liste0 = await h.get('/budget/exercices/EXE-2027/snapshots', 'lecteur')
     expect(liste0.statusCode).toBe(200)
     expect(liste0.json().snapshots).toHaveLength(1)
-    expect(liste0.json().snapshots[0]).toMatchObject({ nature: 'ouverture_exercice', officiel: true, restaurable: false })
+    expect(liste0.json().snapshots[0]).toMatchObject({ nature: 'ouverture_exercice', officiel: true })
+    expect(liste0.json().snapshots[0]).not.toHaveProperty('restaurable')
 
     // Prise manuelle puis modification de l'enveloppe.
     const pris = await h.post('prendreSnapshot', { exercice: 'EXE-2027', nom: 'Avant le comité' })
@@ -74,20 +75,15 @@ describe('API historique et snapshots : extension Budget active', () => {
     expect(campagne.json()).toHaveProperty('depuisDernierSnapshot')
 
     expect((await h.get(`/budget/snapshots/${id}/comparaison`, 'lecteur')).statusCode).toBe(200)
-    const apercu = await h.get(`/budget/snapshots/${id}/restauration`, 'lecteur')
-    expect(apercu.statusCode).toBe(200)
-    expect(apercu.json().snapshot.id).toBe(id)
+    // RV33 : ni aperçu ni commande de restauration.
+    expect((await h.get(`/budget/snapshots/${id}/restauration`, 'lecteur')).statusCode).toBe(404)
 
     // /cliches enrichi.
     const cliches = (await h.get('/cliches', 'lecteur')).json() as { id: string; nature: string; officiel: boolean; exercice: string | null }[]
     expect(cliches.find((c) => c.id === id)).toMatchObject({ nature: 'manuel', officiel: false, exercice: 'EXE-2027' })
 
-    // Restauration : rôle lecteur refusé, architecte accepté.
-    expect((await h.post('restaurerSnapshot', { id }, 'lecteur')).statusCode).toBe(403)
-    const resto = await h.post('restaurerSnapshot', { id })
-    expect(resto.statusCode).toBe(200)
-    expect(resto.json().enveloppes).toBe(1)
-    expect((await h.get('/budget/exercices/EXE-2027')).json().synthese.detail.enveloppe).toBe(7_200_000)
+    expect((await h.post('restaurerSnapshot', { id })).statusCode).toBe(404)
+    expect((await h.get('/budget/exercices/EXE-2027')).json().synthese.detail.enveloppe).toBe(8_000_000)
 
     // Acte : séance requise, puis décision d'arbitrage.
     expect((await h.post('acterSnapshot', { id, seance: 'INS-404', titre: 'Arbitrage' })).statusCode).toBe(404)
@@ -108,7 +104,7 @@ describe('API historique et snapshots : extension Budget active', () => {
   })
 })
 
-/** Campagne 2027 avec deux initiatives chiffrées et une séance : de quoi restaurer et acter. */
+/** Campagne 2027 avec deux initiatives chiffrées et une séance : de quoi acter. */
 const campagne = async () => {
   const h = await demarrer(['architecture', 'budget'])
   await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })
@@ -130,23 +126,17 @@ const campagne = async () => {
   return { h, chiffrer, seance: seance.json().id as string }
 }
 
-describe('API snapshots : refus 409, restauration partielle, acte', () => {
-  it('409 : restaurer l’officiel, acter un automatique, un cliché sans budget, deux fois le même', async () => {
+describe('API snapshots : refus 409, acte', () => {
+  it('409 : acter l’officiel, un cliché sans budget, deux fois le même', async () => {
     const { h, chiffrer, seance } = await campagne()
     const officiel = (await h.get('/budget/exercices/EXE-2027/snapshots')).json().snapshots[0].id as string
-    const r = await h.post('restaurerSnapshot', { id: officiel })
-    expect(r.statusCode).toBe(409)
-    expect(r.json().erreur.code).toBe('snapshot_officiel_non_restaurable')
+    const refusOfficiel = await h.post('acterSnapshot', { id: officiel, seance, titre: 'Officiel' })
+    expect(refusOfficiel.statusCode).toBe(409)
+    expect(refusOfficiel.json().erreur).toMatchObject({ code: 'snapshot_non_actable', id: officiel })
 
     const photo = (await h.post('prendreSnapshot', { exercice: 'EXE-2027', nom: 'Avant le comité' })).json().id as string
     h.horloge.avancer(60)
     await chiffrer(250_000)
-    const resto = await h.post('restaurerSnapshot', { id: photo })
-    expect(resto.statusCode).toBe(200)
-    const auto = resto.json().auto as string
-    const refusAuto = await h.post('acterSnapshot', { id: auto, seance, titre: 'Auto' })
-    expect(refusAuto.statusCode).toBe(409)
-    expect(refusAuto.json().erreur).toMatchObject({ code: 'snapshot_non_actable', id: auto })
 
     const sansBudget = (await h.post('creerCliche', { motif: 'Roadmap seule' })).json().id as string
     const refusSansBudget = await h.post('acterSnapshot', { id: sansBudget, seance, titre: 'Sans budget' })
@@ -178,30 +168,53 @@ describe('API snapshots : refus 409, restauration partielle, acte', () => {
     expect((await h.get(`/budget/snapshots/${photo}/acte`)).statusCode).toBe(409)
   })
 
-  it('500 restauration_partielle : un échec à la 2e initiative rend ce qui est écrit, l’automatique et l’échec, sans détail technique', async () => {
-    const { h, chiffrer } = await campagne()
-    const photo = (await h.post('prendreSnapshot', { exercice: 'EXE-2027', nom: 'Avant' })).json().id as string
-    h.horloge.avancer(60)
-    await chiffrer(250_000)
-    h.depot.echecs.add('INI-002')
-    const r = await h.post('restaurerSnapshot', { id: photo })
-    expect(r.statusCode).toBe(500)
-    expect(r.json()).toEqual({ erreur: { code: 'restauration_partielle', snapshot: photo, auto: expect.stringMatching(/^CLI-/), ecrits: ['INI-001'], echec: 'INI-002' } })
-    expect(JSON.stringify(r.json())).not.toContain('chemin-technique')
-    const autos = (await h.get('/cliches')).json().filter((c: { nature: string }) => c.nature === 'avant_restauration')
-    expect(autos.map((c: { id: string }) => c.id)).toEqual([r.json().erreur.auto])
+  it('campagnes (F11, F12) : ouvrir, retenir, refus 409, lister ; gestes réservés à l’architecte et au décideur', async () => {
+    const { h } = await campagne()
+    expect((await h.post('ouvrirCampagne', { exercice: 'EXE-2027', nature: 'annuelle' }, 'porteur')).statusCode).toBe(403)
+    const annuelle = await h.post('ouvrirCampagne', { exercice: 'EXE-2027', nature: 'annuelle' })
+    expect(annuelle.statusCode).toBe(200)
+    expect(annuelle.json()).toMatchObject({ campagne: 'EXE-2027-A', repriseProposee: [] })
+    const t1 = await h.post('ouvrirCampagne', { exercice: 'EXE-2027', nature: 'periode', debut: 1, portefeuilles: ['digital'] }, 'decideur')
+    expect(t1.statusCode).toBe(200)
+    const doublon = await h.post('ouvrirCampagne', { exercice: 'EXE-2027', nature: 'annuelle' })
+    expect(doublon.statusCode).toBe(409)
+    expect(doublon.json().erreur).toEqual({ code: 'annuelle_existante', exercice: 'EXE-2027' })
+    const chevauche = await h.post('ouvrirCampagne', { exercice: 'EXE-2027', nature: 'periode', debut: 1, dureeTrimestres: 2, portefeuilles: ['digital'] })
+    expect(chevauche.statusCode).toBe(409)
+    expect(chevauche.json().erreur.code).toBe('chevauchement_campagne')
+    const retenue = await h.post('retenirDansCampagne', { id: 'INI-001', campagne: 'EXE-2027-A' })
+    expect(retenue.statusCode).toBe(200)
+    expect(retenue.json().campagneRetenue).toBe('EXE-2027-T1')
+    const nonVide = await h.post('annulerOuvertureCampagne', { campagne: 'EXE-2027-T1' })
+    expect(nonVide.statusCode).toBe(409)
+    expect(nonVide.json().erreur).toEqual({ code: 'campagne_non_vide', campagne: 'EXE-2027-T1', retenues: 1 })
+    const statut = await h.post('definirStatutBudget', { id: 'INI-001', statut: 'non_retenue' })
+    expect(statut.statusCode).toBe(409)
+    expect(statut.json().erreur.code).toBe('retenue_dans_une_campagne')
+    const liste = await h.get('/budget/exercices/EXE-2027/campagnes', 'lecteur')
+    expect(liste.statusCode).toBe(200)
+    expect(liste.json().campagnes.map((c: { id: string; retenues: number }) => [c.id, c.retenues])).toEqual([['EXE-2027-A', 0], ['EXE-2027-T1', 1]])
+    expect((await h.get('/budget/exercices/EXE-2027/reprise-engagees', 'lecteur')).json()).toEqual({ exercice: 'EXE-2027', initiatives: [] })
+    const retrait = await h.post('retirerDeCampagne', { id: 'INI-001' })
+    expect(retrait.statusCode).toBe(200)
+    expect(retrait.json().campagneRetenue).toBeNull()
+    expect((await h.post('annulerOuvertureCampagne', { campagne: 'EXE-2027-T1' })).statusCode).toBe(200)
+    expect((await h.post('ajouterPortefeuilleACampagne', { campagne: 'EXE-2027-T1', portefeuilles: ['digital'] })).statusCode).toBe(404)
+    expect((await h.post('rouvrirCampagne', { campagne: 'EXE-2027-A' })).statusCode).toBe(409)
+    expect((await h.post('reprendreEngagees', { exercice: 'EXE-2027', initiatives: ['INI-002'] })).json()).toEqual({ appliquees: ['INI-002'], refusees: [] })
+    expect((await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', cadence: 'trimestre' })).json().portefeuilles[0].cadence).toBe('trimestre')
   })
 })
 
 describe('API historique et snapshots : extension Budget inactive, aucune trace', () => {
   it('commandes et lectures budget répondent extension_inactive ; /cliches masque les champs budget', async () => {
     const h = await demarrer(['architecture'])
-    for (const [usecase, corps] of [['prendreSnapshot', { exercice: 'EXE-2027', nom: 'x' }], ['restaurerSnapshot', { id: 'CLI-2026-01' }], ['acterSnapshot', { id: 'CLI-2026-01', seance: 'INS-001', titre: 'x' }]] as const) {
+    for (const [usecase, corps] of [['prendreSnapshot', { exercice: 'EXE-2027', nom: 'x' }], ['ouvrirCampagne', { exercice: 'EXE-2027', nature: 'annuelle' }], ['retenirDansCampagne', { id: 'INI-001', campagne: 'EXE-2027-A' }], ['acterSnapshot', { id: 'CLI-2026-01', seance: 'INS-001', titre: 'x' }]] as const) {
       const r = await h.post(usecase, corps)
       expect(r.statusCode, usecase).toBe(422)
       expect(r.json().erreur.code, usecase).toBe('extension_inactive')
     }
-    for (const url of ['/budget/exercices/EXE-2027/historique', '/budget/exercices/EXE-2027/snapshots', '/budget/exercices/EXE-2027/arbitrages', '/budget/snapshots/CLI-2026-01/comparaison', '/budget/snapshots/CLI-2026-01/restauration', '/budget/snapshots/CLI-2026-01/acte']) {
+    for (const url of ['/budget/exercices/EXE-2027/historique', '/budget/exercices/EXE-2027/snapshots', '/budget/exercices/EXE-2027/arbitrages', '/budget/snapshots/CLI-2026-01/comparaison', '/budget/exercices/EXE-2027/campagnes', '/budget/exercices/EXE-2027/reprise-engagees', '/budget/snapshots/CLI-2026-01/acte']) {
       const r = await h.get(url)
       expect(r.statusCode, url).toBe(422)
       expect(r.json().erreur.code, url).toBe('extension_inactive')

@@ -1,5 +1,5 @@
 import {
-  AnneeExercice, ClicheId, InstanceId, Instant, ObjetId, Personne, CodeParametre, DebutExercice, DureeTrimestres, Etp, ExerciceId, IniId, MontantEuros, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, Tj, Trimestre,
+  AnneeExercice, CampagneId, ClicheId, NatureCampagne, InstanceId, Instant, ObjetId, Personne, CodeParametre, DebutExercice, DureeTrimestres, Etp, ExerciceId, IniId, MontantEuros, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, Tj, Trimestre,
   Objet, AffichageGrille, ColonneTriGrille, FiltrePlanification, FiltrePriorite, OrdreGrille, Priorite,
 } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
@@ -9,7 +9,7 @@ import { limiteStricte } from './limite.ts'
 import { Decalage } from '@cadre/domaine'
 import {
   SortieApercuArbitrage, SortieArbitrage, SortieOuvertureSuivant, SortiePassageExercice, SortieProposerLissage, SortieRoadmapBudget, SortieRoadmapCampagne, SortieRoadmapCapacitaire, SortieArbitragesBudgetaires, SortieBandeauCampagne, SortieComparaisonSnapshot, SortieGrilleArbitrage, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative,
-  SortiePrevisualisationActe, SortiePrevisualisationRestauration, SortieResumeSnapshot, SortieRestauration, SortieStatutBudget,
+  SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, CadenceEntree, SortieListeCampagnes, SortieOuvertureCampagne, SortieReprise, SortieRepriseEngagees,
 } from './sorties-budget.ts'
 
 // Extension Budget (UX-E04) : une route par use case, aucune règle ici. Extension inactive : chaque use case répond `extension_inactive`
@@ -59,7 +59,7 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
     coutIntegrationEtpJours: optionnel(z.number().int().min(0).max(365)), debutMois: optionnel(DebutExercice),
   }), sortieExercice, (c, e) => c.definirParametresExercice(e))
   commande(serveur, deps, 'definirParametresPortefeuilleExercice', strict({
-    id: ExerciceId, empreinte, portefeuille: CodeParametre, enveloppe: nul(MontantEuros), tj: nul(Tj), capaciteEtp: nul(Etp),
+    id: ExerciceId, empreinte, portefeuille: CodeParametre, enveloppe: nul(MontantEuros), tj: nul(Tj), capaciteEtp: nul(Etp), cadence: nul(CadenceEntree),
   }), sortieExercice, (c, e) => c.definirParametresPortefeuilleExercice(e))
   commande(serveur, deps, 'definirFonctionTransverse', strict({
     id: ExerciceId, empreinte, code: CodeParametre, libelle: nul(z.string().max(120)), pourcentage: optionnel(Pourcentage), capaciteEtp: nul(Etp), active: optionnel(z.boolean()),
@@ -83,6 +83,20 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   commande(serveur, deps, 'definirStatutBudget', strict({ id: IniId, empreinte, statut: StatutBudget.nullable() }), SortieStatutBudget, (c, e) => c.definirStatutBudget(e))
   commande(serveur, deps, 'definirTransversesInitiative', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), transversesPct: z.record(CodeParametre, Pourcentage) }), sortieInitiative, (c, e) => c.definirTransversesInitiative(e))
 
+  // Campagnes de l'exercice (F11) et retenue par campagne (F12). La restauration d'un snapshot est retirée (RV33).
+  const portefeuilles = z.array(CodeParametre).max(100)
+  lecture(serveur, deps, '/budget/exercices/:id/campagnes', z.object({ id: ExerciceId }), SortieListeCampagnes, (c, e) => c.listerCampagnes({ exercice: e.id }))
+  lecture(serveur, deps, '/budget/exercices/:id/reprise-engagees', z.object({ id: ExerciceId }), SortieRepriseEngagees, (c, e) => c.listerRepriseEngagees({ exercice: e.id }))
+  commande(serveur, deps, 'ouvrirCampagne', strict({
+    exercice: ExerciceId, empreinte, nature: NatureCampagne, debut: optionnel(z.number().int()), dureeTrimestres: optionnel(z.number().int()), portefeuilles: optionnel(portefeuilles),
+  }), SortieOuvertureCampagne, (c, e) => c.ouvrirCampagne(e))
+  commande(serveur, deps, 'ajouterPortefeuilleACampagne', strict({ campagne: CampagneId, empreinte, portefeuilles }), sortieExercice, (c, e) => c.ajouterPortefeuilleACampagne(e))
+  commande(serveur, deps, 'annulerOuvertureCampagne', strict({ campagne: CampagneId, empreinte }), sortieExercice, (c, e) => c.annulerOuvertureCampagne(e))
+  commande(serveur, deps, 'rouvrirCampagne', strict({ campagne: CampagneId, empreinte, motif: optionnel(z.string().max(500)) }), sortieExercice, (c, e) => c.rouvrirCampagne(e))
+  commande(serveur, deps, 'retenirDansCampagne', strict({ id: IniId, empreinte, campagne: CampagneId }), sortieInitiative, (c, e) => c.retenirDansCampagne(e))
+  commande(serveur, deps, 'retirerDeCampagne', strict({ id: IniId, empreinte }), sortieInitiative, (c, e) => c.retirerDeCampagne(e))
+  commande(serveur, deps, 'reprendreEngagees', strict({ exercice: ExerciceId, initiatives: z.array(IniId).min(1).max(200) }), SortieReprise, (c, e) => c.reprendreEngagees(e), { bodyLimit: 64 * 1024 })
+
   // Historique de la campagne (F03) et snapshots (F04). Aucune route de « mode édition » : le mode n'est qu'un masque d'affichage.
   lecture(serveur, deps, '/budget/exercices/:id/historique', z.object({
     id: ExerciceId, depuis: optionnel(Instant), objet: optionnel(ObjetId), auteur: optionnel(Personne), limite: optionnel(z.coerce.number().int()),
@@ -90,10 +104,8 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   lecture(serveur, deps, '/budget/exercices/:id/snapshots', z.object({ id: ExerciceId }), SortieListeSnapshots, (c, e) => c.listerSnapshots({ exercice: e.id }))
   lecture(serveur, deps, '/budget/exercices/:id/arbitrages', z.object({ id: ExerciceId }), SortieArbitragesBudgetaires, (c, e) => c.listerArbitragesBudgetaires({ exercice: e.id }))
   lecture(serveur, deps, '/budget/snapshots/:id/comparaison', z.object({ id: ClicheId }), SortieComparaisonSnapshot, (c, e) => c.comparerSnapshot(e))
-  lecture(serveur, deps, '/budget/snapshots/:id/restauration', z.object({ id: ClicheId }), SortiePrevisualisationRestauration, (c, e) => c.preparerRestauration(e))
   lecture(serveur, deps, '/budget/snapshots/:id/acte', z.object({ id: ClicheId }), SortiePrevisualisationActe, (c, e) => c.previsualiserActe(e))
   commande(serveur, deps, 'prendreSnapshot', strict({ exercice: ExerciceId, nom: z.string().max(500) }), SortieResumeSnapshot, (c, e) => c.prendreSnapshot(e))
-  commande(serveur, deps, 'restaurerSnapshot', strict({ id: ClicheId }), SortieRestauration, (c, e) => c.restaurerSnapshot(e))
   commande(serveur, deps, 'acterSnapshot', strict({ id: ClicheId, seance: InstanceId, titre: z.string().max(300), corps: optionnel(z.string().max(20_000)) }), sortieDecision, (c, e) => c.acterSnapshot(e), { bodyLimit: 64 * 1024 })
 
   // Cadre commun (F08) et grille d'arbitrage (F05)

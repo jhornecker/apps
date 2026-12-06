@@ -1,5 +1,5 @@
-import type { ApercuArbitrage as ApercuApplication, BandeauCampagne, FicheArbitrage, ListeExercices, ResultatArbitrage, ResultatOuvertureSuivant, ResultatProposerLissage } from '@cadre/application'
-import { PassageExercice, PropositionLissage, RoadmapBudget, RoadmapCampagne, RoadmapCapacitaire, NatureRun, MontantSigne, AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, AlerteRestauration, ClicheId, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, GrilleArbitrage, SyntheseCampagne, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
+import type { ApercuArbitrage as ApercuApplication, BandeauCampagne, ListeCampagnes, ResultatReprise, SortieOuvertureCampagne as OuvertureApplication, FicheArbitrage, ListeExercices, ResultatArbitrage, ResultatOuvertureSuivant, ResultatProposerLissage } from '@cadre/application'
+import { PassageExercice, PropositionLissage, RoadmapBudget, RoadmapCampagne, RoadmapCapacitaire, NatureRun, MontantSigne, AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, CampagneId, Cadence, ClicheId, EtatCampagne, NatureCampagne, PeriodeCampagne, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, GrilleArbitrage, SyntheseCampagne, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
 import { z } from 'zod'
 
 // Extension Budget (UX-E04) : schémas de sortie. Les ETP sont facultatifs : l'application les retire quand l'extension Capacité est inactive.
@@ -83,7 +83,7 @@ export const SortieHistoriqueExercice = z.object({
 
 export const SortieResumeSnapshot = z.object({
   id: ClicheId, nom: z.string(), nature: NatureCliche, officiel: z.boolean(), restaure: ClicheId.nullable(), horodatage: z.string(), auteur: z.string(), ageJours: z.number().int(),
-  nbInitiatives: z.number().int(), acte: z.object({ decision: DecisionId, titre: z.string() }).nullable(), restaurable: z.boolean(), actable: z.boolean(),
+  nbInitiatives: z.number().int(), acte: z.object({ decision: DecisionId, titre: z.string() }).nullable(), actable: z.boolean(),
 })
 export const SortieListeSnapshots = z.object({ snapshots: z.array(SortieResumeSnapshot), dernier: ClicheId.nullable(), depuisDernierSnapshot: z.number().int() })
 export const SortieComparaisonSnapshot = z.object({ snapshot: SortieResumeSnapshot, comparaison: ComparaisonBudget })
@@ -93,18 +93,6 @@ export const SortiePrevisualisationActe = z.object({
   reference: z.object({ id: ClicheId, nom: z.string(), officiel: z.boolean(), decision: DecisionId.nullable() }).nullable(),
   comparaison: ComparaisonBudget,
 })
-
-const CiteeSortie = z.object({ id: IniId, titre: z.string() })
-const ApercuRestauration = {
-  enveloppes: z.number().int(),
-  initiatives: z.number().int(),
-  apresLaPhoto: z.array(CiteeSortie),
-  ignorees: z.array(z.object({ id: IniId, raison: z.enum(['introuvable', 'etat_final']) })),
-  prioritesConservees: z.array(IniId),
-  alertes: z.array(AlerteRestauration),
-}
-export const SortiePrevisualisationRestauration = z.object({ snapshot: SortieResumeSnapshot, ...ApercuRestauration })
-export const SortieRestauration = z.object({ ...ApercuRestauration, auto: ClicheId, ecrits: z.array(z.string()) })
 
 export const SortieArbitragesBudgetaires = z.array(z.object({
   decision: DecisionId, titre: z.string(), statut: StatutDecision,
@@ -155,3 +143,21 @@ export const SortieProposerLissage = z.strictObject({
 }) satisfies z.ZodType<ResultatProposerLissage>
 export const SortiePassageExercice = PassageExercice
 export const SortieOuvertureSuivant = z.strictObject({ suivant: ExerciceId, dejaOuvert: z.boolean(), snapshotCloture: ClicheId.nullable(), snapshotOuverture: ClicheId.nullable(), passage: PassageExercice }) satisfies z.ZodType<ResultatOuvertureSuivant>
+
+// --- Campagnes de l'exercice (UX-E04-F11) et retenue par campagne (UX-E04-F12) -----------------------------------------------------
+
+const CiteeSortie = z.object({ id: IniId, titre: z.string() })
+const RepriseEngageesSortie = z.array(z.object({ id: IniId, titre: z.string(), portefeuille: z.string().nullable() }))
+export const SortieListeCampagnes = z.object({
+  exercice: ExerciceId,
+  campagnes: z.array(z.object({
+    id: CampagneId, periode: PeriodeCampagne, nature: NatureCampagne, debut: z.number().int(), dureeTrimestres: z.number().int(), trimestres: z.array(Trimestre),
+    portefeuilles: z.array(z.string()), etat: EtatCampagne, retenues: z.number().int(), sansBudget: z.object({ nombre: z.number().int(), initiatives: z.array(CiteeSortie) }),
+  })),
+  aOuvrir: z.array(z.object({ periode: PeriodeCampagne, portefeuilles: z.array(z.string()) })),
+}) satisfies z.ZodType<ListeCampagnes>
+export const SortieRepriseEngagees = z.object({ exercice: ExerciceId, initiatives: RepriseEngageesSortie })
+export const SortieOuvertureCampagne = z.object({ exercice: Exercice, campagne: CampagneId, repriseProposee: RepriseEngageesSortie }) satisfies z.ZodType<OuvertureApplication>
+export const SortieReprise = z.object({ appliquees: z.array(IniId), refusees: z.array(z.object({ initiative: IniId, code: z.string() })) }) satisfies z.ZodType<ResultatReprise>
+/** La cadence se saisit avec les paramètres du portefeuille (V11-4). */
+export const CadenceEntree = Cadence
