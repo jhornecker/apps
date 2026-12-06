@@ -27,6 +27,7 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'campagne_non_vide':
     case 'campagne_incompatible':
     case 'retenue_dans_une_campagne':
+    case 'campagnes_de_periode_ouvertes':
     case 'snapshot_non_actable':
     case 'snapshot_deja_acte':
       return 409

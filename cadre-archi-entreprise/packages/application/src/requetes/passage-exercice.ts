@@ -34,7 +34,7 @@ export const calculerPassage = async (deps: DepsPassage, id: string): Promise<Re
   const { exercice, lignesHorizon } = charge.valeur
   const suivant = await lireSuivant(deps, exercice)
   const cliches = await clichesDuPassage(deps, exercice, suivant)
-  return ok({ exercice, suivant, passage: passageExercice(exercice, suivant, lignesHorizon, cliches.cloture), cliches })
+  return ok({ exercice, suivant, passage: passageExercice(exercice, suivant, lignesHorizon, cliches.cloture && exercice.statut !== 'clos'), cliches })
 }
 
 /** Sans l'extension Capacité, les ETP recopiés ne sortent pas (N+1 les garde : ils sont écrits par la commande, pas montrés). */

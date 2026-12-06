@@ -1,3 +1,4 @@
+import type { SynthesesCampagnesApi } from '~/utils/exercice-campagnes'
 import type { ComplementsInitiativeApi, LectureExerciceApi, LectureMontantsInitiativeApi, ResumeExerciceApi, SousEnveloppeApi } from '~/utils/budget'
 
 /**
@@ -53,7 +54,7 @@ export const exercice2027 = (opts: { capacite: boolean; modifiable?: boolean } =
       alertes: [],
     },
     complements: {
-      reliquatsInitiatives: 2, chargesFixes: 4_100 * K, demande: 2_360 * K, runNouveau: 115 * K,
+      reliquatsInitiatives: 2, chargesFixes: 4_100 * K, disponibleParMois: 183_750, demande: 2_360 * K, runNouveau: 115 * K,
       portefeuilles: Object.fromEntries(PORTEFEUILLES.map((x) => [x.p, {
         demande: x.dem * K,
         consommation: { niveau: x.conso.niveau, pourcent: x.conso.pourcent, ecart: x.conso.ecart * K },
@@ -129,4 +130,11 @@ export const montantsIni012 = (opts: { capacite: boolean; droits?: { chiffrer: b
     chargeExercice: { jh: 360, pic: { jh: 180, ...(opts.capacite ? { etp: 3.6 } : {}) } },
     droits: opts.droits ?? { chiffrer: true, statuer: true },
   } satisfies ComplementsInitiativeApi,
+})
+
+/** Synthèses des campagnes d'un exercice sans campagne (onglet « Exercice et campagnes », F16) : la page s'ouvre sur cet onglet. */
+export const synthesesSansCampagne = (): SynthesesCampagnesApi => ({
+  exercice: 'EXE-2027', disponible: 2_205 * K, campagnes: [],
+  atterrissage: { disponible: 2_205 * K, engage: 0, restant: 1_900 * K, sansEnveloppe: 0, reserve: 305 * K, reserveComptee: 305 * K, total: 2_205 * K, ecart: 0, ecartPart: 0, projection: 0 },
+  aOuvrir: [], portefeuilles: [], dernierTraite: 0, ordre: [],
 })

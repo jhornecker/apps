@@ -1,14 +1,18 @@
 import { z } from 'zod'
 import { ExerciceId, IniId } from '../id.ts'
 import { CodeParametre } from '../codes.ts'
-import { AnneeExercice, Cadence, DebutExercice, EtatCampagne, Etp, MontantEuros, MontantSigne, NatureRun, PeriodeCampagne, Pourcentage, Tj } from '../budget.ts'
+import { AnneeExercice, DebutExercice, EtatCampagne, Etp, MontantEuros, MontantSigne, NatureRun, PeriodeCampagne, Pourcentage, Tj } from '../budget.ts'
+import { ClotureCampagne } from '../budget-bilan.ts'
 import { champsCommuns } from './commun.ts'
 
 /** Cycle : ouvert → clos. `clos` n'est posé que par la clôture de l'exercice (UX-E04-F10). */
 export const StatutExercice = z.enum(['ouvert', 'clos'])
 export type StatutExercice = z.infer<typeof StatutExercice>
 
-/** Une ligne par portefeuille du paramétrage ; tout champ nul = « non saisi ». */
+/**
+ * Une ligne par portefeuille du paramétrage ; tout champ nul = « non saisi ». La cadence (UX-E04-F11) est retirée en L9 (F16 Q1) : une clé `cadence` d'un fichier
+ * d'avant est ignorée à la lecture (adaptateur `fichiers`) et n'est plus écrite.
+ */
 export const ParametresPortefeuilleExercice = z.strictObject({
   portefeuille: CodeParametre,
   /** Nul : le portefeuille puise dans la réserve. */
@@ -17,8 +21,6 @@ export const ParametresPortefeuilleExercice = z.strictObject({
   tj: Tj.nullable().default(null),
   /** Capacité interne, en ETP (extension Capacité pour l'affichage). */
   capaciteEtp: Etp.nullable().default(null),
-  /** Repère facultatif (UX-E04-F11 Q5) : pré-coche le portefeuille à l'ouverture d'une campagne et donne ses cases « à ouvrir ». Nulle : omise du fichier. */
-  cadence: Cadence.nullable().default(null),
 })
 export type ParametresPortefeuilleExercice = z.infer<typeof ParametresPortefeuilleExercice>
 
@@ -57,13 +59,16 @@ export type RepriseExercice = z.infer<typeof RepriseExercice>
 
 /**
  * Une campagne de l'exercice (UX-E04-F11) : une ligne par période ouverte ou clôturée, jamais d'avance (Q1). Nature, début et durée se lisent de la période ;
- * l'ID (`EXE-AAAA-T1`) se compose (`idCampagne`). Annuelle : `portefeuilles` vide (tous ceux de l'exercice). Les champs de clôture viennent avec F15.
+ * l'ID (`EXE-AAAA-T1`) se compose (`idCampagne`). Annuelle : `portefeuilles` vide (tous ceux de l'exercice). `cloture` (F15) : posée à la clôture, retirée
+ * à la réouverture ; une campagne clôturée avant L9 n'en a pas.
  */
 export const Campagne = z.strictObject({
   periode: PeriodeCampagne,
   /** Vide pour l'annuelle ; non vide pour une campagne de période. Omise du fichier quand elle est vide. */
   portefeuilles: z.array(CodeParametre).max(100).default([]),
   etat: EtatCampagne.default('en_cours'),
+  /** UX-E04-F15 V15-1 : bilan figé, snapshots et décision de la clôture ; omise du fichier tant qu'elle est nulle. */
+  cloture: ClotureCampagne.nullable().default(null),
 })
 export type Campagne = z.infer<typeof Campagne>
 
@@ -109,6 +114,7 @@ export const Exercice = z
     e.campagnes.forEach((c, k) => {
       if (c.periode === 'annuelle' && c.portefeuilles.length > 0) ctx.addIssue({ code: 'custom', path: ['campagnes', k, 'portefeuilles'], message: 'portefeuilles_annuelle' })
       if (c.periode !== 'annuelle' && c.portefeuilles.length === 0) ctx.addIssue({ code: 'custom', path: ['campagnes', k, 'portefeuilles'], message: 'portefeuilles_requis' })
+      if (c.cloture !== null && c.etat !== 'cloturee') ctx.addIssue({ code: 'custom', path: ['campagnes', k, 'cloture'], message: 'cloture_exige_cloturee' })
       if (doublons(c.portefeuilles)) ctx.addIssue({ code: 'custom', path: ['campagnes', k, 'portefeuilles'], message: 'code_en_double' })
     })
     if (e.id !== `EXE-${String(e.annee).padStart(4, '0')}`) ctx.addIssue({ code: 'custom', path: ['annee'], message: 'annee_incoherente' })

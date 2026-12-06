@@ -1,5 +1,5 @@
-import type { ApercuResteAFaire as ApercuRafApplication, SynthesesCampagnes, SyntheseCampagnePeriode, ApercuArbitrage as ApercuApplication, BandeauCampagne, ListeCampagnes, ResultatReprise, SortieOuvertureCampagne as OuvertureApplication, FicheArbitrage, ListeExercices, ResultatArbitrage, ResultatOuvertureSuivant, ResultatProposerLissage } from '@cadre/application'
-import { ApercuResteAFaire, AtterrissageExercice, SyntheseDeCampagne, PassageExercice, PropositionLissage, RoadmapBudget, RoadmapCampagne, RoadmapCapacitaire, NatureRun, MontantSigne, AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, CampagneId, Cadence, ClicheId, EtatCampagne, NatureCampagne, PeriodeCampagne, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, GrilleArbitrage, SyntheseCampagne, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
+import type { ApercuCloture, ResultatCloture, ApercuResteAFaire as ApercuRafApplication, SynthesesCampagnes, SyntheseCampagnePeriode, ApercuArbitrage as ApercuApplication, BandeauCampagne, ListeCampagnes, ResultatReprise, SortieOuvertureCampagne as OuvertureApplication, FicheArbitrage, ListeExercices, ResultatArbitrage, ResultatOuvertureSuivant, ResultatProposerLissage } from '@cadre/application'
+import { ApercuOuvertureCampagne, BilanCampagne, ClotureCampagne, EtApres, LecturePortefeuille, PeriodeAOuvrirLue, ApercuResteAFaire, AtterrissageExercice, SyntheseDeCampagne, PassageExercice, PropositionLissage, RoadmapBudget, RoadmapCampagne, RoadmapCapacitaire, NatureRun, MontantSigne, AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, CampagneId, ClicheId, EtatCampagne, NatureCampagne, PeriodeCampagne, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, GrilleArbitrage, SyntheseCampagne, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
 import { z } from 'zod'
 
 // Extension Budget (UX-E04) : schémas de sortie. Les ETP sont facultatifs : l'application les retire quand l'extension Capacité est inactive.
@@ -14,6 +14,7 @@ export const SortieExercices = z.object({ exercices: z.array(ResumeExerciceSorti
 export const ComplementsExerciceSortie = z.strictObject({
   reliquatsInitiatives: z.number().int(),
   chargesFixes: z.number(),
+  disponibleParMois: z.number().nullable(),
   demande: z.number(),
   runNouveau: z.number(),
   portefeuilles: z.record(z.string(), z.strictObject({ demande: z.number(), consommation: ConsommationEnveloppe.nullable(), capaciteJh: z.number().optional(), capaciteJhTrimestre: z.number().optional(), capaciteEuros: z.number().optional() })),
@@ -159,13 +160,26 @@ export const SortieListeCampagnes = z.object({
 export const SortieRepriseEngagees = z.object({ exercice: ExerciceId, initiatives: RepriseEngageesSortie })
 export const SortieOuvertureCampagne = z.object({ exercice: Exercice, campagne: CampagneId, repriseProposee: RepriseEngageesSortie }) satisfies z.ZodType<OuvertureApplication>
 export const SortieReprise = z.object({ appliquees: z.array(IniId), refusees: z.array(z.object({ initiative: IniId, code: z.string() })) }) satisfies z.ZodType<ResultatReprise>
-/** La cadence se saisit avec les paramètres du portefeuille (V11-4). */
-export const CadenceEntree = Cadence
 
 // --- Calculs de période (UX-E04-F13) et reste à faire (UX-E04-F14) : schémas du domaine, euros arrondis par l'application ---------------------
 
 export const SortieSynthesesCampagnes = z.strictObject({
   exercice: ExerciceId, disponible: z.number().nullable(), campagnes: z.array(SyntheseDeCampagne), atterrissage: AtterrissageExercice,
+  aOuvrir: z.array(PeriodeAOuvrirLue), portefeuilles: z.array(LecturePortefeuille), dernierTraite: z.number().int().min(0).max(4), ordre: z.array(CampagneId),
 }) satisfies z.ZodType<SynthesesCampagnes>
 export const SortieSyntheseCampagnePeriode = z.strictObject({ synthese: SyntheseDeCampagne, atterrissage: AtterrissageExercice }) satisfies z.ZodType<SyntheseCampagnePeriode>
 export const SortieApercuResteAFaire = ApercuResteAFaire satisfies z.ZodType<ApercuRafApplication>
+
+// --- Clôture de campagne (UX-E04-F15) et ouverture (F16) ---------------------------------------------------------------------------------------
+
+export const SortieCloture = z.strictObject({ campagne: CampagneId, dejaCloturee: z.boolean(), cloture: ClotureCampagne.nullable(), exercice: Exercice }) satisfies z.ZodType<ResultatCloture>
+export const SortieApercuCloture = z.strictObject({
+  synthese: SyntheseDeCampagne, bilan: BilanCampagne, fige: z.boolean(), cloture: ClotureCampagne.nullable(),
+  aRevoir: z.array(z.strictObject({ initiative: IniId, titre: z.string() })), etApres: EtApres.nullable(),
+  annuelle: z.strictObject({
+    enCours: z.array(CampagneId),
+    periodes: z.array(z.strictObject({ campagne: CampagneId, etat: EtatCampagne, projection: z.number().nullable(), atterrissage: z.number().nullable() })),
+  }).nullable(),
+  atterrissage: AtterrissageExercice,
+}) satisfies z.ZodType<ApercuCloture>
+export const SortieApercuOuvertureCampagne = ApercuOuvertureCampagne

@@ -9,7 +9,7 @@ import { creerI18n } from '~/i18n/options'
 import PageBudget from '~/pages/budget.vue'
 import type { PrevisualisationActeApi } from '~/utils/budget'
 import { fixerMode } from '../cookies'
-import { exercice2027, LIBELLES_PORTEFEUILLES, RESUME_EXERCICE } from './budget-fixtures'
+import { exercice2027, LIBELLES_PORTEFEUILLES, RESUME_EXERCICE, synthesesSansCampagne } from './budget-fixtures'
 import { ARBITRAGE, ARBITRAGES, COMPARAISON, HISTORIQUE_EXERCICE, LISTE_SNAPSHOTS, PREVISUALISATION_ACTE, SNAP_ACTE, SNAP_OFFICIEL, SNAP_TRAVAIL } from './snapshots-fixtures'
 
 const i18n = creerI18n()
@@ -33,6 +33,7 @@ const installerApi = (opts: { mode?: 'lecture' | 'edition'; liste?: ReturnType<t
     if (/\/acte$/.test(chemin)) return opts.acte ?? PREVISUALISATION_ACTE
     if (/\/arbitrages$/.test(chemin)) return ARBITRAGES
     if (/\/historique/.test(chemin)) return opts.historique ?? HISTORIQUE_EXERCICE
+    if (chemin.endsWith('/syntheses-campagnes')) return synthesesSansCampagne()
     if (chemin.startsWith('budget/exercices/')) return exercice2027({ capacite: true, modifiable: true })
     return []
   })
@@ -299,10 +300,10 @@ describe('Historique de la campagne (maquette 33)', () => {
 describe('Page Budget : parcours de la campagne', () => {
   beforeEach(() => { vi.unstubAllGlobals(); document.body.innerHTML = '' })
 
-  it('mode lecture : trois onglets, « Prendre un snapshot » grisé, compteur du serveur', async () => {
+  it('mode lecture : quatre onglets (« Exercice et campagnes » d\'abord, F16), « Prendre un snapshot » grisé, compteur du serveur', async () => {
     installerApi({ mode: 'lecture' })
     const w = await monterPage()
-    expect(w.findAll('[role="tab"]').map((x) => x.text())).toEqual(['Paramètres', 'Snapshots', 'Historique'])
+    expect(w.findAll('[role="tab"]').map((x) => x.text())).toEqual(['Exercice et campagnes', 'Paramètres', 'Snapshots', 'Historique'])
     expect(w.get('[data-testid="compteur-modifications"]').text()).toBe('✎ 5 modifications depuis le dernier snapshot')
     await choisirOnglet(w, 'Snapshots')
     expect(w.get('[data-testid="prendre-snapshot"]').attributes('disabled')).toBeDefined()

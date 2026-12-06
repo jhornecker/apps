@@ -1,5 +1,5 @@
 import { CampagneId, ExerciceId, type IniId } from './id.ts'
-import { trimestresDeExercice, type Cadence, type NatureCampagne, type PeriodeCampagne } from './budget.ts'
+import { trimestresDeExercice, type NatureCampagne, type PeriodeCampagne } from './budget.ts'
 import type { MontantsInitiative } from './budget-montants.ts'
 import { indexDe, type Trimestre } from './consolidation.ts'
 import type { ErreurMetier } from './erreur.ts'
@@ -18,19 +18,17 @@ type DefinitionPeriode = {
   readonly duree: 1 | 2 | 4
   /** Suffixe de l'ID (`EXE-2027-T1`). */
   readonly suffixe: string
-  /** Cadence des portefeuilles que la période propose ; nulle pour l'annuelle. */
-  readonly cadence: Cadence | null
 }
 
 /** RG-CPG-01, RG-CPG-02 : les sept périodes d'un exercice, dans l'ordre d'écriture du fichier. */
 export const PERIODES_CAMPAGNE: readonly DefinitionPeriode[] = [
-  { periode: 'annuelle', nature: 'annuelle', debut: 1, duree: 4, suffixe: 'A', cadence: null },
-  { periode: 't1', nature: 'periode', debut: 1, duree: 1, suffixe: 'T1', cadence: 'trimestre' },
-  { periode: 's1', nature: 'periode', debut: 1, duree: 2, suffixe: 'S1', cadence: 'semestre' },
-  { periode: 't2', nature: 'periode', debut: 2, duree: 1, suffixe: 'T2', cadence: 'trimestre' },
-  { periode: 't3', nature: 'periode', debut: 3, duree: 1, suffixe: 'T3', cadence: 'trimestre' },
-  { periode: 's2', nature: 'periode', debut: 3, duree: 2, suffixe: 'S2', cadence: 'semestre' },
-  { periode: 't4', nature: 'periode', debut: 4, duree: 1, suffixe: 'T4', cadence: 'trimestre' },
+  { periode: 'annuelle', nature: 'annuelle', debut: 1, duree: 4, suffixe: 'A' },
+  { periode: 't1', nature: 'periode', debut: 1, duree: 1, suffixe: 'T1' },
+  { periode: 's1', nature: 'periode', debut: 1, duree: 2, suffixe: 'S1' },
+  { periode: 't2', nature: 'periode', debut: 2, duree: 1, suffixe: 'T2' },
+  { periode: 't3', nature: 'periode', debut: 3, duree: 1, suffixe: 'T3' },
+  { periode: 's2', nature: 'periode', debut: 3, duree: 2, suffixe: 'S2' },
+  { periode: 't4', nature: 'periode', debut: 4, duree: 1, suffixe: 'T4' },
 ]
 
 const definition = (periode: PeriodeCampagne): DefinitionPeriode => {
@@ -94,17 +92,25 @@ export const chevauchement = (
   return null
 }
 
-/** RG-CPG-03, Q5 : portefeuilles de l'exercice dont la cadence correspond à la période et qui ne chevauchent pas ; vide pour l'annuelle. */
+/**
+ * RG-CPG-03 révisée (F16 Q1, cadence retirée) : portefeuilles pré-cochés à l'ouverture de `periode` : ceux de la **dernière campagne de période de même durée**
+ * (ouverte ou clôturée ; la plus tardive par son début, autre que `periode`), moins ceux qui chevaucheraient ; vide pour l'annuelle ou sans campagne de cette durée.
+ */
 export const portefeuillesProposes = (exercice: Pick<Exercice, 'portefeuilles' | 'campagnes'>, periode: PeriodeCampagne): string[] => {
-  const cadence = definition(periode).cadence
-  if (cadence === null) return []
-  return exercice.portefeuilles
-    .filter((p) => p.cadence === cadence)
-    .map((p) => p.portefeuille)
-    .filter((p) => chevauchement(exercice, periode, [p]) === null && !(campagneDe(exercice, periode)?.portefeuilles.includes(p) ?? false))
+  if (periode === 'annuelle') return []
+  const duree = dureePeriode(periode)
+  const derniere = exercice.campagnes
+    .filter((c) => c.periode !== 'annuelle' && c.periode !== periode && dureePeriode(c.periode) === duree)
+    .toSorted((a, b) => debutPeriode(b.periode) - debutPeriode(a.periode))[0]
+  if (derniere === undefined) return []
+  const deja = campagneDe(exercice, periode)?.portefeuilles ?? []
+  return derniere.portefeuilles.filter((p) => chevauchement(exercice, periode, [p]) === null && !deja.includes(p))
 }
 
-/** RG-CPG-09 réécrite (Q1) : l'annuelle si elle n'existe pas ; chaque période non ouverte qui a au moins un portefeuille proposé. Rien n'est stocké. */
+/**
+ * RG-CPG-09 réécrite (F11 Q1, F16 Q1) : l'annuelle si elle n'existe pas ; chaque période non ouverte d'une durée déjà pratiquée (au moins une campagne de période
+ * de cette durée existe) qui a au moins un portefeuille proposé, avec ces portefeuilles. Rien n'est stocké ; aucune cadence.
+ */
 export type PeriodeAOuvrir = { readonly periode: PeriodeCampagne; readonly portefeuilles: readonly string[] }
 export const periodesAOuvrir = (exercice: Pick<Exercice, 'portefeuilles' | 'campagnes'>): PeriodeAOuvrir[] =>
   PERIODES_CAMPAGNE.flatMap((d): PeriodeAOuvrir[] => {
@@ -132,7 +138,7 @@ export const ouvrir = <E extends ExerciceCampagnes>(exercice: E, periode: Period
   if (periode !== 'annuelle' && codes.length === 0) return err({ code: 'validation', chemin: 'portefeuilles', detail: 'portefeuilles_requis' })
   const conflit = chevauchement(exercice, periode, codes)
   if (conflit !== null) return err({ code: 'chevauchement_campagne', campagne: idCampagne(exercice.id, conflit.campagne), portefeuille: conflit.portefeuille })
-  return ok({ ...exercice, campagnes: ordonner([...exercice.campagnes, { periode, portefeuilles: codes, etat: 'en_cours' }]) })
+  return ok({ ...exercice, campagnes: ordonner([...exercice.campagnes, { periode, portefeuilles: codes, etat: 'en_cours', cloture: null }]) })
 }
 
 const introuvable = (exercice: ExerciceCampagnes, periode: PeriodeCampagne): ErreurMetier => ({ code: 'objet_introuvable', id: idCampagne(exercice.id, periode) })
@@ -164,7 +170,7 @@ export const rouvrir = <E extends ExerciceCampagnes>(exercice: E, periode: Perio
   const c = campagneDe(exercice, periode)
   if (c === undefined) return err(introuvable(exercice, periode))
   if (c.etat !== 'cloturee') return err({ code: 'etat_incompatible', id: idCampagne(exercice.id, periode), statut: c.etat })
-  return ok({ ...exercice, campagnes: exercice.campagnes.map((x) => (x.periode === periode ? { ...x, etat: 'en_cours' as const } : x)) })
+  return ok({ ...exercice, campagnes: exercice.campagnes.map((x) => (x.periode === periode ? { ...x, etat: 'en_cours' as const, cloture: null } : x)) })
 }
 
 // --- Retenue par campagne et projection (UX-E04-F12) ---

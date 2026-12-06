@@ -1,6 +1,6 @@
 import {
-  atterrissageExercice, CampagneId, err, ExerciceId, lignePeriode, lireCampagneId, ok, syntheseDeCampagne, synthesesDeCampagnes,
-  type AtterrissageExercice, type CadrePeriode, type LignePeriode, type Result, type SyntheseDeCampagne,
+  atterrissageExercice, bilansFiges, CampagneId, dernierTraite, err, ExerciceId, lecturePortefeuilles, lignePeriode, lireCampagneId, ok, ordreCampagnes, periodesAOuvrirLues, syntheseDeCampagne,
+  synthesesDeCampagnes, type AtterrissageExercice, type LecturePortefeuille, type PeriodeAOuvrirLue, type CadrePeriode, type LignePeriode, type Result, type SyntheseDeCampagne,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
@@ -13,11 +13,11 @@ import { arrondi, chargerCampagne, r, type CampagneChargee, type DepsCampagne } 
 
 export type PeriodeChargee = { readonly cadre: CadrePeriode; readonly lignes: readonly LignePeriode[] }
 
-/** Le cadre et les lignes de période depuis la campagne chargée (une seule lecture de l'index). Bilans figés : vides avant F15 (V13-5). */
+/** Le cadre et les lignes de période depuis la campagne chargée (une seule lecture de l'index). Bilans figés : ceux des campagnes clôturées (F15 V15-1). */
 export const chargerPeriode = (charge: CampagneChargee): PeriodeChargee => {
   const { exercice, initiatives, lignes, synthese } = charge
   return {
-    cadre: { exercice, disponible: synthese.detail.disponible, reserve: synthese.reserve, runExistant: synthese.detail.runExistant, bilans: {} },
+    cadre: { exercice, disponible: synthese.detail.disponible, reserve: synthese.reserve, runExistant: synthese.detail.runExistant, bilans: bilansFiges(exercice) },
     lignes: lignes.flatMap((l) => {
       const i = initiatives.get(l.initiative)
       return i === undefined ? [] : [lignePeriode(exercice.id, i, l.montants)]
@@ -27,7 +27,7 @@ export const chargerPeriode = (charge: CampagneChargee): PeriodeChargee => {
 
 // --- Arrondis de sortie (à l'euro, `null` conservé) ---
 
-const sortieSynthese = (s: SyntheseDeCampagne): SyntheseDeCampagne => ({
+export const sortieSynthese = (s: SyntheseDeCampagne): SyntheseDeCampagne => ({
   ...s, base: arrondi(s.base), retenu: r(s.retenu), ecart: arrondi(s.ecart),
   annuelle: s.annuelle === null ? null : {
     retenu: r(s.annuelle.retenu), projete: r(s.annuelle.projete), resteAAffecter: arrondi(s.annuelle.resteAAffecter),
@@ -38,14 +38,20 @@ const sortieSynthese = (s: SyntheseDeCampagne): SyntheseDeCampagne => ({
 
 export const sortieAtterrissage = (a: AtterrissageExercice): AtterrissageExercice => ({
   disponible: arrondi(a.disponible), engage: r(a.engage), restant: r(a.restant), sansEnveloppe: r(a.sansEnveloppe), reserve: arrondi(a.reserve), reserveComptee: arrondi(a.reserveComptee),
-  total: arrondi(a.total), ecart: arrondi(a.ecart), projection: r(a.projection),
+  total: arrondi(a.total), ecart: arrondi(a.ecart), ecartPart: a.ecartPart === null ? null : Math.round(a.ecartPart * 10_000) / 10_000, projection: r(a.projection),
   portefeuilles: a.portefeuilles.map((p) => ({
     ...p, enveloppe: arrondi(p.enveloppe), baseReevaluee: arrondi(p.baseReevaluee), consomme: r(p.consomme), restant: r(p.restant), total: r(p.total), ecart: arrondi(p.ecart),
     trimestres: p.trimestres.map((t) => ({ ...t, consommation: r(t.consommation), base: arrondi(t.base), atterri: r(t.atterri) })),
   })),
 })
 
-export type SynthesesCampagnes = { readonly exercice: ExerciceId; readonly disponible: number | null; readonly campagnes: SyntheseDeCampagne[]; readonly atterrissage: AtterrissageExercice }
+export type SynthesesCampagnes = {
+  readonly exercice: ExerciceId; readonly disponible: number | null; readonly campagnes: SyntheseDeCampagne[]; readonly atterrissage: AtterrissageExercice
+  /** F16 : campagnes « prévues » (calculées) et leur base, une ligne par portefeuille, rang du dernier trimestre traité (0 à 4). */
+  readonly aOuvrir: PeriodeAOuvrirLue[]; readonly portefeuilles: LecturePortefeuille[]; readonly dernierTraite: number
+  /** Ordre des lignes du tableau des campagnes : campagnes et « prévues » confondues (`ordreCampagnes`). */
+  readonly ordre: CampagneId[]
+}
 export type SyntheseCampagnePeriode = { readonly synthese: SyntheseDeCampagne; readonly atterrissage: AtterrissageExercice }
 
 const EntreeExercice = z.strictObject({ exercice: ExerciceId })
@@ -67,6 +73,12 @@ export const listerSynthesesCampagnes =
     return ok({
       exercice: cadre.exercice.id, disponible: arrondi(cadre.disponible),
       campagnes: synthesesDeCampagnes(cadre, lignes).map(sortieSynthese), atterrissage: sortieAtterrissage(atterrissageExercice(cadre, lignes)),
+      aOuvrir: periodesAOuvrirLues(cadre, lignes).map((x) => ({ ...x, base: arrondi(x.base), portefeuilles: x.portefeuilles.map((p) => ({ ...p, base: arrondi(p.base) })) })),
+      portefeuilles: lecturePortefeuilles(cadre, lignes).map((x) => ({
+        ...x, enveloppe: arrondi(x.enveloppe), base: arrondi(x.base), retenu: r(x.retenu), ecart: arrondi(x.ecart), projete: r(x.projete), atterrissage: r(x.atterrissage), ecartAtterrissage: arrondi(x.ecartAtterrissage),
+      })),
+      dernierTraite: dernierTraite(cadre),
+      ordre: ordreCampagnes(cadre.exercice),
     })
   }
 

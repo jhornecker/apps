@@ -172,13 +172,13 @@ describe('arrêt du passé (RG-RAF-02)', () => {
   const exercice = (campagnes: Exercice['campagnes']): Pick<Exercice, 'id' | 'annee' | 'debutMois' | 'campagnes'> => ({ id: 'EXE-2027' as Exercice['id'], annee: 2027, debutMois: 1, campagnes })
   it('sans campagne clôturée : le trimestre qui précède l’exercice', () => {
     expect(trimestreAvantExercice({ annee: 2027, debutMois: 1 })).toBe('2026-T4')
-    expect(arreteParDefaut(exercice([{ periode: 't1', portefeuilles: ['finance'], etat: 'en_cours' }]), 'finance')).toBe('2026-T4')
+    expect(arreteParDefaut(exercice([{ periode: 't1', portefeuilles: ['finance'], etat: 'en_cours', cloture: null }]), 'finance')).toBe('2026-T4')
   })
   it('fin de la dernière campagne de période clôturée du portefeuille', () => {
     const e = exercice([
-      { periode: 't1', portefeuilles: ['digital'], etat: 'cloturee' },
-      { periode: 't2', portefeuilles: ['digital'], etat: 'en_cours' },
-      { periode: 's1', portefeuilles: ['finance'], etat: 'cloturee' },
+      { periode: 't1', portefeuilles: ['digital'], etat: 'cloturee', cloture: null },
+      { periode: 't2', portefeuilles: ['digital'], etat: 'en_cours', cloture: null },
+      { periode: 's1', portefeuilles: ['finance'], etat: 'cloturee', cloture: null },
     ])
     expect(arreteParDefaut(e, 'digital')).toBe('2027-T1')
     expect(arreteParDefaut(e, 'finance')).toBe('2027-T2')
@@ -186,7 +186,7 @@ describe('arrêt du passé (RG-RAF-02)', () => {
     expect(arreteDeCampagne(e, 's2')).toBe('2027-T4')
   })
   it('campagne d’arrêt désignée : de cet exercice, de période, portant le portefeuille', () => {
-    const e = exercice([{ periode: 's1', portefeuilles: ['finance'], etat: 'en_cours' }])
+    const e = exercice([{ periode: 's1', portefeuilles: ['finance'], etat: 'en_cours', cloture: null }])
     expect(campagneDArretValide(e, 'EXE-2027-S1' as CampagneId, 'finance')).toBe('s1')
     expect(campagneDArretValide(e, 'EXE-2027-S1' as CampagneId, 'digital')).toBeNull()
     expect(campagneDArretValide(e, 'EXE-2027-A' as CampagneId, 'finance')).toBeNull()

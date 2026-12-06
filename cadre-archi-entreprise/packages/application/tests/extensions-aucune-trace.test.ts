@@ -85,7 +85,7 @@ const SELECTION = { selection: [{ portefeuille: 'digital', choix: 'souhaite' as 
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
 const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|Referentiel)$|telecharger|alertes|flash$|matrice|carte|decisionsEnAttente$)/
-const ECRITURE = /^(creer|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|declarer|noter|demander|marquer|annuler|confirmer|deposer|supprimer)/
+const ECRITURE = /^(creer|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|cloturer|reprendre|acter|appliquer|reindexer|abandonner|reactiver|declarer|noter|demander|marquer|annuler|confirmer|deposer|supprimer)/
 
 /**
  * Entrées plausibles des use cases de lecture. Un use case de lecture de la composition absent de cette table fait échouer le test.
@@ -163,6 +163,8 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireFicheArbitrage: (c) => c.lireFicheArbitrage({ id: INI, exercice: EXE }),
   listerSynthesesCampagnes: (c) => c.listerSynthesesCampagnes({ exercice: EXE }),
   lireSyntheseCampagne: (c) => c.lireSyntheseCampagne({ campagne: 'EXE-2027-A' }),
+  previsualiserCloture: (c) => c.previsualiserCloture({ campagne: 'EXE-2027-A' }),
+  previsualiserOuvertureCampagne: (c) => c.previsualiserOuvertureCampagne({ exercice: EXE, nature: 'periode', debut: 2 }),
   previsualiserResteAFaire: (c) => c.previsualiserResteAFaire({ id: 'INI-002' as IniId, exercice: EXE }),
   listerHistoriqueExercice: (c) => c.listerHistoriqueExercice({ exercice: EXE }),
   listerSnapshots: (c) => c.listerSnapshots({ exercice: EXE }),

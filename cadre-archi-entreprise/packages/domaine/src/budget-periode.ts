@@ -5,7 +5,7 @@ import { campagneDe, dureePeriode, debutPeriode, estProjetee, estRetenueSurExerc
 import type { MontantsInitiative } from './budget-montants.ts'
 import { CodeParametre } from './codes.ts'
 import { Trimestre } from './consolidation.ts'
-import type { Exercice } from './objets/exercice.ts'
+import type { Campagne, Exercice } from './objets/exercice.ts'
 import type { Initiative } from './objets/initiative.ts'
 
 // Calculs de période (UX-E04-F13, RG-PER-01 à 13, questions Q1 à Q6 tranchées le 6 décembre 2026 ; LLD `docs/lld/UX-E04-F13.md`). Fonctions pures et
@@ -43,7 +43,7 @@ export type LignePeriode = {
   readonly runExercice: number
 }
 
-/** Bilan figé d'une campagne de période clôturée (RG-PER-03) : écrit par la clôture (F15, lot L9), vide en L8 (V13-5). */
+/** Bilan figé d'une campagne de période clôturée (RG-PER-03) : lu du bilan écrit par la clôture (F15 V15-1, `bilansFiges`). */
 export type BilanFige = { readonly parPortefeuille: Readonly<Record<string, { readonly base: number | null; readonly retenu: number }>> }
 
 export type CadrePeriode = {
@@ -80,7 +80,7 @@ export const lignePeriode = (
 
 // --- Portefeuilles ---
 
-const enveloppeDe = (cadre: CadrePeriode, p: string | null): number | null => (p === null ? null : (cadre.exercice.portefeuilles.find((x) => x.portefeuille === p)?.enveloppe ?? null))
+export const enveloppeDe = (cadre: CadrePeriode, p: string | null): number | null => (p === null ? null : (cadre.exercice.portefeuilles.find((x) => x.portefeuille === p)?.enveloppe ?? null))
 const codes = (cadre: CadrePeriode): readonly string[] => cadre.exercice.portefeuilles.map((p) => p.portefeuille)
 /** `p` nul : les initiatives sans portefeuille ou d'un portefeuille absent des paramètres de l'exercice. */
 const duPortefeuille = (cadre: CadrePeriode, p: string | null) => (l: LignePeriode): boolean =>
@@ -96,24 +96,21 @@ export const consommationPortefeuille = (cadre: CadrePeriode, lignes: readonly L
 const campagnesDePeriode = (cadre: CadrePeriode, p: string) => cadre.exercice.campagnes.filter((c) => c.periode !== 'annuelle' && c.portefeuilles.includes(p))
 
 /** La campagne de période du portefeuille qui couvre ce rang (en cours ou clôturée : aucune n'est « prévue » dans le fichier). */
-const campagneDuRang = (cadre: CadrePeriode, p: string, rang: number) => campagnesDePeriode(cadre, p).find((c) => rangsPeriode(c.periode).includes(rang))
+export const campagneDuRang = (cadre: CadrePeriode, p: string, rang: number): Campagne | undefined => campagnesDePeriode(cadre, p).find((c) => rangsPeriode(c.periode).includes(rang))
 
 /** RG-PER-08 : trimestre traité pour le portefeuille (couvert par une de ses campagnes de période). */
 export const estTraite = (cadre: CadrePeriode, p: string | null, rang: number): boolean => p !== null && campagneDuRang(cadre, p, rang) !== undefined
 
+/** Le bilan figé d'un portefeuille d'une campagne clôturée (base et retenu affichés, repère de ses trimestres : V15-2). */
 const bilanDe = (cadre: CadrePeriode, periode: PeriodeCampagne, p: string) =>
   campagneDe(cadre.exercice, periode)?.etat === 'cloturee' ? (cadre.bilans[periode]?.parPortefeuille[p] ?? null) : null
 
 /**
- * RG-PER-05 (révisé après audit) : passé du portefeuille avant le début de `periode`, trimestre par trimestre : le bilan figé de la campagne clôturée qui couvre le
- * trimestre s'il existe (une fois par campagne), sinon la consommation constatée des retenues, que le trimestre ait été traité ou non (comme `passeAvant` de la maquette).
+ * RG-PER-05 (révisé par F15 Q3, F13 Q5) : passé du portefeuille avant le début de `periode` = consommation constatée des retenues sur les trimestres d'avant,
+ * qu'ils aient été traités ou non. Le bilan figé d'une campagne clôturée n'y entre pas : une retenue tardive compte au passé (V15-2).
  */
-export const passeAvant = (cadre: CadrePeriode, lignes: readonly LignePeriode[], p: string, periode: PeriodeCampagne): number => {
-  const avant = RANGS.filter((r) => r < debutPeriode(periode))
-  const figees = campagnesDePeriode(cadre, p).filter((c) => debutPeriode(c.periode) + dureePeriode(c.periode) <= debutPeriode(periode) && bilanDe(cadre, c.periode, p) !== null)
-  const couverts = new Set(figees.flatMap((c) => rangsPeriode(c.periode)))
-  return somme(figees.map((c) => bilanDe(cadre, c.periode, p)?.retenu ?? 0)) + consommationPortefeuille(cadre, lignes, p, avant.filter((r) => !couverts.has(r)))
-}
+export const passeAvant = (cadre: CadrePeriode, lignes: readonly LignePeriode[], p: string, periode: PeriodeCampagne): number =>
+  consommationPortefeuille(cadre, lignes, p, RANGS.filter((r) => r < debutPeriode(periode)))
 
 /** RG-PER-06, Q4 : `(enveloppe − passé) × durée ÷ (5 − début)` en trimestres de l'exercice ; nulle sans enveloppe. */
 export const basePortefeuille = (cadre: CadrePeriode, lignes: readonly LignePeriode[], p: string, periode: PeriodeCampagne): number | null => {
@@ -123,7 +120,7 @@ export const basePortefeuille = (cadre: CadrePeriode, lignes: readonly LignePeri
 }
 
 /** La base affichée : celle du bilan figé d'une campagne clôturée, sinon calculée. */
-const baseAffichee = (cadre: CadrePeriode, lignes: readonly LignePeriode[], p: string, periode: PeriodeCampagne): number | null => {
+export const baseAffichee = (cadre: CadrePeriode, lignes: readonly LignePeriode[], p: string, periode: PeriodeCampagne): number | null => {
   const b = bilanDe(cadre, periode, p)
   return b !== null ? b.base : basePortefeuille(cadre, lignes, p, periode)
 }
@@ -209,6 +206,10 @@ export const syntheseDeCampagne = (cadre: CadrePeriode, lignes: readonly LignePe
   }
 }
 
+/** F16 RG-VEX-05 : montant de l'exercice des projetées (non retenues) d'un portefeuille (`undefined` : tous ; `null` : sans portefeuille de l'exercice). */
+export const montantProjete = (cadre: CadrePeriode, lignes: readonly LignePeriode[], p?: string | null): number =>
+  montantDe(cadre, lignes, (l) => l.projetee && (p === undefined || duPortefeuille(cadre, p)(l)))
+
 /** Les synthèses de toutes les campagnes de l'exercice, dans l'ordre du fichier (annuelle, T1 à T4, S1, S2). */
 export const synthesesDeCampagnes = (cadre: CadrePeriode, lignes: readonly LignePeriode[]): SyntheseDeCampagne[] =>
   cadre.exercice.campagnes.flatMap((c) => syntheseDeCampagne(cadre, lignes, c.periode) ?? [])
@@ -269,6 +270,8 @@ export const AtterrissageExercice = z.strictObject({
   /** `engage + restant + reserveComptee` ; nul sans disponible (RG-PER-13). */
   total: z.number().nullable(),
   ecart: z.number().nullable(),
+  /** Écart rapporté au disponible (0,1 = +10 %) ; nul sans disponible (F16 : pastille de l'atterrissage). */
+  ecartPart: z.number().nullable(),
   /** RG-PER-11 : projection de l'annuelle = build + run nouveau de l'exercice des retenues et des projetées. */
   projection: z.number(),
   portefeuilles: z.array(AtterrissagePortefeuille),
@@ -304,6 +307,7 @@ export const atterrissageExercice = (cadre: CadrePeriode, lignes: readonly Ligne
   return {
     disponible: cadre.disponible, engage, restant, sansEnveloppe, reserve: cadre.reserve, reserveComptee, total,
     ecart: total === null || cadre.disponible === null ? null : total - cadre.disponible,
+    ecartPart: total === null || cadre.disponible === null || cadre.disponible === 0 ? null : (total - cadre.disponible) / cadre.disponible,
     projection: montantDe(cadre, lignes, (l) => l.retenue || l.projetee), portefeuilles,
   }
 }

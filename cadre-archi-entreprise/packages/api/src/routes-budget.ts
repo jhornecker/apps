@@ -9,13 +9,14 @@ import { limiteStricte } from './limite.ts'
 import { Decalage } from '@cadre/domaine'
 import {
   SortieApercuArbitrage, SortieArbitrage, SortieOuvertureSuivant, SortiePassageExercice, SortieProposerLissage, SortieRoadmapBudget, SortieRoadmapCampagne, SortieRoadmapCapacitaire, SortieArbitragesBudgetaires, SortieBandeauCampagne, SortieComparaisonSnapshot, SortieGrilleArbitrage, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative,
-  SortieApercuResteAFaire, SortieSynthesesCampagnes, SortieSyntheseCampagnePeriode, SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, CadenceEntree, SortieListeCampagnes, SortieOuvertureCampagne, SortieReprise, SortieRepriseEngagees,
+  SortieApercuResteAFaire, SortieCloture, SortieApercuCloture, SortieApercuOuvertureCampagne, SortieSynthesesCampagnes, SortieSyntheseCampagnePeriode, SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, SortieListeCampagnes, SortieOuvertureCampagne, SortieReprise, SortieRepriseEngagees,
 } from './sorties-budget.ts'
 
 // Extension Budget (UX-E04) : une route par use case, aucune règle ici. Extension inactive : chaque use case répond `extension_inactive`
 // (422 côté HTTP) et les clés budget des initiatives sont retirées des réponses par `repondre`.
 
 const sortieExercice = Objet
+const portefeuillesApercu = z.array(CodeParametre).max(100)
 const sortieInitiative = Objet
 const sortieDecision = Objet
 const optionnel = <T extends z.ZodType>(s: T) => s.optional()
@@ -59,7 +60,7 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
     coutIntegrationEtpJours: optionnel(z.number().int().min(0).max(365)), debutMois: optionnel(DebutExercice),
   }), sortieExercice, (c, e) => c.definirParametresExercice(e))
   commande(serveur, deps, 'definirParametresPortefeuilleExercice', strict({
-    id: ExerciceId, empreinte, portefeuille: CodeParametre, enveloppe: nul(MontantEuros), tj: nul(Tj), capaciteEtp: nul(Etp), cadence: nul(CadenceEntree),
+    id: ExerciceId, empreinte, portefeuille: CodeParametre, enveloppe: nul(MontantEuros), tj: nul(Tj), capaciteEtp: nul(Etp),
   }), sortieExercice, (c, e) => c.definirParametresPortefeuilleExercice(e))
   commande(serveur, deps, 'definirFonctionTransverse', strict({
     id: ExerciceId, empreinte, code: CodeParametre, libelle: nul(z.string().max(120)), pourcentage: optionnel(Pourcentage), capaciteEtp: nul(Etp), active: optionnel(z.boolean()),
@@ -120,6 +121,15 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   // Calculs de période (F13) : synthèses de toutes les campagnes de l'exercice et d'une campagne, avec l'atterrissage. Le bandeau F08 reste servi (V13-12).
   lecture(serveur, deps, '/budget/exercices/:id/syntheses-campagnes', z.object({ id: ExerciceId }), SortieSynthesesCampagnes, (c, e) => c.listerSynthesesCampagnes({ exercice: e.id }))
   lecture(serveur, deps, '/budget/campagnes/:id/synthese', z.object({ id: CampagneId }), SortieSyntheseCampagnePeriode, (c, e) => c.lireSyntheseCampagne({ campagne: e.id }))
+  // Clôture (F15) : deux commandes (période, annuelle = exercice) et l'aperçu de la page Clôturer ; aperçu du dialogue d'ouverture (F16).
+  const clore = { empreinte, seance: optionnel(InstanceId), titre: z.string().max(300), motif: optionnel(z.string().max(4000)) }
+  commande(serveur, deps, 'cloturerCampagne', strict({ campagne: CampagneId, ...clore }), SortieCloture, (c, e) => c.cloturerCampagne(e), { bodyLimit: 64 * 1024 })
+  commande(serveur, deps, 'cloturerExercice', strict({ exercice: ExerciceId, ...clore }), SortieCloture, (c, e) => c.cloturerExercice(e), { bodyLimit: 64 * 1024 })
+  lecture(serveur, deps, '/budget/campagnes/:id/cloture', z.object({ id: CampagneId }), SortieApercuCloture, (c, e) => c.previsualiserCloture({ campagne: e.id }))
+  lecture(serveur, deps, '/budget/exercices/:id/apercu-ouverture', z.object({
+    id: ExerciceId, nature: NatureCampagne, debut: optionnel(z.coerce.number().int().min(1).max(4)), duree: optionnel(z.coerce.number().int().min(1).max(4)),
+    portefeuilles: optionnel(z.string().max(2000).transform((v) => (v === '' ? [] : v.split(','))).pipe(portefeuillesApercu)),
+  }), SortieApercuOuvertureCampagne, (c, e) => c.previsualiserOuvertureCampagne({ exercice: e.id, nature: e.nature, debut: e.debut, dureeTrimestres: e.duree, portefeuilles: e.portefeuilles }))
   lecture(serveur, deps, '/budget/exercices/:id/bandeau', z.object({ id: ExerciceId }), SortieBandeauCampagne, (c, e) => c.lireBandeauCampagne({ exercice: e.id }))
   lecture(serveur, deps, '/budget/exercices/:id/grille', z.object({
     id: ExerciceId, affichage: optionnel(AffichageGrille), ordre: optionnel(OrdreGrille), tri: optionnel(triRequete), portefeuille: optionnel(CodeParametre),

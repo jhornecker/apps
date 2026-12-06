@@ -40,6 +40,7 @@
   "campagne_non_vide": "Des initiatives sont retenues dans cette campagne : retirez-les avant d'annuler son ouverture.",
   "campagne_incompatible": "Le portefeuille de cette initiative n'est pas dans cette campagne.",
   "retenue_dans_une_campagne": "Cette initiative est retenue dans une campagne : retirez-la de la campagne avant de ne plus la projeter.",
+  "campagnes_de_periode_ouvertes": "Des campagnes de période sont encore en cours : clôturez-les avant de clôturer l'annuelle.",
   "detail": {
     "copie_sans_source": "Choisissez le scénario à copier.",
     "copie_non_attendue": "Un scénario à copier ne se choisit que pour une copie.",

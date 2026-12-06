@@ -62,8 +62,6 @@ export const ouvrirExerciceSuivant =
       if (!calcule.ok) return calcule
       const { suivant, passage, cliches } = calcule.valeur
       if (passage.etat === 'suivant_existant') return err(validation('exercice', 'exercice_suivant_existant'))
-      // N clos par un autre chemin (pas de passage commencé) : il n'y a plus rien à ouvrir depuis lui.
-      if (courant.statut === 'clos' && suivant === null) return err({ code: 'etat_incompatible', id: courant.id, statut: courant.statut })
       // 2. Déjà ouvert, clichés compris : rien n'est écrit.
       if (passage.etat === 'deja_ouvert' && cliches.ouverture) {
         const cloture = await dernierCliche(deps, courant.id, 'cloture_exercice')
@@ -71,16 +69,20 @@ export const ouvrirExerciceSuivant =
         return ok({ suivant: passage.suivant, dejaOuvert: true, snapshotCloture: cloture?.id ?? null, snapshotOuverture: ouverture?.id ?? null, passage: sortiePassage(deps, passage) })
       }
       // 3. Tout se prépare et se valide ici : N+1 (recalculée d'après N actuel, même si une reprise l'avait déjà créée), N clos, cliché de clôture.
-      const aEcrire = courant.statut !== 'clos'
-      if (aEcrire && passage.run.bascule.length > MAX_RUN_BASCULE) return err(validation('reprise.runBascule', 'trop_de_run_basculant'))
+      // F15 V15-10 : N déjà clos par la clôture de l'annuelle (Q6), sans N+1 : N+1 est créée, N n'est pas réécrit.
+      const clore = courant.statut !== 'clos'
+      const creerSuivant = clore || suivant === null
+      if (creerSuivant && passage.run.bascule.length > MAX_RUN_BASCULE) return err(validation('reprise.runBascule', 'trop_de_run_basculant'))
       let nouveauSuivant: Objet | null = null
       let courantClos: Objet | null = null
-      if (aEcrire) {
+      if (creerSuivant) {
         const p = await preparer(
           deps, { ...exerciceSuivantACreer(courant, passage), titre: lu.data.titre, creeLe: suivant?.creeLe ?? deps.horloge.aujourdhui(), creePar: suivant?.creePar ?? auteur }, auteur,
         )
         if (!p.ok) return p
         nouveauSuivant = p.valeur
+      }
+      if (clore) {
         const c = await preparer(deps, { ...courant, statut: 'clos' }, auteur)
         if (!c.ok) return c
         courantClos = c.valeur
@@ -90,9 +92,10 @@ export const ouvrirExerciceSuivant =
         budget: { nature: 'cloture_exercice', officiel: true, restaure: null, budget: photographierBudget(courant, await calculerLignes(deps, courant)) },
       })
       if (!photo.ok) return photo
-      // Un cliché de clôture déjà écrit est réutilisé s'il porte la photo de N actuel (ou si N est déjà clos : la photo a été prise avant la clôture) ; sinon un nouveau est pris.
+      // Un cliché de clôture déjà écrit est réutilisé s'il porte la photo de N actuel, ou si N est déjà clos (photo prise à la clôture de l'exercice, F15 V15-10 :
+      // jamais de second cliché de clôture) ; sinon un nouveau est pris.
       const existant = await dernierCliche(deps, courant.id, 'cloture_exercice')
-      const reutiliser = existant !== null && (!aEcrire || JSON.stringify(existant.budget) === JSON.stringify(photo.valeur.budget))
+      const reutiliser = existant !== null && (!clore || JSON.stringify(existant.budget) === JSON.stringify(photo.valeur.budget))
       // 4. Écritures, avec compensation complète.
       let suivantTente = false
       let courantTente = false
@@ -117,14 +120,16 @@ export const ouvrirExerciceSuivant =
           }
         }
       }
-      if (nouveauSuivant !== null && courantClos !== null) {
-        const note = noteAction('ouvrirExerciceSuivant')
+      const note = noteAction('ouvrirExerciceSuivant')
+      if (nouveauSuivant !== null) {
         suivantTente = true
         const creation = await essayer(passage.suivant, () => ecrireObjet(deps, nouveauSuivant, auteur, note))
         if (!creation.ok) {
           await defaire()
           return creation
         }
+      }
+      if (courantClos !== null) {
         courantTente = true
         const cloture = await essayer(courant.id, () => ecrireObjet(deps, courantClos, auteur, note))
         if (!cloture.ok) {

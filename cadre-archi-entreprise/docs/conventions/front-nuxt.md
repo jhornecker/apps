@@ -98,9 +98,17 @@ Règles : un « + » n'apparaît que si l'utilisateur peut ajouter (le serveur l
 ## Snapshots sans restauration (RV33, lot L7)
 
 - L'onglet Snapshots ne propose plus que Comparer et Acter (`SnapshotsExercice`) ; `DialogueRestauration` est supprimé. Un ancien snapshot « avant restauration » reste listé avec sa pastille « auto », et l'historique regroupe toujours les anciennes écritures `restaurerSnapshot`.
-- Les campagnes de période n'ont pas encore d'écran (F16 à F20) : seuls les textes des nouveaux codes d'erreur, des actions et des champs d'historique sont posés.
+- En L7, les campagnes de période n'avaient pas encore d'écran (F16 en L9, ci-dessous ; F17 à F20 à venir) : seuls les textes des nouveaux codes d'erreur, des actions et des champs d'historique sont posés.
 
 ## Calculs de période et reste à faire (lot L8)
 
 - Aucun écran en L8. Les vues Budget et Capacitaire reçoivent des champs en plus (`reperes`, `arrondi`, `chargeArrondie`) et ne s'en servent pas encore : la vue Capacitaire continue d'afficher le besoin au centième (barres, infobulle) jusqu'à F18 ; seuls `depasse` (séries et pools) et la surcharge des alertes « pas de compensation » suivent désormais l'arrondi au demi-ETP. Le front n'arrondit rien lui-même.
 - Textes posés : action `reviserResteAFaire` et champ `resteAFaire` de l'historique, détails d'erreur `reste_a_faire_revu`, `montant_invalide`, `duree_invalide`, `campagne_hors_portefeuille`, `campagne_hors_exercice`.
+
+## Écran « Exercice et campagnes » (UX-E04-F16, lot L9)
+
+- Premier onglet de la page Budget, ouvert par défaut : `ExerciceCampagnes` (`components/budget/exercice/`) lit `GET /budget/exercices/:id/syntheses-campagnes` et se relit à chaque nouvelle empreinte de l'exercice ; sous-composants `CartoucheCampagnes`, `FriseCampagnes`, `TableauCampagnes`, `CarteAtterrissage` (+ `GrapheAtterrissage`), `TableauPortefeuillesExercice`, `DialogueOuvrirCampagne`, chacun sous 250 lignes.
+- Le serveur rend bases (figées pour une campagne clôturée ; par portefeuille, prévues comprises), retenus, écarts et leur part (`ecartPart`), atterrissage, périodes « prévues » (`aOuvrir`), lecture par portefeuille (avec sa `periode`), `dernierTraite`, l'ordre des lignes (`ordre`) et, dans les compléments de l'exercice, `chargesFixes` et `disponibleParMois` ; `utils/exercice-campagnes.ts` ne fait que suivre cet ordre, placer la frise (classes `debut-N` / `duree-N`, jamais de `style`) et la géométrie du graphe (retenu en trait plein jusqu'à la fin du trimestre traité le plus avancé, projection en pointillé au-delà).
+- Le dialogue d'ouverture ne calcule rien : `GET .../apercu-ouverture?nature=&debut=&duree=&portefeuilles=` rend les portefeuilles proposés (pré-cochés), la base et le conflit ; « Ouvrir la campagne » est désactivé tant qu'un conflit est annoncé. Composants du socle : `Tableau` (tri ; `triExterne` pour garder les lignes fixes en bas), `Dialogue`, `InterrupteurChoix`, `Infobulle` (gestes désactivés « Clôturer », « Voir la clôture » jusqu'à F19), `Carte`, `Pill`.
+- `useFormatBudget` gagne `ecartK` (« +150 », « −400 », « — ») et `partSignee` (formate en % signé une part rendue par le serveur ; le front ne divise rien).
+- Accessibilité : la frise a un équivalent textuel masqué (base par portefeuille), la grille visuelle est `aria-hidden` ; le SVG d'atterrissage est décrit (`aria-describedby`) par le détail du calcul, qui nomme le dernier trimestre traité.
