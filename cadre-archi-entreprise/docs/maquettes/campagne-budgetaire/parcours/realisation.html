@@ -34,10 +34,14 @@
  <div class="corps m petit">Causes d'écart : <b>capacité</b> (l'équipe a grossi), <b>périmètre</b> (l'initiative a grossi), <b>délai</b> (même périmètre, plus long), <b>taux</b> (TJ, mix interne / externe) ; un écart sans décision tracée ressort en revue. Bénéfice attendu et indicateur déclarés à la porte A, vérifiés à la porte B ou 6 mois après la livraison.</div>
 </section>
 
-<section class="carte">
- <header><h2>TCO des applications</h2><span class="m petit">le run induit des livraisons s'ajoute au TCO ; une décommission le retire · K€ par an</span></header>
- <div class="defile"><table><thead><tr><th>Application</th><th class="n">TCO début</th><th class="n">Run induit</th><th class="n">Décommission</th><th class="n">TCO fin</th></tr></thead><tbody id="tco"></tbody></table></div>
- <div class="corps calc" id="tco-proj"></div>
+<section class="carte famille">
+ <header><h2>TCO et qualité des applications engagées</h2><span class="m petit">le run induit des livraisons s'ajoute au TCO, une décommission le retire · K€ par an · santé technique et adéquation fonctionnelle notées sur 5 (fiche application)</span></header>
+ <div class="defile"><table><thead><tr><th>Application</th><th>Levier</th><th class="n">TCO début</th><th class="n">Run induit</th><th class="n">Décommission</th><th class="n">TCO fin</th><th class="n">Santé technique</th><th class="n">Adéquation</th></tr></thead><tbody id="tco"></tbody></table></div>
+ <div class="corps deuxcol" style="align-items:start">
+  <div><h3 class="k" style="margin:0 0 .4rem">Coût du parc</h3><div class="calc" id="tco-proj"></div></div>
+  <div><h3 class="k" style="margin:0 0 .4rem">Qualité du parc</h3><div class="calc" id="qualite"></div>
+   <p class="m petit" style="margin:.5rem 0 0">Moyenne des notes pondérée par le TCO. Contribution d'un levier : score de fin moins le score de fin sans ses applications (remises à leur état de début).</p></div>
+ </div>
 </section>
 
 <div class="avalider"><b>À valider</b><ul>
@@ -48,6 +52,7 @@
  <li><b>Famille d'investissement</b> (Métier, Technique : réduction de la dette, Technique : socle, Réglementaire) : l'initiative porte aujourd'hui <code>origine</code> (métier, architecture, technique, modernisation, réglementaire, paramétrable) et <code>categorie</code> (nouveau produit, évolution, remplacement, tactique). Aucun des deux ne sépare dette et socle : faire évoluer la liste des origines, ou ajouter un champ dédié renseigné à la porte A ?</li>
  <li><b>Plancher technique</b> : 20 % du build par portefeuille, paramétrable par portefeuille ? Alerte sous le plancher, et alerte quand le technique reste à zéro deux campagnes de suite.</li>
  <li><b>« Le socle débloque »</b> : initiatives métier qui dépendent (lien « dépend de ») d'une initiative socle du portefeuille, quel que soit leur portefeuille.</li>
+ <li><b>Qualité du parc</b> : santé technique et adéquation fonctionnelle de la fiche application (notes sur 5), pondérées par le TCO. Qui met à jour la note après une livraison : le porteur à la porte B, ou l'architecte en revue ? Le score global du SI couvre tout le parc, pas seulement les applications engagées.</li>
  <li><b>TCO</b> : saisi par application au départ, puis tenu par les runs induits et les décommissions (question 5 de la note de vision).</li>
  <li>Vue « Année » : réalisé des trimestres clos + projection des suivants ; elle se lit avec l'atterrissage de la page Budget.</li>
 </ul></div>
@@ -62,7 +67,8 @@ const D = {
     lecture: [['dig', '↑', '↑', 'La croissance paie, à confirmer.', 'ok'], ['fin', '↓', '→', 'Gain d\'efficience à capitaliser.', 'ok'], ['dat', '↑', '↓', 'Surconsommation sans effet, à examiner en priorité : capacité +1 ETP sans décision tracée.', 'ko']],
     fam: [['dig', [2, 820], [0, 0], [1, 250], [1, 110], [2, 500]], ['fin', [1, 380], [0, 0], [0, 0], [1, 220], [0, 0]], ['dat', [1, 300], [1, 150], [1, 250], [0, 0], [1, 300]]],
     famTxt: { dig: ['', 'Technique au niveau du plancher ; le socle débloque 2 initiatives métier.'], fin: ['ko', 'Aucun technique au T1, déjà aucun au S2 2026 : deux campagnes à zéro.'], dat: ['', '57 % de technique : le socle porte le data lake.'] },
-    tco: [['APP-002 Portail distributeurs', 410, 60, 0], ['APP-005 Facturation', 620, 30, 0], ['APP-009 Ancien extranet', 180, 0, -180], ['APP-011 Référentiel client', 0, 210, 0]],
+    tco: [['APP-002 Portail distributeurs', 'met', 410, 60, 0, 3, 3, 3, 4], ['APP-005 Facturation', 'det', 620, 30, 0, 2, 2, 4, 4], ['APP-009 Ancien extranet', 'dec', 180, 0, -180, 1, null, 2, null], ['APP-011 Référentiel client', 'soc', 0, 210, 0, null, 4, null, 4]],
+    parc: [2.7, 2.8],
     proj: [['TCO du parc à 3 ans, sans rien faire', '8 400'], ['TCO du parc à 3 ans, avec les initiatives retenues', '7 900'], ['Écart', '−500']],
   },
   AN: {
@@ -72,7 +78,8 @@ const D = {
     lecture: [['dig', '↑', '↑', 'La croissance paie, à confirmer.', 'ok'], ['fin', '↓', '→', 'Gain d\'efficience à capitaliser.', 'ok'], ['dat', '↑', '↓', 'Surconsommation sans effet : à traiter à la prochaine campagne Data.', 'ko']],
     fam: [['dig', [5, 3100], [1, 350], [2, 740], [1, 300], [3, 1900]], ['fin', [2, 1180], [0, 0], [0, 0], [1, 750], [0, 0]], ['dat', [2, 1210], [1, 400], [2, 1100], [0, 0], [2, 1210]]],
     famTxt: { dig: ['', 'Technique au-dessus du plancher ; le socle débloque 3 initiatives métier (1 900 K€).'], fin: ['ko', 'Aucun technique sur l\'année (S2 2026 et S1 2027 à zéro) : à traiter à la campagne S2.'], dat: ['', '55 % de technique ; le socle débloque 2 initiatives métier (1 210 K€) qui arrivent en 2028.'] },
-    tco: [['APP-002 Portail distributeurs', 410, 60, 0], ['APP-005 Facturation', 620, 30, 0], ['APP-009 Ancien extranet', 180, 0, -180], ['APP-011 Référentiel client', 0, 210, 0], ['APP-014 Data lake', 0, 170, 0]],
+    tco: [['APP-002 Portail distributeurs', 'met', 410, 60, 0, 3, 3, 3, 4], ['APP-005 Facturation', 'det', 620, 30, 0, 2, 3, 4, 4], ['APP-009 Ancien extranet', 'dec', 180, 0, -180, 1, null, 2, null], ['APP-011 Référentiel client', 'soc', 0, 210, 0, null, 4, null, 4], ['APP-014 Data lake', 'soc', 0, 170, 0, null, 4, null, 3]],
+    parc: [2.7, 2.9],
     proj: [['TCO du parc à 3 ans, sans rien faire', '8 400'], ['TCO du parc à 3 ans, avec les initiatives retenues', '8 050'], ['Écart', '−350']],
   },
 }
@@ -106,8 +113,23 @@ function rendre(p) {
   const prT = x.cout.reduce((s, c) => s + c[1], 0), reT = x.cout.reduce((s, c) => s + c[2], 0)
   document.getElementById('familles').innerHTML = lignes
     + `<tr class="tot"><td>Exercice</td><td>${barre(somme.slice(0, 4))}</td><td>${cellCout(prT, reT, '', '')}</td><td>${cellValeur(sv)}</td><td>${cellTech(somme.slice(0, 4), debTxt(somme[4]))}</td></tr>`
-  document.getElementById('tco').innerHTML = x.tco.map(([app, d, r, dc]) => `<tr><td>${app}</td><td class="n">${fmt(d)}</td><td class="n">${r ? '+' + fmt(r) : '—'}</td><td class="n">${dc ? signe(dc) : '—'}</td><td class="n">${fmt(d + r + dc)}</td></tr>`).join('')
+  const LEVIER = { met: ['Métier', 'f-met'], det: ['Dette', 'f-det'], soc: ['Socle', 'f-soc'], reg: ['Réglementaire', 'f-reg'], dec: ['Décommission', 'f-reg'] }
+  const note = (n) => n === null ? '—' : String(n).replace('.', ',')
+  const fleche = (a, b) => a === null || b === null ? '' : b > a ? ' <b style="color:var(--ok)">↑</b>' : b < a ? ' <b style="color:var(--ko)">↓</b>' : ''
+  const fl = (a, b) => `${note(a)} → ${note(b)}${fleche(a, b)}`
+  document.getElementById('tco').innerHTML = x.tco.map(([app, lv, d, r, dc, sD, sF, aD, aF]) => `<tr><td>${app}</td><td><i class="puce ${LEVIER[lv][1]}"></i>${LEVIER[lv][0]}</td><td class="n">${fmt(d)}</td><td class="n">${r ? '+' + fmt(r) : '—'}</td><td class="n">${dc ? signe(dc) : '—'}</td><td class="n">${fmt(d + r + dc)}</td><td class="n">${fl(sD, sF)}</td><td class="n">${fl(aD, aF)}</td></tr>`).join('')
   document.getElementById('tco-proj').innerHTML = x.proj.map(([l, v], n) => `<span${n === 2 ? ' class="eg"' : ''}>${l}</span><span${n === 2 ? ' class="eg" style="color:var(--ok)"' : ''}>${v}</span>`).join('')
+  /* qualité pondérée par le TCO : début (TCO début, note début), fin (TCO fin, note fin) ; une app absente a une note nulle */
+  const moy = (lignes, k) => { let s = 0, p = 0; for (const [w, n] of lignes) if (w > 0 && n !== null) { s += w * n; p += w } return p ? s / p : null }
+  const debut = (k) => moy(x.tco.map((t) => [t[2], t[k]]))
+  const fin = (k, sauf) => moy(x.tco.map((t) => t[1] === sauf ? [t[2], t[k - 1]] : [t[2] + t[3] + t[4], t[k]]))
+  const r1 = (v) => Math.round(v * 10) / 10, dl = (v) => r1(v) === 0 ? '0' : `${v > 0 ? '+' : '−'}${note(Math.abs(r1(v)))}`
+  const sD = debut(5), sF = fin(6), aD = debut(7), aF = fin(8)
+  const leviers = [...new Set(x.tco.map((t) => t[1]))]
+  document.getElementById('qualite').innerHTML = `<span>Santé technique des applications engagées</span><span>${fl(r1(sD), r1(sF))}</span>
+   <span>Adéquation fonctionnelle des applications engagées</span><span>${fl(r1(aD), r1(aF))}</span>
+   ${leviers.map((lv) => `<span class="m petit">dont ${LEVIER[lv][0].toLowerCase()} (santé technique)</span><span class="petit" style="color:${r1(sF - fin(6, lv)) === 0 ? 'var(--texte2)' : couleur(-(sF - fin(6, lv)))}">${dl(sF - fin(6, lv))}</span>`).join('')}
+   <span class="eg">Score global du SI (santé technique, parc entier)</span><span class="eg" style="color:var(--ok)">${fl(x.parc[0], x.parc[1])}</span>`
 }
 document.querySelectorAll('#periode button').forEach((b) => b.onclick = () => rendre(b.dataset.p))
 rendre('T1')
