@@ -7,7 +7,7 @@ Arbitrer le budget d'un exercice : poser le cadre (enveloppes, charges fixes, ca
 **Spec qui fait foi** : [`spec-campagne-budgetaire.md`](spec-campagne-budgetaire.md) (décisions du 4 décembre 2026), complétée par les décisions du porteur ci-dessous  
 **Référence ergonomique** : prototype `docs/maquettes/campagne-budgetaire/cadre-proto/` (ouvrir `index.html`) : **maquette validée par le porteur le 4 décembre 2026** pour les écrans restants (F05 à F10). Son comportement fait référence ; son style n'est pas copié (composants du socle) ; captures dans `img/`  
 **Ordre d'autorité** : décisions ci-dessous > spec > prototype > PNG  
-**État** : en cours. F01 à F04 livrées (lots L1 et L2) ; F05 et F08 développées (lot L3, branche `lot/UX-E04-L3`, en attente d'audit), avec le bouton « Ouvrir un exercice » ; F06 et F07 développées (lot L4, branche `lot/UX-E04-L4`, en attente d'audit) ; F09 et F10 développées (lot L5, branche `lot/UX-E04-L5`, en attente d'audit ; LLD `docs/lld/UX-E04-F09.md`, `F10.md`)  
+**État** : réalisée, en attente de validation par le porteur. F01 à F04 livrées (lots L1 et L2) ; F05 à F10 développées, auditées, corrigées et fusionnées (lots L3 à L5, avec le bouton « Ouvrir un exercice » ; LLD `docs/lld/UX-E04-F05.md` à `F10.md`). Les points « À valider par le porteur » des LLD sont appliqués avec leur proposition par défaut, en attente d’arbitrage  
 **Méthode** : pas d'ADR (décision du porteur) ; le prototype HTML tient lieu de maquette validée (4 décembre 2026) ; chaque choix structurant et chaque écart au prototype est écrit dans le LLD de la feature (« Décisions prises », « À valider par le porteur ») ; les ajouts de modèle sont décrits dans la feature concernée.
 
 ## Décisions du porteur (4 décembre 2026, après la spec)
@@ -57,12 +57,12 @@ Snapshot (= cliché) : enveloppes, montants, priorités d'un instant ; nommé ; 
 | UX-E04-F02 | Modèle de montants : sous-enveloppes, coût total, run, phasage, part de l'exercice, report | § 3, § 9 | fait (lot L1) |
 | UX-E04-F03 | Mode édition et historique par objet | § 6 | fait (lot L2) |
 | UX-E04-F04 | Snapshots : prendre, comparer, restaurer, acter en décision | § 6 | fait (lot L2), purge des snapshots non implémentée |
-| UX-E04-F05 | Grille d'arbitrage : colonnes, deux affichages, ordre, cumul et flottaison, sélection multiple, alertes | § 4 | développée, lot L3, en attente d'audit |
-| UX-E04-F06 | Étaler et réduire | § 4.3, § 4.4 | développée, lot L4, en attente d'audit |
-| UX-E04-F07 | Fiche initiative commune : Arbitrer, Détail, Réduire | § 5 | développée, lot L4, en attente d'audit |
-| UX-E04-F08 | Cadre commun des vues : barre de vue, bandeau en accordéon, infobulles | § 3 bis | développée, lot L3, en attente d'audit |
-| UX-E04-F09 | Roadmap pendant la campagne : simplifiée, budget, capacitaire en ETP, lissage | § 7, § 8 | développée, lot L5, en attente d'audit |
-| UX-E04-F10 | Passage d'exercice : engagé reconduit, run induit vers run existant | § 9 | développée, lot L5, en attente d'audit |
+| UX-E04-F05 | Grille d'arbitrage : colonnes, deux affichages, ordre, cumul et flottaison, sélection multiple, alertes | § 4 | réalisée, lot L3, auditée, en attente de validation |
+| UX-E04-F06 | Étaler et réduire | § 4.3, § 4.4 | réalisée, lot L4, auditée, en attente de validation |
+| UX-E04-F07 | Fiche initiative commune : Arbitrer, Détail, Réduire | § 5 | réalisée, lot L4, auditée, en attente de validation |
+| UX-E04-F08 | Cadre commun des vues : barre de vue, bandeau en accordéon, infobulles | § 3 bis | réalisée, lot L3, auditée, en attente de validation |
+| UX-E04-F09 | Roadmap pendant la campagne : simplifiée, budget, capacitaire en ETP, lissage | § 7, § 8 | réalisée, lot L5, auditée, en attente de validation |
+| UX-E04-F10 | Passage d'exercice : engagé reconduit, run induit vers run existant | § 9 | réalisée, lot L5, auditée, en attente de validation |
 
 ### Lotissement
 
