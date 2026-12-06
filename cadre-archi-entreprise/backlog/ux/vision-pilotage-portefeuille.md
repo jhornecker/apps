@@ -76,6 +76,17 @@ Enrichir les critères de l'application, dans le sens de l'automatisation des li
 - **Les critères d'évaluation d'architecture sont les règles** du référentiel (objet `regle` existant : famille, niveau, force, critère, applicabilité). Évaluer une application ou une initiative, c'est dire pour chaque règle applicable : conforme, non conforme (une NC `viole` la règle) ou sans objet. L'alignement à la cible se calcule des NC ouvertes, il ne se saisit pas. Le référentiel de règles du porteur (chaîne agentique, API, événements…) est à importer.
 - **Analyse d'un diagramme d'architecture par l'assistant** : depuis un pptx, le code extrait les formes et connecteurs (composants, flux, libellés) en un graphe, et les images de diagrammes passent par un modèle capable de lire une image ; l'assistant confronte ce graphe aux règles applicables et **propose** une évaluation et des NC en brouillon, chacune avec sa preuve (diapositive, élément, règle). Il peut aussi proposer des critères de la fiche (exposition, données, technologies). Rien n'est créé sans validation de l'architecte (convention `ia.md`).
 
+### 3.2 Évaluation d'architecture assistée (C1, C2, évaluation, NC)
+
+- **Référentiel de règles unique** : les règles de Cadre et celles de la stratégie API & Event (86 règles SOC, API, EVT, EVC, ENV, AVR, TOP, FIA, ACK, SEC, BO, GOV, reçues le 6 décembre 2026 depuis la chaîne agentique du Basket Service) sont complétées et réunies. Ce sont des **propositions** : les règles « PROPOSÉ » entrent en brouillon et se valident en revue. Il faut des familles paramétrables (liste fermée aujourd'hui) et deux modes de vérification de plus, `diagramme` et `contrat` ; l'applicabilité peut dépendre du mode d'échange (événement présent : familles EVT à ACK).
+- **Sources** : fiche application, diagrammes pptx, transcriptions de revue (L2-E05), puis contrats OpenAPI / Avro et rapports de revue de la chaîne agentique (verdicts GO / NO-GO par règle).
+- **Chaîne** : l'assistant extrait un **graphe** (acteurs, systèmes externes, conteneurs, échanges qualifiés par leur mode SOC-02), chaque élément avec sa preuve, contradictions entre sources signalées ; l'architecte valide le graphe ; le **code** en tire, de façon déterministe :
+  - **C1 (contexte) et C2 (conteneurs) au format C4**, exportés en **pptx modifiable** (formes et connecteurs natifs, service de rendu existant), et un pptx modifié et redéposé est relu par la même extraction (aller-retour) ;
+  - l'**évaluation** : pour chaque règle applicable, conforme (preuve), **NC proposée** (preuve) ou **indéterminé** (information manquante : l'assistant formule la question à poser à la revue suivante, dont la transcription complète le graphe) ;
+  - les critères de la fiche application proposés.
+- Le graphe est le **support daté d'une évaluation** (cliché rattaché à l'application ou à l'initiative), pas un ensemble d'objets « flux » du référentiel (exclus par la spec du MVP).
+- Rien n'est créé sans validation de l'architecte (convention `ia.md`).
+
 ## 4. Valeur
 
 Trois niveaux complémentaires :
@@ -90,6 +101,7 @@ Trois niveaux complémentaires :
 |---|---|
 | **UX-E06 Revue trimestrielle et capacité budgétaire** | capacité par portefeuille et par trimestre (€ et ETP), horizon glissant, réalisé, reste à faire, 1 à 2 trimestres figés, report des marges, changements de capacité tracés, tableau coût (écart par cause) |
 | **UX-E07 TCO, dette et qualité du parc** | critères enrichis de l'application (et de l'API) d'après les grilles du porteur, import du référentiel de règles, évaluation de conformité par règle, analyse d'un diagramme pptx par l'assistant (évaluation et NC proposées), TCO, dette, import Jira, indicateurs de livraison, carte TIME en bulles, note proposée par l'assistant |
+| **UX-E09 Évaluation d'architecture assistée** | référentiel de règles unique et paramétrable, import des règles API & Event, extraction d'un graphe depuis pptx et transcriptions, C1 / C2 en pptx modifiable, évaluation par règle (conforme, NC proposée, indéterminé), import des revues de la chaîne agentique |
 | **UX-E08 Valeur** | axes de valeur, catégories et mix cible, bénéfice engagé à la porte A et vérifié après livraison, tableau valeur et lecture croisée coût × valeur |
 
 ## 6. Questions ouvertes
@@ -104,3 +116,4 @@ Trois niveaux complémentaires :
 8. Revue trimestrielle : même comité que la campagne annuelle, ou comité allégé ?
 9. Référentiel de règles du porteur (chaîne agentique, API, événements…) : où est-il, sous quelle forme (fichiers, wiki, dépôt) ? Combien de règles ?
 10. Diagrammes pptx : dessinés avec les formes PowerPoint, ou images collées (Visio, draw.io, captures) ? Notation libre ou ArchiMate / C4 ?
+11. Évaluation d'architecture : à l'instruction de l'initiative (porte A), sur l'application (revue périodique), ou les deux ? Démarrer avec les règles SOC et API, ou les 86 d'emblée ?
