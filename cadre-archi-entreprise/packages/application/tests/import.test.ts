@@ -1,7 +1,7 @@
 import { Objet } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
-  corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, LecteurClasseurMemoire, listerLotsImport, obtenirGabarit,
+  corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, lireNotationApplication, LecteurClasseurMemoire, listerLotsImport, obtenirGabarit,
   rejeterObjetImporte, validerObjetImporte, validerObjetsImportes, type Cellule,
 } from '../src/index.ts'
 import { objets, monde } from './outils.ts'
@@ -283,6 +283,39 @@ describe('RejeterObjetImporte et FusionnerObjetImporte', () => {
     const lot = await deposer(m, feuille('regles', REGLES, regle('REG-SAAS-02', 'Réversibilité SaaS', { famille: 'saas', niveau: 'standard_technique', force: 'obligatoire', verification: 'entretien', critere: 'Clause de réversibilité', applicabilite: null })))
     await fusionnerObjetImporte(m.deps)({ lot: lot.id, cle: 'regles:3', avec: 'REG-SAAS-02' })
     expect(await m.depot.lire('REG-SAAS-02' as never)).toMatchObject({ valeur: { version: 1 } })
+  })
+
+  it('UX-E10 : une note changée par la fusion reçoit une retenue importée (mode déduit de la proposée), revue du jour', async () => {
+    const m = monde()
+    const trace = { provenance: 'saisi', par: 'a.durand', le: '2026-11-20' }
+    const criteres = { completude: { valeur: 'complete', ...trace }, satisfaction: { valeur: 'bonne', ...trace }, contournements: { valeur: 'aucun', ...trace } }
+    await m.poser(objets.application({ santeTechnique: 3, adequationFonctionnelle: 2, criteres }), objets.application({ id: 'APP-002', titre: 'Deux', santeTechnique: 3 }))
+    const lue = await lireNotationApplication(m.deps)({ id: 'APP-001' })
+    const proposee = lue.ok ? lue.valeur.adequation.proposition.note : null
+    expect(proposee).not.toBeNull()
+    const ligne = (id: string, titre: string, note: number): Ligne => [id, titre, 'progiciel', 'on_premise', 'haute', null, note]
+    const fusionner = async (id: string, titre: string, note: number) => {
+      const lot = await deposer(m, feuille('applications', APPLICATIONS, ligne(id, titre, note)))
+      expect(await fusionnerObjetImporte(m.deps)({ lot: lot.id, cle: 'applications:3', avec: id })).toMatchObject({ ok: true })
+      const app = await m.depot.lire(id as never)
+      return app.ok && app.valeur.type === 'application' ? app.valeur : null
+    }
+    const retenue = (mode: string, p: number | null) => ({ mode, proposee: p, motif: null, provenance: 'importe', par: 'a.durand', le: '2026-11-29' })
+    expect(await fusionner('APP-001', 'Gestion des contrats', proposee ?? 0)).toMatchObject({ adequationFonctionnelle: proposee, retenueAdequation: retenue('proposee', proposee), retenueSante: null, revueNotationLe: '2026-11-29' })
+    const autre = proposee === 1 ? 2 : 1
+    expect(await fusionner('APP-001', 'Gestion des contrats', autre)).toMatchObject({ adequationFonctionnelle: autre, retenueAdequation: retenue('forcee', proposee) })
+    // Sans critère, pas de proposée : manuelle.
+    expect(await fusionner('APP-002', 'Deux', 4)).toMatchObject({ adequationFonctionnelle: 4, retenueAdequation: retenue('manuelle', null), revueNotationLe: '2026-11-29' })
+  })
+
+  it('UX-E10 : fusionner sans rien changer une application notée d\'avant l\'epic n\'écrit pas de version', async () => {
+    const m = monde()
+    await m.poser(objets.application({ adequationFonctionnelle: 2 }))
+    const avant = (await m.depot.versions('APP-001' as never)).length
+    const lot = await deposer(m, feuille('applications', APPLICATIONS, ['APP-001', 'Gestion des contrats', 'progiciel', 'on_premise', 'haute', null, 2]))
+    expect(await fusionnerObjetImporte(m.deps)({ lot: lot.id, cle: 'applications:3', avec: 'APP-001' })).toMatchObject({ ok: true })
+    expect((await m.depot.versions('APP-001' as never)).length).toBe(avant)
+    expect(await m.depot.lire('APP-001' as never)).toMatchObject({ valeur: { revueNotationLe: null } })
   })
 
   it('refuse une fusion entre types, avec un objet inconnu, ou une transition de statut interdite', async () => {

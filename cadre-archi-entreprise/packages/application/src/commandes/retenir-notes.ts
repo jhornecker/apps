@@ -16,7 +16,7 @@ const MOTIF_MAX = 500
 
 /**
  * Retient la note d'un ou deux axes (UX-E10-F02, RG-NRE-01 à 05, 11) : proposée (recopiée au moment du geste), forcée ou manuelle ;
- * motif facultatif (EPIC Q6). Pose la date de revue de la notation (F03, RG-REV-01, 07). Rien n'est écrit si un axe est refusé.
+ * motif facultatif (EPIC Q6). Pose la date de revue de la notation (F03, RG-REV-01, 07) seulement si au moins un axe est retenu (effacer seul ne vaut pas revue). Rien n'est écrit si un axe est refusé.
  */
 export const retenirNotes =
   (deps: DepsEcriture) =>
@@ -34,6 +34,7 @@ export const retenirNotes =
       const entrees = entreesProposition(app)
       const champs: Record<string, unknown> = {}
       const motifs: string[] = []
+      let retenue = false
       for (const axe of ['sante', 'adequation'] as const satisfies readonly AxeNotation[]) {
         const saisie = entree[axe]
         if (saisie === undefined) continue
@@ -50,10 +51,11 @@ export const retenirNotes =
         if (!note.ok) return note
         champs[cleNote] = note.valeur
         champs[cleRetenue] = { mode: saisie.mode, proposee, motif, provenance: 'saisi', par, le } satisfies NoteRetenue
+        retenue = true
         if (motif !== null) motifs.push(motif)
       }
       const motifEcriture = motifs.length === 0 ? null : motifs.join(' · ').slice(0, MOTIF_MAX)
-      const ecrit = await enregistrer(deps, { ...app, ...champs, revueNotationLe: le }, par, noteAction('retenirNotes', { motif: motifEcriture }))
+      const ecrit = await enregistrer(deps, { ...app, ...champs, ...(retenue ? { revueNotationLe: le } : {}) }, par, noteAction('retenirNotes', { motif: motifEcriture }))
       return ecrit.ok ? ok(ecrit.valeur as Application) : ecrit
     })
   }

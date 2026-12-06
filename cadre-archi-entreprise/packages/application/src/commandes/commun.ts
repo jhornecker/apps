@@ -7,6 +7,7 @@ import {
   typeDepuisId,
   verifierCoherence,
   daterLivraisons,
+  figerRevueImplicite,
   PREFIXE_PAR_TYPE,
   type Decision,
   type Instance,
@@ -54,10 +55,13 @@ export const adrsCourants = async (depot: DepotObjets): Promise<readonly Decisio
  * UX-E10-F03 (LLD N3-3) : une initiative existante qui passe livrée (ou dont un lot passe `livre`) reçoit sa date de livraison, posée
  * ici, sur le chemin commun de toute écriture : aucune commande ne peut l'oublier. Jamais à la création.
  */
+/** Dates posées au passage (UX-E10-L1) : livraison d'une initiative ou d'un lot ; date de revue implicite figée d'une application. */
 const avecDatesDeLivraison = async (deps: DepsEcriture, objet: Objet): Promise<Objet> => {
-  if (objet.type !== 'initiative') return objet
+  if (objet.type !== 'initiative' && objet.type !== 'application') return objet
   const avant = await deps.depot.lire(objet.id)
-  if (!avant.ok || avant.valeur.type !== 'initiative') return objet
+  if (!avant.ok) return objet
+  if (objet.type === 'application') return avant.valeur.type === 'application' ? figerRevueImplicite(avant.valeur, objet) : objet
+  if (avant.valeur.type !== 'initiative') return objet
   return daterLivraisons(avant.valeur, objet, deps.horloge.aujourdhui())
 }
 

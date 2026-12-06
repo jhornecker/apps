@@ -220,6 +220,28 @@ describe('UX-E10-F03 : à revoir et marquerNotationRevue', () => {
     expect(non).toMatchObject({ ok: true, valeur: { revue: { statut: 'a_noter', aRevoir: false } } })
   })
 
+  it('date de revue implicite figée à la première écriture : ancienne modifieLe, si l\'application est notée et sans revue', async () => {
+    const m = monde()
+    await m.poser(objets.application({ santeTechnique: 2 }), objets.application({ id: 'APP-010' }))
+    aujourdhui(m)
+    await renseignerCriteres(m.deps)({ id: APP, criteres: { dette: 'forte' } })
+    await renseignerCriteres(m.deps)({ id: 'APP-010', criteres: { dette: 'forte' } })
+    expect(await lireApp(m)).toMatchObject({ modifieLe: '2026-12-06', revueNotationLe: '2026-11-28' })
+    expect(await lireApp(m, 'APP-010')).toMatchObject({ revueNotationLe: null })
+    // Une écriture suivante ne la déplace plus.
+    m.horloge.avancer(86_400)
+    await renseignerCriteres(m.deps)({ id: APP, criteres: { dette: 'faible' } })
+    expect(await lireApp(m)).toMatchObject({ modifieLe: '2026-12-07', revueNotationLe: '2026-11-28' })
+    expect(await lireNotationApplication(m.deps)({ id: APP })).toMatchObject({ ok: true, valeur: { revue: { revueLe: '2026-11-28', revueImplicite: false, prochaineRevue: '2027-11-28' } } })
+  })
+
+  it('retenirNotes qui ne fait qu\'effacer un axe ne vaut pas revue', async () => {
+    const m = monde()
+    await m.poser(objets.application({ santeTechnique: 3, adequationFonctionnelle: 3, revueNotationLe: '2026-01-10' }))
+    expect((await retenirNotes(m.deps)({ id: APP, sante: null })).ok).toBe(true)
+    expect(await lireApp(m)).toMatchObject({ santeTechnique: null, revueNotationLe: '2026-01-10' })
+  })
+
   it('marquerNotationRevue : refuse une application non notée et hors rôle', async () => {
     const m = monde()
     await m.poser(objets.application())
@@ -241,6 +263,13 @@ describe('UX-E10 : seuils de la notation', () => {
     expect(await modifierSeuilsNotation(deps)({ seuils: { delaiRevueMois: 'douze' } })).toMatchObject({ ok: false, erreur: { detail: 'valeur_invalide' } })
     expect(await modifierSeuilsNotation(m.deps)({ seuils: {} })).toMatchObject({ ok: false, erreur: { detail: 'seuils_non_modifiables' } })
     expect(await modifierSeuilsNotation({ ...deps, identite: IdentiteMemoire.avecRoles('d', 'decideur') })({ seuils: {} })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+  })
+
+  it('fichier de paramétrage invalide : modification refusée en Result (yaml_invalide)', async () => {
+    const m = monde()
+    const seuilsNotation = new ParametrageNotationMemoire()
+    seuilsNotation.rendreInvalide()
+    expect(await modifierSeuilsNotation({ ...m.deps, seuilsNotation })({ seuils: { delaiRevueMois: 6 } })).toEqual({ ok: false, erreur: { code: 'validation', chemin: '', detail: 'yaml_invalide' } })
   })
 
   it('le délai de revue du paramétrage s\'applique à la lecture', async () => {

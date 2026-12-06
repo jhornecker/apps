@@ -32,12 +32,13 @@ export const SeuilsNotation = z
       .strictObject({
         adequationMax: NoteSurCinq.default(3),
         utilisateursHaute: z.number().int().min(1).max(100_000_000).default(1000),
-        utilisateursMoyenne: z.number().int().min(0).max(100_000_000).default(300),
+        utilisateursMoyenne: z.number().int().min(1).max(100_000_000).default(300),
       })
       .prefault({})
-      .refine((p) => p.utilisateursMoyenne <= p.utilisateursHaute, { message: 'seuils_incoherents', path: ['utilisateursMoyenne'] }),
-    delaiRevueMois: z.number().int().min(1).max(120).default(12),
-    horizonFinSupportMois: z.number().int().min(0).max(60).default(6),
+      // Maquette 08 : la moyenne est strictement sous la haute.
+      .refine((p) => p.utilisateursMoyenne < p.utilisateursHaute, { message: 'seuils_incoherents', path: ['utilisateursMoyenne'] }),
+    delaiRevueMois: z.number().int().min(1).max(60).default(12),
+    horizonFinSupportMois: z.number().int().min(0).max(36).default(6),
   })
 export type SeuilsNotation = z.infer<typeof SeuilsNotation>
 export const SEUILS_NOTATION_PAR_DEFAUT: SeuilsNotation = SeuilsNotation.parse({})
@@ -177,6 +178,19 @@ export const noteProposee = (axe: AxeNotation, entrees: EntreesProposition): Pro
 
 // --- F02 : note retenue, TIME, priorité ---
 
+/**
+ * Note posée par un import sur une application existante (EPIC Q6, audit L1) : valeur prise telle quelle, marquée `importe`, sans motif ;
+ * le mode se déduit de la proposée du moment : égale → `proposee`, différente → `forcee`, absente → `manuelle`.
+ */
+export const retenueImportee = (note: number, proposee: number | null, par: NoteRetenue['par'], le: NoteRetenue['le']): NoteRetenue => ({
+  mode: proposee === null ? 'manuelle' : proposee === note ? 'proposee' : 'forcee',
+  proposee,
+  motif: null,
+  provenance: 'importe',
+  par,
+  le,
+})
+
 export type SaisieRetenue = { readonly mode: ModeNote; readonly note?: number | undefined }
 
 /** Contrôle d'une note retenue contre la proposée du moment (RG-NRE-01, 11 ; LLD N2-3). Rend la note à écrire. */
@@ -216,9 +230,9 @@ export const marquesNotation = (sante: AxeMarque, adequation: AxeMarque) => ({
 export const prioriteRefonte = (adequation: number | null, utilisateurs: number | null, seuils: SeuilsNotation): PrioriteRefonte | null => {
   const s = seuils.prioriteRefonte
   if (adequation === null || adequation > s.adequationMax) return null
-  const u = utilisateurs ?? 0
-  if (u >= s.utilisateursHaute) return 'haute'
-  return u >= s.utilisateursMoyenne ? 'moyenne' : 'basse'
+  if (utilisateurs === null) return 'basse'
+  if (utilisateurs >= s.utilisateursHaute) return 'haute'
+  return utilisateurs >= s.utilisateursMoyenne ? 'moyenne' : 'basse'
 }
 
 const RANG_PRIORITE: Record<PrioriteRefonte, number> = { haute: 3, moyenne: 2, basse: 1 }
@@ -240,7 +254,7 @@ export type SignalRevue = z.infer<typeof SignalRevue>
 export const EtatRevue = z.strictObject({
   statut: StatutRevue,
   aRevoir: z.boolean(),
-  /** Date de revue qui fait foi : `revueNotationLe`, ou la dernière modification de la fiche (application notée avant l'epic, EPIC Q4). */
+  /** Date de revue qui fait foi : `revueNotationLe`, ou la dernière modification de la fiche (application notée avant l'epic, EPIC Q4), figée à la première écriture (`figerRevueImplicite`). */
   revueLe: DateIso.nullable(),
   revueImplicite: z.boolean(),
   prochaineRevue: DateIso.nullable(),
@@ -295,6 +309,16 @@ export const etatRevue = (e: EntreesRevue): EtatRevue => {
 }
 
 // --- F03 : faits datés de la livraison (initiative, lot) ---
+
+/**
+ * Fige la date de revue implicite (audit L1) : une application notée avant l'epic, sans `revueNotationLe`, a pour date implicite sa
+ * dernière modification **d'avant l'epic**. À la première écriture qui ne pose pas elle-même `revueNotationLe`, on la fige à l'ancienne
+ * `modifieLe` (lue avant l'écriture) pour qu'elle ne glisse pas à chaque écriture. Seulement si l'application reste notée.
+ */
+export const figerRevueImplicite = <T extends AppNotee>(avant: AppNotee | null, apres: T): T =>
+  avant !== null && avant.revueNotationLe === null && apres.revueNotationLe === null && estNotee(avant) && estNotee(apres)
+    ? { ...apres, revueNotationLe: avant.modifieLe }
+    : apres
 
 type LotLivrable = { readonly id: string; readonly statut: string; readonly livreLe: string | null; readonly liens: readonly { readonly type: string; readonly cible: string }[] }
 type InitiativeLivrable = {

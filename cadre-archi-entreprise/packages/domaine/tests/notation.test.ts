@@ -3,6 +3,7 @@ import {
   ajouterMois, Application, comparerParc, CriteresNotation, daterLivraisons, ecartTime, etatRevue, fusionnerSeuils, marquesNotation, modeEffectif, niveauFinDeSupport,
   noteProposee, ParametrageNotation, prioriteRefonte, retenirNote, sansNotationVide, SEUILS_NOTATION_PAR_DEFAUT, SeuilsNotation, signauxLivraison, timePropose,
   type EntreesProposition, type SignalRevue,
+  figerRevueImplicite, retenueImportee,
 } from '../src/index.ts'
 
 // Données fictives inspirées de la maquette (APP-002 « Portail distributeurs »).
@@ -148,6 +149,12 @@ describe('UX-E10-F02 : note retenue, TIME, priorité', () => {
     expect(SeuilsNotation.safeParse({ prioriteRefonte: { utilisateursHaute: 100, utilisateursMoyenne: 300 } }).success).toBe(false)
     expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { prioriteRefonte: { utilisateursMoyenne: 400 } })).toEqual({ ok: true, valeur: { ...SEUILS_NOTATION_PAR_DEFAUT, prioriteRefonte: { adequationMax: 3, utilisateursHaute: 1000, utilisateursMoyenne: 400 } } })
     expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { prioriteRefonte: { utilisateursMoyenne: 2000 } })).toMatchObject({ ok: false, erreur: { detail: 'seuils_incoherents' } })
+    // Bornes de la maquette 08 : moyenne strictement sous la haute, au moins 1 ; revue 1..60 mois ; fin de support 0..36 mois.
+    expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { prioriteRefonte: { utilisateursMoyenne: 1000 } })).toMatchObject({ ok: false, erreur: { detail: 'seuils_incoherents' } })
+    expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { prioriteRefonte: { utilisateursMoyenne: 0 } })).toMatchObject({ ok: false, erreur: { detail: 'valeur_invalide' } })
+    expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { delaiRevueMois: 60, horizonFinSupportMois: 36 }).ok).toBe(true)
+    expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { delaiRevueMois: 61 }).ok).toBe(false)
+    expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { horizonFinSupportMois: 37 }).ok).toBe(false)
     expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { delaiRevueMois: 0 })).toMatchObject({ ok: false, erreur: { detail: 'valeur_invalide', chemin: 'delaiRevueMois' } })
     expect(fusionnerSeuils(SEUILS_NOTATION_PAR_DEFAUT, { inconnu: 1 })).toMatchObject({ ok: false, erreur: { detail: 'valeur_invalide' } })
   })
@@ -238,6 +245,25 @@ describe('UX-E10-F03 : à revoir', () => {
     expect(signauxLivraison('APP-002', [i]).map((s) => s.ref)).toEqual(['INI-014', 'INI-014-L1'])
     expect(signauxLivraison('APP-007', [i]).map((s) => s.ref)).toEqual(['INI-014', 'INI-014-L2'])
     expect(signauxLivraison('APP-999', [i])).toEqual([])
+  })
+})
+
+describe('audit L1 : note importée et date de revue figée', () => {
+  it('retenueImportee : proposée égale, différente, absente', () => {
+    const base = { motif: null, provenance: 'importe', par: 'a.durand', le: '2026-12-06' }
+    expect(retenueImportee(3, 3, 'a.durand', '2026-12-06')).toEqual({ mode: 'proposee', proposee: 3, ...base })
+    expect(retenueImportee(4, 3, 'a.durand', '2026-12-06')).toEqual({ mode: 'forcee', proposee: 3, ...base })
+    expect(retenueImportee(4, null, 'a.durand', '2026-12-06')).toEqual({ mode: 'manuelle', proposee: null, ...base })
+  })
+
+  it('figerRevueImplicite : seulement notée avant et après, sans revue posée', () => {
+    const app = { santeTechnique: 3, adequationFonctionnelle: null, revueNotationLe: null, modifieLe: '2025-03-01' }
+    expect(figerRevueImplicite(app, { ...app, modifieLe: '2026-12-06' }).revueNotationLe).toBe('2025-03-01')
+    expect(figerRevueImplicite(null, app).revueNotationLe).toBeNull()
+    expect(figerRevueImplicite({ ...app, revueNotationLe: '2026-01-01' }, { ...app, revueNotationLe: '2026-01-01' }).revueNotationLe).toBe('2026-01-01')
+    expect(figerRevueImplicite(app, { ...app, revueNotationLe: '2026-12-06' }).revueNotationLe).toBe('2026-12-06')
+    expect(figerRevueImplicite({ ...app, santeTechnique: null }, app).revueNotationLe).toBeNull()
+    expect(figerRevueImplicite(app, { ...app, santeTechnique: null }).revueNotationLe).toBeNull()
   })
 })
 

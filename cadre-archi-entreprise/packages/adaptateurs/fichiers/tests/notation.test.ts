@@ -77,17 +77,38 @@ describe('ParametrageNotationFichiers', () => {
 
   it('écriture atomique, trace en tête (50 au plus), relue par une autre instance', async () => {
     const p = new ParametrageNotationFichiers(racine)
-    const s1 = SeuilsNotation.parse({ delaiRevueMois: 6 })
-    await p.ecrire(s1, { le: '2026-12-06T10:00:00.000Z', par: 'a.durand', motif: 'Revue semestrielle' })
-    const s2 = SeuilsNotation.parse({ delaiRevueMois: 9 })
-    await p.ecrire(s2, { le: '2026-12-07T10:00:00.000Z', par: 'b.martin', motif: null })
+    const s1 = { delaiRevueMois: 6 }
+    expect(await p.ecrire(s1, { le: '2026-12-06T10:00:00.000Z', par: 'a.durand', motif: 'Revue semestrielle' })).toEqual({ ok: true, valeur: SeuilsNotation.parse(s1) })
+    await p.ecrire({ delaiRevueMois: 9 }, { le: '2026-12-07T10:00:00.000Z', par: 'b.martin', motif: null })
     const lu = await new ParametrageNotationFichiers(racine).lire()
-    expect(lu.seuils).toEqual(s2)
+    expect(lu.seuils).toEqual(SeuilsNotation.parse({ delaiRevueMois: 9 }))
     expect(lu.modifications.map((m) => [m.par, m.seuils.delaiRevueMois])).toEqual([['b.martin', 9], ['a.durand', 6]])
     const texte = await readFile(fichier(), 'utf8')
     expect(texte).toContain('delai_revue_mois: 9')
     expect(texte).toContain('modifications:')
     for (let i = 0; i < 55; i += 1) await p.ecrire(s1, { le: '2026-12-08T10:00:00.000Z', par: 'a.durand', motif: null })
     expect((await p.lire()).modifications).toHaveLength(50)
+  })
+
+  it('écritures concurrentes : chaque partiel fusionné dans la file, aucune mise à jour perdue', async () => {
+    const p = new ParametrageNotationFichiers(racine)
+    const trace = { le: '2026-12-06T10:00:00.000Z', par: 'a.durand', motif: null }
+    const [a, b] = await Promise.all([p.ecrire({ delaiRevueMois: 6 }, trace), p.ecrire({ horizonFinSupportMois: 3 }, trace)])
+    expect(a.ok && b.ok).toBe(true)
+    expect((await p.lire()).seuils).toMatchObject({ delaiRevueMois: 6, horizonFinSupportMois: 3 })
+    expect(await p.ecrire({ prioriteRefonte: { utilisateursMoyenne: 1000 } }, trace)).toMatchObject({ ok: false, erreur: { detail: 'seuils_incoherents' } })
+  })
+
+  it('fichier existant invalide : écriture refusée (yaml_invalide), fichier jamais écrasé', async () => {
+    await mkdir(join(racine, 'parametrage'))
+    await writeFile(fichier(), 'delai_revue_mois: [')
+    const p = new ParametrageNotationFichiers(racine)
+    expect(await p.ecrire({ delaiRevueMois: 6 }, { le: '2026-12-06T10:00:00.000Z', par: 'a.durand', motif: null })).toEqual({ ok: false, erreur: { code: 'validation', chemin: '', detail: 'yaml_invalide' } })
+    expect(await readFile(fichier(), 'utf8')).toBe('delai_revue_mois: [')
+  })
+
+  it('fichier illisible (autre panne que l\'absence) : défauts et fichier_illisible, sans exception', async () => {
+    await mkdir(fichier(), { recursive: true })
+    expect(await new ParametrageNotationFichiers(racine).lire()).toEqual({ seuils: SEUILS_NOTATION_PAR_DEFAUT, source: 'defaut', erreur: 'fichier_illisible', modifications: [] })
   })
 })
