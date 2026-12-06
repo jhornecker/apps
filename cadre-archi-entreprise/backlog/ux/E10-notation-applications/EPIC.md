@@ -26,3 +26,78 @@ La fiche application porte `santeTechnique` et `adequationFonctionnelle` (notes 
 | N7 | Noter tout le parc | **A et B obligatoires dès le départ** : saisie directe dans le tableau du parc (deux axes ou critères) et import d'un fichier tableur. **L'assistant aussi, dès ce lot, pas plus tard** : au fur et à mesure qu'on récupère des documents sur une application, il propose des notes (sources citées) et alimente TIME ; l'architecte retient ou corrige, une par une ou en lot (N1, `ia.md`) |
 | N8 | Des critères à la note de 1 à 5 | **Moyenne simple avec plafond, pour commencer** : chaque critère renseigné pèse pareil ; un critère à son plus mauvais niveau (par exemple « hors support », « vulnérabilités fortes ») plafonne la note de son axe à 2. La note reste forçable (N6). Une pondération réglable pourra venir plus tard si le besoin apparaît |
 | N9 | Référentiel des technologies | **Connecté à une source externe** (demande du porteur) : les versions et dates de fin de support viennent d'une source externe, pas d'une saisie ; la correction à la main reste possible, avec sa source. Source retenue : **endoflife.date**, site public avec une API gratuite (par produit et par version : date de sortie, fin du support actif, fin de vie ou de sécurité, support étendu, LTS, dernière version). Les progiciels absents du site restent saisis à la main. À préciser : si l'outil installé chez le client n'a pas le droit de sortir sur Internet, import d'un fichier téléchargé |
+
+## Features et lots
+
+**État** : découpé le 6 décembre 2026, **non développé (0 feature sur 14)**. Les décisions de schéma sont écrites dans chaque feature (section « Impacts modèle et stockage ») ; pas d'ADR. Aucune migration prévue : tous les champs ajoutés sont facultatifs et **omis du fichier tant qu'ils sont vides**.
+
+| Feature | Titre | Couche |
+| --- | --- | --- |
+| [UX-E10-F01](UX-E10-F01-criteres-et-note-proposee.md) | Critères de notation et note proposée (moyenne arrondie, plafond à 2, nombre d'utilisateurs) | domaine, application, fichiers |
+| [UX-E10-F02](UX-E10-F02-note-retenue-time-et-priorite.md) | Note retenue (proposée, forcée avec motif, manuelle), TIME proposé / décidé, priorité de refonte | domaine, application, fichiers |
+| [UX-E10-F03](UX-E10-F03-a-revoir-et-revue-planifiee.md) | « À revoir » : événements (livraison, fin de support, référentiel, revue d'architecture) et revue annuelle | domaine, application, fichiers |
+| [UX-E10-F04](UX-E10-F04-referentiel-des-technologies.md) | Référentiel des technologies (type `technologie`, lien `utilise`), fin de support calculée | domaine, application, fichiers, index |
+| [UX-E10-F05](UX-E10-F05-synchronisation-endoflife.md) | Synchronisation endoflife.date (port dédié, désactivable, hebdo et à la demande), import hors ligne | port, adaptateur, planificateur |
+| [UX-E10-F06](UX-E10-F06-note-d-architecture-trois-niveaux.md) | Note d'architecture à trois niveaux (architecte, famille ou principe, règle par règle ; la plus fine compte) | domaine, application, fichiers |
+| [UX-E10-F07](UX-E10-F07-evaluation-d-architecture-datee.md) | Évaluation d'architecture datée : graphe, C1 / C2 par le code, verdicts par règle, NC et questions | domaine, application, fichiers, rendu |
+| [UX-E10-F08](UX-E10-F08-onglet-notation-et-synthese.md) | Écran : onglet Notation de la fiche application et synthèse | front |
+| [UX-E10-F09](UX-E10-F09-parc-et-carte-time.md) | Écrans : notation du parc en tableau (saisie directe) et carte TIME en bulles | front, requêtes |
+| [UX-E10-F10](UX-E10-F10-ecran-referentiel-techno.md) | Écran : référentiel des technologies | front |
+| [UX-E10-F11](UX-E10-F11-ecrans-evaluation-d-architecture.md) | Écrans : évaluation d'architecture (sources et graphe, règles) | front |
+| [UX-E10-F12](UX-E10-F12-propositions-de-l-assistant-pour-la-notation.md) | Propositions de l'assistant pour la notation (critères, note d'architecture ; retenir une à une ou en lot) | application, assistant |
+| [UX-E10-F13](UX-E10-F13-assistant-graphe-et-verdicts.md) | Assistant de l'évaluation : graphe depuis pptx et transcriptions, verdicts proposés | application, assistant, documents |
+| [UX-E10-F14](UX-E10-F14-export-et-import-xlsx-du-parc.md) | Export et import xlsx de la notation du parc (aperçu, mise à jour) | application, xlsx |
+
+### Lotissement
+
+| Lot | Features | LLD | Contenu et pourquoi ensemble |
+| --- | --- | --- | --- |
+| L1 | F01, F02, F03 | oui (trois) | Domaine et calculs de la notation : critères, note proposée, plafond, retenue / forcée / manuelle, TIME, priorité, « à revoir ». Le contrat commun, en séquence |
+| L2 | F04, F05 | oui (deux) | Référentiel techno et endoflife.date : nouveau type `technologie`, critère « fin de support » calculé, port et adaptateur sortant désactivable, import hors ligne, signal « à revoir » |
+| L3 | F06, F07 | oui (deux) | Évaluation d'architecture : note à trois niveaux, puis l'évaluation datée qui fournit le niveau « règle par règle » (graphe, verdicts, NC, questions) |
+| L4 | F08, F09 | F09 : LLD court (requêtes parc et carte) | Les écrans de la notation : onglet Notation et synthèse, parc en tableau avec saisie directe (N7 A), carte TIME en bulles |
+| L5 | F10, F11 | non (maquette validée) | Les écrans du référentiel techno et de l'évaluation ; parallélisables en worktrees |
+| L6 | F12, F13, F14 | F12, F13 : oui ; F14 : court | L'assistant (propositions de notation, graphe et verdicts) et l'import / export du parc (N7 B et C). Dans l'epic, pas plus tard (N7) |
+
+L1 à L3 sont le domaine et les ports : en séquence, un seul agent par branche de lot (`branches.md`). L4 suit L3 parce que l'onglet Notation affiche la fin de support (F04) et la note d'architecture (F06). Dans L6, F12 et F14 ne dépendent pas de F13 : si F13 est reportée (voir Q5), L6 reste livrable avec F12 et F14. Les écrans de L4 montrent les emplacements de l'assistant et de l'import désactivés (avec leur raison) jusqu'à L6.
+
+### Ce que l'epic ne prend pas
+
+- Écran 5 de la maquette (import de règles), familles de règles paramétrables, modes de vérification `contrat` et `diagramme`, aller-retour d'un pptx C4 modifié, rapports de la chaîne agentique : UX-E09.
+- Grille de qualification de 22 critères (onglet Qualification de la maquette 01, hors trois blocs de synthèse), risque global, TCO, import Jira, stabilité importée de l'outil d'incidents : UX-E07 ou plus tard.
+- TIME cible (maquette 01) ; positions de technologies qui préparent une décision.
+
+### Conventions à mettre à jour au fil des lots (non modifiées à ce stade)
+
+- `typage.md` : schéma `application` (critères, provenance, `nombreUtilisateurs`, `retenueSante` / `retenueAdequation`, revue, signaux, architecture, propositions), nouveau type `technologie` et `TecId`, couple `application utilise technologie`, objet ou cliché d'évaluation (et son ID), extensions de `ElementSchema` / `RelationSchema` (mode, preuve, confiance), énumérations en codes neutres.
+- `stockage.md` : clés ajoutées de l'application (omises tant que vides), dossiers `technologies/` (et `evaluations/` si retenu), journal de synchronisation, notes d'écriture (`renseignerCriteres`, `retenirNotes`, `marquerNotationRevue`, `importerNotation`…), signal posé par une autre commande.
+- `ia.md` : usages `noter_application`, `extraire_graphe`, `evaluer_regles` (faits injectés, citations vérifiées par le code, confiance posée par le code, mode dégradé).
+- `architecture.md` et `securite.md` : port `SourceCycleDeVie`, adaptateur sortant endoflife.date (ce qui part, désactivation, validation, import hors ligne).
+- `front-nuxt.md` : `PastilleProvenance`, carte TIME en bulles, composants de l'évaluation.
+
+### Écarts relevés (maquette, décisions, code)
+
+- **Placement sur la carte** : `matriceTime` range aujourd'hui une application dans le quadrant de son **TIME décidé** ; la maquette 02 la place par ses **notes retenues** et entoure l'écart avec le décidé (F09).
+- **Fin de support** : une **année** saisie à la main (`finSupport`) aujourd'hui ; la maquette donne un mois, calculé depuis un référentiel qui n'existe pas (F04). La stack est du texte libre (`stack: string[]`).
+- **Familles de règles** : la maquette montre API et Événements ; le référentiel a une liste fermée (`donnees`, `integration`, `build`, `saas`, `code`, `securite`) (F06).
+- **Évaluation d'application** : n'existe pas ; seule une **initiative** s'évalue (`evaluee_sur` : `conforme | ecart | a_confirmer`), vocabulaire repris pour les verdicts (F07). Aucun support pour une « question à la prochaine revue » (F07).
+- **Graphe** : les schémas C1 / C2 existants n'ont ni mode d'échange, ni preuve, ni confiance (F07).
+- **Maquette 02 / 06** : APP-010 est « placée à la main » en Tolerate sur la carte, mais sans note dans le tableau du parc (F09, Q1).
+- **Vision § 7** : classait en « coupé » la campagne de qualification du parc en tableau et les positions de technologies ; N7 et la maquette 07 validée les reprennent. Les décisions N1 à N9 et la maquette font foi.
+
+## Questions ouvertes
+
+Consolidées depuis les features (le détail et la proposition par défaut sont dans chaque feature).
+
+1. **Frontière avec UX-E09** (F07 Q4, F13 Q4) : cet epic prend le noyau de l'évaluation (graphe, verdicts, NC, C1 / C2) ; l'extraction par l'assistant (F13) peut glisser dans UX-E09 sans bloquer la notation. À trancher avant L3.
+2. **Support de l'évaluation** (F07 Q1) : nouveau type `evaluation` (proposé) ou cliché ; et **technologie** (F04 Q3) : nouveau type (proposé) ou paramétrage.
+3. **Placement sur la carte TIME** par les notes retenues au lieu du TIME décidé (F09 Q3), et application avec TIME décidé sans note (F09 Q1).
+4. **« À revoir »** : signaux stockés et écrits par les commandes de lot et d'initiative (proposé) ou dérivés de l'historique ; applications notées avant l'epic (F03 Q1 à Q3).
+5. **endoflife.date** activée ou désactivée par défaut chez le client ; format du fichier hors ligne ; nouvelle version majeure ajoutée d'office ou signalée (F05 Q1, Q3, Q4).
+6. **Motif d'une note forcée** obligatoire ou conseillé (F02 Q1) ; valeur importée validée d'office (F01 Q3, F14 Q2).
+7. **Familles API et Événements** à ajouter maintenant ou avec les familles paramétrables d'UX-E09 (F06 Q1).
+8. **Questions à la prochaine revue** : où les ranger dans l'instance (F07 Q2).
+9. **Vocabulaire et usage des positions** de technologies (F04 Q1, Q2).
+10. **Synthèse de la notation** dans l'onglet Synthèse (proposé) tant que la grille de qualification n'existe pas (F08 Q1).
+11. **Assistant** : déclenchement à la demande seulement (proposé) ou aussi sur « à revoir » ; documents lus (F12 Q2, Q3).
+12. **Seuils** (priorité de refonte, délai de revue, horizon de fin de support) : constantes du domaine d'abord (proposé) ou paramétrage (F02 Q3, F03 Q4).
