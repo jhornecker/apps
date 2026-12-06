@@ -65,7 +65,16 @@ Enrichir les critères de l'application, dans le sens de l'automatisation des li
 - **Dette** : à partir de la notation existante (santé technique, classement TIME), de la fin de support et de la criticité ; « intérêts » = part du TCO due à la dette ; risque = fin de support × criticité.
 - **Qualité et vélocité de livraison** (indicateurs DORA, par application et par an) : livraisons majeures, patchs / hotfix, taux de patch, bugs ouverts et tendance, incidents de production et temps de rétablissement, délai de traitement. Source : Jira (versions, tickets), via une correspondance application ↔ projet / composant Jira ; import planifié par l'API REST pour l'historique, MCP Jira pour l'assistant qui **propose** une note de santé technique que l'architecte valide.
 - **Vue du parc** : carte TIME en bulles (taille = TCO, couleur = fin de support) ; projection du TCO sur 3 à 5 ans « sans rien faire » contre « avec les initiatives retenues ».
-- Grilles de qualification fournies par le porteur le 6 décembre 2026 (fiche de classification application et API, référentiel d'architecture, grille de maturité API) : **en cours d'analyse**, elles préciseront ce volet.
+- Grilles de qualification fournies par le porteur le 6 décembre 2026 (fiche de classification application et API, référentiel d'architecture, grille de maturité API) : analysées le 6 décembre 2026 ; critères à revoir par le porteur.
+
+### 3.1 Principes retenus (6 décembre 2026)
+
+- **Simplicité : moins on saisit, mieux c'est.** Chaque critère est d'abord calculé (Cadre), importé (référentiel, Jira) ou **proposé par l'assistant** ; l'architecte valide en un geste. La saisie libre est le dernier recours.
+- **Carte TIME** : adéquation fonctionnelle en ordonnée, santé technique en abscisse (comme Gartner et Cadre aujourd'hui). La criticité n'est pas un axe : elle colore et sert au risque.
+- **Un critère vide ne vaut pas une note** (« à qualifier » n'est jamais compté) ; sans les critères obligatoires, l'application est « non classable ».
+- **Chaque critère garde sa provenance** (saisie, import, assistant, calcul), sa preuve et son validateur : c'est la capacité d'audit.
+- **Les critères d'évaluation d'architecture sont les règles** du référentiel (objet `regle` existant : famille, niveau, force, critère, applicabilité). Évaluer une application ou une initiative, c'est dire pour chaque règle applicable : conforme, non conforme (une NC `viole` la règle) ou sans objet. L'alignement à la cible se calcule des NC ouvertes, il ne se saisit pas. Le référentiel de règles du porteur (chaîne agentique, API, événements…) est à importer.
+- **Analyse d'un diagramme d'architecture par l'assistant** : depuis un pptx, le code extrait les formes et connecteurs (composants, flux, libellés) en un graphe, et les images de diagrammes passent par un modèle capable de lire une image ; l'assistant confronte ce graphe aux règles applicables et **propose** une évaluation et des NC en brouillon, chacune avec sa preuve (diapositive, élément, règle). Il peut aussi proposer des critères de la fiche (exposition, données, technologies). Rien n'est créé sans validation de l'architecte (convention `ia.md`).
 
 ## 4. Valeur
 
@@ -80,7 +89,7 @@ Trois niveaux complémentaires :
 | Epic | Contenu |
 |---|---|
 | **UX-E06 Revue trimestrielle et capacité budgétaire** | capacité par portefeuille et par trimestre (€ et ETP), horizon glissant, réalisé, reste à faire, 1 à 2 trimestres figés, report des marges, changements de capacité tracés, tableau coût (écart par cause) |
-| **UX-E07 TCO, dette et qualité du parc** | critères enrichis de l'application (et de l'API) d'après les grilles du porteur, TCO, dette, import Jira, indicateurs de livraison, carte TIME en bulles, note proposée par l'assistant |
+| **UX-E07 TCO, dette et qualité du parc** | critères enrichis de l'application (et de l'API) d'après les grilles du porteur, import du référentiel de règles, évaluation de conformité par règle, analyse d'un diagramme pptx par l'assistant (évaluation et NC proposées), TCO, dette, import Jira, indicateurs de livraison, carte TIME en bulles, note proposée par l'assistant |
 | **UX-E08 Valeur** | axes de valeur, catégories et mix cible, bénéfice engagé à la porte A et vérifié après livraison, tableau valeur et lecture croisée coût × valeur |
 
 ## 6. Questions ouvertes
@@ -93,3 +102,5 @@ Trois niveaux complémentaires :
 6. Coût de la dette : calcul automatique (coefficients) ou saisie de l'architecte avec proposition calculée ?
 7. Valeur : quatre axes notés, ou une note unique pour démarrer ? Vérification des bénéfices obligatoire à la porte B ?
 8. Revue trimestrielle : même comité que la campagne annuelle, ou comité allégé ?
+9. Référentiel de règles du porteur (chaîne agentique, API, événements…) : où est-il, sous quelle forme (fichiers, wiki, dépôt) ? Combien de règles ?
+10. Diagrammes pptx : dessinés avec les formes PowerPoint, ou images collées (Visio, draw.io, captures) ? Notation libre ou ArchiMate / C4 ?
