@@ -3,7 +3,7 @@
 > **Lancé par le porteur le 6 décembre 2026**, intégré à la branche commune `epic/UX-E05-refonte-adherences` (validation d'ensemble avec UX-E04 et UX-E10). Questions à trancher une par une, puis maquette, features et lots.
 
 **Méthode** : pas d'ADR ; maquette HTML validée par le porteur avant tout écran ; une idée nouvelle se note en une ligne.
-**Maquette** : `docs/maquettes/valeur/index.html` (à valider).
+**Maquette** : `docs/maquettes/valeur/index.html`, **validée par le porteur le 6 décembre 2026** (écrans 1 à 3, quadrants, passage des notes WSJF sur 5 : 8 → 5, 5 → 4, valeur attendu de la porte B jamais bloquant). L'interrupteur « Grille / Coût × valeur » de l'étape Arbitrer reste à ajouter à la maquette avec les lots.
 **Source** : `backlog/ux/vision-pilotage-portefeuille.md`, § 4 (valeur) et § 6 question 7.
 
 ## Décisions du porteur (6 décembre 2026)
