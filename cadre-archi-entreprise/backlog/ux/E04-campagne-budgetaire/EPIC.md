@@ -117,6 +117,7 @@ Relevés sur la grille d'arbitrage (`/arbitrage`, exercice 2027, données des se
   - chaque barre trimestrielle doit être découpée par **portefeuille, chacun avec sa couleur** (la couleur du portefeuille déjà utilisée ailleurs), pour voir lequel pèse le plus ; même chose pour la vue **Budget** ;
   - **légende** rappelant le code couleur des portefeuilles sous le graphique ;
   - **infobulle de survol** (ex. « T4 27 · 1133 k€ ») : lisibilité insuffisante. Ranger les initiatives **sous l'en-tête de leur portefeuille**, avec le **cumul par portefeuille** en tête de chaque groupe (aujourd'hui : totaux par portefeuille puis liste à plat des initiatives).
+- **R5. Vue Capacitaire : alertes « Pas de compensation entre portefeuilles » en accordéon.** La liste des alertes (une ligne par trimestre en surcharge) occupe trop de place au-dessus des indicateurs. La regrouper dans un accordéon repliable, **ouvert à l'ouverture de la vue** ; l'en-tête replié garde le nombre d'alertes.
 
 ## Points ouverts (spec § 10, ne deviennent pas des stories)
 
