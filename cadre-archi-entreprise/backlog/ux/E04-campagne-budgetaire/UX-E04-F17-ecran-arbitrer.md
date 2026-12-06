@@ -44,7 +44,7 @@ En tant qu'architecte, je veux arbitrer une campagne de période en retenant des
 
 ## Questions ouvertes
 
-1. **Colonnes de F05 absentes de la maquette** (durée, coût total, report, charge ETP, alertes, statut budget) : retirées de la grille de campagne, ou seulement non maquettées ? RV10 fait de la maquette la cible.
+1. ~~**Colonnes de F05 absentes de la maquette**~~ **Tranché (porteur, 6 décembre 2026)** : durée, coût total, report, charge ETP et statut budget **sortent de la grille de campagne** ; on les retrouve dans la fiche latérale (onglet Détail) et dans la vue Capacitaire (ETP). Les **alertes** restent en icône sur la ligne (dépendance, adhérence).
 2. ~~**R2**~~ **Clos par RV2 (EPIC, préalables levés le 6 décembre 2026)** : la bascule « Arbitrage / Construction » disparaît avec les étapes ; seul reste le tri par colonne.
 3. Les filtres de F05 (P1, P2, P3, non retenues, datées) restent-ils ?
 4. L'onglet « Roadmap » de la barre de vue actuelle ouvrait trois vues ; avec les étapes, ces vues passent dans « 2 · Planifier » (F18). Confirmer que la Roadmap n'a plus d'accès depuis la grille autre que l'étape.
