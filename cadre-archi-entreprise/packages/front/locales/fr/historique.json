@@ -65,7 +65,13 @@
     "reviserResteAFaire": "revue du reste à faire",
     "renseignerCriteres": "critères de notation",
     "retenirNotes": "notes retenues",
-    "marquerNotationRevue": "notation marquée comme revue"
+    "marquerNotationRevue": "notation marquée comme revue",
+    "creerTechnologie": "création d'une technologie",
+    "modifierTechnologie": "modification d'une technologie",
+    "enregistrerVersion": "version enregistrée",
+    "positionnerVersion": "position d'une version",
+    "retirerVersion": "version retirée",
+    "synchroniserTechnologies": "synchronisation endoflife.date"
   },
   "source": {
     "avec_motif": "« {motif} » · {source}",

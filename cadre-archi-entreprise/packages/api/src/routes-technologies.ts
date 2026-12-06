@@ -1,0 +1,34 @@
+import { LectureTechnologie } from '@cadre/application'
+import {
+  AppId, CatalogueTechnologies, CategorieTechnologie, CorrespondanceStack, CycleTechnologie, DateIso, DerniereVersion, EtatSynchronisation,
+  JournalSynchronisation, Objet, PositionTechnologie, ProduitEndoflife, TecId,
+} from '@cadre/domaine'
+import type { FastifyInstance } from 'fastify'
+import { z } from 'zod'
+import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
+
+// Référentiel des technologies et synchronisation endoflife.date (UX-E10-L2 : F04, F05). Une route par use case ; entrées strictes,
+// aucune règle ici (rôles, motif, versions utilisées, activation de la source : dans les use cases).
+
+const nul = <T extends z.ZodType>(s: T) => s.nullable().optional()
+const strict = z.strictObject
+const titre = z.string().trim().min(1).max(200)
+const motif = z.string().max(500)
+const dates = strict({
+  sortie: nul(DateIso), finSupportActif: nul(DateIso), finSecurite: nul(DateIso), supportEtendu: nul(DateIso),
+  lts: z.boolean().optional(), derniereVersion: nul(DerniereVersion), sansCalendrier: z.boolean().optional(),
+})
+
+export const enregistrerRoutesTechnologies = (serveur: FastifyInstance, deps: DepsRoutes): void => {
+  commande(serveur, deps, 'creerTechnologie', strict({ titre, categorie: CategorieTechnologie, produitEndoflife: nul(ProduitEndoflife), corps: z.string().max(20_000).optional() }), Objet, (c, e) => c.creerTechnologie(e))
+  commande(serveur, deps, 'modifierTechnologie', strict({ id: TecId, titre: titre.optional(), categorie: CategorieTechnologie.optional(), produitEndoflife: nul(ProduitEndoflife) }), Objet, (c, e) => c.modifierTechnologie(e))
+  commande(serveur, deps, 'enregistrerVersion', strict({ id: TecId, cycle: CycleTechnologie, suivreSource: z.boolean().optional(), dates: dates.optional(), motif: nul(motif) }), Objet, (c, e) => c.enregistrerVersion(e))
+  commande(serveur, deps, 'positionnerVersion', strict({ id: TecId, cycle: CycleTechnologie, position: PositionTechnologie.nullable() }), Objet, (c, e) => c.positionnerVersion(e))
+  commande(serveur, deps, 'retirerVersion', strict({ id: TecId, cycle: CycleTechnologie }), Objet, (c, e) => c.retirerVersion(e))
+  commande(serveur, deps, 'synchroniserTechnologies', strict({}), JournalSynchronisation, (c) => c.synchroniserTechnologies(), { bodyLimit: 1024 })
+  // Route statique avant la route paramétrée : Fastify la préfère quel que soit l'ordre, l'ordre la rend lisible.
+  lecture(serveur, deps, '/technologies/synchronisation', z.object({}), EtatSynchronisation, (c) => c.lireSynchronisationTechnologies())
+  lecture(serveur, deps, '/technologies', z.object({}), CatalogueTechnologies, (c) => c.lireCatalogueTechnologies())
+  lecture(serveur, deps, '/technologies/:id', z.object({ id: TecId }), LectureTechnologie, (c, e) => c.lireTechnologie(e))
+  lecture(serveur, deps, '/applications/:id/correspondances-stack', z.object({ id: AppId }), z.array(CorrespondanceStack), (c, e) => c.lireCorrespondancesStack(e))
+}

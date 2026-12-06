@@ -80,6 +80,15 @@ importers:
         specifier: workspace:*
         version: link:../../application
 
+  packages/adaptateurs/cycle-de-vie:
+    dependencies:
+      '@cadre/application':
+        specifier: workspace:*
+        version: link:../../application
+      '@cadre/domaine':
+        specifier: workspace:*
+        version: link:../../domaine
+
   packages/adaptateurs/documents:
     dependencies:
       '@cadre/application':
@@ -204,6 +213,9 @@ importers:
       '@cadre/adaptateur-configuration':
         specifier: workspace:*
         version: link:../adaptateurs/configuration
+      '@cadre/adaptateur-cycle-de-vie':
+        specifier: workspace:*
+        version: link:../adaptateurs/cycle-de-vie
       '@cadre/adaptateur-documents':
         specifier: workspace:*
         version: link:../adaptateurs/documents

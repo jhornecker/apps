@@ -1,4 +1,5 @@
 import { decrireErreurConfiguration, lireParametres, type Configuration } from '@cadre/application'
+import { urlSourceValide } from '@cadre/adaptateur-cycle-de-vie'
 import { EXTENSIONS, EXTENSIONS_PAR_DEFAUT, lirePaliers, PALIERS_LICENCE_PAR_DEFAUT, ROLES, type Extension, type Role } from '@cadre/domaine'
 
 export type ConfigurationApi = {
@@ -33,6 +34,8 @@ export type ConfigurationApi = {
   readonly niveauJournal: 'erreur' | 'avertissement' | 'info'
   /** Plafonds des paliers de licence (L6-E01), croissants. */
   readonly paliersLicence: readonly number[]
+  /** Synchronisation endoflife.date (UX-E10-F05) : active par défaut ; `inactif` quand l'outil ne sort pas sur Internet. API publique, aucun secret. */
+  readonly endoflife: { readonly etat: 'actif' | 'inactif'; readonly url: string; readonly delaiMs: number }
 }
 
 /** Erreur de démarrage : message lisible, aucune valeur de paramètre. */
@@ -104,6 +107,10 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     { nom: 'CADRE_LICENCE_PALIERS', defaut: PALIERS_LICENCE_PAR_DEFAUT.join(','), valider: (v: string) => (lirePaliers(v).ok ? undefined : 'plafonds entiers strictement croissants (1 à 100 000, 10 au plus), séparés par des virgules') },
     { nom: 'CADRE_DEBIT_MAX', defaut: '300', valider: entierEntre(1, 100000) },
     { nom: 'CADRE_DEBIT_FENETRE_S', defaut: '60', valider: entierEntre(1, 3600) },
+    // endoflife.date (UX-E10-F05) : https, ou http sur localhost pour un miroir de test ; jamais d'identifiants dans l'URL.
+    { nom: 'CADRE_ENDOFLIFE', defaut: 'actif', valider: (v: string) => (v === 'actif' || v === 'inactif' ? undefined : 'actif ou inactif attendu') },
+    { nom: 'CADRE_ENDOFLIFE_URL', defaut: 'https://endoflife.date', valider: (v: string) => (urlSourceValide(v) ? undefined : 'URL https (ou http sur localhost) sans identifiants attendue') },
+    { nom: 'CADRE_ENDOFLIFE_DELAI_MS', defaut: '10000', valider: entierEntre(1000, 60000) },
   ])
   if (!r.ok) throw new ErreurDemarrage(decrireErreurConfiguration(r.erreur))
   const p = r.valeur
@@ -141,5 +148,6 @@ export const lireConfiguration = async (source: Configuration): Promise<Configur
     niveauJournal: niveau === 'erreur' || niveau === 'avertissement' ? niveau : 'info',
     paliersLicence: paliers.ok ? paliers.valeur : PALIERS_LICENCE_PAR_DEFAUT,
     extensions: liste(p.texte('CADRE_EXTENSIONS')).filter((e): e is Extension => e !== 'aucune'),
+    endoflife: { etat: p.texte('CADRE_ENDOFLIFE') === 'inactif' ? 'inactif' : 'actif', url: p.texte('CADRE_ENDOFLIFE_URL'), delaiMs: Number(p.texte('CADRE_ENDOFLIFE_DELAI_MS')) },
   }
 }

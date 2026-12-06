@@ -214,6 +214,21 @@ export const EXERCICE = {
   runExistant: 2_600_000,
 }
 
+/** Technologie fictive (UX-E10-F04) : Node.js, une version synchronisée, une corrigée à la main. */
+export const TECHNOLOGIE = {
+  ...communs,
+  id: 'TEC-001',
+  type: 'technologie',
+  titre: 'Node.js',
+  statut: 'active',
+  categorie: 'socle_execution',
+  produitEndoflife: 'nodejs',
+  versions: [
+    { cycle: '22', sortie: '2024-04-24', finSupportActif: '2025-10-21', finSecurite: '2027-04-30', lts: true, source: 'endoflife', position: 'strategic' },
+    { cycle: '20', finSecurite: '2026-04-30', source: 'manuelle', motif: 'contrat de support étendu', valeurSource: { finSecurite: '2026-04-30' } },
+  ],
+}
+
 export const EXEMPLES = {
   regle: REGLE,
   enjeu: ENJEU,
@@ -226,4 +241,5 @@ export const EXEMPLES = {
   nc: NC,
   scenario: SCENARIO,
   exercice: EXERCICE,
+  technologie: TECHNOLOGIE,
 } as const

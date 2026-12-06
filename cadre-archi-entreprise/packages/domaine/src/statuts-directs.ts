@@ -22,6 +22,7 @@ const INTERDITS_DIRECTS: Readonly<Record<TypeObjet, readonly string[] | 'tous'>>
   scenario: ['elu'],
   // `clos` ne se pose que par la clôture de l'exercice (UX-E04-F10).
   exercice: 'tous',
+  technologie: [],
 }
 
 /** Statuts atteignables directement depuis `statut` (le domaine valide ensuite la transition et la cohérence). */

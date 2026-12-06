@@ -19,6 +19,7 @@ export const COLONNES_LISTE = {
   instance: ['typeInstance', 'organe', 'portefeuille', 'date'],
   scenario: ['portefeuille'],
   exercice: ['annee', 'debutMois'],
+  technologie: ['categorie', 'produitEndoflife'],
 } as const satisfies Record<TypeObjet, readonly string[]>
 
 /** `modifiable` : champs que cet utilisateur peut modifier sur place (cellule de la liste), dans l'état actuel de l'objet. */

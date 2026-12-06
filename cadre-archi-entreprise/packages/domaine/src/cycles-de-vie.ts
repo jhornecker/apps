@@ -13,6 +13,7 @@ import { StatutRegle } from './objets/regle.ts'
 import { StatutInstance } from './objets/instance.ts'
 import { StatutScenario } from './objets/scenario.ts'
 import { StatutExercice } from './objets/exercice.ts'
+import { StatutTechnologie } from './objets/technologie.ts'
 
 type Statut<T extends TypeObjet> = z.infer<(typeof SCHEMA_STATUT)[T]>
 
@@ -28,6 +29,7 @@ const SCHEMA_STATUT = {
   nc: StatutNc,
   scenario: StatutScenario,
   exercice: StatutExercice,
+  technologie: StatutTechnologie,
 } as const satisfies Record<TypeObjet, z.ZodType>
 
 export type StatutDe<T extends TypeObjet> = Statut<T>
@@ -93,6 +95,11 @@ export const TRANSITIONS = {
   exercice: {
     ouvert: ['clos'],
     clos: [],
+  },
+  // UX-E10-F04 : une technologie retirée reste lisible (historique, calcul) et peut revenir.
+  technologie: {
+    active: ['retiree'],
+    retiree: ['active'],
   },
   scenario: {
     brouillon: ['soumis', 'archive'],

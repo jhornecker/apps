@@ -59,7 +59,7 @@ const monter = async () => {
       squads: [{ code: 'D4', debut: '2027-04', fin: '2028-03', gabarit: null, pretePar: null, decision: null }],
     }),
     objets.revue({ id: REV, typeInstance: 'comite_portefeuille', organe: null, titre: 'Comité', date: '2027-01-12' }),
-    objets.application(), objets.regle(), objets.enjeu(), objets.gap(), objets.adr(),
+    objets.application(), objets.technologie(), objets.regle(), objets.enjeu(), objets.gap(), objets.adr(),
   )
   const actives = { ...m.deps, extensions: TOUTES, portefeuilles: PTF }
   m.horloge.avancer(60)
@@ -85,7 +85,7 @@ const SELECTION = { selection: [{ portefeuille: 'digital', choix: 'souhaite' as 
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
 const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|Referentiel)$|telecharger|alertes|flash$|matrice|carte|decisionsEnAttente$)/
-const ECRITURE = /^(creer|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|declarer|noter|demander|marquer|annuler|confirmer|deposer|supprimer)/
+const ECRITURE = /^(creer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|declarer|noter|demander|marquer|annuler|confirmer|deposer|supprimer)/
 
 /**
  * Entrées plausibles des use cases de lecture. Un use case de lecture de la composition absent de cette table fait échouer le test.
@@ -102,6 +102,10 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   matriceTime: (c) => c.matriceTime(),
   lireNotationApplication: (c) => c.lireNotationApplication({ id: objets.application().id }),
   lireSeuilsNotation: (c) => c.lireSeuilsNotation(),
+  lireCatalogueTechnologies: (c) => c.lireCatalogueTechnologies(),
+  lireTechnologie: (c) => c.lireTechnologie({ id: 'TEC-001' }),
+  lireCorrespondancesStack: (c) => c.lireCorrespondancesStack({ id: objets.application().id }),
+  lireSynchronisationTechnologies: (c) => c.lireSynchronisationTechnologies(),
   decisionsEnAttente: (c) => c.decisionsEnAttente({ groupe: 'instance' }),
   lirePortefeuilles: (c) => c.lirePortefeuilles(),
   alertesInitiative: (c) => c.alertesInitiative({ id: INI }),

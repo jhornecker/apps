@@ -1,0 +1,43 @@
+{
+  "categorie": {
+    "socle_execution": "Socle d'exécution",
+    "base_de_donnees": "Base de données",
+    "systeme": "Système",
+    "integration_plateforme": "Intégration et plateforme",
+    "framework": "Framework",
+    "progiciel": "Progiciel",
+    "autre": "Autre"
+  },
+  "position": {
+    "invest": "Invest",
+    "strategic": "Strategic",
+    "tolerate": "Tolerate",
+    "decommission": "Decommission",
+    "aucune": "Non positionnée"
+  },
+  "source": {
+    "endoflife": "endoflife.date",
+    "manuelle": "Saisie manuelle"
+  },
+  "champ": {
+    "sortie": "Sortie",
+    "finSupportActif": "Fin du support actif",
+    "finSecurite": "Fin des correctifs de sécurité",
+    "supportEtendu": "Fin du support étendu",
+    "lts": "Support long terme",
+    "derniereVersion": "Dernière version",
+    "sansCalendrier": "Sans calendrier publié"
+  },
+  "synchronisation": {
+    "etat": {
+      "actif": "Synchronisation active",
+      "inactif": "Synchronisation désactivée"
+    },
+    "erreur": {
+      "indisponible": "Source indisponible",
+      "produit_inconnu": "Produit inconnu de la source",
+      "reponse_invalide": "Réponse invalide, ignorée",
+      "desactive": "Synchronisation désactivée"
+    }
+  }
+}

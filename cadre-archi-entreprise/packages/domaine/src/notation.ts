@@ -12,6 +12,7 @@ import {
   CritereNotation,
   CriteresNotation,
   ModeNote,
+  NiveauFinDeSupport as NiveauFinDeSupportSchema,
   MotifRevue,
   NombreUtilisateurs,
   NoteSurCinq,
@@ -372,6 +373,24 @@ export const signauxLivraison = (app: string, initiatives: readonly InitiativeLi
 
 // --- Fichier : clés omises tant que vides ---
 
+const sansVidesNiFaux = (o: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== false))
+
+/** UX-E10-F04 : technologie sans produit, versions sans leurs clés nulles ou fausses (`lts`, `sansCalendrier`), y compris dans `valeurSource`. */
+const sansTechnologieVide = (entete: Record<string, unknown>): Record<string, unknown> => {
+  const garde = Object.fromEntries(Object.entries(entete).filter(([k, v]) => !(k === 'produitEndoflife' && v === null)))
+  if (Array.isArray(garde['versions'])) {
+    garde['versions'] = garde['versions'].map((v: unknown) => {
+      if (v === null || typeof v !== 'object') return v
+      const compacte = sansVidesNiFaux(v as Record<string, unknown>)
+      const source = compacte['valeurSource']
+      if (source !== null && typeof source === 'object') compacte['valeurSource'] = sansVidesNiFaux(source as Record<string, unknown>)
+      return compacte
+    })
+  }
+  return garde
+}
+
 const CLES_NOTATION_APPLICATION = ['nombreUtilisateurs', 'retenueSante', 'retenueAdequation', 'revueNotationLe'] as const
 
 /**
@@ -389,6 +408,7 @@ export const sansNotationVide = (entete: Record<string, unknown>): Record<string
     }
     return garde
   }
+  if (entete['type'] === 'technologie') return sansTechnologieVide(entete)
   if (entete['type'] === 'initiative') {
     const garde = Object.fromEntries(Object.entries(entete).filter(([k, v]) => !(k === 'livreeLe' && v === null)))
     if (Array.isArray(garde['lots'])) {
@@ -399,7 +419,17 @@ export const sansNotationVide = (entete: Record<string, unknown>): Record<string
   return entete
 }
 
-// --- Sortie de la requête `lireNotationApplication` (F01 à F03) ---
+// --- F04 : fin de support d'une application (calculée depuis les technologies, `technologies.ts`) ---
+
+/** Fin de support d'une application (RG-TEC-07) : date retenue, version qui la fixe (`TEC-001:22`) ou repli sur l'année saisie. */
+export const FinDeSupportApplication = z.strictObject({
+  le: DateIso,
+  ref: z.string().nullable(),
+  source: z.enum(['technologie', 'repli']),
+})
+export type FinDeSupportApplication = z.infer<typeof FinDeSupportApplication>
+
+// --- Sortie de la requête `lireNotationApplication` (F01 à F04) ---
 
 const AxeNotationSortie = z.strictObject({
   proposition: PropositionNote,
@@ -429,6 +459,8 @@ export const NotationApplication = z.strictObject({
   }),
   marques: z.strictObject({ placeeALaMain: z.boolean(), forcee: z.boolean(), sansMotif: z.boolean() }),
   prioriteRefonte: PrioriteRefonte.nullable(),
+  /** UX-E10-F04 : fin de support calculée et son niveau (critère de la santé), `null` sans technologie datée ni année saisie. */
+  finDeSupport: FinDeSupportApplication.extend({ niveau: NiveauFinDeSupportSchema }).nullable(),
   revue: EtatRevue,
   seuils: SeuilsNotation,
 })
