@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Roadmap de campagne</title>
-<link rel="stylesheet" href="commun.css"><script src="donnees.js"></script>
+<link rel="stylesheet" href="commun.css"><script src="donnees.js"></script><script src="fiche.js"></script>
 <style>
 .piste .cellule{border-radius:6px;min-height:1.9rem}
 .edition .piste .cellule{outline:1px dashed var(--bordure)}
@@ -47,11 +47,12 @@
  <li>En <b>✎ Édition</b>, la Roadmap reste éditable dans toutes les campagnes : glisse un bloc vers un autre trimestre pour changer son démarrage, glisse un « à placer » (pointillé) pour le dater. Au clavier : flèches ← → sur un bloc sélectionné.</li>
  <li>La campagne choisie ne limite pas ce qu'on voit : ses colonnes sont en bleu ; dans une campagne de période, on ne voit que ses portefeuilles.</li>
  <li>Dater une initiative ne la retient pas : retenir reste un geste de la grille ou de la fiche.</li>
- <li>Clic sur un bloc : la fiche de l'initiative (ici, dans la grille).</li>
+ <li>Clic sur un bloc : la fiche de l'initiative s'ouvre à droite, sans quitter la Roadmap (mêmes onglets que dans la grille).</li>
 </ul></div>
 </main>
 <script>
 barreParcours('roadmap.html')
+installerFiche(() => rendre())
 const page = document.getElementById('page')
 let vue = 'simplifiee'
 const rang = { P1: 1, P2: 2, P3: 3, P4: 4 }
@@ -74,11 +75,13 @@ function rendre() {
     h += `<span class="nom" style="grid-row:${r}" title="${i.titre}"><b>${i.id}</b> ${i.titre}</span>`
     for (let t = 1; t <= 4; t++) h += `<span class="cellule" data-cellule="${i.id}" data-t="${t}" style="grid-row:${r};grid-column:${t + 1}"></span>`
     const cls = i.demarrage ? (i.retenue ? '' : ' projete') : ' aplacer'
-    h += `<a class="blocr t-${i.ptf}${cls}" data-bloc="${i.id}" href="grille.html?fiche=${i.id}" draggable="${etat.edition}" tabindex="0" style="grid-row:${r};grid-column:${debut + 1} / ${fin + 2};text-decoration:none">${i.prio} · ${fmt(i.build)}${i.retenue ? '' : i.projetee ? ' · projetée' : ' · non retenue'}${i.demarrage ? '' : ' · à placer'}</a>`
+    h += `<a class="blocr t-${i.ptf}${cls}" data-bloc="${i.id}" href="#" draggable="${etat.edition}" tabindex="0" style="grid-row:${r};grid-column:${debut + 1} / ${fin + 2};text-decoration:none">${i.prio} · ${fmt(i.build)}${i.retenue ? '' : i.projetee ? ' · projetée' : ' · non retenue'}${i.demarrage ? '' : ' · à placer'}</a>`
     r++
   }
   const piste = document.getElementById('piste')
   piste.innerHTML = h
+  piste.querySelectorAll('[data-bloc]').forEach((b) => b.onclick = (e) => { e.preventDefault(); ouvrirFiche(b.dataset.bloc) })
+  if (fiche) rendreFiche()
   if (etat.edition) {
     piste.querySelectorAll('[data-bloc]').forEach((b) => {
       b.ondragstart = (e) => e.dataTransfer.setData('text/plain', b.dataset.bloc)
