@@ -107,7 +107,7 @@ const buildPeriode = (i, c) => trimestresDe(c).reduce((s, t) => s + consoTrimest
      = ce qui y est consommé ; trimestre non traité = sa base, ou ce qui y est déjà engagé si c'est plus ; + la réserve. */
 const disponible = () => EXERCICE.enveloppe - EXERCICE.structure - EXERCICE.run - EXERCICE.reliquats
 const etatCampagne = (c) => (etat.cloturees.includes(c.id) ? 'cloturee' : etat.ouvertes.includes(c.id) ? 'en_cours' : 'prevue')
-const LIBELLE_ETAT = { cloturee: 'clôturée', en_cours: 'en cours', prevue: 'prévue' }
+const LIBELLE_ETAT = { cloturee: 'clôturée', en_cours: 'en cours', prevue: 'à ouvrir' }
 const periode = (c) => `${MOIS[c.debut]} → ${MOIS[c.debut + c.mois - 1]}`
 const portee = (c) => (c.nature === 'annuelle' ? 'tous les portefeuilles' : c.ptfs.map(nomPtf).join(', '))
 /* RV29 : la base d'une campagne de période = (enveloppe − passé des campagnes précédentes) au prorata des mois qui restent.

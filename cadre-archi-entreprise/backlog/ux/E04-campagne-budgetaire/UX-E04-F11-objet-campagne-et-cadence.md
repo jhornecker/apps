@@ -69,7 +69,7 @@ Aucun dans cette feature. Le dialogue « Ouvrir une campagne » et la frise sont
 
 ## Questions ouvertes
 
-1. **Campagnes prévues** : calculées à partir de la cadence (proposition RG-CPG-09) ou créées et stockées d'avance pour l'exercice ? Si elles sont calculées, changer la cadence en cours d'année change la frise.
+1. ~~**Campagnes prévues**~~ **Tranché (porteur, 6 décembre 2026)** : **ouvertes à la main**, ni calculées ni créées d'avance. Seules les campagnes ouvertes ou clôturées existent ; la frise montre les autres périodes comme des cases « à ouvrir » (libellé corrigé dans la maquette), sans objet stocké. RG-CPG-09 est à réécrire en ce sens.
 2. **Exercice existant sans campagne** (référentiels d'avant) : se lit-il comme une annuelle en cours implicite, ou faut-il ouvrir l'annuelle à la main ? Aucune migration n'est nécessaire dans les deux cas.
 3. **Ordre et retour arrière** : ouvrir T2 avant de clôturer T1 est permis dans la maquette ; le confirmer. Peut-on rouvrir une campagne clôturée ou annuler l'ouverture d'une campagne sans retenue ? (Rien dans la maquette.)
 4. **Identifiant** : deux campagnes de même période sur des portefeuilles différents (un T2 Digital et un T2 Data ouverts séparément) sont-elles possibles ? Si oui, l'ID `EXE-2027-T2` ne suffit pas (suffixe de rang).
