@@ -70,7 +70,7 @@ Données fictives de la maquette (APP-002, évaluation du 06/12/2026).
 
 ## Questions ouvertes
 
-1. **Support de l'évaluation** : nouveau type `evaluation` (proposé) ou cliché ?
+1. ~~**Support de l'évaluation**~~ **Tranché (porteur, 6 décembre 2026)** : nouveau type `evaluation`, objet du référentiel (fichier, ID, historique), modifiable, retrouvable par la recherche, citable par une décision ; une nouvelle évaluation = une nouvelle fiche.
 2. **Questions à la prochaine revue** : aucun support aujourd'hui (une instance porte des `actions`, pas de questions). Nouveau champ `questions` de l'instance, action de revue, ou commentaire ? Proposition : champ `questions` de l'instance, affiché à l'ordre du jour.
 3. **Source d'une NC** née d'une évaluation : `audit` ou nouvelle valeur `evaluation` ?
 4. **Périmètre UX-E09** : la note de vision met l'extraction du graphe, le C4 en pptx et l'évaluation par règle dans UX-E09. Cette feature en prend le noyau (graphe saisi ou proposé, verdicts, NC) ; restent à UX-E09 l'import de règles, les familles paramétrables, les modes `contrat` et `diagramme`, l'**aller-retour d'un pptx modifié** (bouton « Redéposer un pptx modifié » de la maquette 03, classé « coupé » par la vision § 7) et les rapports de la chaîne agentique. À confirmer.
