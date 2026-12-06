@@ -106,6 +106,13 @@ Lotissement revu le 4 décembre 2026 (décision du porteur : enchaîner les feat
 - Levier d'externalisation et capacité datée (non implémentés dans le prototype).
 - Droits fins (restauration réservée, lecture restreinte) : tout le monde peut tout pour l'instant.
 
+## Retours du porteur après essai (6 décembre 2026, à traiter)
+
+Relevés sur la grille d'arbitrage (`/arbitrage`, exercice 2027, données des seeds), à reprendre avec les arbitrages :
+
+- **R1. Affichage « Par portefeuille » : manque de contraste.** Les en-têtes de portefeuille (enveloppe, total, report, charge, capacité) se distinguent mal des lignes d'initiatives ; les blocs ne se détachent pas les uns des autres.
+- **R2. L'ordre « Arbitrage » n'apporte rien par rapport à « Construction ».** Sur les données d'essai, les deux ordres donnent la même grille. À revoir : différence réelle entre les deux ordres (RG-ARB-03), utilité de la bascule, ou suppression.
+
 ## Points ouverts (spec § 10, ne deviennent pas des stories)
 
 - Cœur ou extension pour le macro-chiffrage en K€ ; mode sans extension Capacité.
