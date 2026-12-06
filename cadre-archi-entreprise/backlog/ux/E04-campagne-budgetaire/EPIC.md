@@ -167,7 +167,7 @@ Relevés sur la grille d'arbitrage (`/arbitrage`, exercice 2027, données des se
 | [UX-E04-F12](UX-E04-F12-retenue-par-campagne-et-projection.md) | Retenue par campagne, projection, initiatives sans budget | C3, C11, C12 ; RV5, RV21, RV27 | domaine, application, fichiers | réalisée, lot L7, en attente d'audit |
 | [UX-E04-F13](UX-E04-F13-calculs-de-periode-et-atterrissage.md) | Calculs de période : passé, base, retenu, atterrissage, arrondi des ETP | C4, C5, C10 ; RV1, RV24, RV27, RV28, RV29 | domaine, requêtes | réalisée, lot L8, en attente d'audit |
 | [UX-E04-F14](UX-E04-F14-reste-a-faire.md) | Reste à faire des initiatives engagées | C5, C6, C7 ; RV29, RV30 | domaine, application, fichiers | réalisée, lot L8, en attente d'audit |
-| [UX-E04-F15](UX-E04-F15-cloture-de-campagne.md) | Clôture de campagne : snapshot final, projection, décision, clôture de l'exercice | C8, C9 ; RV21, RV22, RV26, RV27, RV28 | domaine, application, fichiers | à faire (L9) |
+| [UX-E04-F15](UX-E04-F15-cloture-de-campagne.md) | Clôture de campagne : snapshot final, projection, décision, clôture de l'exercice | C8, C9 ; RV21, RV22, RV26, RV27, RV28 | domaine, application, fichiers | fait (L9) |
 | [UX-E04-F16](UX-E04-F16-ecran-exercice-et-campagnes.md) | Écran « Exercice et campagnes » (sans cadence : F16 Q1) | RV1, RV7, RV20, RV22 | front | à faire (L9) |
 | [UX-E04-F17](UX-E04-F17-ecran-arbitrer.md) | Écran « Arbitrer » : étapes, sélecteur, bandeau, grille de période | RV4, RV5, RV8, RV20, RV21, RV25, RV27 | front, requête de grille | à faire (L10) |
 | [UX-E04-F18](UX-E04-F18-ecran-planifier.md) | Écran « Planifier » : Roadmap de campagne par portefeuille | RV8, RV11, RV18, RV19, RV23, RV24 | front, requêtes Roadmap | à faire (L11) |

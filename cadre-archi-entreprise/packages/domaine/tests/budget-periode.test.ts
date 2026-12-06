@@ -12,7 +12,7 @@ const cadre = (campagnes: Campagnes, p: Partial<CadrePeriode> = {}, portefeuille
   exercice: { id: 'EXE-2027' as ExerciceId, annee: 2027, debutMois, portefeuilles: portefeuilles as CadrePeriode['exercice']['portefeuilles'], campagnes },
   disponible: 10_000 * K, reserve: 1_200 * K, runExistant: 7_500 * K, bilans: {}, ...p,
 })
-const campagne = (periode: PeriodeCampagne, portefeuilles: string[], etat: 'en_cours' | 'cloturee' = 'en_cours') => ({ periode, portefeuilles, etat })
+const campagne = (periode: PeriodeCampagne, portefeuilles: string[], etat: 'en_cours' | 'cloturee' = 'en_cours') => ({ periode, portefeuilles, etat, cloture: null })
 const DEPART: Campagnes = [campagne('annuelle', []), campagne('t1', ['dig', 'dat']), campagne('s1', ['fin'])]
 const ligne = (initiative: string, portefeuille: string | null, conso: number[], p: Partial<LignePeriode> = {}): LignePeriode => ({
   initiative: initiative as IniId, portefeuille, retenue: true, finale: false, projetee: false, reliquat: false, consommation: conso.map((x) => x * K), reliquatTrimestre: [0, 0, 0, 0],
@@ -60,11 +60,10 @@ describe('synthèse des campagnes (RG-PER-03, 04, 06, 07)', () => {
     const s = syntheseDeCampagne(c2, LIGNES, 't2')
     expect([kE(s?.base), kE(s?.retenu), kE(s?.ecart)]).toEqual([1550, 1950, 400])
     expect(kE(passeAvant(c2, LIGNES, 'dig', 't2'))).toBe(1050)
-    // Le bilan figé prime sur la consommation courante (une retenue tardive ne réécrit pas le bilan, Q5).
+    // F15 Q3 (V15-2) : le bilan figé reste celui de T1 (une retenue tardive ne le réécrit pas), mais le passé de T2 lit le constaté, retenue tardive comprise.
     const tardive = [...LIGNES, ligne('INI-030', 'dig', [100, 0, 0, 0])]
     expect(kE(syntheseDeCampagne(c2, tardive, 't1')?.retenu)).toBe(1750)
-    expect(kE(passeAvant(c2, tardive, 'dig', 't2'))).toBe(1050)
-    // Sans bilan (avant F15), la consommation courante compte, retenue tardive comprise.
+    expect(kE(passeAvant(c2, tardive, 'dig', 't2'))).toBe(1150)
     const sansBilan = cadre(c2.exercice.campagnes)
     expect(kE(passeAvant(sansBilan, tardive, 'dig', 't2'))).toBe(1150)
   })
@@ -154,9 +153,9 @@ describe('passé et initiatives finales (corrections d’audit L8)', () => {
     const c = cadre([campagne('t2', ['dig', 'dat'])])
     expect(kE(passeAvant(c, LIGNES, 'dig', 't2'))).toBe(1050)
     expect(kE(syntheseDeCampagne(c, LIGNES, 't2')?.portefeuilles[0]?.base)).toBe(983.33)
-    // Bilan figé d'une campagne clôturée : il remplace la consommation de ses trimestres, le reste se lit sur la consommation.
+    // F15 Q3 (V15-2) : le bilan figé d'une campagne clôturée n'entre pas dans le passé, toujours lu sur la consommation constatée (S1 : 800, T3 : 400).
     const s2 = cadre([campagne('s1', ['fin'], 'cloturee'), campagne('t4', ['fin'])], { bilans: { s1: { parPortefeuille: { fin: { base: 1_200 * K, retenu: 700 * K } } } } })
-    expect(kE(passeAvant(s2, LIGNES, 'fin', 't4'))).toBe(700 + 400)
+    expect(kE(passeAvant(s2, LIGNES, 'fin', 't4'))).toBe(800 + 400)
   })
   it('INI-012 close après T2 garde ses 900 dans le consommé de Digital ; une close ne consomme plus à l’avenir', () => {
     const c = cadre([campagne('t1', ['dig', 'dat'], 'cloturee'), campagne('t2', ['dig', 'dat'])])

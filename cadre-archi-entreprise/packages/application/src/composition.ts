@@ -49,6 +49,8 @@ import { lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire } from '
 import { appliquerLissageCampagne, proposerLissageCampagne } from './commandes/lissage-campagne.ts'
 import { previsualiserPassageExercice } from './requetes/passage-exercice.ts'
 import { ouvrirExerciceSuivant } from './commandes/passage-exercice.ts'
+import { cloturerCampagne, cloturerExercice } from './commandes/cloture-campagne.ts'
+import { previsualiserCloture, previsualiserOuvertureCampagne } from './requetes/cloture-campagne.ts'
 import { acterSnapshot, prendreSnapshot } from './commandes/snapshots.ts'
 import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from './commandes/campagnes.ts'
 import { listerCampagnes, listerRepriseEngagees } from './requetes/campagnes.ts'
@@ -221,6 +223,8 @@ const composerBase = (deps: DepsApplication) => {
     // Synthèses de campagne et atterrissage (UX-E04-F13)
     listerSynthesesCampagnes: listerSynthesesCampagnes(deps),
     lireSyntheseCampagne: lireSyntheseCampagne(deps),
+    previsualiserCloture: previsualiserCloture(deps),
+    previsualiserOuvertureCampagne: previsualiserOuvertureCampagne(deps),
     // Cadre commun et grille d'arbitrage de la campagne (UX-E04-F05, F08)
     lireBandeauCampagne: lireBandeauCampagne(deps),
     lireGrilleArbitrage: lireGrilleArbitrage(deps),
@@ -247,6 +251,8 @@ const composerBase = (deps: DepsApplication) => {
     ajouterPortefeuilleACampagne: ajouterPortefeuilleACampagne(deps),
     annulerOuvertureCampagne: annulerOuvertureCampagne(deps),
     rouvrirCampagne: rouvrirCampagne(deps),
+    cloturerCampagne: cloturerCampagne(deps),
+    cloturerExercice: cloturerExercice(deps),
     retenirDansCampagne: retenirDansCampagne(deps),
     retirerDeCampagne: retirerDeCampagne(deps),
     reprendreEngagees: reprendreEngagees(deps),

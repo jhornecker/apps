@@ -60,7 +60,7 @@ describe('ouvrirCampagne (F11)', () => {
     const m = await jeu()
     const r = ok(await ouvrirCampagne(deps(m))({ exercice: EXE, nature: 'annuelle' }))
     expect(r.campagne).toBe(A)
-    expect(r.exercice.campagnes).toEqual([{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }])
+    expect(r.exercice.campagnes).toEqual([{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours', cloture: null }])
     expect(r.repriseProposee).toEqual([{ id: 'INI-004', titre: 'Engagée', portefeuille: 'digital' }])
     expect((await initiative(m, 'INI-004')).campagneRetenue).toBeNull()
     expect(await derniereNote(m, EXE)).toMatchObject({ action: 'ouvrirCampagne' })

@@ -39,6 +39,7 @@ import { creerExercice, definirDemarrage, definirFonctionTransverse, definirPara
 import { appliquerLissageCampagne, lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire, ouvrirExerciceSuivant, previsualiserPassageExercice, proposerLissageCampagne } from '../src/index.ts'
 import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, listerCampagnes, listerRepriseEngagees, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from '../src/index.ts'
 import { lireSyntheseCampagne, listerSynthesesCampagnes, previsualiserResteAFaire, reviserResteAFaire } from '../src/index.ts'
+import { cloturerCampagne, cloturerExercice, previsualiserCloture, previsualiserOuvertureCampagne } from '../src/index.ts'
 import { acterAjustement, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireBandeauCampagne, lireFicheArbitrage, lireGrilleArbitrage, previsualiserArbitrage, retenirInitiative } from '../src/index.ts'
 import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
 import { definirPriorite, noterWsjf, lirePriorisation, enregistrerBrouillonPriorisation, validerBrouillonPriorisation, proposerClassement, redigerPriorisation } from '../src/index.ts'
@@ -333,6 +334,10 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   ajouterPortefeuilleACampagne: async (i, j) => ajouterPortefeuilleACampagne(await avecCampagnes(i, j))({ campagne: T1, portefeuilles: ['data'] }),
   annulerOuvertureCampagne: async (i, j) => annulerOuvertureCampagne(await avecCampagnes(i, j))({ campagne: T1 }),
   rouvrirCampagne: async (i, j) => rouvrirCampagne(await avecCampagnes(i, j))({ campagne: 'EXE-2027-T2' as never, motif: 'Oubli' }),
+  cloturerCampagne: async (i, j) => cloturerCampagne({ ...(await avecCampagnes(i, j)), compositions: new DepotDocumentsFigesMemoire<Composition>(), cliches: new DepotDocumentsFigesMemoire<Cliche>() })({ campagne: T1, titre: 'Clôture T1' }),
+  cloturerExercice: async (i, j) => cloturerExercice({ ...(await avec(i, j, objets.exercice({ campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }] }))), extensions: ['budget'], compositions: new DepotDocumentsFigesMemoire<Composition>(), cliches: new DepotDocumentsFigesMemoire<Cliche>() })({ exercice: EXE, titre: 'Clôture 2027' }),
+  previsualiserCloture: async (i, j) => previsualiserCloture(await avecCampagnes(i, j))({ campagne: T1 }),
+  previsualiserOuvertureCampagne: async (i, j) => previsualiserOuvertureCampagne(await avecCampagnes(i, j))({ exercice: EXE, nature: 'periode', debut: 3, portefeuilles: ['digital'] }),
   retenirDansCampagne: async (i, j) => retenirDansCampagne(await avecCampagnes(i, j))({ id: INI, campagne: T1 }),
   retirerDeCampagne: async (i, j) => retirerDeCampagne(await avecCampagnes(i, j, { campagneRetenue: 'EXE-2027-T1' }))({ id: INI }),
   reprendreEngagees: async (i, j) => reprendreEngagees(await avecCampagnes(i, j, { statutBudget: 'engagee' }))({ exercice: EXE, initiatives: [INI] }),

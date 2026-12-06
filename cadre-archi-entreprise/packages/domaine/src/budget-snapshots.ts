@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { CampagneId, ClicheId, ExerciceId, IniId, type DecisionId } from './id.ts'
-import { EtalementExercice, MontantEuros, MontantSigne, RunInitiative, SousEnveloppe, StatutBudget } from './budget.ts'
+import { EtalementExercice, MontantEuros, MontantSigne, ResteAFaire, RunInitiative, SousEnveloppe, StatutBudget } from './budget.ts'
+import { BilanCampagne } from './budget-bilan.ts'
 import type { MontantsInitiative } from './budget-montants.ts'
 import { CodeParametre } from './codes.ts'
 import type { Exercice } from './objets/exercice.ts'
@@ -12,8 +13,11 @@ import type { DateIso } from './temps.ts'
 // Snapshots de la campagne budgétaire (UX-E04-F04). Un snapshot est un `Cliche` (cliches.ts) dont la section `budget` est renseignée.
 // Schémas ici ; les règles RG-SNP-01 à 12 suivent. La restauration (RG-SNP-03 à 06, 12) est retirée (RV33, lot L7) : un snapshot se lit, se compare et s'acte. Aucun import de valeur depuis `objets/` autre que `commun` : pas de cycle avec `objets/decision.ts`.
 
-/** `avant_restauration` : snapshots automatiques pris avant une restauration, jusqu'au lot L7 (RV33) ; plus aucun n'est pris, les anciens restent lisibles. */
-export const NatureCliche = z.enum(['manuel', 'ouverture_exercice', 'cloture_exercice', 'avant_restauration'])
+/**
+ * `avant_restauration` : snapshots automatiques pris avant une restauration, jusqu'au lot L7 (RV33) ; plus aucun n'est pris, les anciens restent lisibles.
+ * `cloture_campagne` (snapshot final) et `projection_periode` (« Projection après ») : pris par la clôture d'une campagne de période (F15 V15-3), ni officiels ni actables.
+ */
+export const NatureCliche = z.enum(['manuel', 'ouverture_exercice', 'cloture_exercice', 'avant_restauration', 'cloture_campagne', 'projection_periode'])
 export type NatureCliche = z.infer<typeof NatureCliche>
 
 export const InitiativeSnapshot = z.strictObject({
@@ -29,6 +33,8 @@ export const InitiativeSnapshot = z.strictObject({
   etalement: EtalementExercice.nullable(),
   /** Campagne où l'initiative était retenue (UX-E04-F12) ; nulle par défaut : un cliché d'avant reste valide. Lue et comparée, jamais restaurée. */
   campagneRetenue: CampagneId.nullable().default(null),
+  /** Passé figé du reste à faire (UX-E04-F14), figé par F15 ; nul par défaut, omis du fichier tant qu'il est nul. Lu, jamais comparé. */
+  resteAFaire: ResteAFaire.nullable().default(null),
   /** Montants calculés à l'instant de la photo (F02, arrondis à l'euro) : pour comparer sans recalcul, jamais restaurés. */
   calcule: z.strictObject({ coutTotalDemande: MontantEuros, coutTotalAlloue: MontantEuros, buildExercice: MontantEuros, runExercice: MontantSigne }),
 })
@@ -43,6 +49,8 @@ export const BudgetCliche = z.strictObject({
   initiatives: z.array(InitiativeSnapshot).max(5000),
   /** Σ du build de l'exercice des initiatives de la photo, hors `non_retenue` (ligne « Total build 2027 de la campagne »). */
   buildExercice: MontantEuros,
+  /** Clôture de campagne (F15 V15-4) : la campagne clôturée et son bilan ; nul par défaut, omis du fichier tant qu'il est nul. */
+  campagne: z.strictObject({ campagne: CampagneId, bilan: BilanCampagne }).nullable().default(null),
 })
 export type BudgetCliche = z.infer<typeof BudgetCliche>
 
@@ -80,6 +88,10 @@ export const ArbitrageBudgetaire = z.strictObject({
   /** Snapshot de référence (RG-SNP-08) ; nul : premier arbitrage de l'exercice, différentiel vide. */
   depuis: ClicheId.nullable(),
   comparaison: ComparaisonBudget,
+  /** Campagne clôturée par la décision (F15 V15-5) ; nulle pour un acte manuel. Omise du fichier tant qu'elle est nulle. */
+  campagne: CampagneId.nullable().default(null),
+  /** Écart d'atterrissage au disponible à la clôture ; nul sans disponible ou pour un acte manuel. Omis du fichier tant qu'il est nul. */
+  ecartAtterrissage: MontantSigne.nullable().default(null),
 })
 export type ArbitrageBudgetaire = z.infer<typeof ArbitrageBudgetaire>
 
@@ -104,7 +116,7 @@ const r = Math.round
 
 /** Initiative et montants calculés (F02) tels que la photo les lit. */
 export type LigneAPhotographier = {
-  readonly initiative: Pick<Initiative, 'id' | 'titre' | 'portefeuille' | 'priorite' | 'rang' | 'statutBudget' | 'sousEnveloppes' | 'coutTotalAlloue' | 'run' | 'etalement' | 'campagneRetenue'>
+  readonly initiative: Pick<Initiative, 'id' | 'titre' | 'portefeuille' | 'priorite' | 'rang' | 'statutBudget' | 'sousEnveloppes' | 'coutTotalAlloue' | 'run' | 'etalement' | 'campagneRetenue' | 'resteAFaire'>
   readonly montants: Pick<MontantsInitiative, 'dansLaCampagne' | 'coutTotalDemande' | 'coutTotalAlloue' | 'buildExercice' | 'runExercice'>
 }
 
@@ -131,6 +143,7 @@ export const photographierBudget = (
       run: i.run === null ? null : { ...i.run },
       etalement: i.etalement === null ? null : { ...i.etalement },
       campagneRetenue: i.campagneRetenue,
+      resteAFaire: i.resteAFaire === null ? null : { ...i.resteAFaire, passe: i.resteAFaire.passe.map((x) => ({ ...x })) },
       calcule: { coutTotalDemande: r(m.coutTotalDemande), coutTotalAlloue: r(m.coutTotalAlloue), buildExercice: r(m.buildExercice), runExercice: r(m.runExercice) },
     }))
     .toSorted((a, b) => comparerIds(a.id, b.id))
@@ -142,6 +155,7 @@ export const photographierBudget = (
     portefeuilles: exercice.portefeuilles.map((p) => ({ portefeuille: p.portefeuille, enveloppe: p.enveloppe })).toSorted((a, b) => (a.portefeuille < b.portefeuille ? -1 : a.portefeuille > b.portefeuille ? 1 : 0)),
     initiatives,
     buildExercice: initiatives.filter((i) => i.statutBudget !== 'non_retenue').reduce((s, i) => s + i.calcule.buildExercice, 0),
+    campagne: null,
   }
 }
 
@@ -247,7 +261,7 @@ export const referenceActe = <C extends ClicheLu>(snapshots: readonly ClicheBudg
 }
 
 /** RG-SNP-09 : ce que porte la décision d'arbitrage : le différentiel depuis la référence (vide sans référence). */
-export const arbitrageBudgetaire = (cible: ClicheBudget, reference: ClicheBudget | null): ArbitrageBudgetaire => ({
+export const arbitrageBudgetaire = (cible: ClicheBudget, reference: ClicheBudget | null, cloture: { readonly campagne: CampagneId; readonly ecartAtterrissage: number | null } | null = null): ArbitrageBudgetaire => ({
   exercice: cible.budget.exercice,
   snapshot: cible.id,
   depuis: reference?.id ?? null,
@@ -255,6 +269,8 @@ export const arbitrageBudgetaire = (cible: ClicheBudget, reference: ClicheBudget
     reference === null
       ? { ecarts: [], apresLaPhoto: [], sortiesDeLaCampagne: [], synthese: { enveloppesModifiees: 0, initiativesModifiees: 0, buildExerciceAvant: cible.budget.buildExercice, buildExerciceApres: cible.budget.buildExercice } }
       : comparerBudget(reference.budget, cible.budget),
+  campagne: cloture?.campagne ?? null,
+  ecartAtterrissage: cloture?.ecartAtterrissage ?? null,
 })
 
 /** RG-SNP-10 : snapshots actés, déduits des décisions `arbitrage_budgetaire` non rejetées (V4-2). */

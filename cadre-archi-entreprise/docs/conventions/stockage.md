@@ -31,7 +31,7 @@
 ## Snapshots de la campagne budgétaire (UX-E04-F04)
 
 - Un snapshot est un **cliché** (`cliches/`, document écrit une fois). Aucune migration : les champs ajoutés ont des défauts, un cliché d'avant reste valide.
-- Champs ajoutés au cliché (en `snake_case`) : `horodatage` (instant ISO de la prise ; nul pour un cliché d'avant, `date` fait foi), `nature` (`manuel`, `ouverture_exercice`, `avant_restauration` (ancien, lu seulement), `cloture_exercice` ; `manuel` par défaut), `officiel` (roadmap votée), `restaure` (snapshot restauré, pour un ancien snapshot `avant_restauration`) et `budget` (**contenu budget** : enveloppes et champs budget des initiatives ; nul pour un cliché de roadmap seul).
+- Champs ajoutés au cliché (en `snake_case`) : `horodatage` (instant ISO de la prise ; nul pour un cliché d'avant, `date` fait foi), `nature` (`manuel`, `ouverture_exercice`, `avant_restauration` (ancien, lu seulement), `cloture_exercice`, `cloture_campagne`, `projection_periode` (F15) ; `manuel` par défaut), `officiel` (roadmap votée), `restaure` (snapshot restauré, pour un ancien snapshot `avant_restauration`) et `budget` (**contenu budget** : enveloppes et champs budget des initiatives ; nul pour un cliché de roadmap seul).
 - **Snapshots automatiques** : pris sans geste de l'utilisateur à l'ouverture d'un exercice (cliché officiel).
 - **Restauration retirée (RV33, lot L7)** : plus de commande `restaurerSnapshot` ni de snapshot « avant restauration ». Les anciens clichés `avant_restauration` et les notes `restaurerSnapshot` restent lisibles, sans migration.
 - **« Acté » est déduit, jamais stocké dans le cliché** : un snapshot est acté quand une décision de type `arbitrage_budgetaire` le référence (`arbitrage_budgetaire.snapshot`). Le champ `arbitrage_budgetaire` de la décision est omis du fichier tant qu'il est nul.
@@ -82,4 +82,12 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 
 - Aucune migration. Clé de l'initiative `reste_a_faire` (`{ exercice, arrete, passe: [{ trimestre, montant }], features_livrees_pct }`), placée après `campagne_retenue`, **omise tant qu'elle est nulle**, masquée avec l'extension Budget, suivie par l'historique (résumée par son trimestre d'arrêt). Seul le passé figé est écrit ; le reste à faire se déduit du coût total alloué et de la durée.
 - Une revue écrit en une fois `reste_a_faire`, `duree_trimestres`, `etalement` (annulé) et, si le coût revu diffère du coût alloué d'au moins un euro, `cout_total_alloue`. Note d'écriture `reviserResteAFaire` avec le motif facultatif.
-- Pas encore figée dans le snapshot (F15). Les calculs de période (F13) ne stockent rien.
+- Figée dans le snapshot depuis F15 (`reste_a_faire` d'une initiative figée, omis tant qu'il est nul). Les calculs de période (F13) ne stockent rien.
+
+## Clôture de campagne (UX-E04-F15)
+
+- Aucune migration. Clé `cloture` d'une campagne (`{ le, par, snapshot, projection, decision, seance, bilan }`, bilan en euros entiers), **omise tant qu'elle est nulle** : posée par `cloturerCampagne` ou `cloturerExercice`, retirée par `rouvrirCampagne` (l'ancienne reste dans `_historique/`). Une campagne clôturée avant L9 n'en a pas : sa base se calcule.
+- Cliché : `budget.campagne` (`{ campagne, bilan }`) et `reste_a_faire` d'une initiative figée, omis tant qu'ils sont nuls. Deux clichés par clôture de période (`cloture_campagne`, `projection_periode`, même photo) ; un cliché officiel `cloture_exercice` à la clôture de l'annuelle, que le passage d'exercice réutilise (jamais de second cliché de clôture).
+- Décision : `arbitrage_budgetaire.campagne` et `ecart_atterrissage` omis tant qu'ils sont nuls ; le motif de l'écart est dans le corps (`## Motif de l'écart`).
+- Notes d'écriture `cloturerCampagne`, `cloturerExercice` (avec le motif facultatif) sur l'exercice. L'historique déplie `cloture` par période, résumée par l'ID de la décision.
+- Écriture composite : décision, exercice, snapshot final, projection ; un échec défait l'exercice puis la décision ; un cliché déjà écrit (non acté, même photo) est réutilisé en rejouant.

@@ -77,6 +77,8 @@ export type ErreurMetier =
   | { readonly code: 'campagne_incompatible'; readonly campagne: string; readonly initiative: string }
   /** « Ne plus projeter » refusé tant que l'initiative est retenue dans une campagne (RG-RET-03). */
   | { readonly code: 'retenue_dans_une_campagne'; readonly initiative: string; readonly campagne: string }
+  /** Clôture de l'annuelle refusée tant que des campagnes de période sont en cours (UX-E04-F15 RG-CLO-07, Q4). */
+  | { readonly code: 'campagnes_de_periode_ouvertes'; readonly exercice: string; readonly campagnes: readonly string[] }
   /** L'objet a changé depuis la lecture qui a servi à la modification (empreinte du contenu différente). */
   | { readonly code: 'conflit_modification'; readonly id: string }
 

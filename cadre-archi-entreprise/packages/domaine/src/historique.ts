@@ -22,6 +22,8 @@ export const ACTIONS_BUDGET: readonly string[] = [
   'ouvrirCampagne', 'ajouterPortefeuilleACampagne', 'annulerOuvertureCampagne', 'rouvrirCampagne', 'retenirDansCampagne', 'retirerDeCampagne', 'reprendreEngagees',
   // Reste à faire (UX-E04-F14).
   'reviserResteAFaire',
+  // Clôture de campagne et de l'exercice (UX-E04-F15).
+  'cloturerCampagne', 'cloturerExercice',
 ]
 
 /** Note d'une écriture, rangée avec la version archivée par l'écriture (jamais dans le fichier de l'objet, jamais fournie par le client). */
@@ -121,6 +123,8 @@ export const resumerValeur = (champ: string, valeur: unknown): ValeurHistorique 
   if (champ === 'etalement') return estObjet(valeur) && typeof valeur['build'] === 'number' ? valeur['build'] : null
   /** UX-E04-F14 : une revue du reste à faire se résume par son trimestre d'arrêt. */
   if (champ === 'resteAFaire') return estObjet(valeur) && typeof valeur['arrete'] === 'string' ? valeur['arrete'] : null
+  /** UX-E04-F15 : une clôture de campagne se résume par la décision qui l'acte. */
+  if (champ === 'cloture') return estObjet(valeur) && typeof valeur['decision'] === 'string' ? valeur['decision'] : null
   if (champ === 'run') return estObjet(valeur) && typeof valeur['annuel'] === 'number' ? valeur['annuel'] : null
   if (Array.isArray(valeur) && valeur.every((v) => typeof v === 'string')) return valeur.length === 0 ? null : valeur.toSorted().join(',')
   return scalaire(valeur) ? valeur : null
@@ -131,7 +135,7 @@ const SOUS_CHAMPS_PAR_CODE = {
   portefeuilles: { cle: 'portefeuille', sous: ['enveloppe', 'tj', 'capaciteEtp'] },
   transverses: { cle: 'code', sous: ['libelle', 'pourcentage', 'capaciteEtp', 'active'] },
   /** UX-E04-F11 : une campagne par période ; ouverte : `avant: null`, annulée : `apres: null`. */
-  campagnes: { cle: 'periode', sous: ['etat', 'portefeuilles'] },
+  campagnes: { cle: 'periode', sous: ['etat', 'portefeuilles', 'cloture'] },
 } as const
 
 const parCode = (valeur: unknown, cle: string): Map<string, Record<string, unknown>> => {

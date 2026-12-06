@@ -30,7 +30,8 @@
     "campagneRetenue": "campagne de retenue",
     "etat": "état de la campagne",
     "portefeuilles": "portefeuilles de la campagne",
-    "resteAFaire": "reste à faire revu (arrêt)"
+    "resteAFaire": "reste à faire revu (arrêt)",
+    "cloture": "clôture de la campagne (décision)"
   },
   "action": {
     "definirParametresExercice": "paramètres de l'exercice",
@@ -61,7 +62,9 @@
     "retenirDansCampagne": "retenue dans une campagne",
     "retirerDeCampagne": "retrait d'une campagne",
     "reprendreEngagees": "reprise des engagées",
-    "reviserResteAFaire": "revue du reste à faire"
+    "reviserResteAFaire": "revue du reste à faire",
+    "cloturerCampagne": "clôture de la campagne",
+    "cloturerExercice": "clôture de l'exercice"
   },
   "source": {
     "avec_motif": "« {motif} » · {source}",

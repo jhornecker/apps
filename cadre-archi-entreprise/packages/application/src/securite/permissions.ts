@@ -137,6 +137,8 @@ export const PERMISSIONS = {
   previsualiserResteAFaire: TOUS,
   listerSynthesesCampagnes: TOUS,
   lireSyntheseCampagne: TOUS,
+  previsualiserCloture: TOUS,
+  previsualiserOuvertureCampagne: TOUS,
   // Cadre commun et grille d'arbitrage de la campagne (UX-E04-F05, F08) : lectures ouvertes ; l'architecte et le porteur (sur ses initiatives) arbitrent en lot
   lireBandeauCampagne: TOUS,
   lireGrilleArbitrage: TOUS,
@@ -164,6 +166,8 @@ export const PERMISSIONS = {
   ajouterPortefeuilleACampagne: ARCHITECTE_DECIDEUR,
   annulerOuvertureCampagne: ARCHITECTE_DECIDEUR,
   rouvrirCampagne: ARCHITECTE_DECIDEUR,
+  cloturerCampagne: ARCHITECTE_DECIDEUR,
+  cloturerExercice: ARCHITECTE_DECIDEUR,
   retenirDansCampagne: ARCHITECTE_DECIDEUR,
   retirerDeCampagne: ARCHITECTE_DECIDEUR,
   reprendreEngagees: ARCHITECTE_DECIDEUR,

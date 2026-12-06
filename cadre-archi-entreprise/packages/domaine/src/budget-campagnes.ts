@@ -138,7 +138,7 @@ export const ouvrir = <E extends ExerciceCampagnes>(exercice: E, periode: Period
   if (periode !== 'annuelle' && codes.length === 0) return err({ code: 'validation', chemin: 'portefeuilles', detail: 'portefeuilles_requis' })
   const conflit = chevauchement(exercice, periode, codes)
   if (conflit !== null) return err({ code: 'chevauchement_campagne', campagne: idCampagne(exercice.id, conflit.campagne), portefeuille: conflit.portefeuille })
-  return ok({ ...exercice, campagnes: ordonner([...exercice.campagnes, { periode, portefeuilles: codes, etat: 'en_cours' }]) })
+  return ok({ ...exercice, campagnes: ordonner([...exercice.campagnes, { periode, portefeuilles: codes, etat: 'en_cours', cloture: null }]) })
 }
 
 const introuvable = (exercice: ExerciceCampagnes, periode: PeriodeCampagne): ErreurMetier => ({ code: 'objet_introuvable', id: idCampagne(exercice.id, periode) })
@@ -170,7 +170,7 @@ export const rouvrir = <E extends ExerciceCampagnes>(exercice: E, periode: Perio
   const c = campagneDe(exercice, periode)
   if (c === undefined) return err(introuvable(exercice, periode))
   if (c.etat !== 'cloturee') return err({ code: 'etat_incompatible', id: idCampagne(exercice.id, periode), statut: c.etat })
-  return ok({ ...exercice, campagnes: exercice.campagnes.map((x) => (x.periode === periode ? { ...x, etat: 'en_cours' as const } : x)) })
+  return ok({ ...exercice, campagnes: exercice.campagnes.map((x) => (x.periode === periode ? { ...x, etat: 'en_cours' as const, cloture: null } : x)) })
 }
 
 // --- Retenue par campagne et projection (UX-E04-F12) ---

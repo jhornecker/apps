@@ -44,7 +44,7 @@ Le compilateur refuse de passer un `DecisionId` là où un `IniId` est attendu. 
 
 ## Types de décision
 
-`decision.type` : `adr`, `arbitrage_budgetaire`, … `arbitrage_budgetaire` est **réservé à l'extension Budget** et n'est créé que par la commande `acterSnapshot` (`redigerBrouillonDecision` le refuse, `type_reserve`). La décision porte `arbitrage_budgetaire` (`{ exercice, snapshot, depuis, comparaison }`), le différentiel depuis le snapshot de référence ; elle se rattache à une séance par le lien existant `inscrit_a`.
+`decision.type` : `adr`, `arbitrage_budgetaire`, … `arbitrage_budgetaire` est **réservé à l'extension Budget** et n'est créé que par les commandes `acterSnapshot`, `cloturerCampagne` et `cloturerExercice` (UX-E04-F15) (`redigerBrouillonDecision` le refuse, `type_reserve`). La décision porte `arbitrage_budgetaire` (`{ exercice, snapshot, depuis, comparaison, campagne, ecartAtterrissage }`, les deux derniers nuls pour un acte manuel), le différentiel depuis le snapshot de référence ; elle se rattache à une séance par le lien existant `inscrit_a` (facultatif pour une clôture, F15 Q2). Le motif de l'écart d'une clôture est écrit dans le corps markdown, sous le titre `## Motif de l'écart` (aucun champ).
 
 ## Liens typés
 
@@ -121,3 +121,11 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 - `budget-periode.ts` : `LignePeriode` (consommation = build + run nouveau par rang, `runTrimestre` à part pour la consolidation), `CadrePeriode` (bilans figés : vides avant F15 ; `runExistant`), `SyntheseDeCampagne.annuelle.run` (`{ existant, nouveau, annee }`, affichage seulement), sorties zod `SyntheseDeCampagne`, `PortefeuilleCampagne`, `AtterrissageExercice`, `AtterrissagePortefeuille`, `EtpArrondi`. Un indicateur sans base (portefeuille sans enveloppe, enveloppe globale non saisie) vaut `null`, jamais 0.
 - `RoadmapBudget.reperes` (huit valeurs, `null` hors exercice) s'ajoute au `repere` scalaire ; `SerieCharge.trimestres[].arrondi` et `PoolTransverse.chargeArrondie` (demi-ETP supérieur, `arrondirEtp`) ; `depasse` d'une série et d'un pool compare l'arrondi, le total d'un trimestre est la somme des arrondis.
 - Sorties d'API : `SortieSynthesesCampagnes`, `SortieSyntheseCampagnePeriode`, `SortieApercuResteAFaire` (`sorties-budget.ts`, `satisfies z.ZodType`).
+
+## Clôture de campagne (UX-E04-F15) et écran Exercice (F16)
+
+- `budget-bilan.ts` : `BilanCampagne` (base, retenu, écart, par portefeuille enveloppe, passé, base, retenu, écart ; disponible, atterrissage, écart d'atterrissage, projection ; euros entiers) et `ClotureCampagne` (`{ le, par, snapshot, projection, decision, seance, bilan }`). `Campagne.cloture` est nulle par défaut ; le `superRefine` de l'exercice refuse une clôture sur une campagne en cours (`cloture_exige_cloturee`). Le bilan figé **fait foi** pour la base et le retenu affichés de la campagne clôturée (`bilansFiges` alimente `CadrePeriode.bilans`) ; le passé d'une campagne suivante et la base réévaluée lisent le **constaté** (Q3).
+- `NatureCliche` gagne `cloture_campagne` (snapshot final) et `projection_periode` (« Projection après »), ni officiels ni actables. `BudgetCliche.campagne` (`{ campagne, bilan }`) et `InitiativeSnapshot.resteAFaire` sont nuls par défaut.
+- `ArbitrageBudgetaire.campagne` (`CampagneId`) et `ecartAtterrissage` : nuls par défaut.
+- Erreur `campagnes_de_periode_ouvertes` (`{ exercice, campagnes }`, 409) : l'annuelle ne se clôture pas tant qu'une campagne de période est en cours (Q4).
+- Règles : `budget-cloture.ts` (`bilanDeCampagne`, `controlerCloture`, `controlerClotureExercice`, `cloturer`, `campagneSuivante`, `etApres`, `lecturePortefeuilles`, `dernierTraite`, `periodesAOuvrirLues`, `apercuOuverture`). Sorties zod `EtApres`, `LecturePortefeuille`, `PeriodeAOuvrirLue`, `ApercuOuvertureCampagne` ; API `SortieCloture`, `SortieApercuCloture`, `SortieApercuOuvertureCampagne`, `SortieSynthesesCampagnes` (gagne `aOuvrir`, `portefeuilles`, `dernierTraite`).

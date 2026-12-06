@@ -86,6 +86,26 @@ describe('format', () => {
     expect(analyser(texte)).toEqual({ ok: true, valeur: e })
   })
 
+  it('exercice (UX-E04-F15) : `cloture` d’une campagne omise tant qu’elle est nulle, écrite en snake_case sinon, relue identique', () => {
+    const bilan = {
+      base: 1_600_000, retenu: 1_750_000, ecart: 150_000, portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, passe: 0, base: 1_000_000, retenu: 1_050_000, ecart: 50_000 }],
+      disponible: 10_000_000, atterrissage: 10_400_000, ecartAtterrissage: 400_000, projection: 7_920_000,
+    }
+    const e = Objet.parse({
+      ...EXEMPLES.exercice,
+      portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000 }],
+      campagnes: [
+        { periode: 't1', portefeuilles: ['digital'], etat: 'cloturee', cloture: { le: '2027-03-28T16:00:00.000Z', par: 'a.martin', snapshot: 'CLI-2027-04', projection: 'CLI-2027-05', decision: 'DEC-031', seance: null, bilan } },
+        { periode: 't2', portefeuilles: ['digital'] },
+      ],
+    })
+    const texte = serialiser(e)
+    expect(texte).toMatch(/^ {4}cloture:\n {6}le: 2027-03-28T16:00:00.000Z/m)
+    expect(texte).toContain('ecart_atterrissage: 400000')
+    expect(texte.match(/cloture:/g)).toHaveLength(1)
+    expect(analyser(texte)).toEqual({ ok: true, valeur: e })
+  })
+
   it('exercice (L9, F16 Q1) : une clé `cadence` écrite par le lot L7 est ignorée à la lecture, puis n’est plus écrite', () => {
     const e = Objet.parse({ ...EXEMPLES.exercice, portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000 }] })
     const ancien = serialiser(e).replace('enveloppe: 900000\n', 'enveloppe: 900000\n    cadence: trimestre\n')
@@ -168,6 +188,12 @@ describe('format', () => {
     expect(analyser(texte)).toEqual({ ok: true, valeur: b })
     const cles = [...texte.matchAll(/^([a-z_]+):/gm)].map((m) => m[1])
     expect(cles.indexOf('arbitrage')).toBeLessThan(cles.indexOf('arbitrage_budgetaire'))
+    // UX-E04-F15 : `campagne` et `ecart_atterrissage` omis tant qu'ils sont nuls (une décision d'avant reste identique), écrits sinon.
+    expect(texte).not.toMatch(/^ {2}(campagne|ecart_atterrissage):/m)
+    const c = Objet.parse({ ...EXEMPLES.decision, typeDecision: 'arbitrage_budgetaire', arbitrageBudgetaire: { ...arbitrage, campagne: 'EXE-2027-T1', ecartAtterrissage: -20_000 } })
+    const texteC = serialiser(c)
+    expect(texteC).toMatch(/^ {2}campagne: EXE-2027-T1\n {2}ecart_atterrissage: -20000/m)
+    expect(analyser(texteC)).toEqual({ ok: true, valeur: c })
   })
 
   it('sépare l\'en-tête et le corps, même vide', () => {

@@ -8,14 +8,21 @@ const sans = (o: object, omettre: (cle: string, valeur: unknown) => boolean): Re
   Object.fromEntries(Object.entries(o).filter(([k, v]) => !omettre(k, v)))
 
 /**
- * Champs facultatifs de l'exercice omis tant qu'ils sont vides (aucune migration) : `reprise` nulle (UX-E04-F10), `campagnes` vide et `portefeuilles` vide
- * d'une campagne (UX-E04-F11 : l'annuelle n'en porte jamais).
+ * Champs facultatifs de l'exercice omis tant qu'ils sont vides (aucune migration) : `reprise` nulle (UX-E04-F10), `campagnes` vide, `portefeuilles` vide
+ * d'une campagne (UX-E04-F11 : l'annuelle n'en porte jamais) et `cloture` nulle (UX-E04-F15). Décision : `campagne` et `ecart_atterrissage` de
+ * `arbitrage_budgetaire` omis tant qu'ils sont nuls (F15 V15-5 : une décision d'avant reste identique).
  */
 const entete = (objet: Objet): Record<string, unknown> => {
   const sansCorps = sans(objet, (k) => k === 'corps')
+  if (objet.type === 'decision') {
+    if (objet.arbitrageBudgetaire === null) return sansCorps
+    return { ...sansCorps, arbitrageBudgetaire: sans(objet.arbitrageBudgetaire, (k, v) => (k === 'campagne' || k === 'ecartAtterrissage') && v === null) }
+  }
   if (objet.type !== 'exercice') return sansCorps
   const compact = sans(sansCorps, (k, v) => (k === 'reprise' && v === null) || (k === 'campagnes' && Array.isArray(v) && v.length === 0))
-  if (objet.campagnes.length > 0) compact['campagnes'] = objet.campagnes.map((c) => sans(c, (k, v) => k === 'portefeuilles' && Array.isArray(v) && v.length === 0))
+  if (objet.campagnes.length > 0) {
+    compact['campagnes'] = objet.campagnes.map((c) => sans(c, (k, v) => (k === 'portefeuilles' && Array.isArray(v) && v.length === 0) || (k === 'cloture' && v === null)))
+  }
   return compact
 }
 

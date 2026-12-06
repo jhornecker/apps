@@ -108,7 +108,7 @@ const COMMANDES_EXTENSION: Readonly<Record<Extension, readonly string[]>> = {
     'creerExercice', 'definirParametresExercice', 'definirParametresPortefeuilleExercice', 'definirFonctionTransverse',
     'definirSousEnveloppes', 'definirRunInitiative', 'definirDemarrage', 'definirStatutBudget', 'definirTransversesInitiative', 'arbitrerInitiatives', 'retenirInitiative', 'definirEtalement', 'acterAjustement', 'definirAnnotationArbitrage', 'proposerLissageCampagne', 'appliquerLissageCampagne', 'ouvrirExerciceSuivant',
     'ouvrirCampagne', 'ajouterPortefeuilleACampagne', 'annulerOuvertureCampagne', 'rouvrirCampagne', 'retenirDansCampagne', 'retirerDeCampagne', 'reprendreEngagees',
-    'reviserResteAFaire',
+    'reviserResteAFaire', 'cloturerCampagne', 'cloturerExercice',
   ],
 }
 /** Usages de l'assistant propres à une extension. */

@@ -39,7 +39,7 @@ describe('F11 : schéma de l\'exercice (campagnes)', () => {
     expect(issue([{ periode: 't2', portefeuilles: [] }])).toBe('portefeuilles_requis')
     expect(issue([{ periode: 't2', portefeuilles: ['data', 'data'] }])).toBe('code_en_double')
     expect(Exercice.safeParse({ ...EXERCICE, campagnes: [{ periode: 't5', portefeuilles: ['data'] }] }).success).toBe(false)
-    expect(exe({ campagnes: [{ periode: 'annuelle' }, T1_DIG_DATA] }).campagnes).toEqual([{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }, { ...T1_DIG_DATA, etat: 'en_cours' }])
+    expect(exe({ campagnes: [{ periode: 'annuelle' }, T1_DIG_DATA] }).campagnes).toEqual([{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours', cloture: null }, { ...T1_DIG_DATA, etat: 'en_cours', cloture: null }])
   })
 })
 
@@ -79,7 +79,7 @@ describe('F11 : ouvrir, ajouter, annuler, rouvrir', () => {
     expect(portefeuillesProposes(ouvert, 'annuelle')).toEqual([])
   })
   it('pré-cochés (F16 Q1) : les portefeuilles de la dernière campagne de période de même durée, ouverte ou clôturée, sans ceux qui chevaucheraient', () => {
-    const e = exe({ campagnes: [{ ...T1_DIG_DATA, etat: 'cloturee' }, { periode: 't2', portefeuilles: ['digital'] }, S1_FIN] })
+    const e = exe({ campagnes: [{ ...T1_DIG_DATA, etat: 'cloturee', cloture: null }, { periode: 't2', portefeuilles: ['digital'] }, S1_FIN] })
     expect(portefeuillesProposes(e, 't3')).toEqual(['digital'])
     expect(portefeuillesProposes(e, 's2')).toEqual(['finance'])
     expect(portefeuillesProposes(exe({ campagnes: [T1_DIG_DATA] }), 's2')).toEqual([])
@@ -107,7 +107,7 @@ describe('F11 : ouvrir, ajouter, annuler, rouvrir', () => {
   })
   it('RG-CPG-07 : T2 s\'ouvre sans que T1 soit clôturée ; une clôturée occupe toujours ses trimestres', () => {
     expect(valeur(ouvrir(exe({ campagnes: [T1_DIG_DATA] }), 't2', ['digital', 'data'])).campagnes.map((c) => c.periode)).toEqual(['t1', 't2'])
-    expect(ouvrir(exe({ campagnes: [{ ...T1_DIG_DATA, etat: 'cloturee' }] }), 's1', ['data'])).toMatchObject({ ok: false, erreur: { code: 'chevauchement_campagne', campagne: 'EXE-2027-T1' } })
+    expect(ouvrir(exe({ campagnes: [{ ...T1_DIG_DATA, etat: 'cloturee', cloture: null }] }), 's1', ['data'])).toMatchObject({ ok: false, erreur: { code: 'chevauchement_campagne', campagne: 'EXE-2027-T1' } })
   })
   it('ajouter un portefeuille (Q4) : codes nouveaux seulement ; chevauchement ; annuelle refusée ; clôturée refusée', () => {
     const e = exe({ campagnes: [{ periode: 'annuelle' }, { periode: 't2', portefeuilles: ['digital'] }, S1_FIN] })
@@ -116,17 +116,17 @@ describe('F11 : ouvrir, ajouter, annuler, rouvrir', () => {
     expect(ajouterPortefeuilles(e, 't2', ['finance'])).toMatchObject({ ok: false, erreur: { code: 'chevauchement_campagne', campagne: 'EXE-2027-S1' } })
     expect(ajouterPortefeuilles(e, 'annuelle', ['data'])).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'campagne_annuelle' } })
     expect(ajouterPortefeuilles(e, 't3', ['data'])).toEqual({ ok: false, erreur: { code: 'objet_introuvable', id: 'EXE-2027-T3' } })
-    expect(ajouterPortefeuilles(exe({ campagnes: [{ ...T1_DIG_DATA, etat: 'cloturee' }] }), 't1', ['socle'])).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    expect(ajouterPortefeuilles(exe({ campagnes: [{ ...T1_DIG_DATA, etat: 'cloturee', cloture: null }] }), 't1', ['socle'])).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
   })
   it('annuler (Q3) : en cours et vide seulement', () => {
-    const e = exe({ campagnes: [T1_DIG_DATA, { ...S1_FIN, etat: 'cloturee' }] })
+    const e = exe({ campagnes: [T1_DIG_DATA, { ...S1_FIN, etat: 'cloturee', cloture: null }] })
     expect(valeur(annuler(e, 't1', 0)).campagnes.map((c) => c.periode)).toEqual(['s1'])
     expect(annuler(e, 't1', 2)).toEqual({ ok: false, erreur: { code: 'campagne_non_vide', campagne: 'EXE-2027-T1', retenues: 2 } })
     expect(annuler(e, 's1', 0)).toEqual({ ok: false, erreur: { code: 'etat_incompatible', id: 'EXE-2027-S1', statut: 'cloturee' } })
     expect(annuler(e, 't3', 0)).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
   })
   it('rouvrir (Q3) : clôturée → en cours ; en cours refusée', () => {
-    const e = exe({ campagnes: [T1_DIG_DATA, { ...S1_FIN, etat: 'cloturee' }] })
+    const e = exe({ campagnes: [T1_DIG_DATA, { ...S1_FIN, etat: 'cloturee', cloture: null }] })
     expect(valeur(rouvrir(e, 's1')).campagnes.find((c) => c.periode === 's1')?.etat).toBe('en_cours')
     expect(rouvrir(e, 't1')).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible', statut: 'en_cours' } })
   })
@@ -180,7 +180,7 @@ describe('F12 : projetée, retenue', () => {
     expect(retenir(ancienne, t1)).toMatchObject({ campagneRetenue: t1 })
   })
   it('RG-RET-02, 07 : campagne en cours, portefeuille de la campagne, initiative dans la campagne et vivante', () => {
-    const e = exe({ campagnes: [{ periode: 'annuelle' }, T1_DIG_DATA, S1_FIN, { periode: 't2', portefeuilles: ['digital'], etat: 'cloturee' }] })
+    const e = exe({ campagnes: [{ periode: 'annuelle' }, T1_DIG_DATA, S1_FIN, { periode: 't2', portefeuilles: ['digital'], etat: 'cloturee', cloture: null }] })
     const m = { dansLaCampagne: true }
     expect(controlerRetenue(e, 't1', ini('INI-006'), m)).toEqual({ ok: true, valeur: null })
     expect(controlerRetenue(e, 't1', ini('INI-009', { portefeuille: 'finance' }), m)).toEqual({ ok: false, erreur: { code: 'campagne_incompatible', campagne: 'EXE-2027-T1', initiative: 'INI-009' } })
@@ -202,7 +202,7 @@ describe('F12 : projetée, retenue', () => {
     expect(campagneDeRetenue(e, 'socle', m(t2), 'annuelle')).toBe('EXE-2027-A')
     expect(campagneDeRetenue(e, null, m(t2), 'annuelle')).toBe('EXE-2027-A')
     expect(campagneDeRetenue(e, 'data', m(t2), 't1')).toBe('EXE-2027-T1')
-    const fermees = exe({ campagnes: [{ periode: 'annuelle' }, { ...T1_DIG_DATA, etat: 'cloturee' }] })
+    const fermees = exe({ campagnes: [{ periode: 'annuelle' }, { ...T1_DIG_DATA, etat: 'cloturee', cloture: null }] })
     expect(campagneDeRetenue(fermees, 'data', m(t2), 'annuelle')).toBe('EXE-2027-A')
   })
 })

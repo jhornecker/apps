@@ -244,7 +244,7 @@ describe('ouvrirExerciceSuivant et previsualiserPassageExercice', () => {
     expect(await m.deps.cliches.lister()).toEqual([])
   })
 
-  it('exercice clos sans suivant : etat_incompatible ; empreinte périmée : conflit ; rôles et extensions', async () => {
+  it('empreinte périmée : conflit ; rôles et extensions', async () => {
     const m = await monter()
     expect(await ouvrirExerciceSuivant(deps(m))({ exercice: EXE, titre: 'T', empreinte: 'périmée' })).toMatchObject({ ok: false, erreur: { code: 'conflit_modification' } })
     for (const roles of [['lecteur'], ['porteur'], ['decideur']] as const) {
@@ -252,8 +252,23 @@ describe('ouvrirExerciceSuivant et previsualiserPassageExercice', () => {
       expect(await ouvrirExerciceSuivant(deps(x))({ exercice: EXE, titre: 'T' }), roles[0]).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
     }
     expect(await ouvrirExerciceSuivant(deps(m, ['architecture']))({ exercice: EXE, titre: 'T' })).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
+  })
+
+  it('F15 V15-10 : exercice déjà clos par la clôture de l’annuelle, sans suivant : N+1 créée, N non réécrit, cliché de clôture pris une seule fois', async () => {
+    const m = await monter()
     await m.poser(exercice({ statut: 'clos' }))
-    expect(await ouvrirExerciceSuivant(deps(m))({ exercice: EXE, titre: 'T' })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+    const avant = await lue(m, EXE)
+    const apercu = ok(await previsualiserPassageExercice(deps(m))({ exercice: EXE }))
+    expect(apercu.alertes).not.toContain('snapshot_cloture_existant')
+    const r = ok(await ouvrirExerciceSuivant(deps(m))({ exercice: EXE, titre: 'Budget 2028' }))
+    expect(r).toMatchObject({ suivant: SUIV, dejaOuvert: false })
+    expect(await lue(m, EXE)).toEqual(avant)
+    expect((await lue(m, SUIV)).type).toBe('exercice')
+    const clotures = (await m.deps.cliches.lister()).filter((c) => c.nature === 'cloture_exercice')
+    expect(clotures.map((c) => c.id)).toEqual([r.snapshotCloture])
+    // Rejouer : rien de plus.
+    ok(await ouvrirExerciceSuivant(deps(m))({ exercice: EXE, titre: 'Budget 2028' }))
+    expect((await m.deps.cliches.lister()).filter((c) => c.nature === 'cloture_exercice')).toHaveLength(1)
   })
 
   it('atomicité : sans dépôt de clichés, rien n’est écrit ; si la création échoue le passage s’arrête sans clore N', async () => {
