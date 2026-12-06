@@ -90,7 +90,7 @@ L1 à L3 sont le domaine et les ports : en séquence, un seul agent par branche 
 Consolidées depuis les features (le détail et la proposition par défaut sont dans chaque feature).
 
 1. ~~**Frontière avec UX-E09**~~ **Tranché (porteur, 6 décembre 2026)** : UX-E10 livre l'évaluation avec un **graphe saisi à la main** ; l'assistant propose les notes. L'**extraction du graphe depuis un document** (pptx, transcription) passe dans **UX-E09**. « Avec l'assistant en déclaratif on peut déjà faire pas mal ; ça peut se travailler en dehors et recharger un .md ; ce n'est pas bloquant. »
-2. **Support de l'évaluation** (F07 Q1) : nouveau type `evaluation` (proposé) ou cliché ; et **technologie** (F04 Q3) : nouveau type (proposé) ou paramétrage.
+2. **Support de l'évaluation** (F07 Q1) : nouveau type `evaluation` (proposé) ou cliché. ~~**Technologie**~~ **Tranché (porteur, 6 décembre 2026)** : nouveau type `technologie` du référentiel (F04 Q3), parce qu'une technologie bouge avec le temps.
 3. **Placement sur la carte TIME** par les notes retenues au lieu du TIME décidé (F09 Q3), et application avec TIME décidé sans note (F09 Q1).
 4. **« À revoir »** : signaux stockés ou dérivés : au LLD (F03 Q1, Q2). ~~Applications notées avant l'epic, délai~~ **Tranché (porteur, 6 décembre 2026)** : date de revue d'une application notée avant l'epic = **date de dernière modification de sa fiche** (elles passent « à revoir » au fil de l'année, pas d'un coup) ; délai de revue **12 mois pour toutes**.
 5. **endoflife.date** activée ou désactivée par défaut chez le client ; format du fichier hors ligne ; nouvelle version majeure ajoutée d'office ou signalée (F05 Q1, Q3, Q4).
