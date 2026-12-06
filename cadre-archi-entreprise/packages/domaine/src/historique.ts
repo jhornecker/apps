@@ -18,6 +18,8 @@ export const ACTIONS_BUDGET: readonly string[] = [
   'restaurerSnapshot', 'prendreSnapshot', 'acterSnapshot', 'definirSousEnveloppes', 'definirRunInitiative', 'definirDemarrage', 'definirStatutBudget', 'definirTransversesInitiative',
   'arbitrerInitiatives', 'retenirInitiative', 'definirEtalement', 'acterReduction', 'acterAjustement', 'definirAnnotationArbitrage',
   'appliquerLissageCampagne', 'ouvrirExerciceSuivant',
+  // Campagnes de l'exercice et retenue par campagne (UX-E04-F11, F12). `restaurerSnapshot` reste pour lire l'historique écrit avant le retrait (RV33).
+  'ouvrirCampagne', 'ajouterPortefeuilleACampagne', 'annulerOuvertureCampagne', 'rouvrirCampagne', 'retenirDansCampagne', 'retirerDeCampagne', 'reprendreEngagees',
 ]
 
 /** Note d'une écriture, rangée avec la version archivée par l'écriture (jamais dans le fichier de l'objet, jamais fournie par le client). */
@@ -60,10 +62,10 @@ export type LigneHistorique = z.infer<typeof LigneHistorique>
 
 /** Champs suivis par l'historique de la campagne (V3-6). */
 export const CHAMPS_SUIVIS = {
-  initiative: ['priorite', 'rang', 'statutBudget', 'sousEnveloppes', 'coutTotalAlloue', 'run', 'demarrage', 'dureeTrimestres', 'etalement', 'transversesPct', 'annotationArbitrage'],
+  initiative: ['priorite', 'rang', 'statutBudget', 'sousEnveloppes', 'coutTotalAlloue', 'run', 'demarrage', 'dureeTrimestres', 'etalement', 'transversesPct', 'annotationArbitrage', 'campagneRetenue'],
   exercice: [
     'statut', 'enveloppe', 'fraisStructure', 'runExistant', 'tjInterne', 'joursProductifsEtpAn', 'accompagnementExternePct',
-    'plafondMonteeChargePct', 'coutIntegrationEtpJours', 'debutMois', 'portefeuilles', 'transverses', 'reprise',
+    'plafondMonteeChargePct', 'coutIntegrationEtpJours', 'debutMois', 'portefeuilles', 'transverses', 'reprise', 'campagnes',
   ],
 } as const
 
@@ -107,7 +109,8 @@ const scalaire = (v: unknown): v is number | string | boolean => typeof v === 'n
 
 /**
  * RG-HIS-03 : résumé scalaire d'un champ composé. `sousEnveloppes` → Σ `montant` (0 si vide) ; `etalement` → `build` ou `null` ;
- * `run` → `annuel` ou `null` ; nombre, chaîne, booléen, `null` tels quels ; tout autre objet ou tableau → `null` (jamais d'objet brut).
+ * `run` → `annuel` ou `null` ; liste de codes (portefeuilles d'une campagne) → codes triés, séparés par des virgules ; nombre, chaîne, booléen, `null` tels
+ * quels ; tout autre objet ou tableau → `null` (jamais d'objet brut).
  */
 export const resumerValeur = (champ: string, valeur: unknown): ValeurHistorique => {
   if (champ === 'sousEnveloppes') {
@@ -115,13 +118,16 @@ export const resumerValeur = (champ: string, valeur: unknown): ValeurHistorique 
   }
   if (champ === 'etalement') return estObjet(valeur) && typeof valeur['build'] === 'number' ? valeur['build'] : null
   if (champ === 'run') return estObjet(valeur) && typeof valeur['annuel'] === 'number' ? valeur['annuel'] : null
+  if (Array.isArray(valeur) && valeur.every((v) => typeof v === 'string')) return valeur.length === 0 ? null : valeur.toSorted().join(',')
   return scalaire(valeur) ? valeur : null
 }
 
 /** Sous-champs dépliés par code, dans l'ordre d'affichage. */
 const SOUS_CHAMPS_PAR_CODE = {
-  portefeuilles: { cle: 'portefeuille', sous: ['enveloppe', 'tj', 'capaciteEtp'] },
+  portefeuilles: { cle: 'portefeuille', sous: ['enveloppe', 'tj', 'capaciteEtp', 'cadence'] },
   transverses: { cle: 'code', sous: ['libelle', 'pourcentage', 'capaciteEtp', 'active'] },
+  /** UX-E04-F11 : une campagne par période ; ouverte : `avant: null`, annulée : `apres: null`. */
+  campagnes: { cle: 'periode', sous: ['etat', 'portefeuilles'] },
 } as const
 
 const parCode = (valeur: unknown, cle: string): Map<string, Record<string, unknown>> => {
@@ -135,7 +141,7 @@ const triCodes = (codes: Iterable<string>): string[] => [...new Set(codes)].toSo
 /** Changements d'**un** champ : déplié par code pour `portefeuilles`, `transverses` et `transversesPct`, résumé sinon (RG-HIS-02, RG-HIS-03). */
 const changementsChamp = (champ: string, avant: unknown, apres: unknown, tableaux: boolean): ChangementChamp[] => {
   if (memeValeur(avant, apres)) return []
-  if (champ === 'portefeuilles' || champ === 'transverses') {
+  if (champ === 'portefeuilles' || champ === 'transverses' || champ === 'campagnes') {
     const { cle, sous } = SOUS_CHAMPS_PAR_CODE[champ]
     const a = parCode(avant, cle)
     const b = parCode(apres, cle)

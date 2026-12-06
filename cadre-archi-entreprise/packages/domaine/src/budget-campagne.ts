@@ -5,6 +5,7 @@ import { AnneeExercice, Etp, MontantEuros, MontantSigne } from './budget.ts'
 import { capaciteTotale, capacitePortefeuille, type SyntheseExercice } from './budget-exercice.ts'
 import type { MontantsInitiative } from './budget-montants.ts'
 import { Trimestre } from './consolidation.ts'
+import { estProjetee } from './budget-campagnes.ts'
 import type { Exercice } from './objets/exercice.ts'
 import type { Priorite } from './priorisation.ts'
 
@@ -96,8 +97,6 @@ const somme = (valeurs: readonly number[]): number => valeurs.reduce((a, b) => a
 /** Datée : un trimestre de démarrage arbitré (le calcul d'une initiative non datée porte sur le trimestre souhaité, « provisoire »). */
 export const estDatee = (m: Pick<MontantsInitiative, 'provisoire' | 'debutEffectif'>): boolean => !m.provisoire && m.debutEffectif !== null
 
-/** Retenue : dans la campagne et pas « non retenue ». */
-export const estRetenue = (m: Pick<MontantsInitiative, 'dansLaCampagne' | 'statutBudget'>): boolean => m.dansLaCampagne && m.statutBudget !== 'non_retenue'
 
 export type PerimetreCampagne = {
   readonly retenues: readonly LigneCampagne[]
@@ -106,9 +105,9 @@ export type PerimetreCampagne = {
   readonly datees: readonly LigneCampagne[]
 }
 
-/** RG-CAD-01 : retenues, reliquats (retenues engagées avant l'exercice), nouvelles (retenues hors reliquats) et datées (nouvelles non provisoires). */
+/** RG-CAD-01 : retenues (au sens de F08, c.-à-d. **projetées** : F12 V12-1), reliquats (engagées avant l'exercice), nouvelles (hors reliquats) et datées (nouvelles non provisoires). */
 export const perimetre = (lignes: readonly LigneCampagne[]): PerimetreCampagne => {
-  const retenues = lignes.filter((l) => estRetenue(l.montants))
+  const retenues = lignes.filter((l) => estProjetee(l.montants))
   const nouvelles = retenues.filter((l) => !l.montants.reliquatEngage)
   return { retenues, reliquats: retenues.filter((l) => l.montants.reliquatEngage), nouvelles, datees: nouvelles.filter((l) => estDatee(l.montants)) }
 }

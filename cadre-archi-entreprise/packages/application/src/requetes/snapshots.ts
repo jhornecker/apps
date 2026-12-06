@@ -1,8 +1,8 @@
 import {
-  ageJours, alertesRestauration, arbitrageBudgetaire, ClicheId, comparerBudget, dernierSnapshot, err, estActable, estRestaurable, estSnapshot, ExerciceId, instantPhoto, ok,
-  ordreSnapshots, photographierBudget, planRestauration, referenceActe, snapshotsActes,
-  type AlerteRestauration, type BudgetCliche, type Cliche, type ClicheBudget, type ComparaisonBudget, type DateIso, type DecisionId, type Exercice, type Initiative,
-  type InstanceId, type IniId, type LigneHistorique, type NatureCliche, type PlanRestauration, type Result, type SnapshotsActes, type StatutDecision,
+  ageJours, arbitrageBudgetaire, ClicheId, comparerBudget, dernierSnapshot, err, estActable, estSnapshot, ExerciceId, instantPhoto, ok,
+  ordreSnapshots, photographierBudget, referenceActe, snapshotsActes,
+  type BudgetCliche, type Cliche, type ClicheBudget, type ComparaisonBudget, type DateIso, type DecisionId, type Exercice,
+  type InstanceId, type LigneHistorique, type NatureCliche, type Result, type SnapshotsActes, type StatutDecision,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { depotCliches, type DepsCliches } from '../commandes/cliches.ts'
@@ -10,12 +10,11 @@ import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { exigerBudget } from '../extensions.ts'
 import { clichesDeLExercice, historiqueCampagne } from '../historique/campagne.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import type { Utilisateur } from '../ports/identite.ts'
 import { calculerLignes, lireExerciceIndex } from './budget-initiative.ts'
 import { tousVisibles } from './commun.ts'
 
 // Snapshots de la campagne (UX-E04-F04) : un snapshot est un cliché dont la section `budget` est renseignée (V4-1). Lectures seulement ;
-// les écritures sont dans `commandes/snapshots.ts`.
+// les écritures sont dans `commandes/snapshots.ts`. La restauration est retirée (RV33).
 
 export type DepsSnapshots = DepsCliches
 
@@ -31,21 +30,9 @@ export type ResumeSnapshot = {
   readonly ageJours: number
   readonly nbInitiatives: number
   readonly acte: { readonly decision: DecisionId; readonly titre: string } | null
-  readonly restaurable: boolean
   readonly actable: boolean
 }
 export type ListeSnapshots = { readonly snapshots: readonly ResumeSnapshot[]; readonly dernier: ClicheId | null; readonly depuisDernierSnapshot: number }
-
-export type PrevisualisationRestauration = {
-  readonly snapshot: ResumeSnapshot
-  /** Objets qui seront écrits : l'exercice (0 ou 1) et les initiatives. */
-  readonly enveloppes: number
-  readonly initiatives: number
-  readonly apresLaPhoto: PlanRestauration['apresLaPhoto']
-  readonly ignorees: PlanRestauration['ignorees']
-  readonly prioritesConservees: readonly IniId[]
-  readonly alertes: readonly AlerteRestauration[]
-}
 
 export type LigneArbitrageBudgetaire = {
   readonly decision: DecisionId
@@ -81,7 +68,7 @@ export const modificationsDepuisDernierSnapshot = async (
 /** Snapshots actés : déduits des décisions `arbitrage_budgetaire` de l'index (RG-SNP-10). */
 export const actesDeLaCampagne = async (deps: DepsSnapshots): Promise<SnapshotsActes> => snapshotsActes(await tousVisibles(deps, 'decision'))
 
-/** Résumé d'un snapshot ; `ouvert` : l'exercice n'est pas clos (prendre, restaurer et acter sont alors refusés, V4-12). */
+/** Résumé d'un snapshot ; `ouvert` : l'exercice n'est pas clos (prendre et acter sont alors refusés, V4-12). */
 export const resumeSnapshot = (c: ClicheBudget<Cliche>, actes: SnapshotsActes, ouvert: boolean, aujourdhui: DateIso): ResumeSnapshot => ({
   id: c.id,
   nom: c.motif,
@@ -93,7 +80,6 @@ export const resumeSnapshot = (c: ClicheBudget<Cliche>, actes: SnapshotsActes, o
   ageJours: ageJours(c, aujourdhui),
   nbInitiatives: c.budget.initiatives.length,
   acte: actes.get(c.id) ?? null,
-  restaurable: ouvert && estRestaurable(c),
   actable: ouvert && estActable(c, actes),
 })
 
@@ -106,17 +92,6 @@ export const chargerSnapshot = async (deps: DepsSnapshots, id: string): Promise<
   const cliche = await depot.valeur.lire(valide.data)
   if (cliche === undefined) return err({ code: 'objet_introuvable', id })
   return estSnapshot(cliche) ? ok(cliche) : err({ code: 'snapshot_sans_budget', id })
-}
-
-/** Les initiatives courantes lues dans le dépôt (source de vérité), pour la restauration. */
-export const initiativesDuDepot = async (deps: DepsSnapshots): Promise<readonly Initiative[]> =>
-  (await deps.depot.lister('initiative')).filter((o): o is Initiative => o.type === 'initiative')
-
-/** Plan et alertes d'une restauration (RG-SNP-04, RG-SNP-05), sans écriture : partagé par la prévisualisation et la commande. */
-export const preparerPlan = async (deps: DepsSnapshots, cliche: ClicheBudget<Cliche>, exercice: Exercice, utilisateur: Utilisateur): Promise<{ plan: PlanRestauration; alertes: AlerteRestauration[] }> => {
-  const plan = planRestauration(cliche.budget, exercice, await initiativesDuDepot(deps))
-  const lignes = await historiqueCampagne(deps, exercice, { depuis: instantPhoto(cliche) })
-  return { plan, alertes: alertesRestauration(cliche, deps.horloge.aujourdhui(), lignes, utilisateur.id) }
 }
 
 /** Snapshots d'un exercice, du plus récent au plus ancien, avec les actes, le dernier et le compteur de modifications depuis. */
@@ -160,41 +135,6 @@ export const comparerSnapshot =
     return ok({
       snapshot: resumeSnapshot(cliche.valeur, await actesDeLaCampagne(deps), exercice.valeur.statut !== 'clos', deps.horloge.aujourdhui()),
       comparaison: comparerBudget(cliche.valeur.budget, courante),
-    })
-  }
-
-/** Garde commune de la restauration : snapshot restaurable (RG-SNP-03) et exercice encore ouvert. Rend le cliché et l'exercice du dépôt. */
-export const snapshotRestaurable = async (deps: DepsSnapshots, id: string): Promise<Result<{ cliche: ClicheBudget<Cliche>; exercice: Exercice }, ErreurCommande>> => {
-  const lu = EntreeSnapshot.safeParse({ id })
-  if (!lu.success) return err(validation('id', 'id_invalide'))
-  const cliche = await chargerSnapshot(deps, lu.data.id)
-  if (!cliche.ok) return cliche
-  if (cliche.valeur.officiel) return err({ code: 'snapshot_officiel_non_restaurable', id })
-  const exercice = await deps.depot.lire(cliche.valeur.budget.exercice)
-  if (!exercice.ok || exercice.valeur.type !== 'exercice') return err({ code: 'objet_introuvable', id: cliche.valeur.budget.exercice })
-  if (exercice.valeur.statut === 'clos') return err({ code: 'etat_incompatible', id: exercice.valeur.id, statut: exercice.valeur.statut })
-  return ok({ cliche: cliche.valeur, exercice: exercice.valeur })
-}
-
-/** Ce que ferait la restauration (objets écrits, initiatives ignorées ou créées depuis, P1 conservées, alertes) : rien n'est écrit. */
-export const preparerRestauration =
-  (deps: DepsSnapshots) =>
-  async (entree: { id: string }): Promise<Result<PrevisualisationRestauration, ErreurCommande>> => {
-    const acces = autoriser(deps, 'preparerRestauration', entree.id)
-    if (!acces.ok) return acces
-    const active = exigerBudget(deps)
-    if (!active.ok) return active
-    const garde = await snapshotRestaurable(deps, entree.id)
-    if (!garde.ok) return garde
-    const { plan, alertes } = await preparerPlan(deps, garde.valeur.cliche, garde.valeur.exercice, acces.valeur)
-    return ok({
-      snapshot: resumeSnapshot(garde.valeur.cliche, await actesDeLaCampagne(deps), true, deps.horloge.aujourdhui()),
-      enveloppes: plan.exercice === null ? 0 : 1,
-      initiatives: plan.initiatives.length,
-      apresLaPhoto: plan.apresLaPhoto,
-      ignorees: plan.ignorees,
-      prioritesConservees: plan.prioritesConservees,
-      alertes,
     })
   }
 

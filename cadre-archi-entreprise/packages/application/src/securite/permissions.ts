@@ -144,15 +144,23 @@ export const PERMISSIONS = {
   appliquerLissageCampagne: ARCHITECTE,
   previsualiserPassageExercice: TOUS,
   ouvrirExerciceSuivant: ARCHITECTE,
-  // Snapshots de la campagne (UX-E04-F04) : lecture ouverte ; prendre, restaurer et acter pour tout rôle sauf lecteur (décision du porteur : pas de droits fins)
+  // Snapshots de la campagne (UX-E04-F04) : lecture ouverte ; prendre et acter pour tout rôle sauf lecteur (décision du porteur : pas de droits fins). Restauration retirée (RV33)
   prendreSnapshot: SAUF_LECTEUR,
-  restaurerSnapshot: SAUF_LECTEUR,
   acterSnapshot: SAUF_LECTEUR,
   listerSnapshots: TOUS,
   comparerSnapshot: TOUS,
-  preparerRestauration: TOUS,
   previsualiserActe: TOUS,
   listerArbitragesBudgetaires: TOUS,
+  // Campagnes de l'exercice (UX-E04-F11) et retenue par campagne (UX-E04-F12) : lecture ouverte ; les gestes sont à l'architecte et au décideur
+  listerCampagnes: TOUS,
+  listerRepriseEngagees: TOUS,
+  ouvrirCampagne: ARCHITECTE_DECIDEUR,
+  ajouterPortefeuilleACampagne: ARCHITECTE_DECIDEUR,
+  annulerOuvertureCampagne: ARCHITECTE_DECIDEUR,
+  rouvrirCampagne: ARCHITECTE_DECIDEUR,
+  retenirDansCampagne: ARCHITECTE_DECIDEUR,
+  retirerDeCampagne: ARCHITECTE_DECIDEUR,
+  reprendreEngagees: ARCHITECTE_DECIDEUR,
   // Export et import xlsx de la campagne budgétaire (L5-E01-F05) : l'export est une lecture ; l'import (aperçu des écarts puis application) est réservé à l'architecte
   exporterCapacite: TOUS,
   previsualiserImportCapacite: ARCHITECTE,

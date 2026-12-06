@@ -65,11 +65,18 @@ export type ErreurMetier =
   | { readonly code: 'capacite_referencee'; readonly id: string; readonly references: readonly { readonly id: string; readonly type: TypeObjet; readonly lien: string }[] }
   /** Snapshots (UX-E04-F04). */
   | { readonly code: 'snapshot_sans_budget'; readonly id: string }
-  | { readonly code: 'snapshot_officiel_non_restaurable'; readonly id: string }
   | { readonly code: 'snapshot_non_actable'; readonly id: string }
   | { readonly code: 'snapshot_deja_acte'; readonly id: string; readonly decision: string }
-  /** Restauration interrompue : `ecrits` sont restaurés, `echec` n'a pas pu l'être, `auto` est le snapshot pris avant. */
-  | { readonly code: 'restauration_partielle'; readonly snapshot: string; readonly auto: string; readonly ecrits: readonly string[]; readonly echec: string }
+  /** Campagnes de l'exercice (UX-E04-F11, F12). Une seule annuelle, une campagne par période, un portefeuille sur une seule campagne de période à la fois. */
+  | { readonly code: 'annuelle_existante'; readonly exercice: string }
+  | { readonly code: 'campagne_existante'; readonly campagne: string }
+  | { readonly code: 'chevauchement_campagne'; readonly campagne: string; readonly portefeuille: string }
+  /** Annulation refusée : des initiatives sont retenues dans la campagne. */
+  | { readonly code: 'campagne_non_vide'; readonly campagne: string; readonly retenues: number }
+  /** Retenue refusée : le portefeuille de l'initiative n'est pas dans la campagne. */
+  | { readonly code: 'campagne_incompatible'; readonly campagne: string; readonly initiative: string }
+  /** « Ne plus projeter » refusé tant que l'initiative est retenue dans une campagne (RG-RET-03). */
+  | { readonly code: 'retenue_dans_une_campagne'; readonly initiative: string; readonly campagne: string }
   /** L'objet a changé depuis la lecture qui a servi à la modification (empreinte du contenu différente). */
   | { readonly code: 'conflit_modification'; readonly id: string }
 

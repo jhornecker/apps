@@ -1,4 +1,4 @@
-import type { ArbitrageBudgetaireApi, ComparaisonBudgetApi, ListeSnapshotsApi, LigneArbitrageApi, PrevisualisationActeApi, PrevisualisationRestaurationApi, ResumeSnapshotApi } from '~/utils/budget'
+import type { ArbitrageBudgetaireApi, ComparaisonBudgetApi, ListeSnapshotsApi, LigneArbitrageApi, PrevisualisationActeApi, ResumeSnapshotApi } from '~/utils/budget'
 import type { HistoriqueExerciceApi } from '~/utils/historique'
 
 /**
@@ -10,19 +10,19 @@ const K = 1_000
 
 export const SNAP_TRAVAIL: ResumeSnapshotApi = {
   id: 'CLI-2027-03', nom: 'Avant council du 12/01', nature: 'manuel', officiel: false, restaure: null, horodatage: '2027-01-08T18:42:00.000Z', auteur: 'j.hornecker',
-  ageJours: 2, nbInitiatives: 14, acte: null, restaurable: true, actable: true,
+  ageJours: 2, nbInitiatives: 14, acte: null, actable: true,
 }
 export const SNAP_AUTO: ResumeSnapshotApi = {
   id: 'CLI-2027-02', nom: 'Arbitrage comité de décembre', nature: 'avant_restauration', officiel: false, restaure: 'CLI-2026-02', horodatage: '2027-01-06T10:15:00.000Z', auteur: 'c.lemaire',
-  ageJours: 4, nbInitiatives: 12, acte: null, restaurable: true, actable: false,
+  ageJours: 4, nbInitiatives: 12, acte: null, actable: false,
 }
 export const SNAP_ACTE: ResumeSnapshotApi = {
   id: 'CLI-2026-02', nom: 'Arbitrage comité de décembre', nature: 'manuel', officiel: false, restaure: null, horodatage: '2026-12-18T09:00:00.000Z', auteur: 'j.hornecker',
-  ageJours: 23, nbInitiatives: 11, acte: { decision: 'DEC-214', titre: 'Arbitrage budget 2027 — comité de décembre' }, restaurable: true, actable: false,
+  ageJours: 23, nbInitiatives: 11, acte: { decision: 'DEC-214', titre: 'Arbitrage budget 2027 — comité de décembre' }, actable: false,
 }
 export const SNAP_OFFICIEL: ResumeSnapshotApi = {
   id: 'CLI-2026-01', nom: 'Ouverture de l\'exercice', nature: 'ouverture_exercice', officiel: true, restaure: null, horodatage: '2026-12-04T08:00:00.000Z', auteur: 'system',
-  ageJours: 37, nbInitiatives: 0, acte: null, restaurable: false, actable: false,
+  ageJours: 37, nbInitiatives: 0, acte: null, actable: false,
 }
 
 export const LISTE_SNAPSHOTS = (surcharges: Partial<ListeSnapshotsApi> = {}): ListeSnapshotsApi => ({
@@ -40,11 +40,6 @@ export const COMPARAISON: ComparaisonBudgetApi = {
   apresLaPhoto: [{ id: 'INI-031', titre: 'Chatbot RH' }],
   sortiesDeLaCampagne: [],
   synthese: { enveloppesModifiees: 2, initiativesModifiees: 3, buildExerciceAvant: 2_410 * K, buildExerciceApres: 2_064 * K },
-}
-
-export const APERCU_RESTAURATION: PrevisualisationRestaurationApi = {
-  snapshot: SNAP_TRAVAIL, enveloppes: 2, initiatives: 3, apresLaPhoto: [{ id: 'INI-031', titre: 'Chatbot RH' }], ignorees: [], prioritesConservees: [],
-  alertes: [{ code: 'modifie_par_d_autres', nombre: 2, auteurs: ['c.lemaire'], objets: ['EXE-2027', 'INI-021'] }],
 }
 
 export const ARBITRAGE: ArbitrageBudgetaireApi = {

@@ -4,7 +4,8 @@
 **Périmètre** : extension Budget ; domaine, application, API, fichiers (écrans : F17, F20)  
 **Sources** : prérequis C3, C11, C12 ; RV5, RV21 (option B), RV27 (1b) ; maquette `donnees.js` (`retenues`, `dans`, `projetees`, `changer`, `sansBudget`), `grille.html` (groupes de lignes), `fiche.js` (cases « Retenue dans la campagne de période », « Projetée dans l'annuelle »)  
 **Dépend de** : F11 ; F02 (RG-BUD-19), F05 (grille)  
-**LLD** : exigé, `docs/lld/UX-E04-F12.md` (champ de l'initiative, commandes, périmètre de la grille)
+**LLD** : exigé, `docs/lld/UX-E04-F12.md` (champ de l'initiative, commandes, périmètre de la grille)  
+**État** : réalisée, lot L7, en attente d'audit (décisions et écarts : `docs/lld/UX-E04-F12.md`)  
 
 ## Contexte
 

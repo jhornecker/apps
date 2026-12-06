@@ -11,7 +11,7 @@
 
 - **Atomique** : écrire un fichier temporaire dans le même dossier, puis `rename`.
 - Avant chaque écriture, copier la version courante dans `_historique/<ID>/<date ISO>-<utilisateur>.md`.
-- **Note d'écriture (UX-E04-F03)** : une écriture peut porter une note `{ action, motif, snapshot }` (use case qui écrit, motif libre, snapshot restauré). Elle est rangée avec la version archivée dans un **fichier compagnon** `_historique/<ID>/<ref>.note.yaml` (création exclusive, même verrou, mêmes contrôles de liens symboliques), jamais dans le fichier de l'objet. Pas d'archive (doublon de contenu) : pas de note. Compagnon illisible ou invalide : `note: null`, jamais d'erreur. Une version « hors application » n'a jamais de note. L'export complet emporte les compagnons.
+- **Note d'écriture (UX-E04-F03)** : une écriture peut porter une note `{ action, motif, snapshot }` (use case qui écrit, motif libre, snapshot restauré : renseigné seulement par les anciennes restaurations, retirées par RV33). Elle est rangée avec la version archivée dans un **fichier compagnon** `_historique/<ID>/<ref>.note.yaml` (création exclusive, même verrou, mêmes contrôles de liens symboliques), jamais dans le fichier de l'objet. Pas d'archive (doublon de contenu) : pas de note. Compagnon illisible ou invalide : `note: null`, jamais d'erreur. Une version « hors application » n'a jamais de note. L'export complet emporte les compagnons.
 - Fichiers modifiés hors application : l'adaptateur fournit un observateur (`chokidar`, `ObservateurFichiers`), **pas encore branché au démarrage** (constat de l'audit global du 4 décembre 2026). En attendant, l'index n'est reconstruit qu'au démarrage, et la version « hors application » est marquée dans l'historique à la prochaine écriture du même objet. En cas d'écritures simultanées, la dernière gagne ; l'autre reste dans l'historique.
 - L'ordre des clés YAML est stable (ordre du schéma) pour des fichiers lisibles et comparables.
 
@@ -31,8 +31,9 @@
 ## Snapshots de la campagne budgétaire (UX-E04-F04)
 
 - Un snapshot est un **cliché** (`cliches/`, document écrit une fois). Aucune migration : les champs ajoutés ont des défauts, un cliché d'avant reste valide.
-- Champs ajoutés au cliché (en `snake_case`) : `horodatage` (instant ISO de la prise ; nul pour un cliché d'avant, `date` fait foi), `nature` (`manuel`, `ouverture_exercice`, `avant_restauration` ; `manuel` par défaut), `officiel` (roadmap votée), `restaure` (snapshot restauré, pour un snapshot `avant_restauration`) et `budget` (**contenu budget** : enveloppes et champs budget des initiatives ; nul pour un cliché de roadmap seul).
-- **Snapshots automatiques** : pris sans geste de l'utilisateur à l'ouverture d'un exercice (cliché officiel, non restaurable) et juste avant chaque restauration (« Auto — avant restauration du … »), pour pouvoir revenir en arrière.
+- Champs ajoutés au cliché (en `snake_case`) : `horodatage` (instant ISO de la prise ; nul pour un cliché d'avant, `date` fait foi), `nature` (`manuel`, `ouverture_exercice`, `avant_restauration` (ancien, lu seulement), `cloture_exercice` ; `manuel` par défaut), `officiel` (roadmap votée), `restaure` (snapshot restauré, pour un ancien snapshot `avant_restauration`) et `budget` (**contenu budget** : enveloppes et champs budget des initiatives ; nul pour un cliché de roadmap seul).
+- **Snapshots automatiques** : pris sans geste de l'utilisateur à l'ouverture d'un exercice (cliché officiel).
+- **Restauration retirée (RV33, lot L7)** : plus de commande `restaurerSnapshot` ni de snapshot « avant restauration ». Les anciens clichés `avant_restauration` et les notes `restaurerSnapshot` restent lisibles, sans migration.
 - **« Acté » est déduit, jamais stocké dans le cliché** : un snapshot est acté quand une décision de type `arbitrage_budgetaire` le référence (`arbitrage_budgetaire.snapshot`). Le champ `arbitrage_budgetaire` de la décision est omis du fichier tant qu'il est nul.
 - **Purge non implémentée** : les snapshots sont conservés sans limite ; la règle de purge (ni officiels ni actés) reste à fixer. L'écran l'annonce.
 
@@ -69,3 +70,10 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 - Aucune migration. `exercice.reprise` (`{ depuis, runExistantReconduit, runBascule[] }`) est nul par défaut et **omis du fichier** ; il trace l'exercice d'origine et le run basculé. Il est suivi par l'historique.
 - Nature de cliché ajoutée : `cloture_exercice` (cliché officiel pris sur N avant le passage). Le libellé se compose à l'écran (`budget.snapshot.nom_cloture`).
 - Les engagés reconduits ne sont pas copiés : ils se calculent (RG-BUD-18). Un étalement posé sur un exercice antérieur est conservé et figé (RG-PAS-06).
+
+## Campagnes de l'exercice et retenue par campagne (UX-E04-F11, F12)
+
+- Aucune migration. Clés de l'exercice **omises tant qu'elles sont vides** : `campagnes` (liste vide), `cadence` d'une ligne de `portefeuilles` (nulle), `portefeuilles` d'une campagne (vide : l'annuelle n'en porte jamais). Une campagne s'écrit `{ periode, portefeuilles, etat }`, rangée dans l'ordre des périodes (annuelle, T1 à T4, S1, S2).
+- Clé de l'initiative `campagne_retenue` (`EXE-2027-T1`), placée après `annotation_arbitrage`, omise tant qu'elle est nulle (règle des clés budget vides), masquée avec l'extension Budget, suivie par l'historique. Elle est **figée dans le snapshot** (lecture et comparaison) et omise du cliché quand elle est nulle : un snapshot d'avant reste identique.
+- Notes d'écriture : `ouvrirCampagne`, `ajouterPortefeuilleACampagne`, `annulerOuvertureCampagne`, `rouvrirCampagne` (avec le motif facultatif) sur l'exercice ; `retenirDansCampagne`, `retirerDeCampagne`, `reprendreEngagees` sur l'initiative.
+- L'historique déplie `campagnes` par période (`etat`, `portefeuilles`) et `cadence` par portefeuille.

@@ -29,6 +29,7 @@ export const RevId = id('REV', /^REV-\d{4}-\d{2}$/)
 export const NcId  = id('NC', /^NC-\d{3,}$/)
 export const ScnId = id('SCN', /^SCN-(?:\d{3,}|[A-Z0-9]{1,40}(?:-[A-Z0-9]{1,40}){0,20})$/)   // SCN-001 ou SCN-DIG-B (ADR projet scénarios)
 export const ClicheId = z.string().regex(/^CLI-\d{4}-\d{2,}$/).brand<'CLI'>()   // UX-E04-F04 : défini dans id.ts, réexporté par cliches.ts
+export const CampagneId = z.string().regex(/^EXE-\d{4}-(?:A|T[1-4]|S[12])$/).brand<'CPG'>()   // UX-E04-F11 : dérivé (exercice + période), jamais stocké ; pas un ObjetId
 export type IniId = z.infer<typeof IniId>
 ```
 
@@ -89,7 +90,7 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 
 ## Champs budget de l'initiative (extension Budget)
 
-`champsBudgetInitiative` (`domaine/src/budget.ts`) porte les champs propres à l'extension ; `CLES_BUDGET_INITIATIVE` les liste pour le masquage (`masquerExtensions`) et le test `extensions-aucune-trace`. UX-E04-F07 y ajoute `annotationArbitrage` (`AnnotationArbitrage`, `string` de 1 à 500 caractères après `trim`, nul par défaut) : la liste compte huit clés. Les règles d'étalement et d'ajustement (RG-ETA, RG-AJU ; L6) sont des fonctions pures de `budget-arbitrage-gestes.ts` ; l'aperçu et les commandes rejouent les mêmes.
+`champsBudgetInitiative` (`domaine/src/budget.ts`) porte les champs propres à l'extension ; `CLES_BUDGET_INITIATIVE` les liste pour le masquage (`masquerExtensions`) et le test `extensions-aucune-trace`. UX-E04-F07 y ajoute `annotationArbitrage` (`AnnotationArbitrage`, `string` de 1 à 500 caractères après `trim`, nul par défaut) : la liste compte huit clés. UX-E04-F12 y ajoute `campagneRetenue` (`CampagneId`, nul par défaut) : la liste compte **neuf clés**. Les règles d'étalement et d'ajustement (RG-ETA, RG-AJU ; L6) sont des fonctions pures de `budget-arbitrage-gestes.ts` ; l'aperçu et les commandes rejouent les mêmes.
 
 ## Vocabulaire
 
@@ -105,3 +106,11 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 ## Passage d'exercice et Roadmap de campagne (UX-E04-F09, F10)
 
 `Exercice.reprise` (nullable, omis tant que nul), `NatureCliche` gagne `cloture_exercice`. Les sorties des trois vues Roadmap, du lissage et du passage sont des schémas zod (`sorties-budget.ts`, `satisfies z.ZodType`) ; les indicateurs sans base valent `null`, jamais 0.
+
+## Campagnes de l'exercice et retenue par campagne (UX-E04-F11, F12)
+
+- `Exercice.campagnes` : tableau de `Campagne` (`{ periode, portefeuilles, etat }`, 7 au plus, une par période), vide par défaut. `PeriodeCampagne` vaut `annuelle | t1 … t4 | s1 | s2` ; `NatureCampagne` `annuelle | periode` ; `EtatCampagne` `en_cours | cloturee` (aucune campagne « prévue » n'est stockée : elle se calcule, `periodesAOuvrir`). Le `superRefine` de l'exercice refuse une période en double, des portefeuilles sur l'annuelle, une campagne de période sans portefeuille, un code en double.
+- La campagne n'est pas un objet du référentiel : elle se désigne par `CampagneId` (`EXE-2027-T1`, `EXE-2027-S2`, `EXE-2027-A`), calculé par `idCampagne` et relu par `lireCampagneId`.
+- `ParametresPortefeuilleExercice.cadence` : `trimestre | semestre`, nullable, **sans défaut** (aucune période proposée sans cadence).
+- « Projetée » (`estProjetee`, l'ancienne `estRetenue`) : dans la campagne et pas `non_retenue`. « Retenue » : `campagneRetenue` renseignée. Les règles sont des fonctions pures de `budget-campagnes.ts`.
+- RV33 : la restauration des snapshots est retirée (`estRestaurable`, `planRestauration`, `alertesRestauration`, `snapshotAvantRestauration` n'existent plus). La nature `avant_restauration` et l'action `restaurerSnapshot` restent pour lire l'existant.

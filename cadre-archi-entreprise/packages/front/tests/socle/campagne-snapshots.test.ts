@@ -3,7 +3,6 @@ import { computed, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ArbitragesBudgetaires from '~/components/budget/ArbitragesBudgetaires.vue'
 import DialogueActer from '~/components/budget/DialogueActer.vue'
-import DialogueRestauration from '~/components/budget/DialogueRestauration.vue'
 import HistoriqueExercice from '~/components/budget/HistoriqueExercice.vue'
 import SnapshotsExercice from '~/components/budget/SnapshotsExercice.vue'
 import { creerI18n } from '~/i18n/options'
@@ -11,7 +10,7 @@ import PageBudget from '~/pages/budget.vue'
 import type { PrevisualisationActeApi } from '~/utils/budget'
 import { fixerMode } from '../cookies'
 import { exercice2027, LIBELLES_PORTEFEUILLES, RESUME_EXERCICE } from './budget-fixtures'
-import { APERCU_RESTAURATION, ARBITRAGE, ARBITRAGES, COMPARAISON, HISTORIQUE_EXERCICE, LISTE_SNAPSHOTS, PREVISUALISATION_ACTE, SNAP_ACTE, SNAP_OFFICIEL, SNAP_TRAVAIL } from './snapshots-fixtures'
+import { ARBITRAGE, ARBITRAGES, COMPARAISON, HISTORIQUE_EXERCICE, LISTE_SNAPSHOTS, PREVISUALISATION_ACTE, SNAP_ACTE, SNAP_OFFICIEL, SNAP_TRAVAIL } from './snapshots-fixtures'
 
 const i18n = creerI18n()
 const sansEspace = (s: string): string => s.replace(new RegExp('[\\u00a0\\u202f]', 'g'), ' ')
@@ -31,7 +30,6 @@ const installerApi = (opts: { mode?: 'lecture' | 'edition'; liste?: ReturnType<t
     if (chemin === 'budget/exercices') return { exercices: [RESUME_EXERCICE], peutCreer: false }
     if (/\/snapshots$/.test(chemin)) return opts.liste ?? LISTE_SNAPSHOTS()
     if (/\/comparaison$/.test(chemin)) return { snapshot: SNAP_TRAVAIL, comparaison: COMPARAISON }
-    if (/\/restauration$/.test(chemin)) return APERCU_RESTAURATION
     if (/\/acte$/.test(chemin)) return opts.acte ?? PREVISUALISATION_ACTE
     if (/\/arbitrages$/.test(chemin)) return ARBITRAGES
     if (/\/historique/.test(chemin)) return opts.historique ?? HISTORIQUE_EXERCICE
@@ -43,7 +41,6 @@ const installerApi = (opts: { mode?: 'lecture' | 'edition'; liste?: ReturnType<t
     const refus = opts.refus?.[chemin]
     if (refus) throw Object.assign(new Error('refus'), { data: { erreur: refus } })
     if (chemin === 'commandes/acterSnapshot') return { id: 'DEC-220', titre: 'Arbitrage — Avant council du 12/01', arbitrageBudgetaire: ARBITRAGE }
-    if (chemin === 'commandes/restaurerSnapshot') return { ...APERCU_RESTAURATION, auto: 'CLI-2027-04', ecrits: [] }
     return {}
   })
   vi.stubGlobal('useApi', () => ({ lire, ecrire }))
@@ -82,8 +79,7 @@ describe('Snapshots : liste et comparaison (maquette 32)', () => {
     expect(texte(lignes[2] as never)).toContain('acté · DEC-214')
     expect(lignes[3]?.find('[data-testid="pastille-officiel"]').exists()).toBe(true)
     expect(texte(lignes[3] as never)).toContain('enveloppes votées')
-    // L'officiel n'est ni restaurable ni actable : seul « Comparer » existe.
-    expect(lignes[3]?.find('[data-geste="restaurer"]').exists()).toBe(false)
+    // L'officiel n'est pas actable : seul « Comparer » existe.
     expect(lignes[3]?.find('[data-geste="acter"]').exists()).toBe(false)
   })
 
@@ -108,77 +104,36 @@ describe('Snapshots : liste et comparaison (maquette 32)', () => {
     expect(lectures).toContain('budget/snapshots/CLI-2026-02/comparaison')
   })
 
-  it('mode lecture : Restaurer et Acter sont grisés (masque d\'affichage), Comparer reste actif', async () => {
+  it('mode lecture : Acter est grisé (masque d\'affichage), Comparer reste actif', async () => {
     installerApi({ mode: 'lecture' })
     const w = mount(SnapshotsExercice, { props: { liste: LISTE_SNAPSHOTS(), annee: 2027, libelle, edition: false }, global })
     await flushPromises()
-    expect(w.get('[data-snapshot="CLI-2027-03"] [data-geste="restaurer"]').attributes('disabled')).toBeDefined()
     expect(w.get('[data-snapshot="CLI-2027-03"] [data-geste="acter"]').attributes('disabled')).toBeDefined()
     expect(w.get('[data-snapshot="CLI-2027-03"] [data-geste="comparer"]').attributes('disabled')).toBeUndefined()
   })
 })
 
-describe('Restauration : aperçu, alertes, confirmation', () => {
+describe('RV33 : la restauration est retirée', () => {
   beforeEach(() => { vi.unstubAllGlobals(); document.body.innerHTML = '' })
 
-  it('l\'aperçu annonce ce qui est remis en place, les initiatives créées depuis, l\'alerte « modifié par d\'autres » (jamais bloquante) et le snapshot automatique', async () => {
-    installerApi()
-    const w = mount(DialogueRestauration, { props: { snapshot: SNAP_TRAVAIL }, global, attachTo: document.body })
-    await flushPromises()
-    expect(texte(w.get('[data-testid="remis"]'))).toContain('2 enveloppes · 3 initiatives')
-    expect(texte(w.get('[data-testid="creees-depuis"]'))).toContain('INI-031')
-    const alerte = w.get('[data-alerte="modifie_par_d_autres"]')
-    expect(texte(alerte)).toContain('2 objets ont été modifiés depuis par c.lemaire')
-    expect(texte(alerte)).toContain('c.lemaire')
-    expect(w.get('[data-testid="note-auto"]').text()).toContain('snapshot automatique')
-    expect(w.get('[data-testid="confirmer-restauration"]').attributes('disabled')).toBeUndefined()
+  it('aucun snapshot ne propose Restaurer, en édition comme en lecture ; un ancien « avant restauration » reste listé', async () => {
+    for (const edition of [true, false]) {
+      installerApi({ mode: edition ? 'edition' : 'lecture' })
+      const w = mount(SnapshotsExercice, { props: { liste: LISTE_SNAPSHOTS(), annee: 2027, libelle, edition }, global })
+      await flushPromises()
+      expect(w.find('[data-geste="restaurer"]').exists()).toBe(false)
+      expect(w.find('[data-snapshot="CLI-2027-02"] [data-testid="pastille-auto"]').exists()).toBe(true)
+      w.unmount()
+    }
   })
 
-  it('confirmer : commande restaurerSnapshot avec l\'identifiant, puis « fait »', async () => {
-    const { ecritures } = installerApi()
-    const w = mount(DialogueRestauration, { props: { snapshot: SNAP_TRAVAIL }, global, attachTo: document.body })
-    await flushPromises()
-    await w.get('[data-testid="confirmer-restauration"]').trigger('click')
-    await flushPromises()
-    expect(ecritures).toEqual([{ chemin: 'commandes/restaurerSnapshot', methode: 'POST', corps: { id: 'CLI-2027-03' } }])
-    expect(w.emitted('fait')).toHaveLength(1)
-  })
-
-  it('restauration partielle : le dialogue rend la main avec le snapshot automatique et l\'objet en échec', async () => {
-    installerApi({ refus: { 'commandes/restaurerSnapshot': { code: 'restauration_partielle', auto: 'CLI-2027-04', echec: 'INI-002' } } })
-    const w = mount(DialogueRestauration, { props: { snapshot: SNAP_TRAVAIL }, global, attachTo: document.body })
-    await flushPromises()
-    await w.get('[data-testid="confirmer-restauration"]').trigger('click')
-    await flushPromises()
-    expect(w.emitted('partielle')).toEqual([['CLI-2027-04', 'INI-002']])
-    expect(w.emitted('fait')).toBeUndefined()
-  })
-
-  it('page : une restauration partielle relit la page et dit où elle s\'est arrêtée', async () => {
-    const { lectures } = installerApi({ refus: { 'commandes/restaurerSnapshot': { code: 'restauration_partielle', auto: 'CLI-2027-04', echec: 'INI-002' } } })
+  it('page : l\'onglet Snapshots n\'appelle jamais l\'aperçu ni la commande de restauration', async () => {
+    const { lectures, ecritures } = installerApi()
     const w = await monterPage()
     await choisirOnglet(w, 'Snapshots')
-    const avant = lectures.filter((c) => c.endsWith('/snapshots')).length
-    await w.get('[data-snapshot="CLI-2027-03"] [data-geste="restaurer"]').trigger('click')
-    await flushPromises()
-    await w.findComponent(DialogueRestauration).get('[data-testid="confirmer-restauration"]').trigger('click')
-    await flushPromises()
-    const alerte = texte(w.get('[role="alert"]'))
-    expect(alerte).toContain('INI-002')
-    expect(alerte).toContain('CLI-2027-04')
-    expect(w.findComponent(DialogueRestauration).exists()).toBe(false)
-    expect(lectures.filter((c) => c.endsWith('/snapshots')).length).toBe(avant + 1)
+    expect(lectures.some((c) => c.endsWith('/restauration'))).toBe(false)
+    expect(ecritures.some((e) => e.chemin.includes('restaurer'))).toBe(false)
     w.unmount()
-  })
-
-  it('un refus du serveur reste affiché dans le dialogue, sans fermer', async () => {
-    installerApi({ refus: { 'commandes/restaurerSnapshot': { code: 'snapshot_officiel_non_restaurable' } } })
-    const w = mount(DialogueRestauration, { props: { snapshot: SNAP_TRAVAIL }, global, attachTo: document.body })
-    await flushPromises()
-    await w.get('[data-testid="confirmer-restauration"]').trigger('click')
-    await flushPromises()
-    expect(w.get('[role="alert"]').text()).not.toBe('')
-    expect(w.emitted('fait')).toBeUndefined()
   })
 })
 
@@ -272,6 +227,18 @@ describe('Historique de la campagne (maquette 33)', () => {
     expect(tout).toContain('Facturation électronique')
   })
 
+  it('une ligne de campagne nomme la campagne (« T1 »), pas la clé brute, et traduit son état (UX-E04-F11)', async () => {
+    const ligne = { instant: '2027-01-11T09:00:00.000Z', auteur: 'c.lemaire', horsApplication: false, objet: 'EXE-2027', typeObjet: 'exercice', champ: 'etat', cle: 't1', avant: 'cloturee', apres: 'en_cours', note: { action: 'rouvrirCampagne', motif: 'Oubli', snapshot: null } } as const
+    installerApi({ historique: { ...HISTORIQUE_EXERCICE, lignes: [ligne], total: 1, depuisDernierSnapshot: 1, reperes: [] } })
+    const w = await monterHistorique()
+    const l = texte(w.get('[data-testid="ligne-historique"]'))
+    expect(l).toContain('T1')
+    expect(l).not.toMatch(/\bt1\b/)
+    expect(l).toContain('clôturée')
+    expect(l).toContain('en cours')
+    expect(l).toContain('réouverture d\'une campagne')
+  })
+
   it('une restauration est une ligne de synthèse repliée, dépliable en ses écritures (A3-4)', async () => {
     installerApi()
     const w = await monterHistorique()
@@ -339,7 +306,7 @@ describe('Page Budget : parcours de la campagne', () => {
     expect(w.get('[data-testid="compteur-modifications"]').text()).toBe('✎ 5 modifications depuis le dernier snapshot')
     await choisirOnglet(w, 'Snapshots')
     expect(w.get('[data-testid="prendre-snapshot"]').attributes('disabled')).toBeDefined()
-    expect(w.get('[data-geste="restaurer"]').attributes('disabled')).toBeDefined()
+    expect(w.get('[data-geste="acter"]').attributes('disabled')).toBeDefined()
   })
 
   it('mode édition : prendre un snapshot = commande prendreSnapshot avec l\'exercice et le nom, puis relecture', async () => {
@@ -362,18 +329,14 @@ describe('Page Budget : parcours de la campagne', () => {
     w.unmount()
   })
 
-  it('restaurer depuis la liste : aperçu, confirmation, message, liste relue', async () => {
-    const { ecritures, lectures } = installerApi()
+  it('acter depuis la liste (remplace « restaurer depuis la liste », RV33) : le dialogue d\'acte s\'ouvre sur le snapshot choisi', async () => {
+    const { ecritures } = installerApi()
     const w = await monterPage()
     await choisirOnglet(w, 'Snapshots')
-    const avant = lectures.filter((c) => c.endsWith('/snapshots')).length
-    await w.get('[data-snapshot="CLI-2027-03"] [data-geste="restaurer"]').trigger('click')
+    await w.get('[data-snapshot="CLI-2027-03"] [data-geste="acter"]').trigger('click')
     await flushPromises()
-    await w.findComponent(DialogueRestauration).get('[data-testid="confirmer-restauration"]').trigger('click')
-    await flushPromises()
-    expect(ecritures[0]?.chemin).toBe('commandes/restaurerSnapshot')
-    expect(w.get('[data-testid="information"]').text()).toContain('restauré')
-    expect(lectures.filter((c) => c.endsWith('/snapshots')).length).toBe(avant + 1)
+    expect(w.findComponent(DialogueActer).props('snapshot')).toMatchObject({ id: 'CLI-2027-03' })
+    expect(ecritures).toEqual([])
     w.unmount()
   })
 

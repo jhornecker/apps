@@ -291,7 +291,6 @@
     "officiel_aide": "enveloppes votées",
     "nom_auto": "Auto — avant restauration du {date}",
     "comparer": "Comparer",
-    "restaurer": "Restaurer",
     "acter": "Acter en décision",
     "lecture": "Passez en mode édition pour utiliser ce geste.",
     "vide_titre": "Aucun snapshot.",
@@ -322,11 +321,12 @@
       "coutTotalDemande": "coût total demandé",
       "coutTotalAlloue": "coût total alloué",
       "buildExercice": "build {annee}",
-      "runAnnuel": "run annuel"
+      "runAnnuel": "run annuel",
+      "campagneRetenue": "campagne de retenue"
     },
     "exercice": "Exercice",
     "apres_la_photo": "créée après la photo",
-    "apres_la_photo_aide": "laissée en l'état par une restauration",
+    "apres_la_photo_aide": "absente de la photo",
     "sortie": "sortie de la campagne",
     "sortie_aide": "plus dans la campagne aujourd'hui",
     "total": "Total build {annee} de la campagne",
@@ -364,32 +364,6 @@
     "courant": "Courant",
     "note": "Les démarrages et les durées ne figurent pas dans le snapshot : seuls les montants, priorités et statuts sont comparés.",
     "erreur": "La comparaison n'a pas pu être lue."
-  },
-  "restauration": {
-    "titre": "Restaurer « {nom} »",
-    "remis": "Remis en place",
-    "remis_valeur": "Montants, priorités et statuts de la photo",
-    "inchange": "Inchangé",
-    "creees_depuis": "Créées depuis la photo",
-    "laissee": "laissée en l'état",
-    "priorites_conservees": "Priorités conservées (arbitrées depuis)",
-    "ignorees": "Ignorées",
-    "raison": {
-      "introuvable": "introuvable",
-      "etat_final": "dans un état final"
-    },
-    "alerte": {
-      "photo_ancienne": "Cette photo du {date} date d'il y a {jours} jour. | Cette photo du {date} date d'il y a {jours} jours.",
-      "modifie_par_d_autres": "{nombre} objet a été modifié depuis par {auteurs} ({objets}). Il sera remplacé. | {nombre} objets ont été modifiés depuis par {auteurs} ({objets}). Ils seront remplacés."
-    },
-    "auto": "Un snapshot automatique de l'état courant est pris juste avant, pour pouvoir revenir en arrière.",
-    "confirmer": "Restaurer",
-    "annuler": "Annuler",
-    "chargement": "L'aperçu n'a pas pu être lu.",
-    "faite": "« {nom} » restauré : {enveloppes} enveloppes et {initiatives} initiatives remises en place.",
-    "partielle": "La restauration s'est arrêtée sur {echec} : les objets déjà traités sont restaurés, les autres sont inchangés. Le snapshot automatique {auto} garde l'état d'avant : restaurez-le pour revenir en arrière.",
-    "remis_compte": "({enveloppes} enveloppes · {initiatives} initiatives)",
-    "inchange_valeur": "Démarrages, durées et liens"
   },
   "acter": {
     "titre": "Acter « {nom} » en décision",
@@ -851,5 +825,22 @@
     "cloture": "L'exercice courant sera clos : plus aucune écriture sur sa campagne.",
     "confirmer": "Ouvrir l'exercice {annee}",
     "fait": "Exercice {suivant} ouvert."
+  },
+  "periode_campagne": {
+    "annuelle": "Annuelle",
+    "t1": "T1",
+    "t2": "T2",
+    "t3": "T3",
+    "t4": "T4",
+    "s1": "S1",
+    "s2": "S2"
+  },
+  "etat_campagne": {
+    "en_cours": "en cours",
+    "cloturee": "clôturée"
+  },
+  "cadence": {
+    "trimestre": "trimestre",
+    "semestre": "semestre"
   }
 }

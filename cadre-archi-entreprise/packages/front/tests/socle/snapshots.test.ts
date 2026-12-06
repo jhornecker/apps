@@ -56,7 +56,7 @@ describe('EcartsBudget (maquette 32) : enveloppes, initiatives, après la photo,
       'INI-009 Facturation électronique build 2027 730 584 −146',
       'INI-021 Data platform coût total alloué 1 000 800 −200',
       'INI-014 Refonte CRM priorité P2 P1 ↑',
-      'INI-031 Chatbot RH créée après la photo laissée en l\'état par une restauration',
+      'INI-031 Chatbot RH créée après la photo absente de la photo',
       'Total build 2027 de la campagne 2 410 2 064 −346',
     ])
   })

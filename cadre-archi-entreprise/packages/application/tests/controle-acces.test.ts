@@ -37,8 +37,9 @@ import {
 import { lireCapacitaireRoadmap, lireCapacitaireSquads, lireTransverse, definirSurchargeTransverse, retirerSurchargeTransverse, exporterCapacite, previsualiserImportCapacite, appliquerImportCapacite, EcrivainClasseurMemoire, lireLissage, proposerPlacementLisse, proposerDecisionLissage, lireParametresCapacite, lireCapacite, comparerCapacite, definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario } from '../src/index.ts'
 import { creerExercice, definirDemarrage, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireExercice, lireMontantsInitiative, listerExercices, listerMontantsExercice } from '../src/index.ts'
 import { appliquerLissageCampagne, lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire, ouvrirExerciceSuivant, previsualiserPassageExercice, proposerLissageCampagne } from '../src/index.ts'
+import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, listerCampagnes, listerRepriseEngagees, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from '../src/index.ts'
 import { acterAjustement, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireBandeauCampagne, lireFicheArbitrage, lireGrilleArbitrage, previsualiserArbitrage, retenirInitiative } from '../src/index.ts'
-import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, restaurerSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, preparerRestauration, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
+import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
 import { definirPriorite, noterWsjf, lirePriorisation, enregistrerBrouillonPriorisation, validerBrouillonPriorisation, proposerClassement, redigerPriorisation } from '../src/index.ts'
 
 const ID = gap().id as ObjetId
@@ -78,6 +79,14 @@ const avecCliche = async (i: Identite, j: JournalAccesMemoire) => {
   await creerCliche({ ...d, identite: IdentiteMemoire.avecRoles('x', 'architecte'), journal: new JournalAccesMemoire() })({ motif: 'Motif' })
   return d
 }
+
+/** Base Budget avec un exercice dont l'annuelle est en cours, une campagne T1 « digital » et une T2 clôturée, et une initiative chiffrée (UX-E04-F11, F12). */
+const CAMPAGNES = [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }, { periode: 't1', portefeuilles: ['digital'], etat: 'en_cours' }, { periode: 't2', portefeuilles: ['data'], etat: 'cloturee' }]
+const avecCampagnes = async (i: Identite, j: JournalAccesMemoire, initiative: object = {}) => ({
+  ...(await avec(i, j, objets.exercice({ campagnes: CAMPAGNES }), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', portefeuille: 'digital', ...CHIFFREE, ...initiative }))),
+  extensions: ['budget'] as const,
+})
+const T1 = 'EXE-2027-T1' as never
 
 /** Base Budget avec un exercice, un comité et un snapshot manuel déjà pris (par un architecte) : les use cases de snapshot ont quelque chose à lire. */
 const avecSnapshot = async (i: Identite, j: JournalAccesMemoire) => {
@@ -317,6 +326,15 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   arbitrerInitiatives: async (i, j) => arbitrerInitiatives({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ exercice: EXE, initiatives: [INI], priorite: 'p2' }),
   retenirInitiative: async (i, j) => retenirInitiative({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE, statutBudget: 'non_retenue' }))), extensions: ['budget'] })({ id: INI, exercice: EXE }),
   definirEtalement: async (i, j) => definirEtalement({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI, exercice: EXE, build: 100 }),
+  listerCampagnes: async (i, j) => listerCampagnes(await avecCampagnes(i, j))({ exercice: EXE }),
+  listerRepriseEngagees: async (i, j) => listerRepriseEngagees(await avecCampagnes(i, j))({ exercice: EXE }),
+  ouvrirCampagne: async (i, j) => ouvrirCampagne(await avecCampagnes(i, j))({ exercice: EXE, nature: 'periode', debut: 3, portefeuilles: ['digital'] }),
+  ajouterPortefeuilleACampagne: async (i, j) => ajouterPortefeuilleACampagne(await avecCampagnes(i, j))({ campagne: T1, portefeuilles: ['data'] }),
+  annulerOuvertureCampagne: async (i, j) => annulerOuvertureCampagne(await avecCampagnes(i, j))({ campagne: T1 }),
+  rouvrirCampagne: async (i, j) => rouvrirCampagne(await avecCampagnes(i, j))({ campagne: 'EXE-2027-T2' as never, motif: 'Oubli' }),
+  retenirDansCampagne: async (i, j) => retenirDansCampagne(await avecCampagnes(i, j))({ id: INI, campagne: T1 }),
+  retirerDeCampagne: async (i, j) => retirerDeCampagne(await avecCampagnes(i, j, { campagneRetenue: 'EXE-2027-T1' }))({ id: INI }),
+  reprendreEngagees: async (i, j) => reprendreEngagees(await avecCampagnes(i, j, { statutBudget: 'engagee' }))({ exercice: EXE, initiatives: [INI] }),
   acterAjustement: async (i, j) => acterAjustement({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI, exercice: EXE, coutTotal: 100 }),
   previsualiserArbitrage: async (i, j) => previsualiserArbitrage({ ...(await avec(i, j, objets.exercice(), objets.initiative())), extensions: ['budget'] })({ id: INI, exercice: EXE, coutTotal: 1 }),
   lireFicheArbitrage: async (i, j) => lireFicheArbitrage({ ...(await avec(i, j, objets.exercice(), objets.initiative())), extensions: ['budget'] })({ id: INI, exercice: EXE }),
@@ -377,11 +395,9 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
     return reindexer({ depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), identite, journal })()
   },
   prendreSnapshot: async (i, j) => prendreSnapshot({ ...(await avecSnapshot(i, j)) })({ exercice: EXE, nom: 'Photo' }),
-  restaurerSnapshot: async (i, j) => restaurerSnapshot(await avecSnapshot(i, j))({ id: 'CLI-2026-01' }),
   acterSnapshot: async (i, j) => acterSnapshot(await avecSnapshot(i, j))({ id: 'CLI-2026-01', seance: 'INS-01', titre: 'Arbitrage' }),
   listerSnapshots: async (i, j) => listerSnapshots(await avecSnapshot(i, j))({ exercice: EXE }),
   comparerSnapshot: async (i, j) => comparerSnapshot(await avecSnapshot(i, j))({ id: 'CLI-2026-01' }),
-  preparerRestauration: async (i, j) => preparerRestauration(await avecSnapshot(i, j))({ id: 'CLI-2026-01' }),
   previsualiserActe: async (i, j) => previsualiserActe(await avecSnapshot(i, j))({ id: 'CLI-2026-01' }),
   listerArbitragesBudgetaires: async (i, j) => listerArbitragesBudgetaires(await avecSnapshot(i, j))({ exercice: EXE }),
   lireHistoriqueObjet: async (i, j) => lireHistoriqueObjet(await avec(i, j))({ id: ID }),

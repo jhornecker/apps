@@ -12,9 +12,15 @@ const TAILLE_MAX = 8 * 1024 * 1024
 
 /** Valeurs par défaut des champs d'un snapshot (UX-E04-F04) : omises du fichier d'un cliché de roadmap seule, qui reste celui d'avant. */
 const DEFAUTS_CLICHE: Readonly<Record<string, unknown>> = { horodatage: null, nature: 'manuel', officiel: false, restaure: null, budget: null }
+const estObjet = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
+/** UX-E04-F12 : `campagne_retenue` d'une initiative figée est omise tant qu'elle est nulle (un snapshot d'avant reste identique). */
+const sansRetenueNulle = (budget: unknown): unknown => {
+  if (!estObjet(budget) || !Array.isArray(budget['initiatives'])) return budget
+  return { ...budget, initiatives: budget['initiatives'].map((i: unknown) => (estObjet(i) && i['campagneRetenue'] === null ? Object.fromEntries(Object.entries(i).filter(([k]) => k !== 'campagneRetenue')) : i)) }
+}
 const sansDefautsCliche = (valeur: unknown): unknown =>
-  valeur !== null && typeof valeur === 'object' && !Array.isArray(valeur)
-    ? Object.fromEntries(Object.entries(valeur).filter(([cle, v]) => !(cle in DEFAUTS_CLICHE && DEFAUTS_CLICHE[cle] === v)))
+  estObjet(valeur)
+    ? Object.fromEntries(Object.entries(valeur).filter(([cle, v]) => !(cle in DEFAUTS_CLICHE && DEFAUTS_CLICHE[cle] === v)).map(([cle, v]) => [cle, cle === 'budget' ? sansRetenueNulle(v) : v]))
     : valeur
 
 /**

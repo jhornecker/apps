@@ -8,7 +8,7 @@ import EtatVide from '~/components/socle/EtatVide.vue'
 import Historique from '~/components/socle/Historique.vue'
 import { creerI18n } from '~/i18n/options'
 import type { Formateur } from '~/utils/budget'
-import { libelleAction, libelleChamp, sourceModification, valeurHistorique, type EntreeHistoriqueApi, type FormateurHistorique } from '~/utils/historique'
+import { estChampCampagne, libelleAction, libelleChamp, nomCampagneCourt, sourceModification, valeurHistorique, type EntreeHistoriqueApi, type FormateurHistorique } from '~/utils/historique'
 
 const i18n = creerI18n()
 const f: FormateurHistorique = { n: (v, fmt) => i18n.global.n(v, fmt), t: (c, p) => i18n.global.t(c, p ?? {}), te: (c) => i18n.global.te(c) }
@@ -34,6 +34,17 @@ describe('utils historique : valeurs, champs et sources', () => {
     expect(valeurHistorique('statutBudget', 'qualifiee', f, 'tableau')).toBe('qualifiée')
     expect(valeurHistorique('statut', 'ouvert', f, 'tableau')).toBe('Ouvert')
     expect(valeurHistorique('titre', 'Refonte du portail', f, 'tableau')).toBe('Refonte du portail')
+  })
+  it('campagnes (UX-E04-F11) : état et cadence traduits, nom court de la campagne, libellés des sous-champs', () => {
+    expect(valeurHistorique('etat', 'en_cours', f, 'tableau')).toBe('en cours')
+    expect(valeurHistorique('etat', 'cloturee', f, 'tableau')).toBe('clôturée')
+    expect(valeurHistorique('cadence', 'trimestre', f, 'tableau')).toBe('trimestre')
+    expect(valeurHistorique('cadence', 'semestre', f, 'tableau')).toBe('semestre')
+    expect(['annuelle', 't1', 't2', 't3', 't4', 's1', 's2'].map((p) => nomCampagneCourt(p, f))).toEqual(['Annuelle', 'T1', 'T2', 'T3', 'T4', 'S1', 'S2'])
+    expect(nomCampagneCourt('inconnue', f)).toBe('inconnue')
+    expect(estChampCampagne('etat') && estChampCampagne('portefeuilles') && !estChampCampagne('enveloppe')).toBe(true)
+    for (const c of ['etat', 'portefeuilles', 'cadence', 'campagneRetenue']) expect(f.te(`historique.champ.${c}`), c).toBe(true)
+    expect(libelleChamp('etat', f)).toBe('état de la campagne')
   })
   it('libellé d\'un champ : celui de l\'historique, sinon celui de la fiche, sinon la clé', () => {
     expect(libelleChamp('coutTotalAlloue', f)).toBe('coût total alloué')

@@ -68,10 +68,37 @@ describe('format', () => {
     expect(analyser(texte)).toEqual({ ok: true, valeur: e })
   })
 
+  it('exercice (UX-E04-F11) : `campagnes`, `cadence` et `portefeuilles` d’une campagne omis tant qu’ils sont vides ; aller-retour sans perte', () => {
+    const sans = Objet.parse({ ...EXEMPLES.exercice, portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000 }] })
+    const texteSans = serialiser(sans)
+    expect(texteSans).not.toMatch(/^campagnes:|cadence:/m)
+    expect(analyser(texteSans)).toEqual({ ok: true, valeur: sans })
+    const e = Objet.parse({
+      ...EXEMPLES.exercice,
+      portefeuilles: [{ portefeuille: 'data', enveloppe: 600_000 }, { portefeuille: 'digital', enveloppe: 900_000, cadence: 'trimestre' }],
+      campagnes: [{ periode: 'annuelle' }, { periode: 't1', portefeuilles: ['digital'], etat: 'cloturee' }],
+    })
+    const texte = serialiser(e)
+    expect(texte).toMatch(/^campagnes:/m)
+    expect(texte.match(/cadence:/g)).toHaveLength(1)
+    expect(texte).toContain('cadence: trimestre')
+    expect(texte).toMatch(/- periode: annuelle\n {4}etat: en_cours/)
+    expect(texte).toContain('etat: cloturee')
+    expect(analyser(texte)).toEqual({ ok: true, valeur: e })
+  })
+
+  it('initiative (UX-E04-F12) : `campagne_retenue` omise tant qu’elle est nulle, écrite en snake_case sinon', () => {
+    const o = Objet.parse({ ...EXEMPLES.initiative, statutBudget: 'qualifiee', campagneRetenue: 'EXE-2027-T1' })
+    const texte = serialiser(o)
+    expect(texte).toContain('campagne_retenue: EXE-2027-T1')
+    expect(analyser(texte)).toEqual({ ok: true, valeur: o })
+    expect(serialiser(Objet.parse(EXEMPLES.initiative))).not.toContain('campagne_retenue')
+  })
+
   it('initiative sans clé budget : aucune clé budget écrite, relue identique', () => {
     const o = Objet.parse(EXEMPLES.initiative)
     const texte = serialiser(o)
-    expect(texte).not.toMatch(/^(sous_enveloppes|cout_total_alloue|run|demarrage|etalement|statut_budget|transverses_pct|annotation_arbitrage):/m)
+    expect(texte).not.toMatch(/^(sous_enveloppes|cout_total_alloue|run|demarrage|etalement|statut_budget|transverses_pct|annotation_arbitrage|campagne_retenue):/m)
     expect(analyser(texte)).toEqual({ ok: true, valeur: o })
   })
 
@@ -97,7 +124,7 @@ describe('format', () => {
     const o = Objet.parse({ ...EXEMPLES.initiative, demarrage: '2027-T3' })
     const texte = serialiser(o)
     expect(texte).toMatch(/^demarrage: 2027-T3$/m)
-    expect(texte).not.toMatch(/^(sous_enveloppes|cout_total_alloue|run|etalement|statut_budget|transverses_pct|annotation_arbitrage):/m)
+    expect(texte).not.toMatch(/^(sous_enveloppes|cout_total_alloue|run|etalement|statut_budget|transverses_pct|annotation_arbitrage|campagne_retenue):/m)
     expect(analyser(texte)).toEqual({ ok: true, valeur: o })
   })
 

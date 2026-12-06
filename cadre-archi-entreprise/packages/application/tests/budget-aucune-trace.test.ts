@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ExerciceId, IniId, ObjetId, Result } from '@cadre/domaine'
-import { acterSnapshot, definirSousEnveloppes, lireFiche, lireHistoriqueObjet, listerVersions, ParametragePortefeuillesMemoire, prendreSnapshot, restaurerSnapshot } from '../src/index.ts'
+import { acterSnapshot, definirSousEnveloppes, lireFiche, lireHistoriqueObjet, listerVersions, ParametragePortefeuillesMemoire, ouvrirCampagne, prendreSnapshot, retenirDansCampagne } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
 const EXE = 'EXE-2027' as ExerciceId
@@ -13,7 +13,7 @@ const ok = <T>(r: Result<T, unknown>): T => {
   return r.valeur
 }
 
-describe('extension Budget inactive : aucune trace d’un arbitrage ni d’une restauration', () => {
+describe('extension Budget inactive : aucune trace d’un arbitrage ni d’une retenue (RV33 : la restauration est retirée, la retenue par campagne la remplace dans ce scénario)', () => {
   const jeu = async () => {
     const m = monde(['architecte'], 'a.durand')
     await m.poser(
@@ -26,17 +26,18 @@ describe('extension Budget inactive : aucune trace d’un arbitrage ni d’une r
     m.horloge.avancer(60)
     ok(await definirSousEnveloppes(actif(m))({ id: 'INI-001' as IniId, sousEnveloppes: sous(300_000) }))
     m.horloge.avancer(60)
-    ok(await restaurerSnapshot(actif(m))({ id: photo.id }))
+    ok(await ouvrirCampagne(actif(m))({ exercice: EXE, nature: 'annuelle' }))
+    ok(await retenirDansCampagne(actif(m))({ id: 'INI-001' as IniId, campagne: 'EXE-2027-A' as never }))
     m.horloge.avancer(60)
     const decision = ok(await acterSnapshot(actif(m))({ id: photo.id, seance: 'INS-01', titre: 'Arbitrage' }))
     return { m, decision }
   }
 
-  it('avec l’extension : la décision d’arbitrage et la note de restauration existent', async () => {
+  it('avec l’extension : la décision d’arbitrage et la note de retenue existent', async () => {
     const { m, decision } = await jeu()
     expect(ok(await lireFiche(actif(m))({ id: decision.id })).objet.id).toBe(decision.id)
     expect(ok(await lireFiche(actif(m))({ id: 'INS-01' as ObjetId })).entrants.map((e) => e.source.id)).toContain(decision.id)
-    expect(ok(await listerVersions(actif(m))({ id: 'INI-001' as ObjetId })).some((v) => v.note?.action === 'restaurerSnapshot')).toBe(true)
+    expect(ok(await listerVersions(actif(m))({ id: 'INI-001' as ObjetId })).some((v) => v.note?.action === 'retenirDansCampagne')).toBe(true)
   })
 
   it('sans l’extension : fiche, entrants, historique et versions ne montrent rien du budget', async () => {
@@ -50,7 +51,7 @@ describe('extension Budget inactive : aucune trace d’un arbitrage ni d’une r
     expect(await lireHistoriqueObjet(inactif)({ id: decision.id })).toEqual({ ok: false, erreur: { code: 'objet_introuvable', id: decision.id } })
     expect(await listerVersions(inactif)({ id: decision.id })).toEqual({ ok: false, erreur: { code: 'objet_introuvable', id: decision.id } })
     const historique = ok(await lireHistoriqueObjet(inactif)({ id: 'INI-001' as ObjetId }))
-    expect(JSON.stringify(historique)).not.toMatch(/restaurerSnapshot|definirSousEnveloppes|CLI-/)
+    expect(JSON.stringify(historique)).not.toMatch(/retenirDansCampagne|campagneRetenue|EXE-2027-A|definirSousEnveloppes|CLI-/)
     const versions = ok(await listerVersions(inactif)({ id: 'INI-001' as ObjetId }))
     expect(versions.every((v) => v.note === null)).toBe(true)
     expect(JSON.stringify(ok(await lireFiche(inactif)({ id: 'INI-001' as ObjetId })))).not.toContain(decision.id)

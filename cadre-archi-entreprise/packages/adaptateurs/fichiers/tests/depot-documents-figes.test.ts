@@ -100,6 +100,20 @@ describe('DepotDocumentsFigesFichiers : clichés et snapshots (UX-E04-F04)', () 
     expect(await readFile(join(r, 'cliches', 'CLI-2027-01.md'), 'utf8')).toBe(texte)
   })
 
+  it('snapshot (UX-E04-F12) : `campagne_retenue` d’une initiative figée omise tant qu’elle est nulle, écrite sinon ; aller-retour sans perte', async () => {
+    const r = await racine()
+    const depot = new DepotDocumentsFigesFichiers(r, 'cliches', Cliche)
+    const sans = cliche({ horodatage: '2027-01-09T09:00:00.000Z', budget: BudgetCliche.parse(photo) })
+    expect((await depot.ajouter(sans)).ok).toBe(true)
+    expect(await readFile(join(r, 'cliches', 'CLI-2027-01.md'), 'utf8')).not.toContain('campagne_retenue')
+    expect(await depot.lire('CLI-2027-01')).toEqual(sans)
+    const budget = BudgetCliche.parse({ ...photo, initiatives: photo.initiatives.map((i) => ({ ...i, campagneRetenue: 'EXE-2027-T1' })) })
+    const avec = cliche({ id: 'CLI-2027-02', horodatage: '2027-01-09T09:00:00.000Z', budget })
+    expect((await depot.ajouter(avec)).ok).toBe(true)
+    expect(await readFile(join(r, 'cliches', 'CLI-2027-02.md'), 'utf8')).toContain('campagne_retenue: EXE-2027-T1')
+    expect(await depot.lire('CLI-2027-02')).toEqual(avec)
+  })
+
   it('cliché de roadmap seule : les champs par défaut du snapshot ne sont pas écrits (aucune trace du budget)', async () => {
     const r = await racine()
     const depot = new DepotDocumentsFigesFichiers(r, 'cliches', Cliche)

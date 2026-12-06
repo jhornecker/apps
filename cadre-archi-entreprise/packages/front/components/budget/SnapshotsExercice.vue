@@ -3,7 +3,6 @@ import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ComparaisonSnapshot from '~/components/budget/ComparaisonSnapshot.vue'
 import DialogueActer from '~/components/budget/DialogueActer.vue'
-import DialogueRestauration from '~/components/budget/DialogueRestauration.vue'
 import Auteur from '~/components/socle/Auteur.vue'
 import Carte from '~/components/socle/Carte.vue'
 import Chargement from '~/components/socle/Chargement.vue'
@@ -11,16 +10,16 @@ import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { useFormatSnapshot } from '~/composables/useFormatSnapshot'
-import type { ComparaisonSnapshotApi, ListeSnapshotsApi, ResultatRestaurationApi, ResumeSnapshotApi } from '~/utils/budget'
+import type { ComparaisonSnapshotApi, ListeSnapshotsApi, ResumeSnapshotApi } from '~/utils/budget'
 
 /**
  * Onglet « Snapshots » de la page Budget (maquette 32) : la liste du plus récent au plus ancien (nom, pastilles de travail / auto /
- * officiel / acté, auteur, date, nombre d'initiatives, âge) avec Comparer, Restaurer et Acter en décision, puis le panneau de
- * comparaison à la version courante. Ce que chaque snapshot permet (`restaurable`, `actable`) est annoncé par le serveur ; en mode
- * lecture, Restaurer et Acter sont grisés (masque d'affichage : le serveur reste l'autorité).
+ * officiel / acté, auteur, date, nombre d'initiatives, âge) avec Comparer et Acter en décision, puis le panneau de comparaison à la
+ * version courante. Ce que chaque snapshot permet (`actable`) est annoncé par le serveur ; en mode lecture, Acter est grisé (masque
+ * d'affichage : le serveur reste l'autorité). RV33 (UX-E04-F12) : la restauration est retirée.
  */
 const props = defineProps<{ liste: ListeSnapshotsApi; annee: number; libelle: (code: string) => string; edition: boolean }>()
-const emit = defineEmits<{ change: [message: string]; echec: [message: string] }>()
+const emit = defineEmits<{ change: [message: string] }>()
 const { t } = useI18n()
 const api = useApi()
 const { nom, quand, age } = useFormatSnapshot()
@@ -28,7 +27,6 @@ const { nom, quand, age } = useFormatSnapshot()
 const choisi = ref<string>('')
 const comparaison = ref<ComparaisonSnapshotApi | undefined>(undefined)
 const etatComparaison = ref<'repos' | 'chargement' | 'erreur'>('repos')
-const restaurer = ref<ResumeSnapshotApi | undefined>(undefined)
 const acter = ref<ResumeSnapshotApi | undefined>(undefined)
 
 const comparer = async (id: string): Promise<void> => {
@@ -44,7 +42,7 @@ const comparer = async (id: string): Promise<void> => {
     if (choisi.value === id) etatComparaison.value = 'erreur'
   }
 }
-// Par défaut, le dernier snapshot est comparé (maquette 32) ; une liste relue (nouveau snapshot, restauration) relit la comparaison choisie.
+// Par défaut, le dernier snapshot est comparé (maquette 32) ; une liste relue (nouveau snapshot, acte) relit la comparaison choisie.
 const initialiser = (): void => {
   const cible = props.liste.snapshots.some((s) => s.id === choisi.value) ? choisi.value : (props.liste.snapshots[0]?.id ?? '')
   if (cible !== '') void comparer(cible)
@@ -53,15 +51,6 @@ const initialiser = (): void => {
 onMounted(initialiser)
 watch(() => props.liste, initialiser)
 
-const restauree = (r: ResultatRestaurationApi): void => {
-  const nomRestaure = restaurer.value === undefined ? '' : nom(restaurer.value)
-  restaurer.value = undefined
-  emit('change', t('budget.restauration.faite', { nom: nomRestaure, enveloppes: r.enveloppes, initiatives: r.initiatives }))
-}
-const restaurationPartielle = (auto: string, echec: string): void => {
-  restaurer.value = undefined
-  emit('echec', t('budget.restauration.partielle', { auto, echec }))
-}
 const actee = (d: { id: string }): void => {
   emit('change', t('budget.acter.faite', { id: d.id }))
 }
@@ -137,17 +126,6 @@ const grise = (s: ResumeSnapshotApi, droit: boolean): boolean => !props.edition 
               {{ t('budget.snapshot.comparer') }}
             </button>
             <button
-              v-if="s.restaurable || !s.officiel"
-              type="button"
-              class="bouton petit"
-              data-geste="restaurer"
-              :disabled="grise(s, s.restaurable)"
-              :title="edition ? undefined : t('budget.snapshot.lecture')"
-              @click="restaurer = s"
-            >
-              {{ t('budget.snapshot.restaurer') }}
-            </button>
-            <button
               v-if="s.actable"
               type="button"
               class="bouton petit"
@@ -179,13 +157,6 @@ const grise = (s: ResumeSnapshotApi, droit: boolean): boolean => !props.edition 
         :libelle="libelle"
       />
     </div>
-    <DialogueRestauration
-      v-if="restaurer"
-      :snapshot="restaurer"
-      @fait="restauree"
-      @partielle="restaurationPartielle"
-      @ferme="restaurer = undefined"
-    />
     <DialogueActer
       v-if="acter"
       :snapshot="acter"

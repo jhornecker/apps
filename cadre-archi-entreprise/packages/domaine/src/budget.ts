@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ExerciceId } from './id.ts'
+import { CampagneId, ExerciceId } from './id.ts'
 import { CodeParametre } from './codes.ts'
 import { indexDe, trimestreDe, Trimestre } from './consolidation.ts'
 
@@ -83,6 +83,20 @@ export type StatutBudget = z.infer<typeof StatutBudget>
 export const EtalementExercice = z.strictObject({ exercice: ExerciceId, build: MontantEuros })
 export type EtalementExercice = z.infer<typeof EtalementExercice>
 
+// --- Campagnes de l'exercice (UX-E04-F11) ---
+
+/** Période d'une campagne, en code neutre : nature, début et durée s'en déduisent (`PERIODES_CAMPAGNE`, `budget-campagnes.ts`). Une campagne par période. */
+export const PeriodeCampagne = z.enum(['annuelle', 't1', 't2', 't3', 't4', 's1', 's2'])
+export type PeriodeCampagne = z.infer<typeof PeriodeCampagne>
+export const NatureCampagne = z.enum(['annuelle', 'periode'])
+export type NatureCampagne = z.infer<typeof NatureCampagne>
+/** Pas d'état « prévue » : une campagne n'existe qu'ouverte (F11 Q1). `cloturee` est posé par la clôture (F15). */
+export const EtatCampagne = z.enum(['en_cours', 'cloturee'])
+export type EtatCampagne = z.infer<typeof EtatCampagne>
+/** Cadence d'un portefeuille : un repère facultatif, sans défaut (F11 Q5). */
+export const Cadence = z.enum(['trimestre', 'semestre'])
+export type Cadence = z.infer<typeof Cadence>
+
 /** Annotation d'arbitrage (UX-E04-F07) : une note courte, texte brut, une seule valeur courante (historisée). */
 export const AnnotationArbitrage = z.string().trim().min(1).max(500)
 export type AnnotationArbitrage = z.infer<typeof AnnotationArbitrage>
@@ -103,10 +117,12 @@ export const champsBudgetInitiative = {
   transversesPct: z.record(CodeParametre, Pourcentage).default({}),
   /** Note libre posée à l'arbitrage (F07), 500 caractères au plus ; nulle par défaut. */
   annotationArbitrage: AnnotationArbitrage.nullable().default(null),
+  /** Campagne où l'initiative est retenue (F12) ; nulle : seulement projetée, ou ni l'un ni l'autre. */
+  campagneRetenue: CampagneId.nullable().default(null),
 } as const
 
 /** Clés budget de l'initiative, retirées des lectures quand l'extension est inactive et omises des fichiers tant que vides. */
-export const CLES_BUDGET_INITIATIVE = ['sousEnveloppes', 'coutTotalAlloue', 'run', 'demarrage', 'etalement', 'statutBudget', 'transversesPct', 'annotationArbitrage'] as const
+export const CLES_BUDGET_INITIATIVE = ['sousEnveloppes', 'coutTotalAlloue', 'run', 'demarrage', 'etalement', 'statutBudget', 'transversesPct', 'annotationArbitrage', 'campagneRetenue'] as const
 /** Les clés budget par type d'objet qui les porte. */
 /** Clé budget de la décision (UX-E04-F04) : le différentiel d'un snapshot acté. */
 export const CLES_BUDGET_DECISION = ['arbitrageBudgetaire'] as const

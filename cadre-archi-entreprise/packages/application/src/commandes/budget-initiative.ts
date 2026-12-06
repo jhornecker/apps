@@ -64,6 +64,8 @@ export const modifierInitiative = (
     if (empreinte !== undefined && empreinte !== empreinteObjet(lue.valeur)) return err({ code: 'conflit_modification', id })
     const modifiee = await transformer(lue.valeur)
     if (!modifiee.ok) return modifiee
+    // Une transformation qui rend l'initiative elle-même (geste idempotent, RG-RET-05) n'écrit rien.
+    if (modifiee.valeur === lue.valeur) return ok(lue.valeur)
     const prepare = await preparer(deps, modifiee.valeur, utilisateur.id)
     if (!prepare.ok) return prepare
     const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id, noteAction(action, motif === undefined ? {} : { motif }))
@@ -213,7 +215,10 @@ export const definirStatutBudget =
     const ecrit = await modifierInitiative(deps, 'definirStatutBudget', entree.id, lu.success ? lu.data.empreinte : undefined, { porteurSeulementSurLesSiennes: false }, async (i) => {
       if (!lu.success) return err(invalide(lu.error))
       const ouvert = await exerciceModifiable(deps, undefined)
-      return ouvert.ok ? ok({ ...i, statutBudget: lu.data.statut }) : ouvert
+      if (!ouvert.ok) return ouvert
+      // RG-RET-03 (UX-E04-F12) : « ne plus projeter » (non retenue, ou sortie de la campagne) est refusé tant qu'elle est retenue dans une campagne.
+      if (i.campagneRetenue !== null && (lu.data.statut === null || lu.data.statut === 'non_retenue')) return err({ code: 'retenue_dans_une_campagne', initiative: i.id, campagne: i.campagneRetenue })
+      return ok({ ...i, statutBudget: lu.data.statut })
     })
     if (!ecrit.ok) return ecrit
     const i = ecrit.valeur

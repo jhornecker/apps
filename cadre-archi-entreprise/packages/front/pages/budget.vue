@@ -132,17 +132,11 @@ const saisir = async (commande: string, champs: Record<string, unknown>): Promis
   await chargerExercice()
 }
 
-/** Une écriture d'un onglet (snapshot pris, restauré, acté) : message de confirmation, puis relecture de la page. */
+/** Une écriture d'un onglet (snapshot pris ou acté) : message de confirmation, puis relecture de la page. */
 const ecrit = async (info: string): Promise<void> => {
   prendre.value = false
   message.value = ''
   information.value = info
-  await chargerExercice()
-}
-/** Une restauration interrompue : le message dit où elle s'est arrêtée, et la page est relue (une partie des objets est déjà écrite). */
-const echoue = async (texte: string): Promise<void> => {
-  information.value = ''
-  message.value = texte
   await chargerExercice()
 }
 const information = ref('')
@@ -262,7 +256,6 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
           :libelle="libelle"
           :edition="edition"
           @change="ecrit"
-          @echec="echoue"
         />
         <template v-else-if="onglet === 'historique'">
           <ArbitragesBudgetaires
