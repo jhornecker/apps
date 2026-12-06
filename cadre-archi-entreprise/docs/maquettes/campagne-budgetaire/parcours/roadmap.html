@@ -8,6 +8,8 @@
 .piste .cellule.survol{background:var(--doux);outline:2px solid var(--accent)}
 .edition .piste .blocr{cursor:grab}
 .piste .blocr{position:relative;z-index:1}
+.piste .grp{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.2rem 1rem;align-items:baseline;font-size:.8rem;padding:.45rem .5rem;margin-top:.4rem;background:var(--doux);border-radius:6px}
+.piste .grp:first-of-type{margin-top:0}
 .piste .col.campagne{background:var(--accent);color:#fff}
 </style></head>
 <body>
@@ -63,20 +65,25 @@ function rendre() {
   document.getElementById('edition').setAttribute('aria-pressed', String(etat.edition))
   document.getElementById('fil-c').textContent = c.nom
   document.getElementById('titre').textContent = `Roadmap : ${c.nom}`
-  document.getElementById('aide-piste').textContent = `pleins : retenus ; contour : projetés ; pointillés : à placer à leur trimestre souhaité · ${portee(c)}${etat.edition ? ' · glisser pour changer le démarrage' : ''}`
+  document.getElementById('aide-piste').textContent = `regroupée par portefeuille · pleins : retenus ; contour : projetés ; pointillés : à placer · ${portee(c)} · en K€${etat.edition ? ' · glisser pour changer le démarrage' : ''}`
   selecteurCampagne(document.getElementById('choix-campagne'), rendre)
   bandeauCampagne(document.getElementById('bandeau'))
   const tCampagne = (t) => (t - 1) * 3 >= c.debut && (t - 1) * 3 < c.debut + c.mois
   const lignes = initiativesDe(c).sort((a, b) => (b.retenue - a.retenue) || (b.projetee - a.projetee) || rang[a.prio] - rang[b.prio])
   let h = '<span></span>' + [1, 2, 3, 4].map((t) => `<span class="col${tCampagne(t) ? ' campagne' : ''}">T${t} 2027</span>`).join('')
   let r = 2
-  for (const i of lignes) {
+  for (const p of PORTEFEUILLES.filter((p) => lignes.some((i) => i.ptf === p.id))) {
+    const at = atterrissagePtf(p.id), nb = lignes.filter((i) => i.ptf === p.id)
+    h += `<div class="grp" style="grid-row:${r}"><span class="ptf t-${p.id}"><b>${p.nom}</b></span><span class="m">${p.cadence === 'trimestre' ? 'trimestrielle' : 'semestrielle'} · ${nb.length} initiatives</span><span>enveloppe <b>${fmt(p.enveloppe)}</b></span><span>retenu <b>${fmt(retenuPtf(p.id))}</b></span><span>projeté <b>${fmt(projetePtf(p.id))}</b></span><span>atterrissage <b style="color:${couleur(at.ecart)}">${fmt(at.total)} (${signe(at.ecart)})</b></span></div>`
+    r++
+  for (const i of nb) {
     const debut = i.demarrage ?? i.souhait, fin = Math.min(4, debut + i.duree - 1)
     h += `<span class="nom" style="grid-row:${r}" title="${i.titre}"><b>${i.id}</b> ${i.titre}</span>`
     for (let t = 1; t <= 4; t++) h += `<span class="cellule" data-cellule="${i.id}" data-t="${t}" style="grid-row:${r};grid-column:${t + 1}"></span>`
     const cls = i.demarrage ? (i.retenue ? '' : ' projete') : ' aplacer'
     h += `<a class="blocr t-${i.ptf}${cls}" data-bloc="${i.id}" href="#" draggable="${etat.edition}" tabindex="0" style="grid-row:${r};grid-column:${debut + 1} / ${fin + 2};text-decoration:none">${i.prio} · ${fmt(i.build)}${i.retenue ? '' : i.projetee ? ' · projetée' : ' · non retenue'}${i.demarrage ? '' : ' · à placer'}</a>`
     r++
+  }
   }
   const piste = document.getElementById('piste')
   piste.innerHTML = h
