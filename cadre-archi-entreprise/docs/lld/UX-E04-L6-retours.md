@@ -318,3 +318,14 @@ La maquette `l6/` et les quatre propositions par défaut ci-dessous sont **valid
 | A-L6-2 | Un rechiffrage du porteur à la baisse sous un coût alloué : faut-il garder l'alloué ? | Si l'alloué était réduit ou égal, il suit le nouveau demandé (comportement actuel, RG-AJU-09) ; une **hausse actée** est conservée. |
 | A-L6-3 | « Accompagnement et transverses au global » | L'accompagnement reste **dans** le build de l'initiative (il fait partie de son coût et consomme la capacité de son portefeuille) ; il est rappelé au global en information (« dont accompagnement de l'externe »). Les pools transverses sont listés au global de l'infobulle Capacitaire avec leur capacité, hors du besoin des portefeuilles. En Budget, les transverses n'ont pas d'euros (imputés en structure) : rien à afficher. |
 | A-L6-4 | En-tête de l'infobulle Budget : le croquis montre « capacité 22 ETP · écart −6 », grandeurs de la vue Capacitaire. | Budget : « repère {budget ÷ 4} · écart » ; Capacitaire : « capacité · écart » (capacité − besoin, négatif en rouge). |
+
+## Écarts et précisions constatés au développement (6 décembre 2026)
+
+- **S1 et S2 réunies** en un commit (le domaine et l'application ne se compilent pas l'un sans l'autre).
+- **Tolérance de l'aller-retour** (propriété « hausse puis baisse ») : une baisse recompose le build par `B × S'/S` ; l'écart d'arrondi admis est `0,5 × S/S' + 0,5` euro, pas 1 €.
+- **Lignes sous le seuil** : une ligne d'infobulle de valeur absolue inférieure à 0,5 € (Budget) ou 0,005 ETP (Capacitaire) est omise, sauf si toutes le sont (on garde alors les non nulles). `reference` est arrondie au `pas` comme les autres valeurs.
+- **Portefeuille inconnu** : une ligne dont le portefeuille n'est pas dans l'exercice compte comme « sans portefeuille » (bande nulle, teinte 0) ; la série correspondante figure dans `series` (capacité nulle) : Σ séries = total.
+- **Champ `capacite`** (et non `capaciteEtp`) sur `LigneGlobale` : la garde `extensions-aucune-trace` interdit toute clé `Etp` dans la sortie Budget.
+- **Variable `--texte-sur-statut` non créée** : `--couleur-sur-statut` (`#ffffff`, commune à tous les thèmes) fait déjà cet office.
+- **Test de parité des teintes** : le front n'importe pas le domaine ; la même table de valeurs est vérifiée des deux côtés (`budget-roadmap-infobulle.test.ts`, `teintes-portefeuille.test.ts`).
+- **Seeds** : aucune donnée de démonstration ne porte `cout_total_alloue`.
