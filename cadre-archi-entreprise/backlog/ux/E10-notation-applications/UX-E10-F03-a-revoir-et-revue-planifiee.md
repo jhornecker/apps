@@ -36,7 +36,7 @@ En tant qu'architecte, je veux voir quelles applications ont une note à revoir 
 - [ ] Fonction pure `etatRevue(application, finDeSupport, aujourdhui, delai)` → `{ aRevoir, motifs, prochaineRevue }`
 - [ ] Points d'accroche : changement de statut d'un lot en `livre` et d'une initiative en `cloturee` posent le signal `livraison` sur les applications touchées (dans la même commande, applications écrites avec historique et note d'écriture)
 - [ ] Commande `marquerNotationRevue` (architecte) ; aucune commande ne refuse pour « à revoir »
-- [ ] Délai de revue (12 mois) et horizon de fin de support (6 mois) dans une table du domaine
+- [ ] Délai de revue (12 mois) et horizon de fin de support (6 mois) : défauts du domaine, modifiables au paramétrage (`parametrage/`)
 
 ## Critères Étant donné / Quand / Alors
 
@@ -69,5 +69,5 @@ Données fictives de la maquette ; date du jour 6 décembre 2026.
 1. **Signaux stockés ou dérivés** : la proposition stocke les signaux d'événements (livraison, référentiel, revue d'architecture) et dérive les autres. Alternative : tout dériver de l'historique (plus coûteux, aucune écriture croisée). À trancher au LLD.
 2. **Écriture croisée** : changer le statut d'un lot écrit aussi les applications touchées. Acceptable (comme la clôture de campagne en UX-E04-F15), ou passer par une file de signaux lue à l'affichage ?
 3. ~~**Applications notées avant l'epic**~~ **Tranché (porteur, 6 décembre 2026)** : date de dernière modification de la fiche.  (date de revue inconnue) : « à revoir » d'office, ou date de revue = date de dernière modification de la fiche ? Proposition : date de modification, pour ne pas tout marquer d'un coup.
-4. ~~**Délai de revue**~~ **Tranché (porteur, 6 décembre 2026)** : 12 mois pour toutes.  : 12 mois pour toutes, ou selon la criticité (6 mois pour une criticité haute) ? Proposition : 12 mois pour toutes.
+4. ~~**Délai de revue**~~ **Tranché (porteur, 6 décembre 2026)** : 12 mois pour toutes, valeur modifiable au paramétrage (EPIC Q12).
 5. **Lot livré** : faut-il un lot `livre` ou l'initiative `cloturee` seulement ? Proposition : les deux (maquette : « INI-014 livrée »).

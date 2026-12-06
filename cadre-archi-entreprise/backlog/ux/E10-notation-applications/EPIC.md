@@ -100,4 +100,4 @@ Consolidées depuis les features (le détail et la proposition par défaut sont 
 9. **Vocabulaire et usage des positions** de technologies (F04 Q1, Q2).
 10. **Synthèse de la notation** dans l'onglet Synthèse (proposé) tant que la grille de qualification n'existe pas (F08 Q1).
 11. **Assistant** : déclenchement à la demande seulement (proposé) ou aussi sur « à revoir » ; documents lus (F12 Q2, Q3).
-12. **Seuils** (priorité de refonte, délai de revue, horizon de fin de support) : constantes du domaine d'abord (proposé) ou paramétrage (F02 Q3, F03 Q4).
+12. ~~**Seuils**~~ **Tranché (porteur, 6 décembre 2026)** : les seuils (priorité de refonte 3 / 1 000 / 300, délai de revue 12 mois, horizon de fin de support 6 mois) sont **modifiables dans l'outil dès cet epic**, rangés dans `parametrage/` ; les valeurs ci-dessus sont les défauts. Le stockage et la lecture viennent avec L1 ; l'écran (page Paramétrage) attend sa maquette validée (F02 Q3, F03 Q4).
