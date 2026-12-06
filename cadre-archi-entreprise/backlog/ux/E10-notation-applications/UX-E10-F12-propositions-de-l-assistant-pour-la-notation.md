@@ -63,6 +63,6 @@ Documents fictifs de la maquette (APP-002 : transcription de la revue du 03/12/2
 ## Questions ouvertes
 
 1. **Où stocker les propositions** : dans l'application (proposé) ou à part (pièce jointe, comme les propositions de revue) ?
-2. **Déclenchement automatique** sur « à revoir » (coût LLM) ou seulement à la demande ? Proposition : à la demande seulement pour commencer.
-3. **Documents lus** : seulement ceux rattachés à l'application, ou aussi ceux des initiatives qui la touchent et les transcriptions qui la citent ? Proposition : les trois, bornés en taille.
+2. ~~**Déclenchement automatique**~~ **Tranché (porteur, 6 décembre 2026)** : **à la demande seulement** (bouton « Proposer »), pour maîtriser le coût LLM.
+3. **Documents lus** : proposition retenue par défaut (porteur informé le 6 décembre 2026, sans objection) : ceux de l'application, des initiatives qui la touchent et les transcriptions qui la citent, bornés en taille.
 4. Les propositions de la **grille de qualification** (typologie d'utilisateurs, données personnelles… maquette 01) sont hors epic.
