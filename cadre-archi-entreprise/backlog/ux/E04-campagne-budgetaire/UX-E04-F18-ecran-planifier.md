@@ -43,5 +43,5 @@ En tant qu'architecte, je veux dater les initiatives et voir le budget et la cap
 
 1. ~~**Écart avec F09**~~ **Tranché (porteur, 6 décembre 2026 : « si fidèle à la maquette, on valide »)** : la Simplifiée montre retenues (pleines), projetées (contour) et à placer (pointillé, au trimestre souhaité).
 2. ~~Périmètre et repère des vues Budget et Capacitaire~~ **Tranché par F13 Q3 et Q6 (6 décembre 2026)** : repère = base du trimestre + reliquats ; retenues en plein, projetées en segment clair dans l'annuelle seulement.
-3. Le lissage par l'IA de F09 n'apparaît pas dans la maquette : conservé tel quel dans la vue Capacitaire ?
+3. ~~Lissage par l'IA~~ **Tranché (porteur, 6 décembre 2026)** : **gardé tel quel** (bouton « Lisser » dans la vue Capacitaire de l'étape Planifier, même dialogue, `appliquerLissageCampagne`) ; les décalages ne portent que sur les initiatives de la campagne choisie.
 4. Les indicateurs de F09 (pic, moyenne, coût du pic, tendance, déjà engagé sur N+1) n'apparaissent pas dans la maquette : conservés ?
