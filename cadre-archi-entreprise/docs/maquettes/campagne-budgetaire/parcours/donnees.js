@@ -155,12 +155,13 @@ const initiativesDe = (c) => toutes().filter((i) => c.ptfs.includes(i.ptf))
 const traite = (p, t) => CAMPAGNES.some((c) => c.nature === 'periode' && c.ptfs.includes(p) && etatCampagne(c) !== 'prevue' && trimestresDe(c).includes(t))
 const moisTraites = (p) => [1, 2, 3, 4].filter((t) => traite(p, t)).length * 3
 function atterrissagePtf(p) {
-  const x = ptf(p), bq = x.enveloppe / 4
-  let consomme = 0, restant = 0
-  for (const t of [1, 2, 3, 4]) {
-    const q = toutes().filter((i) => i.retenue && i.ptf === p).reduce((s, i) => s + consoTrimestre(i, t), 0)
-    if (traite(p, t)) consomme += q; else restant += Math.max(bq, q)
-  }
+  /* Décision du 6 décembre (L8, Q1) : une seule base. Pour un trimestre non traité, la base est la base de travail
+     réévaluée, (enveloppe − consommé des trimestres traités) ÷ trimestres restants, ou le déjà engagé (RAF compris) si c'est plus. */
+  const x = ptf(p), conso = (t) => toutes().filter((i) => i.retenue && i.ptf === p).reduce((s, i) => s + consoTrimestre(i, t), 0)
+  const T = [1, 2, 3, 4], tr = T.filter((t) => traite(p, t)), consomme = tr.reduce((s, t) => s + conso(t), 0)
+  const nt = T.length - tr.length, bq = nt ? Math.max(0, x.enveloppe - consomme) / nt : 0
+  let restant = 0
+  for (const t of T) if (!traite(p, t)) restant += Math.max(bq, conso(t))
   const total = consomme + restant
   return { retenu: consomme, restant, total, ecart: total - x.enveloppe, mois: 12 - moisTraites(p) }
 }

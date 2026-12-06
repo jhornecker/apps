@@ -106,7 +106,7 @@ document.getElementById('campagnes').innerHTML = CAMPAGNES.map((c) => {
 document.getElementById('pastille-att').innerHTML = `<span class="pill ${a.ecart > 0 ? 'att' : 'ok'}">${signe(a.ecart)} · ${pct(a.ecart, d)}</span>`
 document.getElementById('calc-att').innerHTML = `
  <span>Consommé sur les trimestres traités (campagnes ouvertes ou clôturées)</span><span>${fmt(a.engage)}</span>
- <span>+ trimestres non traités : leur base, ou ce qui y est déjà engagé si c'est plus</span><span>${fmt(a.restant - RESERVE)}</span>
+ <span>+ trimestres non traités : base de travail réévaluée (enveloppe − consommé) ÷ trimestres restants, ou ce qui y est déjà engagé (RAF compris) si c'est plus</span><span>${fmt(a.restant - RESERVE)}</span>
  <span>+ réserve non affectée</span><span>${fmt(RESERVE)}</span>
  <span class="eg">Atterrissage à périmètre constant</span><span class="eg">${fmt(a.total)}</span>
  <span>− disponible de l'exercice</span><span>${fmt(d)}</span>

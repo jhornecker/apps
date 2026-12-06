@@ -71,7 +71,7 @@ Aucun ; servis à F16 à F19.
 
 ## Questions ouvertes
 
-1. **Deux bases différentes** : la base d'une campagne se recalcule (enveloppe − passé, au prorata des mois restants, RV29), alors que l'atterrissage prend pour les trimestres non traités la base **au prorata fixe** `enveloppe ÷ 4` (RV1, RV28). C'est ce que fait la maquette et ce que disent les décisions ; à confirmer que c'est voulu, car les deux chiffres s'affichent côte à côte.
+1. ~~**Deux bases différentes**~~ **Tranché (porteur, 6 décembre 2026 ; remplace RV28)** : « on a introduit la notion de RAF, il faut réévaluer, et c'est la nouvelle base de travail ». **Une seule base** : pour un trimestre non traité, l'atterrissage prend la base de travail réévaluée, (enveloppe − consommé des trimestres traités) ÷ trimestres restants, ou le déjà engagé (RAF compris) si c'est plus. Conséquence : une sous-consommation passée se redistribue sur la suite ; un dépassement se voit quand l'engagé dépasse la base réévaluée. Maquette corrigée (exemple : atterrissage 10 400, +400).
 2. **Bandeau actuel (F08)** : `écart = disponible − avec à placer` sur tout l'exercice. Remplacé par le bandeau de campagne (base, retenu, écart, atterrissage), ou gardé pour l'annuelle ?
 3. **Repère des vues Budget** : la maquette compare au « disponible ÷ 4 » (et « enveloppe ÷ 4 » par portefeuille) ; le code (RG-ROA-06) prend « (disponible + reliquats) ÷ 4 », parce que ses barres comptent les reliquats engagés. Lequel garder ?
 4. **Portefeuille sans enveloppe** (F01 : il puise dans la réserve) : quelle base pour sa campagne, et quelle base trimestrielle d'atterrissage ? La maquette n'a que des portefeuilles avec enveloppe.
