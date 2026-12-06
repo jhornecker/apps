@@ -105,7 +105,6 @@ export type TrimestreMontantsApi = {
 export type AlerteMontantsApi =
   | { code: 'sans_trimestre' }
   | { code: 'statut_budget_incoherent'; statut: StatutBudget }
-  | { code: 'alloue_superieur_au_demande'; alloue: number; demande: number }
   | { code: 'transverse_inconnue'; fonction: string }
 export type MontantsInitiativeApi = {
   initiative: string
@@ -121,6 +120,7 @@ export type MontantsInitiativeApi = {
   accompagnement: { demande: number; alloue: number; nature: NatureMontant }
   coutTotalDemande: number
   coutTotalAlloue: number
+  /** `demandé − alloué`, signé : négatif quand le coût alloué dépasse le demandé (hausse actée). */
   reduction: number
   sousEnveloppesAllouees: readonly SousEnveloppeApi[]
   partAnterieure: number

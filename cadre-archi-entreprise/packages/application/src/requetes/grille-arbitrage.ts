@@ -1,5 +1,5 @@
 import {
-  alertesDeLigne, alertesGrille, arrondi2, blocs, CriteresGrille, DUREES_PROPOSEES, demarragesProposes, dependancesCampagneNonTenues, err, estDatee, ExerciceId, ok, reductionAffichee,
+  alertesDeLigne, alertesGrille, arrondi2, blocs, CriteresGrille, DUREES_PROPOSEES, demarragesProposes, dependancesCampagneNonTenues, err, estDatee, ExerciceId, ok, ajustementAffiche,
   type BlocCalcule, type BlocGrille, type EntetePortefeuille, type GrilleArbitrage, type Initiative, type LigneCampagne, type LigneGrille, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -35,12 +35,12 @@ export const gestesDeLigne = (
   const arbitrerSiRetenue = ouvert && !reliquat && !final && permis(utilisateur, 'arbitrerInitiatives') && roleSurObjet(i, utilisateur)
   const arbitrer = arbitrerSiRetenue && retenue
   const p1Classee = priorite === 'p1' && rang !== null
-  // Étaler et réduire : arbitrage de l'architecte et du décideur, reliquat compris (A6-7) ; étaler exige un trimestre nominal dans l'exercice (plafond non nul).
+  // Étaler et ajuster : arbitrage de l'architecte et du décideur, reliquat compris (A6-7) ; étaler exige un trimestre nominal dans l'exercice (plafond non nul).
   const geste = (action: Action): boolean => ouvert && !final && retenue && m.dansLaCampagne && permis(utilisateur, action)
   return {
     priorite: arbitrer && !p1Classee, prioriteSiRetenue: arbitrerSiRetenue && !p1Classee, planification: arbitrer,
     statut: ouvert && !reliquat && !final && permis(utilisateur, 'definirStatutBudget'),
-    etalement: geste('definirEtalement') && m.plafondBuildExercice > 0.5, reduction: geste('acterReduction'),
+    etalement: geste('definirEtalement') && m.plafondBuildExercice > 0.5, ajustement: geste('acterAjustement'),
   }
 }
 
@@ -50,13 +50,13 @@ const ligneGrille = (
   const m = l.montants
   const nonTenues = dependancesCampagneNonTenues(l, charge.cibles)
   const datee = estDatee(m)
-  const reduction = reductionAffichee(m)
+  const ajustement = ajustementAffiche(m)
   return {
     initiative: l.initiative, titre: l.titre, portefeuille: l.portefeuille, empreinte: empreinteObjet(i), reliquat: m.reliquatEngage, retenue: m.statutBudget !== 'non_retenue',
     priorite: l.priorite, rang: l.rang, statutBudget: m.statutBudget ?? 'entrant_roadmap', datee,
     demarrage: i.demarrage, souhaite: datee ? null : m.debutEffectif, dureeReference: m.dureeReference, dureeEffective: m.dureeEffective, etalee: m.etalee,
     buildExercice: r(m.buildExercice), buildNominal: r(m.buildNominalExercice), plafondBuild: r(m.plafondBuildExercice), runExercice: r(m.runExercice), totalExercice: r(m.totalExercice), cumul: arrondi(cumul),
-    coutTotalDemande: r(m.coutTotalDemande), coutTotalAlloue: r(m.coutTotalAlloue), reduction: reduction === null ? null : { montant: r(reduction.montant), pct: reduction.pct },
+    coutTotalDemande: r(m.coutTotalDemande), coutTotalAlloue: r(m.coutTotalAlloue), ajustement: ajustement === null ? null : { montant: r(ajustement.montant), pct: ajustement.pct },
     partAnterieure: r(m.partAnterieure), report: r(m.report), dependancesNonTenues: nonTenues, alertes: alertesDeLigne(l, nonTenues), modifieeDepuisSnapshot: modifiees.has(l.initiative),
     annotation: i.annotationArbitrage, modifiable: gestesDeLigne(m, l.priorite, l.rang, i, utilisateur, ouvert),
   }

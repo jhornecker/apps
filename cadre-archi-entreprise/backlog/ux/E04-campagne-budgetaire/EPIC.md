@@ -7,7 +7,7 @@ Arbitrer le budget d'un exercice : poser le cadre (enveloppes, charges fixes, ca
 **Spec qui fait foi** : [`spec-campagne-budgetaire.md`](spec-campagne-budgetaire.md) (décisions du 4 décembre 2026), complétée par les décisions du porteur ci-dessous  
 **Référence ergonomique** : prototype `docs/maquettes/campagne-budgetaire/cadre-proto/` (ouvrir `index.html`) : **maquette validée par le porteur le 4 décembre 2026** pour les écrans restants (F05 à F10). Son comportement fait référence ; son style n'est pas copié (composants du socle) ; captures dans `img/`  
 **Ordre d'autorité** : décisions ci-dessous > spec > prototype > PNG  
-**État** : en cours. F01 à F04 livrées (lots L1 et L2) ; F05 et F08 développées (lot L3, branche `lot/UX-E04-L3`, en attente d'audit), avec le bouton « Ouvrir un exercice » ; F06 et F07 développées (lot L4, branche `lot/UX-E04-L4`, en attente d'audit) ; F09 et F10 développées (lot L5, branche `lot/UX-E04-L5`, en attente d'audit ; LLD `docs/lld/UX-E04-F09.md`, `F10.md`)  
+**État** : réalisée, en attente de validation par le porteur. F01 à F04 livrées (lots L1 et L2) ; F05 à F10 développées, auditées, corrigées et fusionnées (lots L3 à L5, avec le bouton « Ouvrir un exercice » ; LLD `docs/lld/UX-E04-F05.md` à `F10.md`). Les points « À valider par le porteur » des LLD sont appliqués avec leur proposition par défaut, en attente d’arbitrage  
 **Méthode** : pas d'ADR (décision du porteur) ; le prototype HTML tient lieu de maquette validée (4 décembre 2026) ; chaque choix structurant et chaque écart au prototype est écrit dans le LLD de la feature (« Décisions prises », « À valider par le porteur ») ; les ajouts de modèle sont décrits dans la feature concernée.
 
 ## Décisions du porteur (4 décembre 2026, après la spec)
@@ -57,12 +57,12 @@ Snapshot (= cliché) : enveloppes, montants, priorités d'un instant ; nommé ; 
 | UX-E04-F02 | Modèle de montants : sous-enveloppes, coût total, run, phasage, part de l'exercice, report | § 3, § 9 | fait (lot L1) |
 | UX-E04-F03 | Mode édition et historique par objet | § 6 | fait (lot L2) |
 | UX-E04-F04 | Snapshots : prendre, comparer, restaurer, acter en décision | § 6 | fait (lot L2), purge des snapshots non implémentée |
-| UX-E04-F05 | Grille d'arbitrage : colonnes, deux affichages, ordre, cumul et flottaison, sélection multiple, alertes | § 4 | développée, lot L3, en attente d'audit |
-| UX-E04-F06 | Étaler et réduire | § 4.3, § 4.4 | développée, lot L4, en attente d'audit |
-| UX-E04-F07 | Fiche initiative commune : Arbitrer, Détail, Réduire | § 5 | développée, lot L4, en attente d'audit |
-| UX-E04-F08 | Cadre commun des vues : barre de vue, bandeau en accordéon, infobulles | § 3 bis | développée, lot L3, en attente d'audit |
-| UX-E04-F09 | Roadmap pendant la campagne : simplifiée, budget, capacitaire en ETP, lissage | § 7, § 8 | développée, lot L5, en attente d'audit |
-| UX-E04-F10 | Passage d'exercice : engagé reconduit, run induit vers run existant | § 9 | développée, lot L5, en attente d'audit |
+| UX-E04-F05 | Grille d'arbitrage : colonnes, deux affichages, ordre, cumul et flottaison, sélection multiple, alertes | § 4 | réalisée, lot L3, auditée, en attente de validation |
+| UX-E04-F06 | Étaler et réduire | § 4.3, § 4.4 | réalisée, lot L4, auditée, en attente de validation |
+| UX-E04-F07 | Fiche initiative commune : Arbitrer, Détail, Réduire | § 5 | réalisée, lot L4, auditée, en attente de validation |
+| UX-E04-F08 | Cadre commun des vues : barre de vue, bandeau en accordéon, infobulles | § 3 bis | réalisée, lot L3, auditée, en attente de validation |
+| UX-E04-F09 | Roadmap pendant la campagne : simplifiée, budget, capacitaire en ETP, lissage | § 7, § 8 | réalisée, lot L5, auditée, en attente de validation |
+| UX-E04-F10 | Passage d'exercice : engagé reconduit, run induit vers run existant | § 9 | réalisée, lot L5, auditée, en attente de validation |
 
 ### Lotissement
 
@@ -73,6 +73,7 @@ Snapshot (= cliché) : enveloppes, montants, priorités d'un instant ; nommé ; 
 | L3 | F05, F08 (+ bouton « Ouvrir un exercice ») | La grille et le cadre commun qui la porte (barre de vue, bandeau, infobulles) ; 10 étapes séquentielles, après fusion de `lot/UX-E05-L3` (socle) |
 | L4 | F06, F07 | Les deux gestes d'arbitrage et la fiche commune qui les porte ; 9 étapes |
 | L5 | F09, F10 | Les trois vues Roadmap, le lissage et le passage d'exercice ; 14 étapes |
+| L6 | Retours du porteur R1, R3, R4, R5 (F05, F06, F07, F09) | Corrections après essai : contraste de la grille, ajustement du coût total au prorata, barres et infobulles par portefeuille, alertes en accordéon ; 9 étapes, LLD `docs/lld/UX-E04-L6-retours.md`, maquette `docs/maquettes/campagne-budgetaire/l6/` validée le 6 décembre 2026 |
 
 Lotissement revu le 4 décembre 2026 (décision du porteur : enchaîner les features restantes lot par lot). Un seul agent à la fois par branche de lot ; les étapes de chaque lot sont dans le § 11 du premier LLD du lot (F05, F06, F09).
 
@@ -105,6 +106,41 @@ Lotissement revu le 4 décembre 2026 (décision du porteur : enchaîner les feat
 - Vue Dépendances (métro) : existe déjà, inchangée.
 - Levier d'externalisation et capacité datée (non implémentés dans le prototype).
 - Droits fins (restauration réservée, lecture restreinte) : tout le monde peut tout pour l'instant.
+
+## Retours du porteur après essai (6 décembre 2026)
+
+État : R1, R3, R4 et R5 **développés (lot L6), en attente d'audit** ; LLD (`docs/lld/UX-E04-L6-retours.md`, décisions L6-1 à L6-8, points A-L6-1 à 4 et maquette `docs/maquettes/campagne-budgetaire/l6/` **validés par le porteur le 6 décembre 2026**) ; R2 **à trancher**, hors lot.
+
+Relevés sur la grille d'arbitrage (`/arbitrage`, exercice 2027, données des seeds), à reprendre avec les arbitrages :
+
+- *(développé, lot L6, en attente d'audit)* **R1. Affichage « Par portefeuille » : manque de contraste.** Les en-têtes de portefeuille (enveloppe, total, report, charge, capacité) se distinguent mal des lignes d'initiatives ; les blocs ne se détachent pas les uns des autres.
+- *(à trancher, hors L6)* **R2. L'ordre « Arbitrage » n'apporte rien par rapport à « Construction ».** Sur les données d'essai, les deux ordres donnent la même grille. À revoir : différence réelle entre les deux ordres (RG-ARB-03), utilité de la bascule, ou suppression.
+- *(développé, lot L6, en attente d'audit)* **R3. Le coût total s'arbitre à la hausse comme à la baisse.** Aujourd'hui l'onglet « Réduire » de la fiche refuse une hausse (« On ne fait que réduire : le nouveau coût dépasse le coût alloué », refus `hausse_interdite`, RG-RED du LLD F06). Le porteur veut pouvoir aussi augmenter le coût alloué. Change la règle de F06 et le libellé de l'onglet (« Réduire » → par exemple « Ajuster ») . **Décidé par le porteur (6 décembre 2026)** : en arbitrage, les décideurs font ce qu'ils veulent : **aucun plafond** (une hausse peut dépasser le demandé) et **motif facultatif**, à la hausse comme à la baisse. Imputation d'une hausse : le montant alloué suit la répartition existante **au prorata** (build de l'exercice et report augmentent dans la même proportion). **La baisse passe aussi au prorata** (décision du porteur, 6 décembre 2026) : elle remplace la règle actuelle « report d'abord, puis build ».
+- *(développé, lot L6, en attente d'audit)* **R4. Vues Roadmap Capacitaire et Budget : empiler par portefeuille, pas par initiative.** Le porteur juge la vue capacitaire « pas mal », mais :
+  - chaque barre trimestrielle doit être découpée par **portefeuille, chacun avec sa couleur** (la couleur du portefeuille déjà utilisée ailleurs), pour voir lequel pèse le plus ; même chose pour la vue **Budget** ;
+  - **légende** rappelant le code couleur des portefeuilles sous le graphique ;
+  - **infobulle de survol, dans les deux vues (Capacitaire et Budget)**, plus lisible (validé par le porteur le 6 décembre 2026) :
+    ```
+    T4 2027 · 1 133 k€                 capacité 22 ETP · écart −6
+    ───────────────────────────────────────────────────────────────
+    ● Socle technique                                       845 k€
+        INI-002 Remplacement de l'ERP commercial            845 k€
+    ● Digital                                               258 k€
+        INI-001 Portail self-service distributeurs          258 k€
+    ● Finance                                                 8 k€
+        INI-004 Facturation électronique (licences)           8 k€
+    ● Data                                                    0 k€
+    ───────────────────────────────────────────────────────────────
+      Run induit                                             30 k€
+    ```
+    - un en-tête par portefeuille (pastille de sa couleur, nom en gras, cumul aligné à droite), ses initiatives dessous en retrait ;
+    - portefeuilles triés du plus lourd au plus léger ; **ceux à 0 sont affichés, à 0, en fin de liste** ;
+    - montants alignés à droite, texte plus grand et plus contrasté qu'aujourd'hui ;
+    - **run induit (et accompagnement, transverses) laissé au global**, en bas, hors des portefeuilles ;
+    - vue Capacitaire : même structure en ETP, l'en-tête rappelle la capacité et l'écart du trimestre ;
+    - un coût annexe (« licences », « hébergement ») reste rattaché à son initiative.
+  - **Défaut à vérifier** : dans l'infobulle actuelle de la vue Budget (T4 27 · 1 133 k€), le détail des initiatives ne correspond pas aux totaux par portefeuille (INI-003, 23 k€ d'hébergement, listée alors que Finance et Data sont à 0 k€). Vérifier la cohérence détail ↔ totaux et la couvrir par un test.
+- *(développé, lot L6, en attente d'audit)* **R5. Vue Capacitaire : alertes « Pas de compensation entre portefeuilles » en accordéon.** La liste des alertes (une ligne par trimestre en surcharge) occupe trop de place au-dessus des indicateurs. La regrouper dans un accordéon repliable, **ouvert à l'ouverture de la vue** ; l'en-tête replié garde le nombre d'alertes.
 
 ## Points ouverts (spec § 10, ne deviennent pas des stories)
 

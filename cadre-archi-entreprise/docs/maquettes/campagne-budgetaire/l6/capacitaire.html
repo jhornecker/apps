@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>L6 · Vue Capacitaire (R4, R5)</title>
+<link rel="stylesheet" href="commun.css"><link rel="stylesheet" href="barres.css">
+<style>
+.accordeon { border: 1px solid var(--bordure-forte); border-radius: 10px; background: var(--surface); }
+.accordeon > button { all: unset; box-sizing: border-box; width: 100%; display:flex; gap: 10px; align-items:center; padding: 9px 12px; cursor: pointer; font-weight: 600; color: var(--texte); }
+.chevron { width: 0; height: 0; border-left: 6px solid var(--texte); border-top: 5px solid transparent; border-bottom: 5px solid transparent; transition: transform .15s; }
+.accordeon.ouvert .chevron { transform: rotate(90deg); }
+.compteur { background: var(--statut-ecart); color: var(--texte-sur-statut); border-radius: 999px; padding: 1px 9px; font-size: 12px; }
+.accordeon ul { margin: 0; padding: 0 14px 10px 34px; display: grid; gap: 3px; } .accordeon:not(.ouvert) ul { display:none; }
+.indicateurs { display:grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.ind { background: var(--surface); border: 1px solid var(--bordure); border-radius: 10px; padding: 8px 10px; } .ind b { display:block; font-size: 18px; } .ind span { color: var(--texte-secondaire); font-size: 12px; }
+.pile { display:grid; gap: 12px; }
+</style></head>
+<body><main>
+<h1>R4 et R5 · Roadmap de campagne, vue Capacitaire</h1>
+<p class="note">Alertes « pas de compensation » dans un accordéon <b>ouvert à l'ouverture de la vue</b> (l'en-tête garde le nombre d'alertes) ; barres en ETP par portefeuille, légende ; infobulle de même structure que la vue Budget, avec capacité et écart du trimestre. Cliquer l'en-tête de l'accordéon le replie.</p>
+<div class="panneau theme-clair pile">
+<section class="accordeon ouvert" id="acc">
+<button type="button" aria-expanded="true" onclick="const a=document.getElementById('acc');a.classList.toggle('ouvert');this.setAttribute('aria-expanded',a.classList.contains('ouvert'))"><span class="chevron"></span>⚠ Pas de compensation entre portefeuilles <span class="compteur">3 trimestres</span></button>
+<ul>
+<li>T3 27 : Finance au-dessus de sa capacité ; Data sous 70 % de la sienne.</li>
+<li>T4 27 : Socle technique au-dessus de sa capacité ; Data, Finance sous 70 %.</li>
+<li>T1 28 : Socle technique au-dessus de sa capacité ; Finance sous 70 %.</li>
+</ul>
+</section>
+<div class="indicateurs">
+<div class="ind"><span>Pic / moyenne</span><b>28,4 / 19,6 ETP</b></div><div class="ind"><span>Trimestres au-dessus</span><b>3</b></div>
+<div class="ind"><span>Montée / descente</span><b>+9,1 / −6,2</b></div><div class="ind"><span>Coût du pic</span><b>52 k€</b></div><div class="ind"><span>Tendance</span><b>Stable</b></div>
+</div>
+<div class="zone">
+<div>
+<svg class="graphe" id="g" role="img" aria-label="Besoin en ETP par trimestre"></svg>
+<ul class="legende">
+<li><span class="carre t-1"></span>Digital</li><li><span class="carre t-2"></span>Finance</li><li><span class="carre t-3"></span>Data</li><li><span class="carre t-4"></span>Socle technique</li>
+<li><span class="trait cap"></span>Capacité : 22 ETP</li>
+</ul>
+</div>
+<div class="bulle" role="tooltip">
+<div class="tete"><strong>T4 2027 · 28,40 ETP</strong><span class="droite">capacité 22 ETP · écart <span class="neg">−6,40</span></span></div>
+<dl>
+<dt class="g"><span class="pastille t-4"></span>Socle technique</dt><dd class="g">21,30 ETP</dd>
+<dt class="l"><span class="id">INI-002</span> Remplacement de l'ERP commercial</dt><dd>21,30</dd>
+<dt class="g"><span class="pastille t-1"></span>Digital</dt><dd class="g">7,10 ETP</dd>
+<dt class="l"><span class="id">INI-001</span> Portail self-service distributeurs</dt><dd>7,10</dd>
+<dt class="g"><span class="pastille t-2"></span>Finance</dt><dd class="g">0,00 ETP</dd>
+<dt class="g"><span class="pastille t-3"></span>Data</dt><dd class="g">0,00 ETP</dd>
+<div class="filet"></div>
+<dt class="info">dont accompagnement de l'externe (inclus)</dt><dd class="info">2,10</dd>
+<dt class="info">Pool Architecture (hors besoin des portefeuilles)</dt><dd class="info">1,20 / 2</dd>
+<dt class="info">Pool Sécurité</dt><dd class="info">0,60 / 1</dd>
+</dl>
+</div>
+</div>
+</div>
+<script src="barres.js"></script>
+<script>
+const e = v => v.toFixed(0)
+dessiner(document.getElementById('g'), [
+  { l: 'T1 27', s: [['t-2', 4.2], ['t-4', 3.1]] },
+  { l: 'T2 27', s: [['t-1', 7.1], ['t-2', 4.2], ['t-4', 3.1]] },
+  { l: 'T3 27', alerte: true, s: [['t-1', 7.1], ['t-2', 4.6], ['t-3', 3.9], ['t-4', 13.2]] },
+  { l: 'T4 27', actif: true, alerte: true, s: [['t-1', 7.1], ['t-4', 21.3]] },
+  { l: 'T1 28', estompee: true, alerte: true, s: [['t-1', 3.4], ['t-3', 3.9], ['t-4', 21.3]] },
+  { l: 'T2 28', estompee: true, s: [['t-3', 3.9], ['t-4', 15.1]] },
+  { l: 'T3 28', estompee: true, s: [['t-4', 7.6]] },
+  { l: 'T4 28', estompee: true, s: [] },
+], { max: 30, fmt: e, repere: 22, repereClasse: 'capacite' })
+</script>
+</main></body></html>

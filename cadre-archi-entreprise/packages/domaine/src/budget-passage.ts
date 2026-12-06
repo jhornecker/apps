@@ -160,6 +160,6 @@ export const exerciceSuivantACreer = (e: Exercice, passage: PassageExercice): Re
 
 /**
  * RG-PAS-06 : un étalement posé sur un exercice antérieur à l'exercice regardé est **figé** : il ne se modifie plus (`definirEtalement`, `definirDemarrage`) ;
- * `acterReduction` reste permise (elle écrit le coût alloué seul et conserve l'étalement).
+ * `acterAjustement` reste permise (elle écrit le coût alloué seul et conserve l'étalement).
  */
 export const etalementFige = (etalement: { readonly exercice: string } | null, exercice: string): boolean => etalement !== null && anneeDeExercice(etalement.exercice) < anneeDeExercice(exercice)

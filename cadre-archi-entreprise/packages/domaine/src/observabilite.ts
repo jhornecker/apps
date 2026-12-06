@@ -106,7 +106,7 @@ const COMMANDES_EXTENSION: Readonly<Record<Extension, readonly string[]>> = {
   architecture: ['ouvrirNc', 'accepterNcParDerogation', 'rattacherNcAGap', 'leverNc', 'creerRegle', 'modifierRegle', 'creerGap', 'creerEnjeu', 'creerCapacite', 'supprimerCapacite', 'rattacherCapacite'],
   budget: [
     'creerExercice', 'definirParametresExercice', 'definirParametresPortefeuilleExercice', 'definirFonctionTransverse',
-    'definirSousEnveloppes', 'definirRunInitiative', 'definirDemarrage', 'definirStatutBudget', 'definirTransversesInitiative', 'arbitrerInitiatives', 'retenirInitiative', 'definirEtalement', 'acterReduction', 'definirAnnotationArbitrage', 'proposerLissageCampagne', 'appliquerLissageCampagne', 'ouvrirExerciceSuivant',
+    'definirSousEnveloppes', 'definirRunInitiative', 'definirDemarrage', 'definirStatutBudget', 'definirTransversesInitiative', 'arbitrerInitiatives', 'retenirInitiative', 'definirEtalement', 'acterAjustement', 'definirAnnotationArbitrage', 'proposerLissageCampagne', 'appliquerLissageCampagne', 'ouvrirExerciceSuivant',
   ],
 }
 /** Usages de l'assistant propres à une extension. */

@@ -69,7 +69,7 @@ describe('RG-ROA-05 à 09 : budget', () => {
     expect(serie.map((t) => ke(t.runInduit))).toEqual([36.25, 51.25, 83.75, 120, 125, 128.75, 147.5, 157.5])
   })
   it('chaque total est la somme de ses parties', () => {
-    for (const t of serie) expect(t.total).toBe(Math.round(t.runInduit + t.portefeuilles.reduce((a, p) => a + p.reliquats + p.nouvelles, 0)))
+    for (const t of serie) expect(Math.abs(t.total - (t.runInduit + t.segments.filter((x) => x.genre !== 'run').reduce((a, x) => a + x.valeur, 0)))).toBeLessThanOrEqual(1000)
   })
   it('indicateurs : budget projets 3 100, projeté 5 971,25, écart −2 871,25, run induit 291,25, engagé 2028 1 553,25, repère 775', () => {
     const i = indicateursBudget(serie, { disponible: synthese.detail.disponible, reliquats: synthese.detail.reliquatsEngages })

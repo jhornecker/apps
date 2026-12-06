@@ -3,13 +3,13 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
-import BarresEmpilees, { type ColonneBarres, type SegmentBarre } from '~/components/socle/BarresEmpilees.vue'
+import InfobulleTrimestre from '~/components/budget/roadmap/InfobulleTrimestre.vue'
+import BarresEmpilees, { type ColonneBarres, type EntreeLegendeBarres } from '~/components/socle/BarresEmpilees.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import Indicateur from '~/components/socle/Indicateur.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import { teintePortefeuille } from '~/utils/roadmap'
-import type { ContributeurApi, RoadmapBudgetApi, TrimestreBudgetApi } from '~/utils/roadmap-campagne'
+import { segmentsBarre, type RoadmapBudgetApi } from '~/utils/roadmap-campagne'
 import { partiesTrimestre } from '~/utils/trimestres'
 
 /**
@@ -37,23 +37,20 @@ const charger = async (): Promise<void> => {
 }
 watch(() => [props.exercice, props.version], () => void charger(), { immediate: true })
 
-const codes = computed(() => (donnees.value?.tableau ?? []).flatMap((l) => (l.portefeuille === null ? [] : [l.portefeuille])).filter((c, i, a) => a.indexOf(c) === i))
 const nom = (code: string | null): string => (code === null ? t('budget.roadmap.sans_portefeuille') : props.libelle(code))
 const libelleTrimestre = (q: string): string => t('budget.roadmap.trimestre_court', { n: partiesTrimestre(q).trimestre, an: partiesTrimestre(q).an })
-const segments = (q: TrimestreBudgetApi): SegmentBarre[] => [
-  ...q.portefeuilles.flatMap((p) => [
-    { cle: `n-${p.portefeuille ?? '_'}`, libelle: nom(p.portefeuille), valeur: p.nouvelles, genre: 'teinte' as const, teinte: teintePortefeuille(codes.value, p.portefeuille ?? '') },
-    { cle: `r-${p.portefeuille ?? '_'}`, libelle: t('budget.roadmap.reliquats_de', { portefeuille: nom(p.portefeuille) }), valeur: p.reliquats, genre: 'reliquat' as const },
-  ]),
-  { cle: 'run', libelle: t('budget.roadmap.run_induit'), valeur: q.runInduit, genre: 'run' as const },
-]
 const colonnes = computed<ColonneBarres[]>(() => (donnees.value?.trimestres ?? []).map((q, i, tout) => ({
-  cle: q.trimestre, libelle: libelleTrimestre(q.trimestre), segments: segments(q), estompee: !q.dansExercice, separateurApres: q.dansExercice && tout[i + 1]?.dansExercice === false,
+  cle: q.trimestre, libelle: libelleTrimestre(q.trimestre), segments: segmentsBarre(q.segments, nom, (p) => t('budget.roadmap.reliquats_de', { portefeuille: p }), t('budget.roadmap.run_induit')), estompee: !q.dansExercice, separateurApres: q.dansExercice && tout[i + 1]?.dansExercice === false,
 })))
 const reperes = computed(() => (donnees.value?.repere == null ? [] : [{ cle: 'repere', libelle: t('budget.roadmap.repere'), valeur: donnees.value.repere, genre: 'repere' as const }]))
-const trimestreDe = (cle: string): TrimestreBudgetApi | undefined => donnees.value?.trimestres.find((q) => q.trimestre === cle)
-const contributeurs = (liste: readonly ContributeurApi[]): string[] => liste.map((c) => `${c.initiative} ${c.titre} : ${f.formaterMontantK(c.valeur)}${c.nature === null ? '' : ` (${t(`budget.run_nature.${c.nature}`)})`}`)
+const trimestreDe = (cle: string) => donnees.value?.trimestres.find((q) => q.trimestre === cle)
+const legende = computed<EntreeLegendeBarres[]>(() => [
+  ...(donnees.value?.legende ?? []).map((e) => ({ cle: `p-${e.portefeuille ?? '_'}`, libelle: nom(e.portefeuille), genre: 'teinte' as const, teinte: e.teinte })),
+  { cle: 'reliquats', libelle: t('budget.roadmap.legende_reliquats'), genre: 'hachure' as const },
+  { cle: 'run', libelle: t('budget.roadmap.run_induit'), genre: 'run' as const },
+])
 
+const vide = { total: 0, reference: null, ecart: null, groupes: [], global: [] }
 const ind = computed(() => donnees.value?.indicateurs)
 const montant = (v: number | null): string => (v === null ? t('budget.roadmap.indefini') : f.formaterMontantK(v))
 const colonnesTableau = computed<readonly Colonne[]>(() => [
@@ -120,32 +117,20 @@ const lignesSuivant = computed(() => [
       <BarresEmpilees
         :colonnes="colonnes"
         :reperes="reperes"
+        :legende="legende"
         :titre="t('budget.roadmap.graphe_budget')"
         :formater="f.formaterMontantK"
         :libelle-separateur="t('budget.roadmap.exercice_suivant')"
       >
         <template #infobulle="{ colonne }">
-          <template v-if="trimestreDe(colonne.cle)">
-            <strong>{{ colonne.libelle }} · {{ f.formaterMontantK(trimestreDe(colonne.cle)?.total ?? 0) }}</strong>
-            <ul class="detail">
-              <li
-                v-for="p in trimestreDe(colonne.cle)?.portefeuilles ?? []"
-                :key="p.portefeuille ?? '_'"
-              >
-                {{ nom(p.portefeuille) }} : {{ f.formaterMontantK(p.nouvelles) }}<template v-if="p.reliquats > 0">
-                  , {{ t('budget.roadmap.reliquats') }} {{ f.formaterMontantK(p.reliquats) }}
-                </template>
-              </li>
-              <li>{{ t('budget.roadmap.run_induit') }} : {{ f.formaterMontantK(trimestreDe(colonne.cle)?.runInduit ?? 0) }}</li>
-              <li
-                v-for="c in contributeurs([...(trimestreDe(colonne.cle)?.portefeuilles.flatMap((p) => p.contributeurs) ?? []), ...(trimestreDe(colonne.cle)?.contributeursRun ?? [])])"
-                :key="c"
-                class="contributeur"
-              >
-                {{ c }}
-              </li>
-            </ul>
-          </template>
+          <InfobulleTrimestre
+            v-if="trimestreDe(colonne.cle)"
+            :libelle="colonne.libelle"
+            :infobulle="trimestreDe(colonne.cle)?.infobulle ?? vide"
+            :formater="f.formaterMontantK"
+            :nom="nom"
+            unite="budget"
+          />
         </template>
       </BarresEmpilees>
       <Tableau
@@ -196,8 +181,6 @@ const lignesSuivant = computed(() => [
 .indicateurs :deep(.valeur) { font-size: 1.4rem; }
 h3 { margin: 0.5rem 0 0; font-size: 1.05rem; }
 .rien { margin: 0; color: var(--texte-secondaire); }
-.detail { margin: 0.3rem 0 0; padding-left: 1rem; font-size: 0.8125rem; }
-.contributeur { color: var(--texte-secondaire); }
 .capex { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin: 0; }
 .capex div { display: flex; gap: 0.5rem; }
 .capex dt { color: var(--texte-secondaire); }

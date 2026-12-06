@@ -37,7 +37,7 @@ import { listerExercices, lireExercice } from './requetes/exercice.ts'
 import { arbitrerInitiatives } from './commandes/arbitrage-campagne.ts'
 import { definirEtalement } from './commandes/etalement.ts'
 import { retenirInitiative } from './commandes/retention.ts'
-import { acterReduction } from './commandes/reduction.ts'
+import { acterAjustement } from './commandes/ajustement.ts'
 import { previsualiserArbitrage } from './requetes/apercu-arbitrage.ts'
 import { lireFicheArbitrage } from './requetes/fiche-arbitrage.ts'
 import { lireBandeauCampagne } from './requetes/bandeau-campagne.ts'
@@ -203,10 +203,10 @@ const composerBase = (deps: DepsApplication) => {
     definirDemarrage: definirDemarrage(deps),
     definirStatutBudget: definirStatutBudget(deps),
     definirTransversesInitiative: definirTransversesInitiative(deps),
-    // Étaler, réduire, fiche d'arbitrage (UX-E04-F06, F07)
+    // Étaler, ajuster, fiche d'arbitrage (UX-E04-F06, F07, L6)
     retenirInitiative: retenirInitiative(deps),
     definirEtalement: definirEtalement(deps),
-    acterReduction: acterReduction(deps),
+    acterAjustement: acterAjustement(deps),
     previsualiserArbitrage: previsualiserArbitrage(deps),
     lireFicheArbitrage: lireFicheArbitrage(deps),
     definirAnnotationArbitrage: definirAnnotationArbitrage(deps),

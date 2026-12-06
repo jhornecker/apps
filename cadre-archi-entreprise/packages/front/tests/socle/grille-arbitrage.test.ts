@@ -5,8 +5,9 @@ import EtatVide from '~/components/socle/EtatVide.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { creerI18n } from '~/i18n/options'
 import {
-  chaineDeCriteres, cochables, CRITERES_PAR_DEFAUT, criteresDeRequete, lignesTableau, nombreFiltres, requeteDeCriteres, selectionConservee, type GrilleApi,
+  chaineDeCriteres, classesLigne, cochables, CRITERES_PAR_DEFAUT, criteresDeRequete, lignesTableau, nombreFiltres, requeteDeCriteres, selectionConservee, type GrilleApi,
 } from '~/utils/grille'
+import { teintePortefeuille } from '~/utils/roadmap'
 import { fixerMode } from '../cookies'
 import { LIBELLES_PORTEFEUILLES } from './budget-fixtures'
 import { grille, ligneGrille } from './campagne-fixtures'
@@ -29,6 +30,15 @@ describe('utils/grille : rien qu\'un rangement', () => {
     const g = grille({ affichage: 'portefeuille' })
     expect(lignesTableau(g.blocs, 'portefeuille')[0]?.['_type']).toBe('entete')
     expect(lignesTableau(g.blocs, 'classique').some((x) => x['_type'] === 'entete')).toBe(false)
+  })
+  it('R1 : l\'en-tête de bloc porte `entete-portefeuille teinte-N`, N de teintePortefeuille (rang dans les portefeuilles de l\'exercice)', () => {
+    const g = grille({ affichage: 'portefeuille' })
+    const entetes = lignesTableau(g.blocs, 'portefeuille').filter((x) => x['_type'] === 'entete')
+    expect(entetes.length).toBeGreaterThan(0)
+    for (const e of entetes) {
+      const code = (e['bloc'] as { portefeuille: string | null }).portefeuille ?? ''
+      expect(classesLigne(e as never, new Set(), g.options.portefeuilles)).toBe(`entete-portefeuille teinte-${String(teintePortefeuille(g.options.portefeuilles, code))}`)
+    }
   })
   it('pas de flottaison quand tout tient (le serveur n\'en annonce pas)', () => {
     const g = grille()
@@ -182,7 +192,7 @@ describe('GrilleArbitrage (F05)', () => {
     })
     it('une ligne que le serveur dit non modifiable n\'a ni case ni pastille modifiable (reliquat) ; une P1 classée garde la case', () => {
       const g = grille()
-      const l = el(g.blocs[0]).lignes.map((x) => x.initiative === 'INI-001' ? { ...x, rang: 1, modifiable: { priorite: false, prioriteSiRetenue: false, planification: true, statut: true, etalement: true, reduction: true } } : x)
+      const l = el(g.blocs[0]).lignes.map((x) => x.initiative === 'INI-001' ? { ...x, rang: 1, modifiable: { priorite: false, prioriteSiRetenue: false, planification: true, statut: true, etalement: true, ajustement: true } } : x)
       const w = monter({ mode: 'edition', grille: { ...g, blocs: [{ ...el(g.blocs[0]), lignes: l }] } })
       const ligne = el(lignes(w)[1])
       expect(ligne.find('td:nth-child(6) button.declencheur').exists()).toBe(true)
@@ -191,7 +201,7 @@ describe('GrilleArbitrage (F05)', () => {
   })
 
   describe('cellule Priorité : droits (V5-14)', () => {
-    const droits = (priorite: boolean, planification: boolean, statut: boolean, prioriteSiRetenue = priorite || planification) => ({ priorite, prioriteSiRetenue, planification, statut, etalement: true, reduction: true })
+    const droits = (priorite: boolean, planification: boolean, statut: boolean, prioriteSiRetenue = priorite || planification) => ({ priorite, prioriteSiRetenue, planification, statut, etalement: true, ajustement: true })
     const avec = (id: string, surcharge: Partial<GrilleApi['blocs'][number]['lignes'][number]>) => {
       const g = grille()
       return { ...g, blocs: [{ ...el(g.blocs[0]), lignes: el(g.blocs[0]).lignes.map((x) => x.initiative === id ? { ...x, ...surcharge } : x) }] }
@@ -345,9 +355,17 @@ describe('GrilleArbitrage (F05)', () => {
       const w = monter({ grille: { ...g, blocs: [{ ...el(g.blocs[0]), lignes: reduite }] } })
       expect(net(el(lignes(w)[1]).text())).not.toContain('étalé')
     })
-    it('réduction du coût total : demandé barré, alloué, écart en pastille', () => {
+    it('hausse du coût total : pastille signée « + », avec le montant et le pourcentage du serveur', () => {
       const g = grille()
-      const lignesR = el(g.blocs[0]).lignes.map((l) => l.initiative === 'INI-001' ? ligneGrille('INI-001', { coutTotalDemande: 1_000_000, coutTotalAlloue: 800_000, reduction: { montant: 200_000, pct: 20 } }) : l)
+      const lignesH = el(g.blocs[0]).lignes.map((l) => l.initiative === 'INI-001' ? ligneGrille('INI-001', { coutTotalDemande: 1_000_000, coutTotalAlloue: 1_200_000, ajustement: { montant: 200_000, pct: 20 } }) : l)
+      const w = monter({ grille: { ...g, blocs: [{ ...el(g.blocs[0]), lignes: lignesH }] } })
+      const cellule = el(lignes(w)[1]).get('td:nth-child(11)')
+      expect(net(cellule.get('.pill').text())).toBe('+200 k€ · +20 %')
+      expect(net(cellule.text())).toContain('1 200')
+    })
+    it('baisse du coût total : demandé barré, alloué, écart en pastille', () => {
+      const g = grille()
+      const lignesR = el(g.blocs[0]).lignes.map((l) => l.initiative === 'INI-001' ? ligneGrille('INI-001', { coutTotalDemande: 1_000_000, coutTotalAlloue: 800_000, ajustement: { montant: -200_000, pct: -20 } }) : l)
       const w = monter({ grille: { ...g, blocs: [{ ...el(g.blocs[0]), lignes: lignesR }] } })
       const cellule = el(lignes(w)[1]).get('td:nth-child(11)')
       expect(net(cellule.text())).toContain('1 000')
@@ -358,9 +376,9 @@ describe('GrilleArbitrage (F05)', () => {
   })
 
   describe('étaler, réduire et ouvrir la fiche (F06, F07)', () => {
-    const avecDroits = (etalement: boolean, reduction: boolean) => {
+    const avecDroits = (etalement: boolean, ajustement: boolean) => {
       const g = grille()
-      return { ...g, blocs: [{ ...el(g.blocs[0]), lignes: el(g.blocs[0]).lignes.map((l) => l.initiative === 'INI-001' ? { ...l, modifiable: { ...l.modifiable, etalement, reduction } } : l) }] }
+      return { ...g, blocs: [{ ...el(g.blocs[0]), lignes: el(g.blocs[0]).lignes.map((l) => l.initiative === 'INI-001' ? { ...l, modifiable: { ...l.modifiable, etalement, ajustement } } : l) }] }
     }
     const cellule = (w: ReturnType<typeof monter>, n: number) => el(lignes(w)[1]).get(`td:nth-child(${n})`)
     it('édition avec droit : la case Build est une saisie en k€ qui écrit definirEtalement en euros ; vider annule l\'étalement', async () => {
@@ -380,10 +398,10 @@ describe('GrilleArbitrage (F05)', () => {
     it('lecture, ou serveur qui ne l\'annonce pas : le build est un texte, le crayon n\'existe pas', () => {
       const lecture = monter({ mode: 'lecture' })
       expect(cellule(lecture, 8).find('input').exists()).toBe(false)
-      expect(lecture.find('[data-testid^="reduire-"]').exists()).toBe(false)
+      expect(lecture.find('[data-testid^="ajuster-"]').exists()).toBe(false)
       const sans = monter({ mode: 'edition', grille: avecDroits(false, false) })
       expect(cellule(sans, 8).find('input').exists()).toBe(false)
-      expect(sans.find('[data-testid="reduire-INI-001"]').exists()).toBe(false)
+      expect(sans.find('[data-testid="ajuster-INI-001"]').exists()).toBe(false)
     })
     it('un refus du plafond par le serveur marque la case invalide et s\'affiche une seule fois, sans corriger la saisie ; Échap la remet', async () => {
       api.ecrire.mockRejectedValue(Object.assign(new Error('x'), { data: { erreur: { code: 'validation', detail: 'build_superieur_au_plafond', chemin: 'build' } } }))
@@ -402,12 +420,12 @@ describe('GrilleArbitrage (F05)', () => {
       expect(champ.attributes('aria-invalid')).toBe('false')
       expect(w.find('[role="alert"]').exists()).toBe(false)
     })
-    it('le crayon ouvre l\'onglet Réduire, l\'ID l\'onglet Arbitrer, la loupe le Détail', async () => {
+    it('le crayon ouvre l\'onglet Ajuster, l\'ID l\'onglet Arbitrer, la loupe le Détail', async () => {
       const w = monter({ mode: 'edition' })
-      await w.get('[data-testid="reduire-INI-001"]').trigger('click')
+      await w.get('[data-testid="ajuster-INI-001"]').trigger('click')
       await w.get('[data-testid="ouvrir-INI-001"]').trigger('click')
       await w.get('[data-testid="detail-INI-001"]').trigger('click')
-      expect(w.emitted('ouvrir')).toEqual([['INI-001', 'reduire'], ['INI-001', 'arbitrer'], ['INI-001', 'detail']])
+      expect(w.emitted('ouvrir')).toEqual([['INI-001', 'ajuster'], ['INI-001', 'arbitrer'], ['INI-001', 'detail']])
     })
     it('en lecture, l\'ID et la loupe ouvrent quand même la fiche (consultation)', async () => {
       const w = monter({ mode: 'lecture' })

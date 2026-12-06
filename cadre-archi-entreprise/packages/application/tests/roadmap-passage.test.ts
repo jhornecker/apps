@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { empreinteObjet } from '../src/commandes/empreinte.ts'
-import type { ExerciceId, IniId, ObjetId, Result } from '@cadre/domaine'
+import { RoadmapBudget, RoadmapCapacitaire, type ExerciceId, type IniId, type ObjetId, type Result } from '@cadre/domaine'
 import {
   appliquerLissageCampagne, AssistantFactice, definirDemarrage, definirEtalement, lireExercice, lireGrilleArbitrage, lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire, ouvrirExerciceSuivant,
   ParametragePortefeuillesMemoire, previsualiserPassageExercice, proposerLissageCampagne,
@@ -48,6 +48,36 @@ describe('lectures de la Roadmap de campagne', () => {
     expect(await lireRoadmapCapacitaire(deps(m, ['architecture', 'budget']))({ exercice: EXE })).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
     expect(JSON.stringify(ok(await lireRoadmapBudget(deps(m, ['architecture', 'budget']))({ exercice: EXE })))).not.toMatch(/Etp"|"etp|Etp[A-Z]/)
     for (const lire of [lireRoadmapCampagne, lireRoadmapBudget, lireRoadmapCapacitaire]) expect(await lire(deps(m, ['architecture']))({ exercice: EXE })).toMatchObject({ ok: false, erreur: { code: 'extension_inactive' } })
+  })
+
+  it('L6 (RG-PAR-08) : segments, infobulle et légende cohérents sur les huit trimestres, pour les deux vues', async () => {
+    const m = monde(['architecte'])
+    const ptf = { portefeuilles: [{ code: 'socle', libelle: 'Socle' }, { code: 'digital', libelle: 'Digital' }, { code: 'finance', libelle: 'Finance' }, { code: 'data', libelle: 'Data' }] }
+    const ex = objets.exercice({ portefeuilles: ['socle', 'digital', 'finance', 'data'].map((p) => ({ portefeuille: p, enveloppe: 4_000_000, tj: 700, capaciteEtp: 3 })) })
+    await m.poser(
+      ex, ini('INI-031', { portefeuille: 'socle', titre: 'Socle', sousEnveloppes: sous(1_234_567), dureeTrimestres: 4 }),
+      ini('INI-032', { portefeuille: 'digital', titre: 'Digital', sousEnveloppes: sous(777_777), run: { annuel: 90_000, debut: 'livraison', nature: 'hebergement' } }),
+      ini('INI-033', { portefeuille: 'finance', titre: 'Finance', sousEnveloppes: sous(333_333), demarrage: '2027-T3', run: { annuel: 28_333, debut: 'livraison', nature: 'licences' } }),
+    )
+    const d = { ...m.deps, extensions: TOUT, portefeuilles: new ParametragePortefeuillesMemoire(ptf) }
+    const budget = RoadmapBudget.parse(ok(await lireRoadmapBudget(d)({ exercice: EXE })))
+    const capa = RoadmapCapacitaire.parse(ok(await lireRoadmapCapacitaire(d)({ exercice: EXE })))
+    expect(budget.legende.map((e) => e.portefeuille)).toEqual(['socle', 'digital', 'finance', 'data'])
+    expect(capa.barres).toHaveLength(8)
+    expect(budget.trimestres.some((t) => t.infobulle.total > 0 && t.infobulle.global.some((x) => x.lignes.length > 0))).toBe(true)
+    for (const t of budget.trimestres) {
+      const groupes = t.infobulle.groupes
+      expect(groupes.map((g) => g.portefeuille).sort()).toEqual(['data', 'digital', 'finance', 'socle'])
+      for (const g of groupes) expect(g.lignes.reduce((a, l) => a + l.valeur, 0)).toBe(g.valeur)
+      const run = t.infobulle.global.find((x) => x.cle === 'run_induit')
+      expect(run?.lignes.reduce((a, l) => a + l.valeur, 0)).toBe(run?.valeur)
+      expect(groupes.reduce((a, g) => a + g.valeur, 0) + (run?.valeur ?? 0)).toBe(t.infobulle.total)
+      expect(t.segments.reduce((a, x) => a + x.valeur, 0)).toBe(t.infobulle.total)
+    }
+    for (const b of capa.barres) {
+      expect(b.segments.reduce((a, x) => a + x.valeur, 0)).toBeCloseTo(b.infobulle.total, 6)
+      expect(b.infobulle.groupes.reduce((a, g) => a + g.valeur, 0)).toBeCloseTo(b.infobulle.total, 6)
+    }
   })
 
   it('portefeuille inconnu, exercice inconnu, entrée invalide', async () => {
