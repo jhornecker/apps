@@ -47,6 +47,12 @@ export const ApercuResteAFaire = z.strictObject({
   featuresLivreesPct: Pourcentage.nullable(),
   coutTotalRevu: z.number(),
   ecart: z.number(),
+  /** Coût revu égal au coût alloué à l'euro près (F20 : « inchangé »). */
+  inchange: z.boolean(),
+  /** Hausse d'au moins un euro : tracée comme un ajustement (F20, message de hausse). */
+  hausse: z.boolean(),
+  /** Durées restantes proposées (1 à `dureeMax`) et leur écart à la durée par défaut (« +1 », « −1 », 0 pour le plan). */
+  durees: z.array(z.strictObject({ duree: z.number().int(), ecart: z.number().int() })),
   /** Revue courante (même arrêt) : ses valeurs servent de saisie par défaut (RG-RAF-08). */
   dejaRevue: z.boolean(),
   avant: EtatResteAFaire,
@@ -166,7 +172,8 @@ export const apercuResteAFaire = (i: InitiativeMontants, ctx: ContexteMontants, 
     initiative: i.id, exercice: ctx.exercice, arrete, passe, dontAnterieur, coutTotal: m.coutTotalAlloue, resteAuBudget, resteAFaire: Math.round(choisie.resteAFaire),
     dureeRestante: choisie.dureeRestante, dureeParDefaut, dureeMax: dureeRestanteMax(dureeParDefaut), debutReste: trimestreDe(debutDuReste(arrete, debut)),
     parTrimestre: choisie.dureeRestante > 0 ? Math.round(choisie.resteAFaire) / choisie.dureeRestante : 0, featuresLivreesPct: choisie.featuresLivreesPct,
-    coutTotalRevu: revu, ecart: revu - m.coutTotalAlloue, dejaRevue, avant: etatDe(m), apres: etatDe(apres),
+    coutTotalRevu: revu, ecart: revu - m.coutTotalAlloue, inchange: Math.abs(revu - m.coutTotalAlloue) < 1, hausse: revu - m.coutTotalAlloue >= 1,
+    durees: Array.from({ length: dureeRestanteMax(dureeParDefaut) }, (_, k) => ({ duree: k + 1, ecart: k + 1 - dureeParDefaut })), dejaRevue, avant: etatDe(m), apres: etatDe(apres),
     trimestres: horizon.map((t) => ({ trimestre: t, avant: buildDe(m, t), apres: buildDe(apres, t) })),
     refus: ecriture.ok ? null : ecriture.erreur,
   }

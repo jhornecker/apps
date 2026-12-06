@@ -141,7 +141,9 @@ describe('ajuster et étaler après une revue (V14-10, V14-11)', () => {
 describe('aperçu', () => {
   it('sans saisie : RAF = reste au budget, durée du plan ; avant et après identiques', () => {
     const a = apercuResteAFaire(ini009(), CTX, '2027-T2')
-    expect(a).toMatchObject({ passe: 800_000, resteAuBudget: 800_000, resteAFaire: 800_000, dureeRestante: 2, dureeMax: 8, debutReste: '2027-T3', parTrimestre: 400_000, ecart: 0, refus: null, dejaRevue: false })
+    expect(a).toMatchObject({ passe: 800_000, resteAuBudget: 800_000, resteAFaire: 800_000, dureeRestante: 2, dureeMax: 8, debutReste: '2027-T3', parTrimestre: 400_000, ecart: 0, refus: null, dejaRevue: false, inchange: true, hausse: false })
+    expect(a.durees).toHaveLength(8)
+    expect(a.durees.slice(0, 3)).toEqual([{ duree: 1, ecart: -1 }, { duree: 2, ecart: 0 }, { duree: 3, ecart: 1 }])
     expect(a.trimestres).toHaveLength(8)
     expect(a.apres.buildExercice).toBeCloseTo(a.avant.buildExercice, 6)
   })
@@ -149,6 +151,7 @@ describe('aperçu', () => {
   it('avec saisie : écart et trimestres avant / après', () => {
     const a = apercuResteAFaire(ini009(), CTX, '2027-T2', { resteAFaire: 1_000_000, dureeRestante: 3 })
     expect(a.ecart).toBe(200_000)
+    expect([a.inchange, a.hausse]).toEqual([false, true])
     expect(a.coutTotalRevu).toBe(1_800_000)
     expect(a.trimestres[4]).toEqual({ trimestre: '2028-T1', avant: 0, apres: expect.closeTo(333_333.33, 1) })
     expect(a.apres.report).toBeCloseTo(333_333.33, 1)

@@ -34,7 +34,7 @@ const modifie = async (): Promise<void> => {
 
 <template>
   <Carte
-    v-if="fiche && (fiche.droits.ajustement || Math.abs(fiche.budget.montants.reduction) > 0.5)"
+    v-if="fiche && (fiche.droits.ajustement || fiche.arbitrage.ajuste)"
     :titre="t('budget.ajuster.titre')"
     data-testid="ajustement-initiative"
   >

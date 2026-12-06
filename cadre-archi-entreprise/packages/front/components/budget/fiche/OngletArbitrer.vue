@@ -57,13 +57,6 @@ const noteModifiee = computed(() => annotation.value.trim() !== (a.value.annotat
     class="arbitrer"
     data-testid="onglet-arbitrer"
   >
-    <p
-      v-if="!edition"
-      class="discret"
-      data-testid="fiche-lecture"
-    >
-      {{ t('budget.fiche.lecture') }}
-    </p>
     <MessageErreur :message="refusBuild === null ? gestes.erreur.value : ''" />
     <FicheCasesCampagne
       :fiche="fiche"
@@ -79,7 +72,7 @@ const noteModifiee = computed(() => annotation.value.trim() !== (a.value.annotat
           :options="optionsPriorite(ligne)"
           :libelles="libelleOption"
           :vide="t('budget.grille.non_retenue')"
-          :couleurs="COULEURS_PRIORITE"
+          :couleurs="edition ? COULEURS_PRIORITE : undefined"
           :etiquette="t('budget.grille.changer_priorite', { id: fiche.initiative })"
           :menu="t('budget.grille.menu_priorite')"
           :modifiable="editablePriorite(ligne)"
@@ -111,7 +104,7 @@ const noteModifiee = computed(() => annotation.value.trim() !== (a.value.annotat
           @valider="(v) => choisirBuild(ligne, v)"
         />
         <small class="discret">
-          {{ t('budget.etaler.nominal', { montant: k(a.buildNominalExercice) }) }} · {{ t('budget.fiche.plafond', { montant: k(a.plafondBuildExercice) }) }}
+          {{ t('budget.fiche.nominal_plafond', { nominal: t('budget.etaler.nominal', { montant: k(a.buildNominalExercice) }), plafond: t('budget.fiche.plafond', { montant: k(a.plafondBuildExercice) }) }) }}
         </small>
       </dd>
       <template v-if="fiche.budget.montants.partAnterieure > 0">
@@ -190,6 +183,13 @@ const noteModifiee = computed(() => annotation.value.trim() !== (a.value.annotat
         </BoutonFiche>
       </template>
     </section>
+    <p
+      v-if="!edition"
+      class="discret"
+      data-testid="fiche-lecture"
+    >
+      {{ t('budget.fiche.lecture') }}
+    </p>
   </div>
 </template>
 
@@ -202,6 +202,6 @@ h4 { margin: 0 0 0.3rem; }
 .discret { margin: 0; color: var(--texte-secondaire); font-size: 0.8rem; }
 .alertes { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; }
 .atterrissage { margin: 0; display: flex; justify-content: space-between; gap: 1rem; padding: 0.6rem 0.9rem; border-radius: var(--rayon); background: var(--surface-douce); }
-.depasse { color: var(--grille-atterrissage); } .dedans { color: var(--grille-dedans); }
+.depasse { color: var(--grille-depasse); } .dedans { color: var(--grille-dedans); }
 .texte-note { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>

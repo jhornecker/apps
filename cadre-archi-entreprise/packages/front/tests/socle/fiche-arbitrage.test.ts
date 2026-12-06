@@ -18,7 +18,7 @@ const fiche = (droits: Partial<FicheArbitrageApi['droits']> = {}, arbitrage: Par
   initiative: 'INI-009', titre: 'Plateforme de données', portefeuille: 'digital', exercice: 'EXE-2027', budget: montantsIni012(),
   arbitrage: {
     reliquat: false, retenue: true, priorite: 'p1', rang: null, statutBudget: 'qualifiee', demarrage: '2027-T1', souhaite: null, dureeReference: 4, dureeEffective: 5, etalee: true,
-    buildExercice: 584 * K, buildNominalExercice: 730 * K, plafondBuildExercice: 730 * K, report: 146 * K, annotation: 'Étalé à la demande du DSI',
+    buildExercice: 584 * K, buildNominalExercice: 730 * K, plafondBuildExercice: 730 * K, report: 146 * K, ajuste: false, annotation: 'Étalé à la demande du DSI',
     alertes: ['dependance_non_tenue'], dependancesNonTenues: ['INI-001'], ...arbitrage,
   },
   lots: [{ id: 'INI-009-L1', titre: 'Lot socle', statut: 'planifie', dureeTrimestres: 2 }],
@@ -36,6 +36,7 @@ const raf = (s: Partial<ApercuResteAFaireApi> = {}): ApercuResteAFaireApi => {
   return {
     initiative: 'INI-009', exercice: 'EXE-2027', arrete: '2027-T1', passe: 146 * K, dontAnterieur: 0, coutTotal: 730 * K, resteAuBudget: 584 * K, resteAFaire: 584 * K,
     dureeRestante: 4, dureeParDefaut: 4, dureeMax: 8, debutReste: '2027-T2', parTrimestre: 146 * K, featuresLivreesPct: 20, coutTotalRevu: 730 * K, ecart: 0, dejaRevue: false,
+    inchange: (s.ecart ?? 0) === 0, hausse: (s.ecart ?? 0) > 0, durees: Array.from({ length: 8 }, (_, k) => ({ duree: k + 1, ecart: k - 3 })),
     avant: e, apres: e, refus: null, ...s,
   }
 }
@@ -109,6 +110,8 @@ describe('FicheArbitrage (F07)', () => {
     expect([lien.attributes('href'), lien.attributes('target'), lien.attributes('rel')]).toEqual(['/fiches/INI-009?onglet=budget', '_blank', 'noopener'])
     const avec = await monter({ onglet: 'detail', anterieure: 120 * K })
     expect(net(avec.get('[data-testid="onglet-detail"] .calc').text())).toContain('dont années précédentes (K€)120')
+
+    expect(net(w.get('[data-testid="fiche-duree"]').text())).toBe('4 trimestres (effective 5)')
   })
   it('ID inconnu (404) : « Initiative introuvable » et un bouton de fermeture, sans « Réessayer » ; une erreur technique garde « Réessayer »', async () => {
     api.lire.mockReset().mockRejectedValue({ statusCode: 404, data: { erreur: { code: 'objet_introuvable', id: 'INI-999' } } })
@@ -232,6 +235,14 @@ describe('FicheArbitrage (F07)', () => {
     expect(net(w.get('[data-testid="fiche-report"]').text())).toBe('146')
     expect(w.get('[data-testid="annotation-lecture"]').text()).toBe('Étalé à la demande du DSI')
     expect(api.ecrire).not.toHaveBeenCalled()
+  })
+  it('priorité (RG-VAR-08) : grisée hors édition, colorée en édition', async () => {
+    const couleur = (w: Awaited<ReturnType<typeof monter>>) => {
+      const onglet = w.get('[data-testid="onglet-arbitrer"]').element
+      return w.findAllComponents(Pill).find((p) => onglet.contains(p.element) && p.props('libelle') === 'P1')?.props('couleur')
+    }
+    expect(couleur(await monter({ mode: 'lecture' }))).toBe('brouillon')
+    expect(couleur(await monter({ mode: 'edition' }))).not.toBe('brouillon')
   })
   it('édition sans droit : contrôle inactif (build, annotation, priorité)', async () => {
     const w = await monter({ droits: { etalement: false, annotation: false, priorite: false, statut: false, planification: false } })

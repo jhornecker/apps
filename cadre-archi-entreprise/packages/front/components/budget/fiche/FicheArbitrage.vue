@@ -120,12 +120,12 @@ const situation = computed(() => (fiche.value === undefined ? '' : fiche.value.c
             >{{ fiche.initiative }}<span class="visuel-cache"> {{ t('budget.fiche.ouvrir_nouvel_onglet') }}</span></a>
             <h3>{{ fiche.titre }}</h3>
             <p class="sous">
-              <span v-if="fiche.portefeuille !== null">{{ libelle(fiche.portefeuille) }} · </span>
+              <span v-if="fiche.portefeuille !== null">{{ libelle(fiche.portefeuille) }} {{ t('budget.symbole.point') }} </span>
               <Pill
                 :libelle="t(`priorisation.court.${fiche.arbitrage.priorite}`)"
                 :couleur="COULEURS_PRIORITE[fiche.arbitrage.priorite] ?? 'brouillon'"
               />
-              · {{ t(`budget.fiche.situation.${situation}`) }}
+              {{ t('budget.symbole.point') }} {{ t(`budget.fiche.situation.${situation}`) }}
               <Pill
                 v-if="fiche.arbitrage.reliquat"
                 :libelle="t('budget.fiche.reliquat')"

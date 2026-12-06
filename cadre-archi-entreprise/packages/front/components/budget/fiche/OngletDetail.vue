@@ -10,7 +10,7 @@ import { couleurStatutLot } from '~/utils/lots'
 
 /**
  * Détail de la fiche latérale (UX-E04-F20, maquette `fiche.js`) : le résumé des montants de l'initiative (coût demandé et alloué, « dont années précédentes » si
- * non nul, build de l'exercice, report), le lien vers la fiche complète (nouvel onglet, où se chiffrent les sous-enveloppes et s'ajuste le coût), puis les lots.
+ * non nul, build de l'exercice, report, durée de référence et effective, F17 Q1), le lien vers la fiche complète (nouvel onglet, où se chiffrent les sous-enveloppes et s'ajuste le coût), puis les lots.
  * Lecture seule : les montants viennent du serveur.
  */
 const props = defineProps<{ fiche: FicheArbitrageApi }>()
@@ -40,6 +40,10 @@ const colonnes: readonly Colonne[] = [
       </template>
       <dt>{{ t('budget.fiche.dont_exercice', { annee }) }}</dt><dd>{{ formaterK(m.buildExercice) }}</dd>
       <dt>{{ t('budget.fiche.dont_suivantes') }}</dt><dd>{{ formaterK(fiche.arbitrage.report) }}</dd>
+      <dt>{{ t('budget.fiche.duree_detail') }}</dt>
+      <dd data-testid="fiche-duree">
+        {{ t('budget.fiche.duree_valeur', { n: fiche.arbitrage.dureeReference, effective: fiche.arbitrage.dureeEffective }) }}
+      </dd>
     </dl>
     <a
       :href="`${lienFiche(fiche.initiative)}?onglet=budget`"

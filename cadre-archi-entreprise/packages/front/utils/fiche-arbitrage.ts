@@ -32,6 +32,8 @@ export type FicheArbitrageApi = {
     buildNominalExercice: number
     plafondBuildExercice: number
     report: number
+    /** Coût total ajusté (le serveur le dit, arrondi compris) : la carte d'ajustement reste visible en lecture. */
+    ajuste: boolean
     annotation: string | null
     alertes: readonly AlerteLigneApi[]
     dependancesNonTenues: readonly string[]
@@ -103,13 +105,16 @@ export type ApercuResteAFaireApi = {
   featuresLivreesPct: number | null
   coutTotalRevu: number
   ecart: number
+  /** Coût revu égal au coût alloué à l'euro près ; hausse d'au moins un euro (serveur). */
+  inchange: boolean
+  hausse: boolean
+  /** Durées restantes proposées (1 à `dureeMax`, F14 Q3) et leur écart à la durée par défaut, rendus par le serveur. */
+  durees: readonly { duree: number; ecart: number }[]
   dejaRevue: boolean
   avant: EtatResteAFaireApi
   apres: EtatResteAFaireApi
   refus: string | null
 }
-/** Durée restante saisie de 1 à 8 trimestres (F14 Q3). */
-export const DUREES_RESTANTES: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8]
 export const urlResteAFaire = (id: string, exercice: string, hypothese: { resteAFaire?: number; duree?: number }): string => {
   const p = new URLSearchParams({ exercice })
   if (hypothese.resteAFaire !== undefined) p.set('resteAFaire', String(hypothese.resteAFaire))

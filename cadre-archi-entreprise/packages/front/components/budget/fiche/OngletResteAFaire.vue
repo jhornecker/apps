@@ -8,7 +8,7 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { kVersEuros } from '~/utils/budget'
-import { DUREES_RESTANTES, urlResteAFaire, type ApercuResteAFaireApi, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
+import { urlResteAFaire, type ApercuResteAFaireApi, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
 import { partiesTrimestre } from '~/utils/trimestres'
 
 /**
@@ -54,10 +54,11 @@ const refus = computed(() => {
   const r = apercu.value?.refus ?? null
   return r === null || r === 'sans_trimestre' ? '' : t(`erreur.detail.${r}`)
 })
+/** « 3 trim. (plan) », « 4 trim. (+1) » : l'écart à la durée par défaut vient du serveur ; signes et parenthèses sont dans la langue. */
 const libelleDuree = (c: string): string => {
-  const d = apercu.value?.dureeParDefaut ?? 0
-  const n = Number(c)
-  return t('budget.reste.duree', { n }) + (n === d ? ` ${t('budget.reste.plan')}` : ` (${n > d ? '+' : '−'}${String(Math.abs(n - d))})`)
+  const e = apercu.value?.durees.find((x) => String(x.duree) === c)?.ecart ?? 0
+  const duree = t('budget.reste.duree', { n: Number(c) })
+  return t('budget.reste.duree_option', { duree, ecart: e === 0 ? t('budget.reste.plan') : t(e > 0 ? 'budget.reste.ecart_plus' : 'budget.reste.ecart_moins', { n: Math.abs(e) }) })
 }
 const arrete = computed(() => (apercu.value === null ? '' : t('budget.grille.trimestre', { n: partiesTrimestre(apercu.value.arrete).trimestre, annee: partiesTrimestre(apercu.value.arrete).annee })))
 const enregistrer = async (): Promise<void> => {
@@ -116,7 +117,7 @@ const enregistrer = async (): Promise<void> => {
             :largeur="4"
             effacable
             repli="—"
-            @valider="(v) => { features = typeof v === 'number' ? Math.min(100, Math.max(0, v)) : null }"
+            @valider="(v) => { features = typeof v === 'number' ? v : null }"
           />
         </dd>
         <dt>{{ t('budget.reste.reste_a_faire') }}</dt>
@@ -132,7 +133,7 @@ const enregistrer = async (): Promise<void> => {
         <dd>
           <PastilleValeur
             :valeur="String(apercu.dureeRestante)"
-            :options="DUREES_RESTANTES.map(String)"
+            :options="apercu.durees.map((x) => String(x.duree))"
             :libelles="libelleDuree"
             vide=""
             :etiquette="t('budget.reste.duree_restante')"
@@ -160,15 +161,15 @@ const enregistrer = async (): Promise<void> => {
         </dt>
         <dd
           class="fort"
-          :class="{ hausse: apercu.ecart > 0 }"
+          :class="{ hausse: apercu.hausse }"
           data-testid="reste-cout-revu"
         >
-          {{ Math.abs(apercu.ecart) < 1 ? t('budget.reste.inchange') : t('budget.reste.revu', { avant: formaterK(apercu.coutTotal), apres: formaterK(apercu.coutTotalRevu), ecart: ecartK(apercu.ecart) }) }}
+          {{ apercu.inchange ? t('budget.reste.inchange') : t('budget.reste.revu', { avant: formaterK(apercu.coutTotal), apres: formaterK(apercu.coutTotalRevu), ecart: ecartK(apercu.ecart) }) }}
         </dd>
         <dt>{{ t('budget.reste.par_trimestre') }}</dt><dd>{{ formaterK(apercu.parTrimestre) }}</dd>
       </dl>
       <p
-        v-if="apercu.ecart >= 1"
+        v-if="apercu.hausse"
         class="hausse-note"
         role="status"
       >
