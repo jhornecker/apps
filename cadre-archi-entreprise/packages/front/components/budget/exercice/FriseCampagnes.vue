@@ -25,7 +25,8 @@ const mois = computed(() => {
   const f = new Intl.DateTimeFormat(locale.value, { month: 'short', timeZone: 'UTC' })
   return moisExercice(props.annee, props.debutMois).map((m) => f.format(m))
 })
-const lienGrille = computed(() => `/arbitrage?exercice=${encodeURIComponent(props.exercice)}`)
+/** Étape « 1 · Arbitrer » de la campagne (UX-E04-F17). */
+const lienGrille = (campagne: string): string => `/arbitrage?exercice=${encodeURIComponent(props.exercice)}&campagne=${encodeURIComponent(campagne)}&vue=grille`
 const annuelle = computed(() => props.lignes.find((l) => l.annuelle))
 const place = (l: LigneCampagne): string[] => {
   const p = placeDansFrise(l.trimestres, props.trimestres)
@@ -100,7 +101,7 @@ const texteAnnuelle = computed(() => {
         :is="annuelle?.etat === 'en_cours' ? NuxtLink : 'span'"
         class="bloc annuelle debut-0 duree-12"
         :class="annuelle?.etat ?? 'prevue'"
-        v-bind="annuelle?.etat === 'en_cours' ? { to: lienGrille, tabindex: -1 } : {}"
+        v-bind="annuelle?.etat === 'en_cours' ? { to: lienGrille(annuelle?.campagne ?? ''), tabindex: -1 } : {}"
       >
         {{ texteAnnuelle }}
       </component>
@@ -120,7 +121,7 @@ const texteAnnuelle = computed(() => {
         class="bloc"
         :class="[b.etat, ...place(b)]"
         :data-campagne="b.campagne"
-        v-bind="b.etat === 'en_cours' ? { to: lienGrille, tabindex: -1 } : {}"
+        v-bind="b.etat === 'en_cours' ? { to: lienGrille(b.campagne), tabindex: -1 } : {}"
       >
         {{ texteBloc(b, r.code) }}
       </component>

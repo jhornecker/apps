@@ -36,6 +36,32 @@ describe.each(THEMES)('en-tête de portefeuille, thème %s', (theme) => {
   })
 })
 
+/** En-tête sur deux lignes de l'étape Arbitrer (UX-E04-F17, RV4) : une teinte par groupe, texte foncé sur fond clair (ou l'inverse), lisible partout. */
+describe.each(THEMES)('en-tête à deux lignes de l\'étape Arbitrer, thème %s', (theme) => {
+  const v = lire(theme)
+  const val = (nom: string): string => v.get(nom) ?? ''
+  it.each(['id', 'id-fort', 'plan', 'plan-fort', 'budget', 'budget-fort'])('RV4 : le texte est lisible sur la teinte %s (au moins 4,5:1)', (n) => {
+    expect(val(`--grille-groupe-${n}`)).toMatch(/^#[0-9a-f]{6}$/i)
+    expect(rapport(val('--grille-groupe-texte'), val(`--grille-groupe-${n}`))).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+/** Couleurs de texte de l'étape Arbitrer (UX-E04-F17) : base, atterrissage, dedans et dépassement lisibles sur la carte et sur les tuiles fortes du bandeau. */
+describe.each(THEMES)('textes de l\'étape Arbitrer, thème %s', (theme) => {
+  const v = lire(theme)
+  const val = (nom: string): string => v.get(nom) ?? ''
+  it.each(['base', 'atterrissage', 'dedans', 'depasse'])('--grille-%s lisible sur la surface et la surface douce (au moins 4,5:1)', (n) => {
+    expect(val(`--grille-${n}`)).toMatch(/^#[0-9a-f]{6}$/i)
+    for (const fond of ['--surface', '--surface-douce']) expect(rapport(val(`--grille-${n}`), val(fond)), fond).toBeGreaterThanOrEqual(4.5)
+  })
+  it('le trait « au-delà » se voit sur le fond « au-delà » (au moins 3:1, élément graphique)', () => {
+    expect(rapport(val('--grille-au-dela-trait'), val('--grille-au-dela'))).toBeGreaterThanOrEqual(3)
+  })
+  it('le texte de la phrase d\'atterrissage est lisible sur ses deux fonds (au moins 4,5:1)', () => {
+    for (const fond of ['--bandeau-depasse-fond', '--bandeau-dedans-fond']) expect(rapport(val('--texte'), val(fond)), fond).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
 /** Texte « écart » de l'infobulle de trimestre (UX-E04-L6, RG-ACC-02) : teinte rouge, lisible sur le fond de l'infobulle (`--surface`) dans chaque thème. */
 describe.each(THEMES)('texte écart de l\'infobulle, thème %s', (theme) => {
   const v = lire(theme)

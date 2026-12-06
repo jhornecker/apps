@@ -1,5 +1,5 @@
-import type { ApercuCloture, ResultatCloture, ApercuResteAFaire as ApercuRafApplication, SynthesesCampagnes, SyntheseCampagnePeriode, ApercuArbitrage as ApercuApplication, BandeauCampagne, ListeCampagnes, ResultatReprise, SortieOuvertureCampagne as OuvertureApplication, FicheArbitrage, ListeExercices, ResultatArbitrage, ResultatOuvertureSuivant, ResultatProposerLissage } from '@cadre/application'
-import { ApercuOuvertureCampagne, BilanCampagne, ClotureCampagne, EtApres, LecturePortefeuille, PeriodeAOuvrirLue, ApercuResteAFaire, AtterrissageExercice, SyntheseDeCampagne, PassageExercice, PropositionLissage, RoadmapBudget, RoadmapCampagne, RoadmapCapacitaire, NatureRun, MontantSigne, AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, CampagneId, ClicheId, EtatCampagne, NatureCampagne, PeriodeCampagne, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, GrilleArbitrage, SyntheseCampagne, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
+import type { GrilleCampagne as GrilleCampagneApplication, ApercuCloture, ResultatCloture, ApercuResteAFaire as ApercuRafApplication, SynthesesCampagnes, SyntheseCampagnePeriode, ApercuArbitrage as ApercuApplication, BandeauCampagne, ListeCampagnes, ResultatReprise, SortieOuvertureCampagne as OuvertureApplication, FicheArbitrage, ListeExercices, ResultatArbitrage, ResultatOuvertureSuivant, ResultatProposerLissage } from '@cadre/application'
+import { CriteresGrilleCampagne, GroupeGrilleCampagne, TableauSousEnveloppes, ApercuOuvertureCampagne, BilanCampagne, ClotureCampagne, EtApres, LecturePortefeuille, PeriodeAOuvrirLue, ApercuResteAFaire, AtterrissageExercice, SyntheseDeCampagne, PassageExercice, PropositionLissage, RoadmapBudget, RoadmapCampagne, RoadmapCapacitaire, NatureRun, MontantSigne, AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, CampagneId, ClicheId, EtatCampagne, NatureCampagne, PeriodeCampagne, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, SyntheseCampagne, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
 import { z } from 'zod'
 
 // Extension Budget (UX-E04) : schémas de sortie. Les ETP sont facultatifs : l'application les retire quand l'extension Capacité est inactive.
@@ -45,6 +45,7 @@ export const ComplementsInitiativeSortie = z.strictObject({
   tj: z.number(), tjTransverse: z.number(), joursProductifsTrimestre: z.number(), accompagnementPct: z.number(),
   composition: z.strictObject({ interne: z.number(), externe: z.number(), accompagnement: z.number(), capex: z.number(), opex: z.number() }),
   partsExercice: z.strictObject({ sousEnveloppes: z.array(z.number()), accompagnement: z.number() }),
+  tableau: TableauSousEnveloppes,
   chargeInterne: z.strictObject({ euros: z.number(), jh: z.number() }),
   transverses: z.array(z.strictObject({ code: CodeParametre, pourcentage: z.number(), surcharge: z.boolean(), euros: z.number(), jh: z.number() })),
   transversesAffichees: z.array(z.strictObject({ codes: z.array(CodeParametre), pourcentage: z.number(), surcharge: z.boolean(), euros: z.number(), jh: z.number() })),
@@ -108,7 +109,6 @@ export const SortieBandeauCampagne = z.strictObject({
   edition: z.strictObject({ modifications: z.number().int(), dernierSnapshot: z.strictObject({ id: ClicheId, nom: z.string() }).nullable(), peutPrendre: z.boolean() }),
   statut: z.enum(['ouvert', 'clos']),
 }) satisfies z.ZodType<BandeauCampagne>
-export const SortieGrilleArbitrage = GrilleArbitrage
 export const SortieArbitrage = z.strictObject({
   appliquees: z.array(IniId),
   refusees: z.array(z.strictObject({ initiative: IniId, code: z.string(), champ: z.string().exactOptional() })),
@@ -125,13 +125,17 @@ export const SortieFicheArbitrage = z.strictObject({
   arbitrage: z.strictObject({
     reliquat: z.boolean(), retenue: z.boolean(), priorite: Priorite, rang: z.number().int().positive().nullable(), statutBudget: StatutBudget,
     demarrage: Trimestre.nullable(), souhaite: Trimestre.nullable(), dureeReference: DureeTrimestres, dureeEffective: DureeTrimestres, etalee: z.boolean(),
-    buildExercice: z.number(), buildNominalExercice: z.number(), plafondBuildExercice: z.number(), report: z.number(),
+    buildExercice: z.number(), buildNominalExercice: z.number(), plafondBuildExercice: z.number(), report: z.number(), ajuste: z.boolean(),
     annotation: z.string().nullable(), alertes: z.array(AlerteLigne), dependancesNonTenues: z.array(IniId),
+  }),
+  campagne: z.strictObject({
+    retenueDans: CampagneId.nullable(), projetee: z.boolean(), droits: z.strictObject({ retenir: z.boolean(), projeter: z.boolean() }),
+    atterrissage: z.strictObject({ total: z.number().nullable(), ecart: z.number().nullable() }),
   }),
   lots: z.array(z.strictObject({ id: z.string(), titre: z.string(), statut: StatutLot, dureeTrimestres: z.number().int().nullable() })),
   options: z.strictObject({ demarrages: z.array(Trimestre), durees: z.array(z.number().int()) }),
   droits: z.strictObject({
-    priorite: z.boolean(), planification: z.boolean(), statut: z.boolean(), etalement: z.boolean(), ajustement: z.boolean(), annotation: z.boolean(), chiffrage: z.boolean(),
+    priorite: z.boolean(), planification: z.boolean(), statut: z.boolean(), etalement: z.boolean(), ajustement: z.boolean(), annotation: z.boolean(), chiffrage: z.boolean(), resteAFaire: z.boolean(),
   }),
 }) satisfies z.ZodType<FicheArbitrage>
 
@@ -167,7 +171,31 @@ export const SortieSynthesesCampagnes = z.strictObject({
   exercice: ExerciceId, disponible: z.number().nullable(), campagnes: z.array(SyntheseDeCampagne), atterrissage: AtterrissageExercice,
   aOuvrir: z.array(PeriodeAOuvrirLue), portefeuilles: z.array(LecturePortefeuille), dernierTraite: z.number().int().min(0).max(4), ordre: z.array(CampagneId),
 }) satisfies z.ZodType<SynthesesCampagnes>
-export const SortieSyntheseCampagnePeriode = z.strictObject({ synthese: SyntheseDeCampagne, atterrissage: AtterrissageExercice }) satisfies z.ZodType<SyntheseCampagnePeriode>
+export const SortieSyntheseCampagnePeriode = z.strictObject({
+  synthese: SyntheseDeCampagne, atterrissage: AtterrissageExercice,
+  bandeau: z.strictObject({ mois: z.number().int(), moisRestants: z.number().int().nullable(), passe: z.number().nullable(), initiatives: z.number().int().nullable(), ecartPart: z.number().nullable(), clotureEnFinExercice: z.boolean() }),
+}) satisfies z.ZodType<SyntheseCampagnePeriode>
+
+// Grille d'une campagne (UX-E04-F17) : l'étape « 1 · Arbitrer ».
+const LigneGrilleCampagneSortie = z.strictObject({
+  initiative: IniId, titre: z.string(), portefeuille: CodeParametre.nullable(), empreinte: z.string(), priorite: Priorite, statutBudget: StatutBudget, reliquat: z.boolean(),
+  datee: z.boolean(), demarrage: Trimestre.nullable(), souhaite: Trimestre.nullable(), buildExercice: z.number(), buildNominal: z.number(), plafondBuild: z.number(), etalee: z.boolean(),
+  partPeriode: z.number().nullable(), cumul: z.number().nullable(), auDela: z.boolean(), dedans: z.boolean(),
+  choix: z.strictObject({ nature: z.enum(['case', 'engagee', 'retenue']), coche: z.boolean(), campagne: CampagneId.nullable() }),
+  alertes: z.array(AlerteLigne), dependancesNonTenues: z.array(IniId), annotation: z.string().nullable(),
+  modifiable: z.strictObject({ choix: z.boolean(), priorite: z.boolean(), planification: z.boolean(), etalement: z.boolean() }),
+})
+export const SortieGrilleCampagne = z.strictObject({
+  campagne: CampagneId, exercice: ExerciceId, periode: PeriodeCampagne, nature: NatureCampagne, etat: EtatCampagne, trimestres: z.array(Trimestre), criteres: CriteresGrilleCampagne,
+  blocs: z.array(z.strictObject({
+    portefeuille: CodeParametre.nullable(), base: z.number().nullable(), retenu: z.number(), ecart: z.number().nullable(),
+    groupes: z.array(z.strictObject({ groupe: GroupeGrilleCampagne, lignes: z.array(LigneGrilleCampagneSortie) })),
+    ligneBase: z.strictObject({ avant: IniId.nullable(), reste: z.number().nullable() }).nullable(),
+  })),
+  sansBudget: z.array(z.strictObject({ id: IniId, titre: z.string() })),
+  atterrissage: z.strictObject({ disponible: z.number().nullable(), total: z.number().nullable(), ecart: z.number().nullable() }),
+  options: z.strictObject({ demarrages: z.array(Trimestre) }),
+}) satisfies z.ZodType<GrilleCampagneApplication>
 export const SortieApercuResteAFaire = ApercuResteAFaire satisfies z.ZodType<ApercuRafApplication>
 
 // --- Clôture de campagne (UX-E04-F15) et ouverture (F16) ---------------------------------------------------------------------------------------

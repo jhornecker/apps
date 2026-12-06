@@ -28,7 +28,8 @@ const api = useApi()
 const id = computed(() => String(route.params['id']))
 const etat = ref<'chargement' | 'introuvable' | 'refuse' | 'erreur' | 'pret'>('chargement')
 const fiche = ref<FicheVue | undefined>(undefined)
-const onglet = ref('synthese')
+// `?onglet=budget` : lien « chiffrer » de l'étape Arbitrer (UX-E04-F17) et lien de la fiche latérale (F20), ouverts dans un nouvel onglet.
+const onglet = ref(route.query['onglet'] === 'budget' ? 'budget' : 'synthese')
 /** Mode modification : la synthèse passe en saisie, seuls les champs modifiables pour cet utilisateur sont éditables. */
 const edition = ref(false)
 const formater = useFormatChamp()

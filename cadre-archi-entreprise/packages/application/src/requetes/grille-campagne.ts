@@ -1,0 +1,165 @@
+import {
+  alertesDeLigne, CampagneId, controlerRetenue, CriteresGrilleCampagne, campagneDe, dependancesCampagneNonTenues, demarragesProposes, err, estDatee, estRetenueSurExercice, grilleCampagne, lireCampagneId,
+  naturePeriode, ok, sansBudget, trimestresPeriode, atterrissageExercice, type AlerteLigne, type EntreeGrilleCampagne, type EtatCampagne, type ExerciceId, type GroupeGrilleCampagne, type IniId,
+  type LigneGrilleCalculee, type LigneRetenue, type NatureCampagne, type PeriodeCampagne, type Priorite, type Result, type StatutBudget, type Trimestre,
+} from '@cadre/domaine'
+import { z } from 'zod'
+import { empreinteObjet } from '../commandes/empreinte.ts'
+import { validation, type ErreurCommande } from '../commandes/commun.ts'
+import { exigerBudget } from '../extensions.ts'
+import type { Utilisateur } from '../ports/identite.ts'
+import { autoriser } from '../securite/autoriser.ts'
+import { PERMISSIONS, type Action } from '../securite/permissions.ts'
+import { arrondi, chargerCampagne, r, type DepsCampagne } from './campagne.ts'
+import { gestesDeLigne } from './grille-arbitrage.ts'
+import { chargerPeriode } from './synthese-campagnes.ts'
+
+// Grille d'une campagne (UX-E04-F17, LLD `docs/lld/UX-E04-F17.md`) : l'étape « 1 · Arbitrer ». Groupes, poids de période, cumul, ligne de base, tri et droits
+// sont calculés ici (domaine `grilleCampagne`) ; le front range et met en forme.
+
+const Entree = z.strictObject({ campagne: CampagneId, ...CriteresGrilleCampagne.shape })
+export type EntreeLireGrilleCampagne = z.input<typeof Entree>
+
+/** Case de la première colonne : une case (retenir, ou projeter dans l'annuelle), une engagée d'une campagne précédente, une retenue vue de l'annuelle. */
+export type ChoixLigne = { readonly nature: 'case' | 'engagee' | 'retenue'; readonly coche: boolean; readonly campagne: CampagneId | null }
+
+export type LigneGrilleCampagne = {
+  readonly initiative: IniId
+  readonly titre: string
+  readonly portefeuille: string | null
+  readonly empreinte: string
+  readonly priorite: Priorite
+  readonly statutBudget: StatutBudget
+  readonly reliquat: boolean
+  readonly datee: boolean
+  readonly demarrage: Trimestre | null
+  readonly souhaite: Trimestre | null
+  readonly buildExercice: number
+  readonly buildNominal: number
+  readonly plafondBuild: number
+  readonly etalee: boolean
+  readonly partPeriode: number | null
+  readonly cumul: number | null
+  readonly auDela: boolean
+  /** Retenue (période) ou retenue ou projetée (annuelle) : sinon la ligne est « écartée ». */
+  readonly dedans: boolean
+  readonly choix: ChoixLigne
+  readonly alertes: readonly AlerteLigne[]
+  readonly dependancesNonTenues: readonly IniId[]
+  readonly annotation: string | null
+  readonly modifiable: { readonly choix: boolean; readonly priorite: boolean; readonly planification: boolean; readonly etalement: boolean }
+}
+
+export type BlocGrilleCampagne = {
+  readonly portefeuille: string | null
+  readonly base: number | null
+  readonly retenu: number
+  readonly ecart: number | null
+  readonly groupes: readonly { readonly groupe: GroupeGrilleCampagne; readonly lignes: readonly LigneGrilleCampagne[] }[]
+  readonly ligneBase: { readonly avant: IniId | null; readonly reste: number | null } | null
+}
+
+export type GrilleCampagne = {
+  readonly campagne: CampagneId
+  readonly exercice: ExerciceId
+  readonly periode: PeriodeCampagne
+  readonly nature: NatureCampagne
+  readonly etat: EtatCampagne
+  readonly trimestres: readonly Trimestre[]
+  readonly criteres: CriteresGrilleCampagne
+  readonly blocs: readonly BlocGrilleCampagne[]
+  /** RV5 : initiatives vivantes sans montant, sur les portefeuilles de la campagne (toutes pour l'annuelle). */
+  readonly sansBudget: readonly { readonly id: IniId; readonly titre: string }[]
+  /** Ligne finale « Disponible de l'exercice · atterrissage projeté » (RG-VAR-06). */
+  readonly atterrissage: { readonly disponible: number | null; readonly total: number | null; readonly ecart: number | null }
+  readonly options: { readonly demarrages: readonly Trimestre[] }
+}
+
+const FINALS: readonly string[] = ['cloturee', 'abandonnee']
+const COMPTES: readonly GroupeGrilleCampagne[] = ['engagees_avant', 'retenues', 'retenues_ou_projetees']
+const permis = (u: Utilisateur, action: Action): boolean => u.roles.some((role) => PERMISSIONS[action].includes(role))
+
+/**
+ * Choix et droit de la case : retenir / retirer (période), projeter / ne plus projeter (annuelle) ; une engagée ou une retenue vue de l'annuelle n'a pas de case.
+ * Retenir suit la règle de la commande (`controlerRetenue`, `retenable`), comme la fiche latérale.
+ */
+const choixDe = (
+  exercice: ExerciceId, periode: PeriodeCampagne, groupe: GroupeGrilleCampagne, l: LigneRetenue, reliquat: boolean, u: Utilisateur, ouverte: boolean, retenable: boolean,
+): { readonly choix: ChoixLigne; readonly droit: boolean } => {
+  const retenueExercice = estRetenueSurExercice(l, exercice)
+  const possible = ouverte && !FINALS.includes(l.statut)
+  if (periode === 'annuelle') {
+    if (retenueExercice) return { choix: { nature: 'retenue', coche: true, campagne: l.campagneRetenue }, droit: false }
+    const projetee = groupe === 'retenues_ou_projetees'
+    return { choix: { nature: 'case', coche: projetee, campagne: null }, droit: possible && !reliquat && permis(u, projetee ? 'definirStatutBudget' : 'retenirInitiative') }
+  }
+  if (groupe === 'engagees_avant') return { choix: { nature: 'engagee', coche: true, campagne: l.campagneRetenue }, droit: false }
+  const coche = groupe === 'retenues'
+  return { choix: { nature: 'case', coche, campagne: coche ? l.campagneRetenue : null }, droit: coche ? possible && permis(u, 'retirerDeCampagne') : retenable && permis(u, 'retenirDansCampagne') }
+}
+
+/** La grille d'une campagne de l'exercice : `objet_introuvable` si la campagne n'existe pas. Tout rôle reconnu peut lire ; les droits disent ce qu'il pourra écrire. */
+export const lireGrilleCampagne =
+  (deps: DepsCampagne) =>
+  async (entree: EntreeLireGrilleCampagne): Promise<Result<GrilleCampagne, ErreurCommande>> => {
+    const acces = autoriser(deps, 'lireGrilleCampagne', entree.campagne)
+    if (!acces.ok) return acces
+    const active = exigerBudget(deps)
+    if (!active.ok) return active
+    const lu = Entree.safeParse(entree)
+    if (!lu.success) return err(validation(lu.error.issues[0]?.path.join('.') ?? 'campagne', 'valeur_invalide'))
+    const { campagne: id, ...criteres } = lu.data
+    const { exercice: idExercice, periode } = lireCampagneId(id)
+    const charge = await chargerCampagne(deps, idExercice)
+    if (!charge.ok) return charge
+    const c = campagneDe(charge.valeur.exercice, periode)
+    if (c === undefined) return err({ code: 'objet_introuvable', id })
+    const { exercice, initiatives, lignes } = charge.valeur
+    const { cadre, lignes: lignesPeriode } = chargerPeriode(charge.valeur)
+    const parPeriode = new Map(lignesPeriode.map((l) => [l.initiative, l]))
+    const retenues: LigneRetenue[] = lignes.flatMap((l) => {
+      const i = initiatives.get(l.initiative)
+      return i === undefined ? [] : [{ initiative: l.initiative, titre: l.titre, statut: l.statut, portefeuille: l.portefeuille, campagneRetenue: i.campagneRetenue, montants: l.montants }]
+    })
+    const entrees: EntreeGrilleCampagne[] = retenues.flatMap((l) => {
+      const p = parPeriode.get(l.initiative)
+      const i = initiatives.get(l.initiative)
+      const lc = lignes.find((x) => x.initiative === l.initiative)
+      return p === undefined || i === undefined || lc === undefined ? [] : [{ retenue: l, periode: p, priorite: lc.priorite, demarrage: i.demarrage }]
+    })
+    const blocs = grilleCampagne(cadre, lignesPeriode, periode, entrees, criteres) ?? []
+    const u = acces.valeur
+    const ouvert = exercice.statut !== 'clos'
+    const ouverte = ouvert && c.etat === 'en_cours'
+    const ligne = (groupe: GroupeGrilleCampagne, x: LigneGrilleCalculee): LigneGrilleCampagne[] => {
+      const l = x.entree.retenue
+      const i = initiatives.get(l.initiative)
+      const lc = lignes.find((y) => y.initiative === l.initiative)
+      if (i === undefined || lc === undefined) return []
+      const m = lc.montants
+      const nonTenues = dependancesCampagneNonTenues(lc, charge.valeur.cibles)
+      const gestes = gestesDeLigne(m, lc.priorite, lc.rang, i, u, ouvert)
+      const { choix, droit } = choixDe(exercice.id, periode, groupe, l, m.reliquatEngage, u, ouverte, ouvert && controlerRetenue(exercice, periode, i, m).ok)
+      const datee = estDatee(m)
+      return [{
+        initiative: l.initiative, titre: l.titre, portefeuille: l.portefeuille, empreinte: empreinteObjet(i), priorite: lc.priorite, statutBudget: m.statutBudget ?? 'entrant_roadmap',
+        reliquat: m.reliquatEngage, datee, demarrage: i.demarrage, souhaite: datee ? null : m.debutEffectif,
+        buildExercice: r(m.buildExercice), buildNominal: r(m.buildNominalExercice), plafondBuild: r(m.plafondBuildExercice), etalee: m.etalee,
+        partPeriode: arrondi(x.partPeriode), cumul: arrondi(x.cumul), auDela: x.auDela, dedans: COMPTES.includes(groupe), choix,
+        alertes: alertesDeLigne(lc, nonTenues), dependancesNonTenues: nonTenues, annotation: i.annotationArbitrage,
+        modifiable: { choix: droit, priorite: gestes.priorite, planification: gestes.planification, etalement: gestes.etalement },
+      }]
+    }
+    const a = atterrissageExercice(cadre, lignesPeriode)
+    return ok({
+      campagne: id, exercice: exercice.id, periode, nature: naturePeriode(periode), etat: c.etat, trimestres: trimestresPeriode(exercice, periode), criteres,
+      blocs: blocs.map((b) => ({
+        portefeuille: b.portefeuille, base: arrondi(b.base), retenu: r(b.retenu), ecart: arrondi(b.ecart),
+        groupes: b.groupes.map((g) => ({ groupe: g.groupe, lignes: g.lignes.flatMap((x) => ligne(g.groupe, x)) })),
+        ligneBase: b.ligneBase === null ? null : { avant: b.ligneBase.avant, reste: arrondi(b.ligneBase.reste) },
+      })),
+      sansBudget: sansBudget(retenues, periode === 'annuelle' ? null : c.portefeuilles),
+      atterrissage: { disponible: arrondi(a.disponible), total: arrondi(a.total), ecart: arrondi(a.ecart) },
+      options: { demarrages: demarragesProposes(charge.valeur.campagne.trimestres) },
+    })
+  }

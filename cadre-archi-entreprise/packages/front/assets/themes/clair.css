@@ -79,6 +79,23 @@
   --grille-selection: #dfe9ff;
   --bandeau-fond: #f4f7fc;
   --bandeau-alerte: #fdeaea;
+  /* Étape Arbitrer (UX-E04-F17) : ligne de base, lignes au-delà, atterrissage ; bandeau de la campagne (dépassement, dans le disponible). */
+  --grille-base: #2f5bea;
+  --grille-au-dela: #fdf0d8;
+  --grille-au-dela-trait: #8a5600;
+  --grille-atterrissage: #9e2a2a;
+  --grille-dedans: #176f3d;
+  --grille-depasse: #8a5600;
+  --bandeau-depasse-fond: #fdf0d8;
+  --bandeau-dedans-fond: #dcf3e5;
+  --grille-groupe-id: #e4e9f5;
+  --grille-groupe-id-fort: #c9d3ea;
+  --grille-groupe-plan: #e6f1ec;
+  --grille-groupe-plan-fort: #c5e0d2;
+  --grille-groupe-budget: #f6ecdc;
+  --grille-groupe-budget-fort: #ecd3ad;
+  --grille-groupe-texte: #17202f;
+  --grille-groupe-filet: #7f8ba3;
   /* Graphiques de la Roadmap de campagne (UX-E04-F09) : run induit, reliquats, capacité, moyenne, repère budgétaire, dépassement, axes. */
   --graphe-run: #6b4fa3;
   --graphe-reliquat: #c9d1e0;

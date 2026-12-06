@@ -152,10 +152,10 @@ describe('API Budget : extension inactive, aucune trace', () => {
       expect(r.json().erreur.code, usecase).toBe('extension_inactive')
     }
     for (const url of ['/budget/exercices', '/budget/exercices/EXE-2027', '/budget/exercices/EXE-2027/montants', '/budget/initiatives/INI-001/montants?exercice=EXE-2027',
-      '/budget/exercices/EXE-2027/bandeau', '/budget/exercices/EXE-2027/grille', '/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&coutTotal=1',
+      '/budget/exercices/EXE-2027/bandeau', '/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&coutTotal=1',
       '/budget/initiatives/INI-001/fiche-arbitrage?exercice=EXE-2027', '/budget/exercices/EXE-2027/roadmap', '/budget/exercices/EXE-2027/roadmap-budget',
       '/budget/exercices/EXE-2027/roadmap-capacitaire', '/budget/exercices/EXE-2027/passage', '/budget/exercices/EXE-2027/syntheses-campagnes',
-      '/budget/campagnes/EXE-2027-A/synthese', '/budget/initiatives/INI-001/reste-a-faire?exercice=EXE-2027']) {
+      '/budget/campagnes/EXE-2027-A/synthese', '/budget/campagnes/EXE-2027-A/grille', '/budget/initiatives/INI-001/reste-a-faire?exercice=EXE-2027']) {
       const r = await h.get(url)
       expect(r.json().erreur.code, url).toBe('extension_inactive')
     }
@@ -189,27 +189,13 @@ describe('API Budget : cadre commun (F08) et grille d\'arbitrage (F05)', () => {
     expect((await h.get('/budget/exercices/xx/bandeau')).statusCode).toBe(400)
   })
 
-  it('grille : critères de la chaîne de requête, lignes, droits ; 400 sur critère invalide', async () => {
-    const h = await preparer()
-    const r = await h.get('/budget/exercices/EXE-2027/grille?affichage=portefeuille&tri=initiative:desc&priorites=p3,p2&planification=datees', 'arch')
-    expect(r.statusCode).toBe(200)
-    const g = r.json()
-    expect(g.criteres).toEqual({ affichage: 'portefeuille', ordre: 'construction', tri: { colonne: 'initiative', sens: 'desc' }, portefeuille: null, priorites: ['p3', 'p2'], planification: 'datees' })
-    expect(g.droits).toEqual({ arbitrer: true, statuer: true })
-    expect(g.blocs.flatMap((b: { lignes: { initiative: string }[] }) => b.lignes.map((l) => l.initiative))).toEqual(['INI-001'])
-    expect((await h.get('/budget/exercices/EXE-2027/grille', 'lecteur')).json().droits).toEqual({ arbitrer: false, statuer: false })
-    for (const q of ['tri=inconnue:asc', 'tri=initiative', 'priorites=p9', 'ordre=x', 'planification=y']) expect((await h.get(`/budget/exercices/EXE-2027/grille?${q}`)).statusCode, q).toBe(400)
-    expect((await h.get('/budget/exercices/EXE-2027/grille?portefeuille=inconnu')).statusCode).toBe(400)
-    expect((await h.get('/budget/exercices/EXE-2099/grille')).statusCode).toBe(404)
-  })
-
   it('arbitrerInitiatives : applique, refuse par initiative, 403 lecteur, 400 entrée invalide', async () => {
     const h = await preparer()
     const ok = await h.post('arbitrerInitiatives', { exercice: 'EXE-2027', initiatives: ['INI-001', 'INI-099'], priorite: 'p1' })
     expect(ok.statusCode).toBe(200)
     expect(ok.json()).toEqual({ appliquees: ['INI-001'], refusees: [{ initiative: 'INI-099', code: 'objet_introuvable' }] })
-    const g = (await h.get('/budget/exercices/EXE-2027/grille')).json()
-    expect(g.blocs[0].lignes[0]).toMatchObject({ initiative: 'INI-001', priorite: 'p1' })
+    const f = (await h.get('/budget/initiatives/INI-001/fiche-arbitrage?exercice=EXE-2027')).json()
+    expect(f.arbitrage).toMatchObject({ priorite: 'p1' })
     expect((await h.post('arbitrerInitiatives', { exercice: 'EXE-2027', initiatives: ['INI-001'], priorite: 'p2' }, 'lecteur')).statusCode).toBe(403)
     for (const corps of [{ exercice: 'EXE-2027', initiatives: [], priorite: 'p1' }, { exercice: 'EXE-2027', initiatives: ['INI-001'] }, { exercice: 'EXE-2027', initiatives: ['INI-001'], priorite: 'p1', extra: 1 }]) {
       expect((await h.post('arbitrerInitiatives', corps)).statusCode, JSON.stringify(corps)).toBe(400)
@@ -271,11 +257,11 @@ describe('API Budget : étaler, réduire et fiche d\'arbitrage (F06, F07)', () =
     const r = await h.post('acterAjustement', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 400_000, motif: 'Périmètre réduit' }, 'decideur')
     expect(r.statusCode).toBe(200)
     expect(r.json().coutTotalAlloue).toBe(400_000)
-    const g = (await h.get('/budget/exercices/EXE-2027/grille')).json()
-    expect(g.blocs[0].lignes[0]).toMatchObject({ coutTotalAlloue: 400_000, coutTotalDemande: 480_000, ajustement: { montant: -80_000, pct: -17 } })
+    const montants = async () => (await h.get('/budget/initiatives/INI-001/fiche-arbitrage?exercice=EXE-2027')).json().budget.montants
+    expect(await montants()).toMatchObject({ coutTotalAlloue: 400_000, coutTotalDemande: 480_000 })
     const hausse = await h.post('acterAjustement', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 600_000 })
     expect(hausse.statusCode).toBe(200)
-    expect((await h.get('/budget/exercices/EXE-2027/grille')).json().blocs[0].lignes[0]).toMatchObject({ coutTotalAlloue: 600_000, ajustement: { montant: 120_000, pct: 25 } })
+    expect(await montants()).toMatchObject({ coutTotalAlloue: 600_000 })
     expect((await h.post('acterAjustement', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 600_000 })).json().erreur).toMatchObject({ chemin: 'coutTotal', detail: 'aucun_changement' })
     expect((await h.post('acterAjustement', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 300_000, motif: 'Porteur' }, 'porteur')).statusCode).toBe(403)
     expect((await h.post('acterReduction', { id: 'INI-001', exercice: 'EXE-2027', coutTotal: 300_000, motif: 'Ancienne route' })).statusCode).toBe(404)
@@ -411,6 +397,21 @@ describe('API Budget : calculs de période (F13) et reste à faire (F14)', () =>
     expect((await h.get('/budget/campagnes/EXE-2027-T3/synthese')).statusCode).toBe(404)
     expect((await h.get('/budget/campagnes/EXE-2027-X/synthese')).statusCode).toBe(400)
     expect((await h.get('/budget/exercices/x/syntheses-campagnes')).statusCode).toBe(400)
+  })
+
+  it('grille de campagne (F17) : 200 pour tout rôle, schéma validé, tri et affichage en paramètres ; 404, 400', async () => {
+    const h = await preparer()
+    const r = await h.get('/budget/campagnes/EXE-2027-S1/grille', 'lecteur')
+    expect(r.statusCode).toBe(200)
+    expect(r.json().blocs[0]).toMatchObject({ base: 800_000, retenu: 800_000, ecart: 0 })
+    expect(r.json().blocs[0].groupes[1].lignes[0]).toMatchObject({ initiative: 'INI-001', partPeriode: 800_000, choix: { nature: 'case', coche: true }, modifiable: { choix: false } })
+    const t = await h.get('/budget/campagnes/EXE-2027-S1/grille?affichage=portefeuille&tri=build:desc')
+    expect(t.json().criteres).toEqual({ affichage: 'portefeuille', tri: { colonne: 'build', sens: 'desc' } })
+    expect(t.json().blocs[0].groupes[1].lignes[0].modifiable.choix).toBe(true)
+    expect((await h.get('/budget/campagnes/EXE-2027-T3/grille')).statusCode).toBe(404)
+    expect((await h.get('/budget/campagnes/EXE-2027-S1/grille?tri=x')).statusCode).toBe(400)
+    const f = await h.get('/budget/initiatives/INI-001/fiche-arbitrage?exercice=EXE-2027&campagne=EXE-2027-S1')
+    expect(f.json().campagne).toMatchObject({ retenueDans: 'EXE-2027-S1', droits: { retenir: true } })
   })
 
   it('reste à faire : aperçu, commande (porteur sur la sienne), refus 400 ; corps inconnu 400 ; lecteur 403', async () => {

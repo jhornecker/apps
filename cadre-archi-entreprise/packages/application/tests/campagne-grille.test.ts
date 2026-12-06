@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ExerciceId, IniId, ObjetId, Result } from '@cadre/domaine'
 import {
-  arbitrerInitiatives, definirDemarrage, listerVersions, lireBandeauCampagne, lireGrilleArbitrage, ParametragePortefeuillesMemoire, prendreSnapshot,
+  arbitrerInitiatives, definirDemarrage, listerVersions, lireBandeauCampagne, ParametragePortefeuillesMemoire, prendreSnapshot,
 } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
@@ -32,8 +32,6 @@ const initiative = async (m: Monde, id: string) => {
   if (!r.ok || r.valeur.type !== 'initiative') throw new Error(id)
   return r.valeur
 }
-const grille = async (m: Monde, criteres: object = {}, extensions?: readonly ('architecture' | 'budget' | 'capacite')[]) => ok(await lireGrilleArbitrage(deps(m, extensions))({ exercice: EXE, ...criteres }))
-const ligne = (g: Awaited<ReturnType<typeof grille>>, id: string) => g.blocs.flatMap((b) => b.lignes).find((l) => l.initiative === id)
 
 describe('lireBandeauCampagne', () => {
   it('synthèse arrondie : disponible, ferme, avec à placer, réserve, lignes par enveloppe', async () => {
@@ -82,176 +80,6 @@ describe('lireBandeauCampagne', () => {
     expect(await lireBandeauCampagne(deps(m, ['architecture']))({ exercice: EXE })).toEqual({ ok: false, erreur: { code: 'extension_inactive', extension: 'budget' } })
     expect(await lireBandeauCampagne(deps(m))({ exercice: 'EXE-2030' })).toEqual({ ok: false, erreur: { code: 'objet_introuvable', id: 'EXE-2030' } })
     expect(await lireBandeauCampagne(deps(m))({ exercice: 'x' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
-  })
-})
-
-describe('lireGrilleArbitrage', () => {
-  it('lignes, cumul, reliquat hors cumul, non retenue en dernier ; critères par défaut renvoyés', async () => {
-    const m = await jeu()
-    const g = await grille(m)
-    expect(g.criteres).toEqual({ affichage: 'classique', ordre: 'construction', tri: null, portefeuille: null, priorites: [], planification: null })
-    const [bloc] = g.blocs
-    expect(bloc?.lignes.map((l) => l.initiative)).toEqual(['INI-003', 'INI-001', 'INI-002', 'INI-004'])
-    expect(bloc?.lignes.map((l) => l.cumul === null)).toEqual([true, false, false, true])
-    expect(bloc?.reference).toEqual({ nature: 'disponible', montant: 3_000_000 })
-    expect(g.compteurs).toEqual({ affichees: 4, total: 4 })
-    expect(g.options.demarrages).toHaveLength(8)
-    expect(g.options.demarrages[0]).toBe('2027-T1')
-    expect(g.options.portefeuilles).toEqual(expect.arrayContaining(['digital', 'data']))
-  })
-
-  it('flottaison au premier dépassement de la référence ; provisoire si la ligne n\'est pas datée', async () => {
-    const m = await jeu()
-    await m.poser(objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 500_000, tj: null, capaciteEtp: null }] }))
-    const g = await grille(m, { affichage: 'portefeuille' })
-    const digital = g.blocs.find((b) => b.portefeuille === 'digital')
-    expect(digital?.reference).toEqual({ nature: 'enveloppe', montant: 500_000 })
-    expect(digital?.flottaison).toMatchObject({ avant: 'INI-002', provisoire: true })
-    expect(digital?.entete?.total).toBeGreaterThan(0)
-    expect(digital?.entete?.capacite).toBeNull()
-  })
-
-  it('l\'ordre, le tri et les filtres sont des paramètres de la requête', async () => {
-    const m = await jeu()
-    expect((await grille(m, { ordre: 'arbitrage' })).blocs[0]?.lignes.map((l) => l.initiative)).toEqual(['INI-003', 'INI-001', 'INI-002', 'INI-004'])
-    expect((await grille(m, { tri: { colonne: 'initiative', sens: 'desc' } })).blocs[0]?.lignes.map((l) => l.initiative)).toEqual(['INI-003', 'INI-002', 'INI-001', 'INI-004'])
-    const filtree = await grille(m, { planification: 'a_placer' })
-    expect(filtree.blocs[0]?.lignes.map((l) => l.initiative)).toEqual(['INI-002'])
-    expect(filtree.compteurs).toEqual({ affichees: 1, total: 4 })
-    expect((await grille(m, { priorites: ['non_retenue'] })).blocs[0]?.lignes.map((l) => l.initiative)).toEqual(['INI-004'])
-    expect((await grille(m, { portefeuille: 'data' })).blocs[0]?.reference).toEqual({ nature: 'reserve', montant: 2_100_000 })
-  })
-
-  it('alertes sur toutes les lignes, jamais sur le filtre : P1 non qualifiée, à placer priorisées', async () => {
-    const m = await jeu()
-    const a = (await grille(m, { priorites: ['p3'] })).alertes
-    expect(a.p1).toBe(1)
-    expect(a.aPlacerPriorisees).toEqual(['INI-002'])
-    expect(a.lotsSurNonRetenue).toEqual([])
-    await m.poser(ini('INI-005', { priorite: 'p1', statutBudget: 'entrant_roadmap' }))
-    expect((await grille(m)).alertes.p1NonQualifiees).toEqual(['INI-005'])
-    expect(ligne(await grille(m), 'INI-005')?.alertes).toEqual(['p1_non_qualifiee'])
-  })
-
-  it('lots actifs sur une initiative non retenue : alerte', async () => {
-    const m = await jeu()
-    await m.poser(ini('INI-004', { statutBudget: 'non_retenue', demarrage: null, dateSouhaitee: '2027-T3', compteurLots: 1, lots: [{ id: 'INI-004-L1', titre: 'Lot', statut: 'en_cours' }] }))
-    const g = await grille(m)
-    expect(g.alertes.lotsSurNonRetenue).toEqual(['INI-004'])
-    expect(ligne(g, 'INI-004')?.alertes).toEqual(['lots_sur_non_retenue'])
-  })
-
-  it('dépendance non tenue sur les dates de la campagne', async () => {
-    const m = await jeu()
-    await m.poser(ini('INI-001', { priorite: 'p1', liens: [{ type: 'depend_de', cible: 'INI-002' }] }))
-    const g = await grille(m)
-    expect(g.alertes.dependancesNonTenues).toEqual(['INI-001'])
-    expect(ligne(g, 'INI-001')?.dependancesNonTenues).toEqual(['INI-002'])
-  })
-
-  it('droits et modifiable : architecte oui ; reliquat jamais ; lecteur rien ; porteur sur les siennes seulement', async () => {
-    const arch = await grille(await jeu())
-    expect(arch.droits).toEqual({ arbitrer: true, statuer: true })
-    expect(ligne(arch, 'INI-001')?.modifiable).toMatchObject({ priorite: true, prioriteSiRetenue: true, planification: true, statut: true })
-    expect(ligne(arch, 'INI-003')?.modifiable).toMatchObject({ priorite: false, prioriteSiRetenue: false, planification: false, statut: false })
-    expect(ligne(arch, 'INI-003')?.reliquat).toBe(true)
-    // Une non retenue n'est pas arbitrable (`arbitrerInitiatives` la refuse) : seul le statut reste ouvert, pour la remettre en retenue.
-    expect(ligne(arch, 'INI-004')?.modifiable).toMatchObject({ priorite: false, prioriteSiRetenue: true, planification: false, statut: true })
-    const lecteur = await grille(await jeu(['lecteur'], 'l.martin'))
-    expect(lecteur.droits).toEqual({ arbitrer: false, statuer: false })
-    expect(ligne(lecteur, 'INI-001')?.modifiable).toMatchObject({ priorite: false, prioriteSiRetenue: false, planification: false, statut: false })
-    const porteur = await jeu(['porteur'], 'p.dupont')
-    await porteur.poser(ini('INI-001', { priorite: 'p1', porteur: 'p.dupont' }))
-    const p = await grille(porteur)
-    expect(ligne(p, 'INI-001')?.modifiable).toMatchObject({ priorite: true, prioriteSiRetenue: true, planification: true, statut: false })
-    expect(ligne(p, 'INI-002')?.modifiable.planification).toBe(false)
-  })
-
-  it('non retenue : `priorite` reste faux, `prioriteSiRetenue` dit si la priorité serait modifiable une fois retenue (V5-14)', async () => {
-    const porteur = await jeu(['porteur'], 'p.dupont')
-    await porteur.poser(ini('INI-004', { statutBudget: 'non_retenue', demarrage: null, dateSouhaitee: '2027-T3', porteur: 'p.dupont' }))
-    expect(ligne(await grille(porteur), 'INI-004')?.modifiable).toMatchObject({ priorite: false, prioriteSiRetenue: true, planification: false, statut: false })
-    const m = await jeu()
-    await m.poser(ini('INI-004', { statutBudget: 'non_retenue', demarrage: null, dateSouhaitee: '2027-T3', priorite: 'p1', rang: 1 }))
-    expect(ligne(await grille(m), 'INI-004')?.modifiable).toMatchObject({ priorite: false, prioriteSiRetenue: false, planification: false, statut: true })
-  })
-
-  it('une P1 classée ne se déclasse pas par la grille ; exercice clos : rien n\'est modifiable', async () => {
-    const m = await jeu()
-    await m.poser(ini('INI-001', { priorite: 'p1', rang: 1 }))
-    expect(ligne(await grille(m), 'INI-001')?.modifiable).toMatchObject({ priorite: false, prioriteSiRetenue: false, planification: true })
-    await m.poser(objets.exercice({ statut: 'clos' }))
-    expect(ligne(await grille(m), 'INI-001')?.modifiable).toMatchObject({ priorite: false, prioriteSiRetenue: false, planification: false, statut: false })
-  })
-
-  it('exercice clos : aucune ligne n\'est modifiable (ni priorité, ni planification, ni statut), même pour l\'architecte', async () => {
-    const m = await jeu()
-    await m.poser(objets.exercice({ statut: 'clos', portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, tj: null, capaciteEtp: 3 }] }))
-    const g = await grille(m)
-    const toutes = g.blocs.flatMap((b) => b.lignes)
-    expect(toutes.length).toBeGreaterThan(0)
-    for (const l of toutes) expect(l.modifiable).toMatchObject({ priorite: false, prioriteSiRetenue: false, planification: false, statut: false })
-  })
-
-  it('étaler et réduire : architecte et décideur, retenue, exercice ouvert ; porteur et lecteur jamais ; non retenue jamais ; plafond et annotation dans la ligne', async () => {
-    const arch = await grille(await jeu())
-    expect(ligne(arch, 'INI-001')?.modifiable).toMatchObject({ etalement: true, ajustement: true })
-    expect(ligne(arch, 'INI-001')?.plafondBuild).toBeGreaterThan(0)
-    expect(ligne(arch, 'INI-001')?.annotation).toBeNull()
-    // reliquat engagé : étaler et réduire sont permis (A6-7)
-    expect(ligne(arch, 'INI-003')?.modifiable.ajustement).toBe(true)
-    expect(ligne(arch, 'INI-004')?.modifiable).toMatchObject({ etalement: false, ajustement: false })
-    const decideur = await grille(await jeu(['decideur'], 'd.martin'))
-    expect(ligne(decideur, 'INI-001')?.modifiable).toMatchObject({ etalement: true, ajustement: true, priorite: false })
-    const porteur = await jeu(['porteur'], 'p.dupont')
-    await porteur.poser(ini('INI-001', { priorite: 'p1', porteur: 'p.dupont' }))
-    expect(ligne(await grille(porteur), 'INI-001')?.modifiable).toMatchObject({ etalement: false, ajustement: false })
-    const lecteur = await grille(await jeu(['lecteur'], 'l.martin'))
-    expect(ligne(lecteur, 'INI-001')?.modifiable).toMatchObject({ etalement: false, ajustement: false })
-    const note = await jeu()
-    await note.poser(ini('INI-001', { annotationArbitrage: 'À revoir' }))
-    expect(ligne(await grille(note), 'INI-001')?.annotation).toBe('À revoir')
-  })
-
-  it('portefeuille inconnu de l\'exercice : validation `portefeuille_inconnu`, dans les deux affichages', async () => {
-    const m = await jeu()
-    const attendu = { ok: false, erreur: { code: 'validation', chemin: 'portefeuille', detail: 'portefeuille_inconnu' } }
-    expect(await lireGrilleArbitrage(deps(m))({ exercice: EXE, portefeuille: 'sante' })).toEqual(attendu)
-    expect(await lireGrilleArbitrage(deps(m))({ exercice: EXE, portefeuille: 'sante', affichage: 'portefeuille' })).toEqual(attendu)
-  })
-
-  it('portefeuille vide après filtre : un bloc sans ligne, pas de flottaison, aucune ligne affichée', async () => {
-    const m = await jeu()
-    const g = await grille(m, { portefeuille: 'data', priorites: ['p2'] })
-    expect(g.compteurs).toEqual({ affichees: 0, total: 4 })
-    expect(g.blocs).toHaveLength(1)
-    expect(g.blocs[0]?.lignes).toEqual([])
-    expect(g.blocs[0]?.flottaison).toBeNull()
-  })
-
-  it('« modifiée depuis le dernier snapshot » : seules les initiatives écrites depuis', async () => {
-    const m = await jeu()
-    ok(await prendreSnapshot(deps(m))({ exercice: EXE, nom: 'Photo' }))
-    m.horloge.avancer(60)
-    ok(await arbitrerInitiatives(deps(m))({ exercice: EXE, initiatives: ['INI-002' as IniId], priorite: 'p1' }))
-    const g = await grille(m)
-    expect(g.blocs[0]?.lignes.filter((l) => l.modifieeDepuisSnapshot).map((l) => l.initiative)).toEqual(['INI-002'])
-  })
-
-  it('ETP : capacité de l\'en-tête servie seulement avec l\'extension Capacité', async () => {
-    const m = await jeu()
-    const sans = await grille(m, { affichage: 'portefeuille' })
-    expect(sans.blocs.every((b) => b.entete === null || b.entete.capacite === null)).toBe(true)
-    const avec = await grille(m, { affichage: 'portefeuille' }, ['budget', 'capacite'])
-    expect(avec.blocs.find((b) => b.portefeuille === 'digital')?.entete?.capacite).toHaveLength(4)
-  })
-
-  it('refus : portefeuille inconnu, critères invalides, extension inactive, exercice inconnu', async () => {
-    const m = await jeu()
-    expect(await lireGrilleArbitrage(deps(m))({ exercice: EXE, portefeuille: 'inconnu' })).toEqual({ ok: false, erreur: { code: 'validation', chemin: 'portefeuille', detail: 'portefeuille_inconnu' } })
-    expect(await lireGrilleArbitrage(deps(m))({ exercice: EXE, ordre: 'x' as never })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
-    expect(await lireGrilleArbitrage(deps(m, ['architecture']))({ exercice: EXE })).toEqual({ ok: false, erreur: { code: 'extension_inactive', extension: 'budget' } })
-    expect(await lireGrilleArbitrage(deps(m))({ exercice: 'EXE-2030' })).toEqual({ ok: false, erreur: { code: 'objet_introuvable', id: 'EXE-2030' } })
   })
 })
 

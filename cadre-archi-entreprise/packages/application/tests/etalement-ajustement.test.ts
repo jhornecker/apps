@@ -281,7 +281,7 @@ describe('lireFicheArbitrage', () => {
     expect(f.budget.montants.coutTotalAlloue).toBe(730_000)
     expect(f.options.durees).toContain(6)
     expect(f.options.demarrages).toHaveLength(8)
-    expect(f.droits).toEqual({ priorite: true, planification: true, statut: true, etalement: true, ajustement: true, annotation: true, chiffrage: true })
+    expect(f.droits).toEqual({ priorite: true, planification: true, statut: true, etalement: true, ajustement: true, annotation: true, chiffrage: true, resteAFaire: true })
   })
 
   it('lecteur : tous les droits faux ; décideur : étaler et ajuster, pas de priorité ; porteur d’une autre initiative : pas d’annotation', async () => {

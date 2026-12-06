@@ -129,6 +129,13 @@ export const montantsIni012 = (opts: { capacite: boolean; droits?: { chiffrer: b
     },
     chargeExercice: { jh: 360, pic: { jh: 180, ...(opts.capacite ? { etp: 3.6 } : {}) } },
     droits: opts.droits ?? { chiffrer: true, statuer: true },
+    // Tableau des sous-enveloppes (F20) : 664 = 624 + 40 = (480 + 24) + 160, réparti 0 / 332 / 332.
+    tableau: [
+      { ligne: 'capex', total: 624 * K, anterieur: 0, exercice: 312 * K, report: 312 * K }, { ligne: 'opex', total: 40 * K, anterieur: 0, exercice: 20 * K, report: 20 * K },
+      { ligne: 'total_nature', total: 664 * K, anterieur: 0, exercice: 332 * K, report: 332 * K }, { ligne: 'interne', total: 504 * K, anterieur: 0, exercice: 252 * K, report: 252 * K },
+      { ligne: 'externe', total: 160 * K, anterieur: 0, exercice: 80 * K, report: 80 * K }, { ligne: 'total_realisation', total: 664 * K, anterieur: 0, exercice: 332 * K, report: 332 * K },
+      { ligne: 'accompagnement', total: 24 * K, anterieur: 0, exercice: 12 * K, report: 12 * K },
+    ],
   } satisfies ComplementsInitiativeApi,
 })
 

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PastilleValeur from '~/components/budget/PastilleValeur.vue'
+import TableauSousEnveloppes from '~/components/budget/TableauSousEnveloppes.vue'
 import ChampSaisie from '~/components/socle/ChampSaisie.vue'
 import ListeGeree from '~/components/socle/ListeGeree.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
@@ -9,7 +10,7 @@ import { eurosVersK, kVersEuros, NATURES_MONTANT, SOURCES_MONTANT, type Compleme
 
 /**
  * Sous-enveloppes de l'initiative (maquette 31) : libellé, nature, source et montant saisissables, ajout (« + ») et retrait par ligne ;
- * puis la ligne d'accompagnement calculée, le coût total et les ventilations, tous rendus par le serveur. Le composant n'écrit pas :
+ * puis le tableau des deux découpages du coût (UX-E04-F20, RV6 : `TableauSousEnveloppes`), rendu par le serveur. Le composant n'écrit pas :
  * chaque geste annonce la liste complète des sous-enveloppes (`changer`), que l'appelant envoie à la commande.
  */
 const props = defineProps<{
@@ -42,7 +43,6 @@ const ajouter = (): void => emit('changer', [...props.sousEnveloppes, { libelle:
 const retirer = (indice: number): void => emit('changer', props.sousEnveloppes.filter((_, i) => i !== indice))
 const libelleNature = (c: string): string => t(`budget.nature.${c}`)
 const libelleSource = (c: string): string => t(`budget.source.${c}`)
-const comp = (): ComplementsInitiativeApi['composition'] => props.complements.composition
 const k = (v: number): string => formaterK(v)
 </script>
 
@@ -126,45 +126,11 @@ const k = (v: number): string => formaterK(v)
       v-if="sousEnveloppes.length > 0"
       class="calcul"
     >
-      <dl>
-        <dt>
-          <i>{{ t('budget.initiative.accompagnement') }}</i>
-          <span class="aide"> · {{ t('budget.initiative.accompagnement_aide', { pct: complements.accompagnementPct, externe: k(comp().externe) }) }}</span>
-        </dt>
-        <dd data-testid="accompagnement">
-          {{ k(montants.accompagnement.demande) }} <span class="aide">{{ k(complements.partsExercice.accompagnement) }}</span>
-        </dd>
-        <dt class="total">
-          {{ t('budget.initiative.cout_total') }}
-        </dt>
-        <dd
-          class="total"
-          data-testid="cout-total"
-        >
-          {{ k(montants.coutTotalDemande) }} <span class="aide">{{ k(montants.buildExercice) }}</span>
-        </dd>
-        <dt class="aide">
-          {{ t('budget.initiative.dont_capex_opex') }}
-        </dt>
-        <dd class="aide">
-          <span data-testid="capex-opex">{{ k(comp().capex) }} · {{ k(comp().opex) }}</span>{{ ' ' }}<span
-            class="aide"
-            data-testid="capex-opex-exercice"
-          >{{ k(montants.compositionExercice.capex) }} · {{ k(montants.compositionExercice.opex) }}</span>
-        </dd>
-        <dt class="aide">
-          {{ t('budget.initiative.dont_interne_externe') }}
-        </dt>
-        <dd class="aide">
-          <span data-testid="interne-externe">{{ k(complements.chargeInterne.euros) }} · {{ k(comp().externe) }}</span>{{ ' ' }}<span
-            class="aide"
-            data-testid="interne-externe-exercice"
-          >{{ k(montants.compositionExercice.chargeInterneEuros) }} · {{ k(montants.compositionExercice.externe) }}</span>
-        </dd>
-      </dl>
-      <p class="aide note">
-        {{ t('budget.initiative.sous_enveloppes_note', { pct: complements.accompagnementPct }) }}
-      </p>
+      <TableauSousEnveloppes
+        :tableau="complements.tableau"
+        :annee="annee"
+        :accompagnement-pct="complements.accompagnementPct"
+      />
     </div>
   </ListeGeree>
 </template>
@@ -175,10 +141,4 @@ const k = (v: number): string => formaterK(v)
 .retirer { font: inherit; padding: 0.1rem 0.4rem; border: 0; background: none; color: var(--texte-secondaire); cursor: pointer; border-radius: var(--rayon-petit); }
 .retirer:hover, .retirer:focus-visible { background: var(--surface-douce); color: var(--texte); }
 .calcul { margin-top: 0.75rem; }
-dl { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem 1rem; margin: 0; padding: 0.8rem 1rem; background: var(--surface-douce); border-radius: var(--rayon); font-variant-numeric: tabular-nums; }
-dt, dd { margin: 0; }
-dd [data-testid="capex-opex-exercice"], dd [data-testid="interne-externe-exercice"] { margin-left: 0.6rem; opacity: 0.8; }
-dd { text-align: right; }
-.total { font-weight: 700; border-top: 1px solid var(--bordure); padding-top: 0.4rem; }
-.note { margin: 0.75rem 0 0; }
 </style>
