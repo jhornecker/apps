@@ -72,7 +72,7 @@ Grille (F17) et fiche latérale (F20). Aucun écran ici.
 ## Questions ouvertes
 
 1. ~~**Retirer une retenue**~~ **Tranché (porteur, 6 décembre 2026)** : l'initiative retirée reste projetée dans l'annuelle (RG-RET-06) ; la maquette est corrigée.
-2. **Existant** : les initiatives aujourd'hui `engagee` (porte B passée) doivent-elles être considérées comme retenues dans une campagne implicite, ou simplement projetées ? Sans réponse, l'atterrissage d'un référentiel existant ne compte rien de retenu.
+2. ~~**Existant**~~ **Tranché (porteur, 6 décembre 2026)** : « pas de blocage, juste du bon sens ». À la première ouverture de l'annuelle, Cadre **propose** de retenir dans l'annuelle les initiatives au statut budget `engagee` (liste décochable, un geste, tracé) ; rien n'est imposé, on peut refuser et retenir plus tard. (Le statut budget `engagee` n'a pas de lien avec la porte B, Q5.)
 3. **Snapshot et restauration** : `campagneRetenue` est-il figé dans les snapshots de travail (F04) et remis par une restauration, comme le statut budget, ou laissé comme la planification ?
 4. **Sans budget** : quels statuts de cycle de vie exclure (close, abandonnée) ? Une initiative avec sous-enveloppes mais sans statut budget est-elle « sans budget » (proposition : oui, elle est invisible pour la même raison) ?
 5. ~~**Lien entre retenue et `engagee`**~~ **Tranché (porteur, 6 décembre 2026)** : « on est planifié avant la gate B » : la planification et la retenue budgétaire précèdent la porte B ; retenir n'exige ni ne propose la porte B, les deux notions restent indépendantes.
