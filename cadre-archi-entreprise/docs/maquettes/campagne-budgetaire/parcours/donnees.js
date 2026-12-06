@@ -102,8 +102,16 @@ const campagneCourante = () => campagne(etat.campagne) ?? campagne('T1')
 const campagnesOuvertes = () => CAMPAGNES.filter((c) => etatCampagne(c) === 'en_cours')
 
 /* Barre de parcours de la maquette, commune aux pages. */
+/* Étapes d'une campagne (RV25) : Arbitrer → Planifier → Clôturer ; deux fonctions différentes, pas deux affichages.
+   On va et vient librement ; les numéros donnent le sens de lecture. */
+function etapesCampagne(conteneur, actif) {
+  const c = campagneCourante(), ann = c.nature === 'annuelle'
+  const finExercice = ann && CAMPAGNES.some((x) => x.nature === 'periode' && etatCampagne(x) !== 'cloturee')
+  const E = [['grille.html', '1 · Arbitrer', ann ? 'projeter, montants, priorités' : 'retenir, montants, priorités'], ['roadmap.html', '2 · Planifier', 'dates, budget par trimestre, capacité'], ['cloture.html', '3 · Clôturer', finExercice ? 'en fin d\'exercice' : 'bilan, snapshot, décision']]
+  conteneur.innerHTML = `<nav class="etapes" aria-label="Étapes de la campagne">${E.map(([h, l, s]) => `<a href="${h}"${h === actif ? ' aria-current="step"' : ''}${h === 'cloture.html' && finExercice ? ' class="attente"' : ''}><b>${l}</b><span>${s}</span></a>`).join('')}</nav>`
+}
 function barreParcours(actif) {
-  const liens = [['index.html', 'Sommaire'], ['budget.html', '1 · Exercice et campagnes'], ['grille.html', '2 · Arbitrer une campagne'], ['roadmap.html', '3 · Roadmap'], ['cloture.html', '4 · Clôturer et atterrissage'], ['realisation.html', '5 · Réalisation : coût, valeur, TCO']]
+  const liens = [['index.html', 'Sommaire'], ['budget.html', '1 · Exercice et campagnes'], ['grille.html', '2 · Arbitrer'], ['roadmap.html', '3 · Planifier'], ['cloture.html', '4 · Clôturer et atterrissage'], ['realisation.html', '5 · Réalisation : coût, valeur, TCO']]
   const nav = document.createElement('nav')
   nav.className = 'parcours'
   nav.setAttribute('aria-label', 'Parcours de la maquette')

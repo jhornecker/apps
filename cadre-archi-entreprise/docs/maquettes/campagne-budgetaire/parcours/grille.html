@@ -8,11 +8,10 @@
  <div><div class="fil"><a href="budget.html">Budget 2027</a> › <b id="fil-c"></b></div>
  <h1 id="titre"></h1></div>
  <div class="droite">
-  <span class="seg" role="group" aria-label="Vue"><a href="grille.html" aria-current="page">▦ Grille</a><a href="roadmap.html">▬ Roadmap</a></span>
   <span class="seg" role="group" aria-label="Mode"><button id="lecture">Lecture</button><button id="edition">✎ Édition</button></span>
-  <a class="btn" href="cloture.html" id="btn-cloture">Clôturer la campagne</a>
  </div>
 </div>
+<div id="etapes"></div>
 <div class="tete"><span class="m petit">Campagne :</span><span class="seg" role="group" aria-label="Campagne" id="choix-campagne"></span></div>
 
 <section class="carte" id="bandeau"></section>
@@ -61,7 +60,7 @@ function rendre() {
   document.getElementById('edition').setAttribute('aria-pressed', String(etat.edition))
   document.getElementById('fil-c').textContent = `${c.nom} · ${periode(c)}`
   document.getElementById('titre').innerHTML = `${ann ? 'Projection' : 'Arbitrage'} : ${c.nom} <span class="pill bleu">${LIBELLE_ETAT[etatCampagne(c)]}</span>`
-  document.getElementById('btn-cloture').hidden = ann
+  etapesCampagne(document.getElementById('etapes'), 'grille.html')
   document.getElementById('col-choix').textContent = ann ? 'Projetée' : 'Retenue'
   document.getElementById('aide').textContent = ann ? 'projeter une initiative la compte dans la projection de l\'année, sans la retenir · ' + portee(c) : 'retenir une ligne l\'impute à la campagne : son build 2027 consomme la base · ' + portee(c)
   selecteurCampagne(document.getElementById('choix-campagne'), rendre)

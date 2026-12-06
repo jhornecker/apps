@@ -120,3 +120,10 @@ th.triable::after,.th.triable::after{content:'↕';margin-left:.3rem;opacity:.3;
 th.triable[aria-sort=ascending]::after,.th.triable[aria-sort=ascending]::after{content:'▲';opacity:.9}
 th.triable[aria-sort=descending]::after,.th.triable[aria-sort=descending]::after{content:'▼';opacity:.9}
 th.triable:focus-visible,.th.triable:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* RV25 : étapes de la campagne */
+.etapes{display:flex;gap:.3rem;border-bottom:1px solid var(--bordure);margin:.2rem 0 .8rem;overflow-x:auto}
+.etapes a{display:grid;gap:.05rem;padding:.45rem .9rem .5rem;text-decoration:none;color:var(--texte2);border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.etapes a b{font-size:.95rem;color:var(--texte)}.etapes a span{font-size:.72rem}
+.etapes a:hover{background:var(--doux);border-radius:6px 6px 0 0}
+.etapes a[aria-current=step]{border-bottom-color:var(--accent)}.etapes a[aria-current=step] b{color:var(--accent)}
+.etapes a.attente b{color:var(--texte2)}

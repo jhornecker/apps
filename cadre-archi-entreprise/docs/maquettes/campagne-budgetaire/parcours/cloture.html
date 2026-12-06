@@ -9,6 +9,7 @@
  <h1 id="titre"></h1>
  <p class="m petit">La clôture fige ce qui a été retenu, prend un snapshot officiel et l'acte en décision d'arbitrage budgétaire. L'atterrissage de l'exercice en tient compte. La campagne annuelle vit toute l'année et ne se clôture qu'à la fin de l'exercice, une fois toutes les campagnes de période clôturées.</p></div>
 </div>
+<div id="etapes"></div>
 <div class="tete"><span class="m petit">Campagne :</span><span class="seg" role="group" aria-label="Campagne" id="choix-campagne"></span></div>
 
 <section class="carte" id="bandeau"></section>
@@ -31,6 +32,7 @@ function rendre() {
   const c = campagneCourante(), a = atterrissage(), d = disponible(), e = etatCampagne(c)
   document.getElementById('fil-c').textContent = c.nom
   document.getElementById('titre').innerHTML = `Clôturer ${c.nom} <span class="pill ${e === 'cloturee' ? 'ok' : 'bleu'}">${LIBELLE_ETAT[e]}</span>`
+  etapesCampagne(document.getElementById('etapes'), 'cloture.html')
   selecteurCampagne(document.getElementById('choix-campagne'), rendre)
   bandeauCampagne(document.getElementById('bandeau'))
   if (c.nature === 'annuelle') return rendreAnnuelle(c, e)
