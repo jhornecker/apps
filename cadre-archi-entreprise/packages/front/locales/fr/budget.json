@@ -119,7 +119,6 @@
     "portefeuille_sans_parametres": "Le portefeuille « {portefeuille} » n'a pas de ligne dans l'exercice.",
     "sans_trimestre": "Pas de trimestre de démarrage ni souhaité : les montants de l'exercice ne peuvent pas être calculés.",
     "statut_budget_incoherent": "Le statut budget « {statut} » ne correspond pas à l'avancement des portes de l'initiative.",
-    "alloue_superieur_au_demande": "Le coût alloué ({alloue}) dépasse le coût demandé ({demande}).",
     "transverse_inconnue": "La fonction transverse « {fonction} » surchargée n'existe pas dans l'exercice."
   },
   "transverse": {
@@ -269,7 +268,7 @@
     "alerte": "⚠",
     "retirer": "✕",
     "edition": "✎",
-    "reduire": "✎",
+    "ajuster": "✎",
     "annotation": "✎",
     "detail": "🔍"
   },
@@ -611,7 +610,7 @@
     "changer_build": "Build de {id} sur l'exercice, en k€",
     "ouvrir_fiche": "Arbitrer {id}",
     "detail_ouvrir": "Détail de {id}",
-    "reduire_ouvrir": "Réduire le coût total de {id}",
+    "ajuster_ouvrir": "Ajuster le coût total de {id}",
     "annotation": "Annotation d'arbitrage"
   },
   "fiche": {
@@ -626,7 +625,7 @@
     "onglet": {
       "arbitrer": "Arbitrer",
       "detail": "🔍 Détail",
-      "reduire": "✂ Réduire"
+      "ajuster": "✎ Ajuster"
     },
     "lecture": "Lecture seule : passez en mode édition pour arbitrer.",
     "priorite": "Priorité",
@@ -652,8 +651,8 @@
     "nominal": "nominal {montant}",
     "annuler": "Vider la case revient au nominal."
   },
-  "reduire": {
-    "intro": "Réduire le coût total alloué de l'initiative. La coupe est imputée d'abord sur le report, puis sur le build de l'exercice ; le demandé reste inchangé.",
+  "ajuster": {
+    "intro": "Ajuster le coût total alloué, à la hausse ou à la baisse. L'écart se répartit au prorata entre le build de l'exercice et le report ; la part antérieure ne change pas.",
     "situation": "Situation : demandé {demande}, alloué {alloue}, part antérieure à l'exercice {anterieure}.",
     "nouveau": "Nouveau coût total, en k€",
     "colonne": {
@@ -664,16 +663,19 @@
     },
     "ligne": {
       "coutTotal": "Coût total alloué",
-      "report": "Report (imputé en premier)",
-      "build": "Build de l'exercice"
+      "build": "Build de l'exercice",
+      "report": "Report",
+      "duree": "Durée effective"
     },
-    "motif": "Motif de la réduction",
-    "motif_placeholder": "Pourquoi réduire ?",
-    "acter": "Acter la réduction",
-    "aucun_apercu": "Saisissez le nouveau coût total pour voir l'effet de la réduction.",
-    "lecture": "Lecture seule : passez en mode édition pour réduire.",
-    "non_modifiable": "La réduction n'est pas possible pour vous sur cette initiative.",
-    "acte": "Réduction actée."
+    "duree": "{n} T",
+    "ecart_duree": "{n} T",
+    "motif": "Motif (facultatif)",
+    "motif_placeholder": "Pourquoi ajuster ?",
+    "acter": "Acter l'ajustement",
+    "aucun_apercu": "Saisissez le nouveau coût total pour voir l'effet de l'ajustement.",
+    "lecture": "Lecture seule : passez en mode édition pour ajuster.",
+    "non_modifiable": "L'ajustement n'est pas possible pour vous sur cette initiative.",
+    "acte": "Ajustement acté."
   },
   "roadmap": {
     "erreur_lecture": "La Roadmap n'a pas pu être lue.",
@@ -791,6 +793,19 @@
       "ligne_pic": "{nom} : {avant} → {apres} ({capacite})",
       "ligne_restant": "{nom} : {trimestres} · {raison}",
       "ligne_refus": ": {motif}"
+    },
+    "legende_reliquats": "Reliquats (hachuré)",
+    "infobulle": {
+      "repere": "repère {valeur}",
+      "capacite": "capacité {valeur}",
+      "reliquat": "reliquat",
+      "run_induit": "Run induit",
+      "accompagnement": "dont accompagnement de l'externe (inclus)",
+      "pool": "{code}"
+    },
+    "accordeon": {
+      "titre": "⚠ Pas de compensation entre portefeuilles",
+      "compteur": "{n} trimestre | {n} trimestres"
     }
   },
   "passage": {

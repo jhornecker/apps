@@ -6,9 +6,11 @@ import { totalColonne as total, type ColonneBarres } from '~/utils/barres-empile
 /** Tableau équivalent d'un graphique en barres empilées (UX-E04-F09) : lu par les lecteurs d'écran, jamais visible. */
 const props = defineProps<{ colonnes: readonly ColonneBarres[]; titre: string; formater: (valeur: number) => string }>()
 const { t } = useI18n()
-const cles = computed(() => [...new Set(props.colonnes.flatMap((c) => c.segments.map((s) => s.cle)))])
-const libelleDe = (cle: string): string => props.colonnes.flatMap((c) => c.segments).find((s) => s.cle === cle)?.libelle ?? cle
-const valeurDe = (c: ColonneBarres, cle: string): number => c.segments.filter((s) => s.cle === cle).reduce((s, v) => s + v.valeur, 0)
+/** Une colonne du tableau par groupe (un portefeuille = nouvelles + reliquats), à défaut par segment. */
+const cleDe = (s: ColonneBarres['segments'][number]): string => s.groupe ?? s.cle
+const cles = computed(() => [...new Set(props.colonnes.flatMap((c) => c.segments.map(cleDe)))])
+const libelleDe = (cle: string): string => props.colonnes.flatMap((c) => c.segments).find((s) => cleDe(s) === cle)?.libelle ?? cle
+const valeurDe = (c: ColonneBarres, cle: string): number => c.segments.filter((s) => cleDe(s) === cle).reduce((s, v) => s + v.valeur, 0)
 </script>
 
 <template>

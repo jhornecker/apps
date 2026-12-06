@@ -89,7 +89,7 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 
 ## Champs budget de l'initiative (extension Budget)
 
-`champsBudgetInitiative` (`domaine/src/budget.ts`) porte les champs propres à l'extension ; `CLES_BUDGET_INITIATIVE` les liste pour le masquage (`masquerExtensions`) et le test `extensions-aucune-trace`. UX-E04-F07 y ajoute `annotationArbitrage` (`AnnotationArbitrage`, `string` de 1 à 500 caractères après `trim`, nul par défaut) : la liste compte huit clés. Les règles d'étalement et de réduction (RG-ETA, RG-RED) sont des fonctions pures de `budget-arbitrage-gestes.ts` ; l'aperçu et les commandes rejouent les mêmes.
+`champsBudgetInitiative` (`domaine/src/budget.ts`) porte les champs propres à l'extension ; `CLES_BUDGET_INITIATIVE` les liste pour le masquage (`masquerExtensions`) et le test `extensions-aucune-trace`. UX-E04-F07 y ajoute `annotationArbitrage` (`AnnotationArbitrage`, `string` de 1 à 500 caractères après `trim`, nul par défaut) : la liste compte huit clés. Les règles d'étalement et d'ajustement (RG-ETA, RG-AJU ; L6) sont des fonctions pures de `budget-arbitrage-gestes.ts` ; l'aperçu et les commandes rejouent les mêmes.
 
 ## Vocabulaire
 

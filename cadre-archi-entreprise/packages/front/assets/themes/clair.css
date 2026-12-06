@@ -67,6 +67,13 @@
   /* Cadre commun et grille d'arbitrage de la campagne (UX-E04-F05, F08). */
   --grille-flottaison: #b83232;
   --grille-reliquat: #eef1f7;
+  /* Ligne d'en-tête de portefeuille de la grille (UX-E04-L6, R1) : fond soutenu, textes ≥ 4,5:1 dessus. */
+  --grille-entete-fond: #d5ddeb;
+  --grille-entete-texte: #1d2433;
+  --grille-entete-discret: #434c5e;
+  --grille-entete-ko: #a02828;
+  --grille-entete-ok: #156a39;
+  --grille-entete-bordure: #7f8ba3;
   --grille-provisoire: #fff6e0;
   --grille-modifiee: #e9f1ff;
   --grille-selection: #dfe9ff;
@@ -75,10 +82,13 @@
   /* Graphiques de la Roadmap de campagne (UX-E04-F09) : run induit, reliquats, capacité, moyenne, repère budgétaire, dépassement, axes. */
   --graphe-run: #6b4fa3;
   --graphe-reliquat: #c9d1e0;
+  --graphe-hachure: #ffffff8c;
   --graphe-capacite: #b83232;
   --graphe-moyenne: #1f8a63;
   --graphe-repere: #4a5568;
   --graphe-alerte: #b83232;
+  /* Texte « écart » (montants négatifs de l'infobulle) : teinte rouge de `--statut-ecart`, au moins 4,5:1 sur la surface du thème (RG-ACC-02), vérifié par contraste-grille.test.ts. */
+  --texte-ecart: #b02a2a;
   --graphe-axe: #d5dae4;
 }
 /* Boutons, sélecteurs et liens-boutons : une seule définition pour toute l'application (les écrans ne gardent que leurs variantes). */

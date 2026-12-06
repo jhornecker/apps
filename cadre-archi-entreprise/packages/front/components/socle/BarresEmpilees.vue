@@ -2,7 +2,9 @@
 import { computed, onBeforeUnmount, onMounted, ref, useId, watchEffect } from 'vue'
 import MotifHachure from '~/components/socle/MotifHachure.vue'
 import BarresEmpileesTableau from '~/components/socle/BarresEmpileesTableau.vue'
-import { negatifs, positifs, rectsColonne, totalColonne, type ColonneBarres, type RepereBarres } from '~/utils/barres-empilees'
+import BarresEmpileesSeparateurs from '~/components/socle/BarresEmpileesSeparateurs.vue'
+import BarresEmpileesLegende from '~/components/socle/BarresEmpileesLegende.vue'
+import { negatifs, positifs, rectsColonne, totalColonne, type ColonneBarres, type EntreeLegendeBarres, type RepereBarres } from '~/utils/barres-empilees'
 
 /**
  * Barres empilées (UX-E04-F09) : un graphique en SVG pour la Roadmap de campagne (budget par trimestre, besoin en ETP). Il ne calcule rien : les colonnes, leurs
@@ -10,15 +12,17 @@ import { negatifs, positifs, rectsColonne, totalColonne, type ColonneBarres, typ
  * Segments : `teinte` 0 à 6 (variables `--portefeuille-N`), `run` (`--graphe-run`), `reliquat` (hachuré). Valeurs négatives : sous la ligne zéro.
  * Chaque colonne se focalise ; au survol et au focus, le slot `infobulle` s'affiche sous le graphique (jamais de HTML injecté). Un tableau équivalent est lu par les lecteurs d'écran.
  */
-export type { ColonneBarres, RepereBarres, SegmentBarre } from '~/utils/barres-empilees'
+export type { ColonneBarres, EntreeLegendeBarres, RepereBarres, SegmentBarre } from '~/utils/barres-empilees'
 const props = withDefaults(defineProps<{
   colonnes: readonly ColonneBarres[]
   reperes?: readonly RepereBarres[]
+  /** Légende des segments (pastilles des portefeuilles, hachuré, run), avant les repères. */
+  legende?: readonly EntreeLegendeBarres[]
   titre: string
   formater: (valeur: number) => string
   /** Libellé du séparateur (« exercice suivant »). */
   libelleSeparateur?: string
-}>(), { reperes: () => [], libelleSeparateur: undefined })
+}>(), { reperes: () => [], legende: () => [], libelleSeparateur: undefined })
 
 const LARGEUR = 640
 const HAUTEUR = 260
@@ -71,6 +75,10 @@ const etiquette = (c: ColonneBarres): string => `${c.libelle} : ${props.formater
       preserveAspectRatio="xMidYMid meet"
     >
       <MotifHachure :id="idMotif" />
+      <MotifHachure
+        :id="`${idMotif}-voile`"
+        variante="voile"
+      />
       <g
         v-for="g in graduations"
         :key="g"
@@ -112,16 +120,29 @@ const etiquette = (c: ColonneBarres): string => `${c.libelle} : ${props.formater
           :width="pas"
           :height="zone"
         />
-        <rect
+        <template
           v-for="r in rects(c, i)"
           :key="r.cle"
-          :class="['segment', r.classe]"
-          :x="r.x"
-          :y="r.y"
-          :width="largeurBarre"
-          :height="r.hauteur"
-          :fill="r.reliquat ? `url(#${idMotif})` : undefined"
-        />
+        >
+          <rect
+            :class="['segment', r.classe]"
+            :x="r.x"
+            :y="r.y"
+            :width="largeurBarre"
+            :height="r.hauteur"
+            :fill="r.reliquat ? `url(#${idMotif})` : undefined"
+          />
+          <rect
+            v-if="r.hachure"
+            class="voile"
+            :x="r.x"
+            :y="r.y"
+            :width="largeurBarre"
+            :height="r.hauteur"
+            :fill="`url(#${idMotif}-voile)`"
+            aria-hidden="true"
+          />
+        </template>
         <text
           class="axe"
           :x="x(i) + largeurBarre / 2"
@@ -155,37 +176,21 @@ const etiquette = (c: ColonneBarres): string => `${c.libelle} : ${props.formater
         :y2="yZero"
         aria-hidden="true"
       />
-      <g
-        v-for="(c, i) in colonnes.filter((k) => k.separateurApres)"
-        :key="`sep-${c.cle}`"
-        aria-hidden="true"
-      >
-        <line
-          class="separateur"
-          :x1="GAUCHE + (colonnes.indexOf(c) + 1) * pas"
-          :x2="GAUCHE + (colonnes.indexOf(c) + 1) * pas"
-          :y1="HAUT"
-          :y2="HAUTEUR - BAS"
-        />
-        <text
-          v-if="i === 0 && libelleSeparateur"
-          class="axe"
-          :x="GAUCHE + (colonnes.indexOf(c) + 1) * pas + 4"
-          :y="HAUT + 10"
-        >{{ libelleSeparateur }}</text>
-      </g>
+      <BarresEmpileesSeparateurs
+        :colonnes="colonnes"
+        :gauche="GAUCHE"
+        :pas="pas"
+        :largeur="LARGEUR"
+        :haut="HAUT"
+        :bas="HAUTEUR - BAS"
+        :libelle="libelleSeparateur"
+      />
     </svg>
-    <ul
-      class="legende"
-      aria-hidden="true"
-    >
-      <li
-        v-for="r in reperes"
-        :key="r.cle"
-      >
-        <span :class="['trait', r.genre]" />{{ r.libelle }} : {{ formater(r.valeur) }}
-      </li>
-    </ul>
+    <BarresEmpileesLegende
+      :legende="legende"
+      :reperes="reperes"
+      :formater="formater"
+    />
     <div
       v-if="actif !== null && $slots['infobulle'] && colonnes[actif]"
       ref="bulle"
@@ -227,21 +232,16 @@ const etiquette = (c: ColonneBarres): string => `${c.libelle} : ${props.formater
 .segment.teinte-5 { fill: var(--portefeuille-5); }
 .segment.teinte-6 { fill: var(--portefeuille-6); }
 .segment.run { fill: var(--graphe-run); }
+.voile { pointer-events: none; }
 .segment.reliquat { stroke: var(--graphe-reliquat); stroke-width: 1; }
 .repere { stroke-width: 1.75; stroke-dasharray: 6 4; pointer-events: none; }
 .repere.repere { stroke: var(--graphe-repere); }
 .repere.capacite { stroke: var(--graphe-capacite); stroke-dasharray: none; }
 .repere.moyenne { stroke: var(--graphe-moyenne); }
-.separateur { stroke: var(--bordure-forte); stroke-width: 1.5; stroke-dasharray: 4 3; }
-.legende { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; list-style: none; font-size: 0.8125rem; color: var(--texte-secondaire); }
-.legende li { display: inline-flex; align-items: center; gap: 0.35rem; }
-.trait { display: inline-block; width: 1.25rem; border-top: 2px dashed var(--graphe-repere); }
-.trait.capacite { border-top: 2px solid var(--graphe-capacite); }
-.trait.moyenne { border-top: 2px dashed var(--graphe-moyenne); }
 .bulle {
   left: var(--gauche, 50%); position: absolute; bottom: 2.2rem; z-index: 5; transform: translateX(-50%); min-width: 12rem; max-width: min(22rem, 90%); padding: 0.55rem 0.75rem; font-size: 0.8125rem;
   background: var(--surface); color: var(--texte); border: 1px solid var(--bordure-forte); border-radius: var(--rayon); box-shadow: var(--ombre); pointer-events: none;
 }
-.barres.etroit .axe { font-size: 20px; }
+.barres.etroit :deep(.axe) { font-size: 20px; }
 .barres.etroit .signe-alerte { font-size: 22px; }
 </style>

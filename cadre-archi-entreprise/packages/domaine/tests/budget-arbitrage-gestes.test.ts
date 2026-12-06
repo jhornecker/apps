@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  PortesInitiative, apercuArbitrage, apresChangementDeDemarrage, apresChangementDeDuree, controlerEtalement, controlerReduction, etalementAEcrire, imputerReduction,
-  montantsInitiative, phasage, plafondBuildExercice, reductionAEcrire, sousEnveloppesAllouees, trimestresDeExercice, trimestresNominauxDansExercice,
+  PortesInitiative, apercuArbitrage, apresChangementDeDemarrage, apresChangementDeDuree, controlerAjustement, controlerEtalement, etalementAEcrire, imputerAjustement,
+  montantsInitiative, phasage, plafondBuildExercice, ajustementAEcrire, ajustementAffiche, sousEnveloppesAllouees, trimestresDeExercice, trimestresNominauxDansExercice,
   type ContexteMontants, type InitiativeMontants, type SousEnveloppe,
 } from '../src/index.ts'
 
@@ -112,7 +112,7 @@ describe('étaler (RG-ETA-01 à 06), cas INI-009', () => {
   })
 })
 
-describe('réduire (RG-RED-01 à 07), cas INI-021', () => {
+describe('ajuster (RG-AJU-01 à 03), cas INI-021', () => {
   it('situation : build 750, report 250, plafond 750', () => {
     const r = m(ini021())
     expect(r).toMatchObject({ coutTotalAlloue: 1_000_000, partAnterieure: 0 })
@@ -121,60 +121,133 @@ describe('réduire (RG-RED-01 à 07), cas INI-021', () => {
     expect(r.plafondBuildExercice).toBeCloseTo(750_000, 6)
   })
 
-  it('à 800 : report 250 → 50, build 750 conservé (étalement écrit), pastille −200 K€', () => {
-    expect(imputerReduction(ini021(), CTX, 800_000)).toEqual({ build: 750_000, report: 50_000 })
-    const w = reductionAEcrire(ini021(), CTX, 800_000)
-    expect(w).toEqual({ coutTotalAlloue: 800_000, etalement: { exercice: 'EXE-2027', build: 750_000 } })
+  it.each([
+    [800_000, 600_000, 200_000, -200_000],
+    [700_000, 525_000, 175_000, -300_000],
+    [1_200_000, 900_000, 300_000, 200_000],
+    [2_000_000, 1_500_000, 500_000, 1_000_000],
+  ])('à %i : build %i, report %i, au nominal (aucun étalement), durée 4 T, écart %i', (nouveau, build, report, ecart) => {
+    expect(imputerAjustement(ini021(), CTX, nouveau)).toEqual({ build, report })
+    const w = ajustementAEcrire(ini021(), CTX, nouveau)
+    expect(w).toEqual({ coutTotalAlloue: nouveau, etalement: null })
     const r = m(ini021(w))
-    expect(r.report).toBeCloseTo(50_000, 6)
-    expect(r.buildExercice).toBeCloseTo(750_000, 6)
+    expect(r.buildExercice).toBeCloseTo(build, 6)
+    expect(r.report).toBeCloseTo(report, 6)
+    expect(r.dureeEffective).toBe(4)
     expect(r.coutTotalDemande).toBe(1_000_000)
-    expect(r.reduction).toBe(200_000)
-    expect(r.plafondBuildExercice).toBeCloseTo(750_000, 6)
-    expect(r.partAnterieure + r.buildExercice + r.report).toBeCloseTo(800_000, 6)
+    expect(r.reduction).toBe(-ecart)
+    expect(r.etalee).toBe(false)
+    expect(ajustementAffiche(r)).toEqual({ montant: ecart, pct: Math.round(ecart / 10_000) })
   })
 
-  it('à 700 : report 0, build 750 → 700, durée effective 3 T', () => {
-    const w = reductionAEcrire(ini021(), CTX, 700_000)
-    expect(w).toEqual({ coutTotalAlloue: 700_000, etalement: { exercice: 'EXE-2027', build: 700_000 } })
-    const r = m(ini021(w))
-    expect(r.report).toBeCloseTo(0, 6)
-    expect(r.buildExercice).toBeCloseTo(700_000, 6)
-    expect(r.dureeEffective).toBe(3)
+  it('un ancien « report d’abord » (800 → build 750) n’existe plus : le build suit le prorata', () => {
+    expect(imputerAjustement(ini021(), CTX, 800_000).build).toBe(600_000)
+  })
+
+  it('INI-009 étalée (build 584, report 146) : à 876 → build 700,8 ; à 365 → build 292, report 73, 5 T', () => {
+    const i = ini009({ etalement: { exercice: 'EXE-2027' as never, build: 584_000 } })
+    expect(imputerAjustement(i, CTX, 876_000)).toEqual({ build: expect.closeTo(700_800, 6), report: expect.closeTo(175_200, 6) })
+    const haut = ajustementAEcrire(i, CTX, 876_000)
+    expect(haut).toEqual({ coutTotalAlloue: 876_000, etalement: { exercice: 'EXE-2027', build: 700_800 } })
+    expect(m(ini009({ ...haut })).dureeEffective).toBe(5)
+    const bas = ajustementAEcrire(i, CTX, 365_000)
+    expect(bas.etalement).toEqual({ exercice: 'EXE-2027', build: 292_000 })
+    const r = m(ini009({ ...bas }))
+    expect(r.report).toBeCloseTo(73_000, 6)
+    expect(r.dureeEffective).toBe(5)
+  })
+
+  it('arrondi (RG-AJU-07) : à 730 003 €, 5 T et non 6 ; le reste de 0,5 € est absorbé', () => {
+    const i = ini009({ etalement: { exercice: 'EXE-2027' as never, build: 584_000 } })
+    const w = ajustementAEcrire(i, CTX, 730_003)
+    expect(w).toEqual({ coutTotalAlloue: 730_003, etalement: { exercice: 'EXE-2027', build: 584_002 } })
+    const r = m(ini009({ ...w }))
+    expect(r.dureeEffective).toBe(5)
+    expect(r.report).toBeCloseTo(146_001, 6)
+    expect(r.phasage.reduce((a, l) => a + l.build, 0)).toBeCloseTo(730_003, 6)
+  })
+
+  it('RG-AJU-07 : le premier trimestre de report est toujours posé, même minuscule (V6-15)', () => {
+    const l = phasage(730_000, '2027-T1', 4, 729_800, CTX.trimestres)
+    expect(l.map((q) => Math.round(q.build * 10) / 10)).toEqual([182_450, 182_450, 182_450, 182_450, 200])
+  })
+
+  it('RG-AJU-07 : après un trimestre de report, un reste inférieur à 1 € est absorbé', () => {
+    const l = phasage(1_000_000, '2027-T1', 4, 799_999.6, CTX.trimestres)
+    expect(l).toHaveLength(5)
+    expect(l.reduce((a, q) => a + q.build, 0)).toBeCloseTo(1_000_000, 6)
+  })
+
+  it('motif absent accepté : le contrôle ne lit plus le motif ; 1 000 → aucun_changement, 0 → cout_nul', () => {
+    expect(controlerAjustement(ini021(), CTX, 800_000)).toBeNull()
+    expect(controlerAjustement(ini021(), CTX, 1_100_000)).toBeNull()
+    expect(controlerAjustement(ini021(), CTX, 5_000_000)).toBeNull()
+    expect(controlerAjustement(ini021(), CTX, 1_000_000)).toBe('aucun_changement')
+    expect(controlerAjustement(ini021(), CTX, 999_999.6)).toBe('aucun_changement')
+    expect(controlerAjustement(ini021(), CTX, 0)).toBe('cout_nul')
+    expect(controlerAjustement(ini021(), CTX, -3)).toBe('cout_nul')
+  })
+
+  it('termine_avant_l_exercice : hausse d’une initiative entièrement antérieure à l’exercice', () => {
+    const i = ini({ sousEnveloppes: [se(400_000)], demarrage: '2026-T1', dureeTrimestres: 4 })
+    expect(m(i)).toMatchObject({ buildExercice: 0, report: 0 })
+    expect(controlerAjustement(i, CTX, 500_000)).toBe('termine_avant_l_exercice')
+    expect(controlerAjustement(i, CTX, 300_000)).toBe('inferieur_a_la_part_anterieure')
+    // une initiative qui court encore dans l'exercice, même sans build à ce stade, n'est pas refusée
+    expect(controlerAjustement(ini({ sousEnveloppes: [se(400_000)], demarrage: '2026-T2', dureeTrimestres: 4 }), CTX, 500_000)).toBeNull()
+  })
+
+  it('RG-AJU-02 : base nulle mais initiative en cours : le build suit le nominal du nouveau coût', () => {
+    const i = ini({ sousEnveloppes: [se(400_000)], demarrage: '2026-T2', dureeTrimestres: 4, coutTotalAlloue: 300_000 })
+    // 300 sur 4 T depuis 2026-T2 (rythme de la demande : 100) : antérieur 300, build 0
+    expect(m(i)).toMatchObject({ partAnterieure: 300_000 })
+    expect(m(i).buildExercice).toBeCloseTo(0, 6)
+    const { build, report } = imputerAjustement(i, CTX, 500_000)
+    expect(build + report + 300_000).toBeCloseTo(500_000, 6)
+    expect(build).toBeCloseTo(m({ ...i, coutTotalAlloue: 500_000 }).buildNominalExercice, 6)
+  })
+
+  it('étalement d’un exercice antérieur (figé, RG-AJU-05) : seul le coût est écrit, l’étalement est conservé', () => {
+    const fige = { exercice: 'EXE-2026' as never, build: 100_000 }
+    const i = ini021({ etalement: fige })
+    expect(ajustementAEcrire(i, CTX, 800_000)).toEqual({ coutTotalAlloue: 800_000, etalement: fige })
   })
 
   it('une réduction qui laisse le build au nominal n’écrit aucun étalement', () => {
-    // 1000 → 400 : R'=0, B' = min(750, 400) = 400 ; nominal de 400 = 300 → étalement 400
-    expect(reductionAEcrire(ini021(), CTX, 400_000).etalement).toEqual({ exercice: 'EXE-2027', build: 400_000 })
-    // initiative démarrée avant : sans report, la coupe tombe sur le build nominal
     const i = ini({ sousEnveloppes: [se(400_000)], demarrage: '2027-T1', dureeTrimestres: 4 })
-    expect(reductionAEcrire(i, CTX, 200_000)).toEqual({ coutTotalAlloue: 200_000, etalement: null })
+    expect(ajustementAEcrire(i, CTX, 200_000)).toEqual({ coutTotalAlloue: 200_000, etalement: null })
   })
 
-  it('refus : hausse, aucun changement, coût nul, inférieur à la part antérieure, motif', () => {
-    expect(controlerReduction(ini021(), CTX, 1_100_000)).toBe('hausse_interdite')
-    expect(controlerReduction(ini021(), CTX, 1_000_000)).toBe('aucun_changement')
-    expect(controlerReduction(ini021(), CTX, 0)).toBe('cout_nul')
-    expect(controlerReduction(ini021(), CTX, 800_000, '')).toBe('motif_requis')
-    expect(controlerReduction(ini021(), CTX, 800_000, '  ab ')).toBe('motif_requis')
-    expect(controlerReduction(ini021(), CTX, 800_000, 'abc')).toBeNull()
-    expect(controlerReduction(ini021(), CTX, 800_000)).toBeNull()
-    expect(controlerReduction(ini021(), CTX, 999_999.6)).toBe('aucun_changement')
-  })
-
-  it('part antérieure figée (RG-RED-06) : 800 sur 4 T depuis 2026-T3, antérieur 400', () => {
+  it('part antérieure figée (RG-RED-06) : 800 sur 4 T depuis 2026-T3, antérieur 400 ; à 1 000 build 600 ; à 600 build 200 ; à 400 build 0', () => {
     const i = ini({ sousEnveloppes: [se(800_000)], demarrage: '2026-T3', dureeTrimestres: 4 })
     const avant = m(i)
     expect(avant.partAnterieure).toBeCloseTo(400_000, 6)
     expect(avant.buildExercice).toBeCloseTo(400_000, 6)
-    const w = reductionAEcrire(i, CTX, 600_000)
-    expect(w.etalement).toBeNull()
-    const apres = m({ ...i, ...w })
-    expect(apres.partAnterieure).toBeCloseTo(400_000, 6)
-    expect(apres.buildExercice).toBeCloseTo(200_000, 6)
-    expect(apres.report).toBeCloseTo(0, 6)
-    expect(controlerReduction(i, CTX, 300_000)).toBe('inferieur_a_la_part_anterieure')
-    expect(controlerReduction(i, CTX, 400_000)).toBeNull()
+    for (const [nouveau, build] of [[1_000_000, 600_000], [600_000, 200_000], [400_000, 0]] as const) {
+      const w = ajustementAEcrire(i, CTX, nouveau)
+      const apres = m({ ...i, ...w })
+      expect(apres.partAnterieure).toBeCloseTo(400_000, 6)
+      expect(apres.buildExercice).toBeCloseTo(build, 6)
+      expect(apres.report).toBeCloseTo(0, 6)
+    }
+    expect(controlerAjustement(i, CTX, 300_000)).toBe('inferieur_a_la_part_anterieure')
+    expect(controlerAjustement(i, CTX, 400_000)).toBeNull()
+  })
+
+  it('RG-AJU-10 : sous-enveloppes au prorata après une hausse (k = 1,2) : 720 / 480, accompagnement 72', () => {
+    const b = ini021({ sousEnveloppes: [se(600_000), se(400_000, 'externe')], coutTotalAlloue: 1_272_000 })
+    expect(m(b).coutTotalDemande).toBe(1_060_000)
+    expect(m(b).coutTotalAlloue).toBe(1_272_000)
+    expect(m(b).sousEnveloppesAllouees.map((s) => s.montant)).toEqual([720_000, 480_000])
+    expect(m(b).accompagnement.alloue).toBe(72_000)
+    expect(m(b).reduction).toBe(-212_000)
+  })
+
+  it('RG-AJU-10 : plafond du build après une hausse, le build courant reste saisissable', () => {
+    const r = m(ini021({ coutTotalAlloue: 1_200_000 }))
+    expect(r.buildExercice).toBeCloseTo(900_000, 6)
+    expect(r.plafondBuildExercice).toBeCloseTo(900_000, 6)
+    expect(r.alertes.map((a) => a.code)).not.toContain('alloue_superieur_au_demande')
   })
 
   it('sous-enveloppes au prorata (RG-RED-04) : 600/400 → 480/320, accompagnement 48 pour 600 + 400 externe réduit à 848', () => {
@@ -187,8 +260,8 @@ describe('réduire (RG-RED-01 à 07), cas INI-021', () => {
   })
 
   it('invariant : antérieur + build + report = coût alloué, pour plusieurs coupes', () => {
-    for (const nouveau of [950_000, 800_000, 750_000, 700_000, 300_000, 1]) {
-      const r = m(ini021({ ...reductionAEcrire(ini021(), CTX, nouveau) }))
+    for (const nouveau of [1_500_000, 950_000, 800_000, 750_000, 700_000, 300_000, 1]) {
+      const r = m(ini021({ ...ajustementAEcrire(ini021(), CTX, nouveau) }))
       expect(r.partAnterieure + r.buildExercice + r.report).toBeCloseTo(nouveau, 4)
     }
   })
@@ -199,9 +272,10 @@ describe('réduire (RG-RED-01 à 07), cas INI-021', () => {
   })
 
   it('plafond après réduction : le build conservé reste saisissable', () => {
-    expect(plafondBuildExercice(750_000, 800_000, 0)).toBe(750_000)
-    expect(plafondBuildExercice(750_000, 700_000, 0)).toBe(700_000)
-    expect(plafondBuildExercice(750_000, 40_000, 100_000)).toBe(0)
+    expect(plafondBuildExercice(750_000, 750_000, 800_000, 0)).toBe(750_000)
+    expect(plafondBuildExercice(750_000, 525_000, 700_000, 0)).toBe(700_000)
+    expect(plafondBuildExercice(750_000, 0, 40_000, 100_000)).toBe(0)
+    expect(plafondBuildExercice(750_000, 900_000, 1_200_000, 0)).toBe(900_000)
   })
 
   it('montants à zéro : initiative non chiffrée, plafond nul', () => {
@@ -211,7 +285,7 @@ describe('réduire (RG-RED-01 à 07), cas INI-021', () => {
   })
 })
 
-describe('aperçu (RG-RED-07)', () => {
+describe('aperçu (RG-AJU-06)', () => {
   it('étaler : avant / après, report et durée', () => {
     const a = apercuArbitrage(ini009(), CTX, { build: 584_000 })
     expect(a.refus).toBeNull()
@@ -225,16 +299,19 @@ describe('aperçu (RG-RED-07)', () => {
     const a = apercuArbitrage(ini009(), CTX, { build: 800_000 })
     expect(a.refus).toBe('build_superieur_au_plafond')
     expect(a.apres).toEqual(a.avant)
-    expect(apercuArbitrage(ini021(), CTX, { coutTotal: 1_100_000 }).refus).toBe('hausse_interdite')
+    expect(apercuArbitrage(ini021(), CTX, { coutTotal: 1_000_000 }).refus).toBe('aucun_changement')
   })
 
   it('réduire, puis étaler dans le même aperçu (ordre coût puis build)', () => {
     const a = apercuArbitrage(ini021(), CTX, { coutTotal: 800_000 })
-    expect(a.apres.report).toBe(50_000)
-    expect(a.apres.buildExercice).toBe(750_000)
-    const b = apercuArbitrage(ini021(), CTX, { coutTotal: 800_000, build: 600_000 })
-    expect(b.apres.buildExercice).toBe(600_000)
-    expect(b.apres.etalee).toBe(false)
+    expect(a.apres.report).toBe(200_000)
+    expect(a.apres.buildExercice).toBe(600_000)
+    const b = apercuArbitrage(ini021(), CTX, { coutTotal: 800_000, build: 500_000 })
+    expect(b.apres.buildExercice).toBe(500_000)
+    expect(b.apres.etalee).toBe(true)
+    const h = apercuArbitrage(ini021(), CTX, { coutTotal: 1_200_000 })
+    expect(h.refus).toBeNull()
+    expect(h.apres.buildExercice).toBe(900_000)
     expect(apercuArbitrage(ini021(), CTX, { coutTotal: 700_000, build: 720_000 }).refus).toBe('build_superieur_au_plafond')
   })
 

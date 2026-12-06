@@ -24,8 +24,8 @@ const lignes = computed(() => {
     { libelle: t('budget.roadmap.bloc.periode'), valeur: b.datee ? `${lib(b.debut)} → ${lib(b.fin)}${b.etalee ? ` (${t('budget.roadmap.bloc.etale')})` : ''}` : `${t('budget.roadmap.bloc.souhaite')} ${lib(b.debut)}` },
     { libelle: t('budget.roadmap.bloc.build'), valeur: f.formaterMontantK(b.buildExercice) },
     { libelle: t('budget.roadmap.bloc.total'), valeur: f.formaterMontantK(b.totalExercice) },
-    { libelle: b.reduite ? t('budget.roadmap.bloc.cout_alloue') : t('budget.roadmap.bloc.cout'), valeur: f.formaterMontantK(b.coutTotalAlloue) },
-    ...(b.reduite ? [{ libelle: t('budget.roadmap.bloc.cout_demande'), valeur: f.formaterMontantK(b.coutTotalDemande) }] : []),
+    { libelle: b.ajustee ? t('budget.roadmap.bloc.cout_alloue') : t('budget.roadmap.bloc.cout'), valeur: f.formaterMontantK(b.coutTotalAlloue) },
+    ...(b.ajustee ? [{ libelle: t('budget.roadmap.bloc.cout_demande'), valeur: f.formaterMontantK(b.coutTotalDemande) }] : []),
     ...(b.report > 0 ? [{ libelle: t('budget.roadmap.bloc.report'), valeur: f.formaterMontantK(b.report) }] : []),
     { libelle: t('budget.roadmap.bloc.charge'), valeur: t('budget.roadmap.bloc.jh', { n: f.formaterNombre(b.chargeInterneJhExercice, 0) }) },
   ]

@@ -10,6 +10,7 @@ import { indexDe, Trimestre, trimestreDe } from './consolidation.ts'
 import { comparerIds } from './ordre-ids.ts'
 import type { Exercice } from './objets/exercice.ts'
 import { Priorite } from './priorisation.ts'
+import { BarreTrimestre, EntreeLegende, InfobulleTrimestre, SegmentTrimestre, infobulleBudget, legendeCampagne, segmentsBudget } from './budget-roadmap-infobulle.ts'
 
 // Roadmap pendant la campagne (UX-E04-F09) : frise, budget par trimestre, charge en ETP face à la capacité. RG-ROA-01 à 15.
 // Un seul modèle de charge : les ETP viennent du budget (F02, RG-BUD-13 et 14), étendus aux huit trimestres de l'horizon (V9-1).
@@ -22,9 +23,6 @@ const SEUIL_TRIMESTRE_VIDE = 0.05
 
 // --- Schémas ---
 
-export const Contributeur = z.strictObject({ initiative: IniId, titre: z.string(), valeur: z.number(), nature: z.string().nullable() })
-export type Contributeur = z.infer<typeof Contributeur>
-
 export const BlocRoadmap = z.strictObject({
   initiative: IniId,
   titre: z.string(),
@@ -33,7 +31,8 @@ export const BlocRoadmap = z.strictObject({
   reliquat: z.boolean(),
   datee: z.boolean(),
   etalee: z.boolean(),
-  reduite: z.boolean(),
+  /** `|alloué − demandé| > 0,5` : à la hausse comme à la baisse (L6). */
+  ajustee: z.boolean(),
   debut: Trimestre,
   fin: Trimestre,
   colonne: z.number().int().min(0).max(TRIMESTRES_HORIZON - 1),
@@ -66,10 +65,12 @@ export type RoadmapCampagne = z.infer<typeof RoadmapCampagne>
 export const TrimestreBudget = z.strictObject({
   trimestre: Trimestre,
   dansExercice: z.boolean(),
-  portefeuilles: z.array(z.strictObject({ portefeuille: CodeParametre.nullable(), reliquats: MontantEuros, nouvelles: MontantEuros, contributeurs: z.array(Contributeur) })),
   runInduit: MontantSigne,
-  contributeursRun: z.array(Contributeur),
   total: MontantSigne,
+  /** RG-PAR-02 : segments de la barre, dans l'ordre d'empilement. */
+  segments: z.array(SegmentTrimestre),
+  /** RG-PAR-04 : infobulle structurée (groupes par portefeuille, run au global), arrondie au millier. */
+  infobulle: InfobulleTrimestre,
 })
 export type TrimestreBudget = z.infer<typeof TrimestreBudget>
 
@@ -101,6 +102,7 @@ export type LigneTableauBudget = z.infer<typeof LigneTableauBudget>
 export const RoadmapBudget = z.strictObject({
   exercice: ExerciceId,
   trimestres: z.array(TrimestreBudget).length(TRIMESTRES_HORIZON),
+  legende: z.array(EntreeLegende),
   repere: MontantSigne.nullable(),
   indicateurs: IndicateursBudget,
   tableau: z.array(LigneTableauBudget),
@@ -134,7 +136,7 @@ export const SerieCharge = z.strictObject({
   portefeuille: CodeParametre.nullable(),
   capaciteEtp: Etp.nullable(),
   trimestres: z
-    .array(z.strictObject({ trimestre: Trimestre, besoin: Etp, depasse: z.boolean(), variation: z.enum(['montee', 'descente']).nullable(), contributeurs: z.array(Contributeur) }))
+    .array(z.strictObject({ trimestre: Trimestre, besoin: Etp, depasse: z.boolean(), variation: z.enum(['montee', 'descente']).nullable() }))
     .length(TRIMESTRES_HORIZON),
   stats: StatsCharge,
 })
@@ -155,6 +157,9 @@ export const RoadmapCapacitaire = z.strictObject({
   selection: CodeParametre.nullable(),
   series: z.array(SerieCharge),
   total: SerieCharge,
+  /** RG-PAR-03 et 05 : huit barres, segments par portefeuille et infobulle. */
+  barres: z.array(BarreTrimestre).length(TRIMESTRES_HORIZON),
+  legende: z.array(EntreeLegende),
   sansCompensation: z.array(SansCompensation),
   transverses: z.array(PoolTransverse),
   plafondMonteePct: Pourcentage,
@@ -184,7 +189,7 @@ export const datees = (lignes: readonly LigneHorizon[]): LigneHorizon[] => {
   return p.retenues.filter((l) => l.montants.reliquatEngage || estDatee(l.montants)).flatMap((l) => lignes.filter((x) => x.initiative === l.initiative))
 }
 
-const retenues = (lignes: readonly LigneHorizon[]): LigneHorizon[] => {
+export const retenues = (lignes: readonly LigneHorizon[]): LigneHorizon[] => {
   const ids = new Set(perimetre(lignes).retenues.map((l) => l.initiative))
   return lignes.filter((l) => ids.has(l.initiative))
 }
@@ -209,7 +214,7 @@ export const blocRoadmap = (l: LigneHorizon, horizon: readonly Trimestre[], extr
   if (f < h0 || d > h1) return null
   return {
     initiative: l.initiative, titre: l.titre, portefeuille: l.portefeuille, priorite: l.priorite, reliquat: m.reliquatEngage, datee: estDatee(m) || m.reliquatEngage,
-    etalee: m.etalee, reduite: m.reduction > 0.5, debut: m.debutEffectif, fin: m.finEffective, colonne: Math.max(0, d - h0), etendue: Math.min(f, h1) - Math.max(d, h0) + 1,
+    etalee: m.etalee, ajustee: Math.abs(m.reduction) > 0.5, debut: m.debutEffectif, fin: m.finEffective, colonne: Math.max(0, d - h0), etendue: Math.min(f, h1) - Math.max(d, h0) + 1,
     coupeAvant: d < h0, coupeApres: f > h1, buildExercice: r(m.buildExercice), totalExercice: r(m.totalExercice), coutTotalAlloue: r(m.coutTotalAlloue), coutTotalDemande: r(m.coutTotalDemande),
     report: r(m.report), chargeInterneJhExercice: r2(somme(l.horizon.slice(0, 4).map((q) => q.chargeInterneJh))), dependancesNonTenues: [...extras.dependancesNonTenues],
     annotation: extras.annotation, empreinte: extras.empreinte, deplacable: extras.deplacable,
@@ -243,37 +248,27 @@ export const bandesRoadmap = (
 
 // --- Budget ---
 
-/** Contributeurs d'une valeur : initiatives de valeur non nulle (après arrondi), par valeur décroissante puis ID. `etp` : deux décimales, sinon l'euro. */
-const contributeurs = (lignes: readonly LigneHorizon[], valeur: (l: LigneHorizon) => number, etp = false, nature: (l: LigneHorizon) => string | null = () => null): Contributeur[] =>
-  lignes
-    .map((l) => ({ initiative: l.initiative, titre: l.titre, valeur: etp ? r2(valeur(l)) : r(valeur(l)), nature: nature(l) }))
-    .filter((c) => c.valeur !== 0)
-    .sort((a, b) => Math.abs(b.valeur) - Math.abs(a.valeur) || comparerIds(a.initiative, b.initiative))
-
 /**
- * RG-ROA-05 : par trimestre et portefeuille, `reliquats` = Σ build des reliquats, `nouvelles` = Σ build des autres retenues (les « à placer » à leur date souhaitée) ;
- * `runInduit` = Σ run de toutes les retenues ; `total` = reliquats + nouvelles + run. Contributeurs : valeur non nulle, par valeur décroissante.
+ * RG-ROA-05 (modifiée par L6) : par trimestre, `runInduit` = Σ run de toutes les retenues, `total` = Σ build + run (à l'euro, pour les indicateurs) ; `segments` et `infobulle`
+ * viennent de `budget-roadmap-infobulle.ts` (groupes par portefeuille, run au global, arrondis au millier au plus fort reste). `repere` : budget des projets ÷ 4.
  */
-export const budgetParTrimestre = (lignes: readonly LigneHorizon[], codes: readonly string[], trimestres: readonly Trimestre[]): TrimestreBudget[] => {
+export const budgetParTrimestre = (lignes: readonly LigneHorizon[], codes: readonly string[], trimestres: readonly Trimestre[], repere: number | null = null): TrimestreBudget[] => {
   const toutes = retenues(lignes)
-  const bandes: (string | null)[] = [...codes]
-  if (toutes.some((l) => l.portefeuille === null)) bandes.push(null)
   return Array.from({ length: TRIMESTRES_HORIZON }, (_, k): TrimestreBudget => {
     const buildDe = (l: LigneHorizon): number => l.horizon[k]?.build ?? 0
     const runDe = (l: LigneHorizon): number => l.horizon[k]?.run ?? 0
-    const portefeuilles = bandes.map((code) => {
-      const ici = toutes.filter((l) => l.portefeuille === code)
-      const rel = ici.filter((l) => l.montants.reliquatEngage)
-      const nouv = ici.filter((l) => !l.montants.reliquatEngage)
-      return { portefeuille: code, reliquats: r(somme(rel.map(buildDe))), nouvelles: r(somme(nouv.map(buildDe))), contributeurs: contributeurs(ici, buildDe) }
-    })
     return {
-      trimestre: trimestres[k] ?? '0000-T1', dansExercice: k < 4, portefeuilles, runInduit: r(somme(toutes.map(runDe))),
-      contributeursRun: contributeurs(toutes, runDe, false, (l) => l.source.run?.nature ?? null),
-      total: r(somme(toutes.map((l) => buildDe(l) + runDe(l)))),
+      trimestre: trimestres[k] ?? '0000-T1', dansExercice: k < 4, runInduit: r(somme(toutes.map(runDe))), total: r(somme(toutes.map((l) => buildDe(l) + runDe(l)))),
+      segments: segmentsBudget(toutes, codes, k), infobulle: infobulleBudget(toutes, codes, k, repere),
     }
   })
 }
+
+/** Légende des portefeuilles de la vue Budget (retenues). */
+export const legendeBudget = (lignes: readonly LigneHorizon[], codes: readonly string[]) => legendeCampagne(retenues(lignes), codes)
+
+/** Budget des projets : disponible + reliquats ; nul tant que le disponible l'est (RG-ROA-06). */
+export const budgetProjets = (synthese: { readonly disponible: number | null; readonly reliquats: number }): number | null => (synthese.disponible === null ? null : r(synthese.disponible + synthese.reliquats))
 
 /**
  * RG-ROA-06 : `budgetProjets = disponible + reliquats` ; `projete` = Σ total des quatre trimestres de l'exercice ; `ecart = budgetProjets − projete` ;
@@ -281,9 +276,9 @@ export const budgetParTrimestre = (lignes: readonly LigneHorizon[], codes: reado
  */
 export const indicateursBudget = (serie: readonly TrimestreBudget[], synthese: { readonly disponible: number | null; readonly reliquats: number }): IndicateursBudget => {
   const projete = somme(serie.slice(0, 4).map((t) => t.total))
-  const budgetProjets = synthese.disponible === null ? null : r(synthese.disponible + synthese.reliquats)
+  const budget = budgetProjets(synthese)
   return {
-    budgetProjets, projete: r(projete), ecart: budgetProjets === null ? null : r(budgetProjets - projete), runInduit: r(somme(serie.slice(0, 4).map((t) => t.runInduit))),
+    budgetProjets: budget, projete: r(projete), ecart: budget === null ? null : r(budget - projete), runInduit: r(somme(serie.slice(0, 4).map((t) => t.runInduit))),
     engageSuivant: r(somme(serie.slice(4).map((t) => t.total))),
   }
 }
@@ -332,19 +327,18 @@ export const runBasculant = (lignes: readonly LigneHorizon[]): RunBasculant[] =>
 
 // --- Capacitaire ---
 
-type SerieBrute = { readonly portefeuille: string | null; readonly capaciteEtp: number | null; readonly besoin: readonly number[]; readonly contributeurs: readonly (readonly Contributeur[])[] }
+type SerieBrute = { readonly portefeuille: string | null; readonly capaciteEtp: number | null; readonly besoin: readonly number[] }
 
 /**
  * RG-ROA-11 : besoin en ETP par trimestre de l'horizon = Σ ETP (RG-ROA-01) des retenues datées et des reliquats ; `depasse` quand la capacité est renseignée et dépassée.
  * `code` nul : le total du périmètre.
  */
-const serieBrute = (lignes: readonly LigneHorizon[], code: string | null, capaciteEtp: number | null): SerieBrute => {
-  const ici = datees(lignes).filter((l) => code === null || l.portefeuille === code)
+const serieBrute = (lignes: readonly LigneHorizon[], code: string | null, capaciteEtp: number | null, filtre: (l: LigneHorizon) => boolean = (l) => code === null || l.portefeuille === code): SerieBrute => {
+  const ici = datees(lignes).filter(filtre)
   const etp = (l: LigneHorizon, k: number): number => l.horizon[k]?.chargeInterneEtp ?? 0
   return {
     portefeuille: code, capaciteEtp,
     besoin: Array.from({ length: TRIMESTRES_HORIZON }, (_, k) => somme(ici.map((l) => etp(l, k)))),
-    contributeurs: Array.from({ length: TRIMESTRES_HORIZON }, (_, k) => contributeurs(ici, (l) => etp(l, k), true)),
   }
 }
 
@@ -394,7 +388,7 @@ const habiller = (b: SerieBrute, trimestres: readonly Trimestre[], plafondPct: n
   return {
     portefeuille: b.portefeuille, capaciteEtp: b.capaciteEtp === null ? null : r2(b.capaciteEtp),
     trimestres: trimestres.map((trimestre, k) => ({
-      trimestre, besoin: r2(b.besoin[k] ?? 0), depasse: b.capaciteEtp !== null && (b.besoin[k] ?? 0) > b.capaciteEtp, variation: vars[k] ?? null, contributeurs: [...(b.contributeurs[k] ?? [])],
+      trimestre, besoin: r2(b.besoin[k] ?? 0), depasse: b.capaciteEtp !== null && (b.besoin[k] ?? 0) > b.capaciteEtp, variation: vars[k] ?? null,
     })),
     stats: statsCharge(b.besoin, b.capaciteEtp, cout, tj),
   }
@@ -405,6 +399,9 @@ export const seriesCharge = (
   lignes: readonly LigneHorizon[], exercice: Pick<Exercice, 'portefeuilles' | 'tjInterne' | 'plafondMonteeChargePct' | 'coutIntegrationEtpJours'>, codes: readonly string[], trimestres: readonly Trimestre[],
 ): { readonly series: SerieCharge[]; readonly total: SerieCharge } => {
   const series = codes.map((c) => habiller(serieBrute(lignes, c, capacitePortefeuille(exercice, c)), trimestres, exercice.plafondMonteeChargePct, exercice.coutIntegrationEtpJours, tjDuPortefeuille(exercice, c)))
+  // RG-PAR-03 : une série « sans portefeuille » (capacité nulle) quand une retenue datée n'a pas de portefeuille de l'exercice : Σ séries = total.
+  const sans = (l: LigneHorizon): boolean => l.portefeuille === null || !codes.includes(l.portefeuille)
+  if (datees(lignes).some(sans)) series.push(habiller(serieBrute(lignes, null, null, sans), trimestres, exercice.plafondMonteeChargePct, exercice.coutIntegrationEtpJours, exercice.tjInterne))
   const total = habiller(serieBrute(lignes, null, capaciteTotale(exercice)), trimestres, exercice.plafondMonteeChargePct, exercice.coutIntegrationEtpJours, exercice.tjInterne)
   return { series, total }
 }

@@ -1,3 +1,4 @@
+import { teintePortefeuille } from '~/utils/roadmap'
 import type { Ligne } from '~/utils/tableau'
 
 /**
@@ -36,7 +37,8 @@ export type LigneGrilleApi = {
   cumul: number | null
   coutTotalDemande: number
   coutTotalAlloue: number
-  reduction: { montant: number; pct: number } | null
+  /** Écart `alloué − demandé`, signé par le serveur (RG-AJU-08) ; nul sans écart. */
+  ajustement: { montant: number; pct: number } | null
   partAnterieure: number
   report: number
   dependancesNonTenues: readonly string[]
@@ -44,7 +46,7 @@ export type LigneGrilleApi = {
   modifieeDepuisSnapshot: boolean
   /** Annotation d'arbitrage (UX-E04-F07), texte brut ; nulle sans note. */
   annotation: string | null
-  modifiable: { priorite: boolean; prioriteSiRetenue: boolean; planification: boolean; statut: boolean; etalement: boolean; reduction: boolean }
+  modifiable: { priorite: boolean; prioriteSiRetenue: boolean; planification: boolean; statut: boolean; etalement: boolean; ajustement: boolean }
 }
 
 export type CapaciteGrilleApi = { trimestre: string; etpDatees: number; etpTous: number; capaciteEtp: number | null; depasse: boolean; portefeuillesEnDepassement: readonly string[] }
@@ -209,9 +211,10 @@ export const selectionConservee = (selection: ReadonlySet<string>, blocs: readon
 }
 
 /** Classes d'une ligne (variables `--grille-*` dans le style de la grille). */
-export const classesLigne = (l: LigneTableau, selection: ReadonlySet<string>): string | undefined => {
+export const classesLigne = (l: LigneTableau, selection: ReadonlySet<string>, portefeuilles: readonly string[] = []): string | undefined => {
   if (l._type === 'flottaison') return 'flottaison'
-  if (l._type === 'entete') return 'entete-portefeuille'
+  // R1 : l'en-tête d'un bloc porte la teinte de son portefeuille (même règle que la Roadmap : rang parmi ceux de l'exercice).
+  if (l._type === 'entete') return `entete-portefeuille teinte-${String(teintePortefeuille(portefeuilles, (l['bloc'] as BlocGrilleApi).portefeuille ?? ''))}`
   const classes = [
     l['reliquat'] === true ? 'reliquat' : '',
     l['retenue'] === false ? 'non-retenue' : '',

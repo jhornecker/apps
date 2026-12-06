@@ -9,7 +9,7 @@ import { lectureMontants, type LectureMontantsInitiative } from './budget-initia
 import { chargerCampagne, type DepsCampagne } from './campagne.ts'
 import { gestesDeLigne } from './grille-arbitrage.ts'
 
-// Fiche d'arbitrage d'une initiative (UX-E04-F07) : une seule lecture pour le panneau commun (Arbitrer, Détail, Réduire). Elle embarque la lecture des montants
+// Fiche d'arbitrage d'une initiative (UX-E04-F07) : une seule lecture pour le panneau commun (Arbitrer, Détail, Ajuster). Elle embarque la lecture des montants
 // de F02 telle quelle (V7-2) et ajoute ce qui est propre à l'arbitrage. Aucun second calcul : les alertes et les droits sont ceux de la grille.
 
 const Entree = z.strictObject({ id: IniId, exercice: ExerciceId })
@@ -47,7 +47,7 @@ export type FicheArbitrage = {
     readonly planification: boolean
     readonly statut: boolean
     readonly etalement: boolean
-    readonly reduction: boolean
+    readonly ajustement: boolean
     readonly annotation: boolean
     readonly chiffrage: boolean
   }
@@ -95,7 +95,7 @@ export const lireFicheArbitrage =
       lots: i.lots.map((l) => ({ id: l.id, titre: l.titre, statut: l.statut, dureeTrimestres: l.dureeTrimestres })),
       options: { demarrages: demarragesProposes(campagne.trimestres), durees: [...DUREES_PROPOSEES] },
       droits: {
-        priorite: gestes.priorite, planification: gestes.planification, statut: gestes.statut, etalement: gestes.etalement, reduction: gestes.reduction,
+        priorite: gestes.priorite, planification: gestes.planification, statut: gestes.statut, etalement: gestes.etalement, ajustement: gestes.ajustement,
         annotation: ouvert && !final && permis('definirAnnotationArbitrage') && (roleSurObjet(i, utilisateur) || utilisateur.roles.some((r) => r === 'decideur')),
         chiffrage: ouvert && budget.complements.droits.chiffrer,
       },

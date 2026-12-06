@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>L6 · Vue Budget (R4)</title>
+<link rel="stylesheet" href="commun.css"><link rel="stylesheet" href="barres.css"></head>
+<body><main class="theme-clair">
+<h1>R4 · Roadmap de campagne, vue Budget : barres par portefeuille</h1>
+<p class="note">Chaque barre est découpée par portefeuille, à sa couleur (rang dans l'exercice) ; les reliquats engagés sont dans la couleur de leur portefeuille, hachurés ; le run induit reste au global. Infobulle de T4 2027 ouverte (survol). Montants servis par le serveur, arrondis au k€ au plus fort reste : le détail tombe juste sur les totaux.</p>
+<div class="panneau theme-clair">
+<div class="zone">
+<div>
+<svg class="graphe" id="g" role="img" aria-label="Budget par trimestre"></svg>
+<ul class="legende">
+<li><span class="carre t-1"></span>Digital</li><li><span class="carre t-2"></span>Finance</li><li><span class="carre t-3"></span>Data</li><li><span class="carre t-4"></span>Socle technique</li>
+<li><span class="carre hachure"></span>reliquats engagés (hachuré, couleur du portefeuille)</li><li><span class="carre run"></span>Run induit</li><li><span class="trait"></span>Repère budget ÷ 4 : 1 050 k€</li>
+</ul>
+</div>
+<div class="bulle" role="tooltip">
+<div class="tete"><strong>T4 2027 · 1 133 k€</strong><span class="droite">repère 1 050 k€ · écart <span class="neg">−83 k€</span></span></div>
+<dl>
+<dt class="g"><span class="pastille t-4"></span>Socle technique</dt><dd class="g">845 k€</dd>
+<dt class="l"><span class="id">INI-002</span> Remplacement de l'ERP commercial</dt><dd>845 k€</dd>
+<dt class="g"><span class="pastille t-1"></span>Digital</dt><dd class="g">258 k€</dd>
+<dt class="l"><span class="id">INI-001</span> Portail self-service distributeurs</dt><dd>258 k€</dd>
+<dt class="g"><span class="pastille t-2"></span>Finance</dt><dd class="g">0 k€</dd>
+<dt class="g"><span class="pastille t-3"></span>Data</dt><dd class="g">0 k€</dd>
+<div class="filet"></div>
+<dt class="g">Run induit</dt><dd class="g">30 k€</dd>
+<dt class="l"><span class="id">INI-003</span> Bus d'événements d'entreprise <span class="mention">· hébergement</span></dt><dd>23 k€</dd>
+<dt class="l"><span class="id">INI-004</span> Facturation électronique <span class="mention">· licences</span></dt><dd>7 k€</dd>
+<dt class="info">dont accompagnement de l'externe (inclus ci-dessus)</dt><dd class="info">84 k€</dd>
+</dl>
+</div>
+</div>
+</div>
+<p class="note">Point à valider (A-L6-1) : dans le croquis du 6 décembre, INI-004 (licences) figurait sous Finance <em>et</em> dans le run induit (compté deux fois : 1 141 ≠ 1 133). Proposition : le run reste au global, détaillé par initiative avec sa nature ; Finance est à 0 k€ en T4 2027.</p>
+<script src="barres.js"></script>
+<script>
+const k = v => Math.round(v) + ' k€'
+// [classe, valeur, hachuré] dans l'ordre de l'exercice : Digital, Finance, Data, Socle, puis run.
+dessiner(document.getElementById('g'), [
+  { l: 'T1 27', s: [['t-2', 208, true], ['t-4', 120, true], ['run', 30]] },
+  { l: 'T2 27', s: [['t-1', 258], ['t-2', 208, true], ['t-4', 120, true], ['run', 30]] },
+  { l: 'T3 27', s: [['t-1', 258], ['t-3', 160], ['t-4', 400], ['t-4', 120, true], ['run', 30]] },
+  { l: 'T4 27', actif: true, s: [['t-1', 258], ['t-4', 845], ['run', 30]] },
+  { l: 'T1 28', estompee: true, s: [['t-1', 120], ['t-3', 160], ['t-4', 845], ['run', 45]] },
+  { l: 'T2 28', estompee: true, s: [['t-3', 160], ['t-4', 600], ['run', 140]] },
+  { l: 'T3 28', estompee: true, s: [['t-4', 300], ['run', 140]] },
+  { l: 'T4 28', estompee: true, s: [['run', 140]] },
+], { max: 1200, fmt: k, repere: 1050 })
+</script>
+</main></body></html>

@@ -57,9 +57,10 @@ const APPROX = '≈'
 <style scoped>
 .entete { display: grid; gap: 0.3rem; padding: 0.3rem 0; font-weight: 400; }
 .ligne1, .ligne2 { display: flex; flex-wrap: wrap; gap: 0.2rem 1.25rem; align-items: baseline; }
-.nom { font-size: 1rem; }
-.discret { color: var(--texte-secondaire); font-size: 0.85rem; }
+.nom { font-size: 1.05rem; font-weight: 700; color: var(--grille-entete-texte); }
+.entete { color: var(--grille-entete-texte); }
+.discret { color: var(--grille-entete-discret); font-size: 0.85rem; }
 .capacite { display: inline-flex; gap: 0.75rem; flex-wrap: wrap; }
-.ko { color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); }
-.ok { color: color-mix(in srgb, var(--statut-conforme) 75%, var(--texte)); }
+.ko { color: var(--grille-entete-ko); }
+.ok { color: var(--grille-entete-ok); }
 </style>

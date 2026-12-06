@@ -91,7 +91,7 @@ export type AnnotationArbitrage = z.infer<typeof AnnotationArbitrage>
 export const champsBudgetInitiative = {
   /** Vide : non chiffrée. Sans découpage, une seule sous-enveloppe capex interne, libellé nul. */
   sousEnveloppes: z.array(SousEnveloppe).max(20).default([]),
-  /** Nul : alloué = demandé. Posé seulement par une réduction (F06, motif dans l'historique). */
+  /** Nul : alloué = demandé. Posé par un ajustement (F06, L6), à la baisse comme à la hausse ; motif facultatif dans l'historique. */
   coutTotalAlloue: MontantEuros.nullable().default(null),
   run: RunInitiative.nullable().default(null),
   /** Trimestre de démarrage arbitré (`2027-T2`) ; nul : « à placer », le calcul prend `dateSouhaitee` et marque provisoire. */

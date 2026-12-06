@@ -125,7 +125,7 @@ export const SortieArbitrage = z.strictObject({
   refusees: z.array(z.strictObject({ initiative: IniId, code: z.string(), champ: z.string().exactOptional() })),
 }) satisfies z.ZodType<ResultatArbitrage>
 
-// Étaler, réduire (UX-E04-F06) et fiche d'arbitrage (F07) : l'aperçu est le schéma du domaine ; la fiche compose la lecture des montants de F02.
+// Étaler, ajuster (UX-E04-F06, L6) et fiche d'arbitrage (F07) : l'aperçu est le schéma du domaine ; la fiche compose la lecture des montants de F02.
 export const SortieApercuArbitrage = ApercuArbitrage satisfies z.ZodType<ApercuApplication>
 export const SortieFicheArbitrage = z.strictObject({
   initiative: IniId,
@@ -142,7 +142,7 @@ export const SortieFicheArbitrage = z.strictObject({
   lots: z.array(z.strictObject({ id: z.string(), titre: z.string(), statut: StatutLot, dureeTrimestres: z.number().int().nullable() })),
   options: z.strictObject({ demarrages: z.array(Trimestre), durees: z.array(z.number().int()) }),
   droits: z.strictObject({
-    priorite: z.boolean(), planification: z.boolean(), statut: z.boolean(), etalement: z.boolean(), reduction: z.boolean(), annotation: z.boolean(), chiffrage: z.boolean(),
+    priorite: z.boolean(), planification: z.boolean(), statut: z.boolean(), etalement: z.boolean(), ajustement: z.boolean(), annotation: z.boolean(), chiffrage: z.boolean(),
   }),
 }) satisfies z.ZodType<FicheArbitrage>
 

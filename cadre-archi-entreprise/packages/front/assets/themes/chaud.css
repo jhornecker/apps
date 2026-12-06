@@ -41,6 +41,13 @@
   /* Cadre commun et grille d'arbitrage de la campagne (UX-E04-F05, F08). */
   --grille-flottaison: #a8312b;
   --grille-reliquat: #f3ebdc;
+  /* Ligne d'en-tête de portefeuille de la grille (UX-E04-L6, R1) : fond soutenu, textes ≥ 4,5:1 dessus. */
+  --grille-entete-fond: #e6d3b6;
+  --grille-entete-texte: #2b2118;
+  --grille-entete-discret: #4e3f31;
+  --grille-entete-ko: #962a1f;
+  --grille-entete-ok: #2f5f2c;
+  --grille-entete-bordure: #a48c6a;
   --grille-provisoire: #fbecc9;
   --grille-modifiee: #ecefe0;
   --grille-selection: #f1e3c4;
@@ -49,9 +56,12 @@
   /* Graphiques de la Roadmap de campagne (UX-E04-F09) : run induit, reliquats, capacité, moyenne, repère budgétaire, dépassement, axes. */
   --graphe-run: #8a5a2b;
   --graphe-reliquat: #d9cdb8;
+  --graphe-hachure: #ffffff8c;
   --graphe-capacite: #b83232;
   --graphe-moyenne: #1f8a63;
   --graphe-repere: #5a4a3a;
   --graphe-alerte: #b83232;
+  /* Texte « écart » (montants négatifs de l'infobulle) : teinte rouge de `--statut-ecart`, au moins 4,5:1 sur la surface du thème (RG-ACC-02), vérifié par contraste-grille.test.ts. */
+  --texte-ecart: #b02a2a;
   --graphe-axe: #dccfb8;
 }

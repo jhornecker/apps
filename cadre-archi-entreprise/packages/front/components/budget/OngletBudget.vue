@@ -10,7 +10,6 @@ import BasculeEdition from '~/components/socle/BasculeEdition.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
-import { useFormatBudget } from '~/composables/useFormatBudget'
 import { useModeEdition } from '~/composables/useModeEdition'
 import { corpsSaisie, lireBudgetInitiative, type LectureMontantsInitiativeApi, type ResumeExerciceApi, type RunApi, type SousEnveloppeApi, type StatutBudget } from '~/utils/budget'
 import type { FicheApi } from '~/utils/fiches/types'
@@ -39,7 +38,6 @@ const props = withDefaults(defineProps<{
 }>(), { exerciceId: undefined, sansBascule: false, modifiable: true, tiroir: false })
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
-const { formaterMontant } = useFormatBudget()
 const api = useApi()
 const { libelle, charger: chargerParametrage } = useParametrage()
 const { edition } = useModeEdition()
@@ -62,7 +60,6 @@ const duree = computed<number | null>(() => (typeof objet.value['dureeTrimestres
 const souhaite = computed<string | null>(() => (typeof objet.value['dateSouhaitee'] === 'string' ? objet.value['dateSouhaitee'] : null))
 const surcharges = computed<Record<string, number>>(() => (objet.value['transversesPct'] ?? {}) as Record<string, number>)
 const portefeuille = computed(() => (typeof objet.value['portefeuille'] === 'string' ? libelle(objet.value['portefeuille']) : ''))
-const k = (euros: number): string => formaterMontant(euros)
 
 const lire = async (): Promise<void> => {
   const lu = await lireBudgetInitiative(api, props.id, props.exerciceId)
@@ -156,7 +153,7 @@ const demarrer = (d: string | null, dureeTrimestres: number | null): Promise<voi
           class="alerte"
         >
           <span aria-hidden="true">{{ t('budget.symbole.alerte') }}</span>
-          {{ t(`budget.alerte.${a.code}`, a.code === 'statut_budget_incoherent' ? { statut: t(`budget.statut.${a.statut}`) } : a.code === 'alloue_superieur_au_demande' ? { alloue: k(a.alloue), demande: k(a.demande) } : a.code === 'transverse_inconnue' ? { fonction: a.fonction } : {}) }}
+          {{ t(`budget.alerte.${a.code}`, a.code === 'statut_budget_incoherent' ? { statut: t(`budget.statut.${a.statut}`) } : a.code === 'transverse_inconnue' ? { fonction: a.fonction } : {}) }}
         </li>
       </ul>
       <div class="bloc">
