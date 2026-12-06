@@ -1,0 +1,87 @@
+import {
+  atterrissageExercice, CampagneId, err, ExerciceId, lignePeriode, lireCampagneId, ok, syntheseDeCampagne, synthesesDeCampagnes,
+  type AtterrissageExercice, type CadrePeriode, type LignePeriode, type Result, type SyntheseDeCampagne,
+} from '@cadre/domaine'
+import { z } from 'zod'
+import { validation, type ErreurCommande } from '../commandes/commun.ts'
+import { exigerBudget } from '../extensions.ts'
+import { autoriser } from '../securite/autoriser.ts'
+import { arrondi, chargerCampagne, r, type CampagneChargee, type DepsCampagne } from './campagne.ts'
+
+// Synthèses de campagne et atterrissage de l'exercice (UX-E04-F13, RG-PER-01 à 13 ; LLD `docs/lld/UX-E04-F13.md` §5). Deux lectures : toutes les campagnes de
+// l'exercice (page Exercice) et une campagne (bandeau commun des étapes, Q2). `lireBandeauCampagne` (F08) reste servie telle quelle jusqu'à F17 (V13-12).
+
+export type PeriodeChargee = { readonly cadre: CadrePeriode; readonly lignes: readonly LignePeriode[] }
+
+/** Le cadre et les lignes de période depuis la campagne chargée (une seule lecture de l'index). Bilans figés : vides avant F15 (V13-5). */
+export const chargerPeriode = (charge: CampagneChargee): PeriodeChargee => {
+  const { exercice, initiatives, lignes, synthese } = charge
+  return {
+    cadre: { exercice, disponible: synthese.detail.disponible, reserve: synthese.reserve, bilans: {} },
+    lignes: lignes.flatMap((l) => {
+      const i = initiatives.get(l.initiative)
+      return i === undefined ? [] : [lignePeriode(exercice.id, i, l.montants)]
+    }),
+  }
+}
+
+// --- Arrondis de sortie (à l'euro, `null` conservé) ---
+
+const sortieSynthese = (s: SyntheseDeCampagne): SyntheseDeCampagne => ({
+  ...s, base: arrondi(s.base), retenu: r(s.retenu), ecart: arrondi(s.ecart),
+  annuelle: s.annuelle === null ? null : { retenu: r(s.annuelle.retenu), projete: r(s.annuelle.projete), resteAAffecter: arrondi(s.annuelle.resteAAffecter) },
+  portefeuilles: s.portefeuilles.map((p) => ({ ...p, enveloppe: arrondi(p.enveloppe), passe: r(p.passe), base: arrondi(p.base), retenu: r(p.retenu), ecart: arrondi(p.ecart) })),
+})
+
+export const sortieAtterrissage = (a: AtterrissageExercice): AtterrissageExercice => ({
+  disponible: arrondi(a.disponible), engage: r(a.engage), restant: r(a.restant), sansEnveloppe: r(a.sansEnveloppe), reserve: arrondi(a.reserve), reserveComptee: arrondi(a.reserveComptee),
+  total: arrondi(a.total), ecart: arrondi(a.ecart), projection: r(a.projection),
+  portefeuilles: a.portefeuilles.map((p) => ({
+    ...p, enveloppe: arrondi(p.enveloppe), baseReevaluee: arrondi(p.baseReevaluee), consomme: r(p.consomme), restant: r(p.restant), total: r(p.total), ecart: arrondi(p.ecart),
+    trimestres: p.trimestres.map((t) => ({ ...t, consommation: r(t.consommation), base: arrondi(t.base), atterri: r(t.atterri) })),
+  })),
+})
+
+export type SynthesesCampagnes = { readonly exercice: ExerciceId; readonly disponible: number | null; readonly campagnes: SyntheseDeCampagne[]; readonly atterrissage: AtterrissageExercice }
+export type SyntheseCampagnePeriode = { readonly synthese: SyntheseDeCampagne; readonly atterrissage: AtterrissageExercice }
+
+const EntreeExercice = z.strictObject({ exercice: ExerciceId })
+const EntreeCampagne = z.strictObject({ campagne: CampagneId })
+
+/** Toutes les campagnes de l'exercice (base, retenu, écart) et l'atterrissage à périmètre constant. Tout rôle reconnu. */
+export const listerSynthesesCampagnes =
+  (deps: DepsCampagne) =>
+  async (entree: { exercice: string }): Promise<Result<SynthesesCampagnes, ErreurCommande>> => {
+    const acces = autoriser(deps, 'listerSynthesesCampagnes', entree.exercice)
+    if (!acces.ok) return acces
+    const active = exigerBudget(deps)
+    if (!active.ok) return active
+    const lu = EntreeExercice.safeParse(entree)
+    if (!lu.success) return err(validation('exercice', 'id_invalide'))
+    const charge = await chargerCampagne(deps, lu.data.exercice)
+    if (!charge.ok) return charge
+    const { cadre, lignes } = chargerPeriode(charge.valeur)
+    return ok({
+      exercice: cadre.exercice.id, disponible: arrondi(cadre.disponible),
+      campagnes: synthesesDeCampagnes(cadre, lignes).map(sortieSynthese), atterrissage: sortieAtterrissage(atterrissageExercice(cadre, lignes)),
+    })
+  }
+
+/** Une campagne (base, retenu, écart) et l'atterrissage de son exercice ; campagne absente de l'exercice : `objet_introuvable`. Tout rôle reconnu. */
+export const lireSyntheseCampagne =
+  (deps: DepsCampagne) =>
+  async (entree: { campagne: string }): Promise<Result<SyntheseCampagnePeriode, ErreurCommande>> => {
+    const acces = autoriser(deps, 'lireSyntheseCampagne', entree.campagne)
+    if (!acces.ok) return acces
+    const active = exigerBudget(deps)
+    if (!active.ok) return active
+    const lu = EntreeCampagne.safeParse(entree)
+    if (!lu.success) return err(validation('campagne', 'id_invalide'))
+    const { exercice, periode } = lireCampagneId(lu.data.campagne)
+    const charge = await chargerCampagne(deps, exercice)
+    if (!charge.ok) return charge
+    const { cadre, lignes } = chargerPeriode(charge.valeur)
+    const s = syntheseDeCampagne(cadre, lignes, periode)
+    if (s === undefined) return err({ code: 'objet_introuvable', id: lu.data.campagne })
+    return ok({ synthese: sortieSynthese(s), atterrissage: sortieAtterrissage(atterrissageExercice(cadre, lignes)) })
+  }

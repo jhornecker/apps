@@ -27,6 +27,8 @@ export const appliquerEtalement = async (deps: DepsEcriture, i: Initiative, exer
   if (!ctx.ok) return ctx
   // RG-PAS-06 : un étalement posé sur un exercice antérieur est figé (il façonne ce qui a été financé) ; seul l'ajustement le laisse en place.
   if (etalementFige(i.etalement, exercice)) return err(validation('build', 'etalement_anterieur'))
+  // F14 (V14-11) : le reste à faire revu fixe la forme du reste ; on ne l'étale plus.
+  if (i.resteAFaire !== null) return err(validation('build', 'reste_a_faire_revu'))
   if (build !== null) {
     const refus = controlerEtalement(i, ctx.valeur, build)
     if (refus !== null) return err(validation('build', refus))

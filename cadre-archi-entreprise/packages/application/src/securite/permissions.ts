@@ -131,6 +131,12 @@ export const PERMISSIONS = {
   previsualiserArbitrage: TOUS,
   lireFicheArbitrage: TOUS,
   definirAnnotationArbitrage: SAUF_LECTEUR,
+  // Reste à faire (UX-E04-F14, V14-10) : tout rôle sauf lecteur (le porteur sur ses initiatives seulement, vérifié dans le use case) ; l'aperçu est une lecture.
+  // Synthèses de campagne et atterrissage (UX-E04-F13) : lectures ouvertes.
+  reviserResteAFaire: SAUF_LECTEUR,
+  previsualiserResteAFaire: TOUS,
+  listerSynthesesCampagnes: TOUS,
+  lireSyntheseCampagne: TOUS,
   // Cadre commun et grille d'arbitrage de la campagne (UX-E04-F05, F08) : lectures ouvertes ; l'architecte et le porteur (sur ses initiatives) arbitrent en lot
   lireBandeauCampagne: TOUS,
   lireGrilleArbitrage: TOUS,

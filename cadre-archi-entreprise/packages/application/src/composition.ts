@@ -39,6 +39,9 @@ import { definirEtalement } from './commandes/etalement.ts'
 import { retenirInitiative } from './commandes/retention.ts'
 import { acterAjustement } from './commandes/ajustement.ts'
 import { previsualiserArbitrage } from './requetes/apercu-arbitrage.ts'
+import { reviserResteAFaire } from './commandes/reste-a-faire.ts'
+import { previsualiserResteAFaire } from './requetes/reste-a-faire.ts'
+import { listerSynthesesCampagnes, lireSyntheseCampagne } from './requetes/synthese-campagnes.ts'
 import { lireFicheArbitrage } from './requetes/fiche-arbitrage.ts'
 import { lireBandeauCampagne } from './requetes/bandeau-campagne.ts'
 import { lireGrilleArbitrage } from './requetes/grille-arbitrage.ts'
@@ -212,6 +215,12 @@ const composerBase = (deps: DepsApplication) => {
     previsualiserArbitrage: previsualiserArbitrage(deps),
     lireFicheArbitrage: lireFicheArbitrage(deps),
     definirAnnotationArbitrage: definirAnnotationArbitrage(deps),
+    // Reste à faire (UX-E04-F14)
+    reviserResteAFaire: reviserResteAFaire(deps),
+    previsualiserResteAFaire: previsualiserResteAFaire(deps),
+    // Synthèses de campagne et atterrissage (UX-E04-F13)
+    listerSynthesesCampagnes: listerSynthesesCampagnes(deps),
+    lireSyntheseCampagne: lireSyntheseCampagne(deps),
     // Cadre commun et grille d'arbitrage de la campagne (UX-E04-F05, F08)
     lireBandeauCampagne: lireBandeauCampagne(deps),
     lireGrilleArbitrage: lireGrilleArbitrage(deps),

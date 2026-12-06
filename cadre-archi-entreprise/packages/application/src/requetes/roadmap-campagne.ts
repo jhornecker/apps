@@ -1,6 +1,6 @@
 import {
   agregatsCapexOpex, bandesRoadmap, barresCapacite, budgetParTrimestre, budgetProjets, datees, legendeBudget, legendeCampagne, contexteMontants, dependancesCampagneNonTenues, engagesSurSuivant, err, ExerciceId, indicateursBudget, ligneHorizon, lignesEnveloppes, ok,
-  poolsTransverses, repereBudget, runBasculant, sansCompensation, seriesCharge, tableauBudget, trimestresDeLHorizon, CodeParametre,
+  poolsTransverses, repereBudget, repereTrimestre, TRIMESTRES_HORIZON, runBasculant, sansCompensation, seriesCharge, tableauBudget, trimestresDeLHorizon, CodeParametre,
   type LigneHorizon, type Result, type RoadmapBudget, type RoadmapCampagne, type RoadmapCapacitaire,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -12,6 +12,7 @@ import { PERMISSIONS } from '../securite/permissions.ts'
 import { chargerCampagne, sortieCampagne, type CampagneChargee, type DepsCampagne } from './campagne.ts'
 import { gestesDeLigne } from './grille-arbitrage.ts'
 import { sortieAgregats } from './budget-initiative.ts'
+import { chargerPeriode } from './synthese-campagnes.ts'
 
 // Roadmap pendant la campagne (UX-E04-F09) : trois lectures, une par vue (V9-3). Chacune rend aussi le contenu de ses infobulles (contributeurs par barre) ; le front ne somme rien.
 // Les règles sont dans le domaine (RG-ROA-01 à 15) ; la requête assemble, applique les gardes et la visibilité (contributeurs : initiatives visibles seulement).
@@ -83,8 +84,14 @@ export const lireRoadmapBudget =
     const repere = repereBudget(budgetProjets(synth))
     const serie = budgetParTrimestre(lignesHorizon, codes, horizon, repere)
     const indicateurs = indicateursBudget(serie, synth)
+    // UX-E04-F13 (Q3, V13-10) : repère par trimestre de l'exercice (base du trimestre + reliquats), nul au-delà.
+    const periode = chargerPeriode(charge.valeur)
+    const reperes = Array.from({ length: TRIMESTRES_HORIZON }, (_, k) => {
+      const v = k < 4 ? repereTrimestre(periode.cadre, periode.lignes, k + 1) : null
+      return v === null ? null : Math.round(v)
+    })
     return ok({
-      exercice: exercice.id, trimestres: serie, repere, legende: legendeBudget(lignesHorizon, codes), indicateurs,
+      exercice: exercice.id, trimestres: serie, repere, reperes, legende: legendeBudget(lignesHorizon, codes), indicateurs,
       tableau: tableauBudget(lignesHorizon, lignesEnveloppes(lignes, synthese)),
       suivant: { engages: engagesSurSuivant(lignesHorizon), runBasculant: runBasculant(lignesHorizon) },
       capexOpex: sortieAgregats(agregatsCapexOpex(lignes.map((l) => ({ ...l.montants, portefeuille: l.portefeuille })), false)[0] ?? { portefeuille: null, capex: 0, opex: 0, interne: 0, externe: 0, accompagnement: 0, run: 0 }),
