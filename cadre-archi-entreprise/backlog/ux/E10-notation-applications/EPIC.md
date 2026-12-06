@@ -97,7 +97,7 @@ Consolidées depuis les features (le détail et la proposition par défaut sont 
 
 > Idée notée (porteur, 6 décembre 2026), hors epic : plus tard, scanner les dépôts Git pour vérifier les versions réellement utilisées.
 6. ~~**Motif d'une note forcée**~~ **Tranché (porteur, 6 décembre 2026)** : motif **facultatif**, fortement conseillé ; la note forcée reste repérée comme telle, l'historique garde qui et quand. Une valeur **importée** est enregistrée telle quelle, marquée « importée », sans validation une par une.
-7. **Familles API et Événements** à ajouter maintenant ou avec les familles paramétrables d'UX-E09 (F06 Q1).
+7. ~~**Familles API et Événements**~~ **Tranché (porteur, 6 décembre 2026)** : avec les familles paramétrables d'UX-E09, rien d'ajouté ici ; règles et familles propres à chaque client ou apportées par la mission de conseil (F06 Q1).
 8. **Questions à la prochaine revue** : où les ranger dans l'instance (F07 Q2).
 9. **Vocabulaire et usage des positions** de technologies (F04 Q1, Q2).
 10. **Synthèse de la notation** dans l'onglet Synthèse (proposé) tant que la grille de qualification n'existe pas (F08 Q1).
