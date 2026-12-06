@@ -99,7 +99,7 @@ document.getElementById('frise').innerHTML = f
 
 document.getElementById('campagnes').innerHTML = CAMPAGNES.map((c) => {
   const e = etatCampagne(c), b = baseCampagne(c), r = retenuCampagne(c), actif = e !== 'prevue', ann = c.nature === 'annuelle'
-  const action = e === 'en_cours' ? `<a class="btn petit p" href="grille.html?campagne=${c.id}">${ann ? 'Projeter' : 'Arbitrer'}</a>${ann ? '' : ` <a class="btn petit" href="cloture.html?campagne=${c.id}">Clôturer</a>`}` : e === 'cloturee' ? '<a class="btn petit" href="cloture.html">Voir la clôture</a>' : '<button class="btn petit" data-ouvrir>Ouvrir</button>'
+  const action = e === 'en_cours' ? `<a class="btn petit p" href="grille.html?campagne=${c.id}">${ann ? 'Projeter' : 'Arbitrer'}</a>${` <a class="btn petit" href="cloture.html?campagne=${c.id}"${ann ? ' title="Se clôture en fin d\'exercice"' : ''}>Clôturer</a>`}` : e === 'cloturee' ? '<a class="btn petit" href="cloture.html">Voir la clôture</a>' : '<button class="btn petit" data-ouvrir>Ouvrir</button>'
   return `<tr${ann ? ' style="background:var(--doux)"' : ''}><td><b>${c.nom}</b>${ann ? '<br><span class="m petit">projection</span>' : ''}</td><td>${portee(c)}</td><td>${periode(c)}</td><td><span class="pill ${e === 'en_cours' ? 'bleu' : e === 'cloturee' ? 'ok' : ''}">${LIBELLE_ETAT[e]}</span></td><td class="n">${fmt(b)}</td><td class="n">${actif ? fmt(r) + (ann ? '<br><span class="m petit">retenu + projeté</span>' : '') : '<span class="m">à venir</span>'}</td><td class="n">${actif && !ann ? `<span style="color:${couleur(r - b)}">${signe(r - b)}</span>` : actif ? `<span class="m">reste ${fmt(b - r)}</span>` : '—'}</td><td class="n">${action}</td></tr>`
 }).join('')
 

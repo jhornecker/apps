@@ -7,7 +7,7 @@
 <div class="tete">
  <div><div class="fil"><a href="budget.html">Budget 2027</a> › <a href="grille.html" id="fil-c"></a> › Clôture</div>
  <h1 id="titre"></h1>
- <p class="m petit">La clôture fige ce qui a été retenu, prend un snapshot officiel et l'acte en décision d'arbitrage budgétaire. L'atterrissage de l'exercice en tient compte. La campagne annuelle ne se clôture pas : elle vit toute l'année.</p></div>
+ <p class="m petit">La clôture fige ce qui a été retenu, prend un snapshot officiel et l'acte en décision d'arbitrage budgétaire. L'atterrissage de l'exercice en tient compte. La campagne annuelle vit toute l'année et ne se clôture qu'à la fin de l'exercice, une fois toutes les campagnes de période clôturées.</p></div>
 </div>
 <div class="tete"><span class="m petit">Campagne :</span><span class="seg" role="group" aria-label="Campagne" id="choix-campagne"></span></div>
 
@@ -19,6 +19,7 @@
  <li>La clôture d'une campagne remplace-t-elle le geste « Acter un snapshot » de F04, ou s'y ajoute-t-elle ?</li>
  <li>Le motif du dépassement : obligatoire dès qu'il y a un écart positif, ou facultatif ?</li>
  <li>Après clôture, une retenue modifiée change l'atterrissage, pas le bilan figé de la campagne.</li>
+ <li>Campagne annuelle : clôturable seulement quand toutes les campagnes de période de l'exercice sont clôturées ; sa clôture vaut clôture de l'exercice (snapshot <code>cloture_exercice</code>) et prépare le passage à 2028.</li>
  <li>Campagne suivante : la base reste au prorata fixe ; le dépassement ne la réduit pas d'office, la « base d'équilibre » est indiquée.</li>
 </ul></div>
 </main>
@@ -26,15 +27,13 @@
 barreParcours('cloture.html')
 const q = new URLSearchParams(location.search)
 if (q.get('campagne') && campagne(q.get('campagne'))) { etat.campagne = q.get('campagne'); sauver() }
-if (campagneCourante().nature === 'annuelle') { etat.campagne = 'T1'; sauver() }
 function rendre() {
-  if (campagneCourante().nature === 'annuelle') { etat.campagne = 'T1'; sauver() }
   const c = campagneCourante(), a = atterrissage(), d = disponible(), e = etatCampagne(c)
   document.getElementById('fil-c').textContent = c.nom
   document.getElementById('titre').innerHTML = `Clôturer ${c.nom} <span class="pill ${e === 'cloturee' ? 'ok' : 'bleu'}">${LIBELLE_ETAT[e]}</span>`
   selecteurCampagne(document.getElementById('choix-campagne'), rendre)
-  document.querySelectorAll('#choix-campagne [data-c="A"]').forEach((b) => { b.disabled = true; b.title = 'La campagne annuelle ne se clôture pas' })
   bandeauCampagne(document.getElementById('bandeau'))
+  if (c.nature === 'annuelle') return rendreAnnuelle(c, e)
   const suivante = CAMPAGNES.find((x) => x.nature === 'periode' && x.debut === c.debut + c.mois && x.ptfs.join() === c.ptfs.join())
   const bilan = c.ptfs.map((p) => { const b = ptf(p).enveloppe * c.mois / 12, r = retenuPtf(p); return `<tr><td><span class="ptf t-${p}">${nomPtf(p)}</span></td><td class="n">${fmt(b)}</td><td class="n">${fmt(r)}</td><td class="n" style="color:${couleur(r - b)}">${signe(r - b)}</td></tr>` }).join('')
   const b = baseCampagne(c), r = retenuCampagne(c)
@@ -78,6 +77,38 @@ function rendre() {
    </div></section>` : ''}`
   const btn = document.getElementById('cloturer')
   if (btn) btn.onclick = () => { if (!etat.cloturees.includes(c.id)) etat.cloturees.push(c.id); sauver(); rendre() }
+}
+function rendreAnnuelle(c, e) {
+  const periodes = CAMPAGNES.filter((x) => x.nature === 'periode'), restent = periodes.filter((x) => etatCampagne(x) !== 'cloturee'), pret = !restent.length, a = atterrissage()
+  const lignes = PORTEFEUILLES.map((p) => { const r = retenuPtf(p.id), at = atterrissagePtf(p.id); return `<tr><td><span class="ptf t-${p.id}">${p.nom}</span></td><td class="n">${fmt(p.enveloppe)}</td><td class="n">${fmt(r)}</td><td class="n">${fmt(at.total)}</td><td class="n" style="color:${couleur(at.ecart)}">${signe(at.ecart)}</td></tr>` }).join('')
+  document.getElementById('contenu').innerHTML = `
+  <div class="deuxcol">
+  <section class="carte">
+   <header><h2>Bilan de l'exercice 2027</h2><span class="m petit">${pret ? 'définitif' : 'provisoire, l\'exercice n\'est pas fini'} · en K€</span></header>
+   <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Enveloppe</th><th class="n">Retenu</th><th class="n">Atterrissage</th><th class="n">Écart</th></tr></thead><tbody>${lignes}
+    <tr class="fixe"><td>Réserve non affectée</td><td class="n">${fmt(RESERVE)}</td><td class="n">0</td><td class="n">${fmt(RESERVE)}</td><td class="n">0</td></tr>
+    <tr class="tot"><td>Exercice</td><td class="n">${fmt(disponible())}</td><td class="n">${fmt(retenuPtf())}</td><td class="n">${fmt(a.total)}</td><td class="n" style="color:${couleur(a.ecart)}">${signe(a.ecart)}</td></tr></tbody></table></div>
+   <div class="defile"><table><thead><tr><th>Campagne de période</th><th>Portée</th><th>État</th></tr></thead><tbody>${periodes.map((x) => `<tr><td>${x.nom}</td><td>${portee(x)}</td><td><span class="pill ${etatCampagne(x) === 'cloturee' ? 'ok' : etatCampagne(x) === 'en_cours' ? 'bleu' : ''}">${LIBELLE_ETAT[etatCampagne(x)]}</span></td></tr>`).join('')}</tbody></table></div>
+  </section>
+  <section class="carte">
+   <header><h2>Ce que fait la clôture de l'annuelle</h2></header>
+   <div class="corps" style="display:grid;gap:.6rem">
+    <ol style="margin:0;padding-left:1.2rem;display:grid;gap:.35rem">
+     <li>Snapshot officiel <b>« Clôture de l'exercice 2027 »</b> (nature <code>cloture_exercice</code>) : montants, priorités, retenues de toutes les campagnes.</li>
+     <li>Décision <b>arbitrage budgétaire</b> de l'exercice, avec l'atterrissage final et l'écart au disponible.</li>
+     <li>Les projetées non retenues ne sont pas perdues : elles passent à l'exercice 2028 avec le passage d'exercice (F10), comme les engagés reconduits.</li>
+    </ol>
+    ${pret ? '' : `<div class="alerte"><span>Se clôture en fin d'exercice : ${restent.length} campagne${restent.length > 1 ? 's' : ''} de période à clôturer d'abord (${restent.map((x) => x.court).join(', ')}).</span></div>`}
+    <div style="display:flex;gap:.5rem;justify-content:flex-end;flex-wrap:wrap"><a class="btn" href="grille.html?campagne=A">Revenir à la projection</a><button class="btn p" id="cloturer"${pret && e !== 'cloturee' ? '' : ' disabled'}>Clôturer l'exercice 2027</button></div>
+    ${e === 'cloturee' ? '<div class="alerte ok"><span>✓ Exercice clôturé (maquette) : snapshot et décision créés ; « Ouvrir l\'exercice 2028 » est proposé sur la page Budget.</span></div>' : ''}
+    ${pret ? '' : '<button class="btn petit" id="simuler" style="justify-self:start">Maquette : simuler la fin d\'exercice (clôturer toutes les campagnes de période)</button>'}
+   </div>
+  </section>
+  </div>`
+  const btn = document.getElementById('cloturer')
+  if (btn) btn.onclick = () => { if (!etat.cloturees.includes('A')) etat.cloturees.push('A'); sauver(); rendre() }
+  const sim = document.getElementById('simuler')
+  if (sim) sim.onclick = () => { for (const x of periodes) { if (!etat.ouvertes.includes(x.id)) etat.ouvertes.push(x.id); if (!etat.cloturees.includes(x.id)) etat.cloturees.push(x.id) } sauver(); rendre() }
 }
 rendre()
 </script>
