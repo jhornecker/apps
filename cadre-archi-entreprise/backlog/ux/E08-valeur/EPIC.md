@@ -3,6 +3,7 @@
 > **Lancé par le porteur le 6 décembre 2026**, intégré à la branche commune `epic/UX-E05-refonte-adherences` (validation d'ensemble avec UX-E04 et UX-E10). Questions à trancher une par une, puis maquette, features et lots.
 
 **Méthode** : pas d'ADR ; maquette HTML validée par le porteur avant tout écran ; une idée nouvelle se note en une ligne.
+**Maquette** : `docs/maquettes/valeur/index.html` (à valider).
 **Source** : `backlog/ux/vision-pilotage-portefeuille.md`, § 4 (valeur) et § 6 question 7.
 
 ## Décisions du porteur (6 décembre 2026)
