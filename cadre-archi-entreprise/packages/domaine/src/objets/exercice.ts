@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { ExerciceId, IniId } from '../id.ts'
 import { CodeParametre } from '../codes.ts'
-import { AnneeExercice, DebutExercice, Etp, MontantEuros, MontantSigne, NatureRun, Pourcentage, Tj } from '../budget.ts'
+import { AnneeExercice, Cadence, DebutExercice, EtatCampagne, Etp, MontantEuros, MontantSigne, NatureRun, PeriodeCampagne, Pourcentage, Tj } from '../budget.ts'
 import { champsCommuns } from './commun.ts'
 
 /** Cycle : ouvert → clos. `clos` n'est posé que par la clôture de l'exercice (UX-E04-F10). */
@@ -17,6 +17,8 @@ export const ParametresPortefeuilleExercice = z.strictObject({
   tj: Tj.nullable().default(null),
   /** Capacité interne, en ETP (extension Capacité pour l'affichage). */
   capaciteEtp: Etp.nullable().default(null),
+  /** Repère facultatif (UX-E04-F11 Q5) : pré-coche le portefeuille à l'ouverture d'une campagne et donne ses cases « à ouvrir ». Nulle : omise du fichier. */
+  cadence: Cadence.nullable().default(null),
 })
 export type ParametresPortefeuilleExercice = z.infer<typeof ParametresPortefeuilleExercice>
 
@@ -53,6 +55,18 @@ export const RepriseExercice = z.strictObject({
 })
 export type RepriseExercice = z.infer<typeof RepriseExercice>
 
+/**
+ * Une campagne de l'exercice (UX-E04-F11) : une ligne par période ouverte ou clôturée, jamais d'avance (Q1). Nature, début et durée se lisent de la période ;
+ * l'ID (`EXE-AAAA-T1`) se compose (`idCampagne`). Annuelle : `portefeuilles` vide (tous ceux de l'exercice). Les champs de clôture viennent avec F15.
+ */
+export const Campagne = z.strictObject({
+  periode: PeriodeCampagne,
+  /** Vide pour l'annuelle ; non vide pour une campagne de période. Omise du fichier quand elle est vide. */
+  portefeuilles: z.array(CodeParametre).max(100).default([]),
+  etat: EtatCampagne.default('en_cours'),
+})
+export type Campagne = z.infer<typeof Campagne>
+
 const defautsTransverses = (): FonctionTransverse[] =>
   FONCTIONS_TRANSVERSES_PAR_DEFAUT.map((f) => ({ code: f.code, libelle: null, pourcentage: f.pourcentage, capaciteEtp: null, active: true }))
 
@@ -84,11 +98,19 @@ export const Exercice = z
     transverses: z.array(FonctionTransverse).max(30).default(defautsTransverses),
     /** Nulle pour un exercice créé à la main ; posée par `ouvrirExerciceSuivant`. Omise du fichier tant qu'elle est nulle. */
     reprise: RepriseExercice.nullable().default(null),
+    /** Campagnes ouvertes ou clôturées (UX-E04-F11) ; omise du fichier tant qu'elle est vide (aucune migration). */
+    campagnes: z.array(Campagne).max(7).default([]),
     ...champsCommuns,
   })
   .superRefine((e, ctx) => {
     if (doublons(e.portefeuilles.map((p) => p.portefeuille))) ctx.addIssue({ code: 'custom', path: ['portefeuilles'], message: 'code_en_double' })
     if (doublons(e.transverses.map((t) => t.code))) ctx.addIssue({ code: 'custom', path: ['transverses'], message: 'code_en_double' })
+    if (doublons(e.campagnes.map((c) => c.periode))) ctx.addIssue({ code: 'custom', path: ['campagnes'], message: 'campagne_en_double' })
+    e.campagnes.forEach((c, k) => {
+      if (c.periode === 'annuelle' && c.portefeuilles.length > 0) ctx.addIssue({ code: 'custom', path: ['campagnes', k, 'portefeuilles'], message: 'portefeuilles_annuelle' })
+      if (c.periode !== 'annuelle' && c.portefeuilles.length === 0) ctx.addIssue({ code: 'custom', path: ['campagnes', k, 'portefeuilles'], message: 'portefeuilles_requis' })
+      if (doublons(c.portefeuilles)) ctx.addIssue({ code: 'custom', path: ['campagnes', k, 'portefeuilles'], message: 'code_en_double' })
+    })
     if (e.id !== `EXE-${String(e.annee).padStart(4, '0')}`) ctx.addIssue({ code: 'custom', path: ['annee'], message: 'annee_incoherente' })
   })
 export type Exercice = z.infer<typeof Exercice>

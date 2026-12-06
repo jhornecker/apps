@@ -26,6 +26,11 @@ export const ScnId = id('SCN', /^SCN-(?:\d{3,}|[A-Z0-9]{1,40}(?:-[A-Z0-9]{1,40})
 export const ClicheId = z.string().regex(/^CLI-\d{4}-\d{2,}$/).brand<'CLI'>()
 export type ClicheId = z.infer<typeof ClicheId>
 
+/** Campagne d'un exercice (UX-E04-F11) : `EXE-AAAA-A` (annuelle), `EXE-AAAA-T1`…`T4`, `EXE-AAAA-S1`, `S2`. Dérivé de l'exercice et de la période,
+ * jamais stocké dans la campagne ; pas un objet (ni fiche ni index). */
+export const CampagneId = z.string().regex(/^EXE-\d{4}-(?:A|T[1-4]|S[12])$/).brand<'CPG'>()
+export type CampagneId = z.infer<typeof CampagneId>
+
 /** Lot d'initiative (`INI-009-L1`) : adressable, rangé dans le fichier de l'initiative, jamais un type d'objet. Distinct du `LotId` d'un lot d'import. */
 export const LotIniId = z.string().regex(/^INI-\d{3,}-L[1-9]\d{0,3}$/).brand<'LOT'>()
 export type LotIniId = z.infer<typeof LotIniId>

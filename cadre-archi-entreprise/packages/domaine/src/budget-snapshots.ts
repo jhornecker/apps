@@ -1,23 +1,20 @@
 import { z } from 'zod'
-import { ClicheId, ExerciceId, IniId, ObjetId, type DecisionId } from './id.ts'
+import { CampagneId, ClicheId, ExerciceId, IniId, type DecisionId } from './id.ts'
 import { EtalementExercice, MontantEuros, MontantSigne, RunInitiative, SousEnveloppe, StatutBudget } from './budget.ts'
-import { dansLaCampagne, type MontantsInitiative } from './budget-montants.ts'
+import type { MontantsInitiative } from './budget-montants.ts'
 import { CodeParametre } from './codes.ts'
-import { Personne } from './objets/commun.ts'
-import type { Exercice, ParametresPortefeuilleExercice } from './objets/exercice.ts'
+import type { Exercice } from './objets/exercice.ts'
 import type { Initiative } from './objets/initiative.ts'
 import { comparerIds } from './ordre-ids.ts'
 import { Priorite, Rang } from './priorisation.ts'
 import type { DateIso } from './temps.ts'
 
 // Snapshots de la campagne budgétaire (UX-E04-F04). Un snapshot est un `Cliche` (cliches.ts) dont la section `budget` est renseignée.
-// Schémas ici ; les règles RG-SNP-01 à 12 suivent. Aucun import de valeur depuis `objets/` autre que `commun` : pas de cycle avec `objets/decision.ts`.
+// Schémas ici ; les règles RG-SNP-01 à 12 suivent. La restauration (RG-SNP-03 à 06, 12) est retirée (RV33, lot L7) : un snapshot se lit, se compare et s'acte. Aucun import de valeur depuis `objets/` autre que `commun` : pas de cycle avec `objets/decision.ts`.
 
+/** `avant_restauration` : snapshots automatiques pris avant une restauration, jusqu'au lot L7 (RV33) ; plus aucun n'est pris, les anciens restent lisibles. */
 export const NatureCliche = z.enum(['manuel', 'ouverture_exercice', 'cloture_exercice', 'avant_restauration'])
 export type NatureCliche = z.infer<typeof NatureCliche>
-
-/** Au-delà de ce nombre de jours, une photo à restaurer est signalée « ancienne » (V4-9). */
-export const AGE_ALERTE_JOURS = 7
 
 export const InitiativeSnapshot = z.strictObject({
   id: IniId,
@@ -30,6 +27,8 @@ export const InitiativeSnapshot = z.strictObject({
   coutTotalAlloue: MontantEuros.nullable(),
   run: RunInitiative.nullable(),
   etalement: EtalementExercice.nullable(),
+  /** Campagne où l'initiative était retenue (UX-E04-F12) ; nulle par défaut : un cliché d'avant reste valide. Lue et comparée, jamais restaurée. */
+  campagneRetenue: CampagneId.nullable().default(null),
   /** Montants calculés à l'instant de la photo (F02, arrondis à l'euro) : pour comparer sans recalcul, jamais restaurés. */
   calcule: z.strictObject({ coutTotalDemande: MontantEuros, coutTotalAlloue: MontantEuros, buildExercice: MontantEuros, runExercice: MontantSigne }),
 })
@@ -47,7 +46,7 @@ export const BudgetCliche = z.strictObject({
 })
 export type BudgetCliche = z.infer<typeof BudgetCliche>
 
-export const ChampEcartInitiative = z.enum(['priorite', 'statutBudget', 'coutTotalDemande', 'coutTotalAlloue', 'buildExercice', 'runAnnuel'])
+export const ChampEcartInitiative = z.enum(['priorite', 'statutBudget', 'coutTotalDemande', 'coutTotalAlloue', 'buildExercice', 'runAnnuel', 'campagneRetenue'])
 export type ChampEcartInitiative = z.infer<typeof ChampEcartInitiative>
 
 const ValeurEcart = z.union([z.number(), z.string(), z.null()])
@@ -61,7 +60,7 @@ export type EcartBudget = z.infer<typeof EcartBudget>
 const InitiativeCitee = z.strictObject({ id: IniId, titre: z.string().max(300) })
 export const ComparaisonBudget = z.strictObject({
   ecarts: z.array(EcartBudget).max(30_000),
-  /** Dans l'état « après », absentes de l'état « avant » : « créée après la photo », laissées en l'état par une restauration. */
+  /** Dans l'état « après », absentes de l'état « avant » : « créée après la photo ». */
   apresLaPhoto: z.array(InitiativeCitee).max(5000),
   /** Dans la photo, plus dans la campagne aujourd'hui (statut budget effacé, chiffrage vidé, supprimée). */
   sortiesDeLaCampagne: z.array(InitiativeCitee).max(5000),
@@ -84,12 +83,6 @@ export const ArbitrageBudgetaire = z.strictObject({
 })
 export type ArbitrageBudgetaire = z.infer<typeof ArbitrageBudgetaire>
 
-export const AlerteRestauration = z.discriminatedUnion('code', [
-  z.strictObject({ code: z.literal('photo_ancienne'), jours: z.number().int().min(0) }),
-  z.strictObject({ code: z.literal('modifie_par_d_autres'), nombre: z.number().int().min(1), auteurs: z.array(Personne).max(20), objets: z.array(ObjetId).max(20) }),
-])
-export type AlerteRestauration = z.infer<typeof AlerteRestauration>
-
 // --- Règles (RG-SNP-01 à 12) : fonctions pures, déterministes ---
 // Les types ci-dessous décrivent structurellement ce que les règles lisent d'un cliché, d'une décision et d'une ligne d'historique :
 // ce module n'importe ni `cliches.ts`, ni `objets/decision.ts`, ni `historique.ts` (pas de cycle ; ils importent ce module).
@@ -104,8 +97,6 @@ export type ClicheLu = {
   readonly officiel: boolean
   readonly budget: BudgetCliche | null
 }
-/** Ce que les règles lisent d'une `LigneHistorique`. */
-export type LigneLue = { readonly instant: string; readonly auteur: string; readonly objet: string; readonly typeObjet: 'initiative' | 'exercice'; readonly champ: string }
 /** Ce que les règles lisent d'une `Decision`. */
 export type DecisionLue = { readonly id: DecisionId; readonly titre: string; readonly typeDecision: string; readonly statut: string; readonly arbitrageBudgetaire: ArbitrageBudgetaire | null }
 
@@ -113,7 +104,7 @@ const r = Math.round
 
 /** Initiative et montants calculés (F02) tels que la photo les lit. */
 export type LigneAPhotographier = {
-  readonly initiative: Pick<Initiative, 'id' | 'titre' | 'portefeuille' | 'priorite' | 'rang' | 'statutBudget' | 'sousEnveloppes' | 'coutTotalAlloue' | 'run' | 'etalement'>
+  readonly initiative: Pick<Initiative, 'id' | 'titre' | 'portefeuille' | 'priorite' | 'rang' | 'statutBudget' | 'sousEnveloppes' | 'coutTotalAlloue' | 'run' | 'etalement' | 'campagneRetenue'>
   readonly montants: Pick<MontantsInitiative, 'dansLaCampagne' | 'coutTotalDemande' | 'coutTotalAlloue' | 'buildExercice' | 'runExercice'>
 }
 
@@ -139,6 +130,7 @@ export const photographierBudget = (
       coutTotalAlloue: i.coutTotalAlloue,
       run: i.run === null ? null : { ...i.run },
       etalement: i.etalement === null ? null : { ...i.etalement },
+      campagneRetenue: i.campagneRetenue,
       calcule: { coutTotalDemande: r(m.coutTotalDemande), coutTotalAlloue: r(m.coutTotalAlloue), buildExercice: r(m.buildExercice), runExercice: r(m.runExercice) },
     }))
     .toSorted((a, b) => comparerIds(a.id, b.id))
@@ -153,7 +145,7 @@ export const photographierBudget = (
   }
 }
 
-const CHAMPS_ECART_INITIATIVE = ['priorite', 'statutBudget', 'coutTotalDemande', 'coutTotalAlloue', 'buildExercice', 'runAnnuel'] as const
+const CHAMPS_ECART_INITIATIVE = ['priorite', 'statutBudget', 'coutTotalDemande', 'coutTotalAlloue', 'buildExercice', 'runAnnuel', 'campagneRetenue'] as const
 
 const valeurEcart = (i: InitiativeSnapshot, champ: (typeof CHAMPS_ECART_INITIATIVE)[number]): string | number | null => {
   switch (champ) {
@@ -163,12 +155,13 @@ const valeurEcart = (i: InitiativeSnapshot, champ: (typeof CHAMPS_ECART_INITIATI
     case 'coutTotalAlloue': return i.calcule.coutTotalAlloue
     case 'buildExercice': return i.calcule.buildExercice
     case 'runAnnuel': return i.run?.annuel ?? null
+    case 'campagneRetenue': return i.campagneRetenue
   }
 }
 
 /**
  * RG-SNP-02 : écarts de l'état `avant` à l'état `apres` : exercice (3 champs), portefeuilles (union des codes, `null` si absent d'un
- * côté), initiatives présentes des deux côtés (6 champs sur `calcule` et `run.annuel`) ; `apresLaPhoto`, `sortiesDeLaCampagne` ;
+ * côté), initiatives présentes des deux côtés (7 champs : `calcule`, `run.annuel`, `campagneRetenue`) ; `apresLaPhoto`, `sortiesDeLaCampagne` ;
  * synthèse. Ordre : exercice, portefeuilles par code, initiatives par ID puis ordre des champs. Démarrage et durée n'y figurent pas.
  */
 export const comparerBudget = (avant: BudgetCliche, apres: BudgetCliche): ComparaisonBudget => {
@@ -211,156 +204,14 @@ export const comparerBudget = (avant: BudgetCliche, apres: BudgetCliche): Compar
   }
 }
 
-/** RG-SNP-03 : restaurable = `budget` non nul **et** non officiel (V4-1, V4-3). */
-export const estRestaurable = (cliche: Pick<ClicheLu, 'budget' | 'officiel'>): boolean => cliche.budget !== null && !cliche.officiel
-
-// --- RG-SNP-04 : plan de restauration ---
-
-/** Initiative courante telle que le plan la lit. */
-export type InitiativeCourante = Pick<Initiative, 'id' | 'titre' | 'statut' | 'priorite' | 'rang' | 'statutBudget' | 'sousEnveloppes' | 'coutTotalAlloue' | 'run' | 'etalement'>
-
-export type ChampsRestaures = {
-  readonly priorite?: InitiativeSnapshot['priorite']
-  readonly statutBudget?: InitiativeSnapshot['statutBudget']
-  readonly sousEnveloppes?: InitiativeSnapshot['sousEnveloppes']
-  readonly coutTotalAlloue?: InitiativeSnapshot['coutTotalAlloue']
-  readonly run?: InitiativeSnapshot['run']
-  readonly etalement?: InitiativeSnapshot['etalement']
-}
-
-export type PlanRestauration = {
-  /** Exercice restauré (enveloppes seulement), `null` s'il ne change pas. */
-  readonly exercice: {
-    readonly enveloppe: number | null
-    readonly fraisStructure: number | null
-    readonly runExistant: number | null
-    readonly portefeuilles: readonly ParametresPortefeuilleExercice[]
-  } | null
-  /** Initiatives à écrire, avec les seuls champs qui changent ; triées par ID. */
-  readonly initiatives: readonly { readonly id: IniId; readonly champs: ChampsRestaures }[]
-  readonly ignorees: readonly { readonly id: IniId; readonly raison: 'introuvable' | 'etat_final' }[]
-  /** P1 classées dont la priorité est conservée (RG-PRI, A4-4). */
-  readonly prioritesConservees: readonly IniId[]
-  /** Initiatives de la campagne absentes de la photo : laissées en l'état. */
-  readonly apresLaPhoto: readonly { readonly id: IniId; readonly titre: string }[]
-}
-
-const FINALS: readonly string[] = ['cloturee', 'abandonnee']
-const meme = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
-
-/**
- * RG-SNP-04 : ce que remet une restauration (V4-7). Exercice : `enveloppe`, `fraisStructure`, `runExistant` et `enveloppe` des
- * portefeuilles présents dans la photo (un portefeuille ajouté depuis est laissé en l'état) ; initiatives de la photo : `priorite`
- * (sauf P1 classée), `statutBudget`, `sousEnveloppes`, `coutTotalAlloue`, `run`, `etalement`. Jamais `rang`, `demarrage`,
- * `dureeTrimestres`, lots ni `transversesPct`. Une initiative introuvable ou finale est ignorée ; une initiative inchangée n'est pas rendue.
- */
-export const planRestauration = (
-  budget: BudgetCliche,
-  exercice: Pick<Exercice, 'enveloppe' | 'fraisStructure' | 'runExistant' | 'portefeuilles'>,
-  initiatives: readonly InitiativeCourante[],
-): PlanRestauration => {
-  const parId = new Map(initiatives.map((i) => [i.id, i] as const))
-  const portefeuilles: ParametresPortefeuilleExercice[] = exercice.portefeuilles.map((p) => {
-    const photo = budget.portefeuilles.find((x) => x.portefeuille === p.portefeuille)
-    return photo === undefined ? p : { ...p, enveloppe: photo.enveloppe }
-  })
-  for (const photo of budget.portefeuilles) {
-    if (!portefeuilles.some((p) => p.portefeuille === photo.portefeuille)) portefeuilles.push({ portefeuille: photo.portefeuille, enveloppe: photo.enveloppe, tj: null, capaciteEtp: null })
-  }
-  const exerciceChange =
-    budget.enveloppe !== exercice.enveloppe || budget.fraisStructure !== exercice.fraisStructure || budget.runExistant !== exercice.runExistant || !meme(portefeuilles, exercice.portefeuilles)
-
-  const aEcrire: { id: IniId; champs: ChampsRestaures }[] = []
-  const ignorees: { id: IniId; raison: 'introuvable' | 'etat_final' }[] = []
-  const conservees: IniId[] = []
-  for (const photo of budget.initiatives.toSorted((a, b) => comparerIds(a.id, b.id))) {
-    const courante = parId.get(photo.id)
-    if (courante === undefined) {
-      ignorees.push({ id: photo.id, raison: 'introuvable' })
-      continue
-    }
-    if (FINALS.includes(courante.statut)) {
-      ignorees.push({ id: photo.id, raison: 'etat_final' })
-      continue
-    }
-    const champs: { -readonly [K in keyof ChampsRestaures]: ChampsRestaures[K] } = {}
-    if (courante.priorite === 'p1' && courante.rang !== null && photo.priorite !== 'p1') conservees.push(photo.id)
-    else if (courante.priorite !== photo.priorite) champs.priorite = photo.priorite
-    if (courante.statutBudget !== photo.statutBudget) champs.statutBudget = photo.statutBudget
-    if (!meme(courante.sousEnveloppes, photo.sousEnveloppes)) champs.sousEnveloppes = photo.sousEnveloppes
-    if (courante.coutTotalAlloue !== photo.coutTotalAlloue) champs.coutTotalAlloue = photo.coutTotalAlloue
-    if (!meme(courante.run, photo.run)) champs.run = photo.run
-    if (!meme(courante.etalement, photo.etalement)) champs.etalement = photo.etalement
-    if (Object.keys(champs).length > 0) aEcrire.push({ id: photo.id, champs })
-  }
-  const dansPhoto = new Set(budget.initiatives.map((i) => i.id))
-  return {
-    exercice: exerciceChange
-      ? { enveloppe: budget.enveloppe, fraisStructure: budget.fraisStructure, runExistant: budget.runExistant, portefeuilles }
-      : null,
-    initiatives: aEcrire,
-    ignorees,
-    prioritesConservees: conservees,
-    apresLaPhoto: initiatives
-      .filter((i) => dansLaCampagne(i) && !dansPhoto.has(i.id))
-      .map((i) => ({ id: i.id, titre: i.titre }))
-      .toSorted((a, b) => comparerIds(a.id, b.id)),
-  }
-}
-
-// --- RG-SNP-05 et RG-SNP-12 : alertes avant restauration ---
-
 const JOUR_MS = 86_400_000
 const dateMs = (d: string): number => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)))
 
-/** RG-SNP-12 : jours entiers entre la `date` du cliché et aujourd'hui (≥ 0). */
+/** RG-SNP-12 : jours entiers entre la `date` du cliché et aujourd'hui (≥ 0) : l'âge affiché d'un snapshot. */
 export const ageJours = (cliche: Pick<ClicheLu, 'date'>, aujourdhui: DateIso): number => Math.max(0, Math.round((dateMs(aujourdhui) - dateMs(cliche.date)) / JOUR_MS))
-
-const CHAMPS_COUVERTS = {
-  initiative: ['priorite', 'statutBudget', 'sousEnveloppes', 'coutTotalAlloue', 'run', 'etalement'],
-  exercice: ['enveloppe', 'fraisStructure', 'runExistant'],
-} as const
 
 /** Instant à partir duquel une ligne d'historique est « postérieure » à la photo. */
 export const instantPhoto = (c: Pick<ClicheLu, 'date' | 'horodatage'>): string => c.horodatage ?? `${c.date}T23:59:59.999Z`
-
-/**
- * RG-SNP-05 : alertes d'une restauration, jamais bloquantes. `photo_ancienne` si l'âge dépasse `AGE_ALERTE_JOURS` ;
- * `modifie_par_d_autres` si des lignes d'historique postérieures à la photo, sur un champ qu'elle couvre (enveloppes de l'exercice et
- * des portefeuilles, priorité, statut budget, sous-enveloppes, coût alloué, run, étalement), ont un autre auteur que `utilisateur`.
- */
-export const alertesRestauration = (
-  cliche: Pick<ClicheLu, 'date' | 'horodatage'>,
-  aujourdhui: DateIso,
-  lignesDepuis: readonly LigneLue[],
-  utilisateur: string,
-): AlerteRestauration[] => {
-  const alertes: AlerteRestauration[] = []
-  const jours = ageJours(cliche, aujourdhui)
-  if (jours > AGE_ALERTE_JOURS) alertes.push({ code: 'photo_ancienne', jours })
-  const seuil = instantPhoto(cliche)
-  const autres = lignesDepuis.filter(
-    (l) => l.instant > seuil && l.auteur !== utilisateur && (CHAMPS_COUVERTS[l.typeObjet] as readonly string[]).includes(l.champ),
-  )
-  if (autres.length > 0) {
-    const tri = (xs: Iterable<string>): string[] => [...new Set(xs)].toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0))
-    alertes.push({
-      code: 'modifie_par_d_autres',
-      nombre: autres.length,
-      auteurs: tri(autres.map((l) => l.auteur)).slice(0, 20),
-      objets: tri(autres.map((l) => l.objet)).slice(0, 20).flatMap((o) => { const id = ObjetId.safeParse(o); return id.success ? [id.data] : [] }),
-    })
-  }
-  return alertes
-}
-
-/** RG-SNP-06 : attributs du snapshot automatique pris avant une restauration (V4-8) ; le motif est celui du snapshot restauré. */
-export const snapshotAvantRestauration = (restaure: Pick<ClicheLu, 'id' | 'motif'>): { readonly nature: 'avant_restauration'; readonly officiel: false; readonly restaure: ClicheId; readonly motif: string } => ({
-  nature: 'avant_restauration',
-  officiel: false,
-  restaure: restaure.id,
-  motif: restaure.motif,
-})
 
 /** Cliché portant un contenu budget (un snapshot de campagne). */
 export type ClicheBudget<C extends ClicheLu = ClicheLu> = C & { readonly budget: BudgetCliche }

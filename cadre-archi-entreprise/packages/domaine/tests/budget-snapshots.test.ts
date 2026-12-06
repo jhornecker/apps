@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import * as domaine from '../src/index.ts'
 import {
-  AGE_ALERTE_JOURS, ageJours, alertesRestauration, arbitrageBudgetaire, BudgetCliche, Cliche, comparerBudget, construireCliche, dernierSnapshot, estActable, estRestaurable,
-  Exercice, Initiative, ordreSnapshots, photographierBudget, planRestauration, referenceActe, snapshotAvantRestauration, snapshotsActes,
-  type ClicheBudget, type ClicheId, type DecisionLue, type InitiativeCourante, type LigneAPhotographier, type LigneHistorique, type SnapshotsActes,
+  ageJours, arbitrageBudgetaire, BudgetCliche, Cliche, comparerBudget, construireCliche, dernierSnapshot, estActable,
+  Exercice, Initiative, ordreSnapshots, photographierBudget, referenceActe, snapshotsActes,
+  type ClicheBudget, type ClicheId, type DecisionLue, type LigneAPhotographier, type SnapshotsActes,
 } from '../src/index.ts'
 import { composerRoadmap } from '../src/index.ts'
 import { EXERCICE, INITIATIVE } from './fixtures/exemples.ts'
@@ -100,112 +101,30 @@ describe('RG-SNP-02 : comparer', () => {
   })
 })
 
-describe('RG-SNP-04 : plan de restauration', () => {
-  const e0 = exe({ portefeuilles: PF(600_000, 900_000) })
-  const courante = (i: Initiative): InitiativeCourante => i
-  const avant = photo(e0, ['INI-001', 'INI-002', 'INI-003'].map((id) => ligne(ini(id, { demarrage: '2027-T1', etalement: { exercice: 'EXE-2027', build: 100_000 } }))))
-
-  it('trois builds baissés puis restaurés : les trois étalements remis, le démarrage décalé gardé (jamais dans le plan)', () => {
-    const maintenant = ['INI-001', 'INI-002', 'INI-003'].map((id) => ini(id, { demarrage: '2027-T3', etalement: { exercice: 'EXE-2027', build: 60_000 } }))
-    const plan = planRestauration(avant, e0, maintenant.map(courante))
-    expect(plan.exercice).toBeNull()
-    expect(plan.initiatives).toHaveLength(3)
-    for (const p of plan.initiatives) {
-      expect(Object.keys(p.champs)).toEqual(['etalement'])
-      expect(p.champs.etalement).toEqual({ exercice: 'EXE-2027', build: 100_000 })
-    }
-    const toutesLesCles = new Set(plan.initiatives.flatMap((p) => Object.keys(p.champs)))
-    for (const interdite of ['demarrage', 'dureeTrimestres', 'rang', 'transversesPct', 'lots']) expect(toutesLesCles.has(interdite)).toBe(false)
-  })
-  it('rien n\'a changé : exercice null, aucune initiative', () => {
-    const maintenant = ['INI-001', 'INI-002', 'INI-003'].map((id) => ini(id, { demarrage: '2027-T1', etalement: { exercice: 'EXE-2027', build: 100_000 } }))
-    const plan = planRestauration(avant, e0, maintenant.map(courante))
-    expect(plan).toMatchObject({ exercice: null, initiatives: [], ignorees: [], prioritesConservees: [], apresLaPhoto: [] })
-  })
-  it('idempotent : appliquer le plan puis recalculer ne donne plus rien à écrire', () => {
-    const maintenant = [ini('INI-001', { priorite: 'p1', coutTotalAlloue: 5, statutBudget: 'engagee', run: { annuel: 3 } }), ini('INI-002'), ini('INI-003')]
-    const plan = planRestauration(avant, exe({ portefeuilles: PF(1, 2), enveloppe: 3 }), maintenant.map(courante))
-    expect(plan.initiatives.length).toBeGreaterThan(0)
-    const appliquees = maintenant.map((i) => {
-      const p = plan.initiatives.find((x) => x.id === i.id)
-      return p === undefined ? i : Initiative.parse({ ...i, ...p.champs })
-    })
-    const exercice = plan.exercice === null ? e0 : exe({ ...plan.exercice })
-    const second = planRestauration(avant, exercice, appliquees.map(courante))
-    expect(second.initiatives).toEqual([])
-    expect(second.exercice).toBeNull()
-  })
-  it('transfert : enveloppes restaurées ; portefeuille ajouté depuis laissé en l\'état ; photo plus riche : ligne recréée', () => {
-    const courant = exe({ enveloppe: 1, portefeuilles: [...PF(550_000, 950_000), { portefeuille: 'socle', enveloppe: 200_000, tj: 650, capaciteEtp: null }] })
-    const plan = planRestauration(avant, courant, [])
-    expect(plan.exercice?.enveloppe).toBe(7_200_000)
-    expect(plan.exercice?.portefeuilles).toEqual([
-      { portefeuille: 'data', enveloppe: 600_000, tj: null, capaciteEtp: null },
-      { portefeuille: 'digital', enveloppe: 900_000, tj: null, capaciteEtp: null },
-      { portefeuille: 'socle', enveloppe: 200_000, tj: 650, capaciteEtp: null },
-    ])
-    const recree = planRestauration(avant, exe({ portefeuilles: [] }), [])
-    expect(recree.exercice?.portefeuilles.map((p) => p.portefeuille)).toEqual(['data', 'digital'])
-  })
-  it('priorité restaurée (non classée) ; P1 classée conservée mais ses montants restaurés', () => {
-    const b = photo(e0, [ligne(ini('INI-014', { priorite: 'p2' })), ligne(ini('INI-020', { priorite: 'p2', coutTotalAlloue: 700_000 }))])
-    const plan = planRestauration(b, e0, [courante(ini('INI-014', { priorite: 'p1' })), courante(ini('INI-020', { priorite: 'p1', rang: 2, coutTotalAlloue: 800_000 }))])
-    expect(plan.initiatives).toEqual([
-      { id: 'INI-014', champs: { priorite: 'p2' } },
-      { id: 'INI-020', champs: { coutTotalAlloue: 700_000 } },
-    ])
-    expect(plan.prioritesConservees).toEqual(['INI-020'])
-  })
-  it('initiative finale ou introuvable : ignorée, rien d\'écrit ; absente de la photo : « après la photo »', () => {
-    const b = photo(e0, [ligne(ini('INI-008')), ligne(ini('INI-099'))])
-    const plan = planRestauration(b, e0, [courante(ini('INI-008', { statut: 'abandonnee', coutTotalAlloue: 1 })), courante(ini('INI-031'))])
-    expect(plan.initiatives).toEqual([])
-    expect(plan.ignorees).toEqual([{ id: 'INI-008', raison: 'etat_final' }, { id: 'INI-099', raison: 'introuvable' }])
-    expect(plan.apresLaPhoto).toEqual([{ id: 'INI-031', titre: 'Initiative INI-031' }])
-  })
-  it('une initiative sortie de la campagne depuis revient (A4-8)', () => {
-    const b = photo(e0, [ligne(ini('INI-005'))])
-    const plan = planRestauration(b, e0, [courante(ini('INI-005', { statutBudget: null, sousEnveloppes: [] }))])
-    expect(plan.initiatives[0]?.champs).toMatchObject({ statutBudget: 'qualifiee', sousEnveloppes: [{ montant: 100_000 }] })
-  })
-})
-
-describe('RG-SNP-03, 05, 06, 12 : restauration', () => {
-  const cliche = (extra: Record<string, unknown> = {}) => ({ date: '2027-01-01', horodatage: '2027-01-01T08:00:00.000Z' as string | null, ...extra })
-  const l = (auteur: string, objet: string, champ: string, instant: string, typeObjet: 'initiative' | 'exercice' = 'initiative'): LigneHistorique => ({
-    instant, auteur, horsApplication: false, objet: objet as LigneHistorique['objet'], typeObjet, champ, cle: null, avant: 1, apres: 2, note: null,
-  })
-
-  it('officiel et cliché sans budget : non restaurables', () => {
-    expect(estRestaurable({ budget: null, officiel: false })).toBe(false)
-    expect(estRestaurable({ budget: photo(exe(), []), officiel: true })).toBe(false)
-    expect(estRestaurable({ budget: photo(exe(), []), officiel: false })).toBe(true)
-  })
-  it('âge en jours entiers, jamais négatif ; alerte au-delà de 7 jours seulement', () => {
+describe('RV33 : restauration retirée ; âge, campagne retenue figée et comparée (UX-E04-F12)', () => {
+  it('âge en jours entiers, jamais négatif', () => {
     expect(ageJours({ date: '2027-01-01' }, '2027-01-11')).toBe(10)
     expect(ageJours({ date: '2027-01-11' }, '2027-01-01')).toBe(0)
-    expect(AGE_ALERTE_JOURS).toBe(7)
-    expect(alertesRestauration(cliche({ date: '2027-01-04' }), '2027-01-11', [], 'u')).toEqual([])
-    expect(alertesRestauration(cliche({ date: '2027-01-01' }), '2027-01-11', [], 'u')).toEqual([{ code: 'photo_ancienne', jours: 10 }])
   })
-  it('modifié par d\'autres : lignes postérieures, champs couverts, autre auteur', () => {
-    const lignes = [
-      l('c.lemaire', 'INI-021', 'coutTotalAlloue', '2027-01-02T10:00:00.000Z'),
-      l('c.lemaire', 'EXE-2027', 'enveloppe', '2027-01-03T10:00:00.000Z', 'exercice'),
-      l('j.hornecker', 'INI-030', 'priorite', '2027-01-03T10:00:00.000Z'),
-      l('c.lemaire', 'INI-040', 'demarrage', '2027-01-03T10:00:00.000Z'),
-      l('c.lemaire', 'INI-050', 'priorite', '2026-12-31T10:00:00.000Z'),
-    ]
-    expect(alertesRestauration(cliche(), '2027-01-05', lignes, 'j.hornecker')).toEqual([
-      { code: 'modifie_par_d_autres', nombre: 2, auteurs: ['c.lemaire'], objets: ['EXE-2027', 'INI-021'] },
-    ])
+  it('aucune fonction de restauration n\'est exportée par le domaine', () => {
+    for (const nom of ['planRestauration', 'alertesRestauration', 'snapshotAvantRestauration', 'estRestaurable', 'AlerteRestauration']) expect(nom in domaine).toBe(false)
   })
-  it('cliché d\'avant (sans horodatage) : postérieur au jour de la date', () => {
-    const lignes = [l('c.lemaire', 'INI-021', 'priorite', '2027-01-01T23:00:00.000Z'), l('c.lemaire', 'INI-022', 'priorite', '2027-01-02T00:00:00.000Z')]
-    expect(alertesRestauration(cliche({ horodatage: null }), '2027-01-03', lignes, 'u')).toMatchObject([{ nombre: 1, objets: ['INI-022'] }])
+  it('campagneRetenue : figée dans la photo, comparée ; une photo d\'avant (sans la clé) reste valide, à nul', () => {
+    const e = exe()
+    const avant = photo(e, [ligne(ini('INI-001'))])
+    expect(avant.initiatives[0]?.campagneRetenue).toBeNull()
+    const apres = photo(e, [ligne(ini('INI-001', { campagneRetenue: 'EXE-2027-T1' }))])
+    expect(apres.initiatives[0]?.campagneRetenue).toBe('EXE-2027-T1')
+    expect(comparerBudget(avant, apres).ecarts).toEqual([{ portee: 'initiative', initiative: 'INI-001', titre: 'Initiative INI-001', champ: 'campagneRetenue', avant: null, apres: 'EXE-2027-T1' }])
+    const { campagneRetenue: _retiree, ...ancienne } = apres.initiatives[0] ?? {}
+    expect(BudgetCliche.parse({ ...apres, initiatives: [ancienne] }).initiatives[0]?.campagneRetenue).toBeNull()
   })
-  it('snapshot automatique : attributs et motif du snapshot restauré', () => {
-    expect(snapshotAvantRestauration({ id: 'CLI-2027-03' as ClicheId, motif: 'Avant council' })).toEqual({ nature: 'avant_restauration', officiel: false, restaure: 'CLI-2027-03', motif: 'Avant council' })
+  it('un ancien cliché « avant restauration » se lit toujours (aucune migration)', () => {
+    const c = Cliche.safeParse(construireCliche({
+      id: 'CLI-2027-02' as ClicheId, date: '2027-01-06', auteur: 'c.lemaire', motif: 'Auto', roadmap: composerRoadmap({ portefeuilles: [], initiatives: [], scenarios: [] }), initiatives: [],
+      nature: 'avant_restauration', restaure: 'CLI-2027-01' as ClicheId, budget: photo(exe(), []),
+    }))
+    expect(c.success).toBe(true)
   })
 })
 
