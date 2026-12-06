@@ -4,7 +4,7 @@
 **Périmètre** : cœur ; domaine, application, API, fichiers, index (écran : F10)  
 **Sources** : décisions N2 (fin de support calculée), N9 ; maquette validée le 6 décembre 2026, `07_referentiel_techno.html`, `06_saisie_criteres.html` (« Fin de support », « + Ajouter une technologie »)  
 **Dépend de** : F01 (critère « fin de support »), F03 (signal)  
-**LLD** : exigé, `docs/lld/UX-E10-F04.md` (nouveau type d'objet, ID, lien, calcul)
+**LLD** : `docs/lld/UX-E10-F04.md` · **État** : développé (lot UX-E10-L2, sans écran : F10)
 
 ## Contexte
 
@@ -22,7 +22,7 @@ En tant qu'architecte, je veux un catalogue des technologies par version majeure
 | RG-TEC-02 | Elle porte une liste de **versions majeures** (granularité : « Node.js 22 », pas 22.11). Chaque version : sortie, fin du support actif, **fin des correctifs de sécurité**, support étendu, LTS (booléen), dernière version mineure ; toutes facultatives ; « sans calendrier » possible. | N9, maquette 07 |
 | RG-TEC-03 | **Fin de support retenue** d'une version = sa fin des correctifs de sécurité (pas la fin du support actif). | maquette 07 (« À valider ») |
 | RG-TEC-04 | **Source par version** : `endoflife` (synchronisée, F05) ou `manuelle` (avec un motif : « contrat éditeur », « pas de calendrier publié »). Une **correction à la main** d'une version synchronisée garde la valeur de la source à côté, avec le motif ; la synchronisation ne l'écrase pas. | N9, maquette 07 (« Corriger à la main (la source reste affichée) ») |
-| RG-TEC-05 | **Position** par version, facultative : `investir`, `maintenir`, `contenir`, `retirer` ; nulle = « non positionnée ». La position ne joue sur aucune note. Voir Q1 (vocabulaire) et Q2 (décision). | maquette 07 |
+| RG-TEC-05 | **Position** par version, facultative : `invest`, `strategic`, `tolerate`, `decommission` (Q1 tranchée) ; nulle = « non positionnée ». La position ne joue sur aucune note. Voir Q1 (vocabulaire) et Q2 (décision). | maquette 07 |
 | RG-TEC-06 | Une application **utilise** des versions de technologies : lien typé `application utilise technologie`, attribut `version` (obligatoire, une version de la cible). Plusieurs versions d'une même technologie possibles. | maquette 06 (« Node.js 22 ✕ ») |
 | RG-TEC-07 | **Fin de support d'une application** = la date de fin retenue **la plus proche** parmi les versions utilisées qui en ont une. Sans lien ou sans date : repli sur le champ existant `finSupport` (année, lue comme le 31 décembre) ; sinon nulle. | maquette 07 (« Effet sur les applications »), existant |
 | RG-TEC-08 | **Critère « fin de support »** (F01) : hors support (date passée) = 1 ; fin dans moins de 2 ans = 3 ; au-delà = 5 ; fin de support nulle = critère vide. Fonction pure, date du jour en paramètre. Il porte la provenance `calcul` et la référence de la version qui le fixe. | N2, maquette 07 |
@@ -69,7 +69,7 @@ Données fictives de la maquette ; date du jour 6 décembre 2026.
 ## Questions ouvertes
 
 1. ~~**Vocabulaire des positions**~~ **Tranché (porteur, 6 décembre 2026)** : **en anglais**, celui du catalogue du porteur : Invest, Strategic, Tolerate, Decommission (écart assumé avec la maquette 07). Codes neutres dans le domaine, libellés dans les fichiers de langue.
-2. **Positions et décisions** : « changer une position prépare une décision » (maquette 07). La vision (§ 7) classait « positions par version et décisions sur les technologies » en **coupé**. Proposition retenue par défaut (porteur informé le 6 décembre 2026, sans objection) : position changée directement par l'architecte, tracée par l'historique, sans décision ; lien `decision modifie technologie` plus tard.
+2. ~~**Positions et décisions**~~ **Tranché (porteur, 6 décembre 2026)** : « changer une position prépare une décision » (maquette 07). La vision (§ 7) classait « positions par version et décisions sur les technologies » en **coupé**. Proposition retenue par défaut (porteur informé le 6 décembre 2026, sans objection) : position changée directement par l'architecte, tracée par l'historique, sans décision ; lien `decision modifie technologie` plus tard.
 3. ~~**Type d'objet ou paramétrage**~~ **Tranché (porteur, 6 décembre 2026)** : nouveau type `technologie`, objet du référentiel (fichier, ID, historique). « Une techno bouge avec le temps » : versions et fins de support évoluent, il faut l'historique.
-4. **Reprise de `stack`** : proposer, à l'ouverture de la fiche, la correspondance des textes libres vers le catalogue (« Node.js 22 » → TEC-001, version 22), ou laisser l'architecte relier à la main ?
-5. **Règle INF-09** (« conforme si chaque technologie de la stack est au catalogue et positionnée », maquette 07) : hors epic (règles, UX-E09) ?
+4. ~~**Reprise de `stack`**~~ **Tranché (porteur, 6 décembre 2026)** : **proposition de correspondance**, jamais d'automatisme. `lireCorrespondancesStack` propose « Node.js 22 » → TEC-001, version 22 ; rien n'est écrit, l'architecte relie à la main (`gererLien`, lien `utilise`). LLD N4-8.
+5. ~~**Règle INF-09**~~ **Tranché (porteur, 6 décembre 2026)** : **hors epic** (« conforme si chaque technologie de la stack est au catalogue et positionnée », maquette 07) ; elle relève des règles (UX-E09). LLD N4-9.

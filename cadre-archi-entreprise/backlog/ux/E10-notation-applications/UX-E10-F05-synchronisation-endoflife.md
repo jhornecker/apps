@@ -4,7 +4,7 @@
 **Périmètre** : cœur ; port, adaptateur, application, API, planificateur (écran : F10)  
 **Sources** : décision N9 ; maquette validée le 6 décembre 2026, `07_referentiel_techno.html` (« Source des dates de fin », « Synchroniser avec endoflife.date », « Importer un fichier (hors ligne) », « Dernière synchronisation : 3 changements »)  
 **Dépend de** : F04, F03  
-**LLD** : exigé, `docs/lld/UX-E10-F05.md` (port, adaptateur HTTP, sécurité de l'appel sortant, format du fichier hors ligne)
+**LLD** : `docs/lld/UX-E10-F05.md` · **État** : développé (lot UX-E10-L2, sans écran : F10) ; sans import hors ligne (Q4)
 
 ## Contexte
 
@@ -19,7 +19,7 @@ En tant qu'architecte, je veux que les dates de fin de support se mettent à jou
 | RG | Règle | Source |
 | --- | --- | --- |
 | RG-EOL-01 | **Port** `SourceCycleDeVie` (application) : `lireProduit(produit)` → versions (cycle, sortie, fin du support actif, fin de sécurité, support étendu, LTS, dernière version) ou erreur (`indisponible`, `produit_inconnu`, `reponse_invalide`, `desactive`). Adaptateurs : `endoflife` (HTTP), `aucun` (désactivé), `memoire` (tests). | `architecture.md` (ports sortants) |
-| RG-EOL-02 | **Désactivable** : paramètre de configuration (par exemple `CADRE_ENDOFLIFE=actif|inactif`, inactif par défaut à valider, Q1) et URL de base configurable (miroir interne). Désactivé : le bouton « Synchroniser » est remplacé par « Importer un fichier », rien d'autre ne change. | N9, `securite.md` |
+| RG-EOL-02 | **Désactivable** : paramètre de configuration (`CADRE_ENDOFLIFE=actif|inactif`, **actif par défaut**, Q1 tranchée) et URL de base configurable (miroir interne). Désactivé : aucun appel ne part, la saisie à la main reste possible (pas de fichier hors ligne, Q4). | N9, `securite.md` |
 | RG-EOL-03 | **Ce qui part** : seulement le nom de produit public (`nodejs`), en lecture (GET), sans cookie ni jeton, sans aucune donnée du référentiel (ni application, ni client). Délai d'attente court, taille de réponse bornée, réponse validée par zod ; une réponse invalide est rejetée entière pour ce produit. | `securite.md` |
 | RG-EOL-04 | **Synchronisation** : pour chaque technologie dont le produit est confirmé (F04), lire la source et mettre à jour les versions de source `endoflife`, **jamais** les valeurs corrigées à la main (elles gardent la valeur de la source à côté, pour comparaison). Une version nouvelle de la source n'est **pas** ajoutée d'office au catalogue (Q3). | N9, maquette 07 |
 | RG-EOL-05 | **Quand** : chaque semaine par le planificateur existant (`api/src/planificateur.ts`, identité système) et à la demande (commande `synchroniserTechnologies`, architecte). Idempotente : deux passages sans changement n'écrivent rien. | maquette 07 (« automatique chaque semaine ») |
@@ -72,4 +72,4 @@ Réponses fictives de la source.
 2. ~~**Fréquence**~~ **Tranché (fidèle à la maquette, 6 décembre 2026)** : chaque semaine, au fil du planificateur.
 3. ~~**Nouvelle version majeure**~~ **Tranché (porteur, 6 décembre 2026)** : **signalée seulement**, jamais ajoutée d'office. Le catalogue est aligné sur les technologies réellement utilisées : l'architecte ajoute une version quand on l'utilise.
 4. ~~**Fichier hors ligne**~~ **Tranché (porteur, 6 décembre 2026)** : pas de fichier hors ligne dans cet epic ; sans Internet, la synchronisation est désactivée et les dates se saisissent à la main.
-5. **Valeurs `true` / `false`** de la source (« supportée sans date ») : à traduire en « sans calendrier » ; à confirmer au LLD avec des exemples fictifs.
+5. ~~**Valeurs `true` / `false`**~~ **Tranché au LLD (N5-5)** : `true` ou `false` donnent une date nulle ; pour la fin de sécurité (`eol`), ils posent « sans calendrier ». `eol: true` (« déjà en fin de vie, sans date ») est donc lu comme « sans calendrier », pas comme « hors support » : l'architecte saisit la date à la main s'il la connaît. `lts` daté vaut vrai.

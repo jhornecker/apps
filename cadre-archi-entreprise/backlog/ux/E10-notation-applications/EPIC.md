@@ -29,7 +29,7 @@ La fiche application porte `santeTechnique` et `adequationFonctionnelle` (notes 
 
 ## Features et lots
 
-**État** : découpé le 6 décembre 2026 ; **lot L1 développé (F01, F02, F03 : domaine, use cases, API ; aucun écran), 11 features sur 14 non développées**. Les décisions de schéma sont écrites dans chaque feature (section « Impacts modèle et stockage ») ; pas d'ADR. Aucune migration prévue : tous les champs ajoutés sont facultatifs et **omis du fichier tant qu'ils sont vides**.
+**État** : découpé le 6 décembre 2026 ; **lots L1 et L2 développés (F01 à F05 : domaine, use cases, adaptateurs, API ; aucun écran), 9 features sur 14 non développées**. L2 : sans import hors ligne (F05 Q4), synchronisation activée par variable d'environnement (`CADRE_ENDOFLIFE`), pas par un écran. Les décisions de schéma sont écrites dans chaque feature (section « Impacts modèle et stockage ») ; pas d'ADR. Aucune migration prévue : tous les champs ajoutés sont facultatifs et **omis du fichier tant qu'ils sont vides**.
 
 | Feature | Titre | Couche |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ La fiche application porte `santeTechnique` et `adequationFonctionnelle` (notes 
 | Lot | Features | LLD | Contenu et pourquoi ensemble |
 | --- | --- | --- | --- |
 | L1 | F01, F02, F03 | oui (trois) | Domaine et calculs de la notation : critères, note proposée, plafond, retenue / forcée / manuelle, TIME, priorité, « à revoir ». Le contrat commun, en séquence |
-| L2 | F04, F05 | oui (deux) | Référentiel techno et endoflife.date : nouveau type `technologie`, critère « fin de support » calculé, port et adaptateur sortant désactivable, import hors ligne, signal « à revoir » |
+| L2 | F04, F05 | oui (deux) | Référentiel techno et endoflife.date : nouveau type `technologie`, critère « fin de support » calculé, port et adaptateur sortant désactivable, ~~import hors ligne~~ (abandonné, F05 Q4), signal « à revoir » |
 | L3 | F06, F07 | oui (deux) | Évaluation d'architecture : note à trois niveaux, puis l'évaluation datée qui fournit le niveau « règle par règle » (graphe, verdicts, NC, questions) |
 | L4 | F08, F09 | F09 : LLD court (requêtes parc et carte) | Les écrans de la notation : onglet Notation et synthèse, parc en tableau avec saisie directe (N7 A), carte TIME en bulles |
 | L5 | F10, F11 | non (maquette validée) | Les écrans du référentiel techno et de l'évaluation ; parallélisables en worktrees |
@@ -69,7 +69,7 @@ L1 à L3 sont le domaine et les ports : en séquence, un seul agent par branche 
 
 ### Conventions à mettre à jour au fil des lots
 
-L1 : `typage.md` et `stockage.md` ont leur section « Notation des applications (UX-E10-L1) ». Reste à écrire, au fil des lots suivants :
+L1 : `typage.md` et `stockage.md` ont leur section « Notation des applications (UX-E10-L1) ». L2 : sections « Référentiel des technologies et endoflife.date (UX-E10-L2) » dans `typage.md`, `stockage.md`, `architecture.md` et `securite.md` (le type `technologie`, `TecId`, le couple `application utilise technologie`, le dossier `technologies/`, le journal, le port `SourceCycleDeVie` sont écrits). Reste à écrire, au fil des lots suivants :
 
 - `typage.md` : schéma `application` (critères, provenance, `nombreUtilisateurs`, `retenueSante` / `retenueAdequation`, revue, signaux, architecture, propositions), nouveau type `technologie` et `TecId`, couple `application utilise technologie`, objet ou cliché d'évaluation (et son ID), extensions de `ElementSchema` / `RelationSchema` (mode, preuve, confiance), énumérations en codes neutres.
 - `stockage.md` : clés ajoutées de l'application (omises tant que vides), dossiers `technologies/` (et `evaluations/` si retenu), journal de synchronisation, notes d'écriture (`renseignerCriteres`, `retenirNotes`, `marquerNotationRevue`, `importerNotation`…), signal posé par une autre commande.
@@ -105,3 +105,4 @@ Consolidées depuis les features (le détail et la proposition par défaut sont 
 10. ~~**Synthèse de la notation**~~ **Tranché (porteur, 6 décembre 2026)** : dans l'onglet Synthèse existant ; l'onglet Qualification viendra avec la grille de 22 critères (F08 Q1).
 11. ~~**Assistant**~~ **Tranché (porteur, 6 décembre 2026)** : à la demande seulement ; documents lus : application, initiatives qui la touchent, transcriptions qui la citent, bornés en taille (proposition par défaut) (F12 Q2, Q3).
 12. ~~**Seuils**~~ **Tranché (porteur, 6 décembre 2026)** : les seuils (priorité de refonte 3 / 1 000 / 300, délai de revue 12 mois, horizon de fin de support 6 mois) sont **modifiables dans l'outil dès cet epic**, rangés dans `parametrage/` ; les valeurs ci-dessus sont les défauts. Le stockage et la lecture viennent avec L1 ; l'écran (page Paramétrage) attend sa maquette validée (F02 Q3, F03 Q4).
+13. ~~**Reprise de la stack et règle INF-09**~~ **Tranché (porteur, 6 décembre 2026)** : la stack en texte libre fait l'objet d'une **proposition de correspondance** vers le catalogue, jamais d'un lien posé d'office (F04 Q4) ; la règle INF-09 est **hors epic** (F04 Q5).
