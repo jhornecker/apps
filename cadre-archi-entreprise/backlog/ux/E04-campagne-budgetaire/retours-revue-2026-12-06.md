@@ -26,6 +26,7 @@ Notés au fil de la revue, **non traités** : on les traite après la revue, un 
 | RV20 | Tous les tableaux sont triables. | maquette : clic sur un en-tête (croissant, décroissant, ordre d'origine), totaux et séparateurs restent en place ; la grille se retrie et recalcule cumul et base ; lecture par portefeuille triable |
 | RV21 | Campagne annuelle modifiable sur ce qui n'est pas engagé : ex. fin T1, projection +500, on réarbitre au global puis on fixe les sujets de T2. | tranché : rien n'est figé, un sujet engagé peut s'arrêter, tout reste modifiable ; l'annuelle reste ouverte toute l'année et donne la vision fine du trimestre et des impacts à plus long terme. Pas de changement de maquette (déjà le cas). Non tranché : pré-remplir la campagne T2 depuis l'annuelle, snapshot de révision |
 | RV22 | Une campagne annuelle ne se clôture qu'à la fin. | maquette : clôturable une fois toutes les campagnes de période clôturées ; vaut clôture de l'exercice (snapshot `cloture_exercice`) et prépare le passage à 2028 |
+| RV23 | Roadmap, vues Budget et Capacitaire : sous les graphes, il y avait le détail en tableaux (L6). | maquette : tableau par portefeuille et par trimestre (K€ ou ETP, rouge au-dessus de la capacité), fonctions transverses en Capacitaire ; maquette limitée à 2027, l'appli va sur 8 trimestres |
 
 ## RV1 : pilotage de l'atterrissage (ajout du porteur)
 

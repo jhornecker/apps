@@ -45,6 +45,7 @@
  <div class="corps gp"><div><div class="barres" id="barres"></div><div class="axeb"><span>T1</span><span>T2</span><span>T3</span><span>T4</span></div>
  <div class="legende" style="margin-top:.6rem"><span><span class="ptf t-dig">Digital</span></span><span><span class="ptf t-fin">Finance</span></span><span><span class="ptf t-dat">Data</span></span><span><i style="border-color:var(--base);border-top-style:dashed"></i>base d'un trimestre</span></div></div>
  <aside class="panneau" id="pan-budget" aria-live="polite"></aside></div>
+ <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Enveloppe ÷ 4 (K€)</th><th class="n">T1 27</th><th class="n">T2 27</th><th class="n">T3 27</th><th class="n">T4 27</th><th class="n">Total 2027</th></tr></thead><tbody id="tab-budget"></tbody></table></div>
  <p class="corps m petit" id="note-budget" style="margin:0;padding-top:0"></p>
 </section>
 
@@ -53,7 +54,10 @@
  <div class="corps gp"><div><div class="barres" id="barres-cap"></div><div class="axeb"><span>T1</span><span>T2</span><span>T3</span><span>T4</span></div>
  <div class="legende" style="margin-top:.6rem"><span><span class="ptf t-dig">Digital</span></span><span><span class="ptf t-fin">Finance</span></span><span><span class="ptf t-dat">Data</span></span><span><i style="border-color:var(--ko);border-top-style:dashed"></i>capacité totale</span></div></div>
  <aside class="panneau" id="pan-cap" aria-live="polite"></aside></div>
- <p class="corps m petit" style="margin:0;padding-top:0">Fictif : 1 ETP sur un trimestre ≈ 60 K€ ; capacité Digital 6, Finance 3, Data 4 ETP. Dans l'appli, besoin et capacité viennent de l'extension Capacité (L6).</p>
+ <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Capacité (ETP)</th><th class="n">T1 27</th><th class="n">T2 27</th><th class="n">T3 27</th><th class="n">T4 27</th></tr></thead><tbody id="tab-cap"></tbody></table></div>
+ <h3 class="corps" style="margin:0;padding-bottom:0;font-size:.95rem">Fonctions transverses</h3>
+ <div class="defile"><table><thead><tr><th>Pool transverse</th><th class="n">Part du besoin</th><th class="n">T1 27</th><th class="n">T2 27</th><th class="n">T3 27</th><th class="n">T4 27</th></tr></thead><tbody id="tab-transverse"></tbody></table></div>
+ <p class="corps m petit" style="margin:0;padding-top:0">Fictif : 1 ETP sur un trimestre ≈ 60 K€ ; capacité Digital 6, Finance 3, Data 4 ETP. Dans l'appli, besoin et capacité viennent de l'extension Capacité (L6), sur 8 trimestres (reports de 2028 compris) ; la maquette s'arrête à 2027. En rouge : besoin au-dessus de la capacité du portefeuille.</p>
 </section>
 
 <div class="avalider"><b>À essayer, puis à valider</b><ul>
@@ -160,6 +164,14 @@ function rendreGraphes(c) {
     ${['dig', 'fin', 'dat'].some(sur) ? '<div class="alerte"><span>Surcharge sans compensation dans le portefeuille : à lisser ou à décaler.</span></div>' : '<div class="alerte ok"><span>Capacité suffisante sur le trimestre.</span></div>'}
     <div class="sep"></div><span class="k">Initiatives du trimestre</span>${inis(q, true)}`
   document.querySelectorAll('.panneau [data-fiche]').forEach((b) => b.onclick = () => ouvrirFiche(b.dataset.fiche))
+  /* tableaux de détail sous les graphes (comme l'appli) */
+  const PT = ['dig', 'fin', 'dat'], rouge = (x) => `<span style="color:var(--ko);font-weight:600">${x}</span>`
+  document.getElementById('tab-budget').innerHTML = PT.map((x) => { const b = ptf(x).enveloppe / 4; return `<tr><td><span class="ptf t-${x}">${nomPtf(x)}</span></td><td class="n">${fmt(b)}</td>${parT.map((q) => `<td class="n">${q[x] > b ? rouge(fmt(Math.round(q[x]))) : fmt(Math.round(q[x]))}</td>`).join('')}<td class="n">${fmt(Math.round(parT.reduce((s, q) => s + q[x], 0)))}</td></tr>` }).join('')
+    + `<tr class="tot"><td>Total</td><td class="n">${fmt(baseT)}</td>${parT.map((q) => `<td class="n">${fmt(Math.round(tot3(q)))}</td>`).join('')}<td class="n">${fmt(Math.round(parT.reduce((s, q) => s + tot3(q), 0)))}</td></tr>`
+  document.getElementById('tab-cap').innerHTML = PT.map((x) => { const depasse = etp.some((q) => Math.round(q[x] * 10) / 10 > CAPA[x]); return `<tr><td><span class="ptf t-${x}">${nomPtf(x)}</span></td><td class="n">${depasse ? rouge(CAPA[x]) : CAPA[x]}</td>${etp.map((q) => `<td class="n">${Math.round(q[x] * 10) / 10 > CAPA[x] ? rouge(un(q[x])) : un(q[x])}</td>`).join('')}</tr>` }).join('')
+    + `<tr class="tot"><td>Total</td><td class="n">${capT}</td>${etp.map((q) => `<td class="n">${un(tot3(q))}</td>`).join('')}</tr>`
+  const POOLS = [['architecture', 5], ['sécurité', 3], ['devops', 5], ['production', 5], ['data', 3], ['pmo', 2]]
+  document.getElementById('tab-transverse').innerHTML = POOLS.map(([n, pc]) => `<tr><td>${n}</td><td class="n">${pc} %</td>${etp.map((q) => `<td class="n">${String(Math.round(tot3(q) * pc) / 100).replace('.', ',')}</td>`).join('')}</tr>`).join('')
 }
 document.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => {
   vue = b.dataset.v
