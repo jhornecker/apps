@@ -57,7 +57,7 @@ Exemple fictif de la maquette, en K€ (les tests en euros × 1 000) : enveloppe
 ## Impacts modèle et stockage
 
 - Aucun champ stocké : tout est calculé (le bilan figé vient de F15, le reste à faire de F14).
-- Sorties nouvelles dans `sorties-budget.ts` ; la synthèse de campagne actuelle (F08, `syntheseCampagne`, RG-CAD-02) reste pour l'exercice mais le bandeau d'une campagne de période lit la nouvelle synthèse (voir Q2).
+- Sorties nouvelles dans `sorties-budget.ts` ; le bandeau de toute campagne, annuelle comprise, lit la nouvelle synthèse ; `syntheseCampagne` (F08, RG-CAD-02) n'alimente plus le bandeau (Q2).
 - Conventions à mettre à jour : `typage.md` (§ Roadmap de campagne : nouvelles sorties, arrondi des ETP) ; `front-nuxt.md` (vue Capacitaire : arrondi servi par le domaine).
 
 ## Écrans
@@ -72,7 +72,7 @@ Aucun ; servis à F16 à F19.
 ## Questions ouvertes
 
 1. ~~**Deux bases différentes**~~ **Tranché (porteur, 6 décembre 2026 ; remplace RV28)** : « on a introduit la notion de RAF, il faut réévaluer, et c'est la nouvelle base de travail ». **Une seule base** : pour un trimestre non traité, l'atterrissage prend la base de travail réévaluée, (enveloppe − consommé des trimestres traités) ÷ trimestres restants, ou le déjà engagé (RAF compris) si c'est plus. Conséquence : une sous-consommation passée se redistribue sur la suite ; un dépassement se voit quand l'engagé dépasse la base réévaluée. Maquette corrigée (exemple : atterrissage 10 400, +400).
-2. **Bandeau actuel (F08)** : `écart = disponible − avec à placer` sur tout l'exercice. Remplacé par le bandeau de campagne (base, retenu, écart, atterrissage), ou gardé pour l'annuelle ?
+2. ~~**Bandeau actuel (F08)**~~ **Tranché (porteur, 6 décembre 2026)** : le bandeau de campagne (base, retenu, écart, atterrissage) **remplace** celui de F08 partout, annuelle comprise ; dans l'annuelle, base = disponible, l'écart de F08 reste donc lisible. Un seul composant, un seul calcul d'écart.
 3. **Repère des vues Budget** : la maquette compare au « disponible ÷ 4 » (et « enveloppe ÷ 4 » par portefeuille) ; le code (RG-ROA-06) prend « (disponible + reliquats) ÷ 4 », parce que ses barres comptent les reliquats engagés. Lequel garder ?
 4. **Portefeuille sans enveloppe** (F01 : il puise dans la réserve) : quelle base pour sa campagne, et quelle base trimestrielle d'atterrissage ? La maquette n'a que des portefeuilles avec enveloppe.
 5. **Retenu sur une période antérieure** : une initiative retenue dans T2 avec un démarrage en T1 consomme sur T1 ; ce montant entre-t-il dans le passé de T1 (déjà clôturée, bilan figé) ? Proposition : non pour le bilan, oui pour l'atterrissage.
