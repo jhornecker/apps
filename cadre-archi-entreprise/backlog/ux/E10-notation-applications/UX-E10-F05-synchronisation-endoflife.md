@@ -68,8 +68,8 @@ Réponses fictives de la source.
 
 ## Questions ouvertes
 
-1. **Activée par défaut** ou désactivée tant que l'administrateur ne l'active pas ? Proposition : désactivée par défaut (installation chez un client), activée sur la démo.
-2. **Fréquence** : chaque semaine (maquette) ; jour et heure fixes ou au fil du planificateur ?
+1. ~~**Activée par défaut**~~ **Tranché (porteur, 6 décembre 2026)** : **activée par défaut**. Sans accès Internet, l'administrateur la désactive ; la **saisie à la main** des dates de fin de support reste toujours possible.
+2. ~~**Fréquence**~~ **Tranché (fidèle à la maquette, 6 décembre 2026)** : chaque semaine, au fil du planificateur.
 3. **Nouvelle version majeure** publiée par la source (Node.js 26) : ajoutée d'office au catalogue « non positionnée », ou seulement signalée ?
 4. **Fichier hors ligne** : format brut de l'API (proposé) ou fichier propre à Cadre ? Qui le télécharge et où (procédure à documenter) ?
 5. **Valeurs `true` / `false`** de la source (« supportée sans date ») : à traduire en « sans calendrier » ; à confirmer au LLD avec des exemples fictifs.
