@@ -1,20 +1,28 @@
 /* Maquette cliquable : données fictives et calculs partagés par les pages (montants en K€).
-   Ce que l'on change dans une page (retenir, build, mode édition, clôture) est gardé dans le navigateur
+   Ce que l'on change dans une page (retenir, projeter, build, mode édition, clôture) est gardé dans le navigateur
    pour être vu dans les autres pages ; « Réinitialiser » remet la maquette à zéro. */
-const CLE = 'cadre-maquette-parcours-campagne-v1'
+const CLE = 'cadre-maquette-parcours-campagne-v3'
 
 const EXERCICE = { nom: 'Budget 2027', enveloppe: 24000, structure: 5000, run: 7500, reliquats: 1500 }
+/* Chaque portefeuille a sa cadence : trimestrielle ou semestrielle. */
 const PORTEFEUILLES = [
-  { id: 'dig', nom: 'Digital', enveloppe: 4000 },
-  { id: 'fin', nom: 'Finance', enveloppe: 2400 },
-  { id: 'dat', nom: 'Data', enveloppe: 2400 },
+  { id: 'dig', nom: 'Digital', enveloppe: 4000, cadence: 'trimestre' },
+  { id: 'fin', nom: 'Finance', enveloppe: 2400, cadence: 'semestre' },
+  { id: 'dat', nom: 'Data', enveloppe: 2400, cadence: 'trimestre' },
 ]
 const RESERVE = 1200
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
+/* Une campagne annuelle (projection, tous portefeuilles) coexiste avec les campagnes de période,
+   chacune sur les portefeuilles de sa cadence. */
+const TOUS = ['dig', 'fin', 'dat']
 const CAMPAGNES = [
-  { id: 'T1', nom: 'Campagne T1 2027', debut: 0, mois: 3 },
-  { id: 'T2', nom: 'Campagne T2 2027', debut: 3, mois: 3 },
-  { id: 'S2', nom: 'Campagne S2 2027', debut: 6, mois: 6 },
+  { id: 'A', nom: 'Campagne annuelle 2027', court: 'Annuelle', nature: 'annuelle', debut: 0, mois: 12, ptfs: TOUS },
+  { id: 'T1', nom: 'Campagne T1 2027', court: 'T1', nature: 'periode', debut: 0, mois: 3, ptfs: ['dig', 'dat'] },
+  { id: 'S1', nom: 'Campagne S1 2027', court: 'S1', nature: 'periode', debut: 0, mois: 6, ptfs: ['fin'] },
+  { id: 'T2', nom: 'Campagne T2 2027', court: 'T2', nature: 'periode', debut: 3, mois: 3, ptfs: ['dig', 'dat'] },
+  { id: 'T3', nom: 'Campagne T3 2027', court: 'T3', nature: 'periode', debut: 6, mois: 3, ptfs: ['dig', 'dat'] },
+  { id: 'S2', nom: 'Campagne S2 2027', court: 'S2', nature: 'periode', debut: 6, mois: 6, ptfs: ['fin'] },
+  { id: 'T4', nom: 'Campagne T4 2027', court: 'T4', nature: 'periode', debut: 9, mois: 3, ptfs: ['dig', 'dat'] },
 ]
 const INITIATIVES = [
   { id: 'INI-001', titre: 'Portail self-service distributeurs', ptf: 'dig', prio: 'P1', demarrage: 1, duree: 4, build: 980, cout: 1180 },
@@ -24,13 +32,17 @@ const INITIATIVES = [
   { id: 'INI-015', titre: 'Tableau de bord du risque', ptf: 'dat', prio: 'P3', demarrage: 2, duree: 2, build: 240, cout: 240 },
   { id: 'INI-018', titre: 'Mobilité des équipes terrain', ptf: 'dig', prio: 'P3', demarrage: 3, duree: 2, build: 130, cout: 260 },
   { id: 'INI-020', titre: 'Socle data lake', ptf: 'dat', prio: 'P3', demarrage: null, souhait: 3, duree: 3, build: 450, cout: 600 },
-  { id: 'INI-022', titre: 'GED des pièces comptables', ptf: 'fin', prio: 'P4', demarrage: null, souhait: 2, duree: 2, build: 300, cout: 300 },
+  { id: 'INI-022', titre: 'GED des pièces comptables', ptf: 'fin', prio: 'P4', demarrage: null, souhait: 3, duree: 2, build: 300, cout: 300 },
   { id: 'INI-024', titre: 'Assistant conversationnel client', ptf: 'dig', prio: 'P4', demarrage: null, souhait: 4, duree: 2, build: 210, cout: 210 },
 ]
-const RETENUES_DEPART = ['INI-001', 'INI-009', 'INI-006', 'INI-012', 'INI-015', 'INI-018']
 
 function etatDepart() {
-  return { edition: false, retenues: [...RETENUES_DEPART], builds: {}, prios: {}, cloturees: [], ouvertes: ['T1'] }
+  return {
+    edition: false, campagne: 'T1',
+    retenues: ['INI-001', 'INI-009', 'INI-006', 'INI-012', 'INI-015', 'INI-018'],
+    projetees: ['INI-020', 'INI-022', 'INI-024'],
+    builds: {}, prios: {}, demarrages: {}, cloturees: [], ouvertes: ['A', 'T1', 'S1'],
+  }
 }
 function lire() {
   try { const s = JSON.parse(localStorage.getItem(CLE) || 'null'); if (s && Array.isArray(s.retenues)) return s } catch (e) { /* stockage indisponible */ }
@@ -43,49 +55,55 @@ function reinitialiser() { etat = etatDepart(); sauver(); location.reload() }
 const fmt = (n) => Math.round(n).toLocaleString('fr-FR')
 const signe = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n))
 const pct = (n, base) => (base ? (n > 0 ? '+' : n < 0 ? '−' : '') + Math.round(Math.abs(n) / base * 100) + ' %' : '—')
-const nomPtf = (id) => PORTEFEUILLES.find((p) => p.id === id).nom
+const couleur = (n) => (n > 0 ? 'var(--att)' : 'var(--ok)')
+const ptf = (id) => PORTEFEUILLES.find((p) => p.id === id)
+const nomPtf = (id) => ptf(id).nom
+const campagne = (id) => CAMPAGNES.find((c) => c.id === id)
 
 function initiative(id) {
   const i = INITIATIVES.find((x) => x.id === id)
-  return { ...i, build: etat.builds[id] ?? i.build, prio: etat.prios[id] ?? i.prio, retenue: etat.retenues.includes(id) }
+  const dem = (etat.demarrages || {})[id]
+  return { ...i, demarrage: dem === undefined ? i.demarrage : dem, build: etat.builds[id] ?? i.build, prio: etat.prios[id] ?? i.prio, retenue: etat.retenues.includes(id), projetee: !etat.retenues.includes(id) && etat.projetees.includes(id) }
 }
 const toutes = () => INITIATIVES.map((i) => initiative(i.id))
 
-/* Règles proposées (RV1, RV4) :
+/* Règles proposées (RV1, RV7) :
    - disponible de l'exercice = enveloppe − structure − run existant − reliquats ;
-   - base d'une campagne = disponible × mois de la campagne ÷ 12 (prorata de l'année, fixé à l'ouverture) ;
-   - retenu = build de l'exercice des initiatives retenues dans la campagne ;
-   - atterrissage à périmètre constant = retenu des campagnes passées et en cours
-     + disponible × mois restants ÷ 12 (on suppose que la suite consomme exactement sa base). */
+   - base d'une campagne de période = Σ enveloppes de ses portefeuilles × mois ÷ 12 ; base de l'annuelle = disponible ;
+   - retenu = build de l'exercice des initiatives retenues (campagne de période) ; l'annuelle y ajoute les projetées ;
+   - atterrissage à périmètre constant, par portefeuille = retenu + enveloppe × mois pas encore traités ÷ 12 ;
+     la réserve compte pour son montant ; l'exercice = Σ portefeuilles + réserve. */
 const disponible = () => EXERCICE.enveloppe - EXERCICE.structure - EXERCICE.run - EXERCICE.reliquats
-const baseCampagne = (c) => disponible() * c.mois / 12
-const baseCampagnePtf = (c, p) => p.enveloppe * c.mois / 12
-const retenu = (ptf) => toutes().filter((i) => i.retenue && (!ptf || i.ptf === ptf)).reduce((s, i) => s + i.build, 0)
-const campagneCourante = () => CAMPAGNES.find((c) => c.id === 'T1')
-/* Dans la maquette, seules les initiatives de T1 sont manipulables : T2 et S2 sont prévues. */
-const retenuCampagne = (c) => (c.id === 'T1' ? retenu() : 0)
-function moisEngages() { return CAMPAGNES.filter((c) => etat.ouvertes.includes(c.id) || etat.cloturees.includes(c.id)).reduce((s, c) => s + c.mois, 0) }
-function atterrissage() {
-  const engage = CAMPAGNES.filter((c) => etat.ouvertes.includes(c.id) || etat.cloturees.includes(c.id)).reduce((s, c) => s + retenuCampagne(c), 0)
-  const restant = disponible() * (12 - moisEngages()) / 12
-  return { engage, restant, total: engage + restant, ecart: engage + restant - disponible(), moisRestants: 12 - moisEngages() }
-}
-/* Base d'équilibre : ce que chaque mois restant devrait recevoir pour atterrir sur le disponible. */
-function baseEquilibre(mois) {
-  const a = atterrissage()
-  return a.moisRestants ? (disponible() - a.engage) * mois / a.moisRestants : 0
-}
-function etatCampagne(c) {
-  if (etat.cloturees.includes(c.id)) return 'cloturee'
-  if (etat.ouvertes.includes(c.id)) return 'en_cours'
-  return 'prevue'
-}
+const etatCampagne = (c) => (etat.cloturees.includes(c.id) ? 'cloturee' : etat.ouvertes.includes(c.id) ? 'en_cours' : 'prevue')
 const LIBELLE_ETAT = { cloturee: 'clôturée', en_cours: 'en cours', prevue: 'prévue' }
 const periode = (c) => `${MOIS[c.debut]} → ${MOIS[c.debut + c.mois - 1]}`
+const portee = (c) => (c.nature === 'annuelle' ? 'tous les portefeuilles' : c.ptfs.map(nomPtf).join(', '))
+const baseCampagne = (c) => (c.nature === 'annuelle' ? disponible() : c.ptfs.reduce((s, p) => s + ptf(p).enveloppe, 0) * c.mois / 12)
+const retenuPtf = (p) => toutes().filter((i) => i.retenue && (!p || i.ptf === p)).reduce((s, i) => s + i.build, 0)
+const projetePtf = (p) => toutes().filter((i) => i.projetee && (!p || i.ptf === p)).reduce((s, i) => s + i.build, 0)
+function retenuCampagne(c) {
+  if (etatCampagne(c) === 'prevue') return 0
+  if (c.nature === 'annuelle') return retenuPtf() + projetePtf()
+  return c.ptfs.reduce((s, p) => s + retenuPtf(p), 0)
+}
+const initiativesDe = (c) => toutes().filter((i) => c.ptfs.includes(i.ptf))
+/* Mois déjà traités pour un portefeuille : ses campagnes de période ouvertes ou clôturées. */
+const moisTraites = (p) => CAMPAGNES.filter((c) => c.nature === 'periode' && c.ptfs.includes(p) && etatCampagne(c) !== 'prevue').reduce((s, c) => s + c.mois, 0)
+function atterrissagePtf(p) {
+  const x = ptf(p), restant = x.enveloppe * (12 - moisTraites(p)) / 12, total = retenuPtf(p) + restant
+  return { retenu: retenuPtf(p), restant, total, ecart: total - x.enveloppe, mois: 12 - moisTraites(p) }
+}
+function atterrissage() {
+  const parts = TOUS.map(atterrissagePtf)
+  const engage = parts.reduce((s, a) => s + a.retenu, 0), restant = parts.reduce((s, a) => s + a.restant, 0) + RESERVE
+  return { engage, restant, total: engage + restant, ecart: engage + restant - disponible(), projection: retenuPtf() + projetePtf() }
+}
+const campagneCourante = () => campagne(etat.campagne) ?? campagne('T1')
+const campagnesOuvertes = () => CAMPAGNES.filter((c) => etatCampagne(c) === 'en_cours')
 
 /* Barre de parcours de la maquette, commune aux pages. */
 function barreParcours(actif) {
-  const liens = [['index.html', 'Sommaire'], ['budget.html', '1 · Exercice et campagnes'], ['grille.html', '2 · Arbitrer la campagne'], ['roadmap.html', '3 · Roadmap'], ['cloture.html', '4 · Clôturer et atterrissage']]
+  const liens = [['index.html', 'Sommaire'], ['budget.html', '1 · Exercice et campagnes'], ['grille.html', '2 · Arbitrer une campagne'], ['roadmap.html', '3 · Roadmap'], ['cloture.html', '4 · Clôturer et atterrissage'], ['realisation.html', '5 · Réalisation : coût, valeur, TCO']]
   const nav = document.createElement('nav')
   nav.className = 'parcours'
   nav.setAttribute('aria-label', 'Parcours de la maquette')
@@ -94,17 +112,40 @@ function barreParcours(actif) {
   document.body.prepend(nav)
 }
 
+/* Sélecteur des campagnes ouvertes, commun à la grille, à la roadmap et à la clôture. */
+function selecteurCampagne(conteneur, surChoix) {
+  conteneur.innerHTML = campagnesOuvertes().map((c) => `<button data-c="${c.id}" aria-pressed="${c.id === etat.campagne}">${c.court}<span class="m" style="font-weight:500"> · ${c.nature === 'annuelle' ? 'projection' : c.ptfs.map(nomPtf).join(', ')}</span></button>`).join('')
+  conteneur.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { etat.campagne = b.dataset.c; sauver(); surChoix() })
+}
+
 /* Bandeau d'atterrissage, commun à la grille, à la roadmap et à la clôture. */
 function bandeauCampagne(conteneur) {
-  const c = campagneCourante(), b = baseCampagne(c), r = retenu(), e = r - b, a = atterrissage()
+  const c = campagneCourante(), b = baseCampagne(c), r = retenuCampagne(c), e = r - b, a = atterrissage(), d = disponible()
+  const annuelle = c.nature === 'annuelle'
   conteneur.innerHTML = `
   <div class="cartouche">
-    <div class="fort"><span class="k">Base de travail ${c.id}</span><div class="big" style="color:var(--base)">${fmt(b)} <small>K€</small></div><div class="m petit">${c.mois} mois sur 12 · indicatif</div></div>
-    <div><span class="k">Retenu dans la campagne</span><div class="big">${fmt(r)} <small>K€</small></div><div class="m petit">build 2027 de ${toutes().filter((i) => i.retenue).length} initiatives</div></div>
-    <div><span class="k">Écart à la base</span><div class="big" style="color:${e > 0 ? 'var(--att)' : 'var(--ok)'}">${signe(e)} <small>K€</small></div><div class="m petit"><span class="pill ${e > 0 ? 'att' : 'ok'}">${pct(e, b)}${e > 0 ? ', autorisé' : ''}</span></div></div>
-    <div class="fort"><span class="k">Atterrissage projeté</span><div class="big" style="color:${a.ecart > 0 ? 'var(--att)' : 'var(--ok)'}">${fmt(a.total)} <small>K€</small></div><div class="m petit">à périmètre constant · <b>${signe(a.ecart)}</b> sur ${fmt(disponible())}</div></div>
+    <div class="fort"><span class="k">${annuelle ? 'Disponible de l\'exercice' : 'Base de travail ' + c.court}</span><div class="big" style="color:var(--base)">${fmt(b)} <small>K€</small></div><div class="m petit">${annuelle ? '12 mois · tous portefeuilles' : `${c.mois} mois sur 12 · ${portee(c)} · indicatif`}</div></div>
+    <div><span class="k">${annuelle ? 'Retenu + projeté' : 'Retenu dans la campagne'}</span><div class="big">${fmt(r)} <small>K€</small></div><div class="m petit">${annuelle ? `retenu ${fmt(retenuPtf())} · projeté ${fmt(projetePtf())}` : `build 2027 de ${initiativesDe(c).filter((i) => i.retenue).length} initiatives`}</div></div>
+    <div><span class="k">${annuelle ? 'Reste à affecter' : 'Écart à la base'}</span><div class="big" style="color:${annuelle ? 'var(--texte)' : couleur(e)}">${annuelle ? fmt(b - r) : signe(e)} <small>K€</small></div><div class="m petit">${annuelle ? 'initiatives encore inconnues' : `<span class="pill ${e > 0 ? 'att' : 'ok'}">${pct(e, b)}${e > 0 ? ', autorisé' : ''}</span>`}</div></div>
+    <div class="fort"><span class="k">Atterrissage projeté</span><div class="big" style="color:${couleur(a.ecart)}">${fmt(a.total)} <small>K€</small></div><div class="m petit">à périmètre constant · <b>${signe(a.ecart)}</b> sur ${fmt(d)}</div></div>
   </div>
   <div class="corps petit ${a.ecart > 0 ? 'alerte' : 'alerte ok'}" style="border-radius:0 0 12px 12px"><span>${a.ecart > 0
-    ? `⚠ Si la suite de l'exercice consomme exactement sa base (${fmt(a.restant)} sur ${a.moisRestants} mois), l'exercice atterrit à <b>${fmt(a.total)}</b>, soit <b>${signe(a.ecart)}</b> (${pct(a.ecart, disponible())}) au-delà du disponible. Pour atterrir à ${fmt(disponible())}, les ${a.moisRestants} mois restants devraient se contenter de ${fmt(disponible() - a.engage)} (${fmt(baseEquilibre(3))} par trimestre au lieu de ${fmt(disponible() / 4)}).`
-    : `✓ À périmètre constant, l'exercice atterrit à ${fmt(a.total)} : dans le disponible (${signe(a.ecart)}).`}</span></div>`
+    ? `⚠ Si chaque portefeuille consomme exactement sa base sur les mois qui lui restent, l'exercice atterrit à <b>${fmt(a.total)} K€</b>, soit <b>${signe(a.ecart)}</b> (${pct(a.ecart, d)}) au-delà du disponible. ${TOUS.map((p) => { const x = atterrissagePtf(p); return `${nomPtf(p)} ${signe(x.ecart)}` }).join(' · ')}.`
+    : `✓ À périmètre constant, l'exercice atterrit à ${fmt(a.total)} K€ : dans le disponible (${signe(a.ecart)}).`}</span></div>`
+}
+
+/* Gestes communs (grille, roadmap, fiche) : écriture directe, en mode Édition seulement. */
+function changer(id, champ, valeur) {
+  if (champ === 'retenue') etat.retenues = valeur ? [...new Set([...etat.retenues, id])] : etat.retenues.filter((x) => x !== id)
+  if (champ === 'projetee') etat.projetees = valeur ? [...new Set([...etat.projetees, id])] : etat.projetees.filter((x) => x !== id)
+  if (champ === 'build') etat.builds[id] = Math.max(0, Math.round(+valeur || 0))
+  if (champ === 'prio') etat.prios[id] = valeur
+  if (champ === 'demarrage') { etat.demarrages = etat.demarrages || {}; etat.demarrages[id] = valeur ? +valeur : null }
+  sauver()
+}
+const champPrio = (i, dis) => `<select class="champ" style="width:auto" aria-label="Priorité de ${i.id}" data-prio="${i.id}"${dis}>${['P1', 'P2', 'P3', 'P4'].map((p) => `<option${p === i.prio ? ' selected' : ''}>${p}</option>`).join('')}</select>`
+const champDemarrage = (i, dis) => `<select class="champ" style="width:auto;text-align:left" aria-label="Démarrage de ${i.id}" data-dem="${i.id}"${dis}><option value=""${i.demarrage ? '' : ' selected'}>À placer${i.souhait ? ' (souhait T' + i.souhait + ')' : ''}</option>${[1, 2, 3, 4].map((t) => `<option value="${t}"${t === i.demarrage ? ' selected' : ''}>T${t} 2027</option>`).join('')}</select>`
+function brancherChamps(racine, apres) {
+  racine.querySelectorAll('[data-prio]').forEach((x) => x.onchange = () => { changer(x.dataset.prio, 'prio', x.value); apres() })
+  racine.querySelectorAll('[data-dem]').forEach((x) => x.onchange = () => { changer(x.dataset.dem, 'demarrage', x.value); apres() })
 }

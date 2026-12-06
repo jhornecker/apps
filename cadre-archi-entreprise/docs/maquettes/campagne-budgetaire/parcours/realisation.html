@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Réalisation coût valeur TCO</title>
+<link rel="stylesheet" href="commun.css"><script src="donnees.js"></script>
+<style>
+.quad{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.6rem}
+.quad>div{border:1px solid var(--bordure);border-radius:10px;padding:.6rem .8rem}
+.quad b.f{font-size:1.15rem}
+.mix{display:grid;grid-template-columns:9rem 1fr 4.5rem;gap:.45rem .8rem;align-items:center;font-size:.86rem}
+.mix .jauge{position:relative;height:.8rem;background:var(--doux);border-radius:99px}
+.mix .jauge i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--accent)}
+.mix .jauge b{position:absolute;top:-.2rem;bottom:-.2rem;width:2px;background:var(--texte)}
+</style></head>
+<body>
+<main>
+<div class="tete">
+ <div><div class="fil"><a href="budget.html">Budget 2027</a> › Réalisation</div>
+ <h1>Réalisation : coût, valeur et TCO</h1>
+ <p class="m petit">Qualifier ce qui a été fait sur la période : le coût et la valeur se lisent ensemble, tout écart de coût est expliqué par une cause, et le run induit des livraisons se retrouve dans le TCO des applications.</p></div>
+ <div class="droite"><span class="seg" role="group" aria-label="Période" id="periode"><button data-p="T1" aria-pressed="true">T1 2027 (clos)</button><button data-p="AN" aria-pressed="false">Année 2027 (projection)</button></span></div>
+</div>
+
+<section class="carte cartouche" id="kpis"></section>
+
+<div class="deuxcol">
+<section class="carte">
+ <header><h2>Coût : prévu, engagé, réalisé</h2><span class="m petit">écart décomposé par cause · en K€</span></header>
+ <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Prévu</th><th class="n">Réalisé</th><th class="n">Écart</th><th>Cause</th><th>Décision tracée</th></tr></thead><tbody id="cout"></tbody></table></div>
+ <div class="corps m petit">Causes : <b>capacité</b> (l'équipe a grossi), <b>périmètre</b> (l'initiative a grossi), <b>délai</b> (même périmètre, plus long), <b>taux</b> (TJ, mix interne / externe). Un écart sans décision tracée ressort en revue.</div>
+</section>
+
+<section class="carte">
+ <header><h2>Valeur</h2><span class="m petit">prévisibilité, débit, bénéfices</span></header>
+ <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Livré ÷ engagé</th><th class="n">Livraisons</th><th class="n">Délai moyen</th><th class="n">Bénéfices tenus</th></tr></thead><tbody id="valeur"></tbody></table></div>
+ <div class="corps m petit">Bénéfice attendu et indicateur déclarés à la porte A ; vérifiés à la porte B ou 6 mois après la livraison.</div>
+</section>
+</div>
+
+<section class="carte">
+ <header><h2>Lecture croisée coût × valeur</h2><span class="m petit">par portefeuille, sur la période</span></header>
+ <div class="corps quad" id="lecture"></div>
+</section>
+
+<div class="deuxcol">
+<section class="carte">
+ <header><h2>Mix d'investissement</h2><span class="m petit">part du build par catégorie, face à la cible (trait)</span></header>
+ <div class="corps mix" id="mix"></div>
+</section>
+
+<section class="carte">
+ <header><h2>TCO des applications</h2><span class="m petit">le run induit des livraisons s'ajoute au TCO ; une décommission le retire · K€ par an</span></header>
+ <div class="defile"><table><thead><tr><th>Application</th><th class="n">TCO début</th><th class="n">Run induit</th><th class="n">Décommission</th><th class="n">TCO fin</th></tr></thead><tbody id="tco"></tbody></table></div>
+ <div class="corps calc" id="tco-proj"></div>
+</section>
+</div>
+
+<div class="avalider"><b>À valider</b><ul>
+ <li><b>Réalisé</b> : saisi par portefeuille chaque trimestre, ou importé (contrôle de gestion, temps passés) ? La maquette suppose une saisie trimestrielle.</li>
+ <li><b>Cause d'un écart</b> : choisie à la main dans les quatre causes, ou proposée (taux et capacité se déduisent des paramètres ; périmètre d'un ajustement tracé) ?</li>
+ <li><b>Valeur</b> : prévisibilité et débit se calculent (livraisons de Cadre) ; les bénéfices demandent une vérification à la porte B. Obligatoire ?</li>
+ <li><b>TCO</b> : saisi par application au départ, puis tenu par les runs induits et les décommissions (question 5 de la note de vision).</li>
+ <li>Vue « Année » : réalisé des trimestres clos + projection des suivants ; elle se lit avec l'atterrissage de la page Budget.</li>
+</ul></div>
+</main>
+<script>
+barreParcours('realisation.html')
+const D = {
+  T1: {
+    kpis: [['Prévu T1', '2 350', 'build planifié du trimestre'], ['Réalisé T1', '2 480', '+130 · +6 %', 'att'], ['Livré ÷ engagé', '80 %', '4 livraisons sur 5'], ['Bénéfices tenus', '2 / 3', 'vérifiés à la porte B'], ['TCO du parc', '7 620', '+120 de run induit · K€/an']],
+    cout: [['dig', 1050, 1180, 'périmètre', 'DEC-112 · ajustement INI-001'], ['fin', 640, 600, 'taux', '—'], ['dat', 660, 700, 'capacité', '<span class="pill ko">aucune</span>']],
+    valeur: [['dig', '2 / 2', 2, '5,5 mois', '1 / 1'], ['fin', '1 / 1', 1, '4 mois', '1 / 1'], ['dat', '1 / 2', 1, '7 mois', '0 / 1']],
+    lecture: [['dig', '↑', '↑', 'La croissance paie, à confirmer.', 'ok'], ['fin', '↓', '→', 'Gain d\'efficience à capitaliser.', 'ok'], ['dat', '↑', '↓', 'Surconsommation sans effet, à examiner en priorité : capacité +1 ETP sans décision tracée.', 'ko']],
+    mix: [['Métier : grandir', 34, 30], ['Métier : transformer', 22, 25], ['Technique : dette', 12, 20], ['Technique : socle', 20, 15], ['Obligatoire', 12, 10]],
+    tco: [['APP-002 Portail distributeurs', 410, 60, 0], ['APP-005 Facturation', 620, 30, 0], ['APP-009 Ancien extranet', 180, 0, -180], ['APP-011 Référentiel client', 0, 210, 0]],
+    proj: [['TCO du parc à 3 ans, sans rien faire', '8 400'], ['TCO du parc à 3 ans, avec les initiatives retenues', '7 900'], ['Écart', '−500']],
+  },
+  AN: {
+    kpis: [['Prévu 2027', '10 000', 'disponible de l\'exercice'], ['Réalisé + projeté', '10 330', '+330 · +3 % (T1 réel, T2-T4 projetés)', 'att'], ['Livré ÷ engagé', '84 %', 'projection sur l\'année'], ['Bénéfices tenus', '5 / 8', '3 à vérifier en 2028'], ['TCO du parc', '7 790', '+290 de run induit · K€/an']],
+    cout: [['dig', 4000, 4490, 'périmètre', 'DEC-112, DEC-120'], ['fin', 2400, 1930, 'délai', '—'], ['dat', 2400, 2710, 'capacité', '<span class="pill ko">aucune</span>']],
+    valeur: [['dig', '7 / 8', 8, '5 mois', '3 / 4'], ['fin', '3 / 3', 3, '4 mois', '2 / 2'], ['dat', '3 / 5', 3, '6,5 mois', '0 / 2']],
+    lecture: [['dig', '↑', '↑', 'La croissance paie, à confirmer.', 'ok'], ['fin', '↓', '→', 'Gain d\'efficience à capitaliser.', 'ok'], ['dat', '↑', '↓', 'Surconsommation sans effet : à traiter à la prochaine campagne Data.', 'ko']],
+    mix: [['Métier : grandir', 31, 30], ['Métier : transformer', 24, 25], ['Technique : dette', 15, 20], ['Technique : socle', 18, 15], ['Obligatoire', 12, 10]],
+    tco: [['APP-002 Portail distributeurs', 410, 60, 0], ['APP-005 Facturation', 620, 30, 0], ['APP-009 Ancien extranet', 180, 0, -180], ['APP-011 Référentiel client', 0, 210, 0], ['APP-014 Data lake', 0, 170, 0]],
+    proj: [['TCO du parc à 3 ans, sans rien faire', '8 400'], ['TCO du parc à 3 ans, avec les initiatives retenues', '8 050'], ['Écart', '−350']],
+  },
+}
+function rendre(p) {
+  const x = D[p]
+  document.querySelectorAll('#periode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.p === p)))
+  document.getElementById('kpis').innerHTML = x.kpis.map(([k, v, s, ton], n) => `<div${n === 1 ? ' class="fort"' : ''}><span class="k">${k}</span><div class="big"${ton ? ` style="color:var(--${ton})"` : ''}>${v}${/[0-9] ?[0-9]{3}$|^[0-9 ]+$/.test(v) ? ' <small>K€</small>' : ''}</div><div class="m petit">${s}</div></div>`).join('')
+  document.getElementById('cout').innerHTML = x.cout.map(([id, pr, re, cause, dec]) => `<tr><td><span class="ptf t-${id}">${nomPtf(id)}</span></td><td class="n">${fmt(pr)}</td><td class="n">${fmt(re)}</td><td class="n" style="color:${couleur(re - pr)}">${signe(re - pr)}</td><td>${cause}</td><td>${dec}</td></tr>`).join('')
+    + (() => { const pr = x.cout.reduce((s, c) => s + c[1], 0), re = x.cout.reduce((s, c) => s + c[2], 0); return `<tr class="tot"><td>Total</td><td class="n">${fmt(pr)}</td><td class="n">${fmt(re)}</td><td class="n" style="color:${couleur(re - pr)}">${signe(re - pr)}</td><td></td><td></td></tr>` })()
+  document.getElementById('valeur').innerHTML = x.valeur.map(([id, le, n, del, ben]) => `<tr><td><span class="ptf t-${id}">${nomPtf(id)}</span></td><td class="n">${le}</td><td class="n">${n}</td><td class="n">${del}</td><td class="n">${ben}</td></tr>`).join('')
+  document.getElementById('lecture').innerHTML = x.lecture.map(([id, c, v, txt, ton]) => `<div style="border-color:var(--${ton === 'ko' ? 'att' : 'bordure'})"><span class="ptf t-${id}"><b>${nomPtf(id)}</b></span><div style="margin:.3rem 0">coût <b class="f">${c}</b> · valeur <b class="f">${v}</b></div><div class="petit${ton === 'ko' ? '' : ' m'}" style="${ton === 'ko' ? 'color:var(--att);font-weight:600' : ''}">${txt}</div></div>`).join('')
+  document.getElementById('mix').innerHTML = x.mix.map(([cat, part, cible]) => `<span>${cat}</span><span class="jauge"><i style="width:${part * 2}%"></i><b style="left:${cible * 2}%"></b></span><span class="n petit" style="color:${Math.abs(part - cible) >= 5 ? 'var(--att)' : 'var(--texte2)'}">${part} % / ${cible} %</span>`).join('')
+  document.getElementById('tco').innerHTML = x.tco.map(([app, d, r, dc]) => `<tr><td>${app}</td><td class="n">${fmt(d)}</td><td class="n">${r ? '+' + fmt(r) : '—'}</td><td class="n">${dc ? signe(dc) : '—'}</td><td class="n">${fmt(d + r + dc)}</td></tr>`).join('')
+  document.getElementById('tco-proj').innerHTML = x.proj.map(([l, v], n) => `<span${n === 2 ? ' class="eg"' : ''}>${l}</span><span${n === 2 ? ' class="eg" style="color:var(--ok)"' : ''}>${v}</span>`).join('')
+}
+document.querySelectorAll('#periode button').forEach((b) => b.onclick = () => rendre(b.dataset.p))
+rendre('T1')
+</script>
+</body></html>

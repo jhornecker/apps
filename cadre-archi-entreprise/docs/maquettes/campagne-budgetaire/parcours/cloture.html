@@ -5,75 +5,80 @@
 <body>
 <main>
 <div class="tete">
- <div><div class="fil"><a href="budget.html">Budget 2027</a> › <a href="grille.html">Campagne T1 2027</a> › Clôture</div>
- <h1>Clôturer la campagne T1 2027 <span class="pill" id="etat"></span></h1>
- <p class="m petit">La clôture fige ce qui a été retenu, prend un snapshot officiel et l'acte en décision d'arbitrage budgétaire. L'atterrissage de l'exercice en tient compte.</p></div>
+ <div><div class="fil"><a href="budget.html">Budget 2027</a> › <a href="grille.html" id="fil-c"></a> › Clôture</div>
+ <h1 id="titre"></h1>
+ <p class="m petit">La clôture fige ce qui a été retenu, prend un snapshot officiel et l'acte en décision d'arbitrage budgétaire. L'atterrissage de l'exercice en tient compte. La campagne annuelle ne se clôture pas : elle vit toute l'année.</p></div>
 </div>
+<div class="tete"><span class="m petit">Campagne :</span><span class="seg" role="group" aria-label="Campagne" id="choix-campagne"></span></div>
 
 <section class="carte" id="bandeau"></section>
 
-<div class="deuxcol">
-<section class="carte">
- <header><h2>Bilan de la campagne</h2><span class="m petit">en K€</span></header>
- <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Base (K€)</th><th class="n">Retenu (K€)</th><th class="n">Écart (K€)</th></tr></thead><tbody id="bilan"></tbody></table></div>
- <div class="corps"><label class="k" for="motif">Motif du dépassement (repris dans la décision)</label>
- <textarea id="motif" rows="2" class="champ" style="width:100%;text-align:left">Portail distributeurs avancé en T1 à la demande du comité ; compensé sur T2 si possible.</textarea></div>
-</section>
-
-<section class="carte">
- <header><h2>Ce que fait la clôture</h2></header>
- <div class="corps" style="display:grid;gap:.6rem">
-  <ol style="margin:0;padding-left:1.2rem;display:grid;gap:.35rem">
-   <li>Snapshot officiel <b>« Clôture campagne T1 2027 »</b> : montants, priorités, initiatives retenues.</li>
-   <li>Décision <b>arbitrage budgétaire</b> au registre, rattachée à la séance choisie, avec le différentiel et l'écart d'atterrissage.</li>
-   <li>Les retenues sont figées pour la campagne (elles restent modifiables ensuite, tracées comme un ajustement).</li>
-   <li>Les non retenues passent à la campagne suivante, sans ressaisie.</li>
-  </ol>
-  <div class="lignes"><span>Séance</span><span class="champ" style="width:auto;text-align:left">Comité d'arbitrage du 28/03/2027</span></div>
-  <div style="display:flex;gap:.5rem;justify-content:flex-end;flex-wrap:wrap"><a class="btn" href="grille.html">Revenir à l'arbitrage</a><button class="btn p" id="cloturer">Clôturer et acter</button></div>
-  <div id="fait" class="alerte ok" hidden>✓ Campagne T1 clôturée (maquette). Snapshot <b>CLI-2027-07</b> et décision <b>DEC-118</b> créés.</div>
- </div>
-</section>
-</div>
-
-<section class="carte">
- <header><h2>Et après : campagne T2</h2><span class="m petit">piloter l'atterrissage · en K€</span></header>
- <div class="corps deuxcol">
-  <div class="calc" id="suite"></div>
-  <div style="display:grid;gap:.5rem;align-content:start">
-   <p class="petit">La base de T2 reste <b>2 500</b> (prorata fixe). Le dépassement de T1 ne la réduit pas d'office : il apparaît dans l'atterrissage, et la <b>base d'équilibre</b> dit ce qu'il faudrait viser pour revenir au disponible.</p>
-   <p class="petit m">Choix possibles au comité : viser la base d'équilibre en T2, étaler le rattrapage sur T2 et S2, ou accepter le dépassement (l'atterrissage reste affiché).</p>
-   <a class="btn" href="budget.html">Ouvrir la campagne T2 depuis la page Budget</a>
-  </div>
- </div>
-</section>
+<div id="contenu"></div>
 
 <div class="avalider"><b>À valider</b><ul>
  <li>La clôture d'une campagne remplace-t-elle le geste « Acter un snapshot » de F04, ou s'y ajoute-t-elle ?</li>
  <li>Le motif du dépassement : obligatoire dès qu'il y a un écart positif, ou facultatif ?</li>
  <li>Après clôture, une retenue modifiée change l'atterrissage, pas le bilan figé de la campagne.</li>
+ <li>Campagne suivante : la base reste au prorata fixe ; le dépassement ne la réduit pas d'office, la « base d'équilibre » est indiquée.</li>
 </ul></div>
 </main>
 <script>
 barreParcours('cloture.html')
-bandeauCampagne(document.getElementById('bandeau'))
-const c = campagneCourante(), a = atterrissage(), d = disponible()
-const e = document.getElementById('etat'); e.textContent = LIBELLE_ETAT[etatCampagne(c)]; e.className = 'pill ' + (etatCampagne(c) === 'cloturee' ? 'ok' : 'bleu')
-document.getElementById('bilan').innerHTML = PORTEFEUILLES.map((p) => { const b = baseCampagnePtf(c, p), r = retenu(p.id)
-  return `<tr><td><span class="ptf t-${p.id}">${p.nom}</span></td><td class="n">${fmt(b)}</td><td class="n">${fmt(r)}</td><td class="n" style="color:${r > b ? 'var(--att)' : 'var(--ok)'}">${signe(r - b)}</td></tr>` }).join('')
-  + `<tr><td>Réserve</td><td class="n">${fmt(RESERVE * c.mois / 12)}</td><td class="n">0</td><td class="n" style="color:var(--ok)">${signe(-RESERVE * c.mois / 12)}</td></tr>`
-  + `<tr class="tot"><td>Campagne T1</td><td class="n">${fmt(baseCampagne(c))}</td><td class="n">${fmt(retenu())}</td><td class="n" style="color:${retenu() > baseCampagne(c) ? 'var(--att)' : 'var(--ok)'}">${signe(retenu() - baseCampagne(c))}</td></tr>`
-document.getElementById('suite').innerHTML = `
- <span>Disponible de l'exercice</span><span>${fmt(d)}</span>
- <span>− retenu en T1</span><span>${fmt(a.engage)}</span>
- <span class="eg">Reste pour ${a.moisRestants} mois</span><span class="eg">${fmt(d - a.engage)}</span>
- <span style="color:var(--base)">Base T2 (3 mois ÷ 12)</span><span style="color:var(--base)">${fmt(d / 4)}</span>
- <span>Base d'équilibre T2 (3 mois ÷ ${a.moisRestants})</span><span>${fmt(baseEquilibre(3))}</span>
- <span class="eg" style="color:${a.ecart > 0 ? 'var(--att)' : 'var(--ok)'}">Atterrissage si T2 et S2 font leur base</span><span class="eg" style="color:${a.ecart > 0 ? 'var(--att)' : 'var(--ok)'}">${fmt(a.total)} (${signe(a.ecart)})</span>`
-document.getElementById('cloturer').onclick = () => {
-  if (!etat.cloturees.includes('T1')) etat.cloturees.push('T1')
-  sauver(); document.getElementById('fait').hidden = false
-  e.textContent = LIBELLE_ETAT.cloturee; e.className = 'pill ok'
+const q = new URLSearchParams(location.search)
+if (q.get('campagne') && campagne(q.get('campagne'))) { etat.campagne = q.get('campagne'); sauver() }
+if (campagneCourante().nature === 'annuelle') { etat.campagne = 'T1'; sauver() }
+function rendre() {
+  if (campagneCourante().nature === 'annuelle') { etat.campagne = 'T1'; sauver() }
+  const c = campagneCourante(), a = atterrissage(), d = disponible(), e = etatCampagne(c)
+  document.getElementById('fil-c').textContent = c.nom
+  document.getElementById('titre').innerHTML = `Clôturer ${c.nom} <span class="pill ${e === 'cloturee' ? 'ok' : 'bleu'}">${LIBELLE_ETAT[e]}</span>`
+  selecteurCampagne(document.getElementById('choix-campagne'), rendre)
+  document.querySelectorAll('#choix-campagne [data-c="A"]').forEach((b) => { b.disabled = true; b.title = 'La campagne annuelle ne se clôture pas' })
+  bandeauCampagne(document.getElementById('bandeau'))
+  const suivante = CAMPAGNES.find((x) => x.nature === 'periode' && x.debut === c.debut + c.mois && x.ptfs.join() === c.ptfs.join())
+  const bilan = c.ptfs.map((p) => { const b = ptf(p).enveloppe * c.mois / 12, r = retenuPtf(p); return `<tr><td><span class="ptf t-${p}">${nomPtf(p)}</span></td><td class="n">${fmt(b)}</td><td class="n">${fmt(r)}</td><td class="n" style="color:${couleur(r - b)}">${signe(r - b)}</td></tr>` }).join('')
+  const b = baseCampagne(c), r = retenuCampagne(c)
+  const equilibre = suivante ? c.ptfs.reduce((s, p) => { const x = atterrissagePtf(p); return s + (ptf(p).enveloppe - x.retenu) * suivante.mois / x.mois }, 0) : 0
+  document.getElementById('contenu').innerHTML = `
+  <div class="deuxcol">
+  <section class="carte">
+   <header><h2>Bilan de la campagne</h2><span class="m petit">${portee(c)} · en K€</span></header>
+   <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Base</th><th class="n">Retenu</th><th class="n">Écart</th></tr></thead><tbody>${bilan}
+    <tr class="tot"><td>${c.court}</td><td class="n">${fmt(b)}</td><td class="n">${fmt(r)}</td><td class="n" style="color:${couleur(r - b)}">${signe(r - b)}</td></tr></tbody></table></div>
+   <div class="corps"><label class="k" for="motif">Motif de l'écart (repris dans la décision)</label>
+   <textarea id="motif" rows="2" class="champ" style="width:100%;text-align:left">${r > b ? 'Portail distributeurs avancé à la demande du comité ; compensé sur la campagne suivante si possible.' : ''}</textarea></div>
+  </section>
+  <section class="carte">
+   <header><h2>Ce que fait la clôture</h2></header>
+   <div class="corps" style="display:grid;gap:.6rem">
+    <ol style="margin:0;padding-left:1.2rem;display:grid;gap:.35rem">
+     <li>Snapshot officiel <b>« Clôture ${c.nom} »</b> : montants, priorités, initiatives retenues.</li>
+     <li>Décision <b>arbitrage budgétaire</b> au registre, rattachée à la séance choisie, avec le différentiel et l'écart d'atterrissage.</li>
+     <li>Les non retenues restent projetées dans l'annuelle et passent à la campagne suivante, sans ressaisie.</li>
+    </ol>
+    <div class="lignes"><span>Séance</span><span class="champ" style="width:auto;text-align:left">Comité d'arbitrage du ${c.mois === 6 ? '24/06' : '28/03'}/2027</span></div>
+    <div style="display:flex;gap:.5rem;justify-content:flex-end;flex-wrap:wrap"><a class="btn" href="grille.html">Revenir à l'arbitrage</a><button class="btn p" id="cloturer"${e === 'cloturee' ? ' disabled' : ''}>Clôturer et acter</button></div>
+    ${e === 'cloturee' ? '<div class="alerte ok">✓ Campagne clôturée (maquette) : snapshot et décision créés.</div>' : ''}
+   </div>
+  </section>
+  </div>
+  ${suivante ? `<section class="carte">
+   <header><h2>Et après : ${suivante.nom}</h2><span class="m petit">piloter l'atterrissage · en K€</span></header>
+   <div class="corps deuxcol">
+    <div class="calc">
+     <span style="color:var(--base)">Base ${suivante.court} (${suivante.mois} mois ÷ 12)</span><span style="color:var(--base)">${fmt(baseCampagne(suivante))}</span>
+     <span>Base d'équilibre ${suivante.court}</span><span>${fmt(equilibre)}</span>
+     <span class="eg" style="color:${couleur(a.ecart)}">Atterrissage si tout le monde fait sa base</span><span class="eg" style="color:${couleur(a.ecart)}">${fmt(a.total)} (${signe(a.ecart)})</span>
+    </div>
+    <div style="display:grid;gap:.5rem;align-content:start">
+     <p class="petit">La base d'équilibre dit ce qu'il faudrait viser pour que ${portee(c)} reviennent à leurs enveloppes ; elle n'est pas imposée.</p>
+     <p class="petit m">Choix possibles au comité : viser la base d'équilibre, étaler le rattrapage, ou accepter l'écart (l'atterrissage reste affiché).</p>
+     <a class="btn" href="budget.html">Ouvrir ${suivante.court} depuis la page Budget</a>
+    </div>
+   </div></section>` : ''}`
+  const btn = document.getElementById('cloturer')
+  if (btn) btn.onclick = () => { if (!etat.cloturees.includes(c.id)) etat.cloturees.push(c.id); sauver(); rendre() }
 }
+rendre()
 </script>
 </body></html>

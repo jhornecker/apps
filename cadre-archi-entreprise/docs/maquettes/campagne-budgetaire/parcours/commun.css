@@ -110,3 +110,5 @@ dialog .contenu{padding:1rem 1.1rem;display:grid;gap:.9rem}dialog footer{padding
 .entete2 tr.g .g-plan{background:var(--g-plan-fort)}.entete2 tr.s .g-plan{background:var(--g-plan)}
 .entete2 tr.g .g-bud{background:var(--g-bud-fort)}.entete2 tr.s .g-bud{background:var(--g-bud)}
 .entete2 tr.g th+th,.entete2 tr.s th.g-plan,.entete2 tr.s th.g-plan+th{border-left:3px solid var(--fond)}
+.piste .blocr.projete{background:var(--surface);color:var(--texte);border:2px solid var(--t)}
+.tete .seg button .m{color:inherit;opacity:.8}

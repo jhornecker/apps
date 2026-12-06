@@ -1,38 +1,39 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Arbitrer la campagne</title>
+<title>Arbitrer une campagne</title>
 <link rel="stylesheet" href="commun.css"><script src="donnees.js"></script></head>
 <body>
 <main id="page">
 <div class="tete">
- <div><div class="fil"><a href="budget.html">Budget 2027</a> › <b>Campagne T1 2027</b> · janv. → mars</div>
- <h1>Arbitrage de la campagne T1 2027 <span class="pill bleu">en cours</span></h1></div>
+ <div><div class="fil"><a href="budget.html">Budget 2027</a> › <b id="fil-c"></b></div>
+ <h1 id="titre"></h1></div>
  <div class="droite">
   <span class="seg" role="group" aria-label="Vue"><a href="grille.html" aria-current="page">▦ Grille</a><a href="roadmap.html">▬ Roadmap</a></span>
   <span class="seg" role="group" aria-label="Mode"><button id="lecture">Lecture</button><button id="edition">✎ Édition</button></span>
-  <a class="btn" href="cloture.html">Clôturer la campagne</a>
+  <a class="btn" href="cloture.html" id="btn-cloture">Clôturer la campagne</a>
  </div>
 </div>
+<div class="tete"><span class="m petit">Campagne :</span><span class="seg" role="group" aria-label="Campagne" id="choix-campagne"></span></div>
 
 <section class="carte" id="bandeau"></section>
 
 <section class="carte">
- <header><h2>Initiatives de la campagne</h2><span class="m petit">retenir une ligne l'impute à la campagne T1 (son build 2027 consomme la base) ; en lecture, rien ne se modifie</span>
+ <header><h2>Initiatives</h2><span class="m petit" id="aide"></span>
   <span class="d seg" role="group" aria-label="Affichage"><button aria-pressed="true" id="aff-classique">Classique</button><button aria-pressed="false" id="aff-ptf">Par portefeuille</button></span></header>
  <div class="defile"><table>
   <thead class="entete2">
    <tr class="g"><th colspan="5" class="g-id">Identité</th><th class="g-plan">Planification</th><th colspan="2" class="g-bud">Budget de l'exercice 2027</th></tr>
-   <tr class="s"><th class="g-id">Retenue</th><th class="g-id">ID</th><th class="g-id">Initiative</th><th class="g-id">Ptf</th><th class="g-id">Prio</th><th class="g-plan">Démarrage</th><th class="n g-bud">Build 2027 (K€)</th><th class="n g-bud">Cumul (K€)</th></tr></thead>
+   <tr class="s"><th class="g-id" id="col-choix">Retenue</th><th class="g-id">ID</th><th class="g-id">Initiative</th><th class="g-id">Ptf</th><th class="g-id">Prio</th><th class="g-plan">Démarrage</th><th class="n g-bud">Build 2027 (K€)</th><th class="n g-bud">Cumul (K€)</th></tr></thead>
   <tbody id="lignes"></tbody>
  </table></div>
 </section>
 
 <div class="avalider"><b>À essayer, puis à valider</b><ul>
- <li>Passe en <b>✎ Édition</b>, décoche INI-018 ou baisse un build : le cumul, l'écart à la base et l'<b>atterrissage</b> bougent tout de suite.</li>
- <li>Clique sur un ID : la fiche s'ouvre à droite (onglets Arbitrer, Détail, Ajuster).</li>
- <li>Deux lignes de flottaison : la base de la campagne (pointillé bleu, indicative) et le disponible de l'exercice (trait rouge, la vraie limite).</li>
- <li><b>RV4, en-tête sur deux lignes</b> : chaque groupe a sa teinte, pleine sur la ligne du groupe et pâle sur ses sous-colonnes ; un filet épais sépare les groupes sur les deux lignes, au même endroit ; texte foncé sur fond clair (contraste ≥ 7:1). Les pastilles de portefeuille ne passent plus à la ligne.</li>
- <li>Les « à placer » restent dans la grille, décochées : on les retient dans cette campagne ou on les laisse pour la suivante.</li>
+ <li>Passe en <b>✎ Édition</b> : retenir, priorité, démarrage et build se changent dans la ligne ; le cumul, l'écart et l'<b>atterrissage</b> bougent tout de suite.</li>
+ <li>Change de campagne en haut : <b>T1</b> (Digital et Data, trimestriels), <b>S1</b> (Finance, semestriel), <b>Annuelle</b> (projection de tout le portefeuille : on y coche « projetée », sans retenir).</li>
+ <li>Une initiative retenue dans T1 apparaît « retenue » dans l'annuelle, et l'inverse n'est pas vrai : projeter ne retient pas.</li>
+ <li>Clique sur un ID : la fiche s'ouvre à droite (Arbitrer, Détail, Ajuster).</li>
+ <li><b>RV4, en-tête sur deux lignes</b> : une teinte par groupe, pleine sur la ligne du groupe, pâle sur ses sous-colonnes ; filets alignés sur les deux lignes ; texte foncé sur fond clair.</li>
 </ul></div>
 </main>
 
@@ -45,91 +46,98 @@
 
 <script>
 barreParcours('grille.html')
+const q = new URLSearchParams(location.search)
+if (q.get('campagne') && campagne(q.get('campagne'))) { etat.campagne = q.get('campagne'); sauver() }
 let affichage = 'classique', fiche = null, onglet = 'arbitrer'
 const page = document.getElementById('page')
-const DEMARRAGE = (i) => i.demarrage ? `T${i.demarrage}` : `<span class="m">à placer · souhait T${i.souhait}</span>`
+const rang = { P1: 1, P2: 2, P3: 3, P4: 4 }
+const tri = (a, b) => rang[a.prio] - rang[b.prio] || (a.demarrage ?? 9) - (b.demarrage ?? 9)
 
 function rendre() {
+  const c = campagneCourante(), ann = c.nature === 'annuelle', dis = etat.edition ? '' : ' disabled'
   page.classList.toggle('mode-lecture', !etat.edition)
   document.getElementById('lecture').setAttribute('aria-pressed', String(!etat.edition))
   document.getElementById('edition').setAttribute('aria-pressed', String(etat.edition))
+  document.getElementById('fil-c').textContent = `${c.nom} · ${periode(c)}`
+  document.getElementById('titre').innerHTML = `${ann ? 'Projection' : 'Arbitrage'} : ${c.nom} <span class="pill bleu">${LIBELLE_ETAT[etatCampagne(c)]}</span>`
+  document.getElementById('btn-cloture').hidden = ann
+  document.getElementById('col-choix').textContent = ann ? 'Projetée' : 'Retenue'
+  document.getElementById('aide').textContent = ann ? 'projeter une initiative la compte dans la projection de l\'année, sans la retenir · ' + portee(c) : 'retenir une ligne l\'impute à la campagne : son build 2027 consomme la base · ' + portee(c)
+  selecteurCampagne(document.getElementById('choix-campagne'), rendre)
   bandeauCampagne(document.getElementById('bandeau'))
-  const c = campagneCourante(), base = baseCampagne(c), d = disponible()
-  const rang = { P1: 1, P2: 2, P3: 3, P4: 4 }
-  const tri = (a, b) => rang[a.prio] - rang[b.prio] || (a.demarrage ?? 9) - (b.demarrage ?? 9)
+  const base = baseCampagne(c), lignes = initiativesDe(c)
   const groupes = affichage === 'classique'
-    ? [{ titre: null, lignes: toutes(), base, ptf: null }]
-    : PORTEFEUILLES.map((p) => ({ titre: p.nom, lignes: toutes().filter((i) => i.ptf === p.id), base: baseCampagnePtf(c, p), ptf: p }))
+    ? [{ titre: null, lignes, base }]
+    : c.ptfs.map((p) => ({ titre: nomPtf(p), id: p, lignes: lignes.filter((i) => i.ptf === p), base: ann ? ptf(p).enveloppe : ptf(p).enveloppe * c.mois / 12 }))
   let html = ''
   for (const g of groupes) {
-    const ret = g.lignes.filter((i) => i.retenue).sort(tri), non = g.lignes.filter((i) => !i.retenue).sort(tri)
-    if (g.titre) {
-      const r = ret.reduce((s, i) => s + i.build, 0)
-      html += `<tr class="sep"><td colspan="8"><span class="ptf t-${g.ptf.id}">${g.titre}</span> · base T1 ${fmt(g.base)} · retenu ${fmt(r)} · <span style="color:${r > g.base ? 'var(--att)' : 'var(--ok)'}">${signe(r - g.base)}</span></td></tr>`
-    }
-    let cumul = 0, basePlacee = false
+    const dedans = (i) => (ann ? i.retenue || i.projetee : i.retenue)
+    const ret = g.lignes.filter(dedans).sort(tri), non = g.lignes.filter((i) => !dedans(i)).sort(tri)
+    if (g.titre) { const r = ret.reduce((s, i) => s + i.build, 0); html += `<tr class="sep"><td colspan="8"><span class="ptf t-${g.id}">${g.titre}</span> · ${ann ? 'enveloppe' : 'base ' + c.court} ${fmt(g.base)} · ${ann ? 'retenu + projeté' : 'retenu'} ${fmt(r)} · <span style="color:${couleur(r - g.base)}">${signe(r - g.base)}</span></td></tr>` }
+    let cumul = 0, place = false
+    const libBase = ann ? `Disponible ${g.titre ? 'du portefeuille' : 'de l\'exercice'} : ${fmt(g.base)} K€` : `Base de travail ${g.titre ?? c.court} : ${fmt(g.base)} K€ (indicative, on peut dépasser)`
     for (const i of ret) {
       const avant = cumul; cumul += i.build
-      if (!basePlacee && cumul > g.base) { html += `<tr class="base"><td colspan="8">Base de travail ${g.titre ?? 'de la campagne'} : ${fmt(g.base)} (indicative, on peut dépasser)</td></tr>`; basePlacee = true }
-      html += ligne(i, cumul, avant >= g.base || cumul > g.base)
+      if (!place && cumul > g.base) { html += `<tr class="base"><td colspan="8">${libBase}</td></tr>`; place = true }
+      html += ligne(i, cumul, avant >= g.base || cumul > g.base, ann, dis)
     }
-    if (!basePlacee) html += `<tr class="base"><td colspan="8">Base de travail ${g.titre ?? 'de la campagne'} : ${fmt(g.base)} · reste ${fmt(g.base - cumul)}</td></tr>`
-    if (non.length) { html += `<tr class="sep"><td colspan="8">Non retenues dans cette campagne (${non.length})</td></tr>`; for (const i of non) html += ligne(i, null, false) }
+    if (!place) html += `<tr class="base"><td colspan="8">${libBase} · reste ${fmt(g.base - cumul)} K€</td></tr>`
+    if (non.length) { html += `<tr class="sep"><td colspan="8">${ann ? 'Ni retenues ni projetées' : 'Non retenues dans cette campagne'} (${non.length})</td></tr>`; for (const i of non) html += ligne(i, null, false, ann, dis) }
   }
-  if (affichage === 'classique') html += `<tr><td colspan="8" style="border-top:2px solid var(--ko);color:var(--ko);font-weight:700">Disponible de l'exercice : ${fmt(d)} · après T1, il reste ${fmt(d - retenu())} pour ${atterrissage().moisRestants} mois</td></tr>`
-  document.getElementById('lignes').innerHTML = html
-  document.querySelectorAll('[data-retenir]').forEach((x) => x.onchange = () => { const id = x.dataset.retenir; etat.retenues = x.checked ? [...etat.retenues, id] : etat.retenues.filter((y) => y !== id); sauver(); rendre() })
-  document.querySelectorAll('[data-build]').forEach((x) => x.onchange = () => { const v = Math.max(0, Math.round(+x.value || 0)); etat.builds[x.dataset.build] = v; sauver(); rendre() })
-  document.querySelectorAll('[data-fiche]').forEach((x) => x.onclick = () => ouvrirFiche(x.dataset.fiche))
+  if (!ann && affichage === 'classique') html += `<tr><td colspan="8" style="border-top:2px solid var(--ko);color:var(--ko);font-weight:700">Disponible de l'exercice : ${fmt(disponible())} K€ · atterrissage projeté ${fmt(atterrissage().total)} K€</td></tr>`
+  const tb = document.getElementById('lignes')
+  tb.innerHTML = html
+  tb.querySelectorAll('[data-choix]').forEach((x) => x.onchange = () => { changer(x.dataset.choix, ann ? 'projetee' : 'retenue', x.checked); rendre() })
+  tb.querySelectorAll('[data-build]').forEach((x) => x.onchange = () => { changer(x.dataset.build, 'build', x.value); rendre() })
+  brancherChamps(tb, rendre)
+  tb.querySelectorAll('[data-fiche]').forEach((x) => x.onclick = () => ouvrirFiche(x.dataset.fiche))
   if (fiche) rendreFiche()
 }
-function ligne(i, cumul, auDela) {
-  const dis = etat.edition ? '' : ' disabled'
-  return `<tr class="${!i.retenue ? 'ecartee' : auDela ? 'au-dela' : ''}">
-   <td><input type="checkbox" aria-label="Retenir ${i.id}" data-retenir="${i.id}"${i.retenue ? ' checked' : ''}${dis}></td>
+function ligne(i, cumul, auDela, ann, dis) {
+  const choix = ann && i.retenue ? '<span class="pill ok">retenue</span>' : `<input type="checkbox" aria-label="${ann ? 'Projeter' : 'Retenir'} ${i.id}" data-choix="${i.id}"${(ann ? i.projetee : i.retenue) ? ' checked' : ''}${dis}>`
+  const dedans = ann ? i.retenue || i.projetee : i.retenue
+  return `<tr class="${!dedans ? 'ecartee' : auDela && !ann ? 'au-dela' : ''}">
+   <td>${choix}</td>
    <td><button class="id" data-fiche="${i.id}">${i.id}</button></td><td><span class="titre">${i.titre}</span></td>
-   <td><span class="ptf t-${i.ptf}">${nomPtf(i.ptf)}</span></td><td>${i.prio}</td><td>${DEMARRAGE(i)}</td>
+   <td><span class="ptf t-${i.ptf}">${nomPtf(i.ptf)}</span></td><td>${champPrio(i, dis)}</td><td>${champDemarrage(i, dis)}</td>
    <td class="n"><input class="champ" type="number" step="10" min="0" aria-label="Build 2027 de ${i.id}" data-build="${i.id}" value="${i.build}"${dis}></td>
    <td class="n">${cumul === null ? '—' : fmt(cumul)}</td></tr>`
 }
 
 /* fiche commune */
-const corps = document.body
-function ouvrirFiche(id) { fiche = id; onglet = 'arbitrer'; corps.classList.add('ouvert'); rendreFiche(); document.getElementById('t-fermer').focus() }
-function fermerFiche() { fiche = null; corps.classList.remove('ouvert') }
+function ouvrirFiche(id) { fiche = id; onglet = 'arbitrer'; document.body.classList.add('ouvert'); rendreFiche(); document.getElementById('t-fermer').focus() }
+function fermerFiche() { fiche = null; document.body.classList.remove('ouvert') }
 function rendreFiche() {
   const i = initiative(fiche), a = atterrissage(), dis = etat.edition ? '' : ' disabled'
   document.getElementById('t-id').textContent = i.id
   document.getElementById('t-titre').textContent = i.titre
-  document.getElementById('t-sous').innerHTML = `<span class="ptf t-${i.ptf}">${nomPtf(i.ptf)}</span> · ${i.prio} · ${i.retenue ? 'retenue en T1' : 'non retenue'}`
+  document.getElementById('t-sous').innerHTML = `<span class="ptf t-${i.ptf}">${nomPtf(i.ptf)}</span> · ${i.prio} · ${i.retenue ? 'retenue' : i.projetee ? 'projetée' : 'ni retenue ni projetée'}`
   document.querySelectorAll('.onglets button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.o === onglet)))
   const report = Math.max(0, i.cout - i.build)
   let h = ''
   if (onglet === 'arbitrer') h = `
    <div class="lignes">
-    <span>Retenue dans la campagne T1</span><input type="checkbox" id="f-ret"${i.retenue ? ' checked' : ''}${dis}>
-    <span>Priorité</span><select id="f-prio" class="champ" style="width:auto"${dis}>${['P1', 'P2', 'P3', 'P4'].map((p) => `<option${p === i.prio ? ' selected' : ''}>${p}</option>`).join('')}</select>
-    <span>Démarrage</span><span>${i.demarrage ? 'T' + i.demarrage + ' 2027' : 'à placer (souhait T' + i.souhait + ')'}</span>
-    <span>Build 2027</span><span><input class="champ" type="number" step="10" id="f-build" value="${i.build}"${dis}> K€</span>
-    <span>Report 2028</span><span class="n">${fmt(report)}</span>
+    <span>Retenue dans la campagne de période</span><input type="checkbox" id="f-ret"${i.retenue ? ' checked' : ''}${dis}>
+    <span>Projetée dans l'annuelle</span><input type="checkbox" id="f-proj"${i.retenue || i.projetee ? ' checked' : ''}${i.retenue ? ' disabled' : dis}>
+    <span>Priorité</span>${champPrio(i, dis)}
+    <span>Démarrage</span>${champDemarrage(i, dis)}
+    <span>Build 2027 (K€)</span><input class="champ" type="number" step="10" id="f-build" value="${i.build}"${dis}>
+    <span>Report 2028 (K€)</span><span class="n">${fmt(report)}</span>
    </div>
-   <div class="calc"><span>Effet sur l'écart de la campagne</span><span>${i.retenue ? fmt(i.build) + ' imputés' : 'aucun'}</span>
-    <span class="eg">Atterrissage projeté de l'exercice</span><span class="eg" style="color:${a.ecart > 0 ? 'var(--att)' : 'var(--ok)'}">${fmt(a.total)} (${signe(a.ecart)})</span></div>
-   <label class="k" for="f-annot">Annotation d'arbitrage</label><textarea id="f-annot" rows="2" class="champ" style="width:100%;text-align:left"${dis}>${i.retenue ? '' : 'Reportée à la campagne T2.'}</textarea>
+   <div class="calc"><span class="eg">Atterrissage projeté de l'exercice</span><span class="eg" style="color:${couleur(a.ecart)}">${fmt(a.total)} K€ (${signe(a.ecart)})</span></div>
+   <label class="k" for="f-annot">Annotation d'arbitrage</label><textarea id="f-annot" rows="2" class="champ" style="width:100%;text-align:left"${dis}>${i.retenue ? '' : 'Reportée à la campagne suivante.'}</textarea>
    ${etat.edition ? '' : '<p class="m petit">Passe en ✎ Édition pour modifier.</p>'}`
   if (onglet === 'detail') h = `
-   <div class="calc"><span>Coût total demandé</span><span>${fmt(i.cout)}</span><span>Coût total alloué</span><span>${fmt(i.cout)}</span><span>Part antérieure</span><span>0</span><span>Build 2027</span><span>${fmt(i.build)}</span><span>Report 2028</span><span>${fmt(report)}</span></div>
-   <table><thead><tr><th>Sous-enveloppe</th><th>Nature</th><th>Source</th><th class="n">K€</th></tr></thead><tbody>
-    <tr><td>Réalisation</td><td>capex</td><td>interne</td><td class="n">${fmt(i.cout * .6)}</td></tr><tr><td>Intégrateur</td><td>capex</td><td>externe</td><td class="n">${fmt(i.cout * .35)}</td></tr><tr><td>Accompagnement</td><td>opex</td><td>calculé</td><td class="n">${fmt(i.cout * .05)}</td></tr></tbody></table>
+   <div class="calc"><span>Coût total demandé (K€)</span><span>${fmt(i.cout)}</span><span>Coût total alloué</span><span>${fmt(i.cout)}</span><span>Build 2027</span><span>${fmt(i.build)}</span><span>Report 2028</span><span>${fmt(report)}</span></div>
    <a href="#" class="petit">Ouvrir la fiche complète de ${i.id}</a>`
   if (onglet === 'ajuster') h = `
-   <div class="lignes"><span>Nouveau coût total</span><span><input class="champ" type="number" value="${i.cout}"${dis}> K€</span><span>Motif</span><input class="champ" style="width:14rem;text-align:left" placeholder="facultatif"${dis}></div>
-   <div class="calc"><span>Impact sur le build 2027 et le report</span><span>au prorata</span><span>Effet sur l'atterrissage</span><span>montré avant d'acter</span></div>
+   <div class="lignes"><span>Nouveau coût total (K€)</span><input class="champ" type="number" value="${i.cout}"${dis}><span>Motif</span><input class="champ" style="width:14rem;text-align:left" placeholder="facultatif"${dis}></div>
    <button class="btn p"${dis}>Acter l'ajustement</button><p class="m petit">Onglet inchangé depuis L6 (hausse ou baisse, sans plafond).</p>`
-  document.getElementById('t-contenu').innerHTML = h
-  const r = document.getElementById('f-ret'); if (r) r.onchange = () => { etat.retenues = r.checked ? [...etat.retenues, i.id] : etat.retenues.filter((y) => y !== i.id); sauver(); rendre() }
-  const p = document.getElementById('f-prio'); if (p) p.onchange = () => { etat.prios[i.id] = p.value; sauver(); rendre() }
-  const b = document.getElementById('f-build'); if (b) b.onchange = () => { etat.builds[i.id] = Math.max(0, Math.round(+b.value || 0)); sauver(); rendre() }
+  const el = document.getElementById('t-contenu'); el.innerHTML = h
+  brancherChamps(el, rendre)
+  const r = document.getElementById('f-ret'); if (r) r.onchange = () => { changer(i.id, 'retenue', r.checked); rendre() }
+  const p = document.getElementById('f-proj'); if (p) p.onchange = () => { changer(i.id, 'projetee', p.checked); rendre() }
+  const b = document.getElementById('f-build'); if (b) b.onchange = () => { changer(i.id, 'build', b.value); rendre() }
 }
 document.querySelectorAll('.onglets button').forEach((b) => b.onclick = () => { onglet = b.dataset.o; rendreFiche() })
 document.getElementById('t-fermer').onclick = fermerFiche
@@ -137,9 +145,10 @@ document.getElementById('voile').onclick = fermerFiche
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && fiche) fermerFiche() })
 document.getElementById('lecture').onclick = () => { etat.edition = false; sauver(); rendre() }
 document.getElementById('edition').onclick = () => { etat.edition = true; sauver(); rendre() }
-document.getElementById('aff-classique').onclick = (e) => { affichage = 'classique'; e.target.setAttribute('aria-pressed', 'true'); document.getElementById('aff-ptf').setAttribute('aria-pressed', 'false'); rendre() }
-document.getElementById('aff-ptf').onclick = (e) => { affichage = 'portefeuille'; e.target.setAttribute('aria-pressed', 'true'); document.getElementById('aff-classique').setAttribute('aria-pressed', 'false'); rendre() }
-const q = new URLSearchParams(location.search).get('fiche'); if (q) setTimeout(() => ouvrirFiche(q))
+const bascule = (v) => { affichage = v; document.getElementById('aff-classique').setAttribute('aria-pressed', String(v === 'classique')); document.getElementById('aff-ptf').setAttribute('aria-pressed', String(v !== 'classique')); rendre() }
+document.getElementById('aff-classique').onclick = () => bascule('classique')
+document.getElementById('aff-ptf').onclick = () => bascule('portefeuille')
+if (q.get('fiche')) setTimeout(() => ouvrirFiche(q.get('fiche')))
 rendre()
 </script>
 </body></html>
