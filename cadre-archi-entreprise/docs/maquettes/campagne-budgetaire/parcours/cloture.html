@@ -7,7 +7,7 @@
 <div class="tete">
  <div><div class="fil"><a href="budget.html">Budget 2027</a> › <a href="grille.html" id="fil-c"></a> › Clôture</div>
  <h1 id="titre"></h1>
- <p class="m petit">La clôture fige ce qui a été retenu, prend un snapshot officiel et l'acte en décision d'arbitrage budgétaire. L'atterrissage de l'exercice en tient compte. La campagne annuelle vit toute l'année et ne se clôture qu'à la fin de l'exercice, une fois toutes les campagnes de période clôturées.</p></div>
+ <p class="m petit">La clôture fige ce qui a été retenu, prend le snapshot final de la campagne et l'acte en décision d'arbitrage budgétaire. L'atterrissage de l'exercice en tient compte. La campagne annuelle vit toute l'année et ne se clôture qu'à la fin de l'exercice, une fois toutes les campagnes de période clôturées.</p></div>
 </div>
 <div id="etapes"></div>
 <div class="tete"><span class="m petit">Campagne :</span><span class="seg" role="group" aria-label="Campagne" id="choix-campagne"></span></div>
@@ -17,11 +17,12 @@
 <div id="contenu"></div>
 
 <div class="avalider"><b>À valider</b><ul>
- <li>La clôture d'une campagne remplace-t-elle le geste « Acter un snapshot » de F04, ou s'y ajoute-t-elle ?</li>
- <li>Le motif du dépassement : obligatoire dès qu'il y a un écart positif, ou facultatif ?</li>
+ <li><b>Tranché (RV26)</b> : la clôture prend le <b>snapshot final</b> de la campagne ; les snapshots de F04 restent des snapshots de travail.</li>
+ <li><b>Tranché (RV26)</b> : le motif de l'écart est facultatif, fortement conseillé ; rien d'obligatoire qui freine l'usage.</li>
  <li>Après clôture, une retenue modifiée change l'atterrissage, pas le bilan figé de la campagne.</li>
- <li>Campagne annuelle : clôturable seulement quand toutes les campagnes de période de l'exercice sont clôturées ; sa clôture vaut clôture de l'exercice (snapshot <code>cloture_exercice</code>) et prépare le passage à 2028.</li>
- <li>Campagne suivante : la base reste au prorata fixe ; le dépassement ne la réduit pas d'office, la « base d'équilibre » est indiquée.</li>
+ <li><b>Tranché (RV26)</b> : campagne annuelle clôturable seulement quand toutes les campagnes de période de l'exercice sont clôturées ; sa clôture vaut clôture de l'exercice (snapshot <code>cloture_exercice</code>) et prépare le passage à 2028.</li>
+ <li><b>Tranché (RV26)</b> : la campagne suivante <b>hérite d'un reliquat</b> (base − retenu de la précédente, négatif si dépassement) ; sa base au prorata reste affichée à côté.</li>
+ <li>L'atterrissage compte-t-il la base avec reliquat (le dépassement se rattrape d'office dans la projection) ou garde-t-il la base au prorata (le dépassement reste visible tant qu'il n'est pas rattrapé) ? La maquette montre les deux.</li>
 </ul></div>
 </main>
 <script>
@@ -39,21 +40,24 @@ function rendre() {
   const suivante = CAMPAGNES.find((x) => x.nature === 'periode' && x.debut === c.debut + c.mois && x.ptfs.join() === c.ptfs.join())
   const bilan = c.ptfs.map((p) => { const b = ptf(p).enveloppe * c.mois / 12, r = retenuPtf(p); return `<tr><td><span class="ptf t-${p}">${nomPtf(p)}</span></td><td class="n">${fmt(b)}</td><td class="n">${fmt(r)}</td><td class="n" style="color:${couleur(r - b)}">${signe(r - b)}</td></tr>` }).join('')
   const b = baseCampagne(c), r = retenuCampagne(c)
-  const equilibre = suivante ? c.ptfs.reduce((s, p) => { const x = atterrissagePtf(p); return s + (ptf(p).enveloppe - x.retenu) * suivante.mois / x.mois }, 0) : 0
+  const reliquat = b - r, herite = reliquatHerite(c)
   document.getElementById('contenu').innerHTML = `
   <div class="deuxcol">
   <section class="carte">
    <header><h2>Bilan de la campagne</h2><span class="m petit">${portee(c)} · en K€</span></header>
    <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Base</th><th class="n">Retenu</th><th class="n">Écart</th></tr></thead><tbody>${bilan}
+    ${herite ? `<tr class="fixe"><td class="m">Reliquat hérité de ${herite.de.court}</td><td class="n" style="color:${couleur(-herite.montant)}">${signe(herite.montant)}</td><td></td><td></td></tr>` : ''}
     <tr class="tot"><td>${c.court}</td><td class="n">${fmt(b)}</td><td class="n">${fmt(r)}</td><td class="n" style="color:${couleur(r - b)}">${signe(r - b)}</td></tr></tbody></table></div>
    <div class="corps"><label class="k" for="motif">Motif de l'écart (repris dans la décision)</label>
+   <p class="petit m" style="margin:.1rem 0 .3rem">Facultatif, mais fortement conseillé : il éclaire l'atterrissage et la campagne suivante.</p>
    <textarea id="motif" rows="2" class="champ" style="width:100%;text-align:left">${r > b ? 'Portail distributeurs avancé à la demande du comité ; compensé sur la campagne suivante si possible.' : ''}</textarea></div>
   </section>
   <section class="carte">
    <header><h2>Ce que fait la clôture</h2></header>
    <div class="corps" style="display:grid;gap:.6rem">
     <ol style="margin:0;padding-left:1.2rem;display:grid;gap:.35rem">
-     <li>Snapshot officiel <b>« Clôture ${c.nom} »</b> : montants, priorités, initiatives retenues.</li>
+     <li><b>Snapshot final</b> « Clôture ${c.nom} » : montants, priorités, initiatives retenues. Distinct des snapshots de travail pris pendant l'arbitrage.</li>
+     ${suivante ? `<li>${suivante.court} hérite du reliquat de ${c.court} : <b style="color:${couleur(r - b)}">${signe(b - r)}</b>.</li>` : ''}
      <li>Décision <b>arbitrage budgétaire</b> au registre, rattachée à la séance choisie, avec le différentiel et l'écart d'atterrissage.</li>
      <li>Les non retenues restent projetées dans l'annuelle et passent à la campagne suivante, sans ressaisie.</li>
     </ol>
@@ -68,12 +72,14 @@ function rendre() {
    <div class="corps deuxcol">
     <div class="calc">
      <span style="color:var(--base)">Base ${suivante.court} (${suivante.mois} mois ÷ 12)</span><span style="color:var(--base)">${fmt(baseCampagne(suivante))}</span>
-     <span>Base d'équilibre ${suivante.court}</span><span>${fmt(equilibre)}</span>
-     <span class="eg" style="color:${couleur(a.ecart)}">Atterrissage si tout le monde fait sa base</span><span class="eg" style="color:${couleur(a.ecart)}">${fmt(a.total)} (${signe(a.ecart)})</span>
+     <span>Reliquat hérité de ${c.court}</span><span style="color:${couleur(-reliquat)}">${signe(reliquat)}</span>
+     <span class="eg"><b>Base ${suivante.court} avec reliquat</b></span><span class="eg"><b>${fmt(baseCampagne(suivante) + reliquat)}</b></span>
+     <span style="color:${couleur(a.ecart)}">Atterrissage si ${suivante.court} fait sa base au prorata</span><span style="color:${couleur(a.ecart)}">${fmt(a.total)} (${signe(a.ecart)})</span>
+     <span style="color:${couleur(a.ecart + reliquat)}">Atterrissage si ${suivante.court} fait sa base avec reliquat</span><span style="color:${couleur(a.ecart + reliquat)}">${fmt(a.total + reliquat)} (${signe(a.ecart + reliquat)})</span>
     </div>
     <div style="display:grid;gap:.5rem;align-content:start">
-     <p class="petit">La base d'équilibre dit ce qu'il faudrait viser pour que ${portee(c)} reviennent à leurs enveloppes ; elle n'est pas imposée.</p>
-     <p class="petit m">Choix possibles au comité : viser la base d'équilibre, étaler le rattrapage, ou accepter l'écart (l'atterrissage reste affiché).</p>
+     <p class="petit">${suivante.court} hérite du reliquat de ${c.court} : ${reliquat < 0 ? 'le dépassement se retranche de sa base' : 'le non consommé s\'ajoute à sa base'}. La base au prorata reste affichée à côté.</p>
+     <p class="petit m">Choix possibles au comité : viser la base avec reliquat, étaler le rattrapage, ou accepter l'écart (l'atterrissage reste affiché).</p>
      <a class="btn" href="budget.html">Ouvrir ${suivante.court} depuis la page Budget</a>
     </div>
    </div></section>` : ''}`

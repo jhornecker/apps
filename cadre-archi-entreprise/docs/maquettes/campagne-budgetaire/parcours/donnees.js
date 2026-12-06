@@ -86,6 +86,17 @@ function retenuCampagne(c) {
   if (c.nature === 'annuelle') return retenuPtf() + projetePtf()
   return c.ptfs.reduce((s, p) => s + retenuPtf(p), 0)
 }
+/* Reliquat hérité (RV26) : la campagne de période précédente, même portée, clôturée, laisse base − retenu
+   (négatif en cas de dépassement). La base au prorata ne bouge pas ; le reliquat s'affiche à côté. */
+function campagnePrecedente(c) {
+  if (c.nature !== 'periode') return null
+  return CAMPAGNES.find((x) => x.nature === 'periode' && x.debut + x.mois === c.debut && x.ptfs.join() === c.ptfs.join()) ?? null
+}
+function reliquatHerite(c) {
+  const prev = campagnePrecedente(c)
+  if (!prev || etatCampagne(prev) !== 'cloturee') return null
+  return { de: prev, montant: baseCampagne(prev) - c.ptfs.reduce((s, p) => s + retenuPtf(p), 0) }
+}
 const initiativesDe = (c) => toutes().filter((i) => c.ptfs.includes(i.ptf))
 /* Mois déjà traités pour un portefeuille : ses campagnes de période ouvertes ou clôturées. */
 const moisTraites = (p) => CAMPAGNES.filter((c) => c.nature === 'periode' && c.ptfs.includes(p) && etatCampagne(c) !== 'prevue').reduce((s, c) => s + c.mois, 0)
