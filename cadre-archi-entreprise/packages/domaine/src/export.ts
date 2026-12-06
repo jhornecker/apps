@@ -20,6 +20,7 @@ export const DOSSIER_EXPORT_PAR_TYPE = {
   scenario: 'scenarios',
   exercice: 'exercices',
   technologie: 'technologies',
+  evaluation: 'evaluations',
 } as const satisfies Record<(typeof TYPES_OBJET)[number], string>
 
 /** Documents écrits une fois, hors index (L4-E08) : comptés avec les objets. */

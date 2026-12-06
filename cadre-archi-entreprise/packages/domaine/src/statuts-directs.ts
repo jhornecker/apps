@@ -23,6 +23,8 @@ const INTERDITS_DIRECTS: Readonly<Record<TypeObjet, readonly string[] | 'tous'>>
   // `clos` ne se pose que par la clôture de l'exercice (UX-E04-F10).
   exercice: 'tous',
   technologie: [],
+  // `validee` ne se pose que par `validerEvaluation` (UX-E10-F07).
+  evaluation: 'tous',
 }
 
 /** Statuts atteignables directement depuis `statut` (le domaine valide ensuite la transition et la cohérence). */

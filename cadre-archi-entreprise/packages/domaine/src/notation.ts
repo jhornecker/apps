@@ -403,6 +403,38 @@ const sansTechnologieVide = (entete: Record<string, unknown>): Record<string, un
 
 const CLES_NOTATION_APPLICATION = ['nombreUtilisateurs', 'retenueSante', 'retenueAdequation', 'revueNotationLe'] as const
 
+const estObjet = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
+/** Objet sans ses clés nulles, récursivement dans ses sous-objets et ses listes d'objets (preuves, versions). */
+function sansNuls(o: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null).map(([k, v]) => [k, estObjet(v) ? sansNuls(v) : listeSansNuls(v)]))
+}
+function listeSansNuls(v: unknown): unknown {
+  return Array.isArray(v) ? v.map((x: unknown) => (estObjet(x) ? sansNuls(x) : x)) : v
+}
+
+/** UX-E10-F06 : `architecture` omise si vide ; note de l'architecte nulle et commentaire nul omis. */
+const sansArchitectureVide = (garde: Record<string, unknown>): void => {
+  const a = garde['architecture']
+  if (!estObjet(a)) return
+  const avis = Array.isArray(a['avisFamilles']) ? a['avisFamilles'] : []
+  if (a['noteArchitecte'] === null && avis.length === 0) {
+    delete garde['architecture']
+    return
+  }
+  garde['architecture'] = sansNuls(a)
+}
+
+const CLES_VALIDATION_EVALUATION = ['grapheValideLe', 'grapheValidePar', 'valideeLe', 'valideePar'] as const
+
+/** UX-E10-F07 : évaluation sans ses dates de validation nulles ; éléments, échanges, contradictions et verdicts sans leurs clés nulles. */
+const sansEvaluationVide = (entete: Record<string, unknown>): Record<string, unknown> => {
+  const garde = Object.fromEntries(Object.entries(entete).filter(([k, v]) => !((CLES_VALIDATION_EVALUATION as readonly string[]).includes(k) && v === null)))
+  const graphe = garde['graphe']
+  if (estObjet(graphe)) garde['graphe'] = { elements: listeSansNuls(graphe['elements']), echanges: listeSansNuls(graphe['echanges']), contradictions: listeSansNuls(graphe['contradictions']) }
+  garde['verdicts'] = listeSansNuls(garde['verdicts'])
+  return garde
+}
+
 /**
  * Retire du fichier les champs de notation vides (aucune migration) : sur l'application, critères nuls (et `criteres` s'il ne reste rien),
  * `nombreUtilisateurs`, `retenue*`, `revueNotationLe` nuls ; `livreeLe` nul de l'initiative et `livreLe` nul de ses lots.
@@ -416,9 +448,11 @@ export const sansNotationVide = (entete: Record<string, unknown>): Record<string
       if (Object.keys(pleins).length === 0) delete garde['criteres']
       else garde['criteres'] = pleins
     }
+    sansArchitectureVide(garde)
     return garde
   }
   if (entete['type'] === 'technologie') return sansTechnologieVide(entete)
+  if (entete['type'] === 'evaluation') return sansEvaluationVide(entete)
   if (entete['type'] === 'initiative') {
     const garde = Object.fromEntries(Object.entries(entete).filter(([k, v]) => !(k === 'livreeLe' && v === null)))
     if (Array.isArray(garde['lots'])) {

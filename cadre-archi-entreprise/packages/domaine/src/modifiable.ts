@@ -20,6 +20,8 @@ export const CHAMPS_MODIFIABLES = {
   exercice: ['titre', 'tags', 'corps'],
   // UX-E10-F04 : les versions passent par leurs commandes (`enregistrerVersion`, `positionnerVersion`, `retirerVersion`).
   technologie: ['titre', 'tags', 'categorie', 'produitEndoflife', 'corps'],
+  // UX-E10-F07 : graphe et verdicts passent par leurs commandes ; une évaluation validée n'est plus modifiable.
+  evaluation: ['titre', 'tags', 'corps'],
   instance: ['titre', 'typeInstance', 'organe', 'portefeuille', 'date', 'dureeMin', 'membres', 'tags', 'corps'],
   // Commandes dédiées (`modifierRegle`, `mettreAJourApplication`) ; listés ici pour que le formulaire ait une seule source.
   regle: ['titre', 'niveau', 'force', 'verification', 'critere', 'applicabilite', 'source', 'corps'],
@@ -43,6 +45,7 @@ export const STATUTS_MODIFIABLES = {
   scenario: ['brouillon', 'soumis'],
   exercice: ['ouvert'],
   technologie: ['active'],
+  evaluation: ['brouillon'],
   regle: ['brouillon', 'active'],
   application: ['actuelle', 'cible', 'a_decommissionner', 'decommissionnee'],
 } as const satisfies Record<TypeObjet, readonly string[]>
