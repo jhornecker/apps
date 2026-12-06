@@ -121,6 +121,9 @@ const lignesSuivant = computed(() => [
         :titre="t('budget.roadmap.graphe_budget')"
         :formater="f.formaterMontantK"
         :libelle-separateur="t('budget.roadmap.exercice_suivant')"
+        detail="panneau"
+        :libelle-detail="t('budget.roadmap.panneau_budget')"
+        :texte-vide="t('budget.roadmap.panneau_vide')"
       >
         <template #infobulle="{ colonne }">
           <InfobulleTrimestre

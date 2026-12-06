@@ -68,6 +68,38 @@ describe('BarresEmpilees (socle, F09)', () => {
     expect(bulle.style.left).toBe('')
   })
 
+  describe('détail en panneau (L6, R4)', () => {
+    const panneau = { detail: 'panneau', libelleDetail: 'Détail du trimestre', texteVide: 'Rien à afficher' }
+    const slot = { infobulle: '<template #infobulle="{ colonne }">Détail {{ colonne.libelle }}</template>' }
+    it('région nommée aria-live, affichée sans interaction, sur le dernier trimestre de l\'exercice (les trimestres estompés sont ignorés)', () => {
+      const w = monter(panneau, slot)
+      const p = w.get('[data-testid="panneau-trimestre"]')
+      expect(p.attributes('role')).toBe('region')
+      expect(p.attributes('aria-label')).toBe('Détail du trimestre')
+      expect(p.attributes('aria-live')).toBe('polite')
+      expect(p.text()).toBe('Détail T2')
+      expect(w.get('[data-colonne="2027-T2"]').classes()).toContain('actif')
+      expect(w.find('[role="tooltip"]').exists()).toBe(false)
+    })
+    it('suit le survol et le focus clavier, garde le dernier trimestre visé après la sortie ; Échap revient au défaut', async () => {
+      const w = monter(panneau, slot)
+      const p = (): string => w.get('[data-testid="panneau-trimestre"]').text()
+      await w.get('[data-colonne="2027-T1"]').trigger('mouseenter')
+      expect(p()).toBe('Détail T1')
+      await w.get('[data-colonne="2027-T1"]').trigger('mouseleave')
+      expect(p()).toBe('Détail T1')
+      await w.get('[data-colonne="2028-T1"]').trigger('focus')
+      expect(p()).toBe('Détail T3')
+      await w.get('[data-colonne="2028-T1"]').trigger('keydown', { key: 'Escape' })
+      expect(p()).toBe('Détail T2')
+    })
+    it('état vide sans colonne ; la bulle par défaut reste inchangée sans panneau', () => {
+      const w = monter({ ...panneau, colonnes: [] }, slot)
+      expect(w.get('[data-testid="panneau-trimestre"]').text()).toBe('Rien à afficher')
+      expect(monter({}, slot).find('[data-testid="panneau-trimestre"]').exists()).toBe(false)
+    })
+  })
+
   it('tableau équivalent pour les lecteurs d\'écran : une ligne par colonne, totaux compris', () => {
     const w = monter()
     const lignes = w.findAll('.equivalent tbody tr').map((r) => r.findAll('th, td').map((c) => c.text()))
