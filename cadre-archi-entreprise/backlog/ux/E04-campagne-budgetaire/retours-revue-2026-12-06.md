@@ -8,6 +8,7 @@ Notés au fil de la revue, **non traités** : on les traite après la revue, un 
 | RV2 | Bouton « Arbitrage » toujours présent, sans effet. | à préciser : quel bouton (ordre « Arbitrage » de la grille, colonne « Arbitrage » des correspondances de la Roadmap, entrée de menu) ? |
 | RV3 | Ouvrir un exercice « T1 2027 » est impossible quand l'exercice 2027 existe : bloqué. La gestion prévisionnelle du trimestre n'est pas claire. Lié à RV1 : la maquette propose une campagne (trimestre, semestre) à l'intérieur de l'exercice annuel, pas un second exercice. | traité avec RV1 : une campagne est une période de l'exercice, pas un second exercice |
 | RV4 | Grille d'arbitrage, en-tête sur deux lignes : couleurs « pas ouf », contraste à améliorer entre groupes de colonnes et sous-colonnes. Constaté sur la capture : les séparateurs du premier niveau ne tombent pas sur ceux du second (« Enveloppe totale » s'arrête avant « Report »), en-têtes gris sur gris peu lisibles, pastille « Socle technique » sur deux lignes. | proposition dans la maquette `parcours/grille.html` |
+| RV5 | 20 initiatives ajoutées n'apparaissent pas dans la campagne. Cause : règle RG-BUD-19, une initiative n'entre dans la campagne que si elle a un statut budget **et** au moins une sous-enveloppe ; une initiative créée sans montant est invisible, sans aucun signal. Piste à arbitrer : afficher « N initiatives sans budget » avec un accès pour les chiffrer, ou les faire entrer en « entrant roadmap » à montant nul. | noté |
 
 ## RV1 : pilotage de l'atterrissage (ajout du porteur)
 
