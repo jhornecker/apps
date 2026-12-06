@@ -116,7 +116,7 @@ describe('RV33 : restauration retirée ; âge, campagne retenue figée et compar
     const apres = photo(e, [ligne(ini('INI-001', { campagneRetenue: 'EXE-2027-T1' }))])
     expect(apres.initiatives[0]?.campagneRetenue).toBe('EXE-2027-T1')
     expect(comparerBudget(avant, apres).ecarts).toEqual([{ portee: 'initiative', initiative: 'INI-001', titre: 'Initiative INI-001', champ: 'campagneRetenue', avant: null, apres: 'EXE-2027-T1' }])
-    const { campagneRetenue: _retiree, ...ancienne } = apres.initiatives[0] ?? {}
+    const ancienne = Object.fromEntries(Object.entries(apres.initiatives[0] ?? {}).filter(([k]) => k !== 'campagneRetenue'))
     expect(BudgetCliche.parse({ ...apres, initiatives: [ancienne] }).initiatives[0]?.campagneRetenue).toBeNull()
   })
   it('un ancien cliché « avant restauration » se lit toujours (aucune migration)', () => {
