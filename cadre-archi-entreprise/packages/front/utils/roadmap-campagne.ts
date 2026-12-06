@@ -14,7 +14,7 @@ export type BlocCampagneApi = {
   reliquat: boolean
   datee: boolean
   etalee: boolean
-  reduite: boolean
+  ajustee: boolean
   debut: string
   fin: string
   colonne: number

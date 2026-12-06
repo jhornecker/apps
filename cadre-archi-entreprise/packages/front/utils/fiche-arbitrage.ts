@@ -6,9 +6,10 @@ import type { AlerteLigneApi, PrioriteGrille, StatutBudgetGrille } from '~/utils
  * Fiche d'arbitrage commune (UX-E04-F07) et aperçu d'un geste (F06) : types de `GET /budget/initiatives/:id/fiche-arbitrage` et
  * `.../apercu-arbitrage`. Aucune règle : le serveur calcule, le front affiche ce qu'il reçoit (montants, refus, droits).
  */
-export type OngletFiche = 'arbitrer' | 'detail' | 'reduire'
-export const ONGLETS_FICHE: readonly OngletFiche[] = ['arbitrer', 'detail', 'reduire']
-export const ongletFiche = (v: unknown): OngletFiche => (ONGLETS_FICHE.find((o) => o === v) ?? 'arbitrer')
+export type OngletFiche = 'arbitrer' | 'detail' | 'ajuster'
+export const ONGLETS_FICHE: readonly OngletFiche[] = ['arbitrer', 'detail', 'ajuster']
+/** `reduire` : ancien code de l'onglet (liens partagés, historique du navigateur), qui ouvre Ajuster (L6). */
+export const ongletFiche = (v: unknown): OngletFiche => (v === 'reduire' ? 'ajuster' : (ONGLETS_FICHE.find((o) => o === v) ?? 'arbitrer'))
 
 export type FicheArbitrageApi = {
   initiative: string
@@ -37,7 +38,7 @@ export type FicheArbitrageApi = {
   }
   lots: readonly { id: string; titre: string; statut: string; dureeTrimestres: number | null }[]
   options: { demarrages: readonly string[]; durees: readonly number[] }
-  droits: { priorite: boolean; planification: boolean; statut: boolean; etalement: boolean; reduction: boolean; annotation: boolean; chiffrage: boolean }
+  droits: { priorite: boolean; planification: boolean; statut: boolean; etalement: boolean; ajustement: boolean; annotation: boolean; chiffrage: boolean }
 }
 
 export type EtatArbitrageApi = {
@@ -68,7 +69,7 @@ export const ligneDeFiche = (f: FicheArbitrageApi): LigneGeste => ({
   souhaite: f.arbitrage.souhaite,
   modifiable: {
     priorite: f.droits.priorite, prioriteSiRetenue: f.droits.priorite || f.droits.planification, planification: f.droits.planification, statut: f.droits.statut,
-    etalement: f.droits.etalement, reduction: f.droits.reduction,
+    etalement: f.droits.etalement, ajustement: f.droits.ajustement,
   },
 })
 

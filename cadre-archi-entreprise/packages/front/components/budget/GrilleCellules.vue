@@ -7,15 +7,21 @@ import { useFormatBudget } from '~/composables/useFormatBudget'
 import type { LigneGrilleApi } from '~/utils/grille'
 
 /**
- * Cellules de chiffres et d'alertes de la grille : mise en forme seulement (K€, « hors cumul », barré et réduction), aucun calcul. Le build est une case
+ * Cellules de chiffres et d'alertes de la grille : mise en forme seulement (K€, « hors cumul », barré et écart signé), aucun calcul. Le build est une case
  * de saisie en k€ quand le serveur l'annonce modifiable (étaler, F06 : le plafond est contrôlé par le serveur, le refus s'affiche, rien n'est corrigé en
- * silence) ; le crayon du coût total ouvre l'onglet Réduire de la fiche commune.
+ * silence) ; le crayon du coût total ouvre l'onglet Ajuster de la fiche commune.
  */
 const props = withDefaults(defineProps<{ colonne: 'build' | 'total' | 'cumul' | 'coutTotal' | 'report' | 'alertes'; ligne: LigneGrilleApi; modifiable?: boolean; /** Refus de la dernière saisie du build de cette ligne. */ refus?: string }>(), { modifiable: false, refus: '' })
-const emit = defineEmits<{ build: [kEuros: number | string | null]; reduire: [] }>()
+const emit = defineEmits<{ build: [kEuros: number | string | null]; ajuster: [] }>()
 const { t } = useI18n()
 const { formaterK, formaterMontantK, formaterNombre } = useFormatBudget()
-const reduction = (): string => (props.ligne.reduction === null ? '' : `−${formaterMontantK(props.ligne.reduction.montant)} · −${formaterNombre(props.ligne.reduction.pct, 0)} %`)
+/** Pastille de l'écart : le signe vient du serveur (RG-AJU-08), jamais recalculé ici. */
+const ajustement = (): string => {
+  const a = props.ligne.ajustement
+  if (a === null) return ''
+  const signe = a.montant < 0 ? '−' : '+'
+  return `${signe}${formaterMontantK(Math.abs(a.montant))} · ${signe}${formaterNombre(Math.abs(a.pct), 0)} %`
+}
 </script>
 
 <template>
@@ -60,10 +66,10 @@ const reduction = (): string => (props.ligne.reduction === null ? '' : `−${for
     >{{ formaterK(ligne.cumul) }}</span>
   </template>
   <template v-else-if="colonne === 'coutTotal'">
-    <template v-if="ligne.reduction !== null">
+    <template v-if="ligne.ajustement !== null">
       <s class="discret">{{ formaterK(ligne.coutTotalDemande) }}</s> <b>{{ formaterK(ligne.coutTotalAlloue) }}</b>
       <Pill
-        :libelle="reduction()"
+        :libelle="ajustement()"
         couleur="attente"
       />
     </template>
@@ -74,11 +80,11 @@ const reduction = (): string => (props.ligne.reduction === null ? '' : `−${for
       v-if="modifiable === true"
       type="button"
       class="crayon"
-      :aria-label="t('budget.grille.reduire_ouvrir', { id: ligne.initiative })"
-      :data-testid="`reduire-${ligne.initiative}`"
-      @click="emit('reduire')"
+      :aria-label="t('budget.grille.ajuster_ouvrir', { id: ligne.initiative })"
+      :data-testid="`ajuster-${ligne.initiative}`"
+      @click="emit('ajuster')"
     >
-      {{ t('budget.symbole.reduire') }}
+      {{ t('budget.symbole.ajuster') }}
     </button>
   </template>
   <template v-else-if="colonne === 'report'">

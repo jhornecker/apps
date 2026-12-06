@@ -17,7 +17,7 @@ const HORIZON = ['2027-T1', '2027-T2', '2027-T3', '2027-T4', '2028-T1', '2028-T2
 const net = (t: string): string => t.replace(/[\u00a0\u202f]/g, ' ')
 
 const bloc = (initiative: string, surcharge: Partial<BlocCampagneApi> = {}): BlocCampagneApi => ({
-  initiative, titre: `Titre ${initiative}`, portefeuille: 'digital', priorite: 'p1', reliquat: false, datee: true, etalee: false, reduite: false, debut: '2027-T1', fin: '2027-T2', colonne: 0, etendue: 2, coupeAvant: false, coupeApres: false,
+  initiative, titre: `Titre ${initiative}`, portefeuille: 'digital', priorite: 'p1', reliquat: false, datee: true, etalee: false, ajustee: false, debut: '2027-T1', fin: '2027-T2', colonne: 0, etendue: 2, coupeAvant: false, coupeApres: false,
   buildExercice: 400_000, totalExercice: 430_000, coutTotalAlloue: 400_000, coutTotalDemande: 400_000, report: 0, chargeInterneJhExercice: 120, dependancesNonTenues: [], annotation: null, empreinte: `emp-${initiative}`, deplacable: true, ...surcharge,
 })
 const frise = (): RoadmapCampagneApi => ({

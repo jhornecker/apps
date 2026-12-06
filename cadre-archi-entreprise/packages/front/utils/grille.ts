@@ -36,7 +36,8 @@ export type LigneGrilleApi = {
   cumul: number | null
   coutTotalDemande: number
   coutTotalAlloue: number
-  reduction: { montant: number; pct: number } | null
+  /** Écart `alloué − demandé`, signé par le serveur (RG-AJU-08) ; nul sans écart. */
+  ajustement: { montant: number; pct: number } | null
   partAnterieure: number
   report: number
   dependancesNonTenues: readonly string[]
@@ -44,7 +45,7 @@ export type LigneGrilleApi = {
   modifieeDepuisSnapshot: boolean
   /** Annotation d'arbitrage (UX-E04-F07), texte brut ; nulle sans note. */
   annotation: string | null
-  modifiable: { priorite: boolean; prioriteSiRetenue: boolean; planification: boolean; statut: boolean; etalement: boolean; reduction: boolean }
+  modifiable: { priorite: boolean; prioriteSiRetenue: boolean; planification: boolean; statut: boolean; etalement: boolean; ajustement: boolean }
 }
 
 export type CapaciteGrilleApi = { trimestre: string; etpDatees: number; etpTous: number; capaciteEtp: number | null; depasse: boolean; portefeuillesEnDepassement: readonly string[] }

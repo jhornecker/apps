@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import OngletArbitrer from '~/components/budget/fiche/OngletArbitrer.vue'
 import OngletDetail from '~/components/budget/fiche/OngletDetail.vue'
-import OngletReduire from '~/components/budget/fiche/OngletReduire.vue'
+import OngletAjuster from '~/components/budget/fiche/OngletAjuster.vue'
 import BasculeEdition from '~/components/socle/BasculeEdition.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
@@ -18,7 +18,7 @@ import { lireErreurApi } from '~/utils/actions'
 import { ongletFiche, urlFiche, type FicheArbitrageApi, type OngletFiche } from '~/utils/fiche-arbitrage'
 
 /**
- * Fiche d'arbitrage commune (UX-E04-F07) : le panneau qui s'ouvre depuis la grille et les autres vues de la campagne (Arbitrer, Détail, Réduire).
+ * Fiche d'arbitrage commune (UX-E04-F07) : le panneau qui s'ouvre depuis la grille et les autres vues de la campagne (Arbitrer, Détail, Ajuster).
  * Elle n'a aucune règle : elle lit `GET /budget/initiatives/:id/fiche-arbitrage`, relit après chaque écriture et prévient la page (`modifie`)
  * pour que la vue et le bandeau soient relus. Lecture / Édition n'est qu'un masque ; les droits viennent du serveur.
  */
@@ -61,11 +61,11 @@ const modifie = async (): Promise<void> => {
   await charger()
   emit('modifie')
 }
-/** Réduire n'existe que pour qui peut réduire, ou quand il y a une réduction à montrer (coût alloué sous le coût demandé). */
-const reduireVisible = computed(() => fiche.value !== undefined && (fiche.value.droits.reduction || fiche.value.budget.montants.reduction > 0))
-const onglets = computed(() => (['arbitrer', 'detail', 'reduire'] as const).filter((cle) => cle !== 'reduire' || reduireVisible.value).map((cle) => ({ cle, libelle: t(`budget.fiche.onglet.${cle}`) })))
-/** Un lien vers l'onglet Réduire d'une fiche qui n'en a pas retombe sur Arbitrer. */
-const ongletAffiche = computed<OngletFiche>(() => (ongletFiche(props.onglet) === 'reduire' && !reduireVisible.value ? 'arbitrer' : ongletFiche(props.onglet)))
+/** Ajuster n'existe que pour qui peut ajuster, ou quand il y a un écart à montrer (coût alloué différent du coût demandé, à la hausse ou à la baisse). */
+const ajusterVisible = computed(() => fiche.value !== undefined && (fiche.value.droits.ajustement || Math.abs(fiche.value.budget.montants.reduction) > 0.5))
+const onglets = computed(() => (['arbitrer', 'detail', 'ajuster'] as const).filter((cle) => cle !== 'ajuster' || ajusterVisible.value).map((cle) => ({ cle, libelle: t(`budget.fiche.onglet.${cle}`) })))
+/** Un lien vers l'onglet Ajuster (ou l'ancien `reduire`) d'une fiche qui n'en a pas retombe sur Arbitrer. */
+const ongletAffiche = computed<OngletFiche>(() => (ongletFiche(props.onglet) === 'ajuster' && !ajusterVisible.value ? 'arbitrer' : ongletFiche(props.onglet)))
 </script>
 
 <template>
@@ -153,7 +153,7 @@ const ongletAffiche = computed<OngletFiche>(() => (ongletFiche(props.onglet) ===
             :chiffrage="fiche.droits.chiffrage"
             @modifie="modifie"
           />
-          <OngletReduire
+          <OngletAjuster
             v-else
             :fiche="fiche"
             :edition="edition"

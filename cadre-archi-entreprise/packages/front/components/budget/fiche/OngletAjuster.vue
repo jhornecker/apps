@@ -13,16 +13,19 @@ import { kVersEuros } from '~/utils/budget'
 import { urlApercu, type ApercuArbitrageApi, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
 
 /**
- * Onglet « Réduire » de la fiche commune (UX-E04-F06, F07) : le nouveau coût total se saisit en k€ ; le serveur calcule l'avant / après (la coupe est
- * imputée d'abord sur le report, RG-RED-02) et le refus éventuel (`previsualiserArbitrage`). « Acter » n'est actif que sur un aperçu sans refus et un motif
- * non vide, et envoie `acterReduction`. Le front n'affiche que les valeurs du serveur.
+ * Onglet « Ajuster » de la fiche commune (UX-E04-F06, F07, L6) : le nouveau coût total, à la hausse ou à la baisse, se saisit en k€ ; le serveur calcule
+ * l'avant / après (l'écart est imputé au prorata du build de l'exercice et du report, RG-AJU-02) et le refus éventuel (`previsualiserArbitrage`).
+ * « Acter l'ajustement » n'est actif que sur un aperçu à jour sans refus ; le motif est facultatif ; la commande est `acterAjustement`. Le front n'affiche que
+ * les valeurs du serveur.
  */
 const props = defineProps<{ fiche: FicheArbitrageApi; edition: boolean }>()
 const emit = defineEmits<{ modifie: [] }>()
 const { t } = useI18n()
 const api = useApi()
 const { formaterK, formaterMontantK, ecartBuild } = useFormatBudget()
-const peut = computed(() => props.edition && props.fiche.droits.reduction)
+/** Écart de durée effective, signé, en trimestres ; « — » sans écart (mise en forme, aucune règle). */
+const ecartDuree = (avant: number, apres: number): string => (avant === apres ? '—' : t('budget.ajuster.ecart_duree', { n: apres - avant > 0 ? `+${apres - avant}` : `−${avant - apres}` }))
+const peut = computed(() => props.edition && props.fiche.droits.ajustement)
 const saisi = ref<number | null>(null)
 const apercu = ref<ApercuArbitrageApi | null>(null)
 /** Coût (euros) que l'aperçu affiché prévisualise : « Acter » n'est actif que si c'est celui de la saisie. */
@@ -34,7 +37,7 @@ const refus = computed(() => (apercu.value?.refus ? t(`erreur.detail.${apercu.va
 /** Un seul message : l'échec de l'acte, sinon le refus du serveur, sinon l'échec de l'aperçu. */
 const message = computed(() => acteEnvoi.erreur.value || refus.value || apercuEnvoi.erreur.value)
 const apercuAJour = computed(() => apercu.value !== null && saisi.value !== null && apercuPour.value === saisi.value)
-const peutActer = computed(() => peut.value && apercuAJour.value && apercu.value?.refus === null && motif.value.trim() !== '' && !acteEnvoi.envoi.value)
+const peutActer = computed(() => peut.value && apercuAJour.value && apercu.value?.refus === null && !acteEnvoi.envoi.value)
 
 /** Lit l'aperçu de `cible` ; seule la réponse de la dernière saisie compte, une réponse périmée est jetée. */
 const lireApercu = async (cible: number, mien: number): Promise<void> => {
@@ -72,8 +75,9 @@ const acter = async (): Promise<void> => {
   let conflit = false
   const ok = await acteEnvoi.executer(async () => {
     try {
-      await api.ecrire('commandes/acterReduction', 'POST', {
-        id: props.fiche.initiative, empreinte: props.fiche.budget.empreinte, exercice: props.fiche.exercice, coutTotal: cible, motif: motif.value.trim(),
+      await api.ecrire('commandes/acterAjustement', 'POST', {
+        id: props.fiche.initiative, empreinte: props.fiche.budget.empreinte, exercice: props.fiche.exercice, coutTotal: cible,
+        ...(motif.value.trim() === '' ? {} : { motif: motif.value.trim() }),
       })
     } catch (e) {
       conflit = lireErreurApi(e).code === 'conflit_modification'
@@ -99,56 +103,53 @@ const acter = async (): Promise<void> => {
   emit('modifie')
 }
 const colonnes = computed<readonly Colonne[]>(() => (['ligne', 'avant', 'apres', 'delta'] as const).map((cle) => ({
-  cle, libelle: t(`budget.reduire.colonne.${cle}`), ...(cle === 'ligne' ? { entete: true } : { aligne: 'droite' as const }),
+  cle, libelle: t(`budget.ajuster.colonne.${cle}`), ...(cle === 'ligne' ? { entete: true } : { aligne: 'droite' as const }),
 })))
 const lignes = computed(() => {
   const p = apercu.value
   if (p === null) return []
-  const ligne = (cle: 'coutTotal' | 'report' | 'build', avant: number, apres: number) => ({
-    cle, ligne: t(`budget.reduire.ligne.${cle}`), avant: formaterK(avant), apres: formaterK(apres), delta: ecartBuild(avant, apres),
+  const ligne = (cle: 'coutTotal' | 'build' | 'report', avant: number, apres: number) => ({
+    cle, ligne: t(`budget.ajuster.ligne.${cle}`), avant: formaterK(avant), apres: formaterK(apres), delta: ecartBuild(avant, apres),
   })
-  return [
-    ligne('coutTotal', p.avant.coutTotalAlloue, p.apres.coutTotalAlloue),
-    ligne('report', p.avant.report, p.apres.report),
-    ligne('build', p.avant.buildExercice, p.apres.buildExercice),
-  ]
+  const duree = { cle: 'duree', ligne: t('budget.ajuster.ligne.duree'), avant: t('budget.ajuster.duree', { n: p.avant.dureeEffective }), apres: t('budget.ajuster.duree', { n: p.apres.dureeEffective }), delta: ecartDuree(p.avant.dureeEffective, p.apres.dureeEffective) }
+  return [ligne('coutTotal', p.avant.coutTotalAlloue, p.apres.coutTotalAlloue), ligne('build', p.avant.buildExercice, p.apres.buildExercice), ligne('report', p.avant.report, p.apres.report), duree]
 })
 </script>
 
 <template>
   <div
-    class="reduire"
-    data-testid="onglet-reduire"
+    class="ajuster"
+    data-testid="onglet-ajuster"
   >
     <p class="discret">
-      {{ t('budget.reduire.intro') }}
+      {{ t('budget.ajuster.intro') }}
     </p>
     <p
       v-if="!edition"
       class="discret"
-      data-testid="reduire-lecture"
+      data-testid="ajuster-lecture"
     >
-      {{ t('budget.reduire.lecture') }}
+      {{ t('budget.ajuster.lecture') }}
     </p>
     <p
-      v-else-if="!fiche.droits.reduction"
+      v-else-if="!fiche.droits.ajustement"
       class="discret"
-      data-testid="reduire-non-modifiable"
+      data-testid="ajuster-non-modifiable"
     >
-      {{ t('budget.reduire.non_modifiable') }}
+      {{ t('budget.ajuster.non_modifiable') }}
     </p>
     <p>
-      {{ t('budget.reduire.situation', {
+      {{ t('budget.ajuster.situation', {
         demande: formaterMontantK(fiche.budget.montants.coutTotalDemande),
         alloue: formaterMontantK(fiche.budget.montants.coutTotalAlloue),
         anterieure: formaterMontantK(fiche.budget.montants.partAnterieure),
       }) }}
     </p>
     <label class="nouveau">
-      <span>{{ t('budget.reduire.nouveau') }}</span>
+      <span>{{ t('budget.ajuster.nouveau') }}</span>
       <ChampSaisie
         :model-value="saisi === null ? null : saisi / 1000"
-        :etiquette="t('budget.reduire.nouveau')"
+        :etiquette="t('budget.ajuster.nouveau')"
         :modifiable="peut"
         :repli="formaterK(fiche.budget.montants.coutTotalAlloue)"
         @valider="previsualiser"
@@ -167,33 +168,33 @@ const lignes = computed(() => {
       v-else-if="peut && message === ''"
       class="discret"
     >
-      {{ t('budget.reduire.aucun_apercu') }}
+      {{ t('budget.ajuster.aucun_apercu') }}
     </p>
     <template v-if="peut">
       <label class="motif">
-        <span>{{ t('budget.reduire.motif') }}</span>
+        <span>{{ t('budget.ajuster.motif') }}</span>
         <ZoneTexteFiche
           v-model="motif"
           rows="2"
           maxlength="500"
-          :placeholder="t('budget.reduire.motif_placeholder')"
-          data-testid="reduire-motif"
+          :placeholder="t('budget.ajuster.motif_placeholder')"
+          data-testid="ajuster-motif"
         />
       </label>
       <BoutonFiche
         :disabled="!peutActer"
-        data-testid="reduire-acter"
+        data-testid="ajuster-acter"
         @click="acter"
       >
-        {{ t('budget.reduire.acter') }}
+        {{ t('budget.ajuster.acter') }}
       </BoutonFiche>
     </template>
   </div>
 </template>
 
 <style scoped>
-.reduire { display: grid; gap: 0.8rem; min-width: 0; }
-.reduire p { margin: 0; }
+.ajuster { display: grid; gap: 0.8rem; min-width: 0; }
+.ajuster p { margin: 0; }
 .discret { color: var(--texte-secondaire); }
 .nouveau { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 .motif { display: grid; gap: 0.3rem; }

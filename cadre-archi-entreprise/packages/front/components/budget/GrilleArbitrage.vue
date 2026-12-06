@@ -199,8 +199,8 @@ const texteFlottaison = (b: BlocGrilleApi): string =>
           <GrilleCellules
             colonne="coutTotal"
             :ligne="ligne(l)"
-            :modifiable="edition && ligne(l).modifiable.reduction"
-            @reduire="emit('ouvrir', ligne(l).initiative, 'reduire')"
+            :modifiable="edition && ligne(l).modifiable.ajustement"
+            @ajuster="emit('ouvrir', ligne(l).initiative, 'ajuster')"
           />
         </template>
         <template #cell-report="{ ligne: l }">
