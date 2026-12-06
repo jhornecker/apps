@@ -47,8 +47,8 @@ const initiative = (id: string, surcharge: object = {}) =>
 const monter = async () => {
   const m = monde(['architecte'])
   await m.poser(
-    objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, tj: null, capaciteEtp: 3 }], transverses: [{ code: 'pmo', libelle: null, pourcentage: 2, capaciteEtp: 1.5, active: true }] }),
-    initiative('INI-001'), initiative('INI-002', { dateSouhaitee: '2027-T2' }),
+    objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, tj: null, capaciteEtp: 3 }], transverses: [{ code: 'pmo', libelle: null, pourcentage: 2, capaciteEtp: 1.5, active: true }], campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }] }),
+    initiative('INI-001'), initiative('INI-002', { dateSouhaitee: '2027-T2', campagneRetenue: 'EXE-2027-A', resteAFaire: { exercice: EXE, arrete: '2026-T4', passe: [] } }),
     objets.scenario({
       id: SCN, portefeuille: 'digital', statut: 'brouillon',
       placements: [{ lot: 'INI-001-L1', debut: '2027-T1', duree: 2 }, { lot: 'INI-001-L2', debut: '2027-T3', duree: 1 }, { lot: 'INI-002-L1', debut: '2027-T2', duree: 2 }],
@@ -85,7 +85,7 @@ const SELECTION = { selection: [{ portefeuille: 'digital', choix: 'souhaite' as 
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
 const LECTURE = /^(lire|lister|comparer|preparer|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|Referentiel)$|telecharger|alertes|flash$|matrice|carte|decisionsEnAttente$)/
-const ECRITURE = /^(creer|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|declarer|noter|demander|marquer|annuler|confirmer|deposer|supprimer)/
+const ECRITURE = /^(creer|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|declarer|noter|demander|marquer|annuler|confirmer|deposer|supprimer)/
 
 /**
  * Entrées plausibles des use cases de lecture. Un use case de lecture de la composition absent de cette table fait échouer le test.
@@ -159,6 +159,9 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireGrilleArbitrage: (c) => c.lireGrilleArbitrage({ exercice: EXE }),
   previsualiserArbitrage: (c) => c.previsualiserArbitrage({ id: INI, exercice: EXE, coutTotal: 1 }),
   lireFicheArbitrage: (c) => c.lireFicheArbitrage({ id: INI, exercice: EXE }),
+  listerSynthesesCampagnes: (c) => c.listerSynthesesCampagnes({ exercice: EXE }),
+  lireSyntheseCampagne: (c) => c.lireSyntheseCampagne({ campagne: 'EXE-2027-A' }),
+  previsualiserResteAFaire: (c) => c.previsualiserResteAFaire({ id: 'INI-002' as IniId, exercice: EXE }),
   listerHistoriqueExercice: (c) => c.listerHistoriqueExercice({ exercice: EXE }),
   listerSnapshots: (c) => c.listerSnapshots({ exercice: EXE }),
   comparerSnapshot: (c) => c.comparerSnapshot({ id: photo }),

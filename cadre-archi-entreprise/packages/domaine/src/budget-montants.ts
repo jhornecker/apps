@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { IniId, ExerciceId } from './id.ts'
 import { CodeParametre } from './codes.ts'
 import { indexDe, trimestreDe, Trimestre } from './consolidation.ts'
-import { NatureMontant, Pourcentage, SousEnveloppe, StatutBudget, Tj, type RunInitiative } from './budget.ts'
+import { NatureMontant, Pourcentage, SousEnveloppe, StatutBudget, Tj, type ResteAFaire, type RunInitiative } from './budget.ts'
 import { FonctionTransverse } from './objets/exercice.ts'
 import { porteBAtteinte, porteFranchie } from './validation.ts'
 import type { Initiative } from './objets/initiative.ts'
@@ -19,7 +19,10 @@ import { repartirAuPlusFortReste } from './budget-arrondi.ts'
 export type InitiativeMontants = Pick<
   Initiative,
   'id' | 'sousEnveloppes' | 'coutTotalAlloue' | 'run' | 'demarrage' | 'etalement' | 'statutBudget' | 'transversesPct' | 'dateSouhaitee' | 'dureeTrimestres' | 'validation' | 'portes'
->
+> & {
+  /** Revue du reste à faire (F14) ; absente ou nulle : le phasage de F02. */
+  readonly resteAFaire?: ResteAFaire | null
+}
 
 // --- Schémas de sortie et de contexte ---
 
@@ -277,6 +280,25 @@ export const phasage = (
   return trier(sortie)
 }
 
+/**
+ * RG-RAF-05 (F14, LLD V14-3) : phasage d'une initiative dont le reste à faire a été revu. Les trimestres du passé figé (jusqu'à `arrete`), puis le reste
+ * `max(0, total − Σ passé)` **à parts égales** de `max(arrete + 1, début)` jusqu'à la fin (`début + durée − 1`), sur au moins un trimestre. Pas d'étalement.
+ */
+export const phasageRevu = (total: number, debut: Trimestre, duree: number, revue: Pick<ResteAFaire, 'arrete' | 'passe'>): LignePhasage[] => {
+  const sortie = new Map<number, number>()
+  for (const l of revue.passe) sortie.set(indexDe(l.trimestre), (sortie.get(indexDe(l.trimestre)) ?? 0) + l.montant)
+  const passe = somme(revue.passe.map((l) => l.montant))
+  const debutReste = debutDuReste(revue.arrete, debut)
+  const fin = indexDe(debut) + Math.max(1, duree) - 1
+  const n = Math.max(1, fin - debutReste + 1)
+  const reste = Math.max(0, total - passe)
+  if (reste > 0) for (let q = debutReste; q < debutReste + n; q++) sortie.set(q, (sortie.get(q) ?? 0) + reste / n)
+  return trier(sortie)
+}
+
+/** Premier trimestre du reste à faire (rang absolu) : celui qui suit l'arrêt, ou le début s'il est plus tard (initiative pas encore démarrée). */
+export const debutDuReste = (arrete: Trimestre, debut: Trimestre): number => Math.max(indexDe(arrete) + 1, indexDe(debut))
+
 /** RG-BUD-09 : part antérieure, part de l'exercice et report ; `antérieure + exercice + report = total`. */
 export const partsExercice = (
   phasageBuild: readonly LignePhasage[],
@@ -524,12 +546,14 @@ export const montantsInitiative = (i: InitiativeMontants, ctx: ContexteMontants)
   const alloues = sousEnveloppesAllouees(i, taux)
   const debut = debutEffectif(i)
   const duree = dureeReference(i)
-  const etalement = i.etalement !== null && !etalementPosterieur(i.etalement.exercice, ctx.exercice) ? i.etalement.build : null
+  const revue = i.resteAFaire ?? null
+  const etalement = revue === null && i.etalement !== null && !etalementPosterieur(i.etalement.exercice, ctx.exercice) ? i.etalement.build : null
   const calculable = chiffree && debut !== null
-  const ph = calculable ? phasage(alloue, debut, duree, etalement, trimestresPourEtalement(i.etalement, ctx), demande) : []
+  // F14 (V14-3) : une revue du reste à faire fige le passé et répartit le reste à parts égales ; l'étalement est ignoré, rien ne s'étale plus (V14-11).
+  const ph = !calculable ? [] : revue !== null ? phasageRevu(alloue, debut, duree, revue) : phasage(alloue, debut, duree, etalement, trimestresPourEtalement(i.etalement, ctx), demande)
   const parts = partsExercice(ph, ctx.trimestres, calculable ? alloue : 0)
-  const nominal = calculable ? buildNominalExercice(alloue, debut, duree, ctx.trimestres, demande) : 0
-  const plafond = calculable ? plafondBuildExercice(buildNominalExercice(Math.max(demande, alloue), debut, duree, ctx.trimestres), parts.buildExercice, alloue, parts.partAnterieure) : 0
+  const nominal = !calculable ? 0 : revue !== null ? parts.buildExercice : buildNominalExercice(alloue, debut, duree, ctx.trimestres, demande)
+  const plafond = !calculable || revue !== null ? 0 : plafondBuildExercice(buildNominalExercice(Math.max(demande, alloue), debut, duree, ctx.trimestres), parts.buildExercice, alloue, parts.partAnterieure)
   const dureeEff = calculable ? dureeEffective(ph, debut, duree) : duree
   const fin = calculable ? finEffectiveBuild(debut, dureeEff) : null
   const debutDuRunBrut = calculable ? debutRun(i.run, debut, fin) : null

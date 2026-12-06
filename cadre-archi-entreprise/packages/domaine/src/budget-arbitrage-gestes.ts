@@ -143,6 +143,8 @@ export const imputerAjustement = (i: InitiativeGeste, ctx: ContexteMontants, nou
  */
 export const ajustementAEcrire = (i: InitiativeGeste, ctx: ContexteMontants, nouveau: number): EcritureGeste => {
   const cible = Math.round(nouveau)
+  // F14 (V14-11) : après une revue du reste à faire, l'écart se répartit sur le reste (phasage revu) ; aucun étalement n'est écrit.
+  if ((i.resteAFaire ?? null) !== null) return { coutTotalAlloue: cible, etalement: i.etalement }
   if (i.etalement !== null && anneeDeExercice(i.etalement.exercice) < anneeDeExercice(ctx.exercice)) return { coutTotalAlloue: cible, etalement: i.etalement }
   const { build } = imputerAjustement(i, ctx, cible)
   const sansEtalement: InitiativeGeste = { ...i, coutTotalAlloue: cible, etalement: null }

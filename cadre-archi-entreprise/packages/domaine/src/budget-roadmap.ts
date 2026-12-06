@@ -8,6 +8,7 @@ import { AgregatsCapexOpex, TRIMESTRES_HORIZON, trimestresHorizon, type Contexte
 import { estDatee, perimetre, type LigneCampagne, type LigneEnveloppeSansCapacite, type PerimetreCampagne } from './budget-campagne.ts'
 import { indexDe, Trimestre, trimestreDe } from './consolidation.ts'
 import { comparerIds } from './ordre-ids.ts'
+import { arrondirEtp } from './budget-periode.ts'
 import type { Exercice } from './objets/exercice.ts'
 import { Priorite } from './priorisation.ts'
 import { BarreTrimestre, EntreeLegende, InfobulleTrimestre, SegmentTrimestre, infobulleBudget, legendeCampagne, segmentsBudget } from './budget-roadmap-infobulle.ts'
@@ -104,6 +105,8 @@ export const RoadmapBudget = z.strictObject({
   trimestres: z.array(TrimestreBudget).length(TRIMESTRES_HORIZON),
   legende: z.array(EntreeLegende),
   repere: MontantSigne.nullable(),
+  /** UX-E04-F13 (Q3, V13-10) : repère de chaque trimestre de l'horizon (base du trimestre + reliquats du trimestre), nul hors exercice ou sans base. Le `repere` scalaire reste servi jusqu'à F18. */
+  reperes: z.array(MontantSigne.nullable()).length(TRIMESTRES_HORIZON),
   indicateurs: IndicateursBudget,
   tableau: z.array(LigneTableauBudget),
   suivant: z.strictObject({ engages: z.array(EngageSuivant), runBasculant: z.array(RunBasculant) }),
@@ -136,7 +139,8 @@ export const SerieCharge = z.strictObject({
   portefeuille: CodeParametre.nullable(),
   capaciteEtp: Etp.nullable(),
   trimestres: z
-    .array(z.strictObject({ trimestre: Trimestre, besoin: Etp, depasse: z.boolean(), variation: z.enum(['montee', 'descente']).nullable() }))
+    // UX-E04-F13 (RG-PER-12) : `arrondi` au demi-ETP supérieur ; `depasse` compare l'arrondi à la capacité ; total : Σ des arrondis des séries.
+    .array(z.strictObject({ trimestre: Trimestre, besoin: Etp, arrondi: Etp, depasse: z.boolean(), variation: z.enum(['montee', 'descente']).nullable() }))
     .length(TRIMESTRES_HORIZON),
   stats: StatsCharge,
 })
@@ -148,6 +152,8 @@ export const PoolTransverse = z.strictObject({
   pourcentage: Pourcentage,
   capaciteEtp: Etp.nullable(),
   charge: z.array(Etp).length(TRIMESTRES_HORIZON),
+  /** UX-E04-F13 (RG-PER-12) : charge arrondie au demi-ETP supérieur. */
+  chargeArrondie: z.array(Etp).length(TRIMESTRES_HORIZON),
   depasse: z.array(z.boolean()).length(TRIMESTRES_HORIZON),
 })
 export type PoolTransverse = z.infer<typeof PoolTransverse>
@@ -387,9 +393,10 @@ const habiller = (b: SerieBrute, trimestres: readonly Trimestre[], plafondPct: n
   const vars = variations(b.besoin, plafondPct)
   return {
     portefeuille: b.portefeuille, capaciteEtp: b.capaciteEtp === null ? null : r2(b.capaciteEtp),
-    trimestres: trimestres.map((trimestre, k) => ({
-      trimestre, besoin: r2(b.besoin[k] ?? 0), depasse: b.capaciteEtp !== null && (b.besoin[k] ?? 0) > b.capaciteEtp, variation: vars[k] ?? null,
-    })),
+    trimestres: trimestres.map((trimestre, k) => {
+      const arrondi = arrondirEtp(b.besoin[k] ?? 0)
+      return { trimestre, besoin: r2(b.besoin[k] ?? 0), arrondi, depasse: b.capaciteEtp !== null && arrondi > b.capaciteEtp, variation: vars[k] ?? null }
+    }),
     stats: statsCharge(b.besoin, b.capaciteEtp, cout, tj),
   }
 }
@@ -402,7 +409,15 @@ export const seriesCharge = (
   // RG-PAR-03 : une série « sans portefeuille » (capacité nulle) quand une retenue datée n'a pas de portefeuille de l'exercice : Σ séries = total.
   const sans = (l: LigneHorizon): boolean => l.portefeuille === null || !codes.includes(l.portefeuille)
   if (datees(lignes).some(sans)) series.push(habiller(serieBrute(lignes, null, null, sans), trimestres, exercice.plafondMonteeChargePct, exercice.coutIntegrationEtpJours, exercice.tjInterne))
-  const total = habiller(serieBrute(lignes, null, capaciteTotale(exercice)), trimestres, exercice.plafondMonteeChargePct, exercice.coutIntegrationEtpJours, exercice.tjInterne)
+  const brut = habiller(serieBrute(lignes, null, capaciteTotale(exercice)), trimestres, exercice.plafondMonteeChargePct, exercice.coutIntegrationEtpJours, exercice.tjInterne)
+  // RG-PER-12 : le total d'un trimestre est la somme des arrondis des séries (sans portefeuille comprise), pas l'arrondi de la somme.
+  const total = {
+    ...brut,
+    trimestres: brut.trimestres.map((q, k) => {
+      const arrondi = somme(series.map((s) => s.trimestres[k]?.arrondi ?? 0))
+      return { ...q, arrondi, depasse: brut.capaciteEtp !== null && arrondi > brut.capaciteEtp }
+    }),
+  }
   return { series, total }
 }
 
@@ -411,17 +426,18 @@ export const sansCompensation = (series: readonly SerieCharge[]): z.infer<typeof
   const premier = series[0]
   if (premier === undefined) return []
   return premier.trimestres.flatMap((q, k) => {
-    const surcharges = series.filter((s) => s.capaciteEtp !== null && (s.trimestres[k]?.besoin ?? 0) > s.capaciteEtp).flatMap((s) => (s.portefeuille === null ? [] : [s.portefeuille]))
+    // UX-E04-F13 : la surcharge suit `depasse` (ETP arrondis, RG-PER-12) ; la sous-charge (70 %) reste sur le besoin calculé (l'arrondir change l'exemple de L6 : à trancher).
+    const surcharges = series.filter((s) => s.trimestres[k]?.depasse === true).flatMap((s) => (s.portefeuille === null ? [] : [s.portefeuille]))
     const sousCharges = series.filter((s) => s.capaciteEtp !== null && s.capaciteEtp > 0 && (s.trimestres[k]?.besoin ?? 0) < 0.7 * s.capaciteEtp).flatMap((s) => (s.portefeuille === null ? [] : [s.portefeuille]))
     return surcharges.length > 0 && sousCharges.length > 0 ? [{ trimestre: q.trimestre, surcharges, sousCharges }] : []
   })
 }
 
-/** RG-ROA-15 : pools des fonctions transverses actives : `charge = Σ ETP transverse` (RG-ROA-01, base accompagnement compris, V9-9) du périmètre ; dépassement si la capacité est renseignée. */
+/** RG-ROA-15 : pools des fonctions transverses actives : `charge = Σ ETP transverse` (RG-ROA-01, base accompagnement compris, V9-9) du périmètre ; dépassement (sur la charge arrondie, RG-PER-12) si la capacité est renseignée. */
 export const poolsTransverses = (lignes: readonly LigneHorizon[], exercice: Pick<Exercice, 'transverses'>, portefeuille: string | null = null): PoolTransverse[] => {
   const ici = datees(lignes).filter((l) => portefeuille === null || l.portefeuille === portefeuille)
   return exercice.transverses.filter((f) => f.active).map((f) => {
     const brut = Array.from({ length: TRIMESTRES_HORIZON }, (_, k) => somme(ici.map((l) => l.horizon[k]?.transverses.find((t) => t.code === f.code)?.etp ?? 0)))
-    return { code: f.code, pourcentage: f.pourcentage, capaciteEtp: f.capaciteEtp === null ? null : r2(f.capaciteEtp), charge: brut.map(r2), depasse: brut.map((b) => f.capaciteEtp !== null && b > f.capaciteEtp) }
+    return { code: f.code, pourcentage: f.pourcentage, capaciteEtp: f.capaciteEtp === null ? null : r2(f.capaciteEtp), charge: brut.map(r2), chargeArrondie: brut.map(arrondirEtp), depasse: brut.map((b) => f.capaciteEtp !== null && arrondirEtp(b) > f.capaciteEtp) }
   })
 }

@@ -101,6 +101,35 @@ export type Cadence = z.infer<typeof Cadence>
 export const AnnotationArbitrage = z.string().trim().min(1).max(500)
 export type AnnotationArbitrage = z.infer<typeof AnnotationArbitrage>
 
+// --- Reste à faire (UX-E04-F14) ---
+
+/** Consommation figée d'un trimestre passé (euros entiers). */
+export const PasseTrimestre = z.strictObject({ trimestre: Trimestre, montant: MontantEuros })
+export type PasseTrimestre = z.infer<typeof PasseTrimestre>
+
+/**
+ * Revue courante du reste à faire (F14, LLD V14-2) : le passé **figé** jusqu'au trimestre d'arrêt `arrete` inclus (part antérieure comprise), par trimestre ;
+ * le reste à faire n'est pas stocké (coût total alloué − Σ passé), ni la durée (`dureeTrimestres`). Le motif est dans la note d'écriture.
+ */
+export const ResteAFaire = z
+  .strictObject({
+    exercice: ExerciceId,
+    arrete: Trimestre,
+    passe: z.array(PasseTrimestre).max(80),
+    /** Repère facultatif saisi par le chef de projet (0 à 100) ; n'entre dans aucun calcul. */
+    featuresLivreesPct: Pourcentage.nullable().default(null),
+  })
+  .superRefine((r, ctx) => {
+    let precedent = -Infinity
+    r.passe.forEach((l, k) => {
+      const q = indexDe(l.trimestre)
+      if (q <= precedent) ctx.addIssue({ code: 'custom', path: ['passe', k, 'trimestre'], message: 'ordre_invalide' })
+      if (q > indexDe(r.arrete)) ctx.addIssue({ code: 'custom', path: ['passe', k, 'trimestre'], message: 'apres_l_arret' })
+      precedent = q
+    })
+  })
+export type ResteAFaire = z.infer<typeof ResteAFaire>
+
 /** Champs budget de l'initiative : tous facultatifs, omis du fichier tant qu'ils sont vides (aucune migration). */
 export const champsBudgetInitiative = {
   /** Vide : non chiffrée. Sans découpage, une seule sous-enveloppe capex interne, libellé nul. */
@@ -119,10 +148,12 @@ export const champsBudgetInitiative = {
   annotationArbitrage: AnnotationArbitrage.nullable().default(null),
   /** Campagne où l'initiative est retenue (F12) ; nulle : seulement projetée, ou ni l'un ni l'autre. */
   campagneRetenue: CampagneId.nullable().default(null),
+  /** Revue du reste à faire (F14) ; nulle : le plan d'origine continue. */
+  resteAFaire: ResteAFaire.nullable().default(null),
 } as const
 
 /** Clés budget de l'initiative, retirées des lectures quand l'extension est inactive et omises des fichiers tant que vides. */
-export const CLES_BUDGET_INITIATIVE = ['sousEnveloppes', 'coutTotalAlloue', 'run', 'demarrage', 'etalement', 'statutBudget', 'transversesPct', 'annotationArbitrage', 'campagneRetenue'] as const
+export const CLES_BUDGET_INITIATIVE = ['sousEnveloppes', 'coutTotalAlloue', 'run', 'demarrage', 'etalement', 'statutBudget', 'transversesPct', 'annotationArbitrage', 'campagneRetenue', 'resteAFaire'] as const
 /** Les clés budget par type d'objet qui les porte. */
 /** Clé budget de la décision (UX-E04-F04) : le différentiel d'un snapshot acté. */
 export const CLES_BUDGET_DECISION = ['arbitrageBudgetaire'] as const

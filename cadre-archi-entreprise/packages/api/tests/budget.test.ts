@@ -18,10 +18,12 @@ const PARAM = { portefeuilles: [{ code: 'digital', libelle: 'Digital' }, { code:
 
 const demarrer = async (extensions: readonly Extension[]) => {
   const horloge = new HorlogeFixe('2026-11-30T10:00:00.000Z')
+  const depot = new DepotObjetsMemoire(horloge)
+  const index = new IndexMemoire()
   const serveur: FastifyInstance = await creerServeur({
     authentifier: async (j) => UTILISATEURS[j],
     application: {
-      depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(),
+      depot, index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(),
       tailleMaxDocument: 1024, preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(), ecrivain: new EcrivainXlsx(),
       notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
       portefeuilles: new ParametragePortefeuillesMemoire(PARAM), extensions, compositions: new DepotDocumentsFigesMemoire(), cliches: new DepotDocumentsFigesMemoire(),
@@ -29,7 +31,15 @@ const demarrer = async (extensions: readonly Extension[]) => {
   })
   const post = (usecase: string, corps: unknown, qui = 'arch') => serveur.inject({ method: 'POST', url: `/commandes/${usecase}`, headers: auth(qui), payload: corps as object })
   const get = (url: string, qui = 'arch') => serveur.inject({ method: 'GET', url, headers: auth(qui) })
-  return { post, get }
+  /** Pose un statut d'initiative sans passer par les portes (le parcours de validation n'est pas l'objet de ces tests). */
+  const poserStatut = async (id: string, statut: string) => {
+    const lu = await depot.lire(id as never)
+    if (!lu.ok || lu.valeur.type !== 'initiative') throw new Error(id)
+    const o = { ...lu.valeur, statut } as typeof lu.valeur
+    await depot.ecrire(o, 'a.durand')
+    await index.indexer(o)
+  }
+  return { post, get, poserStatut }
 }
 
 describe('API Budget : extension active', () => {
@@ -135,6 +145,7 @@ describe('API Budget : extension inactive, aucune trace', () => {
       ['definirAnnotationArbitrage', { id: 'INI-001', annotation: 'x' }], ['retenirInitiative', { id: 'INI-001', exercice: 'EXE-2027' }],
       ['proposerLissageCampagne', { exercice: 'EXE-2027' }], ['ouvrirExerciceSuivant', { exercice: 'EXE-2027', titre: 'Suivant' }],
       ['appliquerLissageCampagne', { exercice: 'EXE-2027', decalages: [{ initiative: 'INI-001', empreinte: 'x', de: '2027-T1', a: '2027-T2' }] }],
+      ['reviserResteAFaire', { id: 'INI-001', exercice: 'EXE-2027', resteAFaire: 1, dureeRestante: 1 }],
     ] as const) {
       const r = await h.post(usecase, corps)
       expect(r.statusCode, usecase).toBe(422)
@@ -143,7 +154,8 @@ describe('API Budget : extension inactive, aucune trace', () => {
     for (const url of ['/budget/exercices', '/budget/exercices/EXE-2027', '/budget/exercices/EXE-2027/montants', '/budget/initiatives/INI-001/montants?exercice=EXE-2027',
       '/budget/exercices/EXE-2027/bandeau', '/budget/exercices/EXE-2027/grille', '/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&coutTotal=1',
       '/budget/initiatives/INI-001/fiche-arbitrage?exercice=EXE-2027', '/budget/exercices/EXE-2027/roadmap', '/budget/exercices/EXE-2027/roadmap-budget',
-      '/budget/exercices/EXE-2027/roadmap-capacitaire', '/budget/exercices/EXE-2027/passage']) {
+      '/budget/exercices/EXE-2027/roadmap-capacitaire', '/budget/exercices/EXE-2027/passage', '/budget/exercices/EXE-2027/syntheses-campagnes',
+      '/budget/campagnes/EXE-2027-A/synthese', '/budget/initiatives/INI-001/reste-a-faire?exercice=EXE-2027']) {
       const r = await h.get(url)
       expect(r.json().erreur.code, url).toBe('extension_inactive')
     }
@@ -368,5 +380,54 @@ describe('API Budget : Roadmap de campagne (F09) et passage d\'exercice (F10)', 
     // L'exercice clos est figé, y compris pour un composant réutilisé (démarrage d'une initiative sur cet exercice).
     const fige = await h.post('definirDemarrage', { id: 'INI-001', exercice: 'EXE-2027', demarrage: '2027-T3' }, 'porteur')
     expect(fige.statusCode).toBe(409)
+  })
+})
+
+describe('API Budget : calculs de période (F13) et reste à faire (F14)', () => {
+  const preparer = async () => {
+    const h = await demarrer(['architecture', 'budget'])
+    await h.post('creerExercice', { annee: 2027, titre: 'Budget 2027' })
+    await h.post('definirParametresExercice', { id: 'EXE-2027', enveloppe: 3_000_000 })
+    await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', enveloppe: 1_600_000 })
+    await h.post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital' }, 'porteur')
+    await h.post('definirSousEnveloppes', { id: 'INI-001', sousEnveloppes: [{ montant: 1_600_000, nature: 'capex', source: 'interne' }] }, 'porteur')
+    await h.post('definirStatutBudget', { id: 'INI-001', statut: 'engagee' }, 'decideur')
+    await h.post('definirDemarrage', { id: 'INI-001', demarrage: '2027-T1', dureeTrimestres: 4 }, 'porteur')
+    expect((await h.post('ouvrirCampagne', { exercice: 'EXE-2027', nature: 'periode', debut: 1, dureeTrimestres: 2, portefeuilles: ['digital'] })).statusCode).toBe(200)
+    expect((await h.post('retenirDansCampagne', { id: 'INI-001', campagne: 'EXE-2027-S1' })).statusCode).toBe(200)
+    return h
+  }
+
+  it('synthèses : 200 pour tout rôle, schéma validé ; campagne absente 404 ; identifiant invalide 400', async () => {
+    const h = await preparer()
+    const r = await h.get('/budget/exercices/EXE-2027/syntheses-campagnes', 'lecteur')
+    expect(r.statusCode).toBe(200)
+    // S1 : base = 1 600 × 2 ÷ 4 = 800 ; retenu = 400 + 400.
+    expect(r.json().campagnes).toEqual([expect.objectContaining({ campagne: 'EXE-2027-S1', base: 800_000, retenu: 800_000, ecart: 0 })])
+    expect(r.json().atterrissage.portefeuilles[0]).toMatchObject({ portefeuille: 'digital', total: 1_600_000, ecart: 0 })
+    const une = await h.get('/budget/campagnes/EXE-2027-S1/synthese', 'porteur')
+    expect(une.statusCode).toBe(200)
+    expect(une.json().synthese).toMatchObject({ trimestres: ['2027-T1', '2027-T2'] })
+    expect((await h.get('/budget/campagnes/EXE-2027-T3/synthese')).statusCode).toBe(404)
+    expect((await h.get('/budget/campagnes/EXE-2027-X/synthese')).statusCode).toBe(400)
+    expect((await h.get('/budget/exercices/x/syntheses-campagnes')).statusCode).toBe(400)
+  })
+
+  it('reste à faire : aperçu, commande (porteur sur la sienne), refus 400 ; corps inconnu 400 ; lecteur 403', async () => {
+    const h = await preparer()
+    const a = await h.get('/budget/initiatives/INI-001/reste-a-faire?exercice=EXE-2027&campagne=EXE-2027-S1&resteAFaire=1000000&duree=2', 'lecteur')
+    expect(a.statusCode).toBe(200)
+    expect(a.json()).toMatchObject({ arrete: '2027-T2', passe: 800_000, coutTotalRevu: 1_800_000, ecart: 200_000, refus: null })
+    for (const q of ['resteAFaire=abc', 'duree=0', 'campagne=X']) expect((await h.get(`/budget/initiatives/INI-001/reste-a-faire?exercice=EXE-2027&${q}`)).statusCode, q).toBe(400)
+    expect((await h.post('reviserResteAFaire', { id: 'INI-001', exercice: 'EXE-2027', resteAFaire: 1, dureeRestante: 1, inconnu: 1 })).statusCode).toBe(400)
+    expect((await h.post('reviserResteAFaire', { id: 'INI-001', exercice: 'EXE-2027', resteAFaire: 1, dureeRestante: 1 }, 'lecteur')).statusCode).toBe(403)
+    const refus = await h.post('reviserResteAFaire', { id: 'INI-001', exercice: 'EXE-2027', campagne: 'EXE-2027-S1', resteAFaire: 1, dureeRestante: 9 })
+    expect(refus.statusCode).toBe(400)
+    expect(refus.json().erreur).toMatchObject({ chemin: 'dureeRestante', detail: 'duree_invalide' })
+    await h.poserStatut('INI-001', 'en_realisation')
+    const r = await h.post('reviserResteAFaire', { id: 'INI-001', exercice: 'EXE-2027', campagne: 'EXE-2027-S1', resteAFaire: 1_000_000, dureeRestante: 2, featuresLivreesPct: 40, motif: 'Lot 2' }, 'porteur')
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({ statut: 'en_realisation', coutTotalAlloue: 1_800_000, resteAFaire: { arrete: '2027-T2', featuresLivreesPct: 40 } })
+    expect((await h.post('definirEtalement', { id: 'INI-001', exercice: 'EXE-2027', build: 1_000_000 })).json().erreur).toMatchObject({ detail: 'reste_a_faire_revu' })
   })
 })

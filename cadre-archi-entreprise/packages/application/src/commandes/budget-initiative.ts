@@ -9,6 +9,7 @@ import type { Action } from '../securite/permissions.ts'
 import { charger, ecrireObjet, enEcriture, noteAction, preparer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { empreinteObjet } from './empreinte.ts'
 import { roleSurObjet } from './modifier-objet.ts'
+import type { Utilisateur } from '../ports/identite.ts'
 import { synchroniserInitiative } from './scenarios-sync.ts'
 import { lireExerciceIndex } from '../requetes/budget-initiative.ts'
 import { tousVisibles } from '../requetes/commun.ts'
@@ -35,7 +36,18 @@ export type EntreeDefinirStatutBudget = Omit<z.input<typeof EntreeStatut>, 'id'>
 export type EntreeDefinirTransversesInitiative = Omit<z.input<typeof EntreeTransverses>, 'id'> & { id: IniId }
 
 /** `dispenses` : rôles qui n'ont pas à être « sur l'objet » (le décideur annote toute initiative ; le porteur, seulement les siennes). */
-export type Garde = { readonly porteurSeulementSurLesSiennes: boolean; readonly dispenses?: readonly string[] }
+export type Garde = {
+  readonly porteurSeulementSurLesSiennes: boolean
+  readonly dispenses?: readonly string[]
+  /** UX-E04-F14 (Q5) : le chef de projet (porteur ou créateur) agit sur la sienne quel que soit son statut non final, pas seulement en brouillon, qualification ou instruction. */
+  readonly porteurTousStatuts?: boolean
+}
+
+/** Rôle sur l'initiative pour une garde : `roleSurObjet`, ou, avec `porteurTousStatuts`, architecte ou porteur de la sienne (porteur ou créateur) sans condition de statut. */
+const rolePourGarde = (i: Initiative, utilisateur: Utilisateur, garde: Garde): boolean =>
+  garde.porteurTousStatuts === true
+    ? utilisateur.roles.includes('architecte') || (utilisateur.roles.includes('porteur') && (i.porteur === utilisateur.id || i.creePar === utilisateur.id))
+    : roleSurObjet(i, utilisateur)
 
 /**
  * Garde commune : rôle de la matrice, extension active, initiative chargée, rôle sur l'objet (architecte, ou porteur de la sienne),
@@ -55,7 +67,7 @@ export const modifierInitiative = (
   return enEcriture(async () => {
     const lue = await charger(deps.depot, id, 'initiative')
     if (!lue.ok) return lue
-    if (garde.porteurSeulementSurLesSiennes && !roleSurObjet(lue.valeur, utilisateur) && !(garde.dispenses ?? []).some((r) => utilisateur.roles.some((x) => x === r))) {
+    if (garde.porteurSeulementSurLesSiennes && !rolePourGarde(lue.valeur, utilisateur, garde) && !(garde.dispenses ?? []).some((r) => utilisateur.roles.some((x) => x === r))) {
       deps.journal.refus({ utilisateur: utilisateur.id, usecase: action, raison: 'role_insuffisant', objet: id })
       return err({ code: 'non_autorise', usecase: action })
     }

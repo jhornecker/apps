@@ -9,7 +9,7 @@ import { limiteStricte } from './limite.ts'
 import { Decalage } from '@cadre/domaine'
 import {
   SortieApercuArbitrage, SortieArbitrage, SortieOuvertureSuivant, SortiePassageExercice, SortieProposerLissage, SortieRoadmapBudget, SortieRoadmapCampagne, SortieRoadmapCapacitaire, SortieArbitragesBudgetaires, SortieBandeauCampagne, SortieComparaisonSnapshot, SortieGrilleArbitrage, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative,
-  SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, CadenceEntree, SortieListeCampagnes, SortieOuvertureCampagne, SortieReprise, SortieRepriseEngagees,
+  SortieApercuResteAFaire, SortieSynthesesCampagnes, SortieSyntheseCampagnePeriode, SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, CadenceEntree, SortieListeCampagnes, SortieOuvertureCampagne, SortieReprise, SortieRepriseEngagees,
 } from './sorties-budget.ts'
 
 // Extension Budget (UX-E04) : une route par use case, aucune règle ici. Extension inactive : chaque use case répond `extension_inactive`
@@ -79,6 +79,14 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   lecture(serveur, deps, '/budget/initiatives/:id/apercu-arbitrage', z.object({
     id: IniId, exercice: ExerciceId, build: optionnel(buildRequete), coutTotal: optionnel(nombreRequete), demarrage: optionnel(Trimestre), duree: optionnel(z.coerce.number().pipe(DureeTrimestres)),
   }), SortieApercuArbitrage, (c, e) => c.previsualiserArbitrage({ id: e.id, exercice: e.exercice, build: e.build, coutTotal: e.coutTotal, demarrage: e.demarrage, dureeTrimestres: e.duree }))
+  // Reste à faire (F14) : la commande et son aperçu (durée restante 1 à 8, ou la durée du plan actuel si elle est plus longue : bornée par le domaine).
+  commande(serveur, deps, 'reviserResteAFaire', strict({
+    id: IniId, empreinte, exercice: ExerciceId, campagne: optionnel(CampagneId), resteAFaire: z.number().min(0), dureeRestante: z.number().int().min(1).max(40),
+    featuresLivreesPct: nul(Pourcentage), motif: optionnel(z.string().max(500)),
+  }), sortieInitiative, (c, e) => c.reviserResteAFaire(e))
+  lecture(serveur, deps, '/budget/initiatives/:id/reste-a-faire', z.object({
+    id: IniId, exercice: ExerciceId, campagne: optionnel(CampagneId), resteAFaire: optionnel(nombreRequete), duree: optionnel(z.coerce.number().int().min(1).max(40)),
+  }), SortieApercuResteAFaire, (c, e) => c.previsualiserResteAFaire({ id: e.id, exercice: e.exercice, campagne: e.campagne, resteAFaire: e.resteAFaire, dureeRestante: e.duree }))
   lecture(serveur, deps, '/budget/initiatives/:id/fiche-arbitrage', z.object({ id: IniId, exercice: ExerciceId }), SortieFicheArbitrage, (c, e) => c.lireFicheArbitrage(e))
   commande(serveur, deps, 'definirStatutBudget', strict({ id: IniId, empreinte, statut: StatutBudget.nullable() }), SortieStatutBudget, (c, e) => c.definirStatutBudget(e))
   commande(serveur, deps, 'definirTransversesInitiative', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), transversesPct: z.record(CodeParametre, Pourcentage) }), sortieInitiative, (c, e) => c.definirTransversesInitiative(e))
@@ -109,6 +117,9 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   commande(serveur, deps, 'acterSnapshot', strict({ id: ClicheId, seance: InstanceId, titre: z.string().max(300), corps: optionnel(z.string().max(20_000)) }), sortieDecision, (c, e) => c.acterSnapshot(e), { bodyLimit: 64 * 1024 })
 
   // Cadre commun (F08) et grille d'arbitrage (F05)
+  // Calculs de période (F13) : synthèses de toutes les campagnes de l'exercice et d'une campagne, avec l'atterrissage. Le bandeau F08 reste servi (V13-12).
+  lecture(serveur, deps, '/budget/exercices/:id/syntheses-campagnes', z.object({ id: ExerciceId }), SortieSynthesesCampagnes, (c, e) => c.listerSynthesesCampagnes({ exercice: e.id }))
+  lecture(serveur, deps, '/budget/campagnes/:id/synthese', z.object({ id: CampagneId }), SortieSyntheseCampagnePeriode, (c, e) => c.lireSyntheseCampagne({ campagne: e.id }))
   lecture(serveur, deps, '/budget/exercices/:id/bandeau', z.object({ id: ExerciceId }), SortieBandeauCampagne, (c, e) => c.lireBandeauCampagne({ exercice: e.id }))
   lecture(serveur, deps, '/budget/exercices/:id/grille', z.object({
     id: ExerciceId, affichage: optionnel(AffichageGrille), ordre: optionnel(OrdreGrille), tri: optionnel(triRequete), portefeuille: optionnel(CodeParametre),

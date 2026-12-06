@@ -147,7 +147,12 @@
     "portefeuille_inconnu": "Ce portefeuille n'est pas paramétré.",
     "campagne_annuelle": "La campagne annuelle porte déjà tous les portefeuilles.",
     "debut_requis": "Choisissez le trimestre de début de la campagne.",
-    "doublon": "Une initiative est citée deux fois."
+    "doublon": "Une initiative est citée deux fois.",
+    "reste_a_faire_revu": "Le reste à faire de cette initiative a été revu : on ne l'étale plus, ajustez son coût ou revoyez son reste à faire.",
+    "montant_invalide": "Le reste à faire doit être un montant positif ou nul.",
+    "duree_invalide": "La durée restante va de 1 à 8 trimestres (ou la durée du plan actuel si elle est plus longue).",
+    "campagne_hors_portefeuille": "Cette campagne ne porte pas le portefeuille de l'initiative.",
+    "campagne_hors_exercice": "Cette campagne n'est pas une campagne de période de cet exercice."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",

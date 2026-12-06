@@ -20,6 +20,8 @@ export const ACTIONS_BUDGET: readonly string[] = [
   'appliquerLissageCampagne', 'ouvrirExerciceSuivant',
   // Campagnes de l'exercice et retenue par campagne (UX-E04-F11, F12). `restaurerSnapshot` reste pour lire l'historique écrit avant le retrait (RV33).
   'ouvrirCampagne', 'ajouterPortefeuilleACampagne', 'annulerOuvertureCampagne', 'rouvrirCampagne', 'retenirDansCampagne', 'retirerDeCampagne', 'reprendreEngagees',
+  // Reste à faire (UX-E04-F14).
+  'reviserResteAFaire',
 ]
 
 /** Note d'une écriture, rangée avec la version archivée par l'écriture (jamais dans le fichier de l'objet, jamais fournie par le client). */
@@ -62,7 +64,7 @@ export type LigneHistorique = z.infer<typeof LigneHistorique>
 
 /** Champs suivis par l'historique de la campagne (V3-6). */
 export const CHAMPS_SUIVIS = {
-  initiative: ['priorite', 'rang', 'statutBudget', 'sousEnveloppes', 'coutTotalAlloue', 'run', 'demarrage', 'dureeTrimestres', 'etalement', 'transversesPct', 'annotationArbitrage', 'campagneRetenue'],
+  initiative: ['priorite', 'rang', 'statutBudget', 'sousEnveloppes', 'coutTotalAlloue', 'run', 'demarrage', 'dureeTrimestres', 'etalement', 'transversesPct', 'annotationArbitrage', 'campagneRetenue', 'resteAFaire'],
   exercice: [
     'statut', 'enveloppe', 'fraisStructure', 'runExistant', 'tjInterne', 'joursProductifsEtpAn', 'accompagnementExternePct',
     'plafondMonteeChargePct', 'coutIntegrationEtpJours', 'debutMois', 'portefeuilles', 'transverses', 'reprise', 'campagnes',
@@ -117,6 +119,8 @@ export const resumerValeur = (champ: string, valeur: unknown): ValeurHistorique 
     return Array.isArray(valeur) ? valeur.reduce((somme: number, s: unknown) => somme + (estObjet(s) && typeof s['montant'] === 'number' ? s['montant'] : 0), 0) : 0
   }
   if (champ === 'etalement') return estObjet(valeur) && typeof valeur['build'] === 'number' ? valeur['build'] : null
+  /** UX-E04-F14 : une revue du reste à faire se résume par son trimestre d'arrêt. */
+  if (champ === 'resteAFaire') return estObjet(valeur) && typeof valeur['arrete'] === 'string' ? valeur['arrete'] : null
   if (champ === 'run') return estObjet(valeur) && typeof valeur['annuel'] === 'number' ? valeur['annuel'] : null
   if (Array.isArray(valeur) && valeur.every((v) => typeof v === 'string')) return valeur.length === 0 ? null : valeur.toSorted().join(',')
   return scalaire(valeur) ? valeur : null

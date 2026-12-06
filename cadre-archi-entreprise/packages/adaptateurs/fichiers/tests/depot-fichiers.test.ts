@@ -95,10 +95,23 @@ describe('format', () => {
     expect(serialiser(Objet.parse(EXEMPLES.initiative))).not.toContain('campagne_retenue')
   })
 
+  it('initiative (UX-E04-F14) : `reste_a_faire` omis tant qu’il est nul, écrit en snake_case sinon, relu identique', () => {
+    const o = Objet.parse({
+      ...EXEMPLES.initiative, statutBudget: 'engagee', campagneRetenue: 'EXE-2027-S1',
+      resteAFaire: { exercice: 'EXE-2027', arrete: '2027-T2', passe: [{ trimestre: '2027-T1', montant: 400_000 }, { trimestre: '2027-T2', montant: 400_000 }], featuresLivreesPct: 40 },
+    })
+    const texte = serialiser(o)
+    expect(texte).toMatch(/^reste_a_faire:\n {2}exercice: EXE-2027\n {2}arrete: 2027-T2\n {2}passe:\n {4}- trimestre: 2027-T1\n {6}montant: 400000/m)
+    expect(texte).toContain('features_livrees_pct: 40')
+    expect(texte.indexOf('campagne_retenue')).toBeLessThan(texte.indexOf('reste_a_faire'))
+    expect(analyser(texte)).toEqual({ ok: true, valeur: o })
+    expect(serialiser(Objet.parse(EXEMPLES.initiative))).not.toContain('reste_a_faire')
+  })
+
   it('initiative sans clé budget : aucune clé budget écrite, relue identique', () => {
     const o = Objet.parse(EXEMPLES.initiative)
     const texte = serialiser(o)
-    expect(texte).not.toMatch(/^(sous_enveloppes|cout_total_alloue|run|demarrage|etalement|statut_budget|transverses_pct|annotation_arbitrage|campagne_retenue):/m)
+    expect(texte).not.toMatch(/^(sous_enveloppes|cout_total_alloue|run|demarrage|etalement|statut_budget|transverses_pct|annotation_arbitrage|campagne_retenue|reste_a_faire):/m)
     expect(analyser(texte)).toEqual({ ok: true, valeur: o })
   })
 
@@ -124,7 +137,7 @@ describe('format', () => {
     const o = Objet.parse({ ...EXEMPLES.initiative, demarrage: '2027-T3' })
     const texte = serialiser(o)
     expect(texte).toMatch(/^demarrage: 2027-T3$/m)
-    expect(texte).not.toMatch(/^(sous_enveloppes|cout_total_alloue|run|etalement|statut_budget|transverses_pct|annotation_arbitrage|campagne_retenue):/m)
+    expect(texte).not.toMatch(/^(sous_enveloppes|cout_total_alloue|run|etalement|statut_budget|transverses_pct|annotation_arbitrage|campagne_retenue|reste_a_faire):/m)
     expect(analyser(texte)).toEqual({ ok: true, valeur: o })
   })
 

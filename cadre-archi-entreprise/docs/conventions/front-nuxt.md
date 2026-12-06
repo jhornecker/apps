@@ -99,3 +99,8 @@ Règles : un « + » n'apparaît que si l'utilisateur peut ajouter (le serveur l
 
 - L'onglet Snapshots ne propose plus que Comparer et Acter (`SnapshotsExercice`) ; `DialogueRestauration` est supprimé. Un ancien snapshot « avant restauration » reste listé avec sa pastille « auto », et l'historique regroupe toujours les anciennes écritures `restaurerSnapshot`.
 - Les campagnes de période n'ont pas encore d'écran (F16 à F20) : seuls les textes des nouveaux codes d'erreur, des actions et des champs d'historique sont posés.
+
+## Calculs de période et reste à faire (lot L8)
+
+- Aucun écran en L8. Les vues Budget et Capacitaire reçoivent des champs en plus (`reperes`, `arrondi`, `chargeArrondie`) et ne s'en servent pas encore : la vue Capacitaire continue d'afficher le besoin au centième (barres, infobulle) jusqu'à F18 ; seuls `depasse` (séries et pools) et la surcharge des alertes « pas de compensation » suivent désormais l'arrondi au demi-ETP. Le front n'arrondit rien lui-même.
+- Textes posés : action `reviserResteAFaire` et champ `resteAFaire` de l'historique, détails d'erreur `reste_a_faire_revu`, `montant_invalide`, `duree_invalide`, `campagne_hors_portefeuille`, `campagne_hors_exercice`.
