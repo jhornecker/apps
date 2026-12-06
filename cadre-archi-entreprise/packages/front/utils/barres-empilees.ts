@@ -1,5 +1,12 @@
 /** Barres empilées (UX-E04-F09) : types du graphique et géométrie pure (échelle, rectangles). Aucune règle métier : on met à l'échelle ce qui est reçu. */
-export type SegmentBarre = { readonly cle: string; readonly libelle: string; readonly valeur: number; readonly genre: 'teinte' | 'run' | 'reliquat'; readonly teinte?: number }
+export type SegmentBarre = { readonly cle: string; readonly libelle: string; readonly valeur: number; readonly genre: 'teinte' | 'run' | 'reliquat'; readonly teinte?: number
+  /** Segment teinté recouvert d'un voile hachuré (reliquats d'un portefeuille). */
+  readonly hachure?: boolean
+  /** Groupe du tableau équivalent : les segments d'un même groupe s'additionnent (un portefeuille = nouvelles + reliquats). */
+  readonly groupe?: string
+}
+/** Entrée de la légende sous le graphique. */
+export type EntreeLegendeBarres = { readonly cle: string; readonly libelle: string; readonly genre: 'teinte' | 'run' | 'hachure'; readonly teinte?: number }
 export type ColonneBarres = {
   readonly cle: string
   readonly libelle: string
@@ -17,14 +24,14 @@ export const positifs = (c: ColonneBarres): number => c.segments.reduce((s, x) =
 export const negatifs = (c: ColonneBarres): number => c.segments.reduce((s, x) => s + Math.min(0, x.valeur), 0)
 export const totalColonne = (c: ColonneBarres): number => c.segments.reduce((s, v) => s + v.valeur, 0)
 
-export type RectBarre = { cle: string; x: number; y: number; hauteur: number; classe: string; reliquat: boolean }
+export type RectBarre = { cle: string; x: number; y: number; hauteur: number; classe: string; reliquat: boolean; hachure: boolean }
 /** Rectangles d'une colonne : positifs empilés au-dessus de la ligne zéro, négatifs en dessous. `y` : ordonnée d'une valeur ; `echelle` : pixels par unité. */
 export const rectsColonne = (c: ColonneBarres, x: number, y: (valeur: number) => number, echelle: number): RectBarre[] => {
   let haut = 0
   let bas = 0
   return c.segments.filter((s) => s.valeur !== 0).map((s) => {
     const classe = s.genre === 'teinte' ? `teinte-${String(s.teinte ?? 0)}` : s.genre
-    const r = { cle: s.cle, x, hauteur: Math.abs(s.valeur) * echelle, classe, reliquat: s.genre === 'reliquat' }
+    const r = { cle: s.cle, x, hauteur: Math.abs(s.valeur) * echelle, classe, reliquat: s.genre === 'reliquat', hachure: s.hachure === true }
     if (s.valeur > 0) {
       haut += s.valeur
       return { ...r, y: y(haut) }

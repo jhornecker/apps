@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useId, watchEffect } from 'vue'
 import MotifHachure from '~/components/socle/MotifHachure.vue'
 import BarresEmpileesTableau from '~/components/socle/BarresEmpileesTableau.vue'
-import { negatifs, positifs, rectsColonne, totalColonne, type ColonneBarres, type RepereBarres } from '~/utils/barres-empilees'
+import { negatifs, positifs, rectsColonne, totalColonne, type ColonneBarres, type EntreeLegendeBarres, type RepereBarres } from '~/utils/barres-empilees'
 
 /**
  * Barres empilées (UX-E04-F09) : un graphique en SVG pour la Roadmap de campagne (budget par trimestre, besoin en ETP). Il ne calcule rien : les colonnes, leurs
@@ -10,15 +10,17 @@ import { negatifs, positifs, rectsColonne, totalColonne, type ColonneBarres, typ
  * Segments : `teinte` 0 à 6 (variables `--portefeuille-N`), `run` (`--graphe-run`), `reliquat` (hachuré). Valeurs négatives : sous la ligne zéro.
  * Chaque colonne se focalise ; au survol et au focus, le slot `infobulle` s'affiche sous le graphique (jamais de HTML injecté). Un tableau équivalent est lu par les lecteurs d'écran.
  */
-export type { ColonneBarres, RepereBarres, SegmentBarre } from '~/utils/barres-empilees'
+export type { ColonneBarres, EntreeLegendeBarres, RepereBarres, SegmentBarre } from '~/utils/barres-empilees'
 const props = withDefaults(defineProps<{
   colonnes: readonly ColonneBarres[]
   reperes?: readonly RepereBarres[]
+  /** Légende des segments (pastilles des portefeuilles, hachuré, run), avant les repères. */
+  legende?: readonly EntreeLegendeBarres[]
   titre: string
   formater: (valeur: number) => string
   /** Libellé du séparateur (« exercice suivant »). */
   libelleSeparateur?: string
-}>(), { reperes: () => [], libelleSeparateur: undefined })
+}>(), { reperes: () => [], legende: () => [], libelleSeparateur: undefined })
 
 const LARGEUR = 640
 const HAUTEUR = 260
@@ -71,6 +73,10 @@ const etiquette = (c: ColonneBarres): string => `${c.libelle} : ${props.formater
       preserveAspectRatio="xMidYMid meet"
     >
       <MotifHachure :id="idMotif" />
+      <MotifHachure
+        :id="`${idMotif}-voile`"
+        variante="voile"
+      />
       <g
         v-for="g in graduations"
         :key="g"
@@ -112,16 +118,29 @@ const etiquette = (c: ColonneBarres): string => `${c.libelle} : ${props.formater
           :width="pas"
           :height="zone"
         />
-        <rect
+        <template
           v-for="r in rects(c, i)"
           :key="r.cle"
-          :class="['segment', r.classe]"
-          :x="r.x"
-          :y="r.y"
-          :width="largeurBarre"
-          :height="r.hauteur"
-          :fill="r.reliquat ? `url(#${idMotif})` : undefined"
-        />
+        >
+          <rect
+            :class="['segment', r.classe]"
+            :x="r.x"
+            :y="r.y"
+            :width="largeurBarre"
+            :height="r.hauteur"
+            :fill="r.reliquat ? `url(#${idMotif})` : undefined"
+          />
+          <rect
+            v-if="r.hachure"
+            class="voile"
+            :x="r.x"
+            :y="r.y"
+            :width="largeurBarre"
+            :height="r.hauteur"
+            :fill="`url(#${idMotif}-voile)`"
+            aria-hidden="true"
+          />
+        </template>
         <text
           class="axe"
           :x="x(i) + largeurBarre / 2"
@@ -180,6 +199,13 @@ const etiquette = (c: ColonneBarres): string => `${c.libelle} : ${props.formater
       aria-hidden="true"
     >
       <li
+        v-for="e in legende"
+        :key="e.cle"
+        :data-legende="e.cle"
+      >
+        <span :class="['pastille', e.genre, e.genre === 'teinte' ? `teinte-${String(e.teinte ?? 0)}` : '']" />{{ e.libelle }}
+      </li>
+      <li
         v-for="r in reperes"
         :key="r.cle"
       >
@@ -227,6 +253,7 @@ const etiquette = (c: ColonneBarres): string => `${c.libelle} : ${props.formater
 .segment.teinte-5 { fill: var(--portefeuille-5); }
 .segment.teinte-6 { fill: var(--portefeuille-6); }
 .segment.run { fill: var(--graphe-run); }
+.voile { pointer-events: none; }
 .segment.reliquat { stroke: var(--graphe-reliquat); stroke-width: 1; }
 .repere { stroke-width: 1.75; stroke-dasharray: 6 4; pointer-events: none; }
 .repere.repere { stroke: var(--graphe-repere); }
@@ -235,6 +262,15 @@ const etiquette = (c: ColonneBarres): string => `${c.libelle} : ${props.formater
 .separateur { stroke: var(--bordure-forte); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .legende { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; list-style: none; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .legende li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.pastille { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--graphe-run); }
+.pastille.hachure { border-radius: 2px; background: repeating-linear-gradient(45deg, var(--graphe-reliquat) 0 2px, var(--surface) 2px 4px); }
+.pastille.teinte-0 { background: var(--portefeuille-0); }
+.pastille.teinte-1 { background: var(--portefeuille-1); }
+.pastille.teinte-2 { background: var(--portefeuille-2); }
+.pastille.teinte-3 { background: var(--portefeuille-3); }
+.pastille.teinte-4 { background: var(--portefeuille-4); }
+.pastille.teinte-5 { background: var(--portefeuille-5); }
+.pastille.teinte-6 { background: var(--portefeuille-6); }
 .trait { display: inline-block; width: 1.25rem; border-top: 2px dashed var(--graphe-repere); }
 .trait.capacite { border-top: 2px solid var(--graphe-capacite); }
 .trait.moyenne { border-top: 2px dashed var(--graphe-moyenne); }

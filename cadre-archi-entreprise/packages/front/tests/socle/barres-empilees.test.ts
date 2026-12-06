@@ -75,4 +75,20 @@ describe('BarresEmpilees (socle, F09)', () => {
     expect(lignes[1]?.at(-1)).toBe('80 u')
     expect(w.get('.equivalent caption').text()).toBe('Budget')
   })
+
+  it('segment hachuré : rectangle teinté recouvert d\'un voile hachuré ; légende ; tableau équivalent regroupé par groupe', () => {
+    const cols: ColonneBarres[] = [{ cle: 'q', libelle: 'T1', segments: [
+      { cle: 'p-a', libelle: 'Socle', valeur: 40, genre: 'teinte', teinte: 1, groupe: 'a' },
+      { cle: 'r-a', libelle: 'Socle reliquats', valeur: 10, genre: 'teinte', teinte: 1, hachure: true, groupe: 'a' },
+      { cle: 'run', libelle: 'Run induit', valeur: 5, genre: 'run' },
+    ] }]
+    const w = monter({ colonnes: cols, reperes: [], legende: [{ cle: 'a', libelle: 'Socle', genre: 'teinte', teinte: 1 }, { cle: 'h', libelle: 'Reliquats (hachuré)', genre: 'hachure' }, { cle: 'run', libelle: 'Run induit', genre: 'run' }] })
+    expect(w.findAll('svg rect.segment.teinte-1')).toHaveLength(2)
+    expect(w.findAll('svg rect.voile')).toHaveLength(1)
+    expect(w.get('[data-legende="a"] .pastille').classes()).toContain('teinte-1')
+    expect(w.findAll('.legende li')).toHaveLength(3)
+    const entetes = w.findAll('.equivalent thead th').map((t) => t.text())
+    expect(entetes).toEqual(['Période', 'Socle', 'Run induit', 'Total'])
+    expect(w.findAll('.equivalent tbody td').map((t) => t.text())).toEqual(['50 u', '5 u', '55 u'])
+  })
 })

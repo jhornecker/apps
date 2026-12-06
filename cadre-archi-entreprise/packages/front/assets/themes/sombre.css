@@ -49,6 +49,7 @@
   /* Graphiques de la Roadmap de campagne (UX-E04-F09) : run induit, reliquats, capacité, moyenne, repère budgétaire, dépassement, axes. */
   --graphe-run: #a68be0;
   --graphe-reliquat: #3a4458;
+  --graphe-hachure: #12151c8c;
   --graphe-capacite: #e06a6a;
   --graphe-moyenne: #4cc79a;
   --graphe-repere: #aab4c5;
