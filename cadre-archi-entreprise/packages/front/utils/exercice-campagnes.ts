@@ -77,6 +77,8 @@ export type LigneCampagne = {
   retenu: number | null
   ecart: number | null
   resteAAffecter: number | null
+  /** Base de chaque portefeuille dans la campagne (serveur, figée si clôturée) ; vide pour une période prévue (seule la base totale est connue). */
+  bases: Readonly<Record<string, number | null>>
 }
 
 const ORDRE: readonly PeriodeCampagneApi[] = ['annuelle', 't1', 's1', 't2', 't3', 's2', 't4']
@@ -87,11 +89,11 @@ export const lignesCampagnes = (s: SynthesesCampagnesApi): LigneCampagne[] =>
     ...s.campagnes.map((c): LigneCampagne => ({
       campagne: c.campagne, periode: c.periode, annuelle: c.nature === 'annuelle', etat: c.etat, trimestres: c.trimestres,
       portefeuilles: c.portefeuilles.map((p) => p.portefeuille), base: c.base, retenu: c.retenu, ecart: c.nature === 'annuelle' ? null : c.ecart,
-      resteAAffecter: c.annuelle?.resteAAffecter ?? null,
+      resteAAffecter: c.annuelle?.resteAAffecter ?? null, bases: Object.fromEntries(c.portefeuilles.map((p) => [p.portefeuille, p.base])),
     })),
     ...s.aOuvrir.map((a): LigneCampagne => ({
       campagne: a.campagne, periode: a.periode, annuelle: a.periode === 'annuelle', etat: 'prevue', trimestres: a.trimestres, portefeuilles: a.portefeuilles,
-      base: a.base, retenu: null, ecart: null, resteAAffecter: null,
+      base: a.base, retenu: null, ecart: null, resteAAffecter: null, bases: a.portefeuilles.length === 1 && a.portefeuilles[0] !== undefined ? { [a.portefeuilles[0]]: a.base } : {},
     })),
   ].toSorted((a, b) => ORDRE.indexOf(a.periode) - ORDRE.indexOf(b.periode))
 

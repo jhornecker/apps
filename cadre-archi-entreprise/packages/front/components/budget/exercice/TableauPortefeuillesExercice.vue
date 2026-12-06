@@ -110,7 +110,7 @@ const classe = (l: Readonly<Record<string, unknown>>): string | undefined => {
 <style scoped>
 .m { color: var(--texte-secondaire); font-size: 0.85rem; }
 .n { font-variant-numeric: tabular-nums; }
-.petit { font-size: 0.78rem; }
+.petit { font-size: 0.78rem; margin-left: 0.25rem; }
 .depasse { color: var(--statut-ecart); font-weight: 600; }
 .sous { color: var(--statut-conforme); font-weight: 600; }
 :deep(tr.fixe) { color: var(--texte-secondaire); }

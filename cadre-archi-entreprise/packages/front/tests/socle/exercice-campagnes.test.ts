@@ -126,6 +126,7 @@ describe('ExerciceCampagnes', () => {
     expect(desactives).toEqual(['Clôturer', 'Voir la clôture', 'Clôturer'])
     expect(tableau.find('[data-ouvrir="t3"]').exists()).toBe(true)
     const frise = w.get('[data-testid="frise"]')
+    expect(frise.get('[data-portefeuille="digital"] [data-campagne="EXE-2027-T2"]').text()).toBe('T2 · base 120')
     expect(frise.get('[data-campagne="EXE-2027-T2"]').attributes('href')).toBe('/arbitrage?exercice=EXE-2027')
     expect(frise.get('[data-campagne="EXE-2027-T1"]').element.tagName).toBe('SPAN')
   })

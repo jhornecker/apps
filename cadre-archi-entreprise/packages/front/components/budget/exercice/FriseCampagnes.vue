@@ -33,6 +33,12 @@ const place = (l: LigneCampagne): string[] => {
 const rangees = computed(() =>
   props.portefeuilles.map((code) => ({ code, blocs: props.lignes.filter((l) => !l.annuelle && l.portefeuilles.includes(code)) })),
 )
+/** Bloc d'un portefeuille : sa base dans la campagne (Q2 : base de la campagne, figée si clôturée) ; une période prévue sur plusieurs portefeuilles n'a que sa base totale, non répartie ici. */
+const texteBloc = (b: LigneCampagne, code: string): string => {
+  const periode = t(`budget.periode_campagne.${b.periode}`)
+  const base = b.bases[code]
+  return base == null ? t('budget.exercice_campagnes.frise.bloc_sans_base', { periode }) : t('budget.exercice_campagnes.frise.bloc', { periode, base: formaterK(base) })
+}
 const texteAnnuelle = computed(() => {
   const a = annuelle.value
   if (a === undefined || a.etat === 'prevue') return t('budget.exercice_campagnes.frise.bloc_annuelle_prevue', { annee: props.annee })
@@ -84,10 +90,7 @@ const texteAnnuelle = computed(() => {
         :data-campagne="b.campagne"
         v-bind="b.etat === 'en_cours' ? { to: lienGrille } : {}"
       >
-        {{ t('budget.exercice_campagnes.frise.bloc', {
-          periode: t(`budget.periode_campagne.${b.periode}`),
-          base: b.base === null ? t('budget.exercice_campagnes.frise.sans_base') : formaterK(b.base),
-        }) }}
+        {{ texteBloc(b, r.code) }}
       </component>
     </div>
     <p class="legende">

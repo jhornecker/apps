@@ -57,4 +57,5 @@ Onglet **« Exercice et campagnes »** de la page Budget, premier et ouvert par 
 - L'écran est un **onglet** de la page Budget, à côté de Paramètres, Snapshots et Historique (la maquette en fait la page) ; le bouton « + Ouvrir une campagne » est dans la carte « Campagnes », pas dans l'en-tête de page.
 - La **reprise des engagés** proposée par `ouvrirCampagne` (`repriseProposee`) n'est pas affichée après l'ouverture (geste de la grille, F17).
 - Graphe : la droite « bases cumulées » de la maquette est tracée de 0 au disponible en fin d'exercice et légendée « rythme du disponible » ; pas de tableau équivalent au graphe (le détail du calcul à côté en tient lieu) ni à la frise (le tableau des campagnes porte les mêmes données).
+- Frise : un bloc porte la base **du portefeuille** dans la campagne (`portefeuilles[].base`) ; une période prévue sur plusieurs portefeuilles n'affiche que son nom (le serveur ne rend que sa base totale, `aOuvrir[].base`, visible dans le tableau des campagnes).
 - Pas de parcours Playwright (« ouvrir T2 après la clôture de T1 ») : tests de composants Vitest seulement (`tests/socle/exercice-campagnes.test.ts`).

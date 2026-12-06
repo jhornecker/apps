@@ -868,6 +868,7 @@
       "bloc_annuelle": "Campagne annuelle {annee} · {etat} · projeté {retenu} sur {base}",
       "bloc_annuelle_prevue": "Campagne annuelle {annee} · prévue",
       "bloc": "{periode} · base {base}",
+      "bloc_sans_base": "{periode}",
       "sans_base": "—",
       "legende": "Légende de la frise",
       "etat": {
