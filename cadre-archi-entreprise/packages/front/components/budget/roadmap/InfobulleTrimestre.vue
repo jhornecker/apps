@@ -10,7 +10,6 @@ import type { InfobulleTrimestreApi } from '~/utils/roadmap-campagne'
 const props = defineProps<{ libelle: string; infobulle: InfobulleTrimestreApi; formater: (valeur: number) => string; nom: (code: string | null) => string; unite: 'budget' | 'etp' }>()
 const { t } = useI18n()
 const negatif = (v: number): boolean => v < 0
-const natureDe = (n: string | null): string => (n === null ? '' : ` · ${t(`budget.run_nature.${n}`)}`)
 const globalLibelle = (cle: string, code: string | null): string => (cle === 'transverse' ? t('budget.roadmap.infobulle.pool', { code: code ?? '' }) : t(`budget.roadmap.infobulle.${cle}`))
 const reference = (): string => t(props.unite === 'budget' ? 'budget.roadmap.infobulle.repere' : 'budget.roadmap.infobulle.capacite', { valeur: props.formater(props.infobulle.reference ?? 0) })
 </script>
@@ -46,6 +45,7 @@ const reference = (): string => t(props.unite === 'budget' ? 'budget.roadmap.inf
         <span class="nom"><IdLink
           :id="l.initiative"
           :titre="l.titre"
+          en-ligne
         /><em v-if="l.reliquat"> · {{ t('budget.roadmap.infobulle.reliquat') }}</em></span>
         <span class="valeur">{{ formater(l.valeur) }}</span>
       </div>
@@ -71,7 +71,8 @@ const reference = (): string => t(props.unite === 'budget' ? 'budget.roadmap.inf
         <span class="nom"><IdLink
           :id="l.initiative"
           :titre="l.titre"
-        />{{ natureDe(l.nature) }}</span>
+          en-ligne
+        /><span v-if="l.nature !== null"> · {{ t(`budget.run_nature.${l.nature}`) }}</span></span>
         <span class="valeur">{{ formater(l.valeur) }}</span>
       </div>
     </template>
@@ -81,13 +82,14 @@ const reference = (): string => t(props.unite === 'budget' ? 'budget.roadmap.inf
 <style scoped>
 .infobulle-trimestre { display: grid; gap: 0.2rem; max-width: 26rem; font-size: 0.875rem; color: var(--texte); font-variant-numeric: tabular-nums; }
 .ligne { display: grid; grid-template-columns: 1fr auto; gap: 0.75rem; align-items: baseline; }
-.entete { margin-bottom: 0.2rem; }
+.entete { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.1rem 0.75rem; margin-bottom: 0.2rem; }
 .ref { font-size: 0.8125rem; }
 .negatif { color: var(--statut-ecart); font-weight: 600; }
 .valeur { text-align: right; }
 .detail { padding-left: 1.2rem; }
 .discret { color: var(--texte-secondaire); font-size: 0.8125rem; }
-.nom { display: inline-flex; align-items: baseline; gap: 0.4rem; min-width: 0; }
+.nom { min-width: 0; }
+.groupe .nom { display: inline-flex; align-items: baseline; gap: 0.4rem; }
 .pastille { flex: none; width: 0.65rem; height: 0.65rem; border-radius: 50%; background: var(--graphe-run); align-self: center; }
 .pastille.teinte-0 { background: var(--portefeuille-0); }
 .pastille.teinte-1 { background: var(--portefeuille-1); }

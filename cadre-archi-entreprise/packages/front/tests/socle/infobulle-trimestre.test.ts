@@ -4,7 +4,7 @@ import InfobulleTrimestre from '~/components/budget/roadmap/InfobulleTrimestre.v
 import { creerI18n } from '~/i18n/options'
 import type { InfobulleTrimestreApi } from '~/utils/roadmap-campagne'
 
-const global = { plugins: [creerI18n()], stubs: { IdLink: { props: ['id', 'titre'], template: '<a class="id">{{ id }} {{ titre }}</a>' } } }
+const global = { plugins: [creerI18n()], stubs: { IdLink: { props: ['id', 'titre', 'enLigne'], template: '<a class="id">{{ id }} {{ titre }}</a>' } } }
 const formater = (v: number): string => `${String(Math.round(v / 1000))} k€`
 const noms: Record<string, string> = { socle: 'Socle', digital: 'Digital', finance: 'Finance' }
 const nom = (c: string | null): string => (c === null ? 'Sans portefeuille' : (noms[c] ?? c))
