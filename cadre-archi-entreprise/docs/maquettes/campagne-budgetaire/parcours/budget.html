@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exercice et campagnes</title>
+<link rel="stylesheet" href="commun.css"><script src="donnees.js"></script></head>
+<body>
+<main>
+<div class="tete">
+ <div><div class="fil">Budget › <b>Budget 2027</b></div>
+ <h1>Budget 2027 <span class="pill att">exercice ouvert</span></h1>
+ <p class="m petit">Un exercice par année. Les campagnes sont des périodes de cet exercice : on n'ouvre pas un exercice « T1 2027 », on ouvre la campagne T1 de l'exercice 2027.</p></div>
+ <div class="droite"><span class="seg" role="group" aria-label="Exercice"><button aria-pressed="false">2026</button><button aria-pressed="true">2027</button></span><button class="btn p" id="ouvrir">+ Ouvrir une campagne</button></div>
+</div>
+
+<section class="carte cartouche" id="cadre"></section>
+
+<section class="carte">
+ <header><h2>Campagnes de l'exercice</h2><span class="m petit">chaque campagne reçoit une base de travail au prorata de sa durée ; non ferme</span></header>
+ <div class="corps"><div class="frise" id="frise"></div></div>
+ <div class="defile"><table>
+  <thead><tr><th>Campagne</th><th>Période</th><th>État</th><th class="n">Base</th><th class="n">Retenu</th><th class="n">Écart</th><th></th></tr></thead>
+  <tbody id="campagnes"></tbody>
+ </table></div>
+</section>
+
+<section class="carte">
+ <header><h2>Atterrissage de l'exercice</h2><span class="m petit">à périmètre constant : ce qui est retenu, plus la base des mois qui restent</span><span class="d" id="pastille-att"></span></header>
+ <div class="corps deuxcol" style="align-items:center">
+  <div class="graphe"><svg id="graphe" viewBox="0 0 560 240" role="img" aria-label="Atterrissage cumulé de l'exercice"></svg>
+   <div class="legende"><span><i style="border-color:var(--ko)"></i>disponible de l'exercice</span><span><i style="border-color:var(--base);border-top-style:dashed"></i>bases cumulées</span><span><i style="border-color:var(--texte)"></i>retenu</span><span><i style="border-color:var(--att);border-top-style:dotted"></i>projection à périmètre constant</span></div></div>
+  <div class="calc" id="calc-att"></div>
+ </div>
+</section>
+
+<section class="carte">
+ <header><h2>Par portefeuille, campagne T1</h2><span class="m petit">même prorata sur chaque enveloppe ; la réserve aussi</span></header>
+ <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Enveloppe 2027</th><th class="n">Base T1</th><th class="n">Retenu T1</th><th class="n">Écart</th><th class="n">Atterrissage</th></tr></thead><tbody id="ptf"></tbody></table></div>
+</section>
+
+<div class="avalider"><b>À valider sur cette page</b><ul>
+ <li>Base = disponible de l'exercice × durée ÷ 12, <b>fixée à l'ouverture</b> (2 500 par trimestre). Le dépassement ne réduit pas la base suivante : il se lit dans l'atterrissage (+500). La « base d'équilibre » (2 333) est indiquée, pas imposée.</li>
+ <li>Une période de l'exercice sans campagne compte dans l'atterrissage pour sa base.</li>
+ <li>Atterrissage par portefeuille : même règle sur son enveloppe.</li>
+</ul></div>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlg-titre">
+ <header><h2 id="dlg-titre">Ouvrir une campagne</h2><button class="x" aria-label="Fermer" data-fermer>×</button></header>
+ <div class="contenu">
+  <div class="lignes">
+   <span>Exercice</span><b>Budget 2027</b>
+   <span>Durée</span><span class="seg" role="group" aria-label="Durée" id="durees"><button data-mois="3" aria-pressed="true">Trimestre</button><button data-mois="6" aria-pressed="false">Semestre</button><button data-mois="12" aria-pressed="false">Année</button></span>
+   <span>Période</span><b id="dlg-periode"></b>
+   <span>Nom</span><b id="dlg-nom"></b>
+  </div>
+  <div class="calc" id="dlg-calc"></div>
+  <p class="m petit" id="dlg-note"></p>
+ </div>
+ <footer><button class="btn" data-fermer>Annuler</button><button class="btn p" data-fermer>Ouvrir la campagne</button></footer>
+</dialog>
+
+<script>
+barreParcours('budget.html')
+const d = disponible(), a = atterrissage(), c1 = campagneCourante()
+document.getElementById('cadre').innerHTML = `
+ <div><span class="k">Enveloppe globale</span><div class="big">${fmt(EXERCICE.enveloppe)}</div><div class="m petit">votée pour 2027</div></div>
+ <div><span class="k">Charges fixes</span><div class="big">${fmt(EXERCICE.structure + EXERCICE.run)}</div><div class="m petit">structure ${fmt(EXERCICE.structure)} · run ${fmt(EXERCICE.run)}</div></div>
+ <div><span class="k">Reliquats engagés</span><div class="big">${fmt(EXERCICE.reliquats)}</div><div class="m petit">initiatives de 2026</div></div>
+ <div class="fort"><span class="k">Disponible de l'exercice</span><div class="big" style="color:var(--accent)">${fmt(d)}</div><div class="m petit">soit ${fmt(d / 12)} par mois</div></div>
+ <div class="fort"><span class="k">Atterrissage projeté</span><div class="big" style="color:${a.ecart > 0 ? 'var(--att)' : 'var(--ok)'}">${fmt(a.total)}</div><div class="m petit">${signe(a.ecart)} · ${pct(a.ecart, d)}</div></div>`
+
+let frise = MOIS.map((m) => `<span class="mois">${m}</span>`).join('')
+for (const c of CAMPAGNES) frise += `<a class="bloc ${etatCampagne(c)}" href="${c.id === 'T1' ? 'grille.html' : '#'}" style="grid-column:${c.debut + 1} / span ${c.mois};text-decoration:none">${c.id} · ${LIBELLE_ETAT[etatCampagne(c)]}<br><span style="font-weight:500">base ${fmt(baseCampagne(c))}</span></a>`
+document.getElementById('frise').innerHTML = frise
+
+document.getElementById('campagnes').innerHTML = CAMPAGNES.map((c) => {
+  const e = etatCampagne(c), b = baseCampagne(c), r = retenuCampagne(c), actif = e !== 'prevue'
+  const action = e === 'en_cours' ? '<a class="btn petit p" href="grille.html">Arbitrer</a> <a class="btn petit" href="cloture.html">Clôturer</a>' : e === 'cloturee' ? '<a class="btn petit" href="cloture.html">Voir la clôture</a>' : '<button class="btn petit" data-ouvrir>Ouvrir</button>'
+  return `<tr><td><b>${c.nom}</b></td><td>${periode(c)}</td><td><span class="pill ${e === 'en_cours' ? 'bleu' : e === 'cloturee' ? 'ok' : ''}">${LIBELLE_ETAT[e]}</span></td><td class="n">${fmt(b)}</td><td class="n">${actif ? fmt(r) : '<span class="m">à venir</span>'}</td><td class="n">${actif ? `<span style="color:${r - b > 0 ? 'var(--att)' : 'var(--ok)'}">${signe(r - b)}</span>` : '—'}</td><td class="n">${action}</td></tr>`
+}).join('') + `<tr class="tot"><td>Exercice</td><td>janv. → déc.</td><td></td><td class="n">${fmt(d)}</td><td class="n">${fmt(a.total)}<br><span class="m petit" style="font-weight:500">atterrissage</span></td><td class="n" style="color:${a.ecart > 0 ? 'var(--att)' : 'var(--ok)'}">${signe(a.ecart)}</td><td></td></tr>`
+
+document.getElementById('pastille-att').innerHTML = `<span class="pill ${a.ecart > 0 ? 'att' : 'ok'}">${signe(a.ecart)} · ${pct(a.ecart, d)}</span>`
+document.getElementById('calc-att').innerHTML = `
+ <span>Retenu dans les campagnes ouvertes (T1)</span><span>${fmt(a.engage)}</span>
+ <span>+ base des ${a.moisRestants} mois restants</span><span>${fmt(a.restant)}</span>
+ <span class="eg">Atterrissage à périmètre constant</span><span class="eg">${fmt(a.total)}</span>
+ <span>− disponible de l'exercice</span><span>${fmt(d)}</span>
+ <span class="eg" style="color:${a.ecart > 0 ? 'var(--att)' : 'var(--ok)'}">Écart projeté</span><span class="eg" style="color:${a.ecart > 0 ? 'var(--att)' : 'var(--ok)'}">${signe(a.ecart)}</span>
+ <span class="m">Base d'équilibre d'un trimestre restant</span><span class="m">${fmt(baseEquilibre(3))}</span>`
+
+/* graphique cumulé */
+;(function () {
+  const W = 560, H = 240, g = 44, dr = 12, ht = 16, bas = 210, max = Math.max(d, a.total) * 1.1
+  const x = (m) => g + (W - g - dr) * m / 12, y = (v) => bas - (bas - ht) * v / max
+  const fin = 12 - a.moisRestants
+  let s = `<line class="axe" x1="${g}" y1="${bas}" x2="${W - dr}" y2="${bas}"/>`
+  for (let m = 0; m <= 12; m += 3) s += `<text class="lib" x="${x(m)}" y="${bas + 16}" text-anchor="middle">${m === 0 ? 'janv.' : m === 12 ? 'déc.' : MOIS[m]}</text>`
+  s += `<line class="dispo" x1="${g}" y1="${y(d)}" x2="${W - dr}" y2="${y(d)}"/><text class="lib" x="${g - 4}" y="${y(d) + 4}" text-anchor="end">${fmt(d)}</text>`
+  s += `<polyline class="base" points="${x(0)},${y(0)} ${x(12)},${y(d)}"/>`
+  s += `<polyline class="reel" points="${x(0)},${y(0)} ${x(fin)},${y(a.engage)}"/>`
+  s += `<polyline class="proj" points="${x(fin)},${y(a.engage)} ${x(12)},${y(a.total)}"/>`
+  s += `<circle cx="${x(12)}" cy="${y(a.total)}" r="4" fill="var(--att)"/><text class="lib" x="${x(12) - 6}" y="${y(a.total) - 8}" text-anchor="end" style="fill:var(--att);font-weight:700">${fmt(a.total)} (${signe(a.ecart)})</text>`
+  s += `<text class="lib" x="${x(fin) - 4}" y="${y(a.engage) - 10}" text-anchor="end">${fmt(a.engage)} retenus en T1</text>`
+  document.getElementById('graphe').innerHTML = s
+})()
+
+document.getElementById('ptf').innerHTML = PORTEFEUILLES.map((p) => {
+  const b = baseCampagnePtf(c1, p), r = retenu(p.id), att = r + p.enveloppe * a.moisRestants / 12
+  return `<tr><td><span class="ptf t-${p.id}">${p.nom}</span></td><td class="n">${fmt(p.enveloppe)}</td><td class="n">${fmt(b)}</td><td class="n">${fmt(r)}</td><td class="n" style="color:${r - b > 0 ? 'var(--att)' : 'var(--ok)'}">${signe(r - b)}</td><td class="n">${fmt(att)} <span class="m petit">(${signe(att - p.enveloppe)})</span></td></tr>`
+}).join('') + `<tr><td>Réserve non affectée</td><td class="n">${fmt(RESERVE)}</td><td class="n">${fmt(RESERVE * c1.mois / 12)}</td><td class="n">0</td><td class="n" style="color:var(--ok)">${signe(-RESERVE * c1.mois / 12)}</td><td class="n">${fmt(RESERVE * a.moisRestants / 12)} <span class="m petit">(${signe(-RESERVE * c1.mois / 12)})</span></td></tr>`
+
+/* dialogue d'ouverture (ouvre la campagne suivante, T2) */
+const dlg = document.getElementById('dlg')
+let duree = 3
+function rendreDialogue() {
+  const debut = 3, fin = Math.min(debut + duree, 12), mois = fin - debut
+  const b = d * mois / 12, eq = baseEquilibre(mois), apres = a.engage + b + d * (12 - moisEngages() - mois) / 12
+  document.getElementById('dlg-periode').textContent = `${MOIS[debut]} → ${MOIS[fin - 1]} 2027`
+  document.getElementById('dlg-nom').textContent = duree === 3 ? 'Campagne T2 2027' : `Campagne ${MOIS[debut]} → ${MOIS[fin - 1]} 2027`
+  document.getElementById('dlg-calc').innerHTML = `
+   <span>Disponible de l'exercice</span><span>${fmt(d)}</span>
+   <span>× ${mois} mois ÷ 12</span><span>${mois} / 12</span>
+   <span class="eg" style="color:var(--base)">Base de travail</span><span class="eg" style="color:var(--base)">${fmt(b)}</span>
+   <span class="m">Base d'équilibre (pour atterrir à ${fmt(d)})</span><span class="m">${fmt(eq)}</span>
+   <span class="m">Atterrissage si elle consomme sa base</span><span class="m">${fmt(apres)} (${signe(apres - d)})</span>`
+  document.getElementById('dlg-note').textContent = duree === 12 ? 'Une campagne ne dépasse pas la fin de l\'exercice : « Année » couvre ici les 9 mois restants.' : 'La base reste indicative : on peut la dépasser, l\'atterrissage le montre.'
+  document.querySelectorAll('#durees button').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.mois === duree)))
+}
+document.querySelectorAll('#durees button').forEach((x) => x.onclick = () => { duree = +x.dataset.mois; rendreDialogue() })
+const ouvrir = () => { rendreDialogue(); dlg.showModal() }
+document.getElementById('ouvrir').onclick = ouvrir
+document.querySelectorAll('[data-ouvrir]').forEach((x) => x.onclick = ouvrir)
+dlg.querySelectorAll('[data-fermer]').forEach((x) => x.onclick = () => dlg.close())
+</script>
+</body></html>

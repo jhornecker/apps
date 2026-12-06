@@ -4,11 +4,16 @@ Notés au fil de la revue, **non traités** : on les traite après la revue, un 
 
 | # | Retour | Statut |
 | --- | --- | --- |
-| RV1 | **Durée de campagne et base de travail** : une campagne (ex. T1 2027) a une durée ; on lui alloue le reste disponible de l'exercice (hors run, structure, reliquats) au prorata de cette durée. Exemple du porteur : 10 M€ restants, 5 M€ pour la campagne. Ce n'est pas ferme : on peut dépasser, c'est la base de travail. | **validé le 6 décembre** (« ok sur ces corrections ») : en cours sur `lot/UX-E05-L4`, réponses par défaut aux questions de la maquette ci-dessous |
+| RV1 | **Durée de campagne et base de travail** : une campagne (ex. T1 2027) a une durée ; on lui alloue le reste disponible de l'exercice (hors run, structure, reliquats) au prorata de cette durée. Exemple du porteur : 10 M€ restants, 5 M€ pour la campagne. Ce n'est pas ferme : on peut dépasser, c'est la base de travail. | maquette cliquable du parcours complet à valider (`docs/maquettes/campagne-budgetaire/parcours/`) ; développement suspendu jusqu'à sa validation |
 | RV2 | Bouton « Arbitrage » toujours présent, sans effet. | à préciser : quel bouton (ordre « Arbitrage » de la grille, colonne « Arbitrage » des correspondances de la Roadmap, entrée de menu) ? |
 | RV3 | Ouvrir un exercice « T1 2027 » est impossible quand l'exercice 2027 existe : bloqué. La gestion prévisionnelle du trimestre n'est pas claire. Lié à RV1 : la maquette propose une campagne (trimestre, semestre) à l'intérieur de l'exercice annuel, pas un second exercice. | traité avec RV1 : une campagne est une période de l'exercice, pas un second exercice |
+| RV4 | Grille d'arbitrage, en-tête sur deux lignes : couleurs « pas ouf », contraste à améliorer entre groupes de colonnes et sous-colonnes. Constaté sur la capture : les séparateurs du premier niveau ne tombent pas sur ceux du second (« Enveloppe totale » s'arrête avant « Report »), en-têtes gris sur gris peu lisibles, pastille « Socle technique » sur deux lignes. | proposition dans la maquette `parcours/grille.html` |
 
-## Décisions prises sur RV1 (réponses par défaut de la maquette, réversibles)
+## RV1 : pilotage de l'atterrissage (ajout du porteur)
+
+Si la campagne prend 3 au lieu de 2,5, on projette déjà, à périmètre constant, +0,5 sur l'exercice, et cela doit apparaître pendant le traitement de la campagne. Conséquence dans la maquette du parcours : la base est un prorata **fixe** de l'année (et non recalculé sur le reste), l'atterrissage = retenu + base des mois restants.
+
+## Réponses par défaut de la première maquette (remplacées sur le point 2 par la maquette du parcours)
 
 1. Base de travail = reste disponible à l'ouverture × durée de la campagne ÷ durée restante de l'exercice (3 mois en T1 : 2,5 M€ sur 10 M€ ; 6 mois : 5 M€).
 2. Prorata sur le temps restant : la base se recalcule à chaque campagne ; un dépassement ou un reliquat se répercute sur les suivantes.

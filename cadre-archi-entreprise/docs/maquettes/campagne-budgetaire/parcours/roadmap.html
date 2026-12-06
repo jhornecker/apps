@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roadmap de campagne</title>
+<link rel="stylesheet" href="commun.css"><script src="donnees.js"></script></head>
+<body>
+<main>
+<div class="tete">
+ <div><div class="fil"><a href="budget.html">Budget 2027</a> › <a href="grille.html">Campagne T1 2027</a> › Roadmap</div>
+ <h1>Roadmap de la campagne T1 2027</h1></div>
+ <div class="droite">
+  <span class="seg" role="group" aria-label="Vue"><a href="grille.html">▦ Grille</a><a href="roadmap.html" aria-current="page">▬ Roadmap</a></span>
+  <span class="seg" role="group" aria-label="Vue de roadmap"><button data-v="simplifiee" aria-pressed="true">Simplifiée</button><button data-v="budget" aria-pressed="false">Budget</button><button data-v="capacitaire" aria-pressed="false">Capacitaire</button></span>
+ </div>
+</div>
+
+<section class="carte" id="bandeau"></section>
+
+<section class="carte" id="v-simplifiee">
+ <header><h2>Simplifiée</h2><span class="m petit">les retenues de T1 sont pleines ; les non retenues en pointillé à leur trimestre souhaité ; la colonne bleue est la période de la campagne</span></header>
+ <div class="corps defile"><div class="piste" id="piste"></div></div>
+</section>
+
+<section class="carte" id="v-budget" hidden>
+ <header><h2>Budget</h2><span class="m petit">build 2027 des retenues, par trimestre et par portefeuille, face à la base au prorata (disponible ÷ 4)</span></header>
+ <div class="corps"><div class="barres" id="barres"></div><div class="axeb"><span>T1</span><span>T2</span><span>T3</span><span>T4</span></div>
+ <div class="legende" style="margin-top:.6rem"><span><span class="ptf t-dig">Digital</span></span><span><span class="ptf t-fin">Finance</span></span><span><span class="ptf t-dat">Data</span></span><span><i style="border-color:var(--base);border-top-style:dashed"></i>base au prorata d'un trimestre</span></div>
+ <p class="m petit" id="note-budget"></p></div>
+</section>
+
+<section class="carte" id="v-capacitaire" hidden>
+ <header><h2>Capacitaire</h2></header>
+ <div class="corps"><p>Inchangée par rapport au lot L6 : besoin en ETP empilé par portefeuille, capacité, panneau de détail du trimestre à droite. <a href="../l6/capacitaire.html">Voir la maquette L6</a>.</p>
+ <p class="m petit">Seul ajout : la colonne de la campagne en cours est mise en évidence, comme dans la vue Simplifiée.</p></div>
+</section>
+
+<div class="avalider"><b>À valider</b><ul>
+ <li>Le bandeau d'atterrissage est le même dans la grille et dans les trois vues Roadmap.</li>
+ <li>Vue Budget : la ligne de base par trimestre (2 500) aide à voir quand la campagne « mange » les trimestres suivants.</li>
+ <li>Clic sur un bloc : la fiche de l'initiative s'ouvre (ici, elle s'ouvre dans la grille).</li>
+</ul></div>
+</main>
+<script>
+barreParcours('roadmap.html')
+bandeauCampagne(document.getElementById('bandeau'))
+document.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('[data-v]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+  for (const v of ['simplifiee', 'budget', 'capacitaire']) document.getElementById('v-' + v).hidden = v !== b.dataset.v
+})
+const rang = { P1: 1, P2: 2, P3: 3, P4: 4 }
+const lignes = toutes().sort((a, b) => (b.retenue - a.retenue) || rang[a.prio] - rang[b.prio])
+let h = '<span></span>' + [1, 2, 3, 4].map((t) => `<span class="col${t === 1 ? ' campagne' : ''}">T${t} 2027${t === 1 ? ' · campagne' : ''}</span>`).join('')
+let r = 2
+for (const i of lignes) {
+  const debut = i.demarrage ?? i.souhait, fin = Math.min(4, debut + i.duree - 1)
+  h += `<span class="nom" style="grid-row:${r}" title="${i.titre}"><b>${i.id}</b> ${i.titre}</span>`
+  h += `<a class="blocr t-${i.ptf}${i.retenue ? '' : ' aplacer'}" href="grille.html?fiche=${i.id}" style="grid-row:${r};grid-column:${debut + 1} / ${fin + 2};text-decoration:none">${i.prio} · ${fmt(i.build)}${i.retenue ? '' : ' · non retenue'}</a>`
+  r++
+}
+document.getElementById('piste').innerHTML = h
+
+const parT = [1, 2, 3, 4].map(() => ({ dig: 0, fin: 0, dat: 0 }))
+for (const i of toutes().filter((x) => x.retenue)) {
+  const fin = Math.min(4, i.demarrage + i.duree - 1), n = fin - i.demarrage + 1
+  for (let t = i.demarrage; t <= fin; t++) parT[t - 1][i.ptf] += i.build / n
+}
+const baseT = disponible() / 4, max = Math.max(baseT, ...parT.map((p) => p.dig + p.fin + p.dat)) * 1.15
+document.getElementById('barres').innerHTML = parT.map((p, k) => `<div class="pile" title="T${k + 1} : ${fmt(p.dig + p.fin + p.dat)}" style="height:${(p.dig + p.fin + p.dat) / max * 100}%">${['dig', 'fin', 'dat'].map((x) => `<i class="t-${x}" style="height:${p[x] / (p.dig + p.fin + p.dat || 1) * 100}%"></i>`).join('')}</div>`).join('')
+  + `<div class="ligne" style="bottom:${baseT / max * 100}%"><span>base ${fmt(baseT)} / trimestre</span></div>`
+document.getElementById('note-budget').textContent = 'Par trimestre : ' + parT.map((p, k) => `T${k + 1} ${fmt(p.dig + p.fin + p.dat)}`).join(' · ') + '. Ce qui est retenu en T1 se dépense sur toute l\'année : c\'est pourquoi la base se compare au build 2027 entier, pas au seul T1.'
+</script>
+</body></html>

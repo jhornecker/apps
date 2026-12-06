@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parcours de campagne</title>
+<link rel="stylesheet" href="commun.css"><script src="donnees.js"></script></head>
+<body>
+<main style="max-width:56rem">
+<h1>Campagne budgétaire : parcours complet à valider</h1>
+<p class="m">Retours de revue du 6 décembre (RV1, RV3, RV4) : une campagne est une période de l'exercice, avec une base de travail au prorata de sa durée, et on pilote l'<b>atterrissage</b> de l'exercice. Maquette cliquable, données fictives en K€ ; ce que tu changes (retenir, build, clôture) se retrouve d'une page à l'autre. « Réinitialiser » en haut à droite remet tout à zéro.</p>
+
+<section class="carte"><div class="corps">
+<ol style="margin:0;padding-left:1.2rem;display:grid;gap:.7rem">
+ <li><a href="budget.html"><b>Exercice et campagnes</b></a><br><span class="m petit">L'exercice 2027 et ses campagnes sur une frise ; « Ouvrir une campagne » (trimestre, semestre, année) ; courbe d'atterrissage ; détail par portefeuille.</span></li>
+ <li><a href="grille.html"><b>Arbitrer la campagne</b></a><br><span class="m petit">Bandeau base / retenu / écart / atterrissage ; retenir ou écarter, changer un build en ✎ Édition et voir l'atterrissage bouger ; fiche à droite ; en-tête sur deux lignes revu (RV4).</span></li>
+ <li><a href="roadmap.html"><b>Roadmap</b></a><br><span class="m petit">Simplifiée avec la période de la campagne, Budget avec la base par trimestre, Capacitaire inchangée.</span></li>
+ <li><a href="cloture.html"><b>Clôturer et atterrissage</b></a><br><span class="m petit">Bilan par portefeuille, snapshot officiel et décision, base de T2 et base d'équilibre.</span></li>
+</ol></div></section>
+
+<section class="carte"><header><h2>L'exemple de la maquette</h2></header><div class="corps calc">
+ <span>Enveloppe 24 000 − structure 5 000 − run 7 500 − reliquats 1 500</span><span>disponible 10 000</span>
+ <span>Base de la campagne T1 (3 mois ÷ 12)</span><span>2 500</span>
+ <span>Retenu en T1</span><span>3 000</span>
+ <span>Base des 9 mois restants</span><span>7 500</span>
+ <span class="eg">Atterrissage à périmètre constant</span><span class="eg" style="color:var(--att)">10 500 (+500)</span>
+</div></section>
+
+<div class="avalider"><b>Ce qui change par rapport à la première maquette (période)</b><ul>
+ <li>La base est un <b>prorata fixe de l'année</b> (2 500 par trimestre), et non plus un prorata recalculé sur le reste. Sinon un dépassement serait absorbé par les campagnes suivantes et l'atterrissage ne montrerait jamais +500.</li>
+ <li>L'écart d'atterrissage apparaît <b>pendant</b> la campagne (bandeau de la grille et de la Roadmap), pas seulement à la clôture.</li>
+ <li>La « base d'équilibre » (2 333 en T2) est affichée à titre d'aide, jamais imposée.</li>
+</ul></div>
+<p class="m petit">Pas encore dans la maquette : la vue Capacitaire (inchangée depuis L6), les snapshots manuels (inchangés depuis F04), RV2 (bouton « Arbitrage », en attente de précision).</p>
+</main>
+<script>barreParcours('index.html')</script>
+</body></html>
