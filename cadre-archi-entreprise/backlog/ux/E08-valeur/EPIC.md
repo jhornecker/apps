@@ -21,10 +21,12 @@
 - `initiative.wsjf` (`priorisation.ts`, L4-E05) : notes **valeur métier, urgence, réduction de risque** et **taille**, sur l'échelle 1, 2, 3, 5, 8 ; score WSJF proposé, jamais décisif.
 - Portes A et B de l'initiative (`validation.ts`) avec leurs attendus, jamais bloquants (RG-GAT-04).
 
-## Questions ouvertes
+## Questions tranchées
 
-1. **Les quatre axes et le WSJF** : la vision propose valeur métier, urgence, réduction de risque, effet de levier. Trois existent déjà dans le WSJF (échelle 1 à 8). Mêmes notes (passées sur 5) ou notes distinctes ?
-2. **Nom et contenu exact des quatre axes.**
-3. **Porte B** : la valeur comme attendu de la porte (compte dans le score, jamais bloquant), ou simplement affichée ?
-4. **Analyse de portefeuille** : où se lit la valeur (grille d'arbitrage, Roadmap, page Budget, vue dédiée coût × valeur) ?
-5. **Mix d'investissement** (catégorie de chaque initiative face à une cible, vision § 4.3) : dans cet epic ou plus tard ?
+Le porteur (6 décembre 2026) : « c'est simple, je te laisse juge, on ajustera après ». Q1 tranchée par lui ; Q2 à Q5 proposées et retenues par défaut, à ajuster à la revue de la maquette.
+
+1. **Les quatre axes et le WSJF** (porteur : A) : on **réutilise** les trois notes du WSJF (valeur métier, urgence, réduction de risque) et on ajoute **effet de levier** ; les quatre notes passent **sur 5** ; le WSJF se calcule à partir d'elles (taille inchangée), rien n'est saisi deux fois. Passage de l'échelle 1, 2, 3, 5, 8 à 1 à 5 : correspondance des notes existantes (8 → 5, 5 → 4) au LLD, par une étape de migration idempotente.
+2. **Les quatre axes** (par défaut) : valeur métier (qualifiée librement : image, k€… dans `valeur.valeurAttendue` et `valeur.nature`), urgence, réduction de risque, effet de levier. Chaque note est facultative.
+3. **Porte B** (par défaut) : la valeur est un **attendu de la porte B** (compte dans le score de préparation, jamais bloquant, RG-GAT-04).
+4. **Analyse de portefeuille** (par défaut) : une colonne « Valeur » (moyenne des quatre axes sur 5) dans la grille d'arbitrage et sa fiche latérale, et une vue coût × valeur par portefeuille. Écrans après maquette validée.
+5. **Mix d'investissement** (par défaut) : plus tard, noté en une ligne ; hors de cet epic.
