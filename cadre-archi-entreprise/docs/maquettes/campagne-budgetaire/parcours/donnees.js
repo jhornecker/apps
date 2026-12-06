@@ -4,16 +4,16 @@
 const CLE = 'cadre-maquette-parcours-campagne-v5'
 
 const EXERCICE = { nom: 'Budget 2027', enveloppe: 24000, structure: 5000, run: 7500, reliquats: 1500 }
-/* Chaque portefeuille a sa cadence : trimestrielle ou semestrielle. */
+/* Pas de cadence (F16, 6 décembre) : les portefeuilles se cochent à chaque ouverture de campagne. */
 const PORTEFEUILLES = [
-  { id: 'dig', nom: 'Digital', enveloppe: 4000, cadence: 'trimestre' },
-  { id: 'fin', nom: 'Finance', enveloppe: 2400, cadence: 'semestre' },
-  { id: 'dat', nom: 'Data', enveloppe: 2400, cadence: 'trimestre' },
+  { id: 'dig', nom: 'Digital', enveloppe: 4000 },
+  { id: 'fin', nom: 'Finance', enveloppe: 2400 },
+  { id: 'dat', nom: 'Data', enveloppe: 2400 },
 ]
 const RESERVE = 1200
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 /* Une campagne annuelle (projection, tous portefeuilles) coexiste avec les campagnes de période,
-   chacune sur les portefeuilles de sa cadence. */
+   chacune sur les portefeuilles cochés à son ouverture ; les campagnes « à ouvrir » reprennent ceux de la précédente de même durée. */
 const TOUS = ['dig', 'fin', 'dat']
 const CAMPAGNES = [
   { id: 'A', nom: 'Campagne annuelle 2027', court: 'Annuelle', nature: 'annuelle', debut: 0, mois: 12, ptfs: TOUS },

@@ -94,7 +94,7 @@ function rendre() {
   let r = 2
   for (const p of PORTEFEUILLES.filter((p) => lignes.some((i) => i.ptf === p.id))) {
     const at = atterrissagePtf(p.id), nb = lignes.filter((i) => i.ptf === p.id)
-    h += `<div class="grp" style="grid-row:${r}"><span class="ptf t-${p.id}"><b>${p.nom}</b></span><span class="m">${p.cadence === 'trimestre' ? 'trimestrielle' : 'semestrielle'} · ${nb.length} initiatives</span><span>enveloppe <b>${fmt(p.enveloppe)}</b></span><span title="build 2027 entier des initiatives retenues">engagé 2027 <b>${fmt(retenuPtf(p.id))}</b></span><span>projeté <b>${fmt(projetePtf(p.id))}</b></span><span>atterrissage <b style="color:${couleur(at.ecart)}">${fmt(at.total)} (${signe(at.ecart)})</b></span></div>`
+    h += `<div class="grp" style="grid-row:${r}"><span class="ptf t-${p.id}"><b>${p.nom}</b></span><span class="m">${nb.length} initiatives</span><span>enveloppe <b>${fmt(p.enveloppe)}</b></span><span title="build 2027 entier des initiatives retenues">engagé 2027 <b>${fmt(retenuPtf(p.id))}</b></span><span>projeté <b>${fmt(projetePtf(p.id))}</b></span><span>atterrissage <b style="color:${couleur(at.ecart)}">${fmt(at.total)} (${signe(at.ecart)})</b></span></div>`
     r++
   for (const i of nb) {
     const debut = i.demarrage ?? i.souhait, fin = Math.min(4, debut + i.duree - 1)

@@ -18,14 +18,14 @@
 <div class="tete">
  <div><div class="fil">Budget › <b>Budget 2027</b></div>
  <h1>Budget 2027 <span class="pill att">exercice ouvert</span></h1>
- <p class="m petit">Un exercice par année. Les campagnes sont des périodes de cet exercice : une campagne <b>annuelle</b> pour projeter, et des campagnes de <b>trimestre</b> ou de <b>semestre</b> pour traiter chaque portefeuille à sa cadence. Elles coexistent.</p></div>
+ <p class="m petit">Un exercice par année. Les campagnes sont des périodes de cet exercice : une campagne <b>annuelle</b> pour projeter, et des campagnes de <b>trimestre</b> ou de <b>semestre</b> pour traiter les portefeuilles qu'on coche à l'ouverture. Elles coexistent.</p></div>
  <div class="droite"><span class="seg" role="group" aria-label="Exercice"><button aria-pressed="false">2026</button><button aria-pressed="true">2027</button></span><button class="btn p" id="ouvrir">+ Ouvrir une campagne</button></div>
 </div>
 
 <section class="carte cartouche" id="cadre"></section>
 
 <section class="carte">
- <header><h2>Campagnes de l'exercice</h2><span class="m petit">la campagne annuelle couvre l'année ; chaque portefeuille a ses campagnes à sa cadence · en K€</span></header>
+ <header><h2>Campagnes de l'exercice</h2><span class="m petit">la campagne annuelle couvre l'année ; chaque campagne de période porte les portefeuilles cochés à son ouverture · en K€</span></header>
  <div class="corps defile"><div class="frise2" id="frise"></div></div>
  <div class="defile"><table>
   <thead><tr><th>Campagne</th><th>Portée</th><th>Période</th><th>État</th><th class="n">Base (K€)</th><th class="n">Retenu (K€)</th><th class="n">Écart (K€)</th><th></th></tr></thead>
@@ -43,13 +43,13 @@
 </section>
 
 <section class="carte">
- <header><h2>Par portefeuille</h2><span class="m petit">chaque portefeuille suit sa cadence ; même règle sur son enveloppe · en K€</span></header>
- <div class="defile"><table><thead><tr><th>Portefeuille</th><th>Cadence</th><th>Campagne en cours</th><th class="n">Enveloppe</th><th class="n">Base</th><th class="n">Retenu</th><th class="n">Projeté (annuelle)</th><th class="n">Atterrissage</th></tr></thead><tbody id="ptf"></tbody></table></div>
+ <header><h2>Par portefeuille</h2><span class="m petit">même règle pour chaque portefeuille, sur son enveloppe · en K€</span></header>
+ <div class="defile"><table><thead><tr><th>Portefeuille</th><th>Campagne en cours</th><th class="n">Enveloppe</th><th class="n">Base</th><th class="n">Retenu</th><th class="n">Projeté (annuelle)</th><th class="n">Atterrissage</th></tr></thead><tbody id="ptf"></tbody></table></div>
 </section>
 
 <div class="avalider"><b>À valider sur cette page</b><ul>
  <li><b>Campagne annuelle et campagnes de période coexistent.</b> L'annuelle sert à projeter : on y place toutes les initiatives connues (« projetées ») sans les retenir. Les campagnes de trimestre ou de semestre traitent et retiennent.</li>
- <li><b>Cadence par portefeuille</b> (trimestre ou semestre), fixée dans les paramètres de l'exercice : « Ouvrir une campagne » propose les portefeuilles de la cadence choisie, on peut en cocher d'autres.</li>
+ <li><b>Tranché (F16, 6 décembre)</b> : pas de cadence par portefeuille. « Ouvrir une campagne » fait cocher les portefeuilles concernés ; il pré-coche ceux de la dernière campagne de même durée, on décoche ou on coche librement.</li>
  <li>Base d'une campagne de période = (enveloppes de ses portefeuilles − passé) × durée ÷ mois restants (au départ, × durée ÷ 12) ; elle se compare au build qui tombe dans la période (RV27). Une fois des campagnes passées, la base se recalcule : enveloppe moins le passé, au prorata des mois qui restent (RV29).</li>
  <li>La réserve non affectée n'a pas de campagne : elle compte pour son montant dans l'atterrissage tant qu'on n'y puise pas.</li>
 </ul></div>
@@ -89,7 +89,7 @@ const an = campagne('A')
 f += `<span class="lib" style="grid-row:${rg}">Annuelle<small>projection</small></span><a class="bloc annuelle" href="${lien(an)}" style="grid-row:${rg};grid-column:2 / span 12">Campagne annuelle 2027 · ${LIBELLE_ETAT[etatCampagne(an)]} · projeté ${fmt(retenuCampagne(an))} sur ${fmt(d)} K€</a>`
 for (const p of PORTEFEUILLES) {
   rg++
-  f += `<span class="lib" style="grid-row:${rg}"><span class="ptf t-${p.id}">${p.nom}</span><small>${p.cadence === 'trimestre' ? 'trimestrielle' : 'semestrielle'}</small></span>`
+  f += `<span class="lib" style="grid-row:${rg}"><span class="ptf t-${p.id}">${p.nom}</span></span>`
   for (const c of CAMPAGNES.filter((x) => x.nature === 'periode' && x.ptfs.includes(p.id))) {
     const base = baseAffichee(p.id, c)
     f += `<a class="bloc ${etatCampagne(c)}" href="${lien(c)}" style="grid-row:${rg};grid-column:${c.debut + 2} / span ${c.mois}" title="${c.nom}">${c.court} · base ${fmt(base)}</a>`
@@ -131,9 +131,9 @@ document.getElementById('calc-att').innerHTML = `
 
 document.getElementById('ptf').innerHTML = PORTEFEUILLES.map((p) => {
   const c = CAMPAGNES.find((x) => x.nature === 'periode' && x.ptfs.includes(p.id) && etatCampagne(x) === 'en_cours'), b = c ? baseAffichee(p.id, c) : 0, at = atterrissagePtf(p.id)
-  return `<tr><td><span class="ptf t-${p.id}">${p.nom}</span></td><td>${p.cadence === 'trimestre' ? 'trimestrielle' : 'semestrielle'}</td><td>${c ? c.court : '—'}</td><td class="n">${fmt(p.enveloppe)}</td><td class="n">${fmt(b)}</td><td class="n">${fmt(at.retenu)} <span class="petit" style="color:${couleur(at.retenu - b)}">(${signe(at.retenu - b)})</span></td><td class="n">${fmt(projetePtf(p.id))}</td><td class="n">${fmt(at.total)} <span class="petit" style="color:${couleur(at.ecart)}">(${signe(at.ecart)})</span></td></tr>`
-}).join('') + `<tr class="fixe"><td>Réserve non affectée</td><td>—</td><td>—</td><td class="n">${fmt(RESERVE)}</td><td class="n">—</td><td class="n">0</td><td class="n">0</td><td class="n">${fmt(RESERVE)} <span class="petit m">(0)</span></td></tr>`
-  + `<tr class="tot"><td>Exercice</td><td></td><td></td><td class="n">${fmt(d)}</td><td></td><td class="n">${fmt(a.engage)}</td><td class="n">${fmt(projetePtf())}</td><td class="n" style="color:${couleur(a.ecart)}">${fmt(a.total)} (${signe(a.ecart)})</td></tr>`
+  return `<tr><td><span class="ptf t-${p.id}">${p.nom}</span></td><td>${c ? c.court : '—'}</td><td class="n">${fmt(p.enveloppe)}</td><td class="n">${fmt(b)}</td><td class="n">${fmt(at.retenu)} <span class="petit" style="color:${couleur(at.retenu - b)}">(${signe(at.retenu - b)})</span></td><td class="n">${fmt(projetePtf(p.id))}</td><td class="n">${fmt(at.total)} <span class="petit" style="color:${couleur(at.ecart)}">(${signe(at.ecart)})</span></td></tr>`
+}).join('') + `<tr class="fixe"><td>Réserve non affectée</td><td>—</td><td class="n">${fmt(RESERVE)}</td><td class="n">—</td><td class="n">0</td><td class="n">0</td><td class="n">${fmt(RESERVE)} <span class="petit m">(0)</span></td></tr>`
+  + `<tr class="tot"><td>Exercice</td><td></td><td class="n">${fmt(d)}</td><td></td><td class="n">${fmt(a.engage)}</td><td class="n">${fmt(projetePtf())}</td><td class="n" style="color:${couleur(a.ecart)}">${fmt(a.total)} (${signe(a.ecart)})</td></tr>`
 
 /* dialogue d'ouverture */
 const dlg = document.getElementById('dlg')
@@ -148,7 +148,7 @@ function rendreDialogue() {
   document.getElementById('periodes').innerHTML = PERIODES[type].map(([m, l]) => `<button data-m="${m}" aria-pressed="${m === debut}">${l}</button>`).join('')
   document.querySelectorAll('#periodes button').forEach((b) => b.onclick = () => { debut = +b.dataset.m; rendreDialogue() })
   const ann = type === 'annuelle'
-  document.getElementById('dlg-ptfs').innerHTML = ann ? '<span class="m petit">Tous les portefeuilles (projection)</span>' : PORTEFEUILLES.map((p) => `<label><input type="checkbox" data-p="${p.id}"${choisis.has(p.id) ? ' checked' : ''}> <span class="ptf t-${p.id}">${p.nom}</span> <span class="m petit">(${p.cadence === 'trimestre' ? 'trimestrielle' : 'semestrielle'})</span></label>`).join('')
+  document.getElementById('dlg-ptfs').innerHTML = ann ? '<span class="m petit">Tous les portefeuilles (projection)</span>' : PORTEFEUILLES.map((p) => `<label><input type="checkbox" data-p="${p.id}"${choisis.has(p.id) ? ' checked' : ''}> <span class="ptf t-${p.id}">${p.nom}</span></label>`).join('')
   document.querySelectorAll('#dlg-ptfs [data-p]').forEach((x) => x.onchange = () => { x.checked ? choisis.add(x.dataset.p) : choisis.delete(x.dataset.p); rendreDialogue() })
   const somme = PORTEFEUILLES.filter((p) => choisis.has(p.id)).reduce((s, p) => s + p.enveloppe, 0)
   const nv = { debut, mois }, passeNv = [...choisis].reduce((s, p) => s + passeAvant(p, nv), 0), baseNv = [...choisis].reduce((s, p) => s + basePtf(p, nv), 0)
@@ -157,9 +157,11 @@ function rendreDialogue() {
     : `<span>Enveloppes cochées (${[...choisis].map(nomPtf).join(', ') || 'aucune'})</span><span>${fmt(somme)}</span><span>− passé des campagnes précédentes</span><span>${fmt(passeNv)}</span><span>× ${mois} mois ÷ ${12 - debut} mois restants</span><span>${mois} / ${12 - debut}</span><span class="eg" style="color:var(--base)">Base de travail</span><span class="eg" style="color:var(--base)">${fmt(baseNv)}</span>`
   const conflit = ann ? etat.ouvertes.includes('A') : CAMPAGNES.some((c) => c.nature === 'periode' && etatCampagne(c) !== 'prevue' && c.ptfs.some((p) => choisis.has(p)) && c.debut < debut + mois && debut < c.debut + c.mois)
   document.getElementById('dlg-note').textContent = ann ? (conflit ? '⚠ Une campagne annuelle est déjà ouverte sur 2027 : une seule par exercice.' : 'La campagne annuelle coexiste avec les campagnes de trimestre et de semestre.')
-    : conflit ? '⚠ Un des portefeuilles cochés a déjà une campagne ouverte sur cette période : un portefeuille n\'a qu\'une campagne de période à la fois.' : 'Elle coexiste avec la campagne annuelle. Un portefeuille d\'une autre cadence peut y être ajouté.'
+    : conflit ? '⚠ Un des portefeuilles cochés a déjà une campagne ouverte sur cette période : un portefeuille n\'a qu\'une campagne de période à la fois.' : 'Elle coexiste avec la campagne annuelle. Les portefeuilles cochés reprennent ceux de la dernière campagne de même durée ; on coche ou décoche librement.'
 }
-document.querySelectorAll('#types button').forEach((b) => b.onclick = () => { type = b.dataset.t; choisis = new Set(PORTEFEUILLES.filter((p) => p.cadence === type).map((p) => p.id)); rendreDialogue() })
+/* F16 : pré-coche les portefeuilles de la dernière campagne de période de même durée (ouverte ou clôturée) */
+const derniereMemeDuree = (t) => { const ok = CAMPAGNES.filter((c) => c.nature === 'periode' && c.mois === MOIS_TYPE[t] && etatCampagne(c) !== 'prevue'); return ok.length ? ok[ok.length - 1].ptfs : [] }
+document.querySelectorAll('#types button').forEach((b) => b.onclick = () => { type = b.dataset.t; choisis = new Set(derniereMemeDuree(type)); rendreDialogue() })
 const ouvrir = () => { rendreDialogue(); dlg.showModal() }
 document.getElementById('ouvrir').onclick = ouvrir
 document.querySelectorAll('[data-ouvrir]').forEach((x) => x.onclick = ouvrir)
