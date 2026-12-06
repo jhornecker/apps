@@ -192,10 +192,30 @@ describe('UX-E10-F07 : évaluation d\'architecture datée', () => {
       },
     })
     expect(r.ok && r.valeur.nc[0]?.corps).toContain('Export par fichier plat')
+    expect(await creerNcDepuisEvaluation({ ...m.deps, extensions: [] })({ id: 'EVA-001' })).toMatchObject({ ok: false, erreur: { code: 'extension_inactive', extension: 'architecture' } })
     await validerEvaluation(m.deps)({ id: 'EVA-001' })
     // Après validation, seules les créations restent permises.
     expect(await creerNcDepuisEvaluation(m.deps)({ id: 'EVA-001' })).toMatchObject({ ok: true, valeur: { nc: [{ id: 'NC-002', gravite: 'mineure' }] } })
     expect(await creerNcDepuisEvaluation(m.deps)({ id: 'EVA-001' })).toMatchObject({ ok: false, erreur: { detail: 'aucune_nc_a_creer' } })
+  })
+
+  it('creerNcDepuisEvaluation : interrompue après la première NC, la relance ne crée pas de doublon', async () => {
+    const m = await preparer()
+    await grapheValide(m)
+    await enregistrerVerdict(m.deps)({ id: 'EVA-001', regle: 'REG-INT-02', statut: 'ecart', gravite: 'majeure' })
+    await enregistrerVerdict(m.deps)({ id: 'EVA-001', regle: 'REG-DON-01', statut: 'ecart', gravite: 'mineure' })
+    const reel = m.depot.ecrire.bind(m.depot)
+    m.depot.ecrire = async (o, a, note) => {
+      if (o.id === 'NC-002') throw new Error('panne simulée')
+      return reel(o, a, note)
+    }
+    await expect(creerNcDepuisEvaluation(m.deps)({ id: 'EVA-001' })).rejects.toThrow('panne simulée')
+    m.depot.ecrire = reel
+    expect((await lire(m)).verdicts.map((v) => v.nc)).toEqual(['NC-001', null])
+    const relance = await creerNcDepuisEvaluation(m.deps)({ id: 'EVA-001' })
+    expect(relance).toMatchObject({ ok: true, valeur: { nc: [{ id: 'NC-002', liens: [{ cible: 'REG-DON-01' }, { cible: 'APP-001' }] }] } })
+    expect((await lire(m)).verdicts.map((v) => v.nc)).toEqual(['NC-001', 'NC-002'])
+    expect((await m.depot.lister('nc')).map((n) => n.id)).toEqual(['NC-001', 'NC-002'])
   })
 
   it('redigerAdrEvaluation : ADR brouillon qui cite l\'évaluation, inscrit à la séance ; refus aucun_point, adr_deja_redige, extension', async () => {
@@ -213,6 +233,7 @@ describe('UX-E10-F07 : évaluation d\'architecture datée', () => {
     })
     expect(r.ok && r.valeur.corps).toContain('REG-INT-01 · Échanges par API : Le batch est-il toléré ?')
     expect(r.ok && r.valeur.corps).toContain('## Écarts')
+    for (const section of ['## Contexte', '## Options\n_À compléter._', '## Décision\n_À compléter._']) expect(r.ok && r.valeur.corps).toContain(section)
     expect(await redigerAdrEvaluation(m.deps)({ id: 'EVA-001', decideur: 'DSI' })).toMatchObject({ ok: false, erreur: { detail: 'adr_deja_redige' } })
     const lue = await lireEvaluation(m.deps)({ id: 'EVA-001' })
     expect(lue).toMatchObject({ ok: true, valeur: { decision: { id: 'DEC-001', statut: 'brouillon' } } })
@@ -267,6 +288,10 @@ describe('UX-E10-F07 : évaluation d\'architecture datée', () => {
     expect(r.ok && r.valeur.map((e) => e.id)).toEqual(['EVA-002', 'EVA-001'])
     expect(r.ok && r.valeur[0]?.compteurs.nonEvaluees).toBe(4)
     expect(await listerEvaluations(porteur(m))({ application: 'APP-002' })).toMatchObject({ ok: true, valeur: [{ id: 'EVA-003' }] })
+    // Même date : départage par le numéro de l'ID (EVA-1000 avant EVA-999).
+    await m.poser(objets.evaluation({ id: 'EVA-999', creeLe: '2026-11-20' }), objets.evaluation({ id: 'EVA-1000', creeLe: '2026-11-20' }))
+    const milliers = await listerEvaluations(m.deps)({ application: 'APP-001' })
+    expect(milliers.ok && milliers.valeur.map((e) => e.id)).toEqual(['EVA-1000', 'EVA-999', 'EVA-002', 'EVA-001'])
   })
 
   it('telechargerSchemaEvaluation : pptx du C2 par le service de rendu ; refus schema_indisponible', async () => {

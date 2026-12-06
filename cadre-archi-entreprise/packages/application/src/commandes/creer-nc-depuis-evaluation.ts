@@ -1,4 +1,5 @@
 import { applicationEvaluee, echangesEnQuestion, err, ok, RegId, verdictEffectif, type Evaluation, type Nc, type Result, type Verdict } from '@cadre/domaine'
+import { extensionsActives } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { charger, creerAvecId, enEcriture, enregistrer, noteAction, prochainId, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
@@ -18,7 +19,9 @@ const corpsNc = (evaluation: Evaluation, v: Verdict): string =>
 /**
  * Crée les NC des écarts (UX-E10-F07, RG-EVA-08, LLD N7-10) : chaque écart effectif sans NC (ou ceux des règles citées) donne une NC
  * `ouverte`, source `evaluation`, gravité du verdict, liens `viole` et `concerne` ; l'ID est noté dans le verdict. Permis après
- * validation (une création). Refus `aucune_nc_a_creer`.
+ * validation (une création). Refus `aucune_nc_a_creer`. Une NC appartient à l'extension Architecture : inactive, l'évaluation reste
+ * possible mais ne crée pas de NC (`extension_inactive`). L'évaluation est enregistrée après chaque NC : une relance après une
+ * interruption ne crée pas de doublon.
  */
 export const creerNcDepuisEvaluation =
   (deps: DepsEcriture) =>
@@ -26,6 +29,7 @@ export const creerNcDepuisEvaluation =
     const acces = autoriser(deps, 'creerNcDepuisEvaluation', entree.id)
     if (!acces.ok) return acces
     const par = acces.valeur.id
+    if (!extensionsActives(deps).includes('architecture')) return err({ code: 'extension_inactive', extension: 'architecture' })
     for (const [i, r] of (entree.regles ?? []).entries()) if (!RegId.safeParse(r).success) return err(validation(`regles.${i}`, 'regle_inconnue'))
     return enEcriture(async () => {
       const lu = await charger(deps.depot, entree.id, 'evaluation')
@@ -38,7 +42,8 @@ export const creerNcDepuisEvaluation =
       const ecarts = evaluation.verdicts.filter((v) => v.nc === null && verdictEffectif(v, enQuestion) === 'ecart' && (visees === null || visees.has(v.regle)))
       if (ecarts.length === 0) return err(validation('verdicts', 'aucune_nc_a_creer'))
       const le = deps.horloge.aujourdhui()
-      const creees = new Map<string, Nc>()
+      const creees: Nc[] = []
+      let courante = evaluation
       for (const v of ecarts) {
         const regle = await deps.depot.lire(v.regle)
         const titreRegle = regle.ok ? regle.valeur.titre : v.regle
@@ -48,12 +53,15 @@ export const creerNcDepuisEvaluation =
           corps: corpsNc(evaluation, v), liens: [{ type: 'viole', cible: v.regle }, { type: 'concerne', cible: application }], creeLe: le, creePar: par,
         }, par)
         if (!ecrit.ok) return ecrit
-        creees.set(v.regle, ecrit.valeur as Nc)
+        const nc = ecrit.valeur as Nc
+        creees.push(nc)
+        // L'ID est noté tout de suite : une interruption entre deux NC ne laisse aucun écart sans trace de sa NC.
+        const verdicts = courante.verdicts.map((x) => (x.regle === v.regle ? { ...x, nc: nc.id } : x))
+        const notee = await enregistrer(deps, { ...courante, verdicts }, par, noteAction('creerNcDepuisEvaluation'))
+        if (!notee.ok) return notee
+        courante = notee.valeur as Evaluation
       }
-      const verdicts = evaluation.verdicts.map((v) => ({ ...v, nc: creees.get(v.regle)?.id ?? v.nc }))
-      const ecrit = await enregistrer(deps, { ...evaluation, verdicts }, par, noteAction('creerNcDepuisEvaluation'))
-      if (!ecrit.ok) return ecrit
-      return ok({ evaluation: ecrit.valeur as Evaluation, nc: [...creees.values()] })
+      return ok({ evaluation: courante, nc: creees })
     })
   }
 

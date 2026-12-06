@@ -178,6 +178,10 @@ describe('évaluation d\'architecture datée (UX-E10-F07)', () => {
     ] as never[]
     expect((derniereEvaluationValidee(evals, 'APP-002') as { id: string } | null)?.id).toBe('EVA-003')
     expect(derniereEvaluationValidee(evals, 'APP-009')).toBeNull()
+    // Départage par le numéro de l'ID, pas par le texte : EVA-1000 vient après EVA-999.
+    const milliers = [{ id: 'EVA-1000', statut: 'validee', valideeLe: '2026-12-06', liens: lien }, { id: 'EVA-999', statut: 'validee', valideeLe: '2026-12-06', liens: lien }] as never[]
+    expect((derniereEvaluationValidee(milliers, 'APP-002') as { id: string } | null)?.id).toBe('EVA-1000')
+    expect((derniereEvaluationValidee([...milliers].reverse(), 'APP-002') as { id: string } | null)?.id).toBe('EVA-1000')
     expect(signauxRevueArchitecture('APP-002', evals).map((s) => s.ref)).toEqual(['EVA-001', 'EVA-003', 'EVA-002'])
     expect(signauxRevueArchitecture('APP-002', evals)[0]).toEqual({ motif: 'revue_architecture', ref: 'EVA-001', le: '2026-11-02' })
   })

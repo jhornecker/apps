@@ -71,11 +71,9 @@ L1 à L3 sont le domaine et les ports : en séquence, un seul agent par branche 
 
 L1 : `typage.md` et `stockage.md` ont leur section « Notation des applications (UX-E10-L1) ». L2 : sections « Référentiel des technologies et endoflife.date (UX-E10-L2) » dans `typage.md`, `stockage.md`, `architecture.md` et `securite.md` (le type `technologie`, `TecId`, le couple `application utilise technologie`, le dossier `technologies/`, le journal, le port `SourceCycleDeVie` sont écrits). L3 : sections « Note d'architecture et évaluation datée (UX-E10-L3) » dans `typage.md` et `stockage.md` (type `evaluation`, `EvaId`, graphe, verdicts, lien `cite`, clé `architecture`, dossier `evaluations/`). Reste à écrire, au fil des lots suivants :
 
-- `typage.md` : schéma `application` (critères, provenance, `nombreUtilisateurs`, `retenueSante` / `retenueAdequation`, revue, signaux, architecture, propositions), nouveau type `technologie` et `TecId`, couple `application utilise technologie`, objet ou cliché d'évaluation (et son ID), extensions de `ElementSchema` / `RelationSchema` (mode, preuve, confiance), énumérations en codes neutres.
-- `stockage.md` : clés ajoutées de l'application (omises tant que vides), dossiers `technologies/` (et `evaluations/` si retenu), journal de synchronisation, notes d'écriture (`renseignerCriteres`, `retenirNotes`, `marquerNotationRevue`, `importerNotation`…), signal posé par une autre commande.
-- `ia.md` : usages `noter_application`, `extraire_graphe`, `evaluer_regles` (faits injectés, citations vérifiées par le code, confiance posée par le code, mode dégradé).
-- `architecture.md` et `securite.md` : port `SourceCycleDeVie`, adaptateur sortant endoflife.date (ce qui part, désactivation, validation, import hors ligne).
-- `front-nuxt.md` : `PastilleProvenance`, carte TIME en bulles, composants de l'évaluation.
+- `typage.md` et `stockage.md` : propositions de l'assistant pour la notation (F12) et import xlsx du parc, avec sa note d'écriture (F14).
+- `ia.md` : usages `noter_application` (F12) et `evaluer_regles` (F13) : faits injectés, citations vérifiées par le code, confiance posée par le code, mode dégradé. L'extraction du graphe est dans UX-E09.
+- `front-nuxt.md` : `PastilleProvenance`, carte TIME en bulles, composants de l'évaluation (L4 et suivants).
 
 ### Écarts relevés (maquette, décisions, code)
 

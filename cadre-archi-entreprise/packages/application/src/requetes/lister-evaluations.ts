@@ -1,4 +1,4 @@
-import { AppId, applicationEvaluee, CompteursEvaluation, compteursEvaluation, DateIso, err, EvaId, ok, StatutEvaluation, type Evaluation, type Result } from '@cadre/domaine'
+import { AppId, applicationEvaluee, CompteursEvaluation, compteursEvaluation, DateIso, err, EvaId, numeroEvaluation, ok, StatutEvaluation, type Evaluation, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -15,7 +15,7 @@ export const ResumeEvaluation = z.strictObject({
 })
 export type ResumeEvaluation = z.infer<typeof ResumeEvaluation>
 
-/** Ordre : la plus récente d'abord (date de validation, sinon de création), puis ID décroissant. */
+/** Ordre : la plus récente d'abord (date de validation, sinon de création), puis numéro d'ID décroissant (`EVA-1000` avant `EVA-999`). */
 const recente = (e: Evaluation): string => e.valideeLe ?? e.creeLe
 
 /** Évaluations d'une application (UX-E10-F07, LLD N7-2) : liens `porte_sur` entrants, statut, dates, compteurs. Tout rôle reconnu. */
@@ -37,7 +37,7 @@ export const listerEvaluations =
     }
     return ok(
       evaluations
-        .toSorted((a, b) => recente(b).localeCompare(recente(a)) || b.id.localeCompare(a.id))
+        .toSorted((a, b) => recente(b).localeCompare(recente(a)) || numeroEvaluation(b.id) - numeroEvaluation(a.id))
         .map((e) => ({ id: e.id, titre: e.titre, statut: e.statut, creeLe: e.creeLe, grapheValideLe: e.grapheValideLe, valideeLe: e.valideeLe, compteurs: compteursEvaluation(e, actives) })),
     )
   }

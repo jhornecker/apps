@@ -135,12 +135,15 @@ export const grapheDepuisMarkdown = (texte: string): GrapheEvaluation | null => 
 
 type EvaluationDatee = Pick<Evaluation, 'id' | 'statut' | 'valideeLe' | 'liens'>
 
-/** Dernière évaluation validée d'une application (LLD N6-4) : plus grande date de validation, puis plus grand ID. */
+/** Numéro d'un ID d'évaluation (`EVA-1000` → 1000) : départage numérique, `EVA-1000` vient après `EVA-999`. */
+export const numeroEvaluation = (id: string): number => Number(/(\d+)$/.exec(id)?.[1] ?? 0)
+
+/** Dernière évaluation validée d'une application (LLD N6-4) : plus grande date de validation, puis plus grand numéro d'ID. */
 export const derniereEvaluationValidee = <T extends EvaluationDatee>(evaluations: readonly T[], application: string): T | null => {
   let retenue: T | null = null
   for (const e of evaluations) {
     if (e.statut !== 'validee' || e.valideeLe === null || applicationEvaluee(e) !== application) continue
-    if (retenue === null || (retenue.valideeLe ?? '') < e.valideeLe || (retenue.valideeLe === e.valideeLe && retenue.id < e.id)) retenue = e
+    if (retenue === null || (retenue.valideeLe ?? '') < e.valideeLe || (retenue.valideeLe === e.valideeLe && numeroEvaluation(retenue.id) < numeroEvaluation(e.id))) retenue = e
   }
   return retenue
 }

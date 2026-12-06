@@ -14,9 +14,10 @@ const ligne = (v: Verdict, titres: ReadonlyMap<string, string>, detail: string |
 const corpsAdr = (evaluation: Evaluation, titres: ReadonlyMap<string, string>): string => {
   const { questions, ecarts } = pointsATrancher(evaluation)
   return [
-    `Points issus de l'évaluation d'architecture ${evaluation.id}.`,
+    '## Contexte', `Points issus de l'évaluation d'architecture ${evaluation.id}.`,
     ...(questions.length === 0 ? [] : ['', '## Points à trancher', '', ...questions.map((v) => ligne(v, titres, v.question))]),
     ...(ecarts.length === 0 ? [] : ['', '## Écarts', '', ...ecarts.map((v) => ligne(v, titres, v.nc ?? v.gravite))]),
+    '', '## Options', '_À compléter._', '', '## Décision', '_À compléter._', '',
   ].join('\n')
 }
 
