@@ -67,7 +67,7 @@ export const notationDe = (
     revue: etatRevue({
       app,
       evenements: [...signauxLivraison(app.id, initiatives), ...signauxReferentielTechno(app, technologies)],
-      finDeSupport: fin === null ? null : { le: fin.le, ref: fin.ref },
+      finDeSupport: fin === null ? null : { le: fin.le, connueLe: fin.connueLe, ref: fin.ref },
       aujourdhui,
       seuils,
     }),

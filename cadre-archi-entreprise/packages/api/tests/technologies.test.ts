@@ -1,6 +1,6 @@
 import {
   DepotObjetsMemoire, HorlogeFixe, IndexMemoire, JournalAccesMemoire, JournalSynchronisationMemoire, StockageDocumentsMemoire, RenduFactice, SourceCycleDeVieMemoire,
-  ZonePreparationMemoire, JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire, type Utilisateur,
+  ZonePreparationMemoire, JournalEnvoisMemoire, NotificationMemoire, ParametrageNotationMemoire, ParametrageNotificationsMemoire, type Utilisateur,
 } from '@cadre/application'
 import { SourceCycleDeVieAucune } from '@cadre/adaptateur-cycle-de-vie'
 import { FabriqueGabaritsXlsx, LecteurXlsx } from '@cadre/adaptateur-xlsx'
@@ -9,6 +9,7 @@ import type { FastifyInstance } from 'fastify'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { creerServeur } from '../src/index.ts'
 import { demarrerSynchronisationTechnologies } from '../src/planificateur.ts'
+import { Objet } from '@cadre/domaine'
 
 // Référentiel des technologies et synchronisation (UX-E10-L2) : une route par use case, entrées strictes, sorties validées.
 // Données fictives ; aucun appel réseau (source en mémoire).
@@ -20,7 +21,7 @@ const application = (source: SourceCycleDeVieMemoire | SourceCycleDeVieAucune, h
   depot: new DepotObjetsMemoire(horloge), index: new IndexMemoire(), horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), rendu: new RenduFactice(), tailleMaxDocument: 1024,
   preparation: new ZonePreparationMemoire(), lecteur: new LecteurXlsx(), lecteurDocuments: new LecteurDocumentsFichiers(), gabarits: new FabriqueGabaritsXlsx(),
   notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
-  sourceCycleDeVie: source, journalSynchronisation: new JournalSynchronisationMemoire(),
+  sourceCycleDeVie: source, journalSynchronisation: new JournalSynchronisationMemoire(), seuilsNotation: new ParametrageNotationMemoire(),
 })
 
 let serveur: FastifyInstance
@@ -77,7 +78,7 @@ describe('synchronisation endoflife.date (UX-E10-F05)', () => {
   it('passage à la demande : journal rendu et lu ; lecteur refusé ; corps strict', async () => {
     await post('creerTechnologie', { titre: 'Node.js', categorie: 'socle_execution', produitEndoflife: 'nodejs' })
     await post('enregistrerVersion', { id: 'TEC-001', cycle: '22', suivreSource: true })
-    expect((await get('/technologies/synchronisation', 'lecteur')).json()).toEqual({ etat: 'actif', frequenceJours: 7, derniere: null })
+    expect((await get('/technologies/synchronisation', 'lecteur')).json()).toEqual({ etat: 'actif', verrouille: false, reglage: true, frequenceJours: 7, derniere: null, erreur: null })
     expect((await post('synchroniserTechnologies', {}, 'lecteur')).statusCode).toBe(403)
     expect((await post('synchroniserTechnologies', { force: true })).statusCode).toBe(400)
     const s = await post('synchroniserTechnologies', {})
@@ -92,11 +93,24 @@ describe('synchronisation endoflife.date (UX-E10-F05)', () => {
     const s = await creerServeur({ authentifier: async (j) => UTILISATEURS[j], application: application(new SourceCycleDeVieAucune()) })
     const r = await s.inject({ method: 'POST', url: '/commandes/synchroniserTechnologies', headers: auth('arch'), payload: {} })
     expect(r.json()).toMatchObject({ erreur: { code: 'validation', detail: 'desactive' } })
-    expect((await s.inject({ method: 'GET', url: '/technologies/synchronisation', headers: auth('lecteur') })).json()).toMatchObject({ etat: 'inactif' })
+    expect((await s.inject({ method: 'GET', url: '/technologies/synchronisation', headers: auth('lecteur') })).json()).toMatchObject({ etat: 'inactif', verrouille: true })
+  })
+
+  it('réglage de l\'outil (maquette 08) : désactivé par modifierSeuilsNotation, aucun appel même à la demande ; réactivé', async () => {
+    await post('creerTechnologie', { titre: 'Node.js', categorie: 'socle_execution', produitEndoflife: 'nodejs' })
+    expect((await post('modifierSeuilsNotation', { seuils: { synchronisationAuto: false }, motif: 'Sans Internet' }, 'lecteur')).statusCode).toBe(403)
+    expect((await post('modifierSeuilsNotation', { seuils: { synchronisationAuto: 'non' } })).statusCode).toBe(400)
+    const m = await post('modifierSeuilsNotation', { seuils: { synchronisationAuto: false }, motif: 'Sans Internet' })
+    expect(m.json()).toMatchObject({ seuils: { synchronisationAuto: false }, modifications: [{ motif: 'Sans Internet', seuils: { synchronisationAuto: false } }] })
+    expect((await post('synchroniserTechnologies', {})).json()).toMatchObject({ erreur: { code: 'validation', detail: 'synchronisation_desactivee' } })
+    expect(source.appels).toEqual([])
+    expect((await get('/technologies/synchronisation')).json()).toMatchObject({ etat: 'inactif', verrouille: false, reglage: false })
+    await post('modifierSeuilsNotation', { seuils: { synchronisationAuto: true } })
+    expect((await post('synchroniserTechnologies', {})).statusCode).toBe(200)
   })
 })
 
-describe('planification hebdomadaire (LLD N5-4)', () => {
+describe('planification hebdomadaire (LLD N5-1, N5-4)', () => {
   it('passe si aucun passage ou le dernier a 7 jours, sous l\'identité système ; ne fait rien si la source est inactive', async () => {
     const lignes: string[] = []
     const horloge = new HorlogeFixe('2026-12-06T06:00:00.000Z')
@@ -109,15 +123,45 @@ describe('planification hebdomadaire (LLD N5-4)', () => {
       expect(JSON.parse(lignes[0] ?? '{}')).toEqual({ evenement: 'synchronisation_technologies', produits: 0, erreurs: 0, changements: 0, nouvellesVersions: 0 })
       // Moins de 7 jours après : rien ; 7 jours après : un nouveau passage.
       horloge.avancer(7 * 86_400 - 1)
-      expect(await p.verifier()).toBe(false)
+      expect(await p.verifier()).toBe('pas_du')
       horloge.avancer(1)
-      expect(await p.verifier()).toBe(true)
+      expect(await p.verifier()).toBe('passage')
       expect(deps.journalSynchronisation.journaux).toHaveLength(2)
     } finally {
       p.arreter()
     }
     const inactive = demarrerSynchronisationTechnologies({ deps: application(new SourceCycleDeVieAucune()), journaliser: (l) => lignes.push(l) })
-    expect(await inactive.verifier()).toBe(false)
+    expect(await inactive.verifier()).toBe('reglage_desactive')
     inactive.arreter()
+  })
+
+  it('relit le réglage à chaque vérification ; passage sans produit lu : réessai ; journal illisible : signalé, aucun passage', async () => {
+    const lignes: string[] = []
+    const horloge = new HorlogeFixe('2026-12-06T06:00:00.000Z')
+    const source = new SourceCycleDeVieMemoire({})
+    const deps = application(source, horloge)
+    deps.seuilsNotation.definir({ synchronisationAuto: false })
+    const p = demarrerSynchronisationTechnologies({ deps, intervalleMs: 3_600_000, journaliser: (l) => lignes.push(l) })
+    try {
+      // Laisse finir la vérification lancée au démarrage.
+      await new Promise((r) => setTimeout(r, 10))
+      expect(await p.verifier()).toBe('reglage_desactive')
+      expect(deps.journalSynchronisation.journaux).toHaveLength(0)
+      deps.seuilsNotation.definir({ synchronisationAuto: true })
+      // Un produit à lire, source indisponible : le passage est journalisé mais ne date pas la synchronisation.
+      await deps.depot.ecrire(Objet.parse({ id: 'TEC-001', type: 'technologie', statut: 'active', titre: 'Node.js', categorie: 'socle_execution', produitEndoflife: 'nodejs', tags: [], creeLe: '2026-11-20', creePar: 'a.durand', modifieLe: '2026-11-20', modifiePar: 'a.durand' }), 'a.durand')
+      source.enPanne('nodejs', 'indisponible')
+      expect(await p.verifier()).toBe('passage')
+      expect(deps.journalSynchronisation.journaux[0]?.produits).toEqual([{ produit: 'nodejs', statut: 'erreur', code: 'indisponible' }])
+      expect(await p.verifier()).toBe('passage')
+      expect(source.appels).toEqual(['nodejs', 'nodejs'])
+      deps.journalSynchronisation.invalide = true
+      lignes.length = 0
+      expect(await p.verifier()).toBe('journal_invalide')
+      expect(lignes.map((l) => JSON.parse(l) as unknown)).toEqual([{ evenement: 'synchronisation_technologies', erreur: 'journal_invalide' }])
+      expect(source.appels).toHaveLength(2)
+    } finally {
+      p.arreter()
+    }
   })
 })

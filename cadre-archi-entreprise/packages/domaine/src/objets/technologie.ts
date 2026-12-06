@@ -40,8 +40,14 @@ export const DatesVersion = z.strictObject({
   supportEtendu: DateIso.nullable().default(null),
   lts: z.boolean().default(false),
   derniereVersion: DerniereVersion.nullable().default(null),
-  /** Aucun calendrier publié : la version ne pénalise rien (RG-TEC-02, 09). */
+  /** Aucun calendrier publié : la version ne pénalise rien (RG-TEC-02, 09). Source : `eol: false`. */
   sansCalendrier: z.boolean().default(false),
+  /** Fin des correctifs de sécurité **atteinte, date inconnue** (source : `eol: true`) : hors support, aucune date fabriquée (LLD N5-5). */
+  finAtteinte: z.boolean().default(false),
+  /** Support actif terminé, date inconnue (source : `support: false`). `support: true` : en cours, sans date de fin. */
+  supportActifTermine: z.boolean().default(false),
+  /** Support étendu terminé, date inconnue (source : `extendedSupport: false`). */
+  supportEtenduTermine: z.boolean().default(false),
 })
 export type DatesVersion = z.infer<typeof DatesVersion>
 

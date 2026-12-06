@@ -169,7 +169,8 @@
     "produit_absent": "Cette technologie n'est pas rattachée à un produit endoflife.date.",
     "dates_incoherentes": "Les dates de la version sont incohérentes (fin avant la sortie).",
     "catalogue_versions_plein": "Cette technologie a atteint le nombre maximal de versions.",
-    "desactive": "La synchronisation avec endoflife.date est désactivée sur ce déploiement : saisissez les dates à la main."
+    "desactive": "La synchronisation avec endoflife.date est désactivée sur ce déploiement : saisissez les dates à la main.",
+    "synchronisation_desactivee": "La synchronisation automatique avec endoflife.date est désactivée dans le paramétrage : aucun appel ne part. Saisissez les dates à la main ou réactivez-la."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  Application, catalogueTechnologies, correspondancesStack, critereFinDeSupport, daterChangementsFin, detailTechnologie, enregistrerVersionDans, erreursLiens,
+  Application, catalogueTechnologies, datesCoherentes, DatesVersion, etatRevue, niveauVersion, SEUILS_NOTATION_PAR_DEFAUT, correspondancesStack, critereFinDeSupport, daterChangementsFin, detailTechnologie, enregistrerVersionDans, erreursLiens,
   finDeSupportApplication, finRetenue, noteProposee, Objet, positionnerVersionDans, proposerProduit, sansNotationVide, signauxReferentielTechno, Technologie,
   versionsInconnues, type Lien,
 } from '../src/index.ts'
@@ -54,7 +54,7 @@ describe('UX-E10-F04 : fin de support calculée', () => {
   it('APP-002 : Node.js 22 (avril 2027) et PostgreSQL 15 → avril 2027, critère « moins de 2 ans » (3)', () => {
     const a = app('APP-002', [utilise('TEC-001', '22'), utilise('TEC-002', '15')])
     const fin = finDeSupportApplication(a, TOUTES)
-    expect(fin).toEqual({ le: '2027-04-30', ref: 'TEC-001:22', source: 'technologie' })
+    expect(fin).toEqual({ le: '2027-04-30', atteinte: false, connueLe: null, ref: 'TEC-001:22', source: 'technologie' })
     expect(critereFinDeSupport(fin, AUJ)).toBe('moins_de_2_ans')
   })
 
@@ -68,16 +68,51 @@ describe('UX-E10-F04 : fin de support calculée', () => {
   it('Kubernetes sans calendrier seul et pas d\'année : critère vide ; repli sur l\'année saisie sinon', () => {
     expect(finDeSupportApplication(app('APP-007', [utilise('TEC-004', 'plateforme')]), TOUTES)).toBeNull()
     expect(critereFinDeSupport(null, AUJ)).toBeNull()
-    expect(finDeSupportApplication(app('APP-007', [utilise('TEC-004', 'plateforme')], { finSupport: 2030 }), TOUTES)).toEqual({ le: '2030-12-31', ref: null, source: 'repli' })
+    expect(finDeSupportApplication(app('APP-007', [utilise('TEC-004', 'plateforme')], { finSupport: 2030 }), TOUTES)).toEqual({ le: '2030-12-31', atteinte: false, connueLe: null, ref: null, source: 'repli' })
     expect(finDeSupportApplication(app('APP-008', []), TOUTES)).toBeNull()
-    expect(finRetenue({ finSecurite: '2027-01-01', sansCalendrier: true })).toBeNull()
+    expect(finRetenue({ finSecurite: '2027-01-01', sansCalendrier: true, finAtteinte: false })).toBeNull()
   })
 
   it('critère aux bornes : aujourd\'hui (pas encore passé), deux ans pile (supportée)', () => {
-    expect(critereFinDeSupport({ le: AUJ }, AUJ)).toBe('moins_de_2_ans')
-    expect(critereFinDeSupport({ le: '2026-12-05' }, AUJ)).toBe('hors_support')
-    expect(critereFinDeSupport({ le: '2028-12-06' }, AUJ)).toBe('supportee')
-    expect(critereFinDeSupport({ le: '2028-12-05' }, AUJ)).toBe('moins_de_2_ans')
+    expect(critereFinDeSupport({ le: AUJ, atteinte: false }, AUJ)).toBe('moins_de_2_ans')
+    expect(critereFinDeSupport({ le: '2026-12-05', atteinte: false }, AUJ)).toBe('hors_support')
+    expect(critereFinDeSupport({ le: '2028-12-06', atteinte: false }, AUJ)).toBe('supportee')
+    expect(critereFinDeSupport({ le: '2028-12-05', atteinte: false }, AUJ)).toBe('moins_de_2_ans')
+  })
+})
+
+describe('UX-E10-F05 : fin atteinte sans date (`eol: true`, LLD N5-5)', () => {
+  const ATTEINTE = tech('TEC-009', 'Vieux socle', [
+    { cycle: '1', finAtteinte: true, source: 'endoflife', synchroniseeLe: '2026-11-29' },
+    { cycle: '2', finSecurite: '2030-01-01', source: 'endoflife' },
+  ])
+  it('hors support sans date fabriquée : critère, fin de l\'application, niveau de version, catalogue en alerte', () => {
+    const a = app('APP-020', [utilise('TEC-009', '1', '2')])
+    const fin = finDeSupportApplication(a, [ATTEINTE])
+    expect(fin).toEqual({ le: null, atteinte: true, connueLe: '2026-11-29', ref: 'TEC-009:1', source: 'technologie' })
+    expect(critereFinDeSupport(fin, AUJ)).toBe('hors_support')
+    expect(finRetenue({ finSecurite: null, sansCalendrier: false, finAtteinte: true })).toBeNull()
+    expect(niveauVersion({ finSecurite: null, sansCalendrier: false, finAtteinte: true }, AUJ)).toBe('hors_support')
+    const cat = catalogueTechnologies([ATTEINTE], [{ ...a, criticite: 'haute' }], AUJ)
+    expect(cat.lignes[0]).toMatchObject({ cycle: '1', finRetenue: null, finAtteinte: true, niveau: 'hors_support', sansCalendrier: false, applications: 1 })
+    expect(cat.alerte).toMatchObject({ versions: 1, applications: 1, criticiteHaute: 1 })
+  })
+  it('signal `fin_support` le jour où le fait est connu, après la revue seulement', () => {
+    const fin = { le: null, connueLe: '2026-11-29', ref: 'TEC-009:1' }
+    const revue = (revueNotationLe: string) => etatRevue({ app: app('APP-020', [], { santeTechnique: 3, revueNotationLe }), evenements: [], finDeSupport: fin, aujourdhui: AUJ, seuils: SEUILS_NOTATION_PAR_DEFAUT })
+    expect(revue('2026-11-01').motifs).toEqual([{ motif: 'fin_support', ref: 'TEC-009:1', le: '2026-11-29' }])
+    expect(revue('2026-11-29').aRevoir).toBe(false)
+  })
+  it('incohérent : fin atteinte avec une date de fin ou « sans calendrier » ; support terminé avec sa date', () => {
+    expect(datesCoherentes(DatesVersion.parse({ finAtteinte: true, finSecurite: '2025-01-01' }))).toBe(false)
+    expect(datesCoherentes(DatesVersion.parse({ finAtteinte: true, sansCalendrier: true }))).toBe(false)
+    expect(datesCoherentes(DatesVersion.parse({ supportActifTermine: true, finSupportActif: '2025-01-01' }))).toBe(false)
+    expect(datesCoherentes(DatesVersion.parse({ finAtteinte: true, supportActifTermine: true }))).toBe(true)
+  })
+  it('daterChangementsFin : passer en fin atteinte est un changement daté', () => {
+    const avant = tech('TEC-009', 'Vieux socle', [{ cycle: '1', sansCalendrier: true, source: 'endoflife' }])
+    const apres = { ...avant, versions: avant.versions.map((v) => ({ ...v, sansCalendrier: false, finAtteinte: true })) }
+    expect(daterChangementsFin(avant, apres, AUJ).versions[0]?.finModifieeLe).toBe(AUJ)
   })
 })
 
@@ -119,7 +154,7 @@ describe('UX-E10-F04 : versions, positions, fait daté', () => {
     expect(daterChangementsFin(NODE, plusTard, AUJ).versions[1]?.finModifieeLe).toBeNull()
     const mineure = { ...NODE, versions: NODE.versions.map((v) => ({ ...v, derniereVersion: '22.12.0' })) }
     expect(daterChangementsFin(NODE, mineure, AUJ)).toBe(mineure)
-    const source = { ...NODE, versions: NODE.versions.map((v) => ({ ...v, valeurSource: { sortie: null, finSupportActif: null, finSecurite: '2030-01-01', supportEtendu: null, lts: false, derniereVersion: null, sansCalendrier: false } })) }
+    const source = { ...NODE, versions: NODE.versions.map((v) => ({ ...v, valeurSource: { sortie: null, finSupportActif: null, finSecurite: '2030-01-01', supportEtendu: null, lts: false, derniereVersion: null, sansCalendrier: false, finAtteinte: false, supportActifTermine: false, supportEtenduTermine: false } })) }
     expect(daterChangementsFin(NODE, source, AUJ)).toBe(source)
   })
 
@@ -162,7 +197,7 @@ describe('UX-E10-F04 : produit proposé, reprise de la stack, catalogue', () => 
 
   it('détail : applications par version, produit proposé', () => {
     const d = detailTechnologie(WIN, [app('APP-006', [utilise('TEC-003', '2016')])], AUJ)
-    expect(d).toEqual({ produitPropose: 'windows-server', versions: [{ cycle: '2016', finRetenue: '2027-01-12', niveau: 'moins_de_2_ans', applications: [{ id: 'APP-006', titre: 'APP-006' }] }] })
+    expect(d).toEqual({ produitPropose: 'windows-server', versions: [{ cycle: '2016', finRetenue: '2027-01-12', finAtteinte: false, niveau: 'moins_de_2_ans', applications: [{ id: 'APP-006', titre: 'APP-006' }] }] })
     expect(detailTechnologie(NODE, [], AUJ).produitPropose).toBeNull()
   })
 })

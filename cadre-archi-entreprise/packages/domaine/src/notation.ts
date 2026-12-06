@@ -40,6 +40,11 @@ export const SeuilsNotation = z
       .refine((p) => p.utilisateursMoyenne < p.utilisateursHaute, { message: 'seuils_incoherents', path: ['utilisateursMoyenne'] }),
     delaiRevueMois: z.number().int().min(1).max(60).default(12),
     horizonFinSupportMois: z.number().int().min(0).max(36).default(6),
+    /**
+     * Synchronisation automatique avec endoflife.date (UX-E10-F05, LLD N5-1 ; maquette 08) : réglage de l'outil, activé par défaut.
+     * Désactivé : aucun appel sortant, ni planifié ni à la demande. Sans effet si le déploiement l'interdit (`CADRE_ENDOFLIFE=inactif`).
+     */
+    synchronisationAuto: z.boolean().default(true),
   })
 export type SeuilsNotation = z.infer<typeof SeuilsNotation>
 export const SEUILS_NOTATION_PAR_DEFAUT: SeuilsNotation = SeuilsNotation.parse({})
@@ -54,6 +59,7 @@ export const ParametrageNotation = z.strictObject({
   prioriteRefonte: z.unknown().optional(),
   delaiRevueMois: z.unknown().optional(),
   horizonFinSupportMois: z.unknown().optional(),
+  synchronisationAuto: z.unknown().optional(),
   modifications: z.array(ModificationSeuils).max(MAX_MODIFICATIONS_SEUILS).default([]),
 }).transform((v, ctx) => {
   const { modifications, ...seuils } = v
@@ -72,6 +78,7 @@ export const fusionnerSeuils = (courants: SeuilsNotation, saisie: unknown): Resu
     prioriteRefonte: z.strictObject({ adequationMax: z.unknown(), utilisateursHaute: z.unknown(), utilisateursMoyenne: z.unknown() }).partial().optional(),
     delaiRevueMois: z.unknown().optional(),
     horizonFinSupportMois: z.unknown().optional(),
+    synchronisationAuto: z.unknown().optional(),
   })
   const partiel = Partiel.safeParse(saisie)
   if (!partiel.success) return err({ code: 'validation', chemin: partiel.error.issues[0]?.path.join('.') ?? '', detail: 'valeur_invalide' })
@@ -80,6 +87,7 @@ export const fusionnerSeuils = (courants: SeuilsNotation, saisie: unknown): Resu
     prioriteRefonte: { ...courants.prioriteRefonte, ...Object.fromEntries(Object.entries(p.prioriteRefonte ?? {}).filter(([, v]) => v !== undefined)) },
     delaiRevueMois: p.delaiRevueMois ?? courants.delaiRevueMois,
     horizonFinSupportMois: p.horizonFinSupportMois ?? courants.horizonFinSupportMois,
+    synchronisationAuto: p.synchronisationAuto ?? courants.synchronisationAuto,
   }
   const lu = SeuilsNotation.safeParse(fusion)
   if (!lu.success) {
@@ -284,7 +292,7 @@ export type EntreesRevue = {
   /** Événements datés (livraison ; plus tard référentiel techno, revue d'architecture). */
   readonly evenements: readonly SignalRevue[]
   /** Fin de support de l'application (F04) et sa référence, ou `null`. */
-  readonly finDeSupport: { readonly le: string; readonly ref: string | null } | null
+  readonly finDeSupport: { readonly le: string | null; readonly connueLe?: string | null; readonly ref: string | null } | null
   readonly aujourdhui: string
   readonly seuils: SeuilsNotation
 }
@@ -301,8 +309,10 @@ export const etatRevue = (e: EntreesRevue): EtatRevue => {
   const motifs: SignalRevue[] = []
   if (e.aujourdhui > prochaineRevue) motifs.push({ motif: 'revue_planifiee', ref: null, le: prochaineRevue })
   if (e.finDeSupport !== null) {
-    const naissance = ajouterMois(e.finDeSupport.le, -e.seuils.horizonFinSupportMois)
-    if (naissance < e.aujourdhui && naissance > revueLe) motifs.push({ motif: 'fin_support', ref: e.finDeSupport.ref, le: naissance })
+    // Fin atteinte sans date : le signal naît le jour où le fait est connu (et compte le jour même).
+    const atteinte = e.finDeSupport.le === null
+    const naissance = e.finDeSupport.le === null ? (e.finDeSupport.connueLe ?? null) : ajouterMois(e.finDeSupport.le, -e.seuils.horizonFinSupportMois)
+    if (naissance !== null && (atteinte ? naissance <= e.aujourdhui : naissance < e.aujourdhui) && naissance > revueLe) motifs.push({ motif: 'fin_support', ref: e.finDeSupport.ref, le: naissance })
   }
   for (const s of e.evenements) if (s.le > revueLe && s.le <= e.aujourdhui) motifs.push(s)
   const tries = motifs.toSorted((a, b) => (a.le === b.le ? a.motif.localeCompare(b.motif) || (a.ref ?? '').localeCompare(b.ref ?? '') : a.le < b.le ? 1 : -1))
@@ -423,7 +433,12 @@ export const sansNotationVide = (entete: Record<string, unknown>): Record<string
 
 /** Fin de support d'une application (RG-TEC-07) : date retenue, version qui la fixe (`TEC-001:22`) ou repli sur l'année saisie. */
 export const FinDeSupportApplication = z.strictObject({
-  le: DateIso,
+  /** Date de fin retenue ; nulle quand la fin est atteinte sans date. */
+  le: DateIso.nullable(),
+  /** Fin atteinte sans date (`eol: true`, LLD N5-5) : hors support ; aucune date fabriquée. */
+  atteinte: z.boolean(),
+  /** Fin atteinte : date à laquelle le fait est connu (naissance du signal `fin_support`) ; nulle sinon. */
+  connueLe: DateIso.nullable(),
   ref: z.string().nullable(),
   source: z.enum(['technologie', 'repli']),
 })

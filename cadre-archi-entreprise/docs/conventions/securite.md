@@ -24,7 +24,7 @@
 - **Import xlsx** : lecture en mode données seules (pas de formules évaluées, pas de macros).
 - En-têtes HTTP : CSP stricte (nonce par réponse en production ; **seul `nuxt dev`** assouplit `script-src`, `style-src`, `img-src`, `font-src` et `connect-src`, sous `import.meta.dev`, constante de build), HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, CORS fermé (même origine via le BFF).
 - Limitation de débit sur l'API, plus stricte sur les appels LLM et l'import.
-- **Appel sortant endoflife.date (UX-E10-F05)** : désactivable (`CADRE_ENDOFLIFE=inactif` : adaptateur `aucun`, aucun appel). Seul part `GET <url>/api/<produit>.json`, le produit validé par son motif puis encodé ; aucun cookie, jeton ni donnée du référentiel ; URL https (http sur localhost seulement), sans identifiants ; redirections refusées, délai borné (10 s), réponse bornée à 1 Mo et validée par zod, rejetée entière si invalide. Aucun secret (API publique). Tests sans réseau (client HTTP injecté).
+- **Appel sortant endoflife.date (UX-E10-F05)** : désactivable dans l'outil (`synchronisationAuto`, architecte) et verrouillable par le déploiement (`CADRE_ENDOFLIFE=inactif` : adaptateur `aucun`) ; désactivée, aucun appel ne part, pas même à la demande. Seul part `GET <url>/api/<produit>.json`, le produit validé par son motif puis encodé ; aucun cookie, jeton ni donnée du référentiel ; URL https (http sur localhost seulement), sans identifiants ; redirections refusées, délai borné (10 s), réponse bornée à 1 Mo et validée par zod, rejetée entière si invalide. Aucun secret (API publique). Tests sans réseau (client HTTP injecté).
 
 ## Secrets
 

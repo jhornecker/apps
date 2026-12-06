@@ -22,7 +22,8 @@ const DateOuBooleen = z.union([DateIso, z.boolean()]).nullable().optional()
 
 /** Une ligne de la réponse publique `GET /api/<produit>.json` ; les champs inconnus sont ignorés. */
 const LigneEndoflife = z.object({
-  cycle: z.union([z.string().min(1).max(40), z.number()]),
+  // Un nombre n'est accepté qu'entier (« 3.10 » lu comme 3.1 perdrait la version) ; sinon la chaîne d'origine.
+  cycle: z.union([z.string().min(1).max(40), z.number().int().min(0)]),
   releaseDate: DateIso.nullable().optional(),
   eol: DateOuBooleen,
   support: DateOuBooleen,
@@ -34,10 +35,19 @@ export const ReponseEndoflife = z.array(LigneEndoflife).max(MAX_CYCLES_SOURCE)
 
 const date = (v: string | boolean | null | undefined): string | null => (typeof v === 'string' ? v : null)
 
+/** Dernière version : une chaîne telle quelle, un nombre entier seulement (un décimal perdrait ses zéros : ignoré). */
+const derniere = (v: string | number | null | undefined): string | null => {
+  if (v === null || v === undefined || (typeof v === 'number' && !Number.isInteger(v))) return null
+  const lu = DerniereVersion.safeParse(String(v))
+  return lu.success ? lu.data : null
+}
+
 /**
- * Valide et traduit une réponse de la source (RG-EOL-03, LLD N5-5) : une date est prise telle quelle ; `true` ou `false` donnent une date
- * nulle, et pour la fin de sécurité (`eol`) posent « sans calendrier ». `lts` vrai ou daté → vrai. Une réponse invalide (forme, date, cycle
- * hors motif, cycle en double) est rejetée entière.
+ * Valide et traduit une réponse de la source (RG-EOL-03, LLD N5-5). Une date est prise telle quelle, aucune n'est fabriquée :
+ * - `eol` : `true` → fin atteinte, date inconnue (`finAtteinte`, hors support) ; `false` → pas de fin annoncée (`sansCalendrier`) ;
+ * - `support`, `extendedSupport` : `true` → en cours, sans date de fin ; `false` → terminé, date inconnue (`supportActifTermine`, `supportEtenduTermine`) ;
+ * - `lts` vrai ou daté → vrai.
+ * Une réponse invalide (forme, date, cycle hors motif, décimal ou en double) est rejetée entière.
  */
 export const lireReponseEndoflife = (brut: unknown): Result<CycleSource[], 'reponse_invalide'> => {
   const lu = ReponseEndoflife.safeParse(brut)
@@ -46,7 +56,6 @@ export const lireReponseEndoflife = (brut: unknown): Result<CycleSource[], 'repo
   for (const l of lu.data) {
     const cycle = CycleTechnologie.safeParse(String(l.cycle))
     if (!cycle.success || cycles.some((c) => c.cycle === cycle.data)) return err('reponse_invalide')
-    const derniere = l.latest === null || l.latest === undefined ? null : DerniereVersion.safeParse(String(l.latest))
     cycles.push({
       cycle: cycle.data,
       sortie: l.releaseDate ?? null,
@@ -54,14 +63,17 @@ export const lireReponseEndoflife = (brut: unknown): Result<CycleSource[], 'repo
       finSecurite: date(l.eol),
       supportEtendu: date(l.extendedSupport),
       lts: l.lts === true || typeof l.lts === 'string',
-      derniereVersion: derniere?.success === true ? derniere.data : null,
-      sansCalendrier: typeof l.eol === 'boolean',
+      derniereVersion: derniere(l.latest),
+      sansCalendrier: l.eol === false,
+      finAtteinte: l.eol === true,
+      supportActifTermine: l.support === false,
+      supportEtenduTermine: l.extendedSupport === false,
     })
   }
   return ok(cycles)
 }
 
-export const ChampVersion = z.enum(['sortie', 'finSupportActif', 'finSecurite', 'supportEtendu', 'lts', 'derniereVersion', 'sansCalendrier'])
+export const ChampVersion = z.enum(['sortie', 'finSupportActif', 'finSecurite', 'supportEtendu', 'lts', 'derniereVersion', 'sansCalendrier', 'finAtteinte', 'supportActifTermine', 'supportEtenduTermine'])
 export type ChampVersion = z.infer<typeof ChampVersion>
 const CHAMPS_VERSION = ChampVersion.options
 
@@ -81,9 +93,9 @@ export const ChangementVersion = z.strictObject({
 })
 export type ChangementVersion = z.infer<typeof ChangementVersion>
 
-/** RG-EOL-07 : fin de sécurité, fin du support actif ou « sans calendrier » effectifs ; jamais la dernière version, jamais la valeur de la source seule. */
+/** RG-EOL-07 : fin de sécurité, fin du support actif, « sans calendrier » ou fin atteinte effectifs ; jamais la dernière version, jamais la valeur de la source seule. */
 export const changementSignale = (champ: ChampVersion, surValeurSource: boolean): boolean =>
-  !surValeurSource && (champ === 'finSecurite' || champ === 'finSupportActif' || champ === 'sansCalendrier')
+  !surValeurSource && (champ === 'finSecurite' || champ === 'finSupportActif' || champ === 'sansCalendrier' || champ === 'finAtteinte' || champ === 'supportActifTermine')
 
 export type ResultatSynchronisation = {
   readonly technologie: Technologie
@@ -94,6 +106,7 @@ export type ResultatSynchronisation = {
 
 const dates = (c: CycleSource): DatesVersion => ({
   sortie: c.sortie, finSupportActif: c.finSupportActif, finSecurite: c.finSecurite, supportEtendu: c.supportEtendu, lts: c.lts, derniereVersion: c.derniereVersion, sansCalendrier: c.sansCalendrier,
+  finAtteinte: c.finAtteinte, supportActifTermine: c.supportActifTermine, supportEtenduTermine: c.supportEtenduTermine,
 })
 
 const ecarts = (tech: string, cycle: string, avant: DatesVersion, apres: DatesVersion, surValeurSource: boolean): Omit<ChangementVersion, 'applications'>[] =>
@@ -158,13 +171,27 @@ export const FichierJournauxSynchronisation = z.strictObject({ journaux: z.array
 
 export const FREQUENCE_SYNCHRONISATION_JOURS = 7
 
-/** Passage hebdomadaire dû (LLD N5-4) : aucun passage, ou le dernier date d'au moins `jours` jours. */
-export const synchronisationDue = (derniere: string | null, maintenant: string, jours = FREQUENCE_SYNCHRONISATION_JOURS): boolean =>
-  derniere === null || Date.parse(maintenant) - Date.parse(derniere) >= jours * 86_400_000
+/** Un passage compte (il date la synchronisation) s'il a lu au moins un produit, ou s'il n'avait aucun produit à lire. */
+export const passageAbouti = (j: Pick<JournalSynchronisation, 'produits'>): boolean => j.produits.length === 0 || j.produits.some((p) => p.statut === 'lu')
 
+/**
+ * Passage hebdomadaire dû (LLD N5-4) : aucun passage, un dernier passage qui n'a lu aucun produit (source indisponible : on réessaie à la
+ * vérification suivante), ou un dernier passage d'au moins `jours` jours.
+ */
+export const synchronisationDue = (derniere: Pick<JournalSynchronisation, 'le' | 'produits'> | null, maintenant: string, jours = FREQUENCE_SYNCHRONISATION_JOURS): boolean =>
+  derniere === null || !passageAbouti(derniere) || Date.parse(maintenant) - Date.parse(derniere.le) >= jours * 86_400_000
+
+/**
+ * État de la synchronisation (LLD N5-1) : `etat` effectif = l'environnement le permet (`CADRE_ENDOFLIFE`) **et** le réglage de l'outil
+ * (`synchronisationAuto`, `parametrage/notation.yaml`) est activé. `verrouille` : désactivée par le déploiement, l'interrupteur ne peut
+ * pas l'activer. `erreur` : journal des passages illisible.
+ */
 export const EtatSynchronisation = z.strictObject({
   etat: z.enum(['actif', 'inactif']),
+  verrouille: z.boolean(),
+  reglage: z.boolean(),
   frequenceJours: z.number().int(),
   derniere: JournalSynchronisation.nullable(),
+  erreur: z.enum(['journal_invalide']).nullable(),
 })
 export type EtatSynchronisation = z.infer<typeof EtatSynchronisation>

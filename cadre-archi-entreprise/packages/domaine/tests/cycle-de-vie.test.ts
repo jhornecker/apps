@@ -15,21 +15,26 @@ const NODE = Technologie.parse({
 })
 
 const cycle = (c: Partial<CycleSource> & { cycle: string }): CycleSource => ({
-  sortie: null, finSupportActif: null, finSecurite: null, supportEtendu: null, lts: false, derniereVersion: null, sansCalendrier: false, ...c,
+  sortie: null, finSupportActif: null, finSecurite: null, supportEtendu: null, lts: false, derniereVersion: null, sansCalendrier: false, finAtteinte: false, supportActifTermine: false, supportEtenduTermine: false, ...c,
 })
 
 describe('UX-E10-F05 : lecture de la réponse de la source', () => {
-  it('traduit dates, booléens (sans calendrier), lts daté, cycle numérique ; ignore les champs inconnus', () => {
+  it('traduit dates et booléens sans fabriquer de date (eol vrai : fin atteinte ; faux : sans calendrier ; support faux : terminé) ; ignore les champs inconnus', () => {
     const r = lireReponseEndoflife([
       { cycle: '22', releaseDate: '2024-04-24', eol: '2027-04-30', support: '2025-10-21', lts: '2024-10-29', latest: '22.11.0', latestReleaseDate: '2024-10-29' },
-      { cycle: 3, releaseDate: '2021-09-21', eol: false, support: true, extendedSupport: false, lts: false, latest: 3.9 },
-      { cycle: '1', eol: true },
+      { cycle: 3, releaseDate: '2021-09-21', eol: false, support: true, extendedSupport: false, lts: false, latest: 3 },
+      { cycle: '1', eol: true, support: false },
     ])
     expect(r).toEqual({ ok: true, valeur: [
       cycle({ cycle: '22', sortie: '2024-04-24', finSecurite: '2027-04-30', finSupportActif: '2025-10-21', lts: true, derniereVersion: '22.11.0' }),
-      cycle({ cycle: '3', sortie: '2021-09-21', derniereVersion: '3.9', sansCalendrier: true }),
-      cycle({ cycle: '1', sansCalendrier: true }),
+      cycle({ cycle: '3', sortie: '2021-09-21', derniereVersion: '3', sansCalendrier: true, supportEtenduTermine: true }),
+      cycle({ cycle: '1', finAtteinte: true, supportActifTermine: true }),
     ] })
+  })
+
+  it('nombres : cycle décimal refusé (réponse rejetée), dernière version décimale ignorée', () => {
+    expect(lireReponseEndoflife([{ cycle: 3.1 }])).toEqual({ ok: false, erreur: 'reponse_invalide' })
+    expect(lireReponseEndoflife([{ cycle: '3.10', latest: 3.1 }])).toMatchObject({ ok: true, valeur: [{ cycle: '3.10', derniereVersion: null }] })
   })
 
   it('rejette entière une réponse invalide : date mal formée, cycle manquant, hors motif ou en double, trop de cycles, objet', () => {
@@ -85,8 +90,13 @@ describe('UX-E10-F05 : synchronisation d\'une technologie', () => {
     expect(changementSignale('sansCalendrier', false)).toBe(true)
     expect(changementSignale('finSecurite', true)).toBe(false)
     expect(changementSignale('derniereVersion', false)).toBe(false)
+    expect(changementSignale('finAtteinte', false)).toBe(true)
+    const lu = { le: '2026-11-29T06:00:00.000Z', produits: [{ produit: 'nodejs', statut: 'lu' as const, code: null }] }
     expect(synchronisationDue(null, '2026-12-06T06:00:00.000Z')).toBe(true)
-    expect(synchronisationDue('2026-11-29T06:00:00.000Z', '2026-12-06T05:59:59.000Z')).toBe(false)
-    expect(synchronisationDue('2026-11-29T06:00:00.000Z', '2026-12-06T06:00:00.000Z')).toBe(true)
+    expect(synchronisationDue(lu, '2026-12-06T05:59:59.000Z')).toBe(false)
+    expect(synchronisationDue(lu, '2026-12-06T06:00:00.000Z')).toBe(true)
+    // Aucun produit lu (source indisponible) : on réessaie ; aucun produit à lire : le passage compte.
+    expect(synchronisationDue({ ...lu, produits: [{ produit: 'nodejs', statut: 'erreur', code: 'indisponible' }] }, '2026-11-29T12:00:00.000Z')).toBe(true)
+    expect(synchronisationDue({ ...lu, produits: [] }, '2026-11-29T12:00:00.000Z')).toBe(false)
   })
 })

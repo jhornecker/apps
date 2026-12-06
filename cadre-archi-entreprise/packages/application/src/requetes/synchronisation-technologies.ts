@@ -1,18 +1,28 @@
 import { FREQUENCE_SYNCHRONISATION_JOURS, ok, type EtatSynchronisation, type Result } from '@cadre/domaine'
-import type { DepsCycleDeVie } from '../commandes/synchroniser-technologies.ts'
+import { reglageSynchronisation, type DepsCycleDeVie } from '../commandes/synchroniser-technologies.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { DepsRequete } from './commun.ts'
+import type { DepsSeuilsNotation } from './notation.ts'
 
-/** État de la synchronisation endoflife.date (UX-E10-F05) : active ou non, fréquence, dernier passage. Tout rôle reconnu. */
+/**
+ * État de la synchronisation endoflife.date (UX-E10-F05, LLD N5-1) : état effectif (déploiement **et** réglage), verrou de déploiement,
+ * réglage de l'outil, fréquence, dernier passage, journal illisible. Tout rôle reconnu.
+ */
 export const lireSynchronisationTechnologies =
-  (deps: DepsRequete & DepsCycleDeVie) =>
+  (deps: DepsRequete & DepsCycleDeVie & DepsSeuilsNotation) =>
   async (): Promise<Result<EtatSynchronisation, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireSynchronisationTechnologies')
     if (!acces.ok) return acces
+    const verrouille = deps.sourceCycleDeVie?.actif !== true
+    const reglage = await reglageSynchronisation(deps)
+    const journal = (await deps.journalSynchronisation?.lire()) ?? { dernier: null, erreur: null }
     return ok({
-      etat: deps.sourceCycleDeVie?.actif === true ? 'actif' : 'inactif',
+      etat: !verrouille && reglage ? 'actif' : 'inactif',
+      verrouille,
+      reglage,
       frequenceJours: FREQUENCE_SYNCHRONISATION_JOURS,
-      derniere: (await deps.journalSynchronisation?.dernier()) ?? null,
+      derniere: journal.dernier,
+      erreur: journal.erreur,
     })
   }

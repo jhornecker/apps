@@ -16,8 +16,18 @@ import { ajouterMois, niveauFinDeSupport, type FinDeSupportApplication, type Sig
 /** Référence d'une version dans un signal ou une fin de support : `TEC-001:22`. */
 export const refVersion = (technologie: string, cycle: string): string => `${technologie}:${cycle}`
 
-/** Fin de support retenue d'une version (RG-TEC-03, LLD N4-7) : la fin des correctifs de sécurité, nulle « sans calendrier ». */
-export const finRetenue = (v: Pick<DatesVersion, 'finSecurite' | 'sansCalendrier'>): string | null => (v.sansCalendrier ? null : v.finSecurite)
+/** Fin de support retenue d'une version (RG-TEC-03, LLD N4-7) : la date de fin des correctifs de sécurité, nulle « sans calendrier » ou fin atteinte sans date. */
+export const finRetenue = (v: Pick<DatesVersion, 'finSecurite' | 'sansCalendrier' | 'finAtteinte'>): string | null => (v.sansCalendrier || v.finAtteinte ? null : v.finSecurite)
+
+/** Fin atteinte sans date (source `eol: true`, LLD N5-5) : hors support, jamais « sans calendrier ». */
+export const finAtteinteSansDate = (v: Pick<DatesVersion, 'sansCalendrier' | 'finAtteinte'>): boolean => v.finAtteinte && !v.sansCalendrier
+
+/** Niveau de fin de support d'une version : hors support si la fin est atteinte sans date, sinon d'après la date retenue ; nul sans date. */
+export const niveauVersion = (v: Pick<DatesVersion, 'finSecurite' | 'sansCalendrier' | 'finAtteinte'>, aujourdhui: string): NiveauFinDeSupport | null => {
+  if (finAtteinteSansDate(v)) return 'hors_support'
+  const fin = finRetenue(v)
+  return fin === null ? null : niveauFinDeSupport(fin, aujourdhui)
+}
 
 type AvecLiens = { readonly liens: readonly Lien[] }
 export type VersionUtilisee = { readonly technologie: Technologie; readonly version: VersionTechnologie }
@@ -37,20 +47,35 @@ export const versionsUtilisees = (app: AvecLiens, technologies: readonly Technol
   return sortie
 }
 
-/** Fin de support d'une application (RG-TEC-07) : la plus proche des versions utilisées ; sinon l'année saisie (31 décembre) ; sinon nulle. */
+/**
+ * Fin de support d'une application (RG-TEC-07) : une version dont la fin est atteinte sans date l'emporte (hors support, `le` nul,
+ * `connueLe` = date à laquelle le fait est connu : changement daté, synchronisation, sinon création de la technologie) ; sinon la plus
+ * proche des dates retenues ; sinon l'année saisie (31 décembre) ; sinon nulle.
+ */
 export const finDeSupportApplication = (app: AvecLiens & { readonly finSupport: number | null }, technologies: readonly Technologie[]): FinDeSupportApplication | null => {
+  let atteinte: FinDeSupportApplication | null = null
   let plusProche: FinDeSupportApplication | null = null
   for (const { technologie, version } of versionsUtilisees(app, technologies)) {
+    const ref = refVersion(technologie.id, version.cycle)
+    if (finAtteinteSansDate(version)) {
+      const connueLe = version.finModifieeLe ?? version.synchroniseeLe ?? technologie.creeLe
+      if (atteinte === null || (atteinte.connueLe !== null && connueLe < atteinte.connueLe)) atteinte = { le: null, atteinte: true, connueLe, ref, source: 'technologie' }
+      continue
+    }
     const fin = finRetenue(version)
-    if (fin !== null && (plusProche === null || fin < plusProche.le)) plusProche = { le: fin, ref: refVersion(technologie.id, version.cycle), source: 'technologie' }
+    if (fin !== null && (plusProche === null || plusProche.le === null || fin < plusProche.le)) plusProche = { le: fin, atteinte: false, connueLe: null, ref, source: 'technologie' }
   }
+  if (atteinte !== null) return atteinte
   if (plusProche !== null) return plusProche
-  return app.finSupport === null ? null : { le: `${String(app.finSupport).padStart(4, '0')}-12-31`, ref: null, source: 'repli' }
+  return app.finSupport === null ? null : { le: `${String(app.finSupport).padStart(4, '0')}-12-31`, atteinte: false, connueLe: null, ref: null, source: 'repli' }
 }
 
-/** Critère « fin de support » (RG-TEC-08) : vide sans fin de support. */
-export const critereFinDeSupport = (fin: Pick<FinDeSupportApplication, 'le'> | null, aujourdhui: string): NiveauFinDeSupport | null =>
-  fin === null ? null : niveauFinDeSupport(fin.le, aujourdhui)
+/** Critère « fin de support » (RG-TEC-08) : vide sans fin de support ; hors support si la fin est atteinte sans date. */
+export const critereFinDeSupport = (fin: Pick<FinDeSupportApplication, 'le' | 'atteinte'> | null, aujourdhui: string): NiveauFinDeSupport | null => {
+  if (fin === null) return null
+  if (fin.atteinte) return 'hors_support'
+  return fin.le === null ? null : niveauFinDeSupport(fin.le, aujourdhui)
+}
 
 /** Signaux `referentiel_techno` d'une application (LLD N4-6) : le changement daté de chaque version utilisée. */
 export const signauxReferentielTechno = (app: AvecLiens, technologies: readonly Technologie[]): SignalRevue[] =>
@@ -58,11 +83,11 @@ export const signauxReferentielTechno = (app: AvecLiens, technologies: readonly 
     version.finModifieeLe === null ? [] : [{ motif: 'referentiel_techno' as const, ref: refVersion(technologie.id, version.cycle), le: version.finModifieeLe }])
 
 const finChange = (a: VersionTechnologie, b: VersionTechnologie): boolean =>
-  a.finSecurite !== b.finSecurite || a.finSupportActif !== b.finSupportActif || a.sansCalendrier !== b.sansCalendrier
+  a.finSecurite !== b.finSecurite || a.finSupportActif !== b.finSupportActif || a.sansCalendrier !== b.sansCalendrier || a.finAtteinte !== b.finAtteinte || a.supportActifTermine !== b.supportActifTermine
 
 /**
  * Fait daté du changement de fin (LLD N4-6), posé dans `preparer` : une version **existante** dont la fin de sécurité, la fin du support
- * actif ou le « sans calendrier » effectifs changent reçoit `finModifieeLe = jour`. Jamais à la création ; un changement de la seule
+ * actif, le « sans calendrier » ou la fin atteinte sans date effectifs changent reçoit `finModifieeLe = jour`. Jamais à la création ; un changement de la seule
  * valeur de la source (version corrigée à la main) ou de la dernière version mineure n'en pose pas.
  */
 export const daterChangementsFin = <T extends Technologie>(avant: Technologie | null, apres: T, jour: string): T => {
@@ -79,12 +104,18 @@ export const daterChangementsFin = <T extends Technologie>(avant: Technologie | 
 
 const datesDe = (v: DatesVersion): DatesVersion => ({
   sortie: v.sortie, finSupportActif: v.finSupportActif, finSecurite: v.finSecurite, supportEtendu: v.supportEtendu, lts: v.lts, derniereVersion: v.derniereVersion, sansCalendrier: v.sansCalendrier,
+  finAtteinte: v.finAtteinte, supportActifTermine: v.supportActifTermine, supportEtenduTermine: v.supportEtenduTermine,
 })
 
 const refus = (chemin: string, detail: string): Result<never, ErreurMetier> => err({ code: 'validation', chemin, detail })
 
-/** Dates cohérentes : la sortie avant les fins, la fin du support actif au plus tard à la fin de sécurité. */
+/**
+ * Dates cohérentes : la sortie avant les fins, la fin du support actif au plus tard à la fin de sécurité ; une fin atteinte sans date
+ * exclut une date de fin et le « sans calendrier » ; un support terminé sans date exclut sa date.
+ */
 export const datesCoherentes = (d: DatesVersion): boolean => {
+  if (d.finAtteinte && (d.finSecurite !== null || d.sansCalendrier)) return false
+  if ((d.supportActifTermine && d.finSupportActif !== null) || (d.supportEtenduTermine && d.supportEtendu !== null)) return false
   const fins = [d.finSupportActif, d.finSecurite, d.supportEtendu].filter((f): f is string => f !== null)
   const sortie = d.sortie
   if (sortie !== null && fins.some((f) => f < sortie)) return false
@@ -199,6 +230,8 @@ export const LigneCatalogue = z.strictObject({
   cycle: CycleTechnologie.nullable(),
   position: PositionTechnologie.nullable(),
   finRetenue: DateIso.nullable(),
+  /** Fin atteinte sans date (`eol: true`) : hors support, `finRetenue` nulle. */
+  finAtteinte: z.boolean(),
   niveau: NiveauFinDeSupport.nullable(),
   source: SourceVersion.nullable(),
   sansCalendrier: z.boolean(),
@@ -240,12 +273,13 @@ export const catalogueTechnologies = (technologies: readonly Technologie[], appl
   const appsEnAlerte = new Set<string>()
   for (const t of triees) {
     const base = { technologie: t.id, titre: t.titre, categorie: t.categorie, statut: t.statut, produitEndoflife: t.produitEndoflife }
-    if (t.versions.length === 0) lignes.push({ ...base, cycle: null, position: null, finRetenue: null, niveau: null, source: null, sansCalendrier: false, applications: 0 })
+    if (t.versions.length === 0) lignes.push({ ...base, cycle: null, position: null, finRetenue: null, finAtteinte: false, niveau: null, source: null, sansCalendrier: false, applications: 0 })
     for (const v of t.versions) {
       const apps = applicationsDeVersion(applications, t.id, v.cycle)
       const fin = finRetenue(v)
-      lignes.push({ ...base, cycle: v.cycle, position: v.position, finRetenue: fin, niveau: fin === null ? null : niveauFinDeSupport(fin, aujourdhui), source: v.source, sansCalendrier: v.sansCalendrier, applications: apps.length })
-      if (fin !== null && fin < avant && apps.length > 0) {
+      const atteinte = finAtteinteSansDate(v)
+      lignes.push({ ...base, cycle: v.cycle, position: v.position, finRetenue: fin, finAtteinte: atteinte, niveau: niveauVersion(v, aujourdhui), source: v.source, sansCalendrier: v.sansCalendrier, applications: apps.length })
+      if ((atteinte || (fin !== null && fin < avant)) && apps.length > 0) {
         enAlerte.add(refVersion(t.id, v.cycle))
         for (const a of apps) appsEnAlerte.add(a)
       }
@@ -270,6 +304,7 @@ export const DetailTechnologie = z.strictObject({
   versions: z.array(z.strictObject({
     cycle: CycleTechnologie,
     finRetenue: DateIso.nullable(),
+    finAtteinte: z.boolean(),
     niveau: NiveauFinDeSupport.nullable(),
     applications: z.array(z.strictObject({ id: AppId, titre: z.string() })),
   })),
@@ -285,7 +320,8 @@ export const detailTechnologie = (tech: Technologie, applications: readonly (Ave
     return {
       cycle: v.cycle,
       finRetenue: fin,
-      niveau: fin === null ? null : niveauFinDeSupport(fin, aujourdhui),
+      finAtteinte: finAtteinteSansDate(v),
+      niveau: niveauVersion(v, aujourdhui),
       applications: applications.filter((a) => ids.has(a.id)).map((a) => ({ id: a.id as AppId, titre: a.titre })),
     }
   }),

@@ -11,6 +11,9 @@ export const creerTechnologie =
     const acces = autoriser(deps, 'creerTechnologie')
     if (!acces.ok) return acces
     const auteur = acces.valeur.id
+    // Même nettoyage et même borne que `modifierTechnologie`.
+    const titre = typeof entree.titre === 'string' ? entree.titre.trim() : ''
+    if (titre === '' || titre.length > 200) return err(validation('titre', 'valeur_invalide'))
     const categorie = CategorieTechnologie.safeParse(entree.categorie)
     if (!categorie.success) return err(validation('categorie', 'valeur_invalide'))
     const produit = entree.produitEndoflife === undefined || entree.produitEndoflife === null ? null : ProduitEndoflife.safeParse(entree.produitEndoflife)
@@ -20,7 +23,7 @@ export const creerTechnologie =
       const jour = deps.horloge.aujourdhui()
       const ecrit = await enregistrer(
         deps,
-        { id, type: 'technologie', statut: 'active', titre: entree.titre, categorie: categorie.data, produitEndoflife: produit?.data ?? null, corps: entree.corps ?? '', creeLe: jour, creePar: auteur },
+        { id, type: 'technologie', statut: 'active', titre, categorie: categorie.data, produitEndoflife: produit?.data ?? null, corps: entree.corps ?? '', creeLe: jour, creePar: auteur },
         auteur,
         noteAction('creerTechnologie'),
       )

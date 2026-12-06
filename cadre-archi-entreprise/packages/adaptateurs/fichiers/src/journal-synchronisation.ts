@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { FichierJournauxSynchronisation, MAX_JOURNAUX_SYNCHRONISATION, type JournalSynchronisation } from '@cadre/domaine'
-import type { JournalSynchronisationPort } from '@cadre/application'
+import type { JournalSynchronisationPort, LectureJournalSynchronisation } from '@cadre/application'
 import { parse, stringify } from 'yaml'
 import { versCamelCase, versSnakeCase } from './casse.ts'
 import { sousRacine } from './chemins.ts'
@@ -14,8 +14,8 @@ type Lu = { readonly journaux: JournalSynchronisation[]; readonly valide: boolea
 
 /**
  * `parametrage/synchronisation-technologies.yaml` (UX-E10-F05, RG-EOL-06 ; LLD N5-6) : les 20 derniers passages, plus récent en tête.
- * Le chemin dérive de la racine, jamais d'une saisie. Fichier absent : aucun journal. Fichier invalide ou illisible : aucun journal, jamais
- * d'exception, et il n'est jamais écrasé (le passage reste rendu par la commande). Écriture atomique (temporaire puis `rename`), sérialisée.
+ * Le chemin dérive de la racine, jamais d'une saisie. Fichier absent : aucun journal. Fichier invalide ou illisible : `journal_invalide`,
+ * jamais d'exception, et il n'est jamais écrasé (le passage reste rendu par la commande ; le planificateur le signale). Écriture atomique (temporaire puis `rename`), sérialisée.
  */
 export class JournalSynchronisationFichiers implements JournalSynchronisationPort {
   readonly #racine: string
@@ -49,9 +49,10 @@ export class JournalSynchronisationFichiers implements JournalSynchronisationPor
     }
   }
 
-  async dernier(): Promise<JournalSynchronisation | null> {
+  async lire(): Promise<LectureJournalSynchronisation> {
     await this.#file
-    return (await this.#lire()).journaux[0] ?? null
+    const lu = await this.#lire()
+    return lu.valide ? { dernier: lu.journaux[0] ?? null, erreur: null } : { dernier: null, erreur: 'journal_invalide' }
   }
 
   ajouter(journal: JournalSynchronisation): Promise<void> {

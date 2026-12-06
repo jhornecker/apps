@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Objet, type ObjetId, type Technologie } from '@cadre/domaine'
 import {
   creerTechnologie, enregistrerVersion, gererLien, IdentiteMemoire, JournalSynchronisationMemoire, lireCatalogueTechnologies, lireCorrespondancesStack, lireNotationApplication,
-  lireSynchronisationTechnologies, lireTechnologie, modifierTechnologie, positionnerVersion, retenirNotes, retirerVersion, SourceCycleDeVieMemoire, synchroniserTechnologies,
+  lireSynchronisationTechnologies, lireTechnologie, modifierSeuilsNotation, modifierTechnologie, ParametrageNotationMemoire, positionnerVersion, retenirNotes, retirerVersion, SourceCycleDeVieMemoire, synchroniserTechnologies,
 } from '../src/index.ts'
 import { contratJournalSynchronisation, contratSourceCycleDeVie } from '../src/contrats/index.ts'
 import { monde, objets } from './outils.ts'
@@ -51,6 +51,10 @@ describe('UX-E10-F04 : commandes du catalogue', () => {
     expect(await creerTechnologie(m.deps)({ titre: 'X', categorie: 'cloud' })).toMatchObject({ ok: false, erreur: { chemin: 'categorie' } })
     expect(await creerTechnologie(m.deps)({ titre: 'X', categorie: 'autre', produitEndoflife: '../etc' })).toMatchObject({ ok: false, erreur: { chemin: 'produitEndoflife' } })
     expect(await creerTechnologie(porteur(m))({ titre: 'X', categorie: 'autre' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    // Titre nettoyé et borné comme à la modification.
+    expect((await creerTechnologie(m.deps)({ titre: '  Kafka  ', categorie: 'autre' })).ok && (await lireTec(m, 'TEC-003')).titre).toBe('Kafka')
+    expect(await creerTechnologie(m.deps)({ titre: '   ', categorie: 'autre' })).toMatchObject({ ok: false, erreur: { chemin: 'titre', detail: 'valeur_invalide' } })
+    expect(await creerTechnologie(m.deps)({ titre: 'x'.repeat(201), categorie: 'autre' })).toMatchObject({ ok: false, erreur: { chemin: 'titre' } })
   })
 
   it('modifierTechnologie : produit posé puis retiré ; sans changement rien n\'est écrit ; refus aucun champ, retirée', async () => {
@@ -110,7 +114,7 @@ describe('UX-E10-F04 : notation alimentée par les technologies', () => {
     await m.poser(NODE, PG, app('APP-002', [utilise('TEC-001', '22'), utilise('TEC-002', '15')], { criteres: { dette: { valeur: 'faible', provenance: 'saisi', par: 'a', le: '2026-11-01' } } }))
     const n = await lireNotationApplication(m.deps)({ id: 'APP-002' })
     if (!n.ok) throw new Error('refus')
-    expect(n.valeur.finDeSupport).toEqual({ le: '2027-04-30', ref: 'TEC-001:22', source: 'technologie', niveau: 'moins_de_2_ans' })
+    expect(n.valeur.finDeSupport).toEqual({ le: '2027-04-30', atteinte: false, connueLe: null, ref: 'TEC-001:22', source: 'technologie', niveau: 'moins_de_2_ans' })
     expect(n.valeur.sante.proposition).toMatchObject({ note: 4, comptes: [{ critere: 'fin_support', valeur: 3 }, { critere: 'dette', valeur: 5 }] })
     expect(await retenirNotes(m.deps)({ id: 'APP-002', sante: { mode: 'proposee' } })).toMatchObject({ ok: true, valeur: { santeTechnique: 4 } })
   })
@@ -206,7 +210,7 @@ describe('UX-E10-F05 : synchroniserTechnologies', () => {
     expect(source.appels).toEqual([])
     expect((await enregistrerVersion(m.deps)({ id: 'TEC-001', cycle: '20', dates: { finSecurite: '2026-04-30' } })).ok).toBe(true)
     const etat = await lireSynchronisationTechnologies({ ...m.deps, sourceCycleDeVie: source })()
-    expect(etat).toEqual({ ok: true, valeur: { etat: 'inactif', frequenceJours: 7, derniere: null } })
+    expect(etat).toEqual({ ok: true, valeur: { etat: 'inactif', verrouille: true, reglage: true, frequenceJours: 7, derniere: null, erreur: null } })
   })
 
   it('une réponse mal formée met ce produit en erreur, les autres sont traités ; nouvelle version signalée, jamais ajoutée ; un produit lu une fois', async () => {
@@ -222,6 +226,43 @@ describe('UX-E10-F05 : synchroniserTechnologies', () => {
     expect(source.appels).toEqual(['nodejs', 'postgresql'])
     const etat = await lireSynchronisationTechnologies({ ...m.deps, sourceCycleDeVie: source, journalSynchronisation: journaux })()
     expect(etat.ok && etat.valeur).toMatchObject({ etat: 'actif', derniere: { le: '2026-11-29T10:00:00.000Z' } })
+  })
+
+  it('réglage de l\'outil désactivé (LLD N5-1) : refus `synchronisation_desactivee`, aucun appel sortant ; état inactif non verrouillé', async () => {
+    const m = monde()
+    await m.poser(NODE)
+    const seuilsNotation = new ParametrageNotationMemoire()
+    const deps = { ...avecSource(m, new SourceCycleDeVieMemoire({ nodejs: NODE_SOURCE })), seuilsNotation }
+    expect((await modifierSeuilsNotation(deps)({ seuils: { synchronisationAuto: false }, motif: 'Pas d\'appel sortant' })).ok).toBe(true)
+    expect(await synchroniserTechnologies(deps)()).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'synchronisation_desactivee' } })
+    expect(deps.sourceCycleDeVie.appels).toEqual([])
+    expect(await lireSynchronisationTechnologies(deps)()).toMatchObject({ ok: true, valeur: { etat: 'inactif', verrouille: false, reglage: false } })
+    expect((await enregistrerVersion(deps)({ id: 'TEC-001', cycle: '20', dates: { finSecurite: '2026-04-30' } })).ok).toBe(true)
+    await modifierSeuilsNotation(deps)({ seuils: { synchronisationAuto: true } })
+    expect((await synchroniserTechnologies(deps)()).ok).toBe(true)
+  })
+
+  it('lit au plus 4 produits à la fois ; journal illisible signalé à la lecture de l\'état', async () => {
+    const m = monde()
+    const produits = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7']
+    await m.poser(...produits.map((p, i) => technologie(`TEC-0${String(10 + i)}`, `Produit ${p}`, [], { produitEndoflife: p })))
+    let enCours = 0
+    let max = 0
+    const source = new SourceCycleDeVieMemoire(Object.fromEntries(produits.map((p) => [p, []])))
+    const lire = source.lireProduit.bind(source)
+    source.lireProduit = async (p: string) => {
+      enCours += 1
+      max = Math.max(max, enCours)
+      for (let i = 0; i < 5; i += 1) await Promise.resolve()
+      enCours -= 1
+      return lire(p)
+    }
+    const journal = new JournalSynchronisationMemoire()
+    const r = await synchroniserTechnologies(avecSource(m, source, journal))()
+    expect(r.ok && r.valeur.produits.map((p) => p.produit)).toEqual(produits)
+    expect(max).toBe(4)
+    journal.invalide = true
+    expect(await lireSynchronisationTechnologies(avecSource(m, source, journal))()).toMatchObject({ ok: true, valeur: { derniere: null, erreur: 'journal_invalide' } })
   })
 
   it('refus hors rôle', async () => {

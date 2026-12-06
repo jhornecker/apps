@@ -35,6 +35,8 @@ En tant qu'architecte, je veux consulter le catalogue des technologies, voir d'o
 - [ ] Hors rôle architecte : lecture seule
 - [ ] Playwright : corriger à la main une date avec un motif, voir la source affichée à côté et l'application concernée passer « à revoir »
 
+> À porter au lot L5 (audit L2, m1) : côté front, section de fiche `sortant_utilise` (attributs de version : liste de cycles), motif d'ID `TEC-`, type `technologie` dans `TypeObjet`, interrupteur `synchronisationAuto` verrouillable (maquette 08), fin atteinte sans date affichée « hors support ».
+
 ## Maquette de référence
 
 `07_referentiel_techno.html`.
@@ -42,7 +44,7 @@ En tant qu'architecte, je veux consulter le catalogue des technologies, voir d'o
 ## Tests
 
 - Composants : ligne de catalogue (source, position), liste des changements, alerte.
-- Playwright : parcours ci-dessus ; import d'un fichier fictif.
+- Playwright : parcours ci-dessus (~~import d'un fichier fictif~~ : abandonné, F05 Q4).
 
 ## Questions ouvertes
 

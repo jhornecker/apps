@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { contratJournalSynchronisation } from '@cadre/application/contrats'
 import { JournalSynchronisation, Objet } from '@cadre/domaine'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { analyser, DepotFichiers, JournalSynchronisationFichiers, serialiser } from '../src/index.ts'
+import { analyser, DepotFichiers, JournalSynchronisationFichiers, ParametrageNotationFichiers, serialiser } from '../src/index.ts'
 
 // Données fictives (UX-E10-L2). Aucun appel réseau.
 const communs = { titre: 'Node.js', tags: [], creeLe: '2026-11-20', creePar: 'a.durand', modifieLe: '2026-12-01', modifiePar: 'a.durand' }
@@ -59,17 +59,35 @@ describe('UX-E10-F05 : journal des synchronisations en fichier', () => {
     await new JournalSynchronisationFichiers(racine).ajouter(passage)
     const texte = await readFile(join(racine, 'parametrage', 'synchronisation-technologies.yaml'), 'utf8')
     expect(texte).toContain('nouvelles_versions: []')
-    expect(await new JournalSynchronisationFichiers(racine).dernier()).toEqual(passage)
+    expect(await new JournalSynchronisationFichiers(racine).lire()).toEqual({ dernier: passage, erreur: null })
   })
 
-  it('fichier invalide : aucun journal, jamais d\'exception, jamais écrasé', async () => {
+  it('fichier invalide : journal_invalide, jamais d\'exception, jamais écrasé', async () => {
     await mkdir(join(racine, 'parametrage'))
     const chemin = join(racine, 'parametrage', 'synchronisation-technologies.yaml')
     await writeFile(chemin, 'journaux: [ { le: pas une date } ]\n')
     const j = new JournalSynchronisationFichiers(racine)
-    expect(await j.dernier()).toBeNull()
+    expect(await j.lire()).toEqual({ dernier: null, erreur: 'journal_invalide' })
     await j.ajouter(passage)
     expect(await readFile(chemin, 'utf8')).toBe('journaux: [ { le: pas une date } ]\n')
+  })
+})
+
+describe('UX-E10-F05 : réglage de la synchronisation dans parametrage/notation.yaml', () => {
+  it('synchronisation_auto : vrai par défaut, écrit en clé sœur des seuils, tracé, relu', async () => {
+    const racine = await mkdtemp(join(tmpdir(), 'cadre-reglage-'))
+    try {
+      const p = new ParametrageNotationFichiers(racine)
+      expect((await p.lire()).seuils.synchronisationAuto).toBe(true)
+      expect((await p.ecrire({ synchronisationAuto: false }, { le: '2026-12-06T10:00:00.000Z', par: 'a.durand', motif: 'Sans Internet' })).ok).toBe(true)
+      const texte = await readFile(join(racine, 'parametrage', 'notation.yaml'), 'utf8')
+      expect(texte).toMatch(/^synchronisation_auto: false$/m)
+      const lu = await new ParametrageNotationFichiers(racine).lire()
+      expect(lu.seuils.synchronisationAuto).toBe(false)
+      expect(lu.modifications[0]).toMatchObject({ motif: 'Sans Internet', seuils: { synchronisationAuto: false } })
+    } finally {
+      await rm(racine, { recursive: true, force: true })
+    }
   })
 })
 

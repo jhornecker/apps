@@ -26,7 +26,10 @@
     "supportEtendu": "Fin du support étendu",
     "lts": "Support long terme",
     "derniereVersion": "Dernière version",
-    "sansCalendrier": "Sans calendrier publié"
+    "sansCalendrier": "Sans calendrier publié",
+    "finAtteinte": "Fin de support atteinte (date inconnue)",
+    "supportActifTermine": "Support actif terminé (date inconnue)",
+    "supportEtenduTermine": "Support étendu terminé (date inconnue)"
   },
   "synchronisation": {
     "etat": {
@@ -37,7 +40,11 @@
       "indisponible": "Source indisponible",
       "produit_inconnu": "Produit inconnu de la source",
       "reponse_invalide": "Réponse invalide, ignorée",
-      "desactive": "Synchronisation désactivée"
-    }
+      "desactive": "Synchronisation désactivée",
+      "journal_invalide": "Journal des synchronisations illisible : corrigez le fichier de paramétrage.",
+      "synchronisation_desactivee": "Synchronisation désactivée dans le paramétrage"
+    },
+    "verrouille": "Désactivée par le déploiement (pas d'accès Internet) : le réglage ne peut pas l'activer.",
+    "reglage": "Synchronisation automatique avec endoflife.date"
   }
 }
