@@ -50,7 +50,7 @@
 <div class="avalider"><b>À valider sur cette page</b><ul>
  <li><b>Campagne annuelle et campagnes de période coexistent.</b> L'annuelle sert à projeter : on y place toutes les initiatives connues (« projetées ») sans les retenir. Les campagnes de trimestre ou de semestre traitent et retiennent.</li>
  <li><b>Cadence par portefeuille</b> (trimestre ou semestre), fixée dans les paramètres de l'exercice : « Ouvrir une campagne » propose les portefeuilles de la cadence choisie, on peut en cocher d'autres.</li>
- <li>Base d'une campagne de période = enveloppes de ses portefeuilles × durée ÷ 12, fixée à l'ouverture ; le dépassement se lit dans l'atterrissage.</li>
+ <li>Base d'une campagne de période = enveloppes de ses portefeuilles × durée ÷ 12, fixée à l'ouverture ; elle se compare au build qui tombe dans la période (RV27). À la clôture, la campagne suivante <b>hérite du reliquat</b> (base − retenu, négatif en cas de dépassement), affiché à côté de sa base.</li>
  <li>La réserve non affectée n'a pas de campagne : elle compte pour son montant dans l'atterrissage tant qu'on n'y puise pas.</li>
 </ul></div>
 </main>
@@ -105,8 +105,8 @@ document.getElementById('campagnes').innerHTML = CAMPAGNES.map((c) => {
 
 document.getElementById('pastille-att').innerHTML = `<span class="pill ${a.ecart > 0 ? 'att' : 'ok'}">${signe(a.ecart)} · ${pct(a.ecart, d)}</span>`
 document.getElementById('calc-att').innerHTML = `
- <span>Retenu dans les campagnes de période ouvertes</span><span>${fmt(a.engage)}</span>
- <span>+ base des mois non traités, par portefeuille</span><span>${fmt(a.restant - RESERVE)}</span>
+ <span>Consommé sur les trimestres traités (campagnes ouvertes ou clôturées)</span><span>${fmt(a.engage)}</span>
+ <span>+ trimestres non traités : leur base, ou ce qui y est déjà engagé si c'est plus</span><span>${fmt(a.restant - RESERVE)}</span>
  <span>+ réserve non affectée</span><span>${fmt(RESERVE)}</span>
  <span class="eg">Atterrissage à périmètre constant</span><span class="eg">${fmt(a.total)}</span>
  <span>− disponible de l'exercice</span><span>${fmt(d)}</span>

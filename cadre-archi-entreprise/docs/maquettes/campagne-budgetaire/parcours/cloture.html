@@ -19,7 +19,7 @@
 <div class="avalider"><b>À valider</b><ul>
  <li><b>Tranché (RV26)</b> : la clôture prend le <b>snapshot final</b> de la campagne ; les snapshots de F04 restent des snapshots de travail.</li>
  <li><b>Tranché (RV26)</b> : le motif de l'écart est facultatif, fortement conseillé ; rien d'obligatoire qui freine l'usage.</li>
- <li>Après clôture, une retenue modifiée change l'atterrissage, pas le bilan figé de la campagne.</li>
+ <li><b>Tranché (RV27)</b> : le bilan compare la base au build qui tombe dans la période. À la clôture, il est figé dans le snapshot final ; une retenue modifiée ensuite change l'atterrissage, pas ce bilan ni le reliquat transmis.</li>
  <li><b>Tranché (RV26)</b> : campagne annuelle clôturable seulement quand toutes les campagnes de période de l'exercice sont clôturées ; sa clôture vaut clôture de l'exercice (snapshot <code>cloture_exercice</code>) et prépare le passage à 2028.</li>
  <li><b>Tranché (RV26)</b> : la campagne suivante <b>hérite d'un reliquat</b> (base − retenu de la précédente, négatif si dépassement) ; sa base au prorata reste affichée à côté.</li>
  <li>L'atterrissage compte-t-il la base avec reliquat (le dépassement se rattrape d'office dans la projection) ou garde-t-il la base au prorata (le dépassement reste visible tant qu'il n'est pas rattrapé) ? La maquette montre les deux.</li>
@@ -38,13 +38,14 @@ function rendre() {
   bandeauCampagne(document.getElementById('bandeau'))
   if (c.nature === 'annuelle') return rendreAnnuelle(c, e)
   const suivante = CAMPAGNES.find((x) => x.nature === 'periode' && x.debut === c.debut + c.mois && x.ptfs.join() === c.ptfs.join())
-  const bilan = c.ptfs.map((p) => { const b = ptf(p).enveloppe * c.mois / 12, r = retenuPtf(p); return `<tr><td><span class="ptf t-${p}">${nomPtf(p)}</span></td><td class="n">${fmt(b)}</td><td class="n">${fmt(r)}</td><td class="n" style="color:${couleur(r - b)}">${signe(r - b)}</td></tr>` }).join('')
+  const fige = bilanFige(c)
+  const bilan = c.ptfs.map((p) => { const b = ptf(p).enveloppe * c.mois / 12, r = fige ? fige.parPtf[p] : consoPtf(p, c); return `<tr><td><span class="ptf t-${p}">${nomPtf(p)}</span></td><td class="n">${fmt(b)}</td><td class="n">${fmt(r)}</td><td class="n" style="color:${couleur(r - b)}">${signe(r - b)}</td></tr>` }).join('')
   const b = baseCampagne(c), r = retenuCampagne(c)
   const reliquat = b - r, herite = reliquatHerite(c)
   document.getElementById('contenu').innerHTML = `
   <div class="deuxcol">
   <section class="carte">
-   <header><h2>Bilan de la campagne</h2><span class="m petit">${portee(c)} · en K€</span></header>
+   <header><h2>Bilan de la campagne</h2><span class="m petit">${portee(c)} · build qui tombe dans ${c.court} · en K€${fige ? ' · <b>figé au snapshot final</b>' : ''}</span></header>
    <div class="defile"><table><thead><tr><th>Portefeuille</th><th class="n">Base</th><th class="n">Retenu</th><th class="n">Écart</th></tr></thead><tbody>${bilan}
     ${herite ? `<tr class="fixe"><td class="m">Reliquat hérité de ${herite.de.court}</td><td class="n" style="color:${couleur(-herite.montant)}">${signe(herite.montant)}</td><td></td><td></td></tr>` : ''}
     <tr class="tot"><td>${c.court}</td><td class="n">${fmt(b)}</td><td class="n">${fmt(r)}</td><td class="n" style="color:${couleur(r - b)}">${signe(r - b)}</td></tr></tbody></table></div>
@@ -84,7 +85,7 @@ function rendre() {
     </div>
    </div></section>` : ''}`
   const btn = document.getElementById('cloturer')
-  if (btn) btn.onclick = () => { if (!etat.cloturees.includes(c.id)) etat.cloturees.push(c.id); sauver(); rendre() }
+  if (btn) btn.onclick = () => { if (!etat.cloturees.includes(c.id)) { figerBilan(c); etat.cloturees.push(c.id) } sauver(); rendre() }
 }
 function rendreAnnuelle(c, e) {
   const periodes = CAMPAGNES.filter((x) => x.nature === 'periode'), restent = periodes.filter((x) => etatCampagne(x) !== 'cloturee'), pret = !restent.length, a = atterrissage()
@@ -116,7 +117,7 @@ function rendreAnnuelle(c, e) {
   const btn = document.getElementById('cloturer')
   if (btn) btn.onclick = () => { if (!etat.cloturees.includes('A')) etat.cloturees.push('A'); sauver(); rendre() }
   const sim = document.getElementById('simuler')
-  if (sim) sim.onclick = () => { for (const x of periodes) { if (!etat.ouvertes.includes(x.id)) etat.ouvertes.push(x.id); if (!etat.cloturees.includes(x.id)) etat.cloturees.push(x.id) } sauver(); rendre() }
+  if (sim) sim.onclick = () => { for (const x of periodes) { if (!etat.ouvertes.includes(x.id)) etat.ouvertes.push(x.id); if (!etat.cloturees.includes(x.id)) { figerBilan(x); etat.cloturees.push(x.id) } } sauver(); rendre() }
 }
 rendre()
 </script>
