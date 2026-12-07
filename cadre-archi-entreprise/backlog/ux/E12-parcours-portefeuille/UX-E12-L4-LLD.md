@@ -98,7 +98,7 @@ Chemins relatifs à `cadre-archi-entreprise/packages/`. « (L3) » signale un fi
 - `utils/menu.ts` (L3) : retirer l'entrée `priorisation` (l.19) ; ordre final RG-MEN-01.
 - `utils/priorisation.ts` : garder `PrioriteApi`, `PRIORITES`, `NotesWsjfApi`, `ECHELLE_VALEUR`, `ECHELLE_TAILLE`, `echelleNote` ; retirer `AlerteRangApi`, `LignePriorisationApi`, `DeclasseApi`, `NatureChangementApi`, `ChangementApi`, `AlerteClassementApi`, `PlafondApi`, `VuePriorisationApi`, `decalerDansListe`.
 - `components/socle/PastillePriorite.vue` : retirer la prop `rang` et la clé `pastille_rang` (l.9, 11).
-- `pages/flash.vue:107` : le lien de l'alerte P1 mène à `/arbitrage` avec Budget, à `/roadmap` sans Budget (À valider A4).
+- `pages/flash.vue:107` : avec Budget, le lien de l'alerte P1 mène à `/arbitrage` (inchangé) ; **sans Budget, pas d'alerte P1 du tout** (décision du porteur, A4).
 - `utils/fiches/configuration.ts` : retirer `nombre('rang')` (l.31), `entrant('priorise')` (l.42), `sortant('priorise')` (l.56) ; ajouter `priorite` au bandeau de l'initiative (l.29).
 - `utils/edition.ts:195-212` : `pastilleModifiable` gagne une branche `priorite` (commande `definirPriorite`, options `PRIORITES`), sur le modèle de la branche `classement`.
 - `utils/adherences.ts:16`, `utils/fiche-arbitrage.ts:25` : retirer `rang`.
@@ -218,7 +218,7 @@ Une route supprimée répond 404 (comportement du routeur), sans redirection.
 **Nouveaux**
 - Front : « aucun lien interne vers une ancienne adresse » — recherche dans `pages/`, `components/`, `utils/`, `locales/` des chaînes `/priorisation`, `/planification`, `/scenarios`, `/capacite` (RG-MEN-02). À écrire en L4 pour les quatre, si L3 ne l'a pas déjà fait.
 - Outillage : garde « plus de trace » — aucune occurrence de `priorise`, `rangAvant`, `classementEnVigueur`, `proposer_classement`, `rediger_priorisation`, `priorisation_sans_effet` dans `packages/*/src`, `front/` (hors tests) et `locales/`. `rang` seul est trop homonyme : le garde porte sur les identifiants listés, plus une vérification manuelle en revue.
-- Flash : lien de l'alerte P1 selon l'extension Budget (A4).
+- Flash : alerte P1 seulement avec Budget ; sans Budget, aucune alerte P1 (A4).
 
 ## 11. Découpage
 
@@ -243,9 +243,9 @@ Un seul agent à la fois sur `lot/UX-E12-L4` (règle du projet). **Rien ne déma
 | A1 | Renommer `domaine/src/priorisation.ts`, `front/utils/priorisation.ts` et l'espace i18n `priorisation` (ils ne portent plus que priorité, plafond, WSJF) ? | **Non** : noms gardés, contenu réduit. Un renommage déplacerait des dizaines d'imports sans valeur pour l'utilisateur. |
 | A2 | `noterWsjf` : F07 dit qu'il « reste pour l'import et l'assistant », mais aucun import ni assistant ne l'appelle ; son seul appelant est la page supprimée. Le garder ? | **Oui, on le garde** (route et droit), conformément à F07 ; noter en une ligne qu'il n'a plus d'appelant dans le front. Alternative : le supprimer, `noterValeur` couvrant tout. |
 | A3 | Étape de migration `priorisation` (`migration.ts:403-450`) : la retirer ? | **Oui** : aucune migration (décision du porteur, RG-MEN-04). Un référentiel local avec `rang:` est refusé à la lecture et doit être régénéré. |
-| A4 | Lien de l'alerte P1 du Flash sans Budget : F07 (RG-RPR-06) demande la liste des initiatives filtrée P1, mais la liste n'a pas de filtre de priorité et ne lit pas ses filtres dans l'URL. | **`/roadmap`** sans Budget (déjà rangée par priorité, P1 en tête), `/arbitrage` avec Budget. Écart à F07 à noter. Alternative : ajouter la priorité aux colonnes et au filtre de la liste, lue dans l'URL (plus de travail, front et `COLONNES_LISTE`). |
+| A4 | **Décidé par le porteur (7 déc. 2026) : sans Budget, pas d'alerte P1 (« on va le voir » sur la Roadmap).** Question initiale — lien de l'alerte P1 du Flash sans Budget : F07 (RG-RPR-06) demande la liste des initiatives filtrée P1, mais la liste n'a pas de filtre de priorité et ne lit pas ses filtres dans l'URL. | **`/roadmap`** sans Budget (déjà rangée par priorité, P1 en tête), `/arbitrage` avec Budget. Écart à F07 à noter. Alternative : ajouter la priorité aux colonnes et au filtre de la liste, lue dans l'URL (plus de travail, front et `COLONNES_LISTE`). |
 | A5 | Comment le front sait-il que la priorité est modifiable dans l'en-tête ? | **`Fiche.modifiable` contient `'priorite'`** (serveur, `peutModifierPriorisation`), et `pastilleModifiable` gagne une branche `priorite` → `definirPriorite`. Modifiable avec et sans Budget (Q13). |
-| A6 | La saisie de la taille dans l'onglet Valeur n'a pas de maquette (la maquette `valeur` la montre en lecture). Faut-il une maquette avant l'écran ? | **Mise à jour légère de `docs/maquettes/valeur/index.html`** (boutons 1, 2, 3, 5, 8 sous les axes, à la place du texte « inchangée »), validée avant le commit 5. R5 fixe le fond. |
+| A6 | **Décidé : maquette légère à valider par le porteur avant le commit 5.** La saisie de la taille dans l'onglet Valeur n'a pas de maquette (la maquette `valeur` la montre en lecture). Faut-il une maquette avant l'écran ? | **Mise à jour légère de `docs/maquettes/valeur/index.html`** (boutons 1, 2, 3, 5, 8 sous les axes, à la place du texte « inchangée »), validée avant le commit 5. R5 fixe le fond. |
 | A7 | Code mort de l'ancienne grille F05 dans `budget-arbitrage.ts` (`ordonner`, `GrilleArbitrage`, `alertesGrille`… utilisés seulement par leurs tests) ? | **Hors périmètre** : L4 n'y retire que `rang` ; noté en une ligne pour un nettoyage ultérieur. |
 | A8 | Corriger l'EPIC (« P1 à P4 » → « P1 à P3 », référence `budget-arbitrage.ts:181-182` qui désigne `rangPriorite`) ? | **Oui**, au commit 6. |
 | A9 | Libellé `budget.json:524` (« priorisée à placer ») : garder ou reformuler ? | **Reformuler** en « P1 à placer » pour qu'aucun texte n'évoque la priorisation. |
