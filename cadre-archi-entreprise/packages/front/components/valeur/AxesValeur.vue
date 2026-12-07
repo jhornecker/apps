@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { ECHELLE_VALEUR } from '~/utils/priorisation'
+import { ECHELLE_TAILLE, ECHELLE_VALEUR } from '~/utils/priorisation'
 import { AXES_VALEUR, type AxeValeur, type NotesValeurApi } from '~/utils/valeur'
 
 /**
  * Les quatre axes de valeur de l'onglet Valeur (UX-E08-F03, RG-OVA-02, maquette écran 1) : libellé, boutons 1 à 5 (`aria-pressed`, « Urgence 3 sur 5 »),
- * « effacer », aide d'une ligne. Hors droit d'écrire : boutons grisés. Le composant ne fait qu'émettre la note choisie.
+ * « effacer », aide d'une ligne ; puis la taille WSJF (UX-E12-L4 : boutons 1, 2, 3, 5, 8 et « effacer », même présentation). Hors droit d'écrire : boutons grisés. Le composant ne fait qu'émettre la note choisie.
  */
-const props = defineProps<{ notes: NotesValeurApi; modifiable: boolean }>()
-const emit = defineEmits<{ noter: [axe: AxeValeur, note: number | null] }>()
+const props = defineProps<{ notes: NotesValeurApi; taille: number | null; modifiable: boolean }>()
+const emit = defineEmits<{ noter: [axe: AxeValeur, note: number | null]; taille: [taille: number | null] }>()
 const { t } = useI18n()
 const choisir = (axe: AxeValeur, note: number | null): void => {
   if (props.modifiable) emit('noter', axe, note)
+}
+const choisirTaille = (taille: number | null): void => {
+  if (props.modifiable) emit('taille', taille)
 }
 </script>
 
@@ -50,6 +53,36 @@ const choisir = (axe: AxeValeur, note: number | null): void => {
         </button>
       </span>
       <small>{{ t(`valeur.axe.${a}.aide`) }}</small>
+    </div>
+    <div class="axe">
+      <b id="axe-taille">{{ t('valeur.taille.libelle') }}</b>
+      <span
+        class="notes"
+        role="group"
+        aria-labelledby="axe-taille"
+      >
+        <button
+          v-for="n in ECHELLE_TAILLE"
+          :key="n"
+          type="button"
+          :aria-pressed="taille === n"
+          :aria-label="t('valeur.taille.choisir', { note: n })"
+          :disabled="!modifiable"
+          @click="choisirTaille(n)"
+        >
+          {{ n }}
+        </button>
+        <button
+          type="button"
+          class="effacer"
+          :aria-label="t('valeur.taille.effacer_taille')"
+          :disabled="!modifiable"
+          @click="choisirTaille(null)"
+        >
+          {{ t('valeur.note.effacer') }}
+        </button>
+      </span>
+      <small>{{ t('valeur.taille.aide', { wsjf: t('valeur.wsjf.sigle') }) }}</small>
     </div>
   </div>
 </template>

@@ -9,7 +9,7 @@ import { useValeurBrouillon } from '~/composables/useValeurBrouillon'
 import type { AxeValeur, InitiativeValeur } from '~/utils/valeur'
 
 /**
- * Onglet Valeur de la fiche initiative (UX-E08-F03, maquette `docs/maquettes/valeur/index.html`, écran 1) : quatre notes sur 5, nature et description libre,
+ * Onglet Valeur de la fiche initiative (UX-E08-F03, maquette `docs/maquettes/valeur/index.html`, écran 1) : quatre notes sur 5, taille WSJF (1, 2, 3, 5, 8), nature et description libre,
  * carte « Calculé » rendue par l'aperçu serveur. Brouillon local ; « Enregistrer » envoie la seule commande `noterValeur`, puis la fiche se relit, même en cas
  * d'échec (le message reste). Hors droit d'écrire (annoncé par l'aperçu) : lecture seule, aucun bouton d'écriture. Ni horizon ni coût ici (F03 Q2).
  */
@@ -23,6 +23,10 @@ const modifiable = computed(() => apercu.value?.modifiable === true)
 const enregistre = ref(false)
 const noter = (axe: AxeValeur, note: number | null): void => {
   brouillon.notes[axe] = note
+  enregistre.value = false
+}
+const tailler = (taille: number | null): void => {
+  brouillon.taille = taille
   enregistre.value = false
 }
 const valider = async (): Promise<void> => {
@@ -47,8 +51,10 @@ const valider = async (): Promise<void> => {
         <span class="k">{{ t('valeur.onglet.niveau') }}</span>
         <AxesValeur
           :notes="brouillon.notes"
+          :taille="brouillon.taille"
           :modifiable="modifiable"
           @noter="noter"
+          @taille="tailler"
         />
       </div>
     </Carte>
@@ -62,7 +68,7 @@ const valider = async (): Promise<void> => {
         <CalculValeur
           v-if="apercu"
           :apercu="apercu"
-          :taille="initiative.wsjf?.taille ?? null"
+          :taille="brouillon.taille"
         />
         <Chargement v-else-if="!erreurApercu" />
         <MessageErreur :message="erreurApercu" />
