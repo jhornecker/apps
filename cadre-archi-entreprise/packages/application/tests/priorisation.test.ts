@@ -42,10 +42,11 @@ describe('definirPriorite et noterWsjf (F01)', () => {
     const autre = monde(['porteur']); await autre.poser(ini(1, { porteur: 'x.autre', creePar: 'x.autre' }))
     expect(await definirPriorite(autre.deps)({ id: I(1), priorite: 'p2' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
   })
-  it('notes du WSJF : échelle courte validée, effacement par null', async () => {
+  it('notes du WSJF : échelles validées (1 à 5, taille 1, 2, 3, 5, 8), effacement par null', async () => {
     const m = monde(); await m.poser(ini(1))
     expect(await noterWsjf(m.deps)({ id: I(1), wsjf: { valeurMetier: 5, urgence: 3, reductionRisque: 2, taille: 3 } })).toMatchObject({ ok: true, valeur: { wsjf: { valeurMetier: 5, taille: 3 } } })
-    expect(await noterWsjf(m.deps)({ id: I(1), wsjf: { valeurMetier: 4 } as never })).toMatchObject({ ok: false, erreur: { detail: 'valeur_invalide' } })
+    expect(await noterWsjf(m.deps)({ id: I(1), wsjf: { valeurMetier: 8 } as never })).toMatchObject({ ok: false, erreur: { detail: 'valeur_invalide' } })
+    expect(await noterWsjf(m.deps)({ id: I(1), wsjf: { taille: 4 } as never })).toMatchObject({ ok: false, erreur: { detail: 'valeur_invalide' } })
     expect(await noterWsjf(m.deps)({ id: I(1), wsjf: null })).toMatchObject({ ok: true, valeur: { wsjf: null } })
   })
 })
@@ -53,7 +54,7 @@ describe('definirPriorite et noterWsjf (F01)', () => {
 describe('lirePriorisation (F01, F02) : écran d\'arbitrage', () => {
   it('liste les P1 par rang puis non classées, le plafond (alerte au-delà, sans blocage) et les chiffres calculés', async () => {
     const m = monde(); await monter(m)
-    await m.poser(ini(1, { priorite: 'p1', rang: 1, wsjf: { valeurMetier: 8, urgence: 5, reductionRisque: 3, taille: 5 }, valeur: { nature: ['gain_financier'], valeurAttendue: '2 M€' } }))
+    await m.poser(ini(1, { priorite: 'p1', rang: 1, wsjf: { valeurMetier: 5, urgence: 4, reductionRisque: 3, taille: 5 }, valeur: { nature: ['gain_financier'], valeurAttendue: '2 M€' } }))
     const deps = { ...m.deps, portefeuilles: parametrage({ plafondP1: 2 }) }
     const r = await lirePriorisation(deps)({ portefeuille: 'digital' })
     expect(r.ok).toBe(true)
@@ -62,7 +63,7 @@ describe('lirePriorisation (F01, F02) : écran d\'arbitrage', () => {
     expect(r.valeur.nonClassees.map((l) => l.id)).toEqual([I(3)])
     expect(r.valeur.autres.map((l) => l.id)).toEqual([I(4)])
     expect(r.valeur.plafond).toEqual({ portefeuille: 'digital', plafond: 2, nombre: 3, depasse: true, excedent: 1 })
-    expect(r.valeur.classees[0]?.wsjf).toMatchObject({ coutDuRetard: 16, score: 3.2 })
+    expect(r.valeur.classees[0]?.wsjf).toMatchObject({ coutDuRetard: 12, score: 2.4 })
     expect(r.valeur.classees[0]?.valeur).toEqual({ nature: ['gain_financier'], valeurAttendue: '2 M€' })
     expect(r.valeur.ordreWsjf[0]).toBe(I(1))
     expect(r.valeur.assistantActif).toBe(false)

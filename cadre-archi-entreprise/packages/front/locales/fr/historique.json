@@ -81,6 +81,7 @@
     "positionnerVersion": "position d'une version",
     "retirerVersion": "version retirée",
     "synchroniserTechnologies": "synchronisation endoflife.date",
+    "noterValeur": "valeur de l'initiative (notes et valeur attendue)",
     "noterArchitecture": "note d'architecture",
     "evaluerFamilles": "avis par famille de règles",
     "lancerEvaluation": "lancement d'une évaluation d'architecture",

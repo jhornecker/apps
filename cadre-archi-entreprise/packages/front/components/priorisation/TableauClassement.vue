@@ -4,7 +4,7 @@ import { nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PastilleOrigine from '~/components/socle/PastilleOrigine.vue'
 import PastillePriorite from '~/components/socle/PastillePriorite.vue'
-import { decalerDansListe, ECHELLE_WSJF, type AlerteClassementApi, type LignePriorisationApi, type NotesWsjfApi } from '~/utils/priorisation'
+import { decalerDansListe, echelleNote, type AlerteClassementApi, type LignePriorisationApi, type NotesWsjfApi } from '~/utils/priorisation'
 
 /**
  * Classement proposé (L4-E05-F02) : les P1 dans l'ordre du brouillon. On déplace une ligne par sa poignée (pointeur), par les boutons
@@ -329,7 +329,7 @@ const declasser = (id: string, e: Event): void => {
                     >
                       <option value="">{{ t('priorisation.wsjf.non_note') }}</option>
                       <option
-                        v-for="v in ECHELLE_WSJF"
+                        v-for="v in echelleNote(c)"
                         :key="v"
                         :value="String(v)"
                       >{{ v }}</option>

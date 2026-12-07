@@ -77,6 +77,8 @@ import { proposerQualificationAdherence, qualifierAdherence } from './commandes/
 import { lireMatriceAdherences } from './requetes/matrice-adherences.ts'
 import { genererNoteArbitrage } from './commandes/note-arbitrage.ts'
 import { definirPriorite, noterWsjf } from './commandes/priorite.ts'
+import { noterValeur } from './commandes/valeur.ts'
+import { apercuValeur } from './requetes/valeur.ts'
 import { enregistrerBrouillonPriorisation, proposerClassement, redigerPriorisation, validerBrouillonPriorisation } from './commandes/priorisation.ts'
 import { lirePriorisation } from './requetes/priorisation.ts'
 import { gererLien } from './commandes/gerer-lien.ts'
@@ -323,6 +325,8 @@ const composerBase = (deps: DepsApplication) => {
     // Priorisation (L4-E05)
     definirPriorite: definirPriorite(deps),
     noterWsjf: noterWsjf(deps),
+    noterValeur: noterValeur(deps),
+    apercuValeur: apercuValeur(deps),
     lirePriorisation: lirePriorisation(deps),
     enregistrerBrouillonPriorisation: enregistrerBrouillonPriorisation(deps),
     validerBrouillonPriorisation: validerBrouillonPriorisation(deps),

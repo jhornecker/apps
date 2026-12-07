@@ -30,7 +30,7 @@ describe('proposerPorte (F01) : décision de type porte en brouillon, rien n\'av
     const r = await proposerPorte(m.deps)({ id: INI, porte: 'b', issue: 'go_reserves' })
     expect(r).toMatchObject({ ok: true, valeur: { id: 'DEC-001', typeDecision: 'porte', statut: 'brouillon', typeInstance: 'comite_dsi', portefeuille: 'digital', liens: [{ type: 'franchit', cible: INI, porte: 'b', issue: 'go_reserves' }] } })
     expect(r.ok && r.valeur.corps).toContain('Issue proposée : go_reserves')
-    expect(r.ok && r.valeur.corps).toContain('Attendus fournis : 0 / 6')
+    expect(r.ok && r.valeur.corps).toContain('Attendus fournis : 0 / 7')
     expect((await lire(m, INI)).validation).toBe('idee')
   })
   it('porte A : instance par défaut le comité du portefeuille ; instance paramétrable', async () => {
@@ -286,12 +286,12 @@ describe('lireValidation (F02) : parcours, cartes de porte, score, alertes', () 
     expect(a?.score).toEqual({ fournis: 3, total: 5, pourcent: 60 })
     expect(a?.attendus.find((x) => x.code === 'valeur')).toMatchObject({ statut: 'fourni', calcule: true })
     expect(b).toMatchObject({ code: 'b', etat: 'prevue', prevue: '2027-06-10', instance: 'comite_dsi', avis: { requis: true, decision: null, demande: null, prochaineSeance: null } })
-    expect(b?.score).toEqual({ fournis: 1, total: 6, pourcent: 17 })
+    expect(b?.score).toEqual({ fournis: 1, total: 7, pourcent: 14 })
     expect(b?.attendus.find((x) => x.code === 'hld')).toEqual({ code: 'hld', statut: 'partiel', calcule: false, note: 'v0.6' })
     expect(v.alertes).toEqual([{ code: 'porte_b_sans_avis', niveau: 'rouge' }])
     expect(v.modifiable).toBe(true)
     // Météo calculée par le serveur à la date de l'horloge (alerte rouge, échéance de la porte B lointaine).
-    expect(v.gouvernance).toMatchObject({ etape: 'avant_projet', meteo: 'orage', raison: 'alerte_rouge', prochaine: { porte: 'b', date: '2027-06-10', pourcent: 17 } })
+    expect(v.gouvernance).toMatchObject({ etape: 'avant_projet', meteo: 'orage', raison: 'alerte_rouge', prochaine: { porte: 'b', date: '2027-06-10', pourcent: 14 } })
     expect(v.gouvernance.prochaine?.jours).toBe(Math.round((Date.parse('2027-06-10T00:00:00Z') - Date.parse(`${m.horloge.aujourdhui()}T00:00:00Z`)) / 86_400_000))
   })
   it('l\'avis demandé et la prochaine séance de l\'instance d\'architecture sont rendus ; l\'avis accepté lève l\'alerte rouge', async () => {

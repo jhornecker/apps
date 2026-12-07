@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import PastillePriorite from '~/components/socle/PastillePriorite.vue'
 import { creerI18n } from '~/i18n/options'
 import { texteInsight, type InsightApi } from '~/utils/planification'
-import { decalerDansListe, ECHELLE_WSJF, PRIORITES } from '~/utils/priorisation'
+import { decalerDansListe, ECHELLE_TAILLE, ECHELLE_VALEUR, echelleNote, PRIORITES } from '~/utils/priorisation'
 
 const i18n = creerI18n()
 
@@ -42,7 +42,10 @@ describe('aides de classement (alternative clavier au glisser-déplacer)', () =>
     expect(decalerDansListe(['a', 'b', 'c'], 2, 1)).toEqual(['a', 'b', 'c'])
     expect(decalerDansListe(['a', 'b', 'c'], 5, 1)).toEqual(['a', 'b', 'c'])
   })
-  it('l\'échelle du WSJF est celle du serveur', () => {
-    expect(ECHELLE_WSJF).toEqual([1, 2, 3, 5, 8])
+  it('les échelles sont celles du serveur : 1 à 5 pour le coût du retard, 1, 2, 3, 5, 8 pour la taille (UX-E08-F01)', () => {
+    expect(ECHELLE_VALEUR).toEqual([1, 2, 3, 4, 5])
+    expect(ECHELLE_TAILLE).toEqual([1, 2, 3, 5, 8])
+    expect(['valeurMetier', 'urgence', 'reductionRisque'].map((c) => echelleNote(c as 'urgence'))).toEqual([ECHELLE_VALEUR, ECHELLE_VALEUR, ECHELLE_VALEUR])
+    expect(echelleNote('taille')).toBe(ECHELLE_TAILLE)
   })
 })

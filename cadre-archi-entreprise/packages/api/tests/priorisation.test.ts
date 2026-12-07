@@ -106,3 +106,22 @@ describe('priorisation (L4-E05) : de la priorité au rang décidé', () => {
     expect(m.initiatives.map((i: { id: string }) => i.id)).toEqual(['INI-001', 'INI-002', 'INI-003'])
   })
 })
+
+describe('valeur (UX-E08-F01, F02) : noterValeur, aperçu, porte B', () => {
+  it('écrit les quatre notes et la valeur attendue ; aperçu calculé par le serveur ; refus hors rôle et hors échelle', async () => {
+    await jeu()
+    expect((await post('noterWsjf', { id: 'INI-001', wsjf: { taille: 3 } })).statusCode).toBe(200)
+    const r = await post('noterValeur', { id: 'INI-001', valeurMetier: 4, urgence: 3, reductionRisque: 2, effetLevier: 5, nature: ['qualitatif'], valeurAttendue: 'Image de marque' })
+    expect(r.statusCode).toBe(200)
+    expect(r.json().wsjf).toEqual({ valeurMetier: 4, urgence: 3, reductionRisque: 2, taille: 3, effetLevier: 5 })
+    expect((await post('noterValeur', { id: 'INI-001', urgence: 8 })).statusCode).toBe(400)
+    expect((await post('noterValeur', { id: 'INI-001', urgence: 2 }, 'lecteur')).statusCode).toBe(403)
+    const a = await get('/objets/INI-001/valeur/apercu?urgence=&effetLevier=1', 'lecteur')
+    expect(a.statusCode).toBe(200)
+    expect(a.json()).toEqual({ niveau: { valeur: 2.3, notes: { valeurMetier: 4, urgence: null, reductionRisque: 2, effetLevier: 1 }, comptees: 3, total: 4 }, coutDuRetard: null, score: null, valeurDeclaree: 'partiel' })
+    expect((await get('/objets/INI-001/valeur/apercu?taille=4')).statusCode).toBe(400)
+    const v = (await get('/objets/INI-001/validation')).json()
+    expect(v.valeurDeclaree).toEqual({ valeur: 3.5, comptees: 4, total: 4, decrite: true })
+    expect(v.portes[1].attendus.find((x: { code: string }) => x.code === 'valeur_declaree')).toMatchObject({ statut: 'fourni', calcule: true })
+  })
+})

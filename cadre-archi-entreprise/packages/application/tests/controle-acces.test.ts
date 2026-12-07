@@ -184,6 +184,9 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lireNotationParc: async (i, j) => application.lireNotationParc(await avec(i, j, objets.application()))(),
   lireCarteTime: async (i, j) => application.lireCarteTime(await avec(i, j, objets.application()))(),
   lireOngletNotation: async (i, j) => application.lireOngletNotation(await avec(i, j, objets.application()))({ id: 'APP-001' }),
+  // Valeur (UX-E08-F01)
+  noterValeur: async (i, j) => application.noterValeur(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, effetLevier: 4 }),
+  apercuValeur: async (i, j) => application.apercuValeur(await avec(i, j, objets.initiative()))({ id: INI, urgence: 2 }),
   apercuNotation: async (i, j) => application.apercuNotation(await avec(i, j, objets.application()))({ id: 'APP-001', dette: 'forte' }),
   lireSyntheseNotation: async (i, j) => application.lireSyntheseNotation(await avec(i, j, objets.application()))({ id: 'APP-001' }),
   // Référentiel des technologies (UX-E10-L2)

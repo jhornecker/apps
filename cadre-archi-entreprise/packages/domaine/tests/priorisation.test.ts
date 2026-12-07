@@ -45,18 +45,21 @@ describe('classement en vigueur et ordre (RG-PRI-01)', () => {
 })
 
 describe('WSJF : calculé, jamais décisif', () => {
-  it('coût du retard = somme des trois notes, score = coût / taille, deux décimales', () => {
-    expect(scoreWsjf({ valeurMetier: 8, urgence: 5, reductionRisque: 3, taille: 5 })).toEqual({ coutDuRetard: 16, score: 3.2 })
-    expect(scoreWsjf({ valeurMetier: 5, urgence: 3, reductionRisque: 2, taille: 3 })).toEqual({ coutDuRetard: 10, score: 3.33 })
+  it('coût du retard = somme des trois notes, score = coût / taille, deux décimales ; le levier n\'y entre pas', () => {
+    expect(scoreWsjf({ valeurMetier: 5, urgence: 4, reductionRisque: 3, taille: 5, effetLevier: 5 })).toEqual({ coutDuRetard: 12, score: 2.4 })
+    expect(scoreWsjf({ valeurMetier: 4, urgence: 3, reductionRisque: 2, taille: 3, effetLevier: null })).toEqual({ coutDuRetard: 9, score: 3 })
+    expect(scoreWsjf({ valeurMetier: 4, urgence: 3, reductionRisque: 3, taille: 3, effetLevier: null })).toEqual({ coutDuRetard: 10, score: 3.33 })
   })
   it('sans toutes les notes de coût, ou sans taille : pas de score', () => {
     expect(scoreWsjf(null)).toEqual({ coutDuRetard: null, score: null })
-    expect(scoreWsjf({ valeurMetier: 8, urgence: null, reductionRisque: 3, taille: 5 })).toEqual({ coutDuRetard: null, score: null })
-    expect(scoreWsjf({ valeurMetier: 8, urgence: 1, reductionRisque: 3, taille: null })).toEqual({ coutDuRetard: 12, score: null })
+    expect(scoreWsjf({ valeurMetier: 5, urgence: null, reductionRisque: 3, taille: 5, effetLevier: 4 })).toEqual({ coutDuRetard: null, score: null })
+    expect(scoreWsjf({ valeurMetier: 5, urgence: 1, reductionRisque: 3, taille: null, effetLevier: null })).toEqual({ coutDuRetard: 9, score: null })
   })
-  it('refuse une note hors échelle courte', () => {
-    expect(Wsjf.safeParse({ valeurMetier: 4 }).success).toBe(false)
-    expect(Wsjf.safeParse({ valeurMetier: 5 }).success).toBe(true)
+  it('refuse une note hors échelle : 1 à 5 pour les axes, 1, 2, 3, 5, 8 pour la taille', () => {
+    expect(Wsjf.safeParse({ valeurMetier: 8 }).success).toBe(false)
+    expect(Wsjf.safeParse({ valeurMetier: 4, effetLevier: 5 }).success).toBe(true)
+    expect(Wsjf.safeParse({ taille: 4 }).success).toBe(false)
+    expect(Wsjf.safeParse({ taille: 8 }).success).toBe(true)
   })
   it('suggère un ordre : score décroissant, non notées en dernier', () => {
     expect(ordreWsjf([{ id: 'INI-003', score: null }, { id: 'INI-002', score: 1 }, { id: 'INI-001', score: 3 }]).map((l) => l.id)).toEqual(['INI-001', 'INI-002', 'INI-003'])

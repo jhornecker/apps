@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises'
 import { parse } from 'yaml'
 import type { Horloge } from '@cadre/application'
-import { DecisionId, dependancesDeclarees, erreursDependances, IniId, idScenarioReference, InstanceId, placementsSouhaites, porteFranchie, resoudreCible, Scenario, validationDepuisStatut, type Initiative, type InitiativeScenario } from '@cadre/domaine'
+import { DecisionId, CORRESPONDANCE_ECHELLE_WSJF, dependancesDeclarees, erreursDependances, IniId, idScenarioReference, InstanceId, placementsSouhaites, porteFranchie, resoudreCible, Scenario, validationDepuisStatut, type Initiative, type InitiativeScenario } from '@cadre/domaine'
 import { cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
 import { DepotFichiers } from './depot-fichiers.ts'
 import { analyser } from './format.ts'
@@ -453,8 +453,80 @@ export const etapePriorisation: EtapeMigration = {
   },
 }
 
-/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E08 `scenarios_reference`, L4-E10 `validation`, L4-E02 `dependances`, L4-E05 `priorisation`. */
-export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeInitiatives, etapeDecisionsEtInstances, etapeScenariosReference, etapeValidation, etapeDependances, etapePriorisation]
+/** Clés YAML des trois notes du coût du retard, sur l'ancienne échelle 1, 2, 3, 5, 8 (la taille n'est pas touchée). */
+const AXES_ANCIENNE_ECHELLE = ['valeur_metier', 'urgence', 'reduction_risque'] as const
+
+/**
+ * UX-E08-F01 (RG-VAL-08 à 10) : les notes valeur métier, urgence et réduction de risque passent de 1, 2, 3, 5, 8 à 1..5 (5 → 4, 8 → 5) et
+ * `wsjf` reçoit `effet_levier: null`. La décision et le journal se font sur l'**en-tête brut** (un 8 n'est plus valide pour le schéma) ;
+ * l'objet est lu par `analyser` (lecture tolérante de l'ancienne échelle) et écrit par le dépôt. Idempotente : un `wsjf` qui porte
+ * `effet_levier` est déjà sur 5 et n'est jamais remappé. Une initiative sans `wsjf` n'est pas réécrite. À blanc, rien n'est écrit.
+ */
+export const etapeValeurSur5: EtapeMigration = {
+  code: 'valeur_sur_5',
+  appliquer: async ({ racine, depot, aBlanc, auteur }) => {
+    const etape = 'valeur_sur_5'
+    const dossier = sousRacine(racine, 'initiatives')
+    if (dossier === null) throw new Error('chemin_refuse')
+    const entrees: EntreeJournal[] = []
+    const noms = (await readdir(dossier, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() || e.isSymbolicLink()).map((e) => e.name).sort((x, y) => Number(x > y) - Number(x < y))
+    for (const nom of noms) {
+      const id = IniId.safeParse(NOM_INITIATIVE.exec(nom)?.[1])
+      if (!id.success) continue
+      const chemin = sousRacine(racine, 'initiatives', nom)
+      if (chemin === null || !(await lstat(chemin)).isFile()) {
+        entrees.push({ etape, id: id.data, action: 'erreur', detail: 'lien_symbolique' })
+        continue
+      }
+      const texte = await readFile(chemin, 'utf8')
+      const brut = entete(texte)
+      if (brut === null) {
+        entrees.push({ etape, id: id.data, action: 'erreur', detail: 'en_tete_illisible' })
+        continue
+      }
+      const wsjf = brut['wsjf']
+      if (wsjf === null || wsjf === undefined || typeof wsjf !== 'object' || Array.isArray(wsjf)) {
+        entrees.push({ etape, id: id.data, action: 'ignore', detail: 'sans_wsjf' })
+        continue
+      }
+      const notes = wsjf as Record<string, unknown>
+      if ('effet_levier' in notes) {
+        entrees.push({ etape, id: id.data, action: 'ignore', detail: 'deja_migree' })
+        continue
+      }
+      const changements: string[] = []
+      let horsEchelle = false
+      for (const axe of AXES_ANCIENNE_ECHELLE) {
+        const avant = notes[axe]
+        if (avant === null || avant === undefined) continue
+        const apres = typeof avant === 'number' ? CORRESPONDANCE_ECHELLE_WSJF[avant] : undefined
+        if (apres === undefined) horsEchelle = true
+        else changements.push(`${axe}:${String(avant)}>${String(apres)}`)
+      }
+      if (horsEchelle) {
+        entrees.push({ etape, id: id.data, action: 'erreur', detail: 'note_hors_echelle' })
+        continue
+      }
+      const lu = analyser(texte)
+      if (!lu.ok || lu.valeur.type !== 'initiative') {
+        entrees.push({ etape, id: id.data, action: 'erreur', detail: 'schema_invalide' })
+        continue
+      }
+      if (!aBlanc) {
+        const ecrit = await depot.ecrire(lu.valeur, auteur)
+        if (!ecrit.ok) {
+          entrees.push({ etape, id: id.data, action: 'erreur', detail: ecrit.erreur.code })
+          continue
+        }
+      }
+      entrees.push({ etape, id: id.data, action: 'modifie', detail: [...changements, 'effet_levier:ajoute'].join(' ') })
+    }
+    return entrees
+  },
+}
+
+/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E08 `scenarios_reference`, L4-E10 `validation`, L4-E02 `dependances`, L4-E05 `priorisation`, UX-E08 `valeur_sur_5`. */
+export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeInitiatives, etapeDecisionsEtInstances, etapeScenariosReference, etapeValidation, etapeDependances, etapePriorisation, etapeValeurSur5]
 
 const resumer = (entrees: readonly EntreeJournal[]): Record<ActionJournal, number> =>
   Object.fromEntries(ACTIONS_JOURNAL.map((a) => [a, entrees.filter((e) => e.action === a).length])) as Record<ActionJournal, number>

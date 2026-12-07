@@ -16,7 +16,7 @@ const ligne = (id: string, extra: Partial<LignePriorisationApi> = {}): LignePrio
 })
 const montageTableau = (props: Partial<InstanceType<typeof TableauClassement>['$props']> = {}) =>
   mount(TableauClassement, {
-    props: { lignes: [ligne('INI-001', { rang: 1 }), ligne('INI-002', { rang: 2, wsjf: { notes: { valeurMetier: 8, urgence: 5, reductionRisque: 3, taille: 5 }, coutDuRetard: 16, score: 3.2 } }), ligne('INI-003')], origines: ['metier'], alertes: [], rangsProposes: new Map(), rangsWsjf: new Map([['INI-002', 1]]), modifiable: true, ...props },
+    props: { lignes: [ligne('INI-001', { rang: 1 }), ligne('INI-002', { rang: 2, wsjf: { notes: { valeurMetier: 5, urgence: 4, reductionRisque: 3, taille: 5 }, coutDuRetard: 12, score: 2.4 } }), ligne('INI-003')], origines: ['metier'], alertes: [], rangsProposes: new Map(), rangsWsjf: new Map([['INI-002', 1]]), modifiable: true, ...props },
     global: { plugins: [i18n], stubs: STUBS },
   })
 
@@ -31,7 +31,7 @@ describe('TableauClassement (L4-E05-F02)', () => {
     expect(texte).toContain('2 M€')
     expect(texte).toContain('2027-T1 à 2027-T2')
     expect(texte).toContain('1 reçue(s), 2 émise(s)')
-    expect(texte).toContain('3,2')
+    expect(texte).toContain('2,4')
     expect(texte).toContain('Rang 1 selon le WSJF')
     expect(l[2]?.text()).toContain('non classée')
     expect(l[0]?.find('.priorite').text()).toBe('P1')
@@ -86,11 +86,12 @@ describe('TableauClassement (L4-E05-F02)', () => {
     await w.find('tr[data-initiative="INI-003"] button[aria-expanded]').trigger('click')
     const selects = w.findAll('.formulaire-wsjf select')
     expect(selects).toHaveLength(4)
-    expect(selects[0]?.findAll('option').map((o) => o.text())).toEqual(['—', '1', '2', '3', '5', '8'])
-    await selects[0]?.setValue('5')
+    expect(selects[0]?.findAll('option').map((o) => o.text())).toEqual(['—', '1', '2', '3', '4', '5'])
+    expect(selects[3]?.findAll('option').map((o) => o.text())).toEqual(['—', '1', '2', '3', '5', '8'])
+    await selects[0]?.setValue('4')
     await selects[3]?.setValue('3')
     await w.find('.formulaire-wsjf').trigger('submit')
-    expect(w.emitted('noter')).toEqual([['INI-003', { valeurMetier: 5, urgence: null, reductionRisque: null, taille: 3 }]])
+    expect(w.emitted('noter')).toEqual([['INI-003', { valeurMetier: 4, urgence: null, reductionRisque: null, taille: 3 }]])
     expect(w.find('.formulaire-wsjf').exists()).toBe(false)
   })
   it('les alertes du classement sont portées par la ligne concernée', () => {
