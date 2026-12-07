@@ -23,6 +23,8 @@ const { t } = useI18n()
 const route = useRoute()
 const api = useApi()
 const id = computed(() => String(route.params['id']))
+/** Exercice demandé par le lien (`?exercice=`, depuis l'Arbitrage) ; sans lui, le serveur désigne l'exercice par défaut. */
+const exerciceDemande = computed(() => (typeof route.query['exercice'] === 'string' ? route.query['exercice'] : undefined))
 const etat = ref<'chargement' | 'introuvable' | 'refuse' | 'erreur' | 'pret'>('chargement')
 const fiche = ref<FicheVue | undefined>(undefined)
 const onglet = useOngletUrl(id)
@@ -125,6 +127,7 @@ const type = computed(() => typeDeId(id.value))
       :id="fiche.id"
       :objet="fiche.brut"
       :version="fiche.empreinte"
+      :exercice-id="exerciceDemande"
     />
     <Onglets
       v-model="onglet"
@@ -179,6 +182,7 @@ const type = computed(() => typeDeId(id.value))
       <OngletBudget
         v-else-if="onglet === 'budget' && fiche.type === 'initiative' && extensionActive('budget')"
         :id="fiche.id"
+        :exercice-id="exerciceDemande"
         @change="charger"
       />
       <OngletValidation

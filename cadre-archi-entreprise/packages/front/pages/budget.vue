@@ -39,6 +39,8 @@ const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
 const exercices = ref<readonly ResumeExerciceApi[]>([])
 /** Annoncé par le serveur (rôle architecte ou décideur) : le front ne connaît aucun rôle ; `creerExercice` revalide. */
 const peutCreer = ref(false)
+/** Exercice désigné par le serveur : le plus récent ouvert qui a une campagne en cours, à défaut le plus récent ouvert. */
+const parDefaut = ref<string | null>(null)
 const courant = ref(typeof route.query['exercice'] === 'string' ? route.query['exercice'] : '')
 const lecture = ref<LectureExerciceApi | undefined>(undefined)
 const onglet = ref('campagnes')
@@ -99,12 +101,16 @@ const charger = async (): Promise<void> => {
     const liste = await api.lire<ListeExercicesApi>('budget/exercices')
     exercices.value = liste.exercices
     peutCreer.value = liste.peutCreer
+    parDefaut.value = liste.campagneParDefaut
   } catch {
     etat.value = 'erreur'
     return
   }
-  // Par défaut, l'exercice ouvert le plus récent (la liste est du plus récent au plus ancien).
-  if (!exercices.value.some((x) => x.id === courant.value)) courant.value = (exercices.value.find((x) => x.statut === 'ouvert') ?? exercices.value[0])?.id ?? ''
+  // Sans exercice (valide) dans l'URL : celui que le serveur désigne (campagne en cours de préférence), inscrit dans l'URL.
+  if (!exercices.value.some((x) => x.id === courant.value)) {
+    courant.value = parDefaut.value ?? ''
+    if (courant.value !== '') synchroniserUrl(true)
+  }
   if (courant.value === '') {
     etat.value = 'vide'
     return
@@ -112,6 +118,18 @@ const charger = async (): Promise<void> => {
   await chargerExercice()
 }
 onMounted(charger)
+/** L'exercice choisi est dans l'URL : un lien ou un retour arrière le garde. Un choix de l'utilisateur ajoute une entrée d'historique. */
+const synchroniserUrl = (remplacer: boolean): void => {
+  if (courant.value === '' || route.query['exercice'] === courant.value) return
+  void navigateTo({ path: '/budget', query: { ...route.query, exercice: courant.value } }, { replace: remplacer })
+}
+const choisirExercice = (id: string): void => {
+  courant.value = id
+  synchroniserUrl(false)
+}
+watch(() => route.query['exercice'], (id) => {
+  if (typeof id === 'string' && id !== courant.value && exercices.value.some((x) => x.id === id)) courant.value = id
+})
 watch(courant, () => {
   message.value = ''
   information.value = ''
@@ -208,8 +226,9 @@ const passe = async (resultat: { suivant: string }): Promise<void> => {
         />
         <SelecteurExercice
           v-if="exercices.length > 1"
-          v-model="courant"
+          :model-value="courant"
           :exercices="exercices"
+          @update:model-value="choisirExercice"
         />
         <BoutonOuvrirExercice
           discret

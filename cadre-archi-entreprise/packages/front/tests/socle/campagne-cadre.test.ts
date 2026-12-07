@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import BarreCampagne from '~/components/budget/BarreCampagne.vue'
 import BarreVue from '~/components/budget/BarreVue.vue'
@@ -66,11 +66,11 @@ describe('page Arbitrage : étapes et campagne courante (UX-E04-F17)', () => {
   beforeEach(() => { vi.unstubAllGlobals(); remettreCookies(); document.body.innerHTML = '' })
   /** L'exercice 2028 reçoit les mêmes réponses que 2027, aux identifiants près. */
   const pour = <T>(chemin: string, x: T): T => (chemin.includes('EXE-2028') ? JSON.parse(JSON.stringify(x).replaceAll('2027', '2028')) as T : x)
-  const installer = (opts: { parDefaut?: string | null; peutCreer?: boolean; exercices?: readonly (typeof RESUME_EXERCICE)[]; budgetActif?: boolean; query?: Record<string, string>; sansCampagne?: boolean; grille?: (chemin: string) => unknown } = {}) => {
+  const installer = (opts: { parDefaut?: string | null; peutCreer?: boolean; exercices?: readonly (typeof RESUME_EXERCICE)[]; budgetActif?: boolean; query?: Record<string, string>; sansCampagne?: boolean; videPour?: string; grille?: (chemin: string) => unknown } = {}) => {
     fixerMode('lecture')
     const lire = vi.fn(async (chemin: string): Promise<unknown> => {
       if (chemin === 'budget/exercices') return { exercices: opts.exercices ?? [RESUME_EXERCICE], peutCreer: opts.peutCreer ?? true, campagneParDefaut: opts.parDefaut !== undefined ? opts.parDefaut : ((opts.exercices ?? [RESUME_EXERCICE])[0]?.id ?? null) }
-      if (chemin.endsWith('/syntheses-campagnes')) return pour(chemin, opts.sansCampagne === true ? synthesesSansCampagne() : synthesesAvecCampagnes())
+      if (chemin.endsWith('/syntheses-campagnes')) return pour(chemin, opts.sansCampagne === true || (opts.videPour !== undefined && chemin.includes(opts.videPour)) ? synthesesSansCampagne() : synthesesAvecCampagnes())
       if (/-A\/synthese$/.test(chemin)) return pour(chemin, syntheseAnnuelle())
       if (/\/synthese$/.test(chemin)) return pour(chemin, syntheseT1())
       if (/\/grille/.test(chemin)) return opts.grille === undefined ? pour(chemin, grilleT1()) : opts.grille(chemin)
@@ -78,12 +78,13 @@ describe('page Arbitrage : étapes et campagne courante (UX-E04-F17)', () => {
     })
     const navigateTo = vi.fn(async () => undefined)
     vi.stubGlobal('useApi', () => ({ lire, ecrire: vi.fn() }))
-    vi.stubGlobal('useRoute', () => ({ query: opts.query ?? {} }))
+    const route = reactive<{ query: Record<string, string> }>({ query: opts.query ?? {} })
+    vi.stubGlobal('useRoute', () => route)
     vi.stubGlobal('navigateTo', navigateTo)
     vi.stubGlobal('useExtensions', () => ({ actives: computed(() => []), charger: async () => undefined, active: () => opts.budgetActif !== false }))
     vi.stubGlobal('useParametrage', () => ({ charger: async () => undefined, libelle }))
     vi.stubGlobal('useState', (_c: string, init: () => unknown) => ref(init()))
-    return { lire, navigateTo }
+    return { lire, navigateTo, route }
   }
   const monter = async (stubs: Record<string, unknown> = {}) => {
     const w = mount(PageArbitrage, { global: { ...global, stubs: { IdLink: { props: ['id'], template: '<a class="id">{{ id }}</a>' }, NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' }, ...stubs } }, attachTo: document.body })
@@ -175,12 +176,77 @@ describe('page Arbitrage : étapes et campagne courante (UX-E04-F17)', () => {
     expect(w.text()).toContain('La campagne n\'a pas pu être lue.')
   })
   const EXERCICE_2028 = { ...RESUME_EXERCICE, id: 'EXE-2028', titre: 'Budget 2028', annee: 2028 }
-  it('l\'étape Arbitrer n\'a pas de sélecteur d\'exercice (la campagne le porte) ; le titre nomme la campagne, son année et ses mois', async () => {
+  it('le titre nomme la campagne, son année et ses mois', async () => {
     installer({ exercices: [RESUME_EXERCICE, EXERCICE_2028] })
     const w = await monter()
-    expect(w.find('[data-testid="selecteur-exercice"]').exists()).toBe(false)
     expect(net(w.get('h2').text())).toContain('Campagne T1 2027')
     expect(net(w.get('.fil').text())).toMatch(/Campagne T1 2027 · janv\.? → mars/)
+  })
+  it('le sélecteur d\'exercice est visible avec deux exercices, masqué avec un seul', async () => {
+    installer({ exercices: [RESUME_EXERCICE, EXERCICE_2028], parDefaut: 'EXE-2027' })
+    const deux = await monter()
+    expect(deux.get('[data-testid="selecteur-exercice"]').element).toHaveProperty('value', 'EXE-2027')
+    expect(deux.findAll('[data-testid="selecteur-exercice"] option').map((o) => o.text())).toEqual(['Budget 2027', 'Budget 2028'])
+    deux.unmount()
+    installer({ exercices: [RESUME_EXERCICE] })
+    const un = await monter()
+    expect(un.find('[data-testid="selecteur-exercice"]').exists()).toBe(false)
+    expect(un.find('[data-testid="selecteur-campagne"]').exists()).toBe(true)
+  })
+  it('sans exercice dans l\'URL, la page s\'ouvre sur l\'exercice que le serveur désigne (campagneParDefaut)', async () => {
+    const { lire, navigateTo } = installer({ exercices: [EXERCICE_2028, RESUME_EXERCICE], parDefaut: 'EXE-2027' })
+    const w = await monter()
+    expect(lire).not.toHaveBeenCalledWith('budget/exercices/EXE-2028/syntheses-campagnes')
+    expect(w.get('[data-testid="selecteur-exercice"]').element).toHaveProperty('value', 'EXE-2027')
+    expect(navigateTo).toHaveBeenLastCalledWith({ path: '/arbitrage', query: { exercice: 'EXE-2027', campagne: 'EXE-2027-T1', vue: 'grille' } }, { replace: true })
+  })
+  it('changer d\'exercice recharge ses campagnes, remet la campagne à son défaut, met l\'URL et le fil d\'Ariane à jour', async () => {
+    const { lire, navigateTo } = installer({ exercices: [RESUME_EXERCICE, EXERCICE_2028], parDefaut: 'EXE-2027', query: { campagne: 'EXE-2027-A' } })
+    const w = await monter()
+    expect(net(w.get('.fil').text())).toContain('Budget 2027')
+    await w.get('[data-testid="selecteur-exercice"]').setValue('EXE-2028')
+    await flushPromises()
+    expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2028/syntheses-campagnes')
+    expect(lire).toHaveBeenCalledWith('budget/campagnes/EXE-2028-T1/grille')
+    expect(navigateTo).toHaveBeenLastCalledWith({ path: '/arbitrage', query: { exercice: 'EXE-2028', campagne: 'EXE-2028-T1', vue: 'grille' } }, { replace: false })
+    expect(net(w.get('.fil').text())).toContain('Budget 2028')
+    expect(net(w.get('h2').text())).toContain('Campagne T1 2028')
+  })
+  it('retour arrière : l\'URL change d\'exercice, la page recharge les campagnes de cet exercice', async () => {
+    const { lire, route } = installer({ exercices: [RESUME_EXERCICE, EXERCICE_2028], parDefaut: 'EXE-2027' })
+    const w = await monter()
+    route.query = { exercice: 'EXE-2028', campagne: 'EXE-2028-T1', vue: 'grille' }
+    await flushPromises()
+    expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2028/syntheses-campagnes')
+    expect(w.get('[data-testid="selecteur-exercice"]').element).toHaveProperty('value', 'EXE-2028')
+    expect(net(w.get('.fil').text())).toContain('Budget 2028')
+  })
+  it('lien collé sur une autre campagne du même exercice : la campagne change sans recharger l\'exercice', async () => {
+    const { lire, route } = installer()
+    await monter()
+    const avant = lire.mock.calls.filter(([c]) => c.endsWith('/syntheses-campagnes')).length
+    route.query = { exercice: 'EXE-2027', campagne: 'EXE-2027-A', vue: 'grille' }
+    await flushPromises()
+    expect(lire).toHaveBeenCalledWith('budget/campagnes/EXE-2027-A/grille')
+    expect(lire.mock.calls.filter(([c]) => c.endsWith('/syntheses-campagnes')).length).toBe(avant)
+  })
+  it('changer d\'exercice ferme la fiche ouverte', async () => {
+    installer({ exercices: [RESUME_EXERCICE, EXERCICE_2028], parDefaut: 'EXE-2027', query: { fiche: 'INI-009', onglet: 'arbitrer' } })
+    const w = await monter({ FicheArbitrage: true })
+    expect(w.findComponent({ name: 'FicheArbitrage' }).exists()).toBe(true)
+    await w.get('[data-testid="selecteur-exercice"]').setValue('EXE-2028')
+    await flushPromises()
+    expect(w.findComponent({ name: 'FicheArbitrage' }).exists()).toBe(false)
+  })
+  it('un exercice sans campagne : état vide, le sélecteur d\'exercice reste pour en changer', async () => {
+    const { navigateTo } = installer({ exercices: [RESUME_EXERCICE, EXERCICE_2028], parDefaut: 'EXE-2027', videPour: 'EXE-2028' })
+    const w = await monter()
+    await w.get('[data-testid="selecteur-exercice"]').setValue('EXE-2028')
+    await flushPromises()
+    expect(w.text()).toContain('Aucune campagne')
+    expect(w.find('[data-testid="grille-campagne"]').exists()).toBe(false)
+    expect(w.get('[data-testid="selecteur-exercice"]').element).toHaveProperty('value', 'EXE-2028')
+    expect(navigateTo).toHaveBeenLastCalledWith({ path: '/arbitrage', query: { exercice: 'EXE-2028', vue: 'grille' } }, { replace: false })
   })
   it('« 3 · Clôturer » (F19) : l\'aperçu de clôture de la campagne, le titre « Clôturer … » ; « Revenir à l\'arbitrage » rouvre la grille', async () => {
     const { lire, navigateTo } = installer({ query: { campagne: 'EXE-2027-T1', vue: 'cloture' } })

@@ -250,14 +250,15 @@ export const flechePriorite = (avant: number | string | null, apres: number | st
   return f.t(b < a ? 'budget.comparaison.monte' : 'budget.comparaison.baisse')
 }
 
-/** Lecture du chiffrage d'une initiative sur l'exercice ouvert le plus récent (à défaut, le plus récent) ; `null` si aucun exercice n'existe. */
+/** Lecture du chiffrage d'une initiative sur l'exercice demandé, à défaut celui que le serveur désigne (`campagneParDefaut`) ; `null` si aucun exercice n'existe. */
 export const lireBudgetInitiative = async (
   api: { lire: <T>(chemin: string) => Promise<T> },
   id: string,
   exerciceId?: string,
 ): Promise<{ exercice: ResumeExerciceApi; lecture: LectureMontantsInitiativeApi } | null> => {
-  const { exercices } = await api.lire<ListeExercicesApi>('budget/exercices')
-  const exercice = exercices.find((x) => x.id === exerciceId) ?? exercices.find((x) => x.statut === 'ouvert') ?? exercices[0]
+  const { exercices, campagneParDefaut } = await api.lire<ListeExercicesApi>('budget/exercices')
+  // Un exercice demandé qui n'existe pas (lien périmé) : celui que le serveur désigne.
+  const exercice = exercices.find((x) => x.id === exerciceId) ?? exercices.find((x) => x.id === campagneParDefaut)
   if (exercice === undefined) return null
   const lecture = await api.lire<LectureMontantsInitiativeApi>(`budget/initiatives/${encodeURIComponent(id)}/montants?exercice=${encodeURIComponent(exercice.id)}`)
   return { exercice, lecture }
