@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import Infobulle from '~/components/socle/Infobulle.vue'
 import PastillePriorite from '~/components/socle/PastillePriorite.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import { ecartEnTrimestres, SEUIL_GLISSEMENT } from '~/utils/planification'
+import { ecartEnTrimestres, SEUIL_GLISSEMENT } from '~/utils/piste'
 import type { BlocCampagneApi } from '~/utils/roadmap-campagne'
 import { partiesTrimestre } from '~/utils/trimestres'
 

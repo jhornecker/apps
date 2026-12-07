@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { fractionAujourdhui, initialesMois } from '~/utils/planification'
+import { fractionAujourdhui, initialesMois } from '~/utils/piste'
 import { partiesTrimestre } from '~/utils/trimestres'
 import { pct } from '~/utils/pourcentage'
 
@@ -33,7 +33,7 @@ defineExpose({ zone })
     class="grille"
     :class="{ 'avec-etiquettes': etiquettes, haute, serree }"
     role="group"
-    :aria-label="t('planification.timeline.etiquette')"
+    :aria-label="t('planning.frise_aria')"
   >
     <div class="gouttiere" />
     <div class="en-tete">
@@ -41,7 +41,7 @@ defineExpose({ zone })
         v-if="positionIci"
         class="ici-etiquette"
         :style="{ left: positionIci }"
-      >{{ t('planification.timeline.ici') }}</span>
+      >{{ t('planning.ici') }}</span>
       <div class="annees">
         <span
           v-for="a in annees"
@@ -55,7 +55,7 @@ defineExpose({ zone })
           :key="q"
           class="trimestre"
           :class="{ evidence: enEvidence?.includes(q) }"
-        >{{ t('planification.trimestre_seul', { trimestre: partiesTrimestre(q).trimestre }) }}</span>
+        >{{ t('planning.trimestre_seul', { trimestre: partiesTrimestre(q).trimestre }) }}</span>
       </div>
       <div
         class="mois"

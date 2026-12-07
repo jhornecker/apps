@@ -1,5 +1,5 @@
 import type { PrioriteApi } from '~/utils/priorisation'
-import type { NiveauApi } from '~/utils/planification'
+import type { NiveauApi } from '~/utils/piste'
 import { indexTrimestre } from '~/utils/trimestres'
 
 /**

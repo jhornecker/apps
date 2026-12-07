@@ -23,7 +23,6 @@ const sections = computed(() =>
     [
       { cle: 'principal', titre: null },
       { cle: 'extension', titre: 'navigation.extension_architecture' },
-      { cle: 'extension_capacite', titre: 'navigation.extension_capacite' },
       { cle: 'extension_budget', titre: 'navigation.extension_budget' },
       { cle: 'configuration', titre: 'navigation.configuration' },
     ] as const

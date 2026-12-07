@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import GrilleTemps from '~/components/planification/GrilleTemps.vue'
+import GrilleTemps from '~/components/roadmap/GrilleTemps.vue'
 import { rangeesDesBandes } from '~/utils/roadmap'
 
 /**

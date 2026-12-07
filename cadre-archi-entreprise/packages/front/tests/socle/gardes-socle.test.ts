@@ -27,22 +27,11 @@ const TABLEAUX_NATIFS_ADMIS = [
   // Matrices : en-têtes sur les deux axes, cellules cliquables.
   'components/adherences/MatriceAdherences.vue',
   'pages/matrice-gaps.vue',
-  // Grilles de capacité : colonnes par trimestre, lignes de total, cellules de saisie ou fusionnées.
-  'components/capacite/BandeTransverse.vue',
-  'components/capacite/BandeTransverseCompacte.vue',
-  'components/capacite/ComparaisonCapacite.vue',
-  'components/capacite/LissageCapacite.vue',
-  'components/capacite/ParametrageCapacite.vue',
-  'components/capacite/TaillesCharges.vue',
-  'components/capacite/VerdictCapacite.vue',
   // Tableaux à mise en page propre, chacun pour une raison précise :
   // - HistoriqueExercice : lignes repliables par snapshot (ligne de synthèse avec bouton Déplier, lignes de détail, repères en cellule pleine largeur) et colonnes avant/après alignées à droite ;
   'components/budget/HistoriqueExercice.vue',
   // - TableauClassement : rangs et colonnes calculées par le serveur, comparaison avant/après ;
   'components/priorisation/TableauClassement.vue',
-  // - CorrespondancesRoadmap : matrice des flux (portefeuille qui fournit en ligne, qui attend en colonne) dont les cellules sont teintées selon l'état du flux ;
-  // - CompositionRoadmap : un sélecteur de scénario par ligne de portefeuille, avec alerte de ligne et colonnes calculées par le serveur (période, placements).
-  'components/scenarios/CompositionRoadmap.vue',
   // Propositions de l'assistant sur une transcription : lignes à cocher et à corriger sur place.
   'components/fiches/CarteTranscription.vue',
   'components/fiches/PropositionsTranscription.vue',

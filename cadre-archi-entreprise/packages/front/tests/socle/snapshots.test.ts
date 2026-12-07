@@ -1,9 +1,7 @@
 import { mount } from '@vue/test-utils'
-import { computed } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import EcartsBudget from '~/components/budget/EcartsBudget.vue'
 import DifferentielArbitrage from '~/components/fiches/DifferentielArbitrage.vue'
-import ClichesRoadmap from '~/components/scenarios/ClichesRoadmap.vue'
 import Carte from '~/components/socle/Carte.vue'
 import { creerI18n } from '~/i18n/options'
 import { ACTIONS, CREATIONS, creationVisible } from '~/utils/actions'
@@ -113,43 +111,6 @@ describe('DifferentielArbitrage : fiche d\'une décision d\'arbitrage budgétair
     const w = monter({ ...ARBITRAGE, depuis: null })
     expect(w.find('[data-testid="premier-arbitrage"]').exists()).toBe(true)
     expect(w.find('table').exists()).toBe(false)
-  })
-})
-
-describe('ClichesRoadmap : pastilles officiel, auto, acté (extension Budget seulement)', () => {
-  const CLICHES = [
-    { id: 'CLI-2027-02', date: '2027-01-06', auteur: 'c.lemaire', motif: 'Auto', etat: 'tenable', horodatage: '2027-01-06T10:15:00.000Z', nature: 'avant_restauration', officiel: false, exercice: 'EXE-2027', acte: null },
-    { id: 'CLI-2026-02', date: '2026-12-18', auteur: 'j.hornecker', motif: 'Comité', etat: 'tenable', horodatage: null, nature: 'manuel', officiel: false, exercice: 'EXE-2027', acte: { decision: 'DEC-214', titre: 'x' } },
-    { id: 'CLI-2026-01', date: '2026-12-04', auteur: 'system', motif: 'Ouverture', etat: 'tenable', horodatage: null, nature: 'ouverture_exercice', officiel: true, exercice: 'EXE-2027', acte: null },
-    { id: 'CLI-2025-01', date: '2025-06-01', auteur: 'a.durand', motif: 'Roadmap', etat: 'tenable', horodatage: null, nature: 'manuel', officiel: false, exercice: null, acte: null },
-  ]
-  const installer = (budget: boolean) => {
-    vi.stubGlobal('useApi', () => ({ lire: async () => CLICHES, ecrire: async () => ({}) }))
-    vi.stubGlobal('useSession', () => ({ aRole: () => true }))
-    vi.stubGlobal('useParametrage', () => ({ libelle }))
-    vi.stubGlobal('useExtensions', () => ({ actives: computed(() => (budget ? ['architecture', 'budget'] : ['architecture'])), charger: async () => undefined, active: (e: string) => e === 'architecture' || (budget && e === 'budget') }))
-  }
-  const monter = async (budget: boolean) => {
-    installer(budget)
-    const w = mount(ClichesRoadmap, { props: { choix: {}, composition: '' }, global: { plugins: [i18n], components: { Carte } } })
-    await new Promise((r) => setTimeout(r))
-    return w
-  }
-  it('extension Budget active : officiel, auto, acté · DEC-214', async () => {
-    const w = await monter(true)
-    const ligne = (id: string) => w.findAll('tbody tr').find((r) => r.text().includes(id))
-    expect(ligne('CLI-2026-01')?.text()).toContain('officiel')
-    expect(ligne('CLI-2026-01')?.text()).toContain('auto')
-    expect(ligne('CLI-2027-02')?.text()).toContain('auto')
-    expect(ligne('CLI-2027-02')?.text()).not.toContain('officiel')
-    expect(texte(ligne('CLI-2026-02') as never)).toContain('acté · DEC-214')
-    expect(ligne('CLI-2025-01')?.find('[data-testid^="pastille"]').exists()).toBe(false)
-  })
-  it('extension Budget inactive : aucune pastille budget, aucune trace', async () => {
-    const w = await monter(false)
-    expect(w.findAll('[data-testid^="pastille"]')).toHaveLength(0)
-    expect(w.text()).not.toContain('officiel')
-    expect(w.text()).not.toContain('acté')
   })
 })
 

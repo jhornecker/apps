@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GrilleTemps from '~/components/planification/GrilleTemps.vue'
+import GrilleTemps from '~/components/roadmap/GrilleTemps.vue'
 import FormulaireDependance from '~/components/dependances/FormulaireDependance.vue'
 import Pill from '~/components/socle/Pill.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
@@ -9,7 +9,7 @@ import type { Ligne } from '~/utils/tableau'
 import FormulaireLot from './FormulaireLot.vue'
 import { type DependanceApi, type DependancesInitiativeApi } from '~/utils/dependances'
 import type { LotsInitiativeApi } from '~/utils/lots'
-import { cheminCoude, placeDansFenetre } from '~/utils/planification'
+import { cheminCoude, placeDansFenetre } from '~/utils/piste'
 import { anneesDisponibles, dureeApresRedimensionnement, dureeDePeriode, enveloppe, externesDe, fenetrePlanning, lignesExternes, apercuPlacements, placementsServis } from '~/utils/planning-initiative'
 import { useEnvoi } from '~/composables/useEnvoi'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -224,7 +224,7 @@ const poserDuree = (lot: string, d: number): Promise<boolean> => executer(() => 
 
 const poserDepart = (q: string): Promise<boolean> => executer(() => api.ecrire('commandes/definirDemarrage', 'POST', { id: props.id, demarrage: q }))
 const poserTaille = (taille: number): Promise<boolean> => executer(() => api.ecrire('commandes/modifierObjet', 'POST', { id: props.id, champs: { dureeTrimestres: taille } }))
-const libelleTrimestre = (q: string): string => t('planification.trimestre', { trimestre: partiesTrimestre(q).trimestre, annee: partiesTrimestre(q).annee })
+const libelleTrimestre = (q: string): string => t('planning.trimestre', { trimestre: partiesTrimestre(q).trimestre, annee: partiesTrimestre(q).annee })
 /** Trimestres proposés pour le démarrage : une année avant celle du planning, deux ans et demi après. */
 const optionsDepart = computed(() => Array.from({ length: 24 }, (_, i) => trimestreDepuisIndex((anneeAuto.value - 1) * 4 + i)))
 const changerDepart = async (e: Event): Promise<void> => {

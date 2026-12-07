@@ -42,11 +42,6 @@
   "retenue_dans_une_campagne": "Cette initiative est retenue dans une campagne : retirez-la de la campagne avant de ne plus la projeter.",
   "campagnes_de_periode_ouvertes": "Des campagnes de période sont encore en cours : clôturez-les avant de clôturer l'annuelle.",
   "detail": {
-    "copie_sans_source": "Choisissez le scénario à copier.",
-    "copie_non_attendue": "Un scénario à copier ne se choisit que pour une copie.",
-    "copie_autre_portefeuille": "On ne copie qu'un scénario du même portefeuille.",
-    "election_deja_proposee": "Une élection de ce scénario est déjà en cours : reprenez la décision existante.",
-    "placement_en_double": "Un lot ne se place qu'une fois par scénario.",
     "reunion_requise": "Renseignez le lien ou l'identifiant de la réunion.",
     "fichier_requis": "Déposez un fichier de transcription.",
     "fournisseur_inconnu": "Cette source de transcription n'existe pas.",
