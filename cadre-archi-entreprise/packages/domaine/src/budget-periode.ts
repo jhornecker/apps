@@ -210,6 +210,10 @@ export const syntheseDeCampagne = (cadre: CadrePeriode, lignes: readonly LignePe
 export const montantProjete = (cadre: CadrePeriode, lignes: readonly LignePeriode[], p?: string | null): number =>
   montantDe(cadre, lignes, (l) => l.projetee && (p === undefined || duPortefeuille(cadre, p)(l)))
 
+/** UX-E04-F18, F19 : montant de l'exercice des retenues d'un portefeuille (`undefined` : tous ; `null` : sans portefeuille de l'exercice), symétrique de `montantProjete`. */
+export const montantRetenu = (cadre: CadrePeriode, lignes: readonly LignePeriode[], p?: string | null): number =>
+  montantDe(cadre, lignes, (l) => l.retenue && (p === undefined || duPortefeuille(cadre, p)(l)))
+
 /** Les synthèses de toutes les campagnes de l'exercice, dans l'ordre du fichier (annuelle, T1 à T4, S1, S2). */
 export const synthesesDeCampagnes = (cadre: CadrePeriode, lignes: readonly LignePeriode[]): SyntheseDeCampagne[] =>
   cadre.exercice.campagnes.flatMap((c) => syntheseDeCampagne(cadre, lignes, c.periode) ?? [])

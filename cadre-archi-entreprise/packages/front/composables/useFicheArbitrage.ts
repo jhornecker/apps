@@ -6,7 +6,7 @@ import { ongletFiche, type OngletFiche } from '~/utils/fiche-arbitrage'
  * que toute vue ouvre par `ouvrir(id, onglet)`. L'état se lit et s'écrit dans la requête de l'URL (`?fiche=INI-009&onglet=detail`) : lien
  * partageable, retour arrière qui la ferme. Aucune règle ici : l'onglet courant seulement.
  */
-export const useFicheArbitrage = () => {
+export const useFicheArbitrage = (synchroniser: (remplacer: boolean) => void = () => undefined) => {
   const initiative = ref<string | null>(null)
   const onglet = ref<OngletFiche>('arbitrer')
   const ouvrir = (id: string, vers: OngletFiche = 'arbitrer'): void => {
@@ -23,5 +23,22 @@ export const useFicheArbitrage = () => {
     initiative.value = typeof id === 'string' && /^INI-\d{3,}$/.test(id) ? id : null
     onglet.value = ongletFiche(q['onglet'])
   }
-  return { initiative, onglet, ouvrir, fermer, requete, depuisRequete }
+  /**
+   * Gestes de la page, URL comprise (`synchroniser`) : ouvrir une autre initiative ajoute une entrée d'historique (le retour arrière la ferme, V7-6) ; l'onglet et
+   * la fermeture remplacent l'entrée courante.
+   */
+  const afficher = (id: string, vers: OngletFiche = 'arbitrer'): void => {
+    const autre = initiative.value !== id
+    ouvrir(id, vers)
+    synchroniser(!autre)
+  }
+  const masquer = (): void => {
+    fermer()
+    synchroniser(true)
+  }
+  const allerA = (vers: OngletFiche): void => {
+    if (initiative.value !== null) ouvrir(initiative.value, vers)
+    synchroniser(true)
+  }
+  return { initiative, onglet, ouvrir, fermer, requete, depuisRequete, afficher, masquer, allerA }
 }

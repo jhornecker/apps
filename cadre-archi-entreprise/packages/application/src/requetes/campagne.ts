@@ -1,10 +1,8 @@
 import {
-  arrondi2, cibleDeLigne, cibleHorsCampagne, contexteMontants, err, horsExercice, montantsInitiative, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, reliquatsEngages, runNouveauParPortefeuille, syntheseCampagne,
+  cibleDeLigne, cibleHorsCampagne, contexteMontants, err, horsExercice, montantsInitiative, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, reliquatsEngages, runNouveauParPortefeuille, syntheseCampagne,
   syntheseExercice, type CibleDependanceCampagne, type Exercice, type Initiative, type LigneCampagne, type ParametragePortefeuilles, type Result, type SyntheseCampagne, type SyntheseExercice,
-  type CapaciteTrimestreCampagne, type LigneEnveloppeCampagne,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
-import { capaciteActive } from '../extensions.ts'
 import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
 import { lireExerciceIndex } from './budget-initiative.ts'
 import { tousVisibles, type DepsRequete } from './commun.ts'
@@ -58,28 +56,7 @@ export const chargerCampagne = async (deps: DepsCampagne, id: string): Promise<R
   return ok({ exercice, initiatives: new Map(initiatives.map((i) => [i.id, i])), lignes, synthese, campagne: syntheseCampagne(exercice, synthese, lignes), cibles, parametrage })
 }
 
-// --- Arrondis de sortie : euros à l'euro, ETP à deux décimales ; ETP retirés (capacité `null`) sans l'extension Capacité ---
+// --- Arrondis de sortie : euros à l'euro ---
 
 export const r = Math.round
 export const arrondi = (n: number | null): number | null => (n === null ? null : r(n))
-
-export const sortieCapacite = (c: readonly CapaciteTrimestreCampagne[] | null, avecEtp: boolean): CapaciteTrimestreCampagne[] | null =>
-  !avecEtp || c === null ? null : c.map((x) => ({ ...x, etpDatees: arrondi2(x.etpDatees), etpTous: arrondi2(x.etpTous), capaciteEtp: x.capaciteEtp === null ? null : arrondi2(x.capaciteEtp) }))
-
-export const sortieLigneEnveloppe = (l: LigneEnveloppeCampagne, avecEtp: boolean): LigneEnveloppeCampagne => ({
-  ...l, enveloppe: arrondi(l.enveloppe), reference: arrondi(l.reference), total: r(l.total), ferme: r(l.ferme), provisoire: r(l.provisoire), report: r(l.report), ecart: arrondi(l.ecart),
-  capacite: sortieCapacite(l.capacite, avecEtp),
-})
-
-/** La synthèse de la campagne arrondie ; les ETP ne sortent que si l'extension Capacité est active. */
-export const sortieCampagne = (s: SyntheseCampagne, deps: Parameters<typeof capaciteActive>[0]): SyntheseCampagne => {
-  const avecEtp = capaciteActive(deps)
-  return {
-    ...s,
-    enveloppe: arrondi(s.enveloppe), fraisStructure: r(s.fraisStructure), runExistant: r(s.runExistant), reliquats: r(s.reliquats), disponible: arrondi(s.disponible),
-    ferme: r(s.ferme), avecAPlacer: r(s.avecAPlacer), provisoire: r(s.provisoire), ecart: arrondi(s.ecart), ecartFerme: arrondi(s.ecartFerme), report: r(s.report),
-    sommeEnveloppes: r(s.sommeEnveloppes), reserve: arrondi(s.reserve),
-    portefeuilles: s.portefeuilles.map((l) => sortieLigneEnveloppe(l, avecEtp)),
-    capacite: sortieCapacite(s.capacite, avecEtp),
-  }
-}

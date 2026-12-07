@@ -31,7 +31,11 @@ const props = withDefaults(defineProps<{
   /** Nom de la région du panneau (obligatoire avec `panneau`). */
   libelleDetail?: string
   texteVide?: string
-}>(), { reperes: () => [], legende: () => [], libelleSeparateur: undefined, detail: 'bulle', libelleDetail: undefined, texteVide: undefined })
+  /** Colonne détaillée au départ dans le panneau (UX-E04-F18 : le premier trimestre de la campagne) ; à défaut, le dernier trimestre de l'exercice. */
+  initiale?: number
+  /** Nom du repère par colonne dans le tableau équivalent (« base du trimestre »). */
+  libelleRepere?: string
+}>(), { reperes: () => [], legende: () => [], libelleSeparateur: undefined, detail: 'bulle', libelleDetail: undefined, texteVide: undefined, initiale: undefined, libelleRepere: undefined })
 
 const LARGEUR = 640
 const HAUTEUR = 260
@@ -52,7 +56,7 @@ const zone = HAUTEUR - HAUT - BAS
 const pas = computed(() => (LARGEUR - GAUCHE.value) / Math.max(props.colonnes.length, 1))
 const largeurBarre = computed(() => pas.value * 0.6)
 /** Échelle : le maximum des valeurs reçues (colonnes et repères), jamais une règle métier. */
-const maximum = computed(() => Math.max(1e-9, ...props.colonnes.map(positifs), ...props.reperes.map((r) => r.valeur)))
+const maximum = computed(() => Math.max(1e-9, ...props.colonnes.map(positifs), ...props.colonnes.map((c) => c.repere ?? 0), ...props.reperes.map((r) => r.valeur)))
 const minimum = computed(() => Math.min(0, ...props.colonnes.map(negatifs)))
 const echelle = computed(() => zone / (maximum.value - minimum.value))
 const yZero = computed(() => HAUT + maximum.value * echelle.value)
@@ -64,7 +68,11 @@ const graduations = computed(() => [0, 0.5, 1].map((f) => maximum.value * f))
 const actif = ref<number | null>(null)
 const choisi = ref<number | null>(null)
 const panneau = computed(() => props.detail === 'panneau')
-const parDefaut = computed(() => { const i = props.colonnes.findLastIndex((c) => c.estompee !== true); return i >= 0 ? i : props.colonnes.length - 1 })
+const parDefaut = computed(() => {
+  if (props.initiale !== undefined && props.colonnes[props.initiale]) return props.initiale
+  const i = props.colonnes.findLastIndex((c) => c.estompee !== true)
+  return i >= 0 ? i : props.colonnes.length - 1
+})
 /** Colonne détaillée : en panneau, la visée courante, sinon la dernière visée, sinon le dernier trimestre de l'exercice ; en bulle, la visée courante. */
 const affiche = computed(() => (panneau.value ? (actif.value ?? choisi.value ?? parDefaut.value) : actif.value))
 const viser = (i: number): void => { actif.value = i; choisi.value = i }
@@ -130,6 +138,7 @@ const etiquette = (c: ColonneBarres): string => `${c.libelle} : ${props.formater
             :largeur-barre="largeurBarre"
             :centre="x(i) + largeurBarre / 2"
             :y-libelle="HAUTEUR - 10"
+            :y-repere="c.repere == null ? null : y(c.repere)"
             :id-motif="idMotif"
             @viser="viser(i)"
             @quitter="quitter"
@@ -200,6 +209,7 @@ const etiquette = (c: ColonneBarres): string => `${c.libelle} : ${props.formater
       :colonnes="colonnes"
       :titre="titre"
       :formater="formater"
+      :libelle-repere="libelleRepere"
     />
   </figure>
 </template>

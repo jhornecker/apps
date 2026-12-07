@@ -1,4 +1,5 @@
 import {
+  apercuResteAFaire, montantRetenu, periodesAOuvrir, type ApercuResteAFaire, type PeriodeCampagne,
   apercuOuverture, aRevoir, atterrissageExercice, bilanDeCampagne, CampagneId, campagnesDePeriodeEnCours, CodeParametre, err, etApres, ExerciceId, idCampagne, lireCampagneId,
   NatureCampagne, ok, periodeDepuis, syntheseDeCampagne, trimestresPeriode,
   type ApercuOuvertureCampagne, type AtterrissageExercice, type BilanCampagne, type ClotureCampagne, type EtApres, type EtatCampagne, type IniId, type Result, type SyntheseDeCampagne,
@@ -7,7 +8,10 @@ import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { exigerBudget } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { empreinteObjet } from '../commandes/empreinte.ts'
+import { PERMISSIONS } from '../securite/permissions.ts'
 import { arrondi, chargerCampagne, r, type DepsCampagne } from './campagne.ts'
+import { arrondirApercuResteAFaire, contexteResteAFaire, proprietaireResteAFaire } from './reste-a-faire.ts'
 import { chargerPeriode, sortieAtterrissage, sortieSynthese } from './synthese-campagnes.ts'
 
 // Aperçus de la clôture (UX-E04-F15, page Clôturer F19) et de l'ouverture d'une campagne (F16, dialogue). Le même calcul que les commandes, sans rien écrire.
@@ -18,22 +22,49 @@ export type ApercuCloture = {
   readonly bilan: BilanCampagne
   readonly fige: boolean
   readonly cloture: ClotureCampagne | null
-  /** RG-RAF-09 : engagées dont le reste à faire est à revoir à l'arrêt de la campagne (dernier trimestre). */
-  readonly aRevoir: readonly { readonly initiative: IniId; readonly titre: string }[]
+  /**
+   * RG-RAF-09 : engagées dont le reste à faire est à revoir à l'arrêt de la campagne (dernier trimestre). F19 (RG-VCL-05) : l'aperçu de leur revue (nul si le
+   * domaine la refuse), la part du passé dans le coût total (nulle sans coût), l'empreinte et le droit de la revue (F20 V20-1).
+   */
+  readonly aRevoir: readonly LigneResteAFaire[]
   /** RG-CLO-06 : la campagne suivante de même durée ; nulle sans suivante et pour l'annuelle. */
   readonly etApres: EtApres | null
   /** Annuelle seulement (RG-CLO-07, 08) : campagnes de période en cours (qui bloquent) et projection tracée de chaque campagne de période clôturée. */
   readonly annuelle: {
     readonly enCours: readonly CampagneId[]
-    readonly periodes: readonly { readonly campagne: CampagneId; readonly etat: EtatCampagne; readonly projection: number | null; readonly atterrissage: number | null }[]
+    readonly periodes: readonly { readonly campagne: CampagneId; readonly portefeuilles: readonly string[]; readonly etat: EtatCampagne; readonly projection: number | null; readonly atterrissage: number | null }[]
+    /** F19 RG-VCL-07 : « définitif » quand aucune campagne de période n'est en cours ; sinon « provisoire ». */
+    readonly definitif: boolean
+    /** Périodes jamais ouvertes : elles ne bloquent pas la clôture (F15 Q4). */
+    readonly jamaisOuvertes: readonly PeriodeCampagne[]
+    readonly bilan: BilanExercice
   } | null
   readonly atterrissage: AtterrissageExercice
+  /** F19 : empreinte de l'exercice (commande de clôture) et droits annoncés (le use case revalide). */
+  readonly empreinte: string
+  readonly droits: { readonly cloturer: boolean; readonly creerSeance: boolean }
+}
+
+export type LigneResteAFaire = {
+  readonly initiative: IniId
+  readonly titre: string
+  readonly empreinte: string
+  readonly modifiable: boolean
+  readonly partPasse: number | null
+  readonly apercu: ApercuResteAFaire | null
+}
+
+/** F19 RG-VCL-07 : bilan de l'exercice par portefeuille (enveloppe, retenu des retenues, atterrissage, écart), réserve et total ; euros arrondis. */
+export type BilanExercice = {
+  readonly portefeuilles: readonly { readonly portefeuille: string; readonly enveloppe: number | null; readonly retenu: number; readonly atterrissage: number; readonly ecart: number | null }[]
+  readonly reserve: { readonly enveloppe: number; readonly atterrissage: number | null; readonly ecart: number | null } | null
+  readonly total: { readonly disponible: number | null; readonly retenu: number; readonly atterrissage: number | null; readonly ecart: number | null }
 }
 
 const EntreeCampagne = z.strictObject({ campagne: CampagneId })
 
 const sortieEtApres = (a: EtApres | null): EtApres | null =>
-  a === null ? null : { ...a, enveloppes: arrondi(a.enveloppes), passe: r(a.passe), base: arrondi(a.base), dejaPris: r(a.dejaPris), marge: arrondi(a.marge), atterrissage: arrondi(a.atterrissage) }
+  a === null ? null : { ...a, enveloppes: arrondi(a.enveloppes), passe: r(a.passe), base: arrondi(a.base), dejaPris: r(a.dejaPris), marge: arrondi(a.marge), atterrissage: arrondi(a.atterrissage), depassement: arrondi(a.depassement) }
 
 /** RG-CLO-01, 06 à 08 : ce que la page Clôturer affiche avant le geste. Tout rôle reconnu. */
 export const previsualiserCloture =
@@ -48,6 +79,8 @@ export const previsualiserCloture =
     const { exercice, periode } = lireCampagneId(lu.data.campagne)
     const charge = await chargerCampagne(deps, exercice)
     if (!charge.ok) return charge
+    const utilisateur = acces.valeur
+    const permis = (action: keyof typeof PERMISSIONS): boolean => utilisateur.roles.some((role) => PERMISSIONS[action].includes(role))
     const { cadre, lignes } = chargerPeriode(charge.valeur)
     const s = syntheseDeCampagne(cadre, lignes, periode)
     const c = cadre.exercice.campagnes.find((x) => x.periode === periode)
@@ -57,22 +90,52 @@ export const previsualiserCloture =
     const arrete = trimestresPeriode(cadre.exercice, periode).at(-1)
     const lignesRevoir = charge.valeur.lignes.flatMap((l) => {
       const i = charge.valeur.initiatives.get(l.initiative)
-      return i === undefined ? [] : [{ initiative: i.id, titre: i.titre, campagneRetenue: i.campagneRetenue, demarrage: i.demarrage, resteAFaire: i.resteAFaire, montants: l.montants }]
+      return i === undefined ? [] : [{ initiative: i.id, titre: i.titre, campagneRetenue: i.campagneRetenue, demarrage: i.demarrage, resteAFaire: i.resteAFaire, montants: l.montants, source: i }]
     })
+    const ouvert = charge.valeur.exercice.statut !== 'clos'
+    // F19 RG-VCL-05 : l'aperçu de la revue de chaque engagée, à l'arrêt de la campagne (même contexte que la commande `reviserResteAFaire`).
+    const ligneRaf = (l: (typeof lignesRevoir)[number]): LigneResteAFaire => {
+      const i = l.source
+      const ctx = contexteResteAFaire(charge.valeur.exercice, i, periode === 'annuelle' ? undefined : lu.data.campagne)
+      const apercu = ctx.ok ? arrondirApercuResteAFaire(apercuResteAFaire(i, ctx.valeur.ctx, ctx.valeur.arrete)) : null
+      const proprietaire = proprietaireResteAFaire(i, utilisateur)
+      return {
+        initiative: l.initiative, titre: l.titre, empreinte: empreinteObjet(i), modifiable: ctx.ok && ouvert && permis('reviserResteAFaire') && proprietaire,
+        partPasse: apercu === null || apercu.coutTotal === 0 ? null : apercu.passe / apercu.coutTotal, apercu,
+      }
+    }
+    const enCours = campagnesDePeriodeEnCours(cadre.exercice)
+    const retenuParPortefeuille = (p: string | null): number => r(montantRetenu(cadre, lignes, p))
     return ok({
       synthese: sortieSynthese(s),
       bilan: cloture?.bilan ?? bilanDeCampagne(s, atterrissage),
       fige: cloture !== null,
       cloture,
-      aRevoir: arrete === undefined ? [] : aRevoir(lignesRevoir, cadre.exercice.id, arrete).map((l) => ({ initiative: l.initiative, titre: l.titre })),
+      aRevoir: arrete === undefined ? [] : aRevoir(lignesRevoir, cadre.exercice.id, arrete).map(ligneRaf),
       etApres: sortieEtApres(etApres(cadre, lignes, periode, atterrissage.total)),
       annuelle: periode !== 'annuelle' ? null : {
-        enCours: campagnesDePeriodeEnCours(cadre.exercice),
+        enCours, definitif: enCours.length === 0, jamaisOuvertes: periodesAOuvrir(cadre.exercice).map((x) => x.periode).filter((x) => x !== 'annuelle'),
+        bilan: {
+          // Audit L11 (M1) : la part « sans portefeuille » est déjà dans la réserve comptée (`reserveComptee`), comme dans la maquette : pas de ligne à part.
+          portefeuilles: atterrissage.portefeuilles.flatMap((x) => (x.portefeuille === null ? [] : [{
+            portefeuille: x.portefeuille, enveloppe: arrondi(x.enveloppe), retenu: retenuParPortefeuille(x.portefeuille), atterrissage: r(x.total), ecart: arrondi(x.ecart),
+          }])),
+          reserve: atterrissage.reserve === null ? null : {
+            enveloppe: r(atterrissage.reserve), atterrissage: arrondi(atterrissage.reserveComptee),
+            ecart: atterrissage.reserveComptee === null ? null : r(atterrissage.reserveComptee - atterrissage.reserve),
+          },
+          total: { disponible: arrondi(atterrissage.disponible), retenu: r(montantRetenu(cadre, lignes)), atterrissage: arrondi(atterrissage.total), ecart: arrondi(atterrissage.ecart) },
+        },
         periodes: cadre.exercice.campagnes.filter((x) => x.periode !== 'annuelle').map((x) => ({
-          campagne: idCampagne(cadre.exercice.id, x.periode), etat: x.etat, projection: x.cloture?.bilan.projection ?? null, atterrissage: x.cloture?.bilan.atterrissage ?? null,
+          campagne: idCampagne(cadre.exercice.id, x.periode), portefeuilles: [...x.portefeuilles], etat: x.etat, projection: x.cloture?.bilan.projection ?? null, atterrissage: x.cloture?.bilan.atterrissage ?? null,
         })),
       },
       atterrissage: sortieAtterrissage(atterrissage),
+      empreinte: empreinteObjet(charge.valeur.exercice),
+      droits: {
+        cloturer: ouvert && c.etat === 'en_cours' && permis(periode === 'annuelle' ? 'cloturerExercice' : 'cloturerCampagne') && (periode !== 'annuelle' || enCours.length === 0),
+        creerSeance: permis('planifierRevue'),
+      },
     })
   }
 

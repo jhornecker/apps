@@ -29,7 +29,7 @@ export type PropositionLissage = z.infer<typeof PropositionLissage>
 
 /** Refus d'un décalage à l'application (RG-LIS-05). */
 export const RefusDecalage = z.enum([
-  'initiative_introuvable', 'reliquat', 'priorite_p1', 'non_datee', 'demarrage_modifie', 'etalement_anterieur', 'decalage_invalide', 'hors_horizon', 'dependance_non_tenue',
+  'initiative_introuvable', 'hors_campagne', 'reliquat', 'priorite_p1', 'non_datee', 'demarrage_modifie', 'etalement_anterieur', 'decalage_invalide', 'hors_horizon', 'dependance_non_tenue',
 ])
 export type RefusDecalage = z.infer<typeof RefusDecalage>
 
@@ -57,9 +57,16 @@ const premierTrimestre = (l: LigneHorizon): number => indexDe(l.ctx.trimestres[0
 const decalable = (l: LigneHorizon): boolean =>
   estDatee(l.montants) && !l.montants.reliquatEngage && PRIORITES_DECALABLES.includes(l.priorite) && (l.source.etalement === null || anneeDeExercice(l.source.etalement.exercice) >= anneeDeExercice(l.ctx.exercice))
 
+/**
+ * UX-E04-F18 (Q3, audit L11 M3) : périmètre d'un lissage de campagne. `portefeuilles` : ceux de la période (nul : tous) ; `initiatives` : celles qu'on peut décaler,
+ * les retenues de la campagne (nul : toutes, campagne annuelle ou lissage de l'exercice).
+ */
+export type PerimetreLissage = { readonly portefeuilles: readonly string[] | null; readonly initiatives: ReadonlySet<string> | null }
+const TOUT: PerimetreLissage = { portefeuilles: null, initiatives: null }
+
 /** RG-LIS-01 : retenues **datées**, hors reliquats, de priorité P2 ou P3, du portefeuille, dont l'ETP du trimestre `k` (rang dans l'horizon) est positif. Jamais une P1. */
-export const candidats = (lignes: readonly LigneHorizon[], portefeuille: string, k: number): LigneHorizon[] =>
-  datees(lignes).filter((l) => l.portefeuille === portefeuille && decalable(l) && (l.horizon[k]?.chargeInterneEtp ?? 0) > EPSILON)
+export const candidats = (lignes: readonly LigneHorizon[], portefeuille: string, k: number, perimetre: PerimetreLissage = TOUT): LigneHorizon[] =>
+  datees(lignes).filter((l) => l.portefeuille === portefeuille && decalable(l) && (perimetre.initiatives === null || perimetre.initiatives.has(l.initiative)) && (l.horizon[k]?.chargeInterneEtp ?? 0) > EPSILON)
 
 const dansEtat = (lignes: readonly LigneHorizon[], etat: Etat): LigneHorizon[] => lignes.map((l) => etat.get(l.initiative) ?? l)
 
@@ -93,11 +100,13 @@ const maximum = (b: readonly number[]): number => Math.max(0, ...b)
  * RG-LIS-03 : trimestre de pic `q*` = premier trimestre de besoin maximal. Pour chaque candidat et chaque `k` permis, le besoin du portefeuille est recalculé (montants
  * recalculés avec le nouveau début, RG-ETA-06 compris). Le couple retenu **minimise le maximum** ; à égalité, le plus petit `k`, puis le plus petit ID. Sans gain strict : aucun.
  */
-export const meilleurDecalage = (lignes: readonly LigneHorizon[], portefeuille: string): { readonly initiative: IniId; readonly ligne: LigneHorizon } | { readonly raison: 'aucun_candidat' | 'aucun_gain' } => {
+export const meilleurDecalage = (
+  lignes: readonly LigneHorizon[], portefeuille: string, perimetre: PerimetreLissage = TOUT,
+): { readonly initiative: IniId; readonly ligne: LigneHorizon } | { readonly raison: 'aucun_candidat' | 'aucun_gain' } => {
   const besoin = besoinPortefeuille(lignes, portefeuille)
   const pic = maximum(besoin)
   const qPic = besoin.findIndex((b) => b >= pic - EPSILON)
-  const cands = candidats(lignes, portefeuille, qPic)
+  const cands = candidats(lignes, portefeuille, qPic, perimetre)
   if (cands.length === 0) return { raison: 'aucun_candidat' }
   let meilleur: { cle: readonly [number, number, string]; initiative: IniId; ligne: LigneHorizon } | null = null
   for (const c of cands) {
@@ -115,13 +124,17 @@ export const meilleurDecalage = (lignes: readonly LigneHorizon[], portefeuille: 
 }
 
 /**
- * RG-LIS-04 : pour chaque portefeuille de capacité renseignée (ou le seul demandé), dans l'ordre de l'exercice, tant que `max(besoin) > capacité` et dans la limite de **12 tours**,
- * RG-LIS-03 est appliquée à l'état en cours. Sortie : décalages cumulés (un par initiative : début d'origine → début final), séries avant et après, portefeuilles restants.
+ * RG-LIS-04 : pour chaque portefeuille de capacité renseignée (ou le seul demandé, ou ceux du périmètre de la campagne), dans l'ordre de l'exercice, tant que
+ * `max(besoin) > capacité` et dans la limite de **12 tours**, RG-LIS-03 est appliquée à l'état en cours (candidats du périmètre seulement). Sortie : décalages cumulés
+ * (un par initiative : début d'origine → début final), séries avant et après, portefeuilles restants.
  */
 export const proposerLissage = (
   lignes: readonly LigneHorizon[], exercice: Pick<Exercice, 'id' | 'portefeuilles' | 'tjInterne' | 'plafondMonteeChargePct' | 'coutIntegrationEtpJours'>, trimestres: readonly Trimestre[], portefeuille: string | null = null,
+  perimetre: PerimetreLissage = TOUT,
 ): PropositionLissage => {
-  const codes = exercice.portefeuilles.filter((p) => p.capaciteEtp !== null && (portefeuille === null || p.portefeuille === portefeuille)).map((p) => p.portefeuille)
+  const codes = exercice.portefeuilles
+    .filter((p) => p.capaciteEtp !== null && (portefeuille === null || p.portefeuille === portefeuille) && (perimetre.portefeuilles === null || perimetre.portefeuilles.includes(p.portefeuille)))
+    .map((p) => p.portefeuille)
   const etat: Etat = new Map()
   const origine = new Map<string, Trimestre>()
   const restants: PropositionLissage['restants'] = []
@@ -135,7 +148,7 @@ export const proposerLissage = (
         raison = null
         break
       }
-      const m = meilleurDecalage(courantes, code)
+      const m = meilleurDecalage(courantes, code, perimetre)
       if ('raison' in m) {
         raison = m.raison
         break
@@ -161,12 +174,12 @@ export const proposerLissage = (
 }
 
 /**
- * RG-LIS-05, rejoué à l'application : chaque initiative est encore **datée** au trimestre `de`, n'est ni P1 ni reliquat, et le décalage `de → a` est permis (RG-LIS-02 :
+ * RG-LIS-05, rejoué à l'application : chaque initiative est dans le périmètre de la campagne (`hors_campagne` sinon, audit L11 M3), encore **datée** au trimestre `de`, n'est ni P1 ni reliquat, et le décalage `de → a` est permis (RG-LIS-02 :
  * horizon, dépendances) dans l'état obtenu en appliquant **tous** les décalages valides. Un décalage refusé n'empêche pas les autres ; le retrait d'un décalage est
  * rejoué jusqu'à stabilité (les dépendances se jugent sur ce qui sera réellement appliqué).
  */
 export const controlerDecalages = (
-  decalages: readonly Decalage[], lignes: readonly LigneHorizon[],
+  decalages: readonly Decalage[], lignes: readonly LigneHorizon[], perimetre: PerimetreLissage = TOUT,
 ): { readonly valides: Decalage[]; readonly refuses: { readonly initiative: IniId; readonly code: RefusDecalage }[] } => {
   const refuses = new Map<string, RefusDecalage>()
   const premier = lignes[0]
@@ -178,6 +191,7 @@ export const controlerDecalages = (
     const l = parId.get(d.initiative)
     const code: RefusDecalage | null =
       l === undefined ? 'initiative_introuvable'
+      : (perimetre.initiatives !== null && !perimetre.initiatives.has(l.initiative)) || (perimetre.portefeuilles !== null && (l.portefeuille === null || !perimetre.portefeuilles.includes(l.portefeuille))) ? 'hors_campagne'
       : l.montants.reliquatEngage ? 'reliquat'
       : l.priorite === 'p1' ? 'priorite_p1'
       : !estDatee(l.montants) || l.source.demarrage === null ? 'non_datee'

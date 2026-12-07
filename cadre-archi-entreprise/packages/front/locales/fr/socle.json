@@ -74,6 +74,7 @@
   "avatar": "Avatar de {auteur}",
   "barres": {
     "periode": "Période",
-    "total": "Total"
+    "total": "Total",
+    "sans_valeur": "—"
   }
 }

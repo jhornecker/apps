@@ -11,12 +11,17 @@ import { partiesTrimestre } from '~/utils/trimestres'
 /**
  * Un bloc de la frise de campagne (F09) : priorité, titre, coût ; infobulle de ses chiffres (serveur). Un clic ouvre la fiche d'arbitrage. En édition, un bloc
  * `deplacable` se glisse ou se décale aux flèches ← → : le bloc annonce `deplace` (écart en trimestres), la page envoie `definirDemarrage`. Rien n'est calculé ici.
+ * UX-E04-F18 (`compact`) : le titre est à gauche de la rangée ; le bloc dit priorité, coût et état (plein : retenue ; contour : projetée ; pointillé : à placer,
+ * déplaçable aussi pour le dater).
  */
-const props = defineProps<{ bloc: BlocCampagneApi; teinte: number; rangee: number; edition: boolean; largeurColonne: () => number; libelle: (code: string) => string; fantome: boolean }>()
+const props = withDefaults(defineProps<{ bloc: BlocCampagneApi; teinte: number; rangee: number; edition: boolean; largeurColonne: () => number; libelle: (code: string) => string; fantome: boolean; compact?: boolean }>(), { compact: false })
 const emit = defineEmits<{ ouvrir: []; deplace: [ecart: number] }>()
 const { t } = useI18n()
 const f = useFormatBudget()
-const peutDeplacer = computed(() => props.edition && props.bloc.deplacable && props.bloc.datee)
+const peutDeplacer = computed(() => props.edition && props.bloc.deplacable && (props.bloc.datee || props.compact))
+const projetee = computed(() => props.bloc.datee && !props.bloc.retenue)
+/** « · projetée », « · à placer » (F18). */
+const etat = computed(() => (!props.bloc.datee ? t('budget.roadmap.bloc.etat_a_placer') : projetee.value ? t('budget.roadmap.bloc.etat_projetee') : ''))
 const lib = (q: string): string => t('budget.grille.trimestre', { n: partiesTrimestre(q).trimestre, annee: partiesTrimestre(q).annee })
 const lignes = computed(() => {
   const b = props.bloc
@@ -35,7 +40,7 @@ const liste = computed(() => [
   ...(props.bloc.annotation === null ? [] : [props.bloc.annotation]),
 ])
 const titreBulle = computed(() => `${props.bloc.initiative} · ${props.bloc.titre} (${props.bloc.portefeuille === null ? '' : props.libelle(props.bloc.portefeuille)})`)
-const etiquette = computed(() => `${props.bloc.initiative} ${props.bloc.titre}, ${lib(props.bloc.debut)} → ${lib(props.bloc.fin)}${peutDeplacer.value ? `, ${t('budget.roadmap.bloc.deplacer_clavier')}` : ''}`)
+const etiquette = computed(() => `${props.bloc.initiative} ${props.bloc.titre}, ${lib(props.bloc.debut)} → ${lib(props.bloc.fin)}${etat.value}${peutDeplacer.value ? `, ${t('budget.roadmap.bloc.deplacer_clavier')}` : ''}`)
 
 const glisse = ref<{ x0: number; dx: number; actif: boolean } | null>(null)
 let nettoyer: (() => void) | null = null
@@ -79,7 +84,7 @@ const decalage = computed(() => (glisse.value?.actif === true ? { transform: `tr
 <template>
   <div
     class="bloc"
-    :class="[`teinte-${String(teinte)}`, { fantome, reliquat: bloc.reliquat, 'coupe-avant': bloc.coupeAvant, 'coupe-apres': bloc.coupeApres, deplacable: peutDeplacer, glisse: glisse?.actif }]"
+    :class="[`teinte-${String(teinte)}`, { fantome, projetee: compact && projetee, plein: compact && bloc.retenue && bloc.datee, compact, reliquat: bloc.reliquat, 'coupe-avant': bloc.coupeAvant, 'coupe-apres': bloc.coupeApres, deplacable: peutDeplacer, glisse: glisse?.actif }]"
     :style="{ gridColumn: `${String(bloc.colonne + 1)} / span ${String(bloc.etendue)}`, gridRow: String(rangee) }"
     :data-initiative="bloc.initiative"
   >
@@ -100,7 +105,10 @@ const decalage = computed(() => (glisse.value?.actif === true ? { transform: `tr
         @keydown="clavier"
       >
         <PastillePriorite :priorite="bloc.priorite" />
-        <span class="titre">{{ bloc.titre }}</span>
+        <span
+          v-if="!compact"
+          class="titre"
+        >{{ bloc.titre }}</span>
         <span
           v-if="bloc.dependancesNonTenues.length > 0"
           class="glyphe"
@@ -113,7 +121,11 @@ const decalage = computed(() => (glisse.value?.actif === true ? { transform: `tr
           role="img"
           :aria-label="t('budget.roadmap.bloc.annotation')"
         >{{ t('budget.roadmap.bloc.glyphe_annotation') }}</span>
-        <span class="cout">{{ f.formaterMontantK(bloc.coutTotalAlloue) }}</span>
+        <span class="cout">{{ compact ? f.formaterK(bloc.buildExercice) : f.formaterMontantK(bloc.coutTotalAlloue) }}</span>
+        <span
+          v-if="compact && etat !== ''"
+          class="etat"
+        >{{ etat }}</span>
       </button>
     </Infobulle>
   </div>
@@ -138,6 +150,13 @@ const decalage = computed(() => (glisse.value?.actif === true ? { transform: `tr
 .reliquat .corps { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 14%, var(--surface)) 0 4px, var(--surface) 4px 8px); }
 .coupe-avant .corps { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-style: dashed; }
 .coupe-apres .corps { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right-style: dashed; }
+.compact { margin: 0.15rem 0.1rem; }
+.compact .corps { min-height: 1.9rem; }
+/* Retenue : teinte du portefeuille en plein, texte du thème lisible dessus (maquette ; contraste vérifié par thème, contraste-grille.test.ts). */
+.plein .corps { background: linear-gradient(var(--bloc-retenu-voile), var(--bloc-retenu-voile)), var(--c); border-color: transparent; color: var(--bloc-retenu-texte); }
+.plein .glyphe { color: inherit; }
+.projetee .corps { background: var(--surface); border-color: var(--c); }
+.etat { flex: none; color: var(--texte-secondaire); font-size: 0.75rem; }
 .titre { overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; min-width: 0; }
 .glyphe { flex: none; color: var(--statut-ecart); }
 .cout { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }

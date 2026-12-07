@@ -123,4 +123,14 @@ describe('BarresEmpilees (socle, F09)', () => {
     expect(entetes).toEqual(['Période', 'Socle', 'Run induit', 'Total'])
     expect(w.findAll('.equivalent tbody td').map((t) => t.text())).toEqual(['50 u', '5 u', '55 u'])
   })
+
+  it('projetées (segment clair) : leur propre colonne dans le tableau équivalent, distincte des retenues du portefeuille', () => {
+    const cols: ColonneBarres[] = [{ cle: 'q', libelle: 'T1', segments: [
+      { cle: 'p-a', libelle: 'Socle', valeur: 40, genre: 'teinte', teinte: 1, groupe: 'a' },
+      { cle: 'j-a', libelle: 'Socle (projetées)', valeur: 15, genre: 'teinte', teinte: 1, clair: true, groupe: 'a' },
+    ] }]
+    const w = monter({ colonnes: cols, reperes: [], legende: [] })
+    expect(w.findAll('.equivalent thead th').map((t) => t.text())).toEqual(['Période', 'Socle', 'Socle (projetées)', 'Total'])
+    expect(w.findAll('.equivalent tbody td').map((t) => t.text())).toEqual(['40 u', '15 u', '55 u'])
+  })
 })

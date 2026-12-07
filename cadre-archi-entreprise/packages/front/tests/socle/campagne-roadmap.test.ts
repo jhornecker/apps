@@ -5,28 +5,19 @@ import CampagneBudget from '~/components/budget/roadmap/CampagneBudget.vue'
 import CampagneCapacitaire from '~/components/budget/roadmap/CampagneCapacitaire.vue'
 import CampagneSimplifiee from '~/components/budget/roadmap/CampagneSimplifiee.vue'
 import { creerI18n } from '~/i18n/options'
-import { nombreDeRangees, rangerBlocs, trimestreCible, type BlocCampagneApi, type RoadmapBudgetApi, type RoadmapCampagneApi, type RoadmapCapacitaireApi, type SerieChargeApi } from '~/utils/roadmap-campagne'
+import { requeteCampagne, trimestreCible } from '~/utils/roadmap-campagne'
 import { fixerMode } from '../cookies'
 import { LIBELLES_PORTEFEUILLES } from './budget-fixtures'
+import { bloc, budget, capacitaire, frise, HORIZON, PROPOSITION } from './roadmap-campagne-fixtures'
 
-// Roadmap de campagne (UX-E04-F09) : les trois vues, mises en forme de ce que le serveur rend ; le lissage ne s'écrit que sur geste.
+// Roadmap de campagne (UX-E04-F09, F18) : les trois vues de l'étape Planifier, mises en forme de ce que le serveur rend ; le lissage ne s'écrit que sur geste.
+// Données fictives tirées des règles du serveur (application/tests/roadmap-campagne-planifier.test.ts) : campagne T1 sur Digital (enveloppe 6 000 k€, capacité 16 ETP),
+// INI-001 (600 k€) et INI-006 (450 k€) retenues en T1, INI-015 (300 k€) projetée à placer (souhait T2) ; T1 Digital : 1 050 k€ pour une base de 1 500 k€.
 const i18n = creerI18n()
 const global = { plugins: [i18n], stubs: { IdLink: { props: ['id', 'titre'], template: '<a class="id">{{ id }}</a>' }, NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } }
 const libelle = (c: string): string => LIBELLES_PORTEFEUILLES[c] ?? c
-const HORIZON = ['2027-T1', '2027-T2', '2027-T3', '2027-T4', '2028-T1', '2028-T2', '2028-T3', '2028-T4']
 const net = (t: string): string => t.replace(/[\u00a0\u202f]/g, ' ')
 
-const bloc = (initiative: string, surcharge: Partial<BlocCampagneApi> = {}): BlocCampagneApi => ({
-  initiative, titre: `Titre ${initiative}`, portefeuille: 'digital', priorite: 'p1', reliquat: false, datee: true, etalee: false, ajustee: false, debut: '2027-T1', fin: '2027-T2', colonne: 0, etendue: 2, coupeAvant: false, coupeApres: false,
-  buildExercice: 400_000, totalExercice: 430_000, coutTotalAlloue: 400_000, coutTotalDemande: 400_000, report: 0, chargeInterneJhExercice: 120, dependancesNonTenues: [], annotation: null, empreinte: `emp-${initiative}`, deplacable: true, ...surcharge,
-})
-const frise = (): RoadmapCampagneApi => ({
-  exercice: 'EXE-2027', trimestres: HORIZON,
-  bandes: [
-    { portefeuille: 'digital', aPlacer: 2, sansDate: 1, blocs: [bloc('INI-001'), bloc('INI-002', { colonne: 1, debut: '2027-T2', fin: '2027-T3' }), bloc('INI-004', { datee: false, colonne: 2, debut: '2027-T3', fin: '2027-T4', deplacable: false })] },
-    { portefeuille: 'data', aPlacer: 0, sansDate: 0, blocs: [bloc('INI-009', { portefeuille: 'data', debut: '2027-T1', annotation: 'À revoir', dependancesNonTenues: ['INI-001'] })] },
-  ],
-})
 const installer = (reponses: Record<string, unknown>, ecritures: { chemin: string; corps: unknown }[] = []) => {
   const lire = vi.fn(async (chemin: string): Promise<unknown> => {
     const cle = Object.keys(reponses).find((k) => chemin.includes(k))
@@ -49,11 +40,9 @@ beforeEach(() => {
 })
 
 describe('mise en page de la frise (utils)', () => {
-  it('rangerBlocs : un bloc par rangée tant qu\'ils se chevauchent, sinon la même', () => {
-    const r = rangerBlocs([{ initiative: 'a', colonne: 0, etendue: 2 }, { initiative: 'b', colonne: 1, etendue: 2 }, { initiative: 'c', colonne: 2, etendue: 1 }, { initiative: 'd', colonne: 4, etendue: 1 }])
-    expect([...r.entries()]).toEqual([['a', 0], ['b', 1], ['c', 0], ['d', 0]])
-    expect(nombreDeRangees(r)).toBe(2)
-    expect(nombreDeRangees(new Map())).toBe(0)
+  it('requeteCampagne : la campagne seule (plus de `?portefeuille=`), rien sans elle', () => {
+    expect(requeteCampagne(null)).toBe('')
+    expect(requeteCampagne('EXE-2027-T1')).toBe('?campagne=EXE-2027-T1')
   })
   it('trimestreCible : l\'écart appliqué, jamais hors de la piste', () => {
     expect(trimestreCible(HORIZON, '2027-T4', 1)).toBe('2028-T1')
@@ -63,56 +52,70 @@ describe('mise en page de la frise (utils)', () => {
   })
 })
 
-describe('CampagneSimplifiee', () => {
-  const monter = async (mode: 'lecture' | 'edition', portefeuille: string | null = null, api = installer({ '/roadmap': frise() })) => {
+describe('CampagneSimplifiee (F18)', () => {
+  const monter = async (mode: 'lecture' | 'edition', api = installer({ '/roadmap': frise() })) => {
     fixerMode(mode)
-    const w = mount(CampagneSimplifiee, { props: { exercice: 'EXE-2027', portefeuille, libelle, version: 0 }, global, attachTo: document.body })
+    const w = mount(CampagneSimplifiee, { props: { exercice: 'EXE-2027', campagne: 'EXE-2027-T1', libelle, version: 0 }, global, attachTo: document.body })
     await flushPromises()
     return { w, ...api }
   }
 
-  it('lecture : les blocs datés ; les « à placer » (fantômes) par la case ; « N à placer » mène à la grille filtrée', async () => {
-    const { w } = await monter('lecture')
-    expect(w.findAll('.bloc').map((b) => b.attributes('data-initiative'))).toEqual(['INI-001', 'INI-002', 'INI-009'])
-    await w.get('[data-testid="montrer-a-placer"]').setValue(true)
-    const fantome = w.get('.bloc[data-initiative="INI-004"]')
-    expect(fantome.classes()).toContain('fantome')
-    expect(w.get('[data-testid="lien-a-placer"]').attributes('href')).toBe('/arbitrage?exercice=EXE-2027&vue=grille&planification=a_placer&portefeuille=digital')
-    expect(w.text()).toContain('Tout est placé')
+  it('lit la Roadmap de la campagne ; une rangée par initiative, dans l\'ordre du serveur, son ID et son titre à gauche', async () => {
+    const { w, lire } = await monter('lecture')
+    expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2027/roadmap?campagne=EXE-2027-T1')
+    expect(w.findAll('.bloc').map((b) => b.attributes('data-initiative'))).toEqual(['INI-001', 'INI-006', 'INI-015'])
+    expect(w.findAll('.bloc').map((b) => b.attributes('style'))).toEqual([expect.stringContaining('grid-row: 2'), expect.stringContaining('grid-row: 3'), expect.stringContaining('grid-row: 4')])
+    expect(w.findAll('.ligne-etiquette').map((e) => net(e.text()))).toEqual(['Digital', 'INI-001 Titre INI-001', 'INI-006 Titre INI-006', 'INI-015 Titre INI-015'])
   })
 
-  it('édition : les fantômes d\'office, pas de case ; la requête porte le portefeuille choisi', async () => {
-    const { w, lire } = await monter('edition', 'digital')
-    expect(w.find('[data-testid="montrer-a-placer"]').exists()).toBe(false)
-    expect(w.find('.bloc[data-initiative="INI-004"]').exists()).toBe(true)
-    expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2027/roadmap?portefeuille=digital')
+  it('en-tête de la bande aux chiffres du serveur ; les trimestres de la campagne en évidence', async () => {
+    const { w } = await monter('lecture')
+    const entete = net(w.get('[data-entete="digital"]').text())
+    expect(entete).toContain('3 initiatives')
+    expect(entete).toContain('enveloppe 6 000')
+    expect(entete).toContain('engagé 1 050')
+    expect(entete).toContain('projeté 300')
+    expect(entete).toContain('atterrissage 6 200 (+200)')
+    expect(w.findAll('.trimestre.evidence').map((q) => q.text())).toEqual(['T1'])
   })
 
-  it('le bloc montre le coût en k€ ; l\'infobulle donne les chiffres du serveur, l\'annotation et les dépendances', async () => {
+  it('plein : retenue ; pointillé : à placer, visible d\'office ; le bloc dit priorité, build et état', async () => {
     const { w } = await monter('lecture')
-    const b = w.get('.bloc[data-initiative="INI-009"]')
-    expect(net(b.text())).toContain('400 k€')
+    expect(w.get('.bloc[data-initiative="INI-001"]').classes()).toContain('plein')
+    const aPlacer = w.get('.bloc[data-initiative="INI-015"]')
+    expect(aPlacer.classes()).toContain('fantome')
+    expect(net(aPlacer.text())).toContain('300 · à placer')
+    expect(w.find('.titre').exists()).toBe(false)
+  })
+
+  it('l\'infobulle du bloc donne les chiffres du serveur, l\'annotation et les dépendances', async () => {
+    const { w } = await monter('lecture')
+    const b = w.get('.bloc[data-initiative="INI-001"]')
     await b.get('.infobulle').trigger('mouseenter')
     const bulle = net(b.get('[role="tooltip"]').text())
-    expect(bulle).toContain('INI-009')
     expect(bulle).toContain('À revoir')
-    expect(bulle).toContain('INI-001')
+    expect(bulle).toContain('INI-012')
     expect(bulle).toContain('120 j/h')
   })
 
   it('un clic sur un bloc ouvre la fiche d\'arbitrage', async () => {
     const { w } = await monter('lecture')
-    await w.get('.bloc[data-initiative="INI-002"] button.corps').trigger('click')
-    expect(w.emitted('ouvrir')).toEqual([['INI-002']])
+    await w.get('.bloc[data-initiative="INI-006"] button.corps').trigger('click')
+    expect(w.emitted('ouvrir')).toEqual([['INI-006']])
   })
 
-  it('édition : flèche droite = definirDemarrage au trimestre suivant avec l\'empreinte lue ; la vue est relue', async () => {
+  it('édition : flèche droite = definirDemarrage au trimestre suivant avec l\'empreinte lue ; un « à placer » se date aussi ; la vue est relue', async () => {
     const { w, ecritures, lire } = await monter('edition')
     const appels = lire.mock.calls.length
     await w.get('.bloc[data-initiative="INI-001"] button.corps').trigger('keydown', { key: 'ArrowRight' })
     await flushPromises()
-    expect(ecritures).toEqual([{ chemin: 'commandes/definirDemarrage', corps: { id: 'INI-001', empreinte: 'emp-INI-001', exercice: 'EXE-2027', demarrage: '2027-T2' } }])
-    expect(w.emitted('modifie')).toHaveLength(1)
+    await w.get('.bloc[data-initiative="INI-015"] button.corps').trigger('keydown', { key: 'ArrowLeft' })
+    await flushPromises()
+    expect(ecritures).toEqual([
+      { chemin: 'commandes/definirDemarrage', corps: { id: 'INI-001', empreinte: 'emp-INI-001', exercice: 'EXE-2027', demarrage: '2027-T2' } },
+      { chemin: 'commandes/definirDemarrage', corps: { id: 'INI-015', empreinte: 'emp-INI-015', exercice: 'EXE-2027', demarrage: '2027-T1' } },
+    ])
+    expect(w.emitted('modifie')).toHaveLength(2)
     expect(lire.mock.calls.length).toBeGreaterThan(appels)
   })
 
@@ -120,8 +123,9 @@ describe('CampagneSimplifiee', () => {
     const lecture = await monter('lecture')
     await lecture.w.get('.bloc[data-initiative="INI-001"] button.corps').trigger('keydown', { key: 'ArrowRight' })
     expect(lecture.ecritures).toEqual([])
-    const edition = await monter('edition')
-    await edition.w.get('.bloc[data-initiative="INI-004"] button.corps').trigger('keydown', { key: 'ArrowRight' })
+    const donnees = frise()
+    const edition = await monter('edition', installer({ '/roadmap': { ...donnees, bandes: [{ ...donnees.bandes[0], blocs: [bloc('INI-001', { deplacable: false })] }] } }))
+    await edition.w.get('.bloc[data-initiative="INI-001"] button.corps').trigger('keydown', { key: 'ArrowRight' })
     await edition.w.get('.bloc[data-initiative="INI-001"] button.corps').trigger('keydown', { key: 'ArrowLeft' })
     await flushPromises()
     expect(edition.ecritures).toEqual([])
@@ -129,7 +133,7 @@ describe('CampagneSimplifiee', () => {
 
   it('refus du serveur : le message est affiché, rien d\'autre ne change', async () => {
     const erreur = Object.assign(new Error('refus'), { data: { erreur: { code: 'conflit_modification' } } })
-    const { w } = await monter('edition', null, installer({ '/roadmap': frise(), 'POST commandes/definirDemarrage': erreur }))
+    const { w } = await monter('edition', installer({ '/roadmap': frise(), 'POST commandes/definirDemarrage': erreur }))
     await w.get('.bloc[data-initiative="INI-001"] button.corps').trigger('keydown', { key: 'ArrowRight' })
     await flushPromises()
     expect(w.find('[role="alert"]').exists()).toBe(true)
@@ -139,159 +143,124 @@ describe('CampagneSimplifiee', () => {
   it('échec de lecture : le message de la vue, aucun bloc', async () => {
     fixerMode('lecture')
     vi.stubGlobal('useApi', () => ({ lire: async () => { throw new Error('x') }, ecrire: vi.fn() }))
-    const w = mount(CampagneSimplifiee, { props: { exercice: 'EXE-2027', portefeuille: null, libelle, version: 0 }, global })
+    const w = mount(CampagneSimplifiee, { props: { exercice: 'EXE-2027', campagne: null, libelle, version: 0 }, global })
     await flushPromises()
     expect(w.find('.bloc').exists()).toBe(false)
     expect(w.text()).toContain('La Roadmap n\'a pas pu être lue.')
   })
 })
 
-const budget = (): RoadmapBudgetApi => ({
-  exercice: 'EXE-2027',
-  trimestres: HORIZON.map((q, i) => ({
-    trimestre: q, dansExercice: i < 4,
-    segments: [
-      { cle: 'p-digital', genre: 'portefeuille' as const, portefeuille: 'digital', teinte: 1, valeur: 300_000 },
-      { cle: 'r-digital', genre: 'reliquats' as const, portefeuille: 'digital', teinte: 1, valeur: i === 0 ? 100_000 : 0 },
-      { cle: 'run', genre: 'run' as const, portefeuille: null, teinte: 0, valeur: i > 1 ? 50_000 : 0 },
-    ],
-    runInduit: i > 1 ? 50_000 : 0, total: 400_000,
-    infobulle: {
-      total: 400_000, reference: 775_000, ecart: 375_000,
-      groupes: [
-        { portefeuille: 'digital', teinte: 1, valeur: 350_000, lignes: [{ initiative: 'INI-001', titre: 'Parcours', valeur: 300_000, reliquat: false, nature: null }, { initiative: 'INI-009', titre: 'Reliquat X', valeur: 50_000, reliquat: true, nature: null }] },
-        { portefeuille: 'finance', teinte: 2, valeur: 0, lignes: [] },
-      ],
-      global: [{ cle: 'run_induit' as const, code: null, valeur: 50_000, compte: true, capacite: null, lignes: i > 1 ? [{ initiative: 'INI-004', titre: 'Facturation', valeur: 50_000, reliquat: false, nature: 'licences' }] : [] }],
-    },
-  })),
-  repere: 775_000,
-  legende: [{ portefeuille: 'digital', teinte: 1 }, { portefeuille: 'finance', teinte: 2 }],
-  indicateurs: { budgetProjets: 3_100_000, projete: 5_971_250, ecart: -2_871_250, runInduit: 291_250, engageSuivant: 1_553_250 },
-  tableau: [{ portefeuille: 'digital', nature: 'nouvelles', parTrimestre: [300_000, 300_000, 300_000, 300_000], total: 1_200_000, enveloppe: 900_000, ecart: -300_000 }],
-  suivant: { engages: [{ initiative: 'INI-101', titre: 'Refonte', nature: 'engage_reconduit', montant: 800_000 }], runBasculant: [{ initiative: 'INI-001', titre: 'Parcours', nature: 'tma', montantAnnuel: 30_000 }] },
-  capexOpex: { capex: 2_000_000, opex: 500_000, interne: 1, externe: 1, accompagnement: 0, run: 0 },
-})
 
-describe('CampagneBudget', () => {
-  const monter = async () => {
-    installer({ '/roadmap-budget': budget() })
-    const w = mount(CampagneBudget, { props: { exercice: 'EXE-2027', libelle, version: 0 }, global, attachTo: document.body })
+describe('CampagneBudget (F18)', () => {
+  const monter = async (annuelle = false) => {
+    const { lire } = installer({ '/roadmap-budget': budget(annuelle) })
+    const w = mount(CampagneBudget, { props: { exercice: 'EXE-2027', campagne: annuelle ? 'EXE-2027-A' : 'EXE-2027-T1', libelle, version: 0 }, global, attachTo: document.body })
     await flushPromises()
-    return w
+    return { w, lire }
   }
-  it('cinq indicateurs aux chiffres du serveur, écart négatif en alerte', async () => {
-    const w = await monter()
-    const textes = w.findAll('[data-testid="indicateurs-budget"] .tuile').map((t) => net(t.text()))
-    expect(textes).toHaveLength(5)
-    expect(textes[0]).toContain('3 100 k€')
-    expect(textes[2]).toContain('-2 871 k€')
-    expect(w.get('[data-testid="indicateurs-budget"] .tuile:nth-child(3) .valeur').classes()).toContain('c-ecart')
-  })
-  it('huit barres, le séparateur après la quatrième, le repère budget ÷ 4, les reliquats hachurés', async () => {
-    const w = await monter()
+  it('lit avec la campagne ; huit barres, la base de chaque trimestre en repère sur sa colonne ; ni indicateurs ni capex', async () => {
+    const { w, lire } = await monter()
+    expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2027/roadmap-budget?campagne=EXE-2027-T1')
     expect(w.findAll('[data-colonne]')).toHaveLength(8)
-    expect(w.find('line.separateur').exists()).toBe(true)
-    expect(w.find('line[data-repere="repere"]').exists()).toBe(true)
-    expect(w.findAll('rect.voile').length).toBeGreaterThan(0)
-    expect(w.findAll('.legende [data-legende]').map((l) => net(l.text()))).toEqual(['Digital', 'Finance', 'Reliquats (hachuré)', 'Run induit'])
-    expect(w.get('[data-colonne="2028-T1"]').classes()).toContain('estompee')
+    expect(w.findAll('[data-repere-colonne]')).toHaveLength(4)
+    expect(w.find('line[data-repere="repere"]').exists()).toBe(false)
+    expect(w.find('[data-testid="indicateurs-budget"]').exists()).toBe(false)
+    expect(w.find('[data-testid="capex-opex"]').exists()).toBe(false)
+    expect(w.findAll('.legende [data-legende]').map((l) => net(l.text()))).toEqual(['Digital', 'Finance', 'Reliquats (hachuré)', 'Run induit', 'base du trimestre'])
   })
-  it('infobulle de barre : groupes par portefeuille puis run induit au global, tels que servis', async () => {
-    const w = await monter()
-    const panneau = (): string => net(w.get('[data-testid="panneau-trimestre"]').text())
-    expect(w.find('[role="tooltip"]').exists()).toBe(false)
-    expect(w.get('[data-testid="panneau-trimestre"]').attributes('aria-live')).toBe('polite')
-    expect(panneau()).toContain('T4 27')
-    await w.get('[data-colonne="2027-T3"]').trigger('focus')
-    const bulle = panneau()
-    expect(bulle).toContain('T3 27')
-    expect(bulle).toContain('400 k€')
-    expect(bulle).toContain('repère 775 k€')
-    expect(w.findAll('[data-groupe]').map((g) => net(g.text()))).toEqual(['Digital350 k€', 'Finance0 k€'])
-    expect(bulle).toContain('INI-009')
-    expect(bulle).toContain('reliquat')
-    expect(net(w.get('[data-global="run_induit"]').text())).toContain('Run induit50 k€')
-    expect(bulle).toContain('INI-004')
-    expect(bulle).toContain('licences')
+  it('écart = total − repère (M4) : T1 1 650 k€ pour un repère de 1 900 k€, écart -250 k€, non coloré', async () => {
+    const { w } = await monter()
+    const panneau = w.get('[data-testid="panneau-trimestre"]')
+    expect(net(panneau.text())).toContain('1 650 k€')
+    expect(net(panneau.text())).toContain('-250 k€')
+    expect(panneau.find('.audela').exists()).toBe(false)
   })
-  it('tableau, « ce qui pèse déjà sur l\'exercice suivant » et capex / opex', async () => {
-    const w = await monter()
-    expect(net(w.text())).toContain('Digital · nouvelles')
-    expect(w.text()).toContain('INI-101')
-    expect(w.text()).toContain('Run basculant')
-    expect(net(w.get('[data-testid="capex-opex"]').text())).toContain('2 000 k€')
+  it('le panneau s\'ouvre sur le premier trimestre de la campagne ; une initiative ouvre la fiche', async () => {
+    const { w } = await monter()
+    const panneau = net(w.get('[data-testid="panneau-trimestre"]').text())
+    expect(panneau).toContain('T1 27')
+    expect(panneau).toContain('1 050 k€')
+    expect(panneau).toContain('INI-030')
+    await w.get('[data-fiche="INI-006"]').trigger('click')
+    expect(w.emitted('ouvrir')).toEqual([['INI-006']])
+  })
+  it('annuelle : projetées en segment clair, légende et « dont projeté » dans le panneau', async () => {
+    const { w } = await monter(true)
+    expect(w.findAll('[data-colonne="2027-T2"] rect[data-clair]')).toHaveLength(1)
+    expect(w.find('[data-legende="projetees"]').exists()).toBe(true)
+    await w.get('[data-colonne="2027-T2"]').trigger('click')
+    expect(net(w.get('[data-projete]').text())).toContain('300 k€')
+  })
+  it('tableau portefeuille × trimestre : montant / base, rouge si le serveur dit dépasse, total toujours en bas au tri', async () => {
+    const { w } = await monter()
+    const lignes = (): string[] => w.findAll('[data-testid="tableau-trimestres"] tbody tr').map((r) => net(r.text()))
+    expect(lignes()[0].replace(/ /g, '')).toContain('1050/1500')
+    expect(w.findAll('[data-testid="tableau-trimestres"] [data-depasse]')).toHaveLength(1)
+    expect(lignes()[2]).toContain('Total')
+    await w.get('[data-testid="tableau-trimestres"] th button').trigger('click')
+    await w.get('[data-testid="tableau-trimestres"] th button').trigger('click')
+    expect(lignes()[0]).toContain('Finance')
+    expect(lignes()[2]).toContain('Total')
+  })
+  it('ligne de lecture : pic, moyenne, déjà engagé sur l\'exercice suivant, par trimestre', async () => {
+    const { w } = await monter()
+    const lecture = net(w.get('[data-testid="lecture-budget"]').text())
+    expect(lecture).toContain('Pic T1 27 1 650')
+    expect(lecture).toContain('moyenne 413')
+    expect(lecture).toContain('déjà engagé sur 2028 0 k€')
+    expect(lecture).toContain('T1 1 650 · T2 0')
+    const annuelle = net((await monter(true)).w.get('[data-testid="lecture-budget"]').text())
+    expect(annuelle).toContain('moyenne 488')
   })
 })
 
-const serie = (portefeuille: string | null, besoins: number[], capacite: number | null): SerieChargeApi => ({
-  portefeuille, capaciteEtp: capacite,
-  trimestres: HORIZON.map((q, i) => ({ trimestre: q, besoin: besoins[i] ?? 0, depasse: capacite !== null && (besoins[i] ?? 0) > capacite, variation: i === 2 ? ('montee' as const) : null })),
-  stats: { moyenne: 4, pic: 7, ratioPicMoyenne: 1.75, trimestresAuDessus: 2, plusForteMontee: 3, plusForteDescente: -2, etpTemporaires: 1.5, coutDuPic: 120_000, pente: 0.2, tendance: 'croissance', conseil: 'renfort_temporaire' },
-})
-const capacitaire = (lisser = true): RoadmapCapacitaireApi => ({
-  exercice: 'EXE-2027', selection: null,
-  series: [serie('digital', [3, 4, 7, 7, 2, 1, 0, 0], 5), serie('finance', [6, 6, 1, 1, 0, 0, 0, 0], 4)],
-  legende: [{ portefeuille: 'digital', teinte: 1 }, { portefeuille: 'finance', teinte: 2 }],
-  barres: HORIZON.map((q, i) => {
-    const d = [3, 4, 7, 7, 2, 1, 0, 0][i] ?? 0
-    const f = [6, 6, 1, 1, 0, 0, 0, 0][i] ?? 0
-    return {
-      trimestre: q,
-      segments: [{ cle: 'p-digital', genre: 'portefeuille' as const, portefeuille: 'digital', teinte: 1, valeur: d }, { cle: 'p-finance', genre: 'portefeuille' as const, portefeuille: 'finance', teinte: 2, valeur: f }],
-      infobulle: {
-        total: d + f, reference: 9, ecart: 9 - d - f,
-        groupes: [{ portefeuille: 'digital', teinte: 1, valeur: d, lignes: [{ initiative: 'INI-001', titre: 'Parcours', valeur: d, reliquat: false, nature: null }] }, { portefeuille: 'finance', teinte: 2, valeur: f, lignes: [] }],
-        global: [{ cle: 'transverse' as const, code: 'architecture', valeur: 1.2, compte: false, capacite: 2, lignes: [] }],
-      },
-    }
-  }),
-  total: serie(null, [9, 10, 8, 8, 2, 1, 0, 0], 9),
-  sansCompensation: [{ trimestre: '2027-T1', surcharges: ['finance'], sousCharges: ['digital'] }, { trimestre: '2027-T2', surcharges: ['finance'], sousCharges: ['digital'] }],
-  transverses: [{ code: 'architecture', pourcentage: 10, capaciteEtp: 1, charge: [0.5, 0.5, 1.2, 1.2, 0, 0, 0, 0], depasse: [false, false, true, true, false, false, false, false] }],
-  plafondMonteePct: 20, droits: { lisser },
-})
-const PROPOSITION = {
-  proposition: { exercice: 'EXE-2027', decalages: [{ initiative: 'INI-002', de: '2027-T2', a: '2027-T3' }], avant: [serie('digital', [3, 4, 7, 7, 2, 1, 0, 0], 5)], apres: [serie('digital', [3, 3, 5, 5, 4, 1, 0, 0], 5)], restants: [{ portefeuille: 'finance', trimestres: ['2027-T1'], raison: 'aucun_candidat' }] },
-  empreintes: { 'INI-002': 'emp-2' }, commentaire: 'Décaler INI-002 apaise le pic.', genereParAssistant: true,
-}
-
-describe('CampagneCapacitaire et lissage', () => {
+describe('CampagneCapacitaire (F18) et lissage', () => {
   const monter = async (mode: 'lecture' | 'edition', donnees = capacitaire(), extra: Record<string, unknown> = {}) => {
     fixerMode(mode)
     const api = installer({ '/roadmap-capacitaire': donnees, ...extra })
-    const w = mount(CampagneCapacitaire, { props: { exercice: 'EXE-2027', portefeuille: null, libelle, version: 0 }, global, attachTo: document.body })
+    const w = mount(CampagneCapacitaire, { props: { exercice: 'EXE-2027', campagne: 'EXE-2027-T1', libelle, version: 0 }, global, attachTo: document.body })
     await flushPromises()
     return { w, ...api }
   }
-  it('indicateurs de la série choisie, dépassements en alerte, « pas de compensation » T1 et T2', async () => {
-    const { w } = await monter('lecture')
-    expect(w.findAll('[data-testid="indicateurs-capacite"] .tuile')).toHaveLength(5)
-    expect(w.text()).toContain('Croissante')
-    const accordeon = w.get('[data-testid="alertes-compensation"]')
-    expect(accordeon.get('button.entete').attributes('aria-expanded')).toBe('true')
-    expect(accordeon.get('.compteur').text()).toBe('2 trimestres')
-    expect(accordeon.findAll('li')).toHaveLength(2)
-    expect(accordeon.text()).toContain('T1 27')
-    expect(w.get('[data-colonne="2027-T2"]').classes()).toContain('alerte')
-    expect(w.get('[data-colonne="2028-T1"]').classes()).not.toContain('alerte')
+  it('lit avec la campagne ; capacité totale en repère, dépassement en alerte ; plus d\'indicateurs F09 ni de sélecteur', async () => {
+    const { w, lire } = await monter('lecture')
+    expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2027/roadmap-capacitaire?campagne=EXE-2027-T1')
+    expect(w.find('line[data-repere="capacite"]').exists()).toBe(true)
+    expect(w.get('[data-colonne="2027-T1"]').classes()).toContain('alerte')
+    expect(w.find('[data-testid="indicateurs-capacite"]').exists()).toBe(false)
+    expect(w.find('button[data-cle="digital"]').exists()).toBe(false)
   })
-  it('« Tous » : une barre empilée par portefeuille ; un portefeuille : le sélecteur le renvoie à la page, qui relit', async () => {
+  it('panneau du premier trimestre de la campagne : besoin arrondi / capacité, pastille, message sans compensation, initiatives qui ouvrent la fiche', async () => {
     const { w } = await monter('lecture')
-    expect(w.findAll('[data-colonne="2027-T1"] rect.segment')).toHaveLength(2)
-    expect(w.find('[data-testid="panneau-trimestre"]').exists()).toBe(true)
-    await w.get('[data-colonne="2027-T3"]').trigger('mouseenter')
-    expect(w.findAll('[data-groupe]')).toHaveLength(2)
-    expect(net(w.get('[data-global="transverse"]').text())).toContain('1,2 ETP / 2 ETP')
-    await w.get('button[data-cle="finance"]').trigger('click')
-    expect(w.emitted('portefeuille')).toEqual([['finance']])
-    await w.get('button[data-cle=""]').trigger('click')
-    expect(w.emitted('portefeuille')).toEqual([['finance']])
+    const panneau = w.get('[data-testid="panneau-capacite"]')
+    expect(net(panneau.get('[data-serie="digital"]').text())).toContain('17,5')
+    expect(net(panneau.get('[data-serie="digital"]').text())).toContain('/ 16 ETP')
+    expect(panneau.get('[data-serie="digital"] .sur').text()).toBe('/ 16 ETP')
+    expect(net(panneau.get('[data-serie="digital"] .pill').text())).toBe('+1,5')
+    expect(panneau.text()).toContain('Surcharge sans compensation (Digital)')
+    expect(panneau.find('[data-testid="dont-projetees"]').exists()).toBe(false)
+    await panneau.get('[data-fiche="INI-001"]').trigger('click')
+    expect(w.emitted('ouvrir')).toEqual([['INI-001']])
   })
-  it('tableaux par portefeuille et pools transverses', async () => {
+  it('ligne de lecture et tableaux : arrondi en gras, calculé en petit, total en bas', async () => {
     const { w } = await monter('lecture')
+    expect(net(w.get('[data-testid="lecture-capacite"]').text())).toContain('Pic T1 27 17,5 ETP')
     expect(w.findAll('[data-testid="tableau-besoin"] tbody tr')).toHaveLength(2)
-    expect(w.findAll('[data-testid="tableau-transverses"] tbody tr')).toHaveLength(1)
+    const pool = w.get('[data-testid="tableau-transverses"] tbody tr')
+    expect(pool.find('b').text()).toBe('1')
+    expect(net(pool.find('small').text())).toBe('0,88')
+  })
+  it('annuelle (M2) : projetées en segment clair, légende, « dont projetées » ; surcharge seulement avec les projetées ; colonne à part au tableau équivalent', async () => {
+    const { w } = await monter('lecture', capacitaire(true, true, 4))
+    expect(w.findAll('[data-colonne="2027-T2"] rect[data-clair]')).toHaveLength(1)
+    expect(w.find('[data-legende="projetees"]').exists()).toBe(true)
+    expect(w.findAll('.equivalent thead th').map((t) => net(t.text()))).toContain('Digital (projetées)')
+    await w.get('[data-colonne="2027-T2"]').trigger('click')
+    const panneau = w.get('[data-testid="panneau-capacite"]')
+    expect(net(panneau.get('[data-testid="dont-projetees"]').text())).toBe('dont projetées (segment clair)5 ETP')
+    expect(panneau.get('[data-testid="message-capacite"]').text()).toBe('Surcharge seulement si les projetées sont retenues telles quelles.')
+    expect(panneau.find('[data-serie="digital"] .pill').exists()).toBe(false)
+    expect(net(w.get('[data-testid="lecture-capacite"]').text())).toContain('moyenne 6 ETP')
   })
   it('le bouton de lissage : édition et droit annoncé par le serveur seulement', async () => {
     expect((await monter('lecture')).w.find('[data-testid="proposer-lissage"]').exists()).toBe(false)
@@ -320,7 +289,8 @@ describe('CampagneCapacitaire et lissage', () => {
     await flushPromises()
     await w.get('[data-testid="appliquer-lissage"]').trigger('click')
     await flushPromises()
-    expect(ecritures[1]).toEqual({ chemin: 'commandes/appliquerLissageCampagne', corps: { exercice: 'EXE-2027', decalages: [{ initiative: 'INI-002', de: '2027-T2', a: '2027-T3', empreinte: 'emp-2' }] } })
+    expect(ecritures[0]).toEqual({ chemin: 'commandes/proposerLissageCampagne', corps: { exercice: 'EXE-2027', campagne: 'EXE-2027-T1' } })
+    expect(ecritures[1]).toEqual({ chemin: 'commandes/appliquerLissageCampagne', corps: { exercice: 'EXE-2027', campagne: 'EXE-2027-T1', decalages: [{ initiative: 'INI-002', de: '2027-T2', a: '2027-T3', empreinte: 'emp-2' }] } })
     expect(w.get('[data-testid="lissage-refus"]').text()).toContain('INI-002')
     expect(w.emitted('modifie')).toHaveLength(1)
   })

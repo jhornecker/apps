@@ -43,7 +43,7 @@ describe('scénario de l\'essai (T4 2027, 1 133 k€)', () => {
     expect(run?.lignes.map((l) => [l.initiative, l.valeur, l.nature])).toEqual([['INI-003', 23_000, 'hebergement'], ['INI-004', 7_000, 'licences']])
   })
   it('total 1 133 k€, repère 1 050 k€, écart −83 k€, et Σ détail = total', () => {
-    expect([i.total, i.reference, i.ecart]).toEqual([1_133_000, 1_050_000, -83_000])
+    expect([i.total, i.reference, i.ecart]).toEqual([1_133_000, 1_050_000, 83_000])
     expect(somme(i.groupes.map((g) => g.valeur)) + somme(i.global.filter((g) => g.compte).map((g) => g.valeur))).toBe(i.total)
   })
   it('reliquat : compté dans le groupe de son portefeuille (reliquat: true) et dans le segment r-finance', () => {
@@ -62,7 +62,6 @@ describe('scénario de l\'essai (T4 2027, 1 133 k€)', () => {
     expect(infobulleBudget(avec, CODES, 3, null).groupes.find((g) => g.portefeuille === null)).toMatchObject({ valeur: 50_000, teinte: 0 })
     expect(segmentsBudget(avec, CODES, 3).map((s) => s.cle)).toContain('p-_')
     expect(legendeCampagne(avec, CODES)).toEqual([...CODES.map((c) => ({ portefeuille: c, teinte: teinteDeRang(CODES, c) })), { portefeuille: null, teinte: 0 }])
-    expect(legendeCampagne(lignes, CODES, 'finance')).toEqual([{ portefeuille: 'finance', teinte: 3 }])
   })
   it('accompagnement de l\'externe : information, hors total', () => {
     const avec = [ligne('INI-007', 'digital', [0, 0, 0, 230_000], { externe: 500 })]
@@ -74,18 +73,24 @@ describe('scénario de l\'essai (T4 2027, 1 133 k€)', () => {
 
 describe('Capacitaire (ETP)', () => {
   const lignes = [ligne('INI-001', 'digital', [], { etp: [0, 0, 0, 6.234] }), ligne('INI-002', 'socle', [], { etp: [0, 0, 0, 14.5] }), ligne('INI-003', null, [], { etp: [0, 0, 0, 0.5] })]
-  it('groupes, capacité, écart négatif en dépassement ; pool transverse au global, hors besoin', () => {
-    const i = infobulleCapacite(lignes, CODES, 3, null, 22, [{ code: 'architecture', capaciteEtp: 2, charge: [0, 0, 0, 1.2] }])
+  it('groupes, capacité, écart positif en dépassement (total − capacité) ; pool transverse au global, hors besoin', () => {
+    const i = infobulleCapacite(lignes, CODES, 3, 22, [{ code: 'architecture', capaciteEtp: 2, charge: [0, 0, 0, 1.2] }])
     expect(i.groupes.map((g) => [g.portefeuille, g.valeur])).toEqual([['socle', 14.5], ['digital', 6.23], [null, 0.5], ['finance', 0], ['data', 0]])
-    expect([i.total, i.reference, i.ecart]).toEqual([21.23, 22, 0.77])
+    expect([i.total, i.reference, i.ecart, i.projete]).toEqual([21.23, 22, -0.77, null])
     expect(i.global).toEqual([{ cle: 'transverse', code: 'architecture', valeur: 1.2, compte: false, capacite: 2, lignes: [] }])
-    expect(infobulleCapacite(lignes, CODES, 3, null, 20, []).ecart).toBe(-1.23)
+    expect(infobulleCapacite(lignes, CODES, 3, 20, []).ecart).toBe(1.23)
   })
-  it('avec sélection : un seul groupe, un seul segment ; sans sélection : un segment par portefeuille', () => {
-    expect(infobulleCapacite(lignes, CODES, 3, 'digital', 8, []).groupes.map((g) => g.portefeuille)).toEqual(['digital'])
-    expect(segmentsCapacite(lignes, CODES, 3, 'digital').map((s) => s.cle)).toEqual(['p-digital'])
-    expect(segmentsCapacite(lignes, CODES, 3, null).map((s) => s.cle)).toEqual(['p-socle', 'p-digital', 'p-finance', 'p-data', 'p-_'])
-    expect(barresCapacite(lignes, CODES, ['a', 'b'] as never, null, null, [])).toHaveLength(2)
+  it('un segment par portefeuille ; dans l\'annuelle, un segment clair des projetées par portefeuille et leur part dans l\'infobulle (F18 Q2)', () => {
+    expect(segmentsCapacite(lignes, CODES, 3).map((s) => s.cle)).toEqual(['p-socle', 'p-digital', 'p-finance', 'p-data', 'p-_'])
+    expect(barresCapacite(lignes, CODES, ['a', 'b'] as never, null, [])).toHaveLength(2)
+    const avec = [...lignes, { ...ligne('INI-009', 'digital', [], { etp: [0, 0, 0, 2] }), projetee: true }]
+    const seg = segmentsCapacite(avec, CODES, 3, true)
+    expect(seg.map((s) => s.cle)).toEqual(['p-socle', 'j-socle', 'p-digital', 'j-digital', 'p-finance', 'j-finance', 'p-data', 'j-data', 'p-_', 'j-_'])
+    expect(seg.find((s) => s.cle === 'j-digital')).toMatchObject({ genre: 'projetees', valeur: 2 })
+    expect(seg.find((s) => s.cle === 'p-digital')?.valeur).toBe(6.23)
+    const i = infobulleCapacite(avec, CODES, 3, 22, [], true)
+    expect([i.total, i.projete, i.ecart]).toEqual([23.23, 2, 1.23])
+    expect(i.groupes.find((g) => g.portefeuille === 'digital')?.lignes.find((l) => l.initiative === 'INI-009')?.projetee).toBe(true)
   })
 })
 
@@ -137,17 +142,9 @@ describe('invariants RG-PAR-08 et tri RG-PAR-07 (300 campagnes tirées)', () => 
   it('Budget : sommes et tri sur les huit trimestres', () => {
     for (const { lignes, codes } of campagnes) for (let k = 0; k < 8; k++) verifier(infobulleBudget(lignes, codes, k, 1_000_000), segmentsBudget(lignes, codes, k), codes, unite('budget'))
   })
-  it('Capacitaire : sommes et tri sur les huit trimestres, avec et sans sélection', () => {
+  it('Capacitaire : sommes et tri sur les huit trimestres', () => {
     for (const { lignes, codes } of campagnes) {
-      for (let k = 0; k < 8; k++) {
-        verifier(infobulleCapacite(lignes, codes, k, null, 10, []), segmentsCapacite(lignes, codes, k, null), codes, unite('etp'))
-        const sel = codes[0]
-        if (sel !== undefined) {
-          const i = infobulleCapacite(lignes, codes, k, sel, 5, [])
-          expect(i.groupes.map((g) => g.portefeuille)).toEqual([sel])
-          expect(proche(somme(segmentsCapacite(lignes, codes, k, sel).map((s) => s.valeur)), i.total, 0.01)).toBe(true)
-        }
-      }
+      for (let k = 0; k < 8; k++) verifier(infobulleCapacite(lignes, codes, k, 10, []), segmentsCapacite(lignes, codes, k), codes, unite('etp'))
     }
   })
 })

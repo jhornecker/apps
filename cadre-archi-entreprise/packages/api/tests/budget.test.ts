@@ -152,7 +152,7 @@ describe('API Budget : extension inactive, aucune trace', () => {
       expect(r.json().erreur.code, usecase).toBe('extension_inactive')
     }
     for (const url of ['/budget/exercices', '/budget/exercices/EXE-2027', '/budget/exercices/EXE-2027/montants', '/budget/initiatives/INI-001/montants?exercice=EXE-2027',
-      '/budget/exercices/EXE-2027/bandeau', '/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&coutTotal=1',
+      '/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&coutTotal=1',
       '/budget/initiatives/INI-001/fiche-arbitrage?exercice=EXE-2027', '/budget/exercices/EXE-2027/roadmap', '/budget/exercices/EXE-2027/roadmap-budget',
       '/budget/exercices/EXE-2027/roadmap-capacitaire', '/budget/exercices/EXE-2027/passage', '/budget/exercices/EXE-2027/syntheses-campagnes',
       '/budget/campagnes/EXE-2027-A/synthese', '/budget/campagnes/EXE-2027-A/grille', '/budget/initiatives/INI-001/reste-a-faire?exercice=EXE-2027']) {
@@ -178,16 +178,6 @@ describe('API Budget : cadre commun (F08) et grille d\'arbitrage (F05)', () => {
     await h.post('definirDemarrage', { id: 'INI-001', demarrage: '2027-T1', dureeTrimestres: 2 }, 'porteur')
     return h
   }
-
-  it('bandeau : synthèse, édition ; 404 exercice inconnu, 400 identifiant invalide', async () => {
-    const h = await preparer()
-    const r = await h.get('/budget/exercices/EXE-2027/bandeau', 'lecteur')
-    expect(r.statusCode).toBe(200)
-    expect(r.json()).toMatchObject({ statut: 'ouvert', synthese: { exercice: 'EXE-2027', enveloppe: 7_200_000, capacite: null }, edition: { peutPrendre: false } })
-    expect((await h.get('/budget/exercices/EXE-2027/bandeau', 'arch')).json().edition.peutPrendre).toBe(true)
-    expect((await h.get('/budget/exercices/EXE-2099/bandeau')).statusCode).toBe(404)
-    expect((await h.get('/budget/exercices/xx/bandeau')).statusCode).toBe(400)
-  })
 
   it('arbitrerInitiatives : applique, refuse par initiative, 403 lecteur, 400 entrée invalide', async () => {
     const h = await preparer()
@@ -306,7 +296,7 @@ describe('API Budget : Roadmap de campagne (F09) et passage d\'exercice (F10)', 
     return h
   }
 
-  it('les trois vues : 200 pour tout rôle ; 8 trimestres ; 404 exercice inconnu, 400 identifiant ou portefeuille invalide', async () => {
+  it('les trois vues : 200 pour tout rôle ; 8 trimestres ; 404 exercice inconnu, 400 identifiant ou campagne invalide', async () => {
     const h = await preparer()
     for (const qui of ['arch', 'lecteur']) {
       const frise = (await h.get('/budget/exercices/EXE-2027/roadmap', qui)).json()
@@ -318,8 +308,8 @@ describe('API Budget : Roadmap de campagne (F09) et passage d\'exercice (F10)', 
     expect((await h.get('/budget/exercices/EXE-2027/roadmap-capacitaire', 'arch')).json().droits.lisser).toBe(true)
     expect((await h.get('/budget/exercices/EXE-2099/roadmap')).statusCode).toBe(404)
     expect((await h.get('/budget/exercices/xx/roadmap-budget')).statusCode).toBe(400)
-    expect((await h.get('/budget/exercices/EXE-2027/roadmap?portefeuille=Zz!')).statusCode).toBe(400)
-    expect((await h.get('/budget/exercices/EXE-2027/roadmap?portefeuille=inconnu')).statusCode).toBe(400)
+    expect((await h.get('/budget/exercices/EXE-2027/roadmap?campagne=T1')).statusCode).toBe(400)
+    expect((await h.get('/budget/exercices/EXE-2027/roadmap-capacitaire?campagne=EXE-2028-T1')).statusCode).toBe(400)
   })
 
   it('Capacité inactive : la vue capacitaire répond extension_inactive, les autres restent servies', async () => {
@@ -339,6 +329,8 @@ describe('API Budget : Roadmap de campagne (F09) et passage d\'exercice (F10)', 
       expect((await h.post('appliquerLissageCampagne', { exercice: 'EXE-2027', decalages: [{ initiative: 'INI-001', empreinte: 'x', de: '2027-T1', a: '2027-T2' }] }, qui)).statusCode, qui).toBe(403)
     }
     expect((await h.post('appliquerLissageCampagne', { exercice: 'EXE-2027', decalages: [] })).statusCode).toBe(400)
+    expect((await h.post('proposerLissageCampagne', { exercice: 'EXE-2027', campagne: 'T1' })).statusCode).toBe(400)
+    expect((await h.post('proposerLissageCampagne', { exercice: 'EXE-2027', campagne: 'EXE-2027-T2' })).statusCode).toBe(404)
     expect((await h.post('appliquerLissageCampagne', { exercice: 'EXE-2027', decalages: [{ initiative: 'INI-001', empreinte: 'x', de: '2027-T1', a: '2027-T2', en_trop: 1 }] })).statusCode).toBe(400)
     const refus = await h.post('appliquerLissageCampagne', { exercice: 'EXE-2027', decalages: [{ initiative: 'INI-001', empreinte: 'périmée', de: '2027-T1', a: '2027-T2' }] })
     expect(refus.statusCode).toBe(200)

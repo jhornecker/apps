@@ -37,6 +37,9 @@
   --portefeuille-4: #4fc59a;
   --portefeuille-5: #b39df0;
   --portefeuille-6: #3fc4c4;
+  /* Bloc retenu de la frise de campagne (UX-E04-F18) : teinte du portefeuille en plein sous un voile sombre (--bloc-retenu-voile), texte lisible dessus. */
+  --bloc-retenu-texte: #12151c;
+  --bloc-retenu-voile: #00000000;
   color-scheme: dark;
   /* Cadre commun et grille d'arbitrage de la campagne (UX-E04-F05, F08). */
   --grille-flottaison: #f08a8a;
@@ -80,6 +83,8 @@
   --graphe-alerte: #e06a6a;
   /* Texte « écart » (montants négatifs de l'infobulle) : teinte rouge de la couleur de statut « écart » du thème clair, au moins 4,5:1 sur la surface du thème (RG-ACC-02), vérifié par contraste-grille.test.ts. */
   --texte-ecart: #ff8585;
+  /* Texte en attente (hausse tracée, UX-E04-F19). */
+  --texte-attente: #f3b35c;
   --graphe-axe: #3a4352;
   /* Notation (UX-E10-L4) : pastilles de provenance (saisi, importé, assistant, calcul), fonds des quadrants de la carte TIME, criticité basse, fin de support sans objet. */
   --provenance-saisi-fond: #2a3140;

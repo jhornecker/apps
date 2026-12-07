@@ -7,9 +7,15 @@ import type { InfobulleTrimestreApi } from '~/utils/roadmap-campagne'
  * Infobulle d'un trimestre, commune aux vues Budget et Capacitaire (UX-E04-L6, R4) : on affiche ce que le serveur rend, dans son ordre (groupes par portefeuille, puis le global :
  * run induit, accompagnement, pools). Aucune somme, aucun tri, aucun filtre. Deux colonnes (libellé, valeur), chiffres tabulaires.
  */
-const props = defineProps<{ libelle: string; infobulle: InfobulleTrimestreApi; formater: (valeur: number) => string; nom: (code: string | null) => string; unite: 'budget' | 'etp' }>()
+const props = withDefaults(defineProps<{
+  libelle: string; infobulle: InfobulleTrimestreApi; formater: (valeur: number) => string; nom: (code: string | null) => string; unite: 'budget' | 'etp'
+  /** UX-E04-F18 : chaque initiative est un bouton qui ouvre sa fiche (`ouvrir`), sans quitter la Roadmap. */
+  ouvrable?: boolean
+}>(), { ouvrable: false })
+const emit = defineEmits<{ ouvrir: [id: string] }>()
 const { t } = useI18n()
-const negatif = (v: number): boolean => v < 0
+/** Écart = total − référence (audit L11, M4) : positif, le trimestre dépasse son repère ou sa capacité. */
+const audela = (v: number): boolean => v > 0
 const globalLibelle = (cle: string, code: string | null): string => (cle === 'transverse' ? t('budget.roadmap.infobulle.pool', { code: code ?? '' }) : t(`budget.roadmap.infobulle.${cle}`))
 const reference = (): string => t(props.unite === 'budget' ? 'budget.roadmap.infobulle.repere' : 'budget.roadmap.infobulle.capacite', { valeur: props.formater(props.infobulle.reference ?? 0) })
 </script>
@@ -24,7 +30,15 @@ const reference = (): string => t(props.unite === 'budget' ? 'budget.roadmap.inf
       <span
         v-if="infobulle.reference !== null && infobulle.ecart !== null"
         class="ref"
-      >{{ reference() }} · {{ t('budget.roadmap.ecart') }} <span :class="{ negatif: negatif(infobulle.ecart) }">{{ formater(infobulle.ecart) }}</span></span>
+      >{{ reference() }} · {{ t('budget.roadmap.ecart') }} <span :class="{ audela: audela(infobulle.ecart) }">{{ formater(infobulle.ecart) }}</span></span>
+    </div>
+    <div
+      v-if="infobulle.projete !== null"
+      class="ligne discret"
+      data-projete
+    >
+      <span>{{ t('budget.roadmap.infobulle.dont_projete') }}</span>
+      <span class="valeur">{{ formater(infobulle.projete) }}</span>
     </div>
     <template
       v-for="g in infobulle.groupes"
@@ -42,11 +56,18 @@ const reference = (): string => t(props.unite === 'budget' ? 'budget.roadmap.inf
         :key="l.initiative"
         class="ligne detail"
       >
-        <span class="nom"><IdLink
+        <span class="nom"><button
+          v-if="ouvrable"
+          type="button"
+          class="ini"
+          :data-fiche="l.initiative"
+          @click="emit('ouvrir', l.initiative)"
+        ><b>{{ l.initiative }}</b> {{ l.titre }}</button><IdLink
+          v-else
           :id="l.initiative"
           :titre="l.titre"
           en-ligne
-        /><em v-if="l.reliquat"> · {{ t('budget.roadmap.infobulle.reliquat') }}</em></span>
+        /><em v-if="l.reliquat"> · {{ t('budget.roadmap.infobulle.reliquat') }}</em><em v-if="l.projetee"> · {{ t('budget.roadmap.infobulle.projetee') }}</em></span>
         <span class="valeur">{{ formater(l.valeur) }}</span>
       </div>
     </template>
@@ -84,7 +105,7 @@ const reference = (): string => t(props.unite === 'budget' ? 'budget.roadmap.inf
 .ligne { display: grid; grid-template-columns: 1fr auto; gap: 0.75rem; align-items: baseline; }
 .entete { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.1rem 0.75rem; margin-bottom: 0.2rem; }
 .ref { font-size: 0.8125rem; }
-.negatif { color: var(--texte-ecart); font-weight: 600; }
+.audela { color: var(--texte-ecart); font-weight: 600; }
 .valeur { text-align: right; }
 .detail { padding-left: 1.2rem; }
 .discret { color: var(--texte-secondaire); font-size: 0.8125rem; }
@@ -98,5 +119,8 @@ const reference = (): string => t(props.unite === 'budget' ? 'budget.roadmap.inf
 .pastille.teinte-4 { background: var(--portefeuille-4); }
 .pastille.teinte-5 { background: var(--portefeuille-5); }
 .pastille.teinte-6 { background: var(--portefeuille-6); }
+.ini { all: unset; cursor: pointer; border-radius: var(--rayon-petit); padding: 0 0.2rem; }
+.ini:hover, .ini:focus-visible { background: var(--surface-douce); outline: 2px solid var(--couleur-accent); outline-offset: 1px; }
+em { color: var(--texte-secondaire); }
 hr { width: 100%; margin: 0.25rem 0; border: 0; border-top: 1px solid var(--bordure); }
 </style>

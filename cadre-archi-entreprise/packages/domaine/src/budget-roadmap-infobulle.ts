@@ -16,9 +16,9 @@ import { teinteDeRang } from './roadmap.ts'
 export const Teinte = z.number().int().min(0).max(6)
 /** Segment d'une barre, dans l'ordre d'empilement (stable d'un trimestre à l'autre). */
 export const SegmentTrimestre = z.strictObject({
-  /** `p-<code>`, `r-<code>` (reliquats), `p-_` et `r-_` (sans portefeuille), `run`. */
+  /** `p-<code>`, `r-<code>` (reliquats), `j-<code>` (projetées de l'annuelle, UX-E04-F18), `p-_`, `r-_` et `j-_` (sans portefeuille), `run`. */
   cle: z.string(),
-  genre: z.enum(['portefeuille', 'reliquats', 'run']),
+  genre: z.enum(['portefeuille', 'reliquats', 'projetees', 'run']),
   /** Nul : sans portefeuille ou run. */
   portefeuille: CodeParametre.nullable(),
   /** 0 pour le run et « sans portefeuille ». */
@@ -27,7 +27,8 @@ export const SegmentTrimestre = z.strictObject({
   valeur: z.number(),
 })
 export type SegmentTrimestre = z.infer<typeof SegmentTrimestre>
-export const LigneInfobulle = z.strictObject({ initiative: IniId, titre: z.string(), valeur: z.number(), reliquat: z.boolean(), nature: NatureRun.nullable() })
+/** `projetee` (UX-E04-F18) : projetée non retenue (segment clair de l'annuelle, mention « projetée » du panneau). */
+export const LigneInfobulle = z.strictObject({ initiative: IniId, titre: z.string(), valeur: z.number(), reliquat: z.boolean(), projetee: z.boolean(), nature: NatureRun.nullable() })
 export type LigneInfobulle = z.infer<typeof LigneInfobulle>
 export const GroupeInfobulle = z.strictObject({ portefeuille: CodeParametre.nullable(), teinte: Teinte, valeur: z.number(), lignes: z.array(LigneInfobulle) })
 export type GroupeInfobulle = z.infer<typeof GroupeInfobulle>
@@ -45,10 +46,12 @@ export const LigneGlobale = z.strictObject({
 export type LigneGlobale = z.infer<typeof LigneGlobale>
 export const InfobulleTrimestre = z.strictObject({
   total: z.number(),
-  /** Budget : repère (budget ÷ 4) ; Capacitaire : capacité. Nuls si non renseignés. */
+  /** Budget : repère du trimestre (base + reliquats, UX-E04-F13) ; Capacitaire : capacité. Nuls si non renseignés. */
   reference: z.number().nullable(),
-  /** Budget : repère − total ; Capacitaire : capacité − besoin (négatif : dépassement). */
+  /** UX-E04-F18 (audit L11, M4) : `total − reference`, le sens de la maquette et du bilan de clôture (positif : dépassement). */
   ecart: z.number().nullable(),
+  /** UX-E04-F18 (V18-5) : part des projetées dans `total` (annuelle, vues Budget et Capacitaire) ; nulle sinon. */
+  projete: z.number().nullable(),
   groupes: z.array(GroupeInfobulle),
   global: z.array(LigneGlobale),
 })
@@ -66,6 +69,8 @@ export type LigneSource = {
   readonly titre: string
   readonly portefeuille: string | null
   readonly montants: { readonly reliquatEngage: boolean }
+  /** UX-E04-F18 (V18-3, V18-5) : projetée non retenue ; absent = faux. */
+  readonly projetee?: boolean | undefined
   readonly source: Pick<InitiativeMontants, 'run' | 'sousEnveloppes'>
   readonly ctx: Pick<ContexteMontants, 'accompagnementExternePct' | 'tj' | 'joursProductifsTrimestre'>
   readonly horizon: readonly TrimestreHorizon[]
@@ -89,6 +94,7 @@ type Entree = {
   readonly titre: string
   readonly bande: string | null
   readonly reliquat: boolean
+  readonly projetee: boolean
   readonly valeur: number
   readonly run: number
   readonly accompagnement: number
@@ -106,7 +112,7 @@ const entreeBudget = (l: LigneSource, codes: readonly string[], k: number): Entr
   const q = l.horizon[k]
   const build = q?.build ?? 0
   return {
-    initiative: l.initiative, titre: l.titre, bande: bandeDe(codes, l.portefeuille), reliquat: l.montants.reliquatEngage, valeur: build, run: q?.run ?? 0,
+    initiative: l.initiative, titre: l.titre, bande: bandeDe(codes, l.portefeuille), reliquat: l.montants.reliquatEngage, projetee: l.projetee === true, valeur: build, run: q?.run ?? 0,
     accompagnement: build * ratiosComposition(l.source, l.ctx.accompagnementExternePct).accompagnement, nature: l.source.run?.nature ?? null,
   }
 }
@@ -115,7 +121,7 @@ const entreeCapacite = (l: LigneSource, codes: readonly string[], k: number): En
   const q = l.horizon[k]
   const ratios = ratiosComposition(l.source, l.ctx.accompagnementExternePct)
   return {
-    initiative: l.initiative, titre: l.titre, bande: bandeDe(codes, l.portefeuille), reliquat: l.montants.reliquatEngage, valeur: q?.chargeInterneEtp ?? 0, run: 0,
+    initiative: l.initiative, titre: l.titre, bande: bandeDe(codes, l.portefeuille), reliquat: l.montants.reliquatEngage, projetee: l.projetee === true, valeur: q?.chargeInterneEtp ?? 0, run: 0,
     accompagnement: chargeInterne(q?.build ?? 0, ratios.accompagnement, l.ctx.tj, l.ctx.joursProductifsTrimestre).etp, nature: null,
   }
 }
@@ -128,7 +134,7 @@ const bandesDe = (entrees: readonly Entree[], codes: readonly string[]): (string
 type Calcul = {
   readonly pas: number
   readonly total: number
-  readonly bandes: readonly { readonly code: string | null; readonly valeur: number; readonly nouvelles: number; readonly reliquats: number; readonly lignes: readonly LigneInfobulle[] }[]
+  readonly bandes: readonly { readonly code: string | null; readonly valeur: number; readonly nouvelles: number; readonly reliquats: number; readonly projetees: number; readonly lignes: readonly LigneInfobulle[] }[]
   readonly run: { readonly valeur: number; readonly lignes: readonly LigneInfobulle[] }
   readonly accompagnement: number
 }
@@ -141,13 +147,13 @@ const lignesDe = (
   const retenues = grosses.length > 0 || cible === 0 ? grosses : entrees.filter((e) => Math.abs(exact(e)) > 1e-12)
   const arrondies = repartirAuPlusFortReste(retenues.map(exact), pas, cible)
   return retenues
-    .map((e, i): LigneInfobulle => ({ initiative: e.initiative, titre: e.titre, valeur: arrondies[i] ?? 0, reliquat: e.reliquat, nature: nature(e) }))
+    .map((e, i): LigneInfobulle => ({ initiative: e.initiative, titre: e.titre, valeur: arrondies[i] ?? 0, reliquat: e.reliquat, projetee: e.projetee, nature: nature(e) }))
     .sort((a, b) => b.valeur - a.valeur || comparerIds(a.initiative, b.initiative))
 }
 
-const calculer = (entrees: readonly Entree[], codes: readonly string[], unite: Unite, selection: string | null = null): Calcul => {
+const calculer = (entrees: readonly Entree[], codes: readonly string[], unite: Unite): Calcul => {
   const { pas, seuil } = reglages(unite)
-  const bandes = selection === null ? bandesDe(entrees, codes) : [selection]
+  const bandes = bandesDe(entrees, codes)
   const dans = (code: string | null): Entree[] => entrees.filter((e) => e.bande === code)
   const exactBande = bandes.map((code) => somme(dans(code).map((e) => e.valeur)))
   const exactRun = somme(entrees.map((e) => e.run))
@@ -159,8 +165,9 @@ const calculer = (entrees: readonly Entree[], codes: readonly string[], unite: U
     bandes: bandes.map((code, i) => {
       const ici = dans(code)
       const valeur = niveau1[i] ?? 0
-      const [nouvelles = 0, reliquats = 0] = repartirAuPlusFortReste([somme(ici.filter((e) => !e.reliquat).map((e) => e.valeur)), somme(ici.filter((e) => e.reliquat).map((e) => e.valeur))], pas, valeur)
-      return { code, valeur, nouvelles, reliquats, lignes: lignesDe(ici, (e) => e.valeur, valeur, pas, seuil, () => null) }
+      const part = (f: (e: Entree) => boolean): number => somme(ici.filter(f).map((e) => e.valeur))
+      const [nouvelles = 0, reliquats = 0, projetees = 0] = repartirAuPlusFortReste([part((e) => !e.reliquat && !e.projetee), part((e) => e.reliquat), part((e) => !e.reliquat && e.projetee)], pas, valeur)
+      return { code, valeur, nouvelles, reliquats, projetees, lignes: lignesDe(ici, (e) => e.valeur, valeur, pas, seuil, () => null) }
     }),
     run: { valeur: valeurRun, lignes: unite === 'budget' ? lignesDe(entrees, (e) => e.run, valeurRun, pas, seuil, (e) => e.nature) : [] },
     accompagnement: arrondirAuPas(somme(entrees.map((e) => e.accompagnement)), pas),
@@ -169,8 +176,10 @@ const calculer = (entrees: readonly Entree[], codes: readonly string[], unite: U
 
 // --- Segments (RG-PAR-02 et 03) ---
 
+const PREFIXE: Readonly<Record<Exclude<SegmentTrimestre['genre'], 'run'>, string>> = { portefeuille: 'p', reliquats: 'r', projetees: 'j' }
+
 const segment = (genre: SegmentTrimestre['genre'], code: string | null, codes: readonly string[], valeur: number): SegmentTrimestre => ({
-  cle: genre === 'run' ? 'run' : `${genre === 'reliquats' ? 'r' : 'p'}-${cleDe(code)}`, genre, portefeuille: code, teinte: genre === 'run' ? 0 : teinteDe(codes, code), valeur,
+  cle: genre === 'run' ? 'run' : `${PREFIXE[genre]}-${cleDe(code)}`, genre, portefeuille: code, teinte: genre === 'run' ? 0 : teinteDe(codes, code), valeur,
 })
 
 /**
@@ -178,22 +187,29 @@ const segment = (genre: SegmentTrimestre['genre'], code: string | null, codes: r
  * retenue) : un segment `portefeuille` (build hors reliquats) et un segment `reliquats` (même teinte, hachuré à l'écran) ; puis un segment `run`. Ordre fixe,
  * segments nuls conservés. Somme des segments = total de l'infobulle (RG-PAR-08).
  */
-export const segmentsBudget = (lignes: readonly LigneSource[], codes: readonly string[], k: number): SegmentTrimestre[] => {
+export const segmentsBudget = (lignes: readonly LigneSource[], codes: readonly string[], k: number, avecProjetees = false): SegmentTrimestre[] => {
   const c = calculer(lignes.map((l) => entreeBudget(l, codes, k)), codes, 'budget')
-  return [...c.bandes.flatMap((b) => [segment('portefeuille', b.code, codes, b.nouvelles), segment('reliquats', b.code, codes, b.reliquats)]), segment('run', null, codes, c.run.valeur)]
+  // UX-E04-F18 (V18-5) : dans l'annuelle, la part des projetées forme un troisième segment (clair) ; sinon elle reste dans `portefeuille` (F09).
+  return [
+    ...c.bandes.flatMap((b) => [
+      segment('portefeuille', b.code, codes, avecProjetees ? b.nouvelles : b.nouvelles + b.projetees), segment('reliquats', b.code, codes, b.reliquats),
+      ...(avecProjetees ? [segment('projetees', b.code, codes, b.projetees)] : []),
+    ]),
+    segment('run', null, codes, c.run.valeur),
+  ]
 }
 
 /**
- * RG-PAR-03 : segments de la barre Capacitaire du trimestre `k` (`lignes` : les retenues datées et les reliquats). Sans sélection : un segment par portefeuille de
- * l'exercice, puis « sans portefeuille » s'il n'est pas vide ; avec une sélection : le seul segment de ce portefeuille.
+ * RG-PAR-03 : segments de la barre Capacitaire du trimestre `k` (`lignes` : les retenues datées et les reliquats) : un segment par portefeuille de l'exercice, puis
+ * « sans portefeuille » s'il n'est pas vide.
  */
-export const segmentsCapacite = (lignes: readonly LigneSource[], codes: readonly string[], k: number, selection: string | null): SegmentTrimestre[] => {
-  const c = calculer(perimetreCapacite(lignes, codes, k, selection), codes, 'etp', selection)
-  return c.bandes.map((b) => segment('portefeuille', b.code, codes, b.valeur))
+export const segmentsCapacite = (lignes: readonly LigneSource[], codes: readonly string[], k: number, avecProjetees = false): SegmentTrimestre[] => {
+  const c = calculer(lignes.map((l) => entreeCapacite(l, codes, k)), codes, 'etp')
+  // UX-E04-F18 (Q2, audit L11 M2) : dans l'annuelle, les projetées forment un second segment (clair) de chaque portefeuille.
+  return c.bandes.flatMap((b) => (avecProjetees
+    ? [segment('portefeuille', b.code, codes, b.nouvelles + b.reliquats), segment('projetees', b.code, codes, b.projetees)]
+    : [segment('portefeuille', b.code, codes, b.valeur)]))
 }
-
-const perimetreCapacite = (lignes: readonly LigneSource[], codes: readonly string[], k: number, selection: string | null): Entree[] =>
-  lignes.map((l) => entreeCapacite(l, codes, k)).filter((e) => selection === null || e.bande === selection)
 
 // --- Infobulles (RG-PAR-04, 05 et 07) ---
 
@@ -208,43 +224,45 @@ const groupesDe = (c: Calcul, codes: readonly string[]): GroupeInfobulle[] =>
 /**
  * RG-PAR-04 : infobulle du trimestre `k` de la vue Budget (`lignes` : les retenues). Groupes : un par portefeuille de l'exercice (tous, même à 0) et « sans portefeuille »
  * s'il a une ligne ; globalement, le run induit (compté, par initiative avec sa nature) puis, à titre d'information, l'accompagnement de l'externe inclus dans les builds.
- * `total` = Σ groupes + run induit ; `reference` = repère (budget ÷ 4) arrondi au millier ; `ecart = reference − total`.
+ * `total` = Σ groupes + run induit ; `reference` = repère du trimestre arrondi au millier ; `ecart = total − reference`.
  */
-export const infobulleBudget = (lignes: readonly LigneSource[], codes: readonly string[], k: number, repere: number | null): InfobulleTrimestre => {
+export const infobulleBudget = (lignes: readonly LigneSource[], codes: readonly string[], k: number, repere: number | null, avecProjetees = false): InfobulleTrimestre => {
   const c = calculer(lignes.map((l) => entreeBudget(l, codes, k)), codes, 'budget')
   const reference = repere === null ? null : arrondirAuPas(repere, c.pas)
   const global: LigneGlobale[] = [{ cle: 'run_induit', code: null, valeur: c.run.valeur, compte: true, capacite: null, lignes: [...c.run.lignes] }]
   if (c.accompagnement !== 0) global.push({ cle: 'accompagnement', code: null, valeur: c.accompagnement, compte: false, capacite: null, lignes: [] })
-  return { total: c.total, reference, ecart: reference === null ? null : arrondirAuPas(reference - c.total, c.pas), groupes: groupesDe(c, codes), global }
+  const projete = avecProjetees ? somme(c.bandes.map((b) => b.projetees)) : null
+  return { total: c.total, reference, ecart: reference === null ? null : arrondirAuPas(c.total - reference, c.pas), projete, groupes: groupesDe(c, codes), global }
 }
 
 /**
- * RG-PAR-05 : infobulle du trimestre `k` de la vue Capacitaire, en ETP : groupes (tous les portefeuilles sans sélection, le seul sélectionné sinon), puis au global
- * l'accompagnement compris dans les groupes et une ligne par pool transverse actif (charge et capacité, hors du besoin des portefeuilles). `total` = besoin ;
- * `reference` = capacité ; `ecart = capacité − besoin` (négatif : dépassement).
+ * RG-PAR-05 : infobulle du trimestre `k` de la vue Capacitaire, en ETP : groupes (tous les portefeuilles), puis au global l'accompagnement compris dans les groupes et
+ * une ligne par pool transverse actif (charge et capacité, hors du besoin des portefeuilles). `total` = besoin (projetées comprises dans l'annuelle) ;
+ * `reference` = capacité ; `ecart = besoin − capacité` (positif : dépassement) ; `projete` = part des projetées (annuelle), nulle sinon.
  */
 export const infobulleCapacite = (
-  lignes: readonly LigneSource[], codes: readonly string[], k: number, selection: string | null, capaciteEtp: number | null, pools: readonly PoolSource[],
+  lignes: readonly LigneSource[], codes: readonly string[], k: number, capaciteEtp: number | null, pools: readonly PoolSource[], avecProjetees = false,
 ): InfobulleTrimestre => {
-  const c = calculer(perimetreCapacite(lignes, codes, k, selection), codes, 'etp', selection)
+  const c = calculer(lignes.map((l) => entreeCapacite(l, codes, k)), codes, 'etp')
   const global: LigneGlobale[] = []
   if (c.accompagnement !== 0) global.push({ cle: 'accompagnement', code: null, valeur: c.accompagnement, compte: false, capacite: null, lignes: [] })
   for (const p of pools) global.push({ cle: 'transverse', code: p.code, valeur: arrondirAuPas(p.charge[k] ?? 0, c.pas), compte: false, capacite: p.capaciteEtp, lignes: [] })
   const reference = capaciteEtp === null ? null : arrondirAuPas(capaciteEtp, c.pas)
-  return { total: c.total, reference, ecart: reference === null ? null : arrondirAuPas(reference - c.total, c.pas), groupes: groupesDe(c, codes), global }
+  const projete = avecProjetees ? somme(c.bandes.map((b) => b.projetees)) : null
+  return { total: c.total, reference, ecart: reference === null ? null : arrondirAuPas(c.total - reference, c.pas), projete, groupes: groupesDe(c, codes), global }
 }
 
 // --- Légende ---
 
-/** La légende des portefeuilles de la vue : ceux de l'exercice dans leur ordre, puis « sans portefeuille » s'il existe ; la sélection n'en garde qu'un. */
-export const legendeCampagne = (lignes: readonly LigneSource[], codes: readonly string[], selection: string | null = null): EntreeLegende[] => {
+/** La légende des portefeuilles de la vue : ceux de l'exercice dans leur ordre, puis « sans portefeuille » s'il existe. */
+export const legendeCampagne = (lignes: readonly LigneSource[], codes: readonly string[]): EntreeLegende[] => {
   const sans = lignes.some((l) => bandeDe(codes, l.portefeuille) === null)
   const entrees: (string | null)[] = [...codes, ...(sans ? [null] : [])]
-  return entrees.filter((code) => selection === null || code === selection).map((code) => ({ portefeuille: code, teinte: teinteDe(codes, code) }))
+  return entrees.map((code) => ({ portefeuille: code, teinte: teinteDe(codes, code) }))
 }
 
-/** RG-PAR-03 et 05 : les huit barres de la vue Capacitaire (segments et infobulle de chaque trimestre de l'horizon). */
+/** RG-PAR-03 et 05 : les huit barres de la vue Capacitaire (segments et infobulle de chaque trimestre de l'horizon) ; `avecProjetees` : annuelle (segment clair). */
 export const barresCapacite = (
-  lignes: readonly LigneSource[], codes: readonly string[], trimestres: readonly Trimestre[], selection: string | null, capaciteEtp: number | null, pools: readonly PoolSource[],
+  lignes: readonly LigneSource[], codes: readonly string[], trimestres: readonly Trimestre[], capaciteEtp: number | null, pools: readonly PoolSource[], avecProjetees = false,
 ): BarreTrimestre[] =>
-  trimestres.map((trimestre, k) => ({ trimestre, segments: segmentsCapacite(lignes, codes, k, selection), infobulle: infobulleCapacite(lignes, codes, k, selection, capaciteEtp, pools) }))
+  trimestres.map((trimestre, k) => ({ trimestre, segments: segmentsCapacite(lignes, codes, k, avecProjetees), infobulle: infobulleCapacite(lignes, codes, k, capaciteEtp, pools, avecProjetees) }))

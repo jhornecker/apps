@@ -229,12 +229,62 @@ describe('aperçus (F15, F16) et synthèses de l’écran Exercice', () => {
     const avant = ok(await previsualiserCloture(deps(m))({ campagne: T1 }))
     expect(avant).toMatchObject({ fige: false, cloture: null, bilan: { retenu: 700_000 }, etApres: { periode: 't2', portefeuilles: ['digital', 'data'] }, annuelle: null })
     const annuelle = ok(await previsualiserCloture(deps(m))({ campagne: A }))
-    expect(annuelle.annuelle).toEqual({ enCours: [T1], periodes: [{ campagne: T1, etat: 'en_cours', projection: null, atterrissage: null }] })
+    expect(annuelle.annuelle).toMatchObject({ enCours: [T1], periodes: [{ campagne: T1, etat: 'en_cours', projection: null, atterrissage: null }] })
     const arch = await jeu()
     const r = ok(await cloturerCampagne(deps(arch))(ENTREE))
     const apres = ok(await previsualiserCloture(deps(arch))({ campagne: T1 }))
     expect(apres).toMatchObject({ fige: true, cloture: r.cloture, bilan: r.cloture?.bilan })
     expect(await previsualiserCloture(deps(m))({ campagne: 'EXE-2027-T3' })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+  })
+
+  it('previsualiserCloture (F19) : reste à faire des engagées, droits, empreinte ; lecteur sans geste', async () => {
+    const m = await jeu()
+    await m.poser(ini('INI-004', { campagneRetenue: T1, dureeTrimestres: 3, sousEnveloppes: sous(600_000) }))
+    const a = ok(await previsualiserCloture(deps(m))({ campagne: T1 }))
+    expect(a.droits).toEqual({ cloturer: true, creerSeance: true })
+    expect(a.empreinte).toMatch(/^[0-9a-f]{8,}$/)
+    expect(a.aRevoir.map((l) => l.initiative)).toEqual(['INI-004'])
+    const [l] = a.aRevoir
+    expect(l).toMatchObject({ titre: 'Initiative INI-004', modifiable: true, apercu: { initiative: 'INI-004', arrete: '2027-T1', coutTotal: 600_000, passe: 200_000, resteAFaire: 400_000, dureeParDefaut: 2, refus: null } })
+    expect(l?.partPasse).toBeCloseTo(1 / 3, 6)
+    const lecteur = ok(await previsualiserCloture(deps(await jeu(['lecteur'])))({ campagne: T1 }))
+    expect(lecteur.droits).toEqual({ cloturer: false, creerSeance: false })
+  })
+
+  it('previsualiserCloture (F19) : bilan de l’exercice, provisoire tant qu’une période est en cours, clôture de l’annuelle refusée', async () => {
+    const m = await jeu()
+    const a = ok(await previsualiserCloture(deps(m))({ campagne: A }))
+    expect(a.droits.cloturer).toBe(false)
+    expect(a.annuelle).toMatchObject({ definitif: false, jamaisOuvertes: ['t2', 't3', 't4'] })
+    const bilan = a.annuelle?.bilan
+    expect(bilan?.portefeuilles.map((p) => [p.portefeuille, p.enveloppe, p.retenu])).toEqual([['data', 800_000, 300_000], ['digital', 1_200_000, 400_000]])
+    expect(bilan?.total).toMatchObject({ retenu: 700_000, atterrissage: a.atterrissage.total, ecart: a.atterrissage.ecart })
+    ok(await cloturerCampagne(deps(m))(ENTREE))
+    const apres = ok(await previsualiserCloture(deps(m))({ campagne: A }))
+    expect(apres.droits.cloturer).toBe(true)
+    expect(apres.annuelle).toMatchObject({ definitif: true, enCours: [] })
+  })
+
+  it('bilan de l’exercice (audit L11 M1) : la part sans portefeuille est dans la réserve comptée, pas en ligne à part ; périmètre des périodes', async () => {
+    const m = await jeu()
+    await m.poser(ini('INI-009', { portefeuille: null, sousEnveloppes: sous(150_000), campagneRetenue: T1 }))
+    const a = ok(await previsualiserCloture(deps(m))({ campagne: A }))
+    const bilan = a.annuelle?.bilan
+    expect(bilan?.portefeuilles.map((p) => p.portefeuille)).toEqual(['data', 'digital'])
+    const lignes = (bilan?.portefeuilles ?? []).reduce((t, p) => t + (p.atterrissage ?? 0), 0)
+    expect(lignes + (bilan?.reserve?.atterrissage ?? 0)).toBe(bilan?.total.atterrissage)
+    expect(a.annuelle?.periodes).toEqual([expect.objectContaining({ campagne: T1, portefeuilles: ['digital', 'data'] })])
+  })
+
+  it('« Et après » (audit L11 M6) : le dépassement est l’opposé de la marge négative, nul sinon', async () => {
+    const m = await jeu()
+    const sans = ok(await previsualiserCloture(deps(m))({ campagne: T1 })).etApres
+    expect(sans?.depassement).toBe(sans?.depasse ? -(sans.marge ?? 0) : null)
+    await m.poser(ini('INI-010', { campagneRetenue: T1, sousEnveloppes: sous(2_500_000), demarrage: '2027-T2' }))
+    const avec = ok(await previsualiserCloture(deps(m))({ campagne: T1 })).etApres
+    expect(avec?.depasse).toBe(true)
+    expect(avec?.depassement).toBe(-(avec?.marge ?? 0))
+    expect(avec?.depassement).toBeGreaterThan(0)
   })
 
   it('previsualiserOuvertureCampagne : proposés, base, conflit ; rien n’est écrit', async () => {

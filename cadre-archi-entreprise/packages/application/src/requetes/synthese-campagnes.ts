@@ -9,7 +9,7 @@ import { autoriser } from '../securite/autoriser.ts'
 import { arrondi, chargerCampagne, r, type CampagneChargee, type DepsCampagne } from './campagne.ts'
 
 // Synthèses de campagne et atterrissage de l'exercice (UX-E04-F13, RG-PER-01 à 13 ; LLD `docs/lld/UX-E04-F13.md` §5). Deux lectures : toutes les campagnes de
-// l'exercice (page Exercice) et une campagne (bandeau commun des étapes, Q2). `lireBandeauCampagne` (F08) reste servie telle quelle jusqu'à F17 (V13-12).
+// l'exercice (page Exercice) et une campagne (bandeau commun des étapes, Q2). `lireBandeauCampagne` (F08) est retirée en L11 (UX-E04-F18, F19).
 
 export type PeriodeChargee = { readonly cadre: CadrePeriode; readonly lignes: readonly LignePeriode[] }
 

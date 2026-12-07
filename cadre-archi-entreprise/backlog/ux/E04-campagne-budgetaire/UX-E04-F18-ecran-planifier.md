@@ -32,7 +32,7 @@ En tant qu'architecte, je veux dater les initiatives et voir le budget et la cap
 - [ ] Fidèle à `roadmap.html` ; `PisteTrimestres` gagne les en-têtes de portefeuille ; `BarresEmpilees` et `InfobulleTrimestre` (panneau) réutilisés
 - [ ] Requêtes Roadmap paramétrées par campagne ; ETP arrondis et calculés servis par le domaine (F13)
 - [ ] Le front ne somme rien ; aucun texte en dur ; glisser-déposer accessible au clavier
-- [ ] Playwright : dater un « à placer » par glisser, voir l'atterrissage changer ; ouvrir la fiche depuis le panneau
+- [ ] Playwright : dater un « à placer » par glisser, voir l'atterrissage changer ; ouvrir la fiche depuis le panneau — **non fait en L11** (dette de l'epic, voir EPIC.md)
 
 ## Tests
 

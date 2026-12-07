@@ -35,3 +35,12 @@ export const filtrerLignes = <L extends Ligne>(lignes: readonly L[], filtre: str
   if (f === '') return [...lignes]
   return lignes.filter((l) => cles.some((c) => normaliser(String(l[c] ?? '')).includes(f)))
 }
+
+/**
+ * Tri piloté par l'appelant (`triExterne` du tableau) qui laisse en bas, dans leur ordre, les lignes fixes (total, réserve : UX-E04-F18, F19). Sans tri, l'ordre reçu.
+ * La ligne porte la valeur brute de chaque colonne (le nombre), la cellule l'affiche mise en forme par son slot.
+ */
+export const trierAvecFixes = <L extends Ligne>(lignes: readonly L[], tri: { cle: string; sens: Sens } | null, fixe: (l: L) => boolean): L[] => {
+  const mobiles = lignes.filter((l) => !fixe(l))
+  return [...(tri === null ? mobiles : trierLignes(mobiles, tri.cle, tri.sens)), ...lignes.filter(fixe)]
+}

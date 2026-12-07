@@ -4,19 +4,19 @@ import { useI18n } from 'vue-i18n'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import InfobulleTrimestre from '~/components/budget/roadmap/InfobulleTrimestre.vue'
+import TableauBudgetTrimestres from '~/components/budget/roadmap/TableauBudgetTrimestres.vue'
 import BarresEmpilees, { type ColonneBarres, type EntreeLegendeBarres } from '~/components/socle/BarresEmpilees.vue'
-import IdLink from '~/components/socle/IdLink.vue'
-import Indicateur from '~/components/socle/Indicateur.vue'
-import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
-import { segmentsBarre, type RoadmapBudgetApi } from '~/utils/roadmap-campagne'
+import { requeteCampagne, segmentsBarre, type RoadmapBudgetApi } from '~/utils/roadmap-campagne'
 import { partiesTrimestre } from '~/utils/trimestres'
 
 /**
- * Roadmap de campagne, vue Budget (F09) : cinq indicateurs, barres empilées par trimestre (portefeuilles, reliquats hachurés, run induit), repère « budget ÷ 4 »,
- * tableau portefeuille × trimestre, « ce qui pèse déjà sur l'exercice suivant », capex / opex. Tout est calculé par le serveur : on met en forme.
+ * Roadmap de campagne, vue Budget (F09, UX-E04-F18) : barres empilées par trimestre (portefeuilles, reliquats hachurés, projetées en clair dans l'annuelle, run
+ * induit), la base de chaque trimestre en repère sur sa colonne ; panneau de détail à droite, ouvert au départ sur le premier trimestre de la campagne, dont
+ * chaque initiative ouvre la fiche ; tableau portefeuille × trimestre ; ligne de lecture (pic, moyenne, déjà engagé sur l'exercice suivant). Tout vient du serveur.
  */
-const props = defineProps<{ exercice: string; libelle: (code: string) => string; version: number }>()
+const props = defineProps<{ exercice: string; campagne: string | null; libelle: (code: string) => string; version: number }>()
+const emit = defineEmits<{ ouvrir: [id: string] }>()
 const { t } = useI18n()
 const api = useApi()
 const f = useFormatBudget()
@@ -26,7 +26,7 @@ let numero = 0
 const charger = async (): Promise<void> => {
   const mien = ++numero
   try {
-    const lue = await api.lire<RoadmapBudgetApi>(`budget/exercices/${encodeURIComponent(props.exercice)}/roadmap-budget`)
+    const lue = await api.lire<RoadmapBudgetApi>(`budget/exercices/${encodeURIComponent(props.exercice)}/roadmap-budget${requeteCampagne(props.campagne)}`)
     if (mien !== numero) return
     donnees.value = lue
     echec.value = false
@@ -35,157 +35,95 @@ const charger = async (): Promise<void> => {
     echec.value = true
   }
 }
-watch(() => [props.exercice, props.version], () => void charger(), { immediate: true })
+watch(() => [props.exercice, props.campagne, props.version], () => void charger(), { immediate: true })
 
 const nom = (code: string | null): string => (code === null ? t('budget.roadmap.sans_portefeuille') : props.libelle(code))
 const libelleTrimestre = (q: string): string => t('budget.roadmap.trimestre_court', { n: partiesTrimestre(q).trimestre, an: partiesTrimestre(q).an })
+const annuelle = computed(() => donnees.value?.campagne?.nature === 'annuelle')
 const colonnes = computed<ColonneBarres[]>(() => (donnees.value?.trimestres ?? []).map((q, i, tout) => ({
-  cle: q.trimestre, libelle: libelleTrimestre(q.trimestre), segments: segmentsBarre(q.segments, nom, (p) => t('budget.roadmap.reliquats_de', { portefeuille: p }), t('budget.roadmap.run_induit')), estompee: !q.dansExercice, separateurApres: q.dansExercice && tout[i + 1]?.dansExercice === false,
+  cle: q.trimestre, libelle: libelleTrimestre(q.trimestre), estompee: !q.dansExercice, separateurApres: q.dansExercice && tout[i + 1]?.dansExercice === false,
+  repere: donnees.value?.reperes[i] ?? null,
+  segments: segmentsBarre(q.segments, nom, (p) => t('budget.roadmap.reliquats_de', { portefeuille: p }), t('budget.roadmap.run_induit'), (p) => t('budget.roadmap.projetees_de', { portefeuille: p })),
 })))
-const reperes = computed(() => (donnees.value?.repere == null ? [] : [{ cle: 'repere', libelle: t('budget.roadmap.repere'), valeur: donnees.value.repere, genre: 'repere' as const }]))
+/** Premier trimestre de la campagne : détaillé au départ dans le panneau. */
+const initiale = computed(() => {
+  const i = (donnees.value?.trimestres ?? []).findIndex((q) => q.trimestre === donnees.value?.campagne?.trimestres[0])
+  return i >= 0 ? i : undefined
+})
 const trimestreDe = (cle: string) => donnees.value?.trimestres.find((q) => q.trimestre === cle)
 const legende = computed<EntreeLegendeBarres[]>(() => [
   ...(donnees.value?.legende ?? []).map((e) => ({ cle: `p-${e.portefeuille ?? '_'}`, libelle: nom(e.portefeuille), genre: 'teinte' as const, teinte: e.teinte })),
   { cle: 'reliquats', libelle: t('budget.roadmap.legende_reliquats'), genre: 'hachure' as const },
+  ...(annuelle.value ? [{ cle: 'projetees', libelle: t('budget.roadmap.legende_projetees'), genre: 'clair' as const }] : []),
   { cle: 'run', libelle: t('budget.roadmap.run_induit'), genre: 'run' as const },
+  { cle: 'base', libelle: t('budget.roadmap.legende_base'), genre: 'repere' as const },
 ])
-
-const vide = { total: 0, reference: null, ecart: null, groupes: [], global: [] }
-const ind = computed(() => donnees.value?.indicateurs)
-const montant = (v: number | null): string => (v === null ? t('budget.roadmap.indefini') : f.formaterMontantK(v))
-const colonnesTableau = computed<readonly Colonne[]>(() => [
-  { cle: 'portefeuille', libelle: t('budget.param.portefeuille'), entete: true },
-  ...[0, 1, 2, 3].map((i) => ({ cle: `q${String(i)}`, libelle: libelleTrimestre(donnees.value?.trimestres[i]?.trimestre ?? ''), aligne: 'droite' as const })),
-  { cle: 'total', libelle: t('budget.roadmap.total'), aligne: 'droite' },
-  { cle: 'enveloppe', libelle: t('budget.param.enveloppe'), aligne: 'droite' },
-  { cle: 'ecart', libelle: t('budget.roadmap.ecart'), aligne: 'droite' },
-])
-const lignesTableau = computed(() => (donnees.value?.tableau ?? []).map((l) => ({
-  cle: `${l.portefeuille ?? '_'}-${l.nature}`, portefeuille: `${nom(l.portefeuille)} · ${t(`budget.roadmap.nature.${l.nature}`)}`,
-  q0: f.formaterK(l.parTrimestre[0] ?? 0), q1: f.formaterK(l.parTrimestre[1] ?? 0), q2: f.formaterK(l.parTrimestre[2] ?? 0), q3: f.formaterK(l.parTrimestre[3] ?? 0),
-  total: f.formaterK(l.total), enveloppe: l.enveloppe === null ? '—' : f.formaterK(l.enveloppe), ecart: l.ecart === null ? '—' : f.formaterK(l.ecart),
-})))
-const colonnesSuivant = computed<readonly Colonne[]>(() => [
-  { cle: 'initiative', libelle: t('budget.roadmap.suivant.initiative'), entete: true },
-  { cle: 'nature', libelle: t('budget.roadmap.suivant.nature') },
-  { cle: 'montant', libelle: t('budget.roadmap.suivant.montant'), aligne: 'droite' },
-])
-const lignesSuivant = computed(() => [
-  ...(donnees.value?.suivant.engages ?? []).map((x) => ({ cle: `e-${x.initiative}`, id: x.initiative, titre: x.titre, nature: t(`budget.roadmap.suivant.${x.nature}`), montant: f.formaterMontantK(x.montant) })),
-  ...(donnees.value?.suivant.runBasculant ?? []).map((x) => ({ cle: `r-${x.initiative}`, id: x.initiative, titre: x.titre, nature: t('budget.roadmap.suivant.run_basculant', { nature: t(`budget.run_nature.${x.nature}`) }), montant: t('budget.roadmap.suivant.par_an', { montant: f.formaterMontantK(x.montantAnnuel) }) })),
-])
+const vide = { total: 0, reference: null, ecart: null, groupes: [], global: [], projete: null }
+const lecture = computed(() => donnees.value?.lecture)
+const parTrimestre = computed(() => (donnees.value?.tableauTrimestres.total.trimestres ?? []).map((c, i) => t('budget.roadmap.lecture.trimestre', {
+  trimestre: t('budget.roadmap.trimestre_seul', { n: i + 1 }), montant: f.formaterK(c.montant),
+})).join(t('budget.roadmap.lecture.separateur')))
 </script>
 
 <template>
-  <section
+  <div
     class="vue-budget"
     data-testid="campagne-budget"
   >
     <Chargement v-if="donnees === undefined && !echec" />
     <Erreur
-      v-else-if="donnees === undefined || ind === undefined"
+      v-else-if="donnees === undefined || lecture === undefined"
       :texte="t('budget.roadmap.erreur_lecture')"
       @reessayer="charger"
     />
     <template v-else>
-      <div
-        class="indicateurs"
-        data-testid="indicateurs-budget"
-      >
-        <Indicateur
-          :libelle="t('budget.roadmap.indicateur.budget_projets')"
-          :valeur="montant(ind.budgetProjets)"
-        />
-        <Indicateur
-          :libelle="t('budget.roadmap.indicateur.projete')"
-          :valeur="montant(ind.projete)"
-        />
-        <Indicateur
-          :libelle="t('budget.roadmap.indicateur.ecart')"
-          :valeur="montant(ind.ecart)"
-          :couleur="ind.ecart !== null && ind.ecart < 0 ? 'ecart' : 'conforme'"
-        />
-        <Indicateur
-          :libelle="t('budget.roadmap.indicateur.run_induit')"
-          :valeur="montant(ind.runInduit)"
-        />
-        <Indicateur
-          :libelle="t('budget.roadmap.indicateur.engage_suivant')"
-          :valeur="montant(ind.engageSuivant)"
-        />
-      </div>
       <BarresEmpilees
         :colonnes="colonnes"
-        :reperes="reperes"
         :legende="legende"
         :titre="t('budget.roadmap.graphe_budget')"
         :formater="f.formaterMontantK"
         :libelle-separateur="t('budget.roadmap.exercice_suivant')"
         detail="panneau"
+        :initiale="initiale"
+        :libelle-repere="t('budget.roadmap.legende_base')"
         :libelle-detail="t('budget.roadmap.panneau_budget')"
         :texte-vide="t('budget.roadmap.panneau_vide')"
       >
         <template #infobulle="{ colonne }">
           <InfobulleTrimestre
-            v-if="trimestreDe(colonne.cle)"
+            v-if="colonne && trimestreDe(colonne.cle)"
             :libelle="colonne.libelle"
             :infobulle="trimestreDe(colonne.cle)?.infobulle ?? vide"
             :formater="f.formaterMontantK"
             :nom="nom"
             unite="budget"
+            ouvrable
+            @ouvrir="(id) => emit('ouvrir', id)"
           />
         </template>
       </BarresEmpilees>
-      <Tableau
-        :colonnes="colonnesTableau"
-        :lignes="lignesTableau"
-        cle-ligne="cle"
-        dense
+      <TableauBudgetTrimestres
+        :donnees="donnees"
+        :nom="nom"
       />
-      <h3>{{ t('budget.roadmap.suivant.titre') }}</h3>
       <p
-        v-if="lignesSuivant.length === 0"
-        class="rien"
+        class="lecture"
+        data-testid="lecture-budget"
       >
-        {{ t('budget.roadmap.suivant.rien') }}
-      </p>
-      <Tableau
-        v-else
-        :colonnes="colonnesSuivant"
-        :lignes="lignesSuivant"
-        cle-ligne="cle"
-        dense
-      >
-        <template #cell-initiative="{ ligne }">
-          <IdLink
-            :id="String(ligne['id'])"
-            :titre="String(ligne['titre'])"
-          />
+        <template v-if="lecture.pic">
+          <b>{{ t('budget.roadmap.lecture.pic') }}</b> {{ libelleTrimestre(lecture.pic.trimestre) }} {{ f.formaterK(lecture.pic.montant) }} ·
         </template>
-      </Tableau>
-      <dl
-        class="capex"
-        data-testid="capex-opex"
-      >
-        <div>
-          <dt>{{ t('budget.roadmap.capex') }}</dt><dd>{{ f.formaterMontantK(donnees.capexOpex.capex) }}</dd>
-        </div>
-        <div>
-          <dt>{{ t('budget.roadmap.opex') }}</dt><dd>{{ f.formaterMontantK(donnees.capexOpex.opex) }}</dd>
-        </div>
-      </dl>
+        <b>{{ t('budget.roadmap.lecture.moyenne') }}</b> {{ f.formaterK(lecture.moyenne) }} ·
+        <b>{{ t('budget.roadmap.lecture.engage_suivant', { annee: lecture.anneeSuivante }) }}</b>
+        {{ f.formaterMontantK(lecture.engageSuivant) }}.
+        {{ t('budget.roadmap.lecture.par_trimestre', { detail: parTrimestre }) }}
+      </p>
     </template>
-  </section>
+  </div>
 </template>
 
 <style scoped>
 .vue-budget { display: grid; gap: 1rem; min-width: 0; }
-.indicateurs { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.75rem; }
-.indicateurs :deep(.valeur) { font-size: 1.4rem; }
-h3 { margin: 0.5rem 0 0; font-size: 1.05rem; }
-.rien { margin: 0; color: var(--texte-secondaire); }
-.capex { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin: 0; }
-.capex div { display: flex; gap: 0.5rem; }
-.capex dt { color: var(--texte-secondaire); }
-.capex dd { margin: 0; font-weight: 600; }
+.lecture { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
+.lecture b { color: var(--texte); }
 </style>

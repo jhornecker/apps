@@ -427,12 +427,6 @@
     "erreur_chargement": "La campagne n'a pas pu être chargée.",
     "exercice_clos": "Exercice clos : la campagne se lit, elle ne se modifie plus.",
     "a_venir": "Vue à venir",
-    "non_saisi": "non saisi",
-    "sans_portefeuille": "Sans portefeuille",
-    "sur_reserve": "sur réserve ({montant})",
-    "enveloppe_de": "enveloppe {montant}",
-    "reserve": "Réserve non affectée",
-    "total": "Total",
     "vue": {
       "etiquette": "Vue de la campagne",
       "sous_etiquette": "Vue Roadmap",
@@ -441,44 +435,6 @@
       "simplifiee": "Simplifiée",
       "capacitaire": "Capacitaire",
       "budget": "Budget"
-    },
-    "bandeau": {
-      "etiquette": "Synthèse de la campagne",
-      "replier": "Replier le bandeau",
-      "deplier": "Déplier le bandeau"
-    },
-    "indicateur": {
-      "enveloppe": "Enveloppe globale",
-      "disponible": "Disponible",
-      "ferme": "Total ferme",
-      "avec_a_placer": "Avec « à placer »",
-      "ecart": "Écart"
-    },
-    "detail": {
-      "titre_enveloppe": "De l'enveloppe au disponible",
-      "frais_structure": "Frais de structure",
-      "run_existant": "Run existant",
-      "reliquats": "Reliquats engagés",
-      "ecart_ferme": "Écart sur le ferme seul",
-      "dont_provisoire": "dont provisoire"
-    },
-    "colonne": {
-      "enveloppe": "Enveloppe",
-      "reference": "Référence",
-      "total": "Total",
-      "provisoire": "Dont provisoire",
-      "report": "Report",
-      "ecart": "Écart"
-    },
-    "alerte": {
-      "enveloppes_superieures_au_disponible": "La somme des enveloppes ({somme}) dépasse le disponible ({disponible})."
-    },
-    "capacite": {
-      "titre": "Capacité interne (ETP datées / dispo)",
-      "trimestre": "T{trimestre}",
-      "sur": "{charge} / {capacite}",
-      "depassent": "Portefeuilles en dépassement",
-      "depasse": "Capacité dépassée"
     }
   },
   "grille": {
@@ -697,7 +653,6 @@
   },
   "roadmap": {
     "erreur_lecture": "La Roadmap n'a pas pu être lue.",
-    "montrer_a_placer": "Montrer les à placer",
     "sans_portefeuille": "Sans portefeuille",
     "a_placer": "{n} à placer | {n} à placer",
     "tout_place": "Tout est placé",
@@ -723,7 +678,9 @@
       "dependance_non_tenue": "Dépendance non tenue",
       "annotation": "Annotation d'arbitrage",
       "glyphe_annotation": "✎",
-      "deplacer_clavier": "flèches gauche et droite pour décaler d'un trimestre"
+      "deplacer_clavier": "flèches gauche et droite pour décaler d'un trimestre",
+      "etat_a_placer": " · à placer",
+      "etat_projetee": " · projetée"
     },
     "trimestre_court": "T{n} {an}",
     "etp": "{valeur} ETP",
@@ -822,12 +779,58 @@
       "reliquat": "reliquat",
       "run_induit": "Run induit",
       "accompagnement": "dont accompagnement de l'externe (inclus)",
-      "pool": "{code}"
+      "pool": "{code}",
+      "dont_projete": "dont projeté (campagne annuelle)",
+      "projetee": "projetée"
     },
     "accordeon": {
       "titre": "⚠ Pas de compensation entre portefeuilles",
       "compteur": "{n} trimestre | {n} trimestres"
-    }
+    },
+    "entete": {
+      "initiatives": "{n} initiative | {n} initiatives",
+      "enveloppe": "enveloppe",
+      "engage": "engagé",
+      "engage_aide": "build et run nouveau de l'exercice des initiatives retenues",
+      "projete": "projeté",
+      "atterrissage": "atterrissage",
+      "atterrissage_ecart": "{atterrissage} ({ecart})"
+    },
+    "tableau": {
+      "enveloppe": "Enveloppe (K€)",
+      "total": "Total {annee}",
+      "sur_base": "/ {base}"
+    },
+    "trimestre_seul": "T{n}",
+    "lecture": {
+      "pic": "Pic",
+      "moyenne": "moyenne",
+      "engage_suivant": "déjà engagé sur {annee}",
+      "trimestre": "{trimestre} {montant}",
+      "separateur": " · ",
+      "par_trimestre": "Par trimestre (retenues) : {detail} K€, la même mesure que la grille et la clôture : le build qui tombe dans le trimestre.",
+      "etp_trimestre": "{valeur} ETP·trimestre"
+    },
+    "projetees_de": "{portefeuille} (projetées)",
+    "legende_projetees": "projetées (campagne annuelle)",
+    "legende_base": "base du trimestre",
+    "panneau": {
+      "besoin_capacite": "besoin / capacité",
+      "sur_capacite": "/ {capacite} ETP",
+      "excedent": "+{valeur}",
+      "separateur": ", ",
+      "sans_compensation": "Surcharge sans compensation ({surcharges}) : à lisser ou à décaler.",
+      "surcharge": "Surcharge sur le trimestre : à lisser ou à décaler.",
+      "surcharge_projetees": "Surcharge seulement si les projetées sont retenues telles quelles.",
+      "dont_projetees": "dont projetées (segment clair)",
+      "suffisante": "Capacité suffisante sur le trimestre.",
+      "initiatives": "Initiatives du trimestre",
+      "aucune": "aucune initiative retenue"
+    },
+    "etp_arrondi": "{arrondi} ETP (calculé : {besoin})",
+    "capacite_totale": "capacité totale",
+    "part_besoin": "{pct} %",
+    "part_du_besoin": "Part du besoin"
   },
   "passage": {
     "bouton": "Passer à l'exercice suivant",
@@ -951,7 +954,6 @@
       "cloturer": "Clôturer",
       "voir_cloture": "Voir la clôture",
       "ouvrir": "Ouvrir",
-      "ecran_a_venir": "L'écran de clôture arrive avec le lot L11.",
       "annuelle_fin": "L'annuelle se clôture en fin d'exercice, une fois les campagnes de période clôturées."
     },
     "atterrissage": {
@@ -1054,8 +1056,7 @@
       "planifier_aide": "dates, budget par trimestre, capacité",
       "cloturer": "3 · Clôturer",
       "cloturer_aide": "bilan, snapshot, décision",
-      "cloturer_fin_exercice": "en fin d'exercice",
-      "a_venir": "L'étape Clôturer arrive avec le lot L11."
+      "cloturer_fin_exercice": "en fin d'exercice"
     },
     "selecteur": {
       "libelle": "Campagne :",
@@ -1140,6 +1141,10 @@
       "titre": "{n} initiative sans budget | {n} initiatives sans budget",
       "texte": "dans {portee} : elles n'entrent dans aucune campagne tant qu'elles ne sont pas chiffrées.",
       "chiffrer": "{id} {titre} · chiffrer ↗"
+    },
+    "fil_etape": {
+      "planifier": "Planifier",
+      "cloturer": "Clôture"
     }
   },
   "reste": {
@@ -1167,5 +1172,114 @@
     "enregistrer": "Enregistrer la revue",
     "lecture": "Cliquez sur ✎ en haut de la fiche pour modifier.",
     "non_modifiable": "Vous ne pouvez pas revoir le reste à faire de cette initiative."
+  },
+  "planifier": {
+    "titre": "Planifier : {nom}",
+    "aide_simplifiee": "regroupée par portefeuille · pleins : retenus ; contour : projetés ; pointillés : à placer · {portee} · en K€",
+    "aide_simplifiee_edition": "regroupée par portefeuille · pleins : retenus ; contour : projetés ; pointillés : à placer · en K€ · glisser (ou flèches ← →) pour changer le démarrage ; dater ne retient pas",
+    "aide_budget": "build de l'exercice des retenues, par trimestre et par portefeuille, face à la base de chaque trimestre · en K€ · clic, survol ou focus sur un trimestre : détail dans le panneau",
+    "aide_budget_annuelle": "build de l'exercice des retenues, plus les projetées en clair, par trimestre et par portefeuille, face à la base de chaque trimestre · en K€ · clic, survol ou focus sur un trimestre : détail dans le panneau",
+    "aide_capacitaire": "besoin en ETP des retenues, par trimestre et par portefeuille, face à la capacité · arrondi au demi-ETP supérieur en gras, valeur calculée en petit · clic, survol ou focus sur un trimestre : détail dans le panneau",
+    "aide_capacitaire_annuelle": "besoin en ETP des retenues et des projetées, par trimestre et par portefeuille, face à la capacité · arrondi au demi-ETP supérieur en gras, valeur calculée en petit · clic, survol ou focus sur un trimestre : détail dans le panneau"
+  },
+  "cloture": {
+    "titre": "Clôturer {nom}",
+    "intro": "La clôture fige ce qui a été retenu, prend le snapshot final de la campagne et l'acte en décision d'arbitrage budgétaire. L'atterrissage de l'exercice en tient compte. La campagne annuelle vit toute l'année et ne se clôture qu'à la fin de l'exercice, une fois les campagnes de période ouvertes clôturées.",
+    "erreur_lecture": "L'aperçu de clôture n'a pas pu être lu.",
+    "colonne": {
+      "base": "Base",
+      "retenu": "Retenu",
+      "ecart": "Écart",
+      "enveloppe": "Enveloppe",
+      "atterrissage": "Atterrissage"
+    },
+    "bilan": {
+      "titre": "Bilan de la campagne",
+      "aide": "{portee} · build qui tombe dans {periode} · en K€",
+      "aide_fige": "{portee} · build qui tombe dans {periode} · en K€ · figé au snapshot final"
+    },
+    "motif": {
+      "libelle": "Motif de l'écart (repris dans la décision)",
+      "aide": "Facultatif, mais fortement conseillé : il éclaire l'atterrissage et la campagne suivante."
+    },
+    "effets": {
+      "titre": "Ce que fait la clôture",
+      "snapshot": "Snapshot final « Clôture {nom} » : montants, priorités, initiatives retenues. Distinct des snapshots de travail pris pendant l'arbitrage.",
+      "projection": "Snapshot automatique de l'annuelle « Projection après {periode} » : la trace de chaque révision de la projection.",
+      "reste": "Le reste à faire revu des initiatives engagées est figé dans le snapshot ; un coût total revu à la hausse est tracé comme un ajustement.",
+      "decision": "Décision « arbitrage budgétaire » au registre, rattachée à la réunion choisie, avec le différentiel et l'écart d'atterrissage.",
+      "non_retenues": "Les non retenues restent projetées dans l'annuelle et passent à la campagne suivante, sans ressaisie."
+    },
+    "effets_annuelle": {
+      "titre": "Ce que fait la clôture de l'annuelle",
+      "snapshot_exercice": "Snapshot officiel « Clôture de l'exercice {annee} » : montants, priorités, retenues de toutes les campagnes.",
+      "decision_exercice": "Décision « arbitrage budgétaire » de l'exercice, avec l'atterrissage final et l'écart au disponible.",
+      "projetees": "Les projetées non retenues ne sont pas perdues : elles passent à l'exercice {suivante} avec le passage d'exercice, comme les engagés reconduits."
+    },
+    "reunion": {
+      "libelle": "Réunion (facultatif)",
+      "date": "Date de la réunion à créer",
+      "titre_seance": "Comité d'arbitrage budgétaire du {date}",
+      "creer": "+ Créer « {titre} »",
+      "creee": "Réunion créée : {id} · {titre}.",
+      "aide": "On choisit une réunion existante, ou on la crée ici en un clic (date modifiable) ; la décision d'arbitrage budgétaire y est rattachée. Sans réunion, la décision est créée quand même."
+    },
+    "decision": "Arbitrage budgétaire : clôture {nom}",
+    "decision_annuelle": "Arbitrage budgétaire : clôture de l'exercice {annee}",
+    "revenir": "Revenir à l'arbitrage",
+    "revenir_projection": "Revenir à la projection",
+    "cloturer": "Clôturer et acter",
+    "cloturer_exercice": "Clôturer l'exercice {annee}",
+    "faite": "✓ Campagne clôturée : snapshot {snapshot} et décision {decision}.",
+    "faite_annuelle": "✓ Exercice clôturé : snapshot {snapshot} et décision {decision} ; « Ouvrir l'exercice {suivante} » est proposé sur la page Budget.",
+    "faite_seance": "Inscrite à la séance {seance}.",
+    "reste": {
+      "titre": "Reste à faire des initiatives engagées",
+      "aide": "fin {periode} : ce qui reste à faire, et sur combien de trimestres · en K€",
+      "initiative": "Initiative",
+      "cout_total": "Coût total",
+      "passe": "Passé",
+      "features": "Features livrées (%)",
+      "reste_au_budget": "Reste au budget",
+      "reste_a_faire": "Reste à faire",
+      "duree_restante": "Durée restante",
+      "par_trimestre": "Par trimestre",
+      "cout_revu": "Coût total revu",
+      "egal": "=",
+      "sans_apercu": "revue impossible",
+      "aria_features": "Features livrées de {id} (%)",
+      "aria_reste": "Reste à faire de {id} (K€)",
+      "aria_duree": "Durée restante de {id}",
+      "note": "Le passé est ce qui a été consommé jusqu'à fin {periode} ; le reste à faire s'estime au regard de ce qui est livré. Il se répartit à parts égales sur la durée restante, qui se choisit à la main : garder la durée (le trimestre coûte plus) ou l'allonger (ce qui dépasse l'exercice part en report). Si le reste à faire dépasse le reste au budget, le coût total augmente : c'est tracé comme un ajustement. Rien n'est obligatoire : sans revue, le plan d'origine continue."
+    },
+    "apres": {
+      "titre": "Et après : {nom}",
+      "enveloppes": "Enveloppes {portee}",
+      "passe": "− passé jusqu'à fin {periode}",
+      "base": "Base {periode}, au prorata des mois restants",
+      "deja_pris": "Reste à faire des engagées sur {periode}",
+      "marge": "Marge pour de nouvelles initiatives",
+      "atterrissage": "Atterrissage de l'exercice",
+      "atterrissage_ecart": "{atterrissage} ({ecart})",
+      "alerte": "Ça dépasse de {montant} avant toute nouvelle initiative.",
+      "explication": "La base de {periode} se recalcule : enveloppe moins le passé, au prorata des mois qui restent. Le dépassement de {close} se répartit ainsi sur toute la suite de l'exercice.",
+      "comite": "Cadre l'indique, il ne décide pas : rattraper sur {periode}, reporter sur la campagne d'après, demander une augmentation d'enveloppe ou réarbitrer entre portefeuilles, c'est au comité.",
+      "ouvrir": "Ouvrir {periode} depuis la page Budget"
+    },
+    "annuelle": {
+      "bilan_titre": "Bilan de l'exercice {annee}",
+      "provisoire": "provisoire, l'exercice n'est pas fini · en K€",
+      "definitif": "définitif · en K€",
+      "reserve": "Réserve non affectée",
+      "exercice": "Exercice",
+      "periode": "Campagne de période",
+      "portee": "Portée",
+      "separateur": ", ",
+      "etat": "État",
+      "projection": "Projection tracée à sa clôture",
+      "atterrissage_alors": "Atterrissage alors",
+      "restent": "Se clôture en fin d'exercice : {n} campagne de période à clôturer d'abord ({liste}). | Se clôture en fin d'exercice : {n} campagnes de période à clôturer d'abord ({liste}).",
+      "jamais": "Jamais ouvertes ({liste}) : elles ne bloquent pas la clôture ; leurs trimestres restent non traités et comptent à la base réévaluée dans l'atterrissage."
+    }
   }
 }

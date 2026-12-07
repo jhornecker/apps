@@ -49,6 +49,8 @@ const lignes = computed(() => props.lignes.map((l) => ({
 })))
 /** Étape « 1 · Arbitrer » de la campagne (UX-E04-F17). */
 const lienGrille = (campagne: string): string => `/arbitrage?exercice=${encodeURIComponent(props.exercice)}&campagne=${encodeURIComponent(campagne)}&vue=grille`
+/** Étape « 3 · Clôturer » de la campagne (UX-E04-F19, lot L11). */
+const lienCloture = (campagne: string): string => `/arbitrage?exercice=${encodeURIComponent(props.exercice)}&campagne=${encodeURIComponent(campagne)}&vue=cloture`
 </script>
 
 <template>
@@ -124,29 +126,29 @@ const lienGrille = (campagne: string): string => `/arbitrage?exercice=${encodeUR
             :to="lienGrille(ligneDe(ligne)!.campagne)"
           >{{ t(ligneDe(ligne)!.annuelle ? 'budget.exercice_campagnes.campagnes.projeter' : 'budget.exercice_campagnes.campagnes.arbitrer') }}</NuxtLink>
           <Infobulle
-            :titre="ligneDe(ligne)!.annuelle ? t('budget.exercice_campagnes.campagnes.annuelle_fin') : t('budget.exercice_campagnes.campagnes.ecran_a_venir')"
+            v-if="ligneDe(ligne)!.annuelle"
+            :titre="t('budget.exercice_campagnes.campagnes.annuelle_fin')"
             :focalisable="false"
           >
-            <button
-              type="button"
+            <NuxtLink
               class="bouton petit"
-              aria-disabled="true"
-              disabled
-            >{{ t('budget.exercice_campagnes.campagnes.cloturer') }}</button>
+              :to="lienCloture(ligneDe(ligne)!.campagne)"
+              data-cloturer
+            >{{ t('budget.exercice_campagnes.campagnes.cloturer') }}</NuxtLink>
           </Infobulle>
-        </template>
-        <Infobulle
-          v-else-if="ligneDe(ligne)!.etat === 'cloturee'"
-          :titre="t('budget.exercice_campagnes.campagnes.ecran_a_venir')"
-          :focalisable="false"
-        >
-          <button
-            type="button"
+          <NuxtLink
+            v-else
             class="bouton petit"
-            aria-disabled="true"
-            disabled
-          >{{ t('budget.exercice_campagnes.campagnes.voir_cloture') }}</button>
-        </Infobulle>
+            :to="lienCloture(ligneDe(ligne)!.campagne)"
+            data-cloturer
+          >{{ t('budget.exercice_campagnes.campagnes.cloturer') }}</NuxtLink>
+        </template>
+        <NuxtLink
+          v-else-if="ligneDe(ligne)!.etat === 'cloturee'"
+          class="bouton petit"
+          :to="lienCloture(ligneDe(ligne)!.campagne)"
+          data-voir-cloture
+        >{{ t('budget.exercice_campagnes.campagnes.voir_cloture') }}</NuxtLink>
         <button
           v-else-if="modifiable"
           type="button"

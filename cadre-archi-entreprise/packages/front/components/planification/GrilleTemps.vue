@@ -10,7 +10,13 @@ import { pct } from '~/utils/pourcentage'
  * trimestre, pied de lignes d'occupation. Partagée par la vue simplifiée et la vue dépendances : elle ne sait rien des blocs, qui
  * arrivent par le slot par défaut (placés en `grid-column`), les étiquettes de ligne par `etiquettes`, le pied par `pied`.
  */
-const props = defineProps<{ annee: number; trimestres: readonly string[]; lignes: number; etiquettes?: boolean; haute?: boolean; aujourdhui?: string }>()
+const props = defineProps<{
+  annee: number; trimestres: readonly string[]; lignes: number; etiquettes?: boolean; haute?: boolean; aujourdhui?: string
+  /** Trimestres mis en évidence (ceux de la campagne choisie, UX-E04-F18). */
+  enEvidence?: readonly string[]
+  /** Lignes basses (une initiative par ligne, UX-E04-F18). */
+  serree?: boolean
+}>()
 const { t, locale } = useI18n()
 const mois = computed(() => initialesMois(props.annee, locale.value))
 const annees = computed(() => [props.annee, props.annee + 1])
@@ -25,7 +31,7 @@ defineExpose({ zone })
 <template>
   <div
     class="grille"
-    :class="{ 'avec-etiquettes': etiquettes, haute }"
+    :class="{ 'avec-etiquettes': etiquettes, haute, serree }"
     role="group"
     :aria-label="t('planification.timeline.etiquette')"
   >
@@ -48,6 +54,7 @@ defineExpose({ zone })
           v-for="q in trimestres"
           :key="q"
           class="trimestre"
+          :class="{ evidence: enEvidence?.includes(q) }"
         >{{ t('planification.trimestre_seul', { trimestre: partiesTrimestre(q).trimestre }) }}</span>
       </div>
       <div
@@ -98,6 +105,8 @@ defineExpose({ zone })
 }
 .grille.avec-etiquettes { --etiquettes: 12rem; }
 .grille.haute { --hauteur-ligne: 4.75rem; }
+.grille.serree { --hauteur-ligne: 2.4rem; }
+.trimestre.evidence { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .en-tete { position: relative; display: grid; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .annees, .trimestres { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .annees { grid-template-columns: repeat(2, minmax(0, 1fr)); font-weight: 700; color: var(--texte); font-size: 0.9375rem; }

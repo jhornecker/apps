@@ -40,7 +40,7 @@ import { appliquerLissageCampagne, lireRoadmapBudget, lireRoadmapCampagne, lireR
 import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, listerCampagnes, listerRepriseEngagees, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from '../src/index.ts'
 import { lireGrilleCampagne, lireSyntheseCampagne, listerSynthesesCampagnes, previsualiserResteAFaire, reviserResteAFaire } from '../src/index.ts'
 import { cloturerCampagne, cloturerExercice, previsualiserCloture, previsualiserOuvertureCampagne } from '../src/index.ts'
-import { acterAjustement, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireBandeauCampagne, lireFicheArbitrage, previsualiserArbitrage, retenirInitiative } from '../src/index.ts'
+import { acterAjustement, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireFicheArbitrage, previsualiserArbitrage, retenirInitiative } from '../src/index.ts'
 import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
 import { definirPriorite, noterWsjf, lirePriorisation, enregistrerBrouillonPriorisation, validerBrouillonPriorisation, proposerClassement, redigerPriorisation } from '../src/index.ts'
 
@@ -369,7 +369,6 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   appliquerLissageCampagne: async (i, j) => appliquerLissageCampagne({ ...(await avec(i, j, objets.exercice())), extensions: ['budget', 'capacite'] })({ exercice: EXE, decalages: [{ initiative: INI, empreinte: 'x', de: '2027-T1', a: '2027-T2' }] }),
   previsualiserPassageExercice: async (i, j) => previsualiserPassageExercice({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'], cliches: new DepotDocumentsFigesMemoire<Cliche>() })({ exercice: EXE }),
   ouvrirExerciceSuivant: async (i, j) => ouvrirExerciceSuivant({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'], compositions: new DepotDocumentsFigesMemoire<Composition>(), cliches: new DepotDocumentsFigesMemoire<Cliche>() })({ exercice: EXE, titre: 'Budget suivant' }),
-  lireBandeauCampagne: async (i, j) => lireBandeauCampagne({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
   arbitrerInitiatives: async (i, j) => arbitrerInitiatives({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ exercice: EXE, initiatives: [INI], priorite: 'p2' }),
   retenirInitiative: async (i, j) => retenirInitiative({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE, statutBudget: 'non_retenue' }))), extensions: ['budget'] })({ id: INI, exercice: EXE }),
   definirEtalement: async (i, j) => definirEtalement({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI, exercice: EXE, build: 100 }),

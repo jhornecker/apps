@@ -288,8 +288,8 @@ td {
 .dense th, .dense td { padding: 0.5rem 0.75rem; }
 .ligne:nth-child(even) > * { background: var(--tableau-zebre); }
 /* Ligne de total ou ligne secondaire d'un tableau de chiffres : posées par `classeLigne`. */
-.ligne.total td { font-weight: 700; border-top: 2px solid var(--bordure-forte); }
-.ligne.secondaire td { color: var(--texte-secondaire); font-size: 0.84rem; }
+.ligne.total > * { font-weight: 700; border-top: 2px solid var(--bordure-forte); }
+.ligne.secondaire > * { color: var(--texte-secondaire); font-size: 0.84rem; }
 /* Survol : fond teinté et filet d'accent à gauche de la ligne. */
 .ligne:hover > *,
 .ligne:focus-visible > * { background: var(--tableau-survol); }

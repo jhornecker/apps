@@ -119,15 +119,17 @@ describe('ExerciceCampagnes', () => {
     expect(t.split('enveloppe − passé, au prorata')).toHaveLength(2) // T2 seulement : ni l'annuelle, ni T1 (début d'exercice), ni la prévue T3
   })
 
-  it('gestes : Arbitrer et Projeter mènent à la grille, Clôturer et Voir la clôture sont désactivés, Ouvrir sur une période prévue', async () => {
+  it('gestes : Arbitrer et Projeter mènent à la grille, Clôturer et Voir la clôture à l\'étape Clôturer (L11), Ouvrir sur une période prévue', async () => {
     installer(syntheses())
     const w = await monter()
     const tableau = w.get('[data-testid="tableau-campagnes"]')
-    const liens = tableau.findAll('a.bouton')
+    const liens = tableau.findAll('a.bouton.principal')
     expect(liens.map((l) => l.text())).toEqual(['Projeter', 'Arbitrer'])
     expect(liens.map((l) => l.attributes('href'))).toEqual(['/arbitrage?exercice=EXE-2027&campagne=EXE-2027-A&vue=grille', '/arbitrage?exercice=EXE-2027&campagne=EXE-2027-T2&vue=grille'])
-    const desactives = tableau.findAll('button[disabled]').map((b) => b.text())
-    expect(desactives).toEqual(['Clôturer', 'Voir la clôture', 'Clôturer'])
+    const cloture = tableau.findAll('a[data-cloturer], a[data-voir-cloture]')
+    expect(cloture.map((b) => b.text())).toEqual(['Clôturer', 'Voir la clôture', 'Clôturer'])
+    expect(cloture.map((b) => b.attributes('href'))).toEqual(['A', 'T1', 'T2'].map((c) => `/arbitrage?exercice=EXE-2027&campagne=EXE-2027-${c}&vue=cloture`))
+    expect(tableau.find('button[disabled]').exists()).toBe(false)
     expect(tableau.find('[data-ouvrir="t3"]').exists()).toBe(true)
     const frise = w.get('[data-testid="frise"]')
     expect(frise.get('[data-portefeuille="digital"] [data-campagne="EXE-2027-T2"]').text()).toBe('T2 · base 120')
