@@ -223,6 +223,8 @@ export const PERMISSIONS = {
   inscrireAdrARevue: ARCHITECTE,
   desinscrireAdr: ARCHITECTE,
   deciderAdr: DECIDEUR,
+  // Gestes de l'écran de décision (UX-E08-F02, RG-VPB-06) : lecture ouverte, le geste dit le rôle
+  lireGestesDecision: TOUS,
   remplacerAdr: ARCHITECTE,
   proposerArbitrage: ARCHITECTE,
   // Sorties pptx (sans IA)

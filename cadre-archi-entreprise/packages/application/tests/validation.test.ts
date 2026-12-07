@@ -2,7 +2,7 @@ import type { DecisionId, IniId, InstanceId, ObjetId } from '@cadre/domaine'
 import { PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, ParametragePortefeuilles } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
-  AssistantFactice, deciderAdr, demanderAvisArchitecture, IdentiteMemoire, JournalIaMemoire, lireAlertesDecision, lireLotsInitiative, lireValidation, marquerInitiativeLivree, planifierPorte,
+  AssistantFactice, deciderAdr, lireGestesDecision, demanderAvisArchitecture, IdentiteMemoire, JournalIaMemoire, lireAlertesDecision, lireLotsInitiative, lireValidation, marquerInitiativeLivree, planifierPorte,
   proposerComplexite, proposerPorte, renseignerAttendu, soumettreDecision, validerComplexite, type LecteurParametragePortefeuilles,
 } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
@@ -178,6 +178,33 @@ describe('on n\'engage pas sans valeur : porte B franchie seulement avec la vale
     const lu = await lireValidation(l.deps)({ id: INI })
     expect(lu.ok && lu.valeur.portes[1]?.proposer).toEqual({ permis: false, raison: 'role' })
     expect(lu.ok && lu.valeur.portes[1]?.issuesProposables[0]?.geste).toEqual({ permis: false, raison: 'role' })
+  })
+})
+
+describe('lireGestesDecision : l\'écran de décision annonce l\'acceptation refusée (UX-E08-F02, RG-VPB-06)', () => {
+  const gestes = async (m: Monde, id: string, roles: readonly string[] = ['decideur']) => {
+    const r = await lireGestesDecision({ ...m.deps, identite: IdentiteMemoire.avecRoles('d.dsi', ...(roles as ['decideur'])) })({ id: id as ObjetId })
+    if (!r.ok) throw new Error(JSON.stringify(r.erreur))
+    return Object.fromEntries(r.valeur.issues.map((i) => [i.issue, i.geste]))
+  }
+  it('porte B proposée en go, valeur effacée depuis : accepter refusé (valeur_non_declaree), les autres issues permises ; valeur déclarée : tout permis', async () => {
+    const m = monde(); await m.poser(objets.initiative({ validation: 'avant_projet', ...NOTEE }))
+    const p = await proposerPorte(m.deps)({ id: INI, porte: 'b', issue: 'go' })
+    if (!p.ok) throw new Error(JSON.stringify(p.erreur))
+    expect(Object.values(await gestes(m, p.valeur.id)).every((g) => g.permis)).toBe(true)
+    await m.poser(objets.initiative({ validation: 'avant_projet', wsjf: { ...NOTEE.wsjf, urgence: null } }))
+    expect(await gestes(m, p.valeur.id)).toEqual({
+      accepte: { permis: false, raison: 'valeur_non_declaree' }, refuse: { permis: true, raison: null }, reporte: { permis: true, raison: null }, complement_demande: { permis: true, raison: null },
+    })
+  })
+  it('porte B ajournée, porte A, issue non fixée et autre décision : rien à annoncer ; hors rôle : refusé (rôle) ; introuvable', async () => {
+    const m = monde(); await m.poser(objets.initiative(), objets.adr())
+    const ajourne = await proposerPorte(m.deps)({ id: INI, porte: 'b', issue: 'ajourne' })
+    const a = await proposerPorte(m.deps)({ id: INI, porte: 'a', issue: 'go' })
+    for (const d of [ajourne, a]) expect(d.ok && (await gestes(m, d.valeur.id)).accepte).toEqual({ permis: true, raison: null })
+    expect((await gestes(m, 'ADR-001')).accepte).toEqual({ permis: true, raison: null })
+    expect((await gestes(m, 'ADR-001', ['lecteur'])).accepte).toEqual({ permis: false, raison: 'role' })
+    expect(await lireGestesDecision(decideur(m))({ id: 'DEC-099' as ObjetId })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
   })
 })
 

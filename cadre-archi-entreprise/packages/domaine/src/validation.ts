@@ -192,6 +192,13 @@ export type RefusFranchissement = (typeof REFUS_FRANCHISSEMENT)[number]
 export const refusFranchissement = (initiative: { readonly wsjf: Wsjf | null }, porte: CodePorte, issue: IssuePorte): RefusFranchissement | null =>
   porte === 'b' && porteFranchie({ issue }) && statutValeurDeclaree(initiative) !== 'fourni' ? 'valeur_non_declaree' : null
 
+/**
+ * Accepter une décision de porte (RG-VPB-06), annoncé à l'écran de décision : refusé quand l'issue du lien `franchit` fait franchir la porte B
+ * à une initiative sans valeur déclarée. Issue non fixée dans le lien : rien à annoncer (l'acceptation la demande, puis la contrôle).
+ */
+export const refusAcceptationPorte = (lien: { readonly porte: CodePorte; readonly issue: IssuePorte | null }, initiative: { readonly wsjf: Wsjf | null }): RefusFranchissement | null =>
+  lien.issue === null ? null : refusFranchissement(initiative, lien.porte, lien.issue)
+
 /** Attendus qui se déduisent des données de l'initiative (calculés par du code, non déclarables à la main). */
 export const attendusDerives = (
   initiative: { readonly valeur: { readonly valeurAttendue: string | null; readonly cout: unknown }; readonly wsjf: Wsjf | null; readonly complexite: string | null; readonly complexiteProposee: string | null; readonly portefeuille: string | null; readonly origine: string | null; readonly lots: readonly unknown[] },

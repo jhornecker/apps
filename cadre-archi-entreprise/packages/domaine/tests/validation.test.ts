@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   alertesValidation, chiffrageNonFerme, appliquerAvisAccepte, appliquerIssuePorte, ParametragePortefeuilles, ParametrageValidation, PARAMETRAGE_VALIDATION_PAR_DEFAUT, attendusDerives, etatPorte, joursEntre, losangesDePorte,
-  maturiteChiffrage, porteBAtteinte, refusFranchissement, scoreAttendus, validationApresPorte, validationDepuisStatut, verifierLivraison, issuePermise, Initiative,
+  maturiteChiffrage, porteBAtteinte, refusAcceptationPorte, refusFranchissement, scoreAttendus, validationApresPorte, validationDepuisStatut, verifierLivraison, issuePermise, Initiative,
   type AttenduPorte, type DateIso, type DecisionId, type IssuePorte,
 } from '../src/index.ts'
 import { INITIATIVE } from './fixtures/exemples.ts'
@@ -158,6 +158,11 @@ describe('on n\'engage pas sans valeur : porte B franchie seulement avec la vale
     expect(refusFranchissement(ini(), 'b', 'ajourne')).toBeNull()
     expect(refusFranchissement(ini(), 'b', 'no_go')).toBeNull()
     expect(refusFranchissement(ini(), 'a', 'go')).toBeNull()
+  })
+  it('acceptation d\'une décision de porte : refusée selon l\'issue du lien ; issue non fixée, rien à annoncer', () => {
+    expect(refusAcceptationPorte({ porte: 'b', issue: 'go' }, ini())).toBe('valeur_non_declaree')
+    expect(refusAcceptationPorte({ porte: 'b', issue: null }, ini())).toBeNull()
+    expect(refusAcceptationPorte({ porte: 'b', issue: 'go' }, ini({ wsjf: quatre }))).toBeNull()
   })
 })
 

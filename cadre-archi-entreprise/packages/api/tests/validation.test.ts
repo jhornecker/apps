@@ -94,3 +94,34 @@ describe('validation (L4-E10)', () => {
     expect((await serveur.inject({ method: 'POST', url: '/commandes/proposerPorte', payload: { id: 'INI-001', porte: 'a' } })).statusCode).toBe(401)
   })
 })
+
+describe('on n\'engage pas sans valeur (UX-E08-F02, RG-VPB-06)', () => {
+  it('porte B en go sans valeur : proposition refusée (422), acceptation annoncée refusée puis refusée ; notée, acceptée', async () => {
+    await post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'digital', origine: 'metier' })
+    const refus = await post('proposerPorte', { id: 'INI-001', porte: 'b', issue: 'go' })
+    expect(refus.json()).toMatchObject({ erreur: { code: 'validation', detail: 'valeur_non_declaree' } })
+    expect((await post('proposerPorte', { id: 'INI-001', porte: 'b' })).json()).toMatchObject({ id: 'DEC-001' })
+    expect((await post('soumettreDecision', { id: 'DEC-001' })).statusCode).toBe(200)
+    // Issue fixée à l'acceptation : refusée sans valeur.
+    expect((await post('deciderAdr', { id: 'DEC-001', issue: 'accepte', motif: 'Go', issuePorte: 'go' }, 'decideur')).json()).toMatchObject({ erreur: { detail: 'valeur_non_declaree' } })
+    // Décision de porte B proposée en go une fois la valeur déclarée, puis la valeur effacée : l'écran de décision l'annonce.
+    expect((await post('noterValeur', { id: 'INI-001', valeurMetier: 4, urgence: 3, reductionRisque: 2, effetLevier: 5 })).statusCode).toBe(200)
+    expect((await post('deciderAdr', { id: 'DEC-001', issue: 'refuse', motif: 'Remplacée' }, 'decideur')).statusCode).toBe(200)
+    expect((await post('proposerPorte', { id: 'INI-001', porte: 'b', issue: 'go' })).json()).toMatchObject({ id: 'DEC-002' })
+    expect((await post('soumettreDecision', { id: 'DEC-002' })).statusCode).toBe(200)
+    const permis = (await get('/objets/DEC-002/decision/gestes', 'decideur')).json() as { issues: { issue: string; geste: { permis: boolean } }[] }
+    expect(permis.issues.every((i) => i.geste.permis)).toBe(true)
+    expect((await post('noterValeur', { id: 'INI-001', urgence: null })).statusCode).toBe(200)
+    const gestes = await get('/objets/DEC-002/decision/gestes', 'decideur')
+    expect(gestes.json()).toEqual({ issues: [
+      { issue: 'accepte', geste: { permis: false, raison: 'valeur_non_declaree' } },
+      { issue: 'refuse', geste: { permis: true, raison: null } },
+      { issue: 'reporte', geste: { permis: true, raison: null } },
+      { issue: 'complement_demande', geste: { permis: true, raison: null } },
+    ] })
+    expect((await get('/objets/DEC-002/decision/gestes', 'lecteur')).json().issues[0]).toEqual({ issue: 'accepte', geste: { permis: false, raison: 'role' } })
+    expect((await post('deciderAdr', { id: 'DEC-002', issue: 'accepte', motif: 'Go' }, 'decideur')).json()).toMatchObject({ erreur: { detail: 'valeur_non_declaree' } })
+    expect((await post('noterValeur', { id: 'INI-001', urgence: 3 })).statusCode).toBe(200)
+    expect((await post('deciderAdr', { id: 'DEC-002', issue: 'accepte', motif: 'Go' }, 'decideur')).statusCode).toBe(200)
+  })
+})

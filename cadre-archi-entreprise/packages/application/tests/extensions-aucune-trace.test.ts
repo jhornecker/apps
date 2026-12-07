@@ -146,6 +146,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireValidation: (c) => c.lireValidation({ id: INI }),
   apercuValeur: (c) => c.apercuValeur({ id: INI }),
   lireAlertesDecision: (c) => c.lireAlertesDecision({ id: 'ADR-001' as never }),
+  lireGestesDecision: (c) => c.lireGestesDecision({ id: 'ADR-001' as never }),
   lireAgenda: (c) => c.lireAgenda({}),
   lireExtensions: (c) => c.lireExtensions(),
   listerVersions: (c) => c.listerVersions({ id: INI }),

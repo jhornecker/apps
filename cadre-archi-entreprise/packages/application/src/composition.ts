@@ -66,6 +66,7 @@ import { lireExtensions } from './requetes/extensions.ts'
 import { lireLotsInitiative } from './requetes/lire-lots.ts'
 import { demanderAvisArchitecture, marquerInitiativeLivree, planifierPorte, proposerComplexite, proposerPorte, renseignerAttendu, validerComplexite } from './commandes/validation.ts'
 import { lireValidation } from './requetes/validation.ts'
+import { lireGestesDecision } from './requetes/gestes-decision.ts'
 import { preparerDossierPorte } from './commandes/dossier-porte.ts'
 import type { EcrivainParametragePortefeuilles, LecteurParametragePortefeuilles } from './ports/parametrage-portefeuilles.ts'
 import { proposerArbitrage } from './commandes/arbitrage.ts'
@@ -359,6 +360,7 @@ const composerBase = (deps: DepsApplication) => {
     comparerAvecCliche: comparerAvecCliche(deps),
     // Validation : portes A et B, avis d'architecture, complexité (L4-E10)
     lireValidation: lireValidation(deps),
+    lireGestesDecision: lireGestesDecision(deps),
     planifierPorte: planifierPorte(deps),
     renseignerAttendu: renseignerAttendu(deps),
     proposerComplexite: proposerComplexite(deps),
