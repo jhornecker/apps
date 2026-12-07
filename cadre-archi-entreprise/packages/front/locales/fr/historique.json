@@ -82,6 +82,7 @@
     "retirerVersion": "version retirée",
     "synchroniserTechnologies": "synchronisation endoflife.date",
     "noterValeur": "valeur de l'initiative (notes et valeur attendue)",
+    "importerCollecte": "collecte en masse (classeur déposé dans l'assistant)",
     "noterArchitecture": "note d'architecture",
     "evaluerFamilles": "avis par famille de règles",
     "lancerEvaluation": "lancement d'une évaluation d'architecture",

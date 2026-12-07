@@ -1,6 +1,6 @@
 # UX-E11 · Collecte en masse (portefeuilles, applications, initiatives)
 
-> **Demandé par le porteur le 7 décembre 2026**, pour un test sur un cas réel. Raffinage seulement (lot L0, branche `lot/UX-E11-L0`) : **rien n'est développé**. Les features attendent la réponse du porteur aux questions ci-dessous.
+> **Demandé par le porteur le 7 décembre 2026**, pour un test sur un cas réel. Raffinage en L0 ; **développé en L1** (branche `lot/UX-E11-L1`) selon les **décisions du porteur du 7 décembre 2026** ci-dessous.
 
 **Méthode** : pas d'ADR ; une idée nouvelle se note en une ligne ; noyau minimal, on arbitre plutôt qu'on ajoute.
 **Exemple** : `exemple-collecte.xlsx` (format cible, données fictives), regénéré par `generer-exemple.py` quand le format bouge.
@@ -15,7 +15,7 @@
 - **Feuilles connues** (`application/src/import/gabarits.ts`) : `regles`, `enjeux`, `gaps`, `applications`, `initiatives`, `lots`. Une feuille au nom inconnu (comme `lisez-moi`) est ignorée. Format : ligne 1 = clés, ligne 2 = libellés (ignorée), données dès la ligne 3. Les identifiants (`APP-101`, `INI-101`) sont **donnés par le fichier** et gardés ; les liens entre feuilles passent par eux.
 - Vérifié sur l'exemple : sans les colonnes nouvelles, l'import actuel lit les 7 applications et les 7 initiatives **sans erreur**.
 - **Extraction par l'IA** (même écran) : depuis des pptx, docx, pdf, md, l'assistant propose règles, enjeux, applications, gaps, initiatives ; mêmes colonnes que les feuilles, mêmes contrôles, même revue.
-- **Chat** : crée au plus 10 objets par proposition et ne lit pas de xlsx ; il ne convient pas à une collecte en masse.
+- **Chat** (avant L1) : crée au plus 10 objets par proposition et ne lit pas de xlsx ; il ne convient pas à une collecte en masse.
 
 ## Ce qui manque
 
@@ -27,27 +27,25 @@
    - applications : le **nombre d'utilisateurs** et les **cinq critères de notation** (UX-E10) ; ils ne s'importent aujourd'hui qu'en mise à jour, par le classeur du parc (UX-E10-F14), après création.
 5. Les cellules entières sont limitées à 4 chiffres : un montant en euros (850000) ou un nombre d'utilisateurs (45000) ne passe pas.
 
-## « L'assistant » : la forme la plus simple
+## Décisions du porteur du 7 décembre 2026
 
-Le classeur se dépose dans **l'écran Import existant**, sans IA : lecture déterministe, revue, validation. C'est le chemin le plus sûr pour des centaines de lignes préparées à la main. L'extraction par l'IA reste pour des documents non structurés ; elle ne gagne ni les portefeuilles ni les colonnes nouvelles dans cet epic.
-
-## Écran
-
-**L'écran Import existant suffit** : un lien de gabarit de plus (« Collecte en masse ») et des lignes de type « portefeuille » dans la revue, avec les composants actuels. **Pas de maquette** proposée (Q8).
-
-## Questions au porteur (proposition par défaut pour chacune)
-
-| N° | Question | Proposition par défaut |
+| N° | Question | Décision du porteur |
 | --- | --- | --- |
-| Q1 | Par « l'assistant », entendez-vous l'écran Import (dépôt d'un xlsx) ? | **Oui** : dépôt du classeur dans l'écran Import, sans IA. Ni le chat ni l'extraction IA ne changent. |
-| Q2 | Un portefeuille du fichier existe déjà (même code) ? | Identique : marqué « déjà paramétré », rien n'est écrit. Différent : signalé à la revue ; **l'import ne modifie jamais** un portefeuille existant. |
-| Q3 | Identifiants : donnés par le fichier ou attribués par l'outil ? | **Donnés par le fichier** (comme aujourd'hui), dans une plage libre (`APP-101`…) : les liens entre feuilles restent simples. Un identifiant déjà pris est signalé. |
-| Q4 | Coût : une seule colonne ou un découpage capex / opex, interne / externe ? | **Une colonne** `coutBuild` = une enveloppe capex interne ; le découpage se fait ensuite dans la fiche. Plus une colonne `runAnnuel`. |
-| Q5 | Extension Budget inactive : que faire des colonnes de coût ? | Lues mais **ignorées**, avec un avertissement à la revue ; jamais une erreur bloquante. |
-| Q6 | Priorité (P1, P2, P3) dans le classeur ? | **Non** : une P1 passe par une décision de priorisation (RG-PRI-01). Les initiatives entrent en P3. |
-| Q7 | Notation des applications importée à la création ? | Critères écrits avec la provenance « importé » ; une note de santé ou d'adéquation saisie est **retenue** (mode manuel ou forcé), comme le classeur du parc (RG-XLS-04). |
-| Q8 | Faut-il une maquette ? | **Non** : aucun écran nouveau. Si le porteur veut voir la revue avec des portefeuilles, une capture de l'écran actuel annotée suffit. |
-| Q9 | Le classeur met-il à jour des objets existants ? | **Non**, création seulement. La mise à jour de la notation reste au classeur du parc (UX-E10-F14). |
+| Q1 | Par « l'assistant », entendez-vous l'écran Import ? | **Non : l'assistant conversationnel (chat)**. « Je veux passer par l'assistant, c'est tout l'intérêt. » On dépose le classeur dans le chat ; le code le lit (lecteur xlsx, gabarits déterministes : l'IA ne réinterprète aucune cellule) ; l'assistant montre un aperçu (créés, mis à jour, inchangés, en erreur) ; l'architecte confirme, puis l'assistant applique. La limite de 10 objets par proposition ne vaut pas pour un classeur : sa borne est celle du fichier (2 000 lignes, 10 Mo) ; l'application se fait par paquets, avec un compte rendu par ligne. L'écran Import reste tel quel et accepte le même classeur. Pas de maquette : rendu existant du chat (carte de synthèse, Confirmer / Annuler). |
+| Q2 | Un portefeuille du fichier existe déjà ? | Identique : rien n'est écrit. Différent : signalé, **jamais modifié**. |
+| Q3 | Identifiants ? | **Donnés par le fichier** ; une ligne sans ID reçoit un ID généré par le code, rendu au compte rendu (à recopier dans le fichier pour recharger). |
+| Q9 | Le classeur met-il à jour des objets existants ? | **Oui, l'import est réentrant** : un ID existant met l'objet à jour, une ligne sans ID ou d'ID inconnu le crée. Une mise à jour ne touche que les cellules remplies : **une cellule vide n'efface rien** (dit dans la feuille lisez-moi). Recharger un fichier sans modification ne change rien : aucune écriture, aucune version d'historique. Chaque écriture porte la note `importerCollecte`. Une application décommissionnée ou une initiative close ou abandonnée est refusée. |
+| Q6 | Priorité ? | Tout entre en **P3** ; l'arbitrage est manuel, aucune décision de priorisation n'est tracée ; une mise à jour **ne touche jamais** la priorité. |
+| Q4 | Coût ? | `coutBuild` (une enveloppe capex interne) et `runAnnuel` : validé. |
+| Q5, Q7, Q8 | Budget inactif, notation, maquette | Propositions reprises sans objection : colonnes de coût ignorées avec un avertissement ; critères « importé » et notes retenues comme le classeur du parc ; pas de maquette. |
+
+Hors lot : le choix du modèle de l'assistant (Haiku, Sonnet, Opus) sera un lot suivant.
+
+## Réalisation (L1)
+
+- **Chat** : un `.xlsx` déposé est lu par `lireClasseurCollecte` ; le modèle n'en reçoit qu'un résumé écrit par le code (lignes par feuille). L'outil `apercu_collecte` (action `importerCollecte`, architecte) crée une proposition sans objets (`collecte` : fichier et comptes ; synthèse ligne par ligne, lignes inchangées seulement comptées), non modifiable. `confirmerProposition` relit le classeur et appelle `appliquerCollecte` (chaque ligne revalidée sous le verrou d'écriture, compte rendu enregistré par paquets de 100).
+- **Écran Import** : inchangé dans son principe ; il ignore la feuille `portefeuilles`, accepte un lot qui touche une application du même fichier, lit les nouvelles colonnes et signale les colonnes Budget ignorées. Lien de gabarit « Collecte en masse ».
+- **Lots** : sans ID dans le fichier, un lot est reconnu dans son initiative par son titre (sans casse ni accents) : trouvé, il est mis à jour ; sinon créé par `ajouterLot`.
 
 ## Features et lots
 
@@ -58,9 +56,9 @@ Le classeur se dépose dans **l'écran Import existant**, sans IA : lecture dét
 
 | Lot | Features | LLD | Pourquoi ensemble |
 | --- | --- | --- | --- |
-| L1 | F01, F02 | **court** : `docs/lld/UX-E11-F01.md` (type préparé `portefeuille`, intégration par `creerPortefeuille`, genre `montant`, colonnes nouvelles et champs cibles) | Même zone de code (gabarits, analyse, intégration) et même classeur : livrés ensemble, le classeur d'exemple s'importe en entier. Un seul agent, branche `lot/UX-E11-L1`. |
+| L1 | F01, F02 | tenu par cette spec d'epic (décisions du porteur, section Réalisation) : pas de LLD séparé | Même zone de code (gabarits, analyse, intégration) et même classeur : livrés ensemble, le classeur d'exemple s'importe en entier. Un seul agent, branche `lot/UX-E11-L1`. |
 
-**Critère de sortie** : `exemple-collecte.xlsx`, déposé sur un référentiel vide de ses portefeuilles, donne 5 portefeuilles, 7 applications, 7 initiatives et 6 lots sans erreur ; validés en une fois, ils apparaissent dans le paramétrage, le parc (notés) et la fiche initiative (onglets Budget et Valeur).
+**Critère de sortie** : `exemple-collecte.xlsx`, déposé dans le chat sur un référentiel vide de ses portefeuilles, donne à l'aperçu 5 portefeuilles, 7 applications, 7 initiatives et 6 lots à créer sans erreur ; confirmé, tout est écrit ; rechargé, tout est inchangé (test `adaptateurs/xlsx/tests/exemple-collecte.test.ts`, vrai lecteur xlsx).
 
 ## Ce que l'epic ne prend pas
 
@@ -70,4 +68,4 @@ Le classeur se dépose dans **l'écran Import existant**, sans IA : lecture dét
 
 ## Conventions à mettre à jour lors du dev
 
-`typage.md` (type préparé `portefeuille`, genre `montant`), `stockage.md` (aucune migration ; portefeuilles écrits par `creerPortefeuille`), `front-nuxt.md` (gabarit « Collecte en masse »).
+`typage.md` (genre `montant`, proposition de collecte), `stockage.md` (aucune migration ; note `importerCollecte` ; portefeuilles écrits par `creerPortefeuille`), `front-nuxt.md` (carte de synthèse d'une collecte, gabarit « Collecte en masse ») : faits en L1.

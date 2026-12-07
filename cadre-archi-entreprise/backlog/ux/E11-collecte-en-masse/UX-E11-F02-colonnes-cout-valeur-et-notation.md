@@ -4,7 +4,7 @@
 **Périmètre** : application (gabarits, interprétation, intégration), adaptateur `xlsx` (libellés), front (libellés de la revue) ; aucun écran nouveau
 **Sources** : besoin du porteur du 7 décembre 2026 ; UX-E04-F02 (montants), UX-E08-F01 (axes de valeur), UX-E10-F01 et F14 (critères, classeur du parc)
 **Dépend de** : F01 (même lot) ; extension Budget pour les montants
-**LLD** : court, `docs/lld/UX-E11-F01.md` (section F02) · **État** : raffinée, non développée
+**LLD** : tenu par l'EPIC · **État** : développée en L1
 
 ## Contexte
 
@@ -24,16 +24,17 @@ En tant qu'architecte, je veux préparer dans le tableur le coût, la durée et 
 | RG-COL-13 | Feuille `applications`, colonnes ajoutées : `utilisateurs`, `dette`, `stabilite`, `completude`, `satisfaction`, `contournements` (mêmes clés et codes que la feuille `notation`, UX-E10-F14). Écrits avec la provenance `importe`, l'auteur et la date de la validation. |
 | RG-COL-14 | `santeTechnique` et `adequationFonctionnelle` saisies : retenues comme dans le classeur du parc (RG-XLS-04) : mode `manuelle` sans critère, `forcee` si différentes de la note proposée par les critères de la ligne. |
 | RG-COL-15 | Nouveau genre de cellule `montant` (entier signé, en euros, borné par `MontantSigne`), utilisé aussi pour `utilisateurs` : le genre `entier` (4 chiffres) ne suffit pas. Une valeur à décimales ou avec un séparateur est une erreur de cellule (`nombre_invalide`). |
-| RG-COL-16 | Pas de colonne de priorité (Q6) : les initiatives entrent en P3. |
+| RG-COL-16 | Décision du porteur du 7 décembre 2026 (Q6) : pas de colonne de priorité ; les initiatives entrent en P3 ; une mise à jour ne touche jamais la priorité. |
+| RG-COL-18 | Mise à jour (décision du porteur, Q9) : seules les colonnes remplies comptent. Notes : les seules fournies remplacent les leurs (`fusionnerWsjf`) ; `coutBuild` remplace le montant de la seule enveloppe (refusé, `cout_decoupe`, si l'enveloppe est découpée et le total diffère) ; `runAnnuel` garde le début et la nature du run ; critères : provenance `importe` sur les seules valeurs changées. |
 | RG-COL-17 | Une ligne de l'assistant (extraction IA) ne remplit pas ces colonnes dans cet epic : la consigne envoyée au modèle les exclut. |
 
 ## Critères d'acceptation
 
-- [ ] Colonnes ajoutées dans `gabarits.ts` (une seule description), libellés et aides dans `langues/fr.ts`, listes déroulantes des codes et des notes.
-- [ ] Interprétation : montants, notes, taille, natures ; erreurs par cellule (note 6, taille 4, montant « 850 000 », code de nature inconnu).
-- [ ] Intégration : champs budget, `wsjf`, `valeur`, liens `decommissionne`, critères et notes retenues écrits dans la même version que la création.
-- [ ] Budget inactif : colonnes ignorées, avertissement visible à la revue, aucune trace budget dans l'objet.
-- [ ] L'exemple `exemple-collecte.xlsx` s'importe sans erreur ; aller-retour vérifié dans la fiche initiative (onglets Budget, Valeur) et l'onglet Notation de l'application.
+- [x] Colonnes ajoutées dans `gabarits.ts`, libellés et aides dans `langues/fr.ts`, listes déroulantes des codes et des notes.
+- [x] Interprétation par les règles du domaine (`lireSaisieValeur`, `NoteTaille`, `appliquerCriteres`, `retenueImportee`) ; erreurs par cellule (taille 4, montant « 850 000 »).
+- [x] Écriture des champs budget, `wsjf`, `valeur`, liens `decommissionne`, critères et notes retenues dans la même version.
+- [x] Budget inactif : colonnes ignorées, avertissement par ligne (chat et écran Import), aucune trace budget.
+- [x] `exemple-collecte.xlsx` s'importe sans erreur, par le chat et par l'écran Import.
 
 ## Étant donné / Quand / Alors
 
@@ -47,8 +48,8 @@ En tant qu'architecte, je veux préparer dans le tableur le coût, la durée et 
 
 - Aucun champ ajouté au modèle ; **aucune migration**. Le genre `montant` est un genre de cellule de l'import, pas un type du domaine.
 
-## Questions ouvertes
+## Décisions du porteur du 7 décembre 2026
 
-1. Q4 de l'EPIC (une colonne de coût) : par défaut, une enveloppe capex interne ; le découpage se fait dans la fiche.
-2. Q7 de l'EPIC (notes saisies retenues d'office) : par défaut oui, comme le classeur du parc.
-3. Faut-il aussi `dureeTrimestres` sur les lots ? Par défaut non : un lot prend la durée de son initiative, ajustable dans Cadre.
+1. Q4 : `coutBuild` (une enveloppe capex interne) et `runAnnuel`, validés.
+2. Q7 : critères « importé » et notes retenues comme le classeur du parc (proposition reprise sans objection).
+3. Pas de durée sur les lots : un lot prend la durée de son initiative.

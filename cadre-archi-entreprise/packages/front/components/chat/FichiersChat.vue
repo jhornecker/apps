@@ -11,7 +11,7 @@ defineProps<{ fichiers: readonly FichierVueApi[]; occupe: boolean; max: number }
 const emit = defineEmits<{ deposer: [fichiers: File[]]; refus: [noms: string[]] }>()
 const { t, n } = useI18n()
 const ouvert = ref(false)
-const ACCEPTEES = ['pptx', 'docx', 'pdf', 'md'] as const
+const ACCEPTEES = ['pptx', 'docx', 'pdf', 'md', 'xlsx'] as const
 </script>
 
 <template>

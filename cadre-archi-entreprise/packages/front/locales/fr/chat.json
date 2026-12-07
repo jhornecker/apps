@@ -42,6 +42,7 @@
     "consulter_connaissance": "documentation",
     "decrire_type": "champs d'un type",
     "proposer_creation": "proposition de création",
+    "apercu_collecte": "aperçu du classeur de collecte",
     "poser_question": "question"
   },
   "coupee": "Réponse coupée par la limite de longueur : demandez à l'assistant de poursuivre.",
@@ -137,14 +138,31 @@
       "etiquette": "Étiquette",
       "createur": "Créateur",
       "identifiant": "Identifiant",
-      "pieces_jointes": "Fichiers joints"
+      "pieces_jointes": "Fichiers joints",
+      "issue": "Issue"
     },
     "avertissement": {
       "titre_existant": "Un objet de même titre existe déjà : {detail}",
       "fondee_sur_donnees": "Proposition fondée sur des fichiers ou des données lues : relisez-la avec attention.",
       "objet_a_valider": "Un enjeu créé ici est « proposé » : il reste à valider.",
       "fichier_indisponible": "Fichier {detail} indisponible : il ne sera pas joint.",
-      "fichier_refuse": "Un fichier n'a pas pu être joint à l'objet."
+      "fichier_refuse": "Un fichier n'a pas pu être joint à l'objet.",
+      "collecte_requis": "Colonne {detail} obligatoire.",
+      "collecte_code_inconnu": "Colonne {detail} : code inconnu.",
+      "collecte_nombre_invalide": "Colonne {detail} : nombre attendu (entier, sans séparateur).",
+      "collecte_date_invalide": "Colonne {detail} : date invalide.",
+      "collecte_id_invalide": "Colonne {detail} : identifiant invalide.",
+      "collecte_valeur_invalide": "Colonne {detail} : valeur refusée.",
+      "collecte_id_famille_incoherente": "Colonne {detail} : l'identifiant ne correspond pas à la famille.",
+      "collecte_lien_cible_inconnue": "Colonne {detail} : objet cité introuvable (ni dans le fichier ni dans Cadre).",
+      "collecte_id_en_double": "Identifiant présent deux fois dans le fichier.",
+      "collecte_objet_archive": "Objet décommissionné, clos ou abandonné : la ligne est refusée.",
+      "collecte_type_different": "Cet identifiant désigne un objet d'un autre type.",
+      "collecte_transition_interdite": "Colonne {detail} : ce changement de statut n'est pas permis.",
+      "collecte_portefeuille_different": "Portefeuille déjà paramétré avec d'autres valeurs : il n'est jamais modifié par l'import.",
+      "collecte_cout_decoupe": "Le coût est découpé en plusieurs enveloppes dans Cadre : modifiez-le dans la fiche.",
+      "collecte_extension_inactive": "Colonne {detail} ignorée : l'extension Budget est inactive.",
+      "collecte_autre": "Ligne refusée ({detail})."
     },
     "erreur_code": {
       "adr_bloquant_non_tranche": "Un ADR bloquant ne peut pas viser une initiative déjà décidée.",
@@ -174,6 +192,16 @@
       "regle": "Règle",
       "regles": "Règles",
       "cite": "cite"
+    },
+    "issue": {
+      "cree": "Créé",
+      "mis_a_jour": "Mis à jour",
+      "inchange": "Inchangé",
+      "erreur": "En erreur"
+    },
+    "identifiant_genere": "généré par le code à l'application",
+    "collecte": {
+      "comptes": "Classeur : {cree} à créer, {mis_a_jour} à mettre à jour, {inchange} inchangé(s), {erreur} en erreur. Les lignes inchangées ne sont pas détaillées."
     }
   }
 }

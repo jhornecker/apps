@@ -1,6 +1,6 @@
 import {
   tailleApresChangementDeLots, DureeTrimestres, err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, typeDepuisId, verifierTransitionLot,
-  type IniId, type Initiative, type LotInitiative, type ObjetId, type Result, type StatutLot,
+  type IniId, type Initiative, type LotInitiative, type NoteModification, type ObjetId, type Result, type StatutLot,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -80,7 +80,7 @@ export type SaisieLot = { titre: string; livrables?: string | null | undefined; 
  * propre (l'appelant l'a fait). Rend l'initiative écrite et l'ID attribué.
  */
 export const ajouterLotSousVerrou = async (
-  deps: DepsEcriture, utilisateur: Utilisateur, id: IniId, saisie: SaisieLot,
+  deps: DepsEcriture, utilisateur: Utilisateur, id: IniId, saisie: SaisieLot, note?: NoteModification,
 ): Promise<Result<{ initiative: Initiative; lot: LotIniId }, ErreurCommande>> => {
   const lue = await charger(deps.depot, id, 'initiative')
   if (!lue.ok) return lue
@@ -96,7 +96,7 @@ export const ajouterLotSousVerrou = async (
   if (!prepare.ok) return prepare
   const verifies = await verifierCibles(deps, i, prepare.valeur as Initiative)
   if (!verifies.ok) return verifies
-  const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id)
+  const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id, note)
   if (!ecrit.ok) return ecrit
   await synchroniserLots(deps, utilisateur.id, i, ecrit.valeur as Initiative)
   return ok({ initiative: ecrit.valeur as Initiative, lot: lot.id })

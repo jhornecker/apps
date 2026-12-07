@@ -36,6 +36,9 @@ describe('Proposition', () => {
     const p = { id: 'PRO-1', jeton: 'a'.repeat(48), creeLe: base.creeLe, expireLe: base.creeLe, statut: 'en_attente', fondeeSurDonnees: false, objets: [objet], synthese: [] }
     expect(Proposition.safeParse(p).success).toBe(true)
     expect(Proposition.safeParse({ ...p, jeton: 'zz' }).success).toBe(false)
-    expect(Proposition.safeParse({ ...p, objets: [] }).success).toBe(false)
+    // UX-E11 : une collecte n'a pas d'objets (le classeur fait foi) ; le minimum d'une création est contrôlé par `construireProposition`.
+    expect(Proposition.safeParse({ ...p, objets: [], collecte: { fichier: 'F1', comptes: { cree: 1, mis_a_jour: 0, inchange: 0, erreur: 0 } } }).success).toBe(true)
+    expect(Proposition.safeParse({ ...p, objets: Array.from({ length: 11 }, () => objet) }).success).toBe(false)
+    expect(Proposition.parse(p).collecte).toBeNull()
   })
 })

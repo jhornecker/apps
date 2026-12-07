@@ -1,12 +1,15 @@
 import type { Diagnostic } from '../commandes/appel-assistant.ts'
-import type { DepsEcriture } from '../commandes/commun.ts'
+import type { DepsCollecte } from '../commandes/importer-collecte.ts'
 import type { Aleatoire, DepotConversations } from '../ports/depot-conversations.ts'
 import type { AssistantConversationnel } from '../ports/conversation.ts'
 import type { JournalIa } from '../ports/assistant.ts'
 import type { LecteurDocuments } from '../ports/documents.ts'
 
-/** Dépendances du chat : le dépôt de conversations et le port conversationnel sont facultatifs (sans eux, le chat est indisponible). */
-export type DepsChat = DepsEcriture & {
+/**
+ * Dépendances du chat : le dépôt de conversations et le port conversationnel sont facultatifs (sans eux, le chat est indisponible).
+ * `DepsCollecte` : lecteur de classeur, portefeuilles et extensions de la collecte en masse (UX-E11).
+ */
+export type DepsChat = DepsCollecte & {
   conversationnel?: AssistantConversationnel | undefined
   conversations?: DepotConversations | undefined
   traces?: JournalIa | undefined

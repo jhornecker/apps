@@ -161,3 +161,11 @@ Règles : un « + » n'apparaît que si l'utilisateur peut ajouter (le serveur l
 - Textes dans `locales/fr/assistant.json` (pluriels vue-i18n, séparateurs `assistant.symbole.*`). `PropositionAssistant` (une proposition : valeur, motif, citations en `Infobulle`, effet rendu par le serveur, Retenir / Rejeter), dans le slot de `ChampCritere`, sous la note d'architecture et sous la carte « Note d'architecture » de l'évaluation ; `BandeauAssistant` (onglet Notation : Demander, Tout retenir (n)) ; `BandeauVerdictsAssistant` (en-tête de la carte des règles) et `VerdictProposeAssistant` (colonne Statut : pastille du statut proposé, question ou explication, Retenir ou « Créer la NC », Rejeter), page 2 de l'évaluation, comptés et filtrés par le serveur (`affiche`, `compteursAffiches`). Libellés des sources composés par `useSourcesAssistant` depuis les descripteurs du serveur (jamais le nom d'un bloc). Synthèse de la fiche : `PropositionsSynthese` (effet rendu par le serveur).
 - Parc : `GestesParc` (export, import, assistant pour les applications sans note) remplace les trois boutons de la page ; `DialogueImportNotation` (`ZoneDepot`, aperçu du serveur, cases à cocher, Appliquer) ; case ✓ de l'assistant dans `CelluleNote` (geste `parc.gestes.propositions`).
 - Gestes et raisons (`assistant_inactif` en mode dégradé, `role`) viennent du serveur. Données des tests front : `packages/application/tests/assistant-fixtures.test.ts` (`-u` régénère).
+
+## Collecte en masse par le chat (UX-E11-L1)
+
+- Aucun composant nouveau : `CarteSynthese` affiche une collecte (comptes, issue et identifiant par ligne, erreurs par colonne même après application) ; « Modifier » n'apparaît que si le serveur annonce `modifiable`. `FichiersChat` accepte `.xlsx`.
+- Textes : `chat.synthese.issue.*`, `chat.synthese.collecte.comptes`, `chat.synthese.avertissement.collecte_*` ; `fiche.type.portefeuille`.
+- Écran Import : lien de gabarit `collecte`, avertissement `extension_inactive` dans `SignalAgent`.
+- Données des tests front : `packages/application/tests/chat-collecte.test.ts` (`-u` régénère `tests/socle/collecte-fixtures.ts`).
+- Écart connu : `CarteSynthese` dépasse 250 lignes (297 avant le lot, 312 après) ; à découper au prochain lot.

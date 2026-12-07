@@ -41,7 +41,8 @@ export type MessageVue =
   | { readonly role: 'utilisateur'; readonly date: Instant; readonly texte: string; readonly fichiers: readonly string[] }
   | { readonly role: 'assistant'; readonly date: Instant; readonly texte: string; readonly outils: readonly string[]; readonly blocs: readonly BlocChat[]; readonly coupee: boolean }
 
-export type PropositionVue = Omit<Proposition, 'jeton' | 'objets'> & { readonly jeton: string | null }
+/** `modifiable` : faux pour une collecte (le classeur fait foi ; on corrige le fichier et on le redépose). */
+export type PropositionVue = Omit<Proposition, 'jeton' | 'objets'> & { readonly jeton: string | null; readonly modifiable: boolean }
 
 export type ConversationVue = {
   readonly id: string
@@ -58,7 +59,7 @@ export type ConversationVue = {
 /** Proposition telle que le client l'affiche : sans les objets bruts ; le jeton n'est rendu que tant qu'elle peut être confirmée. */
 export const vueProposition = (p: Proposition): PropositionVue => ({
   id: p.id, creeLe: p.creeLe, expireLe: p.expireLe, statut: p.statut, fondeeSurDonnees: p.fondeeSurDonnees, synthese: p.synthese, resultat: p.resultat, erreur: p.erreur,
-  jeton: p.statut === 'en_attente' ? p.jeton : null,
+  collecte: p.collecte, modifiable: p.collecte === null, jeton: p.statut === 'en_attente' ? p.jeton : null,
 })
 
 export const lireConversation =

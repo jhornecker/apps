@@ -22,7 +22,7 @@ const SortieConversation = z.object({
     z.object({ role: z.literal('assistant'), date: Instant, texte: z.string(), outils: z.array(z.string()), blocs: z.array(BlocChat), coupee: z.boolean() }),
   ])),
   fichiers: z.array(FichierChat.omit({ passages: true })),
-  propositions: z.array(Proposition.omit({ jeton: true, objets: true }).extend({ jeton: z.string().nullable() })),
+  propositions: z.array(Proposition.omit({ jeton: true, objets: true }).extend({ jeton: z.string().nullable(), modifiable: z.boolean() })),
 }) satisfies z.ZodType<ConversationVue>
 
 const SortieEtat = z.object({
@@ -69,7 +69,7 @@ export const enregistrerRoutesChat = (serveur: FastifyInstance, deps: DepsRoutes
     { bodyLimit: Math.ceil(tailleImport * 1.4) + 4096, config: limiteStricte(10, 60_000) },
   )
   // Création par conversation (F03) : seul ce clic exécute les commandes de création
-  const SortieProposition = Proposition.omit({ jeton: true, objets: true }).extend({ jeton: z.string().nullable() })
+  const SortieProposition = Proposition.omit({ jeton: true, objets: true }).extend({ jeton: z.string().nullable(), modifiable: z.boolean() })
   commande(
     serveur, deps, 'confirmerProposition', strict({ conversation: ConvId, proposition: z.string().max(10), jeton: z.string().max(64) }), SortieProposition,
     (c, e) => c.confirmerProposition(e), { config: limiteStricte(20, 60_000) },

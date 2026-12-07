@@ -23,8 +23,16 @@ const saisies = reactive<Record<string, Record<string, string>>>({})
 const enAttente = computed(() => props.proposition.statut === 'en_attente' && props.proposition.jeton !== null)
 const libelleChamp = (nom: string): string => (te(`fiche.champ.${nom}`) ? t(`fiche.champ.${nom}`) : nom)
 const libelleDefaut = (nom: string): string => (te(`chat.synthese.defaut.${nom}`) ? t(`chat.synthese.defaut.${nom}`) : nom)
+// Collecte (UX-E11) : l'issue d'une ligne est un code, un identifiant vide sera généré par le code.
+const valeurDefaut = (d: { nom: string; valeur: string }): string => {
+  if (d.nom === 'issue') return t(`chat.synthese.issue.${d.valeur}`)
+  return d.nom === 'identifiant' && d.valeur === '' ? t('chat.synthese.identifiant_genere') : d.valeur
+}
 const libelleLien = (type: string): string => (te(`chat.synthese.lien.${type}`) ? t(`chat.synthese.lien.${type}`) : type)
-const avertissement = (code: string, detail?: string): string => (te(`chat.synthese.avertissement.${code}`) ? t(`chat.synthese.avertissement.${code}`, { detail: detail ?? '' }) : code)
+const avertissement = (code: string, detail?: string): string => {
+  if (te(`chat.synthese.avertissement.${code}`)) return t(`chat.synthese.avertissement.${code}`, { detail: detail ?? '' })
+  return code.startsWith('collecte_') ? t('chat.synthese.avertissement.collecte_autre', { detail: detail ?? '' }) : code
+}
 const erreurLibelle = computed(() => {
   const c = props.proposition.erreur?.code ?? ''
   return te(`chat.synthese.erreur_code.${c}`) ? t(`chat.synthese.erreur_code.${c}`) : t('chat.synthese.erreur_code.inconnue')
@@ -69,6 +77,12 @@ const idDe = (cle: string): string | undefined => props.proposition.resultat.fin
       class="aide"
     >
       {{ t('chat.synthese.aide') }}
+    </p>
+    <p
+      v-if="proposition.collecte !== null"
+      class="aide"
+    >
+      {{ t('chat.synthese.collecte.comptes', proposition.collecte.comptes) }}
     </p>
     <p
       v-if="proposition.fondeeSurDonnees && enAttente"
@@ -175,12 +189,12 @@ const idDe = (cle: string): string | undefined => props.proposition.resultat.fin
             v-for="d in o.defauts"
             :key="d.nom"
           >
-            <span class="lien-type">{{ libelleDefaut(d.nom) }}</span>{{ d.valeur }}
+            <span class="lien-type">{{ libelleDefaut(d.nom) }}</span>{{ valeurDefaut(d) }}
           </li>
         </ul>
       </div>
       <ul
-        v-if="o.avertissements.length > 0 && enAttente"
+        v-if="o.avertissements.length > 0 && (enAttente || proposition.collecte !== null)"
         class="avertissements"
         :aria-label="t('chat.synthese.avertissements')"
       >
@@ -228,6 +242,7 @@ const idDe = (cle: string): string | undefined => props.proposition.resultat.fin
           {{ occupe ? t('chat.synthese.en_cours') : t('chat.synthese.confirmer') }}
         </button>
         <button
+          v-if="proposition.modifiable"
           type="button"
           :disabled="occupe"
           @click="demarrerEdition"

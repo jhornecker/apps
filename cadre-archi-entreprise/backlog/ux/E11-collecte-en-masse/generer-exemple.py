@@ -4,7 +4,7 @@ Usage : python3 generer-exemple.py   (openpyxl requis ; écrit le fichier à cô
 
 Le format suit celui des gabarits d'import de Cadre : ligne 1 = clés de colonne (lues par l'outil),
 ligne 2 = libellés (ignorés), données à partir de la ligne 3. Codes neutres dans les cellules.
-Les colonnes marquées « nouveau » ne sont pas encore lues par Cadre : elles arrivent avec UX-E11-F01 et F02.
+Toutes les colonnes sont lues par Cadre depuis UX-E11-L1 (dépôt dans l'assistant ou écran Import).
 Données 100 % fictives.
 """
 
@@ -39,22 +39,22 @@ STATUT_LOT = ["a_planifier", "planifie", "en_cours", "livre", "abandonne"]
 REF_PORTEFEUILLES = f"portefeuilles!$A$3:$A${DERNIERE_LIGNE}"
 
 
-def c(cle, libelle, obligatoire, description, codes=None, liste=None, nouveau=False, entier=None):
-    """Une colonne : clé, libellé, obligatoire, description, codes affichés, liste déroulante, nouveauté, bornes entières."""
+def c(cle, libelle, obligatoire, description, codes=None, liste=None, entier=None):
+    """Une colonne : clé, libellé, obligatoire, description, codes affichés, liste déroulante, bornes entières."""
     return {"cle": cle, "libelle": libelle, "obligatoire": obligatoire, "description": description,
-            "codes": codes, "liste": liste if liste is not None else codes, "nouveau": nouveau, "entier": entier}
+            "codes": codes, "liste": liste if liste is not None else codes, "entier": entier}
 
 
 FEUILLES = {
     "portefeuilles": [
-        c("code", "Code", True, "Code court et stable du portefeuille, en minuscules sans accent ni espace (lettres, chiffres, _). Repris par la colonne portefeuille des initiatives.", nouveau=True),
-        c("libelle", "Libellé", True, "Nom affiché du portefeuille (120 caractères au plus).", nouveau=True),
-        c("proprietaire", "Propriétaire", False, "Personne ou fonction qui porte le portefeuille.", nouveau=True),
-        c("instance", "Instance d'arbitrage", False, "Instance qui arbitre : identifiant d'instance (INS-01) ou texte libre (40 caractères au plus).", nouveau=True),
-        c("plafondP1", "Plafond de P1", False, "Nombre maximal d'initiatives en priorité 1 dans ce portefeuille. Vide : plafond général du paramétrage.", nouveau=True, entier=(0, 999)),
+        c("code", "Code", True, "Code court et stable du portefeuille, en minuscules sans accent ni espace (lettres, chiffres, _). Repris par la colonne portefeuille des initiatives."),
+        c("libelle", "Libellé", True, "Nom affiché du portefeuille (120 caractères au plus)."),
+        c("proprietaire", "Propriétaire", False, "Personne ou fonction qui porte le portefeuille."),
+        c("instance", "Instance d'arbitrage", False, "Instance qui arbitre : identifiant d'instance (INS-01) ou texte libre (40 caractères au plus)."),
+        c("plafondP1", "Plafond de P1", False, "Nombre maximal d'initiatives en priorité 1 dans ce portefeuille. Vide : plafond général du paramétrage.", entier=(0, 999)),
     ],
     "applications": [
-        c("id", "Identifiant", True, "Au motif APP-NNN (ex. APP-101). Choisir une plage libre dans Cadre : un identifiant déjà pris est signalé à la revue."),
+        c("id", "Identifiant", False, "Au motif APP-NNN (ex. APP-101). Facultatif : sans ID, l'application est créée et le compte rendu donne l'ID attribué. Un ID existant met l'application à jour."),
         c("titre", "Nom", True, "Nom de l'application."),
         c("nature", "Type", True, "Développement, progiciel ou SaaS.", NATURE_APP),
         c("hebergement", "Hébergement", True, "On-premise, cloud ou SaaS.", HEBERGEMENT),
@@ -71,16 +71,16 @@ FEUILLES = {
         c("timeJustification", "Justification TIME", False, "Pourquoi ce classement."),
         c("adequationFonctionnelle", "Adéquation fonctionnelle", False, "Note retenue, entier de 1 à 5.", NOTE),
         c("santeTechnique", "Santé technique", False, "Note retenue, entier de 1 à 5.", NOTE),
-        c("utilisateurs", "Utilisateurs", False, "Nombre d'utilisateurs (entier). Un poids pour la priorité de refonte, pas une note.", nouveau=True, entier=(0, 100_000_000)),
-        c("dette", "Dette technique", False, "Critère de notation : faible, moyenne ou forte.", DETTE, nouveau=True),
-        c("stabilite", "Stabilité", False, "Critère de notation : bonne, moyenne ou mauvaise.", BMM, nouveau=True),
-        c("completude", "Complétude fonctionnelle", False, "Critère de notation : complète, partielle ou insuffisante.", COMPLETUDE, nouveau=True),
-        c("satisfaction", "Satisfaction", False, "Critère de notation : bonne, moyenne ou mauvaise.", BMM, nouveau=True),
-        c("contournements", "Contournements", False, "Critère de notation : aucun, quelques-uns ou nombreux.", CONTOURNEMENTS, nouveau=True),
+        c("utilisateurs", "Utilisateurs", False, "Nombre d'utilisateurs (entier). Un poids pour la priorité de refonte, pas une note.", entier=(0, 100_000_000)),
+        c("dette", "Dette technique", False, "Critère de notation : faible, moyenne ou forte.", DETTE),
+        c("stabilite", "Stabilité", False, "Critère de notation : bonne, moyenne ou mauvaise.", BMM),
+        c("completude", "Complétude fonctionnelle", False, "Critère de notation : complète, partielle ou insuffisante.", COMPLETUDE),
+        c("satisfaction", "Satisfaction", False, "Critère de notation : bonne, moyenne ou mauvaise.", BMM),
+        c("contournements", "Contournements", False, "Critère de notation : aucun, quelques-uns ou nombreux.", CONTOURNEMENTS),
         c("corps", "Description", False, "Texte libre."),
     ],
     "initiatives": [
-        c("id", "Identifiant", True, "Au motif INI-NNN (ex. INI-101). Choisir une plage libre dans Cadre : un identifiant déjà pris est signalé à la revue."),
+        c("id", "Identifiant", False, "Au motif INI-NNN (ex. INI-101). Facultatif : sans ID, l'initiative est créée et le compte rendu donne l'ID attribué. Un ID existant met l'initiative à jour."),
         c("titre", "Titre", True, "Intitulé de l'initiative."),
         c("categorie", "Catégorie", True, "Nature de l'initiative.", CATEGORIE),
         c("statut", "Statut", False, "Vide : brouillon. Un projet en cours se déclare tel quel.", STATUT_INI),
@@ -92,19 +92,19 @@ FEUILLES = {
         c("portefeuille", "Portefeuille", False, "Code d'un portefeuille de la feuille portefeuilles ou déjà paramétré dans Cadre. Vide : « à rattacher ».", liste=REF_PORTEFEUILLES),
         c("origine", "Origine", False, "Code de l'origine paramétrée. Un code inconnu est signalé à la revue.", ORIGINE),
         c("dateSouhaitee", "Date souhaitée", False, "Trimestre demandé avant tout arbitrage : 2027-T3."),
-        c("dureeTrimestres", "Durée (trimestres)", False, "Durée prévue, en trimestres (1 à 40). Vide : un trimestre.", nouveau=True, entier=(1, 40)),
-        c("coutBuild", "Coût de construction (€)", False, "Coût demandé, en euros entiers, sans séparateur ni décimale. Une seule enveloppe, capex interne (le découpage se fait ensuite dans Cadre).", nouveau=True, entier=(0, 1_000_000_000)),
-        c("runAnnuel", "Run annuel (€)", False, "Coût de fonctionnement par an après livraison, en euros entiers. Négatif : économie (décommissionnement).", nouveau=True, entier=(-1_000_000_000, 1_000_000_000)),
-        c("valeurMetier", "Valeur métier", False, "Axe de valeur, note de 1 à 5.", NOTE, nouveau=True),
-        c("urgence", "Urgence", False, "Axe de valeur, note de 1 à 5.", NOTE, nouveau=True),
-        c("reductionRisque", "Réduction de risque", False, "Axe de valeur, note de 1 à 5.", NOTE, nouveau=True),
-        c("effetLevier", "Effet de levier", False, "Axe de valeur, note de 1 à 5.", NOTE, nouveau=True),
-        c("taille", "Taille (WSJF)", False, "Taille relative pour le WSJF : 1, 2, 3, 5 ou 8.", TAILLE, nouveau=True),
-        c("natureValeur", "Nature de la valeur", False, "Un ou plusieurs codes séparés par ; (pas de liste déroulante pour un choix multiple).", NATURE_VALEUR, liste=[], nouveau=True),
-        c("valeurAttendue", "Valeur attendue", False, "Description libre de la valeur (image, k€, délais…).", nouveau=True),
+        c("dureeTrimestres", "Durée (trimestres)", False, "Durée prévue, en trimestres (1 à 40). Vide : un trimestre.", entier=(1, 40)),
+        c("coutBuild", "Coût de construction (€)", False, "Coût demandé, en euros entiers, sans séparateur ni décimale. Une seule enveloppe, capex interne (le découpage se fait ensuite dans Cadre).", entier=(0, 1_000_000_000)),
+        c("runAnnuel", "Run annuel (€)", False, "Coût de fonctionnement par an après livraison, en euros entiers. Négatif : économie (décommissionnement).", entier=(-1_000_000_000, 1_000_000_000)),
+        c("valeurMetier", "Valeur métier", False, "Axe de valeur, note de 1 à 5.", NOTE),
+        c("urgence", "Urgence", False, "Axe de valeur, note de 1 à 5.", NOTE),
+        c("reductionRisque", "Réduction de risque", False, "Axe de valeur, note de 1 à 5.", NOTE),
+        c("effetLevier", "Effet de levier", False, "Axe de valeur, note de 1 à 5.", NOTE),
+        c("taille", "Taille (WSJF)", False, "Taille relative pour le WSJF : 1, 2, 3, 5 ou 8.", TAILLE),
+        c("natureValeur", "Nature de la valeur", False, "Un ou plusieurs codes séparés par ; (pas de liste déroulante pour un choix multiple).", NATURE_VALEUR, liste=[]),
+        c("valeurAttendue", "Valeur attendue", False, "Description libre de la valeur (image, k€, délais…)."),
         c("gapsVises", "Gaps visés", False, "Identifiants des gaps (G-03;G-04), déjà dans Cadre : lien « contribue à »."),
         c("applicationsTouchees", "Applications modifiées", False, "Identifiants des applications modifiées (APP-101;APP-106), de la feuille applications ou déjà dans Cadre."),
-        c("applicationsDecommissionnees", "Applications retirées", False, "Identifiants des applications que l'initiative décommissionne (APP-102), de la feuille applications ou déjà dans Cadre.", nouveau=True),
+        c("applicationsDecommissionnees", "Applications retirées", False, "Identifiants des applications que l'initiative décommissionne (APP-102), de la feuille applications ou déjà dans Cadre."),
         c("corps", "Description", False, "Texte libre."),
     ],
     "lots": [
@@ -161,8 +161,10 @@ INSTRUCTIONS = [
     "Les colonnes à choix attendent le code technique (liste déroulante) ; une liste de plusieurs valeurs se sépare par un point-virgule : APP-101;APP-106.",
     "Les liens entre feuilles passent par les identifiants : code du portefeuille, APP-NNN, INI-NNN. Un identifiant peut aussi désigner un objet déjà présent dans Cadre.",
     "Montants en euros entiers, sans espace ni décimale (850000). Notes de valeur de 1 à 5 ; taille WSJF 1, 2, 3, 5 ou 8.",
-    "Rien n'entre dans Cadre au dépôt : on relit d'abord chaque ligne (erreurs, doublons) dans l'écran Import, puis on valide.",
-    "Colonne « Nouveau » = oui : colonne du format cible, pas encore lue par Cadre (UX-E11). Tant qu'elle n'est pas livrée, l'import actuel refuse une feuille qui la contient.",
+    "Déposer le classeur dans l'assistant (le chat) : le code le lit, l'assistant montre un aperçu (créés, mis à jour, inchangés, en erreur), l'architecte confirme, puis l'assistant applique. L'écran Import accepte le même classeur.",
+    "L'identifiant (ID) est facultatif : une ligne sans ID crée l'objet et le compte rendu donne l'ID attribué, à recopier ici avant de recharger. Une ligne dont l'ID existe met l'objet à jour.",
+    "Une cellule vide n'efface rien : une mise à jour ne touche que les cellules remplies. Recharger le même fichier sans modification ne change rien.",
+    "Un portefeuille déjà paramétré n'est jamais modifié : identique, rien n'est écrit ; différent, il est signalé. Les initiatives créées entrent en P3 ; la priorité n'est jamais modifiée. Une application décommissionnée ou une initiative close ou abandonnée est refusée.",
 ]
 
 ENTETE = Font(bold=True)
@@ -217,14 +219,14 @@ def lisez_moi(wb):
     ligne = 3
     for t in INSTRUCTIONS:
         ws.cell(row=ligne, column=1, value=t).alignment = ENVELOPPE
-        ws.merge_cells(start_row=ligne, start_column=1, end_row=ligne, end_column=6)
+        ws.merge_cells(start_row=ligne, start_column=1, end_row=ligne, end_column=5)
         ws.row_dimensions[ligne].height = 30
         ligne += 1
     ligne += 1
     for nom, colonnes in FEUILLES.items():
         ws.cell(row=ligne, column=1, value=f"Feuille {nom}").font = TITRE
         ligne += 1
-        for j, t in enumerate(["Colonne (clé)", "Libellé", "Obligatoire", "Description", "Codes autorisés", "Nouveau"], start=1):
+        for j, t in enumerate(["Colonne (clé)", "Libellé", "Obligatoire", "Description", "Codes autorisés"], start=1):
             cel = ws.cell(row=ligne, column=j, value=t)
             cel.font, cel.fill = ENTETE, FOND_ENTETE
         ligne += 1
@@ -237,12 +239,12 @@ def lisez_moi(wb):
                 codes = f"entier de {col['entier'][0]} à {col['entier'][1]}"
             else:
                 codes = ""
-            valeurs = [col["cle"], col["libelle"], "oui" if col["obligatoire"] else "non", col["description"], codes, "oui" if col["nouveau"] else ""]
+            valeurs = [col["cle"], col["libelle"], "oui" if col["obligatoire"] else "non", col["description"], codes]
             for j, v in enumerate(valeurs, start=1):
                 ws.cell(row=ligne, column=j, value=v).alignment = ENVELOPPE
             ligne += 1
         ligne += 1
-    for j, w in enumerate([26, 26, 12, 70, 50, 10], start=1):
+    for j, w in enumerate([26, 26, 12, 70, 50], start=1):
         ws.column_dimensions[lettre(j)].width = w
 
 

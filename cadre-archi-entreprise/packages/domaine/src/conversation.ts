@@ -19,7 +19,8 @@ export { Instant }
 export const FichierId = z.string().regex(/^F[1-9]$/)
 export type FichierId = z.infer<typeof FichierId>
 
-export const FORMATS_FICHIER_CHAT = ['pptx', 'docx', 'pdf', 'md'] as const
+/** `xlsx` : classeur de collecte en masse (UX-E11), lu par le code, jamais par le modèle. */
+export const FORMATS_FICHIER_CHAT = ['pptx', 'docx', 'pdf', 'md', 'xlsx'] as const
 export const MAX_FICHIERS_CHAT = 3
 
 export const FichierChat = z.strictObject({
@@ -79,7 +80,8 @@ export type ObjetPropose = z.infer<typeof ObjetPropose>
 
 export const SyntheseObjet = z.strictObject({
   cle: z.string(),
-  type: TypeObjet,
+  /** `portefeuille` et `lot` : lignes d'un classeur de collecte (UX-E11), qui ne sont pas des objets du référentiel. */
+  type: z.union([TypeObjet, z.enum(['portefeuille', 'lot'])]),
   titre: z.string(),
   champs: z.array(z.strictObject({
     nom: z.string(), valeur: z.string(), genre: z.enum(['texte', 'texte_long', 'choix', 'nombre', 'liste']),
@@ -94,6 +96,18 @@ export type SyntheseObjet = z.infer<typeof SyntheseObjet>
 
 export const STATUTS_PROPOSITION_CHAT = ['en_attente', 'en_cours', 'executee', 'echec', 'annulee', 'remplacee', 'expiree'] as const
 
+export const ISSUES_LIGNE_COLLECTE = ['cree', 'mis_a_jour', 'inchange', 'erreur'] as const
+
+/**
+ * Collecte en masse (UX-E11, décisions du porteur du 7 décembre 2026) : la proposition désigne le classeur déposé (relu à la confirmation)
+ * et compte ses lignes par issue ; la synthèse en donne le détail ligne par ligne (les lignes inchangées sont seulement comptées).
+ */
+export const CollecteProposee = z.strictObject({
+  fichier: FichierId,
+  comptes: z.strictObject(Object.fromEntries(ISSUES_LIGNE_COLLECTE.map((i) => [i, z.number().int().min(0)])) as Record<(typeof ISSUES_LIGNE_COLLECTE)[number], z.ZodNumber>),
+})
+export type CollecteProposee = z.infer<typeof CollecteProposee>
+
 export const Proposition = z.strictObject({
   id: IdProposition,
   /** Jeton à usage unique et expirant, jamais transmis au modèle. */
@@ -103,10 +117,12 @@ export const Proposition = z.strictObject({
   statut: z.enum(STATUTS_PROPOSITION_CHAT),
   /** Le tour qui l'a produite avait lu des données (fichier, fiche, résultat d'outil) : à relire avec attention. */
   fondeeSurDonnees: z.boolean(),
-  objets: z.array(ObjetPropose).min(1).max(10),
-  synthese: z.array(SyntheseObjet),
+  /** Vide pour une collecte (le classeur fait foi) ; de 1 à 10 objets sinon (contrôlé par `construireProposition`). */
+  objets: z.array(ObjetPropose).max(10),
+  synthese: z.array(SyntheseObjet).max(2000),
   resultat: z.array(z.strictObject({ cle: z.string(), id: z.string() })).default([]),
   erreur: z.strictObject({ code: z.string(), chemin: z.string().optional(), detail: z.string().optional(), cle: z.string().optional() }).nullable().default(null),
+  collecte: CollecteProposee.nullable().default(null),
 })
 export type Proposition = z.infer<typeof Proposition>
 

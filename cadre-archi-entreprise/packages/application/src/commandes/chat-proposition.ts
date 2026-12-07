@@ -2,6 +2,7 @@ import { ConvId, err, ok, ObjetPropose, typeDepuisId, type Conversation, type Li
 import { creerObjet, estRef, ordreExecution, resoudre, type CasCreation } from '../chat/creation.ts'
 import type { DepsChat } from '../chat/deps.ts'
 import { construireProposition } from '../chat/outils-creation.ts'
+import { executerCollecte, resultatCollecte, syntheseCollecte } from '../chat/collecte.ts'
 import { vueProposition, type PropositionVue } from '../requetes/chat.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { majConversation } from './chat.ts'
@@ -68,6 +69,23 @@ const executer = async (deps: DepsChat, cas: CasCreation, utilisateur: string, c
   return { resultat, erreur: null, avertissements }
 }
 
+/**
+ * Collecte confirmée (UX-E11) : application ligne par ligne, compte rendu enregistré par paquets (la proposition reste `en_cours`), puis
+ * final : `executee` (les lignes en erreur sont dans la synthèse), `echec` si le classeur n'a pu être relu ou appliqué.
+ */
+const confirmerCollecte = async (deps: DepsChat, utilisateur: string, conv: ConvId, prise: Conversation, p: Proposition): Promise<Result<PropositionVue, ErreurCommande>> => {
+  const poser = (maj: (q: Proposition) => Proposition) => majConversation(deps, utilisateur, conv, (c) => ok(remplacer(c, maj(trouver(c, p.id) ?? p))))
+  const fait = await executerCollecte(deps, utilisateur, prise, p, async (lignes) => {
+    await poser((q) => ({ ...q, synthese: syntheseCollecte(lignes), resultat: resultatCollecte(lignes) }))
+  })
+  const r = await poser((q) => (fait.bilan === null
+    ? { ...q, statut: 'echec', erreur: fait.erreur }
+    : { ...q, statut: 'executee', synthese: syntheseCollecte(fait.bilan.lignes), resultat: resultatCollecte(fait.bilan.lignes), collecte: q.collecte === null ? null : { ...q.collecte, comptes: { ...fait.bilan.comptes } }, erreur: null }))
+  if (!r.ok) return r
+  const finale = trouver(r.valeur, p.id)
+  return finale === undefined ? err({ code: 'objet_introuvable', id: p.id }) : ok(vueProposition(finale))
+}
+
 const dejaFait = (p: Proposition): ErreurCommande => ({ code: 'etat_incompatible', id: p.id, statut: p.statut })
 
 /**
@@ -101,6 +119,7 @@ export const confirmerProposition =
     if (refus !== undefined || prise === undefined) return err(refus ?? validation('proposition', 'indisponible'))
     const p = trouver(prise, entree.proposition)
     if (p === undefined) return err({ code: 'objet_introuvable', id: entree.proposition })
+    if (p.collecte !== null) return confirmerCollecte(deps, utilisateur, id.data, prise, p)
     const fait = await executer(deps, cas, utilisateur, prise, p)
     const avertissementsDe = (cle: string): { code: string }[] => (fait.avertissements.get(cle) ?? []).map((code) => ({ code }))
     const r2 = await majConversation(deps, utilisateur, id.data, (c) => {
@@ -151,6 +170,7 @@ export const modifierProposition =
     if (courante === undefined) return err({ code: 'objet_introuvable', id: entree.proposition })
     if (courante.statut !== 'en_attente') return err(dejaFait(courante))
     if (!egal(courante.jeton, entree.jeton)) return err(validation('jeton', 'jeton_invalide'))
+    if (courante.collecte !== null) return err(validation('proposition', 'collecte_non_modifiable'))
     const objets: ObjetPropose[] = []
     for (const o of courante.objets) {
       let champs: Record<string, unknown> = { ...o.champs }
