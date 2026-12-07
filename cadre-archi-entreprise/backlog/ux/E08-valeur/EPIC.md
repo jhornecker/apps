@@ -1,6 +1,6 @@
 # UX-E08 · Valeur
 
-> **Lancé par le porteur le 6 décembre 2026**, intégré à la branche commune `epic/UX-E05-refonte-adherences` (validation d'ensemble avec UX-E04 et UX-E10). Questions tranchées, maquette validée ; **features et lots écrits le 7 décembre 2026, aucune des 4 features n'est développée**.
+> **Lancé par le porteur le 6 décembre 2026**, intégré à la branche commune `epic/UX-E05-refonte-adherences` (validation d'ensemble avec UX-E04 et UX-E10). Questions tranchées, maquette validée ; features et lots écrits le 7 décembre 2026. **2 features sur 4 ne sont pas développées (F03, F04, lot L2)** ; L1 (F01, F02 : domaine, migration `valeur_sur_5`, application, API, échelle de l'écran de priorisation) est développé le 7 décembre 2026 sur `lot/UX-E08-L1`, non fusionné, à auditer ; de F02, la ligne de la porte B à l'écran et son lien « Compléter » (RG-VPB-05) passent en L2 avec l'onglet Valeur.
 
 **Méthode** : pas d'ADR ; maquette HTML validée par le porteur avant tout écran ; une idée nouvelle se note en une ligne.
 **Maquette** : `docs/maquettes/valeur/index.html`, **validée par le porteur le 6 décembre 2026** (écrans 1 à 3, quadrants, passage des notes WSJF sur 5 : 8 → 5, 5 → 4, valeur attendu de la porte B jamais bloquant). Écran 4 ajouté le 7 décembre 2026 (`docs/maquettes/valeur/arbitrer.html`) : l'interrupteur « Grille / Coût × valeur » dans l'étape Arbitrer, sur l'en-tête livré en L10 ; principe validé, écran à montrer au porteur.
@@ -34,7 +34,7 @@ Le porteur (6 décembre 2026) : « c'est simple, je te laisse juge, on ajustera 
 
 ## Features et lots
 
-**État** : découpé le 7 décembre 2026 ; **aucune des 4 features n'est développée**. Les décisions de schéma sont écrites dans les features (pas d'ADR). Une seule migration : l'échelle des notes WSJF (F01).
+**État** : **2 features sur 4 ne sont pas développées (F03, F04, lot L2)** ; L1 (F01, F02 : domaine, migration `valeur_sur_5`, application, API, échelle de l'écran de priorisation) est développé le 7 décembre 2026 sur `lot/UX-E08-L1`, non fusionné, à auditer ; de F02, la ligne de la porte B à l'écran et son lien « Compléter » (RG-VPB-05) passent en L2 avec l'onglet Valeur. LLD : `docs/lld/UX-E08-F01.md`. Les décisions de schéma sont écrites dans les features (pas d'ADR). Une seule migration : l'échelle des notes WSJF (F01).
 
 | Feature | Titre | Couche |
 | --- | --- | --- |
@@ -68,9 +68,9 @@ L2 attend la fusion de L1 dans la branche d'epic et la revue de l'écran 4 par l
 
 Le détail est dans chaque feature. Aucune ne bloque L1.
 
-1. **Effet de levier rangé dans `wsjf`** (`effet_levier`), hors du calcul du WSJF, et marqueur de migration (F01 Q3).
-2. **Valeur arrondie au dixième** par le domaine, et c'est elle qui sert au quadrant (F01 Q4).
-3. **Paramétrage déjà enregistré** : pas d'ajout automatique de `valeur_declaree` à une porte B paramétrée à la main (F02 Q2).
-4. **Score de préparation** : seuls les attendus fournis comptent, « partiel pour moitié » de la maquette non repris (F02 Q3).
+1. **Effet de levier rangé dans `wsjf`** (défaut retenu en L1) (`effet_levier`), hors du calcul du WSJF, et marqueur de migration (F01 Q3).
+2. **Valeur arrondie au dixième** (défaut retenu en L1) par le domaine, et c'est elle qui sert au quadrant (F01 Q4).
+3. **Paramétrage déjà enregistré** (défaut retenu en L1) : pas d'ajout automatique de `valeur_declaree` à une porte B paramétrée à la main (F02 Q2).
+4. **Score de préparation** (défaut retenu en L1) : seuls les attendus fournis comptent, « partiel pour moitié » de la maquette non repris (F02 Q3).
 5. **Onglet Valeur** : horizon et coût hors de l'onglet, taille en lecture seule (F03 Q2, Q3).
 6. **Filtre portefeuille** propre à la vue Coût × valeur, dans l'URL (F04 RG-CXV-04) ; **médiane basse** (RG-CXV-07) ; **coût total** en abscisse (F04 Q3) ; **pas de colonne Valeur** dans la grille (F04 Q4).
