@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  alertesLot, decalerDemarrage, equipesSuggerees, EquipeLot, IniId, LotInitiative, lotsAvantDemarrage, placementsDeInitiative, placementsDesInitiatives, sansDatesVides,
+  alertesLot, decalerDemarrage, equipesSuggerees, EquipeLot, IniId, LotInitiative, lotsAvantDemarrage, placementsDeInitiative, precedentsDesLots, placementsDesInitiatives, sansDatesVides,
   type InitiativeDatee,
 } from '../src/index.ts'
 
@@ -108,5 +108,23 @@ describe('placementsDesInitiatives', () => {
     const a = { ...ini({ demarrage: '2027-T3', lots: [lot(1)] }), portefeuille: 'digital' }
     const c = { ...ini({ demarrage: '2027-T3' }), id: IniId.parse('INI-003'), portefeuille: 'autre' }
     expect(placementsDesInitiatives([a, b, c], 'digital')).toEqual([{ lot: 'INI-002', debut: '2027-T1', duree: 2 }, { lot: 'INI-009-L1', debut: '2027-T3', duree: 1 }])
+  })
+})
+
+describe('precedentsDesLots (RG-OLO-03)', () => {
+  it('trois lots dont le deuxième est daté : le premier suit le démarrage, le troisième suit le deuxième', () => {
+    const i = ini({ demarrage: '2027-T1', lots: [lot(1), lot(2, { demarrage: '2027-T4' }), lot(3)] })
+    expect(precedentsDesLots(i)).toEqual({ 'INI-009-L1': null, 'INI-009-L3': 'INI-009-L2' })
+  })
+  it('un lot abandonné est sauté', () => {
+    const i = ini({ demarrage: '2027-T1', lots: [lot(1), lot(2, { statut: 'abandonne' }), lot(3)] })
+    expect(precedentsDesLots(i)).toEqual({ 'INI-009-L1': null, 'INI-009-L3': 'INI-009-L1' })
+  })
+  it('initiative à dater : un lot « à la suite » non placé n\'a pas d\'entrée ; un lot daté ancre le suivant', () => {
+    expect(precedentsDesLots(ini({ lots: [lot(1), lot(2)] }))).toEqual({})
+    expect(precedentsDesLots(ini({ lots: [lot(1), lot(2, { demarrage: '2027-T3' }), lot(3)] }))).toEqual({ 'INI-009-L3': 'INI-009-L2' })
+  })
+  it('initiative sans lot : aucune entrée', () => {
+    expect(precedentsDesLots(ini({ demarrage: '2027-T1' }))).toEqual({})
   })
 })
