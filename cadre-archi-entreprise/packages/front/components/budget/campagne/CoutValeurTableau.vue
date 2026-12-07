@@ -8,7 +8,7 @@ import type { Ligne } from '~/utils/tableau'
 import { AXES_VALEUR } from '~/utils/valeur'
 
 /**
- * Tableau équivalent du nuage Coût × valeur (UX-E08-F04, accessibilité) : une ligne par initiative affichée, points et non placées, par ID croissant ; coût
+ * Tableau équivalent du nuage Coût × valeur (UX-E08-F04, accessibilité) : une ligne par initiative affichée, points puis non placées, dans l'ordre du serveur (par ID) ; coût
  * total, valeur, quadrant, quatre notes et plein / creux, tels que le serveur les rend. L'ID ouvre la fiche latérale, comme un point.
  */
 const props = defineProps<{ donnees: CoutValeurApi; libelle: (code: string) => string }>()
@@ -19,7 +19,7 @@ type LigneCv = Ligne & { _point: PointCoutValeurApi | null; _ligne: NonPlaceeCou
 const lignes = computed<LigneCv[]>(() => [
   ...props.donnees.points.map((p) => ({ initiative: p.initiative, _point: p, _ligne: p })),
   ...props.donnees.nonPlacees.map((p) => ({ initiative: p.initiative, _point: null, _ligne: p })),
-].sort((a, b) => a.initiative.localeCompare(b.initiative)))
+])
 const vide = (): string => t('valeur.detail.sans_note')
 const colonnes: readonly Colonne[] = [
   { cle: 'initiative', libelle: t('valeur.cout_valeur.tableau.initiative'), entete: true },
