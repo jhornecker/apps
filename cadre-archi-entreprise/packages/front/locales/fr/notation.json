@@ -299,7 +299,7 @@
       "propositions": "propositions à retenir"
     },
     "tableau": "Notation du parc",
-    "aide": "clic sur un en-tête : trier ; clic sur une case : la changer",
+    "aide": "clic sur un en-tête : trier ; clic sur une case : la changer ; ✓ retient la proposition de l'assistant",
     "exporter": "Exporter en xlsx",
     "importer": "Importer un xlsx rempli",
     "assistant": "Demander à l'assistant (applications sans note)",

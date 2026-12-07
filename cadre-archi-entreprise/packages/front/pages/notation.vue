@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import BoutonGeste from '~/components/notation/BoutonGeste.vue'
+import GestesParc from '~/components/notation/GestesParc.vue'
 import TableauParc from '~/components/notation/TableauParc.vue'
 import type { NotationParcApi } from '~/utils/notation'
 
 /**
- * « Noter le parc » (UX-E10-F09, maquette 06, vue parc) : compteurs, tableau trié par le serveur, saisie directe ; import et export
- * xlsx, assistant : désactivés avec leur raison jusqu'au lot qui les livre.
+ * « Noter le parc » (UX-E10-F09, maquette 06, vue parc) : compteurs, tableau trié par le serveur, saisie directe ; export, import
+ * xlsx et assistant (`GestesParc`, UX-E10-L6) ; la case ✓ retient la proposition de l'assistant.
  */
 const { t } = useI18n()
 const api = useApi()
@@ -68,20 +68,10 @@ const compteurs = computed(() => {
     </ul>
     <Carte :titre="t('notation.parc.tableau')">
       <template #action>
-        <span class="gestes">
-          <BoutonGeste
-            :geste="parc.gestes.exporter"
-            :libelle="t('notation.parc.exporter')"
-          />
-          <BoutonGeste
-            :geste="parc.gestes.importer"
-            :libelle="t('notation.parc.importer')"
-          />
-          <BoutonGeste
-            :geste="parc.gestes.assistant"
-            :libelle="t('notation.parc.assistant')"
-          />
-        </span>
+        <GestesParc
+          :gestes="parc.gestes"
+          @change="charger"
+        />
       </template>
       <p class="aide">
         {{ t('notation.parc.aide') }}
@@ -114,7 +104,6 @@ const compteurs = computed(() => {
 .kpis .ko { color: color-mix(in srgb, var(--statut-ecart) 55%, var(--texte)); background: color-mix(in srgb, var(--statut-ecart) 8%, var(--surface)); }
 .kpis .att { color: color-mix(in srgb, var(--statut-attente) 55%, var(--texte)); background: color-mix(in srgb, var(--statut-attente) 10%, var(--surface)); }
 .kpis .ia { color: var(--provenance-assistant-texte); background: var(--provenance-assistant-fond); }
-.gestes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .aide { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.85rem; }
 .defile { max-width: 100%; overflow-x: auto; }
 </style>

@@ -2,8 +2,10 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
+import BandeauVerdictsAssistant from '~/components/evaluation/BandeauVerdictsAssistant.vue'
 import DialogueVerdict from '~/components/evaluation/DialogueVerdict.vue'
 import PreuveEvaluation from '~/components/evaluation/PreuveEvaluation.vue'
+import VerdictProposeAssistant from '~/components/evaluation/VerdictProposeAssistant.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import type { Colonne } from '~/components/socle/Tableau.vue'
 import { FILTRES_REGLES, type FiltreRegles, type LectureEvaluationApi, type RegleEvalueeApi, type VerdictRegle } from '~/utils/evaluation'
@@ -11,7 +13,7 @@ import type { CouleurStatut } from '~/utils/statuts'
 
 /**
  * Règles applicables groupées par famille (maquette 04) : compteurs, filtres (statut, famille, vérification), verdict proposé avec
- * explication et preuve ; gestes Créer la NC, Rejeter / Contester / Modifier la question (dialogue du verdict). Le serveur range et compte.
+ * explication et preuve ; gestes Créer la NC, Rejeter / Contester / Modifier la question (dialogue du verdict) ; verdicts proposés par l'assistant (UX-E10-F13). Le serveur range et compte.
  */
 const props = defineProps<{ lecture: LectureEvaluationApi }>()
 const emit = defineEmits<{ change: [] }>()
@@ -53,6 +55,10 @@ const TONS: Record<string, string> = { conformes: 'ok', ecarts: 'ko', aConfirmer
       <b>{{ lecture.compteurs[k] }}</b> {{ libelleCompteur(k) }}
     </li>
   </ul>
+  <BandeauVerdictsAssistant
+    :lecture="lecture"
+    @change="emit('change')"
+  />
   <Carte :titre="t('evaluation.ecran.regles.titre')">
     <div
       class="filtres"
@@ -129,6 +135,13 @@ const TONS: Record<string, string> = { conformes: 'ok', ecarts: 'ko', aConfirmer
             <IdLink
               v-if="nc && r(ligne).verdict?.nc"
               :id="r(ligne).verdict?.nc ?? ''"
+            />
+            <VerdictProposeAssistant
+              v-if="r(ligne).proposition"
+              :evaluation="lecture.evaluation.id"
+              :proposition="r(ligne).proposition!"
+              :geste="lecture.gestes.propositions"
+              @change="emit('change')"
             />
           </span>
         </template>

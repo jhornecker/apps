@@ -113,6 +113,27 @@ export type PropositionNotationApi = {
   effet: { axe: Axe; note: number | null; plafonnee: boolean } | null
 }
 export type PropositionsNotationApi = { demandeeLe: string; sources: string[]; liste: PropositionNotationApi[]; enAttente: number }
+/** Réponse de `demanderPropositionsNotation` ; `degrade` : assistant non configuré, rien n'est demandé. */
+export type ResultatDemandeNotationApi = {
+  degrade: boolean
+  resultats: { application: string; statut: 'propose' | 'indisponible' | 'sortie_invalide' | 'erreur'; propositions: number; ecartees: number }[]
+}
+/** La proposition de l'assistant sur un critère, s'il y en a une (recherche dans la liste rendue par le serveur). */
+export const propositionDe = (lu: OngletNotationApi, critere: CritereProposable): PropositionNotationApi | null =>
+  lu.propositions?.liste.find((p) => p.critere === critere) ?? null
+
+/** Aperçu d'un import xlsx de la notation (UX-E10-F14) : lignes qui changent quelque chose, avec leurs erreurs. */
+export type ValeurImport = string | number | null
+export type LigneImportNotationApi = {
+  ligne: number
+  application: string
+  titre: string | null
+  changements: { champ: string; avant: ValeurImport; apres: ValeurImport }[]
+  sante: { avant: number | null; apres: number | null }
+  adequation: { avant: number | null; apres: number | null }
+  erreurs: { colonne: string; code: string }[]
+}
+export type ApercuImportNotationApi = { lignes: LigneImportNotationApi[]; inchangees: number; erreurs: number }
 
 export type SyntheseNotationApi = { notation: NotationApplication; decisionTime: { id: string; le: string } | null; signaux: SignalEcran[]; noter: Geste }
 

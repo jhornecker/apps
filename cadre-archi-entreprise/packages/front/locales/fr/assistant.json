@@ -1,0 +1,115 @@
+{
+  "pastille": "Assistant",
+  "symbole": {
+    "point": " · ",
+    "virgule": ", "
+  },
+  "proposition": {
+    "texte": "propose {valeur} : {motif}",
+    "deja": "propose {valeur}, déjà retenue.",
+    "retenue": "proposition retenue.",
+    "ecartee": "proposition rejetée.",
+    "effet": "{axe} proposée : {note}",
+    "effet_plafonnee": "{axe} proposée : {note} (plafonnée)",
+    "retenir": "Retenir",
+    "rejeter": "Rejeter",
+    "retenir_aria": "Retenir la proposition de l'assistant : {critere}",
+    "rejeter_aria": "Rejeter la proposition de l'assistant : {critere}"
+  },
+  "preuve": {
+    "libelle": "Preuve",
+    "titre": "Citations relevées par l'assistant",
+    "citation": "{source} · {repere} : « {extrait} »",
+    "citation_sans_repere": "{source} : « {extrait} »"
+  },
+  "bandeau": {
+    "titre": "Propositions de l'assistant | {n} proposition de l'assistant | {n} propositions de l'assistant",
+    "texte": "depuis les documents de l'application · elles ne comptent qu'une fois retenues",
+    "depuis": "depuis {sources}, demandées le {le} · elles ne comptent qu'une fois retenues",
+    "sources": "aucune source | {n} source de l'application | {n} sources de l'application",
+    "demander": "Demander à l'assistant",
+    "redemander": "Redemander à l'assistant",
+    "tout_retenir": "Tout retenir ({n})"
+  },
+  "resultat": {
+    "propose": "L'assistant ne propose rien de nouveau. | L'assistant propose {n} valeur. | L'assistant propose {n} valeurs.",
+    "ecartees": "Aucune proposition écartée. | {n} proposition est écartée : sa citation n'a pas été retrouvée dans les sources. | {n} propositions sont écartées : leur citation n'a pas été retrouvée dans les sources.",
+    "indisponible": "L'assistant est indisponible : réessayez plus tard.",
+    "sortie_invalide": "La réponse de l'assistant est invalide : elle est rejetée, rien n'est proposé.",
+    "erreur": "La demande à l'assistant a échoué.",
+    "degrade": "L'assistant n'est pas configuré : la saisie manuelle reste entière.",
+    "parc": "Aucune application à demander. | {n} application traitée, {propositions} valeurs proposées. | {n} applications traitées, {propositions} valeurs proposées."
+  },
+  "parc": {
+    "case": "{note} ?",
+    "coche": "✓",
+    "retenir": "Retenir la note proposée par l'assistant pour {app} ({axe} : {note})",
+    "infobulle": "Proposée par l'assistant | {n} proposition en attente | {n} propositions en attente"
+  },
+  "export": {
+    "fait": "{nom} téléchargé ({lignes} lignes)."
+  },
+  "import": {
+    "titre": "Importer un xlsx rempli",
+    "aide": "Déposez le classeur exporté puis rempli. Il est lu en données seules (aucune formule, aucune macro) ; une case vide ne change rien ; rien n'est écrit avant « Appliquer ».",
+    "refus_fichier": "Fichier refusé : {noms}. Seul un classeur xlsx est accepté.",
+    "resume": "{lignes}, {inchangees}, {erreurs}",
+    "lignes": "aucune ligne à appliquer | {n} ligne à appliquer | {n} lignes à appliquer",
+    "inchangees": "aucune inchangée | {n} inchangée | {n} inchangées",
+    "erreurs": "aucune erreur | {n} ligne en erreur | {n} lignes en erreur",
+    "aucun_changement": "Le classeur ne change rien.",
+    "col": {
+      "retenir": "Retenir",
+      "ligne": "Ligne",
+      "application": "Application",
+      "changements": "Changements",
+      "notes": "Notes"
+    },
+    "changement": "{champ} : {avant} → {apres}",
+    "note": "{axe} : {avant} → {apres}",
+    "vide": "vide",
+    "champ": {
+      "criticite": "criticité",
+      "utilisateurs": "utilisateurs",
+      "dette": "dette",
+      "stabilite": "stabilité",
+      "completude": "complétude",
+      "satisfaction": "satisfaction",
+      "contournements": "contournements",
+      "architecture": "note de l'architecte",
+      "sante": "santé retenue",
+      "adequation": "adéquation retenue",
+      "motif": "motif"
+    },
+    "erreur": {
+      "id_inconnu": "application inconnue ou décommissionnée",
+      "doublon": "application déjà présente plus haut",
+      "valeur_invalide": "valeur hors de la liste",
+      "note_invalide": "note hors de 1 à 5"
+    },
+    "erreur_colonne": "{colonne} : {motif}",
+    "retenir_ligne": "Retenir la ligne {ligne} ({app})",
+    "appliquer": "Appliquer | Appliquer {n} ligne | Appliquer {n} lignes",
+    "annuler": "Annuler",
+    "applique": "Aucune application mise à jour. | {n} application mise à jour. | {n} applications mises à jour."
+  },
+  "verdicts": {
+    "titre": "Verdicts de l'assistant | {n} verdict proposé par l'assistant | {n} verdicts proposés par l'assistant",
+    "texte": "depuis le graphe validé, les règles et les sources de l'application · ils ne comptent qu'une fois retenus",
+    "demandes": "demandés le {le} · ils ne comptent qu'une fois retenus",
+    "demander": "Demander à l'assistant",
+    "tout_retenir": "Tout retenir ({n})",
+    "propose": "propose",
+    "retenir": "Retenir",
+    "rejeter": "Rejeter",
+    "retenir_aria": "Retenir le verdict proposé pour {regle}",
+    "rejeter_aria": "Rejeter le verdict proposé pour {regle}",
+    "resultat": "L'assistant ne propose aucun verdict. | L'assistant propose {n} verdict. | L'assistant propose {n} verdicts.",
+    "sans_preuve": "Tous les verdicts ont leur preuve. | Un verdict sans preuve retrouvée passe « à confirmer ». | {n} verdicts sans preuve retrouvée passent « à confirmer ».",
+    "retenus": "Aucun verdict retenu. | {n} verdict retenu. | {n} verdicts retenus.",
+    "ignores": "Aucune règle déjà tranchée. | {n} règle déjà tranchée n'a pas été touchée. | {n} règles déjà tranchées n'ont pas été touchées."
+  },
+  "architecture": {
+    "retenir": "Retenir {note}"
+  }
+}

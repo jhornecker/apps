@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import BoutonGeste from '~/components/notation/BoutonGeste.vue'
+import PropositionAssistant from '~/components/notation/PropositionAssistant.vue'
 import type { Colonne } from '~/components/socle/Tableau.vue'
 import type { CouleurStatut } from '~/utils/statuts'
 import { AVIS_FAMILLE, type ArchitectureApi } from '~/utils/notation'
@@ -10,8 +10,8 @@ import type { LectureEvaluationApi } from '~/utils/evaluation'
 /**
  * Note d'architecture de la page 2 (maquette 04) : trois façons (note de l'architecte, avis par famille avec le rappel « règle par règle »
  * de cette évaluation, règle par règle). La note qui compte et son niveau viennent du serveur ; chaque choix part aussitôt
- * (`noterArchitecture`, `evaluerFamilles`), si le geste `noterArchitecture` annoncé par le serveur est permis. La proposition de
- * l'assistant arrive avec son lot.
+ * (`noterArchitecture`, `evaluerFamilles`), si le geste `noterArchitecture` annoncé par le serveur est permis. La note proposée par
+ * l'assistant (UX-E10-F12) se retient ou se rejette sous la carte.
  */
 const props = defineProps<{ lecture: LectureEvaluationApi; architecture: ArchitectureApi }>()
 const emit = defineEmits<{ change: [] }>()
@@ -113,12 +113,14 @@ const compte = computed(() => (props.architecture.note === null || props.archite
     </p>
     <div class="pied">
       <strong data-testid="note-compte">{{ compte }}</strong>
-      <BoutonGeste
-        :geste="lecture.gestes.assistant"
-        :libelle="t('evaluation.ecran.note.assistant')"
-        petit
-      />
     </div>
+    <PropositionAssistant
+      :application="app"
+      :proposition="lecture.propositionArchitecture"
+      :geste="lecture.gestes.noterArchitecture"
+      :libelle-retenir="t('assistant.architecture.retenir', { note: String(lecture.propositionArchitecture?.valeur ?? '') })"
+      @change="emit('change')"
+    />
   </Carte>
 </template>
 

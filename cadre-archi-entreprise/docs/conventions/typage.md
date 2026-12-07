@@ -160,3 +160,10 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 - Ancienne échelle : `CORRESPONDANCE_ECHELLE_WSJF` (5 → 4, 8 → 5), `noteSurCinq`, `wsjfDepuisAncienneEchelle` (lecture tolérante et migration, `stockage.md`).
 - Attendu calculé `valeur_declaree` de la porte B (`attendusDerives`, `statutValeurDeclaree`) : fourni avec quatre notes et la valeur attendue décrite, partiel dès une note ; ajouté à `PORTE_B.attendus` après `chiffrage_ferme`. Libellé `validation.attendu.valeur_declaree`.
 - Sorties : `ApercuValeur` (`application/requetes/valeur.ts` : `niveau`, `coutDuRetard`, `score`, `valeurDeclaree`), `ValidationVue.valeurDeclaree` (`valeur`, `comptees`, `total`, `decrite`).
+
+## Propositions de l'assistant et import du parc (UX-E10-L6 : F12, F13, F14)
+
+- `Application.propositionsNotation` (`PropositionsNotation`, `notation-champs.ts`) : `{ demandeeLe, demandeePar, modele, versionPrompt, sources (8 au plus), propositions }`, nul par défaut ; une proposition (`PropositionCritere`) porte `critere` (`CritereProposable` : les cinq critères saisis et `architecture`), `valeur` (code neutre, ou note 1..5), `motif` (300), `citations` (1 à 3 : `source`, `repere`, `extrait` de 600 au plus) et `statut` (`propose | retenue | ecartee`). Une nouvelle demande remplace le bloc.
+- `Evaluation.propositionsVerdicts` (`PropositionsVerdicts`) : même en-tête, `propositions: VerdictPropose[]` (`regle`, `statut` sans `non_applicable`, `gravite` pour un écart, `question`, `explication`, `preuve`, `appui`, `etat`), une règle une fois.
+- Règles pures : `notation-propositions.ts` (`axeDuCritere`, `avecPropositions`, `propositionDejaEnPlace`, `extraitPresent`). Sorties d'écran : `PropositionsEcran` (état `propose | retenue | ecartee | deja`, effet sur la note proposée), `AssistantAxe` (case ✓ du parc), `RaisonGeste` gagne `assistant_inactif`.
+- Classeur de notation : `FEUILLE_NOTATION` (`application/import/gabarit-notation.ts`), codes neutres dans les cellules ; `titre`, `time`, `revue` en lecture seule (`Colonne.lectureSeule`).
