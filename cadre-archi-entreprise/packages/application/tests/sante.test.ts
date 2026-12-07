@@ -55,12 +55,12 @@ describe('lireSante (L5-E02-F01, RG-OBS-06)', () => {
     const inactif = await lireSante({ ...m.deps, assistant: undefined })()
     expect(actif.ok && inactif.ok && !inactif.valeur.assistantActif && inactif.valeur.alertes.length === 0).toBe(true)
   })
-  it('extension Capacité inactive : aucune trace', async () => {
+  it('extension Budget inactive : aucune trace', async () => {
     const m = monter()
-    m.observatoire.enregistrer(req('2026-12-01T10:25:00.000Z', '/capacite/:scenario', 500, 99))
+    m.observatoire.enregistrer(req('2026-12-01T10:25:00.000Z', '/budget/exercices/:id', 500, 99))
     const r = await lireSante(m.deps)()
-    expect(JSON.stringify(r)).not.toMatch(/capacite\//)
-    const actif = await lireSante({ ...m.deps, extensions: ['architecture', 'capacite'] })()
-    expect(JSON.stringify(actif)).toMatch(/capacite\//)
+    expect(JSON.stringify(r)).not.toMatch(/budget\//)
+    const actif = await lireSante({ ...m.deps, extensions: ['architecture', 'budget'] })()
+    expect(JSON.stringify(actif)).toMatch(/budget\//)
   })
 })

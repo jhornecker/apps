@@ -96,21 +96,6 @@ export const PERMISSIONS = {
   lireRoadmapVues: TOUS,
   // Export pptx de la roadmap (L4-E09-F04) : lecture rendue en fichier, rien n'est écrit ; ouvert à tout rôle reconnu comme la lecture
   exporterRoadmap: TOUS,
-  // Capacité (L5-E01) : lecture ouverte à tout rôle reconnu ; l'architecte et le porteur (sur ses initiatives) saisissent tailles, charges et squads d'un scénario
-  lireParametresCapacite: TOUS,
-  lireCapacite: TOUS,
-  comparerCapacite: TOUS,
-  definirChargeInitiative: ARCHITECTE_PORTEUR,
-  definirChargeLot: ARCHITECTE_PORTEUR,
-  ajouterSquadScenario: ARCHITECTE_PORTEUR,
-  retirerSquadScenario: ARCHITECTE_PORTEUR,
-  // Équipes transverses (L5-E01-F06) : lecture ouverte ; l'architecte et le porteur (sur ses initiatives) surchargent les valeurs d'une initiative
-  lireTransverse: TOUS,
-  // Vues capacitaires (L5-E01b) : lectures calculées de la planification (une ligne par squad) et de la roadmap (courbe par portefeuille), ouvertes à tout rôle reconnu
-  lireCapacitaireSquads: TOUS,
-  lireCapacitaireRoadmap: TOUS,
-  definirSurchargeTransverse: ARCHITECTE_PORTEUR,
-  retirerSurchargeTransverse: ARCHITECTE_PORTEUR,
   // Extension Budget (UX-E04) : lecture ouverte à tout rôle reconnu ; l'architecte et le décideur posent le cadre de l'exercice et le statut budget ;
   // l'architecte et le porteur (sur ses initiatives) chiffrent, datent et surchargent les transverses (« tout le monde peut tout » pour l'instant : décision de l'epic, F01 V1-11)
   listerExercices: TOUS,
@@ -175,14 +160,6 @@ export const PERMISSIONS = {
   retenirDansCampagne: ARCHITECTE_DECIDEUR,
   retirerDeCampagne: ARCHITECTE_DECIDEUR,
   reprendreEngagees: ARCHITECTE_DECIDEUR,
-  // Export et import xlsx de la campagne budgétaire (L5-E01-F05) : l'export est une lecture ; l'import (aperçu des écarts puis application) est réservé à l'architecte
-  exporterCapacite: TOUS,
-  previsualiserImportCapacite: ARCHITECTE,
-  appliquerImportCapacite: ARCHITECTE,
-  // Lissage (L5-E01-F04) : lecture ouverte ; produire un scénario « Lissé » et préparer sa décision de planification est réservé à l'architecte
-  lireLissage: TOUS,
-  proposerPlacementLisse: ARCHITECTE,
-  proposerDecisionLissage: ARCHITECTE,
   ajouterLot: ARCHITECTE_PORTEUR,
   modifierLot: ARCHITECTE_PORTEUR,
   changerStatutLot: ARCHITECTE_PORTEUR,

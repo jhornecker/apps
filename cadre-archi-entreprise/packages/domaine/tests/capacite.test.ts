@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  cafSquadJh, chargeJhDe, devDeJh, effectifEtendu, effectifNominal, finEffective, GabaritSquad, masquerCapacite, Initiative, Scenario, ParametragePortefeuilles,
-  PARAMETRES_CAF_PAR_DEFAUT, parametresDuGabarit, ParametresCaf, SquadScenario, EXTENSIONS, EXTENSIONS_PAR_DEFAUT, CHAMPS_MODIFIABLES,
+  masquerCapacite, Initiative, Scenario, ParametragePortefeuilles,
+  PARAMETRES_CAF_PAR_DEFAUT, ParametresCaf, SquadScenario, EXTENSIONS, EXTENSIONS_PAR_DEFAUT, CHAMPS_MODIFIABLES,
 } from '../src/index.ts'
 import { SCENARIO } from './fixtures/exemples.ts'
 
@@ -15,41 +15,6 @@ describe('paramètres de dimensionnement (F01)', () => {
     expect(ParametresCaf.safeParse({ devNominal: 4, devMax: 3 }).success).toBe(false)
     expect(ParametresCaf.safeParse({ focalisation: 0 }).success).toBe(false)
     expect(ParametresCaf.safeParse({ seuilOccupationNouvelleSquad: 1.2 }).success).toBe(false)
-  })
-  it('se surchargent par gabarit, champ à champ, sans écraser le reste', () => {
-    const g = GabaritSquad.parse({ code: 'squad_data', parametres: { devMax: 4, taillesJh: { S: 80 } } })
-    const p = parametresDuGabarit(P, g)
-    expect(p).toMatchObject({ devNominal: 3, devMax: 4, focalisation: 0.8, taillesJh: { XS: 20, S: 80, M: 150 } })
-    expect(parametresDuGabarit(P, null)).toBe(P)
-    expect(parametresDuGabarit(P, GabaritSquad.parse({ code: 'x' }))).toBe(P)
-  })
-  it('un gabarit sans composition retombe sur dev_nominal ; avec, il somme les profils', () => {
-    expect(effectifNominal(GabaritSquad.parse({ code: 'x' }), P)).toBe(3)
-    const g = GabaritSquad.parse({ code: 'squad_digital', nominal: { lead: 1, dev: 3, qa: 1 }, coutAnnuel: 900000, coutExtensionPersonneAn: 110000 })
-    expect(effectifNominal(g, P)).toBe(5)
-    expect(effectifEtendu(g, P)).toBe(7)
-  })
-})
-
-describe('conversions (F02)', () => {
-  it('reproduisent les chiffres de la spec : 5 personnes ≈ 220 j/h, 7 ≈ 310 j/h par trimestre', () => {
-    expect(cafSquadJh(5, P)).toBeCloseTo(220)
-    expect(cafSquadJh(7, P)).toBeCloseTo(308)
-  })
-  it('convertissent une charge en dev : jours productifs × focalisation', () => {
-    expect(devDeJh(44, P)).toBeCloseTo(1)
-    expect(devDeJh(220, P)).toBeCloseTo(5)
-  })
-  it('la charge directe l’emporte sur la taille ; sans l’une ni l’autre, non chiffré', () => {
-    expect(chargeJhDe({ taille: 'M', chargeJh: null }, P)).toBe(150)
-    expect(chargeJhDe({ taille: 'M', chargeJh: 90 }, P)).toBe(90)
-    expect(chargeJhDe({ taille: null, chargeJh: 0 }, P)).toBe(0)
-    expect(chargeJhDe({ taille: null, chargeJh: null }, P)).toBeNull()
-  })
-  it('un engagement dure au moins l’engagement minimum (RG-CAP-02)', () => {
-    expect(finEffective({ debut: '2027-07', fin: '2027-09' }, 12)).toBe('2028-06')
-    expect(finEffective({ debut: '2027-07', fin: '2029-01' }, 12)).toBe('2029-01')
-    expect(finEffective({ debut: '2027-07', fin: '2027-01' }, 12)).toBe('2028-06')
   })
 })
 

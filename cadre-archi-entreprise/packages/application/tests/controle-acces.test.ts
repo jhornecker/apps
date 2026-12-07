@@ -34,7 +34,6 @@ import {
   cloreRevue, gererActionRevue, redigerCompteRendu, gererTacheAdr, changerStatut, deciderAdr, desinscrireAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, soumettreDecision, proposerOrdreDuJour, redigerBrouillonDecision, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
-import { lireCapacitaireRoadmap, lireCapacitaireSquads, lireTransverse, definirSurchargeTransverse, retirerSurchargeTransverse, exporterCapacite, previsualiserImportCapacite, appliquerImportCapacite, EcrivainClasseurMemoire, lireLissage, proposerPlacementLisse, proposerDecisionLissage, lireParametresCapacite, lireCapacite, comparerCapacite, definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario } from '../src/index.ts'
 import { creerExercice, definirDemarrage, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireExercice, lireMontantsInitiative, listerExercices, listerMontantsExercice } from '../src/index.ts'
 import { appliquerLissageCampagne, lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire, ouvrirExerciceSuivant, previsualiserPassageExercice, proposerLissageCampagne } from '../src/index.ts'
 import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, listerCampagnes, listerRepriseEngagees, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from '../src/index.ts'
@@ -364,12 +363,6 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lireScenario: async (i, j) => lireScenario(await avec(i, j, objets.scenario()))({ id: 'SCN-001' as never }),
   lirePlanification: async (i, j) => lirePlanification(await avec(i, j, objets.scenario()))({ scenario: 'SCN-001' as never }),
   // Capacité (L5-E01) : l'extension est active dans ces essais, le rôle est la première chose contrôlée
-  lireParametresCapacite: async (i, j) => lireParametresCapacite({ ...(await base(i, j)), extensions: ['capacite'] })(),
-  lireCapacite: async (i, j) => lireCapacite({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
-  comparerCapacite: async (i, j) => comparerCapacite({ ...(await avec(i, j, objets.scenario(), objets.scenario({ id: 'SCN-002' }))), extensions: ['capacite'] })({ scenarios: ['SCN-001', 'SCN-002'] }),
-  definirChargeInitiative: async (i, j) => definirChargeInitiative({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['capacite'] })({ id: INI, taille: 'M' }),
-  definirChargeLot: async (i, j) => definirChargeLot({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', lots: [{ id: 'INI-001-L1', titre: 'Lot', statut: 'a_planifier' }], compteurLots: 1 }))), extensions: ['capacite'] })({ lot: 'INI-001-L1' as never, taille: 'S' }),
-  ajouterSquadScenario: async (i, j) => ajouterSquadScenario({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ id: 'SCN-001' as never, squad: { code: 'D3', debut: '2027-07', fin: '2028-06' } }),
   // Extension Budget (UX-E04)
   listerExercices: async (i, j) => listerExercices({ ...(await base(i, j)), extensions: ['budget'] })(),
   lireExercice: async (i, j) => lireExercice({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ id: EXE }),
@@ -417,18 +410,6 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   previsualiserResteAFaire: async (i, j) => previsualiserResteAFaire({ ...(await avec(i, j, objets.exercice(), objets.initiative({ ...CHIFFREE, campagneRetenue: 'EXE-2027-A' }))), extensions: ['budget'] })({ id: INI, exercice: EXE }),
   definirAnnotationArbitrage: async (i, j) => definirAnnotationArbitrage({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ id: INI, annotation: 'Note' }),
   definirStatutBudget: async (i, j) => definirStatutBudget({ ...(await avec(i, j, objets.initiative())), extensions: ['budget'] })({ id: INI, statut: 'qualifiee' }),
-  lireLissage: async (i, j) => lireLissage({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
-  proposerPlacementLisse: async (i, j) => proposerPlacementLisse({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
-  proposerDecisionLissage: async (i, j) => proposerDecisionLissage({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
-  lireTransverse: async (i, j) => lireTransverse({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
-  lireCapacitaireSquads: async (i, j) => lireCapacitaireSquads({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ scenario: 'SCN-001' }),
-  lireCapacitaireRoadmap: async (i, j) => lireCapacitaireRoadmap({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })(),
-  definirSurchargeTransverse: async (i, j) => definirSurchargeTransverse({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['capacite'] })({ id: INI, equipe: 'archi', pourcentage: 20, justification: 'Intégration complexe' }),
-  retirerSurchargeTransverse: async (i, j) => retirerSurchargeTransverse({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['capacite'] })({ id: INI, equipe: 'archi' }),
-  exporterCapacite: async (i, j) => exporterCapacite({ ...(await base(i, j)), ecrivain: new EcrivainClasseurMemoire(), extensions: ['capacite'] })({ portefeuille: 'digital' }),
-  previsualiserImportCapacite: async (i, j) => previsualiserImportCapacite({ ...(await base(i, j)), extensions: ['capacite'] })({ nom: 'x.xlsx', contenu: LecteurClasseurMemoire.octetsDe({ feuilles: [{ nom: 'tailles', lignes: [['id', 'taille']] }] }) }),
-  appliquerImportCapacite: async (i, j) => appliquerImportCapacite({ ...(await base(i, j)), extensions: ['capacite'] })({ nom: 'x.xlsx', contenu: LecteurClasseurMemoire.octetsDe({ feuilles: [{ nom: 'tailles', lignes: [['id', 'taille']] }] }) }),
-  retirerSquadScenario: async (i, j) => retirerSquadScenario({ ...(await avec(i, j, objets.scenario())), extensions: ['capacite'] })({ id: 'SCN-001' as never, code: 'D3' }),
   lireRoadmapVues: async (i, j) => lireRoadmapVues({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })(),
   exporterRoadmap: async (i, j) => exporterRoadmap({ ...(await base(i, j)), compositions: new DepotDocumentsFigesMemoire() })(),
 

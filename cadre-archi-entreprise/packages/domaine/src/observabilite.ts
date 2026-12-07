@@ -94,15 +94,12 @@ export const assainirChampsJournal = (champs: Readonly<Record<string, unknown>>)
 // ---------------------------------------------------------------------------------------------------------------------
 
 const PREFIXES_ROUTES: Readonly<Record<Extension, readonly string[]>> = {
-  capacite: ['/capacite', '/capacitaire'],
+  capacite: [],
   architecture: ['/matrice-gaps', '/carte-capacites'],
   budget: ['/budget'],
 }
 const COMMANDES_EXTENSION: Readonly<Record<Extension, readonly string[]>> = {
-  capacite: [
-    'definirChargeInitiative', 'definirChargeLot', 'ajouterSquadScenario', 'retirerSquadScenario', 'lireCapacite', 'proposerPlacementLisse', 'proposerDecisionLissage',
-    'definirSurchargeTransverse', 'retirerSurchargeTransverse', 'exporterCapacite', 'previsualiserImportCapacite', 'appliquerImportCapacite',
-  ],
+  capacite: [],
   architecture: ['ouvrirNc', 'creerNcDepuisEvaluation', 'accepterNcParDerogation', 'rattacherNcAGap', 'leverNc', 'creerRegle', 'modifierRegle', 'creerGap', 'creerEnjeu', 'creerCapacite', 'supprimerCapacite', 'rattacherCapacite'],
   budget: [
     'creerExercice', 'definirParametresExercice', 'definirParametresPortefeuilleExercice', 'definirFonctionTransverse',
@@ -112,7 +109,7 @@ const COMMANDES_EXTENSION: Readonly<Record<Extension, readonly string[]>> = {
   ],
 }
 /** Usages de l'assistant propres à une extension. */
-export const USAGES_EXTENSION: Readonly<Record<Extension, readonly string[]>> = { capacite: ['rediger_lissage', 'lissage_campagne'], architecture: [], budget: ['lissage_campagne'] }
+export const USAGES_EXTENSION: Readonly<Record<Extension, readonly string[]>> = { capacite: ['lissage_campagne'], architecture: [], budget: ['lissage_campagne'] }
 
 /** Extension à laquelle appartient une route (motif Fastify, par exemple `/capacite/:scenario` ou `/commandes/leverNc`), ou `undefined` pour le cœur. */
 export const extensionDeRoute = (route: string): Extension | undefined => {

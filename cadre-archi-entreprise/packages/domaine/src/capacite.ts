@@ -154,43 +154,6 @@ export const EquipeTransverse = z.object({
 })
 export type EquipeTransverse = z.infer<typeof EquipeTransverse>
 
-// --- Conversions pures ---
-
-/** Jours-homme d'une taille, selon la table. */
-export const joursDeTaille = (taille: TailleMacro, p: Pick<ParametresCaf, 'taillesJh'>): number => p.taillesJh[taille]
-
-/** Charge d'un élément : la charge directe d'abord, puis la taille convertie ; `null` : non chiffré (RG-CAP-06). */
-export const chargeJhDe = (e: { readonly taille: TailleMacro | null; readonly chargeJh: number | null }, p: Pick<ParametresCaf, 'taillesJh'>): number | null =>
-  e.chargeJh ?? (e.taille === null ? null : joursDeTaille(e.taille, p))
-
-/** CAF d'une personne par trimestre, en jours-homme : jours productifs × focalisation. */
-export const jhParPersonneTrimestre = (p: Pick<ParametresCaf, 'joursProductifsTrimestre' | 'focalisation'>): number => p.joursProductifsTrimestre * p.focalisation
-
-/** Conversion d'une charge en jours-homme par trimestre vers un besoin en dev (équivalents temps plein). */
-export const devDeJh = (jhTrimestre: number, p: Pick<ParametresCaf, 'joursProductifsTrimestre' | 'focalisation'>): number => jhTrimestre / jhParPersonneTrimestre(p)
-
-/** Paramètres effectifs d'un gabarit : les globaux, surchargés champ à champ par ceux du gabarit. */
-export const parametresDuGabarit = (globaux: ParametresCaf, gabarit: Pick<GabaritSquad, 'parametres'> | null | undefined): ParametresCaf => {
-  const s = gabarit?.parametres
-  if (s === null || s === undefined) return globaux
-  const { taillesJh, ...reste } = s
-  const defini = Object.fromEntries(Object.entries(reste).filter(([, v]) => v !== undefined))
-  return { ...globaux, ...defini, taillesJh: { ...globaux.taillesJh, ...Object.fromEntries(Object.entries(taillesJh ?? {}).filter(([, v]) => v !== undefined)) } }
-}
-
-/** Effectif nominal d'un gabarit (somme des profils) ; sans composition, `dev_nominal` personnes. */
-export const effectifNominal = (gabarit: Pick<GabaritSquad, 'nominal'> | null | undefined, p: Pick<ParametresCaf, 'devNominal'>): number => {
-  const total = Object.values(gabarit?.nominal ?? {}).reduce((s, n) => s + n, 0)
-  return total > 0 ? total : p.devNominal
-}
-
-/** Effectif étendu : le nominal plus l'extension en dev (`dev_max` − `dev_nominal`, jamais négative). */
-export const effectifEtendu = (gabarit: Pick<GabaritSquad, 'nominal'> | null | undefined, p: Pick<ParametresCaf, 'devNominal' | 'devMax'>): number =>
-  effectifNominal(gabarit, p) + Math.max(0, p.devMax - p.devNominal)
-
-/** CAF d'une squad par trimestre, en jours-homme (spec : 5 personnes → 220 j/h, 7 → ≈ 310 j/h avec 55 j et 80 %). */
-export const cafSquadJh = (personnes: number, p: Pick<ParametresCaf, 'joursProductifsTrimestre' | 'focalisation'>): number => personnes * jhParPersonneTrimestre(p)
-
 /** Arrondi à deux décimales (affichage et sortie de lecture ; jamais utilisé dans les comparaisons internes). */
 export const arrondi2 = (n: number): number => Math.round(n * 100) / 100
 
@@ -212,13 +175,6 @@ export const SquadScenario = z.strictObject({
   decision: DecisionId.nullable().default(null),
 })
 export type SquadScenario = z.infer<typeof SquadScenario>
-
-export const indexMois = (m: MoisAnnee): number => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1
-export const moisDe = (i: number): MoisAnnee => `${String(Math.floor(i / 12)).padStart(4, '0')}-${String((i % 12) + 1).padStart(2, '0')}`
-
-/** Fin effective d'un engagement : au moins `engagement_min_mois` après le début (RG-CAP-02). */
-export const finEffective = (s: Pick<SquadScenario, 'debut' | 'fin'>, engagementMinMois: number): MoisAnnee =>
-  moisDe(Math.max(indexMois(s.fin), indexMois(s.debut) + engagementMinMois - 1))
 
 // --- Extension inactive : aucune trace ---
 

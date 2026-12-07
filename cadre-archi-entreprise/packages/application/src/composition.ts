@@ -29,8 +29,6 @@ import type { DepotDocumentsFiges } from './ports/depot-documents-figes.ts'
 import type { Cliche, Composition, FournisseurTranscription } from '@cadre/domaine'
 import { alertesInitiative, lirePortefeuilles } from './requetes/portefeuilles.ts'
 import { listerLots } from './requetes/lots.ts'
-import { definirChargeInitiative, definirChargeLot, ajouterSquadScenario, retirerSquadScenario, definirSurchargeTransverse, retirerSurchargeTransverse } from './commandes/capacite.ts'
-import { comparerCapacite, lireCapacite, lireParametresCapacite } from './requetes/capacite.ts'
 import { creerExercice, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice } from './commandes/exercice.ts'
 import { definirAnnotationArbitrage, definirDemarrage, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative } from './commandes/budget-initiative.ts'
 import { listerExercices, lireExercice } from './requetes/exercice.ts'
@@ -56,11 +54,6 @@ import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, ouvrirCampagne,
 import { listerCampagnes, listerRepriseEngagees } from './requetes/campagnes.ts'
 import { comparerSnapshot, listerArbitragesBudgetaires, listerSnapshots, previsualiserActe } from './requetes/snapshots.ts'
 import { lireMontantsInitiative, listerMontantsExercice } from './requetes/budget-initiative.ts'
-import { lireLissage } from './requetes/lissage.ts'
-import { lireTransverse } from './requetes/transverse.ts'
-import { lireCapacitaireRoadmap, lireCapacitaireSquads } from './requetes/capacitaire.ts'
-import { appliquerImportCapacite, exporterCapacite, previsualiserImportCapacite } from './commandes/capacite-echanges.ts'
-import { proposerDecisionLissage, proposerPlacementLisse } from './commandes/lissage.ts'
 import { lireAgenda, lireAlertesDecision } from './requetes/registre-decisions.ts'
 import { lireExtensions } from './requetes/extensions.ts'
 import { lireLotsInitiative } from './requetes/lire-lots.ts'
@@ -229,14 +222,6 @@ const composerBase = (deps: DepsApplication) => {
     rattacherInitiative: rattacherInitiative(deps),
     lirePortefeuilles: lirePortefeuilles(deps),
     creerPortefeuille: creerPortefeuille(deps),
-    // Extension Capacité (L5-E01) : chaque use case exige l'extension active
-    lireParametresCapacite: lireParametresCapacite(deps),
-    lireCapacite: lireCapacite(deps),
-    comparerCapacite: comparerCapacite(deps),
-    definirChargeInitiative: definirChargeInitiative(deps),
-    definirChargeLot: definirChargeLot(deps),
-    ajouterSquadScenario: ajouterSquadScenario(deps),
-    retirerSquadScenario: retirerSquadScenario(deps),
     // Extension Budget (UX-E04) : chaque use case exige l'extension active
     listerExercices: listerExercices(deps),
     lireExercice: lireExercice(deps),
@@ -297,17 +282,6 @@ const composerBase = (deps: DepsApplication) => {
     retenirDansCampagne: retenirDansCampagne(deps),
     retirerDeCampagne: retirerDeCampagne(deps),
     reprendreEngagees: reprendreEngagees(deps),
-    lireLissage: lireLissage(deps),
-    lireTransverse: lireTransverse(deps),
-    lireCapacitaireSquads: lireCapacitaireSquads(deps),
-    lireCapacitaireRoadmap: lireCapacitaireRoadmap(deps),
-    definirSurchargeTransverse: definirSurchargeTransverse(deps),
-    retirerSurchargeTransverse: retirerSurchargeTransverse(deps),
-    exporterCapacite: exporterCapacite(deps),
-    previsualiserImportCapacite: previsualiserImportCapacite(deps),
-    appliquerImportCapacite: appliquerImportCapacite(deps),
-    proposerPlacementLisse: proposerPlacementLisse(deps),
-    proposerDecisionLissage: proposerDecisionLissage(deps),
     alertesInitiative: alertesInitiative(deps),
     ajouterLot: ajouterLot(deps),
     modifierLot: modifierLot(deps),
