@@ -308,6 +308,8 @@ export const PERMISSIONS = {
   confirmerProposition: ARCHITECTE_PORTEUR,
   annulerProposition: ARCHITECTE_PORTEUR,
   modifierProposition: ARCHITECTE_PORTEUR,
+  // Collecte en masse par l'assistant (UX-E11-F01) : aperçu et application d'un classeur, architecte seulement
+  importerCollecte: ARCHITECTE,
   // Notifications : réglages et envoi à l'architecte ; le choix personnel est ouvert à tout rôle reconnu
   envoyerAlertes: ARCHITECTE,
   lireReglagesNotifications: ARCHITECTE,

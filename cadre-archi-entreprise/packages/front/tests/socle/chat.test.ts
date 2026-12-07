@@ -16,6 +16,7 @@ import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import TexteAvecIds from '~/components/socle/TexteAvecIds.vue'
 import { creerClientApi } from '~/composables/useApi'
 import { creerI18n } from '~/i18n/options'
+import { apercu as apercuCollecte, appliquee as collecteAppliquee } from './collecte-fixtures'
 import {
   CLE_STOCKAGE_CHAT, creerAnalyseurSse, ecrireEtatPanneau, estRaccourciOuverture, lireEtatPanneau, lireEvenement, touchePourEnvoyer,
   type ConversationVueApi,
@@ -431,7 +432,7 @@ describe('PanneauChat', () => {
 })
 
 const PROPOSITION = (extra: Record<string, unknown> = {}) => ({
-  id: 'PRO-1', creeLe: '2026-11-30T10:00:00.000Z', expireLe: '2026-11-30T10:30:00.000Z', statut: 'en_attente' as const, fondeeSurDonnees: false, resultat: [], erreur: null, jeton: 'a'.repeat(48),
+  id: 'PRO-1', creeLe: '2026-11-30T10:00:00.000Z', expireLe: '2026-11-30T10:30:00.000Z', statut: 'en_attente' as const, fondeeSurDonnees: false, resultat: [], erreur: null, jeton: 'a'.repeat(48), modifiable: true, collecte: null,
   synthese: [{
     cle: 'o1', type: 'gap', titre: 'Pas de <b>réversibilité</b>',
     champs: [
@@ -468,14 +469,14 @@ describe('CarteQuestion', () => {
 })
 
 describe('FichiersChat', () => {
-  it('liste les fichiers et propose ZoneDepot (pptx, docx, pdf, md), jamais l\'input natif seul', async () => {
+  it('liste les fichiers et propose ZoneDepot (pptx, docx, pdf, md, xlsx), jamais l\'input natif seul', async () => {
     const w = mount(FichiersChat, { props: { fichiers: [{ id: 'F1', nom: 'etude<b>.pdf', format: 'pdf', taille: 1000, caracteres: 1200, deposeLe: '2026-11-30T10:00:00.000Z' }], occupe: false, max: 3 }, global: global() })
     expect(w.text()).toContain('etude<b>.pdf')
     expect(w.find('b').exists()).toBe(false)
     expect(w.find('label.depot').exists()).toBe(false)
     await w.find('button.bascule').trigger('click')
     expect(w.find('label.depot').exists()).toBe(true)
-    expect(w.find('input[type=file]').attributes('accept')).toBe('.pptx,.docx,.pdf,.md')
+    expect(w.find('input[type=file]').attributes('accept')).toBe('.pptx,.docx,.pdf,.md,.xlsx')
     expect(w.find('input[type=file]').attributes('multiple')).toBeDefined()
   })
   it('émet les fichiers déposés et les refus de type', async () => {
@@ -492,6 +493,30 @@ describe('FichiersChat', () => {
 
 describe('CarteSynthese', () => {
   const monter = (p: ReturnType<typeof PROPOSITION>, occupe = false) => mount(CarteSynthese, { props: { proposition: p, occupe }, global: global() })
+  // UX-E11 : collecte d'un classeur déposé (données générées par le serveur) : rendu existant, sans « Modifier ».
+  it('collecte : comptes, issue et identifiant par ligne, erreurs par colonne ; Confirmer et Annuler seulement', () => {
+    const w = mount(CarteSynthese, { props: { proposition: apercuCollecte, occupe: false }, global: global() })
+    expect(w.text()).toContain('Classeur : 3 à créer, 0 à mettre à jour, 0 inchangé(s), 2 en erreur.')
+    // Le refus se propage : le lot cite l'initiative en erreur.
+    expect(w.text()).toContain('Colonne initiative : objet cité introuvable')
+    expect(w.text()).toContain('Portefeuille')
+    expect(w.text()).toContain('Issue')
+    expect(w.text()).toContain('En erreur')
+    expect(w.text()).toContain('généré par le code à l\'application')
+    expect(w.text()).toContain('Colonne taille : code inconnu.')
+    expect(w.findAll('footer button').map((b) => b.text())).toEqual(['Appliquer le classeur', 'Annuler'])
+  })
+  it('collecte appliquée : les erreurs restent visibles et les IDs créés sont des liens', () => {
+    const w = mount(CarteSynthese, { props: { proposition: collecteAppliquee, occupe: false }, global: global() })
+    expect(w.text()).toContain('Colonne taille : code inconnu.')
+    expect(w.find('a[href="/fiches/APP-102"]').exists()).toBe(true)
+    expect(w.find('footer').exists()).toBe(false)
+    expect(w.text()).toContain('Classeur appliqué : 3 créé(s)')
+  })
+  it('collecte interrompue : message clair, relancer le même fichier est sans risque', () => {
+    const w = mount(CarteSynthese, { props: { proposition: { ...collecteAppliquee, statut: 'echec', erreur: { code: 'collecte_interrompue' } }, occupe: false }, global: global() })
+    expect(w.text()).toContain('relancer le même fichier est sans risque')
+  })
   it('montre tous les champs, les liens avec leur titre, les défauts et les avertissements, en échappant le texte', () => {
     const w = monter(PROPOSITION())
     expect(w.text()).toContain('Synthèse avant création')

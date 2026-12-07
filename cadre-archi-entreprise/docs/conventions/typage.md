@@ -169,3 +169,11 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 - `Evaluation.propositionsVerdicts` (`PropositionsVerdicts`) : même en-tête (dont `sources`, 12 au plus), `propositions: VerdictPropose[]` (`regle`, `statut` sans `non_applicable`, `gravite` pour un écart, `question`, `explication`, `preuve`, `appui`, `etat`), une règle une fois.
 - Règles pures : `notation-propositions.ts` (`axeDuCritere`, `avecPropositions`, `propositionDejaEnPlace`, `extraitPresent`). Sorties d'écran : `PropositionsEcran` (état `propose | retenue | ecartee | deja`, effet sur la note proposée), `AssistantAxe` (case ✓ du parc), `RaisonGeste` gagne `assistant_inactif`.
 - Classeur de notation : `FEUILLE_NOTATION` (`application/import/gabarit-notation.ts`), codes neutres dans les cellules ; `titre`, `time`, `revue` en lecture seule (`Colonne.lectureSeule`).
+
+## Collecte en masse (UX-E11-L1)
+
+- Genre de cellule `montant` (import) : entier signé de 13 chiffres au plus, borné par `MontantSigne` ; sert à `coutBuild`, `runAnnuel` et `utilisateurs`. Une décimale ou un séparateur : `nombre_invalide`.
+- `TypeFeuille` = `TypePrepare | 'portefeuille'` : la feuille `portefeuilles` n'est lue que par la collecte ; `TYPES_PREPARES` ne change pas.
+- Chat : `FORMATS_FICHIER_CHAT` gagne `xlsx` ; `Proposition.collecte` (`{ fichier, comptes }`, nulle par défaut ; objets vides pour une collecte) ; `SyntheseObjet.type` accepte `portefeuille` et `lot`. `PropositionVue.modifiable` : faux pour une collecte.
+- `ObjetPrepare.avertissements` (`{ colonne, code: extension_inactive }`, vide par défaut).
+- Aucun champ ajouté aux objets : chaque colonne écrit un champ existant (`collecte.ts`).

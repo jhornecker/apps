@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
 import { ACTION_CREATION, decrireType, ordreExecution, synthetiser, verifierProposition, type ErreurProposition } from './creation.ts'
 import { LIMITES_CHAT } from './limites.ts'
+import { apercuCollecte } from './collecte.ts'
 import type { DepsChat } from './deps.ts'
 import type { OutilChat, SortieOutilChat } from './outils-chat.ts'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -39,7 +40,7 @@ export const construireProposition = async (
   const synthese = await synthetiser(objets, v, { depot: c.deps.depot, utilisateur: c.utilisateur.id, fondee: base.fondee, fichiersConnus: connus })
   const proposition = {
     id: base.id, jeton: base.jeton, creeLe: maintenant, expireLe: plusMinutes(maintenant, LIMITES_CHAT.propositionValiditeMin),
-    statut: 'en_attente' as const, fondeeSurDonnees: base.fondee, objets: [...objets], synthese, resultat: [], erreur: null,
+    statut: 'en_attente' as const, fondeeSurDonnees: base.fondee, objets: [...objets], synthese, resultat: [], erreur: null, collecte: null,
   }
   return ordreExecution(objets) === undefined ? { erreur: { code: 'reference_circulaire' } } : { proposition }
 }
@@ -98,4 +99,4 @@ export const decrireTypeOutil: OutilChat = {
   },
 }
 
-export const OUTILS_CREATION: readonly OutilChat[] = [decrireTypeOutil, poserQuestion, proposerCreation]
+export const OUTILS_CREATION: readonly OutilChat[] = [decrireTypeOutil, poserQuestion, proposerCreation, apercuCollecte]

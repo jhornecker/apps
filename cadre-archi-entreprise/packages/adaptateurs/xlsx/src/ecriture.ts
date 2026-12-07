@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate'
-import { GABARITS, type Cellule, type Classeur, type Colonne, type EcrivainClasseur, type FabriqueGabarits, type FeuilleGabarit, type Langue, type NomGabarit } from '@cadre/application'
+import { feuillesDuGabarit, type Cellule, type Classeur, type Colonne, type EcrivainClasseur, type FabriqueGabarits, type FeuilleGabarit, type Langue, type NomGabarit, type OptionsGabarit } from '@cadre/application'
 import { fr } from './langues/fr.ts'
 import type { LangueGabarit } from './langues/types.ts'
 import { echapper, lettres } from './xml.ts'
@@ -37,13 +37,19 @@ const celluleDonnee = (col: number, ligne: number, v: Cellule): string => {
   return cellule(col, ligne, String(v), S_DONNEES)
 }
 
-const feuilleDonnees = (l: LangueGabarit, f: FeuilleGabarit, donnees: ReadonlyArray<readonly Cellule[]> = []): string => {
+/** `presentes` : feuilles du classeur ; une liste tirée d'une autre feuille (`listeDepuis`, UX-E11) n'est posée que si elle y figure. */
+const feuilleDonnees = (l: LangueGabarit, f: FeuilleGabarit, donnees: ReadonlyArray<readonly Cellule[]> = [], presentes: ReadonlySet<string> = new Set()): string => {
   const cles = f.colonnes.map((c) => [c.cle, S_ENTETE] as const)
   const libelles = f.colonnes.map((c) => [`${libelleDe(l, f, c)[0]}${c.obligatoire ? ' *' : ''}`, S_LIBELLE] as const)
   const cols = f.colonnes
     .map((c, i) => `<col min="${String(i + 1)}" max="${String(i + 1)}" width="${c.genre === 'texte' && c.cle === 'corps' ? 40 : 22}" style="${String(S_DONNEES)}" customWidth="1"/>`)
     .join('')
   const validations = f.colonnes.flatMap((c, i) => {
+    const plage = `${lettres(i)}3:${lettres(i)}${String(LIGNES_VALIDEES)}`
+    if (c.listeDepuis !== undefined && presentes.has(c.listeDepuis)) {
+      const source = `'${c.listeDepuis}'!$A$3:$A$${String(LIGNES_VALIDEES)}`
+      return [`<dataValidation type="list" allowBlank="1" showErrorMessage="0" sqref="${plage}"><formula1>${echapper(source)}</formula1></dataValidation>`]
+    }
     const liste = c.genre === 'code' ? (c.valeurs ?? []).join(',') : ''
     return liste !== '' && liste.length <= 250
       ? [`<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${lettres(i)}3:${lettres(i)}${String(LIGNES_VALIDEES)}"><formula1>"${echapper(liste)}"</formula1></dataValidation>`]
@@ -103,10 +109,12 @@ const empaqueter = (feuilles: ReadonlyArray<{ nom: string; xml: string }>): Uint
 
 /** Écrit les gabarits xlsx : une feuille d'aide puis les feuilles de données (clés en ligne 1, libellés en ligne 2). */
 export class FabriqueGabaritsXlsx implements FabriqueGabarits {
-  produire(nom: NomGabarit, langue: Langue): Uint8Array {
+  produire(nom: NomGabarit, langue: Langue, options: OptionsGabarit = {}): Uint8Array {
     const l = LANGUES[langue]
-    const feuilles = GABARITS[nom] as readonly FeuilleGabarit[]
-    return empaqueter([{ nom: l.aide.feuille, xml: feuilleAide(l, feuilles) }, ...feuilles.map((f) => ({ nom: f.nom, xml: feuilleDonnees(l, f) }))])
+    const feuilles = feuillesDuGabarit(nom, options)
+    const aide = { ...l, aide: { ...l.aide, ...(l.gabarits[nom] ?? {}) } }
+    const presentes = new Set(feuilles.map((f) => f.nom))
+    return empaqueter([{ nom: l.aide.feuille, xml: feuilleAide(aide, feuilles) }, ...feuilles.map((f) => ({ nom: f.nom, xml: feuilleDonnees(l, f, [], presentes) }))])
   }
 
   /** Classeur rempli (UX-E10-F14) : feuille d'aide propre à l'export, puis la feuille de données (clés, libellés, valeurs dès la ligne 3). */

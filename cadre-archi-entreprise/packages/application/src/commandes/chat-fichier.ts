@@ -4,6 +4,8 @@ import { LIMITES_CHAT } from '../chat/limites.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { majConversation } from './chat.ts'
 import { validation, type ErreurCommande } from './commun.ts'
+import { lireClasseurCollecte } from './importer-collecte.ts'
+import { resumeClasseur } from '../chat/collecte.ts'
 
 const TAILLE_MAX_DEFAUT = 10 * 1024 * 1024
 
@@ -11,8 +13,23 @@ const nomAssaini = (nom: string): string => (nom.split(/[\\/]/).pop() ?? '').rep
 
 export type FichierChatVu = Omit<FichierChat, 'passages'>
 
+type Passages = { readonly passages: readonly { readonly repere: string; readonly texte: string }[] }
+
 /**
- * Dépose un fichier dans une conversation (pptx, docx, pdf, md) : le texte, lu par `LecteurDocuments`, devient une donnée
+ * Texte d'un fichier pour le modèle. Un classeur (xlsx, UX-E11) est lu **par le code** comme classeur de collecte : le modèle n'en reçoit
+ * qu'un résumé écrit par le code (lignes par feuille, outil à appeler), jamais les cellules. Les autres formats passent par `LecteurDocuments`.
+ */
+const lirePassages = (deps: DepsChat, nom: string, format: FichierChat['format'], octets: Uint8Array): Result<Passages, ErreurCommande> => {
+  if (format === 'xlsx') {
+    const lignes = lireClasseurCollecte(deps, octets)
+    return lignes.ok ? ok({ passages: [{ repere: 'classeur', texte: resumeClasseur(nom, lignes.valeur) }] }) : lignes
+  }
+  if (deps.lecteurDocuments === undefined) return err(validation('chat', 'non_configure'))
+  return deps.lecteurDocuments.lire({ nom, octets })
+}
+
+/**
+ * Dépose un fichier dans une conversation (pptx, docx, pdf, md, xlsx) : le texte, lu par `LecteurDocuments`, devient une donnée
  * délimitée pour le modèle, jamais une instruction. L'original reste sous `F<n>` (jamais un nom de fichier comme chemin) avec la
  * conversation ; il ne devient pièce jointe d'un objet qu'à une création confirmée. Aucun appel au modèle.
  */
@@ -22,8 +39,7 @@ export const deposerFichierChat =
     const acces = autoriser(deps, 'deposerFichierChat', entree.conversation)
     if (!acces.ok) return acces
     const depot = deps.conversations
-    const lecteur = deps.lecteurDocuments
-    if (depot === undefined || lecteur === undefined) return err(validation('chat', 'non_configure'))
+    if (depot === undefined) return err(validation('chat', 'non_configure'))
     const id = ConvId.safeParse(entree.conversation)
     if (!id.success) return err(validation('conversation', 'id_invalide'))
     const proprietaire = acces.valeur.id
@@ -35,7 +51,7 @@ export const deposerFichierChat =
     if (format === undefined || entree.contenu.byteLength === 0) return err({ code: 'import_refuse', raison: 'format' })
     if (entree.contenu.byteLength > (deps.tailleMaxImport ?? TAILLE_MAX_DEFAUT)) return err({ code: 'import_refuse', raison: 'taille' })
     if (existante.fichiers.length >= Math.min(MAX_FICHIERS_CHAT, LIMITES_CHAT.fichiers)) return err({ code: 'import_refuse', raison: 'trop_de_documents' })
-    const lu = lecteur.lire({ nom, octets: entree.contenu })
+    const lu = lirePassages(deps, nom, format, entree.contenu)
     if (!lu.ok) return lu
     const caracteres = lu.valeur.passages.reduce((n, p) => n + p.texte.length, 0)
     if (caracteres === 0) return err({ code: 'import_refuse', raison: 'illisible' })

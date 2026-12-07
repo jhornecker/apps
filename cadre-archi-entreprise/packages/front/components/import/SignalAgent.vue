@@ -54,6 +54,17 @@ const lien = (code: string): string => (te(`import.lien.${code}`) ? t(`import.li
       <span>{{ e.colonne }} : {{ t(`import.erreur.${e.code}`) }}</span>
     </span>
     <span
+      v-for="(a, i) in props.objet.avertissements"
+      :key="`a${i}`"
+      class="signal"
+    >
+      <Pill
+        :libelle="t('import.signal.avertissement')"
+        couleur="attente"
+      />
+      <span>{{ a.colonne }} : {{ t(`import.avertissement.${a.code}`) }}</span>
+    </span>
+    <span
       v-for="(d, i) in props.objet.doublons"
       :key="`d${i}`"
       class="signal"
@@ -66,7 +77,7 @@ const lien = (code: string): string => (te(`import.lien.${code}`) ? t(`import.li
       <IdLink :id="d.avec" />
     </span>
     <span
-      v-if="props.objet.signaux.length === 0 && props.objet.erreurs.length === 0 && props.objet.doublons.length === 0"
+      v-if="props.objet.signaux.length === 0 && props.objet.erreurs.length === 0 && props.objet.doublons.length === 0 && props.objet.avertissements.length === 0"
       class="aucun"
       aria-hidden="true"
     >—</span>

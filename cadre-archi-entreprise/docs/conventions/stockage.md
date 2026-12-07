@@ -126,3 +126,10 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 
 - Aucune migration. Clé de l'application `propositions_notation` et clé de l'évaluation `propositions_verdicts`, **omises tant qu'elles sont nulles** ; une nouvelle demande remplace le bloc (l'ancien reste dans `_historique/`). Une valeur retenue porte `provenance: assistant` ; une valeur importée `provenance: importe`.
 - Notes d'écriture : `demanderPropositionsNotation`, `retenirPropositionsNotation`, `ecarterPropositionNotation`, `importerNotation` (une écriture par application) sur l'application ; `proposerVerdicts`, `retenirVerdictsProposes`, `ecarterVerdictPropose` sur l'évaluation. Le classeur importé n'est jamais stocké.
+
+## Collecte en masse (UX-E11-L1)
+
+- Aucune migration. Note d'écriture `importerCollecte` sur chaque objet créé ou mis à jour (initiative, application, lot via son initiative).
+- Portefeuilles écrits par `creerPortefeuille` (paramétrage), jamais modifiés par l'import.
+- Rien de changé dans une ligne : aucune écriture, aucune version d'historique (comparaison stable avant `enregistrer`).
+- Le classeur déposé dans le chat reste avec la conversation (`F<n>`, comme tout fichier du chat) ; il est relu à la confirmation.

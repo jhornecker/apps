@@ -1,8 +1,9 @@
 import {
-  CodeParametre, DateSouhaitee, Echeance, LotInitiative, Objet, schemaIdDuType, type ErreurLigne, type Lien, type TypeObjet, type TypePrepare,
+  CodeParametre, DateSouhaitee, Echeance, LotInitiative, MontantSigne, Objet, schemaIdDuType, type ErreurLigne, type Lien, type SaisieWsjf, type TypeObjet, type TypePrepare,
 } from '@cadre/domaine'
 import { CODE_FAMILLE } from '../commandes/referentiel.ts'
-import { feuilleDeType, type Colonne } from './gabarits.ts'
+import { composer, type NotationLue } from './collecte.ts'
+import { feuilleDeType, type Colonne, type TypeFeuille } from './gabarits.ts'
 
 /** Lien vers un autre objet du même lot (`#ia:3`), résolu à l'intégration vers l'ID alloué à la cible. */
 export type RefInterne = {
@@ -24,6 +25,10 @@ export type Interprete = {
   readonly refs: readonly RefInterne[]
   /** Références internes portées par un champ (jamais dans `champs` : la cible n'a pas encore d'ID). */
   readonly refsChamps: readonly RefChamp[]
+  /** Critères et utilisateurs d'une application (UX-E11-F02) : posés à l'intégration avec leur trace, jamais dans `champs`. */
+  readonly notation: NotationLue | null
+  /** Notes de valeur fournies (UX-E11-F02) : une fusion ne touche que celles-là. */
+  readonly saisieWsjf: SaisieWsjf | null
   readonly erreurs: readonly ErreurLigne[]
 }
 
@@ -37,17 +42,23 @@ const validerLot = (champs: Record<string, unknown>) =>
   LotInitiative.safeParse({ id: 'INI-000-L1', titre: champs['titre'], statut: champs['statut'] ?? 'a_planifier', livrables: champs['livrables'] ?? null, liens: [] })
 
 /** Valeur d'une colonne : `undefined` si vide, sinon la valeur typée, ou un code d'erreur. */
-const lireColonne = (c: Colonne, texte: string, type: TypePrepare): { valeur?: unknown; erreur?: ErreurLigne['code'] } => {
+const lireColonne = (c: Colonne, texte: string, type: TypeFeuille): { valeur?: unknown; erreur?: ErreurLigne['code'] } => {
   switch (c.genre) {
     case 'texte':
       return { valeur: texte }
     case 'entier':
       return /^\d{1,4}$/.test(texte) ? { valeur: Number(texte) } : { erreur: 'nombre_invalide' }
+    case 'montant': {
+      // Euros entiers signés (UX-E11-F02, RG-COL-15) : ni décimale, ni séparateur ; bornés par `MontantSigne`.
+      const n = /^-?\d{1,13}$/.test(texte) ? MontantSigne.safeParse(Number(texte)) : undefined
+      return n?.success === true ? { valeur: n.data } : { erreur: 'nombre_invalide' }
+    }
     case 'code':
       return c.valeurs?.includes(texte) === true ? { valeur: texte } : { erreur: 'code_inconnu' }
     case 'codes': {
       const l = separer(texte)
-      return l.every((v) => CODE_NEUTRE.test(v)) ? { valeur: l } : { erreur: 'code_inconnu' }
+      const connu = (v: string): boolean => (c.valeurs === undefined ? CODE_NEUTRE.test(v) : c.valeurs.includes(v))
+      return l.every(connu) ? { valeur: l } : { erreur: 'code_inconnu' }
     }
     case 'textes':
       return { valeur: separer(texte) }
@@ -58,10 +69,10 @@ const lireColonne = (c: Colonne, texte: string, type: TypePrepare): { valeur?: u
     case 'param':
       return CodeParametre.safeParse(texte).success ? { valeur: texte } : { erreur: 'valeur_invalide' }
     case 'ref':
-      return type !== 'lot' && schemaIdDuType(type).safeParse(texte).success ? { valeur: texte } : { erreur: 'id_invalide' }
+      return type !== 'lot' && type !== 'portefeuille' && schemaIdDuType(type).safeParse(texte).success ? { valeur: texte } : { erreur: 'id_invalide' }
     case 'id':
     case 'ids': {
-      const cible: TypeObjet | undefined = c.cible ?? c.lien?.cible ?? (type === 'lot' ? undefined : type)
+      const cible: TypeObjet | undefined = c.cible ?? c.lien?.cible ?? (type === 'lot' || type === 'portefeuille' ? undefined : type)
       if (cible === undefined) return { erreur: 'id_invalide' }
       const schema = schemaIdDuType(cible)
       const l = c.genre === 'id' ? [texte] : separer(texte)
@@ -79,7 +90,8 @@ const DEFAUTS = {
   capacite: () => ({ statut: 'active' }),
   initiative: () => ({ statut: 'brouillon' }),
   lot: () => ({ statut: 'a_planifier' }),
-} as const satisfies Record<TypePrepare, (champs: Record<string, unknown>) => object>
+  portefeuille: () => ({}),
+} as const satisfies Record<TypeFeuille, (champs: Record<string, unknown>) => object>
 
 const PLACEHOLDER = { creeLe: '2000-01-01', creePar: 'import', modifieLe: '2000-01-01', modifiePar: 'import' }
 
@@ -96,11 +108,11 @@ export const construire = (
  * Lit les cellules (texte) d'un objet préparé : erreurs par colonne, champs typés, liens. N'écrit rien et ne lit rien.
  * `idAttribue` : l'objet vient de l'assistant et n'a pas d'ID (il le reçoit à l'intégration) : la colonne `id` est ignorée.
  */
-export const interpreter = (type: TypePrepare, brut: Readonly<Record<string, string>>, options: { idAttribue?: boolean } = {}): Interprete => {
+export const interpreter = (type: TypeFeuille, brut: Readonly<Record<string, string>>, options: { idAttribue?: boolean } = {}): Interprete => {
   const idAttribue = options.idAttribue === true
   const feuille = feuilleDeType(type)
   const erreurs: ErreurLigne[] = []
-  const champs: Record<string, unknown> = {}
+  let champs: Record<string, unknown> = {}
   const liens: Lien[] = []
   const refs: RefInterne[] = []
   const refsChamps: RefChamp[] = []
@@ -144,6 +156,10 @@ export const interpreter = (type: TypePrepare, brut: Readonly<Record<string, str
     if (c.lien === undefined) champs[c.cle] = lu.valeur
     else for (const cible of lu.valeur as string[]) liens.push({ type: c.lien.type, cible, ...c.lien.attributs } as Lien)
   }
+  // Colonnes de la collecte (UX-E11-F02) : converties en champs du modèle, contrôlées par les règles du domaine.
+  const compose = composer(type, champs)
+  for (const e of compose.erreurs) if (!erreurs.some((x) => x.colonne === e.colonne)) erreurs.push(e)
+  champs = { ...compose.champs }
   const id = idAttribue ? '' : (brut['id'] ?? '').trim()
   // Cohérence de l'ID d'une règle avec sa famille (`REG-DON-01` ↔ `donnees`).
   const famille = champs['famille']
@@ -153,7 +169,7 @@ export const interpreter = (type: TypePrepare, brut: Readonly<Record<string, str
   }
   // Contrôle d'ensemble par le schéma : bornes (années, notes), cohérences que les colonnes ne couvrent pas.
   const noms = new Set(feuille.colonnes.map((c) => c.cle))
-  const complet = type === 'lot' ? validerLot(champs) : Objet.safeParse(construire(type, id, champs, liens))
+  const complet = type === 'lot' ? validerLot(champs) : type === 'portefeuille' ? ({ success: true } as const) : Objet.safeParse(construire(type, id, champs, liens))
   if (!complet.success) {
     for (const p of complet.error.issues) {
       const colonne = String(p.path[0] ?? '')
@@ -167,5 +183,5 @@ export const interpreter = (type: TypePrepare, brut: Readonly<Record<string, str
     if (champs['niveau'] === 'zone' && aParent) erreurs.push({ colonne: 'parent', code: 'valeur_invalide' })
     if (champs['niveau'] !== undefined && champs['niveau'] !== 'zone' && !aParent) erreurs.push({ colonne: 'parent', code: 'requis' })
   }
-  return { id, champs, liens, refs, refsChamps, erreurs }
+  return { id, champs, liens, refs, refsChamps, notation: compose.notation, saisieWsjf: compose.saisieWsjf, erreurs }
 }

@@ -37,6 +37,14 @@ export const NATURES_DOUBLON = ['id_fichier', 'id_referentiel', 'titre_proche'] 
 export const Doublon = z.strictObject({ nature: z.enum(NATURES_DOUBLON), avec: z.string() })
 export type Doublon = z.infer<typeof Doublon>
 
+/**
+ * Avertissement d'une ligne (UX-E11-F02) : jamais bloquant. `extension_inactive` : la colonne relève d'une extension désactivée (Budget),
+ * elle est lue mais ignorée, rien n'est écrit pour elle.
+ */
+export const CODES_AVERTISSEMENT_LIGNE = ['extension_inactive'] as const
+export const AvertissementLigne = z.strictObject({ colonne: z.string(), code: z.enum(CODES_AVERTISSEMENT_LIGNE) })
+export type AvertissementLigne = z.infer<typeof AvertissementLigne>
+
 /** `arbitre` : l'objet n'entre pas dans le référentiel, un ADR (brouillon) tranchera. */
 export const StatutObjetPrepare = z.enum(['a_revoir', 'valide', 'rejete', 'fusionne', 'arbitre'])
 export type StatutObjetPrepare = z.infer<typeof StatutObjetPrepare>
@@ -71,6 +79,8 @@ export const ObjetPrepare = z.strictObject({
   brut: z.record(z.string(), z.string()),
   erreurs: z.array(ErreurLigne),
   doublons: z.array(Doublon),
+  /** Avertissements non bloquants (colonne d'une extension inactive, UX-E11-F02). */
+  avertissements: z.array(AvertissementLigne).default([]),
   /** Objet du référentiel créé ou mis à jour par la validation ou la fusion. */
   integreAvec: z.union([ObjetId, IdLotInitiative]).nullable().default(null),
   /** `assistant` : objet proposé par l'IA (sans ID : il le reçoit à l'intégration). Les lots d'avant l'extraction sont `gabarit`. */

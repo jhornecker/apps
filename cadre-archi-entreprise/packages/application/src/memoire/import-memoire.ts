@@ -1,5 +1,5 @@
 import { err, ok, type ErreurMetier, type Result } from '@cadre/domaine'
-import { GABARITS, type FeuilleGabarit, type Langue, type NomGabarit } from '../import/gabarits.ts'
+import { feuillesDuGabarit, type FeuilleGabarit, type Langue, type NomGabarit, type OptionsGabarit } from '../import/gabarits.ts'
 import type { Cellule, Classeur, EcrivainClasseur, FabriqueGabarits, LecteurClasseur } from '../ports/import.ts'
 
 /** Lecteur de test : le « fichier » est le classeur lui-même, en JSON (`octetsDe`). Tout autre contenu est refusé. */
@@ -24,8 +24,8 @@ export class LecteurClasseurMemoire implements LecteurClasseur {
 
 /** Fabrique de test : un gabarit = ses feuilles et leurs clés de colonnes, en JSON. */
 export class FabriqueGabaritsMemoire implements FabriqueGabarits {
-  produire(nom: NomGabarit, langue: Langue): Uint8Array {
-    const feuilles = GABARITS[nom].map((f) => ({ nom: f.nom, lignes: [f.colonnes.map((c) => c.cle)] }))
+  produire(nom: NomGabarit, langue: Langue, options: OptionsGabarit = {}): Uint8Array {
+    const feuilles = feuillesDuGabarit(nom, options).map((f) => ({ nom: f.nom, lignes: [f.colonnes.map((c) => c.cle)] }))
     return versOctets({ langue, feuilles })
   }
 

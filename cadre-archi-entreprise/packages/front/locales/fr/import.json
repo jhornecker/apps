@@ -5,7 +5,8 @@
     "regles": "Règles",
     "gaps-enjeux": "Enjeux et gaps",
     "initiatives": "Plan projets (initiatives)",
-    "applications": "Applications"
+    "applications": "Applications",
+    "collecte": "Collecte en masse (portefeuilles, applications, initiatives, lots) — à déposer de préférence dans l'assistant"
   },
   "depot": "Dépôt",
   "depot_aide": "Documents (.pptx, .docx, .pdf, .md) : l'assistant propose des objets. Ou un classeur .xlsx de gabarit, sans IA. Rien n'entre dans le référentiel avant votre acceptation.",
@@ -99,12 +100,16 @@
     "lien_suppose": "Lien supposé",
     "erreur": "Erreur",
     "proche_de": "proche de",
-    "avec": "avec"
+    "avec": "avec",
+    "avertissement": "Ignoré"
   },
   "lien": {
     "vise": "vise",
     "touche": "touche",
     "sert": "sert",
     "porte_sur": "porte sur"
+  },
+  "avertissement": {
+    "extension_inactive": "ignorée, l'extension Budget est inactive"
   }
 }

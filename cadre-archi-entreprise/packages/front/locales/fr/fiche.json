@@ -38,7 +38,8 @@
     "lot": "Lot",
     "scenario": "Scénario",
     "technologie": "Technologie",
-    "evaluation": "Évaluation d'architecture"
+    "evaluation": "Évaluation d'architecture",
+    "portefeuille": "Portefeuille"
   },
   "type_pluriel": {
     "regle": "Règles",

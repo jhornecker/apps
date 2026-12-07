@@ -33,6 +33,10 @@ export type PropositionVueApi = {
   resultat: readonly { cle: string; id: string }[]
   erreur: { code: string; chemin?: string; detail?: string; cle?: string } | null
   jeton: string | null
+  /** Faux pour une collecte (UX-E11) : le classeur fait foi. */
+  modifiable: boolean
+  /** Collecte en masse (UX-E11) : classeur déposé et lignes par issue ; nulle pour une création proposée. */
+  collecte: { fichier: string; comptes: { cree: number; mis_a_jour: number; inchange: number; erreur: number } } | null
 }
 
 export type ConversationVueApi = {

@@ -161,3 +161,29 @@ describe('import : feuille lots (ID attribués par l\'outil)', () => {
     expect(l.objets.map((o) => o.doublons)).toEqual([[], []])
   })
 })
+
+describe('écran Import : classeur de collecte (UX-E11, même classeur que le chat)', () => {
+  const APPS = ['id', 'titre', 'nature', 'hebergement', 'criticite', 'utilisateurs', 'dette']
+  const app = (id: string, extra: Partial<Record<string, Cellule>> = {}): Ligne =>
+    APPS.map((c) => ({ id, titre: `App ${id}`, nature: 'saas', hebergement: 'saas', criticite: 'haute', ...extra })[c] ?? null)
+  const COLLECTE = [...INITIATIVES, 'coutBuild', 'runAnnuel', 'valeurMetier', 'taille']
+
+  it('un lot touche une application du même fichier (RG-COL-06) ; la feuille portefeuilles est ignorée ; 45000 utilisateurs passent', async () => {
+    const { deps } = avecParam()
+    const l = await deposer(deps,
+      feuille('portefeuilles', ['code', 'libelle'], ['nouveau', 'Nouveau']),
+      feuille('applications', APPS, app('APP-201', { utilisateurs: 45000, dette: 'forte' })),
+      feuille('initiatives', INITIATIVES, ini('INI-020', 'Portail')),
+      feuille('lots', LOTS, lot('INI-020', 'Socle', { applications: 'APP-201' })))
+    expect(l.objets.map((o) => [o.cle, o.erreurs])).toEqual([['initiatives:3', []], ['applications:3', []], ['lots:3', []]])
+  })
+
+  it('montants et notes de la collecte : contrôlés comme dans le chat ; Budget inactif : colonnes ignorées avec un avertissement', async () => {
+    const { deps } = avecParam()
+    const ligne = (extra: Partial<Record<string, Cellule>>): Ligne => COLLECTE.map((c) => ({ ...Object.fromEntries(INITIATIVES.map((k, i) => [k, ini('INI-030', 'Coût')[i] ?? null])), ...extra })[c] ?? null)
+    const actif = await deposer(deps, feuille('initiatives', COLLECTE, ligne({ coutBuild: 850000, valeurMetier: 6, taille: 4 })))
+    expect(actif.objets[0]?.erreurs).toEqual([{ colonne: 'valeurMetier', code: 'code_inconnu' }, { colonne: 'taille', code: 'code_inconnu' }])
+    const inactif = await deposer({ ...deps, extensions: ['architecture'] as const } as typeof deps, feuille('initiatives', COLLECTE, ligne({ coutBuild: 850000, runAnnuel: 1000 })))
+    expect(inactif.objets[0]).toMatchObject({ erreurs: [], avertissements: [{ colonne: 'coutBuild', code: 'extension_inactive' }, { colonne: 'runAnnuel', code: 'extension_inactive' }] })
+  })
+})

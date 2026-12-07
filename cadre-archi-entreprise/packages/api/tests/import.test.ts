@@ -123,7 +123,7 @@ describe('ecrireGabarits : gabarits rangés par langue', () => {
     const dossier = await mkdtemp(join(tmpdir(), 'cadre-gab-'))
     try {
       const chemins = await ecrireGabarits(new FabriqueGabaritsXlsx(), dossier)
-      expect(chemins.map((c) => c.slice(dossier.length + 1)).sort()).toEqual(['fr/applications.xlsx', 'fr/gaps-enjeux.xlsx', 'fr/initiatives.xlsx', 'fr/regles.xlsx'])
+      expect(chemins.map((c) => c.slice(dossier.length + 1)).sort()).toEqual(['fr/applications.xlsx', 'fr/collecte.xlsx', 'fr/gaps-enjeux.xlsx', 'fr/initiatives.xlsx', 'fr/regles.xlsx'])
       expect(new LecteurXlsx().lire(new Uint8Array(await readFile(chemins[0] as string))).ok).toBe(true)
     } finally {
       await rm(dossier, { recursive: true, force: true })

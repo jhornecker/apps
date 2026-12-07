@@ -1,5 +1,5 @@
 import {
-  apresChangementDeDemarrage, apresChangementDeDuree, AnnotationArbitrage, contexteMontants, CodeParametre, coutTotalDemande, DureeTrimestres, err, etalementFige, ExerciceId, IniId, ok, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, statutBudgetCoherent, Trimestre, trimestresDeLExercice, trimestresDepuis,
+  apresChangementDeDemarrage, apresChangementDeDuree, tailleApresChangementDeLots, AnnotationArbitrage, contexteMontants, CodeParametre, coutTotalDemande, DureeTrimestres, err, etalementFige, ExerciceId, IniId, ok, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, statutBudgetCoherent, Trimestre, trimestresDeLExercice, trimestresDepuis,
   type Exercice as ExerciceObjet, type Initiative, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -144,7 +144,7 @@ export const SIENNES: Garde = { porteurSeulementSurLesSiennes: true }
  * RG-AJU-09 : un rechiffrage à la baisse sous un coût alloué qui était réduit ou égal au demandé remet le coût alloué au demandé (`null`, comme l'ancien `min`) ;
  * une hausse actée (alloué au-dessus du demandé avant l'écriture) est conservée. Le taux d'accompagnement est celui de l'exercice désigné, à défaut le plus récent.
  */
-const alloueApresRechiffrage = async (deps: DepsEcriture, i: Initiative, sousEnveloppes: SousEnveloppe[], exercice: ExerciceId | undefined): Promise<number | null> => {
+export const alloueApresRechiffrage = async (deps: DepsEcriture, i: Initiative, sousEnveloppes: SousEnveloppe[], exercice: ExerciceId | undefined): Promise<number | null> => {
   if (i.coutTotalAlloue === null) return null
   const lue = exercice === undefined ? undefined : await lireExerciceIndex(deps, exercice)
   const lu = lue === undefined ? [...(await tousVisibles(deps, 'exercice'))].sort((a, b) => b.annee - a.annee)[0] : lue.ok ? lue.valeur : undefined
@@ -180,6 +180,60 @@ export const definirRunInitiative =
     })
   }
 
+/**
+ * Nouveau calendrier (démarrage, durée) avec ses règles : exercice désigné clos (UX-E04-F09), étalement suivi (RG-ETA-05, 06), étalement
+ * antérieur figé (RG-PAS-06), exercice clos qui porte l'initiative (F09, F10). Partagé par `definirDemarrage` et la collecte (UX-E11).
+ */
+export const calendrierApres = async (
+  deps: DepsEcriture, i: Initiative, demarrage: Trimestre | null, dureeTrimestres: DureeTrimestres | undefined, exercice: ExerciceId | undefined,
+): Promise<Result<Initiative, ErreurCommande>> => {
+  // Un exercice désigné et clos (la Roadmap de campagne le désigne) : tout est figé, contrôlé ici et non côté client (UX-E04-F09).
+  if (exercice !== undefined) {
+    const ouvert = await exerciceModifiable(deps, exercice)
+    if (!ouvert.ok) return ouvert
+  }
+  const apres = await etalementApresChangement(deps, i, appliquerDemarrage(i, demarrage, dureeTrimestres))
+  const calendrierChange = apres.demarrage !== i.demarrage || apres.dureeTrimestres !== i.dureeTrimestres
+  // RG-PAS-06 : un étalement d'un exercice antérieur est figé : on ne redate pas l'initiative (date ou durée) depuis un exercice postérieur.
+  if (i.etalement !== null && calendrierChange && exercice !== undefined && etalementFige(i.etalement, exercice)) return err({ code: 'etat_incompatible', id: i.id, statut: 'etalement_anterieur' })
+  const etalementChange = JSON.stringify(apres.etalement) !== JSON.stringify(i.etalement)
+  // Le démarrage est porté par l'initiative (hors budget) : il reste modifiable. Mais l'étalement d'un exercice clos ne se recalcule ni ne s'annule.
+  if (i.etalement !== null && (calendrierChange || etalementChange)) {
+    const ouvert = await exerciceModifiable(deps, i.etalement.exercice)
+    if (!ouvert.ok) return ouvert
+  }
+  // `exercice` fourni ou non : un exercice clos qui porte l'initiative (calendrier, étalement, reprise) ne se touche pas (UX-E04-F09 et F10, C1).
+  if (calendrierChange || etalementChange) {
+    const clos = (await exercicesPortantInitiative(deps, i, apres)).find((e) => e.statut === 'clos')
+    if (clos !== undefined) return err({ code: 'etat_incompatible', id: clos.id, statut: clos.statut })
+  }
+  return ok(apres)
+}
+
+/**
+ * Chiffrage et durée venus d'un classeur de collecte (UX-E11) : mêmes règles que `definirSousEnveloppes` (exercice modifiable, RG-AJU-09),
+ * `definirRunInitiative` (exercice modifiable) et `definirDemarrage` (`calendrierApres`) ; la durée ne descend pas sous la somme des lots
+ * (`tailleApresChangementDeLots`). `avant` : l'initiative du référentiel (nulle pour une création) ; `apres` : la saisie fusionnée.
+ */
+export const chiffrageImporte = async (deps: DepsEcriture, avant: Initiative | null, apres: Initiative): Promise<Result<Initiative, ErreurCommande>> => {
+  const egal = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+  const seChange = !egal(apres.sousEnveloppes, avant?.sousEnveloppes ?? [])
+  const runChange = !egal(apres.run, avant?.run ?? null)
+  if (seChange || runChange) {
+    const ouvert = await exerciceModifiable(deps, undefined)
+    if (!ouvert.ok) return ouvert
+  }
+  if (avant === null) return ok(apres)
+  let i: Initiative = seChange ? { ...apres, coutTotalAlloue: await alloueApresRechiffrage(deps, avant, apres.sousEnveloppes, undefined) } : apres
+  if (apres.dureeTrimestres !== avant.dureeTrimestres && apres.dureeTrimestres !== null) {
+    const duree = tailleApresChangementDeLots({ lots: avant.lots, dureeTrimestres: apres.dureeTrimestres }, avant) ?? apres.dureeTrimestres
+    const calendrier = await calendrierApres(deps, { ...i, dureeTrimestres: avant.dureeTrimestres }, avant.demarrage, duree, undefined)
+    if (!calendrier.ok) return calendrier
+    i = calendrier.valeur
+  }
+  return ok(i)
+}
+
 /** Trimestre de démarrage (`null` : « à placer ») et, facultativement, durée : le rythme change, sans report (spec § 4.3). */
 export const definirDemarrage =
   (deps: DepsEcriture) =>
@@ -189,28 +243,7 @@ export const definirDemarrage =
       deps, 'definirDemarrage', entree.id, lu.success ? lu.data.empreinte : undefined, SIENNES,
       async (i) => {
         if (!lu.success) return err(invalide(lu.error))
-        // Un exercice désigné et clos (la Roadmap de campagne le désigne) : tout est figé, contrôlé ici et non côté client (UX-E04-F09).
-        if (lu.data.exercice !== undefined) {
-          const ouvert = await exerciceModifiable(deps, lu.data.exercice)
-          if (!ouvert.ok) return ouvert
-        }
-        const apres = await etalementApresChangement(deps, i, appliquerDemarrage(i, lu.data.demarrage, lu.data.dureeTrimestres))
-        const calendrierChange = apres.demarrage !== i.demarrage || apres.dureeTrimestres !== i.dureeTrimestres
-        if (i.etalement !== null && calendrierChange) {
-          // RG-PAS-06 : un étalement d'un exercice antérieur est figé : on ne redate pas l'initiative (date ou durée) depuis un exercice postérieur.
-          if (lu.data.exercice !== undefined && etalementFige(i.etalement, lu.data.exercice)) return err({ code: 'etat_incompatible', id: i.id, statut: 'etalement_anterieur' })
-        }
-        // Le démarrage est porté par l'initiative (hors budget) : il reste modifiable. Mais l'étalement d'un exercice clos ne se recalcule ni ne s'annule.
-        if (i.etalement !== null && (calendrierChange || JSON.stringify(apres.etalement) !== JSON.stringify(i.etalement))) {
-          const ouvert = await exerciceModifiable(deps, i.etalement.exercice)
-          if (!ouvert.ok) return ouvert
-        }
-        // `exercice` fourni ou non : un exercice clos qui porte l'initiative (calendrier, étalement, reprise) ne se touche pas (UX-E04-F09 et F10, C1).
-        if (calendrierChange || JSON.stringify(apres.etalement) !== JSON.stringify(i.etalement)) {
-          const clos = (await exercicesPortantInitiative(deps, i, apres)).find((e) => e.statut === 'clos')
-          if (clos !== undefined) return err({ code: 'etat_incompatible', id: clos.id, statut: clos.statut })
-        }
-        return ok(apres)
+        return calendrierApres(deps, i, lu.data.demarrage, lu.data.dureeTrimestres, lu.data.exercice)
       },
       // La taille d'une initiative sans lot : son placement dans les scénarios modifiables suit (comme `modifierObjet`).
       async (avant, ecrite, auteur) => synchroniserInitiative(deps, auteur, avant, ecrite),
