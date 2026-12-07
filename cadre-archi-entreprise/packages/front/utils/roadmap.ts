@@ -87,6 +87,40 @@ export type VueRoadmapApi = {
   flux: { portefeuilles: readonly string[]; cellules: readonly { fournit: string; attend: string; n: number; nonTenues: number; tenues: number }[]; centre: { portefeuille: string; attend: readonly string[]; attendu: readonly string[] } | null }
 }
 
+// --- Roadmap en lecture seule (UX-E12-L2) : forme de `GET /roadmap/vues` -------------------------------------------------------
+
+export type SituationRoadmapApi = 'retenue' | 'projetee' | 'non_retenue'
+export type LotRoadmapApi = {
+  lot: string; titre: string; statut: string; equipe: string | null; debut: string; duree: number; fin: string; horsFenetre: boolean
+  aLaSuite: boolean; suiteDe: string | null; avantDemarrage: boolean
+}
+export type LigneRoadmapApi = {
+  initiative: string; titre: string; portefeuille: string | null; priorite: PrioriteApi; teinte: number
+  debut: string; duree: number; fin: string; horsFenetre: boolean; situation: SituationRoadmapApi | null
+  dependances: { nombre: number; niveau: NiveauApi } | null
+  lots: readonly LotRoadmapApi[]
+}
+export type BandeLectureApi = { genre: 'portefeuille' | 'priorite'; code: string | null; lignes: readonly LigneRoadmapApi[] }
+export type ADaterApi = { initiative: string; titre: string; portefeuille: string | null; priorite: PrioriteApi; dateSouhaitee: string | null; situation: SituationRoadmapApi | null }
+export type BarreMetroApi = {
+  initiative: string; titre: string; debut: string; duree: number; fin: string; ligne: number; ligneMetro: number; horsFenetre: boolean
+  nonTenu: NiveauApi | null; adherences: number; enRelation: boolean
+}
+export type MetroRoadmapApi = {
+  bandes: readonly { portefeuille: string; lignes: number; lignesMetro: number; barres: readonly BarreMetroApi[] }[]
+  correspondances: readonly CorrespondanceApi[]
+  noeuds: readonly { initiative: string; correspondances: number; adherences: number }[]
+  masquees: number
+}
+export type LectureRoadmapApi = {
+  fenetre: { annee: number; trimestres: readonly string[]; annees: readonly number[] }
+  budget: { exercice: string; annee: number; exercices: readonly { id: string; annee: number; statut: string }[]; nonRetenues: boolean; nonRetenuesMasquees: number } | null
+  bandes: readonly BandeLectureApi[]
+  aDater: readonly ADaterApi[]
+  metro: MetroRoadmapApi
+  capacitaire: { etp: { exercice: string; campagne: string | null } | null; equipes: readonly { equipe: string | null; trimestres: readonly number[] }[] }
+}
+
 /** `capacitaire` relève de l'extension Capacité : elle n'est offerte (et lue dans l'URL) que si l'extension est active. */
 export type VueRoadmapEcran = 'simplifiee' | 'dependances' | 'capacitaire'
 /** Vues offertes sans extension : Simplifiée et Dépendances (ni onglet ni libellé de capacité). */

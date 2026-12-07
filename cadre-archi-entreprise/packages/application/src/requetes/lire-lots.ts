@@ -1,5 +1,5 @@
 import {
-  alertesLot, dureeDesLots, equipesSuggerees, lotsAvantDemarrage, placementsDeInitiative, porteBAtteinte, resteADecouper, consoliderInitiative, err, pireAlerte, ok, statutsLotAtteignables, suppressionLotPermise,
+  alertesLot, dureeDesLots, equipesSuggerees, lotsAvantDemarrage, placementsDeInitiative, porteBAtteinte, precedentsDesLots, resteADecouper, consoliderInitiative, err, pireAlerte, ok, statutsLotAtteignables, suppressionLotPermise,
   pireNiveauDependances, type AlerteDependance, type AlerteLot, type Consolidation, type DecisionId, type IniId, type LienLot, type TailleMacro, type Confiance, type LotIniId, type NiveauAlerte, type Periode, type Result, type StatutLot, type Trimestre,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -29,6 +29,8 @@ export type LotVue = {
   readonly statutsAtteignables: readonly StatutLot[]
   readonly supprimable: boolean
   readonly alertes: readonly AlerteLot[]
+  /** RG-OLO-03 : lot précédent d'un lot « à la suite » (`null` : premier, il suit le démarrage de l'initiative, ou lot daté ou à dater). */
+  readonly suiteDe: LotIniId | null
   /** Alertes de dépendances du lot (L4-E02) : code, niveau (criticité), cible déclarée, décision de dérogation qui la classe. */
   readonly alertesDependances: readonly AlerteDependanceLot[]
   /** Période effective du lot (`placementsDeInitiative`) ; `null` : « à dater ». */
@@ -69,6 +71,7 @@ export const lireLotsInitiative =
     const objet = await deps.index.lire(entree.id)
     if (objet?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
     const avantDemarrage = lotsAvantDemarrage(objet)
+    const precedents = precedentsDesLots(objet)
     const alertesParLot = new Map(objet.lots.map((l) => [l.id, alertesLot(l, { porteBFranchie: porteBAtteinte(objet), avantDemarrage: avantDemarrage.has(l.id) })]))
     // Dépendances de l'initiative : alertes par lot (ou lot implicite), non classées par une dérogation, dans la pire alerte (RG-LOT-04).
     const donnees = await chargerDependances(deps)
@@ -98,6 +101,7 @@ export const lireLotsInitiative =
       statutsAtteignables: statutsLotAtteignables(l.statut),
       supprimable: suppressionLotPermise(l),
       alertes: alertesParLot.get(l.id) ?? [],
+      suiteDe: precedents[l.id] ?? null,
       alertesDependances: alertesDependances(l.id),
       periode: consolidation.lots[i]?.periode ?? null,
     }))

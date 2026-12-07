@@ -22,6 +22,15 @@ export type ResumeExercice = { readonly id: ExerciceId; readonly titre: string; 
  */
 export type ListeExercices = { readonly exercices: readonly ResumeExercice[]; readonly peutCreer: boolean; readonly campagneParDefaut: ExerciceId | null }
 
+/**
+ * L'exercice par défaut (le plus récent qui a une campagne en cours, sinon le plus récent ouvert, sinon le plus récent ; `undefined` sans exercice).
+ * Règle partagée par `listerExercices` (`campagneParDefaut`) et la Roadmap (UX-E12-F03).
+ */
+export const exerciceParDefaut = (exercices: readonly Exercice[]): Exercice | undefined => {
+  const tries = exercices.toSorted((a, b) => b.annee - a.annee)
+  return tries.find((e) => e.statut === 'ouvert' && e.campagnes.some((c) => c.etat === 'en_cours')) ?? tries.find((e) => e.statut === 'ouvert') ?? tries[0]
+}
+
 /** Les exercices, du plus récent au plus ancien, et l'exercice par défaut de la page de la campagne (`campagneParDefaut`). */
 export const listerExercices =
   (deps: DepsRequete) =>
@@ -31,7 +40,7 @@ export const listerExercices =
     const active = exigerBudget(deps)
     if (!active.ok) return active
     const exercices = (await tousVisibles(deps, 'exercice')).toSorted((a, b) => b.annee - a.annee)
-    const parDefaut = exercices.find((e) => e.statut === 'ouvert' && e.campagnes.some((c) => c.etat === 'en_cours')) ?? exercices.find((e) => e.statut === 'ouvert') ?? exercices[0]
+    const parDefaut = exerciceParDefaut(exercices)
     return ok({
       exercices: exercices.map((e) => ({ id: e.id, titre: e.titre, annee: e.annee, debutMois: e.debutMois, statut: e.statut })),
       peutCreer: acces.valeur.roles.some((role) => PERMISSIONS.creerExercice.includes(role)),

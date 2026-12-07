@@ -104,3 +104,19 @@ describe('lireLotsInitiative : dates et équipes (UX-E12-F02)', () => {
     expect(r.ok && r.valeur.equipes).toEqual(expect.arrayContaining(['Alpha', 'Beta']))
   })
 })
+
+describe('LireLotsInitiative : lot précédent d\'un lot « à la suite » (RG-OLO-03)', () => {
+  it('suiteDe : premier lot non daté nul, deuxième = le premier, lot daté nul, lot à dater nul', async () => {
+    const m = monde()
+    await m.poser(objets.initiative({ statut: 'en_instruction', demarrage: '2027-T1', lots: [lot(1), lot(2), lot(3, 'a_planifier', { demarrage: '2027-T4' }), lot(4)], compteurLots: 4 }))
+    const r = await lireLotsInitiative(m.deps)({ id: INI })
+    expect(r.ok && r.valeur.lots.map((l) => [l.id, l.suiteDe, l.periode?.debut ?? null])).toEqual([
+      ['INI-001-L1', null, '2027-T1'], ['INI-001-L2', 'INI-001-L1', '2027-T2'], ['INI-001-L3', null, '2027-T4'], ['INI-001-L4', 'INI-001-L3', '2028-T1'],
+    ])
+    const sans = monde()
+    await sans.poser(objets.initiative({ statut: 'en_instruction', lots: [lot(1), lot(2)], compteurLots: 2 }))
+    const a = await lireLotsInitiative(sans.deps)({ id: INI })
+    expect(a.ok && a.valeur.lots.map((l) => [l.suiteDe, l.periode])).toEqual([[null, null], [null, null]])
+  })
+})
+

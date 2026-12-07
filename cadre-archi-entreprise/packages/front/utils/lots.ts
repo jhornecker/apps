@@ -8,6 +8,9 @@ export type PeriodeApi = { debut: string; fin: string }
 export type LotInitApi = {
   id: string; titre: string; statut: string; livrables: string | null; dureeTrimestres: number | null; liens: readonly LienLotApi[]
   statutsAtteignables: readonly string[]; supprimable: boolean; alertes: readonly string[]; periode: PeriodeApi | null
+  /** UX-E12-L1 et L2 : trimestre saisi (`null` : à la suite), équipe, lot précédent d'un lot « à la suite » (`null` : il suit le démarrage de l'initiative). */
+  demarrage?: string | null; equipe?: string | null; suiteDe?: string | null
+  taille?: string | null; chargeJh?: number | null; confiance?: string | null
   alertesDependances?: readonly { code: string; niveau: 'rouge' | 'orange'; cible: string; classeePar: string | null }[]
 }
 export type ConsolidationApi = {
@@ -15,7 +18,10 @@ export type ConsolidationApi = {
   implicite: boolean; periode: PeriodeApi | null; avancement: { livres: number; total: number }
   etat: 'non_demarree' | 'en_cours' | 'livree'; alerte: 'orange' | 'rouge' | null
 }
-export type LotsInitiativeApi = { initiative: string; etape: string; modifiable: boolean; demarrage: string | null; dureeTrimestres: number | null; minimum: number; reste: number; lots: readonly LotInitApi[]; consolidation: ConsolidationApi }
+export type LotsInitiativeApi = { initiative: string; etape: string; modifiable: boolean; demarrage: string | null; dureeTrimestres: number | null; minimum: number; reste: number; lots: readonly LotInitApi[]; consolidation: ConsolidationApi
+  /** Équipes déjà saisies dans le portefeuille (suggestions de saisie). */
+  equipes?: readonly string[]
+}
 
 const COULEURS_LOT: Readonly<Record<string, CouleurStatut>> = { a_planifier: 'brouillon', planifie: 'attente', en_cours: 'derogation', livre: 'conforme', abandonne: 'brouillon' }
 const COULEURS_ETAT: Readonly<Record<string, CouleurStatut>> = { non_demarree: 'brouillon', en_cours: 'attente', livree: 'conforme' }
