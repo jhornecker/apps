@@ -45,7 +45,7 @@ describe('lireCoutValeurCampagne', () => {
     const v = ok(await lireCoutValeurCampagne(deps(m))({ campagne: 'EXE-2027-T1' }))
     const g = ok(await lireGrilleCampagne(deps(m))({ campagne: 'EXE-2027-T1' }))
     expect([...v.points, ...v.nonPlacees].map((p) => [p.initiative, p.dedans]).toSorted((a, b) => String(a[0]).localeCompare(String(b[0])))).toEqual(idsGrille(g))
-    expect(v).toMatchObject({ nature: 'periode', portefeuilles: ['dig', 'dat'], portefeuille: null, seuilValeur: 3, medianeCout: 520 * K })
+    expect(v).toMatchObject({ nature: 'periode', portefeuilles: ['dig', 'dat'], ordrePortefeuilles: ['dig', 'fin', 'dat'], portefeuille: null, seuilValeur: 3, medianeCout: 520 * K })
     expect(v.points.map((p) => [p.initiative, p.cout, p.valeur, p.quadrant, p.situation])).toEqual([
       ['INI-001', 520 * K, 3, 'quick_wins', 'retenue'],
       ['INI-002', 3_100 * K, 2.8, 'a_questionner', 'non_retenue'],

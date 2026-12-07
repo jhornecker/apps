@@ -24,7 +24,7 @@ const nomPtf = (code: string | null): string => (code === null ? t('valeur.cout_
 const points = computed(() => props.donnees.points.map((p) => {
   const x = echelle.value.x(p.cout)
   const y = echelle.value.y(p.valeur)
-  const m = marqueCv(props.donnees.portefeuilles, p.portefeuille)
+  const m = marqueCv(props.donnees.ordrePortefeuilles, p.portefeuille)
   return { p, x, y, trace: traceCv(m.forme, x, y), teinte: m.teinte, place: pourcentCv(x, y) }
 }))
 const valeur = (p: PointCoutValeurApi): string => n(p.valeur, 'dixieme')
@@ -209,13 +209,12 @@ const placer = (el: unknown, place: { gauche: number; haut: number }): void => {
 .repere { font-size: 11px; fill: var(--texte-secondaire); }
 .id { font-size: 11.5px; fill: var(--texte); }
 .marque path { stroke-width: 2; stroke-linejoin: round; }
-.teinte-1 { stroke: var(--cout-valeur-1); }
-.teinte-2 { stroke: var(--cout-valeur-2); }
-.teinte-3 { stroke: var(--cout-valeur-3); }
+.teinte-0 { --cv: var(--texte-secondaire); }
+.teinte-1 { --cv: var(--cout-valeur-1); } .teinte-2 { --cv: var(--cout-valeur-2); } .teinte-3 { --cv: var(--cout-valeur-3); }
+.teinte-4 { --cv: var(--cout-valeur-4); } .teinte-5 { --cv: var(--cout-valeur-5); } .teinte-6 { --cv: var(--cout-valeur-6); }
+.marque path { stroke: var(--cv); }
 .creux { fill: var(--surface); }
-.teinte-1.plein { fill: var(--cout-valeur-1); }
-.teinte-2.plein { fill: var(--cout-valeur-2); }
-.teinte-3.plein { fill: var(--cout-valeur-3); }
+.plein { fill: var(--cv); }
 .cibles { position: absolute; inset: 0; pointer-events: none; }
 .cible { position: absolute; width: 1.9rem; height: 1.9rem; transform: translate(-50%, -50%); pointer-events: auto; }
 .cible :deep(.infobulle) { display: block; width: 100%; height: 100%; }

@@ -41,6 +41,8 @@ export type CoutValeurCampagne = {
   readonly nature: NatureCampagne
   /** Options du filtre portefeuille (« Tous » puis celles-ci) : portefeuilles de la campagne, de l'exercice pour l'annuelle. */
   readonly portefeuilles: readonly string[]
+  /** Portefeuilles de l'exercice, dans l'ordre de l'exercice : le rang donne la teinte et la forme d'un portefeuille, stables d'une campagne à l'autre (RG-CXV-08). */
+  readonly ordrePortefeuilles: readonly string[]
   /** Filtre appliqué ; nul : tous (un code hors des options est ignoré, CV-6). */
   readonly portefeuille: string | null
   readonly seuilValeur: number
@@ -91,7 +93,7 @@ export const lireCoutValeurCampagne =
     const points: PointCoutValeur[] = avecValeur.flatMap(({ base, niveau }) =>
       niveau.valeur === null || mediane === null ? [] : [{ ...base, valeur: niveau.valeur, notes: niveau.notes, comptees: niveau.comptees, quadrant: quadrantCoutValeur(niveau.valeur, base.cout, mediane) }])
     return ok({
-      campagne: lu.data.campagne, nature: naturePeriode(periode), portefeuilles, portefeuille: filtre, seuilValeur: SEUIL_VALEUR, medianeCout: mediane,
+      campagne: lu.data.campagne, nature: naturePeriode(periode), portefeuilles, ordrePortefeuilles: exercice.portefeuilles.map((p) => p.portefeuille), portefeuille: filtre, seuilValeur: SEUIL_VALEUR, medianeCout: mediane,
       effectifs: effectifsQuadrants(points.map((p) => p.quadrant)), points,
       nonPlacees: lignesPlacees.filter((x) => x.niveau.valeur === null).map((x) => x.base),
     })

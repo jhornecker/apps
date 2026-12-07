@@ -38,7 +38,11 @@ describe('géométrie du nuage (seul calcul du front)', () => {
     expect(g.valeurs.map((v) => v.n)).toEqual([1, 2, 3, 4, 5])
   })
   it('forme et teinte par rang dans les options du filtre ; URL de la vue', () => {
-    expect([marqueCv(['dig', 'dat'], 'dig'), marqueCv(['dig', 'dat'], 'dat'), marqueCv(['dig'], null)]).toEqual([{ forme: 'rond', teinte: 1 }, { forme: 'carre', teinte: 2 }, { forme: 'rond', teinte: 1 }])
+    // Rang dans l'exercice (RG-CXV-08) : Digital rond bleu, Finance triangle ocre, Data carré vert, quelle que soit la campagne ; sans portefeuille : neutre.
+    expect(F.t1.ordrePortefeuilles).toEqual(F.annuelle.ordrePortefeuilles)
+    const ordre = F.t1.ordrePortefeuilles
+    expect(['dig', 'fin', 'dat'].map((c) => marqueCv(ordre, c))).toEqual([{ forme: 'rond', teinte: 1 }, { forme: 'triangle', teinte: 2 }, { forme: 'carre', teinte: 3 }])
+    expect([marqueCv(ordre, null), marqueCv(ordre, 'inconnu')]).toEqual([{ forme: 'rond', teinte: 0 }, { forme: 'rond', teinte: 0 }])
     expect(urlCoutValeur('EXE-2027-T1', null)).toBe('budget/campagnes/EXE-2027-T1/cout-valeur')
     expect(urlCoutValeur('EXE-2027-T1', 'dig')).toBe('budget/campagnes/EXE-2027-T1/cout-valeur?portefeuille=dig')
   })
@@ -114,6 +118,21 @@ describe('vue Coût × valeur', () => {
     expect(w.get('.marque[data-id="INI-022"] path').classes()).toContain('plein')
     expect(w.get('button.point[data-id="INI-022"]').attributes('aria-label')).toContain('projetée')
     w.unmount()
+  })
+  it('teinte et forme stables d’une campagne à l’autre (M1) ; sans portefeuille : marque neutre (m1)', async () => {
+    const t1 = await monter()
+    const a = await monter({ campagne: 'EXE-2027-A' })
+    const marque = (w: typeof t1, id: string) => w.get(`.marque[data-id="${id}"] path`).classes().find((c) => c.startsWith('teinte-'))
+    expect([marque(t1, 'INI-006'), marque(a, 'INI-006'), marque(a, 'INI-009'), marque(t1, 'INI-001')]).toEqual(['teinte-3', 'teinte-3', 'teinte-2', 'teinte-1'])
+    t1.unmount()
+    a.unmount()
+    const premier = F.t1.points[0]
+    if (premier === undefined) throw new Error('fixture vide')
+    lire.mockResolvedValueOnce({ ...F.t1, points: [{ ...premier, portefeuille: null }] })
+    const s = await monter()
+    expect(s.get('g.marque path').classes()).toContain('teinte-0')
+    expect(s.get('button.point').attributes('aria-label')).toContain('Sans portefeuille')
+    s.unmount()
   })
   it('vue vide ou en erreur', async () => {
     const vide: CoutValeurApi = { ...F.t1, points: [], nonPlacees: [], medianeCout: null }

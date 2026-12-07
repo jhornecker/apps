@@ -36,7 +36,7 @@ const options = computed(() => [{ cle: TOUS, libelle: t('valeur.cout_valeur.tous
 const choisir = (cle: string): void => emit('portefeuille', cle === TOUS ? null : cle)
 const annuelle = computed(() => donnees.value?.nature === 'annuelle')
 const legende = computed(() => (donnees.value?.portefeuilles ?? []).map((p) => {
-  const m = marqueCv(donnees.value?.portefeuilles ?? [], p)
+  const m = marqueCv(donnees.value?.ordrePortefeuilles ?? [], p)
   return { code: p, trace: traceCv(m.forme, 9, 9, 6), teinte: m.teinte }
 }))
 const rond = traceCv('rond', 9, 9, 6)
@@ -143,9 +143,10 @@ const rond = traceCv('rond', 9, 9, 6)
 .legende > span { display: inline-flex; align-items: center; gap: 0.35rem; }
 .marque { width: 18px; height: 18px; }
 .marque path { stroke-width: 2; }
-.teinte-1 { stroke: var(--cout-valeur-1); fill: var(--cout-valeur-1); }
-.teinte-2 { stroke: var(--cout-valeur-2); fill: var(--cout-valeur-2); }
-.teinte-3 { stroke: var(--cout-valeur-3); fill: var(--cout-valeur-3); }
+.teinte-0 { --cv: var(--texte-secondaire); }
+.teinte-1 { --cv: var(--cout-valeur-1); } .teinte-2 { --cv: var(--cout-valeur-2); } .teinte-3 { --cv: var(--cout-valeur-3); }
+.teinte-4 { --cv: var(--cout-valeur-4); } .teinte-5 { --cv: var(--cout-valeur-5); } .teinte-6 { --cv: var(--cout-valeur-6); }
+.marque path[class*='teinte-'] { stroke: var(--cv); fill: var(--cv); }
 .neutre { stroke: var(--texte-secondaire); }
 .neutre.plein { fill: var(--texte-secondaire); }
 .neutre.creux { fill: var(--surface); }

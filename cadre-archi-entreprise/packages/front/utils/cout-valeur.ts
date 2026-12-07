@@ -1,3 +1,4 @@
+import { teintePortefeuille } from '~/utils/roadmap'
 import type { NotesValeurApi } from '~/utils/valeur'
 
 /**
@@ -14,6 +15,8 @@ export type CoutValeurApi = {
   campagne: string
   nature: 'annuelle' | 'periode'
   portefeuilles: readonly string[]
+  /** Portefeuilles de l'exercice, dans son ordre : rang de la teinte et de la forme (stables d'une campagne à l'autre). */
+  ordrePortefeuilles: readonly string[]
   portefeuille: string | null
   seuilValeur: number
   medianeCout: number | null
@@ -67,12 +70,15 @@ export const reperesCv = (e: EchelleCv, mediane: number, seuil: number) => {
   }
 }
 
-/** Forme et teinte d'un portefeuille : son rang dans les options du filtre (rond, carré, triangle, losange ; trois teintes `--cout-valeur-N`). */
+/**
+ * Forme et teinte d'un portefeuille (RG-CXV-08) : son rang dans l'exercice (`teintePortefeuille`, comme la grille), stable d'une campagne à l'autre. Teinte
+ * `--cout-valeur-N` (1 à 6) ; forme rond, triangle, carré, losange selon le même rang. Sans portefeuille (ou inconnu) : rond neutre, teinte 0.
+ */
 export type FormeCv = 'rond' | 'carre' | 'triangle' | 'losange'
-const FORMES: readonly FormeCv[] = ['rond', 'carre', 'triangle', 'losange']
-export const marqueCv = (portefeuilles: readonly string[], code: string | null): { forme: FormeCv; teinte: number } => {
-  const rang = Math.max(0, code === null ? -1 : portefeuilles.indexOf(code))
-  return { forme: FORMES[rang % FORMES.length] ?? 'rond', teinte: (rang % 3) + 1 }
+const FORMES: readonly FormeCv[] = ['rond', 'triangle', 'carre', 'losange']
+export const marqueCv = (ordre: readonly string[], code: string | null): { forme: FormeCv; teinte: number } => {
+  const teinte = code === null ? 0 : teintePortefeuille(ordre, code)
+  return { forme: teinte === 0 ? 'rond' : (FORMES[(teinte - 1) % FORMES.length] ?? 'rond'), teinte }
 }
 /** Tracé d'une marque centrée en (x, y), rayon visuel 7. */
 export const traceCv = (forme: FormeCv, x: number, y: number, r = 7): string => {

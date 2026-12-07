@@ -127,10 +127,14 @@
   --carte-time-tolerate: #f0f2f6;
   --carte-time-basse: #5d6678;
   --carte-time-sans-objet: #7d8798;
-  /* Vue Coût × valeur (UX-E08-F04) : marques par rang de portefeuille (≥ 3:1 sur la surface et la zone Quick wins), zone Quick wins. */
+  /* Vue Coût × valeur (UX-E08-F04) : teinte par rang du portefeuille dans l'exercice (`teintePortefeuille`), sur la palette des portefeuilles
+     (rangs 1, 3, 4, 5, 6 puis 2 : le gris en dernier, comme la maquette) ; ≥ 3:1 sur la surface et la zone Quick wins. */
   --cout-valeur-1: #2f5bea;
-  --cout-valeur-2: #1f8a63;
-  --cout-valeur-3: #b9770e;
+  --cout-valeur-2: #b9770e;
+  --cout-valeur-3: #1f8a63;
+  --cout-valeur-4: #7a5acf;
+  --cout-valeur-5: #0e8f8f;
+  --cout-valeur-6: #5d6678;
   --cout-valeur-quick-wins: #e6f4ec;
 }
 /* Boutons, sélecteurs et liens-boutons : une seule définition pour toute l'application (les écrans ne gardent que leurs variantes). */

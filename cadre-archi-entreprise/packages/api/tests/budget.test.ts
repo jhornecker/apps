@@ -410,7 +410,7 @@ describe('API Budget : calculs de période (F13) et reste à faire (F14)', () =>
     const h = await preparer()
     const r = await h.get('/budget/campagnes/EXE-2027-S1/cout-valeur?portefeuille=digital', 'lecteur')
     expect(r.statusCode).toBe(200)
-    expect(r.json()).toMatchObject({ campagne: 'EXE-2027-S1', seuilValeur: 3, effectifs: { quick_wins: 0, projets_majeurs: 0, petits_gains: 0, a_questionner: 0 } })
+    expect(r.json()).toMatchObject({ campagne: 'EXE-2027-S1', ordrePortefeuilles: expect.arrayContaining(['digital']), seuilValeur: 3, effectifs: { quick_wins: 0, projets_majeurs: 0, petits_gains: 0, a_questionner: 0 } })
     expect(r.json().nonPlacees.map((x: { initiative: string }) => x.initiative)).toContain('INI-001')
     expect((await h.get('/budget/campagnes/EXE-2027-T3/cout-valeur')).statusCode).toBe(404)
     expect((await h.get('/budget/campagnes/EXE-2027-S1/cout-valeur?portefeuille=../x')).statusCode).toBe(400)

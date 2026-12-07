@@ -10,6 +10,11 @@ export const t1: CoutValeurApi = {
     "dig",
     "dat"
   ],
+  "ordrePortefeuilles": [
+    "dig",
+    "fin",
+    "dat"
+  ],
   "portefeuille": null,
   "seuilValeur": 3,
   "medianeCout": 600000,
@@ -142,6 +147,11 @@ export const t1Digital: CoutValeurApi = {
     "dig",
     "dat"
   ],
+  "ordrePortefeuilles": [
+    "dig",
+    "fin",
+    "dat"
+  ],
   "portefeuille": "dig",
   "seuilValeur": 3,
   "medianeCout": 900000,
@@ -220,6 +230,11 @@ export const annuelle: CoutValeurApi = {
   "campagne": "EXE-2027-A",
   "nature": "annuelle",
   "portefeuilles": [
+    "dig",
+    "fin",
+    "dat"
+  ],
+  "ordrePortefeuilles": [
     "dig",
     "fin",
     "dat"

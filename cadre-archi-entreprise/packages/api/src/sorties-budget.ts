@@ -196,7 +196,7 @@ export const SortieGrilleCampagne = z.strictObject({
 const SituationCoutValeur = z.enum(['retenue', 'projetee', 'non_retenue'])
 const NonPlaceeCoutValeurSortie = z.strictObject({ initiative: IniId, titre: z.string(), portefeuille: CodeParametre.nullable(), cout: z.number().int(), dedans: z.boolean(), situation: SituationCoutValeur })
 export const SortieCoutValeurCampagne = z.strictObject({
-  campagne: CampagneId, nature: NatureCampagne, portefeuilles: z.array(CodeParametre), portefeuille: CodeParametre.nullable(), seuilValeur: z.number(), medianeCout: z.number().int().nullable(),
+  campagne: CampagneId, nature: NatureCampagne, portefeuilles: z.array(CodeParametre), ordrePortefeuilles: z.array(CodeParametre), portefeuille: CodeParametre.nullable(), seuilValeur: z.number(), medianeCout: z.number().int().nullable(),
   effectifs: z.record(QuadrantCoutValeur, z.number().int().nonnegative()),
   points: z.array(NonPlaceeCoutValeurSortie.extend({ valeur: z.number().min(1).max(5), notes: NiveauValeur.shape.notes, comptees: z.number().int().min(1).max(4), quadrant: QuadrantCoutValeur })),
   nonPlacees: z.array(NonPlaceeCoutValeurSortie),
