@@ -67,6 +67,15 @@ describe('lireCarteTime', () => {
     expect(carte.filtres.domaines).toContain('Ventes')
   })
 
+  it('rang distinct dans une case : APP-001 et APP-006 en 2 × 2 ont les rangs 0 et 1, seules les autres cases restent à 0', async () => {
+    const carte = valeur(await lireCarteTime((await mondeParc()).deps)())
+    expect(carte.points.filter((p) => p.rang > 0).map((p) => p.application)).toEqual(['APP-006'])
+    const cases = new Map<string, number[]>()
+    for (const p of carte.points) cases.set(`${String(p.sante)}:${String(p.adequation)}`, [...(cases.get(`${String(p.sante)}:${String(p.adequation)}`) ?? []), p.rang])
+    for (const rangs of cases.values()) expect(rangs).toEqual(rangs.map((_, i) => i))
+    expect(cases.get('2:2')).toEqual([0, 1])
+  })
+
   it('filtres domaine et criticité ; criticité inconnue refusée', async () => {
     const m = await mondeParc()
     const ventes = valeur(await lireCarteTime(m.deps)({ domaine: 'Ventes', criticite: 'haute' }))

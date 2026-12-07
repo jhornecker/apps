@@ -215,6 +215,22 @@ describe('carte TIME (F09)', () => {
     expect(bulle({ ...p004, sante: 5 }).etiquette.ancre).toBe('end')
   })
 
+  it('bulles de la même case (APP-001 et APP-006 en 2 × 2) : écartées autour du centre, sans se couvrir, étiquettes vers l’extérieur', () => {
+    const memeCase = carte.points.filter((p) => p.sante === 2 && p.adequation === 2)
+    expect(memeCase.map((p) => `${p.application}:${String(p.rang)}`)).toEqual(['APP-001:0', 'APP-006:1'])
+    const [a, b] = memeCase.map((p) => bulle(p, carte.points))
+    if (!a || !b) throw new Error('fixture')
+    // Ni l'une sur l'autre (distance des centres ≥ somme des rayons), ni hors de la case (138 × 84 autour du centre).
+    expect(Math.hypot(a.cx - b.cx, a.cy - b.cy)).toBeGreaterThanOrEqual(a.r + b.r)
+    const centre = bulle({ ...memeCase[0], rang: 0 } as (typeof memeCase)[number])
+    for (const x of [a, b]) expect(Math.abs(x.cx - centre.cx)).toBeLessThanOrEqual(40)
+    // Rang 0 à gauche, étiquette à gauche ; rang 1 à droite, étiquette à droite : les deux ID restent lisibles.
+    expect(a.cx).toBeLessThan(b.cx)
+    expect([a.etiquette.ancre, b.etiquette.ancre]).toEqual(['end', 'start'])
+    expect(a.etiquette.x).toBeLessThan(a.cx - a.r)
+    expect(b.etiquette.x).toBeGreaterThan(b.cx + b.r)
+  })
+
   it('SVG : une bulle par point en lien vers l’onglet Notation, anneau et « décidé » sur l’écart, point « à revoir », couleur par mode', async () => {
     const w = mount(CarteTimeSvg, { props: { points: carte.points, mode: 'criticite' }, global: global() })
     expect(w.findAll('a.app-lien')).toHaveLength(8)

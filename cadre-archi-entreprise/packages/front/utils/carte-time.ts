@@ -10,7 +10,10 @@ const Y0 = 20
 const Y1 = 500
 /** Rayon d'une bulle aux utilisateurs inconnus (contour pointillé, taille fixe). */
 export const RAYON_INCONNU = 10
-const DECALAGE_RANG = 18
+/** Jeu entre deux bulles de la même case, en plus du rayon de la plus grosse. */
+const MARGE_RANG = 4
+/** Écart maximal au centre de la case (une case fait 138 × 84) : les bulles restent dans leur case. */
+const DECALAGE_MAX = 40
 
 export const xSante = (note: number): number => X0 + ((note - 0.5) / 5) * (X1 - X0)
 export const yAdequation = (note: number): number => Y0 + ((5.9 - note) / 5.7) * (Y1 - Y0)
@@ -40,15 +43,32 @@ export type Bulle = { cx: number; cy: number; r: number; inconnu: boolean; etiqu
 type Placable = Pick<PointCarte, 'sante' | 'adequation' | 'rayon' | 'rang' | 'ecart'>
 
 /**
- * Place une bulle : centre par les notes, décalé selon son rang parmi les bulles de mêmes notes. Étiquette à droite ; à gauche en bord
- * droit ; dessous quand une autre bulle de la même ligne est à moins de deux crans à droite (l'étiquette la couvrirait).
+ * Place une bulle : centre par les notes. Plusieurs bulles de mêmes notes (rang rendu par le serveur, distinct dans la case) se répartissent
+ * en cercle autour du centre, à une distance qui écarte la plus grosse : rang 0 à gauche, étiquette tournée vers l'extérieur, pour que
+ * chaque titre et chaque ID restent lisibles. Bulle seule : étiquette à droite ; à gauche en bord droit ; dessous quand une autre bulle de
+ * la même ligne est à moins de deux crans à droite (l'étiquette la couvrirait).
  */
 export const bulle = (p: Placable, voisins: readonly Placable[] = []): Bulle => {
   const r = p.rayon ?? RAYON_INCONNU
-  const angle = (p.rang * Math.PI) / 3
-  const cx = xSante(p.sante) + (p.rang === 0 ? 0 : Math.cos(angle) * DECALAGE_RANG * Math.ceil(p.rang / 6))
-  const cy = yAdequation(p.adequation) + (p.rang === 0 ? 0 : Math.sin(angle) * DECALAGE_RANG * Math.ceil(p.rang / 6))
+  const memeCase = voisins.filter((v) => v.sante === p.sante && v.adequation === p.adequation)
+  const k = Math.max(memeCase.length, p.rang + 1)
   const ecart = p.ecart ? 6 : 0
+  if (k > 1) {
+    const plusGros = Math.max(r, ...memeCase.map((v) => v.rayon ?? RAYON_INCONNU))
+    const distance = Math.min(plusGros + MARGE_RANG, DECALAGE_MAX)
+    const angle = Math.PI + (2 * Math.PI * p.rang) / k
+    const cx = xSante(p.sante) + Math.round(Math.cos(angle) * distance * 10) / 10
+    const cy = yAdequation(p.adequation) + Math.round(Math.sin(angle) * distance * 10) / 10
+    const cos = Math.cos(angle)
+    const etiquette = cos < -0.2
+      ? { x: cx - r - 8 - ecart, y: cy + 1, ancre: 'end' as const }
+      : cos > 0.2
+        ? { x: cx + r + 8 + ecart, y: cy + 1, ancre: 'start' as const }
+        : { x: cx, y: Math.sin(angle) < 0 ? cy - r - (p.ecart ? 30 : 22) : cy + r + (p.ecart ? 24 : 16), ancre: 'middle' as const }
+    return { cx, cy, r, inconnu: p.rayon === null, etiquette, revoir: { x: cx + r * 0.72, y: cy - r * 0.72 }, anneau: r + 6, decide: { x: cx, y: cy - r - 12 } }
+  }
+  const cx = xSante(p.sante)
+  const cy = yAdequation(p.adequation)
   const gauche = p.sante >= 5
   const dessous = !gauche && voisins.some((v) => v !== p && v.adequation === p.adequation && v.sante > p.sante && v.sante - p.sante <= 2)
   const etiquette = dessous
