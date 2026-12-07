@@ -1337,6 +1337,10 @@ export const evaluation: LectureEvaluationApi = {
     "propositions": {
       "permis": true,
       "raison": null
+    },
+    "extraire": {
+      "permis": false,
+      "raison": "a_venir"
     }
   },
   "creations": {

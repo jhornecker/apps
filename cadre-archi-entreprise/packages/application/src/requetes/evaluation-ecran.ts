@@ -25,6 +25,8 @@ export const GestesEvaluation = z.strictObject({
   assistant: Geste,
   /** Retenir ou rejeter un verdict proposé. */
   propositions: Geste,
+  /** Relancer l'extraction du graphe depuis les sources : renvoyée à UX-E09 (EPIC Q1), toujours « à venir » ici. */
+  extraire: Geste,
 })
 export type GestesEvaluation = z.infer<typeof GestesEvaluation>
 
@@ -77,6 +79,7 @@ export const gestesEvaluation = (
     noterArchitecture: geste(u, 'noterArchitecture', 'evaluerFamilles'),
     assistant: premier(gesteAssistant(u, assistant, 'proposerVerdicts'), validee, grapheNonValide),
     propositions: premier(geste(u, 'retenirVerdictsProposes', 'ecarterVerdictPropose'), validee, grapheNonValide),
+    extraire: refus('a_venir'),
   }
 }
 

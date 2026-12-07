@@ -2318,6 +2318,10 @@ export const evaluationGraphe: LectureEvaluationApi = {
     "propositions": {
       "permis": false,
       "raison": "graphe_non_valide"
+    },
+    "extraire": {
+      "permis": false,
+      "raison": "a_venir"
     }
   },
   "creations": {
@@ -3843,6 +3847,10 @@ export const evaluationRegles: LectureEvaluationApi = {
     "propositions": {
       "permis": true,
       "raison": null
+    },
+    "extraire": {
+      "permis": false,
+      "raison": "a_venir"
     }
   },
   "creations": {
@@ -5368,6 +5376,10 @@ export const evaluationLecteur: LectureEvaluationApi = {
     "propositions": {
       "permis": false,
       "raison": "role"
+    },
+    "extraire": {
+      "permis": false,
+      "raison": "a_venir"
     }
   },
   "creations": {
@@ -6890,6 +6902,10 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
     "propositions": {
       "permis": true,
       "raison": null
+    },
+    "extraire": {
+      "permis": false,
+      "raison": "a_venir"
     }
   },
   "creations": {

@@ -75,6 +75,7 @@ export type GestesEvaluationApi = {
   noterArchitecture: Geste
   assistant: Geste
   propositions: Geste
+  extraire: Geste
 }
 export type LectureEvaluationApi = {
   evaluation: {
