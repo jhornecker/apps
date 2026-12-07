@@ -22,7 +22,7 @@ export type ResumeExercice = { readonly id: ExerciceId; readonly titre: string; 
  */
 export type ListeExercices = { readonly exercices: readonly ResumeExercice[]; readonly peutCreer: boolean; readonly campagneParDefaut: ExerciceId | null }
 
-/** Les exercices, du plus récent au plus ancien (le front prend le plus récent `ouvert` par défaut, V1-13). */
+/** Les exercices, du plus récent au plus ancien, et l'exercice par défaut de la page de la campagne (`campagneParDefaut`). */
 export const listerExercices =
   (deps: DepsRequete) =>
   async (): Promise<Result<ListeExercices, ErreurCommande>> => {
