@@ -47,7 +47,8 @@
     "valeur": "{valeur} / 5 ({notes})",
     "non_notee": "non notée",
     "note_axe": "{axe} {note}",
-    "sans_note": "—"
+    "sans_note": "—",
+    "separateur": " · "
   },
   "cout_valeur": {
     "vue": "Vue :",
@@ -89,6 +90,7 @@
     "bulle_valeur": "Valeur {valeur} / 5",
     "non_placees": "Non placée (aucune note de valeur) : | Non placées (aucune note de valeur) :",
     "separateur": ", ",
+    "titre_non_placee": " {titre}",
     "toutes_notees": "Toutes les initiatives affichées ont au moins une note de valeur.",
     "aucune": "Aucune initiative dans cette campagne.",
     "erreur": "La vue Coût × valeur n'a pas pu être lue.",

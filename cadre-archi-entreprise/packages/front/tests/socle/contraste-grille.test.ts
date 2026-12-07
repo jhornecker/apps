@@ -101,3 +101,20 @@ describe.each(THEMES)('bloc retenu de la frise, thème %s', (theme) => {
     expect(rapport(val('--bloc-retenu-texte'), sous(val('--bloc-retenu-voile'), val(`--portefeuille-${n}`)))).toBeGreaterThanOrEqual(4.5)
   })
 })
+
+/** Vue Coût × valeur (UX-E08-F04) : les marques de portefeuille se voient sur la surface et sur la zone Quick wins (au moins 3:1, élément graphique). */
+describe.each(THEMES)('vue Coût × valeur, thème %s', (theme) => {
+  const v = lire(theme)
+  const val = (nom: string): string => v.get(nom) ?? ''
+  it.each(['1', '2', '3'])('--cout-valeur-%s se voit sur la surface et sur la zone Quick wins', (n) => {
+    expect(val(`--cout-valeur-${n}`)).toMatch(/^#[0-9a-f]{6}$/i)
+    for (const fond of ['--surface', '--cout-valeur-quick-wins']) expect(rapport(val(`--cout-valeur-${n}`), val(fond)), fond).toBeGreaterThanOrEqual(3)
+  })
+  it('la zone Quick wins se distingue de la surface', () => {
+    expect(rapport(val('--cout-valeur-quick-wins'), val('--surface'))).toBeGreaterThanOrEqual(1.1)
+  })
+})
+it('vue Coût × valeur : le thème sombre garde la palette validée (bleu, vert, ocre)', () => {
+  const v = lire('sombre')
+  expect(['1', '2', '3'].map((n) => v.get(`--cout-valeur-${n}`))).toEqual(['#338ced', '#1fa37a', '#c98a1e'])
+})

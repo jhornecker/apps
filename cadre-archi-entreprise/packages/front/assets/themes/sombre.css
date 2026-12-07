@@ -101,4 +101,9 @@
   --carte-time-tolerate: #262c37;
   --carte-time-basse: #9aa3b4;
   --carte-time-sans-objet: #7f899b;
+  /* Vue Coût × valeur (UX-E08-F04) : marques par rang de portefeuille (≥ 3:1 sur la surface et la zone Quick wins), zone Quick wins. */
+  --cout-valeur-1: #338ced;
+  --cout-valeur-2: #1fa37a;
+  --cout-valeur-3: #c98a1e;
+  --cout-valeur-quick-wins: #16301f;
 }

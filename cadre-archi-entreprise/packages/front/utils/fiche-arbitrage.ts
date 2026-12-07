@@ -1,6 +1,7 @@
 import type { LigneGeste } from '~/composables/useGrilleGestes'
 import type { LectureMontantsInitiativeApi } from '~/utils/budget'
 import type { AlerteLigneApi, PrioriteGrille, StatutBudgetGrille } from '~/utils/grille'
+import type { NiveauValeurApi } from '~/utils/valeur'
 
 /**
  * Fiche d'arbitrage commune (UX-E04-F07) et aperçu d'un geste (F06) : types de `GET /budget/initiatives/:id/fiche-arbitrage` et
@@ -43,6 +44,8 @@ export type FicheArbitrageApi = {
   droits: { priorite: boolean; planification: boolean; statut: boolean; etalement: boolean; ajustement: boolean; annotation: boolean; chiffrage: boolean; resteAFaire: boolean }
   /** UX-E04-F20 : cases Retenue (campagne désignée) et Projetée (annuelle), leurs droits, atterrissage de l'exercice. */
   campagne: { retenueDans: string | null; projetee: boolean; droits: { retenir: boolean; projeter: boolean }; atterrissage: { total: number | null; ecart: number | null } }
+  /** UX-E08-F04 (RG-CXV-14) : niveau de valeur (valeur au dixième, quatre notes, comptées), ligne « Valeur » de l'onglet Détail. */
+  valeur: NiveauValeurApi
 }
 
 export type EtatArbitrageApi = {
