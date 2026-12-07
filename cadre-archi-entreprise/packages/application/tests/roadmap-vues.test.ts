@@ -124,9 +124,8 @@ describe('lireRoadmapVues sans Budget : par priorité', () => {
     expect((await lire(m)).bandes.map((b) => [b.code, b.lignes.map((l) => [l.initiative, l.portefeuille])])).toEqual([['p3', [['INI-080', null]]]])
   })
 
-  it('aucun scénario ni composition dans le référentiel : la lecture ne dépend que des dates des initiatives', async () => {
+  it('la lecture ne dépend que des dates des initiatives', async () => {
     const m = monde(); await jeuSimple(m)
-    expect(await m.index.lister('scenario')).toEqual([])
     expect((await lire(m)).bandes.flatMap((b) => b.lignes)).toHaveLength(4)
   })
 

@@ -10,7 +10,6 @@ import { charger, ecrireObjet, enEcriture, noteAction, preparer, refuserSiFinal,
 import { empreinteObjet } from './empreinte.ts'
 import { roleSurObjet } from './modifier-objet.ts'
 import type { Utilisateur } from '../ports/identite.ts'
-import { synchroniserInitiative } from './scenarios-sync.ts'
 import { lireExerciceIndex } from '../requetes/budget-initiative.ts'
 import { tousVisibles } from '../requetes/commun.ts'
 
@@ -53,12 +52,10 @@ const rolePourGarde = (i: Initiative, utilisateur: Utilisateur, garde: Garde): b
 
 /**
  * Garde commune : rôle de la matrice, extension active, initiative chargée, rôle sur l'objet (architecte, ou porteur de la sienne),
- * initiative non finale, empreinte, puis écriture sous verrou. `apres` : effet de bord sous le même verrou (placements de scénarios).
- */
+ * initiative non finale, empreinte, puis écriture sous verrou. */
 export const modifierInitiative = (
   deps: DepsEcriture, action: Action, id: IniId, empreinte: string | undefined, garde: Garde,
   transformer: (i: Initiative) => Result<Initiative, ErreurCommande> | Promise<Result<Initiative, ErreurCommande>>,
-  apres?: (avant: Initiative, ecrite: Initiative, auteur: string) => Promise<void>,
   motif?: string,
 ): Promise<Result<Initiative, ErreurCommande>> | Result<never, ErreurCommande> => {
   const acces = autoriser(deps, action, id)
@@ -87,7 +84,6 @@ export const modifierInitiative = (
     const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id, noteAction(action, motif === undefined ? {} : { motif }))
     if (!ecrit.ok) return ecrit
     const ecrite = ecrit.valeur as Initiative
-    if (apres !== undefined) await apres(lue.valeur, ecrite, utilisateur.id)
     return ok(ecrite)
   })
 }
@@ -253,8 +249,6 @@ export const definirDemarrage =
         if (!lu.success) return err(invalide(lu.error))
         return calendrierApres(deps, i, lu.data.demarrage, lu.data.dureeTrimestres, lu.data.exercice)
       },
-      // La taille d'une initiative sans lot : son placement dans les scénarios modifiables suit (comme `modifierObjet`).
-      async (avant, ecrite, auteur) => synchroniserInitiative(deps, auteur, avant, ecrite),
     )
   }
 

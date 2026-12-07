@@ -16,7 +16,6 @@ export const CHAMPS_MODIFIABLES = {
   enjeu: ['titre', 'origine', 'porteur', 'indicateur', 'horizon', 'tags', 'corps'],
   capacite: ['titre', 'responsableMetier', 'maturiteActuelle', 'maturiteCible', 'criticite', 'tags', 'corps'],
   nc: ['titre', 'gravite', 'source', 'responsable', 'echeance', 'tags', 'corps'],
-  scenario: ['titre', 'tags', 'corps'],
   exercice: ['titre', 'tags', 'corps'],
   // UX-E10-F04 : les versions passent par leurs commandes (`enregistrerVersion`, `positionnerVersion`, `retirerVersion`).
   technologie: ['titre', 'tags', 'categorie', 'produitEndoflife', 'corps'],
@@ -42,7 +41,6 @@ export const STATUTS_MODIFIABLES = {
   capacite: ['active'],
   nc: ['ouverte', 'en_remediation'],
   instance: ['planifiee', 'ordre_du_jour_valide'],
-  scenario: ['brouillon', 'soumis'],
   exercice: ['ouvert'],
   technologie: ['active'],
   evaluation: ['brouillon'],

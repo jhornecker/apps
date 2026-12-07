@@ -15,7 +15,6 @@ export const lireAlertesDecision =
     if (objet?.type !== 'decision') return err({ code: 'objet_introuvable', id: entree.id })
     const etat = await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))
     const seances = await tousVisibles(deps, 'instance')
-    const scenarios = await tousVisibles(deps, 'scenario')
     const initiatives = await tousVisibles(deps, 'initiative')
     const dependances = dependancesDeclarees(initiatives).map((d) => ({ source: d.source, cible: d.lien.cible }))
     // La décision de priorisation acceptée la plus récente de chaque portefeuille : seule elle doit être portée par les initiatives (L4-E05).
@@ -29,7 +28,7 @@ export const lireAlertesDecision =
     }
     return ok({
       alertes: alertesDecision(objet, {
-        seances, scenarios, initiatives, dependances, portefeuilles: etat.parametrage.portefeuilles.map((p) => p.code), aujourdhui: deps.horloge.aujourdhui(),
+        seances, initiatives, dependances, portefeuilles: etat.parametrage.portefeuilles.map((p) => p.code), aujourdhui: deps.horloge.aujourdhui(),
         priorites: initiatives.map((i) => ({ id: i.id, priorite: i.priorite, rang: i.rang })), dernieresPriorisations: new Set([...dernieres.values()].map((d) => d.id)),
       }),
     })

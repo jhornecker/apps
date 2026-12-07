@@ -6,7 +6,6 @@ import { exigerBudget, exigerCapacite, typeInstancePermis } from '../extensions.
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { contenuStable, empreinteObjet } from './empreinte.ts'
-import { synchroniserInitiative, synchroniserPortefeuille } from './scenarios-sync.ts'
 import { charger, enEcriture, enregistrer, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
 /** Plafond du corps markdown d'un objet, en caractères. */
@@ -21,8 +20,6 @@ const ETATS_PORTEUR: ReadonlySet<string> = new Set(['brouillon', 'en_qualificati
 
 export const roleSurObjet = (objet: Objet, utilisateur: Utilisateur): boolean => {
   if (utilisateur.roles.includes('architecte')) return true
-  // Un scénario n'a pas de propriétaire individuel (le propriétaire d'un portefeuille est un libellé) : le porteur modifie le texte des brouillons et des soumis.
-  if (utilisateur.roles.includes('porteur') && objet.type === 'scenario') return objet.statut === 'brouillon' || objet.statut === 'soumis'
   return (
     utilisateur.roles.includes('porteur') &&
     objet.type === 'initiative' &&
@@ -110,13 +107,6 @@ export const modifierObjet =
       if (!prepare.ok) return prepare
       // Sans changement réel (comparaison après normalisation par le schéma) : rien n'est écrit, pas même une version d'historique.
       if (contenuStable(prepare.valeur) === contenuStable(objet)) return ok(objet)
-      const ecrit = await enregistrer(deps, fusion, utilisateur.id)
-      // L4-E08 : une initiative qui change de portefeuille sort des scénarios de l'ancien.
-      if (ecrit.ok && objet.type === 'initiative' && objet.portefeuille !== null && ecrit.valeur.type === 'initiative' && ecrit.valeur.portefeuille !== objet.portefeuille) {
-        await synchroniserPortefeuille(deps, utilisateur.id, objet.id, objet.portefeuille)
-      }
-      // Date de démarrage ou taille : les placements des scénarios suivent.
-      if (ecrit.ok && objet.type === 'initiative' && ecrit.valeur.type === 'initiative') await synchroniserInitiative(deps, utilisateur.id, objet, ecrit.valeur)
-      return ecrit
+      return enregistrer(deps, fusion, utilisateur.id)
     })
   }

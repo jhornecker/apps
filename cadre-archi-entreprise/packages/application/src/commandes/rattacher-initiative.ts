@@ -3,7 +3,6 @@ import { autoriser } from '../securite/autoriser.ts'
 import { charger, ecrireObjet, enEcriture, preparer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { roleSurObjet } from './modifier-objet.ts'
 import { contenuStable } from './empreinte.ts'
-import { synchroniserInitiative, synchroniserPortefeuille } from './scenarios-sync.ts'
 
 const FINALS: readonly Initiative['statut'][] = ['cloturee', 'abandonnee']
 
@@ -54,11 +53,6 @@ export const rattacherInitiative =
       if (contenuStable(prepare.valeur) === contenuStable(initiative)) return ok(initiative)
       const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id)
       if (!ecrit.ok) return ecrit
-      // L4-E08 : elle sort des scénarios de l'ancien portefeuille et revient au bac du nouveau.
-      const nouveau = ecrit.valeur as Initiative
-      if (initiative.portefeuille !== null && initiative.portefeuille !== nouveau.portefeuille) await synchroniserPortefeuille(deps, utilisateur.id, initiative.id, initiative.portefeuille)
-      // Date de démarrage : les placements des scénarios modifiables se décalent du même écart.
-      await synchroniserInitiative(deps, utilisateur.id, initiative, nouveau)
-      return ok(nouveau)
+      return ok(ecrit.valeur as Initiative)
     })
   }

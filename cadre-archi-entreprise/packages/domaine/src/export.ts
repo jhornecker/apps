@@ -17,7 +17,6 @@ export const DOSSIER_EXPORT_PAR_TYPE = {
   application: 'applications',
   nc: 'nc',
   instance: 'instances',
-  scenario: 'scenarios',
   exercice: 'exercices',
   technologie: 'technologies',
   evaluation: 'evaluations',

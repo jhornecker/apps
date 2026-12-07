@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { StatutDecision, StatutApplication, StatutCapacite, StatutEnjeu, StatutGap, StatutInitiative, StatutNc, StatutRegle, StatutInstance, StatutScenario, StatutExercice, StatutTechnologie, StatutEvaluation, TYPES_OBJET, type TypeObjet } from '@cadre/domaine'
+import { StatutDecision, StatutApplication, StatutCapacite, StatutEnjeu, StatutGap, StatutInitiative, StatutNc, StatutRegle, StatutInstance, StatutExercice, StatutTechnologie, StatutEvaluation, TYPES_OBJET, type TypeObjet } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 
 /**
@@ -16,7 +16,6 @@ const STATUTS = {
   initiative: StatutInitiative,
   decision: StatutDecision,
   instance: StatutInstance,
-  scenario: StatutScenario,
   exercice: StatutExercice,
   nc: StatutNc,
   technologie: StatutTechnologie,
@@ -28,8 +27,9 @@ const libelles = JSON.parse(
 ) as Record<string, Record<string, string>>
 
 describe('libellés de statut ↔ énumérations du domaine', () => {
-  it('couvre exactement les neuf types', () => {
-    expect(Object.keys(libelles).sort()).toEqual([...TYPES_OBJET].sort())
+  it('couvre exactement les types d’objet', () => {
+    // `scenario` : type retiré du domaine par UX-E12-L3 (back) ; son libellé part avec les pages du front (commit 6 du LLD).
+    expect(Object.keys(libelles).filter((t) => t !== 'scenario').sort()).toEqual([...TYPES_OBJET].sort())
   })
 
   it.each(TYPES_OBJET)('%s : un libellé non vide par code, et aucun libellé orphelin', (type) => {

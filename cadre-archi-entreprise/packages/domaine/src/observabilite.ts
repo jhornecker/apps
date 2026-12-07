@@ -111,7 +111,7 @@ const COMMANDES_EXTENSION: Readonly<Record<Extension, readonly string[]>> = {
 /** Usages de l'assistant propres à une extension. */
 export const USAGES_EXTENSION: Readonly<Record<Extension, readonly string[]>> = { capacite: ['lissage_campagne'], architecture: [], budget: ['lissage_campagne'] }
 
-/** Extension à laquelle appartient une route (motif Fastify, par exemple `/capacite/:scenario` ou `/commandes/leverNc`), ou `undefined` pour le cœur. */
+/** Extension à laquelle appartient une route (motif Fastify, par exemple `/budget/exercices/:id` ou `/commandes/leverNc`), ou `undefined` pour le cœur. */
 export const extensionDeRoute = (route: string): Extension | undefined => {
   for (const extension of ['capacite', 'architecture', 'budget'] as const) {
     if (PREFIXES_ROUTES[extension].some((p) => route === p || route.startsWith(`${p}/`))) return extension

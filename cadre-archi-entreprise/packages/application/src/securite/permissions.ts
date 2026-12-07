@@ -73,25 +73,6 @@ export const PERMISSIONS = {
   lireAlertesDecision: TOUS,
   lireAgenda: TOUS,
   lireExtensions: TOUS,
-  // Scénarios (L4-E08) : lecture ouverte à tout rôle reconnu (brouillons compris) ; l'architecte et le porteur construisent ; l'architecte propose l'élection
-  creerScenario: ARCHITECTE_PORTEUR,
-  placerLot: ARCHITECTE_PORTEUR,
-  retirerPlacement: ARCHITECTE_PORTEUR,
-  changerStatutScenario: ARCHITECTE_PORTEUR,
-  proposerElection: ARCHITECTE,
-  // Compositions (L4-E08-F02) : la roadmap se lit partout ; enregistrer une composition simulée est ouvert à qui construit les scénarios
-  lireRoadmap: TOUS,
-  listerCompositions: TOUS,
-  enregistrerComposition: ARCHITECTE_PORTEUR,
-  // Clichés (L4-E08-F03) : création manuelle réservée à l'architecte ; lecture et comparaison ouvertes
-  creerCliche: ARCHITECTE,
-  listerCliches: TOUS,
-  lireCliche: TOUS,
-  comparerAvecCliche: TOUS,
-  listerScenarios: TOUS,
-  lireScenario: TOUS,
-  // Planification (L4-E04) : lecture calculée de l'écran, ouverte à tout rôle reconnu ; les écritures passent par les commandes de scénario
-  lirePlanification: TOUS,
   // Roadmap agrégée (L4-E09) : lecture calculée des vues simplifiée et dépendances, ouverte à tout rôle reconnu (rien n'est écrit)
   lireRoadmapVues: TOUS,
   // Export pptx de la roadmap (L4-E09-F04) : lecture rendue en fichier, rien n'est écrit ; ouvert à tout rôle reconnu comme la lecture

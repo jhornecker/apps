@@ -162,8 +162,8 @@ describe('soumission et agenda de l\'instance', () => {
   })
   it('une issue posée hors séance sur une décision d\'un autre type que l\'ADR change le statut ; le nouveau cycle est complet', async () => {
     const m = monde(['architecte', 'decideur'])
-    await m.poser(objets.adr({ id: 'DEC-001', typeDecision: 'planification', statut: 'soumise', corps: 'Texte' }))
-    expect((await deciderAdr(m.deps)({ id: 'DEC-001' as DecisionId, issue: 'accepte', motif: 'Scénario retenu' })).ok).toBe(true)
+    await m.poser(objets.adr({ id: 'DEC-001', typeDecision: 'arbitrage', statut: 'soumise', corps: 'Texte' }))
+    expect((await deciderAdr(m.deps)({ id: 'DEC-001' as DecisionId, issue: 'accepte', motif: 'Retenu' })).ok).toBe(true)
     expect((await relire(m)).statut).toBe('acceptee')
   })
   it('planifier une séance sans type : revue d\'architecture ; le type d\'instance se choisit', async () => {

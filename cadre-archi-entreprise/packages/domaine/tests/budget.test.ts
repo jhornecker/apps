@@ -174,7 +174,7 @@ describe('masquerBudget', () => {
   })
 
   it('ne touche pas un objet d’un autre type qui porte une clé homonyme', () => {
-    const autre = { type: 'scenario', id: 'SCN-001', run: 1, demarrage: 'x' }
+    const autre = { type: 'decision', id: 'DEC-001', run: 1, demarrage: 'x' }
     expect(masquerBudget(autre)).toEqual(autre)
   })
 })

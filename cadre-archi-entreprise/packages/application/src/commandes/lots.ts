@@ -7,7 +7,6 @@ import type { Utilisateur } from '../ports/identite.ts'
 import type { Action } from '../securite/permissions.ts'
 import { charger, ecrireObjet, enEcriture, preparer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { roleSurObjet } from './modifier-objet.ts'
-import { synchroniserLots } from './scenarios-sync.ts'
 
 const FINALS: readonly Initiative['statut'][] = ['cloturee', 'abandonnee']
 
@@ -62,7 +61,6 @@ export const modifierLotsSousVerrou = async (
   if (!verifies.ok) return verifies
   const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id, options.note)
   if (!ecrit.ok) return ecrit
-  await synchroniserLots(deps, utilisateur.id, lue.valeur, ecrit.valeur as Initiative)
   return ok(ecrit.valeur as Initiative)
 }
 

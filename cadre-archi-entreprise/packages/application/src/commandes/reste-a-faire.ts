@@ -41,7 +41,6 @@ export const reviserResteAFaire =
     return modifierInitiative(
       deps, 'reviserResteAFaire', entree.id, lu.success ? lu.data.empreinte : undefined, { porteurSeulementSurLesSiennes: true, dispenses: ['decideur'], porteurTousStatuts: true },
       (i) => (lu.success ? appliquer(deps, i, lu.data) : err(invalide(lu.error))),
-      undefined,
       lu.success && (lu.data.motif?.trim() ?? '') !== '' ? lu.data.motif?.trim() : undefined,
     )
   }

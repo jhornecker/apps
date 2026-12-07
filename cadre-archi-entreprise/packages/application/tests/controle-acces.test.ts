@@ -24,7 +24,7 @@ import {
   corrigerObjetImporte, fusionnerObjetImporte, importerDocuments, lireLotImport, listerLotsImport, obtenirGabarit, rejeterObjetImporte, validerObjetImporte, validerObjetsImportes,
   ajouterCommentaire, changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle,
   joindreDocument, lierInitiative, renseignerValeur, repondreQualification, telechargerPieceJointe,
-  rattacherInitiative, creerPortefeuille, ParametragePortefeuillesMemoire, preparerDossierPorte, lireValidation, planifierPorte, renseignerAttendu, proposerComplexite, validerComplexite, demanderAvisArchitecture, proposerPorte, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, proposerDerogationDependance, lirePortefeuilles, alertesInitiative, lireAgenda, lireAlertesDecision, lireExtensions, proposerArbitrage, creerScenario, placerLot, retirerPlacement, changerStatutScenario, proposerElection, listerScenarios, lireScenario, lireRoadmapVues, exporterRoadmap, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
+  rattacherInitiative, creerPortefeuille, ParametragePortefeuillesMemoire, preparerDossierPorte, lireValidation, planifierPorte, renseignerAttendu, proposerComplexite, validerComplexite, demanderAvisArchitecture, proposerPorte, marquerInitiativeLivree, lireLotsInitiative, lireDependancesInitiative, lireDependancesNonTenues, lireAdherences, lireParametrageAdherences, lireMatriceAdherences, qualifierAdherence, abandonnerInitiative, reactiverInitiative, proposerQualificationAdherence, genererNoteArbitrage, declarerDependance, retirerDependance, proposerDerogationDependance, lirePortefeuilles, alertesInitiative, lireAgenda, lireAlertesDecision, lireExtensions, proposerArbitrage, lireRoadmapVues, exporterRoadmap, DepotDocumentsFigesMemoire, ajouterLot, modifierLot, changerStatutLot, supprimerLot, listerLots,
   accepterNcParDerogation, decisionsEnAttente, carteCapacites, matriceTime, creerCapacite, supprimerCapacite, rattacherCapacite, creerEnjeu, creerGap, creerRegle, flash, leverNc, lireFiche, listerObjets, matriceGaps, mettreAJourApplication,
   modifierRegle, ouvrirNc, rattacherNcAGap, rechercher, chercherReferences, modifierObjet, gererLien,
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
@@ -340,13 +340,6 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   proposerPorte: async (i, j) => proposerPorte(await avec(i, j, objets.initiative()))({ id: INI, porte: 'a' }),
   preparerDossierPorte: async (i, j) => preparerDossierPorte(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ initiative: INI, porte: 'b' }),
   marquerInitiativeLivree: async (i, j) => marquerInitiativeLivree(await avec(i, j, objets.initiative({ validation: 'en_realisation' })))({ id: INI }),
-  creerScenario: async (i, j) => creerScenario(await base(i, j))({ portefeuille: 'digital', titre: 'Scénario' }),
-  placerLot: async (i, j) => placerLot(await avec(i, j, objets.scenario()))({ id: 'SCN-001' as never, lot: 'INI-001', debut: '2027-T1', duree: 1 }),
-  retirerPlacement: async (i, j) => retirerPlacement(await avec(i, j, objets.scenario()))({ id: 'SCN-001' as never, lot: 'INI-001' }),
-  changerStatutScenario: async (i, j) => changerStatutScenario(await avec(i, j, objets.scenario()))({ id: 'SCN-001' as never, vers: 'soumis' }),
-  proposerElection: async (i, j) => proposerElection(await avec(i, j, objets.scenario()))({ scenario: 'SCN-001' as never }),
-  listerScenarios: async (i, j) => listerScenarios(await base(i, j))(),
-  lireScenario: async (i, j) => lireScenario(await avec(i, j, objets.scenario()))({ id: 'SCN-001' as never }),
   // Capacité (L5-E01) : l'extension est active dans ces essais, le rôle est la première chose contrôlée
   // Extension Budget (UX-E04)
   listerExercices: async (i, j) => listerExercices({ ...(await base(i, j)), extensions: ['budget'] })(),

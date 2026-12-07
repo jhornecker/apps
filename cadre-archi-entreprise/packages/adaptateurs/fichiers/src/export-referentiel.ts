@@ -19,7 +19,7 @@ Cette archive se lit **sans Cadre** : ce sont des fichiers texte (markdown avec 
 
 ## Contenu
 
-- \`initiatives/\`, \`decisions/\`, \`regles/\`, \`gaps/\`, \`enjeux/\`, \`capacites/\`, \`applications/\`, \`nc/\`, \`instances/\`, \`scenarios/\`, \`exercices/\`, \`technologies/\`, \`evaluations/\` : un fichier \`.md\` par objet (en-tête YAML, puis corps markdown). Les liens sont dans l'en-tête de l'objet source.
+- \`initiatives/\`, \`decisions/\`, \`regles/\`, \`gaps/\`, \`enjeux/\`, \`capacites/\`, \`applications/\`, \`nc/\`, \`instances/\`, \`exercices/\`, \`technologies/\`, \`evaluations/\` : un fichier \`.md\` par objet (en-tête YAML, puis corps markdown). Les liens sont dans l'en-tête de l'objet source.
 - \`cliches/\` : les snapshots d'exercice budgétaire (écrits une fois, jamais modifiés).
 - \`_historique/<ID>/\` : les versions antérieures de chaque objet, une par écriture.
 - \`_corbeille/\` : les objets supprimés (suppression logique).

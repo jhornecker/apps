@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
-  masquerCapacite, Initiative, Scenario, ParametragePortefeuilles,
-  PARAMETRES_CAF_PAR_DEFAUT, ParametresCaf, SquadScenario, EXTENSIONS, EXTENSIONS_PAR_DEFAUT, CHAMPS_MODIFIABLES,
+  masquerCapacite, Initiative, ParametragePortefeuilles,
+  PARAMETRES_CAF_PAR_DEFAUT, ParametresCaf, EXTENSIONS, EXTENSIONS_PAR_DEFAUT, CHAMPS_MODIFIABLES,
 } from '../src/index.ts'
-import { SCENARIO } from './fixtures/exemples.ts'
 
 const P = PARAMETRES_CAF_PAR_DEFAUT
 
@@ -19,15 +18,6 @@ describe('paramètres de dimensionnement (F01)', () => {
 })
 
 describe('schémas du modèle (ADR Capacité)', () => {
-  it('un squad de scénario a un code, des mois valides ; un mois 13 est refusé', () => {
-    expect(SquadScenario.parse({ code: 'D3', debut: '2027-07', fin: '2028-06' })).toMatchObject({ pretePar: null, decision: null, gabarit: null })
-    expect(SquadScenario.safeParse({ code: 'D3', debut: '2027-13', fin: '2028-06' }).success).toBe(false)
-    expect(SquadScenario.safeParse({ code: '../x', debut: '2027-07', fin: '2028-06' }).success).toBe(false)
-  })
-  it('le scénario porte ses squads (liste vide par défaut, fichier d’avant lu tel quel)', () => {
-    expect(Scenario.parse(SCENARIO).squads).toEqual([])
-    expect(Scenario.parse({ ...SCENARIO, squads: [{ code: 'D3', debut: '2027-07', fin: '2028-06' }] }).squads).toHaveLength(1)
-  })
   it('l’initiative porte taille, charge, confiance, accompagnement ; défauts nuls', () => {
     const base = { id: 'INI-001', type: 'initiative', statut: 'brouillon', categorie: 'evolution', titre: 'x', creeLe: '2026-11-20', creePar: 'a', modifieLe: '2026-11-20', modifiePar: 'a' }
     expect(Initiative.parse(base)).toMatchObject({ taille: null, chargeJh: null, confiance: null, accompagnementPct: null, chargeTransverse: [] })
@@ -55,16 +45,16 @@ describe('schémas du modèle (ADR Capacité)', () => {
 })
 
 describe('masquerCapacite : aucune trace', () => {
-  it('retire les champs de l’initiative, de ses lots et les squads d’un scénario, sans toucher à l’entrée', () => {
+  it('retire les champs de l’initiative, et de ses lots, sans toucher à l’entrée', () => {
     const entree = {
       objet: { type: 'initiative', id: 'INI-001', titre: 'x', taille: 'M', chargeJh: 1, confiance: 'haute', accompagnementPct: 10, chargeTransverse: [], lots: [{ id: 'INI-001-L1', statut: 'planifie', titre: 'l', taille: 'S', chargeJh: null, confiance: null }] },
-      scenario: { type: 'scenario', id: 'SCN-001', squads: [{ code: 'D3' }], placements: [] },
+      annexe: { type: 'decision', id: 'DEC-001', placements: [] },
       liste: [{ id: 'INI-001-L2', statut: 'a_planifier', titre: 'l', taille: 'XL' }],
     }
     const copie = JSON.stringify(entree)
     const sortie = JSON.stringify(masquerCapacite(entree))
     expect(JSON.stringify(entree)).toBe(copie)
-    expect(sortie).not.toMatch(/taille|chargeJh|confiance|accompagnement|chargeTransverse|squads/)
+    expect(sortie).not.toMatch(/taille|chargeJh|confiance|accompagnement|chargeTransverse/)
     expect(sortie).toContain('INI-001-L1')
     expect(sortie).toContain('placements')
   })

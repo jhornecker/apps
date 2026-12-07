@@ -43,8 +43,6 @@ export const Lien = z.discriminatedUnion('type', [
   lien('viole', {}),
   lien('concerne', {}),
   lien('remediee_par', {}),
-  // Une décision de planification propose d'élire ce scénario (ADR projet « scénarios, compositions et clichés »).
-  lien('elit', {}),
   // Une décision de type `porte` propose l'issue d'une porte pour cette initiative ; son acceptation fait avancer le cycle de validation
   // (ADR projet « cycle de validation, portes et avis »). `issue` : proposée, nulle tant que l'instance n'a pas tranché.
   lien('franchit', { porte: CodePorte, issue: IssuePorte.nullable().default(null) }),

@@ -1,4 +1,4 @@
-import { CLES_BUDGET_DECISION, CLES_BUDGET_INITIATIVE, CLES_CAPACITE_INITIATIVE, CLES_CAPACITE_LOT, CLES_CAPACITE_SCENARIO, type Extension, type ExerciceId, type IniId, type InstanceId, type Result, type ScnId } from '@cadre/domaine'
+import { CLES_BUDGET_DECISION, CLES_BUDGET_INITIATIVE, CLES_CAPACITE_INITIATIVE, CLES_CAPACITE_LOT, type Extension, type ExerciceId, type IniId, type InstanceId, type Result } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
   acterSnapshot, importerTranscription, ouvrirExerciceSuivant, composerUseCases, masquerExtensions, ParametragePortefeuillesMemoire, prendreSnapshot, SourceTranscriptionsMemoire,
@@ -14,10 +14,9 @@ import { monde, objets, type Monde } from './outils.ts'
  */
 
 const TOUTES: readonly Extension[] = ['architecture', 'capacite', 'budget']
-const CLES = new Set<string>([...CLES_CAPACITE_INITIATIVE, ...CLES_CAPACITE_LOT, ...CLES_CAPACITE_SCENARIO, ...CLES_BUDGET_INITIATIVE, ...CLES_BUDGET_DECISION])
+const CLES = new Set<string>([...CLES_CAPACITE_INITIATIVE, ...CLES_CAPACITE_LOT, ...CLES_BUDGET_INITIATIVE, ...CLES_BUDGET_DECISION])
 const EXE = 'EXE-2027' as ExerciceId
 const INI = 'INI-001' as IniId
-const SCN = 'SCN-001' as ScnId
 const REV = 'INS-01' as InstanceId
 const PTF = new ParametragePortefeuillesMemoire({
   portefeuilles: [{ code: 'digital', libelle: 'Digital' }],
@@ -52,15 +51,6 @@ const monter = async () => {
   await m.poser(
     objets.exercice({ portefeuilles: [{ portefeuille: 'digital', enveloppe: 900_000, tj: null, capaciteEtp: 3 }], transverses: [{ code: 'pmo', libelle: null, pourcentage: 2, capaciteEtp: 1.5, active: true }], campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }] }),
     initiative('INI-001'), initiative('INI-002', { dateSouhaitee: '2027-T2', campagneRetenue: 'EXE-2027-A', resteAFaire: { exercice: EXE, arrete: '2026-T4', passe: [] } }),
-    objets.scenario({
-      id: SCN, portefeuille: 'digital', statut: 'brouillon',
-      placements: [{ lot: 'INI-001-L1', debut: '2027-T1', duree: 2 }, { lot: 'INI-001-L2', debut: '2027-T3', duree: 1 }, { lot: 'INI-002-L1', debut: '2027-T2', duree: 2 }],
-      squads: [{ code: 'D3', debut: '2027-01', fin: '2027-12', gabarit: null, pretePar: null, decision: null }],
-    }),
-    objets.scenario({
-      id: 'SCN-002', portefeuille: 'digital', statut: 'brouillon', placements: [{ lot: 'INI-001-L1', debut: '2027-T2', duree: 2 }],
-      squads: [{ code: 'D4', debut: '2027-04', fin: '2028-03', gabarit: null, pretePar: null, decision: null }],
-    }),
     objets.revue({ id: REV, typeInstance: 'comite_portefeuille', organe: null, titre: 'Comité', date: '2027-01-12' }),
     objets.application(), objets.technologie(), objets.regle(), objets.enjeu(), objets.gap(), objets.adr(),
     objets.evaluation({ graphe: { elements: [{ cle: 'a', type: 'conteneur', nom: 'A' }, { cle: 'b', type: 'conteneur', nom: 'B' }], echanges: [{ cle: 'x', de: 'a', vers: 'b', mode: 'batch', libelle: 'X' }] } }),
@@ -128,8 +118,6 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireParametrageAdherences: (c) => c.lireParametrageAdherences(),
   lireMatriceAdherences: (c) => c.lireMatriceAdherences({}),
   lirePriorisation: (c) => c.lirePriorisation({ portefeuille: 'digital' }),
-  listerScenarios: (c) => c.listerScenarios({}),
-  lireScenario: (c) => c.lireScenario({ id: SCN }),
   lireRoadmapVues: (c) => c.lireRoadmapVues({}),
   lireValidation: (c) => c.lireValidation({ id: INI }),
   apercuValeur: (c) => c.apercuValeur({ id: INI }),
@@ -236,7 +224,6 @@ describe('extensions inactives : aucune trace dans la sortie d\'aucune lecture',
     const { m } = await monter()
     const cas = composer(m, TOUTES)
     expect(fuites(ok(await cas.lireFiche({ id: INI }))).length).toBeGreaterThan(5)
-    expect(fuites(ok(await cas.lireScenario({ id: SCN }))).length).toBeGreaterThan(0)
     expect(fuites(ok(await cas.lireFiche({ id: EXE }))).length).toBeGreaterThan(0)
   })
 

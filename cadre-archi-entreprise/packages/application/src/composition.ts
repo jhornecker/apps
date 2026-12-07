@@ -13,8 +13,6 @@ import { modifierObjet } from './commandes/modifier-objet.ts'
 import { rattacherInitiative } from './commandes/rattacher-initiative.ts'
 import { creerPortefeuille } from './commandes/creer-portefeuille.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
-import { creerScenario, placerLot, retirerPlacement, changerStatutScenario, proposerElection } from './commandes/scenarios.ts'
-import { listerScenarios, lireScenario } from './requetes/scenarios.ts'
 import { lireRoadmapVues } from './requetes/roadmap-vues.ts'
 import { exporterReferentiel } from './commandes/exporter-referentiel.ts'
 import type { ExportReferentiel } from './ports/export-referentiel.ts'
@@ -309,14 +307,6 @@ const composerBase = (deps: DepsApplication) => {
     validerBrouillonPriorisation: validerBrouillonPriorisation(deps),
     proposerClassement: proposerClassement(deps),
     redigerPriorisation: redigerPriorisation(deps),
-    // Scénarios (L4-E08)
-    creerScenario: creerScenario(deps),
-    placerLot: placerLot(deps),
-    retirerPlacement: retirerPlacement(deps),
-    changerStatutScenario: changerStatutScenario(deps),
-    proposerElection: proposerElection(deps),
-    listerScenarios: listerScenarios(deps),
-    lireScenario: lireScenario(deps),
     lireRoadmapVues: lireRoadmapVues(deps),
     exporterRoadmap: exporterRoadmap(deps),
     // Validation : portes A et B, avis d'architecture, complexité (L4-E10)
