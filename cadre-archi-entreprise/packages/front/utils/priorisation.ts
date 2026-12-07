@@ -6,8 +6,10 @@ export type PrioriteApi = 'p1' | 'p2' | 'p3'
 export const PRIORITES: readonly PrioriteApi[] = ['p1', 'p2', 'p3']
 
 export type NotesWsjfApi = { valeurMetier: number | null; urgence: number | null; reductionRisque: number | null; taille: number | null }
-/** Échelle courte des notes du WSJF, la même que celle du serveur. */
-export const ECHELLE_WSJF: readonly number[] = [1, 2, 3, 5, 8]
+/** Échelles des notes, les mêmes que celles du serveur (UX-E08-F01) : coût du retard sur 1 à 5, taille sur 1, 2, 3, 5, 8. */
+export const ECHELLE_VALEUR: readonly number[] = [1, 2, 3, 4, 5]
+export const ECHELLE_TAILLE: readonly number[] = [1, 2, 3, 5, 8]
+export const echelleNote = (cle: keyof NotesWsjfApi): readonly number[] => (cle === 'taille' ? ECHELLE_TAILLE : ECHELLE_VALEUR)
 
 export type AlerteRangApi = 'rang_hors_p1' | 'rang_en_double'
 export type LignePriorisationApi = {

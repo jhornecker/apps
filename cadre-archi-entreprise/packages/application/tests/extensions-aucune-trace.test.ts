@@ -137,6 +137,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireCliche: (c) => c.lireCliche({ id: 'CLI-2026-90' }),
   comparerAvecCliche: (c) => c.comparerAvecCliche({ id: 'CLI-2026-90', ...SELECTION }),
   lireValidation: (c) => c.lireValidation({ id: INI }),
+  apercuValeur: (c) => c.apercuValeur({ id: INI }),
   lireAlertesDecision: (c) => c.lireAlertesDecision({ id: 'ADR-001' as never }),
   lireAgenda: (c) => c.lireAgenda({}),
   lireExtensions: (c) => c.lireExtensions(),

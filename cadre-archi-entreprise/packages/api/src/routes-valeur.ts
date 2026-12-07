@@ -1,0 +1,30 @@
+import { ApercuValeur } from '@cadre/application'
+import { IniId, NatureValeur, Objet } from '@cadre/domaine'
+import type { FastifyInstance } from 'fastify'
+import { z } from 'zod'
+import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
+
+// Valeur des initiatives (UX-E08-F01, LLD docs/lld/UX-E08-F01.md § 5) : une route par use case ; les bornes des notes sont contrôlées dans le use case.
+
+const nul = <T extends z.ZodType>(s: T) => s.nullable().optional()
+/** Note passée dans l'URL de l'aperçu : absente (celle de l'initiative), vide (effacée) ou un nombre (contrôlé par le use case). */
+const noteRequete = z.string().max(2).optional().transform((v) => {
+  if (v === undefined) return undefined
+  return v === '' ? null : Number(v)
+})
+
+export const enregistrerRoutesValeur = (serveur: FastifyInstance, deps: DepsRoutes): void => {
+  const note = nul(z.number())
+  commande(serveur, deps, 'noterValeur', z.strictObject({
+    id: IniId,
+    valeurMetier: note,
+    urgence: note,
+    reductionRisque: note,
+    effetLevier: note,
+    nature: z.array(NatureValeur).max(NatureValeur.options.length).optional(),
+    valeurAttendue: nul(z.string().max(2000)),
+  }), Objet, (c, e) => c.noterValeur(e), { bodyLimit: 16_384 })
+  lecture(serveur, deps, '/objets/:id/valeur/apercu', z.object({
+    id: IniId, valeurMetier: noteRequete, urgence: noteRequete, reductionRisque: noteRequete, effetLevier: noteRequete, taille: noteRequete,
+  }), ApercuValeur, (c, e) => c.apercuValeur(e))
+}

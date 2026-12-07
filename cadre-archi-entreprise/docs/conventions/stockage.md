@@ -19,7 +19,7 @@
 
 - `pnpm migrer <répertoire> [--a-blanc] [--index <fichier>]` fait passer un référentiel existant au modèle courant : idempotente, écriture atomique avec historique par le dépôt, index reconstruit à la fin. `--a-blanc` liste les changements sans rien écrire.
 - Le journal de chaque passage est écrit dans `_migrations/<AAAA-MM-JJTHH-MM-SS>.json` (objets modifiés, renommés, ignorés, en erreur, à saisir ; jamais de contenu d'objet). `_migrations/` est ignoré par l'observateur et l'index.
-- Les étapes sont un tableau ordonné (`ETAPES_MIGRATION`) : chaque epic ajoute la sienne (L4-E01 : initiatives ; L4-E07 : décisions et instances ; L4-E08 : scénarios « référence » (`scenarios_reference`) ; L4-E10 : cycle de validation (`validation`) ; L4-E02 : dépendances (`dependances`) ; L4-E03 n'ajoute aucune étape : aucun fichier existant ne porte de lien `adherence` ; L4-E05 : priorisation (`priorisation`, clés `priorite`, `rang`, `wsjf`)).
+- Les étapes sont un tableau ordonné (`ETAPES_MIGRATION`) : chaque epic ajoute la sienne (L4-E01 : initiatives ; L4-E07 : décisions et instances ; L4-E08 : scénarios « référence » (`scenarios_reference`) ; L4-E10 : cycle de validation (`validation`) ; L4-E02 : dépendances (`dependances`) ; L4-E03 n'ajoute aucune étape : aucun fichier existant ne porte de lien `adherence` ; L4-E05 : priorisation (`priorisation`, clés `priorite`, `rang`, `wsjf`) ; UX-E08 : notes sur 5 (`valeur_sur_5`, section « Valeur des initiatives »)).
 - L5-E01 (Capacité) n'ajoute **aucune étape** : tous ses champs (`taille`, `charge_jh`, `confiance`, `accompagnement_pct`, `charge_transverse` sur l'initiative et le lot ; `squads` sur le scénario) sont facultatifs et **omis du fichier tant qu'ils sont vides** ; ADR projet `docs/adr/ADR-PROJET-capacite.md`.
 - À lancer API arrêtée : une écriture concurrente suit la règle « dernière gagnante, l'autre dans l'historique ».
 
@@ -115,3 +115,9 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 
 - `noterApplication` (architecte) écrit **en une seule version** ce que l'onglet Notation enregistre : criticité, nombre d'utilisateurs, critères, note de l'architecte, avis des familles et choix de retenue des deux axes. Tout est revalidé avant l'écriture ; un refus n'écrit rien. La proposée se calcule sur les critères envoyés. Note d'écriture `noterApplication` (motif d'une note forcée). Rien de changé : aucune écriture.
 - Les commandes unitaires (`renseignerCriteres`, `retenirNotes`, `noterArchitecture`, `evaluerFamilles`) restent pour le parc et la fiche.
+
+## Valeur des initiatives (UX-E08-L1)
+
+- Étape de migration **`valeur_sur_5`** (en fin d'`ETAPES_MIGRATION`) : dans `wsjf`, `valeur_metier`, `urgence` et `reduction_risque` passent de 1, 2, 3, 5, 8 à 1..5 (5 → 4, 8 → 5), la taille n'est pas touchée, `effet_levier: null` est ajouté. Décision et journal sur l'**en-tête brut** (`valeur_metier:8>5 … effet_levier:ajoute`) ; `ignore` (`sans_wsjf`, `deja_migree`), `erreur` (`note_hors_echelle`, fichier intact). Idempotente : la clé `effet_levier` présente dit « déjà sur 5 », jamais de second remappage.
+- **Lecture tolérante** (`format.ts`) : un `wsjf` sans `effet_levier` est lu sur 5 (même correspondance), pour qu'une version archivée ou un référentiel non migré reste lisible ; seule la migration réécrit le fichier. Une étape antérieure qui réécrit une initiative d'avant (cas d'un référentiel d'avant L4-E05) la passe donc aussi sur 5, sous son propre code de journal.
+- Note d'écriture `noterValeur` (onglet Valeur : quatre notes, natures, valeur attendue, en une version). `noterWsjf` reste sans note.

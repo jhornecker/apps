@@ -1,4 +1,4 @@
-import { err, ok, Priorite, Wsjf, type IniId, type Initiative, type Result } from '@cadre/domaine'
+import { compacterWsjf, err, fusionnerWsjf, ok, Priorite, SaisieWsjf, type IniId, type Initiative, type Result } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import { charger, ecrireObjet, enEcriture, noteAction, preparer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { roleSurObjet } from './modifier-objet.ts'
@@ -7,9 +7,9 @@ import { contenuStable } from './empreinte.ts'
 const FINALS: readonly Initiative['statut'][] = ['cloturee', 'abandonnee']
 
 /** Garde commune : rôle de la matrice, rôle sur l'initiative (architecte, ou porteur de ses initiatives modifiables), initiative non finale ; le tout exclusif. */
-const modifierPriorisation = async (
+export const modifierPriorisation = async (
   deps: DepsEcriture,
-  action: 'definirPriorite' | 'noterWsjf',
+  action: 'definirPriorite' | 'noterWsjf' | 'noterValeur',
   id: IniId,
   transformer: (i: Initiative) => Result<Initiative, ErreurCommande>,
 ): Promise<Result<Initiative, ErreurCommande>> => {
@@ -31,8 +31,8 @@ const modifierPriorisation = async (
     if (!prepare.ok) return prepare
     // Sans changement réel : rien n'est écrit, pas même une version d'historique.
     if (contenuStable(prepare.valeur) === contenuStable(lue.valeur)) return ok(lue.valeur)
-    // Seule la priorité est tracée comme un geste de la campagne (UX-E04-F03) ; les notes du WSJF restent sans note.
-    const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id, action === 'definirPriorite' ? noteAction(action) : undefined)
+    // La priorité (geste de la campagne, UX-E04-F03) et l'onglet Valeur (UX-E08-F01) sont tracés ; les notes du WSJF restent sans note.
+    const ecrit = await ecrireObjet(deps, prepare.valeur, utilisateur.id, action === 'noterWsjf' ? undefined : noteAction(action))
     return ecrit.ok ? ok(ecrit.valeur as Initiative) : ecrit
   })
 }
@@ -56,13 +56,18 @@ export const definirPriorite =
     return modifierPriorisation(deps, 'definirPriorite', entree.id, (i) => appliquerPriorite(i, priorite.data))
   }
 
-export type EntreeNoterWsjf = { id: IniId; wsjf: Wsjf | null }
+export type EntreeNoterWsjf = { id: IniId; wsjf: SaisieWsjf | null }
 
-/** Saisit les notes du WSJF (échelle 1, 2, 3, 5, 8, chacune facultative) ; `null` les efface. Le score est calculé à la lecture, jamais saisi. */
+/**
+ * Saisit les notes du WSJF (coût du retard sur 1..5, taille sur 1, 2, 3, 5, 8 ; chacune facultative). Une clé absente garde la note en
+ * place (l'effet de levier, que l'écran de priorisation n'envoie pas, est conservé) ; `null` efface les quatre notes du WSJF et garde le
+ * levier. Le score est calculé à la lecture, jamais saisi.
+ */
 export const noterWsjf =
   (deps: DepsEcriture) =>
   async (entree: EntreeNoterWsjf): Promise<Result<Initiative, ErreurCommande>> => {
-    const notes = entree.wsjf === null ? { success: true as const, data: null } : Wsjf.safeParse(entree.wsjf)
+    const notes = entree.wsjf === null ? { success: true as const, data: null } : SaisieWsjf.safeParse(entree.wsjf)
     if (!notes.success) return err(validation('wsjf', 'valeur_invalide'))
-    return modifierPriorisation(deps, 'noterWsjf', entree.id, (i) => ok({ ...i, wsjf: notes.data }))
+    const saisie: SaisieWsjf = notes.data ?? { valeurMetier: null, urgence: null, reductionRisque: null, taille: null }
+    return modifierPriorisation(deps, 'noterWsjf', entree.id, (i) => ok({ ...i, wsjf: compacterWsjf(fusionnerWsjf(i.wsjf, saisie)) }))
   }

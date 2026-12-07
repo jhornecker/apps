@@ -1,4 +1,4 @@
-import { err, ok, Objet, origineDepuisRoadmaps, sansBudgetVide, sansCapaciteVide, sansNotationVide, validationDepuisStatut, type Result } from '@cadre/domaine'
+import { err, ok, Objet, origineDepuisRoadmaps, sansBudgetVide, sansCapaciteVide, sansNotationVide, validationDepuisStatut, wsjfDepuisAncienneEchelle, type Result } from '@cadre/domaine'
 import { parse, stringify } from 'yaml'
 import { versCamelCase, versSnakeCase } from './casse.ts'
 
@@ -70,13 +70,24 @@ const sansCadence = (entete: Record<string, unknown>): Record<string, unknown> =
   return { ...entete, portefeuilles: portefeuilles.map((p: unknown) => (p !== null && typeof p === 'object' && 'cadence' in p ? sans(p, (k) => k === 'cadence') : p)) }
 }
 
+/**
+ * UX-E08-F01 (LLD V1-4) : un `wsjf` sans `effet_levier` est d'avant l'échelle sur 5 ; ses trois notes du coût du retard sont lues sur 5
+ * (5 → 4, 8 → 5). Une version archivée reste lisible ; le fichier n'est pas réécrit ici : l'étape `valeur_sur_5` le fait, journalisée.
+ */
+const sansAncienneEchelle = (entete: Record<string, unknown>): Record<string, unknown> => {
+  const wsjf = entete['wsjf']
+  if (wsjf === null || typeof wsjf !== 'object' || Array.isArray(wsjf) || 'effetLevier' in wsjf) return entete
+  return { ...entete, wsjf: wsjfDepuisAncienneEchelle(wsjf as Record<string, unknown>) }
+}
+
 const tolerer = (entete: Record<string, unknown>): Record<string, unknown> => {
   const courant = decisionOuInstanceDuMvp(entete)
   if (courant !== entete) return courant
   if (entete['type'] === 'exercice') return sansCadence(entete)
   if (entete['type'] !== 'initiative') return entete
+  const surCinq = sansAncienneEchelle(entete)
   // L4-E10 : une initiative d'avant le cycle de validation en reçoit un d'après son étape d'instruction (la migration le journalise).
-  const avecValidation = entete['validation'] === undefined && typeof entete['statut'] === 'string' ? { ...entete, validation: validationDepuisStatut(entete['statut']) } : entete
+  const avecValidation = surCinq['validation'] === undefined && typeof surCinq['statut'] === 'string' ? { ...surCinq, validation: validationDepuisStatut(surCinq['statut']) } : surCinq
   if (!('roadmaps' in avecValidation)) return avecValidation
   const { roadmaps, ...reste } = avecValidation
   const origine = origineDepuisRoadmaps(roadmaps)
