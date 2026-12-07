@@ -4,7 +4,7 @@
 **Périmètre** : domaine, port, adaptateur, application, API, front (dialogue « + Technologie », page Technologies)  
 **Sources** : demande du porteur du 7 décembre 2026 ; maquette `maquette-rattachement-endoflife/index.html` (3 écrans, captures dans `maquette-rattachement-endoflife/captures/`), **validée par le porteur le 7 décembre 2026 (« c'est très bien »)**  
 **Dépend de** : F04, F05, F10  
-**LLD** : `docs/lld/UX-E10-F15.md` · **État** : développé (lot UX-E10-L7)
+**LLD** : `docs/lld/UX-E10-F15.md` · **État** : développé (lot UX-E10-L7), sauf la vérification visuelle dans un navigateur (non faite)
 
 ## Contexte
 
@@ -44,7 +44,8 @@ En tant qu'architecte, quand j'ajoute une technologie, je veux choisir son produ
 - [x] Proposition et « Vouliez-vous dire » rendus par le serveur (`GET /technologies/produits`)
 - [x] Gestes venant du serveur (`gestes.rattacher`), aucun texte en dur, composants de moins de 250 lignes, données des tests front générées par le serveur
 - [x] Conventions mises à jour (`typage.md`, `stockage.md`, `securite.md`, `architecture.md`, `front-nuxt.md`), sans ADR
-- [ ] Dialogue et liste conformes à la maquette, vérifiés dans un navigateur (non fait : aucune vérification visuelle)
+- [ ] Dialogue et liste conformes à la maquette, vérifiés dans un navigateur (non fait : aucune vérification visuelle ; tests de composants seulement, pas de parcours Playwright ni de capture)
+- [ ] Compteur « n non rattachées » qui filtre (maquette) : non fait, l'API ne filtre pas le catalogue ; le compteur mène à la carte (à confirmer avec le porteur)
 
 ## Critères Étant donné / Quand / Alors
 
