@@ -103,7 +103,7 @@ describe('menu', () => {
     for (const r of RUBRIQUES) expect(libelles[r.cle], r.cle).toBeTruthy()
     expect(new Set(RUBRIQUES.map((r) => r.route)).size).toBe(RUBRIQUES.length)
     // Spec-roadmap : Flash, …, Initiatives, …, Décisions, Instances, Applications ; les extensions en bas (Roadmap, Planification et Adhérences ont chacune leur epic).
-    expect(RUBRIQUES.filter((r) => r.groupe === 'principal').map((r) => r.cle)).toEqual(['flash', 'roadmap', 'planification', 'priorisation', 'initiatives', 'adherences', 'decisions', 'instances', 'scenarios', 'applications'])
+    expect(RUBRIQUES.filter((r) => r.groupe === 'principal').map((r) => r.cle)).toEqual(['flash', 'roadmap', 'planification', 'priorisation', 'initiatives', 'adherences', 'decisions', 'instances', 'scenarios', 'applications', 'technologies'])
     expect(RUBRIQUES.filter((r) => r.groupe === 'extension').map((r) => r.cle)).toEqual(['matrice_gaps', 'nc', 'regles', 'enjeux', 'capacites'])
     expect(RUBRIQUES.filter((r) => r.groupe === 'extension').every((r) => r.extension === 'architecture')).toBe(true)
     // Extension Capacité (L5-E01) : son propre groupe, sous son propre titre.
@@ -123,7 +123,7 @@ describe('menu', () => {
     expect(rubriquesVisibles(['capacite']).map((r) => r.cle)).not.toContain('nc')
   })
   it('extension Architecture inactive : ses rubriques disparaissent du menu, le cœur reste', () => {
-    expect(rubriquesVisibles([]).map((r) => r.cle)).toEqual(['flash', 'roadmap', 'planification', 'priorisation', 'initiatives', 'adherences', 'decisions', 'instances', 'scenarios', 'applications', 'portefeuilles', 'import', 'parametrage'])
+    expect(rubriquesVisibles([]).map((r) => r.cle)).toEqual(['flash', 'roadmap', 'planification', 'priorisation', 'initiatives', 'adherences', 'decisions', 'instances', 'scenarios', 'applications', 'technologies', 'portefeuilles', 'import', 'parametrage'])
     expect(rubriquesVisibles(['architecture', 'capacite', 'budget'], ['architecte'])).toHaveLength(RUBRIQUES.length)
     expect(rubriquesVisibles(['architecture', 'capacite'], ['architecte'])).toHaveLength(RUBRIQUES.length - 2)
   })

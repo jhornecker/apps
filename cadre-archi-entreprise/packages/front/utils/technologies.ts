@@ -119,3 +119,16 @@ export const requeteEcran = (q: Readonly<Record<string, string | undefined>>): s
   const s = p.toString()
   return s === '' ? 'technologies/ecran' : `technologies/ecran?${s}`
 }
+
+/** Ligne du tableau du catalogue : un en-tête de catégorie (`groupe`), puis ses lignes dans l'ordre du serveur (aucun tri ici). */
+export type LigneTableauCatalogue = Record<string, unknown> & { cle: string; groupe: CategorieTechnologie | null; ligne: LigneCatalogue | null }
+export const lignesCatalogue = (groupes: EcranTechnologiesApi['groupes']): LigneTableauCatalogue[] =>
+  groupes.flatMap((g) => [
+    { cle: `groupe:${g.categorie}`, groupe: g.categorie, ligne: null },
+    ...g.lignes.map((l) => ({ ...l, cle: `${l.technologie}:${l.cycle ?? ''}`, groupe: null, ligne: l })),
+  ])
+
+/** Critères de l'URL de l'écran, un changement remis à plat : une valeur vide retire le critère. */
+export const CRITERES_ECRAN = ['categorie', 'position', 'fin', 'q', 'tri', 'sens', 'tec'] as const
+export const criteresDe = (q: Readonly<Record<string, unknown>>): Record<string, string | undefined> =>
+  Object.fromEntries(CRITERES_ECRAN.map((c) => [c, typeof q[c] === 'string' && q[c] !== '' ? q[c] : undefined]))

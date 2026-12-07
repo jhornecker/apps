@@ -1,5 +1,5 @@
 /** Rubriques du menu latéral (spec : Navigation générale). Les libellés sont `navigation.<cle>`. */
-export type SourceBadge = 'initiativesEnInstruction' | 'gapsSansInitiative' | 'decisionsEnAttente' | 'ncOuvertes' | 'reglesActives'
+export type SourceBadge = 'initiativesEnInstruction' | 'gapsSansInitiative' | 'decisionsEnAttente' | 'ncOuvertes' | 'reglesActives' | 'technologiesActives'
 
 export type Rubrique = {
   readonly cle: string
@@ -23,6 +23,7 @@ export const RUBRIQUES: readonly Rubrique[] = [
   { cle: 'instances', route: '/instances', groupe: 'principal' },
   { cle: 'scenarios', route: '/scenarios', groupe: 'principal' },
   { cle: 'applications', route: '/applications', groupe: 'principal' },
+  { cle: 'technologies', route: '/technologies', groupe: 'principal', badge: 'technologiesActives' },
   // Extension Architecture, en bas du menu.
   { cle: 'matrice_gaps', route: '/matrice-gaps', groupe: 'extension', extension: 'architecture', badge: 'gapsSansInitiative' },
   { cle: 'nc', route: '/nc', groupe: 'extension', extension: 'architecture', badge: 'ncOuvertes' },
@@ -44,7 +45,7 @@ export const RUBRIQUES: readonly Rubrique[] = [
 
 /** Rubrique d'un type d'objet (pour le fil d'Ariane d'une fiche). */
 const RUBRIQUE_PAR_TYPE: Readonly<Record<string, string>> = {
-  initiative: 'initiatives', decision: 'decisions', regle: 'regles', enjeu: 'enjeux', capacite: 'capacites', gap: 'matrice_gaps', application: 'applications', nc: 'nc', instance: 'instances', scenario: 'scenarios',
+  initiative: 'initiatives', decision: 'decisions', regle: 'regles', enjeu: 'enjeux', capacite: 'capacites', gap: 'matrice_gaps', application: 'applications', technologie: 'technologies', evaluation: 'applications', nc: 'nc', instance: 'instances', scenario: 'scenarios',
 }
 export const rubriqueDeType = (type: string): Rubrique | undefined => RUBRIQUES.find((r) => r.cle === RUBRIQUE_PAR_TYPE[type])
 

@@ -130,7 +130,17 @@
   "geste": {
     "raison": {
       "role": "Ton rôle ne permet pas ce geste.",
-      "a_venir": "Arrive avec un prochain lot."
+      "a_venir": "Arrive avec un prochain lot.",
+      "desactivee": "La synchronisation avec endoflife.date est désactivée.",
+      "validee": "L'évaluation est validée : elle ne change plus.",
+      "contradictions": "Des contradictions restent à trancher.",
+      "graphe_vide": "Le graphe est vide.",
+      "graphe_valide": "Le graphe est validé : il ne change plus.",
+      "graphe_non_valide": "Validez d'abord le graphe.",
+      "extension_inactive": "L'extension Architecture n'est pas active.",
+      "aucune_nc": "Aucun écart sans NC.",
+      "aucun_point": "Aucun point à trancher en revue.",
+      "adr_deja_redige": "Une ADR cite déjà cette évaluation."
     }
   },
   "onglet": {
