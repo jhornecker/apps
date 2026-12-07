@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  apercuNotation, AssistantFactice, demanderPropositionsNotation, JournalIaMemoire, lancerEvaluation, lireEvaluation, lireNotationParc, lireOngletNotation, modifierGraphe,
+  apercuNotation, AssistantFactice, demanderPropositionsNotation, JournalIaMemoire, lancerEvaluation, lireEvaluation, lireNotationParc, lireOngletNotation, lireSyntheseNotation, modifierGraphe,
   proposerVerdicts, validerGraphe,
 } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
@@ -9,13 +9,13 @@ import { monde, objets } from './outils.ts'
 // requêtes après une demande à l'assistant factice. `vitest run assistant-fixtures -u` régénère le fichier ; données fictives.
 
 const TYPES = {
-  onglet: 'OngletNotationApi', ongletLecteur: 'OngletNotationApi', apercu: 'ApercuNotation', parc: 'NotationParcApi', parcLecteur: 'NotationParcApi', evaluation: 'LectureEvaluationApi',
+  onglet: 'OngletNotationApi', ongletLecteur: 'OngletNotationApi', apercu: 'ApercuNotation', parc: 'NotationParcApi', parcLecteur: 'NotationParcApi', evaluation: 'LectureEvaluationApi', synthese: 'SyntheseNotationApi',
 } as const
 
 const module = (s: Record<keyof typeof TYPES, unknown>): string => [
   '// Généré par packages/application/tests/assistant-fixtures.test.ts (sorties des requêtes après une demande à l\'assistant factice) : ne pas modifier à la main.',
   "import type { LectureEvaluationApi } from '~/utils/evaluation'",
-  "import type { ApercuNotation, NotationParcApi, OngletNotationApi } from '~/utils/notation'",
+  "import type { ApercuNotation, NotationParcApi, OngletNotationApi, SyntheseNotationApi } from '~/utils/notation'",
   '',
   ...Object.entries(TYPES).map(([cle, type]) => `export const ${cle}: ${type} = ${JSON.stringify(s[cle as keyof typeof TYPES], null, 2)}\n`),
 ].join('\n')
@@ -73,6 +73,7 @@ const sorties = async () => {
     parc: valeur(await lireNotationParc(d)()),
     parcLecteur: valeur(await lireNotationParc({ ...lecteur.deps, assistant: d.assistant })()),
     evaluation: valeur(await lireEvaluation(d)({ id: 'EVA-001' })),
+    synthese: valeur(await lireSyntheseNotation(d)({ id: 'APP-001' })),
   }
 }
 

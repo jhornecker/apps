@@ -8,6 +8,7 @@ import CelluleNote from '~/components/notation/CelluleNote.vue'
 import DialogueImportNotation from '~/components/notation/DialogueImportNotation.vue'
 import GestesParc from '~/components/notation/GestesParc.vue'
 import OngletNotation from '~/components/notation/OngletNotation.vue'
+import SyntheseNotation from '~/components/notation/SyntheseNotation.vue'
 import ZoneDepot from '~/components/socle/ZoneDepot.vue'
 import { creerI18n } from '~/i18n/options'
 import type { ApercuImportNotationApi, LigneParc } from '~/utils/notation'
@@ -66,6 +67,16 @@ describe('UX-E10-F12 : propositions dans l’onglet Notation', () => {
     await w.findAll('.propose')[2]?.findAll('button').find((b) => b.text() === 'Rejeter')?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenLastCalledWith('commandes/ecarterPropositionNotation', 'POST', { id: 'APP-001', critere: 'contournements' })
+  })
+
+  it('synthèse de la fiche : chaque proposition en attente sous son axe, avec son effet ; « 3 propositions de l’assistant attendent »', async () => {
+    lire.mockImplementation(async () => F.synthese)
+    const w = mount(SyntheseNotation, { props: { id: 'APP-001' }, global: global() })
+    await flushPromises()
+    const lignes = w.findAll('.propositions-synthese li').map((l) => l.text())
+    expect(lignes).toContain('L\'assistant propose « forte » en dette et vulnérabilités : la note proposée passerait à 1.')
+    expect(lignes).toHaveLength(3)
+    expect(w.text()).toContain('3 propositions de l\'assistant attendent.')
   })
 
   it('bandeau : « Tout retenir (3) » et « Redemander à l’assistant », avec le compte rendu du serveur', async () => {

@@ -3033,6 +3033,7 @@ export const synthese: SyntheseNotationApi = {
       "dansMois": 4
     }
   ],
+  "assistant": [],
   "noter": {
     "permis": true,
     "raison": null
@@ -3137,6 +3138,7 @@ export const syntheseSansNote: SyntheseNotationApi = {
   },
   "decisionTime": null,
   "signaux": [],
+  "assistant": [],
   "noter": {
     "permis": true,
     "raison": null

@@ -137,7 +137,12 @@ export type LigneImportNotationApi = {
 }
 export type ApercuImportNotationApi = { lignes: LigneImportNotationApi[]; inchangees: number; erreurs: number }
 
-export type SyntheseNotationApi = { notation: NotationApplication; decisionTime: { id: string; le: string } | null; signaux: SignalEcran[]; noter: Geste }
+export type SyntheseNotationApi = {
+  notation: NotationApplication; decisionTime: { id: string; le: string } | null; signaux: SignalEcran[]
+  /** Propositions de l'assistant en attente et leur effet (RG-IAN-07), rendues par le serveur. */
+  assistant: PropositionNotationApi[]
+  noter: Geste
+}
 
 export type AxeParc = {
   retenue: number | null; mode: ModeNote | null; motif: string | null; proposee: number | null; options: OptionRetenue[]

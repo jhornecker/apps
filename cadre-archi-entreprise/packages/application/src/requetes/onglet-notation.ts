@@ -188,7 +188,10 @@ export const apercuNotation =
     return ok(calculerApercu(modifiee.valeur, await contexte(deps, lu.valeur), choix))
   }
 
-/** Synthèse de la notation sur la fiche (RG-ONO-08, N9-12) : notation lue et décision qui a posé le TIME. Tout rôle reconnu. */
+/**
+ * Synthèse de la notation sur la fiche (RG-ONO-08, N9-12) : notation lue, décision qui a posé le TIME, propositions de l'assistant en
+ * attente avec leur effet (RG-IAN-07). Tout rôle reconnu.
+ */
 export const lireSyntheseNotation =
   (deps: Deps) =>
   async (entree: { id: string }): Promise<Result<SyntheseNotation, ErreurCommande>> => {
@@ -207,6 +210,7 @@ export const lireSyntheseNotation =
       notation,
       decisionTime,
       signaux: signauxEcran(notation, ctx.technologies, ctx.aujourdhui),
+      assistant: (propositionsEcran(app, ctx)?.liste ?? []).filter((p) => p.etat === 'propose'),
       noter: geste(acces.valeur, 'renseignerCriteres', 'retenirNotes'),
     })
   }

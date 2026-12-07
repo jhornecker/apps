@@ -4,7 +4,7 @@ import {
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { NoteArchitectureApplication } from './lire-note-architecture.ts'
-import { AssistantAxe, PropositionsEcran } from './propositions-notation.ts'
+import { AssistantAxe, PropositionEcran, PropositionsEcran } from './propositions-notation.ts'
 
 // Sorties des requêtes des écrans de la notation (UX-E10-L4, LLD docs/lld/UX-E10-F09.md) : le front affiche, il ne calcule rien.
 
@@ -159,6 +159,8 @@ export const SyntheseNotation = z.strictObject({
   notation: NotationApplication,
   decisionTime: z.strictObject({ id: DecisionId, le: DateIso }).nullable(),
   signaux: z.array(SignalEcran),
+  /** Propositions de l'assistant en attente, avec leur effet sur la note proposée de l'axe (RG-IAN-07, audit M4). */
+  assistant: z.array(PropositionEcran),
   noter: Geste,
 })
 export type SyntheseNotation = z.infer<typeof SyntheseNotation>

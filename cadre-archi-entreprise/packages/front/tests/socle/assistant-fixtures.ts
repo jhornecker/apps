@@ -1,6 +1,6 @@
 // Généré par packages/application/tests/assistant-fixtures.test.ts (sorties des requêtes après une demande à l'assistant factice) : ne pas modifier à la main.
 import type { LectureEvaluationApi } from '~/utils/evaluation'
-import type { ApercuNotation, NotationParcApi, OngletNotationApi } from '~/utils/notation'
+import type { ApercuNotation, NotationParcApi, OngletNotationApi, SyntheseNotationApi } from '~/utils/notation'
 
 export const onglet: OngletNotationApi = {
   "application": {
@@ -1436,4 +1436,168 @@ export const evaluation: LectureEvaluationApi = {
     "enAttente": 2
   },
   "propositionArchitecture": null
+}
+
+export const synthese: SyntheseNotationApi = {
+  "notation": {
+    "application": "APP-001",
+    "criteres": {
+      "dette": null,
+      "stabilite": null,
+      "completude": null,
+      "satisfaction": null,
+      "contournements": null
+    },
+    "nombreUtilisateurs": null,
+    "sante": {
+      "proposition": {
+        "note": null,
+        "moyenne": null,
+        "comptes": [],
+        "plafonnee": false,
+        "criteresAuPlusBas": []
+      },
+      "retenue": null,
+      "mode": null,
+      "implicite": false,
+      "motif": null,
+      "proposeeAuGeste": null,
+      "provenance": null,
+      "par": null,
+      "le": null,
+      "nouvelleProposition": null
+    },
+    "adequation": {
+      "proposition": {
+        "note": null,
+        "moyenne": null,
+        "comptes": [],
+        "plafonnee": false,
+        "criteresAuPlusBas": []
+      },
+      "retenue": null,
+      "mode": null,
+      "implicite": false,
+      "motif": null,
+      "proposeeAuGeste": null,
+      "provenance": null,
+      "par": null,
+      "le": null,
+      "nouvelleProposition": null
+    },
+    "time": {
+      "propose": null,
+      "decide": null,
+      "justification": null,
+      "ecart": false
+    },
+    "marques": {
+      "placeeALaMain": false,
+      "forcee": false,
+      "sansMotif": false
+    },
+    "prioriteRefonte": null,
+    "finDeSupport": null,
+    "revue": {
+      "statut": "a_noter",
+      "aRevoir": false,
+      "revueLe": null,
+      "revueImplicite": false,
+      "prochaineRevue": null,
+      "motifs": []
+    },
+    "seuils": {
+      "prioriteRefonte": {
+        "adequationMax": 3,
+        "utilisateursHaute": 1000,
+        "utilisateursMoyenne": 300
+      },
+      "delaiRevueMois": 12,
+      "horizonFinSupportMois": 6,
+      "synchronisationAuto": true
+    }
+  },
+  "decisionTime": null,
+  "signaux": [],
+  "assistant": [
+    {
+      "critere": "dette",
+      "valeur": "forte",
+      "motif": "Module de tarification sans tests.",
+      "citations": [
+        {
+          "source": {
+            "nom": "initiative_INI_004",
+            "nature": "initiative",
+            "objet": "INI-004",
+            "titre": "Refonte du portail",
+            "date": null
+          },
+          "repere": null,
+          "locuteur": null,
+          "extrait": "aucun test automatisé"
+        }
+      ],
+      "etat": "propose",
+      "effet": {
+        "axe": "sante",
+        "note": 1,
+        "plafonnee": false
+      }
+    },
+    {
+      "critere": "stabilite",
+      "valeur": "mauvaise",
+      "motif": "Deux incidents majeurs ce trimestre.",
+      "citations": [
+        {
+          "source": {
+            "nom": "initiative_INI_004",
+            "nature": "initiative",
+            "objet": "INI-004",
+            "titre": "Refonte du portail",
+            "date": null
+          },
+          "repere": null,
+          "locuteur": null,
+          "extrait": "deux incidents majeurs"
+        }
+      ],
+      "etat": "propose",
+      "effet": {
+        "axe": "sante",
+        "note": 1,
+        "plafonnee": false
+      }
+    },
+    {
+      "critere": "contournements",
+      "valeur": "quelques_uns",
+      "motif": "Les avoirs se traitent par courriel.",
+      "citations": [
+        {
+          "source": {
+            "nom": "initiative_INI_004",
+            "nature": "initiative",
+            "objet": "INI-004",
+            "titre": "Refonte du portail",
+            "date": null
+          },
+          "repere": null,
+          "locuteur": null,
+          "extrait": "par courriel"
+        }
+      ],
+      "etat": "propose",
+      "effet": {
+        "axe": "adequation",
+        "note": 3,
+        "plafonnee": false
+      }
+    }
+  ],
+  "noter": {
+    "permis": true,
+    "raison": null
+  }
 }

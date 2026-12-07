@@ -270,6 +270,11 @@ describe('carte TIME (F09)', () => {
     expect(pan.text()).toContain('proposée 4, à retenir')
     expect(pan.text()).toContain('Proposé : Eliminate')
     expect(pan.text()).toContain('Décidé : Migrate')
+    // Audit M3 : une note proposée par l'assistant pour un axe manquant est celle qu'il reste à retenir.
+    const avecAssistant = { ...carte, nonPlacees: carte.nonPlacees.slice(0, 1).map((p) => ({ ...p, manques: [{ axe: 'sante' as const, proposee: null, assistant: null }, { axe: 'adequation' as const, proposee: null, assistant: 4 }] })) }
+    const texte = mount(PanneauxCarteTime, { props: { carte: avecAssistant }, global: global() }).text()
+    expect(texte).toContain('Manque : Santé technique (aucun critère, pas de saisie à la main)')
+    expect(texte).toContain('Adéquation 4 proposée par l\'assistant, à retenir.')
   })
 })
 

@@ -140,5 +140,11 @@
     "graphe_sans_date": "le graphe validé",
     "regles": "les règles",
     "regles_sans_date": "les règles"
+  },
+  "synthese": {
+    "propose": "L'assistant propose « {valeur} » en {critere}.",
+    "propose_effet": "L'assistant propose « {valeur} » en {critere} : la note proposée passerait à {note}.",
+    "propose_plafond": "L'assistant propose « {valeur} » en {critere} : la note proposée tomberait à {note} (plafond).",
+    "attend": "Aucune proposition de l'assistant n'attend. | Une proposition de l'assistant attend. | {n} propositions de l'assistant attendent."
   }
 }
