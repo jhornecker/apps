@@ -11,34 +11,37 @@ import { trierAvecFixes, type Ligne, type Sens } from '~/utils/tableau'
 
 /**
  * Bilan de l'exercice, à la clôture de l'annuelle (UX-E04-F19) : provisoire tant qu'une période est en cours, définitif ensuite (le serveur le dit) ; par
- * portefeuille enveloppe, retenu, atterrissage et écart, puis la réserve non affectée et l'exercice (lignes fixes en bas) ; les campagnes de période, leur état
- * et la projection tracée à leur clôture. Tout chiffre vient du serveur.
+ * portefeuille enveloppe, retenu, atterrissage et écart, puis la réserve non affectée et l'exercice (lignes fixes en bas) ; les campagnes de période,
+ * leur portée, leur état et la projection tracée à leur clôture (RG-VCL-07). Les deux tableaux se trient (RG-VCL-08). Tout chiffre vient du serveur.
  */
 const props = defineProps<{ annuelle: ClotureAnnuelleApi; annee: number; libelle: (code: string) => string }>()
 const { t } = useI18n()
 const f = useFormatBudget()
 const tri = ref<{ cle: string; sens: Sens } | null>(null)
+const triPeriodes = ref<{ cle: string; sens: Sens } | null>(null)
 const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'nom', libelle: t('budget.param.portefeuille'), entete: true, tri: true },
   ...['enveloppe', 'retenu', 'atterrissage', 'ecart'].map((c) => ({ cle: c, libelle: t(`budget.cloture.colonne.${c}`), aligne: 'droite' as const, tri: true })),
 ])
 const b = computed(() => props.annuelle.bilan)
 const lignes = computed<Ligne[]>(() => trierAvecFixes([
-  ...b.value.portefeuilles.map((p) => ({ cle: p.portefeuille ?? '_', nom: p.portefeuille === null ? t('budget.roadmap.sans_portefeuille') : props.libelle(p.portefeuille), enveloppe: p.enveloppe, retenu: p.retenu, atterrissage: p.atterrissage, ecart: p.ecart, fixe: false })),
+  ...b.value.portefeuilles.map((p) => ({ cle: p.portefeuille, nom: props.libelle(p.portefeuille), enveloppe: p.enveloppe, retenu: p.retenu, atterrissage: p.atterrissage, ecart: p.ecart, fixe: false })),
   ...(b.value.reserve === null ? [] : [{ cle: '__reserve', nom: t('budget.cloture.annuelle.reserve'), enveloppe: b.value.reserve.enveloppe, retenu: 0, atterrissage: b.value.reserve.atterrissage, ecart: b.value.reserve.ecart, fixe: true }]),
   { cle: '__total', nom: t('budget.cloture.annuelle.exercice'), enveloppe: b.value.total.disponible, retenu: b.value.total.retenu, atterrissage: b.value.total.atterrissage, ecart: b.value.total.ecart, fixe: true },
 ], tri.value, (l) => l['fixe'] === true))
 const k = (v: unknown): string => (typeof v === 'number' ? f.formaterK(v) : t('budget.roadmap.indefini'))
 const nombre = (v: unknown): number | null => (typeof v === 'number' ? v : null)
 const colonnesPeriodes = computed<readonly Colonne[]>(() => [
-  { cle: 'nom', libelle: t('budget.cloture.annuelle.periode'), entete: true },
-  { cle: 'etat', libelle: t('budget.cloture.annuelle.etat') },
-  { cle: 'projection', libelle: t('budget.cloture.annuelle.projection'), aligne: 'droite' },
-  { cle: 'atterrissage', libelle: t('budget.cloture.annuelle.atterrissage_alors'), aligne: 'droite' },
+  { cle: 'nom', libelle: t('budget.cloture.annuelle.periode'), entete: true, tri: true },
+  { cle: 'portee', libelle: t('budget.cloture.annuelle.portee'), tri: true },
+  { cle: 'etat', libelle: t('budget.cloture.annuelle.etat'), tri: true },
+  { cle: 'projection', libelle: t('budget.cloture.annuelle.projection'), aligne: 'droite', tri: true },
+  { cle: 'atterrissage', libelle: t('budget.cloture.annuelle.atterrissage_alors'), aligne: 'droite', tri: true },
 ])
-const lignesPeriodes = computed(() => props.annuelle.periodes.map((p) => ({
-  cle: p.campagne, nom: t('budget.arbitrer.nom', { periode: t(`budget.periode_campagne.${periodeDeCampagne(p.campagne) ?? 'annuelle'}`), annee: props.annee }), etat: p.etat, projection: p.projection, atterrissage: p.atterrissage,
-})))
+const lignesPeriodes = computed<Ligne[]>(() => trierAvecFixes(props.annuelle.periodes.map((p) => ({
+  cle: p.campagne, nom: t('budget.arbitrer.nom', { periode: t(`budget.periode_campagne.${periodeDeCampagne(p.campagne) ?? 'annuelle'}`), annee: props.annee }),
+  portee: p.portefeuilles.map((c) => props.libelle(c)).join(t('budget.cloture.annuelle.separateur')), etat: p.etat, projection: p.projection, atterrissage: p.atterrissage,
+})), triPeriodes.value, () => false))
 </script>
 
 <template>
@@ -79,7 +82,9 @@ const lignesPeriodes = computed(() => props.annuelle.periodes.map((p) => ({
         :colonnes="colonnesPeriodes"
         :lignes="lignesPeriodes"
         cle-ligne="cle"
+        :tri-externe="triPeriodes"
         dense
+        @trier="(x) => { triPeriodes = x }"
       >
         <template #cell-etat="{ ligne: l }">
           <Pill

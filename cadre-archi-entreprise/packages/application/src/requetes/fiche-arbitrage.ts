@@ -9,6 +9,7 @@ import { lectureMontants, type LectureMontantsInitiative } from './budget-initia
 import { arrondi, chargerCampagne, type DepsCampagne } from './campagne.ts'
 import { chargerPeriode } from './synthese-campagnes.ts'
 import { gestesDeLigne } from './grille-arbitrage.ts'
+import { proprietaireResteAFaire } from './reste-a-faire.ts'
 
 // Fiche d'arbitrage d'une initiative (UX-E04-F07) : une seule lecture pour le panneau commun (Arbitrer, Détail, Ajuster). Elle embarque la lecture des montants
 // de F02 telle quelle (V7-2) et ajoute ce qui est propre à l'arbitrage. Aucun second calcul : les alertes et les droits sont ceux de la grille.
@@ -102,7 +103,7 @@ export const lireFicheArbitrage =
     const projetee = estProjetee(m) && retenueDans === null
     const periodes = chargerPeriode(charge.valeur)
     const atterrissage = atterrissageExercice(periodes.cadre, periodes.lignes)
-    const proprietaire = utilisateur.roles.some((x) => x === 'architecte' || x === 'decideur') || i.porteur === utilisateur.id || i.creePar === utilisateur.id
+    const proprietaire = proprietaireResteAFaire(i, utilisateur)
     return ok({
       initiative: i.id,
       titre: i.titre,

@@ -11,7 +11,7 @@ import { autoriser } from '../securite/autoriser.ts'
 import { empreinteObjet } from '../commandes/empreinte.ts'
 import { PERMISSIONS } from '../securite/permissions.ts'
 import { arrondi, chargerCampagne, r, type DepsCampagne } from './campagne.ts'
-import { arrondirApercuResteAFaire, contexteResteAFaire } from './reste-a-faire.ts'
+import { arrondirApercuResteAFaire, contexteResteAFaire, proprietaireResteAFaire } from './reste-a-faire.ts'
 import { chargerPeriode, sortieAtterrissage, sortieSynthese } from './synthese-campagnes.ts'
 
 // Aperçus de la clôture (UX-E04-F15, page Clôturer F19) et de l'ouverture d'une campagne (F16, dialogue). Le même calcul que les commandes, sans rien écrire.
@@ -32,7 +32,7 @@ export type ApercuCloture = {
   /** Annuelle seulement (RG-CLO-07, 08) : campagnes de période en cours (qui bloquent) et projection tracée de chaque campagne de période clôturée. */
   readonly annuelle: {
     readonly enCours: readonly CampagneId[]
-    readonly periodes: readonly { readonly campagne: CampagneId; readonly etat: EtatCampagne; readonly projection: number | null; readonly atterrissage: number | null }[]
+    readonly periodes: readonly { readonly campagne: CampagneId; readonly portefeuilles: readonly string[]; readonly etat: EtatCampagne; readonly projection: number | null; readonly atterrissage: number | null }[]
     /** F19 RG-VCL-07 : « définitif » quand aucune campagne de période n'est en cours ; sinon « provisoire ». */
     readonly definitif: boolean
     /** Périodes jamais ouvertes : elles ne bloquent pas la clôture (F15 Q4). */
@@ -56,7 +56,7 @@ export type LigneResteAFaire = {
 
 /** F19 RG-VCL-07 : bilan de l'exercice par portefeuille (enveloppe, retenu des retenues, atterrissage, écart), réserve et total ; euros arrondis. */
 export type BilanExercice = {
-  readonly portefeuilles: readonly { readonly portefeuille: string | null; readonly enveloppe: number | null; readonly retenu: number; readonly atterrissage: number; readonly ecart: number | null }[]
+  readonly portefeuilles: readonly { readonly portefeuille: string; readonly enveloppe: number | null; readonly retenu: number; readonly atterrissage: number; readonly ecart: number | null }[]
   readonly reserve: { readonly enveloppe: number; readonly atterrissage: number | null; readonly ecart: number | null } | null
   readonly total: { readonly disponible: number | null; readonly retenu: number; readonly atterrissage: number | null; readonly ecart: number | null }
 }
@@ -64,7 +64,7 @@ export type BilanExercice = {
 const EntreeCampagne = z.strictObject({ campagne: CampagneId })
 
 const sortieEtApres = (a: EtApres | null): EtApres | null =>
-  a === null ? null : { ...a, enveloppes: arrondi(a.enveloppes), passe: r(a.passe), base: arrondi(a.base), dejaPris: r(a.dejaPris), marge: arrondi(a.marge), atterrissage: arrondi(a.atterrissage) }
+  a === null ? null : { ...a, enveloppes: arrondi(a.enveloppes), passe: r(a.passe), base: arrondi(a.base), dejaPris: r(a.dejaPris), marge: arrondi(a.marge), atterrissage: arrondi(a.atterrissage), depassement: arrondi(a.depassement) }
 
 /** RG-CLO-01, 06 à 08 : ce que la page Clôturer affiche avant le geste. Tout rôle reconnu. */
 export const previsualiserCloture =
@@ -98,7 +98,7 @@ export const previsualiserCloture =
       const i = l.source
       const ctx = contexteResteAFaire(charge.valeur.exercice, i, periode === 'annuelle' ? undefined : lu.data.campagne)
       const apercu = ctx.ok ? arrondirApercuResteAFaire(apercuResteAFaire(i, ctx.valeur.ctx, ctx.valeur.arrete)) : null
-      const proprietaire = utilisateur.roles.some((x) => x === 'architecte' || x === 'decideur') || i.porteur === utilisateur.id || i.creePar === utilisateur.id
+      const proprietaire = proprietaireResteAFaire(i, utilisateur)
       return {
         initiative: l.initiative, titre: l.titre, empreinte: empreinteObjet(i), modifiable: ctx.ok && ouvert && permis('reviserResteAFaire') && proprietaire,
         partPasse: apercu === null || apercu.coutTotal === 0 ? null : apercu.passe / apercu.coutTotal, apercu,
@@ -116,7 +116,10 @@ export const previsualiserCloture =
       annuelle: periode !== 'annuelle' ? null : {
         enCours, definitif: enCours.length === 0, jamaisOuvertes: periodesAOuvrir(cadre.exercice).map((x) => x.periode).filter((x) => x !== 'annuelle'),
         bilan: {
-          portefeuilles: atterrissage.portefeuilles.map((x) => ({ portefeuille: x.portefeuille, enveloppe: arrondi(x.enveloppe), retenu: retenuParPortefeuille(x.portefeuille), atterrissage: r(x.total), ecart: arrondi(x.ecart) })),
+          // Audit L11 (M1) : la part « sans portefeuille » est déjà dans la réserve comptée (`reserveComptee`), comme dans la maquette : pas de ligne à part.
+          portefeuilles: atterrissage.portefeuilles.flatMap((x) => (x.portefeuille === null ? [] : [{
+            portefeuille: x.portefeuille, enveloppe: arrondi(x.enveloppe), retenu: retenuParPortefeuille(x.portefeuille), atterrissage: r(x.total), ecart: arrondi(x.ecart),
+          }])),
           reserve: atterrissage.reserve === null ? null : {
             enveloppe: r(atterrissage.reserve), atterrissage: arrondi(atterrissage.reserveComptee),
             ecart: atterrissage.reserveComptee === null ? null : r(atterrissage.reserveComptee - atterrissage.reserve),
@@ -124,7 +127,7 @@ export const previsualiserCloture =
           total: { disponible: arrondi(atterrissage.disponible), retenu: r(montantRetenu(cadre, lignes)), atterrissage: arrondi(atterrissage.total), ecart: arrondi(atterrissage.ecart) },
         },
         periodes: cadre.exercice.campagnes.filter((x) => x.periode !== 'annuelle').map((x) => ({
-          campagne: idCampagne(cadre.exercice.id, x.periode), etat: x.etat, projection: x.cloture?.bilan.projection ?? null, atterrissage: x.cloture?.bilan.atterrissage ?? null,
+          campagne: idCampagne(cadre.exercice.id, x.periode), portefeuilles: [...x.portefeuilles], etat: x.etat, projection: x.cloture?.bilan.projection ?? null, atterrissage: x.cloture?.bilan.atterrissage ?? null,
         })),
       },
       atterrissage: sortieAtterrissage(atterrissage),

@@ -3,7 +3,9 @@ import type { BlocGrilleCampagneApi, GrilleCampagneApi, LigneGrilleCampagneApi, 
 
 /**
  * Réponses fictives de l'étape « 1 · Arbitrer » (UX-E04-F17) pour l'exercice 2027 : l'annuelle et la campagne T1 (Digital, Data) en cours. Base T1 500 k€,
- * retenu 520 k€ (écart +20 k€, +4 %), atterrissage 2 330 k€ pour 2 205 k€ disponibles. Le front affiche ces chiffres, il ne les recalcule pas.
+ * retenu 520 k€ (écart +20 k€, +4 %), atterrissage 2 330 k€ pour 2 205 k€ disponibles. Le front affiche ces chiffres, il ne les recalcule pas ; ils suivent
+ * l'invariant du serveur (RG-PER-13) : Digital 1 040 + Data 585 (restant, rien de traité) + réserve comptée max(705, 400 sans portefeuille) = 2 330 ; réserve
+ * = disponible − enveloppes = 2 205 − 1 500.
  */
 const K = 1_000
 const TRIMESTRES = ['2027-T1', '2027-T2', '2027-T3', '2027-T4']
@@ -19,7 +21,7 @@ export const synthesesAvecCampagnes = (): SynthesesCampagnesApi => ({
         { portefeuille: 'data', enveloppe: 600 * K, passe: 0, base: 200 * K, retenu: 180 * K, ecart: -20 * K },
       ] },
   ],
-  atterrissage: { disponible: 2_205 * K, engage: 0, restant: 1_900 * K, sansEnveloppe: 0, reserve: 305 * K, reserveComptee: 305 * K, total: 2_330 * K, ecart: 125 * K, ecartPart: 0.0567, projection: 1_900 * K },
+  atterrissage: { disponible: 2_205 * K, engage: 0, restant: 1_625 * K, sansEnveloppe: 400 * K, reserve: 705 * K, reserveComptee: 705 * K, total: 2_330 * K, ecart: 125 * K, ecartPart: 0.0567, projection: 1_900 * K },
   aOuvrir: [], portefeuilles: [], dernierTraite: 0, ordre: ['EXE-2027-A', 'EXE-2027-T1'],
 })
 

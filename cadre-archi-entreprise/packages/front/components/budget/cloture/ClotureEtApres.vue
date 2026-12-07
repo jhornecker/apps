@@ -45,7 +45,7 @@ const k = (v: number | null): string => (v === null ? t('budget.roadmap.indefini
         <dt :class="{ depasse: (atterrissageEcart ?? 0) > 0 }">
           {{ t('budget.cloture.apres.atterrissage') }}
         </dt><dd :class="{ depasse: (atterrissageEcart ?? 0) > 0 }">
-          {{ k(etApres.atterrissage) }} ({{ f.ecartK(atterrissageEcart) }})
+          {{ t('budget.cloture.apres.atterrissage_ecart', { atterrissage: k(etApres.atterrissage), ecart: f.ecartK(atterrissageEcart) }) }}
         </dd>
       </dl>
       <div class="texte">
@@ -54,7 +54,7 @@ const k = (v: number | null): string => (v === null ? t('budget.roadmap.indefini
             v-if="etApres.depasse"
             class="depasse"
             data-testid="apres-depasse"
-          >{{ t('budget.cloture.apres.alerte') }}</b>
+          >{{ t('budget.cloture.apres.alerte', { montant: f.formaterMontantK(etApres.depassement ?? 0) }) }}</b>
           {{ t('budget.cloture.apres.explication', { periode: suivante, close: court }) }}
         </p>
         <p class="aide">

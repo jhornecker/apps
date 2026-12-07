@@ -2,16 +2,18 @@
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
+import IdLink from '~/components/socle/IdLink.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { corpsCloture, type ApercuClotureApi } from '~/utils/cloture-campagne'
+import { dateVersIsoLocale } from '~/utils/dates'
 import { periodeDeCampagne } from '~/utils/grille-campagne'
 
 /**
  * « Ce que fait la clôture » (UX-E04-F19) : la liste des effets, la réunion (une séance existante, ou créée ici d'un geste par `planifierRevue`, date modifiable ;
  * facultative, Q2), « Revenir » et « Clôturer et acter » (`cloturerCampagne`, ou `cloturerExercice` pour l'annuelle). Le bouton suit `droits.cloturer` du serveur ;
- * le titre de la décision se compose dans la langue. Après la clôture, la page relit l'aperçu (`cloture`).
+ * le titre de la décision se compose dans la langue. Après la clôture, la page relit l'aperçu (`cloture`) : la décision, le snapshot et la séance sont des liens.
  */
 const props = defineProps<{ apercu: ApercuClotureApi; exercice: string; nom: string; court: string; annee: number; motif: string }>()
 const emit = defineEmits<{ cloture: []; revenir: [] }>()
@@ -23,7 +25,7 @@ const annuelle = computed(() => props.apercu.synthese.nature === 'annuelle')
 const cloturee = computed(() => props.apercu.cloture !== null)
 const seance = ref(props.apercu.cloture?.seance ?? '')
 const creee = ref('')
-const date = ref(new Date().toISOString().slice(0, 10))
+const date = ref(dateVersIsoLocale(new Date()))
 const dateValide = computed(() => /^\d{4}-\d{2}-\d{2}$/.test(date.value) && !Number.isNaN(new Date(`${date.value}T12:00:00`).getTime()))
 const titreSeance = computed(() => t('budget.cloture.reunion.titre_seance', { date: dateValide.value ? d(new Date(`${date.value}T12:00:00`), 'court') : '' }))
 const etapes = computed(() => (annuelle.value
@@ -144,12 +146,35 @@ const cloturer = async (): Promise<void> => {
         </button>
       </div>
       <p
-        v-if="cloturee"
+        v-if="apercu.cloture"
         class="alerte ok"
         role="status"
         data-testid="cloture-faite"
       >
-        {{ t(annuelle ? 'budget.cloture.faite_annuelle' : 'budget.cloture.faite', { decision: apercu.cloture?.decision ?? '', snapshot: apercu.cloture?.snapshot ?? '', suivante: annee + 1 }) }}
+        <i18n-t
+          :keypath="annuelle ? 'budget.cloture.faite_annuelle' : 'budget.cloture.faite'"
+          tag="span"
+        >
+          <template #snapshot>
+            <IdLink :id="apercu.cloture.snapshot" />
+          </template>
+          <template #decision>
+            <IdLink :id="apercu.cloture.decision" />
+          </template>
+          <template #suivante>
+            {{ annee + 1 }}
+          </template>
+        </i18n-t>
+        <i18n-t
+          v-if="apercu.cloture.seance"
+          keypath="budget.cloture.faite_seance"
+          tag="span"
+          class="seance"
+        >
+          <template #seance>
+            <IdLink :id="apercu.cloture.seance" />
+          </template>
+        </i18n-t>
       </p>
     </div>
   </Carte>
@@ -168,5 +193,6 @@ const cloturer = async (): Promise<void> => {
 .bouton { white-space: normal; text-align: left; }
 .alerte { margin: 0; padding: 0.5rem 0.7rem; border-radius: var(--rayon-petit); border-left: 3px solid var(--statut-attente); background: var(--surface-douce); font-size: 0.875rem; }
 .alerte.ok { border-left-color: var(--statut-conforme); }
+.seance { margin-left: 0.3em; }
 .masque { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

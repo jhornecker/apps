@@ -4,7 +4,8 @@ import { synthesesAvecCampagnes } from './grille-campagne-fixtures'
 /**
  * Aperçus fictifs de l'étape « 3 · Clôturer » (UX-E04-F19), cohérents avec `grille-campagne-fixtures` et les règles du serveur : T1 (Digital, Data) base 500 k€,
  * retenu 520 k€ (+20 k€) ; INI-004 engagée, coût 600 k€, passé 200 k€ (un tiers), reste à faire 400 k€ sur 2 trimestres (200 k€ par trimestre, coût inchangé) ;
- * « et après » T2 : (1 500 − 520) × 3 ÷ 9 = 326 667 € de base, 200 k€ déjà pris, marge 126 667 €. Atterrissage 2 330 k€ pour 2 205 k€ (+125 k€).
+ * « et après » T2 : (1 500 − 520) × 3 ÷ 9 = 326 667 € de base, 200 k€ déjà pris, marge 126 667 € (pas de dépassement). Atterrissage 2 330 k€ pour 2 205 k€
+ * (+125 k€).
  */
 const K = 1_000
 const campagnes = synthesesAvecCampagnes()
@@ -39,7 +40,7 @@ export const apercuClotureT1 = (opts: { cloturee?: boolean; cloturer?: boolean }
   fige: opts.cloturee === true,
   cloture: opts.cloturee === true ? { le: '2027-03-28T10:00:00Z', par: 'archi', snapshot: 'CLI-012', projection: 'CLI-013', decision: 'DEC-040', seance: null, bilan: bilanT1 } : null,
   aRevoir: [ligneResteAFaire()],
-  etApres: { campagne: 'EXE-2027-T2', periode: 't2', ouverte: false, portefeuilles: ['digital', 'data'], enveloppes: 1_500 * K, passe: 520 * K, base: 326_667, dejaPris: 200 * K, marge: 126_667, atterrissage: 2_330 * K, depasse: false },
+  etApres: { campagne: 'EXE-2027-T2', periode: 't2', ouverte: false, portefeuilles: ['digital', 'data'], enveloppes: 1_500 * K, passe: 520 * K, base: 326_667, dejaPris: 200 * K, marge: 126_667, atterrissage: 2_330 * K, depasse: false, depassement: null },
   annuelle: null,
   atterrissage: { ...campagnes.atterrissage },
   empreinte: 'emp-EXE-2027',
@@ -55,16 +56,16 @@ export const apercuClotureAnnuelle = (): ApercuClotureApi => ({
   etApres: null,
   annuelle: {
     enCours: ['EXE-2027-T1'],
-    periodes: [{ campagne: 'EXE-2027-T1', etat: 'en_cours', projection: null, atterrissage: null }],
+    periodes: [{ campagne: 'EXE-2027-T1', portefeuilles: ['digital', 'data'], etat: 'en_cours', projection: null, atterrissage: null }],
     definitif: false,
     jamaisOuvertes: ['t2', 't3', 't4'],
     bilan: {
       portefeuilles: [
         { portefeuille: 'digital', enveloppe: 900 * K, retenu: 800 * K, atterrissage: 1_040 * K, ecart: 140 * K },
         { portefeuille: 'data', enveloppe: 600 * K, retenu: 400 * K, atterrissage: 585 * K, ecart: -15 * K },
-        { portefeuille: null, enveloppe: null, retenu: 0, atterrissage: 400 * K, ecart: null },
       ],
-      reserve: { enveloppe: 305 * K, atterrissage: 305 * K, ecart: 0 },
+      // M1 : la part sans portefeuille (400 k€) est dans la réserve comptée, max(705, 400) = 705 ; pas de ligne à part (1 040 + 585 + 705 = 2 330).
+      reserve: { enveloppe: 705 * K, atterrissage: 705 * K, ecart: 0 },
       total: { disponible: 2_205 * K, retenu: 1_200 * K, atterrissage: 2_330 * K, ecart: 125 * K },
     },
   },

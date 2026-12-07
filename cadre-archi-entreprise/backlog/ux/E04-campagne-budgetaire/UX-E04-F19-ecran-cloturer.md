@@ -32,7 +32,7 @@ En tant qu'architecte, je veux clôturer une campagne en voyant son bilan, en re
 - [ ] Fidèle à `cloture.html` (période et annuelle) ; le bouton « simuler la fin d'exercice » de la maquette n'est **pas** repris (outil de maquette)
 - [ ] Les saisies du tableau de RAF appellent `reviserResteAFaire` (F14) une ligne à la fois et rafraîchissent l'aperçu ; la clôture appelle `cloturerCampagne` ou `cloturerExercice` (F15)
 - [ ] Aucun calcul dans le front ; aucun texte en dur ; séance choisie par recherche (`ReferenceRecherche`), jamais un ID à taper
-- [ ] Playwright : clôturer T1 avec un motif et une séance, retrouver le snapshot et la décision, voir T1 « clôturée » sur la page Exercice
+- [ ] Playwright : clôturer T1 avec un motif et une séance, retrouver le snapshot et la décision, voir T1 « clôturée » sur la page Exercice — **non fait en L11** (dette de l'epic, voir EPIC.md)
 
 ## Tests
 

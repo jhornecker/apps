@@ -265,6 +265,28 @@ describe('aperçus (F15, F16) et synthèses de l’écran Exercice', () => {
     expect(apres.annuelle).toMatchObject({ definitif: true, enCours: [] })
   })
 
+  it('bilan de l’exercice (audit L11 M1) : la part sans portefeuille est dans la réserve comptée, pas en ligne à part ; périmètre des périodes', async () => {
+    const m = await jeu()
+    await m.poser(ini('INI-009', { portefeuille: null, sousEnveloppes: sous(150_000), campagneRetenue: T1 }))
+    const a = ok(await previsualiserCloture(deps(m))({ campagne: A }))
+    const bilan = a.annuelle?.bilan
+    expect(bilan?.portefeuilles.map((p) => p.portefeuille)).toEqual(['data', 'digital'])
+    const lignes = (bilan?.portefeuilles ?? []).reduce((t, p) => t + (p.atterrissage ?? 0), 0)
+    expect(lignes + (bilan?.reserve?.atterrissage ?? 0)).toBe(bilan?.total.atterrissage)
+    expect(a.annuelle?.periodes).toEqual([expect.objectContaining({ campagne: T1, portefeuilles: ['digital', 'data'] })])
+  })
+
+  it('« Et après » (audit L11 M6) : le dépassement est l’opposé de la marge négative, nul sinon', async () => {
+    const m = await jeu()
+    const sans = ok(await previsualiserCloture(deps(m))({ campagne: T1 })).etApres
+    expect(sans?.depassement).toBe(sans?.depasse ? -(sans.marge ?? 0) : null)
+    await m.poser(ini('INI-010', { campagneRetenue: T1, sousEnveloppes: sous(2_500_000), demarrage: '2027-T2' }))
+    const avec = ok(await previsualiserCloture(deps(m))({ campagne: T1 })).etApres
+    expect(avec?.depasse).toBe(true)
+    expect(avec?.depassement).toBe(-(avec?.marge ?? 0))
+    expect(avec?.depassement).toBeGreaterThan(0)
+  })
+
   it('previsualiserOuvertureCampagne : proposés, base, conflit ; rien n’est écrit', async () => {
     const m = await jeu(['lecteur'])
     const versions = (await m.depot.versions(ObjetId.parse(EXE))).length

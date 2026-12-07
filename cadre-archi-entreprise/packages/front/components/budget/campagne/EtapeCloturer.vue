@@ -74,6 +74,7 @@ const modifie = async (): Promise<void> => {
           :desactive="cloturee"
         />
         <ClotureActe
+          :key="campagne"
           :apercu="apercu"
           :exercice="exercice"
           :nom="nom"

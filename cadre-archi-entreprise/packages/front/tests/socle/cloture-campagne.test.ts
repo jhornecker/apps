@@ -142,6 +142,40 @@ describe('EtapeCloturer : campagne de période', () => {
     expect(w.find('[data-testid="creer-seance"]').exists()).toBe(false)
     expect(w.get('[data-testid="cloture-motif"]').attributes('disabled')).toBeDefined()
     expect(net(w.get('[data-testid="cloture-faite"]').text())).toContain('DEC-040')
+    expect(w.get('[data-testid="cloture-faite"] a[href="/fiches/DEC-040"]').text()).toBe('DEC-040')
+    expect(w.get('[data-testid="cloture-faite"]').text()).toContain('CLI-012')
+    expect(w.get('[data-testid="cloture-faite"]').text()).not.toContain('séance')
+    const avecSeance = apercuClotureT1({ cloturee: true })
+    const { w: w2 } = await monter({ ...avecSeance, cloture: avecSeance.cloture && { ...avecSeance.cloture, seance: 'INS-01' } })
+    expect(w2.get('[data-testid="cloture-faite"] a[href="/fiches/INS-01"]').text()).toBe('INS-01')
+  })
+
+  it('date de la séance : la date locale du jour, pas la date UTC (audit L11)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2027, 2, 28, 23, 30))
+    try {
+      const { w } = await monter(apercuClotureT1())
+      expect((w.get('[data-testid="cloture-date"]').element as HTMLInputElement).value).toBe('2027-03-28')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('« Et après » (M6) : le dépassement chiffré par le serveur', async () => {
+    const apercu = apercuClotureT1()
+    const { w } = await monter({ ...apercu, etApres: apercu.etApres && { ...apercu.etApres, dejaPris: 400_000, marge: -73_333, depasse: true, depassement: 73_333 } })
+    expect(net(w.get('[data-testid="apres-depasse"]').text())).toBe('Ça dépasse de 73 k€ avant toute nouvelle initiative.')
+  })
+
+  it('reste à faire : une saisie refusée revient à la valeur du serveur ; le tableau se trie', async () => {
+    const { w, ecritures } = await monter(apercuClotureT1({}), {})
+    const reste = w.get('[data-reste="INI-004"]')
+    ;(reste.element as HTMLInputElement).value = '-5'
+    await reste.trigger('change')
+    await flushPromises()
+    expect(ecritures).toHaveLength(0)
+    expect((w.get('[data-reste="INI-004"]').element as HTMLInputElement).value).toBe('400')
+    expect(w.findAll('[data-testid="cloture-reste"] th button').length).toBeGreaterThan(5)
   })
 
   it('« Revenir à l\'arbitrage » est annoncé à la page', async () => {
@@ -157,8 +191,9 @@ describe('EtapeCloturer : campagne annuelle', () => {
     const bilan = w.get('[data-testid="cloture-bilan-exercice"]')
     expect(net(bilan.text())).toContain('provisoire')
     const lignes = bilan.findAll('tbody tr').map(cellules)
-    expect(lignes.slice(0, 5)).toEqual(['Digital 900 800 1 040 +140', 'Data 600 400 585 −15', 'Sans portefeuille à définir 0 400 —', 'Réserve non affectée 305 0 305 0', 'Exercice 2 205 1 200 2 330 +125'])
-    expect(lignes[5]).toContain('Campagne T1 2027')
+    expect(lignes.slice(0, 4)).toEqual(['Digital 900 800 1 040 +140', 'Data 600 400 585 −15', 'Réserve non affectée 705 0 705 0', 'Exercice 2 205 1 200 2 330 +125'])
+    expect(lignes[4]).toBe('Campagne T1 2027 Digital, Data en cours à définir à définir')
+    expect(bilan.findAll('table').at(1)?.findAll('th button').map((b) => net(b.text()))).toEqual(['Campagne de période', 'Portée', 'État', 'Projection tracée à sa clôture', 'Atterrissage alors'])
     expect(net(w.get('[data-testid="cloture-restent"]').text())).toBe('Se clôture en fin d\'exercice : 1 campagne de période à clôturer d\'abord (T1).')
     expect(net(w.get('[data-testid="cloture-jamais"]').text())).toContain('Jamais ouvertes (T2, T3, T4)')
     expect(w.get('[data-testid="cloturer"]').text()).toBe('Clôturer l\'exercice 2027')

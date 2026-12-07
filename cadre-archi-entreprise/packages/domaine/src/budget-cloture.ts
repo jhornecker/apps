@@ -106,6 +106,8 @@ export const EtApres = z.strictObject({
   atterrissage: z.number().nullable(),
   /** Marge négative : Cadre signale, n'agit pas (RV28). */
   depasse: z.boolean(),
+  /** UX-E04-F19 (audit L11 M6) : de combien ça dépasse (déjà pris − base), nul sans dépassement. */
+  depassement: z.number().nullable(),
 })
 export type EtApres = z.infer<typeof EtApres>
 
@@ -123,7 +125,7 @@ export const etApres = (cadre: CadrePeriode, lignes: readonly LignePeriode[], pe
   return {
     campagne: idCampagne(cadre.exercice.id, suivante), periode: suivante, ouverte: campagneDe(cadre.exercice, suivante) !== undefined, portefeuilles: [...pfs],
     enveloppes: enveloppes.length === 0 ? null : somme(enveloppes), passe: somme(pfs.map((p) => passeAvant(cadre, lignes, p, suivante))),
-    base, dejaPris, marge, atterrissage, depasse: marge !== null && marge < 0,
+    base, dejaPris, marge, atterrissage, depasse: marge !== null && marge < 0, depassement: marge !== null && marge < 0 ? -marge : null,
   }
 }
 

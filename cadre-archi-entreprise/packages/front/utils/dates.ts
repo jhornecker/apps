@@ -16,6 +16,10 @@ export const dateIsoVersDate = (iso: string): Date | null => {
   return null
 }
 
+/** Date du jour **locale** en ISO (`2026-12-03`) : `toISOString()` donnerait la date UTC, la veille ou le lendemain près de minuit. */
+export const dateVersIsoLocale = (date: Date): string =>
+  `${String(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+
 /** Échéance au sens de la spec : `2027`, `2027-T3` ou `2027-09-30`. */
 export type Echeance =
   | { readonly nature: 'annee'; readonly annee: number }

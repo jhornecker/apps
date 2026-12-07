@@ -4,6 +4,7 @@ import {
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
+import type { Utilisateur } from '../ports/identite.ts'
 import { exigerBudget } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { lireExerciceIndex } from './budget-initiative.ts'
@@ -47,6 +48,13 @@ export const contexteResteAFaire = (exercice: Exercice, i: Initiative, campagne:
   if (periode === null) return err(validation('campagne', lireCampagneId(campagne).exercice === exercice.id ? 'campagne_hors_portefeuille' : 'campagne_hors_exercice'))
   return ok({ ctx, arrete: arreteDeCampagne(exercice, periode) })
 }
+
+/**
+ * Droit sur l'initiative de la revue du reste à faire, tel que l'annoncent la fiche (F20) et la page Clôturer (F19) : architecte ou décideur, sinon le chef de projet
+ * de la sienne (porteur ou créateur). C'est la garde de `reviserResteAFaire` (porteur sur les siennes, décideur dispensé) ; le rôle se contrôle à part (`PERMISSIONS`).
+ */
+export const proprietaireResteAFaire = (i: Pick<Initiative, 'porteur' | 'creePar'>, utilisateur: Utilisateur): boolean =>
+  utilisateur.roles.some((x) => x === 'architecte' || x === 'decideur') || i.porteur === utilisateur.id || i.creePar === utilisateur.id
 
 export const arrondirApercuResteAFaire = (a: ApercuResteAFaire): ApercuResteAFaire => {
   const e = (x: ApercuResteAFaire['avant']): ApercuResteAFaire['avant'] => ({ ...x, coutTotal: Math.round(x.coutTotal), partAnterieure: Math.round(x.partAnterieure), buildExercice: Math.round(x.buildExercice), report: Math.round(x.report) })

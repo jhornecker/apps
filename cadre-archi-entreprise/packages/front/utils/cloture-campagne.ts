@@ -39,15 +39,17 @@ export type EtApresApi = {
   marge: number | null
   atterrissage: number | null
   depasse: boolean
+  /** Montant du dépassement (−marge) quand `depasse`, nul sinon (audit L11, M6). */
+  depassement: number | null
 }
 export type BilanExerciceApi = {
-  portefeuilles: readonly { portefeuille: string | null; enveloppe: number | null; retenu: number; atterrissage: number; ecart: number | null }[]
+  portefeuilles: readonly { portefeuille: string; enveloppe: number | null; retenu: number; atterrissage: number; ecart: number | null }[]
   reserve: { enveloppe: number; atterrissage: number | null; ecart: number | null } | null
   total: { disponible: number | null; retenu: number; atterrissage: number | null; ecart: number | null }
 }
 export type ClotureAnnuelleApi = {
   enCours: readonly string[]
-  periodes: readonly { campagne: string; etat: EtatCampagneApi; projection: number | null; atterrissage: number | null }[]
+  periodes: readonly { campagne: string; portefeuilles: readonly string[]; etat: EtatCampagneApi; projection: number | null; atterrissage: number | null }[]
   definitif: boolean
   jamaisOuvertes: readonly PeriodeCampagneApi[]
   bilan: BilanExerciceApi
