@@ -66,10 +66,10 @@ describe('page Arbitrage : étapes et campagne courante (UX-E04-F17)', () => {
   beforeEach(() => { vi.unstubAllGlobals(); remettreCookies(); document.body.innerHTML = '' })
   /** L'exercice 2028 reçoit les mêmes réponses que 2027, aux identifiants près. */
   const pour = <T>(chemin: string, x: T): T => (chemin.includes('EXE-2028') ? JSON.parse(JSON.stringify(x).replaceAll('2027', '2028')) as T : x)
-  const installer = (opts: { peutCreer?: boolean; exercices?: readonly (typeof RESUME_EXERCICE)[]; budgetActif?: boolean; query?: Record<string, string>; sansCampagne?: boolean; grille?: (chemin: string) => unknown } = {}) => {
+  const installer = (opts: { parDefaut?: string | null; peutCreer?: boolean; exercices?: readonly (typeof RESUME_EXERCICE)[]; budgetActif?: boolean; query?: Record<string, string>; sansCampagne?: boolean; grille?: (chemin: string) => unknown } = {}) => {
     fixerMode('lecture')
     const lire = vi.fn(async (chemin: string): Promise<unknown> => {
-      if (chemin === 'budget/exercices') return { exercices: opts.exercices ?? [RESUME_EXERCICE], peutCreer: opts.peutCreer ?? true }
+      if (chemin === 'budget/exercices') return { exercices: opts.exercices ?? [RESUME_EXERCICE], peutCreer: opts.peutCreer ?? true, campagneParDefaut: opts.parDefaut !== undefined ? opts.parDefaut : ((opts.exercices ?? [RESUME_EXERCICE])[0]?.id ?? null) }
       if (chemin.endsWith('/syntheses-campagnes')) return pour(chemin, opts.sansCampagne === true ? synthesesSansCampagne() : synthesesAvecCampagnes())
       if (/-A\/synthese$/.test(chemin)) return pour(chemin, syntheseAnnuelle())
       if (/\/synthese$/.test(chemin)) return pour(chemin, syntheseT1())
@@ -139,6 +139,12 @@ describe('page Arbitrage : étapes et campagne courante (UX-E04-F17)', () => {
     expect(lire).toHaveBeenCalledWith('budget/campagnes/EXE-2027-A/synthese')
     expect(lire).toHaveBeenCalledWith('budget/campagnes/EXE-2027-A/grille')
     expect(navigateTo).toHaveBeenLastCalledWith({ path: '/arbitrage', query: expect.objectContaining({ campagne: 'EXE-2027-A' }) }, { replace: true })
+  })
+  it('sans exercice dans l\'URL (menu « Arbitrage ») : ouvre l\'exercice que le serveur désigne, pas le plus récent', async () => {
+    const { lire } = installer({ exercices: [{ ...RESUME_EXERCICE, id: 'EXE-2028', annee: 2028, titre: 'Budget 2028' }, RESUME_EXERCICE], parDefaut: 'EXE-2027' })
+    await monter()
+    expect(lire).toHaveBeenCalledWith('budget/exercices/EXE-2027/syntheses-campagnes')
+    expect(lire.mock.calls.some(([c]) => c.includes('EXE-2028/'))).toBe(false)
   })
   it('état vide : le bouton « Ouvrir un exercice » si le serveur l\'annonce, sinon la demande à l\'architecte', async () => {
     installer({ exercices: [], peutCreer: true })

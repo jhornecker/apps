@@ -210,7 +210,7 @@ const installerApi = (opts: { mode?: 'lecture' | 'edition'; capacite?: boolean; 
   const capacite = opts.capacite ?? true
   fixerMode(opts.mode ?? 'edition')
   const lire = vi.fn(async (chemin: string): Promise<unknown> => {
-    if (chemin === 'budget/exercices') return { exercices: [RESUME_EXERCICE], peutCreer: false }
+    if (chemin === 'budget/exercices') return { exercices: [RESUME_EXERCICE], peutCreer: false, campagneParDefaut: RESUME_EXERCICE.id }
     if (chemin.endsWith('/syntheses-campagnes')) return synthesesSansCampagne()
     if (chemin.startsWith('budget/exercices/')) return exercice2027({ capacite, modifiable: opts.modifiable ?? true })
     // Ajustement du coût (F20) : sa lecture échoue ici, la carte ne s'affiche pas (testé dans fiche-arbitrage.test.ts).

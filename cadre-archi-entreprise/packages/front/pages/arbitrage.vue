@@ -35,6 +35,7 @@ const requete = (): Record<string, unknown> => (route.query ?? {}) as Record<str
 const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
 const exercices = ref<readonly ResumeExerciceApi[]>([])
 const peutCreer = ref(false)
+const parDefaut = ref<string | null>(null)
 const courant = ref(exerciceDeCampagne(requete()['campagne']) ?? String(requete()['exercice'] ?? ''))
 const vue = ref<CleVue>(vueLivree(requete()['vue']))
 const etape = computed(() => etapeDeVue(vue.value))
@@ -57,7 +58,7 @@ const synchroniserUrl = (remplacer = true): void => {
   } }, { replace: remplacer })
 }
 const lireExercices = async (): Promise<void> => {
-  ({ exercices: exercices.value, peutCreer: peutCreer.value } = await api.lire<ListeExercicesApi>('budget/exercices'))
+  ({ exercices: exercices.value, peutCreer: peutCreer.value, campagneParDefaut: parDefaut.value } = await api.lire<ListeExercicesApi>('budget/exercices'))
 }
 /** Relit la campagne et les exercices (statut clos après la clôture de l'annuelle). */
 const relire = async (): Promise<void> => {
@@ -78,7 +79,8 @@ const charger = async (): Promise<void> => {
     etat.value = 'erreur'
     return
   }
-  if (!exercices.value.some((x) => x.id === courant.value)) courant.value = (exercices.value.find((x) => x.statut === 'ouvert') ?? exercices.value[0])?.id ?? ''
+  // Sans exercice dans l'URL (menu « Arbitrage ») : celui que le serveur désigne, qui a une campagne en cours de préférence.
+  if (!exercices.value.some((x) => x.id === courant.value)) courant.value = parDefaut.value ?? ''
   if (courant.value === '') {
     etat.value = 'vide'
     return

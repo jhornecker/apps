@@ -15,8 +15,12 @@ export type DepsExerciceRequete = DepsRequete & { portefeuilles?: LecteurParamet
 
 export type ResumeExercice = { readonly id: ExerciceId; readonly titre: string; readonly annee: number; readonly debutMois: number; readonly statut: string }
 
-/** `peutCreer` : le rôle de l'utilisateur permet d'ouvrir un exercice (`creerExercice`, qui revalide) ; annoncé même sans aucun exercice. */
-export type ListeExercices = { readonly exercices: readonly ResumeExercice[]; readonly peutCreer: boolean }
+/**
+ * `peutCreer` : le rôle de l'utilisateur permet d'ouvrir un exercice (`creerExercice`, qui revalide) ; annoncé même sans aucun exercice.
+ * `campagneParDefaut` : l'exercice qu'ouvre la page de la campagne sans exercice dans l'URL (le plus récent qui a une campagne en cours,
+ * sinon le plus récent ouvert, sinon le plus récent ; nul sans exercice).
+ */
+export type ListeExercices = { readonly exercices: readonly ResumeExercice[]; readonly peutCreer: boolean; readonly campagneParDefaut: ExerciceId | null }
 
 /** Les exercices, du plus récent au plus ancien (le front prend le plus récent `ouvert` par défaut, V1-13). */
 export const listerExercices =
@@ -26,10 +30,12 @@ export const listerExercices =
     if (!acces.ok) return acces
     const active = exigerBudget(deps)
     if (!active.ok) return active
-    const exercices = await tousVisibles(deps, 'exercice')
+    const exercices = (await tousVisibles(deps, 'exercice')).toSorted((a, b) => b.annee - a.annee)
+    const parDefaut = exercices.find((e) => e.statut === 'ouvert' && e.campagnes.some((c) => c.etat === 'en_cours')) ?? exercices.find((e) => e.statut === 'ouvert') ?? exercices[0]
     return ok({
-      exercices: exercices.toSorted((a, b) => b.annee - a.annee).map((e) => ({ id: e.id, titre: e.titre, annee: e.annee, debutMois: e.debutMois, statut: e.statut })),
+      exercices: exercices.map((e) => ({ id: e.id, titre: e.titre, annee: e.annee, debutMois: e.debutMois, statut: e.statut })),
       peutCreer: acces.valeur.roles.some((role) => PERMISSIONS.creerExercice.includes(role)),
+      campagneParDefaut: parDefaut?.id ?? null,
     })
   }
 
