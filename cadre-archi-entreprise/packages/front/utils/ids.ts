@@ -11,6 +11,7 @@ const MOTIFS: readonly (readonly [TypeObjet, string])[] = [
   ['application', String.raw`APP-\d{3,}`],
   ['instance', String.raw`(?:INS-\d{2,}|REV-\d{4}-\d{2})`],
   ['nc', String.raw`NC-\d{3,}`],
+  ['technologie', String.raw`TEC-\d{3,}`],
   ['scenario', String.raw`SCN-(?:\d{3,}|[A-Z0-9]{1,40}(?:-[A-Z0-9]{1,40}){0,20})`],
 ]
 

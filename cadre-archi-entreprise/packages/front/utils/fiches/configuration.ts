@@ -63,6 +63,12 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
     attributs: [],
     sections: [],
   },
+  // Référentiel des technologies (UX-E10-L2) : fiche de lecture, ouverte depuis les puces de l'onglet Notation (UX-E10-L4).
+  technologie: {
+    bandeau: [],
+    attributs: [texte('produitEndoflife')],
+    sections: [entrant('utilise', ['application'])],
+  },
   scenario: {
     bandeau: [],
     attributs: [{ cle: 'portefeuille', format: 'portefeuille' }, texte('eluPar')],

@@ -63,6 +63,7 @@ export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>
   ],
   scenario: [texte('titre', true), TAGS, CORPS],
   exercice: [texte('titre', true), TAGS, CORPS],
+  technologie: [],
   regle: [
     texte('titre', true), choix('niveau', 'niveau', ['principe', 'urbanisme', 'standard_technique']), choix('force', 'force', ['obligatoire', 'recommandee']),
     choix('verification', 'verification', ['code', 'flux', 'entretien']), long('critere', true), liste('applicabilite'), texte('source'), CORPS,

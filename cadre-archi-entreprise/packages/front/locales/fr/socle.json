@@ -53,6 +53,7 @@
   "recherche": {
     "champ": "Rechercher",
     "ajoute": "Ajouté",
+    "retenu": "Retenu",
     "ajouter": "Ajouter",
     "aucun": "Aucun objet ne correspond.",
     "fermer": "Fermer"

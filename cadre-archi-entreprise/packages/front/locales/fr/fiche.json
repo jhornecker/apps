@@ -20,7 +20,8 @@
     "placements": "Placements",
     "planning": "Planning",
     "gouvernance": "Gouvernance",
-    "budget": "Budget"
+    "budget": "Budget",
+    "notation": "Notation"
   },
   "type": {
     "regle": "Règle",
@@ -130,7 +131,8 @@
     "taille": "Taille",
     "chargeJh": "Charge (j/h)",
     "confiance": "Confiance",
-    "accompagnementPct": "Accompagnement (%)"
+    "accompagnementPct": "Accompagnement (%)",
+    "produitEndoflife": "Produit endoflife.date"
   },
   "section": {
     "sortant_vise": "Gaps visés",
@@ -172,7 +174,8 @@
     "entrant_sert_application": "Applications qui la servent",
     "entrant_vise_enjeu": "Enjeux qui la visent",
     "sortant_priorise": "Classement proposé",
-    "entrant_priorise_decision": "Décisions de priorisation"
+    "entrant_priorise_decision": "Décisions de priorisation",
+    "entrant_utilise_application": "Applications qui l'utilisent"
   },
   "cite_par": {
     "titre": "Autres objets liés",

@@ -1,26 +1,47 @@
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import MatriceTime from '~/components/applications/MatriceTime.vue'
+import CarteTime from '~/components/notation/CarteTime.vue'
 
-/** Écran Applications (maquette 10) : matrice TIME 2x2 à gauche, liste à droite (configuration `utils/listes.ts`). */
+/** Écran Applications (maquette 02) : carte TIME en bulles par défaut, ou la liste (`?vue=liste`, configuration `utils/listes.ts`). */
 const { t } = useI18n()
+const route = useRoute()
+const vue = ref(route.query['vue'] === 'liste' ? 'liste' : 'carte')
+watch(vue, (v) => void navigateTo({ query: { ...route.query, vue: v === 'liste' ? 'liste' : undefined } }, { replace: true }))
+const vues = computed(() => [{ cle: 'carte', libelle: t('notation.carte.vue_carte') }, { cle: 'liste', libelle: t('notation.carte.vue_liste') }])
 </script>
 
 <template>
   <div class="applications">
-    <MatriceTime />
-    <div class="liste">
+    <CarteTime v-if="vue === 'carte'">
+      <template #bascule>
+        <InterrupteurChoix
+          v-model="vue"
+          :options="vues"
+          :etiquette="t('notation.carte.vue')"
+        />
+      </template>
+    </CarteTime>
+    <div
+      v-else
+      class="liste"
+    >
+      <InterrupteurChoix
+        v-model="vue"
+        :options="vues"
+        :etiquette="t('notation.carte.vue')"
+      />
       <ListeObjets rubrique="applications" />
       <p class="note-adr">
-        {{ t('matrice_time.note_adr') }}
+        {{ t('notation.carte.note_adr') }}
       </p>
     </div>
   </div>
 </template>
 
 <style scoped>
-.applications { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; }
-.liste { min-width: 0; }
+.applications { display: grid; gap: 1rem; }
+.liste { display: grid; gap: 1rem; justify-items: start; min-width: 0; }
+.liste > :not(:first-child) { justify-self: stretch; }
 .note-adr { margin: 0.75rem 0 0; color: var(--texte-secondaire); font-size: 0.875rem; }
-@media (min-width: 72rem) { .applications { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } }
 </style>

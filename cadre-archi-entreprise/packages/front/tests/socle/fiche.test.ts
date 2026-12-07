@@ -34,7 +34,7 @@ const fiche: FicheApi = {
 
 describe('configuration d’affichage', () => {
   it('chaque type d’objet a sa configuration ; un type inconnu retombe sur la configuration par défaut', () => {
-    expect(Object.keys(CONFIGURATIONS).sort()).toEqual(['application', 'capacite', 'decision', 'enjeu', 'exercice', 'gap', 'initiative', 'instance', 'nc', 'regle', 'scenario'])
+    expect(Object.keys(CONFIGURATIONS).sort()).toEqual(['application', 'capacite', 'decision', 'enjeu', 'exercice', 'gap', 'initiative', 'instance', 'nc', 'regle', 'scenario', 'technologie'])
     expect(configurationDe('inconnu')).toEqual({ bandeau: [], attributs: [], sections: [] })
   })
   it('chaque section, chaque champ et chaque code ont un libellé (aucun texte manquant)', () => {

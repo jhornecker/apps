@@ -176,9 +176,16 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lireNotationApplication: async (i, j) => application.lireNotationApplication(await avec(i, j, objets.application()))({ id: 'APP-001' }),
   renseignerCriteres: async (i, j) => application.renseignerCriteres(await avec(i, j, objets.application()))({ id: 'APP-001', criteres: { dette: 'forte' } }),
   retenirNotes: async (i, j) => application.retenirNotes(await avec(i, j, objets.application()))({ id: 'APP-001', sante: { mode: 'manuelle', note: 3 } }),
+  noterApplication: async (i, j) => application.noterApplication(await avec(i, j, objets.application()))({ id: 'APP-001', criticite: 'haute' }),
   marquerNotationRevue: async (i, j) => application.marquerNotationRevue(await avec(i, j, objets.application({ santeTechnique: 3 })))({ id: 'APP-001' }),
   lireSeuilsNotation: async (i, j) => application.lireSeuilsNotation(await base(i, j))(),
   modifierSeuilsNotation: async (i, j) => application.modifierSeuilsNotation({ ...(await base(i, j)), seuilsNotation: new application.ParametrageNotationMemoire() })({ seuils: { delaiRevueMois: 6 } }),
+  // Écrans de la notation (UX-E10-L4)
+  lireNotationParc: async (i, j) => application.lireNotationParc(await avec(i, j, objets.application()))(),
+  lireCarteTime: async (i, j) => application.lireCarteTime(await avec(i, j, objets.application()))(),
+  lireOngletNotation: async (i, j) => application.lireOngletNotation(await avec(i, j, objets.application()))({ id: 'APP-001' }),
+  apercuNotation: async (i, j) => application.apercuNotation(await avec(i, j, objets.application()))({ id: 'APP-001', dette: 'forte' }),
+  lireSyntheseNotation: async (i, j) => application.lireSyntheseNotation(await avec(i, j, objets.application()))({ id: 'APP-001' }),
   // Référentiel des technologies (UX-E10-L2)
   creerTechnologie: async (i, j) => application.creerTechnologie(await base(i, j))({ titre: 'X', categorie: 'autre' }),
   modifierTechnologie: async (i, j) => application.modifierTechnologie(await avec(i, j, objets.technologie()))({ id: 'TEC-001', titre: 'Autre' }),

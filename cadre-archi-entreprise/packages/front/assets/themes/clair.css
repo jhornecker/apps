@@ -107,6 +107,21 @@
   /* Texte « écart » (montants négatifs de l'infobulle) : teinte rouge de `--statut-ecart`, au moins 4,5:1 sur la surface du thème (RG-ACC-02), vérifié par contraste-grille.test.ts. */
   --texte-ecart: #b02a2a;
   --graphe-axe: #d5dae4;
+  /* Notation (UX-E10-L4) : pastilles de provenance (saisi, importé, assistant, calcul), fonds des quadrants de la carte TIME, criticité basse, fin de support sans objet. */
+  --provenance-saisi-fond: #eceff4;
+  --provenance-saisi-texte: #434c5e;
+  --provenance-importe-fond: #e3eafd;
+  --provenance-importe-texte: #2a45b0;
+  --provenance-assistant-fond: #ece6fa;
+  --provenance-assistant-texte: #5a37a8;
+  --provenance-calcul-fond: #dcf1f1;
+  --provenance-calcul-texte: #0d6464;
+  --carte-time-migrate: #fcf3e3;
+  --carte-time-invest: #e7f5ee;
+  --carte-time-eliminate: #fbe9e9;
+  --carte-time-tolerate: #f0f2f6;
+  --carte-time-basse: #5d6678;
+  --carte-time-sans-objet: #7d8798;
 }
 /* Boutons, sélecteurs et liens-boutons : une seule définition pour toute l'application (les écrans ne gardent que leurs variantes). */
 .bouton,

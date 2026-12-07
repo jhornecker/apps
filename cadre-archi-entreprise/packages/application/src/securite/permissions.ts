@@ -248,9 +248,17 @@ export const PERMISSIONS = {
   lireNotationApplication: TOUS,
   renseignerCriteres: ARCHITECTE,
   retenirNotes: ARCHITECTE,
+  // Onglet Notation (UX-E10-L4, audit M2) : toute la saisie de l'onglet en une écriture
+  noterApplication: ARCHITECTE,
   marquerNotationRevue: ARCHITECTE,
   lireSeuilsNotation: TOUS,
   modifierSeuilsNotation: ARCHITECTE,
+  // Écrans de la notation (UX-E10-L4) : lecture ouverte ; l'écriture passe par les commandes ci-dessus
+  lireNotationParc: TOUS,
+  lireCarteTime: TOUS,
+  lireOngletNotation: TOUS,
+  apercuNotation: TOUS,
+  lireSyntheseNotation: TOUS,
   // Référentiel des technologies et endoflife.date (UX-E10-L2) : lecture ouverte, écriture et synchronisation réservées à l'architecte
   creerTechnologie: ARCHITECTE,
   modifierTechnologie: ARCHITECTE,
