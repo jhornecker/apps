@@ -7,9 +7,9 @@ type Traduire = (cle: string) => string
 
 /**
  * Onglets qu'on peut ouvrir par l'URL (`?onglet=`) : `budget` (lien « chiffrer » de l'étape Arbitrer, UX-E04-F17, et fiche latérale F20),
- * `notation` (liens « Noter » de la carte TIME et du parc, UX-E10-F08, F09). Autre valeur ou absente : la synthèse.
+ * `notation` (liens « Noter » de la carte TIME et du parc, UX-E10-F08, F09), `evaluations` (fil d'une évaluation, UX-E10-F11). Autre valeur ou absente : la synthèse.
  */
-export const ONGLETS_URL = ['budget', 'notation'] as const
+export const ONGLETS_URL = ['budget', 'notation', 'evaluations'] as const
 export const ongletDeUrl = (q: unknown): string => (typeof q === 'string' && (ONGLETS_URL as readonly string[]).includes(q) ? q : 'synthese')
 
 const longueur = (x: unknown): number => (Array.isArray(x) ? x.length : 0)
@@ -28,7 +28,10 @@ const propres = (fiche: FicheVue, t: Traduire, budget: boolean): OngletFiche[] =
         { cle: 'decisions', libelle: t('fiche.onglet.decisions') },
       ]
     case 'application':
-      return [{ cle: 'notation', libelle: t('fiche.onglet.notation') }]
+      return [
+        { cle: 'notation', libelle: t('fiche.onglet.notation') },
+        { cle: 'evaluations', libelle: t('fiche.onglet.evaluations'), compteur: fiche.citePar.find((g) => g.type === 'evaluation')?.lignes.length ?? 0 },
+      ]
     case 'scenario':
       return [{ cle: 'placements', libelle: t('fiche.onglet.placements'), compteur: longueur(fiche.brut['placements']) }]
     case 'instance':

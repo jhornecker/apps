@@ -14,6 +14,7 @@ import { niveauCapacite, niveauEnfant, type ParentCapacite } from '~/utils/capac
 import { estId, lienFiche, typeDeId } from '~/utils/ids'
 import { rubriqueDeType } from '~/utils/menu'
 import OngletNotation from '~/components/notation/OngletNotation.vue'
+import OngletEvaluations from '~/components/evaluation/OngletEvaluations.vue'
 import SyntheseFiche from '~/components/fiches/SyntheseFiche.vue'
 import { ongletDeUrl, ongletsFiche } from '~/utils/fiches/onglets'
 
@@ -166,6 +167,10 @@ const type = computed(() => typeDeId(id.value))
         v-else-if="onglet === 'notation' && fiche.type === 'application'"
         :id="fiche.id"
         @change="charger"
+      />
+      <OngletEvaluations
+        v-else-if="onglet === 'evaluations' && fiche.type === 'application'"
+        :id="fiche.id"
       />
       <OngletLots
         v-else-if="onglet === 'lots'"
