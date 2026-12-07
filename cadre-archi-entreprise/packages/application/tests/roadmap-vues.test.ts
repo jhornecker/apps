@@ -75,17 +75,42 @@ describe('lireRoadmapVues sans Budget : par priorité', () => {
     expect((await lire(m)).bandes[0]?.lignes.find((x) => x.initiative === 'INI-009')?.dependances).toBeNull()
   })
 
-  it('métro : correspondance non tenue entre portefeuilles, initiatives sans relation masquées', async () => {
+  it('métro par lot : un point par lot (l\'initiative sans lot est son point), rang dans le trimestre, pire alerte où le point attend', async () => {
     const m = monde(); await jeuSimple(m)
     const { metro } = await lire(m)
-    expect(metro.correspondances).toHaveLength(1)
-    expect(metro.correspondances[0]).toMatchObject({ fournit: 'INI-041', attend: 'INI-009', etat: 'non_tenue', niveau: 'rouge', fournitTitre: 'Initiative INI-041', ecartJours: expect.any(Number) })
     expect(metro.bandes.map((b) => b.portefeuille)).toEqual(['digital', 'finance'])
-    const barres = metro.bandes.flatMap((b) => b.barres)
-    expect(barres.filter((b) => b.enRelation).map((b) => b.initiative).sort()).toEqual(['INI-009', 'INI-041'])
-    expect(metro.masquees).toBe(2)
-    expect(barres.find((b) => b.initiative === 'INI-009')?.nonTenu).toBe('rouge')
-    expect(metro.noeuds).toEqual([])
+    const noeuds = metro.bandes.flatMap((b) => b.noeuds)
+    expect(noeuds.map((n) => [n.noeud, n.lot, n.debut, n.fin, n.rang])).toEqual([
+      ['INI-009-L1', 'INI-009-L1', '2027-T3', '2027-T3', 0], ['INI-009-L2', 'INI-009-L2', '2027-T2', '2027-T2', 0],
+      ['INI-012', null, '2027-T1', '2027-T3', 0], ['INI-041', null, '2027-T2', '2028-T2', 0], ['INI-043', null, '2027-T1', '2027-T4', 0],
+    ])
+    expect(noeuds.find((n) => n.noeud === 'INI-009-L2')?.avantDemarrage).toBe(true)
+    expect(noeuds.find((n) => n.noeud === 'INI-009-L1')?.nonTenu).toBe('rouge')
+    expect(noeuds.find((n) => n.noeud === 'INI-041')?.nonTenu).toBeNull()
+    expect(JSON.stringify(metro)).not.toMatch(/INI-060|INI-070/)
+  })
+
+  it('métro par lot : une dépendance de l\'initiative est rattachée à son premier lot placé, la cible initiative est son dernier lot', async () => {
+    const m = monde(); await jeuSimple(m)
+    const { metro } = await lire(m)
+    expect(metro.liens).toHaveLength(1)
+    expect(metro.liens[0]).toMatchObject({ attend: 'INI-009-L1', fournit: 'INI-041', cible: 'INI-041', etat: 'non_tenue', niveau: 'rouge', classee: false, nature: 'fin_debut' })
+  })
+
+  it('métro par lot : une cible sans point (initiative non datée) laisse le lien sans `fournit`, une dérogation le classe', async () => {
+    const m = monde(); await jeuSimple(m)
+    await m.poser(ini('INI-081', 'digital', { demarrage: '2027-T1', liens: [{ type: 'depend_de', cible: 'INI-060' }] }))
+    const l = (await lire(m)).metro.liens.find((x) => x.attend === 'INI-081')
+    expect(l).toMatchObject({ fournit: null, cible: 'INI-060' })
+    await m.poser(objets.adr({ id: 'DEC-001', typeDecision: 'derogation', statut: 'acceptee', decideur: 'comite_portefeuille', portefeuille: 'digital', liens: [{ type: 'deroge', cible: 'INI-009', dependance: 'INI-041' }] }))
+    expect((await lire(m)).metro.liens.find((x) => x.attend === 'INI-009-L1')).toMatchObject({ classee: true })
+  })
+
+  it('métro par lot : deux points du même portefeuille au même trimestre ont des rangs successifs', async () => {
+    const m = monde(); await jeuSimple(m)
+    await m.poser(ini('INI-082', 'digital', { demarrage: '2027-T1', dureeTrimestres: 1 }))
+    const noeuds = (await lire(m)).metro.bandes.flatMap((b) => b.noeuds).filter((n) => n.debut === '2027-T1' && n.initiative !== 'INI-043')
+    expect(noeuds.map((n) => [n.noeud, n.rang])).toEqual([['INI-012', 0], ['INI-082', 1]])
   })
 
   it('lots par équipe : deux graphies fusionnées, lots comptés par trimestre', async () => {

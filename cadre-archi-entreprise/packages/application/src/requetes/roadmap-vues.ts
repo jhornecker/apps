@@ -1,15 +1,16 @@
 import {
-  adherencesParInitiative, anneeDeDepart, barreInitiative, barresDeBande, campagneDe, CampagneId, chevauchements, contexteMontants, correspondances, CRITICITES_DEPENDANCE, DateSouhaitee, err,
-  ETATS_CORRESPONDANCE, ExerciceId, fenetreDe, idCampagne, initiativesADater, IniId, JOURS_PAR_TRIMESTRE, LotIniId, lotsDeLaRoadmap, lotsParEquipe, montantsInitiative,
-  NATURES_DEPENDANCE, niveauxNonTenus, NIVEAUX_ALERTE, noeudsRoadmap, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, pireNiveauDependances, Priorite, rangerParPortefeuille, rangerParPriorite,
+  anneeDeDepart, barreInitiative, comparerIds, campagneDe, CampagneId, contexteMontants, CRITICITES_DEPENDANCE, DateSouhaitee, err, ETATS_DEPENDANCE, ExerciceId, fenetreDe, idCampagne,
+  initiativesADater, IniId, LotIniId, lotsDeLaRoadmap, lotsParEquipe, montantsInitiative, NATURES_DEPENDANCE, NIVEAUX_ALERTE, noeudDeSource, noeudsMetro, ok,
+  PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, pireNiveauDependances, placementsDeInitiative, Priorite, rangerParPortefeuille, rangerParPriorite, rangsDansLeTrimestre,
   SituationRoadmap, situationDansExercice, StatutLot, teinteDeRang, trimestresDeLHorizon, Trimestre, indexDe,
-  type InfoInitiative, type Initiative, type LotLu, type Result,
+  type Initiative, type LotLu, type NoeudMetro, type Placement, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { budgetActif, capaciteActive } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { chargerAdherences } from './adherences.ts'
+import { dependancesSurPlacements } from './dependances.ts'
 import { tousVisibles } from './commun.ts'
 import type { DepsCompositions } from './compositions.ts'
 import { exerciceParDefaut } from './exercice.ts'
@@ -45,19 +46,21 @@ export const ADaterRoadmap = z.object({
 })
 export type ADaterRoadmap = z.infer<typeof ADaterRoadmap>
 
-export const BarreMetro = z.object({
-  initiative: IniId, titre: z.string(), debut: Trimestre, duree: z.number().int(), fin: Trimestre, ligne: z.number().int(), ligneMetro: z.number().int(), horsFenetre: z.boolean(),
-  nonTenu: Niveau.nullable(), adherences: z.number().int(), enRelation: z.boolean(),
+/** Point du métro (vue Dépendances, un point par lot) : date effective, rang dans le trimestre (décalage vertical), pire alerte où il attend. */
+export const NoeudMetroVue = z.object({
+  noeud: z.string(), initiative: IniId, lot: LotIniId.nullable(), titre: z.string(), equipe: z.string().nullable(),
+  debut: Trimestre, duree: z.number().int().min(1), fin: Trimestre, horsFenetre: z.boolean(), avantDemarrage: z.boolean(),
+  rang: z.number().int().min(0), nonTenu: Niveau.nullable(),
 })
-export type BarreMetro = z.infer<typeof BarreMetro>
+export type NoeudMetroVue = z.infer<typeof NoeudMetroVue>
 
-export const CorrespondanceVue = z.object({
-  cle: z.string(), fournit: IniId, attend: IniId, fournitPortefeuille: z.string(), attendPortefeuille: z.string(), fournitTitre: z.string(), attendTitre: z.string(),
-  source: z.string(), cible: z.string(), nature: z.enum(NATURES_DEPENDANCE), criticite: z.enum(CRITICITES_DEPENDANCE), etat: z.enum(ETATS_CORRESPONDANCE), niveau: Niveau.nullable(),
-  ecartTrimestres: z.number().int().nullable(), ecartMois: z.number().int().nullable(), ecartJours: z.number().int().nullable(), dateTenable: Trimestre.nullable(),
-  margeTrimestres: z.number().int().nullable(), margeMois: z.number().int().nullable(), finFournit: Trimestre.nullable(), debutAttend: Trimestre.nullable(), decision: z.string().nullable(),
+/** Lien du métro : `attend` dépend de `fournit` (flèche de `fournit` vers `attend`). `fournit` nul : cible sans point (orpheline, décision, non datée, hors périmètre). */
+export const LienMetro = z.object({
+  id: z.string(), attend: z.string(), attendTitre: z.string(), fournit: z.string().nullable(), cible: z.string(), cibleTitre: z.string().nullable(),
+  nature: z.enum(NATURES_DEPENDANCE), criticite: z.enum(CRITICITES_DEPENDANCE), etat: z.enum(ETATS_DEPENDANCE),
+  niveau: Niveau.nullable(), classee: z.boolean(), ecartTrimestres: z.number().int().nullable(), dateTenable: Trimestre.nullable(),
 })
-export type CorrespondanceVue = z.infer<typeof CorrespondanceVue>
+export type LienMetro = z.infer<typeof LienMetro>
 
 export const LectureRoadmap = z.object({
   fenetre: z.object({ annee: z.number().int(), trimestres: z.array(Trimestre).length(8), annees: z.array(z.number().int()) }), // `annees` vide avec Budget
@@ -70,10 +73,8 @@ export const LectureRoadmap = z.object({
   bandes: z.array(BandeRoadmap),
   aDater: z.array(ADaterRoadmap),
   metro: z.object({
-    bandes: z.array(z.object({ portefeuille: z.string(), lignes: z.number().int(), lignesMetro: z.number().int(), barres: z.array(BarreMetro) })),
-    correspondances: z.array(CorrespondanceVue),
-    noeuds: z.array(z.object({ initiative: IniId, correspondances: z.number().int(), adherences: z.number().int() })),
-    masquees: z.number().int(),
+    bandes: z.array(z.object({ portefeuille: z.string().nullable(), noeuds: z.array(NoeudMetroVue) })),
+    liens: z.array(LienMetro),
   }),
   capacitaire: z.object({
     etp: z.object({ exercice: ExerciceId, campagne: CampagneId.nullable() }).nullable(),
@@ -128,7 +129,10 @@ export const calculerVuesRoadmap = async (deps: DepsCompositions, entree: Entree
   const trimestres = exercice === undefined ? fenetreDe(annee).trimestres : trimestresDeLHorizon(contexteMontants(exercice, null).trimestres[0])
   const annees = exercice !== undefined ? [] : [...new Set([annee - 1, annee, annee + 1, annee + 2, ...debuts.map((d) => Number(d.slice(0, 4)))])].toSorted((a, b) => a - b)
 
-  const { dependances } = donnees.valeur.dependances.resultat
+  // Dépendances sur les dates des initiatives et des lots (mêmes placements que les barres) : un seul calcul pour les pastilles et le métro.
+  const placements: Record<string, Placement> = {}
+  for (const i of donnees.valeur.initiatives) Object.assign(placements, placementsDeInitiative(i))
+  const { dependances } = await dependancesSurPlacements(deps, donnees.valeur.initiatives, placements)
   const badge = (id: string): LigneRoadmap['dependances'] => {
     const siennes = dependances.filter((d) => d.sourceInitiative === id && d.alerte !== null && d.classeePar === null)
     const niveau = pireNiveauDependances(siennes)
@@ -152,37 +156,35 @@ export const calculerVuesRoadmap = async (deps: DepsCompositions, entree: Entree
     situation: dansLePerimetre.find((p) => p.i.id === i.id)?.situation ?? null,
   }))
 
-  // Métro (vue Dépendances) : un placement par initiative du périmètre (C2), même forme que l'ancienne vue.
-  const infos = new Map<string, InfoInitiative>(donnees.valeur.initiatives.map((i) => [i.id as string, { titre: i.titre, portefeuille: i.portefeuille, origine: i.origine }]))
-  const cs = correspondances(dependances, infos)
-  const niveaux = niveauxNonTenus(cs)
-  const paires = donnees.valeur.adherences
-    .filter((r) => r.etat !== 'qualifiee' || r.qualification === 'conflit' || r.qualification === 'doublon')
-    .map((r) => ({ a: r.a, b: r.b, elements: r.signaux[0]?.elements ?? [] }))
-  const adh = adherencesParInitiative(chevauchements(paires, lignesBrutes.map((l) => ({ cle: l.initiative, debut: l.debut, duree: l.duree }))))
-  const enCorrespondance = new Set(cs.flatMap((c) => [c.attend, c.fournit]))
-  const enRelation = (id: string): boolean => enCorrespondance.has(id) || (adh.get(id) ?? 0) > 0
-  const titres = new Map(lignesBrutes.map((l) => [l.initiative as string, l.titre]))
-  const bandesMetro = [...new Set(lignesBrutes.flatMap((l) => (l.portefeuille === null ? [] : [l.portefeuille])))]
+  // Métro (vue Dépendances, V4) : un point par lot (l'initiative sans lot est son propre point), les liens lus sur les dépendances déclarées.
+  // Comme les barres : une initiative « à dater » n'a aucun point, même si l'un de ses lots est daté.
+  const brutsMetro: readonly (NoeudMetro & { readonly portefeuille: string | null })[] = dansLePerimetre
+    .filter(({ i }) => barreInitiative(i) !== null)
+    .toSorted((a, b) => comparerIds(a.i.id, b.i.id))
+    .flatMap(({ i }) => noeudsMetro(i).map((n) => ({ ...n, portefeuille: i.portefeuille })))
+  const rangs = rangsDansLeTrimestre(brutsMetro)
+  const titresDep = donnees.valeur.dependances.titres
+  const liensBruts = dependances.flatMap((d) => {
+    const attend = noeudDeSource(brutsMetro, d.source, d.sourceGenre)
+    return attend === null ? [] : [{ d, attend }]
+  })
+  const present = new Set(brutsMetro.map((n) => n.noeud))
+  const nonTenuDe = (noeud: string): z.infer<typeof Niveau> | null =>
+    pireNiveauDependances(liensBruts.filter((l) => l.attend === noeud && l.d.alerte !== null && l.d.classeePar === null).map((l) => l.d))
+  const noeudsMetroVue: readonly (NoeudMetroVue & { readonly portefeuille: string | null })[] = brutsMetro.map((n) => ({
+    noeud: n.noeud, initiative: n.initiative, lot: n.lot, titre: n.titre, equipe: n.equipe, debut: n.debut, duree: n.duree, fin: n.fin, avantDemarrage: n.avantDemarrage,
+    horsFenetre: horsDe(n.debut, n.fin, trimestres), rang: rangs.get(n.noeud) ?? 0, nonTenu: nonTenuDe(n.noeud), portefeuille: n.portefeuille,
+  }))
+  const codesMetro = [...new Set(noeudsMetroVue.flatMap((n) => (n.portefeuille === null ? [] : [n.portefeuille])))]
     .toSorted((a, b) => (ordre.includes(a) ? ordre.indexOf(a) : ordre.length) - (ordre.includes(b) ? ordre.indexOf(b) : ordre.length) || a.localeCompare(b))
-    .map((code) => {
-      const siennes = lignesBrutes.filter((l) => l.portefeuille === code)
-      const placements = siennes.map((l) => ({ lot: l.initiative as string, debut: l.debut, duree: l.duree }))
-      const { barres, lignes } = barresDeBande(placements, { trimestres })
-      const metro = barresDeBande(placements.filter((x) => enRelation(x.lot)), { trimestres })
-      const ligneMetro = new Map(metro.barres.map((b) => [b.initiative, b.ligne]))
-      return {
-        portefeuille: code, lignes, lignesMetro: metro.lignes,
-        barres: barres.flatMap((b): BarreMetro[] => {
-          const id = IniId.safeParse(b.initiative)
-          return id.success ? [{
-            initiative: id.data, titre: titres.get(b.initiative) ?? '', debut: b.debut, duree: b.duree, fin: b.fin, ligne: b.ligne, ligneMetro: ligneMetro.get(b.initiative) ?? -1,
-            horsFenetre: b.horsFenetre, nonTenu: niveaux.get(b.initiative) ?? null, adherences: adh.get(b.initiative) ?? 0, enRelation: enRelation(b.initiative),
-          }] : []
-        }),
-      }
-    })
-  const visiblesMetro = bandesMetro.flatMap((b) => b.barres).filter((b) => !b.horsFenetre)
+  const bandesMetro = [...codesMetro, ...(noeudsMetroVue.some((n) => n.portefeuille === null) ? [null] : [])].map((code) => ({
+    portefeuille: code, noeuds: noeudsMetroVue.filter((n) => n.portefeuille === code).map((n) => NoeudMetroVue.parse(n)),
+  }))
+  const liens: LienMetro[] = liensBruts.map(({ d, attend }) => ({
+    id: d.id, attend, attendTitre: titresDep.get(d.source) ?? '', fournit: d.cibleResolue !== null && present.has(d.cibleResolue) ? d.cibleResolue : null,
+    cible: d.cible, cibleTitre: titresDep.get(d.cible) ?? null, nature: d.nature, criticite: d.criticite, etat: d.etat,
+    niveau: d.alerte?.niveau ?? null, classee: d.classeePar !== null, ecartTrimestres: d.ecartTrimestres, dateTenable: d.dateTenable,
+  }))
 
   const lots: readonly LotLu[] = lignesBrutes.flatMap((l) => l.lots)
   const etp = exercice !== undefined && capaciteActive(deps)
@@ -196,15 +198,7 @@ export const calculerVuesRoadmap = async (deps: DepsCompositions, entree: Entree
       exercices: exercices.toSorted((a, b) => b.annee - a.annee).map((e) => ({ id: e.id, annee: e.annee, statut: e.statut })),
     },
     bandes, aDater,
-    metro: {
-      bandes: bandesMetro,
-      correspondances: cs.map((c) => ({
-        ...c, fournit: IniId.parse(c.fournit), attend: IniId.parse(c.attend), fournitTitre: infos.get(c.fournit)?.titre ?? '', attendTitre: infos.get(c.attend)?.titre ?? '',
-        ecartJours: c.ecartTrimestres === null || c.ecartTrimestres === 0 ? null : c.ecartTrimestres * JOURS_PAR_TRIMESTRE,
-      })),
-      noeuds: noeudsRoadmap(cs, adh).map((n) => ({ ...n, initiative: IniId.parse(n.initiative) })),
-      masquees: visiblesMetro.filter((b) => !b.enRelation).length,
-    },
+    metro: { bandes: bandesMetro, liens },
     capacitaire: { etp, equipes: lotsParEquipe(lots, trimestres).map((e) => ({ equipe: e.equipe, trimestres: [...e.trimestres] })) },
   })
 }

@@ -102,15 +102,21 @@ export type LigneRoadmapApi = {
 }
 export type BandeLectureApi = { genre: 'portefeuille' | 'priorite'; code: string | null; lignes: readonly LigneRoadmapApi[] }
 export type ADaterApi = { initiative: string; titre: string; portefeuille: string | null; priorite: PrioriteApi; dateSouhaitee: string | null; situation: SituationRoadmapApi | null }
-export type BarreMetroApi = {
-  initiative: string; titre: string; debut: string; duree: number; fin: string; ligne: number; ligneMetro: number; horsFenetre: boolean
-  nonTenu: NiveauApi | null; adherences: number; enRelation: boolean
+export type NoeudMetroApi = {
+  noeud: string; initiative: string; lot: string | null; titre: string; equipe: string | null
+  debut: string; duree: number; fin: string; horsFenetre: boolean; avantDemarrage: boolean
+  /** Rang parmi les points du même portefeuille au même trimestre : décalage vertical. */
+  rang: number
+  nonTenu: NiveauApi | null
+}
+/** `attend` dépend de `fournit` (flèche de `fournit` vers `attend`) ; `fournit` nul : cible sans point (orpheline, décision, non datée). */
+export type LienMetroApi = {
+  id: string; attend: string; attendTitre: string; fournit: string | null; cible: string; cibleTitre: string | null
+  nature: string; criticite: string; etat: string; niveau: NiveauApi | null; classee: boolean; ecartTrimestres: number | null; dateTenable: string | null
 }
 export type MetroRoadmapApi = {
-  bandes: readonly { portefeuille: string; lignes: number; lignesMetro: number; barres: readonly BarreMetroApi[] }[]
-  correspondances: readonly CorrespondanceApi[]
-  noeuds: readonly { initiative: string; correspondances: number; adherences: number }[]
-  masquees: number
+  bandes: readonly { portefeuille: string | null; noeuds: readonly NoeudMetroApi[] }[]
+  liens: readonly LienMetroApi[]
 }
 export type LectureRoadmapApi = {
   fenetre: { annee: number; trimestres: readonly string[]; annees: readonly number[] }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  barreInitiative, CampagneId, ExerciceId, IniId, initiativesADater, lotsDeLaRoadmap, lotsParEquipe, rangerParPortefeuille, rangerParPriorite, situationDansExercice,
+  barreInitiative, CampagneId, ExerciceId, IniId, initiativesADater, lotsDeLaRoadmap, lotsParEquipe, noeudDeSource, noeudsMetro, rangerParPortefeuille, rangerParPriorite, rangsDansLeTrimestre, situationDansExercice,
   type IniRoadmap, type LotLu,
 } from '../src/index.ts'
 
@@ -85,5 +85,33 @@ describe('situationDansExercice (RG-RMP-07)', () => {
     expect(situationDansExercice(retenue(null), { dansLaCampagne: true, statutBudget: 'retenu' as never }, exercice)).toBe('projetee')
     expect(situationDansExercice(retenue(null), { dansLaCampagne: false, statutBudget: 'retenu' as never }, exercice)).toBe('non_retenue')
     expect(situationDansExercice(retenue(null), { dansLaCampagne: true, statutBudget: 'non_retenue' }, exercice)).toBe('non_retenue')
+  })
+})
+
+describe('métro par lot (RG-RMP-05)', () => {
+  it('points : les lots placés (abandonnés et « à dater » exclus) ; sans lot, l\'initiative datée ; rien sans date', () => {
+    const i = ini({ demarrage: '2027-T1', lots: [lot(1, { dureeTrimestres: 2 }), lot(2, { statut: 'abandonne' }), lot(3, { demarrage: '2028-T1' })] })
+    expect(noeudsMetro(i).map((n) => [n.noeud, n.lot, n.debut, n.fin])).toEqual([['INI-004-L1', 'INI-004-L1', '2027-T1', '2027-T2'], ['INI-004-L3', 'INI-004-L3', '2028-T1', '2028-T1']])
+    expect(noeudsMetro(ini({ demarrage: '2027-T3', dureeTrimestres: 3 })).map((n) => [n.noeud, n.lot, n.debut, n.fin])).toEqual([['INI-004', null, '2027-T3', '2028-T1']])
+    expect(noeudsMetro(ini())).toEqual([])
+    expect(noeudsMetro(ini({ lots: [lot(1)] }))).toEqual([])
+  })
+
+  it('source : un lot ou l\'initiative sans lot portent la leur ; une dépendance de l\'initiative va à son premier lot placé ; sans point : nul', () => {
+    const i = ini({ demarrage: '2027-T1', lots: [lot(1), lot(2)] })
+    const n = noeudsMetro(i)
+    expect(noeudDeSource(n, 'INI-004-L2', 'lot')).toBe('INI-004-L2')
+    expect(noeudDeSource(n, 'INI-004', 'initiative')).toBe('INI-004-L1')
+    expect(noeudDeSource(n, 'INI-004-L9', 'lot')).toBeNull()
+    expect(noeudDeSource(noeudsMetro(ini({ demarrage: '2027-T1' })), 'INI-004', 'implicite')).toBe('INI-004')
+    expect(noeudDeSource([], 'INI-004', 'initiative')).toBeNull()
+  })
+
+  it('rang : ordre d\'arrivée parmi les points du même portefeuille au même trimestre', () => {
+    const r = rangsDansLeTrimestre([
+      { noeud: 'a', portefeuille: 'x', debut: '2027-T1' }, { noeud: 'b', portefeuille: 'x', debut: '2027-T1' }, { noeud: 'c', portefeuille: 'y', debut: '2027-T1' },
+      { noeud: 'd', portefeuille: 'x', debut: '2027-T2' }, { noeud: 'e', portefeuille: 'x', debut: '2027-T1' },
+    ])
+    expect([...r]).toEqual([['a', 0], ['b', 1], ['c', 0], ['d', 0], ['e', 2]])
   })
 })

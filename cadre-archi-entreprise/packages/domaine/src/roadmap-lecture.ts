@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { estProjetee, estRetenueSurExercice } from './budget-campagnes.ts'
-import type { ExerciceId, LotIniId } from './id.ts'
+import type { ExerciceId, IniId, LotIniId } from './id.ts'
 import { comparerIds } from './ordre-ids.ts'
 import { precedentsDesLots, lotsAvantDemarrage, placementsDeInitiative, normaliserEquipe, type InitiativeDatee, type LotDate } from './lots-dates.ts'
 import type { Initiative } from './objets/initiative.ts'
@@ -122,4 +122,57 @@ export const lotsParEquipe = (lots: readonly Pick<LotLu, 'equipe' | 'debut' | 'd
 export const situationDansExercice = (i: Pick<Initiative, 'campagneRetenue'>, m: Pick<MontantsInitiative, 'dansLaCampagne' | 'statutBudget'>, exercice: ExerciceId): SituationRoadmap => {
   if (estRetenueSurExercice(i, exercice)) return 'retenue'
   return estProjetee(m) ? 'projetee' : 'non_retenue'
+}
+
+// --- Métro par lot (V4 : la vue Dépendances suit la maquette, un point par lot) -----------------------------------------------
+
+/** Point du métro : un lot placé, ou l'initiative elle-même quand elle n'a aucun lot (son lot implicite). `lot: null` pour ce dernier. */
+export type NoeudMetro = {
+  readonly noeud: string
+  readonly initiative: IniId
+  readonly lot: LotIniId | null
+  readonly titre: string
+  readonly equipe: string | null
+  readonly debut: Trimestre
+  readonly duree: number
+  readonly fin: Trimestre
+  readonly avantDemarrage: boolean
+}
+
+/**
+ * RG-RMP-05 : points du métro d'une initiative, aux mêmes dates que les nœuds du graphe de dépendances (`placementsDeInitiative`, la définition
+ * des lots « à la suite ») : ses lots placés non abandonnés, ou, sans lot, l'initiative si elle est datée. Rien sans date.
+ */
+export const noeudsMetro = (i: IniRoadmap): readonly NoeudMetro[] => {
+  if (i.lots.length > 0) {
+    return lotsDeLaRoadmap(i).map((l) => ({ noeud: l.lot, initiative: i.id, lot: l.lot, titre: l.titre, equipe: l.equipe, debut: l.debut, duree: l.duree, fin: l.fin, avantDemarrage: l.avantDemarrage }))
+  }
+  const p = placementsDeInitiative(i)[i.id]
+  return p === undefined ? [] : [{ noeud: i.id, initiative: i.id, lot: null, titre: i.titre, equipe: null, debut: p.debut, duree: p.duree, fin: trimestreDe(indexDe(p.debut) + p.duree - 1), avantDemarrage: false }]
+}
+
+/**
+ * RG-RMP-05 : point qui porte une dépendance déclarée sur `source`. Un lot, ou l'initiative sans lot, porte la sienne ; une dépendance déclarée
+ * sur l'initiative (agrégée, avec lots) est rattachée à son **premier lot placé** (c'est lui qui démarre avec l'initiative). `null` : aucun point
+ * (initiative non datée, lot « à dater », hors périmètre).
+ */
+export const noeudDeSource = (noeuds: readonly NoeudMetro[], source: string, genre: 'lot' | 'implicite' | 'initiative'): string | null => {
+  if (genre === 'initiative') return noeuds.find((n) => n.initiative === source)?.noeud ?? null
+  return noeuds.find((n) => n.noeud === source)?.noeud ?? null
+}
+
+/**
+ * Rang (0, 1, 2, …) de chaque point parmi ceux du même portefeuille qui démarrent au même trimestre, dans l'ordre reçu : le front en tire le
+ * décalage vertical, sans calcul propre. Clé : `noeud`.
+ */
+export const rangsDansLeTrimestre = (noeuds: readonly { readonly noeud: string; readonly portefeuille: string | null; readonly debut: Trimestre }[]): ReadonlyMap<string, number> => {
+  const compte = new Map<string, number>()
+  const rangs = new Map<string, number>()
+  for (const n of noeuds) {
+    const cle = `${n.portefeuille ?? ''}|${n.debut}`
+    const rang = compte.get(cle) ?? 0
+    compte.set(cle, rang + 1)
+    rangs.set(n.noeud, rang)
+  }
+  return rangs
 }

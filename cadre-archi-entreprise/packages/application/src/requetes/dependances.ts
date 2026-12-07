@@ -21,6 +21,19 @@ export type DonneesDependances = {
 }
 
 /**
+ * Dépendances calculées sur des placements donnés (par ID de lot, ID d'initiative pour le lot implicite) : décisions (toutes), dérogations et
+ * calcul du domaine. Aucun contrôle d'accès : l'appelant l'a fait. La Roadmap (UX-E12-F03) l'appelle avec les **dates des initiatives et des lots**.
+ */
+export const dependancesSurPlacements = async (deps: DepsCompositions, initiatives: readonly Initiative[], placements: Readonly<Record<string, Placement>>): Promise<ResultatDependances> => {
+  const decisions = await tous(deps.index, 'decision')
+  const derogations = decisions.flatMap((d) => d.liens.flatMap((l) => (l.type === 'deroge' && d.typeDecision === 'derogation' ? [{ decision: d.id, statut: d.statut, source: l.cible, dependance: l.dependance }] : [])))
+  return calculerDependances(initiatives, {
+    aujourdhui: deps.horloge.aujourdhui(), placements,
+    decisions: decisions.map((d) => ({ id: d.id, statut: d.statut, titre: d.titre })), derogations,
+  })
+}
+
+/**
  * Calcul commun des lectures de dépendances et des alertes d'autres écrans : initiatives, décisions (toutes : une cible `adr` masquée par
  * l'extension reste résolue, son titre n'est simplement pas rendu), dérogations et **composition affichée** (`calculerRoadmap`). Aucun
  * contrôle d'accès : l'appelant l'a fait. `selection` simule une autre composition (rien n'est écrit).
@@ -34,12 +47,8 @@ export const chargerDependances = async (deps: DepsCompositions, selection?: rea
     const retenus = surcharge?.portefeuille === vue.portefeuille ? surcharge.placements : vue.placements
     for (const p of retenus) placements[p.lot] = { debut: p.debut, duree: p.duree }
   }
+  const resultat = await dependancesSurPlacements(deps, roadmap.valeur.initiatives, placements)
   const decisions = await tous(deps.index, 'decision')
-  const derogations = decisions.flatMap((d) => d.liens.flatMap((l) => (l.type === 'deroge' && d.typeDecision === 'derogation' ? [{ decision: d.id, statut: d.statut, source: l.cible, dependance: l.dependance }] : [])))
-  const resultat = calculerDependances(roadmap.valeur.initiatives, {
-    aujourdhui: deps.horloge.aujourdhui(), placements,
-    decisions: decisions.map((d) => ({ id: d.id, statut: d.statut, titre: d.titre })), derogations,
-  })
   const titres = new Map<string, string>([...roadmap.valeur.initiatives.flatMap((i) => [[i.id as string, i.titre] as const, ...i.lots.map((l) => [l.id as string, l.titre] as const)]), ...decisions.map((d) => [d.id as string, d.titre] as const)])
   return ok({ resultat, initiatives: roadmap.valeur.initiatives, titres, placements })
 }
