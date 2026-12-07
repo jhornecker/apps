@@ -339,6 +339,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   retirerDependance: async (i, j) => retirerDependance(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', liens: [{ type: 'depend_de', cible: 'INI-002' }] }), objets.initiative({ id: 'INI-002' })))({ source: INI, cible: 'INI-002' }),
   proposerDerogationDependance: async (i, j) => proposerDerogationDependance(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', liens: [{ type: 'depend_de', cible: 'INI-002' }] }), objets.initiative({ id: 'INI-002' })))({ source: INI, motif: 'Écart assumé' }),
   lireValidation: async (i, j) => lireValidation(await base(i, j))({ id: INI }),
+  lireGestesDecision: async (i, j) => application.lireGestesDecision(await avec(i, j, objets.adr()))({ id: 'ADR-001' as ObjetId }),
   planifierPorte: async (i, j) => planifierPorte(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, porte: 'b', prevue: '2027-06-10' }),
   renseignerAttendu: async (i, j) => renseignerAttendu(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, porte: 'b', code: 'hld', statut: 'fourni' }),
   proposerComplexite: async (i, j) => proposerComplexite(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI }),

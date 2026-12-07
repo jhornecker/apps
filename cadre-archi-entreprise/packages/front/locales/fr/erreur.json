@@ -133,6 +133,7 @@
     "adr_hors_candidats": "L'assistant a cité une décision qui n'était pas proposée : rien n'a été retenu, relancez la demande.",
     "type_non_pris_en_charge": "La jurisprudence n'existe que pour une règle, une décision ou une initiative.",
     "issue_non_prevue": "Cette issue n'est pas proposée pour cette porte.",
+    "valeur_non_declaree": "On n'engage pas sans valeur : la porte B ne se franchit pas tant que les quatre axes de valeur ne sont pas notés.",
     "porte_deja_proposee": "Une décision de cette porte est déjà en préparation : reprenez-la.",
     "porte_inconnue": "Porte inconnue.",
     "issue_inconnue": "Issue inconnue.",

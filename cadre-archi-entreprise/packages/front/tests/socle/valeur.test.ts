@@ -107,6 +107,10 @@ describe('carte Calculé', () => {
     expect(p.findAll('dd').map((d) => d.text())).toEqual(['4,7 / 5', '—', '—', '—'])
     expect(p.text()).toContain('3 notes sur 4 : la moyenne porte sur les notes saisies.')
   })
+  it('valeur toujours au dixième : « 3,0 / 5 », jamais « 3 / 5 » (décision du 7 décembre 2026)', () => {
+    const w = mount(CalculValeur, { props: { apercu: { ...F.apercu, niveau: { ...F.apercu.niveau, valeur: 3 } }, taille: 3 }, global: global() })
+    expect(w.findAll('dd')[0]?.text()).toBe('3,0 / 5')
+  })
 })
 
 describe('onglet Valeur : lecture et écriture', () => {
@@ -194,6 +198,12 @@ describe('synthèse de la fiche : carte Valeur', () => {
     expect(w.text()).toContain('3,5 / 5 (4 notes sur 4)')
     expect(w.find('a[href="?onglet=valeur"]').text()).toBe('Noter →')
   })
+  it('niveau entier affiché au dixième : « 3,0 / 5 »', async () => {
+    api(async () => ({ ...F.apercu, niveau: { ...F.apercu.niveau, valeur: 3 } }))
+    const w = mount(CarteValeur, { props: { id: 'INI-001', valeur: undefined, version: 'v1' }, global: global() })
+    await flushPromises()
+    expect(w.text()).toContain('3,0 / 5 (4 notes sur 4)')
+  })
   it('aperçu en échec : « Niveau indisponible », jamais « Aucune note » (audit m5)', async () => {
     api(async () => { throw { statusCode: 500 } })
     const w = mount(CarteValeur, { props: { id: 'INI-001', valeur: undefined, version: 'v1' }, global: global() })
@@ -204,7 +214,7 @@ describe('synthèse de la fiche : carte Valeur', () => {
 })
 
 describe('porte B : ligne « Valeur déclarée » (RG-VPB-05)', () => {
-  const monter = (valeurDeclaree: typeof F.valeurDeclaree) => mount(CartePorte, { props: { porte: F.porteB, modifiable: true, architecte: true, occupe: false, valeurDeclaree }, global: global() })
+  const monter = (valeurDeclaree: typeof F.valeurDeclaree) => mount(CartePorte, { props: { porte: F.porteB, modifiable: true, occupe: false, valeurDeclaree }, global: global() })
   it('détail rendu par le serveur et lien « Compléter » vers l’onglet Valeur ; aucune liste de statut (attendu calculé)', () => {
     const w = monter(F.valeurDeclaree)
     expect(w.text()).toContain('3,5 / 5 · 4 notes sur 4 · valeur attendue décrite')
@@ -212,7 +222,38 @@ describe('porte B : ligne « Valeur déclarée » (RG-VPB-05)', () => {
     const ligne = w.findAll('li').find((l) => l.text().includes('Valeur déclarée'))
     expect(ligne?.find('select').exists()).toBe(false)
   })
-  it('sans note : « Aucune note »', () => {
-    expect(monter(F.valeurDeclareeVide).text()).toContain('Aucune note')
+  it('sans note : « Aucune note » ; la ligne dit que la valeur est requise pour franchir la porte B (RG-VPB-06)', () => {
+    const w = monter(F.valeurDeclareeVide)
+    expect(w.text()).toContain('Aucune note')
+    expect(w.text()).toContain('Requise pour franchir la porte B')
+  })
+  it('valeur toujours au dixième : « 3,0 / 5 » ; valeur attendue absente : conseillée, sans effet sur le statut', () => {
+    const w = monter({ valeur: 3, comptees: 4, total: 4, decrite: false })
+    expect(w.text()).toContain('3,0 / 5 · 4 notes sur 4 · valeur attendue non décrite (conseillée)')
+  })
+})
+
+describe('porte B : « on n’engage pas sans valeur » (RG-VPB-06)', () => {
+  const monter = (porte: typeof F.porteB) => mount(CartePorte, { props: { porte, modifiable: true, occupe: false, valeurDeclaree: F.valeurDeclareeVide }, global: global() })
+  it('sans valeur déclarée, proposer un go est désactivé avec la raison du serveur ; ajourné reste permis', async () => {
+    const w = monter(F.porteBSansValeur)
+    const formulaire = w.find('form.proposer')
+    await formulaire.find('select').setValue('go')
+    const bouton = formulaire.find('button')
+    expect(bouton.attributes('aria-disabled')).toBe('true')
+    expect(bouton.attributes('data-raison')).toBe('valeur_non_declaree')
+    expect(w.text()).toContain('notez les quatre axes de valeur pour franchir la porte B')
+    await bouton.trigger('click')
+    await formulaire.trigger('submit')
+    expect(w.emitted('proposer')).toBeUndefined()
+    await formulaire.find('select').setValue('ajourne')
+    await formulaire.find('button').trigger('click')
+    expect(w.emitted('proposer')).toEqual([['b', 'ajourne']])
+  })
+  it('valeur déclarée : go permis', async () => {
+    const w = monter(F.porteB)
+    await w.find('form.proposer select').setValue('go')
+    await w.find('form.proposer button').trigger('click')
+    expect(w.emitted('proposer')).toEqual([['b', 'go']])
   })
 })

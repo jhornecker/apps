@@ -129,7 +129,7 @@ Trois niveaux complémentaires :
 5. TCO actuel des applications : saisi, importé (contrats, factures cloud), ou seulement déduit des runs induits ? Porté par le portefeuille de l'application ou par un portefeuille run / socle ?
 6. Coût de la dette : calcul automatique (coefficients) ou saisie de l'architecte avec proposition calculée ?
 7. Valeur : quatre axes notés, ou une note unique pour démarrer ? Vérification des bénéfices obligatoire à la porte B ?
-    > Orientation du porteur (6 décembre 2026, UX-E08 non lancé) : valeur **simple et déclarative** ; présente à la **porte B**, **jamais obligatoire** ; reliée à l'analyse de la valeur du pilotage de portefeuille. **Quatre axes**, chacun noté sur 5 (niveau de valeur) ; la valeur métier peut se qualifier de plusieurs façons (image, k€…), pas forcément en euros.
+    > Orientation du porteur (6 décembre 2026, UX-E08 non lancé) : valeur **simple et déclarative** ; présente à la **porte B**, **jamais obligatoire** (révisé le 7 décembre 2026 (V4 révisée : valeur requise pour franchir la porte B)) ; reliée à l'analyse de la valeur du pilotage de portefeuille. **Quatre axes**, chacun noté sur 5 (niveau de valeur) ; la valeur métier peut se qualifier de plusieurs façons (image, k€…), pas forcément en euros.
 8. Revue trimestrielle : même comité que la campagne annuelle, ou comité allégé ?
 9. Référentiel de règles du porteur (chaîne agentique, API, événements…) : où est-il, sous quelle forme (fichiers, wiki, dépôt) ? Combien de règles ?
 10. Diagrammes pptx : dessinés avec les formes PowerPoint, ou images collées (Visio, draw.io, captures) ? Notation libre ou ArchiMate / C4 ?

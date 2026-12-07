@@ -2,6 +2,7 @@ import type { ObjetApi } from '~/utils/fiches/types'
 import type { TypeObjet } from '~/composables/useI18nStatut'
 import { NIVEAUX, NIVEAU_PARENT, type NiveauCapacite } from '~/utils/capacites'
 import { configDecision } from '~/utils/decision'
+import type { Geste } from '~/utils/notation'
 
 /**
  * Actions de fiche et créations de liste, décrites par configuration : quelle commande, quels champs, quelles valeurs
@@ -66,6 +67,11 @@ export type ActionConfig = {
   visible?: (objet: ObjetApi) => boolean
   /** Dernière mise en forme du corps avant l'envoi (p. ex. une tâche saisie en un bloc devient une liste). */
   transformer?: (corps: Record<string, unknown>) => Record<string, unknown>
+  /**
+   * Gestes annoncés par le serveur selon la valeur d'un champ (`cle`) : une valeur refusée rend l'envoi désactivé avec sa raison
+   * (`BoutonGeste`) ; p. ex. accepter une porte B franchie sans valeur déclarée (UX-E08-F02, RG-VPB-06). Le serveur revalide.
+   */
+  gestes?: { cle: string; parValeur: Readonly<Record<string, Geste>> }
 }
 
 const ARCH: readonly Role[] = ['architecte']

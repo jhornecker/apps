@@ -19,7 +19,6 @@ import { useEnvoi } from '~/composables/useEnvoi'
 const props = defineProps<{ id: string }>()
 const { t, te } = useI18n()
 const api = useApi()
-const session = useSession()
 
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const donnees = ref<ValidationApi | undefined>(undefined)
@@ -42,7 +41,6 @@ onMounted(charger)
 watch(() => props.id, () => { etat.value = 'chargement'; void charger() })
 
 const gouvernance = computed(() => donnees.value?.gouvernance)
-const architecte = computed(() => session.aRole('architecte'))
 
 const ecrire = async (commande: string, corps: Record<string, unknown>): Promise<unknown> => {
   if (occupe.value) return undefined
@@ -167,7 +165,6 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
         :key="p.code"
         :porte="p"
         :modifiable="donnees.modifiable"
-        :architecte="architecte"
         :occupe="occupe"
         :valeur-declaree="p.code === 'b' ? donnees.valeurDeclaree : null"
         @planifier="planifier"

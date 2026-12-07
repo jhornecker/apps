@@ -1,4 +1,5 @@
 import type { CouleurStatut } from '~/utils/statuts'
+import type { Geste } from '~/utils/notation'
 import type { ValeurDeclareeApi } from '~/utils/valeur'
 
 /** Forme de `GET /objets/:id/validation` telle que le front la lit (le contrat complet est côté API). */
@@ -6,6 +7,8 @@ export type AttenduApi = { code: string; statut: 'fourni' | 'partiel' | 'non_dem
 export type RefDecisionApi = { id: string; statut: string }
 export type PorteApi = {
   code: 'a' | 'b'; libelle: string; etat: 'franchie' | 'ajournee' | 'refusee' | 'prevue' | 'a_preparer'; issue: string | null; issuesPermises: readonly string[]
+  /** Gestes annoncés par le serveur : proposer la décision (rôle), et chaque issue (porte B franchie sans valeur : `valeur_non_declaree`). */
+  proposer: Geste; issuesProposables: readonly { issue: string; geste: Geste }[]
   prevue: string | null; franchieLe: string | null; instance: string; decision: string | null; decisionOuverte: RefDecisionApi | null
   attendus: readonly AttenduApi[]; score: { fournis: number; total: number; pourcent: number }
   avis: { requis: boolean; decision: string | null; avis: string | null; demande: RefDecisionApi | null; prochaineSeance: { id: string; date: string } | null } | null

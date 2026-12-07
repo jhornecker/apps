@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   alertesValidation, chiffrageNonFerme, appliquerAvisAccepte, appliquerIssuePorte, ParametragePortefeuilles, ParametrageValidation, PARAMETRAGE_VALIDATION_PAR_DEFAUT, attendusDerives, etatPorte, joursEntre, losangesDePorte,
-  maturiteChiffrage, porteBAtteinte, scoreAttendus, validationApresPorte, validationDepuisStatut, verifierLivraison, issuePermise, Initiative,
+  maturiteChiffrage, porteBAtteinte, refusAcceptationPorte, refusFranchissement, scoreAttendus, validationApresPorte, validationDepuisStatut, verifierLivraison, issuePermise, Initiative,
   type AttenduPorte, type DateIso, type DecisionId, type IssuePorte,
 } from '../src/index.ts'
 import { INITIATIVE } from './fixtures/exemples.ts'
@@ -111,9 +111,10 @@ describe('score indicatif des attendus (RG-GAT-04)', () => {
 
 describe('valeur déclarée, attendu calculé de la porte B (UX-E08-F02)', () => {
   const quatre = { valeurMetier: 4, urgence: 3, reductionRisque: 2, effetLevier: 5, taille: 3 }
-  it('fourni : quatre notes et valeur attendue décrite ; partiel : au moins une note ; non démarré sinon', () => {
+  it('fourni : quatre notes, valeur attendue décrite ou non (décision du 7 décembre 2026) ; partiel : au moins une note ; non démarré sinon', () => {
     expect(attendusDerives(ini({ wsjf: quatre, valeur: { valeurAttendue: 'Image de marque' } })).valeur_declaree).toBe('fourni')
-    expect(attendusDerives(ini({ wsjf: quatre, valeur: { valeurAttendue: null } })).valeur_declaree).toBe('partiel')
+    expect(attendusDerives(ini({ wsjf: quatre, valeur: { valeurAttendue: null } })).valeur_declaree).toBe('fourni')
+    expect(attendusDerives(ini({ wsjf: { ...quatre, effetLevier: null } })).valeur_declaree).toBe('partiel')
     expect(attendusDerives(ini({ wsjf: { urgence: 2 }, valeur: { valeurAttendue: 'x' } })).valeur_declaree).toBe('partiel')
     expect(attendusDerives(ini({ valeur: { valeurAttendue: 'Image de marque' } })).valeur_declaree).toBe('non_demarre')
     expect(attendusDerives(ini({ wsjf: { taille: 5 } })).valeur_declaree).toBe('non_demarre')
@@ -131,11 +132,37 @@ describe('valeur déclarée, attendu calculé de la porte B (UX-E08-F02)', () =>
     const avec = attendusDerives(ini({ wsjf: quatre, valeur: { valeurAttendue: 'x' } }))
     expect(scoreAttendus(b, [], avec).fournis - scoreAttendus(b, [], sans).fournis).toBe(1)
   })
+  it('compte dans le score même sans valeur attendue décrite', () => {
+    const b = PARAM.portes.b.attendus
+    expect(scoreAttendus(b, [], attendusDerives(ini({ wsjf: quatre }))).fournis - scoreAttendus(b, [], attendusDerives(ini())).fournis).toBe(1)
+  })
   it('porte B à 10 jours de sa séance, valeur non démarrée : alerte « attendus incomplets »', () => {
     const parametrage = ParametrageValidation.parse({ portes: { b: { attendus: ['valeur_declaree'] } } })
     const proche = { portes: { b: { prevue: '2026-12-11' } } }
     expect(alertesValidation(ini(proche), { aujourdhui: AUJ, parametrage })).toContain('attendus_incomplets_proche')
     expect(alertesValidation(ini({ ...proche, wsjf: quatre, valeur: { valeurAttendue: 'x' } }), { aujourdhui: AUJ, parametrage })).not.toContain('attendus_incomplets_proche')
+  })
+})
+
+describe('on n\'engage pas sans valeur : porte B franchie seulement avec la valeur déclarée (UX-E08-F02, RG-VPB-06)', () => {
+  const quatre = { valeurMetier: 4, urgence: 3, reductionRisque: 2, effetLevier: 5, taille: null }
+  it('go et go avec réserves de la porte B refusés sans les quatre notes', () => {
+    expect(refusFranchissement(ini(), 'b', 'go')).toBe('valeur_non_declaree')
+    expect(refusFranchissement(ini({ wsjf: { ...quatre, urgence: null } }), 'b', 'go_reserves')).toBe('valeur_non_declaree')
+  })
+  it('permis avec les quatre notes, même sans valeur attendue décrite', () => {
+    expect(refusFranchissement(ini({ wsjf: quatre }), 'b', 'go')).toBeNull()
+    expect(refusFranchissement(ini({ wsjf: quatre }), 'b', 'go_reserves')).toBeNull()
+  })
+  it('les autres issues de la porte B et toute issue de la porte A restent libres', () => {
+    expect(refusFranchissement(ini(), 'b', 'ajourne')).toBeNull()
+    expect(refusFranchissement(ini(), 'b', 'no_go')).toBeNull()
+    expect(refusFranchissement(ini(), 'a', 'go')).toBeNull()
+  })
+  it('acceptation d\'une décision de porte : refusée selon l\'issue du lien ; issue non fixée, rien à annoncer', () => {
+    expect(refusAcceptationPorte({ porte: 'b', issue: 'go' }, ini())).toBe('valeur_non_declaree')
+    expect(refusAcceptationPorte({ porte: 'b', issue: null }, ini())).toBeNull()
+    expect(refusAcceptationPorte({ porte: 'b', issue: 'go' }, ini({ wsjf: quatre }))).toBeNull()
   })
 })
 

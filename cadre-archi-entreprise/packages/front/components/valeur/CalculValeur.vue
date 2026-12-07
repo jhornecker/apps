@@ -10,7 +10,7 @@ import type { ApercuValeurApi } from '~/utils/valeur'
 const props = defineProps<{ apercu: ApercuValeurApi; taille: number | null }>()
 const { t, n } = useI18n()
 const vide = computed(() => t('valeur.calcul.vide'))
-const valeur = computed(() => (props.apercu.niveau.valeur === null ? vide.value : t('valeur.calcul.sur_cinq', { valeur: n(props.apercu.niveau.valeur, 'decimal1') })))
+const valeur = computed(() => (props.apercu.niveau.valeur === null ? vide.value : t('valeur.calcul.sur_cinq', { valeur: n(props.apercu.niveau.valeur, 'dixieme') })))
 const nombre = (x: number | null): string => (x === null ? vide.value : n(x, 'decimal'))
 const notes = computed(() => (props.apercu.niveau.comptees === props.apercu.niveau.total ? t('valeur.calcul.toutes') : t('valeur.calcul.partielles', { n: props.apercu.niveau.comptees }, props.apercu.niveau.comptees)))
 </script>

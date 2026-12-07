@@ -31,7 +31,7 @@ const texteNiveau = computed(() => {
   const v = niveau.value
   if (echec.value) return t('valeur.synthese.indisponible')
   if (v === null || v.valeur === null) return t('valeur.synthese.aucune')
-  return t('valeur.synthese.detail', { valeur: n(v.valeur, 'decimal1'), notes: t('valeur.notes_sur', { n: v.comptees, total: v.total }, v.comptees) })
+  return t('valeur.synthese.detail', { valeur: n(v.valeur, 'dixieme'), notes: t('valeur.notes_sur', { n: v.comptees, total: v.total }, v.comptees) })
 })
 </script>
 

@@ -16,7 +16,10 @@ export const VALIDATIONS = ['idee', 'avant_projet', 'en_realisation', 'livree', 
 export const ValidationInitiative = z.enum(VALIDATIONS)
 export type ValidationInitiative = z.infer<typeof ValidationInitiative>
 
-/** État d'un attendu d'une porte : fourni (compte dans le score), partiel, non démarré. Jamais bloquant (RG-GAT-04). */
+/**
+ * État d'un attendu d'une porte : fourni (compte dans le score), partiel, non démarré. Jamais bloquant (RG-GAT-04), à une exception près :
+ * la porte B ne se franchit pas sans valeur déclarée (`refusFranchissement`, UX-E08-F02 RG-VPB-06, décision du porteur du 7 décembre 2026).
+ */
 export const StatutAttendu = z.enum(['fourni', 'partiel', 'non_demarre'])
 export type StatutAttendu = z.infer<typeof StatutAttendu>
 
@@ -150,7 +153,7 @@ export type ScoreAttendus = { readonly fournis: number; readonly total: number; 
 
 /**
  * Score de complétude d'une porte : attendus fournis sur attendus du paramétrage, en pourcentage entier (`4 / 7 · 57 %`). Indicatif :
- * la décision reste celle de l'instance (RG-GAT-04), rien ne bloque.
+ * la décision reste celle de l'instance (RG-GAT-04), rien ne bloque (seule exception : `refusFranchissement`, RG-VPB-06).
  */
 export const scoreAttendus = (attendus: readonly string[], saisis: readonly AttenduPorte[], derives: Readonly<Record<string, StatutAttendu>> = {}): ScoreAttendus => {
   const statut = (code: string): StatutAttendu => derives[code] ?? saisis.find((a) => a.code === code)?.statut ?? 'non_demarre'
@@ -169,13 +172,32 @@ const statutDonnee = (fournie: boolean, partielle: boolean): StatutAttendu => {
 }
 
 /**
- * Valeur déclarée (UX-E08-F02, RG-VPB-02) : fournie avec les quatre notes **et** la valeur attendue décrite ; partielle dès une note ;
- * non démarrée sinon (une valeur décrite sans aucune note reste non démarrée, règle de la maquette). Jamais bloquante (RG-GAT-04).
+ * Valeur déclarée (UX-E08-F02, RG-VPB-02, révisée le 7 décembre 2026) : fournie dès que les quatre axes sont notés (la valeur attendue
+ * décrite est conseillée, sans effet sur le statut) ; partielle dès une note ; non démarrée sinon.
  */
-export const statutValeurDeclaree = (initiative: { readonly valeur: { readonly valeurAttendue: string | null }; readonly wsjf: Wsjf | null }): StatutAttendu => {
+export const statutValeurDeclaree = (initiative: { readonly wsjf: Wsjf | null }): StatutAttendu => {
   const { comptees, total } = niveauValeur(initiative.wsjf)
-  return statutDonnee(comptees === total && initiative.valeur.valeurAttendue !== null, comptees > 0)
+  return statutDonnee(comptees === total, comptees > 0)
 }
+
+/** Raison pour laquelle une issue de porte ne peut pas être retenue (UX-E08-F02, RG-VPB-06). */
+export const REFUS_FRANCHISSEMENT = ['valeur_non_declaree'] as const
+export type RefusFranchissement = (typeof REFUS_FRANCHISSEMENT)[number]
+
+/**
+ * « On n'engage pas sans valeur » (UX-E08-F02, RG-VPB-06, décision du porteur du 7 décembre 2026) : la porte B ne se **franchit** pas (go,
+ * go avec réserves) tant que la valeur n'est pas déclarée (quatre notes). Exception explicite à RG-GAT-04, limitée à l'issue franchie de la
+ * porte B : les autres issues et la porte A restent libres. Règle métier, indépendante du paramétrage des attendus. `null` : permis.
+ */
+export const refusFranchissement = (initiative: { readonly wsjf: Wsjf | null }, porte: CodePorte, issue: IssuePorte): RefusFranchissement | null =>
+  porte === 'b' && porteFranchie({ issue }) && statutValeurDeclaree(initiative) !== 'fourni' ? 'valeur_non_declaree' : null
+
+/**
+ * Accepter une décision de porte (RG-VPB-06), annoncé à l'écran de décision : refusé quand l'issue du lien `franchit` fait franchir la porte B
+ * à une initiative sans valeur déclarée. Issue non fixée dans le lien : rien à annoncer (l'acceptation la demande, puis la contrôle).
+ */
+export const refusAcceptationPorte = (lien: { readonly porte: CodePorte; readonly issue: IssuePorte | null }, initiative: { readonly wsjf: Wsjf | null }): RefusFranchissement | null =>
+  lien.issue === null ? null : refusFranchissement(initiative, lien.porte, lien.issue)
 
 /** Attendus qui se déduisent des données de l'initiative (calculés par du code, non déclarables à la main). */
 export const attendusDerives = (

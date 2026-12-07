@@ -68,7 +68,7 @@ describe('vue Coût × valeur', () => {
     expect(w.findAll('g.marque path.creux')).toHaveLength(1)
     expect(w.get('.marque[data-id="INI-020"] path').classes()).toContain('creux')
     const texte = net(w.get('svg.nuage').text())
-    for (const q of ['Quick wins (2)', 'Projets majeurs (2)', 'Petits gains (1)', 'À questionner (1)', 'coût médian 600 K€', 'valeur 3']) expect(texte).toContain(q)
+    for (const q of ['Quick wins (2)', 'Projets majeurs (2)', 'Petits gains (1)', 'À questionner (1)', 'coût médian 600 K€', 'valeur 3,0']) expect(texte).toContain(q)
     expect(w.text()).toContain('plein : retenue')
     w.unmount()
   })

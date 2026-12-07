@@ -141,7 +141,8 @@
       "aucune_nc": "Aucun écart sans NC.",
       "aucun_point": "Aucun point à trancher en revue.",
       "adr_deja_redige": "Une ADR cite déjà cette évaluation.",
-      "assistant_inactif": "L'assistant n'est pas configuré : la saisie manuelle reste entière."
+      "assistant_inactif": "L'assistant n'est pas configuré : la saisie manuelle reste entière.",
+      "valeur_non_declaree": "On n'engage pas sans valeur : notez les quatre axes de valeur pour franchir la porte B."
     }
   },
   "onglet": {

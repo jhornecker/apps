@@ -1,19 +1,21 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import Pill from '~/components/socle/Pill.vue'
 import DetailValeurDeclaree from '~/components/validation/DetailValeurDeclaree.vue'
+import ProposerPorte from '~/components/validation/ProposerPorte.vue'
 import { avisManquant, couleurAvis, couleurEtatPorte, STATUTS_ATTENDU, symboleAttendu, type PorteApi } from '~/utils/validation'
 import type { ValeurDeclareeApi } from '~/utils/valeur'
 
 /**
  * Carte d'une porte (maquette 10) : titre, pastille d'état ou d'issue, score indicatif et barre, attendus (coche, points, cercle ;
  * croix rouge pour l'avis manquant), avis de la design authority (porte B), date prévue, décision. Les gestes (déclarer un attendu,
- * planifier, proposer la décision, demander l'avis) ne sont proposés que si le serveur dit que l'initiative est modifiable. La « Valeur déclarée » (porte B,
- * UX-E08-F02) montre son détail et un lien « Compléter » vers l'onglet Valeur, jamais bloquant.
+ * planifier, demander l'avis) ne sont proposés que si le serveur dit que l'initiative est modifiable ; « Proposer la décision » suit le geste annoncé
+ * par le serveur. La « Valeur déclarée » (porte B, UX-E08-F02) montre son détail, qu'elle est requise pour franchir la porte B (RG-VPB-06), et un lien
+ * « Compléter » vers l'onglet Valeur.
  */
-const props = defineProps<{ porte: PorteApi; modifiable: boolean; architecte: boolean; occupe: boolean; valeurDeclaree?: ValeurDeclareeApi | null }>()
+const props = defineProps<{ porte: PorteApi; modifiable: boolean; occupe: boolean; valeurDeclaree?: ValeurDeclareeApi | null }>()
 const emit = defineEmits<{
   planifier: [porte: string, date: string | null]
   attendu: [porte: string, code: string, statut: string]
@@ -22,7 +24,6 @@ const emit = defineEmits<{
 }>()
 const { t, te } = useI18n()
 
-const issue = ref<string>('')
 const titreAttendu = (code: string): string => (te(`validation.attendu.${code}`) ? t(`validation.attendu.${code}`) : code)
 const libellePastille = computed(() => (props.porte.issue === null ? t(`validation.porte.etat.${props.porte.etat}`) : t(`validation.porte.issue.${props.porte.issue}`)))
 const libelleAvis = computed(() => {
@@ -189,32 +190,12 @@ const tranchee = computed(() => props.porte.issue !== null)
       </dd>
     </dl>
 
-    <form
-      v-if="architecte && !tranchee && !porte.decisionOuverte"
-      class="proposer"
-      @submit.prevent="emit('proposer', porte.code, issue === '' ? null : issue)"
-    >
-      <label>
-        {{ t('validation.porte.issue_proposee') }}
-        <select
-          v-model="issue"
-          :disabled="occupe"
-        >
-          <option value="">{{ t('validation.porte.issue_aucune') }}</option>
-          <option
-            v-for="i in porte.issuesPermises"
-            :key="i"
-            :value="i"
-          >{{ t(`validation.porte.issue.${i}`) }}</option>
-        </select>
-      </label>
-      <button
-        type="submit"
-        :disabled="occupe"
-      >
-        {{ t('validation.porte.proposer') }}
-      </button>
-    </form>
+    <ProposerPorte
+      v-if="porte.proposer.permis && !tranchee && !porte.decisionOuverte"
+      :porte="porte"
+      :occupe="occupe"
+      @proposer="(p, i) => emit('proposer', p, i)"
+    />
   </Carte>
 </template>
 
@@ -241,8 +222,6 @@ progress { width: 100%; height: 0.5rem; margin: 0.6rem 0 0.2rem; accent-color: v
 .avis--manquant { background: color-mix(in srgb, var(--statut-ecart) 10%, var(--surface)); border-radius: var(--rayon-petit); }
 .faits { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; margin: 0.75rem 0 0; }
 .faits dt { color: var(--texte-secondaire); } .faits dd { margin: 0; }
-.proposer { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; margin-top: 0.75rem; }
-.proposer label { display: grid; gap: 0.2rem; font-size: 0.875rem; color: var(--texte-secondaire); }
 button, select, input[type='date'] { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 button { cursor: pointer; }
 .completer { padding: 0.2rem 0.6rem; border: 1px solid var(--bordure-controle); border-radius: 99px; font-size: 0.82rem; white-space: nowrap; }

@@ -1,5 +1,5 @@
 import type { VuePlanification, CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version, ValidationVue, MatriceAdherences } from '@cadre/application'
-import { SENS_DEPENDANCE } from '@cadre/application'
+import { Geste, SENS_DEPENDANCE } from '@cadre/application'
 import { CODES_ALERTE_CAPACITE, CODES_ETAPE_PARCOURS, MeteoCode, RaisonMeteo, CODES_ALERTE_TRANSVERSE, NIVEAUX_OCCUPATION, EquipeTransverse, ETATS_VERDICT, MoisAnnee, ParametresCaf, TYPES_PROPOSITION, Confiance, TailleMacro, ALERTES_CLASSEMENT, ALERTES_PRIORISATION, NATURES_CHANGEMENT, Priorite, Wsjf, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NatureCliche, ExerciceId, NIVEAUX_ALERTE, Trimestre, ALERTES_SCENARIO, ScnId, StatutScenario, CmpId, ETATS_ROADMAP, SelectionPortefeuille, ClicheId, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, CODES_INSIGHT, ETATS_CORRESPONDANCE, PieceJointe } from '@cadre/domaine'
 import { z } from 'zod'
 
@@ -308,6 +308,7 @@ export const SortieValidation = z.object({
   parcours: z.array(z.object({ code: z.enum(['idee', 'porte_a', 'avant_projet', 'porte_b', 'construction', 'livree']), etat: z.enum(['fait', 'courant', 'a_venir']) })),
   portes: z.array(z.object({
     code: CodePorte, libelle: z.string(), etat: z.enum(ETATS_PORTE), issue: IssuePorte.nullable(), issuesPermises: z.array(IssuePorte),
+    proposer: Geste, issuesProposables: z.array(z.object({ issue: IssuePorte, geste: Geste })),
     prevue: DateIso.nullable(), franchieLe: DateIso.nullable(), instance: TypeInstance, decision: DecisionId.nullable(), decisionOuverte: RefDecision.nullable(),
     attendus: z.array(z.object({ code: z.string(), statut: StatutAttenduSortie, calcule: z.boolean(), note: z.string().nullable() })),
     score: z.object({ fournis: z.number().int(), total: z.number().int(), pourcent: z.number().int() }),

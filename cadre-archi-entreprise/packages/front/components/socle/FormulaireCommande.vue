@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { champVisible, construireCorps, lireErreurApi, type ActionConfig, type ChampForm, type Saisie } from '~/utils/actions'
 import ReferenceRecherche from './ReferenceRecherche.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 
 /**
  * Formulaire d'une commande décrite par configuration, dans un `Dialogue` (focus piégé, Échap). Il fabrique le
@@ -63,8 +64,15 @@ const valeurVerrouillee = (c: ChampForm): string => {
   return c.libelleDefaut ? `${v} · ${c.libelleDefaut}` : v
 }
 
+/** Geste refusé par le serveur pour la valeur choisie (`action.gestes`) : l'envoi est désactivé avec sa raison. */
+const refuse = computed(() => {
+  const g = props.action.gestes
+  const geste = g === undefined ? undefined : g.parValeur[String(saisie.value[g.cle] ?? '')]
+  return geste?.permis === false ? geste : undefined
+})
+
 const valider = async (): Promise<void> => {
-  if (envoi.value) return
+  if (envoi.value || refuse.value !== undefined) return
   const { corps, erreurs } = construireCorps(props.action, saisie.value as Saisie, props.idObjet)
   erreursChamp.value = Object.fromEntries(erreurs.map((e) => [e.cle, t(`action.${e.code}`)]))
   if (erreurs.length > 0) return
@@ -181,7 +189,13 @@ const valider = async (): Promise<void> => {
       >
         {{ t('action.annuler') }}
       </button>
+      <BoutonGeste
+        v-if="refuse"
+        :geste="refuse"
+        :libelle="t('action.valider')"
+      />
       <button
+        v-else
         type="submit"
         :disabled="envoi"
       >
