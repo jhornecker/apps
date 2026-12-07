@@ -197,7 +197,8 @@
       "aConfirmer": "indéterminées",
       "nonApplicables": "non applicables",
       "nonEvaluees": "non évaluées",
-      "ecarts_sans_nc": "écarts"
+      "ecarts_sans_nc": "écarts",
+      "proposes": "proposés par l'assistant, à retenir"
     },
     "regles": {
       "titre": "Règles applicables groupées par famille",

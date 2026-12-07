@@ -25,6 +25,10 @@ export const GestesEvaluation = z.strictObject({
   assistant: Geste,
   /** Retenir ou rejeter un verdict proposé. */
   propositions: Geste,
+  /** « Créer la NC » d'un écart proposé : le retenir puis créer sa NC ; `null` sans l'extension Architecture (audit M5b). */
+  creerNcPropose: Geste.nullable(),
+  /** Retenir ou rejeter la note d'architecture proposée par l'assistant pour l'application (audit m8). */
+  propositionArchitecture: Geste,
   /** Relancer l'extraction du graphe depuis les sources : renvoyée à UX-E09 (EPIC Q1), toujours « à venir » ici. */
   extraire: Geste,
 })
@@ -79,6 +83,8 @@ export const gestesEvaluation = (
     noterArchitecture: geste(u, 'noterArchitecture', 'evaluerFamilles'),
     assistant: premier(gesteAssistant(u, assistant, 'proposerVerdicts'), validee, grapheNonValide),
     propositions: premier(geste(u, 'retenirVerdictsProposes', 'ecarterVerdictPropose'), validee, grapheNonValide),
+    creerNcPropose: architecture !== null ? null : premier(geste(u, 'retenirVerdictsProposes', 'creerNcDepuisEvaluation'), validee, grapheNonValide),
+    propositionArchitecture: premier(geste(u, 'retenirPropositionsNotation', 'ecarterPropositionNotation'), validee),
     extraire: refus('a_venir'),
   }
 }

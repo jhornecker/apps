@@ -1338,7 +1338,9 @@ export const evaluation: LectureEvaluationApi = {
             "preuve": null,
             "appui": null,
             "etat": "propose"
-          }
+          },
+          "affiche": "a_confirmer",
+          "preuveSource": null
         },
         {
           "id": "REG-INT-02",
@@ -1362,6 +1364,14 @@ export const evaluation: LectureEvaluationApi = {
             },
             "appui": "e1",
             "etat": "propose"
+          },
+          "affiche": "ecart",
+          "preuveSource": {
+            "nom": "initiative_INI_004",
+            "nature": "initiative",
+            "objet": "INI-004",
+            "titre": "Refonte du portail",
+            "date": null
           }
         }
       ]
@@ -1374,6 +1384,15 @@ export const evaluation: LectureEvaluationApi = {
     "aConfirmer": 0,
     "nonApplicables": 0,
     "nonEvaluees": 2
+  },
+  "compteursAffiches": {
+    "applicables": 2,
+    "conformes": 0,
+    "ecarts": 1,
+    "aConfirmer": 1,
+    "nonApplicables": 0,
+    "nonEvaluees": 0,
+    "proposes": 2
   },
   "comptesParFamille": [],
   "contradictionsOuvertes": [],
@@ -1420,6 +1439,14 @@ export const evaluation: LectureEvaluationApi = {
       "permis": true,
       "raison": null
     },
+    "creerNcPropose": {
+      "permis": true,
+      "raison": null
+    },
+    "propositionArchitecture": {
+      "permis": true,
+      "raison": null
+    },
     "extraire": {
       "permis": false,
       "raison": "a_venir"
@@ -1435,7 +1462,31 @@ export const evaluation: LectureEvaluationApi = {
     "demandeeLe": "2026-11-29",
     "enAttente": 2
   },
-  "propositionArchitecture": null
+  "propositionArchitecture": {
+    "critere": "architecture",
+    "valeur": 3,
+    "motif": "L'export nocturne par fichier plat pèse.",
+    "citations": [
+      {
+        "source": {
+          "nom": "initiative_INI_004",
+          "nature": "initiative",
+          "objet": "INI-004",
+          "titre": "Refonte du portail",
+          "date": null
+        },
+        "repere": null,
+        "locuteur": null,
+        "extrait": "export nocturne"
+      }
+    ],
+    "etat": "propose",
+    "effet": {
+      "axe": "sante",
+      "note": 3,
+      "plafonnee": false
+    }
+  }
 }
 
 export const synthese: SyntheseNotationApi = {

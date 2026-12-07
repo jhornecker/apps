@@ -3,6 +3,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, ref } from 'vue'
 import BandeauVerdictsAssistant from '~/components/evaluation/BandeauVerdictsAssistant.vue'
+import NoteArchitectureEvaluation from '~/components/evaluation/NoteArchitectureEvaluation.vue'
+import ReglesEvaluation from '~/components/evaluation/ReglesEvaluation.vue'
 import VerdictProposeAssistant from '~/components/evaluation/VerdictProposeAssistant.vue'
 import CelluleNote from '~/components/notation/CelluleNote.vue'
 import DialogueImportNotation from '~/components/notation/DialogueImportNotation.vue'
@@ -190,8 +192,17 @@ describe('UX-E10-F13 : verdicts proposés', () => {
   it('« Retenir » et « Rejeter » un verdict proposé ; « Tout retenir (2) » rend le compte du serveur', async () => {
     const p = regles.find((r) => r.id === 'REG-INT-02')?.proposition ?? null
     if (p === null) throw new Error('proposition absente')
-    const w = mount(VerdictProposeAssistant, { props: { evaluation: 'EVA-001', proposition: p, geste: F.evaluation.gestes.propositions }, global: global() })
-    expect(w.text()).toContain('Écart · gravité')
+    // Extension Architecture active : « NC proposée · gravité Moyenne », « Créer la NC » retient le verdict puis crée sa NC.
+    const avecNc = mount(VerdictProposeAssistant, { props: { evaluation: 'EVA-001', proposition: p, gestes: F.evaluation.gestes }, global: global() })
+    expect(avecNc.text()).toContain('NC proposée · gravité Moyenne')
+    expect(avecNc.text()).toContain('Export nocturne par fichier plat.')
+    await avecNc.findAll('button').find((b) => b.text() === 'Créer la NC')?.trigger('click')
+    await flushPromises()
+    expect(ecrire.mock.calls.slice(-2)).toEqual([
+      ['commandes/retenirVerdictsProposes', 'POST', { id: 'EVA-001', regles: ['REG-INT-02'] }], ['commandes/creerNcDepuisEvaluation', 'POST', { id: 'EVA-001', regles: ['REG-INT-02'] }],
+    ])
+    const w = mount(VerdictProposeAssistant, { props: { evaluation: 'EVA-001', proposition: p, gestes: { ...F.evaluation.gestes, creerNcPropose: null } }, global: global() })
+    expect(w.text()).toContain('Écart proposé · gravité Moyenne')
     await w.findAll('button').find((b) => b.text() === 'Retenir')?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenLastCalledWith('commandes/retenirVerdictsProposes', 'POST', { id: 'EVA-001', regles: ['REG-INT-02'] })
@@ -205,6 +216,24 @@ describe('UX-E10-F13 : verdicts proposés', () => {
     await flushPromises()
     expect(ecrire).toHaveBeenLastCalledWith('commandes/retenirVerdictsProposes', 'POST', { id: 'EVA-001' })
     expect(b.find('[role="status"]').text()).toBe('1 verdict retenu. 1 règle déjà tranchée n\'a pas été touchée.')
+  })
+
+  it('règles : verdicts proposés comptés et filtrés à leur statut, preuve nommée par sa source ; note d\'architecture proposée avec ses sources', async () => {
+    const w = mount(ReglesEvaluation, { props: { lecture: F.evaluation }, global: global() })
+    expect(w.find('.kpis .ia').text()).toBe('2 proposés par l\'assistant, à retenir')
+    expect(w.find('.kpis .ko b').text()).toBe(String(F.evaluation.compteursAffiches.ecarts))
+    expect(w.text()).toContain('NC proposée · gravité Moyenne')
+    expect(w.text()).not.toContain('Non évaluée')
+    expect(w.text()).toContain('Initiative INI-004 · Refonte du portail')
+    await w.findAll('.filtres button').find((b) => b.text() === 'Indéterminées')?.trigger('click')
+    expect(w.text()).toContain('Le contrat d\'API est-il écrit ?')
+    expect(w.text()).not.toContain('NC proposée · gravité Moyenne')
+    expect(F.evaluation.propositionArchitecture).toMatchObject({ critere: 'architecture', valeur: 3, etat: 'propose' })
+    const architecture = F.evaluation.architecture
+    if (architecture === null) throw new Error('note d\'architecture absente')
+    const note = mount(NoteArchitectureEvaluation, { props: { lecture: F.evaluation, architecture }, global: global() })
+    expect(note.find('.propose').text()).toContain('Retenir 3')
+    expect(note.find('.propose a.sources').attributes('href')).toBe('/evaluations/EVA-001?etape=graphe')
   })
 
   it('mode dégradé : « Demander à l’assistant » désactivé avec sa raison, aucune écriture', async () => {

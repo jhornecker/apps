@@ -7,8 +7,8 @@ import { useFormat } from '~/composables/useFormat'
 import type { LectureEvaluationApi } from '~/utils/evaluation'
 
 /**
- * Verdicts de l'assistant sur la page 2 de l'évaluation (UX-E10-F13) : « Demander à l'assistant » (graphe validé, à la demande) et
- * « Tout retenir (n) ». Les verdicts proposés s'affichent règle par règle ; une règle déjà tranchée n'est jamais touchée (le serveur le dit).
+ * Verdicts de l'assistant sur la page 2 de l'évaluation (UX-E10-F13), dans l'en-tête de la carte des règles (audit M5d) : « Demander à
+ * l'assistant » (graphe validé, à la demande) et « Tout retenir (n) ». Les verdicts proposés s'affichent règle par règle ; une règle déjà tranchée n'est jamais touchée (le serveur le dit).
  */
 const props = defineProps<{ lecture: LectureEvaluationApi }>()
 const emit = defineEmits<{ change: [] }>()
@@ -69,9 +69,9 @@ const toutRetenir = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.assistant { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; padding: 0.8rem 1.1rem; background: var(--provenance-assistant-fond); border: 1px solid color-mix(in srgb, var(--provenance-assistant-texte) 25%, var(--surface)); border-radius: var(--rayon); }
-.titre { font-weight: 700; }
-small { color: var(--texte-secondaire); font-size: 0.85rem; }
+.assistant { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.3rem 0.6rem; }
+.titre { font-weight: 600; font-size: 0.85rem; color: var(--provenance-assistant-texte); }
+small { color: var(--texte-secondaire); font-size: 0.8rem; }
 .espace { flex: 1; }
-.message { flex-basis: 100%; margin: 0; font-size: 0.85rem; }
+.message { flex-basis: 100%; margin: 0; font-size: 0.82rem; text-align: right; }
 </style>

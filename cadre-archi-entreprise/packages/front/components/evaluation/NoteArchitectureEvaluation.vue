@@ -5,13 +5,13 @@ import PropositionAssistant from '~/components/notation/PropositionAssistant.vue
 import type { Colonne } from '~/components/socle/Tableau.vue'
 import type { CouleurStatut } from '~/utils/statuts'
 import { AVIS_FAMILLE, type ArchitectureApi } from '~/utils/notation'
-import type { LectureEvaluationApi } from '~/utils/evaluation'
+import { lienEvaluation, type LectureEvaluationApi } from '~/utils/evaluation'
 
 /**
  * Note d'architecture de la page 2 (maquette 04) : trois façons (note de l'architecte, avis par famille avec le rappel « règle par règle »
  * de cette évaluation, règle par règle). La note qui compte et son niveau viennent du serveur ; chaque choix part aussitôt
  * (`noterArchitecture`, `evaluerFamilles`), si le geste `noterArchitecture` annoncé par le serveur est permis. La note proposée par
- * l'assistant (UX-E10-F12) se retient ou se rejette sous la carte.
+ * l'assistant (UX-E10-F12, `evaluer_regles`) se retient ou se rejette sous la carte (geste `propositionArchitecture`), ses sources à un clic.
  */
 const props = defineProps<{ lecture: LectureEvaluationApi; architecture: ArchitectureApi }>()
 const emit = defineEmits<{ change: [] }>()
@@ -117,15 +117,25 @@ const compte = computed(() => (props.architecture.note === null || props.archite
     <PropositionAssistant
       :application="app"
       :proposition="lecture.propositionArchitecture"
-      :geste="lecture.gestes.noterArchitecture"
+      :geste="lecture.gestes.propositionArchitecture"
       :libelle-retenir="t('assistant.architecture.retenir', { note: String(lecture.propositionArchitecture?.valeur ?? '') })"
       @change="emit('change')"
-    />
+    >
+      <template #liens>
+        <NuxtLink
+          :to="lienEvaluation(lecture.evaluation.id, 'graphe')"
+          class="sources"
+        >
+          {{ t('assistant.architecture.sources') }}
+        </NuxtLink>
+      </template>
+    </PropositionAssistant>
   </Carte>
 </template>
 
 <style scoped>
 .discret { color: var(--texte-secondaire); font-size: 0.82rem; margin: 0; }
+.sources { font-size: 0.8rem; }
 .volet { display: grid; gap: 0.5rem; margin-top: 0.75rem; justify-items: start; }
 .defile { max-width: 100%; overflow-x: auto; justify-self: stretch; }
 q { color: var(--texte-secondaire); font-style: italic; font-size: 0.86rem; }

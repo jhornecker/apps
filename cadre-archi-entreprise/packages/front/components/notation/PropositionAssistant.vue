@@ -64,6 +64,7 @@ const rejeter = (): Promise<void> => ecrire('ecarterPropositionNotation', (p) =>
     >
       <span class="preuve">{{ t('assistant.preuve.libelle') }}</span>
     </Infobulle>
+    <slot name="liens" />
     <small
       v-if="effet"
       class="effet"

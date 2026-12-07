@@ -99,7 +99,6 @@
     "demandes": "demandés le {le} · ils ne comptent qu'une fois retenus",
     "demander": "Demander à l'assistant",
     "tout_retenir": "Tout retenir ({n})",
-    "propose": "propose",
     "retenir": "Retenir",
     "rejeter": "Rejeter",
     "retenir_aria": "Retenir le verdict proposé pour {regle}",
@@ -107,10 +106,17 @@
     "resultat": "L'assistant ne propose aucun verdict. | L'assistant propose {n} verdict. | L'assistant propose {n} verdicts.",
     "sans_preuve": "Tous les verdicts ont leur preuve. | Un verdict sans preuve retrouvée passe « à confirmer ». | {n} verdicts sans preuve retrouvée passent « à confirmer ».",
     "retenus": "Aucun verdict retenu. | {n} verdict retenu. | {n} verdicts retenus.",
-    "ignores": "Aucune règle déjà tranchée. | {n} règle déjà tranchée n'a pas été touchée. | {n} règles déjà tranchées n'ont pas été touchées."
+    "ignores": "Aucune règle déjà tranchée. | {n} règle déjà tranchée n'a pas été touchée. | {n} règles déjà tranchées n'ont pas été touchées.",
+    "statut": {
+      "ecart_nc": "NC proposée",
+      "ecart": "Écart proposé",
+      "conforme": "Conforme",
+      "a_confirmer": "À confirmer"
+    }
   },
   "architecture": {
-    "retenir": "Retenir {note}"
+    "retenir": "Retenir {note}",
+    "sources": "Sources"
   },
   "source": {
     "fiche": "Fiche de l'application",

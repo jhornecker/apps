@@ -38,6 +38,7 @@ const VERDICTS = JSON.stringify({
     { regle: 'REG-INT-02', statut: 'ecart', gravite: 'moyenne', question: null, explication: 'Export nocturne par fichier plat.', preuve: { source: 'initiative_INI_004', repere: null, extrait: 'export nocturne' }, appui: 'e1' },
     { regle: 'REG-INT-01', statut: 'a_confirmer', gravite: null, question: 'Le contrat d\'API est-il écrit ?', explication: null, preuve: null, appui: null },
   ],
+  architecture: { note: 3, motif: 'L\'export nocturne par fichier plat pèse.', citations: citation('export nocturne') },
 })
 
 const sorties = async () => {
@@ -53,6 +54,20 @@ const sorties = async () => {
   )
   const d = { ...m.deps, assistant: new AssistantFactice([NOTATION, VERDICTS]), traces: new JournalIaMemoire() }
   valeur(await demanderPropositionsNotation(d)({ applications: ['APP-001'] }))
+  // Lectures de la notation avant la demande de verdicts : la note d'architecture qu'elle propose ne vaut que pour l'évaluation.
+  const lecteur = monde(['lecteur'])
+  for (const id of ['APP-001', 'APP-002', 'INI-004', 'REG-INT-01', 'REG-INT-02']) {
+    const lu = await m.depot.lire(id as Parameters<typeof m.depot.lire>[0])
+    if (lu.ok) await lecteur.poser(lu.valeur)
+  }
+  const notation = {
+    onglet: valeur(await lireOngletNotation(d)({ id: 'APP-001' })),
+    ongletLecteur: valeur(await lireOngletNotation({ ...lecteur.deps, assistant: d.assistant })({ id: 'APP-001' })),
+    apercu: valeur(await apercuNotation(d)({ id: 'APP-001' })),
+    parc: valeur(await lireNotationParc(d)()),
+    parcLecteur: valeur(await lireNotationParc({ ...lecteur.deps, assistant: d.assistant })()),
+    synthese: valeur(await lireSyntheseNotation(d)({ id: 'APP-001' })),
+  }
   await lancerEvaluation(d)({ application: 'APP-001' })
   await modifierGraphe(d)({ id: 'EVA-001', graphe: {
     elements: [{ cle: 'front', type: 'conteneur', nom: 'Front' }, { cle: 'crm', type: 'systeme_externe', nom: 'CRM' }],
@@ -61,20 +76,7 @@ const sorties = async () => {
   } })
   await validerGraphe(d)({ id: 'EVA-001' })
   valeur(await proposerVerdicts(d)({ id: 'EVA-001' }))
-  const lecteur = monde(['lecteur'])
-  for (const id of ['APP-001', 'APP-002', 'INI-004', 'REG-INT-01', 'REG-INT-02', 'EVA-001']) {
-    const lu = await m.depot.lire(id as Parameters<typeof m.depot.lire>[0])
-    if (lu.ok) await lecteur.poser(lu.valeur)
-  }
-  return {
-    onglet: valeur(await lireOngletNotation(d)({ id: 'APP-001' })),
-    ongletLecteur: valeur(await lireOngletNotation({ ...lecteur.deps, assistant: d.assistant })({ id: 'APP-001' })),
-    apercu: valeur(await apercuNotation(d)({ id: 'APP-001' })),
-    parc: valeur(await lireNotationParc(d)()),
-    parcLecteur: valeur(await lireNotationParc({ ...lecteur.deps, assistant: d.assistant })()),
-    evaluation: valeur(await lireEvaluation(d)({ id: 'EVA-001' })),
-    synthese: valeur(await lireSyntheseNotation(d)({ id: 'APP-001' })),
-  }
+  return { ...notation, evaluation: valeur(await lireEvaluation(d)({ id: 'EVA-001' })) }
 }
 
 describe('données des tests front de l\'assistant (UX-E10-L6)', () => {

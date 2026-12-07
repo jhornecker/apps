@@ -13,7 +13,8 @@ import type { CouleurStatut } from '~/utils/statuts'
 
 /**
  * Règles applicables groupées par famille (maquette 04) : compteurs, filtres (statut, famille, vérification), verdict proposé avec
- * explication et preuve ; gestes Créer la NC, Rejeter / Contester / Modifier la question (dialogue du verdict) ; verdicts proposés par l'assistant (UX-E10-F13). Le serveur range et compte.
+ * explication et preuve ; gestes Créer la NC, Rejeter / Contester / Modifier la question (dialogue du verdict) ; verdicts proposés par l'assistant
+ * (UX-E10-F13) dans la colonne Statut, comptés et filtrés à leur statut proposé (`affiche`, `compteursAffiches`). Le serveur range et compte.
  */
 const props = defineProps<{ lecture: LectureEvaluationApi }>()
 const emit = defineEmits<{ change: [] }>()
@@ -27,7 +28,7 @@ const ouverte = ref<RegleEvalueeApi | null>(null)
 const COULEUR: Record<VerdictRegle, CouleurStatut> = { conforme: 'conforme', ecart: 'ecart', a_confirmer: 'attente', non_applicable: 'brouillon' }
 const libelle = (cle: string, c: string): string => (te(`code.${cle}.${c}`) ? t(`code.${cle}.${c}`) : c)
 const verifications = computed(() => [...new Set(props.lecture.familles.flatMap((f) => f.regles.map((r) => r.verification)))])
-const garde = (r: RegleEvalueeApi): boolean => r.effectif !== 'non_applicable' && (filtre.value === 'tous' || r.effectif === filtre.value) && (verification.value === '' || r.verification === verification.value)
+const garde = (r: RegleEvalueeApi): boolean => r.affiche !== 'non_applicable' && (filtre.value === 'tous' || r.affiche === filtre.value) && (verification.value === '' || r.verification === verification.value)
 const lignes = computed(() => props.lecture.familles.filter((f) => famille.value === '' || f.famille === famille.value).flatMap((f) => {
   const regles = f.regles.filter(garde)
   return regles.length === 0 ? [] : [{ cle: `famille:${f.famille}`, groupe: t('evaluation.ecran.regles.famille_n', { famille: libelle('famille', f.famille), n: regles.length }) }, ...regles.map((r) => ({ ...r, cle: r.id, groupe: null }))]
@@ -38,6 +39,11 @@ const creerNc = async (regle: string): Promise<void> => {
   if (await executer(() => api.ecrire('commandes/creerNcDepuisEvaluation', 'POST', { id: props.lecture.evaluation.id, regles: [regle] }))) emit('change')
 }
 const COMPTEURS = ['applicables', 'conformes', 'ecarts', 'aConfirmer', 'nonApplicables'] as const
+const statutVerdict = (r: RegleEvalueeApi): string => {
+  if (r.effectif === null) return t('evaluation.ecran.regles.non_evaluee')
+  const s = t(`evaluation.verdict.${r.effectif}`)
+  return r.verdict?.gravite ? t('evaluation.ecran.regles.gravite', { statut: s, gravite: libelle('gravite', r.verdict.gravite) }) : s
+}
 /** Sans l'extension Architecture (geste `creerNc` absent), un écart ne se dit pas « NC proposée ». */
 const nc = computed(() => props.lecture.gestes.creerNc !== null)
 const libelleCompteur = (k: (typeof COMPTEURS)[number]): string => t(`evaluation.ecran.compteurs.${k === 'ecarts' && !nc.value ? 'ecarts_sans_nc' : k}`)
@@ -52,14 +58,22 @@ const TONS: Record<string, string> = { conformes: 'ok', ecarts: 'ko', aConfirmer
       :key="k"
       :class="TONS[k]"
     >
-      <b>{{ lecture.compteurs[k] }}</b> {{ libelleCompteur(k) }}
+      <b>{{ lecture.compteursAffiches[k] }}</b> {{ libelleCompteur(k) }}
+    </li>
+    <li
+      v-if="lecture.compteursAffiches.proposes > 0"
+      class="ia"
+    >
+      <b>{{ lecture.compteursAffiches.proposes }}</b> {{ t('evaluation.ecran.compteurs.proposes') }}
     </li>
   </ul>
-  <BandeauVerdictsAssistant
-    :lecture="lecture"
-    @change="emit('change')"
-  />
   <Carte :titre="t('evaluation.ecran.regles.titre')">
+    <template #action>
+      <BandeauVerdictsAssistant
+        :lecture="lecture"
+        @change="emit('change')"
+      />
+    </template>
     <div
       class="filtres"
       role="group"
@@ -104,7 +118,7 @@ const TONS: Record<string, string> = { conformes: 'ok', ecarts: 'ko', aConfirmer
         :lignes="lignes"
         cle-ligne="cle"
         dense
-        :classe-ligne="(l) => (r(l).groupe ? 'groupe' : r(l).effectif ?? 'sans')"
+        :classe-ligne="(l) => (r(l).groupe ? 'groupe' : r(l).affiche ?? 'sans')"
         :etendue="(l) => (r(l).groupe ? 5 : 1)"
       >
         <template #cell-regle="{ ligne }">
@@ -125,10 +139,20 @@ const TONS: Record<string, string> = { conformes: 'ok', ecarts: 'ko', aConfirmer
           {{ libelle('verification', r(ligne).verification) }}
         </template>
         <template #cell-statut="{ ligne }">
-          <span class="statut">
+          <VerdictProposeAssistant
+            v-if="r(ligne).proposition"
+            :evaluation="lecture.evaluation.id"
+            :proposition="r(ligne).proposition!"
+            :gestes="lecture.gestes"
+            @change="emit('change')"
+          />
+          <span
+            v-else
+            class="statut"
+          >
             <Pill
               :couleur="r(ligne).effectif ? COULEUR[r(ligne).effectif as VerdictRegle] : 'brouillon'"
-              :libelle="r(ligne).effectif ? (r(ligne).verdict?.gravite ? t('evaluation.ecran.regles.gravite', { statut: t(`evaluation.verdict.${r(ligne).effectif}`), gravite: libelle('gravite', r(ligne).verdict?.gravite ?? '') }) : t(`evaluation.verdict.${r(ligne).effectif}`)) : t('evaluation.ecran.regles.non_evaluee')"
+              :libelle="statutVerdict(r(ligne))"
             />
             <small v-if="r(ligne).verdict?.question">{{ t('evaluation.ecran.regles.question', { question: r(ligne).verdict?.question }) }}</small>
             <small v-if="r(ligne).verdict?.explication">{{ r(ligne).verdict?.explication }}</small>
@@ -136,17 +160,13 @@ const TONS: Record<string, string> = { conformes: 'ok', ecarts: 'ko', aConfirmer
               v-if="nc && r(ligne).verdict?.nc"
               :id="r(ligne).verdict?.nc ?? ''"
             />
-            <VerdictProposeAssistant
-              v-if="r(ligne).proposition"
-              :evaluation="lecture.evaluation.id"
-              :proposition="r(ligne).proposition!"
-              :geste="lecture.gestes.propositions"
-              @change="emit('change')"
-            />
           </span>
         </template>
         <template #cell-preuve="{ ligne }">
-          <PreuveEvaluation :preuve="r(ligne).verdict?.preuve ?? null" />
+          <PreuveEvaluation
+            :preuve="r(ligne).verdict?.preuve ?? r(ligne).proposition?.preuve ?? null"
+            :source="r(ligne).preuveSource"
+          />
         </template>
         <template #cell-gestes="{ ligne }">
           <span class="gestes">
@@ -159,6 +179,7 @@ const TONS: Record<string, string> = { conformes: 'ok', ecarts: 'ko', aConfirmer
               @clic="creerNc(r(ligne).id)"
             />
             <BoutonGeste
+              v-if="!r(ligne).proposition"
               :geste="lecture.gestes.verdicts"
               :libelle="t(`evaluation.ecran.regles.${r(ligne).effectif === 'ecart' ? 'rejeter' : r(ligne).effectif === 'conforme' ? 'contester' : r(ligne).effectif === 'a_confirmer' ? 'modifier_question' : 'evaluer'}`)"
               petit
@@ -185,6 +206,7 @@ const TONS: Record<string, string> = { conformes: 'ok', ecarts: 'ko', aConfirmer
 .kpis b { font-size: 1.15rem; margin-right: 0.25rem; }
 .kpis .ok { color: color-mix(in srgb, var(--statut-conforme) 55%, var(--texte)); background: color-mix(in srgb, var(--statut-conforme) 10%, var(--surface)); }
 .kpis .ko { color: color-mix(in srgb, var(--statut-ecart) 55%, var(--texte)); background: color-mix(in srgb, var(--statut-ecart) 8%, var(--surface)); }
+.kpis .ia { color: var(--provenance-assistant-texte); background: var(--provenance-assistant-fond); }
 .kpis .att { color: color-mix(in srgb, var(--statut-attente) 55%, var(--texte)); background: color-mix(in srgb, var(--statut-attente) 10%, var(--surface)); }
 .filtres { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; margin-bottom: 0.75rem; }
 .filtres label { display: inline-flex; gap: 0.35rem; align-items: center; font-size: 0.85rem; color: var(--texte-secondaire); }

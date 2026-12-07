@@ -1,5 +1,5 @@
 import type { DispositionApi } from '~/utils/schemas'
-import type { ArchitectureApi, Geste, PropositionNotationApi } from '~/utils/notation'
+import type { ArchitectureApi, Geste, PropositionNotationApi, SourcePropositionApi } from '~/utils/notation'
 
 /** Contrats de l'écran d'une évaluation d'architecture (UX-E10-F11) tels que le front les lit ; le contrat complet est côté API. */
 export const TYPES_ELEMENT = ['acteur', 'systeme_externe', 'conteneur'] as const
@@ -50,6 +50,10 @@ export type RegleEvalueeApi = {
   ncACreer: boolean
   /** Verdict proposé par l'assistant, en attente (UX-E10-F13). */
   proposition: VerdictProposeApi | null
+  /** Statut montré, compté et filtré (effectif, sinon proposé), rendu par le serveur. */
+  affiche: VerdictRegle | null
+  /** Source de la preuve montrée, décrite par le code. */
+  preuveSource: SourcePropositionApi | null
 }
 export type VerdictProposeApi = {
   regle: string
@@ -75,6 +79,8 @@ export type GestesEvaluationApi = {
   noterArchitecture: Geste
   assistant: Geste
   propositions: Geste
+  creerNcPropose: Geste | null
+  propositionArchitecture: Geste
   extraire: Geste
 }
 export type LectureEvaluationApi = {
@@ -100,6 +106,7 @@ export type LectureEvaluationApi = {
   traits: { c1: TraitLienApi[] | null; c2: TraitLienApi[] | null }
   familles: { famille: string; regles: RegleEvalueeApi[] }[]
   compteurs: CompteursEvaluationApi
+  compteursAffiches: CompteursEvaluationApi & { proposes: number }
   comptesParFamille: { famille: string; conformes: number; ecarts: number; aConfirmer: number; nonApplicables: number }[]
   contradictionsOuvertes: string[]
   echangesEnQuestion: string[]

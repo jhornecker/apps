@@ -2123,7 +2123,9 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "verdict": null,
           "effectif": null,
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": null,
+          "preuveSource": null
         },
         {
           "id": "REG-DON-02",
@@ -2134,7 +2136,9 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "verdict": null,
           "effectif": null,
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": null,
+          "preuveSource": null
         }
       ]
     },
@@ -2150,7 +2154,9 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "verdict": null,
           "effectif": null,
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": null,
+          "preuveSource": null
         },
         {
           "id": "REG-INT-02",
@@ -2161,7 +2167,9 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "verdict": null,
           "effectif": null,
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": null,
+          "preuveSource": null
         },
         {
           "id": "REG-INT-03",
@@ -2172,7 +2180,9 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "verdict": null,
           "effectif": null,
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": null,
+          "preuveSource": null
         }
       ]
     },
@@ -2188,7 +2198,9 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "verdict": null,
           "effectif": null,
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": null,
+          "preuveSource": null
         }
       ]
     },
@@ -2204,7 +2216,9 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "verdict": null,
           "effectif": null,
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": null,
+          "preuveSource": null
         },
         {
           "id": "REG-SAAS-02",
@@ -2215,7 +2229,9 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "verdict": null,
           "effectif": null,
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": null,
+          "preuveSource": null
         }
       ]
     },
@@ -2231,7 +2247,9 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "verdict": null,
           "effectif": null,
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": null,
+          "preuveSource": null
         }
       ]
     },
@@ -2247,7 +2265,9 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "verdict": null,
           "effectif": null,
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": null,
+          "preuveSource": null
         },
         {
           "id": "REG-SEC-02",
@@ -2258,7 +2278,9 @@ export const evaluationGraphe: LectureEvaluationApi = {
           "verdict": null,
           "effectif": null,
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": null,
+          "preuveSource": null
         }
       ]
     }
@@ -2270,6 +2292,15 @@ export const evaluationGraphe: LectureEvaluationApi = {
     "aConfirmer": 0,
     "nonApplicables": 0,
     "nonEvaluees": 11
+  },
+  "compteursAffiches": {
+    "applicables": 11,
+    "conformes": 0,
+    "ecarts": 0,
+    "aConfirmer": 0,
+    "nonApplicables": 0,
+    "nonEvaluees": 11,
+    "proposes": 0
   },
   "comptesParFamille": [],
   "contradictionsOuvertes": [
@@ -2318,6 +2349,14 @@ export const evaluationGraphe: LectureEvaluationApi = {
     "propositions": {
       "permis": false,
       "raison": "graphe_non_valide"
+    },
+    "creerNcPropose": {
+      "permis": false,
+      "raison": "graphe_non_valide"
+    },
+    "propositionArchitecture": {
+      "permis": true,
+      "raison": null
     },
     "extraire": {
       "permis": false,
@@ -3482,7 +3521,9 @@ export const evaluationRegles: LectureEvaluationApi = {
           },
           "effectif": "ecart",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "ecart",
+          "preuveSource": null
         },
         {
           "id": "REG-DON-02",
@@ -3505,7 +3546,9 @@ export const evaluationRegles: LectureEvaluationApi = {
           },
           "effectif": "conforme",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "conforme",
+          "preuveSource": null
         }
       ]
     },
@@ -3537,7 +3580,9 @@ export const evaluationRegles: LectureEvaluationApi = {
           },
           "effectif": "ecart",
           "ncACreer": true,
-          "proposition": null
+          "proposition": null,
+          "affiche": "ecart",
+          "preuveSource": null
         },
         {
           "id": "REG-INT-02",
@@ -3564,7 +3609,9 @@ export const evaluationRegles: LectureEvaluationApi = {
           },
           "effectif": "conforme",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "conforme",
+          "preuveSource": null
         },
         {
           "id": "REG-INT-03",
@@ -3587,7 +3634,9 @@ export const evaluationRegles: LectureEvaluationApi = {
           },
           "effectif": "ecart",
           "ncACreer": true,
-          "proposition": null
+          "proposition": null,
+          "affiche": "ecart",
+          "preuveSource": null
         }
       ]
     },
@@ -3615,7 +3664,9 @@ export const evaluationRegles: LectureEvaluationApi = {
           },
           "effectif": "a_confirmer",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "a_confirmer",
+          "preuveSource": null
         }
       ]
     },
@@ -3643,7 +3694,9 @@ export const evaluationRegles: LectureEvaluationApi = {
           },
           "effectif": "non_applicable",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "non_applicable",
+          "preuveSource": null
         },
         {
           "id": "REG-SAAS-02",
@@ -3666,7 +3719,9 @@ export const evaluationRegles: LectureEvaluationApi = {
           },
           "effectif": "non_applicable",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "non_applicable",
+          "preuveSource": null
         }
       ]
     },
@@ -3694,7 +3749,9 @@ export const evaluationRegles: LectureEvaluationApi = {
           },
           "effectif": "a_confirmer",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "a_confirmer",
+          "preuveSource": null
         }
       ]
     },
@@ -3722,7 +3779,9 @@ export const evaluationRegles: LectureEvaluationApi = {
           },
           "effectif": "a_confirmer",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "a_confirmer",
+          "preuveSource": null
         },
         {
           "id": "REG-SEC-02",
@@ -3745,7 +3804,9 @@ export const evaluationRegles: LectureEvaluationApi = {
           },
           "effectif": "conforme",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "conforme",
+          "preuveSource": null
         }
       ]
     }
@@ -3757,6 +3818,15 @@ export const evaluationRegles: LectureEvaluationApi = {
     "aConfirmer": 3,
     "nonApplicables": 2,
     "nonEvaluees": 0
+  },
+  "compteursAffiches": {
+    "applicables": 9,
+    "conformes": 3,
+    "ecarts": 3,
+    "aConfirmer": 3,
+    "nonApplicables": 2,
+    "nonEvaluees": 0,
+    "proposes": 0
   },
   "comptesParFamille": [
     {
@@ -3845,6 +3915,14 @@ export const evaluationRegles: LectureEvaluationApi = {
       "raison": "assistant_inactif"
     },
     "propositions": {
+      "permis": true,
+      "raison": null
+    },
+    "creerNcPropose": {
+      "permis": true,
+      "raison": null
+    },
+    "propositionArchitecture": {
       "permis": true,
       "raison": null
     },
@@ -5011,7 +5089,9 @@ export const evaluationLecteur: LectureEvaluationApi = {
           },
           "effectif": "ecart",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "ecart",
+          "preuveSource": null
         },
         {
           "id": "REG-DON-02",
@@ -5034,7 +5114,9 @@ export const evaluationLecteur: LectureEvaluationApi = {
           },
           "effectif": "conforme",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "conforme",
+          "preuveSource": null
         }
       ]
     },
@@ -5066,7 +5148,9 @@ export const evaluationLecteur: LectureEvaluationApi = {
           },
           "effectif": "ecart",
           "ncACreer": true,
-          "proposition": null
+          "proposition": null,
+          "affiche": "ecart",
+          "preuveSource": null
         },
         {
           "id": "REG-INT-02",
@@ -5093,7 +5177,9 @@ export const evaluationLecteur: LectureEvaluationApi = {
           },
           "effectif": "conforme",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "conforme",
+          "preuveSource": null
         },
         {
           "id": "REG-INT-03",
@@ -5116,7 +5202,9 @@ export const evaluationLecteur: LectureEvaluationApi = {
           },
           "effectif": "ecart",
           "ncACreer": true,
-          "proposition": null
+          "proposition": null,
+          "affiche": "ecart",
+          "preuveSource": null
         }
       ]
     },
@@ -5144,7 +5232,9 @@ export const evaluationLecteur: LectureEvaluationApi = {
           },
           "effectif": "a_confirmer",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "a_confirmer",
+          "preuveSource": null
         }
       ]
     },
@@ -5172,7 +5262,9 @@ export const evaluationLecteur: LectureEvaluationApi = {
           },
           "effectif": "non_applicable",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "non_applicable",
+          "preuveSource": null
         },
         {
           "id": "REG-SAAS-02",
@@ -5195,7 +5287,9 @@ export const evaluationLecteur: LectureEvaluationApi = {
           },
           "effectif": "non_applicable",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "non_applicable",
+          "preuveSource": null
         }
       ]
     },
@@ -5223,7 +5317,9 @@ export const evaluationLecteur: LectureEvaluationApi = {
           },
           "effectif": "a_confirmer",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "a_confirmer",
+          "preuveSource": null
         }
       ]
     },
@@ -5251,7 +5347,9 @@ export const evaluationLecteur: LectureEvaluationApi = {
           },
           "effectif": "a_confirmer",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "a_confirmer",
+          "preuveSource": null
         },
         {
           "id": "REG-SEC-02",
@@ -5274,7 +5372,9 @@ export const evaluationLecteur: LectureEvaluationApi = {
           },
           "effectif": "conforme",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "conforme",
+          "preuveSource": null
         }
       ]
     }
@@ -5286,6 +5386,15 @@ export const evaluationLecteur: LectureEvaluationApi = {
     "aConfirmer": 3,
     "nonApplicables": 2,
     "nonEvaluees": 0
+  },
+  "compteursAffiches": {
+    "applicables": 9,
+    "conformes": 3,
+    "ecarts": 3,
+    "aConfirmer": 3,
+    "nonApplicables": 2,
+    "nonEvaluees": 0,
+    "proposes": 0
   },
   "comptesParFamille": [
     {
@@ -5374,6 +5483,14 @@ export const evaluationLecteur: LectureEvaluationApi = {
       "raison": "role"
     },
     "propositions": {
+      "permis": false,
+      "raison": "role"
+    },
+    "creerNcPropose": {
+      "permis": false,
+      "raison": "role"
+    },
+    "propositionArchitecture": {
       "permis": false,
       "raison": "role"
     },
@@ -6540,7 +6657,9 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
           },
           "effectif": "ecart",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "ecart",
+          "preuveSource": null
         },
         {
           "id": "REG-DON-02",
@@ -6563,7 +6682,9 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
           },
           "effectif": "conforme",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "conforme",
+          "preuveSource": null
         }
       ]
     },
@@ -6595,7 +6716,9 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
           },
           "effectif": "ecart",
           "ncACreer": true,
-          "proposition": null
+          "proposition": null,
+          "affiche": "ecart",
+          "preuveSource": null
         },
         {
           "id": "REG-INT-02",
@@ -6622,7 +6745,9 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
           },
           "effectif": "conforme",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "conforme",
+          "preuveSource": null
         },
         {
           "id": "REG-INT-03",
@@ -6645,7 +6770,9 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
           },
           "effectif": "ecart",
           "ncACreer": true,
-          "proposition": null
+          "proposition": null,
+          "affiche": "ecart",
+          "preuveSource": null
         }
       ]
     },
@@ -6673,7 +6800,9 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
           },
           "effectif": "a_confirmer",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "a_confirmer",
+          "preuveSource": null
         }
       ]
     },
@@ -6701,7 +6830,9 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
           },
           "effectif": "non_applicable",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "non_applicable",
+          "preuveSource": null
         },
         {
           "id": "REG-SAAS-02",
@@ -6724,7 +6855,9 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
           },
           "effectif": "non_applicable",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "non_applicable",
+          "preuveSource": null
         }
       ]
     },
@@ -6752,7 +6885,9 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
           },
           "effectif": "a_confirmer",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "a_confirmer",
+          "preuveSource": null
         }
       ]
     },
@@ -6780,7 +6915,9 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
           },
           "effectif": "a_confirmer",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "a_confirmer",
+          "preuveSource": null
         },
         {
           "id": "REG-SEC-02",
@@ -6803,7 +6940,9 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
           },
           "effectif": "conforme",
           "ncACreer": false,
-          "proposition": null
+          "proposition": null,
+          "affiche": "conforme",
+          "preuveSource": null
         }
       ]
     }
@@ -6815,6 +6954,15 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
     "aConfirmer": 3,
     "nonApplicables": 2,
     "nonEvaluees": 0
+  },
+  "compteursAffiches": {
+    "applicables": 9,
+    "conformes": 3,
+    "ecarts": 3,
+    "aConfirmer": 3,
+    "nonApplicables": 2,
+    "nonEvaluees": 0,
+    "proposes": 0
   },
   "comptesParFamille": [
     {
@@ -6900,6 +7048,11 @@ export const evaluationSansArchitecture: LectureEvaluationApi = {
       "raison": "assistant_inactif"
     },
     "propositions": {
+      "permis": true,
+      "raison": null
+    },
+    "creerNcPropose": null,
+    "propositionArchitecture": {
       "permis": true,
       "raison": null
     },
