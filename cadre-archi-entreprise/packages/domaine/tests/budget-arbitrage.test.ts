@@ -82,17 +82,14 @@ describe('RG-ARB-03 à 06 : ordre « construction », cumul et flottaison (affic
     expect(ke(parId('INI-018').montants.report)).toBe(437.5)
   })
 
-  it('construction, deux P1 classées datées d\'un même portefeuille : le rang passe avant le début (RG-ARB-03)', () => {
+  it('deux P1 datées d\'un même portefeuille : le début départage, sans rang (RG-ARB-03)', () => {
     const base = parId('INI-001')
-    const tard = { ...base, initiative: 'INI-211' as LigneCampagne['initiative'], priorite: 'p1' as const, rang: 1, montants: { ...base.montants, debutEffectif: '2027-T3', provisoire: false } }
-    const tot = { ...base, initiative: 'INI-212' as LigneCampagne['initiative'], priorite: 'p1' as const, rang: 2, montants: { ...base.montants, debutEffectif: '2027-T1', provisoire: false } }
-    expect(tard.portefeuille).toBe(tot.portefeuille)
-    expect(ids(ordonner([tot, tard], 'construction'))).toEqual(['INI-211', 'INI-212'])
-    expect(ids(ordonner([tard, tot], 'construction'))).toEqual(['INI-211', 'INI-212'])
-    expect(ids(ordonner([tot, tard], 'arbitrage'))).toEqual(['INI-211', 'INI-212'])
-    // Portefeuilles différents : le rang ne départage pas, le début reste la règle.
-    const ailleurs = { ...tard, portefeuille: 'autre' }
-    expect(ids(ordonner([ailleurs, tot], 'construction'))).toEqual(['INI-212', 'INI-211'])
+    const tard = { ...base, initiative: 'INI-211' as LigneCampagne['initiative'], priorite: 'p1' as const, montants: { ...base.montants, debutEffectif: '2027-T3', provisoire: false } }
+    const tot = { ...base, initiative: 'INI-212' as LigneCampagne['initiative'], priorite: 'p1' as const, montants: { ...base.montants, debutEffectif: '2027-T1', provisoire: false } }
+    for (const ordre of ['construction', 'arbitrage'] as const) {
+      expect(ids(ordonner([tard, tot], ordre))).toEqual(['INI-212', 'INI-211'])
+      expect(ids(ordonner([tot, tard], ordre))).toEqual(['INI-212', 'INI-211'])
+    }
   })
 
   it('une P2 datée T1 et une P1 non datée : construction la P2 d\'abord, arbitrage la P1 d\'abord', () => {
@@ -111,36 +108,28 @@ describe('RG-ARB-03 à 06 : ordre « construction », cumul et flottaison (affic
     expect(ordre.slice(8, 10)).toEqual(['INI-002', 'INI-010'])
   })
 
-  it('à égalité de priorité P1 d\'un même portefeuille, le rang croissant (nul en dernier) passe avant le début', () => {
-    const a = { ...parId('INI-001'), initiative: 'INI-301' as LigneCampagne['initiative'], rang: 2 }
-    const b2 = { ...parId('INI-001'), initiative: 'INI-302' as LigneCampagne['initiative'], rang: 1 }
-    const c = { ...parId('INI-001'), initiative: 'INI-303' as LigneCampagne['initiative'], rang: null }
-    expect(ids(ordonner([c, a, b2], 'arbitrage'))).toEqual(['INI-302', 'INI-301', 'INI-303'])
-  })
-
   describe('ordre indépendant de l\'entrée (comparateur transitif)', () => {
     const base = parId('INI-001')
-    const mk = (id: string, portefeuille: string, rang: number | null, debut: string): LigneCampagne => ({
-      ...base, initiative: id as LigneCampagne['initiative'], portefeuille, priorite: 'p1', rang, montants: { ...base.montants, debutEffectif: debut, provisoire: false },
+    const mk = (id: string, portefeuille: string, debut: string): LigneCampagne => ({
+      ...base, initiative: id as LigneCampagne['initiative'], portefeuille, priorite: 'p1', montants: { ...base.montants, debutEffectif: debut, provisoire: false },
     })
-    // A digital rang 1 début T3, C digital rang 2 début T1, B data début T2 : un comparateur mêlant rang et début n'est pas transitif.
-    const A = mk('INI-401', 'digital', 1, '2027-T3')
-    const B = mk('INI-402', 'data', null, '2027-T2')
-    const C = mk('INI-403', 'digital', 2, '2027-T1')
+    const A = mk('INI-401', 'digital', '2027-T3')
+    const B = mk('INI-402', 'data', '2027-T2')
+    const C = mk('INI-403', 'digital', '2027-T1')
     const permutations = <T>(xs: readonly T[]): T[][] => (xs.length <= 1 ? [[...xs]] : xs.flatMap((x, i) => permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((r) => [x, ...r])))
 
-    it('A/B/C : positions T1, T2, T3 conservées, le rang affecte A puis C aux positions digital', () => {
+    it('A/B/C : l\'ordre suit le début, quelle que soit la permutation de l\'entrée', () => {
       for (const ordre of ['construction', 'arbitrage'] as const) {
-        for (const p of permutations([A, B, C])) expect(ids(ordonner(p, ordre))).toEqual(['INI-401', 'INI-402', 'INI-403'])
+        for (const p of permutations([A, B, C])) expect(ids(ordonner(p, ordre))).toEqual(['INI-403', 'INI-402', 'INI-401'])
       }
     })
 
     it('permutations de l\'entrée : sortie identique, avec reliquat, non retenue, P2 et non datées', () => {
       const reliquat = { ...parId('INI-101') }
-      const nonRetenue = { ...mk('INI-404', 'digital', 3, '2027-T1'), montants: { ...C.montants, statutBudget: 'non_retenue' as const } }
-      const p2 = { ...mk('INI-405', 'digital', null, '2027-T1'), priorite: 'p2' as const }
-      const nonDatee = { ...mk('INI-406', 'digital', 3, '2027-T2'), montants: { ...C.montants, debutEffectif: '2027-T2', provisoire: true } }
-      const nonDatee2 = { ...mk('INI-407', 'data', 1, '2027-T4'), montants: { ...C.montants, debutEffectif: '2027-T4', provisoire: true } }
+      const nonRetenue = { ...mk('INI-404', 'digital', '2027-T1'), montants: { ...C.montants, statutBudget: 'non_retenue' as const } }
+      const p2 = { ...mk('INI-405', 'digital', '2027-T1'), priorite: 'p2' as const }
+      const nonDatee = { ...mk('INI-406', 'digital', '2027-T2'), montants: { ...C.montants, debutEffectif: '2027-T2', provisoire: true } }
+      const nonDatee2 = { ...mk('INI-407', 'data', '2027-T4'), montants: { ...C.montants, debutEffectif: '2027-T4', provisoire: true } }
       const jeu = [A, B, C, reliquat, nonRetenue, p2, nonDatee, nonDatee2]
       for (const ordre of ['construction', 'arbitrage'] as const) {
         const reference = ids(ordonner(jeu, ordre))
@@ -151,9 +140,6 @@ describe('RG-ARB-03 à 06 : ordre « construction », cumul et flottaison (affic
           const melange = [...jeu].sort(() => hasard() - 0.5)
           expect(ids(ordonner(melange, ordre))).toEqual(reference)
         }
-        // Les datées gardent leur place avant les non datées en construction ; le rang respecte l'ordre dans chaque portefeuille.
-        const digital = ordonner(jeu, ordre).filter((l) => l.portefeuille === 'digital' && l.priorite === 'p1' && l.rang !== null && l.montants.statutBudget !== 'non_retenue' && !l.montants.provisoire)
-        expect(digital.map((l) => l.rang)).toEqual([1, 2])
       }
     })
   })

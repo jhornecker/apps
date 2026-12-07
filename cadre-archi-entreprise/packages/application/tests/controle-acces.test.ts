@@ -41,7 +41,7 @@ import { lireCoutValeurCampagne, lireGrilleCampagne, lireSyntheseCampagne, liste
 import { cloturerCampagne, cloturerExercice, previsualiserCloture, previsualiserOuvertureCampagne } from '../src/index.ts'
 import { acterAjustement, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireFicheArbitrage, previsualiserArbitrage, retenirInitiative } from '../src/index.ts'
 import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
-import { definirPriorite, noterWsjf, lirePriorisation, enregistrerBrouillonPriorisation, validerBrouillonPriorisation, proposerClassement, redigerPriorisation } from '../src/index.ts'
+import { definirPriorite, noterWsjf } from '../src/index.ts'
 
 const ID = gap().id as ObjetId
 
@@ -302,11 +302,6 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lireAgenda: async (i, j) => lireAgenda(await base(i, j))(),
   definirPriorite: async (i, j) => definirPriorite(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, priorite: 'p2' }),
   noterWsjf: async (i, j) => noterWsjf(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, wsjf: { valeurMetier: 5, urgence: 3, reductionRisque: 2, taille: 3 } }),
-  lirePriorisation: async (i, j) => lirePriorisation(await base(i, j))({ portefeuille: 'digital' }),
-  enregistrerBrouillonPriorisation: async (i, j) => enregistrerBrouillonPriorisation(await avec(i, j, objets.initiative({ portefeuille: 'digital' })))({ portefeuille: 'digital', ordre: [INI] }),
-  validerBrouillonPriorisation: async (i, j) => validerBrouillonPriorisation(await avec(i, j, objets.initiative({ portefeuille: 'digital' }), objets.adr({ id: 'DEC-001', typeDecision: 'priorisation', statut: 'brouillon', portefeuille: 'digital', corps: 'x', liens: [{ type: 'priorise', cible: INI, priorite: 'p1', rang: 1 }] })))({ id: 'DEC-001' }),
-  proposerClassement: async (i, j) => proposerClassement(await base(i, j))({ portefeuille: 'digital' }),
-  redigerPriorisation: async (i, j) => redigerPriorisation(await avec(i, j, objets.initiative({ portefeuille: 'digital' }), objets.adr({ id: 'DEC-001', typeDecision: 'priorisation', statut: 'brouillon', portefeuille: 'digital', corps: 'x', liens: [{ type: 'priorise', cible: INI, priorite: 'p1', rang: 1 }] })))({ id: 'DEC-001' }),
   proposerArbitrage: async (i, j) => proposerArbitrage(await avec(i, j, objets.initiative({ id: 'INI-001' }), objets.initiative({ id: 'INI-002' })))({ nature: 'adherence_conflit', initiatives: ['INI-001' as never, 'INI-002' as never] }),
   lireExtensions: async (i, j) => lireExtensions(await base(i, j))(),
   lireAlertesDecision: async (i, j) => lireAlertesDecision(await avec(i, j, objets.adr()))({ id: 'ADR-001' as never }),

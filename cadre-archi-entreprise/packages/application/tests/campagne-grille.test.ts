@@ -72,17 +72,17 @@ describe('arbitrerInitiatives', () => {
     expect((await m.depot.versions('INI-001' as ObjetId)).length).toBe(avant)
   })
 
-  it('refuse sans arrêter les autres : reliquat, non retenue, hors campagne, introuvable, P1 classée', async () => {
+  it('refuse sans arrêter les autres : reliquat, non retenue, hors campagne, introuvable ; une P1 se rétrograde (UX-E12-L4)', async () => {
     const m = await jeu()
-    await m.poser(ini('INI-006', { priorite: 'p1', rang: 1 }), objets.initiative({ id: 'INI-007', statut: 'en_instruction' }))
+    await m.poser(ini('INI-006', { priorite: 'p1' }), objets.initiative({ id: 'INI-007', statut: 'en_instruction' }))
     const r = ok(await arbitrerInitiatives(deps(m))({ exercice: EXE, initiatives: id('INI-003', 'INI-004', 'INI-007', 'INI-099', 'INI-006', 'INI-001'), priorite: 'p3' }))
-    expect(r.appliquees).toEqual(['INI-001'])
+    expect(r.appliquees).toEqual(['INI-006', 'INI-001'])
     expect(r.refusees).toEqual([
       { initiative: 'INI-003', code: 'etat_incompatible' }, { initiative: 'INI-004', code: 'etat_incompatible' }, { initiative: 'INI-007', code: 'etat_incompatible' },
-      { initiative: 'INI-099', code: 'objet_introuvable' }, { initiative: 'INI-006', code: 'validation', champ: 'priorite' },
+      { initiative: 'INI-099', code: 'objet_introuvable' },
     ])
     expect((await initiative(m, 'INI-001')).priorite).toBe('p3')
-    expect((await initiative(m, 'INI-006')).priorite).toBe('p1')
+    expect((await initiative(m, 'INI-006')).priorite).toBe('p3')
   })
 
   it('un porteur n\'arbitre que ses initiatives : refus dans `refusees`, journalisé', async () => {

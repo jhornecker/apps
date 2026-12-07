@@ -51,7 +51,7 @@ describe('registre des décisions et instances (API)', () => {
 
   it('une décision soumise sans séance prévue : succès et alerte, jamais de refus', async () => {
     const { post, get } = await demarrer()
-    await post('redigerBrouillonDecision', { typeDecision: 'priorisation', titre: 'Classer', decideur: 'DSI', corps: 'x' })
+    await post('redigerBrouillonDecision', { typeDecision: 'arbitrage', titre: 'Classer', decideur: 'DSI', corps: 'x' })
     expect((await post('soumettreDecision', { id: 'DEC-001' })).statusCode).toBe(200)
     expect((await get('/decisions/DEC-001/alertes')).json()).toEqual({ alertes: ['aucune_seance_prevue'] })
   })

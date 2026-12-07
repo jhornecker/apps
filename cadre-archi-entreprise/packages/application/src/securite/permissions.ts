@@ -55,17 +55,12 @@ export const PERMISSIONS = {
   changerEtapeInitiative: ARCHITECTE,
   // Portefeuilles et lots (L4-E01) : l'architecte partout, le porteur sur ses initiatives (contrôlé dans le use case) ; lecture ouverte
   rattacherInitiative: ARCHITECTE_PORTEUR,
-  // Priorisation (L4-E05) : priorité et notes du WSJF comme le rattachement ; lecture ouverte ; le brouillon et sa validation sont ceux du propriétaire de portefeuille (architecte)
+  // Priorité et notes du WSJF : comme le rattachement (la page Priorisation, son brouillon et son classement sont retirés par UX-E12-L4)
   definirPriorite: ARCHITECTE_PORTEUR,
   noterWsjf: ARCHITECTE_PORTEUR,
   // Valeur (UX-E08-F01) : l'onglet Valeur s'écrit comme les notes du WSJF ; l'aperçu est une lecture
   noterValeur: ARCHITECTE_PORTEUR,
   apercuValeur: TOUS,
-  lirePriorisation: TOUS,
-  enregistrerBrouillonPriorisation: ARCHITECTE,
-  validerBrouillonPriorisation: ARCHITECTE,
-  proposerClassement: ARCHITECTE,
-  redigerPriorisation: ARCHITECTE,
   lirePortefeuilles: TOUS,
   creerPortefeuille: ARCHITECTE,
   alertesInitiative: TOUS,

@@ -7,7 +7,7 @@ import { CodeParametre } from './codes.ts'
 import type { Exercice } from './objets/exercice.ts'
 import type { Initiative } from './objets/initiative.ts'
 import { comparerIds } from './ordre-ids.ts'
-import { Priorite, Rang } from './priorisation.ts'
+import { Priorite } from './priorisation.ts'
 import type { DateIso } from './temps.ts'
 
 // Snapshots de la campagne budgétaire (UX-E04-F04). Un snapshot est un `Cliche` (cliches.ts) dont la section `budget` est renseignée.
@@ -25,7 +25,6 @@ export const InitiativeSnapshot = z.strictObject({
   titre: z.string().trim().min(1).max(300),
   portefeuille: CodeParametre.nullable(),
   priorite: Priorite,
-  rang: Rang.nullable(),
   statutBudget: StatutBudget.nullable(),
   sousEnveloppes: z.array(SousEnveloppe).max(20),
   coutTotalAlloue: MontantEuros.nullable(),
@@ -116,7 +115,7 @@ const r = Math.round
 
 /** Initiative et montants calculés (F02) tels que la photo les lit. */
 export type LigneAPhotographier = {
-  readonly initiative: Pick<Initiative, 'id' | 'titre' | 'portefeuille' | 'priorite' | 'rang' | 'statutBudget' | 'sousEnveloppes' | 'coutTotalAlloue' | 'run' | 'etalement' | 'campagneRetenue' | 'resteAFaire'>
+  readonly initiative: Pick<Initiative, 'id' | 'titre' | 'portefeuille' | 'priorite' | 'statutBudget' | 'sousEnveloppes' | 'coutTotalAlloue' | 'run' | 'etalement' | 'campagneRetenue' | 'resteAFaire'>
   readonly montants: Pick<MontantsInitiative, 'dansLaCampagne' | 'coutTotalDemande' | 'coutTotalAlloue' | 'buildExercice' | 'runExercice'>
 }
 
@@ -136,7 +135,6 @@ export const photographierBudget = (
       titre: i.titre,
       portefeuille: i.portefeuille,
       priorite: i.priorite,
-      rang: i.rang,
       statutBudget: i.statutBudget,
       sousEnveloppes: i.sousEnveloppes.map((s) => ({ ...s })),
       coutTotalAlloue: i.coutTotalAlloue,

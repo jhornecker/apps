@@ -37,7 +37,13 @@ describe('jeu de données de démonstration (seeds)', () => {
       const [genere, versionne] = [await lireTout(sortie), await lireTout(SEEDS)]
       expect(Object.keys(genere).sort()).toEqual(Object.keys(versionne).sort())
       expect(genere).toEqual(versionne)
-      expect(Object.keys(versionne)).toHaveLength(154)
+      expect(Object.keys(versionne)).toHaveLength(153)
+      // UX-E12-L4 : ni décision de priorisation (DEC-011), ni lien `priorise`, ni `rang` dans une initiative ou un cliché.
+      expect(Object.keys(versionne)).not.toContain('decisions/DEC-011.md')
+      for (const [chemin, texte] of Object.entries(versionne)) {
+        expect(texte, chemin).not.toMatch(/type: priorise|type_decision: priorisation/)
+        if (chemin.startsWith('initiatives/') || chemin.startsWith('cliches/')) expect(texte, chemin).not.toMatch(/^\s*rang:/m)
+      }
     } finally {
       await rm(sortie, { recursive: true, force: true })
     }
@@ -68,7 +74,7 @@ describe('jeu de données de démonstration (seeds)', () => {
       for (const type of TYPES_OBJET) {
         const r = await get(`/objets?type=${type}`)
         expect(r.statusCode, type).toBe(200)
-        expect(r.json(), type).toHaveLength(type === 'exercice' ? 0 : type === 'capacite' ? 49 : type === 'decision' ? 16 : type === 'instance' ? 14 : type === 'nc' ? 11 : type === 'evaluation' ? 1 : 10)
+        expect(r.json(), type).toHaveLength(type === 'exercice' ? 0 : type === 'capacite' ? 49 : type === 'decision' ? 15 : type === 'instance' ? 14 : type === 'nc' ? 11 : type === 'evaluation' ? 1 : 10)
       }
       const fiche = await get('/objets/ADR-002')
       expect(fiche.statusCode).toBe(200)

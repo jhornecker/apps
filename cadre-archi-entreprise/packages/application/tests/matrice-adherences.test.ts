@@ -39,7 +39,7 @@ describe('lireMatriceAdherences (L4-E03-F03)', () => {
   it('ordonne par priorité et rang dans le portefeuille ; le filtre de priorités réduit la matrice (aux P1)', async () => {
     const m = monde()
     await decor(m)
-    await m.poser(ini('INI-003', { liens: [touche('APP-002')], priorite: 'p1', rang: 1 }), ini('INI-004', { liens: [touche('APP-002')], origine: 'technique', priorite: 'p1' }))
+    await m.poser(ini('INI-003', { liens: [touche('APP-002')], priorite: 'p1' }), ini('INI-004', { liens: [touche('APP-002')], origine: 'technique', priorite: 'p1' }))
     const r = await lireMatriceAdherences(m.deps)()
     expect(r.ok && r.valeur.initiatives.map((i) => [i.id, i.priorite])).toEqual([['INI-003', 'p1'], ['INI-004', 'p1'], ['INI-001', 'p3'], ['INI-002', 'p3']])
     const p1 = await lireMatriceAdherences(m.deps)({ priorites: ['p1'] })
@@ -75,11 +75,11 @@ describe('lireMatriceAdherences (L4-E03-F03)', () => {
     expect(r0.ok && r0.valeur.adherences[0]?.parLots.every((p) => typeof p.eleve === 'boolean')).toBe(true)
     expect(r0.ok && r0.valeur.conflitsPriorite).toEqual([])
     // INI-003 (P1) dépend de façon obligatoire de INI-001 (P3) : conflit de priorité, une seule ligne.
-    await m.poser(ini('INI-003', { priorite: 'p1', rang: 1, liens: [touche('APP-002'), { type: 'depend_de', cible: 'INI-001', criticite: 'bloquante' }] }))
+    await m.poser(ini('INI-003', { priorite: 'p1', liens: [touche('APP-002'), { type: 'depend_de', cible: 'INI-001', criticite: 'bloquante' }] }))
     const r = await lireMatriceAdherences(m.deps)()
     expect(r.ok && r.valeur.conflitsPriorite).toEqual([{ source: 'INI-003', cible: 'INI-001', prioriteSource: 'p1', prioriteCible: 'p3' }])
     expect(r.ok && r.valeur.dependances[0]).toMatchObject({ criticite: 'bloquante', conflitPriorite: true })
-    await m.poser(ini('INI-003', { priorite: 'p1', rang: 1, liens: [touche('APP-002'), { type: 'depend_de', cible: 'INI-001', criticite: 'souhaitable' }] }))
+    await m.poser(ini('INI-003', { priorite: 'p1', liens: [touche('APP-002'), { type: 'depend_de', cible: 'INI-001', criticite: 'souhaitable' }] }))
     const s = await lireMatriceAdherences(m.deps)()
     expect(s.ok && s.valeur.conflitsPriorite).toEqual([])
     expect(s.ok && s.valeur.dependances[0]?.conflitPriorite).toBe(false)

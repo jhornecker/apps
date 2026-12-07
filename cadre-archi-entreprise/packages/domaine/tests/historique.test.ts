@@ -125,14 +125,13 @@ describe('RG-HIS-04 : lignes de la campagne', () => {
     const t = [
       transition(ini({ id: 'INI-010', priorite: 'p3' }), ini({ id: 'INI-010', priorite: 'p2' }), { instant: '2027-01-09T11:00:00.000Z' }),
       transition(ini({ priorite: 'p3' }), ini({ priorite: 'p2' }), { instant: '2027-01-09T11:00:00.000Z' }),
-      transition(ini({ priorite: 'p2' }), ini({ priorite: 'p1', rang: 1 }), { instant: '2027-01-09T11:00:00.000Z' }),
+      transition(ini({ priorite: 'p2' }), ini({ priorite: 'p1' }), { instant: '2027-01-09T11:00:00.000Z' }),
       transition(exe(), exe({ enveloppe: 1 }), { instant: '2027-01-10T08:00:00.000Z' }),
     ]
     const l = lignesHistorique(t)
     expect(l.map((x) => [x.instant.slice(0, 13), x.objet, x.champ, x.apres])).toEqual([
       ['2027-01-10T08', 'EXE-2027', 'enveloppe', 1],
       ['2027-01-09T11', 'INI-009', 'priorite', 'p1'],
-      ['2027-01-09T11', 'INI-009', 'rang', 1],
       ['2027-01-09T11', 'INI-009', 'priorite', 'p2'],
       ['2027-01-09T11', 'INI-010', 'priorite', 'p2'],
     ])

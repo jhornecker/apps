@@ -77,7 +77,7 @@ export const lignesCampagne = (
   exercice: ExerciceType = exercice2027(), initiatives: readonly Initiative[] = initiatives2027(), lots: Readonly<Record<string, number>> = {},
 ): LigneCampagne[] =>
   initiatives.map((i) => ({
-    initiative: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille, priorite: i.priorite, rang: i.rang,
+    initiative: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille, priorite: i.priorite,
     dependances: i.liens.filter((l) => l.type === 'depend_de').map((l) => l.cible),
     lotsActifs: lots[i.id] ?? 0,
     montants: montantsInitiative(i, contexteMontants(exercice, i.portefeuille)),

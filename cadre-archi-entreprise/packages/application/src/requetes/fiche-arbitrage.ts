@@ -94,7 +94,7 @@ export const lireFicheArbitrage =
     const ouvert = exercice.statut !== 'clos'
     const nonTenues = dependancesCampagneNonTenues(ligne, charge.valeur.cibles)
     const budget = lectureMontants(deps, i, exercice, utilisateur)
-    const gestes = gestesDeLigne(m, ligne.priorite, ligne.rang, i, utilisateur, ouvert)
+    const gestes = gestesDeLigne(m, ligne.priorite, i, utilisateur, ouvert)
     const permis = (action: keyof typeof PERMISSIONS): boolean => utilisateur.roles.some((role) => PERMISSIONS[action].includes(role))
     const final = i.statut === 'cloturee' || i.statut === 'abandonnee'
     const possible = ouvert && !final

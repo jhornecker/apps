@@ -1,6 +1,6 @@
 import type { CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, MatriceGaps, ResumeObjet, ResumeReference, Version, ValidationVue, MatriceAdherences } from '@cadre/application'
 import { Geste, LectureRoadmap, SENS_DEPENDANCE } from '@cadre/application'
-import { CODES_ETAPE_PARCOURS, MeteoCode, RaisonMeteo, Confiance, TailleMacro, ALERTES_CLASSEMENT, ALERTES_PRIORISATION, NATURES_CHANGEMENT, Priorite, Wsjf, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, PieceJointe } from '@cadre/domaine'
+import { CODES_ETAPE_PARCOURS, MeteoCode, RaisonMeteo, Confiance, TailleMacro, Priorite, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ValidationInitiative, MATURITES_CHIFFRAGE, CodePorte, ETATS_PORTE, IssuePorte, AvisArchitecture, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, PieceJointe } from '@cadre/domaine'
 import { z } from 'zod'
 
 /**
@@ -274,36 +274,3 @@ export const SortieMatriceAdherences = z.object({
     plusAdherentes: z.array(z.object({ id: IniId, titre: z.string(), score: z.number().int() })),
   }),
 }) satisfies z.ZodType<MatriceAdherences>
-
-// --- Priorisation (L4-E05) ---
-
-const LignePriorisation = z.object({
-  id: IniId, titre: z.string(), statut: z.string(), portefeuille: z.string().nullable(), origine: z.string().nullable(), priorite: Priorite, rang: z.number().int().nullable(),
-  valeur: z.object({ nature: z.array(z.string()), valeurAttendue: z.string().nullable() }),
-  cout: z.object({ build: z.number(), runAnnuel: z.number(), devise: z.string() }).nullable(),
-  periode: PeriodeSortie.nullable(),
-  dependances: z.object({ recues: z.number().int(), emises: z.number().int() }),
-  scoreAdherence: z.number().int(), decisionsBloquantes: z.number().int(),
-  wsjf: z.object({ notes: Wsjf.nullable(), coutDuRetard: z.number().nullable(), score: z.number().nullable() }),
-  alertes: z.array(z.enum(ALERTES_PRIORISATION)),
-})
-const ClasseDeclasse = z.object({ id: IniId, priorite: z.enum(['p2', 'p3']) })
-export const SortieVuePriorisation = z.object({
-  portefeuille: z.string(),
-  portefeuilles: z.array(z.object({ code: z.string(), libelle: z.string(), nombreP1: z.number().int(), depasse: z.boolean() })),
-  plafond: z.object({ portefeuille: z.string(), plafond: z.number().int(), nombre: z.number().int(), depasse: z.boolean(), excedent: z.number().int() }),
-  classees: z.array(LignePriorisation), nonClassees: z.array(LignePriorisation), autres: z.array(LignePriorisation),
-  brouillon: z.object({ id: DecisionId, generePar: z.literal('assistant').nullable(), ordre: z.array(IniId), declasses: z.array(ClasseDeclasse) }).nullable(),
-  evaluation: z.object({
-    ordre: z.array(IniId), declasses: z.array(ClasseDeclasse), depuisBrouillon: z.boolean(),
-    changements: z.array(z.object({
-      id: IniId, nature: z.enum(NATURES_CHANGEMENT),
-      avant: z.object({ priorite: Priorite, rang: z.number().int().nullable() }), apres: z.object({ priorite: Priorite, rang: z.number().int().nullable() }),
-    })),
-    alertes: z.array(z.object({ code: z.enum(ALERTES_CLASSEMENT), id: IniId, avec: IniId })),
-  }),
-  ordreWsjf: z.array(IniId),
-  decisionEnAttente: z.object({ id: DecisionId, statut: z.string() }).nullable(),
-  assistantActif: z.boolean(),
-})
-export const SortieResultatIaPriorisation = z.object({ decision: Objet.nullable(), mode: z.enum(['propose', 'indisponible']) })

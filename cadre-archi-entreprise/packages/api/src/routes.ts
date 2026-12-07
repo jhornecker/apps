@@ -29,7 +29,7 @@ import { enregistrerRoutesNotation } from './routes-notation.ts'
 import { enregistrerRoutesValeur } from './routes-valeur.ts'
 import { enregistrerRoutesTechnologies } from './routes-technologies.ts'
 import { enregistrerRoutesEvaluations } from './routes-evaluations.ts'
-import { SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieVuePriorisation, SortieResultatIaPriorisation, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieVueRoadmap, SortieExportRoadmap, SortieExportReferentiel, SortieAgenda, SortiePortefeuilles, SortieLots, SortieLotsInitiative, SortieDependancesInitiative, SortieDependancesNonTenues, SortieResultatDependance, SortieAdherences, SortieParametrageAdherences, SortieQualificationAdherence, SortiePropositionAdherence, SortieNoteArbitrage, SortieMatriceAdherences, SortieValidation, SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieListe, SortieMatrice, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
 
 /** Plafond du corps d'un appel IA : 200 000 caractères au plus, jusqu'à 4 octets chacun une fois échappés, plus l'enveloppe. */
 export const CORPS_MAX_IA = MAX_CARACTERES * 4 + 64 * 1024
@@ -115,14 +115,9 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
   commande(serveur, deps, 'preparerDossierPorte', strict({ initiative: IniId, porte: CodePorte }), z.object({ degrade: z.boolean(), version: z.number().int(), piece: PieceJointe }), (c, e) => c.preparerDossierPorte(e), { bodyLimit: 16 * 1024 })
   commande(serveur, deps, 'marquerInitiativeLivree', strict({ id: IniId }), sortieObjet, (c, e) => c.marquerInitiativeLivree(e))
 
-  // Priorisation (L4-E05) : le rang n'a aucune route d'écriture (il ne change que par une décision acceptée)
+  // Priorité et notes du WSJF (la page Priorisation, le rang et le classement des P1 sont retirés par UX-E12-L4)
   commande(serveur, deps, 'definirPriorite', strict({ id: IniId, priorite: Priorite }), sortieObjet, (c, e) => c.definirPriorite(e))
   commande(serveur, deps, 'noterWsjf', strict({ id: IniId, wsjf: SaisieWsjf.nullable() }), sortieObjet, (c, e) => c.noterWsjf(e))
-  const classement = { portefeuille: CodeParametre, ordre: z.array(IniId).min(1).max(500), declasses: optionnel(z.array(z.strictObject({ id: IniId, priorite: z.enum(['p2', 'p3']) })).max(500)) }
-  commande(serveur, deps, 'enregistrerBrouillonPriorisation', strict(classement), sortieObjet, (c, e) => c.enregistrerBrouillonPriorisation(e))
-  commande(serveur, deps, 'validerBrouillonPriorisation', strict({ id: DecisionId, motif: optionnel(z.string().max(4000)) }), sortieObjet, (c, e) => c.validerBrouillonPriorisation(e))
-  commande(serveur, deps, 'proposerClassement', strict({ portefeuille: CodeParametre }), SortieResultatIaPriorisation, (c, e) => c.proposerClassement(e), { bodyLimit: 16 * 1024, config: limiteStricte(10, 60_000) })
-  commande(serveur, deps, 'redigerPriorisation', strict({ id: DecisionId }), SortieResultatIaPriorisation, (c, e) => c.redigerPriorisation(e), { bodyLimit: 16 * 1024, config: limiteStricte(10, 60_000) })
 
   // Adhérences (L4-E03)
   commande(serveur, deps, 'qualifierAdherence', strict({
@@ -144,14 +139,6 @@ export const enregistrerRoutes = (serveur: FastifyInstance, deps: DepsRoutes): v
       }
       return lu.data
     })
-  // Écran d'arbitrage (L4-E05) : le classement de travail (`ordre`, `declasses` sous la forme `INI-001:p2`) est évalué sans rien écrire
-  lecture(serveur, deps, '/priorisation', z.object({
-    portefeuille: CodeParametre, ordre: optionnel(listeCsv(IniId)), declasses: optionnel(listeCsv(z.string().regex(/^INI-\d{3,}:p[23]$/))),
-  }), SortieVuePriorisation, (c, e) => c.lirePriorisation({
-    portefeuille: e.portefeuille,
-    ...(e.ordre === undefined ? {} : { ordre: e.ordre }),
-    ...(e.declasses === undefined ? {} : { declasses: e.declasses.map((d) => ({ id: IniId.parse(d.split(':')[0]), priorite: d.endsWith(':p2') ? ('p2' as const) : ('p3' as const) })) }),
-  }))
   lecture(serveur, deps, '/adherences/matrice', z.object({ portefeuilles: optionnel(listeCsv(CodeParametre)), origines: optionnel(listeCsv(CodeParametre)), statuts: optionnel(listeCsv(StatutInitiative)), priorites: optionnel(listeCsv(Priorite)) }), SortieMatriceAdherences, (c, e) => c.lireMatriceAdherences(e))
   lecture(serveur, deps, '/adherences', z.object({ parmi: optionnel(IniId) }), SortieAdherences, (c, e) => c.lireAdherences(e))
   lecture(serveur, deps, '/adherences/parametrage', z.object({}), SortieParametrageAdherences, (c) => c.lireParametrageAdherences())
