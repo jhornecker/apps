@@ -85,7 +85,7 @@ export const lireRoadmapCampagne =
       return {
         empreinte: i === undefined ? '' : empreinteObjet(i),
         annotation: i?.annotationArbitrage ?? null,
-        deplacable: i !== undefined && gestesDeLigne(l.montants, l.priorite, i, acces.valeur, ouvert).planification,
+        deplacable: i !== undefined && gestesDeLigne(l.montants, i, acces.valeur, ouvert).planification,
         dependancesNonTenues: dependancesCampagneNonTenues(l, cibles),
         retenue: retenues.has(l.initiative),
       }

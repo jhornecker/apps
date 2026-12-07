@@ -10,7 +10,7 @@ const permis = (utilisateur: Utilisateur, action: Action): boolean => utilisateu
 
 /** Gestes permis sur une ligne (F05 § 5, F06 § 5) : rôle, exercice ouvert, état de l'initiative. Partagé avec la fiche d'arbitrage (RG-FIC-01). */
 export const gestesDeLigne = (
-  m: Pick<LigneCampagne['montants'], 'reliquatEngage' | 'statutBudget' | 'plafondBuildExercice' | 'dansLaCampagne'>, _priorite: string,
+  m: Pick<LigneCampagne['montants'], 'reliquatEngage' | 'statutBudget' | 'plafondBuildExercice' | 'dansLaCampagne'>,
   i: Initiative, utilisateur: Utilisateur, ouvert: boolean,
 ): LigneGrille['modifiable'] => {
   const reliquat = m.reliquatEngage

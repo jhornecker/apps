@@ -24,8 +24,7 @@ export type Fiche = {
   sortants: readonly { lien: Lien; cible: ResumeModifiable | null }[]
   /** Liens déclarés par d'autres objets vers celui-ci (sens inverse, déduit de l'index). */
   entrants: readonly { source: ResumeModifiable; lien: LienEntrant['lien'] }[]
-  /** Champs que **cet utilisateur** peut modifier **dans l'état actuel** de l'objet (vide : lecture seule). Le serveur revalide à l'écriture. */
-  /** Champs modifiables ; contient `'priorite'` pour une initiative dont l'utilisateur peut changer la priorité (UX-E12-L4). */
+  /** Champs que **cet utilisateur** peut modifier **dans l'état actuel** de l'objet (vide : lecture seule) ; contient `'priorite'` pour une initiative dont il peut changer la priorité (UX-E12-L4). Le serveur revalide à l'écriture. */
   modifiable: readonly string[]
   /** Liens que **cet utilisateur** peut ajouter ou retirer **dans l'état actuel** (type de lien et types de cibles) ; vide : listes en lecture seule. */
   liensGerables: readonly LienGerable[]
@@ -37,11 +36,11 @@ export type Fiche = {
   empreinte: string
 }
 
-/** Ancêtres (remontés par `parent`, bornés contre un cycle de fichiers corrompus) et enfants directs, par ID. */
 /** UX-E12-L4 (RG-RPR-04) : la priorité (P1 à P3) s'ajoute aux champs modifiables d'une initiative quand `definirPriorite` est permise, avec ou sans Budget. */
 const modifiableAvecPriorite = (objet: Objet, utilisateur: Utilisateur, champs: readonly string[]): readonly string[] =>
   objet.type === 'initiative' && peutModifierPriorisation(objet, utilisateur, 'definirPriorite') && !champs.includes('priorite') ? [...champs, 'priorite'] : champs
 
+/** Ancêtres (remontés par `parent`, bornés contre un cycle de fichiers corrompus) et enfants directs, par ID. */
 const hierarchieDe = async (deps: DepsRequete, capacite: Capacite): Promise<HierarchieCapacite> => {
   const ancetres: ResumeCapacite[] = []
   let courant = capacite.parent

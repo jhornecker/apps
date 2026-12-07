@@ -520,8 +520,7 @@
       "datee_sans_p1": "Démarrage fixé sans être P1",
       "datee_sans_p1_nombre": "{n} datée sans être P1 | {n} datées sans être P1",
       "lots_sur_non_retenue": "Lots actifs sur une initiative non retenue",
-      "lots_sur_non_retenue_nombre": "{n} non retenue avec lots actifs | {n} non retenues avec lots actifs",
-      "a_placer_nombre": "{n} P1 à placer | {n} P1 à placer"
+      "lots_sur_non_retenue_nombre": "{n} non retenue avec lots actifs | {n} non retenues avec lots actifs"
     },
     "flottaison": {
       "disponible": "Ligne de flottaison : le cumul ({cumul}) dépasse le disponible ({reference})",

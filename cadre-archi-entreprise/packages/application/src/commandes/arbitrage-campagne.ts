@@ -31,7 +31,7 @@ export type ResultatArbitrage = { readonly appliquees: readonly IniId[]; readonl
 /**
  * Applique une priorité et/ou un démarrage (`null` : « à placer », la durée de référence ne change pas) à une sélection d'initiatives. Un reliquat engagé, une
  * non retenue ou une initiative hors campagne n'est pas arbitrable (`etat_incompatible`) ; un porteur n'arbitre que les siennes (`non_autorise`, journalisé) ;
- * une P1 classée ne change de priorité que par décision (`validation`, champ `priorite`). Une initiative déjà à la valeur demandée est comptée sans écriture.
+ * la priorité se change librement, dans les deux sens (UX-E12-L4). Une initiative déjà à la valeur demandée est comptée sans écriture.
  */
 export const arbitrerInitiatives =
   (deps: DepsEcriture) =>
