@@ -41,7 +41,7 @@ describe('lireMatriceAdherences (L4-E03-F03)', () => {
     await decor(m)
     await m.poser(ini('INI-003', { liens: [touche('APP-002')], priorite: 'p1', rang: 1 }), ini('INI-004', { liens: [touche('APP-002')], origine: 'technique', priorite: 'p1' }))
     const r = await lireMatriceAdherences(m.deps)()
-    expect(r.ok && r.valeur.initiatives.map((i) => [i.id, i.priorite, i.rang])).toEqual([['INI-003', 'p1', 1], ['INI-004', 'p1', null], ['INI-001', 'p3', null], ['INI-002', 'p3', null]])
+    expect(r.ok && r.valeur.initiatives.map((i) => [i.id, i.priorite])).toEqual([['INI-003', 'p1'], ['INI-004', 'p1'], ['INI-001', 'p3'], ['INI-002', 'p3']])
     const p1 = await lireMatriceAdherences(m.deps)({ priorites: ['p1'] })
     expect(p1.ok && p1.valeur.initiatives.map((i) => i.id)).toEqual(['INI-003', 'INI-004'])
     expect(p1.ok && p1.valeur.total).toBe(4)

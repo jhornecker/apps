@@ -1,5 +1,5 @@
 import { ApercuValeur, GestesDecision } from '@cadre/application'
-import { DecisionId, IniId, NatureValeur, Objet } from '@cadre/domaine'
+import { DecisionId, IniId, NatureValeur, NoteTaille, Objet } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
@@ -21,6 +21,7 @@ export const enregistrerRoutesValeur = (serveur: FastifyInstance, deps: DepsRout
     urgence: note,
     reductionRisque: note,
     effetLevier: note,
+    taille: nul(NoteTaille),
     nature: z.array(NatureValeur).max(NatureValeur.options.length).optional(),
     valeurAttendue: nul(z.string().max(2000)),
   }), Objet, (c, e) => c.noterValeur(e), { bodyLimit: 16_384 })

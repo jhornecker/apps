@@ -111,6 +111,11 @@ describe('valeur (UX-E08-F01, F02) : noterValeur, aperçu, porte B', () => {
     const r = await post('noterValeur', { id: 'INI-001', valeurMetier: 4, urgence: 3, reductionRisque: 2, effetLevier: 5, nature: ['qualitatif'], valeurAttendue: 'Image de marque' })
     expect(r.statusCode).toBe(200)
     expect(r.json().wsjf).toEqual({ valeurMetier: 4, urgence: 3, reductionRisque: 2, taille: 3, effetLevier: 5 })
+    // UX-E12-L4 : la taille se saisit avec les axes (absente : inchangée ; null : effacée ; hors échelle : 400).
+    expect((await post('noterValeur', { id: 'INI-001', taille: 5 })).json().wsjf).toMatchObject({ valeurMetier: 4, taille: 5 })
+    expect((await post('noterValeur', { id: 'INI-001', urgence: 3 })).json().wsjf).toMatchObject({ taille: 5 })
+    expect((await post('noterValeur', { id: 'INI-001', taille: 4 })).statusCode).toBe(400)
+    expect((await post('noterValeur', { id: 'INI-001', taille: 3 })).json().wsjf).toMatchObject({ taille: 3 })
     expect((await post('noterValeur', { id: 'INI-001', urgence: 8 })).statusCode).toBe(400)
     expect((await post('noterValeur', { id: 'INI-001', urgence: 2 }, 'lecteur')).statusCode).toBe(403)
     const a = await get('/objets/INI-001/valeur/apercu?urgence=&effetLevier=1', 'lecteur')

@@ -16,9 +16,8 @@ export type InitiativeMatrice = {
   readonly statut: string
   readonly portefeuille: string | null
   readonly origine: string | null
-  /** Priorité et rang en vigueur (L4-E05) : l'ordre de la matrice, puis la pastille de la ligne. */
+  /** Priorité : l'ordre de la matrice, puis la pastille de la ligne (le rang est retiré par UX-E12-L4). */
   readonly priorite: Priorite
-  readonly rang: number | null
   /** Du début le plus tôt à la fin la plus tardive de ses lots placés dans la composition affichée ; `null` : non placée. */
   readonly periode: Periode | null
   /** Score cumulé de ses adhérences non qualifiées. */
@@ -142,7 +141,7 @@ export const lireMatriceAdherences =
       const debut = periodes.map((p) => p.debut).sort((x, y) => indexDe(x) - indexDe(y))[0]
       const fins = periodes.map((p) => indexDe(p.debut) + p.duree - 1).sort((x, y) => y - x)[0]
       return {
-        id: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille, origine: i.origine, priorite: i.priorite, rang: i.rang,
+        id: i.id, titre: i.titre, statut: i.statut, portefeuille: i.portefeuille, origine: i.origine, priorite: i.priorite,
         periode: debut === undefined || fins === undefined ? null : { debut, fin: `${String(Math.floor(fins / 4))}-T${String((fins % 4) + 1)}` },
         scoreCumule: cumules.get(i.id) ?? 0, lots: i.lots.map((l) => ({ id: l.id, titre: l.titre, statut: l.statut })),
       }

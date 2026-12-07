@@ -249,3 +249,25 @@ Un seul agent à la fois sur `lot/UX-E12-L4` (règle du projet). **Rien ne déma
 | A7 | Code mort de l'ancienne grille F05 dans `budget-arbitrage.ts` (`ordonner`, `GrilleArbitrage`, `alertesGrille`… utilisés seulement par leurs tests) ? | **Hors périmètre** : L4 n'y retire que `rang` ; noté en une ligne pour un nettoyage ultérieur. |
 | A8 | Corriger l'EPIC (« P1 à P4 » → « P1 à P3 », référence `budget-arbitrage.ts:181-182` qui désigne `rangPriorite`) ? | **Oui**, au commit 6. |
 | A9 | Libellé `budget.json:524` (« priorisée à placer ») : garder ou reformuler ? | **Reformuler** en « P1 à placer » pour qu'aucun texte n'évoque la priorisation. |
+
+## 13. Contrat figé (7 décembre 2026, commit « Fixe le contrat »)
+
+Posé avant le reste du back pour que le front travaille en parallèle. Chemins relatifs à `cadre-archi-entreprise/packages/`. **Le front s'y tient** ; toute demande de changement passe par le porteur.
+
+**Posé par le commit de contrat**
+
+| Élément | Chemin | Signature |
+|---|---|---|
+| `noterValeur` accepte `taille` | `api/src/routes-valeur.ts` | corps `{ id, valeurMetier?, urgence?, reductionRisque?, effetLevier?, taille?: 1 \| 2 \| 3 \| 5 \| 8 \| null, nature?, valeurAttendue? }` (`taille` : absente = inchangée, `null` = effacée, autre valeur = 400) |
+| idem, use case | `application/src/commandes/valeur.ts` | `EntreeNoterValeur.taille?: number \| null` ; hors échelle : `valeur_invalide` (chemin `taille`) ; mêmes droits que les axes |
+| `Fiche.modifiable` annonce la priorité | `application/src/requetes/fiche.ts` | `modifiable: readonly string[]` contient `'priorite'` pour une initiative quand `peutModifierPriorisation(i, u, 'definirPriorite')` ; avec ou sans Budget ; commande à appeler : `definirPriorite { id, priorite: 'p1' \| 'p2' \| 'p3' }` (inchangée) |
+| `rang` retiré de la fiche d'arbitrage | `api/src/sorties-budget.ts`, `application/src/requetes/fiche-arbitrage.ts` | `SortieFicheArbitrage.arbitrage` sans `rang` |
+| `rang` retiré des montants de l'exercice | `api/src/sorties-budget.ts`, `application/src/requetes/budget-initiative.ts` | `SortieMontantsExercice.lignes[]` sans `rang` ; `LigneMontantsExercice` sans `rang` |
+| `rang` retiré de la matrice des adhérences | `api/src/sorties.ts`, `application/src/requetes/matrice-adherences.ts` | `SortieMatriceAdherences.initiatives[]` et `InitiativeMatrice` sans `rang` (ordre : priorité puis ID, après l'implémentation) |
+
+**Déjà vrai, inchangé** : `GET /objets/:id/valeur/apercu` accepte `taille` ; `definirPriorite` ; `Wsjf.taille` et `ECHELLE_TAILLE` ; `PRIORITES` ; les sorties du Flash (aucune sortie ne change : la règle A4 « sans Budget, aucune alerte P1 » est une règle d'implémentation de `lireFlash`, le front n'affiche que les alertes reçues et ne fabrique aucune alerte P1).
+
+**Fixtures front** : aucune ne contient le `rang` de priorité (les « rang » des fixtures de la carte TIME et du métro sont des homonymes). Aucune fixture n'est à régénérer pour le contrat.
+
+**Encore annoncé par le § 2 et pas encore fait (implémentation du back, commit suivant)** : retrait de `rang` du schéma `Initiative` et du cliché, suppression des routes de priorisation et de `GET /priorisation`, des usages `proposer_classement` et `rediger_priorisation`, de la décision `priorisation` (`TypeDecision`, locales), du lien `priorise`, seeds et métamodèle régénérés. Jusqu'à ce commit, `GET /priorisation` et `rang` dans `Initiative` (`GET /objets/:id`) existent encore : **le front ne doit plus les lire**.
+

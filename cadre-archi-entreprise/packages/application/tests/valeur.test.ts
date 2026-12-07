@@ -1,6 +1,6 @@
 import type { IniId, ObjetId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
-import { apercuValeur, lireValidation, noterValeur, noterWsjf, renseignerAttendu } from '../src/index.ts'
+import { apercuValeur, lireFiche, lireValidation, noterValeur, noterWsjf, renseignerAttendu } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
 // UX-E08-F01 (noterValeur, aperçu) et F02 (valeur déclarée, attendu calculé de la porte B). Données fictives de la maquette.
@@ -33,6 +33,18 @@ describe('noterValeur (RG-VAL-06)', () => {
     const lue = await lire(m)
     expect(lue.wsjf).toEqual({ valeurMetier: 4, urgence: null, reductionRisque: null, taille: 5, effetLevier: null })
     expect(lue.valeur).toMatchObject({ valeurAttendue: null, nature: ['productivite'] })
+  })
+  it('taille (UX-E12-L4, RG-RPR-05) : enregistrée, effacée par null, inchangée si absente, refusée hors 1, 2, 3, 5, 8', async () => {
+    const m = monde(); await m.poser(ini({ wsjf: { valeurMetier: 4, taille: 3 } }))
+    await noterValeur(m.deps)({ id: INI, taille: 8 })
+    expect((await lire(m)).wsjf).toMatchObject({ valeurMetier: 4, taille: 8 })
+    await noterValeur(m.deps)({ id: INI, urgence: 2 })
+    expect((await lire(m)).wsjf).toMatchObject({ taille: 8 })
+    await noterValeur(m.deps)({ id: INI, taille: null })
+    expect((await lire(m)).wsjf).toMatchObject({ valeurMetier: 4, taille: null })
+    expect(await noterValeur(m.deps)({ id: INI, taille: 4 })).toMatchObject({ ok: false, erreur: { chemin: 'taille', detail: 'valeur_invalide' } })
+    const lecteur = monde(['lecteur']); await lecteur.poser(ini())
+    expect(await noterValeur(lecteur.deps)({ id: INI, taille: 2 })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
   })
   it('toutes les notes effacées : wsjf nul', async () => {
     const m = monde(); await m.poser(ini({ wsjf: { effetLevier: 2 } }))
@@ -117,5 +129,23 @@ describe('valeur déclarée à la porte B (UX-E08-F02)', () => {
     expect(b?.attendus.find((a) => a.code === 'valeur_declaree')).toEqual({ code: 'valeur_declaree', statut: 'fourni', calcule: true, note: null })
     expect(b?.score).toMatchObject({ fournis: 1, total: 7 })
     expect(r.valeur.valeurDeclaree).toEqual({ valeur: 3.5, comptees: 4, total: 4, decrite: true })
+  })
+})
+
+describe('Fiche.modifiable annonce la priorité (UX-E12-L4, RG-RPR-04)', () => {
+  const modifiable = async (m: Monde) => { const r = await lireFiche(m.deps)({ id: INI }); return r.ok ? r.valeur.modifiable : null }
+  it('architecte et porteur de l\'initiative : contient priorite, sans Budget comme avec', async () => {
+    const a = monde(); await a.poser(ini())
+    expect(await modifiable(a)).toContain('priorite')
+    const p = monde(['porteur'], 'p.martin'); await p.poser(ini({ porteur: 'p.martin', creePar: 'p.martin' }))
+    expect(await modifiable(p)).toContain('priorite')
+  })
+  it('ni lecteur, ni porteur d\'une autre initiative, ni initiative finale', async () => {
+    const l = monde(['lecteur']); await l.poser(ini())
+    expect(await modifiable(l)).not.toContain('priorite')
+    const autre = monde(['porteur'], 'p.martin'); await autre.poser(ini({ porteur: 'x.autre', creePar: 'x.autre' }))
+    expect(await modifiable(autre)).not.toContain('priorite')
+    const f = monde(); await f.poser(ini({ statut: 'cloturee' }))
+    expect(await modifiable(f)).not.toContain('priorite')
   })
 })

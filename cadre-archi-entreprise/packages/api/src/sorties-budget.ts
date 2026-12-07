@@ -62,7 +62,7 @@ export const ComplementsInitiativeSortie = z.strictObject({
 export const SortieMontantsInitiative = z.object({ montants: MontantsSortie, empreinte: z.string(), complements: ComplementsInitiativeSortie })
 
 export const SortieMontantsExercice = z.object({
-  lignes: z.array(MontantsSortie.extend({ id: IniId, titre: z.string(), portefeuille: CodeParametre.nullable(), priorite: z.string().nullable(), rang: z.number().int().nullable() })),
+  lignes: z.array(MontantsSortie.extend({ id: IniId, titre: z.string(), portefeuille: CodeParametre.nullable(), priorite: z.string().nullable() })),
   agregats: z.array(AgregatsCapexOpex),
 })
 
@@ -119,7 +119,7 @@ export const SortieFicheArbitrage = z.strictObject({
   budget: SortieMontantsInitiative,
   valeur: NiveauValeur,
   arbitrage: z.strictObject({
-    reliquat: z.boolean(), retenue: z.boolean(), priorite: Priorite, rang: z.number().int().positive().nullable(), statutBudget: StatutBudget,
+    reliquat: z.boolean(), retenue: z.boolean(), priorite: Priorite, statutBudget: StatutBudget,
     demarrage: Trimestre.nullable(), souhaite: Trimestre.nullable(), dureeReference: DureeTrimestres, dureeEffective: DureeTrimestres, etalee: z.boolean(),
     buildExercice: z.number(), buildNominalExercice: z.number(), plafondBuildExercice: z.number(), report: z.number(), ajuste: z.boolean(),
     annotation: z.string().nullable(), alertes: z.array(AlerteLigne), dependancesNonTenues: z.array(IniId),
