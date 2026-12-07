@@ -41,7 +41,7 @@ describe('UX-E10-F14 : export et import xlsx de la notation du parc', () => {
     const m = await preparer()
     const r = await exporterNotationParc(m.deps)()
     const apercu = await previsualiserImportNotation(m.deps)({ nom: 'notation.xlsx', contenu: r.ok ? r.valeur.contenu : new Uint8Array() })
-    expect(apercu).toEqual({ ok: true, valeur: { lignes: [], inchangees: 2, erreurs: 0 } })
+    expect(apercu).toEqual({ ok: true, valeur: { lignes: [], inchangees: 2, erreurs: 0, aAppliquer: 0 } })
   })
 
   it('aperçu : changements avant / après, notes proposées, erreurs par ligne, cellule vide sans effet', async () => {
@@ -52,7 +52,7 @@ describe('UX-E10-F14 : export et import xlsx de la notation du parc', () => {
       { id: 'APP-003', dette: 'faible' },
       { id: 'APP-002', criticite: 'basse' },
     ]))
-    expect(r.ok && r.valeur.erreurs).toBe(3)
+    expect(r.ok && [r.valeur.erreurs, r.valeur.aAppliquer]).toEqual([3, 1])
     const [premiere, ...autres] = r.ok ? r.valeur.lignes : []
     expect(premiere?.erreurs).toEqual([])
     expect(premiere?.changements).toEqual([{ champ: 'dette', avant: 'moyenne', apres: 'forte' }, { champ: 'stabilite', avant: null, apres: 'mauvaise' }, { champ: 'sante', avant: null, apres: 2 }])

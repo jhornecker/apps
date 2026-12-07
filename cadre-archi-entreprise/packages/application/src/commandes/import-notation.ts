@@ -37,7 +37,8 @@ export type LigneImportNotation = {
   adequation: { avant: number | null; apres: number | null }
   erreurs: ErreurLigneNotation[]
 }
-export type ApercuImportNotation = { lignes: LigneImportNotation[]; inchangees: number; erreurs: number }
+/** `aAppliquer` : lignes sans erreur qui changent quelque chose (rendu par le serveur, audit m6). */
+export type ApercuImportNotation = { lignes: LigneImportNotation[]; inchangees: number; erreurs: number; aAppliquer: number }
 
 type Contexte = { technologies: (app: Application) => Promise<Technologie[]>; evaluations: readonly Objet[]; le: string }
 
@@ -213,7 +214,8 @@ export const previsualiserImportNotation =
     if (!lues.ok) return lues
     const analyses = await analyser(deps, lues.valeur, acces.valeur.id)
     const utiles = analyses.filter((a) => a.ligne.erreurs.length > 0 || a.ligne.changements.length > 0)
-    return ok({ lignes: utiles.map((a) => a.ligne), inchangees: analyses.length - utiles.length, erreurs: utiles.filter((a) => a.ligne.erreurs.length > 0).length })
+    const erreurs = utiles.filter((a) => a.ligne.erreurs.length > 0).length
+    return ok({ lignes: utiles.map((a) => a.ligne), inchangees: analyses.length - utiles.length, erreurs, aAppliquer: utiles.length - erreurs })
   }
 
 export type ResultatImportNotation = { appliquees: number; ecartees: number; applications: string[]; echecs: { application: string; code: string }[] }

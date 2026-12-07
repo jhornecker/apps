@@ -2,7 +2,8 @@
   "pastille": "Assistant",
   "symbole": {
     "point": " · ",
-    "virgule": ", "
+    "virgule": ", ",
+    "suite": "{debut} {suite}"
   },
   "proposition": {
     "texte": "propose {valeur} : {motif}",
@@ -79,7 +80,8 @@
       "architecture": "note de l'architecte",
       "sante": "santé retenue",
       "adequation": "adéquation retenue",
-      "motif": "motif"
+      "motif": "motif",
+      "id": "identifiant"
     },
     "erreur": {
       "id_inconnu": "application inconnue ou décommissionnée",
@@ -91,7 +93,8 @@
     "retenir_ligne": "Retenir la ligne {ligne} ({app})",
     "appliquer": "Appliquer | Appliquer {n} ligne | Appliquer {n} lignes",
     "annuler": "Annuler",
-    "applique": "Aucune application mise à jour. | {n} application mise à jour. | {n} applications mises à jour."
+    "applique": "Aucune application mise à jour. | {n} application mise à jour. | {n} applications mises à jour.",
+    "echecs": "Aucune écriture en échec. | L'écriture de {liste} a échoué : réimportez le classeur. | Les écritures de {liste} ont échoué : réimportez le classeur."
   },
   "verdicts": {
     "titre": "Verdicts de l'assistant | {n} verdict proposé par l'assistant | {n} verdicts proposés par l'assistant",

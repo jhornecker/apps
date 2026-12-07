@@ -20,7 +20,7 @@ const message = ref('')
 const id = computed(() => props.lecture.evaluation.id)
 const enAttente = computed(() => props.lecture.propositions?.enAttente ?? 0)
 const sousTitre = computed(() => (props.lecture.propositions === null ? t('assistant.verdicts.texte') : t('assistant.verdicts.demandes', { le: date(props.lecture.propositions.demandeeLe) })))
-const suite = (base: string, cle: string, n: number): string => (n > 0 ? `${base} ${t(cle, n)}` : base)
+const suite = (debut: string, cle: string, n: number): string => (n > 0 ? t('assistant.symbole.suite', { debut, suite: t(cle, n) }) : debut)
 const demander = async (): Promise<void> => {
   message.value = ''
   const recu = ref<{ degrade: boolean; propositions: number; sansPreuve: number } | null>(null)

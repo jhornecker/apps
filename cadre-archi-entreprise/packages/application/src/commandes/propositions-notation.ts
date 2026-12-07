@@ -41,7 +41,8 @@ const CONSIGNE = [
 
 export type StatutDemandeNotation = 'propose' | 'indisponible' | 'sortie_invalide' | 'erreur'
 export type ResultatDemandeNotation = { application: string; statut: StatutDemandeNotation; propositions: number; ecartees: number }
-export type SortieDemandePropositions = { degrade: boolean; resultats: ResultatDemandeNotation[] }
+/** `propositions` : total des valeurs proposées sur le lot (rendu par le serveur, audit m6). */
+export type SortieDemandePropositions = { degrade: boolean; resultats: ResultatDemandeNotation[]; propositions: number }
 
 export type EntreeDemanderPropositions = { applications?: string[] | undefined; sansNote?: boolean | undefined }
 
@@ -64,7 +65,7 @@ const cibles = async (deps: DepsPropositionsNotation, entree: EntreeDemanderProp
  * citation est vérifiée par le code ; une proposition non vérifiable est écartée (seul son compte est rendu). Une nouvelle demande
  * remplace le bloc de propositions de l'application. Indisponibilité ou quota : arrêt, les suivantes sont rendues `indisponible` ; toute
  * autre erreur sur une application est rendue pour elle (`erreur`) et la demande continue (audit m3).
- * Mode dégradé : aucun appel, `{ degrade: true, resultats: [] }`.
+ * Mode dégradé : aucun appel, `{ degrade: true, resultats: [], propositions: 0 }`.
  */
 export const demanderPropositionsNotation =
   (deps: DepsPropositionsNotation) =>
@@ -72,7 +73,7 @@ export const demanderPropositionsNotation =
     const acces = autoriser(deps, 'demanderPropositionsNotation', entree.applications?.[0] ?? '')
     if (!acces.ok) return acces
     const par = acces.valeur.id
-    if (!actif(deps)) return ok({ degrade: true, resultats: [] })
+    if (!actif(deps)) return ok({ degrade: true, resultats: [], propositions: 0 })
     const ids = await cibles(deps, entree)
     if (!ids.ok) return ids
     const resultats: ResultatDemandeNotation[] = []
@@ -116,7 +117,7 @@ export const demanderPropositionsNotation =
       if (!ecrit.ok) { echec(); continue }
       resultats.push({ application: id, statut: 'propose', propositions: verifiees.length, ecartees })
     }
-    return ok({ degrade: false, resultats })
+    return ok({ degrade: false, resultats, propositions: resultats.reduce((n, r) => n + r.propositions, 0) })
   }
 
 export type EntreeRetenirPropositions = { id: string; criteres?: string[] | undefined; axe?: string | undefined }

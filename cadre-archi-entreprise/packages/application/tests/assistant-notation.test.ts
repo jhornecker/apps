@@ -46,7 +46,7 @@ describe('UX-E10-F12 : propositions de l\'assistant pour la notation', () => {
   it('demander : citations vérifiées, invérifiable écartée et comptée, appel tracé, bloc stocké', async () => {
     const m = await preparer()
     const r = await demanderPropositionsNotation(m.d)({ applications: ['APP-001'] })
-    expect(r).toEqual({ ok: true, valeur: { degrade: false, resultats: [{ application: 'APP-001', statut: 'propose', propositions: 2, ecartees: 1 }] } })
+    expect(r).toEqual({ ok: true, valeur: { degrade: false, resultats: [{ application: 'APP-001', statut: 'propose', propositions: 2, ecartees: 1 }], propositions: 2 } })
     const a = await app(m)
     expect(a.propositionsNotation?.propositions.map((p) => `${p.critere}:${p.statut}`)).toEqual(['dette:propose', 'stabilite:propose'])
     expect(a.propositionsNotation?.sources).toEqual([
@@ -67,7 +67,7 @@ describe('UX-E10-F12 : propositions de l\'assistant pour la notation', () => {
     expect(lot.assistant.demandes).toHaveLength(1)
     const degrade = await preparer([], ['architecte'])
     const inactif = { ...degrade.d, assistant: new AssistantFactice([], false) }
-    expect(await demanderPropositionsNotation(inactif)({ applications: ['APP-001'] })).toEqual({ ok: true, valeur: { degrade: true, resultats: [] } })
+    expect(await demanderPropositionsNotation(inactif)({ applications: ['APP-001'] })).toEqual({ ok: true, valeur: { degrade: true, resultats: [], propositions: 0 } })
     expect(await demanderPropositionsNotation({ ...degrade.d, identite: IdentiteMemoire.avecRoles('p.porteur', 'porteur') })({ applications: ['APP-001'] }))
       .toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
     expect(await demanderPropositionsNotation(degrade.d)({ applications: Array.from({ length: 21 }, (_, i) => `APP-${String(i + 100)}`) })).toMatchObject({ ok: false, erreur: { detail: 'trop_long' } })

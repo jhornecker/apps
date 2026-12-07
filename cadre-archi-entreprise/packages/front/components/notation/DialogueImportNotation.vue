@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { Colonne } from '~/components/socle/Tableau.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { base64 } from '~/utils/base64'
-import type { ApercuImportNotationApi, LigneImportNotationApi } from '~/utils/notation'
+import type { ApercuImportNotationApi, LigneImportNotationApi, ResultatImportNotationApi } from '~/utils/notation'
 
 /**
  * Import d'un classeur de notation rempli (UX-E10-F14) : dépôt (`ZoneDepot`), aperçu du serveur (rien n'est écrit), choix des lignes,
@@ -34,9 +34,11 @@ const deposer = async (f: File[]): Promise<void> => {
 const appliquer = async (): Promise<void> => {
   if (fichier.value === null) return
   const corps = { ...fichier.value, retenus: retenus.value }
-  const recu = ref<{ appliquees: number } | null>(null)
-  if (!(await executer(async () => { recu.value = await api.ecrire<{ appliquees: number }>('commandes/appliquerImportNotation', 'POST', corps) }))) return
-  fait.value = t('assistant.import.applique', recu.value?.appliquees ?? 0)
+  const recu = ref<ResultatImportNotationApi | null>(null)
+  if (!(await executer(async () => { recu.value = await api.ecrire<ResultatImportNotationApi>('commandes/appliquerImportNotation', 'POST', corps) }))) return
+  const r = recu.value
+  const applique = t('assistant.import.applique', r?.appliquees ?? 0)
+  fait.value = r === null || r.echecs.length === 0 ? applique : t('assistant.symbole.suite', { debut: applique, suite: t('assistant.import.echecs', { liste: r.echecs.map((e) => e.application).join(t('assistant.symbole.virgule')) }, r.echecs.length) })
   apercu.value = null
   fichier.value = null
   emit('applique')
@@ -55,13 +57,13 @@ const texte = (champ: string, v: string | number | null): string => {
 }
 const changements = (x: LigneImportNotationApi): string[] => [
   ...x.changements.map((c) => t('assistant.import.changement', { champ: t(`assistant.import.champ.${c.champ}`), avant: texte(c.champ, c.avant), apres: texte(c.champ, c.apres) })),
-  ...x.erreurs.map((e) => t('assistant.import.erreur_colonne', { colonne: e.colonne, motif: t(`assistant.import.erreur.${e.code}`) })),
+  ...x.erreurs.map((e) => t('assistant.import.erreur_colonne', { colonne: t(`assistant.import.champ.${e.colonne}`), motif: t(`assistant.import.erreur.${e.code}`) })),
 ]
 const notes = (x: LigneImportNotationApi): string[] => (['sante', 'adequation'] as const)
   .filter((a) => x[a].avant !== x[a].apres)
   .map((a) => t('assistant.import.note', { axe: t(`notation.axe.${a}`), avant: x[a].avant ?? t('notation.tiret'), apres: x[a].apres ?? t('notation.tiret') }))
 const resume = computed(() => (apercu.value === null ? '' : t('assistant.import.resume', {
-  lignes: t('assistant.import.lignes', apercu.value.lignes.filter((x) => x.erreurs.length === 0).length),
+  lignes: t('assistant.import.lignes', apercu.value.aAppliquer),
   inchangees: t('assistant.import.inchangees', apercu.value.inchangees),
   erreurs: t('assistant.import.erreurs', apercu.value.erreurs),
 })))

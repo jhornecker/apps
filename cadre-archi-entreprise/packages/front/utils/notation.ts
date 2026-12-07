@@ -119,6 +119,8 @@ export type PropositionsNotationApi = { demandeeLe: string; sources: SourcePropo
 export type ResultatDemandeNotationApi = {
   degrade: boolean
   resultats: { application: string; statut: 'propose' | 'indisponible' | 'sortie_invalide' | 'erreur'; propositions: number; ecartees: number }[]
+  /** Total des valeurs proposées sur le lot, rendu par le serveur. */
+  propositions: number
 }
 /** La proposition de l'assistant sur un critère, s'il y en a une (recherche dans la liste rendue par le serveur). */
 export const propositionDe = (lu: OngletNotationApi, critere: CritereProposable): PropositionNotationApi | null =>
@@ -135,7 +137,10 @@ export type LigneImportNotationApi = {
   adequation: { avant: number | null; apres: number | null }
   erreurs: { colonne: string; code: string }[]
 }
-export type ApercuImportNotationApi = { lignes: LigneImportNotationApi[]; inchangees: number; erreurs: number }
+/** `aAppliquer` : lignes sans erreur qui changent quelque chose, compté par le serveur. */
+export type ApercuImportNotationApi = { lignes: LigneImportNotationApi[]; inchangees: number; erreurs: number; aAppliquer: number }
+/** Résultat de l'application d'un import : une écriture en échec n'arrête pas les suivantes. */
+export type ResultatImportNotationApi = { appliquees: number; ecartees: number; applications: string[]; echecs: { application: string; code: string }[] }
 
 export type SyntheseNotationApi = {
   notation: NotationApplication; decisionTime: { id: string; le: string } | null; signaux: SignalEcran[]

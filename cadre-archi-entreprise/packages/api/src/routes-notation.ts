@@ -44,7 +44,7 @@ export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRo
   }), EtatSeuilsNotation, (c, e) => c.modifierSeuilsNotation(e), { bodyLimit: 4096 })
   // Propositions de l'assistant (UX-E10-F12) : à la demande seulement, limite stricte ; retenues ou rejetées par l'architecte.
   commande(serveur, deps, 'demanderPropositionsNotation', strict({ applications: z.array(AppId).min(1).max(20).optional(), sansNote: z.boolean().optional() }),
-    z.object({ degrade: z.boolean(), resultats: z.array(z.object({ application: z.string(), statut: z.string(), propositions: entier, ecartees: entier })) }),
+    z.object({ degrade: z.boolean(), resultats: z.array(z.object({ application: z.string(), statut: z.string(), propositions: entier, ecartees: entier })), propositions: entier }),
     (c, e) => c.demanderPropositionsNotation(e), { bodyLimit: 2048, config: limiteStricte(5, 60_000) })
   commande(serveur, deps, 'retenirPropositionsNotation', strict({ id: AppId, criteres: z.array(CritereProposable).min(1).max(6).optional(), axe: AxeNotation.optional() }),
     Objet, (c, e) => c.retenirPropositionsNotation(e))
@@ -65,7 +65,7 @@ export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRo
     sante: z.object({ avant: entier.nullable(), apres: entier.nullable() }), adequation: z.object({ avant: entier.nullable(), apres: entier.nullable() }),
     erreurs: z.array(z.object({ colonne: z.string(), code: z.string() })),
   })
-  commande(serveur, deps, 'previsualiserImportNotation', strict(fichier), z.object({ lignes: z.array(LigneImport), inchangees: entier, erreurs: entier }),
+  commande(serveur, deps, 'previsualiserImportNotation', strict(fichier), z.object({ lignes: z.array(LigneImport), inchangees: entier, erreurs: entier, aAppliquer: entier }),
     (c, e) => c.previsualiserImportNotation({ nom: e.nom, contenu: octets(e.contenuBase64) }), { bodyLimit: Math.ceil(tailleEchange * 1.4) + 4096, config: limiteStricte(5, 60_000) })
   commande(serveur, deps, 'appliquerImportNotation', strict({ ...fichier, retenus: z.array(AppId).max(2000).optional() }), z.object({ appliquees: entier, ecartees: entier, applications: z.array(z.string()), echecs: z.array(z.object({ application: z.string(), code: z.string() })) }),
     (c, e) => c.appliquerImportNotation({ nom: e.nom, contenu: octets(e.contenuBase64), retenus: e.retenus }), { bodyLimit: Math.ceil(tailleEchange * 1.4) + 4096 + 2000 * 12, config: limiteStricte(5, 60_000) })

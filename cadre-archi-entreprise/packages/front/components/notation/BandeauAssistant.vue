@@ -28,7 +28,8 @@ const dire = (r: ResultatDemandeNotationApi): string => {
   const premier = r.resultats[0]
   if (premier === undefined) return ''
   if (premier.statut !== 'propose') return t(`assistant.resultat.${premier.statut}`)
-  return `${t('assistant.resultat.propose', premier.propositions)}${premier.ecartees > 0 ? ` ${t('assistant.resultat.ecartees', premier.ecartees)}` : ''}`
+  const propose = t('assistant.resultat.propose', premier.propositions)
+  return premier.ecartees > 0 ? t('assistant.symbole.suite', { debut: propose, suite: t('assistant.resultat.ecartees', premier.ecartees) }) : propose
 }
 const lancer = async (): Promise<void> => {
   message.value = ''

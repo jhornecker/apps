@@ -88,7 +88,7 @@ describe('UX-E10-F12 : propositions dans l’onglet Notation', () => {
     await w.findAll('.assistant button').find((b) => b.text() === 'Tout retenir (3)')?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenLastCalledWith('commandes/retenirPropositionsNotation', 'POST', { id: 'APP-001' })
-    ecrire.mockImplementation(async () => ({ degrade: false, resultats: [{ application: 'APP-001', statut: 'propose', propositions: 2, ecartees: 1 }] }))
+    ecrire.mockImplementation(async () => ({ degrade: false, resultats: [{ application: 'APP-001', statut: 'propose', propositions: 2, ecartees: 1 }], propositions: 2 }))
     await w.findAll('.assistant button').find((b) => b.text() === 'Redemander à l\'assistant')?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenLastCalledWith('commandes/demanderPropositionsNotation', 'POST', { applications: ['APP-001'] })
@@ -126,11 +126,13 @@ describe('UX-E10-F12, F14 : parc', () => {
     const creer = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x')
     vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined)
     const w = mount(GestesParc, { props: { gestes: F.parc.gestes }, global: global() })
-    ecrire.mockImplementation(async () => ({ degrade: false, resultats: [{ application: 'APP-002', statut: 'propose', propositions: 2, ecartees: 0 }] }))
+    // Le total vient du serveur (audit m6) : le front ne somme rien.
+    ecrire.mockImplementation(async () => ({ degrade: false, resultats: [{ application: 'APP-002', statut: 'propose', propositions: 2, ecartees: 0 }], propositions: 5 }))
     await w.findAll('button').find((b) => b.text().startsWith('Demander à l\'assistant'))?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenLastCalledWith('commandes/demanderPropositionsNotation', 'POST', { sansNote: true })
     expect(w.emitted('change')).toHaveLength(1)
+    expect(w.find('[role="status"]').text()).toContain('5 valeurs proposées')
     ecrire.mockImplementation(async () => ({ nom: 'notation-parc.xlsx', type: 'application/x', contenuBase64: 'AAE=', taille: 2, lignes: 2 }))
     await w.findAll('button').find((b) => b.text() === 'Exporter en xlsx')?.trigger('click')
     await flushPromises()
@@ -147,6 +149,7 @@ describe('UX-E10-F12, F14 : parc', () => {
     ],
     inchangees: 1,
     erreurs: 1,
+    aAppliquer: 2,
   }
   const deposer = async (w: ReturnType<typeof mount>) => {
     w.findComponent(ZoneDepot).vm.$emit('fichiers', [new File([new Uint8Array([1, 2])], 'notation.xlsx')])
@@ -161,16 +164,16 @@ describe('UX-E10-F12, F14 : parc', () => {
     expect(w.text()).toContain('2 lignes à appliquer, 1 inchangée, 1 ligne en erreur')
     expect(w.text()).toContain('dette : moyenne → forte')
     expect(w.text()).toContain('Santé technique : 3 → 1')
-    expect(w.text()).toContain('id : application inconnue ou décommissionnée')
+    expect(w.text()).toContain('identifiant : application inconnue ou décommissionnée')
     const cases = w.findAll('input[type="checkbox"]')
     expect(cases.map((c) => (c.element as HTMLInputElement).checked)).toEqual([true, true, false])
     expect(cases[2]?.attributes('disabled')).toBeDefined()
     await cases[1]?.setValue(false)
-    ecrire.mockImplementation(async () => ({ appliquees: 1, ecartees: 2, applications: ['APP-001'] }))
+    ecrire.mockImplementation(async () => ({ appliquees: 1, ecartees: 2, applications: ['APP-001'], echecs: [{ application: 'APP-002', code: 'fichier_invalide' }] }))
     await w.findAll('.pied button').find((b) => b.text() === 'Appliquer 1 ligne')?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenLastCalledWith('commandes/appliquerImportNotation', 'POST', { nom: 'notation.xlsx', contenuBase64: 'AQI=', retenus: ['APP-001'] })
-    expect(w.find('[role="status"]').text()).toBe('1 application mise à jour.')
+    expect(w.find('[role="status"]').text()).toBe('1 application mise à jour. L\'écriture de APP-002 a échoué : réimportez le classeur.')
     expect(w.emitted('applique')).toHaveLength(1)
   })
 

@@ -33,7 +33,7 @@ const demander = async (): Promise<void> => {
   const r = recu.value
   message.value = r.degrade
     ? t('assistant.resultat.degrade')
-    : t('assistant.resultat.parc', { n: r.resultats.length, propositions: r.resultats.reduce((s, x) => s + x.propositions, 0) }, r.resultats.length)
+    : t('assistant.resultat.parc', { n: r.resultats.length, propositions: r.propositions }, r.resultats.length)
   emit('change')
 }
 </script>
