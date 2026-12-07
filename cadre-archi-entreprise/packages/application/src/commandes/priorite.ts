@@ -1,15 +1,29 @@
 import { compacterWsjf, err, fusionnerWsjf, ok, Priorite, SaisieWsjf, type IniId, type Initiative, type Result } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import { charger, ecrireObjet, enEcriture, noteAction, preparer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import type { Utilisateur } from '../ports/identite.ts'
+import { PERMISSIONS } from '../securite/permissions.ts'
 import { roleSurObjet } from './modifier-objet.ts'
 import { contenuStable } from './empreinte.ts'
 
 const FINALS: readonly Initiative['statut'][] = ['cloturee', 'abandonnee']
+type ActionPriorisation = 'definirPriorite' | 'noterWsjf' | 'noterValeur'
+
+/** Ce qui empêche l'utilisateur de modifier la priorisation de l'initiative (hors rôle de la matrice) : rôle sur l'objet, puis statut final ; `null` sinon. */
+const obstaclePriorisation = (i: Initiative, utilisateur: Utilisateur): 'role_insuffisant' | 'statut_final' | null =>
+  !roleSurObjet(i, utilisateur) ? 'role_insuffisant' : FINALS.includes(i.statut) ? 'statut_final' : null
+
+/**
+ * Prédicat commun (UX-E08, audit m4) : l'utilisateur peut-il exécuter cette action de priorisation sur l'initiative ? Rôle de la matrice, rôle sur l'initiative
+ * (architecte, ou porteur de ses initiatives modifiables), initiative non finale. C'est la garde de `modifierPriorisation` ; l'aperçu de la valeur l'annonce.
+ */
+export const peutModifierPriorisation = (i: Initiative, utilisateur: Utilisateur, action: ActionPriorisation): boolean =>
+  utilisateur.roles.some((role) => PERMISSIONS[action].includes(role)) && obstaclePriorisation(i, utilisateur) === null
 
 /** Garde commune : rôle de la matrice, rôle sur l'initiative (architecte, ou porteur de ses initiatives modifiables), initiative non finale ; le tout exclusif. */
 export const modifierPriorisation = async (
   deps: DepsEcriture,
-  action: 'definirPriorite' | 'noterWsjf' | 'noterValeur',
+  action: ActionPriorisation,
   id: IniId,
   transformer: (i: Initiative) => Result<Initiative, ErreurCommande>,
 ): Promise<Result<Initiative, ErreurCommande>> => {
@@ -19,11 +33,12 @@ export const modifierPriorisation = async (
   return enEcriture(async () => {
     const lue = await charger(deps.depot, id, 'initiative')
     if (!lue.ok) return lue
-    if (!roleSurObjet(lue.valeur, utilisateur)) {
+    const obstacle = obstaclePriorisation(lue.valeur, utilisateur)
+    if (obstacle === 'role_insuffisant') {
       deps.journal.refus({ utilisateur: utilisateur.id, usecase: action, raison: 'role_insuffisant', objet: id })
       return err({ code: 'non_autorise', usecase: action })
     }
-    const final = refuserSiFinal(lue.valeur, FINALS)
+    const final = refuserSiFinal(lue.valeur, obstacle === 'statut_final' ? FINALS : [])
     if (!final.ok) return final
     const modifiee = transformer(lue.valeur)
     if (!modifiee.ok) return modifiee

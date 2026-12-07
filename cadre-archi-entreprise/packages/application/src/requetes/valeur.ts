@@ -1,6 +1,7 @@
 import { err, fusionnerWsjf, IniId, NiveauValeur, niveauValeur, NoteTaille, ok, scoreWsjf, statutValeurDeclaree, StatutAttendu, type Result, type SaisieWsjf } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
+import { peutModifierPriorisation } from '../commandes/priorite.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { lireSaisieValeur } from '../commandes/valeur.ts'
 import type { DepsRequete } from './commun.ts'
@@ -12,6 +13,8 @@ export const ApercuValeur = z.strictObject({
   score: z.number().nullable(),
   /** Statut de l'attendu `valeur_declaree` de la porte B (UX-E08-F02) avec ces notes. */
   valeurDeclaree: StatutAttendu,
+  /** L'utilisateur peut-il enregistrer (`noterValeur`) : même garde que la commande (rôle, initiative non finale) ; le front n'affiche que ça (UX-E08-F03, RG-OVA-06). */
+  modifiable: z.boolean(),
 })
 export type ApercuValeur = z.infer<typeof ApercuValeur>
 
@@ -44,5 +47,6 @@ export const apercuValeur =
     const ini = await deps.index.lire(id.data)
     if (ini?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
     const wsjf = fusionnerWsjf(ini.wsjf, notes)
-    return ok({ niveau: niveauValeur(wsjf), ...scoreWsjf(wsjf), valeurDeclaree: statutValeurDeclaree({ valeur: ini.valeur, wsjf }) })
+    const modifiable = peutModifierPriorisation(ini, acces.valeur, 'noterValeur')
+    return ok({ niveau: niveauValeur(wsjf), ...scoreWsjf(wsjf), valeurDeclaree: statutValeurDeclaree({ valeur: ini.valeur, wsjf }), modifiable })
   }

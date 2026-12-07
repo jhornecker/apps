@@ -155,7 +155,7 @@ describe('API Budget : extension inactive, aucune trace', () => {
       '/budget/initiatives/INI-001/apercu-arbitrage?exercice=EXE-2027&coutTotal=1',
       '/budget/initiatives/INI-001/fiche-arbitrage?exercice=EXE-2027', '/budget/exercices/EXE-2027/roadmap', '/budget/exercices/EXE-2027/roadmap-budget',
       '/budget/exercices/EXE-2027/roadmap-capacitaire', '/budget/exercices/EXE-2027/passage', '/budget/exercices/EXE-2027/syntheses-campagnes',
-      '/budget/campagnes/EXE-2027-A/synthese', '/budget/campagnes/EXE-2027-A/grille', '/budget/initiatives/INI-001/reste-a-faire?exercice=EXE-2027']) {
+      '/budget/campagnes/EXE-2027-A/synthese', '/budget/campagnes/EXE-2027-A/grille', '/budget/campagnes/EXE-2027-A/cout-valeur', '/budget/initiatives/INI-001/reste-a-faire?exercice=EXE-2027']) {
       const r = await h.get(url)
       expect(r.json().erreur.code, url).toBe('extension_inactive')
     }
@@ -404,6 +404,16 @@ describe('API Budget : calculs de période (F13) et reste à faire (F14)', () =>
     expect((await h.get('/budget/campagnes/EXE-2027-S1/grille?tri=x')).statusCode).toBe(400)
     const f = await h.get('/budget/initiatives/INI-001/fiche-arbitrage?exercice=EXE-2027&campagne=EXE-2027-S1')
     expect(f.json().campagne).toMatchObject({ retenueDans: 'EXE-2027-S1', droits: { retenir: true } })
+  })
+
+  it('vue Coût × valeur (UX-E08-F04) : 200 pour tout rôle, schéma validé, filtre en paramètre ; 404, 400', async () => {
+    const h = await preparer()
+    const r = await h.get('/budget/campagnes/EXE-2027-S1/cout-valeur?portefeuille=digital', 'lecteur')
+    expect(r.statusCode).toBe(200)
+    expect(r.json()).toMatchObject({ campagne: 'EXE-2027-S1', ordrePortefeuilles: expect.arrayContaining(['digital']), seuilValeur: 3, effectifs: { quick_wins: 0, projets_majeurs: 0, petits_gains: 0, a_questionner: 0 } })
+    expect(r.json().nonPlacees.map((x: { initiative: string }) => x.initiative)).toContain('INI-001')
+    expect((await h.get('/budget/campagnes/EXE-2027-T3/cout-valeur')).statusCode).toBe(404)
+    expect((await h.get('/budget/campagnes/EXE-2027-S1/cout-valeur?portefeuille=../x')).statusCode).toBe(400)
   })
 
   it('reste à faire : aperçu, commande (porteur sur la sienne), refus 400 ; corps inconnu 400 ; lecteur 403', async () => {

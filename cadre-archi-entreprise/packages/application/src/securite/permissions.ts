@@ -144,6 +144,8 @@ export const PERMISSIONS = {
   previsualiserOuvertureCampagne: TOUS,
   // Cadre commun et grille d'arbitrage de la campagne (UX-E04-F05, F08) : lectures ouvertes ; l'architecte et le porteur (sur ses initiatives) arbitrent en lot
   lireGrilleCampagne: TOUS,
+  // Vue Coût × valeur de l'étape Arbitrer (UX-E08-F04, CV-9) : lecture ouverte, comme la grille
+  lireCoutValeurCampagne: TOUS,
   arbitrerInitiatives: ARCHITECTE_PORTEUR,
   // Roadmap de campagne (UX-E04-F09) : trois lectures ouvertes ; le lissage touche plusieurs portefeuilles, donc l'architecte seul le propose et l'applique (A9-6).
   // Passage d'exercice (UX-E04-F10) : l'aperçu est ouvert ; ouvrir l'exercice suivant (clôture de l'exercice courant) est réservé à l'architecte (A10-3)

@@ -44,6 +44,7 @@ import { previsualiserResteAFaire } from './requetes/reste-a-faire.ts'
 import { listerSynthesesCampagnes, lireSyntheseCampagne } from './requetes/synthese-campagnes.ts'
 import { lireFicheArbitrage } from './requetes/fiche-arbitrage.ts'
 import { lireGrilleCampagne } from './requetes/grille-campagne.ts'
+import { lireCoutValeurCampagne } from './requetes/cout-valeur-campagne.ts'
 import { lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire } from './requetes/roadmap-campagne.ts'
 import { appliquerLissageCampagne, proposerLissageCampagne } from './commandes/lissage-campagne.ts'
 import { previsualiserPassageExercice } from './requetes/passage-exercice.ts'
@@ -263,6 +264,7 @@ const composerBase = (deps: DepsApplication) => {
     previsualiserOuvertureCampagne: previsualiserOuvertureCampagne(deps),
     // Cadre commun et grille d'arbitrage de la campagne (UX-E04-F05, F08)
     lireGrilleCampagne: lireGrilleCampagne(deps),
+    lireCoutValeurCampagne: lireCoutValeurCampagne(deps),
     arbitrerInitiatives: arbitrerInitiatives(deps),
     // Roadmap de campagne et lissage (UX-E04-F09), passage d'exercice (UX-E04-F10)
     lireRoadmapCampagne: lireRoadmapCampagne(deps),

@@ -9,7 +9,7 @@ import { limiteStricte } from './limite.ts'
 import { Decalage } from '@cadre/domaine'
 import {
   SortieApercuArbitrage, SortieArbitrage, SortieOuvertureSuivant, SortiePassageExercice, SortieProposerLissage, SortieRoadmapBudget, SortieRoadmapCampagne, SortieRoadmapCapacitaire, SortieArbitragesBudgetaires, SortieComparaisonSnapshot, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative,
-  SortieApercuResteAFaire, SortieGrilleCampagne, SortieCloture, SortieApercuCloture, SortieApercuOuvertureCampagne, SortieSynthesesCampagnes, SortieSyntheseCampagnePeriode, SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, SortieListeCampagnes, SortieOuvertureCampagne, SortieReprise, SortieRepriseEngagees,
+  SortieApercuResteAFaire, SortieCoutValeurCampagne, SortieGrilleCampagne, SortieCloture, SortieApercuCloture, SortieApercuOuvertureCampagne, SortieSynthesesCampagnes, SortieSyntheseCampagnePeriode, SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, SortieListeCampagnes, SortieOuvertureCampagne, SortieReprise, SortieRepriseEngagees,
 } from './sorties-budget.ts'
 
 // Extension Budget (UX-E04) : une route par use case, aucune règle ici. Extension inactive : chaque use case répond `extension_inactive`
@@ -118,6 +118,9 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   // Grille d'une campagne (F17) : `tri=colonne:sens`, découpé ici.
   lecture(serveur, deps, '/budget/campagnes/:id/grille', z.object({ id: CampagneId, affichage: optionnel(AffichageGrille), tri: optionnel(triCampagneRequete) }), SortieGrilleCampagne,
     (c, e) => c.lireGrilleCampagne({ campagne: e.id, affichage: e.affichage, tri: e.tri }))
+  // Vue Coût × valeur de l'étape Arbitrer (UX-E08-F04) : filtre portefeuille facultatif (un code hors de la campagne est ignoré par le use case).
+  lecture(serveur, deps, '/budget/campagnes/:id/cout-valeur', z.object({ id: CampagneId, portefeuille: optionnel(CodeParametre) }), SortieCoutValeurCampagne,
+    (c, e) => c.lireCoutValeurCampagne({ campagne: e.id, portefeuille: e.portefeuille }))
   lecture(serveur, deps, '/budget/campagnes/:id/synthese', z.object({ id: CampagneId }), SortieSyntheseCampagnePeriode, (c, e) => c.lireSyntheseCampagne({ campagne: e.id }))
   // Clôture (F15) : deux commandes (période, annuelle = exercice) et l'aperçu de la page Clôturer ; aperçu du dialogue d'ouverture (F16).
   const clore = { empreinte, seance: optionnel(InstanceId), titre: z.string().max(300), motif: optionnel(z.string().max(4000)) }

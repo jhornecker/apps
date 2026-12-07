@@ -9,6 +9,7 @@ import { creerI18n } from '~/i18n/options'
 import { ligneDeFiche, ongletFiche, urlApercu, urlResteAFaire, type ApercuArbitrageApi, type ApercuResteAFaireApi, type EtatArbitrageApi, type FicheArbitrageApi } from '~/utils/fiche-arbitrage'
 import { fixerMode } from '../cookies'
 import { LIBELLES_PORTEFEUILLES, montantsIni012 } from './budget-fixtures'
+import { fiche as valeurFiche } from './cout-valeur-fixtures'
 
 const K = 1000
 const net = (texte: string): string => texte.replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim()
@@ -25,6 +26,7 @@ const fiche = (droits: Partial<FicheArbitrageApi['droits']> = {}, arbitrage: Par
   options: { demarrages: ['2027-T1', '2027-T2'], durees: [2, 4, 6] },
   droits: { priorite: true, planification: true, statut: true, etalement: true, ajustement: true, annotation: true, chiffrage: true, resteAFaire: true, ...droits },
   campagne: { retenueDans: 'EXE-2027-T1', projetee: false, droits: { retenir: true, projeter: false }, atterrissage: { total: 10_400 * K, ecart: 400 * K } },
+  valeur: valeurFiche.valeur,
 })
 const avecEcart = (f: FicheArbitrageApi, reduction = 0): FicheArbitrageApi => ({ ...f, budget: { ...f.budget, montants: { ...f.budget.montants, reduction } } })
 const etat = (surcharge: Partial<EtatArbitrageApi> = {}): EtatArbitrageApi => ({
@@ -112,6 +114,11 @@ describe('FicheArbitrage (F07)', () => {
     expect(net(avec.get('[data-testid="onglet-detail"] .calc').text())).toContain('dont années précédentes (K€)120')
 
     expect(net(w.get('[data-testid="fiche-duree"]').text())).toBe('4 trimestres (effective 5)')
+    // UX-E08-F04 (RG-CXV-14) : la valeur rendue par le serveur et ses quatre notes.
+    // Les notes vivent dans le <dd> de la valeur, pas dans un <p> du <dl> (audit m3).
+    expect(net(w.get('[data-testid="fiche-valeur"]').text())).toMatch(/^3,5 \/ 5 \(4 notes sur 4\)/)
+    expect(net(w.get('[data-testid="fiche-valeur"] .notes').text())).toBe('métier 4 · urgence 3 · risque 2 · levier 5')
+    expect(w.find('[data-testid="onglet-detail"] dl > p').exists()).toBe(false)
   })
   it('ID inconnu (404) : « Initiative introuvable » et un bouton de fermeture, sans « Réessayer » ; une erreur technique garde « Réessayer »', async () => {
     api.lire.mockReset().mockRejectedValue({ statusCode: 404, data: { erreur: { code: 'objet_introuvable', id: 'INI-999' } } })

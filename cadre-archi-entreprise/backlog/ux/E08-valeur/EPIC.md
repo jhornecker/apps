@@ -1,6 +1,6 @@
 # UX-E08 · Valeur
 
-> **Lancé par le porteur le 6 décembre 2026**, intégré à la branche commune `epic/UX-E05-refonte-adherences` (validation d'ensemble avec UX-E04 et UX-E10). Questions tranchées, maquette validée ; features et lots écrits le 7 décembre 2026. **2 features sur 4 ne sont pas développées (F03, F04, lot L2)** ; L1 (F01, F02 : domaine, migration `valeur_sur_5`, application, API, échelle de l'écran de priorisation) est développé le 7 décembre 2026 sur `lot/UX-E08-L1`, non fusionné, à auditer ; de F02, la ligne de la porte B à l'écran et son lien « Compléter » (RG-VPB-05) passent en L2 avec l'onglet Valeur.
+> **Lancé par le porteur le 6 décembre 2026**, intégré à la branche commune `epic/UX-E05-refonte-adherences` (validation d'ensemble avec UX-E04 et UX-E10). Questions tranchées, maquette validée ; features et lots écrits le 7 décembre 2026. **Les 4 features sont développées, aucune n'est fusionnée dans `develop-cadre`** : L1 (F01, F02 : domaine, migration `valeur_sur_5`, application, API, échelle de l'écran de priorisation) le 7 décembre 2026 sur `lot/UX-E08-L1` ; L2 (F03 onglet Valeur, F04 vue Coût × valeur de l'étape Arbitrer, ligne « Valeur déclarée » de la porte B et son lien « Compléter », RG-VPB-05) le 7 décembre 2026 sur `lot/UX-E08-L2`, non poussé, audité, corrections d'audit faites (teinte et forme d'un portefeuille au rang de l'exercice, stables d'une campagne à l'autre, RG-CXV-08).
 
 **Méthode** : pas d'ADR ; maquette HTML validée par le porteur avant tout écran ; une idée nouvelle se note en une ligne.
 **Maquette** : `docs/maquettes/valeur/index.html`, **validée par le porteur le 6 décembre 2026** (écrans 1 à 3, quadrants, passage des notes WSJF sur 5 : 8 → 5, 5 → 4, valeur attendu de la porte B jamais bloquant). Écran 4 ajouté le 7 décembre 2026 (`docs/maquettes/valeur/arbitrer.html`) : l'interrupteur « Grille / Coût × valeur » dans l'étape Arbitrer, sur l'en-tête livré en L10 ; **validé par le porteur le 7 décembre 2026**.
@@ -34,7 +34,9 @@ Le porteur (6 décembre 2026) : « c'est simple, je te laisse juge, on ajustera 
 
 ## Features et lots
 
-**État** : **2 features sur 4 ne sont pas développées (F03, F04, lot L2)** ; L1 (F01, F02 : domaine, migration `valeur_sur_5`, application, API, échelle de l'écran de priorisation) est développé le 7 décembre 2026 sur `lot/UX-E08-L1`, non fusionné, à auditer ; de F02, la ligne de la porte B à l'écran et son lien « Compléter » (RG-VPB-05) passent en L2 avec l'onglet Valeur. LLD : `docs/lld/UX-E08-F01.md`. Les décisions de schéma sont écrites dans les features (pas d'ADR). Une seule migration : l'échelle des notes WSJF (F01).
+**État** : **Les 4 features sont développées, aucune n'est fusionnée dans `develop-cadre`** : L1 (F01, F02 : domaine, migration `valeur_sur_5`, application, API, échelle de l'écran de priorisation) le 7 décembre 2026 sur `lot/UX-E08-L1` ; L2 (F03 onglet Valeur, F04 vue Coût × valeur de l'étape Arbitrer, ligne « Valeur déclarée » de la porte B et son lien « Compléter », RG-VPB-05) le 7 décembre 2026 sur `lot/UX-E08-L2`, non poussé, audité, corrections d'audit faites (teinte et forme d'un portefeuille au rang de l'exercice, stables d'une campagne à l'autre, RG-CXV-08). LLD : `docs/lld/UX-E08-F01.md`. Les décisions de schéma sont écrites dans les features (pas d'ADR). Une seule migration : l'échelle des notes WSJF (F01).
+
+- Enregistrer / Annuler : écart validé par RG-OVA-05.
 
 | Feature | Titre | Couche |
 | --- | --- | --- |

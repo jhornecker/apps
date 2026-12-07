@@ -195,7 +195,7 @@ const ouvert = async (resultat: unknown): Promise<void> => {
         />
         <EtapeArbitrer
           v-if="etape === 'arbitrer'"
-          :grille="campagnes.grille.value"
+          v-bind="{ grille: campagnes.grille.value, criteres, nom }"
           :portee="portee"
           :libelle="libelle"
           :edition="edition && !clos"

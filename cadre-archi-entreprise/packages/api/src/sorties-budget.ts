@@ -1,5 +1,5 @@
-import type { GrilleCampagne as GrilleCampagneApplication, ApercuCloture, ResultatCloture, ApercuResteAFaire as ApercuRafApplication, SynthesesCampagnes, SyntheseCampagnePeriode, ApercuArbitrage as ApercuApplication, ListeCampagnes, ResultatReprise, SortieOuvertureCampagne as OuvertureApplication, FicheArbitrage, ListeExercices, ResultatArbitrage, ResultatOuvertureSuivant, ResultatProposerLissage } from '@cadre/application'
-import { CriteresGrilleCampagne, GroupeGrilleCampagne, TableauSousEnveloppes, ApercuOuvertureCampagne, BilanCampagne, ClotureCampagne, EtApres, LecturePortefeuille, PeriodeAOuvrirLue, ApercuResteAFaire, AtterrissageExercice, SyntheseDeCampagne, PassageExercice, PropositionLissage, RoadmapBudget, RoadmapCampagne, RoadmapCapacitaire, NatureRun, MontantSigne, AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, CampagneId, ClicheId, EtatCampagne, NatureCampagne, PeriodeCampagne, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
+import type { CoutValeurCampagne as CoutValeurApplication, GrilleCampagne as GrilleCampagneApplication, ApercuCloture, ResultatCloture, ApercuResteAFaire as ApercuRafApplication, SynthesesCampagnes, SyntheseCampagnePeriode, ApercuArbitrage as ApercuApplication, ListeCampagnes, ResultatReprise, SortieOuvertureCampagne as OuvertureApplication, FicheArbitrage, ListeExercices, ResultatArbitrage, ResultatOuvertureSuivant, ResultatProposerLissage } from '@cadre/application'
+import { NiveauValeur, QuadrantCoutValeur, CriteresGrilleCampagne, GroupeGrilleCampagne, TableauSousEnveloppes, ApercuOuvertureCampagne, BilanCampagne, ClotureCampagne, EtApres, LecturePortefeuille, PeriodeAOuvrirLue, ApercuResteAFaire, AtterrissageExercice, SyntheseDeCampagne, PassageExercice, PropositionLissage, RoadmapBudget, RoadmapCampagne, RoadmapCapacitaire, NatureRun, MontantSigne, AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, CampagneId, ClicheId, EtatCampagne, NatureCampagne, PeriodeCampagne, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
 import { z } from 'zod'
 
 // Extension Budget (UX-E04) : schémas de sortie. Les ETP sont facultatifs : l'application les retire quand l'extension Capacité est inactive.
@@ -117,6 +117,7 @@ export const SortieFicheArbitrage = z.strictObject({
   portefeuille: CodeParametre.nullable(),
   exercice: ExerciceId,
   budget: SortieMontantsInitiative,
+  valeur: NiveauValeur,
   arbitrage: z.strictObject({
     reliquat: z.boolean(), retenue: z.boolean(), priorite: Priorite, rang: z.number().int().positive().nullable(), statutBudget: StatutBudget,
     demarrage: Trimestre.nullable(), souhaite: Trimestre.nullable(), dureeReference: DureeTrimestres, dureeEffective: DureeTrimestres, etalee: z.boolean(),
@@ -191,6 +192,15 @@ export const SortieGrilleCampagne = z.strictObject({
   atterrissage: z.strictObject({ disponible: z.number().nullable(), total: z.number().nullable(), ecart: z.number().nullable() }),
   options: z.strictObject({ demarrages: z.array(Trimestre) }),
 }) satisfies z.ZodType<GrilleCampagneApplication>
+// Vue Coût × valeur de l'étape Arbitrer (UX-E08-F04, LLD docs/lld/UX-E08-F04.md) : coûts en euros, valeur sur 5 au dixième.
+const SituationCoutValeur = z.enum(['retenue', 'projetee', 'non_retenue'])
+const NonPlaceeCoutValeurSortie = z.strictObject({ initiative: IniId, titre: z.string(), portefeuille: CodeParametre.nullable(), cout: z.number().int(), dedans: z.boolean(), situation: SituationCoutValeur })
+export const SortieCoutValeurCampagne = z.strictObject({
+  campagne: CampagneId, nature: NatureCampagne, portefeuilles: z.array(CodeParametre), ordrePortefeuilles: z.array(CodeParametre), portefeuille: CodeParametre.nullable(), seuilValeur: z.number(), medianeCout: z.number().int().nullable(),
+  effectifs: z.record(QuadrantCoutValeur, z.number().int().nonnegative()),
+  points: z.array(NonPlaceeCoutValeurSortie.extend({ valeur: z.number().min(1).max(5), notes: NiveauValeur.shape.notes, comptees: z.number().int().min(1).max(4), quadrant: QuadrantCoutValeur })),
+  nonPlacees: z.array(NonPlaceeCoutValeurSortie),
+}) satisfies z.ZodType<CoutValeurApplication>
 export const SortieApercuResteAFaire = ApercuResteAFaire satisfies z.ZodType<ApercuRafApplication>
 
 // --- Clôture de campagne (UX-E04-F15) et ouverture (F16) ---------------------------------------------------------------------------------------

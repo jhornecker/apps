@@ -13,7 +13,9 @@ withDefaults(defineProps<{
   titreListe?: string
   position?: 'haut' | 'bas'
   focalisable?: boolean
-}>(), { titre: undefined, lignes: undefined, liste: undefined, titreListe: undefined, position: 'bas', focalisable: true })
+  /** Bord de la cible sur lequel la bulle s'aligne (UX-E08-F04 : `droite` pour une cible près du bord droit). */
+  alignement?: 'gauche' | 'droite'
+}>(), { titre: undefined, lignes: undefined, liste: undefined, titreListe: undefined, position: 'bas', focalisable: true, alignement: 'gauche' })
 const ouverte = ref(false)
 const id = useId()
 </script>
@@ -34,7 +36,7 @@ const id = useId()
       v-if="ouverte"
       :id="id"
       class="bulle"
-      :class="position"
+      :class="[position, alignement]"
       role="tooltip"
     >
       <strong
@@ -71,6 +73,7 @@ const id = useId()
 }
 .bulle.bas { top: calc(100% + 0.3rem); }
 .bulle.haut { bottom: calc(100% + 0.3rem); }
+.bulle.droite { left: auto; right: 0; }
 .titre { font-weight: 700; }
 .ligne { display: flex; justify-content: space-between; gap: 1rem; }
 .valeur { font-variant-numeric: tabular-nums; font-weight: 600; }

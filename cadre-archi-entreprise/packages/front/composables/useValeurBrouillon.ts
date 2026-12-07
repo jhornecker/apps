@@ -1,0 +1,82 @@
+import { computed, onBeforeUnmount, reactive, ref, watch, type Ref } from 'vue'
+import { useEnvoi } from '~/composables/useEnvoi'
+import { brouillonValeurDe, corpsNoterValeur, parametresApercuValeur, type ApercuValeurApi, type BrouillonValeur, type InitiativeValeur } from '~/utils/valeur'
+
+/**
+ * Brouillon de l'onglet Valeur (UX-E08-F03, RG-OVA-04, 05), même schéma que l'onglet Notation (`useNotationBrouillon`) : la saisie reste locale ; à l'ouverture
+ * puis à chaque changement, l'aperçu serveur (`GET objets/:id/valeur/apercu`, sans écriture) rend la valeur, le WSJF et le droit d'écrire ; le dernier appel
+ * gagne. « Enregistrer » est désactivé tant que rien n'a changé ou que l'aperçu court ; il attend l'aperçu en cours, puis envoie la seule commande `noterValeur`.
+ */
+const DELAI_APERCU = 250
+
+export const useValeurBrouillon = (id: Ref<string>, initiative: Ref<InitiativeValeur>) => {
+  const api = useApi()
+  const brouillon = reactive<BrouillonValeur>({ notes: { valeurMetier: null, urgence: null, reductionRisque: null, effetLevier: null }, nature: [], valeurAttendue: '' })
+  const initial = ref('')
+  const apercu = ref<ApercuValeurApi | null>(null)
+  const { erreur: erreurApercu, dire: direApercu } = useEnvoi()
+  const enregistrement = useEnvoi()
+  let numero = 0
+  /** Notes du dernier aperçu demandé, et s'il est encore en vol. */
+  let demandees = ''
+  let enVol = false
+  let minuteur: ReturnType<typeof setTimeout> | undefined
+  /** Un aperçu est programmé ou en cours : l'affiché ne suit pas encore la saisie. */
+  const attendu = ref(false)
+  const apercuAJour = computed(() => !attendu.value && erreurApercu.value === '' && apercu.value !== null)
+  const modifie = computed(() => initial.value !== '' && JSON.stringify(brouillon) !== initial.value)
+
+  const relancer = async (): Promise<void> => {
+    numero += 1
+    const moi = numero
+    demandees = parametresApercuValeur(brouillon)
+    attendu.value = true
+    enVol = true
+    try {
+      const r = await api.lire<ApercuValeurApi>(`objets/${encodeURIComponent(id.value)}/valeur/apercu?${demandees}`)
+      if (moi !== numero) return
+      apercu.value = r
+      erreurApercu.value = ''
+    } catch (e) {
+      if (moi === numero) direApercu(e)
+    } finally {
+      if (moi === numero) {
+        attendu.value = false
+        enVol = false
+      }
+    }
+  }
+  /** Revient à l'état lu (Annuler, nouvelle lecture de la fiche) et relit l'aperçu de cet état. */
+  const reinitialiser = (): void => {
+    const lu = brouillonValeurDe(initiative.value)
+    Object.assign(brouillon, lu)
+    initial.value = JSON.stringify(lu)
+    clearTimeout(minuteur)
+    erreurApercu.value = ''
+    void relancer()
+  }
+  watch([id, initiative], reinitialiser, { immediate: true })
+  // Seules les notes changent l'aperçu ; revenir aux notes du dernier aperçu demandé n'en relance pas un.
+  watch(() => JSON.stringify(brouillon.notes), () => {
+    clearTimeout(minuteur)
+    if (parametresApercuValeur(brouillon) === demandees) {
+      attendu.value = enVol
+      return
+    }
+    attendu.value = true
+    minuteur = setTimeout(() => void relancer(), DELAI_APERCU)
+  })
+  onBeforeUnmount(() => clearTimeout(minuteur))
+
+  /** Attend l'aperçu de la saisie en cours, puis envoie une seule commande ; rend `true` si elle est écrite. */
+  const enregistrer = async (): Promise<boolean> => {
+    if (attendu.value) {
+      clearTimeout(minuteur)
+      await relancer()
+    }
+    if (!apercuAJour.value) return false
+    return enregistrement.executer(() => api.ecrire('commandes/noterValeur', 'POST', corpsNoterValeur(id.value, brouillon)))
+  }
+
+  return { brouillon, apercu, apercuAJour, modifie, erreurApercu, enregistrer, annuler: reinitialiser, envoi: enregistrement.envoi, erreur: enregistrement.erreur }
+}

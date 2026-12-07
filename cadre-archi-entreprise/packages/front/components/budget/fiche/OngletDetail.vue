@@ -7,6 +7,7 @@ import { useFormatBudget } from '~/composables/useFormatBudget'
 import type { FicheArbitrageApi } from '~/utils/fiche-arbitrage'
 import { lienFiche } from '~/utils/ids'
 import { couleurStatutLot } from '~/utils/lots'
+import { AXES_VALEUR } from '~/utils/valeur'
 
 /**
  * Détail de la fiche latérale (UX-E04-F20, maquette `fiche.js`) : le résumé des montants de l'initiative (coût demandé et alloué, « dont années précédentes » si
@@ -14,11 +15,18 @@ import { couleurStatutLot } from '~/utils/lots'
  * Lecture seule : les montants viennent du serveur.
  */
 const props = defineProps<{ fiche: FicheArbitrageApi }>()
-const { t } = useI18n()
+const { t, n } = useI18n()
 const { formaterK } = useFormatBudget()
 const lots = computed(() => props.fiche.lots)
 const m = computed(() => props.fiche.budget.montants)
 const annee = computed(() => props.fiche.exercice.slice(-4))
+// Ligne « Valeur » (UX-E08-F04, RG-CXV-14) : composée de la valeur rendue par le serveur.
+const valeur = computed(() => {
+  const v = props.fiche.valeur
+  if (v.valeur === null) return t('valeur.detail.non_notee')
+  return t('valeur.detail.valeur', { valeur: n(v.valeur, 'dixieme'), notes: t('valeur.notes_sur', { n: v.comptees, total: v.total }, v.comptees) })
+})
+const notes = computed(() => AXES_VALEUR.map((a) => t('valeur.detail.note_axe', { axe: t(`valeur.axe.${a}.court`), note: props.fiche.valeur.notes[a] ?? t('valeur.detail.sans_note') })).join(t('valeur.detail.separateur')))
 const colonnes: readonly Colonne[] = [
   { cle: 'id', libelle: t('lots.colonne.id'), entete: true },
   { cle: 'titre', libelle: t('lots.colonne.titre') },
@@ -43,6 +51,14 @@ const colonnes: readonly Colonne[] = [
       <dt>{{ t('budget.fiche.duree_detail') }}</dt>
       <dd data-testid="fiche-duree">
         {{ t('budget.fiche.duree_valeur', { n: fiche.arbitrage.dureeReference, effective: fiche.arbitrage.dureeEffective }) }}
+      </dd>
+      <dt>{{ t('valeur.detail.libelle') }}</dt>
+      <dd data-testid="fiche-valeur">
+        {{ valeur }}
+        <span
+          v-if="fiche.valeur.valeur !== null"
+          class="notes"
+        >{{ notes }}</span>
       </dd>
     </dl>
     <a
@@ -90,6 +106,7 @@ const colonnes: readonly Colonne[] = [
 .lots h4 { margin: 0 0 0.4rem; }
 .calc { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem 1rem; margin: 0; padding: 0.7rem 0.9rem; background: var(--surface-douce); border-radius: var(--rayon); font-variant-numeric: tabular-nums; }
 .calc dt { color: var(--texte-secondaire); } .calc dd { margin: 0; text-align: right; }
+.calc .notes { display: block; color: var(--texte-secondaire); font-size: 0.82rem; }
 .complete { color: var(--couleur-accent); font-size: 0.9rem; }
 .discret { margin: 0; color: var(--texte-secondaire); }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

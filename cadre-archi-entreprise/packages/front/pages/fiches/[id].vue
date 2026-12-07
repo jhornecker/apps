@@ -14,8 +14,9 @@ import { niveauCapacite, niveauEnfant, type ParentCapacite } from '~/utils/capac
 import { estId, lienFiche, typeDeId } from '~/utils/ids'
 import { rubriqueDeType } from '~/utils/menu'
 import OngletsApplication from '~/components/fiches/OngletsApplication.vue'
+import OngletValeur from '~/components/valeur/OngletValeur.vue'
 import SyntheseFiche from '~/components/fiches/SyntheseFiche.vue'
-import { ongletDeUrl, ongletsFiche } from '~/utils/fiches/onglets'
+import { ongletsFiche, propsOngletValeur } from '~/utils/fiches/onglets'
 
 /** Fiche générique : le contenu vient de la configuration d'affichage du type, jamais d'un écran codé à la main. */
 const { t } = useI18n()
@@ -24,8 +25,7 @@ const api = useApi()
 const id = computed(() => String(route.params['id']))
 const etat = ref<'chargement' | 'introuvable' | 'refuse' | 'erreur' | 'pret'>('chargement')
 const fiche = ref<FicheVue | undefined>(undefined)
-const ongletUrl = (): string => ongletDeUrl(route.query['onglet'])
-const onglet = ref(ongletUrl())
+const onglet = useOngletUrl(id)
 /** Mode modification : la synthèse passe en saisie, seuls les champs modifiables pour cet utilisateur sont éditables. */
 const edition = ref(false)
 const { active: extensionActive, charger: chargerExtensions } = useExtensions()
@@ -65,12 +65,7 @@ const charger = async (): Promise<void> => {
   }
 }
 onMounted(charger)
-watch(id, () => {
-  etat.value = 'chargement'
-  onglet.value = ongletUrl()
-  edition.value = false
-  void charger()
-})
+watch(id, () => { etat.value = 'chargement'; edition.value = false; void charger() })
 
 /** Capacité de la fiche (niveau lu de la donnée) : sert de parent au « + » de la liste des enfants. */
 const parentCapacite = computed<ParentCapacite | undefined>(() => {
@@ -165,6 +160,11 @@ const type = computed(() => typeDeId(id.value))
       <OngletsApplication
         v-else-if="['notation', 'evaluations'].includes(onglet) && fiche.type === 'application'"
         :id="fiche.id"
+        @change="charger"
+      />
+      <OngletValeur
+        v-else-if="onglet === 'valeur' && fiche.type === 'initiative'"
+        v-bind="propsOngletValeur(fiche)"
         @change="charger"
       />
       <OngletLots

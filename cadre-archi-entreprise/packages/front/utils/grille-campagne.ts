@@ -9,7 +9,14 @@ import type { Ligne } from '~/utils/tableau'
 
 export type GroupeGrilleCampagneApi = 'engagees_avant' | 'retenues' | 'a_arbitrer_dabord' | 'autres' | 'retenues_ou_projetees' | 'ni_retenues_ni_projetees'
 export type ColonneTriCampagne = 'initiative' | 'titre' | 'portefeuille' | 'priorite' | 'demarrage' | 'build'
-export type CriteresCampagneApi = { affichage: 'classique' | 'portefeuille'; tri: { colonne: ColonneTriCampagne; sens: 'asc' | 'desc' } | null }
+export type CriteresCampagneApi = {
+  affichage: 'classique' | 'portefeuille'
+  tri: { colonne: ColonneTriCampagne; sens: 'asc' | 'desc' } | null
+  /** Vue de l'étape (UX-E08-F04) : absente = la grille ; `?presentation=cout_valeur`. Propre à la page, jamais envoyée à la grille. */
+  presentation?: 'cout_valeur'
+  /** Filtre portefeuille de la vue Coût × valeur (`?portefeuille=`), absent = tous ; le serveur ignore un code inconnu. */
+  portefeuille?: string
+}
 
 export type LigneGrilleCampagneApi = {
   initiative: string
@@ -108,14 +115,19 @@ export const criteresCampagneDeRequete = (q: Record<string, unknown>): CriteresC
   return {
     affichage: q['affichage'] === 'portefeuille' ? 'portefeuille' : 'classique',
     tri: (COLONNES_TRI as readonly string[]).includes(colonne ?? '') && (sens === 'asc' || sens === 'desc') ? { colonne: colonne as ColonneTriCampagne, sens } : null,
+    ...(q['presentation'] === 'cout_valeur' ? { presentation: 'cout_valeur' as const } : {}),
+    ...(typeof q['portefeuille'] === 'string' && q['portefeuille'] !== '' ? { portefeuille: q['portefeuille'] } : {}),
   }
 }
 export const requeteDeCriteresCampagne = (c: CriteresCampagneApi): Record<string, string> => ({
   ...(c.affichage === 'classique' ? {} : { affichage: c.affichage }),
   ...(c.tri === null ? {} : { tri: `${c.tri.colonne}:${c.tri.sens}` }),
+  ...(c.presentation === undefined ? {} : { presentation: c.presentation }),
+  ...(c.portefeuille === undefined ? {} : { portefeuille: c.portefeuille }),
 })
+/** La grille ne reçoit que son affichage et son tri. */
 export const urlGrilleCampagne = (campagne: string, c: CriteresCampagneApi): string => {
-  const s = new URLSearchParams(requeteDeCriteresCampagne(c)).toString()
+  const s = new URLSearchParams(requeteDeCriteresCampagne({ affichage: c.affichage, tri: c.tri })).toString()
   return `budget/campagnes/${encodeURIComponent(campagne)}/grille${s === '' ? '' : `?${s}`}`
 }
 

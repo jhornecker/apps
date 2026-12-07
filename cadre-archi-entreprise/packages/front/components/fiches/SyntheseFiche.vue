@@ -92,7 +92,9 @@ const formater = useFormatChamp()
       </Carte>
       <CarteValeur
         v-if="!edition && fiche.type === 'initiative'"
+        :id="fiche.id"
         :valeur="fiche.brut['valeur'] as never"
+        :version="fiche.empreinte"
       />
     </div>
     <EnfantsCapacite

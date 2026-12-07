@@ -1,7 +1,7 @@
 import {
   alertesDeLigne, CampagneId, controlerRetenue, CriteresGrilleCampagne, campagneDe, dependancesCampagneNonTenues, demarragesProposes, err, estDatee, estRetenueSurExercice, grilleCampagne, lireCampagneId,
   naturePeriode, ok, sansBudget, trimestresPeriode, atterrissageExercice, type AlerteLigne, type EntreeGrilleCampagne, type EtatCampagne, type ExerciceId, type GroupeGrilleCampagne, type IniId,
-  type LigneGrilleCalculee, type LigneRetenue, type NatureCampagne, type PeriodeCampagne, type Priorite, type Result, type StatutBudget, type Trimestre,
+  type LigneGrilleCalculee, type LignePeriode, type CadrePeriode, type LigneRetenue, type NatureCampagne, type PeriodeCampagne, type Priorite, type Result, type StatutBudget, type Trimestre,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { empreinteObjet } from '../commandes/empreinte.ts'
@@ -10,7 +10,7 @@ import { exigerBudget } from '../extensions.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { PERMISSIONS, type Action } from '../securite/permissions.ts'
-import { arrondi, chargerCampagne, r, type DepsCampagne } from './campagne.ts'
+import { arrondi, chargerCampagne, r, type CampagneChargee, type DepsCampagne } from './campagne.ts'
 import { gestesDeLigne } from './grille-arbitrage.ts'
 import { chargerPeriode } from './synthese-campagnes.ts'
 
@@ -98,6 +98,27 @@ const choixDe = (
   return { choix: { nature: 'case', coche, campagne: coche ? l.campagneRetenue : null }, droit: coche ? possible && permis(u, 'retirerDeCampagne') : retenable && permis(u, 'retenirDansCampagne') }
 }
 
+/**
+ * Les entrées de la grille d'une campagne (UX-E04-F17), partagées avec la vue Coût × valeur (UX-E08-F04, CV-1) : une seule sélection des lignes, celle de
+ * `grilleCampagne` du domaine. `retenues` : toutes les initiatives de l'exercice (sans budget comprises) ; `entrees` : celles qui ont une ligne de période.
+ */
+export const entreesGrilleCampagne = (charge: CampagneChargee): { readonly cadre: CadrePeriode; readonly lignesPeriode: readonly LignePeriode[]; readonly retenues: readonly LigneRetenue[]; readonly entrees: readonly EntreeGrilleCampagne[] } => {
+  const { initiatives, lignes } = charge
+  const { cadre, lignes: lignesPeriode } = chargerPeriode(charge)
+  const parPeriode = new Map(lignesPeriode.map((l) => [l.initiative, l]))
+  const retenues: LigneRetenue[] = lignes.flatMap((l) => {
+    const i = initiatives.get(l.initiative)
+    return i === undefined ? [] : [{ initiative: l.initiative, titre: l.titre, statut: l.statut, portefeuille: l.portefeuille, campagneRetenue: i.campagneRetenue, montants: l.montants }]
+  })
+  const entrees: EntreeGrilleCampagne[] = retenues.flatMap((l) => {
+    const p = parPeriode.get(l.initiative)
+    const i = initiatives.get(l.initiative)
+    const lc = lignes.find((x) => x.initiative === l.initiative)
+    return p === undefined || i === undefined || lc === undefined ? [] : [{ retenue: l, periode: p, priorite: lc.priorite, demarrage: i.demarrage }]
+  })
+  return { cadre, lignesPeriode, retenues, entrees }
+}
+
 /** La grille d'une campagne de l'exercice : `objet_introuvable` si la campagne n'existe pas. Tout rôle reconnu peut lire ; les droits disent ce qu'il pourra écrire. */
 export const lireGrilleCampagne =
   (deps: DepsCampagne) =>
@@ -115,18 +136,7 @@ export const lireGrilleCampagne =
     const c = campagneDe(charge.valeur.exercice, periode)
     if (c === undefined) return err({ code: 'objet_introuvable', id })
     const { exercice, initiatives, lignes } = charge.valeur
-    const { cadre, lignes: lignesPeriode } = chargerPeriode(charge.valeur)
-    const parPeriode = new Map(lignesPeriode.map((l) => [l.initiative, l]))
-    const retenues: LigneRetenue[] = lignes.flatMap((l) => {
-      const i = initiatives.get(l.initiative)
-      return i === undefined ? [] : [{ initiative: l.initiative, titre: l.titre, statut: l.statut, portefeuille: l.portefeuille, campagneRetenue: i.campagneRetenue, montants: l.montants }]
-    })
-    const entrees: EntreeGrilleCampagne[] = retenues.flatMap((l) => {
-      const p = parPeriode.get(l.initiative)
-      const i = initiatives.get(l.initiative)
-      const lc = lignes.find((x) => x.initiative === l.initiative)
-      return p === undefined || i === undefined || lc === undefined ? [] : [{ retenue: l, periode: p, priorite: lc.priorite, demarrage: i.demarrage }]
-    })
+    const { cadre, lignesPeriode, retenues, entrees } = entreesGrilleCampagne(charge.valeur)
     const blocs = grilleCampagne(cadre, lignesPeriode, periode, entrees, criteres) ?? []
     const u = acces.valeur
     const ouvert = exercice.statut !== 'clos'
