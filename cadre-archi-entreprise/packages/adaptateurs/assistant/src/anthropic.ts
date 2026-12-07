@@ -1,5 +1,5 @@
 import { err, ok, type Result } from '@cadre/domaine'
-import type { Assistant, DemandeAssistant, ErreurAssistant, ReponseAssistant } from '@cadre/application'
+import { NIVEAU_USAGE, type Assistant, type DemandeAssistant, type ErreurAssistant, type NiveauModele, type ReponseAssistant } from '@cadre/application'
 import { z } from 'zod'
 import { posterJson, DELAI_DEFAUT_MS, type Fetch } from './http.ts'
 import { delimiter, type Prompt } from './prompts.ts'
@@ -16,7 +16,8 @@ export const MAX_JETONS_DEFAUT = 16_000
 
 export type OptionsAnthropic = {
   readonly url: string
-  readonly modele: string
+  /** Modèle de chaque niveau (UX-E10-F16) ; le niveau d'un usage vient de `NIVEAU_USAGE`. */
+  readonly modeles: Readonly<Record<NiveauModele, string>>
   readonly cle: string
   readonly delaiMs?: number | undefined
   readonly maxJetons?: number | undefined
@@ -33,12 +34,13 @@ export class AssistantAnthropic implements Assistant {
 
   async completer(demande: DemandeAssistant): Promise<Result<ReponseAssistant, ErreurAssistant>> {
     const prompt = this.o.prompts[demande.usage]
+    const modele = this.o.modeles[NIVEAU_USAGE[demande.usage]]
     const r = await posterJson(
       this.o.fetch,
       `${this.o.url.replace(/\/+$/, '')}/v1/messages`,
       { 'x-api-key': this.o.cle, 'anthropic-version': '2023-06-01' },
       {
-        model: this.o.modele,
+        model: modele,
         max_tokens: this.o.maxJetons ?? MAX_JETONS_DEFAUT,
         ...(this.o.sansReflexion === true ? { thinking: { type: 'disabled' } } : {}),
         system: `${prompt.texte}\n\nSchéma JSON de la sortie :\n${JSON.stringify(demande.schemaSortie)}`,
@@ -52,7 +54,7 @@ export class AssistantAnthropic implements Assistant {
     if (!lu.success) return err({ code: 'assistant_erreur', raison: 'reponse_illisible' })
     if (texte === undefined) return err({ code: 'assistant_erreur', raison: lu.data.stop_reason === 'max_tokens' ? 'tronquee_sans_texte' : `sans_texte_${lu.data.stop_reason ?? 'inconnu'}` })
     return ok({
-      contenu: texte, modele: lu.data.model ?? this.o.modele, versionPrompt: prompt.version,
+      contenu: texte, modele: lu.data.model ?? modele, versionPrompt: prompt.version,
       jetonsEntree: lu.data.usage?.input_tokens ?? 0, jetonsSortie: lu.data.usage?.output_tokens ?? 0,
       ...(lu.data.stop_reason === undefined || lu.data.stop_reason === null ? {} : { arret: lu.data.stop_reason }),
     })
