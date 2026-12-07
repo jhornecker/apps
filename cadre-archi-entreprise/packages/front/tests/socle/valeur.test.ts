@@ -1,0 +1,173 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed, defineComponent, h, ref } from 'vue'
+import CarteValeur from '~/components/fiches/CarteValeur.vue'
+import AxesValeur from '~/components/valeur/AxesValeur.vue'
+import CalculValeur from '~/components/valeur/CalculValeur.vue'
+import OngletValeur from '~/components/valeur/OngletValeur.vue'
+import CartePorte from '~/components/validation/CartePorte.vue'
+import { creerI18n } from '~/i18n/options'
+import type { TypeObjet } from '~/composables/useI18nStatut'
+import type { FicheVue } from '~/utils/fiches/types'
+import { ongletDeUrl, ongletsFiche } from '~/utils/fiches/onglets'
+import { basculerNature, brouillonValeurDe, corpsNoterValeur, parametresApercuValeur, type InitiativeValeur } from '~/utils/valeur'
+import * as F from './valeur-fixtures'
+
+// UX-E08-F03 (onglet Valeur) et F02 (ligne « Valeur déclarée » de la porte B) : affichage tel que rendu par le serveur, écriture par `noterValeur`.
+const socle = Object.fromEntries(Object.entries(import.meta.glob<{ default: object }>('../../components/socle/*.vue', { eager: true })).map(([c, m]) => [c.split('/').pop()?.replace('.vue', '') ?? c, m.default]))
+const NuxtLink = defineComponent({
+  props: { to: { type: [String, Object], default: '#' } },
+  setup: (p, { slots }) => () => h('a', { href: typeof p.to === 'string' ? p.to : `?${new URLSearchParams((p.to as { query?: Record<string, string> }).query ?? {}).toString()}` }, slots['default']?.()),
+})
+const global = () => ({ plugins: [creerI18n()], components: { ...socle, NuxtLink } })
+const ecrire = vi.fn<(...args: unknown[]) => Promise<object>>(async () => ({}))
+const initiative = F.initiative as InitiativeValeur
+const props = { id: 'INI-001', titre: 'Portail self-service distributeurs', portefeuille: 'dig', initiative }
+
+beforeEach(() => {
+  ecrire.mockReset()
+  ecrire.mockImplementation(async () => ({}))
+  vi.stubGlobal('ref', ref)
+  vi.stubGlobal('computed', computed)
+  vi.stubGlobal('useParametrage', () => ({ charger: async () => undefined, libelle: (c: string) => (c === 'dig' ? 'Digital' : c) }))
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
+const api = (lire: (c: string) => Promise<unknown>) => {
+  const espion = vi.fn(lire)
+  vi.stubGlobal('useApi', () => ({ lire: espion, ecrire }))
+  return espion
+}
+const bouton = (w: ReturnType<typeof mount>, libelle: string) => w.findAll('button').find((b) => b.text() === libelle)
+const note = (w: ReturnType<typeof mount>, aria: string) => w.find(`button[aria-label="${aria}"]`)
+
+describe('utilitaires de la valeur', () => {
+  it('brouillon lu de la fiche, paramètres de l’aperçu, corps de noterValeur (vide = effacée)', () => {
+    const b = brouillonValeurDe(initiative)
+    expect(b.notes).toEqual({ valeurMetier: 4, urgence: 3, reductionRisque: 2, effetLevier: 5 })
+    expect(parametresApercuValeur({ ...b, notes: { ...b.notes, reductionRisque: null } })).toBe('valeurMetier=4&urgence=3&reductionRisque=&effetLevier=5')
+    expect(corpsNoterValeur('INI-001', { ...b, valeurAttendue: '  ' })).toMatchObject({ id: 'INI-001', valeurMetier: 4, nature: ['cout_evite', 'qualitatif'], valeurAttendue: null })
+    expect(basculerNature(['qualitatif'], 'gain_financier')).toEqual(['gain_financier', 'qualitatif'])
+    expect(basculerNature(['qualitatif'], 'qualitatif')).toEqual([])
+    expect(brouillonValeurDe({})).toEqual({ notes: { valeurMetier: null, urgence: null, reductionRisque: null, effetLevier: null }, nature: [], valeurAttendue: '' })
+  })
+  it('l’onglet Valeur est propre à l’initiative et s’ouvre par l’URL', () => {
+    const fiche = (type: TypeObjet): FicheVue => ({
+      statutsAtteignables: [], id: 'X', type, titre: 'X', statut: 'x', bandeau: [], attributs: [], corps: null,
+      sections: [], citePar: [], commentaires: [], piecesJointes: [], brut: { id: 'X', type, titre: 'X', statut: 'x' }, modifiable: [], empreinte: null, hierarchie: null,
+    })
+    const cles = (type: TypeObjet) => ongletsFiche(fiche(type), (c) => c, false).map((o) => o.cle)
+    expect(cles('initiative').slice(0, 3)).toEqual(['synthese', 'qualification', 'valeur'])
+    expect(cles('application')).not.toContain('valeur')
+    expect(ongletDeUrl('valeur')).toBe('valeur')
+  })
+})
+
+describe('axes de valeur', () => {
+  it('note choisie pressée, choisir et effacer émettent la note ; hors droit, boutons désactivés', async () => {
+    const w = mount(AxesValeur, { props: { notes: F.apercu.niveau.notes, modifiable: true }, global: global() })
+    expect(note(w, 'Urgence 3 sur 5').attributes('aria-pressed')).toBe('true')
+    expect(note(w, 'Urgence 4 sur 5').attributes('aria-pressed')).toBe('false')
+    await note(w, 'Urgence 5 sur 5').trigger('click')
+    await note(w, 'Effacer Réduction de risque').trigger('click')
+    expect(w.emitted('noter')).toEqual([['urgence', 5], ['reductionRisque', null]])
+    const l = mount(AxesValeur, { props: { notes: F.apercu.niveau.notes, modifiable: false }, global: global() })
+    expect(l.findAll('button').every((b) => b.attributes('disabled') !== undefined)).toBe(true)
+  })
+})
+
+describe('carte Calculé', () => {
+  it('affiche l’aperçu tel quel ; « — » pour une valeur nulle ; notes partielles', () => {
+    const w = mount(CalculValeur, { props: { apercu: F.apercu, taille: 3 }, global: global() })
+    expect(w.findAll('dd').map((d) => d.text())).toEqual(['3,5 / 5', '9', '3', '3'])
+    expect(w.text()).toContain('Les quatre notes sont saisies.')
+    const p = mount(CalculValeur, { props: { apercu: F.apercuModifie, taille: null }, global: global() })
+    expect(p.findAll('dd').map((d) => d.text())).toEqual(['4,7 / 5', '—', '—', '—'])
+    expect(p.text()).toContain('3 notes sur 4 : la moyenne porte sur les notes saisies.')
+  })
+})
+
+describe('onglet Valeur : lecture et écriture', () => {
+  it('aperçu à l’ouverture ; changer une note relance l’aperçu (dernier gagnant), puis Enregistrer envoie noterValeur et relit la fiche', async () => {
+    vi.useFakeTimers()
+    const lire = api(async (c) => (c.includes('urgence=5') ? F.apercuModifie : F.apercu))
+    const w = mount(OngletValeur, { props, global: global() })
+    await flushPromises()
+    expect(lire).toHaveBeenCalledWith('objets/INI-001/valeur/apercu?valeurMetier=4&urgence=3&reductionRisque=2&effetLevier=5')
+    expect(w.find('dd.fort').text()).toBe('3,5 / 5')
+    expect(bouton(w, 'Enregistrer')?.attributes('disabled')).toBeDefined()
+    await note(w, 'Urgence 5 sur 5').trigger('click')
+    await note(w, 'Effacer Réduction de risque').trigger('click')
+    // Aperçu programmé : le bouton attend.
+    expect(bouton(w, 'Enregistrer')?.attributes('disabled')).toBeDefined()
+    await vi.advanceTimersByTimeAsync(300)
+    await flushPromises()
+    expect(lire).toHaveBeenCalledTimes(2)
+    expect(w.find('dd.fort').text()).toBe('4,7 / 5')
+    await bouton(w, 'Enregistrer')?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/noterValeur', 'POST', {
+      id: 'INI-001', valeurMetier: 4, urgence: 5, reductionRisque: null, effetLevier: 5, nature: ['cout_evite', 'qualitatif'], valeurAttendue: F.initiative['valeur'] !== undefined ? (F.initiative['valeur'] as { valeurAttendue: string }).valeurAttendue : null,
+    })
+    expect(w.emitted('change')).toHaveLength(1)
+  })
+  it('un refus du serveur est affiché, la fiche est relue quand même', async () => {
+    api(async () => F.apercu)
+    ecrire.mockRejectedValue({ data: { erreur: { code: 'acces_refuse' } } })
+    const w = mount(OngletValeur, { props, global: global() })
+    await flushPromises()
+    await w.find('#valeur-attendue').setValue('Nouvelle valeur')
+    await bouton(w, 'Enregistrer')?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledTimes(1)
+    expect(w.find('.actions .erreur').exists()).toBe(true)
+    expect(w.text()).not.toContain('Valeur enregistrée.')
+    expect(w.emitted('change')).toHaveLength(1)
+  })
+  it('Annuler revient à l’état lu', async () => {
+    api(async () => F.apercu)
+    const w = mount(OngletValeur, { props, global: global() })
+    await flushPromises()
+    await w.find('#valeur-attendue').setValue('Autre')
+    expect(bouton(w, 'Annuler')?.attributes('disabled')).toBeUndefined()
+    await bouton(w, 'Annuler')?.trigger('click')
+    await flushPromises()
+    expect((w.find('#valeur-attendue').element as HTMLTextAreaElement).value).toContain('Image : un seul accès')
+    expect(bouton(w, 'Annuler')?.attributes('disabled')).toBeDefined()
+  })
+  it('hors droit d’écrire (annoncé par l’aperçu) : lecture seule, aucun bouton d’écriture', async () => {
+    api(async () => F.apercuLecteur)
+    const w = mount(OngletValeur, { props, global: global() })
+    await flushPromises()
+    expect(bouton(w, 'Enregistrer')).toBeUndefined()
+    expect(w.find('.lecture').exists()).toBe(true)
+    expect(note(w, 'Urgence 3 sur 5').attributes('disabled')).toBeDefined()
+    expect(ecrire).not.toHaveBeenCalled()
+  })
+})
+
+describe('synthèse de la fiche : carte Valeur', () => {
+  it('niveau lu de l’aperçu et lien « Noter → » vers l’onglet Valeur', async () => {
+    api(async () => F.apercu)
+    const w = mount(CarteValeur, { props: { id: 'INI-001', valeur: undefined, version: 'v1' }, global: global() })
+    await flushPromises()
+    expect(w.text()).toContain('3,5 / 5 (4 notes sur 4)')
+    expect(w.find('a[href="?onglet=valeur"]').text()).toBe('Noter →')
+  })
+})
+
+describe('porte B : ligne « Valeur déclarée » (RG-VPB-05)', () => {
+  const monter = (valeurDeclaree: typeof F.valeurDeclaree) => mount(CartePorte, { props: { porte: F.porteB, modifiable: true, architecte: true, occupe: false, valeurDeclaree }, global: global() })
+  it('détail rendu par le serveur et lien « Compléter » vers l’onglet Valeur ; aucune liste de statut (attendu calculé)', () => {
+    const w = monter(F.valeurDeclaree)
+    expect(w.text()).toContain('3,5 / 5 · 4 notes sur 4 · valeur attendue décrite')
+    expect(w.find('a.completer').attributes('href')).toBe('?onglet=valeur')
+    const ligne = w.findAll('li').find((l) => l.text().includes('Valeur déclarée'))
+    expect(ligne?.find('select').exists()).toBe(false)
+  })
+  it('sans note : « Aucune note »', () => {
+    expect(monter(F.valeurDeclareeVide).text()).toContain('Aucune note')
+  })
+})

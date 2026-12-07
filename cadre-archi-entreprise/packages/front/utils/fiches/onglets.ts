@@ -7,9 +7,10 @@ type Traduire = (cle: string) => string
 
 /**
  * Onglets qu'on peut ouvrir par l'URL (`?onglet=`) : `budget` (lien « chiffrer » de l'étape Arbitrer, UX-E04-F17, et fiche latérale F20),
- * `notation` (liens « Noter » de la carte TIME et du parc, UX-E10-F08, F09). Autre valeur ou absente : la synthèse.
+ * `notation` (liens « Noter » de la carte TIME et du parc, UX-E10-F08, F09), `valeur` (lien « Compléter » de la porte B et « Noter » de la synthèse, UX-E08-F02,
+ * F03). Autre valeur ou absente : la synthèse.
  */
-export const ONGLETS_URL = ['budget', 'notation'] as const
+export const ONGLETS_URL = ['budget', 'notation', 'valeur'] as const
 export const ongletDeUrl = (q: unknown): string => (typeof q === 'string' && (ONGLETS_URL as readonly string[]).includes(q) ? q : 'synthese')
 
 const longueur = (x: unknown): number => (Array.isArray(x) ? x.length : 0)
@@ -20,6 +21,7 @@ const propres = (fiche: FicheVue, t: Traduire, budget: boolean): OngletFiche[] =
     case 'initiative':
       return [
         { cle: 'qualification', libelle: t('fiche.onglet.qualification') },
+        { cle: 'valeur', libelle: t('fiche.onglet.valeur') },
         { cle: 'lots', libelle: t('fiche.onglet.lots'), compteur: longueur(fiche.brut['lots']) },
         { cle: 'planning', libelle: t('fiche.onglet.planning') },
         ...(budget ? [{ cle: 'budget', libelle: t('fiche.onglet.budget') }] : []),

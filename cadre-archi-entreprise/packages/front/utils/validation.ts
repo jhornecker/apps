@@ -1,4 +1,5 @@
 import type { CouleurStatut } from '~/utils/statuts'
+import type { ValeurDeclareeApi } from '~/utils/valeur'
 
 /** Forme de `GET /objets/:id/validation` telle que le front la lit (le contrat complet est côté API). */
 export type AttenduApi = { code: string; statut: 'fourni' | 'partiel' | 'non_demarre'; calcule: boolean; note: string | null }
@@ -18,6 +19,8 @@ export type ValidationApi = {
   parcours: readonly EtapeParcoursApi[]; portes: readonly PorteApi[]; alertes: readonly AlerteValidationApi[]
   /** Météo calculée par le serveur (seuils, horloge) : le front ne garde que la mise en forme. */
   gouvernance: SyntheseGouvernanceApi
+  /** Détail de l'attendu « Valeur déclarée » de la porte B (UX-E08-F02, RG-VPB-05). */
+  valeurDeclaree: ValeurDeclareeApi
 }
 export type MeteoCode = 'soleil' | 'nuage' | 'orage' | 'neutre'
 export type RaisonMeteo = 'sans_echeance' | 'echeance_depassee' | 'alerte_rouge' | 'retard' | 'alerte_orange' | 'a_jour'

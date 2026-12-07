@@ -1,0 +1,110 @@
+{
+  "onglet": {
+    "facultatives": "Toutes les notes sont facultatives",
+    "niveau": "Niveau de valeur, sur 5",
+    "enregistrer": "Enregistrer",
+    "annuler": "Annuler",
+    "enregistre": "Valeur enregistrée.",
+    "lecture_seule": "Lecture seule : vous ne pouvez pas noter la valeur de cette initiative."
+  },
+  "axe": {
+    "valeurMetier": { "libelle": "Valeur métier", "court": "métier", "aide": "Ce que l'initiative apporte au métier, quelle que soit sa forme (image, gain, service)." },
+    "urgence": { "libelle": "Urgence", "court": "urgence", "aide": "Ce que coûte d'attendre : échéance, fenêtre de marché, fin de support." },
+    "reductionRisque": { "libelle": "Réduction de risque", "court": "risque", "aide": "Risque réduit : sécurité, conformité, panne, dépendance." },
+    "effetLevier": { "libelle": "Effet de levier", "court": "levier", "aide": "Ce qu'elle rend possible ensuite : autres initiatives, socle, données." }
+  },
+  "note": {
+    "choisir": "{axe} {note} sur 5",
+    "effacer": "effacer",
+    "effacer_axe": "Effacer {axe}"
+  },
+  "attendue": {
+    "titre": "Valeur attendue",
+    "nature": "Nature (une ou plusieurs)",
+    "description": "Description libre",
+    "rappel": "Pas forcément en euros : image, k€, délai, satisfaction… La note « valeur métier » suffit à comparer."
+  },
+  "calcul": {
+    "titre": "Calculé",
+    "valeur": "Valeur (moyenne des notes saisies)",
+    "cout_du_retard": "Coût du retard WSJF (valeur métier + urgence + risque)",
+    "taille": "Taille (WSJF, inchangée)",
+    "score": "Score WSJF proposé",
+    "sur_cinq": "{valeur} / 5",
+    "partielles": "Aucune note sur 4 : la valeur n'est pas calculée. | {n} note sur 4 : la moyenne porte sur les notes saisies. | {n} notes sur 4 : la moyenne porte sur les notes saisies.",
+    "toutes": "Les quatre notes sont saisies.",
+    "vide": "—"
+  },
+  "notes_sur": "{n} note sur {total} | {n} note sur {total} | {n} notes sur {total}",
+  "synthese": {
+    "niveau": "Niveau de valeur",
+    "detail": "{valeur} / 5 ({notes})",
+    "aucune": "Aucune note",
+    "noter": "Noter →"
+  },
+  "detail": {
+    "libelle": "Valeur",
+    "valeur": "{valeur} / 5 ({notes})",
+    "non_notee": "non notée",
+    "note_axe": "{axe} {note}",
+    "sans_note": "—"
+  },
+  "cout_valeur": {
+    "vue": "Vue :",
+    "etiquette": "Vue de l'étape Arbitrer",
+    "grille": "Grille",
+    "cout_valeur": "Coût × valeur",
+    "aide_grille": "la grille de la campagne, inchangée",
+    "aide_cout_valeur": "même campagne, même fiche ; cliquer un point ouvre la fiche",
+    "titre": "Coût × valeur",
+    "aide": "{campagne} · {portee} · valeur = moyenne des notes saisies, sur 5 · coût total en K€",
+    "filtre": "Portefeuille",
+    "tous": "Tous",
+    "sans_portefeuille": "Sans portefeuille",
+    "plein": "plein : retenue",
+    "plein_annuelle": "plein : retenue ou projetée",
+    "creux": "creux : non retenue",
+    "creux_annuelle": "creux : ni retenue ni projetée",
+    "svg_titre": "Initiatives de la campagne placées par coût total (abscisse) et valeur sur 5 (ordonnée)",
+    "axe_cout": "Coût total (K€)",
+    "axe_valeur": "Valeur (sur 5)",
+    "mediane": "coût médian {montant} K€",
+    "seuil": "valeur {seuil}",
+    "quadrant_effectif": "{nom} ({n})",
+    "quadrant": {
+      "quick_wins": "Quick wins",
+      "projets_majeurs": "Projets majeurs",
+      "petits_gains": "Petits gains",
+      "a_questionner": "À questionner"
+    },
+    "situation": {
+      "retenue": "retenue",
+      "projetee": "projetée",
+      "non_retenue": "non retenue"
+    },
+    "point": "{id} {titre}, {portefeuille}, {cout} K€, valeur {valeur} sur 5, {quadrant}, {situation}",
+    "bulle_titre": "{id} · {titre}",
+    "bulle_quadrant": "{quadrant} · {situation}",
+    "bulle_cout": "{portefeuille} · {cout} K€",
+    "bulle_valeur": "Valeur {valeur} / 5",
+    "non_placees": "Non placée (aucune note de valeur) : | Non placées (aucune note de valeur) :",
+    "separateur": ", ",
+    "toutes_notees": "Toutes les initiatives affichées ont au moins une note de valeur.",
+    "aucune": "Aucune initiative dans cette campagne.",
+    "erreur": "La vue Coût × valeur n'a pas pu être lue.",
+    "tableau": {
+      "titre": "Tableau des données du graphique",
+      "initiative": "Initiative",
+      "portefeuille": "Ptf",
+      "cout": "Coût total (K€)",
+      "valeur": "Valeur",
+      "quadrant": "Quadrant",
+      "notes": "Métier · urgence · risque · levier",
+      "dedans": "Dans la campagne",
+      "oui": "oui",
+      "non": "non",
+      "non_placee": "non placée",
+      "notes_valeur": "{valeurMetier} · {urgence} · {reductionRisque} · {effetLevier}"
+    }
+  }
+}

@@ -3,14 +3,17 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import Pill from '~/components/socle/Pill.vue'
+import DetailValeurDeclaree from '~/components/validation/DetailValeurDeclaree.vue'
 import { avisManquant, couleurAvis, couleurEtatPorte, STATUTS_ATTENDU, symboleAttendu, type PorteApi } from '~/utils/validation'
+import type { ValeurDeclareeApi } from '~/utils/valeur'
 
 /**
  * Carte d'une porte (maquette 10) : titre, pastille d'état ou d'issue, score indicatif et barre, attendus (coche, points, cercle ;
  * croix rouge pour l'avis manquant), avis de la design authority (porte B), date prévue, décision. Les gestes (déclarer un attendu,
- * planifier, proposer la décision, demander l'avis) ne sont proposés que si le serveur dit que l'initiative est modifiable.
+ * planifier, proposer la décision, demander l'avis) ne sont proposés que si le serveur dit que l'initiative est modifiable. La « Valeur déclarée » (porte B,
+ * UX-E08-F02) montre son détail et un lien « Compléter » vers l'onglet Valeur, jamais bloquant.
  */
-const props = defineProps<{ porte: PorteApi; modifiable: boolean; architecte: boolean; occupe: boolean }>()
+const props = defineProps<{ porte: PorteApi; modifiable: boolean; architecte: boolean; occupe: boolean; valeurDeclaree?: ValeurDeclareeApi | null }>()
 const emit = defineEmits<{
   planifier: [porte: string, date: string | null]
   attendu: [porte: string, code: string, statut: string]
@@ -94,7 +97,18 @@ const tranchee = computed(() => props.porte.issue !== null)
             {{ t(`validation.attendu.statut.${a.statut}`) }}<template v-if="a.calcule"> · {{ t('validation.attendu.calcule') }}</template>
             <template v-if="a.note"> · {{ a.note }}</template>
           </span>
+          <DetailValeurDeclaree
+            v-if="a.code === 'valeur_declaree' && valeurDeclaree"
+            :detail="valeurDeclaree"
+          />
         </span>
+        <NuxtLink
+          v-if="a.code === 'valeur_declaree'"
+          class="completer"
+          :to="{ query: { onglet: 'valeur' } }"
+        >
+          {{ t('validation.valeur.completer') }}
+        </NuxtLink>
         <select
           v-if="modifiable && !a.calcule && !tranchee"
           :value="a.statut"
@@ -226,10 +240,10 @@ progress { width: 100%; height: 0.5rem; margin: 0.6rem 0 0.2rem; accent-color: v
 .symbole--croix::after { content: '×'; position: absolute; inset: -0.2rem 0 0; text-align: center; color: var(--statut-ecart); font-weight: 700; }
 .avis--manquant { background: color-mix(in srgb, var(--statut-ecart) 10%, var(--surface)); border-radius: var(--rayon-petit); }
 .faits { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; margin: 0.75rem 0 0; }
-.faits dt { color: var(--texte-secondaire); }
-.faits dd { margin: 0; }
+.faits dt { color: var(--texte-secondaire); } .faits dd { margin: 0; }
 .proposer { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; margin-top: 0.75rem; }
 .proposer label { display: grid; gap: 0.2rem; font-size: 0.875rem; color: var(--texte-secondaire); }
 button, select, input[type='date'] { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 button { cursor: pointer; }
+.completer { padding: 0.2rem 0.6rem; border: 1px solid var(--bordure-controle); border-radius: 99px; font-size: 0.82rem; white-space: nowrap; }
 </style>

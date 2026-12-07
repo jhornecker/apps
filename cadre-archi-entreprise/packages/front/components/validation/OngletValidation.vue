@@ -169,6 +169,7 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
         :modifiable="donnees.modifiable"
         :architecte="architecte"
         :occupe="occupe"
+        :valeur-declaree="p.code === 'b' ? donnees.valeurDeclaree : null"
         @planifier="planifier"
         @attendu="attendu"
         @proposer="proposer"
@@ -251,8 +252,8 @@ const libelleComplexite = (code: string): string => (te(`validation.complexite.n
 .colonnes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
 .droite { display: grid; gap: 1.25rem; }
 .meta { margin: 0 0 0.5rem; color: var(--texte-secondaire); font-size: 0.875rem; }
-.erreur { margin: 0; }
-.message { color: color-mix(in srgb, var(--statut-conforme) 70%, var(--texte)); margin: 0; }
+.erreur, .message { margin: 0; }
+.message { color: color-mix(in srgb, var(--statut-conforme) 70%, var(--texte)); }
 .complexite { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; }
 .complexite label { display: grid; gap: 0.2rem; font-size: 0.875rem; color: var(--texte-secondaire); }
 button, select { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }

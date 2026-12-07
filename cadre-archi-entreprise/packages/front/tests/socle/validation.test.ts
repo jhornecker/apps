@@ -31,6 +31,7 @@ const donnees = (surcharge: Partial<ValidationApi> = {}): ValidationApi => ({
   portes: [porteA(), porteB()],
   alertes: [{ code: 'porte_b_sans_avis', niveau: 'rouge' }, { code: 'chiffrage_non_ferme', niveau: 'orange' }],
   gouvernance: { etape: 'avant_projet', prochaine: { porte: 'b', date: '2027-06-10', jours: 190, pourcent: 50 }, meteo: 'orage', raison: 'alerte_rouge' },
+  valeurDeclaree: { valeur: null, comptees: 0, total: 4, decrite: false },
   ...surcharge,
 })
 

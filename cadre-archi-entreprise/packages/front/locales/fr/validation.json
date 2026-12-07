@@ -164,5 +164,12 @@
     "dossier_pret": "Dossier de porte {porte} préparé : {nom}. Brouillon à valider, disponible dans l'onglet Documents.",
     "dossier_degrade": "L'assistant n'est pas disponible : la narration est faite des faits, à compléter."
   },
-  "vide_porte": "Aucun attendu paramétré pour cette porte."
+  "vide_porte": "Aucun attendu paramétré pour cette porte.",
+  "valeur": {
+    "detail": "{valeur} / 5 · {notes} · {decrite}",
+    "aucune_note": "Aucune note",
+    "decrite": "valeur attendue décrite",
+    "a_decrire": "valeur attendue à décrire",
+    "completer": "Compléter"
+  }
 }
