@@ -1,6 +1,7 @@
 {
   "champ": {
     "priorite": "priorité",
+    "rang": "rang",
     "statutBudget": "statut budget",
     "sousEnveloppes": "sous-enveloppes (total)",
     "coutTotalAlloue": "coût total alloué",
