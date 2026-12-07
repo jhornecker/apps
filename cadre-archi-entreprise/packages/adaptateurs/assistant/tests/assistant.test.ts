@@ -206,7 +206,8 @@ describe.each(Object.entries(FOURNISSEURS))('niveaux de modèle (UX-E10-F16) : %
   })
 
   it('sans CADRE_ASSISTANT_MODELE, même avec les trois niveaux : inactif modele_absent', async () => {
-    const { CADRE_ASSISTANT_MODELE: _omis, ...sansModele } = f.conf
+    const sansModele: Record<string, string> = { ...f.conf }
+    delete sansModele['CADRE_ASSISTANT_MODELE']
     const lignes: string[] = []
     const a = await creerAssistant(new ConfigurationMemoire({ ...sansModele, ...NIVEAUX }), { journaliser: (l) => lignes.push(l) })
     expect(a.actif).toBe(false)
