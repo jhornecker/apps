@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  alertesValidation, chiffrageNonFerme, appliquerAvisAccepte, appliquerIssuePorte, ParametragePortefeuilles, ParametrageValidation, PARAMETRAGE_VALIDATION_PAR_DEFAUT, attendusDerives, etatPorte, joursEntre, losangesDePorte,
+  alertesValidation, chiffrageNonFerme, appliquerAvisAccepte, appliquerIssuePorte, ParametragePortefeuilles, ParametrageValidation, PARAMETRAGE_VALIDATION_PAR_DEFAUT, attendusDerives, etatPorte, joursEntre,
   maturiteChiffrage, porteBAtteinte, refusAcceptationPorte, refusFranchissement, scoreAttendus, validationApresPorte, validationDepuisStatut, verifierLivraison, issuePermise, Initiative,
   type AttenduPorte, type DateIso, type DecisionId, type IssuePorte,
 } from '../src/index.ts'
@@ -290,11 +290,6 @@ describe('états de porte, maturité du chiffrage et losanges (consommés par la
     expect(maturiteChiffrage(ini())).toBe('indicative')
     expect(maturiteChiffrage(ini({ portes: { a: { issue: 'go', decision: DEC, franchieLe: '2026-09-15' } } }))).toBe('macro')
     expect(maturiteChiffrage(ini({ portes: { a: { issue: 'go', decision: DEC, franchieLe: '2026-09-15' }, b: { issue: 'go', decision: DEC, franchieLe: '2027-01-21' } } }))).toBe('fermee')
-  })
-  it('losange plein si la porte est franchie, vide si prévue, rien sinon', () => {
-    const i = ini({ portes: { a: { issue: 'go', decision: DEC, franchieLe: '2026-09-15' }, b: { prevue: '2027-06-10' } } })
-    expect(losangesDePorte(i)).toEqual([{ porte: 'a', etat: 'franchie', date: '2026-09-15' }, { porte: 'b', etat: 'prevue', date: '2027-06-10' }])
-    expect(losangesDePorte(ini())).toEqual([])
   })
   it('la porte B est atteinte par décision, ou par un cycle déjà en réalisation (initiative migrée)', () => {
     expect(porteBAtteinte(ini())).toBe(false)

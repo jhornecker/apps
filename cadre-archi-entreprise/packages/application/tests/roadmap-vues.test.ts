@@ -1,230 +1,237 @@
-import type { Composition } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
-import { DepotDocumentsFigesMemoire, lireRoadmapVues, ParametragePortefeuillesMemoire } from '../src/index.ts'
+import { montantsInitiative, contexteMontants, Exercice, IniId, type CampagneId, type ExerciceId, type Result } from '@cadre/domaine'
+import { lireRoadmapVues, ParametragePortefeuillesMemoire, type EntreeRoadmapVues } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
+// UX-E12-F03 : la Roadmap en lecture seule lit les dates des initiatives (aucune composition, aucun scénario).
+
+const EXE = 'EXE-2027' as ExerciceId
+const T1 = 'EXE-2027-T1' as CampagneId
 const PARAM = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'digital', libelle: 'Digital' }, { code: 'finance', libelle: 'Finance' }, { code: 'data', libelle: 'Data' }] })
-const avec = (m: Monde) => ({ ...m.deps, portefeuilles: PARAM, compositions: new DepotDocumentsFigesMemoire<Composition>() })
-const ini = (id: string, portefeuille: string, surcharge: object = {}) => objets.initiative({ id, titre: `Initiative ${id}`, portefeuille, origine: 'metier', ...surcharge })
-const DEC = 'DEC-001'
-
-/**
- * Dates des initiatives (UX-E12-F01, aucun scénario) : INI-009 attend INI-041 de Finance ; Data est datée sur ses dates souhaitées de l'ancien jeu.
- * INI-009 démarre en 2027-T3, INI-041 finit en 2028-T2 : correspondance non tenue de 3 trimestres.
- */
-const jeu = async (m: Monde) =>
-  m.poser(
-    ini('INI-009', 'digital', { demarrage: '2027-T3', dureeTrimestres: 2, liens: [{ type: 'depend_de', cible: 'INI-041' }] }),
-    ini('INI-012', 'digital', { demarrage: '2027-T1', dureeTrimestres: 3, origine: 'modernisation', portes: { a: { issue: 'go', decision: DEC, franchieLe: '2027-03-15' }, b: { prevue: '2027-09-01' } } }),
-    ini('INI-041', 'finance', { demarrage: '2027-T2', dureeTrimestres: 5, origine: 'technique' }),
-    ini('INI-043', 'finance', { demarrage: '2027-T1', dureeTrimestres: 4, origine: 'reglementaire' }),
-    ini('INI-050', 'data', { dateSouhaitee: '2027-T1', demarrage: '2027-T1', origine: 'technique' }),
-    ini('INI-053', 'data', { dateSouhaitee: '2028-T3', demarrage: '2028-T3', liens: [{ type: 'depend_de', cible: 'INI-043' }] }),
-  )
-
-const lire = async (m: Monde, entree: Parameters<ReturnType<typeof lireRoadmapVues>>[0] = {}) => {
-  const r = await lireRoadmapVues(avec(m))(entree)
+const sous = (montant: number) => [{ libelle: null, montant, nature: 'capex' as const, source: 'interne' as const }]
+const ini = (id: string, portefeuille: string | null, surcharge: object = {}) => objets.initiative({ id, titre: `Initiative ${id}`, portefeuille, origine: 'metier', ...surcharge })
+const lot = (initiative: string, n: number, surcharge: object = {}) => ({ id: `${initiative}-L${String(n)}`, titre: `Lot ${String(n)}`, statut: 'a_planifier', ...surcharge })
+const avec = (m: Monde, extensions: readonly ('budget' | 'capacite')[] = []) => ({ ...m.deps, portefeuilles: PARAM, extensions: ['architecture', ...extensions] as never })
+const lire = async (m: Monde, entree: EntreeRoadmapVues = {}, extensions: readonly ('budget' | 'capacite')[] = []) => {
+  const r: Result<Awaited<ReturnType<ReturnType<typeof lireRoadmapVues>>> extends Result<infer V, unknown> ? V : never, unknown> = await lireRoadmapVues(avec(m, extensions))(entree)
   if (!r.ok) throw new Error(`lecture attendue : ${JSON.stringify(r.erreur)}`)
   return r.valeur
 }
 
-describe('lireRoadmapVues : vue simplifiée agrégée (F01)', () => {
-  it('une bande par portefeuille du paramétrage, état calculé, fenêtre de 24 mois', async () => {
-    const m = monde(); await jeu(m)
+/** Sans Budget : INI-009 attend INI-041 (3 trimestres de retard) ; INI-060 est à dater, avec un lot daté ; INI-070 est abandonnée. */
+const jeuSimple = async (m: Monde) =>
+  m.poser(
+    ini('INI-009', 'digital', { demarrage: '2027-T3', dureeTrimestres: 2, priorite: 'p1', liens: [{ type: 'depend_de', cible: 'INI-041' }], lots: [lot('INI-009', 1, { dureeTrimestres: 1, equipe: 'Socle' }), lot('INI-009', 2, { demarrage: '2027-T2', equipe: 'socle' })] }),
+    ini('INI-012', 'digital', { demarrage: '2027-T1', dureeTrimestres: 3, priorite: 'p2' }),
+    ini('INI-041', 'finance', { demarrage: '2027-T2', dureeTrimestres: 5, priorite: 'p1' }),
+    ini('INI-043', 'finance', { demarrage: '2027-T1', dureeTrimestres: 4, priorite: 'p3' }),
+    ini('INI-060', 'data', { dateSouhaitee: '2027-T2', priorite: 'p2', lots: [lot('INI-060', 1, { demarrage: '2027-T3' })] }),
+    ini('INI-070', 'data', { demarrage: '2027-T1', statut: 'abandonnee' }),
+  )
+
+describe('lireRoadmapVues sans Budget : par priorité', () => {
+  it('bandes P1 à P3 (vides omises), tri par démarrage ; aucune situation, aucun budget, aucun ETP', async () => {
+    const m = monde(); await jeuSimple(m)
     const v = await lire(m)
-    expect(v.bandes.map((b) => b.portefeuille)).toEqual(['digital', 'finance', 'data'])
-    expect(v.etat).toBe('officielle')
-    expect(v.raisons).toEqual({ simules: [], nonArbitres: [] })
+    expect(v.bandes.map((b) => [b.genre, b.code, b.lignes.map((l) => l.initiative)])).toEqual([
+      ['priorite', 'p1', ['INI-041', 'INI-009']], ['priorite', 'p2', ['INI-012']], ['priorite', 'p3', ['INI-043']],
+    ])
+    expect(v.budget).toBeNull()
+    expect(v.capacitaire.etp).toBeNull()
+    expect(v.bandes.flatMap((b) => b.lignes).every((l) => l.situation === null)).toBe(true)
     expect(v.fenetre.trimestres).toHaveLength(8)
     expect(v.fenetre.annee).toBe(2027)
-    expect(v.selection).toEqual([{ portefeuille: 'digital', choix: 'initiatives' }, { portefeuille: 'finance', choix: 'initiatives' }, { portefeuille: 'data', choix: 'initiatives' }])
+    expect(v.fenetre.annees).toContain(2027)
   })
 
-  it('une initiative à dater : non arbitrée, sans barre ; le portefeuille est cité et compté dans les insights', async () => {
-    const m = monde(); await jeu(m)
-    await m.poser(ini('INI-060', 'data', { dateSouhaitee: '2027-T2' }))
+  it('la barre est le démarrage et la durée de l\'initiative : les lots ne la changent pas', async () => {
+    const m = monde(); await jeuSimple(m)
+    const l = (await lire(m)).bandes[0]?.lignes.find((x) => x.initiative === 'INI-009')
+    expect(l).toMatchObject({ debut: '2027-T3', duree: 2, fin: '2027-T4', horsFenetre: false, teinte: 1 })
+    expect(l?.lots.map((x) => [x.lot, x.debut, x.aLaSuite, x.suiteDe, x.avantDemarrage, x.equipe])).toEqual([
+      ['INI-009-L1', '2027-T3', true, null, false, 'Socle'], ['INI-009-L2', '2027-T2', false, null, true, 'socle'],
+    ])
+  })
+
+  it('à dater : sans démarrage, même avec un lot daté, avec sa date souhaitée ; absente des bandes ; l\'abandonnée n\'apparaît nulle part', async () => {
+    const m = monde(); await jeuSimple(m)
     const v = await lire(m)
-    expect(v.etat).toBe('non_arbitree')
-    expect(v.raisons.nonArbitres).toEqual(['data'])
-    expect(v.bandes[2]?.barres.map((b) => b.initiative)).toEqual(['INI-050', 'INI-053'])
-    expect(v.insights.simplifiee.bandeau.map((i) => i.code)).toContain('roadmap_non_arbitres')
+    expect(v.aDater).toEqual([{ initiative: 'INI-060', titre: 'Initiative INI-060', portefeuille: 'data', priorite: 'p2', dateSouhaitee: '2027-T2', situation: null }])
+    expect(JSON.stringify(v.bandes)).not.toMatch(/INI-060|INI-070/)
   })
 
-  it('rend les barres rangées par bande ; le pointillé ne concerne que les dates souhaitées', async () => {
-    const m = monde(); await jeu(m)
-    const v = await lire(m)
-    const digital = v.bandes[0]
-    expect(digital?.barres.map((b) => [b.initiative, b.debut, b.duree, b.fin, b.ligne, b.pointille])).toEqual([['INI-009', '2027-T3', 2, '2027-T4', 1, false], ['INI-012', '2027-T1', 3, '2027-T3', 0, false]])
+  it('une ligne hors de la fenêtre reste rendue et marquée', async () => {
+    const m = monde(); await jeuSimple(m)
+    const l = (await lire(m, { annee: 2030 })).bandes.flatMap((b) => b.lignes).find((x) => x.initiative === 'INI-009')
+    expect(l?.horsFenetre).toBe(true)
+    expect(l?.lots.every((x) => x.horsFenetre)).toBe(true)
   })
 
-  it('un portefeuille non arbitré affiche ses dates souhaitées en pointillé', async () => {
-    const m = monde(); await jeu(m)
-    const data = (await lire(m, { selection: [{ portefeuille: 'data', choix: 'souhaite' }] })).bandes[2]
-    expect(data?.source).toEqual({ type: 'souhaite' })
-    expect(data?.barres.every((b) => b.pointille)).toBe(true)
-    expect(data?.barres.map((b) => b.initiative)).toEqual(['INI-050', 'INI-053'])
+  it('badge de dépendance : nombre et niveau de la dépendance non tenue ; classée par une dérogation, il disparaît', async () => {
+    const m = monde(); await jeuSimple(m)
+    expect((await lire(m)).bandes[0]?.lignes.find((x) => x.initiative === 'INI-009')?.dependances).toEqual({ nombre: 1, niveau: 'rouge' })
+    expect((await lire(m)).bandes[0]?.lignes.find((x) => x.initiative === 'INI-041')?.dependances).toBeNull()
+    await m.poser(objets.adr({ id: 'DEC-001', typeDecision: 'derogation', statut: 'acceptee', decideur: 'comite_portefeuille', portefeuille: 'digital', liens: [{ type: 'deroge', cible: 'INI-009', dependance: 'INI-041' }] }))
+    expect((await lire(m)).bandes[0]?.lignes.find((x) => x.initiative === 'INI-009')?.dependances).toBeNull()
   })
 
-  it('badge ⛓ : la source d\'une dépendance non tenue entre portefeuilles ; badge ⚠ absent sans adhérence', async () => {
-    const m = monde(); await jeu(m)
-    const v = await lire(m)
-    const b009 = v.bandes[0]?.barres.find((b) => b.initiative === 'INI-009')
-    expect(b009?.nonTenu).toBe('rouge')
-    expect(v.bandes[1]?.barres.find((b) => b.initiative === 'INI-041')?.nonTenu).toBeNull()
-    expect(v.bandes.flatMap((b) => b.barres).every((b) => b.adherences === 0)).toBe(true)
+  it('métro par lot : un point par lot (l\'initiative sans lot est son point), rang dans le trimestre, pire alerte où le point attend', async () => {
+    const m = monde(); await jeuSimple(m)
+    const { metro } = await lire(m)
+    expect(metro.bandes.map((b) => b.portefeuille)).toEqual(['digital', 'finance'])
+    const noeuds = metro.bandes.flatMap((b) => b.noeuds)
+    expect(noeuds.map((n) => [n.noeud, n.lot, n.debut, n.fin, n.rang])).toEqual([
+      ['INI-009-L1', 'INI-009-L1', '2027-T3', '2027-T3', 0], ['INI-009-L2', 'INI-009-L2', '2027-T2', '2027-T2', 0],
+      ['INI-012', null, '2027-T1', '2027-T3', 0], ['INI-041', null, '2027-T2', '2028-T2', 0], ['INI-043', null, '2027-T1', '2027-T4', 0],
+    ])
+    expect(noeuds.find((n) => n.noeud === 'INI-009-L2')?.avantDemarrage).toBe(true)
+    expect(noeuds.find((n) => n.noeud === 'INI-009-L1')?.nonTenu).toBe('rouge')
+    expect(noeuds.find((n) => n.noeud === 'INI-041')?.nonTenu).toBeNull()
+    expect(JSON.stringify(metro)).not.toMatch(/INI-060|INI-070/)
   })
 
-  it('badge ⚠ : deux initiatives qui touchent la même application se chevauchent', async () => {
-    const m = monde(); await jeu(m)
-    const touche = { type: 'touche', cible: 'APP-001', nature: 'modifie' }
-    await m.poser(ini('INI-030', 'digital', { demarrage: '2027-T1', dureeTrimestres: 2, liens: [touche] }), ini('INI-031', 'finance', { demarrage: '2027-T2', dureeTrimestres: 2, liens: [touche] }))
-    const v = await lire(m)
-    expect(v.bandes.flatMap((b) => b.barres).filter((b) => b.adherences > 0).map((b) => b.initiative)).toEqual(['INI-030', 'INI-031'])
+  it('métro par lot : une dépendance de l\'initiative est rattachée à son premier lot placé, la cible initiative est son dernier lot', async () => {
+    const m = monde(); await jeuSimple(m)
+    const { metro } = await lire(m)
+    expect(metro.liens).toHaveLength(1)
+    expect(metro.liens[0]).toMatchObject({ attend: 'INI-009-L1', fournit: 'INI-041', cible: 'INI-041', etat: 'non_tenue', niveau: 'rouge', classee: false, nature: 'fin_debut' })
   })
 
-  it('losanges de porte : plein si franchie, vide si prévue, avec leur position dans la fenêtre', async () => {
-    const m = monde(); await jeu(m)
-    const b = (await lire(m)).bandes[0]?.barres.find((x) => x.initiative === 'INI-012')
-    expect(b?.maturite).toBe('macro')
-    expect(b?.losanges.map((l) => [l.porte, l.etat, l.date])).toEqual([['a', 'franchie', '2027-03-15'], ['b', 'prevue', '2027-09-01']])
-    expect(b?.losanges[0]?.mois).toBeCloseTo(2.45, 1)
-    expect(b?.losanges[1]?.mois).toBeCloseTo(8, 0)
+  it('métro par lot : une cible sans point (initiative non datée) laisse le lien sans `fournit`, une dérogation le classe', async () => {
+    const m = monde(); await jeuSimple(m)
+    await m.poser(ini('INI-081', 'digital', { demarrage: '2027-T1', liens: [{ type: 'depend_de', cible: 'INI-060' }] }))
+    const l = (await lire(m)).metro.liens.find((x) => x.attend === 'INI-081')
+    expect(l).toMatchObject({ fournit: null, cible: 'INI-060' })
+    await m.poser(objets.adr({ id: 'DEC-001', typeDecision: 'derogation', statut: 'acceptee', decideur: 'comite_portefeuille', portefeuille: 'digital', liens: [{ type: 'deroge', cible: 'INI-009', dependance: 'INI-041' }] }))
+    expect((await lire(m)).metro.liens.find((x) => x.attend === 'INI-009-L1')).toMatchObject({ classee: true })
   })
 
-  it('un losange hors fenêtre n\'est pas positionné, sans erreur', async () => {
-    const m = monde(); await jeu(m)
-    const v = await lire(m, { annee: 2028 })
-    expect(v.fenetre.annee).toBe(2028)
-    const b = v.bandes[0]?.barres.find((x) => x.initiative === 'INI-012')
-    expect(b?.losanges[0]?.mois).toBeNull()
+  it('métro par lot : deux points du même portefeuille au même trimestre ont des rangs successifs', async () => {
+    const m = monde(); await jeuSimple(m)
+    await m.poser(ini('INI-082', 'digital', { demarrage: '2027-T1', dureeTrimestres: 1 }))
+    const noeuds = (await lire(m)).metro.bandes.flatMap((b) => b.noeuds).filter((n) => n.debut === '2027-T1' && n.initiative !== 'INI-043')
+    expect(noeuds.map((n) => [n.noeud, n.rang])).toEqual([['INI-012', 0], ['INI-082', 1]])
   })
 
-  it('filtre de maturité du chiffrage : ne garde que les initiatives de cette maturité, le verdict reste complet', async () => {
-    const m = monde(); await jeu(m)
-    const v = await lire(m, { maturite: 'macro' })
-    expect(v.bandes.flatMap((b) => b.barres).map((b) => b.initiative)).toEqual(['INI-012'])
-    expect(v.affichees).toBe(1)
-    expect(v.total).toBe(6)
-    expect(v.insights.simplifiee.bandeau.find((i) => i.code === 'roadmap_non_tenues')?.params).toEqual({ n: 1 })
-    expect(v.filtres).toEqual({ origine: null, maturite: 'macro', priorite: null })
-    expect((await lire(m, { maturite: 'fermee' })).affichees).toBe(0)
+  it('lots par équipe : deux graphies fusionnées, lots comptés par trimestre', async () => {
+    const m = monde(); await jeuSimple(m)
+    const e = (await lire(m)).capacitaire.equipes
+    expect(e).toEqual([{ equipe: 'Socle', trimestres: [0, 1, 1, 0, 0, 0, 0, 0] }])
   })
 
-  it('priorité et rang sur chaque barre, filtre de priorité, insight « N P1 dont M démarrent »', async () => {
-    const m = monde(); await jeu(m)
-    await m.poser(ini('INI-009', 'digital', { demarrage: '2027-T3', dureeTrimestres: 2, priorite: 'p1', rang: 2, liens: [{ type: 'depend_de', cible: 'INI-041' }] }), ini('INI-012', 'digital', { demarrage: '2027-T1', dureeTrimestres: 3, priorite: 'p1', rang: 1, origine: 'modernisation' }), ini('INI-041', 'finance', { demarrage: '2027-T2', dureeTrimestres: 5, priorite: 'p2', origine: 'technique' }))
-    const v = await lire(m)
-    expect(v.bandes[0]?.barres.map((b) => [b.initiative, b.priorite, b.rang])).toEqual([['INI-009', 'p1', 2], ['INI-012', 'p1', 1]])
-    expect(v.bandes[1]?.barres.find((b) => b.initiative === 'INI-041')).toMatchObject({ priorite: 'p2', rang: null })
-    expect(v.insights.simplifiee.bandeau.find((i) => i.code === 'roadmap_p1')?.params).toEqual({ n: 2, m: 1, trimestre: '2027-T1' })
-    const p1 = await lire(m, { priorite: 'p1' })
-    expect(p1.bandes.flatMap((b) => b.barres).map((b) => b.initiative)).toEqual(['INI-009', 'INI-012'])
-    expect(p1.filtres.priorite).toBe('p1')
-    expect(p1.total).toBe(6)
-    expect((await lire(m, { priorite: 'p3' })).bandes.flatMap((b) => b.barres).map((b) => b.initiative)).toContain('INI-043')
+  it('initiative sans portefeuille : dans sa bande de priorité', async () => {
+    const m = monde(); await m.poser(ini('INI-080', null, { demarrage: '2027-T1', priorite: 'p3' }))
+    expect((await lire(m)).bandes.map((b) => [b.code, b.lignes.map((l) => [l.initiative, l.portefeuille])])).toEqual([['p3', [['INI-080', null]]]])
   })
 
-  it('filtre d\'origine', async () => {
-    const m = monde(); await jeu(m)
-    const v = await lire(m, { origine: 'technique' })
-    expect(v.bandes.flatMap((b) => b.barres).map((b) => b.initiative)).toEqual(['INI-041', 'INI-050'])
+  it('aucun scénario ni composition dans le référentiel : la lecture ne dépend que des dates des initiatives', async () => {
+    const m = monde(); await jeuSimple(m)
+    expect(await m.index.lister('scenario')).toEqual([])
+    expect((await lire(m)).bandes.flatMap((b) => b.lignes)).toHaveLength(4)
   })
 
-  it('insights calculés : initiatives, non tenues, phrase de la correspondance non tenue', async () => {
-    const m = monde(); await jeu(m)
-    const { simplifiee } = (await lire(m)).insights
-    expect(simplifiee.bandeau.map((i) => i.code)).toEqual(['roadmap_initiatives', 'roadmap_non_tenues'])
-    expect(simplifiee.bandeau[0]?.params).toEqual({ n: 6, portefeuilles: 3 })
-    expect(simplifiee.lecture[0]).toMatchObject({ code: 'roadmap_attend', params: { attend: 'INI-009', fournit: 'INI-041', fin: '2028-T2' } })
-  })
-
-  it('une sélection simulée rend l\'état « simulée » ; un choix invalide ne bloque pas', async () => {
-    const m = monde(); await jeu(m)
-    await m.poser(objets.scenario({ id: 'SCN-003', portefeuille: 'digital', statut: 'brouillon', placements: [{ lot: 'INI-009', debut: '2028-T3', duree: 1 }] }))
-    const v = await lire(m, { selection: [{ portefeuille: 'digital', choix: 'SCN-003' as never }, { portefeuille: 'finance', choix: 'SCN-999' as never }] })
-    expect(v.etat).toBe('simulee')
-    expect(v.bandes[0]?.source).toMatchObject({ type: 'scenario', id: 'SCN-003' })
-    expect(v.bandes[1]?.alerte).toBe('choix_invalide')
-    // INI-009 démarre après INI-041 : plus de correspondance non tenue.
-    expect(v.correspondances[0]?.etat).toBe('tenue')
-  })
-
-  it('une composition enregistrée inconnue : objet introuvable ; entrée invalide : erreur de validation', async () => {
-    const m = monde(); await jeu(m)
-    expect(await lireRoadmapVues(avec(m))({ composition: 'CMP-2026-01' as never })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
-    expect(await lireRoadmapVues(avec(m))({ annee: 1 })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
-  })
-
-  it('référentiel vide : une bande par portefeuille, aucune barre, rien ne plante', async () => {
+  it('référentiel vide : rien ne plante, année du jour ; entrée invalide : validation', async () => {
     const m = monde()
     const v = await lire(m)
-    expect(v.bandes.every((b) => b.barres.length === 0 && b.lignes === 0)).toBe(true)
-    expect(v.insights.simplifiee.lecture).toEqual([])
+    expect(v.bandes).toEqual([])
     expect(v.fenetre.annee).toBe(2026)
-  })
-
-  it('une extension Capacité inactive ne laisse aucune trace dans la lecture', async () => {
-    const m = monde(); await jeu(m)
-    expect(JSON.stringify(await lire(m))).not.toMatch(/capacite|squad/i)
+    expect(await lireRoadmapVues(avec(m))({ annee: 1 })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    expect(await lireRoadmapVues(avec(m))({ selection: [] } as never)).toMatchObject({ ok: false, erreur: { code: 'validation' } })
   })
 
   it('tout rôle reconnu lit', async () => {
     for (const role of ['architecte', 'decideur', 'porteur', 'lecteur'] as const) {
-      const m = monde([role]); await jeu(m)
+      const m = monde([role]); await jeuSimple(m)
       expect((await lireRoadmapVues(avec(m))()).ok).toBe(true)
     }
   })
 })
 
-describe('lireRoadmapVues : vue dépendances (F02)', () => {
-  it('correspondance non tenue : fournit, attend, écart en mois, date tenable, jours pour l\'arbitrage', async () => {
-    const m = monde(); await jeu(m)
-    const v = await lire(m)
-    const c = v.correspondances.find((x) => x.attend === 'INI-009')
-    expect(c).toMatchObject({ fournit: 'INI-041', etat: 'non_tenue', niveau: 'rouge', fournitPortefeuille: 'finance', attendPortefeuille: 'digital', fournitTitre: 'Initiative INI-041', attendTitre: 'Initiative INI-009' })
-    expect(c?.ecartTrimestres).toBeGreaterThan(0)
-    expect(c?.ecartMois).toBe((c?.ecartTrimestres ?? 0) * 3)
-    expect(c?.ecartJours).toBe((c?.ecartTrimestres ?? 0) * 90)
-    expect(c?.dateTenable).not.toBeNull()
-  })
+/** Avec Budget : INI-001 retenue au T1, INI-006 projetée, INI-015 non retenue, INI-016 non chiffrée, INI-012 (Data) à dater. */
+const jeuBudget = async (m: Monde, exercice: object = {}) =>
+  m.poser(
+    objets.exercice({
+      enveloppe: 12_000_000, joursProductifsEtpAn: 240,
+      portefeuilles: [{ portefeuille: 'data', enveloppe: 3_000_000, tj: 1000, capaciteEtp: 10 }, { portefeuille: 'digital', enveloppe: 6_000_000, tj: 1000, capaciteEtp: 16 }],
+      campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }], ...exercice,
+    }),
+    ini('INI-001', 'digital', { demarrage: '2027-T1', dureeTrimestres: 2, statutBudget: 'qualifiee', sousEnveloppes: sous(600_000), campagneRetenue: T1, lots: [lot('INI-001', 1, { equipe: 'Socle' })] }),
+    ini('INI-006', 'digital', { demarrage: '2027-T3', dureeTrimestres: 4, statutBudget: 'qualifiee', sousEnveloppes: sous(450_000) }),
+    ini('INI-015', 'data', { demarrage: '2027-T2', statutBudget: 'non_retenue', sousEnveloppes: sous(300_000) }),
+    ini('INI-016', null, { demarrage: '2027-T2', statutBudget: 'qualifiee', sousEnveloppes: sous(100_000) }),
+    ini('INI-012', 'data', { dateSouhaitee: '2027-T4', statutBudget: 'qualifiee', sousEnveloppes: sous(300_000) }),
+  )
 
-  it('correspondance tenue (Data attend Finance) avec sa marge ; matrice des flux', async () => {
-    const m = monde(); await jeu(m)
-    const v = await lire(m)
-    const c = v.correspondances.find((x) => x.attend === 'INI-053')
-    expect(c).toMatchObject({ fournit: 'INI-043', etat: 'tenue', niveau: null })
-    expect(c?.margeMois).toBeGreaterThan(0)
-    expect(v.flux.cellules).toEqual([
-      { fournit: 'finance', attend: 'data', n: 1, nonTenues: 0, tenues: 1 },
-      { fournit: 'finance', attend: 'digital', n: 1, nonTenues: 1, tenues: 0 },
+describe('lireRoadmapVues avec Budget : un exercice', () => {
+  it('exercice par défaut, horizon de huit trimestres, bandes par portefeuille dans l\'ordre de l\'exercice, situation de chaque ligne', async () => {
+    const m = monde(); await jeuBudget(m)
+    const v = await lire(m, {}, ['budget'])
+    expect(v.budget).toMatchObject({ exercice: EXE, annee: 2027, nonRetenues: false, nonRetenuesMasquees: 1 })
+    expect(v.budget?.exercices).toEqual([{ id: EXE, annee: 2027, statut: 'ouvert' }])
+    expect(v.fenetre.trimestres).toEqual(['2027-T1', '2027-T2', '2027-T3', '2027-T4', '2028-T1', '2028-T2', '2028-T3', '2028-T4'])
+    expect(v.fenetre.annees).toEqual([])
+    expect(v.bandes.map((b) => [b.genre, b.code, b.lignes.map((l) => [l.initiative, l.situation, l.teinte])])).toEqual([
+      ['portefeuille', 'digital', [['INI-001', 'retenue', 2], ['INI-006', 'projetee', 2]]], ['portefeuille', null, [['INI-016', 'projetee', 0]]],
     ])
-    expect(v.flux.centre?.portefeuille).toBe('finance')
+    expect(v.aDater.map((a) => [a.initiative, a.situation, a.dateSouhaitee])).toEqual([['INI-012', 'projetee', '2027-T4']])
   })
 
-  it('initiatives sans correspondance ni adhérence : masquées et comptées ; les autres ont une ligne de métro', async () => {
-    const m = monde(); await jeu(m)
-    const v = await lire(m)
-    const toutes = v.bandes.flatMap((b) => b.barres)
-    expect(toutes.filter((b) => b.enRelation).map((b) => b.initiative).sort()).toEqual(['INI-009', 'INI-041', 'INI-043', 'INI-053'])
-    expect(v.masquees).toBe(2)
-    expect(toutes.filter((b) => !b.enRelation).every((b) => b.ligneMetro === -1)).toBe(true)
-    expect(toutes.filter((b) => b.enRelation).every((b) => b.ligneMetro >= 0)).toBe(true)
+  it('les non retenues se montrent sur demande, et ne sont plus comptées comme masquées', async () => {
+    const m = monde(); await jeuBudget(m)
+    const v = await lire(m, { nonRetenues: true }, ['budget'])
+    expect(v.budget).toMatchObject({ nonRetenues: true, nonRetenuesMasquees: 0 })
+    expect(v.bandes.find((b) => b.code === 'data')?.lignes.map((l) => [l.initiative, l.situation])).toEqual([['INI-015', 'non_retenue']])
   })
 
-  it('nœud : une initiative qui cumule correspondance et adhérence', async () => {
-    const m = monde(); await jeu(m)
-    const touche = { type: 'touche', cible: 'APP-001', nature: 'modifie' }
-    await m.poser(ini('INI-009', 'digital', { demarrage: '2027-T3', dureeTrimestres: 2, liens: [{ type: 'depend_de', cible: 'INI-041' }, touche] }), ini('INI-031', 'finance', { demarrage: '2027-T3', dureeTrimestres: 2, liens: [touche] }))
-    const v = await lire(m)
-    expect(v.noeuds[0]).toMatchObject({ initiative: 'INI-009', correspondances: 1, adherences: 1 })
-    expect(v.insights.dependances.bandeau.find((i) => i.code === 'noeuds')?.params).toMatchObject({ n: 1, initiative: 'INI-009' })
+  it('une initiative sans sous-enveloppes est « non retenue » (RG-RMP-07) : masquée par défaut, visible sur demande', async () => {
+    const m = monde(); await jeuBudget(m)
+    await m.poser(ini('INI-020', 'digital', { demarrage: '2027-T2', statutBudget: 'qualifiee' }))
+    const lignes = (v: Awaited<ReturnType<typeof lire>>) => v.bandes.flatMap((b) => b.lignes).filter((l) => l.initiative === 'INI-020').map((l) => l.situation)
+    expect(lignes(await lire(m, {}, ['budget']))).toEqual([])
+    expect(lignes(await lire(m, { nonRetenues: true }, ['budget']))).toEqual(['non_retenue'])
   })
 
-  it('une dépendance interne à un portefeuille n\'est pas une correspondance', async () => {
-    const m = monde()
-    await m.poser(ini('INI-001', 'digital', { demarrage: '2027-T1' }), ini('INI-002', 'digital', { demarrage: '2027-T2', liens: [{ type: 'depend_de', cible: 'INI-001' }] }))
-    const v = await lire(m)
-    expect(v.correspondances).toEqual([])
-    expect(v.insights.dependances.bandeau.map((i) => i.code)).toEqual(['correspondances'])
+  it('même début que la grille de la campagne (debutEffectif) pour une initiative datée', async () => {
+    const m = monde(); await jeuBudget(m)
+    const v = await lire(m, {}, ['budget'])
+    const exercice = Exercice.parse((await m.index.lire(EXE)))
+    const i = await m.index.lire(IniId.parse('INI-006'))
+    if (i?.type !== 'initiative') throw new Error('initiative attendue')
+    const montants = montantsInitiative(i, contexteMontants(exercice, i.portefeuille))
+    const l = v.bandes.flatMap((b) => b.lignes).find((x) => x.initiative === 'INI-006')
+    expect(l?.debut).toBe(montants.debutEffectif)
+  })
+
+  it('exercice demandé, exercice inconnu : objet introuvable', async () => {
+    const m = monde(); await jeuBudget(m)
+    await m.poser(objets.exercice({ id: 'EXE-2026', annee: 2026, statut: 'clos' }))
+    const v = await lire(m, { exercice: 'EXE-2026' as ExerciceId }, ['budget'])
+    expect(v.budget?.exercice).toBe('EXE-2026')
+    expect(v.fenetre.trimestres[0]).toBe('2026-T1')
+    expect(v.budget?.exercices.map((e) => e.id)).toEqual([EXE, 'EXE-2026'])
+    expect(await lireRoadmapVues(avec(m, ['budget']))({ exercice: 'EXE-2030' as ExerciceId })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+  })
+
+  it('Budget actif sans exercice : se lit comme sans Budget (par priorité, budget nul)', async () => {
+    const m = monde(); await jeuSimple(m)
+    const v = await lire(m, {}, ['budget'])
+    expect(v.budget).toBeNull()
+    expect(v.bandes.map((b) => b.genre)).toEqual(['priorite', 'priorite', 'priorite'])
+  })
+
+  it('Capacitaire : ETP annoncés avec la campagne annuelle ouverte ; campagne nulle sans annuelle ; nuls sans Capacité', async () => {
+    const m = monde(); await jeuBudget(m)
+    expect((await lire(m, {}, ['budget', 'capacite'])).capacitaire.etp).toEqual({ exercice: EXE, campagne: 'EXE-2027-A' })
+    expect((await lire(m, {}, ['budget'])).capacitaire.etp).toBeNull()
+    const m2 = monde(); await jeuBudget(m2, { campagnes: [] })
+    expect((await lire(m2, {}, ['budget', 'capacite'])).capacitaire.etp).toEqual({ exercice: EXE, campagne: null })
+    expect((await lire(m, {}, ['budget', 'capacite'])).capacitaire.equipes).toEqual([{ equipe: 'Socle', trimestres: [1, 0, 0, 0, 0, 0, 0, 0] }])
+  })
+
+  it('exercice demandé sans l\'extension Budget : ignoré, aucune trace', async () => {
+    const m = monde(); await jeuBudget(m)
+    const v = await lire(m, { exercice: EXE })
+    expect(v.budget).toBeNull()
+    expect(v.bandes.every((b) => b.genre === 'priorite')).toBe(true)
   })
 })

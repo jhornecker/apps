@@ -40,16 +40,6 @@ const adr = (a: DonneesAdr) => ({
   regles_en_ecart: a.reglesEnEcart.slice(0, REGLES_MAX).map((r) => ({ id: r.id, titre: couper(r.titre, TITRE_MAX) })),
 })
 
-const paramBorne = (v: string | number | readonly string[]): string | number | string[] => {
-  if (typeof v === 'string') return couper(v, TITRE_MAX)
-  if (typeof v === 'number') return v
-  return v.slice(0, 30).map((x) => couper(x, TITRE_MAX))
-}
-
-/** Paramètres d'un insight : textes coupés, listes bornées (les nombres passent tels quels). */
-const params = (p: Readonly<Record<string, string | number | readonly string[]>>): Record<string, string | number | string[]> =>
-  Object.fromEntries(Object.entries(p).slice(0, 20).map(([k, v]) => [k, paramBorne(v)]))
-
 /** Client HTTP du service de rendu Python. Aucune erreur ne porte l'URL ni le corps. */
 export class RenduDocumentsHttp implements RenduDocuments {
   readonly #o: Required<Omit<OptionsRendu, 'fetch'>> & { fetch: Fetch }
@@ -119,44 +109,18 @@ export class RenduDocumentsHttp implements RenduDocuments {
     })
   }
 
-  /** Roadmap : faits coupés aux bornes du service (bandes, barres, correspondances, insights). */
+  /** Roadmap, vision simple : faits coupés aux bornes du service (bandes, lignes, « à dater »). */
   roadmap(d: DonneesRoadmap): Promise<Result<Uint8Array, ErreurRendu>> {
     const t = (v: string): string => couper(v, TITRE_MAX)
-    const insights = (i: DonneesRoadmap['insights']['simplifiee']) => ({
-      bandeau: i.bandeau.slice(0, 20).map((x) => ({ code: x.code, ton: x.ton, params: params(x.params) })),
-      lecture: i.lecture.slice(0, 20).map((x) => ({ code: x.code, ton: x.ton, params: params(x.params) })),
-    })
     return this.#poster('/rendu/roadmap', {
-      photographie: d.photographie, etat: d.etat,
-      composition: d.composition.slice(0, 100).map((c) => ({ code: c.code, libelle: t(c.libelle), source: c.source, scenario: c.scenario === null ? null : t(c.scenario), statut: c.statut })),
-      fenetre: d.fenetre, filtres: d.filtres, origines: d.origines.slice(0, 20), vues: d.vues,
+      photographie: d.photographie, exercice: d.exercice, fenetre: d.fenetre,
       bandes: d.bandes.slice(0, 100).map((b) => ({
-        code: b.code, libelle: t(b.libelle), source: b.source, scenario: b.scenario === null ? null : t(b.scenario), statut: b.statut, lignes: b.lignes, lignes_metro: b.lignesMetro,
-        barres: b.barres.slice(0, 300).map((x) => ({
-          initiative: x.initiative, titre: t(x.titre), origine: x.origine, rang_origine: x.rangOrigine, maturite: x.maturite, debut: x.debut, duree: x.duree, ligne: x.ligne, ligne_metro: x.ligneMetro,
-          pointille: x.pointille, non_tenu: x.nonTenu, adherences: x.adherences, en_relation: x.enRelation, losanges: x.losanges.slice(0, 4),
+        genre: b.genre, code: b.code, libelle: b.libelle === null ? null : t(b.libelle),
+        lignes: b.lignes.slice(0, 300).map((x) => ({
+          initiative: x.initiative, titre: t(x.titre), teinte: x.teinte, debut: x.debut, duree: x.duree, situation: x.situation, dependances_non_tenues: x.dependancesNonTenues,
         })),
       })),
-      correspondances: d.correspondances.slice(0, 200).map((c) => ({
-        fournit: c.fournit, fournit_titre: t(c.fournitTitre), fournit_portefeuille: c.fournitPortefeuille, attend: c.attend, attend_titre: t(c.attendTitre), attend_portefeuille: c.attendPortefeuille,
-        nature: c.nature, criticite: c.criticite, etat: c.etat, ecart_mois: c.ecartMois, marge_mois: c.margeMois, date_tenable: c.dateTenable, fin_fournit: c.finFournit, debut_attend: c.debutAttend,
-      })),
-      flux: d.flux.slice(0, 400).map((c) => ({ fournit: c.fournit, attend: c.attend, n: c.n, non_tenues: c.nonTenues, tenues: c.tenues })),
-      insights_simplifiee: insights(d.insights.simplifiee), insights_dependances: insights(d.insights.dependances),
-      // Vue capacitaire : absente (omise du JSON) sans l'extension Capacité ; les faits sont ceux de l'écran, coupés aux bornes du service
-      capacite: d.capacite === undefined ? undefined : {
-        parametres: { dev_nominal: d.capacite.parametres.devNominal, dev_max: d.capacite.parametres.devMax, engagement_min_mois: d.capacite.parametres.engagementMinMois },
-        resume: { squads: d.capacite.resume.squads, squads_an: d.capacite.resume.squadsAn, cout_total: d.capacite.resume.coutTotal },
-        bandes: d.capacite.bandes.slice(0, 100).map((b) => ({
-          code: b.code, libelle: t(b.libelle), source: b.source, scenario: b.scenario === null ? null : t(b.scenario), statut: b.statut, enveloppe: b.enveloppe, verdict: b.verdict,
-          trimestres: b.trimestres.slice(0, 8), squads: b.squads.slice(0, 50).map((x) => ({ code: x.code, debut: x.debut, fin: x.fin, fin_effective: x.finEffective, etat: x.etat })),
-          nouvelles: b.nouvelles.slice(0, 20), insights: b.insights.slice(0, 20).map((x) => ({ code: x.code, ton: x.ton, params: params(x.params) })),
-        })),
-        transverse: {
-          equipes: d.capacite.transverse.equipes.slice(0, 20).map((e) => ({ code: e.code, libelle: t(e.libelle), trimestres: e.trimestres.slice(0, 8) })),
-          insights: d.capacite.transverse.insights.slice(0, 40),
-        },
-      },
+      a_dater: d.aDater.slice(0, 200).map((x) => ({ initiative: x.initiative, titre: t(x.titre), portefeuille: x.portefeuille, date_souhaitee: x.dateSouhaitee })),
     })
   }
 

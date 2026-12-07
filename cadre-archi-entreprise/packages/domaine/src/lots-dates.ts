@@ -40,6 +40,26 @@ export const placementsDeInitiative = (i: InitiativeDatee): Readonly<Record<stri
   return placements
 }
 
+/**
+ * RG-OLO-03 : pour chaque lot non abandonné **non daté** et placé, le lot qui le précède dans la liste (non abandonné) ; `null` s'il est
+ * le premier (il suit le démarrage de l'initiative). Les lots datés, abandonnés ou « à dater » n'ont pas d'entrée. Même parcours que
+ * `placementsDeInitiative` (une seule définition de « à la suite »).
+ */
+export const precedentsDesLots = (i: InitiativeDatee): Readonly<Partial<Record<LotIniId, LotIniId | null>>> => {
+  const precedents: Partial<Record<LotIniId, LotIniId | null>> = {}
+  let suivant: number | null = i.demarrage === undefined || i.demarrage === null ? null : indexDe(i.demarrage)
+  let precedent: LotIniId | null = null
+  for (const lot of i.lots) {
+    if (lot.statut === 'abandonne') continue
+    const date = lot.demarrage ?? null
+    const debut = date === null ? suivant : indexDe(date)
+    if (date === null && debut !== null) precedents[lot.id] = precedent
+    precedent = lot.id
+    if (debut !== null) suivant = debut + duree(lot)
+  }
+  return precedents
+}
+
 /** RG-LOT-03 : lots dont le trimestre effectif précède le démarrage de l'initiative. Vide si l'initiative n'est pas datée. */
 export const lotsAvantDemarrage = (i: InitiativeDatee): ReadonlySet<LotIniId> => {
   const avant = new Set<LotIniId>()
@@ -67,7 +87,8 @@ export const decalerDemarrage = <T extends InitiativeDatee>(i: T, nouveau: Trime
 }
 
 const MAX_EQUIPES_SUGGEREES = 50
-const normaliser = (e: string): string => e.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('fr')
+/** Graphie comparable d'une équipe : casse et accents ignorés (RG-LOT-05, RG-RMP-06). */
+export const normaliserEquipe = (e: string): string => e.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('fr')
 
 /**
  * RG-LOT-05 : équipes déjà saisies sur les lots des initiatives du portefeuille, sans doublon (casse et accents ignorés, la première
@@ -78,7 +99,7 @@ export const equipesSuggerees = (initiatives: readonly { readonly portefeuille: 
   for (const ini of initiatives) {
     if (ini.portefeuille !== portefeuille) continue
     for (const lot of ini.lots) {
-      if (lot.equipe !== null && !vues.has(normaliser(lot.equipe))) vues.set(normaliser(lot.equipe), lot.equipe)
+      if (lot.equipe !== null && !vues.has(normaliserEquipe(lot.equipe))) vues.set(normaliserEquipe(lot.equipe), lot.equipe)
     }
   }
   return [...vues.values()].toSorted((a, b) => a.localeCompare(b, 'fr')).slice(0, MAX_EQUIPES_SUGGEREES)

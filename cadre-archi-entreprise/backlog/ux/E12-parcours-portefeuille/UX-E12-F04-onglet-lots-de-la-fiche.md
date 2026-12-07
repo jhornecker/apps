@@ -28,6 +28,6 @@ En tant qu'architecte ou porteur, je veux découper mon initiative en lots daté
 ## Critères d'acceptation
 
 - [ ] Fidèle à l'écran 4 de la maquette.
-- [ ] Dater un lot avant le démarrage affiche l'alerte et enregistre.
-- [ ] Les suggestions d'équipe viennent du serveur ; une équipe nouvelle se saisit librement.
+- [x] Dater un lot avant le démarrage affiche l'alerte et enregistre.
+- [x] Les suggestions d'équipe viennent du serveur ; une équipe nouvelle se saisit librement.
 - [ ] Navigation au clavier, contrastes AA, 390 px sans défilement horizontal.

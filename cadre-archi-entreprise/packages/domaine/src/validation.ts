@@ -332,14 +332,3 @@ export const maturiteChiffrage = (initiative: Pick<SurValidation, 'portes'>): Ma
   if (porteFranchie(initiative.portes.a)) return 'macro'
   return 'indicative'
 }
-
-/** Marqueur de porte pour la roadmap : losange plein si franchie, vide si prévue (consommé par L4-E09-F01). */
-export type LosangePorte = { readonly porte: CodePorte; readonly etat: 'franchie' | 'prevue'; readonly date: DateIso }
-
-export const losangesDePorte = (initiative: Pick<SurValidation, 'portes'>): readonly LosangePorte[] =>
-  CODES_PORTE.flatMap((code): LosangePorte[] => {
-    const p = initiative.portes[code]
-    if (porteFranchie(p) && p.franchieLe !== null) return [{ porte: code, etat: 'franchie', date: p.franchieLe }]
-    if (p.issue === null && p.prevue !== null) return [{ porte: code, etat: 'prevue', date: p.prevue }]
-    return []
-  })

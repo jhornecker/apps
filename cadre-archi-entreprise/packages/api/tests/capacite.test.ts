@@ -163,8 +163,7 @@ describe('API Capacité : vues capacitaires de la planification et de la roadmap
     expect(r.json().transverse.equipes[0]).toMatchObject({ code: 'archi' })
     expect((await h.get(`/capacite/${scn}/squads?annee=abc`)).statusCode).toBe(400)
     expect((await h.get('/capacitaire/roadmap?selection=pas-valide')).statusCode).toBe(400)
-    const ex = await h.post('exporterRoadmap', { vues: ['capacitaire'] })
-    expect(ex.statusCode).toBe(200)
+    expect((await h.post('exporterRoadmap', { vues: ['capacitaire'] })).statusCode).toBe(400)
   })
   it('extension inactive : refus 422 des deux lectures, la vue capacitaire n’est pas exportable (400)', async () => {
     const h = await demarrer(['architecture'])

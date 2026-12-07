@@ -1,7 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, onMounted, ref, watch } from 'vue'
+import DatesLot from '~/components/fiches/DatesLot.vue'
+import DemarrageLots from '~/components/fiches/DemarrageLots.vue'
 import FormulaireLot from '~/components/fiches/FormulaireLot.vue'
+import FriseLots from '~/components/fiches/FriseLots.vue'
 import OngletLots from '~/components/fiches/OngletLots.vue'
 import Carte from '~/components/socle/Carte.vue'
 import InterrupteurNiveau from '~/components/socle/InterrupteurNiveau.vue'
@@ -221,7 +224,7 @@ describe('FormulaireLot', () => {
     await w.find('textarea').setValue('Parcours')
     await w.find('form').trigger('submit')
     await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/ajouterLot', 'POST', { initiative: 'INI-001', titre: 'Souscription', livrables: 'Parcours', dureeTrimestres: null, liens: [] })
+    expect(ecrire).toHaveBeenCalledWith('commandes/ajouterLot', 'POST', { initiative: 'INI-001', titre: 'Souscription', livrables: 'Parcours', dureeTrimestres: null, liens: [], demarrage: null, equipe: null })
     expect(w.emitted('fait')).toHaveLength(1)
   })
   it('ajoute une dépendance vers un lot d\'une autre initiative (le lot lui-même n\'est pas proposé)', async () => {
@@ -229,10 +232,11 @@ describe('FormulaireLot', () => {
     await w.find('input.recherche').setValue('INI-041')
     await flushPromises()
     expect(lire).toHaveBeenCalledWith('lots?initiative=INI-041')
-    const options = w.findAll('select')[0]?.findAll('option').map((o) => o.text()) ?? []
+    const selecteur = w.findAll('select').find((x) => x.text().includes('INI-041-L1'))
+    const options = selecteur?.findAll('option').map((o) => o.text()) ?? []
     expect(options.some((o) => o.includes('INI-041-L1'))).toBe(true)
     expect(options.some((o) => o.includes('INI-001-L2'))).toBe(false)
-    await w.findAll('select')[0]?.setValue('INI-041-L1')
+    await selecteur?.setValue('INI-041-L1')
     await w.findAll('button').find((b) => b.text() === 'Ajouter')?.trigger('click')
     await w.find('form').trigger('submit')
     await flushPromises()
@@ -248,6 +252,74 @@ describe('FormulaireLot', () => {
     await flushPromises()
     expect(w.find('[role="alert"]').text()).toContain('n\'existe pas')
     expect(w.emitted('fait')).toBeUndefined()
+  })
+})
+
+describe('datation des lots (UX-E12-L2)', () => {
+  const lotDate = (surcharge: object = {}) => lot(2, 'a_planifier', { demarrage: null, equipe: null, suiteDe: null, periode: { debut: '2027-T2', fin: '2027-T3' }, dureeTrimestres: 2, ...surcharge }) as never
+  const trimestres = ['2027-T1', '2027-T2', '2027-T3']
+  const monterDates = (props: object = {}) => mount(DatesLot, { props: { lot: lotDate(), modifiable: true, occupe: false, trimestres, equipes: ['Équipe Front'], demarrageInitiative: '2027-T1', reste: 0, dureeInitiative: 3, ...props }, global: { plugins: [i18n] } })
+
+  it('émet le trimestre choisi, ou null pour « à la suite », seulement s\'il change', async () => {
+    const w = monterDates()
+    await w.findAll('select')[0]?.setValue('2027-T3')
+    expect(w.emitted('modifier')?.[0]).toEqual([{ demarrage: '2027-T3' }])
+    const daté = monterDates({ lot: lotDate({ demarrage: '2027-T2' }) })
+    await daté.findAll('select')[0]?.setValue('')
+    expect(daté.emitted('modifier')?.[0]).toEqual([{ demarrage: null }])
+    const inchange = monterDates({ lot: lotDate({ demarrage: '2027-T2' }) })
+    await inchange.findAll('select')[0]?.setValue('2027-T2')
+    expect(inchange.emitted('modifier')).toBeUndefined()
+  })
+  it('équipe : envoyée au changement validé, suggestions du serveur', async () => {
+    const w = monterDates()
+    expect(w.findAll('datalist option').map((o) => o.attributes('value'))).toEqual(['Équipe Front'])
+    await w.find('input').setValue('Équipe Back')
+    await w.find('input').trigger('change')
+    expect(w.emitted('modifier')?.[0]).toEqual([{ equipe: 'Équipe Back' }])
+  })
+  it('durée sur place : l\'avertissement de croissance précède l\'envoi, refus = rien d\'envoyé', async () => {
+    const confirmer = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true)
+    vi.stubGlobal('confirm', confirmer)
+    window.confirm = confirmer
+    const w = monterDates()
+    const duree = w.findAll('select')[1]
+    await duree?.setValue('4')
+    expect(confirmer).toHaveBeenCalledOnce()
+    expect(w.emitted('modifier')).toBeUndefined()
+    await duree?.setValue('4')
+    expect(w.emitted('modifier')?.[0]).toEqual([{ dureeTrimestres: 4 }])
+    vi.unstubAllGlobals()
+  })
+  it('aide « à la suite de » servie par le serveur, et alerte non bloquante avant le démarrage', () => {
+    expect(monterDates({ lot: lotDate({ suiteDe: 'INI-004-L1' }) }).text()).toContain('INI-004-L1')
+    expect(monterDates().text()).toContain('Au démarrage de l\'initiative')
+    const w = monterDates({ lot: lotDate({ demarrage: '2026-T4', alertes: ['lot_avant_demarrage'] }) })
+    expect(w.find('[role="status"]').text()).toContain('Avant le démarrage de l\'initiative')
+    expect(w.find('[role="status"]').text()).toContain('Vous pouvez enregistrer')
+  })
+  it('hors modifiable : valeurs en texte, aucun champ', () => {
+    const w = monterDates({ modifiable: false })
+    expect(w.find('select').exists()).toBe(false)
+    expect(w.find('input').exists()).toBe(false)
+  })
+  it('démarrage de l\'initiative : « à dater » émet null ; hors modifiable, texte seul', async () => {
+    const w = mount(DemarrageLots, { props: { demarrage: '2027-T1', modifiable: true, occupe: false, trimestres }, global: { plugins: [i18n], stubs: { BoutonPlus: { template: '<button class="plus" @click="$emit(\'click\')" />' } } } })
+    await w.find('select').setValue('')
+    expect(w.emitted('definir')?.[0]).toEqual([null])
+    const lecture = mount(DemarrageLots, { props: { demarrage: null, modifiable: false, occupe: false, trimestres }, global: { plugins: [i18n] } })
+    expect(lecture.find('select').exists()).toBe(false)
+    expect(lecture.text()).toContain('À dater')
+  })
+  it('frise : fenêtre ancrée sur le plus ancien lot placé, lot hors fenêtre signalé (INI-004, lots 2027 puis 2028-T2)', () => {
+    const w = mount(FriseLots, { props: { lots: [lotDate({ id: 'INI-004-L1', periode: { debut: '2027-T1', fin: '2027-T2' } }), lotDate({ id: 'INI-004-L2', periode: { debut: '2028-T2', fin: '2028-T2' } }), lotDate({ id: 'INI-004-L3', periode: { debut: '2029-T3', fin: '2029-T3' } })] as never }, global: { plugins: [i18n] } })
+    expect(w.findAll('[role="img"]')).toHaveLength(2)
+    expect(w.text()).toContain('INI-004-L3 : hors de la fenêtre')
+  })
+  it('frise : les lots à leur période servie, un lot sans période est « à dater »', () => {
+    const w = mount(FriseLots, { props: { lots: [lotDate(), lot(3, 'a_planifier')] as never }, global: { plugins: [i18n] } })
+    expect(w.findAll('[role="img"]')).toHaveLength(1)
+    expect(w.text()).toContain('INI-001-L3 : à dater')
   })
 })
 

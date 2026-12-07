@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ExerciceId, IniId } from '@cadre/domaine'
 import {
   creerExercice, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, lireExercice, lireFiche, listerExercices, listerObjets, modifierObjet,
-  ParametragePortefeuillesMemoire, rechercher,
+  ParametragePortefeuillesMemoire, rechercher, exerciceParDefaut,
 } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
@@ -234,6 +234,18 @@ describe('listerExercices et lireExercice', () => {
     await sans.m.poser(objets.exercice(), objets.exercice({ id: 'EXE-2028', annee: 2028, titre: 'Budget 2028', statut: 'ouvert' }))
     const r2 = await listerExercices(sans.deps)()
     expect(r2.ok && r2.valeur.campagneParDefaut).toBe('EXE-2028')
+  })
+
+  it('exerciceParDefaut : même règle, sur des exercices lus (en cours, ouvert, plus récent ; rien sans exercice)', async () => {
+    const { m } = avecBudget(['lecteur'])
+    const enCours = { periode: 'annuelle', portefeuilles: [], etat: 'en_cours', cloture: null } as const
+    await m.poser(objets.exercice({ campagnes: [enCours] }), objets.exercice({ id: 'EXE-2028', annee: 2028, titre: 'Budget 2028', statut: 'ouvert' }), objets.exercice({ id: 'EXE-2026', annee: 2026, titre: 'Budget 2026', statut: 'clos' }))
+    const lus = await Promise.all(['EXE-2026', 'EXE-2027', 'EXE-2028'].map((id) => lire(m, id)))
+    const exercices = lus.flatMap((e) => (e === null ? [] : [e]))
+    expect(exerciceParDefaut(exercices)?.id).toBe('EXE-2027')
+    expect(exerciceParDefaut(exercices.filter((e) => e.id !== 'EXE-2027'))?.id).toBe('EXE-2028')
+    expect(exerciceParDefaut(exercices.filter((e) => e.statut === 'clos'))?.id).toBe('EXE-2026')
+    expect(exerciceParDefaut([])).toBeUndefined()
   })
 
   it('annonce si l\'utilisateur peut ouvrir un exercice, même sans aucun exercice : architecte et décideur, ni le porteur ni le lecteur', async () => {

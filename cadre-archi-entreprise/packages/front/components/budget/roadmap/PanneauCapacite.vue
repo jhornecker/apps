@@ -12,7 +12,7 @@ import type { RoadmapCapacitaireApi } from '~/utils/roadmap-campagne'
  * les projetées de l'annuelle, ou capacité suffisante) ; part des projetées (annuelle) ; initiatives du trimestre, chacune ouvre sa fiche. Aucune somme ni
  * comparaison ici : tout vient du serveur.
  */
-const props = defineProps<{ donnees: RoadmapCapacitaireApi; index: number; libelleTrimestre: string; nom: (code: string | null) => string }>()
+const props = withDefaults(defineProps<{ donnees: RoadmapCapacitaireApi; index: number; libelleTrimestre: string; nom: (code: string | null) => string; lectureSeule?: boolean }>(), { lectureSeule: false })
 const emit = defineEmits<{ ouvrir: [id: string] }>()
 const { t } = useI18n()
 const f = useFormatBudget()
@@ -97,17 +97,19 @@ const initiatives = computed(() => (props.donnees.barres[props.index]?.infobulle
     </div>
     <hr>
     <span class="discret">{{ t('budget.roadmap.panneau.initiatives') }}</span>
-    <button
+    <component
+      :is="lectureSeule ? 'span' : 'button'"
       v-for="l in initiatives"
       :key="l.initiative"
-      type="button"
+      :type="lectureSeule ? undefined : 'button'"
       class="ini"
+      :class="{ 'lecture-seule': lectureSeule }"
       :data-fiche="l.initiative"
-      @click="emit('ouvrir', l.initiative)"
+      @click="lectureSeule ? undefined : emit('ouvrir', l.initiative)"
     >
       <span><b>{{ l.initiative }}</b> {{ l.titre }}<em v-if="l.projetee"> · {{ t('budget.roadmap.infobulle.projetee') }}</em></span>
       <span>{{ t('budget.roadmap.etp', { valeur: f.formaterNombre(l.valeur, 2) }) }}</span>
-    </button>
+    </component>
     <span
       v-if="initiatives.length === 0"
       class="discret"
@@ -124,6 +126,7 @@ hr { width: 100%; margin: 0.1rem 0; border: 0; border-top: 1px solid var(--bordu
 .alerte { margin: 0; padding: 0.4rem 0.6rem; border-radius: var(--rayon-petit); border-left: 3px solid var(--statut-ecart); background: var(--surface-douce); }
 .alerte.ok { border-left-color: var(--statut-conforme); }
 .ini { all: unset; cursor: pointer; display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.8rem; padding: 0.15rem 0.25rem; border-radius: var(--rayon-petit); }
-.ini:hover, .ini:focus-visible { background: var(--surface-douce); outline: 2px solid var(--couleur-accent); outline-offset: 1px; }
+.ini.lecture-seule { cursor: default; }
+.ini:not(.lecture-seule):hover, .ini:not(.lecture-seule):focus-visible { background: var(--surface-douce); outline: 2px solid var(--couleur-accent); outline-offset: 1px; }
 em { color: var(--texte-secondaire); }
 </style>
