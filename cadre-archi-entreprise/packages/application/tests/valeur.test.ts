@@ -80,13 +80,21 @@ describe('apercuValeur (RG-VAL-07)', () => {
     const m = monde(['lecteur']); await m.poser(ini({ wsjf: { taille: 3 }, valeur: { valeurAttendue: 'Gain' } }))
     const avant = (await versions(m)).length
     const r = await apercuValeur(m.deps)({ id: INI, valeurMetier: 4, urgence: 3, reductionRisque: 2, effetLevier: 5 })
-    expect(r).toEqual({ ok: true, valeur: { niveau: { valeur: 3.5, notes: { valeurMetier: 4, urgence: 3, reductionRisque: 2, effetLevier: 5 }, comptees: 4, total: 4 }, coutDuRetard: 9, score: 3, valeurDeclaree: 'fourni' } })
+    expect(r).toEqual({ ok: true, valeur: { niveau: { valeur: 3.5, notes: { valeurMetier: 4, urgence: 3, reductionRisque: 2, effetLevier: 5 }, comptees: 4, total: 4 }, coutDuRetard: 9, score: 3, valeurDeclaree: 'fourni', modifiable: false } })
     expect(await versions(m)).toHaveLength(avant)
   })
   it('note absente : celle de l\'initiative ; null : effacée ; deux notes : 4,5, pas de WSJF', async () => {
     const m = monde(); await m.poser(ini({ wsjf: { valeurMetier: 4, urgence: 3, taille: 3 } }))
     const r = await apercuValeur(m.deps)({ id: INI, urgence: null, effetLevier: 5 })
     expect(r).toMatchObject({ ok: true, valeur: { niveau: { valeur: 4.5, comptees: 2 }, coutDuRetard: null, score: null, valeurDeclaree: 'partiel' } })
+  })
+  it('modifiable : la garde de noterValeur (architecte oui ; lecteur, porteur d’une autre initiative, initiative close non)', async () => {
+    const m = monde(); await m.poser(ini())
+    expect(await apercuValeur(m.deps)({ id: INI })).toMatchObject({ ok: true, valeur: { modifiable: true } })
+    const p = monde(['porteur'], 'p.martin'); await p.poser(ini({ porteur: 'x.autre', creePar: 'x.autre' }))
+    expect(await apercuValeur(p.deps)({ id: INI })).toMatchObject({ ok: true, valeur: { modifiable: false } })
+    const c = monde(); await c.poser(ini({ statut: 'abandonnee' }))
+    expect(await apercuValeur(c.deps)({ id: INI })).toMatchObject({ ok: true, valeur: { modifiable: false } })
   })
   it('refuse une note hors échelle ; initiative inconnue', async () => {
     const m = monde(); await m.poser(ini())

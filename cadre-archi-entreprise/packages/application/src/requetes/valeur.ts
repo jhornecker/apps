@@ -1,6 +1,9 @@
 import { err, fusionnerWsjf, IniId, NiveauValeur, niveauValeur, NoteTaille, ok, scoreWsjf, statutValeurDeclaree, StatutAttendu, type Result, type SaisieWsjf } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
+import { PERMISSIONS, type Action } from '../securite/permissions.ts'
+import { roleSurObjet } from '../commandes/modifier-objet.ts'
+import type { Utilisateur } from '../ports/identite.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { lireSaisieValeur } from '../commandes/valeur.ts'
 import type { DepsRequete } from './commun.ts'
@@ -12,8 +15,13 @@ export const ApercuValeur = z.strictObject({
   score: z.number().nullable(),
   /** Statut de l'attendu `valeur_declaree` de la porte B (UX-E08-F02) avec ces notes. */
   valeurDeclaree: StatutAttendu,
+  /** L'utilisateur peut-il enregistrer (`noterValeur`) : même garde que la commande (rôle, initiative non finale) ; le front n'affiche que ça (UX-E08-F03, RG-OVA-06). */
+  modifiable: z.boolean(),
 })
 export type ApercuValeur = z.infer<typeof ApercuValeur>
+
+const FINALS: readonly string[] = ['cloturee', 'abandonnee']
+const permis = (u: Utilisateur, action: Action): boolean => u.roles.some((role) => PERMISSIONS[action].includes(role))
 
 /** Notes non enregistrées : une clé absente vaut la note de l'initiative, `null` l'efface. La taille se lit sur 1, 2, 3, 5, 8. */
 export type EntreeApercuValeur = {
@@ -44,5 +52,6 @@ export const apercuValeur =
     const ini = await deps.index.lire(id.data)
     if (ini?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
     const wsjf = fusionnerWsjf(ini.wsjf, notes)
-    return ok({ niveau: niveauValeur(wsjf), ...scoreWsjf(wsjf), valeurDeclaree: statutValeurDeclaree({ valeur: ini.valeur, wsjf }) })
+    const modifiable = permis(acces.valeur, 'noterValeur') && roleSurObjet(ini, acces.valeur) && !FINALS.includes(ini.statut)
+    return ok({ niveau: niveauValeur(wsjf), ...scoreWsjf(wsjf), valeurDeclaree: statutValeurDeclaree({ valeur: ini.valeur, wsjf }), modifiable })
   }
