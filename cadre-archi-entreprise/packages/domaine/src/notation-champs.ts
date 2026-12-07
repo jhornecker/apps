@@ -109,16 +109,36 @@ export type CritereProposable = z.infer<typeof CritereProposable>
 export const StatutPropositionNotation = z.enum(['propose', 'retenue', 'ecartee'])
 export type StatutPropositionNotation = z.infer<typeof StatutPropositionNotation>
 export const MAX_CITATIONS_NOTATION = 3
-export const MAX_SOURCES_NOTATION = 8
+export const MAX_SOURCES_NOTATION = 10
 export const MAX_EXTRAIT_NOTATION = 600
 
-/** Citation d'une source délimitée : nom du bloc, repère (diapositive, horodatage), extrait littéral vérifié par le code. */
+/**
+ * Citation d'une source délimitée : nom du bloc, repère (diapositive, horodatage), locuteur (transcription), extrait littéral vérifié par
+ * le code. Repère et locuteur sont repris par le code du passage où l'extrait est retrouvé, quand la source en a.
+ */
 export const CitationNotation = z.strictObject({
   source: z.string().trim().min(1).max(80),
   repere: z.string().trim().min(1).max(80).nullable().default(null),
+  locuteur: z.string().trim().min(1).max(80).nullable().default(null),
   extrait: z.string().trim().min(1).max(MAX_EXTRAIT_NOTATION),
 })
 export type CitationNotation = z.infer<typeof CitationNotation>
+
+/** Nature d'une source lue par l'assistant (UX-E10-L6, audit M5a). */
+export const NatureSourceProposition = z.enum(['fiche', 'document', 'transcription', 'initiative', 'graphe', 'regles'])
+export type NatureSourceProposition = z.infer<typeof NatureSourceProposition>
+/**
+ * Descripteur d'une source, posé par le code (jamais par le modèle) : le nom du bloc tel que les citations le reprennent, sa nature,
+ * l'objet d'où elle vient, son titre et sa date. L'écran en compose le libellé (« Transcription · 03/12/2026 »).
+ */
+export const SourceProposition = z.strictObject({
+  nom: z.string().trim().min(1).max(80),
+  nature: NatureSourceProposition,
+  objet: z.string().max(40).nullable().default(null),
+  titre: z.string().max(300).nullable().default(null),
+  date: DateIso.nullable().default(null),
+})
+export type SourceProposition = z.infer<typeof SourceProposition>
 
 /** Valeur proposable d'un critère : son code neutre, ou une note de 1 à 5 pour l'architecture. */
 export const VALEURS_PROPOSABLES = {
@@ -149,7 +169,7 @@ export const PropositionsNotation = z.strictObject({
   demandeePar: Personne,
   modele: z.string().max(200),
   versionPrompt: z.string().max(40),
-  sources: z.array(z.string().max(80)).max(MAX_SOURCES_NOTATION).default([]),
+  sources: z.array(SourceProposition).max(MAX_SOURCES_NOTATION).default([]),
   propositions: z.array(PropositionCritere).max(CritereProposable.options.length).default([])
     .refine((l) => new Set(l.map((p) => p.critere)).size === l.length, { message: 'critere_en_double' }),
 })

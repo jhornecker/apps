@@ -42,7 +42,7 @@ export const enregistrerRoutesEvaluations = (serveur: FastifyInstance, deps: Dep
     return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
   })
   // F13 : verdicts proposés par l'assistant (à la demande, limite stricte), retenus ou rejetés par l'architecte
-  commande(serveur, deps, 'proposerVerdicts', strict({ id: EvaId }), z.object({ degrade: z.boolean(), propositions: z.number().int(), sansPreuve: z.number().int() }),
+  commande(serveur, deps, 'proposerVerdicts', strict({ id: EvaId }), z.object({ degrade: z.boolean(), propositions: z.number().int(), sansPreuve: z.number().int(), architecture: z.boolean() }),
     (c, e) => c.proposerVerdicts(e), { bodyLimit: 1024, config: limiteStricte(5, 60_000) })
   commande(serveur, deps, 'retenirVerdictsProposes', strict({ id: EvaId, regles: z.array(RegId).min(1).max(300).optional() }),
     z.object({ evaluation: Objet, retenues: z.array(z.string()), ignorees: z.array(z.string()) }), (c, e) => c.retenirVerdictsProposes(e), { bodyLimit: 16 * 1024 })

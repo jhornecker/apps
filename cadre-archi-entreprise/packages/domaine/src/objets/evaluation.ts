@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { AppId, EvaId, NcId, RegId } from '../id.ts'
+import { SourceProposition } from '../notation-champs.ts'
 import { CleElement } from '../schemas.ts'
 import { DateIso } from '../temps.ts'
 import { champsCommuns, Personne } from './commun.ts'
@@ -160,6 +161,8 @@ export const PropositionsVerdicts = z.strictObject({
   demandeePar: Personne,
   modele: z.string().max(200),
   versionPrompt: z.string().max(40),
+  /** Sources lues (descripteurs posés par le code), pour le libellé des preuves. */
+  sources: z.array(SourceProposition).max(12).default([]),
   propositions: z.array(VerdictPropose).max(MAX_VERDICTS).default([])
     .refine((l) => new Set(l.map((p) => p.regle)).size === l.length, { message: 'regle_en_double' }),
 })

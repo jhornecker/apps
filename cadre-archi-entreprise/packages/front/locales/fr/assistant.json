@@ -19,14 +19,14 @@
   "preuve": {
     "libelle": "Preuve",
     "titre": "Citations relevées par l'assistant",
-    "citation": "{source} · {repere} : « {extrait} »",
-    "citation_sans_repere": "{source} : « {extrait} »"
+    "citation": "{source} : « {extrait} »",
+    "avec_repere": "{source} · {repere}",
+    "avec_locuteur": "{source} · {locuteur}"
   },
   "bandeau": {
     "titre": "Propositions de l'assistant | {n} proposition de l'assistant | {n} propositions de l'assistant",
     "texte": "depuis les documents de l'application · elles ne comptent qu'une fois retenues",
     "depuis": "depuis {sources}, demandées le {le} · elles ne comptent qu'une fois retenues",
-    "sources": "aucune source | {n} source de l'application | {n} sources de l'application",
     "demander": "Demander à l'assistant",
     "redemander": "Redemander à l'assistant",
     "tout_retenir": "Tout retenir ({n})"
@@ -111,5 +111,34 @@
   },
   "architecture": {
     "retenir": "Retenir {note}"
+  },
+  "source": {
+    "fiche": "Fiche de l'application",
+    "fiche_sans_date": "Fiche de l'application",
+    "document": "{titre} · {date}",
+    "document_sans_date": "{titre}",
+    "transcription": "Transcription · {date}",
+    "transcription_sans_date": "Transcription · {titre}",
+    "initiative": "Initiative {objet} · {date}",
+    "initiative_sans_date": "Initiative {objet} · {titre}",
+    "graphe": "Graphe validé · {date}",
+    "graphe_sans_date": "Graphe validé",
+    "regles": "Règles d'architecture · {date}",
+    "regles_sans_date": "Règles d'architecture",
+    "inconnue": "Source de l'assistant"
+  },
+  "source_court": {
+    "fiche": "la fiche",
+    "fiche_sans_date": "la fiche",
+    "document": "{titre}",
+    "document_sans_date": "{titre}",
+    "transcription": "la transcription du {date}",
+    "transcription_sans_date": "la transcription « {titre} »",
+    "initiative": "l'initiative {objet}",
+    "initiative_sans_date": "l'initiative {objet}",
+    "graphe": "le graphe validé",
+    "graphe_sans_date": "le graphe validé",
+    "regles": "les règles",
+    "regles_sans_date": "les règles"
   }
 }

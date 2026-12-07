@@ -1,5 +1,5 @@
 import {
-  avecPropositions, axeDuCritere, AxeNotation, CitationNotation, CritereProposable, DateIso, noteProposee, NoteSurCinq, propositionDejaEnPlace,
+  avecPropositions, axeDuCritere, AxeNotation, CritereProposable, DateIso, noteProposee, NoteSurCinq, propositionDejaEnPlace, SourceProposition,
   type Application, type Evaluation, type Technologie,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -10,19 +10,30 @@ import { entreesProposition, evaluationRetenueDe } from './notation.ts'
 // Propositions de l'assistant à l'écran (UX-E10-F12, LLD N12-6, N12-10, N12-12) : état, effet sur la note proposée, note qui résulterait
 // des propositions en attente d'un axe. Tout est calculé ici ; le front affiche.
 
+/**
+ * Citation à l'écran (audit M5a) : le descripteur de la source posé par le code (nature, titre, date) au lieu du nom de bloc, le repère,
+ * le locuteur et l'extrait. Le front compose le libellé (« Transcription · 03/12/2026 ») ; source `null` : bloc sans descripteur.
+ */
+export const CitationEcran = z.strictObject({ source: SourceProposition.nullable(), repere: z.string().nullable(), locuteur: z.string().nullable(), extrait: z.string() })
+export type CitationEcran = z.infer<typeof CitationEcran>
+
+export const citationEcran = (c: { source: string; repere: string | null; locuteur?: string | null | undefined; extrait: string | null }, sources: readonly SourceProposition[]): CitationEcran => ({
+  source: sources.find((s) => s.nom === c.source) ?? null, repere: c.repere, locuteur: c.locuteur ?? null, extrait: c.extrait ?? '',
+})
+
 export const EffetProposition = z.strictObject({ axe: AxeNotation, note: NoteSurCinq.nullable(), plafonnee: z.boolean() })
 export const EtatPropositionEcran = z.enum(['propose', 'retenue', 'ecartee', 'deja'])
 export const PropositionEcran = z.strictObject({
   critere: CritereProposable,
   valeur: z.union([z.string(), z.number()]),
   motif: z.string(),
-  citations: z.array(CitationNotation),
+  citations: z.array(CitationEcran),
   etat: EtatPropositionEcran,
   /** Note proposée de l'axe si cette proposition seule était retenue ; `null` hors attente. */
   effet: EffetProposition.nullable(),
 })
 export type PropositionEcran = z.infer<typeof PropositionEcran>
-export const PropositionsEcran = z.strictObject({ demandeeLe: DateIso, sources: z.array(z.string()), liste: z.array(PropositionEcran), enAttente: z.number().int() })
+export const PropositionsEcran = z.strictObject({ demandeeLe: DateIso, sources: z.array(SourceProposition), liste: z.array(PropositionEcran), enAttente: z.number().int() })
 export type PropositionsEcran = z.infer<typeof PropositionsEcran>
 /** Case d'un axe du parc : note qui résulterait des propositions en attente de l'axe, et leur nombre. */
 export const AssistantAxe = z.strictObject({ note: NoteSurCinq.nullable(), propositions: z.number().int() })
@@ -46,7 +57,7 @@ export const propositionsEcran = (app: Application, lu: Lu): PropositionsEcran |
       const r = proposee(avecPropositions(app, [p], { par: app.modifiePar, le: lu.aujourdhui }), axe, lu)
       return { axe, note: r.note, plafonnee: r.plafonnee }
     })()
-    return { critere: p.critere, valeur: p.valeur, motif: p.motif, citations: p.citations, etat: deja ? 'deja' : p.statut, effet }
+    return { critere: p.critere, valeur: p.valeur, motif: p.motif, citations: p.citations.map((c) => citationEcran(c, bloc.sources)), etat: deja ? 'deja' : p.statut, effet }
   })
   return { demandeeLe: bloc.demandeeLe, sources: bloc.sources, liste, enAttente: liste.filter((p) => p.etat === 'propose').length }
 }

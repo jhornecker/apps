@@ -67,7 +67,7 @@ export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRo
   })
   commande(serveur, deps, 'previsualiserImportNotation', strict(fichier), z.object({ lignes: z.array(LigneImport), inchangees: entier, erreurs: entier }),
     (c, e) => c.previsualiserImportNotation({ nom: e.nom, contenu: octets(e.contenuBase64) }), { bodyLimit: Math.ceil(tailleEchange * 1.4) + 4096, config: limiteStricte(5, 60_000) })
-  commande(serveur, deps, 'appliquerImportNotation', strict({ ...fichier, retenus: z.array(AppId).max(2000).optional() }), z.object({ appliquees: entier, ecartees: entier, applications: z.array(z.string()) }),
+  commande(serveur, deps, 'appliquerImportNotation', strict({ ...fichier, retenus: z.array(AppId).max(2000).optional() }), z.object({ appliquees: entier, ecartees: entier, applications: z.array(z.string()), echecs: z.array(z.object({ application: z.string(), code: z.string() })) }),
     (c, e) => c.appliquerImportNotation({ nom: e.nom, contenu: octets(e.contenuBase64), retenus: e.retenus }), { bodyLimit: Math.ceil(tailleEchange * 1.4) + 4096 + 2000 * 12, config: limiteStricte(5, 60_000) })
   lecture(serveur, deps, '/applications/:id/notation', z.object({ id: AppId }), NotationApplication, (c, e) => c.lireNotationApplication(e))
   // Écrans de la notation (UX-E10-L4, LLD docs/lld/UX-E10-F09.md) : une requête par écran.

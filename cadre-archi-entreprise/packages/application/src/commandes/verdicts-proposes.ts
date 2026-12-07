@@ -1,13 +1,13 @@
 import {
-  err, extraitPresent, GraviteNc, MAX_VERDICTS, ok, PropositionsVerdicts, RegId, Verdict,
-  type Application, type VerdictPropose, type Evaluation, type Regle, type Result,
+  CitationNotation, err, GraviteNc, MAX_CITATIONS_NOTATION, MAX_SOURCES_NOTATION, MAX_VERDICTS, ok, propositionDejaEnPlace, PropositionsNotation, PropositionsVerdicts,
+  RegId, Verdict, type Application, type Evaluation, type PropositionCritere, type Regle, type Result, type VerdictPropose,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
 import { actif, appeler, enErreurCommande, type DepsAssistant } from './appel-assistant.ts'
 import { charger, enEcriture, enregistrer, noteAction, validation, type ErreurCommande } from './commun.ts'
 import { modifierEvaluation, refusSiValidee } from './evaluation-commun.ts'
-import { nomBloc, sourcesApplication, type DepsSources } from './sources-notation.ts'
+import { sourcesApplication, verifierCitation, type DepsSources, type SourcesLues } from './sources-notation.ts'
 
 // Verdicts proposés par l'assistant (UX-E10-F13, LLD docs/lld/UX-E10-F12.md N13-1 à N13-7) : à la demande, sur les règles actives sans
 // verdict d'une évaluation au graphe validé ; chaque verdict proposé est retenu ou rejeté par l'architecte.
@@ -16,24 +16,46 @@ export type DepsVerdictsProposes = DepsAssistant & DepsSources
 export const MAX_REGLES_DEMANDE = 60
 
 const texteNul = (max: number) => z.string().trim().min(1).max(max).nullable()
-/** Sortie du modèle (`evaluer_regles`) : règle, statut, gravité (écart), question (à confirmer), explication, preuve, appui. */
-export const SortieEvaluerRegles = z.strictObject({
-  verdicts: z.array(z.strictObject({
-    regle: z.string().max(40),
-    statut: z.enum(['conforme', 'ecart', 'a_confirmer']),
-    gravite: GraviteNc.nullable(),
-    question: texteNul(1000),
-    explication: texteNul(2000),
-    preuve: z.strictObject({ source: z.string().trim().min(1).max(80), repere: texteNul(80), extrait: z.string().trim().min(1).max(1000) }).nullable(),
-    appui: z.string().max(80).nullable(),
-  })).max(MAX_VERDICTS),
+const VerdictSorti = z.strictObject({
+  regle: z.string().max(40),
+  statut: z.enum(['conforme', 'ecart', 'a_confirmer']),
+  gravite: GraviteNc.nullable(),
+  question: texteNul(1000),
+  explication: texteNul(2000),
+  preuve: z.strictObject({ source: z.string().trim().min(1).max(80), repere: texteNul(80), extrait: z.string().trim().min(1).max(1000) }).nullable(),
+  appui: z.string().max(80).nullable(),
 })
+/** Note d'architecture proposée avec les verdicts (audit M5c) : note de 1 à 5, motif, citations vérifiées comme celles de `noter_application`. */
+const ArchitectureSortie = z.strictObject({
+  note: z.number().int().min(1).max(5),
+  motif: z.string().trim().min(1).max(300),
+  citations: z.array(CitationNotation).min(1).max(MAX_CITATIONS_NOTATION),
+})
+/** Sortie du modèle (`evaluer_regles`) : un verdict par règle (statut, gravité, question, explication, preuve, appui), la note d'architecture. */
+export const SortieEvaluerRegles = z.strictObject({ verdicts: z.array(VerdictSorti).max(MAX_VERDICTS), architecture: ArchitectureSortie.nullable().default(null) })
+export type SortieEvaluerRegles = z.infer<typeof SortieEvaluerRegles>
+
+/**
+ * Schéma de la sortie pour une demande (audit m2) : règle hors liste, en double, appui absent du graphe sont des refus du schéma, donc
+ * tracés `sortie_invalide` par `appeler` et rejetés entiers, jamais réparés.
+ */
+export const sortieEvaluerReglesPour = (attendues: ReadonlySet<string>, cles: ReadonlySet<string>) =>
+  SortieEvaluerRegles.superRefine((s, ctx) => {
+    const vus = new Set<string>()
+    for (const [i, v] of s.verdicts.entries()) {
+      if (!attendues.has(v.regle)) ctx.addIssue({ code: 'custom', message: 'regle_inconnue', path: ['verdicts', i, 'regle'] })
+      else if (vus.has(v.regle)) ctx.addIssue({ code: 'custom', message: 'regle_en_double', path: ['verdicts', i, 'regle'] })
+      if (v.appui !== null && !cles.has(v.appui)) ctx.addIssue({ code: 'custom', message: 'appui_inconnu', path: ['verdicts', i, 'appui'] })
+      vus.add(v.regle)
+    }
+  })
 
 const CONSIGNE = [
   'Statuts : conforme | ecart | a_confirmer.',
   'Gravité (écart seulement) : mineure | moyenne | majeure.',
   'Question (à confirmer seulement) : la question à poser à l\'équipe.',
   'Appui : clé d\'un élément ou d\'un échange du bloc graphe, ou null.',
+  'Architecture : note de 1 à 5 de l\'architecture de l\'application, motif et citations, ou null.',
 ].join('\n')
 
 const blocGraphe = (e: Evaluation): string => [
@@ -51,11 +73,39 @@ const reglesAEvaluer = async (deps: DepsVerdictsProposes, e: Evaluation): Promis
   return regles.filter((r) => r.statut === 'active' && !jugees.has(r.id)).toSorted((a, b) => a.id.localeCompare(b.id)).slice(0, MAX_REGLES_DEMANDE)
 }
 
-export type SortieProposerVerdicts = { degrade: boolean; propositions: number; sansPreuve: number }
+export type SortieProposerVerdicts = { degrade: boolean; propositions: number; sansPreuve: number; architecture: boolean }
 
 /**
- * Demande des verdicts à l'assistant (N13-3, N13-4, N13-7). Règle hors liste, en double, ou appui absent du graphe : sortie rejetée entière.
- * Preuve non vérifiable dans la source citée : le verdict devient `a_confirmer` sans preuve. Le bloc remplace la demande précédente.
+ * Note d'architecture proposée (audit M5c), écrite dans les propositions de notation de l'application : elle remplace la proposition
+ * `architecture` du bloc en cours (ou ouvre un bloc), ses sources s'ajoutent. Citation invérifiable ou note déjà en place : rien.
+ */
+const proposerArchitecture = async (
+  deps: DepsVerdictsProposes, appId: string, sortie: SortieEvaluerRegles['architecture'], lues: SourcesLues, trace: Pick<PropositionsNotation, 'demandeeLe' | 'demandeePar' | 'modele' | 'versionPrompt'>,
+): Promise<boolean> => {
+  if (sortie === null) return false
+  const citations = sortie.citations.map((c) => verifierCitation(c, lues))
+  if (citations.some((c) => c === null)) return false
+  const proposition: PropositionCritere = { critere: 'architecture', valeur: sortie.note, motif: sortie.motif, citations: citations.filter((c) => c !== null), statut: 'propose' }
+  const ecrit = await enEcriture(async () => {
+    const actuel = await charger(deps.depot, appId, 'application')
+    if (!actuel.ok) return actuel
+    const app = actuel.valeur as Application
+    if (propositionDejaEnPlace(app, proposition)) return ok(null)
+    const avant = app.propositionsNotation
+    const sources = [...(avant?.sources ?? []), ...lues.sources.filter((x) => !(avant?.sources ?? []).some((y) => y.nom === x.nom))].slice(0, MAX_SOURCES_NOTATION)
+    const bloc = PropositionsNotation.safeParse({
+      ...(avant ?? trace), sources, propositions: [...(avant?.propositions ?? []).filter((p) => p.critere !== 'architecture'), proposition],
+    })
+    if (!bloc.success) return ok(null)
+    return enregistrer(deps, { ...app, propositionsNotation: bloc.data }, trace.demandeePar, noteAction('proposerVerdicts'))
+  })
+  return ecrit.ok && ecrit.valeur !== null
+}
+
+/**
+ * Demande des verdicts à l'assistant (N13-3, N13-4, N13-7). Règle hors liste, en double, ou appui absent du graphe : sortie rejetée entière
+ * par le schéma. Preuve non vérifiable dans la source citée : le verdict devient `a_confirmer` sans preuve. Le bloc remplace la demande
+ * précédente et garde les descripteurs des sources lues ; la note d'architecture proposée va aux propositions de l'application.
  */
 export const proposerVerdicts =
   (deps: DepsVerdictsProposes) =>
@@ -63,7 +113,7 @@ export const proposerVerdicts =
     const acces = autoriser(deps, 'proposerVerdicts', entree.id)
     if (!acces.ok) return acces
     const par = acces.valeur.id
-    if (!actif(deps)) return ok({ degrade: true, propositions: 0, sansPreuve: 0 })
+    if (!actif(deps)) return ok({ degrade: true, propositions: 0, sansPreuve: 0, architecture: false })
     const lu = await charger(deps.depot, entree.id, 'evaluation')
     if (!lu.ok) return lu
     const e = lu.valeur
@@ -75,29 +125,23 @@ export const proposerVerdicts =
     const cible = e.liens.find((l) => l.type === 'porte_sur')?.cible
     const app = cible === undefined ? null : await charger(deps.depot, cible, 'application')
     const le = deps.horloge.aujourdhui()
-    const sources = app === null || !app.ok ? { donnees: [], textes: new Map<string, string>() } : await sourcesApplication(deps, app.valeur as Application, le)
+    const lues: SourcesLues = app === null || !app.ok ? { donnees: [], textes: new Map(), sources: [], passages: new Map() } : await sourcesApplication(deps, app.valeur as Application, le)
+    const schema = sortieEvaluerReglesPour(new Set(regles.map((x) => x.id as string)), new Set([...e.graphe.elements, ...e.graphe.echanges].map((x) => x.cle as string)))
     const r = await appeler(deps, par, {
       usage: 'evaluer_regles', objet: e.id,
-      donnees: [{ nom: 'consigne', contenu: CONSIGNE }, { nom: 'graphe', contenu: blocGraphe(e) }, { nom: 'regles', contenu: blocRegles(regles) }, ...sources.donnees],
-    }, SortieEvaluerRegles)
+      donnees: [{ nom: 'consigne', contenu: CONSIGNE }, { nom: 'graphe', contenu: blocGraphe(e) }, { nom: 'regles', contenu: blocRegles(regles) }, ...lues.donnees],
+    }, schema)
     if (!r.ok) return err(enErreurCommande(r.erreur))
-    const attendues = new Set(regles.map((x) => x.id as string))
-    const cles = new Set([...e.graphe.elements, ...e.graphe.echanges].map((x) => x.cle as string))
-    const vus = new Set<string>()
-    for (const v of r.valeur.sortie.verdicts) {
-      if (!attendues.has(v.regle) || vus.has(v.regle) || (v.appui !== null && !cles.has(v.appui))) return err(validation('sortie', 'sortie_assistant_invalide'))
-      vus.add(v.regle)
-    }
     let sansPreuve = 0
     const propositions = r.valeur.sortie.verdicts.map((v) => {
-      const verifiee = v.preuve === null || extraitPresent(v.preuve.extrait, sources.textes.get(nomBloc(v.preuve.source)) ?? '')
-      if (verifiee) return v
+      if (v.preuve === null) return v
+      const preuve = verifierCitation({ ...v.preuve, locuteur: null }, lues)
+      if (preuve !== null) return { ...v, preuve: { source: preuve.source, repere: preuve.repere, extrait: preuve.extrait } }
       sansPreuve += 1
       return { ...v, statut: 'a_confirmer' as const, gravite: null, preuve: null }
     })
-    const bloc = PropositionsVerdicts.safeParse({
-      demandeeLe: le, demandeePar: par, modele: r.valeur.reponse.modele.slice(0, 200), versionPrompt: r.valeur.reponse.versionPrompt.slice(0, 40), propositions,
-    })
+    const trace = { demandeeLe: le, demandeePar: par, modele: r.valeur.reponse.modele.slice(0, 200), versionPrompt: r.valeur.reponse.versionPrompt.slice(0, 40) }
+    const bloc = PropositionsVerdicts.safeParse({ ...trace, sources: lues.sources, propositions })
     if (!bloc.success) return err(validation('sortie', 'sortie_assistant_invalide'))
     const ecrit = await enEcriture(async () => {
       const actuel = await charger(deps.depot, e.id, 'evaluation')
@@ -105,7 +149,8 @@ export const proposerVerdicts =
       return enregistrer(deps, { ...actuel.valeur, propositionsVerdicts: bloc.data }, par, noteAction('proposerVerdicts'))
     })
     if (!ecrit.ok) return ecrit
-    return ok({ degrade: false, propositions: bloc.data.propositions.length, sansPreuve })
+    const architecture = cible === undefined ? false : await proposerArchitecture(deps, cible, r.valeur.sortie.architecture, lues, trace)
+    return ok({ degrade: false, propositions: bloc.data.propositions.length, sansPreuve, architecture })
   }
 
 export type SortieRetenirVerdicts = { evaluation: Evaluation; retenues: string[]; ignorees: string[] }

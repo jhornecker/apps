@@ -49,7 +49,10 @@ describe('UX-E10-F12 : propositions de l\'assistant pour la notation', () => {
     expect(r).toEqual({ ok: true, valeur: { degrade: false, resultats: [{ application: 'APP-001', statut: 'propose', propositions: 2, ecartees: 1 }] } })
     const a = await app(m)
     expect(a.propositionsNotation?.propositions.map((p) => `${p.critere}:${p.statut}`)).toEqual(['dette:propose', 'stabilite:propose'])
-    expect(a.propositionsNotation?.sources).toEqual(['fiche', 'initiative_INI_004'])
+    expect(a.propositionsNotation?.sources).toEqual([
+      { nom: 'fiche', nature: 'fiche', objet: 'APP-001', titre: 'Gestion des contrats', date: null },
+      expect.objectContaining({ nom: 'initiative_INI_004', nature: 'initiative', objet: 'INI-004' }),
+    ])
     expect(m.traces.traces).toMatchObject([{ usage: 'noter_application', objet: 'APP-001', modele: 'modele-test', versionPrompt: '1', statut: 'ok', jetonsEntree: 100 }])
     expect(m.assistant.demandes[0]?.donnees.map((d) => d.nom)).toEqual(['consigne', 'fiche', 'initiative_INI_004'])
   })
@@ -139,7 +142,7 @@ describe('UX-E10-F13 : verdicts proposés', () => {
       verdict({ regle: 'REG-INT-01', statut: 'conforme', gravite: null, appui: null }),
     ] })
     const m = await evaluationPrete([sortie])
-    expect(await proposerVerdicts(m.d)({ id: 'EVA-001' })).toEqual({ ok: true, valeur: { degrade: false, propositions: 2, sansPreuve: 1 } })
+    expect(await proposerVerdicts(m.d)({ id: 'EVA-001' })).toEqual({ ok: true, valeur: { degrade: false, propositions: 2, sansPreuve: 1, architecture: false } })
     expect((await evaluation(m)).propositionsVerdicts?.propositions.map((p) => `${p.regle}:${p.statut}:${String(p.gravite)}`)).toEqual(['REG-INT-02:a_confirmer:null', 'REG-INT-01:conforme:null'])
     expect(m.traces.traces.at(-1)).toMatchObject({ usage: 'evaluer_regles', objet: 'EVA-001', statut: 'ok' })
     const lu = await lireEvaluation(m.d)({ id: 'EVA-001' })
@@ -153,12 +156,29 @@ describe('UX-E10-F13 : verdicts proposés', () => {
     expect(await ecarterVerdictPropose(m.d)({ id: 'EVA-001', regle: 'REG-INT-01' })).toMatchObject({ ok: false, erreur: { detail: 'aucune_proposition' } })
   })
 
+  it('proposer : la note d\'architecture proposée va aux propositions de l\'application, citation vérifiée ; invérifiable : rien', async () => {
+    const architecture = (extrait: string) => ({ note: 2, motif: 'Couplage par fichier.', citations: [{ ...citation, extrait }] })
+    const m = await evaluationPrete([
+      JSON.stringify({ verdicts: [verdict({ preuve: { ...citation } })], architecture: architecture('aucun test automatisé') }),
+      JSON.stringify({ verdicts: [verdict({})], architecture: architecture('texte inventé') }),
+    ])
+    expect(await proposerVerdicts(m.d)({ id: 'EVA-001' })).toMatchObject({ ok: true, valeur: { propositions: 1, sansPreuve: 0, architecture: true } })
+    const bloc = (await app(m)).propositionsNotation
+    expect(bloc?.propositions).toMatchObject([{ critere: 'architecture', valeur: 2, statut: 'propose', citations: [{ source: 'initiative_INI_004', extrait: 'aucun test automatisé' }] }])
+    expect(bloc?.sources.map((x) => x.nom)).toEqual(['fiche', 'initiative_INI_004'])
+    expect((await evaluation(m)).propositionsVerdicts?.sources.map((x) => x.nature)).toEqual(['fiche', 'initiative'])
+    expect(await retenirPropositionsNotation(m.d)({ id: 'APP-001', criteres: ['architecture'] })).toMatchObject({ ok: true })
+    expect((await app(m)).architecture.noteArchitecte).toMatchObject({ note: 2, provenance: 'assistant' })
+    expect(await proposerVerdicts(m.d)({ id: 'EVA-001' })).toMatchObject({ ok: true, valeur: { architecture: false } })
+  })
+
   it('proposer : règle inconnue ou appui hors graphe rejettent toute la sortie ; graphe non validé ; dégradé', async () => {
     const m = await evaluationPrete([JSON.stringify({ verdicts: [verdict({ regle: 'REG-SEC-01' })] }), JSON.stringify({ verdicts: [verdict({ appui: 'inconnu' })] })])
     expect(await proposerVerdicts(m.d)({ id: 'EVA-001' })).toMatchObject({ ok: false, erreur: { detail: 'sortie_assistant_invalide' } })
     expect(await proposerVerdicts(m.d)({ id: 'EVA-001' })).toMatchObject({ ok: false, erreur: { detail: 'sortie_assistant_invalide' } })
     expect((await evaluation(m)).propositionsVerdicts).toBeNull()
-    expect(await proposerVerdicts({ ...m.d, assistant: new AssistantFactice([], false) })({ id: 'EVA-001' })).toEqual({ ok: true, valeur: { degrade: true, propositions: 0, sansPreuve: 0 } })
+    expect(m.traces.traces.map((t) => t.statut)).toEqual(['sortie_invalide', 'sortie_invalide'])
+    expect(await proposerVerdicts({ ...m.d, assistant: new AssistantFactice([], false) })({ id: 'EVA-001' })).toEqual({ ok: true, valeur: { degrade: true, propositions: 0, sansPreuve: 0, architecture: false } })
     const brouillon = await preparer()
     await lancerEvaluation(brouillon.d)({ application: 'APP-001' })
     expect(await proposerVerdicts(brouillon.d)({ id: 'EVA-001' })).toMatchObject({ ok: false, erreur: { detail: 'graphe_non_valide' } })

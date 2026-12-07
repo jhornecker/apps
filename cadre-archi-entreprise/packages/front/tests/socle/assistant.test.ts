@@ -57,6 +57,7 @@ describe('UX-E10-F12 : propositions dans l’onglet Notation', () => {
     expect(lignes[0]?.text()).toContain('propose forte : Module de tarification sans tests.')
     expect(lignes[0]?.text()).toContain('Santé technique proposée : 1')
     expect(lignes[0]?.find('.preuve').text()).toBe('Preuve')
+    expect(lignes[0]?.findComponent({ name: 'Infobulle' }).props('liste')).toEqual(['Initiative INI-004 · Refonte du portail : « aucun test automatisé »'])
     const lectures = lire.mock.calls.filter(([c]) => c.endsWith('/onglet')).length
     await lignes[0]?.findAll('button').find((b) => b.text() === 'Retenir')?.trigger('click')
     await flushPromises()
@@ -70,6 +71,7 @@ describe('UX-E10-F12 : propositions dans l’onglet Notation', () => {
   it('bandeau : « Tout retenir (3) » et « Redemander à l’assistant », avec le compte rendu du serveur', async () => {
     const w = await monterOnglet()
     expect(w.find('.assistant .titre').text()).toBe('3 propositions de l\'assistant')
+    expect(w.find('.assistant small').text()).toContain('depuis la fiche et l\'initiative INI-004, demandées le')
     await w.findAll('.assistant button').find((b) => b.text() === 'Tout retenir (3)')?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenLastCalledWith('commandes/retenirPropositionsNotation', 'POST', { id: 'APP-001' })

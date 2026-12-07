@@ -1,13 +1,13 @@
 import {
-  AppId, axeDuCritere, CitationNotation, CritereProposable, err, extraitPresent, noteProposee, ok, PropositionsNotation,
-  retenirNote, valeurProposeeValide, avecPropositions, type Application, type AxeNotation, type NoteRetenue, type PropositionCritere, type Result,
+  AppId, axeDuCritere, CitationNotation, CritereProposable, err, noteProposee, ok, PropositionsNotation,
+  propositionDejaEnPlace, retenirNote, valeurProposeeValide, avecPropositions, type Application, type AxeNotation, type NoteRetenue, type PropositionCritere, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
 import { entreesProposition, evaluationRetenueDe, technologiesDe } from '../requetes/notation.ts'
-import { actif, appeler, enErreurCommande, ouvreDegrade, type DepsAssistant } from './appel-assistant.ts'
+import { actif, appeler, ouvreDegrade, type DepsAssistant } from './appel-assistant.ts'
 import { charger, enEcriture, enregistrer, noteAction, validation, type ErreurCommande } from './commun.ts'
-import { nomBloc, sourcesApplication, type DepsSources } from './sources-notation.ts'
+import { sourcesApplication, verifierCitation, type DepsSources } from './sources-notation.ts'
 
 // Propositions de l'assistant pour la notation (UX-E10-F12, LLD docs/lld/UX-E10-F12.md N12-1 à N12-11) : à la demande seulement ;
 // tout ce que l'assistant rend est une proposition qu'un architecte retient ou rejette.
@@ -62,7 +62,8 @@ const cibles = async (deps: DepsPropositionsNotation, entree: EntreeDemanderProp
 /**
  * Demande à l'assistant des propositions pour une ou plusieurs applications (N12-7) : un appel tracé par application, en séquence. Chaque
  * citation est vérifiée par le code ; une proposition non vérifiable est écartée (seul son compte est rendu). Une nouvelle demande
- * remplace le bloc de propositions de l'application. Indisponibilité ou quota : arrêt, les suivantes sont rendues `indisponible`.
+ * remplace le bloc de propositions de l'application. Indisponibilité ou quota : arrêt, les suivantes sont rendues `indisponible` ; toute
+ * autre erreur sur une application est rendue pour elle (`erreur`) et la demande continue (audit m3).
  * Mode dégradé : aucun appel, `{ degrade: true, resultats: [] }`.
  */
 export const demanderPropositionsNotation =
@@ -81,19 +82,22 @@ export const demanderPropositionsNotation =
         resultats.push({ application: id, statut: 'indisponible', propositions: 0, ecartees: 0 })
         continue
       }
+      const echec = (): void => { resultats.push({ application: id, statut: 'erreur', propositions: 0, ecartees: 0 }) }
       const lu = await charger(deps.depot, id, 'application')
-      if (!lu.ok) return lu
+      if (!lu.ok) { echec(); continue }
       const le = deps.horloge.aujourdhui()
-      const { donnees, textes } = await sourcesApplication(deps, lu.valeur, le)
-      const r = await appeler(deps, par, { usage: 'noter_application', objet: id, donnees: [{ nom: 'consigne', contenu: CONSIGNE }, ...donnees] }, SortieNoterApplication)
+      const lues = await sourcesApplication(deps, lu.valeur, le)
+      const r = await appeler(deps, par, { usage: 'noter_application', objet: id, donnees: [{ nom: 'consigne', contenu: CONSIGNE }, ...lues.donnees] }, SortieNoterApplication)
       if (!r.ok) {
         if (ouvreDegrade(r.erreur)) arret = true
         const statut: StatutDemandeNotation = ouvreDegrade(r.erreur) ? 'indisponible' : r.erreur.code === 'validation' ? 'sortie_invalide' : 'erreur'
-        if (statut === 'erreur' && r.erreur.code !== 'assistant_erreur') return err(enErreurCommande(r.erreur))
         resultats.push({ application: id, statut, propositions: 0, ecartees: 0 })
         continue
       }
-      const verifiees = r.valeur.sortie.propositions.filter((p) => p.citations.every((c) => extraitPresent(c.extrait, textes.get(nomBloc(c.source)) ?? '')))
+      const verifiees = r.valeur.sortie.propositions.flatMap((p) => {
+        const citations = p.citations.map((c) => verifierCitation(c, lues))
+        return citations.every((c) => c !== null) ? [{ ...p, citations: citations.filter((c) => c !== null) }] : []
+      })
       const ecartees = r.valeur.sortie.propositions.length - verifiees.length
       try {
         deps.diagnostic?.({ evenement: 'propositions_notation', objet: id, retenues: verifiees.length, ecartees })
@@ -102,14 +106,14 @@ export const demanderPropositionsNotation =
       }
       const bloc = PropositionsNotation.parse({
         demandeeLe: le, demandeePar: par, modele: r.valeur.reponse.modele.slice(0, 200), versionPrompt: r.valeur.reponse.versionPrompt.slice(0, 40),
-        sources: donnees.map((d) => d.nom), propositions: verifiees.map((p) => ({ ...p, statut: 'propose' })),
+        sources: lues.sources, propositions: verifiees.map((p) => ({ ...p, statut: 'propose' })),
       })
       const ecrit = await enEcriture(async () => {
         const actuel = await charger(deps.depot, id, 'application')
         if (!actuel.ok) return actuel
         return enregistrer(deps, { ...actuel.valeur, propositionsNotation: bloc }, par, noteAction('demanderPropositionsNotation'))
       })
-      if (!ecrit.ok) return ecrit
+      if (!ecrit.ok) { echec(); continue }
       resultats.push({ application: id, statut: 'propose', propositions: verifiees.length, ecartees })
     }
     return ok({ degrade: false, resultats })
@@ -143,7 +147,8 @@ export const retenirPropositionsNotation =
       if (!lu.ok) return lu
       const app = lu.valeur
       const bloc = app.propositionsNotation
-      const enAttente = (bloc?.propositions ?? []).filter((p) => p.statut === 'propose')
+      // « Tout retenir » ne réécrit pas ce qui est déjà en place (audit m4).
+      const enAttente = (bloc?.propositions ?? []).filter((p) => p.statut === 'propose' && !propositionDejaEnPlace(app, p))
       const choisies = enAttente.filter((p) => (axe !== null ? axeDuCritere(p.critere) === axe.data : entree.criteres === undefined || entree.criteres.includes(p.critere)))
       if (bloc === null || (choisies.length === 0 && axe === null)) return err(validation('criteres', 'aucune_proposition'))
       const le = deps.horloge.aujourdhui()

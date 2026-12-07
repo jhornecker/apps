@@ -8,6 +8,8 @@ import type { Langue } from '../import/gabarits.ts'
 import type { Cellule, FabriqueGabarits, LecteurClasseur } from '../ports/import.ts'
 import { entreesProposition, evaluationRetenueDe, technologiesDe } from '../requetes/notation.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { appliquerNoteArchitecte } from './noter-architecture.ts'
+import { appliquerCriteres } from './renseigner-criteres.ts'
 import { charger, enEcriture, enregistrer, noteAction, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
 // Export et import xlsx de la notation du parc (UX-E10-F14, LLD docs/lld/UX-E10-F14.md) : un fichier en base64 dans la réponse, rien
@@ -122,15 +124,31 @@ const lireValeur = (champ: ChampNotationImporte, c: Cellule | undefined): Valeur
 
 type Analyse = { ligne: LigneImportNotation; app: Application | null; appliquee: Application | null }
 
-/** Application de la ligne en mémoire (N14-7) : provenance `importe`, notes d'axe par `retenueImportee`, revue du jour. */
+/**
+ * Application de la ligne en mémoire (N14-7) : mêmes mutations que la saisie (`appliquerCriteres`, `appliquerNoteArchitecte`, le
+ * commentaire de l'architecte est gardé), puis provenance `importe` sur les valeurs posées ; notes d'axe par `retenueImportee`.
+ */
 const appliquerLigne = async (app: Application, valeurs: ReadonlyMap<ChampNotationImporte, ValeurChamp>, motif: string | null, par: string, c: Contexte): Promise<Application> => {
-  const trace = { provenance: 'importe' as const, par, le: c.le }
+  const importe = <T extends { provenance: string } | null>(v: T): T => (v === null ? v : { ...v, provenance: 'importe' })
   let a: Application = app
-  for (const [champ, v] of valeurs) {
-    if (champ === 'criticite') a = { ...a, criticite: v as Application['criticite'] }
-    else if (champ === 'utilisateurs') a = { ...a, nombreUtilisateurs: { valeur: v as number, ...trace } }
-    else if (champ === 'architecture') a = { ...a, architecture: { ...a.architecture, noteArchitecte: { note: v as number, commentaire: null, ...trace } } }
-    else if ((CRITERES as readonly string[]).includes(champ)) a = { ...a, criteres: { ...a.criteres, [champ]: { valeur: v, ...trace } } } as Application
+  const criticite = valeurs.get('criticite')
+  if (criticite !== undefined) a = { ...a, criticite: criticite as Application['criticite'] }
+  const criteres = Object.fromEntries(CRITERES.flatMap((k) => (valeurs.has(k) ? [[k, valeurs.get(k) as string]] : [])))
+  const utilisateurs = valeurs.get('utilisateurs')
+  const saisis = appliquerCriteres(a, { criteres, ...(utilisateurs === undefined ? {} : { nombreUtilisateurs: utilisateurs as number }) }, par, c.le)
+  // Les valeurs ont été lues contre les listes du gabarit : un refus ici ne peut venir que d'une incohérence, la ligne reste inchangée.
+  if (saisis.ok) {
+    const lues = saisis.valeur
+    a = {
+      ...lues,
+      criteres: Object.fromEntries(Object.entries(lues.criteres).map(([k, v]) => [k, k in criteres ? importe(v) : v])) as Application['criteres'],
+      nombreUtilisateurs: utilisateurs === undefined ? lues.nombreUtilisateurs : importe(lues.nombreUtilisateurs),
+    }
+  }
+  const note = valeurs.get('architecture')
+  if (typeof note === 'number') {
+    const notee = appliquerNoteArchitecte(a, note, a.architecture.noteArchitecte?.commentaire ?? null, par, c.le)
+    a = { ...notee, architecture: { ...notee.architecture, noteArchitecte: importe(notee.architecture.noteArchitecte) } }
   }
   const p = await proposees(a, c)
   for (const axe of ['sante', 'adequation'] as const) {
@@ -146,15 +164,17 @@ const appliquerLigne = async (app: Application, valeurs: ReadonlyMap<ChampNotati
 const analyser = async (deps: DepsImportNotation, lues: readonly LigneLue[], par: string, parmi?: readonly Application[]): Promise<Analyse[]> => {
   const c = await contexte(deps)
   const apps = new Map((parmi ?? ((await deps.depot.lister('application')) as Application[])).filter((a) => a.statut !== 'decommissionnee').map((a) => [a.id as string, a]))
-  const vus = new Set<string>()
+  const idDe = (l: LigneLue): string => (typeof l.valeurs.id === 'string' ? l.valeurs.id.trim() : '')
+  // Un identifiant présent sur deux lignes : aucune des deux n'est appliquée (laquelle ferait foi est indécidable).
+  const occurrences = new Map<string, number>()
+  for (const l of lues) occurrences.set(idDe(l), (occurrences.get(idDe(l)) ?? 0) + 1)
   const resultat: Analyse[] = []
   for (const l of lues) {
-    const id = typeof l.valeurs.id === 'string' ? l.valeurs.id.trim() : ''
+    const id = idDe(l)
     const app = AppId.safeParse(id).success ? apps.get(id) ?? null : null
     const erreurs: ErreurLigneNotation[] = []
     if (app === null) erreurs.push({ colonne: 'id', code: 'id_inconnu' })
-    else if (vus.has(id)) erreurs.push({ colonne: 'id', code: 'doublon' })
-    vus.add(id)
+    else if ((occurrences.get(id) ?? 0) > 1) erreurs.push({ colonne: 'id', code: 'doublon' })
     const valeurs = new Map<ChampNotationImporte, ValeurChamp>()
     for (const champ of ['criticite', 'utilisateurs', ...CRITERES, ...NOTES] as const) {
       const v = lireValeur(champ, l.valeurs[champ])
@@ -196,7 +216,7 @@ export const previsualiserImportNotation =
     return ok({ lignes: utiles.map((a) => a.ligne), inchangees: analyses.length - utiles.length, erreurs: utiles.filter((a) => a.ligne.erreurs.length > 0).length })
   }
 
-export type ResultatImportNotation = { appliquees: number; ecartees: number; applications: string[] }
+export type ResultatImportNotation = { appliquees: number; ecartees: number; applications: string[]; echecs: { application: string; code: string }[] }
 
 /**
  * Application (N14-7) : le classeur est relu et revalidé ; chaque application changée, sans erreur et retenue (toutes par défaut) est écrite
@@ -214,6 +234,7 @@ export const appliquerImportNotation =
     if (!lues.ok) return lues
     const retenus = lu.data.retenus === undefined ? null : new Set(lu.data.retenus)
     const applications: string[] = []
+    const echecs: ResultatImportNotation['echecs'] = []
     let ecartees = 0
     for (const a of await analyser(deps, lues.valeur, par)) {
       if (a.ligne.changements.length === 0 && a.ligne.erreurs.length === 0) continue
@@ -227,8 +248,9 @@ export const appliquerImportNotation =
         if (rejouee?.appliquee === null || rejouee === undefined) return ok(null)
         return enregistrer(deps, rejouee.appliquee, par, noteAction('importerNotation', { motif: typeof l?.valeurs.motif === 'string' ? l.valeurs.motif.trim().slice(0, MOTIF_MAX) || null : null }))
       })
-      if (!ecrit.ok) return ecrit
-      if (ecrit.valeur !== null) applications.push(a.app.id)
+      // Un échec d'écriture n'interrompt pas l'import : les applications déjà écrites le restent, celle-ci est rendue en échec.
+      if (!ecrit.ok) echecs.push({ application: a.app.id, code: ecrit.erreur.code })
+      else if (ecrit.valeur !== null) applications.push(a.app.id)
     }
-    return ok({ appliquees: applications.length, ecartees, applications })
+    return ok({ appliquees: applications.length, ecartees, applications, echecs })
   }

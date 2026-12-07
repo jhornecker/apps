@@ -103,7 +103,9 @@ export type OngletNotationApi = {
 
 /** Propositions de l'assistant (UX-E10-F12) : état et effet rendus par le serveur ; `deja` : la valeur est déjà en place. */
 export type CritereProposable = CritereSaisi | 'architecture'
-export type CitationNotationApi = { source: string; repere: string | null; extrait: string }
+/** Source lue par l'assistant, décrite par le code (audit M5a) : l'écran en compose le libellé, jamais le nom technique du bloc. */
+export type SourcePropositionApi = { nom: string; nature: 'fiche' | 'document' | 'transcription' | 'initiative' | 'graphe' | 'regles'; objet: string | null; titre: string | null; date: string | null }
+export type CitationNotationApi = { source: SourcePropositionApi | null; repere: string | null; locuteur: string | null; extrait: string }
 export type PropositionNotationApi = {
   critere: CritereProposable
   valeur: string | number
@@ -112,7 +114,7 @@ export type PropositionNotationApi = {
   etat: 'propose' | 'retenue' | 'ecartee' | 'deja'
   effet: { axe: Axe; note: number | null; plafonnee: boolean } | null
 }
-export type PropositionsNotationApi = { demandeeLe: string; sources: string[]; liste: PropositionNotationApi[]; enAttente: number }
+export type PropositionsNotationApi = { demandeeLe: string; sources: SourcePropositionApi[]; liste: PropositionNotationApi[]; enAttente: number }
 /** Réponse de `demanderPropositionsNotation` ; `degrade` : assistant non configuré, rien n'est demandé. */
 export type ResultatDemandeNotationApi = {
   degrade: boolean

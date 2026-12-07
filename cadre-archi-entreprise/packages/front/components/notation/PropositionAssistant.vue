@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
+import { useSourcesAssistant } from '~/composables/useSourcesAssistant'
 import type { Geste, PropositionNotationApi } from '~/utils/notation'
 
 /**
@@ -22,9 +23,8 @@ const valeur = computed(() => {
   return te(cle) ? t(cle) : String(p.valeur)
 })
 const critere = computed(() => (props.proposition === null ? '' : t(`notation.critere.${props.proposition.critere}`)))
-const citations = computed(() => (props.proposition?.citations ?? []).map((c) => (c.repere
-  ? t('assistant.preuve.citation', { source: c.source, repere: c.repere, extrait: c.extrait })
-  : t('assistant.preuve.citation_sans_repere', { source: c.source, extrait: c.extrait }))))
+const { citation } = useSourcesAssistant()
+const citations = computed(() => (props.proposition?.citations ?? []).map(citation))
 const effet = computed(() => {
   const e = props.proposition?.effet ?? null
   if (e === null || e.note === null) return null

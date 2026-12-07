@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormat } from '~/composables/useFormat'
+import { useSourcesAssistant } from '~/composables/useSourcesAssistant'
 import type { Geste, PropositionsNotationApi, ResultatDemandeNotationApi } from '~/utils/notation'
 
 /**
@@ -14,13 +15,14 @@ const props = defineProps<{ application: string; propositions: PropositionsNotat
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
+const { liste } = useSourcesAssistant()
 const api = useApi()
 const { envoi, erreur, executer } = useEnvoi()
 const message = ref('')
 const enAttente = computed(() => props.propositions?.enAttente ?? 0)
 const sousTitre = computed(() => (props.propositions === null
   ? t('assistant.bandeau.texte')
-  : t('assistant.bandeau.depuis', { sources: t('assistant.bandeau.sources', props.propositions.sources.length), le: date(props.propositions.demandeeLe) })))
+  : t('assistant.bandeau.depuis', { sources: liste(props.propositions.sources), le: date(props.propositions.demandeeLe) })))
 const dire = (r: ResultatDemandeNotationApi): string => {
   if (r.degrade) return t('assistant.resultat.degrade')
   const premier = r.resultats[0]

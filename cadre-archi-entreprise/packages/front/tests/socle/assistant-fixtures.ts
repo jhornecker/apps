@@ -204,8 +204,20 @@ export const onglet: OngletNotationApi = {
   "propositions": {
     "demandeeLe": "2026-11-29",
     "sources": [
-      "fiche",
-      "initiative_INI_004"
+      {
+        "nom": "fiche",
+        "nature": "fiche",
+        "objet": "APP-001",
+        "titre": "Gestion des contrats",
+        "date": null
+      },
+      {
+        "nom": "initiative_INI_004",
+        "nature": "initiative",
+        "objet": "INI-004",
+        "titre": "Refonte du portail",
+        "date": null
+      }
     ],
     "liste": [
       {
@@ -214,8 +226,15 @@ export const onglet: OngletNotationApi = {
         "motif": "Module de tarification sans tests.",
         "citations": [
           {
-            "source": "initiative_INI_004",
+            "source": {
+              "nom": "initiative_INI_004",
+              "nature": "initiative",
+              "objet": "INI-004",
+              "titre": "Refonte du portail",
+              "date": null
+            },
             "repere": null,
+            "locuteur": null,
             "extrait": "aucun test automatisé"
           }
         ],
@@ -232,8 +251,15 @@ export const onglet: OngletNotationApi = {
         "motif": "Deux incidents majeurs ce trimestre.",
         "citations": [
           {
-            "source": "initiative_INI_004",
+            "source": {
+              "nom": "initiative_INI_004",
+              "nature": "initiative",
+              "objet": "INI-004",
+              "titre": "Refonte du portail",
+              "date": null
+            },
             "repere": null,
+            "locuteur": null,
             "extrait": "deux incidents majeurs"
           }
         ],
@@ -250,8 +276,15 @@ export const onglet: OngletNotationApi = {
         "motif": "Les avoirs se traitent par courriel.",
         "citations": [
           {
-            "source": "initiative_INI_004",
+            "source": {
+              "nom": "initiative_INI_004",
+              "nature": "initiative",
+              "objet": "INI-004",
+              "titre": "Refonte du portail",
+              "date": null
+            },
             "repere": null,
+            "locuteur": null,
             "extrait": "par courriel"
           }
         ],
@@ -495,8 +528,20 @@ export const ongletLecteur: OngletNotationApi = {
   "propositions": {
     "demandeeLe": "2026-11-29",
     "sources": [
-      "fiche",
-      "initiative_INI_004"
+      {
+        "nom": "fiche",
+        "nature": "fiche",
+        "objet": "APP-001",
+        "titre": "Gestion des contrats",
+        "date": null
+      },
+      {
+        "nom": "initiative_INI_004",
+        "nature": "initiative",
+        "objet": "INI-004",
+        "titre": "Refonte du portail",
+        "date": null
+      }
     ],
     "liste": [
       {
@@ -505,8 +550,15 @@ export const ongletLecteur: OngletNotationApi = {
         "motif": "Module de tarification sans tests.",
         "citations": [
           {
-            "source": "initiative_INI_004",
+            "source": {
+              "nom": "initiative_INI_004",
+              "nature": "initiative",
+              "objet": "INI-004",
+              "titre": "Refonte du portail",
+              "date": null
+            },
             "repere": null,
+            "locuteur": null,
             "extrait": "aucun test automatisé"
           }
         ],
@@ -523,8 +575,15 @@ export const ongletLecteur: OngletNotationApi = {
         "motif": "Deux incidents majeurs ce trimestre.",
         "citations": [
           {
-            "source": "initiative_INI_004",
+            "source": {
+              "nom": "initiative_INI_004",
+              "nature": "initiative",
+              "objet": "INI-004",
+              "titre": "Refonte du portail",
+              "date": null
+            },
             "repere": null,
+            "locuteur": null,
             "extrait": "deux incidents majeurs"
           }
         ],
@@ -541,8 +600,15 @@ export const ongletLecteur: OngletNotationApi = {
         "motif": "Les avoirs se traitent par courriel.",
         "citations": [
           {
-            "source": "initiative_INI_004",
+            "source": {
+              "nom": "initiative_INI_004",
+              "nature": "initiative",
+              "objet": "INI-004",
+              "titre": "Refonte du portail",
+              "date": null
+            },
             "repere": null,
+            "locuteur": null,
             "extrait": "par courriel"
           }
         ],
@@ -1053,6 +1119,22 @@ export const evaluation: LectureEvaluationApi = {
       "demandeePar": "a.durand",
       "modele": "modele-test",
       "versionPrompt": "1",
+      "sources": [
+        {
+          "nom": "fiche",
+          "nature": "fiche",
+          "objet": "APP-001",
+          "titre": "Gestion des contrats",
+          "date": null
+        },
+        {
+          "nom": "initiative_INI_004",
+          "nature": "initiative",
+          "objet": "INI-004",
+          "titre": "Refonte du portail",
+          "date": null
+        }
+      ],
       "propositions": [
         {
           "regle": "REG-INT-02",
