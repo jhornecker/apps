@@ -115,8 +115,10 @@ describe('FicheArbitrage (F07)', () => {
 
     expect(net(w.get('[data-testid="fiche-duree"]').text())).toBe('4 trimestres (effective 5)')
     // UX-E08-F04 (RG-CXV-14) : la valeur rendue par le serveur et ses quatre notes.
-    expect(net(w.get('[data-testid="fiche-valeur"]').text())).toBe('3,5 / 5 (4 notes sur 4)')
-    expect(net(w.get('[data-testid="onglet-detail"] .notes').text())).toBe('métier 4 · urgence 3 · risque 2 · levier 5')
+    // Les notes vivent dans le <dd> de la valeur, pas dans un <p> du <dl> (audit m3).
+    expect(net(w.get('[data-testid="fiche-valeur"]').text())).toMatch(/^3,5 \/ 5 \(4 notes sur 4\)/)
+    expect(net(w.get('[data-testid="fiche-valeur"] .notes').text())).toBe('métier 4 · urgence 3 · risque 2 · levier 5')
+    expect(w.find('[data-testid="onglet-detail"] dl > p').exists()).toBe(false)
   })
   it('ID inconnu (404) : « Initiative introuvable » et un bouton de fermeture, sans « Réessayer » ; une erreur technique garde « Réessayer »', async () => {
     api.lire.mockReset().mockRejectedValue({ statusCode: 404, data: { erreur: { code: 'objet_introuvable', id: 'INI-999' } } })

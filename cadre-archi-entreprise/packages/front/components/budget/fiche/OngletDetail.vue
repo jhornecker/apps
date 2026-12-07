@@ -55,13 +55,11 @@ const colonnes: readonly Colonne[] = [
       <dt>{{ t('valeur.detail.libelle') }}</dt>
       <dd data-testid="fiche-valeur">
         {{ valeur }}
+        <span
+          v-if="fiche.valeur.valeur !== null"
+          class="notes"
+        >{{ notes }}</span>
       </dd>
-      <p
-        v-if="fiche.valeur.valeur !== null"
-        class="notes"
-      >
-        {{ notes }}
-      </p>
     </dl>
     <a
       :href="`${lienFiche(fiche.initiative)}?onglet=budget`"
@@ -108,7 +106,7 @@ const colonnes: readonly Colonne[] = [
 .lots h4 { margin: 0 0 0.4rem; }
 .calc { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem 1rem; margin: 0; padding: 0.7rem 0.9rem; background: var(--surface-douce); border-radius: var(--rayon); font-variant-numeric: tabular-nums; }
 .calc dt { color: var(--texte-secondaire); } .calc dd { margin: 0; text-align: right; }
-.calc .notes { grid-column: 1 / -1; margin: 0; color: var(--texte-secondaire); font-size: 0.82rem; }
+.calc .notes { display: block; color: var(--texte-secondaire); font-size: 0.82rem; }
 .complete { color: var(--couleur-accent); font-size: 0.9rem; }
 .discret { margin: 0; color: var(--texte-secondaire); }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
