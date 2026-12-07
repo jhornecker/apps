@@ -169,7 +169,8 @@
     "detail": "{valeur} / 5 · {notes} · {decrite}",
     "aucune_note": "Aucune note",
     "decrite": "valeur attendue décrite",
-    "a_decrire": "valeur attendue à décrire",
+    "a_decrire": "valeur attendue non décrite (conseillée)",
+    "requise": "Requise pour franchir la porte B",
     "completer": "Compléter"
   }
 }

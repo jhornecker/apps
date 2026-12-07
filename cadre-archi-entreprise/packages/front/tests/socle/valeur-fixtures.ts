@@ -106,6 +106,40 @@ export const porteB: PorteApi = {
     "ajourne",
     "no_go"
   ],
+  "proposer": {
+    "permis": true,
+    "raison": null
+  },
+  "issuesProposables": [
+    {
+      "issue": "go",
+      "geste": {
+        "permis": true,
+        "raison": null
+      }
+    },
+    {
+      "issue": "go_reserves",
+      "geste": {
+        "permis": true,
+        "raison": null
+      }
+    },
+    {
+      "issue": "ajourne",
+      "geste": {
+        "permis": true,
+        "raison": null
+      }
+    },
+    {
+      "issue": "no_go",
+      "geste": {
+        "permis": true,
+        "raison": null
+      }
+    }
+  ],
   "prevue": null,
   "franchieLe": null,
   "instance": "comite_dsi",
@@ -159,6 +193,114 @@ export const porteB: PorteApi = {
     "fournis": 1,
     "total": 7,
     "pourcent": 14
+  },
+  "avis": {
+    "requis": true,
+    "decision": null,
+    "avis": null,
+    "demande": null,
+    "prochaineSeance": null
+  }
+}
+
+export const porteBSansValeur: PorteApi = {
+  "code": "b",
+  "libelle": "Lancement",
+  "etat": "a_preparer",
+  "issue": null,
+  "issuesPermises": [
+    "go",
+    "go_reserves",
+    "ajourne",
+    "no_go"
+  ],
+  "proposer": {
+    "permis": true,
+    "raison": null
+  },
+  "issuesProposables": [
+    {
+      "issue": "go",
+      "geste": {
+        "permis": false,
+        "raison": "valeur_non_declaree"
+      }
+    },
+    {
+      "issue": "go_reserves",
+      "geste": {
+        "permis": false,
+        "raison": "valeur_non_declaree"
+      }
+    },
+    {
+      "issue": "ajourne",
+      "geste": {
+        "permis": true,
+        "raison": null
+      }
+    },
+    {
+      "issue": "no_go",
+      "geste": {
+        "permis": true,
+        "raison": null
+      }
+    }
+  ],
+  "prevue": null,
+  "franchieLe": null,
+  "instance": "comite_dsi",
+  "decision": null,
+  "decisionOuverte": null,
+  "attendus": [
+    {
+      "code": "cadrage",
+      "statut": "non_demarre",
+      "calcule": false,
+      "note": null
+    },
+    {
+      "code": "chiffrage_ferme",
+      "statut": "non_demarre",
+      "calcule": false,
+      "note": null
+    },
+    {
+      "code": "valeur_declaree",
+      "statut": "non_demarre",
+      "calcule": true,
+      "note": null
+    },
+    {
+      "code": "hld",
+      "statut": "non_demarre",
+      "calcule": false,
+      "note": null
+    },
+    {
+      "code": "analyse_secu",
+      "statut": "non_demarre",
+      "calcule": false,
+      "note": null
+    },
+    {
+      "code": "lots",
+      "statut": "non_demarre",
+      "calcule": true,
+      "note": null
+    },
+    {
+      "code": "charge_transverse",
+      "statut": "non_demarre",
+      "calcule": false,
+      "note": null
+    }
+  ],
+  "score": {
+    "fournis": 0,
+    "total": 7,
+    "pourcent": 0
   },
   "avis": {
     "requis": true,

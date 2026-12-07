@@ -9,7 +9,7 @@ import { mondeValeur } from './valeur-fictive.ts'
 
 const TYPES = {
   initiative: 'ObjetApi', apercu: 'ApercuValeurApi', apercuModifie: 'ApercuValeurApi', apercuLecteur: 'ApercuValeurApi',
-  valeurDeclaree: 'ValeurDeclareeApi', valeurDeclareeVide: 'ValeurDeclareeApi', porteB: 'PorteApi',
+  valeurDeclaree: 'ValeurDeclareeApi', valeurDeclareeVide: 'ValeurDeclareeApi', porteB: 'PorteApi', porteBSansValeur: 'PorteApi',
 } as const
 
 const module = (s: Record<keyof typeof TYPES, unknown>): string => [
@@ -30,6 +30,7 @@ const sorties = async () => {
   const m = await mondeValeur()
   const l = await mondeValeur(['lecteur'])
   const validation = valeur(await lireValidation(m.deps)({ id: 'INI-001' as IniId }))
+  const vide = valeur(await lireValidation(m.deps)({ id: 'INI-024' as IniId }))
   const objet = valeur(await lireFiche(m.deps)({ id: 'INI-001' as IniId })).objet
   // Ce que l'onglet lit de la fiche brute : l'identité, les notes et la valeur.
   const initiative = objet.type === 'initiative' ? { id: objet.id, type: objet.type, titre: objet.titre, statut: objet.statut, portefeuille: objet.portefeuille, wsjf: objet.wsjf, valeur: objet.valeur } : null
@@ -39,8 +40,10 @@ const sorties = async () => {
     apercuModifie: valeur(await apercuValeur(m.deps)({ id: 'INI-001', urgence: 5, reductionRisque: null })),
     apercuLecteur: valeur(await apercuValeur(l.deps)({ id: 'INI-001' })),
     valeurDeclaree: validation.valeurDeclaree,
-    valeurDeclareeVide: valeur(await lireValidation(m.deps)({ id: 'INI-024' as IniId })).valeurDeclaree,
+    valeurDeclareeVide: vide.valeurDeclaree,
     porteB: validation.portes.find((p) => p.code === 'b'),
+    // Sans note : franchir la porte B est refusé (UX-E08-F02, RG-VPB-06).
+    porteBSansValeur: vide.portes.find((p) => p.code === 'b'),
   }
 }
 

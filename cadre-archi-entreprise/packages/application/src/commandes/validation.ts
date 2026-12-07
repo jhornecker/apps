@@ -1,5 +1,5 @@
 import {
-  appliquerAvisAccepte, appliquerIssuePorte, attendusDerives, AvisArchitecture, CodePorte, DateIso, err, IssuePorte, issuePermise, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, scoreAttendus,
+  appliquerAvisAccepte, appliquerIssuePorte, attendusDerives, AvisArchitecture, CodePorte, DateIso, err, IssuePorte, issuePermise, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, refusFranchissement, scoreAttendus,
   TypeInstance, verifierLivraison, type CodeParametre, type Decision, type IniId, type Initiative, type ParametrageValidation, type Result, type AttenduPorte, type StatutAttendu,
   type PorteInitiative, type ValidationInitiative,
 } from '@cadre/domaine'
@@ -223,7 +223,8 @@ export type EntreeProposerPorte = { id: IniId; porte: CodePorte; issue?: IssuePo
 /**
  * Propose de trancher une porte : crée une décision `porte` en **brouillon**, reliée à l'initiative (lien `franchit`, porte et issue
  * proposée), instance du paramétrage, corps de faits calculés par le code. Rien n'avance : le cycle de validation change quand le
- * décideur **accepte** la décision (`deciderAdr`). Une issue hors des issues paramétrées de la porte est refusée ; une proposition
+ * décideur **accepte** la décision (`deciderAdr`). Une issue hors des issues paramétrées de la porte est refusée, de même qu'une porte B
+ * franchie (go, go avec réserves) sans valeur déclarée (`valeur_non_declaree`, RG-VPB-06) ; une proposition
  * encore ouverte pour la même porte n'est pas doublée. L'ordre des portes n'est jamais imposé (alerte à la lecture).
  */
 export const proposerPorte =
@@ -241,6 +242,9 @@ export const proposerPorte =
       if (!lue.ok) return lue
       const param = await parametrageValidation(deps)
       if (issue?.success && !issuePermise(param, porte.data, issue.data)) return err(validation('issue', 'issue_non_prevue'))
+      // RG-VPB-06 : la porte B ne se franchit pas sans valeur déclarée (une issue à fixer par l'instance reste possible : contrôlée à l'acceptation).
+      const refus = issue?.success ? refusFranchissement(lue.valeur, porte.data, issue.data) : null
+      if (refus !== null) return err(validation('issue', refus))
       const decisions = (await deps.depot.lister('decision')).filter((o): o is Decision => o.type === 'decision')
       const ouverte = decisions.some((d) => d.typeDecision === 'porte' && (d.statut === 'brouillon' || d.statut === 'soumise') && d.liens.some((l) => l.type === 'franchit' && l.cible === entree.id && l.porte === porte.data))
       if (ouverte) return err(validation('porte', 'porte_deja_proposee'))
@@ -317,7 +321,8 @@ export const demanderAvisArchitecture =
  * Effet d'une décision `porte` ou `avis_architecture` acceptée : initiative modifiée (cycle de validation ou avis de la porte B),
  * `null` si la décision n'a pas d'effet de ce type. Lit le lien et valide **avant** toute écriture (rien n'est écrit si une erreur est rendue).
  * Une cible disparue ou une issue non fixée n'empêche pas la décision d'exister : c'est l'alerte `*_sans_effet` qui le dit, sauf issue
- * manquante, qui est une erreur de saisie (`issue_porte_requise`, `avis_requis`).
+ * manquante, qui est une erreur de saisie (`issue_porte_requise`, `avis_requis`), et porte B franchie sans valeur déclarée (`valeur_non_declaree`,
+ * RG-VPB-06 : la décision reste non validée).
  */
 export const effetValidation = async (
   deps: DepsEcriture,
@@ -332,6 +337,9 @@ export const effetValidation = async (
     if (!IssuePorte.safeParse(issue).success) return err(validation('issuePorte', 'issue_inconnue'))
     const cible = await charger(deps.depot, lien.cible, 'initiative')
     if (!cible.ok) return ok(null)
+    // RG-VPB-06 : la valeur est relue au moment de la validation ; sans elle, la porte B n'est pas franchie et la décision reste non validée.
+    const refus = refusFranchissement(cible.valeur, lien.porte, issue)
+    if (refus !== null) return err(validation('issuePorte', refus))
     const effet = appliquerIssuePorte(cible.valeur, lien.porte, { decision: decision.id, issue, date: deps.horloge.aujourdhui() })
     return ok({ initiative: effet, lien: { ...lien, issue } })
   }

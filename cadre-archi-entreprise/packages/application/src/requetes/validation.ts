@@ -1,5 +1,5 @@
 import {
-  alertesValidation, attendusDerives, err, niveauValeur, etatPorte, maturiteChiffrage, NIVEAU_ALERTE_VALIDATION, ok, placementsParLot, porteBAtteinte, porteFranchie, scoreAttendus, statutAttendu,
+  alertesValidation, attendusDerives, err, niveauValeur, etatPorte, maturiteChiffrage, NIVEAU_ALERTE_VALIDATION, ok, placementsParLot, porteBAtteinte, porteFranchie, refusFranchissement, scoreAttendus, statutAttendu,
   CODES_PORTE, type AlerteValidation, type CodePorte, type DecisionId, type EtatPorte, type IniId, type InstanceId, type IssuePorte, type MaturiteChiffrage, type NiveauAlerteValidation,
   type AlerteDependance, type SyntheseGouvernance, syntheseGouvernance, type Result, type ScoreAttendus, type StatutAttendu, type TypeInstance, type AvisArchitecture, type ValidationInitiative, type DateIso,
 } from '@cadre/domaine'
@@ -10,6 +10,8 @@ import { typeInstancePermis } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, tousVisibles } from './commun.ts'
 import { chargerDependances } from './dependances.ts'
+import type { Geste } from './notation-ecrans-sorties.ts'
+import { geste } from './notation-parc.ts'
 import type { DepsCompositions } from './compositions.ts'
 
 export type AttenduVue = {
@@ -27,6 +29,13 @@ export type PorteVue = {
   readonly etat: EtatPorte
   readonly issue: IssuePorte | null
   readonly issuesPermises: readonly IssuePorte[]
+  /** Geste « Proposer la décision » (rôle). */
+  readonly proposer: Geste
+  /**
+   * Une entrée par issue permise : proposable ou refusée avec sa raison (porte B franchie sans valeur déclarée : `valeur_non_declaree`,
+   * UX-E08-F02 RG-VPB-06). Le front l'affiche tel quel.
+   */
+  readonly issuesProposables: readonly { readonly issue: IssuePorte; readonly geste: Geste }[]
   readonly prevue: DateIso | null
   readonly franchieLe: DateIso | null
   readonly instance: TypeInstance
@@ -64,7 +73,10 @@ export type ValidationVue = {
   readonly alertes: readonly AlerteValidationVue[]
   /** Météo de la gouvernance (prochaine échéance, avancement des attendus, alertes), calculée par le domaine à la date de l'horloge. */
   readonly gouvernance: SyntheseGouvernance
-  /** Détail de l'attendu `valeur_declaree` de la porte B (UX-E08-F02, RG-VPB-05) : valeur sur 5 (au dixième), notes comptées, valeur attendue décrite. */
+  /**
+   * Détail de l'attendu `valeur_declaree` de la porte B (UX-E08-F02, RG-VPB-05) : valeur sur 5 (au dixième), notes comptées, valeur attendue décrite
+   * (conseillée, sans effet sur le statut).
+   */
   readonly valeurDeclaree: { readonly valeur: number | null; readonly comptees: number; readonly total: number; readonly decrite: boolean }
 }
 
@@ -127,6 +139,7 @@ export const lireValidation =
       return 0
     })[0]
 
+    const proposer = geste(acces.valeur, 'proposerPorte')
     const portes: PorteVue[] = CODES_PORTE.map((code) => {
       const p = ini.portes[code]
       const pp = param.portes[code]
@@ -141,6 +154,11 @@ export const lireValidation =
         etat: etatPorte(p),
         issue: p.issue,
         issuesPermises: pp.issues,
+        proposer,
+        issuesProposables: pp.issues.map((i) => {
+          const refus = refusFranchissement(ini, code, i)
+          return { issue: i, geste: refus === null ? proposer : { permis: false, raison: refus } }
+        }),
         prevue: p.prevue,
         franchieLe: p.franchieLe,
         instance: p.instance ?? pp.instance,

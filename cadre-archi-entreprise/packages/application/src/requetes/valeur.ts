@@ -48,5 +48,5 @@ export const apercuValeur =
     if (ini?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
     const wsjf = fusionnerWsjf(ini.wsjf, notes)
     const modifiable = peutModifierPriorisation(ini, acces.valeur, 'noterValeur')
-    return ok({ niveau: niveauValeur(wsjf), ...scoreWsjf(wsjf), valeurDeclaree: statutValeurDeclaree({ valeur: ini.valeur, wsjf }), modifiable })
+    return ok({ niveau: niveauValeur(wsjf), ...scoreWsjf(wsjf), valeurDeclaree: statutValeurDeclaree({ wsjf }), modifiable })
   }

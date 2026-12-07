@@ -10,11 +10,12 @@ import { AssistantAxe, PropositionEcran, PropositionsEcran } from './proposition
 
 /**
  * Un geste de l'écran : permis, ou refusé avec sa raison (rôle, fonction livrée plus tard ; UX-E10-L5 : synchronisation désactivée,
- * évaluation validée, contradictions ouvertes, graphe vide ou déjà validé, extension inactive, rien à créer, ADR déjà rédigé).
+ * évaluation validée, contradictions ouvertes, graphe vide ou déjà validé, extension inactive, rien à créer, ADR déjà rédigé ; UX-E08-F02 :
+ * porte B à franchir sans valeur déclarée).
  */
 export const RaisonGeste = z.enum([
   'role', 'a_venir', 'desactivee', 'validee', 'contradictions', 'graphe_vide', 'graphe_valide', 'graphe_non_valide', 'extension_inactive', 'aucune_nc', 'aucun_point', 'adr_deja_redige',
-  'assistant_inactif',
+  'assistant_inactif', 'valeur_non_declaree',
 ])
 export type RaisonGeste = z.infer<typeof RaisonGeste>
 export const Geste = z.strictObject({ permis: z.boolean(), raison: RaisonGeste.nullable() })
