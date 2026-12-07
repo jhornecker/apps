@@ -185,3 +185,10 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 - Chat : `FORMATS_FICHIER_CHAT` gagne `xlsx` ; `Proposition.collecte` (`{ fichier, comptes }`, nulle par défaut ; objets vides pour une collecte) ; `SyntheseObjet.type` accepte `portefeuille` et `lot`. `PropositionVue.modifiable` : faux pour une collecte.
 - `ObjetPrepare.avertissements` (`{ colonne, code: extension_inactive }`, vide par défaut).
 - Aucun champ ajouté aux objets : chaque colonne écrit un champ existant (`collecte.ts`).
+
+## Roadmap en lecture seule (UX-E12-L2 : F03, F04)
+
+- Sortie `LectureRoadmap` (`GET /roadmap/vues`, schéma zod) : bandes par portefeuille (genre `portefeuille`) ou par priorité (genre `priorite`, sans Budget), lignes d'initiative avec `situation` (`SituationRoadmap` : nulle pour une retenue, sinon projetée ou non retenue), lots (`debut`, `fin`, `duree`, `equipe`, `aLaSuite`, `avantDemarrage`), badge de dépendances, liste « à dater », métro des dépendances par lot (points et liens) et capacité par équipe. Aucun champ calculé par le front.
+- `LotVue.suiteDe` : lot précédent d'un lot « à la suite » (`null` : il suit le démarrage de l'initiative). `periode`, `demarrage`, `equipe`, `equipes` et l'alerte `lot_avant_demarrage` sont servis par `GET /objets/:id/lots`.
+- Export pptx de la vision simple : port `DonneesRoadmap` (vision simple seule), corps `{ exercice, nonRetenues }` ou `{ annee }`.
+

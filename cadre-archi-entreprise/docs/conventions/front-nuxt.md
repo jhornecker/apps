@@ -170,3 +170,12 @@ Règles : un « + » n'apparaît que si l'utilisateur peut ajouter (le serveur l
 - Écran Import : lien de gabarit `collecte`, avertissement `extension_inactive` dans `SignalAgent`.
 - Données des tests front : `packages/application/tests/chat-collecte.test.ts` (`-u` régénère `tests/socle/collecte-fixtures.ts`).
 - Écart connu : `CarteSynthese` dépasse 250 lignes (297 avant le lot, 312 après) ; à découper au prochain lot.
+
+## Roadmap en lecture seule et onglet Lots (UX-E12-L2 : F03, F04)
+
+- Page `roadmap.vue` : lecture seule, pilotée par l'URL (`vue` = `simple` | `detaillee` | `dependances` | `capacitaire`, `exercice` ou `annee`, `nonRetenues=1`) ; la dernière réponse l'emporte ; l'export pptx de la vision simple est le seul appel d'écriture (`commandes/exporterRoadmap`). Aucun filtre, insight, losange de porte, pastille d'état ni matrice des flux. Initiatives par portefeuille avec Budget, par priorité sans ; liste « À dater » pour les initiatives sans date.
+- Composants `components/roadmap/` : `EnteteRoadmap`, `RoadmapLignes` (Simple et Détaillée sur `PisteTrimestres`), `RoadmapDependances` (métro SVG par lot) et `DependancesRoadmapTableau` (équivalent sur `Tableau`), `RoadmapCapacitaire` et `LotsParEquipe`, `LegendeRoadmap`, `ADaterRoadmap`, `TableauRoadmap`. Les placements, situations, badges, « à la suite » et alertes viennent du serveur ; le front ne dessine que la géométrie (`utils/roadmap.ts`).
+- `CampagneCapacitaire` et `PanneauCapacite` gagnent la prop `lectureSeule` (ETP issus de Planifier, sans recalcul, aucun geste).
+- Onglet Lots : `DemarrageLots` (démarrage de l'initiative, « + Lot »), `DatesLot` dans `CarteLot` (trimestre ou « à la suite », durée et équipe modifiables sur place via `modifierLot`, avertissement de croissance de la taille avant envoi), `ChampsDatesLot` (partagé avec `FormulaireLot`), `FriseLots`, `ConsolidationLots`, `PopupsLots`, `DependancesFormulaireLot`. Le trimestre effectif, `suiteDe`, les équipes suggérées et l'alerte non bloquante `lot_avant_demarrage` viennent du serveur.
+- Onglet Planning : au repos, chaque lot est dessiné à la `periode` servie (`placementsServis`), un lot sans période est « à dater » et n'a pas de barre ; seul l'aperçu d'un tirage (décalage de l'initiative, redimensionnement d'un lot) est calculé côté client (`apercuPlacements`), puis la relecture du serveur fait foi. `sequenceLots` est retiré.
+
