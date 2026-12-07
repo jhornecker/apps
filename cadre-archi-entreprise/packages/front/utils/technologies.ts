@@ -59,7 +59,7 @@ export type LigneManuelle = {
   produitPropose: string | null
 }
 
-/** Rattachement à endoflife.date (UX-E10-F15) : types rendus par le serveur (contrat de l'API, à compléter par l'écran). */
+/** Rattachement à endoflife.date (UX-E10-F15) : types rendus par le serveur (contrat de l'API). */
 export type EtatRattachementApi = 'rattachee' | 'manuel' | 'non_rattachee'
 export type ListeProduitsApi = { etat: 'verifiee' | 'libre'; raison: 'desactivee' | 'indisponible' | null; ancienne: boolean }
 export type PropositionProduitApi = { produit: string; verifie: boolean }
@@ -84,6 +84,34 @@ export type RechercheProduitsApi = {
   resultats: string[]
   connu: boolean
   vouliezVousDire: string[]
+}
+
+/** Longueur maximale du nom et de la saisie envoyés à la recherche de produits (le serveur coupe au-delà, N15-7). */
+export const MAX_RECHERCHE_PRODUIT = 80
+
+/** Choix fait dans la recherche de produit : un produit de la liste, ou « pas suivi par endoflife.date » (exclusifs, RG-RAT-04). */
+export type ChoixProduit = { produit: string | null; manuel: boolean }
+
+/** Requête de la recherche de produits ; nom et saisie sont bornés à 80 caractères. */
+export const requeteProduits = (nom: string, q: string): string =>
+  `technologies/produits?nom=${encodeURIComponent(nom.slice(0, MAX_RECHERCHE_PRODUIT))}&q=${encodeURIComponent(q.slice(0, MAX_RECHERCHE_PRODUIT))}`
+
+/** Corps de la commande `rattacherTechnologie` pour un choix ; `null` remet la technologie « non rattachée » (« Annuler »). */
+export const corpsRattacher = (id: string, choix: ChoixProduit | null): { id: string; produitEndoflife: string | null; suiviEndoflife: 'manuel' | null } =>
+  ({ id, produitEndoflife: choix?.produit ?? null, suiviEndoflife: choix?.manuel === true ? 'manuel' : null })
+
+/** Écho local d'un rattachement que le serveur vient d'accepter : la ligne gardée par le navigateur pour pouvoir l'annuler (N15-8). */
+export const ligneApres = (ligne: LigneRattachementApi, choix: ChoixProduit | null): LigneRattachementApi => {
+  const produit = choix?.produit ?? null
+  const manuel = choix?.manuel === true
+  return {
+    ...ligne,
+    etat: produit !== null ? 'rattachee' : manuel ? 'manuel' : 'non_rattachee',
+    produitEndoflife: produit,
+    suiviEndoflife: manuel ? 'manuel' : null,
+    proposition: null,
+    fin: { le: null, atteinte: false, enAttente: produit !== null },
+  }
 }
 
 export type EcranTechnologiesApi = {
