@@ -1,4 +1,4 @@
-import { LectureEvaluation, NoteArchitectureApplication, ResumeEvaluation } from '@cadre/application'
+import { LectureEvaluation, NoteArchitectureApplication, OngletEvaluations, ResumeEvaluation } from '@cadre/application'
 import {
   AppId, AvisFamilleArchitecture, CibleAvis, EvaId, GraviteNc, GrapheEvaluation, InstanceId, IssueContradiction, NiveauSchema, ok, Objet, RegId,
   TAILLE_MAX_GRAPHE_MARKDOWN, VerdictRegle, CleElement,
@@ -41,5 +41,6 @@ export const enregistrerRoutesEvaluations = (serveur: FastifyInstance, deps: Dep
     return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
   })
   lecture(serveur, deps, '/evaluations/:id', z.object({ id: EvaId }), LectureEvaluation, (c, e) => c.lireEvaluation(e))
+  lecture(serveur, deps, '/applications/:id/evaluations/onglet', z.object({ id: AppId }), OngletEvaluations, (c, e) => c.lireOngletEvaluations(e))
   lecture(serveur, deps, '/applications/:id/evaluations', z.object({ id: AppId }), z.array(ResumeEvaluation), (c, e) => c.listerEvaluations({ application: e.id }))
 }

@@ -1,0 +1,121 @@
+import type { CouleurStatut } from '~/utils/statuts'
+import type { Geste, NiveauFin } from '~/utils/notation'
+
+/** Contrats de l'écran du référentiel des technologies (UX-E10-F10) tels que le front les lit ; le contrat complet est côté API. */
+export const CATEGORIES_TECHNOLOGIE = ['socle_execution', 'base_de_donnees', 'systeme', 'integration_plateforme', 'framework', 'progiciel', 'autre'] as const
+export type CategorieTechnologie = (typeof CATEGORIES_TECHNOLOGIE)[number]
+export const POSITIONS_TECHNOLOGIE = ['invest', 'strategic', 'tolerate', 'decommission'] as const
+export type PositionTechnologie = (typeof POSITIONS_TECHNOLOGIE)[number]
+export const FILTRES_FIN = ['hors_support', 'moins_de_2_ans', 'supportee', 'sans_date'] as const
+export type FiltreFin = (typeof FILTRES_FIN)[number]
+export type SourceVersion = 'endoflife' | 'manuelle'
+export type CleTriCatalogue = 'technologie' | 'version' | 'position' | 'fin' | 'source' | 'applications'
+
+/** Couleur d'une position (pastille) : Invest vert, Strategic bleu (accent), Tolerate orange, Decommission rouge ; non positionnée grise. */
+export const COULEUR_POSITION: Readonly<Record<PositionTechnologie, CouleurStatut>> = { invest: 'conforme', strategic: 'accent', tolerate: 'attente', decommission: 'ecart' }
+
+export type LigneCatalogue = {
+  technologie: string
+  titre: string
+  categorie: CategorieTechnologie
+  statut: 'active' | 'retiree'
+  produitEndoflife: string | null
+  cycle: string | null
+  position: PositionTechnologie | null
+  finRetenue: string | null
+  finAtteinte: boolean
+  niveau: NiveauFin | null
+  source: SourceVersion | null
+  sansCalendrier: boolean
+  applications: number
+}
+
+export type JournalSynchronisationApi = { le: string; par: string; produits: { produit: string; statut: 'lu' | 'erreur'; code: string | null }[] }
+export type EtatSynchronisationApi = {
+  etat: 'actif' | 'inactif'
+  verrouille: boolean
+  reglage: boolean
+  frequenceJours: number
+  derniere: (JournalSynchronisationApi & Record<string, unknown>) | null
+  erreur: 'journal_invalide' | null
+}
+
+export type ChangementEcran = {
+  technologie: string
+  titre: string
+  cycle: string
+  champs: { champ: string; avant: string | boolean | null; apres: string | boolean | null; surValeurSource: boolean }[]
+  aRevoir: string[]
+}
+
+export type LigneManuelle = {
+  technologie: string
+  titre: string
+  cycle: string | null
+  etat: 'saisie' | 'sans_calendrier' | 'a_saisir'
+  finRetenue: string | null
+  motif: string | null
+  produitEndoflife: string | null
+  produitPropose: string | null
+}
+
+export type EcranTechnologiesApi = {
+  filtres: { categorie: CategorieTechnologie | null; position: PositionTechnologie | 'aucune' | null; fin: FiltreFin | null; q: string }
+  tri: { cle: CleTriCatalogue; sens: 'asc' | 'desc' } | null
+  groupes: { categorie: CategorieTechnologie; lignes: LigneCatalogue[] }[]
+  lignesFiltrees: number
+  compteurs: {
+    technologies: number
+    versions: number
+    parPosition: Record<PositionTechnologie, number>
+    nonPositionnees: number
+    dates: { endoflife: number; manuelle: number }
+  }
+  alerte: { avant: string; versions: number; applications: number; criticiteHaute: number }
+  synchronisation: EtatSynchronisationApi
+  changements: ChangementEcran[]
+  nouvellesVersions: { technologie: string; titre: string; cycle: string }[]
+  manuelles: LigneManuelle[]
+  gestes: { creer: Geste; modifier: Geste; synchroniser: Geste }
+}
+
+export type DatesVersionApi = {
+  sortie: string | null
+  finSupportActif: string | null
+  finSecurite: string | null
+  supportEtendu: string | null
+  lts: boolean
+  derniereVersion: string | null
+  sansCalendrier: boolean
+  finAtteinte: boolean
+  supportActifTermine: boolean
+  supportEtenduTermine: boolean
+}
+export type VersionApi = DatesVersionApi & {
+  cycle: string
+  source: SourceVersion
+  motif: string | null
+  position: PositionTechnologie | null
+  valeurSource: DatesVersionApi | null
+  synchroniseeLe: string | null
+  finModifieeLe: string | null
+}
+export type LectureTechnologieApi = {
+  technologie: { id: string; titre: string; statut: 'active' | 'retiree'; categorie: CategorieTechnologie; produitEndoflife: string | null; versions: VersionApi[] } & Record<string, unknown>
+  produitPropose: string | null
+  versions: { cycle: string; finRetenue: string | null; finAtteinte: boolean; niveau: NiveauFin | null; applications: { id: string; titre: string }[] }[]
+}
+
+/** Page publique d'un produit sur endoflife.date (lien externe « Voir la source ↗ ») ; le produit est validé par son motif côté serveur. */
+export const lienSource = (produit: string): string => `https://endoflife.date/${encodeURIComponent(produit)}`
+
+/** Requête de l'écran depuis les critères de l'URL (seuls les critères posés partent). */
+export const requeteEcran = (q: Readonly<Record<string, string | undefined>>): string => {
+  const p = new URLSearchParams()
+  for (const cle of ['categorie', 'position', 'fin', 'q', 'tri', 'sens'] as const) {
+    const v = q[cle]
+    if (v !== undefined && v !== '') p.set(cle, v)
+  }
+  const s = p.toString()
+  return s === '' ? 'technologies/ecran' : `technologies/ecran?${s}`
+}

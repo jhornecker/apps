@@ -7,8 +7,15 @@ import { NoteArchitectureApplication } from './lire-note-architecture.ts'
 
 // Sorties des requêtes des écrans de la notation (UX-E10-L4, LLD docs/lld/UX-E10-F09.md) : le front affiche, il ne calcule rien.
 
-/** Un geste de l'écran : permis, ou refusé avec sa raison (rôle, fonction livrée plus tard). */
-export const Geste = z.strictObject({ permis: z.boolean(), raison: z.enum(['role', 'a_venir']).nullable() })
+/**
+ * Un geste de l'écran : permis, ou refusé avec sa raison (rôle, fonction livrée plus tard ; UX-E10-L5 : synchronisation désactivée,
+ * évaluation validée, contradictions ouvertes, graphe vide ou déjà validé, extension inactive, rien à créer, ADR déjà rédigé).
+ */
+export const RaisonGeste = z.enum([
+  'role', 'a_venir', 'desactivee', 'validee', 'contradictions', 'graphe_vide', 'graphe_valide', 'graphe_non_valide', 'extension_inactive', 'aucune_nc', 'aucun_point', 'adr_deja_redige',
+])
+export type RaisonGeste = z.infer<typeof RaisonGeste>
+export const Geste = z.strictObject({ permis: z.boolean(), raison: RaisonGeste.nullable() })
 export type Geste = z.infer<typeof Geste>
 
 /** Signal « à revoir » prêt à afficher (audit L4, M3) : la technologie et la version en clair (« Java 11 »), la fin retenue et les mois qui restent. */

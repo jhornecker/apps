@@ -12,7 +12,10 @@ export type NiveauFin = 'supportee' | 'moins_de_2_ans' | 'hors_support'
 export type CritereSaisi = 'dette' | 'stabilite' | 'completude' | 'satisfaction' | 'contournements'
 export type Axe = 'sante' | 'adequation'
 
-export type Geste = { permis: boolean; raison: 'role' | 'a_venir' | null }
+/** Raisons d'un geste refusé (serveur : `RaisonGeste`) ; libellés `notation.geste.raison.<code>`. */
+export type RaisonGeste =
+  | 'role' | 'a_venir' | 'desactivee' | 'validee' | 'contradictions' | 'graphe_vide' | 'graphe_valide' | 'graphe_non_valide' | 'extension_inactive' | 'aucune_nc' | 'aucun_point' | 'adr_deja_redige'
+export type Geste = { permis: boolean; raison: RaisonGeste | null }
 export type OptionRetenue = { valeur: string; note: number; mode: ModeNote }
 export type Trace = { provenance: Provenance; par: string; le: string }
 export type SignalRevue = { motif: string; ref: string | null; le: string }

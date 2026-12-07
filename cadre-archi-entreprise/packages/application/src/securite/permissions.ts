@@ -270,6 +270,11 @@ export const PERMISSIONS = {
   lireCorrespondancesStack: TOUS,
   synchroniserTechnologies: ARCHITECTE,
   lireSynchronisationTechnologies: TOUS,
+  // Écrans du lot UX-E10-L5 (F10, F11, seuils) : lectures ; les gestes d'écriture sont annoncés par rôle.
+  lireEcranTechnologies: TOUS,
+  lireOngletEvaluations: TOUS,
+  lireEcranSeuils: TOUS,
+  apercuSeuilsNotation: TOUS,
   // Import par gabarits : réservé à l'architecte (spec : « valider l'import »)
   obtenirGabarit: ARCHITECTE,
   importerDocuments: ARCHITECTE,
