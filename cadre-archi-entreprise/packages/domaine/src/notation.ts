@@ -401,7 +401,7 @@ const sansTechnologieVide = (entete: Record<string, unknown>): Record<string, un
   return garde
 }
 
-const CLES_NOTATION_APPLICATION = ['nombreUtilisateurs', 'retenueSante', 'retenueAdequation', 'revueNotationLe'] as const
+const CLES_NOTATION_APPLICATION = ['nombreUtilisateurs', 'retenueSante', 'retenueAdequation', 'revueNotationLe', 'propositionsNotation'] as const
 
 const estObjet = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
 /** Objet sans ses clés nulles, récursivement dans ses sous-objets et ses listes d'objets (preuves, versions). */
@@ -424,7 +424,7 @@ const sansArchitectureVide = (garde: Record<string, unknown>): void => {
   garde['architecture'] = sansNuls(a)
 }
 
-const CLES_VALIDATION_EVALUATION = ['grapheValideLe', 'grapheValidePar', 'valideeLe', 'valideePar'] as const
+const CLES_VALIDATION_EVALUATION = ['grapheValideLe', 'grapheValidePar', 'valideeLe', 'valideePar', 'propositionsVerdicts'] as const
 
 /** UX-E10-F07 : évaluation sans ses dates de validation nulles ; éléments, échanges, contradictions et verdicts sans leurs clés nulles. */
 const sansEvaluationVide = (entete: Record<string, unknown>): Record<string, unknown> => {
@@ -432,6 +432,7 @@ const sansEvaluationVide = (entete: Record<string, unknown>): Record<string, unk
   const graphe = garde['graphe']
   if (estObjet(graphe)) garde['graphe'] = { elements: listeSansNuls(graphe['elements']), echanges: listeSansNuls(graphe['echanges']), contradictions: listeSansNuls(graphe['contradictions']) }
   garde['verdicts'] = listeSansNuls(garde['verdicts'])
+  if (estObjet(garde['propositionsVerdicts'])) garde['propositionsVerdicts'] = sansNuls(garde['propositionsVerdicts'])
   return garde
 }
 
@@ -449,6 +450,7 @@ export const sansNotationVide = (entete: Record<string, unknown>): Record<string
       else garde['criteres'] = pleins
     }
     sansArchitectureVide(garde)
+    if (estObjet(garde['propositionsNotation'])) garde['propositionsNotation'] = sansNuls(garde['propositionsNotation'])
     return garde
   }
   if (entete['type'] === 'technologie') return sansTechnologieVide(entete)

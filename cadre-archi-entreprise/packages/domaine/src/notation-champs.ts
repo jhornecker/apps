@@ -82,7 +82,8 @@ export type CibleAvis = z.infer<typeof CibleAvis>
 export const NoteArchitecte = z.strictObject({
   note: NoteSurCinq,
   commentaire: z.string().trim().min(1).max(1000).nullable().default(null),
-  provenance: z.enum(['saisi', 'assistant']).default('saisi'),
+  /** `assistant` : proposition retenue (F12) ; `importe` : classeur de notation du parc (F14). */
+  provenance: z.enum(['saisi', 'assistant', 'importe']).default('saisi'),
   par: Personne,
   le: DateIso,
 })
@@ -100,6 +101,60 @@ export const NotationArchitecture = z.strictObject({
 })
 export type NotationArchitecture = z.infer<typeof NotationArchitecture>
 
+// --- Propositions de l'assistant pour la notation (UX-E10-F12, LLD docs/lld/UX-E10-F12.md) ---
+
+/** Critères que l'assistant peut proposer : les cinq critères saisis et la note d'architecture (niveau 1). */
+export const CritereProposable = z.enum([...CRITERES_SAISIS, 'architecture'])
+export type CritereProposable = z.infer<typeof CritereProposable>
+export const StatutPropositionNotation = z.enum(['propose', 'retenue', 'ecartee'])
+export type StatutPropositionNotation = z.infer<typeof StatutPropositionNotation>
+export const MAX_CITATIONS_NOTATION = 3
+export const MAX_SOURCES_NOTATION = 8
+export const MAX_EXTRAIT_NOTATION = 600
+
+/** Citation d'une source délimitée : nom du bloc, repère (diapositive, horodatage), extrait littéral vérifié par le code. */
+export const CitationNotation = z.strictObject({
+  source: z.string().trim().min(1).max(80),
+  repere: z.string().trim().min(1).max(80).nullable().default(null),
+  extrait: z.string().trim().min(1).max(MAX_EXTRAIT_NOTATION),
+})
+export type CitationNotation = z.infer<typeof CitationNotation>
+
+/** Valeur proposable d'un critère : son code neutre, ou une note de 1 à 5 pour l'architecture. */
+export const VALEURS_PROPOSABLES = {
+  dette: NiveauDette,
+  stabilite: NiveauStabilite,
+  completude: NiveauCompletude,
+  satisfaction: NiveauSatisfaction,
+  contournements: NiveauContournements,
+  architecture: NoteSurCinq,
+} as const satisfies Record<CritereProposable, z.ZodType>
+
+export const valeurProposeeValide = (critere: CritereProposable, valeur: unknown): boolean => VALEURS_PROPOSABLES[critere].safeParse(valeur).success
+
+export const PropositionCritere = z
+  .strictObject({
+    critere: CritereProposable,
+    valeur: z.union([z.string().max(40), z.number()]),
+    motif: z.string().trim().min(1).max(300),
+    citations: z.array(CitationNotation).min(1).max(MAX_CITATIONS_NOTATION),
+    statut: StatutPropositionNotation.default('propose'),
+  })
+  .refine((p) => valeurProposeeValide(p.critere, p.valeur), { message: 'valeur_invalide', path: ['valeur'] })
+export type PropositionCritere = z.infer<typeof PropositionCritere>
+
+/** Dernière demande à l'assistant (une seule à la fois : une nouvelle demande remplace le bloc). Omise du fichier tant qu'elle est nulle. */
+export const PropositionsNotation = z.strictObject({
+  demandeeLe: DateIso,
+  demandeePar: Personne,
+  modele: z.string().max(200),
+  versionPrompt: z.string().max(40),
+  sources: z.array(z.string().max(80)).max(MAX_SOURCES_NOTATION).default([]),
+  propositions: z.array(PropositionCritere).max(CritereProposable.options.length).default([])
+    .refine((l) => new Set(l.map((p) => p.critere)).size === l.length, { message: 'critere_en_double' }),
+})
+export type PropositionsNotation = z.infer<typeof PropositionsNotation>
+
 /** Champs de notation de l'application (UX-E10-L1), tous facultatifs et omis du fichier tant qu'ils sont vides (`sansNotationVide`). */
 export const champsNotationApplication = {
   criteres: CriteresNotation.prefault({}),
@@ -110,4 +165,6 @@ export const champsNotationApplication = {
   revueNotationLe: DateIso.nullable().default(null),
   /** Note d'architecture, niveaux 1 et 2 (UX-E10-F06) ; omise du fichier tant qu'elle est vide. */
   architecture: NotationArchitecture.prefault({}),
+  /** Propositions de l'assistant (UX-E10-F12) ; omises du fichier tant qu'elles sont nulles. */
+  propositionsNotation: PropositionsNotation.nullable().default(null),
 } as const
