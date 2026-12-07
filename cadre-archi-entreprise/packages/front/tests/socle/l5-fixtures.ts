@@ -1041,6 +1041,7 @@ export const technologieNode: LectureTechnologieApi = {
     "statut": "active",
     "categorie": "socle_execution",
     "produitEndoflife": "nodejs",
+    "suiviEndoflife": null,
     "versions": [
       {
         "cycle": "22",

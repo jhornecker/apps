@@ -29,6 +29,10 @@ export const ProduitEndoflife = z.string().regex(/^[a-z0-9][a-z0-9._-]{0,79}$/)
 export type ProduitEndoflife = z.infer<typeof ProduitEndoflife>
 
 /** Dernière version mineure lue de la source (« 22.11.0 ») : texte court sans caractère de contrôle. */
+/** Suivi d'une technologie sans produit (UX-E10-F15, RG-RAT-04) : `manuel` = « pas suivi par endoflife.date », dates saisies à la main. */
+export const SuiviEndoflife = z.enum(['manuel'])
+export type SuiviEndoflife = z.infer<typeof SuiviEndoflife>
+
 export const DerniereVersion = z.string().regex(/^[0-9A-Za-z][0-9A-Za-z._+-]{0,39}$/)
 
 /** Ce que dit la source (ou la saisie) d'une version ; tout est facultatif. */
@@ -76,11 +80,14 @@ export const Technologie = z
     categorie: CategorieTechnologie,
     /** Produit endoflife.date ; le poser vaut confirmation (LLD N4-4). Nul : dates saisies à la main seulement. */
     produitEndoflife: ProduitEndoflife.nullable().default(null),
+    /** `manuel` : choix explicite « pas suivi par endoflife.date » (UX-E10-F15) ; exclusif d'un produit. Nul : rien de choisi. */
+    suiviEndoflife: SuiviEndoflife.nullable().default(null),
     versions: z.array(VersionTechnologie).max(MAX_VERSIONS_TECHNOLOGIE).default([]),
     ...champsCommuns,
   })
   .superRefine((t, ctx) => {
     const cycles = t.versions.map((v) => v.cycle)
     if (new Set(cycles).size !== cycles.length) ctx.addIssue({ code: 'custom', path: ['versions'], message: 'cycle_en_double' })
+    if (t.produitEndoflife !== null && t.suiviEndoflife !== null) ctx.addIssue({ code: 'custom', path: ['suiviEndoflife'], message: 'suivi_incoherent' })
   })
 export type Technologie = z.infer<typeof Technologie>
