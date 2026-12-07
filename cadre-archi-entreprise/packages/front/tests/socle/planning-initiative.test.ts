@@ -88,7 +88,7 @@ describe('OngletPlanning', () => {
     const { default: EtatVide } = await import('~/components/socle/EtatVide.vue')
     const { default: Onglet } = await import('~/components/fiches/OngletPlanning.vue')
     const ecrire = vi.fn(async () => ({}))
-    // Voisin hors scénario : l'estimation vient du serveur, avec les dépendances (aucune lecture de l'objet voisin).
+    // Voisin sans date de lot : l'estimation vient du serveur, avec les dépendances (aucune lecture de l'objet voisin).
     const donneesDeps = sansPeriode ? { ...deps, noeuds: [{ ...deps.noeuds[0], dependDe: [dependance({ periodeCible: null })] }, deps.noeuds[1]], periodesEstimees: { 'INI-004': { debut: '2027-T1', fin: '2027-T2' } } } : deps
     const lire = vi.fn(async (c: string) => (c.endsWith('/lots') ? { ...lots, ...surchargeLots } : donneesDeps))
     vi.stubGlobal('useApi', () => ({ lire, ecrire }))
@@ -121,7 +121,7 @@ describe('OngletPlanning', () => {
     w.unmount()
   })
 
-  it('un projet lié hors scénario est placé par estimation (date souhaitée et durée), et relié au lot', async () => {
+  it('un projet lié sans lot daté est placé par estimation (date souhaitée et durée), et relié au lot', async () => {
     const { w, lire } = await monter(true)
     const externe = w.get('.bloc.externe')
     expect(externe.classes()).toContain('estimee')
