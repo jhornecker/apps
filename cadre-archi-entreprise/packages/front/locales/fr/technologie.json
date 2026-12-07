@@ -69,6 +69,27 @@
     "position": "Position",
     "fin": "Fin de support",
     "recherche": "Rechercher une technologie",
+    "produits": {
+      "libre": {
+        "desactivee": "Synchronisation désactivée : la liste d'endoflife.date n'est pas lue. Saisie libre, seul le format est contrôlé.",
+        "indisponible": "endoflife.date ne répond pas : sa liste n'est pas lue. Saisie libre, seul le format est contrôlé."
+      },
+      "ancienne": "La liste d'endoflife.date affichée est ancienne : le site ne répond plus.",
+      "propose": "Proposé d'après le nom : {produit}",
+      "verifie": "dans la liste",
+      "non_verifie": "non vérifié",
+      "retenir": "Retenir",
+      "champ": "Produit endoflife.date",
+      "resultats": "Produits de la liste",
+      "connu": "{produit} : les dates arriveront à la prochaine synchronisation.",
+      "connu_libre": "{produit} : format accepté, non vérifié auprès d'endoflife.date.",
+      "inconnu": "{produit} n'est pas un produit d'endoflife.date.",
+      "invalide": "{produit} n'est pas un identifiant de produit valide.",
+      "vouliez": "Vouliez-vous dire {produits} ?",
+      "ou": " ou ",
+      "manuel": "Pas suivi par endoflife.date (technologie interne ou rare) : dates saisies à la main",
+      "erreur": "La recherche dans la liste d'endoflife.date a échoué. Vous pouvez encore indiquer « pas suivi »."
+    },
     "toutes": "toutes",
     "synchroniser": "Synchroniser avec endoflife.date",
     "synchronise": "Synchronisation terminée : aucun produit lu. | Synchronisation terminée : 1 produit lu. | Synchronisation terminée : {n} produits lus.",
@@ -77,7 +98,8 @@
       "technologies": "technologies",
       "non_positionnees": "non positionnées",
       "endoflife": "dates de endoflife.date",
-      "manuelle": "dates à la main"
+      "manuelle": "dates à la main",
+      "non_rattachees": "non rattachées"
     },
     "source": {
       "titre": "Source des dates de fin",
@@ -181,7 +203,6 @@
       "nom": "Nom",
       "categorie": "Catégorie",
       "produit": "Produit endoflife.date",
-      "produit_aide": "facultatif : identifiant du produit sur endoflife.date (« nodejs »)",
       "valider": "Créer",
       "annuler": "Annuler"
     },
@@ -200,9 +221,49 @@
     },
     "ligne": "{version} : {detail}",
     "symbole": {
-      "virgule": ", "
+      "virgule": ", ",
+      "coche": "✓",
+      "croix": "✕"
     },
-    "version_cycle": "{titre} {cycle}"
+    "version_cycle": "{titre} {cycle}",
+    "rattachement": {
+      "titre": "Rattachement à endoflife.date",
+      "non_rattachees": "aucune non rattachée | 1 non rattachée | {n} non rattachées",
+      "vide": "Aucune technologie à rattacher.",
+      "col": {
+        "technologie": "Technologie",
+        "etat": "État",
+        "proposition": "Proposition",
+        "fin": "Fin",
+        "actions": "Actions"
+      },
+      "etat": {
+        "non_rattachee": "non rattachée",
+        "manuel": "suivie à la main",
+        "rattachee": "rattachée à {produit}"
+      },
+      "aucune_proposition": "aucune proposition",
+      "fin": {
+        "attente": "à la prochaine synchro",
+        "a_saisir": "à saisir"
+      },
+      "rattacher": "Rattacher à {produit}",
+      "rattacher_non_verifie": "Rattacher à {produit} (non vérifié)",
+      "choisir": "Choisir…",
+      "pas_suivi": "Pas suivi",
+      "annuler": "Annuler",
+      "fait_produit": "{titre} : rattachée à {produit}. Les dates arrivent à la prochaine synchronisation.",
+      "fait_manuel": "{titre} : suivie à la main.",
+      "fait_annule": "{titre} : de nouveau non rattachée.",
+      "dialogue": {
+        "titre": "Rattacher {titre} à endoflife.date",
+        "valider": "Rattacher",
+        "annuler": "Annuler"
+      },
+      "liste": "liste officielle lue le {le} · aucun produit | liste officielle lue le {le} · 1 produit | liste officielle lue le {le} · {n} produits",
+      "filtrer": "aucune technologie non rattachée | Filtrer le catalogue sur la technologie non rattachée | Filtrer le catalogue sur les {n} technologies non rattachées"
+    },
+    "sous_titre_rattachement": "{base} · {non}"
   },
   "filtre_fin": {
     "hors_support": "Hors support",

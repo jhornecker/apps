@@ -21,7 +21,7 @@ describe('lireEcranTechnologies (F10)', () => {
     expect(e.manuelles.map((x) => `${x.titre}:${x.cycle ?? '-'}:${x.etat}:${x.produitPropose ?? '-'}`)).toEqual([
       'GED documentaire:7:saisie:ged-documentaire', 'Kafka:3:sans_calendrier:kafka', 'Kubernetes managé:-:a_saisir:kubernetes-manage', 'Progiciel ERP:6:saisie:progiciel-erp', 'Vue:3:sans_calendrier:-',
     ])
-    expect(e.gestes).toEqual({ creer: { permis: true, raison: null }, modifier: { permis: true, raison: null }, synchroniser: { permis: true, raison: null } })
+    expect(e.gestes).toEqual({ creer: { permis: true, raison: null }, modifier: { permis: true, raison: null }, synchroniser: { permis: true, raison: null }, rattacher: { permis: true, raison: null } })
   })
 
   it('filtre (catégorie, position, fin, recherche) et trie dans chaque groupe', async () => {

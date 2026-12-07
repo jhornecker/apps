@@ -5,7 +5,7 @@ import { AppId, TecId } from './id.ts'
 import { DateIso } from './temps.ts'
 import type { Lien } from './liens.ts'
 import {
-  CategorieTechnologie, CycleTechnologie, DatesVersion, MAX_VERSIONS_TECHNOLOGIE, PositionTechnologie, ProduitEndoflife, SourceVersion, StatutTechnologie,
+  CategorieTechnologie, CycleTechnologie, DatesVersion, EtatRattachement, etatRattachement, MAX_VERSIONS_TECHNOLOGIE, PositionTechnologie, ProduitEndoflife, SourceVersion, StatutTechnologie,
   VersionTechnologie, type Technologie,
 } from './objets/technologie.ts'
 import { NiveauFinDeSupport } from './notation-champs.ts'
@@ -226,6 +226,8 @@ export const LigneCatalogue = z.strictObject({
   categorie: CategorieTechnologie,
   statut: StatutTechnologie,
   produitEndoflife: ProduitEndoflife.nullable(),
+  /** État de rattachement de la technologie (UX-E10-F15), pour le filtre « non rattachées ». */
+  rattachement: EtatRattachement,
   /** Nul : technologie sans version (« Kubernetes managé — »). */
   cycle: CycleTechnologie.nullable(),
   position: PositionTechnologie.nullable(),
@@ -272,7 +274,7 @@ export const catalogueTechnologies = (technologies: readonly Technologie[], appl
   const enAlerte = new Set<string>()
   const appsEnAlerte = new Set<string>()
   for (const t of triees) {
-    const base = { technologie: t.id, titre: t.titre, categorie: t.categorie, statut: t.statut, produitEndoflife: t.produitEndoflife }
+    const base = { technologie: t.id, titre: t.titre, categorie: t.categorie, statut: t.statut, produitEndoflife: t.produitEndoflife, rattachement: etatRattachement(t) }
     if (t.versions.length === 0) lignes.push({ ...base, cycle: null, position: null, finRetenue: null, finAtteinte: false, niveau: null, source: null, sansCalendrier: false, applications: 0 })
     for (const v of t.versions) {
       const apps = applicationsDeVersion(applications, t.id, v.cycle)

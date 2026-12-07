@@ -20,6 +20,7 @@ export type LigneCatalogue = {
   categorie: CategorieTechnologie
   statut: 'active' | 'retiree'
   produitEndoflife: string | null
+  rattachement: EtatRattachementApi
   cycle: string | null
   position: PositionTechnologie | null
   finRetenue: string | null
@@ -59,8 +60,70 @@ export type LigneManuelle = {
   produitPropose: string | null
 }
 
+/** Rattachement à endoflife.date (UX-E10-F15) : types rendus par le serveur (contrat de l'API). */
+export type EtatRattachementApi = 'rattachee' | 'manuel' | 'non_rattachee'
+/** `non_lue` : aucune technologie à proposer, la liste n'a pas été lue ; `lueLe` et `nombre` ne sont rendus que pour `verifiee`. */
+export type ListeProduitsApi = { etat: 'verifiee' | 'libre' | 'non_lue'; raison: 'desactivee' | 'indisponible' | null; ancienne: boolean; lueLe: string | null; nombre: number | null }
+export type PropositionProduitApi = { produit: string; verifie: boolean }
+export type LigneRattachementApi = {
+  technologie: string
+  titre: string
+  categorie: CategorieTechnologie
+  etat: EtatRattachementApi
+  produitEndoflife: string | null
+  suiviEndoflife: 'manuel' | null
+  proposition: PropositionProduitApi | null
+  fin: { le: string | null; atteinte: boolean; enAttente: boolean }
+}
+export type BlocRattachementApi = {
+  liste: ListeProduitsApi
+  compteurs: { nonRattachees: number; manuelles: number; rattachees: number }
+  lignes: LigneRattachementApi[]
+}
+export type RechercheProduitsApi = {
+  liste: Pick<ListeProduitsApi, 'etat' | 'raison' | 'ancienne'>
+  proposition: PropositionProduitApi | null
+  resultats: string[]
+  connu: boolean
+  /** La saisie normalisée par le serveur quand elle est un produit retenable : la valeur à envoyer. */
+  retenu: string | null
+  vouliezVousDire: string[]
+}
+
+/** Longueur maximale du nom et de la saisie envoyés à la recherche de produits (le serveur coupe au-delà, N15-7). */
+export const MAX_RECHERCHE_PRODUIT = 80
+
+/** Choix fait dans la recherche de produit : un produit de la liste, ou « pas suivi par endoflife.date » (exclusifs, RG-RAT-04). */
+export type ChoixProduit = { produit: string | null; manuel: boolean }
+
+/** Requête de la recherche de produits ; nom et saisie sont bornés à 80 caractères. */
+export const requeteProduits = (nom: string, q: string): string =>
+  `technologies/produits?nom=${encodeURIComponent(nom.slice(0, MAX_RECHERCHE_PRODUIT))}&q=${encodeURIComponent(q.slice(0, MAX_RECHERCHE_PRODUIT))}`
+
+/** Champs « produit » et « suivi » des commandes de création et de rattachement pour un choix ; `null` : non rattachée (« Annuler »). */
+export const champsRattachement = (choix: ChoixProduit | null): { produitEndoflife: string | null; suiviEndoflife: 'manuel' | null } =>
+  ({ produitEndoflife: choix?.produit ?? null, suiviEndoflife: choix?.manuel === true ? 'manuel' : null })
+
+/** Corps de la commande `rattacherTechnologie`. */
+export const corpsRattacher = (id: string, choix: ChoixProduit | null): { id: string; produitEndoflife: string | null; suiviEndoflife: 'manuel' | null } =>
+  ({ id, ...champsRattachement(choix) })
+
+/** Écho local d'un rattachement que le serveur vient d'accepter : la ligne gardée par le navigateur pour pouvoir l'annuler (N15-8). */
+export const ligneApres = (ligne: LigneRattachementApi, choix: ChoixProduit | null): LigneRattachementApi => {
+  const produit = choix?.produit ?? null
+  const manuel = choix?.manuel === true
+  return {
+    ...ligne,
+    etat: produit !== null ? 'rattachee' : manuel ? 'manuel' : 'non_rattachee',
+    produitEndoflife: produit,
+    suiviEndoflife: manuel ? 'manuel' : null,
+    proposition: null,
+    fin: { le: null, atteinte: false, enAttente: produit !== null },
+  }
+}
+
 export type EcranTechnologiesApi = {
-  filtres: { categorie: CategorieTechnologie | null; position: PositionTechnologie | 'aucune' | null; fin: FiltreFin | null; q: string }
+  filtres: { categorie: CategorieTechnologie | null; position: PositionTechnologie | 'aucune' | null; fin: FiltreFin | null; q: string; rattachement: 'rattachee' | 'non_rattachee' | null }
   tri: { cle: CleTriCatalogue; sens: 'asc' | 'desc' } | null
   groupes: { categorie: CategorieTechnologie; lignes: LigneCatalogue[] }[]
   lignesFiltrees: number
@@ -76,7 +139,8 @@ export type EcranTechnologiesApi = {
   changements: ChangementEcran[]
   nouvellesVersions: { technologie: string; titre: string; cycle: string }[]
   manuelles: LigneManuelle[]
-  gestes: { creer: Geste; modifier: Geste; synchroniser: Geste }
+  rattachement: BlocRattachementApi
+  gestes: { creer: Geste; modifier: Geste; synchroniser: Geste; rattacher: Geste }
 }
 
 export type DatesVersionApi = {
@@ -113,7 +177,7 @@ export const lienSource = (produit: string): string => `https://endoflife.date/$
 /** Requête de l'écran depuis les critères de l'URL (seuls les critères posés partent). */
 export const requeteEcran = (q: Readonly<Record<string, string | undefined>>): string => {
   const p = new URLSearchParams()
-  for (const cle of ['categorie', 'position', 'fin', 'q', 'tri', 'sens'] as const) {
+  for (const cle of ['categorie', 'position', 'fin', 'q', 'tri', 'sens', 'rattachement'] as const) {
     const v = q[cle]
     if (v !== undefined && v !== '') p.set(cle, v)
   }
@@ -130,6 +194,6 @@ export const lignesCatalogue = (groupes: EcranTechnologiesApi['groupes']): Ligne
   ])
 
 /** Critères de l'URL de l'écran, un changement remis à plat : une valeur vide retire le critère. */
-export const CRITERES_ECRAN = ['categorie', 'position', 'fin', 'q', 'tri', 'sens', 'tec'] as const
+export const CRITERES_ECRAN = ['categorie', 'position', 'fin', 'q', 'tri', 'sens', 'rattachement', 'tec'] as const
 export const criteresDe = (q: Readonly<Record<string, unknown>>): Record<string, string | undefined> =>
   Object.fromEntries(CRITERES_ECRAN.map((c) => [c, typeof q[c] === 'string' && q[c] !== '' ? q[c] : undefined]))

@@ -66,7 +66,7 @@ forbidden: [
 | `Identite` | Utilisateur courant et rôles | OIDC (via BFF) |
 | `Configuration` | Paramètres et secrets | Variables d'env / vault |
 | `Horloge` | Date du jour | Système, fixe en test |
-| `SourceCycleDeVie` | Cycles de vie des technologies (UX-E10-F05), désactivable | endoflife.date (HTTP), aucun, mémoire (tests) |
+| `SourceCycleDeVie` | Cycles de vie des technologies (UX-E10-F05), désactivable ; liste officielle des produits (`listerProduits`, UX-E10-F15, cache 24 h) | endoflife.date (HTTP), aucun, mémoire (tests) |
 | `JournalSynchronisationPort` | Journal des synchronisations | Fichier `parametrage/` |
 
 Lot 2 : `SourceTranscriptions`. Lot 3 : `Publication`, adaptateurs MCP.

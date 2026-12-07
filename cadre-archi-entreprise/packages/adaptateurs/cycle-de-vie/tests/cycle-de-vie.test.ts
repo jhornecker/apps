@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { contratSourceCycleDeVie } from '@cadre/application/contrats'
-import { creerSourceCycleDeVie, SourceCycleDeVieAucune, SourceCycleDeVieEndoflife, urlSourceValide, type Fetch, type ReponseHttp } from '../src/index.ts'
+import { creerSourceCycleDeVie, DELAI_NOUVEL_ESSAI_MS, DUREE_CACHE_PRODUITS_MS, SourceCycleDeVieAucune, SourceCycleDeVieEndoflife, urlSourceValide, type Fetch, type ReponseHttp } from '../src/index.ts'
 
 // Aucun appel réseau : le client HTTP est un faux, qui note chaque requête.
 
@@ -37,7 +37,7 @@ const servir = (reponses: Readonly<Record<string, unknown>>): Fetch =>
     return produit !== undefined && produit in reponses ? { status: 200, body: corps(JSON.stringify(reponses[produit])) } : { status: 404, body: corps('{}') }
   }).fetch
 
-contratSourceCycleDeVie('endoflife (HTTP factice)', (reponses) => new SourceCycleDeVieEndoflife({ fetch: servir(reponses) }))
+contratSourceCycleDeVie('endoflife (HTTP factice)', (reponses, produits) => new SourceCycleDeVieEndoflife({ fetch: servir({ ...reponses, all: produits }) }))
 
 describe('UX-E10-F05 : adaptateur endoflife.date', () => {
   it('ce qui part : GET <url>/api/<produit>.json, sans cookie ni jeton, redirections refusées', async () => {
@@ -86,5 +86,72 @@ describe('UX-E10-F05 : adaptateur endoflife.date', () => {
     expect(await inactive.lireProduit('nodejs')).toEqual({ ok: false, erreur: 'desactive' })
     expect(f.requetes).toEqual([])
     expect(creerSourceCycleDeVie({ etat: 'actif', fetch: f.fetch }).actif).toBe(true)
+  })
+})
+
+/** Horloge réglable : `avancer(ms)`. */
+const horloge = (depart = '2026-12-07T06:00:00.000Z') => {
+  let t = Date.parse(depart)
+  return { maintenant: () => new Date(t).toISOString(), avancer: (ms: number) => { t += ms } }
+}
+
+describe('UX-E10-F15 : liste officielle des produits (all.json)', () => {
+  it('ce qui part : GET <url>/api/all.json, sans paramètre ni jeton ; liste triée', async () => {
+    const f = faux(() => ({ status: 200, body: corps(JSON.stringify(['redis', 'nodejs'])) }))
+    const r = await new SourceCycleDeVieEndoflife({ fetch: f.fetch, horloge: horloge() }).listerProduits()
+    expect(r).toEqual({ ok: true, valeur: { produits: ['nodejs', 'redis'], lueLe: '2026-12-07T06:00:00.000Z', ancienne: false } })
+    expect(f.requetes.map((x) => x.url)).toEqual(['https://endoflife.date/api/all.json'])
+    expect(f.requetes[0]?.init).toMatchObject({ method: 'GET', redirect: 'error', credentials: 'omit' })
+  })
+
+  it('liste invalide (un nom hors motif) ou trop longue : rejetée entière', async () => {
+    expect(await new SourceCycleDeVieEndoflife({ fetch: faux(() => ({ status: 200, body: corps(JSON.stringify(['nodejs', 'a/b'])) })).fetch }).listerProduits()).toEqual({ ok: false, erreur: 'reponse_invalide' })
+    const enorme = JSON.stringify(Array.from({ length: 120_000 }, (_, i) => `produit-${String(i)}`))
+    expect(await new SourceCycleDeVieEndoflife({ fetch: faux(() => ({ status: 200, body: corps(enorme) })).fetch }).listerProduits()).toEqual({ ok: false, erreur: 'reponse_invalide' })
+  })
+
+  it('cache de 24 h ; lectures simultanées regroupées en un appel', async () => {
+    const h = horloge()
+    const f = faux(() => ({ status: 200, body: corps('["nodejs"]') }))
+    const s = new SourceCycleDeVieEndoflife({ fetch: f.fetch, horloge: h })
+    await Promise.all([s.listerProduits(), s.listerProduits(), s.listerProduits()])
+    expect(f.requetes).toHaveLength(1)
+    h.avancer(DUREE_CACHE_PRODUITS_MS - 1)
+    await s.listerProduits()
+    expect(f.requetes).toHaveLength(1)
+    h.avancer(1)
+    await s.listerProduits()
+    expect(f.requetes).toHaveLength(2)
+  })
+
+  it('échec : dernière liste servie « ancienne », aucun nouvel essai avant 15 min ; sans liste : indisponible', async () => {
+    const h = horloge()
+    let enPanne = false
+    const f = faux(() => (enPanne ? { status: 503, body: null } : { status: 200, body: corps('["nodejs"]') }))
+    const s = new SourceCycleDeVieEndoflife({ fetch: f.fetch, horloge: h })
+    await s.listerProduits()
+    enPanne = true
+    h.avancer(DUREE_CACHE_PRODUITS_MS)
+    expect(await s.listerProduits()).toMatchObject({ ok: true, valeur: { produits: ['nodejs'], ancienne: true } })
+    h.avancer(DELAI_NOUVEL_ESSAI_MS - 1)
+    await s.listerProduits()
+    expect(f.requetes).toHaveLength(2)
+    enPanne = false
+    h.avancer(1)
+    expect(await s.listerProduits()).toMatchObject({ ok: true, valeur: { ancienne: false } })
+    expect(f.requetes).toHaveLength(3)
+
+    const vide = faux(() => Promise.reject(new TypeError('réseau')))
+    const sans = new SourceCycleDeVieEndoflife({ fetch: vide.fetch, horloge: horloge() })
+    expect(await sans.listerProduits()).toEqual({ ok: false, erreur: 'indisponible' })
+    expect(await sans.listerProduits()).toEqual({ ok: false, erreur: 'indisponible' })
+    expect(vide.requetes).toHaveLength(1)
+  })
+
+  it('désactivée : desactive, aucun appel', async () => {
+    const f = faux(() => ({ status: 200, body: corps('[]') }))
+    expect(await creerSourceCycleDeVie({ etat: 'inactif', fetch: f.fetch }).listerProduits()).toEqual({ ok: false, erreur: 'desactive' })
+    expect(f.requetes).toEqual([])
+    expect(await new SourceCycleDeVieAucune().listerProduits()).toEqual({ ok: false, erreur: 'desactive' })
   })
 })

@@ -104,6 +104,7 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 - Notes d'écriture : `modifierTechnologie`, `enregistrerVersion` (avec le motif), `positionnerVersion`, `retirerVersion`, `synchroniserTechnologies`. Aucune écriture croisée : une fin modifiée est datée sur la version (`fin_modifiee_le`), le signal des applications est calculé à la lecture.
 - `parametrage/notation.yaml` gagne `synchronisation_auto` (booléen, vrai par défaut, clé sœur des seuils ; écrit et tracé par `modifierSeuilsNotation`).
 - `parametrage/synchronisation-technologies.yaml` : les 20 derniers passages (instant, auteur, produits lus ou en erreur, changements avec les applications concernées, nouvelles versions signalées), le plus récent en tête. Fichier invalide : `journal_invalide` (signalé par le planificateur, aucun passage), jamais d'exception, jamais écrasé. Écriture atomique, sérialisée.
+- UX-E10-F15 : clé `suivi_endoflife: manuel` de la technologie, **omise tant qu'elle est nulle** (aucune migration). « Non rattachée » est calculé à la lecture. Note d'écriture `rattacherTechnologie`. La liste officielle des produits n'est jamais écrite : cache en mémoire de l'adaptateur.
 
 ## Note d'architecture et évaluation datée (UX-E10-L3)
 

@@ -195,6 +195,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   // Référentiel des technologies (UX-E10-L2)
   creerTechnologie: async (i, j) => application.creerTechnologie(await base(i, j))({ titre: 'X', categorie: 'autre' }),
   modifierTechnologie: async (i, j) => application.modifierTechnologie(await avec(i, j, objets.technologie()))({ id: 'TEC-001', titre: 'Autre' }),
+  rattacherTechnologie: async (i, j) => application.rattacherTechnologie(await avec(i, j, objets.technologie({ produitEndoflife: null })))({ id: 'TEC-001', produitEndoflife: null, suiviEndoflife: 'manuel' }),
+  rechercherProduitsEndoflife: async (i, j) => application.rechercherProduitsEndoflife(await base(i, j))({ nom: 'Node.js', q: 'nod' }),
   enregistrerVersion: async (i, j) => application.enregistrerVersion(await avec(i, j, objets.technologie()))({ id: 'TEC-001', cycle: '20', dates: { finSecurite: '2026-04-30' } }),
   positionnerVersion: async (i, j) => application.positionnerVersion(await avec(i, j, objets.technologie()))({ id: 'TEC-001', cycle: '22', position: 'invest' }),
   retirerVersion: async (i, j) => application.retirerVersion(await avec(i, j, objets.technologie()))({ id: 'TEC-001', cycle: '22' }),

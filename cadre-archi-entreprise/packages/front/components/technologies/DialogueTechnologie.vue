@@ -2,20 +2,23 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEnvoi } from '~/composables/useEnvoi'
-import { CATEGORIES_TECHNOLOGIE, type CategorieTechnologie } from '~/utils/technologies'
+import RechercheProduit from '~/components/technologies/RechercheProduit.vue'
+import { CATEGORIES_TECHNOLOGIE, champsRattachement, type CategorieTechnologie, type ChoixProduit } from '~/utils/technologies'
 
-/** « + Technologie » (`creerTechnologie`) : nom, catégorie, produit endoflife.date facultatif ; le serveur valide et rend l'ID créé. */
+/** « + Technologie » (`creerTechnologie`) : nom, catégorie, produit endoflife.date ou « pas suivi » (un choix est exigé) ; le serveur valide et rend l'ID créé. */
 const emit = defineEmits<{ ferme: []; cree: [id: string] }>()
 const { t } = useI18n()
 const api = useApi()
 const { envoi, erreur, executer } = useEnvoi()
 const titre = ref('')
 const categorie = ref<CategorieTechnologie>('socle_execution')
-const produit = ref('')
+const choix = ref<ChoixProduit | null>(null)
 const creer = async (): Promise<void> => {
+  if (choix.value === null) return
+  const { produitEndoflife, suiviEndoflife } = champsRattachement(choix.value)
   let id = ''
   const ok = await executer(async () => {
-    const r = await api.ecrire<{ id: string }>('commandes/creerTechnologie', 'POST', { titre: titre.value.trim(), categorie: categorie.value, produitEndoflife: produit.value.trim() === '' ? null : produit.value.trim() })
+    const r = await api.ecrire<{ id: string }>('commandes/creerTechnologie', 'POST', { titre: titre.value.trim(), categorie: categorie.value, produitEndoflife, suiviEndoflife })
     id = r.id
   })
   if (ok) emit('cree', id)
@@ -46,13 +49,10 @@ const creer = async (): Promise<void> => {
           >{{ t(`technologie.categorie.${c}`) }}</option>
         </select>
       </label>
-      <label>{{ t('technologie.ecran.creation.produit') }}
-        <input
-          v-model="produit"
-          maxlength="100"
-        >
-        <small>{{ t('technologie.ecran.creation.produit_aide') }}</small>
-      </label>
+      <RechercheProduit
+        :nom="titre"
+        @choisi="(c) => (choix = c)"
+      />
     </div>
     <MessageErreur :message="erreur" />
     <template #pied>
@@ -66,7 +66,7 @@ const creer = async (): Promise<void> => {
       <button
         type="submit"
         class="bouton principal"
-        :disabled="envoi"
+        :disabled="envoi || choix === null"
       >
         {{ t('technologie.ecran.creation.valider') }}
       </button>
@@ -77,6 +77,5 @@ const creer = async (): Promise<void> => {
 <style scoped>
 .champs { display: grid; gap: 0.75rem; }
 label { display: grid; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; }
-small { font-weight: 400; color: var(--texte-secondaire); }
 input, select { font: inherit; font-weight: 400; padding: 0.35rem 0.5rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 </style>

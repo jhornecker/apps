@@ -14,8 +14,16 @@ describe('UX-E10-F04 : fichier d\'une technologie', () => {
   it('sans produit ni version : aucune clé vide dans le fichier ; aller-retour', () => {
     const t = technologie()
     const texte = serialiser(t)
-    for (const cle of ['produit_endoflife', 'valeur_source', 'synchronisee_le', 'fin_modifiee_le', 'motif', 'position']) expect(texte).not.toContain(cle)
+    for (const cle of ['produit_endoflife', 'suivi_endoflife', 'valeur_source', 'synchronisee_le', 'fin_modifiee_le', 'motif', 'position']) expect(texte).not.toContain(cle)
     expect(analyser(texte)).toEqual({ ok: true, valeur: t })
+  })
+
+  it('UX-E10-F15 : suivi manuel écrit `suivi_endoflife: manuel` ; aller-retour ; produit et manuel ensemble refusés', () => {
+    const t = technologie({ suiviEndoflife: 'manuel' })
+    const texte = serialiser(t)
+    expect(texte).toContain('suivi_endoflife: manuel')
+    expect(analyser(texte)).toEqual({ ok: true, valeur: t })
+    expect(Objet.safeParse({ ...t, produitEndoflife: 'nodejs' }).success).toBe(false)
   })
 
   it('versions : clés snake_case, champs nuls omis, valeur de la source gardée ; aller-retour', () => {
