@@ -26,7 +26,7 @@ const urlSure = (v: string): boolean => {
 
 type ModelesParNiveau = Readonly<Record<NiveauModele, string>>
 
-/** Modèle de chaque niveau : la valeur lue si elle est définie (le port rend `undefined` pour une valeur vide ou blanche), sinon le modèle commun. */
+/** Modèle de chaque niveau : la valeur lue si elle est définie (le port rend `undefined` pour une valeur vide ; `ConfigurationEnv` aussi pour une valeur blanche), sinon le modèle commun. */
 export const modelesParNiveau = (defaut: string, lus: Partial<Record<NiveauModele, string | undefined>>): ModelesParNiveau => ({
   simple: lus.simple ?? defaut,
   orchestration: lus.orchestration ?? defaut,
