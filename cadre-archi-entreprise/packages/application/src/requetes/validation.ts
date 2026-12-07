@@ -157,7 +157,7 @@ export const lireValidation =
         proposer,
         issuesProposables: pp.issues.map((i) => {
           const refus = refusFranchissement(ini, code, i)
-          return { issue: i, geste: refus === null ? proposer : { permis: false, raison: refus } }
+          return { issue: i, geste: refus === null || !proposer.permis ? proposer : { permis: false, raison: refus } }
         }),
         prevue: p.prevue,
         franchieLe: p.franchieLe,

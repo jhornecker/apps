@@ -1,7 +1,7 @@
 # UX-E08-F02 · La valeur, attendu de la porte B
 
 **Epic** : UX-E08 · Valeur  
-**Périmètre** : domaine (attendu calculé, paramétrage par défaut), front (texte de l'attendu et lien « Compléter »)  
+**Périmètre** : domaine (attendu calculé, paramétrage par défaut), application (refus et gestes annoncés), API (sorties de la validation, gestes de l'écran de décision), front (texte de l'attendu et lien « Compléter »)  
 **Sources** : décision V4 (révisée le 7 décembre 2026, lot L3 : V4 révisée, V6, V7, V8 de l'EPIC) ; EPIC Q3 ; maquette validée le 6 décembre 2026, `docs/maquettes/valeur/index.html`, écran 2 (« Porte B · passage en réalisation »)  
 **Dépend de** : F01 (axes et valeur)  
 **LLD** : non ; la règle tient en une fonction pure, décrite ici et reprise dans le LLD de F01 (même lot)
@@ -49,13 +49,14 @@ En tant que membre du comité DSI, je veux voir à la porte B si la valeur de l'
 
 `packages/domaine/src/validation.ts` (`attendusDerives`, signature élargie à `wsjf`), `packages/domaine/src/parametrage-validation.ts` (`PORTE_B`), `packages/front/locales/fr/validation.json`, `packages/front/components/validation/CartePorte.vue` (détail et lien), `packages/front/utils/fiches/onglets.ts` (`valeur` dans `ONGLETS_URL`, avec F03), `docs/conventions/typage.md`.
 
-L3 (RG-VPB-06) : `packages/domaine/src/validation.ts` (`statutValeurDeclaree`, `refusFranchissement`), `packages/application/src/commandes/validation.ts` (`proposerPorte`, `effetValidation`), `packages/application/src/requetes/validation.ts` (`proposer`, `issuesProposables`), `RaisonGeste` (`valeur_non_declaree`), `packages/api/src/sorties.ts`, `packages/front/components/validation/` (`ProposerPorte`, `DetailValeurDeclaree`), `locales/fr/{validation,notation,erreur}.json`.
+L3 (RG-VPB-06) : `packages/domaine/src/validation.ts` (`statutValeurDeclaree`, `refusFranchissement`), `packages/application/src/commandes/validation.ts` (`proposerPorte`, `effetValidation`), `packages/application/src/requetes/validation.ts` (`proposer`, `issuesProposables`), `RaisonGeste` (`valeur_non_declaree`), `packages/api/src/sorties.ts`, `packages/front/components/validation/` (`ProposerPorte`, `DetailValeurDeclaree`), `locales/fr/{validation,notation,erreur}.json` ; écran de décision : `packages/application/src/requetes/gestes-decision.ts` (`lireGestesDecision`), `packages/api/src/routes-valeur.ts` (`GET /objets/:id/decision/gestes`), `packages/front/components/socle/FormulaireCommande.vue`, `packages/front/utils/decision.ts` (`avecGestesDecision`), `packages/front/components/fiches/ActionsFiche.vue`, `packages/front/components/fiches/OngletSeance.vue`.
 
 ## Tests
 
 - Domaine : les trois statuts ; la porte A inchangée ; `PORTE_B` par défaut ; score d'une porte avec et sans l'attendu.
 - Application : `renseignerAttendu` sur `valeur_declaree` refusé ; lecture de la porte (requête de validation) avec le détail.
 - Front : la ligne et son lien (composant).
+- RG-VPB-06 (L3) : domaine `refusFranchissement` et `refusAcceptationPorte` (go et go avec réserves de la porte B refusés sans valeur déclarée, porte A et autres issues libres) ; application `proposerPorte` et acceptation (`deciderAdr`) refusées `valeur_non_declaree`, `lireValidation` (`issuesProposables`, la raison `role` passe avant `valeur_non_declaree`) et `lireGestesDecision` ; API `GET /objets/:id/decision/gestes` ; front `ProposerPorte`, `FormulaireCommande` (BoutonGeste désactivé, rien n'est envoyé) et « Décider » depuis la fiche décision.
 
 ## Questions
 

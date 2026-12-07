@@ -179,6 +179,13 @@ describe('on n\'engage pas sans valeur : porte B franchie seulement avec la vale
     expect(lu.ok && lu.valeur.portes[1]?.proposer).toEqual({ permis: false, raison: 'role' })
     expect(lu.ok && lu.valeur.portes[1]?.issuesProposables[0]?.geste).toEqual({ permis: false, raison: 'role' })
   })
+  it('lireValidation : sans le rôle, la raison role passe avant valeur_non_declaree', async () => {
+    const l = monde(['lecteur']); await l.poser(objets.initiative())
+    const r = await lireValidation(l.deps)({ id: INI })
+    const b = r.ok ? r.valeur.portes.find((p) => p.code === 'b') : undefined
+    expect(b?.issuesProposables.find((i) => i.issue === 'go')?.geste).toEqual({ permis: false, raison: 'role' })
+    expect(b?.issuesProposables.every((i) => i.geste.raison === 'role')).toBe(true)
+  })
 })
 
 describe('lireGestesDecision : l\'écran de décision annonce l\'acceptation refusée (UX-E08-F02, RG-VPB-06)', () => {
